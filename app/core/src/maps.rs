@@ -115,6 +115,12 @@ pub fn map_op(it: &mut Interp, name: &str, a: &[Value]) {
             it.st.mapopt.halo = a.get(1).map(|v| v.as_u64().unwrap_or(0) & 2 == 0).unwrap_or(true);
             it.st.mapopt.units = a.get(2).and_then(|v| v.as_u64()).unwrap_or(0) as u8;
             it.st.mapopt.fmt = a.get(3).and_then(|v| v.as_u64()).unwrap_or(0) as u8;
+            let ext = a.get(4).and_then(|v| v.as_u64()).unwrap_or(0);
+            it.st.mapopt.sphere = ext & 1 != 0;
+            it.st.mapopt.magnetic = ext & 2 != 0;
+            if let Some(d) = a.get(5).and_then(|v| v.as_i64()) {
+                it.st.mapopt.date_days = Some(d);
+            }
         }
         "MWPT" => h_wpt(it, a.get(1).and_then(|v| v.as_u64()).unwrap_or(0), a.get(2).and_then(|v| v.as_u64()).unwrap_or(0), a.get(3).map(|v| v.as_f64().unwrap_or(16.0)).unwrap_or(16.0)),
         "MROUTE" => h_route(it, a.get(1).and_then(|v| v.as_u64()).unwrap_or(0), a.get(2).and_then(|v| v.as_u64()).unwrap_or(0)),
@@ -135,8 +141,8 @@ pub fn map_op(it: &mut Interp, name: &str, a: &[Value]) {
                 it.text_at(p.0 + 4.0, p.1, label, Some(0), 1.0);
             }
         }
-        "MDECL" => it.note_once("magnetic declination (WMM2025) is not computed in this viewer build"),
-        "MLAYER" => it.note_once("a map layer (contours or tiles) is not installed in this viewer build; the grid still draws"),
+        "MDECL" => h_decl(it, a),
+        "MLAYER" => h_layer(it, a),
         _ => {}
     }
 }
@@ -554,6 +560,206 @@ pub(crate) fn gpx(it: &Interp) -> String {
     }
     s.push_str("</gpx>\n");
     s
+}
+
+fn h_decl(it: &mut Interp, a: &[Value]) {
+    let Some(mv) = it.st.map.clone() else { return };
+    let corner = a.get(1).and_then(|v| v.as_u64()).unwrap_or(0);
+    let size = a.get(2).and_then(|v| v.as_f64()).unwrap_or(48.0).max(40.0);
+    let flags = a.get(3).and_then(|v| v.as_u64()).unwrap_or(0);
+    let year = if let Some(days) = a.get(4).and_then(|v| v.as_i64()).or(it.st.mapopt.date_days) {
+        crate::wmm::year_from_days(days)
+    } else {
+        crate::wmm::decimal_year(2026, 12, 2)
+    };
+    let la = (mv.la0 + mv.la1) / 2.0;
+    let lo = (mv.lo0 + mv.lo1) / 2.0;
+    let (d, _, h, _) = crate::wmm::components(la, lo, 0.0, year);
+    if !(2025.0..=2030.0).contains(&year) {
+        it.note_once(&format!("Magnetic model: outside WMM2025 lifespan (2025-2030); declination may be off"));
+    } else if h < 2000.0 {
+        it.note_once("Magnetic model: within 2000 nT of the poles: declination unreliable");
+    }
+    let annual = crate::wmm::annual_change(la, lo, year);
+    let conv = if it.st.mapopt.fmt == 3 || it.st.mapopt.fmt == 4 { crate::wmm::utm_convergence(la, lo) } else { 0.0 };
+    let mut lines = vec![
+        format!("Declination {}", crate::wmm::fmt_decl(d)),
+        format!("WMM2025  {year:.2}"),
+    ];
+    if annual.abs() >= 0.005 && flags & 4 != 0 {
+        lines.push(format!("change {:.2} deg/yr {}", annual.abs(), if annual >= 0.0 { "E" } else { "W" }));
+    }
+    if it.st.mapopt.fmt == 3 || it.st.mapopt.fmt == 4 {
+        lines.push(format!("grid conv. {conv:+.2} deg"));
+    } else {
+        lines.push("grid N = true N".into());
+    }
+    let tsz = 8.0;
+    let bw = (size * 1.6).max(118.0);
+    let bh = size + 22.0 + lines.len() as f64 * (tsz + 3.0) + 6.0;
+    let margin = 8.0;
+    let x = if corner == 0 || corner == 2 { mv.x + margin } else { mv.x + mv.w - margin - bw };
+    let y = if corner == 0 || corner == 1 { mv.y + mv.h - margin - bh } else { mv.y + margin };
+    let saved = it.st.clone();
+    it.st.clips = it.st.map_outer.clone();
+    it.slots_color(236, (255, 255, 255, 225));
+    it.slots_color(237, (120, 120, 120, 255));
+    it.st.fill = 237;
+    it.st.stroke = 238;
+    it.st.width = 1.0;
+    it.shape(crate::geom::rrect_segs(x, y, bw, bh, 4.0), true, true, false, false);
+    let (ox, oy) = (x + bw / 2.0, y + 16.0 + size);
+    let ray = |deg: f64, len: f64| {
+        let a = deg.to_radians();
+        crate::geom::Pt(ox + len * a.sin(), oy - len * a.cos())
+    };
+    it.slots_color(235, (0, 0, 0, 255));
+    it.slots_color(234, (200, 40, 40, 255));
+    it.st.fill = 0;
+    it.st.stroke = 236;
+    it.st.width = 1.2;
+    let tn = ray(0.0, size);
+    it.shape(vec![Seg::M(crate::geom::Pt(ox, oy)), Seg::L(tn)], false, true, false, true);
+    it.st.fill = 236;
+    it.shape(star(tn.0, tn.1 - 4.0, 5.0), true, true, false, false);
+    it.st.tsize = 7.0;
+    it.st.tcolor = 236;
+    it.st.width = 1.0;
+    it.text_at(tn.0 + 8.0, tn.1 + 1.0, "TN", Some(0), 1.0);
+    let mn = ray(d, size * 0.95);
+    it.st.stroke = 235;
+    it.st.fill = 0;
+    it.st.width = 1.4;
+    it.shape(vec![Seg::M(crate::geom::Pt(ox, oy)), Seg::L(mn)], false, true, false, true);
+    it.st.fill = 235;
+    it.st.stroke = 235;
+    let a = d.to_radians();
+    let hx = mn.0 - 7.0 * a.sin() + 3.0 * a.cos();
+    let hy = mn.1 + 7.0 * a.cos() + 3.0 * a.sin();
+    it.shape(vec![
+        Seg::M(mn),
+        Seg::L(crate::geom::Pt(hx, hy)),
+        Seg::L(crate::geom::Pt(mn.0 - 7.0 * a.sin(), mn.1 + 7.0 * a.cos())),
+        Seg::Z,
+    ], true, true, false, false);
+    it.st.tcolor = 235;
+    it.text_at(mn.0 + if d >= 0.0 { 4.0 } else { -15.0 }, mn.1 - 2.0, "MN", Some(0), 1.0);
+    let mut ty = oy + 12.0;
+    it.st.tsize = tsz;
+    it.st.tcolor = 236;
+    it.st.width = 1.0;
+    for (i, line) in lines.iter().enumerate() {
+        if i > 0 {
+            it.st.tcolor = 238;
+        }
+        it.text_at(x + bw / 2.0, ty + tsz - 2.0, line, Some(1), 1.0);
+        ty += tsz + 3.0;
+    }
+    let _ = conv;
+    let slots = it.slots.clone();
+    it.st = saved;
+    it.slots = slots;
+}
+
+fn star(x: f64, y: f64, r: f64) -> Vec<Seg> {
+    let mut s = Vec::new();
+    for i in 0..10 {
+        let a = (-90.0 + i as f64 * 36.0).to_radians();
+        let rr = if i % 2 == 0 { r } else { r * 0.4 };
+        let p = crate::geom::Pt(x + rr * a.cos(), y + rr * a.sin());
+        if i == 0 { s.push(Seg::M(p)); } else { s.push(Seg::L(p)); }
+    }
+    s.push(Seg::Z);
+    s
+}
+
+fn h_layer(it: &mut Interp, a: &[Value]) {
+    let Some(mv) = it.st.map.clone() else { return };
+    let layer = a.get(1).and_then(|v| v.as_u64()).unwrap_or(0);
+    let flags = a.get(2).and_then(|v| v.as_u64()).unwrap_or(0);
+    let param = a.get(3).and_then(|v| v.as_f64()).unwrap_or(0.0);
+    let mut la0 = mv.la0.min(mv.la1);
+    let mut la1 = mv.la0.max(mv.la1);
+    let mut lo0 = mv.lo0.min(mv.lo1);
+    let mut lo1 = mv.lo0.max(mv.lo1);
+    if flags & 1 != 0 {
+        if let Some(boxv) = a.get(4).and_then(|v| v.as_array()) {
+            let v = |i: usize| -> f64 { boxv.get(i).and_then(|x: &Value| x.as_f64()).unwrap_or(0.0) / 1e5 };
+            la0 = v(0).min(v(2));
+            la1 = v(0).max(v(2));
+            lo0 = v(1).min(v(3));
+            lo1 = v(1).max(v(3));
+        }
+    }
+    let name = match layer {
+        1 => "land", 2 => "coast", 3 => "water", 4 => "roads", 5 => "contours",
+        6 => "hillshade", 7 => "relief", 8 => "buildings", 9 => "places", _ => "layer",
+    };
+    if layer == 1 || layer == 2 {
+        let ops = crate::view::land_ops();
+        it.slots_color(246, (221, 234, 200, 255));
+        it.slots_color(247, (150, 160, 140, 255));
+        it.slots_color(233, (70, 110, 150, 255));
+        let saved_f = it.st.fill;
+        let saved_s = it.st.stroke;
+        let saved_w = it.st.width;
+        it.st.width = 1.0;
+        for op in ops.iter() {
+            if op[0].as_str() == Some("GEOPATH") {
+                if layer == 1 {
+                    it.geopath(nu(&op[1]) as u8, &op[2], Some((247, 248)));
+                } else {
+                    it.geopath(nu(&op[1]) as u8, &op[2], Some((0, 234)));
+                }
+            }
+        }
+        it.st.fill = saved_f;
+        it.st.stroke = saved_s;
+        it.st.width = saved_w;
+        return;
+    }
+    if layer == 5 {
+        if mv.proj == 2 {
+            it.note_once("Map layer 'contours' is not available on this receiver (no elevation data for a whole-globe view). Upgrade recommended.");
+            return;
+        }
+        let interval = if param > 0.0 { param / 10.0 } else { 20.0 };
+        match crate::contour::lines(la0, la1, lo0, lo1, interval) {
+            None => it.note_once("Map layer 'contours' is not available on this receiver (no DEM tile covers this area). Upgrade recommended."),
+            Some(levels) => {
+                it.slots_color(232, (196, 150, 100, 255));
+                it.slots_color(231, (150, 95, 45, 255));
+                let saved = it.st.clone();
+                for (level, polys) in levels {
+                    let idx = (level / interval).round() as i64 % 5 == 0;
+                    it.st.fill = 0;
+                    it.st.stroke = if idx { 232 } else { 233 };
+                    it.st.width = if idx { 2.2 } else { 1.1 };
+                    for poly in polys {
+                        let px: Vec<crate::geom::Pt> = poly.iter().map(|(la, lo)| it.project(&mv, *la, *lo)).collect();
+                        if px.len() >= 2 {
+                            it.shape(it.poly(&px, false), false, true, false, true);
+                        }
+                        if idx && flags & 2 != 0 && px.len() > 24 {
+                            let k = px.len() / 2;
+                            it.st.tsize = 7.0;
+                            it.st.tcolor = 232;
+                            it.text_at(px[k].0, px[k].1, &format!("{level:.0}"), Some(1), 1.0);
+                        }
+                    }
+                }
+                let slots = it.slots.clone();
+                it.st = saved;
+                it.slots = slots;
+            }
+        }
+        return;
+    }
+    it.note_once(&format!("Map layer '{name}' is not available on this receiver (no data installed). Upgrade recommended."));
+}
+
+fn nu(v: &Value) -> u64 {
+    v.as_u64().unwrap_or(0)
 }
 
 fn xml(s: &str) -> String {

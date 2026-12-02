@@ -1,14 +1,20 @@
 //! SCRIBE core: decoder (and, in later modules, the renderer) shared by the
 //! native conformance tests and the WASM viewer.
+pub mod contour;
 pub mod decode;
 pub mod geom;
 pub mod hershey;
 pub mod maps;
 pub mod r3d;
 pub mod read;
+pub mod route;
 pub mod schem;
+pub mod sig;
 pub mod stx;
+pub mod tiles;
+pub mod track;
 pub mod view;
+pub mod wmm;
 
 pub use view::{render_doc, render_with};
 
@@ -57,6 +63,7 @@ pub extern "C" fn scribe_view(n: usize, t_sec: f64, page: u32) -> *const u8 {
         "pages": view.pages,
         "timeline": view.timeline,
         "links": view.links,
+        "tiles": view.tiles,
     });
     let json = serde_json::to_vec(&body).unwrap_or_else(|_| b"{}".to_vec());
     let mut out = OUTPUT.lock().unwrap();
@@ -67,3 +74,25 @@ pub extern "C" fn scribe_view(n: usize, t_sec: f64, page: u32) -> *const u8 {
 }
 
 pub use decode::{decode, reject_reason, DecErr, Doc, Policy};
+
+#[cfg(test)]
+mod qr_ref {
+    #[test]
+    fn byte_mode_m_matches_segno() {
+        use qrcode::{Color, EcLevel, QrCode};
+        let code = QrCode::with_error_correction_level(b"K4MBD EM86", EcLevel::M).unwrap();
+        let n = code.width();
+        assert_eq!(n, 21);
+        let dark = |x, y| code[(x, y)] == Color::Dark;
+        // Finder patterns in the three corners: a real QR matrix, not a labelled box.
+        for (ox, oy) in [(0, 0), (n - 7, 0), (0, n - 7)] {
+            for y in 0..7 {
+                for x in 0..7 {
+                    let border = x == 0 || y == 0 || x == 6 || y == 6;
+                    let core = (2..5).contains(&x) && (2..5).contains(&y);
+                    assert_eq!(dark(ox + x, oy + y), border || core);
+                }
+            }
+        }
+    }
+}

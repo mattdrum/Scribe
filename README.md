@@ -224,7 +224,9 @@ python scribe.py info rig.sbrd
 
 `app/` is the cross-platform SCRIBE viewer: a Rust core (decoder and renderer) compiled to WebAssembly, a web app that is also a PWA, and a Tauri 2 shell for Windows, Linux, macOS, with Android and iOS project config. The same page is the desktop and mobile UI.
 
-The **Examples** browser bundles the 59-file gallery in `samples/gallery` (and a copy under `app/web/examples` for offline use). Each card shows the name, category, file size, a one-line description, and a thumbnail. Opening a card decodes and draws that `.sbrd` in the viewer. Field-only messages use the matching template from the gallery, which is what a receiver does once it has cached the template. Anything the core does not draw yet is named in the notice banner instead of rejecting the file. Save `.sbrd` writes the bytes back out; PNG, SVG, GPX, and SPICE export the rendered or decoded views.
+The **Examples** browser bundles the 59-file gallery in `samples/gallery` (and a copy under `app/web/examples` for offline use). Each card shows the name, category, file size, a one-line description, and a thumbnail. Opening a card decodes and draws that `.sbrd` in the viewer. Field-only messages use the matching template from the gallery, which is what a receiver does once it has cached the template. A library or core version the receiver does not have is named in the notice banner; the rest of the file still draws. Save `.sbrd` writes the bytes back out; PNG, SVG, GPX, and SPICE export the rendered or decoded views.
+
+Basemap 1 is receiver-side imagery. The page fetches USGS Topo, USGS orthoimagery, OpenStreetMap, or OpenTopoMap, caches the tiles, and paints the credit last. Offline, the labelled placeholders remain. Contours, charts, QR symbols, SGP4 ground tracks, the WMM2025 declination diagram, images, patterns, and Ed25519 badges are drawn by the same core.
 
 Build and run steps, and the coverage matrix, are in [`app/README.md`](app/README.md).
 

@@ -340,8 +340,11 @@ def sat_pass():
     m = MapBuilder(b)
     m.view(16, 44, 608, 300, (70, -130, 10, -40), proj="equirect", basemap="osm", graticule=True)
     b.record(*RC.tle_pack(name, l1, l2))
-    # 2026-12-01 12:00 UTC, 90 minutes, one-minute steps
-    start = int(dt.datetime(2026, 12, 1, 12, 0, tzinfo=dt.timezone.utc).timestamp() // 60)
+    # The TLE epoch is 2026-12-01 12:25 UTC, and at that instant the ISS is near the
+    # equator, outside this map, so a track started there never appears. 29934918 is
+    # the unix minute of the closest sub-satellite point to EM86 within 12 hours of
+    # the epoch (SGP4); the 90-minute arc from there crosses the frame.
+    start = 29934918
     b.groundtrack(25544, start, 90, 60, stroke="#d62828", width=1.5)
     m.waypoint(*HOME, CALL, sym="antenna")
     m.draw_waypoints(name=True, size=14)

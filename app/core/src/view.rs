@@ -35,6 +35,7 @@ pub(crate) enum Slot {
     Lin { x1: f64, y1: f64, x2: f64, y2: f64, stops: Vec<(u8, u64)> },
     Rad { cx: f64, cy: f64, r: f64, stops: Vec<(u8, u64)> },
     Hatch { style: u8, spacing: f64, width: f64, fg: u64, bg: u64 },
+    Pat { tw: f64, th: f64, ops: Vec<Value> },
 }
 
 #[derive(Clone)]
@@ -43,6 +44,7 @@ pub(crate) enum Paint {
     Lin { a: Pt, b: Pt, stops: Vec<(f64, (u8, u8, u8, u8))> },
     Rad { c: Pt, r: f64, stops: Vec<(f64, (u8, u8, u8, u8))> },
     Hatch { style: u8, spacing: f64, width: f64, fg: (u8, u8, u8, u8), bg: Option<(u8, u8, u8, u8)> },
+    Pat(u64),
 }
 
 #[derive(Clone)]
@@ -60,11 +62,12 @@ pub(crate) struct MapOpt {
     pub fmt: u8,
     pub sphere: bool,
     pub magnetic: bool,
+    pub date_days: Option<i64>,
 }
 
 impl Default for MapOpt {
     fn default() -> Self {
-        Self { collide: false, halo: true, units: 0, fmt: 0, sphere: false, magnetic: false }
+        Self { collide: false, halo: true, units: 0, fmt: 0, sphere: false, magnetic: false, date_days: None }
     }
 }
 
@@ -112,6 +115,27 @@ struct Cmd {
     dashoff: f64,
     evenodd: bool,
     clips: Vec<(Vec<Seg>, bool)>,
+    cls: Option<String>,
+}
+
+struct Raster {
+    m: Mat,
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+    mime: String,
+    data: Vec<u8>,
+    clips: Vec<(Vec<Seg>, bool)>,
+}
+
+struct Tag {
+    x: f64,
+    y: f64,
+    size: f64,
+    text: String,
+    fill: String,
+    anchor: String,
 }
 
 pub struct Rendered {
@@ -125,6 +149,7 @@ pub struct Rendered {
     pub pages: Vec<Value>,
     pub timeline: Value,
     pub links: Value,
+    pub tiles: Value,
 }
 
 pub(crate) struct Interp {
@@ -149,6 +174,15 @@ pub(crate) struct Interp {
     templates: HashMap<u64, Value>,
     layer_flags: HashMap<u64, u64>,
     pub(crate) labels: Vec<(f64, f64, f64, f64)>,
+    pub(crate) datasets: HashMap<u64, Value>,
+    pub(crate) orbits: HashMap<u64, Value>,
+    pub(crate) tile_plans: Vec<Value>,
+    attributions: Vec<(Mat, Mv, String, Vec<(Vec<Seg>, bool)>)>,
+    rasters: Vec<Raster>,
+    tags: Vec<Tag>,
+    mark: Option<String>,
+    patterns: HashMap<u64, (f64, f64, Vec<Cmd>)>,
+    badge: Option<bool>,
 }
 
 fn std_syms() -> &'static HashMap<u64, Vec<Value>> {
@@ -196,6 +230,15 @@ impl Interp {
             templates: HashMap::new(),
             layer_flags: HashMap::new(),
             labels: vec![],
+            datasets: HashMap::new(),
+            orbits: HashMap::new(),
+            tile_plans: vec![],
+            attributions: vec![],
+            rasters: vec![],
+            tags: vec![],
+            mark: None,
+            patterns: HashMap::new(),
+            badge: None,
         }
     }
 
@@ -239,7 +282,22 @@ impl Interp {
                 fg: ca(self.color_of(*fg)),
                 bg: if *bg == 0 { None } else { Some(ca(self.color_of(*bg))) },
             }),
+            Slot::Pat { .. } => Some(Paint::Pat(refer - 1)),
         }
+    }
+
+    fn realize_pattern(&mut self, slot: u64) {
+        if self.patterns.contains_key(&slot) {
+            return;
+        }
+        let Some(Slot::Pat { tw, th, ops }) = self.slots.get(&slot).cloned() else { return };
+        let mut sub = Interp::new(0.0);
+        sub.slots.clone_from(&self.slots);
+        sub.syms.clone_from(&self.syms);
+        sub.w = tw;
+        sub.h = th;
+        sub.exec(&ops);
+        self.patterns.insert(slot, (tw, th, sub.cmds));
     }
 
     pub(crate) fn shape(&mut self, segs: Vec<Seg>, do_fill: bool, do_stroke: bool, evenodd: bool, open: bool) {
@@ -247,6 +305,11 @@ impl Interp {
             return;
         }
         let m = self.st.m;
+        if do_fill {
+            if let Some(Slot::Pat { .. }) = self.slots.get(&self.st.fill.saturating_sub(1)) {
+                self.realize_pattern(self.st.fill - 1);
+            }
+        }
         let fp = if do_fill { self.paint(self.st.fill, m, self.st.alpha) } else { None };
         let sp = if do_stroke { self.paint(self.st.stroke, m, self.st.alpha) } else { None };
         if fp.is_none() && sp.is_none() {
@@ -264,6 +327,7 @@ impl Interp {
             dashoff: self.st.dashoff,
             evenodd,
             clips: self.st.clips.clone(),
+            cls: self.mark.clone(),
         });
         if sp.is_some() && open && (self.st.markers.0 != 0 || self.st.markers.1 != 0) {
             self.markers(&segs);
@@ -423,7 +487,10 @@ impl Interp {
                     style: nu(&a[2]) as u8, spacing: nf(&a[3]), width: nf(&a[4]), fg: nu(&a[5]), bg: nu(&a[6]),
                 });
             }
-            "PATTERN" => self.note_once("PATTERN tiles are not in this viewer build"),
+            "PATTERN" => {
+                let ops = a.get(4).and_then(|v| v.as_array()).cloned().unwrap_or_default();
+                self.slots.insert(nu(&a[1]), Slot::Pat { tw: nf(&a[2]), th: nf(&a[3]), ops });
+            }
             _ => {}
         }
     }
@@ -557,23 +624,17 @@ impl Interp {
                     }
                 }
                 "QR" => {
-                    self.note_once("QR codes are drawn as a labelled box in this build");
-                    let p = npt(&a[1]);
-                    let m = nf(&a[2]).max(1.0);
-                    self.shape(rrect_segs(p.0, p.1, m * 21.0, m * 21.0, 0.0), false, true, false, false);
-                    self.text_at(p.0 + 2.0, p.1 + m * 12.0, "QR", Some(0), 1.0);
-                    cp = p;
+                    self.qr(npt(&a[1]), nf(&a[2]).max(1.0), nu(&a[3]) as u8, a.get(4).and_then(|v| v.as_str()).unwrap_or(""));
+                    cp = npt(&a[1]);
                 }
                 "CHART" => {
-                    self.note_once("CHART is drawn as a frame in this build");
-                    let p = npt(&a[1]);
-                    self.shape(rrect_segs(p.0, p.1, nf(&a[2]), nf(&a[3]), 0.0), false, true, false, false);
-                    cp = p;
+                    self.chart(npt(&a[1]), nf(&a[2]), nf(&a[3]), nu(&a[4]), nu(&a[5]) as u8);
+                    cp = npt(&a[1]);
                 }
                 "MAPVIEW" => self.mapview(a),
                 "GEOPATH" => self.geopath(nu(&a[1]) as u8, &a[2], None),
                 "GEOMARK" => self.geomark(nf(&a[1]), nf(&a[2]), nu(&a[3]), a[4].as_str().unwrap_or("")),
-                "GROUNDTRACK" => self.note_once("SGP4 ground tracks are not in this viewer build"),
+                "GROUNDTRACK" => self.groundtrack(nu(&a[1]), ni(&a[2]), ni(&a[3]), ni(&a[4])),
                 "PUSH" => stack.push((self.st.clone(), cp)),
                 "POP" => {
                     if let Some((st, p)) = stack.pop() {
@@ -660,7 +721,11 @@ impl Interp {
                     self.links.push(json!({"x0": p0.0, "y0": p0.1, "x1": p1.0, "y1": p1.1, "action": nu(&a[4]), "target": a[5].as_str().unwrap_or("")}));
                     cp = p;
                 }
-                "IMAGE" => self.note_once("IMAGE rasters are not drawn in this build"),
+                "IMAGE" => {
+                    let p = npt(&a[1]);
+                    self.image(p, nf(&a[2]), nf(&a[3]), nu(&a[4]) as u8, a.get(5).unwrap_or(&Value::Null));
+                    cp = p;
+                }
                 "XOPM" => self.note_once(&format!("must-understand extension op {}", nu(&a[1]))),
                 n if n == "XOP" || n.starts_with("PRIV_") => {}
                 "SCHEM" => {
@@ -929,6 +994,216 @@ impl Interp {
         self.slots = slots_keep;
     }
 
+    fn qr(&mut self, p: Pt, module: f64, ecc: u8, data: &str) {
+        use qrcode::{Color, EcLevel, QrCode};
+        let level = match ecc & 3 {
+            0 => EcLevel::L,
+            1 => EcLevel::M,
+            2 => EcLevel::Q,
+            _ => EcLevel::H,
+        };
+        let Ok(code) = QrCode::with_error_correction_level(data.as_bytes(), level) else {
+            self.note_once("QR data could not be encoded");
+            return;
+        };
+        let n = code.width();
+        let dark = if self.st.fill == 0 { 1 } else { self.st.fill };
+        let saved = self.st.fill;
+        self.st.fill = 2;
+        self.st.stroke = 0;
+        self.shape(rrect_segs(p.0 - 4.0 * module, p.1 - 4.0 * module, (n as f64 + 8.0) * module, (n as f64 + 8.0) * module, 0.0), true, false, false, false);
+        self.st.fill = dark;
+        let mut segs = Vec::new();
+        for r in 0..n {
+            let mut c = 0;
+            while c < n {
+                if code[(c, r)] == Color::Dark {
+                    let mut c1 = c;
+                    while c1 < n && code[(c1, r)] == Color::Dark {
+                        c1 += 1;
+                    }
+                    segs.extend(rrect_segs(p.0 + c as f64 * module, p.1 + r as f64 * module, (c1 - c) as f64 * module, module, 0.0));
+                    c = c1;
+                } else {
+                    c += 1;
+                }
+            }
+        }
+        self.shape(segs, true, false, false, false);
+        self.st.fill = saved;
+    }
+
+    fn chart(&mut self, pos: Pt, w: f64, h: f64, did: u64, style: u8) {
+        let Some(ds) = self.datasets.get(&did).cloned() else { return };
+        let attrs = ds.get(2).and_then(|v| v.as_array()).cloned().unwrap_or_default();
+        let series = ds.get(3).and_then(|v| v.as_array()).cloned().unwrap_or_default();
+        let attr = |key: u64| attrs.iter().find(|p| nu(&p[0]) == key);
+        let yexp = 10f64.powi(attr(10).map(|p| ni(&p[1]) as i32).unwrap_or(0));
+        let mut vals = Vec::new();
+        let mut parsed: Vec<(String, Vec<f64>)> = Vec::new();
+        for s in &series {
+            let name = s.get(0).and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let vs: Vec<f64> = s.get(1).and_then(|v| v.as_array()).map(|a| a.iter().map(nf).collect()).unwrap_or_default();
+            for v in &vs {
+                vals.push(*v * yexp);
+            }
+            parsed.push((name, vs));
+        }
+        if vals.is_empty() || w <= 0.0 || h <= 0.0 {
+            return;
+        }
+        let mut lo = vals.iter().cloned().fold(f64::MAX, f64::min);
+        let mut hi = vals.iter().cloned().fold(f64::MIN, f64::max);
+        if style & 15 == 1 {
+            lo = lo.min(0.0);
+        }
+        if hi == lo {
+            hi = lo + 1.0;
+        }
+        let n = parsed.iter().map(|(_, s)| s.len()).max().unwrap_or(1).max(1);
+        let (x, y) = (pos.0, pos.1);
+        let saved = self.st.clone();
+        self.st.fill = 0;
+        self.st.stroke = 1;
+        self.st.width = 2.0;
+        self.shape(rrect_segs(x, y, w, h, 0.0), false, true, false, false);
+        let tsize = (h / 12.0).clamp(6.0, 10.0);
+        self.st.tsize = tsize;
+        self.st.tcolor = 1;
+        self.st.width = 1.0;
+        if style & 16 != 0 {
+            self.st.stroke = 4;
+            self.st.width = 1.0;
+            for i in 1..4 {
+                let gy = y + h * i as f64 / 4.0;
+                self.shape(vec![Seg::M(Pt(x, gy)), Seg::L(Pt(x + w, gy))], false, true, false, true);
+            }
+            self.st.stroke = 1;
+        }
+        self.text_at(x - 2.0, y + tsize, &format_g(hi), Some(2), 1.0);
+        self.text_at(x - 2.0, y + h, &format_g(lo), Some(2), 1.0);
+        if let Some(title) = attr(1).and_then(|p| p[1].as_str()) {
+            if !title.is_empty() {
+                self.st.tsize = tsize + 2.0;
+                self.text_at(x + w / 2.0, y - 4.0, title, Some(1), 1.0);
+                self.st.tsize = tsize;
+            }
+        }
+        if let Some(xlabel) = attr(3).and_then(|p| p[1].as_str()) {
+            if !xlabel.is_empty() {
+                self.text_at(x + w / 2.0, y + h + tsize + 3.0, xlabel, Some(1), 1.0);
+            }
+        }
+        let colors: [(u8, u8, u8); 6] = [(31, 119, 180), (214, 39, 40), (44, 160, 44), (255, 127, 14), (148, 103, 189), (140, 86, 75)];
+        let x_of = |i: usize| {
+            if style & 15 == 1 {
+                x + w * (i as f64 + 0.5) / n as f64
+            } else {
+                x + w * i as f64 / (n as f64 - 1.0).max(1.0)
+            }
+        };
+        let y_of = |v: f64| y + h - (v - lo) / (hi - lo) * h;
+        for (si, (name, s)) in parsed.iter().enumerate() {
+            let col = colors[si % colors.len()];
+            self.slots.insert(220 + si as u64, Slot::C(col.0, col.1, col.2, 255));
+            let paint = 221 + si as u64;
+            if style & 15 == 1 {
+                let bw = w / n as f64 / (parsed.len() as f64 + 1.0);
+                self.st.fill = paint;
+                self.st.stroke = 0;
+                for (i, v) in s.iter().enumerate() {
+                    let bx = x_of(i) - w / n as f64 / 2.0 + bw * (si as f64 + 0.5);
+                    let top = y_of(v * yexp);
+                    self.shape(rrect_segs(bx, top, bw, y_of(lo) - top, 0.0), true, false, false, false);
+                }
+            } else if style & 15 == 2 {
+                self.st.fill = paint;
+                self.st.stroke = 0;
+                for (i, v) in s.iter().enumerate() {
+                    let p = Pt(x_of(i), y_of(v * yexp));
+                    self.shape(ellipse_segs(p.0, p.1, 1.6, 1.6), true, false, false, false);
+                }
+            } else {
+                let pts: Vec<Pt> = s.iter().enumerate().map(|(i, v)| Pt(x_of(i), y_of(v * yexp))).collect();
+                if pts.len() >= 2 {
+                    let mut segs = vec![Seg::M(pts[0])];
+                    segs.extend(pts.iter().skip(1).map(|p| Seg::L(*p)));
+                    self.st.fill = 0;
+                    self.st.stroke = paint;
+                    self.st.width = 2.4;
+                    self.st.capjoin = 5;
+                    self.st.dash.clear();
+                    self.shape(segs, false, true, false, true);
+                }
+            }
+            self.st.fill = paint;
+            self.st.stroke = 0;
+            self.st.width = 1.0;
+            self.shape(rrect_segs(x + 4.0, y + 4.0 + si as f64 * (tsize + 3.0), 8.0, tsize - 2.0, 0.0), true, false, false, false);
+            self.st.tsize = tsize;
+            self.st.tcolor = 1;
+            self.text_at(x + 15.0, y + 2.0 + (si as f64 + 1.0) * (tsize + 3.0) - 3.0, name, Some(0), 1.0);
+        }
+        let slots = self.slots.clone();
+        self.st = saved;
+        self.slots = slots;
+    }
+
+    fn groundtrack(&mut self, oid: u64, start: i64, dur: i64, step: i64) {
+        let Some(orb) = self.orbits.get(&oid).cloned() else { return };
+        let tr = crate::track::ground_track(&orb, start, dur, step);
+        let Some(mv) = self.st.map.clone() else { return };
+        let mut segs = Vec::new();
+        let mut prev: Option<f64> = None;
+        for (la, lo) in &tr {
+            let p = self.project(&mv, *la, *lo);
+            if prev.is_none_or(|q| (lo - q).abs() > 180.0) {
+                segs.push(Seg::M(p));
+            } else {
+                segs.push(Seg::L(p));
+            }
+            prev = Some(*lo);
+        }
+        self.shape(segs, false, true, false, true);
+        if let Some((la, lo)) = tr.first() {
+            let p = self.project(&mv, *la, *lo);
+            let saved = self.st.fill;
+            self.st.fill = if self.st.stroke == 0 { 1 } else { self.st.stroke };
+            self.shape(ellipse_segs(p.0, p.1, 3.5, 3.5), true, true, false, false);
+            self.st.fill = saved;
+            let name = orb.as_array().and_then(|a| a.last()).and_then(|v| v.as_str()).unwrap_or("");
+            if !name.is_empty() {
+                self.text_at(p.0 + 6.0, p.1 - 4.0, name, Some(0), 1.0);
+            }
+        }
+    }
+
+    fn image(&mut self, p: Pt, w: f64, h: f64, codec: u8, data: &Value) {
+        if self.st.hidden || w <= 0.0 || h <= 0.0 {
+            return;
+        }
+        let bytes = hex_of(data);
+        if bytes.is_empty() {
+            return;
+        }
+        let mime = match codec {
+            2 => "image/jpeg",
+            3 => "image/webp",
+            4 => "image/avif",
+            _ => "image/png",
+        };
+        self.rasters.push(Raster {
+            m: self.st.m,
+            x: p.0,
+            y: p.1,
+            w,
+            h,
+            mime: mime.into(),
+            data: bytes,
+            clips: self.st.clips.clone(),
+        });
+    }
+
     fn mapview(&mut self, a: &[Value]) {
         let p = npt(&a[1]);
         let (w, h) = (nf(&a[2]), nf(&a[3]));
@@ -961,7 +1236,13 @@ impl Interp {
         if bm == 2 {
             self.land();
         } else if bm == 1 {
-            self.note_once("OSM tiles are not cached on this receiver (labelled placeholders)");
+            // The receiver chooses the source. Tests and an offline shell keep the labelled
+            // placeholders; the web shell fetches `tiles` and covers those placeholders.
+            let plan = crate::tiles::plan(&mv, "usgs-topo");
+            if let Some(credit) = plan.get("credit").and_then(|v| v.as_str()) {
+                self.attributions.push((self.st.m, mv.clone(), credit.to_string(), self.st.clips.clone()));
+            }
+            self.tile_plans.push(plan);
             self.osm_placeholders(&mv);
         }
         if basemap & 16 != 0 {
@@ -995,7 +1276,7 @@ impl Interp {
         self.st.width = saved_w;
     }
 
-    fn geopath(&mut self, flags: u8, gl: &Value, paint: Option<(u64, u64)>) {
+    pub(crate) fn geopath(&mut self, flags: u8, gl: &Value, paint: Option<(u64, u64)>) {
         let Some(mv) = self.st.map.clone() else { return };
         let pts = gl.get(1).and_then(|v| v.as_array()).cloned().unwrap_or_default();
         let dp: Vec<Pt> = pts.iter().map(|p| self.project(&mv, nf(&p[0]) / 1e5, nf(&p[1]) / 1e5)).collect();
@@ -1081,17 +1362,95 @@ impl Interp {
 
     fn osm_placeholders(&mut self, mv: &Mv) {
         let saved = self.st.clone();
-        self.st.fill = 0;
-        self.st.stroke = 4;
-        self.st.width = 1.0;
-        self.st.dash = vec![3.0, 3.0];
+        let slots = self.slots.clone();
+        self.mark = Some("tileph".into());
         self.slots.insert(244, Slot::C(236, 236, 232, 255));
         self.st.fill = 245;
         self.st.stroke = 0;
         self.st.dash.clear();
         self.shape(rrect_segs(mv.x, mv.y, mv.w, mv.h, 0.0), true, false, false, false);
+        let span = (mv.lo1 - mv.lo0).abs().max(1e-6);
+        let z = (360.0 * mv.w / (span * 128.0)).log2().round().clamp(0.0, 18.0) as i32;
+        let n = 2f64.powi(z);
+        let tx = |lon: f64| (lon + 180.0) / 360.0 * n;
+        let ty = |lat: f64| {
+            let lat = lat.clamp(-85.05, 85.05);
+            (1.0 - (std::f64::consts::FRAC_PI_4 + lat.to_radians() / 2.0).tan().ln() / std::f64::consts::PI) / 2.0 * n
+        };
+        self.st.fill = 0;
+        self.st.stroke = 4;
+        self.st.width = 1.0;
+        self.st.dash = vec![3.0, 3.0];
+        self.st.tsize = 7.0;
+        self.st.tcolor = 3;
+        let i0 = tx(mv.lo0.min(mv.lo1)).floor() as i32;
+        let i1 = tx(mv.lo0.max(mv.lo1)).floor() as i32;
+        let j0 = ty(mv.la0.max(mv.la1)).floor() as i32;
+        let j1 = ty(mv.la0.min(mv.la1)).floor() as i32;
+        for i in i0..=i1 {
+            for j in j0.min(j1)..=j0.max(j1) {
+                let lon_a = i as f64 / n * 360.0 - 180.0;
+                let lon_b = (i + 1) as f64 / n * 360.0 - 180.0;
+                let lat_a = (std::f64::consts::PI * (1.0 - 2.0 * j as f64 / n)).sinh().atan().to_degrees();
+                let lat_b = (std::f64::consts::PI * (1.0 - 2.0 * (j + 1) as f64 / n)).sinh().atan().to_degrees();
+                let p = self.project(mv, lat_a, lon_a);
+                let q = self.project(mv, lat_b, lon_b);
+                self.shape(rrect_segs(p.0.min(q.0), p.1.min(q.1), (q.0 - p.0).abs(), (q.1 - p.1).abs(), 0.0), false, true, false, false);
+                let (cx, cy) = ((p.0 + q.0) / 2.0, (p.1 + q.1) / 2.0);
+                self.text_at(cx, cy - 2.0, &format!("OSM {z}/{i}/{j}"), Some(1), 1.0);
+                self.text_at(cx, cy + 8.0, "placeholder: tile not cached", Some(1), 1.0);
+            }
+        }
+        self.mark = None;
         self.st = saved;
-        self.text_at(mv.x + 8.0, mv.y + 16.0, "OSM tiles: not cached", Some(0), 1.0);
+        self.slots = slots;
+    }
+
+    fn paint_attributions(&mut self) {
+        let attrs = std::mem::take(&mut self.attributions);
+        let mut seen = std::collections::HashSet::new();
+        for (m, mv, text, clips) in attrs {
+            if !seen.insert(text.clone()) {
+                continue;
+            }
+            let size = 6.5;
+            let tw = (text.chars().count() as f64 * size * 0.46 + 8.0).min(mv.w - 6.0).max(12.0);
+            let saved = self.st.clone();
+            self.st.m = m;
+            self.st.clips = clips;
+            self.slots.insert(241, Slot::C(255, 255, 255, 215));
+            self.st.fill = 242;
+            self.st.stroke = 0;
+            self.shape(rrect_segs(mv.x + mv.w - tw - 2.0, mv.y + mv.h - size - 6.0, tw, size + 5.0, 0.0), true, false, false, false);
+            let origin = apply(m, Pt(mv.x + mv.w - tw + 2.0, mv.y + mv.h - 4.0));
+            self.tags.push(Tag { x: origin.0, y: origin.1, size, text, fill: "#333".into(), anchor: "start".into() });
+            let slots = self.slots.clone();
+            self.st = saved;
+            self.slots = slots;
+        }
+    }
+
+    fn paint_badge(&mut self) {
+        let Some(ok) = self.badge else { return };
+        let label = if ok { "verified" } else { "unverified" };
+        let (r, g, b) = if ok { (20u8, 110, 50) } else { (140, 40, 20) };
+        self.slots.insert(239, Slot::C(255, 255, 255, 230));
+        self.slots.insert(240, Slot::C(r, g, b, 255));
+        let saved = self.st.clone();
+        self.st.m = IDENT;
+        self.st.clips.clear();
+        self.st.fill = 241;
+        self.st.stroke = 0;
+        self.st.width = 1.0;
+        let w = 78.0;
+        self.shape(rrect_segs(self.w - w - 8.0, self.h - 22.0, w, 16.0, 3.0), true, false, false, false);
+        self.st.tcolor = 2;
+        self.st.tsize = 8.0;
+        self.st.width = 1.2;
+        self.text_at(self.w - w / 2.0 - 8.0, self.h - 10.0, label, Some(1), 1.0);
+        let slots = self.slots.clone();
+        self.st = saved;
+        self.slots = slots;
     }
 
     fn m3(&mut self, name: &str, a: &[Value]) {
@@ -1265,7 +1624,7 @@ impl Interp {
     }
 }
 
-fn land_ops() -> &'static Vec<Value> {
+pub(crate) fn land_ops() -> &'static Vec<Value> {
     use std::sync::OnceLock;
     static L: OnceLock<Vec<Value>> = OnceLock::new();
     L.get_or_init(|| {
@@ -1287,10 +1646,24 @@ fn land_ops() -> &'static Vec<Value> {
     })
 }
 
-fn to_svg(w: i32, h: i32, cmds: &[Cmd]) -> String {
+fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<Cmd>)>, rasters: &[Raster], tags: &[Tag]) -> String {
     let mut defs = String::new();
     let mut body = String::new();
     let mut gid = 0u32;
+    for (slot, (tw, th, cmds)) in patterns {
+        let mut inner = String::new();
+        for c in cmds {
+            let fill = paint_attr(&c.fill, &mut defs, &mut gid, true, patterns);
+            let stroke = paint_attr(&c.stroke, &mut defs, &mut gid, false, patterns);
+            let (cap, join) = capjoin(c.capjoin);
+            let sw = if c.stroke.is_some() { format!(" stroke-width=\"{}\"", fmt(c.width.max(0.5))) } else { String::new() };
+            inner.push_str(&format!("<path d=\"{}\"{fill}{stroke}{sw} stroke-linecap=\"{cap}\" stroke-linejoin=\"{join}\"/>", path_d(&c.segs)));
+        }
+        defs.push_str(&format!(
+            "<pattern id=\"pat{slot}\" width=\"{}\" height=\"{}\" patternUnits=\"userSpaceOnUse\">{inner}</pattern>",
+            fmt(*tw), fmt(*th)
+        ));
+    }
     let mut cid = 0u32;
     for c in cmds {
         let mut clip_attr = String::new();
@@ -1307,16 +1680,34 @@ fn to_svg(w: i32, h: i32, cmds: &[Cmd]) -> String {
             }
             clip_attr = format!(" clip-path=\"url(#{prev})\"");
         }
-        let fill = paint_attr(&c.fill, &mut defs, &mut gid, true);
-        let stroke = paint_attr(&c.stroke, &mut defs, &mut gid, false);
+        let fill = paint_attr(&c.fill, &mut defs, &mut gid, true, patterns);
+        let stroke = paint_attr(&c.stroke, &mut defs, &mut gid, false, patterns);
         let (cap, join) = capjoin(c.capjoin);
         let dash = if c.dash.is_empty() { String::new() } else { format!(" stroke-dasharray=\"{}\" stroke-dashoffset=\"{}\"", c.dash.iter().map(|d| fmt(*d)).collect::<Vec<_>>().join(" "), fmt(c.dashoff)) };
         let rule = if c.evenodd { " fill-rule=\"evenodd\"" } else { "" };
         let sw = if c.stroke.is_some() { format!(" stroke-width=\"{}\"", fmt(c.width.max(0.5))) } else { String::new() };
-        body.push_str(&format!("<path d=\"{}\"{fill}{stroke}{sw} stroke-linecap=\"{cap}\" stroke-linejoin=\"{join}\"{dash}{rule}{clip_attr}/>", path_d(&c.segs)));
+        let class = c.cls.as_ref().map(|s| format!(" class=\"{s}\"")).unwrap_or_default();
+        body.push_str(&format!("<path d=\"{}\"{fill}{stroke}{sw} stroke-linecap=\"{cap}\" stroke-linejoin=\"{join}\"{dash}{rule}{clip_attr}{class}/>", path_d(&c.segs)));
+    }
+    let mut under = String::new();
+    for (i, im) in rasters.iter().enumerate() {
+        let b64 = b64(&im.data);
+        let (a, b, c, d, e, f) = (im.m[0], im.m[1], im.m[2], im.m[3], im.m[4], im.m[5]);
+        under.push_str(&format!(
+            "<image transform=\"matrix({} {} {} {} {} {})\" x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" href=\"data:{};base64,{b64}\"/>",
+            fmt(a), fmt(b), fmt(c), fmt(d), fmt(e), fmt(f), fmt(im.x), fmt(im.y), fmt(im.w), fmt(im.h), im.mime
+        ));
+        let _ = i;
+    }
+    let mut over = String::new();
+    for t in tags {
+        over.push_str(&format!(
+            "<text x=\"{}\" y=\"{}\" font-family=\"sans-serif\" font-size=\"{}\" fill=\"{}\" text-anchor=\"{}\">{}</text>",
+            fmt(t.x), fmt(t.y), fmt(t.size), t.fill, t.anchor, xml_escape(&t.text)
+        ));
     }
     format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}\" height=\"{h}\" viewBox=\"0 0 {w} {h}\"><rect width=\"100%\" height=\"100%\" fill=\"#fff\"/><defs>{defs}</defs>{body}</svg>"
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}\" height=\"{h}\" viewBox=\"0 0 {w} {h}\"><rect width=\"100%\" height=\"100%\" fill=\"#fff\"/><defs>{defs}</defs>{under}{body}{over}</svg>"
     )
 }
 
@@ -1354,7 +1745,7 @@ fn rgba(c: (u8, u8, u8, u8)) -> String {
     }
 }
 
-fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool) -> String {
+fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool, patterns: &HashMap<u64, (f64, f64, Vec<Cmd>)>) -> String {
     let attr = if fill { "fill" } else { "stroke" };
     match p {
         None => format!(" {attr}=\"none\""),
@@ -1404,7 +1795,51 @@ fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool) -
             ));
             format!(" {attr}=\"url(#{id})\"")
         }
+        Some(Paint::Pat(slot)) => format!(" {attr}=\"url(#pat{slot})\""),
     }
+}
+
+fn xml_escape(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+}
+
+fn b64(data: &[u8]) -> String {
+    const T: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::new();
+    for chunk in data.chunks(3) {
+        let mut n = (chunk[0] as u32) << 16;
+        if chunk.len() > 1 { n |= (chunk[1] as u32) << 8; }
+        if chunk.len() > 2 { n |= chunk[2] as u32; }
+        out.push(T[((n >> 18) & 63) as usize] as char);
+        out.push(T[((n >> 12) & 63) as usize] as char);
+        out.push(if chunk.len() > 1 { T[((n >> 6) & 63) as usize] as char } else { '=' });
+        out.push(if chunk.len() > 2 { T[(n & 63) as usize] as char } else { '=' });
+    }
+    out
+}
+
+fn hex_of(v: &Value) -> Vec<u8> {
+    let s = v.get("$hex").and_then(|x| x.as_str()).or_else(|| v.as_str()).unwrap_or("");
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len() / 2);
+    let mut i = 0;
+    while i + 1 < bytes.len() {
+        let h = |c: u8| match c {
+            b'0'..=b'9' => c - b'0',
+            b'a'..=b'f' => c - b'a' + 10,
+            b'A'..=b'F' => c - b'A' + 10,
+            _ => 0,
+        };
+        out.push((h(bytes[i]) << 4) | h(bytes[i + 1]));
+        i += 2;
+    }
+    out
+}
+
+fn format_g(v: f64) -> String {
+    let s = format!("{v:.6}");
+    let s = s.trim_end_matches('0').trim_end_matches('.');
+    if s.is_empty() { "0".into() } else { s.into() }
 }
 
 pub fn render_doc(bytes: &[u8], t_sec: f64, page: u32) -> Rendered {
@@ -1420,7 +1855,7 @@ pub fn render_with(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32) -> Rendere
             return Rendered {
                 svg: format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"420\" height=\"80\"><text x=\"8\" y=\"28\" font-family=\"sans-serif\" font-size=\"14\">{e}</text></svg>"),
                 width: 420, height: 80, notices: vec![e.to_string()], audio: json!([]), gpx: String::new(),
-                spice: String::new(), pages: vec![], timeline: Value::Null, links: json!([]),
+                spice: String::new(), pages: vec![], timeline: Value::Null, links: json!([]), tiles: json!([]),
             };
         }
     };
@@ -1462,6 +1897,8 @@ pub fn render_with(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32) -> Rendere
                         "ROUTE" => { it.route.insert(id, op.clone()); }
                         "GTRACK" => { it.track.insert(id, op.clone()); }
                         "AREA" => { it.area.insert(id, op.clone()); }
+                        "DATASET" => { it.datasets.insert(id, op.clone()); }
+                        "ORBIT" => { it.orbits.insert(id, op.clone()); }
                         _ => {}
                     }
                 }
@@ -1537,6 +1974,38 @@ pub fn render_with(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32) -> Rendere
         it.w = 640.0;
         it.h = 96.0;
     }
+    // Signatures cover the stream bytes before the r chunk that holds them.
+    {
+        let starts = crate::sig::r_chunk_starts(bytes);
+        let stream = if bytes.len() >= 8 && &bytes[..8] == b"\x89SCRB\r\n\x1a" { &bytes[8..] } else { bytes };
+        let mut ri = 0usize;
+        let mut any = false;
+        let mut ok_all = true;
+        for c in &chunks {
+            if c["type"].as_str() != Some("r") {
+                continue;
+            }
+            let start = starts.get(ri).copied();
+            ri += 1;
+            let Some(start) = start else { continue };
+            for op in c["ops"].as_array().unwrap_or(&vec![]) {
+                if op.get(0).and_then(|v| v.as_str()) != Some("SIG") {
+                    continue;
+                }
+                any = true;
+                let key = hex_of(op.get(3).unwrap_or(&Value::Null));
+                let sigb = hex_of(op.get(4).unwrap_or(&Value::Null));
+                if !crate::sig::verify(&stream[..start], &key, &sigb) {
+                    ok_all = false;
+                }
+            }
+        }
+        if any {
+            it.badge = Some(ok_all);
+        }
+    }
+    it.paint_attributions();
+    it.paint_badge();
     let mut notices = it.notices.clone();
     if !it.incomplete.is_empty() {
         notices.push(format!("INCOMPLETE: {}", it.incomplete.join(", ")));
@@ -1549,7 +2018,7 @@ pub fn render_with(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32) -> Rendere
     }
     let w = it.w.round().max(1.0) as i32;
     let h = it.h.round().max(1.0) as i32;
-    let svg = to_svg(w, h, &it.cmds);
+    let svg = to_svg(w, h, &it.cmds, &it.patterns, &it.rasters, &it.tags);
     let gpx = crate::maps::gpx(&it);
     let mut spice = String::new();
     for c in &chunks {
@@ -1565,7 +2034,7 @@ pub fn render_with(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32) -> Rendere
     }
     Rendered {
         svg, width: w, height: h, notices, audio: Value::Array(audio), gpx, spice,
-        pages, timeline, links: Value::Array(it.links),
+        pages, timeline, links: Value::Array(it.links), tiles: Value::Array(it.tile_plans),
     }
 }
 

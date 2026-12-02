@@ -83,15 +83,15 @@ jobs:
         with:
           name: scribe-viewer-web
           path: app/web
+      - uses: android-actions/setup-android@v3
+      - name: Android SDK packages
+        run: sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "ndk;27.2.12479018"
+      - name: NDK location
+        run: echo "ANDROID_NDK_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT}/ndk/27.2.12479018" >> "$GITHUB_ENV"
       - name: Android debug APK
+        working-directory: app
         run: |
           sudo apt-get update && sudo apt-get install -y openjdk-17-jdk
-          # Tauri mobile init needs the Android SDK. If it is not present the job
-          # records that and exits without failing the desktop artifacts.
-          if ! command -v sdkmanager >/dev/null && [ ! -d "$ANDROID_HOME" ] && [ ! -d "$ANDROID_SDK_ROOT" ]; then
-            echo "Android SDK is not on this runner; iOS signing is also left for later."
-            echo "Desktop bundles and the web app are the artifacts of this workflow."
-            exit 0
-          fi
           cargo install tauri-cli --version "^2.1" --locked
-          (cd app && cargo tauri android build --debug --apk) || echo "Android debug build did not complete"
+          cargo tauri android init --ci
+          cargo tauri android build --debug --apk --target aarch64

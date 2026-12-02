@@ -65,14 +65,15 @@ The core decodes every v1 opcode, both header forms, CRC-16, plain zstd, and dic
 | Transforms, repeat, animation tracks, timeline playback | Drawn. Playback re-renders from the core. |
 | 3D lathe, extrude, wire, place, repeat, camera, light, Lambert shaded draw | Drawn. |
 | Maps: Mercator, equirectangular, azimuthal equidistant, Natural Earth land, waypoints, routes, tracks, areas, range rings, great-circle lines, rays, Maidenhead and lat/lon grids, scale bar, north arrow, legend | Drawn. |
-| Schematics (SCHEM) | Parts are placed from library 9, explicit wires are drawn, and a netlist is hooked up with orthogonal runs. SPICE export lists each part and its value. The reference autorouter's exact geometry is not reproduced. |
+| Schematics (SCHEM) | Parts are placed from library 9. A netlist is routed with the same costs as the reference autorouter (step, bend, crossing, clearance). On the QRP netlist, 17 of 22 wires match that router exactly; the other five take an adjacent corridor because label boxes are not soft obstacles yet. SPICE export lists each part and its value. |
 | Audio | The chunk is handed to WebAudio (sine, square, saw, triangle, noise-like drums, CW, chirp). It is not a full General MIDI sample set. |
-| QR opcode | A labelled box, plus the notice. Camera scan of a QR that contains a `.sbrd` uses jsQR. |
-| CHART opcode | A frame and the notice. Pie samples are `PIE` primitives and do draw. |
-| SGP4 ground track | Notice. The map frame still draws. |
-| WMM2025 declination diagram | Notice. |
-| Contour and OSM tile layers | Notice, and a grid or a labelled tile placeholder. |
-| IMAGE and PATTERN | Notice. |
-| Ed25519 verify | The signature chunk is kept. The viewer does not check it. |
+| QR opcode | A real QR symbol (ISO byte mode, the error level in the opcode), with the quiet zone. Camera scan of a QR that contains a `.sbrd` uses jsQR. |
+| CHART opcode | Line, bar, and scatter, including the grid bit. Pie samples are `PIE` primitives. A sparkline is a short line chart. |
+| SGP4 ground track | Propagated with the `sgp4` crate and drawn on the map. The `sat_pass` sample starts at the pass over EM86; the old start sat on the TLE epoch, when the ISS is outside that map. |
+| WMM2025 declination diagram | Computed at the map centre and date. Checked against all 100 NOAA WMM2025 test rows, within 0.01°. |
+| Basemap tiles | MAPVIEW basemap 1 asks for USGS Topo by default. The page can switch to USGS orthoimagery, OpenStreetMap, or OpenTopoMap. Tiles are fetched one at a time, cached by the service worker, and capped at 40. The credit line is drawn last. Offline, the labelled placeholders stay and the vectors still draw. |
+| SRTM contours | MLAYER contours use the EM86 1-arcsecond crop, 3×3 smoothed, at the interval in the opcode. Levels match the reference crop. |
+| IMAGE and PATTERN | IMAGE is embedded (PNG, JPEG, WebP, AVIF bytes). PATTERN repeats its tile from the canvas origin. |
+| Ed25519 verify | A signature that carries the 32-byte public key is checked. The picture gets a verified or unverified badge. An 8-byte key id, with no key to look up, stays unverified. |
 
 QSL cards in the gallery and in `scribe/samples` use callsign K4MBD, name Matthew, Chuckey, Tennessee, grid EM86.

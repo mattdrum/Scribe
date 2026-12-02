@@ -1,4 +1,6 @@
-const CACHE = "scribe-viewer-v2";
+const CACHE = "scribe-viewer-v3";
+const TILE_CACHE = "scribe-tiles-v1";
+const TILE_HOSTS = ["basemap.nationalmap.gov", "tile.openstreetmap.org", "a.tile.opentopomap.org", "b.tile.opentopomap.org", "c.tile.opentopomap.org"];
 const CORE = ["./", "./index.html", "./app.css", "./app.js", "./audio.js", "./manifest.webmanifest", "./icon.svg", "./vendor/jsQR.js", "./scribe_core.wasm", "./examples/catalog.json"];
 
 self.addEventListener("install", (event) => {
@@ -21,5 +23,20 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
+  const host = new URL(event.request.url).hostname;
+  if (TILE_HOSTS.includes(host)) {
+    // Cache-first. The page inserts tiles one at a time, so a render does not stampede the service.
+    event.respondWith((async () => {
+      const cache = await caches.open(TILE_CACHE);
+      const hit = await cache.match(event.request);
+      if (hit) return hit;
+      const res = await fetch(event.request);
+      if (res && (res.ok || res.type === "opaque")) {
+        cache.put(event.request, res.clone());
+      }
+      return res;
+    })());
+    return;
+  }
   event.respondWith(caches.match(event.request).then((hit) => hit || fetch(event.request)));
 });

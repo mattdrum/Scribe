@@ -39,3 +39,38 @@ fn every_bundled_example_decodes_and_renders() {
     }
     assert_eq!(n, paths.len());
 }
+
+/// A notice is allowed only when the stream really asks for something this
+/// receiver cannot have: a newer library, a core-version skew, or a map layer
+/// with no installed data. Everything else has to draw.
+#[test]
+fn gallery_notices_are_only_real_mismatches() {
+    let root = gallery();
+    let mut bad = Vec::new();
+    for ent in fs::read_dir(&root).unwrap() {
+        let ent = ent.unwrap();
+        if !ent.path().is_dir() {
+            continue;
+        }
+        for f in fs::read_dir(ent.path()).unwrap() {
+            let f = f.unwrap();
+            if f.path().extension().and_then(|e| e.to_str()) != Some("sbrd") {
+                continue;
+            }
+            let bytes = fs::read(f.path()).unwrap();
+            let view = render_doc(&bytes, 0.0, 0);
+            for n in &view.notices {
+                let ok = n.contains("version")
+                    || n.contains("library")
+                    || n.contains("not available on this receiver")
+                    || n.contains("Upgrade recommended")
+                    || n.contains("template")
+                    || n.contains("Core version");
+                if !ok {
+                    bad.push(format!("{}: {n}", f.path().display()));
+                }
+            }
+        }
+    }
+    assert!(bad.is_empty(), "unexpected notices:\n{}", bad.join("\n"));
+}

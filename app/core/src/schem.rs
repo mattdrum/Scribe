@@ -1,7 +1,6 @@
-//! SCHEM (0x6A) expansion: placed parts from library 9, explicit wires, and a
-//! deterministic orthogonal hookup when the sender sent a netlist.
-//! The reference autorouter is informative; this router connects each net in
-//! pin order with an L-shaped orthogonal run that leaves along the pin direction.
+//! SCHEM (0x6A) expansion: placed parts from library 9, explicit wires, and the
+//! same orthogonal autorouter as `scribe/schematic/router.py` when the sender
+//! sent a netlist instead of wires.
 
 use crate::decode::tstr;
 use crate::read::{unzz, R, ReadError};
@@ -10,11 +9,12 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 struct LibSym {
+    name: String,
     prefix: String,
     klass: String,
     unit: String,
-    /// (style, param key) -> (ops, pins)
-    bodies: HashMap<(String, String), (Vec<Value>, Vec<Pin>)>,
+    /// (style, param key) -> (ops, pins, bbox in symbol units)
+    bodies: HashMap<(String, String), (Vec<Value>, Vec<Pin>, (f64, f64, f64, f64))>,
 }
 #[derive(Clone)]
 struct Pin {
@@ -44,12 +44,20 @@ fn lib() -> &'static Vec<LibSym> {
                                     dir: pin.get(3).and_then(|v| v.as_str()).unwrap_or("R").into(),
                                 }).collect()
                             }).unwrap_or_default();
-                            bodies.insert((style.clone(), pk.clone()), (ops, pins));
+                            let boxv = body.get("box").and_then(|b| b.as_array());
+                            let bb = (
+                                boxv.and_then(|b| b.get(0)).and_then(|v| v.as_f64()).unwrap_or(-16.0),
+                                boxv.and_then(|b| b.get(1)).and_then(|v| v.as_f64()).unwrap_or(-12.0),
+                                boxv.and_then(|b| b.get(2)).and_then(|v| v.as_f64()).unwrap_or(16.0),
+                                boxv.and_then(|b| b.get(3)).and_then(|v| v.as_f64()).unwrap_or(12.0),
+                            );
+                            bodies.insert((style.clone(), pk.clone()), (ops, pins, bb));
                         }
                     }
                 }
             }
             out.push(LibSym {
+                name: s.get("name").and_then(|v| v.as_str()).unwrap_or("").into(),
                 prefix: s.get("prefix").and_then(|v| v.as_str()).unwrap_or("").into(),
                 klass: s.get("klass").and_then(|v| v.as_str()).unwrap_or("part").into(),
                 unit: s.get("unit").and_then(|v| v.as_str()).unwrap_or("").into(),
@@ -60,7 +68,7 @@ fn lib() -> &'static Vec<LibSym> {
     })
 }
 
-fn body<'a>(sym: &'a LibSym, style: &str, param: Option<u64>) -> Option<&'a (Vec<Value>, Vec<Pin>)> {
+fn body<'a>(sym: &'a LibSym, style: &str, param: Option<u64>) -> Option<&'a (Vec<Value>, Vec<Pin>, (f64, f64, f64, f64))> {
     let key = param.map(|p| p.to_string()).unwrap_or_else(|| "null".into());
     sym.bodies.get(&(style.into(), key.clone())).or_else(|| sym.bodies.get(&(style.into(), "null".into())))
 }
@@ -82,12 +90,22 @@ pub fn spice(hex: &str) -> String {
 }
 
 fn expand_both(hex: &str) -> Result<(Vec<Value>, String), String> {
-    let raw = hex_decode(hex).map_err(|e| e.to_string())?;
-    let mut r = R::new(&raw);
-    expand_r(&mut r).map_err(|e| e.0)
+    Ok(expand_full(hex)?.0)
 }
 
-fn expand_r(r: &mut R) -> Result<(Vec<Value>, String), ReadError> {
+/// Grid-unit wires the autorouter (or the sender's explicit wires) produced.
+pub fn net_wires(hex: &str) -> Result<Vec<Vec<(i64, i64)>>, String> {
+    Ok(expand_full(hex)?.1)
+}
+
+fn expand_full(hex: &str) -> Result<((Vec<Value>, String), Vec<Vec<(i64, i64)>>), String> {
+    let raw = hex_decode(hex).map_err(|e| e.to_string())?;
+    let mut r = R::new(&raw);
+    let (ops, spice, wires) = expand_r(&mut r).map_err(|e| e.0)?;
+    Ok(((ops, spice), wires))
+}
+
+fn expand_r(r: &mut R) -> Result<(Vec<Value>, String, Vec<Vec<(i64, i64)>>), ReadError> {
     let ox = r.s()?;
     let oy = r.s()?;
     let step = r.u()? as f64;
@@ -122,6 +140,7 @@ fn expand_r(r: &mut R) -> Result<(Vec<Value>, String), ReadError> {
         klass: String,
         pins: Vec<Pin>,
         ops: Vec<Value>,
+        bbox: (f64, f64, f64, f64),
     }
     let mut parts = Vec::new();
     let mut px = 0i64;
@@ -133,20 +152,29 @@ fn expand_r(r: &mut R) -> Result<(Vec<Value>, String), ReadError> {
         py += r.s()?;
         let param = if o & 128 != 0 { Some(r.u()?) } else { None };
         let sym = lib.get(ty as usize);
-        let (ops, pins, prefix, klass, unit) = if let Some(sym) = sym {
+        let sym_name = sym.map(|s| s.name.clone()).unwrap_or_default();
+        let (mut ops, mut pins, prefix, klass, unit, mut bbox) = if let Some(sym) = sym {
             let b = body(sym, style, param);
-            let (ops, pins) = b.map(|b| (b.0.clone(), b.1.clone())).unwrap_or_default();
-            (ops, pins, sym.prefix.clone(), sym.klass.clone(), sym.unit.clone())
+            let (ops, pins, bbox) = b.map(|b| (b.0.clone(), b.1.clone(), b.2)).unwrap_or((vec![], vec![], (-16.0, -12.0, 16.0, 12.0)));
+            (ops, pins, sym.prefix.clone(), sym.klass.clone(), sym.unit.clone(), bbox)
         } else {
-            (vec![], vec![], "U".into(), "part".into(), String::new())
+            (vec![], vec![], "U".into(), "part".into(), String::new(), (-16.0, -12.0, 16.0, 12.0))
         };
+        if sym_name == "ic" && pins.is_empty() {
+            if let Some(p) = param {
+                let (o, pn, bb) = synth_ic(p);
+                ops = o;
+                pins = pn;
+                bbox = bb;
+            }
+        }
         if klass == "ic" || prefix == "U" && pins.is_empty() {
             // pin names may follow for ic; skip if the library said so
         }
         if sym.map(|s| s.klass.as_str()) == Some("ic") || (sym.is_some() && lib.get(ty as usize).unwrap().bodies.values().next().map(|b| b.1.len()).unwrap_or(0) > 0 && false) {
         }
         // IC pin names
-        let is_ic = sym.map(|s| s.klass == "ic").unwrap_or(false);
+        let is_ic = sym_name == "ic";
         if is_ic {
             for _ in 0..pins.len() {
                 let _ = dec_pinname(r)?;
@@ -162,7 +190,7 @@ fn expand_r(r: &mut R) -> Result<(Vec<Value>, String), ReadError> {
         if o & 32 != 0 {
             let _ = r.u()?;
         }
-        parts.push(Part { idx: i, x: px, y: py, rot: o & 3, mirror: o & 4 != 0, param, value, prefix, klass, pins, ops });
+        parts.push(Part { idx: i, x: px, y: py, rot: o & 3, mirror: o & 4 != 0, param, value, prefix, klass, pins, ops, bbox });
     }
     // nets
     let mut nets: Vec<Vec<(usize, usize)>> = Vec::new();
@@ -235,14 +263,22 @@ fn expand_r(r: &mut R) -> Result<(Vec<Value>, String), ReadError> {
             }
         }
     } else if !nets.is_empty() {
-        for net in &nets {
-            if net.len() < 2 { continue; }
-            let pts: Vec<(i64, i64)> = net.iter().filter_map(|&(i, j)| pin_grid_raw(&parts[i].pins, parts[i].x, parts[i].y, parts[i].rot, parts[i].mirror, j)).collect();
-            for w in pts.windows(2) {
-                let (a, b) = (w[0], w[1]);
-                wires.push(vec![a, (b.0, a.1), b]);
-            }
-        }
+        let gparts: Vec<crate::route::GPart> = parts.iter().map(|p| {
+            let pins = (0..p.pins.len()).filter_map(|j| {
+                Some(crate::route::GPin {
+                    at: pin_grid_raw(&p.pins, p.x, p.y, p.rot, p.mirror, j)?,
+                    dir: pin_dir_idx(&p.pins, p.rot, p.mirror, j),
+                })
+            }).collect();
+            let (mut x0, mut y0) = tf_xy(p.bbox.0, p.bbox.1, p.rot, p.mirror);
+            let (mut x1, mut y1) = tf_xy(p.bbox.2, p.bbox.3, p.rot, p.mirror);
+            x0 = x0 / 8.0 + p.x as f64;
+            y0 = y0 / 8.0 + p.y as f64;
+            x1 = x1 / 8.0 + p.x as f64;
+            y1 = y1 / 8.0 + p.y as f64;
+            crate::route::GPart { klass: p.klass.clone(), pins, bbox: (x0, y0, x1, y1) }
+        }).collect();
+        wires.extend(crate::route::route(&gparts, &nets));
     }
     let _ = (ew, eh);
     // emit drawing ops
@@ -307,7 +343,87 @@ fn expand_r(r: &mut R) -> Result<(Vec<Value>, String), ReadError> {
         spice.push_str(&format!("{}{} {val}\n", p.prefix, *n));
     }
     spice.push_str(".end\n");
-    Ok((ops, spice))
+    Ok((ops, spice, wires))
+}
+
+fn synth_ic(p: u64) -> (Vec<Value>, Vec<Pin>, (f64, f64, f64, f64)) {
+    let nl = (p & 31) as i64;
+    let nr = ((p >> 5) & 31) as i64;
+    let nt = ((p >> 10) & 15) as i64;
+    let nb = ((p >> 14) & 15) as i64;
+    let mut w = (p >> 18) as i64;
+    if w == 0 {
+        w = 6;
+    }
+    let g = 8.0;
+    let big_w = w as f64 * 2.0 * g;
+    let rows = (nl.max(nr).max(1)) as f64;
+    let big_h = rows * 2.0 * g;
+    let x0 = -big_w / 2.0;
+    let y0 = -big_h / 2.0;
+    let mut ops = vec![
+        op("FILL", vec![num(0)]),
+        op("RECT", vec![pt(x0.round() as i64, y0.round() as i64), num(big_w.round() as i64), num(big_h.round() as i64)]),
+    ];
+    let mut pins = Vec::new();
+    let mut add = |ops: &mut Vec<Value>, pins: &mut Vec<Pin>, x: f64, y: f64, dir: &str, x2: f64, y2: f64| {
+        ops.push(op("MOVE", vec![pt(x.round() as i64, y.round() as i64)]));
+        ops.push(op("LINE", vec![pt(x2.round() as i64, y2.round() as i64)]));
+        pins.push(Pin { name: format!("{}", pins.len() + 1), x, y, dir: dir.into() });
+    };
+    for k in 0..nl {
+        let y = y0 + g + 2.0 * g * k as f64;
+        add(&mut ops, &mut pins, x0 - 2.0 * g, y, "L", x0, y);
+    }
+    for k in 0..nr {
+        let y = y0 + g + 2.0 * g * k as f64;
+        add(&mut ops, &mut pins, -x0 + 2.0 * g, y, "R", -x0, y);
+    }
+    for k in 0..nt {
+        let x = x0 + 2.0 * g * (k as f64 + 1.0);
+        add(&mut ops, &mut pins, x, y0 - 2.0 * g, "U", x, y0);
+    }
+    for k in 0..nb {
+        let x = x0 + 2.0 * g * (k as f64 + 1.0);
+        add(&mut ops, &mut pins, x, -y0 + 2.0 * g, "D", x, -y0);
+    }
+    let bb = (
+        if nl > 0 { x0 - 2.0 * g } else { x0 },
+        if nt > 0 { y0 - 2.0 * g } else { y0 },
+        if nr > 0 { -x0 + 2.0 * g } else { -x0 },
+        if nb > 0 { -y0 + 2.0 * g } else { -y0 },
+    );
+    (ops, pins, bb)
+}
+
+fn tf_xy(mut px: f64, mut py: f64, rot: u8, mirror: bool) -> (f64, f64) {
+    if mirror {
+        px = -px;
+    }
+    for _ in 0..rot {
+        let nx = -py;
+        py = px;
+        px = nx;
+    }
+    (px, py)
+}
+
+fn pin_dir_idx(pins: &[Pin], rot: u8, mirror: bool, j: usize) -> usize {
+    let d = pins.get(j).map(|p| p.dir.as_str()).unwrap_or("R");
+    let (vx, vy) = match d {
+        "L" => (-1.0, 0.0),
+        "D" => (0.0, 1.0),
+        "U" => (0.0, -1.0),
+        _ => (1.0, 0.0),
+    };
+    let (x, y) = tf_xy(vx, vy, rot, mirror);
+    match (x.round() as i64, y.round() as i64) {
+        (1, 0) => 0,
+        (0, 1) => 1,
+        (-1, 0) => 2,
+        (0, -1) => 3,
+        _ => 0,
+    }
 }
 
 fn pin_grid_raw(pins: &[Pin], x: i64, y: i64, rot: u8, mirror: bool, j: usize) -> Option<(i64, i64)> {

@@ -27,8 +27,8 @@ def qsl_fields(rng=None, canonical=True):
             rng.choice(MODES), rng.choice(["59", "57", "599", "-12", "+03", "55", "449"])]
 
 
-def draw_qsl(c, b, vals, use_fields=False, rng=None, call="N1VEC", name="Matthew",
-             qth="Boston, MA  FN42", palette=None):
+def draw_qsl(c, b, vals, use_fields=False, rng=None, call="K4MBD", name="Matthew",
+             qth="Chuckey, TN  EM86", palette=None):
     """c: canvas (Builder or template); b: owning Builder (for gradients)."""
     rng = rng
     hue = palette or ("#0b1d51", "#5b2a86", "#ffd23f", "#ff6b35", "#3ec1d3")

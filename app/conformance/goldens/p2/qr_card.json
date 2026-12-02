@@ -1,0 +1,186 @@
+{
+ "form": "file",
+ "version": 1,
+ "caps": 289,
+ "libset": 1,
+ "libs": [],
+ "warnings": [],
+ "undecodable": [],
+ "reject": null,
+ "chunks": [
+  {
+   "type": "H",
+   "ops": [
+    [
+     "COLOR",
+     16,
+     241,
+     250,
+     238
+    ],
+    [
+     "COLOR",
+     17,
+     29,
+     53,
+     87
+    ],
+    [
+     "COLOR",
+     18,
+     69,
+     123,
+     157
+    ]
+   ],
+   "cmode": 0,
+   "w": 320,
+   "h": 200,
+   "bg": 2
+  },
+  {
+   "type": "D",
+   "ops": [
+    [
+     "FILL",
+     17
+    ],
+    [
+     "STROKE",
+     18
+    ],
+    [
+     "WIDTH",
+     3
+    ],
+    [
+     "RRECT",
+     [
+      4,
+      4
+     ],
+     312,
+     192,
+     8
+    ],
+    [
+     "WIDTH",
+     6
+    ],
+    [
+     "FONT",
+     1
+    ],
+    [
+     "TSIZE",
+     30
+    ],
+    [
+     "TCOLOR",
+     18
+    ],
+    [
+     "TEXT",
+     [
+      20,
+      46
+     ],
+     "N1VEC"
+    ],
+    [
+     "WIDTH",
+     2
+    ],
+    [
+     "TSIZE",
+     10
+    ],
+    [
+     "TEXT",
+     [
+      20,
+      70
+     ],
+     "Matthew - Boston FN42li"
+    ],
+    [
+     "TSIZE",
+     8
+    ],
+    [
+     "TCOLOR",
+     19
+    ],
+    [
+     "TEXT",
+     [
+      20,
+      92
+     ],
+     "Scan or click for QRZ page"
+    ],
+    [
+     "FILL",
+     18
+    ],
+    [
+     "QR",
+     [
+      214,
+      78
+     ],
+     3,
+     1,
+     "https://qrz.com/db/N1VEC"
+    ],
+    [
+     "LINK",
+     [
+      214,
+      78
+     ],
+     75,
+     75,
+     0,
+     "https://qrz.com/db/N1VEC"
+    ],
+    [
+     "LINK",
+     [
+      20,
+      80
+     ],
+     150,
+     16,
+     0,
+     "https://qrz.com/db/N1VEC"
+    ]
+   ],
+   "cmode": 0,
+   "pass": 0
+  },
+  {
+   "type": "r",
+   "ops": [
+    [
+     "VCARD",
+     [
+      [
+       1,
+       "Matthew"
+      ],
+      [
+       19,
+       "N1VEC"
+      ],
+      [
+       13,
+       "https://qrz.com/db/N1VEC"
+      ]
+     ]
+    ]
+   ],
+   "cmode": 0
+  }
+ ]
+}

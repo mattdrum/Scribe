@@ -89,11 +89,28 @@ python scribe.py qr-decode rig.png rig.sbrd
 python scribe.py info rig.sbrd
 ```
 
+## Viewer
+
+`app/` is the cross-platform SCRIBE viewer: a Rust core (decoder and renderer) compiled to WebAssembly, a web app that is also a PWA, and a Tauri 2 shell for Windows, Linux, macOS, with Android and iOS project config. The same page is the desktop and mobile UI.
+
+The **Examples** browser bundles the 59-file gallery in `samples/gallery` (and a copy under `app/web/examples` for offline use). Each card shows the name, category, file size, a one-line description, and a thumbnail. Opening a card decodes and draws that `.sbrd` in the viewer. Field-only messages use the matching template from the gallery, which is what a receiver does once it has cached the template. Anything the core does not draw yet is named in the notice banner instead of rejecting the file. Save `.sbrd` writes the bytes back out; PNG, SVG, GPX, and SPICE export the rendered or decoded views.
+
+Build and run steps, and the coverage matrix, are in [`app/README.md`](app/README.md).
+
+```
+cd app/core && cargo test
+cargo build --release --target wasm32-unknown-unknown
+cp target/wasm32-unknown-unknown/release/scribe_core.wasm ../web/
+python3 -m http.server 4173 -d ../web
+```
+
 ## Layout
 
 | path | what |
 |---|---|
 | `scribe/` | the format: package `scribe/scribe/`, CLI `scribe.py`, `SPEC.md`, tests, samples, measurements |
+| `samples/gallery/` | the 59-example gallery (source). The viewer bundles a copy for offline use |
+| `app/` | the viewer: Rust/WASM core, web PWA, Tauri 2 shells |
 | `quill/` | the QUILL design and feasibility study (REPORT.md, simulations, plots) |
 | `LICENSE` | Apache-2.0 |
 

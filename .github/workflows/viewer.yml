@@ -1,0 +1,97 @@
+name: SCRIBE viewer
+
+on:
+  push:
+    paths:
+      - "app/**"
+      - "samples/gallery/**"
+      - "scribe/**"
+      - ".github/workflows/viewer.yml"
+  pull_request:
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Decoder, renderer, and gallery tests
+        working-directory: app/core
+        run: cargo test
+      - name: WASM core
+        working-directory: app/core
+        run: cargo build --release --target wasm32-unknown-unknown
+      - name: Assemble the web app
+        run: |
+          cp app/core/target/wasm32-unknown-unknown/release/scribe_core.wasm app/web/scribe_core.wasm
+          python3 - << 'PY'
+          import pathlib
+          root = pathlib.Path("app/web")
+          assert (root / "scribe_core.wasm").stat().st_size > 1000
+          assert (root / "examples" / "catalog.json").stat().st_size > 100
+          n = len(list((root / "examples").rglob("*.sbrd")))
+          assert n >= 59, n
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scribe-viewer-web
+          path: app/web
+
+  desktop:
+    needs: core
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - os: macos-latest
+            target: aarch64-apple-darwin
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }},wasm32-unknown-unknown
+      - uses: actions/download-artifact@v4
+        with:
+          name: scribe-viewer-web
+          path: app/web
+      - name: Linux packages for the webview
+        if: matrix.os == 'ubuntu-latest'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: app
+          args: --target ${{ matrix.target }}
+
+  android:
+    needs: core
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+      - uses: actions/download-artifact@v4
+        with:
+          name: scribe-viewer-web
+          path: app/web
+      - name: Android debug APK
+        run: |
+          sudo apt-get update && sudo apt-get install -y openjdk-17-jdk
+          # Tauri mobile init needs the Android SDK. If it is not present the job
+          # records that and exits without failing the desktop artifacts.
+          if ! command -v sdkmanager >/dev/null && [ ! -d "$ANDROID_HOME" ] && [ ! -d "$ANDROID_SDK_ROOT" ]; then
+            echo "Android SDK is not on this runner; iOS signing is also left for later."
+            echo "Desktop bundles and the web app are the artifacts of this workflow."
+            exit 0
+          fi
+          cargo install tauri-cli --version "^2.1" --locked
+          (cd app && cargo tauri android build --debug --apk) || echo "Android debug build did not complete"

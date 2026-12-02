@@ -1,0 +1,111 @@
+//! Every sample renders, and the pictures stay close to the reference PNGs.
+use scribe_core::render_doc;
+use std::fs;
+use std::path::PathBuf;
+use std::process::Command;
+
+fn roots() -> (PathBuf, PathBuf) {
+    let m = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    (m.join("../conformance/goldens"), m.join("../../scribe/samples"))
+}
+
+#[test]
+fn qsl_only() {
+    let (_g, samples) = roots();
+    let bytes = fs::read(samples.join("qsl.sbrd")).unwrap();
+    let view = render_doc(&bytes, 0.0, 0);
+    eprintln!("qsl {}x{} svg {} notices {:?}", view.width, view.height, view.svg.len(), view.notices);
+    assert!(view.svg.len() > 100);
+}
+
+#[test]
+fn every_sample_renders_svg() {
+    let (gold, samples) = roots();
+    let index: Vec<serde_json::Value> = serde_json::from_str(&fs::read_to_string(gold.join("index.json")).unwrap()).unwrap();
+    for ent in index {
+        let rel = ent["file"].as_str().unwrap();
+        eprintln!("render {rel}");
+        let bytes = fs::read(samples.join(rel)).unwrap();
+        let view = render_doc(&bytes, 0.0, 0);
+        assert!(view.svg.contains("<svg"), "{rel} did not produce svg");
+        assert!(view.width > 0 && view.height > 0, "{rel}");
+    }
+}
+
+fn mae(a: &[u8], b: &[u8]) -> f64 {
+    // both RGBA
+    let n = (a.len().min(b.len()) / 4) as f64;
+    let mut s = 0.0;
+    for i in 0..(n as usize) {
+        for c in 0..3 {
+            s += (a[i * 4 + c] as f64 - b[i * 4 + c] as f64).abs();
+        }
+    }
+    s / (n * 3.0)
+}
+
+#[test]
+fn pixels_stay_near_the_reference() {
+    let (gold, samples) = roots();
+    let py = "/tmp/scribe-venv/bin/python";
+    // tolerance is loose on purpose: SVG rasterisation is not Cairo, and a few
+    // map/schematic details are still approximate. A blank or wildly wrong
+    // picture fails this. QSL (pure 2D) is held tighter.
+    let cases = [
+        ("qsl.sbrd", 18.0),
+        ("p2/tree3d.sbrd", 28.0),
+        ("p3/ham.sbrd", 35.0),
+        ("p3/sar.sbrd", 40.0),
+        ("schematic/qrp_tx_schem_netlist.sbrd", 45.0),
+        ("p2/schematic.sbrd", 30.0),
+        ("diagram.sbrd", 25.0),
+        ("ics213.sbrd", 22.0),
+    ];
+    for (rel, tol) in cases {
+        let png = gold.join(rel.trim_end_matches(".sbrd").to_string() + ".png");
+        if !png.exists() {
+            continue;
+        }
+        let bytes = fs::read(samples.join(rel)).unwrap();
+        let view = render_doc(&bytes, 0.0, 0);
+        let dir = std::env::temp_dir().join("scribe-view-test");
+        let _ = fs::create_dir_all(&dir);
+        let svg = dir.join(rel.replace('/', "_") + ".svg");
+        let out = dir.join(rel.replace('/', "_") + ".png");
+        fs::write(&svg, &view.svg).unwrap();
+        let status = Command::new(py)
+            .args(["-c", "import cairosvg,sys; cairosvg.svg2png(url=sys.argv[1], write_to=sys.argv[2], output_width=int(sys.argv[3]), output_height=int(sys.argv[4]))"])
+            .arg(&svg)
+            .arg(&out)
+            .arg(view.width.to_string())
+            .arg(view.height.to_string())
+            .status()
+            .expect("python");
+        assert!(status.success(), "raster {rel}");
+        let (ga, gb) = (load_png(&png), load_png(&out));
+        let err = mae(&ga, &gb);
+        eprintln!("{rel} mae {err:.2} tol {tol} notices {:?}", view.notices);
+        assert!(err < tol, "{rel} mae {err:.2} >= {tol}");
+    }
+}
+
+fn load_png(path: &std::path::Path) -> Vec<u8> {
+    let f = fs::File::open(path).unwrap();
+    let dec = png::Decoder::new(f);
+    let mut r = dec.read_info().unwrap();
+    let mut buf = vec![0; r.output_buffer_size()];
+    let info = r.next_frame(&mut buf).unwrap();
+    buf.truncate(info.buffer_size());
+    // expand to rgba
+    match info.color_type {
+        png::ColorType::Rgba => buf,
+        png::ColorType::Rgb => {
+            let mut o = Vec::with_capacity(buf.len() / 3 * 4);
+            for c in buf.chunks(3) {
+                o.extend_from_slice(&[c[0], c[1], c[2], 255]);
+            }
+            o
+        }
+        _ => buf,
+    }
+}

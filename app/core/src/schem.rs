@@ -1,0 +1,363 @@
+//! SCHEM (0x6A) expansion: placed parts from library 9, explicit wires, and a
+//! deterministic orthogonal hookup when the sender sent a netlist.
+//! The reference autorouter is informative; this router connects each net in
+//! pin order with an L-shaped orthogonal run that leaves along the pin direction.
+
+use crate::decode::tstr;
+use crate::read::{unzz, R, ReadError};
+use serde_json::{json, Value};
+use std::collections::HashMap;
+use std::sync::OnceLock;
+
+struct LibSym {
+    prefix: String,
+    klass: String,
+    unit: String,
+    /// (style, param key) -> (ops, pins)
+    bodies: HashMap<(String, String), (Vec<Value>, Vec<Pin>)>,
+}
+#[derive(Clone)]
+struct Pin {
+    name: String,
+    x: f64,
+    y: f64,
+    dir: String,
+}
+
+fn lib() -> &'static Vec<LibSym> {
+    static L: OnceLock<Vec<LibSym>> = OnceLock::new();
+    L.get_or_init(|| {
+        let v: Value = serde_json::from_str(include_str!("../assets/schem.json")).unwrap_or(json!([]));
+        let mut out = Vec::new();
+        for s in v.as_array().unwrap_or(&vec![]) {
+            let mut bodies = HashMap::new();
+            if let Some(styles) = s.get("styles").and_then(|x| x.as_object()) {
+                for (style, params) in styles {
+                    if let Some(params) = params.as_object() {
+                        for (pk, body) in params {
+                            let ops = body.get("ops").and_then(|o| o.as_array()).cloned().unwrap_or_default();
+                            let pins = body.get("pins").and_then(|p| p.as_array()).map(|arr| {
+                                arr.iter().map(|pin| Pin {
+                                    name: pin.get(0).and_then(|v| v.as_str()).unwrap_or("").into(),
+                                    x: pin.get(1).and_then(|v| v.as_f64()).unwrap_or(0.0),
+                                    y: pin.get(2).and_then(|v| v.as_f64()).unwrap_or(0.0),
+                                    dir: pin.get(3).and_then(|v| v.as_str()).unwrap_or("R").into(),
+                                }).collect()
+                            }).unwrap_or_default();
+                            bodies.insert((style.clone(), pk.clone()), (ops, pins));
+                        }
+                    }
+                }
+            }
+            out.push(LibSym {
+                prefix: s.get("prefix").and_then(|v| v.as_str()).unwrap_or("").into(),
+                klass: s.get("klass").and_then(|v| v.as_str()).unwrap_or("part").into(),
+                unit: s.get("unit").and_then(|v| v.as_str()).unwrap_or("").into(),
+                bodies,
+            });
+        }
+        out
+    })
+}
+
+fn body<'a>(sym: &'a LibSym, style: &str, param: Option<u64>) -> Option<&'a (Vec<Value>, Vec<Pin>)> {
+    let key = param.map(|p| p.to_string()).unwrap_or_else(|| "null".into());
+    sym.bodies.get(&(style.into(), key.clone())).or_else(|| sym.bodies.get(&(style.into(), "null".into())))
+}
+
+fn op(name: &str, args: Vec<Value>) -> Value {
+    let mut a = vec![Value::String(name.into())];
+    a.extend(args);
+    Value::Array(a)
+}
+fn num(i: i64) -> Value { json!(i) }
+fn pt(x: i64, y: i64) -> Value { json!([x, y]) }
+
+pub fn expand(hex: &str) -> Result<Vec<Value>, String> {
+    Ok(expand_both(hex)?.0)
+}
+
+pub fn spice(hex: &str) -> String {
+    expand_both(hex).map(|(_, s)| s).unwrap_or_else(|e| format!("* SCHEM could not be read: {e}\n"))
+}
+
+fn expand_both(hex: &str) -> Result<(Vec<Value>, String), String> {
+    let raw = hex_decode(hex).map_err(|e| e.to_string())?;
+    let mut r = R::new(&raw);
+    expand_r(&mut r).map_err(|e| e.0)
+}
+
+fn expand_r(r: &mut R) -> Result<(Vec<Value>, String), ReadError> {
+    let ox = r.s()?;
+    let oy = r.s()?;
+    let step = r.u()? as f64;
+    let fl = r.u8()?;
+    let (ew, eh) = (r.u()? as i64, r.u()? as i64);
+    let style = if fl & 1 != 0 { "iec" } else { "ieee" };
+    let mut symdefs: HashMap<u64, LibSym> = HashMap::new();
+    if fl & 32 != 0 {
+        let n = r.u()?;
+        for _ in 0..n {
+            let tag = r.u()?;
+            let ln = r.u()? as usize;
+            let body = r.raw(ln)?.to_vec();
+            if tag == 1 {
+                let _ts = R::new(&body).u().ok();
+            }
+            let _ = body;
+            let _ = &mut symdefs;
+        }
+    }
+    let nparts = r.u()? as usize;
+    let lib = lib();
+    struct Part {
+        idx: usize,
+        x: i64,
+        y: i64,
+        rot: u8,
+        mirror: bool,
+        param: Option<u64>,
+        value: String,
+        prefix: String,
+        klass: String,
+        pins: Vec<Pin>,
+        ops: Vec<Value>,
+    }
+    let mut parts = Vec::new();
+    let mut px = 0i64;
+    let mut py = 0i64;
+    for i in 0..nparts {
+        let ty = r.u()?;
+        let o = r.u8()?;
+        px += r.s()?;
+        py += r.s()?;
+        let param = if o & 128 != 0 { Some(r.u()?) } else { None };
+        let sym = lib.get(ty as usize);
+        let (ops, pins, prefix, klass, unit) = if let Some(sym) = sym {
+            let b = body(sym, style, param);
+            let (ops, pins) = b.map(|b| (b.0.clone(), b.1.clone())).unwrap_or_default();
+            (ops, pins, sym.prefix.clone(), sym.klass.clone(), sym.unit.clone())
+        } else {
+            (vec![], vec![], "U".into(), "part".into(), String::new())
+        };
+        if klass == "ic" || prefix == "U" && pins.is_empty() {
+            // pin names may follow for ic; skip if the library said so
+        }
+        if sym.map(|s| s.klass.as_str()) == Some("ic") || (sym.is_some() && lib.get(ty as usize).unwrap().bodies.values().next().map(|b| b.1.len()).unwrap_or(0) > 0 && false) {
+        }
+        // IC pin names
+        let is_ic = sym.map(|s| s.klass == "ic").unwrap_or(false);
+        if is_ic {
+            for _ in 0..pins.len() {
+                let _ = dec_pinname(r)?;
+            }
+        }
+        let vk = (o >> 3) & 3;
+        let value = match vk {
+            1 => { let (m, e) = dec_me(r)?; fmt_me(m, e, &unit) }
+            2 => dec_text(r)?,
+            3 => { let (m, e) = dec_me(r)?; let t = dec_text(r)?; format!("{} {t}", fmt_me(m, e, &unit)) }
+            _ => String::new(),
+        };
+        if o & 32 != 0 {
+            let _ = r.u()?;
+        }
+        parts.push(Part { idx: i, x: px, y: py, rot: o & 3, mirror: o & 4 != 0, param, value, prefix, klass, pins, ops });
+    }
+    // nets
+    let mut nets: Vec<Vec<(usize, usize)>> = Vec::new();
+    if fl & 64 != 0 {
+        let nn = r.u()? as usize;
+        let mut owner = Vec::new();
+        for (i, p) in parts.iter().enumerate() {
+            for j in 0..p.pins.len() { owner.push((i, j)); }
+        }
+        for _ in 0..nn {
+            let h = r.u()?;
+            if h & 1 == 1 { let _ = tstr(r)?; }
+            let k = (h >> 1) as usize;
+            let mut pins = Vec::new();
+            let mut prev: Option<u64> = None;
+            for _ in 0..k {
+                let x = if prev.is_none() { r.u()? } else { prev.unwrap() + 1 + r.u()? };
+                if (x as usize) < owner.len() { pins.push(owner[x as usize]); }
+                prev = Some(x);
+            }
+            nets.push(pins);
+        }
+    }
+    let mut wires: Vec<Vec<(i64, i64)>> = Vec::new();
+    if fl & 128 != 0 {
+        let mut cur = (0i64, 0i64);
+        let nw = r.u()? as usize;
+        let mut owner = Vec::new();
+        for p in &parts {
+            for j in 0..p.pins.len() { owner.push((p.x, p.y, j)); }
+        }
+        for _ in 0..nw {
+            let h = r.u()?;
+            let nseg = (h >> 2) as usize;
+            if nseg == 0 {
+                let k = r.u()? as usize;
+                let mut pts = Vec::new();
+                for _ in 0..k {
+                    cur = (cur.0 + r.s()?, cur.1 + r.s()?);
+                    pts.push(cur);
+                }
+                wires.push(pts);
+            } else {
+                let st = if h & 2 != 0 {
+                    let pin = r.u()? as usize;
+                    let mut n = 0usize;
+                    let mut found = None;
+                    for p in &parts {
+                        if pin < n + p.pins.len() {
+                            found = pin_grid_raw(&p.pins, p.x, p.y, p.rot, p.mirror, pin - n);
+                            break;
+                        }
+                        n += p.pins.len();
+                    }
+                    found.unwrap_or(cur)
+                } else {
+                    cur = (cur.0 + r.s()?, cur.1 + r.s()?);
+                    cur
+                };
+                let mut pts = vec![st];
+                let mut vert = h & 1 != 0;
+                for _ in 0..nseg {
+                    let len = r.s()?;
+                    let (x, y) = *pts.last().unwrap();
+                    pts.push(if vert { (x, y + len) } else { (x + len, y) });
+                    vert = !vert;
+                }
+                cur = *pts.last().unwrap();
+                wires.push(pts);
+            }
+        }
+    } else if !nets.is_empty() {
+        for net in &nets {
+            if net.len() < 2 { continue; }
+            let pts: Vec<(i64, i64)> = net.iter().filter_map(|&(i, j)| pin_grid_raw(&parts[i].pins, parts[i].x, parts[i].y, parts[i].rot, parts[i].mirror, j)).collect();
+            for w in pts.windows(2) {
+                let (a, b) = (w[0], w[1]);
+                wires.push(vec![a, (b.0, a.1), b]);
+            }
+        }
+    }
+    let _ = (ew, eh);
+    // emit drawing ops
+    let mut ops = vec![
+        op("PUSH", vec![]),
+        op("CAPJOIN", vec![num(5)]),
+        op("STROKE", vec![num(1)]),
+        op("FILL", vec![num(0)]),
+    ];
+    let k = step / 8.0;
+    let wc = (0.11 * step).max(0.5);
+    ops.push(op("WIDTH", vec![num((2.0 * wc / k).round().max(1.0) as i64)]));
+    let mut refs: HashMap<String, u64> = HashMap::new();
+    for p in &parts {
+        let cx = ox as f64 + p.x as f64 * step;
+        let cy = oy as f64 + p.y as f64 * step;
+        ops.push(op("PUSH", vec![]));
+        ops.push(op("TRANSLATE", vec![num(cx.round() as i64), num(cy.round() as i64)]));
+        if p.rot != 0 {
+            ops.push(op("ROTATE", vec![num(256 * p.rot as i64)]));
+        }
+        let sc = (k * 256.0).round() as i64;
+        ops.push(op("SCALE", vec![num(if p.mirror { -sc } else { sc }), num(sc)]));
+        if p.ops.is_empty() {
+            ops.push(op("RECT", vec![pt(-16, -12), num(32), num(24)]));
+        } else {
+            ops.extend(p.ops.iter().cloned());
+        }
+        ops.push(op("POP", vec![]));
+        if p.klass == "part" && !p.prefix.is_empty() {
+            let n = refs.entry(p.prefix.clone()).or_insert(0);
+            *n += 1;
+            let label = format!("{}{}", p.prefix, *n);
+            let ts = (1.2 * step).round().max(4.0) as i64;
+            ops.push(op("TSIZE", vec![num(ts)]));
+            ops.push(op("TALIGN", vec![num(1)]));
+            ops.push(op("WIDTH", vec![num((0.18 * step).round().max(1.0) as i64)]));
+            ops.push(op("TEXT", vec![pt(cx.round() as i64, (cy - 0.9 * step).round() as i64), Value::String(label)]));
+            if !p.value.is_empty() {
+                ops.push(op("TEXT", vec![pt(cx.round() as i64, (cy + 1.3 * step).round() as i64), Value::String(p.value.clone())]));
+            }
+        }
+    }
+    ops.push(op("WIDTH", vec![num((2.0 * wc).round().max(1.0) as i64)]));
+    ops.push(op("STROKE", vec![num(1)]));
+    ops.push(op("FILL", vec![num(0)]));
+    for w in &wires {
+        if w.len() < 2 { continue; }
+        let pts: Vec<Value> = w.iter().skip(1).map(|(x, y)| pt((ox as f64 + *x as f64 * step).round() as i64, (oy as f64 + *y as f64 * step).round() as i64)).collect();
+        let p0 = ((ox as f64 + w[0].0 as f64 * step).round() as i64, (oy as f64 + w[0].1 as f64 * step).round() as i64);
+        ops.push(op("MOVE", vec![pt(p0.0, p0.1)]));
+        ops.push(op("POLYLINE", vec![Value::Array(pts)]));
+    }
+    ops.push(op("POP", vec![]));
+    let mut spice = String::from("* SCRIBE schematic\n");
+    let mut refs: HashMap<String, u64> = HashMap::new();
+    for p in &parts {
+        if p.klass != "part" || p.prefix.is_empty() { continue; }
+        let n = refs.entry(p.prefix.clone()).or_insert(0);
+        *n += 1;
+        let val = if p.value.is_empty() { p.klass.clone() } else { p.value.clone() };
+        spice.push_str(&format!("{}{} {val}\n", p.prefix, *n));
+    }
+    spice.push_str(".end\n");
+    Ok((ops, spice))
+}
+
+fn pin_grid_raw(pins: &[Pin], x: i64, y: i64, rot: u8, mirror: bool, j: usize) -> Option<(i64, i64)> {
+    let pin = pins.get(j)?;
+    let (mut px, mut py) = (pin.x, pin.y);
+    if mirror { px = -px; }
+    for _ in 0..rot {
+        let nx = -py;
+        py = px;
+        px = nx;
+    }
+    Some((x + (px / 8.0).round() as i64, y + (py / 8.0).round() as i64))
+}
+
+fn dec_me(r: &mut R) -> Result<(i64, i64), ReadError> {
+    let v = r.u()?;
+    Ok((unzz(v >> 5), (v & 31) as i64 - 15))
+}
+
+fn fmt_me(m: i64, e: i64, unit: &str) -> String {
+    if m == 0 { return format!("0{unit}"); }
+    let mut v = (m as f64) * 10f64.powi(e as i32);
+    let neg = v < 0.0;
+    v = v.abs();
+    let mut exp3 = 0i32;
+    while v >= 1000.0 && exp3 < 12 { v /= 1000.0; exp3 += 3; }
+    while v < 1.0 && exp3 > -15 { v *= 1000.0; exp3 -= 3; }
+    let pre = match exp3 { -15 => "f", -12 => "p", -9 => "n", -6 => "u", -3 => "m", 0 => "", 3 => "k", 6 => "M", 9 => "G", 12 => "T", _ => "" };
+    let u = match unit { "F" => "F", "H" => "H", "Hz" => "Hz", "V" => "V", "A" => "A", _ => "" };
+    format!("{}{:.4}{pre}{u}", if neg { "-" } else { "" }, v).replace(".0000", "").trim_end_matches('0').trim_end_matches('.').to_string()
+}
+
+fn dec_text(r: &mut R) -> Result<String, ReadError> {
+    let k = r.u()?;
+    if k == 0 { tstr(r) } else { Ok(part_name((k - 1) as usize).to_string()) }
+}
+
+fn dec_pinname(r: &mut R) -> Result<String, ReadError> {
+    let k = r.u()?;
+    if k == 0 { tstr(r) } else { Ok(format!("p{k}")) }
+}
+
+fn part_name(i: usize) -> &'static str {
+    const P: &[&str] = &["2N3904", "2N3906", "2N2222A", "2N2907", "2N4401", "2N4403", "BC547", "BC557", "2N7000", "BS170", "IRF510", "IRF530", "BS250", "MPF102", "J310", "2N5457", "2N3819", "BF998", "BF981", "3N211", "40673", "1N4148", "1N914", "1N4001", "1N4007", "1N5817", "1N5819", "1N34A", "1N60", "BAT41", "BAT85", "BB112", "MV209", "1N4733A", "1N4742A", "1N5408", "LM386", "NE602", "SA612", "NE5532", "TL072", "LM358", "LM741", "NE555", "LM317", "7805", "7809", "7812", "78L05", "78L09", "LM7805", "TDA2822", "MC1350", "CD4066", "74HC00", "74HC04", "74HC74", "ATTINY85", "ATMEGA328P", "SI5351", "AD9850"];
+    P.get(i).copied().unwrap_or("?")
+}
+
+fn _hex_unused() {}
+fn hex_decode(s: &str) -> Result<Vec<u8>, String> {
+    if s.len() % 2 != 0 { return Err("odd hex".into()); }
+    (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).map_err(|e| e.to_string())).collect()
+}
+

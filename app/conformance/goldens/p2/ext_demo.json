@@ -1,0 +1,93 @@
+{
+ "form": "file",
+ "version": 1,
+ "caps": 2049,
+ "libset": 1,
+ "libs": [],
+ "warnings": [],
+ "undecodable": [],
+ "reject": "unknown must-understand extension op 901",
+ "chunks": [
+  {
+   "type": "H",
+   "ops": [
+    [
+     "COLOR",
+     16,
+     248,
+     249,
+     250
+    ],
+    [
+     "COLOR",
+     17,
+     42,
+     157,
+     143
+    ]
+   ],
+   "cmode": 0,
+   "w": 240,
+   "h": 120,
+   "bg": 17
+  },
+  {
+   "type": "D",
+   "ops": [
+    [
+     "TSIZE",
+     9
+    ],
+    [
+     "TEXT",
+     [
+      10,
+      40
+     ],
+     "Known content renders normally"
+    ],
+    [
+     "XOP",
+     900,
+     {
+      "$hex": "0102"
+     }
+    ],
+    [
+     "XOPM",
+     901,
+     {
+      "$hex": "6675747572652d6772616469656e742d6d657368"
+     }
+    ],
+    [
+     "FILL",
+     18
+    ],
+    [
+     "STROKE",
+     0
+    ],
+    [
+     "CIRCLE",
+     [
+      200,
+      80
+     ],
+     20
+    ]
+   ],
+   "cmode": 0,
+   "pass": 0
+  },
+  {
+   "type": "Q",
+   "ops": [],
+   "cmode": 0,
+   "ext_id": 0,
+   "data": {
+    "$hex": "0066757475726520637269746963616c206368756e6b"
+   }
+  }
+ ]
+}

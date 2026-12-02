@@ -1,0 +1,40 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "SCRIBE Viewer",
+  "version": "0.1.0",
+  "identifier": "org.scribe.viewer",
+  "build": {
+    "frontendDist": "../web",
+    "devUrl": "http://127.0.0.1:4173"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "SCRIBE viewer",
+        "width": 1180,
+        "height": 800,
+        "resizable": true
+      }
+    ],
+    "security": { "csp": null }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "fileAssociations": [
+      {
+        "ext": ["sbrd"],
+        "name": "SCRIBE",
+        "mimeType": "application/vnd.scribe",
+        "description": "SCRIBE document"
+      }
+    ]
+  }
+}

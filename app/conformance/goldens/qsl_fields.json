@@ -1,0 +1,27 @@
+{
+ "form": "file",
+ "version": 1,
+ "caps": 3,
+ "libset": 1,
+ "libs": [],
+ "warnings": [],
+ "undecodable": [],
+ "reject": null,
+ "chunks": [
+  {
+   "type": "F",
+   "ops": [],
+   "cmode": 0,
+   "tid": 1,
+   "tcrc": 56054,
+   "values": [
+    "K2QRP",
+    "2026-12-02",
+    "1432",
+    "14.230",
+    "SSTV",
+    "59"
+   ]
+  }
+ ]
+}

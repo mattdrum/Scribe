@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07111f">
+<title>SCRIBE viewer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <strong>SCRIBE</strong>
+    <span>viewer</span>
+  </div>
+  <nav>
+    <label class="file">Open<input id="file" type="file" accept=".sbrd,.scribe-asm,application/vnd.scribe"></label>
+    <button id="paste" type="button">Paste base64</button>
+    <button id="scan" type="button">Scan QR</button>
+    <button id="play" type="button">Play</button>
+    <button id="png" type="button">PNG</button>
+    <button id="svg" type="button">SVG</button>
+    <button id="gpx" type="button">GPX</button>
+    <button id="spice" type="button">SPICE</button>
+    <button id="save" type="button">Save .sbrd</button>
+  </nav>
+</header>
+<section id="examples">
+  <div class="ex-head">
+    <h2>Examples</h2>
+    <p>Built-in gallery. Each card renders live in the viewer, offline.</p>
+    <label>Category <select id="ex-filter"><option value="">All</option></select></label>
+  </div>
+  <div id="ex-grid"></div>
+</section>
+<main>
+  <div id="stage" tabindex="0">
+    <div id="viewport"></div>
+    <p id="empty">Drop a .sbrd file, paste base64, or open one of the samples.</p>
+  </div>
+  <aside>
+    <h2>Notices</h2>
+    <ul id="notices"></ul>
+    <h2>Document</h2>
+    <dl id="meta"></dl>
+  </aside>
+</main>
+<div id="cam" hidden>
+  <video id="video" playsinline autoplay></video>
+  <canvas id="camc" hidden></canvas>
+  <button id="camclose" type="button">Close camera</button>
+</div>
+<script src="vendor/jsQR.js"></script>
+<script src="app.js" type="module"></script>
+</body>
+</html>

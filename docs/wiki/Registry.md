@@ -100,6 +100,7 @@ Class by position (SPEC §3.1.1): bits 0–13 as in this table; **bits 14–29 (
 | 64 | dimensions | ignorable (`XOP`) | SCRIBE editors | Dimension annotations for a 3D model: linear, chain, radius/diameter, angular, leader note, parameter table. Payload and measuring rules in SPEC §13.1. Capability bit 8192 (advisory). Vectors: `dims_linear`, `dims_all`. |
 | 65 | equipment | ignorable (`x` chunk) | SCRIBE editors | Equipment list: codes into the versioned equipment dictionary (`spec/equipment/`), free text, an inline user table, class-typed attributes. Payload and receiver rules in SPEC §29. Capability bit 32768 (advisory). Vectors: `equipment_list`, `spec/equipment/VECTORS.md`. |
 | 66 | lexicon | ignorable (`x` chunk) | SCRIBE editors | Lexicon text: literal and token segments (ham terms, names, equipment names, park references) that decode to exactly the text sent; tables in `spec/lexicon/`. Payload, receiver rules and the suggest-or-replace guidance in SPEC §30. Capability bit 65536 (advisory). Vector: `lexicon_text`. |
+| 67 | starter-pack reference | ignorable (`x` chunk) | SCRIBE editors | Template-by-reference: a template id (and optional theme id, colour overrides) in the versioned starter pack (`spec/starter/`) plus typed slot values; the receiver expands it from its copy of the pack. Payload and receiver rules in SPEC §31. Capability bit 131072 (advisory). Vectors: `spec/starter/vectors.json`. |
 
 ## REF relations and selector kinds (SPEC §28.3)
 

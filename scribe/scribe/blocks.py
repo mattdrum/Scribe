@@ -852,3 +852,31 @@ def place(b: Builder, block: str, x, y, w, h, /, theme=None, overrides=None, **p
     cx.dc = b
     fn(cx, x, y, w, h, **own)
     return cx
+
+
+def suggest_greeting(date, name=None, call=None, window=3, lx=None):
+    """A seasonal greeting for a QSO date from the lexicon's holiday table (SPEC 30.5), or None. Fixed-date, nth-weekday
+    and Easter-based holidays count when the date is within ``window`` days; lunar ones are skipped. The text is ordinary
+    text, so it can go in the ``greeting`` slot of any template ("Merry Christmas de K4MBD") and still be lexicon-coded
+    if sent as free text."""
+    import datetime as dt
+    from . import lexicon as LX
+    d = dt.date.fromisoformat(str(date))
+    lx = lx or LX.load()
+    best = None
+    for h in lx.holidays:
+        if not h.get("greeting"):
+            continue
+        for yr in (d.year - 1, d.year, d.year + 1):
+            try:
+                hd = LX.holiday_date(h["name"], yr, lx=lx)
+            except Exception:
+                hd = None
+            if hd is None:
+                continue
+            gap = abs((hd - d).days)
+            if gap <= window and (best is None or gap < best[0]):
+                best = (gap, h["greeting"], yr)
+    if best is None:
+        return None
+    return LX.greeting_text(best[1], name=name, call=call, year=best[2] if best[1] == "Happy New Year" else None)

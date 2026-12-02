@@ -10,7 +10,7 @@ and list ``label: value`` (the graceful fallback of SPEC 31.6). Types fix the wi
     utc    u    minutes since 00:00
     band   u    index into BANDS (0..23; 24 = other, then str)
     mode   u    index into MODES (0 = other, then str)
-    rst    u    599 -> 599, 59 -> 1059                                    readability/strength/tone
+    rst    u    599 -> 599, 59 -> 1059, signed dB (FT8) -> 2099 + dB      readability/strength/tone
     snr    s    signal-to-noise ratio in dB (FT8 style)
     freq   u    units of 100 Hz (14.074 MHz -> 140740)
     uint   u

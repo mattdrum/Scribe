@@ -596,3 +596,5 @@ def T_example_or_empty(key):
 if __name__ == "__main__":
     import sys
     _main(sys.argv[1:])
+
+from .blocks import suggest_greeting  # noqa: E402,F401  (lexicon holiday table -> a greeting for a QSO date)

@@ -404,3 +404,13 @@ def test_committed_costs_are_consistent():
         assert f == r["filled"]
         assert r["ref"] == len((OUT / "templates" / r["key"] / f"{r['key']}.ref.sbrd").read_bytes())
         assert r["ref"] < r["filled"]
+
+
+def test_suggest_greeting_uses_the_lexicon_holiday_table():
+    assert BL.suggest_greeting("2026-12-24", call="K4MBD") == "Merry Christmas de K4MBD"
+    assert BL.suggest_greeting("2026-01-01").startswith("Happy New Year 2026")
+    assert BL.suggest_greeting("2026-04-05") == "Happy Easter"
+    assert BL.suggest_greeting("2026-12-02") is None
+    ex = T.example("holiday-l")
+    ex["greeting"] = BL.suggest_greeting("2026-12-24", call="K4MBD")
+    assert not T.fill("holiday-l", theme="christmas", **ex).starter_warnings

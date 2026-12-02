@@ -137,7 +137,8 @@ list costs 4 bytes per library (all 9 libraries of set 2026.1: 40 bytes of heade
 | 16384 | refs (`p` chunk, §28) | ignorable, **advisory** (the message is drawn on its own; the reference is not followed) |
 | 32768 | equipment dictionary (`x` chunk, ext 65, §29) | ignorable, **advisory** (the list is not shown; the picture is drawn as before) |
 | 65536 | lexicon text (`x` chunk, ext 66, §30) | ignorable, **advisory** (the text is not shown; the picture is drawn as before) |
-| 2^14 … 2^29 | not yet assigned (other than 16384, 32768 and 65536) | ignorable by position (§3.1.1) |
+| 131072 | starter-pack template reference (`x` chunk, ext 67, §31) | ignorable, **advisory** (the card is not drawn from the pack; the sender's map, QR and equipment chunks are, and the slot values are listed) |
+| 2^14 … 2^29 | not yet assigned (other than 16384, 32768, 65536 and 131072) | ignorable by position (§3.1.1) |
 | 2^30 and up | not defined in core v1 | must-understand (§3.1.1) |
 
 **Decoder behaviour (normative):**
@@ -178,8 +179,8 @@ Rules for registering a bit: a feature whose content a v1 decoder can skip by le
 that changes what the rest of the stream means takes a bit at 30 or above (or a bit below 14
 only if one is still free; none is). Bits are never reused.
 
-**Advisory bits.** Bits 8192, 16384, 32768 and 65536 describe content that announces itself (`XOP` id 64,
-chunk type `p`, `x` chunk ids 65 and 66). They add nothing a receiver needs in order to render, so an encoder
+**Advisory bits.** Bits 8192, 16384, 32768, 65536 and 131072 describe content that announces itself (`XOP` id 64,
+chunk type `p`, `x` chunk ids 65, 66 and 67). They add nothing a receiver needs in order to render, so an encoder
 **SHOULD NOT set them**: the reference encoder omits them by default
 (`compute_caps`; `doc.advisory_caps = True` sets them). A receiver that knows the content
 renders it whether or not the bit is set. A sender sets an advisory bit only when it knows its

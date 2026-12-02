@@ -1,0 +1,613 @@
+fema_id,kind,name,discipline,core_capability,status
+9-509-1284,Position Qualification,Access and Functional Needs (AFN) Advisor (NQS),Mass Care Services,Mass Care Services,Published
+3-509-1000,Position Qualification,Advanced Emergency Medical Technician (AEMT),Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1039,Position Qualification,Advanced Practice Registered Nurse (APRN),Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+3-509-1001,Position Qualification,Aeromedical Transport Manager,Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+3-509-1228,Position Qualification,Aeromedical Transport Officer,Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+3-509-1003,Position Qualification,Aeromedical Transport Paramedic,Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+3-509-1002,Position Qualification,Air Medical Transport Mechanic,Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+2-509-1423,Position Qualification,Air Operations Branch Director (NQS),Incident Management,Operational Coordination,Published
+2-509-1424,Position Qualification,Air Support Group Supervisor (NQS),Incident Management,Operational Coordination,Published
+2-509-1425,Position Qualification,Air Tactical Group Supervisor (NQS),Incident Management,Operational Coordination,Published
+4-509-1478,Position Qualification,Airport Firefighter,Fire/Hazardous Materials,Fire Management and Suppression,Published
+3-509-1224,Position Qualification,Ambulance Strike Team Leader,Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+1-509-1331,Position Qualification,Animal Behavior Specialist,Animal Emergency Response,"Public Health, Healthcare, and Emergency Medical Services",Published
+1-509-1332,Position Qualification,Animal Care and Handling Specialist,Animal Emergency Response,Mass Care Services,Published
+1-509-1333,Position Qualification,Animal Control/Humane Officer,Animal Emergency Response,"On-scene Security, Protection and Law Enforcement",Published
+1-509-1334,Position Qualification,Animal Decontamination Specialist,Animal Emergency Response,Environmental Response/Health and Safety,Published
+1-509-1335,Position Qualification,Animal Depopulation Specialist,Animal Emergency Response,Environmental Response/Health and Safety,Published
+1-509-1336,Position Qualification,Animal Emergency Response Shelter Manager,Animal Emergency Response,Mass Care Services,Published
+1-509-1337,Position Qualification,Animal Emergency Response Team Leader,Animal Emergency Response,Operational Coordination,Published
+1-509-1338,Position Qualification,Animal Intake and Reunification Specialist,Animal Emergency Response,Mass Care Services,Published
+1-509-1339,Position Qualification,Animal Search and Rescue (ASAR) Technician,Animal Emergency Response,Mass Search and Rescue Operations,Published
+7-509-1476,Position Qualification,Architect,Public Works,Situational Assessment,Published
+7-509-1094,Position Qualification,Assistant Public Works Director - Logistics,Public Works,Infrastructure Systems,Published
+7-509-1093,Position Qualification,Assistant Public Works Director - Operations,Public Works,Infrastructure Systems,Published
+12-509-1220,Position Qualification,Behavioral Health Chaplaincy Specialist,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1221,Position Qualification,Behavioral Health Specialist,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1222,Position Qualification,Behavioral Health Team Leader,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+6-509-1258,Position Qualification,Boat Crew Member (Law Enforcement),Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+8-509-1256,Position Qualification,Boat Crew Member (Search and Rescue),Search and Rescue,Mass Search and Rescue Operations,Published
+6-509-1257,Position Qualification,Boat Operator (Law Enforcement),Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+8-509-1255,Position Qualification,Boat Operator (Search and Rescue),Search and Rescue,Mass Search and Rescue Operations,Published
+6-509-1207,Position Qualification,Bomb Technician,Law Enforcement Operations,Interdiction and Disruption,Published
+15-509-1490,Position Qualification,Building Code Specialist,Hazard Mitigation,Operational Coordination,Published
+6-509-1489,Position Qualification,Canine Handler - Explosives,Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+8-509-1175,Position Qualification,Canine Search Specialist - Disaster/Structural Collapse Human Remains,Search and Rescue,Mass Search and Rescue Operations,Published
+8-509-1176,Position Qualification,Canine Search Specialist - Disaster/Structural Collapse Live,Search and Rescue,Mass Search and Rescue Operations,Published
+8-509-1177,Position Qualification,Canine Search Specialist - Land Human Remains,Search and Rescue,Mass Search and Rescue Operations,Published
+8-509-1178,Position Qualification,Canine Search Specialist - Land Live,Search and Rescue,Mass Search and Rescue Operations,Published
+8-509-1179,Position Qualification,Canine Search Specialist - Water Human Remains,Search and Rescue,Mass Search and Rescue Operations,Published
+8-509-1397,Position Qualification,Cave Search and Rescue (SAR) Team Leader,Search and Rescue,Mass Search and Rescue Operations,Published
+8-509-1181,Position Qualification,Cave Search and Rescue (SAR) Technician,Search and Rescue,Mass Search and Rescue Operations,Published
+12-509-1494,Position Qualification,Certified Nursing Assistant (CNA),Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+4-509-1477,Position Qualification,Chemical Operations Support Specialist,Fire/Hazardous Materials,Situational Assessment,Published
+7-509-1095,Position Qualification,Civil Engineer,Public Works,Infrastructure Systems,Published
+5-509-1244,Position Qualification,Communications Technician (NQS),Communications,Operational Communications,Published
+5-509-1328,Position Qualification,Communications Unit Leader (NQS),Communications,Operational Communications,Published
+10-509-1464,Position Qualification,Community Emergency Response Team (CERT) Section Chief,Emergency Management,Community Resilience,Published
+10-509-1465,Position Qualification,Community Emergency Response Team (CERT) Team Leader,Emergency Management,Community Resilience,Published
+10-509-1466,Position Qualification,Community Emergency Response Team (CERT) Team Volunteer,Emergency Management,Community Resilience,Published
+10-509-1288,Position Qualification,Compensation/Claims Unit Leader (NQS),Emergency Management,Operational Coordination,Published
+13-509-1251,Position Qualification,Computer Network Defense Analyst,Cybersecurity,Cybersecurity,Published
+13-509-1252,Position Qualification,Computer Network Defense Infrastructure Support Specialist,Cybersecurity,Cybersecurity,Published
+15-509-1491,Position Qualification,Construction Cost Estimator,Hazard Mitigation,Operational Coordination,Published
+2-509-1426,Position Qualification,Cost Unit Leader (NQS),Incident Management,Operational Coordination,Published
+6-509-1342,Position Qualification,Crisis Negotiation Team Leader,Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+6-509-1343,Position Qualification,Crisis Negotiation Team Negotiator,Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+13-509-1250,Position Qualification,Cyber Incident Responder,Cybersecurity,Cybersecurity,Published
+10-509-1411,Position Qualification,Damage Assessment Coordinator (NQS),Emergency Management,Infrastructure Systems,Published
+13-509-1254,Position Qualification,Data Administration Specialist,Cybersecurity,Cybersecurity,Published
+7-509-1347,Position Qualification,Debris Operations Manager,Public Works,Infrastructure Systems,Published
+7-509-1348,Position Qualification,Debris Planning Manager,Public Works,Infrastructure Systems,Published
+7-509-1098,Position Qualification,Debris Supervisor,Public Works,Infrastructure Systems,Published
+7-509-1460,Position Qualification,Debris Technical Specialist,Public Works,Infrastructure Systems,Published
+2-509-1427,Position Qualification,Demobilization Unit Leader (NQS),Incident Management,Operational Coordination,Published
+12-509-1043,Position Qualification,Dental Assistant/Hygienist,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1044,Position Qualification,Dentist,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1045,Position Qualification,Dialysis Technician,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1367,Position Qualification,Dietitian/Nutritionist,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+13-509-1253,Position Qualification,Digital Forensics Specialist,Cybersecurity,Cybersecurity,Published
+10-509-1231,Position Qualification,Disaster Cost Recovery Management Team Leader,Emergency Management,Economic Recovery,Published
+10-509-1232,Position Qualification,Disaster Recovery Data Collection Specialist,Emergency Management,Economic Recovery,Published
+10-509-1230,Position Qualification,Disaster Recovery Finance Specialist,Emergency Management,Economic Recovery,Published
+9-509-1329,Position Qualification,Distribution of Emergency Supplies (DES) Team Leader,Mass Care Services,Mass Care Services,Published
+6-509-1375,Position Qualification,Dive Team Leader,Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+6-509-1374,Position Qualification,Diver,Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+2-509-1406,Position Qualification,Division/Group Supervisor (NQS),Incident Management,Operational Coordination,Published
+2-509-1428,Position Qualification,Documentation Unit Leader (NQS),Incident Management,Operational Coordination,Published
+9-509-1217,Position Qualification,Donations Call Center Supervisor,Mass Care Services,Mass Care Services,Published
+9-509-1282,Position Qualification,Donations Coordination Task Force Leader (NQS),Mass Care Services,Mass Care Services,Published
+9-509-1283,Position Qualification,Donations Specialist (NQS),Mass Care Services,Mass Care Services,Published
+3-509-1008,Position Qualification,Emergency Medical Responder (EMR),Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+3-509-1227,Position Qualification,Emergency Medical Services (EMS) Logistics Officer,Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+3-509-1225,Position Qualification,Emergency Medical Services (EMS) Medical Officer,Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+3-509-1226,Position Qualification,Emergency Medical Services (EMS) Operations Officer,Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+3-509-1350,Position Qualification,Emergency Medical Services (EMS) Task Force Leader,Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+3-509-1497,Position Qualification,Emergency Medical Services (EMS) Vehicle Operator,Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+3-509-1010,Position Qualification,Emergency Medical Technician (EMT),Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+8-509-1130,Position Qualification,Emergency Services Rescue Manager,Search and Rescue,Mass Search and Rescue Operations,Published
+8-509-1131,Position Qualification,Emergency Services Rescue Technician,Search and Rescue,Mass Search and Rescue Operations,Published
+3-509-1012,Position Qualification,Emergency Vehicle Operator – Heavy (EVO-H),Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+4-509-1479,Position Qualification,Emergency Vehicle Technician,Fire/Hazardous Materials,Fire Management and Suppression,Published
+7-509-1099,Position Qualification,Engineering Manager,Public Works,Infrastructure Systems,Published
+7-509-1416,Position Qualification,Environmental Compliance Specialist – Water Sector Infrastructure,Public Works,Infrastructure Systems,Published
+12-509-1048,Position Qualification,Environmental Health Specialist,Medical and Public Health,Environmental Response/Health and Safety,Published
+12-509-1049,Position Qualification,Environmental Health Team Leader,Medical and Public Health,Environmental Response/Health and Safety,Published
+10-509-1400,Position Qualification,Environmental and Historic Preservation Environmental Specialist (NQS),Emergency Management,Natural and Cultural Resources,Published
+10-509-1399,Position Qualification,Environmental and Historic Preservation Historic Preservation Specialist (NQS),Emergency Management,Natural and Cultural Resources,Published
+12-509-1050,Position Qualification,Epidemiologist,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+7-509-1101,Position Qualification,Equipment Operator,Public Works,Infrastructure Systems,Published
+2-509-1351,Position Qualification,Evacuation Coordination Team Leader,Incident Management,Critical Transportation,Published
+11-509-1325,Position Qualification,Facilities Unit Leader (NQS),Logistics and Transportation,Logistics and Supply Chain Management,Published
+12-509-1267,Position Qualification,Fatality Management Autopsy Technician,Medical and Public Health,Fatality Management Services,Published
+12-509-1388,Position Qualification,Fatality Management Call Taker Specialist,Medical and Public Health,Fatality Management Services,Published
+12-509-1268,Position Qualification,Fatality Management DNA Collection Specialist,Medical and Public Health,Fatality Management Services,Published
+12-509-1391,Position Qualification,Fatality Management Dental/Medical Records Acquisition Specialist,Medical and Public Health,Fatality Management Services,Published
+12-509-1259,Position Qualification,Fatality Management Disaster Portable Morgue Unit Building/Arrangements Specialist,Medical and Public Health,Fatality Management Services,Published
+12-509-1260,Position Qualification,Fatality Management Disaster Portable Morgue Unit Communications Coordinator,Medical and Public Health,Fatality Management Services,Published
+12-509-1261,Position Qualification,Fatality Management Disaster Portable Morgue Unit Communications Information Technology Specialist,Medical and Public Health,Fatality Management Services,Published
+12-509-1262,Position Qualification,Fatality Management Disaster Portable Morgue Unit Communications Programming Specialist,Medical and Public Health,Fatality Management Services,Published
+12-509-1263,Position Qualification,Fatality Management Disaster Portable Morgue Unit Facilities Specialist,Medical and Public Health,Fatality Management Services,Published
+12-509-1327,Position Qualification,Fatality Management Disaster Portable Morgue Unit Leader (NQS),Medical and Public Health,Fatality Management Services,Published
+12-509-1326,Position Qualification,Fatality Management Disaster Portable Morgue Unit Supply Specialist (NQS),Medical and Public Health,Fatality Management Services,Published
+12-509-1275,Position Qualification,Fatality Management Embalming and Casketing Mortuary Specialist,Medical and Public Health,Fatality Management Services,Published
+12-509-1269,Position Qualification,Fatality Management Forensic Anthropologist,Medical and Public Health,Fatality Management Services,Published
+12-509-1270,Position Qualification,Fatality Management Forensic Pathologist,Medical and Public Health,Fatality Management Services,Published
+12-509-1277,Position Qualification,Fatality Management Forensic Photographer,Medical and Public Health,Fatality Management Services,Published
+12-509-1264,Position Qualification,Fatality Management Human Remains Recovery Collection Specialist,Medical and Public Health,Fatality Management Services,Published
+12-509-1265,Position Qualification,Fatality Management Human Remains Recovery Documentation Specialist,Medical and Public Health,Fatality Management Services,Published
+12-509-1322,Position Qualification,Fatality Management Human Remains Recovery Team Leader (NQS),Medical and Public Health,Fatality Management Services,Published
+12-509-1279,Position Qualification,Fatality Management Human Remains Storage and Release Specialist,Medical and Public Health,Fatality Management Services,Published
+12-509-1266,Position Qualification,Fatality Management Human Remains Transportation Staging Specialist,Medical and Public Health,Fatality Management Services,Published
+12-509-1395,Position Qualification,Fatality Management Information Collection Coordinator,Medical and Public Health,Fatality Management Services,Published
+12-509-1389,Position Qualification,Fatality Management Interview Specialist,Medical and Public Health,Fatality Management Services,Published
+12-509-1315,Position Qualification,Fatality Management Morgue Admitting Specialist (NQS),Medical and Public Health,Fatality Management Services,Published
+12-509-1271,Position Qualification,Fatality Management Morgue Dental Assistant,Medical and Public Health,Fatality Management Services,Published
+12-509-1276,Position Qualification,Fatality Management Morgue Escort,Medical and Public Health,Fatality Management Services,Published
+12-509-1272,Position Qualification,Fatality Management Morgue Fingerprint Specialist,Medical and Public Health,Fatality Management Services,Published
+12-509-1273,Position Qualification,Fatality Management Morgue Forensic Odontologist,Medical and Public Health,Fatality Management Services,Published
+12-509-1314,Position Qualification,Fatality Management Morgue Forensic Team Leader (NQS),Medical and Public Health,Fatality Management Services,Published
+12-509-1313,Position Qualification,Fatality Management Morgue Processing Unit Leader (NQS),Medical and Public Health,Fatality Management Services,Published
+12-509-1278,Position Qualification,Fatality Management Personal Effects Specialist,Medical and Public Health,Fatality Management Services,Published
+12-509-1274,Position Qualification,Fatality Management Radiology Specialist,Medical and Public Health,Fatality Management Services,Published
+12-509-1390,Position Qualification,Fatality Management Records Management Specialist,Medical and Public Health,Fatality Management Services,Published
+12-509-1393,Position Qualification,Fatality Management Training Specialist,Medical and Public Health,Fatality Management Services,Published
+12-509-1394,Position Qualification,Fatality Management Victim Information Center Data/Records Coordinator,Medical and Public Health,Fatality Management Services,Published
+12-509-1392,Position Qualification,Fatality Management Victim Information Center Documentation Specialist,Medical and Public Health,Fatality Management Services,Published
+12-509-1396,Position Qualification,Fatality Management Victim Information Center Team Leader,Medical and Public Health,Fatality Management Services,Published
+9-509-1218,Position Qualification,Feeding Services Team Leader,Mass Care Services,Mass Care Services,Published
+9-509-1084,Position Qualification,Field Kitchen Manager,Mass Care Services,Mass Care Services,Published
+2-509-1031,Position Qualification,Finance/Administration Section Chief (NQS),Incident Management,Operational Coordination,Published
+4-509-1480,Position Qualification,Fire Apparatus Operator,Fire/Hazardous Materials,Fire Management and Suppression,Published
+4-509-1482,Position Qualification,Fire Inspector,Fire/Hazardous Materials,Fire Management and Suppression,Published
+4-509-1483,Position Qualification,Fire Officer,Fire/Hazardous Materials,Fire Management and Suppression,Published
+4-509-1481,Position Qualification,Firefighter (Structural),Fire/Hazardous Materials,Fire Management and Suppression,Published
+11-509-1293,Position Qualification,Food Unit Leader (NQS),Logistics and Transportation,Logistics and Supply Chain Management,Published
+2-509-1429,Position Qualification,Forensic Group Supervisor (NQS),Incident Management,Operational Coordination,Published
+6-509-1280,Position Qualification,Fusion Liaison Officer,Law Enforcement Operations,Intelligence and Information Sharing,Published
+7-509-1418,Position Qualification,Generator Support Team Leader - Water Sector Infrastructure,Public Works,Infrastructure Systems,Published
+14-509-1324,Position Qualification,Geographic Information Systems Analyst (NQS),Geographic Info Systems and Info Technology,Planning,Published
+14-509-1198,Position Qualification,Geographic Information Systems Field Data Entry Technician,Geographic Info Systems and Info Technology,Planning,Published
+14-509-1323,Position Qualification,Geographic Information Systems Specialist (NQS),Geographic Info Systems and Info Technology,Planning,Published
+14-509-1297,Position Qualification,Geographic Information Systems Supervisor (NQS),Geographic Info Systems and Info Technology,Planning,Published
+21-509-1452,Position Qualification,Geological Survey Support Specialist,Damage Assessment,Risk Management for Protection Programs and Activities,Published
+21-509-1450,Position Qualification,Geology Field Reconnaissance Specialist,Damage Assessment,Risk Management for Protection Programs and Activities,Published
+11-509-1298,Position Qualification,Ground Support Unit Leader (NQS),Logistics and Transportation,Logistics and Supply Chain Management,Published
+15-509-1407,Position Qualification,Hazard Mitigation Community Education and Outreach Specialist (NQS),Hazard Mitigation,Public Information and Warning,Published
+15-509-1408,Position Qualification,Hazard Mitigation Community Planner Specialist (NQS),Hazard Mitigation,Planning,Published
+15-509-1409,Position Qualification,Hazard Mitigation Engineering and Architect Specialist (NQS),Hazard Mitigation,Community Resilience,Published
+15-509-1410,Position Qualification,Hazard Mitigation Floodplain Management Specialist (NQS),Hazard Mitigation,Long-term Vulnerability Reduction,Published
+15-509-1200,Position Qualification,Hazard Mitigation Officer,Hazard Mitigation,Operational Coordination,Published
+15-509-1199,Position Qualification,Hazard Mitigation Outreach Specialist,Hazard Mitigation,Operational Coordination,Published
+15-509-1201,Position Qualification,Hazard Mitigation Planner,Hazard Mitigation,Operational Coordination,Published
+15-509-1202,Position Qualification,Hazard Mitigation Risk Analyst,Hazard Mitigation,Operational Coordination,Published
+4-509-1387,Position Qualification,Hazardous Materials Technician,Fire/Hazardous Materials,Environmental Response/Health and Safety,Published
+8-509-1170,Position Qualification,Helicopter Search and Rescue (SAR) Crew Chief,Search and Rescue,Mass Search and Rescue Operations,Published
+8-509-1171,Position Qualification,Helicopter Search and Rescue (SAR) Pilot,Search and Rescue,Mass Search and Rescue Operations,Published
+8-509-1172,Position Qualification,Helicopter Search and Rescue (SAR) Technician,Search and Rescue,Mass Search and Rescue Operations,Published
+10-509-1414,Position Qualification,Housing Task Force Field Coordinator (NQS),Emergency Management,Housing,Published
+10-509-1413,Position Qualification,Housing Task Force Leader (NQS),Emergency Management,Housing,Published
+9-509-1430,Position Qualification,Human Services Disaster Assessment Team Leader (NQS),Mass Care Services,Mass Care Services,Published
+9-509-1431,Position Qualification,Human Services Recovery Support Specialist (NQS),Mass Care Services,Mass Care Services,Published
+7-509-1417,Position Qualification,Hydraulic Modeler,Public Works,Infrastructure Systems,Published
+2-509-1037,Position Qualification,Incident Command System Public Information Officer (NQS),Incident Management,Public Information and Warning,Published
+2-509-1032,Position Qualification,Incident Commander (NQS),Incident Management,Operational Coordination,Published
+10-509-1398,Position Qualification,Incident/Exercise Evaluator (NQS),Emergency Management,Situational Assessment,Published
+2-509-1157,Position Qualification,Individual Assistance Disaster Assessment Team Leader,Incident Management,Situational Assessment,Published
+6-509-1281,Position Qualification,Intelligence Analyst,Law Enforcement Operations,Intelligence and Information Sharing,Published
+2-509-1433,Position Qualification,Intelligence Group Supervisor (NQS),Incident Management,Intelligence and Information Sharing,Published
+2-509-1432,Position Qualification,Intelligence/Investigations Section Chief (NQS),Incident Management,Intelligence and Information Sharing,Published
+2-509-1434,Position Qualification,Investigative Operations Group Supervisor (NQS),Incident Management,Intelligence and Information Sharing,Published
+2-509-1435,Position Qualification,Investigative Support Group Supervisor (NQS),Incident Management,Operational Coordination,Published
+7-509-1419,Position Qualification,Laboratory Technician Specialist - Water/Wastewater,Public Works,Infrastructure Systems,Published
+8-509-1191,Position Qualification,Land Search and Rescue (SAR) Strike Team/Task Force Leader,Search and Rescue,Mass Search and Rescue Operations,Published
+8-509-1192,Position Qualification,Land Search and Rescue (SAR) Team Leader,Search and Rescue,Mass Search and Rescue Operations,Published
+8-509-1193,Position Qualification,Land Search and Rescue (SAR) Technician,Search and Rescue,Mass Search and Rescue Operations,Published
+2-509-1033,Position Qualification,Liaison Officer (NQS),Incident Management,Operational Coordination,Published
+8-509-1132,Position Qualification,Logistics Search and/or Rescue Technician,Search and Rescue,Mass Search and Rescue Operations,Published
+2-509-1034,Position Qualification,Logistics Section Chief (NQS),Incident Management,Operational Coordination,Published
+9-509-1330,Position Qualification,Mass Care Specialist,Mass Care Services,Mass Care Services,Published
+9-509-1219,Position Qualification,Mass Evacuee Support Registration and Tracking Specialist,Mass Care Services,Mass Care Services,Published
+9-509-1229,Position Qualification,Mass Evacuee Support Task Force Leader,Mass Care Services,Mass Care Services,Published
+9-509-1223,Position Qualification,Mass Evacuee Support Team Leader,Mass Care Services,Mass Care Services,Published
+12-509-1318,Position Qualification,Mass Fatality Management Group Supervisor (NQS),Medical and Public Health,Fatality Management Services,Published
+7-509-1461,Position Qualification,Mechanic,Public Works,Infrastructure Systems,Published
+12-509-1355,Position Qualification,Medical Communications/Information Technology Coordinator,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1361,Position Qualification,Medical Countermeasure (MCM) Point of Dispensing (POD) Intake/Line Flow Manager,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1362,Position Qualification,Medical Countermeasure (MCM) Point of Dispensing (POD) Logistics Manager,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1363,Position Qualification,Medical Countermeasure (MCM) Point of Dispensing (POD) Management Team Leader,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1356,Position Qualification,Medical Equipment Coordinator,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1371,Position Qualification,Medical Laboratory Technician,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1372,Position Qualification,Medical Laboratory Technologist,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1357,Position Qualification,Medical Materials Coordinator,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1241,Position Qualification,Medical Officer,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1358,Position Qualification,Medical Records Coordinator,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+8-509-1133,Position Qualification,Medical Search and/or Rescue Technician,Search and Rescue,Mass Search and Rescue Operations,Published
+12-509-1359,Position Qualification,Medical Security Coordinator,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1239,Position Qualification,Medical Systems Assessment Specialist,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1360,Position Qualification,Medical Team Logistics Coordinator,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+3-509-1009,Position Qualification,Medical Team or Task Force Leader,Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+10-509-1317,Position Qualification,Medical Unit Leader (NQS),Emergency Management,Operational Coordination,Published
+8-509-1243,Position Qualification,Mine Search and Rescue (SAR) Strike Team/Task Force Leader,Search and Rescue,Mass Search and Rescue Operations,Pre-Decisional
+8-509-1182,Position Qualification,Mine Search and Rescue (SAR) Team Leader,Search and Rescue,Mass Search and Rescue Operations,Published
+8-509-1183,Position Qualification,Mine Search and Rescue (SAR) Technician,Search and Rescue,Mass Search and Rescue Operations,Published
+2-509-1436,Position Qualification,Missing Persons Group Supervisor (NQS),Incident Management,Operational Coordination,Published
+6-509-1364,Position Qualification,Mobile Field Force Officer,Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+6-509-1365,Position Qualification,Mobile Field Force Supervisor,Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+6-509-1366,Position Qualification,Mobile Field Force Team Leader,Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+8-509-1194,Position Qualification,Mountain Search and Rescue (SAR) Strike Team/Task Force Leader,Search and Rescue,Mass Search and Rescue Operations,Published
+8-509-1195,Position Qualification,Mountain Search and Rescue (SAR) Team Leader,Search and Rescue,Mass Search and Rescue Operations,Published
+8-509-1196,Position Qualification,Mountain Search and Rescue (SAR) Technician,Search and Rescue,Mass Search and Rescue Operations,Published
+2-509-1035,Position Qualification,Operations Section Chief (NQS),Incident Management,Operational Coordination,Published
+11-509-1405,Position Qualification,Ordering Team Leader,Logistics and Transportation,Logistics and Supply Chain Management,Published
+3-509-1015,Position Qualification,Paramedic,Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+6-509-1368,Position Qualification,Patrol Team Leader,Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+6-509-1369,Position Qualification,Patrol Team Officer,Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+6-509-1370,Position Qualification,Patrol Team Supervisor,Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+12-509-1063,Position Qualification,Pharmacist,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1064,Position Qualification,Pharmacy Technician,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Interim Guidance
+12-509-1065,Position Qualification,Phlebotomist,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+7-509-1453,Position Qualification,Pipeline Inspector,Public Works,Infrastructure Systems,Published
+2-509-1036,Position Qualification,Planning Section Chief (NQS),Incident Management,Operational Coordination,Published
+4-509-1484,Position Qualification,Plans Examiner I/II,Fire/Hazardous Materials,Fire Management and Suppression,Published
+10-509-1447,Position Qualification,Post-Disaster Building Safety Evaluation Strike Team Leader,Emergency Management,Infrastructure Systems,Published
+10-509-1445,Position Qualification,Post-Disaster Building Safety Evaluation Strike Team Technical Supervisor,Emergency Management,Infrastructure Systems,Published
+10-509-1448,Position Qualification,Post-Disaster Building Safety Evaluator,Emergency Management,Infrastructure Systems,Published
+10-509-1446,Position Qualification,Post-Disaster Complex Architectural System Condition Evaluator,Emergency Management,Infrastructure Systems,Published
+10-509-1449,Position Qualification,Post-Disaster Complex Structural Condition Evaluator,Emergency Management,Infrastructure Systems,Published
+0-509-1210,Position Qualification,Preventive Radiological Nuclear Detection Screener,Prevention,"Screening, Search, and Detection",Published
+0-509-1209,Position Qualification,Preventive Radiological Nuclear Detection Team Leader,Prevention,"Screening, Search, and Detection",Published
+0-509-1208,Position Qualification,Preventive Radiological Nuclear Detection Team Operator,Prevention,"Screening, Search, and Detection",Published
+2-509-1437,Position Qualification,Procurement Unit Leader (NQS),Incident Management,Operational Coordination,Published
+16-509-1474,Position Qualification,Public Assistance Program Delivery Manager,Recovery,Infrastructure Systems,Published
+16-509-1473,Position Qualification,Public Assistance Site Inspector,Recovery,Infrastructure Systems,Published
+15-509-1492,Position Qualification,Public Assistance/Infrastructure Mitigation Specialist,Hazard Mitigation,Operational Coordination,Published
+12-509-1495,Position Qualification,Public Health Data Science Specialist,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1496,Position Qualification,Public Health Interviewer,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1238,Position Qualification,Public Health Systems Assessment Specialist,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1068,Position Qualification,Public Health and Medical Shelter Support Team Leader,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1040,Position Qualification,Public Health and Medical Systems Assessment Team Leader,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+4-509-1027,Position Qualification,Public Safety Telecommunicator I/II,Fire/Hazardous Materials,Operational Communications,Published
+7-509-1103,Position Qualification,Public Works Director,Public Works,Infrastructure Systems,Published
+7-509-1462,Position Qualification,Public Works Safety Specialist,Public Works,Infrastructure Systems,Published
+7-509-1463,Position Qualification,Public Works Supervisor,Public Works,Infrastructure Systems,Published
+7-509-1106,Position Qualification,Public Works Systems Manager,Public Works,Infrastructure Systems,Published
+7-509-1235,Position Qualification,Public Works Systems Technician,Public Works,Infrastructure Systems,Published
+7-509-1377,Position Qualification,Public Works Team Leader,Public Works,Infrastructure Systems,Published
+4-509-1475,Position Qualification,Radiological Emergency Preparedness Program Exercise Evaluator,Fire/Hazardous Materials,Situational Assessment,Published
+17-509-1415,Position Qualification,Radiological Operations Support Specialist,"Screening, Search, and Detection",Situational Assessment,Published
+12-509-1373,Position Qualification,Radiologist,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1072,Position Qualification,Radiology Technician,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+2-509-1438,Position Qualification,Rapid Needs Assessment Team Leader (NQS),Incident Management,Situational Assessment,Published
+2-509-1439,Position Qualification,Rapid Needs Assessment Technical Specialist (NQS),Incident Management,Situational Assessment,Published
+12-509-1073,Position Qualification,"Receiving, Staging, and Storage Distribution Team Leader",Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1074,Position Qualification,"Receiving, Staging, and Storage Finance/Administration Team Leader",Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1075,Position Qualification,"Receiving, Staging, and Storage Logistics Team Leader",Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1076,Position Qualification,"Receiving, Staging, and Storage Operations Team Leader",Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1077,Position Qualification,"Receiving, Staging, and Storage Tactical Communications Team Leader",Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1078,Position Qualification,"Receiving, Staging, and Storage Task Force Leader",Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-509-1079,Position Qualification,Registered Nurse,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+2-509-1381,Position Qualification,Remote Pilot-In-Command,Incident Management,Situational Assessment,Published
+2-509-1440,Position Qualification,Resources Unit Leader (NQS),Incident Management,Operational Communications,Published
+12-509-1080,Position Qualification,Respiratory Therapist,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+2-509-1441,Position Qualification,Safety Officer (NQS),Incident Management,Operational Coordination,Published
+10-509-1309,Position Qualification,Science and Technology Advisor (NQS),Emergency Management,Operational Coordination,Published
+11-509-1247,Position Qualification,Service Branch Director (NQS),Logistics and Transportation,Logistics and Supply Chain Management,Published
+9-509-1308,Position Qualification,Shelter Facilities Support Team Leader (NQS),Mass Care Services,Mass Care Services,Published
+9-509-1085,Position Qualification,Shelter Manager (NQS),Mass Care Services,Mass Care Services,Published
+9-509-1307,Position Qualification,Shelter Resident Services Team Leader (NQS),Mass Care Services,Mass Care Services,Published
+2-509-1442,Position Qualification,Situation Unit Leader (NQS),Incident Management,Situational Assessment,Published
+12-509-1081,Position Qualification,Social Worker,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+6-509-1380,Position Qualification,Special Weapons and Tactics Team Commander,Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+6-509-1379,Position Qualification,Special Weapons and Tactics Team Leader,Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+6-509-1378,Position Qualification,Special Weapons and Tactics Team Officer,Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+10-509-1305,Position Qualification,State Coordinating Officer (NQS),Emergency Management,Operational Coordination,Published
+9-509-1083,Position Qualification,State Mass Care Coordinator,Mass Care Services,Mass Care Services,Published
+8-509-1459,Position Qualification,Stillwater/Flood Search and Rescue Team Leader,Search and Rescue,Mass Search and Rescue Operations,Published
+8-509-1458,Position Qualification,Stillwater/Flood Search and Rescue Technician,Search and Rescue,Mass Search and Rescue Operations,Published
+8-509-1166,Position Qualification,Structural Collapse  Rescue Technician,Search and Rescue,Mass Search and Rescue Operations,Published
+8-509-1164,Position Qualification,Structural Collapse - Search Technician,Search and Rescue,Mass Search and Rescue Operations,Published
+8-509-1167,Position Qualification,Structural Collapse Rescue Team Leader,Search and Rescue,Mass Search and Rescue Operations,Published
+8-509-1165,Position Qualification,Structural Collapse Search Team Leader,Search and Rescue,Mass Search and Rescue Operations,Published
+7-509-1105,Position Qualification,Structural Engineer,Public Works,Infrastructure Systems,Published
+13-509-1248,Position Qualification,Supervisory Control and Data Acquisition Controller Specialist,Cybersecurity,Cybersecurity,Published
+13-509-1249,Position Qualification,Supervisory Control and Data Acquisition Server Specialist,Cybersecurity,Cybersecurity,Published
+11-509-1304,Position Qualification,Supply Unit Leader (NQS),Logistics and Transportation,Logistics and Supply Chain Management,Published
+11-509-1443,Position Qualification,Support Branch Director (NQS),Logistics and Transportation,Logistics and Supply Chain Management,Published
+12-509-1082,Position Qualification,Surgical Technician/Technologist,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+8-509-1184,Position Qualification,Swiftwater/Flood Search and Rescue Team Leader,Search and Rescue,Mass Search and Rescue Operations,Published
+8-509-1236,Position Qualification,Swiftwater/Flood Search and Rescue Technician,Search and Rescue,Mass Search and Rescue Operations,Published
+8-509-1186,Position Qualification,Swiftwater/Flood Search and Rescue Technician - Boat Bowman,Search and Rescue,Mass Search and Rescue Operations,Published
+8-509-1187,Position Qualification,Swiftwater/Flood Search and Rescue Technician - Boat Operator,Search and Rescue,Mass Search and Rescue Operations,Published
+2-509-1382,Position Qualification,Technical Specialist - Small Unmanned Aircraft System,Incident Management,Situational Assessment,Published
+6-509-1376,Position Qualification,Tender,Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+2-509-1444,Position Qualification,Time Unit Leader (NQS),Incident Management,Operational Coordination,Published
+2-509-1352,Position Qualification,Traffic Control Specialist,Incident Management,Critical Transportation,Published
+2-509-1353,Position Qualification,Transportation Specialist,Incident Management,Critical Transportation,Published
+10-509-1412,Position Qualification,Tribal/State Disaster Recovery Coordinator (NQS),Emergency Management,Operational Coordination,Published
+8-509-1168,Position Qualification,Urban Search and Rescue (US&R) Task Force Leader,Search and Rescue,Mass Search and Rescue Operations,Published
+8-509-1471,Position Qualification,Urban Search and Rescue Logistics Specialist,Search and Rescue,Mass Search and Rescue Operations,Published
+8-509-1472,Position Qualification,Urban Search and Rescue Medical Specialist,Search and Rescue,Mass Search and Rescue Operations,Published
+7-509-1420,Position Qualification,Utility Worker Specialist - Water Sector Infrastructure,Public Works,Infrastructure Systems,Published
+1-509-1116,Position Qualification,Veterinarian,Animal Emergency Response,"Public Health, Healthcare, and Emergency Medical Services",Published
+1-509-1341,Position Qualification,Veterinary Assistant,Animal Emergency Response,"Public Health, Healthcare, and Emergency Medical Services",Published
+5-509-1401,Position Qualification,Virtual Operations Support Team Administrator,Communications,Operational Communications,Published
+5-509-1402,Position Qualification,Virtual Operations Support Team Leader,Communications,Operational Communications,Published
+5-509-1403,Position Qualification,Virtual Operations Support Team Member,Communications,Operational Communications,Published
+10-509-1404,Position Qualification,Voluntary Agency Liaison,Emergency Management,Operational Coordination,Published
+7-509-1421,Position Qualification,Wastewater Operations Team Leader,Public Works,Infrastructure Systems,Published
+7-509-1422,Position Qualification,Water Operations Team Leader,Public Works,Infrastructure Systems,Published
+4-509-1485,Position Qualification,Wildland Firefighter,Fire/Hazardous Materials,Fire Management and Suppression,Published
+4-509-1486,Position Qualification,Wildland/Urban Interface Protection Specialist,Fire/Hazardous Materials,Fire Management and Suppression,Published
+PTB-1008,Position Task Book,Access and Functional Needs Advisor,Mass Care Services,Mass Care Services,Published
+PTB-1009,Position Task Book,Air Operations Branch Director (Single Type),Incident Management,Operational Coordination,Published
+PTB-1010,Position Task Book,Air Support Group Supervisor (Single Type),Incident Management,Operational Coordination,Published
+PTB-1011,Position Task Book,Air Tactical Group Supervisor (Single Type),Incident Management,Operational Coordination,Published
+PTB-1119,Position Task Book,Chemical Operations Support Specialist (Type 1),Fire/Hazardous Materials,Situational Assessment,Published
+PTB-1118,Position Task Book,Chemical Operations Support Specialist (Type 2),Fire/Hazardous Materials,Situational Assessment,Published
+PTB-1117,Position Task Book,Chemical Operations Support Specialist (Type 3),Fire/Hazardous Materials,Situational Assessment,Published
+PTB-1109,Position Task Book,Community Emergency Response Team (CERT) Section Chief,Emergency Management,Community Resilience,Published
+PTB-1110,Position Task Book,Community Emergency Response Team (CERT) Team Leader (Type 1),Emergency Management,Community Resilience,Published
+PTB-1111,Position Task Book,Community Emergency Response Team (CERT) Team Leader (Type 2),Emergency Management,Community Resilience,Published
+PTB-1112,Position Task Book,Community Emergency Response Team (CERT) Volunteer (Type 1),Emergency Management,Community Resilience,Published
+PTB-1108,Position Task Book,Community Emergency Response Team (CERT) Volunteer (Type 2),Emergency Management,Community Resilience,Published
+PTB-1014,Position Task Book,Compensation/Claims Unit Leader (Single Type),Emergency Management,Operational Coordination,Published
+PTB-1015,Position Task Book,Cost Unit Leader (Single Type),Incident Management,Operational Coordination,Published
+PTB-1016,Position Task Book,Damage Assessment Coordinator,Emergency Management,Infrastructure Systems,Published
+PTB-1017,Position Task Book,Demobilization Unit Leader (Single Type),Incident Management,Operational Coordination,Published
+PTB-1018,Position Task Book,Division/Group Supervisor,Incident Management,Operational Coordination,Published
+PTB-1019,Position Task Book,Documentation Unit Leader (Single Type),Incident Management,Operational Coordination,Published
+PTB-1020,Position Task Book,Donations Coordination Task Force Leader,Mass Care Services,Mass Care Services,Published
+PTB-1021,Position Task Book,Donations Specialist,Mass Care Services,Mass Care Services,Published
+PTB-1002,Position Task Book,Environmental and Historic Preservation (EHP) Environmental Specialist,Emergency Management,Natural and Cultural Resources,Published
+PTB-1003,Position Task Book,Environmental and Historic Preservation (EHP) Historic Preservation Specialist,Emergency Management,Natural and Cultural Resources,Published
+PTB-1107,Position Task Book,Facilities Unit Leader (Single Type),Logistics and Transportation,Logistics and Supply Chain Management,Published
+PTB-1065,Position Task Book,Fatality Management Disaster Portable Morgue Unit Leader,Medical and Public Health,Fatality Management Services,Published
+PTB-1066,Position Task Book,Fatality Management Disaster Portable Morgue Unit Supply Specialist,Medical and Public Health,Fatality Management Services,Published
+PTB-1025,Position Task Book,Fatality Management Human Remains Recovery Team Leader,Medical and Public Health,Fatality Management Services,Published
+PTB-1023,Position Task Book,Fatality Management Morgue Admitting Specialist,Medical and Public Health,Fatality Management Services,Published
+PTB-1024,Position Task Book,Fatality Management Morgue Forensic Team Leader,Medical and Public Health,Fatality Management Services,Published
+PTB-1022,Position Task Book,Fatality Management Morgue Processing Unit Leader,Medical and Public Health,Fatality Management Services,Published
+PTB-1102,Position Task Book,Finance and Administration Section Chief (Type 1),Incident Management,Operational Coordination,Published
+PTB-1101,Position Task Book,Finance and Administration Section Chief (Type 2),Incident Management,Operational Coordination,Published
+PTB-1026,Position Task Book,Finance and Administration Section Chief (Type 3),Incident Management,Operational Coordination,Published
+PTB-1027,Position Task Book,Food Unit Leader (Single Type),Logistics and Transportation,Logistics and Supply Chain Management,Published
+PTB-1067,Position Task Book,Forensic Group Supervisor,Incident Management,Operational Coordination,Published
+PTB-1100,Position Task Book,Geographic Information Systems Analyst (Type 1),Geographic Info Systems and Info Technology,Planning,Published
+PTB-1069,Position Task Book,Geographic Information Systems Analyst (Type 2),Geographic Info Systems and Info Technology,Planning,Published
+PTB-1028,Position Task Book,Geographic Information Systems Specialist,Geographic Info Systems and Info Technology,Planning,Published
+PTB-1068,Position Task Book,Geographic Information Systems Supervisor,Geographic Info Systems and Info Technology,Planning,Published
+PTB-1029,Position Task Book,Ground Support Unit Leader,Logistics and Transportation,Logistics and Supply Chain Management,Published
+PTB-1004,Position Task Book,Hazard Mitigation Community Education and Outreach Specialist,Hazard Mitigation,Public Information and Warning,Published
+PTB-1005,Position Task Book,Hazard Mitigation Community Planner Specialist,Hazard Mitigation,Planning,Published
+PTB-1006,Position Task Book,Hazard Mitigation Engineering and Architect Specialist,Hazard Mitigation,Community Resilience,Published
+PTB-1007,Position Task Book,Hazard Mitigation Floodplain Management Specialist,Hazard Mitigation,Long-term Vulnerability Reduction,Published
+PTB-1030,Position Task Book,Housing Task Force Field Coordinator,Emergency Management,Housing,Published
+PTB-1031,Position Task Book,Housing Task Force Leader,Emergency Management,Housing,Published
+PTB-1032,Position Task Book,Human Services Disaster Assessment Team Leader,Mass Care Services,Mass Care Services,Published
+PTB-1075,Position Task Book,Human Services Recovery Support Specialist (Type 1),Mass Care Services,Mass Care Services,Published
+PTB-1033,Position Task Book,Human Services Recovery Support Specialist (Type 2),Mass Care Services,Mass Care Services,Published
+PTB-1088,Position Task Book,Incident Command System Public Information Officer (Type 1),Incident Management,Public Information and Warning,Published
+PTB-1087,Position Task Book,Incident Command System Public Information Officer (Type 2),Incident Management,Public Information and Warning,Published
+PTB-1048,Position Task Book,Incident Command System Public Information Officer (Type 3),Incident Management,Public Information and Warning,Published
+PTB-1083,Position Task Book,Incident Commander (Type 1),Incident Management,Operational Coordination,Published
+PTB-1081,Position Task Book,Incident Commander (Type 2),Incident Management,Operational Coordination,Published
+PTB-1076,Position Task Book,Incident Commander (Type 3),Incident Management,Operational Coordination,Published
+PTB-1089,Position Task Book,Incident/Exercise Evaluator (Type 1),Emergency Management,Situational Assessment,Published
+PTB-1085,Position Task Book,Incident/Exercise Evaluator (Type 2),Emergency Management,Situational Assessment,Published
+PTB-1035,Position Task Book,Incident/Exercise Evaluator (Type 3),Emergency Management,Situational Assessment,Published
+PTB-1036,Position Task Book,Intelligence Group Supervisor,Incident Management,Intelligence and Information Sharing,Published
+PTB-1098,Position Task Book,Intelligence and Investigations Section Chief (Type 1),Incident Management,Intelligence and Information Sharing,Published
+PTB-1091,Position Task Book,Intelligence and Investigations Section Chief (Type 2),Incident Management,Intelligence and Information Sharing,Published
+PTB-1037,Position Task Book,Intelligence and Investigations Section Chief (Type 3),Incident Management,Intelligence and Information Sharing,Published
+PTB-1038,Position Task Book,Investigative Operations Group Supervisor,Incident Management,Intelligence and Information Sharing,Published
+PTB-1039,Position Task Book,Investigative Support Group Supervisor,Incident Management,Operational Coordination,Published
+PTB-1040,Position Task Book,Liaison Officer,Incident Management,Operational Coordination,Published
+PTB-1084,Position Task Book,Logistics Section Chief (Type 1),Incident Management,Operational Coordination,Published
+PTB-1082,Position Task Book,Logistics Section Chief (Type 2),Incident Management,Operational Coordination,Published
+PTB-1041,Position Task Book,Logistics Section Chief (Type 3),Incident Management,Operational Coordination,Published
+PTB-1042,Position Task Book,Mass Fatality Management Group Supervisor,Medical and Public Health,Fatality Management Services,Published
+PTB-1113,Position Task Book,Medical Unit Leader,Emergency Management,Operational Coordination,Published
+PTB-1044,Position Task Book,Missing Persons Group Supervisor,Incident Management,Operational Coordination,Published
+PTB-1093,Position Task Book,Operations Section Chief (Type 1),Incident Management,Operational Coordination,Published
+PTB-1092,Position Task Book,Operations Section Chief (Type 2),Incident Management,Operational Coordination,Published
+PTB-1045,Position Task Book,Operations Section Chief (Type 3),Incident Management,Operational Coordination,Published
+PTB-1099,Position Task Book,Planning Section Chief (Type 1),Incident Management,Operational Coordination,Published
+PTB-1094,Position Task Book,Planning Section Chief (Type 2),Incident Management,Operational Coordination,Published
+PTB-1046,Position Task Book,Planning Section Chief (Type 3),Incident Management,Operational Coordination,Published
+PTB-1047,Position Task Book,Procurement Unit Leader (Single Type),Incident Management,Operational Coordination,Published
+PTB-1115,Position Task Book,Public Assistance Program Delivery Manager,Recovery,Infrastructure Systems,Published
+PTB-1114,Position Task Book,Public Assistance Site Inspector,Recovery,Infrastructure Systems,Published
+PTB-1121,Position Task Book,Radiological Emergency Preparedness Program (REPP) Exercise Evaluator (Type 1),Fire/Hazardous Materials,Situational Assessment,Published
+PTB-1116,Position Task Book,Radiological Emergency Preparedness Program (REPP) Exercise Evaluator (Type 2),Fire/Hazardous Materials,Situational Assessment,Published
+PTB-1120,Position Task Book,Radiological Emergency Preparedness Program (REPP) Exercise Evaluator (Type 3),Fire/Hazardous Materials,Situational Assessment,Published
+PTB-1080,Position Task Book,Radiological Operations Support Specialist (Type 1),"Screening, Search, and Detection",Situational Assessment,Published
+PTB-1079,Position Task Book,Radiological Operations Support Specialist (Type 2),"Screening, Search, and Detection",Situational Assessment,Published
+PTB-1071,Position Task Book,Radiological Operations Support Specialist (Type 3),"Screening, Search, and Detection",Situational Assessment,Published
+PTB-1063,Position Task Book,Rapid Needs Assessment Team Leader,Incident Management,Situational Assessment,Published
+PTB-1064,Position Task Book,Rapid Needs Assessment Technical Specialist,Incident Management,Situational Assessment,Published
+PTB-1049,Position Task Book,Resources Unit Leader (Single Type),Incident Management,Operational Communications,Published
+PTB-1090,Position Task Book,Safety Officer (Type 1),Incident Management,Operational Coordination,Published
+PTB-1086,Position Task Book,Safety Officer (Type 2),Incident Management,Operational Coordination,Published
+PTB-1050,Position Task Book,Safety Officer (Type 3),Incident Management,Operational Coordination,Published
+PTB-1051,Position Task Book,Science and Technology Advisor,Emergency Management,Operational Coordination,Published
+PTB-1052,Position Task Book,Service Branch Director (Single Type),Logistics and Transportation,Logistics and Supply Chain Management,Published
+PTB-1097,Position Task Book,Shelter Facilities Support Team Leader (Type 1),Mass Care Services,Mass Care Services,Published
+PTB-1096,Position Task Book,Shelter Facilities Support Team Leader (Type 2),Mass Care Services,Mass Care Services,Published
+PTB-1095,Position Task Book,Shelter Facilities Support Team Leader (Type 3),Mass Care Services,Mass Care Services,Published
+PTB-1053,Position Task Book,Shelter Facilities Support Team Leader (Type 4),Mass Care Services,Mass Care Services,Published
+PTB-1077,Position Task Book,Shelter Manager  (Type 2),Mass Care Services,Mass Care Services,Published
+PTB-1054,Position Task Book,Shelter Manager (Type 1),Mass Care Services,Mass Care Services,Published
+PTB-1078,Position Task Book,Shelter Manager (Type 3),Mass Care Services,Mass Care Services,Published
+PTB-1073,Position Task Book,Shelter Resident Services Team Leader  (Type 2),Mass Care Services,Mass Care Services,Published
+PTB-1055,Position Task Book,Shelter Resident Services Team Leader (Type 1),Mass Care Services,Mass Care Services,Published
+PTB-1074,Position Task Book,Shelter Resident Services Team Leader (Type 3),Mass Care Services,Mass Care Services,Published
+PTB-1056,Position Task Book,Situation Unit Leader (Single Type),Incident Management,Situational Assessment,Published
+PTB-1057,Position Task Book,State Coordinating Officer (Type 1),Emergency Management,Operational Coordination,Published
+PTB-1070,Position Task Book,State Coordinating Officer (Type 2),Emergency Management,Operational Coordination,Published
+PTB-1058,Position Task Book,Supply Unit Leader (Single Type),Logistics and Transportation,Logistics and Supply Chain Management,Published
+PTB-1059,Position Task Book,Support Branch Director,Logistics and Transportation,Logistics and Supply Chain Management,Published
+PTB-1060,Position Task Book,Time Unit Leader (Single Type),Incident Management,Operational Coordination,Published
+PTB-1061,Position Task Book,Tribal/State Disaster Recovery Coordinator,Emergency Management,Operational Coordination,Published
+PTB-1122,Position Task Book,Urban Search and Rescue (US&R) Task Force Leader,Search and Rescue,Mass Search and Rescue Operations,Published
+4-508-1273,Resource Typing Definition,Aerial Apparatus – Fire,Fire/Hazardous Materials,Fire Management and Suppression,Published
+3-508-1194,Resource Typing Definition,Air Ambulance Fixed-Wing (Critical Care Transport),Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+3-508-1026,Resource Typing Definition,Air Ambulance Fixed-Wing (Non-Critical Care Transport),Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+3-508-1195,Resource Typing Definition,Air Ambulance Rotary-Wing (Critical Care Transport),Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+3-508-1027,Resource Typing Definition,Air Ambulance Rotary-Wing (Non-Critical Care),Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+8-508-1007,Resource Typing Definition,Air Search Team (Fixed-Wing),Search and Rescue,Mass Search and Rescue Operations,Published
+2-508-1038,Resource Typing Definition,Airborne Communications Relay (Fixed-Wing) (CAP),Incident Management,Operational Communications,Published
+2-508-1037,Resource Typing Definition,Airborne Communications Relay Team (Fixed-Wing),Incident Management,Operational Communications,Published
+8-508-1008,Resource Typing Definition,Airborne Reconnaissance (Fixed Wing),Search and Rescue,Mass Search and Rescue Operations,Published
+3-508-1292,Resource Typing Definition,Ambulance Ground Team - Advanced Life Support (ALS),Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+3-508-1293,Resource Typing Definition,Ambulance Ground Team - Basic Life Support (BLS),Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+3-508-1294,Resource Typing Definition,Ambulance Strike Team - Advanced Life Support (ALS),Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+3-508-1295,Resource Typing Definition,Ambulance Strike Team - Basic Life Support (BLS),Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+3-508-1030,Resource Typing Definition,Ambulance Task Force,Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+1-508-1222,Resource Typing Definition,Animal Depopulation Team,Animal Emergency Response,Environmental Response/Health and Safety,Published
+1-508-1223,Resource Typing Definition,"Animal Evacuation, Transport, and Re-Entry Team",Animal Emergency Response,Critical Transportation,Published
+1-508-1224,Resource Typing Definition,Animal Search and Rescue Team,Animal Emergency Response,Mass Search and Rescue Operations,Published
+1-508-1226,Resource Typing Definition,Animal Sheltering Team - Animal-Only Shelter,Animal Emergency Response,Mass Care Services,Published
+1-508-1227,Resource Typing Definition,Animal Sheltering Team - Cohabitated Shelter,Animal Emergency Response,Mass Care Services,Published
+1-508-1228,Resource Typing Definition,Animal Sheltering Team - Collocated Shelter,Animal Emergency Response,Mass Care Services,Published
+1-508-1221,Resource Typing Definition,Animal and Agriculture Damage Assessment Team,Animal Emergency Response,Situational Assessment,Published
+4-508-1274,Resource Typing Definition,Area Command Team – Firefighting,Fire/Hazardous Materials,Fire Management and Suppression,Published
+12-508-1186,Resource Typing Definition,Behavioral Health Community Services Team,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+6-508-1176,Resource Typing Definition,Bomb Response Team,Law Enforcement Operations,Interdiction and Disruption,Published
+6-508-1290,Resource Typing Definition,Canine Detection Team - Explosives,Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+8-508-1164,Resource Typing Definition,Canine Search Team - Disaster/Structural Collapse Human Remains,Search and Rescue,Mass Search and Rescue Operations,Published
+8-508-1165,Resource Typing Definition,Canine Search Team - Disaster/Structural Collapse Live,Search and Rescue,Mass Search and Rescue Operations,Published
+8-508-1167,Resource Typing Definition,Canine Search Team - Land Live,Search and Rescue,Mass Search and Rescue Operations,Published
+8-508-1168,Resource Typing Definition,Canine Search Team - Water Human Remains,Search and Rescue,Mass Search and Rescue Operations,Published
+8-508-1166,Resource Typing Definition,Canine Search Team – Land Human Remains,Search and Rescue,Mass Search and Rescue Operations,Published
+8-508-1015,Resource Typing Definition,Cave Search and Rescue (SAR) Team,Search and Rescue,Mass Search and Rescue Operations,Published
+1-508-1229,Resource Typing Definition,Companion Animal Decontamination Team,Animal Emergency Response,Environmental Response/Health and Safety,Published
+4-508-1275,Resource Typing Definition,Crew Transport (Firefighting Crew),Fire/Hazardous Materials,Fire Management and Suppression,Published
+6-508-1231,Resource Typing Definition,Crisis Negotiation Team,Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+2-508-1041,Resource Typing Definition,Critical Incident Stress Management (CISM) Team,Incident Management,"Public Health, Healthcare, and Emergency Medical Services",Published
+13-508-1212,Resource Typing Definition,Cyber Incident Response Team,Cybersecurity,Cybersecurity,Published
+7-508-1232,Resource Typing Definition,Damage Assessment Team – Public Works,Public Works,Infrastructure Systems,Published
+7-508-1233,Resource Typing Definition,Debris Assessment Team,Public Works,Infrastructure Systems,Published
+7-508-1234,Resource Typing Definition,Debris Monitoring Team,Public Works,Infrastructure Systems,Published
+10-508-1200,Resource Typing Definition,Disaster Cost Recovery Management Team,Emergency Management,Economic Recovery,Published
+11-508-1251,Resource Typing Definition,Distribution Support Team,Logistics and Transportation,Logistics and Supply Chain Management,Published
+9-508-1185,Resource Typing Definition,Distribution of Emergency Supplies (DES) Task Force,Mass Care Services,Mass Care Services,Published
+9-508-1190,Resource Typing Definition,Donated Goods Warehouse Management Team,Mass Care Services,Mass Care Services,Published
+9-508-1191,Resource Typing Definition,Donations Coordination Task Force,Mass Care Services,Mass Care Services,Published
+9-508-1187,Resource Typing Definition,Drive-Through Point of Distribution Team,Mass Care Services,Mass Care Services,Published
+3-508-1031,Resource Typing Definition,Emergency Care Task Force,Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+3-508-1236,Resource Typing Definition,Emergency Medical Services Task Force,Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+23-508-1289,Resource Typing Definition,Emergency Operations Center Management Support Team,Emergency Operations Center (EOC),Operational Communications,Published
+4-508-1276,Resource Typing Definition,Engine – Fire (Pumper),Fire/Hazardous Materials,Fire Management and Suppression,Interim Guidance
+12-508-1135,Resource Typing Definition,Environmental Health Team,Medical and Public Health,Environmental Response/Health and Safety,Published
+12-508-1133,Resource Typing Definition,Epidemiological Response Team,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+2-508-1048,Resource Typing Definition,Evacuation Coordination Team,Incident Management,Critical Transportation,Published
+9-508-1192,Resource Typing Definition,Evacuation Shelter,Mass Care Services,Mass Care Services,Published
+12-508-1217,Resource Typing Definition,Fatality Management Disaster Portable Morgue Unit,Medical and Public Health,Fatality Management Services,Published
+12-508-1218,Resource Typing Definition,Fatality Management Human Remains Recovery Team,Medical and Public Health,Fatality Management Services,Published
+12-508-1219,Resource Typing Definition,Fatality Management Morgue Forensic Team,Medical and Public Health,Fatality Management Services,Published
+12-508-1220,Resource Typing Definition,Fatality Management Morgue Processing Unit,Medical and Public Health,Fatality Management Services,Published
+12-508-1249,Resource Typing Definition,Fatality Management Victim Information Center Team,Medical and Public Health,Fatality Management Services,Published
+9-508-1000,Resource Typing Definition,Field Kitchen Unit,Mass Care Services,Mass Care Services,Published
+4-508-1277,Resource Typing Definition,Fire Boat,Fire/Hazardous Materials,Fire Management and Suppression,Published
+4-508-1278,Resource Typing Definition,Fire Engine Strike Team – Structural,Fire/Hazardous Materials,Fire Management and Suppression,Published
+8-508-1265,Resource Typing Definition,Fixed Wing Search Team / Disaster Reconnaissance,Search and Rescue,Mass Search and Rescue Operations,Published
+4-508-1279,Resource Typing Definition,Foam Tender – Firefighting,Fire/Hazardous Materials,Fire Management and Suppression,Published
+9-508-1272,Resource Typing Definition,Food Service Delivery Unit,Mass Care Services,Mass Care Services,Published
+4-508-1280,Resource Typing Definition,Fuel Tender,Fire/Hazardous Materials,Fire Management and Suppression,Published
+14-508-1210,Resource Typing Definition,Geographic Information Systems (GIS) Field Data Collection Team,Geographic Info Systems and Info Technology,Planning,Published
+14-508-1211,Resource Typing Definition,Geographic Information Systems (GIS) Map Support Team,Geographic Info Systems and Info Technology,Planning,Published
+21-508-1263,Resource Typing Definition,Geology Field Reconnaissance Team,Damage Assessment,Risk Management for Protection Programs and Activities,Published
+4-508-1281,Resource Typing Definition,Hand Crew,Fire/Hazardous Materials,Fire Management and Suppression,Published
+15-508-1175,Resource Typing Definition,Hazard Mitigation Operations Team,Hazard Mitigation,Operational Coordination,Published
+15-508-1174,Resource Typing Definition,Hazard Mitigation Planning Team,Hazard Mitigation,Operational Coordination,Published
+4-508-1248,Resource Typing Definition,Hazardous Materials Response Team,Fire/Hazardous Materials,Environmental Response/Health and Safety,Published
+12-508-1238,Resource Typing Definition,Healthcare Resource Coordination and Support Team,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+4-508-1282,Resource Typing Definition,Helicopter – Firefighting and Rescue,Fire/Hazardous Materials,Fire Management and Suppression,Published
+8-508-1162,Resource Typing Definition,Helicopter/Rotary Wing Search and Rescue (SAR) Team,Search and Rescue,Mass Search and Rescue Operations,Published
+10-508-1254,Resource Typing Definition,Housing Task Force (NQS),Emergency Management,Housing,Published
+10-508-1214,Resource Typing Definition,Human Services Disaster Assessment Team,Emergency Management,Economic Recovery,Published
+10-508-1213,Resource Typing Definition,Human Services Recovery Support Team,Emergency Management,Economic Recovery,Published
+0-508-1179,Resource Typing Definition,Human-Portable Radiation Detector,Prevention,"Screening, Search, and Detection",Published
+2-508-1050,Resource Typing Definition,Incident Management Team,Incident Management,Operational Coordination,Published
+4-508-1283,Resource Typing Definition,Incident Management Team – Firefighting,Fire/Hazardous Materials,Fire Management and Suppression,Published
+4-508-1284,Resource Typing Definition,Interagency Buying Team – Firefighting,Fire/Hazardous Materials,Fire Management and Suppression,Published
+12-508-1134,Resource Typing Definition,Isolation and Quarantine Team,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-508-1241,Resource Typing Definition,Laboratory Team,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+5-508-1247,Resource Typing Definition,Land Mobile Radio Support Team,Communications,Operational Communications,Published
+8-508-1173,Resource Typing Definition,Land Search and Rescue (SAR) Team,Search and Rescue,Mass Search and Rescue Operations,Published
+6-508-1002,Resource Typing Definition,Law Enforcement Aviation - Helicopters - Patrol & Surveillance,Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+6-508-1003,Resource Typing Definition,Law Enforcement Observation Aircraft (Fixed-Wing),Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+7-508-1255,Resource Typing Definition,Locating Team – Water Sector Infrastructure,Public Works,Infrastructure Systems,Published
+11-508-1252,Resource Typing Definition,Logistics Staging Unit,Logistics and Transportation,Logistics and Supply Chain Management,Published
+11-508-1253,Resource Typing Definition,Logistics Support Team,Logistics and Transportation,Logistics and Supply Chain Management,Published
+9-508-1193,Resource Typing Definition,Long-Term Shelter,Mass Care Services,Mass Care Services,Published
+0-508-1177,Resource Typing Definition,Maritime Preventive Radiological Nuclear Detection Team,Prevention,"Screening, Search, and Detection",Published
+9-508-1199,Resource Typing Definition,Mass Evacuee Support Task Force,Mass Care Services,Mass Care Services,Published
+9-508-1198,Resource Typing Definition,Mass Evacuee Support Team,Mass Care Services,Mass Care Services,Published
+3-508-1296,Resource Typing Definition,Medical Ambulance Bus (MAB),Emergency Medical Services,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-508-1239,Resource Typing Definition,Medical Countermeasure (MCM) Point of Dispensing (POD) Management Team,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+8-508-1169,Resource Typing Definition,Mine Search and Rescue (SAR) Team,Search and Rescue,Mass Search and Rescue Operations,Published
+2-508-1053,Resource Typing Definition,"Mobile Communications Center (Also referred to as ""Mobile EOC"")",Incident Management,Operational Communications,Published
+4-508-1128,Resource Typing Definition,Mobile Communications Unit (Law/Fire),Fire/Hazardous Materials,Operational Communications,Published
+9-508-1188,Resource Typing Definition,Mobile Distribution Team,Mass Care Services,Mass Care Services,Published
+6-508-1240,Resource Typing Definition,Mobile Field Force,Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+9-508-1271,Resource Typing Definition,Mobile Kitchen Unit,Mass Care Services,Mass Care Services,Published
+8-508-1171,Resource Typing Definition,Mountain Search and Rescue (SAR) Team,Search and Rescue,Mass Search and Rescue Operations,Published
+7-508-1202,Resource Typing Definition,Operations Team – Wastewater Treatment Facility,Public Works,Infrastructure Systems,Published
+7-508-1256,Resource Typing Definition,Operations Team – Water Treatment Facility,Public Works,Infrastructure Systems,Published
+12-508-1142,Resource Typing Definition,Palliative Care Team,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+6-508-1034,Resource Typing Definition,Patrol Team,Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+9-508-1189,Resource Typing Definition,Pedestrian Point of Distribution Team,Mass Care Services,Mass Care Services,Published
+0-508-1180,Resource Typing Definition,Personal Radiation Detector,Prevention,"Screening, Search, and Detection",Published
+12-508-1242,Resource Typing Definition,Pharmacy Team,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+7-508-1257,Resource Typing Definition,Plant Utility Control Systems Team – Water Sector Infrastructure,Public Works,Infrastructure Systems,Published
+4-508-1285,Resource Typing Definition,Portable Pump,Fire/Hazardous Materials,Fire Management and Suppression,Published
+10-508-1261,Resource Typing Definition,Post-Disaster Building Safety Evaluation Team,Emergency Management,Infrastructure Systems,Published
+0-508-1178,Resource Typing Definition,Preventive Radiological Nuclear Detection Team,Prevention,"Screening, Search, and Detection",Published
+12-508-1144,Resource Typing Definition,Public Health and Medical Systems Assessment Team,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+12-508-1143,Resource Typing Definition,Public Health and Medical Team in a Shelter,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+6-508-1005,Resource Typing Definition,Public Safety Dive Team,Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+7-508-1244,Resource Typing Definition,Public Works Support Team,Public Works,Infrastructure Systems,Published
+4-508-1286,Resource Typing Definition,Quint Fire Apparatus,Fire/Hazardous Materials,Fire Management and Suppression,Published
+8-508-1019,Resource Typing Definition,Radio Direction Finding Team,Search and Rescue,Mass Search and Rescue Operations,Published
+0-508-1181,Resource Typing Definition,Radio-Isotope Identification Device,Prevention,"Screening, Search, and Detection",Published
+12-508-1243,Resource Typing Definition,Radiological Services Team,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+21-508-1260,Resource Typing Definition,Rapid Needs Assessment Team,Damage Assessment,Situational Assessment,Published
+12-508-1137,Resource Typing Definition,"Receiving, Staging, and Storage Task Force",Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+7-508-1146,Resource Typing Definition,Repair Team Sewer Mains – Wastewater,Public Works,Infrastructure Systems,Published
+7-508-1201,Resource Typing Definition,Repair Team – Water Distribution System,Public Works,Infrastructure Systems,Published
+7-508-1059,Resource Typing Definition,Repair and Start-Up Team Lift and Pump Stations – Wastewater Facility,Public Works,Infrastructure Systems,Published
+7-508-1145,Resource Typing Definition,Repair and Start-Up Team Water Pump Facilities – Water Production,Public Works,Infrastructure Systems,Published
+7-508-1258,Resource Typing Definition,Repair and Start-Up Team – Wastewater Treatment Facility,Public Works,Infrastructure Systems,Published
+7-508-1154,Resource Typing Definition,Repair and Start-Up Team – Water Treatment Facility,Public Works,Infrastructure Systems,Published
+7-508-1208,Resource Typing Definition,Sewer System Cleaning – Wastewater,Public Works,Infrastructure Systems,Published
+7-508-1207,Resource Typing Definition,Sewer System Closed Circuit Television Team – Wastewater,Public Works,Infrastructure Systems,Published
+9-508-1196,Resource Typing Definition,Shelter Facility Selection Team,Mass Care Services,Mass Care Services,Published
+9-508-1155,Resource Typing Definition,Shelter Management Team,Mass Care Services,Mass Care Services,Published
+9-508-1197,Resource Typing Definition,Short-Term Shelter,Mass Care Services,Mass Care Services,Published
+2-508-1246,Resource Typing Definition,Small Unmanned Aircraft System (sUAS) Team,Incident Management,Situational Assessment,Published
+6-508-1245,Resource Typing Definition,Special Weapons and Tactics Team,Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+12-508-1141,Resource Typing Definition,Specialty Services Team,Medical and Public Health,"Public Health, Healthcare, and Emergency Medical Services",Published
+8-508-1264,Resource Typing Definition,Stillwater/Flood Search and Rescue Team,Search and Rescue,Mass Search and Rescue Operations,Published
+8-508-1159,Resource Typing Definition,Structural Collapse Rescue Team,Search and Rescue,Mass Search and Rescue Operations,Published
+8-508-1158,Resource Typing Definition,Structural Collapse Search Team,Search and Rescue,Mass Search and Rescue Operations,Published
+4-508-1287,Resource Typing Definition,Support Water Tender – Firefighting (Tanker),Fire/Hazardous Materials,Fire Management and Suppression,Published
+8-508-1020,Resource Typing Definition,Swiftwater/Flood Search and Rescue Team,Search and Rescue,Mass Search and Rescue Operations,Published
+7-508-1205,Resource Typing Definition,System Flushing and Flow Testing Team – Water Distribution,Public Works,Infrastructure Systems,Published
+4-508-1288,Resource Typing Definition,Tactical Water Tender – Firefighting (Tanker),Fire/Hazardous Materials,Fire Management and Suppression,Published
+8-508-1021,Resource Typing Definition,US&R Incident Support Team,Search and Rescue,Mass Search and Rescue Operations,Under Revision
+8-508-1266,Resource Typing Definition,Urban Search and Rescue Incident Support Team,Search and Rescue,Mass Search and Rescue Operations,Published
+8-508-1262,Resource Typing Definition,Urban Search and Rescue Task Force,Search and Rescue,Mass Search and Rescue Operations,Published
+0-508-1182,Resource Typing Definition,Vehicle-Mounted Radiological Nuclear Detection System,Prevention,"Screening, Search, and Detection",Published
+1-508-1230,Resource Typing Definition,Veterinary Medical Team,Animal Emergency Response,"Public Health, Healthcare, and Emergency Medical Services",Published
+5-508-1250,Resource Typing Definition,Virtual Operations Support Team,Communications,Operational Communications,Published
+7-508-1206,Resource Typing Definition,Water Main Leak Locating Team – Water Distribution,Public Works,Infrastructure Systems,Published
+7-508-1100,Resource Typing Definition,"Water Pump, Dewatering",Public Works,Infrastructure Systems,Published
+7-508-1101,Resource Typing Definition,"Water Pump, Drinking Water Supply – Untreated Source",Public Works,Infrastructure Systems,Published
+7-508-1103,Resource Typing Definition,"Water Pump, Wastewater",Public Works,Infrastructure Systems,Published
+7-508-1102,Resource Typing Definition,"Water Pump, Water Distribution",Public Works,Infrastructure Systems,Published
+7-508-1259,Resource Typing Definition,Water Valve Maintenance (Truck/Trailer) – Water Distribution,Public Works,Infrastructure Systems,Published
+6-508-1216,Resource Typing Definition,Waterborne Response Team,Law Enforcement Operations,"On-scene Security, Protection and Law Enforcement",Published
+8-508-1215,Resource Typing Definition,Waterborne Search and Rescue (SAR) Team,Search and Rescue,Mass Search and Rescue Operations,Published
+Skill-1000,Skillset,Emergency Operations Center (EOC) Skillset: Action Tracking,Emergency Management,Operational Coordination,Published
+Skill-1002,Skillset,Emergency Operations Center (EOC) Skillset: Center Management,Emergency Management,Operational Coordination,Published
+Skill-1003,Skillset,Emergency Operations Center (EOC) Skillset: Coordination and Individual Contribution,Emergency Management,Operational Coordination,Published
+Skill-1004,Skillset,Emergency Operations Center (EOC) Skillset: Document and Records Management,Emergency Management,Operational Coordination,Published
+Skill-1005,Skillset,Emergency Operations Center (EOC) Skillset: Facility Management,Emergency Management,Operational Coordination,Published
+Skill-1014,Skillset,Emergency Operations Center (EOC) Skillset: Finance,Emergency Management,Operational Coordination,Published
+Skill-1015,Skillset,Emergency Operations Center (EOC) Skillset: Leadership,Emergency Management,Operational Communications,Published
+Skill-1019,Skillset,Emergency Operations Center (EOC) Skillset: Legal Counseling,Emergency Management,Operational Coordination,Published
+Skill-1016,Skillset,Emergency Operations Center (EOC) Skillset: Organizational Representation,Emergency Management,Operational Coordination,Published
+Skill-1017,Skillset,Emergency Operations Center (EOC) Skillset: Performance Improvement,Emergency Management,Operational Coordination,Published
+Skill-1010,Skillset,Emergency Operations Center (EOC) Skillset: Planning,Emergency Management,Operational Coordination,Published
+Skill-1011,Skillset,Emergency Operations Center (EOC) Skillset: Policy and Direction,Emergency Management,Operational Coordination,Published
+Skill-1012,Skillset,Emergency Operations Center (EOC) Skillset: Public Affairs Coordination,Emergency Management,Operational Coordination,Published
+Skill-1013,Skillset,Emergency Operations Center (EOC) Skillset: Recovery Coordination,Emergency Management,Operational Coordination,Published
+Skill-1001,Skillset,Emergency Operations Center (EOC) Skillset: Resource Ordering and Acquiring,Emergency Management,Operational Coordination,Published
+Skill-1007,Skillset,Emergency Operations Center (EOC) Skillset: Resource Sourcing,Emergency Management,Operational Coordination,Published
+Skill-1008,Skillset,Emergency Operations Center (EOC) Skillset: Resource Tracking,Emergency Management,Operational Coordination,Published
+Skill-1009,Skillset,Emergency Operations Center (EOC) Skillset: Safety Advising,Emergency Management,Operational Coordination,Published
+Skill-1006,Skillset,Emergency Operations Center (EOC) Skillset: Situational Awareness,Emergency Management,Operational Coordination,Published
+Skill-1018,Skillset,Emergency Operations Center (EOC) Skillset: Understanding the Resource Requirement,Emergency Management,Operational Coordination,Published

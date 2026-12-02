@@ -45,6 +45,7 @@ from scribe.svgio import to_svg  # noqa: E402
 import antennas  # noqa: E402
 import equipment_samples as EQS  # noqa: E402
 import lexicon_samples as LXS  # noqa: E402
+import dict_samples as DXS  # noqa: E402
 import samples_gen as SG  # noqa: E402
 import previews as PV  # noqa: E402
 from hero_md import hero_markdown  # noqa: E402
@@ -1189,6 +1190,11 @@ CATALOG = [
     ("ics213", ics213, "still", "ICS-213 general message"),
     ("ics205", ics205, "still", "ICS-205 radio plan"),
     ("ics214", ics214, "still", "ICS-214 activity log"),
+    ("ics213_form", DXS.ics213_form, "still", "ICS-213 as a form record (ext 68): the same message, values only; the receiver draws the form"),
+    ("ics205_form", DXS.ics205_form, "still", "ICS-205 as a form record: six channel rows, frequencies typed"),
+    ("ics214_form", DXS.ics214_form, "still", "ICS-214 as a form record: six activity-log rows"),
+    ("skywarn_report", DXS.skywarn_report, "still", "SKYWARN report form on a map with NWS zone TNZ042 (places dictionary codes)"),
+    ("welfare_message", DXS.welfare_message, "still", "ARRL radiogram, WELFARE: Safe and Well and ARL texts from the phrase book"),
     ("station_card", EQS.station_card, "still", "Station card with a 15-item equipment list (dictionary codes) and QSOs"),
     ("fieldday_setup", EQS.fieldday_setup, "still", "Field Day plan: three stations, each an equipment list from the dictionary"),
     ("pota_spot", LXS.pota_spot, "still", "POTA spot: park pin on a map plus a lexicon-coded spot line (US-2942 as a 5-byte reference)"),

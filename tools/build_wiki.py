@@ -68,6 +68,7 @@ PAGES = {
     ],
     "Equipment-Dictionary": [("spec/scribe-1.0.md", "29. ")],
     "Lexicon": [("spec/scribe-1.0.md", "30. ")],
+    "Dictionaries": [("spec/scribe-1.0.md", "32. ")],
     "Transport": [("spec/transport.md", None)],
     "References-and-Threads": [("spec/scribe-1.0.md", "28. ")],
     "QUILL-HF": [("spec/quill.md", "HF")],
@@ -144,7 +145,8 @@ SEE = {
     "Security": ["Mismatch-Policy", "Registry"],
     "Registry": ["File-Format", "Security"],
     "Equipment-Dictionary": ["Lexicon", "3D", "Mismatch-Policy", "Registry", "Samples-Gallery"],
-    "Lexicon": ["Equipment-Dictionary", "Maps", "Mismatch-Policy", "Registry", "Samples-Gallery"],
+    "Lexicon": ["Equipment-Dictionary", "Dictionaries", "Maps", "Mismatch-Policy", "Registry", "Samples-Gallery"],
+    "Dictionaries": ["Lexicon", "Equipment-Dictionary", "Maps", "Registry", "Samples-Gallery"],
     "Transport": ["File-Format", "References-and-Threads", "QUILL-HF", "QUILL-V"],
     "References-and-Threads": ["Transport", "File-Format", "Mismatch-Policy", "Samples-Gallery"],
     "QUILL-HF": ["QUILL-V", "Transport", "Security"],
@@ -197,6 +199,34 @@ def _lexicon_examples():
         "`STATS.md`, `SAVINGS.md` and `POTA.md` (why the park list is not bundled). The reference API is "
         "`scribe/scribe/lexicon.py` (`code_text`, `place`, `smallest`, `render`, `holiday_date`, `greeting_text`) and the "
         "shared suggest-or-replace policy `scribe/scribe/matcher.py`.", ""])
+
+
+def _dict_examples():
+    """Wiki block for the SPEC 32 dictionaries: the form, map and phrase-book samples, savings, update summary."""
+    g = RAW + "/samples/gallery"
+    sav = (ROOT / "spec/dictionaries/SAVINGS.md").read_text().split("\n", 2)[2].strip().replace("## ", "#### ")
+    readme = (ROOT / "spec/dictionaries/README.md").read_text()
+    viewer = readme[readme.index("**Viewer summary.**"):readme.index("## Relation")].strip()
+    return "\n".join([
+        "### Examples", "",
+        f"![ics213_form]({g}/ics213_form/ics213_form.png)", "",
+        "**ics213_form**: the gallery's ICS-213 sent as a form record (ext 68): 258 B against 709 B for the drawn "
+        "[ics213](" + g + "/ics213/ics213.png). Only the ten filled fields travel; date and time are typed, the message "
+        "text uses the phrase book; the viewer draws the form from its forms dictionary.", "",
+        f"![skywarn_report]({g}/skywarn_report/skywarn_report.png)", "",
+        "**skywarn_report**: a SKYWARN spotter report on a map with NWS zone TNZ042 (Northwest Greene). The zone and county "
+        "are places-dictionary codes, the event and hail size are enums from the weather dictionary.", "",
+        f"![welfare_message]({g}/welfare_message/welfare_message.png)", "",
+        "**welfare_message**: an ARRL radiogram, precedence WELFARE. Its 181-character text is four phrase-book entries "
+        "(Safe and Well, ARL FOUR, ARL SIX and a shelter phrase with a slot): 29 bytes.", "",
+        "### Byte savings", "", sav, "",
+        "### Updates (viewer summary)", "", viewer, "",
+        "### The data", "",
+        "Under `spec/`: `dictionaries/` (`manifest.json`, `README.md`, `SAVINGS.md`), `places/`, `forms/`, `weather/` and "
+        "`phrases/`, each with its CSV sources, the `*-v1.json` bundle and `SOURCES.md`. Builders: `tools/build_places.py`, "
+        "`build_forms.py`, `build_weather.py`, `build_phrases.py`, `build_manifest.py`, `dict_savings.py`. Reference API: "
+        "`scribe/scribe/dicts.py` (registry, loaders), `forms.py` (ext 68), `dictupdate.py` (update client), and the "
+        "lexicon subs in `lexicon.py`.", ""])
 
 
 def _gallery_blurbs():
@@ -394,8 +424,8 @@ The aerial imagery under the hero map and in the gallery maps comes from the rec
 def _sidebar():
     names = [
         "Home", "Getting-Started", "File-Format", "Opcodes", "Records", "Maps",
-        "Schematics", "Audio", "Animation", "3D", "Libraries", "Equipment-Dictionary", "Lexicon", "Transport", "References-and-Threads", "QUILL-HF", "QUILL-V",
-        "Mismatch-Policy", "Security", "Registry", "Samples-Gallery", "FAQ", "Glossary",
+        "Schematics", "Audio", "Animation", "3D", "Libraries", "Equipment-Dictionary", "Lexicon", "Dictionaries", "Transport", "References-and-Threads", "QUILL-HF",
+        "QUILL-V", "Mismatch-Policy", "Security", "Registry", "Samples-Gallery", "FAQ", "Glossary",
     ]
     return "\n".join(f"[[{n}]]" for n in names) + "\n"
 
@@ -485,6 +515,8 @@ def main():
             chunks.append(_equip_examples().strip())
         if name == "Lexicon":
             chunks.append(_lexicon_examples().strip())
+        if name == "Dictionaries":
+            chunks.append(_dict_examples().strip())
         if name == "References-and-Threads":
             chunks.append("## Samples\n\n" + _refs_samples("###").split("\n", 2)[2].lstrip())
         if name == "Mismatch-Policy":

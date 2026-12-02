@@ -11,6 +11,7 @@
 [[Libraries]]
 [[Equipment-Dictionary]]
 [[Lexicon]]
+[[Dictionaries]]
 [[Transport]]
 [[References-and-Threads]]
 [[QUILL-HF]]

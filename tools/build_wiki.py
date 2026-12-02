@@ -186,9 +186,31 @@ def _examples(gifs=(), audios=(), columns=2):
     return "\n".join(lines)
 
 
+def _dims_examples():
+    """Dimensioned models: the rotating 3D view next to the drafting-style drawing view."""
+    g = RAW + "/samples/gallery"
+    titles = {
+        "model_yagi": "DK7ZB 3-element 2 m Yagi",
+        "model_tower": "ROHN 25G tower, four 10 ft sections",
+        "model_ground_plane": "2 m quarter-wave ground plane",
+    }
+    lines = ["### Dimensioned models (real designs)", "",
+             "The dimension lines are drawn by the receiver from `XOP 64`, in the GIF and in the orthographic drawing view. "
+             "Byte counts are the whole `.sbrd` file. Sources and calculations: "
+             f"[DIMENSIONS.md]({RAW}/samples/gallery/DIMENSIONS.md).", "",
+             "| 3D, rotating | Drawing view |", "|---|---|"]
+    for n, t in titles.items():
+        a = (ROOT / f"samples/gallery/{n}/{n}.sbrd").stat().st_size
+        d = (ROOT / f"samples/gallery/{n}/{n}_drawing.sbrd").stat().st_size
+        lines.append(f"| ![{n}]({g}/{n}/{n}.gif)<br>**{n}**: {t}. {a} B | "
+                     f"![{n}_drawing]({g}/{n}/{n}_drawing.png)<br>**{n}_drawing**: {d} B |")
+    lines.append("")
+    return "\n".join(lines)
+
+
 EXAMPLES = {
     "Audio": dict(audios=("audio_jingle", "audio_cw", "song_sync"), gifs=("song_sync",)),
-    "3D": dict(gifs=("model_tree", "model_tower", "model_yagi", "model_satellite", "model_house")),
+    "3D": dict(gifs=("model_tree", "model_satellite", "model_house")),
 }
 
 ANIMATION_BODY = """\
@@ -369,6 +391,8 @@ def main():
             chunks.append(got.strip())
         if name in EXAMPLES:
             chunks.append(_examples(**EXAMPLES[name]).strip())
+        if name == "3D":
+            chunks.append(_dims_examples().strip())
         if name == "Maps":
             chunks.append((ROOT / "samples/gallery/CREDITS.md").read_text().strip())
         (WIKI / f"{name}.md").write_text(_page(name, "\n\n".join(chunks)))

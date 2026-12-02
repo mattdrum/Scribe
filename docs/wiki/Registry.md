@@ -49,6 +49,7 @@ Assignments live here until a separate registry exists. Private ranges need no e
 | 1024 | crypto | no |
 | 2048 | ext | yes |
 | 4096 | schematic | no |
+| 8192 | dimensions | no |
 
 ## Opcode blocks
 
@@ -69,10 +70,11 @@ Assignments live here until a separate registry exists. Private ranges need no e
 
 ## Extension ids
 
-None assigned. 1–63 reserved for the core editors. 64–4095 are assigned by adding a row to the table below. ≥4096 private.
+1–63 reserved for the core editors. 64 is assigned (below). 65–4095 are assigned by adding a row to the table below. ≥4096 private.
 
 | id | name | class | owner | semantics |
 |---:|---|---|---|---|
+| 64 | dimensions | ignorable (`XOP`) | SCRIBE editors | Dimension annotations for a 3D model: linear, chain, radius/diameter, angular, leader note, parameter table. Payload and measuring rules in SPEC §13.1. Capability bit 8192. Vectors: `dims_linear`, `dims_all`. |
 
 ## Record kv indexes
 

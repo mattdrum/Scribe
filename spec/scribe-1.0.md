@@ -175,6 +175,7 @@ list costs 4 bytes per library (all 9 libraries of set 2026.1: 40 bytes of heade
 | 1024 | signatures (SIG/HASH) | ignorable |
 | 2048 | must-understand extensions present (X chunks, XOPM) | must-understand |
 | 4096 | schematics (SCHEM, §16) | ignorable (draws a labelled placeholder box, §16) |
+| 8192 | dimensions (XOP 64, §13.1) | ignorable (the model is drawn without its dimension lines; the notice says so) |
 | other | not defined in core v1 | must-understand |
 
 **Decoder behaviour (normative):**
@@ -597,6 +598,120 @@ Rendering (normative for geometry, informative for pixels): transform → view
 painter's sort by mean depth → two-sided flat shading
 `colour × (ambient + (1−ambient)·max(0, n·L))`. M3_DRAW inside an OBJ uses the object's
 rx/ry/rz animation tracks; a cyclic track (ease bit 7) gives an endless rotation with 2 keys.
+
+### 13.1 Dimension annotations (XOP 64, capability bit 8192)
+
+A model that stands for a real object should say how big it is. A **dimension annotation** is a
+linear, chain, radius/diameter, angular, leader-note or parameter-table item attached to a 3D
+model. Values are **measured by the receiver** from the model geometry and are never sent, so a
+dimension line cannot disagree with the drawing and an item typically costs 7 to 12 bytes.
+
+**Carriage.** Annotations are one `XOP` with extension id **64**: `XOP 64, len, items`. An `XOP`
+with an unknown id is skipped by its length in every v1 decoder (§3.1), so the model always
+renders. The encoder also sets **capability bit 8192** (`dimensions`, *ignorable*) so that a
+receiver that does know the bit can say plainly what it left out. Binding: the items annotate the
+**most recent `M3_DRAW` in the same OBJ context** and are drawn straight after it with that draw's
+camera, scale and rotation (including an animated rotation), so the dimension lines turn with the
+model. Put the `XOP` immediately after its `M3_DRAW`, inside the same `OBJ`/`PUSH` block. A later
+`M3_CAMERA` + `M3_DRAW` pair (a detail view, a drawing view) takes its own `XOP`. An `XOP 64`
+with no preceding `M3_DRAW`, or one whose draw is hidden, draws nothing. Items are drawn with
+the current `STROKE` paint (lines, arrowheads), `TCOLOR` paint (text) and alpha, in the current
+transform and clip; text uses the built-in stroke font and the symbols `°` `±` `⌀` `Ω` `λ`.
+
+**Older receivers.** A receiver that predates this addendum knows no bit 8192 and no id 64.
+It skips the `XOP`. On a same-version stream it treats the unknown cap bit as must-understand
+(§3.1) and rejects under policy `reject`; under `best-effort`, or after clearing the bit with an
+explicit `caps` override, it renders the whole picture without dimensions and shows its usual
+unsupported-capability notice. A receiver that knows the bit but chooses not to implement the
+renderer (`doc.unsupported & 8192`) MUST skip the items and overlay the notice
+*This receiver does not support dimensions content: it is skipped or drawn as a placeholder.
+Upgrade recommended.* The picture is complete either way; only the dimensions are missing.
+
+**Payload.** A sequence of items until the end of the `XOP`. Integers use the stream's `u`/`s`
+varints. `3s` is three `s` values (x, y, z in model units). Each item is `b head` (kind = low
+4 bits, flags = high 4 bits) and a body.
+
+| kind | name | body | flags |
+|---:|---|---|---|
+| 0 | SETUP | `b model_unit \| display_unit<<3`, `b precision \| text_size<<4`, `[u multiplier×100]`, `[u design frequency kHz]` | 1 multiplier present, 2 frequency present, 4 no unit suffix by default |
+| 1 | LIN | `3s a` (from the pen), `3s b` (from a), offset, `[opts]` | bits 0-2 offset mode: 0 none, 1 x, 2 y, 3 z (one `s` distance), 4 general (`3s` vector); bit 3 opts |
+| 2 | CHAIN | `3s base` (from the pen), `u n<<2 \| offset axis`, `s offset`, `n × s gap`, `[opts]` | bits 0-1 gap axis (0 x, 1 y, 2 z); 4 also draw the overall dimension; 8 opts |
+| 3 | RAD | `3s centre` (from the pen), `u r`, `b angle` (1/256 turn), `[opts]` | 1 diameter; bits 1-2 circle normal axis; 8 opts |
+| 4 | ANG | `3s vertex` (from the pen), `3s arm1`, `3s arm2` (both from the vertex), `u arc radius` (0 = 60 % of the shorter arm), `[opts]` | 8 opts |
+| 5 | NOTE | `3s anchor` (from the pen), `s dx`, `s dy` (canvas units), `str text` | 1 arrowhead, 2 no leader line |
+| 6 | PARAM | `[str title]`, `u x`, `u y`, `u n`, `n × entry` | 1 title, 2 x is the right edge |
+| 15 | EXT | `u len`, bytes (skipped by length) | |
+
+Kinds 7-14 are reserved. A receiver that meets a kind (or a PARAM key) it does not know stops
+reading that payload, keeps what it has drawn, and adds a notice. **The pen:** every `3s` marked
+"from the pen" is relative to the last point of the previous item (start: 0,0,0); LIN leaves the
+pen at `b`, CHAIN at `base`, RAD at the centre, ANG at the vertex, NOTE at the anchor.
+
+*SETUP* (optional, may repeat; applies to the following items, default mm, 0 decimals, 7-unit text).
+Unit codes (model and display): 0 mm, 1 cm, 2 m, 3 in, 4 ft, 5 λ (display only), 6 km, 7 mil
+(1/1000 in). `multiplier` is the size of one model unit in the model unit, ×100 (omitted = 1):
+unit mil with multiplier 6250 means one model unit is 1/16 in. `precision` (0-15) is decimals
+shown. Text size 0 is 7 canvas units, otherwise 4 + n. λ needs the design frequency; without it
+a receiver shows millimetres, and the wavelength is c/f with c = 299 792.458 km/s (λ is shown with
+at least 2 decimals).
+
+*opts* (`b mask` then the fields in this order): bit 0 `b unit`; bit 1 `b precision`; bit 2
+`u tol` (symmetric ±); bit 3 `u plus`, `u minus`; bit 4 `str text` (override; `<>` is replaced by
+the measured text, so `"<> (x1.05)"` keeps the number); bit 5 reference dimension (parentheses);
+bit 6 toggle the unit suffix. Tolerances are in units of 10^-precision of the display unit.
+
+*Measured value* (the label a receiver MUST produce; `dims.labels()` in the reference code
+and the vectors `dims_linear` and `dims_all` are the conformance surface):
+
+| item | measured | label |
+|---|---|---|
+| LIN | \|b − a\| in model units | `N unit`; tolerance `N ±T unit` or `N +P/-M unit`; reference `(N unit)` |
+| CHAIN | each gap, and (flag 4) their sum, as separate labels | as LIN, drawn at offsets d and 2d |
+| RAD | r, or 2r for a diameter | `R` or `⌀` then the value |
+| ANG | the angle between the arms, 0-180° | `N°` (decimals from precision) |
+| NOTE | none | the text |
+
+Numbers use `.` for the decimal point and as printf `%.Nf` (a negative zero prints as zero).
+
+*Drawing* (informative; the reference renderer is `scribe/dims.py`): a linear dimension
+offsets its endpoints by the offset vector, draws extension lines from the model points, a
+dimension line with arrowheads (outside the points with stub lines when it is too short to hold
+them), and the label above the line, rotated along it and never upside down. A chain draws
+the gaps at offset d and the overall dimension at 2d. RAD draws a leader from the circle to a
+shelf and the label beside it. ANG draws an arc of radius `arc` with arrowheads and extension
+lines. NOTE draws a leader from the anchor to the text, which sits at (dx, dy). Text carries a
+halo in the page background colour so that labels stay legible over the model.
+
+*PARAM table.* A compact two-column table at canvas position (x, y), drawn after the other items.
+Entry: `b key`. Key 0 is custom: `str label`, `str value`. Keys 1-127 are registered (below);
+bit 7 set means the value is a `str` (overriding the number). Otherwise the value is `u` or
+`s` as listed. An unregistered key stops reading.
+
+| key | label | value | shown as |
+|---:|---|---|---|
+| 1 | Freq | `u` kHz | `145.0 MHz` |
+| 2 | Gain | `s` ×0.1 | `5.0 dBd` |
+| 3 | Gain | `s` ×0.1 | `7.1 dBi` |
+| 4 | F/B | `u` ×0.1 | `19.0 dB` |
+| 5 | SWR | `u` ×0.01 | `1.28:1` |
+| 6 | Feed Z | `u` ×0.1 | `50 Ω` |
+| 7 | Element dia | `u` ×0.01 | `6 mm` |
+| 8 | Material | enum | aluminium, copper, steel, galvanized steel, stainless steel, brass, fibreglass, PVC, copper-clad steel, wood |
+| 9, 10 | H beamwidth, V beamwidth | `u` | `67 °` |
+| 11 | Boom | `str` | |
+| 12 | Height | `u` ×0.01 | `12.19 m` |
+| 13 | Polarization | enum | horizontal, vertical, RHCP, LHCP, slant 45 |
+| 14 | Bandwidth | `u` kHz | |
+| 15 | Weight | `u` g | `g`, or `kg` from 1000 g |
+| 16 | Rated wind | `u` km/h | |
+| 17 | Match | enum | direct 50 ohm, gamma, hairpin, beta, T-match, 1:1 balun, 4:1 balun, 9:1 unun, 49:1 unun, folded dipole, none |
+| 18, 19 | Source, Note | `str` | |
+| 20 | Takeoff | `u` ×0.1 | `°` |
+| 21-25 | Elements, Max power (W), Wire (AWG), Sections, Radials | `u` | |
+
+**Size.** A SETUP is 3 bytes (4 with a frequency). The gallery Yagi carries eight measured dimensions
+(three element lengths, three spacings, the boom, the element diameter), a leader note and an
+8-row parameter table in 147 bytes of payload; the whole file is 536 bytes.
 
 ## 14. Conformance
 

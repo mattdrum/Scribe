@@ -246,6 +246,16 @@ def _lexicon():
     return doc
 
 
+def _form():
+    from scribe import forms as FM
+    doc = Builder(320, 160, bg="white").build()
+    doc.append(FM.chunk(FM.Record(1, {"to": "Net Control", "from": "Shelter 3", "subject": "Generator fuel",
+                                      "date": "2026-12-02", "time": "1515L",
+                                      "message": "Everyone safe here. Please don't worry. Request 50 gal diesel at Shelter 3 by 2100."},
+                                  box=(0, 0, 320, 160))))
+    return doc
+
+
 def build():
     add("rect", _file(_rect()), "File magic, header, one filled rectangle.")
     add("nibble_polyline", _file(_nibble()), "A short polyline. Deltas that fit in -8..7 are nibble-packed.")
@@ -294,6 +304,11 @@ def build():
     add("lexicon_text", _file(_lexicon()),
         "Lexicon-coded text (SPEC section 30): an ignorable x chunk with ext id 66 holding term, name and park-reference "
         "segments in a box. Expected text: `CQ POTA DE K4MBD US-2942 73 John Smith`. Lexicon v1 indexes are wire codes.")
+    add("form_ics213", _file(_form()),
+        "Form record (SPEC section 32.6): an ignorable x chunk with ext id 68, form 1 (ICS 213), six fields in a box. "
+        "Date and time are typed (`2026-12-02`, `1515L`); the message is two phrase-book entries (ARL ONE and "
+        "`Request {} gal diesel at {} by {}.`) with slots. Expected values: To `Net Control`, From `Shelter 3`, Subject "
+        "`Generator fuel`, Message `Everyone safe here. Please don't worry. Request 50 gal diesel at Shelter 3 by 2100.`")
     return CASES
 
 

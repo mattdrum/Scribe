@@ -568,3 +568,24 @@ Hex (52 bytes):
 300d000c204b344d4244179409fe161d0e3e82d2
 ```
 
+## form_ics213
+
+Form record (SPEC section 32.6): an ignorable x chunk with ext id 68, form 1 (ICS 213), six fields in a box. Date and time are typed (`2026-12-02`, `1515L`); the message is two phrase-book entries (ARL ONE and `Request {} gal diesel at {} by {}.`) with slots. Expected values: To `Net Control`, From `Shelter 3`, Subject `Generator fuel`, Message `Everyone safe here. Please don't worry. Request 50 gal diesel at Shelter 3 by 2100.`
+
+Chunks after decode: H, x.
+
+```
+; SCRIBE assembly (96 bytes)
+.scribe {'version': 1, 'caps': 0, 'libset': 1, 'form': 'file'}  ; caps: none
+.chunk H {'w': 320, 'h': 160, 'bg': 2}
+.chunk x {'ext_id': 68, 'data': hex'01010000c002a001010602000f52cdc536a3cd6003000d5df5d029794e040011453c2287bec5ed2a05be27069a390704230027be0101000435300100155df5d0297632cd481f92'}
+```
+
+Hex (96 bytes):
+
+```
+89534352420d0a1a0100014805c002a001028cb178484401010000c002a00101
+0602000f52cdc536a3cd6003000d5df5d029794e040011453c2287bec5ed2a05
+be27069a390704230027be0101000435300100155df5d0297632cd481f921852
+```
+

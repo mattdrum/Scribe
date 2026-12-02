@@ -75,5 +75,23 @@ The core decodes every v1 opcode, both header forms, CRC-16, plain zstd, and dic
 | SRTM contours | MLAYER contours use the EM86 1-arcsecond crop, 3×3 smoothed, at the interval in the opcode. Levels match the reference crop. |
 | IMAGE and PATTERN | IMAGE is embedded (PNG, JPEG, WebP, AVIF bytes). PATTERN repeats its tile from the canvas origin. |
 | Ed25519 verify | A signature that carries the 32-byte public key is checked. The picture gets a verified or unverified badge. An 8-byte key id, with no key to look up, stays unverified. |
+| Dictionary chunks (`x` ext 65 equipment, 66 lexicon, 68 form records) | Not decoded yet: skipped by length like any ancillary chunk, so the rest of the picture draws. The Python reference (`scribe/scribe/equip.py`, `lexicon.py`, `forms.py`) is the model for a port. |
+
+## Dictionary updates (SPEC section 32.3)
+
+A viewer that decodes the dictionary chunks keeps its dictionaries current like this:
+
+1. At start-up, and then at most once a day, GET `https://raw.githubusercontent.com/mattdrum/Scribe/main/spec/dictionaries/manifest.json`
+   with `If-None-Match` (the stored ETag) and `If-Modified-Since`. A 304 ends the check.
+2. If the viewer ships a trusted Ed25519 public key, GET `manifest.json.sig` and verify it over the manifest bytes;
+   reject a manifest that does not verify and keep the old one.
+3. For each dictionary version the viewer does not have, GET its raw URL and keep it only if the size and SHA-256
+   match the manifest.
+4. Store every version side by side (the PWA uses the Cache API or IndexedDB, keyed by file and version); never delete
+   one, because older messages name older versions.
+5. Decode with the newest installed version. Codes beyond it show as placeholders with *Upgrade recommended*; they
+   show in full after the next update. Offline, the installed versions are used and nothing fails.
+
+The bundled copies under `spec/` are version 1 of each dictionary and are always available.
 
 QSL cards in the gallery and in `scribe/samples` use callsign K4MBD, name Matthew, Chuckey, Tennessee, grid EM86.

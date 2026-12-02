@@ -1,0 +1,4613 @@
+{
+"dictionary":"SCRIBE weather",
+"id":5,
+"version":1,
+"format":"SPEC section 32.7",
+"wmo4677":[
+[
+"00",
+"Cloud development not observed or not observable"
+],
+[
+"01",
+"Clouds generally dissolving or becoming less developed"
+],
+[
+"02",
+"State of sky on the whole unchanged"
+],
+[
+"03",
+"Clouds generally forming or developing"
+],
+[
+"04",
+"Visibility reduced by smoke, e.g. veldt or forest fires, industrial smoke or volcanic ashes"
+],
+[
+"05",
+"Haze"
+],
+[
+"06",
+"Widespread dust in suspension in the air, not raised by wind at or near the station at the time of observation"
+],
+[
+"07",
+"Dust or sand raised by wind at or near the station at the time of observation, but no well developed dust whirl(s) or sand whirl(s), and no duststorm or sandstorm seen"
+],
+[
+"08",
+"Well developed dust whirl(s) or sand whirl(s) seen at or near the station during the preceding hour or at the time ot observation, but no duststorm or sandstorm"
+],
+[
+"09",
+"Duststorm or sandstorm within sight at the time of observation, or at the station during the preceding hour"
+],
+[
+"10",
+"Mist"
+],
+[
+"11",
+"Patches shallow fog or ice fog at the station, whether on land or sea, not deeper than about 2 metres on land or 10 metres at sea"
+],
+[
+"12",
+"More or less continuous"
+],
+[
+"13",
+"Lightning visible, no thunder heard"
+],
+[
+"14",
+"Precipitation within sight, not reaching the ground or the surface of the sea"
+],
+[
+"15",
+"Precipitation within sight, reaching the ground or the surface of the sea, but distant, i.e. estimated to be more than 5 km from the station"
+],
+[
+"16",
+"Precipitation within sight, reaching the ground or the surface of the sea, near to, but not at the station"
+],
+[
+"17",
+"Thunderstorm, but no precipitation at the time of observation"
+],
+[
+"18",
+"Squalls at or within sight of the station during the preceding hour or at the time of observation"
+],
+[
+"19",
+"Funnel cloud(s) ** Tornado cloud or water-spout."
+],
+[
+"20",
+"Drizzle (not freezing) or snow grains not falling as shower(s)"
+],
+[
+"21",
+"Rain (not freezing)"
+],
+[
+"22",
+"Snow"
+],
+[
+"23",
+"Rain and snow or ice pellets"
+],
+[
+"24",
+"Freezing drizzle or freezing rain"
+],
+[
+"25",
+"Shower(s) of rain"
+],
+[
+"26",
+"Shower(s) of snow, or of rain and snow"
+],
+[
+"27",
+"Shower(s) of hail, or of rain and hail"
+],
+[
+"28",
+"Fog or ice fog"
+],
+[
+"29",
+"Thunderstorm (with or without precipitation)"
+],
+[
+"30",
+"Slight or moderate duststorm or sandstorm - has decreased during the preceding hour"
+],
+[
+"31",
+"- no appreciable change during the preceding hour"
+],
+[
+"32",
+"- has begun or has increased during the preceding hour"
+],
+[
+"33",
+"Severe duststorm or sandstorm - has decreased during the preceding hour"
+],
+[
+"34",
+"- no appreciable change during the preceding hour"
+],
+[
+"35",
+"- has begun or has increased during the preceding hour"
+],
+[
+"36",
+"Slight or moderate blowing snow generally low (below eye level)"
+],
+[
+"37",
+"Heavy drifting snow"
+],
+[
+"38",
+"Slight or moderate blowing snow generally high (above eye level)"
+],
+[
+"39",
+"Heavy drifting snow"
+],
+[
+"40",
+"Fog or ice fog at a distance at the time of observation, but not at the station during the preceding hour, the fog or ice fog extending to a level above that of the observer"
+],
+[
+"41",
+"Fog or ice fog in patches"
+],
+[
+"42",
+"Fog or ice fog, sky visible has become thinner during the preceding hour"
+],
+[
+"43",
+"Fog or ice fog, sky invisible"
+],
+[
+"44",
+"Fog or ice fog, sky visible no appreciable change during the preceding hour"
+],
+[
+"45",
+"Fog or ice fog, sky invisible"
+],
+[
+"46",
+"Fog or ice fog, sky visible has begun or has become thicker during the preceding hour"
+],
+[
+"47",
+"Fog or ice fog, sky invisible"
+],
+[
+"48",
+"Fog, depositing rime, sky visible"
+],
+[
+"49",
+"Fog, depositing rime, sky invisible"
+],
+[
+"50",
+"Drizzle, not freezing, intermittent slight at time of observation"
+],
+[
+"51",
+"Drizzle, not freezing, continuous"
+],
+[
+"52",
+"Drizzle, not freezing, intermittent moderate at time of observation"
+],
+[
+"53",
+"Drizzle, not freezing, continuous"
+],
+[
+"54",
+"Drizzle, not freezing, intermittent heavy (dense) at time of observation"
+],
+[
+"55",
+"Drizzle, not freezing, continuous"
+],
+[
+"56",
+"Drizzle, freezing, slight"
+],
+[
+"57",
+"Drizzle, freezing, moderate or heavy (dence)"
+],
+[
+"58",
+"Drizzle and rain, slight"
+],
+[
+"59",
+"Drizzle and rain, moderate or heavy"
+],
+[
+"60",
+"Rain, not freezing, intermittent slight at time of observation"
+],
+[
+"61",
+"Rain, not freezing, continuous"
+],
+[
+"62",
+"Rain, not freezing, intermittent moderate at time of observation"
+],
+[
+"63",
+"Rain, not freezing, continuous"
+],
+[
+"64",
+"Rain, not freezing, intermittent heavy at time of observation"
+],
+[
+"65",
+"Rain, not freezing, continuous"
+],
+[
+"66",
+"Rain, freezing, slight"
+],
+[
+"67",
+"Rain, freezing, moderate or heavy (dence)"
+],
+[
+"68",
+"Rain or drizzle and snow, slight"
+],
+[
+"69",
+"Rain or drizzle and snow, moderate or heavy"
+],
+[
+"70",
+"Intermittent fall of snowflakes slight at time of observation"
+],
+[
+"71",
+"Continuous fall of snowflakes"
+],
+[
+"72",
+"Intermittent fall of snowflakes moderate at time of observation"
+],
+[
+"73",
+"Continuous fall of snowflakes"
+],
+[
+"74",
+"Intermittent fall of snowflakes heavy at time of observation"
+],
+[
+"75",
+"Continuous fall of snowflakes"
+],
+[
+"76",
+"Diamond dust (with or without fog)"
+],
+[
+"77",
+"Snow grains (with or without fog)"
+],
+[
+"78",
+"Isolated star-like snow crystals (with or without fog)"
+],
+[
+"79",
+"Ice pellets"
+],
+[
+"80",
+"Rain shower(s), slight"
+],
+[
+"81",
+"Rain shower(s), moderate or heavy"
+],
+[
+"82",
+"Rain shower(s), violent"
+],
+[
+"83",
+"Shower(s) of rain and snow mixed, slight"
+],
+[
+"84",
+"Shower(s) of rain and snow mixed, moderate or heavy"
+],
+[
+"85",
+"Snow shower(s), slight"
+],
+[
+"86",
+"Snow shower(s), moderate or heavy"
+],
+[
+"87",
+"Shower(s) of snow pellets or small hail, with or without rain or rain and snow mixed - slight"
+],
+[
+"88",
+"- moderate or heavy"
+],
+[
+"89",
+"Shower(s) of hail, with or without rain or rain and snow mixed, not associated with thunder - slight"
+],
+[
+"90",
+"- moderate or heavy"
+],
+[
+"91",
+"Slight rain at time of observation"
+],
+[
+"92",
+"Moderate or heavy rain at time of observation"
+],
+[
+"93",
+"Slight snow, or rain and snow mixed or hail at time of observation"
+],
+[
+"94",
+"Moderate or heavy snow, or rain and snow mixed or hail at time of observation"
+],
+[
+"95",
+"Thunderstorm, slight or moderate, without hail but with rain and/or snow at time of observation"
+],
+[
+"96",
+"Thunderstorm, slight or moderate, with hail at time of observation"
+],
+[
+"97",
+"Thunderstorm, heavy, without hail but with rain and/or snow at time of observation"
+],
+[
+"98",
+"Thunderstorm combined with duststorm or sandstorm at time of observation"
+],
+[
+"99",
+"Thunderstorm, heavy, with hail at time of observation"
+]
+],
+"clouds":[
+[
+"Ci",
+"Cirrus",
+"high"
+],
+[
+"Cc",
+"Cirrocumulus",
+"high"
+],
+[
+"Cs",
+"Cirrostratus",
+"high"
+],
+[
+"Ac",
+"Altocumulus",
+"middle"
+],
+[
+"As",
+"Altostratus",
+"middle"
+],
+[
+"Ns",
+"Nimbostratus",
+"middle"
+],
+[
+"Sc",
+"Stratocumulus",
+"low"
+],
+[
+"St",
+"Stratus",
+"low"
+],
+[
+"Cu",
+"Cumulus",
+"low"
+],
+[
+"Cb",
+"Cumulonimbus",
+"low"
+]
+],
+"features":[
+"Wall Cloud",
+"Rotating Wall Cloud",
+"Funnel Cloud",
+"Shelf Cloud",
+"Roll Cloud",
+"Rain-Free Base",
+"Mammatus",
+"Scud",
+"Inflow Bands",
+"Beaver Tail",
+"Tail Cloud",
+"Overshooting Top",
+"Anvil"
+],
+"vtec":{
+"phenomena":[
+[
+"AF",
+"Ashfall (land)"
+],
+[
+"AS",
+"Air Stagnation"
+],
+[
+"BH",
+"Beach Hazard"
+],
+[
+"BW",
+"Brisk Wind"
+],
+[
+"BZ",
+"Blizzard"
+],
+[
+"CF",
+"Coastal Flood"
+],
+[
+"DF",
+"Debris Flow"
+],
+[
+"DS",
+"Dust Storm"
+],
+[
+"DU",
+"Blowing Dust"
+],
+[
+"EC",
+"Extreme Cold"
+],
+[
+"EH",
+"Excessive Heat"
+],
+[
+"EW",
+"Extreme Wind"
+],
+[
+"FA",
+"Flood"
+],
+[
+"FF",
+"Flash Flood"
+],
+[
+"FG",
+"Dense Fog (land)"
+],
+[
+"FL",
+"Flood (Forecast Points)"
+],
+[
+"FR",
+"Frost"
+],
+[
+"FW",
+"Fire Weather"
+],
+[
+"FZ",
+"Freeze"
+],
+[
+"GL",
+"Gale"
+],
+[
+"HF",
+"Hurricane Force Wind"
+],
+[
+"HT",
+"Heat"
+],
+[
+"HU",
+"Hurricane"
+],
+[
+"HW",
+"High Wind"
+],
+[
+"HY",
+"Hydrologic"
+],
+[
+"HZ",
+"Hard Freeze"
+],
+[
+"IS",
+"Ice Storm"
+],
+[
+"LE",
+"Lake Effect Snow"
+],
+[
+"LO",
+"Low Water"
+],
+[
+"LS",
+"Lakeshore Flood"
+],
+[
+"LW",
+"Lake Wind"
+],
+[
+"MA",
+"Marine"
+],
+[
+"MF",
+"Dense Fog (marine)"
+],
+[
+"MH",
+"Ashfall (marine)"
+],
+[
+"MS",
+"Dense Smoke (marine)"
+],
+[
+"RP",
+"Rip Current Risk"
+],
+[
+"SC",
+"Small Craft"
+],
+[
+"SE",
+"Hazardous Seas"
+],
+[
+"SM",
+"Dense Smoke (land)"
+],
+[
+"SQ",
+"Snow Squall"
+],
+[
+"SR",
+"Storm"
+],
+[
+"SS",
+"Storm Surge"
+],
+[
+"SU",
+"High Surf"
+],
+[
+"SV",
+"Severe Thunderstorm"
+],
+[
+"TO",
+"Tornado"
+],
+[
+"TR",
+"Tropical Storm"
+],
+[
+"TS",
+"Tsunami"
+],
+[
+"TY",
+"Typhoon"
+],
+[
+"UP",
+"Heavy Freezing Spray"
+],
+[
+"WC",
+"Wind Chill"
+],
+[
+"WI",
+"Wind"
+],
+[
+"WS",
+"Winter Storm"
+],
+[
+"WW",
+"Winter Weather"
+],
+[
+"ZF",
+"Freezing Fog"
+],
+[
+"ZR",
+"Freezing Rain"
+],
+[
+"ZY",
+"Freezing Spray"
+]
+],
+"significance":[
+[
+"A",
+"Watch"
+],
+[
+"F",
+"Forecast"
+],
+[
+"N",
+"Synopsis"
+],
+[
+"O",
+"Outlook"
+],
+[
+"S",
+"Statement"
+],
+[
+"W",
+"Warning"
+],
+[
+"Y",
+"Advisory"
+]
+],
+"format":"PP.S, e.g. TO.W = Tornado Warning"
+},
+"beaufort":[
+[
+0,
+"Less than 1",
+"Calm",
+"Sea surface smooth and mirror-like Calm, smoke rises vertically"
+],
+[
+1,
+"1-3",
+"Light Air",
+"Scaly ripples, no foam crests Smoke drift indicates wind direction, still wind vanes"
+],
+[
+2,
+"4-6",
+"Light Breeze",
+"Small wavelets, crests glassy, no breaking Wind felt on face, leaves rustle, vanes begin to move"
+],
+[
+3,
+"7-10",
+"Gentle Breeze",
+"Large wavelets, crests begin to break, scattered whitecaps Leaves and small twigs constantly moving, light flags extended"
+],
+[
+4,
+"11-16",
+"Moderate Breeze",
+"Small waves 1-4 ft. becoming longer, numerous whitecaps Dust, leaves, and loose paper lifted, small tree branches move"
+],
+[
+5,
+"17-21",
+"Fresh Breeze",
+"Moderate waves 4-8 ft taking longer form, many whitecaps, some spray Small trees in leaf begin to sway"
+],
+[
+6,
+"22-27",
+"Strong Breeze",
+"Larger waves 8-13 ft, whitecaps common, more spray Larger tree branches moving, whistling in wires"
+],
+[
+7,
+"28-33",
+"Near Gale",
+"Sea heaps up, waves 13-19 ft, white foam streaks off breakers Whole trees moving, resistance felt walking against wind"
+],
+[
+8,
+"34-40",
+"Gale",
+"Moderately high (18-25 ft) waves of greater length, edges of crests begin to break into spindrift, foam blown in streaks Twigs breaking off trees, generally impedes progress"
+],
+[
+9,
+"41-47",
+"Strong Gale",
+"High waves (23-32 ft), sea begins to roll, dense streaks of foam, spray may reduce visibility Slight structural damage occurs, slate blows off roofs"
+],
+[
+10,
+"48-55",
+"Storm",
+"Very high waves (29-41 ft) with overhanging crests, sea white with densely blown foam, heavy rolling, lowered visibility Seldom experienced on land, trees broken or uprooted, \"considerable structural damage\""
+],
+[
+11,
+"56-63",
+"Violent Storm",
+"Exceptionally high (37-52 ft) waves, foam patches cover sea, visibility more reduced"
+],
+[
+12,
+"64+",
+"Hurricane",
+"Air filled with foam, waves over 45 ft, sea completely white with driving spray, visibility greatly reduced"
+]
+],
+"hail_sizes":[
+[
+"BB",
+"Less than 1/4\""
+],
+[
+"Pea",
+"1/4\""
+],
+[
+"Dime",
+"7/10\""
+],
+[
+"Penny",
+"3/4\""
+],
+[
+"Nickel",
+"7/8\""
+],
+[
+"Quarter",
+"1\""
+],
+[
+"Half Dollar",
+"1¼\""
+],
+[
+"Walnut or Ping-Pong Ball",
+"1½\""
+],
+[
+"Golf Ball",
+"1¾\""
+],
+[
+"Lime",
+"2\""
+],
+[
+"Tennis Ball",
+"2½\""
+],
+[
+"Baseball",
+"2¾\""
+],
+[
+"Large Apple",
+"3\""
+],
+[
+"Softball",
+"4\""
+],
+[
+"Grapefruit",
+"4½\""
+]
+],
+"skywarn":{
+"events":[
+"Tornado",
+"Funnel Cloud",
+"Wall Cloud",
+"Rotating Wall Cloud",
+"Hail",
+"Wind",
+"Wind Damage",
+"Flash Flooding",
+"Flooding",
+"Heavy Rain",
+"Lightning",
+"Freezing Rain",
+"Ice Accumulation",
+"Heavy Snow",
+"Blizzard",
+"Waterspout",
+"Squall Line",
+"Heavy Freezing Spray",
+"Tsunami",
+"Coastal Flooding",
+"Lakeshore Flooding",
+"High Surf",
+"Dense Fog",
+"Dust Storm",
+"Other"
+],
+"fields":[
+[
+"who",
+"WHO you are: trained spotter (name, call sign or spotter ID)"
+],
+[
+"what",
+"WHAT you have witnessed: the specific weather event"
+],
+[
+"when",
+"WHEN the event occurred (not when you make your report)"
+],
+[
+"where",
+"WHERE the event occurred (not necessarily your location), using well known roads or landmarks"
+],
+[
+"hail",
+"Hail: the size of the largest stone and any damage (compare to coins or balls, not marbles, or measure)"
+],
+[
+"wind",
+"Wind: estimated or measured speed and wind damage (tree: height, diameter, healthy or decayed, type; structure: well built or outbuilding, material, mobile home anchored)"
+],
+[
+"tornado",
+"Tornado: damage observed, time on the ground (start and end), width, path length"
+],
+[
+"flood",
+"Flash flooding: flooded roads, rivers, streams with approximate depth; standing or flowing; rising, steady or falling; known flood-prone area; damage or mud slides"
+],
+[
+"wall_cloud",
+"Wall cloud: rotating or not, and how long it has existed"
+],
+[
+"funnel",
+"Funnel cloud: organization, persistence and rotation"
+],
+[
+"lightning",
+"Lightning: only when damage or injuries occur"
+],
+[
+"winter",
+"Winter: freezing rain, ice accumulation and damage; heavy snow accumulation and damage; blizzard (winds 35 mph or more and visibility 1/4 mile or less)"
+],
+[
+"marine",
+"Marine: waterspouts (rotation observed), squall lines, heavy freezing spray, waves and winds unlike the forecast, tsunami inundation, coastal and lakeshore flooding, high surf"
+],
+[
+"other",
+"Dense fog or dust storm: visibility 1/4 mile or less"
+]
+],
+"thresholds":{
+"severe_hail_in":1.0,
+"severe_gust_mph":58,
+"severe_gust_kt":50,
+"blizzard_wind_mph":35,
+"blizzard_visibility_mi":0.25,
+"dense_fog_visibility_mi":0.25
+}
+},
+"texts":[
+[
+"Ashfall (land) Watch",
+"vtec",
+"AF.A"
+],
+[
+"ASHFALL (LAND) WATCH",
+"vtec",
+"AF.A"
+],
+[
+"Ashfall (land) Warning",
+"vtec",
+"AF.W"
+],
+[
+"ASHFALL (LAND) WARNING",
+"vtec",
+"AF.W"
+],
+[
+"Ashfall (land) Advisory",
+"vtec",
+"AF.Y"
+],
+[
+"ASHFALL (LAND) ADVISORY",
+"vtec",
+"AF.Y"
+],
+[
+"Air Stagnation Watch",
+"vtec",
+"AS.A"
+],
+[
+"AIR STAGNATION WATCH",
+"vtec",
+"AS.A"
+],
+[
+"Air Stagnation Warning",
+"vtec",
+"AS.W"
+],
+[
+"AIR STAGNATION WARNING",
+"vtec",
+"AS.W"
+],
+[
+"Air Stagnation Advisory",
+"vtec",
+"AS.Y"
+],
+[
+"AIR STAGNATION ADVISORY",
+"vtec",
+"AS.Y"
+],
+[
+"Beach Hazard Watch",
+"vtec",
+"BH.A"
+],
+[
+"BEACH HAZARD WATCH",
+"vtec",
+"BH.A"
+],
+[
+"Beach Hazard Warning",
+"vtec",
+"BH.W"
+],
+[
+"BEACH HAZARD WARNING",
+"vtec",
+"BH.W"
+],
+[
+"Beach Hazard Advisory",
+"vtec",
+"BH.Y"
+],
+[
+"BEACH HAZARD ADVISORY",
+"vtec",
+"BH.Y"
+],
+[
+"Brisk Wind Watch",
+"vtec",
+"BW.A"
+],
+[
+"BRISK WIND WATCH",
+"vtec",
+"BW.A"
+],
+[
+"Brisk Wind Warning",
+"vtec",
+"BW.W"
+],
+[
+"BRISK WIND WARNING",
+"vtec",
+"BW.W"
+],
+[
+"Brisk Wind Advisory",
+"vtec",
+"BW.Y"
+],
+[
+"BRISK WIND ADVISORY",
+"vtec",
+"BW.Y"
+],
+[
+"Blizzard Watch",
+"vtec",
+"BZ.A"
+],
+[
+"BLIZZARD WATCH",
+"vtec",
+"BZ.A"
+],
+[
+"Blizzard Warning",
+"vtec",
+"BZ.W"
+],
+[
+"BLIZZARD WARNING",
+"vtec",
+"BZ.W"
+],
+[
+"Blizzard Advisory",
+"vtec",
+"BZ.Y"
+],
+[
+"BLIZZARD ADVISORY",
+"vtec",
+"BZ.Y"
+],
+[
+"Coastal Flood Watch",
+"vtec",
+"CF.A"
+],
+[
+"COASTAL FLOOD WATCH",
+"vtec",
+"CF.A"
+],
+[
+"Coastal Flood Warning",
+"vtec",
+"CF.W"
+],
+[
+"COASTAL FLOOD WARNING",
+"vtec",
+"CF.W"
+],
+[
+"Coastal Flood Advisory",
+"vtec",
+"CF.Y"
+],
+[
+"COASTAL FLOOD ADVISORY",
+"vtec",
+"CF.Y"
+],
+[
+"Debris Flow Watch",
+"vtec",
+"DF.A"
+],
+[
+"DEBRIS FLOW WATCH",
+"vtec",
+"DF.A"
+],
+[
+"Debris Flow Warning",
+"vtec",
+"DF.W"
+],
+[
+"DEBRIS FLOW WARNING",
+"vtec",
+"DF.W"
+],
+[
+"Debris Flow Advisory",
+"vtec",
+"DF.Y"
+],
+[
+"DEBRIS FLOW ADVISORY",
+"vtec",
+"DF.Y"
+],
+[
+"Dust Storm Watch",
+"vtec",
+"DS.A"
+],
+[
+"DUST STORM WATCH",
+"vtec",
+"DS.A"
+],
+[
+"Dust Storm Warning",
+"vtec",
+"DS.W"
+],
+[
+"DUST STORM WARNING",
+"vtec",
+"DS.W"
+],
+[
+"Dust Storm Advisory",
+"vtec",
+"DS.Y"
+],
+[
+"DUST STORM ADVISORY",
+"vtec",
+"DS.Y"
+],
+[
+"Blowing Dust Watch",
+"vtec",
+"DU.A"
+],
+[
+"BLOWING DUST WATCH",
+"vtec",
+"DU.A"
+],
+[
+"Blowing Dust Warning",
+"vtec",
+"DU.W"
+],
+[
+"BLOWING DUST WARNING",
+"vtec",
+"DU.W"
+],
+[
+"Blowing Dust Advisory",
+"vtec",
+"DU.Y"
+],
+[
+"BLOWING DUST ADVISORY",
+"vtec",
+"DU.Y"
+],
+[
+"Extreme Cold Watch",
+"vtec",
+"EC.A"
+],
+[
+"EXTREME COLD WATCH",
+"vtec",
+"EC.A"
+],
+[
+"Extreme Cold Warning",
+"vtec",
+"EC.W"
+],
+[
+"EXTREME COLD WARNING",
+"vtec",
+"EC.W"
+],
+[
+"Extreme Cold Advisory",
+"vtec",
+"EC.Y"
+],
+[
+"EXTREME COLD ADVISORY",
+"vtec",
+"EC.Y"
+],
+[
+"Excessive Heat Watch",
+"vtec",
+"EH.A"
+],
+[
+"EXCESSIVE HEAT WATCH",
+"vtec",
+"EH.A"
+],
+[
+"Excessive Heat Warning",
+"vtec",
+"EH.W"
+],
+[
+"EXCESSIVE HEAT WARNING",
+"vtec",
+"EH.W"
+],
+[
+"Excessive Heat Advisory",
+"vtec",
+"EH.Y"
+],
+[
+"EXCESSIVE HEAT ADVISORY",
+"vtec",
+"EH.Y"
+],
+[
+"Extreme Wind Watch",
+"vtec",
+"EW.A"
+],
+[
+"EXTREME WIND WATCH",
+"vtec",
+"EW.A"
+],
+[
+"Extreme Wind Warning",
+"vtec",
+"EW.W"
+],
+[
+"EXTREME WIND WARNING",
+"vtec",
+"EW.W"
+],
+[
+"Extreme Wind Advisory",
+"vtec",
+"EW.Y"
+],
+[
+"EXTREME WIND ADVISORY",
+"vtec",
+"EW.Y"
+],
+[
+"Flood Watch",
+"vtec",
+"FA.A"
+],
+[
+"FLOOD WATCH",
+"vtec",
+"FA.A"
+],
+[
+"Flood Warning",
+"vtec",
+"FA.W"
+],
+[
+"FLOOD WARNING",
+"vtec",
+"FA.W"
+],
+[
+"Flood Advisory",
+"vtec",
+"FA.Y"
+],
+[
+"FLOOD ADVISORY",
+"vtec",
+"FA.Y"
+],
+[
+"Flash Flood Watch",
+"vtec",
+"FF.A"
+],
+[
+"FLASH FLOOD WATCH",
+"vtec",
+"FF.A"
+],
+[
+"Flash Flood Warning",
+"vtec",
+"FF.W"
+],
+[
+"FLASH FLOOD WARNING",
+"vtec",
+"FF.W"
+],
+[
+"Flash Flood Advisory",
+"vtec",
+"FF.Y"
+],
+[
+"FLASH FLOOD ADVISORY",
+"vtec",
+"FF.Y"
+],
+[
+"Dense Fog (land) Watch",
+"vtec",
+"FG.A"
+],
+[
+"DENSE FOG (LAND) WATCH",
+"vtec",
+"FG.A"
+],
+[
+"Dense Fog (land) Warning",
+"vtec",
+"FG.W"
+],
+[
+"DENSE FOG (LAND) WARNING",
+"vtec",
+"FG.W"
+],
+[
+"Dense Fog (land) Advisory",
+"vtec",
+"FG.Y"
+],
+[
+"DENSE FOG (LAND) ADVISORY",
+"vtec",
+"FG.Y"
+],
+[
+"Flood (Forecast Points) Watch",
+"vtec",
+"FL.A"
+],
+[
+"FLOOD (FORECAST POINTS) WATCH",
+"vtec",
+"FL.A"
+],
+[
+"Flood (Forecast Points) Warning",
+"vtec",
+"FL.W"
+],
+[
+"FLOOD (FORECAST POINTS) WARNING",
+"vtec",
+"FL.W"
+],
+[
+"Flood (Forecast Points) Advisory",
+"vtec",
+"FL.Y"
+],
+[
+"FLOOD (FORECAST POINTS) ADVISORY",
+"vtec",
+"FL.Y"
+],
+[
+"Frost Watch",
+"vtec",
+"FR.A"
+],
+[
+"FROST WATCH",
+"vtec",
+"FR.A"
+],
+[
+"Frost Warning",
+"vtec",
+"FR.W"
+],
+[
+"FROST WARNING",
+"vtec",
+"FR.W"
+],
+[
+"Frost Advisory",
+"vtec",
+"FR.Y"
+],
+[
+"FROST ADVISORY",
+"vtec",
+"FR.Y"
+],
+[
+"Fire Weather Watch",
+"vtec",
+"FW.A"
+],
+[
+"FIRE WEATHER WATCH",
+"vtec",
+"FW.A"
+],
+[
+"Fire Weather Warning",
+"vtec",
+"FW.W"
+],
+[
+"FIRE WEATHER WARNING",
+"vtec",
+"FW.W"
+],
+[
+"Fire Weather Advisory",
+"vtec",
+"FW.Y"
+],
+[
+"FIRE WEATHER ADVISORY",
+"vtec",
+"FW.Y"
+],
+[
+"Freeze Watch",
+"vtec",
+"FZ.A"
+],
+[
+"FREEZE WATCH",
+"vtec",
+"FZ.A"
+],
+[
+"Freeze Warning",
+"vtec",
+"FZ.W"
+],
+[
+"FREEZE WARNING",
+"vtec",
+"FZ.W"
+],
+[
+"Freeze Advisory",
+"vtec",
+"FZ.Y"
+],
+[
+"FREEZE ADVISORY",
+"vtec",
+"FZ.Y"
+],
+[
+"Gale Watch",
+"vtec",
+"GL.A"
+],
+[
+"GALE WATCH",
+"vtec",
+"GL.A"
+],
+[
+"Gale Warning",
+"vtec",
+"GL.W"
+],
+[
+"GALE WARNING",
+"vtec",
+"GL.W"
+],
+[
+"Gale Advisory",
+"vtec",
+"GL.Y"
+],
+[
+"GALE ADVISORY",
+"vtec",
+"GL.Y"
+],
+[
+"Hurricane Force Wind Watch",
+"vtec",
+"HF.A"
+],
+[
+"HURRICANE FORCE WIND WATCH",
+"vtec",
+"HF.A"
+],
+[
+"Hurricane Force Wind Warning",
+"vtec",
+"HF.W"
+],
+[
+"HURRICANE FORCE WIND WARNING",
+"vtec",
+"HF.W"
+],
+[
+"Hurricane Force Wind Advisory",
+"vtec",
+"HF.Y"
+],
+[
+"HURRICANE FORCE WIND ADVISORY",
+"vtec",
+"HF.Y"
+],
+[
+"Heat Watch",
+"vtec",
+"HT.A"
+],
+[
+"HEAT WATCH",
+"vtec",
+"HT.A"
+],
+[
+"Heat Warning",
+"vtec",
+"HT.W"
+],
+[
+"HEAT WARNING",
+"vtec",
+"HT.W"
+],
+[
+"Heat Advisory",
+"vtec",
+"HT.Y"
+],
+[
+"HEAT ADVISORY",
+"vtec",
+"HT.Y"
+],
+[
+"Hurricane Watch",
+"vtec",
+"HU.A"
+],
+[
+"HURRICANE WATCH",
+"vtec",
+"HU.A"
+],
+[
+"Hurricane Warning",
+"vtec",
+"HU.W"
+],
+[
+"HURRICANE WARNING",
+"vtec",
+"HU.W"
+],
+[
+"Hurricane Advisory",
+"vtec",
+"HU.Y"
+],
+[
+"HURRICANE ADVISORY",
+"vtec",
+"HU.Y"
+],
+[
+"High Wind Watch",
+"vtec",
+"HW.A"
+],
+[
+"HIGH WIND WATCH",
+"vtec",
+"HW.A"
+],
+[
+"High Wind Warning",
+"vtec",
+"HW.W"
+],
+[
+"HIGH WIND WARNING",
+"vtec",
+"HW.W"
+],
+[
+"High Wind Advisory",
+"vtec",
+"HW.Y"
+],
+[
+"HIGH WIND ADVISORY",
+"vtec",
+"HW.Y"
+],
+[
+"Hydrologic Watch",
+"vtec",
+"HY.A"
+],
+[
+"HYDROLOGIC WATCH",
+"vtec",
+"HY.A"
+],
+[
+"Hydrologic Warning",
+"vtec",
+"HY.W"
+],
+[
+"HYDROLOGIC WARNING",
+"vtec",
+"HY.W"
+],
+[
+"Hydrologic Advisory",
+"vtec",
+"HY.Y"
+],
+[
+"HYDROLOGIC ADVISORY",
+"vtec",
+"HY.Y"
+],
+[
+"Hard Freeze Watch",
+"vtec",
+"HZ.A"
+],
+[
+"HARD FREEZE WATCH",
+"vtec",
+"HZ.A"
+],
+[
+"Hard Freeze Warning",
+"vtec",
+"HZ.W"
+],
+[
+"HARD FREEZE WARNING",
+"vtec",
+"HZ.W"
+],
+[
+"Hard Freeze Advisory",
+"vtec",
+"HZ.Y"
+],
+[
+"HARD FREEZE ADVISORY",
+"vtec",
+"HZ.Y"
+],
+[
+"Ice Storm Watch",
+"vtec",
+"IS.A"
+],
+[
+"ICE STORM WATCH",
+"vtec",
+"IS.A"
+],
+[
+"Ice Storm Warning",
+"vtec",
+"IS.W"
+],
+[
+"ICE STORM WARNING",
+"vtec",
+"IS.W"
+],
+[
+"Ice Storm Advisory",
+"vtec",
+"IS.Y"
+],
+[
+"ICE STORM ADVISORY",
+"vtec",
+"IS.Y"
+],
+[
+"Lake Effect Snow Watch",
+"vtec",
+"LE.A"
+],
+[
+"LAKE EFFECT SNOW WATCH",
+"vtec",
+"LE.A"
+],
+[
+"Lake Effect Snow Warning",
+"vtec",
+"LE.W"
+],
+[
+"LAKE EFFECT SNOW WARNING",
+"vtec",
+"LE.W"
+],
+[
+"Lake Effect Snow Advisory",
+"vtec",
+"LE.Y"
+],
+[
+"LAKE EFFECT SNOW ADVISORY",
+"vtec",
+"LE.Y"
+],
+[
+"Low Water Watch",
+"vtec",
+"LO.A"
+],
+[
+"LOW WATER WATCH",
+"vtec",
+"LO.A"
+],
+[
+"Low Water Warning",
+"vtec",
+"LO.W"
+],
+[
+"LOW WATER WARNING",
+"vtec",
+"LO.W"
+],
+[
+"Low Water Advisory",
+"vtec",
+"LO.Y"
+],
+[
+"LOW WATER ADVISORY",
+"vtec",
+"LO.Y"
+],
+[
+"Lakeshore Flood Watch",
+"vtec",
+"LS.A"
+],
+[
+"LAKESHORE FLOOD WATCH",
+"vtec",
+"LS.A"
+],
+[
+"Lakeshore Flood Warning",
+"vtec",
+"LS.W"
+],
+[
+"LAKESHORE FLOOD WARNING",
+"vtec",
+"LS.W"
+],
+[
+"Lakeshore Flood Advisory",
+"vtec",
+"LS.Y"
+],
+[
+"LAKESHORE FLOOD ADVISORY",
+"vtec",
+"LS.Y"
+],
+[
+"Lake Wind Watch",
+"vtec",
+"LW.A"
+],
+[
+"LAKE WIND WATCH",
+"vtec",
+"LW.A"
+],
+[
+"Lake Wind Warning",
+"vtec",
+"LW.W"
+],
+[
+"LAKE WIND WARNING",
+"vtec",
+"LW.W"
+],
+[
+"Lake Wind Advisory",
+"vtec",
+"LW.Y"
+],
+[
+"LAKE WIND ADVISORY",
+"vtec",
+"LW.Y"
+],
+[
+"Marine Watch",
+"vtec",
+"MA.A"
+],
+[
+"MARINE WATCH",
+"vtec",
+"MA.A"
+],
+[
+"Marine Warning",
+"vtec",
+"MA.W"
+],
+[
+"MARINE WARNING",
+"vtec",
+"MA.W"
+],
+[
+"Marine Advisory",
+"vtec",
+"MA.Y"
+],
+[
+"MARINE ADVISORY",
+"vtec",
+"MA.Y"
+],
+[
+"Dense Fog (marine) Watch",
+"vtec",
+"MF.A"
+],
+[
+"DENSE FOG (MARINE) WATCH",
+"vtec",
+"MF.A"
+],
+[
+"Dense Fog (marine) Warning",
+"vtec",
+"MF.W"
+],
+[
+"DENSE FOG (MARINE) WARNING",
+"vtec",
+"MF.W"
+],
+[
+"Dense Fog (marine) Advisory",
+"vtec",
+"MF.Y"
+],
+[
+"DENSE FOG (MARINE) ADVISORY",
+"vtec",
+"MF.Y"
+],
+[
+"Ashfall (marine) Watch",
+"vtec",
+"MH.A"
+],
+[
+"ASHFALL (MARINE) WATCH",
+"vtec",
+"MH.A"
+],
+[
+"Ashfall (marine) Warning",
+"vtec",
+"MH.W"
+],
+[
+"ASHFALL (MARINE) WARNING",
+"vtec",
+"MH.W"
+],
+[
+"Ashfall (marine) Advisory",
+"vtec",
+"MH.Y"
+],
+[
+"ASHFALL (MARINE) ADVISORY",
+"vtec",
+"MH.Y"
+],
+[
+"Dense Smoke (marine) Watch",
+"vtec",
+"MS.A"
+],
+[
+"DENSE SMOKE (MARINE) WATCH",
+"vtec",
+"MS.A"
+],
+[
+"Dense Smoke (marine) Warning",
+"vtec",
+"MS.W"
+],
+[
+"DENSE SMOKE (MARINE) WARNING",
+"vtec",
+"MS.W"
+],
+[
+"Dense Smoke (marine) Advisory",
+"vtec",
+"MS.Y"
+],
+[
+"DENSE SMOKE (MARINE) ADVISORY",
+"vtec",
+"MS.Y"
+],
+[
+"Rip Current Risk Watch",
+"vtec",
+"RP.A"
+],
+[
+"RIP CURRENT RISK WATCH",
+"vtec",
+"RP.A"
+],
+[
+"Rip Current Risk Warning",
+"vtec",
+"RP.W"
+],
+[
+"RIP CURRENT RISK WARNING",
+"vtec",
+"RP.W"
+],
+[
+"Rip Current Risk Advisory",
+"vtec",
+"RP.Y"
+],
+[
+"RIP CURRENT RISK ADVISORY",
+"vtec",
+"RP.Y"
+],
+[
+"Small Craft Watch",
+"vtec",
+"SC.A"
+],
+[
+"SMALL CRAFT WATCH",
+"vtec",
+"SC.A"
+],
+[
+"Small Craft Warning",
+"vtec",
+"SC.W"
+],
+[
+"SMALL CRAFT WARNING",
+"vtec",
+"SC.W"
+],
+[
+"Small Craft Advisory",
+"vtec",
+"SC.Y"
+],
+[
+"SMALL CRAFT ADVISORY",
+"vtec",
+"SC.Y"
+],
+[
+"Hazardous Seas Watch",
+"vtec",
+"SE.A"
+],
+[
+"HAZARDOUS SEAS WATCH",
+"vtec",
+"SE.A"
+],
+[
+"Hazardous Seas Warning",
+"vtec",
+"SE.W"
+],
+[
+"HAZARDOUS SEAS WARNING",
+"vtec",
+"SE.W"
+],
+[
+"Hazardous Seas Advisory",
+"vtec",
+"SE.Y"
+],
+[
+"HAZARDOUS SEAS ADVISORY",
+"vtec",
+"SE.Y"
+],
+[
+"Dense Smoke (land) Watch",
+"vtec",
+"SM.A"
+],
+[
+"DENSE SMOKE (LAND) WATCH",
+"vtec",
+"SM.A"
+],
+[
+"Dense Smoke (land) Warning",
+"vtec",
+"SM.W"
+],
+[
+"DENSE SMOKE (LAND) WARNING",
+"vtec",
+"SM.W"
+],
+[
+"Dense Smoke (land) Advisory",
+"vtec",
+"SM.Y"
+],
+[
+"DENSE SMOKE (LAND) ADVISORY",
+"vtec",
+"SM.Y"
+],
+[
+"Snow Squall Watch",
+"vtec",
+"SQ.A"
+],
+[
+"SNOW SQUALL WATCH",
+"vtec",
+"SQ.A"
+],
+[
+"Snow Squall Warning",
+"vtec",
+"SQ.W"
+],
+[
+"SNOW SQUALL WARNING",
+"vtec",
+"SQ.W"
+],
+[
+"Snow Squall Advisory",
+"vtec",
+"SQ.Y"
+],
+[
+"SNOW SQUALL ADVISORY",
+"vtec",
+"SQ.Y"
+],
+[
+"Storm Watch",
+"vtec",
+"SR.A"
+],
+[
+"STORM WATCH",
+"vtec",
+"SR.A"
+],
+[
+"Storm Warning",
+"vtec",
+"SR.W"
+],
+[
+"STORM WARNING",
+"vtec",
+"SR.W"
+],
+[
+"Storm Advisory",
+"vtec",
+"SR.Y"
+],
+[
+"STORM ADVISORY",
+"vtec",
+"SR.Y"
+],
+[
+"Storm Surge Watch",
+"vtec",
+"SS.A"
+],
+[
+"STORM SURGE WATCH",
+"vtec",
+"SS.A"
+],
+[
+"Storm Surge Warning",
+"vtec",
+"SS.W"
+],
+[
+"STORM SURGE WARNING",
+"vtec",
+"SS.W"
+],
+[
+"Storm Surge Advisory",
+"vtec",
+"SS.Y"
+],
+[
+"STORM SURGE ADVISORY",
+"vtec",
+"SS.Y"
+],
+[
+"High Surf Watch",
+"vtec",
+"SU.A"
+],
+[
+"HIGH SURF WATCH",
+"vtec",
+"SU.A"
+],
+[
+"High Surf Warning",
+"vtec",
+"SU.W"
+],
+[
+"HIGH SURF WARNING",
+"vtec",
+"SU.W"
+],
+[
+"High Surf Advisory",
+"vtec",
+"SU.Y"
+],
+[
+"HIGH SURF ADVISORY",
+"vtec",
+"SU.Y"
+],
+[
+"Severe Thunderstorm Watch",
+"vtec",
+"SV.A"
+],
+[
+"SEVERE THUNDERSTORM WATCH",
+"vtec",
+"SV.A"
+],
+[
+"Severe Thunderstorm Warning",
+"vtec",
+"SV.W"
+],
+[
+"SEVERE THUNDERSTORM WARNING",
+"vtec",
+"SV.W"
+],
+[
+"Severe Thunderstorm Advisory",
+"vtec",
+"SV.Y"
+],
+[
+"SEVERE THUNDERSTORM ADVISORY",
+"vtec",
+"SV.Y"
+],
+[
+"Tornado Watch",
+"vtec",
+"TO.A"
+],
+[
+"TORNADO WATCH",
+"vtec",
+"TO.A"
+],
+[
+"Tornado Warning",
+"vtec",
+"TO.W"
+],
+[
+"TORNADO WARNING",
+"vtec",
+"TO.W"
+],
+[
+"Tornado Advisory",
+"vtec",
+"TO.Y"
+],
+[
+"TORNADO ADVISORY",
+"vtec",
+"TO.Y"
+],
+[
+"Tropical Storm Watch",
+"vtec",
+"TR.A"
+],
+[
+"TROPICAL STORM WATCH",
+"vtec",
+"TR.A"
+],
+[
+"Tropical Storm Warning",
+"vtec",
+"TR.W"
+],
+[
+"TROPICAL STORM WARNING",
+"vtec",
+"TR.W"
+],
+[
+"Tropical Storm Advisory",
+"vtec",
+"TR.Y"
+],
+[
+"TROPICAL STORM ADVISORY",
+"vtec",
+"TR.Y"
+],
+[
+"Tsunami Watch",
+"vtec",
+"TS.A"
+],
+[
+"TSUNAMI WATCH",
+"vtec",
+"TS.A"
+],
+[
+"Tsunami Warning",
+"vtec",
+"TS.W"
+],
+[
+"TSUNAMI WARNING",
+"vtec",
+"TS.W"
+],
+[
+"Tsunami Advisory",
+"vtec",
+"TS.Y"
+],
+[
+"TSUNAMI ADVISORY",
+"vtec",
+"TS.Y"
+],
+[
+"Typhoon Watch",
+"vtec",
+"TY.A"
+],
+[
+"TYPHOON WATCH",
+"vtec",
+"TY.A"
+],
+[
+"Typhoon Warning",
+"vtec",
+"TY.W"
+],
+[
+"TYPHOON WARNING",
+"vtec",
+"TY.W"
+],
+[
+"Typhoon Advisory",
+"vtec",
+"TY.Y"
+],
+[
+"TYPHOON ADVISORY",
+"vtec",
+"TY.Y"
+],
+[
+"Heavy Freezing Spray Watch",
+"vtec",
+"UP.A"
+],
+[
+"HEAVY FREEZING SPRAY WATCH",
+"vtec",
+"UP.A"
+],
+[
+"Heavy Freezing Spray Warning",
+"vtec",
+"UP.W"
+],
+[
+"HEAVY FREEZING SPRAY WARNING",
+"vtec",
+"UP.W"
+],
+[
+"Heavy Freezing Spray Advisory",
+"vtec",
+"UP.Y"
+],
+[
+"HEAVY FREEZING SPRAY ADVISORY",
+"vtec",
+"UP.Y"
+],
+[
+"Wind Chill Watch",
+"vtec",
+"WC.A"
+],
+[
+"WIND CHILL WATCH",
+"vtec",
+"WC.A"
+],
+[
+"Wind Chill Warning",
+"vtec",
+"WC.W"
+],
+[
+"WIND CHILL WARNING",
+"vtec",
+"WC.W"
+],
+[
+"Wind Chill Advisory",
+"vtec",
+"WC.Y"
+],
+[
+"WIND CHILL ADVISORY",
+"vtec",
+"WC.Y"
+],
+[
+"Wind Watch",
+"vtec",
+"WI.A"
+],
+[
+"WIND WATCH",
+"vtec",
+"WI.A"
+],
+[
+"Wind Warning",
+"vtec",
+"WI.W"
+],
+[
+"WIND WARNING",
+"vtec",
+"WI.W"
+],
+[
+"Wind Advisory",
+"vtec",
+"WI.Y"
+],
+[
+"WIND ADVISORY",
+"vtec",
+"WI.Y"
+],
+[
+"Winter Storm Watch",
+"vtec",
+"WS.A"
+],
+[
+"WINTER STORM WATCH",
+"vtec",
+"WS.A"
+],
+[
+"Winter Storm Warning",
+"vtec",
+"WS.W"
+],
+[
+"WINTER STORM WARNING",
+"vtec",
+"WS.W"
+],
+[
+"Winter Storm Advisory",
+"vtec",
+"WS.Y"
+],
+[
+"WINTER STORM ADVISORY",
+"vtec",
+"WS.Y"
+],
+[
+"Winter Weather Watch",
+"vtec",
+"WW.A"
+],
+[
+"WINTER WEATHER WATCH",
+"vtec",
+"WW.A"
+],
+[
+"Winter Weather Warning",
+"vtec",
+"WW.W"
+],
+[
+"WINTER WEATHER WARNING",
+"vtec",
+"WW.W"
+],
+[
+"Winter Weather Advisory",
+"vtec",
+"WW.Y"
+],
+[
+"WINTER WEATHER ADVISORY",
+"vtec",
+"WW.Y"
+],
+[
+"Freezing Fog Watch",
+"vtec",
+"ZF.A"
+],
+[
+"FREEZING FOG WATCH",
+"vtec",
+"ZF.A"
+],
+[
+"Freezing Fog Warning",
+"vtec",
+"ZF.W"
+],
+[
+"FREEZING FOG WARNING",
+"vtec",
+"ZF.W"
+],
+[
+"Freezing Fog Advisory",
+"vtec",
+"ZF.Y"
+],
+[
+"FREEZING FOG ADVISORY",
+"vtec",
+"ZF.Y"
+],
+[
+"Freezing Rain Watch",
+"vtec",
+"ZR.A"
+],
+[
+"FREEZING RAIN WATCH",
+"vtec",
+"ZR.A"
+],
+[
+"Freezing Rain Warning",
+"vtec",
+"ZR.W"
+],
+[
+"FREEZING RAIN WARNING",
+"vtec",
+"ZR.W"
+],
+[
+"Freezing Rain Advisory",
+"vtec",
+"ZR.Y"
+],
+[
+"FREEZING RAIN ADVISORY",
+"vtec",
+"ZR.Y"
+],
+[
+"Freezing Spray Watch",
+"vtec",
+"ZY.A"
+],
+[
+"FREEZING SPRAY WATCH",
+"vtec",
+"ZY.A"
+],
+[
+"Freezing Spray Warning",
+"vtec",
+"ZY.W"
+],
+[
+"FREEZING SPRAY WARNING",
+"vtec",
+"ZY.W"
+],
+[
+"Freezing Spray Advisory",
+"vtec",
+"ZY.Y"
+],
+[
+"FREEZING SPRAY ADVISORY",
+"vtec",
+"ZY.Y"
+],
+[
+"Ashfall (land)",
+"vtec_phenomenon",
+"AF"
+],
+[
+"ASHFALL (LAND)",
+"vtec_phenomenon",
+"AF"
+],
+[
+"Air Stagnation",
+"vtec_phenomenon",
+"AS"
+],
+[
+"AIR STAGNATION",
+"vtec_phenomenon",
+"AS"
+],
+[
+"Beach Hazard",
+"vtec_phenomenon",
+"BH"
+],
+[
+"BEACH HAZARD",
+"vtec_phenomenon",
+"BH"
+],
+[
+"Brisk Wind",
+"vtec_phenomenon",
+"BW"
+],
+[
+"BRISK WIND",
+"vtec_phenomenon",
+"BW"
+],
+[
+"Blizzard",
+"vtec_phenomenon",
+"BZ"
+],
+[
+"BLIZZARD",
+"vtec_phenomenon",
+"BZ"
+],
+[
+"Coastal Flood",
+"vtec_phenomenon",
+"CF"
+],
+[
+"COASTAL FLOOD",
+"vtec_phenomenon",
+"CF"
+],
+[
+"Debris Flow",
+"vtec_phenomenon",
+"DF"
+],
+[
+"DEBRIS FLOW",
+"vtec_phenomenon",
+"DF"
+],
+[
+"Dust Storm",
+"vtec_phenomenon",
+"DS"
+],
+[
+"DUST STORM",
+"vtec_phenomenon",
+"DS"
+],
+[
+"Blowing Dust",
+"vtec_phenomenon",
+"DU"
+],
+[
+"BLOWING DUST",
+"vtec_phenomenon",
+"DU"
+],
+[
+"Extreme Cold",
+"vtec_phenomenon",
+"EC"
+],
+[
+"EXTREME COLD",
+"vtec_phenomenon",
+"EC"
+],
+[
+"Excessive Heat",
+"vtec_phenomenon",
+"EH"
+],
+[
+"EXCESSIVE HEAT",
+"vtec_phenomenon",
+"EH"
+],
+[
+"Extreme Wind",
+"vtec_phenomenon",
+"EW"
+],
+[
+"EXTREME WIND",
+"vtec_phenomenon",
+"EW"
+],
+[
+"Flood",
+"vtec_phenomenon",
+"FA"
+],
+[
+"FLOOD",
+"vtec_phenomenon",
+"FA"
+],
+[
+"Flash Flood",
+"vtec_phenomenon",
+"FF"
+],
+[
+"FLASH FLOOD",
+"vtec_phenomenon",
+"FF"
+],
+[
+"Dense Fog (land)",
+"vtec_phenomenon",
+"FG"
+],
+[
+"DENSE FOG (LAND)",
+"vtec_phenomenon",
+"FG"
+],
+[
+"Flood (Forecast Points)",
+"vtec_phenomenon",
+"FL"
+],
+[
+"FLOOD (FORECAST POINTS)",
+"vtec_phenomenon",
+"FL"
+],
+[
+"Frost",
+"vtec_phenomenon",
+"FR"
+],
+[
+"FROST",
+"vtec_phenomenon",
+"FR"
+],
+[
+"Fire Weather",
+"vtec_phenomenon",
+"FW"
+],
+[
+"FIRE WEATHER",
+"vtec_phenomenon",
+"FW"
+],
+[
+"Freeze",
+"vtec_phenomenon",
+"FZ"
+],
+[
+"FREEZE",
+"vtec_phenomenon",
+"FZ"
+],
+[
+"Gale",
+"vtec_phenomenon",
+"GL"
+],
+[
+"GALE",
+"vtec_phenomenon",
+"GL"
+],
+[
+"Hurricane Force Wind",
+"vtec_phenomenon",
+"HF"
+],
+[
+"HURRICANE FORCE WIND",
+"vtec_phenomenon",
+"HF"
+],
+[
+"Heat",
+"vtec_phenomenon",
+"HT"
+],
+[
+"HEAT",
+"vtec_phenomenon",
+"HT"
+],
+[
+"Hurricane",
+"vtec_phenomenon",
+"HU"
+],
+[
+"HURRICANE",
+"vtec_phenomenon",
+"HU"
+],
+[
+"High Wind",
+"vtec_phenomenon",
+"HW"
+],
+[
+"HIGH WIND",
+"vtec_phenomenon",
+"HW"
+],
+[
+"Hydrologic",
+"vtec_phenomenon",
+"HY"
+],
+[
+"HYDROLOGIC",
+"vtec_phenomenon",
+"HY"
+],
+[
+"Hard Freeze",
+"vtec_phenomenon",
+"HZ"
+],
+[
+"HARD FREEZE",
+"vtec_phenomenon",
+"HZ"
+],
+[
+"Ice Storm",
+"vtec_phenomenon",
+"IS"
+],
+[
+"ICE STORM",
+"vtec_phenomenon",
+"IS"
+],
+[
+"Lake Effect Snow",
+"vtec_phenomenon",
+"LE"
+],
+[
+"LAKE EFFECT SNOW",
+"vtec_phenomenon",
+"LE"
+],
+[
+"Low Water",
+"vtec_phenomenon",
+"LO"
+],
+[
+"LOW WATER",
+"vtec_phenomenon",
+"LO"
+],
+[
+"Lakeshore Flood",
+"vtec_phenomenon",
+"LS"
+],
+[
+"LAKESHORE FLOOD",
+"vtec_phenomenon",
+"LS"
+],
+[
+"Lake Wind",
+"vtec_phenomenon",
+"LW"
+],
+[
+"LAKE WIND",
+"vtec_phenomenon",
+"LW"
+],
+[
+"Marine",
+"vtec_phenomenon",
+"MA"
+],
+[
+"MARINE",
+"vtec_phenomenon",
+"MA"
+],
+[
+"Dense Fog (marine)",
+"vtec_phenomenon",
+"MF"
+],
+[
+"DENSE FOG (MARINE)",
+"vtec_phenomenon",
+"MF"
+],
+[
+"Ashfall (marine)",
+"vtec_phenomenon",
+"MH"
+],
+[
+"ASHFALL (MARINE)",
+"vtec_phenomenon",
+"MH"
+],
+[
+"Dense Smoke (marine)",
+"vtec_phenomenon",
+"MS"
+],
+[
+"DENSE SMOKE (MARINE)",
+"vtec_phenomenon",
+"MS"
+],
+[
+"Rip Current Risk",
+"vtec_phenomenon",
+"RP"
+],
+[
+"RIP CURRENT RISK",
+"vtec_phenomenon",
+"RP"
+],
+[
+"Small Craft",
+"vtec_phenomenon",
+"SC"
+],
+[
+"SMALL CRAFT",
+"vtec_phenomenon",
+"SC"
+],
+[
+"Hazardous Seas",
+"vtec_phenomenon",
+"SE"
+],
+[
+"HAZARDOUS SEAS",
+"vtec_phenomenon",
+"SE"
+],
+[
+"Dense Smoke (land)",
+"vtec_phenomenon",
+"SM"
+],
+[
+"DENSE SMOKE (LAND)",
+"vtec_phenomenon",
+"SM"
+],
+[
+"Snow Squall",
+"vtec_phenomenon",
+"SQ"
+],
+[
+"SNOW SQUALL",
+"vtec_phenomenon",
+"SQ"
+],
+[
+"Storm",
+"vtec_phenomenon",
+"SR"
+],
+[
+"STORM",
+"vtec_phenomenon",
+"SR"
+],
+[
+"Storm Surge",
+"vtec_phenomenon",
+"SS"
+],
+[
+"STORM SURGE",
+"vtec_phenomenon",
+"SS"
+],
+[
+"High Surf",
+"vtec_phenomenon",
+"SU"
+],
+[
+"HIGH SURF",
+"vtec_phenomenon",
+"SU"
+],
+[
+"Severe Thunderstorm",
+"vtec_phenomenon",
+"SV"
+],
+[
+"SEVERE THUNDERSTORM",
+"vtec_phenomenon",
+"SV"
+],
+[
+"Tornado",
+"vtec_phenomenon",
+"TO"
+],
+[
+"TORNADO",
+"vtec_phenomenon",
+"TO"
+],
+[
+"Tropical Storm",
+"vtec_phenomenon",
+"TR"
+],
+[
+"TROPICAL STORM",
+"vtec_phenomenon",
+"TR"
+],
+[
+"Tsunami",
+"vtec_phenomenon",
+"TS"
+],
+[
+"TSUNAMI",
+"vtec_phenomenon",
+"TS"
+],
+[
+"Typhoon",
+"vtec_phenomenon",
+"TY"
+],
+[
+"TYPHOON",
+"vtec_phenomenon",
+"TY"
+],
+[
+"Heavy Freezing Spray",
+"vtec_phenomenon",
+"UP"
+],
+[
+"HEAVY FREEZING SPRAY",
+"vtec_phenomenon",
+"UP"
+],
+[
+"Wind Chill",
+"vtec_phenomenon",
+"WC"
+],
+[
+"WIND CHILL",
+"vtec_phenomenon",
+"WC"
+],
+[
+"Wind",
+"vtec_phenomenon",
+"WI"
+],
+[
+"WIND",
+"vtec_phenomenon",
+"WI"
+],
+[
+"Winter Storm",
+"vtec_phenomenon",
+"WS"
+],
+[
+"WINTER STORM",
+"vtec_phenomenon",
+"WS"
+],
+[
+"Winter Weather",
+"vtec_phenomenon",
+"WW"
+],
+[
+"WINTER WEATHER",
+"vtec_phenomenon",
+"WW"
+],
+[
+"Freezing Fog",
+"vtec_phenomenon",
+"ZF"
+],
+[
+"FREEZING FOG",
+"vtec_phenomenon",
+"ZF"
+],
+[
+"Freezing Rain",
+"vtec_phenomenon",
+"ZR"
+],
+[
+"FREEZING RAIN",
+"vtec_phenomenon",
+"ZR"
+],
+[
+"Freezing Spray",
+"vtec_phenomenon",
+"ZY"
+],
+[
+"FREEZING SPRAY",
+"vtec_phenomenon",
+"ZY"
+],
+[
+"Watch",
+"vtec_significance",
+"A"
+],
+[
+"Forecast",
+"vtec_significance",
+"F"
+],
+[
+"Synopsis",
+"vtec_significance",
+"N"
+],
+[
+"Outlook",
+"vtec_significance",
+"O"
+],
+[
+"Statement",
+"vtec_significance",
+"S"
+],
+[
+"Warning",
+"vtec_significance",
+"W"
+],
+[
+"Advisory",
+"vtec_significance",
+"Y"
+],
+[
+"Calm",
+"beaufort",
+"0"
+],
+[
+"Beaufort 0",
+"beaufort",
+"0"
+],
+[
+"Force 0",
+"beaufort",
+"0"
+],
+[
+"Light Air",
+"beaufort",
+"1"
+],
+[
+"Beaufort 1",
+"beaufort",
+"1"
+],
+[
+"Force 1",
+"beaufort",
+"1"
+],
+[
+"Light Breeze",
+"beaufort",
+"2"
+],
+[
+"Beaufort 2",
+"beaufort",
+"2"
+],
+[
+"Force 2",
+"beaufort",
+"2"
+],
+[
+"Gentle Breeze",
+"beaufort",
+"3"
+],
+[
+"Beaufort 3",
+"beaufort",
+"3"
+],
+[
+"Force 3",
+"beaufort",
+"3"
+],
+[
+"Moderate Breeze",
+"beaufort",
+"4"
+],
+[
+"Beaufort 4",
+"beaufort",
+"4"
+],
+[
+"Force 4",
+"beaufort",
+"4"
+],
+[
+"Fresh Breeze",
+"beaufort",
+"5"
+],
+[
+"Beaufort 5",
+"beaufort",
+"5"
+],
+[
+"Force 5",
+"beaufort",
+"5"
+],
+[
+"Strong Breeze",
+"beaufort",
+"6"
+],
+[
+"Beaufort 6",
+"beaufort",
+"6"
+],
+[
+"Force 6",
+"beaufort",
+"6"
+],
+[
+"Near Gale",
+"beaufort",
+"7"
+],
+[
+"Beaufort 7",
+"beaufort",
+"7"
+],
+[
+"Force 7",
+"beaufort",
+"7"
+],
+[
+"Beaufort 8",
+"beaufort",
+"8"
+],
+[
+"Force 8",
+"beaufort",
+"8"
+],
+[
+"Strong Gale",
+"beaufort",
+"9"
+],
+[
+"Beaufort 9",
+"beaufort",
+"9"
+],
+[
+"Force 9",
+"beaufort",
+"9"
+],
+[
+"Beaufort 10",
+"beaufort",
+"10"
+],
+[
+"Force 10",
+"beaufort",
+"10"
+],
+[
+"Violent Storm",
+"beaufort",
+"11"
+],
+[
+"Beaufort 11",
+"beaufort",
+"11"
+],
+[
+"Force 11",
+"beaufort",
+"11"
+],
+[
+"Beaufort 12",
+"beaufort",
+"12"
+],
+[
+"Force 12",
+"beaufort",
+"12"
+],
+[
+"Cirrus",
+"cloud",
+"Ci"
+],
+[
+"Cirrocumulus",
+"cloud",
+"Cc"
+],
+[
+"Cirrostratus",
+"cloud",
+"Cs"
+],
+[
+"Altocumulus",
+"cloud",
+"Ac"
+],
+[
+"Altostratus",
+"cloud",
+"As"
+],
+[
+"Nimbostratus",
+"cloud",
+"Ns"
+],
+[
+"Stratocumulus",
+"cloud",
+"Sc"
+],
+[
+"Stratus",
+"cloud",
+"St"
+],
+[
+"Cumulus",
+"cloud",
+"Cu"
+],
+[
+"Cumulonimbus",
+"cloud",
+"Cb"
+],
+[
+"Wall Cloud",
+"feature",
+"Wall Cloud"
+],
+[
+"wall cloud",
+"feature",
+"Wall Cloud"
+],
+[
+"Rotating Wall Cloud",
+"feature",
+"Rotating Wall Cloud"
+],
+[
+"rotating wall cloud",
+"feature",
+"Rotating Wall Cloud"
+],
+[
+"Funnel Cloud",
+"feature",
+"Funnel Cloud"
+],
+[
+"funnel cloud",
+"feature",
+"Funnel Cloud"
+],
+[
+"Shelf Cloud",
+"feature",
+"Shelf Cloud"
+],
+[
+"shelf cloud",
+"feature",
+"Shelf Cloud"
+],
+[
+"Roll Cloud",
+"feature",
+"Roll Cloud"
+],
+[
+"roll cloud",
+"feature",
+"Roll Cloud"
+],
+[
+"Rain-Free Base",
+"feature",
+"Rain-Free Base"
+],
+[
+"rain-free base",
+"feature",
+"Rain-Free Base"
+],
+[
+"Mammatus",
+"feature",
+"Mammatus"
+],
+[
+"mammatus",
+"feature",
+"Mammatus"
+],
+[
+"Scud",
+"feature",
+"Scud"
+],
+[
+"scud",
+"feature",
+"Scud"
+],
+[
+"Inflow Bands",
+"feature",
+"Inflow Bands"
+],
+[
+"inflow bands",
+"feature",
+"Inflow Bands"
+],
+[
+"Beaver Tail",
+"feature",
+"Beaver Tail"
+],
+[
+"beaver tail",
+"feature",
+"Beaver Tail"
+],
+[
+"Tail Cloud",
+"feature",
+"Tail Cloud"
+],
+[
+"tail cloud",
+"feature",
+"Tail Cloud"
+],
+[
+"Overshooting Top",
+"feature",
+"Overshooting Top"
+],
+[
+"overshooting top",
+"feature",
+"Overshooting Top"
+],
+[
+"Anvil",
+"feature",
+"Anvil"
+],
+[
+"anvil",
+"feature",
+"Anvil"
+],
+[
+"Hail",
+"skywarn_event",
+"Hail"
+],
+[
+"Wind Damage",
+"skywarn_event",
+"Wind Damage"
+],
+[
+"Flash Flooding",
+"skywarn_event",
+"Flash Flooding"
+],
+[
+"Flooding",
+"skywarn_event",
+"Flooding"
+],
+[
+"Heavy Rain",
+"skywarn_event",
+"Heavy Rain"
+],
+[
+"Lightning",
+"skywarn_event",
+"Lightning"
+],
+[
+"Ice Accumulation",
+"skywarn_event",
+"Ice Accumulation"
+],
+[
+"Heavy Snow",
+"skywarn_event",
+"Heavy Snow"
+],
+[
+"Waterspout",
+"skywarn_event",
+"Waterspout"
+],
+[
+"Squall Line",
+"skywarn_event",
+"Squall Line"
+],
+[
+"Coastal Flooding",
+"skywarn_event",
+"Coastal Flooding"
+],
+[
+"Lakeshore Flooding",
+"skywarn_event",
+"Lakeshore Flooding"
+],
+[
+"Dense Fog",
+"skywarn_event",
+"Dense Fog"
+],
+[
+"Other",
+"skywarn_event",
+"Other"
+],
+[
+"bb size hail",
+"hail",
+"BB"
+],
+[
+"bb-size hail",
+"hail",
+"BB"
+],
+[
+"bb size",
+"hail",
+"BB"
+],
+[
+"bb-size",
+"hail",
+"BB"
+],
+[
+"BB size hail",
+"hail",
+"BB"
+],
+[
+"Bb size hail",
+"hail",
+"BB"
+],
+[
+"Bb-size hail",
+"hail",
+"BB"
+],
+[
+"pea size hail",
+"hail",
+"Pea"
+],
+[
+"pea-size hail",
+"hail",
+"Pea"
+],
+[
+"pea size",
+"hail",
+"Pea"
+],
+[
+"pea-size",
+"hail",
+"Pea"
+],
+[
+"Pea size hail",
+"hail",
+"Pea"
+],
+[
+"Pea-size hail",
+"hail",
+"Pea"
+],
+[
+"dime size hail",
+"hail",
+"Dime"
+],
+[
+"dime-size hail",
+"hail",
+"Dime"
+],
+[
+"dime size",
+"hail",
+"Dime"
+],
+[
+"dime-size",
+"hail",
+"Dime"
+],
+[
+"Dime size hail",
+"hail",
+"Dime"
+],
+[
+"Dime-size hail",
+"hail",
+"Dime"
+],
+[
+"penny size hail",
+"hail",
+"Penny"
+],
+[
+"penny-size hail",
+"hail",
+"Penny"
+],
+[
+"penny size",
+"hail",
+"Penny"
+],
+[
+"penny-size",
+"hail",
+"Penny"
+],
+[
+"Penny size hail",
+"hail",
+"Penny"
+],
+[
+"Penny-size hail",
+"hail",
+"Penny"
+],
+[
+"nickel size hail",
+"hail",
+"Nickel"
+],
+[
+"nickel-size hail",
+"hail",
+"Nickel"
+],
+[
+"nickel size",
+"hail",
+"Nickel"
+],
+[
+"nickel-size",
+"hail",
+"Nickel"
+],
+[
+"Nickel size hail",
+"hail",
+"Nickel"
+],
+[
+"Nickel-size hail",
+"hail",
+"Nickel"
+],
+[
+"quarter size hail",
+"hail",
+"Quarter"
+],
+[
+"quarter-size hail",
+"hail",
+"Quarter"
+],
+[
+"quarter size",
+"hail",
+"Quarter"
+],
+[
+"quarter-size",
+"hail",
+"Quarter"
+],
+[
+"Quarter size hail",
+"hail",
+"Quarter"
+],
+[
+"Quarter-size hail",
+"hail",
+"Quarter"
+],
+[
+"half dollar size hail",
+"hail",
+"Half Dollar"
+],
+[
+"half dollar-size hail",
+"hail",
+"Half Dollar"
+],
+[
+"half dollar size",
+"hail",
+"Half Dollar"
+],
+[
+"half dollar-size",
+"hail",
+"Half Dollar"
+],
+[
+"Half Dollar size hail",
+"hail",
+"Half Dollar"
+],
+[
+"Half dollar size hail",
+"hail",
+"Half Dollar"
+],
+[
+"Half dollar-size hail",
+"hail",
+"Half Dollar"
+],
+[
+"walnut or ping-pong ball size hail",
+"hail",
+"Walnut or Ping-Pong Ball"
+],
+[
+"walnut or ping-pong ball-size hail",
+"hail",
+"Walnut or Ping-Pong Ball"
+],
+[
+"walnut or ping-pong ball size",
+"hail",
+"Walnut or Ping-Pong Ball"
+],
+[
+"walnut or ping-pong ball-size",
+"hail",
+"Walnut or Ping-Pong Ball"
+],
+[
+"Walnut or Ping-Pong Ball size hail",
+"hail",
+"Walnut or Ping-Pong Ball"
+],
+[
+"Walnut or ping-pong ball size hail",
+"hail",
+"Walnut or Ping-Pong Ball"
+],
+[
+"Walnut or ping-pong ball-size hail",
+"hail",
+"Walnut or Ping-Pong Ball"
+],
+[
+"golf ball size hail",
+"hail",
+"Golf Ball"
+],
+[
+"golf ball-size hail",
+"hail",
+"Golf Ball"
+],
+[
+"golf ball size",
+"hail",
+"Golf Ball"
+],
+[
+"golf ball-size",
+"hail",
+"Golf Ball"
+],
+[
+"Golf Ball size hail",
+"hail",
+"Golf Ball"
+],
+[
+"Golf ball size hail",
+"hail",
+"Golf Ball"
+],
+[
+"Golf ball-size hail",
+"hail",
+"Golf Ball"
+],
+[
+"lime size hail",
+"hail",
+"Lime"
+],
+[
+"lime-size hail",
+"hail",
+"Lime"
+],
+[
+"lime size",
+"hail",
+"Lime"
+],
+[
+"lime-size",
+"hail",
+"Lime"
+],
+[
+"Lime size hail",
+"hail",
+"Lime"
+],
+[
+"Lime-size hail",
+"hail",
+"Lime"
+],
+[
+"tennis ball size hail",
+"hail",
+"Tennis Ball"
+],
+[
+"tennis ball-size hail",
+"hail",
+"Tennis Ball"
+],
+[
+"tennis ball size",
+"hail",
+"Tennis Ball"
+],
+[
+"tennis ball-size",
+"hail",
+"Tennis Ball"
+],
+[
+"Tennis Ball size hail",
+"hail",
+"Tennis Ball"
+],
+[
+"Tennis ball size hail",
+"hail",
+"Tennis Ball"
+],
+[
+"Tennis ball-size hail",
+"hail",
+"Tennis Ball"
+],
+[
+"baseball size hail",
+"hail",
+"Baseball"
+],
+[
+"baseball-size hail",
+"hail",
+"Baseball"
+],
+[
+"baseball size",
+"hail",
+"Baseball"
+],
+[
+"baseball-size",
+"hail",
+"Baseball"
+],
+[
+"Baseball size hail",
+"hail",
+"Baseball"
+],
+[
+"Baseball-size hail",
+"hail",
+"Baseball"
+],
+[
+"large apple size hail",
+"hail",
+"Large Apple"
+],
+[
+"large apple-size hail",
+"hail",
+"Large Apple"
+],
+[
+"large apple size",
+"hail",
+"Large Apple"
+],
+[
+"large apple-size",
+"hail",
+"Large Apple"
+],
+[
+"Large Apple size hail",
+"hail",
+"Large Apple"
+],
+[
+"Large apple size hail",
+"hail",
+"Large Apple"
+],
+[
+"Large apple-size hail",
+"hail",
+"Large Apple"
+],
+[
+"softball size hail",
+"hail",
+"Softball"
+],
+[
+"softball-size hail",
+"hail",
+"Softball"
+],
+[
+"softball size",
+"hail",
+"Softball"
+],
+[
+"softball-size",
+"hail",
+"Softball"
+],
+[
+"Softball size hail",
+"hail",
+"Softball"
+],
+[
+"Softball-size hail",
+"hail",
+"Softball"
+],
+[
+"grapefruit size hail",
+"hail",
+"Grapefruit"
+],
+[
+"grapefruit-size hail",
+"hail",
+"Grapefruit"
+],
+[
+"grapefruit size",
+"hail",
+"Grapefruit"
+],
+[
+"grapefruit-size",
+"hail",
+"Grapefruit"
+],
+[
+"Grapefruit size hail",
+"hail",
+"Grapefruit"
+],
+[
+"Grapefruit-size hail",
+"hail",
+"Grapefruit"
+],
+[
+"Cloud development not observed or not observable",
+"wmo4677",
+"00"
+],
+[
+"Clouds generally dissolving or becoming less developed",
+"wmo4677",
+"01"
+],
+[
+"State of sky on the whole unchanged",
+"wmo4677",
+"02"
+],
+[
+"Clouds generally forming or developing",
+"wmo4677",
+"03"
+],
+[
+"Visibility reduced by smoke, e.g. veldt or forest fires, industrial smoke or volcanic ashes",
+"wmo4677",
+"04"
+],
+[
+"Haze",
+"wmo4677",
+"05"
+],
+[
+"Widespread dust in suspension in the air, not raised by wind at or near the station at the time of observation",
+"wmo4677",
+"06"
+],
+[
+"Dust or sand raised by wind at or near the station at the time of observation, but no well developed dust whirl(s) or sand whirl(s), and no duststorm or sandstorm seen",
+"wmo4677",
+"07"
+],
+[
+"Well developed dust whirl(s) or sand whirl(s) seen at or near the station during the preceding hour or at the time ot observation, but no duststorm or sandstorm",
+"wmo4677",
+"08"
+],
+[
+"Duststorm or sandstorm within sight at the time of observation, or at the station during the preceding hour",
+"wmo4677",
+"09"
+],
+[
+"Mist",
+"wmo4677",
+"10"
+],
+[
+"Patches shallow fog or ice fog at the station, whether on land or sea, not deeper than about 2 metres on land or 10 metres at sea",
+"wmo4677",
+"11"
+],
+[
+"More or less continuous",
+"wmo4677",
+"12"
+],
+[
+"Lightning visible, no thunder heard",
+"wmo4677",
+"13"
+],
+[
+"Precipitation within sight, not reaching the ground or the surface of the sea",
+"wmo4677",
+"14"
+],
+[
+"Precipitation within sight, reaching the ground or the surface of the sea, but distant, i.e. estimated to be more than 5 km from the station",
+"wmo4677",
+"15"
+],
+[
+"Precipitation within sight, reaching the ground or the surface of the sea, near to, but not at the station",
+"wmo4677",
+"16"
+],
+[
+"Thunderstorm, but no precipitation at the time of observation",
+"wmo4677",
+"17"
+],
+[
+"Squalls at or within sight of the station during the preceding hour or at the time of observation",
+"wmo4677",
+"18"
+],
+[
+"Funnel cloud(s) ** Tornado cloud or water-spout.",
+"wmo4677",
+"19"
+],
+[
+"Drizzle (not freezing) or snow grains not falling as shower(s)",
+"wmo4677",
+"20"
+],
+[
+"Rain (not freezing)",
+"wmo4677",
+"21"
+],
+[
+"Snow",
+"wmo4677",
+"22"
+],
+[
+"Rain and snow or ice pellets",
+"wmo4677",
+"23"
+],
+[
+"Freezing drizzle or freezing rain",
+"wmo4677",
+"24"
+],
+[
+"Shower(s) of rain",
+"wmo4677",
+"25"
+],
+[
+"Shower(s) of snow, or of rain and snow",
+"wmo4677",
+"26"
+],
+[
+"Shower(s) of hail, or of rain and hail",
+"wmo4677",
+"27"
+],
+[
+"Fog or ice fog",
+"wmo4677",
+"28"
+],
+[
+"Thunderstorm (with or without precipitation)",
+"wmo4677",
+"29"
+],
+[
+"Slight or moderate duststorm or sandstorm - has decreased during the preceding hour",
+"wmo4677",
+"30"
+],
+[
+"Severe duststorm or sandstorm - has decreased during the preceding hour",
+"wmo4677",
+"33"
+],
+[
+"Slight or moderate blowing snow generally low (below eye level)",
+"wmo4677",
+"36"
+],
+[
+"Heavy drifting snow",
+"wmo4677",
+"37"
+],
+[
+"Slight or moderate blowing snow generally high (above eye level)",
+"wmo4677",
+"38"
+],
+[
+"Fog or ice fog at a distance at the time of observation, but not at the station during the preceding hour, the fog or ice fog extending to a level above that of the observer",
+"wmo4677",
+"40"
+],
+[
+"Fog or ice fog in patches",
+"wmo4677",
+"41"
+],
+[
+"Fog or ice fog, sky visible has become thinner during the preceding hour",
+"wmo4677",
+"42"
+],
+[
+"Fog or ice fog, sky invisible",
+"wmo4677",
+"43"
+],
+[
+"Fog or ice fog, sky visible no appreciable change during the preceding hour",
+"wmo4677",
+"44"
+],
+[
+"Fog or ice fog, sky visible has begun or has become thicker during the preceding hour",
+"wmo4677",
+"46"
+],
+[
+"Fog, depositing rime, sky visible",
+"wmo4677",
+"48"
+],
+[
+"Fog, depositing rime, sky invisible",
+"wmo4677",
+"49"
+],
+[
+"Drizzle, not freezing, intermittent slight at time of observation",
+"wmo4677",
+"50"
+],
+[
+"Drizzle, not freezing, continuous",
+"wmo4677",
+"51"
+],
+[
+"Drizzle, not freezing, intermittent moderate at time of observation",
+"wmo4677",
+"52"
+],
+[
+"Drizzle, not freezing, intermittent heavy (dense) at time of observation",
+"wmo4677",
+"54"
+],
+[
+"Drizzle, freezing, slight",
+"wmo4677",
+"56"
+],
+[
+"Drizzle, freezing, moderate or heavy (dence)",
+"wmo4677",
+"57"
+],
+[
+"Drizzle and rain, slight",
+"wmo4677",
+"58"
+],
+[
+"Drizzle and rain, moderate or heavy",
+"wmo4677",
+"59"
+],
+[
+"Rain, not freezing, intermittent slight at time of observation",
+"wmo4677",
+"60"
+],
+[
+"Rain, not freezing, continuous",
+"wmo4677",
+"61"
+],
+[
+"Rain, not freezing, intermittent moderate at time of observation",
+"wmo4677",
+"62"
+],
+[
+"Rain, not freezing, intermittent heavy at time of observation",
+"wmo4677",
+"64"
+],
+[
+"Rain, freezing, slight",
+"wmo4677",
+"66"
+],
+[
+"Rain, freezing, moderate or heavy (dence)",
+"wmo4677",
+"67"
+],
+[
+"Rain or drizzle and snow, slight",
+"wmo4677",
+"68"
+],
+[
+"Rain or drizzle and snow, moderate or heavy",
+"wmo4677",
+"69"
+],
+[
+"Intermittent fall of snowflakes slight at time of observation",
+"wmo4677",
+"70"
+],
+[
+"Continuous fall of snowflakes",
+"wmo4677",
+"71"
+],
+[
+"Intermittent fall of snowflakes moderate at time of observation",
+"wmo4677",
+"72"
+],
+[
+"Intermittent fall of snowflakes heavy at time of observation",
+"wmo4677",
+"74"
+],
+[
+"Diamond dust (with or without fog)",
+"wmo4677",
+"76"
+],
+[
+"Snow grains (with or without fog)",
+"wmo4677",
+"77"
+],
+[
+"Isolated star-like snow crystals (with or without fog)",
+"wmo4677",
+"78"
+],
+[
+"Ice pellets",
+"wmo4677",
+"79"
+],
+[
+"Rain shower(s), slight",
+"wmo4677",
+"80"
+],
+[
+"Rain shower(s), moderate or heavy",
+"wmo4677",
+"81"
+],
+[
+"Rain shower(s), violent",
+"wmo4677",
+"82"
+],
+[
+"Shower(s) of rain and snow mixed, slight",
+"wmo4677",
+"83"
+],
+[
+"Shower(s) of rain and snow mixed, moderate or heavy",
+"wmo4677",
+"84"
+],
+[
+"Snow shower(s), slight",
+"wmo4677",
+"85"
+],
+[
+"Snow shower(s), moderate or heavy",
+"wmo4677",
+"86"
+],
+[
+"Shower(s) of snow pellets or small hail, with or without rain or rain and snow mixed - slight",
+"wmo4677",
+"87"
+],
+[
+"Shower(s) of hail, with or without rain or rain and snow mixed, not associated with thunder - slight",
+"wmo4677",
+"89"
+],
+[
+"Slight rain at time of observation",
+"wmo4677",
+"91"
+],
+[
+"Moderate or heavy rain at time of observation",
+"wmo4677",
+"92"
+],
+[
+"Slight snow, or rain and snow mixed or hail at time of observation",
+"wmo4677",
+"93"
+],
+[
+"Moderate or heavy snow, or rain and snow mixed or hail at time of observation",
+"wmo4677",
+"94"
+],
+[
+"Thunderstorm, slight or moderate, without hail but with rain and/or snow at time of observation",
+"wmo4677",
+"95"
+],
+[
+"Thunderstorm, slight or moderate, with hail at time of observation",
+"wmo4677",
+"96"
+],
+[
+"Thunderstorm, heavy, without hail but with rain and/or snow at time of observation",
+"wmo4677",
+"97"
+],
+[
+"Thunderstorm combined with duststorm or sandstorm at time of observation",
+"wmo4677",
+"98"
+],
+[
+"Thunderstorm, heavy, with hail at time of observation",
+"wmo4677",
+"99"
+],
+[
+"SKYWARN",
+"term",
+"SKYWARN"
+],
+[
+"SKYWARN spotter",
+"term",
+"SKYWARN spotter"
+],
+[
+"spotter report",
+"term",
+"spotter report"
+],
+[
+"storm report",
+"term",
+"storm report"
+],
+[
+"NWS",
+"term",
+"NWS"
+],
+[
+"Storm Prediction Center",
+"term",
+"Storm Prediction Center"
+]
+]
+}

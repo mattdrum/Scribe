@@ -1,0 +1,20 @@
+id,name,kind,z_ohm,od_in,loss_30mhz,loss_50mhz,loss_150mhz,loss_450mhz,loss_900mhz,note,source_url
+0,LMR-195,coax,50,0.195,2.0,2.5,4.4,7.8,11.1,"Times Microwave datasheet, 25 C, VSWR 1.0",https://timesmicrowave.com/wp-content/uploads/2024/04/lmr-complete-guide.pdf
+1,LMR-240,coax,50,0.240,1.3,1.7,3.0,5.3,7.6,"Times Microwave selection guide, 25 C",https://timesmicrowave.com/wp-content/uploads/2024/04/lmr-complete-guide.pdf
+2,LMR-400,coax,50,0.405,0.7,0.9,1.5,2.7,3.9,"Times Microwave datasheet, 25 C, VSWR 1.0",https://timesmicrowave.com/wp-content/uploads/2022/06/lmr-400-datasheet.pdf
+3,LMR-600,coax,50,0.590,0.4,0.5,1.0,1.7,2.5,"Times Microwave catalog, 25 C, VSWR 1.0",https://www.timesmicrowave.com/wp-content/uploads/2022/06/wc19-complete-LMR-catalog.pdf
+4,LMR-900,coax,50,0.870,0.288,0.374,0.658,1.17,1.7,"Times Microwave selection guide, 25 C",https://timesmicrowave.com/wp-content/uploads/2024/04/lmr-complete-guide.pdf
+5,LMR-1200,coax,50,1.200,0.209,0.272,0.481,0.864,1.27,"Times Microwave selection guide, 25 C",https://timesmicrowave.com/wp-content/uploads/2024/04/lmr-complete-guide.pdf
+6,RG-213 / RG-214,coax,50,0.405,1.2,1.6,2.8,5.2,8.0,Competitor's data as published in the Times selection guide,https://timesmicrowave.com/wp-content/uploads/2024/04/lmr-complete-guide.pdf
+7,RG-8X,coax,50,0.242,2.0,2.5,4.7,8.6,12.8,Competitor's data as published in the Times selection guide,https://timesmicrowave.com/wp-content/uploads/2024/04/lmr-complete-guide.pdf
+8,RG-58,coax,50,0.195,2.5,3.1,6.2,10.6,16.5,Competitor's data as published in the Times selection guide,https://timesmicrowave.com/wp-content/uploads/2024/04/lmr-complete-guide.pdf
+9,"1/2 in. LDF hardline (Andrew-type, 1/2 in.)",hardline,50,0.630,0.369,0.479,0.845,1.51,2.21,Times LDF-class column of the selection guide (the guide lists it as 1/2 in. LDF),https://timesmicrowave.com/wp-content/uploads/2024/04/lmr-complete-guide.pdf
+10,Belden 9913 / 9913F7,coax,50,,,,,,,"type only, loss not recorded",
+11,RG-174,coax,50,,,,,,,"type only, loss not recorded",
+12,RG-6 (75 ohm),coax,75,,,,,,,type only,
+13,RG-59 (75 ohm),coax,75,,,,,,,type only,
+14,Ladder line 450 ohm,open wire,450,,,,,,,type only (balanced line),
+15,Ladder line 300 ohm (twin-lead),twin lead,300,,,,,,,type only (balanced line),
+16,Ladder line 600 ohm,open wire,600,,,,,,,type only (balanced line),
+17,Cat5e / Cat6 Ethernet,data,,,,,,,,type only,
+18,Other coax,coax,50,,,,,,,generic,

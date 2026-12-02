@@ -1,0 +1,428 @@
+id,make,model,type,family,directivity,bands,max_gain,params,year,note,source_url
+0,,Dipole,type,wire,bidirectional,,,bands;height;length,,"half-wave, centre fed",
+1,,Inverted-V,type,wire,bidirectional,,,bands;height;length,,dipole with centre raised and ends drooped,
+2,,Folded dipole,type,wire,bidirectional,,,bands;height,,,
+3,,Off-centre-fed dipole (OCF / Windom),type,wire,bidirectional,,,bands;height;length,,,
+4,,End-fed half wave (EFHW),type,wire,bidirectional,,,bands;height;length,,needs a matching transformer,
+5,,End-fed long wire,type,wire,,,,bands;height;length,,random wire or long wire with tuner,
+6,,G5RV,type,wire,bidirectional,,,bands;height;length,,,
+7,,Doublet / ladder-line fed dipole,type,wire,bidirectional,,,bands;height;length,,,
+8,,Multiband trap dipole,type,wire,bidirectional,,,bands;height;length,,,
+9,,Sloper,type,wire,,,,bands;height;length,,,
+10,,Loop (full-wave wire),type,wire,,,,bands;height;length,,"delta, quad or horizontal loop of wire",
+11,,Rhombic,type,wire,directional,,,bands;height;length,,,
+12,,Beverage,type,receive,directional,,,bands;length;height,,low-band receiving antenna,
+13,,Receive loop (small),type,receive,,,,bands;height,,,
+14,,Active receive probe/whip,type,receive,omni,,,bands;height,,,
+15,,Magnetic loop (magloop),type,loop,bidirectional,,,bands;height;diameter,,small transmitting loop,
+16,,"Vertical (quarter-wave, ground mounted)",type,vertical,omni,,,bands;height;radials,,,
+17,,Ground plane,type,vertical,omni,,,bands;height;radials,,vertical with radials,
+18,,Trap / multiband vertical,type,vertical,omni,,,bands;height;radials,,,
+19,,Half-wave vertical (end-fed),type,vertical,omni,,,bands;height,,,
+20,,J-pole,type,vertical,omni,,,bands;height,,,
+21,,Slim Jim,type,vertical,omni,,,bands;height,,,
+22,,Collinear vertical,type,vertical,omni,,,bands;height;gain,,VHF/UHF base station antenna,
+23,,Discone,type,vertical,omni,,,bands;height,,wideband,
+24,,Mobile whip (HF),type,mobile,omni,,,bands;height,,,
+25,,Mobile whip (VHF/UHF),type,mobile,omni,,,bands;gain,,,
+26,,Screwdriver antenna,type,mobile,omni,,,bands;height,,,
+27,,Handheld rubber duck,type,mobile,omni,,,bands,,,
+28,,Yagi-Uda,type,beam,directional,,,bands;elements;boom;gain;height,,n-element parasitic beam,
+29,,Log-periodic dipole array (LPDA),type,beam,directional,,,bands;elements;boom;gain;height,,,
+30,,Quad (cubical quad),type,beam,directional,,,bands;elements;boom;gain;height,,,
+31,,Moxon rectangle,type,beam,directional,,,bands;height,,,
+32,,Hex beam,type,beam,directional,,,bands;elements;height,,,
+33,,Delta loop beam,type,beam,directional,,,bands;elements;height,,,
+34,,Lazy H / phased array,type,beam,directional,,,bands;elements;height,,,
+35,,Turnstile,type,satellite,,,,bands;height,,,
+36,,Quadrifilar helix (QFH),type,satellite,,,,bands;height,,weather satellite receiving,
+37,,Eggbeater,type,satellite,,,,bands;height,,,
+38,,Handheld Arrow-style Yagi (satellite),type,satellite,directional,,,bands;elements;gain,,,
+39,,Parabolic dish,type,microwave,directional,,,bands;gain;diameter,,,
+40,,Patch / panel antenna,type,microwave,directional,,,bands;gain,,,
+41,,Helical antenna,type,microwave,directional,,,bands;gain,,,
+42,,LoRa / Meshtastic stub or whip,type,mobile,omni,,,bands;gain,,868/915 MHz class antennas on mesh nodes,
+43,,NVIS loop / dipole (low),type,wire,,,,bands;height,,,
+44,,T2FD,type,wire,,,,bands;height;length,,terminated tilted folded dipole,
+45,Arrow Antenna,Arrow II 146-2,"Yagi, 2 elements",,,2 m,,,,,https://rigpix.com/antennas/antennas.htm
+46,Arrow Antenna,Arrow II 146-3,"Yagi, 3 elements",,,2 m,,,,,https://rigpix.com/antennas/antennas.htm
+47,Arrow Antenna,Arrow II 146-4,"Yagi, 4 elements",,,2 m,,,,,https://rigpix.com/antennas/antennas.htm
+48,Arrow Antenna,Arrow II 220-3,"Yagi, 3 elements",,,1.25 m,,,,,https://rigpix.com/antennas/antennas.htm
+49,Arrow Antenna,Arrow II 440-3,"Yagi, 3 elements",,,70 cm,,,,,https://rigpix.com/antennas/antennas.htm
+50,Arrow Antenna,Arrow II 440-5,"Yagi, 5 elements",,,70 cm,,,,,https://rigpix.com/antennas/antennas.htm
+51,Arrow Antenna,Arrow II 440-7,"Yagi, 7 elements",,,70 cm,,,,,https://rigpix.com/antennas/antennas.htm
+52,Arrow Antenna,Arrow II 146/437-10,"Yagi, 10 elements",,,2 m / 70 cm,,,,,https://rigpix.com/antennas/antennas.htm
+53,Arrow Antenna,Arrow II 146/437-14,"Yagi, 14 elements",,,2 m / 70 cm,,,,,https://rigpix.com/antennas/antennas.htm
+54,Butternut,HF2V,Vertical base,,,40 / 80 m,,,,,https://rigpix.com/antennas/antennas.htm
+55,Butternut,HF4V-S,Vertical base,,,10 / 15 / 20 / 40 m,,,,,https://rigpix.com/antennas/antennas.htm
+56,Butternut,HF4V-II,Vertical base,,,10 / 15 / 20 / 40 m,,,,,https://rigpix.com/antennas/antennas.htm
+57,Butternut,HF5V,Vertical base,,,10 / 15 / 20 / 40 / 80 m,,,,160 m option,https://rigpix.com/antennas/antennas.htm
+58,Butternut,HF5V-S,Vertical base,,,10 / 15 / 20 / 40 / 80 m,,,,,https://rigpix.com/antennas/antennas.htm
+59,Butternut,HF5V-II,Vertical base,,,10 / 15 / 20 / 40 / 80 m,,,,,https://rigpix.com/antennas/antennas.htm
+60,Butternut,HF5V-III,Vertical base,,,10 / 15 / 20 / 40 / 80 m,,,,,https://rigpix.com/antennas/antennas.htm
+61,Butternut,HF6V,Vertical base,,,10 / 15 / 20 / 30 / 40 / 80 m,,,,,https://rigpix.com/antennas/butternut_hf6v.htm
+62,Butternut,HF6V-X,Vertical base,,,10 / 15 / 20 / 30 / 40 / 80 m,,,,6/12/17/160 m options,https://rigpix.com/antennas/butternut_hf6vx.htm
+63,Butternut,HF9V,Vertical base,,,6 / 10 / 12 / 15 / 17 / 20 / 30 / 40 / 80 m,,,,,https://rigpix.com/antennas/antennas.htm
+64,Butternut,HF9V-X,Vertical base,,,6 / 10 / 12 / 15 / 17 / 20 / 30 / 40 / 80 m,,,,160 m option,https://rigpix.com/antennas/antennas.htm
+65,Comet,CA-ABC21,Vertical base,,,2 m,3.4 dB,,,,https://rigpix.com/antennas/comet_caabc21.htm
+66,Comet,CA-ABC22a,Vertical base,,,2 m,6.5 dB,,,,https://rigpix.com/antennas/comet_caabc22a.htm
+67,Comet,CA-ABC23,Vertical base,,,2 m,7.8 dB,,,,https://rigpix.com/antennas/comet_caabc23.htm
+68,Comet,CA-ABC61,Vertical base,,,6 m,3.4 dBi,,,,https://rigpix.com/antennas/comet_caabc61.htm
+69,Comet,CA-ABC71,Vertical base,,,70 cm,3.4 dB,,,,https://rigpix.com/antennas/comet_caabc71.htm
+70,Comet,CA-29DB,Vertical base,,,10 m,3.0 dBi,,,,https://rigpix.com/antennas/comet_ca29db.htm
+71,Comet,CA-62DB,Vertical base,,,6 m,6.5 dB,,,,https://rigpix.com/antennas/comet_ca62db.htm
+72,Comet,CA-712EF,Vertical base,,,70 cm,9.8 dB,,,,https://rigpix.com/antennas/comet_ca712ef.htm
+73,Comet,CA-350DB,Vertical base,,,10 m / 6 m,2.15/6.5 dB,,,,https://rigpix.com/antennas/comet_ca350db.htm
+74,Comet,CA-1218G,Vertical base,,,23 cm,12 dBi,,,,https://rigpix.com/antennas/comet_ca1218g.htm
+75,Comet,CA-1221S,Vertical base,,,23 cm,14.8 dBi,,,,https://rigpix.com/antennas/comet_ca1221s.htm
+76,Comet,CA-1243Z,Vertical base,,,70 cm / 23 cm,9.4 / 12.8 dB,,,,https://rigpix.com/antennas/comet_ca1243z.htm
+77,Comet,CA-2422S,Vertical base,,,13 cm,15.3 dBi,,,,https://rigpix.com/antennas/comet_ca2422s.htm
+78,Comet,CA-2x4CX,Vertical base,,,2 m / 70 cm,3.5 / 6 dBi,,,,https://rigpix.com/antennas/comet_ca2x4cx.htm
+79,Comet,CA-2x4FX,Vertical base,,,2 m / 70 cm,4.5 / 7.2 dB,,,,https://rigpix.com/antennas/comet_ca2x4fx.htm
+80,Comet,CA-2x4 MaxN,Vertical base,,,2 m / 70 cm,8.5 / 11.9 dB,,,"A.k.a ""Max-Niklas""",https://rigpix.com/antennas/comet_ca2x4maxn.htm
+81,Comet,CA-2x4 Super II,Vertical base,,,2 m / 70 cm,6 / 7.2 dB,,,,https://rigpix.com/antennas/comet_ca2x4superii.htm
+82,Comet,CA-2x4 WX,Vertical base,,,2 m / 70 cm,6.5 / 9 dB,,,,https://rigpix.com/antennas/comet_ca2x4wx.htm
+83,Comet,CBC-70,Biconical,,,70 cm,6 dBi,,,,https://rigpix.com/antennas/comet_cbc70.htm
+84,Comet,CBC-120,Biconical,,,23 cm,6 dBi,,,,https://rigpix.com/antennas/comet_cbc120.htm
+85,Comet,CBC-430,Biconical,,,70 cm,6 dBi,,,,https://rigpix.com/antennas/comet_cbc430.htm
+86,Comet,CHA-5,Vertical base,,,10-80 m,0 dB,,,,https://rigpix.com/antennas/comet_cha5.htm
+87,Comet,CHA-6,Vertical base,,,10-80 m / 6 m,0 dB,,,,https://rigpix.com/antennas/comet_cha6.htm
+88,Comet,CHA-405,Vertical base,,,10 / 15 / 40 / 80 m / 6 m,0 dB,,,,https://rigpix.com/antennas/comet_cha405.htm
+89,Comet,CMR-241,Marine/Vertical base,,,2 m / 70 cm,4.5 / 7.2 dB,,,,https://rigpix.com/antennas/comet_cmr241.htm
+90,Comet,CSR-12S,Mobile,,,23 cm,6.8 dB,,,,https://rigpix.com/antennas/comet_csr12s.htm
+91,Comet,CX-333,Vertical base,,,2 m / 1.25 m / 70 cm,6.5 / 7.8 / 9.0 dBi,,,,https://rigpix.com/antennas/comet_cx333.htm
+92,Comet,CX-725,Vertical base,,,6 m / 2 m / 70 cm,2.15 / 6.2 / 8.4 dB,,,,https://rigpix.com/antennas/comet_cx725.htm
+93,Comet,CX-901,Vertical base,,,2 m / 70 cm / 23 cm,3 / 6 / 8.4 dB,,,,https://rigpix.com/antennas/comet_cx901.htm
+94,Comet,CX-902,Vertical base,,,2 m / 70 cm / 23 cm,6.5 / 9 / 9 dB,,,,https://rigpix.com/antennas/comet_cx902.htm
+95,Comet,CYA-1216E,"Yagi, 16 elements",,,23 cm,14.4 dBd,,,,https://rigpix.com/antennas/comet_cya1216e.htm
+96,Comet,DS-150S,Discone,,,25-1500 MHz,5.12 dBi,,,,https://rigpix.com/antennas/comet_ds150s.htm
+97,Comet,DS-747Pro,Discone,,,108-900 MHz,5.1 dBi,,,,https://rigpix.com/antennas/comet_ds747pro.htm
+98,Comet,DS-757,Double discone,,,100-450 MHz,0 dB,,,,https://rigpix.com/antennas/comet_ds757.htm
+99,Comet,DS-3000,Discone,,,75-3000 MHz,3 dBi,,,,https://rigpix.com/antennas/comet_ds3000.htm
+100,Comet,GP-1,Vertical base,,,2 m / 70 cm,3 / 6 dB,,,,https://rigpix.com/antennas/comet_gp1.htm
+101,Comet,GP-3,Vertical base,,,2 m / 70 cm,4.5 / 7.2 dB,,,,https://rigpix.com/antennas/comet_gp3.htm
+102,Comet,GP-5,Vertical base,,,2 m / 70 cm,6 / 8.6 dB,,,,https://rigpix.com/antennas/comet_gp5.htm
+103,Comet,GP-6,Vertical base,,,2 m / 70 cm,6.5 / 9 dB,,,,https://rigpix.com/antennas/comet_gp6.htm
+104,Comet,GP-9M,Vertical base,,,2 m / 70 cm,8.5 / 11.9 dBi,,,,https://rigpix.com/antennas/comet_gp9m.htm
+105,Comet,GP-9N,Vertical base,,,2 m / 70 cm,8.5 / 11.9 dBi,,,,https://rigpix.com/antennas/comet_gp9n.htm
+106,Comet,GP-15,Vertical base,,,6 m / 2 m / 70 cm,3 / 6.2 / 8.6 dBi,,,,https://rigpix.com/antennas/comet_gp15.htm
+107,Comet,GP-21,Vertical base,,,23 cm,14.9 dBi,,,,https://rigpix.com/antennas/comet_gp21.htm
+108,Comet,GP-24,Vertical base,,,13 cm,15.4 dBi,,,,https://rigpix.com/antennas/comet_gp24.htm
+109,Comet,GP-93,Vertical base,,,2 m / 70 cm / 23 cm,4.5 / 7.2 / 10 dBi,,,,https://rigpix.com/antennas/comet_gp93.htm
+110,Comet,GP-95,Vertical base,,,2 m / 70 cm / 23 cm,6.0 / 8.6 / 12.8 dBi,,,,https://rigpix.com/antennas/comet_gp95.htm
+111,Comet,GP-98,Vertical base,,,2 m / 70 cm / 23 cm,6.5 / 9 / 13.5 dBi,,,,https://rigpix.com/antennas/comet_gp98.htm
+112,Comet,"GPX-2010 ""Prestige""",Vertical base,,,2 m / 70 cm,9.5 / 13.2 dB,,,,https://rigpix.com/antennas/comet_gpx2010.htm
+113,Comet,SBB-0,Mobile,,,2 m / 70 cm,2.15 / 2.15 dBi,,,,https://rigpix.com/antennas/comet_sbb0.htm
+114,Comet,SBB-1,Mobile,,,2 m / 70 cm,1.5 / 2.15 dBi,,,,https://rigpix.com/antennas/comet_sbb1.htm
+115,Comet,SBB-2,Mobile,,,2 m / 70 cm,2.15 / 3.8 dBi,,,,https://rigpix.com/antennas/comet_sbb2.htm
+116,Comet,SBB-5,Mobile,,,2 m / 70 cm,3 / 5.5 dBi,,,,https://rigpix.com/antennas/comet_sbb5.htm
+117,Comet,SBB-7,Mobile,,,2 m / 70 cm,4.5 / 7.2 dBi,,,,https://rigpix.com/antennas/comet_sbb7.htm
+118,Comet,SBB-25,Mobile,,,2 m,4.1 dBi,,,,https://rigpix.com/antennas/comet_sbb25.htm
+119,Comet,SBB-123,Mobile,,,23 cm,7.2 dBi,,,,https://rigpix.com/antennas/comet_sbb123.htm
+120,Comet,SF-245,Mobile,,,13 cm,7.4 dBi,,,,https://rigpix.com/antennas/comet_sf245.htm
+121,Comet,24KG,Mobile,,,2 m / 70 cm,6 / 8.4 dBi,,,,https://rigpix.com/antennas/comet_24kg.htm
+122,Create,CLP-3100,"Log periodic, 27 elements",,,30-1000 MHz,10-12 dBi,,,,https://rigpix.com/antennas/create_clp3100.htm
+123,Create,CLP-5130-1,"Log periodic, 21 elements",,,50-1300 MHz,10-12 dBi,,,,https://rigpix.com/antennas/create_clp51301.htm
+124,Create,CLP-5130-1X,"Log periodic, 2*15 elements",,,50-500 MHz,10-12 dBi,,,,https://rigpix.com/antennas/create_clp51301x.htm
+125,Create,CLP-5130-2M,"Log periodic, 20 elements",,,105-1300 MHz,11-13 dBi,,,,https://rigpix.com/antennas/create_clp51302m.htm
+126,Create,CLP-5130-2MD,"Log periodic, 21 elements",,,80-1680 MHz,11-13 dBi,,,,https://rigpix.com/antennas/create_clp51302md.htm
+127,Create,CLP-5130-3,"Log periodic, 12 elements",,,90-220 MHz,12-13 dBi,,,,https://rigpix.com/antennas/create_clp51303.htm
+128,Cushcraft,A3,"Yagi, 3 elements",,,10 / 15 / 20 m,8 dBd,,,,https://rigpix.com/antennas/antennas.htm
+129,Cushcraft,A4S,"Yagi, 4 elements",,,10 / 15 / 20 m,8.9 dBd,,,,https://rigpix.com/antennas/antennas.htm
+130,Cushcraft,A50-3,"Yagi, 3 elements",,,6 m,8 dBd,,,,https://rigpix.com/antennas/antennas.htm
+131,Cushcraft,A50-5,"Yagi, 5 elements",,,6 m,10.5 dBd,,,,https://rigpix.com/antennas/antennas.htm
+132,Cushcraft,A50-6,"Yagi, 6 elements",,,6 m,11.2 dBd,,,,https://rigpix.com/antennas/antennas.htm
+133,Cushcraft,A144-7,"Yagi, 7 elements",,,2 m,11.1 dBi,,,,https://rigpix.com/antennas/antennas.htm
+134,Cushcraft,A144-11,"Yagi, 11 elements",,,2 m,13.2 dBi,,,,https://rigpix.com/antennas/cushcraft_a14411.htm
+135,Cushcraft,A147-11,"Yagi, 11 elements",,,2 m,13.2 dBi,,,,https://rigpix.com/antennas/cushcraft_a14711.htm
+136,Cushcraft,A147-20T,"Crossed yagi, 10+10 elements",,,2 m,11.1 dBd,,,4*dipole,https://rigpix.com/antennas/antennas.htm
+137,Cushcraft,A147-22,"Yagi array, 11+11 elements",,,2 m,16.2 dBd,,,,https://rigpix.com/antennas/cushcraft_a14722.htm
+138,Cushcraft,A430-11,"Yagi, 11 elements",,,70 cm,13.2 dBi,,,,https://rigpix.com/antennas/cushcraft_a43011.htm
+139,Cushcraft,A430-11S,"Yagi, 11 elements",,,70 cm,13.2 dBi,,,,https://rigpix.com/antennas/cushcraft_a43011s.htm
+140,Cushcraft,A432-20T,"Yagi, 20 elements",,,70 cm,,,,,https://rigpix.com/antennas/cushcraft_a43220t.htm
+141,Cushcraft,A449-6,"Yagi, 6 elements",,,70 cm,10.5 dBd,,,,https://rigpix.com/antennas/antennas.htm
+142,Cushcraft,A449-11,"Yagi, 11 elements",,,70 cm,13.2 dBd,,,,https://rigpix.com/antennas/antennas.htm
+143,Cushcraft,AFM-4DA,Vertical base,,,2 m,6-9 dBd,,,4*dipole,https://rigpix.com/antennas/antennas.htm
+144,Cushcraft,AFM-24DA,Vertical base,,,220 MHz,6-9 dBd,,,4*dipole,https://rigpix.com/antennas/antennas.htm
+145,Cushcraft,AFM-44DA,Vertical base,,,70 cm,6-9 dBd,,,4*dipole,https://rigpix.com/antennas/antennas.htm
+146,Cushcraft,"AP8 ""Powerwave""",Vertical base,,,10 / 12 / 15 / 17 / 20 / 30 / 40 / 80 m,,,,,https://rigpix.com/antennas/antennas.htm
+147,Cushcraft,"AR-2 ""Ringo""",Vertical base,,,2 m,3.75 dB,,,,https://rigpix.com/antennas/antennas.htm
+148,Cushcraft,"AR-6 ""Ringo""",Vertical base,,,6 m,3.75 dB,,,,https://rigpix.com/antennas/cushcraft_ar6.htm
+149,Cushcraft,"AR-10 ""Ringo""",Vertical base,,,10 m,3.75 dB,,,,https://rigpix.com/antennas/antennas.htm
+150,Cushcraft,"AR-220 ""Ringo""",Vertical base,,,220 MHz,3.75 dB,,,,https://rigpix.com/antennas/antennas.htm
+151,Cushcraft,"AR-450 ""Ringo""",Vertical base,,,70 cm,3.75 dB,,,,https://rigpix.com/antennas/antennas.htm
+152,Cushcraft,"ARX-2 ""Ringo Ranger""",Vertical base,,,2 m,,,1978,,https://rigpix.com/antennas/cushcraft_arx2.htm
+153,Cushcraft,"ARX-2B ""Ringo Ranger II""",Vertical base,,,2 m,7 dBd,,,,https://rigpix.com/antennas/antennas.htm
+154,Cushcraft,"ARX-220 ""Ringo Ranger""",Vertical base,,,220 MHz,,,,,https://rigpix.com/antennas/cushcraft_arx220.htm
+155,Cushcraft,"ARX-220B ""Ringo Ranger II""",Vertical base,,,220 MHz,7 dBd,,,,https://rigpix.com/antennas/antennas.htm
+156,Cushcraft,"ARX-450 ""Ringo Ranger""",Vertical base,,,70 cm,,,,,https://rigpix.com/antennas/cushcraft_arx450.htm
+157,Cushcraft,"ARX-450B ""Ringo Ranger II""",Vertical base,,,70 cm,7 dBd,,,,https://rigpix.com/antennas/antennas.htm
+158,Cushcraft,ATB-34,"Yagi, 4 elements",,,10 / 15 / 20 m,7.5 dBd,,,2 KW,https://rigpix.com/antennas/cushcraft_atb34.htm
+159,Cushcraft,ATV-3,Vertical base,,,10 / 15 / 20 m,,,,2 KW,https://rigpix.com/antennas/cushcraft_atv3.htm
+160,Cushcraft,ATV-4,Vertical base,,,10 / 15 / 20 / 40 m,,,,2 KW,https://rigpix.com/antennas/cushcraft_atv4.htm
+161,Cushcraft,ATV-5,Vertical base,,,10 / 15 / 20 / 40 / 80 m,,,,2 KW,https://rigpix.com/antennas/cushcraft_atv5.htm
+162,Cushcraft,AV-3,Vertical base,,,10 / 15 / 20 m,,,,,https://rigpix.com/antennas/cushcraft_av3.htm
+163,Cushcraft,AV-4,Vertical base,,,10 / 15 / 20 / 40 m,,,,,https://rigpix.com/antennas/cushcraft_av4.htm
+164,Cushcraft,AV-5,Vertical base,,,10 / 15 / 20 / 40 / 80 m,,,,,https://rigpix.com/antennas/cushcraft_av5.htm
+165,Cushcraft,AV-80,Vertical base,,,80 m,,,,,https://rigpix.com/antennas/cushcraft_av80.htm
+166,Cushcraft,D3,Rotatable dipole,,,10 / 15 / 20 m,,,,,https://rigpix.com/antennas/antennas.htm
+167,Cushcraft,D4,Rotatable dipole,,,10 / 15 / 20 / 40 m,,,,,https://rigpix.com/antennas/antennas.htm
+168,Cushcraft,D40,Rotatable dipole,,,40 m,,,,,https://rigpix.com/antennas/antennas.htm
+169,Cushcraft,DX120,"Array, 20 elements",,,2 m,14 dBd,,,,https://rigpix.com/antennas/antennas.htm
+170,Cushcraft,DX420,"Array, 20 elements",,,70 cm,14 dBd,,,,https://rigpix.com/antennas/antennas.htm
+171,Cushcraft,R-3,Vertical base,,,10 / 15 / 20 m,,,,,https://rigpix.com/antennas/antennas.htm
+172,Cushcraft,R-4,Vertical base,,,10 / 12 / 15 / 20 m,,,,,https://rigpix.com/antennas/antennas.htm
+173,Cushcraft,R-5,Vertical base,,,10 / 12 / 15 / 17 / 20 m,,,,,https://rigpix.com/antennas/antennas.htm
+174,Cushcraft,R-6000,Vertical base,,,6 / 10 / 12 / 15 / 17 / 20 m,,,,,https://rigpix.com/antennas/antennas.htm
+175,Cushcraft,R-7,Vertical base,,,10 / 12 / 15 / 17 / 20 / 30 / 40 m,,,,,https://rigpix.com/antennas/antennas.htm
+176,Cushcraft,R-7000,Vertical base,,,10 / 12 / 15 / 17 / 20 / 30 / 40 m,,,,,https://rigpix.com/antennas/antennas.htm
+177,Cushcraft,R-8,Vertical base,,,6 / 10 / 12 / 15 / 17 / 20 / 30 / 40 m,,,,,https://rigpix.com/antennas/antennas.htm
+178,Cushcraft,"10-3CD ""Skywalker""","Yagi, 3 elements",,,10 m,8 dBd,,,,https://rigpix.com/antennas/antennas.htm
+179,Cushcraft,"10-4CD ""Skywalker""","Yagi, 4 elements",,,10 m,10 dBd,,,,https://rigpix.com/antennas/antennas.htm
+180,Cushcraft,"12-4CD ""Skywalker""","Yagi, 4 elements",,,12 m,10 dBd,,,,https://rigpix.com/antennas/antennas.htm
+181,Cushcraft,"15-3CD ""Skywalker""","Yagi, 3 elements",,,15 m,8 dBd,,,,https://rigpix.com/antennas/antennas.htm
+182,Cushcraft,"15-4CD ""Skywalker""","Yagi, 4 elements",,,15 m,10 dBd,,,,https://rigpix.com/antennas/antennas.htm
+183,Cushcraft,"20-3CD ""Skywalker""","Yagi, 3 elements",,,20 m,8 dBd,,,,https://rigpix.com/antennas/antennas.htm
+184,Cushcraft,"20-4CD ""Skywalker""","Yagi, 4 elements",,,20 m,10 dBd,,,,https://rigpix.com/antennas/antennas.htm
+185,Cushcraft,"40-2CD ""Skywalker""","Yagi, 2 elements",,,40 m,5.5 dBd,,,,https://rigpix.com/antennas/antennas.htm
+186,Cushcraft,"32-19 ""Boomer""","Yagi, 19 elements",,,2 m,16.2 dBd,,,,https://rigpix.com/antennas/antennas.htm
+187,Cushcraft,"124WB ""Boomer""","Yagi, 4 elements",,,2 m,10.2 dBd,,,,https://rigpix.com/antennas/antennas.htm
+188,Cushcraft,"215WB ""Boomer""","Yagi, 15 elements",,,2 m,15.5 dBd,,,,https://rigpix.com/antennas/antennas.htm
+189,Cushcraft,"220B ""Boomer""","Yagi, 17 elements",,,220 MHz,17.2 dBd,,,,https://rigpix.com/antennas/antennas.htm
+190,Cushcraft,"224WB ""Boomer""","Yagi, 4 elements",,,220 MHz,10.2 dBd,,,,https://rigpix.com/antennas/antennas.htm
+191,Cushcraft,"225WB ""Boomer""","Yagi, 15 elements",,,220 MHz,15.5 dBd,,,,https://rigpix.com/antennas/antennas.htm
+192,Cushcraft,"230WB ""Boomer""","2*Yagi, 2*15 elements",,,2 m,18.5 dBd,,,,https://rigpix.com/antennas/antennas.htm
+193,Cushcraft,"424B ""Boomer""","Yagi, 24 elements",,,70 cm,18.2 dBd,,,,https://rigpix.com/antennas/antennas.htm
+194,Cushcraft,"4218XL ""Boomer""","Yagi, 18 elements",,,2 m,17.2 dBd,,,,https://rigpix.com/antennas/antennas.htm
+195,Cushcraft,"6176B ""Boomer""","Yagi, 6 elements",,,6 m,14 dBd,,,,https://rigpix.com/antennas/antennas.htm
+196,Diamond,A502HB,"Yagi, 2 elements",,,6 m,6.3 dBi,,,,https://rigpix.com/antennas/diamond_a502hb.htm
+197,Diamond,A504HB,"Yagi, 4 elements",,,6 m,10.8 dBi,,,,https://rigpix.com/antennas/diamond_a504hb.htm
+198,Diamond,A144S5,"Yagi, 5 elements",,,2 m,9.1 dBi,,,,https://rigpix.com/antennas/diamond_a144s5.htm
+199,Diamond,A144S5R,"Yagi, 5 elements",,,2 m,9.1 dBi,,,,https://rigpix.com/antennas/diamond_a144s5r.htm
+200,Diamond,A144S7,"Yagi, 7 elements",,,2 m,10.7 dBi,,,,https://rigpix.com/antennas/diamond_a144s7.htm
+201,Diamond,A144S10,"Yagi, 10 elements",,,2 m,11.6 dBi,,,,https://rigpix.com/antennas/diamond_a144s10.htm
+202,Diamond,A430S10,"Yagi, 10 elements",,,70 cm,13.1 dBi,,,,https://rigpix.com/antennas/diamond_a430s10.htm
+203,Diamond,A430S12,"Yagi, 12 elements",,,70 cm,13.3 dBi,,,,https://rigpix.com/antennas/diamond_a430s12.htm
+204,Diamond,A430S15,"Yagi, 15 elements",,,70 cm,14.8 dBi,,,,https://rigpix.com/antennas/diamond_a430s15.htm
+205,Diamond,A1200S12,"Yagi, 12 elements",,,23 cm,14.1 dBi,,,,https://rigpix.com/antennas/diamond_a1200s12.htm
+206,Diamond,CP-6,Vertical base,,,10-80 m / 6 m,0 dB,,,,https://rigpix.com/antennas/diamond_cp6.htm
+207,Diamond,CP-22E,Vertical base,,,2 m,6.5 dB,,,,https://rigpix.com/antennas/diamond_cp22e.htm
+208,Diamond,CP-62,Vertical base,,,6 m,5.5 dB,,,,https://rigpix.com/antennas/diamond_cp62.htm
+209,Diamond,D-130J,Discone,,,25-1300 MHz,,,,,https://rigpix.com/antennas/diamond_d130j.htm
+210,Diamond,D-150,Discone,,,50-1500 MHz,,,,,https://rigpix.com/antennas/diamond_d150.htm
+211,Diamond,D-505,Active,,,0.5-1500 MHz,20 dB,,1988,,https://rigpix.com/antennas/diamond_d505.htm
+212,Diamond,D-707,Active,,,0.5-1500 MHz,20 dB,,1988,,https://rigpix.com/antennas/diamond_d707.htm
+213,Diamond,D-777,Vertical base,,,108-138 / 225-400 MHz,3.4/5.5 dBi,,,Airband,https://rigpix.com/antennas/diamond_d777.htm
+214,Diamond,DP-CP5,Vertical base,,,10-80 m,0 dB,,,,https://rigpix.com/antennas/diamond_dpcp5.htm
+215,Diamond,DP-GH6,Vertical base,,,6 m,3.4 dBi,,,,https://rigpix.com/antennas/diamond_dpgh6.htm
+216,Diamond,DP-GH28,Vertical base,,,10 m,3 dBi,,,,https://rigpix.com/antennas/diamond_dpgh28.htm
+217,Diamond,DP-GH62,Vertical base,,,6 m,6 dB,,,,https://rigpix.com/antennas/diamond_dpgh62.htm
+218,Diamond,F-22,Vertical base,,,2 m,6.7 dB,,,,https://rigpix.com/antennas/diamond_f22.htm
+219,Diamond,F-23,Vertical base,,,2 m,7.8 dB,,,,https://rigpix.com/antennas/diamond_f23.htm
+220,Diamond,F-61,Vertical base,,,6 m,3.4 dB,,,,https://rigpix.com/antennas/diamond_f61.htm
+221,Diamond,F-718,Vertical base,,,70 cm,11.5 dBi,,,,https://rigpix.com/antennas/diamond_f718.htm
+222,Diamond,F-1230,Vertical base,,,23 cm,13.5 dBi,,,,https://rigpix.com/antennas/diamond_f1230.htm
+223,Diamond,G200,Vertical base,,,13 cm,11 dBi,,,,https://rigpix.com/antennas/diamond_g200.htm
+224,Diamond,MA-2000,Mobile,,,70/23 cm,,,,TNC connector,https://rigpix.com/antennas/diamond_ma2000.htm
+225,Diamond,MG200,Mobile,,,13 cm,7 dBi,,,,https://rigpix.com/antennas/diamond_mg200.htm
+226,Diamond,MY-125,"Yagi, 5 elements",,,23 cm,11.2 dBi,,,,https://rigpix.com/antennas/diamond_my125.htm
+227,Diamond,NR-22L,Mobile,,,2 m,6.5 dBi,,,100 W version,https://rigpix.com/antennas/diamond_nr22l.htm
+228,Diamond,NR-22LH,Mobile,,,2 m,6.5 dBi,,,280 W version,https://rigpix.com/antennas/diamond_nr22lh.htm
+229,Diamond,NR-124N,Mobile,,,23 cm,8.4 dBi,,,,https://rigpix.com/antennas/diamond_nr124n.htm
+230,Diamond,NR-790,Mobile,,,2 m / 70 cm,4.5/7.2 dBi,,,,https://rigpix.com/antennas/diamond_nr790.htm
+231,Diamond,NR-2000M,Mobile,,,2 m / 70 cm / 23 cm,3.15/6.3/9.7 dBi,,,,https://rigpix.com/antennas/diamond_nr2000m.htm
+232,Diamond,SD-330,Mobile,,,3.5-30 MHz,,,,"""Screwdriver""",https://rigpix.com/antennas/diamond_sd330.htm
+233,Diamond,SE-50,Vertical base,,,2 m / 70 cm,4.5/7.2 dB,,,,https://rigpix.com/antennas/diamond_se50.htm
+234,Diamond,"SG-M507 ""Super Gainer Mini""",Mobile,,,2 m / 70 cm,2.15/5.2 dBi,,,,https://rigpix.com/antennas/diamond_sgm507.htm
+235,Diamond,"SG-7900 ""Super gainer""",Mobile,,,2 m / 70 cm,5.0/7.6 dBi,,,Max 150 W FM,https://rigpix.com/antennas/diamond_sg7900.htm
+236,Diamond,SRH-815,HT,,,2 m / 70 cm / 23 cm,,,,Wideband RX,https://rigpix.com/antennas/diamond_srh815.htm
+237,Diamond,U-300,Vertical base,,,70 cm / 23 cm,8.6/13.2 dB,,,,https://rigpix.com/antennas/diamond_u300.htm
+238,Diamond,V-2000,Vertical base,,,6 m / 2 m / 70 cm,2.15/6.2/8.4 dBi,,,,https://rigpix.com/antennas/diamond_v2000.htm
+239,Diamond,VK-510,Vertical base,,,2 m / 70 cm,2.15/5.5 dBi,,,,https://rigpix.com/antennas/diamond_vk510.htm
+240,Diamond,VK-610,Vertical base,,,6 m / 2 m / 70 cm,,,,,https://rigpix.com/antennas/diamond_vk610.htm
+241,Diamond,VK-810,Vertical base,,,2 m / 70 cm / 23 cm,3/5.8/9.2 dBi,,,,https://rigpix.com/antennas/diamond_vk810.htm
+242,Diamond,WD-330,TF2D type dipole,,,10-80 m (2-30 MHz),,,2000,,https://rigpix.com/antennas/diamond_wd330.htm
+243,Diamond,WD-330S,TF2D type dipole,,,10-80 m (2-28.6 MHz),,,2000,Extra compact,https://rigpix.com/antennas/diamond_wd330s.htm
+244,Diamond,X-30,Vertical base,,,2 m / 70 cm,3/5.5 dBi,,,,https://rigpix.com/antennas/diamond_x30.htm
+245,Diamond,X-30N,Vertical base,,,2 m / 70 cm,3/5.5 dBi,,,,https://rigpix.com/antennas/diamond_x30n.htm
+246,Diamond,X-50,Vertical base,,,2 m / 70 cm,4.5/7.2 dB,,,,https://rigpix.com/antennas/diamond_x50.htm
+247,Diamond,X-50N,Vertical base,,,2 m / 70 cm,4.5/7.2 dB,,,,https://rigpix.com/antennas/diamond_x50n.htm
+248,Diamond,X-200,Vertical base,,,2 m / 70 cm,6/8 dB,,,,https://rigpix.com/antennas/diamond_x200.htm
+249,Diamond,X-200A,Vertical base,,,2 m / 70 cm,6/8 dB,,,US version,https://rigpix.com/antennas/diamond_x200a.htm
+250,Diamond,X-200N,Vertical base,,,2 m / 70 cm,6/8 dB,,,,https://rigpix.com/antennas/diamond_x200n.htm
+251,Diamond,X-300,Vertical base,,,2 m / 70 cm,6.5/9 dB,,,,https://rigpix.com/antennas/diamond_x300.htm
+252,Diamond,X-300N,Vertical base,,,2 m / 70 cm,6.5/9 dB,,,,https://rigpix.com/antennas/diamond_x300n.htm
+253,Diamond,X-400,Vertical base,,,2 m / 70 cm,7.9/11 dB,,,,https://rigpix.com/antennas/diamond_x400.htm
+254,Diamond,X-500H,Vertical base,,,2 m / 70 cm,8.3/11.7 dB,,,,https://rigpix.com/antennas/diamond_x500h.htm
+255,Diamond,X-510M,Vertical base,,,2 m / 70 cm,8.3/11.7 dB,,,,https://rigpix.com/antennas/diamond_x510m.htm
+256,Diamond,X-510MH,Vertical base,,,2 m / 70 cm,8.3/11.7 dB,,,High power version,https://rigpix.com/antennas/diamond_x510mh.htm
+257,Diamond,X-510N,Vertical base,,,2 m / 70 cm,8.3/11.7 dB,,,,https://rigpix.com/antennas/diamond_x510n.htm
+258,Diamond,X-520M,Vertical base,,,2 m / 70 cm,8.3/11.7 dB,,,,https://rigpix.com/antennas/diamond_x520m.htm
+259,Diamond,X-700H,Vertical base,,,2 m / 70 cm,9.3/13 dB,,,,https://rigpix.com/antennas/diamond_x700h.htm
+260,Diamond,X-700HA,Vertical base,,,2 m / 70 cm,9.3/13 dB,,,US version,https://rigpix.com/antennas/diamond_x700ha.htm
+261,Diamond,X-700HN,Vertical base,,,2 m / 70 cm,9.3/13 dB,,,,https://rigpix.com/antennas/diamond_x700hn.htm
+262,Diamond,X-700HNA,Vertical base,,,2 m / 70 cm,9.3/13 dB,,,US version,https://rigpix.com/antennas/diamond_x700hna.htm
+263,Diamond,X-4000,Vertical base,,,2 m / 70 cm / 23 cm,3.15/6.3/9.7 dBi,,,,https://rigpix.com/antennas/diamond_x4000.htm
+264,Diamond,X-5000N,Vertical base,,,2 m / 70 cm / 23 cm,4.5/8.3/11.7 dB,,,,https://rigpix.com/antennas/diamond_x5000.htm
+265,Diamond,X-6000N,Vertical base,,,2 m / 70 cm / 23 cm,6.5/9/10 dB,,,,https://rigpix.com/antennas/diamond_x6000.htm
+266,Diamond,X-7000,Vertical base,,,2 m / 70 cm / 23 cm,8.3/11.7/13.7 dB,,,,https://rigpix.com/antennas/diamond_x7000.htm
+267,Force 12,C-3,"Yagi, 7 elements",,,10 / 15 / 20 m,10.1-12.8 dBi,,1993,WARC with tuner,https://rigpix.com/antennas/force12_c3.htm
+268,Force 12,C-3E,"Yagi, 8 elements",,,10 / 15 / 20 m,9.6-13.2 dBi,,,WARC with tuner,https://rigpix.com/antennas/antennas.htm
+269,Force 12,C-3S,"Yagi, 6 elements",,,10 / 15 / 20 m,9.7-12.7 dBi,,,WARC with tuner,https://rigpix.com/antennas/antennas.htm
+270,Force 12,C-3SS,"Yagi, 6 elements",,,10 / 15 / 20 m,9.5-12.6 dBi,,,WARC with tuner. Shortened 20 m elements,https://rigpix.com/antennas/antennas.htm
+271,Force 12,C-4,"Yagi, 8 elements",,,10 / 15 / 20 / 40 m,10.1-12.8 dBi,,,WARC with tuner,https://rigpix.com/antennas/antennas.htm
+272,Force 12,C-4E,"Yagi, 9 elements",,,10 / 15 / 20 / 40 m,9.6-13.2 dBi,,,WARC with tuner,https://rigpix.com/antennas/antennas.htm
+273,Force 12,C-4XL,"Yagi, 9 elements",,,10 / 15 / 20 / 40 m,10.1-12.8 dBi,,,WARC with tuner,https://rigpix.com/antennas/antennas.htm
+274,Force 12,C-4S,"Yagi, 8 elements",,,10 / 15 / 20 / 40 m,9.7-12.7 dBi,,,WARC with tuner,https://rigpix.com/antennas/antennas.htm
+275,GAP,Challenger DX,Vertical base,,,80 / 40 / 20 / 15 / 12 / 10 / 6 / 2 m,,,,,https://rigpix.com/antennas/gap_challengerdx.htm
+276,GAP,Eagle DX,Vertical base,,,40 / 20 / 17 / 15 / 12 / 10 m,,,,,https://rigpix.com/antennas/gap_eagledx.htm
+277,GAP,Titan DX,Vertical base,,,80 / 40 / 30 / 20 / 17 / 15 / 12 / 10 m,,,,,https://rigpix.com/antennas/gap_titandx.htm
+278,GAP,Voyager DX,Vertical base,,,160 / 80 / 40 / 20 m,,,,,https://rigpix.com/antennas/gap_voyagerdx.htm
+279,Hustler,G6-440,Vertical base,,,70 cm,6 dBd,,,,https://rigpix.com/antennas/hustler_g6440.htm
+280,Hustler,G7-144,Vertical base,,,2 m,7 dBd,,,,https://rigpix.com/antennas/hustler_g7144.htm
+281,Hustler,G7-220,Vertical base,,,220 MHz,7 dBd,,,,https://rigpix.com/antennas/hustler_g7220.htm
+282,Hy-Gain,12AVQ,Vertical base,,,10 / 15 / 20 m,,,1965,,https://rigpix.com/antennas/hygain_12avq.htm
+283,Hy-Gain,14AV,Vertical base,,,10 / 15 / 20 / 40 m,,,,,https://rigpix.com/antennas/antennas.htm
+284,Hy-Gain,14AVQ,Vertical base,,,10 / 15 / 20 / 40 m,,,1965,,https://rigpix.com/antennas/hygain_14avq.htm
+285,Hy-Gain,14AVS,Vertical base,,,10 / 15 / 20 / 40 m,,,,,https://rigpix.com/antennas/antennas.htm
+286,Hy-Gain,18AVQ,Vertical base,,,10 / 15 / 20 / 40 / 80 m,,,1965,,https://rigpix.com/antennas/antennas.htm
+287,Hy-Gain,18AVT/WB (No 386),Vertical base,,,10 / 15 / 20 / 40 / 80 m,,,,,https://rigpix.com/antennas/hygain_18avtwb.htm
+288,Hy-Gain,AV-12AVQ,Vertical base,,,10 / 15 / 20 m,,,,,https://rigpix.com/antennas/antennas.htm
+289,Hy-Gain,AV-14AVQ,Vertical base,,,10 / 15 / 20 / 40 m,,,,,https://rigpix.com/antennas/antennas.htm
+290,Hy-Gain,AV-18HT,Vertical base,,,10 / 15 / 20 / 40 / 80 m,,,,"""Hy-Tower""",https://rigpix.com/antennas/antennas.htm
+291,Hy-Gain,AV-18AVQII,Vertical base,,,10 / 15 / 20 / 40 / 80 m,,,,,https://rigpix.com/antennas/antennas.htm
+292,Hy-Gain,AV-18VS,Vertical base,,,10 / 15 / 20 / 40 / 80 m,,,,,https://rigpix.com/antennas/antennas.htm
+293,Hy-Gain,CLR 2,Vertical base,,,27 MHz,4 dBi,,1969,,https://rigpix.com/antennas/hygain_clr2.htm
+294,Hy-Gain,DB-1217,"Yagi, 7 elements",,,12 / 17 m,,,,,https://rigpix.com/antennas/hygain_db1217.htm
+295,Hy-Gain,Discoverer 71,Rotatable dipole,,,30 / 40 m,,,,,https://rigpix.com/antennas/hygain_discoverer71.htm
+296,Hy-Gain,Discoverer 72,"Yagi, 2 elements",,,40 m,,,,,https://rigpix.com/antennas/hygain_discoverer72.htm
+297,Hy-Gain,DX-77A,Vertical base,,,10 / 15 / 17 / 20 / 30 / 40 m,,,,,https://rigpix.com/antennas/antennas.htm
+298,Hy-Gain,DX-88,Vertical base,,,10 / 12 / 15 / 17 / 20 / 30 / 40 / 80 m,,,,,https://rigpix.com/antennas/antennas.htm
+299,Hy-Gain,Explorer 14,"Yagi, 4 elements",,,20 / 15 / 10 m,,,,,https://rigpix.com/antennas/hygain_explorer14.htm
+300,Hy-Gain,"HH2BA ""Halo""",Horizontal omni,,,2 m,,,,,https://rigpix.com/antennas/hygain_halo2m.htm
+301,Hy-Gain,LJ-103BA,"Yagi, 3 elements",,,10 m,,,,,https://rigpix.com/antennas/hygain_lj103ba.htm
+302,Hy-Gain,LJ-105CA,"Yagi, 5 elements",,,10 m,,,,,https://rigpix.com/antennas/hygain_lj105ca.htm
+303,Hy-Gain,LJ-153BA,"Yagi, 3 elements",,,15 m,5.7 dB,,,,https://rigpix.com/antennas/hygain_lj153ba.htm
+304,Hy-Gain,LJ-155CA,"Yagi, 5 elements",,,15 m,,,,,https://rigpix.com/antennas/hygain_lj155ca.htm
+305,Hy-Gain,LJ-203BA,"Yagi, 3 elements",,,20 m,,,,,https://rigpix.com/antennas/hygain_lj203ba.htm
+306,Hy-Gain,LJ-204BA,"Yagi, 4 elements",,,17 or 20 m,,,,,https://rigpix.com/antennas/hygain_lj204ba.htm
+307,Hy-Gain,LJ-205CA,"Yagi, 5 elements",,,17 or 20 m,,,,,https://rigpix.com/antennas/hygain_lj205ca.htm
+308,Hy-Gain,LP-1009A,Log periodic,,,10 / 12 / 15 / 17 / 20 m,,,,,https://rigpix.com/antennas/hygain_lp1009a.htm
+309,Hy-Gain,LP-1010A,Log periodic,,,10 / 12 / 15 / 17 / 20 / 30 m,,,,,https://rigpix.com/antennas/hygain_lp1010a.htm
+310,Hy-Gain,Penetrator Super CLR,Vertical base,,,27 MHz,5.1 dBi,,,,https://rigpix.com/antennas/hygain_penetratorsuperclr.htm
+311,Hy-Gain,Silver Rod Power Plus,Vertical base,,,27 MHz,3.8 dBi,,,,https://rigpix.com/antennas/hygain_silverrodpowerplus.htm
+312,Hy-Gain,SJ2S4,Four J-poles,,,2 m,6.4-9.4 dB,,,,https://rigpix.com/antennas/hygain_sj2s4.htm
+313,Hy-Gain,Super Stix 850,Mobile,,,27 MHz,,,1979,"The shortest version of ""Fulingen""",https://rigpix.com/antennas/hygain_superstix850.htm
+314,Hy-Gain,Super Stix 852,Mobile,,,27 MHz,,,1979,"The medium version of ""Fulingen""",https://rigpix.com/antennas/hygain_superstix852.htm
+315,Hy-Gain,Super Stix 853,Mobile,,,27 MHz,,,1979,"The longest version of ""Fulingen""",https://rigpix.com/antennas/hygain_superstix853.htm
+316,Hy-Gain,TH-2MK3,"Yagi, 2 elements",,,10 / 15 / 20 m,3.4 dBd,,,,https://rigpix.com/antennas/hygain_th2mk3.htm
+317,Hy-Gain,TH-3JRS,"Yagi, 3 elements",,,10 / 15 / 20 m,5.8 dBd,,,,https://rigpix.com/antennas/hygain_th3jrs.htm
+318,Hy-Gain,TH-3MK4,"Yagi, 3 elements",,,10 / 15 / 20 m,5.8 dBd,,,,https://rigpix.com/antennas/hygain_th3mk4.htm
+319,Hy-Gain,TH-5MK2,"Yagi, 5 elements",,,10 / 15 / 20 m,6.1 dBd,,,,https://rigpix.com/antennas/hygain_th5mk2.htm
+320,Hy-Gain,TH-6DXX,"Yagi, 6 elements",,,10 / 15 / 20 m,8.7 dB,,,,https://rigpix.com/antennas/hygain_th6dxx.htm
+321,Hy-Gain,TH-7DX,"Yagi, 7 elements",,,10 / 15 / 20 m,,,,,https://rigpix.com/antennas/hygain_th7dx.htm
+322,Hy-Gain,TH-11DX,"Yagi, 11 elements",,,10 / 12 / 15 / 17 / 20 m,,,,,https://rigpix.com/antennas/hygain_th11dx.htm
+323,Hy-Gain,V-2R,Vertical base,,,138-175 MHz,5.2 dBi,,,Extended double Zepp,https://rigpix.com/antennas/antennas.htm
+324,Hy-Gain,V-3R,Vertical base,,,216-225 MHz,5.2 dBi,,,Extended double Zepp,https://rigpix.com/antennas/antennas.htm
+325,Hy-Gain,V-4R,Vertical base,,,400-475 MHz,5.2 dBi,,,Extended double Zepp,https://rigpix.com/antennas/antennas.htm
+326,Hy-Gain,V-6R,Vertical base,,,51-54 MHz,5.2 dBi,,,Extended double Zepp,https://rigpix.com/antennas/antennas.htm
+327,Hy-Gain,V-42R,Vertical base,,,143-153 / 436-455 MHz,5.2 dBi,,,Extended double Zepp,https://rigpix.com/antennas/antennas.htm
+328,KLM,144-148-13LB,"Yagi, 13 elements",,,2 m,15.5 dBd,,1979,,https://rigpix.com/antennas/antennas.htm
+329,M2,2MCP14,"Circular yagi, 7+7 elements",,,2 m,10.3 dBdc,,,,https://rigpix.com/antennas/m2_2mcp14.htm
+330,M2,2MCP22,"Circular yagi, 11+11 elements",,,2 m,12.5 dBdc,,,,https://rigpix.com/antennas/m2_2mcp22.htm
+331,M2,2M Ho loop,"Loop, 1 elements",,,2 m,Max 4 dBi,,,,https://rigpix.com/antennas/m2_2mholoop.htm
+332,M2,2MXP20,"Crossed yagi, 10+10 elements",,,2 m,13.3 dBd,,,,https://rigpix.com/antennas/m2_2mxp20.htm
+333,M2,2MXP28,"Crossed yagi, 14+14 elements",,,2 m,15.1 dBd,,,,https://rigpix.com/antennas/m2_2mxp28.htm
+334,M2,2MXP32,"Crossed yagi, 16+16 elements",,,2 m,15.8 dBd,,,,https://rigpix.com/antennas/m2_2mxp32.htm
+335,M2,2M4,"Yagi, 4 elements",,,2 m,7.5 dBd,,,,https://rigpix.com/antennas/m2_2m4.htm
+336,M2,2M5WL,"Yagi, 17 elements",,,2 m,14.8 dBd,,,,https://rigpix.com/antennas/m2_2m5wl.htm
+337,M2,2M5-440XP,"Crossed yagi, 5+10 elements",,,2 m / 70 cm,9 / 12 dBd,,,,https://rigpix.com/antennas/m2_2m5440xp.htm
+338,M2,2M7,"Yagi, 7 elements",,,2 m,10.3 dBd,,,,https://rigpix.com/antennas/m2_2m7.htm
+339,M2,2M8WLHD,"Yagi, 21 elements",,,2 m,17 dBd,,,,https://rigpix.com/antennas/m2_2m8wlhd.htm
+340,M2,2M9FM,"Yagi, 9 elements",,,2 m,12 dBd,,,,https://rigpix.com/antennas/m2_2m9fm.htm
+341,M2,2M9SSB,"Yagi, 9 elements",,,2 m,12 dBd,,,,https://rigpix.com/antennas/m2_2m9ssb.htm
+342,M2,2M12,"Yagi, 12 elements",,,2 m,12.8 dBd,,,,https://rigpix.com/antennas/m2_2m12.htm
+343,M2,2M18XXX,"Yagi, 18 elements",,,2 m,15.3 dBd,,,,https://rigpix.com/antennas/m2_2m18xxx.htm
+344,M2,6M Ho loop,"Loop, 1 elements",,,6 m,Max 4.4 dBi,,,,https://rigpix.com/antennas/m2_6mholoop.htm
+345,M2,6M2WLC,"Yagi, 11 elements",,,6 m,11.9 dBd,,,,https://rigpix.com/antennas/m2_6m2wlc.htm
+346,M2,6M3,"Yagi, 3 elements",,,6 m,6.4 dBd,,,,https://rigpix.com/antennas/m2_6m3.htm
+347,M2,6M5X,"Yagi, 5 elements",,,6 m,9.4 dBd,,,,https://rigpix.com/antennas/m2_6m5x.htm
+348,M2,6M7,"Yagi, 7 elements",,,6 m,10.5 dBd,,,,https://rigpix.com/antennas/m2_6m7.htm
+349,M2,6M7JHV,"Yagi, 7 elements",,,6 m,10.9 dBd,,,,https://rigpix.com/antennas/m2_6m7jhv.htm
+350,M2,6M9KHW,"Yagi, 9 elements",,,6 m,12.7 dBd,,,,https://rigpix.com/antennas/m2_6m9khw.htm
+351,M2,6M11JKV,"Yagi, 11 elements",,,6 m,14 dBd,,,,https://rigpix.com/antennas/m2_6m11jkv.htm
+352,M2,7&10-30LP8,"Log periodic, 8 elements",,,6.6-8.6 / 10-30 MHz,3 / 6 dBd,,,,https://rigpix.com/antennas/m2_71030lp8.htm
+353,M2,10-30LP8,"Log periodic, 8 elements",,,10-30 MHz,6 dBd,,,,https://rigpix.com/antennas/m2_1030lp8.htm
+354,M2,10M4DX,"Yagi, 4 elements",,,10 m,8.7 dBd,,,,https://rigpix.com/antennas/m2_10m4dx.htm
+355,M2,10M7,"Yagi, 7 elements",,,10 m,10.3 dBd,,,,https://rigpix.com/antennas/m2_10m7.htm
+356,M2,12M4DX,"Yagi, 4 elements",,,12 m,8.6 dBd,,,,https://rigpix.com/antennas/m2_12m4dx.htm
+357,M2,15M4DX,"Yagi, 4 elements",,,15 m,8.5 dBd,,,,https://rigpix.com/antennas/m2_15m4dx.htm
+358,M2,15M6,"Yagi, 6 elements",,,15 m,9.4 dBd,,,,https://rigpix.com/antennas/m2_15m6.htm
+359,M2,17M3DX,"Yagi, 3 elements",,,17 m,6.3 dBd,,,,https://rigpix.com/antennas/m2_17m3dx.htm
+360,M2,17M5DX,"Yagi, 5 elements",,,17 m,8.6 dBd,,,,https://rigpix.com/antennas/m2_17m5dx.htm
+361,M2,17-30LP7DX,"Log periodic, 7 elements",,,17-30 MHz,6.5 dBd,,,,https://rigpix.com/antennas/m2_1730lp7dx.htm
+362,M2,20M4DX,"Yagi, 4 elements",,,20 m,7.4 dBd,,,,https://rigpix.com/antennas/m2_20m4dx.htm
+363,M2,20M5,"Yagi, 5 elements",,,20 m,8.3 dBd,,,,https://rigpix.com/antennas/m2_20m5.htm
+364,M2,20M6A,"Yagi, 6 elements",,,20 m,9 dBd,,,,https://rigpix.com/antennas/m2_20m6.htm
+365,M2,23CM22EZ,"Yagi, 22 elements",,,23 cm,16 dBd,,,,https://rigpix.com/antennas/m2_23cm22ez.htm
+366,M2,23CM35EZ,"Yagi, 35 elements",,,23 cm,18.4 dBd,,,,https://rigpix.com/antennas/m2_23cm35.htm
+367,M2,40M1LDX,Rotatable dipole,,,40 m,0 dBd,,,,https://rigpix.com/antennas/m2_40m1ldx.htm
+368,M2,40M2L,"Yagi, 2 elements",,,40 m,4.2 dBd,,,,https://rigpix.com/antennas/m2_40m2l.htm
+369,M2,40M3L,"Yagi, 3 elements",,,40 m,5.6 dBd,,,,https://rigpix.com/antennas/m2_40m3l.htm
+370,M2,40M4L,"Yagi, 4 elements",,,40 m,6.2 dBd,,,,https://rigpix.com/antennas/m2_40m4l.htm
+371,M2,80M1LLA,Rotatable dipole,,,80 m,0 dBd,,,,https://rigpix.com/antennas/m2_80m1.htm
+372,M2,80M2LLA,"Yagi, 2 elements",,,80 m,4 dBd,,,,https://rigpix.com/antennas/m2_80m2.htm
+373,M2,80M3LLA,"Yagi, 3 elements",,,80 m,5.3 dBd,,,,https://rigpix.com/antennas/m2_80m3.htm
+374,M2,222 Ho loop,"Loop, 2 elements",,,220-224 MHz,4.7 dBd,,,,https://rigpix.com/antennas/m2_222holoop.htm
+375,M2,222-5WL,"Yagi, 15 elements",,,220-226 MHz,15.2 dBd,,,,https://rigpix.com/antennas/m2_2225wl.htm
+376,M2,222-7EZ,"Yagi, 7 elements",,,220-226 MHz,9.8 dBd,,,,https://rigpix.com/antennas/m2_2227ez.htm
+377,M2,222-7WL,"Yagi, 23 elements",,,220-226 MHz,16.4 dBd,,,,https://rigpix.com/antennas/m2_2227wl.htm
+378,M2,222-10EZ,"Yagi, 10 elements",,,220-226 MHz,12 dBd,,,,https://rigpix.com/antennas/m2_22210ez.htm
+379,M2,420-50-11,"Yagi, 11 elements",,,70 cm,11.3 dBd,,,,https://rigpix.com/antennas/m2_4205011.htm
+380,M2,432 Ho loop,"Loop, 1 elements",,,70 cm,5 dBd,,,,https://rigpix.com/antennas/m2_432holoop.htm
+381,M2,432-9WL,"Yagi, 28 elements",,,70 cm,17.3 dBd,,,,https://rigpix.com/antennas/m2_4329wl.htm
+382,M2,432-13WLA,"Yagi, 38 elements",,,70 cm,18.6 dBd,,,,https://rigpix.com/antennas/m2_43213wla.htm
+383,M2,436CP30,"Circular yagi, 30 elements",,,70 cm,14.5 dBdc,,,,https://rigpix.com/antennas/m2_436cp30.htm
+384,M2,436CP42UG,"Circular yagi, 42 elements",,,70 cm,16.8 dBdc,,,,https://rigpix.com/antennas/m2_436cp42ug.htm
+385,M2,440-18,"Yagi, 18 elements",,,70 cm,14.5 dBd,,,,https://rigpix.com/antennas/m2_44018.htm
+386,M2,440-21ATV,"Yagi, 21 elements",,,70 cm,15.9 dBd,,,,https://rigpix.com/antennas/m2_44021atv.htm
+387,M2,440-70-5W,"Yagi, 5 elements",,,70 cm,7.8 dBd,,,,https://rigpix.com/antennas/m2_440705w.htm
+388,M2,902-6W,"Yagi, 6 elements",,,900-930 MHz,10 dBd,,,,https://rigpix.com/antennas/m2_9026w.htm
+389,M2,902-10EZ,"Yagi, 10 elements",,,900-928 MHz,12.6 dBd,,,,https://rigpix.com/antennas/m2_90210ez.htm
+390,M2,902-18EZ,"Yagi, 18 elements",,,900-928 MHz,14.8 dBd,,,,https://rigpix.com/antennas/m2_90218ez.htm
+391,M2,EB-144,"""Eggbeater""",,,2 m,6 dB,,,,https://rigpix.com/antennas/m2_eb144.htm
+392,M2,EB-432,"""Eggbeater""",,,70 cm,4 dB,,,,https://rigpix.com/antennas/m2_eb432.htm
+393,Mosley,"CL-33 ""Classic 33""","Yagi, 3 elements",,,10 / 15 / 20 m,8.5 dB,,,,https://rigpix.com/antennas/mosley_cl33.htm
+394,Mosley,CL-33M,"Yagi, 3 elements",,,10 / 15 / 20 m,8.5 dB,,,,https://rigpix.com/antennas/mosley_cl33m.htm
+395,Mosley,"CL-36 ""Classic 36""","Yagi, 6 elements",,,10 / 15 / 20 m,9.1 dB,,,,https://rigpix.com/antennas/antennas.htm
+396,Mosley,CL-36-M,"Yagi, 6 elements",,,10 / 15 / 20 m,9.1 dB,,,,https://rigpix.com/antennas/antennas.htm
+397,Mosley,Pro-57-B,"Yagi, 7 elements",,,10 / 12 / 15 / 17 / 20 m,9.4 dB,,,,https://rigpix.com/antennas/mosley_pro57b.htm
+398,Mosley,Pro-57-B40,"Yagi, 7 elements",,,10 / 12 / 15 / 17 / 20 / 40 m,9.4 dB,,,,https://rigpix.com/antennas/mosley_pro57b40.htm
+399,Mosley,Pro-67-B,"Yagi, 7 elements",,,10 / 12 / 15 / 17 / 20 / 40 m,9.4 dB,,,,https://rigpix.com/antennas/mosley_pro67b.htm
+400,Mosley,Pro-67-C-3,"Yagi, 7 elements",,,10 / 12 / 15 / 17 / 20 / 30 / 40 m,9.4 dB,,,,https://rigpix.com/antennas/mosley_pro67c3.htm
+401,Mosley,Pro-95,"Yagi, 9 elements",,,10 / 12 / 15 / 17 / 20 m,10.5 dB,,,,https://rigpix.com/antennas/mosley_pro95.htm
+402,Mosley,Pro-96,"Yagi, 9 elements",,,10 / 12 / 15 / 17 / 20 / 40 m,10.5 dB,,,,https://rigpix.com/antennas/mosley_pro96.htm
+403,Mosley,Pro-96-S,"Yagi, 11 elements",,,10 / 12 / 15 / 17 / 20 / 30 / 40 m,13.4 dB,,,,https://rigpix.com/antennas/mosley_pro96s.htm
+404,Mosley,TA-31 Jr-N,Rotatable dipole,,,10 / 15 / 20 m,0 dB,,,,https://rigpix.com/antennas/antennas.htm
+405,Mosley,TA-32 Jr-N,"Yagi, 2 elements",,,10 / 15 / 20 m,5.5 dB,,,,https://rigpix.com/antennas/antennas.htm
+406,Mosley,TA-32 Jr-NW,"Yagi, 2 elements",,,10 / 12 / 15 / 17 / 20 m,5.5 dB,,,,https://rigpix.com/antennas/antennas.htm
+407,Mosley,TA-33,"Yagi, 3 elements",,,10 / 15 / 20 m,8.3 dB,,1957,,https://rigpix.com/antennas/mosley_ta33.htm
+408,Mosley,TA-33M,"Yagi, 3 elements",,,10 / 15 / 20 m,8.3 dB,,,,https://rigpix.com/antennas/mosley_ta33m.htm
+409,Mosley,TA-33 Jr,"Yagi, 3 elements",,,10 / 15 / 20 m,8 dB,,,,https://rigpix.com/antennas/mosley_ta33jr.htm
+410,Mosley,TA-33 Jr-N,"Yagi, 3 elements",,,10 / 15 / 20 m,8 dB,,,,https://rigpix.com/antennas/mosley_ta33jrn.htm
+411,Mosley,TA-33 Jr-NW,"Yagi, 3 elements",,,10 / 12 / 15 / 17 / 20 m,8 dB,,,,https://rigpix.com/antennas/antennas.htm
+412,Mosley,TA-36,"Yagi, 6 elements",,,10 / 15 / 20 m,,,1960,,https://rigpix.com/antennas/mosley_ta36.htm
+413,Telrex,Monarch TB5EM/4KWP,"Yagi, 5 elements",,,10 / 15 / 20 m,,,,,https://rigpix.com/antennas/telrex_monarchtb5em.htm
+414,Wellbrook,ALA100LN,"Active loop, large aperture",,,0.05-30,18 dB,,,,https://rigpix.com/antennas/wellbrook_ala100ln.htm
+415,Wellbrook,ALA100M,"Active loop, large/medium aperture",,,0.05-30 MHz,,,,,https://rigpix.com/antennas/wellbrook_ala100m.htm
+416,Wellbrook,ALA330S,"Active loop, aluminium",,,3-30 MHz (Older)0.15-30 MHz (Newer),,,,,https://rigpix.com/antennas/wellbrook_ala330s.htm
+417,Wellbrook,ALA1530AL,"Active loop, aluminium",,,0.03-30 MHz,,,,,https://rigpix.com/antennas/wellbrook_ala1530al.htm
+418,Wellbrook,ALA1530L,Active loop,,,0.02-30 MHz,,,,,https://rigpix.com/antennas/wellbrook_ala1530l.htm
+419,Wellbrook,ALA1530PE,"Active loop, indoor",,,0.05-30 MHz,,,,,https://rigpix.com/antennas/wellbrook_ala1530pe.htm
+420,Wellbrook,ALA1530SP,"Active loop, aluminium",,,0.05-30 MHz,,,,,https://rigpix.com/antennas/wellbrook_ala1530sp.htm
+421,Wellbrook,LA5030,"Active loop, indoor",,,0.05-30 MHz,,,,,https://rigpix.com/antennas/wellbrook_la5030.htm
+422,Wellbrook,LFL1010,"Active loop, aluminium",,,0.01-10 MHz,,,,,https://rigpix.com/antennas/wellbrook_lfl1010.htm
+423,Wellbrook,PA2,Phased array,,,0.5-2 MHz,,,,,https://rigpix.com/antennas/wellbrook_pa2.htm
+424,Wellbrook,PA4,Phased array,,,0.5-2 MHz,,,,,https://rigpix.com/antennas/wellbrook_pa4.htm
+425,Wellbrook,PA2-K9AY,"Phased array, two direction",,,0.5-2 MHz,,,,,https://rigpix.com/antennas/wellbrook_pa2k9ay.htm
+426,Wellbrook,PA4-K9AY,"Phased array, four direction",,,0.5-2 MHz,,,,,https://rigpix.com/antennas/wellbrook_pa4k9ay.htm

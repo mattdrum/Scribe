@@ -1,0 +1,89 @@
+id,make,model,type,wind_in_tower,wind_outside,effective_moment_ftlb,vertical_load_kg,vertical_momentary_kg,mast_od_mm,year,note,source_url
+0,Hy-Gain,HAM-IV,azimuth,15 ft2,7.5 ft2,2800,,,52,,"Max mast 2 1/16 in. Manual lists wind surface area, effective moment, brake: no vertical load rating",https://www.qsl.net/w8rid/Manuals/Rotors/HAM-IV.pdf
+1,Hy-Gain,T2X Tailtwister,azimuth,20 ft2,10 ft2,3400,,,52,,Max mast 2 1/16 in. Manual does not state a vertical load rating,https://qrzcq.com/pub/RADIO_MANUALS/HY_GAIN/HY-GAIN--T-2XX-ROTATOR.pdf
+2,Hy-Gain,CD-45II,azimuth,8.5 ft2,5 ft2,1200,,,,,From the ARRL table reproduced by Nuts & Volts,https://www.nutsvolts.com/magazine/article/rotators
+3,Hy-Gain,AR-40,azimuth,3 ft2,1.5 ft2,300,,,,,From the ARRL table reproduced by Nuts & Volts,https://www.nutsvolts.com/magazine/article/rotators
+4,Yaesu,G-450A,azimuth,1 m2,,,100,300,32-63,,Continuous / momentary vertical load. Values quoted from the Yaesu manual via search; the PDF could not be re-downloaded from the build box,https://yaesu.com/Files/4CB6273C-1018-01AF-FA4D504B591F641A/G-450A%20Operating%20Manual.pdf
+5,Yaesu,G-800DXA,azimuth,2 m2,,,200,800,38-63,,As above,https://www.yaesu.com/downloadFile.cfm?FileCatID=155&FileContentType=application%2Fpdf&FileID=16801&FileName=G-800DXA_1000DXA_2800DXA_OM_ENG_EAA67X101_2102B-BS.pdf
+6,Yaesu,G-1000DXA,azimuth,2.2 m2,,,200,800,38-63,,As above,https://www.yaesu.com/downloadFile.cfm?FileCatID=155&FileContentType=application%2Fpdf&FileID=16801&FileName=G-800DXA_1000DXA_2800DXA_OM_ENG_EAA67X101_2102B-BS.pdf
+7,Yaesu,G-2800DXA,azimuth,3 m2,,,300,1200,48-63,,As above,https://www.yaesu.com/downloadFile.cfm?FileCatID=155&FileContentType=application%2Fpdf&FileID=16801&FileName=G-800DXA_1000DXA_2800DXA_OM_ENG_EAA67X101_2102B-BS.pdf
+8,CDE,AR22XL,Azimuth,,,,,,,,,https://rigpix.com/rotators/cde_ar22xl.htm
+9,CDE,AR40,Azimuth,,,,,,,,,https://rigpix.com/rotators/cde_ar40.htm
+10,CDE,Big talk,Azimuth,,,,,,,,,https://rigpix.com/rotators/cde_bigtalk.htm
+11,CDE,CD44,Azimuth,,,,,,,,,https://rigpix.com/rotators/cde_cd44.htm
+12,CDE,CD45,Azimuth,,,,,,,,,https://rigpix.com/rotators/cde_cd45.htm
+13,CDE,Ham-IV,Azimuth,,,,,,,,,https://rigpix.com/rotators/cde_hamiv.htm
+14,CDE,Tailtwister,Azimuth,,,,,,,,,https://rigpix.com/rotators/cde_tailtwister.htm
+15,Create,RC5-1,Azimuth,,,,400,,,,,https://rigpix.com/rotators/create_rc51.htm
+16,Create,RC5-3,Azimuth,,,,400,,,,,https://rigpix.com/rotators/create_rc53.htm
+17,Create,RC5A-2,Azimuth,,,,700,,,,,https://rigpix.com/rotators/create_rc5a2.htm
+18,Create,RC5A-3,Azimuth,,,,700,,,,,https://rigpix.com/rotators/create_rc5a3.htm
+19,Daiwa,DR-7500R,Azimuth,,,,200,,,,Medium duty system. DR-7500A + DC-7011,https://rigpix.com/rotators/daiwa_dr7500r.htm
+20,Daiwa,DR-7500X,Azimuth,,,,200,,,,Medium duty system. DR-7500A + DC-7055,https://rigpix.com/rotators/daiwa_dr7500x.htm
+21,Daiwa,DR-7600R,Azimuth,,,,200,,,,Heavy duty system. DR-7600A + DC-7011,https://rigpix.com/rotators/daiwa_dr7600r.htm
+22,Daiwa,DR-7600X,Azimuth,,,,200,,,,Heavy duty system. DR-7600A + DC-7055,https://rigpix.com/rotators/daiwa_dr7600x.htm
+23,Daiwa,MR-300E,Azimuth,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+24,Daiwa,MR-750E,Azimuth,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+25,Daiwa,MR-750PE,Azimuth,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+26,Emotator,102LBX,Azimuth,,,,150,,,,,https://rigpix.com/rotators/rotators.htm
+27,Emotator,103LBX,Azimuth,,,,150,,,,,https://rigpix.com/rotators/emotator_103lbx.htm
+28,Emotator,502CXX,Azimuth,,,,400,,,,,https://rigpix.com/rotators/emotator_502cxx.htm
+29,Emotator,1102MXX,Azimuth,,,,400,,,,,https://rigpix.com/rotators/emotator_1102mxx.htm
+30,Emotator,1103MXX,Azimuth,,,,400,,,,,https://rigpix.com/rotators/emotator_1103mxx.htm
+31,Emotator,1105FXX,Azimuth,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+32,Emotator,1200FXX,Azimuth,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+33,Hy-Gain,300,Azimuth,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+34,Hy-Gain,AR-303,Azimuth,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+35,Kenpro,DC-800,Azimuth,,,,,,,,,https://rigpix.com/rotators/kenpro_dc800.htm
+36,Kenpro,KR-400,Azimuth,,,,200,,,,,https://rigpix.com/rotators/rotators.htm
+37,Kenpro,KR-400RC,Azimuth,,,,200,,,,,https://rigpix.com/rotators/rotators.htm
+38,Kenpro,KR-500,Elevation,,,,,,,,,https://rigpix.com/rotators/kenpro_kr500.htm
+39,Kenpro,KR-500B,Elevation,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+40,Kenpro,KR-600,Azimuth,,,,200,,,,,https://rigpix.com/rotators/rotators.htm
+41,Kenpro,KR-600RC,Azimuth,,,,200,,,,,https://rigpix.com/rotators/rotators.htm
+42,Kenpro,KR-800SDX,Azimuth,,,,200,,,,,https://rigpix.com/rotators/kenpro_kr800sdx.htm
+43,Kenpro,KR-1000SDX,Azimuth,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+44,Kenpro,KR-2000,Azimuth,,,,250,,,,,https://rigpix.com/rotators/rotators.htm
+45,Kenpro,KR-2000RC,Azimuth,,,,250,,,,,https://rigpix.com/rotators/rotators.htm
+46,Kenpro,KR-5400,Azimuth / Elevation,,,,200,,,,,https://rigpix.com/rotators/rotators.htm
+47,Kenpro,KR-5400A,Azimuth / Elevation,,,,200,,,,,https://rigpix.com/rotators/rotators.htm
+48,Kenpro,KR-5600A,Azimuth / Elevation,,,,200,,,,,https://rigpix.com/rotators/rotators.htm
+49,M2,OR2800P,Azimuth,,,,900,,,,,https://rigpix.com/rotators/m2_or2800p.htm
+50,Sky King,SU-2000,Azimuth,,,,,,,,,https://rigpix.com/rotators/skyking_su2000.htm
+51,Sky King,SU-2000 3M,Azimuth,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+52,Sky King,SU-2000 5E,Azimuth,,,,50,,,,,https://rigpix.com/rotators/skyking_su20005e.htm
+53,Sky King,SU-4000,Azimuth,,,,,,,,,https://rigpix.com/rotators/skyking_su4000.htm
+54,Sky King,4E-6200,Azimuth,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+55,Sky King,303,Azimuth,,,,50,,,,,https://rigpix.com/rotators/skyking_303.htm
+56,Sky King,2303,Azimuth,,,,50,,,,,https://rigpix.com/rotators/skyking_2303.htm
+57,SPID Elektronik,Alfaspid Big-RAK,Azimuth,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+58,SPID Elektronik,Alfaspid Big-RAK HR,Azimuth,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+59,SPID Elektronik,Alfaspid Big-RAS,Azimuth / Elevation,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+60,SPID Elektronik,Alfaspid Big-RAS HR,Azimuth / Elevation,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+61,SPID Elektronik,Alfaspid RAEL,Elevation,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+62,SPID Elektronik,Alfaspid RAEL HR,Elevation,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+63,SPID Elektronik,Alfaspid RAK,Azimuth,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+64,SPID Elektronik,Alfaspid RAK HR,Azimuth,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+65,SPID Elektronik,Alfaspid RAS,Azimuth / Elevation,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+66,SPID Elektronik,Alfaspid RAS HR,Azimuth / Elevation,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+67,SPID Elektronik,Alfaspid RAU,Azimuth,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+68,SPID Elektronik,Alfaspid RAU HR,Azimuth,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+69,SPID Elektronik,Spid Ring-01,Azimuth,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+70,SPID Elektronik,Spid Ring-02,Azimuth,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+71,SPID Elektronik,Spid SPX AZ-01,Azimuth,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+72,SPID Elektronik,Spid SPX AZ-02,Azimuth,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+73,SPID Elektronik,Spid SPX AZ/EL-01,Azimuth / Elevation,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+74,SPID Elektronik,Spid SPX AZ/EL-02,Azimuth / Elevation,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+75,Yaesu,G-250,Azimuth,,,,50,,,1990,,https://rigpix.com/rotators/yaesu_g250.htm
+76,Yaesu,G-400,Azimuth,,,,200,,,,,https://rigpix.com/rotators/yaesu_g400.htm
+77,Yaesu,G-400RC,Azimuth,,,,200,,,,360° readout,https://rigpix.com/rotators/yaesu_g400rc.htm
+78,Yaesu,G-450C,Azimuth,,,,300,,,,360° readout,https://rigpix.com/rotators/yaesu_g450c.htm
+79,Yaesu,G-550,Elevation,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+80,Yaesu,G-600,Azimuth,,,,200,,,,,https://rigpix.com/rotators/yaesu_g600.htm
+81,Yaesu,G-600RC,Azimuth,,,,200,,,,360° readout,https://rigpix.com/rotators/yaesu_g600rc.htm
+82,Yaesu,G-650C,Azimuth,,,,300,,,,360° readout,https://rigpix.com/rotators/yaesu_g650c.htm
+83,Yaesu,G-800SA,Azimuth,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+84,Yaesu,G-800SDX,Azimuth,,,,,,,,,https://rigpix.com/rotators/rotators.htm
+85,Yaesu,G-1000DXC,Azimuth,,,,800,,,,360° readout,https://rigpix.com/rotators/yaesu_g1000dxc.htm
+86,Yaesu,G-2800DXC,Azimuth,,,,1200,,,,360° readout,https://rigpix.com/rotators/yaesu_g2800dxc.htm
+87,Yaesu,G-5500,Azimuth / Elevation,,,,,,,,,https://rigpix.com/rotators/rotators.htm

@@ -1,0 +1,222 @@
+id,make,model,type,voltage,max_current_a,year,note,source_url
+0,Icom,IC-3PA,Regulated,13.8 VDC,3,,,https://rigpix.com/psu/icom_ic3pa.htm
+1,Icom,IC-3PB,Regulated,13.8 VDC,3,,,https://rigpix.com/psu/psu.htm
+2,Icom,IC-3PE,Regulated,13.8 VDC,3,,,https://rigpix.com/psu/psu.htm
+3,Icom,IC-3PS,Regulated,13.8 VDC,3,,,https://rigpix.com/psu/psu.htm
+4,Icom,IC-3PU,Regulated,13.8 VDC,3,,"For IC-201, IC-210 and IC-501",https://rigpix.com/psu/icom_ic3pu.htm
+5,Icom,IC-71PS,Regulated,13.5 VDC,3,,100 VAC input. For IC-71,https://rigpix.com/psu/psu.htm
+6,Icom,IC-700DCPS,Regulated,Various,,,For IC-700T,https://rigpix.com/psu/icom_ic700dcps.htm
+7,Icom,IC-PS15,Regulated,13.8 VDC,20,,,https://rigpix.com/psu/icom_icps15.htm
+8,Icom,IC-PS20,Switch mode,13.8 VDC,20,,,https://rigpix.com/psu/icom_icps20.htm
+9,Icom,IC-PS25,Switch mode,13.8 VDC,8,,Internal,https://rigpix.com/psu/icom_icps25.htm
+10,Icom,IC-PS30,Switch mode,13.8 VDC,25,,,https://rigpix.com/psu/icom_icps30.htm
+11,Icom,IC-PS35,Switch mode,13.8 VDC,20,,Internal,https://rigpix.com/psu/icom_icps35.htm
+12,Icom,IC-PS740,Switch mode,13.8 VDC,20,,Internal,https://rigpix.com/psu/icom_icps740.htm
+13,Icom,PS-45,Switch mode,13.8 VDC,8,,,https://rigpix.com/psu/icom_ps45.htm
+14,Icom,PS-50,Regulated,13.8 VDC,8,,,https://rigpix.com/psu/psu.htm
+15,Icom,PS-85,Switch mode,13.8 VDC,20,,,https://rigpix.com/psu/icom_ps85.htm
+16,Icom,PS-125,Switch mode,13.8 VDC,25,2001,,https://rigpix.com/psu/icom_ps125.htm
+17,Icom,PS-126,Switch mode,13.8 VDC,25,2008,,https://rigpix.com/psu/icom_ps126.htm
+18,Icom,PS-200,Switch mode,13.8 VDC,8,,,https://rigpix.com/psu/icom_ps200.htm
+19,Icom,PS-300,Regulated,1-15 VDC,30,2008,,https://rigpix.com/psu/icom_ps300.htm
+20,Kenwood,KPS-7,Regulated,13.8 VDC,6,,,https://rigpix.com/psu/kenwood_kps7.htm
+21,Kenwood,KPS-7A,Regulated,13.8 VDC,6,,,https://rigpix.com/psu/kenwood_kps7a.htm
+22,Kenwood,KPS-10A,Regulated,13.8 VDC,7,,,https://rigpix.com/psu/kenwood_kps10a.htm
+23,Kenwood,KPS-16,Switch mode,13.8 VDC,,2015,,https://rigpix.com/psu/kenwood_kps16.htm
+24,Kenwood,PD8-20,Regulated,0-8 VDC,20,,Analog V/A meters,https://rigpix.com/psu/psu.htm
+25,Kenwood,PD8-20D,Regulated,0-8 VDC,20,,Digital V/A meters,https://rigpix.com/psu/psu.htm
+26,Kenwood,PD8-30,Regulated,0-8 VDC,30,,Analog V/A meters,https://rigpix.com/psu/psu.htm
+27,Kenwood,PD8-30D,Regulated,0-8 VDC,30,,Digital V/A meters,https://rigpix.com/psu/psu.htm
+28,Kenwood,PD18-20,Regulated,0-18 VDC,20,,Analog V/A meters,https://rigpix.com/psu/psu.htm
+29,Kenwood,PD18-20D,Regulated,0-18 VDC,20,,Digital V/A meters,https://rigpix.com/psu/psu.htm
+30,Kenwood,PD18-30,Regulated,0-18 VDC,30,,Analog V/A meters,https://rigpix.com/psu/psu.htm
+31,Kenwood,PD18-30D,Regulated,0-18 VDC,30,,Digital V/A meters,https://rigpix.com/psu/psu.htm
+32,Kenwood,PD35-20,Regulated,0-35 VDC,20,,Analog V/A meters,https://rigpix.com/psu/psu.htm
+33,Kenwood,PD35-20D,Regulated,0-35 VDC,20,,Digital V/A meters,https://rigpix.com/psu/psu.htm
+34,Kenwood,PS-3,Regulated,9-15 VDC,2.5,,,https://rigpix.com/psu/trio_ps3.htm
+35,Kenwood,PS-5,Regulated,13.8 VDC,,,Built-in clock,https://rigpix.com/psu/kenwood_ps5.htm
+36,Kenwood,PS-6,Regulated,13.8 VDC,3.5,,Built-in speaker,https://rigpix.com/psu/kenwood_ps6.htm
+37,Kenwood,PS-8,Regulated,13.8 VDC,,,,https://rigpix.com/psu/kenwood_ps8.htm
+38,Kenwood,PS-10,Regulated,13.8 VDC,10,,Built-in speaker,https://rigpix.com/psu/kenwood_ps10.htm
+39,Kenwood,PS-20,Regulated,13.8 VDC,4.5,,Intermittent,https://rigpix.com/psu/kenwood_ps20.htm
+40,Kenwood,PS-21,Regulated,13.8 VDC,4,,,https://rigpix.com/psu/psu.htm
+41,Kenwood,PS-30,Regulated,13.8 VDC,20,,50% duty cycle,https://rigpix.com/psu/kenwood_ps30.htm
+42,Kenwood,PS-31,Regulated,13.8 VDC,15,,,https://rigpix.com/psu/kenwood_ps31.htm
+43,Kenwood,PS-32,Regulated,13.8 VDC,20,,,https://rigpix.com/psu/kenwood_ps32.htm
+44,Kenwood,PS-33,Regulated,13.8 VDC,20.5,1992,25% duty cycle,https://rigpix.com/psu/kenwood_ps33.htm
+45,Kenwood,PS-40,Switch mode,13.8 VDC,20,,Built-in fan,https://rigpix.com/psu/psu.htm
+46,Kenwood,PS-50,Regulated,13.8 VDC,20,,1 hour continuous,https://rigpix.com/psu/kenwood_ps50.htm
+47,Kenwood,PS-51,Regulated,13.8 VDC,20,,,https://rigpix.com/psu/kenwood_ps51.htm
+48,Kenwood,PS-52,Regulated,13.8 VDC,16,,,https://rigpix.com/psu/kenwood_ps52.htm
+49,Kenwood,PS-53,Regulated,13.8 VDC,20.5,1992,1 hour continuous,https://rigpix.com/psu/kenwood_ps53.htm
+50,Kenwood,PS-60,Switch mode,13.8 VDC,22.5,2010,Built-in fan,https://rigpix.com/psu/kenwood_ps60.htm
+51,Kenwood,PS-430,Regulated,13.8 VDC,20,,,https://rigpix.com/psu/kenwood_ps430.htm
+52,Kenwood,PS-900,Regulated,? VDC,,,For TS-900. Built-in speaker.,https://rigpix.com/psu/psu.htm
+53,Yaesu,DC-75B,DC-DC,Various,,,DC supply for FT-75B,https://rigpix.com/psu/yaesu_dc75b.htm
+54,Yaesu,FP-2,Regulated,13.5 VDC,,,Built-in speaker and battery backup with charger!,https://rigpix.com/psu/psu.htm
+55,Yaesu,FP-4,Regulated,13.8 VDC,4,,,https://rigpix.com/psu/yaesu_fp4.htm
+56,Yaesu,FP-5,Regulated,13.8 VDC,4,,,https://rigpix.com/psu/psu.htm
+57,Yaesu,FP-6,Regulated,13.8 VDC,,,Built-in speaker,https://rigpix.com/psu/psu.htm
+58,Yaesu,FP-8,Regulated,13.8 VDC,8,,,https://rigpix.com/psu/psu.htm
+59,Yaesu,FP-30,Switch mode,13.8 VDC,11.5,,,https://rigpix.com/psu/psu.htm
+60,Yaesu,FP-75B,Regulated,Various,,,AC supply for FT-75B,https://rigpix.com/psu/yaesu_fp75b.htm
+61,Yaesu,FP-80,Regulated,13.8 VDC,4.5,,,https://rigpix.com/psu/psu.htm
+62,Yaesu,FP-80A,Regulated,13.8 VDC,4.5,,,https://rigpix.com/psu/yaesu_fp80a.htm
+63,Yaesu,FP-301,Regulated,13.5 VDC,25,,,https://rigpix.com/psu/yaesu_fp301.htm
+64,Yaesu,FP-301D,Regulated,13.5 VDC,25,,Built-in speaker and digital clock,https://rigpix.com/psu/yaesu_fp301d.htm
+65,Yaesu,FP-700,Regulated,13.8 VDC,22,,Built-in speaker,https://rigpix.com/psu/yaesu_fp700.htm
+66,Yaesu,FP-707,Regulated,13.5 VDC,,,Built-in speaker,https://rigpix.com/psu/yaesu_fp707.htm
+67,Yaesu,FP-757GX,Switch mode,13.8 VDC,20,,50% duty cycle,https://rigpix.com/psu/psu.htm
+68,Yaesu,FP-757HD,?,13.8 VDC,,,,https://rigpix.com/psu/psu.htm
+69,Yaesu,FP-800,Regulated,13.8 VDC,20,,,https://rigpix.com/psu/yaesu_fp800.htm
+70,Yaesu,FP-1023,Switch mode,13.8 VDC,23,,,https://rigpix.com/psu/yaesu_fp1023.htm
+71,Yaesu,FP-1023A,Switch mode,13.8 VDC,23,,,https://rigpix.com/psu/psu.htm
+72,Yaesu,FP-1030A,Regulated,13.8 VDC,25,,,https://rigpix.com/psu/yaesu_fp1030a.htm
+73,Alinco,DM-30E,Switch mode,13.8 or 9-15 VDC,30,2016,,https://rigpix.com/psu/alinco_dm30e.htm
+74,Alinco,DM-305MV,Regulated,6-15 VDC,4,,,https://rigpix.com/psu/alinco_dm305mv.htm
+75,Alinco,DM-330FX(E/T),Switch mode,9-15 VDC,30,,2*USB/5 V jacks,https://rigpix.com/psu/alinco_dm330fx.htm
+76,Alinco,DM-330MVE,Switch mode,5-15 VDC,30,,,https://rigpix.com/psu/alinco_dm330mve.htm
+77,Alinco,DM-340MV (E/T),Regulated,0-15 VDC,35,,,https://rigpix.com/psu/psu.htm
+78,Alinco,EP-250,Regulated,13.8 VDC,2.5,,,https://rigpix.com/psu/psu.htm
+79,Alinco,EP-360,Regulated,13.8 VDC,4.2,,,https://rigpix.com/psu/psu.htm
+80,Alinco,EP-420,Regulated,9-16 VDC,4.2,,,https://rigpix.com/psu/psu.htm
+81,Alinco,EP-650,Regulated,?-? VDC,5,,,https://rigpix.com/psu/psu.htm
+82,Alinco,EP-1500,Regulated,13.8 VDC,20,,,https://rigpix.com/psu/psu.htm
+83,Alinco,EP-1510,Regulated,9-16 VDC,20,,,https://rigpix.com/psu/alinco_ep1510.htm
+84,Alinco,EP-2500,Regulated,13.8 VDC,30,,,https://rigpix.com/psu/psu.htm
+85,Alinco,EP-2510,Regulated,9-16 VDC,30,,,https://rigpix.com/psu/psu.htm
+86,Alinco,EP-3010,Regulated,9-16 VDC,30,,,https://rigpix.com/psu/alinco_ep3010.htm
+87,Alinco,EP-5500,Regulated,9-16 VDC,55,,,https://rigpix.com/psu/psu.htm
+88,Alinco,EPL-321,Regulated,13.8 VDC,30,,,https://rigpix.com/psu/psu.htm
+89,Alinco,EPS-42,Regulated,?-? VDC,3.6,,,https://rigpix.com/psu/psu.htm
+90,Astron,LS-3A,Regulated,28 VDC,3,,Internally adjustable 22-32 VDC,https://rigpix.com/psu/psu.htm
+91,Astron,LS-10A,Regulated,28 VDC,8,,Internally adjustable 22-32 VDC,https://rigpix.com/psu/psu.htm
+92,Astron,LS-18A,Regulated,28 VDC,12,,Internally adjustable 22-32 VDC,https://rigpix.com/psu/psu.htm
+93,Astron,LS-25A,Regulated,28 VDC,18,,Internally adjustable 22-32 VDC,https://rigpix.com/psu/psu.htm
+94,Astron,LS-35A,Regulated,28 VDC,27,,Internally adjustable 22-32 VDC,https://rigpix.com/psu/psu.htm
+95,Astron,LS-35M,Regulated,28 VDC,27,,Internally adjustable 22-32 VDC,https://rigpix.com/psu/psu.htm
+96,Astron,RM-12A,Regulated,13.8 VDC,9,,Internally adjustable 11-15 VDC,https://rigpix.com/psu/astron_rm12a.htm
+97,Astron,RM-12M,Regulated,13.8 VDC,9,,Internally adjustable 11-15 VDC. V & A meters,https://rigpix.com/psu/psu.htm
+98,Astron,RM-20A,Regulated,13.8 VDC,16,,Internally adjustable 11-15 VDC,https://rigpix.com/psu/psu.htm
+99,Astron,RM-20M,Regulated,13.8 VDC,16,,Internally adjustable 11-15 VDC. V & A meters,https://rigpix.com/psu/psu.htm
+100,Astron,RM-35A,Regulated,13.8 VDC,25,,Internally adjustable 11-15 VDC,https://rigpix.com/psu/psu.htm
+101,Astron,RM-35M,Regulated,13.8 VDC,25,,Internally adjustable 11-15 VDC. V & A meters,https://rigpix.com/psu/psu.htm
+102,Astron,RM-50A,Regulated,13.8 VDC,37,,Internally adjustable 11-15 VDC,https://rigpix.com/psu/psu.htm
+103,Astron,RM-50M,Regulated,13.8 VDC,37,,Internally adjustable 11-15 VDC. V & A meters,https://rigpix.com/psu/psu.htm
+104,Astron,RM-60A,Regulated,13.8 VDC,50,,Internally adjustable 11-15 VDC,https://rigpix.com/psu/psu.htm
+105,Astron,RM-60M,Regulated,13.8 VDC,50,,Internally adjustable 11-15 VDC. V & A meters,https://rigpix.com/psu/psu.htm
+106,Astron,RS-3A,Regulated,13.8 VDC,2.5,,Internally adjustable 11-15 VDC,https://rigpix.com/psu/psu.htm
+107,Astron,RS-4A,Regulated,13.8 VDC,3,,Internally adjustable 11-15 VDC,https://rigpix.com/psu/psu.htm
+108,Astron,RS-4L,Regulated,13.8 VDC,3,,Internally adjustable 11-15 VDC. Cigarette lighter socket,https://rigpix.com/psu/psu.htm
+109,Astron,RS-5A,Regulated,13.8 VDC,4,,Internally adjustable 11-15 VDC,https://rigpix.com/psu/psu.htm
+110,Astron,RS-5L,Regulated,13.8 VDC,4,,Internally adjustable 11-15 VDC. Cigarette lighter socket,https://rigpix.com/psu/psu.htm
+111,Astron,RS-7A,Regulated,13.8 VDC,5,,Internally adjustable 11-15 VDC,https://rigpix.com/psu/psu.htm
+112,Astron,RS-7B,Regulated,13.8 VDC,5,,Internally adjustable 11-15 VDC,https://rigpix.com/psu/psu.htm
+113,Astron,RS-7S,Regulated,13.8 VDC,5,,Internally adjustable 11-15 VDC. Built-in speaker,https://rigpix.com/psu/psu.htm
+114,Astron,RS-10A,Regulated,13.8 VDC,7.5,,Internally adjustable 11-15 VDC,https://rigpix.com/psu/psu.htm
+115,Astron,RS-10S,Regulated,13.8 VDC,7.5,,Internally adjustable 11-15 VDC. Built-in speaker,https://rigpix.com/psu/psu.htm
+116,Astron,RS-12A,Regulated,13.8 VDC,9,,Internally adjustable 11-15 VDC,https://rigpix.com/psu/psu.htm
+117,Astron,RS-12B,Regulated,13.8 VDC,9,,Internally adjustable 11-15 VDC,https://rigpix.com/psu/psu.htm
+118,Astron,RS-12M,Regulated,13.8 VDC,9,,Internally adjustable 11-15 VDC. V/A meter,https://rigpix.com/psu/psu.htm
+119,Astron,RS-12S,Regulated,13.8 VDC,9,,Internally adjustable 11-15 VDC. Built-in speaker,https://rigpix.com/psu/psu.htm
+120,Astron,RS-20A,Regulated,13.8 VDC,16,,Internally adjustable 11-15 VDC,https://rigpix.com/psu/psu.htm
+121,Astron,RS-20M,Regulated,13.8 VDC,16,,Internally adjustable 11-15 VDC. V & A meters,https://rigpix.com/psu/psu.htm
+122,Astron,RM-20M-AP,Regulated,13.8 VDC,16,,Internally adjustable 11-15 VDC. Power poles. V & A meters,https://rigpix.com/psu/psu.htm
+123,Astron,RS-20S,Regulated,13.8 VDC,16,,Internally adjustable 11-15 VDC. Built-in speaker,https://rigpix.com/psu/psu.htm
+124,Astron,RS-35A,Regulated,13.8 VDC,25,,Internally adjustable 11-15 VDC,https://rigpix.com/psu/psu.htm
+125,Astron,RS-35M,Regulated,13.8 VDC,25,,Internally adjustable 11-15 VDC. V & A meters,https://rigpix.com/psu/psu.htm
+126,Astron,RM-35M-AP,Regulated,13.8 VDC,25,,Internally adjustable 11-15 VDC. Power poles. V & A meters,https://rigpix.com/psu/psu.htm
+127,Astron,RS-50A,Regulated,13.8 VDC,37,,Internally adjustable 11-15 VDC,https://rigpix.com/psu/psu.htm
+128,Astron,RS-50M,Regulated,13.8 VDC,37,,Internally adjustable 11-15 VDC. V & A meters,https://rigpix.com/psu/psu.htm
+129,Astron,RS-70A,Regulated,13.8 VDC,57,,Internally adjustable 11-15 VDC,https://rigpix.com/psu/psu.htm
+130,Astron,RS-70M,Regulated,13.8 VDC,57,,Internally adjustable 11-15 VDC. V & A meters,https://rigpix.com/psu/psu.htm
+131,Astron,SL-11R,Regulated,13.8 VDC,7,,Internally adjustable 11-15 VDC. Slim line,https://rigpix.com/psu/psu.htm
+132,Astron,SL-15R,Regulated,13.8 VDC,12,,Internally adjustable 11-15 VDC. Slim line,https://rigpix.com/psu/psu.htm
+133,Astron,SLS-15,Switch mode,28 VDC,12.5,,,https://rigpix.com/psu/psu.htm
+134,Astron,SLSRM-15,Switch mode,28 VDC,12.5,,Rack mount. Single or dual config,https://rigpix.com/psu/psu.htm
+135,Astron,SRM-10,Switch mode,13.8 VDC,7,,Rack mount. Single or dual config,https://rigpix.com/psu/psu.htm
+136,Astron,SRM-12,Switch mode,13.8 VDC,10,,Rack mount. Single or dual config,https://rigpix.com/psu/psu.htm
+137,Astron,SRM-18,Switch mode,13.8 VDC,15,,Rack mount. Single or dual config,https://rigpix.com/psu/psu.htm
+138,Astron,SRM-25,Switch mode,13.8 VDC,20,,Rack mount. Single or dual config,https://rigpix.com/psu/psu.htm
+139,Astron,SRM-30,Switch mode,13.8 VDC,25,,Rack mount. Single or dual config,https://rigpix.com/psu/psu.htm
+140,Astron,SRM-50,Switch mode,13.8 VDC,40,,Rack mount. Single or dual config,https://rigpix.com/psu/psu.htm
+141,Astron,SS-10,Switch mode,13.8 VDC,7,,,https://rigpix.com/psu/psu.htm
+142,Astron,SS-12,Switch mode,13.8 VDC,10,,,https://rigpix.com/psu/psu.htm
+143,Astron,SS-18,Switch mode,13.8 VDC,15,,,https://rigpix.com/psu/psu.htm
+144,Astron,SS-25-AP,Switch mode,13.8 VDC,20,,USB ports. Power Poles,https://rigpix.com/psu/psu.htm
+145,Astron,SS-25M-AP,Switch mode,13.8 VDC,20,,Digital A & V meters. USB ports. Power Poles,https://rigpix.com/psu/psu.htm
+146,Astron,SS-30-AP,Switch mode,13.8 VDC,25,,USB ports. Power Poles,https://rigpix.com/psu/psu.htm
+147,Astron,SS-30M-AP,Switch mode,13.8 VDC,25,,Digital A & V meters. USB ports. Power Poles,https://rigpix.com/psu/psu.htm
+148,Astron,SS-50-AP,Switch mode,13.8 VDC,40,,USB ports. Power Poles,https://rigpix.com/psu/psu.htm
+149,Astron,SS-50M-AP,Switch mode,13.8 VDC,40,,Digital A & V meters. USB ports. Power Poles,https://rigpix.com/psu/psu.htm
+150,Astron,VLS-10M,Regulated,2.5-28 VDC,8,,A & V meters,https://rigpix.com/psu/psu.htm
+151,Astron,VLS-25M,Regulated,2.5-28 VDC,18,,A & V meters,https://rigpix.com/psu/psu.htm
+152,Astron,VLS-35M,Regulated,2.5-28 VDC,27,,A & V meters,https://rigpix.com/psu/psu.htm
+153,Astron,VRM-35M,Regulated,2-15 VDC,25,,V & A meters,https://rigpix.com/psu/psu.htm
+154,Astron,VRM-50M,Regulated,2-15 VDC,37,,V & A meters,https://rigpix.com/psu/psu.htm
+155,Astron,VS-12M,Regulated,2-15 VDC,9,,V & A meters,https://rigpix.com/psu/psu.htm
+156,Astron,VS-20M,Regulated,2-15 VDC,16,,V & A meters,https://rigpix.com/psu/psu.htm
+157,Astron,VS-35M,Regulated,2-15 VDC,25,,V & A meters,https://rigpix.com/psu/psu.htm
+158,Astron,VS-35M-AP,Regulated,2-15 VDC,25,,V & A meters. Power poles,https://rigpix.com/psu/psu.htm
+159,Astron,VS-50M,Regulated,2-15 VDC,37,,V & A meters,https://rigpix.com/psu/psu.htm
+160,Astron,VS-50M-AP,Regulated,2-15 VDC,37,,V & A meters. Power poles,https://rigpix.com/psu/psu.htm
+161,Astron,VS-70M-AP,Regulated,2-15 VDC,57,,V & A meters. Power poles,https://rigpix.com/psu/psu.htm
+162,Daiwa,PS-33XM,Regulated,1-15 VDC,24,,V/A meter,https://rigpix.com/psu/daiwa_ps33xm.htm
+163,Daiwa,PS-33XMII,Regulated,1-15 VDC,24,,V/A meter,https://rigpix.com/psu/daiwa_ps33xmii.htm
+164,Daiwa,PS-43,Regulated,13.8 VDC,4,,,https://rigpix.com/psu/daiwa_ps43.htm
+165,Daiwa,PS-50XM,Regulated,9-15 VDC,5,,V/A meter,https://rigpix.com/psu/daiwa_ps50xm.htm
+166,Daiwa,PS-52a,Regulated,13.85 VDC,5,,Dual output,https://rigpix.com/psu/daiwa_ps52a.htm
+167,Daiwa,PS-55T,Regulated,13.8 VDC,4.2,,,https://rigpix.com/psu/daiwa_ps55t.htm
+168,Daiwa,PS-55TM,Regulated,9-15 VDC,4.2,,V/A meter,https://rigpix.com/psu/daiwa_ps55tm.htm
+169,Daiwa,PS-60,Regulated,13.8 VDC,4.6,,,https://rigpix.com/psu/daiwa_ps60.htm
+170,Daiwa,PS-80M,Regulated,3-15 VDC,6,,V/A meter,https://rigpix.com/psu/daiwa_ps80m.htm
+171,Daiwa,PS-120,Regulated,13.8 VDC,10,,,https://rigpix.com/psu/daiwa_ps120.htm
+172,Daiwa,PS-120M,Regulated,3-15 VDC,10,,V/A meter,https://rigpix.com/psu/daiwa_ps120m.htm
+173,Daiwa,PS-120MIIa,Regulated,3-15 VDC,10,,V/A meter,https://rigpix.com/psu/daiwa_ps120miia.htm
+174,Daiwa,PS-120XM,Regulated,1-15 VDC,10,,V/A meter.,https://rigpix.com/psu/daiwa_ps120xm.htm
+175,Daiwa,PS-140,Regulated,13.8 VDC,12,,,https://rigpix.com/psu/daiwa_ps140.htm
+176,Daiwa,PS-140II,Regulated,13.8 VDC,12,,,https://rigpix.com/psu/daiwa_ps140ii.htm
+177,Daiwa,PS-140IIa,Regulated,13.8 VDC,12,,,https://rigpix.com/psu/daiwa_ps140iia.htm
+178,Daiwa,PS-300,Regulated,9-15 VDC,30,,V/A meter,https://rigpix.com/psu/daiwa_ps300.htm
+179,Daiwa,PS-300XII,Regulated,1-15 VDC,32,,,https://rigpix.com/psu/daiwa_ps300xii.htm
+180,Daiwa,PS-304,Regulated,1-15 VDC,24,,V/A meter,https://rigpix.com/psu/daiwa_ps304.htm
+181,Daiwa,PS-304II,Regulated,1-15 VDC,24,,V/A meter,https://rigpix.com/psu/daiwa_ps304ii.htm
+182,Daiwa,PS-310MD,Regulated,13.8 VDC and 1-15 VDC,31,,V/A meters,https://rigpix.com/psu/daiwa_ps310md.htm
+183,Daiwa,PS-313,Regulated,1-15 VDC,30,,V/A meter,https://rigpix.com/psu/daiwa_ps313.htm
+184,Daiwa,PS-313II,Regulated,1-15 VDC,30,,V/A meter,https://rigpix.com/psu/daiwa_ps313ii.htm
+185,Daiwa,PS-560MD,Regulated,13.8 VDC and 1-15 VDC,44,,V/A meters,https://rigpix.com/psu/daiwa_ps560md.htm
+186,Daiwa,PS-560W,Regulated,1-15 VDC,56,,,https://rigpix.com/psu/daiwa_ps560w.htm
+187,Daiwa,PS-600,Regulated,1-15 VDC,50,1993,V/A meter,https://rigpix.com/psu/daiwa_ps600.htm
+188,Daiwa,PS-3000R,Regulated,1-15 VDC,31,,,https://rigpix.com/psu/daiwa_ps3000r.htm
+189,Daiwa,SS-330W,Switch mode,5-15 VDC,30,,V/A meters,https://rigpix.com/psu/daiwa_ss330w.htm
+190,Daiwa,SS-505,Switch mode,5-15 VDC,50,,V/A meter,https://rigpix.com/psu/daiwa_ss505.htm
+191,Diamond,GSV1200,Regulated,1-15 VDC,12,,,https://rigpix.com/psu/diamond_gsv1200.htm
+192,Diamond,GSV3000,Regulated,1-15 VDC,30,,,https://rigpix.com/psu/diamond_gsv3000.htm
+193,Diamond,GSV3000 CE,Regulated,1-15 VDC,25,,European CE version,https://rigpix.com/psu/diamond_gsv3000ce.htm
+194,Diamond,GZV2500,Switch mode,5-15 VDC,25,,,https://rigpix.com/psu/diamond_gzv2500.htm
+195,Diamond,GZV4000,Switch mode,5-15 VDC,40,,,https://rigpix.com/psu/diamond_gzv4000.htm
+196,Diamond,GZV6000,Switch mode,1-15 VDC,60,2004,,https://rigpix.com/psu/diamond_gzv6000.htm
+197,Mercury,CB-R5 (650.656),Switch mode,13.8 VDC,5,,,https://rigpix.com/psu/mercury_650656.htm
+198,Mercury,CB-R15 (650.659),Switch mode,13.8 VDC,15,,,https://rigpix.com/psu/mercury_650659.htm
+199,Mercury,CB-R20 (650.661),Switch mode,13.8 VDC,20,,,https://rigpix.com/psu/mercury_650661.htm
+200,Mercury,CB-R30 (650.662),Switch mode,13.8 VDC,30,,,https://rigpix.com/psu/mercury_650662.htm
+201,Mercury,CB-R40 (650.664),Switch mode,13.8 VDC,40,,,https://rigpix.com/psu/mercury_650664.htm
+202,Mercury,RPS-V40 (650.673),Regulated,0-20 VDC,2,,,https://rigpix.com/psu/mercury_rpsv40.htm
+203,MFJ Enterprises,MFJ-4230MVP,Switch mode,4-16 VDC,25,2011,,https://rigpix.com/psu/mfj_4230mvp.htm
+204,MFJ Enterprises,MFJ-4275MV,Switch mode,4-16 VDC,75,2016,,https://rigpix.com/psu/mfj_4275mv.htm
+205,MFJ by Pihernz,PC-103,Switch mode,0-30 VDC,10,2026,,https://rigpix.com/psu/mfj_pc103.htm
+206,MFJ by Pihernz,PC-205,Switch mode,0-15 VDC,20,2026,,https://rigpix.com/psu/mfj_pc205.htm
+207,MFJ by Pihernz,PC-305,Switch mode,0-15 VDC,30,2026,,https://rigpix.com/psu/mfj_pc305.htm
+208,MFJ by Pihernz,PC-405,Switch mode,0-15 VDC,40,2026,,https://rigpix.com/psu/mfj_pc405.htm
+209,Powerwerx,SPS-30DM,Switch mode,14.1 or 5-16 VDC,25,,,https://rigpix.com/psu/powerwerx_sps30dm.htm
+210,Powerwerx,SS-30DV,Switch mode,14.1 VDC,25,,,https://rigpix.com/psu/powerwerx_ss30dv.htm
+211,RigExpert,Shackmaster Power 500,Switch mode,13.8 VDC,36,2023,Touch screen,https://rigpix.com/psu/rigexpert_shackmasterpower500.htm
+212,RigExpert,Shackmaster Power 600,Switch mode,11-15 VDC,40,2024,Touch screen,https://rigpix.com/psu/rigexpert_shackmasterpower600.htm
+213,Samlex,SEC 1212,Switch mode,13.8 VDC,12,,,https://rigpix.com/psu/psu.htm
+214,Samlex,SEC 1212CE,Switch mode,13.8 VDC,12,,,https://rigpix.com/psu/psu.htm
+215,Samlex,SEC 1223,Switch mode,13.8 VDC,23,,,https://rigpix.com/psu/samlex_sec1223.htm
+216,Samlex,SEC 1223BBM,Switch mode,13.8 VDC,23,,Battery backup circuit,https://rigpix.com/psu/psu.htm
+217,Samlex,SEC 1223BBM-CE,Switch mode,13.8 VDC,23,,Battery backup circuit,https://rigpix.com/psu/psu.htm
+218,Samlex,SEC 1223CE,Switch mode,13.8 VDC,23,,,https://rigpix.com/psu/psu.htm
+219,Samlex,SEC 1235,Switch mode,13.8 VDC,35,,,https://rigpix.com/psu/psu.htm
+220,Samlex,SEC 1235M,Switch mode,13.8 VDC,35,,V/A meters,https://rigpix.com/psu/samlex_sec1235m.htm

@@ -1,0 +1,21 @@
+id,make,model,kind,note,source_url
+0,Tigertronics,SignaLink USB,soundcard interface,,https://www.tigertronics.com/slusbmain.htm
+1,Digirig,Digirig Mobile,soundcard + CAT interface,,https://digirig.net/
+2,Digirig,Digirig Lite,soundcard interface,,https://digirig.net/
+3,West Mountain Radio,RIGblaster Advantage,soundcard interface,,https://www.westmountainradio.com/
+4,West Mountain Radio,RIGblaster nomic,soundcard interface,,https://www.westmountainradio.com/
+5,MFJ,MFJ-1204,soundcard interface,,https://www.mfjenterprises.com/
+6,microHAM,USB Interface III,soundcard + CAT interface,,https://www.microham.com/
+7,Yaesu,SCU-17,USB interface,CAT and audio for FT-DX/FT-991 class rigs,https://www.yaesu.com/
+8,Icom,CT-17,CI-V level converter,,https://www.icomamerica.com/
+9,NW Digital Radio,DRAWS HAT,Raspberry Pi radio HAT,,https://nw-digital-radio.com/
+10,Mobilinkd,TNC4,Bluetooth TNC,,https://www.mobilinkd.com/
+11,Kantronics,KPC-3+,TNC,,https://www.kantronics.com/
+12,Byonics,TinyTrak4,APRS tracker/TNC,,https://www.byonics.com/
+13,K1EL,WinKeyer USB,CW keyer,,https://www.k1el.com/
+14,SCS,PTC-IIIusb,PACTOR modem,,https://www.p4dragon.com/
+15,SCS,P4dragon DR-7800,PACTOR modem,,https://www.p4dragon.com/
+16,RigExpert,TI-8000,USB interface,,https://rigexpert.com/
+17,RigExpert,AA-35 ZOOM,antenna analyzer,,https://rigexpert.com/
+18,NanoVNA,NanoVNA-H4,vector network analyzer,,https://nanovna.com/
+19,AIOC,All-In-One-Cable,USB audio/serial cable,,https://github.com/skuep/AIOC

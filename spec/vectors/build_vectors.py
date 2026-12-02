@@ -225,6 +225,20 @@ def add(name, blob, note, roundtrip=True):
     })
 
 
+def _equip():
+    from scribe import equip as E
+    d = E.load()
+    b = Builder(120, 48, bg="white")
+    b.text(4, 12, "K4MBD", size=10, tcolor="black", width=1)
+    doc = b.build()
+    eq = E.Equip([E.ref("rig", d.find("rig", "Icom IC-7300"), {"power_w": 100, "role": 0}),
+                  E.ref("antenna", d.find("antenna", "Yagi-Uda"), {"elements": 3, "height_dm": 120}),
+                  E.ref("feedline", d.find("feedline", "LMR-400"), {"length_dm": 300})],
+                 box=(4, 20, 112, 24))
+    doc.append(E.chunk(eq))
+    return doc
+
+
 def build():
     add("rect", _file(_rect()), "File magic, header, one filled rectangle.")
     add("nibble_polyline", _file(_nibble()), "A short polyline. Deltas that fit in -8..7 are nibble-packed.")
@@ -266,6 +280,10 @@ def build():
     add("caps_advisory", _caps_advisory(), "Capability bits 8192 (dimensions) and 16384 (refs) set on purpose (`advisory_caps`). A receiver that follows SPEC 3.1.1 accepts it; "
         "the default encoder leaves both out. `scribe.format.set_caps` removes them.")
     add("caps_unknown_optional", _caps_unknown_optional(), "Capability bit 20 (not assigned). Under SPEC 3.1.1 it is in the ignorable class: the decoder renders and notes it, even under policy reject.")
+    add("equipment_list", _file(_equip()),
+        "Equipment dictionary list (SPEC section 29): an ignorable x chunk with ext id 65 after the drawing, three items with a layout box. "
+        "The chunk is not in caps unless advisory caps are requested. Expected lines: `Icom IC-7300, 100 W, main`, "
+        "`Yagi-Uda, 3-el, 12 m high`, `LMR-400, 30 m`. A receiver without the extension skips the chunk and draws the picture.")
     return CASES
 
 

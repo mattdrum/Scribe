@@ -43,6 +43,7 @@ from scribe.stdlib import STDLIB_IDS as SYM  # noqa: E402
 from scribe.svgio import to_svg  # noqa: E402
 
 import antennas  # noqa: E402
+import equipment_samples as EQS  # noqa: E402
 import samples_gen as SG  # noqa: E402
 import previews as PV  # noqa: E402
 from hero_md import hero_markdown  # noqa: E402
@@ -778,6 +779,11 @@ def model_yagi():
     return antennas.yagi("3d")
 
 
+def model_tower_equip():
+    """The ROHN 25G model with PARAM 26: the dimensions table names the model from the equipment dictionary."""
+    return antennas.tower("3d", link=True)
+
+
 def model_ground_plane():
     """2 m quarter-wave ground plane, dimensioned (NEC2-checked)."""
     return antennas.ground_plane("3d")
@@ -1179,6 +1185,8 @@ CATALOG = [
     ("ics213", ics213, "still", "ICS-213 general message"),
     ("ics205", ics205, "still", "ICS-205 radio plan"),
     ("ics214", ics214, "still", "ICS-214 activity log"),
+    ("station_card", EQS.station_card, "still", "Station card with a 15-item equipment list (dictionary codes) and QSOs"),
+    ("fieldday_setup", EQS.fieldday_setup, "still", "Field Day plan: three stations, each an equipment list from the dictionary"),
     ("weather_map", weather_map, "still", "Southeast surface sketch and an APRS weather record"),
     ("skywarn", skywarn, "still", "SKYWARN spotter card"),
     ("net_roster", net_roster, "still", "Net check-in roster"),
@@ -1210,6 +1218,7 @@ CATALOG = [
     ("map_aeqd", map_aeqd, "still", "Azimuthal equidistant centred on EM86"),
     ("model_tree", model_tree, "anim", "Rotating lathed tree"),
     ("model_tower", model_tower, "anim", "ROHN 25G tower, 4 x 10 ft, dimensioned"),
+    ("model_tower_equip", model_tower_equip, "anim", "ROHN 25G tower whose Model row is an equipment-dictionary code (PARAM 26)"),
     ("model_yagi", model_yagi, "anim", "DK7ZB 3-element 2 m Yagi, dimensioned"),
     ("model_ground_plane", model_ground_plane, "anim", "2 m ground-plane vertical, dimensioned"),
     ("model_satellite", model_satellite, "anim", "Satellite body and panels"),

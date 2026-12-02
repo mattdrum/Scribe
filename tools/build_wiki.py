@@ -66,6 +66,7 @@ PAGES = {
         ("spec/scribe-1.0.md", "26. "),
         ("spec/registry.md", None),
     ],
+    "Equipment-Dictionary": [("spec/scribe-1.0.md", "29. ")],
     "Transport": [("spec/transport.md", None)],
     "References-and-Threads": [("spec/scribe-1.0.md", "28. ")],
     "QUILL-HF": [("spec/quill.md", "HF")],
@@ -141,11 +142,37 @@ SEE = {
     "Mismatch-Policy": ["File-Format", "Security", "Getting-Started", "References-and-Threads"],
     "Security": ["Mismatch-Policy", "Registry"],
     "Registry": ["File-Format", "Security"],
+    "Equipment-Dictionary": ["3D", "Mismatch-Policy", "Registry", "Samples-Gallery"],
     "Transport": ["File-Format", "References-and-Threads", "QUILL-HF", "QUILL-V"],
     "References-and-Threads": ["Transport", "File-Format", "Mismatch-Policy", "Samples-Gallery"],
     "QUILL-HF": ["QUILL-V", "Transport", "Security"],
     "QUILL-V": ["QUILL-HF", "Transport"],
 }
+
+
+def _equip_examples():
+    """Wiki block for the equipment dictionary: sample pictures, the byte-savings table, where the data lives."""
+    g = RAW + "/samples/gallery"
+    sav = (ROOT / "spec/equipment/SAVINGS.md").read_text().split("\n", 2)[2].strip()
+    stats = (ROOT / "spec/equipment/STATS.md").read_text()
+    total = re.search(r"\| \*\*total\*\* \| \| \*\*(\d+)\*\*", stats).group(1)
+    return "\n".join([
+        "### Examples", "",
+        "The equipment on these cards is illustrative. The names and specifications are not in the files: each line is a "
+        "dictionary code plus a few attributes, and the viewer expands it from its own copy.", "",
+        f"![station_card]({g}/station_card/station_card.png)", "",
+        "**station_card**: a station card with a 15-item equipment list (an `x` chunk, ext 65) beside a QSO table.", "",
+        f"![fieldday_setup]({g}/fieldday_setup/fieldday_setup.png)", "",
+        "**fieldday_setup**: three stations, each its own list with a title and a layout box.", "",
+        f"![model_tower_equip]({g}/model_tower_equip/model_tower_equip.png)", "",
+        "**model_tower_equip**: the dimensioned ROHN 25G tower. Its `Model` row is PARAM key 26, a dictionary code that the viewer prints as the entry name.", "",
+        "### Byte savings", "", sav, "",
+        "### The data", "",
+        f"The dictionary has {total} entries in 13 categories (about 835 of them rigs). Files, in the repository under `spec/equipment/`: "
+        "`equipment-dict-v1.json` (the bundle for editors and viewers), `equipment-dict-v1.sbeq` (compact binary), the `*.csv` sources, "
+        "`SOURCES.md`, `STATS.md`, `SAVINGS.md`, `VECTORS.md` and `vectors.json`. "
+        "The reference API is `scribe/scribe/equip.py`: `load()`, `Dictionary.find / search / best`, `suggest()`, `encode / decode`, "
+        "`chunk / from_chunk`, `lines()`, `to_binary / from_binary`.", ""])
 
 
 def _gallery_blurbs():
@@ -317,6 +344,7 @@ A receiver that lacks a library, a dictionary, a map layer or a newer grammar st
 - [[Animation]]
 - [[3D]]
 - [[Libraries]]
+- [[Equipment-Dictionary]]
 - [[Transport]]
 - [[References-and-Threads]]
 - [[QUILL-HF]]
@@ -341,7 +369,7 @@ The aerial imagery under the hero map and in the gallery maps comes from the rec
 def _sidebar():
     names = [
         "Home", "Getting-Started", "File-Format", "Opcodes", "Records", "Maps",
-        "Schematics", "Audio", "Animation", "3D", "Libraries", "Transport", "References-and-Threads", "QUILL-HF", "QUILL-V",
+        "Schematics", "Audio", "Animation", "3D", "Libraries", "Equipment-Dictionary", "Transport", "References-and-Threads", "QUILL-HF", "QUILL-V",
         "Mismatch-Policy", "Security", "Registry", "Samples-Gallery", "FAQ", "Glossary",
     ]
     return "\n".join(f"[[{n}]]" for n in names) + "\n"
@@ -428,6 +456,8 @@ def main():
             chunks.append(_examples(**EXAMPLES[name]).strip())
         if name == "3D":
             chunks.append(_dims_examples().strip())
+        if name == "Equipment-Dictionary":
+            chunks.append(_equip_examples().strip())
         if name == "References-and-Threads":
             chunks.append("## Samples\n\n" + _refs_samples("###").split("\n", 2)[2].lstrip())
         if name == "Mismatch-Policy":

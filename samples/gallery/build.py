@@ -22,15 +22,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scribe"))
+sys.path.insert(0, str(ROOT / "tools"))
 
 import brotli  # noqa: E402
 from PIL import Image  # noqa: E402
 
 from scribe import records as RC  # noqa: E402
 from scribe.asm import disassemble  # noqa: E402
-from scribe.audio import render_audio, write_wav  # noqa: E402
+from scribe.audio import SR as SAMPLE_RATE, render_audio, write_wav  # noqa: E402
 from scribe.builder import Builder  # noqa: E402
 from scribe.format import Chunk, Doc, compute_caps, decode, encode, frame_chunk  # noqa: E402
+from scribe import maps  # noqa: E402
 from scribe.maps import MapBuilder  # noqa: E402
 from scribe.render import render_png, surface_to_pil  # noqa: E402
 from scribe.schematic import schem_op  # noqa: E402
@@ -41,8 +43,22 @@ from scribe.stdlib import STDLIB_IDS as SYM  # noqa: E402
 from scribe.svgio import to_svg  # noqa: E402
 
 import samples_gen as SG  # noqa: E402
+import previews as PV  # noqa: E402
+from hero_md import hero_markdown  # noqa: E402
+import os  # noqa: E402
+from scribe import tiles  # noqa: E402
 
 OUT = Path(__file__).resolve().parent
+
+# Raster basemaps are receiver-side (scribe/tiles.py): MAPVIEW says "basemap 1", the receiver fetches and caches
+# tiles and draws the credit on the picture. Nothing from the tile service is in the .sbrd bytes.
+# SCRIBE_TILES=offline rebuilds from the local tile cache only (uncached tiles fall back to placeholders).
+MAP_SOURCE = {
+    "map_sar": "usgs-topo", "map_ares": "usgs-topo", "map_repeater": "usgs-topo", "map_rover": "usgs-topo",
+    "map_hike": "usgs-imagery", "map_fieldday": "usgs-imagery",
+    "weather_map": "usgs-topo", "sat_pass": "usgs-topo",
+}
+tiles.configure(online=os.environ.get("SCRIBE_TILES", "").lower() != "offline")
 HOME = (36.1917, -82.7000)  # Chuckey, TN, grid EM86pe
 CALL = "K4MBD"
 RAW = "https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery"
@@ -228,7 +244,7 @@ def weather_map():
     b = _paper(640, 420, "SE US SURFACE  2026-12-02 18Z", "sketch")
     m = MapBuilder(b)
     b.cur.add("PUSH")
-    m.view(16, 44, 440, 340, (42.0, -92.0, 28.0, -75.0), proj="mercator", basemap="land", graticule=True)
+    m.view(16, 44, 440, 340, (42.0, -92.0, 28.0, -75.0), proj="mercator", basemap="osm", graticule=True)
     m.opt(units="mi", coord="DD")
     # a cold-front sketch, not a forecast product
     front = [(40.5, -88.0), (38.2, -86.5), (36.0, -84.0), (34.2, -81.5), (32.5, -79.5)]
@@ -240,9 +256,9 @@ def weather_map():
     m.north("tr", 28)
     b.cur.add("POP")
     b.text(470, 70, "Illustration only.", size=12, font=1, tcolor="#1d3557", width=1)
-    b.text(470, 96, "Front and the EM86", size=11, width=1)
-    b.text(470, 114, "marker are authored", size=11, width=1)
-    b.text(470, 132, "points, not a model.", size=11, width=1)
+    b.text(470, 96, "Front and the EM86", size=9, width=1)
+    b.text(470, 112, "marker are authored", size=9, width=1)
+    b.text(470, 128, "points, not a model.", size=9, width=1)
     b.record("APRS", RC.e5(HOME[0]), RC.e5(HOME[1]), ord("/"), ord("_"),
              RC.kv(RC.APRSX, TEMP=46, WIND_DIR=310, WIND=12, GUST=20, BARO=10092, HUM=78,
                    COMMENT="Chuckey", SRC=CALL))
@@ -322,7 +338,7 @@ def sat_pass():
     l2 = l2[:68] + str(RC._cks(l2))
     b = _paper(640, 400, "ISS PASS  ground track from EM86", "SGP4")
     m = MapBuilder(b)
-    m.view(16, 44, 608, 300, (70, -130, 10, -40), proj="equirect", basemap="land", graticule=True)
+    m.view(16, 44, 608, 300, (70, -130, 10, -40), proj="equirect", basemap="osm", graticule=True)
     b.record(*RC.tle_pack(name, l1, l2))
     # 2026-12-01 12:00 UTC, 90 minutes, one-minute steps
     start = int(dt.datetime(2026, 12, 1, 12, 0, tzinfo=dt.timezone.utc).timestamp() // 60)
@@ -602,7 +618,7 @@ def schem_pcb():
 def _local_map(title, bounds, draw):
     b = _paper(640, 460, title, "EM86")
     m = MapBuilder(b)
-    m.view(16, 44, 608, 360, bounds, proj="mercator", basemap="none", graticule=True)
+    m.view(16, 44, 608, 360, bounds, proj="mercator", basemap="osm", graticule=True)
     m.opt(avoid_collisions=True, units="km", coord="DDM")
     draw(b, m)
     m.scale("bl")
@@ -673,7 +689,7 @@ def map_hike():
     lo = [p[1] for p in pts]
     b.cur.add("PUSH")
     m.view(16, 44, 608, 250, (max(la) + 0.01, min(lo) - 0.01, min(la) - 0.01, max(lo) + 0.01),
-           proj="mercator", basemap="none", graticule=True)
+           proj="mercator", basemap="osm", graticule=True)
     m.opt(units="km")
     tid = m.track(pts, "hike")
     b.style(stroke="#1d4e89", width=2, fill=None)
@@ -701,7 +717,7 @@ def map_fieldday():
         m.declination("br", 64, date="2026-06-27")
     b = _paper(640, 460, "FIELD DAY SITE", "June")
     m = MapBuilder(b)
-    m.view(16, 44, 608, 360, (36.22, -82.74, 36.18, -82.68), proj="equirect", basemap="none", graticule=True)
+    m.view(16, 44, 608, 360, (36.22, -82.74, 36.18, -82.68), proj="equirect", basemap="osm", graticule=True)
     m.opt(units="km", coord="DMS", date="2026-06-27")
     draw(b, m)
     m.scale("bl")
@@ -1048,6 +1064,132 @@ def as_file_bytes(doc, prefix):
     return FILE_MAGIC + prefix + extra
 
 
+# ---------------------------------------------------------------- README hero
+HERO_W, HERO_H = 800, 480
+HERO_SCALE = 2          # 1600 x 960 PNG
+
+
+def hero_scene():
+    """One scene that shows what SCRIBE encodes: gradients, splines, text, symbols, a schematic, a map with
+    receiver-side contours and imagery, a chart and a table. Nothing here is raster; the map imagery is drawn
+    by the receiver from its own basemap and is not in the bytes."""
+    W, H = HERO_W, HERO_H
+    b = Builder(W, H)
+    bg = b.lingrad(0, 0, W, H, [(0, "#071a4a"), (0.55, "#3b2a7a"), (1, "#7a2f7f")])
+    glow = b.radgrad(700, 60, 260, [(0, "#ffffff44"), (1, "#ffffff00")])
+    callg = b.lingrad(0, 30, 0, 100, [(0, "#ffd23f"), (1, "#ff6b35")])
+    b.rect(0, 0, W, H, fill=bg, stroke=None)
+    b.circle(700, 60, 260, fill=glow, stroke=None)
+    # flowing ribbons: Catmull-Rom splines
+    for i, (col, w_, y0) in enumerate((("#3ec1d3", 3, 100), ("#3ec1d388", 2, 108), ("#ffd23f66", 2, 92))):
+        pts = [(0, y0 + 6 * i), (110, y0 - 22 + 4 * i), (230, y0 + 18), (360, y0 - 14 - 3 * i),
+               (500, y0 + 16), (650, y0 - 18), (800, y0 + 6)]
+        b.path(pts[0][0], pts[0][1], stroke=col, width=w_, fill=None).catmull(pts[1:]).end(fill=False)
+    b.use(SYM["globe"], 752, 50, 1.4)
+    b.use(SYM["tower"], 770, 108, 0.7)
+    b.text(22, 76, CALL, size=48, font=1, tcolor="#00000066", width=8)
+    b.text(19, 73, CALL, size=48, font=1, tcolor=callg, width=6)
+    b.text(256, 36, "SCRIBE", size=14, font=1, tcolor="white", width=2)
+    b.text(256, 58, "Matthew  *  Chuckey, TN  *  EM86", size=14, tcolor="white", width=2)
+    b.text(256, 78, "FT8  14.074 MHz  2026-12-02 1432 UTC", size=11, tcolor="#ffd23f", width=1)
+
+    # --- map: receiver-side imagery + contours under a route, rings and symbols
+    mx, my, mw, mh = 16, 118, 392, 300
+    b.rect(mx - 3, my - 3, mw + 6, mh + 6, r=6, fill="#ffffffee", stroke=None)
+    m = MapBuilder(b)
+    b.cur.add("PUSH")            # a MAPVIEW clips everything after it, so keep the map in its own group
+    la0, lo0, la1, lo1 = maps.mercator_bounds(36.207, -82.69, 6.0, mw, mh)
+    m.view(mx, my, mw, mh, bounds=(la0, lo0, la1, lo1), proj="mercator", basemap="osm")
+    m.opt(units="km", coord="DDM")
+    m.layer("contours", interval_m=20, labels=False)
+    wp = [("EM86", HOME[0], HOME[1], "star"), ("ridge", 36.222, -82.684, "flag"), ("camp", 36.207, -82.672, "tent")]
+    ids = [m.waypoint(la, lo, n, sym=s) for n, la, lo, s in wp]
+    rid = m.route(ids, "hike")
+    b.style(stroke="#ff3b30", width=3, fill=None, size=8, tcolor="#ffffff")
+    m.draw_route(rid, dist=True, brg=False, arrows=True, total=False)
+    b.style(stroke="#ffd23f", width=1, dash=(5, 4), size=8, tcolor="#ffffff", fill=0)
+    m.rings(*HOME, 2, 2, unit="km", labels=True)
+    b.style(dash=(), tcolor="#ffffff", size=9)
+    m.draw_waypoints(0, name=True, size=14)
+    m.scale("bl")
+    m.north("tr", 26)
+    b.cur.add("POP")
+
+    # --- schematic: crystal radio on paper
+    px, py, pw, ph = 424, 118, 360, 122
+    b.rect(px, py, pw, ph, r=6, fill="#fffdf8", stroke=None)
+    s = Schematic(origin=(px + 6, py + 20), step=6, rkm=True, hops=True)
+    A, Wr = s.add, s.wire
+    b.style(fill=0, stroke="#1a1a1a", width=1, tcolor="#1a1a1a", dash=())
+    A("antenna", 4, 4, "ANT")
+    A("capacitor", 14, 4, "C1", value="100p")
+    A("inductor", 24, 8, "L1", rot=1, value="220u")
+    A("varcap", 32, 8, "C2", rot=1, value="365p")
+    A("ground", 24, 14, "G1")
+    A("ground", 32, 14, "G2")
+    A("diode", 42, 4, "D1", value="1N34A")
+    A("earphone", 54, 4, "J1")
+    A("ground", 54, 10, "G3")
+    Wr("ANT.1", "C1.1")
+    Wr("C1.2", (24, 4), "L1.1")
+    Wr("L1.1", "C2.1")
+    Wr("C2.1", "D1.A")
+    Wr("L1.2", "G1.1")
+    Wr("C2.2", "G2.1")
+    Wr("D1.K", "J1.1")
+    Wr("J1.2", "G3.1")
+    b.cur.ops.append(schem_op(s, nets=False, wires=True))
+    b.text(px + 10, py + 16, "CRYSTAL RADIO", size=9, font=1, tcolor="#1d3557", width=1)
+
+    # --- chart: illustrative MUF curve
+    cx, cy, cw, ch = 424, 250, 360, 92
+    b.rect(cx, cy, cw, ch, r=6, fill="#fffdf8", stroke=None)
+    hours = list(range(0, 24, 2))
+    muf = [9, 8, 8, 10, 14, 18, 21, 22, 19, 16, 13, 11]
+    b.record("DATASET", 1, RC.kv(RC.DATA, TITLE="20 m MUF (illustration)", XLABEL="UTC hour", YLABEL="MHz",
+                                X0=0, DX=2, YEXP=0, UNIT="MHz"), [("MUF", muf)])
+    b.chart(cx + 34, cy + 20, cw - 50, ch - 46, 1, style="line", grid=True, stroke="#d62828", size=7, tcolor="#1a1a1a")
+
+    # --- QSO table
+    b.table(424, 352, [68, 90, 40, 58, 44, 36], 22,
+            [["TO RADIO", "DATE", "UTC", "MHz", "MODE", "RST"],
+             ["W1AW", "2026-12-02", "1432", "14.074", "FT8", "-06"]],
+            header=True, fill="#1d3557cc", stroke="white", width=1, tcolor="white", size=8)
+    b.text(W / 2, 458, "TNX FER QSO  -  73", size=18, align="c", font=9, tcolor="#ffd23f", width=2)
+    b.text(W - 10, H - 8, "SCRIBE", size=8, align="r", tcolor="#ffffffaa", width=1)
+    _meta(b, "SCRIBE hero: QSL card K4MBD", "Schematic, contour map, splines, chart and table in one stream.")
+    return b
+
+
+HERO_DIR = ROOT / "samples" / "hero"
+
+
+def build_hero():
+    """samples/hero/hero.sbrd, hero.png (1600 px wide), hero.asm, hero.hex. Returns the measured sizes."""
+    tiles.configure(source="usgs-imagery")
+    HERO_DIR.mkdir(parents=True, exist_ok=True)
+    doc = hero_scene().build()
+    raw = encode(doc, file=True)
+    decoded = decode(raw)
+    (HERO_DIR / "hero.sbrd").write_bytes(raw)
+    (HERO_DIR / "hero.asm").write_text(disassemble(raw))
+    png = HERO_DIR / "hero.png"
+    render_png(decoded, png, scale=HERO_SCALE)
+    Image.open(png).convert("RGB").save(png, optimize=True)
+    (HERO_DIR / "hero.hex").write_text(hexdump(raw))
+    return {"sbrd": len(raw), "stream": len(raw) - 8, "png": png.stat().st_size,
+            "px": Image.open(png).size}
+
+
+def hexdump(data, width=16):
+    out = []
+    for i in range(0, len(data), width):
+        chunk = data[i:i + width]
+        hx = " ".join(f"{c:02x}" for c in chunk)
+        out.append(f"{i:04x}  {hx:<{width * 3 - 1}}  {''.join(chr(c) if 32 <= c < 127 else '.' for c in chunk)}")
+    return "\n".join(out) + "\n"
+
+
 # ---------------------------------------------------------------- catalogue
 # name, factory, kind (still|anim|audio|both), blurb
 CATALOG = [
@@ -1165,7 +1307,16 @@ def _write_pair(name, doc, templates=None):
     return raw, decoded, png
 
 
+def blurbs_title(name):
+    for n, _f, _k, blurb in CATALOG:
+        if n == name:
+            return f"{name}: {blurb}"
+    return name
+
+
 def build_one(name, factory, kind):
+    if name in MAP_SOURCE:
+        tiles.configure(source=MAP_SOURCE[name])
     made = factory()
     templates = None
     extra = []
@@ -1200,10 +1351,29 @@ def build_one(name, factory, kind):
         seconds, fps = _timeline_seconds(decoded)
         _render_mp4(decoded, folder / f"{name}.mp4", min(seconds, 4.0), fps)
         extra.append("mp4")
+        # looping GIF: GitHub wiki and README markdown cannot play video, but they animate GIFs
+        frames, gif_bytes = PV.render_gif(
+            decoded, folder / f"{name}.gif", lambda t: surface_to_pil(render_png(decoded, t=t)))
+        extra.insert(0, "gif")
+        print(f"  gif {frames} frames {gif_bytes} B", flush=True)
     if kind in ("audio", "both"):
         y = render_audio(decoded)
         write_wav(folder / f"{name}.wav", y)
         extra.append("wav")
+        mp3_bytes = PV.write_mp3(folder / f"{name}.wav", folder / f"{name}.mp3")
+        if mp3_bytes:
+            PV.piano_roll(decoded, y, SAMPLE_RATE, folder / f"{name}_roll.png",
+                          blurbs_title(name), f"{name}.mp3")
+            extra.insert(0, "mp3")
+            from scribe.midi import export_mid_expanded
+            for c in decoded:
+                if c.type == "u":
+                    mid = export_mid_expanded(c.ops)
+                    if mid:
+                        (folder / f"{name}.mid").write_bytes(mid)
+                        extra.insert(1, "mid")
+                        break
+            print(f"  mp3 {mp3_bytes} B", flush=True)
     svg_n = _svg_brotli(decoded)
     return {
         "name": name,
@@ -1245,18 +1415,122 @@ def build_templates():
     return out
 
 
+ALSO_FILES = {
+    "gif": "{n}.gif", "mp4": "{n}.mp4", "wav": "{n}.wav",
+    "mp3": "{n}.mp3", "mid": "{n}.mid",
+}
+
+
+def _also_cell(row):
+    """Links to the extra files of a sample. MP3 links are absolute raw URLs so a browser plays them."""
+    n = row["name"]
+    out = []
+    for e in row["extra"]:
+        if e == "mp3":
+            out.append(f"[mp3]({RAW}/{n}/{n}.mp3)")
+        elif e in ALSO_FILES:
+            out.append(f"[{e}]({n}/{ALSO_FILES[e].format(n=n)})")
+        else:
+            out.append(e)
+    return ", ".join(out) or "—"
+
+
+def media_showcase(rows, blurbs, img_prefix, names=None, heading="###", columns=2):
+    """Markdown: animated GIFs in a table, then audio as piano-roll images that link to the MP3.
+
+    GitHub wiki and README markdown cannot play <video> or <audio>, so motion is a GIF and
+    sound is an image that links to the MP3's raw URL. `img_prefix` is the path from the
+    markdown file to samples/gallery/ (empty inside the gallery)."""
+    by = {r["name"]: r for r in rows}
+    anims = [r for r in rows if "gif" in r["extra"] and (names is None or r["name"] in names)]
+    audios = [r for r in rows if "mp3" in r["extra"] and (names is None or r["name"] in names)]
+    lines = []
+    if anims:
+        lines += [f"{heading} Animation (looping GIFs, rendered frame by frame by the SCRIBE renderer)", ""]
+        lines += ["| " + " | ".join([""] * columns) + " |", "|" + "---|" * columns]
+        cells = [f"![{r['name']}]({img_prefix}{r['name']}/{r['name']}.gif)<br>**{r['name']}**: {blurbs.get(r['name'], '')} ({r['sbrd']} B)"
+                 for r in anims]
+        for i in range(0, len(cells), columns):
+            chunk = cells[i:i + columns] + [""] * (columns - len(cells[i:i + columns]))
+            lines.append("| " + " | ".join(chunk) + " |")
+        lines.append("")
+    if audios:
+        lines += [f"{heading} Audio (click the picture to play the MP3)", "",
+                  "The receiver synthesizes these from a few bytes of notes; the MP3s are what that synthesizer",
+                  "produces. The `.mid` files are standard MIDI exports of the same notes.", ""]
+        for r in audios:
+            n = r["name"]
+            mid = f" · [MIDI]({img_prefix}{n}/{n}.mid)" if "mid" in r["extra"] else ""
+            lines += [f"[![{n}]({img_prefix}{n}/{n}_roll.png)]({RAW}/{n}/{n}.mp3)", "",
+                      f"**{n}**: {blurbs.get(n, '')} ({r['sbrd']} B). [Play MP3]({RAW}/{n}/{n}.mp3){mid}", ""]
+    return "\n".join(lines)
+
+
+SHOWCASE_START = "<!-- showcase:start (generated by samples/gallery/build.py) -->"
+SHOWCASE_END = "<!-- showcase:end -->"
+HERO_START = "<!-- hero:start (generated by samples/gallery/build.py) -->"
+HERO_END = "<!-- hero:end -->"
+CREDITS_START = "<!-- credits:start (from samples/gallery/CREDITS.md) -->"
+CREDITS_END = "<!-- credits:end -->"
+
+
+def update_top_readme(rows, blurbs):
+    """Refresh the showcase block in the repository README.md (between the markers)."""
+    path = ROOT / "README.md"
+    text = path.read_text()
+    body = media_showcase(rows, blurbs, "samples/gallery/",
+                          names={"model_tree", "anim_radar", "model_yagi", "audio_jingle", "audio_cw"},
+                          heading="###", columns=3)
+    block = "\n".join([
+        SHOWCASE_START, "## See it move, hear it", "",
+        "GitHub cannot play video or audio from a repository, so the animations are GIFs and each audio picture links to an MP3.",
+        "Every one is produced from a `.sbrd` file by the reference renderer and synthesizer. "
+        "The whole set is in the [sample gallery](samples/gallery/README.md) and the [wiki](https://github.com/mattdrum/Scribe/wiki/Samples-Gallery).",
+        "", body, SHOWCASE_END, ""])
+    if SHOWCASE_START in text:
+        head, rest = text.split(SHOWCASE_START, 1)
+        tail = rest.split(SHOWCASE_END, 1)[1].lstrip("\n")
+        text = head + block + "\n" + tail
+    else:
+        marker = "## Sizes (measured"
+        text = text.replace(marker, block + "\n" + marker, 1)
+    # hero image right under the title
+    hero = hero_markdown("")
+    if hero:
+        hblock = HERO_START + "\n" + hero + HERO_END + "\n"
+        if HERO_START in text:
+            head, rest = text.split(HERO_START, 1)
+            text = head + hblock + rest.split(HERO_END, 1)[1].lstrip("\n")
+        else:
+            text = text.replace("# SCRIBE\n\n", "# SCRIBE\n\n" + hblock + "\n", 1)
+    # imagery credits
+    credits = (OUT / "CREDITS.md").read_text().replace("(`scribe/tiles.py`)", "([`scribe/tiles.py`](scribe/scribe/tiles.py))")
+    cblock = CREDITS_START + "\n" + credits.rstrip("\n") + "\n" + CREDITS_END + "\n"
+    if CREDITS_START in text:
+        head, rest = text.split(CREDITS_START, 1)
+        text = head + cblock + rest.split(CREDITS_END, 1)[1].lstrip("\n")
+    else:
+        text = text.replace("## The mismatch policy", cblock + "\n## The mismatch policy", 1)
+    path.write_text(text)
+
+
 def write_readme(rows, blurbs):
     lines = [
         "# SCRIBE sample gallery",
         "",
         "Regenerated by `python samples/gallery/build.py`. Each directory holds the file-form",
         "`.sbrd`, the `.asm` listing, a PNG, and a short thumbnail. Animation samples also have",
-        "an `.mp4`. Audio samples also have a `.wav`.",
+        "a looping `.gif` (what the wiki and README show) and an `.mp4`. Audio samples also have a",
+        "`.wav`, an `.mp3`, a piano-roll or waveform `_roll.png`, and a `.mid` when the clip has notes.",
+        "GIFs need nothing beyond the renderer. MP3s need `ffmpeg` with libmp3lame.",
         "",
         "QSL cards use callsign **K4MBD**, name **Matthew**, Chuckey, Tennessee, grid **EM86**.",
         "Charts and the weather front are illustrations. The pie is drawn with `PIE` because",
         "the `CHART` opcode is line, bar or scatter. `winlink_fields` and `qsl_fields` are",
         "field-only messages; the PNG is what a receiver renders once it has cached the matching template.",
+        "",
+        media_showcase(rows, blurbs, "", heading="##"),
+        "## All samples",
         "",
         "Byte sizes are the file-form `.sbrd`, the rendered PNG, and (when export succeeds) the",
         "same picture as SVG compressed with brotli at quality 11. SVG export is one frame and",
@@ -1267,13 +1541,16 @@ def write_readme(rows, blurbs):
     ]
     for row in rows:
         svg = "—" if row["svg_brotli"] is None else str(row["svg_brotli"])
-        also = ", ".join(row["extra"]) or "—"
+        also = _also_cell(row)
         thumb = f"![]({row['name']}/thumb.png)"
         lines.append(f"| {thumb} [{row['name']}]({row['name']}/{row['name']}.png) | {row['sbrd']} | {row['png']} | {svg} | {also} | {blurbs.get(row['name'], '')} |")
     lines.append("")
-    lines.append(f"{len(rows)} samples.")
+    lines.append(f"{len(rows)} samples. Byte counts are the `.sbrd` stream only. The map PNGs include receiver-side imagery that is not in those bytes, and the SVG+brotli column is the vectors alone.")
+    lines.append("")
+    lines.append((OUT / "CREDITS.md").read_text().rstrip("\n"))
     lines.append("")
     (OUT / "README.md").write_text("\n".join(lines))
+    update_top_readme(rows, blurbs)
 
 
 def main():
@@ -1292,6 +1569,9 @@ def main():
             continue
         print(name, flush=True)
         rows.append(build_one(name, factory, kind))
+    if not only or "hero" in only:
+        info = build_hero()
+        print(f"hero {info}", flush=True)
     if not only:
         write_readme(rows, blurbs)
     print(f"wrote {len(rows)} samples", flush=True)

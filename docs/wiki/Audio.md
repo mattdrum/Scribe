@@ -1,6 +1,6 @@
 # Audio
 
-Part of the [[Home|SCRIBE 1.0 draft]]. [[3D]] [[Opcodes]] [[Samples-Gallery]]
+Part of the [[Home|SCRIBE 1.0 draft]]. [[Animation]] [[3D]] [[Opcodes]] [[Samples-Gallery]]
 
 ## 10. Audio (u chunk, ancillary)
 
@@ -52,3 +52,27 @@ small additive synth in `scribe/audio.py`). Pitch: `440 × 2^((note-69)/12)` Hz.
 `scribe/midi.py` converts NOTES/TEMPO/PROGRAM to SMF format 1 (one track per channel,
 division = TPQ) and back, quantising to the TPQ grid. CW, TONE and CHIRP have no SMF
 equivalent and are dropped on export.
+
+### Examples (looping GIFs)
+
+Rendered frame by frame by the SCRIBE renderer from the `.sbrd` files in the [[Samples-Gallery]].
+
+|  |  |
+|---|---|
+| ![song_sync](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/song_sync/song_sync.gif)<br>**song_sync**: Original phrase, picture synced to the first note (196 B) |  |
+
+### Listen (click a picture to play the MP3)
+
+The receiver synthesizes these from a few bytes of notes. The MP3 is what the reference synthesizer produces.
+
+[![audio_jingle](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/audio_jingle/audio_jingle_roll.png)](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/audio_jingle/audio_jingle.mp3)
+
+**audio_jingle**: General MIDI jingle (Jingle Bells, public domain) (393 B). [Play MP3](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/audio_jingle/audio_jingle.mp3) · [MIDI](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/audio_jingle/audio_jingle.mid)
+
+[![audio_cw](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/audio_cw/audio_cw_roll.png)](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/audio_cw/audio_cw.mp3)
+
+**audio_cw**: CW identification (181 B). [Play MP3](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/audio_cw/audio_cw.mp3)
+
+[![song_sync](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/song_sync/song_sync_roll.png)](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/song_sync/song_sync.mp3)
+
+**song_sync**: Original phrase, picture synced to the first note (196 B). [Play MP3](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/song_sync/song_sync.mp3) · [MIDI](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/song_sync/song_sync.mid)

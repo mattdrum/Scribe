@@ -366,7 +366,7 @@ editors, 64-4095 assigned on request (a public list, like the APRS tocall list),
 | 63 | TEXTPATH | b align, s offset, str | Hershey text along the current path (consumes it). align 0 start, 1 middle, 2 end; glyphs are centred on the path tangent and extend along the end tangents |
 | 64 | QR | P, u module, b ecc, str | QR code generated at the receiver (ISO/IEC 18004, byte mode, smallest version, standard mask selection, ecc 0 L … 3 H), dark modules in FILL (black if none), white 4-module quiet zone |
 | 65 | CHART | P, u w, u h, u dataset, b style | draws DATASET record `dataset`: 0 line, 1 bar, 2 scatter; +16 grid. Series colours are a fixed table |
-| 66 | MAPVIEW | P, u w, u h, s lat0 lon0 lat1 lon1 (1e-5°), b proj, b basemap | opens a map frame (and clips to it). proj 0 equirectangular, 1 Web Mercator (the default of the builder), 2 azimuthal equidistant (§15.2). basemap bits0-3: 0 none, 1 OSM tiles from the receiver's own cache (drawn as **labelled placeholders** when the receiver has no tiles), 2 library 8 land; +16 graticule; +32 no frame |
+| 66 | MAPVIEW | P, u w, u h, s lat0 lon0 lat1 lon1 (1e-5°), b proj, b basemap | opens a map frame (and clips to it). proj 0 equirectangular, 1 Web Mercator (the default of the builder), 2 azimuthal equidistant (§15.2). basemap bits0-3: 0 none, 1 raster tiles from the receiver's own basemap (its tile cache or a tile service its operator is licensed to use; the stream never names the service or carries pixels; drawn as **labelled placeholders** when the receiver has no tiles; a receiver MUST draw the source's attribution on the picture, see §15.10), 2 library 8 land; +16 graticule; +32 no frame |
 | 67 | GEOPATH | b flags, GL | polyline/polygon in lat/lon inside the map frame; flags 1 closed, 2 fill |
 | 68 | GEOMARK | s lat, s lon, u symbol, str label | |
 | 69 | GROUNDTRACK | u orbit id, u start (unix minutes), u minutes, u step s | sub-satellite track of an ORBIT record, propagated with SGP4 at the receiver |
@@ -768,6 +768,14 @@ The reference receiver has land and coast (library 8) and contours from SRTM 1-a
 only for the equirectangular and Mercator views). A receiver without the layer, or without data for the area, follows the **mismatch policy**: it draws a labelled
 lat/lon grid in the layer's place and overlays a notice ("Map layer 'roads' is not available on this receiver ... Upgrade recommended"). The rest of the map is unaffected.
 The byte cost of a contour layer is 4-5 B.
+
+**Raster basemap (MAPVIEW basemap 1).** Imagery and topographic tiles are the receiver's own data, exactly like the DEM. The stream says only "basemap 1"; it
+does not say which service, and the tile bytes are never part of the message. The reference receiver (`scribe/tiles.py`) resamples Web Mercator tiles into
+the equirectangular or Mercator view, supports USGS Topo and USGS Orthoimagery (public domain, credit USGS), OpenStreetMap standard tiles (ODbL) and OpenTopoMap
+(CC-BY-SA), and caches every tile on its own disk. Rules for a receiver that fetches tiles: obey the provider's usage policy, send an identifying User-Agent,
+fetch serially with a pause, never fetch a tile twice, and bound the tiles per picture. A receiver MUST draw the source's attribution on the picture (the
+reference renderer paints it last, so an overlay cannot hide it) and MAY refuse to fetch at all, in which case the labelled placeholders are the mismatch path.
+Sizes quoted for a message count the stream only, never the tiles.
 
 ### 15.11 Declination: true, grid and magnetic north
 

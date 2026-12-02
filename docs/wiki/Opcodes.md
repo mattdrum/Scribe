@@ -1,6 +1,6 @@
 # Opcodes
 
-Part of the [[Home|SCRIBE 1.0 draft]]. [[File-Format]] [[Maps]] [[Schematics]] [[Audio]] [[3D]]
+Part of the [[Home|SCRIBE 1.0 draft]]. [[File-Format]] [[Maps]] [[Schematics]] [[Audio]] [[Animation]] [[3D]]
 
 ## 5. Opcodes
 
@@ -66,7 +66,7 @@ Part of the [[Home|SCRIBE 1.0 draft]]. [[File-Format]] [[Maps]] [[Schematics]] [
 | 63 | TEXTPATH | b align, s offset, str | Hershey text along the current path (consumes it). align 0 start, 1 middle, 2 end; glyphs are centred on the path tangent and extend along the end tangents |
 | 64 | QR | P, u module, b ecc, str | QR code generated at the receiver (ISO/IEC 18004, byte mode, smallest version, standard mask selection, ecc 0 L … 3 H), dark modules in FILL (black if none), white 4-module quiet zone |
 | 65 | CHART | P, u w, u h, u dataset, b style | draws DATASET record `dataset`: 0 line, 1 bar, 2 scatter; +16 grid. Series colours are a fixed table |
-| 66 | MAPVIEW | P, u w, u h, s lat0 lon0 lat1 lon1 (1e-5°), b proj, b basemap | opens a map frame (and clips to it). proj 0 equirectangular, 1 Web Mercator (the default of the builder), 2 azimuthal equidistant (§15.2). basemap bits0-3: 0 none, 1 OSM tiles from the receiver's own cache (drawn as **labelled placeholders** when the receiver has no tiles), 2 library 8 land; +16 graticule; +32 no frame |
+| 66 | MAPVIEW | P, u w, u h, s lat0 lon0 lat1 lon1 (1e-5°), b proj, b basemap | opens a map frame (and clips to it). proj 0 equirectangular, 1 Web Mercator (the default of the builder), 2 azimuthal equidistant (§15.2). basemap bits0-3: 0 none, 1 raster tiles from the receiver's own basemap (its tile cache or a tile service its operator is licensed to use; the stream never names the service or carries pixels; drawn as **labelled placeholders** when the receiver has no tiles; a receiver MUST draw the source's attribution on the picture, see §15.10), 2 library 8 land; +16 graticule; +32 no frame |
 | 67 | GEOPATH | b flags, GL | polyline/polygon in lat/lon inside the map frame; flags 1 closed, 2 fill |
 | 68 | GEOMARK | s lat, s lon, u symbol, str label | |
 | 69 | GROUNDTRACK | u orbit id, u start (unix minutes), u minutes, u step s | sub-satellite track of an ORBIT record, propagated with SGP4 at the receiver |

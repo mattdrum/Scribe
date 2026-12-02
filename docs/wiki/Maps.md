@@ -162,6 +162,14 @@ only for the equirectangular and Mercator views). A receiver without the layer, 
 lat/lon grid in the layer's place and overlays a notice ("Map layer 'roads' is not available on this receiver ... Upgrade recommended"). The rest of the map is unaffected.
 The byte cost of a contour layer is 4-5 B.
 
+**Raster basemap (MAPVIEW basemap 1).** Imagery and topographic tiles are the receiver's own data, exactly like the DEM. The stream says only "basemap 1"; it
+does not say which service, and the tile bytes are never part of the message. The reference receiver (`scribe/tiles.py`) resamples Web Mercator tiles into
+the equirectangular or Mercator view, supports USGS Topo and USGS Orthoimagery (public domain, credit USGS), OpenStreetMap standard tiles (ODbL) and OpenTopoMap
+(CC-BY-SA), and caches every tile on its own disk. Rules for a receiver that fetches tiles: obey the provider's usage policy, send an identifying User-Agent,
+fetch serially with a pause, never fetch a tile twice, and bound the tiles per picture. A receiver MUST draw the source's attribution on the picture (the
+reference renderer paints it last, so an overlay cannot hide it) and MAY refuse to fetch at all, in which case the labelled placeholders are the mismatch path.
+Sizes quoted for a message count the stream only, never the tiles.
+
 ### 15.11 Declination: true, grid and magnetic north
 
 The receiver computes the **magnetic declination** `D` (positive east) from the World Magnetic Model **WMM2025** (valid 2025.0-2030.0; outside that range it is still evaluated, with a notice) at the map centre and the map date. The map date is the MOPT date (extension b2, days since 2025-01-01), else
@@ -169,3 +177,26 @@ the newest record time, else the receiver's clock; the sender transmits nothing 
 on UTM and MGRS maps, grid north, with the angles as text (declination in degrees and E/W, model and date, `grid conv.` on UTM/MGRS maps, optionally the annual change). A bearing label on MLINE or MRAY is true by default; with flag b6 it is
 a **magnetic bearing**: `magnetic = true − D`, and the label carries the suffix `M`. For MRAY with b6 the *sent* bearing is magnetic and the receiver converts it to true to draw the ray.
 Grid convergence for UTM is computed from the Krüger series. The implementation matches all 100 official NOAA WMM2025 test rows to 0.01°.
+
+## Imagery credits
+
+The map imagery in these renders is **not part of any `.sbrd` file**. A `MAPVIEW` only says "basemap 1". The receiver (here the reference
+renderer, `scribe/tiles.py`) chooses a tile service, fetches and caches tiles on its own disk, paints them under the vector overlay and
+prints the credit on the picture. The byte counts in captions and tables are the `.sbrd` stream only; the tiles are the receiver's own
+data, the same way fonts, symbols and elevation data are. A receiver with no tiles shows labelled placeholders and still draws every vector.
+
+| Used in | Basemap | License and credit |
+|---|---|---|
+| `map_sar`, `map_ares`, `map_repeater`, `map_rover`, `weather_map`, `sat_pass` | USGS Topo, [basemap.nationalmap.gov](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer) | Public domain. Credit: USGS The National Map: National Boundaries Dataset, 3DEP Elevation Program, Geographic Names Information System, National Hydrography Dataset, National Land Cover Database, National Structures Dataset and National Transportation Dataset; USFS road data; Natural Earth; U.S. Census Bureau TIGER/Line. |
+| the README hero, `map_hike`, `map_fieldday` | USGS Orthoimagery, [basemap.nationalmap.gov](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer) | Public domain. Credit: USDA, USGS The National Map: Orthoimagery. |
+| contour lines (the README hero) | SRTM 1-arcsecond elevation, NASA/NGA | Public domain. Drawn by the receiver from a local elevation crop; no contour geometry is in the stream. |
+| `map_aeqd` | Natural Earth 1:110m land (library 8) | Public domain. Not a tile basemap: the azimuthal equidistant view is not Web Mercator. |
+
+Each picture also carries its credit line in the bottom-right corner of the map, drawn by the renderer (it is painted last, so no overlay hides it).
+
+The reference receiver also supports OpenStreetMap standard tiles (© OpenStreetMap contributors, ODbL) and OpenTopoMap (© OpenStreetMap
+contributors, SRTM; map style © OpenTopoMap, CC-BY-SA). Neither is used in these samples, so no ODbL or CC-BY-SA material is in the repository.
+
+Tile usage: the gallery build fetched about 120 tiles once, serially with a pause between requests and an identifying `User-Agent`, and caches
+them locally (`~/.cache/scribe/tiles`, override with `SCRIBE_TILE_CACHE`). Tiles are never committed; only the rendered PNGs are. Set
+`SCRIBE_TILES=offline` to rebuild from the cache without any network use. USGS services are public and unmetered but shared: keep volume low.

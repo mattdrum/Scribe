@@ -6,6 +6,7 @@
 [[Maps]]
 [[Schematics]]
 [[Audio]]
+[[Animation]]
 [[3D]]
 [[Libraries]]
 [[Transport]]

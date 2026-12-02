@@ -11,6 +11,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from hero_md import hero_markdown
+
 ROOT = Path(__file__).resolve().parents[1]
 WIKI = ROOT / "docs" / "wiki"
 RAW = "https://raw.githubusercontent.com/mattdrum/Scribe/main"
@@ -127,12 +129,13 @@ def _quill_keep(title, prefix):
 SEE = {
     "Getting-Started": ["File-Format", "Opcodes", "Mismatch-Policy", "Samples-Gallery"],
     "File-Format": ["Opcodes", "Records", "Transport", "QUILL-HF"],
-    "Opcodes": ["File-Format", "Maps", "Schematics", "Audio", "3D"],
+    "Opcodes": ["File-Format", "Maps", "Schematics", "Audio", "Animation", "3D"],
     "Records": ["Maps", "File-Format"],
     "Maps": ["Records", "Libraries", "Samples-Gallery"],
     "Schematics": ["Libraries", "Opcodes", "Samples-Gallery"],
-    "Audio": ["3D", "Opcodes", "Samples-Gallery"],
-    "3D": ["Audio", "Opcodes"],
+    "Audio": ["Animation", "3D", "Opcodes", "Samples-Gallery"],
+    "Animation": ["3D", "Audio", "Opcodes", "Samples-Gallery"],
+    "3D": ["Animation", "Audio", "Opcodes", "Samples-Gallery"],
     "Libraries": ["Opcodes", "Schematics", "Maps"],
     "Mismatch-Policy": ["File-Format", "Security", "Getting-Started"],
     "Security": ["Mismatch-Policy", "Registry"],
@@ -141,6 +144,86 @@ SEE = {
     "QUILL-HF": ["QUILL-V", "Transport", "Security"],
     "QUILL-V": ["QUILL-HF", "Transport"],
 }
+
+
+def _gallery_blurbs():
+    """sample name -> (blurb, sbrd bytes), read from the gallery README table."""
+    out = {}
+    for line in (ROOT / "samples/gallery/README.md").read_text().splitlines():
+        m = re.match(r"\| !\[\]\([^)]*\) \[(\w+)\]\([^)]*\) \| (\d+) \|.*\| ([^|]*) \|$", line)
+        if m:
+            out[m.group(1)] = (m.group(3).strip(), m.group(2))
+    return out
+
+
+def _examples(gifs=(), audios=(), columns=2):
+    """Embedded previews for a feature page. GIFs animate in a wiki; audio is a piano-roll
+    image that links to the MP3, because wiki markdown cannot play <video> or <audio>."""
+    info = _gallery_blurbs()
+    g = RAW + "/samples/gallery"
+    lines = []
+    if gifs:
+        lines += ["### Examples (looping GIFs)", "",
+                  "Rendered frame by frame by the SCRIBE renderer from the `.sbrd` files in the [[Samples-Gallery]].", ""]
+        lines += ["| " + " | ".join([""] * columns) + " |", "|" + "---|" * columns]
+        cells = []
+        for n in gifs:
+            blurb, size = info[n]
+            cells.append(f"![{n}]({g}/{n}/{n}.gif)<br>**{n}**: {blurb} ({size} B)")
+        for i in range(0, len(cells), columns):
+            row = cells[i:i + columns]
+            row += [""] * (columns - len(row))
+            lines.append("| " + " | ".join(row) + " |")
+        lines.append("")
+    if audios:
+        lines += ["### Listen (click a picture to play the MP3)", "",
+                  "The receiver synthesizes these from a few bytes of notes. The MP3 is what the reference synthesizer produces.", ""]
+        for n in audios:
+            blurb, size = info[n]
+            mid = f" · [MIDI]({g}/{n}/{n}.mid)" if (ROOT / f"samples/gallery/{n}/{n}.mid").exists() else ""
+            lines += [f"[![{n}]({g}/{n}/{n}_roll.png)]({g}/{n}/{n}.mp3)", "",
+                      f"**{n}**: {blurb} ({size} B). [Play MP3]({g}/{n}/{n}.mp3){mid}", ""]
+    return "\n".join(lines)
+
+
+EXAMPLES = {
+    "Audio": dict(audios=("audio_jingle", "audio_cw", "song_sync"), gifs=("song_sync",)),
+    "3D": dict(gifs=("model_tree", "model_tower", "model_yagi", "model_satellite", "model_house")),
+}
+
+ANIMATION_BODY = """\
+## Animation (A chunk, ancillary)
+
+An `A` chunk holds a **timeline** and **tracks**. Nothing is rendered ahead of time and no
+frames are sent: the receiver evaluates every track at the current time `t` and redraws. A
+3-second animation is 408 bytes in SCRIBE, against 52,478 bytes as animated WebP.
+
+| hex | op | args | meaning |
+|---|---|---|---|
+| 80 | OBJ | u id, P pivot | starts an animatable object (wrap it in PUSH/POP) |
+| 81 | OBJ_END | | |
+| 82 | TIMELINE | u duration (10 ms ticks), b fps, b loop | |
+| 83 | TRACK | u obj, b prop, b ease, u n, n x (u dt ticks, s dvalue) | keys are delta-coded |
+
+Properties: 0 tx, 1 ty (grid units); 2 rotation (1/1024 turn); 3 scale (1/256); 4 opacity
+(0-255); 5 visible (0/1); 6, 7, 8 rx, ry, rz of the 3D content inside the object (see [[3D]]).
+Ease: 0 linear, 1 step (hold), 2 smoothstep. The object's transform at time `t` is
+`T(pivot + (tx,ty)) . R(rot) . S(scale) . T(-pivot)`. Before the first key a property holds
+the first value; after the last key it holds the last value.
+
+**Cycle flag.** If bit 7 of the ease byte is set, the track repeats after its last key with
+period `t_last - t_first`. A spinning model or a radar sweep is two keys. Sequences (slides,
+blinking, reveals) are `visible` tracks with step ease. An audio clip can start on a key of a
+track (`START_KEY`, see [[Audio]]), which is how a picture is synced to a note.
+
+### Examples (looping GIFs)
+
+A GIF is how a wiki shows motion. The radar and
+the models loop forever (cycle flag); the progress marks and the synced call sign run once
+and hold on the last frame.
+
+{examples}
+"""
 
 
 def _page(name, body):
@@ -182,6 +265,7 @@ A receiver that lacks a library, a dictionary, a map layer or a newer grammar st
 - [[Maps]]
 - [[Schematics]]
 - [[Audio]]
+- [[Animation]]
 - [[3D]]
 - [[Libraries]]
 - [[Transport]]
@@ -196,14 +280,18 @@ A receiver that lacks a library, a dictionary, a map layer or a newer grammar st
 
 The normative text is the SCRIBE 1.0 draft in the code repository (`spec/`). These pages are that text, split up. QUILL is a design and feasibility study, not an on-air mode.
 
-![QSL card]({raw}/samples/gallery/qsl_card/qsl_card.png)
-""".format(raw=RAW)
+{hero}
+## Imagery credits
+
+The aerial imagery under the hero map and in the gallery maps comes from the receiver's own basemap, not from the SCRIBE bytes
+(USDA, USGS The National Map, public domain). Full credits are on the [[Maps]] page.
+""".format(raw=RAW, hero=hero_markdown(RAW + "/"))
 
 
 def _sidebar():
     names = [
         "Home", "Getting-Started", "File-Format", "Opcodes", "Records", "Maps",
-        "Schematics", "Audio", "3D", "Libraries", "Transport", "QUILL-HF", "QUILL-V",
+        "Schematics", "Audio", "Animation", "3D", "Libraries", "Transport", "QUILL-HF", "QUILL-V",
         "Mismatch-Policy", "Security", "Registry", "Samples-Gallery", "FAQ", "Glossary",
     ]
     return "\n".join(f"[[{n}]]" for n in names) + "\n"
@@ -279,7 +367,14 @@ def main():
             if not got.strip():
                 raise SystemExit(f"empty section {source} {prefix} for {name}")
             chunks.append(got.strip())
+        if name in EXAMPLES:
+            chunks.append(_examples(**EXAMPLES[name]).strip())
+        if name == "Maps":
+            chunks.append((ROOT / "samples/gallery/CREDITS.md").read_text().strip())
         (WIKI / f"{name}.md").write_text(_page(name, "\n\n".join(chunks)))
+    ex = _examples(gifs=("anim_radar", "anim_progress", "song_sync", "model_tree"), columns=2)
+    ex = ex.split("\n", 3)[3] if ex.startswith("###") else ex
+    (WIKI / "Animation.md").write_text(_page("Animation", ANIMATION_BODY.replace("{examples}", ex.strip())))
     pages = sorted(p.name for p in WIKI.glob("*.md"))
     print(f"wrote {len(pages)} wiki pages")
     for p in pages:

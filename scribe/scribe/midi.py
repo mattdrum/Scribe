@@ -54,6 +54,42 @@ def export_mid(ops):
     return hdr + b"".join(tracks)
 
 
+def export_mid_expanded(ops):
+    """Like export_mid, but PATDEF/PLAY patterns are expanded and WAIT/START offsets are
+    honoured, so the file holds every note the receiver would play. Returns None when the
+    clip has no notes (CW, TONE and CHIRP have no SMF form)."""
+    bpm, tpq = 120, 4
+    prog = {}
+    for op in ops:
+        if op[0] == "TEMPO":
+            bpm = op[1]
+        elif op[0] == "TPQ":
+            tpq = op[1]
+        elif op[0] == "PROGRAM":
+            prog[op[1]] = op[2]
+    _start, events, _vol = clip_events(ops)
+    sec = 60.0 / (bpm * tpq)
+    by_ch = {}
+    for kind, t, p in events:
+        if kind != "note":
+            continue
+        on = round(t / sec)
+        off = on + max(1, round(p["dur"] / sec))
+        ev = by_ch.setdefault(p["ch"], [])
+        ev.append((on, bytes([0x90 | p["ch"], p["note"], p["vel"]])))
+        ev.append((off, bytes([0x80 | p["ch"], p["note"], 0])))
+    if not by_ch:
+        return None
+    tracks = [_track([(0, b"\xff\x51\x03" + struct.pack(">I", round(60e6 / bpm))[1:])])]
+    for ch in sorted(by_ch):
+        ev = list(by_ch[ch])
+        if ch in prog:
+            ev.append((0, bytes([0xC0 | ch, prog[ch]])))
+        tracks.append(_track(ev))
+    hdr = b"MThd" + struct.pack(">IHHH", 6, 1, len(tracks), tpq)
+    return hdr + b"".join(tracks)
+
+
 def import_mid(data, tpq_out=4):
     """SMF bytes -> U-chunk ops (notes quantised to tpq_out ticks/quarter)."""
     assert data[:4] == b"MThd"

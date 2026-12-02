@@ -144,6 +144,7 @@ stream form (3-byte header)
 | `r` 0x72 | ops (0xA0-0xBF) | typed data records (§12). Ancillary |
 | `x` 0x78 | `u ext_id`, bytes | registered extension chunk, ignorable |
 | `q` 0x71 | `u index (1-based), u total, u2 set id` | QR-sequence part marker (§17). Ancillary: decoders that do not know it skip it |
+| `p` 0x70 | list of REF entries (§28.3) | reference to earlier messages: reply, quote, annotate, correct, acknowledge, forward. Ancillary: decoders that do not know it skip it |
 
 **`q` is not in the core chunk table.** `CHUNK_TYPES` does not list it. A core decoder therefore treats `q` as an unknown lower-case chunk and skips it, which is what section 17 relies on. The QR profile (`scribe/qr.py`) parses `u index`, `u total`, and a big-endian uint16 set id itself.
 
@@ -175,8 +176,10 @@ list costs 4 bytes per library (all 9 libraries of set 2026.1: 40 bytes of heade
 | 1024 | signatures (SIG/HASH) | ignorable |
 | 2048 | must-understand extensions present (X chunks, XOPM) | must-understand |
 | 4096 | schematics (SCHEM, §16) | ignorable (draws a labelled placeholder box, §16) |
-| 8192 | dimensions (XOP 64, §13.1) | ignorable (the model is drawn without its dimension lines; the notice says so) |
-| other | not defined in core v1 | must-understand |
+| 8192 | dimensions (XOP 64, §13.1) | ignorable, **advisory** (the model is drawn without its dimension lines; the notice says so) |
+| 16384 | refs (`p` chunk, §28) | ignorable, **advisory** (the message is drawn on its own; the reference is not followed) |
+| 2^14 … 2^29 | not yet assigned | ignorable by position (§3.1.1) |
+| 2^30 and up | not defined in core v1 | must-understand (§3.1.1) |
 
 **Decoder behaviour (normative):**
 
@@ -184,8 +187,8 @@ list costs 4 bytes per library (all 9 libraries of set 2026.1: 40 bytes of heade
 |---|---|
 | version byte **newer** than this decoder | **never reject**. Render known ops; skip later ops by length (`code  u len  body`, required of every opcode added after v1); notice *Core version N (this decoder: 1). Some content may be missing. Upgrade recommended.* Unknown cap bits and unknown chunks on a newer stream are treated as best-effort. |
 | version byte older than this decoder | render (v1 is a subset); notice the version if it is unexpected |
-| caps bit set that the decoder lacks, must-understand class (or an unknown bit), **same** core version | **reject** with reason ("needs capability '3d'") |
-| caps bit set that the decoder lacks, ignorable class | skip that content, note it |
+| caps bit set that the decoder lacks, must-understand class (a bit below 2^14 marked so in the table, or any bit at 2^30 or above), **same** core version | **reject** with reason ("needs capability '3d'") |
+| caps bit set that the decoder lacks, ignorable class (a bit marked so in the table, or any unassigned bit from 2^14 to 2^29, §3.1.1) | skip that content, note it, **never reject** |
 | unknown UPPER-case chunk type / X chunk with an unknown ext id, same core version | **reject** with reason |
 | unknown lower-case chunk / x chunk | skip silently |
 | `XOPM` op with an unknown ext id, same core version | **reject** with reason |
@@ -195,6 +198,50 @@ list costs 4 bytes per library (all 9 libraries of set 2026.1: 40 bytes of heade
 | bad CRC | skip that chunk, render the rest (radio loss is normal) |
 | library missing, version differs, or hash differs | **never reject**. Render with the local copy; notice *Library mismatch: NAME vX required, vY installed. Upgrade recommended.* Unknown symbol ids draw a placeholder box. |
 | chunk compressed with a zstd dictionary the receiver lacks | skip that chunk, list it as undecodable, render the rest, same mismatch notice |
+
+#### 3.1.1 Capability classes (the position of a bit decides)
+
+*Problem this rule fixes.* The first v1 decoders treated every cap bit they did not know as
+must-understand. A sender that set an *ignorable* bit for a feature added later (8192 for
+dimensions, §13.1) was therefore rejected by those decoders under policy `reject`, although
+every v1 decoder already skips the content by length. The class of a bit has to be readable by
+a decoder that has never heard of it, so the class is now fixed by the bit's **position**.
+
+| bit index (value) | class | decoder that does not know the bit |
+|---|---|---|
+| 0 to 13 (1 to 8192) | assigned, class in the table above | as in the table |
+| **14 to 29 (16384 to 2^29)** | **ignorable** | renders, never rejects, notes it: *This message uses optional capability bits 0x… that this receiver does not know. That content is skipped. Upgrade recommended.* |
+| 30 to 62 (2^30 and up) | must-understand | rejects under `reject` (best-effort renders and shows the INCOMPLETE badge) |
+| 63 and up | reserved, must-understand | as above |
+
+Rules for registering a bit: a feature whose content a v1 decoder can skip by length (an
+`XOP`, a lower-case chunk, a skippable opcode) takes the next free bit in 14 to 29. A feature
+that changes what the rest of the stream means takes a bit at 30 or above (or a bit below 14
+only if one is still free; none is). Bits are never reused.
+
+**Advisory bits.** Bits 8192 and 16384 describe content that announces itself (`XOP` id 64,
+chunk type `p`). They add nothing a receiver needs in order to render, so an encoder
+**SHOULD NOT set them**: the reference encoder omits them by default
+(`compute_caps`; `doc.advisory_caps = True` sets them). A receiver that knows the content
+renders it whether or not the bit is set. A sender sets an advisory bit only when it knows its
+receivers follow this section and it wants them to *name* what they skip.
+
+**What this means for decoders that already exist.**
+
+| decoder | stream **without** advisory bits (new encoder default) | stream **with** bit 8192 or 16384 |
+|---|---|---|
+| built before this rule, unknown bit = must-understand | renders, as before (the `XOP` and the `p` chunk are skipped by length) | **rejects** under `reject`; renders under `best-effort` with its unsupported-capability notice |
+| built to this section | renders; a receiver that knows `p` or XOP 64 follows them | renders; notes the bit if it does not know it |
+
+A rule cannot change a decoder that is already deployed. The fix for that population is on
+the sending side: new encoders omit the advisory bits, and a **gateway** that forwards a file
+to an older receiver rewrites only the `caps` field with `set_caps(data, remove=ADVISORY_CAPS)`.
+The `caps` field is not covered by chunk CRCs, and is not part of the message ID (§28.2). It
+**is** covered by a signature over the stream prefix, so a gateway cannot strip bits from a
+signed stream. Sign a stream only after deciding its `caps`. The reference decoder takes
+`caps_rule="classed"` (this section, the default) or `caps_rule="legacy"` (the old behaviour,
+kept so that tests can show what an old receiver does). `samples/gallery/model_*` were
+re-issued without bit 8192 for this reason; each file is one byte shorter.
 
 A viewer may offer a *best-effort* mode instead of rejecting unknown **extensions** (XOPM,
 unknown critical chunks, missing must-understand caps on a v1 stream): it renders what it
@@ -367,7 +414,7 @@ editors, 64-4095 assigned on request (a public list, like the APRS tocall list),
 | 63 | TEXTPATH | b align, s offset, str | Hershey text along the current path (consumes it). align 0 start, 1 middle, 2 end; glyphs are centred on the path tangent and extend along the end tangents |
 | 64 | QR | P, u module, b ecc, str | QR code generated at the receiver (ISO/IEC 18004, byte mode, smallest version, standard mask selection, ecc 0 L … 3 H), dark modules in FILL (black if none), white 4-module quiet zone |
 | 65 | CHART | P, u w, u h, u dataset, b style | draws DATASET record `dataset`: 0 line, 1 bar, 2 scatter; +16 grid. Series colours are a fixed table |
-| 66 | MAPVIEW | P, u w, u h, s lat0 lon0 lat1 lon1 (1e-5°), b proj, b basemap | opens a map frame (and clips to it). proj 0 equirectangular, 1 Web Mercator (the default of the builder), 2 azimuthal equidistant (§15.2). basemap bits0-3: 0 none, 1 raster tiles from the receiver's own basemap (its tile cache or a tile service its operator is licensed to use; the stream never names the service or carries pixels; drawn as **labelled placeholders** when the receiver has no tiles; a receiver MUST draw the source's attribution on the picture, see §15.10), 2 library 8 land; +16 graticule; +32 no frame |
+| 66 | MAPVIEW | P, u w, u h, s lat0 lon0 lat1 lon1 (1e-5°), b proj, b basemap | opens a map frame (and clips to it). proj 0 equirectangular, 1 Web Mercator (the default of the builder), 2 azimuthal equidistant (§15.2). basemap bits0-3: 0 none, 1 OSM tiles from the receiver's own cache (drawn as **labelled placeholders** when the receiver has no tiles), 2 library 8 land; +16 graticule; +32 no frame |
 | 67 | GEOPATH | b flags, GL | polyline/polygon in lat/lon inside the map frame; flags 1 closed, 2 fill |
 | 68 | GEOMARK | s lat, s lon, u symbol, str label | |
 | 69 | GROUNDTRACK | u orbit id, u start (unix minutes), u minutes, u step s | sub-satellite track of an ORBIT record, propagated with SGP4 at the receiver |
@@ -608,8 +655,9 @@ dimension line cannot disagree with the drawing and an item typically costs 7 to
 
 **Carriage.** Annotations are one `XOP` with extension id **64**: `XOP 64, len, items`. An `XOP`
 with an unknown id is skipped by its length in every v1 decoder (§3.1), so the model always
-renders. The encoder also sets **capability bit 8192** (`dimensions`, *ignorable*) so that a
-receiver that does know the bit can say plainly what it left out. Binding: the items annotate the
+renders. Capability bit 8192 (`dimensions`, *ignorable*, **advisory**, §3.1.1) is available so that a
+receiver that does know the bit can say plainly what it left out; the encoder leaves it unset
+unless asked. Binding: the items annotate the
 **most recent `M3_DRAW` in the same OBJ context** and are drawn straight after it with that draw's
 camera, scale and rotation (including an animated rotation), so the dimension lines turn with the
 model. Put the `XOP` immediately after its `M3_DRAW`, inside the same `OBJ`/`PUSH` block. A later
@@ -618,11 +666,14 @@ with no preceding `M3_DRAW`, or one whose draw is hidden, draws nothing. Items a
 the current `STROKE` paint (lines, arrowheads), `TCOLOR` paint (text) and alpha, in the current
 transform and clip; text uses the built-in stroke font and the symbols `°` `±` `⌀` `Ω` `λ`.
 
-**Older receivers.** A receiver that predates this addendum knows no bit 8192 and no id 64.
-It skips the `XOP`. On a same-version stream it treats the unknown cap bit as must-understand
-(§3.1) and rejects under policy `reject`; under `best-effort`, or after clearing the bit with an
-explicit `caps` override, it renders the whole picture without dimensions and shows its usual
-unsupported-capability notice. A receiver that knows the bit but chooses not to implement the
+**Older receivers.** A receiver that predates this addendum knows no id 64 and skips the
+`XOP`, so the model always renders. The encoder **does not set capability bit 8192 by default**
+(§3.1.1): a receiver built before the capability-class rule treats an unknown bit as
+must-understand and would reject a stream that carries it under policy `reject`. Under
+`best-effort` it renders the whole picture without dimensions and shows its unsupported-capability
+notice. A sender that wants receivers to name what they skip sets the bit on purpose
+(`doc.advisory_caps`); a gateway removes it with `set_caps` (§3.1.1). A receiver that knows the
+bit but chooses not to implement the
 renderer (`doc.unsupported & 8192`) MUST skip the items and overlay the notice
 *This receiver does not support dimensions content: it is skipped or drawn as a placeholder.
 Upgrade recommended.* The picture is complete either way; only the dimensions are missing.
@@ -711,7 +762,7 @@ bit 7 set means the value is a `str` (overriding the number). Otherwise the valu
 
 **Size.** A SETUP is 3 bytes (4 with a frequency). The gallery Yagi carries eight measured dimensions
 (three element lengths, three spacings, the boom, the element diameter), a leader note and an
-8-row parameter table in 147 bytes of payload; the whole file is 536 bytes.
+8-row parameter table in 147 bytes of payload; the whole file is 535 bytes.
 
 ## 14. Conformance
 
@@ -883,14 +934,6 @@ The reference receiver has land and coast (library 8) and contours from SRTM 1-a
 only for the equirectangular and Mercator views). A receiver without the layer, or without data for the area, follows the **mismatch policy**: it draws a labelled
 lat/lon grid in the layer's place and overlays a notice ("Map layer 'roads' is not available on this receiver ... Upgrade recommended"). The rest of the map is unaffected.
 The byte cost of a contour layer is 4-5 B.
-
-**Raster basemap (MAPVIEW basemap 1).** Imagery and topographic tiles are the receiver's own data, exactly like the DEM. The stream says only "basemap 1"; it
-does not say which service, and the tile bytes are never part of the message. The reference receiver (`scribe/tiles.py`) resamples Web Mercator tiles into
-the equirectangular or Mercator view, supports USGS Topo and USGS Orthoimagery (public domain, credit USGS), OpenStreetMap standard tiles (ODbL) and OpenTopoMap
-(CC-BY-SA), and caches every tile on its own disk. Rules for a receiver that fetches tiles: obey the provider's usage policy, send an identifying User-Agent,
-fetch serially with a pause, never fetch a tile twice, and bound the tiles per picture. A receiver MUST draw the source's attribution on the picture (the
-reference renderer paints it last, so an overlay cannot hide it) and MAY refuse to fetch at all, in which case the labelled placeholders are the mismatch path.
-Sizes quoted for a message count the stream only, never the tiles.
 
 ### 15.11 Declination: true, grid and magnetic north
 
@@ -1339,7 +1382,7 @@ A transport MUST send the stream form. A file, a mail attachment, and a QR symbo
 
 ## 26. Test vectors
 
-`spec/vectors/VECTORS.md` is normative for the bytes it lists. `spec/vectors/build_vectors.py` regenerates it from the reference encoder. A change in those bytes is a change in the grammar and has to be intentional. The vectors cover the file magic, a painted rectangle, a nibble-packed polyline, a text operator, a table, a Maidenhead grid, a dataset and a chart, a CW clip, a skipped CRC failure, a `q` chunk that the core decoder skips, a one-part schematic, a waypoint, dictionary-free compression, and an Ed25519 signature over a known demo key.
+`spec/vectors/VECTORS.md` is normative for the bytes it lists. `spec/vectors/build_vectors.py` regenerates it from the reference encoder. A change in those bytes is a change in the grammar and has to be intentional. The vectors cover the file magic, a painted rectangle, a nibble-packed polyline, a text operator, a table, a Maidenhead grid, a dataset and a chart, a CW clip, a skipped CRC failure, a `q` chunk that the core decoder skips, a one-part schematic, a waypoint, dictionary-free compression, an Ed25519 signature over a known demo key, the message-ID known answer (§28.2), the REF chunk in its forms (reply, annotate with a geo selector, correction of a field, several entries, a bare acknowledgement), and capability bits in the advisory and the unassigned-optional class (§3.1.1).
 
 ## 27. Companion parts
 
@@ -1348,3 +1391,193 @@ These are part of the SCRIBE 1.0 draft:
 - **Part 2, transport.** `spec/transport.md`. PARTS, the packet framing for lossy small-packet links. Independent of the drawing grammar: it can carry any byte string.
 - **Part 3, QUILL.** `spec/quill.md`. QUILL-HF and QUILL-V. Status: design and feasibility. Not an on-air waveform, and not a conformance test. SCRIBE does not depend on it.
 - **Appendices.** `spec/appendix-opcodes.md`, `spec/appendix-libraries.md`, `spec/appendix-schematics.md`. Generated from the reference code. Where this prose and an appendix disagree about a number that the code defines, the appendix (and therefore the code) wins, and the prose is corrected.
+
+## 28. References, threads and store-and-forward
+
+A message can point at an earlier message: reply to it, quote it, mark it up, correct it, acknowledge it or forward it. Nothing in this section changes the core grammar. The pointer is one ancillary chunk, `p`, which every v1 decoder skips, and the identity of a message is a truncated hash that costs nothing to carry. The cost of a reply that names its parent is **9 bytes**.
+
+The reference code is `scribe/refs.py` (IDs, REF codec, store, patching), `scribe/threadview.py` (rendering), `scribe/transport/wire.py` (FETCH, HAVE, RELAY), `scribe/transport/storefwd.py` (cache) and `scribe/transport/sfsim.py` (simulator). Vectors: `id_kat`, `ref_*`, `caps_*` in `spec/vectors/VECTORS.md`. Where this prose and the code disagree about a number, the code wins and the prose is corrected.
+
+### 28.1 Overhead at a glance
+
+| item | bytes on air |
+|---|---:|
+| REF chunk, one reply, 4-byte parent ID, no origin (`70 05` + 5 + CRC) | **9** |
+| the same with a 16-bit origin hash | 12 |
+| the same with a callsign origin (`K4MBD`) | 15 |
+| 6-byte instead of 4-byte ID | +2 |
+| a selector (field range 3, 1) | +4 |
+| an acknowledgement and nothing else (3-byte header + REF chunk) | **12** |
+| a second entry that inherits the origin | +5 |
+| capability bit 16384 | 0 (not set by default, §3.1.1) |
+| the message's own ID | 0 (computed, never sent) |
+| RELAY envelope per packet (store-and-forward only) | +2 |
+| FETCH for one message, with sender tag / for two | 7 / 11 |
+| HAVE, 48-byte Bloom summary, with sender tag | 52 |
+
+Measured examples (`samples/refs/bytes.json`): a field team's annotation of a 278-byte SAR map is **141 bytes** against 385 for re-sending the map with the additions (63% less, 2.7 times smaller); a typo correction is **27 bytes** against 59 for re-sending the whole report (54% less).
+
+### 28.2 Message ID
+
+The **ID** of a message is the first *n* bytes of a SHA-256 over its canonical bytes:
+
+```
+id(n)      = SHA-256( "SCRIBE-ID1" || canonical )[0 : n]            n in {4, 5, 6, 8}
+canonical  = version(1 byte)
+             || libset [ liblist ]          exactly the header bytes after `caps`
+             || for each chunk, in stream order:  typ  u len  payload
+```
+
+* `typ` is the chunk type byte **including the compression flag** (bit 7). `u len` and `payload` are exactly as they were framed. The payload is **not decompressed**, so no dictionary is needed to compute an ID, and the same drawing compressed two ways is two different messages.
+* Left out: the file magic (so a file and its stream form share an ID), the `caps` field (a gateway may rewrite it, §3.1.1), and the 2-byte chunk CRCs (they depend only on the bytes above). A message that arrives with a chunk missing or a CRC failure has **no** ID (a receiver can still show what it has, but cannot be referenced by or answer a FETCH for it until it holds the whole message).
+* The REF chunk is a chunk like any other, so it is hashed: a child's ID depends on its parent's ID, and two replies to different parents never collide.
+* A message has no mutable fields. Time-to-live and hop count live in the RELAY envelope (§28.9), outside the stream.
+* Lengths: 4 bytes costs nothing and suffices in a small scope. The probability that two of *N* messages in one scope share a 4-byte ID is about *N*²/2³³: 1 in 8,000 at N = 1,000, 1 in 80 at N = 10,000. At 6 bytes the figure is *N*²/2⁹⁷ (about 1 in 5.6 million at N = 10,000), at 8 bytes 1 in 3·10¹¹. A sender picks the length per reference. A receiver resolves a reference by **prefix**: if the reference matches two or more different messages it is *ambiguous* and counts as not found.
+* **Scope.** The key of a message is (originator, ID). The originator is the `META AUTHOR` record if the message has one, otherwise the sender the transport reports. A reference may carry an originator (a callsign, or its 16-bit hash, CRC-16/CCITT-FALSE of the upper-case callsign), which narrows the match and makes a 4-byte ID safe on a busy channel: a collision now has to occur inside one station's messages. An ID is **not** a signature and not a proof of origin.
+* Known answer (`id_kat`): the stream `0100014803201802b5cb440a00100111003402040a0817e4` (a 32 by 24 white canvas and a black rectangle) has canonical bytes `01014803201802440a00100111003402040a08` and ID(8) = `1e47b3b2b95ee1be`, ID(4) = `1e47b3b2`.
+
+### 28.3 REF chunk (`p`)
+
+Chunk type `p` (0x70), lower case: **ancillary**. The payload is a list of entries until the end of the chunk. An encoder SHOULD put it right after `H` (or first), so a receiver that has to shed chunks sees it early. A message may carry any number of entries, in one chunk or several; entries are processed in order. A truncated last entry is dropped. A message whose only chunk besides the header is `p` is valid (an acknowledgement).
+
+```
+entry  = b0  [u ext]  id[n]  [origin]  [selector]
+
+b0     = rel(3 bits) << 5 | idlen(2 bits) << 3 | O << 2 | T << 1 | I
+         rel      0 reply  1 quote  2 annotate  3 supersede  4 ack  5 forward  6 root  7 ext
+                  (rel 7: `u e` follows, relation = 7 + e)
+         idlen    0 -> 4 bytes, 1 -> 5, 2 -> 6, 3 -> 8
+         O        an origin follows the id
+         T        a selector follows (after the origin)
+         I        with O = 0: the origin is the previous entry's origin ("same origin")
+
+origin   = u olen  bytes        olen = 2: 16-bit origin hash (big-endian)
+                                olen >= 3: ASCII callsign, upper case, no padding
+selector = u slen  b kind  body
+```
+
+Selectors say *which part* of the parent the child talks about:
+
+| kind | name | body | addresses |
+|---:|---|---|---|
+| 0 | `ops` | `u first, u count` | operators, counted across all `D` chunks in stream order, from 0 |
+| 1 | `records` | `u first, u count` | records in `r` chunks, in order, from 0 |
+| 2 | `bbox` | `b e, s lat0, s lon0, u dlat, u dlon` | geographic box: unit 10^-(4+e) degree (e = 0: about 11 m), (lat0, lon0) the south-west corner, dlat and dlon the extents |
+| 3 | `time` | `u start_ms, u dur_ms` | span of the parent's timeline (animation or audio) |
+| 4 | `cell` | `u table, u row, u col` | a table cell: the *table*th TABLE operator, row, column, from 0 |
+| 5 | `rect` | `s x, s y, u w, u h` | rectangle in the parent's canvas grid units |
+| 6 | `fields` | `u first, u count` | values of the first `F` chunk |
+
+A selector with an unknown kind, or a relation number a receiver does not know, is **kept and shown** ("reply", "rel9"), never an error. A receiver that does not understand a selector treats the entry as if it had none.
+
+Byte layout of the smallest message: `70` (type `p`) `05` (length) `00` (reply, 4-byte id, no origin, no selector) `i0 i1 i2 i3` `c0 c1` (CRC-16). With the 3-byte header (version 1, `caps` 0, libset 1) that is 12 bytes: the acknowledgement.
+
+### 28.4 Relations
+
+| rel | name | meaning | rendering |
+|---:|---|---|---|
+| 0 | reply | a message that answers the parent | own content under a header line "reply  re: CALL #id" and the parent's title, if it has one |
+| 1 | quote | the same, and the selected part of the parent is quoted | as reply, with the quoted part (or the parent's first text) under the header |
+| 2 | annotate | the child's drawing is an **overlay** on the parent's | §28.5 |
+| 3 | supersede | the child replaces the parent (or the selected part of it) | §28.6 |
+| 4 | ack | "received" | a small card "ack: re: CALL #id"; **no other content is needed** |
+| 5 | forward | the child carries a copy of the parent's content (the parent is not required), so a node can pass it on or move it to another channel | as reply; the carried copy is rendered |
+| 6 | root | names the thread's first message | not drawn; lets a receiver group the thread |
+| 7+ | ext | registered in the registry | unknown: shown as `relN` |
+
+### 28.5 Overlay (annotate)
+
+When the parent is present, the receiver draws **the parent's chunks, then a translucent white wash over them (alpha 120 of 255), then the child's `D` chunks**, on the parent's canvas. The wash makes the child's marks stand out; the child's drawing uses its own colours. Rules:
+
+1. The child's first `D` chunk starts from the **parent's final map frame**: the `map` and `mapopt` state (MAPVIEW, projection, scale) with which the parent's last `D` chunk ended is inherited, so the child can draw a circle with `lat/lon` coordinates or a new waypoint without resending the view. (Every other drawing-state field still resets at the start of a `D` chunk, §3.) Inheritance happens at render time; there is no new opcode.
+2. The child's `H` chunk contributes only its palette operators. The canvas size and background are the parent's. A child that has no `H` at all is valid.
+3. A header line "re: CALL #id   annotation by CALL2" is drawn at the top in a distinct colour (teal), and with the selector, if any, in brackets.
+4. Several annotations of one parent are drawn in the order of arrival; an annotation of an annotation is drawn over the annotated overlay.
+
+### 28.6 Corrections (supersede)
+
+* **With a selector** the child is a patch. `ops`: the parent's operators in that range are replaced by the operators of the child's `D` chunks. `records`: the same for `r` records. `fields`: the values of the child's first `F` chunk replace that range of the parent's first `F` chunk (so a typo in one field costs an `F` chunk with one value). Any other selector kind is not usable for a correction: the child is shown as a reply with that note. A range beyond the end of the parent is not applied, and a note says so.
+* **Without a selector** the child replaces the whole parent.
+* The corrected message is rendered as the **head** of the chain: its banner reads "correction of CALL #id" in green. The *original*, if the user opens it, is stamped **SUPERSEDED by #id** in red.
+* **Who may correct.** A correction is honoured only if its originator equals the parent's originator, or the child carries a SIG whose signature the receiver has verified (the reference code only checks that a SIG is present; a deployment SHOULD verify it). Otherwise the child is shown as a reply with the note "correction not from the original sender". The originator comes from `META AUTHOR` or, if there is none, from the transport.
+* **Chains and forks.** A correction may itself be corrected; the receiver follows valid supersede links to the newest version. If two valid corrections name one parent, that is a **conflict**: the receiver picks the one with the greater digest (so every receiver picks the same one), shows it, and flags "[conflicting corrections]".
+
+### 28.7 Missing parents (orphans)
+
+If the parent is not held (or the reference is ambiguous), the receiver:
+
+1. renders the message **on its own**, as if it had no REF chunk, so it is never worse than a plain message; an overlay is drawn on a blank white canvas of the child's size, with any map-frame operators listed as text because there is no frame to place them on;
+2. shows an amber banner **"ORIGINAL NOT RECEIVED: showing this message on its own"** under the header "re: CALL #id (relation)", and for a bbox selector, a line with the box in degrees;
+3. MAY send a **FETCH** (§28.9) for the parent, subject to the back-off rules there, and re-render when the parent arrives.
+
+A correction whose original is missing is shown as "correction of CALL #id (original not received)" with its own content. An ack whose original is missing says so on its card.
+
+### 28.8 Relation between PARTS and SCRIBE IDs
+
+A PARTS message ID (`msgid`, 16 bits, transport.md §2) names **one transmission**: it is chosen by the sender of that transmission and means something only with the sender tag. The SCRIBE ID names **the content**. After a PARTS message is reassembled, the receiver hashes the result (§28.2) and keeps a table (sender, `msgid`) → SCRIBE ID until the PARTS key expires, so that repair packets that arrive late are matched and do not restart the message. A node that relays a message sends it again with a **fresh** `msgid`; the SCRIBE ID does not change, which is what lets the next node discard a duplicate that arrives with a different `msgid` from a different neighbour. A SINGLE packet has no `msgid`; its SCRIBE ID is computed from the packet body. The IDs of parts and messages are never mixed: `FETCH` and `HAVE` carry SCRIBE IDs only.
+
+### 28.9 Store-and-forward
+
+All of this is optional and ignored by a node that does not implement it. It uses three PARTS additions (transport.md §8): the RELAY envelope (kind 2), FETCH (control subtype 2) and HAVE (control subtype 3). Receivers built before them ignore the packets (§28.10).
+
+**Dedupe.** A node keeps a *seen set* of 4-byte IDs, which outlives the payload: 1,024 IDs take 4 KiB. A message whose ID is in the set is dropped after its first copy, is not forwarded again, and never costs a re-render. A message that was seen but evicted and arrives again is stored again (that is how a FETCH reply gets cached) but is not re-announced.
+
+**TTL and hop count.** In the RELAY envelope, `hop = ttl << 4 | hops` (4 bits each). The originator sends `ttl` = the allowed number of hops (default 6) and `hops` = 0. A relay forwards a message only if `hops < ttl`, and adds 1 to `hops`. The envelope is **not** part of the ID: it adds 2 bytes to each packet and nothing to the message. A node on a link that already carries hop information (Meshtastic `hop_limit`) uses that and omits RELAY.
+
+**Orphan hold.** A message whose parent is missing is kept (default one hour) and displayed standalone (§28.7). The node sends FETCH for the parent, with an exponential back-off: the first request as soon as the orphan is stored, then after 3, 6, 12, 24 and 48 minutes, then every 60 minutes (the schedule `3 x 2^n` minutes, capped at 60, that the simulation uses) until the hold expires. A request is cancelled when the parent arrives. On a broadcast channel, wait a random 0 to 30 s first, and cancel if you overhear a FETCH for the same ID (as for NACK, transport.md §4).
+
+**FETCH.** `CONTROL`, subtype 2 (header byte `C8` or `C9` with a sender tag):
+
+```
+FETCH  byte0 [src] b  [u olen, origin]  id[n] x count
+       b = idlen << 6 | O << 5 | (count - 1)         idlen as in §28.3, count 1..32, all ids one length
+```
+
+A node that holds a requested message answers with the message (as an ordinary SINGLE or PARTS transmission, unicast if the link has it), at most 4 per FETCH (the simulation answers 2), and SHOULD skip it if it has just heard the same message sent. One FETCH for one 4-byte ID with a sender tag is **7 bytes**; two IDs, 11.
+
+**HAVE.** `CONTROL`, subtype 3 (header byte `CC` or `CD`): what the sender holds, so a neighbour pushes only what is missing. Two forms, chosen by the top two bits of the byte after the header:
+
+```
+list   b = 0<<6 | idlen<<4 | (n-1)      id[n] x count        n = 1..16 newest IDs
+Bloom  b = 1<<6 | (k-1)<<3 | seed       m   bits[m]          k = 1..8, seed = 0..7, m = 1..255 bytes
+```
+
+Bloom positions use only the **first four bytes of the ID**, so every ID length hashes alike: `x = u32be(id[0:4]) xor (seed * 0x11111111)`, position *i* (0 to k-1) = `fmix32((x + i * 0x9E3779B9) mod 2³²) mod (8m)`, where `fmix32` is the Murmur3 finalizer (`h ^= h>>16; h *= 0x85EBCA6B; h ^= h>>13; h *= 0xC2B2AE35; h ^= h>>16`, all mod 2³²). Bit *p* is byte `p>>3`, bit `p&7`. Different seeds give different filters, so a node SHOULD vary the seed between exchanges; a false positive then does not hide a message for ever. A Bloom filter has no false negatives: everything the filter does *not* contain is really missing at the sender, and a false positive only delays a message by one exchange.
+
+| summary | bytes on air (with sender tag) | false positives at 16 / 32 / 64 / 128 held IDs |
+|---|---:|---|
+| list of 16 IDs | 67 | none |
+| Bloom 32 bytes | 36 | 0.14% / 2.2% / 18% / 65% |
+| **Bloom 48 bytes** (default, k = 5) | **52** | 0.02% / 0.5% / 5.8% / 35% |
+| Bloom 96 bytes | 100 | 0% / 0.02% / 0.5% / 5.8% |
+
+A node sends HAVE at most every 6 minutes and **only if its cache or its neighbours changed**, or after 30 quiet minutes (the simulation's schedule). The Bloom summary covers the 64 newest IDs; use a seed that changes between exchanges (`minute mod 8` in the simulation). When 64 IDs are too many for the filter size, send the list form of the 16 newest or raise m. A node that receives a HAVE pushes the messages the sender lacks, newest first, at most 4 (the simulation pushes 2).
+
+**Cache size and eviction.** Two stores, as in `storefwd.Cache`:
+
+| store | size | rule |
+|---|---|---|
+| seen set | 4 bytes per ID, 4,096 IDs = **16 KiB** (1,024 IDs = 4 KiB on a small node) | oldest out |
+| payload cache | the node's budget, **16 KiB** default | policy `thread` (default): evict superseded originals first, then the oldest message of the least recently active thread. Policy `fifo`: oldest arrival first |
+| orphan holds | inside the payload cache | 1 hour, then dropped |
+
+In the simulation (40 messages, about 16 KiB in all, per-packet loss 5% to 60%) a cache of 1 KiB per node held 10% of the messages, 4 KiB 45%, 8 KiB 89% and 16 KiB 97%, with the orphan share falling from 90% to 5%. The two policies differ by a few percent and neither wins everywhere in this workload (at 4 KiB `thread` leaves 43% orphans against 51% for `fifo`; at 8 KiB `fifo` leaves 10% against 19%), so `fifo` is acceptable on a node that cannot track threads. A node with less than 4 KiB should keep only the seen set and relay without storing.
+
+**Gateways.** A gateway to a text link (APRS) sends FETCH and HAVE as ASCII85 like any PARTS packet. A Winlink or e-mail gateway needs none of this: it carries the file form and the receiver computes the ID (the IDs of a stream and of its file form are equal). An email subject MAY carry the 8-byte ID in hex, so a mail client can thread messages.
+
+**Simulation** (`sfsim.py`, `samples/refs/sfsim/`): 36 moving nodes, 2.2 km radio range, 8 hours, 40 messages (sizes 90 to 1,100 bytes; 45% of them replies, annotations or corrections of a recent message, 90 to 260 bytes), TTL 6, per-packet loss 5% to 60% by distance, a budget of 1,200 bytes per node per minute, packets counted as in PARTS with the RELAY envelope, mean of 8 seeds.
+
+| behaviour | pairs delivered | bytes on air | per delivery | duplicate copies per delivery | orphan share | median latency |
+|---|---:|---:|---:|---:|---:|---:|
+| flood, no ID (rebroadcast every copy) | 88.5% | 16.9 MB | 13,331 B | 190.6 | 8.4% | 9 min |
+| dedupe by ID | 55.5% | 248 kB | 308 B | 2.8 | 45% | 1 min |
+| dedupe + HAVE/FETCH + cache | **96.7%** | 795 kB (657 kB messages, 138 kB HAVE and FETCH) | 570 B | 2.5 | **3.5%** | 2.1 min |
+
+Deduping by ID alone cuts the traffic by a factor of 68 but delivers fewer messages, because a message that was lost on its single pass is gone. Adding HAVE and FETCH raises delivery to 97% for 3.2 times that cost; HAVE and FETCH are 17% of the bytes.
+
+### 28.10 Compatibility and the mismatch policy
+
+* **Nothing in this section breaks a v1 stream or packet.** `p` is lower case, so every v1 decoder skips it. A decoder that does not know it draws the message as a plain message; the reference to the parent is lost, nothing else. The default encoder does not set capability bit 16384 (§3.1.1); the capability class of 16384 is *ignorable*, so a decoder built to §3.1.1 accepts it whether or not it knows it.
+* **PARTS.** Kind 2 was reserved and *ignored*; control subtypes 2 and 3 were unassigned. A receiver built before this section ignores RELAY, FETCH and HAVE (it returns "unknown", at most a notice). A RELAY envelope that fails to parse is ignored, never forwarded.
+* **Mismatch policy.** An unknown relation, selector kind or ID length is *kept and shown*, not rejected. A parent that is missing, ambiguous, or in a different library version is rendered standalone, with the notice, as in §3.1. An overlay of a parent whose map the receiver cannot draw (no MAPVIEW) lists the map items as text. Nothing here makes a message *must-understand*: a stream whose renderer does not understand the reference is still a complete picture.
+* **Security.** An ID is not secret and proves nothing; a correction that matters is signed. A forwarded or fetched message is the original bytes, so a SIG on it still verifies (SIG covers the stream prefix, so do not rewrite `caps` on a signed message). A FETCH that cannot be answered costs the asker 7 bytes; nodes SHOULD rate-limit answers (at most 4 messages per FETCH, one answer per ID per 10 s). A node MUST NOT follow a reference automatically to a *remote* resource; every reference is to a message the node already holds or fetches over the same link.

@@ -299,6 +299,11 @@ class Canvas:
     def xop(self, ext_id, data=b"", must=False):
         self.cur.add("XOPM" if must else "XOP", ext_id, bytes(data))
 
+    def dims(self, *items):
+        """Dimension annotations (XOP 64, see dims.py) for the 3D view drawn by the preceding draw3d."""
+        from . import dims as _d
+        self.xop(_d.EXT_ID, _d.encode_items(items))
+
     # 3D
     def lathe(self, mid, profile, segments=12, paint=None, caps=3):
         self.cur.add("M3_LATHE", mid, segments, caps, self.pal.color(paint), [ipt(p) for p in profile])

@@ -132,6 +132,7 @@ list costs 4 bytes per library (all 9 libraries of set 2026.1: 40 bytes of heade
 | 1024 | signatures (SIG/HASH) | ignorable |
 | 2048 | must-understand extensions present (X chunks, XOPM) | must-understand |
 | 4096 | schematics (SCHEM, §16) | ignorable (draws a labelled placeholder box, §16) |
+| 8192 | dimensions (XOP 64, §13.1) | ignorable (the model is drawn without its dimension lines; the notice says so) |
 | other | not defined in core v1 | must-understand |
 
 **Decoder behaviour (normative):**

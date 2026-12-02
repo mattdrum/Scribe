@@ -4,6 +4,7 @@ pub mod contour;
 pub mod dimdraw;
 pub mod dims;
 pub mod decode;
+pub mod encode;
 pub mod geom;
 pub mod hershey;
 pub mod maps;
@@ -76,6 +77,54 @@ pub extern "C" fn scribe_view(n: usize, t_sec: f64, page: u32) -> *const u8 {
 }
 
 pub use decode::{decode, reject_reason, DecErr, Doc, Policy};
+pub use encode::encode_doc;
+
+/// Decode the bytes in `scribe_in` and return the document JSON (length-prefixed).
+#[no_mangle]
+pub extern "C" fn scribe_doc(n: usize) -> *const u8 {
+    let bytes = INPUT.lock().unwrap();
+    let n = n.min(bytes.len());
+    let body = match decode(&bytes[..n], Policy::BestEffort) {
+        Ok(doc) => doc.value,
+        Err(e) => serde_json::json!({"reject": e.to_string(), "chunks": []}),
+    };
+    drop(bytes);
+    finish_out(&serde_json::to_vec(&body).unwrap_or_else(|_| b"{}".to_vec()))
+}
+
+/// Translate an XOP 64 payload in `scribe_in` by `(dx, dy)` canvas units. Length-prefixed bytes.
+#[no_mangle]
+pub extern "C" fn scribe_dim_move(n: usize, dx: i32, dy: i32) -> *const u8 {
+    let bytes = INPUT.lock().unwrap();
+    let n = n.min(bytes.len());
+    let out = dims::translate(&bytes[..n], dx as i64, dy as i64);
+    drop(bytes);
+    finish_out(&out)
+}
+
+/// Encode a document JSON previously written to `scribe_in`. Returns length-prefixed `.sbrd` bytes.
+#[no_mangle]
+pub extern "C" fn scribe_encode(n: usize) -> *const u8 {
+    let bytes = INPUT.lock().unwrap();
+    let n = n.min(bytes.len());
+    let out = match serde_json::from_slice::<serde_json::Value>(&bytes[..n]) {
+        Ok(doc) => match encode_doc(&doc) {
+            Ok(b) => b,
+            Err(e) => format!("ERR:{e}").into_bytes(),
+        },
+        Err(e) => format!("ERR:{e}").into_bytes(),
+    };
+    drop(bytes);
+    finish_out(&out)
+}
+
+fn finish_out(payload: &[u8]) -> *const u8 {
+    let mut out = OUTPUT.lock().unwrap();
+    out.clear();
+    out.extend_from_slice(&(payload.len() as u32).to_le_bytes());
+    out.extend_from_slice(payload);
+    out.as_ptr()
+}
 
 #[cfg(test)]
 mod qr_ref {

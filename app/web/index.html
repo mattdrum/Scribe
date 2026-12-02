@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#07111f">
-<title>SCRIBE viewer</title>
+<title>SCRIBE</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="app.css">
@@ -13,9 +13,11 @@
 <header>
   <div class="brand">
     <strong>SCRIBE</strong>
-    <span>viewer</span>
+    <span id="mode-label">viewer</span>
   </div>
   <nav>
+    <button id="mode" type="button">Edit</button>
+    <button id="newdoc" type="button">New</button>
     <label class="file">Open<input id="file" type="file" accept=".sbrd,.scribe-asm,application/vnd.scribe"></label>
     <button id="paste" type="button">Paste base64</button>
     <button id="scan" type="button">Scan QR</button>
@@ -25,19 +27,33 @@
     <button id="gpx" type="button">GPX</button>
     <button id="spice" type="button">SPICE</button>
     <button id="save" type="button">Save .sbrd</button>
+    <button id="share" type="button">Share</button>
+    <button id="reply" type="button">Reply</button>
+    <button id="annotate" type="button">Annotate</button>
   </nav>
 </header>
+<section id="tools" hidden>
+  <div id="tool-row"></div>
+  <div id="swatches"></div>
+  <label class="chk"><input id="snap" type="checkbox" checked> Snap</label>
+  <label>Grid <input id="grid" type="number" min="1" max="64" value="8"></label>
+  <button id="undo" type="button">Undo</button>
+  <button id="redo" type="button">Redo</button>
+  <button id="del" type="button">Delete</button>
+</section>
 <section id="examples">
   <div class="ex-head">
     <h2>Examples</h2>
-    <p>Built-in gallery. Each card renders live in the viewer, offline.</p>
+    <p>Built-in gallery. Each card opens in the same app, then switches to Edit.</p>
     <label>Category <select id="ex-filter"><option value="">All</option></select></label>
   </div>
   <div id="ex-grid"></div>
 </section>
 <main>
   <div id="stage" tabindex="0">
+    <div id="underlay"></div>
     <div id="viewport"></div>
+    <svg id="overlay" xmlns="http://www.w3.org/2000/svg"></svg>
     <p id="empty">Drop a .sbrd file, paste base64, or open one of the samples.</p>
   </div>
   <aside>
@@ -47,6 +63,15 @@
       <option value="osm">OpenStreetMap</option>
       <option value="opentopomap">OpenTopoMap</option>
     </select></label>
+    <h2>On air</h2>
+    <p id="bytes">—</p>
+    <ul id="chunks"></ul>
+    <h2>Layers</h2>
+    <ul id="layers"></ul>
+    <button id="add-layer" type="button">Add layer</button>
+    <h2>Thread</h2>
+    <ul id="thread"></ul>
+    <p id="dim-readout"></p>
     <h2>Notices</h2>
     <ul id="notices"></ul>
     <h2>Document</h2>

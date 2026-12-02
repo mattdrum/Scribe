@@ -59,7 +59,7 @@ dd { margin: 0 0 8px; }
 #underlay svg { display: block; background: white; }
 #stage.editing { cursor: crosshair; }
 #dim-readout, #lookup-decision, #dict-status, #theme-note { color: var(--amber); font-size: 13px; min-height: 1em; }
-#lookup { width: 100%; margin-bottom: 6px; background: #0c1829; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 7px; }
+#lookup, #tpl, #theme, #slot-call, #slot-name, #slot-qth, #slot-grid, #accent { width: 100%; margin: 0 0 6px; background: #0c1829; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 7px; }
 #lookup-hits { list-style: none; padding: 0; margin: 0 0 8px; }
 #lookup-hits button, #templates button { width: 100%; text-align: left; margin-bottom: 4px; font-size: 12px; }
 #dict-status { color: var(--muted); }

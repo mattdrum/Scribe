@@ -54,6 +54,8 @@ export function bind(coreApi) {
   $("lookup-custom").onclick = () => keepWording();
   $("dict-update").onclick = () => runUpdate();
   loadTemplates();
+  loadStarter();
+  $("make-card").onclick = () => makeCard();
   dicts.load().catch(() => {});
   window.addEventListener("keydown", onKey);
 }
@@ -910,6 +912,70 @@ async function runUpdate() {
   } catch (e) {
     el.textContent = "Update failed: " + e.message;
   }
+}
+
+async function loadStarter() {
+  let mf = null;
+  try { mf = await fetch("dictionaries/starter-pack-v1.json").then((r) => r.json()); } catch (_) { return; }
+  const tpl = $("tpl");
+  const theme = $("theme");
+  for (const t of mf.templates || []) {
+    const o = document.createElement("option");
+    o.value = t.id;
+    o.textContent = t.label || t.key;
+    tpl.appendChild(o);
+  }
+  for (const t of mf.themes || []) {
+    const o = document.createElement("option");
+    o.value = t.id;
+    o.textContent = t.label || t.key;
+    theme.appendChild(o);
+  }
+  const box = $("blocks");
+  for (const b of mf.blocks || []) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = b.name || b.key || b.label;
+    const name = b.name || b.key;
+    btn.onclick = () => dropBlock(name);
+    box.appendChild(btn);
+  }
+}
+
+function makeCard() {
+  const spec = {
+    template: Number($("tpl").value),
+    theme: Number($("theme").value),
+    by_ref: $("byref").checked,
+    overrides: { accent: $("accent").value },
+    slots: {
+      call: $("slot-call").value,
+      name: $("slot-name").value,
+      qth: $("slot-qth").value,
+      grid: $("slot-grid").value,
+    },
+  };
+  let bytes;
+  try { bytes = api.cardOf(spec); } catch (e) { $("lookup-decision").textContent = e.message; return; }
+  const doc = api.docOf(bytes);
+  if (!api.current) api.current = { bytes, extra: null, name: "card", view: null };
+  api.current.name = spec.by_ref ? "card-ref" : "card-filled";
+  editor.doc = doc;
+  editor.dirty = true;
+  editor.undo = [];
+  setMode("edit");
+  refresh();
+}
+
+async function dropBlock(name) {
+  const bytes = new Uint8Array(await fetch("starter/blocks/" + name + ".sbrd").then((r) => r.arrayBuffer()));
+  const src = api.docOf(bytes);
+  ensureDoc();
+  touch();
+  const draw = (src.chunks || []).find((c) => c.type === "D");
+  editor.doc.chunks.push({ type: "D", pass: 0, ops: JSON.parse(JSON.stringify((draw && draw.ops) || [])), cmode: 0 });
+  editor.layer = editor.doc.chunks.length - 1;
+  refresh();
 }
 
 async function loadTemplates() {

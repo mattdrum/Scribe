@@ -211,8 +211,7 @@ export async function checkUpdates() {
       const have = await idbGet(db, "files", key);
       if (have && have.sha256 === v.sha256 && have.bytes && have.bytes.length === v.size) {
         report.present.push(`${dict.name} v${v.version}`);
-        continue;
-      }
+      } else if (!report.offline) {
       if (report.offline) continue;
       try {
         const res = await fetch(v.url);
@@ -227,6 +226,30 @@ export async function checkUpdates() {
         report.fetched.push(`${dict.name} v${v.version} (${bytes.length} B)`);
       } catch (e) {
         report.failed.push(`${dict.name} v${v.version}: ${e.message || e}`);
+      }
+      }
+      for (const comp of v.companions || []) {
+        const ckey = `${dict.name}/v${v.version}/${comp.path.split("/").pop()}`;
+        const got = await idbGet(db, "files", ckey);
+        if (got && got.sha256 === comp.sha256 && got.bytes && got.bytes.length === comp.size) {
+          report.present.push(`${dict.name} v${v.version} ${comp.path.split("/").pop()}`);
+          continue;
+        }
+        if (report.offline) continue;
+        try {
+          const res = await fetch(comp.url);
+          if (!res.ok) throw new Error("http " + res.status);
+          const bytes = new Uint8Array(await res.arrayBuffer());
+          const sum = await sha256(bytes);
+          if (bytes.length !== comp.size || sum !== comp.sha256) {
+            report.failed.push(`${comp.path}: size or SHA-256 mismatch`);
+            continue;
+          }
+          await idbPut(db, "files", ckey, { bytes, sha256: sum });
+          report.fetched.push(`${comp.path} (${bytes.length} B)`);
+        } catch (e) {
+          report.failed.push(`${comp.path}: ${e.message || e}`);
+        }
       }
     }
   }

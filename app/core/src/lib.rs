@@ -13,6 +13,7 @@ pub mod read;
 pub mod route;
 pub mod schem;
 pub mod sig;
+pub mod starter;
 pub mod stx;
 pub mod tiles;
 pub mod track;
@@ -109,6 +110,22 @@ pub extern "C" fn scribe_encode(n: usize) -> *const u8 {
     let n = n.min(bytes.len());
     let out = match serde_json::from_slice::<serde_json::Value>(&bytes[..n]) {
         Ok(doc) => match encode_doc(&doc) {
+            Ok(b) => b,
+            Err(e) => format!("ERR:{e}").into_bytes(),
+        },
+        Err(e) => format!("ERR:{e}").into_bytes(),
+    };
+    drop(bytes);
+    finish_out(&out)
+}
+
+/// Build a starter card from JSON in `scribe_in`: `{template, theme, overrides, slots, by_ref}`.
+#[no_mangle]
+pub extern "C" fn scribe_card(n: usize) -> *const u8 {
+    let bytes = INPUT.lock().unwrap();
+    let n = n.min(bytes.len());
+    let out = match serde_json::from_slice::<serde_json::Value>(&bytes[..n]) {
+        Ok(spec) => match starter::card(&spec) {
             Ok(b) => b,
             Err(e) => format!("ERR:{e}").into_bytes(),
         },

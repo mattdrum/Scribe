@@ -1,0 +1,1235 @@
+<!--
+SCRIBE 1.0 draft, Part 1 of 3. Normative, December 2026.
+The reference implementation in scribe/scribe/ is the tie-breaker if this text
+and the code disagree. Appendices A–C are generated from that code.
+Part 2: spec/transport.md. Part 3: spec/quill.md (design and feasibility).
+-->
+
+# SCRIBE 1.0 draft — Part 1: core grammar
+
+
+**Status:** SCRIBE 1.0 draft, December 2026. The keywords MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in RFC 2119 and RFC 8174, and they apply only when capitalised. This is an open, fully documented encoding,
+published so that any station can decode it, as required by FCC Part 97.113(a)(4), which
+prohibits messages "encoded for the purpose of obscuring their meaning". Compression
+(zstd, optionally with the published standard dictionary) is a documented,
+openly available algorithm and does not obscure meaning. The reference decoder is
+`scribe/` in this repository, and `scribe.py dump` prints a human-readable disassembly of any
+stream.
+
+SCRIBE (media type `application/vnd.scribe`, file extension `.sbrd`, assembly text `.scribe-asm`)
+is the *picture/message encoding only*. It is a general-purpose, ultra-compact multimedia format
+(vector pictures, schematics, maps, animation, audio, records) for anyone who has to move a rich
+document over a very small channel. **Amateur radio is its flagship, natural-fit target**, because
+airtime there is measured in bytes per minute, so the first transports listed are radio ones:
+VARA, ARDOP, PACTOR, AX.25 (connected or UI), M17 packet, HamDRM/EasyPal file transfer, KG-STV,
+D-STAR slow data, Winlink attachments, or even typed as base64 over JS8Call/FSQ. It is not limited to radio:
+the same bytes fit in a **QR code** (`scribe qr`, section 17), a **LoRa / Meshtastic** packet sequence,
+a **satellite / IoT / other low-bandwidth link**, an **NFC tag**, or an **offline paper archive**
+(print the QR codes). The format is transport-agnostic and never depends on the carrier.
+
+## 1. Design principles
+
+1. **Draw commands, not pixels.** The receiver renders. Output is resolution-independent.
+2. **Small integers everywhere.** One integer coordinate grid per picture; every position
+   is a delta from the "pen" (the last point used). Deltas are zigzag varints, so
+   |d| < 64 costs 1 byte. Long point chains can drop to 4-bit nibble pairs (1 byte per point).
+3. **State, not attributes.** Fill, stroke, width, font and so on are sticky state set by
+   1-2 byte ops, so a style is never repeated per shape.
+4. **Receiver-side assets.** A 16-colour standard palette, a table of Hershey stroke fonts, a
+   standard symbol library (ids ≥128) and an optional standard zstd dictionary are part of the
+   standard and pre-installed. Templates are cached after first receipt.
+5. **Independently decodable chunks**, each with a CRC-16. A lost chunk loses only its
+   own drawing. Chunks are ordered coarse to fine (background → shapes → text/detail), so a
+   partial copy is still useful, as in SSTV.
+6. **Deterministic geometry.** All curve forms are defined by exact formulas (below), so
+   every receiver draws the same curve. Anti-aliasing and pixel snapping are left to
+   the renderer.
+
+## 2. Primitive encodings
+
+| name | encoding |
+|---|---|
+| `u` | unsigned LEB128 varint (7 bits/byte, MSB = continue) |
+| `s` | signed: zigzag (`(v<<1) ^ (v>>63)`) then `u`. -64..63 → 1 byte, -8192..8191 → 2 bytes |
+| `b` | one unsigned byte |
+| `str` | **tstr**: header `u (n<<1 \| coded)` then n bytes. coded=0: UTF-8. coded=1: STX1 short-text code (§3.4). Encoders choose the shorter form (tie → raw) and may always send raw. |
+| `bytes` | `u n` + n raw bytes |
+| `h4` | 4 raw bytes (library hash prefix) |
+| `kv` | `u n`, n × (`u key`, value). Key bit 0 = 1: value is `str`; else `s` integer. Key ids per record type (§12). Unknown keys can still be parsed and skipped. |
+| `rows` | `u n`, n × `kv` |
+| `slist` | delta list: header `u (n<<1 \| nib)`, then n signed deltas (first from 0), nibble-packed two per byte when all fit in -8..7 |
+| `SER` | `u n`, n × (`str` name, `slist` values) |
+| `PL` | 2D point list without the pen: same as `L` but starting from (0,0) and SHIFT 0; empty = single byte 0 |
+| `P3L` | `u n`, then an `slist`-style delta block of 3n values (x,y,z per point, delta from the previous point) |
+| `P3LL` | `u n`, n × `P3L` |
+| `FL` | faces: `u n`, n × (`u k`, k × `s` index delta from the previous index, running across faces) |
+| `GL` | geo chain: `b q`, then an `slist`-style block of (lat, lon) deltas in units of 2^q × 1e-5 degree |
+| `P` | point: `s dx, s dy` relative to the pen; the pen moves to the point |
+| `L` (chain) | header `u (n<<1 \| nib)`, then n points, each relative to the previous one (the first relative to the pen). If `nib=1`, each point is one byte `(dx&15)<<4 \| (dy&15)` with dx, dy in -8..7; otherwise `s dx, s dy`. Every delta is multiplied by `2^SHIFT`. The pen ends at the last point. The encoder picks nib automatically. |
+| `C3` | cubic segment (c1, c2, e) sent in **handle-relative order**: `c1-P0`, `e-P0`, `c2-e`. Handles are short, so they are mostly 1-byte deltas. |
+| `S2` | smooth cubic (c2, e) sent as `e-P0`, `c2-e`. c1 = reflection of the previous cubic's c2 about P0, or P0 if the previous segment was not a cubic (SVG `S` rule). |
+| `Q2` | quadratic (c, e) sent as `c-P0`, `e-c` |
+| `LC3/LS2/LQ2` | chain of the above with the same `(n<<1\|nib)` header and nibble/SHIFT rules |
+| `stops` | `u n`, then n × (`b offset 0..255`, `u paint`) |
+
+**Paint reference** (`u`): 0 = none, k = palette slot k-1. Slots 0-15 are the standard palette
+(black, white, gray, silver, red, maroon, yellow, olive, lime, green, aqua, teal, blue, navy,
+fuchsia, purple: the 16 HTML/VGA colours). Slots ≥16 are defined by `COLOR`, `COLORA`, `LINGRAD` and `RADGRAD`.
+A gradient occupies a slot and can be used anywhere a colour can.
+
+## 3. Stream and chunks
+
+There are two forms of the same data. The **stream form** is what goes over the air: it has the
+shortest possible header. The **file form** is what is stored on disk or attached to a message:
+the same bytes behind an 8-byte file magic, so that a file can be recognised by `file(1)`, by a
+mail client or by a hexdump, and so that damage from a text-mode transfer is detected.
+
+```
+stream  = version caps libset [liblist] chunk*            on-air form
+file    = magic stream                                    file form
+magic   = 89 53 43 52 42 0D 0A 1A                         "\x89SCRB\r\n\x1a" (PNG-style)
+version = b 0x01                 core grammar version (this document); MUST be < 0x80
+caps    = u                      capability flags, §3.1
+libset  = u                      standard-library set: 0 = explicit list follows, 1 = set 2026.1
+liblist = u n, n × (u lib_id, u lib_version, 2 bytes = first 2 bytes of the library SHA-256)
+chunk   = b typ  u len  payload[len]  crc16_be
+typ     = ASCII type letter; bit 7 clear = raw payload, bit 7 set = compressed (§3.3)
+crc16   = CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF) over typ+len+payload
+```
+
+Byte diagram of the default case:
+
+```
+file form   (11-byte header)
+ byte  0    1    2    3    4    5    6    7    8        9        10
+     +----+----+----+----+----+----+----+----+--------+--------+--------+---------
+     | 89 | 53 | 43 | 52 | 42 | 0D | 0A | 1A | version|  caps  | libset | chunks...
+     |    |'S' |'C' |'R' |'B' |CR  |LF  |^Z  |  0x01  |  <128  |  0x01  |
+     +----+----+----+----+----+----+----+----+--------+--------+--------+---------
+       |                                       \______ identical in both forms ______/
+       +- high bit set: not text, not a valid UTF-8 start byte
+stream form (3-byte header)
+                                              +--------+--------+--------+---------
+                                              | version|  caps  | libset | chunks...
+                                              +--------+--------+--------+---------
+```
+
+* **Auto-detection.** A decoder reads the first byte. `0x89` means file form: the full 8-byte
+  magic must follow, then the stream. Anything else is the version byte of a stream. The two
+  cannot collide because a version byte is always < 0x80. A first byte of `0x89` followed by a
+  wrong magic is reported as transfer damage (CRLF translation, 7-bit stripping), not as
+  an unknown format.
+* The magic follows PNG's design: the high bit catches 7-bit channels, `SCRB` names the format,
+  `CR LF` catches CR/LF translation in either direction, and `^Z` stops `type` on DOS.
+* **Overhead.** On the air the header is 3 bytes (version, caps, libset); the file magic adds
+  8 bytes on disk only. Converting between the forms is a prefix/strip and never touches a
+  chunk, CRC or signature (SIG/HASH cover the stream form, so a signature verifies in either
+  form). A decoder that is handed a file MUST accept it; an encoder that writes a file MUST add
+  the magic; a transport MUST NOT add the magic.
+* The earlier experimental two-byte `"VR"` prefix and the `"VZ"` whole-stream container are
+  **removed**: `"VZ"` collided with the UEFI Terse Executable signature, and per-chunk
+  compression (§3.3) is what is used on the air.
+
+| type | payload | meaning |
+|---|---|---|
+| `H` 0x48 | `u W, u H, u bg_paint`, ops (palette ops only) | canvas size in grid units, background, palette |
+| `S` 0x53 | ops (`SYMDEF`) | user symbol definitions (ids 0-127) |
+| `D` 0x44 | `b pass`, ops | drawing. **Each D chunk starts from the default state** (pen (0,0), fill none, stroke black, width 1, font 0, size 20, align left/baseline, text colour black, SHIFT 0). Higher pass numbers draw on top. |
+| `T` 0x54 | `u tid, u W, u H, u bg`, ops | template definition (palette ops + drawing with `FIELD` ops and field-ref table cells). Receivers cache it. |
+| `F` 0x46 | `u tid, crc16 of T payload (2 B), u n, n × str` | field values. Renders template `tid`; a CRC mismatch means a stale cache, so ask for the T chunk again. |
+| `A` 0x41 | ops (`TIMELINE`, `TRACK`) | animation timeline |
+| `G` 0x47 | `u page, str title` | page break: following D chunks belong to this page (page 0 = before the first G). H, S, T, A and palette are shared |
+| `X` 0x58 | `u ext_id`, bytes | registered extension chunk, **must-understand** |
+| `u` 0x75 | ops (0x90-0x9C) | audio clip synthesized by the receiver (§10). Ancillary |
+| `r` 0x72 | ops (0xA0-0xBF) | typed data records (§12). Ancillary |
+| `x` 0x78 | `u ext_id`, bytes | registered extension chunk, ignorable |
+| `q` 0x71 | `u index (1-based), u total, u2 set id` | QR-sequence part marker (§17). Ancillary: decoders that do not know it skip it |
+
+**`q` is not in the core chunk table.** `CHUNK_TYPES` does not list it. A core decoder therefore treats `q` as an unknown lower-case chunk and skips it, which is what section 17 relies on. The QR profile (`scribe/qr.py`) parses `u index`, `u total`, and a big-endian uint16 set id itself.
+
+**Chunk class by letter case** (as in PNG): an UPPER-case type changes what is drawn and is
+*must-understand*; a lower-case type is *ancillary* and may be skipped. A chunk with a bad
+CRC is skipped and the rest of the picture still renders. For broadcast (non-ARQ) links, put
+one chunk in each link-layer frame so a corrupted length field cannot desynchronise the stream.
+
+### 3.1 Stream header, versions and capabilities
+
+The stream header is the core grammar version byte, `caps` and `libset`. In the default case
+(`caps` < 128, standard library set) it is **3 bytes** (11 in file form). An explicit library
+list costs 4 bytes per library (all 9 libraries of set 2026.1: 40 bytes of header in all).
+
+`caps` lists what a receiver must support to render the stream. It is computed by the encoder:
+
+| bit | capability | class |
+|---|---|---|
+| 1 | text (Hershey / TEXT, FIELD, TABLE, TEXTPATH, CHART labels) | must-understand |
+| 2 | templates (T/F) | must-understand |
+| 4 | animation (A) | must-understand |
+| 8 | audio (u) | ignorable |
+| 16 | 3D (M3_*) | must-understand |
+| 32 | records (r) | ignorable |
+| 64 | geo / maps | must-understand |
+| 128 | raster blobs (IMAGE) | must-understand |
+| 256 | interactive (LINK) | ignorable |
+| 512 | pages (G) | must-understand |
+| 1024 | signatures (SIG/HASH) | ignorable |
+| 2048 | must-understand extensions present (X chunks, XOPM) | must-understand |
+| 4096 | schematics (SCHEM, §16) | ignorable (draws a labelled placeholder box, §16) |
+| other | not defined in core v1 | must-understand |
+
+**Decoder behaviour (normative):**
+
+| situation | action |
+|---|---|
+| version byte **newer** than this decoder | **never reject**. Render known ops; skip later ops by length (`code  u len  body`, required of every opcode added after v1); notice *Core version N (this decoder: 1). Some content may be missing. Upgrade recommended.* Unknown cap bits and unknown chunks on a newer stream are treated as best-effort. |
+| version byte older than this decoder | render (v1 is a subset); notice the version if it is unexpected |
+| caps bit set that the decoder lacks, must-understand class (or an unknown bit), **same** core version | **reject** with reason ("needs capability '3d'") |
+| caps bit set that the decoder lacks, ignorable class | skip that content, note it |
+| unknown UPPER-case chunk type / X chunk with an unknown ext id, same core version | **reject** with reason |
+| unknown lower-case chunk / x chunk | skip silently |
+| `XOPM` op with an unknown ext id, same core version | **reject** with reason |
+| `XOP` op with an unknown ext id, or `PRIV_xx` op | skip (its length is known) |
+| opcode not defined in v1, including 0xE0–0xEF, in a **v1** stream | that chunk's parse stops. Chunks already accepted are kept. The reference decoder does not raise `ScribeReject` and does not record the "Skipped" notice (that notice is only for a newer core). A report list receives an error. A strict profile MAY fail the whole stream. |
+| opcode not in v1, in a **newer** stream | skip by length (`code  u len  body`); notice the skipped op |
+| bad CRC | skip that chunk, render the rest (radio loss is normal) |
+| library missing, version differs, or hash differs | **never reject**. Render with the local copy; notice *Library mismatch: NAME vX required, vY installed. Upgrade recommended.* Unknown symbol ids draw a placeholder box. |
+| chunk compressed with a zstd dictionary the receiver lacks | skip that chunk, list it as undecodable, render the rest, same mismatch notice |
+
+A viewer may offer a *best-effort* mode instead of rejecting unknown **extensions** (XOPM,
+unknown critical chunks, missing must-understand caps on a v1 stream): it renders what it
+understands and shows an "INCOMPLETE: needs …" badge (`samples/p2/ext_demo_best_effort.png`).
+The reference decoder does this with `decode(..., policy="best-effort")`.
+
+Library mismatch, a missing zstd dictionary, and a core version newer than the decoder are
+**always** best-effort, even under `policy="reject"`. The renderer overlays a clear notice
+naming the library or version and suggesting an upgrade (`samples/p2/lib_mismatch.png`).
+
+**The core grammar is frozen.** Every later feature arrives as a registered extension
+(XOP/XOPM/X/x, with `caps` bit 2048 when it is must-understand) or as a new library version.
+Version byte 2 is reserved for a genuinely breaking grammar change; starting with that
+version, every opcode not defined in v1 **must** be encoded as `code  u len  body[len]` so
+a v1 decoder can skip it.
+
+### 3.2 Standard libraries (versioned separately from the core)
+
+| id | library | content ids | in set 1 | fallback if missing or hash differs |
+|---|---|---|---|---|
+| 1 | Hershey fonts v1 | fonts 0-19 | yes | warn; draw with the local font (widths may differ slightly) |
+| 2 | general symbols v1 | 128-255 | yes | warn; use local; an unknown id draws a labelled box |
+| 3 | palette v1 | slots 0-15 | yes | warn; use the local palette |
+| 4 | zstd dictionary v1 | - | yes | never reject; skip dictionary-compressed chunks and list them as undecodable; suggest `--robust` or an upgrade |
+| 5 | schematic symbols v1 | 256-511 | yes | as 2 |
+| 7 | GM synth map + Morse table v1 | programs, drum keys | yes | warn; play with the local synth |
+| 8 | Natural Earth 110m land v1 | basemap 2 | yes | warn; draw the map frame without the basemap |
+| 9 | schematic-std v1 (145 IEEE 315 / IEC 60617 symbols with pin maps) | SCHEM type indices 0-1023 | yes | never reject; render with the local set; a type the receiver lacks uses the definition carried in the SCHEM payload (§16.4), otherwise the SCHEM op is noted as incomplete |
+| 10 | map symbols v1 | 512–639 (49 used, ids 512–560) | yes | as 2; an unknown id draws a labelled box. APRS primary-table codes and GPX symbol names are part of the library (§15.4) |
+| 6 | STX1 text model | - | **core** | frozen with grammar v1, never versioned separately (strings must always decode) |
+
+`libset = 1` names the whole 2026.1 set in a single byte. A stream that needs other versions
+uses `libset = 0` with an explicit list, or adds `REQLIB` ops (with 4-byte hashes) in its H
+chunk. Library hashes are the SHA-256 of the canonical library data (`scribe/libs.py`; for library 8 the stream-form bytes of `lib/ne110_land.sbrd`);
+the 2-byte prefix in the header is enough to *detect* a mismatch, not to authenticate.
+Symbol id ranges: 0–127 user (S chunk), 128–255 library 2, 256–511 library 5 (24 symbols defined, ids 256–279; 280–511 reserved), 512–639 library 10 (49 symbols defined, ids 512–560), 640–4095 future registered libraries, ≥4096 private.
+
+### 3.3 Compression (per-chunk and whole-stream)
+
+Two layers are defined. **Per-chunk compression is the one to use on the air**, because a
+missing dictionary or a lost frame then only drops the chunks that actually need it.
+
+**Per-chunk.** If bit 7 of the type byte is set, the payload is a compressed unit:
+
+```
+cpayload = u cmode  [u dict_version if cmode = 2]  zstd_frame
+cmode    = 1  zstd, no dictionary (always decodable)
+         | 2  zstd with standard library 4 at `dict_version`
+```
+
+The CRC covers the type byte (including bit 7), the length, and `cpayload`. A decoder that
+lacks the requested dictionary **skips that chunk**, lists it as undecodable with the
+library-mismatch notice, and renders every other chunk. It never rejects the stream.
+
+The encoder option `--robust` (`encode(..., compress="robust")`, also `scribe.py pack --robust`)
+picks, for each chunk, whichever of uncompressed or plain zstd is smaller. The resulting
+stream stays fully decodable when the receiver's dictionary is missing or is a different
+version. `compress="dict"` also considers cmode 2 and is smaller, but those chunks become
+undecodable under a mismatch. A typical policy is: critical (UPPER-case) chunks use
+`--robust`; optional (lower-case) chunks may use the dictionary if the sender accepts that
+they may be listed as undecodable.
+
+There is no whole-stream container; compressing the entire stream is left to the transport
+(e.g. the file-transfer protocol's own compression).
+The SCRIBE standard dictionary is library 4 (`dict/scribe_std_4k.zdict`).
+
+### 3.4 Short text (STX1)
+
+Free-text strings are coded with a static order-2/order-1 character model and a 32-bit binary
+arithmetic coder (`scribe/textcode.py`, tables in `lib/stx1.bin`, SHA-256 prefix `201c66ea`).
+The alphabet is printable ASCII, newline and an end-of-string symbol. A string containing any
+other character is sent raw. The model was trained on public-domain English (Norvig
+big.txt / Project Gutenberg) plus a generic radio phrasebook; none of the sample messages
+are in the training text. On the canonical ICS-213 message the field values shrink from
+463 to about 260 bytes.
+
+### 3.5 Opcode space and registry
+
+| range | use |
+|---|---|
+| 0x00-0x0F | control: NOP, END, REQLIB, LAYER, XOP (0E), XOPM (0F) |
+| 0x10-0x2F | state, palette, paints |
+| 0x30-0x5F | primitives, paths, clipping |
+| 0x60-0x6F | text, tables, data visuals (QR, chart, maps; 0x6A SCHEM, §16) |
+| 0x70-0x7F | grouping, transforms, symbols, REPEAT |
+| 0x80-0x8F | animation |
+| 0x90-0x9F | audio |
+| 0xA0-0xBF | typed data records |
+| 0xC0-0xCF | 3D |
+| 0xD0-0xDF | interactive and media |
+| 0xE0-0xEF | **reserved**, never valid in v1 |
+| 0xF0-0xFF | private/experimental `PRIV_xx`: always `bytes`, so any decoder can skip them |
+
+Extension ids (`XOP`/`XOPM`/`X`/`x`) come from one registry: 1-63 reserved for the core
+editors, 64-4095 assigned on request (a public list, like the APRS tocall list),
+≥4096 private (use your callsign in the payload). Record kv keys and library ids use the same
+"core / registered / private" split.
+
+## 4. Default state and coordinate model
+
+* Grid units are integers. y points down, angles are clockwise from +x, and the canvas is `W×H`.
+  The renderer scales the canvas to its output size.
+* Widths are in half grid units (`WIDTH 2` = 1 unit).
+* Text size is the **cap height** in grid units. Hershey glyphs have cap line -12 and
+  baseline 9 (21 font units), so scale = size/21. Text is drawn as strokes with the `TCOLOR` paint,
+  current `WIDTH`, and round caps and joins.
+* `PUSH` saves the whole state including the transform and the pen; `POP` restores it.
+
+## 5. Opcodes
+
+| code | op | args | notes |
+|---|---|---|---|
+| 00 | NOP | | |
+| 01 | END | | optional terminator |
+| 10 | FILL | u paint | |
+| 11 | STROKE | u paint | |
+| 12 | WIDTH | u halfunits | |
+| 13 | FONT | u id | standard Hershey font table, §6 |
+| 14 | TSIZE | u cap height | |
+| 15 | TALIGN | b | bits0-1: 0 left, 1 centre, 2 right; bits2-3: 0 baseline, 1 middle, 2 top |
+| 16 | TCOLOR | u paint | text paint |
+| 17 | CAPJOIN | b | bits0-1 cap (butt/round/square), bits2-3 join (miter/round/bevel) |
+| 18 | DASH | u n, n×u | dash pattern in grid units; n=0 = solid |
+| 19 | SHIFT | u s | chain deltas ×2^s (coarse grid for long freehand data) |
+| 1A | ALPHA | b | multiplies the current opacity (0-255) |
+| 1B | MARKERS | b start, b end, u size | line-end markers for stroked open shapes: 0 none, 1 arrow, 2 open arrow, 3 dot, 4 bar, 5 diamond |
+| 1C | DASHOFF | u | dash phase |
+| 03 | REQLIB | u id, u version, h4 hash | pins a library version (H chunk) |
+| 04 | LAYER | b pass, b flags, str name | names a pass. flags: 1 hidden by default, 2 locked, 4 non-printing (H chunk) |
+| 0E | XOP | u ext_id, bytes | ignorable extension op |
+| 0F | XOPM | u ext_id, bytes | must-understand extension op |
+| 20 | COLOR | u slot, b r, b g, b b | |
+| 21 | COLORA | u slot, b r g b a | |
+| 22 | LINGRAD | u slot, s x1 y1 x2 y2 (absolute), stops | |
+| 23 | RADGRAD | u slot, s cx cy (absolute), u r, stops | |
+| 24 | HATCH | u slot, b style, u spacing, u width/2, u fg, u bg | style 0 horizontal, 1 vertical, 2 /, 3 \\, 4 cross, 5 diagonal cross, 6 dots. Anchored to the canvas origin |
+| 25 | PATTERN | u slot, u tw, u th, ops | tile drawn with ops, repeated; anchored to the canvas origin |
+| 30 | MOVE | P | set the pen only |
+| 31 | LINE | P | stroke from the pen to P |
+| 32 | POLYLINE | L | from the pen through the points |
+| 33 | POLYGON | L | closed; fill + stroke |
+| 34 | RECT | P, u w, u h | P = top-left |
+| 35 | RRECT | P, u w, u h, u r | rounded |
+| 36 | CIRCLE | P, u r | |
+| 37 | ELLIPSE | P, u rx, u ry | |
+| 38 | ARC | P centre, u r, s start, s sweep | angles in 1/1024 turn; stroke only |
+| 39 | PIE | same | filled wedge |
+| 3A | CLIP | b flags | the current path (built with P_ ops) becomes a clip, intersected with the current clip, until POP. bit0 even-odd |
+| 3B | CLIPRECT | P, u w, u h | |
+| 40 | P_MOVE | P | path ops build a path that starts at the pen |
+| 41 | P_LINE | P | |
+| 42 | P_LINES | L | |
+| 43 | P_CUBIC | C3 | |
+| 44 | P_CUBICS | LC3 | |
+| 45 | P_SCUBIC | S2 | smooth cubic (SVG S) |
+| 46 | P_SCUBICS | LS2 | |
+| 47 | P_QUAD | Q2 | |
+| 48 | P_QUADS | LQ2 | |
+| 49 | P_TQUAD | P | smooth quadratic (SVG T): control = reflection of the previous control |
+| 4A | P_TQUADS | L | chain of T: **only end points are sent** (ideal for waves) |
+| 4B | P_CATMULL | L | Catmull-Rom spline through the pen and all points, §7 |
+| 4C | P_CATMULL_CL | L | closed Catmull-Rom loop (closes the subpath) |
+| 4D | P_BSPLINE | L | uniform cubic B-spline, clamped (passes through the first and last points) |
+| 4E | P_BSPLINE_CL | L | periodic closed B-spline (starts its own subpath) |
+| 4F | P_CLOSE | | |
+| 50 | P_END | b flags | draw the path: bit0 fill, bit1 stroke, bit2 even-odd |
+| 60 | TEXT | P, str | Hershey text with the current font, size, alignment and paint |
+| 61 | FIELD | P, u fid | like TEXT with the template field value (templates only) |
+| 62 | TABLE | P, b flags, u ncols, u nrows, u rowh, ncols×u colw, cells | cell = `u h`: if h&1 it is a field ref `h>>1`; otherwise a UTF-8 string of length `h>>1`. flags: bit0 header row (shaded with the fill paint, bold), bit1 zebra rows. Grid lines use the stroke paint; text uses TCOLOR/TSIZE/FONT, left-aligned, padded 0.4×size and vertically centred. |
+| 63 | TEXTPATH | b align, s offset, str | Hershey text along the current path (consumes it). align 0 start, 1 middle, 2 end; glyphs are centred on the path tangent and extend along the end tangents |
+| 64 | QR | P, u module, b ecc, str | QR code generated at the receiver (ISO/IEC 18004, byte mode, smallest version, standard mask selection, ecc 0 L … 3 H), dark modules in FILL (black if none), white 4-module quiet zone |
+| 65 | CHART | P, u w, u h, u dataset, b style | draws DATASET record `dataset`: 0 line, 1 bar, 2 scatter; +16 grid. Series colours are a fixed table |
+| 66 | MAPVIEW | P, u w, u h, s lat0 lon0 lat1 lon1 (1e-5°), b proj, b basemap | opens a map frame (and clips to it). proj 0 equirectangular, 1 Web Mercator (the default of the builder), 2 azimuthal equidistant (§15.2). basemap bits0-3: 0 none, 1 raster tiles from the receiver's own basemap (its tile cache or a tile service its operator is licensed to use; the stream never names the service or carries pixels; drawn as **labelled placeholders** when the receiver has no tiles; a receiver MUST draw the source's attribution on the picture, see §15.10), 2 library 8 land; +16 graticule; +32 no frame |
+| 67 | GEOPATH | b flags, GL | polyline/polygon in lat/lon inside the map frame; flags 1 closed, 2 fill |
+| 68 | GEOMARK | s lat, s lon, u symbol, str label | |
+| 69 | GROUNDTRACK | u orbit id, u start (unix minutes), u minutes, u step s | sub-satellite track of an ORBIT record, propagated with SGP4 at the receiver |
+| 70 | PUSH | | |
+| 71 | POP | | |
+| 72 | TRANSLATE | s dx, s dy | |
+| 73 | SCALE | s sx, s sy | 1/256 units |
+| 74 | ROTATE | s a | 1/1024 turn |
+| 75 | MATRIX | s a b c d (1/1024), s e f | full affine |
+| 78 | SYMDEF | u id, u len, ops | body uses its own pen (starts at 0,0) and inherits the caller's state |
+| 79 | USE | u id, P, u scale16 | draws a symbol at P, scaled by scale16/16. Ids ≥128 are the standard library |
+| 7A | REPEAT | u n, s dx, s dy, s drot, ops | runs the body n times; copy i is drawn with `translate(i·dx, i·dy)·rotate(i·drot)` about the current origin, and its state is local |
+| 80 | OBJ | u id, P pivot | starts an animatable object (wrap it in PUSH/POP) |
+| 81 | OBJ_END | | |
+| 82 | TIMELINE | u duration (10 ms ticks), b fps, b loop | |
+| 83 | TRACK | u obj, b prop, b ease, u n, n×(u dt ticks, s dvalue) | keys are delta-coded |
+
+Animation properties: 0 tx, 1 ty (grid units); 2 rotation (1/1024 turn); 3 scale (1/256);
+4 opacity (0-255); 5 visible (0/1). Ease: 0 linear, 1 step (hold), 2 smoothstep. The object's
+transform at time t is `T(pivot + (tx,ty)) · R(rot) · S(scale) · T(-pivot)`. Before the
+first key a property holds the first value; after the last key it holds the last value.
+**Cycle flag**: if bit 7 of the ease byte is set, then after the last key the track repeats
+with period `t_last - t_first`. Rocking, blinking and spinning loops then cost 3-4 keys.
+Sequences (slides, blinking, reveals) are `visible` tracks with step ease.
+
+| C0-C8 | M3_* | | 3D, §13 |
+| D0 | LINK | P, u w, u h, b action, str target | hot region: 0 URI, 1 go to page, 2 play audio clip, 3 toggle layer |
+| D1 | IMAGE | P, u w, u h, b codec, bytes | raster escape hatch: 1 PNG, 2 JPEG, 3 WebP, 4 AVIF |
+| F0-FF | PRIV_xx | bytes | private/experimental, skippable |
+
+Animation properties 6, 7 and 8 (rx, ry, rz in 1/1024 turn) rotate the 3D content drawn
+inside the object.
+
+## 6. Standard tables (pre-installed)
+
+**Fonts** (Hershey, public domain): 0 futural, 1 futuram (bold), 2 rowmans, 3 rowmand,
+4 rowmant, 5 timesr, 6 timesrb, 7 timesi, 8 timesib, 9 scripts, 10 scriptc, 11 cursive,
+12 gothiceng, 13 greek, 14 cyrillic, 15 markers, 16 meteorology, 17 symbolic, 18 japanese,
+19 music. The glyph advance is the Hershey `right-left` width.
+
+**Symbols** (ids 128+): 128 tower, 129 yagi, 130 dipole, 131 radio, 132 star, 133 arrow,
+134 house, 135 tent, 136 tree, 137 bolt, 138 check, 139 warning, 140 globe, 141 sun,
+142 cloud, 143 mic. Each is drawn in a 64×64 box centred on (0,0). Their
+definitions are themselves SCRIBE op lists (`scribe/stdlib.py`).
+
+## 7. Curve definitions (normative)
+
+Let `P0` be the current point and `p1..pn` the listed points.
+
+* **Catmull-Rom** (uniform, tension ½), through `K = [P0, p1, ..., pn]`. Segment i goes from
+  `K[i]` to `K[i+1]` as a cubic with `c1 = K[i] + (K[i+1]-K[i-1])/6` and
+  `c2 = K[i+1] - (K[i+2]-K[i])/6`. Open: `K[-1] := K[0]`, `K[n+1] := K[n]`. Closed: indices
+  wrap and the loop returns to P0.
+* **B-spline** (uniform cubic) with control points `Q = [P0, p1, ..., pn]`. Open: pad as
+  `[Q0, Q0, Q..., Qn, Qn]` (clamped), so the curve starts at P0 and ends at pn.
+  Closed: periodic. Each window `b0..b3` is the Bézier with
+  `P0=(b0+4b1+b2)/6, C1=(2b1+b2)/3, C2=(b1+2b2)/3, P3=(b1+4b2+b3)/6`.
+* Arcs and ellipses may be drawn as true conics or as 4-segment cubic approximations
+  (k = 0.5523). The difference is below 0.03% of the radius.
+
+## 8. Choosing a curve form (encoder guidance, from measurements)
+
+* Freehand or traced organic shapes: **P_CATMULL**, about 2 bytes per knot.
+* Repeating waves and scallops: **P_TQUADS** (1 byte per half period with nibbles).
+* Hand-designed smooth shapes in an editor: **P_BSPLINE** (control polygon UI) or S-chains.
+* Exact SVG import: explicit/smooth cubics. The SVG compiler detects runs of cubics that are
+  exactly Catmull-Rom (±1 unit) and re-emits them as P_CATMULL.
+* Dense tablet strokes: P_LINES. Nibble mode gives 1 byte per point automatically.
+
+## 9. Other commands, and what is core vs extension
+
+Rule for the frozen core: a feature goes in the core if (a) many kinds of picture need it,
+(b) a receiver can implement it in well under a day, deterministically, with no large data or
+external service, and (c) leaving it out would force senders to fall back to rasters. Anything
+else is an extension or a library, so the core never needs a breaking change.
+
+| feature | ops | core / ext | why |
+|---|---|---|---|
+| clip | CLIP, CLIPRECT | core | needed for maps, frames and insets; cheap with any 2D library |
+| soft/alpha mask | - | **extension** (reserved id 1) | needs offscreen compositing; rare in radio pictures |
+| hatch / tile pattern | HATCH, PATTERN | core | maps, schematics, forms (shaded areas) with no raster |
+| dash, dash offset | DASH, DASHOFF | core | |
+| arrow markers | MARKERS | core | diagrams are full of arrows; saves 10-20 bytes per arrow |
+| text on path | TEXTPATH | core | map labels on roads and rivers, QSL lettering |
+| layers | D-chunk passes + LAYER names/flags | core | editor layers map one-to-one; hidden construction layers |
+| opacity | ALPHA, COLORA, object opacity track | core | |
+| instancing / repeat | USE, REPEAT, M3_REPEAT, audio PATDEF/PLAY | core | fences, dial ticks, lattice sections, drum loops |
+| interactive regions | LINK (URI / page / play audio / toggle layer) | core, ignorable cap | needed for multipage forms and QSL links; a still-image receiver ignores it |
+| multipage | G chunk | core | forms with continuation pages, slide decks |
+| raster escape hatch | IMAGE (PNG/JPEG/WebP/AVIF) | core, cap 128 | a photo inset must stay possible; the cap bit tells a vector-only receiver in advance |
+| QR code | QR | core | 30 bytes vs ~200 for the smallest PNG; regenerated exactly by any QR library |
+| charts | DATASET record + CHART | core | telemetry, SWR sweeps, propagation plots |
+| maps | MAPVIEW, GEOPATH, GEOMARK | core (cap 64) | EMCOMM; the basemap is a *library* or the receiver's own tile cache, never sent |
+| orbit ground track | ORBIT record + GROUNDTRACK | core (cap 64) | SGP4 is public, deterministic and small |
+| schematic symbols | library 5 (ids 256+) | library | grows by versions without touching the grammar |
+| Unicode text | tstr (UTF-8) | core | Hershey glyphs where they exist; other characters are drawn with any receiver font at the same cap height (shape not normative) |
+| signatures | SIG / HASH records | core, ignorable | authentication, not encryption (Part 97.113 allows it; the content stays readable) |
+| gradient meshes, filters, blur, embedded fonts | - | extension | heavy, rarely needed |
+
+## 10. Audio (u chunk, ancillary)
+
+A `u` chunk is a short clip that the **receiver synthesizes**. No audio samples are sent: it
+carries note events (MIDI-like), CW text, and tone/chirp primitives. A document may have
+several `u` chunks; they mix together.
+
+### 10.1 Opcodes
+
+| hex | op | args | meaning |
+|---|---|---|---|
+| 90 | TEMPO | u bpm | default 120 |
+| 91 | TPQ | u | ticks per quarter note, default 4 (one tick = a 16th note) |
+| 92 | PROGRAM | b ch, u prog | General MIDI program 0-127 for channel 0-15. **Channel 9 = GM percussion** (note number = GM drum key) |
+| 93 | NOTES | b ch, u n, n × (u dt, b note′, [b vel], u dur) | a note block. `note′` bit 7 set means a velocity byte follows; otherwise the previous velocity in this block is reused (initial value 100). dt and dur are in ticks |
+| 94 | CW | u dt, u wpm, u Hz, b vol, str | Morse text, keyed by the receiver |
+| 95 | TONE | u dt, u Hz, u dur, b vol, b wave | wave 0 sine, 1 square, 2 triangle, 3 saw, 4 noise |
+| 96 | CHIRP | u dt, u f0, u f1, u dur, b vol | linear frequency sweep |
+| 97 | WAIT | u dt | advances the cursor |
+| 98 | START | u t | the clip starts at timeline time t (10 ms ticks) |
+| 99 | START_KEY | u obj, b prop, u k | the clip starts at the time of key #k of animation track (obj, prop) |
+| 9A | VOLUME | b | clip master volume, 0-255 (default 255) |
+| 9B | PATDEF | u id, b ch, NOTES-list | defines a note pattern (not played) |
+| 9C | PLAY | u dt, u id, u count, u period | plays pattern `id` `count` times, every `period` ticks, from the cursor + dt (dt moves the cursor; the pattern does not) |
+
+Pattern loops cut the Jingle Bells clip from 309 to 202 bytes (−35%); the notes are identical (tested).
+
+### 10.2 Timing (normative)
+* TEMPO and TPQ are constant for the whole clip: `tick = 60 / (bpm × tpq)` seconds. If the
+  tempo changes, send another `u` chunk with its own START.
+* The clip has one **cursor** in ticks, starting at 0. CW, TONE, CHIRP and WAIT add `dt` to the
+  cursor first; the event then starts at the cursor. CW/TONE/CHIRP do *not* advance the
+  cursor by their own length.
+* A NOTES block starts at the current cursor. Within the block each note starts `dt` after
+  the previous note's start (so chords use dt = 0). The block **does not move the cursor**,
+  so consecutive blocks play in parallel, like MIDI tracks.
+* Clip time 0 is placed on the animation timeline by START or START_KEY (default 0). This
+  ties music to picture events: "start the jingle when the tree starts to rock".
+* CW: PARIS timing, one unit = 1.2 / wpm s; dah = 3 units, letter gap 3, word gap 7. Edges are
+  shaped with a 5 ms raised cosine (no key clicks). Characters not in ITU Morse are skipped.
+
+### 10.3 Synthesis
+The format fixes *what* plays (pitch, time, GM instrument family, level), not the exact
+timbre, just as MIDI does. Receivers may use any GM-compatible synth (a SoundFont, or the
+small additive synth in `scribe/audio.py`). Pitch: `440 × 2^((note-69)/12)` Hz. Loudness: velocity/127
+(the reference synth uses (v/127)^1.5).
+
+### 10.4 Standard MIDI files
+`scribe/midi.py` converts NOTES/TEMPO/PROGRAM to SMF format 1 (one track per channel,
+division = TPQ) and back, quantising to the TPQ grid. CW, TONE and CHIRP have no SMF
+equivalent and are dropped on export.
+
+## 11. Assembly language (SCRIBE ASM)
+
+`scribe/asm.py` and `scribe.py asm|disasm` convert between the binary stream and a text form.
+`assemble(disassemble(b)) == b` holds **byte for byte** for every valid stream (tested on
+all samples), because the text carries every choice the encoder makes: absolute
+coordinates (the encoder re-derives deltas and nibble mode deterministically),
+raw-versus-STX strings (`{'raw': '...'}` forces raw), and the header fields. One op per line;
+arguments are literals; a nested op list (SYMDEF, PATTERN, REPEAT) ends the line with `{`
+and closes with `}`; `;` starts a comment. Record kv keys may be written by name.
+
+```
+; SCRIBE assembly (490 bytes)
+.sbrd {'version': 1, 'caps': 1, 'libset': 1}  ; caps: text
+.chunk H {'w': 640, 'h': 512, 'bg': 0}
+COLOR 16, 11, 29, 81  ; #0b1d51
+COLOR 17, 91, 42, 134  ; #5b2a86
+LINGRAD 18, 0, 0, 640, 512, [(0, 17), (255, 18)]
+.chunk D {'pass_': 0}
+FILL 19
+STROKE 0
+RECT (0, 0), 640, 512
+P_MOVE (0, 300)
+P_QUAD ((20, 270), (40, 300))
+P_TQUADS [(80, 300), (120, 300), (160, 300), (200, 300)]
+P_END 2
+USE 128, (600, 395), 18
+FONT 1
+TSIZE 100
+TALIGN 1
+TEXT (320, 192), 'N1VEC'
+```
+The full QSL listing is `samples/p2/qsl.scribe-asm`. It is about 3.9× the binary size, but it is
+what an editor, a diff tool or a human on the air reads.
+
+## 12. Typed data records (r chunk, ancillary)
+
+Records carry *data*, not drawing. A receiver can file them in a log, a map or a calendar
+even if it never renders the picture. Each record is one op. kv keys are
+`(index << 1) | is_string` from the per-type tables below (`scribe/records.py`). Indexes
+0-47 are core, 48-95 registered, 96+ private.
+
+| op | fields | kv keys (index order) | text equivalent |
+|---|---|---|---|
+| A0 META | kv | TITLE s, AUTHOR s, CREATED i (unix min), DESC s, LICENSE s, LANG s, SOFTWARE s, SERIAL i, URL s, KEYWORDS s | JSON |
+| A1 GEO | u id, s lat, s lon (1e-5° ≈ 1.1 m), kv | NAME s, ALT i (m), ACC i, TIME i, NOTE s | |
+| A2 GRID | u value, b chars | - | Maidenhead, mixed radix 18,18,10,10,24,24,10,10,24,24 |
+| A3 APRS | s lat, s lon, b symbol table, b symbol code, kv | COURSE, SPEED, ALT, COMMENT s, WIND_DIR, WIND, GUST, TEMP (°F), RAIN_1H, RAIN_24H, RAIN_MID (0.01 in), HUM, BARO (0.1 hPa), SRC s, DST s, PATH s | APRS101 position + weather |
+| A4 VCARD | kv | FN, N, ORG, TITLE, TEL, EMAIL, URL, ADR, NOTE (s), CALL s, GRID i, TZ s | vCard 4.0 |
+| A5 QSO | kv | CALL s, QSO_DATE i (days since 1970), TIME_ON i (min), FREQ i (Hz), MODE i (enum), MODE_STR s, RST_SENT s, RST_RCVD s, GRIDSQUARE i, NAME, QTH s, TX_PWR i (W), COMMENT, STATION_CALLSIGN, OPERATOR s, TIME_OFF i, SUBMODE, PROP_MODE, SAT_NAME s | ADIF 3 |
+| A6 SCHED | u id, u base (unix min), rows | START i (min from base), DUR i, FREQ i (Hz), MODE i, LABEL s, EVERY i (min), NET s | iCal / CSV |
+| A7 DATASET | u id, kv, SER | TITLE, XLABEL, YLABEL s, X0, DX, YEXP (values × 10^YEXP), UNIT s, XEXP | CSV |
+| A8 ORBIT | u satnum, u yy, u day×1e8, u incl×1e4, u raan×1e4, u ecc×1e7, u argp×1e4, u M×1e4, u n×1e8 (rev/day), u rev, s ndot×1e8, s nddot mant, s exp, s bstar mant, s exp, u elset, str intl designator, str name | - | NORAD two-line elements; **rebuilds the exact TLE lines incl. checksums** |
+| A9 HASH | b alg (1 SHA-256), u scope (0 = all stream bytes before this chunk), bytes digest (may be truncated) | | |
+| AA SIG | b alg (1 Ed25519), str signer, bytes key (8-byte key id = SHA-256(pubkey)[:8], or the 32-byte key), bytes signature | | signs every stream byte before the r chunk that holds the SIG |
+
+MODE enum: CW SSB USB LSB AM FM RTTY PSK31 FT8 FT4 JS8 SSTV OLIVIA MFSK DIGITALVOICE PKT VARA ARDOP
+PACTOR M17 DSTAR DMR C4FM FSQ JT65 WSPR MSK144 Q65 HELL THOR SCRIBE DATA (index = code); other modes use MODE_STR.
+
+## 13. Simple 3D (for animation)
+
+Meant for rotating trees, towers, antennas and logos, not CAD. Model space is integer units, **y up**.
+Rotations are 1/1024 turn, applied as Rz·Ry·Rx.
+
+| op | args | builds |
+|---|---|---|
+| C0 M3_LATHE | u id, u segments, b caps (1 bottom, 2 top), u paint, PL profile (r, y) | surface of revolution about y (cones, cylinders, spheres, bells) |
+| C1 M3_EXTRUDE | u id, u depth, b flags, u paint, PL polygon (x, y) | prism centred on z = 0 (stars, boxes, plates) |
+| C2 M3_MESH | u id, u paint, P3L vertices, FL faces | explicit low-poly mesh (fallback) |
+| C3 M3_WIRE | u id, u paint, u width/2, P3LL polylines | line geometry (lattice, elements, guys) |
+| C4 M3_PLACE | u group, u child, s tx ty tz, s rx ry rz, u scale/256, u paint (0 = keep), u anim obj | adds a transformed child to a group. If anim obj ≠ 0, that object's rx/ry/rz tracks are added to the child's rotation (rotator!) |
+| C5 M3_REPEAT | u group, u child, u n, s step tx ty tz, s step rx ry rz, u paint | n copies with cumulative steps (tower sections, ornament rings) |
+| C6 M3_CAMERA | s yaw, s pitch, u distance (0 = orthographic), b reserved | |
+| C7 M3_LIGHT | s yaw, s pitch (view space), b ambient | directional light |
+| C8 M3_DRAW | u group, P screen centre, u scale/16, b mode | renders now: mode bit0 flat Lambert shading (else wireframe), bit1 face edges |
+
+Rendering (normative for geometry, informative for pixels): transform → view
+(`R_pitch · R_-yaw`) → perspective `x' = cx + s·x·d/(d+z)`, `y' = cy − s·y·d/(d+z)` →
+painter's sort by mean depth → two-sided flat shading
+`colour × (ambient + (1−ambient)·max(0, n·L))`. M3_DRAW inside an OBJ uses the object's
+rx/ry/rz animation tracks; a cyclic track (ease bit 7) gives an endless rotation with 2 keys.
+
+## 14. Conformance
+
+A conforming decoder must: parse the stream header and apply §3.1; parse all opcodes; skip
+ignorable unknowns, bad-CRC chunks, and chunks it cannot decompress; reset state per D chunk;
+implement the curve formulas in §7; use the standard libraries in §3.2/§6 with their fallback
+rules (render with the local copy, overlay the mismatch notice, draw a placeholder box for an
+unknown symbol id); and follow the timing rules in §10.2 if it plays audio. On a same-version
+stream, capabilities it lacks must be declared, so that it rejects must-understand content
+instead of rendering it wrongly. A newer core version, a library mismatch and a missing
+zstd dictionary are never a reason to reject the stream.
+
+## 15. Maps: waypoints, routes, tracks, areas and map tools
+
+Everything here is *additive* (`scribe/maps.py`, `mapdraw.py`, `mapsyms.py`). Data lives in
+**records** (r chunk, ancillary, like §12). Drawing lives in **map ops** in the D chunk, which refer to
+the records by id and to the nearest preceding MAPVIEW. The receiver computes everything that can be
+computed (leg distances and bearings, areas, ring radii, scale bar, grid lines, coordinate text), so
+none of it is transmitted.
+
+**Wire form.** Every op in this section is `code  u len  body[len]`. A decoder that does not know an
+op, or cannot parse its body, skips it by `len` and goes on (the same rule as §3.1 for newer cores).
+Drawing ops need capability `geo` (64). Records need nothing. Opcodes AB-AE and B0-BF are allocated here.
+
+Default units (no precision byte): lat/lon `s` 1e-5° (≈1.1 m), elevation decimetres, time seconds, datum WGS84;
+§15.8 lets any record choose finer units. In the stream, time is a signed
+varint of seconds since 2025-01-01T00:00:00Z; the IR and GPX use Unix time. Distances carry a unit code:
+0 km, 1 mile (1.609344 km), 2 nautical mile (1.852 km). **All geodesy is ellipsoidal** (Karney's algorithms on the
+datum's ellipsoid, WGS84 by default, §15.7); a sphere is an explicit option, never the default.
+
+### 15.1 Records
+
+| op | fields | notes |
+|---|---|---|
+| AB WPT | u id, b flags, s lat, s lon, [s ele], [s time], u sym, str name, [str comment] | flags: b0 elevation, b1 time, b2 comment. `sym` is an index into library 10 (id = 512 + sym) |
+| AC ROUTE | u id, str name, b flags, u n, n × item | item: `u (id<<1)|1` = waypoint reference, or `u 0, s dlat, s dlon` = inline point (delta from the previous inline point) |
+| AD GTRACK | u id, str name, b flags, [u dt], u nseg, nseg × segment | flags: b0 elevation, b1 time, b2 *regular* (set by the encoder when all dt are equal; one `dt` follows and per-point time is dropped). Segment: `u n`, the first point absolute (`s lat, s lon, [s ele], [s t]`), then the delta series lat, lon, [ele], [dt]; each series in blocks of ≤32 deltas, 4-bit packed when every delta is in -8..7, else varints |
+| AE AREA | u id, str name, b flags, u nrings, rings | a ring is `u n`, first vertex absolute, then delta series lat, lon. Several rings = outer ring + holes (even-odd fill) |
+
+The recorded-track encoding costs about 3 bytes per fix for a noisy 10 s walking track (1 662 B for
+540 fixes, 1 197 B after the per-chunk zstd of `--robust`), against 97 B per fix for GPX text. *Simplification*
+is a sender-side option: Douglas-Peucker in a local plane with a tolerance in metres (the receiver cannot undo it,
+so the tolerance is the stated worst-case error). `elev_res_m` rounds elevation to a coarser step.
+
+### 15.2 Projections (MAPVIEW `proj`)
+
+0 equirectangular; **1 Web Mercator** (default; y = ln tan(π/4 + φ/2), the same math as OSM tiles, clamped at ±85.05°);
+**2 azimuthal equidistant** centred on `(lat0, lon0)`. For proj 2, `lat1` is the *radius in degrees of arc* (1e-5°; 180° = whole
+globe), `lon1` is 0, the frame is a circle inscribed in the w×h box, and distances and bearings measured from the centre are true:
+`x = R·c·sin(az)`, `y = R·c·cos(az)` (c = angular distance, az = azimuth). Great circles through the centre are straight
+lines; the scale bar is exact only along radii. Basemap 2 (land) is drawn clipped to the circle; with basemap 0 the circle is
+filled paper-white. Map furniture (scale bar, north arrow, legend) is not clipped to the circle.
+
+### 15.3 Drawing ops
+
+State is the usual one (fill, stroke, width, dash, text size/colour). `MOPT` (B0: `b flags, b units, b coordfmt`) sets
+options for the map frame: flag b0 collision avoidance, b1 no label halo, b7 extension byte follows (§15.7-15.9); default units (0 km, 1 mi, 2 nm); default
+coordinate display (0 DD, 1 DDM, 2 DMS, 3 UTM, 4 MGRS, 5 Maidenhead).
+
+| op | fields | draws |
+|---|---|---|
+| B1 MWPT | u id (0 = all), b flags, u size | waypoint symbols (size in px, pin tip on the position) with labels. flags: b0 name, b1 elevation, b2 comment, b3 time, b4 coordinates |
+| B2 MROUTE | u id, b flags | polyline through the route; per-leg labels computed at the receiver. b0 leg distance, b1 leg bearing, b2 arrows, b3 total, b4 leg numbers, b5 geodesic legs |
+| B3 MTRACK | u id, b flags | recorded track. b0 start/end markers, b1 elevation-ramp colour (blue→green→yellow→red between track min and max), b2 stats label (distance, ascent, duration), b3 time ticks |
+| B4 MAREA | u id, b flags, u rows, u cols | polygon in the current FILL (solid, hatch, pattern) and STROKE. b0 name, b1 area, b2 perimeter. rows×cols > 0 draws a search-sector grid over the bounding box, clipped to the polygon, cells labelled A1, B1, … |
+| B5 MRINGS | s lat, s lon, u step, u count, b unit, b flags | `count` circles on the ground (not on the screen) at `k·step/10` units. flags b0 labels |
+| B6 MLINE | s lat1, s lon1, s lat2, s lon2, b flags, str label, [prec] | flags b0-1 mode (0 straight on the map, 1 great circle, 2 rhumb), b2 distance, b3 bearing (initial), b4 arrow, b5 label at the midpoint, b6 label the bearing *magnetic* (§15.11), b7 precision byte follows |
+| B7 MRAY | s lat, s lon, u bearing (1/10°), u length (0 = to the frame edge), b unit, b flags, str label, [prec] | bearing line; b0 great circle (else rhumb), b2 bearing label, b4 arrow, b6 the bearing is *magnetic*: the receiver converts it to true with the declination (§15.11), b7 precision byte follows |
+| B8 MGRID | b kind, u step, b flags | kind 0 lat/lon, step in 1/100° (0 = automatic); kind 1 Maidenhead, step 1 field, 2 square, 3 subsquare. flags b0 labels, b1 dashed, b2 *labels only* (no lines; send it last so the labels sit on top and avoid the drawn features) |
+| B9 MSCALE | b corner, b flags | scale bar in the MOPT units with a "nice" length (1/2/5×10ⁿ), about 22% of the frame width |
+| BA MNORTH | b corner, u size | north arrow. Points up on projections 0 and 1; on projection 2 it is rotated to the local meridian at the arrow's position, because north is not "up" away from the centre |
+| BB MLEGEND | b corner, u n, n × (b kind, u arg, str text) | legend box. kind 0 line, 1 area, 2 dot, 3 library-10 symbol, 4 dashed line; `arg` is a paint (palette slot + 1) or a symbol index |
+| BC MCOORD | s lat, s lon, b fmt, b flags, str label | position as text in the chosen format (255 = MOPT default); b0 draws a cross |
+| BD MTEXT | s lat, s lon, b flags, str text | a label at a position; b0 dot |
+| BE MDECL | b corner, u size, b flags, [u days] | declination diagram (§15.11). flags b0 diagram, b1 map date follows, b2 print the annual change |
+| BF MLAYER | b layer, b flags, u param, [area] | receiver-side basemap layer reference (§15.10) |
+
+Corner codes: 0 bottom-left, 1 bottom-right, 2 top-left, 3 top-right. All furniture is inset 18 px.
+Coordinate display formats: DD `36.19170°N 82.70000°W`; DDM `36°11.502'N 082°42.000'W`; DMS `36°11'30.1"N 082°42'00.0"W`; UTM `17S 347148E 4006550N`; MGRS `18S UJ 23394 07395`
+(1 m, truncated); Maidenhead 6 characters.
+
+**Label collision avoidance** (`MOPT` b0) is a *rendering* rule. Labels are placed in order of drawing, trying the positions
+E, NE, SE, N, S, W, NW, SW round the anchor. The first position that overlaps nothing already placed (symbols,
+earlier labels, furniture) and fits inside the frame wins; if none is free the least-overlapping one is used. Receivers may do better, but
+must not move a label further than a few label heights from its anchor. Without b0 labels go east of the anchor.
+
+### 15.4 Symbol library 10 (map symbols v1)
+
+49 symbols in a ±16 box, pin tip or centre at the origin, ids 512–560. The library's allocated range is 512–639. Names and the codes below are the *registry*; the
+drawing is part of the library data. It covers the commonly used APRS primary-table symbols (`/` dot, `-` house, `>` car,
+`k` truck, `b` bike, `s` boat, `'` aircraft, `X` helicopter, `h` hospital, `P` police, `K` school, `;` tent, `c` command post,
+`o` EOC, `r` antenna, `#` digipeater, `n` repeater, `O` balloon, `_` weather, `[` person, `a` ambulance, `f` fire truck, `H` hotel,
+`A` aid station, `E` eyeball, `G` grid, `V` ATV, `` ` `` dish, `y` yagi, `w` water, `z` shelter, `:` fire, `+` red cross, `\` triangle, `.` x-mark)
+plus general waypoint shapes (pin, flags, square, diamond, star, summit, trailhead, parking, danger, fuel, food, restroom, camera).
+The index in a WPT record is the position in the registry. Each symbol also has a GPX `<sym>` name (Garmin-style, e.g.
+`Campground`, `First Aid`, `Flag, Blue`), used on export and import. On import the GPX name wins over the APRS code (so `X` is the Garmin
+x-mark); unknown strings become the pin. APRS secondary-table symbols are not included.
+
+### 15.5 GPX and KML
+
+`maps.gpx_export` and `gpx_import` convert waypoints, routes and tracks. Waypoint name, comment, elevation, time and symbol,
+route points (a route point equal to a named waypoint becomes a reference on import), track segments with elevation and time. Not carried:
+GPX extensions, `desc`, links, waypoint sorting. The pair is a fixed point: records → GPX → records is the identity, and
+GPX text exported by this tool re-exports byte-identically. Tracks from third-party files can be simplified on import
+(`simplify_m`). `kml_export` and `kml_import` handle the subset Placemark Point / LineString / Polygon (no time or symbols). The XML parser
+refuses DTDs and external entities.
+
+### 15.6 Conformance for maps
+
+A receiver that implements the `geo` capability must render all ops of §15.3 using §15.2, and compute distance, bearing, great-circle
+interpolation, rhumb lines and polygon area on the ellipsoid of §15.7 to at least the accuracy stated there, and UTM (Krüger series). It need not
+match another receiver's label *placement* pixel for pixel. It must still show every label's text, which is fully determined by the data.
+A receiver without `geo` skips the drawing ops by length and still files the records. A receiver that lacks a *layer* or *data*
+(§15.10) never rejects the picture: it follows the mismatch policy of §3.1 (render the rest, draw the grid, overlay a notice).
+
+### 15.7 Geodesy
+
+Distance, azimuth, great-circle points, range-ring radii, polygon area and perimeter use **geodesics on the reference ellipsoid**
+(Karney 2013, "Algorithms for geodesics"; the reference implementation uses `geographiclib`, accurate to about 15 nm). MOPT extension b0 selects the
+model: **0 ellipsoid** (default) or 1 sphere of radius 6371.0088 km (up to 0.5% off, kept for comparing with older tools). An MRAY or MLINE
+of mode 1 is a true geodesic; mode 2 is a rhumb line, which on the ellipsoid is computed from the isometric latitude and the meridian
+arc (not a spherical approximation). The azimuthal equidistant projection of §15.2 is the exact ellipsoidal one: `x = s·sin α`,
+`y = s·cos α` with `s` and `α` the geodesic distance and azimuth from the centre. Areas are geodesic polygon areas (Karney), so they
+are exact on the ellipsoid. The verification set in `tests/test_geodesy_precision.py` includes the worked example of the geographiclib
+documentation (JFK to Singapore Changi), the Flinders Peak to Buninyong line of the GDA94 technical manual, and a parity run against PROJ (`pyproj.Geod`).
+
+### 15.8 Precision selector
+
+Bit 7 of the flags byte of a record (WPT, ROUTE, GTRACK, AREA) or of a coordinate draw op (MLINE, MRAY, MRINGS, MCOORD, MTEXT)
+announces one **precision byte** at the end of the op body. Without it the defaults apply and the op costs nothing extra.
+
+| bits | field | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|---|
+| 0-1 | coordinate unit | 1e-5° (1.11 m) | 1e-6° (11.1 cm) | 1e-7° (1.11 cm) | 1e-8° (1.11 mm) |
+| 2-3 | elevation unit | 0.1 m | 0.01 m | 1 m | 0.001 m |
+| 4-5 | time unit | 1 s | 0.1 s | 0.01 s | 0.001 s |
+| 6 | datum | WGS84 | a datum code `u` follows | | |
+
+Every `s lat`, `s lon`, `s ele` and `s t` of that op (including the delta series of a track or area) is then an integer in the chosen unit.
+A receiver converts to the default units (floating point) before rendering, so a drawing op never needs to know the unit. Presets: *standard* (default,
+1.1 m), *fine* (1, 1, 1: 11 cm, 1 cm, 0.1 s) and *survey* (2, 3, 3: 1.1 cm, 1 mm, 1 ms). Measured cost on the 540-fix SAR track
+(2 m GPS noise, `results.md` section 9.1): 2.2 B per fix standard, 3.9 fine, 5.4 survey; one waypoint is 35, 38 and 41 B.
+Time resolution is almost free because a regular interval is sent once (§15.1 flag b2). GPX and KML export keep the digits (7 decimals at 1e-7°).
+
+### 15.9 Datums
+
+The datum names the ellipsoid and the label of the coordinates; **it does not shift them**. Datum code `u`: 0 WGS84 (default), 1 NAD83 (GRS80),
+2 NAD27 (Clarke 1866), 3 ETRS89 (GRS80), 4 GDA2020 (GRS80), 5 OSGB36 (Airy 1830), 6 ED50 (International 1924), 7 JGD2011 (GRS80). It can be set
+for the whole map (MOPT extension b3, `u` follows) or for one record (precision byte b6). WGS84, NAD83, ETRS89, GDA2020 and JGD2011 agree to about 1-2 m
+and are treated as identical for drawing. For the others a receiver with a transformation library converts to WGS84 (`geodesy.to_wgs84`, via PROJ when installed)
+before drawing a basemap; without it the points are drawn as they are and a notice states the datum. Distances and areas between points of one datum are
+computed on that datum's ellipsoid.
+
+### 15.10 Layers: basemap data stays at the receiver
+
+`MLAYER` (BF: `b layer, b flags, u param, [s lat0, s lon0, s lat1, s lon1]`) names a layer the receiver already holds and
+sends **no geometry**. flags b0 explicit area follows (else the current MAPVIEW), b1 labels. `param` is the contour interval in tenths of a metre,
+or the zoom level for tile layers.
+
+| id | layer | | id | layer |
+|---|---|---|---|---|
+| 1 | land | | 6 | hillshade |
+| 2 | coast | | 7 | relief |
+| 3 | water | | 8 | buildings |
+| 4 | roads | | 9 | places |
+| 5 | contours (`param` = interval) | | | |
+
+The reference receiver has land and coast (library 8) and contours from SRTM 1-arcsecond DEM crops (`layers/dem`, 3×3 smoothed, index contour every fifth line;
+only for the equirectangular and Mercator views). A receiver without the layer, or without data for the area, follows the **mismatch policy**: it draws a labelled
+lat/lon grid in the layer's place and overlays a notice ("Map layer 'roads' is not available on this receiver ... Upgrade recommended"). The rest of the map is unaffected.
+The byte cost of a contour layer is 4-5 B.
+
+**Raster basemap (MAPVIEW basemap 1).** Imagery and topographic tiles are the receiver's own data, exactly like the DEM. The stream says only "basemap 1"; it
+does not say which service, and the tile bytes are never part of the message. The reference receiver (`scribe/tiles.py`) resamples Web Mercator tiles into
+the equirectangular or Mercator view, supports USGS Topo and USGS Orthoimagery (public domain, credit USGS), OpenStreetMap standard tiles (ODbL) and OpenTopoMap
+(CC-BY-SA), and caches every tile on its own disk. Rules for a receiver that fetches tiles: obey the provider's usage policy, send an identifying User-Agent,
+fetch serially with a pause, never fetch a tile twice, and bound the tiles per picture. A receiver MUST draw the source's attribution on the picture (the
+reference renderer paints it last, so an overlay cannot hide it) and MAY refuse to fetch at all, in which case the labelled placeholders are the mismatch path.
+Sizes quoted for a message count the stream only, never the tiles.
+
+### 15.11 Declination: true, grid and magnetic north
+
+The receiver computes the **magnetic declination** `D` (positive east) from the World Magnetic Model **WMM2025** (valid 2025.0-2030.0; outside that range it is still evaluated, with a notice) at the map centre and the map date. The map date is the MOPT date (extension b2, days since 2025-01-01), else
+the newest record time, else the receiver's clock; the sender transmits nothing else. `MDECL` draws the diagram: true north (star), magnetic north (half arrow), and,
+on UTM and MGRS maps, grid north, with the angles as text (declination in degrees and E/W, model and date, `grid conv.` on UTM/MGRS maps, optionally the annual change). A bearing label on MLINE or MRAY is true by default; with flag b6 it is
+a **magnetic bearing**: `magnetic = true − D`, and the label carries the suffix `M`. For MRAY with b6 the *sent* bearing is magnetic and the receiver converts it to true to draw the ray.
+Grid convergence for UTM is computed from the Krüger series. The implementation matches all 100 official NOAA WMM2025 test rows to 0.01°.
+
+## 16. Schematics (SCHEM op, library 9)
+
+A schematic is sent as a **circuit description**, not as drawing ops: placed parts from a
+standard symbol library, then *either* a netlist (the receiver draws orthogonal wires) *or*
+the sender's explicit wires, or both. The receiver expands it into ordinary SCRIBE drawing ops,
+so a schematic composes with titles, notes, templates and pages like any other content.
+Reference code: `scribe/schematic/` (registered on import, like maps). Full payload grammar,
+design notes and measurements: `scribe/schematic/SCHEM_SPEC.md`.
+
+| item | value |
+|---|---|
+| opcode | `0x6A SCHEM`, length-prefixed (`0x6A  u len  body`); a decoder without it skips it by length |
+| capability | bit 4096 `schematic`, **not** must-understand: a receiver without it renders everything else, overlays *This receiver does not support schematic content ... Upgrade recommended*, and draws a labelled placeholder box where the schematic would go (§16.6) |
+| library | 9 `schematic-std` v1, in library set 1; hash = SHA-256 over every type's name, pins and both bodies as encoded ops |
+| symbol grid | 8 symbol units = 1 schematic grid step = 1 pin pitch; `step` canvas units per grid step; two-terminal parts are horizontal with pins at (−32, 0) and (32, 0) |
+| styles | flag bit 0 selects IEC 60617 bodies (zig-zag ↔ box resistor, distinctive ↔ rectangular gates, ...). Type index, pins and connectivity are **identical** in both styles |
+
+### 16.1 Payload
+
+```
+s ox  s oy          origin (canvas units), SHOULD be the top-left of the drawing
+u step              canvas units per grid step
+b flags             0 IEC | 1 RKM values (4k7) | 2 hop crossings | 3 hide refdes
+                    | 4 hide values | 5 extension list | 6 nets | 7 wires
+u w   u h           extent in grid steps (the placeholder box of a receiver without SCHEM; 0 = unknown)
+[ext]               u n, n x (u tag  u len  body); unknown tags are skipped by length
+                      tag 1 u tsize   tag 2 symbol definition (16.4)
+u nparts, n x part:
+  u type            library 9 index (0-127 one byte); 1024+ = defined in this payload (tag 2)
+  b o               bits 0-1 rotation (x 90 deg clockwise), 2 mirror (x -> -x, before rotation),
+                    3-4 value kind (0 none 1 number 2 text 3 number + text),
+                    5 explicit refdes number, 6 labels on the other side, 7 param follows
+  s dx  s dy        grid position, delta from the previous part
+  [u param]         gate inputs, switch positions, header pins, IC box geometry, port direction
+  [pin names]       generic IC only: one per pin, u k (k > 0 standard pin-name table) or 0 + str
+  [value]           number: u (zz(m) << 5 | e + 15) meaning m x 10^e; text: u k (k > 0 part
+                    table entry k-1, e.g. 2N2222A, T37-2, 6C4) or 0 + str
+  [u ref << 3 | unit]  explicit refdes number and unit letter (U1A = 1, 1)
+nets  (bit 6):  u n, n x ( u (k << 1 | named) [str]  u pin0  (k-1) x u (gap - 1) )
+wires (bit 7):  u n, n x ( u (nseg << 2 | from_pin << 1 | vertical_first)
+                           from_pin ? u pin : s dx s dy (from the previous wire end)
+                           nseg x s length   (grid steps, alternating H and V) )
+                nseg = 0: free polyline  u k, k x (s dx s dy)
+```
+
+Pins are numbered globally, part by part, in each type's pin order (table 16.5). Refdes are
+implicit: parts with a prefix are numbered 1, 2, ... per prefix in part order unless bit 5 gives
+a number (later parts continue from it). Values carry no unit; the type implies it.
+
+### 16.2 Connectivity (normative)
+
+Two pins are connected if they share a net, touch (same grid point), or are joined by wires
+(a wire end on a pin or on another wire's segment joins it; a plain crossing does not). Ground,
+rail and net-label parts with the same type/value form one global net (all `ground` symbols
+are one net, every `+12V` rail is one net, labels join by text). Junction dots are drawn
+where three or more wire arms and pins meet. With bit 2, non-connecting crossings are drawn
+with a hop.
+
+### 16.3 Autorouting (informative)
+
+When a net has no explicit wires, the receiver draws orthogonal wires itself. Only the
+connectivity is normative; two receivers may draw different (equally correct) wires. The
+reference router is deterministic grid A* on the schematic grid: part bodies are obstacles,
+bends and crossings cost extra, wires leave pins along the pin direction, nets are routed
+shortest first, and rail/label clusters connect each pin to its nearest rail symbol.
+Senders that need an exact appearance send wires (bit 7); hybrid streams send wires for the
+nets that matter and a netlist for the rest (nets already joined by wires are not routed).
+
+### 16.4 Extensibility
+
+* Library 9 is append-only within a version; new symbols get new type indices. A receiver
+  with an older library meets an unknown index. The sender **should** include a tag-2
+  definition for every type above the oldest library version it targets; without one the
+  receiver cannot number pins, notes the SCHEM op as incomplete and draws nothing for it.
+* Tag 2 also defines **user symbols** (type 1024+): `u type, str name, str refdes prefix,
+  b label side (0 n 1 e 2 s 3 w), s x0 y0 x1 y1 body box, u npins, npins x (str name,
+  s gx, s gy, b dir 0 L 1 R 2 U 3 D), u len, SCRIBE drawing ops` (len 0 = draw a labelled box).
+* Unknown extension tags are skipped by length.
+
+### 16.6 Receivers without SCHEM (normative)
+
+Capability bit 4096 is ignorable and the `0x6A` op is length-prefixed, so any receiver can
+step over it. Following the library/dictionary mismatch policy (§3.1), such a receiver
+
+1. renders everything else in the stream,
+2. overlays the notice *This receiver does not support schematic content: it is skipped or
+   drawn as a placeholder. Upgrade recommended.*, and
+3. if it can read the payload header (`ox oy step flags`, then the extent `w h`), draws a dashed
+   box of `w × step` by `h × step` canvas units at `(ox, oy)`, dashed, labelled on three lines
+   "SCHEMATIC", "needs SCRIBE schematic support", "upgrade this receiver"; otherwise it draws nothing there.
+
+A receiver that has SCHEM but a library 9 older than the sender's follows §16.4 for the unknown
+types and draws the labelled placeholder for the parts it cannot number.
+
+### 16.5 Library 9 symbols (schematic-std v1)
+
+145 types; first 24 in library-5 order. Categories: passive 20, rf 12, transistor 11, diode 10,
+connector 10, tube 8, logic 8, power 7, antenna 7, audio 7, source 6, switch 6, magnetic 6,
+annotation 6, meter 4, analog 3, protection 3, indicator 3, relay 3, block 2, ic 2, misc 1.
+45 types have a distinct IEC 60617 body. The catalog is in `samples/schematic/catalog_ieee.png`
+and `catalog_iec_variants.png`.
+
+Type indices 0-127 cost one byte in a part record. The two most common non-electrical marks,
+`test_point` (73) and `no_connect` (64), sit in that range; rarely used `tube_rect_fw` (128) and
+`nmos_dualgate` (129) were moved out of it before library 9 was frozen.
+
+| type | name | category | refdes | pins (in index order) | IEC body |
+|---|---|---|---|---|---|
+| 0 | resistor | passive | R | 1 2 | IEC |
+| 1 | capacitor | passive | C | 1 2 |  |
+| 2 | capacitor_pol | passive | C | + - | IEC |
+| 3 | inductor | passive | L | 1 2 |  |
+| 4 | diode | diode | D | A K | IEC |
+| 5 | led | diode | D | A K | IEC |
+| 6 | npn | transistor | Q | B C E | IEC |
+| 7 | pnp | transistor | Q | B C E | IEC |
+| 8 | ground | power | - | 1 |  |
+| 9 | antenna | antenna | ANT | 1 |  |
+| 10 | battery | source | BT | + - |  |
+| 11 | switch | switch | SW | 1 2 |  |
+| 12 | opamp | analog | U | - + OUT | IEC |
+| 13 | crystal | passive | Y | 1 2 |  |
+| 14 | transformer | magnetic | T | P1 P2 S1 S2 |  |
+| 15 | fuse | protection | F | 1 2 | IEC |
+| 16 | speaker | audio | LS | 1 2 |  |
+| 17 | coax | connector | J | C S |  |
+| 18 | lamp | indicator | DS | 1 2 |  |
+| 19 | potentiometer | passive | RV | 1 2 W | IEC |
+| 20 | varcap | passive | C | 1 2 |  |
+| 21 | junction | annotation | - | 1 |  |
+| 22 | mic | audio | MK | 1 2 |  |
+| 23 | rx_tx | block | U | ANT |  |
+| 24 | resistor_var | passive | R | 1 2 | IEC |
+| 25 | trimpot | passive | RV | 1 2 W | IEC |
+| 26 | thermistor | passive | TH | 1 2 | IEC |
+| 27 | ldr | passive | R | 1 2 | IEC |
+| 28 | cap_trim | passive | C | 1 2 |  |
+| 29 | cap_feedthru | passive | C | 1 2 G |  |
+| 30 | inductor_iron | passive | L | 1 2 |  |
+| 31 | inductor_ferrite | passive | L | 1 2 |  |
+| 32 | inductor_tapped | passive | L | 1 2 T |  |
+| 33 | inductor_var | passive | L | 1 2 |  |
+| 34 | inductor_toroid | passive | L | 1 2 |  |
+| 35 | transformer_air | magnetic | T | P1 P2 S1 S2 |  |
+| 36 | transformer_ferrite | magnetic | T | P1 P2 S1 S2 |  |
+| 37 | transformer_ct | magnetic | T | P1 P2 S1 CT S2 |  |
+| 38 | transformer_multi | magnetic | T | P1 P2 S1 S2 S3 S4 |  |
+| 39 | balun | magnetic | T | P1 P2 S1 S2 |  |
+| 40 | ferrite_bead | passive | FB | 1 2 |  |
+| 41 | resonator | passive | Y | 1 2 G |  |
+| 42 | breaker | protection | CB | 1 2 |  |
+| 43 | switch_spdt | switch | SW | C A B |  |
+| 44 | switch_dpdt | switch | SW | 1C 1A 1B 2C 2A 2B |  |
+| 45 | push_no | switch | SW | 1 2 |  |
+| 46 | push_nc | switch | SW | 1 2 |  |
+| 47 | switch_rotary | switch | SW | C 1 2 3 4 |  |
+| 48 | relay_coil | relay | K | A1 A2 | IEC |
+| 49 | relay_spst | relay | K | A1 A2 COM NO | IEC |
+| 50 | relay_spdt | relay | K | A1 A2 COM NC NO | IEC |
+| 51 | zener | diode | D | A K | IEC |
+| 52 | schottky | diode | D | A K | IEC |
+| 53 | photodiode | diode | D | A K | IEC |
+| 54 | varactor | diode | D | A K | IEC |
+| 55 | tvs | diode | D | 1 2 | IEC |
+| 56 | bridge | diode | D | AC1 AC2 - + | IEC |
+| 57 | scr | diode | Q | A K G | IEC |
+| 58 | njfet | transistor | Q | D S G | IEC |
+| 59 | pjfet | transistor | Q | D S G | IEC |
+| 60 | nmos | transistor | Q | D S G | IEC |
+| 61 | pmos | transistor | Q | D S G | IEC |
+| 62 | nmos_depl | transistor | Q | D S G | IEC |
+| 63 | pmos_depl | transistor | Q | D S G | IEC |
+| 64 | no_connect | annotation | - | 1 |  |
+| 65 | nmos_power | transistor | Q | D S G | IEC |
+| 66 | tube_diode | tube | V | P K |  |
+| 67 | triode | tube | V | P G K |  |
+| 68 | tetrode | tube | V | P G1 G2 K |  |
+| 69 | pentode | tube | V | P G3 G2 G1 K |  |
+| 70 | beam_tetrode | tube | V | P G2 G1 K |  |
+| 71 | heater | tube | V | H1 H2 |  |
+| 72 | triode_dh | tube | V | P G F1 F2 |  |
+| 73 | test_point | annotation | TP | 1 |  |
+| 74 | neon | indicator | DS | 1 2 |  |
+| 75 | comparator | analog | U | - + OUT | IEC |
+| 76 | opamp_pwr | analog | U | - + OUT V+ V- | IEC |
+| 77 | gate_and | logic | U | I1 I2 O | IEC |
+| 78 | gate_nand | logic | U | I1 I2 O | IEC |
+| 79 | gate_or | logic | U | I1 I2 O | IEC |
+| 80 | gate_nor | logic | U | I1 I2 O | IEC |
+| 81 | gate_xor | logic | U | I1 I2 O | IEC |
+| 82 | gate_xnor | logic | U | I1 I2 O | IEC |
+| 83 | gate_not | logic | U | I O | IEC |
+| 84 | gate_buf | logic | U | I O | IEC |
+| 85 | ic | ic | U | 1 2 3 4 5 6 7 8 |  |
+| 86 | reg_fixed | power | U | IN OUT GND |  |
+| 87 | reg_adj | power | U | IN OUT ADJ |  |
+| 88 | vsrc_dc | source | V | + - | IEC |
+| 89 | vsrc_ac | source | V | 1 2 |  |
+| 90 | isrc | source | I | + - | IEC |
+| 91 | battery_multi | source | BT | + - |  |
+| 92 | ground_chassis | power | - | 1 |  |
+| 93 | ground_signal | power | - | 1 | IEC |
+| 94 | rail_up | power | - | 1 |  |
+| 95 | rail_down | power | - | 1 |  |
+| 96 | net_label | annotation | - | 1 |  |
+| 97 | port | annotation | - | 1 |  |
+| 98 | offpage | annotation | - | 1 |  |
+| 99 | meter_v | meter | M | 1 2 |  |
+| 100 | meter_a | meter | M | 1 2 |  |
+| 101 | meter_ma | meter | M | 1 2 |  |
+| 102 | meter | meter | M | 1 2 |  |
+| 103 | headphones | audio | J | 1 2 |  |
+| 104 | key | audio | S | 1 2 |  |
+| 105 | paddle | audio | S | DIT DAH COM |  |
+| 106 | motor | misc | M | 1 2 |  |
+| 107 | buzzer | audio | BZ | + - |  |
+| 108 | antenna_dipole | antenna | ANT | 1 2 |  |
+| 109 | antenna_loop | antenna | ANT | 1 2 |  |
+| 110 | antenna_yagi | antenna | ANT | 1 |  |
+| 111 | antenna_vertical | antenna | ANT | 1 |  |
+| 112 | antenna_gp | antenna | ANT | 1 |  |
+| 113 | antenna_loopstick | antenna | L | 1 2 |  |
+| 114 | coax_cable | connector | W | 1 2 S |  |
+| 115 | conn_bnc | connector | J | C S |  |
+| 116 | conn_so239 | connector | J | C S |  |
+| 117 | conn_sma | connector | J | C S |  |
+| 118 | jack_mono | connector | J | T S |  |
+| 119 | jack_stereo | connector | J | T R S |  |
+| 120 | header | connector | J | 1 2 |  |
+| 121 | terminal | connector | TB | 1 |  |
+| 122 | rf_amp | rf | U | IN OUT |  |
+| 123 | mixer | rf | U | RF IF LO |  |
+| 124 | oscillator | rf | U | OUT |  |
+| 125 | filter_lp | rf | FL | IN OUT |  |
+| 126 | filter_hp | rf | FL | IN OUT |  |
+| 127 | filter_bp | rf | FL | IN OUT |  |
+| 128 | tube_rect_fw | tube | V | P1 P2 F1 F2 |  |
+| 129 | nmos_dualgate | transistor | Q | D S G1 G2 | IEC |
+| 130 | block | block | U | IN OUT |  |
+| 131 | dummy_load | rf | R | 1 |  |
+| 132 | filter_bs | rf | FL | IN OUT |  |
+| 133 | attenuator | rf | AT | IN OUT |  |
+| 134 | coupler | rf | DC | IN OUT REF FWD |  |
+| 135 | circulator | rf | U | 1 2 3 |  |
+| 136 | spark_gap | protection | E | 1 2 |  |
+| 137 | optocoupler | ic | U | A K C E |  |
+| 138 | lamp_incand | indicator | DS | 1 2 |  |
+| 139 | triac | diode | Q | MT1 MT2 G |  |
+| 140 | phototransistor | transistor | Q | C E | IEC |
+| 141 | dc_jack | connector | J | + - |  |
+| 142 | crystal_filter | rf | FL | IN OUT |  |
+| 143 | vsrc_pulse | source | V | 1 2 |  |
+| 144 | earphone | audio | J | 1 2 |  |
+
+## 17. SCRIBE in QR codes, NFC tags and on paper
+
+A SCRIBE file is small enough for a QR code, which makes the format useful far from any radio: a printed QSL card whose QR holds the
+rig schematic, a paper archive of a field log, a trail-head sign with the local map, an NFC tag, a LoRa/Meshtastic packet. The reference tool is
+`scribe qr` (export) and `scribe qr-decode` (scan back); `scribe/qr.py` is the library.
+
+* **Payload.** The QR holds the **file form** (§3: the 8-byte magic plus the stream), in **byte mode** (no text encoding, no ECI), so a scanned code is a complete `.sbrd`.
+  Generic phone scanners will show it as binary garbage; a SCRIBE reader recognises the magic. The magic costs 8 bytes, which moves a
+  symbol up one version in about one case in five (28 of 127 sample/ECC combinations measured).
+* **Version.** The encoder picks the smallest QR version (1-40) that holds the data at the chosen error-correction level; micro QR is not used.
+  Default ECC is **M** (15% recovery); use **Q** or **H** for printed material that will be folded, stained or photographed at an angle,
+  **L** for the screen. Byte-mode capacity of a version-40 symbol: L 2953, M 2331, Q 1663, H 1273 bytes.
+* **More than version 40: a sequence.** The exporter warns and deals the stream's **chunks** (§3) out to several codes; the chunks are self-delimiting and CRC-checked,
+  so nothing is re-encoded. Each code is itself a complete SCRIBE file: magic, header, a `q` chunk `u index, u total, u2 set id` (the CRC-16 of the original
+  stream, used to keep two sets apart), the canvas `H` chunk repeated, and its share of the other chunks. So any one code renders alone as a partial picture (a lost chunk loses
+  only its own drawing, as in §3), and `qr-decode` merges a complete set, scanned in any order and with repeats, back into the **original stream byte for byte**.
+  A records chunk (`r`) that is too large is cut at record boundaries. A single chunk or record that cannot fit one code is reported (rebuild the picture with a
+  smaller `--chunk`, or simplify the track); a part may be limited to a smaller symbol with `--max-version`, which is easier to scan from a screen.
+* **Scanning.** `qr-decode` reads PNG files with zxing-cpp, falling back to OpenCV and then pyzbar, all of which can return the raw bytes.
+* **Not the same as the QR draw op.** SCRIBE can also *draw* a QR code inside a picture (op 64 `QR`, used by `samples/p2/qr_card`); that is a picture of a code. This section is about carrying a whole
+  SCRIBE file inside one.
+
+Measured versions (file form, byte mode, `samples/qr/qr_results.md`): the QRP transmitter schematic (313 B) needs version 11 / 13 / 16 / 19 at L / M / Q / H; the ham map (458 B) 14 / 17 / 20 / 23;
+the 3D tree animation (772 B) 19 / 22 / 27 / 31. The SAR map (2 386 B) needs version 36 at L and a two-code sequence at M.
+
+## 18. Conformance profiles
+
+A profile is a claim about which parts of this specification an implementation supports. The capability bits in the stream header are the sender's claim about which parts a message uses. The two meet in the mismatch algorithm of section 19.
+
+**viewer-minimal.** MUST parse the file form and the stream form, the chunk frame, CRC-16, and per-chunk compression modes 0 and 1. MUST implement the H, D and S chunks and the opcodes in `0x00`–`0x01`, `0x10`–`0x1C`, `0x20`–`0x25`, `0x30`–`0x3B`, `0x40`–`0x50`, `0x60` (TEXT), `0x70`–`0x75` and `0x78`–`0x7A`, the standard palette, and Hershey font 0. MUST follow section 19. MAY omit templates, animation, audio, records, maps, 3D, schematics, QR drawing, charts, pages and raster images. A capability it does not implement is absent from its supported mask.
+
+**full.** Everything in viewer-minimal, plus every opcode and chunk type defined for core version 1, libraries 1, 2, 3, 4, 5, 7, 8, 9 and 10, the curve formulas, the geodesy rules, schematic expansion, the 3D projector, the audio timing rules, and Ed25519 verification.
+
+**mesh.** The full profile or the viewer-minimal profile, plus the PARTS transport in `spec/transport.md`: SINGLE, PART, Reed-Solomon repair, NACK/DONE, and the progressive-render rules.
+
+**QR.** The full profile or the viewer-minimal profile, plus the QR container in section 17: byte mode, the `q` chunk, and merging a sequence back to the original stream. Drawing a QR symbol (opcode `0x64`) is part of the full profile, not of this container profile.
+
+A product MUST state the profiles it implements. It MUST NOT draw a must-understand feature it does not implement as if the feature were absent without the notice in section 19.
+
+`CHART` styles are line (0), bar (1) and scatter (2), with grid if bit 4 (value 16) is set. A pie and a sparkline in the sample gallery are ordinary drawing (PIE primitives, or a small line chart). They are not further `CHART` styles.
+
+## 19. Mismatch algorithm
+
+This is the reference decoder. A receiver MAY present the same outcomes with different words. It MUST NOT invent geometry for a feature it skipped.
+
+The procedure applies to one buffer.
+
+1. If the caller asked for a header and the first byte is `0x89`, require the eight-byte magic. If the magic does not match, fail the buffer as transfer damage (CRLF translation or a stripped high bit). Otherwise strip the magic and remember that the form was a file. Any other first byte is a stream.
+2. Read `version` (one byte), `caps` (varint) and `libset` (varint). If `libset` is 0, read the explicit library list.
+3. If `version` is greater than 1, record *Core version N (this decoder: 1). Some content may be missing. Upgrade recommended.* Force best-effort for the rest of this buffer. Unknown opcodes are then skipped as `code`, varint `len`, `len` bytes.
+4. If `version` is less than 1, record the version and continue. Version 1 is a subset of what this decoder implements.
+5. For each capability bit set in `caps` that this decoder's supported mask does not include:
+   - If the bit is a known must-understand bit, or it is not a bit defined in section 3.1, and the policy is `reject`, and step 3 did not force best-effort: raise a rejection naming the capability.
+   - Otherwise record *This receiver does not support … Upgrade recommended.* and continue.
+6. Compare `libset` and any `REQLIB` operators with the local registry. A missing library, a different version, or a different hash prefix NEVER rejects. Record *Library mismatch: NAME vX required, vY installed. Upgrade recommended.* Render with the local library. An unknown symbol id draws a labelled box.
+7. For each chunk, read the type byte, the length varint, the payload, and the CRC-16. If the CRC does not match, skip the chunk and continue. A lost chunk loses only its own drawing.
+8. If bit 7 of the type byte is set, the payload is `cmode`, then a dictionary version if `cmode` is 2, then a zstd frame.
+   - `cmode` 1 decompresses with no dictionary.
+   - `cmode` 2 decompresses with standard library 4 at that version. If the dictionary is not available, skip the chunk, list it as undecodable, and record the library-mismatch notice.
+   - Any other `cmode`, or a zstd failure, skips that chunk with a notice. It does not reject the buffer.
+   - The reference decoder does not cap the decompressed size. Section 21 says what a receiver SHOULD do.
+9. If the type letter is not one this decoder knows:
+   - A lower-case letter (including `q`, which the core table does not list) is ancillary. Skip it. The QR profile parses `q` before this step.
+   - An upper-case letter, under `reject`, and not forced to best-effort: reject.
+   - An upper-case letter under best-effort: keep a placeholder so the picture can be marked incomplete.
+10. Parse operators. On core version 1, an opcode this decoder does not define (including `0xE0`–`0xEF`) makes that chunk's parse stop. Chunks already accepted are kept. The reference decoder does not raise rejection for this case and does not record the "Skipped" notice; that notice is only for a newer core version that used the length-prefixed form. A report list, if the caller passed one, receives an error. A strict product MAY treat the stop as failure of the whole buffer.
+11. On a newer core version, an unknown opcode is skipped by its length. If the length overruns the chunk, the rest of the chunk is abandoned and the skip is still recorded.
+12. A length-prefixed operator whose body this decoder cannot parse (`SCHEM`, the map operators) is skipped by its length. The picture continues.
+13. `XOP` and `PRIV_xx` are skipped. `XOPM`, and an `X` chunk, reject under policy `reject` on a same-version stream. Best-effort keeps the picture and records an incomplete notice.
+14. A `D` chunk paints from the default state, then its operators. Pass numbers stack later passes on top.
+15. After the buffer, the renderer draws the notices from steps 3–8 as a banner. It still paints every operator it understood.
+
+`policy="best-effort"` skips steps that would reject (unknown must-understand capabilities, unknown critical chunks, unknown `XOPM`). Library mismatch, a missing dictionary, and a newer core version never reject under either policy.
+
+## 20. Assembly grammar
+
+The assembly text is defined by `scribe.asm`. `assemble(disassemble(buffer))` MUST equal the stream form of that buffer for every buffer the decoder accepts.
+
+```
+file        = [comment-line]* [header] chunk+
+header      = ".scribe" SP dict comment? NL
+chunk       = ".chunk" SP type SP dict comment? NL op*
+type        = letter
+op          = name [SP args] comment? NL
+            | name [SP args] "{" comment? NL op* "}" NL
+dict        = python-literal          ; a dict, ast.literal_eval
+args        = python-literal-list     ; parsed as "(" args ",)"
+comment     = ";" *CHAR
+name        = opcode name in the registry, matched case-insensitively
+```
+
+A Python literal is what `ast.literal_eval` accepts (integers, strings, tuples, lists, dicts). Two extensions sit in front of that parse:
+
+- `hex'HH…'` is a byte string.
+- `{'raw': '…'}` forces the raw UTF-8 string form.
+
+Points are absolute. The assembler re-derives pen deltas and nibble mode. One operator per line. A nested operator list (the last field `ops`) is a `{` block. Record keys MAY be written by name (`'TITLE'`) or by integer. `;` starts a comment, except inside a quoted string. The header dict keys are `version`, `caps`, `libset`, and optionally `form` (`file` or omitted) and `libs`.
+
+## 21. Security considerations
+
+SCRIBE is a drawing program that arrives from a radio, a QR symbol, or a file. A decoder is a parser of untrusted input.
+
+**Signatures.** `SIG` is Ed25519 (algorithm 1) over every stream byte before the chunk that holds the signature. `HASH` is SHA-256 (algorithm 1) over the same prefix when the scope is 0. The key field is either the 32-byte public key or an 8-byte key id, the first 8 bytes of SHA-256 of the raw public key. A signature does not encrypt and does not hide the picture. A verifier MUST treat an unknown key as "not verified", not as success. The gallery's signed sample uses the public demo key whose private half is `00 01 … 1f`. That key signs the sample. It signs nothing else.
+
+**Compression.** zstd expands. The reference decoder does not impose an output cap. A receiver SHOULD refuse to expand one chunk beyond 1 MiB or 64 times the compressed payload, whichever is smaller, skip that chunk, and record a notice. This cap is not yet enforced by the reference decoder (TBD).
+
+**Text.** The STX1 decoder refuses an output longer than 100 000 symbols. Strings that are not in its alphabet are raw UTF-8. Table cells are raw UTF-8 with the length in the high bits of the cell header, not STX1.
+
+**XML.** GPX and KML import MUST refuse a buffer whose text matches a `<!DOCTYPE` or `<!ENTITY` declaration, before the XML parser runs. The reference importer does this and does not resolve external entities. A receiver MUST NOT pass GPX or KML to a parser that honours DTDs.
+
+**Pictures.** `IMAGE` carries a PNG, JPEG, WebP or AVIF blob. A receiver SHOULD bound the decoded pixel count. Map layers and the basemap are local data; a stream only names them. Schematic expansion and 3D projection are bounded by the operator counts in the file; a receiver SHOULD still cap operator count, chunk count and canvas area so a hostile file cannot ask for a billion-unit canvas.
+
+**Transport.** PARTS keeps at most 4 incomplete messages and 32 KiB of shard bytes in the reference receiver, and drops the least recently updated message past that. It is not an authenticated channel. Use the link's own protection, or a SCRIBE signature, when the sender matters.
+
+**Privacy.** A file can carry a callsign, a grid, a track and a contact. That is the point of the records. A viewer that logs decoded records SHOULD treat them as personal data when a person is identified.
+
+## 22. Part 97
+
+The project's reading of the amateur rules, as already stated in `SPEC.md` and `quill/REPORT.md`, is the one this draft relies on. Stations have to read the current text of 47 CFR Part 97 themselves. Nothing here is legal advice.
+
+- **97.113.** The rule the format is written against forbids messages encoded for the purpose of obscuring their meaning, and it also restricts music and broadcasting. Compression, a binary drawing language, and an open signature do not obscure meaning when the grammar, the libraries and a disassembler are public. `scribe.py dump` is that disassembler. A tune carried by the audio operators is still subject to the music restriction if it is transmitted on an amateur frequency. The gallery's jingle is a synthesis example, not a suggested emission.
+- **97.309.** An unspecified digital code is allowed where the rules allow it when the code is published and is not used to obscure meaning, and when the station can record what was sent if asked. This specification, the reference encoder and the reference decoder are that publication.
+- **97.119.** Identification is in the service rules, not in the file format. A SCRIBE message can carry the callsign in text, in `META` or `VCARD`, or as a CW operator. QUILL's airtime cap is one way to keep a single transmission inside the ten-minute identification interval. It is not the only way.
+- **Bandwidth, symbol rate, and automatic control** are properties of the emission. They are discussed for the QUILL designs in `spec/quill.md`. SCRIBE itself does not transmit.
+
+## 23. Versioning and extension policy
+
+The core grammar version is a single byte, currently 1, and it MUST be less than `0x80`. Version 2 is reserved for a change that a version-1 decoder cannot skip safely. From version 2 on, every opcode that version 1 does not define MUST be encoded as `code`, varint length, body, so a version-1 decoder can skip it.
+
+Until that day, a new feature arrives as one of:
+
+- a registered extension operator, `XOP` (ignorable) or `XOPM` (must-understand),
+- a registered chunk, `x` (ignorable) or `X` (must-understand),
+- a new library version, detected by `REQLIB` or by an explicit library list,
+- a new symbol index inside an append-only library.
+
+A must-understand extension sets capability bit 2048. An ignorable one does not. Senders SHOULD prefer an ignorable extension, a library, or a record. A must-understand bit is how a sender says "do not pretend you drew this."
+
+Libraries are append-only inside a version. Removing or renumbering a symbol is a new library version, not a silent edit. The hash changes when the canonical bytes change, and receivers notice.
+
+## 24. Registry procedure
+
+The registry is this repository until a separate registry exists. Allocations that this draft already uses are listed in `spec/registry.md`.
+
+- Extension ids, library ids, and record-key indexes use the same split: 0–47 or 1–63 are for the core, the middle band is assigned, and the high band is private.
+- Opcode bytes `0xE0`–`0xEF` stay reserved. Private experiments use `0xF0`–`0xFF`, which every decoder skips.
+- Symbol ids 640–4095 and library ids not listed in Appendix B are assigned, not taken.
+- An assignment is a change to `spec/registry.md` that names the id, the owner (a callsign or a project), the semantics, and a test vector. Private ids (extension ≥ 4096, symbol ≥ 4096, record key index ≥ 96) need no assignment. A private payload SHOULD carry the owner's callsign so two experiments do not collide in silence.
+
+## 25. Media type
+
+The file extension is `.sbrd`. Assembly text uses `.scribe-asm`. The media type requested for registration is `application/vnd.scribe`.
+
+```
+Type name: application
+Subtype name: vnd.scribe
+Required parameters: none
+Optional parameters: none
+Encoding considerations: binary
+Security considerations: section 21 of the SCRIBE 1.0 draft
+Interoperability considerations:
+  Two forms of the same stream. The file form begins with the eight bytes
+  89 53 43 52 42 0D 0A 1A. The stream form begins with a version byte less
+  than 0x80. A decoder distinguishes them by the first byte.
+Published specification: the SCRIBE 1.0 draft in this repository
+  (spec/scribe-1.0.md and the documents it names).
+Applications that use this media type: SCRIBE encoders and viewers.
+Fragment identifier considerations: none
+Additional information:
+  Deprecated alias names: none
+  Magic number: 89 53 43 52 42 0D 0A 1A
+  File extension: sbrd
+  Macintosh file type code: none
+  Object Identifiers: none
+Intended usage: COMMON
+Restrictions on usage: none
+Author: SCRIBE project (github.com/mattdrum/Scribe)
+Change controller: the registry in section 24
+Provisional registration: this is a draft. The type is not registered with IANA.
+```
+
+A transport MUST send the stream form. A file, a mail attachment, and a QR symbol MUST use the file form. The magic is eight bytes and is not covered by a signature: signatures cover the stream, so they verify in either form.
+
+## 26. Test vectors
+
+`spec/vectors/VECTORS.md` is normative for the bytes it lists. `spec/vectors/build_vectors.py` regenerates it from the reference encoder. A change in those bytes is a change in the grammar and has to be intentional. The vectors cover the file magic, a painted rectangle, a nibble-packed polyline, a text operator, a table, a Maidenhead grid, a dataset and a chart, a CW clip, a skipped CRC failure, a `q` chunk that the core decoder skips, a one-part schematic, a waypoint, dictionary-free compression, and an Ed25519 signature over a known demo key.
+
+## 27. Companion parts
+
+These are part of the SCRIBE 1.0 draft:
+
+- **Part 2, transport.** `spec/transport.md`. PARTS, the packet framing for lossy small-packet links. Independent of the drawing grammar: it can carry any byte string.
+- **Part 3, QUILL.** `spec/quill.md`. QUILL-HF and QUILL-V. Status: design and feasibility. Not an on-air waveform, and not a conformance test. SCRIBE does not depend on it.
+- **Appendices.** `spec/appendix-opcodes.md`, `spec/appendix-libraries.md`, `spec/appendix-schematics.md`. Generated from the reference code. Where this prose and an appendix disagree about a number that the code defines, the appendix (and therefore the code) wins, and the prose is corrected.

@@ -1,5 +1,7 @@
 # SCRIBE PARTS: transport for lossy, small-packet links (v0)
 
+<!-- The SCRIBE 1.0 draft of this text is spec/transport.md. -->
+
 Status: draft 0, prototype-tested. Independent of the SCRIBE core: PARTS carries any byte string, and is
 chunk-aware only for the optional progressive-render feature. A SCRIBE message on a packet link is the **stream form**
 (no file magic) sent either as one packet or as parts of a larger one.

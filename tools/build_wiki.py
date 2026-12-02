@@ -1,0 +1,385 @@
+#!/usr/bin/env python3
+"""Split the SCRIBE 1.0 draft into GitHub-wiki pages under docs/wiki/.
+
+    python tools/build_wiki.py
+
+Pages use [[Wiki Links]]. Gallery images point at raw.githubusercontent.com
+so a published wiki can render them without copying the binaries.
+"""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from hero_md import hero_markdown
+
+ROOT = Path(__file__).resolve().parents[1]
+WIKI = ROOT / "docs" / "wiki"
+RAW = "https://raw.githubusercontent.com/mattdrum/Scribe/main"
+
+# (page, list of (source, heading-prefix or None for the whole file))
+# heading-prefix matches the start of a '## ' heading in that source.
+PAGES = {
+    "Getting-Started": [
+        ("spec/scribe-1.0.md", "1. "),
+        ("spec/scribe-1.0.md", "14. "),
+        ("spec/scribe-1.0.md", "18. "),
+    ],
+    "File-Format": [
+        ("spec/scribe-1.0.md", "2. "),
+        ("spec/scribe-1.0.md", "3. "),
+        ("spec/scribe-1.0.md", "4. "),
+        ("spec/scribe-1.0.md", "11. "),
+        ("spec/scribe-1.0.md", "17. "),
+        ("spec/scribe-1.0.md", "20. "),
+        ("spec/scribe-1.0.md", "25. "),
+    ],
+    "Opcodes": [
+        ("spec/scribe-1.0.md", "5. "),
+        ("spec/scribe-1.0.md", "7. "),
+        ("spec/scribe-1.0.md", "8. "),
+        ("spec/scribe-1.0.md", "9. "),
+        ("spec/appendix-opcodes.md", None),
+    ],
+    "Records": [("spec/scribe-1.0.md", "12. ")],
+    "Maps": [("spec/scribe-1.0.md", "15. ")],
+    "Schematics": [
+        ("spec/scribe-1.0.md", "16. "),
+        ("spec/appendix-schematics.md", None),
+    ],
+    "Audio": [("spec/scribe-1.0.md", "10. ")],
+    "3D": [("spec/scribe-1.0.md", "13. ")],
+    "Libraries": [
+        ("spec/scribe-1.0.md", "6. "),
+        ("spec/appendix-libraries.md", None),
+    ],
+    "Mismatch-Policy": [
+        ("spec/scribe-1.0.md", "19. "),
+        ("spec/scribe-1.0.md", "23. "),
+    ],
+    "Security": [
+        ("spec/scribe-1.0.md", "21. "),
+        ("spec/scribe-1.0.md", "22. "),
+    ],
+    "Registry": [
+        ("spec/scribe-1.0.md", "24. "),
+        ("spec/scribe-1.0.md", "26. "),
+        ("spec/registry.md", None),
+    ],
+    "Transport": [("spec/transport.md", None)],
+    "QUILL-HF": [("spec/quill.md", "HF")],
+    "QUILL-V": [("spec/quill.md", "V")],
+}
+
+
+def _sections(path: Path):
+    text = path.read_text()
+    parts = re.split(r"\n(?=## )", text)
+    out = []
+    for part in parts:
+        if part.startswith("## "):
+            title = part.splitlines()[0][3:].strip()
+            out.append((title, part.strip() + "\n"))
+        else:
+            out.append((None, part.strip() + "\n"))
+    return out
+
+
+def _take(source, prefix):
+    sections = _sections(ROOT / source)
+    if prefix is None:
+        body = []
+        for title, text in sections:
+            if title is None:
+                # drop the document title; the wiki page has its own
+                lines = text.splitlines()
+                if lines and lines[0].startswith("# "):
+                    lines = lines[1:]
+                body.append("\n".join(lines).strip())
+            else:
+                body.append(text.strip())
+        return "\n\n".join(x for x in body if x)
+    kept = []
+    for title, text in sections:
+        if title and (title.startswith(prefix) or prefix in ("HF", "V") and _quill_keep(title, prefix)):
+            kept.append(text.strip())
+    if prefix in ("HF", "V"):
+        return _quill_split(source, prefix)
+    return "\n\n".join(kept)
+
+
+def _quill_split(source, which):
+    text = (ROOT / source).read_text()
+    marker = "## QUILL-V:"
+    if marker not in text:
+        raise SystemExit("QUILL-V heading missing")
+    head, tail = text.split(marker, 1)
+    if which == "HF":
+        lines = head.splitlines()
+        if lines and lines[0].startswith("# "):
+            lines = lines[1:]
+        return "\n".join(lines).strip()
+    return ("## QUILL-V:" + tail).strip()
+
+
+def _quill_keep(title, prefix):
+    return False
+
+
+SEE = {
+    "Getting-Started": ["File-Format", "Opcodes", "Mismatch-Policy", "Samples-Gallery"],
+    "File-Format": ["Opcodes", "Records", "Transport", "QUILL-HF"],
+    "Opcodes": ["File-Format", "Maps", "Schematics", "Audio", "Animation", "3D"],
+    "Records": ["Maps", "File-Format"],
+    "Maps": ["Records", "Libraries", "Samples-Gallery"],
+    "Schematics": ["Libraries", "Opcodes", "Samples-Gallery"],
+    "Audio": ["Animation", "3D", "Opcodes", "Samples-Gallery"],
+    "Animation": ["3D", "Audio", "Opcodes", "Samples-Gallery"],
+    "3D": ["Animation", "Audio", "Opcodes", "Samples-Gallery"],
+    "Libraries": ["Opcodes", "Schematics", "Maps"],
+    "Mismatch-Policy": ["File-Format", "Security", "Getting-Started"],
+    "Security": ["Mismatch-Policy", "Registry"],
+    "Registry": ["File-Format", "Security"],
+    "Transport": ["File-Format", "QUILL-HF", "QUILL-V"],
+    "QUILL-HF": ["QUILL-V", "Transport", "Security"],
+    "QUILL-V": ["QUILL-HF", "Transport"],
+}
+
+
+def _gallery_blurbs():
+    """sample name -> (blurb, sbrd bytes), read from the gallery README table."""
+    out = {}
+    for line in (ROOT / "samples/gallery/README.md").read_text().splitlines():
+        m = re.match(r"\| !\[\]\([^)]*\) \[(\w+)\]\([^)]*\) \| (\d+) \|.*\| ([^|]*) \|$", line)
+        if m:
+            out[m.group(1)] = (m.group(3).strip(), m.group(2))
+    return out
+
+
+def _examples(gifs=(), audios=(), columns=2):
+    """Embedded previews for a feature page. GIFs animate in a wiki; audio is a piano-roll
+    image that links to the MP3, because wiki markdown cannot play <video> or <audio>."""
+    info = _gallery_blurbs()
+    g = RAW + "/samples/gallery"
+    lines = []
+    if gifs:
+        lines += ["### Examples (looping GIFs)", "",
+                  "Rendered frame by frame by the SCRIBE renderer from the `.sbrd` files in the [[Samples-Gallery]].", ""]
+        lines += ["| " + " | ".join([""] * columns) + " |", "|" + "---|" * columns]
+        cells = []
+        for n in gifs:
+            blurb, size = info[n]
+            cells.append(f"![{n}]({g}/{n}/{n}.gif)<br>**{n}**: {blurb} ({size} B)")
+        for i in range(0, len(cells), columns):
+            row = cells[i:i + columns]
+            row += [""] * (columns - len(row))
+            lines.append("| " + " | ".join(row) + " |")
+        lines.append("")
+    if audios:
+        lines += ["### Listen (click a picture to play the MP3)", "",
+                  "The receiver synthesizes these from a few bytes of notes. The MP3 is what the reference synthesizer produces.", ""]
+        for n in audios:
+            blurb, size = info[n]
+            mid = f" · [MIDI]({g}/{n}/{n}.mid)" if (ROOT / f"samples/gallery/{n}/{n}.mid").exists() else ""
+            lines += [f"[![{n}]({g}/{n}/{n}_roll.png)]({g}/{n}/{n}.mp3)", "",
+                      f"**{n}**: {blurb} ({size} B). [Play MP3]({g}/{n}/{n}.mp3){mid}", ""]
+    return "\n".join(lines)
+
+
+EXAMPLES = {
+    "Audio": dict(audios=("audio_jingle", "audio_cw", "song_sync"), gifs=("song_sync",)),
+    "3D": dict(gifs=("model_tree", "model_tower", "model_yagi", "model_satellite", "model_house")),
+}
+
+ANIMATION_BODY = """\
+## Animation (A chunk, ancillary)
+
+An `A` chunk holds a **timeline** and **tracks**. Nothing is rendered ahead of time and no
+frames are sent: the receiver evaluates every track at the current time `t` and redraws. A
+3-second animation is 408 bytes in SCRIBE, against 52,478 bytes as animated WebP.
+
+| hex | op | args | meaning |
+|---|---|---|---|
+| 80 | OBJ | u id, P pivot | starts an animatable object (wrap it in PUSH/POP) |
+| 81 | OBJ_END | | |
+| 82 | TIMELINE | u duration (10 ms ticks), b fps, b loop | |
+| 83 | TRACK | u obj, b prop, b ease, u n, n x (u dt ticks, s dvalue) | keys are delta-coded |
+
+Properties: 0 tx, 1 ty (grid units); 2 rotation (1/1024 turn); 3 scale (1/256); 4 opacity
+(0-255); 5 visible (0/1); 6, 7, 8 rx, ry, rz of the 3D content inside the object (see [[3D]]).
+Ease: 0 linear, 1 step (hold), 2 smoothstep. The object's transform at time `t` is
+`T(pivot + (tx,ty)) . R(rot) . S(scale) . T(-pivot)`. Before the first key a property holds
+the first value; after the last key it holds the last value.
+
+**Cycle flag.** If bit 7 of the ease byte is set, the track repeats after its last key with
+period `t_last - t_first`. A spinning model or a radar sweep is two keys. Sequences (slides,
+blinking, reveals) are `visible` tracks with step ease. An audio clip can start on a key of a
+track (`START_KEY`, see [[Audio]]), which is how a picture is synced to a note.
+
+### Examples (looping GIFs)
+
+A GIF is how a wiki shows motion. The radar and
+the models loop forever (cycle flag); the progress marks and the synced call sign run once
+and hold on the last frame.
+
+{examples}
+"""
+
+
+def _page(name, body):
+    links = " ".join(f"[[{p}]]" for p in SEE.get(name, []))
+    head = f"# {name.replace('-', ' ')}\n\nPart of the [[Home|SCRIBE 1.0 draft]]. {links}\n\n"
+    return head + body.strip() + "\n"
+
+
+def _gallery():
+    readme = (ROOT / "samples/gallery/README.md").read_text()
+    # point images at raw URLs so the wiki host can fetch them
+    readme = readme.replace("](", f"]({RAW}/samples/gallery/")
+    readme = readme.replace(f"]({RAW}/samples/gallery/http", "](http")
+    readme = re.sub(r"!\[\]\(([^)]+)\)", lambda m: f"![]({m.group(1)})", readme)
+    # relative links like (qsl_card/qsl_card.png) became raw; good.
+    # The table's [name](name/name.png) also got the prefix. Good.
+    body = (
+        "Each sample is reproduced from `samples/gallery/build.py`. "
+        "QSL cards use K4MBD, Matthew, Chuckey, Tennessee, EM86.\n\n"
+        + readme
+    )
+    return _page("Samples-Gallery", body)
+
+
+def _home():
+    return """\
+# SCRIBE
+
+**Symbolic Compact Radio Instruction-Based Exchange**, draft 1.0.
+
+Like stage 0 for the Starship: most of the complexity is on the ground. The receiver already holds the fonts, the symbols, the dictionary, the renderer and the synthesizer. The payload is the instructions.
+
+A receiver that lacks a library, a dictionary, a map layer or a newer grammar still draws what it can, says what it could not, and suggests an upgrade.
+
+- [[Getting-Started]]
+- [[File-Format]]
+- [[Opcodes]]
+- [[Records]]
+- [[Maps]]
+- [[Schematics]]
+- [[Audio]]
+- [[Animation]]
+- [[3D]]
+- [[Libraries]]
+- [[Transport]]
+- [[QUILL-HF]]
+- [[QUILL-V]]
+- [[Mismatch-Policy]]
+- [[Security]]
+- [[Registry]]
+- [[Samples-Gallery]]
+- [[FAQ]]
+- [[Glossary]]
+
+The normative text is the SCRIBE 1.0 draft in the code repository (`spec/`). These pages are that text, split up. QUILL is a design and feasibility study, not an on-air mode.
+
+{hero}
+## Imagery credits
+
+The aerial imagery under the hero map and in the gallery maps comes from the receiver's own basemap, not from the SCRIBE bytes
+(USDA, USGS The National Map, public domain). Full credits are on the [[Maps]] page.
+""".format(raw=RAW, hero=hero_markdown(RAW + "/"))
+
+
+def _sidebar():
+    names = [
+        "Home", "Getting-Started", "File-Format", "Opcodes", "Records", "Maps",
+        "Schematics", "Audio", "Animation", "3D", "Libraries", "Transport", "QUILL-HF", "QUILL-V",
+        "Mismatch-Policy", "Security", "Registry", "Samples-Gallery", "FAQ", "Glossary",
+    ]
+    return "\n".join(f"[[{n}]]" for n in names) + "\n"
+
+
+def _footer():
+    return "SCRIBE 1.0 draft. Open specification. The reference decoder prints a disassembly of any stream.\n"
+
+
+def _faq():
+    return _page("FAQ", """\
+**What is a .sbrd file?**
+A file-form SCRIBE stream: eight magic bytes, then the same bytes that would go over the air. See [[File-Format]].
+
+**Why is a QSL card a few hundred bytes?**
+The receiver already has the font, the palette and the symbol library. The file only says which operators to run. See [[Getting-Started]] and [[Samples-Gallery]].
+
+**What if my receiver is older than the file?**
+It draws what it understands, names the mismatch, and suggests an upgrade. It does not refuse the message because a library or the core version is newer. See [[Mismatch-Policy]].
+
+**Does QUILL exist as a modem?**
+No. [[QUILL-HF]] and [[QUILL-V]] are a design and a feasibility study. SCRIBE messages can ride any digital mode that carries bytes, or the [[Transport]] framing on a packet link.
+
+**Can I send music?**
+The audio operators can describe a tune, and the receiver synthesizes it. On an amateur frequency the service rules on music still apply. See [[Security]].
+
+**Where are the test vectors?**
+`spec/vectors/VECTORS.md` in the repository, regenerated by `spec/vectors/build_vectors.py`. See [[Registry]].
+""")
+
+
+def _glossary():
+    return _page("Glossary", """\
+**Chunk.** A typed frame: type byte, length, payload, CRC-16. A bad CRC drops that frame only.
+
+**File form.** The stream with the eight-byte magic `89 53 43 52 42 0D 0A 1A` in front. Extension `.sbrd`.
+
+**Stream form.** The on-air bytes. Version byte, capability varint, library-set varint, then chunks. No magic.
+
+**Paint.** 0 means none. Otherwise the palette slot is one less than the paint number.
+
+**Pen.** The last point an operator used. The next point is a delta from it.
+
+**Profile.** viewer-minimal, full, mesh, or QR. A claim about what an implementation supports. See [[Getting-Started]].
+
+**PARTS.** The packet transport: one-byte overhead for a message that fits, Reed-Solomon for one that does not. See [[Transport]].
+
+**QUILL.** Quiet Universal Instruction Link Layer. A companion weak-signal design. Not built. See [[QUILL-HF]] and [[QUILL-V]].
+
+**STX1.** The short-text coder (library 6). Printable ASCII and newline. Anything else is raw UTF-8.
+
+**Must-understand.** An upper-case chunk, or a capability bit marked that way. A same-version decoder that lacks it rejects, unless it is in best-effort mode.
+
+**Ignorable.** A lower-case chunk, or an ignorable capability. Skip it and say so when a person would care.
+""")
+
+
+def main():
+    if WIKI.exists():
+        for p in WIKI.glob("*.md"):
+            p.unlink()
+    WIKI.mkdir(parents=True, exist_ok=True)
+    (WIKI / "Home.md").write_text(_home())
+    (WIKI / "_Sidebar.md").write_text(_sidebar())
+    (WIKI / "_Footer.md").write_text(_footer())
+    (WIKI / "FAQ.md").write_text(_faq())
+    (WIKI / "Glossary.md").write_text(_glossary())
+    (WIKI / "Samples-Gallery.md").write_text(_gallery())
+    for name, specs in PAGES.items():
+        chunks = []
+        for source, prefix in specs:
+            got = _take(source, prefix)
+            if not got.strip():
+                raise SystemExit(f"empty section {source} {prefix} for {name}")
+            chunks.append(got.strip())
+        if name in EXAMPLES:
+            chunks.append(_examples(**EXAMPLES[name]).strip())
+        if name == "Maps":
+            chunks.append((ROOT / "samples/gallery/CREDITS.md").read_text().strip())
+        (WIKI / f"{name}.md").write_text(_page(name, "\n\n".join(chunks)))
+    ex = _examples(gifs=("anim_radar", "anim_progress", "song_sync", "model_tree"), columns=2)
+    ex = ex.split("\n", 3)[3] if ex.startswith("###") else ex
+    (WIKI / "Animation.md").write_text(_page("Animation", ANIMATION_BODY.replace("{examples}", ex.strip())))
+    pages = sorted(p.name for p in WIKI.glob("*.md"))
+    print(f"wrote {len(pages)} wiki pages")
+    for p in pages:
+        print(" ", p)
+
+
+if __name__ == "__main__":
+    main()

@@ -159,6 +159,7 @@ class Interpreter:
         self.warnings = []
         self.geo = {"WPT": {}, "ROUTE": {}, "GTRACK": {}, "AREA": {}}   # map records (maps.py)
         self.notices = []
+        self.attributions = []     # raster basemap credits, painted last so no overlay hides them
         self.unsupported = 0
         self.layer_flags = {}
         self.pages = {0: ""}
@@ -273,6 +274,7 @@ class Interpreter:
                     raise ValueError("template CRC mismatch (stale cache)")
                 self.begin(t)
                 self.exec_ops(t.ops, self.fresh_state(), fields=c.values)
+        self.paint_attributions()
         notices = []
         for w in list(getattr(doc, "warnings", ()) or ()) + list(self.warnings):
             if w and w not in notices:
@@ -844,7 +846,8 @@ class Interpreter:
             for op in land_ops():
                 self.geopath(land, *op[1:], paint=(("solid", (221, 234, 200, 255)), ("solid", (150, 160, 140, 255))))
         elif bm == 1:
-            self.osm_placeholders(ms, mv)
+            if not self.raster_basemap(st, ms, mv):
+                self.osm_placeholders(ms, mv)
         if basemap & 16:
             g = dict(ms); g["stroke"] = 4; g["width"] = 1
             step = 30 if abs(lon1 - lon0) > 60e5 else 10 if abs(lon1 - lon0) > 15e5 else 1
@@ -858,6 +861,51 @@ class Interpreter:
             fr = dict(st); fr["fill"] = 0
             self.shape(fr, fsegs, fill=False)
         st["clips"] = ms["clips"]
+
+    def raster_basemap(self, st, ms, mv):
+        """Paint receiver-side raster tiles (tiles.py) under the vector overlay. False -> placeholders."""
+        m = st["m"]
+        if abs(m[1]) > 1e-9 or abs(m[2]) > 1e-9 or mv[8] not in (0, 1):
+            return False
+        from . import tiles
+        x, y, w, h = mv[:4]
+        dw = max(1, round(w * m[0] * getattr(self.be, "sx", 1)))
+        dh = max(1, round(h * m[3] * getattr(self.be, "sy", 1)))
+        got = tiles.basemap_png(mv, dw, dh)
+        if got is None:
+            return False
+        png, name, z, count = got
+        self.be.clips = ms["clips"]
+        self.be.image((x, y), w, h, 1, png, m)
+        src = tiles.SOURCES[name]
+        self.attributions.append((m, mv, src["credit"], ms["clips"]))
+        info = getattr(self, "layer_info", [])
+        info.append(f"basemap {name} z{z}, {count} tiles, {src['license']} (receiver-side, not in the stream)")
+        self.layer_info = info
+        return True
+
+    def paint_attributions(self):
+        seen = set()
+        for m, mv, text, clips in self.attributions:
+            x, y, w, h = mv[:4]
+            size = 6.5
+            try:
+                tw_text = hershey.place(0, text, 0, 0, size, 0)[1]
+            except Exception:
+                tw_text = len(text) * size * 0.62
+            if any(ch not in hershey.font(0).all_glyphs for ch in text):
+                tw_text = len(text) * size * 0.62      # unicode fallback font
+            tw = min(w - 6, tw_text + 8)
+            st = self.fresh_state()
+            st["m"] = m
+            st["clips"] = clips
+            self.be.clips = clips
+            self.be.draw(rrect_segs(x + w - tw - 2, y + h - size - 6, tw, size + 5, 0),
+                         ("solid", (255, 255, 255, 215)), None, 0, st, False)
+            ts = dict(st)
+            ts["tsize"] = size
+            ts["tcolor"] = 3
+            self.text(ts, x + w - tw + 2, y + h - 5, text, talign=0)
 
     @staticmethod
     def _merc(lat):

@@ -422,7 +422,7 @@ def test_manifest_documents_every_key_and_boxes_resolve_the_layout():
     for k in mf:
         assert f"`{k}`" in doc or f"`{k}[]`" in doc, k
     for tk in ("layout", "boxes", "regions", "fields", "default_theme", "orientation"):
-        assert f"`{tk}`" in doc or f"`templates[].{tk}`" in doc, tk
+        assert f"`{tk}" in doc, tk
     for t in mf["templates"]:
         w, h = t["size"]
         assert t["boxes"], t["key"]

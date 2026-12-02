@@ -127,6 +127,13 @@ M17, D-STAR slow data, KG-STV, HamDRM/EasyPal, Winlink attachments, even base64 
   coded losslessly in an `x` chunk (ext 66). `Matthew Drummond` is 8 bytes of payload, a net check-in 46 B against 60 B.
   The encoder keeps whichever of plain text, lexicon coding and chunk compression is smallest; a shared matcher decides
   when an editor may replace wording and when it only suggests (`spec/lexicon/`, SPEC section 30).
+* **Dictionaries and form records**: one registry of independent, versioned dictionaries (equipment, terms, names,
+  places, forms, weather, phrase book), a signed-or-not manifest with SHA-256 and raw URLs for every version, and a
+  reference update client (conditional fetch, checksum, offline cache, all versions kept). Places: 9,343 airports
+  (OurAirports, FAA public-use), 3,269 US counties, 4,080 NWS zones, ISO 3166 countries and subdivisions, each with
+  lat/lon. Forms: ICS 201/205/205A/206/211/213/214/309, the ARRL Radiogram and a SKYWARN report as field schemas; a
+  filled ICS-213 is 258 B against 709 B drawn. Weather: WMO 4677, cloud genera, VTEC, Beaufort, hail sizes. Phrase
+  book: ARL texts, Safe and Well, logistics and status phrases, prowords, with slots (`spec/dictionaries/`, SPEC section 32).
 * **Typed records**: APRS, vCard, ADIF QSOs, schedules, datasets, TLEs, Ed25519 signatures.
 * **Per-chunk compression** (zstd, optionally with a published standard dictionary), an ASCII assembly language (`.scribe-asm`) with an exact round trip, SVG in and out.
 * **QR export and scan-back**: byte mode, smallest version for the ECC level, automatic multi-QR sequence built from the stream's chunks when it will not fit.
@@ -301,6 +308,11 @@ python3 -m http.server 4173 -d ../web
 | `app/` | the viewer: Rust/WASM core, web PWA, Tauri 2 shells |
 | `spec/equipment/` | the equipment dictionary: CSV sources, `equipment-dict-v1.json`, compact `.sbeq`, sources, stats, vectors, byte savings |
 | `spec/lexicon/` | lexicon tables: terms, names, holidays, sources, stats, byte savings, the POTA decision |
+| `spec/dictionaries/` | the dictionary manifest (every version: size, SHA-256, raw URL), update protocol, byte savings |
+| `spec/places/` | places dictionary: airports, US counties (FIPS), NWS zones, ISO 3166 countries and subdivisions, with sources |
+| `spec/forms/` | forms dictionary: ICS form and radiogram schemas, NIMS resource types, incident types, START |
+| `spec/weather/` | weather dictionary: WMO 4677, clouds, VTEC, Beaufort, hail sizes, SKYWARN fields |
+| `spec/phrases/` | phrase book: ARL texts, Safe and Well, logistics and status phrases, prowords |
 | `quill/` | the QUILL design and feasibility study (REPORT.md, simulations, plots) |
 | `LICENSE` | Apache-2.0 |
 

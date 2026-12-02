@@ -42,6 +42,7 @@ from scribe.schematic.symlib import ic_param  # noqa: E402
 from scribe.stdlib import STDLIB_IDS as SYM  # noqa: E402
 from scribe.svgio import to_svg  # noqa: E402
 
+import antennas  # noqa: E402
 import samples_gen as SG  # noqa: E402
 import previews as PV  # noqa: E402
 from hero_md import hero_markdown  # noqa: E402
@@ -768,44 +769,24 @@ def model_tree():
 
 
 def model_tower():
-    b = Builder(320, 280)
-    _sky(b, 320, 280, "#8ecae6", "#e0f2fe")
-    b.rect(0, 248, 320, 32, fill="#9bc27a", stroke=None)
-    R = 9
-    legs = [(R * math.cos(a), R * math.sin(a)) for a in (0, 2 * math.pi / 3, 4 * math.pi / 3)]
-    sec = [[(x, 0, z), (x, 20, z)] for x, z in legs]
-    for i in range(3):
-        (x0, z0), (x1, z1) = legs[i], legs[(i + 1) % 3]
-        sec.append([(x0, 0, z0), (x1, 10, z1), (x0, 20, z0)])
-    b.wire(40, sec, "#6c757d", 1)
-    b.repeat3(1, 40, 6, step=(0, 20, 0))
-    b.lathe(42, [(2, 118), (2, 150)], 6, "#495057")
-    b.place(1, 42)
-    b.camera(20, 16, 420)
-    b.light(-30, 40, 0.35)
-    with b.obj(1, (160, 230)):
-        b.draw3d(1, 160, 240, 1.15, edges=True)
-    b.track(1, "ry", [(0, 0), (4, 360)], "linear", cycle=True)
-    b.text(12, 18, f"{CALL}  tower", size=11, tcolor="#1d3557", width=1)
-    b.timeline(4, fps=8, loop=True)
-    return b
+    """ROHN 25G, 4 x 10 ft sections, with real dimensions (antennas.py, XOP 64 dimension annotations)."""
+    return antennas.tower("3d")
 
 
 def model_yagi():
-    b = Builder(360, 260, bg="#0f172a")
-    elems = [[(-40, 0, 0), (40, 0, 0)]]
-    for z, half in ((-28, 24), (-10, 22), (6, 20), (20, 19), (34, 17)):
-        elems.append([(-half, 0, z), (half, 0, z)])
-    b.wire(1, elems, "#e2e8f0", 1.4)
-    b.place(2, 1)
-    b.camera(28, 18, 180)
-    b.light(-20, 40, 0.4)
-    with b.obj(1, (180, 140)):
-        b.draw3d(2, 180, 150, 2.4)
-    b.track(1, "ry", [(0, -30), (4, 330)], "linear", cycle=True)
-    b.text(12, 20, "5-element yagi", size=12, tcolor="#f8fafc", width=1)
-    b.timeline(4, fps=8, loop=True)
-    return b
+    """DK7ZB 3-element 50-ohm 2 m Yagi (6 mm elements), dimensioned."""
+    return antennas.yagi("3d")
+
+
+def model_ground_plane():
+    """2 m quarter-wave ground plane, dimensioned (NEC2-checked)."""
+    return antennas.ground_plane("3d")
+
+
+# drafting-style companion sheets: orthographic, outline only, same dimension data
+DRAWINGS = {"model_yagi": lambda: antennas.yagi("drawing"),
+            "model_tower": lambda: antennas.tower("drawing"),
+            "model_ground_plane": lambda: antennas.ground_plane("drawing")}
 
 
 def model_satellite():
@@ -1228,8 +1209,9 @@ CATALOG = [
     ("map_fieldday", map_fieldday, "still", "Field Day site and a declination diagram"),
     ("map_aeqd", map_aeqd, "still", "Azimuthal equidistant centred on EM86"),
     ("model_tree", model_tree, "anim", "Rotating lathed tree"),
-    ("model_tower", model_tower, "anim", "Lattice tower"),
-    ("model_yagi", model_yagi, "anim", "Five-element yagi"),
+    ("model_tower", model_tower, "anim", "ROHN 25G tower, 4 x 10 ft, dimensioned"),
+    ("model_yagi", model_yagi, "anim", "DK7ZB 3-element 2 m Yagi, dimensioned"),
+    ("model_ground_plane", model_ground_plane, "anim", "2 m ground-plane vertical, dimensioned"),
     ("model_satellite", model_satellite, "anim", "Satellite body and panels"),
     ("model_house", model_house, "anim", "Simple house"),
     ("audio_cw", audio_cw, "audio", "CW identification"),
@@ -1374,8 +1356,19 @@ def build_one(name, factory, kind):
                         extra.insert(1, "mid")
                         break
             print(f"  mp3 {mp3_bytes} B", flush=True)
+    row_extra = {}
+    if name in DRAWINGS:
+        ddoc = DRAWINGS[name]().build()
+        draw_raw = encode(ddoc, file=True)
+        (folder / f"{name}_drawing.sbrd").write_bytes(draw_raw)
+        (folder / f"{name}_drawing.asm").write_text(disassemble(draw_raw))
+        render_png(decode(draw_raw), folder / f"{name}_drawing.png", scale=2)
+        extra.append("drawing")
+        row_extra["drawing_sbrd"] = len(draw_raw)
+        print(f"  drawing view {len(draw_raw)} B", flush=True)
     svg_n = _svg_brotli(decoded)
     return {
+        **row_extra,
         "name": name,
         "sbrd": (folder / f"{name}.sbrd").stat().st_size,
         "png": png.stat().st_size,
@@ -1417,7 +1410,7 @@ def build_templates():
 
 ALSO_FILES = {
     "gif": "{n}.gif", "mp4": "{n}.mp4", "wav": "{n}.wav",
-    "mp3": "{n}.mp3", "mid": "{n}.mid",
+    "mp3": "{n}.mp3", "mid": "{n}.mid", "drawing": "{n}_drawing.png",
 }
 
 

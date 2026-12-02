@@ -118,9 +118,9 @@ def yagi(view="3d"):
         _dims_style(b, view, AMBER)
         b.dims(*items)
     if not drawing:
-        b.track(1, "ry", [(0, -20), (6, 340)], "linear", cycle=True)
+        b.track(1, "ry", [(0, -20), (4, 340)], "linear", cycle=True)
         b.text(12, h - 14, f"{CALL}  DK7ZB 3-el 50 \u03a9 Yagi, 145 MHz", size=9, tcolor="#f8fafc", width=1)
-        b.timeline(6, fps=8, loop=True)
+        b.timeline(4, fps=8, loop=True)
     else:
         _sheet(b, w, h, "3-ELEMENT 2 m YAGI, 50 \u03a9", "DK7ZB design, 6 mm elements, plan view, mm",
                f"{CALL}  elements insulated above the boom", "SCRIBE dimension annotations")
@@ -139,8 +139,7 @@ def tower(view="3d"):
     w, h = (760, 640) if drawing else (560, 640)
     b = _begin(view, w, h, "#dbeafe")
     if not drawing:
-        g = b.lingrad(0, 0, 0, h, [(0, "#bfdbfe"), (1, "#eff6ff")])
-        b.rect(0, 0, w, h, fill=g, stroke=None)
+        b.rect(0, 0, w, h, fill="#e3effd", stroke=None)
         b.rect(0, 590, w, 50, fill="#9bc27a", stroke=None)
     col = (lambda c: INK) if drawing else (lambda c: c)
     A = P["face"]
@@ -214,9 +213,9 @@ def tower(view="3d"):
         b.draw3d(60, dx_, dy_, dsc, shade=not drawing, edges=True)
         b.dims(*det_items)
     if not drawing:
-        b.track(1, "ry", [(0, -20), (6, 340)], "linear", cycle=True)
+        b.track(1, "ry", [(0, -20), (4, 340)], "linear", cycle=True)
         b.text(12, h - 14, f"{CALL}  ROHN 25G tower, 4 sections", size=9, tcolor="#1d3557", width=1)
-        b.timeline(6, fps=8, loop=True)
+        b.timeline(4, fps=8, loop=True)
     else:
         b.text(w // 2 - 60, 40, "DETAIL: plan view of one 10 ft section, leg centres 11.25 in", size=8, tcolor=INK, width=1)
         _sheet(b, w, h, "ROHN 25G TOWER, 40 ft", "front elevation + plan detail, ft and in",
@@ -270,9 +269,9 @@ def ground_plane(view="3d"):
         _dims_style(b, view, "#b3261e")
         b.dims(*items)
     if not drawing:
-        b.track(1, "ry", [(0, -20), (6, 340)], "linear", cycle=True)
+        b.track(1, "ry", [(0, -20), (4, 340)], "linear", cycle=True)
         b.text(12, h - 14, f"{CALL}  2 m ground plane, 145 MHz", size=9, tcolor="#1d3557", width=1)
-        b.timeline(6, fps=8, loop=True)
+        b.timeline(4, fps=8, loop=True)
     else:
         _sheet(b, w, h, "2 m GROUND-PLANE VERTICAL", "145 MHz, 4 mm rods, 4 radials at 45\u00b0, mm",
                f"{CALL}  front elevation", "SCRIBE dimension annotations")

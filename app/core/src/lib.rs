@@ -1,6 +1,8 @@
 //! SCRIBE core: decoder (and, in later modules, the renderer) shared by the
 //! native conformance tests and the WASM viewer.
 pub mod contour;
+pub mod dimdraw;
+pub mod dims;
 pub mod decode;
 pub mod geom;
 pub mod hershey;

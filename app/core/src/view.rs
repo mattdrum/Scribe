@@ -165,7 +165,7 @@ pub(crate) struct Interp {
     pub(crate) route: HashMap<u64, Value>,
     pub(crate) track: HashMap<u64, Value>,
     pub(crate) area: HashMap<u64, Value>,
-    scene: Scene,
+    pub(crate) scene: Scene,
     fields: Vec<String>,
     pub(crate) notices: Vec<String>,
     incomplete: Vec<String>,
@@ -183,6 +183,8 @@ pub(crate) struct Interp {
     mark: Option<String>,
     patterns: HashMap<u64, (f64, f64, Vec<Cmd>)>,
     badge: Option<bool>,
+    pub(crate) d3: Option<((f64, f64, f64), f64, f64, f64)>,
+    pub(crate) bg: (u8, u8, u8),
 }
 
 fn std_syms() -> &'static HashMap<u64, Vec<Value>> {
@@ -239,6 +241,8 @@ impl Interp {
             mark: None,
             patterns: HashMap::new(),
             badge: None,
+            d3: None,
+            bg: (255, 255, 255),
         }
     }
 
@@ -410,8 +414,13 @@ impl Interp {
             return;
         }
         let ta = talign.unwrap_or(self.st.talign);
-        if s.chars().any(|ch| ch != '°' && !hershey::has_char(self.st.font.min(19), ch)) {
+        let drafted = |ch: char| matches!(ch, '°' | '±' | '⌀' | 'Ω' | 'λ');
+        if s.chars().any(|ch| !drafted(ch) && !hershey::has_char(self.st.font.min(19), ch)) {
             self.note_once("a character is outside the Hershey set (drawn with the stroke font where possible)");
+        }
+        if s.chars().any(drafted) {
+            self.mixed_text(x, y, s, ta, width_mul);
+            return;
         }
         let (lines, _) = hershey::place(self.st.font.min(19), s, x, y, self.st.tsize, ta);
         let mut segs = Vec::new();
@@ -440,6 +449,85 @@ impl Interp {
         self.st.width = (self.st.width * width_mul).max(1.0);
         // text width uses max(width/2, 0.5) * mul in the reference AFTER dividing by 2 in shape.
         // shape does width/2, so to get max(orig/2, 0.5)*mul we set width so that width/2 = max(orig/2, 0.5)*mul
+        let target = (saved_w / 2.0).max(0.5) * width_mul;
+        self.st.width = target * 2.0;
+        self.shape(segs, false, true, false, true);
+        self.st.fill = saved_fill;
+        self.st.stroke = saved_stroke;
+        self.st.capjoin = saved_cap;
+        self.st.dash = saved_dash;
+        self.st.width = saved_w;
+    }
+
+    /// Hershey runs plus the drafting glyphs the dimension samples use (° ± ⌀ Ω λ).
+    fn mixed_text(&mut self, x: f64, y: f64, s: &str, ta: u8, width_mul: f64) {
+        let size = self.st.tsize;
+        let drafted = |ch: char| matches!(ch, '°' | '±' | '⌀' | 'Ω' | 'λ');
+        let mut parts: Vec<(bool, String)> = Vec::new();
+        for ch in s.chars() {
+            let d = drafted(ch);
+            if parts.last().map(|(sp, _)| *sp == d).unwrap_or(false) {
+                parts.last_mut().unwrap().1.push(ch);
+            } else {
+                parts.push((d, ch.to_string()));
+            }
+        }
+        let width_of = |d: bool, t: &str| -> f64 {
+            if d { t.chars().count() as f64 * size * 0.7 } else { hershey::place(self.st.font.min(19), t, 0.0, 0.0, size, 0).1 }
+        };
+        let total: f64 = parts.iter().map(|(d, t)| width_of(*d, t)).sum();
+        let ha = ta & 3;
+        let mut x = x - if ha == 1 { total / 2.0 } else if ha == 2 { total } else { 0.0 };
+        for (d, t) in &parts {
+            if *d {
+                for ch in t.chars() {
+                    let saved_f = self.st.fill;
+                    let saved_s = self.st.stroke;
+                    self.st.fill = 0;
+                    self.st.stroke = self.st.tcolor;
+                    self.st.width = (size / 8.0).max(0.8);
+                    let r = size * 0.22;
+                    if ch == '°' || ch == 'Ω' || ch == '⌀' {
+                        self.shape(ellipse_segs(x + r, y - size * 0.55, r, r), false, true, false, false);
+                    }
+                    if ch == '⌀' || ch == 'λ' {
+                        self.shape(vec![Seg::M(Pt(x, y - size * 0.15)), Seg::L(Pt(x + size * 0.45, y - size * 0.7))], false, true, false, true);
+                    }
+                    if ch == '±' {
+                        self.shape(vec![
+                            Seg::M(Pt(x + size * 0.22, y - size * 0.7)), Seg::L(Pt(x + size * 0.22, y - size * 0.2)),
+                            Seg::M(Pt(x, y - size * 0.45)), Seg::L(Pt(x + size * 0.45, y - size * 0.45)),
+                        ], false, true, false, true);
+                    }
+                    self.st.fill = saved_f;
+                    self.st.stroke = saved_s;
+                    x += size * 0.7;
+                }
+            } else {
+                self.text_plain(x, y, t, 0, width_mul);
+                x += hershey::place(self.st.font.min(19), t, 0.0, 0.0, size, 0).1;
+            }
+        }
+    }
+
+    fn text_plain(&mut self, x: f64, y: f64, s: &str, ta: u8, width_mul: f64) {
+        let (lines, _) = hershey::place(self.st.font.min(19), s, x, y, self.st.tsize, ta);
+        let mut segs = Vec::new();
+        for ln in lines {
+            if ln.is_empty() { continue; }
+            segs.push(Seg::M(Pt(ln[0].0, ln[0].1)));
+            for p in ln.iter().skip(1) { segs.push(Seg::L(Pt(p.0, p.1))); }
+            if ln.len() == 1 { segs.push(Seg::L(Pt(ln[0].0, ln[0].1))); }
+        }
+        let saved_fill = self.st.fill;
+        let saved_stroke = self.st.stroke;
+        let saved_cap = self.st.capjoin;
+        let saved_dash = self.st.dash.clone();
+        let saved_w = self.st.width;
+        self.st.fill = 0;
+        self.st.stroke = self.st.tcolor;
+        self.st.capjoin = 5;
+        self.st.dash.clear();
         let target = (saved_w / 2.0).max(0.5) * width_mul;
         self.st.width = target * 2.0;
         self.shape(segs, false, true, false, true);
@@ -727,7 +815,12 @@ impl Interp {
                     cp = p;
                 }
                 "XOPM" => self.note_once(&format!("must-understand extension op {}", nu(&a[1]))),
-                n if n == "XOP" || n.starts_with("PRIV_") => {}
+                "XOP" => {
+                    if nu(&a[1]) == 64 {
+                        crate::dimdraw::draw(self, &hex_of(a.get(2).unwrap_or(&Value::Null)));
+                    }
+                }
+                n if n.starts_with("PRIV_") => {}
                 "SCHEM" => {
                     let hex = a.get(1).and_then(|v| v.get("$hex")).and_then(|v| v.as_str()).unwrap_or("");
                     match crate::schem::expand(hex) {
@@ -1510,9 +1603,11 @@ impl Interp {
     }
 
     fn draw3d(&mut self, gid: u64, pos: Pt, sc16: f64, mode: u64) {
+        self.d3 = None;
         if self.st.hidden {
             return;
         }
+        self.d3 = Some((self.st.rot3, pos.0, pos.1, sc16 / 16.0));
         let tick = self.t * 100.0;
         let tracks = &self.tracks;
         let prims = self.scene.project(gid, self.st.rot3, |oid| {
@@ -2048,6 +2143,10 @@ impl Interp {
                 self.palette(op);
             }
         }
+        self.bg = {
+            let (r, g, b, _) = self.color_of(bg);
+            (r, g, b)
+        };
         self.st = St::fresh();
         if let Some(p) = self.paint(bg, IDENT, 255.0) {
             // draw background through a temporary fill

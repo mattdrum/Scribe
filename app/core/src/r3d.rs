@@ -142,6 +142,19 @@ impl Scene {
         self.groups.entry(gid).or_default().push((child, rot, pos, scale, paint, anim));
     }
 
+    /// Model point to screen, using the same camera as `project`. `root` is the draw's rotation.
+    pub fn project_point(&self, root: V3, p: V3, cx: f64, cy: f64, scale: f64) -> (f64, f64) {
+        let (yaw, pitch, dist) = self.camera;
+        let m = mm(mm(rotm(pitch, 0.0, 0.0), rotm(0.0, -yaw, 0.0)), rotm(root.0, root.1, root.2));
+        let q = mv(m, p);
+        if dist != 0.0 {
+            let k = dist / (dist + q.2).max(1e-3);
+            (cx + scale * q.0 * k, cy - scale * q.1 * k)
+        } else {
+            (cx + scale * q.0, cy - scale * q.1)
+        }
+    }
+
     pub fn project<F: Fn(u64) -> V3>(
         &self,
         gid: u64,

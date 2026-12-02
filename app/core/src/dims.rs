@@ -1,0 +1,410 @@
+//! Dimension annotations, XOP extension 64. Labels match `scribe.dims.labels`.
+
+use crate::decode::tstr;
+use crate::read::{R, ReadError};
+use serde_json::{json, Value};
+
+const UNIT_NAMES: [&str; 8] = ["mm", "cm", "m", "in", "ft", "λ", "km", "mil"];
+const UNIT_MM: [f64; 8] = [1.0, 10.0, 1000.0, 25.4, 304.8, 1.0, 1e6, 0.0254];
+const C_MM_MHZ: f64 = 299792.458;
+const LAM: u8 = 5;
+const MM: u8 = 0;
+
+const MATERIALS: [&str; 10] = [
+    "aluminium", "copper", "steel", "galvanized steel", "stainless steel", "brass", "fibreglass", "PVC",
+    "copper-clad steel", "wood",
+];
+const POLARIZATION: [&str; 5] = ["horizontal", "vertical", "RHCP", "LHCP", "slant 45"];
+const MATCHES: [&str; 11] = [
+    "direct 50 ohm", "gamma", "hairpin", "beta", "T-match", "1:1 balun", "4:1 balun", "9:1 unun", "49:1 unun",
+    "folded dipole", "none",
+];
+
+#[derive(Clone, Debug)]
+pub struct Opts {
+    pub unit: Option<u8>,
+    pub prec: Option<u8>,
+    pub tol: Option<u64>,
+    pub tolpm: Option<(u64, u64)>,
+    pub text: Option<String>,
+    pub reference: bool,
+    pub suffix: bool,
+}
+
+#[derive(Clone, Debug)]
+pub enum Item {
+    Setup { model: u8, disp: u8, prec: u8, tsize: u8, mult: u64, freq: u64, nosuffix: bool },
+    Lin { a: (i64, i64, i64), b: (i64, i64, i64), off: Option<Off>, opts: Option<Opts> },
+    Chain { axis: u8, base: (i64, i64, i64), oaxis: u8, d: i64, gaps: Vec<i64>, overall: bool, opts: Option<Opts> },
+    Rad { diam: bool, axis: u8, c: (i64, i64, i64), r: u64, ang: u8, opts: Option<Opts> },
+    Ang { v: (i64, i64, i64), p1: (i64, i64, i64), p2: (i64, i64, i64), arc: u64, opts: Option<Opts> },
+    Note { anchor: (i64, i64, i64), dx: i64, dy: i64, text: String, flags: u8 },
+    Param { title: Option<String>, x: u64, y: u64, right: bool, rows: Vec<(ParamKey, ParamVal)> },
+    Ext(Vec<u8>),
+    Stop(u8),
+}
+
+#[derive(Clone, Debug)]
+pub enum Off {
+    Axis(u8, i64),
+    Vec(i64, i64, i64),
+}
+
+#[derive(Clone, Debug)]
+pub enum ParamKey {
+    Id(u8),
+    Custom(String),
+}
+#[derive(Clone, Debug)]
+pub enum ParamVal {
+    Num(i64),
+    Text(String),
+}
+
+#[derive(Clone, Copy)]
+pub struct Setup {
+    pub model: u8,
+    pub disp: u8,
+    pub prec: u8,
+    pub tsize: u8,
+    pub mult: u64,
+    pub freq: u64,
+    pub nosuffix: bool,
+}
+
+impl Setup {
+    pub fn new() -> Self {
+        Self { model: MM, disp: MM, prec: 0, tsize: 0, mult: 0, freq: 0, nosuffix: false }
+    }
+    pub fn text_size(self) -> f64 {
+        if self.tsize == 0 { 7.0 } else { 4.0 + self.tsize as f64 }
+    }
+}
+
+pub fn decode(data: &[u8]) -> Vec<Item> {
+    let mut r = R::new(data);
+    let mut out = Vec::new();
+    let mut pen = (0i64, 0i64, 0i64);
+    while r.more() {
+        let Ok(head) = r.u8() else { break };
+        let (k, fl) = (head & 15, head >> 4);
+        let item = (|| -> Result<Item, ReadError> {
+            match k {
+                0 => {
+                    let a = r.u8()?;
+                    let b = r.u8()?;
+                    let mult = if fl & 1 != 0 { r.u()? } else { 0 };
+                    let freq = if fl & 2 != 0 { r.u()? } else { 0 };
+                    Ok(Item::Setup { model: a & 7, disp: (a >> 3) & 7, prec: b & 15, tsize: b >> 4, mult, freq, nosuffix: fl & 4 != 0 })
+                }
+                1 => {
+                    let a = r3(&mut r, pen)?;
+                    let b = r3(&mut r, a)?;
+                    let mode = fl & 7;
+                    let off = if mode == 0 {
+                        None
+                    } else if mode <= 3 {
+                        Some(Off::Axis(mode - 1, r.s()?))
+                    } else {
+                        Some(Off::Vec(r.s()?, r.s()?, r.s()?))
+                    };
+                    let opts = if fl & 8 != 0 { Some(opts(&mut r)?) } else { None };
+                    pen = b;
+                    Ok(Item::Lin { a, b, off, opts })
+                }
+                2 => {
+                    let base = r3(&mut r, pen)?;
+                    let v = r.u()?;
+                    let d = r.s()?;
+                    let mut gaps = Vec::new();
+                    for _ in 0..(v >> 2) {
+                        gaps.push(r.s()?);
+                    }
+                    let opts = if fl & 8 != 0 { Some(opts(&mut r)?) } else { None };
+                    pen = base;
+                    Ok(Item::Chain { axis: fl & 3, base, oaxis: (v & 3) as u8, d, gaps, overall: fl & 4 != 0, opts })
+                }
+                3 => {
+                    let c = r3(&mut r, pen)?;
+                    let rr = r.u()?;
+                    let ang = r.u8()?;
+                    let opts = if fl & 8 != 0 { Some(opts(&mut r)?) } else { None };
+                    pen = c;
+                    Ok(Item::Rad { diam: fl & 1 != 0, axis: (fl >> 1) & 3, c, r: rr, ang, opts })
+                }
+                4 => {
+                    let v = r3(&mut r, pen)?;
+                    let p1 = r3(&mut r, v)?;
+                    let p2 = r3(&mut r, v)?;
+                    let arc = r.u()?;
+                    let opts = if fl & 8 != 0 { Some(opts(&mut r)?) } else { None };
+                    pen = v;
+                    Ok(Item::Ang { v, p1, p2, arc, opts })
+                }
+                5 => {
+                    let anchor = r3(&mut r, pen)?;
+                    let dx = r.s()?;
+                    let dy = r.s()?;
+                    let text = tstr(&mut r)?;
+                    pen = anchor;
+                    Ok(Item::Note { anchor, dx, dy, text, flags: fl & 7 })
+                }
+                6 => {
+                    let title = if fl & 1 != 0 { Some(tstr(&mut r)?) } else { None };
+                    let x = r.u()?;
+                    let y = r.u()?;
+                    let n = r.u()? as usize;
+                    let mut rows = Vec::new();
+                    for _ in 0..n {
+                        let key = r.u8()?;
+                        if key == 0 {
+                            rows.push((ParamKey::Custom(tstr(&mut r)?), ParamVal::Text(tstr(&mut r)?)));
+                        } else {
+                            let id = key & 127;
+                            let meta = param_meta(id);
+                            if key & 128 != 0 || meta.is_some_and(|m| m.1 == "str") {
+                                rows.push((ParamKey::Id(id), ParamVal::Text(tstr(&mut r)?)));
+                            } else if meta.is_none() {
+                                return Err(ReadError("unknown PARAM key".into()));
+                            } else if meta.unwrap().1 == "s" {
+                                rows.push((ParamKey::Id(key), ParamVal::Num(r.s()?)));
+                            } else {
+                                rows.push((ParamKey::Id(key), ParamVal::Num(r.u()? as i64)));
+                            }
+                        }
+                    }
+                    Ok(Item::Param { title, x, y, right: fl & 2 != 0, rows })
+                }
+                15 => {
+                    let n = r.u()? as usize;
+                    Ok(Item::Ext(r.raw(n)?.to_vec()))
+                }
+                _ => Err(ReadError(format!("kind {k}"))),
+            }
+        })();
+        match item {
+            Ok(it) => out.push(it),
+            Err(_) => {
+                out.push(Item::Stop(k));
+                break;
+            }
+        }
+    }
+    out
+}
+
+fn r3(r: &mut R, pen: (i64, i64, i64)) -> Result<(i64, i64, i64), ReadError> {
+    Ok((pen.0 + r.s()?, pen.1 + r.s()?, pen.2 + r.s()?))
+}
+
+fn opts(r: &mut R) -> Result<Opts, ReadError> {
+    let m = r.u8()?;
+    Ok(Opts {
+        unit: if m & 1 != 0 { Some(r.u8()?) } else { None },
+        prec: if m & 2 != 0 { Some(r.u8()?) } else { None },
+        tol: if m & 4 != 0 { Some(r.u()?) } else { None },
+        tolpm: if m & 8 != 0 { Some((r.u()?, r.u()?)) } else { None },
+        text: if m & 16 != 0 { Some(tstr(r)?) } else { None },
+        reference: m & 32 != 0,
+        suffix: m & 64 != 0,
+    })
+}
+
+fn param_meta(key: u8) -> Option<(&'static str, &'static str, f64, &'static str, Option<&'static [&'static str]>)> {
+    Some(match key {
+        1 => ("Freq", "u", 1.0, "kHz", None),
+        2 => ("Gain", "s", 0.1, "dBd", None),
+        3 => ("Gain", "s", 0.1, "dBi", None),
+        4 => ("F/B", "u", 0.1, "dB", None),
+        5 => ("SWR", "u", 0.01, ":1", None),
+        6 => ("Feed Z", "u", 0.1, "Ω", None),
+        7 => ("Element dia", "u", 0.01, "mm", None),
+        8 => ("Material", "enum", 0.0, "", Some(&MATERIALS)),
+        9 => ("H beamwidth", "u", 1.0, "°", None),
+        10 => ("V beamwidth", "u", 1.0, "°", None),
+        11 => ("Boom", "str", 0.0, "", None),
+        12 => ("Height", "u", 0.01, "m", None),
+        13 => ("Polarization", "enum", 0.0, "", Some(&POLARIZATION)),
+        14 => ("Bandwidth", "u", 1.0, "kHz", None),
+        15 => ("Weight", "u", 1.0, "g", None),
+        16 => ("Rated wind", "u", 1.0, "km/h", None),
+        17 => ("Match", "enum", 0.0, "", Some(&MATCHES)),
+        18 => ("Source", "str", 0.0, "", None),
+        19 => ("Note", "str", 0.0, "", None),
+        20 => ("Takeoff", "u", 0.1, "°", None),
+        21 => ("Elements", "u", 1.0, "", None),
+        22 => ("Max power", "u", 1.0, "W", None),
+        23 => ("Wire", "u", 1.0, "AWG", None),
+        24 => ("Sections", "u", 1.0, "", None),
+        25 => ("Radials", "u", 1.0, "", None),
+        _ => return None,
+    })
+}
+
+fn fmt_num(v: f64, prec: u8) -> String {
+    let s = format!("{:.*}", prec as usize, v);
+    if s.starts_with("-0") && s.parse::<f64>().unwrap_or(1.0) == 0.0 {
+        s[1..].to_string()
+    } else {
+        s
+    }
+}
+
+fn unit_factor(model: u8, mult: u64, disp: u8, freq_khz: u64) -> (f64, u8) {
+    let base = if model == LAM { UNIT_MM[MM as usize] } else { UNIT_MM[model as usize] };
+    let mm = base * if mult != 0 { mult as f64 / 100.0 } else { 1.0 };
+    if disp == LAM {
+        if freq_khz == 0 {
+            return (mm / 1.0, MM);
+        }
+        return (mm / (C_MM_MHZ / (freq_khz as f64 / 1000.0)), LAM);
+    }
+    (mm / UNIT_MM[disp as usize], disp)
+}
+
+pub fn value_text(measure: f64, setup: Setup, opts: Option<&Opts>, kind: &str) -> String {
+    let o = opts;
+    let (num, unit, tail) = if kind == "ang" {
+        let prec = o.and_then(|o| o.prec).unwrap_or(0);
+        let num = fmt_num(measure, prec);
+        (num, "°".to_string(), "°".to_string())
+    } else {
+        let disp_req = o.and_then(|o| o.unit).unwrap_or(setup.disp);
+        let (f, disp) = unit_factor(setup.model, setup.mult, disp_req, setup.freq);
+        let prec = o.and_then(|o| o.prec).unwrap_or(if disp == LAM { setup.prec.max(2) } else { setup.prec });
+        let num = fmt_num(measure * f, prec);
+        let show = setup.nosuffix == o.map(|o| o.suffix).unwrap_or(false);
+        let unit = if show { format!(" {}", UNIT_NAMES[disp as usize]) } else { String::new() };
+        let tail = unit.clone();
+        (num, unit, tail)
+    };
+    let prec = if kind == "ang" {
+        o.and_then(|o| o.prec).unwrap_or(0)
+    } else {
+        let disp_req = o.and_then(|o| o.unit).unwrap_or(setup.disp);
+        let (_, disp) = unit_factor(setup.model, setup.mult, disp_req, setup.freq);
+        o.and_then(|o| o.prec).unwrap_or(if disp == LAM { setup.prec.max(2) } else { setup.prec })
+    };
+    let scale = 10f64.powi(prec as i32);
+    let mut body = if let Some(tol) = o.and_then(|o| o.tol) {
+        format!("{num} ±{}{tail}", fmt_num(tol as f64 / scale, prec))
+    } else if let Some((p, m)) = o.and_then(|o| o.tolpm) {
+        format!("{num} +{}/-{}{tail}", fmt_num(p as f64 / scale, prec), fmt_num(m as f64 / scale, prec))
+    } else {
+        format!("{num}{}", if kind == "ang" { "°" } else { &unit })
+    };
+    if let Some(text) = o.and_then(|o| o.text.as_deref()) {
+        body = text.replace("<>", &body);
+    }
+    if o.map(|o| o.reference).unwrap_or(false) {
+        body = format!("({body})");
+    }
+    body
+}
+
+pub fn param_text(key: u8, val: &ParamVal) -> (String, String) {
+    let Some((label, typ, scale, unit, enm)) = param_meta(key) else {
+        return (format!("#{key}"), match val { ParamVal::Text(s) => s.clone(), ParamVal::Num(n) => n.to_string() });
+    };
+    if let ParamVal::Text(s) = val {
+        return (label.into(), s.clone());
+    }
+    let ParamVal::Num(val) = val else { unreachable!() };
+    if typ == "enum" {
+        let list = enm.unwrap_or(&[]);
+        let shown = if (*val as usize) < list.len() { list[*val as usize].to_string() } else { format!("#{val}") };
+        return (label.into(), shown);
+    }
+    if key == 1 {
+        let mhz = *val as f64 / 1000.0;
+        let mut s = format!("{mhz:.3}");
+        while s.ends_with('0') && s.contains('.') {
+            s.pop();
+        }
+        if s.ends_with('.') {
+            s.push('0');
+        }
+        return (label.into(), format!("{s} MHz"));
+    }
+    if key == 15 {
+        return (label.into(), if *val >= 1000 { format!("{:.1} kg", *val as f64 / 1000.0) } else { format!("{val} g") });
+    }
+    if key == 5 {
+        return (label.into(), format!("{:.2}:1", *val as f64 * scale));
+    }
+    let v = *val as f64 * scale;
+    if key == 2 || key == 3 {
+        return (label.into(), format!("{v:.1} {unit}"));
+    }
+    let s = if scale.fract() != 0.0 {
+        let mut t = format!("{v:.2}");
+        while t.contains('.') && t.ends_with('0') {
+            t.pop();
+        }
+        if t.ends_with('.') {
+            t.pop();
+        }
+        t
+    } else {
+        // integer scale: python `str(v)` of an int-valued float is like "4" or "12.19" only when scale is float.
+        // integer scales are 1, so v is an integer.
+        format!("{}", *val)
+    };
+    (label.into(), if unit.is_empty() { s } else { format!("{s} {unit}") })
+}
+
+fn dist(a: (i64, i64, i64), b: (i64, i64, i64)) -> f64 {
+    let d = ((a.0 - b.0) as f64, (a.1 - b.1) as f64, (a.2 - b.2) as f64);
+    (d.0 * d.0 + d.1 * d.1 + d.2 * d.2).sqrt()
+}
+
+/// `[(kind, text) | (kind, rows)]` in the same order as `dims.labels`.
+pub fn labels(data: &[u8]) -> Vec<Value> {
+    let mut out = Vec::new();
+    let mut setup = Setup::new();
+    for item in decode(data) {
+        match item {
+            Item::Setup { model, disp, prec, tsize, mult, freq, nosuffix } => {
+                setup = Setup { model, disp, prec, tsize, mult, freq, nosuffix };
+            }
+            Item::Lin { a, b, opts, .. } => {
+                out.push(json!(["LIN", value_text(dist(b, a), setup, opts.as_ref(), "len")]));
+            }
+            Item::Chain { gaps, overall, opts, .. } => {
+                for g in &gaps {
+                    out.push(json!(["CHAIN", value_text(g.abs() as f64, setup, opts.as_ref(), "len")]));
+                }
+                if overall && gaps.len() > 1 {
+                    let sum: i64 = gaps.iter().sum();
+                    out.push(json!(["CHAIN", value_text(sum.abs() as f64, setup, opts.as_ref(), "len")]));
+                }
+            }
+            Item::Rad { diam, r, opts, .. } => {
+                let prefix = if diam { "⌀" } else { "R" };
+                let measure = if diam { 2.0 * r as f64 } else { r as f64 };
+                out.push(json!(["RAD", format!("{prefix}{}", value_text(measure, setup, opts.as_ref(), "len"))]));
+            }
+            Item::Ang { v, p1, p2, opts, .. } => {
+                let a = ((p1.0 - v.0) as f64, (p1.1 - v.1) as f64, (p1.2 - v.2) as f64);
+                let b = ((p2.0 - v.0) as f64, (p2.1 - v.1) as f64, (p2.2 - v.2) as f64);
+                let na = (a.0 * a.0 + a.1 * a.1 + a.2 * a.2).sqrt().max(1e-30);
+                let nb = (b.0 * b.0 + b.1 * b.1 + b.2 * b.2).sqrt().max(1e-30);
+                let c = ((a.0 * b.0 + a.1 * b.1 + a.2 * b.2) / (na * nb)).clamp(-1.0, 1.0);
+                out.push(json!(["ANG", value_text(c.acos().to_degrees(), setup, opts.as_ref(), "ang")]));
+            }
+            Item::Note { text, .. } => out.push(json!(["NOTE", text])),
+            Item::Param { rows, .. } => {
+                let rows: Vec<Value> = rows.iter().map(|(k, v)| {
+                    let (a, b) = match k {
+                        ParamKey::Id(id) => param_text(*id, v),
+                        ParamKey::Custom(s) => (s.clone(), match v { ParamVal::Text(t) => t.clone(), ParamVal::Num(n) => n.to_string() }),
+                    };
+                    json!([a, b])
+                }).collect();
+                out.push(json!(["PARAM", rows]));
+            }
+            Item::Ext(_) | Item::Stop(_) => {}
+        }
+    }
+    out
+}

@@ -1099,9 +1099,10 @@ const CAPS: &[Caps] = &[
     Caps { name: "crypto", bit: 1024, must: false },
     Caps { name: "ext", bit: 2048, must: true },
     Caps { name: "schematic", bit: 4096, must: false },
+    Caps { name: "dimensions", bit: 8192, must: false },
 ];
 
-const ALL_CAPS: u64 = (1 << 13) - 1;
+const ALL_CAPS: u64 = (1 << 14) - 1;
 
 pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
     let (form, body) = if data.first() == Some(&0x89) {

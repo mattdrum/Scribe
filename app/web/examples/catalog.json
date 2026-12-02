@@ -250,6 +250,26 @@
   "template": null
  },
  {
+  "id": "model_ground_plane",
+  "name": "model ground plane",
+  "category": "3D",
+  "bytes": 459,
+  "description": "2 m ground-plane vertical, dimensioned",
+  "file": "model_ground_plane/model_ground_plane.sbrd",
+  "thumb": "model_ground_plane/thumb.png",
+  "template": null
+ },
+ {
+  "id": "model_ground_plane_drawing",
+  "name": "model ground plane drawing",
+  "category": "3D",
+  "bytes": 539,
+  "description": "Ground-plane dimensions, orthographic drawing",
+  "file": "model_ground_plane_drawing/model_ground_plane_drawing.sbrd",
+  "thumb": "model_ground_plane_drawing/thumb.png",
+  "template": null
+ },
+ {
   "id": "model_house",
   "name": "model house",
   "category": "3D",
@@ -273,10 +293,20 @@
   "id": "model_tower",
   "name": "model tower",
   "category": "3D",
-  "bytes": 253,
-  "description": "Lattice tower",
+  "bytes": 735,
+  "description": "ROHN 25G tower, 4 x 10 ft, dimensioned",
   "file": "model_tower/model_tower.sbrd",
   "thumb": "model_tower/thumb.png",
+  "template": null
+ },
+ {
+  "id": "model_tower_drawing",
+  "name": "model tower drawing",
+  "category": "3D",
+  "bytes": 814,
+  "description": "Tower dimensions, orthographic drawing",
+  "file": "model_tower_drawing/model_tower_drawing.sbrd",
+  "thumb": "model_tower_drawing/thumb.png",
   "template": null
  },
  {
@@ -293,10 +323,20 @@
   "id": "model_yagi",
   "name": "model yagi",
   "category": "3D",
-  "bytes": 177,
-  "description": "Five-element yagi",
+  "bytes": 536,
+  "description": "DK7ZB 3-element 2 m Yagi, dimensioned",
   "file": "model_yagi/model_yagi.sbrd",
   "thumb": "model_yagi/thumb.png",
+  "template": null
+ },
+ {
+  "id": "model_yagi_drawing",
+  "name": "model yagi drawing",
+  "category": "3D",
+  "bytes": 597,
+  "description": "Yagi dimensions, orthographic drawing",
+  "file": "model_yagi_drawing/model_yagi_drawing.sbrd",
+  "thumb": "model_yagi_drawing/thumb.png",
   "template": null
  },
  {

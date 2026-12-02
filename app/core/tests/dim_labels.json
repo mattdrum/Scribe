@@ -1,0 +1,479 @@
+{
+ "dims_linear": [
+  [
+   "LIN",
+   "200 ±2 mm"
+  ],
+  [
+   "CHAIN",
+   "20 mm"
+  ],
+  [
+   "CHAIN",
+   "30 mm"
+  ],
+  [
+   "CHAIN",
+   "50 mm"
+  ],
+  [
+   "LIN",
+   "0.097 λ"
+  ]
+ ],
+ "dims_all": [
+  [
+   "RAD",
+   "⌀0.8 in"
+  ],
+  [
+   "ANG",
+   "45°"
+  ],
+  [
+   "NOTE",
+   "end"
+  ],
+  [
+   "PARAM",
+   [
+    [
+     "Freq",
+     "145.0 MHz"
+    ],
+    [
+     "Gain",
+     "5.0 dBd"
+    ],
+    [
+     "Material",
+     "aluminium"
+    ],
+    [
+     "Boom",
+     "20 mm"
+    ]
+   ]
+  ]
+ ],
+ "files": {
+  "model_ground_plane/model_ground_plane.sbrd": [
+   [
+    [
+     "LIN",
+     "478 mm"
+    ],
+    [
+     "LIN",
+     "0.231 λ"
+    ],
+    [
+     "LIN",
+     "502 mm (x1.05)"
+    ],
+    [
+     "ANG",
+     "45°"
+    ],
+    [
+     "RAD",
+     "⌀4 mm"
+    ],
+    [
+     "PARAM",
+     [
+      [
+       "Freq",
+       "145.0 MHz"
+      ],
+      [
+       "Gain",
+       "3.3 dBi"
+      ],
+      [
+       "Feed Z",
+       "39 Ω"
+      ],
+      [
+       "SWR",
+       "1.28:1"
+      ],
+      [
+       "Element dia",
+       "4 mm"
+      ],
+      [
+       "Material",
+       "aluminium"
+      ],
+      [
+       "Polarization",
+       "vertical"
+      ],
+      [
+       "Radials",
+       "4"
+      ],
+      [
+       "Source",
+       "ARRL rule + NEC2"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "model_ground_plane/model_ground_plane_drawing.sbrd": [
+   [
+    [
+     "LIN",
+     "478 mm"
+    ],
+    [
+     "LIN",
+     "0.231 λ"
+    ],
+    [
+     "LIN",
+     "502 mm (x1.05)"
+    ],
+    [
+     "ANG",
+     "45°"
+    ],
+    [
+     "RAD",
+     "⌀4 mm"
+    ],
+    [
+     "PARAM",
+     [
+      [
+       "Freq",
+       "145.0 MHz"
+      ],
+      [
+       "Gain",
+       "3.3 dBi"
+      ],
+      [
+       "Feed Z",
+       "39 Ω"
+      ],
+      [
+       "SWR",
+       "1.28:1"
+      ],
+      [
+       "Element dia",
+       "4 mm"
+      ],
+      [
+       "Material",
+       "aluminium"
+      ],
+      [
+       "Polarization",
+       "vertical"
+      ],
+      [
+       "Radials",
+       "4"
+      ],
+      [
+       "Source",
+       "ARRL rule + NEC2"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "model_tower/model_tower.sbrd": [
+   [
+    [
+     "CHAIN",
+     "10 ft"
+    ],
+    [
+     "CHAIN",
+     "10 ft"
+    ],
+    [
+     "CHAIN",
+     "10 ft"
+    ],
+    [
+     "CHAIN",
+     "10 ft"
+    ],
+    [
+     "CHAIN",
+     "40 ft"
+    ],
+    [
+     "PARAM",
+     [
+      [
+       "Sections",
+       "4"
+      ],
+      [
+       "Height",
+       "12.19 m"
+      ],
+      [
+       "Material",
+       "galvanized steel"
+      ],
+      [
+       "Weight",
+       "72.7 kg (4 x 40 lb)"
+      ],
+      [
+       "Mast",
+       "2.25 in OD x 18 in"
+      ],
+      [
+       "Source",
+       "ROHN 25G data sheet"
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     "LIN",
+     "11.25 in"
+    ],
+    [
+     "RAD",
+     "⌀1.25 in"
+    ],
+    [
+     "NOTE",
+     "5/16 in rod bracing"
+    ]
+   ]
+  ],
+  "model_tower/model_tower_drawing.sbrd": [
+   [
+    [
+     "CHAIN",
+     "10 ft"
+    ],
+    [
+     "CHAIN",
+     "10 ft"
+    ],
+    [
+     "CHAIN",
+     "10 ft"
+    ],
+    [
+     "CHAIN",
+     "10 ft"
+    ],
+    [
+     "CHAIN",
+     "40 ft"
+    ],
+    [
+     "PARAM",
+     [
+      [
+       "Sections",
+       "4"
+      ],
+      [
+       "Height",
+       "12.19 m"
+      ],
+      [
+       "Material",
+       "galvanized steel"
+      ],
+      [
+       "Weight",
+       "72.7 kg (4 x 40 lb)"
+      ],
+      [
+       "Mast",
+       "2.25 in OD x 18 in"
+      ],
+      [
+       "Source",
+       "ROHN 25G data sheet"
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     "LIN",
+     "11.25 in"
+    ],
+    [
+     "RAD",
+     "⌀1.25 in"
+    ],
+    [
+     "NOTE",
+     "5/16 in rod bracing"
+    ]
+   ]
+  ],
+  "model_yagi/model_yagi.sbrd": [
+   [
+    [
+     "LIN",
+     "1034 ±1 mm"
+    ],
+    [
+     "LIN",
+     "988 ±1 mm"
+    ],
+    [
+     "LIN",
+     "884 ±1 mm"
+    ],
+    [
+     "CHAIN",
+     "350 mm"
+    ],
+    [
+     "CHAIN",
+     "250 mm"
+    ],
+    [
+     "CHAIN",
+     "600 mm"
+    ],
+    [
+     "LIN",
+     "650 mm"
+    ],
+    [
+     "RAD",
+     "⌀6 mm"
+    ],
+    [
+     "NOTE",
+     "feed 50 Ω"
+    ],
+    [
+     "PARAM",
+     [
+      [
+       "Freq",
+       "145.0 MHz"
+      ],
+      [
+       "Gain",
+       "5.0 dBd"
+      ],
+      [
+       "F/B",
+       "19 dB"
+      ],
+      [
+       "Feed Z",
+       "50 Ω"
+      ],
+      [
+       "Element dia",
+       "6 mm"
+      ],
+      [
+       "Material",
+       "aluminium"
+      ],
+      [
+       "Match",
+       "direct 50 ohm"
+      ],
+      [
+       "Source",
+       "DK7ZB"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "model_yagi/model_yagi_drawing.sbrd": [
+   [
+    [
+     "LIN",
+     "1034 ±1 mm"
+    ],
+    [
+     "LIN",
+     "988 ±1 mm"
+    ],
+    [
+     "LIN",
+     "884 ±1 mm"
+    ],
+    [
+     "CHAIN",
+     "350 mm"
+    ],
+    [
+     "CHAIN",
+     "250 mm"
+    ],
+    [
+     "CHAIN",
+     "600 mm"
+    ],
+    [
+     "LIN",
+     "650 mm"
+    ],
+    [
+     "RAD",
+     "⌀6 mm"
+    ],
+    [
+     "NOTE",
+     "feed 50 Ω"
+    ],
+    [
+     "PARAM",
+     [
+      [
+       "Freq",
+       "145.0 MHz"
+      ],
+      [
+       "Gain",
+       "5.0 dBd"
+      ],
+      [
+       "F/B",
+       "19 dB"
+      ],
+      [
+       "Feed Z",
+       "50 Ω"
+      ],
+      [
+       "Element dia",
+       "6 mm"
+      ],
+      [
+       "Material",
+       "aluminium"
+      ],
+      [
+       "Match",
+       "direct 50 ohm"
+      ],
+      [
+       "Source",
+       "DK7ZB"
+      ]
+     ]
+    ]
+   ]
+  ]
+ }
+}

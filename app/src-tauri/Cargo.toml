@@ -5,6 +5,10 @@ edition = "2021"
 description = "SCRIBE viewer shell"
 license = "Apache-2.0"
 
+[lib]
+name = "scribe_viewer_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
 [build-dependencies]
 tauri-build = { version = "2.1", features = [] }
 

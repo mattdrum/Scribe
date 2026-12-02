@@ -1,6 +1,6 @@
 # SCRIBE schematics: library 9 and the SCHEM op
 
-Normative text: SPEC.md §16. This file covers the design choices, the API and the measurements.
+Normative text: spec/scribe-1.0.md section 16 (assembled from SPEC.md). This file covers the design choices, the API and the measurements.
 
 ## Modules
 | file | role |

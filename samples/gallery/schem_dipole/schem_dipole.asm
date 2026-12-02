@@ -1,0 +1,32 @@
+; SCRIBE assembly (193 bytes)
+.scribe {'version': 1, 'caps': 4097, 'libset': 1, 'form': 'file'}  ; caps: text schematic
+.chunk H {'w': 420, 'h': 220, 'bg': 17}
+COLOR 16, 255, 253, 248  ; #fffdf8
+COLOR 17, 29, 53, 87  ; #1d3557
+COLOR 18, 255, 210, 63  ; #ffd23f
+COLOR 19, 26, 26, 26  ; #1a1a1a
+COLOR 20, 92, 107, 122  ; #5c6b7a
+.chunk D {'pass_': 0}
+FILL 17
+STROKE 18
+RECT (0, 0), 420, 220
+FILL 18
+STROKE 0
+RECT (0, 0), 420, 28
+WIDTH 4
+FONT 1
+TSIZE 13
+TCOLOR 2
+TEXT (10, 20), 'Dipole feed'
+WIDTH 2
+TSIZE 9
+TALIGN 2
+TCOLOR 19
+TEXT (412, 20), 'SCHEM'
+TALIGN 0
+TCOLOR 20
+SCHEM hex'106006861913036c10200c000448461111000c6108000f080200041e100d03000c1007000402000e03000c1500'
+TSIZE 8
+TALIGN 2
+TCOLOR 21
+TEXT (412, 212), 'K4MBD  Chuckey TN  EM86'

@@ -1,0 +1,64 @@
+# SCRIBE registry (1.0 draft)
+
+Assignments live here until a separate registry exists. Private ranges need no entry. See section 24 of the core specification.
+
+## Libraries
+
+| id | name | version | set 1 |
+|---:|---|---:|---|
+| 1 | hershey-fonts | 1 | yes |
+| 2 | symbols | 1 | yes |
+| 3 | palette | 1 | yes |
+| 4 | zstd-dict | 1 | yes |
+| 5 | schematic (USE ids 256–279) | 1 | yes |
+| 6 | stx (core, not in a set) | 1 | no |
+| 7 | gm-synth | 1 | yes |
+| 8 | ne110-land | 1 | yes |
+| 9 | schematic-std (type indexes 0–144) | 1 | yes |
+| 10 | map-symbols (ids 512–639, 49 defined) | 1 | yes |
+
+## Capability bits
+
+| bit | name | must-understand |
+|---:|---|---|
+| 1 | text | yes |
+| 2 | template | yes |
+| 4 | anim | yes |
+| 8 | audio | no |
+| 16 | 3d | yes |
+| 32 | records | no |
+| 64 | geo | yes |
+| 128 | raster | yes |
+| 256 | interactive | no |
+| 512 | pages | yes |
+| 1024 | crypto | no |
+| 2048 | ext | yes |
+| 4096 | schematic | no |
+
+## Opcode blocks
+
+| range | use |
+|---|---|
+| 0x00–0x0F | control |
+| 0x10–0x2F | state, palette, paints |
+| 0x30–0x5F | primitives, paths, clipping |
+| 0x60–0x6F | text, tables, charts, maps, QR, SCHEM (0x6A) |
+| 0x70–0x7F | grouping, transforms, symbols |
+| 0x80–0x8F | animation |
+| 0x90–0x9F | audio |
+| 0xA0–0xBF | records, including map records 0xAB–0xAE and map drawing 0xB0–0xBF |
+| 0xC0–0xCF | 3D |
+| 0xD0–0xDF | interactive and media |
+| 0xE0–0xEF | reserved |
+| 0xF0–0xFF | private |
+
+## Extension ids
+
+None assigned. 1–63 reserved for the core editors. 64–4095 are assigned by adding a row to the table below. ≥4096 private.
+
+| id | name | class | owner | semantics |
+|---:|---|---|---|---|
+
+## Record kv indexes
+
+Per record type: indexes 0–47 core, 48–95 registered, ≥96 private. The core indexes are the field order in `scribe.records`.

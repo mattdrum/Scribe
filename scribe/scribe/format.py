@@ -280,7 +280,7 @@ OPS = [
     (0xC5, "M3_REPEAT", "u u u s s s s s s u"),    # group, child, count, step tx ty tz, step rx ry rz, paint
     (0xC6, "M3_CAMERA", "s s u b"),       # yaw, pitch (1/1024 turn), distance (0 = orthographic), flags (reserved)
     (0xC7, "M3_LIGHT", "s s b"),          # light yaw, pitch, ambient 0-255
-    (0xC8, "M3_DRAW", "u P u b"),         # mesh/group id, screen centre, scale (1/16 px per unit), mode (1 shade 2 wire edges 4 outline)
+    (0xC8, "M3_DRAW", "u P u b"),         # mesh/group id, screen centre, scale (1/16), mode bit0 shade, bit1 edges
     # --- interactive / media (0xD0-0xDF)
     (0xD0, "LINK", "P u u b str"),        # hot region: rect, action (0 URI 1 page 2 play audio clip 3 toggle layer), target
     (0xD1, "IMAGE", "P u u b bytes"),     # raster escape hatch: rect, codec (1 PNG 2 JPEG 3 WebP 4 AVIF), data

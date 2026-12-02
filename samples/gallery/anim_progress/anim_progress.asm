@@ -1,0 +1,65 @@
+; SCRIBE assembly (249 bytes)
+.scribe {'version': 1, 'caps': 5, 'libset': 1, 'form': 'file'}  ; caps: text anim
+.chunk H {'w': 560, 'h': 180, 'bg': 17}
+COLOR 16, 255, 253, 248  ; #fffdf8
+COLOR 17, 29, 53, 87  ; #1d3557
+COLOR 18, 26, 26, 26  ; #1a1a1a
+.chunk D {'pass_': 0}
+FILL 17
+STROKE 18
+RECT (0, 0), 560, 180
+FILL 18
+STROKE 0
+RECT (0, 0), 560, 28
+WIDTH 4
+FONT 1
+TSIZE 13
+TCOLOR 2
+TEXT (10, 20), 'MESSAGE PROGRESS'
+TCOLOR 19
+PUSH
+OBJ 1, (70, 90)
+RRECT (30, 70), 100, 48, 6
+WIDTH 2
+TSIZE 12
+TALIGN 1
+TCOLOR 2
+TEXT (80, 100), 'heard'
+OBJ_END
+POP
+PUSH
+OBJ 2, (200, 90)
+RRECT (160, 70), 100, 48, 6
+WIDTH 2
+TSIZE 12
+TALIGN 1
+TCOLOR 2
+TEXT (210, 100), 'fec'
+OBJ_END
+POP
+PUSH
+OBJ 3, (330, 90)
+RRECT (290, 70), 100, 48, 6
+WIDTH 2
+TSIZE 12
+TALIGN 1
+TCOLOR 2
+TEXT (340, 100), 'decode'
+OBJ_END
+POP
+PUSH
+OBJ 4, (460, 90)
+RRECT (420, 70), 100, 48, 6
+WIDTH 2
+TSIZE 12
+TALIGN 1
+TCOLOR 2
+TEXT (470, 100), 'render'
+OBJ_END
+POP
+.chunk A {}
+TRACK 1, 5, 1, [(0, 1), (0, 1)]
+TRACK 2, 5, 1, [(0, 0), (60, 1)]
+TRACK 3, 5, 1, [(0, 0), (120, 1)]
+TRACK 4, 5, 1, [(0, 0), (180, 1)]
+TIMELINE 240, 8, 0

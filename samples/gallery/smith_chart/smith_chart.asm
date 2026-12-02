@@ -1,0 +1,68 @@
+; SCRIBE assembly (359 bytes)
+.scribe {'version': 1, 'caps': 1, 'libset': 1, 'form': 'file'}  ; caps: text
+.chunk H {'w': 460, 'h': 480, 'bg': 17}
+COLOR 16, 255, 253, 248  ; #fffdf8
+COLOR 17, 29, 53, 87  ; #1d3557
+COLOR 18, 255, 210, 63  ; #ffd23f
+COLOR 19, 26, 26, 26  ; #1a1a1a
+COLOR 20, 248, 250, 252  ; #f8fafc
+COLOR 21, 100, 116, 139  ; #64748b
+COLOR 22, 148, 163, 184  ; #94a3b8
+COLOR 23, 214, 40, 40  ; #d62828
+.chunk D {'pass_': 0}
+FILL 17
+STROKE 18
+RECT (0, 0), 460, 480
+FILL 18
+STROKE 0
+RECT (0, 0), 460, 28
+WIDTH 4
+FONT 1
+TSIZE 13
+TCOLOR 2
+TEXT (10, 20), 'SMITH CHART  skeleton'
+WIDTH 2
+TSIZE 9
+TALIGN 2
+TCOLOR 19
+TEXT (452, 20), 'Z / Z0'
+TALIGN 0
+TCOLOR 20
+PUSH
+FILL 0
+P_MOVE (380, 270)
+P_CUBIC ((380, 353), (313, 420), (230, 420))
+P_CUBIC ((147, 420), (80, 353), (80, 270))
+P_CUBIC ((80, 187), (147, 120), (230, 120))
+P_CUBIC ((313, 120), (380, 187), (380, 270))
+CLIP 0
+FILL 21
+CIRCLE (230, 270), 150
+FILL 0
+STROKE 22
+CIRCLE (280, 270), 100
+CIRCLE (305, 270), 75
+CIRCLE (330, 270), 50
+STROKE 18
+MOVE (80, 270)
+LINE (380, 270)
+STROKE 23
+ARC (380, -30), 300, 0, 512
+ARC (380, 120), 150, 0, 512
+ARC (380, 195), 75, 0, 512
+ARC (380, 570), 300, 0, -512
+ARC (380, 420), 150, 0, -512
+ARC (380, 345), 75, 0, -512
+FILL 24
+STROKE 0
+CIRCLE (230, 270), 4
+POP
+FILL 0
+STROKE 18
+WIDTH 4
+CIRCLE (230, 270), 150
+WIDTH 2
+TSIZE 11
+TALIGN 1
+TEXT (230, 70), 'r = 0.5, 1, 2     x = +/- 0.5, 1, 2'
+TEXT (16, 450), 'Clipped to the unit circle.'

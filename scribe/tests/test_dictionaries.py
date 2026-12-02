@@ -26,7 +26,7 @@ from scribe.render import CairoBackend, Interpreter, render_png  # noqa: E402
 # ------------------------------------------------------------------ registry and data
 def test_registry_ids_and_files():
     assert {i: x.name for i, x in D.REGISTRY.items()} == {0: "equipment", 1: "terms", 2: "names", 3: "places",
-                                                         4: "forms", 5: "weather", 6: "phrases"}
+                                                         4: "forms", 5: "weather", 6: "phrases", 7: "starter"}
     assert json.loads((ROOT / D.REGISTRY[0].path).read_text())["id"] == 0       # ext 65 default dict_id is the registry id
     for i, info in D.REGISTRY.items():
         d = json.loads((ROOT / info.path).read_text())
@@ -312,6 +312,9 @@ def test_bundled_manifest_matches_files():
             b = (ROOT / v["path"]).read_bytes()
             assert len(b) == v["size"] and hashlib.sha256(b).hexdigest() == v["sha256"]
             assert v["url"] == "https://raw.githubusercontent.com/mattdrum/Scribe/main/" + v["path"]
+            for c in v.get("companions", []):
+                cb = (ROOT / c["path"]).read_bytes()
+                assert len(cb) == c["size"] and hashlib.sha256(cb).hexdigest() == c["sha256"]
 
 
 def test_cache_preferred_over_bundled(tmp_path, monkeypatch):

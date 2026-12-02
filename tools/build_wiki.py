@@ -68,6 +68,7 @@ PAGES = {
     ],
     "Equipment-Dictionary": [("spec/scribe-1.0.md", "29. ")],
     "Lexicon": [("spec/scribe-1.0.md", "30. ")],
+    "Starter-Pack": [("spec/scribe-1.0.md", "31. ")],
     "Dictionaries": [("spec/scribe-1.0.md", "32. ")],
     "Transport": [("spec/transport.md", None)],
     "References-and-Threads": [("spec/scribe-1.0.md", "28. ")],
@@ -145,8 +146,9 @@ SEE = {
     "Security": ["Mismatch-Policy", "Registry"],
     "Registry": ["File-Format", "Security"],
     "Equipment-Dictionary": ["Lexicon", "3D", "Mismatch-Policy", "Registry", "Samples-Gallery"],
-    "Lexicon": ["Equipment-Dictionary", "Dictionaries", "Maps", "Mismatch-Policy", "Registry", "Samples-Gallery"],
-    "Dictionaries": ["Lexicon", "Equipment-Dictionary", "Maps", "Registry", "Samples-Gallery"],
+    "Starter-Pack": ["Equipment-Dictionary", "Lexicon", "Maps", "Mismatch-Policy", "Registry", "Samples-Gallery"],
+    "Lexicon": ["Equipment-Dictionary", "Dictionaries", "Starter-Pack", "Maps", "Mismatch-Policy", "Registry", "Samples-Gallery"],
+    "Dictionaries": ["Lexicon", "Equipment-Dictionary", "Starter-Pack", "Maps", "Registry", "Samples-Gallery"],
     "Transport": ["File-Format", "References-and-Threads", "QUILL-HF", "QUILL-V"],
     "References-and-Threads": ["Transport", "File-Format", "Mismatch-Policy", "Samples-Gallery"],
     "QUILL-HF": ["QUILL-V", "Transport", "Security"],
@@ -201,6 +203,45 @@ def _lexicon_examples():
         "shared suggest-or-replace policy `scribe/scribe/matcher.py`.", ""])
 
 
+def _starter_examples():
+    """Wiki block for the starter pack: contact sheets, the template x theme matrix, byte costs, how to use it."""
+    g = RAW + "/samples/starter"
+    costs = (ROOT / "spec/starter/COSTS.md").read_text()
+    per_theme = costs.split("## Cost per theme", 1)[1].split("## Overrides", 1)[0].strip().split("\n", 2)[2]
+    return "\n".join([
+        "### Every template", "",
+        "One picture per template, default theme, with the bytes of the filled-in card and of the by-reference form "
+        "(example data: K4MBD, Matthew, Chuckey TN, EM86pe, and illustrative contacts).", "",
+        f"![contact sheet]({g}/contact_sheet.png)", "",
+        "### Every theme", "",
+        f"![themes]({g}/themes_sheet.png)", "",
+        "### Every template with every theme", "",
+        "26 templates x 14 themes = 364 ready combinations; the same cards, one theme per column.", "",
+        f"![matrix, landscape templates]({g}/matrix_landscape.png)", "",
+        f"![matrix, portrait templates]({g}/matrix_portrait.png)", "",
+        "### Drop-in blocks", "",
+        "The building blocks the templates are made of. Each is available through `scribe.blocks.place(...)` and as a "
+        "`.sbrd` + `.png` under `samples/starter/blocks/`.", "",
+        f"![blocks]({g}/blocks_sheet.png)", "",
+        f"![block variants]({g}/block_variants_sheet.png)", "",
+        "### Byte cost per theme", "",
+        "Average over all templates, same data. By reference, a theme costs 0 or 1 byte.", "", per_theme, "",
+        "### Using it", "",
+        "```python",
+        "from scribe import templates, blocks",
+        "templates.list()                                   # id, key, family, size, slots, example data",
+        "doc = templates.fill('pota-l', theme='nautical', accent='#00a86b',",
+        "                     call='K4MBD', name='Matthew', grid='EM86pe',",
+        "                     their_call='W1AW', park_ref='K-4571')   # plain SCRIBE, any receiver draws it",
+        "ref = templates.fill_ref('pota-l', theme='nautical', ...)   # by reference; needs the pack at the receiver",
+        "blocks.place(builder, 'qso_table', 20, 200, 600, 100, theme='dark', qsos=[...])",
+        "```", "",
+        "`python -m scribe.templates list|themes|blocks|fill KEY out.sbrd --theme N --ref slot=value ...` does the same from the "
+        "command line. The editor palette is `spec/starter/starter-pack-v1.json`.", "",
+        "### The data", "",
+        "In the repository under `spec/starter/`: `starter-pack-v1.json` (manifest), `starter-pack-v1.sbtp` (compiled templates), "
+        "`COSTS.md`, `costs.json`, `vectors.json`. Rebuilt and checked by `tools/build_starter.py` (`--check` in the test suite). "
+        "Code: `scribe/scribe/{slots,themes,blocks,templates,tplref}.py`.", ""])
 def _dict_examples():
     """Wiki block for the SPEC 32 dictionaries: the form, map and phrase-book samples, savings, update summary."""
     g = RAW + "/samples/gallery"
@@ -400,6 +441,7 @@ A receiver that lacks a library, a dictionary, a map layer or a newer grammar st
 - [[Libraries]]
 - [[Equipment-Dictionary]]
 - [[Lexicon]]
+- [[Starter-Pack]]
 - [[Transport]]
 - [[References-and-Threads]]
 - [[QUILL-HF]]
@@ -424,7 +466,7 @@ The aerial imagery under the hero map and in the gallery maps comes from the rec
 def _sidebar():
     names = [
         "Home", "Getting-Started", "File-Format", "Opcodes", "Records", "Maps",
-        "Schematics", "Audio", "Animation", "3D", "Libraries", "Equipment-Dictionary", "Lexicon", "Dictionaries", "Transport", "References-and-Threads", "QUILL-HF",
+        "Schematics", "Audio", "Animation", "3D", "Libraries", "Equipment-Dictionary", "Lexicon", "Dictionaries", "Starter-Pack", "Transport", "References-and-Threads", "QUILL-HF",
         "QUILL-V", "Mismatch-Policy", "Security", "Registry", "Samples-Gallery", "FAQ", "Glossary",
     ]
     return "\n".join(f"[[{n}]]" for n in names) + "\n"
@@ -515,6 +557,8 @@ def main():
             chunks.append(_equip_examples().strip())
         if name == "Lexicon":
             chunks.append(_lexicon_examples().strip())
+        if name == "Starter-Pack":
+            chunks.append(_starter_examples().strip())
         if name == "Dictionaries":
             chunks.append(_dict_examples().strip())
         if name == "References-and-Threads":

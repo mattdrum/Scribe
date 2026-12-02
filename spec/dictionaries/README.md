@@ -49,5 +49,5 @@ its text values with the lexicon.
 
 ## Allocation note
 
-Ext 67, capability bit 131072 and SPEC section 31 are reserved for the starter pack (template by reference), which is
-in preparation on a separate branch. This work takes ext 68, bit 262144 and section 32.
+Ext 67, capability bit 131072 and SPEC section 31 are the starter pack (template by reference, `spec/starter/`), registered
+here as dictionary id 7 with its compiled `.sbtp` as a companion file. This work takes ext 68, bit 262144 and section 32.

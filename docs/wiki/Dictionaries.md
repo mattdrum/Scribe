@@ -1,6 +1,6 @@
 # Dictionaries
 
-Part of the [[Home|SCRIBE 1.0 draft]]. [[Lexicon]] [[Equipment-Dictionary]] [[Maps]] [[Registry]] [[Samples-Gallery]]
+Part of the [[Home|SCRIBE 1.0 draft]]. [[Lexicon]] [[Equipment-Dictionary]] [[Starter-Pack]] [[Maps]] [[Registry]] [[Samples-Gallery]]
 
 ## 32. Dictionaries: registry, manifest and updates; places, forms, weather, phrase book (x chunk, ext id 68, capability bit 262144)
 
@@ -22,6 +22,7 @@ bit 131072, in preparation.)
 | 4 | forms | `spec/forms/forms-v1.json` | 10 forms, 137 fields | ext 68 form records, lexicon sub 6 |
 | 5 | weather | `spec/weather/weather-v1.json` | 728 texts | lexicon sub 5, form enums |
 | 6 | phrases | `spec/phrases/phrases-v1.json` | 220 | lexicon sub 4 |
+| 7 | starter | `spec/starter/starter-pack-v1.json` (+ companion `.sbtp`) | 26 templates, 14 themes, 19 blocks | ext 67 template reference (§31) |
 
 Rules for every dictionary: **(a)** an index is a wire code; version N+1 only appends (new entries at the end, new
 fields with new ids), so a code sent against version N means the same with any later version; **(b)** a published

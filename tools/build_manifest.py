@@ -29,7 +29,15 @@ def entry(rel):
     p = ROOT / rel
     b = p.read_bytes()
     v = json.loads(b)["version"]
-    return {"version": v, "path": rel, "size": len(b), "sha256": hashlib.sha256(b).hexdigest(), "url": RAW + rel}
+    e = {"version": v, "path": rel, "size": len(b), "sha256": hashlib.sha256(b).hexdigest(), "url": RAW + rel}
+    comp = json.loads(b).get("companions")          # files that travel with this one (the starter pack's compiled .sbtp)
+    if comp:
+        e["companions"] = []
+        for c in comp:
+            cb = (p.parent / c).read_bytes()
+            cr = str((p.parent / c).relative_to(ROOT))
+            e["companions"].append({"path": cr, "size": len(cb), "sha256": hashlib.sha256(cb).hexdigest(), "url": RAW + cr})
+    return e
 
 
 def build(old=None):

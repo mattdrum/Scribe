@@ -388,6 +388,7 @@ class Interpreter:
                 self.incomplete.append(f"ext op {op[1]}")
         self.be.begin(c.w, c.h)
         bg = self.paint(c.bg, IDENT, 255)
+        self.bg_rgba = bg[1] if bg and bg[0] == "solid" else None
         if bg:
             self.be.draw(rrect_segs(0, 0, c.w, c.h, 0), bg, None, 0, DEFAULT_STATE, False,
                          kind=("rect", 0, 0, c.w, c.h, 0))
@@ -624,6 +625,10 @@ class Interpreter:
                 cp = a[0]
             elif n == "XOPM":
                 self.incomplete.append(f"ext op {a[0]}")
+            elif n == "XOP":
+                from . import dims as _dims
+                if a[0] == _dims.EXT_ID and not self.unsupported & _dims.CAP_DIMS:
+                    _dims.render(self, st, a[1])
             elif n in _MAP_OPS:
                 from .mapdraw import exec_op as _map_op
                 _map_op(self, st, n, a)
@@ -997,6 +1002,7 @@ class Interpreter:
 
     # ------------------------------------------------------------ 3D
     def draw3d(self, st, gid, pos, sc16, mode):
+        self._d3 = None
         if st["hidden"]:
             return
         tick = self.t * 100
@@ -1005,6 +1011,7 @@ class Interpreter:
             tr = self.tracks.get(oid, {})
             return tuple(_interp(tr[p][1], tick, tr[p][0]) if p in tr else 0 for p in (6, 7, 8))
         prims = self.scene.project(gid, st["rot3"], anim, pos[0], pos[1], sc16 / 16)
+        self._d3 = {"gid": gid, "pos": pos, "sc16": sc16, "rot3": tuple(st["rot3"]), "mode": mode}
         m = st["m"]
         a = st["alpha"] / 255
         self.be.clips = st["clips"]

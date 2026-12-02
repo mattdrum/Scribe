@@ -317,7 +317,7 @@ PROPS = {"tx": 0, "ty": 1, "rot": 2, "scale": 3, "opacity": 4, "visible": 5,
 CAPS = {"text": (1, True), "template": (2, True), "anim": (4, True), "audio": (8, False),
         "3d": (16, True), "records": (32, False), "geo": (64, True), "raster": (128, True),
         "interactive": (256, False), "pages": (512, True), "crypto": (1024, False), "ext": (2048, True),
-        "schematic": (4096, False)}
+        "schematic": (4096, False), "dimensions": (8192, False)}
 PROFILE_BITS = {k: v[0] for k, v in CAPS.items()}
 ALL_CAPS = sum(PROFILE_BITS.values())
 DEFAULT_LIBSET = 1
@@ -1062,6 +1062,8 @@ def compute_caps(doc) -> int:
                 caps |= 1024
             if n == "XOPM":
                 caps |= 2048
+            if n == "XOP" and op[1] == 64:
+                caps |= 8192            # dimension annotations (dims.py)
             for a in op[1:]:
                 if isinstance(a, list) and a and isinstance(a[0], tuple) and isinstance(a[0][0], str) \
                         and a[0][0] in BY_NAME:
@@ -1257,3 +1259,4 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
 
 from . import maps  # noqa: E402,F401  registers the map records and drawing ops
 from . import schematic  # noqa: E402,F401  registers SCHEM (0x6A), cap 4096, library 9
+from . import dims  # noqa: E402,F401  dimension annotations: XOP 64, cap 8192

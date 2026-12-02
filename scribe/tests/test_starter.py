@@ -414,3 +414,19 @@ def test_suggest_greeting_uses_the_lexicon_holiday_table():
     ex = T.example("holiday-l")
     ex["greeting"] = BL.suggest_greeting("2026-12-24", call="K4MBD")
     assert not T.fill("holiday-l", theme="christmas", **ex).starter_warnings
+
+
+def test_manifest_documents_every_key_and_boxes_resolve_the_layout():
+    mf = T.manifest()
+    doc = (SPEC / "README.md").read_text()
+    for k in mf:
+        assert f"`{k}`" in doc or f"`{k}[]`" in doc, k
+    for tk in ("layout", "boxes", "regions", "fields", "default_theme", "orientation"):
+        assert f"`{tk}`" in doc or f"`templates[].{tk}`" in doc, tk
+    for t in mf["templates"]:
+        w, h = t["size"]
+        assert t["boxes"], t["key"]
+        for b in t["boxes"]:
+            x, y, bw, bh = b["rect"]
+            assert b["block"] in {x_["name"] for x_ in mf["blocks"]}
+            assert x >= 0 and y >= 0 and x + bw <= w + 0.5 and y + bh <= h + 0.5 and bw > 0 and bh > 0, (t["key"], b)

@@ -70,6 +70,23 @@ def lay(cx, node, rect):
         pos += sz + gap
 
 
+class _Rec:
+    def __init__(self, body):
+        self.body, self.boxes = body, []
+
+    def place(self, _n, rect, /, **p):
+        self.boxes.append({"block": _n, "params": p, "rect": [round(v, 1) for v in rect]})
+
+
+def boxes(t):
+    """The layout resolved to absolute rectangles: [{block, params, rect: [x, y, w, h]}] in card pixels, the order they are
+    drawn in. What an editor shows as the template's drop zones."""
+    W, H = t["size"]
+    rec = _Rec((24, 22, W - 48, H - 22 - 32))
+    lay(rec, t["layout"], rec.body)
+    return rec.boxes
+
+
 def _walk(node, out):
     if "b" in node:
         out.append(node)
@@ -528,7 +545,7 @@ def build_pack():
         tmeta.append({"id": t["id"], "key": t["key"], "label": t["label"], "desc": t["desc"], "family": t["key"].split("-")[0],
                       "orientation": t["orient"], "size": [*t["size"]], "default_theme": t["default_theme"],
                       "slots": _slots_of(t, ref_fields, ref_regions), "fields": ref_fields, "regions": ref_regions,
-                      "layout": t["layout"]})
+                      "layout": t["layout"], "boxes": boxes(t)})
     manifest = {
         "format": "scribe-starter-pack", "pack_id": PACK_ID, "version": PACK_VERSION, "ext_id": TR.EXT_ID,
         "capability_bit": TR.CAP_TPLREF,

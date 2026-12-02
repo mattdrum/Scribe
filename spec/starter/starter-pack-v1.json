@@ -1118,7 +1118,92 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {},
+     "rect": [
+      24,
+      22,
+      592,
+      60.0
+     ]
+    },
+    {
+     "block": "map_pin",
+     "params": {},
+     "rect": [
+      24,
+      88.0,
+      366.2,
+      182.0
+     ]
+    },
+    {
+     "block": "to_radio",
+     "params": {},
+     "rect": [
+      396.2,
+      88.0,
+      219.8,
+      126.0
+     ]
+    },
+    {
+     "block": "signal_report",
+     "params": {},
+     "rect": [
+      396.2,
+      220.0,
+      219.8,
+      50.0
+     ]
+    },
+    {
+     "block": "qso_table",
+     "params": {
+      "rows": 1,
+      "src": "slot"
+     },
+     "rect": [
+      24,
+      276.0,
+      592,
+      40.0
+     ]
+    },
+    {
+     "block": "equip_block",
+     "params": {},
+     "rect": [
+      24,
+      322.0,
+      292.2,
+      54.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {},
+     "rect": [
+      322.2,
+      322.0,
+      233.8,
+      54.0
+     ]
+    },
+    {
+     "block": "qr",
+     "params": {},
+     "rect": [
+      562.0,
+      322.0,
+      54.0,
+      54.0
+     ]
+    }
+   ]
   },
   {
    "id": 2,
@@ -1283,7 +1368,106 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {
+      "variant": "center"
+     },
+     "rect": [
+      24,
+      22,
+      360,
+      84.0
+     ]
+    },
+    {
+     "block": "map_pin",
+     "params": {},
+     "rect": [
+      24,
+      112.0,
+      360,
+      178.0
+     ]
+    },
+    {
+     "block": "to_radio",
+     "params": {},
+     "rect": [
+      24,
+      296.0,
+      177.0,
+      66.0
+     ]
+    },
+    {
+     "block": "signal_report",
+     "params": {},
+     "rect": [
+      207.0,
+      296.0,
+      177.0,
+      66.0
+     ]
+    },
+    {
+     "block": "qso_table",
+     "params": {
+      "rows": 1,
+      "src": "slot"
+     },
+     "rect": [
+      24,
+      368.0,
+      360,
+      40.0
+     ]
+    },
+    {
+     "block": "equip_block",
+     "params": {
+      "lines": 4
+     },
+     "rect": [
+      24,
+      414.0,
+      360,
+      78.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {},
+     "rect": [
+      24,
+      498.0,
+      360,
+      44.0
+     ]
+    },
+    {
+     "block": "station_info",
+     "params": {},
+     "rect": [
+      24,
+      548.0,
+      294.0,
+      60.0
+     ]
+    },
+    {
+     "block": "qr",
+     "params": {},
+     "rect": [
+      324.0,
+      548.0,
+      60.0,
+      60.0
+     ]
+    }
+   ]
   },
   {
    "id": 3,
@@ -1456,7 +1640,92 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {},
+     "rect": [
+      24,
+      22,
+      592,
+      60.0
+     ]
+    },
+    {
+     "block": "map_pin",
+     "params": {},
+     "rect": [
+      24,
+      88.0,
+      366.2,
+      122.0
+     ]
+    },
+    {
+     "block": "to_radio",
+     "params": {},
+     "rect": [
+      396.2,
+      88.0,
+      219.8,
+      66.0
+     ]
+    },
+    {
+     "block": "signal_report",
+     "params": {},
+     "rect": [
+      396.2,
+      160.0,
+      219.8,
+      50.0
+     ]
+    },
+    {
+     "block": "qso_table",
+     "params": {
+      "rows": 4,
+      "src": "list"
+     },
+     "rect": [
+      24,
+      216.0,
+      592,
+      100.0
+     ]
+    },
+    {
+     "block": "equip_block",
+     "params": {},
+     "rect": [
+      24,
+      322.0,
+      292.2,
+      54.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {},
+     "rect": [
+      322.2,
+      322.0,
+      233.8,
+      54.0
+     ]
+    },
+    {
+     "block": "qr",
+     "params": {},
+     "rect": [
+      562.0,
+      322.0,
+      54.0,
+      54.0
+     ]
+    }
+   ]
   },
   {
    "id": 4,
@@ -1603,7 +1872,94 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {},
+     "rect": [
+      24,
+      22,
+      592,
+      60.0
+     ]
+    },
+    {
+     "block": "to_radio",
+     "params": {},
+     "rect": [
+      24,
+      88.0,
+      328.0,
+      182.0
+     ]
+    },
+    {
+     "block": "signal_report",
+     "params": {},
+     "rect": [
+      358.0,
+      88.0,
+      180.0,
+      182.0
+     ]
+    },
+    {
+     "block": "badge",
+     "params": {
+      "kind": "dx"
+     },
+     "rect": [
+      544.0,
+      88.0,
+      72.0,
+      182.0
+     ]
+    },
+    {
+     "block": "qso_table",
+     "params": {
+      "rows": 1,
+      "src": "slot"
+     },
+     "rect": [
+      24,
+      276.0,
+      592,
+      40.0
+     ]
+    },
+    {
+     "block": "equip_block",
+     "params": {},
+     "rect": [
+      24,
+      322.0,
+      292.2,
+      54.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {},
+     "rect": [
+      322.2,
+      322.0,
+      233.8,
+      54.0
+     ]
+    },
+    {
+     "block": "qr",
+     "params": {},
+     "rect": [
+      562.0,
+      322.0,
+      54.0,
+      54.0
+     ]
+    }
+   ]
   },
   {
    "id": 5,
@@ -1707,7 +2063,76 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {
+      "variant": "center"
+     },
+     "rect": [
+      24,
+      22,
+      592,
+      78.0
+     ]
+    },
+    {
+     "block": "separator",
+     "params": {
+      "style": "line"
+     },
+     "rect": [
+      24,
+      106.0,
+      592,
+      10.0
+     ]
+    },
+    {
+     "block": "to_radio",
+     "params": {},
+     "rect": [
+      24,
+      122.0,
+      386.0,
+      158.0
+     ]
+    },
+    {
+     "block": "signal_report",
+     "params": {},
+     "rect": [
+      416.0,
+      122.0,
+      200.0,
+      158.0
+     ]
+    },
+    {
+     "block": "qso_table",
+     "params": {
+      "rows": 1,
+      "src": "slot"
+     },
+     "rect": [
+      24,
+      286.0,
+      592,
+      40.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {},
+     "rect": [
+      24,
+      332.0,
+      592,
+      44.0
+     ]
+    }
+   ]
   },
   {
    "id": 6,
@@ -1815,7 +2240,90 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {
+      "variant": "center"
+     },
+     "rect": [
+      24,
+      22,
+      360,
+      90.0
+     ]
+    },
+    {
+     "block": "separator",
+     "params": {
+      "style": "dots"
+     },
+     "rect": [
+      24,
+      118.0,
+      360,
+      10.0
+     ]
+    },
+    {
+     "block": "to_radio",
+     "params": {},
+     "rect": [
+      24,
+      134.0,
+      360,
+      70.0
+     ]
+    },
+    {
+     "block": "signal_report",
+     "params": {},
+     "rect": [
+      24,
+      210.0,
+      360,
+      56.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {},
+     "rect": [
+      24,
+      272.0,
+      360,
+      254.0
+     ]
+    },
+    {
+     "block": "qso_table",
+     "params": {
+      "rows": 1,
+      "src": "slot"
+     },
+     "rect": [
+      24,
+      532.0,
+      360,
+      40.0
+     ]
+    },
+    {
+     "block": "text_line",
+     "params": {
+      "fmt": "{qth}{? - {grid}?}",
+      "align": "c",
+      "size": 10
+     },
+     "rect": [
+      24,
+      578.0,
+      360,
+      30.0
+     ]
+    }
+   ]
   },
   {
    "id": 7,
@@ -2008,7 +2516,125 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {},
+     "rect": [
+      24,
+      22,
+      592,
+      52.0
+     ]
+    },
+    {
+     "block": "banner",
+     "params": {
+      "text": "{contest|CONTEST QSO LOG}"
+     },
+     "rect": [
+      24,
+      80.0,
+      592,
+      24.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "OUR EXCHANGE",
+      "fmt": "{exch_s}"
+     },
+     "rect": [
+      24,
+      110.0,
+      176.0,
+      46.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "SCORE",
+      "fmt": "{score}"
+     },
+     "rect": [
+      206.0,
+      110.0,
+      176.0,
+      46.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "DATE",
+      "fmt": "{date}"
+     },
+     "rect": [
+      388.0,
+      110.0,
+      176.0,
+      46.0
+     ]
+    },
+    {
+     "block": "icon",
+     "params": {
+      "name": "trophy"
+     },
+     "rect": [
+      570.0,
+      110.0,
+      46.0,
+      46.0
+     ]
+    },
+    {
+     "block": "qso_table",
+     "params": {
+      "rows": 6,
+      "src": "list"
+     },
+     "rect": [
+      24,
+      162.0,
+      592,
+      140.0
+     ]
+    },
+    {
+     "block": "equip_block",
+     "params": {},
+     "rect": [
+      24,
+      308.0,
+      302.9,
+      68.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {},
+     "rect": [
+      332.9,
+      308.0,
+      227.1,
+      68.0
+     ]
+    },
+    {
+     "block": "qr",
+     "params": {},
+     "rect": [
+      566.0,
+      308.0,
+      50.0,
+      68.0
+     ]
+    }
+   ]
   },
   {
    "id": 8,
@@ -2165,7 +2791,92 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {
+      "variant": "center"
+     },
+     "rect": [
+      24,
+      22,
+      360,
+      70.0
+     ]
+    },
+    {
+     "block": "banner",
+     "params": {
+      "text": "{contest|CONTEST QSO LOG}"
+     },
+     "rect": [
+      24,
+      98.0,
+      360,
+      24.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "OUR EXCHANGE",
+      "fmt": "{exch_s}"
+     },
+     "rect": [
+      24,
+      128.0,
+      177.0,
+      42.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "SCORE",
+      "fmt": "{score}"
+     },
+     "rect": [
+      207.0,
+      128.0,
+      177.0,
+      42.0
+     ]
+    },
+    {
+     "block": "qso_table",
+     "params": {
+      "rows": 7,
+      "src": "list"
+     },
+     "rect": [
+      24,
+      176.0,
+      360,
+      160.0
+     ]
+    },
+    {
+     "block": "equip_block",
+     "params": {},
+     "rect": [
+      24,
+      342.0,
+      360,
+      220.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {},
+     "rect": [
+      24,
+      568.0,
+      360,
+      40.0
+     ]
+    }
+   ]
   },
   {
    "id": 9,
@@ -2365,7 +3076,131 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {},
+     "rect": [
+      24,
+      22,
+      592,
+      56.0
+     ]
+    },
+    {
+     "block": "banner",
+     "params": {
+      "text": "POTA ACTIVATION"
+     },
+     "rect": [
+      24,
+      84.0,
+      592,
+      22.0
+     ]
+    },
+    {
+     "block": "badge",
+     "params": {
+      "kind": "pota"
+     },
+     "rect": [
+      24,
+      112.0,
+      86.0,
+      162.0
+     ]
+    },
+    {
+     "block": "map_pin",
+     "params": {},
+     "rect": [
+      116.0,
+      112.0,
+      282.3,
+      162.0
+     ]
+    },
+    {
+     "block": "to_radio",
+     "params": {},
+     "rect": [
+      404.3,
+      112.0,
+      211.7,
+      106.0
+     ]
+    },
+    {
+     "block": "signal_report",
+     "params": {},
+     "rect": [
+      404.3,
+      224.0,
+      211.7,
+      50.0
+     ]
+    },
+    {
+     "block": "qso_table",
+     "params": {
+      "rows": 1,
+      "src": "slot"
+     },
+     "rect": [
+      24,
+      280.0,
+      592,
+      40.0
+     ]
+    },
+    {
+     "block": "equip_block",
+     "params": {},
+     "rect": [
+      24,
+      326.0,
+      265.0,
+      50.0
+     ]
+    },
+    {
+     "block": "text_line",
+     "params": {
+      "fmt": "{venue}",
+      "style": "head",
+      "size": 10,
+      "color": "accent"
+     },
+     "rect": [
+      295.0,
+      326.0,
+      265.0,
+      18.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {},
+     "rect": [
+      295.0,
+      350.0,
+      265.0,
+      26.0
+     ]
+    },
+    {
+     "block": "qr",
+     "params": {},
+     "rect": [
+      566.0,
+      326.0,
+      50.0,
+      50.0
+     ]
+    }
+   ]
   },
   {
    "id": 10,
@@ -2535,7 +3370,123 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {
+      "variant": "center"
+     },
+     "rect": [
+      24,
+      22,
+      360,
+      78.0
+     ]
+    },
+    {
+     "block": "banner",
+     "params": {
+      "text": "POTA ACTIVATION"
+     },
+     "rect": [
+      24,
+      106.0,
+      360,
+      22.0
+     ]
+    },
+    {
+     "block": "badge",
+     "params": {
+      "kind": "pota"
+     },
+     "rect": [
+      24,
+      134.0,
+      76.0,
+      96.0
+     ]
+    },
+    {
+     "block": "text_line",
+     "params": {
+      "fmt": "{venue}",
+      "style": "head",
+      "size": 11,
+      "color": "accent"
+     },
+     "rect": [
+      106.0,
+      134.0,
+      278.0,
+      20.0
+     ]
+    },
+    {
+     "block": "to_radio",
+     "params": {},
+     "rect": [
+      106.0,
+      160.0,
+      278.0,
+      70.0
+     ]
+    },
+    {
+     "block": "map_pin",
+     "params": {},
+     "rect": [
+      24,
+      236.0,
+      360,
+      156.0
+     ]
+    },
+    {
+     "block": "signal_report",
+     "params": {},
+     "rect": [
+      24,
+      398.0,
+      360,
+      50.0
+     ]
+    },
+    {
+     "block": "qso_table",
+     "params": {
+      "rows": 1,
+      "src": "slot"
+     },
+     "rect": [
+      24,
+      454.0,
+      360,
+      40.0
+     ]
+    },
+    {
+     "block": "equip_block",
+     "params": {},
+     "rect": [
+      24,
+      500.0,
+      360,
+      66.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {},
+     "rect": [
+      24,
+      572.0,
+      360,
+      36.0
+     ]
+    }
+   ]
   },
   {
    "id": 11,
@@ -2750,7 +3701,131 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {},
+     "rect": [
+      24,
+      22,
+      592,
+      56.0
+     ]
+    },
+    {
+     "block": "banner",
+     "params": {
+      "text": "POTA ACTIVATION"
+     },
+     "rect": [
+      24,
+      84.0,
+      592,
+      22.0
+     ]
+    },
+    {
+     "block": "badge",
+     "params": {
+      "kind": "pota"
+     },
+     "rect": [
+      24,
+      112.0,
+      86.0,
+      102.0
+     ]
+    },
+    {
+     "block": "map_pin",
+     "params": {},
+     "rect": [
+      116.0,
+      112.0,
+      282.3,
+      102.0
+     ]
+    },
+    {
+     "block": "to_radio",
+     "params": {},
+     "rect": [
+      404.3,
+      112.0,
+      211.7,
+      46.0
+     ]
+    },
+    {
+     "block": "signal_report",
+     "params": {},
+     "rect": [
+      404.3,
+      164.0,
+      211.7,
+      50.0
+     ]
+    },
+    {
+     "block": "qso_table",
+     "params": {
+      "rows": 4,
+      "src": "list"
+     },
+     "rect": [
+      24,
+      220.0,
+      592,
+      100.0
+     ]
+    },
+    {
+     "block": "equip_block",
+     "params": {},
+     "rect": [
+      24,
+      326.0,
+      265.0,
+      50.0
+     ]
+    },
+    {
+     "block": "text_line",
+     "params": {
+      "fmt": "{venue}",
+      "style": "head",
+      "size": 10,
+      "color": "accent"
+     },
+     "rect": [
+      295.0,
+      326.0,
+      265.0,
+      18.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {},
+     "rect": [
+      295.0,
+      350.0,
+      265.0,
+      26.0
+     ]
+    },
+    {
+     "block": "qr",
+     "params": {},
+     "rect": [
+      566.0,
+      326.0,
+      50.0,
+      50.0
+     ]
+    }
+   ]
   },
   {
    "id": 12,
@@ -2968,7 +4043,142 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {},
+     "rect": [
+      24,
+      22,
+      592,
+      56.0
+     ]
+    },
+    {
+     "block": "banner",
+     "params": {
+      "text": "SUMMITS ON THE AIR"
+     },
+     "rect": [
+      24,
+      84.0,
+      592,
+      22.0
+     ]
+    },
+    {
+     "block": "badge",
+     "params": {
+      "kind": "sota"
+     },
+     "rect": [
+      24,
+      112.0,
+      86.0,
+      162.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "ELEVATION",
+      "fmt": "{elev_m} m"
+     },
+     "rect": [
+      116.0,
+      112.0,
+      120.5,
+      38.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "POINTS",
+      "fmt": "{sota_pts} pts"
+     },
+     "rect": [
+      242.5,
+      112.0,
+      120.5,
+      38.0
+     ]
+    },
+    {
+     "block": "map_pin",
+     "params": {},
+     "rect": [
+      116.0,
+      156.0,
+      247.0,
+      118.0
+     ]
+    },
+    {
+     "block": "to_radio",
+     "params": {},
+     "rect": [
+      369.0,
+      112.0,
+      247.0,
+      106.0
+     ]
+    },
+    {
+     "block": "signal_report",
+     "params": {},
+     "rect": [
+      369.0,
+      224.0,
+      247.0,
+      50.0
+     ]
+    },
+    {
+     "block": "qso_table",
+     "params": {
+      "rows": 1,
+      "src": "slot"
+     },
+     "rect": [
+      24,
+      280.0,
+      592,
+      40.0
+     ]
+    },
+    {
+     "block": "equip_block",
+     "params": {},
+     "rect": [
+      24,
+      326.0,
+      265.0,
+      50.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {},
+     "rect": [
+      295.0,
+      326.0,
+      265.0,
+      50.0
+     ]
+    },
+    {
+     "block": "qr",
+     "params": {},
+     "rect": [
+      566.0,
+      326.0,
+      50.0,
+      50.0
+     ]
+    }
+   ]
   },
   {
    "id": 13,
@@ -3156,7 +4366,134 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {
+      "variant": "center"
+     },
+     "rect": [
+      24,
+      22,
+      360,
+      78.0
+     ]
+    },
+    {
+     "block": "banner",
+     "params": {
+      "text": "SUMMITS ON THE AIR"
+     },
+     "rect": [
+      24,
+      106.0,
+      360,
+      22.0
+     ]
+    },
+    {
+     "block": "badge",
+     "params": {
+      "kind": "sota"
+     },
+     "rect": [
+      24,
+      134.0,
+      70.0,
+      86.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "ELEVATION",
+      "fmt": "{elev_m} m"
+     },
+     "rect": [
+      100.0,
+      134.0,
+      139.0,
+      38.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "POINTS",
+      "fmt": "{sota_pts} pts"
+     },
+     "rect": [
+      245.0,
+      134.0,
+      139.0,
+      38.0
+     ]
+    },
+    {
+     "block": "signal_report",
+     "params": {},
+     "rect": [
+      100.0,
+      178.0,
+      284.0,
+      42.0
+     ]
+    },
+    {
+     "block": "map_pin",
+     "params": {},
+     "rect": [
+      24,
+      226.0,
+      360,
+      162.0
+     ]
+    },
+    {
+     "block": "to_radio",
+     "params": {},
+     "rect": [
+      24,
+      394.0,
+      360,
+      60.0
+     ]
+    },
+    {
+     "block": "qso_table",
+     "params": {
+      "rows": 1,
+      "src": "slot"
+     },
+     "rect": [
+      24,
+      460.0,
+      360,
+      40.0
+     ]
+    },
+    {
+     "block": "equip_block",
+     "params": {},
+     "rect": [
+      24,
+      506.0,
+      360,
+      62.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {},
+     "rect": [
+      24,
+      574.0,
+      360,
+      34.0
+     ]
+    }
+   ]
   },
   {
    "id": 14,
@@ -3352,7 +4689,135 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {},
+     "rect": [
+      24,
+      22,
+      592,
+      56.0
+     ]
+    },
+    {
+     "block": "banner",
+     "params": {
+      "text": "DX CONFIRMATION"
+     },
+     "rect": [
+      24,
+      84.0,
+      592,
+      22.0
+     ]
+    },
+    {
+     "block": "map_pin",
+     "params": {},
+     "rect": [
+      24,
+      112.0,
+      366.2,
+      172.0
+     ]
+    },
+    {
+     "block": "to_radio",
+     "params": {},
+     "rect": [
+      396.2,
+      112.0,
+      219.8,
+      82.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "COUNTRY",
+      "fmt": "{dxcc}"
+     },
+     "rect": [
+      396.2,
+      200.0,
+      106.9,
+      32.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "IOTA",
+      "fmt": "{iota_ref}"
+     },
+     "rect": [
+      509.1,
+      200.0,
+      106.9,
+      32.0
+     ]
+    },
+    {
+     "block": "signal_report",
+     "params": {},
+     "rect": [
+      396.2,
+      238.0,
+      219.8,
+      46.0
+     ]
+    },
+    {
+     "block": "qso_table",
+     "params": {
+      "rows": 1,
+      "src": "slot"
+     },
+     "rect": [
+      24,
+      290.0,
+      592,
+      40.0
+     ]
+    },
+    {
+     "block": "text_line",
+     "params": {
+      "fmt": "{qsl_req}{? via {qsl_via}?}",
+      "style": "head",
+      "size": 12,
+      "color": "accent"
+     },
+     "rect": [
+      24,
+      336.0,
+      270.0,
+      40.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {},
+     "rect": [
+      300.0,
+      336.0,
+      270.0,
+      40.0
+     ]
+    },
+    {
+     "block": "qr",
+     "params": {},
+     "rect": [
+      576.0,
+      336.0,
+      40.0,
+      40.0
+     ]
+    }
+   ]
   },
   {
    "id": 15,
@@ -3519,7 +4984,128 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {
+      "variant": "center"
+     },
+     "rect": [
+      24,
+      22,
+      360,
+      78.0
+     ]
+    },
+    {
+     "block": "banner",
+     "params": {
+      "text": "DX CONFIRMATION"
+     },
+     "rect": [
+      24,
+      106.0,
+      360,
+      22.0
+     ]
+    },
+    {
+     "block": "map_pin",
+     "params": {},
+     "rect": [
+      24,
+      134.0,
+      360,
+      238.0
+     ]
+    },
+    {
+     "block": "to_radio",
+     "params": {},
+     "rect": [
+      24,
+      378.0,
+      177.0,
+      62.0
+     ]
+    },
+    {
+     "block": "signal_report",
+     "params": {},
+     "rect": [
+      207.0,
+      378.0,
+      177.0,
+      62.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "COUNTRY",
+      "fmt": "{dxcc}"
+     },
+     "rect": [
+      24,
+      446.0,
+      177.0,
+      34.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "IOTA",
+      "fmt": "{iota_ref}"
+     },
+     "rect": [
+      207.0,
+      446.0,
+      177.0,
+      34.0
+     ]
+    },
+    {
+     "block": "qso_table",
+     "params": {
+      "rows": 1,
+      "src": "slot"
+     },
+     "rect": [
+      24,
+      486.0,
+      360,
+      40.0
+     ]
+    },
+    {
+     "block": "text_line",
+     "params": {
+      "fmt": "{qsl_req}{? via {qsl_via}?}",
+      "style": "head",
+      "size": 12,
+      "color": "accent",
+      "align": "c"
+     },
+     "rect": [
+      24,
+      532.0,
+      360,
+      30.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {},
+     "rect": [
+      24,
+      568.0,
+      360,
+      40.0
+     ]
+    }
+   ]
   },
   {
    "id": 16,
@@ -3725,7 +5311,135 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {},
+     "rect": [
+      24,
+      22,
+      592,
+      56.0
+     ]
+    },
+    {
+     "block": "banner",
+     "params": {
+      "text": "DX CONFIRMATION"
+     },
+     "rect": [
+      24,
+      84.0,
+      592,
+      22.0
+     ]
+    },
+    {
+     "block": "map_pin",
+     "params": {},
+     "rect": [
+      24,
+      112.0,
+      366.2,
+      132.0
+     ]
+    },
+    {
+     "block": "to_radio",
+     "params": {},
+     "rect": [
+      396.2,
+      112.0,
+      219.8,
+      42.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "COUNTRY",
+      "fmt": "{dxcc}"
+     },
+     "rect": [
+      396.2,
+      160.0,
+      106.9,
+      32.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "IOTA",
+      "fmt": "{iota_ref}"
+     },
+     "rect": [
+      509.1,
+      160.0,
+      106.9,
+      32.0
+     ]
+    },
+    {
+     "block": "signal_report",
+     "params": {},
+     "rect": [
+      396.2,
+      198.0,
+      219.8,
+      46.0
+     ]
+    },
+    {
+     "block": "qso_table",
+     "params": {
+      "rows": 3,
+      "src": "list"
+     },
+     "rect": [
+      24,
+      250.0,
+      592,
+      80.0
+     ]
+    },
+    {
+     "block": "text_line",
+     "params": {
+      "fmt": "{qsl_req}{? via {qsl_via}?}",
+      "style": "head",
+      "size": 12,
+      "color": "accent"
+     },
+     "rect": [
+      24,
+      336.0,
+      270.0,
+      40.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {},
+     "rect": [
+      300.0,
+      336.0,
+      270.0,
+      40.0
+     ]
+    },
+    {
+     "block": "qr",
+     "params": {},
+     "rect": [
+      576.0,
+      336.0,
+      40.0,
+      40.0
+     ]
+    }
+   ]
   },
   {
    "id": 17,
@@ -3965,7 +5679,171 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {},
+     "rect": [
+      24,
+      22,
+      592,
+      56.0
+     ]
+    },
+    {
+     "block": "banner",
+     "params": {
+      "text": "{satellite|SATELLITE} SATELLITE QSO"
+     },
+     "rect": [
+      24,
+      84.0,
+      592,
+      22.0
+     ]
+    },
+    {
+     "block": "icon",
+     "params": {
+      "name": "satellite"
+     },
+     "rect": [
+      24,
+      112.0,
+      110.0,
+      158.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "SAT MODE",
+      "fmt": "{sat_mode}"
+     },
+     "rect": [
+      140.0,
+      112.0,
+      90.0,
+      36.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "MAX EL",
+      "fmt": "{max_el} deg"
+     },
+     "rect": [
+      236.0,
+      112.0,
+      90.0,
+      36.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "PASS UTC",
+      "fmt": "{pass_utc}"
+     },
+     "rect": [
+      332.0,
+      112.0,
+      90.0,
+      36.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "UPLINK MHz",
+      "fmt": "{uplink}"
+     },
+     "rect": [
+      140.0,
+      154.0,
+      138.0,
+      36.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "DOWNLINK MHz",
+      "fmt": "{downlink}"
+     },
+     "rect": [
+      284.0,
+      154.0,
+      138.0,
+      36.0
+     ]
+    },
+    {
+     "block": "signal_report",
+     "params": {},
+     "rect": [
+      140.0,
+      196.0,
+      282.0,
+      74.0
+     ]
+    },
+    {
+     "block": "to_radio",
+     "params": {},
+     "rect": [
+      428.0,
+      112.0,
+      188.0,
+      158.0
+     ]
+    },
+    {
+     "block": "qso_table",
+     "params": {
+      "rows": 1,
+      "src": "slot"
+     },
+     "rect": [
+      24,
+      276.0,
+      592,
+      40.0
+     ]
+    },
+    {
+     "block": "equip_block",
+     "params": {},
+     "rect": [
+      24,
+      322.0,
+      263.0,
+      54.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {},
+     "rect": [
+      293.0,
+      322.0,
+      263.0,
+      54.0
+     ]
+    },
+    {
+     "block": "qr",
+     "params": {},
+     "rect": [
+      562.0,
+      322.0,
+      54.0,
+      54.0
+     ]
+    }
+   ]
   },
   {
    "id": 18,
@@ -4175,7 +6053,163 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {
+      "variant": "center"
+     },
+     "rect": [
+      24,
+      22,
+      360,
+      78.0
+     ]
+    },
+    {
+     "block": "banner",
+     "params": {
+      "text": "{satellite|SATELLITE} SATELLITE QSO"
+     },
+     "rect": [
+      24,
+      106.0,
+      360,
+      22.0
+     ]
+    },
+    {
+     "block": "icon",
+     "params": {
+      "name": "satellite"
+     },
+     "rect": [
+      24,
+      134.0,
+      360,
+      96.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "SAT MODE",
+      "fmt": "{sat_mode}"
+     },
+     "rect": [
+      24,
+      236.0,
+      116.0,
+      38.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "MAX EL",
+      "fmt": "{max_el} deg"
+     },
+     "rect": [
+      146.0,
+      236.0,
+      116.0,
+      38.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "PASS UTC",
+      "fmt": "{pass_utc}"
+     },
+     "rect": [
+      268.0,
+      236.0,
+      116.0,
+      38.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "UPLINK MHz",
+      "fmt": "{uplink}"
+     },
+     "rect": [
+      24,
+      280.0,
+      177.0,
+      38.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "DOWNLINK MHz",
+      "fmt": "{downlink}"
+     },
+     "rect": [
+      207.0,
+      280.0,
+      177.0,
+      38.0
+     ]
+    },
+    {
+     "block": "to_radio",
+     "params": {},
+     "rect": [
+      24,
+      324.0,
+      177.0,
+      64.0
+     ]
+    },
+    {
+     "block": "signal_report",
+     "params": {},
+     "rect": [
+      207.0,
+      324.0,
+      177.0,
+      64.0
+     ]
+    },
+    {
+     "block": "qso_table",
+     "params": {
+      "rows": 1,
+      "src": "slot"
+     },
+     "rect": [
+      24,
+      394.0,
+      360,
+      40.0
+     ]
+    },
+    {
+     "block": "equip_block",
+     "params": {},
+     "rect": [
+      24,
+      440.0,
+      360,
+      126.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {},
+     "rect": [
+      24,
+      572.0,
+      360,
+      36.0
+     ]
+    }
+   ]
   },
   {
    "id": 19,
@@ -4336,7 +6370,140 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {
+      "variant": "center"
+     },
+     "rect": [
+      24,
+      22,
+      592,
+      70.0
+     ]
+    },
+    {
+     "block": "separator",
+     "params": {
+      "style": "stars"
+     },
+     "rect": [
+      24,
+      98.0,
+      592,
+      14.0
+     ]
+    },
+    {
+     "block": "icon",
+     "params": {
+      "name": "snowflake"
+     },
+     "rect": [
+      24,
+      118.0,
+      70.0,
+      202.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {
+      "size": 30,
+      "fmt": "{greeting|Season's Greetings}"
+     },
+     "rect": [
+      100.0,
+      118.0,
+      440.0,
+      30.0
+     ]
+    },
+    {
+     "block": "text_line",
+     "params": {
+      "fmt": "{year}",
+      "style": "head",
+      "size": 16,
+      "align": "c",
+      "color": "accent"
+     },
+     "rect": [
+      100.0,
+      154.0,
+      440.0,
+      22.0
+     ]
+    },
+    {
+     "block": "text_line",
+     "params": {
+      "fmt": "{message|Thanks for a great year on the air}",
+      "style": "body",
+      "size": 12,
+      "align": "c"
+     },
+     "rect": [
+      100.0,
+      182.0,
+      440.0,
+      138.0
+     ]
+    },
+    {
+     "block": "icon",
+     "params": {
+      "name": "gift"
+     },
+     "rect": [
+      546.0,
+      118.0,
+      70.0,
+      202.0
+     ]
+    },
+    {
+     "block": "separator",
+     "params": {
+      "style": "diamonds"
+     },
+     "rect": [
+      24,
+      326.0,
+      592,
+      14.0
+     ]
+    },
+    {
+     "block": "text_line",
+     "params": {
+      "fmt": "{name}{? - {qth}?}",
+      "style": "head",
+      "size": 11,
+      "align": "c"
+     },
+     "rect": [
+      24,
+      346.0,
+      556.0,
+      30.0
+     ]
+    },
+    {
+     "block": "icon",
+     "params": {
+      "name": "heart"
+     },
+     "rect": [
+      586.0,
+      346.0,
+      30.0,
+      30.0
+     ]
+    }
+   ]
   },
   {
    "id": 20,
@@ -4464,7 +6631,128 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {
+      "variant": "center"
+     },
+     "rect": [
+      24,
+      22,
+      360,
+      80.0
+     ]
+    },
+    {
+     "block": "separator",
+     "params": {
+      "style": "stars"
+     },
+     "rect": [
+      24,
+      108.0,
+      360,
+      14.0
+     ]
+    },
+    {
+     "block": "icon",
+     "params": {
+      "name": "snowflake"
+     },
+     "rect": [
+      24,
+      128.0,
+      360,
+      60.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {
+      "size": 32,
+      "fmt": "{greeting|Season's Greetings}"
+     },
+     "rect": [
+      24,
+      194.0,
+      360,
+      46.0
+     ]
+    },
+    {
+     "block": "text_line",
+     "params": {
+      "fmt": "{year}",
+      "style": "head",
+      "size": 18,
+      "align": "c",
+      "color": "accent"
+     },
+     "rect": [
+      24,
+      246.0,
+      360,
+      26.0
+     ]
+    },
+    {
+     "block": "text_line",
+     "params": {
+      "fmt": "{message|Thanks for a great year on the air}",
+      "style": "body",
+      "size": 12,
+      "align": "c"
+     },
+     "rect": [
+      24,
+      278.0,
+      360,
+      198.0
+     ]
+    },
+    {
+     "block": "icon",
+     "params": {
+      "name": "gift"
+     },
+     "rect": [
+      24,
+      482.0,
+      360,
+      60.0
+     ]
+    },
+    {
+     "block": "separator",
+     "params": {
+      "style": "diamonds"
+     },
+     "rect": [
+      24,
+      548.0,
+      360,
+      14.0
+     ]
+    },
+    {
+     "block": "text_line",
+     "params": {
+      "fmt": "{name}{? - {qth}?}",
+      "style": "head",
+      "size": 12,
+      "align": "c"
+     },
+     "rect": [
+      24,
+      568.0,
+      360,
+      40.0
+     ]
+    }
+   ]
   },
   {
    "id": 21,
@@ -4680,7 +6968,163 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {},
+     "rect": [
+      24,
+      22,
+      592,
+      56.0
+     ]
+    },
+    {
+     "block": "banner",
+     "params": {
+      "text": "RECEPTION REPORT (SWL)"
+     },
+     "rect": [
+      24,
+      84.0,
+      592,
+      22.0
+     ]
+    },
+    {
+     "block": "icon",
+     "params": {
+      "name": "headphones"
+     },
+     "rect": [
+      24,
+      112.0,
+      90.0,
+      158.0
+     ]
+    },
+    {
+     "block": "to_radio",
+     "params": {
+      "label": "STATION HEARD",
+      "slot": "heard",
+      "maxchars": 14
+     },
+     "rect": [
+      120.0,
+      112.0,
+      294.0,
+      158.0
+     ]
+    },
+    {
+     "block": "signal_report",
+     "params": {
+      "single": true,
+      "label_s": "HEARD"
+     },
+     "rect": [
+      420.0,
+      112.0,
+      196.0,
+      158.0
+     ]
+    },
+    {
+     "block": "qso_table",
+     "params": {
+      "rows": 1,
+      "src": "slot",
+      "cols": [
+       [
+        "heard",
+        "STATION HEARD",
+        0.26
+       ],
+       [
+        "date",
+        "DATE",
+        0.18
+       ],
+       [
+        "utc",
+        "UTC",
+        0.1
+       ],
+       [
+        "freq",
+        "MHz",
+        0.14
+       ],
+       [
+        "mode",
+        "MODE",
+        0.14
+       ],
+       [
+        "rst",
+        "SINPO / RST",
+        0.18
+       ]
+      ]
+     },
+     "rect": [
+      24,
+      276.0,
+      592,
+      40.0
+     ]
+    },
+    {
+     "block": "equip_block",
+     "params": {
+      "title": "RECEIVER"
+     },
+     "rect": [
+      24,
+      322.0,
+      263.0,
+      54.0
+     ]
+    },
+    {
+     "block": "text_line",
+     "params": {
+      "fmt": "{qsl_req}",
+      "style": "head",
+      "size": 12,
+      "color": "accent",
+      "align": "c"
+     },
+     "rect": [
+      293.0,
+      322.0,
+      263.0,
+      20.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {},
+     "rect": [
+      293.0,
+      348.0,
+      263.0,
+      28.0
+     ]
+    },
+    {
+     "block": "qr",
+     "params": {},
+     "rect": [
+      562.0,
+      322.0,
+      54.0,
+      54.0
+     ]
+    }
+   ]
   },
   {
    "id": 22,
@@ -4871,7 +7315,163 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {
+      "variant": "center"
+     },
+     "rect": [
+      24,
+      22,
+      360,
+      78.0
+     ]
+    },
+    {
+     "block": "banner",
+     "params": {
+      "text": "RECEPTION REPORT (SWL)"
+     },
+     "rect": [
+      24,
+      106.0,
+      360,
+      22.0
+     ]
+    },
+    {
+     "block": "icon",
+     "params": {
+      "name": "headphones"
+     },
+     "rect": [
+      24,
+      134.0,
+      360,
+      90.0
+     ]
+    },
+    {
+     "block": "to_radio",
+     "params": {
+      "label": "STATION HEARD",
+      "slot": "heard",
+      "maxchars": 14
+     },
+     "rect": [
+      24,
+      230.0,
+      360,
+      70.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "DATE",
+      "fmt": "{date}"
+     },
+     "rect": [
+      24,
+      306.0,
+      177.0,
+      52.0
+     ]
+    },
+    {
+     "block": "signal_report",
+     "params": {
+      "single": true,
+      "label_s": "HEARD"
+     },
+     "rect": [
+      207.0,
+      306.0,
+      177.0,
+      52.0
+     ]
+    },
+    {
+     "block": "qso_table",
+     "params": {
+      "rows": 1,
+      "src": "slot",
+      "cols": [
+       [
+        "heard",
+        "STATION HEARD",
+        0.3
+       ],
+       [
+        "utc",
+        "UTC",
+        0.12
+       ],
+       [
+        "freq",
+        "MHz",
+        0.16
+       ],
+       [
+        "mode",
+        "MODE",
+        0.18
+       ],
+       [
+        "rst",
+        "RST",
+        0.12
+       ]
+      ]
+     },
+     "rect": [
+      24,
+      364.0,
+      360,
+      40.0
+     ]
+    },
+    {
+     "block": "equip_block",
+     "params": {
+      "title": "RECEIVER"
+     },
+     "rect": [
+      24,
+      410.0,
+      360,
+      122.0
+     ]
+    },
+    {
+     "block": "text_line",
+     "params": {
+      "fmt": "{qsl_req}",
+      "style": "head",
+      "size": 12,
+      "color": "accent",
+      "align": "c"
+     },
+     "rect": [
+      24,
+      538.0,
+      360,
+      28.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {},
+     "rect": [
+      24,
+      572.0,
+      360,
+      36.0
+     ]
+    }
+   ]
   },
   {
    "id": 23,
@@ -5061,7 +7661,124 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {},
+     "rect": [
+      24,
+      22,
+      592,
+      56.0
+     ]
+    },
+    {
+     "block": "banner",
+     "params": {
+      "text": "FT8  {freq} MHz"
+     },
+     "rect": [
+      24,
+      84.0,
+      592,
+      22.0
+     ]
+    },
+    {
+     "block": "chart_stub",
+     "params": {
+      "title": "SNR OF STATIONS WORKED",
+      "kind": "line",
+      "values": [
+       -12,
+       -6,
+       -9,
+       -3,
+       -8,
+       -2,
+       -5,
+       0
+      ]
+     },
+     "rect": [
+      24,
+      112.0,
+      234.4,
+      204.0
+     ]
+    },
+    {
+     "block": "qso_table",
+     "params": {
+      "rows": 5,
+      "src": "list",
+      "cols": [
+       [
+        "call",
+        "TO RADIO",
+        0.26
+       ],
+       [
+        "utc",
+        "UTC",
+        0.13
+       ],
+       [
+        "band",
+        "BAND",
+        0.15
+       ],
+       [
+        "mode",
+        "MODE",
+        0.15
+       ],
+       [
+        "rst",
+        "SNR dB",
+        0.15
+       ]
+      ]
+     },
+     "rect": [
+      264.4,
+      112.0,
+      351.6,
+      204.0
+     ]
+    },
+    {
+     "block": "equip_block",
+     "params": {},
+     "rect": [
+      24,
+      322.0,
+      263.0,
+      54.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {},
+     "rect": [
+      293.0,
+      322.0,
+      263.0,
+      54.0
+     ]
+    },
+    {
+     "block": "qr",
+     "params": {},
+     "rect": [
+      562.0,
+      322.0,
+      54.0,
+      54.0
+     ]
+    }
+   ]
   },
   {
    "id": 24,
@@ -5250,7 +7967,131 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {
+      "variant": "center"
+     },
+     "rect": [
+      24,
+      22,
+      360,
+      78.0
+     ]
+    },
+    {
+     "block": "banner",
+     "params": {
+      "text": "FT8  {freq} MHz"
+     },
+     "rect": [
+      24,
+      106.0,
+      360,
+      22.0
+     ]
+    },
+    {
+     "block": "chart_stub",
+     "params": {
+      "title": "SNR OF STATIONS WORKED",
+      "kind": "line",
+      "values": [
+       -12,
+       -6,
+       -9,
+       -3,
+       -8,
+       -2,
+       -5,
+       0
+      ]
+     },
+     "rect": [
+      24,
+      134.0,
+      360,
+      96.0
+     ]
+    },
+    {
+     "block": "qso_table",
+     "params": {
+      "rows": 6,
+      "src": "list",
+      "cols": [
+       [
+        "call",
+        "TO RADIO",
+        0.28
+       ],
+       [
+        "utc",
+        "UTC",
+        0.14
+       ],
+       [
+        "band",
+        "BAND",
+        0.16
+       ],
+       [
+        "rst",
+        "SNR",
+        0.14
+       ]
+      ]
+     },
+     "rect": [
+      24,
+      236.0,
+      360,
+      140.0
+     ]
+    },
+    {
+     "block": "equip_block",
+     "params": {},
+     "rect": [
+      24,
+      382.0,
+      360,
+      118.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {},
+     "rect": [
+      24,
+      506.0,
+      360,
+      40.0
+     ]
+    },
+    {
+     "block": "station_info",
+     "params": {},
+     "rect": [
+      24,
+      552.0,
+      298.0,
+      56.0
+     ]
+    },
+    {
+     "block": "qr",
+     "params": {},
+     "rect": [
+      328.0,
+      552.0,
+      56.0,
+      56.0
+     ]
+    }
+   ]
   },
   {
    "id": 25,
@@ -5458,7 +8299,160 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {},
+     "rect": [
+      24,
+      22,
+      592,
+      56.0
+     ]
+    },
+    {
+     "block": "banner",
+     "params": {
+      "text": "{event|EYEBALL QSO}"
+     },
+     "rect": [
+      24,
+      84.0,
+      592,
+      22.0
+     ]
+    },
+    {
+     "block": "logo_placeholder",
+     "params": {
+      "label": "PHOTO"
+     },
+     "rect": [
+      24,
+      112.0,
+      150.0,
+      206.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "WITH",
+      "fmt": "{their_name}"
+     },
+     "rect": [
+      180.0,
+      112.0,
+      177.0,
+      40.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "CALL",
+      "fmt": "{their_call}"
+     },
+     "rect": [
+      363.0,
+      112.0,
+      177.0,
+      40.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "WHERE",
+      "fmt": "{venue}",
+      "maxchars": 24,
+      "style": "body"
+     },
+     "rect": [
+      180.0,
+      158.0,
+      177.0,
+      40.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "DATE",
+      "fmt": "{date}"
+     },
+     "rect": [
+      363.0,
+      158.0,
+      177.0,
+      40.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {
+      "fmt": "{message|Great to finally meet in person!}",
+      "size": 20
+     },
+     "rect": [
+      180.0,
+      204.0,
+      360.0,
+      114.0
+     ]
+    },
+    {
+     "block": "icon",
+     "params": {
+      "name": "people"
+     },
+     "rect": [
+      546.0,
+      112.0,
+      70.0,
+      130.0
+     ]
+    },
+    {
+     "block": "qr",
+     "params": {},
+     "rect": [
+      546.0,
+      248.0,
+      70.0,
+      70.0
+     ]
+    },
+    {
+     "block": "separator",
+     "params": {
+      "style": "wave"
+     },
+     "rect": [
+      24,
+      324.0,
+      592,
+      16.0
+     ]
+    },
+    {
+     "block": "text_line",
+     "params": {
+      "fmt": "{tagline}",
+      "style": "script",
+      "size": 14,
+      "align": "c",
+      "color": "accent"
+     },
+     "rect": [
+      24,
+      346.0,
+      592,
+      30.0
+     ]
+    }
+   ]
   },
   {
    "id": 26,
@@ -5650,7 +8644,162 @@
      ]
     ],
     "gap": 6
-   }
+   },
+   "boxes": [
+    {
+     "block": "header",
+     "params": {
+      "variant": "center"
+     },
+     "rect": [
+      24,
+      22,
+      360,
+      78.0
+     ]
+    },
+    {
+     "block": "banner",
+     "params": {
+      "text": "{event|EYEBALL QSO}"
+     },
+     "rect": [
+      24,
+      106.0,
+      360,
+      22.0
+     ]
+    },
+    {
+     "block": "logo_placeholder",
+     "params": {
+      "label": "PHOTO"
+     },
+     "rect": [
+      24,
+      134.0,
+      360,
+      150.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "WITH",
+      "fmt": "{their_name}"
+     },
+     "rect": [
+      24,
+      290.0,
+      177.0,
+      42.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "CALL",
+      "fmt": "{their_call}"
+     },
+     "rect": [
+      207.0,
+      290.0,
+      177.0,
+      42.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "WHERE",
+      "fmt": "{venue}",
+      "maxchars": 24,
+      "style": "body"
+     },
+     "rect": [
+      24,
+      338.0,
+      177.0,
+      42.0
+     ]
+    },
+    {
+     "block": "kv",
+     "params": {
+      "label": "DATE",
+      "fmt": "{date}"
+     },
+     "rect": [
+      207.0,
+      338.0,
+      177.0,
+      42.0
+     ]
+    },
+    {
+     "block": "greeting",
+     "params": {
+      "fmt": "{message|Great to finally meet in person!}",
+      "size": 20
+     },
+     "rect": [
+      24,
+      386.0,
+      360,
+      102.0
+     ]
+    },
+    {
+     "block": "separator",
+     "params": {
+      "style": "wave"
+     },
+     "rect": [
+      24,
+      494.0,
+      360,
+      16.0
+     ]
+    },
+    {
+     "block": "text_line",
+     "params": {
+      "fmt": "{tagline}",
+      "style": "script",
+      "size": 14,
+      "align": "c",
+      "color": "accent"
+     },
+     "rect": [
+      24,
+      516.0,
+      360,
+      26.0
+     ]
+    },
+    {
+     "block": "icon",
+     "params": {
+      "name": "people"
+     },
+     "rect": [
+      24,
+      548.0,
+      294.0,
+      60.0
+     ]
+    },
+    {
+     "block": "qr",
+     "params": {},
+     "rect": [
+      324.0,
+      548.0,
+      60.0,
+      60.0
+     ]
+    }
+   ]
   }
  ],
  "blocks": [

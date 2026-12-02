@@ -1629,20 +1629,21 @@ other dictionaries:
 
 * `starter-pack-v1.json`: the manifest. Fields: `pack_id` (1), `version`, `ext_id` 67, `capability_bit` 131072,
   `roles`, `slots`, `themes`, `templates` (id, key, label, family, orientation, size, default theme, example slots, the
-  field formats, the layout tree), `blocks` (name, label, default size, parameters, slots read), and
+  field formats, the layout tree and its resolved `boxes`), `blocks` (name, label, default size, parameters, slots read), and
   `sbtp` (`file`, `bytes`, `sha256`). The viewer or editor loads it as a palette: pick a template, a theme, fill the
   slots, drop blocks on a canvas.
 * `starter-pack-v1.sbtp`: the compiled templates. `"SBTP"`, version byte 1, `u pack_id`, then a brotli stream of
   `u n` and per entry `u template_id, u theme_id, u length`, and a stream-form SCRIBE `T` chunk. One entry per
-  template and theme (364 entries, 17,796 bytes together). A receiver that holds the pack needs this file and no other.
+  template and theme (364 entries, about 17.8 KB together). A receiver that holds the pack needs this file and no other.
 * `COSTS.md` and `costs.json`: byte tables, generated.
 
 Updates are append-only: new templates, themes, blocks and slots take new ids, and nothing is renumbered or removed. A
 receiver verifies `sha256` and refuses a pack that does not match its manifest. The reference build is
 `tools/build_starter.py`; `--check` fails when the committed files differ from what the code builds. This is the same
-shape (manifest + data file + hash, append-only ids) as the other versioned dictionaries, and a shared updater can
-fetch all of them; no common updater exists yet, so the starter pack is loaded from `spec/starter/` or a directory the
-receiver chooses.
+shape (manifest + data file + hash, append-only ids) as the dictionary framework's manifest (`spec/dictionaries/manifest.json`,
+update protocol in SPEC §32.3 of that change), and the pack is meant to be listed there as dictionary id 7; until it is, the starter
+pack is loaded from `spec/starter/` or a directory the receiver chooses. The manifest keys are documented in
+`spec/starter/README.md`.
 
 **Compiled templates.** A `T` chunk is ordinary: palette ops, then drawing ops whose text is `FIELD` (and table cells
 `("F", i)`), so the matching `F` chunk (SPEC §3.4) supplies the strings. Palette slots: 0..15 standard; **16..27 the 12

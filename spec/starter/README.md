@@ -24,3 +24,42 @@ ref = templates.fill_ref("classic-l", theme="dark", call="K4MBD", their_call="W1
 Loading: a receiver loads the manifest and `.sbtp` from this directory, or from a directory it chooses
 (`scribe.tplref.load_pack(dir)`; the sha256 is verified). The manifest has the same shape as the other versioned
 dictionaries (manifest + data file + hash, append-only ids) so a common GitHub updater can fetch them together.
+
+## Manifest format (`starter-pack-v1.json`)
+
+For editors and viewers (the "palette"). JSON, UTF-8. Ids are append-only; unknown keys must be ignored. A manifest whose
+`format` is not `scribe-starter-pack` or whose `version` is newer than the reader knows is shown read-only.
+
+| key | type | meaning |
+|---|---|---|
+| `format` | string | always `"scribe-starter-pack"` |
+| `pack_id` | int | the pack named in a template reference (1 = this pack; the id is omitted from the chunk when 1) |
+| `version` | int | pack version, bumped when anything is appended |
+| `ext_id`, `capability_bit` | int | `67`, `131072`: the reference chunk (SPEC section 31) |
+| `roles` | string[12] | colour roles in order: `bg paper ink muted accent accent2 head headink line panel hilite shade`. The index is the role number in a reference's palette override |
+| `role_slot0` | int | palette slot of role 0 in compiled templates (16); paint value = slot + 1 |
+| `slots` | object | slot id (string) -> `{name, type, label, example}`. `type` is one of `str grid date utc band mode rst snr freq uint qslreq qsos`; wire encodings in SPEC 31.2 |
+| `enums` | object | `bands`, `modes`, `qsl_req`: the lists whose indexes the `band`, `mode` and `qslreq` slot types use. Index 0 of `modes` and `qsl_req` is "none/other" |
+| `themes[]` | object | `id`, `key`, `label`, `tags[]`, `colors` (role -> `#rrggbb`), `fonts` (style -> Hershey font id), `weights` (style -> stroke weight), and the style names `bg`, `frame`, `ornament`, `accent`. Styles are `title head body mono script` |
+| `templates[]` | object | `id`, `key`, `label`, `desc`, `family`, `orientation`, `size [w, h]`, `default_theme`, `slots[]` (names the template reads, `equip` = the equipment list), `fields[]` (field formats, in the order of the `F` chunk's values), `regions` (`map`, `equip`, `qr`: `[x, y, w, h]` where the sender's own chunks go), `layout`, `boxes` |
+| `templates[].layout` | tree | the structure: `{"col": [[size, node], ...], "gap": n}`, `{"row": [...], "gap": n}` or a leaf `{"b": block, "p": params}`. `size` is pixels (int) or `"Nfr"` (share of what is left after fixed sizes and gaps) |
+| `templates[].boxes` | list | the layout resolved: `{block, params, rect: [x, y, w, h]}` in card pixels, in drawing order. Use this to show drop zones without re-implementing the layout |
+| `blocks[]` | object | `name`, `label`, `size [w, h]` (default), `params` (name -> description of accepted values), `slots[]` (slots the block reads) |
+| `sbtp` | object | `file`, `bytes`, `sha256`, `entries`: the compiled-template file this manifest belongs to; refuse a file whose hash differs |
+
+Previews: `samples/starter/templates/<key>/<key>.png` (and `.sbrd`, `.ref.sbrd`), `samples/starter/blocks/<name>.png`,
+`samples/starter/themes/<key>.png`. A template with theme `T` is the template's layout drawn with theme `T`'s colours, fonts,
+frame, ornaments, background and header shape; nothing else changes.
+
+Editor workflow: list templates and themes from the manifest; fill `slots` (types give the input widgets); to send, either
+call the encoder (Python `templates.fill` / `fill_ref`) or, in a client without it, draw the template with the receiver's
+renderer and add the map, QR and equipment chunks in the `regions`. A template reference is always optional: if in doubt
+send the filled-in card.
+
+## Dictionary framework
+
+This manifest follows the same shape as `spec/dictionaries/manifest.json` (SPEC section 32.3 of the dictionary framework):
+a versioned JSON bundle whose `version` is append-only, a data file, a size and a SHA-256. The starter pack is not yet
+listed there; the proposed `dict_id` is 7 (`starter pack`, ext 67, files `starter-pack-v1.json` and `.sbtp`), to be added
+to the dictionary registry by whichever of the two changes merges second. Collision check against the open dictionary PR:
+it takes ext 68, capability bit 262144 and SPEC section 32; this pack takes ext 67, 131072 and section 31.

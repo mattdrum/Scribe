@@ -1,6 +1,6 @@
 # Lexicon
 
-Part of the [[Home|SCRIBE 1.0 draft]]. [[Equipment-Dictionary]] [[Starter-Pack]] [[Maps]] [[Mismatch-Policy]] [[Registry]] [[Samples-Gallery]]
+Part of the [[Home|SCRIBE 1.0 draft]]. [[Equipment-Dictionary]] [[Dictionaries]] [[Starter-Pack]] [[Maps]] [[Mismatch-Policy]] [[Registry]] [[Samples-Gallery]]
 
 ## 30. Lexicon text: ham terms, names, park references, greetings (x chunk, ext id 66, capability bit 65536)
 
@@ -39,9 +39,11 @@ encoder then simply leaves them literal (30.6).
 
 ```
 u8   version            1
-u8   flags              bit 0 box, bit 1 table versions present, bit 2 names upper case; bits 3-7 reserved (0)
+u8   flags              bit 0 box, bit 1 table versions present, bit 2 names upper case, bit 3 dictionary
+                        version list (§32.2); bits 4-7 reserved (0)
 [u x, u y, u w, u h]    if bit 0
 [u lexicon_version, u equipment_dict_version]   if bit 1 (absent = 1, 1)
+[u n, n x (u dict_id, u version)]               if bit 3
 u    nseg
 nseg x segment:  u v, then
   v == 0          literal: str (§2; raw or STX1, whichever is shorter)
@@ -51,6 +53,7 @@ nseg x segment:  u v, then
                     sub 0  equipment, display name   u code (§29.2: index << 4 | cat)
                     sub 1  equipment, model only     u code
                     sub 2  park / award reference    u (prefix << 1 | five_digits), u number
+                    sub 3-6  place, phrase, weather, other dictionary (§32.4)
 ```
 
 A term or name index below 16 costs one byte with its space; below 2,048 two bytes. The park reference

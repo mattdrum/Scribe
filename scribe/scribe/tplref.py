@@ -192,11 +192,25 @@ def load_sbtp(path) -> dict:
     return out
 
 
+def _find_dir():
+    """The newest starter pack the dictionary updater (dictupdate.py) has cached, else the copy in the repository."""
+    try:
+        from . import dicts as D
+        for v in reversed(D.installed_versions(7)):
+            d = D.cache_dir() / D.file_name(7) / f"v{v}"
+            if any(d.glob("starter-pack-v*.json")) and any(d.glob("starter-pack-v*.sbtp")):
+                return d
+    except Exception:
+        pass
+    return PACK_DIR
+
+
 def load_pack(directory=None) -> Pack | None:
-    d = Path(directory) if directory else PACK_DIR
-    mf, sb = d / MANIFEST_NAME, d / SBTP_NAME
-    if not (mf.is_file() and sb.is_file()):
+    d = Path(directory) if directory else _find_dir()
+    mfs, sbs = sorted(d.glob("starter-pack-v*.json")), sorted(d.glob("starter-pack-v*.sbtp"))
+    if not (mfs and sbs):
         return None
+    mf, sb = mfs[-1], sbs[-1]
     manifest = json.loads(mf.read_text())
     meta = manifest.get("sbtp", {})
     if meta.get("sha256") and hashlib.sha256(sb.read_bytes()).hexdigest() != meta["sha256"]:

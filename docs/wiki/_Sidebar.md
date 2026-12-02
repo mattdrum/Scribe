@@ -11,6 +11,7 @@
 [[Libraries]]
 [[Equipment-Dictionary]]
 [[Lexicon]]
+[[Dictionaries]]
 [[Starter-Pack]]
 [[Transport]]
 [[References-and-Threads]]

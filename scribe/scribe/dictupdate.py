@@ -1,0 +1,178 @@
+"""Reference dictionary update client (SPEC section 32.3).
+
+    python -m scribe.dictupdate [--offline] [--key HEX ...] [--base URL] [--cache DIR]
+
+1. Fetch the manifest (spec/dictionaries/manifest.json) with a conditional GET: If-None-Match with the cached ETag
+   and If-Modified-Since with the cached Last-Modified. 304 means the cached manifest is current.
+2. If trusted Ed25519 public keys are configured, fetch manifest.json.sig and verify it over the exact manifest
+   bytes; a manifest that does not verify is rejected and the cached one is kept.
+3. For every version of every dictionary that is not yet in the cache, fetch its raw URL and check the size and
+   SHA-256 against the manifest before it is stored. A file that does not match is discarded.
+4. Every version is kept (cache/<file>/v<version>/<name>), never deleted or replaced, so a message that names an
+   older version still decodes. scribe.dicts.path() prefers the newest cached version over the bundled copy.
+5. Offline (no network, or --offline), the cache and then the bundled files are used; nothing fails.
+
+Only https:// URLs are fetched (or file:// and http://127.0.0.1 for tests); certificate checks are never disabled.
+"""
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import os
+import sys
+import tempfile
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from . import dicts as D
+
+BASE = "https://raw.githubusercontent.com/mattdrum/Scribe/main/"
+MANIFEST = "spec/dictionaries/manifest.json"
+
+
+@dataclass
+class Response:
+    status: int
+    body: bytes = b""
+    headers: dict = field(default_factory=dict)
+
+
+def http_fetch(url: str, headers: dict, timeout=20) -> Response:
+    if not (url.startswith("https://") or url.startswith("file://") or url.startswith("http://127.0.0.1")
+            or url.startswith("http://localhost")):
+        raise ValueError(f"refusing to fetch {url}: https only")
+    req = urllib.request.Request(url, headers={"User-Agent": "scribe-dictupdate/1", **headers})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return Response(r.status if hasattr(r, "status") else 200, r.read(), {k.lower(): v for k, v in r.headers.items()})
+    except urllib.error.HTTPError as e:
+        if e.code == 304:
+            return Response(304, b"", {k.lower(): v for k, v in e.headers.items()})
+        raise
+
+
+def _atomic(p: Path, b: bytes):
+    p.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=p.parent, prefix=".part-")
+    with os.fdopen(fd, "wb") as f:
+        f.write(b)
+    os.replace(tmp, p)
+
+
+def verify_signature(manifest: bytes, sig_b64: bytes, keys) -> bool:
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    try:
+        sig = base64.b64decode(sig_b64.strip(), validate=True)
+    except Exception:
+        return False
+    for k in keys:
+        try:
+            Ed25519PublicKey.from_public_bytes(bytes.fromhex(k) if isinstance(k, str) else k).verify(sig, manifest)
+            return True
+        except (InvalidSignature, ValueError):
+            continue
+    return False
+
+
+@dataclass
+class Report:
+    manifest: str = ""                 # "fetched" | "not-modified" | "cached (offline)" | "bundled (offline)" | "rejected: ..."
+    fetched: list = field(default_factory=list)      # [(name, version, bytes)]
+    present: list = field(default_factory=list)      # [(name, version)] already cached
+    failed: list = field(default_factory=list)       # [(name, version, reason)]
+    offline: bool = False
+
+
+def update(base: str = BASE, cache: Path | None = None, keys=(), fetch=http_fetch, offline=False, names=None) -> Report:
+    cache = Path(cache or D.cache_dir())
+    rep = Report(offline=offline)
+    mpath, meta_p = cache / "manifest.json", cache / "manifest.meta.json"
+    meta = json.loads(meta_p.read_text()) if meta_p.exists() else {}
+    body = None
+    if not offline:
+        h = {}
+        if mpath.exists() and meta.get("etag"):
+            h["If-None-Match"] = meta["etag"]
+        if mpath.exists() and meta.get("last_modified"):
+            h["If-Modified-Since"] = meta["last_modified"]
+        try:
+            r = fetch(base + MANIFEST, h)
+            if r.status == 304:
+                rep.manifest = "not-modified"
+            elif r.status == 200:
+                ok = True
+                if keys:
+                    try:
+                        s = fetch(base + MANIFEST + ".sig", {})
+                        ok = s.status == 200 and verify_signature(r.body, s.body, keys)
+                    except Exception as e:
+                        ok = False
+                        rep.manifest = f"rejected: signature not available ({e})"
+                if ok:
+                    json.loads(r.body)
+                    _atomic(mpath, r.body)
+                    _atomic(meta_p, json.dumps({"etag": r.headers.get("etag"), "last_modified": r.headers.get("last-modified"),
+                                                "url": base + MANIFEST}).encode())
+                    rep.manifest = "fetched"
+                elif not rep.manifest:
+                    rep.manifest = "rejected: bad signature"
+        except Exception as e:                      # network down: fall back
+            rep.offline = True
+            rep.manifest = f"unreachable ({type(e).__name__})"
+    if mpath.exists():
+        body = mpath.read_bytes()
+        if not rep.manifest:
+            rep.manifest = "cached (offline)"
+    else:
+        body = (D.ROOT / MANIFEST).read_bytes()
+        rep.manifest = rep.manifest or "bundled (offline)"
+    m = json.loads(body)
+    for d in m["dictionaries"]:
+        if names and d["name"] not in names:
+            continue
+        for v0 in d["versions"]:
+            # a version's own file, then any companion files that travel with it (the starter pack's compiled .sbtp)
+            for v in [v0, *({**c, "version": v0["version"]} for c in v0.get("companions", []))]:
+                dest = cache / d["name"] / f"v{v['version']}" / Path(v["path"]).name
+                if dest.exists() and hashlib.sha256(dest.read_bytes()).hexdigest() == v["sha256"]:
+                    if v is v0:
+                        rep.present.append((d["name"], v["version"]))
+                    continue
+                if offline or rep.offline:
+                    continue
+                try:
+                    url = v["url"] if base == BASE else base + v["path"]
+                    r = fetch(url, {})
+                    b = r.body
+                    if len(b) != v["size"] or hashlib.sha256(b).hexdigest() != v["sha256"]:
+                        rep.failed.append((d["name"], v["version"], "size or SHA-256 mismatch"))
+                        continue
+                    _atomic(dest, b)
+                    rep.fetched.append((d["name"], v["version"], len(b)))
+                except Exception as e:
+                    rep.failed.append((d["name"], v["version"], f"{type(e).__name__}: {e}"))
+    return rep
+
+
+def main(argv=None):
+    a = list(argv if argv is not None else sys.argv[1:])
+    keys = [a[i + 1] for i, x in enumerate(a) if x == "--key"]
+    base = a[a.index("--base") + 1] if "--base" in a else BASE
+    cache = a[a.index("--cache") + 1] if "--cache" in a else None
+    r = update(base, cache, keys, offline="--offline" in a)
+    print("manifest:", r.manifest)
+    for n, v, b in r.fetched:
+        print(f"fetched  {n} v{v} ({b:,} B)")
+    for n, v in r.present:
+        print(f"cached   {n} v{v}")
+    for n, v, why in r.failed:
+        print(f"FAILED   {n} v{v}: {why}")
+    return 1 if r.failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

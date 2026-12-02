@@ -430,3 +430,15 @@ def test_manifest_documents_every_key_and_boxes_resolve_the_layout():
             x, y, bw, bh = b["rect"]
             assert b["block"] in {x_["name"] for x_ in mf["blocks"]}
             assert x >= 0 and y >= 0 and x + bw <= w + 0.5 and y + bh <= h + 0.5 and bw > 0 and bh > 0, (t["key"], b)
+
+
+def test_pack_is_dictionary_7_in_the_dictionary_manifest():
+    import hashlib
+    m = json.loads((ROOT / "spec" / "dictionaries" / "manifest.json").read_text())
+    d = next(x for x in m["dictionaries"] if x["name"] == "starter")
+    assert d["dict_ids"] == [7] and d["ext"] == [67]
+    v = d["versions"][-1]
+    assert v["path"] == "spec/starter/starter-pack-v1.json"
+    comp = v["companions"][0]
+    b = (ROOT / comp["path"]).read_bytes()
+    assert comp["path"].endswith(".sbtp") and hashlib.sha256(b).hexdigest() == comp["sha256"] == T.manifest()["sbtp"]["sha256"]

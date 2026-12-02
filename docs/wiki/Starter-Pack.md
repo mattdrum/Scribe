@@ -135,11 +135,10 @@ other dictionaries:
 
 Updates are append-only: new templates, themes, blocks and slots take new ids, and nothing is renumbered or removed. A
 receiver verifies `sha256` and refuses a pack that does not match its manifest. The reference build is
-`tools/build_starter.py`; `--check` fails when the committed files differ from what the code builds. This is the same
-shape (manifest + data file + hash, append-only ids) as the dictionary framework's manifest (`spec/dictionaries/manifest.json`,
-update protocol in SPEC §32.3 of that change), and the pack is meant to be listed there as dictionary id 7; until it is, the starter
-pack is loaded from `spec/starter/` or a directory the receiver chooses. The manifest keys are documented in
-`spec/starter/README.md`.
+`tools/build_starter.py`; `--check` fails when the committed files differ from what the code builds. The pack is **dictionary id 7** (`starter`, §32.1): the dictionary manifest (`spec/dictionaries/manifest.json`, §32.3)
+lists the JSON with its size, SHA-256 and URL and the `.sbtp` as a *companion* file of the same version, and the update
+client fetches and verifies both; a receiver prefers the newest cached version over its bundled copy. The manifest keys are
+documented in `spec/starter/README.md`.
 
 **Compiled templates.** A `T` chunk is ordinary: palette ops, then drawing ops whose text is `FIELD` (and table cells
 `("F", i)`), so the matching `F` chunk (SPEC §3.4) supplies the strings. Palette slots: 0..15 standard; **16..27 the 12

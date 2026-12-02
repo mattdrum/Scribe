@@ -183,6 +183,7 @@ data, the same way fonts, symbols and elevation data are. A receiver with no til
 | the README hero, `map_hike`, `map_fieldday` | USGS Orthoimagery, [basemap.nationalmap.gov](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer) | Public domain. Credit: USDA, USGS The National Map: Orthoimagery. |
 | contour lines (the README hero) | SRTM 1-arcsecond elevation, NASA/NGA | Public domain. Drawn by the receiver from a local elevation crop; no contour geometry is in the stream. |
 | `map_aeqd` | Natural Earth 1:110m land (library 8) | Public domain. Not a tile basemap: the azimuthal equidistant view is not Web Mercator. |
+| `skywarn_report` | Natural Earth 1:110m land (library 8); NWS public forecast zone TNZ042 outline | Public domain. The zone outline is simplified to 28 points from the NWS zones shapefile `z_16ap26` (https://www.weather.gov/gis/PublicZones, US Government work) and sent as a GEOPATH. |
 
 Each picture also carries its credit line in the bottom-right corner of the map, drawn by the renderer (it is painted last, so no overlay hides it).
 

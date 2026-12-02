@@ -304,6 +304,9 @@ def main():
     manifest, compiled, data, _ = build_pack()
     vectors()
     print(f"pack: {len(compiled)} compiled templates, {len(data)} B; manifest {len((SPEC / TR.MANIFEST_NAME).read_bytes())} B")
+    import subprocess
+    # the dictionary manifest lists the pack's files with their hashes (dictionary id 7); keep it in step
+    subprocess.run([sys.executable, str(ROOT / "tools" / "build_manifest.py")], check=True, stdout=subprocess.DEVNULL)
     if "--pack" in sys.argv:
         return
     TR.uninstall(1)

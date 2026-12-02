@@ -33,6 +33,8 @@ For editors and viewers (the "palette"). JSON, UTF-8. Ids are append-only; unkno
 | key | type | meaning |
 |---|---|---|
 | `format` | string | always `"scribe-starter-pack"` |
+| `id` | int | the dictionary id in the dictionary registry (SPEC 32.1): 7 |
+| `companions` | string[] | files that travel with the manifest and are listed in the dictionary manifest as its companions: the `.sbtp` |
 | `pack_id` | int | the pack named in a template reference (1 = this pack; the id is omitted from the chunk when 1) |
 | `version` | int | pack version, bumped when anything is appended |
 | `ext_id`, `capability_bit` | int | `67`, `131072`: the reference chunk (SPEC section 31) |
@@ -58,8 +60,9 @@ send the filled-in card.
 
 ## Dictionary framework
 
-This manifest follows the same shape as `spec/dictionaries/manifest.json` (SPEC section 32.3 of the dictionary framework):
-a versioned JSON bundle whose `version` is append-only, a data file, a size and a SHA-256. The starter pack is not yet
-listed there; the proposed `dict_id` is 7 (`starter pack`, ext 67, files `starter-pack-v1.json` and `.sbtp`), to be added
-to the dictionary registry by whichever of the two changes merges second. Collision check against the open dictionary PR:
-it takes ext 68, capability bit 262144 and SPEC section 32; this pack takes ext 67, 131072 and section 31.
+The starter pack is **dictionary id 7** (`starter`) in the dictionary registry (SPEC section 32.1). It uses the same
+update path as the others: `spec/dictionaries/manifest.json` lists `starter-pack-v1.json` with its size, SHA-256 and raw
+URL, and the compiled `starter-pack-v1.sbtp` as a *companion* file of that version (same fields; the update client fetches
+and verifies both, into `~/.cache/scribe/dictionaries/starter/v1/`). `scribe.tplref.load_pack()` prefers the newest cached
+version over the copy in the repository. Allocation, checked against the dictionary framework: ext 67 / capability bit
+131072 / SPEC section 31 here; ext 68 / 262144 / section 32 there.

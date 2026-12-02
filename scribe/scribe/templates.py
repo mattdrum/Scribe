@@ -547,7 +547,7 @@ def build_pack():
                       "slots": _slots_of(t, ref_fields, ref_regions), "fields": ref_fields, "regions": ref_regions,
                       "layout": t["layout"], "boxes": boxes(t)})
     manifest = {
-        "format": "scribe-starter-pack", "pack_id": PACK_ID, "version": PACK_VERSION, "ext_id": TR.EXT_ID,
+        "format": "scribe-starter-pack", "id": 7, "pack_id": PACK_ID, "companions": [TR.SBTP_NAME], "version": PACK_VERSION, "ext_id": TR.EXT_ID,
         "capability_bit": TR.CAP_TPLREF,
         "roles": TH.ROLES, "role_slot0": TH.ROLE_SLOT0,
         "slots": {str(k): {"name": v[0], "type": v[1], "label": v[2], "example": v[3]} for k, v in SL.SLOTS.items()},
@@ -562,10 +562,8 @@ def build_pack():
 def manifest() -> dict:
     """The palette manifest the viewer/editor loads (templates, themes, blocks, slot registry): the committed
     ``spec/starter/starter-pack-v1.json`` when present, else built from the code."""
-    p = TR.PACK_DIR / TR.MANIFEST_NAME
-    if p.is_file():
-        return json.loads(p.read_text())
-    return build_pack()[0]
+    mfs = sorted(TR._find_dir().glob("starter-pack-v*.json"))
+    return json.loads(mfs[-1].read_text()) if mfs else build_pack()[0]
 
 
 def _main(argv):

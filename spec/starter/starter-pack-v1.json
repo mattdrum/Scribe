@@ -1,6 +1,10 @@
 {
  "format": "scribe-starter-pack",
+ "id": 7,
  "pack_id": 1,
+ "companions": [
+  "starter-pack-v1.sbtp"
+ ],
  "version": 1,
  "ext_id": 67,
  "capability_bit": 131072,

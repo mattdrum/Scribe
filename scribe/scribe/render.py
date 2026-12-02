@@ -283,6 +283,7 @@ class Interpreter:
                 self.exec_ops(t.ops, self.fresh_state(), fields=c.values)
         self.draw_equipment_chunks(doc)
         self.draw_lexicon_chunks(doc)
+        self.draw_form_chunks(doc)
         self.paint_attributions()
         notices = []
         for w in list(getattr(doc, "warnings", ()) or ()) + list(self.warnings):
@@ -375,6 +376,23 @@ class Interpreter:
             return
         self.begin(t)
         self.exec_ops(t.ops, self.fresh_state(), fields=f.values)
+    def draw_form_chunks(self, doc):
+        """Form records (x chunk, ext 68, SPEC 32.6): the receiver draws the form from its forms dictionary. The
+        filled values are always exposed as self.form_records (forms.Record) and self.form_lines."""
+        from . import forms as FM
+        self.form_records, self.form_lines = [], []
+        for c in doc:
+            if c.type != "x" or getattr(c, "ext_id", None) != FM.EXT_ID:
+                continue
+            rec = FM.from_chunk(c)
+            if rec is None:
+                self.warnings.append("Form record uses a form, field or code newer than this receiver's dictionaries: "
+                                     "skipped. Upgrade recommended.")
+                continue
+            self.form_records.append(rec)
+            self.form_lines += FM.lines(rec)
+            if rec.box and self.w:
+                FM.draw(self, rec)
 
     def draw_equipment_chunks(self, doc):
         """Equipment lists (x chunk, ext 65, SPEC 29): resolved with the receiver's own dictionary. With a box the

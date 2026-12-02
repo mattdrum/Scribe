@@ -70,6 +70,11 @@ does not include audio.
 | ![](ics213/thumb.png) [ics213](ics213/ics213.png) | 709 | 61091 | 639 | — | ICS-213 general message |
 | ![](ics205/thumb.png) [ics205](ics205/ics205.png) | 541 | 66319 | 759 | — | ICS-205 radio plan |
 | ![](ics214/thumb.png) [ics214](ics214/ics214.png) | 538 | 57563 | 632 | — | ICS-214 activity log |
+| ![](ics213_form/thumb.png) [ics213_form](ics213_form/ics213_form.png) | 258 | 71261 | 13012 | — | ICS-213 as a form record (ext 68): the same message, values only; the receiver draws the form |
+| ![](ics205_form/thumb.png) [ics205_form](ics205_form/ics205_form.png) | 298 | 87801 | 16480 | — | ICS-205 as a form record: six channel rows, frequencies typed |
+| ![](ics214_form/thumb.png) [ics214_form](ics214_form/ics214_form.png) | 240 | 60031 | 12065 | — | ICS-214 as a form record: six activity-log rows |
+| ![](skywarn_report/thumb.png) [skywarn_report](skywarn_report/skywarn_report.png) | 446 | 75829 | 38628 | — | SKYWARN report form on a map with NWS zone TNZ042 (places dictionary codes) |
+| ![](welfare_message/thumb.png) [welfare_message](welfare_message/welfare_message.png) | 137 | 49739 | 10057 | — | ARRL radiogram, WELFARE: Safe and Well and ARL texts from the phrase book |
 | ![](station_card/thumb.png) [station_card](station_card/station_card.png) | 546 | 71712 | 1029 | — | Station card with a 15-item equipment list (dictionary codes) and QSOs |
 | ![](fieldday_setup/thumb.png) [fieldday_setup](fieldday_setup/fieldday_setup.png) | 490 | 47888 | 905 | — | Field Day plan: three stations, each an equipment list from the dictionary |
 | ![](pota_spot/thumb.png) [pota_spot](pota_spot/pota_spot.png) | 160 | 14289 | 18465 | — | POTA spot: park pin on a map plus a lexicon-coded spot line (US-2942 as a 5-byte reference) |
@@ -128,7 +133,7 @@ does not include audio.
 | ![](mismatch_demo/thumb.png) [mismatch_demo](mismatch_demo/mismatch_demo.png) | 200 | 27261 | 2531 | — | Newer symbol-library version, still rendered |
 | ![](signed_message/thumb.png) [signed_message](signed_message/signed_message.png) | 289 | 21071 | 303 | — | Ed25519 over the picture, published demo key |
 
-66 samples. Byte counts are the `.sbrd` stream only. The map PNGs include receiver-side imagery that is not in those bytes, and the SVG+brotli column is the vectors alone.
+71 samples. Byte counts are the `.sbrd` stream only. The map PNGs include receiver-side imagery that is not in those bytes, and the SVG+brotli column is the vectors alone.
 
 ## Imagery credits
 

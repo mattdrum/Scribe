@@ -1100,9 +1100,13 @@ const CAPS: &[Caps] = &[
     Caps { name: "ext", bit: 2048, must: true },
     Caps { name: "schematic", bit: 4096, must: false },
     Caps { name: "dimensions", bit: 8192, must: false },
+    Caps { name: "refs", bit: 16384, must: false },
 ];
 
-const ALL_CAPS: u64 = (1 << 14) - 1;
+/// Bits 0..14 are assigned. Bits 14..29 are ignorable by position (SPEC 3.1.1), so a
+/// future advisory bit is not an "unknown capability" notice.
+const ALL_CAPS: u64 = (1 << 15) - 1;
+const IGNORABLE_CLASS: u64 = ((1 << 30) - 1) & !((1 << 14) - 1);
 
 pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
     let (form, body) = if data.first() == Some(&0x89) {
@@ -1155,7 +1159,7 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
             ));
         }
     }
-    let unknown = caps & !ALL_CAPS;
+    let unknown = caps & !ALL_CAPS & !IGNORABLE_CLASS;
     let _ = missing;
     if unknown != 0 {
         let msg = format!("unknown capability bits 0x{unknown:x}");

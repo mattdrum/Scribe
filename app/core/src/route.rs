@@ -63,10 +63,14 @@ fn clusters(parts: &[GPart], pins: &[(usize, usize)]) -> Vec<Vec<(usize, usize)>
 
 fn route_tree(parts: &[GPart], g: &mut Grid, net: usize, pins: &[(usize, usize)]) -> Vec<Vec<(i64, i64)>> {
     let mut pts: HashMap<(i64, i64), (usize, usize)> = HashMap::new();
+    let mut order = Vec::new();
     for &(i, j) in pins {
-        pts.entry(parts[i].pins[j].at).or_insert((i, j));
+        let at = parts[i].pins[j].at;
+        if let std::collections::hash_map::Entry::Vacant(e) = pts.entry(at) {
+            e.insert((i, j));
+            order.push(at);
+        }
     }
-    let order: Vec<(i64, i64)> = pts.keys().copied().collect();
     if order.len() < 2 {
         return vec![];
     }
@@ -259,7 +263,9 @@ fn astar(g: &Grid, net: usize, sources: &HashMap<(i64, i64), Option<usize>>, tar
     let mut best: HashMap<St, i64> = HashMap::new();
     let mut prev: HashMap<St, Option<St>> = HashMap::new();
     let mut seq = 0u64;
-    for (pt, fd) in sources {
+    let mut srcs: Vec<_> = sources.iter().collect();
+    srcs.sort_by_key(|(pt, fd)| (pt.0, pt.1, fd.unwrap_or(9)));
+    for (pt, fd) in srcs {
         let dirs: Vec<usize> = match fd {
             Some(d) => vec![*d],
             None => vec![0, 1, 2, 3],

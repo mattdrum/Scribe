@@ -1,0 +1,5948 @@
+{
+ "format": "scribe-starter-pack",
+ "pack_id": 1,
+ "version": 1,
+ "ext_id": 67,
+ "capability_bit": 131072,
+ "roles": [
+  "bg",
+  "paper",
+  "ink",
+  "muted",
+  "accent",
+  "accent2",
+  "head",
+  "headink",
+  "line",
+  "panel",
+  "hilite",
+  "shade"
+ ],
+ "role_slot0": 16,
+ "slots": {
+  "1": {
+   "name": "call",
+   "type": "str",
+   "label": "Call",
+   "example": "K4MBD"
+  },
+  "2": {
+   "name": "name",
+   "type": "str",
+   "label": "Name",
+   "example": "Matthew"
+  },
+  "3": {
+   "name": "qth",
+   "type": "str",
+   "label": "QTH",
+   "example": "Chuckey, TN"
+  },
+  "4": {
+   "name": "grid",
+   "type": "grid",
+   "label": "Grid",
+   "example": "EM86pe"
+  },
+  "5": {
+   "name": "date",
+   "type": "date",
+   "label": "Date",
+   "example": "2026-12-02"
+  },
+  "6": {
+   "name": "utc",
+   "type": "utc",
+   "label": "UTC",
+   "example": "1432"
+  },
+  "7": {
+   "name": "band",
+   "type": "band",
+   "label": "Band",
+   "example": "20 m"
+  },
+  "8": {
+   "name": "mode",
+   "type": "mode",
+   "label": "Mode",
+   "example": "FT8"
+  },
+  "9": {
+   "name": "rst_s",
+   "type": "rst",
+   "label": "RST sent",
+   "example": "599"
+  },
+  "10": {
+   "name": "rst_r",
+   "type": "rst",
+   "label": "RST rcvd",
+   "example": "579"
+  },
+  "11": {
+   "name": "freq",
+   "type": "freq",
+   "label": "Frequency MHz",
+   "example": "14.074"
+  },
+  "12": {
+   "name": "their_call",
+   "type": "str",
+   "label": "To radio",
+   "example": "W1AW"
+  },
+  "13": {
+   "name": "their_grid",
+   "type": "grid",
+   "label": "Their grid",
+   "example": "FN31pr"
+  },
+  "14": {
+   "name": "their_name",
+   "type": "str",
+   "label": "Their name",
+   "example": "Hiram"
+  },
+  "15": {
+   "name": "park_ref",
+   "type": "str",
+   "label": "Park",
+   "example": "K-4571"
+  },
+  "16": {
+   "name": "summit_ref",
+   "type": "str",
+   "label": "Summit",
+   "example": "W4T/SU-001"
+  },
+  "17": {
+   "name": "iota_ref",
+   "type": "str",
+   "label": "IOTA",
+   "example": "NA-067"
+  },
+  "18": {
+   "name": "satellite",
+   "type": "str",
+   "label": "Satellite",
+   "example": "AO-91"
+  },
+  "19": {
+   "name": "power_w",
+   "type": "uint",
+   "label": "Power W",
+   "example": "5"
+  },
+  "20": {
+   "name": "snr",
+   "type": "snr",
+   "label": "SNR dB",
+   "example": "-06"
+  },
+  "21": {
+   "name": "qsl_via",
+   "type": "str",
+   "label": "QSL via",
+   "example": "LoTW"
+  },
+  "22": {
+   "name": "greeting",
+   "type": "str",
+   "label": "Greeting",
+   "example": "Merry Christmas and 73"
+  },
+  "23": {
+   "name": "message",
+   "type": "str",
+   "label": "Message",
+   "example": "Tnx fer the QSO"
+  },
+  "24": {
+   "name": "event",
+   "type": "str",
+   "label": "Event",
+   "example": "Hamvention 2027"
+  },
+  "25": {
+   "name": "venue",
+   "type": "str",
+   "label": "Venue",
+   "example": "Dayton Arena"
+  },
+  "26": {
+   "name": "contest",
+   "type": "str",
+   "label": "Contest",
+   "example": "ARRL SS CW"
+  },
+  "27": {
+   "name": "exch_s",
+   "type": "str",
+   "label": "Exchange sent",
+   "example": "001 A 72 TN"
+  },
+  "28": {
+   "name": "exch_r",
+   "type": "str",
+   "label": "Exchange rcvd",
+   "example": "112 B 68 VA"
+  },
+  "29": {
+   "name": "dxcc",
+   "type": "str",
+   "label": "Country",
+   "example": "United States"
+  },
+  "30": {
+   "name": "operator",
+   "type": "str",
+   "label": "Operator",
+   "example": "K4MBD"
+  },
+  "31": {
+   "name": "year",
+   "type": "uint",
+   "label": "Year",
+   "example": "2026"
+  },
+  "32": {
+   "name": "rig_text",
+   "type": "str",
+   "label": "Rig",
+   "example": "IC-7300"
+  },
+  "33": {
+   "name": "ant_text",
+   "type": "str",
+   "label": "Antenna",
+   "example": "3-el Yagi"
+  },
+  "34": {
+   "name": "qsos",
+   "type": "qsos",
+   "label": "QSOs",
+   "example": ""
+  },
+  "35": {
+   "name": "max_el",
+   "type": "uint",
+   "label": "Max elevation",
+   "example": "62"
+  },
+  "36": {
+   "name": "sat_mode",
+   "type": "str",
+   "label": "Sat mode",
+   "example": "V/U FM"
+  },
+  "37": {
+   "name": "uplink",
+   "type": "freq",
+   "label": "Uplink MHz",
+   "example": "145.960"
+  },
+  "38": {
+   "name": "downlink",
+   "type": "freq",
+   "label": "Downlink MHz",
+   "example": "435.250"
+  },
+  "39": {
+   "name": "score",
+   "type": "uint",
+   "label": "Score",
+   "example": "184200"
+  },
+  "40": {
+   "name": "qso_num",
+   "type": "uint",
+   "label": "QSO number",
+   "example": "1"
+  },
+  "41": {
+   "name": "url",
+   "type": "str",
+   "label": "URL",
+   "example": "https://www.qrz.com/db/K4MBD"
+  },
+  "42": {
+   "name": "sota_pts",
+   "type": "uint",
+   "label": "SOTA points",
+   "example": "10"
+  },
+  "43": {
+   "name": "elev_m",
+   "type": "uint",
+   "label": "Elevation m",
+   "example": "1234"
+  },
+  "44": {
+   "name": "qsl_req",
+   "type": "qslreq",
+   "label": "QSL request",
+   "example": "TNX QSL"
+  },
+  "45": {
+   "name": "tagline",
+   "type": "str",
+   "label": "Tagline",
+   "example": "Chasing photons since 1999"
+  },
+  "46": {
+   "name": "club",
+   "type": "str",
+   "label": "Club",
+   "example": "Greene County ARC"
+  },
+  "47": {
+   "name": "heard",
+   "type": "str",
+   "label": "Heard",
+   "example": "W1AW"
+  },
+  "48": {
+   "name": "pass_utc",
+   "type": "utc",
+   "label": "Pass UTC",
+   "example": "1844"
+  }
+ },
+ "enums": {
+  "bands": [
+   "2200 m",
+   "630 m",
+   "160 m",
+   "80 m",
+   "60 m",
+   "40 m",
+   "30 m",
+   "20 m",
+   "17 m",
+   "15 m",
+   "12 m",
+   "10 m",
+   "6 m",
+   "4 m",
+   "2 m",
+   "1.25 m",
+   "70 cm",
+   "33 cm",
+   "23 cm",
+   "13 cm",
+   "9 cm",
+   "5 cm",
+   "3 cm",
+   "other"
+  ],
+  "modes": [
+   "",
+   "SSB",
+   "CW",
+   "FM",
+   "AM",
+   "FT8",
+   "FT4",
+   "RTTY",
+   "PSK31",
+   "JS8",
+   "VARA HF",
+   "VARA FM",
+   "Packet",
+   "APRS",
+   "DMR",
+   "D-STAR",
+   "C4FM",
+   "Olivia",
+   "SSTV",
+   "Hell",
+   "Q65",
+   "MSK144",
+   "JT65",
+   "WSPR",
+   "Meshtastic",
+   "LoRa",
+   "Winlink",
+   "Pactor",
+   "FreeDV",
+   "Digital",
+   "USB",
+   "LSB",
+   "Echolink",
+   "AllStar",
+   "ARDOP",
+   "Contestia"
+  ],
+  "qsl_req": [
+   "",
+   "PSE QSL",
+   "TNX QSL",
+   "QSL via bureau",
+   "QSL via LoTW",
+   "eQSL",
+   "QSL direct",
+   "QSL via M0OXO"
+  ]
+ },
+ "themes": [
+  {
+   "id": 1,
+   "key": "parchment",
+   "label": "Classic parchment",
+   "tags": [
+    "classic",
+    "light"
+   ],
+   "colors": {
+    "bg": "#e6d8b8",
+    "paper": "#f6edd6",
+    "ink": "#3a2a14",
+    "muted": "#7a6445",
+    "accent": "#8b2e1a",
+    "accent2": "#2f5d62",
+    "head": "#4a3520",
+    "headink": "#f6edd6",
+    "line": "#6b5233",
+    "panel": "#ecdfbd",
+    "hilite": "#c9972b",
+    "shade": "#3a2a14"
+   },
+   "fonts": {
+    "title": 6,
+    "head": 5,
+    "body": 5,
+    "mono": 5,
+    "script": 9
+   },
+   "weights": {
+    "title": 2.5,
+    "head": 1.5,
+    "body": 1,
+    "mono": 1,
+    "script": 1.5
+   },
+   "bg": "fibers",
+   "frame": "double",
+   "ornament": "flourish",
+   "accent": "ribbon"
+  },
+  {
+   "id": 2,
+   "key": "modern",
+   "label": "Modern flat",
+   "tags": [
+    "modern",
+    "light"
+   ],
+   "colors": {
+    "bg": "#e9edf2",
+    "paper": "#ffffff",
+    "ink": "#1b2733",
+    "muted": "#5b6d80",
+    "accent": "#1a5fd0",
+    "accent2": "#d93a3a",
+    "head": "#1a5fd0",
+    "headink": "#ffffff",
+    "line": "#cfd7e0",
+    "panel": "#f1f5f9",
+    "hilite": "#ffb703",
+    "shade": "#1b2733"
+   },
+   "fonts": {
+    "title": 1,
+    "head": 1,
+    "body": 0,
+    "mono": 0,
+    "script": 1
+   },
+   "weights": {
+    "title": 2.5,
+    "head": 1.8,
+    "body": 1,
+    "mono": 1,
+    "script": 1.2
+   },
+   "bg": "flat",
+   "frame": "thin",
+   "ornament": "none",
+   "accent": "tab"
+  },
+  {
+   "id": 3,
+   "key": "dark",
+   "label": "Dark",
+   "tags": [
+    "modern",
+    "dark"
+   ],
+   "colors": {
+    "bg": "#06090d",
+    "paper": "#111820",
+    "ink": "#e6edf3",
+    "muted": "#8b98a5",
+    "accent": "#58a6ff",
+    "accent2": "#f0883e",
+    "head": "#1d2a3b",
+    "headink": "#e6edf3",
+    "line": "#34404e",
+    "panel": "#182230",
+    "hilite": "#f2cc60",
+    "shade": "#000000"
+   },
+   "fonts": {
+    "title": 1,
+    "head": 1,
+    "body": 0,
+    "mono": 0,
+    "script": 1
+   },
+   "weights": {
+    "title": 2.5,
+    "head": 1.8,
+    "body": 1,
+    "mono": 1,
+    "script": 1.2
+   },
+   "bg": "gradient",
+   "frame": "rounded",
+   "ornament": "ticks",
+   "accent": "bar"
+  },
+  {
+   "id": 4,
+   "key": "contrast",
+   "label": "High contrast (accessible)",
+   "tags": [
+    "accessible",
+    "light"
+   ],
+   "colors": {
+    "bg": "#ffffff",
+    "paper": "#ffffff",
+    "ink": "#000000",
+    "muted": "#1a1a1a",
+    "accent": "#0033a0",
+    "accent2": "#8a0000",
+    "head": "#000000",
+    "headink": "#ffe600",
+    "line": "#000000",
+    "panel": "#ffffff",
+    "hilite": "#ffe600",
+    "shade": "#000000"
+   },
+   "fonts": {
+    "title": 3,
+    "head": 3,
+    "body": 2,
+    "mono": 2,
+    "script": 3
+   },
+   "weights": {
+    "title": 4,
+    "head": 3,
+    "body": 2,
+    "mono": 2,
+    "script": 3
+   },
+   "bg": "flat",
+   "frame": "thick",
+   "ornament": "none",
+   "accent": "bar"
+  },
+  {
+   "id": 5,
+   "key": "retro",
+   "label": "Retro 70s",
+   "tags": [
+    "retro",
+    "light"
+   ],
+   "colors": {
+    "bg": "#f0dcb8",
+    "paper": "#fbf1da",
+    "ink": "#3b2314",
+    "muted": "#7a4c2c",
+    "accent": "#b0380a",
+    "accent2": "#1f7a70",
+    "head": "#3b2314",
+    "headink": "#fbf1da",
+    "line": "#3b2314",
+    "panel": "#f3e2bd",
+    "hilite": "#e9a820",
+    "shade": "#3b2314"
+   },
+   "fonts": {
+    "title": 4,
+    "head": 4,
+    "body": 3,
+    "mono": 3,
+    "script": 11
+   },
+   "weights": {
+    "title": 3,
+    "head": 2,
+    "body": 1.2,
+    "mono": 1.2,
+    "script": 1.5
+   },
+   "bg": "dots",
+   "frame": "rounded",
+   "ornament": "stripes",
+   "accent": "stripe"
+  },
+  {
+   "id": 6,
+   "key": "tactical",
+   "label": "Military / tactical",
+   "tags": [
+    "tactical",
+    "dark"
+   ],
+   "colors": {
+    "bg": "#2b2f20",
+    "paper": "#d6d1b1",
+    "ink": "#1f2417",
+    "muted": "#4a4e34",
+    "accent": "#3f4f1a",
+    "accent2": "#8e3520",
+    "head": "#2f3623",
+    "headink": "#d6d1b1",
+    "line": "#2f3623",
+    "panel": "#c5c09e",
+    "hilite": "#c9a227",
+    "shade": "#1f2417"
+   },
+   "fonts": {
+    "title": 1,
+    "head": 1,
+    "body": 0,
+    "mono": 0,
+    "script": 1
+   },
+   "weights": {
+    "title": 3.2,
+    "head": 2.2,
+    "body": 1.3,
+    "mono": 1.3,
+    "script": 1.3
+   },
+   "bg": "hatch",
+   "frame": "corners",
+   "ornament": "chevrons",
+   "accent": "slash"
+  },
+  {
+   "id": 7,
+   "key": "nautical",
+   "label": "Nautical",
+   "tags": [
+    "nautical",
+    "light"
+   ],
+   "colors": {
+    "bg": "#0d2b45",
+    "paper": "#f4f0e6",
+    "ink": "#0d2b45",
+    "muted": "#4a6378",
+    "accent": "#c8102e",
+    "accent2": "#1d5c8c",
+    "head": "#0d2b45",
+    "headink": "#f4f0e6",
+    "line": "#0d2b45",
+    "panel": "#e4ebee",
+    "hilite": "#d4a017",
+    "shade": "#0d2b45"
+   },
+   "fonts": {
+    "title": 6,
+    "head": 5,
+    "body": 5,
+    "mono": 5,
+    "script": 9
+   },
+   "weights": {
+    "title": 2.5,
+    "head": 1.6,
+    "body": 1,
+    "mono": 1,
+    "script": 1.5
+   },
+   "bg": "waves",
+   "frame": "rope",
+   "ornament": "anchor",
+   "accent": "ribbon"
+  },
+  {
+   "id": 8,
+   "key": "christmas",
+   "label": "Holiday: Christmas",
+   "tags": [
+    "holiday",
+    "dark"
+   ],
+   "colors": {
+    "bg": "#0f3d2a",
+    "paper": "#fbf6ea",
+    "ink": "#1f2a22",
+    "muted": "#5d6b5f",
+    "accent": "#b3122b",
+    "accent2": "#1f6b3d",
+    "head": "#1f6b3d",
+    "headink": "#fbf6ea",
+    "line": "#b3122b",
+    "panel": "#f3ecd6",
+    "hilite": "#e0b43a",
+    "shade": "#1f2a22"
+   },
+   "fonts": {
+    "title": 6,
+    "head": 5,
+    "body": 5,
+    "mono": 5,
+    "script": 10
+   },
+   "weights": {
+    "title": 2.5,
+    "head": 1.6,
+    "body": 1,
+    "mono": 1,
+    "script": 1.5
+   },
+   "bg": "snow",
+   "frame": "lights",
+   "ornament": "stars",
+   "accent": "ribbon"
+  },
+  {
+   "id": 9,
+   "key": "winter",
+   "label": "Holiday: winter ice",
+   "tags": [
+    "holiday",
+    "light"
+   ],
+   "colors": {
+    "bg": "#cfe2f3",
+    "paper": "#f7fbff",
+    "ink": "#16324f",
+    "muted": "#4f6a85",
+    "accent": "#2a5fa8",
+    "accent2": "#4f7fb0",
+    "head": "#16324f",
+    "headink": "#f7fbff",
+    "line": "#3d7cc9",
+    "panel": "#e5f0fa",
+    "hilite": "#b8c2cf",
+    "shade": "#16324f"
+   },
+   "fonts": {
+    "title": 1,
+    "head": 1,
+    "body": 0,
+    "mono": 0,
+    "script": 9
+   },
+   "weights": {
+    "title": 2.2,
+    "head": 1.6,
+    "body": 1,
+    "mono": 1,
+    "script": 1.2
+   },
+   "bg": "snow",
+   "frame": "double",
+   "ornament": "snow",
+   "accent": "bar"
+  },
+  {
+   "id": 10,
+   "key": "mono",
+   "label": "Minimal mono",
+   "tags": [
+    "minimal",
+    "light"
+   ],
+   "colors": {
+    "bg": "#ffffff",
+    "paper": "#ffffff",
+    "ink": "#111111",
+    "muted": "#6b6b6b",
+    "accent": "#111111",
+    "accent2": "#777777",
+    "head": "#ffffff",
+    "headink": "#111111",
+    "line": "#111111",
+    "panel": "#f6f6f6",
+    "hilite": "#111111",
+    "shade": "#111111"
+   },
+   "fonts": {
+    "title": 0,
+    "head": 0,
+    "body": 0,
+    "mono": 0,
+    "script": 0
+   },
+   "weights": {
+    "title": 1.5,
+    "head": 1.2,
+    "body": 1,
+    "mono": 1,
+    "script": 1
+   },
+   "bg": "flat",
+   "frame": "none",
+   "ornament": "none",
+   "accent": "underline"
+  },
+  {
+   "id": 11,
+   "key": "print",
+   "label": "Print-friendly B&W",
+   "tags": [
+    "print",
+    "light"
+   ],
+   "colors": {
+    "bg": "#ffffff",
+    "paper": "#ffffff",
+    "ink": "#000000",
+    "muted": "#3c3c3c",
+    "accent": "#000000",
+    "accent2": "#3c3c3c",
+    "head": "#ffffff",
+    "headink": "#000000",
+    "line": "#000000",
+    "panel": "#ffffff",
+    "hilite": "#000000",
+    "shade": "#000000"
+   },
+   "fonts": {
+    "title": 2,
+    "head": 2,
+    "body": 2,
+    "mono": 2,
+    "script": 9
+   },
+   "weights": {
+    "title": 1.8,
+    "head": 1.4,
+    "body": 1,
+    "mono": 1,
+    "script": 1.2
+   },
+   "bg": "flat",
+   "frame": "single",
+   "ornament": "none",
+   "accent": "outline"
+  },
+  {
+   "id": 12,
+   "key": "blueprint",
+   "label": "Blueprint",
+   "tags": [
+    "technical",
+    "dark"
+   ],
+   "colors": {
+    "bg": "#082a52",
+    "paper": "#0f4a8c",
+    "ink": "#e8f1ff",
+    "muted": "#9bbde6",
+    "accent": "#ffe066",
+    "accent2": "#7fd1ff",
+    "head": "#082a52",
+    "headink": "#e8f1ff",
+    "line": "#cfe3ff",
+    "panel": "#14599f",
+    "hilite": "#ffe066",
+    "shade": "#082a52"
+   },
+   "fonts": {
+    "title": 1,
+    "head": 1,
+    "body": 0,
+    "mono": 0,
+    "script": 1
+   },
+   "weights": {
+    "title": 2.2,
+    "head": 1.6,
+    "body": 1,
+    "mono": 1,
+    "script": 1.2
+   },
+   "bg": "grid",
+   "frame": "corners",
+   "ornament": "ticks",
+   "accent": "bar"
+  },
+  {
+   "id": 13,
+   "key": "sunset",
+   "label": "Sunset gradient",
+   "tags": [
+    "modern",
+    "dark"
+   ],
+   "colors": {
+    "bg": "#1b0b3a",
+    "paper": "#3b1a6e",
+    "ink": "#fff4e6",
+    "muted": "#ffd9b8",
+    "accent": "#ffd166",
+    "accent2": "#ff7e5f",
+    "head": "#1b0b3a",
+    "headink": "#ffd166",
+    "line": "#ff9a6a",
+    "panel": "#4c2486",
+    "hilite": "#ffd166",
+    "shade": "#000000"
+   },
+   "fonts": {
+    "title": 1,
+    "head": 1,
+    "body": 0,
+    "mono": 0,
+    "script": 9
+   },
+   "weights": {
+    "title": 2.5,
+    "head": 1.8,
+    "body": 1,
+    "mono": 1,
+    "script": 1.3
+   },
+   "bg": "gradient",
+   "frame": "rounded",
+   "ornament": "stars",
+   "accent": "slash"
+  },
+  {
+   "id": 14,
+   "key": "park",
+   "label": "Park / field",
+   "tags": [
+    "outdoor",
+    "light"
+   ],
+   "colors": {
+    "bg": "#d6e2c6",
+    "paper": "#f8f6ec",
+    "ink": "#23361d",
+    "muted": "#5f6f52",
+    "accent": "#2d6a32",
+    "accent2": "#b5651d",
+    "head": "#2d6a32",
+    "headink": "#f8f6ec",
+    "line": "#4b6b3a",
+    "panel": "#e9eddc",
+    "hilite": "#c8a24a",
+    "shade": "#23361d"
+   },
+   "fonts": {
+    "title": 5,
+    "head": 4,
+    "body": 3,
+    "mono": 3,
+    "script": 9
+   },
+   "weights": {
+    "title": 2.5,
+    "head": 1.6,
+    "body": 1,
+    "mono": 1,
+    "script": 1.4
+   },
+   "bg": "contour",
+   "frame": "stitched",
+   "ornament": "pines",
+   "accent": "tab"
+  }
+ ],
+ "templates": [
+  {
+   "id": 1,
+   "key": "classic-l",
+   "label": "Classic QSL (landscape)",
+   "desc": "Header, map with grid pin and path, to-radio, RST, QSO line, equipment, greeting, QR.",
+   "family": "classic",
+   "orientation": "landscape",
+   "size": [
+    640,
+    408
+   ],
+   "default_theme": 1,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "date",
+    "utc",
+    "band",
+    "mode",
+    "rst_s",
+    "rst_r",
+    "their_call",
+    "their_grid",
+    "their_name",
+    "greeting",
+    "rig_text",
+    "ant_text",
+    "url",
+    "equip"
+   ],
+   "fields": [
+    "{call}",
+    "{name}",
+    "{qth}",
+    "{grid}",
+    "{their_call}",
+    "{their_name}",
+    "{rst_s}",
+    "{rst_r}",
+    "{date}",
+    "{utc}",
+    "{band}",
+    "{mode}",
+    "Rig: {rig_text}",
+    "Ant: {ant_text}",
+    "{greeting|73 and best wishes}"
+   ],
+   "regions": {
+    "map": [
+     24,
+     88,
+     366,
+     182
+    ],
+    "equip": [
+     30,
+     336,
+     280,
+     38
+    ],
+    "qr": [
+     562,
+     322,
+     54,
+     54
+    ]
+   },
+   "layout": {
+    "col": [
+     [
+      60,
+      {
+       "b": "header",
+       "p": {}
+      }
+     ],
+     [
+      "1fr",
+      {
+       "row": [
+        [
+         "5fr",
+         {
+          "b": "map_pin",
+          "p": {}
+         }
+        ],
+        [
+         "3fr",
+         {
+          "col": [
+           [
+            "1fr",
+            {
+             "b": "to_radio",
+             "p": {}
+            }
+           ],
+           [
+            50,
+            {
+             "b": "signal_report",
+             "p": {}
+            }
+           ]
+          ],
+          "gap": 6
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      40,
+      {
+       "b": "qso_table",
+       "p": {
+        "rows": 1,
+        "src": "slot"
+       }
+      }
+     ],
+     [
+      54,
+      {
+       "row": [
+        [
+         "5fr",
+         {
+          "b": "equip_block",
+          "p": {}
+         }
+        ],
+        [
+         "4fr",
+         {
+          "b": "greeting",
+          "p": {}
+         }
+        ],
+        [
+         54,
+         {
+          "b": "qr",
+          "p": {}
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 2,
+   "key": "classic-p",
+   "label": "Classic QSL (portrait)",
+   "desc": "Portrait classic: header, big map, RST, QSO line, equipment, station.",
+   "family": "classic",
+   "orientation": "portrait",
+   "size": [
+    408,
+    640
+   ],
+   "default_theme": 1,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "date",
+    "utc",
+    "band",
+    "mode",
+    "rst_s",
+    "rst_r",
+    "their_call",
+    "their_grid",
+    "their_name",
+    "power_w",
+    "greeting",
+    "operator",
+    "rig_text",
+    "ant_text",
+    "url",
+    "equip"
+   ],
+   "fields": [
+    "{call}",
+    "{name}{? - {qth}?}{? - {grid}?}",
+    "{their_call}",
+    "{their_name}",
+    "{rst_s}",
+    "{rst_r}",
+    "{date}",
+    "{utc}",
+    "{band}",
+    "{mode}",
+    "Rig: {rig_text}",
+    "Ant: {ant_text}",
+    "{greeting|73 and best wishes}",
+    "{qth}",
+    "{grid}",
+    "{power_w} W",
+    "{operator}"
+   ],
+   "regions": {
+    "map": [
+     24,
+     112,
+     360,
+     178
+    ],
+    "equip": [
+     30,
+     428,
+     348,
+     62
+    ],
+    "qr": [
+     324,
+     548,
+     60,
+     60
+    ]
+   },
+   "layout": {
+    "col": [
+     [
+      84,
+      {
+       "b": "header",
+       "p": {
+        "variant": "center"
+       }
+      }
+     ],
+     [
+      "1fr",
+      {
+       "b": "map_pin",
+       "p": {}
+      }
+     ],
+     [
+      66,
+      {
+       "row": [
+        [
+         "1fr",
+         {
+          "b": "to_radio",
+          "p": {}
+         }
+        ],
+        [
+         "1fr",
+         {
+          "b": "signal_report",
+          "p": {}
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      40,
+      {
+       "b": "qso_table",
+       "p": {
+        "rows": 1,
+        "src": "slot"
+       }
+      }
+     ],
+     [
+      78,
+      {
+       "b": "equip_block",
+       "p": {
+        "lines": 4
+       }
+      }
+     ],
+     [
+      44,
+      {
+       "b": "greeting",
+       "p": {}
+      }
+     ],
+     [
+      60,
+      {
+       "row": [
+        [
+         "1fr",
+         {
+          "b": "station_info",
+          "p": {}
+         }
+        ],
+        [
+         60,
+         {
+          "b": "qr",
+          "p": {}
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 3,
+   "key": "classic-l-multi",
+   "label": "Classic QSL, several QSOs (landscape)",
+   "desc": "Classic with a four-row QSO table.",
+   "family": "classic",
+   "orientation": "landscape",
+   "size": [
+    640,
+    408
+   ],
+   "default_theme": 1,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "date",
+    "rst_s",
+    "rst_r",
+    "their_call",
+    "their_grid",
+    "their_name",
+    "greeting",
+    "rig_text",
+    "ant_text",
+    "qsos",
+    "url",
+    "equip"
+   ],
+   "fields": [
+    "{call}",
+    "{name}",
+    "{qth}",
+    "{grid}",
+    "{their_call}",
+    "{their_name}",
+    "{rst_s}",
+    "{rst_r}",
+    "{q1.call}",
+    "{date}",
+    "{q1.utc}",
+    "{q1.band}",
+    "{q1.mode}",
+    "{q1.rst}",
+    "{q2.call}",
+    "{q2.utc}",
+    "{q2.band}",
+    "{q2.mode}",
+    "{q2.rst}",
+    "{q3.call}",
+    "{q3.utc}",
+    "{q3.band}",
+    "{q3.mode}",
+    "{q3.rst}",
+    "{q4.call}",
+    "{q4.utc}",
+    "{q4.band}",
+    "{q4.mode}",
+    "{q4.rst}",
+    "Rig: {rig_text}",
+    "Ant: {ant_text}",
+    "{greeting|73 and best wishes}"
+   ],
+   "regions": {
+    "map": [
+     24,
+     88,
+     366,
+     122
+    ],
+    "equip": [
+     30,
+     336,
+     280,
+     38
+    ],
+    "qr": [
+     562,
+     322,
+     54,
+     54
+    ]
+   },
+   "layout": {
+    "col": [
+     [
+      60,
+      {
+       "b": "header",
+       "p": {}
+      }
+     ],
+     [
+      "1fr",
+      {
+       "row": [
+        [
+         "5fr",
+         {
+          "b": "map_pin",
+          "p": {}
+         }
+        ],
+        [
+         "3fr",
+         {
+          "col": [
+           [
+            "1fr",
+            {
+             "b": "to_radio",
+             "p": {}
+            }
+           ],
+           [
+            50,
+            {
+             "b": "signal_report",
+             "p": {}
+            }
+           ]
+          ],
+          "gap": 6
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      100,
+      {
+       "b": "qso_table",
+       "p": {
+        "rows": 4,
+        "src": "list"
+       }
+      }
+     ],
+     [
+      54,
+      {
+       "row": [
+        [
+         "5fr",
+         {
+          "b": "equip_block",
+          "p": {}
+         }
+        ],
+        [
+         "4fr",
+         {
+          "b": "greeting",
+          "p": {}
+         }
+        ],
+        [
+         54,
+         {
+          "b": "qr",
+          "p": {}
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 4,
+   "key": "classic-l-nomap",
+   "label": "Classic QSL, no map (landscape)",
+   "desc": "Classic without the map: a lean card.",
+   "family": "classic",
+   "orientation": "landscape",
+   "size": [
+    640,
+    408
+   ],
+   "default_theme": 1,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "date",
+    "utc",
+    "band",
+    "mode",
+    "rst_s",
+    "rst_r",
+    "their_call",
+    "their_name",
+    "greeting",
+    "dxcc",
+    "rig_text",
+    "ant_text",
+    "url",
+    "equip"
+   ],
+   "fields": [
+    "{call}",
+    "{name}",
+    "{qth}",
+    "{grid}",
+    "{their_call}",
+    "{their_name}",
+    "{rst_s}",
+    "{rst_r}",
+    "{dxcc}",
+    "{date}",
+    "{utc}",
+    "{band}",
+    "{mode}",
+    "Rig: {rig_text}",
+    "Ant: {ant_text}",
+    "{greeting|73 and best wishes}"
+   ],
+   "regions": {
+    "equip": [
+     30,
+     336,
+     280,
+     38
+    ],
+    "qr": [
+     562,
+     322,
+     54,
+     54
+    ]
+   },
+   "layout": {
+    "col": [
+     [
+      60,
+      {
+       "b": "header",
+       "p": {}
+      }
+     ],
+     [
+      "1fr",
+      {
+       "row": [
+        [
+         "1fr",
+         {
+          "b": "to_radio",
+          "p": {}
+         }
+        ],
+        [
+         180,
+         {
+          "b": "signal_report",
+          "p": {}
+         }
+        ],
+        [
+         72,
+         {
+          "b": "badge",
+          "p": {
+           "kind": "dx"
+          }
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      40,
+      {
+       "b": "qso_table",
+       "p": {
+        "rows": 1,
+        "src": "slot"
+       }
+      }
+     ],
+     [
+      54,
+      {
+       "row": [
+        [
+         "5fr",
+         {
+          "b": "equip_block",
+          "p": {}
+         }
+        ],
+        [
+         "4fr",
+         {
+          "b": "greeting",
+          "p": {}
+         }
+        ],
+        [
+         54,
+         {
+          "b": "qr",
+          "p": {}
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 5,
+   "key": "minimal-l",
+   "label": "Minimal QSL (landscape)",
+   "desc": "Call, one QSO line and a greeting; almost nothing else.",
+   "family": "minimal",
+   "orientation": "landscape",
+   "size": [
+    640,
+    408
+   ],
+   "default_theme": 2,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "date",
+    "utc",
+    "band",
+    "mode",
+    "rst_s",
+    "rst_r",
+    "their_call",
+    "their_name",
+    "greeting"
+   ],
+   "fields": [
+    "{call}",
+    "{name}{? - {qth}?}{? - {grid}?}",
+    "{their_call}",
+    "{their_name}",
+    "{rst_s}",
+    "{rst_r}",
+    "{date}",
+    "{utc}",
+    "{band}",
+    "{mode}",
+    "{greeting|73 and best wishes}"
+   ],
+   "regions": {},
+   "layout": {
+    "col": [
+     [
+      78,
+      {
+       "b": "header",
+       "p": {
+        "variant": "center"
+       }
+      }
+     ],
+     [
+      10,
+      {
+       "b": "separator",
+       "p": {
+        "style": "line"
+       }
+      }
+     ],
+     [
+      "1fr",
+      {
+       "row": [
+        [
+         "1fr",
+         {
+          "b": "to_radio",
+          "p": {}
+         }
+        ],
+        [
+         200,
+         {
+          "b": "signal_report",
+          "p": {}
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      40,
+      {
+       "b": "qso_table",
+       "p": {
+        "rows": 1,
+        "src": "slot"
+       }
+      }
+     ],
+     [
+      44,
+      {
+       "b": "greeting",
+       "p": {}
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 6,
+   "key": "minimal-p",
+   "label": "Minimal QSL (portrait)",
+   "desc": "Portrait minimal.",
+   "family": "minimal",
+   "orientation": "portrait",
+   "size": [
+    408,
+    640
+   ],
+   "default_theme": 2,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "date",
+    "utc",
+    "band",
+    "mode",
+    "rst_s",
+    "rst_r",
+    "their_call",
+    "their_name",
+    "greeting"
+   ],
+   "fields": [
+    "{call}",
+    "{name}{? - {qth}?}{? - {grid}?}",
+    "{their_call}",
+    "{their_name}",
+    "{rst_s}",
+    "{rst_r}",
+    "{greeting|73 and best wishes}",
+    "{date}",
+    "{utc}",
+    "{band}",
+    "{mode}",
+    "{qth}{? - {grid}?}"
+   ],
+   "regions": {},
+   "layout": {
+    "col": [
+     [
+      90,
+      {
+       "b": "header",
+       "p": {
+        "variant": "center"
+       }
+      }
+     ],
+     [
+      10,
+      {
+       "b": "separator",
+       "p": {
+        "style": "dots"
+       }
+      }
+     ],
+     [
+      70,
+      {
+       "b": "to_radio",
+       "p": {}
+      }
+     ],
+     [
+      56,
+      {
+       "b": "signal_report",
+       "p": {}
+      }
+     ],
+     [
+      "1fr",
+      {
+       "b": "greeting",
+       "p": {}
+      }
+     ],
+     [
+      40,
+      {
+       "b": "qso_table",
+       "p": {
+        "rows": 1,
+        "src": "slot"
+       }
+      }
+     ],
+     [
+      30,
+      {
+       "b": "text_line",
+       "p": {
+        "fmt": "{qth}{? - {grid}?}",
+        "align": "c",
+        "size": 10
+       }
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 7,
+   "key": "contest-l",
+   "label": "Contest log card (landscape)",
+   "desc": "Six-QSO log with exchange and score.",
+   "family": "contest",
+   "orientation": "landscape",
+   "size": [
+    640,
+    408
+   ],
+   "default_theme": 3,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "date",
+    "greeting",
+    "contest",
+    "exch_s",
+    "rig_text",
+    "ant_text",
+    "qsos",
+    "score",
+    "url",
+    "equip"
+   ],
+   "fields": [
+    "{call}",
+    "{name}",
+    "{qth}",
+    "{grid}",
+    "{contest|CONTEST QSO LOG}",
+    "{exch_s}",
+    "{score}",
+    "{date}",
+    "{q1.call}",
+    "{q1.utc}",
+    "{q1.band}",
+    "{q1.mode}",
+    "{q1.rst}",
+    "{q2.call}",
+    "{q2.utc}",
+    "{q2.band}",
+    "{q2.mode}",
+    "{q2.rst}",
+    "{q3.call}",
+    "{q3.utc}",
+    "{q3.band}",
+    "{q3.mode}",
+    "{q3.rst}",
+    "{q4.call}",
+    "{q4.utc}",
+    "{q4.band}",
+    "{q4.mode}",
+    "{q4.rst}",
+    "{q5.call}",
+    "{q5.utc}",
+    "{q5.band}",
+    "{q5.mode}",
+    "{q5.rst}",
+    "{q6.call}",
+    "{q6.utc}",
+    "{q6.band}",
+    "{q6.mode}",
+    "{q6.rst}",
+    "Rig: {rig_text}",
+    "Ant: {ant_text}",
+    "{greeting|73 and best wishes}"
+   ],
+   "regions": {
+    "equip": [
+     30,
+     322,
+     291,
+     52
+    ],
+    "qr": [
+     566,
+     308,
+     50,
+     50
+    ]
+   },
+   "layout": {
+    "col": [
+     [
+      52,
+      {
+       "b": "header",
+       "p": {}
+      }
+     ],
+     [
+      24,
+      {
+       "b": "banner",
+       "p": {
+        "text": "{contest|CONTEST QSO LOG}"
+       }
+      }
+     ],
+     [
+      46,
+      {
+       "row": [
+        [
+         "1fr",
+         {
+          "b": "kv",
+          "p": {
+           "label": "OUR EXCHANGE",
+           "fmt": "{exch_s}"
+          }
+         }
+        ],
+        [
+         "1fr",
+         {
+          "b": "kv",
+          "p": {
+           "label": "SCORE",
+           "fmt": "{score}"
+          }
+         }
+        ],
+        [
+         "1fr",
+         {
+          "b": "kv",
+          "p": {
+           "label": "DATE",
+           "fmt": "{date}"
+          }
+         }
+        ],
+        [
+         46,
+         {
+          "b": "icon",
+          "p": {
+           "name": "trophy"
+          }
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      140,
+      {
+       "b": "qso_table",
+       "p": {
+        "rows": 6,
+        "src": "list"
+       }
+      }
+     ],
+     [
+      "1fr",
+      {
+       "row": [
+        [
+         "4fr",
+         {
+          "b": "equip_block",
+          "p": {}
+         }
+        ],
+        [
+         "3fr",
+         {
+          "b": "greeting",
+          "p": {}
+         }
+        ],
+        [
+         50,
+         {
+          "b": "qr",
+          "p": {}
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 8,
+   "key": "contest-p",
+   "label": "Contest log card (portrait)",
+   "desc": "Seven-QSO log, portrait.",
+   "family": "contest",
+   "orientation": "portrait",
+   "size": [
+    408,
+    640
+   ],
+   "default_theme": 3,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "date",
+    "greeting",
+    "contest",
+    "exch_s",
+    "rig_text",
+    "ant_text",
+    "qsos",
+    "score",
+    "equip"
+   ],
+   "fields": [
+    "{call}",
+    "{name}{? - {qth}?}{? - {grid}?}",
+    "{contest|CONTEST QSO LOG}",
+    "{exch_s}",
+    "{score}",
+    "{q1.call}",
+    "{date}",
+    "{q1.utc}",
+    "{q1.band}",
+    "{q1.mode}",
+    "{q1.rst}",
+    "{q2.call}",
+    "{q2.utc}",
+    "{q2.band}",
+    "{q2.mode}",
+    "{q2.rst}",
+    "{q3.call}",
+    "{q3.utc}",
+    "{q3.band}",
+    "{q3.mode}",
+    "{q3.rst}",
+    "{q4.call}",
+    "{q4.utc}",
+    "{q4.band}",
+    "{q4.mode}",
+    "{q4.rst}",
+    "{q5.call}",
+    "{q5.utc}",
+    "{q5.band}",
+    "{q5.mode}",
+    "{q5.rst}",
+    "{q6.call}",
+    "{q6.utc}",
+    "{q6.band}",
+    "{q6.mode}",
+    "{q6.rst}",
+    "{q7.call}",
+    "{q7.utc}",
+    "{q7.band}",
+    "{q7.mode}",
+    "{q7.rst}",
+    "Rig: {rig_text}",
+    "Ant: {ant_text}",
+    "{greeting|73 and best wishes}"
+   ],
+   "regions": {
+    "equip": [
+     30,
+     356,
+     348,
+     204
+    ]
+   },
+   "layout": {
+    "col": [
+     [
+      70,
+      {
+       "b": "header",
+       "p": {
+        "variant": "center"
+       }
+      }
+     ],
+     [
+      24,
+      {
+       "b": "banner",
+       "p": {
+        "text": "{contest|CONTEST QSO LOG}"
+       }
+      }
+     ],
+     [
+      42,
+      {
+       "row": [
+        [
+         "1fr",
+         {
+          "b": "kv",
+          "p": {
+           "label": "OUR EXCHANGE",
+           "fmt": "{exch_s}"
+          }
+         }
+        ],
+        [
+         "1fr",
+         {
+          "b": "kv",
+          "p": {
+           "label": "SCORE",
+           "fmt": "{score}"
+          }
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      160,
+      {
+       "b": "qso_table",
+       "p": {
+        "rows": 7,
+        "src": "list"
+       }
+      }
+     ],
+     [
+      "1fr",
+      {
+       "b": "equip_block",
+       "p": {}
+      }
+     ],
+     [
+      40,
+      {
+       "b": "greeting",
+       "p": {}
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 9,
+   "key": "pota-l",
+   "label": "POTA activation (landscape)",
+   "desc": "Park badge and reference, map, RST, QSO line.",
+   "family": "pota",
+   "orientation": "landscape",
+   "size": [
+    640,
+    408
+   ],
+   "default_theme": 14,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "date",
+    "utc",
+    "band",
+    "mode",
+    "rst_s",
+    "rst_r",
+    "their_call",
+    "their_grid",
+    "their_name",
+    "park_ref",
+    "greeting",
+    "venue",
+    "rig_text",
+    "ant_text",
+    "url",
+    "equip"
+   ],
+   "fields": [
+    "{call}",
+    "{name}",
+    "{qth}",
+    "{grid}",
+    "{park_ref}",
+    "{their_call}",
+    "{their_name}",
+    "{rst_s}",
+    "{rst_r}",
+    "{date}",
+    "{utc}",
+    "{band}",
+    "{mode}",
+    "Rig: {rig_text}",
+    "Ant: {ant_text}",
+    "{venue}",
+    "{greeting|73 and best wishes}"
+   ],
+   "regions": {
+    "map": [
+     116,
+     112,
+     282,
+     162
+    ],
+    "equip": [
+     30,
+     340,
+     253,
+     34
+    ],
+    "qr": [
+     566,
+     326,
+     50,
+     50
+    ]
+   },
+   "layout": {
+    "col": [
+     [
+      56,
+      {
+       "b": "header",
+       "p": {}
+      }
+     ],
+     [
+      22,
+      {
+       "b": "banner",
+       "p": {
+        "text": "POTA ACTIVATION"
+       }
+      }
+     ],
+     [
+      "1fr",
+      {
+       "row": [
+        [
+         86,
+         {
+          "b": "badge",
+          "p": {
+           "kind": "pota"
+          }
+         }
+        ],
+        [
+         "4fr",
+         {
+          "b": "map_pin",
+          "p": {}
+         }
+        ],
+        [
+         "3fr",
+         {
+          "col": [
+           [
+            "1fr",
+            {
+             "b": "to_radio",
+             "p": {}
+            }
+           ],
+           [
+            50,
+            {
+             "b": "signal_report",
+             "p": {}
+            }
+           ]
+          ],
+          "gap": 6
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      40,
+      {
+       "b": "qso_table",
+       "p": {
+        "rows": 1,
+        "src": "slot"
+       }
+      }
+     ],
+     [
+      50,
+      {
+       "row": [
+        [
+         "4fr",
+         {
+          "b": "equip_block",
+          "p": {}
+         }
+        ],
+        [
+         "4fr",
+         {
+          "col": [
+           [
+            18,
+            {
+             "b": "text_line",
+             "p": {
+              "fmt": "{venue}",
+              "style": "head",
+              "size": 10,
+              "color": "accent"
+             }
+            }
+           ],
+           [
+            "1fr",
+            {
+             "b": "greeting",
+             "p": {}
+            }
+           ]
+          ],
+          "gap": 6
+         }
+        ],
+        [
+         50,
+         {
+          "b": "qr",
+          "p": {}
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 10,
+   "key": "pota-p",
+   "label": "POTA activation (portrait)",
+   "desc": "Portrait POTA card.",
+   "family": "pota",
+   "orientation": "portrait",
+   "size": [
+    408,
+    640
+   ],
+   "default_theme": 14,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "date",
+    "utc",
+    "band",
+    "mode",
+    "rst_s",
+    "rst_r",
+    "their_call",
+    "their_grid",
+    "their_name",
+    "park_ref",
+    "greeting",
+    "venue",
+    "rig_text",
+    "ant_text",
+    "equip"
+   ],
+   "fields": [
+    "{call}",
+    "{name}{? - {qth}?}{? - {grid}?}",
+    "{park_ref}",
+    "{venue}",
+    "{their_call}",
+    "{their_name}",
+    "{rst_s}",
+    "{rst_r}",
+    "{date}",
+    "{utc}",
+    "{band}",
+    "{mode}",
+    "Rig: {rig_text}",
+    "Ant: {ant_text}",
+    "{greeting|73 and best wishes}"
+   ],
+   "regions": {
+    "map": [
+     24,
+     236,
+     360,
+     156
+    ],
+    "equip": [
+     30,
+     514,
+     348,
+     50
+    ]
+   },
+   "layout": {
+    "col": [
+     [
+      78,
+      {
+       "b": "header",
+       "p": {
+        "variant": "center"
+       }
+      }
+     ],
+     [
+      22,
+      {
+       "b": "banner",
+       "p": {
+        "text": "POTA ACTIVATION"
+       }
+      }
+     ],
+     [
+      96,
+      {
+       "row": [
+        [
+         76,
+         {
+          "b": "badge",
+          "p": {
+           "kind": "pota"
+          }
+         }
+        ],
+        [
+         "1fr",
+         {
+          "col": [
+           [
+            20,
+            {
+             "b": "text_line",
+             "p": {
+              "fmt": "{venue}",
+              "style": "head",
+              "size": 11,
+              "color": "accent"
+             }
+            }
+           ],
+           [
+            "1fr",
+            {
+             "b": "to_radio",
+             "p": {}
+            }
+           ]
+          ],
+          "gap": 6
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      "1fr",
+      {
+       "b": "map_pin",
+       "p": {}
+      }
+     ],
+     [
+      50,
+      {
+       "b": "signal_report",
+       "p": {}
+      }
+     ],
+     [
+      40,
+      {
+       "b": "qso_table",
+       "p": {
+        "rows": 1,
+        "src": "slot"
+       }
+      }
+     ],
+     [
+      66,
+      {
+       "b": "equip_block",
+       "p": {}
+      }
+     ],
+     [
+      36,
+      {
+       "b": "greeting",
+       "p": {}
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 11,
+   "key": "pota-l-multi",
+   "label": "POTA activation, several QSOs (landscape)",
+   "desc": "POTA with a four-row table.",
+   "family": "pota",
+   "orientation": "landscape",
+   "size": [
+    640,
+    408
+   ],
+   "default_theme": 14,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "date",
+    "rst_s",
+    "rst_r",
+    "their_call",
+    "their_grid",
+    "their_name",
+    "park_ref",
+    "greeting",
+    "venue",
+    "rig_text",
+    "ant_text",
+    "qsos",
+    "url",
+    "equip"
+   ],
+   "fields": [
+    "{call}",
+    "{name}",
+    "{qth}",
+    "{grid}",
+    "{park_ref}",
+    "{their_call}",
+    "{their_name}",
+    "{rst_s}",
+    "{rst_r}",
+    "{q1.call}",
+    "{date}",
+    "{q1.utc}",
+    "{q1.band}",
+    "{q1.mode}",
+    "{q1.rst}",
+    "{q2.call}",
+    "{q2.utc}",
+    "{q2.band}",
+    "{q2.mode}",
+    "{q2.rst}",
+    "{q3.call}",
+    "{q3.utc}",
+    "{q3.band}",
+    "{q3.mode}",
+    "{q3.rst}",
+    "{q4.call}",
+    "{q4.utc}",
+    "{q4.band}",
+    "{q4.mode}",
+    "{q4.rst}",
+    "Rig: {rig_text}",
+    "Ant: {ant_text}",
+    "{venue}",
+    "{greeting|73 and best wishes}"
+   ],
+   "regions": {
+    "map": [
+     116,
+     112,
+     282,
+     102
+    ],
+    "equip": [
+     30,
+     340,
+     253,
+     34
+    ],
+    "qr": [
+     566,
+     326,
+     50,
+     50
+    ]
+   },
+   "layout": {
+    "col": [
+     [
+      56,
+      {
+       "b": "header",
+       "p": {}
+      }
+     ],
+     [
+      22,
+      {
+       "b": "banner",
+       "p": {
+        "text": "POTA ACTIVATION"
+       }
+      }
+     ],
+     [
+      "1fr",
+      {
+       "row": [
+        [
+         86,
+         {
+          "b": "badge",
+          "p": {
+           "kind": "pota"
+          }
+         }
+        ],
+        [
+         "4fr",
+         {
+          "b": "map_pin",
+          "p": {}
+         }
+        ],
+        [
+         "3fr",
+         {
+          "col": [
+           [
+            "1fr",
+            {
+             "b": "to_radio",
+             "p": {}
+            }
+           ],
+           [
+            50,
+            {
+             "b": "signal_report",
+             "p": {}
+            }
+           ]
+          ],
+          "gap": 6
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      100,
+      {
+       "b": "qso_table",
+       "p": {
+        "rows": 4,
+        "src": "list"
+       }
+      }
+     ],
+     [
+      50,
+      {
+       "row": [
+        [
+         "4fr",
+         {
+          "b": "equip_block",
+          "p": {}
+         }
+        ],
+        [
+         "4fr",
+         {
+          "col": [
+           [
+            18,
+            {
+             "b": "text_line",
+             "p": {
+              "fmt": "{venue}",
+              "style": "head",
+              "size": 10,
+              "color": "accent"
+             }
+            }
+           ],
+           [
+            "1fr",
+            {
+             "b": "greeting",
+             "p": {}
+            }
+           ]
+          ],
+          "gap": 6
+         }
+        ],
+        [
+         50,
+         {
+          "b": "qr",
+          "p": {}
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 12,
+   "key": "sota-l",
+   "label": "SOTA activation (landscape)",
+   "desc": "Summit badge, elevation and points, map, QSO line.",
+   "family": "sota",
+   "orientation": "landscape",
+   "size": [
+    640,
+    408
+   ],
+   "default_theme": 14,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "date",
+    "utc",
+    "band",
+    "mode",
+    "rst_s",
+    "rst_r",
+    "their_call",
+    "their_grid",
+    "their_name",
+    "summit_ref",
+    "greeting",
+    "rig_text",
+    "ant_text",
+    "url",
+    "sota_pts",
+    "elev_m",
+    "equip"
+   ],
+   "fields": [
+    "{call}",
+    "{name}",
+    "{qth}",
+    "{grid}",
+    "{summit_ref}",
+    "{elev_m} m",
+    "{sota_pts} pts",
+    "{their_call}",
+    "{their_name}",
+    "{rst_s}",
+    "{rst_r}",
+    "{date}",
+    "{utc}",
+    "{band}",
+    "{mode}",
+    "Rig: {rig_text}",
+    "Ant: {ant_text}",
+    "{greeting|73 and best wishes}"
+   ],
+   "regions": {
+    "map": [
+     116,
+     156,
+     247,
+     118
+    ],
+    "equip": [
+     30,
+     340,
+     253,
+     34
+    ],
+    "qr": [
+     566,
+     326,
+     50,
+     50
+    ]
+   },
+   "layout": {
+    "col": [
+     [
+      56,
+      {
+       "b": "header",
+       "p": {}
+      }
+     ],
+     [
+      22,
+      {
+       "b": "banner",
+       "p": {
+        "text": "SUMMITS ON THE AIR"
+       }
+      }
+     ],
+     [
+      "1fr",
+      {
+       "row": [
+        [
+         86,
+         {
+          "b": "badge",
+          "p": {
+           "kind": "sota"
+          }
+         }
+        ],
+        [
+         "3fr",
+         {
+          "col": [
+           [
+            38,
+            {
+             "row": [
+              [
+               "1fr",
+               {
+                "b": "kv",
+                "p": {
+                 "label": "ELEVATION",
+                 "fmt": "{elev_m} m"
+                }
+               }
+              ],
+              [
+               "1fr",
+               {
+                "b": "kv",
+                "p": {
+                 "label": "POINTS",
+                 "fmt": "{sota_pts} pts"
+                }
+               }
+              ]
+             ],
+             "gap": 6
+            }
+           ],
+           [
+            "1fr",
+            {
+             "b": "map_pin",
+             "p": {}
+            }
+           ]
+          ],
+          "gap": 6
+         }
+        ],
+        [
+         "3fr",
+         {
+          "col": [
+           [
+            "1fr",
+            {
+             "b": "to_radio",
+             "p": {}
+            }
+           ],
+           [
+            50,
+            {
+             "b": "signal_report",
+             "p": {}
+            }
+           ]
+          ],
+          "gap": 6
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      40,
+      {
+       "b": "qso_table",
+       "p": {
+        "rows": 1,
+        "src": "slot"
+       }
+      }
+     ],
+     [
+      50,
+      {
+       "row": [
+        [
+         "4fr",
+         {
+          "b": "equip_block",
+          "p": {}
+         }
+        ],
+        [
+         "4fr",
+         {
+          "b": "greeting",
+          "p": {}
+         }
+        ],
+        [
+         50,
+         {
+          "b": "qr",
+          "p": {}
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 13,
+   "key": "sota-p",
+   "label": "SOTA activation (portrait)",
+   "desc": "Portrait SOTA card.",
+   "family": "sota",
+   "orientation": "portrait",
+   "size": [
+    408,
+    640
+   ],
+   "default_theme": 14,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "date",
+    "utc",
+    "band",
+    "mode",
+    "rst_s",
+    "rst_r",
+    "their_call",
+    "their_grid",
+    "their_name",
+    "summit_ref",
+    "greeting",
+    "rig_text",
+    "ant_text",
+    "sota_pts",
+    "elev_m",
+    "equip"
+   ],
+   "fields": [
+    "{call}",
+    "{name}{? - {qth}?}{? - {grid}?}",
+    "{summit_ref}",
+    "{elev_m} m",
+    "{sota_pts} pts",
+    "{rst_s}",
+    "{rst_r}",
+    "{their_call}",
+    "{their_name}",
+    "{date}",
+    "{utc}",
+    "{band}",
+    "{mode}",
+    "Rig: {rig_text}",
+    "Ant: {ant_text}",
+    "{greeting|73 and best wishes}"
+   ],
+   "regions": {
+    "map": [
+     24,
+     226,
+     360,
+     162
+    ],
+    "equip": [
+     30,
+     520,
+     348,
+     46
+    ]
+   },
+   "layout": {
+    "col": [
+     [
+      78,
+      {
+       "b": "header",
+       "p": {
+        "variant": "center"
+       }
+      }
+     ],
+     [
+      22,
+      {
+       "b": "banner",
+       "p": {
+        "text": "SUMMITS ON THE AIR"
+       }
+      }
+     ],
+     [
+      86,
+      {
+       "row": [
+        [
+         70,
+         {
+          "b": "badge",
+          "p": {
+           "kind": "sota"
+          }
+         }
+        ],
+        [
+         "1fr",
+         {
+          "col": [
+           [
+            38,
+            {
+             "row": [
+              [
+               "1fr",
+               {
+                "b": "kv",
+                "p": {
+                 "label": "ELEVATION",
+                 "fmt": "{elev_m} m"
+                }
+               }
+              ],
+              [
+               "1fr",
+               {
+                "b": "kv",
+                "p": {
+                 "label": "POINTS",
+                 "fmt": "{sota_pts} pts"
+                }
+               }
+              ]
+             ],
+             "gap": 6
+            }
+           ],
+           [
+            "1fr",
+            {
+             "b": "signal_report",
+             "p": {}
+            }
+           ]
+          ],
+          "gap": 6
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      "1fr",
+      {
+       "b": "map_pin",
+       "p": {}
+      }
+     ],
+     [
+      60,
+      {
+       "b": "to_radio",
+       "p": {}
+      }
+     ],
+     [
+      40,
+      {
+       "b": "qso_table",
+       "p": {
+        "rows": 1,
+        "src": "slot"
+       }
+      }
+     ],
+     [
+      62,
+      {
+       "b": "equip_block",
+       "p": {}
+      }
+     ],
+     [
+      34,
+      {
+       "b": "greeting",
+       "p": {}
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 14,
+   "key": "dx-l",
+   "label": "DX / IOTA (landscape)",
+   "desc": "Long path on the map, country, IOTA reference, QSL route.",
+   "family": "dx",
+   "orientation": "landscape",
+   "size": [
+    640,
+    408
+   ],
+   "default_theme": 7,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "date",
+    "utc",
+    "band",
+    "mode",
+    "rst_s",
+    "rst_r",
+    "their_call",
+    "their_grid",
+    "their_name",
+    "iota_ref",
+    "qsl_via",
+    "greeting",
+    "dxcc",
+    "url",
+    "qsl_req"
+   ],
+   "fields": [
+    "{call}",
+    "{name}",
+    "{qth}",
+    "{grid}",
+    "{their_call}",
+    "{their_name}",
+    "{dxcc}",
+    "{iota_ref}",
+    "{rst_s}",
+    "{rst_r}",
+    "{date}",
+    "{utc}",
+    "{band}",
+    "{mode}",
+    "{qsl_req}{? via {qsl_via}?}",
+    "{greeting|73 and best wishes}"
+   ],
+   "regions": {
+    "map": [
+     24,
+     112,
+     366,
+     172
+    ],
+    "qr": [
+     576,
+     336,
+     40,
+     40
+    ]
+   },
+   "layout": {
+    "col": [
+     [
+      56,
+      {
+       "b": "header",
+       "p": {}
+      }
+     ],
+     [
+      22,
+      {
+       "b": "banner",
+       "p": {
+        "text": "DX CONFIRMATION"
+       }
+      }
+     ],
+     [
+      "1fr",
+      {
+       "row": [
+        [
+         "5fr",
+         {
+          "b": "map_pin",
+          "p": {}
+         }
+        ],
+        [
+         "3fr",
+         {
+          "col": [
+           [
+            "1fr",
+            {
+             "b": "to_radio",
+             "p": {}
+            }
+           ],
+           [
+            32,
+            {
+             "row": [
+              [
+               "1fr",
+               {
+                "b": "kv",
+                "p": {
+                 "label": "COUNTRY",
+                 "fmt": "{dxcc}"
+                }
+               }
+              ],
+              [
+               "1fr",
+               {
+                "b": "kv",
+                "p": {
+                 "label": "IOTA",
+                 "fmt": "{iota_ref}"
+                }
+               }
+              ]
+             ],
+             "gap": 6
+            }
+           ],
+           [
+            46,
+            {
+             "b": "signal_report",
+             "p": {}
+            }
+           ]
+          ],
+          "gap": 6
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      40,
+      {
+       "b": "qso_table",
+       "p": {
+        "rows": 1,
+        "src": "slot"
+       }
+      }
+     ],
+     [
+      40,
+      {
+       "row": [
+        [
+         "1fr",
+         {
+          "b": "text_line",
+          "p": {
+           "fmt": "{qsl_req}{? via {qsl_via}?}",
+           "style": "head",
+           "size": 12,
+           "color": "accent"
+          }
+         }
+        ],
+        [
+         "1fr",
+         {
+          "b": "greeting",
+          "p": {}
+         }
+        ],
+        [
+         40,
+         {
+          "b": "qr",
+          "p": {}
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 15,
+   "key": "dx-p",
+   "label": "DX / IOTA (portrait)",
+   "desc": "Portrait DX card.",
+   "family": "dx",
+   "orientation": "portrait",
+   "size": [
+    408,
+    640
+   ],
+   "default_theme": 7,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "date",
+    "utc",
+    "band",
+    "mode",
+    "rst_s",
+    "rst_r",
+    "their_call",
+    "their_grid",
+    "their_name",
+    "iota_ref",
+    "qsl_via",
+    "greeting",
+    "dxcc",
+    "qsl_req"
+   ],
+   "fields": [
+    "{call}",
+    "{name}{? - {qth}?}{? - {grid}?}",
+    "{their_call}",
+    "{their_name}",
+    "{rst_s}",
+    "{rst_r}",
+    "{dxcc}",
+    "{iota_ref}",
+    "{date}",
+    "{utc}",
+    "{band}",
+    "{mode}",
+    "{qsl_req}{? via {qsl_via}?}",
+    "{greeting|73 and best wishes}"
+   ],
+   "regions": {
+    "map": [
+     24,
+     134,
+     360,
+     238
+    ]
+   },
+   "layout": {
+    "col": [
+     [
+      78,
+      {
+       "b": "header",
+       "p": {
+        "variant": "center"
+       }
+      }
+     ],
+     [
+      22,
+      {
+       "b": "banner",
+       "p": {
+        "text": "DX CONFIRMATION"
+       }
+      }
+     ],
+     [
+      "1fr",
+      {
+       "b": "map_pin",
+       "p": {}
+      }
+     ],
+     [
+      62,
+      {
+       "row": [
+        [
+         "1fr",
+         {
+          "b": "to_radio",
+          "p": {}
+         }
+        ],
+        [
+         "1fr",
+         {
+          "b": "signal_report",
+          "p": {}
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      34,
+      {
+       "row": [
+        [
+         "1fr",
+         {
+          "b": "kv",
+          "p": {
+           "label": "COUNTRY",
+           "fmt": "{dxcc}"
+          }
+         }
+        ],
+        [
+         "1fr",
+         {
+          "b": "kv",
+          "p": {
+           "label": "IOTA",
+           "fmt": "{iota_ref}"
+          }
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      40,
+      {
+       "b": "qso_table",
+       "p": {
+        "rows": 1,
+        "src": "slot"
+       }
+      }
+     ],
+     [
+      30,
+      {
+       "b": "text_line",
+       "p": {
+        "fmt": "{qsl_req}{? via {qsl_via}?}",
+        "style": "head",
+        "size": 12,
+        "color": "accent",
+        "align": "c"
+       }
+      }
+     ],
+     [
+      40,
+      {
+       "b": "greeting",
+       "p": {}
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 16,
+   "key": "dx-l-multi",
+   "label": "DX / IOTA, several QSOs (landscape)",
+   "desc": "DX with a three-row table.",
+   "family": "dx",
+   "orientation": "landscape",
+   "size": [
+    640,
+    408
+   ],
+   "default_theme": 7,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "date",
+    "rst_s",
+    "rst_r",
+    "their_call",
+    "their_grid",
+    "their_name",
+    "iota_ref",
+    "qsl_via",
+    "greeting",
+    "dxcc",
+    "qsos",
+    "url",
+    "qsl_req"
+   ],
+   "fields": [
+    "{call}",
+    "{name}",
+    "{qth}",
+    "{grid}",
+    "{their_call}",
+    "{their_name}",
+    "{dxcc}",
+    "{iota_ref}",
+    "{rst_s}",
+    "{rst_r}",
+    "{q1.call}",
+    "{date}",
+    "{q1.utc}",
+    "{q1.band}",
+    "{q1.mode}",
+    "{q1.rst}",
+    "{q2.call}",
+    "{q2.utc}",
+    "{q2.band}",
+    "{q2.mode}",
+    "{q2.rst}",
+    "{q3.call}",
+    "{q3.utc}",
+    "{q3.band}",
+    "{q3.mode}",
+    "{q3.rst}",
+    "{qsl_req}{? via {qsl_via}?}",
+    "{greeting|73 and best wishes}"
+   ],
+   "regions": {
+    "map": [
+     24,
+     112,
+     366,
+     132
+    ],
+    "qr": [
+     576,
+     336,
+     40,
+     40
+    ]
+   },
+   "layout": {
+    "col": [
+     [
+      56,
+      {
+       "b": "header",
+       "p": {}
+      }
+     ],
+     [
+      22,
+      {
+       "b": "banner",
+       "p": {
+        "text": "DX CONFIRMATION"
+       }
+      }
+     ],
+     [
+      "1fr",
+      {
+       "row": [
+        [
+         "5fr",
+         {
+          "b": "map_pin",
+          "p": {}
+         }
+        ],
+        [
+         "3fr",
+         {
+          "col": [
+           [
+            "1fr",
+            {
+             "b": "to_radio",
+             "p": {}
+            }
+           ],
+           [
+            32,
+            {
+             "row": [
+              [
+               "1fr",
+               {
+                "b": "kv",
+                "p": {
+                 "label": "COUNTRY",
+                 "fmt": "{dxcc}"
+                }
+               }
+              ],
+              [
+               "1fr",
+               {
+                "b": "kv",
+                "p": {
+                 "label": "IOTA",
+                 "fmt": "{iota_ref}"
+                }
+               }
+              ]
+             ],
+             "gap": 6
+            }
+           ],
+           [
+            46,
+            {
+             "b": "signal_report",
+             "p": {}
+            }
+           ]
+          ],
+          "gap": 6
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      80,
+      {
+       "b": "qso_table",
+       "p": {
+        "rows": 3,
+        "src": "list"
+       }
+      }
+     ],
+     [
+      40,
+      {
+       "row": [
+        [
+         "1fr",
+         {
+          "b": "text_line",
+          "p": {
+           "fmt": "{qsl_req}{? via {qsl_via}?}",
+           "style": "head",
+           "size": 12,
+           "color": "accent"
+          }
+         }
+        ],
+        [
+         "1fr",
+         {
+          "b": "greeting",
+          "p": {}
+         }
+        ],
+        [
+         40,
+         {
+          "b": "qr",
+          "p": {}
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 17,
+   "key": "sat-l",
+   "label": "Satellite QSO (landscape)",
+   "desc": "Satellite, mode, uplink/downlink, max elevation, pass time.",
+   "family": "sat",
+   "orientation": "landscape",
+   "size": [
+    640,
+    408
+   ],
+   "default_theme": 12,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "date",
+    "utc",
+    "band",
+    "mode",
+    "rst_s",
+    "rst_r",
+    "their_call",
+    "their_name",
+    "satellite",
+    "greeting",
+    "rig_text",
+    "ant_text",
+    "max_el",
+    "sat_mode",
+    "uplink",
+    "downlink",
+    "url",
+    "pass_utc",
+    "equip"
+   ],
+   "fields": [
+    "{call}",
+    "{name}",
+    "{qth}",
+    "{grid}",
+    "{satellite|SATELLITE} SATELLITE QSO",
+    "{sat_mode}",
+    "{max_el} deg",
+    "{pass_utc}",
+    "{uplink}",
+    "{downlink}",
+    "{rst_s}",
+    "{rst_r}",
+    "{their_call}",
+    "{their_name}",
+    "{date}",
+    "{utc}",
+    "{band}",
+    "{mode}",
+    "Rig: {rig_text}",
+    "Ant: {ant_text}",
+    "{greeting|73 and best wishes}"
+   ],
+   "regions": {
+    "equip": [
+     30,
+     336,
+     251,
+     38
+    ],
+    "qr": [
+     562,
+     322,
+     54,
+     54
+    ]
+   },
+   "layout": {
+    "col": [
+     [
+      56,
+      {
+       "b": "header",
+       "p": {}
+      }
+     ],
+     [
+      22,
+      {
+       "b": "banner",
+       "p": {
+        "text": "{satellite|SATELLITE} SATELLITE QSO"
+       }
+      }
+     ],
+     [
+      "1fr",
+      {
+       "row": [
+        [
+         110,
+         {
+          "b": "icon",
+          "p": {
+           "name": "satellite"
+          }
+         }
+        ],
+        [
+         "3fr",
+         {
+          "col": [
+           [
+            36,
+            {
+             "row": [
+              [
+               "1fr",
+               {
+                "b": "kv",
+                "p": {
+                 "label": "SAT MODE",
+                 "fmt": "{sat_mode}"
+                }
+               }
+              ],
+              [
+               "1fr",
+               {
+                "b": "kv",
+                "p": {
+                 "label": "MAX EL",
+                 "fmt": "{max_el} deg"
+                }
+               }
+              ],
+              [
+               "1fr",
+               {
+                "b": "kv",
+                "p": {
+                 "label": "PASS UTC",
+                 "fmt": "{pass_utc}"
+                }
+               }
+              ]
+             ],
+             "gap": 6
+            }
+           ],
+           [
+            36,
+            {
+             "row": [
+              [
+               "1fr",
+               {
+                "b": "kv",
+                "p": {
+                 "label": "UPLINK MHz",
+                 "fmt": "{uplink}"
+                }
+               }
+              ],
+              [
+               "1fr",
+               {
+                "b": "kv",
+                "p": {
+                 "label": "DOWNLINK MHz",
+                 "fmt": "{downlink}"
+                }
+               }
+              ]
+             ],
+             "gap": 6
+            }
+           ],
+           [
+            "1fr",
+            {
+             "b": "signal_report",
+             "p": {}
+            }
+           ]
+          ],
+          "gap": 6
+         }
+        ],
+        [
+         "2fr",
+         {
+          "b": "to_radio",
+          "p": {}
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      40,
+      {
+       "b": "qso_table",
+       "p": {
+        "rows": 1,
+        "src": "slot"
+       }
+      }
+     ],
+     [
+      54,
+      {
+       "row": [
+        [
+         "4fr",
+         {
+          "b": "equip_block",
+          "p": {}
+         }
+        ],
+        [
+         "4fr",
+         {
+          "b": "greeting",
+          "p": {}
+         }
+        ],
+        [
+         54,
+         {
+          "b": "qr",
+          "p": {}
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 18,
+   "key": "sat-p",
+   "label": "Satellite QSO (portrait)",
+   "desc": "Portrait satellite card.",
+   "family": "sat",
+   "orientation": "portrait",
+   "size": [
+    408,
+    640
+   ],
+   "default_theme": 12,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "date",
+    "utc",
+    "band",
+    "mode",
+    "rst_s",
+    "rst_r",
+    "their_call",
+    "their_name",
+    "satellite",
+    "greeting",
+    "rig_text",
+    "ant_text",
+    "max_el",
+    "sat_mode",
+    "uplink",
+    "downlink",
+    "pass_utc",
+    "equip"
+   ],
+   "fields": [
+    "{call}",
+    "{name}{? - {qth}?}{? - {grid}?}",
+    "{satellite|SATELLITE} SATELLITE QSO",
+    "{sat_mode}",
+    "{max_el} deg",
+    "{pass_utc}",
+    "{uplink}",
+    "{downlink}",
+    "{their_call}",
+    "{their_name}",
+    "{rst_s}",
+    "{rst_r}",
+    "{date}",
+    "{utc}",
+    "{band}",
+    "{mode}",
+    "Rig: {rig_text}",
+    "Ant: {ant_text}",
+    "{greeting|73 and best wishes}"
+   ],
+   "regions": {
+    "equip": [
+     30,
+     454,
+     348,
+     110
+    ]
+   },
+   "layout": {
+    "col": [
+     [
+      78,
+      {
+       "b": "header",
+       "p": {
+        "variant": "center"
+       }
+      }
+     ],
+     [
+      22,
+      {
+       "b": "banner",
+       "p": {
+        "text": "{satellite|SATELLITE} SATELLITE QSO"
+       }
+      }
+     ],
+     [
+      96,
+      {
+       "b": "icon",
+       "p": {
+        "name": "satellite"
+       }
+      }
+     ],
+     [
+      38,
+      {
+       "row": [
+        [
+         "1fr",
+         {
+          "b": "kv",
+          "p": {
+           "label": "SAT MODE",
+           "fmt": "{sat_mode}"
+          }
+         }
+        ],
+        [
+         "1fr",
+         {
+          "b": "kv",
+          "p": {
+           "label": "MAX EL",
+           "fmt": "{max_el} deg"
+          }
+         }
+        ],
+        [
+         "1fr",
+         {
+          "b": "kv",
+          "p": {
+           "label": "PASS UTC",
+           "fmt": "{pass_utc}"
+          }
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      38,
+      {
+       "row": [
+        [
+         "1fr",
+         {
+          "b": "kv",
+          "p": {
+           "label": "UPLINK MHz",
+           "fmt": "{uplink}"
+          }
+         }
+        ],
+        [
+         "1fr",
+         {
+          "b": "kv",
+          "p": {
+           "label": "DOWNLINK MHz",
+           "fmt": "{downlink}"
+          }
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      64,
+      {
+       "row": [
+        [
+         "1fr",
+         {
+          "b": "to_radio",
+          "p": {}
+         }
+        ],
+        [
+         "1fr",
+         {
+          "b": "signal_report",
+          "p": {}
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      40,
+      {
+       "b": "qso_table",
+       "p": {
+        "rows": 1,
+        "src": "slot"
+       }
+      }
+     ],
+     [
+      "1fr",
+      {
+       "b": "equip_block",
+       "p": {}
+      }
+     ],
+     [
+      36,
+      {
+       "b": "greeting",
+       "p": {}
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 19,
+   "key": "holiday-l",
+   "label": "Holiday greeting (landscape)",
+   "desc": "Greeting, year, message, signature.",
+   "family": "holiday",
+   "orientation": "landscape",
+   "size": [
+    640,
+    408
+   ],
+   "default_theme": 8,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "greeting",
+    "message",
+    "year"
+   ],
+   "fields": [
+    "{call}",
+    "{name}{? - {qth}?}{? - {grid}?}",
+    "{greeting|Season's Greetings}",
+    "{year}",
+    "{message|Thanks for a great year on the air}",
+    "{name}{? - {qth}?}"
+   ],
+   "regions": {},
+   "layout": {
+    "col": [
+     [
+      70,
+      {
+       "b": "header",
+       "p": {
+        "variant": "center"
+       }
+      }
+     ],
+     [
+      14,
+      {
+       "b": "separator",
+       "p": {
+        "style": "stars"
+       }
+      }
+     ],
+     [
+      "1fr",
+      {
+       "row": [
+        [
+         70,
+         {
+          "b": "icon",
+          "p": {
+           "name": "snowflake"
+          }
+         }
+        ],
+        [
+         "1fr",
+         {
+          "col": [
+           [
+            30,
+            {
+             "b": "greeting",
+             "p": {
+              "size": 30,
+              "fmt": "{greeting|Season's Greetings}"
+             }
+            }
+           ],
+           [
+            22,
+            {
+             "b": "text_line",
+             "p": {
+              "fmt": "{year}",
+              "style": "head",
+              "size": 16,
+              "align": "c",
+              "color": "accent"
+             }
+            }
+           ],
+           [
+            "1fr",
+            {
+             "b": "text_line",
+             "p": {
+              "fmt": "{message|Thanks for a great year on the air}",
+              "style": "body",
+              "size": 12,
+              "align": "c"
+             }
+            }
+           ]
+          ],
+          "gap": 6
+         }
+        ],
+        [
+         70,
+         {
+          "b": "icon",
+          "p": {
+           "name": "gift"
+          }
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      14,
+      {
+       "b": "separator",
+       "p": {
+        "style": "diamonds"
+       }
+      }
+     ],
+     [
+      30,
+      {
+       "row": [
+        [
+         "1fr",
+         {
+          "b": "text_line",
+          "p": {
+           "fmt": "{name}{? - {qth}?}",
+           "style": "head",
+           "size": 11,
+           "align": "c"
+          }
+         }
+        ],
+        [
+         30,
+         {
+          "b": "icon",
+          "p": {
+           "name": "heart"
+          }
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 20,
+   "key": "holiday-p",
+   "label": "Holiday greeting (portrait)",
+   "desc": "Portrait holiday card.",
+   "family": "holiday",
+   "orientation": "portrait",
+   "size": [
+    408,
+    640
+   ],
+   "default_theme": 8,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "greeting",
+    "message",
+    "year"
+   ],
+   "fields": [
+    "{call}",
+    "{name}{? - {qth}?}{? - {grid}?}",
+    "{greeting|Season's Greetings}",
+    "{year}",
+    "{message|Thanks for a great year on the air}",
+    "{name}{? - {qth}?}"
+   ],
+   "regions": {},
+   "layout": {
+    "col": [
+     [
+      80,
+      {
+       "b": "header",
+       "p": {
+        "variant": "center"
+       }
+      }
+     ],
+     [
+      14,
+      {
+       "b": "separator",
+       "p": {
+        "style": "stars"
+       }
+      }
+     ],
+     [
+      60,
+      {
+       "b": "icon",
+       "p": {
+        "name": "snowflake"
+       }
+      }
+     ],
+     [
+      46,
+      {
+       "b": "greeting",
+       "p": {
+        "size": 32,
+        "fmt": "{greeting|Season's Greetings}"
+       }
+      }
+     ],
+     [
+      26,
+      {
+       "b": "text_line",
+       "p": {
+        "fmt": "{year}",
+        "style": "head",
+        "size": 18,
+        "align": "c",
+        "color": "accent"
+       }
+      }
+     ],
+     [
+      "1fr",
+      {
+       "b": "text_line",
+       "p": {
+        "fmt": "{message|Thanks for a great year on the air}",
+        "style": "body",
+        "size": 12,
+        "align": "c"
+       }
+      }
+     ],
+     [
+      60,
+      {
+       "b": "icon",
+       "p": {
+        "name": "gift"
+       }
+      }
+     ],
+     [
+      14,
+      {
+       "b": "separator",
+       "p": {
+        "style": "diamonds"
+       }
+      }
+     ],
+     [
+      40,
+      {
+       "b": "text_line",
+       "p": {
+        "fmt": "{name}{? - {qth}?}",
+        "style": "head",
+        "size": 12,
+        "align": "c"
+       }
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 21,
+   "key": "swl-l",
+   "label": "SWL / reception report (landscape)",
+   "desc": "Station heard, SINPO/RST, receiver details, QSL request.",
+   "family": "swl",
+   "orientation": "landscape",
+   "size": [
+    640,
+    408
+   ],
+   "default_theme": 4,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "date",
+    "utc",
+    "mode",
+    "rst_s",
+    "freq",
+    "their_name",
+    "greeting",
+    "rig_text",
+    "ant_text",
+    "url",
+    "qsl_req",
+    "heard",
+    "equip"
+   ],
+   "fields": [
+    "{call}",
+    "{name}",
+    "{qth}",
+    "{grid}",
+    "{heard}",
+    "{their_name}",
+    "{rst_s}",
+    "{date}",
+    "{utc}",
+    "{freq}",
+    "{mode}",
+    "Rig: {rig_text}",
+    "Ant: {ant_text}",
+    "{qsl_req}",
+    "{greeting|73 and best wishes}"
+   ],
+   "regions": {
+    "equip": [
+     30,
+     336,
+     251,
+     38
+    ],
+    "qr": [
+     562,
+     322,
+     54,
+     54
+    ]
+   },
+   "layout": {
+    "col": [
+     [
+      56,
+      {
+       "b": "header",
+       "p": {}
+      }
+     ],
+     [
+      22,
+      {
+       "b": "banner",
+       "p": {
+        "text": "RECEPTION REPORT (SWL)"
+       }
+      }
+     ],
+     [
+      "1fr",
+      {
+       "row": [
+        [
+         90,
+         {
+          "b": "icon",
+          "p": {
+           "name": "headphones"
+          }
+         }
+        ],
+        [
+         "3fr",
+         {
+          "b": "to_radio",
+          "p": {
+           "label": "STATION HEARD",
+           "slot": "heard",
+           "maxchars": 14
+          }
+         }
+        ],
+        [
+         "2fr",
+         {
+          "b": "signal_report",
+          "p": {
+           "single": true,
+           "label_s": "HEARD"
+          }
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      40,
+      {
+       "b": "qso_table",
+       "p": {
+        "rows": 1,
+        "src": "slot",
+        "cols": [
+         [
+          "heard",
+          "STATION HEARD",
+          0.26
+         ],
+         [
+          "date",
+          "DATE",
+          0.18
+         ],
+         [
+          "utc",
+          "UTC",
+          0.1
+         ],
+         [
+          "freq",
+          "MHz",
+          0.14
+         ],
+         [
+          "mode",
+          "MODE",
+          0.14
+         ],
+         [
+          "rst",
+          "SINPO / RST",
+          0.18
+         ]
+        ]
+       }
+      }
+     ],
+     [
+      54,
+      {
+       "row": [
+        [
+         "4fr",
+         {
+          "b": "equip_block",
+          "p": {
+           "title": "RECEIVER"
+          }
+         }
+        ],
+        [
+         "4fr",
+         {
+          "col": [
+           [
+            20,
+            {
+             "b": "text_line",
+             "p": {
+              "fmt": "{qsl_req}",
+              "style": "head",
+              "size": 12,
+              "color": "accent",
+              "align": "c"
+             }
+            }
+           ],
+           [
+            "1fr",
+            {
+             "b": "greeting",
+             "p": {}
+            }
+           ]
+          ],
+          "gap": 6
+         }
+        ],
+        [
+         54,
+         {
+          "b": "qr",
+          "p": {}
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 22,
+   "key": "swl-p",
+   "label": "SWL / reception report (portrait)",
+   "desc": "Portrait reception report.",
+   "family": "swl",
+   "orientation": "portrait",
+   "size": [
+    408,
+    640
+   ],
+   "default_theme": 4,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "date",
+    "utc",
+    "mode",
+    "rst_s",
+    "freq",
+    "their_name",
+    "greeting",
+    "rig_text",
+    "ant_text",
+    "qsl_req",
+    "heard",
+    "equip"
+   ],
+   "fields": [
+    "{call}",
+    "{name}{? - {qth}?}{? - {grid}?}",
+    "{heard}",
+    "{their_name}",
+    "{date}",
+    "{rst_s}",
+    "{utc}",
+    "{freq}",
+    "{mode}",
+    "Rig: {rig_text}",
+    "Ant: {ant_text}",
+    "{qsl_req}",
+    "{greeting|73 and best wishes}"
+   ],
+   "regions": {
+    "equip": [
+     30,
+     424,
+     348,
+     106
+    ]
+   },
+   "layout": {
+    "col": [
+     [
+      78,
+      {
+       "b": "header",
+       "p": {
+        "variant": "center"
+       }
+      }
+     ],
+     [
+      22,
+      {
+       "b": "banner",
+       "p": {
+        "text": "RECEPTION REPORT (SWL)"
+       }
+      }
+     ],
+     [
+      90,
+      {
+       "b": "icon",
+       "p": {
+        "name": "headphones"
+       }
+      }
+     ],
+     [
+      70,
+      {
+       "b": "to_radio",
+       "p": {
+        "label": "STATION HEARD",
+        "slot": "heard",
+        "maxchars": 14
+       }
+      }
+     ],
+     [
+      52,
+      {
+       "row": [
+        [
+         "1fr",
+         {
+          "b": "kv",
+          "p": {
+           "label": "DATE",
+           "fmt": "{date}"
+          }
+         }
+        ],
+        [
+         "1fr",
+         {
+          "b": "signal_report",
+          "p": {
+           "single": true,
+           "label_s": "HEARD"
+          }
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      40,
+      {
+       "b": "qso_table",
+       "p": {
+        "rows": 1,
+        "src": "slot",
+        "cols": [
+         [
+          "heard",
+          "STATION HEARD",
+          0.3
+         ],
+         [
+          "utc",
+          "UTC",
+          0.12
+         ],
+         [
+          "freq",
+          "MHz",
+          0.16
+         ],
+         [
+          "mode",
+          "MODE",
+          0.18
+         ],
+         [
+          "rst",
+          "RST",
+          0.12
+         ]
+        ]
+       }
+      }
+     ],
+     [
+      "1fr",
+      {
+       "b": "equip_block",
+       "p": {
+        "title": "RECEIVER"
+       }
+      }
+     ],
+     [
+      28,
+      {
+       "b": "text_line",
+       "p": {
+        "fmt": "{qsl_req}",
+        "style": "head",
+        "size": 12,
+        "color": "accent",
+        "align": "c"
+       }
+      }
+     ],
+     [
+      36,
+      {
+       "b": "greeting",
+       "p": {}
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 23,
+   "key": "ft8-l",
+   "label": "Digital mode FT8 (landscape)",
+   "desc": "Five-QSO log with SNR, SNR chart stub, frequency banner.",
+   "family": "ft8",
+   "orientation": "landscape",
+   "size": [
+    640,
+    408
+   ],
+   "default_theme": 12,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "freq",
+    "greeting",
+    "rig_text",
+    "ant_text",
+    "qsos",
+    "url",
+    "equip"
+   ],
+   "fields": [
+    "{call}",
+    "{name}",
+    "{qth}",
+    "{grid}",
+    "FT8  {freq} MHz",
+    "{q1.call}",
+    "{q1.utc}",
+    "{q1.band}",
+    "{q1.mode}",
+    "{q1.rst}",
+    "{q2.call}",
+    "{q2.utc}",
+    "{q2.band}",
+    "{q2.mode}",
+    "{q2.rst}",
+    "{q3.call}",
+    "{q3.utc}",
+    "{q3.band}",
+    "{q3.mode}",
+    "{q3.rst}",
+    "{q4.call}",
+    "{q4.utc}",
+    "{q4.band}",
+    "{q4.mode}",
+    "{q4.rst}",
+    "{q5.call}",
+    "{q5.utc}",
+    "{q5.band}",
+    "{q5.mode}",
+    "{q5.rst}",
+    "Rig: {rig_text}",
+    "Ant: {ant_text}",
+    "{greeting|73 and best wishes}"
+   ],
+   "regions": {
+    "equip": [
+     30,
+     336,
+     251,
+     38
+    ],
+    "qr": [
+     562,
+     322,
+     54,
+     54
+    ]
+   },
+   "layout": {
+    "col": [
+     [
+      56,
+      {
+       "b": "header",
+       "p": {}
+      }
+     ],
+     [
+      22,
+      {
+       "b": "banner",
+       "p": {
+        "text": "FT8  {freq} MHz"
+       }
+      }
+     ],
+     [
+      "1fr",
+      {
+       "row": [
+        [
+         "2fr",
+         {
+          "b": "chart_stub",
+          "p": {
+           "title": "SNR OF STATIONS WORKED",
+           "kind": "line",
+           "values": [
+            -12,
+            -6,
+            -9,
+            -3,
+            -8,
+            -2,
+            -5,
+            0
+           ]
+          }
+         }
+        ],
+        [
+         "3fr",
+         {
+          "b": "qso_table",
+          "p": {
+           "rows": 5,
+           "src": "list",
+           "cols": [
+            [
+             "call",
+             "TO RADIO",
+             0.26
+            ],
+            [
+             "utc",
+             "UTC",
+             0.13
+            ],
+            [
+             "band",
+             "BAND",
+             0.15
+            ],
+            [
+             "mode",
+             "MODE",
+             0.15
+            ],
+            [
+             "rst",
+             "SNR dB",
+             0.15
+            ]
+           ]
+          }
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      54,
+      {
+       "row": [
+        [
+         "4fr",
+         {
+          "b": "equip_block",
+          "p": {}
+         }
+        ],
+        [
+         "4fr",
+         {
+          "b": "greeting",
+          "p": {}
+         }
+        ],
+        [
+         54,
+         {
+          "b": "qr",
+          "p": {}
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 24,
+   "key": "ft8-p",
+   "label": "Digital mode FT8 (portrait)",
+   "desc": "Portrait digital card.",
+   "family": "ft8",
+   "orientation": "portrait",
+   "size": [
+    408,
+    640
+   ],
+   "default_theme": 12,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "freq",
+    "power_w",
+    "greeting",
+    "operator",
+    "rig_text",
+    "ant_text",
+    "qsos",
+    "url",
+    "equip"
+   ],
+   "fields": [
+    "{call}",
+    "{name}{? - {qth}?}{? - {grid}?}",
+    "FT8  {freq} MHz",
+    "{q1.call}",
+    "{q1.utc}",
+    "{q1.band}",
+    "{q1.rst}",
+    "{q2.call}",
+    "{q2.utc}",
+    "{q2.band}",
+    "{q2.rst}",
+    "{q3.call}",
+    "{q3.utc}",
+    "{q3.band}",
+    "{q3.rst}",
+    "{q4.call}",
+    "{q4.utc}",
+    "{q4.band}",
+    "{q4.rst}",
+    "{q5.call}",
+    "{q5.utc}",
+    "{q5.band}",
+    "{q5.rst}",
+    "{q6.call}",
+    "{q6.utc}",
+    "{q6.band}",
+    "{q6.rst}",
+    "Rig: {rig_text}",
+    "Ant: {ant_text}",
+    "{greeting|73 and best wishes}",
+    "{qth}",
+    "{grid}",
+    "{power_w} W",
+    "{operator}"
+   ],
+   "regions": {
+    "equip": [
+     30,
+     396,
+     348,
+     102
+    ],
+    "qr": [
+     328,
+     552,
+     56,
+     56
+    ]
+   },
+   "layout": {
+    "col": [
+     [
+      78,
+      {
+       "b": "header",
+       "p": {
+        "variant": "center"
+       }
+      }
+     ],
+     [
+      22,
+      {
+       "b": "banner",
+       "p": {
+        "text": "FT8  {freq} MHz"
+       }
+      }
+     ],
+     [
+      96,
+      {
+       "b": "chart_stub",
+       "p": {
+        "title": "SNR OF STATIONS WORKED",
+        "kind": "line",
+        "values": [
+         -12,
+         -6,
+         -9,
+         -3,
+         -8,
+         -2,
+         -5,
+         0
+        ]
+       }
+      }
+     ],
+     [
+      140,
+      {
+       "b": "qso_table",
+       "p": {
+        "rows": 6,
+        "src": "list",
+        "cols": [
+         [
+          "call",
+          "TO RADIO",
+          0.28
+         ],
+         [
+          "utc",
+          "UTC",
+          0.14
+         ],
+         [
+          "band",
+          "BAND",
+          0.16
+         ],
+         [
+          "rst",
+          "SNR",
+          0.14
+         ]
+        ]
+       }
+      }
+     ],
+     [
+      "1fr",
+      {
+       "b": "equip_block",
+       "p": {}
+      }
+     ],
+     [
+      40,
+      {
+       "b": "greeting",
+       "p": {}
+      }
+     ],
+     [
+      56,
+      {
+       "row": [
+        [
+         "1fr",
+         {
+          "b": "station_info",
+          "p": {}
+         }
+        ],
+        [
+         56,
+         {
+          "b": "qr",
+          "p": {}
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 25,
+   "key": "eyeball-l",
+   "label": "Eyeball / meetup (landscape)",
+   "desc": "Event, who, where, when, photo placeholder.",
+   "family": "eyeball",
+   "orientation": "landscape",
+   "size": [
+    640,
+    408
+   ],
+   "default_theme": 5,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "date",
+    "their_call",
+    "their_name",
+    "message",
+    "event",
+    "venue",
+    "url",
+    "tagline"
+   ],
+   "fields": [
+    "{call}",
+    "{name}",
+    "{qth}",
+    "{grid}",
+    "{event|EYEBALL QSO}",
+    "{their_name}",
+    "{their_call}",
+    "{venue}",
+    "{date}",
+    "{message|Great to finally meet in person!}",
+    "{tagline}"
+   ],
+   "regions": {
+    "qr": [
+     546,
+     248,
+     70,
+     70
+    ]
+   },
+   "layout": {
+    "col": [
+     [
+      56,
+      {
+       "b": "header",
+       "p": {}
+      }
+     ],
+     [
+      22,
+      {
+       "b": "banner",
+       "p": {
+        "text": "{event|EYEBALL QSO}"
+       }
+      }
+     ],
+     [
+      "1fr",
+      {
+       "row": [
+        [
+         150,
+         {
+          "b": "logo_placeholder",
+          "p": {
+           "label": "PHOTO"
+          }
+         }
+        ],
+        [
+         "1fr",
+         {
+          "col": [
+           [
+            40,
+            {
+             "row": [
+              [
+               "1fr",
+               {
+                "b": "kv",
+                "p": {
+                 "label": "WITH",
+                 "fmt": "{their_name}"
+                }
+               }
+              ],
+              [
+               "1fr",
+               {
+                "b": "kv",
+                "p": {
+                 "label": "CALL",
+                 "fmt": "{their_call}"
+                }
+               }
+              ]
+             ],
+             "gap": 6
+            }
+           ],
+           [
+            40,
+            {
+             "row": [
+              [
+               "1fr",
+               {
+                "b": "kv",
+                "p": {
+                 "label": "WHERE",
+                 "fmt": "{venue}",
+                 "maxchars": 24,
+                 "style": "body"
+                }
+               }
+              ],
+              [
+               "1fr",
+               {
+                "b": "kv",
+                "p": {
+                 "label": "DATE",
+                 "fmt": "{date}"
+                }
+               }
+              ]
+             ],
+             "gap": 6
+            }
+           ],
+           [
+            "1fr",
+            {
+             "b": "greeting",
+             "p": {
+              "fmt": "{message|Great to finally meet in person!}",
+              "size": 20
+             }
+            }
+           ]
+          ],
+          "gap": 6
+         }
+        ],
+        [
+         70,
+         {
+          "col": [
+           [
+            "1fr",
+            {
+             "b": "icon",
+             "p": {
+              "name": "people"
+             }
+            }
+           ],
+           [
+            70,
+            {
+             "b": "qr",
+             "p": {}
+            }
+           ]
+          ],
+          "gap": 6
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      16,
+      {
+       "b": "separator",
+       "p": {
+        "style": "wave"
+       }
+      }
+     ],
+     [
+      30,
+      {
+       "b": "text_line",
+       "p": {
+        "fmt": "{tagline}",
+        "style": "script",
+        "size": 14,
+        "align": "c",
+        "color": "accent"
+       }
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  },
+  {
+   "id": 26,
+   "key": "eyeball-p",
+   "label": "Eyeball / meetup (portrait)",
+   "desc": "Portrait meetup card.",
+   "family": "eyeball",
+   "orientation": "portrait",
+   "size": [
+    408,
+    640
+   ],
+   "default_theme": 5,
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid",
+    "date",
+    "their_call",
+    "their_name",
+    "message",
+    "event",
+    "venue",
+    "url",
+    "tagline"
+   ],
+   "fields": [
+    "{call}",
+    "{name}{? - {qth}?}{? - {grid}?}",
+    "{event|EYEBALL QSO}",
+    "{their_name}",
+    "{their_call}",
+    "{venue}",
+    "{date}",
+    "{message|Great to finally meet in person!}",
+    "{tagline}"
+   ],
+   "regions": {
+    "qr": [
+     324,
+     548,
+     60,
+     60
+    ]
+   },
+   "layout": {
+    "col": [
+     [
+      78,
+      {
+       "b": "header",
+       "p": {
+        "variant": "center"
+       }
+      }
+     ],
+     [
+      22,
+      {
+       "b": "banner",
+       "p": {
+        "text": "{event|EYEBALL QSO}"
+       }
+      }
+     ],
+     [
+      150,
+      {
+       "b": "logo_placeholder",
+       "p": {
+        "label": "PHOTO"
+       }
+      }
+     ],
+     [
+      42,
+      {
+       "row": [
+        [
+         "1fr",
+         {
+          "b": "kv",
+          "p": {
+           "label": "WITH",
+           "fmt": "{their_name}"
+          }
+         }
+        ],
+        [
+         "1fr",
+         {
+          "b": "kv",
+          "p": {
+           "label": "CALL",
+           "fmt": "{their_call}"
+          }
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      42,
+      {
+       "row": [
+        [
+         "1fr",
+         {
+          "b": "kv",
+          "p": {
+           "label": "WHERE",
+           "fmt": "{venue}",
+           "maxchars": 24,
+           "style": "body"
+          }
+         }
+        ],
+        [
+         "1fr",
+         {
+          "b": "kv",
+          "p": {
+           "label": "DATE",
+           "fmt": "{date}"
+          }
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ],
+     [
+      "1fr",
+      {
+       "b": "greeting",
+       "p": {
+        "fmt": "{message|Great to finally meet in person!}",
+        "size": 20
+       }
+      }
+     ],
+     [
+      16,
+      {
+       "b": "separator",
+       "p": {
+        "style": "wave"
+       }
+      }
+     ],
+     [
+      26,
+      {
+       "b": "text_line",
+       "p": {
+        "fmt": "{tagline}",
+        "style": "script",
+        "size": 14,
+        "align": "c",
+        "color": "accent"
+       }
+      }
+     ],
+     [
+      60,
+      {
+       "row": [
+        [
+         "1fr",
+         {
+          "b": "icon",
+          "p": {
+           "name": "people"
+          }
+         }
+        ],
+        [
+         60,
+         {
+          "b": "qr",
+          "p": {}
+         }
+        ]
+       ],
+       "gap": 6
+      }
+     ]
+    ],
+    "gap": 6
+   }
+  }
+ ],
+ "blocks": [
+  {
+   "name": "frame",
+   "label": "Border / frame in the theme's style",
+   "size": [
+    300,
+    160
+   ],
+   "params": {
+    "style": "single|double|rounded|rope|..."
+   },
+   "slots": []
+  },
+  {
+   "name": "panel",
+   "label": "Inset panel",
+   "size": [
+    200,
+    80
+   ],
+   "params": {
+    "style": "plain|rounded|titled",
+    "title": "text"
+   },
+   "slots": []
+  },
+  {
+   "name": "header",
+   "label": "Callsign header",
+   "size": [
+    588,
+    62
+   ],
+   "params": {
+    "variant": "band|center"
+   },
+   "slots": [
+    "call",
+    "name",
+    "qth",
+    "grid"
+   ]
+  },
+  {
+   "name": "banner",
+   "label": "Banner",
+   "size": [
+    400,
+    22
+   ],
+   "params": {
+    "text": "text",
+    "variant": "auto|ribbon|line",
+    "maxchars": "int"
+   },
+   "slots": []
+  },
+  {
+   "name": "to_radio",
+   "label": "To-radio callsign box",
+   "size": [
+    150,
+    70
+   ],
+   "params": {
+    "label": "text",
+    "slot": "their_call|heard",
+    "maxchars": "int"
+   },
+   "slots": [
+    "their_call",
+    "their_name"
+   ]
+  },
+  {
+   "name": "qso_table",
+   "label": "QSO table (1 or several QSOs)",
+   "size": [
+    588,
+    52
+   ],
+   "params": {
+    "rows": "int",
+    "src": "slot|list",
+    "cols": "list"
+   },
+   "slots": [
+    "their_call",
+    "date",
+    "utc",
+    "band",
+    "mode",
+    "rst_s",
+    "qsos"
+   ]
+  },
+  {
+   "name": "signal_report",
+   "label": "Signal report (RST sent / received)",
+   "size": [
+    170,
+    56
+   ],
+   "params": {
+    "single": "bool"
+   },
+   "slots": [
+    "rst_s",
+    "rst_r"
+   ]
+  },
+  {
+   "name": "map_pin",
+   "label": "Map with grid pin and path",
+   "size": [
+    250,
+    140
+   ],
+   "params": {
+    "path": "bool",
+    "basemap": "land|osm (receiver-side tiles)"
+   },
+   "slots": [
+    "grid",
+    "their_grid",
+    "call",
+    "their_call"
+   ]
+  },
+  {
+   "name": "equip_block",
+   "label": "Equipment block (dictionary list)",
+   "size": [
+    240,
+    60
+   ],
+   "params": {
+    "title": "text"
+   },
+   "slots": [
+    "equip",
+    "rig_text",
+    "ant_text",
+    "power_w"
+   ]
+  },
+  {
+   "name": "station_info",
+   "label": "Station info",
+   "size": [
+    170,
+    64
+   ],
+   "params": {
+    "items": "list of slots"
+   },
+   "slots": [
+    "qth",
+    "grid",
+    "power_w",
+    "operator"
+   ]
+  },
+  {
+   "name": "badge",
+   "label": "Award badge (POTA / SOTA / IOTA / SAT ...)",
+   "size": [
+    76,
+    92
+   ],
+   "params": {
+    "kind": "pota|sota|iota|sat|contest|dx|meet|swl|xmas"
+   },
+   "slots": [
+    "park_ref",
+    "summit_ref",
+    "iota_ref",
+    "satellite",
+    "contest"
+   ]
+  },
+  {
+   "name": "qr",
+   "label": "QR code",
+   "size": [
+    80,
+    80
+   ],
+   "params": {},
+   "slots": [
+    "url",
+    "call"
+   ]
+  },
+  {
+   "name": "logo_placeholder",
+   "label": "Logo placeholder",
+   "size": [
+    90,
+    60
+   ],
+   "params": {
+    "shape": "rect|circle",
+    "label": "text"
+   },
+   "slots": []
+  },
+  {
+   "name": "separator",
+   "label": "Separator",
+   "size": [
+    300,
+    10
+   ],
+   "params": {
+    "style": "line|double|dots|diamonds|wave|stars"
+   },
+   "slots": []
+  },
+  {
+   "name": "icon",
+   "label": "Icon",
+   "size": [
+    40,
+    40
+   ],
+   "params": {
+    "name": "anchor|bolt|gift|globe|headphones|heart|mountain|palm|people|pin|radio|satellite|snowflake|star|sun|tower|tree|trophy|wave|yagi"
+   },
+   "slots": []
+  },
+  {
+   "name": "chart_stub",
+   "label": "Chart stub",
+   "size": [
+    180,
+    90
+   ],
+   "params": {
+    "title": "text",
+    "values": "list",
+    "kind": "bars|line"
+   },
+   "slots": []
+  },
+  {
+   "name": "greeting",
+   "label": "Greeting line",
+   "size": [
+    300,
+    34
+   ],
+   "params": {
+    "fmt": "text with {greeting}"
+   },
+   "slots": [
+    "greeting"
+   ]
+  },
+  {
+   "name": "kv",
+   "label": "Label over value",
+   "size": [
+    100,
+    34
+   ],
+   "params": {
+    "label": "text",
+    "fmt": "field format",
+    "maxchars": "int"
+   },
+   "slots": []
+  },
+  {
+   "name": "text_line",
+   "label": "Text line",
+   "size": [
+    300,
+    18
+   ],
+   "params": {
+    "fmt": "field format"
+   },
+   "slots": []
+  }
+ ],
+ "sbtp": {
+  "file": "starter-pack-v1.sbtp",
+  "bytes": 17797,
+  "sha256": "d945863311d490ae0ab368ef3e4c2011076b561a211f709f5fa2b3df701901f1",
+  "entries": 364
+ }
+}

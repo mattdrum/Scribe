@@ -247,6 +247,9 @@ class Interpreter:
             if c.type == "G":
                 page = c.page
                 continue
+            if c.type == "x" and getattr(c, "ext_id", None) == 67:
+                self.draw_tplref(c)         # SPEC 31: template by reference, expanded from the receiver's starter pack
+                continue
             if not F.is_critical(c.type) or c.type in ("A",):
                 continue
             if c.type not in F.CHUNK_TYPES or c.type == "X":
@@ -335,6 +338,43 @@ class Interpreter:
             for ln in rows:
                 self.text(st, x, yy, ln, size=size)
                 yy += size * 1.45
+
+    def draw_tplref(self, c):
+        """Template-by-reference chunk (x, ext 67, SPEC 31). With the starter pack: the pack's compiled T chunk, palette
+        overrides applied, drawn with the field strings the slots give. Without it: a plain list of the slot values."""
+        from . import tplref as TR
+        ref = TR.from_chunk(c)
+        if ref is None:
+            self.warnings.append("Template reference damaged or from a newer format: skipped. Upgrade recommended.")
+            return
+        pack = TR.get_pack(ref.pack_id)
+        try:
+            if pack is None:
+                raise KeyError(ref.template)
+            t, f = pack.expand(ref)
+        except KeyError:
+            title, lines, notice = TR.fallback_lines(ref, pack)
+            self.warnings.append(notice)
+            if not self.w:
+                self.w, self.h = 640, 400
+                self.be.begin(self.w, self.h)
+            st = self.fresh_state()
+            st.update(fill=0, stroke=0, dash=(), tcolor=1, talign=0, width=1)
+            self.be.clips = []
+            self.be.draw(rrect_segs(0, 0, self.w, self.h, 0), ("solid", (250, 250, 246, 255)), None, 0, st, False,
+                         kind=("rect", 0, 0, self.w, self.h, 0))
+            size = 9
+            yy = 40 + size
+            self.text(st, 14, yy, title, size=size + 3)
+            yy += 8 + size * 1.8
+            for ln in lines:
+                if yy > self.h - 10:
+                    break
+                self.text(st, 14, yy, ln, size=size)
+                yy += size * 1.7
+            return
+        self.begin(t)
+        self.exec_ops(t.ops, self.fresh_state(), fields=f.values)
 
     def draw_equipment_chunks(self, doc):
         """Equipment lists (x chunk, ext 65, SPEC 29): resolved with the receiver's own dictionary. With a box the

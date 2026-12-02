@@ -1,0 +1,222 @@
+{
+ "slots": [
+  {
+   "slot": "call",
+   "value": "K4MBD",
+   "encoded_hex": "01010a4b344d4244",
+   "bytes": 8,
+   "decoded": "K4MBD"
+  },
+  {
+   "slot": "grid",
+   "value": "EM86pe",
+   "encoded_hex": "0104fcaaac02",
+   "bytes": 6,
+   "decoded": "EM86pe"
+  },
+  {
+   "slot": "grid",
+   "value": "FN31",
+   "encoded_hex": "0104db50",
+   "bytes": 4,
+   "decoded": "FN31"
+  },
+  {
+   "slot": "date",
+   "value": "2026-12-02",
+   "encoded_hex": "0105df13",
+   "bytes": 4,
+   "decoded": "2026-12-02"
+  },
+  {
+   "slot": "utc",
+   "value": "1432",
+   "encoded_hex": "0106e806",
+   "bytes": 4,
+   "decoded": "1432"
+  },
+  {
+   "slot": "band",
+   "value": "20 m",
+   "encoded_hex": "010707",
+   "bytes": 3,
+   "decoded": "20 m"
+  },
+  {
+   "slot": "mode",
+   "value": "FT8",
+   "encoded_hex": "010805",
+   "bytes": 3,
+   "decoded": "FT8"
+  },
+  {
+   "slot": "mode",
+   "value": "Olivia",
+   "encoded_hex": "010811",
+   "bytes": 3,
+   "decoded": "Olivia"
+  },
+  {
+   "slot": "rst_s",
+   "value": "599",
+   "encoded_hex": "0109d704",
+   "bytes": 4,
+   "decoded": "599"
+  },
+  {
+   "slot": "rst_s",
+   "value": "59",
+   "encoded_hex": "0109a308",
+   "bytes": 4,
+   "decoded": "59"
+  },
+  {
+   "slot": "rst_s",
+   "value": "-06",
+   "encoded_hex": "0109ad10",
+   "bytes": 4,
+   "decoded": "-06"
+  },
+  {
+   "slot": "freq",
+   "value": "14.074",
+   "encoded_hex": "010bc4cb08",
+   "bytes": 5,
+   "decoded": "14.074"
+  },
+  {
+   "slot": "freq",
+   "value": "7.0745",
+   "encoded_hex": "010bd9a804",
+   "bytes": 5,
+   "decoded": "7.0745"
+  },
+  {
+   "slot": "power_w",
+   "value": 5,
+   "encoded_hex": "011305",
+   "bytes": 3,
+   "decoded": 5
+  },
+  {
+   "slot": "qsl_req",
+   "value": "TNX QSL",
+   "encoded_hex": "012c02",
+   "bytes": 3,
+   "decoded": "TNX QSL"
+  },
+  {
+   "slot": "qsos",
+   "value": [
+    {
+     "call": "W1AW",
+     "utc": "1432",
+     "band": "20 m",
+     "mode": "FT8",
+     "rst_s": "-06",
+     "rst_r": "-11"
+    }
+   ],
+   "encoded_hex": "0122010768db10e8060705ad10a810",
+   "bytes": 15,
+   "decoded": [
+    {
+     "call": "W1AW",
+     "utc": "1432",
+     "band": "20 m",
+     "mode": "FT8",
+     "rst_s": "-06",
+     "rst_r": "-11"
+    }
+   ]
+  }
+ ],
+ "fields": [
+  {
+   "format": "{call}",
+   "slots": {
+    "call": "K4MBD",
+    "qth": "Chuckey, TN"
+   },
+   "expands_to": "K4MBD"
+  },
+  {
+   "format": "{call} {name}",
+   "slots": {
+    "call": "K4MBD",
+    "qth": "Chuckey, TN"
+   },
+   "expands_to": ""
+  },
+  {
+   "format": "{name|OM}",
+   "slots": {
+    "call": "K4MBD",
+    "qth": "Chuckey, TN"
+   },
+   "expands_to": "OM"
+  },
+  {
+   "format": "{call}{? - {qth}?}{? - {grid}?}",
+   "slots": {
+    "call": "K4MBD",
+    "qth": "Chuckey, TN"
+   },
+   "expands_to": "K4MBD - Chuckey, TN"
+  },
+  {
+   "format": "{grid}",
+   "slots": {
+    "call": "K4MBD",
+    "qth": "Chuckey, TN"
+   },
+   "expands_to": ""
+  }
+ ],
+ "tplref": [
+  {
+   "name": "minimal",
+   "template": 5,
+   "theme": null,
+   "overrides": {},
+   "slots": {
+    "call": "K4MBD"
+   },
+   "payload_hex": "000501010a4b344d4244",
+   "bytes": 10
+  },
+  {
+   "name": "theme_and_accent",
+   "template": 1,
+   "theme": 7,
+   "overrides": {
+    "accent": "#e63946"
+   },
+   "slots": {
+    "call": "K4MBD",
+    "grid": "EM86pe"
+   },
+   "payload_hex": "0301070104e6394602010a4b344d424404fcaaac02",
+   "bytes": 21
+  },
+  {
+   "name": "pota_spot",
+   "template": 9,
+   "theme": null,
+   "overrides": {},
+   "slots": {
+    "call": "K4MBD",
+    "their_call": "W1AW",
+    "park_ref": "K-4571",
+    "band": "40 m",
+    "mode": "SSB",
+    "date": "2026-12-02",
+    "utc": "1432",
+    "rst_s": "59",
+    "rst_r": "57"
+   },
+   "payload_hex": "000909010a4b344d424405df1306e8060705080109a3080aa1080c0768db100f0c4b2d34353731",
+   "bytes": 39
+  }
+ ]
+}

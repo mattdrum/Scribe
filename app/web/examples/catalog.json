@@ -1,0 +1,632 @@
+[
+ {
+  "id": "anim_progress",
+  "name": "anim progress",
+  "category": "Animation",
+  "bytes": 249,
+  "description": "Staged progress marks",
+  "file": "anim_progress/anim_progress.sbrd",
+  "thumb": "anim_progress/thumb.png",
+  "template": null
+ },
+ {
+  "id": "anim_radar",
+  "name": "anim radar",
+  "category": "Animation",
+  "bytes": 163,
+  "description": "PPI sweep",
+  "file": "anim_radar/anim_radar.sbrd",
+  "thumb": "anim_radar/thumb.png",
+  "template": null
+ },
+ {
+  "id": "antenna_polar",
+  "name": "antenna polar",
+  "category": "Stations and records",
+  "bytes": 354,
+  "description": "Dipole figure-8, polar",
+  "file": "antenna_polar/antenna_polar.sbrd",
+  "thumb": "antenna_polar/thumb.png",
+  "template": null
+ },
+ {
+  "id": "aprs_card",
+  "name": "aprs card",
+  "category": "Stations and records",
+  "bytes": 295,
+  "description": "APRS position card",
+  "file": "aprs_card/aprs_card.sbrd",
+  "thumb": "aprs_card/thumb.png",
+  "template": null
+ },
+ {
+  "id": "astro_log",
+  "name": "astro log",
+  "category": "Stations and records",
+  "bytes": 369,
+  "description": "Observing log",
+  "file": "astro_log/astro_log.sbrd",
+  "thumb": "astro_log/thumb.png",
+  "template": null
+ },
+ {
+  "id": "audio_cw",
+  "name": "audio cw",
+  "category": "Audio",
+  "bytes": 181,
+  "description": "CW identification",
+  "file": "audio_cw/audio_cw.sbrd",
+  "thumb": "audio_cw/thumb.png",
+  "template": null
+ },
+ {
+  "id": "audio_jingle",
+  "name": "audio jingle",
+  "category": "Audio",
+  "bytes": 393,
+  "description": "General MIDI jingle (Jingle Bells, public domain)",
+  "file": "audio_jingle/audio_jingle.sbrd",
+  "thumb": "audio_jingle/thumb.png",
+  "template": null
+ },
+ {
+  "id": "band_plan",
+  "name": "band plan",
+  "category": "Stations and records",
+  "bytes": 394,
+  "description": "HF digital watering-hole memory aid",
+  "file": "band_plan/band_plan.sbrd",
+  "thumb": "band_plan/thumb.png",
+  "template": null
+ },
+ {
+  "id": "chart_bars",
+  "name": "chart bars",
+  "category": "Charts",
+  "bytes": 152,
+  "description": "Bar chart",
+  "file": "chart_bars/chart_bars.sbrd",
+  "thumb": "chart_bars/thumb.png",
+  "template": null
+ },
+ {
+  "id": "chart_pie",
+  "name": "chart pie",
+  "category": "Charts",
+  "bytes": 289,
+  "description": "Pie composed from PIE primitives",
+  "file": "chart_pie/chart_pie.sbrd",
+  "thumb": "chart_pie/thumb.png",
+  "template": null
+ },
+ {
+  "id": "chart_scatter",
+  "name": "chart scatter",
+  "category": "Charts",
+  "bytes": 159,
+  "description": "Scatter chart",
+  "file": "chart_scatter/chart_scatter.sbrd",
+  "thumb": "chart_scatter/thumb.png",
+  "template": null
+ },
+ {
+  "id": "chart_spark",
+  "name": "chart spark",
+  "category": "Charts",
+  "bytes": 125,
+  "description": "Sparkline (a small line chart)",
+  "file": "chart_spark/chart_spark.sbrd",
+  "thumb": "chart_spark/thumb.png",
+  "template": null
+ },
+ {
+  "id": "contest_log",
+  "name": "contest log",
+  "category": "Stations and records",
+  "bytes": 466,
+  "description": "Contest lines plus ADIF QSO records",
+  "file": "contest_log/contest_log.sbrd",
+  "thumb": "contest_log/thumb.png",
+  "template": null
+ },
+ {
+  "id": "ics205",
+  "name": "ics205",
+  "category": "Forms",
+  "bytes": 541,
+  "description": "ICS-205 radio plan",
+  "file": "ics205/ics205.sbrd",
+  "thumb": "ics205/thumb.png",
+  "template": null
+ },
+ {
+  "id": "ics213",
+  "name": "ics213",
+  "category": "Forms",
+  "bytes": 709,
+  "description": "ICS-213 general message",
+  "file": "ics213/ics213.sbrd",
+  "thumb": "ics213/thumb.png",
+  "template": null
+ },
+ {
+  "id": "ics214",
+  "name": "ics214",
+  "category": "Forms",
+  "bytes": 538,
+  "description": "ICS-214 activity log",
+  "file": "ics214/ics214.sbrd",
+  "thumb": "ics214/thumb.png",
+  "template": null
+ },
+ {
+  "id": "links_page",
+  "name": "links page",
+  "category": "Stations and records",
+  "bytes": 260,
+  "description": "QR symbol and LINK regions",
+  "file": "links_page/links_page.sbrd",
+  "thumb": "links_page/thumb.png",
+  "template": null
+ },
+ {
+  "id": "map_aeqd",
+  "name": "map aeqd",
+  "category": "Maps",
+  "bytes": 273,
+  "description": "Azimuthal equidistant centred on EM86",
+  "file": "map_aeqd/map_aeqd.sbrd",
+  "thumb": "map_aeqd/thumb.png",
+  "template": null
+ },
+ {
+  "id": "map_ares",
+  "name": "map ares",
+  "category": "Maps",
+  "bytes": 265,
+  "description": "Served-agency map",
+  "file": "map_ares/map_ares.sbrd",
+  "thumb": "map_ares/thumb.png",
+  "template": null
+ },
+ {
+  "id": "map_fieldday",
+  "name": "map fieldday",
+  "category": "Maps",
+  "bytes": 276,
+  "description": "Field Day site and a declination diagram",
+  "file": "map_fieldday/map_fieldday.sbrd",
+  "thumb": "map_fieldday/thumb.png",
+  "template": null
+ },
+ {
+  "id": "map_hike",
+  "name": "map hike",
+  "category": "Maps",
+  "bytes": 477,
+  "description": "Track plus an elevation chart",
+  "file": "map_hike/map_hike.sbrd",
+  "thumb": "map_hike/thumb.png",
+  "template": null
+ },
+ {
+  "id": "map_repeater",
+  "name": "map repeater",
+  "category": "Maps",
+  "bytes": 216,
+  "description": "Repeater rings and a bearing",
+  "file": "map_repeater/map_repeater.sbrd",
+  "thumb": "map_repeater/thumb.png",
+  "template": null
+ },
+ {
+  "id": "map_rover",
+  "name": "map rover",
+  "category": "Maps",
+  "bytes": 279,
+  "description": "Rover route with geodesic legs",
+  "file": "map_rover/map_rover.sbrd",
+  "thumb": "map_rover/thumb.png",
+  "template": null
+ },
+ {
+  "id": "map_sar",
+  "name": "map sar",
+  "category": "Maps",
+  "bytes": 286,
+  "description": "Search sector, rings, grid",
+  "file": "map_sar/map_sar.sbrd",
+  "thumb": "map_sar/thumb.png",
+  "template": null
+ },
+ {
+  "id": "mismatch_demo",
+  "name": "mismatch demo",
+  "category": "Stations and records",
+  "bytes": 200,
+  "description": "Newer symbol-library version, still rendered",
+  "file": "mismatch_demo/mismatch_demo.sbrd",
+  "thumb": "mismatch_demo/thumb.png",
+  "template": null
+ },
+ {
+  "id": "model_ground_plane",
+  "name": "model ground plane",
+  "category": "3D",
+  "bytes": 458,
+  "description": "2 m ground-plane vertical, dimensioned",
+  "file": "model_ground_plane/model_ground_plane.sbrd",
+  "thumb": "model_ground_plane/thumb.png",
+  "template": null
+ },
+ {
+  "id": "model_ground_plane_drawing",
+  "name": "model ground plane drawing",
+  "category": "3D",
+  "bytes": 538,
+  "description": "Ground-plane dimensions, orthographic drawing",
+  "file": "model_ground_plane_drawing/model_ground_plane_drawing.sbrd",
+  "thumb": "model_ground_plane_drawing/thumb.png",
+  "template": null
+ },
+ {
+  "id": "model_house",
+  "name": "model house",
+  "category": "3D",
+  "bytes": 207,
+  "description": "Simple house",
+  "file": "model_house/model_house.sbrd",
+  "thumb": "model_house/thumb.png",
+  "template": null
+ },
+ {
+  "id": "model_satellite",
+  "name": "model satellite",
+  "category": "3D",
+  "bytes": 205,
+  "description": "Satellite body and panels",
+  "file": "model_satellite/model_satellite.sbrd",
+  "thumb": "model_satellite/thumb.png",
+  "template": null
+ },
+ {
+  "id": "model_tower",
+  "name": "model tower",
+  "category": "3D",
+  "bytes": 734,
+  "description": "ROHN 25G tower, 4 x 10 ft, dimensioned",
+  "file": "model_tower/model_tower.sbrd",
+  "thumb": "model_tower/thumb.png",
+  "template": null
+ },
+ {
+  "id": "model_tower_drawing",
+  "name": "model tower drawing",
+  "category": "3D",
+  "bytes": 813,
+  "description": "Tower dimensions, orthographic drawing",
+  "file": "model_tower_drawing/model_tower_drawing.sbrd",
+  "thumb": "model_tower_drawing/thumb.png",
+  "template": null
+ },
+ {
+  "id": "model_tree",
+  "name": "model tree",
+  "category": "3D",
+  "bytes": 271,
+  "description": "Rotating lathed tree",
+  "file": "model_tree/model_tree.sbrd",
+  "thumb": "model_tree/thumb.png",
+  "template": null
+ },
+ {
+  "id": "model_yagi",
+  "name": "model yagi",
+  "category": "3D",
+  "bytes": 535,
+  "description": "DK7ZB 3-element 2 m Yagi, dimensioned",
+  "file": "model_yagi/model_yagi.sbrd",
+  "thumb": "model_yagi/thumb.png",
+  "template": null
+ },
+ {
+  "id": "model_yagi_drawing",
+  "name": "model yagi drawing",
+  "category": "3D",
+  "bytes": 596,
+  "description": "Yagi dimensions, orthographic drawing",
+  "file": "model_yagi_drawing/model_yagi_drawing.sbrd",
+  "thumb": "model_yagi_drawing/thumb.png",
+  "template": null
+ },
+ {
+  "id": "net_roster",
+  "name": "net roster",
+  "category": "Stations and records",
+  "bytes": 354,
+  "description": "Net check-in roster",
+  "file": "net_roster/net_roster.sbrd",
+  "thumb": "net_roster/thumb.png",
+  "template": null
+ },
+ {
+  "id": "newsletter",
+  "name": "newsletter",
+  "category": "Stations and records",
+  "bytes": 345,
+  "description": "Two-page note",
+  "file": "newsletter/newsletter.sbrd",
+  "thumb": "newsletter/thumb.png",
+  "template": null
+ },
+ {
+  "id": "propagation",
+  "name": "propagation",
+  "category": "Stations and records",
+  "bytes": 223,
+  "description": "Line chart of an illustrative MUF",
+  "file": "propagation/propagation.sbrd",
+  "thumb": "propagation/thumb.png",
+  "template": null
+ },
+ {
+  "id": "qsl_card",
+  "name": "qsl card",
+  "category": "QSL and templates",
+  "bytes": 532,
+  "description": "QSL card, K4MBD, Matthew, Chuckey, EM86",
+  "file": "qsl_card/qsl_card.sbrd",
+  "thumb": "qsl_card/thumb.png",
+  "template": null
+ },
+ {
+  "id": "qsl_fields",
+  "name": "qsl fields",
+  "category": "QSL and templates",
+  "bytes": 51,
+  "description": "Field-only QSL, 6 values",
+  "file": "qsl_fields/qsl_fields.sbrd",
+  "thumb": "qsl_fields/thumb.png",
+  "template": "qsl_template/qsl_template.sbrd"
+ },
+ {
+  "id": "qsl_plain",
+  "name": "qsl plain",
+  "category": "QSL and templates",
+  "bytes": 271,
+  "description": "Print-friendly QSL variant",
+  "file": "qsl_plain/qsl_plain.sbrd",
+  "thumb": "qsl_plain/thumb.png",
+  "template": null
+ },
+ {
+  "id": "qsl_template",
+  "name": "qsl template",
+  "category": "QSL and templates",
+  "bytes": 481,
+  "description": "Cached QSL template (T chunk)",
+  "file": "qsl_template/qsl_template.sbrd",
+  "thumb": "qsl_template/thumb.png",
+  "template": null
+ },
+ {
+  "id": "sat_pass",
+  "name": "sat pass",
+  "category": "Stations and records",
+  "bytes": 298,
+  "description": "ISS TLE and a receiver-computed ground track",
+  "file": "sat_pass/sat_pass.sbrd",
+  "thumb": "sat_pass/thumb.png",
+  "template": null
+ },
+ {
+  "id": "schedule_card",
+  "name": "schedule card",
+  "category": "Stations and records",
+  "bytes": 304,
+  "description": "Schedule record",
+  "file": "schedule_card/schedule_card.sbrd",
+  "thumb": "schedule_card/thumb.png",
+  "template": null
+ },
+ {
+  "id": "schem_555",
+  "name": "schem 555",
+  "category": "Schematics",
+  "bytes": 283,
+  "description": "555 keyer, simplified",
+  "file": "schem_555/schem_555.sbrd",
+  "thumb": "schem_555/thumb.png",
+  "template": null
+ },
+ {
+  "id": "schem_crystal",
+  "name": "schem crystal",
+  "category": "Schematics",
+  "bytes": 238,
+  "description": "Crystal radio",
+  "file": "schem_crystal/schem_crystal.sbrd",
+  "thumb": "schem_crystal/thumb.png",
+  "template": null
+ },
+ {
+  "id": "schem_dipole",
+  "name": "schem dipole",
+  "category": "Schematics",
+  "bytes": 193,
+  "description": "Dipole feed",
+  "file": "schem_dipole/schem_dipole.sbrd",
+  "thumb": "schem_dipole/thumb.png",
+  "template": null
+ },
+ {
+  "id": "schem_efhw",
+  "name": "schem efhw",
+  "category": "Schematics",
+  "bytes": 220,
+  "description": "EFHW and 49:1 unun",
+  "file": "schem_efhw/schem_efhw.sbrd",
+  "thumb": "schem_efhw/thumb.png",
+  "template": null
+ },
+ {
+  "id": "schem_esp32",
+  "name": "schem esp32",
+  "category": "Schematics",
+  "bytes": 269,
+  "description": "ESP32 wiring sketch",
+  "file": "schem_esp32/schem_esp32.sbrd",
+  "thumb": "schem_esp32/thumb.png",
+  "template": null
+ },
+ {
+  "id": "schem_logic",
+  "name": "schem logic",
+  "category": "Schematics",
+  "bytes": 223,
+  "description": "NAND SR latch",
+  "file": "schem_logic/schem_logic.sbrd",
+  "thumb": "schem_logic/thumb.png",
+  "template": null
+ },
+ {
+  "id": "schem_opamp",
+  "name": "schem opamp",
+  "category": "Schematics",
+  "bytes": 358,
+  "description": "CW audio filter, from the reference example",
+  "file": "schem_opamp/schem_opamp.sbrd",
+  "thumb": "schem_opamp/thumb.png",
+  "template": null
+ },
+ {
+  "id": "schem_pcb",
+  "name": "schem pcb",
+  "category": "Schematics",
+  "bytes": 231,
+  "description": "Board-level block diagram",
+  "file": "schem_pcb/schem_pcb.sbrd",
+  "thumb": "schem_pcb/thumb.png",
+  "template": null
+ },
+ {
+  "id": "schem_psu",
+  "name": "schem psu",
+  "category": "Schematics",
+  "bytes": 247,
+  "description": "Regulator supply",
+  "file": "schem_psu/schem_psu.sbrd",
+  "thumb": "schem_psu/thumb.png",
+  "template": null
+ },
+ {
+  "id": "schem_qrp",
+  "name": "schem qrp",
+  "category": "Schematics",
+  "bytes": 418,
+  "description": "QRP CW transmitter, from the reference example",
+  "file": "schem_qrp/schem_qrp.sbrd",
+  "thumb": "schem_qrp/thumb.png",
+  "template": null
+ },
+ {
+  "id": "schem_regen",
+  "name": "schem regen",
+  "category": "Schematics",
+  "bytes": 333,
+  "description": "One-tube regen, from the reference example",
+  "file": "schem_regen/schem_regen.sbrd",
+  "thumb": "schem_regen/thumb.png",
+  "template": null
+ },
+ {
+  "id": "schem_superhet",
+  "name": "schem superhet",
+  "category": "Schematics",
+  "bytes": 260,
+  "description": "Superhet block diagram",
+  "file": "schem_superhet/schem_superhet.sbrd",
+  "thumb": "schem_superhet/thumb.png",
+  "template": null
+ },
+ {
+  "id": "signed_message",
+  "name": "signed message",
+  "category": "Stations and records",
+  "bytes": 289,
+  "description": "Ed25519 over the picture, published demo key",
+  "file": "signed_message/signed_message.sbrd",
+  "thumb": "signed_message/thumb.png",
+  "template": null
+ },
+ {
+  "id": "skywarn",
+  "name": "skywarn",
+  "category": "Stations and records",
+  "bytes": 383,
+  "description": "SKYWARN spotter card",
+  "file": "skywarn/skywarn.sbrd",
+  "thumb": "skywarn/thumb.png",
+  "template": null
+ },
+ {
+  "id": "smith_chart",
+  "name": "smith chart",
+  "category": "Stations and records",
+  "bytes": 359,
+  "description": "Smith-chart skeleton",
+  "file": "smith_chart/smith_chart.sbrd",
+  "thumb": "smith_chart/thumb.png",
+  "template": null
+ },
+ {
+  "id": "song_sync",
+  "name": "song sync",
+  "category": "Audio",
+  "bytes": 196,
+  "description": "Original phrase, picture synced to the first note",
+  "file": "song_sync/song_sync.sbrd",
+  "thumb": "song_sync/thumb.png",
+  "template": null
+ },
+ {
+  "id": "vcard_card",
+  "name": "vcard card",
+  "category": "Stations and records",
+  "bytes": 233,
+  "description": "vCard record",
+  "file": "vcard_card/vcard_card.sbrd",
+  "thumb": "vcard_card/thumb.png",
+  "template": null
+ },
+ {
+  "id": "weather_map",
+  "name": "weather map",
+  "category": "Stations and records",
+  "bytes": 350,
+  "description": "Southeast surface sketch and an APRS weather record",
+  "file": "weather_map/weather_map.sbrd",
+  "thumb": "weather_map/thumb.png",
+  "template": null
+ },
+ {
+  "id": "winlink_fields",
+  "name": "winlink fields",
+  "category": "QSL and templates",
+  "bytes": 128,
+  "description": "Field-only form message",
+  "file": "winlink_fields/winlink_fields.sbrd",
+  "thumb": "winlink_fields/thumb.png",
+  "template": "winlink_template/winlink_template.sbrd"
+ },
+ {
+  "id": "winlink_template",
+  "name": "winlink template",
+  "category": "QSL and templates",
+  "bytes": 254,
+  "description": "Cached Winlink-style ICS-213 template",
+  "file": "winlink_template/winlink_template.sbrd",
+  "thumb": "winlink_template/thumb.png",
+  "template": null
+ }
+]

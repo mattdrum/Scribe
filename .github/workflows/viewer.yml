@@ -1,0 +1,133 @@
+name: SCRIBE viewer
+
+# No path filter. A filter is dropped when a push touches too many files, and
+# this pull request then shows no checks. Push runs for every branch; pull_request
+# runs for every pull request into main, including this one.
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python for the pixel comparison
+        run: |
+          sudo apt-get update && sudo apt-get install -y libcairo2 libcairo2-dev pkg-config python3-dev
+          python -m pip install --upgrade pip
+          grep -vi '^pycairo' scribe/requirements.txt | python -m pip install -r /dev/stdin
+          python -m pip install pycairo cairosvg
+      - name: Decoder, renderer, and gallery tests
+        working-directory: app/core
+        env:
+          SCRIBE_PYTHON: python3
+        run: cargo test
+      - name: WASM core
+        working-directory: app/core
+        run: cargo build --release --target wasm32-unknown-unknown
+      - name: Assemble the web app
+        run: |
+          cp app/core/target/wasm32-unknown-unknown/release/scribe_core.wasm app/web/scribe_core.wasm
+          python3 - << 'PY'
+          import pathlib
+          root = pathlib.Path("app/web")
+          assert (root / "scribe_core.wasm").stat().st_size > 1000
+          assert (root / "examples" / "catalog.json").stat().st_size > 100
+          n = len(list((root / "examples").rglob("*.sbrd")))
+          assert n >= 59, n
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scribe-viewer-web
+          path: app/web
+
+  desktop:
+    needs: core
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - os: macos-latest
+            target: aarch64-apple-darwin
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }},wasm32-unknown-unknown
+      - uses: actions/download-artifact@v4
+        with:
+          name: scribe-viewer-web
+          path: app/web
+      - name: Linux packages for the webview
+        if: matrix.os == 'ubuntu-latest'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: app
+          args: --target ${{ matrix.target }}
+
+  android:
+    needs: core
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+      - uses: actions/download-artifact@v4
+        with:
+          name: scribe-viewer-web
+          path: app/web
+      - name: Android SDK packages
+        run: |
+          set -euo pipefail
+          sudo apt-get update && sudo apt-get install -y openjdk-17-jdk
+          export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          sdkm="$(find "$ANDROID_HOME/cmdline-tools" -type f -path '*/bin/sdkmanager' | head -1)"
+          test -n "$sdkm"
+          yes | "$sdkm" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+          "$sdkm" --sdk_root="$ANDROID_HOME" --install \
+            "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "ndk;27.0.12077973"
+          ndk="$ANDROID_HOME/ndk/27.0.12077973"
+          {
+            echo "ANDROID_HOME=$ANDROID_HOME"
+            echo "ANDROID_SDK_ROOT=$ANDROID_HOME"
+            echo "ANDROID_NDK_HOME=$ndk"
+            echo "NDK_HOME=$ndk"
+            echo "JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64"
+          } >> "$GITHUB_ENV"
+      - name: Android debug APK
+        working-directory: app
+        run: |
+          cargo install tauri-cli --version "^2.1" --locked
+          cargo tauri android init --ci
+          cargo tauri android build --debug --apk --target aarch64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scribe-viewer-android-debug
+          path: app/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error

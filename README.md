@@ -232,11 +232,30 @@ python scribe.py id ../samples/refs/thread3/msg2.sbrd          # message ID and 
 python scribe.py thread ../samples/refs/thread3 thread.png   # render a directory of messages as a thread
 ```
 
+## Viewer
+
+`app/` is the cross-platform SCRIBE viewer: a Rust core (decoder and renderer) compiled to WebAssembly, a web app that is also a PWA, and a Tauri 2 shell for Windows, Linux, macOS, with Android and iOS project config. The same page is the desktop and mobile UI.
+
+The **Examples** browser bundles the 59-file gallery in `samples/gallery` (and a copy under `app/web/examples` for offline use). Each card shows the name, category, file size, a one-line description, and a thumbnail. Opening a card decodes and draws that `.sbrd` in the viewer. Field-only messages use the matching template from the gallery, which is what a receiver does once it has cached the template. A library or core version the receiver does not have is named in the notice banner; the rest of the file still draws. Save `.sbrd` writes the bytes back out; PNG, SVG, GPX, and SPICE export the rendered or decoded views.
+
+Basemap 1 is receiver-side imagery. The page fetches USGS Topo, USGS orthoimagery, OpenStreetMap, or OpenTopoMap, caches the tiles, and paints the credit last. Offline, the labelled placeholders remain. Contours, charts, QR symbols, SGP4 ground tracks, the WMM2025 declination diagram, images, patterns, and Ed25519 badges are drawn by the same core.
+
+Build and run steps, and the coverage matrix, are in [`app/README.md`](app/README.md).
+
+```
+cd app/core && cargo test
+cargo build --release --target wasm32-unknown-unknown
+cp target/wasm32-unknown-unknown/release/scribe_core.wasm ../web/
+python3 -m http.server 4173 -d ../web
+```
+
 ## Layout
 
 | path | what |
 |---|---|
 | `scribe/` | the format: package `scribe/scribe/`, CLI `scribe.py`, `SPEC.md`, tests, samples, measurements |
+| `samples/gallery/` | the example gallery (source). The viewer bundles a copy for offline use |
+| `app/` | the viewer: Rust/WASM core, web PWA, Tauri 2 shells |
 | `spec/equipment/` | the equipment dictionary: CSV sources, `equipment-dict-v1.json`, compact `.sbeq`, sources, stats, vectors, byte savings |
 | `quill/` | the QUILL design and feasibility study (REPORT.md, simulations, plots) |
 | `LICENSE` | Apache-2.0 |

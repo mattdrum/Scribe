@@ -1,0 +1,246 @@
+//! Simple 3D (lathe, extrude, Lambert). Matches `scribe/r3d.py`.
+
+use crate::geom::Pt;
+
+const TAU: f64 = std::f64::consts::TAU;
+
+type V3 = (f64, f64, f64);
+type M3 = [[f64; 3]; 3];
+
+fn mm(a: M3, b: M3) -> M3 {
+    let mut o = [[0.0; 3]; 3];
+    for i in 0..3 {
+        for j in 0..3 {
+            o[i][j] = a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j];
+        }
+    }
+    o
+}
+fn mv(a: M3, v: V3) -> V3 {
+    (
+        a[0][0] * v.0 + a[0][1] * v.1 + a[0][2] * v.2,
+        a[1][0] * v.0 + a[1][1] * v.1 + a[1][2] * v.2,
+        a[2][0] * v.0 + a[2][1] * v.1 + a[2][2] * v.2,
+    )
+}
+fn rotm(rx: f64, ry: f64, rz: f64) -> M3 {
+    let (ax, ay, az) = (rx / 1024.0 * TAU, ry / 1024.0 * TAU, rz / 1024.0 * TAU);
+    let (cx, sx, cy, sy, cz, sz) = (ax.cos(), ax.sin(), ay.cos(), ay.sin(), az.cos(), az.sin());
+    let rxm = [[1.0, 0.0, 0.0], [0.0, cx, -sx], [0.0, sx, cx]];
+    let rym = [[cy, 0.0, sy], [0.0, 1.0, 0.0], [-sy, 0.0, cy]];
+    let rzm = [[cz, -sz, 0.0], [sz, cz, 0.0], [0.0, 0.0, 1.0]];
+    mm(rzm, mm(rym, rxm))
+}
+
+struct Xf {
+    r: M3,
+    s: f64,
+    t: V3,
+}
+impl Xf {
+    fn id() -> Self {
+        Self { r: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], s: 1.0, t: (0.0, 0.0, 0.0) }
+    }
+    fn apply(&self, p: V3) -> V3 {
+        let q = mv(self.r, p);
+        (q.0 * self.s + self.t.0, q.1 * self.s + self.t.1, q.2 * self.s + self.t.2)
+    }
+    fn then(&self, outer: &Xf) -> Xf {
+        Xf { r: mm(outer.r, self.r), s: self.s * outer.s, t: outer.apply(self.t) }
+    }
+}
+
+enum Prim {
+    Face(Vec<V3>, u64),
+    Line(Vec<V3>, u64, f64),
+}
+
+pub struct Scene {
+    meshes: std::collections::HashMap<u64, Vec<Prim>>,
+    /// child, rot, pos, scale, paint, anim obj
+    groups: std::collections::HashMap<u64, Vec<(u64, V3, V3, f64, u64, u64)>>,
+    pub camera: (f64, f64, f64),
+    pub light: (f64, f64, f64),
+}
+
+impl Scene {
+    pub fn new() -> Self {
+        Self {
+            meshes: std::collections::HashMap::new(),
+            groups: std::collections::HashMap::new(),
+            camera: (0.0, 0.0, 0.0),
+            light: (-128.0, 96.0, 80.0),
+        }
+    }
+
+    pub fn lathe(&mut self, id: u64, prof: &[(f64, f64)], seg: usize, flags: u64, paint: u64) {
+        let seg = seg.max(3);
+        let ring = |r: f64, y: f64| -> Vec<V3> {
+            (0..seg).map(|k| (r * (TAU * k as f64 / seg as f64).cos(), y, r * (TAU * k as f64 / seg as f64).sin())).collect()
+        };
+        let rings: Vec<Vec<V3>> = prof.iter().map(|&(r, y)| ring(r, y)).collect();
+        let mut prims = Vec::new();
+        for (a, b) in rings.iter().zip(rings.iter().skip(1)) {
+            for k in 0..seg {
+                let k2 = (k + 1) % seg;
+                let quad = [a[k], a[k2], b[k2], b[k]];
+                let mut uniq: Vec<V3> = Vec::new();
+                for q in quad {
+                    if uniq.is_empty() || (0..3).any(|i| {
+                        let (p, c) = (uniq[uniq.len() - 1], q);
+                        let d = [c.0 - p.0, c.1 - p.1, c.2 - p.2][i];
+                        d.abs() > 1e-9
+                    }) {
+                        uniq.push(q);
+                    }
+                }
+                if uniq.len() > 1 {
+                    let a0 = uniq[0];
+                    let b0 = *uniq.last().unwrap();
+                    if (a0.0 - b0.0).abs() < 1e-9 && (a0.1 - b0.1).abs() < 1e-9 && (a0.2 - b0.2).abs() < 1e-9 {
+                        uniq.pop();
+                    }
+                }
+                if uniq.len() >= 3 {
+                    prims.push(Prim::Face(uniq, paint));
+                }
+            }
+        }
+        if flags & 1 != 0 && prof.first().map(|p| p.0 > 0.0).unwrap_or(false) {
+            prims.push(Prim::Face(rings[0].clone(), paint));
+        }
+        if flags & 2 != 0 && prof.last().map(|p| p.0 > 0.0).unwrap_or(false) {
+            prims.push(Prim::Face(rings.last().unwrap().clone(), paint));
+        }
+        self.meshes.insert(id, prims);
+    }
+
+    pub fn extrude(&mut self, id: u64, poly: &[(f64, f64)], depth: f64, paint: u64) {
+        let (z0, z1) = (-depth / 2.0, depth / 2.0);
+        let front: Vec<V3> = poly.iter().map(|&(x, y)| (x, y, z1)).collect();
+        let back: Vec<V3> = poly.iter().map(|&(x, y)| (x, y, z0)).collect();
+        let mut prims = vec![Prim::Face(front.clone(), paint), Prim::Face(back.clone(), paint)];
+        let n = poly.len();
+        for i in 0..n {
+            let j = (i + 1) % n;
+            prims.push(Prim::Face(vec![front[i], front[j], back[j], back[i]], paint));
+        }
+        self.meshes.insert(id, prims);
+    }
+
+    pub fn mesh(&mut self, id: u64, paint: u64, verts: &[V3], faces: &[Vec<usize>]) {
+        let prims = faces.iter().map(|f| Prim::Face(f.iter().map(|&i| verts[i]).collect(), paint)).collect();
+        self.meshes.insert(id, prims);
+    }
+
+    pub fn wire(&mut self, id: u64, paint: u64, width: f64, lines: &[Vec<V3>]) {
+        let prims = lines.iter().cloned().map(|pl| Prim::Line(pl, paint, width)).collect();
+        self.meshes.insert(id, prims);
+    }
+
+    pub fn place(&mut self, gid: u64, child: u64, rot: V3, pos: V3, scale: f64, paint: u64, anim: u64) {
+        self.groups.entry(gid).or_default().push((child, rot, pos, scale, paint, anim));
+    }
+
+    /// Model point to screen, using the same camera as `project`. `root` is the draw's rotation.
+    pub fn project_point(&self, root: V3, p: V3, cx: f64, cy: f64, scale: f64) -> (f64, f64) {
+        let (yaw, pitch, dist) = self.camera;
+        let m = mm(mm(rotm(pitch, 0.0, 0.0), rotm(0.0, -yaw, 0.0)), rotm(root.0, root.1, root.2));
+        let q = mv(m, p);
+        if dist != 0.0 {
+            let k = dist / (dist + q.2).max(1e-3);
+            (cx + scale * q.0 * k, cy - scale * q.1 * k)
+        } else {
+            (cx + scale * q.0, cy - scale * q.1)
+        }
+    }
+
+    pub fn project<F: Fn(u64) -> V3>(
+        &self,
+        gid: u64,
+        root_rot: V3,
+        anim: F,
+        cx: f64,
+        cy: f64,
+        scale: f64,
+    ) -> Vec<(bool, Vec<Pt>, u64, f64, f64)> {
+        let prims = self.flatten(gid, &Xf { r: rotm(root_rot.0, root_rot.1, root_rot.2), s: 1.0, t: (0.0, 0.0, 0.0) }, 0, &anim, 0);
+        let (yaw, pitch, dist) = self.camera;
+        let v = mm(rotm(pitch, 0.0, 0.0), rotm(0.0, -yaw, 0.0));
+        let (ly, lp, amb) = self.light;
+        let l = mv(mm(rotm(lp, 0.0, 0.0), rotm(0.0, ly, 0.0)), (0.0, 0.0, -1.0));
+        let amb = amb / 255.0;
+        let mut out = Vec::new();
+        for p in prims {
+            let vp: Vec<V3> = p.1.iter().map(|q| mv(v, *q)).collect();
+            let scr: Vec<Pt> = if dist != 0.0 {
+                vp.iter()
+                    .map(|q| {
+                        let d = (dist + q.2).max(1e-3);
+                        Pt(cx + scale * q.0 * dist / d, cy - scale * q.1 * dist / d)
+                    })
+                    .collect()
+            } else {
+                vp.iter().map(|q| Pt(cx + scale * q.0, cy - scale * q.1)).collect()
+            };
+            let z = vp.iter().map(|q| q.2).sum::<f64>() / vp.len() as f64;
+            match p.0 {
+                true => {
+                    let mut n = normal(&vp);
+                    if n.2 > 0.0 {
+                        n = (-n.0, -n.1, -n.2);
+                    }
+                    let lam = (n.0 * l.0 + n.1 * l.1 + n.2 * l.2).max(0.0);
+                    out.push((true, scr, p.2, amb + (1.0 - amb) * lam, z));
+                }
+                false => out.push((false, scr, p.2, p.3, z)),
+            }
+        }
+        out.sort_by(|a, b| b.4.partial_cmp(&a.4).unwrap_or(std::cmp::Ordering::Equal));
+        out
+    }
+
+    fn flatten<F: Fn(u64) -> V3>(&self, gid: u64, xf: &Xf, paint_ovr: u64, anim: &F, depth: usize) -> Vec<(bool, Vec<V3>, u64, f64)> {
+        let mut out = Vec::new();
+        if depth > 16 {
+            return out;
+        }
+        if let Some(mesh) = self.meshes.get(&gid) {
+            for p in mesh {
+                match p {
+                    Prim::Face(vs, paint) => {
+                        out.push((true, vs.iter().map(|v| xf.apply(*v)).collect(), if paint_ovr != 0 { paint_ovr } else { *paint }, 0.0));
+                    }
+                    Prim::Line(vs, paint, w) => {
+                        out.push((false, vs.iter().map(|v| xf.apply(*v)).collect(), if paint_ovr != 0 { paint_ovr } else { *paint }, *w));
+                    }
+                }
+            }
+        }
+        if let Some(ch) = self.groups.get(&gid) {
+            for (child, rot, pos, sc, paint, aobj) in ch {
+                let mut r = *rot;
+                if *aobj != 0 {
+                    let ex = anim(*aobj);
+                    r = (r.0 + ex.0, r.1 + ex.1, r.2 + ex.2);
+                }
+                let local = Xf { r: rotm(r.0, r.1, r.2), s: *sc, t: *pos };
+                out.extend(self.flatten(*child, &local.then(xf), if *paint != 0 { *paint } else { paint_ovr }, anim, depth + 1));
+            }
+        }
+        out
+    }
+}
+
+fn normal(pts: &[V3]) -> V3 {
+    let mut n = (0.0, 0.0, 0.0);
+    for i in 0..pts.len() {
+        let (x0, y0, z0) = pts[i];
+        let (x1, y1, z1) = pts[(i + 1) % pts.len()];
+        n.0 += (y0 - y1) * (z0 + z1);
+        n.1 += (z0 - z1) * (x0 + x1);
+        n.2 += (x0 - x1) * (y0 + y1);
+    }
+    let l = (n.0 * n.0 + n.1 * n.1 + n.2 * n.2).sqrt().max(1.0);
+    (n.0 / l, n.1 / l, n.2 / l)
+}

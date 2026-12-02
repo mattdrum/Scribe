@@ -1,0 +1,36 @@
+{
+ "form": "file",
+ "version": 1,
+ "caps": 3,
+ "libset": 1,
+ "libs": [],
+ "warnings": [],
+ "undecodable": [],
+ "reject": null,
+ "chunks": [
+  {
+   "type": "F",
+   "ops": [],
+   "cmode": 0,
+   "tid": 2,
+   "tcrc": 21769,
+   "values": [
+    "EOC Logistics / Section Chief",
+    "Shelter 3 Manager / J. Ortiz",
+    "Generator fuel and cots",
+    "2026-12-02",
+    "1515L",
+    "Shelter 3 at Lincoln HS running on generator since 0900.",
+    "Fuel remaining approx 6 hours. Request 50 gal diesel",
+    "delivered before 2100. Also need 40 additional cots",
+    "and 2 cases of bottled water. Current census 112,",
+    "expected 150 by nightfall. Contact on 146.520 simplex",
+    "or Winlink KD8ABC. All volunteers OK.",
+    "J. Ortiz",
+    "Shelter Manager",
+    "Logistics accepts - ETA 1900",
+    "M. Chen / Logistics"
+   ]
+  }
+ ]
+}

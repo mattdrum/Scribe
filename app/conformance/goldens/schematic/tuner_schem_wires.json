@@ -1,0 +1,81 @@
+{
+ "form": "file",
+ "version": 1,
+ "caps": 4097,
+ "libset": 1,
+ "libs": [],
+ "warnings": [],
+ "undecodable": [],
+ "reject": null,
+ "chunks": [
+  {
+   "type": "H",
+   "ops": [],
+   "cmode": 0,
+   "w": 520,
+   "h": 205,
+   "bg": 2
+  },
+  {
+   "type": "D",
+   "ops": [
+    [
+     "TALIGN",
+     0
+    ],
+    [
+     "TSIZE",
+     10
+    ],
+    [
+     "WIDTH",
+     2
+    ],
+    [
+     "TEXT",
+     [
+      8,
+      18
+     ],
+     "QRP T-match tuner with resistive SWR bridge (LED dark = 1:1)"
+    ],
+    [
+     "TALIGN",
+     0
+    ],
+    [
+     "TSIZE",
+     6
+    ],
+    [
+     "WIDTH",
+     1
+    ],
+    [
+     "TEXT",
+     [
+      138,
+      90
+     ],
+     "TUNE"
+    ],
+    [
+     "TEXT",
+     [
+      138,
+      144
+     ],
+     "OPERATE"
+    ],
+    [
+     "SCHEM",
+     {
+      "$hex": "003c0680551d0e74140c1c000454580800000a2b00180900081c0fcf1900080010cf1900091008cf190800000c05110c1b5f14081807c3b60114081800c3b60121090b0c890e0800000c74102417000535f30800000a0b0600080e04040b080c070c040404060714060908060a0c060d100f05183c2b06100805030004061208"
+     }
+    ]
+   ],
+   "cmode": 0,
+   "pass": 0
+  }
+ ]
+}

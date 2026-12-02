@@ -1,0 +1,1 @@
+{"mode": "GM", "scen": "rig_1Hz", "sc": {"f0": "rand", "drift": 0.1, "pn": true, "ppm": 50, "fd": 1.0}, "res": [{"snr": -6.0, "mer": 0.0, "acq_fail": 0.0, "n": 4}, {"snr": -8.0, "mer": 0.25, "acq_fail": 0.0, "n": 4}]}

@@ -1,0 +1,1218 @@
+"""Reference renderer: interprets a SCRIBE Document and drives a backend
+(Cairo raster or SVG). All geometry is converted to device-space path
+segments by the interpreter so every backend draws the same thing."""
+from __future__ import annotations
+import math
+from . import format as F
+from .format import DEFAULT_STATE, STD_PALETTE
+from .geom import PathState
+from . import hershey
+from .r3d import Scene
+
+K = 0.5522847498  # circle cubic constant
+
+
+# ------------------------------------------------------------- affine helpers
+def mul(a, b):  # a then b?  we use column vectors: M = a*b means apply b first
+    return (a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1],
+            a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3],
+            a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5])
+
+
+IDENT = (1, 0, 0, 1, 0, 0)
+
+
+def apply(m, p):
+    return (m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5])
+
+
+def mscale(m):
+    return math.sqrt(abs(m[0] * m[3] - m[1] * m[2]))
+
+
+def tf_segs(m, segs):
+    out = []
+    for s in segs:
+        out.append((s[0], *[apply(m, p) for p in s[1:]]))
+    return out
+
+
+def ellipse_segs(cx, cy, rx, ry):
+    kx, ky = rx * K, ry * K
+    return [("M", (cx + rx, cy)),
+            ("C", (cx + rx, cy + ky), (cx + kx, cy + ry), (cx, cy + ry)),
+            ("C", (cx - kx, cy + ry), (cx - rx, cy + ky), (cx - rx, cy)),
+            ("C", (cx - rx, cy - ky), (cx - kx, cy - ry), (cx, cy - ry)),
+            ("C", (cx + kx, cy - ry), (cx + rx, cy - ky), (cx + rx, cy)), ("Z",)]
+
+
+def arc_segs(cx, cy, r, a0, a1, move=True):
+    segs = []
+    n = max(1, math.ceil(abs(a1 - a0) / (math.pi / 2)))
+    d = (a1 - a0) / n
+    k = 4 / 3 * math.tan(d / 4)
+    p = (cx + r * math.cos(a0), cy + r * math.sin(a0))
+    segs.append(("M" if move else "L", p))
+    for i in range(n):
+        t0, t1 = a0 + i * d, a0 + (i + 1) * d
+        p0 = (cx + r * math.cos(t0), cy + r * math.sin(t0))
+        p3 = (cx + r * math.cos(t1), cy + r * math.sin(t1))
+        c1 = (p0[0] - k * r * math.sin(t0), p0[1] + k * r * math.cos(t0))
+        c2 = (p3[0] + k * r * math.sin(t1), p3[1] - k * r * math.cos(t1))
+        segs.append(("C", c1, c2, p3))
+    return segs
+
+
+def rrect_segs(x, y, w, h, r):
+    r = min(r, w / 2, h / 2)
+    if r <= 0:
+        return [("M", (x, y)), ("L", (x + w, y)), ("L", (x + w, y + h)), ("L", (x, y + h)), ("Z",)]
+    s = []
+    s += arc_segs(x + w - r, y + r, r, -math.pi / 2, 0, True)
+    s += arc_segs(x + w - r, y + h - r, r, 0, math.pi / 2, False)
+    s += arc_segs(x + r, y + h - r, r, math.pi / 2, math.pi, False)
+    s += arc_segs(x + r, y + r, r, math.pi, 1.5 * math.pi, False)
+    s.append(("Z",))
+    return s
+
+
+# ------------------------------------------------------------- paints
+class Paint:
+    """Resolved paint in device space: ('solid', rgba) / ('lin', p1, p2, stops) / ('rad', c, r, stops)
+    stops = [(offset 0..1, rgba)]"""
+
+
+def _interp(keys, t, ease):
+    if ease & 0x80 and len(keys) > 1 and t > keys[-1][0]:      # cyclic track
+        span = keys[-1][0] - keys[0][0]
+        if span > 0:
+            t = keys[0][0] + (t - keys[0][0]) % span
+    ease &= 0x7F
+    if t <= keys[0][0]:
+        return keys[0][1]
+    for (t0, v0), (t1, v1) in zip(keys, keys[1:]):
+        if t <= t1:
+            if ease == 1 or t1 == t0:
+                return v0
+            u = (t - t0) / (t1 - t0)
+            if ease == 2:
+                u = u * u * (3 - 2 * u)
+            return v0 + (v1 - v0) * u
+    return keys[-1][1]
+
+
+def flatten_segs(segs, n=12):
+    """segs -> list of polylines (points)"""
+    lines, cur = [], None
+    for s in segs:
+        k = s[0]
+        if k == "M":
+            cur = [s[1]]; lines.append(cur)
+        elif k == "L":
+            cur.append(s[1])
+        elif k == "C":
+            p0 = cur[-1]
+            for i in range(1, n + 1):
+                t = i / n; u = 1 - t
+                cur.append(tuple(u ** 3 * p0[j] + 3 * u * u * t * s[1][j] + 3 * u * t * t * s[2][j] + t ** 3 * s[3][j]
+                                 for j in range(2)))
+        elif k == "Q":
+            p0 = cur[-1]
+            for i in range(1, n + 1):
+                t = i / n; u = 1 - t
+                cur.append(tuple(u * u * p0[j] + 2 * u * t * s[1][j] + t * t * s[2][j] for j in range(2)))
+        elif k == "Z" and cur:
+            cur.append(cur[0])
+    return lines
+
+
+_LAND = None
+
+
+def land_ops():
+    """standard library 8 (Natural Earth 110m land) as GEOPATH ops"""
+    global _LAND
+    if _LAND is None:
+        from .libs import ROOT
+        doc = F.decode((ROOT / "lib/ne110_land.sbrd").read_bytes())
+        _LAND = [op for c in doc for op in c.ops if op[0] == "GEOPATH"]
+        if not _LAND:
+            raise RuntimeError("standard library 8 (lib/ne110_land.sbrd) decoded to nothing; rebuild with tools/build_basemap.py")
+    return _LAND
+
+
+from .maps import DRAW_OPS as _MAP_OPS  # noqa: E402  (registered length-prefixed map ops)
+
+SERIES_COLORS = [(31, 119, 180), (214, 39, 40), (44, 160, 44), (255, 127, 14), (148, 103, 189), (140, 86, 75)]
+
+
+class Interpreter:
+    def __init__(self, backend, templates=None, stdlib=True, t=0.0, page=0, show_hidden=False):
+        self.be = backend
+        self.page = page
+        self.show_hidden = show_hidden
+        self.scene = Scene()
+        self.datasets = {}
+        self.orbits = {}
+        self.links = []
+        self.incomplete = []
+        self.warnings = []
+        self.geo = {"WPT": {}, "ROUTE": {}, "GTRACK": {}, "AREA": {}}   # map records (maps.py)
+        self.notices = []
+        self.unsupported = 0
+        self.layer_flags = {}
+        self.pages = {0: ""}
+        self.templates = templates if templates is not None else {}
+        self.symbols = {}
+        if stdlib:
+            from .stdlib import STDLIB
+            self.symbols.update(STDLIB)
+            from .mapsyms import SYMBOLS as _MAPSYMS
+            self.symbols.update(_MAPSYMS)
+        self.slots = {i: ("c", (*rgb, 255)) for i, rgb in enumerate(STD_PALETTE)}
+        self.tracks = {}
+        self.timeline = None
+        self.t = t
+        self.w = self.h = 0
+
+    # paint resolution ------------------------------------------------------
+    def color_of(self, ref):
+        s = self.slots.get(ref - 1)
+        if s and s[0] == "c":
+            return s[1]
+        return (0, 0, 0, 255)
+
+    def paint(self, ref, m, alpha):
+        if ref == 0:
+            return None
+        s = self.slots.get(ref - 1)
+        if s is None:
+            return ("solid", (255, 0, 255, 255))
+        a = alpha / 255
+
+        def ca(c):
+            return (c[0], c[1], c[2], round(c[3] * a))
+        if s[0] == "c":
+            return ("solid", ca(s[1]))
+        if s[0] == "hatch":
+            _, style, sp, wd, fg, bg = s
+            return ("hatch", style, sp, wd, ca(self.color_of(fg)), ca(self.color_of(bg)) if bg else None)
+        if s[0] == "pat":
+            return ("surf", self.tile(s), s[1], s[2])
+        stops = [(o / 255, ca(self.color_of(p))) for o, p in s[-1]]
+        if s[0] == "lin":
+            _, x1, y1, x2, y2, _st = s
+            return ("lin", apply(m, (x1, y1)), apply(m, (x2, y2)), stops)
+        _, cx, cy, r, _st = s
+        return ("rad", apply(m, (cx, cy)), r * mscale(m), stops)
+
+    def tile(self, s):
+        _, tw, th, ops = s
+        key = id(s)
+        if not hasattr(self, "_tiles"):
+            self._tiles = {}
+        if key not in self._tiles:
+            sub_be = self.be.__class__(scale=getattr(self.be, "sx", 1.0))
+            sub_be.begin(tw, th, transparent=True)
+            sub = Interpreter(sub_be, stdlib=False)
+            sub.slots, sub.symbols = self.slots, self.symbols
+            sub.exec_ops(ops, sub.fresh_state())
+            self._tiles[key] = sub_be.surface
+        return self._tiles[key]
+
+    # document --------------------------------------------------------------
+    def run(self, doc):
+        page = 0
+        self.unsupported = getattr(doc, "unsupported", 0)
+        for c in doc:
+            if c.type == "A":
+                for op in c.ops:
+                    if op[0] == "TIMELINE":
+                        self.timeline = op[1:]
+                    elif op[0] == "TRACK":
+                        _, oid, prop, ease, keys = op
+                        self.tracks.setdefault(oid, {})[prop] = (ease, keys)
+            elif c.type == "r":
+                for op in c.ops:
+                    from .mapdraw import collect as _collect_geo
+                    _collect_geo(self, op)
+                    if op[0] == "DATASET":
+                        self.datasets[op[1]] = (op[2], op[3])
+                    elif op[0] == "ORBIT":
+                        self.orbits[op[1]] = op
+            elif c.type == "G":
+                self.pages[c.page] = c.title
+        for c in doc:
+            if c.type == "G":
+                page = c.page
+                continue
+            if not F.is_critical(c.type) or c.type in ("A",):
+                continue
+            if c.type not in F.CHUNK_TYPES or c.type == "X":
+                self.incomplete.append(f"chunk {c.type!r}" + (f" ext {c.ext_id}" if c.type == "X" else ""))
+                continue
+            if c.type == "D" and page != self.page:
+                continue
+            if c.type == "D" and self.layer_flags.get(c.pass_, 0) & 1 and not self.show_hidden:
+                continue
+            if c.type == "H":
+                self.begin(c)
+            elif c.type == "S":
+                for op in c.ops:
+                    if op[0] == "SYMDEF":
+                        self.symbols[op[1]] = op[2]
+            elif c.type == "T":
+                self.templates[c.tid] = c
+            elif c.type == "D":
+                self.exec_ops(c.ops, self.fresh_state())
+            elif c.type == "F":
+                t = self.templates.get(c.tid)
+                if t is None:
+                    raise KeyError(f"template {c.tid} not cached")
+                if F.template_crc(t) != c.tcrc:
+                    raise ValueError("template CRC mismatch (stale cache)")
+                self.begin(t)
+                self.exec_ops(t.ops, self.fresh_state(), fields=c.values)
+        notices = []
+        for w in list(getattr(doc, "warnings", ()) or ()) + list(self.warnings):
+            if w and w not in notices:
+                notices.append(w)
+        for t, reason in getattr(doc, "undecodable", ()) or ():
+            if reason not in notices:
+                notices.append(reason)
+        if self.incomplete and not notices:
+            self.badge("INCOMPLETE: " + ", ".join(sorted(set(self.incomplete)))[:60])
+        elif self.incomplete:
+            notices.append("INCOMPLETE: " + ", ".join(sorted(set(self.incomplete)))[:80])
+        if notices:
+            if not self.w:
+                self.w, self.h = 640, 96
+                self.be.begin(self.w, self.h)
+                bg = ("solid", (32, 32, 32, 255))
+                self.be.draw(rrect_segs(0, 0, self.w, self.h, 0), bg, None, 0, self.fresh_state(), False)
+            self.notices_banner(notices)
+        self.notices = notices
+        self.be.finish()
+
+    def badge(self, msg):
+        st = self.fresh_state()
+        st.update(fill=0, stroke=0)
+        orange = ("solid", (255, 140, 0, 255))
+        self.be.clips = []
+        self.be.draw([("M", (4, 16)), ("L", (12, 2)), ("L", (20, 16)), ("Z",)], orange, None, 1, st, False)
+        st["tsize"] = 7
+        self.text_raw(st, 24, 14, msg, (200, 80, 0, 255))
+
+    def text_raw(self, st, x, y, s, rgba):
+        lines, w = hershey.place(0, s, x, y, st["tsize"], 0)
+        segs = []
+        for ln in lines:
+            segs.append(("M", ln[0]))
+            segs += [("L", p) for p in ln[1:]] or [("L", ln[0])]
+        ts = dict(st); ts["capjoin"] = 5; ts["dash"] = ()
+        self.be.text(segs, ("solid", rgba), 1.0, ts)
+
+    def missing_symbol(self, st, x, y, sc, sid):
+        """Placeholder box for an unknown symbol id (library mismatch or unset id)."""
+        sub = dict(st)
+        sub["m"] = mul(st["m"], (sc / 16, 0, 0, sc / 16, x, y))
+        sub["capjoin"] = 5
+        sub["dash"] = ()
+        sub["clips"] = st.get("clips", [])
+        mark = ("solid", (200, 80, 0, 255))
+        box = [("M", (-8, -8)), ("L", (8, -8)), ("L", (8, 8)), ("L", (-8, 8)), ("Z",),
+               ("M", (-8, -8)), ("L", (8, 8)), ("M", (8, -8)), ("L", (-8, 8))]
+        self.be.clips = sub["clips"]
+        self.be.draw(tf_segs(sub["m"], box), None, mark, 1.5 * mscale(sub["m"]), sub, False)
+        sub["tsize"] = 5
+        sub["tcolor"] = 0  # overwritten by explicit colour via text_raw after transform
+        # label under the box, in the same symbol space
+        lines, _w = hershey.place(0, str(sid), 0, 14, 5, 1)
+        segs = []
+        for ln in lines:
+            segs.append(("M", ln[0]))
+            segs += [("L", p) for p in ln[1:]] or [("L", ln[0])]
+        ts = dict(sub); ts["capjoin"] = 5
+        self.be.text(tf_segs(sub["m"], segs), mark, 1.0, ts)
+
+    def notices_banner(self, lines):
+        """Clear top-of-picture mismatch / version / undecodable notice, word-wrapped."""
+        if not lines:
+            return
+        st = self.fresh_state()
+        tsize, pad, gap = 9, 6, 4
+        st.update(fill=0, stroke=0, dash=(), tsize=tsize)
+        self.be.clips = []
+        max_w = max(40, self.w - pad * 2)
+
+        def wrap(msg):
+            words, out, cur = msg.split(), [], ""
+            for w in words:
+                trial = (cur + " " + w).strip()
+                _, tw = hershey.place(0, trial, 0, 0, tsize, 0)
+                if tw > max_w and cur:
+                    out.append(cur)
+                    cur = w
+                else:
+                    cur = trial
+            if cur:
+                out.append(cur)
+            return out or [msg]
+
+        wrapped = []
+        for msg in lines:
+            wrapped.extend(wrap(msg))
+        bar_h = pad * 2 + len(wrapped) * tsize + max(0, len(wrapped) - 1) * gap
+        bg = ("solid", (140, 28, 8, 230))
+        self.be.draw(rrect_segs(0, 0, self.w, bar_h, 0), bg, None, 0, st, False,
+                     kind=("rect", 0, 0, self.w, bar_h, 0))
+        y = pad + tsize
+        for msg in wrapped:
+            self.text_raw(st, pad, y, msg, (255, 245, 230, 255))
+            y += tsize + gap
+        self._banner_h = bar_h
+
+    def begin(self, c):
+        self.w, self.h = c.w, c.h
+        for op in c.ops:
+            if op[0] in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN"):
+                self.palette_op(op)
+            elif op[0] == "LAYER":
+                self.layer_flags[op[1]] = op[2]
+            elif op[0] == "REQLIB":
+                from .libs import check
+                self.warnings += check([op[1:]])
+            elif op[0] == "XOPM":
+                self.incomplete.append(f"ext op {op[1]}")
+        self.be.begin(c.w, c.h)
+        bg = self.paint(c.bg, IDENT, 255)
+        if bg:
+            self.be.draw(rrect_segs(0, 0, c.w, c.h, 0), bg, None, 0, DEFAULT_STATE, False,
+                         kind=("rect", 0, 0, c.w, c.h, 0))
+
+    def palette_op(self, op):
+        n = op[0]
+        if n == "COLOR":
+            self.slots[op[1]] = ("c", (op[2], op[3], op[4], 255))
+        elif n == "COLORA":
+            self.slots[op[1]] = ("c", tuple(op[2:6]))
+        elif n == "LINGRAD":
+            self.slots[op[1]] = ("lin", *op[2:6], op[6])
+        elif n == "RADGRAD":
+            self.slots[op[1]] = ("rad", *op[2:5], op[5])
+        elif n == "HATCH":
+            self.slots[op[1]] = ("hatch", *op[2:])
+        elif n == "PATTERN":
+            self.slots[op[1]] = ("pat", op[2], op[3], op[4])
+
+    def fresh_state(self):
+        st = dict(DEFAULT_STATE)
+        st["m"] = IDENT
+        st["hidden"] = False
+        st["markers"] = (0, 0, 0)
+        st["dashoff"] = 0
+        st["clips"] = ()
+        st["map"] = None
+        st["rot3"] = (0, 0, 0)
+        return st
+
+    # ops -------------------------------------------------------------------
+    def shape(self, st, segs, fill=True, stroke=True, evenodd=False, kind=None, open_=False):
+        if st["hidden"]:
+            return
+        m = st["m"]
+        fp = self.paint(st["fill"], m, st["alpha"]) if fill else None
+        sp = self.paint(st["stroke"], m, st["alpha"]) if stroke else None
+        if not fp and not sp:
+            return
+        self.be.clips = st["clips"]
+        dsegs = tf_segs(m, segs)
+        self.be.draw(dsegs, fp, sp, st["width"] / 2 * mscale(m), st, evenodd,
+                     kind=kind if (m == IDENT and not st["clips"] and not any(st["markers"][:2])) else None)
+        if sp and open_ and any(st["markers"][:2]):
+            self.markers(st, dsegs, sp, mscale(m))
+
+    def markers(self, st, segs, sp, sc):
+        ms, me, size = st["markers"]
+        size = size * sc
+        pts = [p for s in segs for p in s[1:]]
+        if len(pts) < 2:
+            return
+        ends = []
+        if ms:
+            ends.append((ms, pts[0], next((p for p in pts[1:] if p != pts[0]), pts[1])))
+        if me:
+            ends.append((me, pts[-1], next((p for p in reversed(pts[:-1]) if p != pts[-1]), pts[-2])))
+        mst = dict(st); mst["dash"] = (); mst["capjoin"] = 5
+        for style, tip, frm in ends:
+            dx, dy = tip[0] - frm[0], tip[1] - frm[1]
+            L = math.hypot(dx, dy) or 1
+            ux, uy = dx / L, dy / L
+            px, py = -uy, ux
+            if style in (1, 2):
+                a = (tip[0] - ux * size + px * size * .45, tip[1] - uy * size + py * size * .45)
+                b = (tip[0] - ux * size - px * size * .45, tip[1] - uy * size - py * size * .45)
+                self.be.draw([("M", tip), ("L", a), ("L", b), ("Z",)] if style == 1 else
+                             [("M", a), ("L", tip), ("L", b)],
+                             sp if style == 1 else None, sp, st["width"] / 2 * sc, mst, False)
+            elif style == 3:
+                self.be.draw(ellipse_segs(tip[0], tip[1], size / 3, size / 3), sp, None, 1, mst, False)
+            elif style == 4:
+                self.be.draw([("M", (tip[0] + px * size / 2, tip[1] + py * size / 2)),
+                              ("L", (tip[0] - px * size / 2, tip[1] - py * size / 2))], None, sp,
+                             st["width"] / 2 * sc, mst, False)
+            elif style == 5:
+                h = size / 2
+                self.be.draw([("M", tip), ("L", (tip[0] - ux * h + px * h / 2, tip[1] - uy * h + py * h / 2)),
+                              ("L", (tip[0] - 2 * ux * h, tip[1] - 2 * uy * h)),
+                              ("L", (tip[0] - ux * h - px * h / 2, tip[1] - uy * h - py * h / 2)), ("Z",)],
+                             sp, None, 1, mst, False)
+
+    def text(self, st, x, y, s, width_mul=1.0, talign=None, size=None):
+        if st["hidden"] or not s:
+            return
+        size = size or st["tsize"]
+        ta = st["talign"] if talign is None else talign
+        glyphs = hershey.font(st["font"] if st["font"] < len(F.FONTS) else 0).all_glyphs
+        if any(ch not in glyphs for ch in s) and hasattr(self.be, "utext"):
+            # Unicode fallback: characters outside the Hershey set use any receiver font
+            sp = self.paint(st["tcolor"], st["m"], st["alpha"])
+            self.be.clips = st["clips"]
+            self.be.utext(s, x, y, size, ta, sp, st["m"])
+            return
+        self.be.clips = st["clips"]
+        lines, w = hershey.place(st["font"], s, x, y, size, ta)
+        m = st["m"]
+        sp = self.paint(st["tcolor"], m, st["alpha"])
+        segs = []
+        for ln in lines:
+            segs.append(("M", ln[0]))
+            if len(ln) == 1:
+                segs.append(("L", ln[0]))
+            for p in ln[1:]:
+                segs.append(("L", p))
+        tstate = dict(st)
+        tstate["capjoin"] = 1 | (1 << 2)   # round caps/joins for strokes fonts
+        tstate["dash"] = ()
+        wpx = max(st["width"] / 2, 0.5) * width_mul * mscale(m)
+        self.be.text(tf_segs(m, segs), sp, wpx, tstate,
+                     info=(s, x, y, size, ta, st["font"], w) if m == IDENT else None,
+                     m=m)
+
+    def exec_ops(self, ops, st, fields=None):
+        path = None
+        cp = (0, 0)
+        stack = []
+        for op in ops:
+            n = op[0]
+            a = op[1:]
+            if n == "MARKERS":
+                st["markers"] = a
+            elif n == "DASHOFF":
+                st["dashoff"] = a[0]
+            elif n in ("FILL", "STROKE", "WIDTH", "FONT", "TSIZE", "TALIGN", "TCOLOR",
+                     "CAPJOIN", "DASH", "SHIFT"):
+                key = {"TSIZE": "tsize", "TALIGN": "talign", "TCOLOR": "tcolor",
+                       "CAPJOIN": "capjoin"}.get(n, n.lower())
+                st[key] = a[0]
+            elif n == "ALPHA":
+                st["alpha"] = st["alpha"] * a[0] // 255
+            elif n in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN"):
+                self.palette_op(op)
+            elif n == "MOVE":
+                cp = a[0]
+            elif n == "LINE":
+                self.shape(st, [("M", cp), ("L", a[0])], fill=False,
+                           kind=("line", cp, a[0]), open_=True)
+                cp = a[0]
+            elif n in ("POLYLINE", "POLYGON"):
+                pts = [cp] + list(a[0])
+                segs = [("M", pts[0])] + [("L", p) for p in pts[1:]]
+                if n == "POLYGON":
+                    segs.append(("Z",))
+                    self.shape(st, segs, kind=("polygon", pts))
+                else:
+                    self.shape(st, segs, fill=False, kind=("polyline", pts), open_=True)
+                cp = pts[-1]
+            elif n in ("RECT", "RRECT"):
+                (x, y), w, h = a[0], a[1], a[2]
+                r = a[3] if n == "RRECT" else 0
+                self.shape(st, rrect_segs(x, y, w, h, r), kind=("rect", x, y, w, h, r))
+                cp = a[0]
+            elif n == "CIRCLE":
+                (x, y), r = a
+                self.shape(st, ellipse_segs(x, y, r, r), kind=("circle", x, y, r))
+                cp = a[0]
+            elif n == "ELLIPSE":
+                (x, y), rx, ry = a
+                self.shape(st, ellipse_segs(x, y, rx, ry), kind=("ellipse", x, y, rx, ry))
+                cp = a[0]
+            elif n in ("ARC", "PIE"):
+                (x, y), r, s0, sw = a
+                a0, a1 = s0 / 1024 * 2 * math.pi, (s0 + sw) / 1024 * 2 * math.pi
+                if n == "ARC":
+                    self.shape(st, arc_segs(x, y, r, a0, a1), fill=False, open_=True)
+                else:
+                    segs = [("M", (x, y))] + arc_segs(x, y, r, a0, a1, move=False) + [("Z",)]
+                    self.shape(st, segs)
+                cp = a[0]
+            elif n.startswith("P_"):
+                if n == "P_END":
+                    if path:
+                        fl = a[0]
+                        self.shape(st, path.segs, fill=bool(fl & 1), stroke=bool(fl & 2),
+                                   evenodd=bool(fl & 4), open_=not any(s[0] == "Z" for s in path.segs))
+                        cp = path.cp
+                    path = None
+                else:
+                    if path is None:
+                        path = PathState(cp)
+                    path.op(n, a[0] if a else None)
+                    cp = path.cp
+                    if n in ("P_CATMULL_CL", "P_BSPLINE_CL"):
+                        pass
+            elif n == "CLIP":
+                if path:
+                    st["clips"] = tuple(st["clips"]) + ((tf_segs(st["m"], path.segs), bool(a[0] & 1)),)
+                    cp = path.cp
+                path = None
+            elif n == "CLIPRECT":
+                (x, y), w, h = a
+                st["clips"] = tuple(st["clips"]) + ((tf_segs(st["m"], rrect_segs(x, y, w, h, 0)), False),)
+                cp = a[0]
+            elif n == "TEXTPATH":
+                if path:
+                    self.text_on_path(st, path.segs, *a)
+                    cp = path.cp
+                path = None
+            elif n == "QR":
+                self.qr(st, *a)
+                cp = a[0]
+            elif n == "CHART":
+                self.chart(st, *a)
+                cp = a[0]
+            elif n == "MAPVIEW":
+                self.mapview(st, *a)
+                cp = a[0]
+            elif n in ("GEOPATH", "GEOMARK", "GROUNDTRACK"):
+                if st["map"]:
+                    getattr(self, n.lower())(st, *a)
+            elif n == "REPEAT":
+                cnt, dx, dy, dr, body = a
+                for i in range(cnt):
+                    sub = dict(st)
+                    t_ = dr * i / 1024 * 2 * math.pi
+                    c_, s_ = math.cos(t_), math.sin(t_)
+                    sub["m"] = mul(st["m"], (c_, s_, -s_, c_, dx * i, dy * i))
+                    self.exec_ops(body, sub, fields)
+            elif n.startswith("M3_"):
+                if n == "M3_DRAW":
+                    self.draw3d(st, *a)
+                else:
+                    self.scene.op(n, a)
+            elif n == "LINK":
+                (x, y), w, h, act, target = a
+                p0, p1 = apply(st["m"], (x, y)), apply(st["m"], (x + w, y + h))
+                self.links.append((p0, p1, act, target))
+                cp = a[0]
+            elif n == "IMAGE":
+                if not st["hidden"] and hasattr(self.be, "image"):
+                    self.be.clips = st["clips"]
+                    self.be.image(a[0], a[1], a[2], a[3], a[4], st["m"])
+                cp = a[0]
+            elif n == "XOPM":
+                self.incomplete.append(f"ext op {a[0]}")
+            elif n in _MAP_OPS:
+                from .mapdraw import exec_op as _map_op
+                _map_op(self, st, n, a)
+            elif n == "SCHEM":
+                from .schematic import render_op as _schem_op
+                _schem_op(self, st, a[0])
+            elif n == "TEXT":
+                self.text(st, *a[0], a[1])
+                cp = a[0]
+            elif n == "FIELD":
+                v = fields[a[1]] if fields and a[1] < len(fields) else ""
+                self.text(st, *a[0], v)
+                cp = a[0]
+            elif n == "TABLE":
+                self.table(st, a[0], *a[1], fields)
+                cp = a[0]
+            elif n == "PUSH":
+                stack.append((dict(st), cp))
+            elif n == "POP":
+                st, cp = stack.pop()
+            elif n == "TRANSLATE":
+                st["m"] = mul(st["m"], (1, 0, 0, 1, a[0], a[1]))
+            elif n == "SCALE":
+                st["m"] = mul(st["m"], (a[0] / 256, 0, 0, a[1] / 256, 0, 0))
+            elif n == "ROTATE":
+                t = a[0] / 1024 * 2 * math.pi
+                c, s = math.cos(t), math.sin(t)
+                st["m"] = mul(st["m"], (c, s, -s, c, 0, 0))
+            elif n == "MATRIX":
+                st["m"] = mul(st["m"], (a[0] / 1024, a[1] / 1024, a[2] / 1024, a[3] / 1024,
+                                        a[4], a[5]))
+            elif n == "USE":
+                sid, (x, y), sc = a
+                body = self.symbols.get(sid)
+                if body is not None:
+                    sub = dict(st)
+                    sub["m"] = mul(st["m"], (sc / 16, 0, 0, sc / 16, x, y))
+                    self.exec_ops(body, sub, fields)
+                else:
+                    self.missing_symbol(st, x, y, sc, sid)
+                cp = (x, y)
+            elif n == "OBJ":
+                oid, (px, py) = a
+                tr = self.tracks.get(oid, {})
+                tick = self.t * 100
+
+                def val(p, d):
+                    if p in tr:
+                        return _interp(tr[p][1], tick, tr[p][0])
+                    return d
+                tx, ty = val(0, 0), val(1, 0)
+                rot = val(2, 0) / 1024 * 2 * math.pi
+                sc = val(3, 256) / 256
+                op_ = val(4, 255)
+                vis = val(5, 1)
+                st["rot3"] = tuple(st["rot3"][i] + val(6 + i, 0) for i in range(3))
+                c, s = math.cos(rot), math.sin(rot)
+                m = st["m"]
+                m = mul(m, (1, 0, 0, 1, px + tx, py + ty))
+                m = mul(m, (c * sc, s * sc, -s * sc, c * sc, 0, 0))
+                m = mul(m, (1, 0, 0, 1, -px, -py))
+                st["m"] = m
+                st["alpha"] = int(st["alpha"] * max(0, min(255, op_)) / 255)
+                if vis < 0.5:
+                    st["hidden"] = True
+                cp = (px, py)
+            elif n in ("OBJ_END", "NOP", "END", "SYMDEF", "TIMELINE", "TRACK"):
+                if n == "SYMDEF":
+                    self.symbols[a[0]] = a[1]
+        return st
+
+    # ------------------------------------------------------------ text on path
+    def text_on_path(self, st, segs, align, offset, s):
+        if st["hidden"] or not s:
+            return
+        pts = [p for ln in flatten_segs(segs, 24) for p in ln]
+        cum = [0.0]
+        for p, q in zip(pts, pts[1:]):
+            cum.append(cum[-1] + math.hypot(q[0] - p[0], q[1] - p[1]))
+        Ltot = cum[-1]
+        k = st["tsize"] / hershey.CAP
+        fid = st["font"]
+        widths = [hershey.text_layout(fid, ch)[0] * k for ch in s]
+        W = sum(widths)
+        s0 = offset + (0 if align == 0 else (Ltot - W) / 2 if align == 1 else Ltot - W)
+
+        def at(d):
+            if d < 0 or d > Ltot:                      # extrapolate along the end tangents
+                p, q = (pts[0], pts[1]) if d < 0 else (pts[-2], pts[-1])
+                ang = math.atan2(q[1] - p[1], q[0] - p[0])
+                base, e = (pts[0], d) if d < 0 else (pts[-1], d - Ltot)
+                return (base[0] + e * math.cos(ang), base[1] + e * math.sin(ang)), ang
+            for i in range(1, len(cum)):
+                if cum[i] >= d:
+                    p, q = pts[i - 1], pts[i]
+                    seg = cum[i] - cum[i - 1] or 1
+                    u = (d - cum[i - 1]) / seg
+                    return (p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u), math.atan2(q[1] - p[1], q[0] - p[0])
+            return pts[-1], 0.0
+        out = []
+        pos = s0
+        for ch, wch in zip(s, widths):
+            (cx, cy), ang = at(pos + wch / 2)
+            ca, sa = math.cos(ang), math.sin(ang)
+            _, strokes = hershey.text_layout(fid, ch)
+            for stroke in strokes:
+                seg = []
+                for px, py in stroke:
+                    lx, ly = px * k - wch / 2, py * k
+                    seg.append((cx + lx * ca - ly * sa, cy + lx * sa + ly * ca))
+                out.append(("M", seg[0]))
+                out += [("L", p) for p in seg[1:]] or [("L", seg[0])]
+            pos += wch
+        m = st["m"]
+        ts = dict(st); ts["capjoin"] = 5; ts["dash"] = ()
+        self.be.clips = st["clips"]
+        self.be.text(tf_segs(m, out), self.paint(st["tcolor"], m, st["alpha"]),
+                     max(st["width"] / 2, 0.5) * mscale(m), ts)
+
+    # ------------------------------------------------------------ QR
+    def qr(self, st, pos, mod, ecc, data):
+        import segno
+        q = segno.make_qr(data, error="lmqh"[ecc & 3], mode="byte", boost_error=False)
+        mat = q.matrix
+        n = len(mat)
+        x0, y0 = pos
+        qs = dict(st); qs["stroke"] = 0
+        dark = st["fill"] or 1
+        qs["fill"] = 2        # white quiet zone (std slot 1)
+        self.shape(qs, rrect_segs(x0 - 4 * mod, y0 - 4 * mod, (n + 8) * mod, (n + 8) * mod, 0), stroke=False)
+        qs["fill"] = dark
+        segs = []
+        for r, row in enumerate(mat):
+            c = 0
+            while c < n:
+                if row[c]:
+                    c1 = c
+                    while c1 < n and row[c1]:
+                        c1 += 1
+                    segs += rrect_segs(x0 + c * mod, y0 + r * mod, (c1 - c) * mod, mod, 0)
+                    c = c1
+                else:
+                    c += 1
+        self.shape(qs, segs, stroke=False)
+
+    # ------------------------------------------------------------ chart
+    def chart(self, st, pos, w, h, did, style):
+        ds = self.datasets.get(did)
+        if not ds:
+            return
+        from .records import DATA, unkv
+        attrs, series = ds
+        A = unkv(DATA, attrs)
+        x, y = pos
+        yexp = 10 ** A.get("YEXP", 0)
+        vals = [v * yexp for _, s in series for v in s]
+        if not vals:
+            return
+        lo, hi = min(vals + [0]) if style & 15 == 1 else min(vals), max(vals)
+        if hi == lo:
+            hi = lo + 1
+        n = max(len(s) for _, s in series)
+        cs = dict(st)
+        cs.update(fill=0, stroke=1, width=2)
+        self.shape(cs, rrect_segs(x, y, w, h, 0), fill=False)
+        ts = dict(st); ts["tsize"] = max(6, min(10, h // 12)); ts["tcolor"] = 1
+        if style & 16:
+            g = dict(cs); g["stroke"] = 4; g["width"] = 1
+            for i in range(1, 4):
+                gy = y + h * i / 4
+                self.shape(g, [("M", (x, gy)), ("L", (x + w, gy))], fill=False)
+        self.text(ts, x - 2, y + ts["tsize"], f"{hi:g}", talign=2)
+        self.text(ts, x - 2, y + h, f"{lo:g}", talign=2)
+        if "TITLE" in A:
+            tt = dict(ts); tt["tsize"] = ts["tsize"] + 2
+            self.text(tt, x + w / 2, y - 4, A["TITLE"], talign=1)
+        if "XLABEL" in A:
+            self.text(ts, x + w / 2, y + h + ts["tsize"] + 3, A["XLABEL"], talign=1)
+        X = lambda i: x + (w * (i + 0.5) / n if style & 15 == 1 else w * i / max(n - 1, 1))
+        Y = lambda v: y + h - (v - lo) / (hi - lo) * h
+        for si, (name, s) in enumerate(series):
+            col = SERIES_COLORS[si % len(SERIES_COLORS)]
+            paint = ("solid", (*col, 255))
+            m = st["m"]
+            if style & 15 == 1:
+                bw = w / n / (len(series) + 1)
+                for i, v in enumerate(s):
+                    bx = X(i) - w / n / 2 + bw * (si + 0.5)
+                    self.be.draw(tf_segs(m, rrect_segs(bx, Y(v * yexp), bw, Y(lo) - Y(v * yexp), 0)), paint, None, 1, st, False)
+            else:
+                pts = [(X(i), Y(v * yexp)) for i, v in enumerate(s)]
+                if style & 15 == 2:
+                    for p in pts:
+                        self.be.draw(tf_segs(m, ellipse_segs(p[0], p[1], 1.6, 1.6)), paint, None, 1, st, False)
+                else:
+                    ls = dict(st); ls["capjoin"] = 5; ls["dash"] = ()
+                    self.be.draw(tf_segs(m, [("M", pts[0])] + [("L", p) for p in pts[1:]]), None, paint,
+                                 1.2 * mscale(m), ls, False)
+            lt = dict(ts); lt["tcolor"] = 0
+            self.be.draw(tf_segs(m, rrect_segs(x + 4, y + 4 + si * (ts["tsize"] + 3), 8, ts["tsize"] - 2, 0)), paint, None, 1, st, False)
+            self.text(dict(ts), x + 15, y + 2 + (si + 1) * (ts["tsize"] + 3) - 3, name, talign=0)
+
+    # ------------------------------------------------------------ maps
+    def mapview(self, st, pos, w, h, lat0, lon0, lat1, lon1, proj, basemap):
+        x, y = pos
+        mv = (x, y, w, h, lat0 / 1e5, lon0 / 1e5, lat1 / 1e5, lon1 / 1e5, proj)
+        st["map"] = mv
+        fsegs = ellipse_segs(x + w / 2, y + h / 2, min(w, h) / 2, min(w, h) / 2) if proj == 2 else rrect_segs(x, y, w, h, 0)
+        st["map_outer"] = tuple(st["clips"])
+        clip = (tf_segs(st["m"], fsegs), False)
+        ms = dict(st); ms["clips"] = tuple(st["clips"]) + (clip,)
+        bm = basemap & 15
+        m = st["m"]
+        if bm == 2 or (proj == 2 and bm == 0):
+            self.be.clips = ms["clips"]
+            self.be.draw(tf_segs(m, fsegs), ("solid", (214, 232, 246, 255) if bm == 2 else (246, 244, 236, 255)),
+                         None, 1, st, False)
+        if bm == 2:
+            land = dict(ms); land["fill"] = -1
+            for op in land_ops():
+                self.geopath(land, *op[1:], paint=(("solid", (221, 234, 200, 255)), ("solid", (150, 160, 140, 255))))
+        elif bm == 1:
+            self.osm_placeholders(ms, mv)
+        if basemap & 16:
+            g = dict(ms); g["stroke"] = 4; g["width"] = 1
+            step = 30 if abs(lon1 - lon0) > 60e5 else 10 if abs(lon1 - lon0) > 15e5 else 1
+            for lon in range(-180, 181, step):
+                a, b = self.proj(mv, max(-85, lat1 / 1e5), lon), self.proj(mv, min(85, lat0 / 1e5), lon)
+                self.shape(g, [("M", a), ("L", b)], fill=False)
+            for lat in range(-90, 91, step):
+                a, b = self.proj(mv, lat, lon0 / 1e5), self.proj(mv, lat, lon1 / 1e5)
+                self.shape(g, [("M", a), ("L", b)], fill=False)
+        if not basemap & 32:
+            fr = dict(st); fr["fill"] = 0
+            self.shape(fr, fsegs, fill=False)
+        st["clips"] = ms["clips"]
+
+    @staticmethod
+    def _merc(lat):
+        lat = max(-85.05, min(85.05, lat))
+        return math.log(math.tan(math.pi / 4 + math.radians(lat) / 2))
+
+    def proj(self, mv, lat, lon):
+        x, y, w, h, la0, lo0, la1, lo1, proj = mv
+        if proj == 2:                       # azimuthal equidistant, centred on (la0, lo0), radius la1 degrees
+            from .maps import project_aeqd
+            return project_aeqd(mv, lat, lon)
+        px = x + (lon - lo0) / (lo1 - lo0) * w
+        if proj == 1:
+            py = y + (self._merc(la0) - self._merc(lat)) / (self._merc(la0) - self._merc(la1)) * h
+        else:
+            py = y + (la0 - lat) / (la0 - la1) * h
+        return (px, py)
+
+    def osm_placeholders(self, st, mv):
+        x, y, w, h, la0, lo0, la1, lo1, proj = mv
+        z = max(0, min(18, round(math.log2(360 * w / (max(lo1 - lo0, 1e-6) * 128)))))
+        n = 2 ** z
+        tx = lambda lon: (lon + 180) / 360 * n
+        ty = lambda lat: (1 - self._merc(lat) / math.pi) / 2 * n
+        gs = dict(st); gs["fill"] = 0; gs["stroke"] = 4; gs["width"] = 1; gs["dash"] = (3, 3)
+        bg = dict(st); bg["fill"] = 0
+        self.be.clips = st["clips"]
+        self.be.draw(tf_segs(st["m"], rrect_segs(x, y, w, h, 0)), ("solid", (236, 236, 232, 255)), None, 1, st, False)
+        ts = dict(st); ts["tsize"] = 7; ts["tcolor"] = 3
+        for i in range(int(tx(lo0)), int(tx(lo1)) + 1):
+            for j in range(int(ty(la0)), int(ty(la1)) + 1):
+                lon_a = i / n * 360 - 180
+                lon_b = (i + 1) / n * 360 - 180
+                lat_a = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * j / n))))
+                lat_b = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (j + 1) / n))))
+                p, q = self.proj(mv, lat_a, lon_a), self.proj(mv, lat_b, lon_b)
+                self.shape(gs, rrect_segs(p[0], p[1], q[0] - p[0], q[1] - p[1], 0), fill=False)
+                cxm, cym = (p[0] + q[0]) / 2, (p[1] + q[1]) / 2
+                self.text(ts, cxm, cym - 2, f"OSM {z}/{i}/{j}", talign=1)
+                self.text(ts, cxm, cym + 8, "placeholder: tile not cached", talign=1)
+
+    def geopath(self, st, flags, gl, paint=None):
+        mv = st["map"]
+        q, pts = gl
+        dp = [self.proj(mv, la / 1e5, lo / 1e5) for la, lo in pts]
+        if len(dp) < 2:
+            return
+        segs = [("M", dp[0])] + [("L", p) for p in dp[1:]] + ([("Z",)] if flags & 1 else [])
+        if paint:
+            self.be.clips = st["clips"]
+            self.be.draw(tf_segs(st["m"], segs), paint[0], paint[1], 0.5, st, False)
+        else:
+            self.shape(st, segs, fill=bool(flags & 2), open_=not flags & 1)
+
+    def geomark(self, st, lat, lon, sym, label):
+        x, y = self.proj(st["map"], lat / 1e5, lon / 1e5)
+        if sym and sym in self.symbols:
+            sub = dict(st)
+            sub["m"] = mul(st["m"], (0.25, 0, 0, 0.25, x, y))
+            self.exec_ops(self.symbols[sym], sub)
+        else:
+            ds = dict(st); ds["fill"] = st["stroke"] or 1
+            self.shape(ds, ellipse_segs(x, y, 2.5, 2.5))
+        if label:
+            self.text(st, x + 5, y + st["tsize"] / 2 - 1, label, talign=0)
+
+    def groundtrack(self, st, oid, start, dur, step):
+        orb = self.orbits.get(oid)
+        if not orb:
+            return
+        from .records import ground_track
+        tr = ground_track(orb, start, dur, step)
+        mv = st["map"]
+        segs = []
+        prev = None
+        for la, lo in tr:
+            p = self.proj(mv, la, lo)
+            if prev is None or abs(lo - prev) > 180:
+                segs.append(("M", p))
+            else:
+                segs.append(("L", p))
+            prev = lo
+        self.shape(st, segs, fill=False)
+        if tr:
+            x, y = self.proj(mv, *tr[0])
+            ds = dict(st); ds["fill"] = st["stroke"] or 1
+            self.shape(ds, ellipse_segs(x, y, 3.5, 3.5))
+            self.text(st, x + 6, y - 4, orb[-1], talign=0)
+
+    # ------------------------------------------------------------ 3D
+    def draw3d(self, st, gid, pos, sc16, mode):
+        if st["hidden"]:
+            return
+        tick = self.t * 100
+
+        def anim(oid):
+            tr = self.tracks.get(oid, {})
+            return tuple(_interp(tr[p][1], tick, tr[p][0]) if p in tr else 0 for p in (6, 7, 8))
+        prims = self.scene.project(gid, st["rot3"], anim, pos[0], pos[1], sc16 / 16)
+        m = st["m"]
+        a = st["alpha"] / 255
+        self.be.clips = st["clips"]
+        ls = dict(st); ls["capjoin"] = 5; ls["dash"] = ()
+        for kind, pts, paint, extra, _z in prims:
+            col = self.color_of(paint) if paint else (128, 128, 128, 255)
+            segs = [("M", pts[0])] + [("L", p) for p in pts[1:]]
+            if kind == "f":
+                segs.append(("Z",))
+                sh = extra if mode & 1 else 1.0
+                fc = ("solid", (int(col[0] * sh), int(col[1] * sh), int(col[2] * sh), int(col[3] * a)))
+                ec = ("solid", (int(col[0] * sh * .55), int(col[1] * sh * .55), int(col[2] * sh * .55), int(255 * a)))
+                if mode & 1:
+                    self.be.draw(tf_segs(m, segs), fc, ec if mode & 2 else fc, 0.4 if mode & 2 else 0.3, ls, False)
+                else:
+                    self.be.draw(tf_segs(m, segs), None, ec, 0.6, ls, False)
+            else:
+                self.be.draw(tf_segs(m, segs), None, ("solid", (*col[:3], int(col[3] * a))),
+                             max(0.5, extra / 2 * mscale(m)), ls, False)
+
+    def table(self, st, pos, flags, colw, rowh, cells, fields):
+        x0, y0 = pos
+        W = sum(colw)
+        nrows = len(cells)
+        Hh = rowh * nrows
+        if flags & 1 and st["fill"]:
+            self.shape(st, rrect_segs(x0, y0, W, rowh, 0), stroke=False,
+                       kind=("rect", x0, y0, W, rowh, 0))
+        if flags & 2 and st["fill"]:
+            zs = dict(st)
+            zs["alpha"] = st["alpha"] * 70 // 255
+            for r in range(1 + (flags & 1), nrows, 2):
+                self.shape(zs, rrect_segs(x0, y0 + r * rowh, W, rowh, 0), stroke=False,
+                           kind=("rect", x0, y0 + r * rowh, W, rowh, 0))
+        # grid
+        segs = rrect_segs(x0, y0, W, Hh, 0)
+        self.shape(st, segs, fill=False, kind=("rect", x0, y0, W, Hh, 0))
+        for r in range(1, nrows):
+            y = y0 + r * rowh
+            self.shape(st, [("M", (x0, y)), ("L", (x0 + W, y))], fill=False,
+                       kind=("line", (x0, y), (x0 + W, y)))
+        x = x0
+        for c in colw[:-1]:
+            x += c
+            self.shape(st, [("M", (x, y0)), ("L", (x, y0 + Hh))], fill=False,
+                       kind=("line", (x, y0), (x, y0 + Hh)))
+        pad = max(2, st["tsize"] * 0.4)
+        for r, row in enumerate(cells):
+            x = x0
+            for c, cell in zip(colw, row):
+                if isinstance(cell, tuple):
+                    cell = fields[cell[1]] if fields and cell[1] < len(fields) else ""
+                by = y0 + r * rowh + rowh / 2 + st["tsize"] / 2
+                self.text(st, x + pad, by, cell, width_mul=1.6 if (r == 0 and flags & 1) else 1.0,
+                          talign=0)
+                x += c
+
+
+# ---------------------------------------------------------------- backends
+class CairoBackend:
+    def __init__(self, scale=1.0, size=None):
+        import cairo
+        self.cairo = cairo
+        self.scale = scale
+        self.size = size
+        self.surface = None
+
+    clips = ()
+
+    def begin(self, w, h, transparent=False):
+        cairo = self.cairo
+        if self.size:
+            W, H = self.size
+            sx, sy = W / w, H / h
+        else:
+            W, H = max(1, round(w * self.scale)), max(1, round(h * self.scale))
+            sx = sy = self.scale
+        self.sx, self.sy = sx, sy
+        if self.surface is None:
+            self.surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
+            self.ctx = cairo.Context(self.surface)
+            if not transparent:
+                self.ctx.set_source_rgb(1, 1, 1)
+                self.ctx.paint()
+        self.ctx.identity_matrix()
+        self.ctx.scale(sx, sy)
+
+    def _apply_clips(self):
+        c = self.ctx
+        for segs, eo in self.clips:
+            self._path(segs)
+            c.set_fill_rule(self.cairo.FILL_RULE_EVEN_ODD if eo else self.cairo.FILL_RULE_WINDING)
+            c.clip()
+
+    def image(self, pos, w, h, codec, data, m):
+        import io
+        from PIL import Image
+        cairo = self.cairo
+        try:
+            im = Image.open(io.BytesIO(data)).convert("RGBA")
+        except Exception:
+            return
+        r, g, b, a = im.split()
+        buf = bytearray(Image.merge("RGBA", (b, g, r, a)).tobytes())
+        surf = cairo.ImageSurface.create_for_data(buf, cairo.FORMAT_ARGB32, im.width, im.height, im.width * 4)
+        c = self.ctx
+        c.save()
+        self._apply_clips()
+        c.transform(cairo.Matrix(*m))
+        c.translate(*pos)
+        c.scale(w / im.width, h / im.height)
+        c.set_source_surface(surf, 0, 0)
+        c.get_source().set_filter(cairo.FILTER_BILINEAR)
+        c.paint()
+        c.restore()
+
+    def utext(self, s, x, y, size, ta, paint, m):
+        cairo = self.cairo
+        c = self.ctx
+        c.save()
+        self._apply_clips()
+        c.transform(cairo.Matrix(*m))
+        c.select_font_face("Noto Sans CJK JP", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
+        c.set_font_size(size / 0.72)
+        ext = c.text_extents(s)
+        ha, va = ta & 3, (ta >> 2) & 3
+        ox = x - (ext.x_advance / 2 if ha == 1 else ext.x_advance if ha == 2 else 0)
+        oy = y + (size / 2 if va == 1 else size if va == 2 else 0)
+        c.move_to(ox, oy)
+        if paint:
+            c.set_source(self._src(paint))
+        c.show_text(s)
+        c.restore()
+
+    def _src(self, p):
+        cairo = self.cairo
+        if p[0] == "solid":
+            r, g, b, a = p[1]
+            return cairo.SolidPattern(r / 255, g / 255, b / 255, a / 255)
+        if p[0] == "hatch":
+            _, style, sp, wd, fg, bg = p
+            px = max(2, round(sp * self.sx))
+            t = cairo.ImageSurface(cairo.FORMAT_ARGB32, px, px)
+            tc = cairo.Context(t)
+            if bg:
+                tc.set_source_rgba(*(v / 255 for v in bg)); tc.paint()
+            tc.set_source_rgba(*(v / 255 for v in fg))
+            tc.set_line_width(max(1, wd / 2 * self.sx))
+            if style == 6:
+                tc.arc(px / 2, px / 2, max(1, wd / 2 * self.sx), 0, 2 * math.pi); tc.fill()
+            for kind in {0: "h", 1: "v", 2: "d", 3: "a", 4: "hv", 5: "da"}.get(style, ""):
+                if kind == "h":
+                    tc.move_to(0, px / 2); tc.line_to(px, px / 2)
+                elif kind == "v":
+                    tc.move_to(px / 2, 0); tc.line_to(px / 2, px)
+                elif kind == "d":
+                    for o in (-px, 0, px):
+                        tc.move_to(o, px); tc.line_to(o + px, 0)
+                elif kind == "a":
+                    for o in (-px, 0, px):
+                        tc.move_to(o, 0); tc.line_to(o + px, px)
+                tc.stroke()
+            pat = cairo.SurfacePattern(t)
+            pat.set_extend(cairo.EXTEND_REPEAT)
+            pat.set_matrix(cairo.Matrix(xx=self.sx, yy=self.sy))
+            return pat
+        if p[0] == "surf":
+            pat = cairo.SurfacePattern(p[1])
+            pat.set_extend(cairo.EXTEND_REPEAT)
+            pat.set_matrix(cairo.Matrix(xx=self.sx, yy=self.sy))
+            return pat
+        if p[0] == "lin":
+            pat = cairo.LinearGradient(*p[1], *p[2])
+            stops = p[3]
+        else:
+            pat = cairo.RadialGradient(*p[1], 0, *p[1], max(p[2], 0.01))
+            stops = p[3]
+        for o, (r, g, b, a) in stops:
+            pat.add_color_stop_rgba(o, r / 255, g / 255, b / 255, a / 255)
+        return pat
+
+    def _path(self, segs):
+        c = self.ctx
+        c.new_path()
+        cur = None
+        for s in segs:
+            k = s[0]
+            if k == "M":
+                c.move_to(*s[1]); cur = s[1]
+            elif k == "L":
+                c.line_to(*s[1]); cur = s[1]
+            elif k == "C":
+                c.curve_to(*s[1], *s[2], *s[3]); cur = s[3]
+            elif k == "Q":
+                q, e = s[1], s[2]
+                c1 = (cur[0] + 2 / 3 * (q[0] - cur[0]), cur[1] + 2 / 3 * (q[1] - cur[1]))
+                c2 = (e[0] + 2 / 3 * (q[0] - e[0]), e[1] + 2 / 3 * (q[1] - e[1]))
+                c.curve_to(*c1, *c2, *e); cur = e
+            elif k == "Z":
+                c.close_path()
+
+    def _stroke_style(self, width, st):
+        c = self.ctx
+        cairo = self.cairo
+        c.set_line_width(max(width, 0.5))
+        c.set_line_cap([cairo.LINE_CAP_BUTT, cairo.LINE_CAP_ROUND, cairo.LINE_CAP_SQUARE][min(st["capjoin"] & 3, 2)])
+        c.set_line_join([cairo.LINE_JOIN_MITER, cairo.LINE_JOIN_ROUND, cairo.LINE_JOIN_BEVEL][min((st["capjoin"] >> 2) & 3, 2)])
+        c.set_dash([d for d in st["dash"]] if st["dash"] else [], st.get("dashoff", 0))
+
+    def draw(self, segs, fp, sp, width, st, evenodd, kind=None):
+        c = self.ctx
+        if self.clips:
+            c.save()
+            self._apply_clips()
+            self.clips, saved = (), self.clips
+            self.draw(segs, fp, sp, width, st, evenodd)
+            self.clips = saved
+            c.restore()
+            return
+        self._path(segs)
+        if fp:
+            c.set_fill_rule(self.cairo.FILL_RULE_EVEN_ODD if evenodd else self.cairo.FILL_RULE_WINDING)
+            c.set_source(self._src(fp))
+            c.fill_preserve()
+        if sp:
+            self._stroke_style(width, st)
+            c.set_source(self._src(sp))
+            c.stroke_preserve()
+        c.new_path()
+
+    def text(self, segs, sp, width, st, info=None, m=None):
+        if sp:
+            self.draw(segs, None, sp, width, st, False)
+
+    def finish(self):
+        pass
+
+    def png(self, path):
+        self.surface.write_to_png(path)
+
+
+def render_png(doc, path=None, scale=1.0, size=None, templates=None, t=0.0, page=0, info=None):
+    be = CairoBackend(scale, size)
+    it = Interpreter(be, templates, t=t, page=page)
+    it.run(doc)
+    if info is not None:
+        info.update(links=it.links, pages=it.pages, incomplete=it.incomplete,
+                    warnings=it.warnings, notices=getattr(it, "notices", []))
+    if path:
+        be.png(path)
+    return be.surface
+
+
+def surface_to_pil(surface):
+    from PIL import Image
+    w, h = surface.get_width(), surface.get_height()
+    buf = bytes(surface.get_data())
+    im = Image.frombuffer("RGBA", (w, h), buf, "raw", "BGRA", surface.get_stride(), 1)
+    return im.convert("RGB")

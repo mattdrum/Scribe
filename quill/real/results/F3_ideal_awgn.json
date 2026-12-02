@@ -1,0 +1,1 @@
+{"mode": "F3", "scen": "ideal_awgn", "sc": {"genie": true}, "res": [{"snr": 0.0, "mer": 0.0, "acq_fail": 0.0, "n": 3}, {"snr": -8.0, "mer": 0.0, "acq_fail": 0.0, "n": 3}]}

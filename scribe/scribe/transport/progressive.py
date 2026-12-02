@@ -1,0 +1,105 @@
+"""Progressive reception: render whatever whole chunks have arrived and say what is missing.
+
+SCRIBE messages are a stream header followed by self-framed, CRC-protected chunks (coarse to fine). A fragment
+that never arrives therefore costs only the chunks that overlap it. Fragments carry a chunk-boundary pointer
+(PART header P field), so after a gap the receiver can re-synchronise on the next fragment that did arrive.
+This module needs only the data fragments received so far; parity is used by the receiver when it can finish the
+message outright.
+"""
+from __future__ import annotations
+from dataclasses import dataclass, field
+
+from ..format import CORE_VERSION, DEFAULT_LIBSET, decode
+from . import chunkmap
+
+
+@dataclass
+class Salvage:
+    stream: bytes                  # header + the chunks that arrived whole: a valid SCRIBE stream
+    k: int
+    received: int                  # data fragments present
+    missing: list                  # data fragment indices still missing
+    missing_bytes: int
+    total_bytes: int | None
+    chunks: list = field(default_factory=list)   # (start, length, type or '?', 'ok'|'incomplete'|'corrupt')
+    header_known: bool = True
+    complete: bool = False
+    notice: str = ""
+
+    def doc(self):
+        """Decode the salvaged stream (best-effort) and attach the missing-data notice so the renderer shows it."""
+        d = decode(self.stream, policy="best-effort")
+        if self.notice:
+            d.warnings = tuple(d.warnings) + (self.notice,)
+        return d
+
+
+def salvage(shards: dict, k: int, s: int | None, tail: int | None, ptrs: dict | None = None) -> Salvage:
+    ptrs = ptrs or {}
+    data = {i: v for i, v in shards.items() if i < k}
+    if s is None:
+        s = max((len(v) for i, v in data.items() if i < k - 1), default=None) or (len(data[k - 1]) if (k - 1) in data else 0)
+    total = (k - 1) * s + tail if tail is not None else k * s
+    buf = bytearray(total)
+    have = bytearray(total)
+    for i, v in data.items():
+        buf[i * s:i * s + len(v)] = v
+        have[i * s:i * s + len(v)] = b"\x01" * len(v)
+    missing = [i for i in range(k) if i not in data]
+    missing_bytes = sum((tail if (i == k - 1 and tail is not None) else s) for i in missing)
+    avail = have.__getitem__
+    # contiguous prefix available
+    pre = 0
+    while pre < total and have[pre]:
+        pre += 1
+    hl = chunkmap.header_len(buf, pre) if pre else None
+    starts = set()
+    if hl is not None:
+        starts.add(hl)
+    for i, p in ptrs.items():
+        if i in data and p < len(data[i]):
+            starts.add(i * s + p)
+    found = {}
+    for st in sorted(starts):
+        p = st
+        while p < total and p not in found:
+            status, typ, stop = chunkmap.chunk_at(buf, p, total, avail)
+            if status == "ok":
+                found[p] = (stop - p, typ, "ok")
+                p = stop
+            else:
+                found[p] = (max(stop - p, 0), typ or "?", "incomplete" if status == "short" else "corrupt")
+                break
+    # an 'incomplete' entry may be superseded by an 'ok' discovered from another start; keep best per start
+    chunks = [(a, n, t, st) for a, (n, t, st) in sorted(found.items())]
+    ok = [(a, n) for a, n, t, st in chunks if st == "ok"]
+    if hl is not None:
+        header = bytes(buf[:hl])
+    else:
+        header = bytes([CORE_VERSION, 0, DEFAULT_LIBSET])
+    stream = header + b"".join(bytes(buf[a:a + n]) for a, n in ok)
+    complete = not missing
+    sv = Salvage(stream, k, len(data), missing, missing_bytes, total, chunks, hl is not None, complete)
+    if not complete or any(st != "ok" for *_, st in chunks):
+        parts = [f"PARTIAL: {len(data)} of {k} fragments received"]
+        if missing:
+            ms = ", ".join(f"#{i}" for i in missing[:6]) + ("..." if len(missing) > 6 else "")
+            pct = 100.0 * missing_bytes / max(total, 1)
+            parts.append(f"{len(missing)} missing ({ms}; about {pct:.0f}% of the data)")
+        nin = sum(1 for c in chunks if c[3] != "ok")
+        parts.append(f"{len(ok)} chunk(s) arrived whole" + (f", {nin} cut by a gap" if nin else ""))
+        if not sv.header_known:
+            parts.append("stream header not received, defaults assumed")
+        parts.append("Rendering available data. Repair requested or more packets needed.")
+        sv.notice = ". ".join(parts)
+    return sv
+
+
+def salvage_slot(slot) -> Salvage:
+    """Salvage from a receiver Slot (see receiver.Receiver.partial / the 'expired' event)."""
+    return salvage(slot.shards, slot.k, slot.shard_len, slot.tail, slot.ptrs)
+
+
+def render_partial(sv: Salvage, path=None, **kw):
+    from ..render import render_png
+    return render_png(sv.doc(), path, **kw)

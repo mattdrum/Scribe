@@ -1,0 +1,23 @@
+# format core
+pycairo               # renderer (system: libcairo2-dev pkg-config)
+zstandard
+brotli                # measurements only
+numpy
+pillow>=11
+lxml
+Hershey-Fonts
+cryptography          # signatures (Ed25519)
+sgp4                  # TLE records
+# maps
+geographiclib>=2.0    # Karney ellipsoidal geodesics (hard dependency of the map ops)
+pygeomag>=1.1         # World Magnetic Model WMM2025
+contourpy             # contour layer from DEM tiles
+# QR
+segno                 # QR export
+zxing-cpp             # QR scan-back (OpenCV or pyzbar are used if it is missing)
+opencv-python-headless  # optional QR fallback decoder
+# measurements, charts and tests
+matplotlib
+pytest
+pyproj                # optional: cross-checks geodesy and UTM in the tests, datum shifts
+mgrs                  # optional: MGRS cross-check in the tests

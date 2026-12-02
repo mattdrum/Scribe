@@ -1,0 +1,12 @@
+* QRP T-match tuner with resistive SWR bridge (LED dark = 1:1)
+XJ1 N1 0 CONN_SO239
+XSW1 N1 N3 N4 SWITCH_SPDT
+R1 N3 N4 51
+R2 N3 N5 51
+R3 N5 0 51
+D1 N4 N5 RED
+C1 N4 N6 365p
+C2 N6 N7 365p
+L1 N6 0 28uH
+XJ2 N7 0 CONN_SO239
+.end

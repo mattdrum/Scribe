@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""SCRIBE command line (`python scribe.py ...` or `python -m scribe ...`).
+  scribe encode in.svg out.sbrd [--chunk 160] [--robust|--compress dict]
+  scribe pack in.sbrd out.sbrd [--robust|--compress dict]   recompress per chunk
+  scribe render in.sbrd out.png [--w 1280 --h 1024] [--t 1.0] [--templates dir]
+  scribe svg in.sbrd out.svg                      SCRIBE -> SVG
+  scribe dump in.sbrd                             chunk summary + ops
+  scribe disasm in.sbrd [out.scribe-asm]              SCRIBE assembly (exact round trip)
+  scribe asm in.scribe-asm out.sbrd                   assemble
+  scribe info in.sbrd                             header: version, caps, libraries, decoder verdict
+  scribe render in.sbrd out.png [--page N] [--best-effort]
+  scribe gpx2sbrd in.gpx out.sbrd [--simplify M] [--robust]   waypoints/routes/tracks -> records-only SCRIBE
+  scribe qr in.sbrd [out.png] [--ecc L|M|Q|H] [--scale 8] [--border 4] [--max-version V] [--svg]
+                                                    QR code of the file (byte mode, smallest version for the ECC level, default M);
+                                                    no out.png = print the version needed at each ECC level. Past version 40 it warns and
+                                                    writes a multi-QR sequence out-1of3.png ... built from the stream's chunks
+  scribe qr-decode scan.png|dir|'glob*' [out.sbrd]    read a QR code (or a whole sequence) back into a .sbrd; zxing-cpp, OpenCV or pyzbar
+  scribe sbrd2gpx in.sbrd out.gpx                   map records -> GPX (also: kml2sbrd, sbrd2kml; old names gpx2vr etc. still work)
+"""
+import argparse
+import sys
+from pathlib import Path
+from scribe.format import encode, decode, frame_chunk, crc16, as_file, as_stream
+from scribe.svgio import compile_svg, to_svg
+from scribe.render import render_png
+
+
+def dump(b):
+    rep = []
+    doc = decode(b, report=rep, policy="best-effort")
+    print(f"# {len(b)} bytes ({'file' if b[:1] == b'\x89' else 'stream'} form), {len(rep)} chunks: {rep}")
+    for c in doc:
+        fb = frame_chunk(c)
+        head = {"H": f"canvas {c.w}x{c.h} bg={c.bg}", "D": f"pass {c.pass_}",
+                "T": f"template id={c.tid} canvas {c.w}x{c.h}",
+                "F": f"fields for template {c.tid} (crc {c.tcrc:04x}): {c.values}",
+                "S": "symbols", "A": "animation", "u": "audio", "r": "records",
+                "G": f"page {c.page} {c.title!r}"}.get(c.type, f"extension/unknown ({len(c.data)} B)")
+        print(f"[{c.type}] {len(fb)} B  {head}")
+        for op in c.ops:
+            print("   ", op[0], *[repr(a) for a in op[1:]])
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd")
+    ap.add_argument("inp")
+    ap.add_argument("out", nargs="?")
+    ap.add_argument("--chunk", type=int, default=None)
+    ap.add_argument("--w", type=int)
+    ap.add_argument("--h", type=int)
+    ap.add_argument("--t", type=float, default=0.0)
+    ap.add_argument("--page", type=int, default=0)
+    ap.add_argument("--best-effort", action="store_true")
+    ap.add_argument("--ecc", choices=["L", "M", "Q", "H", "l", "m", "q", "h"], default="M", help="qr: error-correction level")
+    ap.add_argument("--scale", type=int, default=8, help="qr: pixels per module")
+    ap.add_argument("--border", type=int, default=4, help="qr: quiet zone in modules (the standard asks for 4)")
+    ap.add_argument("--max-version", type=int, default=None, help="qr: never use a bigger symbol than this; longer data becomes a sequence")
+    ap.add_argument("--svg", action="store_true", help="qr: write SVG instead of PNG")
+    ap.add_argument("--stream", action="store_true",
+                    help="write the on-air stream form (no 8-byte file magic) instead of the file form")
+    ap.add_argument("--simplify", type=float, default=None, help="gpx2sbrd: Douglas-Peucker tolerance in metres")
+    ap.add_argument("--robust", action="store_true",
+                    help="per-chunk min(raw, plain zstd); survives a dictionary mismatch")
+    ap.add_argument("--compress", choices=["none", "robust", "dict"], default=None,
+                    help="per-chunk compression: robust = no dictionary, dict = also try zstd+dict")
+    a = ap.parse_args()
+    a.cmd = {"gpx2vr": "gpx2sbrd", "kml2vr": "kml2sbrd", "vr2gpx": "sbrd2gpx", "vr2kml": "sbrd2kml"}.get(a.cmd, a.cmd)
+
+    def _out(b):
+        """file form by default (what lives on disk); --stream for the bare on-air bytes"""
+        return b if a.stream else as_file(b)
+
+    def _compress():
+        if a.robust:
+            return "robust"
+        return a.compress
+    if a.cmd == "encode":
+        doc = compile_svg(Path(a.inp).read_text(), max_chunk=a.chunk)
+        b = encode(doc, compress=_compress())
+        Path(a.out).write_bytes(_out(b))
+        print(f"{len(b)} bytes (stream form; file form {len(b) + 8})" + (f"  compress={_compress()}" if _compress() else ""))
+    elif a.cmd == "pack":
+        from scribe.format import decode as dec
+        doc = dec(Path(a.inp).read_bytes(), policy="best-effort")
+        b = encode(doc, compress=_compress() or "robust")
+        Path(a.out).write_bytes(_out(b))
+        print(f"{len(b)} bytes (stream form)  compress={_compress() or 'robust'}")
+    elif a.cmd == "render":
+        from scribe.format import ScribeReject
+        try:
+            doc = decode(Path(a.inp).read_bytes(), policy="best-effort" if a.best_effort else "reject")
+        except ScribeReject as e:
+            sys.exit(f"rejected: {e}  (use --best-effort to render what is understood)")
+        render_png(doc, a.out, size=(a.w, a.h) if a.w else None, t=a.t, page=a.page)
+    elif a.cmd == "disasm":
+        from scribe.asm import disassemble
+        t = disassemble(Path(a.inp).read_bytes())
+        Path(a.out).write_text(t) if a.out else print(t)
+    elif a.cmd == "asm":
+        from scribe.asm import assemble
+        b = assemble(Path(a.inp).read_text())
+        Path(a.out).write_bytes(b if a.stream else as_file(b))
+        print(f"{len(b)} bytes (stream form)")
+    elif a.cmd == "info":
+        from scribe.format import CAPS, ScribeReject
+        b = Path(a.inp).read_bytes()
+        try:
+            d = decode(b); verdict = "OK"
+        except ScribeReject as e:
+            d = decode(b, policy="best-effort"); verdict = f"REJECT: {e}"
+        print(f"{d.form} form  core v{d.version}  caps 0x{d.caps:x} ({' '.join(n for n, (bit, _) in CAPS.items() if d.caps & bit)})"
+              f"  libset {d.libset} {list(d.libs)}  -> {verdict}")
+        for w in d.warnings:
+            print("  notice:", w)
+        for t, reason in d.undecodable:
+            print(f"  undecodable [{t}]:", reason)
+        modes = [c.cmode for c in d if getattr(c, "cmode", 0)]
+        if modes:
+            print("  compressed chunks:", sum(1 for c in d if c.cmode), "of", len(d))
+    elif a.cmd == "svg":
+        Path(a.out).write_text(to_svg(decode(Path(a.inp).read_bytes()), scribe_attrs=True))
+    elif a.cmd == "dump":
+        dump(Path(a.inp).read_bytes())
+    elif a.cmd in ("gpx2sbrd", "kml2sbrd"):
+        from scribe import maps
+        from scribe.builder import Builder
+        txt = Path(a.inp).read_text()
+        recs = maps.gpx_import(txt, simplify_m=a.simplify, elev_res_m=1.0 if a.simplify else None) \
+            if a.cmd == "gpx2sbrd" else maps.kml_import(txt)
+        bl = Builder(1, 1)
+        for r in recs:
+            bl.record(*r)
+        b = encode(bl.build(include=("H", "r")), compress=_compress())
+        Path(a.out).write_bytes(_out(b))
+        print(f"{len(b)} bytes: " + ", ".join(f"{sum(1 for r in recs if r[0] == k)} {k}" for k in ("WPT", "ROUTE", "GTRACK", "AREA")))
+    elif a.cmd in ("sbrd2gpx", "sbrd2kml"):
+        from scribe import maps
+        doc = decode(Path(a.inp).read_bytes(), policy="best-effort")
+        recs = [op for c in doc if c.type == "r" for op in c.ops]
+        Path(a.out).write_text(maps.gpx_export(recs) if a.cmd == "sbrd2gpx" else maps.kml_export(recs))
+        print(f"{len(recs)} records")
+    elif a.cmd == "qr":
+        from scribe import qr as Q
+        data = as_file(Path(a.inp).read_bytes())            # a QR always carries the file form (magic included)
+        ecc = a.ecc.upper()
+        if not a.out:
+            print(f"{a.inp}: {len(data)} bytes in file form")
+            for e, v in Q.versions(data).items():
+                print(f"  ECC {e}: " + (f"QR version {v} ({4 * v + 17}x{4 * v + 17} modules)" if v else
+                                        f"does not fit one code (version 40 holds {Q.MAX_BYTES[e]} B); use a sequence"))
+            return
+        try:
+            codes, notes = Q.export(data, ecc, max_version=a.max_version)
+        except Q.QrTooBig as e:
+            sys.exit(f"cannot make QR codes: {e}")
+        for n in notes:
+            print(n, file=sys.stderr)
+        out = Path(a.out)
+        names = [out] if len(codes) == 1 else [out.with_name(f"{out.stem}-{i + 1}of{len(codes)}{out.suffix}") for i in range(len(codes))]
+        for c, nm in zip(codes, names):
+            if a.svg:
+                c.save(str(nm), kind="svg", scale=a.scale / 4, border=a.border)
+            else:
+                Q.to_image(c, a.scale, a.border).save(nm)
+            print(f"{nm}: version {c.version}, ECC {ecc}, {4 * c.version + 17}x{4 * c.version + 17} modules")
+        if len(codes) > 1:
+            print(f"scan all {len(codes)} codes in any order: scribe qr-decode '{out.with_name(out.stem + '-*' + out.suffix)}' out.sbrd")
+    elif a.cmd == "qr-decode":
+        import glob
+        from PIL import Image
+        from scribe import qr as Q
+        src = Path(a.inp)
+        files = sorted(src.glob("*.png")) if src.is_dir() else [Path(f) for f in sorted(glob.glob(a.inp))] or [src]
+        try:
+            data, notes = Q.decode_images([Image.open(f) for f in files])
+        except ValueError as e:
+            sys.exit(f"qr-decode: {e}")
+        if a.out:
+            Path(a.out).write_bytes(data if not a.stream else as_stream(data))
+        print(f"{len(files)} image(s): {'; '.join(notes)} -> {len(data)} bytes (file form)" + (f" -> {a.out}" if a.out else ""))
+    else:
+        ap.error("unknown command")
+
+
+if __name__ == "__main__":
+    main()

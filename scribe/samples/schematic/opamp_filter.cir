@@ -1,0 +1,14 @@
+* CW audio filter: 2 x MFB band-pass, f0 700 Hz, Q 5 per stage
+R1 AF_IN N2 110k
+R2 N2 0 2.4k
+C1 N2 N4 10n
+C2 N2 N5 10n
+R3 N4 N5 220k
+XU1A N4 0 N5 OPAMP
+R4 N5 N6 110k
+R5 N6 0 2.4k
+C3 N6 N7 10n
+C4 N6 AF_OUT 10n
+R6 N7 AF_OUT 220k
+XU1B N7 0 AF_OUT OPAMP
+.end

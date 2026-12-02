@@ -1,0 +1,325 @@
+{
+ "qsl_template": {
+  "title": "QSL template",
+  "file": "samples/qsl_template.sbrd",
+  "bytes_file_form": 461,
+  "bytes_stream_form": 453,
+  "ecc": {
+   "L": {
+    "version": 15,
+    "codes": 1,
+    "modules": [
+     77
+    ],
+    "scan_roundtrip": true
+   },
+   "M": {
+    "version": 17,
+    "codes": 1,
+    "modules": [
+     85
+    ],
+    "scan_roundtrip": true
+   },
+   "Q": {
+    "version": 20,
+    "codes": 1,
+    "modules": [
+     97
+    ],
+    "scan_roundtrip": true
+   },
+   "H": {
+    "version": 23,
+    "codes": 1,
+    "modules": [
+     109
+    ],
+    "scan_roundtrip": true
+   }
+  }
+ },
+ "qsl_card": {
+  "title": "QSL card (full)",
+  "file": "samples/qsl.sbrd",
+  "bytes_file_form": 496,
+  "bytes_stream_form": 488,
+  "ecc": {
+   "L": {
+    "version": 15,
+    "codes": 1,
+    "modules": [
+     77
+    ],
+    "scan_roundtrip": true
+   },
+   "M": {
+    "version": 17,
+    "codes": 1,
+    "modules": [
+     85
+    ],
+    "scan_roundtrip": true
+   },
+   "Q": {
+    "version": 21,
+    "codes": 1,
+    "modules": [
+     101
+    ],
+    "scan_roundtrip": true
+   },
+   "H": {
+    "version": 24,
+    "codes": 1,
+    "modules": [
+     113
+    ],
+    "scan_roundtrip": true
+   }
+  }
+ },
+ "qrp_schematic": {
+  "title": "QRP TX schematic (netlist)",
+  "file": "samples/schematic/qrp_tx_schem_netlist.sbrd",
+  "bytes_file_form": 313,
+  "bytes_stream_form": 305,
+  "ecc": {
+   "L": {
+    "version": 11,
+    "codes": 1,
+    "modules": [
+     61
+    ],
+    "scan_roundtrip": true
+   },
+   "M": {
+    "version": 13,
+    "codes": 1,
+    "modules": [
+     69
+    ],
+    "scan_roundtrip": true
+   },
+   "Q": {
+    "version": 16,
+    "codes": 1,
+    "modules": [
+     81
+    ],
+    "scan_roundtrip": true
+   },
+   "H": {
+    "version": 19,
+    "codes": 1,
+    "modules": [
+     93
+    ],
+    "scan_roundtrip": true
+   }
+  }
+ },
+ "qrp_schematic_wires": {
+  "title": "QRP TX schematic (with wires)",
+  "file": "samples/schematic/qrp_tx_schem_wires.sbrd",
+  "bytes_file_form": 343,
+  "bytes_stream_form": 335,
+  "ecc": {
+   "L": {
+    "version": 12,
+    "codes": 1,
+    "modules": [
+     65
+    ],
+    "scan_roundtrip": true
+   },
+   "M": {
+    "version": 14,
+    "codes": 1,
+    "modules": [
+     73
+    ],
+    "scan_roundtrip": true
+   },
+   "Q": {
+    "version": 17,
+    "codes": 1,
+    "modules": [
+     85
+    ],
+    "scan_roundtrip": true
+   },
+   "H": {
+    "version": 20,
+    "codes": 1,
+    "modules": [
+     97
+    ],
+    "scan_roundtrip": true
+   }
+  }
+ },
+ "ham_map": {
+  "title": "Ham map (AEQD, EM86pe)",
+  "file": "samples/p3/ham.sbrd",
+  "bytes_file_form": 458,
+  "bytes_stream_form": 450,
+  "ecc": {
+   "L": {
+    "version": 14,
+    "codes": 1,
+    "modules": [
+     73
+    ],
+    "scan_roundtrip": true
+   },
+   "M": {
+    "version": 17,
+    "codes": 1,
+    "modules": [
+     85
+    ],
+    "scan_roundtrip": true
+   },
+   "Q": {
+    "version": 20,
+    "codes": 1,
+    "modules": [
+     97
+    ],
+    "scan_roundtrip": true
+   },
+   "H": {
+    "version": 23,
+    "codes": 1,
+    "modules": [
+     109
+    ],
+    "scan_roundtrip": true
+   }
+  }
+ },
+ "tree_animation": {
+  "title": "3D tree animation",
+  "file": "samples/p2/tree3d.sbrd",
+  "bytes_file_form": 772,
+  "bytes_stream_form": 764,
+  "ecc": {
+   "L": {
+    "version": 19,
+    "codes": 1,
+    "modules": [
+     93
+    ],
+    "scan_roundtrip": true
+   },
+   "M": {
+    "version": 22,
+    "codes": 1,
+    "modules": [
+     105
+    ],
+    "scan_roundtrip": true
+   },
+   "Q": {
+    "version": 27,
+    "codes": 1,
+    "modules": [
+     125
+    ],
+    "scan_roundtrip": true
+   },
+   "H": {
+    "version": 31,
+    "codes": 1,
+    "modules": [
+     141
+    ],
+    "scan_roundtrip": true
+   }
+  }
+ },
+ "xmas_tree_audio": {
+  "title": "Tree + Jingle Bells (picture, animation, audio)",
+  "file": "samples/xmas.sbrd",
+  "bytes_file_form": 1462,
+  "bytes_stream_form": 1454,
+  "ecc": {
+   "L": {
+    "version": 27,
+    "codes": 1,
+    "modules": [
+     125
+    ],
+    "scan_roundtrip": true
+   },
+   "M": {
+    "version": 32,
+    "codes": 1,
+    "modules": [
+     145
+    ],
+    "scan_roundtrip": true
+   },
+   "Q": {
+    "version": 38,
+    "codes": 1,
+    "modules": [
+     169
+    ],
+    "scan_roundtrip": true
+   },
+   "H": {
+    "version": [
+     29,
+     34
+    ],
+    "codes": 2,
+    "modules": [
+     133,
+     153
+    ],
+    "scan_roundtrip": true
+   }
+  }
+ },
+ "sar_map": {
+  "title": "SAR map with 540-fix track",
+  "file": "samples/p3/sar.sbrd",
+  "bytes_file_form": 2386,
+  "bytes_stream_form": 2378,
+  "ecc": {
+   "L": {
+    "version": 36,
+    "codes": 1,
+    "modules": [
+     161
+    ],
+    "scan_roundtrip": true
+   },
+   "M": {
+    "version": [
+     15,
+     38
+    ],
+    "codes": 2,
+    "modules": [
+     77,
+     169
+    ],
+    "scan_roundtrip": true
+   },
+   "Q": {
+    "version": null,
+    "codes": null,
+    "note": "a 'r' chunk of 1642 B does not fit in 1598 B of room per QR part (version 40, ECC Q); one record (a long track?) is bigger than a part; simplify it (--simplify) or use a larger QR version/lower ECC"
+   },
+   "H": {
+    "version": null,
+    "codes": null,
+    "note": "a 'r' chunk of 1642 B does not fit in 1208 B of room per QR part (version 40, ECC H); one record (a long track?) is bigger than a part; simplify it (--simplify) or use a larger QR version/lower ECC"
+   }
+  }
+ },
+ "_card_scan_from_composite": true
+}

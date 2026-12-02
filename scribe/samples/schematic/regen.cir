@@ -1,0 +1,16 @@
+* One-tube regen receiver (6C4, grid-leak detector)
+XANT1 N1 ANTENNA
+C1 N1 N2 10p
+L1 N2 0 16uH
+C2 N2 0 365p
+R1 N2 N4 2.2M
+C3 N2 N4 100p
+V1 N5 N4 0 6C4
+L2 N6 N5 3uH tickler
+C4 N6 0 100p
+L3 N6 N7 2.5mH
+C5 N7 0 1n
+XJ1 N7 N8 HEADPHONES
+VBT1 N8 0 45V
+V2 0 6.3V_AC 6.3V
+.end

@@ -1,0 +1,222 @@
+"""SCRIBE assembly language: a text form of the bytecode with an exact round trip.
+
+    assemble(disassemble(stream)) == stream      (for any valid stream)
+
+Syntax (one op per line, ';' starts a comment):
+
+    .scribe {'caps': 1, 'libset': 1}      ; stream header: version, caps, libset (omit for bare chunks);
+                                          ; add 'form': 'file' for the 8-byte file magic
+    .chunk H {'w': 320, 'h': 256, 'bg': 2}
+    COLOR 16, 255, 204, 0                 ; #ffcc00
+    .chunk D {'pass_': 0}
+    FILL 17
+    RECT (10, 20), 100, 50
+    SYMDEF 1, {                           ; nested op list: last argument, closed by '}'
+      CIRCLE (0, 0), 8
+    }
+
+Arguments are Python literals: integers, (x, y) points (absolute coordinates; the
+encoder makes them relative), lists, 'strings', hex'0a1b' bytes. Record fields can
+use names: META [('TITLE', 'QSL'), ...]. A string written {'raw': '...'} is sent
+uncompressed even if the STX1 coder would make it shorter."""
+from __future__ import annotations
+import ast
+import re
+
+from . import format as F
+from . import records as RC
+
+KV_TABLES = {"META": RC.META, "VCARD": RC.VCARD, "QSO": RC.QSO, "GEO": RC.GEOX, "APRS": RC.APRSX,
+             "SCHED": RC.SCHED, "DATASET": RC.DATA}
+CHUNK_FIELDS = {"H": ("w", "h", "bg"), "D": ("pass_",), "T": ("tid", "w", "h", "bg"),
+                "F": ("tid", "tcrc", "values"), "G": ("page", "title"), "X": ("ext_id", "data"),
+                "x": ("ext_id", "data")}
+
+
+# ------------------------------------------------------------------ disassembler
+def _lit(v):
+    if isinstance(v, F.RawStr):
+        return "{'raw': %r}" % str(v)
+    if isinstance(v, (bytes, bytearray)):
+        return "hex'%s'" % bytes(v).hex()
+    if isinstance(v, str):
+        return repr(v)
+    if isinstance(v, tuple):
+        return "(" + ", ".join(_lit(x) for x in v) + ("," if len(v) == 1 else "") + ")"
+    if isinstance(v, list):
+        return "[" + ", ".join(_lit(x) for x in v) + "]"
+    return repr(v)
+
+
+def _kv_named(op_name, items):
+    tab = KV_TABLES.get(op_name)
+    if not tab:
+        return items
+    return [(tab[1].get(k, k), v) for k, v in items]
+
+
+def _comment(op):
+    n = op[0]
+    if n in ("COLOR",):
+        return "  ; #%02x%02x%02x" % tuple(op[2:5])
+    return ""
+
+
+def dis_ops(ops, indent=""):
+    lines = []
+    for op in ops:
+        name = op[0]
+        code, fields = F.BY_NAME[name]
+        args = list(op[1:])
+        nested = None
+        if fields and fields[-1] == "ops":
+            nested = args.pop()
+        parts = []
+        if fields == ["!"]:                      # registered length-prefixed op: args are literals
+            fields = []
+            parts = [_lit(a) for a in args]
+        for f, a in zip(fields, args):
+            if f == "kv":
+                a = _kv_named(name, a)
+            elif f == "rows":
+                a = [_kv_named(name, r) for r in a]
+            parts.append(_lit(a))
+        line = indent + name + (" " + ", ".join(parts) if parts else "")
+        if nested is not None:
+            lines.append(line + (", {" if parts else " {"))
+            lines += dis_ops(nested, indent + "  ")
+            lines.append(indent + "}")
+        else:
+            lines.append(line + _comment(op))
+    return lines
+
+
+def disassemble(b: bytes, header=True) -> str:
+    doc = F.decode(b, header=header, policy="best-effort")
+    out = ["; SCRIBE assembly (%d bytes)" % len(b)]
+    if header:
+        hd = {"version": doc.version, "caps": doc.caps, "libset": doc.libset}
+        if doc.form == "file":
+            hd["form"] = "file"
+        if doc.libset == 0:
+            hd["libs"] = list(doc.libs)
+        names = [n for n, (bit, _) in F.CAPS.items() if doc.caps & bit]
+        out.append(".scribe " + "{" + ", ".join(f"'{k}': {_lit(v)}" for k, v in hd.items()) + "}"
+                   + "  ; caps: " + (" ".join(names) or "none"))
+    for c in doc:
+        hdr = {k: getattr(c, k) for k in CHUNK_FIELDS.get(c.type, ())}
+        if c.type not in F.CHUNK_TYPES:
+            hdr = {"data": c.data}
+        if c.type == "F":
+            hdr["tcrc"] = c.tcrc
+        if getattr(c, "cmode", 0):
+            hdr["cmode"] = c.cmode
+            if c.cmode == 2:
+                hdr["dict_version"] = c.dict_version
+        out.append(".chunk %s %s" % (c.type, "{" + ", ".join(f"'{k}': {_lit(v)}" for k, v in hdr.items()) + "}"))
+        out += dis_ops(c.ops, "")
+    return "\n".join(out) + "\n"
+
+
+# ------------------------------------------------------------------ assembler
+_HEX = re.compile(r"hex'([0-9a-fA-F]*)'")
+
+
+def _eval(src):
+    src = _HEX.sub(lambda m: repr(bytes.fromhex(m.group(1))), src)
+    return ast.literal_eval(src)
+
+
+def _fix(v):
+    """{'raw': s} -> RawStr; lists of lists stay lists; tuples stay tuples"""
+    if isinstance(v, dict) and set(v) == {"raw"}:
+        return F.RawStr(v["raw"])
+    if isinstance(v, list):
+        return [_fix(x) for x in v]
+    if isinstance(v, tuple):
+        return tuple(_fix(x) for x in v)
+    return v
+
+
+def _strip_comment(line):
+    out, q = [], None
+    for i, ch in enumerate(line):
+        if q:
+            out.append(ch)
+            if ch == "\\":
+                continue
+            if ch == q and line[i - 1] != "\\":
+                q = None
+        elif ch in "'\"":
+            q = ch; out.append(ch)
+        elif ch == ";":
+            break
+        else:
+            out.append(ch)
+    return "".join(out).rstrip()
+
+
+def _parse_op(text):
+    name, _, rest = text.strip().partition(" ")
+    name = name.upper()
+    if name not in F.BY_NAME:
+        raise SyntaxError(f"unknown op {name}")
+    code, fields = F.BY_NAME[name]
+    vals = list(_fix(_eval("(" + rest + ",)"))) if rest.strip() else []
+    for i, f in enumerate(fields[:len(vals)]):
+        if f == "kv" and name in KV_TABLES:
+            vals[i] = [(KV_TABLES[name][0][k] if isinstance(k, str) else k, v) for k, v in vals[i]]
+        elif f == "rows" and name in KV_TABLES:
+            vals[i] = [[(KV_TABLES[name][0][k] if isinstance(k, str) else k, v) for k, v in r] for r in vals[i]]
+        elif f in ("PL", "L") or f.startswith("P3") or f in ("LC3", "LQ2", "LS2"):
+            pass
+    return name, vals
+
+
+def assemble(text: str) -> bytes:
+    doc, header = F.Doc(), False
+    stack = []            # (ops list, pending (name, vals))
+    cur = None
+    for raw in text.splitlines():
+        line = _strip_comment(raw).strip()
+        if not line:
+            continue
+        if line.startswith(".scribe"):
+            header = True
+            rest = line[7:].strip()
+            if rest:
+                for k, v in _fix(_eval(rest)).items():
+                    setattr(doc, k, tuple(tuple(x) for x in v) if k == "libs" else v)
+            continue
+        if line.startswith(".chunk"):
+            _, t, rest = line.split(" ", 2) if line.count(" ") >= 2 else (*line.split(" "), "{}")
+            hdr = _fix(_eval(rest))
+            c = F.Chunk(t)
+            for k, v in hdr.items():
+                setattr(c, k, v)
+            doc.append(c)
+            cur = c.ops
+            continue
+        if line == "}":
+            ops, name, vals = stack.pop()
+            ops.append(tuple([name] + vals + [cur]))
+            cur = ops
+            continue
+        if line.endswith("{"):
+            body = line[:-1].rstrip().rstrip(",")
+            name, vals = _parse_op(body)
+            stack.append((cur, name, vals))
+            cur = []
+            continue
+        name, vals = _parse_op(line)
+        cur.append(tuple([name] + vals))
+    _normalise(doc)
+    return F.encode(doc, header=header)
+
+
+def _normalise(doc):
+    """literal_eval gives lists where the IR uses tuples (and vice versa) in a few fields;
+    the encoder accepts both, so nothing to do except chunk-level byte fields."""
+    for c in doc:
+        if isinstance(c.data, list):
+            c.data = bytes(c.data)

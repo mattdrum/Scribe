@@ -1,0 +1,16 @@
+<html><body style='font-family:sans-serif'><h3>SCRIBE multipage demo (click the tabs / links)</h3>
+<div id='p0' class='pg' style='display:block'><img src='multipage_p0.png' usemap='#m0'><map name='m0'>
+<area shape='rect' coords='220,344,404,384' href="javascript:show(1)">
+<area shape='rect' coords='420,344,604,384' href="javascript:show(2)">
+</map></div>
+<div id='p1' class='pg' style='display:none'><img src='multipage_p1.png' usemap='#m1'><map name='m1'>
+<area shape='rect' coords='20,344,204,384' href="javascript:show(0)">
+<area shape='rect' coords='420,344,604,384' href="javascript:show(2)">
+</map></div>
+<div id='p2' class='pg' style='display:none'><img src='multipage_p2.png' usemap='#m2'><map name='m2'>
+<area shape='rect' coords='40,76,280,108' href="https://qrz.com/db/N1VEC">
+<area shape='rect' coords='40,116,280,148' href="https://qrz.com/db/W1AW">
+<area shape='rect' coords='20,344,204,384' href="javascript:show(0)">
+<area shape='rect' coords='220,344,404,384' href="javascript:show(1)">
+</map></div>
+<script>function show(n){document.querySelectorAll('.pg').forEach((e,i)=>e.style.display=i==n?'block':'none')}</script></body></html>

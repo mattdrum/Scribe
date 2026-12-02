@@ -1,0 +1,318 @@
+"""SCRIBE in a QR code (SPEC section 17).
+
+`export`   bytes -> one QR code (byte mode, smallest version for the chosen ECC level) or, when the data does not
+           fit version 40, a *sequence* of QR codes built from the stream's own chunks.
+`decode_images`  images -> the original bytes (scans with zxing-cpp, else OpenCV, else pyzbar).
+
+A single QR carries the **file form** (8-byte magic + stream), so a scanned code is a complete `.sbrd`.
+
+A sequence reuses the chunk mechanism of SPEC section 3: chunks are self-delimiting and CRC-checked, so they are
+simply dealt out to the QR codes. Each code is itself a valid SCRIBE file (magic, header, the canvas `H` chunk, and some of
+the other chunks), plus one ancillary `q` chunk `u index, u total, u2 set-id` that older decoders skip. A part
+therefore renders on its own (partial picture, like a lost SSTV line); `merge_parts` stitches any complete set
+back together, in any scan order, into the original stream byte for byte (except the repeated H chunks).
+"""
+from __future__ import annotations
+
+import io
+import struct
+
+from . import format as F
+
+ECC_LEVELS = ("L", "M", "Q", "H")
+# data capacity in bytes of a version-40 symbol in byte mode (ISO/IEC 18004), per error-correction level
+MAX_BYTES = {"L": 2953, "M": 2331, "Q": 1663, "H": 1273}
+QR_PART_CHUNK = "q"
+
+
+class QrTooBig(ValueError):
+    pass
+
+
+# ----------------------------------------------------------------------------- single symbols
+def _segno():
+    try:
+        import segno
+    except ImportError as e:                       # pragma: no cover
+        raise RuntimeError("scribe qr needs the 'segno' package (pip install segno)") from e
+    return segno
+
+
+def make(data: bytes, ecc: str = "M", min_version=None, max_version=None):
+    """One QR code, byte mode, the smallest version that holds `data` at `ecc` (segno does not raise the error
+    level on its own, boost_error=False). Raises QrTooBig past version 40 (or past max_version)."""
+    ecc = ecc.upper()
+    if ecc not in ECC_LEVELS:
+        raise ValueError(f"ECC level must be one of {ECC_LEVELS}")
+    if len(data) > MAX_BYTES[ecc]:
+        raise QrTooBig(f"{len(data)} bytes does not fit one QR code at ECC {ecc} (version 40 holds {MAX_BYTES[ecc]})")
+    seg = _segno()
+    qr = seg.make(data, mode="byte", error=ecc, micro=False, boost_error=False, version=min_version,
+                  encoding=None)
+    if max_version and qr.version > max_version:
+        raise QrTooBig(f"needs version {qr.version} at ECC {ecc}, above the requested maximum {max_version}")
+    return qr
+
+
+def versions(data: bytes) -> dict:
+    """{ecc: version or None (does not fit)} for the four error-correction levels"""
+    out = {}
+    for e in ECC_LEVELS:
+        try:
+            out[e] = make(data, e).version
+        except QrTooBig:
+            out[e] = None
+    return out
+
+
+def capacity(version: int, ecc: str) -> int:
+    """byte-mode data capacity of a version/ECC (found by probing segno; cached)."""
+    key = (version, ecc.upper())
+    if key not in _CAP:
+        seg = _segno()
+        lo, hi = 1, MAX_BYTES[ecc.upper()]
+        while lo < hi:                                   # largest n that still fits `version`
+            mid = (lo + hi + 1) // 2
+            try:
+                q = seg.make(bytes(mid), mode="byte", error=ecc.upper(), micro=False, boost_error=False, version=version)
+                ok = q.version == version
+            except Exception:
+                ok = False
+            lo, hi = (mid, hi) if ok else (lo, mid - 1)
+        _CAP[key] = lo
+    return _CAP[key]
+
+
+_CAP: dict = {}
+
+
+def to_image(qr, scale: int = 8, border: int = 4, dark="black", light="white"):
+    """PIL image of a segno QR (quiet zone `border` modules, as the standard requires: 4)"""
+    from PIL import Image
+    buf = io.BytesIO()
+    qr.save(buf, kind="png", scale=scale, border=border, dark=dark, light=light)
+    buf.seek(0)
+    return Image.open(buf).convert("RGB")
+
+
+# ----------------------------------------------------------------------------- raw chunk handling
+def _split(stream: bytes):
+    """stream form -> (header bytes, [raw chunk bytes]); chunks are cut by their own framing, not decoded"""
+    r = F.R(stream)
+    doc = F.Doc()
+    F.read_header(r, doc, F.ALL_CAPS, "best-effort")
+    head = stream[:r.p]
+    chunks = []
+    while r.more():
+        start = r.p
+        typ = r.u8()
+        n = r.u()
+        r.raw(n)
+        r.raw(2)
+        chunks.append((chr(typ & 0x7F), stream[start:r.p]))
+    return head, chunks
+
+
+def _part_chunk(idx: int, total: int, setid: int) -> bytes:
+    w = F.W(); w.u(idx); w.u(total); w.raw(struct.pack(">H", setid))
+    return F._frame(QR_PART_CHUNK, bytes(w.b))
+
+
+def _read_part(part: bytes):
+    """-> (idx, total, setid, header, [(type, raw chunk)]) or None if the bytes carry no `q` chunk"""
+    head, chunks = _split(F.as_stream(part))
+    for t, raw in chunks:
+        if t == QR_PART_CHUNK:
+            r = F.R(raw); r.u8(); n = r.u()
+            pr = F.R(r.raw(n))
+            return pr.u(), pr.u(), struct.unpack(">H", pr.raw(2))[0], head, chunks
+    return None
+
+
+def _shrink(t, raw, room):
+    """An oversized raw `r` (records) chunk is cut at record boundaries into several `r` chunks, which the format allows
+    (records are independent ops). Other chunks, and single records larger than `room`, are returned unchanged."""
+    if len(raw) <= room or t != "r" or raw[0] & F.CHUNK_COMP_FLAG:
+        return [(t, raw)]
+    r = F.R(raw); r.u8(); n = r.u()
+    chunk = F.parse_payload("r", r.raw(n))
+    out, cur = [], []
+    def flush():
+        if cur:
+            out.append(("r", F.frame_chunk(F.Chunk("r", ops=list(cur)), cmode=0)))
+            cur.clear()
+    for op in chunk.ops:
+        trial = F.frame_chunk(F.Chunk("r", ops=cur + [op]), cmode=0)
+        if len(trial) > room and cur:
+            flush()
+        cur.append(op)
+    flush()
+    return out
+
+
+def split_parts(data: bytes, ecc: str = "M", max_version: int = 40) -> list:
+    """Deal the chunks of a SCRIBE file/stream out to as few QR payloads as possible, each at most the byte-mode capacity of
+    `max_version` at `ecc`. Every payload is a complete .sbrd (file form). Raises QrTooBig if one chunk alone is too large
+    (rebuild the picture with a smaller `--chunk`)."""
+    ecc = ecc.upper()
+    stream = F.as_stream(data)
+    head, chunks = _split(stream)
+    h_chunk = next((c for t, c in chunks if t == "H"), b"")
+    body = [(t, c) for t, c in chunks if t != "H"]
+    cap = capacity(max_version, ecc)
+    setid = F.crc16(stream)
+    fixed = len(F.FILE_MAGIC) + len(head) + len(h_chunk) + len(_part_chunk(127, 127, 0))
+    room = cap - fixed
+    if room < 16:
+        raise QrTooBig("QR version too small for even the framing of a part; raise max_version")
+    pieces = []
+    for t, c in body:
+        pieces += _shrink(t, c, room)
+    for t, c in pieces:
+        if len(c) > room:
+            hint = ("one record (a long track?) is bigger than a part; simplify it (--simplify) or use a larger QR version/lower ECC"
+                    if t == "r" else "re-encode with a smaller --chunk")
+            raise QrTooBig(f"a '{t}' chunk of {len(c)} B does not fit in {room} B of room per QR part "
+                           f"(version {max_version}, ECC {ecc}); {hint}")
+
+    def deal(limit):
+        gs, cur, used = [], [], 0
+        for t, c in pieces:
+            if used + len(c) > limit and cur:
+                gs.append(cur); cur, used = [], 0
+            cur.append(c); used += len(c)
+        if cur or not gs:
+            gs.append(cur)
+        return gs
+    groups = deal(room)
+    lo, hi = max(len(c) for _, c in pieces) if pieces else 1, room      # balance: smallest limit that keeps the part count
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if len(deal(mid)) == len(groups):
+            hi = mid
+        else:
+            lo = mid + 1
+    groups = deal(hi)
+    n = len(groups)
+    parts = []
+    for i, g in enumerate(groups):
+        parts.append(F.FILE_MAGIC + head + _part_chunk(i + 1, n, setid) + h_chunk + b"".join(g))
+    return parts
+
+
+def merge_parts(parts) -> bytes:
+    """payloads of one set (any order, duplicates allowed) -> the original file-form bytes.
+    Raises ValueError listing the missing part numbers if the set is incomplete or mixes sets."""
+    info = [_read_part(p) for p in parts]
+    if any(i is None for i in info):
+        raise ValueError("a payload is not a SCRIBE QR part (no 'q' chunk)")
+    sets = {i[2] for i in info}
+    if len(sets) != 1:
+        raise ValueError(f"payloads from {len(sets)} different sets")
+    total = info[0][1]
+    by = {i[0]: i for i in info}
+    missing = [k for k in range(1, total + 1) if k not in by]
+    if missing:
+        raise ValueError(f"missing QR part(s) {missing} of {total}")
+    head = by[1][3]
+    out = bytearray(F.FILE_MAGIC + head)
+    h_done = False
+    for k in range(1, total + 1):
+        for t, raw in by[k][4]:
+            if t == QR_PART_CHUNK:
+                continue
+            if t == "H":
+                if h_done:
+                    continue
+                h_done = True
+            out += raw
+    return bytes(out)
+
+
+# ----------------------------------------------------------------------------- export
+def export(data: bytes, ecc: str = "M", max_version=None):
+    """-> (list of segno QR codes, notes). One code when it fits; otherwise a sequence (notes explain)."""
+    notes = []
+    data = F.as_file(data)
+    try:
+        return [make(data, ecc, max_version=max_version)], notes
+    except QrTooBig as e:
+        cap_v = max_version or 40
+        notes.append(f"WARNING: {len(data)} bytes does not fit a single QR code at ECC {ecc.upper()} "
+                     f"(version {cap_v} holds {capacity(cap_v, ecc)} bytes). Using a multi-QR sequence built from the stream's chunks.")
+    parts = split_parts(data, ecc, max_version or 40)
+    return [make(p, ecc, max_version=max_version) for p in parts], notes
+
+
+# ----------------------------------------------------------------------------- scanning
+def _decode_zxing(img):
+    import zxingcpp
+    import numpy as np
+    out = []
+    for r in zxingcpp.read_barcodes(np.asarray(img.convert("L")), formats=zxingcpp.BarcodeFormat.QRCode):
+        out.append(bytes(r.bytes))
+    return out
+
+
+def _decode_cv(img):
+    import cv2
+    import numpy as np
+    arr = np.asarray(img.convert("RGB"))[:, :, ::-1].copy()
+    det = cv2.QRCodeDetector()
+    out = []
+    if hasattr(det, "detectAndDecodeBytesMulti"):
+        ok, vals, _pts, _ = det.detectAndDecodeBytesMulti(arr)
+        if ok:
+            out += [bytes(v) for v in vals if v]
+    if not out and hasattr(det, "detectAndDecodeBytes"):
+        v = det.detectAndDecodeBytes(arr)[0]
+        if v:
+            out.append(bytes(v))
+    return out
+
+
+def _decode_zbar(img):
+    from pyzbar import pyzbar
+    return [bytes(d.data) for d in pyzbar.decode(img) if d.type == "QRCODE"]
+
+
+BACKENDS = (("zxing-cpp", _decode_zxing), ("opencv", _decode_cv), ("pyzbar", _decode_zbar))
+
+
+def decode_image(img):
+    """-> (list of payload bytes found in the image, backend name). Tries each installed backend; also retries with the
+    image scaled up and with a quiet-zone border, which helps tight crops."""
+    from PIL import Image, ImageOps
+    errors = []
+    variants = [img, ImageOps.expand(img.convert("RGB"), border=40, fill="white")]
+    w, h = img.size
+    if max(w, h) < 400:
+        variants.append(img.convert("RGB").resize((w * 4, h * 4), Image.NEAREST))
+    for name, fn in BACKENDS:
+        for v in variants:
+            try:
+                got = fn(v)
+            except ImportError as e:
+                errors.append(f"{name}: {e}")
+                break
+            except Exception as e:                         # a backend that chokes is not fatal
+                errors.append(f"{name}: {e}")
+                continue
+            if got:
+                return got, name
+    raise ValueError("no QR code found" + (" (" + "; ".join(errors) + ")" if errors else ""))
+
+
+def decode_images(images):
+    """list of PIL images -> (original file-form bytes, notes). A single payload is returned as is; payloads with `q` chunks are merged."""
+    payloads, notes = [], []
+    for im in images:
+        got, backend = decode_image(im)
+        notes.append(f"{len(got)} code(s) via {backend}")
+        payloads += got
+    uniq = list(dict.fromkeys(payloads))
+    if len(uniq) == 1 and _read_part(uniq[0]) is None:
+        return F.as_file(uniq[0]), notes
+    if all(_read_part(p) is not None for p in uniq):
+        return merge_parts(uniq), notes
+    raise ValueError("scanned payloads are neither one SCRIBE file nor a complete part set")

@@ -1,0 +1,1259 @@
+"""SCRIBE (SCRIBE) bytecode: opcode table, intermediate representation (IR),
+binary encoder/decoder, chunk framing with CRC-16.
+
+IR conventions
+--------------
+A Document is a list of Chunk objects. Each chunk has a type letter and
+(for D/T/S/A/H chunks) a list of ops. An op is a tuple ``(name, *args)``.
+All coordinates in the IR are ABSOLUTE integers in canvas grid units; the
+encoder turns them into pen-relative deltas and the decoder reconstructs
+absolute values.  encode(decode(b)) == b is a tested invariant.
+"""
+from __future__ import annotations
+from dataclasses import dataclass, field
+import struct
+
+FILE_MAGIC = b"\x89SCRB\r\n\x1a"   # file form only (PNG-style): 89 53 43 52 42 0D 0A 1A. Never sent on the air.
+CORE_VERSION = 1
+TEXT_CODING = True      # encoder may use STX1 for strings (set False to force raw)
+
+
+class RawStr(str):
+    """A string the sender deliberately sent raw although STX1 would be shorter."""
+
+# ----------------------------------------------------------------- primitives
+
+def crc16(data: bytes, crc: int = 0xFFFF) -> int:
+    """CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF) - same family as AX.25 FCS uses."""
+    for b in data:
+        crc ^= b << 8
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x1021) if crc & 0x8000 else (crc << 1)
+            crc &= 0xFFFF
+    return crc
+
+
+def zz(v: int) -> int:          # zigzag encode signed -> unsigned
+    return (v << 1) ^ (v >> 63) if v < 0 else v << 1
+
+
+def unzz(u: int) -> int:
+    return (u >> 1) ^ -(u & 1)
+
+
+class W:
+    """Byte writer."""
+    def __init__(self):
+        self.b = bytearray()
+
+    def u8(self, v):
+        assert 0 <= v < 256, v
+        self.b.append(v)
+
+    def u(self, v):
+        assert v >= 0, v
+        while True:
+            x = v & 0x7F
+            v >>= 7
+            if v:
+                self.b.append(x | 0x80)
+            else:
+                self.b.append(x)
+                return
+
+    def s(self, v):
+        self.u(zz(int(v)))
+
+    def str(self, t: str):
+        """tstr: u (len << 1 | coded) + bytes. coded = STX1 short-text code (lib 6).
+        Plain str: the shorter form is chosen (tie = raw). RawStr forces raw."""
+        d = t.encode("utf-8")
+        if not isinstance(t, RawStr) and t and TEXT_CODING:
+            from . import textcode
+            if textcode.codable(t):
+                z = textcode.encode(t)
+                if len(z) < len(d):
+                    self.u(len(z) << 1 | 1)
+                    self.b += z
+                    return
+        self.u(len(d) << 1)
+        self.b += d
+
+    def rawstr(self, t: str):
+        d = t.encode("utf-8")
+        self.u(len(d))
+        self.b += d
+
+    def raw(self, d):
+        self.b += d
+
+
+class R:
+    """Byte reader."""
+    def __init__(self, b: bytes, pos=0, end=None):
+        self.b = b
+        self.p = pos
+        self.end = len(b) if end is None else end
+
+    def more(self):
+        return self.p < self.end
+
+    def u8(self):
+        if self.p >= self.end:
+            raise ValueError("read past end")
+        v = self.b[self.p]
+        self.p += 1
+        return v
+
+    def u(self):
+        v = 0
+        sh = 0
+        while True:
+            x = self.u8()
+            v |= (x & 0x7F) << sh
+            sh += 7
+            if not x & 0x80:
+                return v
+
+    def s(self):
+        return unzz(self.u())
+
+    def str(self):
+        h = self.u()
+        n = h >> 1
+        d = bytes(self.b[self.p:self.p + n])
+        if len(d) != n:
+            raise ValueError("short string")
+        self.p += n
+        if h & 1:
+            from . import textcode
+            return textcode.decode(d)
+        s = d.decode("utf-8")
+        from . import textcode
+        if TEXT_CODING and s and textcode.codable(s) and len(textcode.encode(s)) < n:
+            return RawStr(s)       # remember that the sender chose raw
+        return s
+
+    def rawstr(self):
+        n = self.u()
+        d = bytes(self.b[self.p:self.p + n])
+        self.p += n
+        return d.decode("utf-8")
+
+    def raw(self, n):
+        d = bytes(self.b[self.p:self.p + n])
+        self.p += n
+        return d
+
+
+# ------------------------------------------------------------------- opcodes
+# field codes:
+#  u  unsigned varint            s  zigzag varint          b  u8
+#  P  point, delta from pen, updates pen
+#  str  utf-8 string             stops  gradient stops
+#  L  chain of points (each delta from previous; first from pen) -- nibble/shift aware
+#  C3 cubic (c1,c2,e)  Q2 quad (c,e)  S2 smooth cubic (c2,e)
+#  LC3 / LQ2 / LS2  chains of the above
+#  TBL table body   ops  nested op list (symbol bodies)   keys  animation keys
+#  ulist list of unsigned
+OPS = [
+    # code, name, fields
+    (0x00, "NOP", ""),
+    (0x01, "END", ""),
+    # --- control / capability (0x02-0x0F)
+    (0x03, "REQLIB", "u u h4"),   # standard library id, version, first 4 bytes of its SHA-256
+    (0x04, "LAYER", "b b str"),   # pass number, flags (1 hidden, 2 locked, 4 non-printing), name
+    (0x0E, "XOP", "u bytes"),     # extension op, IGNORABLE: registry id, payload
+    (0x0F, "XOPM", "u bytes"),    # extension op, MUST-UNDERSTAND: unknown -> picture flagged incomplete
+    # --- state
+    (0x10, "FILL", "u"),          # paint ref: 0 none, k = palette slot k-1
+    (0x11, "STROKE", "u"),
+    (0x12, "WIDTH", "u"),         # stroke width in half grid units
+    (0x13, "FONT", "u"),          # standard Hershey font id
+    (0x14, "TSIZE", "u"),         # cap height in grid units
+    (0x15, "TALIGN", "b"),        # bits0-1 h (0 L,1 C,2 R) bits2-3 v (0 base,1 mid,2 top)
+    (0x16, "TCOLOR", "u"),        # paint for text strokes
+    (0x17, "CAPJOIN", "b"),       # bits0-1 cap (butt,round,square) bits2-3 join (miter,round,bevel)
+    (0x18, "DASH", "ulist"),      # dash lengths in grid units, empty = solid
+    (0x19, "SHIFT", "u"),         # chain deltas are multiplied by 2**SHIFT (coarse mode)
+    (0x1A, "ALPHA", "b"),         # group opacity 0..255
+    (0x1B, "MARKERS", "b b u"),   # start marker, end marker (0 none 1 arrow 2 open arrow 3 dot 4 bar 5 diamond), size
+    (0x1C, "DASHOFF", "u"),       # dash phase in grid units
+    # --- palette (normally in H chunk)
+    (0x20, "COLOR", "u b b b"),   # slot r g b
+    (0x21, "COLORA", "u b b b b"),  # slot r g b a
+    (0x22, "LINGRAD", "u s s s s stops"),   # slot x1 y1 x2 y2 stops
+    (0x23, "RADGRAD", "u s s u stops"),     # slot cx cy r stops
+    (0x24, "HATCH", "u b u u u u"),         # slot style spacing width(half) fg bg  (styles: 0 - 1 | 2 / 3 \\ 4 + 5 x 6 dots)
+    (0x25, "PATTERN", "u u u ops"),         # slot tile_w tile_h tile-ops
+    # --- primitives (fill+stroke with current state)
+    (0x30, "MOVE", "P"),
+    (0x31, "LINE", "P"),
+    (0x32, "POLYLINE", "L"),
+    (0x33, "POLYGON", "L"),
+    (0x34, "RECT", "P u u"),
+    (0x35, "RRECT", "P u u u"),
+    (0x36, "CIRCLE", "P u"),
+    (0x37, "ELLIPSE", "P u u"),
+    (0x38, "ARC", "P u s s"),     # centre r start sweep (1/1024 turn, clockwise, 0 = +x)
+    (0x39, "PIE", "P u s s"),
+    (0x3A, "CLIP", "b"),          # current path becomes a clip (intersected; bit0 even-odd). Until POP
+    (0x3B, "CLIPRECT", "P u u"),
+    # --- path construction; path is drawn by P_END
+    (0x40, "P_MOVE", "P"),
+    (0x41, "P_LINE", "P"),
+    (0x42, "P_LINES", "L"),
+    (0x43, "P_CUBIC", "C3"),
+    (0x44, "P_CUBICS", "LC3"),
+    (0x45, "P_SCUBIC", "S2"),     # smooth cubic (SVG 'S'), c1 implied by reflection
+    (0x46, "P_SCUBICS", "LS2"),
+    (0x47, "P_QUAD", "Q2"),
+    (0x48, "P_QUADS", "LQ2"),
+    (0x49, "P_TQUAD", "P"),       # smooth quad (SVG 'T')
+    (0x4A, "P_TQUADS", "L"),
+    (0x4B, "P_CATMULL", "L"),     # Catmull-Rom through points (open)
+    (0x4C, "P_CATMULL_CL", "L"),  # closed Catmull-Rom loop
+    (0x4D, "P_BSPLINE", "L"),     # uniform cubic B-spline, clamped ends
+    (0x4E, "P_BSPLINE_CL", "L"),  # closed periodic B-spline
+    (0x4F, "P_CLOSE", ""),
+    (0x50, "P_END", "b"),         # bit0 fill, bit1 stroke, bit2 even-odd
+    # --- text / table / templates
+    (0x60, "TEXT", "P str"),
+    (0x61, "FIELD", "P u"),       # draw template field value as text
+    (0x62, "TABLE", "P TBL"),
+    (0x63, "TEXTPATH", "b s str"),  # text along the current path: align (0 start 1 mid 2 end), offset, text
+    (0x64, "QR", "P u b str"),      # QR code (ISO/IEC 18004, byte mode, lowest version): pos, module size, ecc 0-3, data
+    (0x65, "CHART", "P u u u b"),   # chart of DATASET id: pos w h id style (0 line 1 bar 2 scatter; +16 grid)
+    (0x66, "MAPVIEW", "P u u s s s s b b"),  # frame, lat0 lon0 (top-left) lat1 lon1 (1e-5 deg), projection, basemap
+    (0x67, "GEOPATH", "b GL"),      # flags (1 closed, 2 fill), geo chain in the current map view
+    (0x68, "GEOMARK", "s s u str"), # lat lon (1e-5 deg), symbol id (0 = dot), label
+    (0x69, "GROUNDTRACK", "u u u u"), # ORBIT record id, start (unix minutes), duration (min), step (s)
+    # --- grouping / transforms
+    (0x70, "PUSH", ""),
+    (0x71, "POP", ""),
+    (0x72, "TRANSLATE", "s s"),
+    (0x73, "SCALE", "s s"),       # 1/256 units
+    (0x74, "ROTATE", "s"),        # 1/1024 turn
+    (0x75, "MATRIX", "s s s s s s"),  # a b c d (1/1024) e f (grid units)
+    # --- symbols
+    (0x78, "SYMDEF", "u ops"),
+    (0x79, "USE", "u P u"),       # id, position, scale in 1/16 (16 = 1.0)
+    (0x7A, "REPEAT", "u s s s ops"),  # count, step dx dy, step rotation (1/1024 turn), body
+    # --- animation
+    (0x80, "OBJ", "u P"),         # begin animatable object id with pivot point
+    (0x81, "OBJ_END", ""),
+    (0x82, "TIMELINE", "u b b"),  # duration (10 ms ticks), fps, loop
+    (0x83, "TRACK", "u b b keys"),  # obj prop ease keys[(dt, dv)]
+    # --- audio (in U chunks). All events sit on one time cursor measured in ticks
+    #     (TPQ ticks per quarter note at TEMPO bpm); each event has a delta time.
+    (0x90, "TEMPO", "u"),         # beats per minute
+    (0x91, "TPQ", "u"),           # ticks per quarter note (default 4 = 16th notes)
+    (0x92, "PROGRAM", "b u"),     # channel, General MIDI program 0..127 (channel 9 = GM drums)
+    (0x93, "NOTES", "b NOTES"),   # channel, note list
+    (0x94, "CW", "u u u b str"),  # dt, wpm, tone Hz, volume, text (receiver keys Morse)
+    (0x95, "TONE", "u u u b b"),  # dt, freq Hz, duration ticks, volume, waveform (0 sine 1 square 2 tri 3 saw 4 noise)
+    (0x96, "CHIRP", "u u u u b"), # dt, f0 Hz, f1 Hz, duration ticks, volume (linear sweep)
+    (0x97, "WAIT", "u"),          # advance cursor by dt ticks
+    (0x98, "START", "u"),         # clip starts at timeline time (10 ms ticks)
+    (0x99, "START_KEY", "u b u"), # clip starts at key #k of animation track (obj, prop)
+    (0x9A, "VOLUME", "b"),        # master volume 0..255
+    (0x9B, "PATDEF", "u b NOTES"),  # define note pattern id on channel (not played)
+    (0x9C, "PLAY", "u u u u"),    # dt, pattern id, count, period (ticks); does not move the cursor
+    # --- typed data records (r chunks; 0xA0-0xBF)
+    (0xA0, "META", "kv"),         # document metadata
+    (0xA1, "GEO", "u s s kv"),    # point id, lat, lon (1e-5 deg), extras
+    (0xA2, "GRID", "u b"),        # Maidenhead locator packed as an integer, number of characters
+    (0xA3, "APRS", "s s b b kv"), # lat lon (1e-5 deg), symbol table, symbol code, extras (course, speed, wx...)
+    (0xA4, "VCARD", "kv"),
+    (0xA5, "QSO", "kv"),          # ADIF subset
+    (0xA6, "SCHED", "u u rows"),  # id, base time (unix minutes), rows of entries
+    (0xA7, "DATASET", "u kv SER"),# id, attributes, series
+    (0xA8, "ORBIT", "u u u u u u u u u u s s s s s u str str"),  # binary TLE: satnum yy day*1e8 incl raan ecc argp M n*1e8 rev ndot nddot(m,e) bstar(m,e) elset intl-designator name
+    (0xA9, "HASH", "b u bytes"),  # algorithm (1 SHA-256), scope (0 = whole stream before this chunk), digest
+    (0xAA, "SIG", "b str bytes bytes"),  # algorithm (1 Ed25519), signer, key id or public key, signature
+    # --- simple 3D (0xC0-0xCF)
+    (0xC0, "M3_LATHE", "u u b u PL"),     # mesh id, segments, flags (1 cap bottom 2 cap top), paint, profile (r, y)
+    (0xC1, "M3_EXTRUDE", "u u b u PL"),   # mesh id, depth, flags, paint, polygon (x, y)
+    (0xC2, "M3_MESH", "u u P3L FL"),      # mesh id, paint, vertices, faces
+    (0xC3, "M3_WIRE", "u u u P3LL"),      # mesh id, paint, width (half units), polylines
+    (0xC4, "M3_PLACE", "u u s s s s s s u u u"),   # group, child, tx ty tz, rx ry rz (1/1024 turn), scale/256, paint, anim obj
+    (0xC5, "M3_REPEAT", "u u u s s s s s s u"),    # group, child, count, step tx ty tz, step rx ry rz, paint
+    (0xC6, "M3_CAMERA", "s s u b"),       # yaw, pitch (1/1024 turn), distance (0 = orthographic), flags (reserved)
+    (0xC7, "M3_LIGHT", "s s b"),          # light yaw, pitch, ambient 0-255
+    (0xC8, "M3_DRAW", "u P u b"),         # mesh/group id, screen centre, scale (1/16 px per unit), mode (1 shade 2 wire edges 4 outline)
+    # --- interactive / media (0xD0-0xDF)
+    (0xD0, "LINK", "P u u b str"),        # hot region: rect, action (0 URI 1 page 2 play audio clip 3 toggle layer), target
+    (0xD1, "IMAGE", "P u u b bytes"),     # raster escape hatch: rect, codec (1 PNG 2 JPEG 3 WebP 4 AVIF), data
+]
+# 0xE0-0xEF: reserved for core. Never valid in a v1 stream (new features use XOP/XOPM).
+# 0xF0-0xFF: private / experimental, always length-prefixed so any decoder can skip them.
+for _c in range(0xF0, 0x100):
+    OPS.append((_c, f"PRIV_{_c:02X}", "bytes"))
+BY_NAME = {n: (c, f.split()) for c, n, f in OPS}
+BY_CODE = {c: (n, f.split()) for c, n, f in OPS}
+
+# Ops added after the first prototype are registered by their own modules (see maps.py). Every one
+# is length-prefixed on the wire (`code u len body`), so a decoder that lacks it can skip it.
+CODEC = {}       # name -> (enc(w, args), dec(r) -> args)
+OP_CAPS = {}     # name -> capability bit (stream header caps) the op needs
+
+
+def register_ops(entries):
+    """entries: (code, name, enc, dec, cap_bit). Refuses to overwrite an existing code or name."""
+    for code, name, enc, dec, cap in entries:
+        if code in BY_CODE or name in BY_NAME:
+            raise ValueError(f"opcode 0x{code:02x} {name} collides with {BY_CODE.get(code, ('?',))[0]}")
+        OPS.append((code, name, "!"))
+        BY_NAME[name] = (code, ["!"])
+        BY_CODE[code] = (name, ["!"])
+        CODEC[name] = (enc, dec)
+        OP_CAPS[name] = cap
+
+PROPS = {"tx": 0, "ty": 1, "rot": 2, "scale": 3, "opacity": 4, "visible": 5,
+         "rx": 6, "ry": 7, "rz": 8}           # rx/ry/rz rotate 3D content inside the object (1/1024 turn)
+# Stream-header capability flags. (bit, must_understand). A decoder that lacks a
+# must-understand capability rejects the stream with a reason; a missing ignorable one is
+# skipped. Bits not defined in this core version are must-understand.
+CAPS = {"text": (1, True), "template": (2, True), "anim": (4, True), "audio": (8, False),
+        "3d": (16, True), "records": (32, False), "geo": (64, True), "raster": (128, True),
+        "interactive": (256, False), "pages": (512, True), "crypto": (1024, False), "ext": (2048, True),
+        "schematic": (4096, False)}
+PROFILE_BITS = {k: v[0] for k, v in CAPS.items()}
+ALL_CAPS = sum(PROFILE_BITS.values())
+DEFAULT_LIBSET = 1
+
+
+class ScribeReject(ValueError):
+    """The decoder must not render this stream (reason in args[0])."""
+
+
+class Doc(list):
+    """A decoded document: list of chunks + stream-header fields."""
+    version = CORE_VERSION
+    caps = None          # None = computed by the encoder
+    libset = DEFAULT_LIBSET
+    libs = ()            # explicit (lib_id, version, hash2) when libset == 0
+    warnings = ()
+    undecodable = ()     # ((chunk_type, reason), ...)
+    unsupported = 0      # cap bits present in the stream but not supported by the decoder
+    form = "stream"      # "stream" (on the air, no magic) or "file" (FILE_MAGIC prefix); set by decode
+EASE = {"linear": 0, "step": 1, "smooth": 2}
+
+# Standard palette (slots 0..15, the HTML/VGA 16 colours) - preinstalled.
+STD_PALETTE = [
+    (0, 0, 0), (255, 255, 255), (128, 128, 128), (192, 192, 192),
+    (255, 0, 0), (128, 0, 0), (255, 255, 0), (128, 128, 0),
+    (0, 255, 0), (0, 128, 0), (0, 255, 255), (0, 128, 128),
+    (0, 0, 255), (0, 0, 128), (255, 0, 255), (128, 0, 128),
+]
+STD_COLOR_NAMES = ["black", "white", "gray", "silver", "red", "maroon", "yellow", "olive",
+                   "lime", "green", "aqua", "teal", "blue", "navy", "fuchsia", "purple"]
+NUM_STD_SLOTS = 16
+
+# Standard Hershey font table (ids are part of the spec).
+FONTS = ["futural", "futuram", "rowmans", "rowmand", "rowmant", "timesr", "timesrb",
+         "timesi", "timesib", "scripts", "scriptc", "cursive", "gothiceng", "greek",
+         "cyrillic", "markers", "meteorology", "symbolic", "japanese", "music"]
+
+DEFAULT_STATE = dict(fill=0, stroke=1, width=2, font=0, tsize=20, talign=0, tcolor=1,
+                     capjoin=0, dash=(), shift=0, alpha=255)
+
+# ------------------------------------------------------------------ chunks
+# Chunk type byte: ASCII letter. UPPER case = critical (changes what is drawn; an unknown
+# critical chunk makes the picture flagged incomplete). lower case = ancillary (safe to skip).
+CHUNK_TYPES = {"H": "header", "D": "draw", "S": "symbols", "T": "template",
+               "F": "fields", "A": "animation", "G": "page", "X": "extension (critical)",
+               "u": "audio", "r": "records", "x": "extension (ancillary)"}
+
+
+def is_critical(t: str) -> bool:
+    return t.isupper()
+
+
+@dataclass
+class Chunk:
+    type: str                      # one letter
+    ops: list = field(default_factory=list)
+    # header
+    w: int = 0
+    h: int = 0
+    bg: int = 0
+    # draw
+    pass_: int = 0
+    # template / fields
+    tid: int = 0
+    tcrc: int = 0
+    values: list = field(default_factory=list)
+    # page / extension / unknown
+    page: int = 0
+    title: str = ""
+    ext_id: int = 0
+    data: bytes = b""
+    # compression (0 raw, 1 zstd, 2 zstd + standard dictionary)
+    cmode: int = 0
+    dict_version: int = 0
+
+    def _key(self):
+        return (self.type, self.ops, self.w, self.h, self.bg, self.pass_, self.tid, self.tcrc,
+                self.values, self.page, self.title, self.ext_id, self.data, self.cmode,
+                self.dict_version)
+
+    def __eq__(self, o):
+        return self._key() == o._key()
+
+
+# ------------------------------------------------------------ op encoding
+
+class Pen:
+    __slots__ = ("x", "y", "shift")
+
+    def __init__(self):
+        self.x = self.y = 0
+        self.shift = 0
+
+
+def _nib_ok(vals):
+    return all(-8 <= v <= 7 for v in vals)
+
+
+def _enc_chain(w: W, pen: Pen, groups, layout):
+    """Encode a chain. groups: list of tuples of absolute points.
+    layout: function(prev_pt, group)-> list of (ref_point, point) pairs giving the
+    delta order; returns flattened delta list. Deltas are quantised by SHIFT."""
+    sh = pen.shift
+    q = 1 << sh
+    deltas = []
+    cur = (pen.x, pen.y)
+    for g in groups:
+        recon = {}
+        for ref_key, pt_idx in layout:
+            ref = cur if ref_key == "cur" else recon[ref_key]
+            p = g[pt_idx]
+            dx = round((p[0] - ref[0]) / q)
+            dy = round((p[1] - ref[1]) / q)
+            deltas += [dx, dy]
+            recon[pt_idx] = (ref[0] + dx * q, ref[1] + dy * q)
+        cur = recon[layout_end(layout)]
+    nib = _nib_ok(deltas)
+    w.u(len(groups) << 1 | (1 if nib else 0))
+    if nib:
+        for i in range(0, len(deltas), 2):
+            w.u8(((deltas[i] & 0xF) << 4) | (deltas[i + 1] & 0xF))
+    else:
+        for d in deltas:
+            w.s(d)
+    pen.x, pen.y = cur
+
+
+def layout_end(layout):
+    return LAYOUT_END[id(layout)]
+
+
+def _dec_chain(r: R, pen: Pen, layout, npts):
+    hdr = r.u()
+    n, nib = hdr >> 1, hdr & 1
+    q = 1 << pen.shift
+    out = []
+    cur = (pen.x, pen.y)
+
+    def nxt():
+        if nib:
+            b = r.u8()
+            hi, lo = b >> 4, b & 0xF
+            return (hi - 16 if hi > 7 else hi), (lo - 16 if lo > 7 else lo)
+        return r.s(), r.s()
+    for _ in range(n):
+        recon = {}
+        for ref_key, pt_idx in layout:
+            ref = cur if ref_key == "cur" else recon[ref_key]
+            dx, dy = nxt()
+            recon[pt_idx] = (ref[0] + dx * q, ref[1] + dy * q)
+        g = tuple(recon[i] for i in range(npts))
+        out.append(g)
+        cur = recon[layout_end(layout)]
+    pen.x, pen.y = cur
+    return out
+
+
+# delta layouts: (reference, point index). Points per group are in IR order.
+L_PT = (("cur", 0),)                                 # chain of points
+L_C3 = (("cur", 0), ("cur", 2), (2, 1))              # c1-P0, e-P0, c2-e   (IR: c1,c2,e)
+L_Q2 = (("cur", 0), (0, 1))                          # c-P0, e-c           (IR: c,e)
+L_S2 = (("cur", 1), (1, 0))                          # e-P0, c2-e          (IR: c2,e)
+LAYOUT_END = {id(L_PT): 0, id(L_C3): 2, id(L_Q2): 1, id(L_S2): 1}
+LAYOUTS = {"L": (L_PT, 1), "LC3": (L_C3, 3), "LQ2": (L_Q2, 2), "LS2": (L_S2, 2),
+           "C3": (L_C3, 3), "Q2": (L_Q2, 2), "S2": (L_S2, 2)}
+
+
+def _single(layout, w, pen, pts):
+    """single curve segment: plain zigzag varints, no header, shift ignored."""
+    cur = (pen.x, pen.y)
+    recon = {}
+    for ref_key, i in layout:
+        ref = cur if ref_key == "cur" else recon[ref_key]
+        w.s(pts[i][0] - ref[0])
+        w.s(pts[i][1] - ref[1])
+        recon[i] = pts[i]
+    pen.x, pen.y = pts[layout_end(layout)]
+
+
+def _single_dec(layout, n, r, pen):
+    cur = (pen.x, pen.y)
+    recon = {}
+    for ref_key, i in layout:
+        ref = cur if ref_key == "cur" else recon[ref_key]
+        recon[i] = (ref[0] + r.s(), ref[1] + r.s())
+    pen.x, pen.y = recon[layout_end(layout)]
+    return tuple(recon[i] for i in range(n))
+
+
+def encode_ops(ops, w: W, pen: Pen = None):
+    pen = pen or Pen()
+    for op in ops:
+        name = op[0]
+        code, fields = BY_NAME[name]
+        w.u8(code)
+        args = op[1:]
+        if name in CODEC:                      # registered, length-prefixed op
+            sub = W()
+            CODEC[name][0](sub, args)
+            w.u(len(sub.b))
+            w.raw(bytes(sub.b))
+            continue
+        assert len(args) == len(fields), (op, fields)
+        for f, a in zip(fields, args):
+            if f == "u":
+                w.u(a)
+            elif f == "s":
+                w.s(a)
+            elif f == "b":
+                w.u8(a)
+            elif f == "str":
+                w.str(a)
+            elif f == "P":
+                w.s(a[0] - pen.x)
+                w.s(a[1] - pen.y)
+                pen.x, pen.y = a
+            elif f in ("C3", "Q2", "S2"):
+                _single(LAYOUTS[f][0], w, pen, a)
+            elif f == "L":
+                _enc_chain(w, pen, [(p,) for p in a], L_PT)
+            elif f in ("LC3", "LQ2", "LS2"):
+                _enc_chain(w, pen, a, LAYOUTS[f][0])
+            elif f == "ulist":
+                w.u(len(a))
+                for v in a:
+                    w.u(v)
+            elif f == "stops":
+                w.u(len(a))
+                for off, paint in a:
+                    w.u8(off)
+                    w.u(paint)
+            elif f == "TBL":
+                flags, colw, rowh, cells = a
+                nrows = len(cells)
+                w.u8(flags)
+                w.u(len(colw))
+                w.u(nrows)
+                w.u(rowh)
+                for c in colw:
+                    w.u(c)
+                for row in cells:
+                    assert len(row) == len(colw)
+                    for cell in row:
+                        if isinstance(cell, tuple):      # ("F", fid)
+                            w.u(cell[1] << 1 | 1)
+                        else:
+                            d = cell.encode()
+                            w.u(len(d) << 1)
+                            w.raw(d)
+            elif f == "ops":
+                sub = W()
+                encode_ops(a, sub, Pen())
+                w.u(len(sub.b))
+                w.raw(sub.b)
+            elif f == "NOTES":
+                # (dt, note, vel, dur); velocity sent only when it changes (note bit7 flag)
+                w.u(len(a))
+                pv = 100
+                for dt, note, vel, dur in a:
+                    w.u(dt)
+                    if vel != pv:
+                        w.u8(note | 0x80); w.u8(vel); pv = vel
+                    else:
+                        w.u8(note)
+                    w.u(dur)
+            elif f == "keys":
+                w.u(len(a))
+                pt = pv = 0
+                for t, v in a:
+                    w.u(t - pt)
+                    w.s(v - pv)
+                    pt, pv = t, v
+            else:
+                enc_field(w, f, a)
+        if name == "SHIFT":
+            pen.shift = args[0]
+        elif name == "USE" or name == "OBJ":
+            pass
+    return w
+
+
+def decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=None):
+    pen = pen or Pen()
+    ops = []
+    while r.p < end:
+        code = r.u8()
+        if code not in BY_CODE:
+            # v1: reserved / invalid. Later core versions MUST encode new ops as
+            # `code  u len  body[len]`, so an older decoder can skip them.
+            if version > CORE_VERSION:
+                try:
+                    n = r.u()
+                    if n < 0 or r.p + n > end:
+                        raise ValueError("overrun")
+                    r.raw(n)
+                    if skipped is not None:
+                        skipped.append(code)
+                    continue
+                except Exception:
+                    r.p = end
+                    if skipped is not None:
+                        skipped.append(code)
+                    break
+            raise ValueError(f"unknown opcode 0x{code:02x} at {r.p-1} (reserved; stream invalid)")
+        name, fields = BY_CODE[code]
+        args = []
+        if name in CODEC:
+            n = r.u()
+            if r.p + n > end:
+                raise ValueError("op length overruns its chunk")
+            body = r.raw(n)
+            try:
+                args = CODEC[name][1](R(body))
+            except Exception as e:             # a body we cannot parse: skip it by length
+                if skipped is not None:
+                    skipped.append(code)
+                continue
+            ops.append((name, *args))
+            continue
+        for f in fields:
+            if f == "u":
+                args.append(r.u())
+            elif f == "s":
+                args.append(r.s())
+            elif f == "b":
+                args.append(r.u8())
+            elif f == "str":
+                args.append(r.str())
+            elif f == "P":
+                x = pen.x + r.s()
+                y = pen.y + r.s()
+                pen.x, pen.y = x, y
+                args.append((x, y))
+            elif f in ("C3", "Q2", "S2"):
+                lay, n = LAYOUTS[f]
+                args.append(_single_dec(lay, n, r, pen))
+            elif f == "L":
+                args.append([g[0] for g in _dec_chain(r, pen, L_PT, 1)])
+            elif f in ("LC3", "LQ2", "LS2"):
+                lay, n = LAYOUTS[f]
+                args.append(_dec_chain(r, pen, lay, n))
+            elif f == "ulist":
+                args.append(tuple(r.u() for _ in range(r.u())))
+            elif f == "stops":
+                args.append([(r.u8(), r.u()) for _ in range(r.u())])
+            elif f == "TBL":
+                flags = r.u8()
+                ncols, nrows, rowh = r.u(), r.u(), r.u()
+                colw = [r.u() for _ in range(ncols)]
+                cells = []
+                for _ in range(nrows):
+                    row = []
+                    for _ in range(ncols):
+                        h = r.u()
+                        if h & 1:
+                            row.append(("F", h >> 1))
+                        else:
+                            row.append(r.raw(h >> 1).decode())
+                    cells.append(row)
+                args.append((flags, colw, rowh, cells))
+            elif f == "ops":
+                n = r.u()
+                e = r.p + n
+                args.append(decode_ops(r, e, Pen()))
+                r.p = e
+            elif f == "NOTES":
+                ns = []
+                pv = 100
+                for _ in range(r.u()):
+                    dt = r.u()
+                    nb = r.u8()
+                    if nb & 0x80:
+                        pv = r.u8()
+                    ns.append((dt, nb & 0x7F, pv, r.u()))
+                args.append(ns)
+            elif f == "keys":
+                ks = []
+                pt = pv = 0
+                for _ in range(r.u()):
+                    pt += r.u()
+                    pv += r.s()
+                    ks.append((pt, pv))
+                args.append(ks)
+            else:
+                args.append(dec_field(r, f))
+        if name == "SHIFT":
+            pen.shift = args[0]
+        ops.append((name, *args))
+    return ops
+
+
+# ------------------------------------------------- generic field types
+def _enc_deltas(w, vals):
+    """signed list: header u(count << 1 | nibble); nibble mode packs 2 values per byte."""
+    nib = _nib_ok(vals)
+    w.u(len(vals) << 1 | (1 if nib else 0))
+    if nib:
+        v = list(vals) + ([0] if len(vals) % 2 else [])
+        for i in range(0, len(v), 2):
+            w.u8(((v[i] & 0xF) << 4) | (v[i + 1] & 0xF))
+    else:
+        for d in vals:
+            w.s(d)
+
+
+def _dec_deltas(r):
+    h = r.u()
+    n, nib = h >> 1, h & 1
+    if not nib:
+        return [r.s() for _ in range(n)]
+    out = []
+    while len(out) < n:
+        b = r.u8()
+        for x in (b >> 4, b & 0xF):
+            out.append(x - 16 if x > 7 else x)
+    return out[:n]
+
+
+def _pts_to_deltas(pts, dim, q=1):
+    prev = (0,) * dim
+    out = []
+    for p in pts:
+        for i in range(dim):
+            d = p[i] - prev[i]
+            assert d % q == 0, (p, q)
+            out.append(d // q)
+        prev = p
+    return out
+
+
+def _deltas_to_pts(vals, dim, q=1):
+    prev = [0] * dim
+    out = []
+    for i in range(0, len(vals), dim):
+        prev = [prev[k] + vals[i + k] * q for k in range(dim)]
+        out.append(tuple(prev))
+    return out
+
+
+KV_STR = 1          # kv key bit 0 = value is a string, else a signed integer
+
+
+def enc_field(w, f, a):
+    if f == "h4":
+        assert len(a) == 4
+        w.raw(a)
+    elif f == "bytes":
+        w.u(len(a)); w.raw(a)
+    elif f == "kv":
+        w.u(len(a))
+        for k, v in a:
+            w.u(k)
+            if k & KV_STR:
+                w.str(v)
+            else:
+                w.s(v)
+    elif f == "rows":
+        w.u(len(a))
+        for row in a:
+            enc_field(w, "kv", row)
+    elif f == "slist":
+        _enc_deltas(w, _pts_to_deltas([(v,) for v in a], 1))
+    elif f == "SER":
+        w.u(len(a))
+        for name, vals in a:
+            w.str(name)
+            enc_field(w, "slist", vals)
+    elif f == "PL":
+        if len(a) == 0:
+            w.u(0)
+        else:
+            _enc_chain(w, Pen(), [(p,) for p in a], L_PT)
+    elif f == "P3L":
+        n = len(a)
+        w.u(n)
+        if n:
+            _enc_deltas(w, _pts_to_deltas(a, 3))
+    elif f == "P3LL":
+        w.u(len(a))
+        for pl in a:
+            enc_field(w, "P3L", pl)
+    elif f == "FL":
+        w.u(len(a))
+        prev = 0
+        for face in a:
+            w.u(len(face))
+            for i in face:
+                w.s(i - prev); prev = i
+    elif f == "GL":
+        q, pts = a
+        w.u8(q)
+        _enc_deltas(w, _pts_to_deltas(pts, 2, 1 << q))
+    else:
+        raise ValueError(f)
+
+
+def dec_field(r, f):
+    if f == "h4":
+        return r.raw(4)
+    if f == "bytes":
+        return r.raw(r.u())
+    if f == "kv":
+        out = []
+        for _ in range(r.u()):
+            k = r.u()
+            out.append((k, r.str() if k & KV_STR else r.s()))
+        return out
+    if f == "rows":
+        return [dec_field(r, "kv") for _ in range(r.u())]
+    if f == "slist":
+        return [p[0] for p in _deltas_to_pts(_dec_deltas(r), 1)]
+    if f == "SER":
+        return [(r.str(), dec_field(r, "slist")) for _ in range(r.u())]
+    if f == "PL":
+        p = r.p
+        if r.b[p] == 0:
+            r.p += 1
+            return []
+        return [g[0] for g in _dec_chain(r, Pen(), L_PT, 1)]
+    if f == "P3L":
+        n = r.u()
+        return _deltas_to_pts(_dec_deltas(r), 3) if n else []
+    if f == "P3LL":
+        return [dec_field(r, "P3L") for _ in range(r.u())]
+    if f == "FL":
+        out = []
+        prev = 0
+        for _ in range(r.u()):
+            face = []
+            for _ in range(r.u()):
+                prev += r.s(); face.append(prev)
+            out.append(face)
+        return out
+    if f == "GL":
+        q = r.u8()
+        return (q, _deltas_to_pts(_dec_deltas(r), 2, 1 << q))
+    raise ValueError(f)
+
+
+# ---------------------------------------------------------- chunk framing
+
+def chunk_payload(c: Chunk) -> bytes:
+    w = W()
+    if c.type == "H":
+        w.u(c.w); w.u(c.h); w.u(c.bg)
+        encode_ops(c.ops, w)
+    elif c.type == "D":
+        w.u8(c.pass_)
+        encode_ops(c.ops, w)
+    elif c.type == "T":
+        w.u(c.tid); w.u(c.w); w.u(c.h); w.u(c.bg)
+        encode_ops(c.ops, w)
+    elif c.type in ("S", "A", "u", "r"):
+        encode_ops(c.ops, w)
+    elif c.type == "F":
+        w.u(c.tid)
+        w.raw(struct.pack(">H", c.tcrc))
+        w.u(len(c.values))
+        for v in c.values:
+            w.str(v)
+    elif c.type == "G":
+        w.u(c.page); w.str(c.title)
+    elif c.type in ("X", "x") or c.type not in CHUNK_TYPES:
+        if c.type in ("X", "x"):
+            w.u(c.ext_id)
+        w.raw(c.data)
+    else:
+        raise ValueError(c.type)
+    return bytes(w.b)
+
+
+def parse_payload(t: str, p: bytes, version=CORE_VERSION, skipped=None) -> Chunk:
+    r = R(p)
+    c = Chunk(t)
+    if t == "H":
+        c.w, c.h, c.bg = r.u(), r.u(), r.u()
+        c.ops = decode_ops(r, len(p), version=version, skipped=skipped)
+    elif t == "D":
+        c.pass_ = r.u8()
+        c.ops = decode_ops(r, len(p), version=version, skipped=skipped)
+    elif t == "T":
+        c.tid, c.w, c.h, c.bg = r.u(), r.u(), r.u(), r.u()
+        c.ops = decode_ops(r, len(p), version=version, skipped=skipped)
+    elif t in ("S", "A", "u", "r"):
+        c.ops = decode_ops(r, len(p), version=version, skipped=skipped)
+    elif t == "G":
+        c.page, c.title = r.u(), r.str()
+    elif t in ("X", "x"):
+        c.ext_id = r.u()
+        c.data = bytes(p[r.p:])
+    elif t not in CHUNK_TYPES:
+        c.data = bytes(p)
+    elif t == "F":
+        c.tid = r.u()
+        c.tcrc = struct.unpack(">H", r.raw(2))[0]
+        c.values = [r.str() for _ in range(r.u())]
+    return c
+
+
+KNOWN_EXT = set()          # registry ids this decoder implements (none in the reference decoder)
+
+
+def _find_xopm(ops):
+    for op in ops:
+        if op[0] == "XOPM" and op[1] not in KNOWN_EXT:
+            return op[1]
+        for a in op[1:]:
+            if isinstance(a, list) and a and isinstance(a[0], tuple) and isinstance(a[0][0], str) and a[0][0] in BY_NAME:
+                x = _find_xopm(a)
+                if x is not None:
+                    return x
+    return None
+
+
+# ---- compression: per chunk (on the air and in files). There is no whole-stream container.
+# cmode 0 = raw, 1 = zstd, 2 = zstd + standard dictionary (library 4)
+COMP_RAW, COMP_ZSTD, COMP_ZSTD_DICT = 0, 1, 2
+CHUNK_COMP_FLAG = 0x80          # type byte bit 7: payload is cmode-prefixed zstd
+
+
+class ScribeUndecodable(ValueError):
+    """A compressed unit cannot be opened (usually a missing dictionary).
+    This is a notice, not a stream reject: other chunks may still render."""
+
+
+def _zstd_comp(data: bytes, dict_bytes=None, level=19) -> bytes:
+    import zstandard as zstd
+    d = zstd.ZstdCompressionDict(dict_bytes) if dict_bytes else None
+    return zstd.ZstdCompressor(level=level, dict_data=d, write_checksum=False,
+                               write_content_size=False, write_dict_id=False).compress(data)
+
+
+def _zstd_decomp(data: bytes, dict_bytes=None) -> bytes:
+    import zstandard as zstd
+    d = zstd.ZstdCompressionDict(dict_bytes) if dict_bytes else None
+    return zstd.ZstdDecompressor(dict_data=d).decompressobj().decompress(data)
+
+
+def standard_dicts() -> dict:
+    """Local standard zstd dictionaries, keyed by library-4 version."""
+    from .libs import REGISTRY, ROOT
+    pth = ROOT / "dict/scribe_std_4k.zdict"
+    if not pth.exists():
+        return {}
+    return {REGISTRY[4][1]: pth.read_bytes()}
+
+
+def as_file(b: bytes) -> bytes:
+    """Stream form -> file form (prefix the 8-byte magic). Idempotent."""
+    return b if b[:len(FILE_MAGIC)] == FILE_MAGIC else FILE_MAGIC + b
+
+
+def as_stream(b: bytes) -> bytes:
+    """File form -> stream form (drop the magic). Idempotent. Raises on a damaged magic."""
+    if b[:1] == b"\x89":
+        if b[:len(FILE_MAGIC)] != FILE_MAGIC:
+            raise ValueError("damaged SCRIBE file magic (line endings or the high bit changed in transfer; "
+                             "send it as binary)")
+        return b[len(FILE_MAGIC):]
+    return b
+
+
+def template_crc(c: Chunk) -> int:
+    return crc16(chunk_payload(c))
+
+
+def _frame(typ: str, payload: bytes, cmode=0, dict_bytes=None, dict_version=1, with_crc=True) -> bytes:
+    p, flag = payload, 0
+    if cmode:
+        w = W(); w.u(cmode)
+        if cmode == COMP_ZSTD_DICT:
+            w.u(dict_version)
+            w.raw(_zstd_comp(payload, dict_bytes))
+        elif cmode == COMP_ZSTD:
+            w.raw(_zstd_comp(payload, None))
+        else:
+            raise ValueError(f"unknown cmode {cmode}")
+        p, flag = bytes(w.b), CHUNK_COMP_FLAG
+    w = W()
+    w.u8(ord(typ) | flag)
+    w.u(len(p))
+    w.raw(p)
+    if with_crc:
+        w.raw(struct.pack(">H", crc16(bytes(w.b))))
+    return bytes(w.b)
+
+
+def frame_chunk(c: Chunk, with_crc=True, cmode=None, dict_bytes=None, dict_version=1) -> bytes:
+    if cmode is None:
+        cmode = getattr(c, "cmode", 0) or 0
+        dv = getattr(c, "dict_version", 0) or dict_version
+    else:
+        dv = dict_version
+    d = dict_bytes
+    if cmode == COMP_ZSTD_DICT and d is None:
+        d = standard_dicts().get(dv)
+        if d is None:
+            raise ScribeUndecodable(f"cannot encode cmode 2: zstd dictionary v{dv} not available locally")
+    return _frame(c.type, chunk_payload(c), cmode, d, dv, with_crc)
+
+
+def pack_chunk(c: Chunk, compress, dict_bytes=None, dict_version=1, with_crc=True) -> bytes:
+    """Pick the smallest encoding allowed by `compress` and return the framed bytes.
+    compress: None/'none' (honor c.cmode), 'robust' (min of raw, plain zstd),
+    'dict' (min of raw, zstd, zstd+dict)."""
+    if not compress or compress == "none":
+        return frame_chunk(c, with_crc, dict_bytes=dict_bytes, dict_version=dict_version)
+    raw = chunk_payload(c)
+    modes = [COMP_RAW, COMP_ZSTD]
+    if compress == "dict" and dict_bytes:
+        modes.append(COMP_ZSTD_DICT)
+    best = None
+    for m in modes:
+        b = _frame(c.type, raw, m, dict_bytes, dict_version, with_crc)
+        if best is None or len(b) < len(best[0]):
+            best = (b, m)
+    return best[0]
+
+
+_TEXT_OPS = {"TEXT", "FIELD", "TABLE", "TEXTPATH", "CHART", "GEOMARK"}
+
+
+def compute_caps(doc) -> int:
+    caps = 0
+
+    def walk(ops):
+        nonlocal caps
+        for op in ops:
+            n = op[0]
+            if n in _TEXT_OPS:
+                caps |= 1
+            caps |= OP_CAPS.get(n, 0)
+            if n.startswith("M3_"):
+                caps |= 16
+            if n in ("MAPVIEW", "GEOPATH", "GEOMARK", "GROUNDTRACK"):
+                caps |= 64
+            if n == "IMAGE":
+                caps |= 128
+            if n == "LINK":
+                caps |= 256
+            if n in ("SIG", "HASH"):
+                caps |= 1024
+            if n == "XOPM":
+                caps |= 2048
+            for a in op[1:]:
+                if isinstance(a, list) and a and isinstance(a[0], tuple) and isinstance(a[0][0], str) \
+                        and a[0][0] in BY_NAME:
+                    walk(a)
+    for c in doc:
+        t = c.type
+        caps |= {"T": 2, "F": 2 | 1, "A": 4, "u": 8, "r": 32, "G": 512, "X": 2048}.get(t, 0)
+        if t not in CHUNK_TYPES and is_critical(t):
+            caps |= 2048
+        walk(c.ops)
+    return caps
+
+
+def write_header(w, doc):
+    """Stream header, no magic: version u8 (< 0x80; 0x89 is the file magic), caps u, libset u [, liblist]."""
+    v = getattr(doc, "version", CORE_VERSION)
+    assert 0 < v < 0x80, v
+    w.u8(v)
+    caps = getattr(doc, "caps", None)
+    w.u(compute_caps(doc) if caps is None else caps)
+    libset = getattr(doc, "libset", DEFAULT_LIBSET)
+    w.u(libset)
+    if libset == 0:
+        libs = getattr(doc, "libs", ())
+        w.u(len(libs))
+        for lid, ver, h2 in libs:
+            w.u(lid); w.u(ver); w.raw(bytes(h2))
+
+
+def read_header(r, doc, supported=ALL_CAPS, policy="reject"):
+    doc.version = r.u8()
+    warn = []
+    effective = policy
+    if doc.version > CORE_VERSION:
+        warn.append(f"Core version {doc.version} (this decoder: {CORE_VERSION}). "
+                    f"Some content may be missing. Upgrade recommended.")
+        effective = "best-effort"          # never reject a newer core; skip by length
+    elif doc.version < CORE_VERSION:
+        warn.append(f"Core version {doc.version} (this decoder: {CORE_VERSION}).")
+    doc.caps = r.u()
+    doc.libset = r.u()
+    if doc.libset == 0:
+        doc.libs = tuple((r.u(), r.u(), r.raw(2)) for _ in range(r.u()))
+    missing = doc.caps & ~supported
+    doc.unsupported = missing           # capabilities the sender used and this decoder lacks
+    for name, (bit, must) in CAPS.items():
+        if missing & bit:
+            if must and effective == "reject":
+                raise ScribeReject(f"needs capability '{name}'")
+            warn.append(f"This receiver does not support {name} content: it is skipped or drawn as a placeholder. "
+                        f"Upgrade recommended.")
+    unknown = doc.caps & ~ALL_CAPS
+    if unknown:
+        msg = f"unknown capability bits 0x{unknown:x}"
+        if effective == "reject":
+            raise ScribeReject(msg)
+        warn.append(msg)
+    from .libs import check_libset
+    warn += check_libset(doc)              # library mismatch never rejects
+    doc.warnings = tuple(warn)
+    return effective
+
+
+def encode(doc, with_crc=True, header=True, compress=None, dict_bytes=None, dict_version=1, file=None) -> bytes:
+    """Write a SCRIBE stream.
+    header=True: version header (3 bytes by default); header=False: bare chunks (for measurements).
+    file=True: prepend the 8-byte file magic (file form); None = whatever the document was read as.
+    compress: None (honor each chunk's cmode, default raw), "robust" (per chunk, whichever of raw or
+    plain zstd is smaller; survives a dictionary mismatch), "dict" (per chunk, also consider zstd+dict)."""
+    if compress == "dict" and dict_bytes is None:
+        dict_bytes = standard_dicts().get(dict_version)
+    if file is None:
+        file = getattr(doc, "form", "stream") == "file"
+    w = W()
+    if header:
+        write_header(w, doc)
+    out = bytearray(FILE_MAGIC if (file and header) else b"") + bytearray(w.b)
+    for c in doc:
+        out += pack_chunk(c, compress, dict_bytes, dict_version, with_crc)
+    return bytes(out)
+
+
+def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
+           supported=ALL_CAPS, dicts=None):
+    """Decode a stream. Chunks failing CRC or a missing zstd dictionary are skipped.
+    report (list) receives (chunk_type, status) tuples.
+    policy "reject": raise ScribeReject for unknown must-understand content (caps,
+    critical chunk types, XOPM ops) on a same-version stream. Library or dictionary
+    mismatch, and a core version newer than this decoder, never reject: the decoder
+    renders what it can and records notices on doc.warnings / doc.undecodable.
+    "best-effort": also keep going past unknown extensions and cap bits.
+    Both forms are accepted and auto-detected: a file starts with FILE_MAGIC, a stream starts with the
+    version byte (< 0x80). header=False reads bare chunks (no header at all)."""
+    if dicts is None:
+        dicts = standard_dicts()
+    form = "stream"
+    if header and b[:1] == b"\x89":
+        if b[:len(FILE_MAGIC)] != FILE_MAGIC:
+            raise ValueError("damaged SCRIBE file magic (line endings or the high bit changed in transfer; "
+                             "send it as binary)")
+        b = b[len(FILE_MAGIC):]
+        form = "file"
+    r = R(b)
+    doc = Doc()
+    doc.form = form
+    effective = policy
+    if header:
+        effective = read_header(r, doc, supported, policy)
+    warn = list(doc.warnings)
+    undec = []
+    skipped_ops = []
+    while r.more():
+        start = r.p
+        try:
+            typ_b = r.u8()
+            compressed = typ_b & CHUNK_COMP_FLAG
+            t = chr(typ_b & 0x7F)
+            n = r.u()
+            p = r.raw(n)
+            if with_crc:
+                crc = struct.unpack(">H", r.raw(2))[0]
+                if crc != crc16(b[start:start + (r.p - start - 2)]):
+                    if report is not None:
+                        report.append((t, "crc-fail"))
+                    continue
+            cmode = dver = 0
+            if compressed:
+                pr = R(p)
+                cmode = pr.u()
+                if cmode == COMP_ZSTD_DICT:
+                    dver = pr.u()
+                try:
+                    if cmode == COMP_ZSTD:
+                        p = _zstd_decomp(p[pr.p:], None)
+                    elif cmode == COMP_ZSTD_DICT:
+                        if dver not in dicts:
+                            from .libs import mismatch_notice
+                            have = max(dicts) if dicts else None
+                            reason = (mismatch_notice(4, dver, have) +
+                                      f" Chunk '{t}' is undecodable without that dictionary.")
+                            undec.append((t, reason))
+                            warn.append(reason)
+                            if report is not None:
+                                report.append((t, "undecodable"))
+                            continue
+                        p = _zstd_decomp(p[pr.p:], dicts[dver])
+                    else:
+                        raise ValueError(f"unknown cmode {cmode}")
+                except ScribeUndecodable:
+                    raise
+                except Exception as e:
+                    reason = f"Chunk '{t}' could not be decompressed (cmode {cmode}): {e}"
+                    undec.append((t, reason))
+                    warn.append(reason)
+                    if report is not None:
+                        report.append((t, "undecodable"))
+                    continue
+            if t not in CHUNK_TYPES:
+                if is_critical(t) and effective == "reject":
+                    raise ScribeReject(f"unknown must-understand chunk type {t!r}")
+                if is_critical(t):
+                    # keep a placeholder so the renderer can flag the picture as incomplete
+                    c = parse_payload(t, p, version=doc.version, skipped=skipped_ops)
+                    c.cmode, c.dict_version = cmode, dver
+                    doc.append(c)
+                if report is not None:
+                    report.append((t, "unknown-critical" if is_critical(t) else "unknown-skipped"))
+                continue
+            c = parse_payload(t, p, version=doc.version, skipped=skipped_ops)
+            c.cmode, c.dict_version = cmode, dver
+            if effective == "reject":
+                xm = _find_xopm(c.ops)
+                if xm is not None:
+                    raise ScribeReject(f"unknown must-understand extension op {xm}")
+                if t == "X":
+                    raise ScribeReject(f"unknown must-understand extension chunk {c.ext_id}")
+            doc.append(c)
+            if report is not None:
+                report.append((t, "ok"))
+        except ScribeReject:
+            raise
+        except Exception as e:  # truncated / garbage: stop
+            if report is not None:
+                report.append(("?", f"error {e}"))
+            break
+    if skipped_ops:
+        codes = ", ".join(f"0x{c:02x}" for c in skipped_ops)
+        warn.append(f"Skipped {len(skipped_ops)} unknown op(s) ({codes}) from a newer core version.")
+    doc.warnings = tuple(warn)
+    doc.undecodable = tuple(undec)
+    return doc
+
+
+from . import maps  # noqa: E402,F401  registers the map records and drawing ops
+from . import schematic  # noqa: E402,F401  registers SCHEM (0x6A), cap 4096, library 9

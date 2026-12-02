@@ -1,0 +1,172 @@
+{
+ "qrp_tx": {
+  "parts": 31,
+  "nets": 10,
+  "wires": 22,
+  "schem_wires": {
+   "payload": 238,
+   "raw": 335,
+   "zstd": 320,
+   "robust": 314
+  },
+  "schem_netlist": {
+   "payload": 208,
+   "raw": 305,
+   "zstd": 290,
+   "robust": 282
+  },
+  "plain_ops": {
+   "raw": 1027,
+   "zstd": 687
+  },
+  "svg": {
+   "raw": 7297,
+   "brotli": 1328
+  },
+  "spice": {
+   "raw": 406,
+   "brotli": 255
+  },
+  "png_1x": 8195,
+  "png_2x": 18457,
+  "png_sizes": [
+   [
+    780,
+    300
+   ],
+   [
+    1560,
+    600
+   ]
+  ]
+ },
+ "tuner": {
+  "parts": 14,
+  "nets": 6,
+  "wires": 11,
+  "schem_wires": {
+   "payload": 128,
+   "raw": 223,
+   "zstd": 232,
+   "robust": 223
+  },
+  "schem_netlist": {
+   "payload": 110,
+   "raw": 204,
+   "zstd": 213,
+   "robust": 204
+  },
+  "schem_hybrid": {
+   "payload": 117,
+   "raw": 211,
+   "zstd": 220,
+   "robust": 211
+  },
+  "plain_ops": {
+   "raw": 512,
+   "zstd": 440
+  },
+  "svg": {
+   "raw": 4202,
+   "brotli": 974
+  },
+  "spice": {
+   "raw": 223,
+   "brotli": 176
+  },
+  "png_1x": 5122,
+  "png_2x": 11572,
+  "png_sizes": [
+   [
+    520,
+    205
+   ],
+   [
+    1040,
+    410
+   ]
+  ]
+ },
+ "regen": {
+  "parts": 22,
+  "nets": 8,
+  "wires": 15,
+  "schem_wires": {
+   "payload": 183,
+   "raw": 250,
+   "zstd": 251,
+   "robust": 250
+  },
+  "schem_netlist": {
+   "payload": 169,
+   "raw": 236,
+   "zstd": 235,
+   "robust": 236
+  },
+  "plain_ops": {
+   "raw": 670,
+   "zstd": 527
+  },
+  "svg": {
+   "raw": 5857,
+   "brotli": 1206
+  },
+  "spice": {
+   "raw": 269,
+   "brotli": 209
+  },
+  "png_1x": 6301,
+  "png_2x": 13927,
+  "png_sizes": [
+   [
+    560,
+    260
+   ],
+   [
+    1120,
+    520
+   ]
+  ]
+ },
+ "opamp_filter": {
+  "parts": 18,
+  "nets": 8,
+  "wires": 21,
+  "schem_wires": {
+   "payload": 192,
+   "raw": 310,
+   "zstd": 282,
+   "robust": 283
+  },
+  "schem_netlist": {
+   "payload": 153,
+   "raw": 271,
+   "zstd": 253,
+   "robust": 253
+  },
+  "plain_ops": {
+   "raw": 745,
+   "zstd": 507
+  },
+  "svg": {
+   "raw": 4574,
+   "brotli": 957
+  },
+  "spice": {
+   "raw": 255,
+   "brotli": 163
+  },
+  "png_1x": 5308,
+  "png_2x": 12024,
+  "png_sizes": [
+   [
+    680,
+    230
+   ],
+   [
+    1360,
+    460
+   ]
+  ]
+ }
+}

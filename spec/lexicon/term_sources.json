@@ -1,0 +1,62 @@
+{
+ "itu": {
+  "title": "ITU-R M.1172 (1995), Q code and miscellaneous abbreviations",
+  "url": "https://www.itu.int/dms_pubrec/itu-r/rec/m/R-REC-M.1172-0-199510-I!!PDF-E.pdf"
+ },
+ "fsd218": {
+  "title": "ARRL FSD-218, radiogram components, Q signals, prosigns",
+  "url": "https://www.arrl.org/files/file/Public%20Service/fsd218.pdf"
+ },
+ "arrlq": {
+  "title": "ARRL, Communicating with Other Hams: Q Signals (and ITU phonetic alphabet)",
+  "url": "https://www.arrl.org/files/file/Get%20on%20the%20Air/Comm%20w%20Other%20Hams-Q%20Signals.pdf"
+ },
+ "fsd3": {
+  "title": "ARRL FSD-3, numbered radiograms and precedences",
+  "url": "https://www.arrl.org/files/file/Public%20Service/FSD_3.pdf"
+ },
+ "fd": {
+  "title": "ARRL Field Day rules 2026, section 4 (classes)",
+  "url": "https://www.arrl.org/files/file/Field-Day/2026/2026-Field-Day-Rules.pdf"
+ },
+ "sections": {
+  "title": "ARRL section abbreviations",
+  "url": "https://www.arrl.org/section-abbreviations"
+ },
+ "w5zpv": {
+  "title": "C. Laster W5ZPV, The Beginner's Handbook of Amateur Radio, table 11.5",
+  "url": "https://www.qsl.net/sp9hzx/img/The%20Beginner%27s%20Handbook%20of%20Amateur%20Radio.pdf"
+ },
+ "k4na": {
+  "title": "K4NA, CW - Mode for the Ages (commonly used CW abbreviations)",
+  "url": "http://www.n4idx.com/wp-content/uploads/2017/05/CW-Information-K4NA-May-2017.pdf"
+ },
+ "usps": {
+  "title": "USPS Publication 28, Appendix B, state abbreviations",
+  "url": "https://pe.usps.com/text/pub28/28apb.htm"
+ },
+ "canadapost": {
+  "title": "Canada Post, provinces and territories symbols",
+  "url": "https://www.canadapost-postescanada.ca/cpc/en/support/kb/sending/general-information/province-and-territory-symbols"
+ },
+ "fcc97": {
+  "title": "47 CFR 97.301 (amateur bands)",
+  "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97/subpart-D/section-97.301"
+ },
+ "modes": {
+  "title": "SCRIBE equipment dictionary, modes category (spec/equipment/modes.csv)",
+  "url": ""
+ },
+ "opm": {
+  "title": "US OPM, federal holidays (5 U.S.C. 6103)",
+  "url": "https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/"
+ },
+ "ac6v": {
+  "title": "AC6V, Morse Code Operating Aids (CW abbreviations, after ARRL MPG304A)",
+  "url": "https://ac6v.com/morseaids.php"
+ },
+ "common": {
+  "title": "Common greeting or well-wish (no single source; listed for coding only)",
+  "url": ""
+ }
+}

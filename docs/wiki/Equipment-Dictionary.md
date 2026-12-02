@@ -1,6 +1,6 @@
 # Equipment Dictionary
 
-Part of the [[Home|SCRIBE 1.0 draft]]. [[3D]] [[Mismatch-Policy]] [[Registry]] [[Samples-Gallery]]
+Part of the [[Home|SCRIBE 1.0 draft]]. [[Lexicon]] [[3D]] [[Mismatch-Policy]] [[Registry]] [[Samples-Gallery]]
 
 ## 29. Equipment dictionary (x chunk, ext id 65, capability bit 32768)
 

@@ -67,6 +67,7 @@ PAGES = {
         ("spec/registry.md", None),
     ],
     "Equipment-Dictionary": [("spec/scribe-1.0.md", "29. ")],
+    "Lexicon": [("spec/scribe-1.0.md", "30. ")],
     "Transport": [("spec/transport.md", None)],
     "References-and-Threads": [("spec/scribe-1.0.md", "28. ")],
     "QUILL-HF": [("spec/quill.md", "HF")],
@@ -142,7 +143,8 @@ SEE = {
     "Mismatch-Policy": ["File-Format", "Security", "Getting-Started", "References-and-Threads"],
     "Security": ["Mismatch-Policy", "Registry"],
     "Registry": ["File-Format", "Security"],
-    "Equipment-Dictionary": ["3D", "Mismatch-Policy", "Registry", "Samples-Gallery"],
+    "Equipment-Dictionary": ["Lexicon", "3D", "Mismatch-Policy", "Registry", "Samples-Gallery"],
+    "Lexicon": ["Equipment-Dictionary", "Maps", "Mismatch-Policy", "Registry", "Samples-Gallery"],
     "Transport": ["File-Format", "References-and-Threads", "QUILL-HF", "QUILL-V"],
     "References-and-Threads": ["Transport", "File-Format", "Mismatch-Policy", "Samples-Gallery"],
     "QUILL-HF": ["QUILL-V", "Transport", "Security"],
@@ -173,6 +175,28 @@ def _equip_examples():
         "`SOURCES.md`, `STATS.md`, `SAVINGS.md`, `VECTORS.md` and `vectors.json`. "
         "The reference API is `scribe/scribe/equip.py`: `load()`, `Dictionary.find / search / best`, `suggest()`, `encode / decode`, "
         "`chunk / from_chunk`, `lines()`, `to_binary / from_binary`.", ""])
+
+
+def _lexicon_examples():
+    """Wiki block for lexicon text: the two samples, the savings table, where the tables live."""
+    g = RAW + "/samples/gallery"
+    sav = (ROOT / "spec/lexicon/SAVINGS.md").read_text().split("\n", 2)[2].strip().replace("## Gallery", "#### Gallery")
+    return "\n".join([
+        "### Examples", "",
+        f"![pota_spot]({g}/pota_spot/pota_spot.png)", "",
+        "**pota_spot**: a park pin on a map plus a spot line. `US-2942` is a 5-byte structured reference (no park table is "
+        "sent or bundled); `FT8`, `TNX`, `ES`, `73` and the park-name words are terms; the encoder kept the lexicon form "
+        "because it was smaller than plain text.", "",
+        f"![holiday_qsl]({g}/holiday_qsl/holiday_qsl.png)", "",
+        "**holiday_qsl**: a holiday QSL greeting. `73 and Merry Christmas` and `Happy New Year` are single terms; the year "
+        "and the call are ordinary text in the greeting's slots.", "",
+        "### Byte savings", "", sav, "",
+        "### The data", "",
+        "In the repository under `spec/lexicon/`: `lexicon-v1.json` (terms, names, holidays, fields), `terms.csv`, "
+        "`given_names.csv`, `surnames.csv`, `holidays.csv`, `SOURCES.md` (ITU, ARRL, SSA, Census, OPM and the rest), "
+        "`STATS.md`, `SAVINGS.md` and `POTA.md` (why the park list is not bundled). The reference API is "
+        "`scribe/scribe/lexicon.py` (`code_text`, `place`, `smallest`, `render`, `holiday_date`, `greeting_text`) and the "
+        "shared suggest-or-replace policy `scribe/scribe/matcher.py`.", ""])
 
 
 def _gallery_blurbs():
@@ -345,6 +369,7 @@ A receiver that lacks a library, a dictionary, a map layer or a newer grammar st
 - [[3D]]
 - [[Libraries]]
 - [[Equipment-Dictionary]]
+- [[Lexicon]]
 - [[Transport]]
 - [[References-and-Threads]]
 - [[QUILL-HF]]
@@ -369,7 +394,7 @@ The aerial imagery under the hero map and in the gallery maps comes from the rec
 def _sidebar():
     names = [
         "Home", "Getting-Started", "File-Format", "Opcodes", "Records", "Maps",
-        "Schematics", "Audio", "Animation", "3D", "Libraries", "Equipment-Dictionary", "Transport", "References-and-Threads", "QUILL-HF", "QUILL-V",
+        "Schematics", "Audio", "Animation", "3D", "Libraries", "Equipment-Dictionary", "Lexicon", "Transport", "References-and-Threads", "QUILL-HF", "QUILL-V",
         "Mismatch-Policy", "Security", "Registry", "Samples-Gallery", "FAQ", "Glossary",
     ]
     return "\n".join(f"[[{n}]]" for n in names) + "\n"
@@ -458,6 +483,8 @@ def main():
             chunks.append(_dims_examples().strip())
         if name == "Equipment-Dictionary":
             chunks.append(_equip_examples().strip())
+        if name == "Lexicon":
+            chunks.append(_lexicon_examples().strip())
         if name == "References-and-Threads":
             chunks.append("## Samples\n\n" + _refs_samples("###").split("\n", 2)[2].lstrip())
         if name == "Mismatch-Policy":

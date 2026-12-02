@@ -1,0 +1,35 @@
+name,rule,observed,greeting,notes,source
+New Year's Day,fixed 01-01,us-federal,Happy New Year,,opm
+Martin Luther King Jr. Day,nth 3 MON 01,,,Birthday of Martin Luther King Jr.,opm
+Washington's Birthday,nth 3 MON 02,,,Often called Presidents Day,opm
+Memorial Day,last MON 05,,,,opm
+Juneteenth,fixed 06-19,us-federal,,Juneteenth National Independence Day,opm
+Independence Day,fixed 07-04,us-federal,Happy Independence Day,,opm
+Labor Day,nth 1 MON 09,,,,opm
+Columbus Day,nth 2 MON 10,,,Also observed as Indigenous Peoples' Day in some places,opm
+Veterans Day,fixed 11-11,us-federal,,,opm
+Thanksgiving Day,nth 4 THU 11,,Happy Thanksgiving,,opm
+Christmas Day,fixed 12-25,us-federal,Merry Christmas,Western churches; many Orthodox churches keep 25 December Julian (7 January Gregorian 1901-2099),opm
+Christmas Eve,fixed 12-24,,Merry Christmas,,common
+New Year's Eve,fixed 12-31,,Happy New Year,,common
+Easter,easter +0,,Happy Easter,Western (Gregorian computus),computus
+Good Friday,easter -2,,,Western,computus
+Orthodox Easter,orthodox-easter +0,,Happy Easter,Julian computus converted to the Gregorian calendar,computus
+Eid al-Fitr,lunar,,Eid Mubarak,"1 Shawwal, Islamic (Hijri) lunar calendar; starts on local sighting of the new crescent, so the date can differ by a day by country; moves about 11 days earlier each Gregorian year",notes
+Eid al-Adha,lunar,,Eid Mubarak,"10 Dhu al-Hijjah, Islamic (Hijri) lunar calendar; sighting-dependent like Eid al-Fitr",notes
+Ramadan,lunar,,,"Month 9 of the Hijri calendar; begins on sighting of the new crescent",notes
+Hanukkah,lunisolar,,Happy Hanukkah,"Begins at sunset before 25 Kislev (Hebrew calendar); eight days; falls late November to late December",notes
+Passover,lunisolar,,,"15 Nisan (Hebrew calendar); March or April",notes
+Rosh Hashanah,lunisolar,,,"1 Tishrei (Hebrew calendar); September or October",notes
+Yom Kippur,lunisolar,,,"10 Tishrei (Hebrew calendar)",notes
+Diwali,lunisolar,,Happy Diwali,"Amavasya (new moon) of Kartika (amanta) / Ashvin; October or November; regional calendars differ",notes
+Holi,lunisolar,,,"Full moon of Phalguna; March",notes
+Lunar New Year,lunisolar,,Happy Lunar New Year,"New moon of the first month of the Chinese calendar, usually the second new moon after the December solstice; 21 January to 20 February",notes
+Vesak,lunisolar,,,"Full moon of Vesakha (April or May); date varies by country",notes
+Canada Day,fixed 07-01,,,,common
+Boxing Day,fixed 12-26,,,,common
+Halloween,fixed 10-31,,,,common
+Valentine's Day,fixed 02-14,,,,common
+Mother's Day,nth 2 SUN 05,,Happy Mother's Day,United States and Canada; other countries differ,common
+Father's Day,nth 3 SUN 06,,Happy Father's Day,United States and Canada; other countries differ,common
+Field Day,nth 4 SAT 06,,,"ARRL Field Day: fourth full weekend of June (this is the Saturday)",fd

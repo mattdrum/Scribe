@@ -46,6 +46,19 @@ dd { margin: 0 0 8px; }
 #cam { position: fixed; inset: 0; background: #000c; display: grid; place-items: center; }
 #cam[hidden] { display: none; }
 #video { max-width: min(92vw, 720px); border: 2px solid var(--amber); }
+#tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 16px; background: #0c1829; border-bottom: 1px solid var(--line); }
+#tools[hidden] { display: none; }
+#tool-row, #swatches { display: flex; gap: 4px; flex-wrap: wrap; }
+#tool-row button.on { border-color: var(--amber); color: var(--amber); }
+.swatch { width: 22px; height: 22px; padding: 0; border-radius: 4px; }
+#bytes { margin: 0; font-variant-numeric: tabular-nums; }
+#chunks, #layers, #thread { list-style: none; padding: 0; margin: 0 0 8px; font-size: 13px; }
+#chunks li, #layers button, #thread button, #thread li { font-size: 12px; }
+#layers button, #thread button { width: 100%; text-align: left; margin-bottom: 4px; }
+#overlay, #underlay { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+#underlay svg { display: block; background: white; }
+#stage.editing { cursor: crosshair; }
+#dim-readout { color: var(--amber); font-size: 13px; min-height: 1em; }
 @media (max-width: 800px) {
   main { grid-template-columns: 1fr; }
   aside { border-left: 0; border-top: 1px solid var(--line); }

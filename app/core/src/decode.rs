@@ -395,7 +395,7 @@ fn field_one(r: &mut R, pen: &mut Pen, f: &str, version: u8, skipped: &mut Vec<u
     }
 }
 
-fn known_code(code: u8) -> Option<(&'static str, &'static [&'static str])> {
+pub(crate) fn known_code(code: u8) -> Option<(&'static str, &'static [&'static str])> {
     Some(match code {
         0x00 => ("NOP", &[]),
         0x01 => ("END", &[]),
@@ -1239,17 +1239,16 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
                 if critical(&t) && effective == Policy::Reject {
                     return Err(DecErr::Reject(format!("unknown must-understand chunk type '{t}'")));
                 }
-                if critical(&t) {
-                    let mut c = parse_payload(&t, &payload, version, &mut skipped_ops).map_err(|e| DecErr::Damaged(e.0))?;
-                    if let Some(obj) = c.as_object_mut() {
-                        obj.insert("cmode".into(), nu(cmode));
-                        if dver != 0 {
-                            obj.insert("dict_version".into(), nu(dver));
-                        }
+                // Keep the raw payload, critical or ancillary, so encode(decode(bytes)) is the
+                // same bytes. Rendering still ignores a type it does not know.
+                let mut c = parse_payload(&t, &payload, version, &mut skipped_ops).map_err(|e| DecErr::Damaged(e.0))?;
+                if let Some(obj) = c.as_object_mut() {
+                    obj.insert("cmode".into(), nu(cmode));
+                    if dver != 0 {
+                        obj.insert("dict_version".into(), nu(dver));
                     }
-                    return Ok(Some(c));
                 }
-                return Ok(None);
+                return Ok(Some(c));
             }
             let mut c = parse_payload(&t, &payload, version, &mut skipped_ops).map_err(|e| DecErr::Damaged(e.0))?;
             if effective == Policy::Reject {

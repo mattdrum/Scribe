@@ -1,6 +1,6 @@
-# SCRIBE viewer
+# SCRIBE viewer and editor
 
-One codebase for the web, Windows, Linux, macOS, Android, and iOS. The decoder and renderer are Rust (`app/core`) and compile to WebAssembly. The page in `app/web` is the interface everywhere: open a file, drop one, paste base64, scan a QR code, play the timeline and the audio, zoom and pan, and export PNG, SVG, GPX, SPICE, or the original `.sbrd`.
+One codebase for the web, Windows, Linux, macOS, Android, and iOS. The decoder, encoder and renderer are Rust (`app/core`) and compile to WebAssembly. The page in `app/web` is the interface everywhere, with a View/Edit switch. View opens a file, drops one, pastes base64, scans a QR code, plays the timeline and the audio, and exports PNG, SVG, GPX or SPICE. Edit draws on the same document: line, polyline, rect, ellipse, arc, text, arrow, icon, map pin and path, chart, QR, image, and dimension annotations whose labels are measured from the geometry. Selection moves those marks. Layers, the 16-colour palette, undo, redo and grid snap are in the toolbar. Reply and Annotate save a child `.sbrd` with a REF chunk and list the thread. Save, share and the on-air counter use the encoder, so a file that was not edited comes back byte for byte.
 
 The Examples browser is part of the page. It lists the gallery in `samples/gallery` (bundled under `app/web/examples`) by category, with the byte size and the description from that gallery's README. A click renders the file with the WASM core. Thumbnails are only for the grid. The service worker caches the core, the catalog, every `.sbrd`, and every thumbnail, so the PWA works offline after the first load. The Tauri bundles ship the same files, so desktop and mobile are offline too.
 
@@ -16,7 +16,7 @@ cargo build --release --target wasm32-unknown-unknown
 cp target/wasm32-unknown-unknown/release/scribe_core.wasm ../web/scribe_core.wasm
 ```
 
-`cargo test` checks three things: decoded documents match the Python reference on every file in `scribe/samples`, rendered pictures stay within a documented pixel tolerance of those reference PNGs, and every bundled gallery example decodes and renders.
+`cargo test` checks four things: decoded documents match the Python reference on every file in `scribe/samples`, encoding those documents matches the file bytes and the Python encoder, rendered pictures stay within a documented pixel tolerance of the reference PNGs, and every bundled gallery example decodes and renders.
 
 ## Web
 

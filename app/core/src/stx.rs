@@ -74,6 +74,80 @@ fn cum_of(a: usize, b: usize) -> &'static [u32] {
 
 const ALPHA: &[u8] = b" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\n";
 
+pub fn codable(s: &str) -> bool {
+    s.chars().all(|c| ALPHA.contains(&(c as u8)) || c == '\n')
+}
+
+/// STX1 encode. Trailing zero bytes are dropped, matching `textcode.encode`.
+pub fn encode(s: &str) -> Option<Vec<u8>> {
+    if s.is_empty() || !codable(s) {
+        return None;
+    }
+    let mut syms = Vec::new();
+    for c in s.chars() {
+        let b = if c == '\n' { b'\n' } else { c as u8 };
+        let i = ALPHA.iter().position(|&a| a == b)?;
+        syms.push(i);
+    }
+    syms.push(NSYM - 1);
+    let mut lo = 0u64;
+    let mut hi = TOP;
+    let mut pending = 0usize;
+    let mut bits = Vec::new();
+    let out_bit = |bit: u8, pending: &mut usize, bits: &mut Vec<u8>| {
+        bits.push(bit);
+        for _ in 0..*pending {
+            bits.push(1 - bit);
+        }
+        *pending = 0;
+    };
+    let mut a = 0usize;
+    let mut b = 0usize;
+    for &x in &syms {
+        let cum = cum_of(a, b);
+        let tot = *cum.last().unwrap() as u64;
+        let rng = hi - lo + 1;
+        hi = lo + rng * cum[x + 1] as u64 / tot - 1;
+        lo += rng * cum[x] as u64 / tot;
+        loop {
+            if hi < HALF {
+                out_bit(0, &mut pending, &mut bits);
+            } else if lo >= HALF {
+                out_bit(1, &mut pending, &mut bits);
+                lo -= HALF;
+                hi -= HALF;
+            } else if lo >= QTR && hi < HALF + QTR {
+                pending += 1;
+                lo -= QTR;
+                hi -= QTR;
+            } else {
+                break;
+            }
+            lo *= 2;
+            hi = hi * 2 + 1;
+        }
+        a = b;
+        b = x;
+    }
+    pending += 1;
+    out_bit(if lo < QTR { 0 } else { 1 }, &mut pending, &mut bits);
+    while bits.len() % 8 != 0 {
+        bits.push(0);
+    }
+    let mut by = Vec::new();
+    for chunk in bits.chunks(8) {
+        let mut v = 0u8;
+        for bt in chunk {
+            v = (v << 1) | bt;
+        }
+        by.push(v);
+    }
+    while by.last() == Some(&0) {
+        by.pop();
+    }
+    Some(by)
+}
+
 pub fn decode(data: &[u8]) -> String {
     let mut bits = data.iter().copied().flat_map(|by| (0..8).rev().map(move |k| (by >> k) & 1));
     let mut take = || bits.next().unwrap_or(0) as u64;

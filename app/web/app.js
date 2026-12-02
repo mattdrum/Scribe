@@ -1,4 +1,5 @@
 import { playClip } from "./audio.js";
+import * as editor from "./editor.js";
 
 const $ = (id) => document.getElementById(id);
 let core = null;
@@ -18,6 +19,31 @@ async function loadCore() {
   const { instance } = await WebAssembly.instantiate(buf, {});
   core = instance.exports;
   memory = core.memory;
+}
+
+function pull(ptr) {
+  const m = mem();
+  const len = new DataView(m.buffer).getUint32(ptr, true);
+  return m.slice(ptr + 4, ptr + 4 + len);
+}
+function push(bytes) {
+  const ip = core.scribe_in(bytes.length);
+  mem().set(bytes, ip);
+  return bytes.length;
+}
+function docOf(bytes) {
+  const raw = pull(core.scribe_doc(push(bytes)));
+  return JSON.parse(new TextDecoder().decode(raw));
+}
+function encode(doc) {
+  const json = new TextEncoder().encode(JSON.stringify(doc));
+  const raw = pull(core.scribe_encode(push(json)));
+  const head = new TextDecoder().decode(raw.subarray(0, Math.min(4, raw.length)));
+  if (head.startsWith("ERR:")) throw new Error(new TextDecoder().decode(raw));
+  return raw;
+}
+function dimMove(payload, dx, dy) {
+  return pull(core.scribe_dim_move(push(payload), dx | 0, dy | 0));
 }
 
 function viewOf(bytes, t, page, extra) {
@@ -99,10 +125,18 @@ async function paintTiles(view) {
   }
 }
 
+function applyPan() {
+  const t = `translate(${pan.x}px, ${pan.y}px) scale(${pan.z})`;
+  for (const id of ["viewport", "underlay", "overlay"]) {
+    const n = $(id);
+    if (n) n.style.transform = t;
+  }
+}
+
 function show(view) {
   $("empty").hidden = true;
   $("viewport").innerHTML = view.svg;
-  $("viewport").style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${pan.z})`;
+  applyPan();
   paintTiles(view);
   const ul = $("notices");
   ul.innerHTML = "";
@@ -117,6 +151,7 @@ function show(view) {
   fit();
   const basemap = $("basemap");
   basemap.onchange = () => { if (current && current.view) paintTiles(current.view); };
+  editor.afterShow();
 }
 
 const pan = { x: 16, y: 16, z: 1 };
@@ -124,10 +159,13 @@ function fit() {
   const svg = $("viewport").querySelector("svg");
   if (!svg || !current) return;
   const w = current.view.width, h = current.view.height;
+  const key = `${w}x${h}`;
+  if (current.fitKey === key) { applyPan(); return; }
+  current.fitKey = key;
   const box = $("stage").getBoundingClientRect();
   pan.z = Math.min((box.width - 32) / w, (box.height - 32) / h, 3);
   pan.x = 16; pan.y = 16;
-  $("viewport").style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${pan.z})`;
+  applyPan();
 }
 
 async function openBytes(bytes, name, extra) {
@@ -135,6 +173,7 @@ async function openBytes(bytes, name, extra) {
   current = { bytes, extra: extra || null, name, view: null };
   current.view = viewOf(bytes, 0, 0, extra);
   show(current.view);
+  editor.onOpened();
 }
 
 function download(name, blob) {
@@ -206,7 +245,7 @@ function play() {
     if (!tl.loop && t > dur) { playing = null; return; }
     current.view = viewOf(current.bytes, t, 0, current.extra);
     $("viewport").innerHTML = current.view.svg;
-    $("viewport").style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${pan.z})`;
+    applyPan();
     playing = requestAnimationFrame(frame);
   };
   playing = requestAnimationFrame(frame);
@@ -290,23 +329,40 @@ $("spice").onclick = () => {
   download((current.name || "scribe") + ".cir", new Blob([current.view.spice || "* no schematic\n"], { type: "text/plain" }));
 };
 $("save").onclick = () => {
-  if (!current) return;
-  download((current.name || "scribe") + ".sbrd", new Blob([current.bytes], { type: "application/vnd.scribe" }));
+  const bytes = editor.fileBytes();
+  if (!bytes || !bytes.length) return;
+  const name = ((current && current.name) || "scribe").replace(/\.sbrd$/, "");
+  download(name + ".sbrd", new Blob([bytes], { type: "application/vnd.scribe" }));
 };
 
+editor.bind({
+  get current() { return current; },
+  set current(v) { current = v; },
+  docOf, encode, dimMove, viewOf, show, applyPan, download,
+});
+
 let drag = null;
-$("stage").addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y }; });
+let drawing = false;
+$("stage").addEventListener("pointerdown", (e) => {
+  if (editor.pointerDown(e)) { drawing = true; return; }
+  drag = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
+});
 window.addEventListener("pointermove", (e) => {
+  if (drawing) { editor.pointerMove(e); return; }
   if (!drag) return;
   pan.x = drag.px + e.clientX - drag.x;
   pan.y = drag.py + e.clientY - drag.y;
-  $("viewport").style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${pan.z})`;
+  applyPan();
 });
-window.addEventListener("pointerup", () => { drag = null; });
+window.addEventListener("pointerup", (e) => {
+  if (drawing) { editor.pointerUp(e); drawing = false; }
+  drag = null;
+});
+$("stage").addEventListener("dblclick", () => editor.finishGesture());
 $("stage").addEventListener("wheel", (e) => {
   e.preventDefault();
   pan.z = Math.min(8, Math.max(0.15, pan.z * (e.deltaY < 0 ? 1.1 : 0.9)));
-  $("viewport").style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${pan.z})`;
+  applyPan();
 }, { passive: false });
 
 if ("serviceWorker" in navigator) {

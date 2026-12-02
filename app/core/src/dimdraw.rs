@@ -22,9 +22,6 @@ pub fn draw(it: &mut Interp, data: &[u8]) {
             Item::Param { title, x, y, right, rows } => param(it, &setup, title.as_deref(), x, y, right, &rows),
             Item::Ext(_) => {}
             other => {
-                if it.d3.is_none() {
-                    continue;
-                }
                 match other {
                     Item::Lin { a, b, off, opts } => {
                         let label = dims::value_text(len3(sub(b, a)), setup, opts.as_ref(), "len");
@@ -65,8 +62,12 @@ fn unit3(a: (f64, f64, f64)) -> (f64, f64, f64) {
 const AXES: [(f64, f64, f64); 3] = [(1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)];
 
 fn screen(it: &Interp, p: (f64, f64, f64)) -> (f64, f64) {
-    let (rot, cx, cy, sc) = it.d3.unwrap_or(((0.0, 0.0, 0.0), 0.0, 0.0, 1.0));
-    it.scene.project_point(rot, p, cx, cy, sc)
+    // A 3D view projects with the model camera. On a flat drawing the anchors are canvas points.
+    if let Some((rot, cx, cy, sc)) = it.d3 {
+        it.scene.project_point(rot, p, cx, cy, sc)
+    } else {
+        (p.0, p.1)
+    }
 }
 
 fn stroke(it: &mut Interp, pts: &[(f64, f64)], width: f64) {

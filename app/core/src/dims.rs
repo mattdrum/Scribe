@@ -237,6 +237,7 @@ fn param_meta(key: u8) -> Option<(&'static str, &'static str, f64, &'static str,
         23 => ("Wire", "u", 1.0, "AWG", None),
         24 => ("Sections", "u", 1.0, "", None),
         25 => ("Radials", "u", 1.0, "", None),
+        26 => ("Model", "u", 1.0, "", None),
         _ => return None,
     })
 }
@@ -356,6 +357,170 @@ pub fn param_text(key: u8, val: &ParamVal) -> (String, String) {
 fn dist(a: (i64, i64, i64), b: (i64, i64, i64)) -> f64 {
     let d = ((a.0 - b.0) as f64, (a.1 - b.1) as f64, (a.2 - b.2) as f64);
     (d.0 * d.0 + d.1 * d.1 + d.2 * d.2).sqrt()
+}
+
+struct Dw(Vec<u8>);
+impl Dw {
+    fn u8(&mut self, v: u8) { self.0.push(v); }
+    fn u(&mut self, mut v: u64) {
+        loop {
+            let x = (v & 0x7f) as u8;
+            v >>= 7;
+            if v != 0 { self.0.push(x | 0x80); } else { self.0.push(x); return; }
+        }
+    }
+    fn s(&mut self, v: i64) { self.u(((v << 1) ^ (v >> 63)) as u64); }
+    fn tstr(&mut self, t: &str) {
+        let d = t.as_bytes();
+        if !t.is_empty() {
+            if let Some(z) = crate::stx::encode(t) {
+                if z.len() < d.len() {
+                    self.u(((z.len() as u64) << 1) | 1);
+                    self.0.extend_from_slice(&z);
+                    return;
+                }
+            }
+        }
+        self.u((d.len() as u64) << 1);
+        self.0.extend_from_slice(d);
+    }
+    fn p3(&mut self, p: (i64, i64, i64), pen: (i64, i64, i64)) {
+        self.s(p.0 - pen.0); self.s(p.1 - pen.1); self.s(p.2 - pen.2);
+    }
+    fn opts(&mut self, o: &Opts) {
+        let mut m = 0u8;
+        if o.unit.is_some() { m |= 1; }
+        if o.prec.is_some() { m |= 2; }
+        if o.tol.is_some() { m |= 4; }
+        if o.tolpm.is_some() { m |= 8; }
+        if o.text.is_some() { m |= 16; }
+        if o.reference { m |= 32; }
+        if o.suffix { m |= 64; }
+        self.u8(m);
+        if let Some(u) = o.unit { self.u8(u); }
+        if let Some(p) = o.prec { self.u8(p); }
+        if let Some(t) = o.tol { self.u(t); }
+        if let Some((a, b)) = o.tolpm { self.u(a); self.u(b); }
+        if let Some(t) = &o.text { self.tstr(t); }
+    }
+}
+
+fn shift3(p: (i64, i64, i64), dx: i64, dy: i64) -> (i64, i64, i64) {
+    (p.0 + dx, p.1 + dy, p.2)
+}
+
+/// Move every anchor by `(dx, dy)` and re-encode. Measured labels follow the new geometry.
+pub fn translate(data: &[u8], dx: i64, dy: i64) -> Vec<u8> {
+    let mut items = decode(data);
+    for it in &mut items {
+        match it {
+            Item::Lin { a, b, .. } => { *a = shift3(*a, dx, dy); *b = shift3(*b, dx, dy); }
+            Item::Chain { base, .. } => *base = shift3(*base, dx, dy),
+            Item::Rad { c, .. } => *c = shift3(*c, dx, dy),
+            Item::Ang { v, p1, p2, .. } => { *v = shift3(*v, dx, dy); *p1 = shift3(*p1, dx, dy); *p2 = shift3(*p2, dx, dy); }
+            Item::Note { anchor, .. } => *anchor = shift3(*anchor, dx, dy),
+            Item::Param { x, y, .. } => { *x = x.saturating_add_signed(dx); *y = y.saturating_add_signed(dy); }
+            _ => {}
+        }
+    }
+    encode_items(&items)
+}
+
+fn encode_items(items: &[Item]) -> Vec<u8> {
+    let mut w = Dw(Vec::new());
+    let mut pen = (0i64, 0, 0);
+    for it in items {
+        match it {
+            Item::Setup { model, disp, prec, tsize, mult, freq, nosuffix } => {
+                let fl = (*mult != 0) as u8 | ((*freq != 0) as u8) << 1 | (*nosuffix as u8) << 2;
+                w.u8(fl << 4);
+                w.u8(model | disp << 3);
+                w.u8(prec | tsize << 4);
+                if *mult != 0 { w.u(*mult); }
+                if *freq != 0 { w.u(*freq); }
+            }
+            Item::Lin { a, b, off, opts } => {
+                let (mode, extra) = match off {
+                    None => (0u8, Vec::new()),
+                    Some(Off::Axis(ax, d)) => (ax + 1, vec![*d]),
+                    Some(Off::Vec(x, y, z)) => (4, vec![*x, *y, *z]),
+                };
+                w.u8(1 | (mode | if opts.is_some() { 8 } else { 0 }) << 4);
+                w.p3(*a, pen);
+                w.p3(*b, *a);
+                for v in extra { w.s(v); }
+                if let Some(o) = opts { w.opts(o); }
+                pen = *b;
+            }
+            Item::Chain { axis, base, oaxis, d, gaps, overall, opts } => {
+                w.u8(2 | (axis | if *overall { 4 } else { 0 } | if opts.is_some() { 8 } else { 0 }) << 4);
+                w.p3(*base, pen);
+                w.u(((gaps.len() as u64) << 2) | *oaxis as u64);
+                w.s(*d);
+                for g in gaps { w.s(*g); }
+                if let Some(o) = opts { w.opts(o); }
+                pen = *base;
+            }
+            Item::Rad { diam, axis, c, r, ang, opts } => {
+                w.u8(3 | ((*diam as u8) | axis << 1 | if opts.is_some() { 8 } else { 0 }) << 4);
+                w.p3(*c, pen);
+                w.u(*r);
+                w.u8(*ang);
+                if let Some(o) = opts { w.opts(o); }
+                pen = *c;
+            }
+            Item::Ang { v, p1, p2, arc, opts } => {
+                w.u8(4 | (if opts.is_some() { 8 } else { 0 }) << 4);
+                w.p3(*v, pen);
+                w.p3(*p1, *v);
+                w.p3(*p2, *v);
+                w.u(*arc);
+                if let Some(o) = opts { w.opts(o); }
+                pen = *v;
+            }
+            Item::Note { anchor, dx, dy, text, flags } => {
+                w.u8(5 | (flags & 7) << 4);
+                w.p3(*anchor, pen);
+                w.s(*dx);
+                w.s(*dy);
+                w.tstr(text);
+                pen = *anchor;
+            }
+            Item::Param { title, x, y, right, rows } => {
+                let fl = (title.is_some() as u8) | ((*right as u8) << 1);
+                w.u8(6 | fl << 4);
+                if let Some(t) = title { w.tstr(t); }
+                w.u(*x);
+                w.u(*y);
+                w.u(rows.len() as u64);
+                for (k, v) in rows {
+                    match k {
+                        ParamKey::Custom(name) => {
+                            w.u8(0);
+                            w.tstr(name);
+                            if let ParamVal::Text(s) = v { w.tstr(s); }
+                        }
+                        ParamKey::Id(key) => {
+                            let id = key & 127;
+                            let meta = param_meta(id);
+                            let as_str = matches!(v, ParamVal::Text(_)) || meta.is_some_and(|m| m.1 == "str");
+                            if as_str {
+                                w.u8(id | 128);
+                                if let ParamVal::Text(s) = v { w.tstr(s); } else if let ParamVal::Num(n) = v { w.tstr(&n.to_string()); }
+                            } else {
+                                w.u8(*key);
+                                let n = match v { ParamVal::Num(n) => *n, ParamVal::Text(s) => s.parse().unwrap_or(0) };
+                                if meta.is_some_and(|m| m.1 == "s") { w.s(n); } else { w.u(n as u64); }
+                            }
+                        }
+                    }
+                }
+            }
+            Item::Ext(b) => { w.u8(15); w.u(b.len() as u64); w.0.extend_from_slice(b); }
+            Item::Stop(_) => break,
+        }
+    }
+    w.0
 }
 
 /// `[(kind, text) | (kind, rows)]` in the same order as `dims.labels`.

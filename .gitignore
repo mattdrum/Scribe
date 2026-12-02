@@ -15,3 +15,6 @@ scribe/refs/corpus_norvig_big.txt
 quill/*.pkl
 quill/simlogs/
 .DS_Store
+# receiver-side map tile caches are never committed
+**/tile-cache/
+**/.tilecache/

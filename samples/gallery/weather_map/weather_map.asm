@@ -26,7 +26,7 @@ TEXT (632, 20), 'sketch'
 TALIGN 0
 TCOLOR 20
 PUSH
-MAPVIEW (16, 44), 440, 340, 4200000, -9200000, 2800000, -7500000, 1, 18
+MAPVIEW (16, 44), 440, 340, 4200000, -9200000, 2800000, -7500000, 1, 17
 MOPT 0, 1, 0
 STROKE 21
 WIDTH 5
@@ -40,10 +40,10 @@ WIDTH 2
 TSIZE 12
 TCOLOR 18
 TEXT (470, 70), 'Illustration only.'
-TSIZE 11
+TSIZE 9
 TEXT (470, 96), 'Front and the EM86'
-TEXT (470, 114), 'marker are authored'
-TEXT (470, 132), 'points, not a model.'
+TEXT (470, 112), 'marker are authored'
+TEXT (470, 128), 'points, not a model.'
 .chunk r {}
 WPT 1, 3619000, -8270000, None, None, 31, 'EM86', ''
 APRS 3619170, -8270000, 47, 95, [('TEMP', 46), ('WIND_DIR', 310), ('WIND', 12), ('GUST', 20), ('BARO', 10092), ('HUM', 78), ('COMMENT', 'Chuckey'), ('SRC', 'K4MBD')]

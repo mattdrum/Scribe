@@ -44,6 +44,7 @@ from scribe.svgio import to_svg  # noqa: E402
 
 import antennas  # noqa: E402
 import equipment_samples as EQS  # noqa: E402
+import lexicon_samples as LXS  # noqa: E402
 import samples_gen as SG  # noqa: E402
 import previews as PV  # noqa: E402
 from hero_md import hero_markdown  # noqa: E402
@@ -1190,6 +1191,8 @@ CATALOG = [
     ("ics214", ics214, "still", "ICS-214 activity log"),
     ("station_card", EQS.station_card, "still", "Station card with a 15-item equipment list (dictionary codes) and QSOs"),
     ("fieldday_setup", EQS.fieldday_setup, "still", "Field Day plan: three stations, each an equipment list from the dictionary"),
+    ("pota_spot", LXS.pota_spot, "still", "POTA spot: park pin on a map plus a lexicon-coded spot line (US-2942 as a 5-byte reference)"),
+    ("holiday_qsl", LXS.holiday_qsl, "still", "Holiday QSL greeting: '73 and Merry Christmas', 'Happy New Year 2027 de' as lexicon terms"),
     ("weather_map", weather_map, "still", "Southeast surface sketch and an APRS weather record"),
     ("skywarn", skywarn, "still", "SKYWARN spotter card"),
     ("net_roster", net_roster, "still", "Net check-in roster"),

@@ -122,6 +122,11 @@ M17, D-STAR slow data, KG-STV, HamDRM/EasyPal, Winlink attachments, even base64 
   software, amplifiers, tuners, feedlines, power, interfaces, accessories, modes; 1,994 entries, sourced, blanks where unverified). A station list is codes plus
   attributes: a 15-item list is 95 B in a file against 367 B of text. Optional, ignorable, with free-text and inline custom entries
   and a fuzzy-match helper for editors (`spec/equipment/`, SPEC section 29).
+* **Lexicon text**: ham terms (Q codes, prosigns, abbreviations, sections, phonetics, ARL texts, net phrases, greetings,
+  holiday names; 807 terms citing ITU and ARRL), 13,897 names (SSA given names and 2010 Census surnames) and park references
+  coded losslessly in an `x` chunk (ext 66). `Matthew Drummond` is 8 bytes of payload, a net check-in 46 B against 60 B.
+  The encoder keeps whichever of plain text, lexicon coding and chunk compression is smallest; a shared matcher decides
+  when an editor may replace wording and when it only suggests (`spec/lexicon/`, SPEC section 30).
 * **Typed records**: APRS, vCard, ADIF QSOs, schedules, datasets, TLEs, Ed25519 signatures.
 * **Per-chunk compression** (zstd, optionally with a published standard dictionary), an ASCII assembly language (`.scribe-asm`) with an exact round trip, SVG in and out.
 * **QR export and scan-back**: byte mode, smallest version for the ECC level, automatic multi-QR sequence built from the stream's chunks when it will not fit.
@@ -257,6 +262,7 @@ python3 -m http.server 4173 -d ../web
 | `samples/gallery/` | the example gallery (source). The viewer bundles a copy for offline use |
 | `app/` | the viewer: Rust/WASM core, web PWA, Tauri 2 shells |
 | `spec/equipment/` | the equipment dictionary: CSV sources, `equipment-dict-v1.json`, compact `.sbeq`, sources, stats, vectors, byte savings |
+| `spec/lexicon/` | lexicon tables: terms, names, holidays, sources, stats, byte savings, the POTA decision |
 | `quill/` | the QUILL design and feasibility study (REPORT.md, simulations, plots) |
 | `LICENSE` | Apache-2.0 |
 

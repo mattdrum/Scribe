@@ -279,6 +279,7 @@ class Interpreter:
                 self.begin(t)
                 self.exec_ops(t.ops, self.fresh_state(), fields=c.values)
         self.draw_equipment_chunks(doc)
+        self.draw_lexicon_chunks(doc)
         self.paint_attributions()
         notices = []
         for w in list(getattr(doc, "warnings", ()) or ()) + list(self.warnings):
@@ -300,6 +301,40 @@ class Interpreter:
             self.notices_banner(notices)
         self.notices = notices
         self.be.finish()
+
+    def draw_lexicon_chunks(self, doc):
+        """Lexicon-coded text (x chunk, ext 66, SPEC 30): expanded with the receiver's lexicon. With a box the text is
+        drawn there; the exact text is always exposed as self.lexicon_texts."""
+        from . import lexicon as LX
+        self.lexicon_texts = []
+        for c in doc:
+            if c.type != "x" or getattr(c, "ext_id", None) != LX.EXT_ID:
+                continue
+            t = LX.from_chunk(c)
+            if t is None:
+                self.warnings.append("Lexicon text damaged or from a newer format: skipped. Upgrade recommended.")
+                continue
+            unknown = []
+            s = LX.render(t, LX.load(), unknown)
+            self.lexicon_texts.append(s)
+            if unknown:
+                self.warnings.append(f"Lexicon text uses {len(unknown)} code(s) newer than this receiver's lexicon: "
+                                     "shown as [term #n]. Upgrade recommended.")
+            if not t.box or not self.w:
+                continue
+            x, y, w, h = t.box
+            st = self.fresh_state()
+            st.update(fill=0, stroke=0, dash=(), tcolor=1, talign=0, width=1)
+            rows = s.split("\n")
+            size = max(3.5, min(18.0, h / (len(rows) * 1.45)))
+            for ln in rows:
+                _, tw = hershey.place(0, ln, 0, 0, size, 0)
+                if tw > w:
+                    size = max(3.0, size * w / tw)
+            yy = y + size * 1.2
+            for ln in rows:
+                self.text(st, x, yy, ln, size=size)
+                yy += size * 1.45
 
     def draw_equipment_chunks(self, doc):
         """Equipment lists (x chunk, ext 65, SPEC 29): resolved with the receiver's own dictionary. With a box the

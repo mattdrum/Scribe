@@ -72,6 +72,8 @@ does not include audio.
 | ![](ics214/thumb.png) [ics214](ics214/ics214.png) | 538 | 57563 | 632 | — | ICS-214 activity log |
 | ![](station_card/thumb.png) [station_card](station_card/station_card.png) | 546 | 71712 | 1029 | — | Station card with a 15-item equipment list (dictionary codes) and QSOs |
 | ![](fieldday_setup/thumb.png) [fieldday_setup](fieldday_setup/fieldday_setup.png) | 490 | 47888 | 905 | — | Field Day plan: three stations, each an equipment list from the dictionary |
+| ![](pota_spot/thumb.png) [pota_spot](pota_spot/pota_spot.png) | 160 | 14289 | 18465 | — | POTA spot: park pin on a map plus a lexicon-coded spot line (US-2942 as a 5-byte reference) |
+| ![](holiday_qsl/thumb.png) [holiday_qsl](holiday_qsl/holiday_qsl.png) | 317 | 13738 | 467 | — | Holiday QSL greeting: '73 and Merry Christmas', 'Happy New Year 2027 de' as lexicon terms |
 | ![](weather_map/thumb.png) [weather_map](weather_map/weather_map.png) | 350 | 297369 | — | — | Southeast surface sketch and an APRS weather record |
 | ![](skywarn/thumb.png) [skywarn](skywarn/skywarn.png) | 383 | 34942 | 549 | — | SKYWARN spotter card |
 | ![](net_roster/thumb.png) [net_roster](net_roster/net_roster.png) | 354 | 42584 | 677 | — | Net check-in roster |
@@ -126,7 +128,7 @@ does not include audio.
 | ![](mismatch_demo/thumb.png) [mismatch_demo](mismatch_demo/mismatch_demo.png) | 200 | 27261 | 2531 | — | Newer symbol-library version, still rendered |
 | ![](signed_message/thumb.png) [signed_message](signed_message/signed_message.png) | 289 | 21071 | 303 | — | Ed25519 over the picture, published demo key |
 
-64 samples. Byte counts are the `.sbrd` stream only. The map PNGs include receiver-side imagery that is not in those bytes, and the SVG+brotli column is the vectors alone.
+66 samples. Byte counts are the `.sbrd` stream only. The map PNGs include receiver-side imagery that is not in those bytes, and the SVG+brotli column is the vectors alone.
 
 ## Imagery credits
 

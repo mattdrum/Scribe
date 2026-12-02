@@ -239,6 +239,13 @@ def _equip():
     return doc
 
 
+def _lexicon():
+    from scribe import lexicon as LX
+    doc = Builder(160, 40, bg="white").build()
+    doc.append(LX.chunk(LX.code_text("CQ POTA DE K4MBD US-2942 73 John Smith", box=(4, 4, 152, 32))))
+    return doc
+
+
 def build():
     add("rect", _file(_rect()), "File magic, header, one filled rectangle.")
     add("nibble_polyline", _file(_nibble()), "A short polyline. Deltas that fit in -8..7 are nibble-packed.")
@@ -284,6 +291,9 @@ def build():
         "Equipment dictionary list (SPEC section 29): an ignorable x chunk with ext id 65 after the drawing, three items with a layout box. "
         "The chunk is not in caps unless advisory caps are requested. Expected lines: `Icom IC-7300, 100 W, main`, "
         "`Yagi-Uda, 3-el, 12 m high`, `LMR-400, 30 m`. A receiver without the extension skips the chunk and draws the picture.")
+    add("lexicon_text", _file(_lexicon()),
+        "Lexicon-coded text (SPEC section 30): an ignorable x chunk with ext id 66 holding term, name and park-reference "
+        "segments in a box. Expected text: `CQ POTA DE K4MBD US-2942 73 John Smith`. Lexicon v1 indexes are wire codes.")
     return CASES
 
 

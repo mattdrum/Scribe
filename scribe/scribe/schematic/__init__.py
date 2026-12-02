@@ -1,4 +1,4 @@
-"""Schematic support for SCRIBE (SPEC section 15).
+"""Schematic support for SCRIBE (SPEC section 16).
 
 * library 9 "schematic-std" v1: 145 IEEE 315 / ANSI Y32.2 symbols with IEC 60617 variants
   (symlib.py), named pins on an 8-unit grid, SI value packing (values.py);

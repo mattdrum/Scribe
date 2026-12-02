@@ -1,4 +1,8 @@
-"""SCRIBE standard schematic symbol library, library 5 version 2 (ids 256-511).
+"""Schematic symbol bodies for library 9 (schematic-std, type indexes 0-144).
+
+Library 5 is the separate USE set in stdlib.py (ids 256-279). `SymInfo.sid` is
+256 plus the type index and is not that USE library. Ids 256-279 of library 5
+keep their original pin positions.
 
 Every symbol is defined by a Python function that draws SCRIBE ops through draw.D. Style
 "ieee" (IEEE 315 / ANSI Y32.2, the default) or "iec" (IEC 60617) selects the body; the

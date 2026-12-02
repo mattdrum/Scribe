@@ -1,5 +1,7 @@
 # SCRIBE: Symbolic Compact Radio Instruction-Based Exchange, core version 1 (draft)
 
+<!-- PROTOTYPE: the normative SCRIBE 1.0 draft is spec/scribe-1.0.md. This file is the source the draft is assembled from. -->
+
 **Status:** prototype draft, December 2026. This is an open, fully documented encoding,
 published so that any station can decode it, as required by FCC Part 97.113(a)(4), which
 prohibits messages "encoded for the purpose of obscuring their meaning". Compression

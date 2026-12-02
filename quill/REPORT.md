@@ -6,7 +6,7 @@ Naming: **SCRIBE** is the message format (formerly VR1). **QUILL-HF** is the HF 
 
 A feasibility and design study of a dedicated HF single-block mode and VHF/UHF variants.
 
-This is a feasibility and design study. Nothing here has been tested on the air. Code is in `/workspace/vecrad_modem`:
+This is a feasibility and design study. Nothing here has been tested on the air. Code is in `quill/`:
 * `capacity.py`: constrained-capacity limits.
 * `ldpc.py` and `sim.py`: LDPC codec and message-error simulation.
 * `hf_calc.py`: tables and plots.

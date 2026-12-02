@@ -1,0 +1,159 @@
+[
+  {
+    "name": "rect",
+    "note": "File magic, header, one filled rectangle.",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a0100014803201802b5cb440a00100111003402040a0817e4",
+    "asm": "; SCRIBE assembly (32 bytes)\n.scribe {'version': 1, 'caps': 0, 'libset': 1, 'form': 'file'}  ; caps: none\n.chunk H {'w': 32, 'h': 24, 'bg': 2}\n.chunk D {'pass_': 0}\nFILL 1\nSTROKE 0\nRECT (1, 2), 10, 8\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "D"
+    ]
+  },
+  {
+    "name": "nibble_polyline",
+    "note": "A short polyline. Deltas that fit in -8..7 are nibble-packed.",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a010001480328280219ff440c00120130000032091011101f9ca7",
+    "asm": "; SCRIBE assembly (34 bytes)\n.scribe {'version': 1, 'caps': 0, 'libset': 1, 'form': 'file'}  ; caps: none\n.chunk H {'w': 40, 'h': 40, 'bg': 2}\n.chunk D {'pass_': 0}\nWIDTH 1\nMOVE (0, 0)\nPOLYLINE [(1, 0), (2, 1), (3, 1), (4, 0)]\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "D"
+    ]
+  },
+  {
+    "name": "text",
+    "note": "One TEXT operator. The string uses whichever of raw UTF-8 and STX1 is shorter.",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a01010148035028026856441500140a6008281c4351204351204445204b344d4244c59c",
+    "asm": "; SCRIBE assembly (43 bytes)\n.scribe {'version': 1, 'caps': 1, 'libset': 1, 'form': 'file'}  ; caps: text\n.chunk H {'w': 80, 'h': 40, 'bg': 2}\n.chunk D {'pass_': 0}\nTSIZE 10\nTEXT (4, 20), 'CQ CQ DE K4MBD'\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "D"
+    ]
+  },
+  {
+    "name": "table",
+    "note": "A two-by-two table. Cell text is raw UTF-8, not STX1.",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a0101014803783c028886441d0010021408620404010202102828024102420a4b344d424408454d383651a8",
+    "asm": "; SCRIBE assembly (51 bytes)\n.scribe {'version': 1, 'caps': 1, 'libset': 1, 'form': 'file'}  ; caps: text\n.chunk H {'w': 120, 'h': 60, 'bg': 2}\n.chunk D {'pass_': 0}\nFILL 2\nTSIZE 8\nTABLE (2, 2), (1, [40, 40], 16, [['A', 'B'], ['K4MBD', 'EM86']])\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "D"
+    ]
+  },
+  {
+    "name": "grid_em86",
+    "note": "GRID record for Maidenhead EM86.",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a012001480328140259077204a2a642046ac2",
+    "asm": "; SCRIBE assembly (26 bytes)\n.scribe {'version': 1, 'caps': 32, 'libset': 1, 'form': 'file'}  ; caps: records\n.chunk H {'w': 40, 'h': 20, 'bg': 2}\n.chunk r {}\nGRID 8486, 4\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "r"
+    ]
+  },
+  {
+    "name": "chart_bar",
+    "note": "DATASET record and a bar CHART.",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a0121014803503c02a7e14408006508084628010197497212a7010401026e0a00060008020102730912f22405",
+    "asm": "; SCRIBE assembly (52 bytes)\n.scribe {'version': 1, 'caps': 33, 'libset': 1, 'form': 'file'}  ; caps: text records\n.chunk H {'w': 80, 'h': 60, 'bg': 2}\n.chunk D {'pass_': 0}\nCHART (4, 4), 70, 40, 1, 1\n.chunk r {}\nDATASET 1, [('TITLE', 'n'), ('YEXP', 0), ('X0', 0), ('DX', 1)], [('s', [1, 3, 2, 4])]\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "D",
+      "r"
+    ]
+  },
+  {
+    "name": "cw",
+    "note": "A one-letter CW clip in an ancillary u chunk.",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a010801480328140259077508940014bc0564024bc77c",
+    "asm": "; SCRIBE assembly (30 bytes)\n.scribe {'version': 1, 'caps': 8, 'libset': 1, 'form': 'file'}  ; caps: audio\n.chunk H {'w': 40, 'h': 20, 'bg': 2}\n.chunk u {}\nCW 0, 20, 700, 100, 'K'\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "u"
+    ]
+  },
+  {
+    "name": "schem_resistor",
+    "note": "One resistor as a SCHEM operator, no wires.",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a018020014804a001500213ff440f006a0c1010060009060100080808525376",
+    "asm": "; SCRIBE assembly (39 bytes)\n.scribe {'version': 1, 'caps': 4096, 'libset': 1, 'form': 'file'}  ; caps: schematic\n.chunk H {'w': 160, 'h': 80, 'bg': 2}\n.chunk D {'pass_': 0}\nSCHEM hex'101006000906010008080852'\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "D"
+    ]
+  },
+  {
+    "name": "waypoint",
+    "note": "One WPT record. No map frame, so nothing is drawn from it.",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a0120014803503c02a7e17213ab110100c4e5b903dfc2f107000b3d994e7e690c66",
+    "asm": "; SCRIBE assembly (41 bytes)\n.scribe {'version': 1, 'caps': 32, 'libset': 1, 'form': 'file'}  ; caps: records\n.chunk H {'w': 80, 'h': 60, 'bg': 2}\n.chunk r {}\nWPT 1, 3619170, -8270000, None, None, 0, 'Chuckey', ''\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "r"
+    ]
+  },
+  {
+    "name": "robust",
+    "note": "Per-chunk robust compression: raw or plain zstd, whichever is smaller.",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a01010148035028026856441500140a6008281c4351204351204445204b344d4244c59c",
+    "asm": "; SCRIBE assembly (43 bytes)\n.scribe {'version': 1, 'caps': 1, 'libset': 1, 'form': 'file'}  ; caps: text\n.chunk H {'w': 80, 'h': 40, 'bg': 2}\n.chunk D {'pass_': 0}\nTSIZE 10\nTEXT (4, 20), 'CQ CQ DE K4MBD'\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "D"
+    ]
+  },
+  {
+    "name": "qr_part_marker",
+    "note": "A q chunk (index 1 of 1). The core decoder skips it, so the assembly listing has no q line and will not reproduce the marker.",
+    "roundtrip": false,
+    "hex": "89534352420d0a1a0100014803201802b5cb440a00100111003402040a0817e4710401011234d568",
+    "asm": "; SCRIBE assembly (40 bytes)\n.scribe {'version': 1, 'caps': 0, 'libset': 1, 'form': 'file'}  ; caps: none\n.chunk H {'w': 32, 'h': 24, 'bg': 2}\n.chunk D {'pass_': 0}\nFILL 1\nSTROKE 0\nRECT (1, 2), 10, 8\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "D"
+    ]
+  },
+  {
+    "name": "bad_crc",
+    "note": "The drawing chunk's CRC does not match, so the decoder keeps the header chunk only.",
+    "roundtrip": false,
+    "hex": "89534352420d0a1a0100014803201802b5cb440a01100111003402040a0817e4",
+    "asm": "; SCRIBE assembly (32 bytes)\n.scribe {'version': 1, 'caps': 0, 'libset': 1, 'form': 'file'}  ; caps: none\n.chunk H {'w': 32, 'h': 24, 'bg': 2}\n",
+    "warnings": [],
+    "chunks": [
+      "H"
+    ]
+  },
+  {
+    "name": "signed",
+    "note": "Ed25519 over the stream prefix. Private key is the public demo key 00..1f. full_key=True.",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a0100014803201802b5cb440a00100111003402040a0817e4726aaa010a4b344d42442003a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b84067163075a9d4c43ac0cc9de78504df02b50d35df3e73662706850acae5b5964e11615aa302a62c3b275717a5602aa33b42bd175e7ed24fa5e464f84e66a614074ece",
+    "asm": "; SCRIBE assembly (142 bytes)\n.scribe {'version': 1, 'caps': 0, 'libset': 1, 'form': 'file'}  ; caps: none\n.chunk H {'w': 32, 'h': 24, 'bg': 2}\n.chunk D {'pass_': 0}\nFILL 1\nSTROKE 0\nRECT (1, 2), 10, 8\n.chunk r {}\nSIG 1, 'K4MBD', hex'03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8', hex'67163075a9d4c43ac0cc9de78504df02b50d35df3e73662706850acae5b5964e11615aa302a62c3b275717a5602aa33b42bd175e7ed24fa5e464f84e66a61407'\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "D",
+      "r"
+    ]
+  }
+]

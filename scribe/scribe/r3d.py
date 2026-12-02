@@ -100,6 +100,20 @@ class Scene:
             out += self.flatten(child, local.then(xf), paint or paint_ovr, anim, depth + 1)
         return out
 
+    def view_matrix(self, root_rot):
+        """model space -> view space (root rotation, then yaw/pitch); used to place annotations"""
+        yaw, pitch, _dist = self.camera
+        return mm(mm(rotm(pitch, 0, 0), rotm(0, -yaw, 0)), rotm(*root_rot))
+
+    def to_screen(self, M, p, cx, cy, scale):
+        """one model-space point -> (screen x, screen y, view depth) with the same projection as `project`"""
+        q = mv(M, p)
+        dist = self.camera[2]
+        if dist:
+            k = dist / max(dist + q[2], 1e-3)
+            return (cx + scale * q[0] * k, cy - scale * q[1] * k, q[2])
+        return (cx + scale * q[0], cy - scale * q[1], q[2])
+
     def project(self, gid, root_rot, anim, cx, cy, scale):
         """-> list of (kind, screen pts, paint, shade 0..1 or width, depth) sorted far to near"""
         prims = self.flatten(gid, Xf(rotm(*root_rot)), 0, anim)

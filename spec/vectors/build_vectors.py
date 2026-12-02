@@ -120,6 +120,36 @@ def _signed():
     return b"\x89SCRB\r\n\x1a" + signed
 
 
+def _dims_base():
+    from scribe import dims as D
+    b = Builder(120, 90, bg="white")
+    b.wire(1, [[(-100, 0, 0), (100, 0, 0)], [(0, 0, 0), (0, 0, 50)]], "black", 1)
+    b.place(2, 1)
+    b.camera(0, 90, 0)
+    b.draw3d(2, 60, 45, 0.25, shade=False)
+    b.style(stroke="black", tcolor="black", width=1)
+    return b, D
+
+
+def _dims_linear():
+    b, D = _dims_base()
+    b.dims(D.setup(D.MM, D.MM, 0, 0, freq_khz=145000),
+           D.lin((-100, 0, 0), (100, 0, 0), ("z", -30), tol=2),
+           D.chain("z", (0, 0, 0), [20, 30], "x", 60, overall=True),
+           D.lin((-100, 0, 0), (100, 0, 0), None, unit=D.LAM, prec=3))
+    return b.build()
+
+
+def _dims_all():
+    b, D = _dims_base()
+    b.dims(D.setup(D.MM, D.IN, 1),
+           D.radius((0, 0, 25), 10, "y", 45, diameter=True),
+           D.angle((0, 0, 0), (50, 0, 0), (35, 0, 35), 30),
+           D.note((100, 0, 0), 10, -10, "end"),
+           D.params([(1, 145000), (2, 50), (8, 0), ("Boom", "20 mm")], 2, 2, title="Antenna"))
+    return b.build()
+
+
 CASES = []
 
 
@@ -157,6 +187,13 @@ def build():
         roundtrip=False)
     add("bad_crc", _bad_crc(), "The drawing chunk's CRC does not match, so the decoder keeps the header chunk only.", roundtrip=False)
     add("signed", _signed(), "Ed25519 over the stream prefix. Private key is the public demo key 00..1f. full_key=True.", roundtrip=True)
+    add("dims_linear", _file(_dims_linear()),
+        "XOP 64 dimension annotations (capability bit 8192): a SETUP with the design frequency, a linear dimension with an "
+        "offset and a symmetric tolerance, a baseline chain with an overall dimension, and a length in wavelengths. "
+        "Expected labels: `200 +-2 mm` (U+00B1), `20 mm`, `30 mm`, `50 mm` (overall), `0.097 \u03bb`.")
+    add("dims_all", _file(_dims_all()),
+        "XOP 64: SETUP in inches, a diameter dimension, an angle, a leader note and a parameter table. "
+        "Expected labels: `\u2300 0.8 in`, `45\u00b0`, `end`.")
     return CASES
 
 

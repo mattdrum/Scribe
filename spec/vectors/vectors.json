@@ -155,5 +155,29 @@
       "D",
       "r"
     ]
+  },
+  {
+    "name": "dims_linear",
+    "note": "XOP 64 dimension annotations (capability bit 8192): a SETUP with the design frequency, a linear dimension with an offset and a symmetric tolerance, a baseline chain with an overall dimension, and a length in wavelengths. Expected labels: `200 +-2 mm` (U+00B1), `20 mm`, `30 mm`, `50 mm` (overall), `0.097 \u03bb`.",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a019040014803785a02290a445b00c301010202020cc701000090030000020c000000000064c4020100000000000080020000c60080040000c802785a04000e4027200000e8ec08b1c7010000900300003b040262c70100000878283c81c7010000900300000305031700",
+    "asm": "; SCRIBE assembly (114 bytes)\n.scribe {'version': 1, 'caps': 8208, 'libset': 1, 'form': 'file'}  ; caps: 3d dimensions\n.chunk H {'w': 120, 'h': 90, 'bg': 2}\n.chunk D {'pass_': 0}\nM3_WIRE 1, 1, 2, [[(-100, 0, 0), (100, 0, 0)], [(0, 0, 0), (0, 0, 50)]]\nM3_PLACE 2, 1, 0, 0, 0, 0, 0, 0, 256, 0, 0\nM3_CAMERA 0, 256, 0, 0\nM3_DRAW 2, (60, 45), 4, 0\nXOP 64, hex'200000e8ec08b1c7010000900300003b040262c70100000878283c81c701000090030000030503'  ; dims: SETUP; LIN (-100, 0, 0)->(100, 0, 0) off ('z', -30); CHAIN z x2 +overall; LIN (-100, 0, 0)->(100, 0, 0)\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "D"
+    ]
+  },
+  {
+    "name": "dims_all",
+    "note": "XOP 64: SETUP in inches, a diameter dimension, an angle, a leader note and a parameter table. Expected labels: `\u2300 0.8 in`, `45\u00b0`, `end`.",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a019040014803785a02290a447000c301010202020cc701000090030000020c000000000064c4020100000000000080020000c60080040000c802785a04000e403c001801330000320a20040000316400004600461e05c8010000141306656e64160b38f334f8c002020401e8ec080264080000073b25f20a3230206d6d14b6",
+    "asm": "; SCRIBE assembly (135 bytes)\n.scribe {'version': 1, 'caps': 8208, 'libset': 1, 'form': 'file'}  ; caps: 3d dimensions\n.chunk H {'w': 120, 'h': 90, 'bg': 2}\n.chunk D {'pass_': 0}\nM3_WIRE 1, 1, 2, [[(-100, 0, 0), (100, 0, 0)], [(0, 0, 0), (0, 0, 50)]]\nM3_PLACE 2, 1, 0, 0, 0, 0, 0, 0, 256, 0, 0\nM3_CAMERA 0, 256, 0, 0\nM3_DRAW 2, (60, 45), 4, 0\nXOP 64, hex'001801330000320a20040000316400004600461e05c8010000141306656e64160b38f334f8c002020401e8ec080264080000073b25f20a3230206d6d'  ; dims: SETUP; DIA r=10; ANG; NOTE; PARAM 4 rows\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "D"
+    ]
   }
 ]

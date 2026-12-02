@@ -59,6 +59,9 @@ def _comment(op):
     n = op[0]
     if n in ("COLOR",):
         return "  ; #%02x%02x%02x" % tuple(op[2:5])
+    if n == "XOP" and op[1] == 64:
+        from . import dims
+        return "  ; " + dims.describe(op[2])
     return ""
 
 

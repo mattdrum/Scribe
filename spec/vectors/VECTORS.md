@@ -290,3 +290,58 @@ a50d5f1ddc8664125531b84067163075a9d4c43ac0cc9de78504df02b50d35df
 7ed24fa5e464f84e66a614074ece
 ```
 
+## dims_linear
+
+XOP 64 dimension annotations (capability bit 8192): a SETUP with the design frequency, a linear dimension with an offset and a symmetric tolerance, a baseline chain with an overall dimension, and a length in wavelengths. Expected labels: `200 +-2 mm` (U+00B1), `20 mm`, `30 mm`, `50 mm` (overall), `0.097 λ`.
+
+Chunks after decode: H, D.
+
+```
+; SCRIBE assembly (114 bytes)
+.scribe {'version': 1, 'caps': 8208, 'libset': 1, 'form': 'file'}  ; caps: 3d dimensions
+.chunk H {'w': 120, 'h': 90, 'bg': 2}
+.chunk D {'pass_': 0}
+M3_WIRE 1, 1, 2, [[(-100, 0, 0), (100, 0, 0)], [(0, 0, 0), (0, 0, 50)]]
+M3_PLACE 2, 1, 0, 0, 0, 0, 0, 0, 256, 0, 0
+M3_CAMERA 0, 256, 0, 0
+M3_DRAW 2, (60, 45), 4, 0
+XOP 64, hex'200000e8ec08b1c7010000900300003b040262c70100000878283c81c701000090030000030503'  ; dims: SETUP; LIN (-100, 0, 0)->(100, 0, 0) off ('z', -30); CHAIN z x2 +overall; LIN (-100, 0, 0)->(100, 0, 0)
+```
+
+Hex (114 bytes):
+
+```
+89534352420d0a1a019040014803785a02290a445b00c301010202020cc70100
+0090030000020c000000000064c4020100000000000080020000c60080040000
+c802785a04000e4027200000e8ec08b1c7010000900300003b040262c7010000
+0878283c81c7010000900300000305031700
+```
+
+## dims_all
+
+XOP 64: SETUP in inches, a diameter dimension, an angle, a leader note and a parameter table. Expected labels: `⌀ 0.8 in`, `45°`, `end`.
+
+Chunks after decode: H, D.
+
+```
+; SCRIBE assembly (135 bytes)
+.scribe {'version': 1, 'caps': 8208, 'libset': 1, 'form': 'file'}  ; caps: 3d dimensions
+.chunk H {'w': 120, 'h': 90, 'bg': 2}
+.chunk D {'pass_': 0}
+M3_WIRE 1, 1, 2, [[(-100, 0, 0), (100, 0, 0)], [(0, 0, 0), (0, 0, 50)]]
+M3_PLACE 2, 1, 0, 0, 0, 0, 0, 0, 256, 0, 0
+M3_CAMERA 0, 256, 0, 0
+M3_DRAW 2, (60, 45), 4, 0
+XOP 64, hex'001801330000320a20040000316400004600461e05c8010000141306656e64160b38f334f8c002020401e8ec080264080000073b25f20a3230206d6d'  ; dims: SETUP; DIA r=10; ANG; NOTE; PARAM 4 rows
+```
+
+Hex (135 bytes):
+
+```
+89534352420d0a1a019040014803785a02290a447000c301010202020cc70100
+0090030000020c000000000064c4020100000000000080020000c60080040000
+c802785a04000e403c001801330000320a20040000316400004600461e05c801
+0000141306656e64160b38f334f8c002020401e8ec080264080000073b25f20a
+3230206d6d14b6
+```
+

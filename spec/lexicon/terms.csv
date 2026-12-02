@@ -1,0 +1,808 @@
+id,term,kind,meaning,slots,source
+0,CQ,abbr,General call to any station,,w5zpv
+1,DE,abbr,From (or “This is _______ ”),,w5zpv
+2,K,abbr,Go ahead,,w5zpv
+3,73,abbr,Best regards,,w5zpv
+4,TNX,abbr,Thanks,,w5zpv
+5,UR,abbr,Your,,w5zpv
+6,RST,abbr,,,common
+7,5NN,abbr,599 with cut numbers (N = 9),,common
+8,TU,abbr,Thank you.,,itu
+9,ES,abbr,and,,k4na
+10,QTH,q,My location is _________. What is your location?,,fsd218
+11,NAME,abbr,,,common
+12,OP,abbr,,,common
+13,FB,abbr,fine business,,k4na
+14,HR,abbr,here,,k4na
+15,BK,abbr,Break (or “Please allow me to break into this conversation”),,w5zpv
+16,KN,abbr,,,ac6v
+17,SK,abbr,Out (or end of communication and no more communications expected),,w5zpv
+18,AR,abbr,End of transmission,,w5zpv
+19,QSL,q,I am acknowledging receipt.,,fsd218
+20,AGN,abbr,again,,k4na
+21,PSE,abbr,please,,k4na
+22,HW,abbr,,,ac6v
+23,CPY,abbr,,,common
+24,RIG,abbr,"Ham equipment, normally the transmitter or transceiver",,w5zpv
+25,ANT,abbr,,,ac6v
+26,PWR,abbr,power,,k4na
+27,WX,abbr,Weather,,w5zpv
+28,GM,abbr,Good morning,,w5zpv
+29,GA,abbr,Go ahead,,w5zpv
+30,GE,abbr,,,ac6v
+31,GN,abbr,,,ac6v
+32,GL,abbr,,,common
+33,CUL,abbr,See you later,,w5zpv
+34,OM,abbr,Old man,,w5zpv
+35,YL,abbr,Your lady,,w5zpv
+36,XYL,abbr,Wife,,w5zpv
+37,88,abbr,Love and kisses,,w5zpv
+38,BT,abbr,"Separation between address and message text, and between message",,w5zpv
+39,QRZ?,q,You are being called by _________ (on ______kHz).,,fsd218
+40,QRZ,q,You are being called by _________ (on ______kHz).,,fsd218
+41,QSY,q,Change to transmission on another frequency (or on ______kHz). may seem awkward to English-speaking,,fsd218
+42,QRL?,q,I am busy (or I am busy with _________). Are you busy?,,fsd218
+43,QRL,q,I am busy (or I am busy with _________). Are you busy?,,fsd218
+44,QRM,q,Your transmission is being interfered with _________,,fsd218
+45,QRN,q,I am troubled by static _________. (1 to 5 as under QRM.),,fsd218
+46,QSB,q,Your signals are fading. Are my signals fading?,,fsd218
+47,QRP,q,Decrease power. Shall I decrease power?,,fsd218
+48,QRO,q,Increase power. Shall I increase power?,,fsd218
+49,QRT,q,Stop sending. Shall I stop sending?,,fsd218
+50,QRS,q,Send more slowly (_________wpm). Shall I send more slowly?,,fsd218
+51,QRQ,q,Send faster (_________wpm). Shall I send faster?,,fsd218
+52,QSO,q,I can communicate with _________ direct (or relay through ______).,,fsd218
+53,QRV,q,I am ready. Are you ready?,,fsd218
+54,QRX,q,I will call you again at ______hours (on ______kHz).,,fsd218
+55,DX,abbr,Distant or far-away station,,w5zpv
+56,CONDX,abbr,conditions,,k4na
+57,SIG,abbr,signal,,k4na
+58,RPT,abbr,report,,k4na
+59,FER,abbr,for,,k4na
+60,ABT,abbr,about,,k4na
+61,SRI,abbr,sorry,,k4na
+62,HPE,abbr,,,ac6v
+63,CU,abbr,,,ac6v
+64,de,abbr,From (or “This is _______ ”),,w5zpv
+65,es,abbr,and,,k4na
+66,tnx,abbr,Thanks,,w5zpv
+67,ur,abbr,Your,,w5zpv
+68,73 ES,abbr,,,w5zpv
+69,TEST,abbr,,,ac6v
+70,RR73,abbr,"roger, 73 (FT8 / FT4 final message)",,common
+71,RRR,abbr,,,itu
+72,R,abbr,Roger (or affirmative),,w5zpv
+73,QNI,q,Net stations report In.*.,,fsd218
+74,QNC,q,All net stations Copy. I have a message for all net stations.,,fsd218
+75,QND,q,Net is Directed (controlled by net control station).,,fsd218
+76,QNF,q,Net is Free (not controlled).,,fsd218
+77,QRU,q,I have nothing for you. Have you anything for me?,,fsd218
+78,QTC,q,I have ______messages for you (or for ______).,,fsd218
+79,NR,abbr,number,,k4na
+80,CK,abbr,,,fsd218
+81,ARL,abbr,,,fsd3
+82,ROUTINE,precedence,,,fsd3
+83,WELFARE,precedence,,,fsd3
+84,PRIORITY,precedence,,,fsd3
+85,EMERGENCY,precedence,,,fsd3
+86,QNA,q,Answer in prearranged order.,,fsd218
+87,QNA?,q,question: Answer in prearranged order.,,fsd218
+88,QNB,q,Act as relay Between _____ and _____,,fsd218
+89,QNB?,q,question: Act as relay Between _____ and _____,,fsd218
+90,QNC?,q,question: All net stations Copy. I have a message for all net stations.,,fsd218
+91,QND?,q,question: Net is Directed (controlled by net control station).,,fsd218
+92,QNE,q,Entire net stand by.,,fsd218
+93,QNE?,q,question: Entire net stand by.,,fsd218
+94,QNF?,q,question: Net is Free (not controlled).,,fsd218
+95,QNG,q,Take over as net control station.,,fsd218
+96,QNG?,q,question: Take over as net control station.,,fsd218
+97,QNH,q,Your net frequency is High.,,fsd218
+98,QNH?,q,question: Your net frequency is High.,,fsd218
+99,QNI?,q,question: Net stations report In.*.,,fsd218
+100,QNJ,q,Can you copy me?,,fsd218
+101,QNJ?,q,question: Can you copy me?,,fsd218
+102,QNK,q,Transmit message for _____ to _____,,fsd218
+103,QNK?,q,question: Transmit message for _____ to _____,,fsd218
+104,QNL,q,Your net frequency is Low.,,fsd218
+105,QNL?,q,question: Your net frequency is Low.,,fsd218
+106,QNM,q,You are QRMing the net. Stand by.,,fsd218
+107,QNM?,q,question: You are QRMing the net. Stand by.,,fsd218
+108,QNN,q,Net control station is _____,,fsd218
+109,QNN?,q,question: Net control station is _____,,fsd218
+110,QNO,q,Station is leaving the net.,,fsd218
+111,QNO?,q,question: Station is leaving the net.,,fsd218
+112,QNP,q,Unable to copy you. Unable to copy _____,,fsd218
+113,QNP?,q,question: Unable to copy you. Unable to copy _____,,fsd218
+114,QNQ,q,Move frequency to _____ and wait for _____ to finish handling traffic. Then send him traffic for,,fsd218
+115,QNQ?,q,question: Move frequency to _____ and wait for _____ to finish handling traffic. Then send him traffic for,,fsd218
+116,QNR,q,Answer _____ and Receive traffic.,,fsd218
+117,QNR?,q,question: Answer _____ and Receive traffic.,,fsd218
+118,QNS,q,Following Stations are in the net. *(Follow with list.),,fsd218
+119,QNS?,q,question: Following Stations are in the net. *(Follow with list.),,fsd218
+120,QNT,q,I request permission to leave the net for _____ minutes.,,fsd218
+121,QNT?,q,question: I request permission to leave the net for _____ minutes.,,fsd218
+122,QNU,q,The net has traffic for you. Stand by.,,fsd218
+123,QNU?,q,question: The net has traffic for you. Stand by.,,fsd218
+124,QNV,q,"Establish contact with _____ on this frequency. If successful, move to _____ and send him traffic",,fsd218
+125,QNV?,q,"question: Establish contact with _____ on this frequency. If successful, move to _____ and send him traffic",,fsd218
+126,QNW,q,How do I route messages for _____?,,fsd218
+127,QNW?,q,question: How do I route messages for _____?,,fsd218
+128,QNX,q,You are excused from the net.* Request to be excused from the net.,,fsd218
+129,QNX?,q,question: You are excused from the net.* Request to be excused from the net.,,fsd218
+130,QNY,q,Shift to another frequency (or to _____ kHz) to clear traffic with _____,,fsd218
+131,QNY?,q,question: Shift to another frequency (or to _____ kHz) to clear traffic with _____,,fsd218
+132,QNZ,q,Zero beat your signal with mine.,,fsd218
+133,QNZ?,q,question: Zero beat your signal with mine.,,fsd218
+134,QRA,q,What is the name of your station?,,fsd218
+135,QRA?,q,question: What is the name of your station?,,fsd218
+136,QRG,q,Your exact frequency (or that of ______) is _________kHz.,,fsd218
+137,QRG?,q,question: Your exact frequency (or that of ______) is _________kHz.,,fsd218
+138,QRH,q,Does my frequency vary?,,fsd218
+139,QRH?,q,question: Does my frequency vary?,,fsd218
+140,QRI,q,How is my tone? (1-3),,fsd218
+141,QRI?,q,question: How is my tone? (1-3),,fsd218
+142,QRK,q,What is my signal intelligibility? (1-5),,fsd218
+143,QRK?,q,question: What is my signal intelligibility? (1-5),,fsd218
+144,QRM?,q,question: Your transmission is being interfered with _________,,fsd218
+145,QRN?,q,question: I am troubled by static _________. (1 to 5 as under QRM.),,fsd218
+146,QRO?,q,question: Increase power. Shall I increase power?,,fsd218
+147,QRP?,q,question: Decrease power. Shall I decrease power?,,fsd218
+148,QRQ?,q,question: Send faster (_________wpm). Shall I send faster?,,fsd218
+149,QRS?,q,question: Send more slowly (_________wpm). Shall I send more slowly?,,fsd218
+150,QRT?,q,question: Stop sending. Shall I stop sending?,,fsd218
+151,QRU?,q,question: I have nothing for you. Have you anything for me?,,fsd218
+152,QRV?,q,question: I am ready. Are you ready?,,fsd218
+153,QRW,q,Shall I tell _____ you're calling him?,,fsd218
+154,QRW?,q,question: Shall I tell _____ you're calling him?,,fsd218
+155,QRX?,q,question: I will call you again at ______hours (on ______kHz).,,fsd218
+156,QSA,q,What is my signal strength? (1-5),,fsd218
+157,QSA?,q,question: What is my signal strength? (1-5),,fsd218
+158,QSB?,q,question: Your signals are fading. Are my signals fading?,,fsd218
+159,QSD,q,Is my keying defective?,,fsd218
+160,QSD?,q,question: Is my keying defective?,,fsd218
+161,QSG,q,Shall I send _____ messages at a time?,,fsd218
+162,QSG?,q,question: Shall I send _____ messages at a time?,,fsd218
+163,QSK,q,I can hear you between signals; break in on my transmission.,,fsd218
+164,QSK?,q,question: I can hear you between signals; break in on my transmission.,,fsd218
+165,QSL?,q,question: I am acknowledging receipt.,,fsd218
+166,QSM,q,Shall I repeat the last message sent?,,fsd218
+167,QSM?,q,question: Shall I repeat the last message sent?,,fsd218
+168,QSO?,q,question: I can communicate with _________ direct (or relay through ______).,,fsd218
+169,QSP,q,I will relay to ______. Will you relay to ______?,,fsd218
+170,QSP?,q,question: I will relay to ______. Will you relay to ______?,,fsd218
+171,QST,q,General call preceding a message addressed to all amateurs and ARRL members. emphasized. The pronunciations shown in,,arrlq
+172,QST?,q,question: General call preceding a message addressed to all amateurs and ARRL members. emphasized. The pronunciations shown in,,arrlq
+173,QSV,q,Shall I send a series of V's?,,fsd218
+174,QSV?,q,question: Shall I send a series of V's?,,fsd218
+175,QSW,q,Will you transmit on _____?,,fsd218
+176,QSW?,q,question: Will you transmit on _____?,,fsd218
+177,QSX,q,I am listening to ______ on ______kHz. Will you listen to ______on ______kHz? pronunciations given for “Oscar” and “Victor”,,fsd218
+178,QSX?,q,question: I am listening to ______ on ______kHz. Will you listen to ______on ______kHz? pronunciations given for “Oscar” and “Victor”,,fsd218
+179,QSY?,q,question: Change to transmission on another frequency (or on ______kHz). may seem awkward to English-speaking,,fsd218
+180,QSZ,q,"Shall I send each word/group more than once? (Answer, send twice or _____)",,fsd218
+181,QSZ?,q,"question: Shall I send each word/group more than once? (Answer, send twice or _____)",,fsd218
+182,QTA,q,Shall I cancel number _____?,,fsd218
+183,QTA?,q,question: Shall I cancel number _____?,,fsd218
+184,QTB,q,Do you agree with my word count? (Answer negative),,fsd218
+185,QTB?,q,question: Do you agree with my word count? (Answer negative),,fsd218
+186,QTC?,q,question: I have ______messages for you (or for ______).,,fsd218
+187,QTH?,q,question: My location is _________. What is your location?,,fsd218
+188,QTR,q,The time is _________. What is the correct time?,,fsd218
+189,QTR?,q,question: The time is _________. What is the correct time?,,fsd218
+190,QTV,q,Shall I stand guard for you _____?,,fsd218
+191,QTV?,q,question: Shall I stand guard for you _____?,,fsd218
+192,QTX,q,Will you keep your station open for further communication with me?,,fsd218
+193,QTX?,q,question: Will you keep your station open for further communication with me?,,fsd218
+194,QUA,q,Have you news of _____?,,fsd218
+195,QUA?,q,question: Have you news of _____?,,fsd218
+196,QOA,q-itu,,,itu
+197,QOA?,q-itu,,,itu
+198,QOB,q-itu,,,itu
+199,QOB?,q-itu,,,itu
+200,QOC,q-itu,,,itu
+201,QOC?,q-itu,,,itu
+202,QOD,q-itu,,,itu
+203,QOD?,q-itu,,,itu
+204,QOE,q-itu,,,itu
+205,QOE?,q-itu,,,itu
+206,QOF,q-itu,,,itu
+207,QOF?,q-itu,,,itu
+208,QOG,q-itu,,,itu
+209,QOG?,q-itu,,,itu
+210,QOH,q-itu,,,itu
+211,QOH?,q-itu,,,itu
+212,QOI,q-itu,,,itu
+213,QOI?,q-itu,,,itu
+214,QOJ,q-itu,,,itu
+215,QOJ?,q-itu,,,itu
+216,QOK,q-itu,,,itu
+217,QOK?,q-itu,,,itu
+218,QOL,q-itu,,,itu
+219,QOL?,q-itu,,,itu
+220,QOM,q-itu,,,itu
+221,QOM?,q-itu,,,itu
+222,QOO,q-itu,,,itu
+223,QOO?,q-itu,,,itu
+224,QOT,q-itu,,,itu
+225,QOT?,q-itu,,,itu
+226,QRB,q-itu,,,itu
+227,QRB?,q-itu,,,itu
+228,QRC,q-itu,,,itu
+229,QRC?,q-itu,,,itu
+230,QRD,q-itu,,,itu
+231,QRD?,q-itu,,,itu
+232,QRE,q-itu,,,itu
+233,QRE?,q-itu,,,itu
+234,QRF,q-itu,,,itu
+235,QRF?,q-itu,,,itu
+236,QRJ,q-itu,,,itu
+237,QRJ?,q-itu,,,itu
+238,QRR,q-itu,,,itu
+239,QRR?,q-itu,,,itu
+240,QRY,q-itu,,,itu
+241,QRY?,q-itu,,,itu
+242,QSC,q-itu,,,itu
+243,QSC?,q-itu,,,itu
+244,QSE,q-itu,,,itu
+245,QSE?,q-itu,,,itu
+246,QSF,q-itu,,,itu
+247,QSF?,q-itu,,,itu
+248,QSH,q-itu,,,itu
+249,QSH?,q-itu,,,itu
+250,QSI,q-itu,,,itu
+251,QSI?,q-itu,,,itu
+252,QSJ,q-itu,,,itu
+253,QSJ?,q-itu,,,itu
+254,QSN,q-itu,,,itu
+255,QSN?,q-itu,,,itu
+256,QSQ,q-itu,,,itu
+257,QSQ?,q-itu,,,itu
+258,QSR,q-itu,,,itu
+259,QSR?,q-itu,,,itu
+260,QSS,q-itu,,,itu
+261,QSS?,q-itu,,,itu
+262,QSU,q-itu,,,itu
+263,QSU?,q-itu,,,itu
+264,QTD,q-itu,,,itu
+265,QTD?,q-itu,,,itu
+266,QTE,q-itu,,,itu
+267,QTE?,q-itu,,,itu
+268,QTF,q-itu,,,itu
+269,QTF?,q-itu,,,itu
+270,QTG,q-itu,,,itu
+271,QTG?,q-itu,,,itu
+272,QTI,q-itu,,,itu
+273,QTI?,q-itu,,,itu
+274,QTJ,q-itu,,,itu
+275,QTJ?,q-itu,,,itu
+276,QTK,q-itu,,,itu
+277,QTK?,q-itu,,,itu
+278,QTL,q-itu,,,itu
+279,QTL?,q-itu,,,itu
+280,QTM,q-itu,,,itu
+281,QTM?,q-itu,,,itu
+282,QTN,q-itu,,,itu
+283,QTN?,q-itu,,,itu
+284,QTO,q-itu,,,itu
+285,QTO?,q-itu,,,itu
+286,QTP,q-itu,,,itu
+287,QTP?,q-itu,,,itu
+288,QTQ,q-itu,,,itu
+289,QTQ?,q-itu,,,itu
+290,QTS,q-itu,,,itu
+291,QTS?,q-itu,,,itu
+292,QTT,q-itu,,,itu
+293,QTT?,q-itu,,,itu
+294,QTU,q-itu,,,itu
+295,QTU?,q-itu,,,itu
+296,QTW,q-itu,,,itu
+297,QTW?,q-itu,,,itu
+298,QTY,q-itu,,,itu
+299,QTY?,q-itu,,,itu
+300,QTZ,q-itu,,,itu
+301,QTZ?,q-itu,,,itu
+302,QUB,q-itu,,,itu
+303,QUB?,q-itu,,,itu
+304,QUC,q-itu,,,itu
+305,QUC?,q-itu,,,itu
+306,QUD,q-itu,,,itu
+307,QUD?,q-itu,,,itu
+308,QUE,q-itu,,,itu
+309,QUE?,q-itu,,,itu
+310,QUF,q-itu,,,itu
+311,QUF?,q-itu,,,itu
+312,QUH,q-itu,,,itu
+313,QUH?,q-itu,,,itu
+314,QUM,q-itu,,,itu
+315,QUM?,q-itu,,,itu
+316,QUN,q-itu,,,itu
+317,QUN?,q-itu,,,itu
+318,QUO,q-itu,,,itu
+319,QUO?,q-itu,,,itu
+320,QUP,q-itu,,,itu
+321,QUP?,q-itu,,,itu
+322,QUR,q-itu,,,itu
+323,QUR?,q-itu,,,itu
+324,QUS,q-itu,,,itu
+325,QUS?,q-itu,,,itu
+326,QUT,q-itu,,,itu
+327,QUT?,q-itu,,,itu
+328,QUU,q-itu,,,itu
+329,QUU?,q-itu,,,itu
+330,QUW,q-itu,,,itu
+331,QUW?,q-itu,,,itu
+332,QUX,q-itu,,,itu
+333,QUX?,q-itu,,,itu
+334,QUY,q-itu,,,itu
+335,QUY?,q-itu,,,itu
+336,QUZ,q-itu,,,itu
+337,QUZ?,q-itu,,,itu
+338,HXA,hx,(Followed by number) Collect landline delivery authorized by addressee within....miles. (If no,,fsd218
+339,HXB,hx,(Followed by number) Cancel message if not delivered within....hours of filing time; service,,fsd218
+340,HXC,hx,Report date and time of delivery (TOD) to originating station.,,fsd218
+341,HXD,hx,"Report to originating station the identity of station from which received, plus date and time. Report",,fsd218
+342,HXE,hx,"Delivering station get reply from addresses, originate message back.",,fsd218
+343,HXF,hx,(Followed by number) Hold delivery until....(date).,,fsd218
+344,HXG,hx,"Delivery by mail or landline toll call not required. If toll or other expense involved, cancel message",,fsd218
+345,AA,abbr-itu,All after … (used after a question mark in radiotelegraphy or after RQ,,itu
+346,AB,abbr-itu,All before … (used after a question mark in radiotelegraphy or after RQ,,itu
+347,ADS,abbr-itu,Address (used after a question mark in radiotelegraphy or after RQ in,,itu
+348,AS,abbr-itu,Waiting period.,,itu
+349,BN,abbr-itu,All between … and … (used after a question mark in radiotelegraphy or,,itu
+350,BQ,abbr-itu,A reply to an RQ.,,itu
+351,CFM,abbr-itu,Confirm (or I confirm).,,itu
+352,CL,abbr-itu,I am closing my station.,,itu
+353,COL,abbr-itu,Collate (or I collate).,,itu
+354,TION,abbr-itu,"in radiotelephony, spoken as KOR-REK-SHUN).",,itu
+355,CP,abbr-itu,General call to two or more specified stations (see Recommendation,,itu
+356,CS,abbr-itu,Call sign (used to request a call sign).,,itu
+357,DF,abbr-itu,"Your bearing at … hours was … degrees, in the doubtful sector of this",,itu
+358,DO,abbr-itu,Bearing doubtful. Ask for another bearing later (or at … hours).,,itu
+359,DSC,abbr-itu,Digital selective calling.,,itu
+360,ETA,abbr-itu,Estimated time of arrival.,,itu
+361,KA,abbr-itu,Starting signal.,,itu
+362,KTS,abbr-itu,Nautical miles per hour (knots).,,itu
+363,MIN,abbr-itu,Minute (or Minutes).,,itu
+364,MSG,abbr-itu,Prefix indicating a message to or from the master of a ship concerning its,,itu
+365,MSI,abbr-itu,Maritime safety information.,,itu
+366,NBDP,abbr-itu,Narrow-band direct-printing telegraphy.,,itu
+367,NIL,abbr-itu,I have nothing to send to you.,,itu
+368,NO,abbr-itu,No (negative).,,itu
+369,NW,abbr-itu,Now.,,itu
+370,NX,abbr-itu,Notice to Mariners (or Notice to Mariners follows).,,itu
+371,OK,abbr-itu,We agree (or It is correct).,,itu
+372,OL,abbr-itu,Ocean letter.,,itu
+373,PBL,abbr-itu,Preamble (used after a question mark in radiotelegraphy or after RQ in,,itu
+374,RCC,abbr-itu,Rescue coordination centre.,,itu
+375,REF,abbr-itu,Reference to … (or Refer to …).,,itu
+376,RQ,abbr-itu,Indication of a request.,,itu
+377,SAR,abbr-itu,Search and Rescue.,,itu
+378,SLT,abbr-itu,Radiomaritime Letter.,,itu
+379,SVC,abbr-itu,Prefix indicating a service telegram.,,itu
+380,SYS,abbr-itu,Refer to your service telegram.,,itu
+381,TFC,abbr-itu,Traffic.,,itu
+382,TR,abbr-itu,Used by a land station to request the position and next port of call of a,,itu
+383,TXT,abbr-itu,Text (used after a question mark in radiotelegraphy or after RQ in,,itu
+384,VA,abbr-itu,End of work.,,itu
+385,WA,abbr-itu,Word after … (used after a question mark in radiotelegraphy or after,,itu
+386,WB,abbr-itu,Word before … (used after a question mark in radiotelegraphy or after,,itu
+387,WD,abbr-itu,Word(s) or Group(s).,,itu
+388,XQ,abbr-itu,Prefix used to indicate the transmission of a service note.,,itu
+389,YZ,abbr-itu,The words which follow are in plain language.,,itu
+390,V,abbr,Test (on-the-air test signal) Normally a series of Vs followed by the,,w5zpv
+391,RX,abbr,receive,,k4na
+392,BTR,abbr,better,,k4na
+393,TT,abbr,that,,k4na
+394,GG,abbr,going,,k4na
+395,URS,abbr,yours,,k4na
+396,GUD,abbr,good,,k4na
+397,WID,abbr,with,,k4na
+398,WKD,abbr,worked,,k4na
+399,HV,abbr,have,,k4na
+400,WUD,abbr,would,,k4na
+401,LID,abbr,poor operator,,k4na
+402,XCVR,abbr,transceiver,,k4na
+403,HH,prosign,,,w5zpv
+404,SOS,prosign,,,w5zpv
+405,Alfa,phonetic,letter A,,arrlq
+406,ALFA,phonetic,letter A,,arrlq
+407,Bravo,phonetic,letter B,,arrlq
+408,BRAVO,phonetic,letter B,,arrlq
+409,Charlie,phonetic,letter C,,arrlq
+410,CHARLIE,phonetic,letter C,,arrlq
+411,Delta,phonetic,letter D,,arrlq
+412,DELTA,phonetic,letter D,,arrlq
+413,Echo,phonetic,letter E,,arrlq
+414,ECHO,phonetic,letter E,,arrlq
+415,Foxtrot,phonetic,letter F,,arrlq
+416,FOXTROT,phonetic,letter F,,arrlq
+417,Golf,phonetic,letter G,,arrlq
+418,GOLF,phonetic,letter G,,arrlq
+419,Hotel,phonetic,letter H,,arrlq
+420,HOTEL,phonetic,letter H,,arrlq
+421,India,phonetic,letter I,,arrlq
+422,INDIA,phonetic,letter I,,arrlq
+423,Juliet,phonetic,letter J,,arrlq
+424,JULIET,phonetic,letter J,,arrlq
+425,Kilo,phonetic,letter K,,arrlq
+426,KILO,phonetic,letter K,,arrlq
+427,Lima,phonetic,letter L,,arrlq
+428,LIMA,phonetic,letter L,,arrlq
+429,Mike,phonetic,letter M,,arrlq
+430,MIKE,phonetic,letter M,,arrlq
+431,November,phonetic,letter N,,arrlq
+432,NOVEMBER,phonetic,letter N,,arrlq
+433,Oscar,phonetic,letter O,,arrlq
+434,OSCAR,phonetic,letter O,,arrlq
+435,Papa,phonetic,letter P,,arrlq
+436,PAPA,phonetic,letter P,,arrlq
+437,Quebec,phonetic,letter Q,,arrlq
+438,QUEBEC,phonetic,letter Q,,arrlq
+439,Romeo,phonetic,letter R,,arrlq
+440,ROMEO,phonetic,letter R,,arrlq
+441,Sierra,phonetic,letter S,,arrlq
+442,SIERRA,phonetic,letter S,,arrlq
+443,Tango,phonetic,letter T,,arrlq
+444,TANGO,phonetic,letter T,,arrlq
+445,Uniform,phonetic,letter U,,arrlq
+446,UNIFORM,phonetic,letter U,,arrlq
+447,Victor,phonetic,letter V,,arrlq
+448,VICTOR,phonetic,letter V,,arrlq
+449,Whiskey,phonetic,letter W,,arrlq
+450,WHISKEY,phonetic,letter W,,arrlq
+451,Yankee,phonetic,letter Y,,arrlq
+452,YANKEE,phonetic,letter Y,,arrlq
+453,Zulu,phonetic,letter Z,,arrlq
+454,ZULU,phonetic,letter Z,,arrlq
+455,ARL ONE,arl,Everyone safe here. Please don't worry.,,fsd3
+456,ARL TWO,arl,Coming home as soon as possible.,,fsd3
+457,ARL THREE,arl,Am in _____ hospital. Receiving excellent care and recovering fine.,,fsd3
+458,ARL FOUR,arl,Only slight property damage here. Do not be concerned about disaster reports.,,fsd3
+459,ARL FIVE,arl,Am moving to new location. Send no further mail or communication. Will inform you,,fsd3
+460,ARL SIX,arl,Will contact you as soon as possible.,,fsd3
+461,ARL SEVEN,arl,Please reply by Amateur Radio through the amateur delivering this message. This is a,,fsd3
+462,ARL EIGHT,arl,Need additional _____ mobile or portable equipment for immediate emergency use.,,fsd3
+463,ARL NINE,arl,Additional _____ radio operators needed to assist with emergency at this location.,,fsd3
+464,ARL TEN,arl,"Please contact _____. Advise to standby and provide further emergency information,",,fsd3
+465,ARL ELEVEN,arl,Establish Amateur Radio emergency communications with _____ on _____ MHz.,,fsd3
+466,ARL TWELVE,arl,Anxious to hear from you. No word in some time. Please contact me as soon as,,fsd3
+467,ARL THIRTEEN,arl,Medical emergency situation exits here.,,fsd3
+468,ARL FOURTEEN,arl,Situation here becoming critical. Losses and damage from ____ increasing.,,fsd3
+469,ARL FIFTEEN,arl,Please advise your condition and what help is needed.,,fsd3
+470,ARL SIXTEEN,arl,Property damage very severe in this area.,,fsd3
+471,ARL SEVENTEEN,arl,REACT communications services also available. Establish REACT communication,,fsd3
+472,ARL EIGHTEEN,arl,Please contact me as soon as possible at _____.,,fsd3
+473,ARL TWENTY,arl,Temporarily stranded. Will need some assistance. Please contact me at _____.,,fsd3
+474,ARL TWENTY ONE,arl,Search and Rescue assistance is needed by local authorities here. Advise availability.,,fsd3
+475,ARL TWENTY TWO,arl,Need accurate information on the extent and type of conditions now existing at your,,fsd3
+476,ARL TWENTY FIVE,arl,Furnish as soon as possible the weather conditions at your location.,,fsd3
+477,ARL TWENTY SIX,arl,Help and care for evacuation of sick and injured from this location needed at once.,,fsd3
+478,ARL FORTY SIX,arl,Greetings on your birthday and best wishes for many more to come.,,fsd3
+479,ARL FORTY SEVEN,arl,Reference your message number _____ to _____ delivered on _____ at _____ UTC.,,fsd3
+480,ARL FIFTY,arl,Greetings by Amateur Radio.,,fsd3
+481,ARL FIFTY ONE,arl,Greetings by Amateur Radio. This message is sent as a free public service by ham,,fsd3
+482,ARL FIFTY TWO,arl,Really enjoyed being with you. Looking forward to getting together again.,,fsd3
+483,ARL FIFTY THREE,arl,Received your _____. It’s appreciated; many thanks.,,fsd3
+484,ARL FIFTY FOUR,arl,Many thanks for your good wishes.,,fsd3
+485,ARL FIFTY FIVE,arl,Good news is always welcome. Very delighted to hear about yours.,,fsd3
+486,ARL FIFTY SIX,arl,"Congratulations on your _____, a most worthy and deserved achievement.",,fsd3
+487,ARL FIFTY SEVEN,arl,Wish we could be together.,,fsd3
+488,ARL FIFTY EIGHT,arl,Have a wonderful time. Let us know when you return.,,fsd3
+489,ARL FIFTY NINE,arl,Congratulations on the new arrival. Hope mother and child are well.,,fsd3
+490,ARL SIXTY,arl,Wishing you the best of everything on _____.,,fsd3
+491,ARL SIXTY ONE,arl,Wishing you a very Merry Christmas and a Happy New Year.,,fsd3
+492,ARL SIXTY TWO,arl,Greetings and best wishes to you for a pleasant _____ holiday season.,,fsd3
+493,ARL SIXTY THREE,arl,"Victory or defeat, our best wishes are with you. Hope you win.",,fsd3
+494,ARL SIXTY FIVE,arl,Arriving _____ on _____. Please arrange to meet me there.,,fsd3
+495,ARL SIXTY SIX,arl,DX QSLs are on hand for you at the _____ QSL Bureau. Send _____ self addressed,,fsd3
+496,ARL SIXTY SEVEN,arl,Your message number _____ undeliverable because of _____. Please advise.,,fsd3
+497,ARL SIXTY EIGHT,arl,Sorry to hear you are ill. Best wishes for a speedy recovery.,,fsd3
+498,ARL SIXTY NINE,arl,Welcome to the _____. We are glad to have you with us and hope you will enjoy the,,fsd3
+499,NET CONTROL,net,,,common
+500,NET CONTROL STATION,net,,,common
+501,NO TRAFFIC,net,,,fsd218
+502,WITH TRAFFIC,net,,,common
+503,SHORT TIME,net,,,common
+504,CHECK IN,net,,,common
+505,CHECKING IN,net,,,common
+506,RECHECKS,net,,,common
+507,SECURE THE NET,net,,,common
+508,THIS IS,net,,,common
+509,FOR THE NET,net,,,common
+510,LISTINGS,net,,,common
+511,Net control,net,,,common
+512,No traffic,net,,,common
+513,This is,net,,,common
+514,CT,section,Connecticut,,sections
+515,EMA,section,Eastern Massachusetts,,sections
+516,ME,section,Maine,,sections
+517,NH,section,New Hampshire,,sections
+518,RI,section,Rhode Island,,sections
+519,VT,section,Vermont,,sections
+520,WMA,section,Western Massachusetts,,sections
+521,ENY,section,Eastern New York,,sections
+522,NLI,section,New York City - Long Island,,sections
+523,NNJ,section,Northern New Jersey,,sections
+524,NNY,section,Northern New York,,sections
+525,SNJ,section,Southern New Jersey,,sections
+526,WNY,section,Western New York,,sections
+527,EPA,section,Eastern Pennsylvania,,sections
+528,MDC,section,Maryland-DC,,sections
+529,WPA,section,Western Pennsylvania,,sections
+530,AL,section,Alabama,,sections
+531,KY,section,Kentucky,,sections
+532,NC,section,North Carolina,,sections
+533,NFL,section,Northern Florida,,sections
+534,SC,section,South Carolina,,sections
+535,SFL,section,Southern Florida,,sections
+536,WCF,section,West Central Florida,,sections
+537,TN,section,Tennessee,,sections
+538,PR,section,Puerto Rico,,sections
+539,VI,section,Virgin Islands,,sections
+540,LA,section,Louisiana,,sections
+541,MS,section,Mississippi,,sections
+542,NM,section,New Mexico,,sections
+543,NTX,section,North Texas,,sections
+544,STX,section,South Texas,,sections
+545,WTX,section,West Texas,,sections
+546,EB,section,East Bay,,sections
+547,LAX,section,Los Angeles,,sections
+548,ORG,section,Orange,,sections
+549,SB,section,Santa Barbara,,sections
+550,SCV,section,Santa Clara Valley,,sections
+551,SDG,section,San Diego,,sections
+552,SF,section,San Francisco,,sections
+553,SJV,section,San Joaquin Valley,,sections
+554,SV,section,Sacramento Valley,,sections
+555,PAC,section,Pacific,,sections
+556,AZ,section,Arizona,,sections
+557,EWA,section,Eastern Washington,,sections
+558,ID,section,Idaho,,sections
+559,MT,section,Montana,,sections
+560,NV,section,Nevada,,sections
+561,OR,section,Oregon,,sections
+562,UT,section,Utah,,sections
+563,WWA,section,Western Washington,,sections
+564,WY,section,Wyoming,,sections
+565,AK,section,Alaska,,sections
+566,MI,section,Michigan,,sections
+567,OH,section,Ohio,,sections
+568,WV,section,West Virginia,,sections
+569,IL,section,Illinois,,sections
+570,IN,section,Indiana,,sections
+571,WI,section,Wisconsin,,sections
+572,CO,section,Colorado,,sections
+573,IA,section,Iowa,,sections
+574,KS,section,Kansas,,sections
+575,MN,section,Minnesota,,sections
+576,MO,section,Missouri,,sections
+577,NE,section,Nebraska,,sections
+578,ND,section,North Dakota,,sections
+579,SD,section,South Dakota,,sections
+580,NL,section,Newfoundland/Labrador,,sections
+581,NB,section,New Brunswick,,sections
+582,NS,section,Nova Scotia,,sections
+583,PE,section,Prince Edward Island,,sections
+584,QC,section,Quebec,,sections
+585,ONE,section,Ontario East,,sections
+586,ONN,section,Ontario North,,sections
+587,ONS,section,Ontario South,,sections
+588,GH,section,Golden Horseshoe (formerly GTA),,sections
+589,MB,section,Manitoba,,sections
+590,BC,section,British Columbia,,sections
+591,TER,section,Territories,,sections
+592,CA,state,,,usps
+593,DC,state,,,usps
+594,FL,state,,,usps
+595,HI,state,,,usps
+596,MD,state,,,usps
+597,MA,state,,,usps
+598,NJ,state,,,usps
+599,NY,state,,,usps
+600,PA,state,,,usps
+601,TX,state,,,usps
+602,GU,state,,,usps
+603,MP,state,,,usps
+604,NT,province,,,canadapost
+605,NU,province,,,canadapost
+606,ON,province,,,canadapost
+607,YT,province,,,canadapost
+608,2200m,band,,,fcc97
+609,2200M,band,,,fcc97
+610,630m,band,,,fcc97
+611,630M,band,,,fcc97
+612,160m,band,,,fcc97
+613,160M,band,,,fcc97
+614,80m,band,,,fcc97
+615,80M,band,,,fcc97
+616,60m,band,,,fcc97
+617,60M,band,,,fcc97
+618,40m,band,,,fcc97
+619,40M,band,,,fcc97
+620,30m,band,,,fcc97
+621,30M,band,,,fcc97
+622,20m,band,,,fcc97
+623,20M,band,,,fcc97
+624,17m,band,,,fcc97
+625,17M,band,,,fcc97
+626,15m,band,,,fcc97
+627,15M,band,,,fcc97
+628,12m,band,,,fcc97
+629,12M,band,,,fcc97
+630,10m,band,,,fcc97
+631,10M,band,,,fcc97
+632,6m,band,,,fcc97
+633,6M,band,,,fcc97
+634,2m,band,,,fcc97
+635,2M,band,,,fcc97
+636,1.25m,band,,,fcc97
+637,1.25M,band,,,fcc97
+638,70cm,band,,,fcc97
+639,70CM,band,,,fcc97
+640,33cm,band,,,fcc97
+641,33CM,band,,,fcc97
+642,23cm,band,,,fcc97
+643,23CM,band,,,fcc97
+644,13cm,band,,,fcc97
+645,13CM,band,,,fcc97
+646,CW,mode,,,modes
+647,SSB,mode,,,modes
+648,AM,mode,,,modes
+649,FM,mode,,,modes
+650,FT8,mode,,,modes
+651,FT4,mode,,,modes
+652,JT65,mode,,,modes
+653,JT9,mode,,,modes
+654,WSPR,mode,,,modes
+655,FST4,mode,,,modes
+656,Q65,mode,,,modes
+657,MSK144,mode,,,modes
+658,JS8,mode,,,modes
+659,PSK31,mode,,,modes
+660,PSK63,mode,,,modes
+661,PSK125,mode,,,modes
+662,RTTY,mode,,,modes
+663,OLIVIA,mode,,,modes
+664,MFSK16,mode,,,modes
+665,CONTESTIA,mode,,,modes
+666,DOMINOEX,mode,,,modes
+667,THOR,mode,,,modes
+668,FSQ,mode,,,modes
+669,HELLSCHREIBER,mode,,,modes
+670,SSTV,mode,,,modes
+671,FREEDV,mode,,,modes
+672,VARA,mode,,,modes
+673,ARDOP,mode,,,modes
+674,PACTOR,mode,,,modes
+675,WINLINK,mode,,,modes
+676,PACKET,mode,,,modes
+677,APRS,mode,,,modes
+678,LORA,mode,,,modes
+679,MESHTASTIC,mode,,,modes
+680,MESHCORE,mode,,,modes
+681,D-STAR,mode,,,modes
+682,DMR,mode,,,modes
+683,P25,mode,,,modes
+684,NXDN,mode,,,modes
+685,M17,mode,,,modes
+686,SCRIBE,mode,,,modes
+687,USB,mode,,,modes
+688,LSB,mode,,,modes
+689,DIGI,mode,,,modes
+690,PKT,mode,,,modes
+691,C4FM,mode,,,modes
+692,FUSION,mode,,,modes
+693,Merry Christmas,greeting,,,common
+694,Happy New Year,greeting,,year,common
+695,Happy Holidays,greeting,,,common
+696,Happy holidays,greeting,,,common
+697,Happy Birthday,greeting,,,common
+698,Happy birthday,greeting,,,common
+699,Congratulations,greeting,,,common
+700,Get well soon,greeting,,,common
+701,Condolences,greeting,,,common
+702,Best wishes,greeting,,,common
+703,Season's Greetings,greeting,,,common
+704,Season's greetings,greeting,,,common
+705,Happy Thanksgiving,greeting,,,common
+706,Happy Easter,greeting,,,common
+707,Happy Hanukkah,greeting,,,common
+708,Happy Diwali,greeting,,,common
+709,Eid Mubarak,greeting,,,common
+710,Happy Lunar New Year,greeting,,,common
+711,Happy Independence Day,greeting,,,common
+712,Happy Mother's Day,greeting,,,common
+713,Happy Father's Day,greeting,,,common
+714,Happy Anniversary,greeting,,,common
+715,With sympathy,greeting,,,common
+716,MERRY CHRISTMAS,greeting,,,common
+717,HAPPY NEW YEAR,greeting,,,common
+718,HAPPY HOLIDAYS,greeting,,,common
+719,HAPPY BIRTHDAY,greeting,,,common
+720,CONGRATULATIONS,greeting,,,common
+721,GET WELL SOON,greeting,,,common
+722,BEST WISHES,greeting,,,common
+723,SEASONS GREETINGS,greeting,,,common
+724,MERRY XMAS,greeting,,,common
+725,HNY,greeting,,,common
+726,73 and Merry Christmas,greeting,,,common
+727,73 and Happy New Year,greeting,,,common
+728,73 ES MERRY XMAS,greeting,,,common
+729,73 ES HNY,greeting,,,common
+730,73 ES MERRY CHRISTMAS,greeting,,,common
+731,73 ES HAPPY NEW YEAR,greeting,,,common
+732,Happy New Year de,greeting,,call,common
+733,Merry Christmas de,greeting,,call,common
+734,HAPPY NEW YEAR DE,greeting,,call,common
+735,MERRY CHRISTMAS DE,greeting,,call,common
+736,"Happy Birthday,",greeting,,name,common
+737,Season's Greetings from,greeting,,name|call,common
+738,Best wishes for,greeting,,year,common
+739,Greetings from,greeting,,name|call,common
+740,New Year's Day,holiday,,,opm
+741,Martin Luther King Jr. Day,holiday,,,opm
+742,Washington's Birthday,holiday,,,opm
+743,Presidents Day,holiday,,,common
+744,Memorial Day,holiday,,,opm
+745,Juneteenth,holiday,,,opm
+746,Independence Day,holiday,,,opm
+747,Labor Day,holiday,,,opm
+748,Columbus Day,holiday,,,opm
+749,Veterans Day,holiday,,,opm
+750,Thanksgiving,holiday,,,common
+751,Thanksgiving Day,holiday,,,opm
+752,Christmas,holiday,,,common
+753,Christmas Day,holiday,,,opm
+754,Christmas Eve,holiday,,,common
+755,New Year's Eve,holiday,,,common
+756,Easter,holiday,,,common
+757,Good Friday,holiday,,,common
+758,Eid al-Fitr,holiday,,,common
+759,Eid al-Adha,holiday,,,common
+760,Diwali,holiday,,,common
+761,Hanukkah,holiday,,,common
+762,Chanukah,holiday,,,common
+763,Lunar New Year,holiday,,,common
+764,Chinese New Year,holiday,,,common
+765,Ramadan,holiday,,,common
+766,Passover,holiday,,,common
+767,Rosh Hashanah,holiday,,,common
+768,Yom Kippur,holiday,,,common
+769,Holi,holiday,,,common
+770,Vesak,holiday,,,common
+771,Canada Day,holiday,,,common
+772,Boxing Day,holiday,,,common
+773,Halloween,holiday,,,common
+774,Valentine's Day,holiday,,,common
+775,Mother's Day,holiday,,,common
+776,Father's Day,holiday,,,common
+777,Field Day,holiday,,,common
+778,POTA,place-word,,,common
+779,SOTA,place-word,,,common
+780,WWFF,place-word,,,common
+781,IOTA,place-word,,,common
+782,P2P,place-word,,,common
+783,State Park,place-word,,,common
+784,National Park,place-word,,,common
+785,National Forest,place-word,,,common
+786,State Forest,place-word,,,common
+787,National Wildlife Refuge,place-word,,,common
+788,Wildlife Refuge,place-word,,,common
+789,Wildlife Management Area,place-word,,,common
+790,Recreation Area,place-word,,,common
+791,National Historic Site,place-word,,,common
+792,State Historic Site,place-word,,,common
+793,Historic Site,place-word,,,common
+794,National Monument,place-word,,,common
+795,National Recreation Area,place-word,,,common
+796,Wilderness,place-word,,,common
+797,Conservation Area,place-word,,,common
+798,Nature Preserve,place-word,,,common
+799,Provincial Park,place-word,,,common
+800,Regional Park,place-word,,,common
+801,County Park,place-word,,,common
+802,Trail,place-word,,,common
+803,National Scenic Trail,place-word,,,common
+804,Lake,place-word,,,common
+805,River,place-word,,,common
+806,Mountain,place-word,,,common

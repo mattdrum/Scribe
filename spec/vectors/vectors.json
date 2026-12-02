@@ -292,5 +292,17 @@
       "D",
       "x"
     ]
+  },
+  {
+    "name": "lexicon_text",
+    "note": "Lexicon-coded text (SPEC section 30): an ignorable x chunk with ext id 66 holding term, name and park-reference segments in a box. Expected text: `CQ POTA DE K4MBD US-2942 73 John Smith`. Lexicon v1 indexes are wire codes.",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a0100014804a0012802920f781d42010104049801200801d5300d000c204b344d4244179409fe161d0e3e82d2",
+    "asm": "; SCRIBE assembly (52 bytes)\n.scribe {'version': 1, 'caps': 0, 'libset': 1, 'form': 'file'}  ; caps: none\n.chunk H {'w': 160, 'h': 40, 'bg': 2}\n.chunk x {'ext_id': 66, 'data': hex'010104049801200801d5300d000c204b344d4244179409fe161d0e3e'}\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "x"
+    ]
   }
 ]

@@ -603,3 +603,34 @@ def from_binary(b: bytes) -> dict:
             ents.append(e)
         out["categories"][cn] = ents
     return out
+
+
+# ------------------------------------------------------------------ suggest-or-replace (shared policy, matcher.py)
+def _item_cost(it) -> int:
+    return len(encode(Equip([it]))) - len(encode(Equip([])))
+
+
+def decide(line: str, policy=None, d: Dictionary | None = None, cat=None, context: str | None = None, span=None):
+    """Whether a free-text equipment name should be replaced by a dictionary code, offered as a suggestion, or left
+    alone (SPEC 30.8, non-normative). Returns a matcher.Decision whose candidate.key is the dictionary Item.
+    `context` is the surrounding text and `span` the name's position in it, for the protected-span rules."""
+    from . import matcher as M
+    d = d or load()
+    prot = M.protected_spans(context) if context is not None else M.protected_spans(line)
+    sp = span if span is not None else (0, len(line))
+    hits = d.search(line, cat, limit=4, min_score=0.5)
+    orig = text(CAT[cat] if isinstance(cat, str) else cat, line.strip()) if cat else text(None, line.strip())
+    cands = []
+    for s, cn, i, full in hits:
+        e = d.entry(cn, i)
+        mdl = e.get("model") or e.get("name") or ""
+        if line in (full, mdl):
+            why = "exact"
+        elif s >= 1.0:
+            why = "normalized"
+        else:
+            why = "fuzzy"
+        it = ref(cn, i)
+        cands.append(M.Candidate(full, s, why, _item_cost(it), it))
+    return M.decide(line, cands, _item_cost(orig), policy, sp if context is not None else None,
+                    prot if context is not None else None)

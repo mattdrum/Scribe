@@ -118,27 +118,35 @@ def sample_at(z, pos):
     return np.interp(pos, np.arange(len(z)), z.real) + 1j * np.interp(pos, np.arange(len(z)), z.imag)
 
 # ------------------------------------------------------------------ MC-QPSK receiver (F2/F3)
-def rx_mc(y, mc, layout, tau, fhat, n_lead_noise, data_off, track=True, ideal=None):
+def rx_mc(y, mc, layout, tau, fhat, n_lead_noise, data_off, track=True, passes=2):
+    """Two passes: pass 1 estimates the frequency trajectory from pilots, which is then removed
+    at sample level (before the matched filters) so large drifts cause no MF mismatch/ICI;
+    pass 2 re-estimates timing and the residual phase, then Wiener channel estimation."""
     S, pil, dat = layout
     t = np.arange(len(y)) / FS
     y = y * np.exp(-2j * np.pi * fhat * (t - tau / FS))
-    L = len(mc.h); Z = []
-    for k in range(mc.Nc):
-        z = np.convolve(y * np.exp(-2j * np.pi * mc.fk[k] * t), mc.h)[L // 2: L // 2 + len(y)]
-        Z.append(z)
-    s2 = np.mean([noise_var(z[200: n_lead_noise - 200]) for z in Z])
-    base = tau + data_off
-    toff = energy_timing(Z, base, mc.sps, S)
-    pos = base + np.arange(S) * mc.sps + toff
-    Ys = np.stack([sample_at(z, pos) for z in Z]) / np.sqrt(s2)   # unit noise
-    tsym = pos / FS
-    Pm = Ys[:, pil].T                                              # (M, Nc), pilot = 1
-    esn0 = max(np.mean(np.abs(Pm) ** 2) - 1, 1e-3)
-    if track:
+    L = len(mc.h); base = tau + data_off
+    for ps in range(passes if track else 1):
+        Z = [np.convolve(y * np.exp(-2j * np.pi * mc.fk[k] * t), mc.h)[L // 2: L // 2 + len(y)] for k in range(mc.Nc)]
+        s2 = np.mean([noise_var(z[200: n_lead_noise - 200]) for z in Z])
+        toff = energy_timing(Z, base, mc.sps, S)
+        pos = base + np.arange(S) * mc.sps + toff
+        Ys = np.stack([sample_at(z, pos) for z in Z]) / np.sqrt(s2)   # unit noise
+        tsym = pos / FS
+        Pm = Ys[:, pil].T
+        esn0 = max(np.mean(np.abs(Pm) ** 2) - 1, 1e-3)
+        if not track: break
         nv = 1 / (mc.Nc * esn0) + 1 / (2 * mc.Nc * esn0 ** 2) + 0.05
         f, ph = track_freq(Pm, tsym[pil], nv)
-        phs = np.interp(tsym, tsym[pil], ph)
-        Ys = Ys * np.exp(-1j * phs)[None, :]
+        if ps < passes - 1:
+            # remove trajectory at sample level; extrapolate linearly in frequency outside the data
+            tp = tsym[pil]
+            fs_ = np.interp(t, tp, f)
+            phs = 2 * np.pi * np.cumsum(fs_) / FS
+            phs -= np.interp(tp[0], t, phs)
+            y = y * np.exp(-1j * phs)
+        else:
+            Ys = Ys * np.exp(-1j * np.interp(tsym, tsym[pil], ph))[None, :]
     W, mse = wiener_matrix(tsym[dat], tsym[pil], 1 / esn0)
     hd = (Ys[:, pil] / np.sqrt(esn0)) @ W.T
     z = np.conj(hd) * Ys[:, dat]
@@ -198,7 +206,7 @@ def bcjr4(o, g, s2, la):
         llr[k] = p[0] - p[1]
     return llr
 
-def rx_gmsk(y, gm, layout, tau, fhat, n_lead_noise, data_off, nhdr, track=True):
+def rx_gmsk(y, gm, layout, tau, fhat, n_lead_noise, data_off, nhdr, track=True, up=4):
     N, pil, dat, nb = layout
     sps = gm.sps
     t = np.arange(len(y)) / FS
@@ -206,47 +214,50 @@ def rx_gmsk(y, gm, layout, tau, fhat, n_lead_noise, data_off, nhdr, track=True):
     h = rrc(0.5, sps, 6); L = len(h)
     z = np.convolve(y, h)[L // 2: L // 2 + len(y)]
     s2 = noise_var(z[200: n_lead_noise - 200])
+    if up > 1:   # band-limited interpolation: upsample the MF output, then linear interpolation is accurate
+        from scipy.signal import resample_poly
+        zu = resample_poly(z, up, 1)
+        gi = np.arange(len(zu)) / up
+        sample_at = lambda _z, pos: np.interp(pos, gi, zu.real) + 1j * np.interp(pos, gi, zu.imag)
+    else:
+        sample_at = globals()["sample_at"]
     base = tau + data_off + 1                                        # +1: GMSK/MF pulse centre
     Ntot = nhdr + N
     kabs = np.arange(Ntot)
     rot = (1j) ** (-(kabs % 4))
     pst = np.arange(nb) * gm.blk                                     # pilot-run starts (data index)
-    # timing: pilot-correlation energy profile in a 4-symbol window, per 2 s, linear fit
     a_p = gm.pilot
-    shifts = np.arange(-2 * sps, 2 * sps + 1)
-    prof = np.zeros((nb, len(shifts)))
-    for i, s in enumerate(shifts):
-        for j in range(gm.npil):
-            kk = nhdr + pst + j
-            prof[:, i] += 0  # placeholder for clarity
-    rr = {}
-    def rsamp(off):
-        return sample_at(z, base + kabs * sps + off) * rot
-    # correlation of de-rotated samples with pilot run at lag m (symbol) and sub-shift s
+    # timing: composite (pulse x channel) delay profile from pilot correlations on a 1-sample grid,
+    # noise floor removed; the energy centroid per 2 s segment, then a robust linear fit (clock ppm).
+    # Sampling is set half a symbol before the centroid so the 4-tap window (-1..2) is centred on it.
+    shifts = np.arange(-3 * sps, 3 * sps + 1)
+    core = np.arange(2, gm.npil - 2)                                   # pilots with known neighbours
+    kk = nhdr + pst[:, None] + core[None, :]
+    rotk = (1j) ** (-(kk % 4))
+    prof = np.empty((nb, len(shifts)))
+    for i, sh in enumerate(shifts):
+        rv = sample_at(z, base + kk * sps + sh) * rotk
+        prof[:, i] = np.abs((rv * a_p[core][None, :]).sum(1)) ** 2
     segb = max(4, int(2.0 * gm.rb / gm.blk))
+    sm = np.ones(sps + 1)                                             # ~1-symbol energy window
     cs, ts = [], []
     for b0 in range(0, nb, segb):
         bb = np.arange(b0, min(nb, b0 + segb))
-        e = []
-        for s in shifts:
-            r = sample_at(z, base + (nhdr + pst[bb, None] + np.arange(-1, gm.npil + 2)[None, :]) * sps + s) \
-                * (1j) ** (-((nhdr + pst[bb, None] + np.arange(-1, gm.npil + 2)[None, :]) % 4))
-            tot = 0.0
-            for m in range(-1, 3):     # taps window -1..2
-                c = (r[:, 1 + 1 + m: 1 + 1 + m + gm.npil - 3] * a_p[None, 1:gm.npil - 2]).sum(1) if False else \
-                    (r[:, np.arange(2, gm.npil - 1) + 1 + m] * a_p[None, np.arange(2, gm.npil - 1)]).sum(1)
-                tot += np.sum(np.abs(c) ** 2)
-            e.append(tot)
-        e = np.array(e); j = int(np.argmax(e)); d = 0.0
-        if 0 < j < len(e) - 1:
-            a_, b_, c_ = e[j - 1], e[j], e[j + 1]; d = 0.5 * (a_ - c_) / (a_ - 2 * b_ + c_ + 1e-30)
-        cs.append(shifts[j] + d); ts.append(nhdr + pst[bb].mean())
+        p = prof[bb].mean(0)
+        p = np.maximum(p - np.percentile(p, 25), 0)                   # floor: noise + data leakage
+        c0 = shifts[int(np.argmax(np.convolve(p, sm, "same")))]
+        for _ in range(2):                                            # local centroid, +-1.5 symbols
+            w = np.abs(shifts - c0) <= 1.5 * sps
+            if p[w].sum() <= 0: break
+            c0 = np.sum(shifts[w] * p[w]) / p[w].sum()
+        cs.append(c0); ts.append(nhdr + pst[bb].mean())
     ts, cs = np.array(ts), np.array(cs)
     A = np.stack([np.ones_like(ts), ts], 1)
     coef = np.linalg.lstsq(A, cs, rcond=None)[0]
     for _ in range(2):
-        rres = cs - A @ coef; keep = np.abs(rres) < max(2.5 * np.std(rres), 1.0)
+        rres = cs - A @ coef; keep = np.abs(rres) < max(2.5 * np.std(rres), 0.5)
         if keep.sum() > 3: coef = np.linalg.lstsq(A[keep], cs[keep], rcond=None)[0]
+    coef[0] -= sps / 2
     toff = coef[0] + coef[1] * kabs
     r = sample_at(z, base + kabs * sps + toff) * rot / np.sqrt(s2)  # unit noise, derotated
     tk = (base + kabs * sps + toff) / FS
@@ -272,9 +283,7 @@ def rx_gmsk(y, gm, layout, tau, fhat, n_lead_noise, data_off, nhdr, track=True):
         W, _ = wiener_matrix(tp, tp, covd[m] / gpow[m])
         Gs[:, m] = W @ G[:, m]
     gk = np.stack([np.interp(tk, tp, Gs[:, m].real) + 1j * np.interp(tk, tp, Gs[:, m].imag) for m in range(4)], 1)
-    # residual noise estimate on pilots
-    o = np.concatenate([r[1:], [0]])                                  # o_k = r_{k+1}? see below
-    # BCJR observation o_k = r_{k-1+1}: r_n depends on d_{n+1} (tap -1) .. d_{n-2}; set o_k = r_{k-1}
+    # BCJR observation: r_n depends on d_{n+1} (tap -1) .. d_{n-2}; so o_k = r_{k-1} depends on d_k..d_{k-3}
     o = np.concatenate([[0], r[:-1]])
     gk2 = np.concatenate([gk[:1], gk[:-1]])
     la = np.zeros(Ntot)

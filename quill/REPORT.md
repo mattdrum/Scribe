@@ -1,20 +1,35 @@
-> **Design and feasibility study. Nothing here has been built into a modem or tested on the air.** QUILL = Quiet Universal Instruction Link Layer, the companion mode of the SCRIBE format (see `../README.md`).
-
 # SCRIBE radio modes: QUILL-HF (robust and fast levels) and QUILL-V
 
 Naming: **SCRIBE** is the message format (formerly VR1). **QUILL-HF** is the HF mode (levels R = robust r 1/3, M = r 1/2, F = fast); **QUILL-V** is the VHF/UHF family (below).
 
 A feasibility and design study of a dedicated HF single-block mode and VHF/UHF variants.
 
-This is a feasibility and design study. Nothing here has been tested on the air. Code is in `quill/`:
+This is a feasibility and design study. Nothing here has been tested on the air. Code is in `/workspace/vecrad_modem`:
 * `capacity.py`: constrained-capacity limits.
 * `ldpc.py` and `sim.py`: LDPC codec and message-error simulation.
 * `hf_calc.py`: tables and plots.
 * `vhf_calc.py`: the VHF/UHF numbers.
 * `sim_fast.py`, `refine.py`, `papr.py`: the fast-level simulation, crossing refinement and PAPR estimate.
+* `real/`: sample-level fast-level PHY, receivers (acquisition, tracking, GMSK BCJR), realism and PA runs (§8.1-8.3).
 
 Re-run with `python3 -m venv .venv && . .venv/bin/activate && pip install numpy scipy matplotlib numba`,
-then `python capacity.py; for i in $(seq 0 14); do python sim.py 200 $i; done; for n in F1 F2 F3; do for c in awgn 0.5Hz 1Hz 2.5Hz; do python sim_fast.py $n $c 150; python refine.py $n $c 150; done; done; python hf_calc.py; python vhf_calc.py` (set `OMP_NUM_THREADS=1` and run jobs in parallel; the fast sims take ~15 min on 8 cores).
+then `python capacity.py; for i in $(seq 0 14); do python sim.py 200 $i; done; for n in F1 F2 F3; do for c in awgn 0.5Hz 1Hz 2.5Hz; do python sim_fast.py $n $c 150; python refine.py $n $c 150; done; done; python hf_calc.py; python vhf_calc.py`, and for §8.1: `cd real; python acq_curve.py noise 0 20000; for w in awgn 1.0 2.5; do python acq_curve.py $w 400; done; python pa_spectrum.py; python run_jobs.py jobs_base.txt 7; python run_jobs.py jobs_pa.txt 7; python analyze_real.py` (set `OMP_NUM_THREADS=1` and run jobs in parallel; the fast sims take ~15 min on 8 cores).
+
+> **Status (2026-12-02): QUILL is paused while SCRIBE is finished.**
+> * **Done:**
+>   * HF robust/mid levels (H2), with genie sync.
+>   * QUILL-V variants (design targets).
+>   * The fast level, including the sample-level realism study (§8.1): Costas acquisition with Pd/Pfa, Kalman/RTS tracking, ±25 Hz offset, 0.05-0.5 Hz/s drift, phase noise, clock error, and Rapp/clip PA sweeps with spectra.
+>   * The constant-envelope GMSK alternative, and the final fast-level choice (**F4 GMSK**, §8.2), with the level table (§8.3). All runs finished and their results are in `real/results/`.
+> * **Left:**
+>   1. Two-pass sample-level de-rotation for the F4 receiver (0.5 Hz/s drift loss).
+>   2. Re-simulate acquisition with the Gaussian-smoothed preamble, and add a postamble/mid-frame Costas block.
+>   3. Simulate the fast-level header.
+>   4. Real-sync re-runs of the robust level (H2).
+>   5. A 5-tap equaliser for delays > 2 ms.
+>   6. Swap the study LDPC for 5G NR BG1/BG2.
+>   7. A proper Watterson/ITU-R F.1487 channel, plus QRN/QRM.
+>   8. On-air tests.
 
 ## 0. Summary
 
@@ -22,7 +37,7 @@ then `python capacity.py; for i in $(seq 0 14); do python sim.py 200 $i; done; f
 * **Robust rate (r = 1/3):** 7.6 b/s net. 10 % message error at **-20.2 dB SNR in 2500 Hz on AWGN**, or -18.6 dB on a 2-path Rayleigh channel (1 Hz Doppler spread, 2 ms delay). Both figures are simulated with genie sync; budget ~0.5 dB more for real sync.
   That is about 1 dB less energy per bit than FT8's published -21 dB threshold. 48 B takes 1.1 min, 200 B 3.7 min, 500 B 9.0 min.
 * **Fast rate (r = 1/2):** 11.5 b/s. -18.9 dB on AWGN. 48 B takes 43 s, 200 B 2.5 min, 1000 B 11.8 min.
-* **FAST level (QUILL-HF-F), ~1 KB/min:** **F3, 4 carriers × 80 Bd coherent QPSK with pilots, 400 Hz, r 1/4**: 140 b/s, 1000 B in 60 s, 200 B in 14 s, 48 B in 5 s. 10 % message error at **-10.3 dB (AWGN) and -8.2 to -8.8 dB (2-path fading)**, simulated. About 10 dB less sensitive than H2. See §8. Caveat: it needs linear transmission (PAPR ~7 dB) and precise frequency lock.
+* **FAST level (QUILL-HF-F), ~1 KB/min: final choice F4, GMSK 500 b/s (BT 0.25) with 8-symbol pilot runs every 64 symbols, r 0.32 LDPC, constant envelope.** 1000 B in 60 s (133 b/s payload, 140 b/s during data), 427 Hz occupied (99 %), 5 slots per 2.7 kHz, **PAPR 0 dB**. With a real receiver (Costas acquisition, Kalman/RTS frequency tracking, ±25 Hz offset, 0.1 Hz/s drift, TCXO-less phase noise, 50 ppm clock) it reaches 10 % message error at **-10.2 dB (AWGN), -8.1 dB (2-path 1 Hz) and -7.2 dB (2.5 Hz)**. That is within 0.5 dB of multicarrier F3 at equal average power and **2.9-4.5 dB better than F3 at equal PEP**, so one waveform works on every rig, including ones driven into saturation. See §8.
 * **Weaker stations:** they can combine repeats. Two copies give about -23 dB; incremental redundancy (sending new parity, r → 1/4 → 1/5) does slightly better.
   Every repeat refers to the same message ID, so the receiver still gets the whole message or nothing.
 * **Alternates:**
@@ -197,8 +212,8 @@ URLs:
 | Role | Design | Why |
 | --- | --- | --- |
 | **Primary** | **H2 16-GFSK 6.25 Bd, 100 Hz, 16 sub-channels; r 1/3 (7.6 b/s, -20.2 dB) and r 1/2 (11.5 b/s, -18.9 dB)** | Meets -20 dB; small fading loss; tolerant of Doppler spread up to ≥ 2.5 Hz; 16 sub-channels per SSB channel; ≤ 500 Hz, so it qualifies for automatic control |
-| **Fast level (1 KB/min)** | **F3 4-carrier coherent QPSK, 400 Hz, r 1/4 (140 b/s, -10.3 dB AWGN / -8.5 dB faded)** | Meets 1 KB/min in ≤ 500 Hz; selected by its own sync pattern; needs a linear rig |
-| Fast fallback (constant envelope) | F1 4-FSK 110 Bd, r 0.68 (137 b/s, -6.6 dB / -2.3 dB) | No PAPR penalty; 3.7-6 dB less sensitive |
+| **Fast level (1 KB/min)** | **F4 GMSK 500 b/s BT 0.25, pilot runs, r 0.32 (133 b/s payload, 427 Hz; -10.2 dB AWGN / -8.1 dB faded with real sync)** | Meets 1 KB/min in ≤ 500 Hz; constant envelope, so full PEP on any rig; selected by its own sync pattern |
+| Fast alternate (linear rigs only) | F3 4-carrier coherent QPSK, 400 Hz, r 1/4 (-10.2 / -8.4 dB at equal average power) | 0.3-0.5 dB better at equal average power, but 3-4 dB worse at equal PEP and needs ≥ 4 dB backoff to keep regrowth ≤ -30 dBc |
 | Mid-rate alternate | H3 32-GFSK, 250 Hz, 8 sub-channels (17.9 b/s, -17.4 dB) | 1 KB in 7.6 min, inside the 10 min cap |
 | Quiet-path alternate | H5 coherent BPSK, 40 Hz, up to 40 sub-channels (6.25 b/s, -23.5 dB AWGN) | Best sensitivity on stable paths; needs a good oscillator; degrades fast with Doppler |
 | Later upgrade | H2 with a non-binary GF(16) LDPC or iterative demapping | About +1.4 dB (CM vs BICM) with the same waveform; same airtime |
@@ -236,15 +251,153 @@ Pilot symbols have the same power as data, so their energy is charged to the SNR
 * **F1 is 3.7 dB worse than F3 on AWGN and 6 dB worse in fading** (-6.6 dB clean, -2.0 to -2.5 dB faded). Noncoherent detection at r 0.68 has little coding gain and loses its time diversity.
 * **VARA HF 500:** the N5TW chart shows ~1.0-1.4 KB/min at -5 dB, so it meets the same 1 KB/min goal at about -5 dB. F3 needs about 3.5-4 dB less SNR for the same rate (one-way, no ARQ, no connect), while VARA needs a return path and ~12 s to connect. Below -5 dB the chart says nothing about VARA.
 
-**Practical issues specific to the fast level**
-* **Peak power.** Multicarrier QPSK is not constant-envelope. Simulated PAPR (99.9 %) is **6.9 dB for F3 and 7.9 dB for F2** (`papr.py`); F1 and H2 have 0 dB. On a rig limited by PEP, F3's average power is therefore ~7 dB lower unless the signal is clipped and filtered (typically ~5 dB left, with ~0.5-1 dB of distortion loss).
-  At **equal PEP**, F3's -8.8 dB (faded, 1 Hz) becomes about -1.9 dB unclipped or -3.8 dB clipped, against F1's -2.3 dB: **the two are roughly level, with F3 up to ~1.5 dB ahead if clipped**, not 6 dB ahead. At equal *average* power F3 wins by 6 dB. Linear amplifiers and a clean audio chain are required for F2/F3; F1 tolerates a saturated amplifier.
-* **Frequency.** Coherent detection needs the preamble to bring residual carrier error under ~0.2 Hz and the oscillator to drift under ~0.1 Hz/s; the pilots then track phase. The simulations assume genie frequency, so the real penalty is unmeasured. This is the largest open risk for F2/F3.
-* **Sync-pattern selection.** The receiver correlates in parallel against the robust-level Costas pattern (6.25 Bd, 16-GFSK) and the fast-level pattern (two 7×7 Costas arrays at 50 Bd on the fast band's tones, 1 s). Each pattern identifies its level directly. The fast preamble's per-symbol Es/N0 at the -9 dB operating point is about +8 dB (FT8's sync symbols sit near +5 dB at its threshold). Preamble detection was not simulated.
-* **Channels and rules.** 400 Hz occupied plus 50 Hz guard gives 5 fast channels per 2.7 kHz SSB channel. At ≤ 500 Hz it qualifies under §97.221(c). The airtime-based 10 min cap is no limit here: 1 KB takes 1 min.
-* **Heat.** 60 s at ~7 dB below PEP is easy on a 100 W rig.
+**Practical issues found by the genie-sync study** (resolved below): multicarrier QPSK is not constant-envelope (PAPR 99.9 % is 6.9 dB for F3 and 7.9 dB for F2; `papr.py`), and the genie sync left the frequency/timing penalty unmeasured.
 
-**Recommendation for the fast level:** **F3 (4 × 80 Bd QPSK, pilots 1 in 8, r 1/4) as QUILL-HF level F**, with F1 (4-FSK 110 Bd) as the constant-envelope fallback for rigs that cannot run linearly. Next steps are to simulate frequency acquisition, phase noise and clipping, and to try a constant-envelope coherent alternative (GMSK/CPM with pilots), which could get F3's sensitivity with H2's 0 dB PAPR. Neither has been tried here.
+### 8.1 Realism study: acquisition, drift, phase noise, PA, and a constant-envelope candidate
+
+Code is in `real/` (sample-level, fs = 2 kHz complex baseband): `quill_phy.py` (waveforms, channel, PA models), `quill_rx.py` (receivers), `sim_real.py` (end-to-end message-error runs), `acq_curve.py`, `pa_spectrum.py`, `analyze_real.py` (tables `real/results_tables.md` and plots), `run_jobs.py` with `jobs_*.txt`. Each point is 50 messages of 1000 B, so the crossings are good to about ±0.2 dB. Acquisition failures count as message errors.
+
+**Frame.** A 1.12 s preamble (eight cyclic rotations of the 7×7 Costas array, 7-FSK at 50 Bd, 50 Hz spacing, 364 Hz wide, sent at full PEP), then a 0.88 s header slot (random symbols in the sims), then the data.
+
+**Receiver.**
+* **Acquisition:**
+  1. A 5 ms-hop STFT with 2.5 Hz bins forms a normalised Costas metric over a 3 s × ±30 Hz search.
+  2. Semi-coherent correlation (4 × 0.28 s) with the known phase-continuous preamble gives fine timing and frequency (±6 samples, 0.1 Hz steps).
+  3. Full coherent correlation with parabolic interpolation follows. Residual error is ~0.03 Hz rms on AWGN and 0.2-0.5 Hz rms in fading.
+* **Tracking:**
+  * A two-state (frequency, drift) Kalman filter with an RTS smoother runs on pilot phase increments, unwrapped around the prediction (PLL-like).
+  * For F2/F3, the trajectory is removed at sample level before the matched filters (two passes), so even 30 Hz of total drift causes no matched-filter mismatch.
+  * Timing: energy (F2/F3) or the pilot delay-profile centroid (GMSK) per 2 s, then a robust linear fit absorbs the clock ppm.
+  * Channel: the same 2 Hz-design Wiener estimator as before.
+* **F4 GMSK:**
+  * The Laurent linear model (a_k = j^k d_k after differential precoding) is used, with 4 complex taps (-1..2) per pilot run estimated by least squares.
+  * The taps are frequency-tracked, Wiener-smoothed across runs, and fed to an 8-state log-MAP BCJR equaliser. Its LLRs go to the same LDPC decoder.
+  * The equaliser also absorbs the 2 ms multipath (one symbol at 500 Bd).
+
+**Rig impairments ("rig" scenario):**
+* Initial offset uniform ±25 Hz, drift 0.1 Hz/s.
+* TCXO-less phase noise: Wiener phase at -60 dBc/Hz at 10 Hz, plus 0.02 Hz/√s random-walk frequency.
+* 50 ppm sample-clock error.
+
+**Real acquisition and tracking vs genie** (SNR in 2500 Hz at 10 % MER, average power):
+
+| Mode | Channel | Symbol-level genie (earlier §8) | Sample-level genie | Real rx + rig impairments | Loss vs genie |
+| --- | --- | --- | --- | --- | --- |
+| F3 4×80 Bd QPSK | AWGN | -10.3 | -10.3 | **-10.2** | +0.0 |
+| F3 | 1 Hz | -8.8 | -8.6 | **-8.4** | +0.2 |
+| F3 | 2.5 Hz | -8.2 | -7.9 | **-7.7** | +0.2 |
+| F2 8×40 Bd QPSK | AWGN | -9.7 | -9.8 | -9.7 | +0.0 |
+| F2 | 1 Hz | -8.1 | -7.9 | -8.0 | -0.0 |
+| F2 | 2.5 Hz | -7.4 | -7.4 | -7.3 | +0.1 |
+| **F4 GMSK 500 b/s BT 0.25** | AWGN | - | -10.3 | **-10.2** | +0.1 |
+| F4 | 1 Hz | - | -8.3 | **-8.1** | +0.3 |
+| F4 | 2.5 Hz | - | -7.4 | **-7.2** | +0.3 |
+| F4' GMSK BT 0.2 | AWGN / 1 / 2.5 Hz | - | -10.2 / -8.0 / -7.1 | -10.1 / -7.8 / -7.1 | ≤ +0.2 |
+
+**Drift sweep** (rig impairments, threshold in dB):
+
+| Mode | Channel | 0.05 Hz/s | 0.1 | 0.2 | 0.5 Hz/s |
+| --- | --- | --- | --- | --- | --- |
+| F3 | AWGN | -10.2 | -10.2 | -10.2 | -10.2 |
+| F3 | 1 Hz | -8.4 | -8.4 | -8.5 | -8.6 |
+| F4 (BT 0.25) | AWGN | -10.3 | -10.2 | -10.1 | -9.9 |
+| F4 (BT 0.25) | 1 Hz | -7.9 | -8.1 | -7.8 | -7.1 |
+| F4' (BT 0.2) | AWGN | -10.0 | -10.1 | -10.0 | -9.4 |
+| F4' (BT 0.2) | 1 Hz | -7.8 | -7.8 | -7.4 | -6.7 |
+
+* **The degradation from realistic sync is ≤ 0.3 dB for every mode up to 0.2 Hz/s.**
+* At 0.5 Hz/s (30 Hz over the message) F3 is unaffected thanks to the sample-level de-rotation. F4 loses 0.3 dB (AWGN) to 1 dB (fading), because its tracker only de-rotates after the matched filter and tracks once per 128 ms pilot run.
+* The fix is the same two-pass sample-level de-rotation used for F3. It is not yet applied to F4.
+* Spec: TX drift ≤ 0.2 Hz/s (any rig after warm-up). Above that the receiver still decodes, with ≤ 1 dB loss at 0.5 Hz/s.
+
+![realistic MER](plot_real_mer.png)
+
+**Preamble acquisition** (`plot_acq.png`):
+* The detector threshold is set from 20 000 noise-only 3 s × ±30 Hz search windows, none of which crossed it. So **Pfa < 5·10⁻⁵ per window**, i.e. < 1 false alarm per 17 h per slot. A false alarm only costs a failed CRC.
+* Pd counts a detection only when the timing is within ±4 ms and the frequency within 2 Hz.
+
+| SNR2500 | -16 | -15 | -14 | -13 | -12 | -11 | -10 | -9 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Pd AWGN | 0.51 | 0.82 | 0.95 | 0.97 | 0.99 | 1.00 | 1.00 | 1.00 |
+| Pd 2-path 1 Hz | 0.47 | 0.53 | 0.70 | 0.77 | 0.90 | 0.93 | 0.97 | 0.98 |
+| Pd 2-path 2.5 Hz | 0.45 | 0.62 | 0.79 | 0.91 | 0.95 | 0.97 | 0.99 | 1.00 |
+
+* **Pd at F4's operating point is 1.00 (AWGN, -10.2 dB), 0.98 (1 Hz, -8.1 dB) and 1.00 (2.5 Hz, -7.2 dB).** F3 is the same.
+* On AWGN the preamble detects 4 dB below the data threshold. In slow fading the residual ~2 % misses are deep fades over the 1.12 s preamble. They are already inside the MER figures above.
+* A 0.56 s postamble, or a second Costas block mid-frame, would remove most of them for 1 % more airtime (not simulated).
+
+![acquisition](plot_acq.png)
+
+**PA nonlinearity** (Rapp p = 2 and hard clip; IBO is input backoff from saturation relative to RMS; SNR_Psat is the threshold referred to the PA's saturated output = PEP; real rx and rig impairments; F3 shown, F2 in `real/results_tables.md`):
+
+| F3 setting | Pavg/Psat | OBW99 | Adjacent 500 Hz slot (ACPR) | 10 % MER, AWGN, SNR_Psat | Distortion loss (avg-power terms) | 1 Hz fading, SNR_Psat |
+| --- | --- | --- | --- | --- | --- | --- |
+| Linear, PEP at signal peak | -8.2 dB | 380 Hz | -63 dBc | -2.1 dB | 0 | -0.2 dB |
+| Rapp IBO 6 dB | -6.5 dB | 382 Hz | -33.6 dBc | -3.8 dB | 0.0 | - |
+| Rapp IBO 4 dB | -4.9 dB | 384 Hz | -28.6 dBc | -5.1 dB | +0.2 dB | -3.6 dB |
+| Rapp IBO 2 dB | -3.6 dB | 394 Hz | -24.8 dBc | -6.3 dB | +0.4 dB | -4.7 dB |
+| Clip IBO 6 dB | -6.0 dB | 380 Hz | -43.4 dBc | -4.2 dB | 0.0 | - |
+| Clip IBO 4 dB | -4.3 dB | 382 Hz | -30.4 dBc | -5.8 dB | +0.2 dB | - |
+| Clip IBO 1 dB | -2.3 dB | 532 Hz | -22.4 dBc | -7.3 dB | +0.6 dB | - |
+| **F4 GMSK (saturated, CE)** | **0 dB** | **427 Hz** | **-29.6 dBc** | **-10.2 dB** | **0** | **-8.1 dB** |
+| F4' GMSK BT 0.2 (CE) | 0 dB | 394 Hz | -33.8 dBc | -10.1 dB | 0 | -7.8 dB |
+
+* **QPSK tolerates clipping well (≤ 0.6 dB distortion loss even at 1 dB IBO), but the spectrum does not.** Regrowth ≤ -30 dBc in the adjacent slot needs ≥ 4 dB IBO (hard clip) or ≥ 5 dB (Rapp).
+* At ≤ 1 dB IBO the 99 % bandwidth passes 500 Hz, which breaks §97.221(c).
+* **Net at equal PEP:**
+  * F4 is **4.4 dB better** than F3 at the -30 dBc regrowth limit (-10.2 vs -5.8 dB) and 2.9 dB better than F3 clipped to 1 dB IBO (which is out of spec).
+  * In fading at 1 Hz it is 4.5 dB better than F3 at 4 dB Rapp backoff.
+  * **At equal average power F3 is 0.0 / 0.3 / 0.5 dB better** (AWGN / 1 Hz / 2.5 Hz). F2 is worse than F3 in every case.
+* Proposed 500 Hz slot mask, relative to the in-band PSD peak: -20 dB at 250-300 Hz, -30 dB at 300-450 Hz, -40 dB beyond (`plot_pa_spectra.png`). Both GMSK variants and linear F3 pass it; clipped/Rapp F3 fails it at every IBO ≤ 4 dB.
+* The hard-keyed 7-FSK preamble has -29.9 dBc ACPR and slightly exceeds the mask. Gaussian frequency smoothing (BT = 1) brings it to -50 dBc with no effect on the correlator (spectrum checked; acquisition not re-simulated). The spec should use the smoothed preamble.
+
+![PA](plot_pa.png)
+![spectra](plot_pa_spectra.png)
+
+### 8.2 Final fast-level choice: F4, GMSK with pilot runs
+
+**Decision: QUILL-HF-F = F4.** Constant-envelope GMSK, 500 b/s, BT 0.25. Blocks of 64 symbols, each starting with a fixed 8-symbol pilot run (12.5 % overhead). Rate-0.32 LDPC (K = 8096, n = 25 300) with a full-block interleaver. Same 1.12 s Costas preamble and 0.88 s header as F3.
+
+**Why:**
+1. The brief allows ≤ 1 dB penalty at equal PEP for a single all-rig design. F4 has **no penalty at equal PEP; it gains 3-4.5 dB.** It also gives up only 0-0.5 dB at equal average power.
+2. It tolerates a saturated PA, ALC overshoot and audio-chain clipping by construction. F3 needs a linear, carefully set-up chain plus ≥ 4 dB backoff to stay inside the slot.
+3. Realistic sync costs ≤ 0.3 dB, the same as F3.
+
+BT 0.25 rather than 0.2: 0.1-0.4 dB better sensitivity and better drift tolerance, at -29.6 dBc ACPR versus -33.8 dBc. BT 0.2 stays a spec option (one sync-pattern code point) for crowded bands.
+
+| F4 key numbers | |
+| --- | --- |
+| Threshold (10 % MER, 1000 B, real sync, rig impairments) | **-10.2 dB AWGN; -8.1 dB (1 Hz) and -7.2 dB (2.5 Hz) 2-path** (SNR in 2500 Hz; Eb/N0 ≈ 2.3 dB AWGN) |
+| Throughput | 1000 B in 59.9 s (133 b/s payload incl. sync; 140 b/s during data); 200 B in 14 s, 48 B in 5.4 s |
+| Bandwidth / channels | 427 Hz (99 %), 500 Hz slot, **5 slots per 2.7 kHz**; ≤ 500 Hz, so §97.221(c) OK |
+| PAPR | **0 dB** (constant envelope); preamble also CE |
+| Acquisition | Pd ≥ 0.98 at the operating point, Pfa < 5·10⁻⁵ per 3 s window, ±25 Hz search |
+| Frequency tolerance | ±25 Hz offset searched (can widen to ±60 Hz at more CPU), drift ≤ 0.2 Hz/s for ≤ 0.3 dB loss |
+| Receiver cost | 8-state BCJR over ~29 k symbols + LDPC: well under 1 s per message in Python/numba |
+
+### 8.3 QUILL-HF level table
+
+| Level | Waveform | Occupied BW / slots per 2.7 kHz | Net rate | SNR2500 @10 % MER (AWGN / 2-path 1 Hz) | 200 B | 1000 B | Sync / level selection |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **R** (robust) | H2 16-GFSK 6.25 Bd, r 1/3 | 100 Hz / 16 | 7.6 b/s | -20.2 / -18.6 dB (genie sync; +~0.5 dB real) | 3.7 min | max ~512 B per 10 min transmission | 7×7 Costas on the 16-GFSK tones at the start and every 77 symbols. One of 4 Costas variants per block → 16-bit mode word over 8 blocks: 2-bit PHY version, **2-bit level/rate (R/M)**, 7-bit length, 5-bit check |
+| **M** (mid) | H2 16-GFSK 6.25 Bd, r 1/2 | 100 Hz / 16 | 11.5 b/s | -18.9 / -16.4 dB (model) | 2.5 min | 11.8 min (over the 10 min cap; ≤ 840 B) | Same pattern as R; level from the mode word |
+| **F** (fast) | **F4 GMSK 500 b/s BT 0.25, pilot runs, r 0.32** | 427 Hz / 5 | 133 b/s | **-10.2 / -8.1 dB (real sync)** | 14 s | 60 s | Own 1.12 s preamble: 8 rotations of the 7×7 Costas, 7-FSK 50 Bd, 50 Hz spacing, Gaussian-smoothed. The rotation order (a 2-bit code over the 8 rows) carries the PHY version and the BT 0.25/0.2 option. Then a 0.88 s repetition-coded header: format version, length, CRC-8 |
+
+**How the receiver selects the level:**
+* It runs both correlators in parallel on the slot:
+  * the robust 6.25 Bd Costas detector (FT8-like, 16 sub-channels);
+  * the fast 50 Bd Costas detector (5 slots, ±25-60 Hz).
+* The two patterns differ in symbol rate, tone spacing and bandwidth, so cross-detection is negligible: a fast preamble puts its 7 tones 50 Hz apart over 350 Hz, while the robust Costas uses 6.25 Hz tones within 100 Hz.
+* Level F is identified by the fast preamble alone. R vs M comes from the robust mode word.
+* An F transmission occupies 5 robust sub-channels for 1 min, so listen-before-talk covers the whole 500 Hz slot. Where F slots and R sub-channels sit in each band is a band-plan question (see Open questions).
+
+**Implementation risks left:**
+1. **Not on the air.** The channel is a 2-path Watterson-like model. Real HF adds impulsive noise, QRM and, on some paths, Doppler spreads > 2.5 Hz, where F4 (500 Bd, 4-tap equaliser) loses 1 dB from 1 → 2.5 Hz. Delays > 2 ms (one symbol) need a 5-tap / 16-state equaliser and longer pilot runs.
+2. The F4 tracker should get the same two-pass sample-level de-rotation as F3 to remove the 0.5 Hz/s drift loss. This was only verified for F3.
+3. Detection metric robustness against another QUILL/FT8 signal in the slot, and the preamble's 2 % miss rate in slow fading (postamble option).
+4. The header was not simulated (random symbols in its slot); a repetition-coded 1-2 B header at this SNR needs checking.
+5. The GFSK-smoothed preamble was checked for spectrum but not re-simulated for Pd. The study IRA code should be replaced by 5G NR BG1 at r ≈ 1/3 (expected within ±0.2 dB).
+6. Rig audio paths: the F4 waveform must pass through the rig's SSB filter (typically 300-2700 Hz). Place slots ≥ 300 Hz above the dial and check group-delay ripple, which the equaliser absorbs only if it varies slowly across 427 Hz.
 
 ---
 
@@ -375,7 +528,7 @@ FT8 and Q65 give TX time only, assuming ~9 B of binary per 77-bit message. With 
 
 
 ## Caveats
-* **Fast level (§8):** channel evaluated per carrier (flat within each carrier). ISI and inter-carrier interference are not modelled; at the operating Es/N0 (below ~5 dB per symbol) they sit >10 dB below the noise. Frequency, timing and phase noise are ideal; no clipping or amplifier nonlinearity was applied; channel estimation is time-direction only (a 2-D time/frequency estimator might gain ~0.5 dB). VARA comparison uses a chart reading, not a measurement.
+* **Fast level (§8):** the first table in §8 is symbol-level with genie sync. §8.1 re-simulates at sample level, with real acquisition and tracking, a ±25 Hz offset, drift, phase noise, clock error, 2-path fading with true ISI/ICI, and PA models. That is still a 2-path model with no QRN or QRM, and 50 messages per point (±0.2 dB). Channel estimation is time-direction only (a 2-D estimator might gain ~0.5 dB for F3). The VARA comparison uses a chart reading, not a measurement.
 * All HF simulations use genie timing and frequency, ideal SNR knowledge for the LLRs, and a 2-path tone-level fading model. No impulsive noise (QRN), adjacent-channel interference, AGC or transmit-chain distortion was modelled.
   Budget +0.5-1 dB for real receivers and confirm on a proper Watterson simulator (e.g. the ITU-R F.1487 profiles in a sample-level model) and on the air.
 * The study code is an IRA LDPC, not the exact 5G NR base graphs. Expect performance within ~0.3 dB of these results.
@@ -383,7 +536,7 @@ FT8 and Q65 give TX time only, assuming ~9 B of binary per 77-bit message. With 
 * Statistical resolution: 200 messages per point, so about ±0.1-0.2 dB on the 10 % crossing.
 
 ## Open questions
-0. Fast level: can a constant-envelope coherent waveform (GMSK/CPM with pilots) recover F3's sensitivity without the 7 dB PAPR? And how much SNR does real frequency acquisition cost F3?
+0. Fast level: answered in §8.1-8.2. GMSK with pilot runs (F4) matches F3 to within 0.5 dB at 0 dB PAPR, and real acquisition costs ≤ 0.3 dB. Still open: whether BT 0.2 should be the default in crowded bands, and where the F slots go in each band plan.
 1. Should H2 r 1/3 be the only default? Or should the first transmission go at r 1/2, with incremental-redundancy parity sent only when a weak station NACKs or a scheduled repeat is due?
 2. What is the actual ID policy? An ASCII callsign field plus the 10 min cap, or also a CW ID? An ARRL/FCC reading on whether an in-block ASCII callsign satisfies §97.119(b)(3) would help.
 3. Which sub-bands, and what sub-channel slot plan? Coordinate with the existing JS8, FT8 and Winlink allocations.

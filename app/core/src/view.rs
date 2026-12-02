@@ -1959,6 +1959,8 @@ pub fn render_with(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32) -> Rendere
     let mut timeline = Value::Null;
     let mut pages = vec![json!({"page": 0, "title": ""})];
     let mut chunks = doc["chunks"].as_array().cloned().unwrap_or_default();
+    let mut extra_notices = Vec::new();
+    crate::starter::expand(&mut chunks, &mut extra_notices);
     if !extra.is_empty() {
         if let Ok(ex) = decode::decode(extra, Policy::BestEffort) {
             let have: std::collections::HashSet<u64> = chunks.iter().filter(|c| c["type"].as_str() == Some("T")).map(|c| nu(&c["tid"])).collect();
@@ -2102,6 +2104,7 @@ pub fn render_with(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32) -> Rendere
     it.paint_attributions();
     it.paint_badge();
     let mut notices = it.notices.clone();
+    notices.extend(extra_notices);
     if !it.incomplete.is_empty() {
         notices.push(format!("INCOMPLETE: {}", it.incomplete.join(", ")));
     }

@@ -12,6 +12,7 @@ crate-type = ["cdylib", "rlib"]
 serde_json = "1"
 flate2 = "1"
 ruzstd = "=0.7.3"
+brotli = "=3.4.0"
 geographiclib-rs = "=0.2.4"
 png = "=0.17.16"
 qrcode = { version = "=0.14.1", default-features = false }

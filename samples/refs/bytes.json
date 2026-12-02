@@ -1,0 +1,99 @@
+{
+ "sar_markup/parent": {
+  "on_air": 278,
+  "file": 286,
+  "id": "b9c29a10e3727b0d",
+  "note": "the SAR map the incident command sent (gallery map_sar)"
+ },
+ "sar_markup/annotation": {
+  "on_air": 141,
+  "file": 149,
+  "id": "3706d2c6205b4c79",
+  "note": "KN4ABC's mark-up: a circle, a note with a leader, a new waypoint"
+ },
+ "sar_markup/resend_whole_map": {
+  "on_air": 385,
+  "file": 393,
+  "id": "95598859144edd11",
+  "note": "the same picture sent again as one message, no reference"
+ },
+ "sar_markup/summary": {
+  "parent": 278,
+  "annotation": 141,
+  "resend": 385,
+  "ref_chunk": 15,
+  "saving": "63%",
+  "ratio": 2.73
+ },
+ "thread3/msg1": {
+  "on_air": 113,
+  "file": 121,
+  "id": "3d8f653f2c01904e",
+  "note": "root"
+ },
+ "thread3/msg2": {
+  "on_air": 118,
+  "file": 126,
+  "id": "dfe550d534df9047",
+  "note": "reply to msg1 (4-byte id, callsign origin)"
+ },
+ "thread3/msg3": {
+  "on_air": 124,
+  "file": 132,
+  "id": "ec55697ffafcb480",
+  "note": "reply to msg2 (16-bit origin hash) with the thread root named"
+ },
+ "thread3/summary": {
+  "msg1": 113,
+  "msg2": 118,
+  "msg3": 124,
+  "ref2": 15,
+  "ref3": 17
+ },
+ "correction/template": {
+  "on_air": 230,
+  "file": 238,
+  "id": "8d241bdb17c73cd4",
+  "note": "the cached form; sent once, or built into the receiver"
+ },
+ "correction/report": {
+  "on_air": 59,
+  "file": 67,
+  "id": "fd4cb6d18fd4d22a",
+  "note": "net report with a typo: 71 check-ins"
+ },
+ "correction/correction": {
+  "on_air": 27,
+  "file": 35,
+  "id": "d4c98b305c18541c",
+  "note": "replaces field 3 only"
+ },
+ "correction/resend_whole_report": {
+  "on_air": 59,
+  "file": 67,
+  "id": "112a64bbc36933fc",
+  "note": "the report sent again, corrected, with no reference"
+ },
+ "correction/summary": {
+  "report": 59,
+  "correction": 27,
+  "resend": 59,
+  "ref_chunk": 13,
+  "saving": "54%"
+ },
+ "correction/stranger": {
+  "status": "reply",
+  "banner": [
+   "supersede  re: K4MBD #fd4c",
+   "correction not from the original sender; shown as a reply"
+  ]
+ },
+ "orphan/summary": {
+  "fetch_one": 12,
+  "fetch_two": 7,
+  "fetch_hex": "c820054b344d4244b9c29a10",
+  "missing": [
+   "annotate K4MBD #b9c29a10"
+  ]
+ }
+}

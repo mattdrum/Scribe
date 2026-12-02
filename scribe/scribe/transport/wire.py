@@ -5,15 +5,19 @@ byte 0 = KK VV FFFF   K: 0 SINGLE, 1 PART, 2 reserved, 3 CONTROL;  V: transport 
   PART    F: bit0 S, bit1 C, bit2 P (varint present)   [src] msgid(2,BE) idx k [P-varint] payload [crc8]
           idx < k: data shard (P present = offset of the first chunk boundary in this shard; absent = none)
           idx >= k: parity shard (P always present = pad = k*s - message_length)
-  CONTROL F: bit0 S, bits3..2 subtype 0 NACK / 1 DONE   [src] msgid(2) ...
+  CONTROL F: bit0 S, bits3..2 subtype 0 NACK / 1 DONE / 2 FETCH / 3 HAVE   [src] msgid(2) ...
           NACK: k need [have-bitmap...]      DONE: (nothing more)
+          FETCH, HAVE: no PARTS msgid; they name SCRIBE message IDs (SPEC 28.8, section "Store and forward")
+  RELAY  K=2 (was reserved), F: bit0 S     [src] hop inner-packet     hop = ttl<<4 | hops
 """
 from __future__ import annotations
 from dataclasses import dataclass, field
 
 VERSION = 0
-K_SINGLE, K_PART, K_RSVD, K_CTRL = 0, 1, 2, 3
-SUB_NACK, SUB_DONE = 0, 1
+K_SINGLE, K_PART, K_RELAY, K_CTRL = 0, 1, 2, 3
+K_RSVD = K_RELAY                      # kind 2 was reserved in 1.0 drafts; a receiver that predates RELAY ignores it
+SUB_NACK, SUB_DONE, SUB_FETCH, SUB_HAVE = 0, 1, 2, 3
+ID_LENS = (4, 5, 6, 8)                # SCRIBE message-ID lengths (refs.ID_LENS)
 
 
 class WireError(ValueError):
@@ -95,6 +99,35 @@ class Done:
 
 
 @dataclass
+class Fetch:
+    """Ask for messages by SCRIBE ID (all ids one length). `origin` scopes them (a callsign) or is None."""
+    ids: tuple
+    origin: str | None = None
+    src: int | None = None
+
+
+@dataclass
+class Have:
+    """What a node holds. kind 'list': explicit ids. kind 'bloom': a Bloom filter over the first 4 ID bytes."""
+    kind: str
+    ids: tuple = ()
+    idlen: int = 4
+    k: int = 0
+    seed: int = 0
+    bits: bytes = b""
+    src: int | None = None
+
+
+@dataclass
+class Relay:
+    """Store-and-forward envelope: ttl and hops live here, never in the SCRIBE stream (so IDs do not change)."""
+    ttl: int
+    hops: int
+    inner: bytes
+    src: int | None = None
+
+
+@dataclass
 class Unknown:
     reason: str
     version: int = 0
@@ -156,6 +189,89 @@ def encode_nack(n: Nack) -> bytes:
     return bytes(out)
 
 
+def encode_fetch(f: Fetch) -> bytes:
+    n = len(f.ids)
+    if not 1 <= n <= 32:
+        raise WireError("FETCH carries 1..32 ids")
+    il = len(f.ids[0])
+    if il not in ID_LENS or any(len(i) != il for i in f.ids):
+        raise WireError("FETCH ids must share one length in %r" % (ID_LENS,))
+    fl = (1 if f.src is not None else 0) | (SUB_FETCH << 2)
+    out = bytearray([_hdr(K_CTRL, fl)])
+    if f.src is not None:
+        out.append(f.src & 0xFF)
+    out.append((ID_LENS.index(il) << 6) | ((1 if f.origin else 0) << 5) | (n - 1))
+    if f.origin:
+        o = f.origin.strip().upper().encode("ascii")
+        out += put_u(len(o)) + o
+    for i in f.ids:
+        out += i
+    return bytes(out)
+
+
+def _fmix32(h: int) -> int:
+    """MurmurHash3 finalizer: a cheap 32-bit mixer that every platform can port in five lines."""
+    h ^= h >> 16
+    h = (h * 0x85EBCA6B) & 0xFFFFFFFF
+    h ^= h >> 13
+    h = (h * 0xC2B2AE35) & 0xFFFFFFFF
+    return h ^ (h >> 16)
+
+
+def bloom_positions(idb: bytes, k: int, seed: int, nbits: int):
+    """Bit positions for one message ID. Only the first 4 ID bytes are used, so every ID length hashes alike.
+    x = u32be(id[0:4]) xor (seed * 0x11111111); position i = fmix32(x + i * 0x9E3779B9 mod 2^32) mod nbits."""
+    x = (int.from_bytes(idb[:4], "big") ^ ((seed * 0x11111111) & 0xFFFFFFFF)) & 0xFFFFFFFF
+    return [_fmix32((x + i * 0x9E3779B9) & 0xFFFFFFFF) % nbits for i in range(k)]
+
+
+def bloom_build(ids, m_bytes: int, k: int, seed: int = 0) -> bytes:
+    bits = bytearray(m_bytes)
+    for i in ids:
+        for p in bloom_positions(i, k, seed, m_bytes * 8):
+            bits[p >> 3] |= 1 << (p & 7)
+    return bytes(bits)
+
+
+def bloom_has(bits: bytes, idb: bytes, k: int, seed: int) -> bool:
+    n = len(bits) * 8
+    return all(bits[p >> 3] >> (p & 7) & 1 for p in bloom_positions(idb, k, seed, n))
+
+
+def encode_have(h: Have) -> bytes:
+    fl = (1 if h.src is not None else 0) | (SUB_HAVE << 2)
+    out = bytearray([_hdr(K_CTRL, fl)])
+    if h.src is not None:
+        out.append(h.src & 0xFF)
+    if h.kind == "list":
+        n = len(h.ids)
+        if not 1 <= n <= 16 or any(len(i) != h.idlen for i in h.ids):
+            raise WireError("HAVE list carries 1..16 ids of one length")
+        out.append((0 << 6) | (ID_LENS.index(h.idlen) << 4) | (n - 1))
+        for i in h.ids:
+            out += i
+    elif h.kind == "bloom":
+        if not (1 <= h.k <= 8 and 0 <= h.seed <= 7 and 1 <= len(h.bits) <= 255):
+            raise WireError("bad Bloom parameters")
+        out.append((1 << 6) | ((h.k - 1) << 3) | h.seed)
+        out.append(len(h.bits))
+        out += h.bits
+    else:
+        raise WireError("unknown HAVE kind")
+    return bytes(out)
+
+
+def encode_relay(r: Relay) -> bytes:
+    if not (0 <= r.ttl <= 15 and 0 <= r.hops <= 15):
+        raise WireError("ttl and hops are 4 bits")
+    out = bytearray([_hdr(K_RELAY, 1 if r.src is not None else 0)])
+    if r.src is not None:
+        out.append(r.src & 0xFF)
+    out.append((r.ttl << 4) | r.hops)
+    out += r.inner
+    return bytes(out)
+
+
 def encode_done(d: Done) -> bytes:
     f = (1 if d.src is not None else 0) | (SUB_DONE << 2)
     out = bytearray([_hdr(K_CTRL, f)])
@@ -174,8 +290,17 @@ def parse(pkt: bytes):
     if ver != VERSION:
         return Unknown(f"PARTS transport version {ver} (this receiver: {VERSION}); packet not understood. "
                        f"Upgrade recommended.", ver)
-    if kind == K_RSVD:
-        return Unknown("reserved PARTS packet kind; ignored", ver)
+    if kind == K_RELAY:
+        p = 2 if f & 1 else 1
+        if len(pkt) < p + 2:
+            return Unknown("malformed relay envelope; ignored", ver)
+        try:
+            inner = parse(pkt[p + 1:])
+        except WireError:
+            return Unknown("malformed relay envelope; ignored", ver)
+        if isinstance(inner, (Unknown, Relay)):
+            return Unknown("malformed relay envelope; ignored", ver)
+        return Relay(pkt[p] >> 4, pkt[p] & 15, bytes(pkt[p + 1:]), pkt[1] if f & 1 else None)
     has_src, has_crc = bool(f & 1), bool(f & 2)
     body = pkt
     if kind in (K_SINGLE, K_PART) and has_crc:
@@ -209,6 +334,37 @@ def parse(pkt: bytes):
                     ptr=None if parity else v, pad=v if parity else None)
     # control
     sub = (f >> 2) & 3
+    if sub == SUB_FETCH:
+        if len(body) < p + 2:
+            raise WireError("truncated FETCH")
+        b0 = body[p]
+        p += 1
+        il = ID_LENS[b0 >> 6]
+        n = (b0 & 31) + 1
+        origin = None
+        if b0 & 32:
+            ol, p = get_u(body, p)
+            origin = bytes(body[p:p + ol]).decode("ascii", "replace")
+            p += ol
+        if len(body) < p + n * il:
+            raise WireError("truncated FETCH ids")
+        return Fetch(tuple(bytes(body[p + j * il:p + (j + 1) * il]) for j in range(n)), origin, src)
+    if sub == SUB_HAVE:
+        if len(body) < p + 1:
+            raise WireError("truncated HAVE")
+        b0 = body[p]
+        p += 1
+        if b0 >> 6 == 0:
+            il, n = ID_LENS[(b0 >> 4) & 3], (b0 & 15) + 1
+            if len(body) < p + n * il:
+                raise WireError("truncated HAVE list")
+            return Have("list", tuple(bytes(body[p + j * il:p + (j + 1) * il]) for j in range(n)), il, src=src)
+        if b0 >> 6 == 1:
+            if len(body) < p + 1 or len(body) < p + 1 + body[p]:
+                raise WireError("truncated HAVE Bloom")
+            m = body[p]
+            return Have("bloom", k=((b0 >> 3) & 7) + 1, seed=b0 & 7, bits=bytes(body[p + 1:p + 1 + m]), src=src)
+        return Unknown("unknown HAVE form; ignored", ver)
     if len(body) < p + 2:
         raise WireError("truncated control")
     msgid = int.from_bytes(body[p:p + 2], "big")

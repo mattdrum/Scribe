@@ -125,9 +125,14 @@ def test_stream_sets_cap_and_is_ignorable():
     doc = _model([D.lin((-100, 0, 0), (100, 0, 0))])
     raw = encode(doc, file=True)
     d = decode(raw)
-    assert d.caps & 8192 and CAPS["dimensions"] == (8192, False) and ALL_CAPS & 8192
-    assert d.caps == 8192 | 16
-    assert not d.warnings
+    assert CAPS["dimensions"] == (8192, False) and ALL_CAPS & 8192
+    # SPEC 3.1.1: the dimensions bit is advisory, so the default encoder leaves it out and a receiver that
+    # predates bit 8192 still accepts the stream under policy "reject"
+    assert d.caps == 16 and not d.warnings
+    adv = _model([D.lin((-100, 0, 0), (100, 0, 0))])
+    adv.advisory_caps = True
+    d2 = decode(encode(adv, file=True))
+    assert d2.caps == 8192 | 16 and not d2.warnings
 
 
 def test_assembly_roundtrip_and_comment():
@@ -144,7 +149,9 @@ def _ink(surface):
 
 def test_old_receiver_renders_model_skips_dims_and_says_so():
     doc_items = [D.lin((-100, 0, 0), (100, 0, 0), ("z", -30))]
-    raw = encode(_model(doc_items, w=400, h=300), file=True)
+    m = _model(doc_items, w=400, h=300)
+    m.advisory_caps = True                      # announce the dimensions so the receiver can name what it skipped
+    raw = encode(m, file=True)
     new = decode(raw)
     old = decode(raw, policy="best-effort", supported=ALL_CAPS & ~8192)     # a receiver without the capability
     assert old.unsupported == 8192
@@ -226,7 +233,7 @@ def test_gallery_models_have_real_dimensions():
     from scribe.format import decode as dec
     raw = (GALLERY / "model_yagi" / "model_yagi.sbrd").read_bytes()
     doc = dec(raw)
-    assert doc.caps & 8192
+    assert not doc.caps & 8192          # advisory bit left out (SPEC 3.1.1)
     c = next(c for c in doc if c.type == "D")
     pay = next(op for op in c.ops if op[0] == "XOP")
     # inside OBJ: the XOP lives in the same object as its draw
@@ -271,7 +278,7 @@ def test_drawing_views_exist_and_share_the_dimensions(name):
     d = GALLERY / name
     raw = (d / f"{name}_drawing.sbrd").read_bytes()
     doc = decode(raw)
-    assert doc.caps & 8192 and (d / f"{name}_drawing.png").stat().st_size > 5000
+    assert not doc.caps & 8192 and (d / f"{name}_drawing.png").stat().st_size > 5000
     main = decode((d / f"{name}.sbrd").read_bytes())
     def texts(dd):
         out = []

@@ -704,7 +704,7 @@ bit 7 set means the value is a `str` (overriding the number). Otherwise the valu
 
 **Size.** A SETUP is 3 bytes (4 with a frequency). The gallery Yagi carries eight measured dimensions
 (three element lengths, three spacings, the boom, the element diameter), a leader note and an
-8-row parameter table in 147 bytes of payload; the whole file is 536 bytes.
+8-row parameter table in 147 bytes of payload; the whole file is 535 bytes.
 
 ## 14. Conformance
 

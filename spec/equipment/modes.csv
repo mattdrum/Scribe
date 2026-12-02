@@ -1,0 +1,46 @@
+id,name,family,source_url
+0,CW,Morse,https://en.wikipedia.org/wiki/Morse_code
+1,SSB voice,analog voice,
+2,AM voice,analog voice,
+3,FM voice,analog voice,
+4,FT8,WSJT,https://wsjtx.github.io/wsjtx/index.html
+5,FT4,WSJT,https://wsjtx.github.io/wsjtx/index.html
+6,JT65,WSJT,https://wsjtx.github.io/wsjtx/index.html
+7,JT9,WSJT,https://wsjtx.github.io/wsjtx/index.html
+8,WSPR,WSJT,https://wsjtx.github.io/wsjtx/index.html
+9,FST4,WSJT,https://wsjtx.github.io/wsjtx/index.html
+10,Q65,WSJT,https://wsjtx.github.io/wsjtx/index.html
+11,MSK144,WSJT,https://wsjtx.github.io/wsjtx/index.html
+12,JS8,JS8Call,http://js8call.com/
+13,PSK31,PSK,
+14,PSK63,PSK,
+15,PSK125,PSK,
+16,RTTY,FSK,
+17,Olivia,MFSK,
+18,MFSK16,MFSK,
+19,Contestia,MFSK,
+20,DominoEX,MFSK,
+21,THOR,MFSK,
+22,FSQ,MFSK,
+23,Hellschreiber,FSK,
+24,SSTV,image,
+25,FreeDV,digital voice,https://freedv.org/
+26,VARA HF,Winlink,https://rosmodem.wordpress.com/
+27,VARA FM,Winlink,https://rosmodem.wordpress.com/
+28,VARA SAT,Winlink,https://rosmodem.wordpress.com/
+29,ARDOP,Winlink,https://winlink.org/
+30,PACTOR,Winlink,https://www.p4dragon.com/
+31,Winlink packet (AX.25),Winlink,https://winlink.org/
+32,Packet 1200 baud AFSK,packet,
+33,Packet 9600 baud,packet,
+34,APRS,packet,
+35,LoRa APRS,LoRa,
+36,Meshtastic,LoRa,https://meshtastic.org/
+37,MeshCore,LoRa,
+38,D-STAR,digital voice,
+39,DMR,digital voice,
+40,Yaesu System Fusion (C4FM),digital voice,
+41,P25,digital voice,
+42,NXDN,digital voice,
+43,M17,digital voice,https://m17project.org/
+44,SCRIBE,image / graphics,https://github.com/mattdrum/Scribe

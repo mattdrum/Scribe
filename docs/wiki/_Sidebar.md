@@ -9,6 +9,7 @@
 [[Animation]]
 [[3D]]
 [[Libraries]]
+[[Equipment-Dictionary]]
 [[Transport]]
 [[References-and-Threads]]
 [[QUILL-HF]]

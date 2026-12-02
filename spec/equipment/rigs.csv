@@ -1,0 +1,836 @@
+id,make,model,nickname,type,bands,bands_mask,modes,modes_mask,max_power_w,power_note,year_intro,year_from,year_to,discontinued,sdr,note,source_name,source_url
+0,Icom,IC-7300,,HF/multiband transceiver,10-160 m + WARC / 6 m / (70 MHz),8172,AM / FM / SSB / CW / RTTY,31,100.0,100 / 100 / (50) W,2016,2016,2025,yes,yes,Direct sampling RF-SDR. Touch screen,RigPix,https://rigpix.com/icom/ic7300.htm
+1,Icom,IC-7300MK2,,HF/multiband transceiver,10-160 m + WARC / 6 m / (70 MHz),8172,AM / FM / SSB / CW / RTTY,31,100.0,100 / 100 / (50) W,2025,2025,,,yes,Direct sampling RF-SDR. Touch screen,RigPix,https://rigpix.com/icom/ic7300mk2.htm
+2,Icom,IC-705,,HF/multiband transceiver,10-160 m + WARC / 6 m / 2 m / 70 cm,90092,AM / FM / SSB / CW / RTTY / DV,63,10.0,10 / 10 / 10 / 10 W,2020,2020,,,,D-Star. RX: 0.03-200 / 400-470 MHz,RigPix,https://rigpix.com/icom/ic705.htm
+3,Icom,IC-7610,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY / PSK31,31,100.0,100 / 100 W,2017,2017,,,yes,Direct sampling RF-SDR. Touch screen. Twin RX,RigPix,https://rigpix.com/icom/ic7610.htm
+4,Icom,IC-9700,,base VHF/UHF,2 m / 70 cm / 23 cm,344064,FM / NFM / SSB / CW / DV,46,100.0,100/75/10 W,2019,2019,,,,D-Star. Touch screen,RigPix,https://rigpix.com/icom/ic9700.htm
+5,Icom,IC-7100,,HF/multiband transceiver,10-160 m + WARC / 6 m / (4 m) / 2 m / 70 cm,98284,AM / FM / WFM / SSB / CW / RTTY / DV (D-Star),191,100.0,100 / 100 / (50 W) / 50 / 35 W,2013,2013,,,,IF-DSP. Touch-screen,RigPix,https://rigpix.com/icom/ic7100.htm
+6,Icom,IC-7851,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY / PSK31,31,200.0,200 / 200 W,2015,2015,2024,yes,,Twin RX. 4*DSP,RigPix,https://rigpix.com/icom/ic7851.htm
+7,Icom,IC-7800,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY / PSK31,31,200.0,200 / 200 W,2004,2004,,yes,,Twin RX. 4*DSP,RigPix,https://rigpix.com/icom/ic7800.htm
+8,Icom,IC-7600,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY / PSK31,31,100.0,100 / 100 W,2008,2008,,yes,,,RigPix,https://rigpix.com/icom/ic7600.htm
+9,Icom,IC-7410,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY,31,100.0,100 / 100 W,2011,2011,,yes,,32-bit DSP,RigPix,https://rigpix.com/icom/ic7410.htm
+10,Icom,IC-706MKIIG,,HF/multiband transceiver,10-160 m + WARC / 6 m / 2 m / 70 cm,90092,AM / FM / NFM / SSB / CW / RTTY,31,100.0,100 / 100 / 50 / 20 W,1999,1999,2009,yes,,RX: 0.03-200 / 400-470 MHz,RigPix,https://rigpix.com/icom/ic706mkiig.htm
+11,Icom,IC-7000,,HF/multiband transceiver,10-160 m + WARC / 6 m / 2 m / 70 cm,90092,AM / FM / WFM / SSB / CW/RTTY,159,100.0,100 / 100 / 50 / 35 W,2005,2005,2014,yes,,IF-DSP,RigPix,https://rigpix.com/icom/ic7000.htm
+12,Icom,IC-7200,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / SSB / CW / RTTY,29,100.0,100 / 100 W,2007,2007,2016,yes,,RX: 0.03-60 MHz. 32-bit IF-DSP,RigPix,https://rigpix.com/icom/ic7200.htm
+13,Icom,IC-7760,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY / PSK31 & 63,31,200.0,200 / 200 W,2024,2024,,,,Separate control head and RF deck,RigPix,https://rigpix.com/icom/ic7760.htm
+14,Icom,IC-905,,base VHF/UHF,2 m / 70 cm / 23 cm / 13 cm / 6 cm,868352,AM / FM / SSB / CW / RTTY / DV / DD / FM-ATV,63,10.0,10 / 10 / 10 / 2 / 2 W,2023,2023,,,,D-Star. Touch screen. 3 cm / 500 mW and 1.2 cm / 500 mW options,RigPix,https://rigpix.com/icom/ic905.htm
+15,Yaesu,FT-991A,,HF/multiband transceiver,10-160 m + WARC / 6 m / 2 m / 70 cm,90092,AM / FM / SSB / CW / RTTY / PSK / DV,127,100.0,100/50/50 W,2016,2016,,,,"""Fusion"" concept. 32-bit IF DSP",RigPix,https://rigpix.com/yaesu/ft991a.htm
+16,Yaesu,FT-710 (AESS),,HF/multiband transceiver,10-160 m + WARC / 6 m / (4 m),16364,AM / FM / SSB / CW,15,100.0,100/100/(100) W,2022,2022,,,,RX: 0.03-75 MHz,RigPix,https://rigpix.com/yaesu/ft710aess.htm
+17,Yaesu,FTDX-10,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY / PSK,95,100.0,100/100 W,2020,2020,,,yes,RX: 0.03-75 MHz. Hybrid SDR,RigPix,https://rigpix.com/yaesu/ftdx10.htm
+18,Yaesu,FTDX-101D,,HF/multiband transceiver,10-160 m + WARC and 60 m / 6 m (4 m),16380,AM / FM / SSB / CW / RTTY / PSK,95,100.0,100/100 W,2017,2019,,,yes,SDR hybrid,RigPix,https://rigpix.com/yaesu/ftdx101d.htm
+19,Yaesu,FTDX-101MP,,HF/multiband transceiver,10-160 m + WARC and 60 m / 6 m (4 m),16380,AM / FM / SSB / CW / RTTY / PSK,95,200.0,200/200 W,2019,2019,,,yes,SDR hybrid,RigPix,https://rigpix.com/yaesu/ftdx101mp.htm
+20,Yaesu,FTDX-3000,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY / Packet,95,100.0,100/100 W,2012,2012,,,,RX: 0.03-56 MHz,RigPix,https://rigpix.com/yaesu/ftdx3000.htm
+21,Yaesu,FTDX-1200,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / NFM / SSB / CW / RTTY / Packet,95,100.0,100/100 W,2013,2013,,yes,,RX: 0.03-56 MHz,RigPix,https://rigpix.com/yaesu/ftdx1200.htm
+22,Yaesu,FT-891,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW,15,100.0,100/100 W,2016,2016,,,,32-bit IF DSP,RigPix,https://rigpix.com/yaesu/ft891.htm
+23,Yaesu,FT-818ND,,handheld,10-160 m + WARC and 60 m / 6 m / 2 m / 70 cm,90108,AM / FM / NFM / SSB / CW,15,6.0,6/6/6/6 W,2018,2018,2022,yes,,RX: 0.1-56 / 76-154 / 420-470 MHz,RigPix,https://rigpix.com/yaesu/ft818.htm
+24,Yaesu,FT-817ND,,handheld,10-160 m + WARC and 60 m / 6 m / 2 m / 70 cm,90108,AM / FM / NFM / SSB / CW,15,5.0,5/5/5/5 W,2004,2004,2017,yes,,RX: 0.1-56 / 76-154 / 420-470 MHz,RigPix,https://rigpix.com/yaesu/ft817nd.htm
+25,Yaesu,FT-857D,,HF/multiband transceiver,10-160 m + WARC and 60 m / 6 m / 2 m / 70 cm,90108,AM / FM / SSB / CW (WFM RX),143,100.0,100/100/50/20 W,2004,2004,,yes,,DSP,RigPix,https://rigpix.com/yaesu/ft857d.htm
+26,Yaesu,FT-897D,,HF/multiband transceiver,10-160 m + WARC and 60 m / 6 m / 2 m / 70 cm,90108,AM / FM / SSB / CW (WFM RX),143,100.0,100/100/50/20 W,2004,2004,2014,yes,,DSP and TXCO,RigPix,https://rigpix.com/yaesu/ft897d.htm
+27,Yaesu,FT-450D,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW,15,100.0,100/100 W,,,,yes,,,RigPix,https://rigpix.com/yaesu/ft450d.htm
+28,Yaesu,FT-991,,HF/multiband transceiver,10-160 m + WARC / 6 m / 2 m / 70 cm,90092,AM / FM / SSB / CW / RTTY / PSK / DV,127,100.0,100/50/50 W,2015,2015,2016,yes,,"""Fusion"" concept. 32-bit IF DSP",RigPix,https://rigpix.com/yaesu/ft991.htm
+29,Yaesu,FTDX-5000,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY / Packet,95,200.0,200/200 W,2009,2009,,yes,,RX: 0.03-60 MHz. Twin RX,RigPix,https://rigpix.com/yaesu/ftdx5000.htm
+30,Yaesu,FTDX-5000D,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY / Packet,95,200.0,200/200 W,2009,2009,,yes,,RX: 0.03-60 MHz. Twin RX,RigPix,https://rigpix.com/yaesu/ftdx5000d.htm
+31,Yaesu,FTDX-5000MP,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY / Packet,95,200.0,200/200 W,2009,2009,,yes,,RX: 0.03-60 MHz. Twin RX,RigPix,https://rigpix.com/yaesu/ftdx5000mp.htm
+32,Yaesu,FT-1000MP,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / RTTY / Packet,95,100.0,,1995,1995,,yes,,"RX: 0.1-30 MHz, Twin RX",RigPix,https://rigpix.com/yaesu/ft1000mp.htm
+33,Yaesu,FT-1000MP Mark V,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / RTTY / Packet,95,200.0,,2000,2000,2005,yes,,"RX: 0.1-30 MHz, Twin RX",RigPix,https://rigpix.com/yaesu/ft1000mpmarkv.htm
+34,Yaesu,FT-1000MP Mark V Field,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / RTTY / Packet,95,100.0,,2002,2002,2005,yes,,"RX: 0.1-30 MHz, Twin RX",RigPix,https://rigpix.com/yaesu/ft1000mpmarkvfield.htm
+35,Yaesu,FT-920,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / SSB / CW,13,100.0,100/100 W,1997,1997,,yes,,RX: 0.1-30/48-56 MHz. FM option. DSP,RigPix,https://rigpix.com/yaesu/ft920.htm
+36,Yaesu,FT-950,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / NFM / SSB / CW / RTTY / Packet,95,100.0,100/100 W,2007,2007,,yes,,RX: 0.03-56 MHz. IF-DSP,RigPix,https://rigpix.com/yaesu/ft950.htm
+37,Kenwood,TS-890S,,HF/multiband transceiver,10-160 m + WARC and 60 m/6 m (4 m),16380,AM / FM / SSB / CW / FSK,31,100.0,100 / 100 / 50 W,2018,2018,,,,,RigPix,https://rigpix.com/kenwood/ts890s.htm
+38,Kenwood,TS-590SG,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / FSK,31,100.0,100 / 100 W,2014,2014,,,,RX: 0.5-30 / 50-54 MHz. 32-bit IF DSP,RigPix,https://rigpix.com/kenwood/ts590sg.htm
+39,Kenwood,TS-590S,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / FSK,31,100.0,100 / 100 W,2010,2010,,yes,,RX: 0.5-30 / 50-54 MHz. 32-bit IF DSP,RigPix,https://rigpix.com/kenwood/ts590s.htm
+40,Kenwood,TS-480SAT,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / NFM / SSB / CW / FSK,31,100.0,100 / 100 W,2004,2004,,yes,,Built-in auto-AT,RigPix,https://rigpix.com/kenwood/ts480sat.htm
+41,Kenwood,TS-480HX,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / NFM / SSB / CW / FSK,31,200.0,200 / 200 W,2004,2004,,yes,,,RigPix,https://rigpix.com/kenwood/ts480hx.htm
+42,Kenwood,TS-2000,,HF/multiband transceiver,10-160 m + WARC/6 m/2 m / 70 cm,90092,AM / FM / NFM / SSB / CW / FSK,31,100.0,100/100/100/50 W,2000,2000,2018,yes,,23 cm/10 W option. DSP. Twin RX,RigPix,https://rigpix.com/kenwood/ts2000.htm
+43,Kenwood,TS-2000LE,,HF/multiband transceiver,10-160 m + WARC/6 m/2 m / 70 cm,90092,AM / FM / NFM / SSB / CW / FSK,31,100.0,100/100/100/50 W,2006,2006,2006,yes,,23 cm/10 W option. DSP. Twin RX,RigPix,https://rigpix.com/kenwood/ts2000le.htm
+44,Kenwood,TS-2000X,,HF/multiband transceiver,10-160 m + WARC/6 m/2 m / 70 cm/23 cm,352236,AM / FM / NFM / SSB / CW / FSK,31,100.0,100/100/100/50/10 W,2000,2000,2018,yes,,DSP. Twin RX,RigPix,https://rigpix.com/kenwood/ts2000x.htm
+45,Kenwood,TS-870S,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / FSK,31,100.0,,1995,1995,2004,yes,,"RX: 0.1-30 MHz. DSP, Built-in ATU",RigPix,https://rigpix.com/kenwood/ts870s.htm
+46,Kenwood,TS-990S,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / FSK/PSK,95,200.0,200 / 200 W,2012,2012,,,,Twin RX. IF-DSP,RigPix,https://rigpix.com/kenwood/ts990s.htm
+47,Kenwood,TS-570D,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / FSK,31,100.0,,,1996,,yes,,RX: 0.5-30 MHz. AF DSP,RigPix,https://rigpix.com/kenwood/ts570d.htm
+48,Kenwood,TS-570D(G),,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / FSK,31,100.0,,1998,1998,,,,RX: 0.5-30 MHz. 16-bit AF DSP,RigPix,https://rigpix.com/kenwood/ts570dg.htm
+49,Kenwood,TS-570S,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / FSK,31,100.0,100 / 100 W,1997,1997,1999,yes,,RX: 0.5-30 / 50-54 MHz. AF DSP,RigPix,https://rigpix.com/kenwood/ts570s.htm
+50,Kenwood,TS-570S(G),,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / FSK,31,100.0,100 / 100 W,2000,2000,,yes,,RX: 0.5-30 / 50-54 MHz. 16-bit AF DSP,RigPix,https://rigpix.com/kenwood/ts570sg.htm
+51,Kenwood,TS-50S,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW,15,100.0,,1993,1993,,yes,,RX: 0.5-30 MHz,RigPix,https://rigpix.com/kenwood/ts50s.htm
+52,Kenwood,TS-440S,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / FSK,31,100.0,,1986,1986,,yes,,RX: 150 KHz-30 MHz,RigPix,https://rigpix.com/kenwood/ts440s.htm
+53,Elecraft,K4,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / Data,79,100.0,100 / 100 W,2019,2019,,,yes,SDR technology,RigPix,https://rigpix.com/elecraft/k4.htm
+54,Elecraft,K4D,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / Data,79,100.0,100 / 100 W,2019,2019,,,yes,SDR technology and diversity,RigPix,https://rigpix.com/elecraft/k4d.htm
+55,Elecraft,K4HD,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / Data,79,100.0,100 / 100 W,2019,2019,,,yes,"SDR tech, diversity + dual superhet module",RigPix,https://rigpix.com/elecraft/k4hd.htm
+56,Elecraft,K3s / 10,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / Data / AFSK,79,12.0,12 / 8 W,2015,2015,,yes,,IF DSP,RigPix,https://rigpix.com/elecraft/k3s-10.htm
+57,Elecraft,K3s / 100,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / Data / AFSK,79,100.0,100 / 100 W,2015,2015,,yes,,IF DSP,RigPix,https://rigpix.com/elecraft/k3s-100.htm
+58,Elecraft,KX3,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / Data,79,10.0,10 / 10 W,2011,2011,,,yes,"DSP, SDR",RigPix,https://rigpix.com/elecraft/elecraft_kx3.htm
+59,Elecraft,KX2,,HF/multiband transceiver,10-80 m + WARC,4072,SSB / CW / Data,76,10.0,,2016,2016,,,yes,"DSP, SDR",RigPix,https://rigpix.com/elecraft/kx2.htm
+60,Elecraft,KH1,,HF/multiband transceiver,15-40 m,672,CW,8,5.0,,2023,2023,,,,RX: 6.7-22 MHz SSB/CW,RigPix,https://rigpix.com/elecraft/kh1.htm
+61,Elecraft,K2,,HF/multiband transceiver,10-80 m,2728,SSB / CW,12,15.0,,1998,1998,,,,160 m and DSP options,RigPix,https://rigpix.com/elecraft/elecraft_k2.htm
+62,Elecraft,K1,,HF/multiband transceiver,15-80 m,680,CW,8,5.0,,1998,1998,,yes,,Two or four selected bands,RigPix,https://rigpix.com/elecraft/elecraft_k1.htm
+63,FlexRadio,Flex-6400,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY,31,100.0,,2017,2017,,,,RX: 0.03-54 MHz,RigPix,https://rigpix.com/flexradio/flex6400.htm
+64,FlexRadio,Flex-6600,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY,31,100.0,,2017,2017,,,,RX: 0.03-54 MHz,RigPix,https://rigpix.com/flexradio/flex6600.htm
+65,FlexRadio,Flex-6400M,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY,31,100.0,,2017,2017,,,,RX: 0.03-54 MHz,RigPix,https://rigpix.com/flexradio/flex6400m.htm
+66,FlexRadio,Flex-6600M,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY,31,100.0,,2017,2017,,,,RX: 0.03-54 MHz,RigPix,https://rigpix.com/flexradio/flex6600m.htm
+67,Apache Labs,Anan-7000DLE MKII,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,Allmode,0,100.0,,2022,2022,,,yes,SDR,RigPix,https://rigpix.com/apachelabs/anan7000dlemkii.htm
+68,Apache Labs,Anan-8000DLE MKII,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,Allmode,0,500.0,,2022,2022,,,yes,SDR,RigPix,https://rigpix.com/apachelabs/anan8000dlemkii.htm
+69,Apache Labs,Anan-100D,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,Allmode,0,100.0,,,,,yes,yes,SDR,RigPix,https://rigpix.com/apachelabs/anan100d.htm
+70,Apache Labs,Anan-200D,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,Allmode,0,100.0,,2014,2014,,yes,yes,SDR,RigPix,https://rigpix.com/apachelabs/anan200d.htm
+71,Apache Labs,Anan-10,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,Allmode,0,15.0,,,,,yes,yes,SDR,RigPix,https://rigpix.com/apachelabs/anan10.htm
+72,Apache Labs,Anan-100,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,Allmode,0,100.0,,,,,yes,yes,SDR,RigPix,https://rigpix.com/apachelabs/anan100.htm
+73,Expert Electronics,Colibri DDC,,receiver,0.09-55 MHz (800 MHz),0,"Many, depending on software",0,,,,,,,,,RigPix,https://rigpix.com/ee/colibriddc.htm
+74,Expert Electronics,Colibri Nano,,receiver,0.09-55 MHz (500 MHz),0,"Many, depending on software",0,,,2017,2017,,,,,RigPix,https://rigpix.com/ee/colibrinano.htm
+75,Expert Electronics,MB1,,HF/multiband transceiver,10-160 m + WARC / 6 m / 2 m,24556,"Many, depending on software",0,100.0,100 / 50 / 50 W,2015,2015,,,,RX: 0.09-65 / 95-148 MHz (300 MHz),RigPix,https://rigpix.com/ee/mb1.htm
+76,Xiegu,G90,G-Core,HF/multiband transceiver,10-160 m,2732,AM / FM / SSB / CW,15,20.0,,2018,2018,,yes,yes,RX: 0.5-30 MHz. SDR.,RigPix,https://rigpix.com/xiegu/xiegu_g90.htm
+77,Xiegu,X6100,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY,31,10.0,10 / 10 W,2021,2021,,,,RX: 0.5-30 / 50-54 MHz,RigPix,https://rigpix.com/xiegu/x6100.htm
+78,Xiegu,G106,G-Core,HF/multiband transceiver,10-80 m + WARC,4072,AM / SSB / CW,13,5.0,,2022,2022,,,yes,RX: 0.55-30 / 88-108 MHz. SDR,RigPix,https://rigpix.com/xiegu/g106.htm
+79,Xiegu,G1M,G-Core,HF/multiband transceiver,15-80 m,680,AM / SSB / CW,13,5.0,,2018,2018,,yes,yes,RX: 0.5-30 MHz. SDR.,RigPix,https://rigpix.com/xiegu/xiegu_g1m.htm
+80,Xiegu,X5105,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW,15,5.0,5 / 5 W,2017,2017,,,,RX: 0.5-55 MHz,RigPix,https://rigpix.com/xiegu/xiegu_x5105.htm
+81,Xiegu,X108G,,HF/multiband transceiver,10-160 m + WARC,4076,AM / SSB / CW,13,20.0,,2015,2014,,yes,,RX: 0.5-30 MHz,RigPix,https://rigpix.com/xiegu/xiegu_x108.htm
+82,Xiegu,X6200,,HF/multiband transceiver,10-160 m + WARC and 60 m / 6 m,8188,AM / FM / SSB / CW / RTTY,31,8.0,8 / 8 W,2024,2024,,,,RX: 0.5-30 / 50-54 MHz / 88-108 / 108-136 MHz,RigPix,https://rigpix.com/xiegu/x6200.htm
+83,Lab599,TX-500 Discovery,,HF transceiver,160-6 m (RX 0.5-56 MHz),2732,all modes,0,10,,,,,,,"Portable QRP. Source states 160-6 m, all modes, 10 W",manufacturer/vendor page,https://lab599.com/
+84,Lab599,TX-500MP,,HF transceiver,160-6 m (RX 0.5-56 MHz),2732,all modes,0,10,,,,,,,7 W on 45-56 MHz,manufacturer/vendor page,http://lab599.com/products/tproduct/506522908-156161928462-tx-500mp
+85,QRP Labs,QCX+,,HF transceiver,,0,CW,8,5,,,,,,,5 W CW transceiver kit,manufacturer/vendor page,https://www.qrp-labs.com/qcx.html
+86,QRP Labs,QCX-mini,,HF transceiver,,0,CW,8,5,,,,,,,5 W CW transceiver kit,manufacturer/vendor page,https://www.qrp-labs.com/qcxmini.html
+87,QRP Labs,QDX,,HF transceiver,,0,digital,32,,,,,,,,Digital transceiver kit,manufacturer/vendor page,https://www.qrp-labs.com/qdx.html
+88,QRP Labs,QDX-M,,HF transceiver,,0,digital,32,5,,,,,,,5 W digital transceiver,manufacturer/vendor page,https://www.qrp-labs.com/qdx.html
+89,QRP Labs,QMX,,HF transceiver,,0,,0,,,,,,,,Multi-band transceiver kit,manufacturer/vendor page,https://www.qrp-labs.com/qmx.html
+90,QRP Labs,QMX+,,HF transceiver,160-6 m,2732,multi-mode,0,,,,,,,,Kit. Page title: 160-6m multi-mode transceiver,manufacturer/vendor page,https://www.qrp-labs.com/qmx.html
+91,Yaesu,FT-5DR,,handheld,2 m / 70 cm,81920,FM / NFM / DV,34,5.0,5/5 W,2021,2021,,,,"""Fusion"" concept. RX: 0.5-999 MHz (Less cellular). Twin RX",RigPix,https://rigpix.com/yaesu/ft5dr.htm
+92,Yaesu,FT-5DE,,handheld,2 m / 70 cm,81920,FM / NFM / DV,34,5.0,5/5 W,2021,2021,,,,"""Fusion"" concept. RX: 0.5-999 MHz. Twin RX",RigPix,https://rigpix.com/yaesu/ft5de.htm
+93,Yaesu,FT-70DR,,handheld,2 m / 70 cm,81920,FM / NFM / DV,34,5.0,5/5 W,2017,2017,,,,"""Fusion"" concept. RX: 108-580 MHz",RigPix,https://rigpix.com/yaesu/ft70dr.htm
+94,Yaesu,FT-65R,,handheld,2 m / 70 cm,81920,FM,2,5.0,5/5 W,2017,2017,,,,,RigPix,https://rigpix.com/yaesu/ft65r.htm
+95,Yaesu,VX-6R,,handheld,2 m / 1.25 m / 70 cm,114688,FM,2,5.0,5/5 W,2005,2005,,yes,,RX: 0.5-999 MHz.,RigPix,https://rigpix.com/yaesu/vx6r.htm
+96,Yaesu,VX-8DR,,handheld,6 m / 2 m / 1.25 m / 70 cm,118784,FM,2,5.0,5/5/1.5/5 W,2010,2010,,yes,,Twin RX. APRS. Bluetooth and GPS options,RigPix,https://rigpix.com/yaesu/vx8dr.htm
+97,Yaesu,FT-4XR,,handheld,2 m / 70 cm,81920,FM,2,5.0,5/5 W,2018,2018,,,,,RigPix,https://rigpix.com/yaesu/ft4xr.htm
+98,Yaesu,FT-3DR,,handheld,2 m / 70 cm,81920,FM / NFM / DV,34,5.0,5/5 W,2019,2019,2021,yes,,"""Fusion"" concept. RX: 0.5-999 MHz (Less cellular). Twin RX",RigPix,https://rigpix.com/yaesu/ft3dr.htm
+99,Yaesu,FT-2DR,,handheld,2 m / 70 cm,81920,FM / NFM / DV,34,5.0,5/5 W,2015,2015,,yes,,"""Fusion"" concept. RX: 0.5-999 MHz (Less cellular). Twin RX",RigPix,https://rigpix.com/yaesu/ft2dr.htm
+100,Yaesu,FT-1DR,,handheld,2 m / 70 cm,81920,FM / NFM / DV,34,5.0,5/5 W,2012,2012,2015,yes,,"""Fusion"" concept. RX: 0.5-999 MHz (Less cellular). Twin RX",RigPix,https://rigpix.com/yaesu/ft1dr.htm
+101,Icom,ID-52A,,handheld,2 m / 70 cm,81920,FM / DV,34,5.0,5 / 5 W,2020,2020,,,,"D-Star with ""Terminal"" and ""Access point"" modes",RigPix,https://rigpix.com/icom/id52a.htm
+102,Icom,ID-52E,,handheld,2 m / 70 cm,81920,FM / DV,34,5.0,5 / 5 W,2020,2020,,,,"D-Star with ""Terminal"" and ""Access point"" modes",RigPix,https://rigpix.com/icom/id52e.htm
+103,Icom,ID-51A,,handheld,2 m / 70 cm,81920,FM / DV,34,5.0,5 / 5 W,2012,2012,,yes,,D-Star,RigPix,https://rigpix.com/icom/id51a.htm
+104,Icom,ID-51A Plus2,,handheld,2 m / 70 cm,81920,FM / DV,34,5.0,5 / 5 W,2016,2016,2020,yes,,"D-Star with ""Terminal"" and ""Access point"" modes",RigPix,https://rigpix.com/icom/id51aplus2.htm
+105,Icom,IC-T70A,,handheld,2 m / 70 cm,81920,FM,2,5.0,5 / 5 W,2009,2009,,yes,,,RigPix,https://rigpix.com/icom/ict70a.htm
+106,Icom,IC-91AD,,handheld,2 m / 70 cm,81920,FM / DV,34,5.0,5 / 5 W,2006,2006,,yes,,RX: 0.5-999 MHz. Twin RX. D-Star,RigPix,https://rigpix.com/icom/ic91ad.htm
+107,Icom,IC-E92D,,handheld,2 m / 70 cm,81920,FM / DV,34,5.0,5 / 5 W,2007,2007,,yes,,RX: 0.495-999.99 MHz. Twin RX. D-Star,RigPix,https://rigpix.com/icom/ice92d.htm
+108,Icom,IC-T10,,handheld,2 m / 70 cm,81920,FM,2,5.0,5 / 5 W,2022,2022,,,,RX: 76 (88)-108 / 136-174 / 400-479 MHz,RigPix,https://rigpix.com/icom/ict10.htm
+109,Icom,ID-4100A,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,50.0,50 / 50 W,2017,2017,,,,D-Star. Bluetooth,RigPix,https://rigpix.com/icom/id4100a.htm
+110,Icom,ID-5100A,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,50.0,50 / 50 W,2014,2014,,,,D-Star dual watch. RX: 118-174 / 375-550 MHz. Twin RX,RigPix,https://rigpix.com/icom/id5100a.htm
+111,Icom,IC-2730A,,mobile VHF/UHF,2 m / 70 cm,81920,FM,2,50.0,50 / 50 W,2014,2014,,,,Twin RX,RigPix,https://rigpix.com/icom/ic2730a.htm
+112,Icom,IC-2820H,,mobile VHF/UHF,2 m / 70 cm,81920,FM,2,50.0,50 / 50 W,2007,2007,,yes,,"D-Star DV option. RX: 118-999 MHz, AM/FM, Twin RX",RigPix,https://rigpix.com/icom/ic2820h.htm
+113,Kenwood,TH-D75A,,handheld,2 m / 1.25 m (222 MHz) / 70 cm,114688,FM / DV,34,5.0,5 / 5 / 5 W,2023,2023,,,,"Allmode RX. Built-in TNC and GPS, APRS",RigPix,https://rigpix.com/kenwood/thd75a.htm
+114,Kenwood,TH-D74A,,handheld,2 m / 1.25 m (222 MHz) / 70 cm,114688,FM / DV,34,5.0,5 / 5 W,2016,2016,2022,yes,,"Allmode RX. Built-in TNC and GPS, APRS",RigPix,https://rigpix.com/kenwood/thd74a.htm
+115,Kenwood,TH-D72A,,handheld,2 m / 70 cm,81920,FM,2,5.0,5 / 5 W,2010,2010,,yes,,"Built-in TNC and GPS, APRS",RigPix,https://rigpix.com/kenwood/thd72a.htm
+116,Kenwood,TH-D7A(G),,handheld,2 m / 70 cm,81920,FM,2,6.0,6 / 6 W,,,2008,yes,,"Built-in TNC, APRS. ""Sky Command II"". Enhanced version",RigPix,https://rigpix.com/kenwood/thd7ag.htm
+117,Kenwood,TH-K20AT,,handheld,2 m,16384,FM / NFM,2,5.5,,2011,2011,,yes,,Keyboard. RX: 136-174 MHz,RigPix,https://rigpix.com/kenwood/thk20at.htm
+118,Kenwood,TH-K20E,,handheld,2 m,16384,FM / NFM,2,5.5,,,,,,,Keyboard. RX: 136-174 MHz,RigPix,https://rigpix.com/kenwood/thk20e.htm
+119,Kenwood,TM-D710GA,,mobile VHF/UHF,2 m / 70 cm,81920,FM,2,50.0,50 / 50 W,2013,2013,,,,"Built-in GPS & TNC 1K2/9K6, APRS. Twin RX",RigPix,https://rigpix.com/kenwood/tmd710ga.htm
+120,Kenwood,TM-D710GE,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,50.0,50 / 50 W,2013,2013,,,,"Built-in GPS & TNC 1K2/9K6, APRS. Twin RX",RigPix,https://rigpix.com/kenwood/tmd710ge.htm
+121,Kenwood,TM-D710A,,mobile VHF/UHF,2 m / 70 cm,81920,FM,2,50.0,50 / 50 W,2007,2007,,yes,,"Built-in TNC 1K2/9K6, APRS. Twin RX",RigPix,https://rigpix.com/kenwood/tmd710a.htm
+122,Kenwood,TM-V71A,,mobile VHF/UHF,2 m / 70 cm,81920,FM,2,50.0,50 / 50 W,2007,2007,,yes,,Twin RX,RigPix,https://rigpix.com/kenwood/tmv71a.htm
+123,Kenwood,TM-281A,,mobile VHF/UHF,2 m,16384,FM,2,65.0,,2011,2011,,,,,RigPix,https://rigpix.com/kenwood/tm281a.htm
+124,Kenwood,TH-D72E,,handheld,2 m / 70 cm,81920,FM,2,5.0,5 / 5 W,2010,2010,,yes,,"Built-in TNC and GPS, APRS",RigPix,https://rigpix.com/kenwood/thd72e.htm
+125,Kenwood,TS-B2000,,HF/multiband transceiver,10-160 m + WARC/6 m/2 m / 70 cm,90092,AM / FM / NFM / SSB / CW / FSK,31,100.0,100/100/100/50 W,2000,2000,,yes,,23 cm/10 W option. DSP. Twin RX,RigPix,https://rigpix.com/kenwood/tsb2000.htm
+126,Yaesu,FTM-500DR,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,50.0,50/50 W,2023,2023,,,,"""Fusion II"" concept. Touch screen. GPS/APRS. Bluetooth. Twin RX",RigPix,https://rigpix.com/yaesu/ftm500dr.htm
+127,Yaesu,FTM-400XDR,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,50.0,50/50 W,2015,2015,2022,yes,,"""Fusion"" concept. Touch screen. GPS/APRS. Bluetooth. Twin RX",RigPix,https://rigpix.com/yaesu/ftm400xdr.htm
+128,Yaesu,FTM-300DR,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,50.0,50/50 W,2020,2020,,,,"""Fusion"" concept. GPS. Bluetooth. Twin RX",RigPix,https://rigpix.com/yaesu/ftm300dr.htm
+129,Yaesu,FTM-100DR,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,50.0,50/50 W,2015,2015,2020,yes,,"""Fusion"" concept. RX: 108-999 MHz. GPS/APRS",RigPix,https://rigpix.com/yaesu/ftm100dr.htm
+130,Yaesu,FT-7900R,,mobile VHF/UHF,2 m / 70 cm,81920,FM,2,50.0,50/45 W,2009,2009,,yes,,RX: 108-520 / 700-990 MHz,RigPix,https://rigpix.com/yaesu/ft7900r.htm
+131,Yaesu,FT-8900R,,HF/multiband transceiver,10 m / 6 m / 2 m / 70 cm,88064,FM / NFM,2,50.0,50/50/50/35 W,2002,2002,,yes,,Twin RX,RigPix,https://rigpix.com/yaesu/ft8900r.htm
+132,Yaesu,FTM-10R(E),,mobile VHF/UHF,2 m / 70 cm,81920,FM,2,50.0,50/40 W,2007,2007,,yes,,Bluetooth,RigPix,https://rigpix.com/yaesu/ftm10r.htm
+133,Yaesu,FT-2900R,,mobile VHF/UHF,2 m,16384,FM / NFM,2,75.0,,2009,2009,,,,RX: 136-174 MHz,RigPix,https://rigpix.com/yaesu/ft2900r.htm
+134,Yaesu,FT-1900R(E),,mobile VHF/UHF,2 m,16384,FM,2,55.0,,2009,2009,,yes,,RX: 136-174 MHz,RigPix,https://rigpix.com/yaesu/ft1900r.htm
+135,Yaesu,FT-847,,HF/multiband transceiver,10-160 m + WARC / 6 m /2 m / 70 cm,90092,AM / FM / SSB / CW,15,100.0,100/100/50/50 W,1998,1998,2005,yes,,RX: 0.1-512 MHz with gaps,RigPix,https://rigpix.com/yaesu/ft847.htm
+136,Yaesu,FT-100D,,HF/multiband transceiver,10-160 m + WARC / 6 m / 2 m / 70 cm,90092,AM / FM / SSB / CW,15,100.0,100/100/50/20 W,2000,2000,,yes,,DSP. RX: 0.1-970 MHz,RigPix,https://rigpix.com/yaesu/ft100d.htm
+137,Baofeng,UV-5R,,handheld,2 m / 70 cm,81920,FM / NFM,2,4.0,4 / 4 W,2012,2012,,,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/uv5r.htm
+138,Baofeng,GT-3,,handheld,2 m / 70 cm,81920,FM / NFM,2,4.0,4 / 3 W,2013,2013,2014,yes,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/gt3.htm
+139,Baofeng,GT-3 MkII,,handheld,2 m / 70 cm,81920,FM / NFM,2,5.0,5 / 5 W,2014,2014,,,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/gt3mk2.htm
+140,Baofeng,GT-3TP,,handheld,2 m / 70 cm,81920,FM / NFM,2,8.0,8 / 8 W,,,,yes,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/gt3tp.htm
+141,Baofeng,GT-3TP MkII,,handheld,2 m / 70 cm,81920,FM / NFM,2,8.0,8 / 8 W,,,,yes,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/gt3tpmkii.htm
+142,Baofeng,GT-3TP MkIII,,handheld,2 m / 70 cm,81920,FM / NFM,2,8.0,8 / 8 W,,,,,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/gt3tpmkiii.htm
+143,Baofeng,GT-3WP,,handheld,2 m / 70 cm,81920,FM / NFM,2,5.0,5 / 5 W,2015,2015,,,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/gt3wp.htm
+144,Baofeng,UV-5X3,,handheld,2 m / 1.25 m / 70 cm,114688,FM / NFM,2,5.0,5 / 5 / 5 W,2016,2016,,,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/uv5x3.htm
+145,Baofeng,UV-17 Pro,,handheld,2 m / 70 cm,81920,FM / NFM,2,5.0,5 / 5 W,2023,2023,,,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/uv17pro.htm
+146,Baofeng,DM-5R Plus,,handheld,2 m / 70 cm,81920,FM / NFM / DMR,34,5.0,5 / 5 W,2017,2017,2018,yes,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/dm5rplus.htm
+147,Anytone,AT-D878UV,,handheld,2 m / 70 cm,81920,FM / NFM / DMR,34,7.0,7 / 6 W,2018,2018,,yes,,APRS. Bluetooth option,RigPix,https://rigpix.com/anytone/atd878uv.htm
+148,Anytone,AT-D878UVII Plus,,handheld,2 m / 70 cm,81920,FM / NFM / DMR,34,7.0,7 / 6 W,,,,,,APRS and Bluetooth,RigPix,https://rigpix.com/anytone/atd878uviiplus.htm
+149,Anytone,AT-D578UV,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DMR,34,55.0,55 / 40 W,2019,2019,,,,,RigPix,https://rigpix.com/anytone/atd578uv.htm
+150,Anytone,AT-D578UV Plus v2,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DMR,34,55.0,55 / 40 W,,,,,,Airband & FMBC RX,RigPix,https://rigpix.com/anytone/atd578uvplusv2.htm
+151,Anytone,AT-D868UV,,handheld,2 m / 70 cm,81920,FM / NFM / DMR,34,7.0,7 / 6 W,2017,2017,,yes,,APRS,RigPix,https://rigpix.com/anytone/atd868uv.htm
+152,Anytone,AT-D168UV,,handheld,2 m / 70 cm,81920,FM / NFM / DMR,34,5.0,5 / 4 W,2024,2024,,,,APRS. Bluetooth option,RigPix,https://rigpix.com/anytone/atd168uv.htm
+153,Anytone,AT-5888UV,,mobile VHF/UHF,2 m / 70 cm,81920,FM,2,50.0,50 / 40 W,2014,2014,,,,,RigPix,https://rigpix.com/anytone/at5888uv.htm
+154,Anytone,AT-5888UV III,,mobile VHF/UHF,2 m / 1.25 m / 70 cm,114688,FM,2,55.0,55 / 55 / 40 W,2014,2014,,,,,RigPix,https://rigpix.com/anytone/at5888uviii.htm
+155,Anytone,AT-778UV,,mobile VHF/UHF,2 m / 70 cm,81920,FM,2,25.0,25 / 25 W,2017,2017,,,,,RigPix,https://rigpix.com/anytone/at778uv.htm
+156,Quansheng,UV-K5,,handheld,2 m / 70 cm,81920,FM,2,5.0,5 / 5 W,2023,2023,,,,RX: 50-600 MHz,RigPix,https://rigpix.com/mischam/quansheng_uvk5.htm
+157,Quansheng,UV-K6 a.k.a. UV-K5(8),,handheld,2 m / 70 cm,81920,FM,2,5.0,5 / 5 W,2023,2023,,,,RX: 50-600 MHz,RigPix,https://rigpix.com/mischam/quansheng_uvk6.htm
+158,Radioddity,QR20,,HF/multiband transceiver,10-160 m + WARC / 6 m / 2 m / 70 cm,90092,AM / FM / WFM / SSB / CW (DMR),175,20.0,,2021,2021,,,,RX: 0.1-2000 MHz,RigPix,https://rigpix.com/mischam/radioddity_qr20.htm
+159,Retevis,MA1,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,50.0,50 / 40 W,2024,2024,,,,RX: 64-108 / 108-180 / 400-520 MHz,RigPix,https://rigpix.com/mischam/retevis_ma1.htm
+160,Retevis,RT9000D (4 m),,mobile VHF/UHF,66-88 MHz,0,FM / NFM,2,60.0,,,,,,,,RigPix,https://rigpix.com/mischam/retevis_rt9000d_4m.htm
+161,TYT,MD-9600 Dual band,,mobile VHF/UHF,2 m / 70 cm,81920,FM / DMR,34,50.0,50 / 45 W,2017,2017,,yes,,,RigPix,https://rigpix.com/mischam/tyt_md9600.htm
+162,TYT,TH-8600,,mobile VHF/UHF,2 m / 70 cm,81920,FM,2,25.0,25 / 20 W,2017,2017,,yes,,,RigPix,https://rigpix.com/mischam/tyt_th8600.htm
+163,TYT,TH-9800,,HF/multiband transceiver,10 m / 6 m / 2 m / 70 cm,88064,FM / NFM,2,50.0,50 / 50 / 50 / 35 W,2012,2012,,yes,,Twin RX,RigPix,https://rigpix.com/mischam/tyt_th9800.htm
+164,TYT,TH-UVF9,,handheld,2 m / 70 cm,81920,FM / NFM,2,4.0,4 / 4 W,2012,2012,,yes,,,RigPix,https://rigpix.com/mischam/tyt_thuvf9.htm
+165,Wouxun,KG-UV8D,,handheld,2 m / 70 cm,81920,FM / NFM,2,5.0,5 / 4 W,2014,2014,,yes,,Twin RX,RigPix,https://rigpix.com/wouxun/kguv8d.htm
+166,Wouxun,KG-UV980P,,HF/multiband transceiver,10 m / 6 m / 2 m / 70 cm,88064,FM / NFM (AM / WFM),131,50.0,50 / 50 / 50 / 40 W,,,,,,RX: 26-988 MHz (With gaps). Twin RX,RigPix,https://rigpix.com/wouxun/kguv980p.htm
+167,Airspy,R2,,SDR,24-1800 MHz,0,Depending on software,0,,,2015,2015,,,yes,,RigPix,https://rigpix.com/miscrx/airspy_r2.htm
+168,Airspy,Mini,,SDR,24-1800 MHz,0,Depending on software,0,,,2016,2016,,,yes,,RigPix,https://rigpix.com/miscrx/airspy_mini.htm
+169,Airspy,HF+ Discovery,,SDR,0.005-31 / 60-260 MHz,0,Depending on software,0,,,2019,2019,,,yes,,RigPix,https://rigpix.com/miscrx/airspy_hfplusdiscovery.htm
+170,Airspy,HF+,,SDR,0.009-31 / 60-260 MHz,0,Depending on software,0,,,2017,2017,,,yes,,RigPix,https://rigpix.com/miscrx/airspy_hfplus.htm
+171,SDRplay,RSPdx,,SDR,0.001-2000 MHz,0,Depending on software,0,,,2019,2019,,,yes,,RigPix,https://rigpix.com/miscrx/sdrplay_rspdx.htm
+172,SDRplay,RSP1A,,SDR,0.001-2000 MHz,0,Depending on software,0,,,2018,2018,,,yes,,RigPix,https://rigpix.com/miscrx/sdrplay_rsp1a.htm
+173,SDRplay,RSPduo,,SDR,0.001-2000 MHz,0,Depending on software,0,,,2018,2018,,,yes,Dual tuner,RigPix,https://rigpix.com/miscrx/sdrplay_rspduo.htm
+174,SDRplay,RSPdx-R2,,SDR,0.001-2000 MHz,0,Depending on software,0,,,2024,2024,,,yes,An enhanced RSPdx,RigPix,https://rigpix.com/miscrx/sdrplay_rspdxr2.htm
+175,SDRplay,RSP1B,,SDR,0.001-2000 MHz,0,Depending on software,0,,,2024,2024,,,yes,An enhanced RSP1A,RigPix,https://rigpix.com/miscrx/sdrplay_rsp1b.htm
+176,SDRplay,RSP2,,SDR,0.001-2000 MHz,0,Depending on software,0,,,2016,2016,,yes,yes,,RigPix,https://rigpix.com/miscrx/sdrplay_rsp2.htm
+177,SDRplay,RSP2pro,,SDR,0.001-2000 MHz,0,Depending on software,0,,,2016,2016,,yes,yes,,RigPix,https://rigpix.com/miscrx/sdrplay_rsp2pro.htm
+178,KiwiSDR,KiwiSDR 2,,SDR receiver,0.01-30 MHz,0,AM / SSB / CW / FM (browser),15,,,,,,,yes,"14-bit ADC, up to 4 simultaneous users, GPS",manufacturer/vendor page,https://www.wimo.com/en/kiwisdr-2
+179,RX-888,RX-888 MkII,,SDR receiver,0.001-64 / 64-1700 MHz,0,,0,,,,,,,yes,16-bit LTC2208 at 130 MSPS; 64 MHz (HF) and 10 MHz (VHF) real-time bandwidth,manufacturer/vendor page,https://hamimports.com/radio/rx-888-mk-ii/
+180,Great Scott Gadgets,HackRF One,,SDR,1-6000 MHz,0,By software,0,0.031,,2014,2014,2025,yes,yes,,RigPix,https://rigpix.com/rfboards/hackrf_one.htm
+181,RTL-SDR Blog,RTL-SDR Blog V3,,SDR receiver,,0,,0,,,,,,,yes,"RTL2832U-based dongle, software-switchable bias tee",manufacturer/vendor page,https://www.rtl-sdr.com/buy-rtl-sdr-dvb-t-dongles/
+182,RTL-SDR Blog,RTL-SDR Blog V4,,SDR receiver,,0,,0,,,,,,,yes,RTL2832U-based dongle with HF direct-sampling path (page: no need to activate direct sampling mode for HF),manufacturer/vendor page,https://www.rtl-sdr.com/v4/
+183,Elad,FDM-Duo,,HF/multiband transceiver,?-? m,0,AM / SSB / CW (And more),13,5.0,,2013,2013,,,yes,SDR. RX: 0.02-170 MHz,RigPix,https://rigpix.com/elad/fdmduo.htm
+184,Elad,FDM-S1,,receiver,0.02-170 MHz,0,AM / AM-sync / FM / WFM / SSB / DSB / CW / DRM,143,,,2012,2012,,,yes,SDR,RigPix,https://rigpix.com/elad/fdms1.htm
+185,WiNRADiO,WR-G31DDC,Excalibur,computer-controlled receiver,0.009-50 MHz,0,AM / AMS / FMN / SSB / CW / FSK + UDM,287,,,2010,2010,,,,External unit (USB 2.0). DRM option,RigPix,https://rigpix.com/winradio/wrg31ddc.htm
+186,FUNcube,Dongle Pro,,SDR,64-1100 / 1270-1700 MHz,0,Depending on software,0,,,2010,2010,,yes,yes,,RigPix,https://rigpix.com/miscrx/funcube_donglepro.htm
+187,FUNcube,Dongle Pro+,,SDR,0.150-240 / 420-1900 MHz,0,Depending on software,0,,,2012,2012,,yes,yes,,RigPix,https://rigpix.com/miscrx/funcube_dongleproplus.htm
+188,Heltec,v3 Model HF,,LoRa node,863-928 MHz,0,CSS,0,0.125,,2022,2022,,,,UHF high-band. Popular for Meshtastic,RigPix,https://rigpix.com/rfboards/heltec_wifilora32v3hf.htm
+189,Heltec,v3 Model LF,,LoRa node,433.175-464.665 / 470-510 MHz,0,CSS,0,0.125,,2022,2022,,,,UHF low-band. Popular for Meshtastic and LoRa APRS,RigPix,https://rigpix.com/rfboards/heltec_wifilora32v3lf.htm
+190,Heltec,v4 Model HTIT-WB32LAF,,LoRa node,868-928 MHz,0,CSS,0,0.6,,2025,2025,,,,UHF high-band. Popular for Meshtastic,RigPix,https://rigpix.com/rfboards/heltec_wifilora32v4_laf.htm
+191,Heltec,v2 Model F,,LoRa node,863-928 MHz,0,CSS,0,0.08,,2018,2018,,yes,,UHF high-band,RigPix,https://rigpix.com/rfboards/heltec_wifilora32v2f.htm
+192,Heltec,v2 Model L,,LoRa node,433.175-464.665 / 470-510 MHz,0,CSS,0,0.08,,2018,2018,,yes,,UHF low-band,RigPix,https://rigpix.com/rfboards/heltec_wifilora32v2l.htm
+193,RAK Wireless,RAK11310 (WisBlock core),,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,"MCU RP2040, radio SX1262 (Meshtastic hardware table)",manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+194,RAK Wireless,RAK3312 (WisBlock core),,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,"MCU ESP32-S3, radio SX1262 (Meshtastic hardware table)",manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+195,RAK Wireless,RAK4631 (WisBlock core),,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,"MCU nRF52840, radio SX1262 (Meshtastic hardware table)",manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+196,LILYGO,LoRa T3-S3,,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,Listed by Meshtastic as a community favourite,manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+197,LILYGO,T-Beam 1W,,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,,manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+198,LILYGO,T-Beam Supreme,,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,,manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+199,LILYGO,T-Deck,,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,,manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+200,LILYGO,T-Deck Pro,,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,,manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+201,LILYGO,T-Echo,,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,,manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+202,LILYGO,T-Echo Plus,,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,,manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+203,LILYGO,T-LoRa Pager,,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,,manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+204,LILYGO,T-Watch S3,,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,,manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+205,Heltec,Mesh Node T114,,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,,manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+206,Icom,IC-R8600,,receiver,0.01-3000 MHz,0,AM / FM / WFM / SSB / CW / DV,175,,,2017,2017,,,,"D-Star, P25, NXDN & dPMR",RigPix,https://rigpix.com/icom/icr8600.htm
+207,Icom,IC-R30,,receiver,0.1-3305 MHz,0,AM / AM-N / FM / NFM / WFM / SSB / CW / DV,175,,,2018,2018,2021,yes,,"D-Star, P25, NXDN & dPMR",RigPix,https://rigpix.com/icom/icr30.htm
+208,Icom,IC-R20,,receiver,0.15-3305 MHz,0,AM / FM / WFM / SSB / CW,143,,,2004,2004,,yes,,1200 memories,RigPix,https://rigpix.com/icom/icr20.htm
+209,Icom,IC-R75,,receiver,0.03-60 MHz,0,AM / Synchro-AM / FM / SSB / CW / RTTY,31,,,1999,1999,,,,DSP (Option on early versions),RigPix,https://rigpix.com/icom/icr75.htm
+210,Icom,IC-R9500,,receiver,0.005-3335 MHz,0,AM / AM-Sync / FM / WFM / SSB / CW / FSK,159,,,2007,2007,,yes,,IF-DSP. APCO P25 digital option,RigPix,https://rigpix.com/icom/icr9500.htm
+211,AOR,AR-DV10,,portable receiver,0.1-1300 MHz,0,AM / AM-sync / FM / NFM / WFM / SSB / CW / DV,175,,,2017,2017,,,,2000 channels,RigPix,https://rigpix.com/aor/ardv10.htm
+212,AOR,AR-5700D,,receiver,0.009-3700 MHz,0,AM / AM-sync / FM / NFM / WFM / SSB / CW / DV + analog TV,175,,,2019,2019,,,,2000 channels,RigPix,https://rigpix.com/aor/ar5700d.htm
+213,AOR,AR-8600,,receiver,0.53-2040 MHz,0,AM / WAM / NAM / FM / SFM / WFM / SSB / CW,143,,,2000,2000,2001,yes,,1000 channels,RigPix,https://rigpix.com/aor/aor_ar8600.htm
+214,AOR,AR-8600 Mk2,,receiver,0.1-3000 MHz,0,AM / NAM / WAM / SFM / NFM / WFM / SSB / CW,143,,,2002,2002,,yes,,1000 channels,RigPix,https://rigpix.com/aor/aor_ar8600mkii.htm
+215,AOR,AR-One,,receiver,0.01-3300 MHz,0,AM / FM / WFM / SSB / CW,143,,,2002,2002,,,,,RigPix,https://rigpix.com/aor/aor_arone.htm
+216,AOR,AR-DV1,,receiver,0.1-1300 MHz,0,AM / AM-sync / FM / NFM / WFM / SSB / CW / DV,175,,,2015,2015,,,,2000 channels,RigPix,https://rigpix.com/aor/aor_ardv1.htm
+217,Alinco,DJ-MD5E,,handheld,2 m / 70 cm,81920,FM / NFM / DMR,34,5.0,5 / 5 W,2018,2018,,,,,RigPix,https://rigpix.com/alinco/djmd5e.htm
+218,Alinco,DJ-MD5EGP,,handheld,2 m / 70 cm,81920,FM / NFM / DMR,34,5.0,5 / 5 W,2018,2018,,,,Built-in GPS,RigPix,https://rigpix.com/alinco/djmd5egp.htm
+219,Alinco,DJ-MD5T,,handheld,2 m / 70 cm,81920,FM / NFM / DMR,34,5.0,5 / 5 W,2018,2018,,,,,RigPix,https://rigpix.com/alinco/djmd5t.htm
+220,Alinco,DJ-MD5TGP,,handheld,2 m / 70 cm,81920,FM / NFM / DMR,34,5.0,5 / 5 W,2018,2018,,,,Built-in GPS,RigPix,https://rigpix.com/alinco/djmd5tgp.htm
+221,Alinco,DJ-X11E,,receiver,0.05-1300 MHz,0,AM / FM / WFM / SSB / CW,143,,,2010,2010,,,,1200 channels,RigPix,https://rigpix.com/alinco/djx11e.htm
+222,Alinco,DJ-X11T,,receiver,0.05-824 / 850-869 / 895-1300 MHz,0,AM / FM / WFM / SSB / CW,143,,,2010,2010,,,,1200 channels. Cellular blocked.,RigPix,https://rigpix.com/alinco/djx11t.htm
+223,Alinco,DR-135E MKIII,,mobile VHF/UHF,2 m,16384,FM / NFM,2,50.0,,,,,,,1K2/9K6 TNC and 10F3 DV option,RigPix,https://rigpix.com/alinco/dr135emkiii.htm
+224,Alinco,DR-135T MKIII,,mobile VHF/UHF,2 m,16384,FM / NFM,2,50.0,,,,,yes,,1K2/9K6 TNC and 10F3 DV option,RigPix,https://rigpix.com/alinco/dr135tmkiii.htm
+225,Alinco,DX-SR9E,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW,15,100.0,,,,,,,RX: 0.135-30 MHz. I/Q output,RigPix,https://rigpix.com/alinco/dxsr9e.htm
+226,Alinco,DX-SR9T,,HF/multiband transceiver,10-160 m + WARC and 5.3 MHz,4076,AM / FM / SSB / CW,15,100.0,,,,,,,RX: 0.135-30 MHz. I/Q output,RigPix,https://rigpix.com/alinco/dxsr9t.htm
+227,Alinco,DX-SR8E,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW,15,100.0,,2009,2009,,yes,,RX: 0.135-30 MHz,RigPix,https://rigpix.com/alinco/dxsr8e.htm
+228,Alinco,DX-SR8T,,HF/multiband transceiver,10-160 m + WARC and 5.3 MHz,4076,AM / FM / SSB / CW,15,100.0,,2009,2009,,yes,,RX: 0.135-30 MHz,RigPix,https://rigpix.com/alinco/dxsr8t.htm
+229,Alinco,DJ-G29T,,handheld,1.25 m / 33 cm (220 / 902 MHz),163840,FM,2,5.0,5 / 2 W,2011,2011,,,,Twin RX,RigPix,https://rigpix.com/alinco/djg29t.htm
+230,Yaesu,VR-5000,,receiver,0.1-2600 MHz,0,AM / NAM / WAM / NFM / WFM / SSB / CW,143,,,2000,2000,2010,yes,,2000 memories,RigPix,https://rigpix.com/yaesu/vr5000.htm
+231,Yaesu,FRG-100,,receiver,0.05-30 MHz,0,AM / SSB / CW,13,,,1992,1992,2000,yes,,FM option,RigPix,https://rigpix.com/yaesu/frg100.htm
+232,Yaesu,FRG-7700,,receiver,0.15-30 MHz,0,AM / FM / SSB / CW,15,,,1981,1981,1984,yes,,,RigPix,https://rigpix.com/yaesu/frg7700.htm
+233,Yaesu,FRG-8800,,receiver,0.15-30 MHz,0,AM / FM / SSB / CW,15,,,1985,1985,1993,yes,,118-174 MHz option,RigPix,https://rigpix.com/yaesu/frg8800.htm
+234,Kenwood,R-5000,,receiver,0.1-30 MHz,0,AM / FM / SSB / CW,15,,,1986,1986,1996,yes,,RX 108 MHz-174 MHz option,RigPix,https://rigpix.com/kenwood/r5000.htm
+235,Kenwood,R-2000,,receiver,0.15-30 MHz,0,AM / FM / SSB / CW,15,,,1982,1982,1992,yes,,RX 118 MHz-174 MHz option,RigPix,https://rigpix.com/kenwood/r2000.htm
+236,Kenwood,TS-940S,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / FSK,31,100.0,,1985,1985,,yes,,RX: 0.15-30 MHz. 1985,RigPix,https://rigpix.com/kenwood/ts940s.htm
+237,Kenwood,TS-930S,,HF/multiband transceiver,10-160 m + WARC,4076,AM / SSB / CW / FSK,29,125.0,,1982,1982,,yes,,RX: 0.15-30 MHz,RigPix,https://rigpix.com/kenwood/ts930s.htm
+238,Kenwood,TS-830S,,HF/multiband transceiver,10-160 m + WARC,4076,SSB / CW,12,100.0,,1980,1980,1988,yes,,,RigPix,https://rigpix.com/kenwood/ts830s.htm
+239,Yaesu,FT-990,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / FSK,31,100.0,,1991,1991,1999,yes,,RX: 0.1-30 MHz,RigPix,https://rigpix.com/yaesu/ft990.htm
+240,Yaesu,FT-757GX,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW,15,100.0,,1983,1983,,yes,,RX: General coverage,RigPix,https://rigpix.com/yaesu/ft757gx.htm
+241,Yaesu,FT-757GXII,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW,15,100.0,,1987,1987,,yes,,RX: General coverage,RigPix,https://rigpix.com/yaesu/ft757gxii.htm
+242,Yaesu,FT-767GX,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / AFSK,79,100.0,,1986,1986,,yes,,"RX: 0.1-30 MHz, 6 m, 2 m and 70 cm options",RigPix,https://rigpix.com/yaesu/ft767gx.htm
+243,Yaesu,FT-102,,HF/multiband transceiver,10-160 m + WARC,4076,AM / SSB / CW,13,100.0,,1982,1982,1984,yes,,FM option. Tube hybrid,RigPix,https://rigpix.com/yaesu/ft102.htm
+244,Yaesu,FT-101ZD (Mk1),,HF/multiband transceiver,10-160 m,2732,AM / SSB / CW,13,100.0,,1980,1980,1980,yes,,Tube hybrid. Digital readout,RigPix,https://rigpix.com/yaesu/ft101zdmk1.htm
+245,Yaesu,FT-101ZD (Mk2),,HF/multiband transceiver,10-160 m + WARC,4076,AM / SSB / CW,13,100.0,,1980,1980,1981,yes,,Tube hybrid. Digital readout,RigPix,https://rigpix.com/yaesu/ft101zdmk2.htm
+246,Yaesu,FT-101ZD (Mk3),,HF/multiband transceiver,10-160 m + WARC,4076,SSB / CW,12,100.0,,1981,1981,1986,yes,,Tube hybrid. AM or FM option. Digital readout,RigPix,https://rigpix.com/yaesu/ft101zdmk3.htm
+247,Yaesu,FT-902D,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / FSK,31,100.0,,1981,1981,1982,yes,,,RigPix,https://rigpix.com/yaesu/ft902d.htm
+248,Yaesu,FT-902DM,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / FSK,31,100.0,,1981,1981,1982,yes,,,RigPix,https://rigpix.com/yaesu/ft902dm.htm
+249,Yaesu,FT-One,,HF/multiband transceiver,10-160 m + WARC,4076,AM / SSB / CW / FSK,29,100.0,,1981,1981,1986,yes,,FM option. RX: 0.15-30 MHz,RigPix,https://rigpix.com/yaesu/ftone.htm
+250,Drake,TR-7,,HF transceiver,10-160 m,2732,AM / SSB / CW,13,120.0,,1977,1977,,yes,,RX: 1.5-30 MHz,RigPix,https://rigpix.com/drake/tr7.htm
+251,Drake,R-8,,receiver,0.1-30 MHz,0,AM / Sync-AM / FM / SSB / CW / RTTY,31,,,1991,1991,,yes,,,RigPix,https://rigpix.com/drake/r8.htm
+252,Drake,R-8A,,receiver,0.1-30 MHz,0,AM / Sync-AM / FM / SSB / CW / RTTY,31,,,1995,1995,,yes,,,RigPix,https://rigpix.com/drake/r8a.htm
+253,Drake,R-8B,,receiver,0.1-30 MHz,0,AM / Sync-AM / FM / SSB / CW / RTTY,31,,,1997,1997,2005,yes,,,RigPix,https://rigpix.com/drake/r8b.htm
+254,Drake,TR-4C,,HF transceiver,10-80 m,2728,AM / SSB / CW,13,100.0,,1977,1977,,yes,,,RigPix,https://rigpix.com/drake/tr4c.htm
+255,Drake,TR-4CW,,HF transceiver,10-80 m,2728,AM / SSB / CW,13,150.0,,1977,1977,,yes,,,RigPix,https://rigpix.com/drake/tr4cw.htm
+256,Ten-Tec,Orion (565),,HF transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / AFSK,79,100.0,,2002,2002,,yes,,Twin RX,RigPix,https://rigpix.com/tentec/orion.htm
+257,Ten-Tec,Orion II (566),,HF transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / AFSK,79,100.0,,2005,2005,,,,Twin RX,RigPix,https://rigpix.com/tentec/orionii.htm
+258,Ten-Tec,Eagle (599),,HF transceiver,10-160 m + WARC / 6 m,8172,SSB / CW,12,100.0,,2010,2010,,,,AM and FM options,RigPix,https://rigpix.com/tentec/eagle.htm
+259,Ten-Tec,Jupiter (538),,HF transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / RTTY,31,100.0,,2000,2000,,yes,,RX: 0.1-30 MHz,RigPix,https://rigpix.com/tentec/jupiter.htm
+260,Ten-Tec,Omni V (562),,HF transceiver,10-160 m + WARC,4076,SSB / CW / FSK,28,100.0,,1988,1988,,yes,,FM option,RigPix,https://rigpix.com/tentec/omniv.htm
+261,Ten-Tec,Omni VI (563),,HF transceiver,10-160 m + WARC,4076,FM / SSB / CW / FSK,30,100.0,,1992,1992,1997,yes,,,RigPix,https://rigpix.com/tentec/omnivi.htm
+262,Ten-Tec,Omni VI Plus (564),,HF transceiver,10-160 m + WARC,4076,FM / SSB / CW / FSK,30,100.0,,1997,1997,2002,yes,,DSP,RigPix,https://rigpix.com/tentec/omniviplus.htm
+263,Ten-Tec,Omni VII (588),,HF transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW,15,100.0,100 / 100 W,2006,2006,,yes,,Built-in internet access,RigPix,https://rigpix.com/tentec/omnivii.htm
+264,Ten-Tec,Omni VII+ (588+),,HF transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW,15,100.0,100 / 100 W,2019,2019,,,,DSP. Built-in internet access,RigPix,https://rigpix.com/tentec/omniviiplus.htm
+265,Ten-Tec,Omni-A (545),,HF transceiver,10-160 m,2732,SSB / CW,12,100.0,,1978,1978,1980,yes,,Analog readout,RigPix,https://rigpix.com/tentec/omnia.htm
+266,Ten-Tec,Omni-C (546C),,HF transceiver,10-160 m + WARC,4076,SSB / CW,12,100.0,,1980,1980,1981,yes,,Digital readout,RigPix,https://rigpix.com/tentec/omnic.htm
+267,Ten-Tec,Omni-D (546),,HF transceiver,10-160 m,2732,SSB / CW,12,100.0,,1978,1978,1980,yes,,Digital readout,RigPix,https://rigpix.com/tentec/omnid.htm
+268,Ten-Tec,Argonaut (515),,HF transceiver,10-80 m,2728,SSB / CW,12,3.0,,1980,1980,,yes,,,RigPix,https://rigpix.com/tentec/argonaut515.htm
+269,Ten-Tec,Argonaut II (535),,HF transceiver,10-160 m,2732,AM / FM / SSB / CW,15,5.0,,1991,1991,,yes,,RX: 0.1-30 MHz,RigPix,https://rigpix.com/tentec/argonautii535.htm
+270,Ten-Tec,Argonaut V (516),,HF transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / AFSK,79,20.0,,2003,2003,,yes,,RX: 0.5-30 MHz. IF-DSP,RigPix,https://rigpix.com/tentec/argonautv516.htm
+271,Ten-Tec,Argonaut VI (539),,HF transceiver,10-80 m + WARC,4072,AM / SSB / CW,13,10.0,,2012,2012,,,,,RigPix,https://rigpix.com/tentec/model539.htm
+272,Ten-Tec,Century 22 (579),,HF transceiver,10-80 m,2728,CW,8,20.0,,1984,1984,,yes,,,RigPix,https://rigpix.com/tentec/century22.htm
+273,Ten-Tec,Paragon (585),,HF transceiver,10-160 m + WARC,4076,AM / SSB / CW,13,100.0,,1987,1987,,yes,,FM option. RX: 0.1-30 MHz,RigPix,https://rigpix.com/tentec/paragon.htm
+274,Ten-Tec,Paragon II (586),,HF transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / FSK,31,100.0,,1993,1993,,yes,,RX: 0.1-30 MHz,RigPix,https://rigpix.com/tentec/paragonii.htm
+275,Ten-Tec,Corsair (560),,HF transceiver,10-160 m + WARC,4076,SSB / CW,12,100.0,,1982,1982,,yes,,,RigPix,https://rigpix.com/tentec/corsair.htm
+276,Ten-Tec,Corsair II (561),,HF transceiver,10-160 m + WARC,4076,SSB / CW,12,100.0,,1985,1985,,yes,,,RigPix,https://rigpix.com/tentec/corsairii.htm
+277,JRC,NRD-545,,receiver,0.1-30 MHz,0,AM / FM / SSB / CW / RTTY (WFM),159,,,1998,1998,,yes,,DSP. 30-2000 MHz option,RigPix,https://rigpix.com/jrc/jrc_nrd545.htm
+278,JRC,JST-245,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / FSK,31,150.0,,1995,1995,,yes,,RX: 0.1-54 MHz,RigPix,https://rigpix.com/jrc/jrc_jst245.htm
+279,JRC,NRD-525,,receiver,0.09-34 MHz,0,AM / FM / SSB / CW / RTTY / FAX,31,,,1986,1986,1992,yes,,30-60 / 114-174 / 423-456 MHz option,RigPix,https://rigpix.com/jrc/jrc_nrd525.htm
+280,Collins,KWM-380,,HF transceiver,10-160 m + WARC,4076,SSB / CW (AM),13,100.0,,1979,1979,1982,yes,,RX: 0.5-30 MHz. Collins last ham transceiver,RigPix,https://rigpix.com/collins/kwm380.htm
+281,Collins,HF-8054A,,receiver,0.25-30 MHz,0,AM / SSB / ISB / CW,13,,,1982,1982,1986,yes,,,RigPix,https://rigpix.com/collins/hf8054a.htm
+282,Abbree,AR-730,,handheld,2 m / 70 cm + 250 / 370 MHz,81920,FM / NFM,2,6.0,6 / 4 / ? / ? W,2022,2022,,yes,,RX: 65-174 / 240-260 / 350-390 / 400-520 MHz,RigPix,https://rigpix.com/mischam/abbree_ar730.htm
+283,Adat,ADT-200A,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW,15,50.0,,2009,2009,,yes,,RX: 0.01-30 MHz,RigPix,https://rigpix.com/mischam/adat_adt200a.htm
+284,Airspy,R1,,SDR,24-1750 MHz,0,Depending on software,0,,,2014,2014,2015,yes,yes,,RigPix,https://rigpix.com/miscrx/airspy_r1.htm
+285,Albrecht,AE-201S,,handheld,10 m,2048,AM / FM / SSB,7,7.0,,,,,,,,RigPix,https://rigpix.com/mischam/albrecht_ae201s.htm
+286,Albrecht,AE-485S,,HF/multiband transceiver,10 m,2048,AM / FM / SSB,7,25.0,,,,2011,yes,,,RigPix,https://rigpix.com/mischam/albrecht_ae485s.htm
+287,Albrecht,AE-497S,,HF/multiband transceiver,10 m,2048,AM / FM / SSB,7,12.0,,,,,yes,,,RigPix,https://rigpix.com/mischam/albrecht_ae497s.htm
+288,Alinco,DJ-175E,,handheld,2 m,16384,FM,2,5.0,,2008,2008,,,,Keyboard,RigPix,https://rigpix.com/alinco/dj175e.htm
+289,Alinco,DJ-175T,,handheld,2 m,16384,FM,2,5.0,,2008,2008,,,,Keyboard,RigPix,https://rigpix.com/alinco/dj175t.htm
+290,Alinco,DJ-193E,,handheld,2 m,16384,FM,2,5.0,,,,,yes,,,RigPix,https://rigpix.com/alinco/dj193e.htm
+291,Alinco,DJ-193J,,handheld,2 m,16384,FM,2,5.0,,,,,yes,,Japanese domestic market,RigPix,https://rigpix.com/alinco/dj193j.htm
+292,Alinco,DJ-193T,,handheld,2 m,16384,FM,2,5.0,,,,,yes,,,RigPix,https://rigpix.com/alinco/dj193t.htm
+293,Alinco,DJ-493E,,handheld,70 cm,65536,FM,2,5.0,,,,,yes,,,RigPix,https://rigpix.com/alinco/dj493e.htm
+294,Alinco,DJ-493J,,handheld,70 cm,65536,FM,2,5.0,,,,,yes,,Japanese domestic market,RigPix,https://rigpix.com/alinco/dj493j.htm
+295,Alinco,DJ-493T,,handheld,70 cm,65536,FM,2,5.0,,,,,yes,,,RigPix,https://rigpix.com/alinco/dj493t.htm
+296,Alinco,DJ-500E (Gen.2),,handheld,2 m / 70 cm,81920,FM,2,5.0,5 / 5 W,2014,2014,,,,,RigPix,https://rigpix.com/alinco/dj500e_new.htm
+297,Alinco,DJ-500T (Gen.2),,handheld,2 m / 70 cm,81920,FM,2,5.0,5 / 5 W,2014,2014,,,,,RigPix,https://rigpix.com/alinco/dj500t_new.htm
+298,Alinco,DJ-593J,,handheld,2 m / 70 cm,81920,FM,2,5.0,5 / 4 W,,,,yes,,Japanese domestic market,RigPix,https://rigpix.com/alinco/dj593j.htm
+299,Alinco,DJ-596J,,handheld,2 m / 70 cm,81920,FM,2,5.0,5 / 5 W,,,,yes,,20F3 DV option. Theft alarm & mosquito repelling. Japanese domestic market,RigPix,https://rigpix.com/alinco/dj596j.htm
+300,Alinco,DJ-G7E,,handheld,2 m / 70 cm / 23 cm,344064,FM,2,5.0,5 / 4.5 / 1 W,2009,2009,,yes,,Twin RX,RigPix,https://rigpix.com/alinco/djg7.htm
+301,Alinco,DJ-G7T,,handheld,2 m / 70 cm / 23 cm,344064,FM,2,5.0,5 / 4.5 / 1 W,2009,2009,,yes,,Twin RX,RigPix,https://rigpix.com/alinco/djg7t.htm
+302,Alinco,DJ-V57E,,handheld,2 m / 70 cm,81920,FM,2,5.0,5 / 5 W,,,,yes,,Keyboard,RigPix,https://rigpix.com/alinco/djv57e.htm
+303,Alinco,DJ-V57T,,handheld,2 m / 70 cm,81920,FM,2,5.0,5 / 5 W,,,,yes,,Keyboard,RigPix,https://rigpix.com/alinco/djv57t.htm
+304,Alinco,DJ-V5E,,handheld,2 m / 70 cm,81920,FM,2,6.0,6 / 6 W,,,,yes,,,RigPix,https://rigpix.com/alinco/djv5e.htm
+305,Alinco,DJ-V5T,,handheld,2 m / 70 cm,81920,FM,2,6.0,6 / 6 W,,,,yes,,,RigPix,https://rigpix.com/alinco/djv5t.htm
+306,Alinco,DJ-X01,,receiver,76.1-170 / 380.2125-450 MHz,0,AM / FM / WFM,131,,,2004,2004,,yes,,Japanese domestic market.,RigPix,https://rigpix.com/alinco/djx01.htm
+307,Alinco,DJ-X1,,receiver,0.1-1300 MHz,0,AM / FM / WFM,131,,,,,,yes,,,RigPix,https://rigpix.com/alinco/djx1.htm
+308,Alinco,DJ-X100,,receiver,30-470 MHz (With some gaps),0,AM / NAM / FM / NFM / WFM / DV / Data,227,,,2023,2023,,,,999 channels. AIS and ACARS decoder. Japanese domestic market.,RigPix,https://rigpix.com/alinco/djx100.htm
+309,Alinco,DJ-X100E,,receiver,30-470 MHz,0,AM / NAM / FM / NFM / WFM / DV / Data,227,,,2024,2024,,,,999 channels. AIS and ACARS decoder.,RigPix,https://rigpix.com/alinco/djx100e.htm
+310,Alinco,DJ-X100T,,receiver,30-470 MHz,0,AM / NAM / FM / NFM / WFM / DV / Data,227,,,2024,2024,,,,999 channels. AIS and ACARS decoder.,RigPix,https://rigpix.com/alinco/djx100t.htm
+311,Alinco,DJ-X10E,,receiver,0.1-2000 MHz,0,AM / FM / WFM / SSB / CW,143,,,1997,1997,,yes,,,RigPix,https://rigpix.com/alinco/djx10e.htm
+312,Alinco,DJ-X10T,,receiver,0.1-824 / 850-869 / 895-2000 MHz,0,AM / FM / WFM / SSB / CW,143,,,1997,1997,,yes,,Cellular blocked.,RigPix,https://rigpix.com/alinco/djx10t.htm
+313,Alinco,DJ-X2000,,receiver,0.1-2150 MHz,0,AM / FM / WFM / SSB / CW,143,,,2000,2000,,yes,,Cellular blocked in the US,RigPix,https://rigpix.com/alinco/djx2000.htm
+314,Alinco,DJ-X2E,,receiver,0.522-1000 MHz,0,AM / FM / WFM,131,,,2000,2000,,yes,,,RigPix,https://rigpix.com/alinco/djx2.htm
+315,Alinco,DJ-X2T,,receiver,0.53-824 / 850-869 / 895-1000 MHz,0,AM / FM / WFM,131,,,2000,2000,,yes,,Cellular blocked.,RigPix,https://rigpix.com/alinco/djx2t.htm
+316,Alinco,DJ-X30E,,receiver,0.1-1300 MHz,0,AM / FM / WFM,131,,,2006,2006,,yes,,1000 channels,RigPix,https://rigpix.com/alinco/djx30e.htm
+317,Alinco,DJ-X30T,,receiver,0.1-824 / 850-869 / 895-1300 MHz,0,AM / FM / WFM,131,,,2006,2006,,yes,,1000 channels. Cellular blocked.,RigPix,https://rigpix.com/alinco/djx30t.htm
+318,Alinco,DJ-X3E,,receiver,0.1-1300 MHz,0,AM / FM / WFM,131,,,2000,2000,2012,yes,,,RigPix,https://rigpix.com/alinco/djx3.htm
+319,Alinco,DJ-X3S,,receiver,0.1-1300 MHz,0,AM / FM / WFM,131,,,,,2010,yes,,Japanese domestic market,RigPix,https://rigpix.com/alinco/djx3s.htm
+320,Alinco,DJ-X3T,,receiver,0.1-824 / 850-869 / 895-1000 MHz,0,AM / FM / WFM,131,,,2000,2000,2012,yes,,Cellular blocked.,RigPix,https://rigpix.com/alinco/djx3t.htm
+321,Alinco,DJ-X5,,receiver,0.1-2200 MHz,0,AM / FM / WFM,131,,,1999,1999,,yes,,,RigPix,https://rigpix.com/alinco/djx5.htm
+322,Alinco,DJ-X7E,,receiver,0.1-1300 MHz,0,AM / FM / WFM,131,,,2005,2005,,,,,RigPix,https://rigpix.com/alinco/djx7.htm
+323,Alinco,DJ-X7T,,receiver,0.1-824 / 850-869 / 895-1300 MHz,0,AM / FM / WFM,131,,,2005,2005,,,,Cellular blocked.,RigPix,https://rigpix.com/alinco/djx7t.htm
+324,Alinco,DJ-X8,,receiver,0.1-1300 MHz,0,AM / FM / WFM,131,,,2007,2007,2022,yes,,1000 channels. Japanese domestic market.,RigPix,https://rigpix.com/alinco/djx8.htm
+325,Alinco,DJ-X82,,receiver,76-108 / 108-470 MHz,0,AM / FM / WFM,131,,,2023,2023,,,,1200 channels. Japanese domestic market.,RigPix,https://rigpix.com/alinco/djx82.htm
+326,Alinco,DR-03T,,HF/multiband transceiver,10 m,2048,FM,2,10.0,,2008,2008,,,,,RigPix,https://rigpix.com/alinco/dr03t.htm
+327,Alinco,DR-638H,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,50.0,50 / 40 W,2014,2014,,,,Twin RX,RigPix,https://rigpix.com/alinco/dr638h.htm
+328,Alinco,DR-735D,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,20.0,20 / 20 W,2015,2015,,,,Japanese domestic market. DV option. Twin RX,RigPix,https://rigpix.com/alinco/dr735d.htm
+329,Alinco,DR-735E,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,50.0,50 / 50 W,2016,2016,,,,DV option. Twin RX.,RigPix,https://rigpix.com/alinco/dr735e.htm
+330,Alinco,DR-735H,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,50.0,50 / 50 W,2015,2015,,,,Japanese domestic market. DV option. Twin RX,RigPix,https://rigpix.com/alinco/dr735h.htm
+331,Alinco,DR-735T,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,50.0,50 / 50 W,2016,2016,,,,DV option. Twin RX.,RigPix,https://rigpix.com/alinco/dr735t.htm
+332,Alinco,DR-B185HE,,mobile VHF/UHF,2 m,16384,FM / NFM,2,85.0,,2015,2015,,,,,RigPix,https://rigpix.com/alinco/drb185he.htm
+333,Alinco,DR-B185HT,,mobile VHF/UHF,2 m,16384,FM / NFM,2,85.0,,2015,2015,,,,,RigPix,https://rigpix.com/alinco/drb185ht.htm
+334,Alinco,DR-M03SX,,HF/multiband transceiver,10 m,2048,FM,2,10.0,,1998,1998,,yes,,,RigPix,https://rigpix.com/alinco/drm03sx.htm
+335,Alinco,DR-M50H,,mobile VHF/UHF,2 m / 70 cm,81920,FM,2,50.0,50 / 35 W,,,,yes,,Japanese domestic market. Twin RX,RigPix,https://rigpix.com/alinco/drm50h.htm
+336,Alinco,DX-70EH,,HF/multiband transceiver,10-160 m + WARC/6 m,8172,AM / FM / SSB / CW,15,100.0,100 / 100 W,1996,1996,,yes,,RX: 0.15-30 MHz,RigPix,https://rigpix.com/alinco/dx70eh.htm
+337,Alinco,DX-70TH,,HF/multiband transceiver,10-160 m + WARC/6 m,8172,AM / FM / SSB / CW,15,100.0,100 / 100 W,1996,1996,,yes,,RX: 0.15-30 MHz,RigPix,https://rigpix.com/alinco/dx70th.htm
+338,Alinco,DX-77E,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW,15,100.0,,1997,1997,,yes,,RX: 0.5-30 MHz,RigPix,https://rigpix.com/alinco/dx77e.htm
+339,Alinco,DX-77T,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW,15,100.0,,1997,1997,,yes,,RX: 0.5-30 MHz,RigPix,https://rigpix.com/alinco/dx77t.htm
+340,Alinco,DX-R8E,,receiver,0.15-35 MHz,0,AM / FM / WFM / SSB / CW,143,,,2011,2011,,,,I/Q output,RigPix,https://rigpix.com/alinco/dxr8e.htm
+341,Alinco,DX-R8T,,receiver,0.15-30 MHz,0,AM / FM / WFM / SSB / CW,143,,,2011,2011,,,,I/Q output,RigPix,https://rigpix.com/alinco/dxr8t.htm
+342,Anysecu,WP-9900,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,25.0,25 / 20 W,,,,,,,RigPix,https://rigpix.com/mischam/anysecu_wp9900.htm
+343,Anytone,AT-D890UV,,handheld,2 m / 70 cm,81920,FM / NFM / DMR / NXDN,34,7.0,7 / 6 W,2025,2025,,,,APRS and Bluetooth,RigPix,https://rigpix.com/anytone/atd890uv.htm
+344,AOR,AR-1500,,portable receiver,0.5-1300 MHz,0,AM / FM / WFM / SSB,135,,,1992,1992,,yes,,1000 channels,RigPix,https://rigpix.com/aor/aor_ar1500.htm
+345,AOR,AR-2000,,portable receiver,0.5-1300 MHz,0,AM / FM / WFM,131,,,1991,1991,1994,yes,,1000 channels,RigPix,https://rigpix.com/aor/aor_ar2000.htm
+346,AOR,AR-2001,,receiver,25-550 MHz,0,AM / FM / WFM,131,,,1984,1984,,yes,,20 channels,RigPix,https://rigpix.com/aor/aor_ar2001.htm
+347,AOR,AR-2002,,receiver,25-550 / 800-1300 MHz,0,AM / FM / WFM,131,,,1985,1985,1989,yes,,20 channels,RigPix,https://rigpix.com/aor/aor_ar2002.htm
+348,AOR,AR-22,Slimsizer,portable receiver,VHF (Frequency range depending on version),0,FM,2,,,1981,1981,,yes,,,RigPix,https://rigpix.com/aor/aor_ar22.htm
+349,AOR,AR-2300,,receiver,0.04-3150 MHz,0,AM / FM / WFM / SSB / CW + analog TV,143,,,2010,2010,,,,APCO P-25 option,RigPix,https://rigpix.com/aor/aor_ar2300.htm
+350,AOR,AR-2500,,receiver,5-550 / 800-1300 MHz,0,AM / FM / WFM / SSB / CW,143,,,,,,yes,,1984 channels,RigPix,https://rigpix.com/aor/ar2500.htm
+351,AOR,AR-2515,,receiver,5-1500 MHz,0,AM / FM / WFM (SSB option),135,,,1989,1989,,yes,,1984 channels,RigPix,https://rigpix.com/aor/aor_ar2515.htm
+352,AOR,AR-2700,,portable receiver,0.5-1300 MHz,0,AM / FM / WFM,131,,,1995,1995,,yes,,500 channels. Cellular blocked in the US,RigPix,https://rigpix.com/aor/aor_ar2700.htm
+353,AOR,AR-2800,,receiver,0.5-600 / 800-1300 MHz,0,AM / FM / WFM / SSB / CW,143,,,1991,1991,,yes,,1000 channels,RigPix,https://rigpix.com/aor/ar2800.htm
+354,AOR,AR-3000,,receiver,0.1-2036 MHz,0,AM / FM / WFM / SSB / CW,143,,,1989,1989,1991,yes,,400 channels,RigPix,https://rigpix.com/aor/aor_ar3000.htm
+355,AOR,AR-3000A,,receiver,0.1-2036 MHz,0,AM / FM / WFM / SSB / CW,143,,,1991,1991,,yes,,400 channels,RigPix,https://rigpix.com/aor/aor_ar3000a.htm
+356,AOR,AR-3030,,receiver,0.03-30 MHz,0,AM / AM-Sync / FM / SSB / CW / Fax,15,,,1993,1993,,,,100 channels. VHF option,RigPix,https://rigpix.com/aor/ar3030.htm
+357,AOR,AR-33,,portable receiver,140-170 MHz,0,FM,2,,,,,,yes,,,RigPix,https://rigpix.com/aor/ar33.htm
+358,AOR,AR-5000,,receiver,0.01-2600 MHz,0,AM / FM / WFM / SSB / CW,143,,,1996,1996,,yes,,1000 channels,RigPix,https://rigpix.com/aor/aor_ar5000.htm
+359,AOR,AR-5000+3,,receiver,0.01-2600 MHz,0,AM / AM-Sync / FM / WFM / SSB / CW,143,,,1997,1997,,yes,,NB & AFC. 2000 channels,RigPix,https://rigpix.com/aor/aor_ar5000plus3.htm
+360,AOR,AR-5000A,,receiver,0.01-3000 MHz,0,AM / FM / WFM / SSB / CW,143,,,2003,2003,2008,yes,,2000 channels,RigPix,https://rigpix.com/aor/aor_ar5000a.htm
+361,AOR,AR-5000A+3,,receiver,0.01-3000 MHz,0,AM / AM-Sync / FM / WFM / SSB / CW,143,,,2003,2003,,yes,,NB & AFC. 2000 channels,RigPix,https://rigpix.com/aor/aor_ar5000aplus3.htm
+362,AOR,AR-5001D,,receiver,0.04-3150 MHz,0,AM / FM / WFM / SSB / CW,143,,,2010,2010,,,,APCO P-25 option. 2000 channels,RigPix,https://rigpix.com/aor/aor_ar5001d.htm
+363,AOR,AR-6000,,receiver,0.009-6000 MHz,0,AM / FM / WFM / SSB / CW + analog TV,143,,,2013,2013,,,,APCO P-25 option. 2000 channels,RigPix,https://rigpix.com/aor/aor_ar6000.htm
+364,AOR,AR-7000,,receiver,0.1-2000 MHz,0,AM / FM / WFM / SSB / CW + analog TV,143,,,1997,1997,,yes,,1500 channels. DSP,RigPix,https://rigpix.com/aor/aor_ar7000.htm
+365,AOR,AR-7030,,receiver,0-32 MHz,0,AM / FM / SSB / CW / Data,79,,,1995,1995,,yes,,100 channels,RigPix,https://rigpix.com/aor/aor_ar7030.htm
+366,AOR,AR-7030 Plus,,receiver,0-32 MHz,0,AM / FM / SSB / CW / Data,79,,,1997,1997,,yes,,400 channels. Enhanced version,RigPix,https://rigpix.com/aor/aor_ar7030plus.htm
+367,AOR,AR-7400,,receiver,76-108 / 108-137 / 225-400 MHz,0,AM / WFM,129,,,2023,2023,,,,Quad RX. Optimized for airband reception. CANCELED!,RigPix,https://rigpix.com/aor/ar7400.htm
+368,AOR,AR-8000,,portable receiver,0.5-1900 MHz,0,AM / FM / WFM / SSB / CW,143,,,1994,1994,,yes,,1000 channels,RigPix,https://rigpix.com/aor/aor_ar8000.htm
+369,AOR,AR-800E,,portable receiver,75-105 / 118-136 / 140-174 / 406-495 / 830-950 MHz,0,AM / FM,3,,,,,,yes,,20 channels,RigPix,https://rigpix.com/aor/ar800e.htm
+370,AOR,AR-8200,,portable receiver,0.53-2040 MHz,0,AM / FM / NFM / WFM / SSB / CW,143,,,1998,1998,1999,yes,,1000 channels,RigPix,https://rigpix.com/aor/aor_ar8200.htm
+371,AOR,AR-8200 Mk2,,portable receiver,0.15-2000 MHz,0,AM / FM / NFM / WFM / SSB / CW,143,,,2000,2000,,yes,,1000 channels,RigPix,https://rigpix.com/aor/aor_ar8200mkii.htm
+372,AOR,AR-8200 Mk3,,portable receiver,0.1-3000 MHz,0,AM / FM / NFM / WFM / SSB / CW,143,,,2002,2002,,yes,,1000 channels,RigPix,https://rigpix.com/aor/aor_ar8200mkiii.htm
+373,AOR,AR-8200D,,portable receiver,0.1-3000 MHz,0,AM / FM / NFM / WFM / SSB / CW / APCO25,143,,,2012,2012,,yes,,1000 channels,RigPix,https://rigpix.com/aor/aor_ar8200d.htm
+374,AOR,AR-880,,portable receiver,30-50 / 138-174 / 436-512 / 830-950 MHz,0,FM,2,,,1988,1988,,yes,,20 channels,RigPix,https://rigpix.com/aor/ar880.htm
+375,AOR,AR-900,,portable receiver,60-90 / 108-174 / 220-380 / 406-470 / 830-950 MHz (EU)27-54 / 108-174 / 406-512 / 830-950 MHz (USA),0,AM / FM,3,,,1988,1988,,yes,,100 channels,RigPix,https://rigpix.com/aor/aor_ar900.htm
+376,AOR,AR-950,,receiver,VHF / UHF (Range depending on version),0,AM / FM,3,,,1990,1990,,yes,,100 channels,RigPix,https://rigpix.com/aor/aor_ar950.htm
+377,AOR,AR-Alpha,,receiver,0.01-3500 MHz,0,AM / AM-Sync / FM / WFM / SSB / CW + analog TV,143,,,2006,2006,,yes,,Software defined receiver,RigPix,https://rigpix.com/aor/aor_aralpha.htm
+378,AOR,AR-Alpha B,,receiver,0.01-3500 MHz,0,AM / AM-Sync / FM / WFM / SSB / CW + analog TV,143,,,2006,2006,,yes,,Software defined receiver. Cellular blocked in the US,RigPix,https://rigpix.com/aor/aor_aralphab.htm
+379,AOR,AR-DV3,,receiver,0.1-3000 MHz,0,AM / AM-sync / FM / NFM / WFM / SSB / CW / DV,175,,,2026,2026,,,,2000 channels. Cospas-SarSat option,RigPix,https://rigpix.com/aor/ardv3.htm
+380,AOR,AR-Mini,,portable receiver,0.1-1300 MHz,0,AM / FM / WFM,131,,,2008,2008,,yes,,1000 channels,RigPix,https://rigpix.com/aor/aor_armini.htm
+381,AOR,SR-1030,,receiver,0.1-3000 MHz,0,AM / FM / SSB / CW,15,,,2002,2002,,yes,,,RigPix,https://rigpix.com/aor/aor_sr1030.htm
+382,AOR,SR-2000,,receiver,25-3000 MHz,0,AM / NFM / WFM / SFM,131,,,2005,2005,2006,yes,,Built-in SDU,RigPix,https://rigpix.com/aor/aor_sr2000.htm
+383,AOR,SR-2000A,,receiver,25-3000 MHz,0,AM / NFM / WFM / SFM + analog TV,131,,,2007,2007,,yes,,Built-in SDU. APCO P25 option,RigPix,https://rigpix.com/aor/aor_sr2000a.htm
+384,AOR,SR-2200,,receiver,25-3000 MHz,0,AM / FM / WFM / SFM,131,,,2005,2005,,yes,,PC-controlled black box,RigPix,https://rigpix.com/aor/sr2200.htm
+385,Apache Labs,Anan-6000DLE,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,Allmode,0,30.0,,2022,2022,,,yes,SDR,RigPix,https://rigpix.com/apachelabs/anan6000dle.htm
+386,Apache Labs,Andromeda,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,Allmode,0,100.0,,2020,2020,,,yes,SDR,RigPix,https://rigpix.com/apachelabs/andromeda.htm
+387,B&Q Consulting,Nano Edition G2 Ultra,,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,Listed by Meshtastic as a community favourite,manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+388,B&Q Consulting,Station Edition G2,,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,Listed by Meshtastic as a community favourite,manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+389,Bajeton,BJ-9000,,handheld,18-64 / 136-520 MHz,0,FM / NFM,2,10.0,,2025,2025,,,,RX: HF/VHF/UHF (Allmode). APRS,RigPix,https://rigpix.com/mischam/bajeton_bj9000.htm
+390,Baofeng,5RM,,handheld,2 m / 1.25 m / 70 cm,114688,FM / NFM,2,8.0,8 / 8 / 8 W,2023,2023,,,,65-108 MHz WFM receive and more,RigPix,https://rigpix.com/baofeng/5rm.htm
+391,Baofeng,BF-9500,,mobile VHF/UHF,70 cm,65536,FM,2,50.0,,,,,,,,RigPix,https://rigpix.com/baofeng/bf9500.htm
+392,Baofeng,BF-T1,,handheld,70 cm,65536,FM / NFM,2,1.0,,,,,,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/bft1.htm
+393,Baofeng,DM-8HX,,handheld,2 m / 70 cm,81920,FM / NFM / DMR,34,5.0,5 / 5 W,2017,2017,,,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/dm8hx.htm
+394,Baofeng,DM-9HX,,handheld,2 m / 70 cm,81920,FM / NFM / DMR,34,5.0,5 / 5 W,2018,2018,,,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/dm9hx.htm
+395,Baofeng,GT-1,,handheld,70 cm,65536,FM / NFM,2,5.0,,2015,2015,,,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/gt1.htm
+396,Baofeng,GT-5,,handheld,2 m / 70 cm,81920,FM / NFM,2,5.0,5 / 4 W,,,,,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/gt5.htm
+397,Baofeng,GT-5TP,,handheld,2 m / 70 cm,81920,FM / NFM,2,8.0,8 / 8 W,,,,,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/gt5tp.htm
+398,Baofeng,RD-5R,,handheld,2 m / 70 cm,81920,FM / NFM / DMR,34,5.0,5 / 5 W,2018,2018,,,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/rd5r.htm
+399,Baofeng,UV-3R,,handheld,2 m / 70 cm,81920,FM / NFM,2,2.0,2 / 2 W,2011,2011,,,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/uv3r.htm
+400,Baofeng,UV-3R MkII,,handheld,2 m / 70 cm,81920,FM / NFM,2,2.0,2 / 2 W,2011,2011,,,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/uv3rmk2.htm
+401,Baofeng,UV-50X3,,mobile VHF/UHF,2 m / 1.25 m / 70 cm,114688,FM / NFM,2,50.0,50 / 5 / 50 W,2016,2016,,,,76-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/uv50x3.htm
+402,Baofeng,UV-5R EX,,handheld,2 m / 70 cm,81920,FM / NFM,2,5.0,5 / 5 W,,,,,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/uv5rex.htm
+403,Baofeng,UV-5R Mini,,handheld,2 m / 70 cm,81920,FM / NFM,2,5.0,5 / 5 W,2025,2025,,,,76-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/uv5rmini.htm
+404,Baofeng,UV-5R Pro,,handheld,2 m / 1.25 m / 70 cm,114688,FM / NFM,2,8.0,8 / 8 / 8 W,2019,2019,,,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/uv5rpro.htm
+405,Baofeng,UV-5RTP,,handheld,2 m / 70 cm,81920,FM / NFM,2,8.0,8 / 8 W,,,,,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/uv5rtp.htm
+406,Baofeng,UV-5RX3,,handheld,2 m / 1.25 m / 70 cm,114688,FM / NFM,2,5.0,5 / 4 / 4 W,,,,,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/uv5rx3.htm
+407,Baofeng,UV-6R,,handheld,2 m / 70 cm,81920,FM / NFM,2,5.0,5 / 5 W,2016,2016,,,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/uv6r.htm
+408,Baofeng,UV-82L,,handheld,2 m / 70 cm,81920,FM / NFM,2,5.0,5 / 5 W,2013,2013,,,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/uv82l.htm
+409,Baofeng,UV-Pro,,handheld,2 m / 70 cm,81920,FM / NFM,2,5.0,5 / 5 W,2022,2022,,,,88-108 MHz WFM and airband receive. APRS.,RigPix,https://rigpix.com/baofeng/btech_uvpro.htm
+410,Baofeng,UV-S9 Plus,,handheld,2 m / 1.25 m / 70 cm,114688,FM / NFM,2,10.0,10 / 10 / 10 W,,,,,,65-108 MHz WFM receive,RigPix,https://rigpix.com/baofeng/uvs9plus.htm
+411,Baojie,BJ-218,,mobile VHF/UHF,2 m / 70 cm,81920,FM,2,25.0,25 / 25 W,2015,2015,,,,,RigPix,https://rigpix.com/mischam/baojie_bj218.htm
+412,Baojie,BJ-271,,mobile VHF/UHF,2 m,16384,FM,2,60.0,,,,,,,,RigPix,https://rigpix.com/mischam/baojie_bj271.htm
+413,Collins,451S-1,,receiver,0.2-30 MHz,0,AM / SSB / CW / FSK,29,,,1982,1982,1982,yes,,,RigPix,https://rigpix.com/collins/451s1.htm
+414,Collins,851S-1,,receiver,0.25-30 MHz,0,AM / SSB / CW,13,,,1978,1978,,yes,,12-250 KHz and FM+ISB options,RigPix,https://rigpix.com/collins/851s1.htm
+415,Collins,95S-1A,,receiver,0.005-2000 MHz,0,AM / SSB / ISB / CW / FM / WFM,143,,,1995,1995,2000,yes,,,RigPix,https://rigpix.com/collins/95s1a.htm
+416,Collins,HF-2050,,receiver,0.014-30 MHz,0,AM / SSB / ISB / CW,13,,,1984,1984,1987,yes,,,RigPix,https://rigpix.com/collins/hf2050.htm
+417,Collins,HF-380,,HF transceiver,1.6-30 MHz,0,SSB / CW (AM),13,100.0,,1979,1979,,yes,,,RigPix,https://rigpix.com/collins/hf380.htm
+418,CommRadio,CR-1,,SDR,0.5-30 / 64-260 / 437-512 MHz,0,AM / FM / NFM / WFM / SSB / CW,143,,,2013,2013,2014,yes,yes,DSP,RigPix,https://rigpix.com/miscrx/commradio_cr1.htm
+419,CommRadio,CR-1A,,SDR,0.5-30 / 64-260 / 437-512 MHz,0,AM / FM / NFM / WFM / SSB / CW,143,,,2014,2014,,yes,yes,DSP. I/Q output,RigPix,https://rigpix.com/miscrx/commradio_cr1a.htm
+420,CRT,2M (TX 000022),,mobile VHF/UHF,2 m,16384,FM / NFM,2,60.0,,2016,2016,2024,yes,,,RigPix,https://rigpix.com/mischam/crt_2m.htm
+421,CRT,2M Pro (TX 000610 / TX 000620),,mobile VHF/UHF,2 m,16384,FM / NFM,2,70.0,,2026,2026,,,,RX: 87.5-108 / 108-174 MHz,RigPix,https://rigpix.com/mischam/crt_2mpro.htm
+422,CRT,4M (TX 000430),,mobile VHF/UHF,4 m (66-88 MHz),8192,FM / NFM,2,50.0,,2016,2016,,,,,RigPix,https://rigpix.com/mischam/crt_4m.htm
+423,CRT,7M (TX 000165 / TX 000170),,mobile VHF/UHF,70 cm,65536,FM / NFM,2,40.0,,2016,2016,,,,,RigPix,https://rigpix.com/mischam/crt_7m.htm
+424,CRT,Micron UV,,mobile VHF/UHF,2 m / 70 cm,81920,FM,2,25.0,25 / 25 W,2017,2017,,,,,RigPix,https://rigpix.com/mischam/crt_micronuv.htm
+425,CSI,CS7000 UHF,,handheld,70 cm,65536,FM / DMR / D-Star,34,,? W,2014,2014,,,,,RigPix,https://rigpix.com/mischam/csi_cs7000uhf.htm
+426,CSI,CS7000 VHF,,handheld,2 m,16384,FM / DMR / D-Star,34,,? W,2014,2014,,,,,RigPix,https://rigpix.com/mischam/csi_cs7000vhf.htm
+427,Drake,DSR-2,,receiver,0.01-30 MHz,0,AM / SSB / CW / ISB / RTTY,29,,,1975,1975,1980,yes,,,RigPix,https://rigpix.com/drake/dsr2.htm
+428,Drake,R-7,,receiver,0.01-30 MHz,0,AM / SSB / CW,13,,,1977,1977,1981,yes,,,RigPix,https://rigpix.com/drake/r7.htm
+429,Drake,R-7A,,receiver,0.01-30 MHz,0,AM / SSB / CW,13,,,1981,1981,1982,yes,,,RigPix,https://rigpix.com/drake/r7a.htm
+430,Drake,RR-3,,receiver,0.01-30 MHz,0,AM / SSB / CW,13,,,1981,1981,,yes,,,RigPix,https://rigpix.com/drake/rr3.htm
+431,Drake,SSR-1,,receiver,0.5-30 MHz,0,AM / SSB,5,,,1975,1975,,yes,,,RigPix,https://rigpix.com/drake/ssr1.htm
+432,Drake,SW-1,,receiver,0.1-30 MHz,0,AM,1,,,1996,1996,,yes,,,RigPix,https://rigpix.com/drake/sw1.htm
+433,Drake,SW-2,,receiver,0.1-30 MHz,0,AM / SSB / CW,13,,,1997,1997,,yes,,,RigPix,https://rigpix.com/drake/sw2.htm
+434,Drake,SW-8,,receiver,0.1-30 / 87-108 / 118-137 MHz,0,AM / Sync-AM / SSB / WFM,133,,,1994,1994,,yes,,,RigPix,https://rigpix.com/drake/sw8.htm
+435,Drake,TR-5,,HF transceiver,10-160 m,2732,SSB / CW,12,80.0,,1981,1981,,yes,,RX: 1.8-30 MHz,RigPix,https://rigpix.com/drake/tr5.htm
+436,Dynascan,P-72,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,20.0,20 / 20 W,2018,2018,,,,RX: 88-108 MHz,RigPix,https://rigpix.com/mischam/dynascan_p72.htm
+437,DZKit,HT-7,,handheld,40 m,32,AM,1,2.0,,2012,2012,,,,XTAL,RigPix,https://rigpix.com/mischam/dzkit_ht7.htm
+438,DZKit,Sienna,,HF/multiband transceiver,160 m,4,AM / FM / SSB / CW,15,100.0,,,,,yes,,RX: 0.5-30 MHz. Kit with many configs,RigPix,https://rigpix.com/mischam/dzkit_sienna.htm
+439,Elad,FDM-77,,receiver,0.05-60 MHz,0,AM / FM / SSB / CW / DRM,15,,,2005,2005,,yes,yes,SDR,RigPix,https://rigpix.com/elad/fdm77.htm
+440,Elecraft,K2 / 100,,HF/multiband transceiver,10-80 m,2728,SSB / CW,12,100.0,,1999,1999,,yes,,160 m and DSP options,RigPix,https://rigpix.com/elecraft/k2-100.htm
+441,Elecraft,K3 / 10,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / Data / AFSK,79,12.0,12 / 8 W,2007,2007,,yes,,IF DSP,RigPix,https://rigpix.com/elecraft/k3-10.htm
+442,Elecraft,K3 / 100,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / Data / AFSK,79,100.0,100 / 100 W,2007,2007,,yes,,IF DSP,RigPix,https://rigpix.com/elecraft/k3-100.htm
+443,Elecraft,KX1,,HF/multiband transceiver,20 & 40 m,32,CW,8,4.0,,2003,2003,,yes,,30 m option,RigPix,https://rigpix.com/elecraft/elecraft_kx1.htm
+444,Elecrow,ThinkNode M1,,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,,manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+445,Elecrow,ThinkNode M2,,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,,manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+446,Elecrow,ThinkNode M3,,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,,manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+447,Euron,MT-9500E,,HF/multiband transceiver,10(11) m / 6 m / 2 m / 70 cm,88064,FM,2,50.0,50 / 50 / 50 / 40 W,2014,2014,,yes,,AM receive,RigPix,https://rigpix.com/mischam/euron_mt9500e.htm
+448,FlexRadio,Flex-6700R,,receiver,0.03-72 / 135-165 MHz,0,AM / FM / NFM / DFM / SSB / CW / RTTY,31,,,,,,,,,RigPix,https://rigpix.com/flexradio/flex6700r.htm
+449,Generic,HB-1A MKII,,HF/multiband transceiver,20 / 30 / 40 m,224,CW (AM / SSB),13,5.0,,2009,2009,,yes,,,RigPix,https://rigpix.com/mischam/hb1a_mkii.htm
+450,Generic,KN-920,,HF/multiband transceiver,10-80 m + WARC,4072,AM / FM / SSB / CW,15,10.0,,2013,2013,,yes,,RX: 0.03-30 MHz,RigPix,https://rigpix.com/mischam/kn920.htm
+451,Generic,Mini SW2016,,HF/multiband transceiver,10-160 m + WARC,4076,SSB / CW,12,15.0,,2016,2016,,,,,RigPix,https://rigpix.com/mischam/mini_sw2016.htm
+452,Generic,RGO One,Little Warrior,HF/multiband transceiver,10-80 m + WARC,4072,SSB / CW,12,50.0,,2019,2019,,,,160/60 m option,RigPix,https://rigpix.com/mischam/rgo_one.htm
+453,Great Scott Gadgets,HackRF Pro,,SDR,0.1-6000 MHz,0,By software,0,0.031,,2026,2026,,yes,yes,Improved version,RigPix,https://rigpix.com/rfboards/hackrf_pro.htm
+454,Heltec,WiFi LoRa 32 V3,,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,,manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+455,Heltec,WiFi LoRa 32 V4,,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,,manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+456,Heltec,Wireless Paper,,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,,manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+457,Heltec,Wireless Stick Lite V3,,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,,manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+458,Heltec,Wireless Tracker,,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,,manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+459,Hendricks,PFR-3,,handheld,20 / 30 / 40 m,224,CW,8,5.0,,2008,2008,2009,yes,,,RigPix,https://rigpix.com/mischam/hendricks_pfr3.htm
+460,Hendricks,PFR-3A,,handheld,20 / 30 / 40 m,224,CW,8,5.0,,2009,2009,2014,yes,,,RigPix,https://rigpix.com/mischam/hendricks_pfr3a.htm
+461,Hendricks,PFR-3B,,handheld,20 / 30 / 40 m,224,CW,8,5.0,,2015,2015,2019,yes,,,RigPix,https://rigpix.com/mischam/hendricks_pfr3b.htm
+462,Hilberling,MT80-10,,HF/multiband transceiver,10-80 m,2728,SSB / CW,12,100.0,,1983,1983,,yes,,,RigPix,https://rigpix.com/hilberling/mt8010.htm
+463,Hilberling,PT-8000A,,HF/multiband transceiver,10-160 m + WARC / 6 m / 2 m,24556,AM / FM / SSB / CW,15,100.0,100 / 100 / 10 W,2006,2006,,yes,,,RigPix,https://rigpix.com/hilberling/pt8000a.htm
+464,Hilberling,PT-8000B,,HF/multiband transceiver,10-160 m + WARC / 6 m / 2 m,24556,All-mode,0,600.0,,2006,2006,,yes,,,RigPix,https://rigpix.com/hilberling/pt8000b.htm
+465,Hilberling,PT-8000C,,HF/multiband transceiver,10-160 m + WARC / 6 m / 2 m,24556,All-mode,0,10.0,,2006,2006,,yes,,,RigPix,https://rigpix.com/hilberling/pt8000c.htm
+466,Hilberling,RX-14,,receiver,14-14.3 MHz,0,SSB / CW,12,,,1981,1981,,yes,,,RigPix,https://rigpix.com/hilberling/rx14.htm
+467,Hilberling,RX-16,,receiver,0.1-16 MHz,0,AM / SSB,5,,,1985,1985,,yes,,,RigPix,https://rigpix.com/hilberling/rx16.htm
+468,Huicheng,HC-12,,transceiver,433.4-473 MHz,0,?,0,0.1,,,,,,,,RigPix,https://rigpix.com/rfboards/huicheng_hc12.htm
+469,HYS,TC-UV55,,mobile VHF/UHF,2 m / 70 cm,81920,FM,2,,? / ? W,2012,2012,,yes,,,RigPix,https://rigpix.com/mischam/hys_tcuv55.htm
+470,HYS,TC-UV66,,mobile VHF/UHF,2 m / 70 cm,81920,FM,2,,? / ? W,2012,2012,,yes,,,RigPix,https://rigpix.com/mischam/hys_tcuv66.htm
+471,Icom,IC-2300-T,,mobile VHF/UHF,2 m,16384,FM,2,65.0,,,,,,,RX: 136-174 MHz. Thailand market,RigPix,https://rigpix.com/icom/ic2300t.htm
+472,Icom,IC-2300H,,mobile VHF/UHF,2 m,16384,FM,2,65.0,,2011,2011,,yes,,RX: 136-174 MHz,RigPix,https://rigpix.com/icom/ic2300h.htm
+473,Icom,IC-2730D,,mobile VHF/UHF,2 m / 70 cm,81920,FM,2,50.0,50 / 50 W,2014,2014,,,,Twin RX. Japanese domestic market,RigPix,https://rigpix.com/icom/ic2730d.htm
+474,Icom,IC-2730E,,mobile VHF/UHF,2 m / 70 cm,81920,FM,2,50.0,50 / 50 W,2014,2014,,,,Twin RX,RigPix,https://rigpix.com/icom/ic2730e.htm
+475,Icom,IC-703,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / RTTY,31,10.0,,2002,2002,,yes,,,RigPix,https://rigpix.com/icom/ic703.htm
+476,Icom,IC-703 Plus,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY,31,10.0,10 / 10 W,2003,2003,,yes,,,RigPix,https://rigpix.com/icom/ic703plus.htm
+477,Icom,IC-706,,HF/multiband transceiver,10-160 m + WARC / 6 m / 2 m,24556,AM / FM / SSB / CW / RTTY,31,100.0,100 / 100 / 10 W,1995,1995,1996,yes,,RX: 0.03-200 MHz,RigPix,https://rigpix.com/icom/ic706.htm
+478,Icom,IC-706MKII,,HF/multiband transceiver,10-160 m + WARC / 6 m / 2 m,24556,AM / FM / SSB / CW / RTTY,31,100.0,100 / 100 / 20 W,1997,1997,1998,yes,,RX: 0.03-200 MHz,RigPix,https://rigpix.com/icom/ic706mkii.htm
+479,Icom,IC-707,,HF/multiband transceiver,10-160 m + WARC,4076,AM / SSB / CW,13,100.0,,1993,1993,,yes,,FM option. RX: 0.5-30 MHz,RigPix,https://rigpix.com/icom/ic707.htm
+480,Icom,IC-7110,,HF/multiband transceiver,10-160 m + WARC / 6 m / (4 m) / 2 m / 70 cm,98284,AM / FM / SSB / CW / RTTY / DV (D-Star),63,100.0,100 / 100 / (50 W) / 50 / 50 W,,2027,,,,Touch-screen,RigPix,https://rigpix.com/icom/ic7110.htm
+481,Icom,IC-718,,HF/multiband transceiver,10-160 m + WARC,4076,AM / SSB / CW,13,100.0,,2000,2000,,,,RX: 0.03-30 MHz,RigPix,https://rigpix.com/icom/ic718.htm
+482,Icom,IC-720,,HF/multiband transceiver,10-160 m + WARC,4076,AM / SSB / CW / RTTY,29,100.0,,1980,1980,,yes,,RX: 0.1-30 MHz,RigPix,https://rigpix.com/icom/ic720.htm
+483,Icom,IC-720A,,HF/multiband transceiver,10-160 m + WARC,4076,AM / SSB / CW / RTTY,29,100.0,,,,,yes,,RX: 0.1-30 MHz,RigPix,https://rigpix.com/icom/ic720a.htm
+484,Icom,IC-721S,,HF/multiband transceiver,10-160 m + WARC,4076,AM / SSB / CW,13,10.0,,,,,yes,,FM option. Japanese domestic market,RigPix,https://rigpix.com/icom/ic721s.htm
+485,Icom,IC-725,,HF/multiband transceiver,10-160 m + WARC,4076,SSB / CW,12,100.0,,1988,1988,,yes,,AM/FM option,RigPix,https://rigpix.com/icom/ic725.htm
+486,Icom,IC-726,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW,15,100.0,100 / 10 W,1990,1990,,yes,,RX: 0.03-33 / 46.2-61.1 MHz,RigPix,https://rigpix.com/icom/ic726.htm
+487,Icom,IC-728,,HF/multiband transceiver,10-160 m + WARC,4076,AM / SSB / CW,13,100.0,,1992,1992,,yes,,RX: 0.5-30 MHz,RigPix,https://rigpix.com/icom/ic728.htm
+488,Icom,IC-729,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW,15,100.0,100 / 10 W,1992,1992,,yes,,RX: 0.5-30 / 46.2-61.1 MHz,RigPix,https://rigpix.com/icom/ic729.htm
+489,Icom,IC-730,,HF/multiband transceiver,10-80 m + WARC,4072,AM / SSB / CW,13,100.0,,,,,yes,,,RigPix,https://rigpix.com/icom/ic730.htm
+490,Icom,IC-731,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW,15,100.0,,1985,1985,,yes,,RX: 0.1-30 MHz. Japanese domestic market,RigPix,https://rigpix.com/icom/ic731.htm
+491,Icom,IC-732,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW,15,100.0,,1992,1992,,yes,,RX: 0.03-30 MHz. Japanese domestic market,RigPix,https://rigpix.com/icom/ic732.htm
+492,Icom,IC-735,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW,15,100.0,,1985,1985,,yes,,RX: 0.1-30 MHz,RigPix,https://rigpix.com/icom/ic735.htm
+493,Icom,IC-736,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW,15,100.0,100 / 100 W,1994,1994,1996,yes,,,RigPix,https://rigpix.com/icom/ic736.htm
+494,Icom,IC-737,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW,15,100.0,,1992,1992,,yes,,RX: 0.03-30 MHz,RigPix,https://rigpix.com/icom/ic737.htm
+495,Icom,IC-737A,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW,15,100.0,,1993,1993,,yes,,RX: 0.03-30 MHz,RigPix,https://rigpix.com/icom/ic737a.htm
+496,Icom,IC-738,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW,15,100.0,,1994,1994,1996,yes,,RX: 0.3-30 MHz. Twin RX,RigPix,https://rigpix.com/icom/ic738.htm
+497,Icom,IC-740,,HF/multiband transceiver,10-160 m + WARC,4076,SSB / CW / RTTY,28,100.0,,1982,1982,,yes,,FM and built-in PSU option,RigPix,https://rigpix.com/icom/ic740.htm
+498,Icom,IC-7400,,HF/multiband transceiver,10-160 m + WARC / 6 m / 2 m,24556,AM / FM / SSB / CW,15,100.0,100 / 100 / 100 W,2001,2001,2009,yes,,DSP,RigPix,https://rigpix.com/icom/ic7400.htm
+499,Icom,IC-741,,HF/multiband transceiver,10-160 m + WARC,4076,AM / SSB / CW,13,100.0,,,,,yes,,FM-option. Japanese domestic market,RigPix,https://rigpix.com/icom/ic741.htm
+500,Icom,IC-745,,HF/multiband transceiver,10-160 m + WARC,4076,AM / SSB / CW,13,100.0,,1983,1983,1986,yes,,FM-option. RX: 0.1-30 MHz,RigPix,https://rigpix.com/icom/ic745.htm
+501,Icom,IC-746,,HF/multiband transceiver,10-160 m + WARC / 6 m / 2 m,24556,AM / FM / SSB / CW,15,100.0,100 / 100 / 100 W,1997,1997,2002,yes,,,RigPix,https://rigpix.com/icom/ic746.htm
+502,Icom,IC-750,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / RTTY,31,100.0,,,,,yes,,RX: 0.1-30 MHz. Japanese domestic market,RigPix,https://rigpix.com/icom/ic750.htm
+503,Icom,IC-750A,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / RTTY,31,100.0,,,,,yes,,RX: 0.1-30 MHz. Japanese domestic market,RigPix,https://rigpix.com/icom/ic750a.htm
+504,Icom,IC-751,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / RTTY,31,100.0,,1983,1983,1984,yes,,RX: 0.1-30 MHz,RigPix,https://rigpix.com/icom/ic751.htm
+505,Icom,IC-751A,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / RTTY,31,100.0,,1985,1985,1991,yes,,RX: 0.1-30 MHz,RigPix,https://rigpix.com/icom/ic751a.htm
+506,Icom,IC-756,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY,31,100.0,100 / 100 W,1996,1996,2000,yes,,DSP,RigPix,https://rigpix.com/icom/ic756.htm
+507,Icom,IC-756 Pro,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY,31,100.0,100 / 100 W,2000,2000,2001,yes,,"RX: 0.03-60 MHz, IF-DSP",RigPix,https://rigpix.com/icom/ic756pro.htm
+508,Icom,IC-756 Pro II,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY,31,100.0,100 / 100 W,2002,2002,2002,yes,,"RX: 0.03-60 MHz, IF-DSP",RigPix,https://rigpix.com/icom/ic756proii.htm
+509,Icom,IC-756 Pro III,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY,31,100.0,100 / 100 W,2003,2003,2009,yes,,"RX: 0.03-60 MHz, IF-DSP",RigPix,https://rigpix.com/icom/ic756proiii.htm
+510,Icom,IC-760,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW,15,100.0,,,,,yes,,RX: 0.1-30 MHz. Japanese domestic market,RigPix,https://rigpix.com/icom/ic760.htm
+511,Icom,IC-761,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW,15,100.0,,1988,1988,1989,yes,,RX: 0.1-30 MHz,RigPix,https://rigpix.com/icom/ic761.htm
+512,Icom,IC-765,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW,15,100.0,,1989,1989,1990,yes,,RX: 0.1-30 MHz,RigPix,https://rigpix.com/icom/ic765.htm
+513,Icom,IC-7700,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY / PSK31,31,200.0,200 / 200 W,2007,2007,,yes,,,RigPix,https://rigpix.com/icom/ic7700.htm
+514,Icom,IC-775,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / RTTY,31,200.0,,1994,1994,2002,yes,,RX: 0.1-30 MHz. AF-DSP option,RigPix,https://rigpix.com/icom/ic775.htm
+515,Icom,IC-775DSP,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / RTTY,31,200.0,,1995,1995,2002,yes,,RX: 0.1-30 MHz. AF-DSP,RigPix,https://rigpix.com/icom/ic775dsp.htm
+516,Icom,IC-775DX II,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / RTTY,31,200.0,,1995,1995,2002,yes,,RX: 0.1-30 MHz. Japanese domestic market,RigPix,https://rigpix.com/icom/ic775dxii.htm
+517,Icom,IC-780,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW,15,100.0,,,,,yes,,RX: 0.1-30 MHz. Japanese domestic market,RigPix,https://rigpix.com/icom/ic780.htm
+518,Icom,IC-781,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / RTTY,31,150.0,,1987,1987,1993,yes,,RX: 0.1-30 MHz,RigPix,https://rigpix.com/icom/ic781.htm
+519,Icom,IC-7850,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY / PSK31,31,200.0,200 / 200 W,2015,2015,2015,yes,,Twin RX. 4*DSP. Limited edition,RigPix,https://rigpix.com/icom/ic7850.htm
+520,Icom,IC-9100,,HF/multiband transceiver,10-160 m + WARC / 6 m / 2 m / 70 cm,90092,AM / FM / SSB / CW / RTTY / (DV),63,100.0,100 / 100 / 100 / 75 W,2010,2010,,yes,,23 cm/10 W and DV (D-Star) options. DSP,RigPix,https://rigpix.com/icom/ic9100.htm
+521,Icom,IC-911,,base VHF/UHF,2 m / 70 cm,81920,FM / FM-N / SSB / CW,14,20.0,20/20 W,2008,2008,,yes,,23 cm/10 W and DSP options. Twin RX. Japanese domestic market,RigPix,https://rigpix.com/icom/ic911.htm
+522,Icom,IC-911D,,base VHF/UHF,2 m / 70 cm,81920,FM / FM-N / SSB / CW,14,50.0,50/50 W,2008,2008,,yes,,23 cm/10 W and DSP options. Twin RX. Japanese domestic market,RigPix,https://rigpix.com/icom/ic911d.htm
+523,Icom,IC-91A,,handheld,2 m / 70 cm,81920,FM,2,5.0,5 / 5 W,2006,2006,,yes,,DV (D-Star) option. RX: 0.5-999 MHz. Twin RX,RigPix,https://rigpix.com/icom/ic91a.htm
+524,Icom,IC-92AD,,handheld,2 m / 70 cm,81920,FM / DV,34,5.0,5 / 5 W,2007,2007,,yes,,RX: 0.5-999 MHz. Twin RX. D-Star,RigPix,https://rigpix.com/icom/ic92ad.htm
+525,Icom,IC-E2820,,mobile VHF/UHF,2 m / 70 cm,81920,FM,2,50.0,50 / 50 W,2007,2007,2014,yes,,"DV/GPS option. RX: 118-999 MHz, AM/FM, Twin RX",RigPix,https://rigpix.com/icom/ice2820.htm
+526,Icom,IC-E7,,handheld,2 m / 70 cm,81920,FM,2,1.5,1.5 / 1 W,2005,2005,,yes,,RX: 0.495-999.99 MHz,RigPix,https://rigpix.com/icom/ice7.htm
+527,Icom,IC-E80D,,handheld,2 m / 70 cm,81920,FM / DV,34,5.0,5 / 5 W,2009,2009,,,,RX: 0.495-999.99 MHz. D-Star,RigPix,https://rigpix.com/icom/ice80d.htm
+528,Icom,IC-E91,,handheld,2 m / 70 cm,81920,FM,2,5.0,5 / 5 W,2006,2006,2009,yes,,DV (D-Star) option. RX: 0.495-999.990 MHz. Twin RX,RigPix,https://rigpix.com/icom/ice91.htm
+529,Icom,IC-P7A,,handheld,2 m / 70 cm,81920,FM,2,1.5,1.5 / 1 W,2005,2005,,yes,,RX: 0.495-999.990 MHz,RigPix,https://rigpix.com/icom/icp7a.htm
+530,Icom,IC-PCR100,,receiver,0.01-1300 MHz,0,AM / FM / WFM,131,,,1998,1998,,yes,,,RigPix,https://rigpix.com/icom/icpcr100.htm
+531,Icom,IC-PCR1000,,receiver,0.01-1300 MHz,0,AM / FM / WFM / SSB / CW,143,,,1997,1997,,yes,,DSP option,RigPix,https://rigpix.com/icom/icpcr1000.htm
+532,Icom,IC-PCR1500,,receiver,0.01-3300 MHz,0,AM / FM / WFM / SSB / CW,143,,,2005,2005,,yes,,DSP option,RigPix,https://rigpix.com/icom/icpcr1500.htm
+533,Icom,IC-PCR2500,,receiver,0.01-3300 MHz,0,AM / FM / WFM / SSB / CW,143,,,2005,2005,2010,yes,,DSP and D-Star options,RigPix,https://rigpix.com/icom/icpcr2500.htm
+534,Icom,IC-R1,,receiver,0.1-1300 MHz,0,AM / FM / WFM,131,,,1990,1990,,yes,,,RigPix,https://rigpix.com/icom/icr1.htm
+535,Icom,IC-R10,,receiver,0.5-1300 MHz,0,AM / FM / WFM / SSB / CW,143,,,1996,1996,1999,yes,,1000 memories,RigPix,https://rigpix.com/icom/icr10.htm
+536,Icom,IC-R100,,receiver,0.1-1856 MHz,0,AM / FM / WFM,131,,,1990,1990,1998,yes,,100 memories,RigPix,https://rigpix.com/icom/icr100.htm
+537,Icom,IC-R15,,receiver,76-500 MHz,0,AM / AM-N / FM / FM-N / WFM,131,,,2024,2024,,,,2000 memories,RigPix,https://rigpix.com/icom/icr15.htm
+538,Icom,IC-R1500,,receiver,0.01-3300 MHz,0,AM / FM / WFM / SSB / CW,143,,,2006,2006,,yes,,DSP option,RigPix,https://rigpix.com/icom/icr1500.htm
+539,Icom,IC-R2,,receiver,0.495-1310 MHz,0,AM / FM / WFM,131,,,1998,1998,2002,,,,RigPix,https://rigpix.com/icom/icr2.htm
+540,Icom,IC-R2500,,receiver,0.01-3300 MHz,0,AM / FM / WFM / SSB / CW,143,,,2006,2006,,yes,,"DSP, D-Star and P25 options",RigPix,https://rigpix.com/icom/icr2500.htm
+541,Icom,IC-R3,,receiver,0.495-2450 MHz,0,AM / FM / WFM + TV,131,,,2000,2000,,yes,,Built-in Color LCD screen,RigPix,https://rigpix.com/icom/icr3.htm
+542,Icom,IC-R5,,receiver,0.150-1310 MHz,0,AM / FM / WFM,131,,,2002,2002,2009,yes,,,RigPix,https://rigpix.com/icom/icr5.htm
+543,Icom,IC-R6,,receiver,0.100-1310 MHz,0,AM / FM / WFM,131,,,2009,2009,,,,,RigPix,https://rigpix.com/icom/icr6.htm
+544,Icom,IC-R70,,receiver,0.1-30 MHz,0,AM / SSB / CW (FM),15,,,1982,1982,1983,yes,,,RigPix,https://rigpix.com/icom/icr70.htm
+545,Icom,IC-R7000,,receiver,25-2000 MHz,0,AM / FM / WFM / SSB,135,,,1986,1986,1990,yes,,"99 memories, TV option",RigPix,https://rigpix.com/icom/icr7000.htm
+546,Icom,IC-R71,,receiver,0.1-30 MHz,0,AM / SSB / CW / RTTY (FM),31,,,,,,yes,,,RigPix,https://rigpix.com/icom/icr71.htm
+547,Icom,IC-R7100,,receiver,25-2000 MHz,0,AM / FM / FM-N / WFM / SSB,135,,,1991,1991,1998,yes,,"900 memories, TV option",RigPix,https://rigpix.com/icom/icr7100.htm
+548,Icom,IC-R71A,,receiver,0.1-30 MHz,0,AM / SSB / CW / RTTY (FM),31,,,1984,1984,1990,yes,,,RigPix,https://rigpix.com/icom/icr71a.htm
+549,Icom,IC-R71D,,receiver,0.15-26.1 MHz,0,AM / SSB / CW / RTTY (FM),31,,,1984,1984,1990,yes,,,RigPix,https://rigpix.com/icom/icr71d.htm
+550,Icom,IC-R71E,,receiver,0.1-30 MHz,0,AM / SSB / CW / RTTY (FM),31,,,1984,1984,1990,yes,,,RigPix,https://rigpix.com/icom/icr71e.htm
+551,Icom,IC-R72,,receiver,0.03-30 MHz,0,AM / SSB / CW (FM),15,,,1990,1990,1998,yes,,,RigPix,https://rigpix.com/icom/icr72.htm
+552,Icom,IC-R72DC,,receiver,0.03-30 MHz,0,AM / SSB / CW (FM),15,,,1990,1990,1998,yes,,,RigPix,https://rigpix.com/icom/icr72dc.htm
+553,Icom,IC-R8500,,receiver,0.1-2000 MHz,0,AM / FM / FM-N / WFM / SSB,135,,,1996,1996,2004,yes,,1000 memories,RigPix,https://rigpix.com/icom/icr8500.htm
+554,Icom,IC-R9000,,receiver,0.1-1999.8 MHz,0,AM / FM / WFM / SSB / CW / FSK,159,,,1989,1989,1998,yes,,CRT,RigPix,https://rigpix.com/icom/icr9000.htm
+555,Icom,IC-R9000L,,receiver,0.1-1999.8 MHz,0,AM / FM / WFM / SSB / CW / FSK,159,,,1999,1999,,yes,,Same as above but with LCD,RigPix,https://rigpix.com/icom/icr9000l.htm
+556,Icom,IC-RX7,,receiver,0.15-1300 MHz,0,AM / FM / WFM,131,,,2008,2008,,yes,,1650 memories,RigPix,https://rigpix.com/icom/icrx7.htm
+557,Icom,IC-T70E,,handheld,2 m / 70 cm,81920,FM,2,5.0,5 / 5 W,2009,2009,,yes,,,RigPix,https://rigpix.com/icom/ict70e.htm
+558,Icom,IC-V3500,,mobile VHF/UHF,2 m,16384,FM,2,65.0,,2022,2022,,,,RX: 136-174 MHz,RigPix,https://rigpix.com/icom/icv3500.htm
+559,Icom,IC-V85,,handheld,2 m,16384,FM,2,7.0,,2007,2007,,yes,,RX: 136-174 MHz,RigPix,https://rigpix.com/icom/icv85.htm
+560,Icom,IC.746 Pro,,HF/multiband transceiver,10-160 m + WARC / 6 m / 2 m,24556,AM / FM / SSB / CW / RTTY,31,100.0,100 / 100 / 100 W,2001,2001,2009,yes,,,RigPix,https://rigpix.com/icom/ic746pro.htm
+561,Icom,ID-31E,,handheld,70 cm,65536,FM / DV,34,5.0,,2011,2011,,yes,,D-Star,RigPix,https://rigpix.com/icom/id31e.htm
+562,Icom,ID-4100E,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,50.0,50 / 50 W,2017,2017,,,,D-Star. Bluetooth,RigPix,https://rigpix.com/icom/id4100e.htm
+563,Icom,ID-50A,,handheld,2 m / 70 cm,81920,FM / DV,34,5.0,5 / 5 W,2023,2023,,,,"D-Star with ""Terminal"" and ""Access point"" modes",RigPix,https://rigpix.com/icom/id50a.htm
+564,Icom,ID-50E,,handheld,2 m / 70 cm,81920,FM / DV,34,5.0,5 / 5 W,2023,2023,,,,"D-Star with ""Terminal"" and ""Access point"" modes",RigPix,https://rigpix.com/icom/id50e.htm
+565,Icom,ID-5100E,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,50.0,50 / 50 W,2014,2014,,,,D-Star dual watch. RX: 118-174 / 375-550 MHz. Twin RX,RigPix,https://rigpix.com/icom/id5100e.htm
+566,Icom,ID-51E,,handheld,2 m / 70 cm,81920,FM / DV,34,5.0,5 / 5 W,2012,2012,,yes,,D-Star,RigPix,https://rigpix.com/icom/id51e.htm
+567,Icom,ID-51E Plus2,,handheld,2 m / 70 cm,81920,FM / DV,34,5.0,5 / 5 W,2016,2016,2020,yes,,"D-Star with ""Terminal"" and ""Access point"" modes",RigPix,https://rigpix.com/icom/id51eplus2.htm
+568,Icom,ID-5200A,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,50.0,50 / 50 W,2026,2026,,,,D-Star dual watch. Twin RX,RigPix,https://rigpix.com/icom/id5200a.htm
+569,Icom,ID-5200E,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,50.0,50 / 50 W,2026,2026,,,,D-Star dual watch. Twin RX,RigPix,https://rigpix.com/icom/id5200e.htm
+570,Icom,ID-80,,handheld,2 m / 70 cm,81920,FM / DV,34,5.0,5 / 5 W,2009,2009,,yes,,RX: 0.5-999 MHz. D-Star. Japanese domestic market.,RigPix,https://rigpix.com/icom/id80.htm
+571,Icom,ID-880D,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,50.0,50 / 50 W,2009,2009,,yes,,D-Star. Japanese domestic market,RigPix,https://rigpix.com/icom/id880d.htm
+572,Icom,ID-91,,handheld,2 m / 70 cm,81920,FM / DV,34,5.0,5 / 5 W,2006,2006,,yes,,RX: 0.5-999 MHz. Twin RX. D-Star,RigPix,https://rigpix.com/icom/id91.htm
+573,Icom,ID-92,,handheld,2 m / 70 cm,81920,FM / DV,34,5.0,5 / 5 W,2007,2007,,yes,,RX: 0.495-999.99 MHz. Twin RX. D-Star,RigPix,https://rigpix.com/icom/id92.htm
+574,Icom,ID-E880,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,50.0,50 / 50 W,2009,2009,,yes,,D-Star,RigPix,https://rigpix.com/icom/ide880.htm
+575,JRC,JST-100D,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / RTTY,31,100.0,,1983,1983,,yes,,,RigPix,https://rigpix.com/jrc/jrc_jst100d.htm
+576,JRC,JST-100S,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / RTTY,31,10.0,,1983,1983,,yes,,,RigPix,https://rigpix.com/jrc/jrc_jst100s.htm
+577,JRC,JST-110D,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / RTTY,31,100.0,,1986,1986,,yes,,RX: 0.1-30 MHz,RigPix,https://rigpix.com/jrc/jrc_jst110d.htm
+578,JRC,JST-125,,HF/multiband transceiver,10-160 m + WARC,4076,(AM) / SSB / CW / RTTY / FAX,29,100.0,,1986,1986,1992,yes,,RX: 0.1-30 MHz,RigPix,https://rigpix.com/jrc/jrc_jst125.htm
+579,JRC,JST-135,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / FSK,31,150.0,,,,,yes,,RX: 0.5-30 MHz,RigPix,https://rigpix.com/jrc/jrc_jst135.htm
+580,JRC,JST-145,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / FSK,31,150.0,,1995,1995,,yes,,RX: 0.1-30 MHz,RigPix,https://rigpix.com/jrc/jrc_jst145.htm
+581,JRC,NRD-345,,receiver,0.1-30 MHz,0,AM / Synchro-AM / SSB / CW,13,,,1997,1997,,yes,,,RigPix,https://rigpix.com/jrc/jrc_nrd345.htm
+582,JRC,NRD-535,,receiver,0.05-30 MHz,0,AM / FM / SSB / CW / RTTY / FAX,31,,,1991,1991,1997,yes,,,RigPix,https://rigpix.com/jrc/jrc_nrd535.htm
+583,JRC,NRD-535D,,receiver,0.05-30 MHz,0,AM / FM / SSB / CW / RTTY / FAX,31,,,1991,1991,1998,yes,,Some options factory installed,RigPix,https://rigpix.com/jrc/jrc_nrd535d.htm
+584,JRC,NRD-630,,receiver,0.09-30 MHz,0,AM / SSB / CW / FSK,29,,,2007,2007,,,,300 memories,RigPix,https://rigpix.com/jrc/nrd630.htm
+585,JRC,NRD-91,,receiver,0.09-30 MHz,0,AM / SSB / CW,13,,,1984,1983,1995,yes,,,RigPix,https://rigpix.com/jrc/jrc_nrd91.htm
+586,JRC,NRD-92M,,receiver,0.09-30 MHz,0,AM / SSB / CW,13,,,,,,yes,,,RigPix,https://rigpix.com/jrc/jrc_nrd92m.htm
+587,Juma,TRX2,,HF/multiband transceiver,40+80 m,40,SSB / CW,12,10.0,,2007,2007,,yes,,RX: 2-8 MHz,RigPix,https://rigpix.com/mischam/juma_trx2.htm
+588,Juma,TRX2A,,HF/multiband transceiver,10-160 m + WARC,4076,SSB / CW,12,10.0,,2007,2007,,yes,,RX: 0.1-30 MHz,RigPix,https://rigpix.com/mischam/juma_trx2a.htm
+589,Kenwood,R-600,,receiver,0.15-30 MHz,0,AM / SSB / CW,13,,,1982,1982,1985,yes,,,RigPix,https://rigpix.com/kenwood/r600.htm
+590,Kenwood,RZ-1,,receiver,0.5-905 MHz,0,AM / FM / WFM,131,,,1988,1988,,yes,,,RigPix,https://rigpix.com/kenwood/rz1.htm
+591,Kenwood,TH-255A,,handheld,2 m,16384,FM,2,5.0,,2007,2007,,yes,,DTMF keypad,RigPix,https://rigpix.com/kenwood/th255a.htm
+592,Kenwood,TH-D74E,,handheld,2 m / 70 cm,81920,FM / DV,34,5.0,5/5 W,2016,2016,2022,yes,,"Allmode RX. Built-in TNC and GPS, APRS",RigPix,https://rigpix.com/kenwood/thd74e.htm
+593,Kenwood,TH-D75E,,handheld,2 m / 70 cm,81920,FM / DV,34,5.0,5 / 5 W,2023,2023,,,,"Allmode RX. Built-in TNC and GPS, APRS",RigPix,https://rigpix.com/kenwood/thd75e.htm
+594,Kenwood,TH-D7E(2.0),,handheld,2 m / 70 cm,81920,FM,2,6.0,6 / 6 W,,,2007,yes,,"Built-in TNC, APRS. Enhanced version",RigPix,https://rigpix.com/kenwood/thd7e2.htm
+595,Kenwood,TM-281E,,mobile VHF/UHF,2 m,16384,FM,2,65.0,,2011,2011,,,,,RigPix,https://rigpix.com/kenwood/tm281e.htm
+596,Kenwood,TM-D710E,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,50.0,50 / 50 W,2007,2007,,yes,,"Built-in TNC 1K2/9K6, APRS. Twin RX",RigPix,https://rigpix.com/kenwood/tmd710e.htm
+597,Kenwood,TM-D750A,,mobile VHF/UHF,2 m / 1.25 m / 70 cm,114688,FM / NFM / DV,34,50.0,50 / 20 / 50 W,2026,2026,,,,"Built-in GPS & TNC 1K2/9K6, APRS. Twin RX",RigPix,https://rigpix.com/kenwood/tmd750a.htm
+598,Kenwood,TM-D750E,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,50.0,50 / 50 W,2026,2026,,,,"Built-in GPS & TNC 1K2/9K6, APRS. Twin RX",RigPix,https://rigpix.com/kenwood/tmd750e.htm
+599,Kenwood,TM-V71E,,mobile VHF/UHF,2 m / 70 cm,81920,FM,2,50.0,50 / 50 W,2007,2007,,yes,,Twin RX,RigPix,https://rigpix.com/kenwood/tmv71e.htm
+600,Kenwood,TMW-706,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,20.0,20 / 20 W,2007,2007,,yes,,Kenwood's 1st D-Star rig. Japanese domestic market,RigPix,https://rigpix.com/kenwood/tmw706.htm
+601,Kenwood,TMW-706S,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,50.0,50 / 50 W,2007,2007,,yes,,Kenwood's 1st D-Star rig. Japanese domestic market,RigPix,https://rigpix.com/kenwood/tmw706s.htm
+602,Kenwood,TS-130S,,HF/multiband transceiver,10-80 m + WARC,4072,SSB / CW,12,100.0,,1980,1980,,yes,,,RigPix,https://rigpix.com/kenwood/ts130s.htm
+603,Kenwood,TS-130SE,,HF/multiband transceiver,10-80 m + WARC,4072,SSB / CW,12,100.0,,,,,yes,,,RigPix,https://rigpix.com/kenwood/ts130se.htm
+604,Kenwood,TS-130V,,HF/multiband transceiver,10-80 m + WARC,4072,SSB / CW,12,10.0,,1980,1980,,yes,,,RigPix,https://rigpix.com/kenwood/ts130v.htm
+605,Kenwood,TS-140S,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW,15,100.0,,1987,1987,,yes,,RX: 0.5-30 MHz,RigPix,https://rigpix.com/kenwood/ts140s.htm
+606,Kenwood,TS-430S,,HF/multiband transceiver,10-160 m + WARC,4076,AM / SSB / CW (FM),15,100.0,,1983,1983,,yes,,FM option. RX: 150 KHz-30 MHz,RigPix,https://rigpix.com/kenwood/ts430s.htm
+607,Kenwood,TS-43X,,HF/multiband transceiver,10-160 m + WARC,4076,AM / SSB / CW (FM),15,100.0,,1983,1983,,yes,,FM option. RX: 150 KHz-30 MHz,RigPix,https://rigpix.com/kenwood/ts43x.htm
+608,Kenwood,TS-450S,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW,15,100.0,,1991,1991,,yes,,RX: 0.5-30 MHz,RigPix,https://rigpix.com/kenwood/ts450s.htm
+609,Kenwood,TS-530S,,HF/multiband transceiver,10-160 m + WARC,4076,SSB / CW,12,100.0,,1981,1981,,yes,,,RigPix,https://rigpix.com/kenwood/ts530s.htm
+610,Kenwood,TS-530SP,,HF/multiband transceiver,10-160 m + WARC,4076,SSB / CW,12,100.0,,,,1988,yes,,,RigPix,https://rigpix.com/kenwood/ts530sp.htm
+611,Kenwood,TS-660,,HF/multiband transceiver,21/24/28/50 MHz,0,AM / FM / SSB / CW,15,10.0,,1981,1981,,yes,,,RigPix,https://rigpix.com/kenwood/ts660.htm
+612,Kenwood,TS-670,,HF/multiband transceiver,7/21/28/50 MHz,0,AM / SSB / CW,13,10.0,,,,,yes,,FM option,RigPix,https://rigpix.com/kenwood/ts670.htm
+613,Kenwood,TS-680S,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW,15,100.0,,1989,1989,,yes,,RX: 0.5-30 MHz,RigPix,https://rigpix.com/kenwood/ts680s.htm
+614,Kenwood,TS-690S,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / FSK,31,100.0,100 / 50 W,1991,1991,,yes,,RX: 0.03-30 / 50-54 MHz,RigPix,https://rigpix.com/kenwood/ts690s.htm
+615,Kenwood,TS-830M,,HF/multiband transceiver,10-160 m + WARC,4076,AM / SSB / CW,13,100.0,,1980,1980,1988,yes,,,RigPix,https://rigpix.com/kenwood/ts830m.htm
+616,Kenwood,TS-850S,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW,15,100.0,,,,,yes,,RX: 0.1-30 MHz,RigPix,https://rigpix.com/kenwood/ts850s.htm
+617,Kenwood,TS-93X MkII,,HF/multiband transceiver,10-160 m + WARC,4076,AM / SSB / CW / FSK,29,125.0,,1982,1982,,yes,,RX: 0.15-30 MHz,RigPix,https://rigpix.com/kenwood/ts93xmkii.htm
+618,Kenwood,TS-950S,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / FSK,31,150.0,,1990,1990,1991,yes,,RX: 0.1-30 MHz. DSP option,RigPix,https://rigpix.com/kenwood/ts950s.htm
+619,Kenwood,TS-950S Digital,TS-950SD,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / FSK,31,150.0,,1990,1990,1991,yes,,RX: 0.1-30 MHz. DSP,RigPix,https://rigpix.com/kenwood/ts950sdigital.htm
+620,Kenwood,TS-950SDX,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / FSK,31,150.0,,1992,1992,,yes,,RX: 0.1-30 MHz. DSP,RigPix,https://rigpix.com/kenwood/ts950sdx.htm
+621,Kyd,IP-VU1A,,handheld,2 m / 70 cm,81920,FM,2,5.0,5 / 4 W,2011,2011,,yes,,,RigPix,https://rigpix.com/mischam/kyd_ipvu1a.htm
+622,Leixen,VV808U,,mobile VHF/UHF,70 cm,65536,FM / NFM,2,10.0,,2013,2013,,yes,,,RigPix,https://rigpix.com/mischam/leixen_vv808u.htm
+623,Leixen,VV808V,,mobile VHF/UHF,2 m,16384,FM / NFM,2,10.0,,2013,2013,,yes,,,RigPix,https://rigpix.com/mischam/leixen_vv808v.htm
+624,Leixen,VV898,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,10.0,10 / 10 W,2014,2014,,yes,,,RigPix,https://rigpix.com/mischam/leixen_vv898.htm
+625,Lime Microsystems,LimeSDR,,SDR,0.1-3800 MHz,0,By software,0,0.01,,,,2022,yes,yes,,RigPix,https://rigpix.com/rfboards/limesdr.htm
+626,Lime Microsystems,LimeSDR Mini,,SDR,10-3500 MHz,0,By software,0,0.01,,2018,2018,2021,yes,yes,,RigPix,https://rigpix.com/rfboards/limesdr_mini.htm
+627,Lime Microsystems,LimeSDR Mini 2,,SDR,10-3500 MHz,0,By software,0,0.01,,2022,2022,,,yes,A drop-in replacement for the original Mini,RigPix,https://rigpix.com/rfboards/limesdr_mini2.htm
+628,LNR,FX-4,,HF/multiband transceiver,17 / 20 / 30 / 40 m,480,SSB / CW,12,5.0,,2013,2013,,yes,,,RigPix,https://rigpix.com/mischam/lnr_fx4.htm
+629,Maldol,TMH-21,,handheld,2 m,16384,FM,2,2.0,,2007,2007,,yes,,,RigPix,https://rigpix.com/mischam/maldol_tmh21.htm
+630,Maldol,TMH-41,,handheld,70 cm,65536,FM,2,2.0,,2007,2007,,yes,,,RigPix,https://rigpix.com/mischam/maldol_tmh41.htm
+631,Microtelecom,Perseus,,SDR,0.01-30 MHz,0,Depending on software,0,,,2007,2007,,,yes,,RigPix,https://rigpix.com/miscrx/microtelecom_perseus.htm
+632,Mobat,Micom-H,,HF/multiband transceiver,10-160 m + WARC,4076,SSB / CW,12,125.0,,2000,2000,,yes,,RX: 0.1-30 MHz,RigPix,https://rigpix.com/mischam/motorola-mobat_micomh.htm
+633,Moonraker,Luna,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,75.0,75 / 60 W,2026,2026,,,,RX: 64-108 MHz WFM / 108-134 MHz AM,RigPix,https://rigpix.com/mischam/moonraker_luna.htm
+634,Moonraker,Metis,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,25.0,25 / 20 W,2026,2026,,,,RX: 64-108 MHz WFM,RigPix,https://rigpix.com/mischam/moonraker_metis.htm
+635,muzi works,Muzi Base Duo,,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,,manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+636,muzi works,Muzi Base Uno,,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,,manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+637,Noble,Radio NR-4SC,,base VHF/UHF,4 m,8192,SSB / CW,12,10.0,,2014,2014,,yes,,,RigPix,https://rigpix.com/mischam/nobleradio_nr4sc.htm
+638,Noble,Radio NR-6N4,,mobile VHF/UHF,6 m / 4 m,12288,SSB / CW,12,20.0,,2013,2013,,yes,,,RigPix,https://rigpix.com/mischam/nobleradio_nr6n4.htm
+639,Palstar,R30A,,base,0.1-30 MHz,0,AM / SSB / CW,13,,,2008,2008,,yes,,100 memories,RigPix,https://rigpix.com/miscrx/palstar_r30a.htm
+640,Palstar,R30CC,,base,0.1-30 MHz,0,AM / SSB / CW,13,,,2006,2006,2008,yes,,100 memories,RigPix,https://rigpix.com/miscrx/palstar_r30cc.htm
+641,Palstar,TR-30,,HF/multiband transceiver,15 / 17 / 20 / 40 / 80 m,936,SSB / CW,12,20.0,,2013,2013,,yes,,,RigPix,https://rigpix.com/mischam/palstar_tr30.htm
+642,Polmar,DB-32,,handheld,2 m / 70 cm,81920,FM,2,5.0,5 / 4 W,2010,2010,,yes,,,RigPix,https://rigpix.com/mischam/polmar_db32.htm
+643,Powerwerx,DB-750X,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,50.0,50 / 40 W,2013,2013,,yes,,,RigPix,https://rigpix.com/mischam/powerwerx_db750x.htm
+644,QYT,KT-780 Plus (UHF),,mobile VHF/UHF,70 cm,65536,FM / NFM,2,80.0,,2019,2019,,,,88-108 MHz receive,RigPix,https://rigpix.com/qyt/kt780plus_uhf.htm
+645,QYT,KT-780 Plus (VHF),,mobile VHF/UHF,2 m,16384,FM / NFM,2,100.0,,2018,2018,,,,88-108 MHz receive,RigPix,https://rigpix.com/qyt/kt780plus.htm
+646,QYT,KT-7900D,,mobile VHF/UHF,2 m / 1.25 m / 350 MHz / 70 cm,114688,FM / NFM,2,25.0,25 / 25 / 20 / 20 W,2016,2016,,,,,RigPix,https://rigpix.com/qyt/kt7900d.htm
+647,QYT,KT-8900,,mobile VHF/UHF,2 m/70 cm,81920,FM / NFM,2,25.0,25 / 20 W,,,,,,,RigPix,https://rigpix.com/qyt/kt8900.htm
+648,QYT,KT-8900D,,mobile VHF/UHF,2 m/70 cm,81920,FM / NFM,2,25.0,25 / 20 W,,,,,,,RigPix,https://rigpix.com/qyt/kt8900d.htm
+649,QYT,KT-8900R,,mobile VHF/UHF,2 m / 1.25 m / 70 cm,114688,FM / NFM,2,25.0,25 / ? / 20 W,,,,,,,RigPix,https://rigpix.com/qyt/kt8900r.htm
+650,QYT,KT-8R,,handheld,2 m / 1.25 m / 350 MHz / 70 cm,114688,FM / NFM,2,4.0,4 / 4 / 4 W,2019,2019,,,,,RigPix,https://rigpix.com/qyt/kt8r.htm
+651,QYT,KT-WP12,,mobile VHF/UHF,2 m/70 cm,81920,FM / NFM,2,25.0,25 / 20 W,2021,2021,,,,,RigPix,https://rigpix.com/qyt/ktwp12.htm
+652,Radtel,RT-850,,handheld,2 m / 70 cm,81920,FM,2,5.0,,,,,,,RX: 64-660 MHz,RigPix,https://rigpix.com/mischam/radtel_rt850.htm
+653,Radtel,RT-860,,handheld,2 m / 70 cm,81920,FM,2,5.0,,2025,2025,,,,RX: 0.153-520 / 840-999 MHz,RigPix,https://rigpix.com/mischam/radtel_rt860.htm
+654,Radtel,RT-950 Pro,,handheld,CB / 49-53 / 136-174 / 400-520 MHz,0,FM / NFM,2,10.0,,2025,2025,,,,RX: HF/VHF/UHF (Allmode). APRS,RigPix,https://rigpix.com/mischam/radtel_rt950pro.htm
+655,RFspace,Cloud-IQ,,receiver,0.009-56 MHz,0,AM / AM-Sync / FM / WFM / SSB / CW / DRM,143,,,2015,2015,,,yes,SDR,RigPix,https://rigpix.com/rfspace/cloudiq.htm
+656,RFspace,SDR-14,,receiver,0.05-30 MHz,0,AM / AM-Sync / FM / WFM / SSB / CW / DRM,143,,,2005,2005,,yes,yes,SDR,RigPix,https://rigpix.com/rfspace/sdr14.htm
+657,RigExpert,Fobos SDR,,SDR,0.1-6000 MHz,0,Depending on software,0,,,2024,2024,,,yes,,RigPix,https://rigpix.com/miscrx/rigexpert_fobossdr.htm
+658,Risen,RS-918SSB,,HF/multiband transceiver,All HF ham bands,4076,AM / FM / SSB / CW / Free-DV,47,15.0,,2017,2017,,,,RX: 1.8-30 MHz,RigPix,https://rigpix.com/mischam/risen_rs918ssb.htm
+659,SDRplay,nRSP-ST,,SDR,0.001-2000 MHz,0,Depending on software,0,,,2024,2024,,,yes,Network capable,RigPix,https://rigpix.com/miscrx/sdrplay_nrspst.htm
+660,SDRplay,RSP1,,SDR,0.01-2000 MHz,0,Depending on software,0,,,2014,2014,,yes,yes,,RigPix,https://rigpix.com/miscrx/sdrplay_rsp.htm
+661,Seeed Studio,SenseCAP Card Tracker T1000-E,,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,Listed by Meshtastic as a community favourite,manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+662,Seeed Studio,Wio Tracker L1,,LoRa node,,0,LoRa (Meshtastic),0,,,,,,,,Listed by Meshtastic as a community favourite,manufacturer/vendor page,https://meshtastic.org/docs/hardware/devices/
+663,SGC,SG-2020 ADSP,,HF/multiband transceiver,10-160 m,2732,SSB / CW,12,20.0,,,,,yes,,RX: 1.8-29.7 MHz,RigPix,https://rigpix.com/mischam/sgc_sg2020adsp.htm
+664,SilentSystem,HandyPSK 20,,handheld,20 m,128,CW / RTTY / PSK,88,0.1,,2013,2013,,,,,RigPix,https://rigpix.com/mischam/silentsystem_handypsk20.htm
+665,SilentSystem,HandyPSK 40,,handheld,40 m,32,CW / RTTY / PSK,88,0.1,,2013,2013,,,,,RigPix,https://rigpix.com/mischam/silentsystem_handypsk40.htm
+666,Stampfl,Mini-SWRX,,base,0.05-35 MHz,0,AM / FM / SSB / CW,15,,,2013,2013,,yes,,,RigPix,https://rigpix.com/miscrx/stampfl_miniswrx.htm
+667,Standard,FTM-10,,mobile VHF/UHF,2 m / 70 cm,81920,FM,2,20.0,20 / 20 W,2007,2007,,yes,,Bluetooth,RigPix,https://rigpix.com/standard/ftm10.htm
+668,Standard,FTM-10H,,mobile VHF/UHF,2 m / 70 cm,81920,FM,2,50.0,50 / 40 W,2007,2007,,yes,,Bluetooth,RigPix,https://rigpix.com/standard/ftm10h.htm
+669,Standard,FTM-10S,,mobile VHF/UHF,2 m / 70 cm,81920,FM,2,10.0,10 / 7 W,2007,2007,,yes,,Bluetooth,RigPix,https://rigpix.com/standard/ftm10s.htm
+670,Suicom,UV-King,,handheld,2 m / 70 cm,81920,FM,2,5.0,5 / 4 W,2010,2010,,yes,,RX: 88-108 MHz,RigPix,https://rigpix.com/mischam/suicom_uvking.htm
+671,Surecom,KT-8900D,,mobile VHF/UHF,2 m / 1.25 m / 350 MHz / 70 cm,114688,FM,2,25.0,25 / 25 / 20 / 20 W,2016,2016,,,,,RigPix,https://rigpix.com/mischam/surecom_kt8900d.htm
+672,TeCom,DB-H,,handheld,2 m / 70 cm,81920,FM,2,5.0,5 / 4 W,,,,yes,,RX: 87-108 MHz,RigPix,https://rigpix.com/mischam/tecom_dbh.htm
+673,Ten-Tec,Argosy (525),,HF transceiver,10-80 m,2728,SSB / CW,12,50.0,,1981,1981,,yes,,,RigPix,https://rigpix.com/tentec/argosy525.htm
+674,Ten-Tec,Argosy II (525D),,HF transceiver,10-80 m + WARC,4072,SSB / CW,12,50.0,,1983,1983,,yes,,,RigPix,https://rigpix.com/tentec/argosyii.htm
+675,Ten-Tec,Delta (580),,HF transceiver,10-160 m + WARC,4076,SSB / CW,12,100.0,,1980,1980,1984,yes,,,RigPix,https://rigpix.com/tentec/delta580.htm
+676,Ten-Tec,Delta II (536),,HF transceiver,10-160 m,2732,FM / SSB / CW / RTTY,30,100.0,,1991,1991,,yes,,,RigPix,https://rigpix.com/tentec/deltaii.htm
+677,Ten-Tec,Pegasus (550),,HF transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / AFSK,79,100.0,,1999,1999,,yes,,Computer controlled. IF-DSP. RX: 0.1-30 MHz,RigPix,https://rigpix.com/tentec/pegasus550.htm
+678,Ten-Tec,RX-325,,receiver,0.3-30 MHz,0,AM / SSB,5,,,1986,1986,,yes,,,RigPix,https://rigpix.com/tentec/rx325.htm
+679,Ten-Tec,RX-340,,receiver,0.005-30 MHz,0,All-mode,0,,,2000,2000,,,,DSP,RigPix,https://rigpix.com/tentec/rx340.htm
+680,Ten-Tec,RX-350,,receiver,0.1-30 MHz,0,All-mode + AM-sync,1,,,2001,2001,,yes,,DSP,RigPix,https://rigpix.com/tentec/rx350.htm
+681,Ten-Tec,Scout (555),,HF transceiver,Modules,0,SSB / CW,12,50.0,,1993,1993,,yes,,,RigPix,https://rigpix.com/tentec/scout555.htm
+682,Ten-Tec,Triton I (510),,HF transceiver,10-80 m,2728,SSB / CW,12,50.0,,1976,1976,,yes,,,RigPix,https://rigpix.com/tentec/tritoni.htm
+683,Ten-Tec,Triton II (520),,HF transceiver,10-80 m,2728,SSB / CW,12,100.0,,1976,1976,,yes,,,RigPix,https://rigpix.com/tentec/tritonii.htm
+684,TIDRadio,TD-H8 (2nd gen),,handheld,2 m / 70 cm,81920,FM / NFM,2,10.0,10 / 10 W,,,,,,,RigPix,https://rigpix.com/mischam/tidradio_tdh8_gen2.htm
+685,Vidatone,2780,,mobile VHF/UHF,2 m / 70 cm,81920,FM,2,50.0,50 / 35 W,2014,2014,,yes,,,RigPix,https://rigpix.com/mischam/vidatone_2780.htm
+686,Vidatone,79D,,mobile VHF/UHF,2 m,16384,FM / DV,34,50.0,,2014,2014,,yes,,,RigPix,https://rigpix.com/mischam/vidatone_79d.htm
+687,WiNRADiO,WR-1000e,,computer-controlled receiver,0.5-1300 MHz,0,AM / FM / WFM / SSB / CW,143,,,1997,1997,2002,yes,,External unit,RigPix,https://rigpix.com/winradio/winradio_wr1000e.htm
+688,WiNRADiO,WR-1000i,,computer-controlled receiver,0.5-1300 MHz,0,AM / FM / WFM / SSB / CW,143,,,1995,1995,2000,yes,,Internal ISA card. Winradio's first receiver,RigPix,https://rigpix.com/winradio/winradio_wr1000i.htm
+689,WiNRADiO,WR-1500e,,computer-controlled receiver,0.15-1500 MHz,0,AM / FM / WFM / SSB / CW,143,,,1997,1997,2003,yes,,External unit,RigPix,https://rigpix.com/winradio/winradio_wr1500e.htm
+690,WiNRADiO,WR-1500i,,computer-controlled receiver,0.15-1500 MHz,0,AM / FM / WFM / SSB / CW,143,,,1996,1996,2001,yes,,Internal ISA card,RigPix,https://rigpix.com/winradio/winradio_wr1500i.htm
+691,WiNRADiO,WR-1550e,,computer-controlled receiver,0.15-1500 MHz,0,AM / FM / WFM / SSB / CW,143,,,1997,1997,2006,yes,,External unit,RigPix,https://rigpix.com/winradio/wr1550e.htm
+692,WiNRADiO,WR-1550i,,computer-controlled receiver,0.15-1500 MHz,0,AM / FM / WFM / SSB / CW,143,,,1997,1997,2006,yes,,Internal ISA card,RigPix,https://rigpix.com/winradio/wr1550i.htm
+693,WiNRADiO,WR-3000i-DSP,,computer-controlled receiver,0.15-1500 MHz,0,AM / FMN / WFM / SSB / CW,143,,,1997,1997,2002,yes,,Internal ISA card. DSP,RigPix,https://rigpix.com/winradio/wr3000idsp.htm
+694,WiNRADiO,WR-3100e,,computer-controlled receiver,0.15-1500 MHz,0,AM / FM / WFM / SSB / CW,143,,,1998,1998,2003,yes,,External unit,RigPix,https://rigpix.com/winradio/winradio_wr3100e.htm
+695,WiNRADiO,WR-3100i-DSP,,computer-controlled receiver,0.15-1500 MHz,0,AM / FM / WFM / SSB / CW,143,,,1998,1998,2003,yes,,Internal ISA card. DSP,RigPix,https://rigpix.com/winradio/winradio_wr3100i.htm
+696,WiNRADiO,WR-3150e,,computer-controlled receiver,0.15-1500 MHz,0,AM / FM / WFM / SSB / CW,143,,,2002,2002,2008,yes,,External unit,RigPix,https://rigpix.com/winradio/wr3150e.htm
+697,WiNRADiO,WR-3150i-DSP,,computer-controlled receiver,0.15-1500 MHz,0,AM / FM / WFM / SSB / CW,143,,,2002,2002,2008,yes,,Internal ISA card. DSP,RigPix,https://rigpix.com/winradio/wr3150idsp.htm
+698,WiNRADiO,WR-3500e,,computer-controlled receiver,0.15-2600 MHz,0,AM / FMN / WFM / SSB / CW,143,,,2003,2003,2009,yes,,External unit,RigPix,https://rigpix.com/winradio/wr3500e.htm
+699,WiNRADiO,WR-3500i-DSP,,computer-controlled receiver,0.15-2600 MHz,0,AM / FMN / WFM / SSB / CW,143,,,2003,2003,2009,yes,,Internal ISA card. DSP,RigPix,https://rigpix.com/winradio/winradio_wr3500idsp.htm
+700,WiNRADiO,WR-3700e,,computer-controlled receiver,0.15-4000 MHz,0,AM / FMN / WFM / SSB / CW,143,,,2003,2003,2009,yes,,External unit,RigPix,https://rigpix.com/winradio/wr3700e.htm
+701,WiNRADiO,WR-3700i-DSP,,computer-controlled receiver,0.15-4000 MHz,0,AM / FMN / WFM / SSB / CW,143,,,2003,2003,2009,yes,,Internal ISA card. DSP,RigPix,https://rigpix.com/winradio/wr3700idsp.htm
+702,WiNRADiO,WR-G313e,,computer-controlled receiver,0.009-30 MHz (Extendable),0,AM / AMS / FM / SSB / DSB / ISB / CW,271,,,2006,2006,,yes,,External unit (USB). RS-232C and DRM options,RigPix,https://rigpix.com/winradio/winradio_wrg313e.htm
+703,WiNRADiO,WR-G313i,,computer-controlled receiver,0.009-30 MHz (Extendable),0,AM / AMS / FM / SSB / DSB / ISB / CW,271,,,2006,2006,,yes,,Internal PCI card. DRM option,RigPix,https://rigpix.com/winradio/wrg313i.htm
+704,Wireless,Holdings DV4mobile,,mobile VHF/UHF,2 m / 1.25 m (222 MHz) / 70 cm,114688,FM / DV,34,20.0,20 / 20 / 20 W,2018,2018,,yes,yes,Multi-DV SDR,RigPix,https://rigpix.com/mischam/wirelessholdings_dv4mobile.htm
+705,Wouxun,KG-935H,,handheld,2 m / 1.25 m / 70 cm,114688,FM / NFM,2,8.0,8 / 8 / 7 W,2025,2025,,,,WFM 76-108 MHz,RigPix,https://rigpix.com/wouxun/kg935h.htm
+706,Wouxun,KG-UV2D,,handheld,2 m / 70 cm,81920,FM / NFM,2,5.0,5 / 4 W,2010,2010,,yes,,WFM 76-108 MHz. Twin RX,RigPix,https://rigpix.com/wouxun/kguv2d.htm
+707,Wouxun,KG-UV3D,,handheld,2 m / 70 cm or 2 m / 1.25 m,114688,FM / NFM,2,5.0,5 / 4 W,,,,yes,,WFM 76-108 MHz,RigPix,https://rigpix.com/wouxun/kguv3d.htm
+708,Wouxun,KG-UV6D,,handheld,VHF / VHF or VHF / UHF,0,FM / NFM,2,5.0,5 / 4 W,2012,2012,,yes,,WFM 76-108 MHz. Twin RX,RigPix,https://rigpix.com/wouxun/kguv6d.htm
+709,Wouxun,KG-UV920P (VU),,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,50.0,50 / 40 W,2013,2013,,,,WFM 76-108 MHz. Twin RX,RigPix,https://rigpix.com/wouxun/kguv920p_vu.htm
+710,Wouxun,KG-UV920P (VV),,mobile VHF/UHF,2 m / 1.25 m,49152,FM / NFM,2,50.0,50 / 50 W,2013,2013,,,,WFM 76-108 MHz. Twin RX,RigPix,https://rigpix.com/wouxun/kguv920p_vv.htm
+711,Wouxun,KG-UV920P-E (VV),,mobile VHF/UHF,4 m / 2 m,24576,FM / NFM,2,50.0,50 / 50 W,,,,,,Twin RX,RigPix,https://rigpix.com/wouxun/kguv920pe_vv.htm
+712,Wouxun,KG-UV920R,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,50.0,50 / 40 W,2011,2011,2013,yes,,WFM 76-108 MHz. Twin RX,RigPix,https://rigpix.com/wouxun/kguv920r.htm
+713,Wouxun,KG-UV950P,,HF/multiband transceiver,10 m / 6 m / 2 m / 70 cm,88064,FM / NFM (AM / WFM),131,50.0,50 / 50 / 50 / 40 W,2013,2013,,yes,,RX: 26-988 MHz (With gaps). Twin RX,RigPix,https://rigpix.com/wouxun/kguv950p.htm
+714,Wouxun,KG-UVD1P,,handheld,VHF / VHF or VHF / UHF,0,FM / NFM,2,5.0,5 / 4 W,2009,2009,2010,yes,,WFM 76-108 MHz,RigPix,https://rigpix.com/wouxun/kguvd1p.htm
+715,Wouxun,KG-XS20H,,mobile VHF/UHF,2 m / 1.25 m / 70 cm,114688,FM / NFM,2,20.0,20 / 10 / 20 W,2025,2025,,,,BC RX: WFM 76-108 MHz,RigPix,https://rigpix.com/wouxun/kgxs20h.htm
+716,Xiaomi,MiJia,,handheld,2 m / 70 cm,81920,FM / NFM,2,2.0,2 / 2 W,2017,2017,,,,Bluetooth,RigPix,https://rigpix.com/mischam/xiaomi_mijia.htm
+717,Xiegu,G7250,D-Core,HF/multiband transceiver,HF / 6 m,4096,AM / FM / SSB / CW / Data,79,100.0,100 / 90 W,2026,2026,,,yes,RX: 0.5-30 / 50-54 MHz. SDR,RigPix,https://rigpix.com/xiegu/g7250.htm
+718,Xiegu,X108,,HF/multiband transceiver,10-160 m + WARC,4076,AM / SSB / CW,13,20.0,,2014,2014,,yes,,RX: 0.5-30 MHz,RigPix,https://rigpix.com/xiegu/xiegu_x108.htm
+719,Xiegu,X1M,,HF/multiband transceiver,10-160 m + WARC,4076,SSB / CW,12,5.0,,2013,2013,,yes,,RX: 0.1-30 MHz,RigPix,https://rigpix.com/xiegu/xiegu_x1m.htm
+720,Xiegu,X1M Pro,,HF/multiband transceiver,10-160 m + WARC,4076,SSB / CW,12,5.0,,,,,yes,,RX: 0.1-30 MHz,RigPix,https://rigpix.com/xiegu/xiegu_x1mpro.htm
+721,Yaesu,FRG-9600,,receiver,60-905 MHz,0,AM / FM / WFM / SSB,135,,,1985,1985,,yes,,SSB up to 460 MHz only,RigPix,https://rigpix.com/yaesu/frg9600.htm
+722,Yaesu,FRG-965,,receiver,60-905 MHz,0,AM / FM / WFM / SSB,135,,,,,,yes,,SSB up to 460 MHz only,RigPix,https://rigpix.com/yaesu/frg965.htm
+723,Yaesu,FT-100,,HF/multiband transceiver,10-160 m + WARC / 6 m / 2 m / 70 cm,90092,AM / FM / SSB / CW,15,100.0,100/100/50/20 W,1998,1998,1999,yes,,DSP. RX: 0.1-970 MHz,RigPix,https://rigpix.com/yaesu/ft100.htm
+724,Yaesu,FT-1000(D),,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW / RTTY / Packet,95,200.0,,1990,1990,,yes,,"RX: 0.1-30 MHz, Twin RX",RigPix,https://rigpix.com/yaesu/ft1000d.htm
+725,Yaesu,FT-107M,,HF/multiband transceiver,10-160 m (+ WARC),4076,AM / SSB / CW / FSK,29,100.0,,1980,1980,,yes,,,RigPix,https://rigpix.com/yaesu/ft107m.htm
+726,Yaesu,FT-107SM,,HF/multiband transceiver,10-160 m (+ WARC),4076,AM / SSB / CW / FSK,29,10.0,,1980,1980,,yes,,,RigPix,https://rigpix.com/yaesu/ft107sm.htm
+727,Yaesu,FT-1802M(E),,mobile VHF/UHF,2 m,16384,FM,2,50.0,,2005,2005,,yes,,RX: 136-174 MHz,RigPix,https://rigpix.com/yaesu/ft1802e.htm
+728,Yaesu,FT-1DE,,handheld,2 m / 70 cm,81920,FM / NFM / DV,34,5.0,5/5 W,2012,2012,2015,yes,,"""Fusion"" concept. RX: 0.5-999 MHz. Twin RX",RigPix,https://rigpix.com/yaesu/ft1de.htm
+729,Yaesu,FT-1XDE,,handheld,2 m / 70 cm,81920,FM / NFM / DV,34,5.0,5/5 W,2015,2015,,,,"""Fusion"" concept. RX: 0.5-999 MHz. Twin RX",RigPix,https://rigpix.com/yaesu/ft1xde.htm
+730,Yaesu,FT-1XDR,,handheld,2 m / 70 cm,81920,FM / NFM / DV,34,5.0,5/5 W,2015,2015,,,,"""Fusion"" concept. RX: 0.5-999 MHz (Less cellular) Twin RX",RigPix,https://rigpix.com/yaesu/ft1xdr.htm
+731,Yaesu,FT-2000,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY / Packet,95,100.0,,2007,2007,,yes,,Twin RX,RigPix,https://rigpix.com/yaesu/ft2000.htm
+732,Yaesu,FT-2000D,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY / Packet,95,200.0,,2007,2007,,yes,,Twin RX,RigPix,https://rigpix.com/yaesu/ft2000d.htm
+733,Yaesu,FT-250R(E),,handheld,2 m,16384,FM,2,5.0,,2009,2009,,yes,,RX: 136-174 MHz,RigPix,https://rigpix.com/yaesu/ft250r.htm
+734,Yaesu,FT-252,,handheld,2 m,16384,FM,2,5.0,,2013,2013,,yes,,RX: 136-174 MHz,RigPix,https://rigpix.com/yaesu/ft252.htm
+735,Yaesu,FT-257,,handheld,70 cm,65536,FM,2,5.0,,2013,2013,,yes,,RX: 400-480 MHz,RigPix,https://rigpix.com/yaesu/ft257.htm
+736,Yaesu,FT-25E,,handheld,2 m,16384,FM,2,5.0,,2017,2017,,,,,RigPix,https://rigpix.com/yaesu/ft25e.htm
+737,Yaesu,FT-25R,,handheld,2 m,16384,FM,2,5.0,,2017,2017,,,,,RigPix,https://rigpix.com/yaesu/ft25r.htm
+738,Yaesu,FT-270R(E),,handheld,2 m,16384,FM,2,5.0,,2009,2009,,yes,,RX: 136-174 MHz,RigPix,https://rigpix.com/yaesu/ft270r_ht.htm
+739,Yaesu,FT-2980E,,mobile VHF/UHF,2 m,16384,FM / NFM,2,80.0,,2017,2017,,,,RX: 136-174 MHz,RigPix,https://rigpix.com/yaesu/ft2980e.htm
+740,Yaesu,FT-2980R,,mobile VHF/UHF,2 m,16384,FM / NFM,2,80.0,,2017,2017,,,,RX: 136-174 MHz,RigPix,https://rigpix.com/yaesu/ft2980r.htm
+741,Yaesu,FT-2DE,,handheld,2 m / 70 cm,81920,FM / NFM / DV,34,5.0,5/5 W,2015,2015,,yes,,"""Fusion"" concept. RX: 0.5-999 MHz. Twin RX",RigPix,https://rigpix.com/yaesu/ft2de.htm
+742,Yaesu,FT-3165E ASP,,mobile VHF/UHF,2 m,16384,FM / NFM,2,65.0,,2024,2024,,,,RX: 136-174 MHz,RigPix,https://rigpix.com/yaesu/ft3165easp.htm
+743,Yaesu,FT-3165R ASP,,mobile VHF/UHF,2 m,16384,FM / NFM,2,65.0,,2024,2024,,,,RX: 136-174 MHz,RigPix,https://rigpix.com/yaesu/ft3165rasp.htm
+744,Yaesu,FT-3185E ASP,,mobile VHF/UHF,2 m,16384,FM / NFM,2,85.0,,2024,2024,,,,RX: 136-174 MHz,RigPix,https://rigpix.com/yaesu/ft3185easp.htm
+745,Yaesu,FT-3185R ASP,,mobile VHF/UHF,2 m,16384,FM / NFM,2,85.0,,2024,2024,,,,RX: 136-174 MHz,RigPix,https://rigpix.com/yaesu/ft3185rasp.htm
+746,Yaesu,FT-3DE,,handheld,2 m / 70 cm,81920,FM / NFM / DV,34,5.0,5/5 W,2019,2019,2021,yes,,"""Fusion"" concept. RX: 0.5-999 MHz. Twin RX",RigPix,https://rigpix.com/yaesu/ft3de.htm
+747,Yaesu,FT-410,,HF/multiband transceiver,10-160 m + WARC,4076,AM / SSB / CW,13,100.0,,2015,2015,,,,RX: 0.03-30 MHz. Never in production!,RigPix,https://rigpix.com/yaesu/ft410.htm
+748,Yaesu,FT-450,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW,15,100.0,100/100 W,2008,2008,,yes,,,RigPix,https://rigpix.com/yaesu/ft450.htm
+749,Yaesu,FT-4VE,,handheld,2 m,16384,FM,2,5.0,,2018,2018,,,,,RigPix,https://rigpix.com/yaesu/ft4ve.htm
+750,Yaesu,FT-4VR,,handheld,2 m,16384,FM,2,5.0,,2018,2018,,,,,RigPix,https://rigpix.com/yaesu/ft4vr.htm
+751,Yaesu,FT-4XE,,handheld,2 m / 70 cm,81920,FM,2,5.0,5/5 W,2018,2018,,,,,RigPix,https://rigpix.com/yaesu/ft4xe.htm
+752,Yaesu,FT-600 (System 600),,HF/multiband transceiver,10-160 m + WARC,4076,AM / SSB / CW,13,100.0,,2000,2000,,yes,,,RigPix,https://rigpix.com/yaesu/ft600.htm
+753,Yaesu,FT-650,,HF/multiband transceiver,6 / 10 / 12 m,7168,AM / FM / SSB / CW,15,100.0,,,,,yes,,,RigPix,https://rigpix.com/yaesu/ft650.htm
+754,Yaesu,FT-655,,HF/multiband transceiver,6 / 10 / 12 m,7168,AM / FM / SSB / CW,15,50.0,,,,,yes,,Japanese domestic market,RigPix,https://rigpix.com/yaesu/ft655.htm
+755,Yaesu,FT-655S,,HF/multiband transceiver,6 / 10 / 12 m,7168,AM / FM / SSB / CW,15,10.0,,,,,yes,,Japanese domestic market,RigPix,https://rigpix.com/yaesu/ft655s.htm
+756,Yaesu,FT-65E,,handheld,2 m / 70 cm,81920,FM,2,5.0,5/5 W,2017,2017,,,,,RigPix,https://rigpix.com/yaesu/ft65e.htm
+757,Yaesu,FT-707,,HF/multiband transceiver,10-80 m + WARC,4072,AM / SSB / CW,13,100.0,,1980,1980,,yes,,,RigPix,https://rigpix.com/yaesu/ft707.htm
+758,Yaesu,FT-707S,,HF/multiband transceiver,10-80 m + WARC,4072,AM / SSB / CW,13,10.0,,1980,1980,,yes,,,RigPix,https://rigpix.com/yaesu/ft707s.htm
+759,Yaesu,FT-70DE,,handheld,2 m / 70 cm,81920,FM / NFM / DV,34,5.0,5/5 W,2017,2017,,,,"""Fusion"" concept. RX: 108-580 MHz",RigPix,https://rigpix.com/yaesu/ft70de.htm
+760,Yaesu,FT-747GX,,HF/multiband transceiver,10-160 m + WARC,4076,AM / SSB / CW,13,100.0,,1987,1987,,yes,,FM option. RX: 0.1-30 MHz. 1988,RigPix,https://rigpix.com/yaesu/ft747gx.htm
+761,Yaesu,FT-747SX,,HF/multiband transceiver,10-160 m + WARC,4076,AM / SSB / CW,13,10.0,,1987,1987,,yes,,FM option. RX: 0.1-30 MHz,RigPix,https://rigpix.com/yaesu/ft747sx.htm
+762,Yaesu,FT-77,,HF/multiband transceiver,10-80 m + WARC,4072,FM / SSB / CW,14,100.0,,1983,1983,,yes,,,RigPix,https://rigpix.com/yaesu/ft77.htm
+763,Yaesu,FT-7900E,,mobile VHF/UHF,2 m / 70 cm,81920,FM,2,50.0,50/45 W,2009,2009,,yes,,RX: 108-520 / 700-990 MHz,RigPix,https://rigpix.com/yaesu/ft7900e.htm
+764,Yaesu,FT-817,,handheld,10-160 m + WARC / 6 m / 2 m / 70 cm,90092,AM / FM / NFM / SSB / CW,15,5.0,5/5/5/5 W,2000,2000,2003,yes,,RX: 0.1-56 / 76-154 / 420-470 MHz,RigPix,https://rigpix.com/yaesu/ft817.htm
+765,Yaesu,FT-840,,HF/multiband transceiver,10-160 m + WARC,4076,AM / SSB / CW,13,100.0,,1993,1993,,yes,,RX: 0.1-30 MHz. FM option,RigPix,https://rigpix.com/yaesu/ft840.htm
+766,Yaesu,FT-857,,HF/multiband transceiver,10-160 m + WARC / 6 m / 2 m / 70 cm,90092,AM / FM / SSB / CW (WFM RX),143,100.0,100/100/50/20 W,2003,2003,2004,yes,,DSP option,RigPix,https://rigpix.com/yaesu/ft857.htm
+767,Yaesu,FT-890,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW,15,100.0,,1992,1992,,yes,,RX: 0.1-30 MHz,RigPix,https://rigpix.com/yaesu/ft890.htm
+768,Yaesu,FT-897,,HF/multiband transceiver,10-160 m + WARC / 6 m /2 m / 70 cm,90092,AM / FM / SSB / CW (WFM RX),143,100.0,100/100/50/20 W,2001,2001,2004,yes,,DSP,RigPix,https://rigpix.com/yaesu/ft897.htm
+769,Yaesu,FT-900,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW,15,100.0,,1994,1994,,yes,,Detachable head. RX: 0.1-30 MHz,RigPix,https://rigpix.com/yaesu/ft900.htm
+770,Yaesu,FT-980,,HF/multiband transceiver,10-160 m + WARC,4076,AM / FM / SSB / CW,15,100.0,,1983,1983,,yes,,RX: 0.15-30 MHz,RigPix,https://rigpix.com/yaesu/ft980.htm
+771,Yaesu,FTDX-9000 Contest,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY / Packet,95,200.0,,2005,2005,,yes,,,RigPix,https://rigpix.com/yaesu/ftdx9000contest.htm
+772,Yaesu,FTDX-9000D,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY / Packet,95,200.0,,2005,2005,,yes,,,RigPix,https://rigpix.com/yaesu/ftdx9000d.htm
+773,Yaesu,FTDX-9000MP,,HF/multiband transceiver,10-160 m + WARC / 6 m,8172,AM / FM / SSB / CW / RTTY / Packet,95,400.0,,2005,2005,,yes,,,RigPix,https://rigpix.com/yaesu/ftdx9000mp.htm
+774,Yaesu,FTM-100DE,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,50.0,50/50 W,2015,2015,2020,yes,,"""Fusion"" concept. RX: 108-999 MHz. GPS/APRS",RigPix,https://rigpix.com/yaesu/ftm100de.htm
+775,Yaesu,FTM-150E ASP,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,55.0,55 / 50 W,2024,2024,,,,RX: 108-550 MHz. Twin RX,RigPix,https://rigpix.com/yaesu/ftm150easp.htm
+776,Yaesu,FTM-150R ASP,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,55.0,55 / 50 W,2024,2024,,,,RX: 108-550 MHz. Twin RX,RigPix,https://rigpix.com/yaesu/ftm150rasp.htm
+777,Yaesu,FTM-200DE,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,50.0,50/50 W,2022,2022,,,,"""Fusion"" concept. GPS. Bluetooth.",RigPix,https://rigpix.com/yaesu/ftm200de.htm
+778,Yaesu,FTM-200DR,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,50.0,50/50 W,2022,2022,,,,"""Fusion"" concept. GPS. Bluetooth.",RigPix,https://rigpix.com/yaesu/ftm200dr.htm
+779,Yaesu,FTM-300DE,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,50.0,50/50 W,2020,2020,,,,"""Fusion"" concept. GPS. Bluetooth. Twin RX",RigPix,https://rigpix.com/yaesu/ftm300de.htm
+780,Yaesu,FTM-3100E,,mobile VHF/UHF,2 m,16384,FM / NFM,2,65.0,,2016,2016,,,,RX: 136-174 MHz,RigPix,https://rigpix.com/yaesu/ftm3100e.htm
+781,Yaesu,FTM-3100R,,mobile VHF/UHF,2 m,16384,FM / NFM,2,65.0,,2016,2016,,,,RX: 136-174 MHz,RigPix,https://rigpix.com/yaesu/ftm3100r.htm
+782,Yaesu,FTM-3200DE,,mobile VHF/UHF,2 m,16384,FM / NFM / DV,34,65.0,,2016,2016,,yes,,"""Fusion"" concept",RigPix,https://rigpix.com/yaesu/ftm3200de.htm
+783,Yaesu,FTM-3200DR,,mobile VHF/UHF,2 m,16384,FM / NFM / DV,34,65.0,,2016,2016,,yes,,"""Fusion"" concept",RigPix,https://rigpix.com/yaesu/ftm3200dr.htm
+784,Yaesu,FTM-350R,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,50.0,50/50 W,2009,2009,,yes,,GPS/APRS. Bluetooth. Twin RX,RigPix,https://rigpix.com/yaesu/ftm350.htm
+785,Yaesu,FTM-400DE,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,50.0,50/50 W,2012,2012,2015,yes,,"""Fusion"" concept. Touch screen. GPS/APRS. Bluetooth. Twin RX",RigPix,https://rigpix.com/yaesu/ftm400de.htm
+786,Yaesu,FTM-400DR,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,50.0,50/50 W,2012,2012,2015,yes,,"""Fusion"" concept. Touch screen. GPS/APRS. Bluetooth. Twin RX",RigPix,https://rigpix.com/yaesu/ftm400dr.htm
+787,Yaesu,FTM-400XDE,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,50.0,50/50 W,2015,2015,2022,yes,,"""Fusion"" concept. Touch screen. GPS/APRS. Bluetooth. Twin RX",RigPix,https://rigpix.com/yaesu/ftm400xde.htm
+788,Yaesu,FTM-500DE,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,50.0,50/50 W,2023,2023,,,,"""Fusion II"" concept. Touch screen. GPS/APRS. Bluetooth. Twin RX",RigPix,https://rigpix.com/yaesu/ftm500de.htm
+789,Yaesu,FTM-510DE ASP,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,55.0,55/50 W,2025,2025,,,,"""Fusion II"" concept. Touch screen. GPS/APRS. Bluetooth. Twin RX",RigPix,https://rigpix.com/yaesu/ftm510deasp.htm
+790,Yaesu,FTM-510DR ASP,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM / DV,34,55.0,55/50 W,2025,2025,,,,"""Fusion II"" concept. Touch screen. GPS/APRS. Bluetooth. Twin RX",RigPix,https://rigpix.com/yaesu/ftm510drasp.htm
+791,Yaesu,FTM-6000E,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,50.0,50/50 W,2021,2021,,,,RX: 108-1000 MHz. Bluetooth.,RigPix,https://rigpix.com/yaesu/ftm6000e.htm
+792,Yaesu,FTM-6000R,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,50.0,50/50 W,2021,2021,,,,RX: 108-1000 MHz. Bluetooth.,RigPix,https://rigpix.com/yaesu/ftm6000r.htm
+793,Yaesu,FTX-1 Field,,handheld,10-160 m + WARC / 6 m / 2 m / 70 cm,90092,AM / FM / SSB / CW / DV,47,10.0,,2025,2025,,,,"""Fusion"" concept. Twin RX.",RigPix,https://rigpix.com/yaesu/ftx1f.htm
+794,Yaesu,FTX-1 Optima,,HF/multiband transceiver,10-160 m + WARC / 6 m / 2 m / 70 cm,90092,AM / FM / SSB / CW / DV,47,100.0,100 / 100 / 50 / 50 W,2025,2025,,,,"""Fusion"" concept. Twin RX.",RigPix,https://rigpix.com/yaesu/ftx1optima.htm
+795,Yaesu,VR-120,,receiver,0.1-1300 MHz,0,AM / FM / WFM,131,,,2000,2000,2001,yes,,640 memories,RigPix,https://rigpix.com/yaesu/vr120.htm
+796,Yaesu,VR-120D,,receiver,0.1-1300 MHz,0,AM / FM / WFM,131,,,2001,2001,,yes,,640 memories,RigPix,https://rigpix.com/yaesu/vr120d.htm
+797,Yaesu,VR-160,,receiver,0.1-1300 MHz,0,AM / FM / WFM,131,,,2010,2010,,yes,,1000+ memories,RigPix,https://rigpix.com/yaesu/vr160.htm
+798,Yaesu,VR-500,,receiver,0.1-1300 MHz,0,AM / FM / WFM / SSB / CW,143,,,1999,1999,2010,yes,,1000 memories,RigPix,https://rigpix.com/yaesu/vr500.htm
+799,Yaesu,VX-120,,handheld,2 m,16384,FM,2,5.0,,2005,2005,,yes,,RX: 137-174 MHz,RigPix,https://rigpix.com/yaesu/vx120.htm
+800,Yaesu,VX-170,,handheld,2 m,16384,FM,2,5.0,,2005,2005,,yes,,DTMF keypad. RX: 137-174 MHz,RigPix,https://rigpix.com/yaesu/vx170.htm
+801,Yaesu,VX-177,,handheld,70 cm,65536,FM,2,5.0,,2005,2005,,yes,,DTMF keypad.,RigPix,https://rigpix.com/yaesu/vx177.htm
+802,Yaesu,VX-3E,,handheld,2 m / 70 cm,81920,FM,2,1.5,1.5 / 1 W,2007,2007,,yes,,RX: 0.5-999 MHz,RigPix,https://rigpix.com/yaesu/vx3e.htm
+803,Yaesu,VX-3R,,handheld,2 m / 70 cm,81920,FM,2,1.5,1.5 / 1 W,2007,2007,,yes,,RX: 0.5-999 MHz,RigPix,https://rigpix.com/yaesu/vx3r.htm
+804,Yaesu,VX-6E,,handheld,2 m / 70 cm,81920,FM,2,5.0,5/5 W,2005,2005,,yes,,RX: 0.5-999 MHz.,RigPix,https://rigpix.com/yaesu/vx6e.htm
+805,Yaesu,VX-8DE,,handheld,6 m / 2 m / 70 cm,86016,FM,2,5.0,5/5/5 W,2010,2010,,yes,,Twin RX. APRS. Bluetooth and GPS options,RigPix,https://rigpix.com/yaesu/vx8de.htm
+806,Yaesu,VX-8E,,handheld,6 m / 2 m / 70 cm,86016,FM,2,5.0,5/5/5 W,2008,2008,2009,yes,,Twin RX. APRS. Bluetooth and GPS options,RigPix,https://rigpix.com/yaesu/vx8e.htm
+807,Yaesu,VX-8GE,,handheld,2 m / 70 cm,81920,FM,2,5.0,5/5 W,2010,2010,2014,yes,,Twin RX. APRS. Built-in GPS,RigPix,https://rigpix.com/yaesu/vx8ge.htm
+808,Yaesu,VX-8GR,,handheld,2 m / 70 cm,81920,FM,2,5.0,5/5 W,2010,2010,2014,yes,,Twin RX. APRS. Built-in GPS,RigPix,https://rigpix.com/yaesu/vx8gr.htm
+809,Yaesu,VX-8R,,handheld,6 m / 2 m / 1.25 m / 70 cm,118784,FM,2,5.0,5/5/1.5/5 W,2008,2008,2009,yes,,Twin RX. APRS. Bluetooth and GPS options,RigPix,https://rigpix.com/yaesu/vx8r.htm
+810,YouKits,EK-1B,,HF/multiband transceiver,15 / 17 / 20 m,896,CW,8,5.0,,2013,2013,,yes,,Kit or assembled,RigPix,https://rigpix.com/mischam/youkits_ek1b.htm
+811,Zastone,D500,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,25.0,25 / 20 W,,,,,,87-108 MHz WFM receive,RigPix,https://rigpix.com/zastone/d500.htm
+812,Zastone,D900,,handheld,2 m / 70 cm,81920,FM / NFM / DMR,34,5.0,5 / 5 W,2018,2018,,,,,RigPix,https://rigpix.com/zastone/d900.htm
+813,Zastone,D9000,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,50.0,50 / 40 W,2018,2018,,,,RX: 0.153-480 MHz (With gaps),RigPix,https://rigpix.com/zastone/d9000.htm
+814,Zastone,DP880,,handheld,70 cm,65536,FM / NFM / DMR,34,5.0,,2014,2014,,yes,,,RigPix,https://rigpix.com/zastone/dp880.htm
+815,Zastone,M7,MiniTalk 7,handheld,2 m / 70 cm,81920,FM / NFM,2,5.0,5 / 5 W,2020,2020,,,,87-108 MHz WFM receive,RigPix,https://rigpix.com/zastone/m7.htm
+816,Zastone,MP300,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,25.0,25 / 20 W,,,,yes,,87-108 MHz WFM receive,RigPix,https://rigpix.com/zastone/mp300.htm
+817,Zastone,MP320,,mobile VHF/UHF,2 m / 70 cm + 250 MHz,81920,FM / NFM,2,25.0,25 / 25 / 20 W,,,,yes,,87-108 MHz WFM receive,RigPix,https://rigpix.com/zastone/mp320.htm
+818,Zastone,MP380,,mobile VHF/UHF,2 m / 70 cm + 250 and 370 MHz,81920,FM / NFM,2,25.0,25 / 20 / 25 / 20 W,,,,yes,,87-108 MHz WFM receive,RigPix,https://rigpix.com/zastone/mp380.htm
+819,Zastone,MP380+,,mobile VHF/UHF,2 m / 70 cm + 250 and 370 MHz,81920,FM / NFM,2,25.0,25 / 20 / 25 / 20 W,,,,,,87-108 MHz WFM receive,RigPix,https://rigpix.com/zastone/mp380plus.htm
+820,Zastone,MP600 UHF,,mobile VHF/UHF,70 cm,65536,FM / NFM,2,45.0,,2014,2014,,yes,,,RigPix,https://rigpix.com/zastone/mp600uhf.htm
+821,Zastone,MP600 VHF,,mobile VHF/UHF,2 m,16384,FM / NFM,2,60.0,,2014,2014,,yes,,,RigPix,https://rigpix.com/zastone/mp600.htm
+822,Zastone,MP800,,HF/multiband transceiver,10 m / 6 m / 2 m / 70 cm,88064,FM / NFM,2,50.0,50 / 50 / 50 / 40 W,2015,2015,,yes,,,RigPix,https://rigpix.com/zastone/mp800.htm
+823,Zastone,MP900,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,40.0,40 / 35 W,2013,2013,,yes,,RX: 88-108 MHz WFM / 108-136 MHz AM,RigPix,https://rigpix.com/zastone/mp900.htm
+824,Zastone,PMR-171,,HF/multiband transceiver,10-160 m + WARC / 6 m / 4 m / 2 m / 70 cm,98284,AM / FM / SSB / CW / RTTY / FT8,31,10.0,,,,,,yes,DMR option. RX: 0.1-2000 MHz. SDR.,RigPix,https://rigpix.com/zastone/pmr171.htm
+825,Zastone,V10,,handheld,2 m / 70 cm,81920,FM / NFM,2,5.0,5 / 5 W,2016,2016,2017,yes,,65-108 MHz WFM receive,RigPix,https://rigpix.com/zastone/v10.htm
+826,Zastone,V3000 UHF,,handheld,70 cm,65536,FM / NFM,2,8.0,,2017,2017,,yes,,,RigPix,https://rigpix.com/zastone/v3000.htm
+827,Zastone,V3000 VHF,,handheld,2 m,16384,FM / NFM,2,8.0,,2017,2017,,yes,,,RigPix,https://rigpix.com/zastone/v3000vhf.htm
+828,Zastone,V8,,handheld,2 m / 70 cm,81920,FM / NFM,2,5.0,5 / 4 W,2013,2013,,yes,,,RigPix,https://rigpix.com/zastone/v8.htm
+829,Zastone,Z218,,mobile VHF/UHF,2 m / 70 cm,81920,FM / NFM,2,25.0,25 / 25 W,2018,2018,,yes,,87-108 MHz WFM receive,RigPix,https://rigpix.com/zastone/z218.htm
+830,Zastone,ZT-2R+,,handheld,2 m / 70 cm,81920,FM / NFM,2,3.0,3 / 3 W,2015,2015,,yes,,RX: 0.5-999 MHz,RigPix,https://rigpix.com/zastone/zt2rplus.htm
+831,Zastone,ZT-7500,,HF/multiband transceiver,10-160 m + WARC / 2 m,20460,AM / FM / SSB / CW,15,100.0,100 / 50 W,2025,2025,,,yes,RX: 0.5-750 MHz. SDR.,RigPix,https://rigpix.com/zastone/zt7500.htm
+832,Zastone,ZT-V9+,,handheld,2 m / 70 cm,81920,FM / NFM,2,5.0,5 / 5 W,,,,yes,,65-108 MHz WFM receive,RigPix,https://rigpix.com/zastone/ztv9plus.htm
+833,Zettl,JPX-20 SSB,,handheld,10 / 12 / 15 / 17 / 20 m + MARS,3968,AM / FM / SSB / CW / Data,79,10.0,,2024,2024,,,yes,SDR,RigPix,https://rigpix.com/mischam/zettl_jpx20ssb.htm
+834,Zettl,P-20xx SSB,,HF/multiband transceiver,10 / 12 / 15 m + MARS,3584,AM / FM / SSB / CW,15,7.0,,2018,2018,2022,yes,,,RigPix,https://rigpix.com/mischam/zettl_p20xxssb.htm

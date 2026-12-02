@@ -16,10 +16,11 @@ field-only messages; the PNG is what a receiver renders once it has cached the m
 |  |  |
 |---|---|
 | ![model_tree](model_tree/model_tree.gif)<br>**model_tree**: Rotating lathed tree (271 B) | ![model_tower](model_tower/model_tower.gif)<br>**model_tower**: ROHN 25G tower, 4 x 10 ft, dimensioned (734 B) |
-| ![model_yagi](model_yagi/model_yagi.gif)<br>**model_yagi**: DK7ZB 3-element 2 m Yagi, dimensioned (535 B) | ![model_ground_plane](model_ground_plane/model_ground_plane.gif)<br>**model_ground_plane**: 2 m ground-plane vertical, dimensioned (458 B) |
-| ![model_ground_plane](model_ground_plane/model_ground_plane.gif)<br>**model_ground_plane**: 2 m ground-plane vertical, dimensioned (458 B) | ![model_satellite](model_satellite/model_satellite.gif)<br>**model_satellite**: Satellite body and panels (205 B) |
-| ![model_house](model_house/model_house.gif)<br>**model_house**: Simple house (207 B) | ![song_sync](song_sync/song_sync.gif)<br>**song_sync**: Original phrase, picture synced to the first note (196 B) |
-| ![anim_progress](anim_progress/anim_progress.gif)<br>**anim_progress**: Staged progress marks (249 B) | ![anim_radar](anim_radar/anim_radar.gif)<br>**anim_radar**: PPI sweep (163 B) |
+| ![model_tower_equip](model_tower_equip/model_tower_equip.gif)<br>**model_tower_equip**: ROHN 25G tower whose Model row is an equipment-dictionary code (PARAM 26) (736 B) | ![model_yagi](model_yagi/model_yagi.gif)<br>**model_yagi**: DK7ZB 3-element 2 m Yagi, dimensioned (535 B) |
+| ![model_ground_plane](model_ground_plane/model_ground_plane.gif)<br>**model_ground_plane**: 2 m ground-plane vertical, dimensioned (458 B) | ![model_ground_plane](model_ground_plane/model_ground_plane.gif)<br>**model_ground_plane**: 2 m ground-plane vertical, dimensioned (458 B) |
+| ![model_satellite](model_satellite/model_satellite.gif)<br>**model_satellite**: Satellite body and panels (205 B) | ![model_house](model_house/model_house.gif)<br>**model_house**: Simple house (207 B) |
+| ![song_sync](song_sync/song_sync.gif)<br>**song_sync**: Original phrase, picture synced to the first note (196 B) | ![anim_progress](anim_progress/anim_progress.gif)<br>**anim_progress**: Staged progress marks (249 B) |
+| ![anim_radar](anim_radar/anim_radar.gif)<br>**anim_radar**: PPI sweep (163 B) |  |
 
 ## Audio (click the picture to play the MP3)
 
@@ -69,6 +70,8 @@ does not include audio.
 | ![](ics213/thumb.png) [ics213](ics213/ics213.png) | 709 | 61091 | 639 | — | ICS-213 general message |
 | ![](ics205/thumb.png) [ics205](ics205/ics205.png) | 541 | 66319 | 759 | — | ICS-205 radio plan |
 | ![](ics214/thumb.png) [ics214](ics214/ics214.png) | 538 | 57563 | 632 | — | ICS-214 activity log |
+| ![](station_card/thumb.png) [station_card](station_card/station_card.png) | 546 | 71712 | 1029 | — | Station card with a 15-item equipment list (dictionary codes) and QSOs |
+| ![](fieldday_setup/thumb.png) [fieldday_setup](fieldday_setup/fieldday_setup.png) | 490 | 47888 | 905 | — | Field Day plan: three stations, each an equipment list from the dictionary |
 | ![](weather_map/thumb.png) [weather_map](weather_map/weather_map.png) | 350 | 297369 | — | — | Southeast surface sketch and an APRS weather record |
 | ![](skywarn/thumb.png) [skywarn](skywarn/skywarn.png) | 383 | 34942 | 549 | — | SKYWARN spotter card |
 | ![](net_roster/thumb.png) [net_roster](net_roster/net_roster.png) | 354 | 42584 | 677 | — | Net check-in roster |
@@ -100,6 +103,7 @@ does not include audio.
 | ![](map_aeqd/thumb.png) [map_aeqd](map_aeqd/map_aeqd.png) | 273 | 104506 | — | — | Azimuthal equidistant centred on EM86 |
 | ![](model_tree/thumb.png) [model_tree](model_tree/model_tree.png) | 271 | 17283 | 1570 | [gif](model_tree/model_tree.gif), [mp4](model_tree/model_tree.mp4) | Rotating lathed tree |
 | ![](model_tower/thumb.png) [model_tower](model_tower/model_tower.png) | 734 | 52279 | 8368 | [gif](model_tower/model_tower.gif), [mp4](model_tower/model_tower.mp4), [drawing](model_tower/model_tower_drawing.png) | ROHN 25G tower, 4 x 10 ft, dimensioned |
+| ![](model_tower_equip/thumb.png) [model_tower_equip](model_tower_equip/model_tower_equip.png) | 736 | 53637 | 8840 | [gif](model_tower_equip/model_tower_equip.gif), [mp4](model_tower_equip/model_tower_equip.mp4) | ROHN 25G tower whose Model row is an equipment-dictionary code (PARAM 26) |
 | ![](model_yagi/thumb.png) [model_yagi](model_yagi/model_yagi.png) | 535 | 54955 | 8186 | [gif](model_yagi/model_yagi.gif), [mp4](model_yagi/model_yagi.mp4), [drawing](model_yagi/model_yagi_drawing.png) | DK7ZB 3-element 2 m Yagi, dimensioned |
 | ![](model_ground_plane/thumb.png) [model_ground_plane](model_ground_plane/model_ground_plane.png) | 458 | 38997 | 6424 | [gif](model_ground_plane/model_ground_plane.gif), [mp4](model_ground_plane/model_ground_plane.mp4), [drawing](model_ground_plane/model_ground_plane_drawing.png) | 2 m ground-plane vertical, dimensioned |
 | ![](model_ground_plane/thumb.png) [model_ground_plane](model_ground_plane/model_ground_plane.png) | 458 | 38997 | 6424 | [gif](model_ground_plane/model_ground_plane.gif), [mp4](model_ground_plane/model_ground_plane.mp4), [drawing](model_ground_plane/model_ground_plane_drawing.png) | 2 m ground-plane vertical, dimensioned |
@@ -122,7 +126,7 @@ does not include audio.
 | ![](mismatch_demo/thumb.png) [mismatch_demo](mismatch_demo/mismatch_demo.png) | 200 | 27261 | 2531 | — | Newer symbol-library version, still rendered |
 | ![](signed_message/thumb.png) [signed_message](signed_message/signed_message.png) | 289 | 21071 | 303 | — | Ed25519 over the picture, published demo key |
 
-61 samples. Byte counts are the `.sbrd` stream only. The map PNGs include receiver-side imagery that is not in those bytes, and the SVG+brotli column is the vectors alone.
+64 samples. Byte counts are the `.sbrd` stream only. The map PNGs include receiver-side imagery that is not in those bytes, and the SVG+brotli column is the vectors alone.
 
 ## Imagery credits
 

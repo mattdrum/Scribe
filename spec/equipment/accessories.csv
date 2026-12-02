@@ -1,0 +1,60 @@
+id,make,model,type,year,note,source_url
+0,Icom,HM-10 (IC-HM10),Hand microphone,,8-pin plug,https://rigpix.com/microphones/icom_ichm10.htm
+1,Icom,HM-34,Hand microphone with up/down buttons & AQS functions,,8-pin plug,https://rigpix.com/microphones/icom_hm34.htm
+2,Icom,HM-36,Hand microphone,,8-pin plug,https://rigpix.com/microphones/icom_hm36.htm
+3,Icom,HM-56,"Hand microphone with DTMF keypad, 14 memories and 1750 Hz tone call",,8-pin plug,https://rigpix.com/microphones/icom_hm56.htm
+4,Icom,HM-58,Hand microphone,,8-pin plug,https://rigpix.com/microphones/icom_hm58.htm
+5,Icom,HM-59,Hand microphone with 1750 tone burst,,8-pin plug,https://rigpix.com/microphones/icom_hm59.htm
+6,Icom,HM-90,Infrared wireless microphone. Can also be used in a wired fashion,,,https://rigpix.com/microphones/icom_hm90.htm
+7,Icom,HM-103,Hand microphone,,Modular plug,https://rigpix.com/microphones/icom_hm103.htm
+8,Icom,HM-107B,Hand microphone,,Internal plug. Black.,https://rigpix.com/microphones/icom_hm107b.htm
+9,Icom,HM-148G,Heavy duty hand microphone,,Modular plug,https://rigpix.com/microphones/icom_hm148g.htm
+10,Icom,HM-219,Hand microphone,,,https://rigpix.com/microphones/icom_hm219.htm
+11,Icom,HM-243,Speaker-microphone,2020,For IC-705 and IC-905,https://rigpix.com/microphones/icom_hm243.htm
+12,Icom,SM-6 (IC-SM6),Desktop microphone,1989,,https://rigpix.com/microphones/icom_sm6.htm
+13,Icom,SM-8,Desktop microphone,,,https://rigpix.com/microphones/icom_sm8.htm
+14,Icom,SM-10,Desktop microphone,,,https://rigpix.com/microphones/icom_sm10.htm
+15,Icom,SM-14,Desktop microphone,,,https://rigpix.com/microphones/icom_sm14.htm
+16,Icom,SM-20,Desktop microphone,1991,,https://rigpix.com/microphones/icom_sm20.htm
+17,Icom,SM-25,Desktop microphone,,,https://rigpix.com/microphones/icom_sm25.htm
+18,Icom,SM-30,Desktop microphone,2010,Unidirectional electret with low cut and gain controls,https://rigpix.com/microphones/icom_sm30.htm
+19,Icom,SM-50,Desktop microphone,2008,"Unidirectional dynamic with up/down switches, low cut and gain controls",https://rigpix.com/microphones/icom_sm50.htm
+20,Kenwood,MC-59,Hand microphone with DTMF keypad,2007,,https://rigpix.com/microphones/kenwood_mc59.htm
+21,Kenwood,MC-90,Desktop microphone,,Interchangeable heads,https://rigpix.com/microphones/kenwood_mc90.htm
+22,Yaesu,M-1,Desktop microphone,2016,Electret & dynamic dual element,https://rigpix.com/microphones/yaesu_m1.htm
+23,Yaesu,M-70,Desktop microphone,2021,,https://rigpix.com/microphones/yaesu_m70.htm
+24,Yaesu,MD-1B8,Desktop microphone,,Dynamic,https://rigpix.com/microphones/yaesu_md1b8.htm
+25,Yaesu,MD-1C8,Desktop microphone,1990,Dynamic,https://rigpix.com/microphones/yaesu_md1c8.htm
+26,Yaesu,MD-100A8X,Desktop microphone,,Dynamic,https://rigpix.com/microphones/yaesu_md100a8x.htm
+27,Yaesu,MD-200A8X,Ultra high fidelity Desktop microphone,,Dynamic,https://rigpix.com/microphones/yaesu_md200a8x.htm
+28,Yaesu,MH-18A2B,Compact speaker-microphone,,,https://rigpix.com/microphones/yaesu_mh18a2b.htm
+29,Yaesu,MH-42B6J,Hand microphone with 1750 Hz tone burst,1999,,https://rigpix.com/microphones/yaesu_mh42b6j.htm
+30,Yaesu,MH-48A6J,Hand microphone,1999,With DTMF keypad,https://rigpix.com/microphones/yaesu_mh48a6j.htm
+31,Yaesu,MH-85A11U,Speaker-microphone,2012,Built-in camera,https://rigpix.com/microphones/yaesu_mh85a11u.htm
+32,Yaesu,SSM-16B,Speaker-microphone,,,https://rigpix.com/microphones/yaesu_ssm16b.htm
+33,Yaesu,SSM-512B,Earpiece-microphone,,,https://rigpix.com/microphones/yaesu_ssm512b.htm
+34,Yaesu,YM-47,Hand microphone,,,https://rigpix.com/microphones/yaesu_ym47.htm
+35,Astatic,Road Devil,Hand microphone,,Electret,https://rigpix.com/microphones/astatic_roaddevil.htm
+36,INRAD,M-628,Microphone,,,https://rigpix.com/microphones/inrad_m628.htm
+37,INRAD,M-629,Microphone,,,https://rigpix.com/microphones/inrad_m629.htm
+38,INRAD,M-650,Microphone,,,https://rigpix.com/microphones/inrad_m650.htm
+39,INRAD,M-665,Microphone,,,https://rigpix.com/microphones/inrad_m665.htm
+40,INRAD,M-686,Microphone,,,https://rigpix.com/microphones/inrad_m686.htm
+41,Bencher,BY-1,Iambic paddle,1977,"Black base, chrome components",https://rigpix.com/cwgear/bencher_by1.htm
+42,Bencher,BY-2,Iambic paddle,1977,Chrome base and components,https://rigpix.com/cwgear/bencher_by2.htm
+43,Bencher,BY-3,Iambic paddle,,Gold base and components,https://rigpix.com/cwgear/bencher_by3.htm
+44,Bencher,BY-4,Iambic paddle,,"Black base, gold components",https://rigpix.com/cwgear/bencher_by4.htm
+45,Bencher,Hex Paddle,Iambic paddle,,"Black base, chrome components",https://rigpix.com/cwgear/bencher_hexpaddle.htm
+46,Bencher,Mercury Paddle,Iambic paddle,,Chrome base and components,https://rigpix.com/cwgear/bencher_mercurypaddle.htm
+47,Bencher,RJ-1,Straight key,,"Black base, chrome components",https://rigpix.com/cwgear/bencher_rj1.htm
+48,Bencher,RJ-2,Straight key,,Chrome base and components,https://rigpix.com/cwgear/bencher_rj2.htm
+49,Bencher,ST-1,Single lever paddle,,"Black base, chrome components",https://rigpix.com/cwgear/bencher_st1.htm
+50,Bencher,ST-2,Single lever paddle,,Chrome base and components,https://rigpix.com/cwgear/bencher_st2.htm
+51,Bencher,ST-3,Single lever paddle,,Gold base and components,https://rigpix.com/cwgear/bencher_st3.htm
+52,Bencher,ST-4,Single lever paddle,,"Black base, gold components",https://rigpix.com/cwgear/bencher_st4.htm
+53,Vibroplex,Blue Racer,Vibrating keyer,1914,,https://rigpix.com/cwgear/vibroplex_blueracer.htm
+54,Vibroplex,Blue Racer 2000 Standard,Vibrating keyer,,,https://rigpix.com/cwgear/vibroplex_blueracer2000.htm
+55,Vibroplex,Champion,Vibrating keyer,,,https://rigpix.com/cwgear/vibroplex_champion.htm
+56,Vibroplex,Original,Vibrating keyer,,,https://rigpix.com/cwgear/vibroplex_original.htm
+57,Vibroplex,Original DeLuxe,Vibrating keyer,,,https://rigpix.com/cwgear/vibroplex_originaldeluxe.htm
+58,Vibroplex,Presentation model,Gold plated vibrating keyer,,,https://rigpix.com/cwgear/vibroplex_presentationmodel.htm

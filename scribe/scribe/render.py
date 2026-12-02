@@ -278,6 +278,7 @@ class Interpreter:
                     raise ValueError("template CRC mismatch (stale cache)")
                 self.begin(t)
                 self.exec_ops(t.ops, self.fresh_state(), fields=c.values)
+        self.draw_equipment_chunks(doc)
         self.paint_attributions()
         notices = []
         for w in list(getattr(doc, "warnings", ()) or ()) + list(self.warnings):
@@ -299,6 +300,45 @@ class Interpreter:
             self.notices_banner(notices)
         self.notices = notices
         self.be.finish()
+
+    def draw_equipment_chunks(self, doc):
+        """Equipment lists (x chunk, ext 65, SPEC 29): resolved with the receiver's own dictionary. With a box the
+        list is drawn there; without one the lines are only exposed as self.equipment_lines for a side panel."""
+        from . import equip as E
+        self.equipment_lines = []
+        for c in doc:
+            if c.type != "x" or getattr(c, "ext_id", None) != E.EXT_ID:
+                continue
+            eq = E.from_chunk(c)
+            if eq is None:
+                self.warnings.append("Equipment list damaged or from a newer format: skipped. Upgrade recommended.")
+                continue
+            d = E.load()
+            lines = E.lines(eq, d)
+            self.equipment_lines += lines
+            unknown = [ln for ln in lines if "unknown " in ln and "(dict v" in ln]
+            if eq.dict_id != d.dict_id:
+                self.warnings.append(f"Equipment dictionary id {eq.dict_id} is not installed: codes are shown as unknown. "
+                                     f"Upgrade or install it.")
+            elif unknown:
+                self.warnings.append(f"Equipment dictionary: {len(unknown)} item(s) use dictionary v{eq.dict_version} "
+                                     f"(this receiver has v{d.version}) and show as unknown. Upgrade recommended.")
+            if not eq.box or not self.w:
+                continue
+            x, y, w, h = eq.box
+            st = self.fresh_state()
+            st.update(fill=0, stroke=0, dash=(), tcolor=1, talign=0, width=1)
+            rows = ([eq.title] if eq.title else []) + ["- " + ln for ln in lines]
+            n = max(1, len(rows))
+            size = max(3.5, min(9.0, h / (n * 1.55)))
+            for ln in rows:                                 # shrink to the longest line
+                _, tw = hershey.place(0, ln, 0, 0, size, 0)
+                if tw > w:
+                    size = max(3.0, size * w / tw)
+            yy = y + size * 1.2
+            for i, ln in enumerate(rows):
+                self.text(st, x, yy, ln, size=size * (1.15 if (eq.title and i == 0) else 1.0))
+                yy += size * 1.55
 
     def badge(self, msg):
         st = self.fresh_state()

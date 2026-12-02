@@ -1,0 +1,113 @@
+id,make,model,bands,max_output_w,year,note,source_url
+0,Icom,IC-ML1,2 m,10.0,,,https://rigpix.com/poweramps/icom_icml1.htm
+1,Icom,IC-PW1,10-160 m + WARC / 6 m,,,Built-in auto-ATU,https://rigpix.com/poweramps/icom_icpw1.htm
+2,Icom,IC-PW1 Euro,10-160 m + WARC / 6 m,,,Built-in auto-ATU,https://rigpix.com/poweramps/poweramps.htm
+3,Icom,IC-PW2,10-160 m + WARC / 6 m,,2019,Built-in auto-ATU,https://rigpix.com/poweramps/icom_icpw2.htm
+4,Icom,IC-2KL,10-160 m + WARC,500.0,1981,,https://rigpix.com/poweramps/icom_ic2kl.htm
+5,Icom,ML-12,23 cm,10.0,,"Built-in preamp, 10 dB",https://rigpix.com/poweramps/icom_ml12.htm
+6,Kenwood/Trio,TL-911,10-80 m,,1972,Five 6LQ6,https://rigpix.com/poweramps/trio_tl911.htm
+7,Kenwood/Trio,TL-922,10-160 m,,1978,Two 3-500Z,https://rigpix.com/poweramps/kenwood_tl922.htm
+8,Kenwood/Trio,TL-933,10-160 m + WARC/6 m,,2001,Built-in auto-ATU,https://rigpix.com/poweramps/kenwood_tl933.htm
+9,Kenwood/Trio,VB-50,23 cm,10.0,,"Built-in preamp, 20 dB",https://rigpix.com/poweramps/kenwood_vb50.htm
+10,Kenwood/Trio,VB-2200GX,2 m,10.0,,,https://rigpix.com/poweramps/kenwood_vb2200gx.htm
+11,Yaesu,FL-110,10-160 m,100.0,,,https://rigpix.com/poweramps/yaesu_fl110.htm
+12,Yaesu,FL-1000,10-80 m,450.0,1965,Four 6JS6A,https://rigpix.com/poweramps/yaesu_fl1000.htm
+13,Yaesu,FL-2000B,10-80 m,800.0,1969,Two 572B,https://rigpix.com/poweramps/yaesu_fl2000b.htm
+14,Yaesu,FL-2010,2 m,10.0,,For FT-290R,https://rigpix.com/poweramps/yaesu_fl2010.htm
+15,Yaesu,FL-2025,2 m,25.0,1986,For FT-290RII,https://rigpix.com/poweramps/yaesu_fl2025.htm
+16,Yaesu,FL-2100,10-80 m,600.0,1971,Two 572B,https://rigpix.com/poweramps/yaesu_fl2100.htm
+17,Yaesu,FL-2100B,10-80 m,600.0,1971,Two 572B,https://rigpix.com/poweramps/yaesu_fl2100b.htm
+18,Yaesu,FL-2100F,15-80 m,600.0,1971,Two 572B,https://rigpix.com/poweramps/yaesu_fl2100f.htm
+19,Yaesu,FL-2100Z,10-160 + WARC,600.0,,Two 572B,https://rigpix.com/poweramps/yaesu_fl2100z.htm
+20,Yaesu,FL-2500,10-160 m,800.0,1971,Five 6KD6,https://rigpix.com/poweramps/yaesu_fl2500.htm
+21,Yaesu,FL-6020,6 m,10.0,1986,For FT-690RII,https://rigpix.com/poweramps/yaesu_fl6020.htm
+22,Yaesu,FL-7000,10-160 + WARC,500.0,1986,Built-in auto-ATU,https://rigpix.com/poweramps/yaesu_fl7000.htm
+23,Yaesu,FL-7025,70 cm,25.0,,For FT-790RII,https://rigpix.com/poweramps/yaesu_fl7025.htm
+24,Yaesu,FLdx-2000,10-80 m,600.0,1967,Four 6KD6,https://rigpix.com/poweramps/yaesu_fldx2000.htm
+25,Yaesu,SPA-1,HF / 6 m / 2 m / 70 cm,100.0,2025,For FTX-1 Field,https://rigpix.com/poweramps/poweramps.htm
+26,Yaesu,VL-1000 Quadra,10-160 m + WARC/6 m,500.0,1997,Built-in auto-ATU,https://rigpix.com/poweramps/yaesu_quadravl1000.htm
+27,Yaesu,VL-2000,10-160 m + WARC/6 m,,2011,Built-in auto-ATU,https://rigpix.com/poweramps/yaesu_vl2000.htm
+28,Acom,1000,10-160 m + WARC / 6 m,,2001,,https://rigpix.com/poweramps/poweramps.htm
+29,Acom,1010,10-160 m + WARC,700.0,2005,,https://rigpix.com/poweramps/poweramps.htm
+30,Acom,2000A,10-160 m + WARC,,1999,,https://rigpix.com/poweramps/poweramps.htm
+31,Ameritron,AL-80,10-160 m (Export)15-160 m (USA),,1980,3-500Z,https://rigpix.com/poweramps/ameritron_al80.htm
+32,Ameritron,AL-80A,10-160 m + WARC (Export)15-160 m + WARC (USA),,1984,3-500Z,https://rigpix.com/poweramps/ameritron_al80a.htm
+33,Ameritron,AL-80B,10-160 m + WARC (Export)15-160 m + WARC (USA),,1993,3-500Z,https://rigpix.com/poweramps/ameritron_al80b.htm
+34,Ameritron,AL-1200,10-160 m + WARC (Export)15-160 m + WARC (USA),,,3CX1200A7,https://rigpix.com/poweramps/ameritron_al1200.htm
+35,Ameritron,ALS-500M,10-160 m + WARC (Export)15-160 m + WARC (USA),500.0,,13.8 VDC,https://rigpix.com/poweramps/ameritron_als500m.htm
+36,Command Technologies,Commander HF-2500,10-160 m,,1989,199x,https://rigpix.com/poweramps/commandtechnologies_commanderhf2500.htm
+37,Daiwa,LA-2035,2 m,30.0,,,https://rigpix.com/poweramps/daiwa_la2035.htm
+38,Daiwa,LA-2035R,2 m,30.0,,Built-in preamp,https://rigpix.com/poweramps/daiwa_la2035r.htm
+39,Daiwa,LA-2060,2 m,60.0,,,https://rigpix.com/poweramps/daiwa_la2060.htm
+40,Daiwa,LA-2065,2 m,60.0,,,https://rigpix.com/poweramps/daiwa_la2065.htm
+41,Daiwa,LA-2065R,2 m,60.0,,Built-in preamp,https://rigpix.com/poweramps/daiwa_la2065r.htm
+42,Daiwa,LA-2080H,2 m,80.0,,Built-in preamp,https://rigpix.com/poweramps/daiwa_la2080h.htm
+43,Daiwa,LA-2155,2 m,150.0,,Built-in preamp,https://rigpix.com/poweramps/daiwa_la2155.htm
+44,Daiwa,LA-2155E,2 m,150.0,,Built-in preamp,https://rigpix.com/poweramps/daiwa_la2155e.htm
+45,Daiwa,LA-2155H,2 m,160.0,,Built-in preamp,https://rigpix.com/poweramps/daiwa_la2155h.htm
+46,Daiwa,LA-2180H,2 m,160.0,,Built-in preamp,https://rigpix.com/poweramps/daiwa_la2180h.htm
+47,Daiwa,LA-2180HDX,2 m,180.0,,Built-in preamp,https://rigpix.com/poweramps/daiwa_la2180hdx.htm
+48,Daiwa,LA-2180HK,2 m,160.0,,Built-in preamp,https://rigpix.com/poweramps/daiwa_la2180hk.htm
+49,Daiwa,LA-2190HK,2 m,180.0,,Built-in preamp,https://rigpix.com/poweramps/daiwa_la2190hk.htm
+50,Daiwa,LA-4030,70 cm,35.0,,Built-in preamp,https://rigpix.com/poweramps/daiwa_la4030.htm
+51,Daiwa,LA-4040R,70 cm,35.0,,Built-in preamp,https://rigpix.com/poweramps/daiwa_la4040r.htm
+52,Daiwa,LA-4090,70 cm,90.0,,Built-in preamp,https://rigpix.com/poweramps/daiwa_la4090.htm
+53,Daiwa,LA-4150,70 cm,150.0,,Built-in preamp,https://rigpix.com/poweramps/daiwa_la4150.htm
+54,DanAmps,Dual band,6 m / 2 m,,2003,Two GU74B/4CX800A tetrodes,https://rigpix.com/poweramps/danamps_dualband.htm
+55,DanAmps,Millinium,10-160 m + WARC,,2003,Two GU74B/4CX800A tetrodes,https://rigpix.com/poweramps/danamps_millinium.htm
+56,Dentron Radio Co.,Clipperton-L,15-160 m,,,Four 572B,https://rigpix.com/poweramps/dentron_clippertonl.htm
+57,Dentron Radio Co.,Clipperton-V (2 m),144-148 MHz,500.0,1980,4CX250B,https://rigpix.com/poweramps/dentron_clippertonv2m.htm
+58,Dentron Radio Co.,Clipperton-V (6 m),50-54 MHz,500.0,1980,4CX250B,https://rigpix.com/poweramps/dentron_clippertonv6m.htm
+59,Dentron Radio Co.,GLA-1000,15-80 m,600.0,1979,Four 6LQ6 (D-50A),https://rigpix.com/poweramps/dentron_gla1000.htm
+60,Dentron Radio Co.,GLA-1000B,15-80 m,600.0,1980,Four 6LQ6 (D-50A),https://rigpix.com/poweramps/dentron_gla1000b.htm
+61,Dentron Radio Co.,MLA-2500,10-160 m,,1977,Two 8875,https://rigpix.com/poweramps/dentron_mla2500.htm
+62,Dentron Radio Co.,MLA-2500S,2.5-30 MHz,,,Two 8875,https://rigpix.com/poweramps/dentron_mla2500s.htm
+63,Drake,L-4B,10-80 m,,1969,Two 3-500Z.,https://rigpix.com/poweramps/drake_l4b.htm
+64,Drake,L-7,10-160 m,,,Two 3-500Z,https://rigpix.com/poweramps/drake_l7.htm
+65,Drake,L-75,10-160 m,600.0,1980,One 3-500Z,https://rigpix.com/poweramps/drake_l75.htm
+66,Heathkit,HL-2200,15-80 m,,,,https://rigpix.com/poweramps/heathkit_hl2200.htm
+67,Heathkit,SB-220,10-80 m,,,Two 3-500Z,https://rigpix.com/poweramps/heathkit_sb220.htm
+68,Heathkit,SB-230,10-80 m,,,8873,https://rigpix.com/poweramps/heathkit_sb230.htm
+69,Heathkit,SB-1000,15-160 m,,,One 3-500Z,https://rigpix.com/poweramps/heathkit_sb1000.htm
+70,Heathkit,VL-1180,2 m,80.0,,,https://rigpix.com/poweramps/heathkit_vl1180.htm
+71,Linear Amp UK,Challenger (Older version),10-160 m + WARC,,,Two 3CX800A7,https://rigpix.com/poweramps/linearampuk_challenger_older.htm
+72,Linear Amp UK,Challenger (Newer version),10-160 m + WARC,,,GS35B,https://rigpix.com/poweramps/linearampuk_challenger_newer.htm
+73,Linear Amp UK,Ranger 811H,10-160 m + WARC,800.0,1998,,https://rigpix.com/poweramps/linearampuk_ranger811h.htm
+74,Mirage,A-1035-G,6 m,350.0,1991,,https://rigpix.com/poweramps/poweramps.htm
+75,Mirage,A-1560-G,6 m,600.0,1991,,https://rigpix.com/poweramps/poweramps.htm
+76,Mirage,B-1016,2 m,160.0,,Built-in preamp,https://rigpix.com/poweramps/mirage_b1016.htm
+77,Mirage,B-2518-G,2 m,160.0,,,https://rigpix.com/poweramps/mirage_b2518g.htm
+78,Mirage,B-5030-G,2 m,300.0,,Built-in preamp,https://rigpix.com/poweramps/mirage_b5030g.htm
+79,Mirage,D-1010-N,70 cm,100.0,1982,,https://rigpix.com/poweramps/mirage_d1010n.htm
+80,OM Power,OM-2500HF,10-160 m + WARC,,,,https://rigpix.com/poweramps/ompower_om2500hf.htm
+81,OM Power,OM-4000A,10-160 m + WARC,,2013,Two FU-728F tubes,https://rigpix.com/poweramps/ompower_om4000a.htm
+82,RM Italy,BLA-300,1.8-30 MHz,300.0,,,https://rigpix.com/poweramps/rmitaly_bla300.htm
+83,RM Italy,HLA-150 Plus,1.8-30 MHz,250.0,,,https://rigpix.com/poweramps/rmitaly_hla150plus.htm
+84,RM Italy,KL-500,3.5-30 MHz,600.0,,26 dB preamp,https://rigpix.com/poweramps/rmitaly_kl500.htm
+85,RM Italy,KL-501,3-30 MHz,300.0,,26 dB preamp,https://rigpix.com/poweramps/rmitaly_kl501.htm
+86,RM Italy,KL-503HD,25-30 MHz,300.0,2018,"""High Drive"". Preamp",https://rigpix.com/poweramps/rmitaly_kl503hd.htm
+87,RM Italy,KL-800,24-30 MHz,,2013,,https://rigpix.com/poweramps/rmitaly_kl800.htm
+88,RM Italy,KLV-200/V,26-30 MHz,200.0,,,https://rigpix.com/poweramps/rmitaly_klv200v.htm
+89,RM Italy,KLV-1000,26-30 MHz,,,,https://rigpix.com/poweramps/rmitaly_klv1000.htm
+90,RM Italy,KLV-1000/P,26-30 MHz,,,,https://rigpix.com/poweramps/rmitaly_klv1000p.htm
+91,RM Italy,MLA-400,1.6-30 MHz,400.0,2026,,https://rigpix.com/poweramps/rmitaly_mla400.htm
+92,RM Italy,V-ULA 50,2 m/70 cm,70.0,,Dual band with preamps,https://rigpix.com/poweramps/rmitaly_vula50.htm
+93,SPE,Expert 1K-FA,10-160 m + WARC / 6 m,,,Built-in auto-ATU,https://rigpix.com/poweramps/spe_expert1kfa.htm
+94,Ten-Tec,Centurion (422),10-160 m,,1989,Two 3-500Z,https://rigpix.com/poweramps/tentec_centurion.htm
+95,Ten-Tec,Titan (425),10-160 m,,1984,Two 3CX800A7,https://rigpix.com/poweramps/tentec_titan.htm
+96,Ten-Tec,Titan II (416),10-160 m + WARC,,,Svetlana 4CX1600B,https://rigpix.com/poweramps/tentec_titanii.htm
+97,Ten-Tec,Titan III (417A),10-160 m + WARC,,,Two 4CX800A,https://rigpix.com/poweramps/tentec_titaniii417a.htm
+98,Tokyo Hy-Power,HL-2.5KFX,10-160 m + WARC,,,TwoMOSFET,https://rigpix.com/poweramps/tokyohypower_hl25kfx.htm
+99,Tokyo Hy-Power,HL-20U,70 cm,20.0,1982,,https://rigpix.com/poweramps/tokyohypower_hl20u.htm
+100,Tokyo Hy-Power,HL-30V,2 m,30.0,,,https://rigpix.com/poweramps/tokyohypower_hl30v.htm
+101,Tokyo Hy-Power,HL-32V,2 m,30.0,,,https://rigpix.com/poweramps/tokyohypower_hl32v.htm
+102,Tokyo Hy-Power,HL-35V,2 m,35.0,,Built-in preamp,https://rigpix.com/poweramps/tokyohypower_hl35v.htm
+103,Tokyo Hy-Power,HL-45B,10-160 m + WARC / 6 m,50.0,,,https://rigpix.com/poweramps/tokyohypower_hl45b.htm
+104,Tokyo Hy-Power,HL-45U,70 cm,45.0,,Built-in preamp,https://rigpix.com/poweramps/tokyohypower_hl45u.htm
+105,Tokyo Hy-Power,HL-80V,2 m,80.0,,Built-in preamp,https://rigpix.com/poweramps/tokyohypower_hl80v.htm
+106,Tokyo Hy-Power,HL-90U,70 cm,80.0,,Built-in preamp,https://rigpix.com/poweramps/tokyohypower_hl90u.htm
+107,Tokyo Hy-Power,HL-160V,2 m,160.0,,Built-in preamp,https://rigpix.com/poweramps/tokyohypower_hl160v.htm
+108,Tokyo Hy-Power,HL-165VKX,2 m,150.0,2013,Built-in preamp,https://rigpix.com/poweramps/tokyohypower_hl165vkx.htm
+109,Tokyo Hy-Power,HL-400B,10-80 m,360.0,,,https://rigpix.com/poweramps/tokyohypower_hl400b.htm
+110,Tokyo Hy-Power,HL-450B,10-80 m + WARC,350.0,,,https://rigpix.com/poweramps/tokyohypower_hl450b.htm
+111,Tokyo Hy-Power,HL-700B,10-80 m,600.0,,,https://rigpix.com/poweramps/tokyohypower_hl700b.htm

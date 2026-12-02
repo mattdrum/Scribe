@@ -132,7 +132,7 @@ Every one is produced from a `.sbrd` file by the reference renderer and synthesi
 
 |  |  |  |
 |---|---|---|
-| ![model_tree](samples/gallery/model_tree/model_tree.gif)<br>**model_tree**: Rotating lathed tree (271 B) | ![model_yagi](samples/gallery/model_yagi/model_yagi.gif)<br>**model_yagi**: Five-element yagi (177 B) | ![anim_radar](samples/gallery/anim_radar/anim_radar.gif)<br>**anim_radar**: PPI sweep (163 B) |
+| ![model_tree](samples/gallery/model_tree/model_tree.gif)<br>**model_tree**: Rotating lathed tree (271 B) | ![model_yagi](samples/gallery/model_yagi/model_yagi.gif)<br>**model_yagi**: DK7ZB 3-element 2 m Yagi, dimensioned (536 B) | ![anim_radar](samples/gallery/anim_radar/anim_radar.gif)<br>**anim_radar**: PPI sweep (163 B) |
 
 ### Audio (click the picture to play the MP3)
 

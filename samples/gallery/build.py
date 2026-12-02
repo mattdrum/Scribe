@@ -1415,6 +1415,8 @@ ALSO_FILES = {
 
 
 def _also_cell(row):
+    if "also_raw" in row:
+        return row["also_raw"]
     """Links to the extra files of a sample. MP3 links are absolute raw URLs so a browser plays them."""
     n = row["name"]
     out = []
@@ -1456,6 +1458,31 @@ def media_showcase(rows, blurbs, img_prefix, names=None, heading="###", columns=
             mid = f" · [MIDI]({img_prefix}{n}/{n}.mid)" if "mid" in r["extra"] else ""
             lines += [f"[![{n}]({img_prefix}{n}/{n}_roll.png)]({RAW}/{n}/{n}.mp3)", "",
                       f"**{n}**: {blurbs.get(n, '')} ({r['sbrd']} B). [Play MP3]({RAW}/{n}/{n}.mp3){mid}", ""]
+    return "\n".join(lines)
+
+
+DIM_MODELS = (
+    ("model_yagi", "DK7ZB 3-element 2 m Yagi (6 mm elements, 145 MHz, 50 \u03a9)"),
+    ("model_tower", "ROHN 25G tower, four 10 ft sections"),
+    ("model_ground_plane", "2 m quarter-wave ground plane, four radials at 45\u00b0"),
+)
+
+
+def dims_showcase(img_prefix, heading="##"):
+    """Markdown: the dimensioned models, each as a rotating GIF and a drafting-style drawing view, with real byte counts."""
+    lines = [f"{heading} Dimensioned models (real designs, real sizes)", "",
+             "Each model carries its dimensions in the file (`XOP 64`, capability bit 8192, spec section 13.1). The receiver",
+             "measures the geometry and draws the dimension lines, so the numbers cannot disagree with the picture. The GIF turns the",
+             "model with its dimensions; the drawing view is the same model and the same annotations in an orthographic,",
+             "drafting-style sheet (rendered at 2x). Byte counts are the whole `.sbrd` file, dimensions and parameter table included.",
+             "Design sources and calculations are in [DIMENSIONS.md](" + img_prefix + "DIMENSIONS.md).", "",
+             "| 3D, rotating | Drawing view |", "|---|---|"]
+    for n, title in DIM_MODELS:
+        a = (OUT / n / f"{n}.sbrd").stat().st_size
+        d = (OUT / n / f"{n}_drawing.sbrd").stat().st_size
+        lines.append(f"| ![{n}]({img_prefix}{n}/{n}.gif)<br>**{n}**: {title}. {a} B | "
+                     f"![{n}_drawing]({img_prefix}{n}/{n}_drawing.png)<br>**{n}_drawing**: {d} B |")
+    lines.append("")
     return "\n".join(lines)
 
 
@@ -1523,6 +1550,7 @@ def write_readme(rows, blurbs):
         "field-only messages; the PNG is what a receiver renders once it has cached the matching template.",
         "",
         media_showcase(rows, blurbs, "", heading="##"),
+        dims_showcase("", "##"),
         "## All samples",
         "",
         "Byte sizes are the file-form `.sbrd`, the rendered PNG, and (when export succeeds) the",
@@ -1546,7 +1574,47 @@ def write_readme(rows, blurbs):
     update_top_readme(rows, blurbs)
 
 
+def row_from_disk(name):
+    """A catalogue row for an already-built sample (sizes read from its files)."""
+    f = OUT / name
+    raw = (f / f"{name}.sbrd").read_bytes()
+    extra = [e for e, fn in (("gif", f"{name}.gif"), ("mp4", f"{name}.mp4"), ("drawing", f"{name}_drawing.png"))
+             if (f / fn).exists()]
+    return {"name": name, "sbrd": len(raw), "png": (f / f"{name}.png").stat().st_size,
+            "svg_brotli": _svg_brotli(decode(raw)), "extra": extra}
+
+
+def rows_from_readme(refresh):
+    """Rows as listed in the current gallery README, with `refresh` samples re-read from disk (ground plane
+    goes after the yagi). Used to refresh the README without rebuilding every sample (and refetching map tiles)."""
+    import re
+    rows = []
+    for line in (OUT / "README.md").read_text().splitlines():
+        m = re.match(r"\| !\[\]\(([^/]+)/thumb\.png\) \[[^\]]+\]\([^)]*\) \| (\d+) \| (\d+) \| ([^|]*?) \| (.*?) \| (.*) \|$", line)
+        if not m:
+            continue
+        name, sbrd, png, svg, also, _blurb = m.groups()
+        row = {"name": name, "sbrd": int(sbrd), "png": int(png),
+               "svg_brotli": None if svg.strip() == "—" else int(svg),
+               "extra": [e for e in ("gif", "mp3", "mid", "mp4", "wav") if f"[{e}]" in also], "also_raw": also}
+        rows.append(row)
+    out = []
+    for r in rows:
+        out.append(row_from_disk(r["name"]) if r["name"] in refresh else r)
+        if r["name"] == "model_yagi" and "model_ground_plane" in refresh:
+            out.append(row_from_disk("model_ground_plane"))
+    return out
+
+
 def main():
+    if "--readme" in sys.argv:
+        names = set(a for a in sys.argv[1:] if not a.startswith("--"))
+        blurbs = {n: b for n, _f, _k, b in CATALOG}
+        blurbs.update({"qsl_template": "Cached QSL template (T chunk)", "qsl_fields": "Field-only QSL, 6 values",
+                       "winlink_template": "Cached Winlink-style ICS-213 template",
+                       "winlink_fields": "Field-only form message"})
+        write_readme(rows_from_readme(names), blurbs)
+        return
     only = set(sys.argv[1:])
     rows = []
     blurbs = {n: b for n, _f, _k, b in CATALOG}

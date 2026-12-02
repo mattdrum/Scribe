@@ -16,6 +16,10 @@ Part of the [[Home|SCRIBE 1.0 draft]].
 
 **PARTS.** The packet transport: one-byte overhead for a message that fits, Reed-Solomon for one that does not. See [[Transport]].
 
+**Message ID.** The first 4 to 8 bytes of a SHA-256 over a message's canonical bytes. Computed by the receiver, never sent for the message itself. See [[References-and-Threads]].
+
+**REF chunk.** The ancillary `p` chunk that names an earlier message and says how: reply, quote, annotate, supersede, ack, forward or root. See [[References-and-Threads]].
+
 **QUILL.** Quiet Universal Instruction Link Layer. A companion weak-signal design. Not built. See [[QUILL-HF]] and [[QUILL-V]].
 
 **STX1.** The short-text coder (library 6). Printable ASCII and newline. Anything else is raw UTF-8.

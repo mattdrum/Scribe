@@ -313,13 +313,22 @@ PROPS = {"tx": 0, "ty": 1, "rot": 2, "scale": 3, "opacity": 4, "visible": 5,
          "rx": 6, "ry": 7, "rz": 8}           # rx/ry/rz rotate 3D content inside the object (1/1024 turn)
 # Stream-header capability flags. (bit, must_understand). A decoder that lacks a
 # must-understand capability rejects the stream with a reason; a missing ignorable one is
-# skipped. Bits not defined in this core version are must-understand.
+# skipped. Bits not defined in this core version are classed by position (SPEC 3.1.1): bit
+# indexes 14..29 are ignorable, 30 and up are must-understand.
 CAPS = {"text": (1, True), "template": (2, True), "anim": (4, True), "audio": (8, False),
         "3d": (16, True), "records": (32, False), "geo": (64, True), "raster": (128, True),
         "interactive": (256, False), "pages": (512, True), "crypto": (1024, False), "ext": (2048, True),
-        "schematic": (4096, False), "dimensions": (8192, False)}
+        "schematic": (4096, False), "dimensions": (8192, False), "refs": (16384, False)}
 PROFILE_BITS = {k: v[0] for k, v in CAPS.items()}
 ALL_CAPS = sum(PROFILE_BITS.values())
+# SPEC 3.1.1: capability classes by position, so a bit defined in the future needs no flag day.
+# Bit indexes 0..13 are the assigned table above. 14..29 (values 2^14 .. 2^29) are IGNORABLE: a
+# receiver that does not know the bit never rejects on it. 30..62 are MUST-UNDERSTAND. Bit 63 up is reserved.
+OPTIONAL_CAP_MASK = ((1 << 30) - 1) & ~((1 << 14) - 1)
+# Ignorable bits that are only advisory: the content they announce is skipped by length by every
+# v1 decoder (XOP, ancillary chunks), so a sender leaves them out unless asked (SPEC 3.1.1). A
+# receiver that understands the content renders it whether or not the bit is set.
+ADVISORY_CAPS = 8192 | 16384
 DEFAULT_LIBSET = 1
 
 
@@ -336,6 +345,7 @@ class Doc(list):
     warnings = ()
     undecodable = ()     # ((chunk_type, reason), ...)
     unsupported = 0      # cap bits present in the stream but not supported by the decoder
+    advisory_caps = False   # encoder: also set the advisory capability bits (SPEC 3.1.1)
     form = "stream"      # "stream" (on the air, no magic) or "file" (FILE_MAGIC prefix); set by decode
 EASE = {"linear": 0, "step": 1, "smooth": 2}
 
@@ -363,7 +373,8 @@ DEFAULT_STATE = dict(fill=0, stroke=1, width=2, font=0, tsize=20, talign=0, tcol
 # critical chunk makes the picture flagged incomplete). lower case = ancillary (safe to skip).
 CHUNK_TYPES = {"H": "header", "D": "draw", "S": "symbols", "T": "template",
                "F": "fields", "A": "animation", "G": "page", "X": "extension (critical)",
-               "u": "audio", "r": "records", "x": "extension (ancillary)"}
+               "u": "audio", "r": "records", "x": "extension (ancillary)",
+               "p": "reference (REF, refs.py)"}
 
 
 def is_critical(t: str) -> bool:
@@ -880,7 +891,7 @@ def chunk_payload(c: Chunk) -> bytes:
             w.str(v)
     elif c.type == "G":
         w.u(c.page); w.str(c.title)
-    elif c.type in ("X", "x") or c.type not in CHUNK_TYPES:
+    elif c.type in ("X", "x", "p") or c.type not in CHUNK_TYPES:
         if c.type in ("X", "x"):
             w.u(c.ext_id)
         w.raw(c.data)
@@ -908,7 +919,7 @@ def parse_payload(t: str, p: bytes, version=CORE_VERSION, skipped=None) -> Chunk
     elif t in ("X", "x"):
         c.ext_id = r.u()
         c.data = bytes(p[r.p:])
-    elif t not in CHUNK_TYPES:
+    elif t == "p" or t not in CHUNK_TYPES:
         c.data = bytes(p)
     elif t == "F":
         c.tid = r.u()
@@ -1040,7 +1051,9 @@ def pack_chunk(c: Chunk, compress, dict_bytes=None, dict_version=1, with_crc=Tru
 _TEXT_OPS = {"TEXT", "FIELD", "TABLE", "TEXTPATH", "CHART", "GEOMARK"}
 
 
-def compute_caps(doc) -> int:
+def compute_caps(doc, advisory=None) -> int:
+    """Capability flags for a document. advisory=True also sets the advisory bits (ADVISORY_CAPS);
+    None (default) takes doc.advisory_caps, which defaults to False."""
     caps = 0
 
     def walk(ops):
@@ -1063,7 +1076,7 @@ def compute_caps(doc) -> int:
             if n == "XOPM":
                 caps |= 2048
             if n == "XOP" and op[1] == 64:
-                caps |= 8192            # dimension annotations (dims.py)
+                caps |= 8192            # dimension annotations (dims.py); advisory, see ADVISORY_CAPS
             for a in op[1:]:
                 if isinstance(a, list) and a and isinstance(a[0], tuple) and isinstance(a[0][0], str) \
                         and a[0][0] in BY_NAME:
@@ -1073,7 +1086,13 @@ def compute_caps(doc) -> int:
         caps |= {"T": 2, "F": 2 | 1, "A": 4, "u": 8, "r": 32, "G": 512, "X": 2048}.get(t, 0)
         if t not in CHUNK_TYPES and is_critical(t):
             caps |= 2048
+        if t == "p":
+            caps |= 16384               # REF chunk (refs.py); advisory
         walk(c.ops)
+    if advisory is None:
+        advisory = getattr(doc, "advisory_caps", False)
+    if not advisory:
+        caps &= ~ADVISORY_CAPS
     return caps
 
 
@@ -1093,7 +1112,10 @@ def write_header(w, doc):
             w.u(lid); w.u(ver); w.raw(bytes(h2))
 
 
-def read_header(r, doc, supported=ALL_CAPS, policy="reject"):
+def read_header(r, doc, supported=ALL_CAPS, policy="reject", caps_rule="classed"):
+    """caps_rule "classed" (SPEC 3.1.1, default): an unknown bit is ignorable when its index is 14..29 and
+    must-understand otherwise. "legacy" is the behaviour before 3.1.1: every unknown bit is must-understand
+    (kept so the compatibility tests can play an old receiver)."""
     doc.version = r.u8()
     warn = []
     effective = policy
@@ -1115,16 +1137,38 @@ def read_header(r, doc, supported=ALL_CAPS, policy="reject"):
                 raise ScribeReject(f"needs capability '{name}'")
             warn.append(f"This receiver does not support {name} content: it is skipped or drawn as a placeholder. "
                         f"Upgrade recommended.")
-    unknown = doc.caps & ~ALL_CAPS
-    if unknown:
-        msg = f"unknown capability bits 0x{unknown:x}"
+    unknown = doc.caps & ~(supported if caps_rule == "legacy" else ALL_CAPS)    # legacy: what it supports is all it knows
+    optional = 0 if caps_rule == "legacy" else unknown & OPTIONAL_CAP_MASK
+    required = unknown & ~optional
+    if required:
+        msg = f"unknown capability bits 0x{required:x}"
         if effective == "reject":
             raise ScribeReject(msg)
         warn.append(msg)
+    if optional:
+        warn.append(f"This message uses optional capability bits 0x{optional:x} that this receiver does not know: "
+                    f"that content is skipped. Upgrade recommended.")
     from .libs import check_libset
     warn += check_libset(doc)              # library mismatch never rejects
     doc.warnings = tuple(warn)
     return effective
+
+
+def set_caps(b: bytes, remove: int = ADVISORY_CAPS, add: int = 0) -> bytes:
+    """Rewrite only the `caps` field of a stream or file (SPEC 3.1.1). Chunks and their CRCs are untouched.
+    The default removes the advisory bits, which makes a message acceptable to a receiver that predates them.
+    A signature that covers the stream prefix (SIG) no longer verifies after this, so sign the compat form."""
+    magic = b""
+    if b[:1] == b"\x89":
+        magic, b = b[:len(FILE_MAGIC)], b[len(FILE_MAGIC):]
+    r = R(b)
+    ver = r.u8()
+    caps_start = r.p
+    caps = r.u()
+    rest = b[r.p:]
+    w = W()
+    w.u((caps & ~remove) | add)
+    return bytes(magic) + bytes([ver]) + bytes(w.b) + rest
 
 
 def encode(doc, with_crc=True, header=True, compress=None, dict_bytes=None, dict_version=1, file=None) -> bytes:
@@ -1147,7 +1191,7 @@ def encode(doc, with_crc=True, header=True, compress=None, dict_bytes=None, dict
 
 
 def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
-           supported=ALL_CAPS, dicts=None):
+           supported=ALL_CAPS, dicts=None, caps_rule="classed"):
     """Decode a stream. Chunks failing CRC or a missing zstd dictionary are skipped.
     report (list) receives (chunk_type, status) tuples.
     policy "reject": raise ScribeReject for unknown must-understand content (caps,
@@ -1171,7 +1215,7 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
     doc.form = form
     effective = policy
     if header:
-        effective = read_header(r, doc, supported, policy)
+        effective = read_header(r, doc, supported, policy, caps_rule)
     warn = list(doc.warnings)
     undec = []
     skipped_ops = []

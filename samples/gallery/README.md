@@ -15,9 +15,9 @@ field-only messages; the PNG is what a receiver renders once it has cached the m
 
 |  |  |
 |---|---|
-| ![model_tree](model_tree/model_tree.gif)<br>**model_tree**: Rotating lathed tree (271 B) | ![model_tower](model_tower/model_tower.gif)<br>**model_tower**: ROHN 25G tower, 4 x 10 ft, dimensioned (735 B) |
-| ![model_yagi](model_yagi/model_yagi.gif)<br>**model_yagi**: DK7ZB 3-element 2 m Yagi, dimensioned (536 B) | ![model_ground_plane](model_ground_plane/model_ground_plane.gif)<br>**model_ground_plane**: 2 m ground-plane vertical, dimensioned (459 B) |
-| ![model_ground_plane](model_ground_plane/model_ground_plane.gif)<br>**model_ground_plane**: 2 m ground-plane vertical, dimensioned (459 B) | ![model_satellite](model_satellite/model_satellite.gif)<br>**model_satellite**: Satellite body and panels (205 B) |
+| ![model_tree](model_tree/model_tree.gif)<br>**model_tree**: Rotating lathed tree (271 B) | ![model_tower](model_tower/model_tower.gif)<br>**model_tower**: ROHN 25G tower, 4 x 10 ft, dimensioned (734 B) |
+| ![model_yagi](model_yagi/model_yagi.gif)<br>**model_yagi**: DK7ZB 3-element 2 m Yagi, dimensioned (535 B) | ![model_ground_plane](model_ground_plane/model_ground_plane.gif)<br>**model_ground_plane**: 2 m ground-plane vertical, dimensioned (458 B) |
+| ![model_ground_plane](model_ground_plane/model_ground_plane.gif)<br>**model_ground_plane**: 2 m ground-plane vertical, dimensioned (458 B) | ![model_satellite](model_satellite/model_satellite.gif)<br>**model_satellite**: Satellite body and panels (205 B) |
 | ![model_house](model_house/model_house.gif)<br>**model_house**: Simple house (207 B) | ![song_sync](song_sync/song_sync.gif)<br>**song_sync**: Original phrase, picture synced to the first note (196 B) |
 | ![anim_progress](anim_progress/anim_progress.gif)<br>**anim_progress**: Staged progress marks (249 B) | ![anim_radar](anim_radar/anim_radar.gif)<br>**anim_radar**: PPI sweep (163 B) |
 
@@ -40,7 +40,7 @@ produces. The `.mid` files are standard MIDI exports of the same notes.
 
 ## Dimensioned models (real designs, real sizes)
 
-Each model carries its dimensions in the file (`XOP 64`, capability bit 8192, spec section 13.1). The receiver
+Each model carries its dimensions in the file (`XOP 64`, capability bit 8192 is advisory and not set by default, spec section 13.1 and 3.1.1). The receiver
 measures the geometry and draws the dimension lines, so the numbers cannot disagree with the picture. The GIF turns the
 model with its dimensions; the drawing view is the same model and the same annotations in an orthographic,
 drafting-style sheet (rendered at 2x). Byte counts are the whole `.sbrd` file, dimensions and parameter table included.
@@ -48,9 +48,9 @@ Design sources and calculations are in [DIMENSIONS.md](DIMENSIONS.md).
 
 | 3D, rotating | Drawing view |
 |---|---|
-| ![model_yagi](model_yagi/model_yagi.gif)<br>**model_yagi**: DK7ZB 3-element 2 m Yagi (6 mm elements, 145 MHz, 50 Ω). 536 B | ![model_yagi_drawing](model_yagi/model_yagi_drawing.png)<br>**model_yagi_drawing**: 597 B |
-| ![model_tower](model_tower/model_tower.gif)<br>**model_tower**: ROHN 25G tower, four 10 ft sections. 735 B | ![model_tower_drawing](model_tower/model_tower_drawing.png)<br>**model_tower_drawing**: 814 B |
-| ![model_ground_plane](model_ground_plane/model_ground_plane.gif)<br>**model_ground_plane**: 2 m quarter-wave ground plane, four radials at 45°. 459 B | ![model_ground_plane_drawing](model_ground_plane/model_ground_plane_drawing.png)<br>**model_ground_plane_drawing**: 539 B |
+| ![model_yagi](model_yagi/model_yagi.gif)<br>**model_yagi**: DK7ZB 3-element 2 m Yagi (6 mm elements, 145 MHz, 50 Ω). 535 B | ![model_yagi_drawing](model_yagi/model_yagi_drawing.png)<br>**model_yagi_drawing**: 596 B |
+| ![model_tower](model_tower/model_tower.gif)<br>**model_tower**: ROHN 25G tower, four 10 ft sections. 734 B | ![model_tower_drawing](model_tower/model_tower_drawing.png)<br>**model_tower_drawing**: 813 B |
+| ![model_ground_plane](model_ground_plane/model_ground_plane.gif)<br>**model_ground_plane**: 2 m quarter-wave ground plane, four radials at 45°. 458 B | ![model_ground_plane_drawing](model_ground_plane/model_ground_plane_drawing.png)<br>**model_ground_plane_drawing**: 538 B |
 
 ## All samples
 
@@ -99,10 +99,10 @@ does not include audio.
 | ![](map_fieldday/thumb.png) [map_fieldday](map_fieldday/map_fieldday.png) | 276 | 448893 | — | — | Field Day site and a declination diagram |
 | ![](map_aeqd/thumb.png) [map_aeqd](map_aeqd/map_aeqd.png) | 273 | 104506 | — | — | Azimuthal equidistant centred on EM86 |
 | ![](model_tree/thumb.png) [model_tree](model_tree/model_tree.png) | 271 | 17283 | 1570 | [gif](model_tree/model_tree.gif), [mp4](model_tree/model_tree.mp4) | Rotating lathed tree |
-| ![](model_tower/thumb.png) [model_tower](model_tower/model_tower.png) | 735 | 52279 | 8368 | [gif](model_tower/model_tower.gif), [mp4](model_tower/model_tower.mp4), [drawing](model_tower/model_tower_drawing.png) | ROHN 25G tower, 4 x 10 ft, dimensioned |
-| ![](model_yagi/thumb.png) [model_yagi](model_yagi/model_yagi.png) | 536 | 54955 | 8186 | [gif](model_yagi/model_yagi.gif), [mp4](model_yagi/model_yagi.mp4), [drawing](model_yagi/model_yagi_drawing.png) | DK7ZB 3-element 2 m Yagi, dimensioned |
-| ![](model_ground_plane/thumb.png) [model_ground_plane](model_ground_plane/model_ground_plane.png) | 459 | 38997 | 6424 | [gif](model_ground_plane/model_ground_plane.gif), [mp4](model_ground_plane/model_ground_plane.mp4), [drawing](model_ground_plane/model_ground_plane_drawing.png) | 2 m ground-plane vertical, dimensioned |
-| ![](model_ground_plane/thumb.png) [model_ground_plane](model_ground_plane/model_ground_plane.png) | 459 | 38997 | 6424 | [gif](model_ground_plane/model_ground_plane.gif), [mp4](model_ground_plane/model_ground_plane.mp4), [drawing](model_ground_plane/model_ground_plane_drawing.png) | 2 m ground-plane vertical, dimensioned |
+| ![](model_tower/thumb.png) [model_tower](model_tower/model_tower.png) | 734 | 52279 | 8368 | [gif](model_tower/model_tower.gif), [mp4](model_tower/model_tower.mp4), [drawing](model_tower/model_tower_drawing.png) | ROHN 25G tower, 4 x 10 ft, dimensioned |
+| ![](model_yagi/thumb.png) [model_yagi](model_yagi/model_yagi.png) | 535 | 54955 | 8186 | [gif](model_yagi/model_yagi.gif), [mp4](model_yagi/model_yagi.mp4), [drawing](model_yagi/model_yagi_drawing.png) | DK7ZB 3-element 2 m Yagi, dimensioned |
+| ![](model_ground_plane/thumb.png) [model_ground_plane](model_ground_plane/model_ground_plane.png) | 458 | 38997 | 6424 | [gif](model_ground_plane/model_ground_plane.gif), [mp4](model_ground_plane/model_ground_plane.mp4), [drawing](model_ground_plane/model_ground_plane_drawing.png) | 2 m ground-plane vertical, dimensioned |
+| ![](model_ground_plane/thumb.png) [model_ground_plane](model_ground_plane/model_ground_plane.png) | 458 | 38997 | 6424 | [gif](model_ground_plane/model_ground_plane.gif), [mp4](model_ground_plane/model_ground_plane.mp4), [drawing](model_ground_plane/model_ground_plane_drawing.png) | 2 m ground-plane vertical, dimensioned |
 | ![](model_satellite/thumb.png) [model_satellite](model_satellite/model_satellite.png) | 205 | 7483 | 1085 | [gif](model_satellite/model_satellite.gif), [mp4](model_satellite/model_satellite.mp4) | Satellite body and panels |
 | ![](model_house/thumb.png) [model_house](model_house/model_house.png) | 207 | 9186 | 546 | [gif](model_house/model_house.gif), [mp4](model_house/model_house.mp4) | Simple house |
 | ![](audio_cw/thumb.png) [audio_cw](audio_cw/audio_cw.png) | 181 | 12737 | 259 | [mp3](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/audio_cw/audio_cw.mp3), [wav](audio_cw/audio_cw.wav) | CW identification |

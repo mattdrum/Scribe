@@ -34,7 +34,28 @@ Assignments live here until a separate registry exists. Private ranges need no e
 | 1024 | crypto | no |
 | 2048 | ext | yes |
 | 4096 | schematic | no |
-| 8192 | dimensions | no |
+| 8192 | dimensions | no (advisory: not set by default) |
+| 16384 | refs | no (advisory: not set by default) |
+
+Class by position (SPEC §3.1.1): bits 0–13 as in this table; **bits 14–29 (16384 to 2^29) are ignorable** even when unassigned: a receiver that does not know one notes it and never rejects. Bits 30–62 are must-understand when unknown. Bit 63 and up are reserved. A feature that a v1 decoder can skip by length takes the next free bit from 14 upward; bits are never reused. *Advisory* bits (8192, 16384) name content that announces itself, and an encoder SHOULD leave them unset.
+
+## Chunk types
+
+| type | name | class | semantics |
+|---|---|---|---|
+| `H` `S` `D` `T` `F` `A` `G` `X` | core | must-understand | SPEC §3 |
+| `u` `r` `x` `q` | audio, records, extension, QR part | ancillary | SPEC §3, §10, §12, §17 |
+| `p` | REF | ancillary | references to earlier messages (SPEC §28.3); capability bit 16384 (advisory) |
+
+## PARTS packet kinds and control subtypes
+
+| field | value | name | notes |
+|---|---:|---|---|
+| kind | 0, 1, 3 | SINGLE, PART, CONTROL | transport.md §2 |
+| kind | 2 | RELAY | store-and-forward envelope with ttl and hops (transport.md §8). Was reserved. |
+| control subtype | 0, 1 | NACK, DONE | transport.md §4 |
+| control subtype | 2 | FETCH | request messages by SCRIBE ID (transport.md §8). Was unassigned. |
+| control subtype | 3 | HAVE | list or Bloom summary of held IDs (transport.md §8). Was unassigned. |
 
 ## Opcode blocks
 
@@ -59,7 +80,22 @@ Assignments live here until a separate registry exists. Private ranges need no e
 
 | id | name | class | owner | semantics |
 |---:|---|---|---|---|
-| 64 | dimensions | ignorable (`XOP`) | SCRIBE editors | Dimension annotations for a 3D model: linear, chain, radius/diameter, angular, leader note, parameter table. Payload and measuring rules in SPEC §13.1. Capability bit 8192. Vectors: `dims_linear`, `dims_all`. |
+| 64 | dimensions | ignorable (`XOP`) | SCRIBE editors | Dimension annotations for a 3D model: linear, chain, radius/diameter, angular, leader note, parameter table. Payload and measuring rules in SPEC §13.1. Capability bit 8192 (advisory). Vectors: `dims_linear`, `dims_all`. |
+
+## REF relations and selector kinds (SPEC §28.3)
+
+| relation | name | | selector kind | name |
+|---:|---|---|---:|---|
+| 0 | reply | | 0 | ops |
+| 1 | quote | | 1 | records |
+| 2 | annotate | | 2 | bbox |
+| 3 | supersede | | 3 | time |
+| 4 | ack | | 4 | cell |
+| 5 | forward | | 5 | rect |
+| 6 | root | | 6 | fields |
+| 7+ | extension (`u` follows, relation = 7 + value) | | 7+ | reserved: kept and shown as unknown |
+
+Message IDs use the domain string `SCRIBE-ID1` and lengths 4, 5, 6, 8 (SPEC §28.2).
 
 ## Record kv indexes
 

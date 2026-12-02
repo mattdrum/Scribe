@@ -265,7 +265,11 @@ class Interpreter:
             elif c.type == "T":
                 self.templates[c.tid] = c
             elif c.type == "D":
-                self.exec_ops(c.ops, self.fresh_state())
+                st0 = self.fresh_state()
+                if getattr(c, "inherit_ctx", False):      # SPEC 28.5: an annotation inherits the parent's map view
+                    st0.update(getattr(self, "_ctx", {}))
+                self.exec_ops(c.ops, st0)
+                self._ctx = {**getattr(self, "_ctx", {}), **{k: st0[k] for k in ("map", "mapopt") if st0.get(k) is not None}}
             elif c.type == "F":
                 t = self.templates.get(c.tid)
                 if t is None:

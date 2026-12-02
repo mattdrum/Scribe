@@ -67,6 +67,7 @@ PAGES = {
         ("spec/registry.md", None),
     ],
     "Transport": [("spec/transport.md", None)],
+    "References-and-Threads": [("spec/scribe-1.0.md", "28. ")],
     "QUILL-HF": [("spec/quill.md", "HF")],
     "QUILL-V": [("spec/quill.md", "V")],
 }
@@ -128,7 +129,7 @@ def _quill_keep(title, prefix):
 
 SEE = {
     "Getting-Started": ["File-Format", "Opcodes", "Mismatch-Policy", "Samples-Gallery"],
-    "File-Format": ["Opcodes", "Records", "Transport", "QUILL-HF"],
+    "File-Format": ["Opcodes", "Records", "Transport", "References-and-Threads", "QUILL-HF"],
     "Opcodes": ["File-Format", "Maps", "Schematics", "Audio", "Animation", "3D"],
     "Records": ["Maps", "File-Format"],
     "Maps": ["Records", "Libraries", "Samples-Gallery"],
@@ -137,10 +138,11 @@ SEE = {
     "Animation": ["3D", "Audio", "Opcodes", "Samples-Gallery"],
     "3D": ["Animation", "Audio", "Opcodes", "Samples-Gallery"],
     "Libraries": ["Opcodes", "Schematics", "Maps"],
-    "Mismatch-Policy": ["File-Format", "Security", "Getting-Started"],
+    "Mismatch-Policy": ["File-Format", "Security", "Getting-Started", "References-and-Threads"],
     "Security": ["Mismatch-Policy", "Registry"],
     "Registry": ["File-Format", "Security"],
-    "Transport": ["File-Format", "QUILL-HF", "QUILL-V"],
+    "Transport": ["File-Format", "References-and-Threads", "QUILL-HF", "QUILL-V"],
+    "References-and-Threads": ["Transport", "File-Format", "Mismatch-Policy", "Samples-Gallery"],
     "QUILL-HF": ["QUILL-V", "Transport", "Security"],
     "QUILL-V": ["QUILL-HF", "Transport"],
 }
@@ -254,6 +256,29 @@ def _page(name, body):
     return head + body.strip() + "\n"
 
 
+def _refs_samples(level="##"):
+    """The samples/refs README as wiki markdown: relative links become raw URLs; its title is dropped."""
+    text = (ROOT / "samples/refs/README.md").read_text()
+    lines = text.splitlines()
+    if lines and lines[0].startswith("# "):
+        lines = lines[1:]
+    text = "\n".join(lines).strip()
+    text = text.replace("](", f"]({RAW}/samples/refs/")
+    text = text.replace(f"]({RAW}/samples/refs/http", "](http")
+    if level != "##":
+        text = text.replace("\n## ", "\n" + level + " ")
+    return text
+
+
+MISMATCH_EXTRA = """\
+### Capability bits: the position decides the class
+
+An unknown capability bit is **ignorable** when it is one of bits 14 to 29 and **must-understand** from bit 30. The first v1 decoders treated every bit they did not know as must-understand, so a sender that set an ignorable bit for a feature added later would be rejected by them under policy `reject`. The class is now readable from the bit's position, and the encoder leaves the *advisory* bits (8192 dimensions, 16384 refs) unset by default. A gateway can remove them from an old file with `set_caps`. See the File-Format page, section 3.1.1.
+
+A reference to a message the receiver does not hold is the same kind of mismatch: the message is drawn on its own, with an "original not received" notice. See [[References-and-Threads]].
+"""
+
+
 def _gallery():
     readme = (ROOT / "samples/gallery/README.md").read_text()
     # point images at raw URLs so the wiki host can fetch them
@@ -266,6 +291,8 @@ def _gallery():
         "Each sample is reproduced from `samples/gallery/build.py`. "
         "QSL cards use K4MBD, Matthew, Chuckey, Tennessee, EM86.\n\n"
         + readme
+        + "\n\n## References, threads and store-and-forward\n\n"
+        + _refs_samples("###").split("\n", 2)[2].lstrip()
     )
     return _page("Samples-Gallery", body)
 
@@ -291,6 +318,7 @@ A receiver that lacks a library, a dictionary, a map layer or a newer grammar st
 - [[3D]]
 - [[Libraries]]
 - [[Transport]]
+- [[References-and-Threads]]
 - [[QUILL-HF]]
 - [[QUILL-V]]
 - [[Mismatch-Policy]]
@@ -313,7 +341,7 @@ The aerial imagery under the hero map and in the gallery maps comes from the rec
 def _sidebar():
     names = [
         "Home", "Getting-Started", "File-Format", "Opcodes", "Records", "Maps",
-        "Schematics", "Audio", "Animation", "3D", "Libraries", "Transport", "QUILL-HF", "QUILL-V",
+        "Schematics", "Audio", "Animation", "3D", "Libraries", "Transport", "References-and-Threads", "QUILL-HF", "QUILL-V",
         "Mismatch-Policy", "Security", "Registry", "Samples-Gallery", "FAQ", "Glossary",
     ]
     return "\n".join(f"[[{n}]]" for n in names) + "\n"
@@ -340,6 +368,9 @@ No. [[QUILL-HF]] and [[QUILL-V]] are a design and a feasibility study. SCRIBE me
 **Can I send music?**
 The audio operators can describe a tune, and the receiver synthesizes it. On an amateur frequency the service rules on music still apply. See [[Security]].
 
+**Can a message answer, mark up or correct an earlier one?**
+Yes, with one optional `p` chunk that names the earlier message by a short hash. A reply that names its parent costs 9 bytes, and a receiver that lacks the parent draws the message on its own and says so. See [[References-and-Threads]].
+
 **Where are the test vectors?**
 `spec/vectors/VECTORS.md` in the repository, regenerated by `spec/vectors/build_vectors.py`. See [[Registry]].
 """)
@@ -360,6 +391,10 @@ def _glossary():
 **Profile.** viewer-minimal, full, mesh, or QR. A claim about what an implementation supports. See [[Getting-Started]].
 
 **PARTS.** The packet transport: one-byte overhead for a message that fits, Reed-Solomon for one that does not. See [[Transport]].
+
+**Message ID.** The first 4 to 8 bytes of a SHA-256 over a message's canonical bytes. Computed by the receiver, never sent for the message itself. See [[References-and-Threads]].
+
+**REF chunk.** The ancillary `p` chunk that names an earlier message and says how: reply, quote, annotate, supersede, ack, forward or root. See [[References-and-Threads]].
 
 **QUILL.** Quiet Universal Instruction Link Layer. A companion weak-signal design. Not built. See [[QUILL-HF]] and [[QUILL-V]].
 
@@ -393,6 +428,10 @@ def main():
             chunks.append(_examples(**EXAMPLES[name]).strip())
         if name == "3D":
             chunks.append(_dims_examples().strip())
+        if name == "References-and-Threads":
+            chunks.append("## Samples\n\n" + _refs_samples("###").split("\n", 2)[2].lstrip())
+        if name == "Mismatch-Policy":
+            chunks.append(MISMATCH_EXTRA.strip())
         if name == "Maps":
             chunks.append((ROOT / "samples/gallery/CREDITS.md").read_text().strip())
         (WIKI / f"{name}.md").write_text(_page(name, "\n\n".join(chunks)))

@@ -1,5 +1,5 @@
-; SCRIBE assembly (459 bytes)
-.scribe {'version': 1, 'caps': 8213, 'libset': 1, 'form': 'file'}  ; caps: text anim 3d dimensions
+; SCRIBE assembly (458 bytes)
+.scribe {'version': 1, 'caps': 21, 'libset': 1, 'form': 'file'}  ; caps: text anim 3d
 .chunk H {'w': 520, 'h': 460, 'bg': 17}
 COLOR 16, 248, 250, 252  ; #f8fafc
 COLOR 17, 71, 85, 105  ; #475569

@@ -1,6 +1,6 @@
 # Transport
 
-Part of the [[Home|SCRIBE 1.0 draft]]. [[File-Format]] [[QUILL-HF]] [[QUILL-V]]
+Part of the [[Home|SCRIBE 1.0 draft]]. [[File-Format]] [[References-and-Threads]] [[QUILL-HF]] [[QUILL-V]]
 
 **Status:** SCRIBE 1.0 draft. The keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119 when capitalised. PARTS is independent of the drawing grammar: it carries any byte string. A SCRIBE message on a packet link is the **stream form** (no file magic).
 
@@ -34,7 +34,7 @@ Port / data-type allocation is needed for each link (Meshtastic `portnum`, MeshC
 
 First byte: `KK VV FFFF`.
 
-* `KK` kind: 0 SINGLE, 1 PART, 2 reserved (ignored), 3 CONTROL.
+* `KK` kind: 0 SINGLE, 1 PART, 2 RELAY (§8; ignored by receivers that predate it), 3 CONTROL.
 * `VV` transport version, **0**. A receiver that sees another version ignores the packet and says so: "PARTS transport version N ... Upgrade recommended."
 * `FFFF` flags, kind dependent. Common to all: bit0 `S` = a 1-byte sender tag follows the first byte (use on group channels that do not authenticate the sender; Meshtastic gives the receiver the sender id already); bit1 `C` = a CRC-8 (poly 0x07, init 0, over all preceding bytes) is the last byte, for links without their own check.
 
@@ -51,7 +51,7 @@ PART flags: bit2 `P` = varint present. Data shard (`idx < k`): the varint, when 
 * `idx`: 0..255. `k`: 1..254 data shards (a message may be at most 254 shards: 55 KB at 225 B). `k = 1` never uses PART: it is a SINGLE.
 * Parity index p >= k. Parity can be generated lazily and in any order.
 
-CONTROL: flags bit0 `S`, bits 3..2 subtype: 0 NACK, 1 DONE.
+CONTROL: flags bit0 `S`, bits 3..2 subtype: 0 NACK, 1 DONE, 2 FETCH and 3 HAVE (§8; ignored by receivers that predate them).
 
 ```
 NACK  byte0 [src] msgid(2) k need [bitmap...]      need = additional distinct shards wanted (1..255)
@@ -115,3 +115,25 @@ The transport cannot know *where on the canvas* a lost chunk would have drawn, s
 * One RS block per message (k <= 254). Larger payloads: split at the application level.
 * No congestion control beyond the pacing guidance above; no ordering across messages; no sender-side retry for a single-packet message (use the link's own ACK, e.g. Meshtastic `want_ack`, or `repeat`).
 * On Meshtastic multi-hop mesh the link layer already retransmits direct messages with `want_ack` up to three times; the figures in `results/SIM_REPORT.md` treat the loss rate as the end-to-end rate the application sees.
+
+## 8. Store-and-forward additions (RELAY, FETCH, HAVE)
+
+These use the kind and the control subtypes that were reserved in the first draft. A receiver that predates them ignores the packet (`wire.parse` returns `Unknown`; the reassembler is untouched), so nothing here changes how SINGLE, PART, NACK or DONE behave. The messages they carry are named by their **SCRIBE ID** (SPEC §28.2), a truncated hash of the content, never by the PARTS `msgid`. Policy (dedupe, hold, eviction, schedules) is in SPEC §28.9; this section is the byte layout.
+
+First bytes are `KK VV FFFF` as in §2 (`VV` = 0), so: RELAY `80` or `81` (with `S`), FETCH `C8` or `C9`, HAVE `CC` or `CD`.
+
+```
+RELAY  K=2  F: bit0 S    byte0 [src] hop inner-packet           overhead: 2 bytes (3 with S)
+         hop = ttl << 4 | hops      (4 bits each; ttl = hops allowed, hops = hops taken so far)
+         inner-packet = a complete SINGLE, PART or CONTROL packet, itself a PARTS packet (no RELAY inside RELAY)
+
+FETCH  K=3, subtype 2    byte0 [src] b [u olen, origin] id[n] x count
+         b = idlen << 6 | O << 5 | (count - 1)         idlen: 0 -> 4 B, 1 -> 5, 2 -> 6, 3 -> 8;  count 1..32;  one length for all ids
+         O = 1: an origin follows (upper-case ASCII callsign, `u olen` + bytes) that scopes all the ids
+
+HAVE   K=3, subtype 3    byte0 [src] b ...
+         list   b = 0<<6 | idlen << 4 | (n-1)          id[n] x count         n = 1..16
+         Bloom  b = 1<<6 | (k-1) << 3 | seed           m  bits[m]            k = 1..8, seed 0..7, m = 1..255
+```
+
+An envelope whose inner packet does not parse, or that holds another RELAY, is `Unknown`. The envelope is not part of any ID, so a relay changes `hops` without changing the message. The Bloom filter's bit positions use only the first four bytes of an ID: `x = u32be(id[0:4]) xor (seed * 0x11111111)`, position *i* = `fmix32((x + i * 0x9E3779B9) mod 2^32) mod (8m)`, with `fmix32` the Murmur3 finalizer (`h ^= h>>16; h *= 0x85EBCA6B; h ^= h>>13; h *= 0xC2B2AE35; h ^= h>>16`, mod 2^32); bit *p* is byte `p>>3`, bit `p & 7`. Sizes with a sender tag: FETCH of one 4-byte ID 7 bytes, HAVE with 16 IDs 67 bytes, HAVE with a 48-byte Bloom 52 bytes. Text links wrap them in ASCII85 as any other packet; a 48-byte Bloom HAVE (52 bytes) fits the 53-byte APRS MTU, but not inside a RELAY envelope with a sender tag; use a 32-byte filter or the list form there.

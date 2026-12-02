@@ -138,6 +138,7 @@ stream form (3-byte header)
 | `r` 0x72 | ops (0xA0-0xBF) | typed data records (§12). Ancillary |
 | `x` 0x78 | `u ext_id`, bytes | registered extension chunk, ignorable |
 | `q` 0x71 | `u index (1-based), u total, u2 set id` | QR-sequence part marker (§17). Ancillary: decoders that do not know it skip it |
+| `p` 0x70 | list of REF entries (§28.3) | reference to earlier messages: reply, quote, annotate, correct, acknowledge, forward. Ancillary: decoders that do not know it skip it |
 
 **Chunk class by letter case** (as in PNG): an UPPER-case type changes what is drawn and is
 *must-understand*; a lower-case type is *ancillary* and may be skipped. A chunk with a bad
@@ -167,8 +168,10 @@ list costs 4 bytes per library (all 9 libraries of set 2026.1: 40 bytes of heade
 | 1024 | signatures (SIG/HASH) | ignorable |
 | 2048 | must-understand extensions present (X chunks, XOPM) | must-understand |
 | 4096 | schematics (SCHEM, §16) | ignorable (draws a labelled placeholder box, §16) |
-| 8192 | dimensions (XOP 64, §13.1) | ignorable (the model is drawn without its dimension lines; the notice says so) |
-| other | not defined in core v1 | must-understand |
+| 8192 | dimensions (XOP 64, §13.1) | ignorable, **advisory** (the model is drawn without its dimension lines; the notice says so) |
+| 16384 | refs (`p` chunk, §28) | ignorable, **advisory** (the message is drawn on its own; the reference is not followed) |
+| 2^14 … 2^29 | not yet assigned | ignorable by position (§3.1.1) |
+| 2^30 and up | not defined in core v1 | must-understand (§3.1.1) |
 
 **Decoder behaviour (normative):**
 
@@ -176,8 +179,8 @@ list costs 4 bytes per library (all 9 libraries of set 2026.1: 40 bytes of heade
 |---|---|
 | version byte **newer** than this decoder | **never reject**. Render known ops; skip later ops by length (`code  u len  body`, required of every opcode added after v1); notice *Core version N (this decoder: 1). Some content may be missing. Upgrade recommended.* Unknown cap bits and unknown chunks on a newer stream are treated as best-effort. |
 | version byte older than this decoder | render (v1 is a subset); notice the version if it is unexpected |
-| caps bit set that the decoder lacks, must-understand class (or an unknown bit), **same** core version | **reject** with reason ("needs capability '3d'") |
-| caps bit set that the decoder lacks, ignorable class | skip that content, note it |
+| caps bit set that the decoder lacks, must-understand class (a bit below 2^14 marked so in the table, or any bit at 2^30 or above), **same** core version | **reject** with reason ("needs capability '3d'") |
+| caps bit set that the decoder lacks, ignorable class (a bit marked so in the table, or any unassigned bit from 2^14 to 2^29, §3.1.1) | skip that content, note it, **never reject** |
 | unknown UPPER-case chunk type / X chunk with an unknown ext id, same core version | **reject** with reason |
 | unknown lower-case chunk / x chunk | skip silently |
 | `XOPM` op with an unknown ext id, same core version | **reject** with reason |
@@ -187,6 +190,50 @@ list costs 4 bytes per library (all 9 libraries of set 2026.1: 40 bytes of heade
 | bad CRC | skip that chunk, render the rest (radio loss is normal) |
 | library missing, version differs, or hash differs | **never reject**. Render with the local copy; notice *Library mismatch: NAME vX required, vY installed. Upgrade recommended.* Unknown symbol ids draw a placeholder box. |
 | chunk compressed with a zstd dictionary the receiver lacks | skip that chunk, list it as undecodable, render the rest, same mismatch notice |
+
+#### 3.1.1 Capability classes (the position of a bit decides)
+
+*Problem this rule fixes.* The first v1 decoders treated every cap bit they did not know as
+must-understand. A sender that set an *ignorable* bit for a feature added later (8192 for
+dimensions, §13.1) was therefore rejected by those decoders under policy `reject`, although
+every v1 decoder already skips the content by length. The class of a bit has to be readable by
+a decoder that has never heard of it, so the class is now fixed by the bit's **position**.
+
+| bit index (value) | class | decoder that does not know the bit |
+|---|---|---|
+| 0 to 13 (1 to 8192) | assigned, class in the table above | as in the table |
+| **14 to 29 (16384 to 2^29)** | **ignorable** | renders, never rejects, notes it: *This message uses optional capability bits 0x… that this receiver does not know. That content is skipped. Upgrade recommended.* |
+| 30 to 62 (2^30 and up) | must-understand | rejects under `reject` (best-effort renders and shows the INCOMPLETE badge) |
+| 63 and up | reserved, must-understand | as above |
+
+Rules for registering a bit: a feature whose content a v1 decoder can skip by length (an
+`XOP`, a lower-case chunk, a skippable opcode) takes the next free bit in 14 to 29. A feature
+that changes what the rest of the stream means takes a bit at 30 or above (or a bit below 14
+only if one is still free; none is). Bits are never reused.
+
+**Advisory bits.** Bits 8192 and 16384 describe content that announces itself (`XOP` id 64,
+chunk type `p`). They add nothing a receiver needs in order to render, so an encoder
+**SHOULD NOT set them**: the reference encoder omits them by default
+(`compute_caps`; `doc.advisory_caps = True` sets them). A receiver that knows the content
+renders it whether or not the bit is set. A sender sets an advisory bit only when it knows its
+receivers follow this section and it wants them to *name* what they skip.
+
+**What this means for decoders that already exist.**
+
+| decoder | stream **without** advisory bits (new encoder default) | stream **with** bit 8192 or 16384 |
+|---|---|---|
+| built before this rule, unknown bit = must-understand | renders, as before (the `XOP` and the `p` chunk are skipped by length) | **rejects** under `reject`; renders under `best-effort` with its unsupported-capability notice |
+| built to this section | renders; a receiver that knows `p` or XOP 64 follows them | renders; notes the bit if it does not know it |
+
+A rule cannot change a decoder that is already deployed. The fix for that population is on
+the sending side: new encoders omit the advisory bits, and a **gateway** that forwards a file
+to an older receiver rewrites only the `caps` field with `set_caps(data, remove=ADVISORY_CAPS)`.
+The `caps` field is not covered by chunk CRCs, and is not part of the message ID (§28.2). It
+**is** covered by a signature over the stream prefix, so a gateway cannot strip bits from a
+signed stream. Sign a stream only after deciding its `caps`. The reference decoder takes
+`caps_rule="classed"` (this section, the default) or `caps_rule="legacy"` (the old behaviour,
+kept so that tests can show what an old receiver does). `samples/gallery/model_*` were
+re-issued without bit 8192 for this reason; each file is one byte shorter.
 
 A viewer may offer a *best-effort* mode instead of rejecting unknown **extensions** (XOPM,
 unknown critical chunks, missing must-understand caps on a v1 stream): it renders what it
@@ -601,8 +648,9 @@ dimension line cannot disagree with the drawing and an item typically costs 7 to
 
 **Carriage.** Annotations are one `XOP` with extension id **64**: `XOP 64, len, items`. An `XOP`
 with an unknown id is skipped by its length in every v1 decoder (§3.1), so the model always
-renders. The encoder also sets **capability bit 8192** (`dimensions`, *ignorable*) so that a
-receiver that does know the bit can say plainly what it left out. Binding: the items annotate the
+renders. Capability bit 8192 (`dimensions`, *ignorable*, **advisory**, §3.1.1) is available so that a
+receiver that does know the bit can say plainly what it left out; the encoder leaves it unset
+unless asked. Binding: the items annotate the
 **most recent `M3_DRAW` in the same OBJ context** and are drawn straight after it with that draw's
 camera, scale and rotation (including an animated rotation), so the dimension lines turn with the
 model. Put the `XOP` immediately after its `M3_DRAW`, inside the same `OBJ`/`PUSH` block. A later
@@ -611,11 +659,14 @@ with no preceding `M3_DRAW`, or one whose draw is hidden, draws nothing. Items a
 the current `STROKE` paint (lines, arrowheads), `TCOLOR` paint (text) and alpha, in the current
 transform and clip; text uses the built-in stroke font and the symbols `°` `±` `⌀` `Ω` `λ`.
 
-**Older receivers.** A receiver that predates this addendum knows no bit 8192 and no id 64.
-It skips the `XOP`. On a same-version stream it treats the unknown cap bit as must-understand
-(§3.1) and rejects under policy `reject`; under `best-effort`, or after clearing the bit with an
-explicit `caps` override, it renders the whole picture without dimensions and shows its usual
-unsupported-capability notice. A receiver that knows the bit but chooses not to implement the
+**Older receivers.** A receiver that predates this addendum knows no id 64 and skips the
+`XOP`, so the model always renders. The encoder **does not set capability bit 8192 by default**
+(§3.1.1): a receiver built before the capability-class rule treats an unknown bit as
+must-understand and would reject a stream that carries it under policy `reject`. Under
+`best-effort` it renders the whole picture without dimensions and shows its unsupported-capability
+notice. A sender that wants receivers to name what they skip sets the bit on purpose
+(`doc.advisory_caps`); a gateway removes it with `set_caps` (§3.1.1). A receiver that knows the
+bit but chooses not to implement the
 renderer (`doc.unsupported & 8192`) MUST skip the items and overlay the notice
 *This receiver does not support dimensions content: it is skipped or drawn as a placeholder.
 Upgrade recommended.* The picture is complete either way; only the dimensions are missing.
@@ -704,7 +755,7 @@ bit 7 set means the value is a `str` (overriding the number). Otherwise the valu
 
 **Size.** A SETUP is 3 bytes (4 with a frequency). The gallery Yagi carries eight measured dimensions
 (three element lengths, three spacings, the boom, the element diameter), a leader note and an
-8-row parameter table in 147 bytes of payload; the whole file is 536 bytes.
+8-row parameter table in 147 bytes of payload; the whole file is 535 bytes.
 
 ## 14. Conformance
 

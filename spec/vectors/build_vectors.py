@@ -19,7 +19,7 @@ from scribe import records as RC  # noqa: E402
 from scribe.asm import assemble, disassemble  # noqa: E402
 from scribe.builder import Builder  # noqa: E402
 from scribe.format import (  # noqa: E402
-    Chunk, as_stream, decode, encode, frame_chunk,
+    Chunk, Doc, as_stream, decode, encode, frame_chunk,
 )
 from scribe.maps import MapBuilder  # noqa: E402
 from scribe.schematic import schem_op  # noqa: E402
@@ -150,6 +150,60 @@ def _dims_all():
     return b.build()
 
 
+def _ref_parent():
+    return encode(_rect(), file=False)
+
+
+def _ref_reply():
+    from scribe import refs as RF
+    return _file(RF.with_refs(_text(), [RF.make_ref(_ref_parent(), "reply", 4)]))
+
+
+def _ref_annotate():
+    from scribe import refs as RF
+    sel = RF.sel_bbox(36.19, -82.71, 36.2, -82.69)
+    b = Builder(32, 24)
+    b.circle(12, 10, 6, stroke="red", fill=None, width=2)
+    return _file(RF.with_refs(b.build(), [RF.make_ref(_ref_parent(), "annotate", 6, origin="K4MBD", target=sel)]))
+
+
+def _ref_supersede():
+    from scribe import refs as RF
+    d = Doc()
+    t = Builder(20, 20)
+    tp = t.template(3)
+    tp.field(0, 10, 0)
+    d.append(t.fields_chunk(3, ["17"]))
+    return _file(RF.with_refs(d, [RF.make_ref(_ref_parent(), "supersede", 4, target=RF.sel_fields(3, 1))]))
+
+
+def _ref_multi():
+    from scribe import refs as RF
+    p = _ref_parent()
+    return _file(RF.with_refs(_text(), [
+        RF.Ref("reply", RF.message_id(p, 4), origin=RF.callsign_hash("K4MBD")),
+        RF.Ref("root", RF.message_id(p, 8), same_origin=True),
+        RF.Ref(9, bytes(range(5)), target=RF.sel_ops(2, 3))]))
+
+
+def _ref_ack():
+    from scribe import refs as RF
+    return encode(RF.with_refs(Doc(), [RF.make_ref(_ref_parent(), "ack", 4)]), file=False)
+
+
+def _caps_advisory():
+    d = _text()
+    d.advisory_caps = True
+    d.caps = 1 | 8192 | 16384
+    return _file(d)
+
+
+def _caps_unknown_optional():
+    d = _text()
+    d.caps = 1 | (1 << 20)
+    return _file(d)
+
+
 CASES = []
 
 
@@ -194,6 +248,24 @@ def build():
     add("dims_all", _file(_dims_all()),
         "XOP 64: SETUP in inches, a diameter dimension, an angle, a leader note and a parameter table. "
         "Expected labels: `\u2300 0.8 in`, `45\u00b0`, `end`.")
+    from scribe import refs as RF
+    par = _ref_parent()
+    pid = RF.message_id(par, 8).hex()
+    add("id_kat", par,
+        "Message-ID known answer (SPEC 28.2). Stream form of the `rect` message. Canonical form (caps and CRCs removed): `"
+        + RF.canonical(par).hex() + "`. SHA-256(`SCRIBE-ID1` + canonical) truncated: id8 = `" + pid + "`, id4 = `" + pid[:8] + "`. "
+        "The same ID results from the file form, from a stream with another `caps` value, and from a stream without CRCs.")
+    add("ref_reply", _ref_reply(), "REF chunk `p`, relation reply, 4-byte parent id `" + pid[:8] + "`, no origin. The chunk is 9 bytes with its frame: "
+        "`70 05 00 <id4> <crc16>`. Decoders that do not know `p` skip it (it is lower case).")
+    add("ref_annotate", _ref_annotate(), "Annotation: relation 2, 6-byte id `" + pid[:12] + "`, origin `K4MBD`, and a geo bbox selector (kind 2, unit 1e-4 deg). "
+        "The overlay inherits the parent's MAPVIEW; it is drawn here without one, so a receiver that holds the parent is needed to place it.")
+    add("ref_supersede_fields", _ref_supersede(), "Correction of one template field: relation 3, selector `fields[3:4]`. The F chunk carries only the replacement value `17`.")
+    add("ref_multi", _ref_multi(), "Three entries: a reply with a 16-bit origin hash (`K4MBD` = 0x" + format(RF.callsign_hash("K4MBD"), "04x")
+        + "), a thread root with an 8-byte id that inherits the origin, and an unknown relation 9 with an ops selector that a receiver shows as `rel9`.")
+    add("ref_ack", _ref_ack(), "An acknowledgement and nothing else: header (3 bytes) plus one 9-byte REF chunk = 12 bytes on air. Stream form, no file magic.", roundtrip=True)
+    add("caps_advisory", _caps_advisory(), "Capability bits 8192 (dimensions) and 16384 (refs) set on purpose (`advisory_caps`). A receiver that follows SPEC 3.1.1 accepts it; "
+        "the default encoder leaves both out. `scribe.format.set_caps` removes them.")
+    add("caps_unknown_optional", _caps_unknown_optional(), "Capability bit 20 (not assigned). Under SPEC 3.1.1 it is in the ignorable class: the decoder renders and notes it, even under policy reject.")
     return CASES
 
 

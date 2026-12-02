@@ -160,8 +160,8 @@
     "name": "dims_linear",
     "note": "XOP 64 dimension annotations (capability bit 8192): a SETUP with the design frequency, a linear dimension with an offset and a symmetric tolerance, a baseline chain with an overall dimension, and a length in wavelengths. Expected labels: `200 +-2 mm` (U+00B1), `20 mm`, `30 mm`, `50 mm` (overall), `0.097 \u03bb`.",
     "roundtrip": true,
-    "hex": "89534352420d0a1a019040014803785a02290a445b00c301010202020cc701000090030000020c000000000064c4020100000000000080020000c60080040000c802785a04000e4027200000e8ec08b1c7010000900300003b040262c70100000878283c81c7010000900300000305031700",
-    "asm": "; SCRIBE assembly (114 bytes)\n.scribe {'version': 1, 'caps': 8208, 'libset': 1, 'form': 'file'}  ; caps: 3d dimensions\n.chunk H {'w': 120, 'h': 90, 'bg': 2}\n.chunk D {'pass_': 0}\nM3_WIRE 1, 1, 2, [[(-100, 0, 0), (100, 0, 0)], [(0, 0, 0), (0, 0, 50)]]\nM3_PLACE 2, 1, 0, 0, 0, 0, 0, 0, 256, 0, 0\nM3_CAMERA 0, 256, 0, 0\nM3_DRAW 2, (60, 45), 4, 0\nXOP 64, hex'200000e8ec08b1c7010000900300003b040262c70100000878283c81c701000090030000030503'  ; dims: SETUP; LIN (-100, 0, 0)->(100, 0, 0) off ('z', -30); CHAIN z x2 +overall; LIN (-100, 0, 0)->(100, 0, 0)\n",
+    "hex": "89534352420d0a1a0110014803785a02290a445b00c301010202020cc701000090030000020c000000000064c4020100000000000080020000c60080040000c802785a04000e4027200000e8ec08b1c7010000900300003b040262c70100000878283c81c7010000900300000305031700",
+    "asm": "; SCRIBE assembly (113 bytes)\n.scribe {'version': 1, 'caps': 16, 'libset': 1, 'form': 'file'}  ; caps: 3d\n.chunk H {'w': 120, 'h': 90, 'bg': 2}\n.chunk D {'pass_': 0}\nM3_WIRE 1, 1, 2, [[(-100, 0, 0), (100, 0, 0)], [(0, 0, 0), (0, 0, 50)]]\nM3_PLACE 2, 1, 0, 0, 0, 0, 0, 0, 256, 0, 0\nM3_CAMERA 0, 256, 0, 0\nM3_DRAW 2, (60, 45), 4, 0\nXOP 64, hex'200000e8ec08b1c7010000900300003b040262c70100000878283c81c701000090030000030503'  ; dims: SETUP; LIN (-100, 0, 0)->(100, 0, 0) off ('z', -30); CHAIN z x2 +overall; LIN (-100, 0, 0)->(100, 0, 0)\n",
     "warnings": [],
     "chunks": [
       "H",
@@ -172,9 +172,109 @@
     "name": "dims_all",
     "note": "XOP 64: SETUP in inches, a diameter dimension, an angle, a leader note and a parameter table. Expected labels: `\u2300 0.8 in`, `45\u00b0`, `end`.",
     "roundtrip": true,
-    "hex": "89534352420d0a1a019040014803785a02290a447000c301010202020cc701000090030000020c000000000064c4020100000000000080020000c60080040000c802785a04000e403c001801330000320a20040000316400004600461e05c8010000141306656e64160b38f334f8c002020401e8ec080264080000073b25f20a3230206d6d14b6",
-    "asm": "; SCRIBE assembly (135 bytes)\n.scribe {'version': 1, 'caps': 8208, 'libset': 1, 'form': 'file'}  ; caps: 3d dimensions\n.chunk H {'w': 120, 'h': 90, 'bg': 2}\n.chunk D {'pass_': 0}\nM3_WIRE 1, 1, 2, [[(-100, 0, 0), (100, 0, 0)], [(0, 0, 0), (0, 0, 50)]]\nM3_PLACE 2, 1, 0, 0, 0, 0, 0, 0, 256, 0, 0\nM3_CAMERA 0, 256, 0, 0\nM3_DRAW 2, (60, 45), 4, 0\nXOP 64, hex'001801330000320a20040000316400004600461e05c8010000141306656e64160b38f334f8c002020401e8ec080264080000073b25f20a3230206d6d'  ; dims: SETUP; DIA r=10; ANG; NOTE; PARAM 4 rows\n",
+    "hex": "89534352420d0a1a0110014803785a02290a447000c301010202020cc701000090030000020c000000000064c4020100000000000080020000c60080040000c802785a04000e403c001801330000320a20040000316400004600461e05c8010000141306656e64160b38f334f8c002020401e8ec080264080000073b25f20a3230206d6d14b6",
+    "asm": "; SCRIBE assembly (134 bytes)\n.scribe {'version': 1, 'caps': 16, 'libset': 1, 'form': 'file'}  ; caps: 3d\n.chunk H {'w': 120, 'h': 90, 'bg': 2}\n.chunk D {'pass_': 0}\nM3_WIRE 1, 1, 2, [[(-100, 0, 0), (100, 0, 0)], [(0, 0, 0), (0, 0, 50)]]\nM3_PLACE 2, 1, 0, 0, 0, 0, 0, 0, 256, 0, 0\nM3_CAMERA 0, 256, 0, 0\nM3_DRAW 2, (60, 45), 4, 0\nXOP 64, hex'001801330000320a20040000316400004600461e05c8010000141306656e64160b38f334f8c002020401e8ec080264080000073b25f20a3230206d6d'  ; dims: SETUP; DIA r=10; ANG; NOTE; PARAM 4 rows\n",
     "warnings": [],
+    "chunks": [
+      "H",
+      "D"
+    ]
+  },
+  {
+    "name": "id_kat",
+    "note": "Message-ID known answer (SPEC 28.2). Stream form of the `rect` message. Canonical form (caps and CRCs removed): `01014803201802440a00100111003402040a08`. SHA-256(`SCRIBE-ID1` + canonical) truncated: id8 = `1e47b3b2b95ee1be`, id4 = `1e47b3b2`. The same ID results from the file form, from a stream with another `caps` value, and from a stream without CRCs.",
+    "roundtrip": true,
+    "hex": "0100014803201802b5cb440a00100111003402040a0817e4",
+    "asm": "; SCRIBE assembly (24 bytes)\n.scribe {'version': 1, 'caps': 0, 'libset': 1}  ; caps: none\n.chunk H {'w': 32, 'h': 24, 'bg': 2}\n.chunk D {'pass_': 0}\nFILL 1\nSTROKE 0\nRECT (1, 2), 10, 8\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "D"
+    ]
+  },
+  {
+    "name": "ref_reply",
+    "note": "REF chunk `p`, relation reply, 4-byte parent id `1e47b3b2`, no origin. The chunk is 9 bytes with its frame: `70 05 00 <id4> <crc16>`. Decoders that do not know `p` skip it (it is lower case).",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a010101480350280268567005001e47b3b2dba9441500140a6008281c4351204351204445204b344d4244c59c",
+    "asm": "; SCRIBE assembly (52 bytes)\n.scribe {'version': 1, 'caps': 1, 'libset': 1, 'form': 'file'}  ; caps: text\n.chunk H {'w': 80, 'h': 40, 'bg': 2}\n.chunk p {'data': hex'001e47b3b2'}  ; REF: reply #1e47b3b2\n.chunk D {'pass_': 0}\nTSIZE 10\nTEXT (4, 20), 'CQ CQ DE K4MBD'\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "p",
+      "D"
+    ]
+  },
+  {
+    "name": "ref_annotate",
+    "note": "Annotation: relation 2, 6-byte id `1e47b3b2b95e`, origin `K4MBD`, and a geo bbox selector (kind 2, unit 1e-4 deg). The overlay inherits the parent's MAPVIEW; it is drawn here without one, so a receiver that holds the parent is needed to place it.",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a010001480320180095897019561e47b3b2b95e054b344d42440b0200d8962cb7fb6464c80177634409001105120436181406b152",
+    "asm": "; SCRIBE assembly (60 bytes)\n.scribe {'version': 1, 'caps': 0, 'libset': 1, 'form': 'file'}  ; caps: none\n.chunk H {'w': 32, 'h': 24, 'bg': 0}\n.chunk p {'data': hex'561e47b3b2b95e054b344d42440b0200d8962cb7fb6464c801'}  ; REF: annotate K4MBD #1e47b3b2b95e [bbox 36.19000,-82.71000 +0.01000,0.02000]\n.chunk D {'pass_': 0}\nSTROKE 5\nWIDTH 4\nCIRCLE (12, 10), 6\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "p",
+      "D"
+    ]
+  },
+  {
+    "name": "ref_supersede_fields",
+    "note": "Correction of one template field: relation 3, selector `fields[3:4]`. The F chunk carries only the replacement value `17`.",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a0103017009621e47b3b2030603012023460703f30201043137c302",
+    "asm": "; SCRIBE assembly (35 bytes)\n.scribe {'version': 1, 'caps': 3, 'libset': 1, 'form': 'file'}  ; caps: text template\n.chunk p {'data': hex'621e47b3b203060301'}  ; REF: supersede #1e47b3b2 [fields[3:4]]\n.chunk F {'tid': 3, 'tcrc': 62210, 'values': ['17']}\n",
+    "warnings": [],
+    "chunks": [
+      "p",
+      "F"
+    ]
+  },
+  {
+    "name": "ref_multi",
+    "note": "Three entries: a reply with a 16-bit origin hash (`K4MBD` = 0x3691), a thread root with an 8-byte id that inherits the origin, and an unknown relation 9 with an ops selector that a receiver shows as `rel9`.",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a01010148035028026856701c041e47b3b2023691d91e47b3b2b95ee1beea0200010203040300020394d6441500140a6008281c4351204351204445204b344d4244c59c",
+    "asm": "; SCRIBE assembly (75 bytes)\n.scribe {'version': 1, 'caps': 1, 'libset': 1, 'form': 'file'}  ; caps: text\n.chunk H {'w': 80, 'h': 40, 'bg': 2}\n.chunk p {'data': hex'041e47b3b2023691d91e47b3b2b95ee1beea02000102030403000203'}  ; REF: reply @3691 #1e47b3b2; root @3691 #1e47b3b2b95ee1be; rel9 #0001020304 [ops[2:5]]\n.chunk D {'pass_': 0}\nTSIZE 10\nTEXT (4, 20), 'CQ CQ DE K4MBD'\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "p",
+      "D"
+    ]
+  },
+  {
+    "name": "ref_ack",
+    "note": "An acknowledgement and nothing else: header (3 bytes) plus one 9-byte REF chunk = 12 bytes on air. Stream form, no file magic.",
+    "roundtrip": true,
+    "hex": "0100017005801e47b3b2f979",
+    "asm": "; SCRIBE assembly (12 bytes)\n.scribe {'version': 1, 'caps': 0, 'libset': 1}  ; caps: none\n.chunk p {'data': hex'801e47b3b2'}  ; REF: ack #1e47b3b2\n",
+    "warnings": [],
+    "chunks": [
+      "p"
+    ]
+  },
+  {
+    "name": "caps_advisory",
+    "note": "Capability bits 8192 (dimensions) and 16384 (refs) set on purpose (`advisory_caps`). A receiver that follows SPEC 3.1.1 accepts it; the default encoder leaves both out. `scribe.format.set_caps` removes them.",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a0181c0010148035028026856441500140a6008281c4351204351204445204b344d4244c59c",
+    "asm": "; SCRIBE assembly (45 bytes)\n.scribe {'version': 1, 'caps': 24577, 'libset': 1, 'form': 'file'}  ; caps: text dimensions refs\n.chunk H {'w': 80, 'h': 40, 'bg': 2}\n.chunk D {'pass_': 0}\nTSIZE 10\nTEXT (4, 20), 'CQ CQ DE K4MBD'\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "D"
+    ]
+  },
+  {
+    "name": "caps_unknown_optional",
+    "note": "Capability bit 20 (not assigned). Under SPEC 3.1.1 it is in the ignorable class: the decoder renders and notes it, even under policy reject.",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a018180400148035028026856441500140a6008281c4351204351204445204b344d4244c59c",
+    "asm": "; SCRIBE assembly (45 bytes)\n.scribe {'version': 1, 'caps': 1048577, 'libset': 1, 'form': 'file'}  ; caps: text\n.chunk H {'w': 80, 'h': 40, 'bg': 2}\n.chunk D {'pass_': 0}\nTSIZE 10\nTEXT (4, 20), 'CQ CQ DE K4MBD'\n",
+    "warnings": [
+      "This message uses optional capability bits 0x100000 that this receiver does not know: that content is skipped. Upgrade recommended."
+    ],
     "chunks": [
       "H",
       "D"

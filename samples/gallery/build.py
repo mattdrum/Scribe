@@ -1474,7 +1474,7 @@ DIM_MODELS = (
 def dims_showcase(img_prefix, heading="##"):
     """Markdown: the dimensioned models, each as a rotating GIF and a drafting-style drawing view, with real byte counts."""
     lines = [f"{heading} Dimensioned models (real designs, real sizes)", "",
-             "Each model carries its dimensions in the file (`XOP 64`, capability bit 8192, spec section 13.1). The receiver",
+             "Each model carries its dimensions in the file (`XOP 64`, capability bit 8192 is advisory and not set by default, spec section 13.1 and 3.1.1). The receiver",
              "measures the geometry and draws the dimension lines, so the numbers cannot disagree with the picture. The GIF turns the",
              "model with its dimensions; the drawing view is the same model and the same annotations in an orthographic,",
              "drafting-style sheet (rendered at 2x). Byte counts are the whole `.sbrd` file, dimensions and parameter table included.",

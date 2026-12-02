@@ -64,6 +64,7 @@ def main():
                     help="per-chunk min(raw, plain zstd); survives a dictionary mismatch")
     ap.add_argument("--compress", choices=["none", "robust", "dict"], default=None,
                     help="per-chunk compression: robust = no dictionary, dict = also try zstd+dict")
+    ap.add_argument("--id-len", type=int, choices=[4, 5, 6, 8], default=8, help="id: ID length in bytes")
     a = ap.parse_args()
     a.cmd = {"gpx2vr": "gpx2sbrd", "kml2vr": "kml2sbrd", "vr2gpx": "sbrd2gpx", "vr2kml": "sbrd2kml"}.get(a.cmd, a.cmd)
 
@@ -102,6 +103,24 @@ def main():
         b = assemble(Path(a.inp).read_text())
         Path(a.out).write_bytes(b if a.stream else as_file(b))
         print(f"{len(b)} bytes (stream form)")
+    elif a.cmd == "id":
+        from scribe import refs as RF
+        b = Path(a.inp).read_bytes()
+        m = RF.parse_message(b)
+        print(f"id {RF.message_id(b, a.id_len).hex()}  (id4 {RF.message_id(b, 4).hex()}, id8 {RF.message_id(b, 8).hex()})"
+              f"  originator {m.origin or '-'}")
+        for r in m.refs:
+            print(f"  {r}")
+    elif a.cmd == "thread":
+        # inp: a directory of .sbrd files in arrival order (sorted by name); out: PNG of the thread of the last one
+        from scribe import refs as RF, threadview as TV
+        st, last = RF.Store(), None
+        for i, f in enumerate(sorted(Path(a.inp).glob("*.sbrd"))):
+            last = st.add(f.read_bytes(), arrived=float(i))
+        if last is None:
+            sys.exit("no .sbrd files in " + a.inp)
+        TV.render_thread(st, st.root_of(last)).save(a.out)
+        print(f"thread of {len(st)} messages written to {a.out}")
     elif a.cmd == "info":
         from scribe.format import CAPS, ScribeReject
         b = Path(a.inp).read_bytes()

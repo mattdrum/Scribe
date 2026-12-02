@@ -1,6 +1,6 @@
 # Mismatch Policy
 
-Part of the [[Home|SCRIBE 1.0 draft]]. [[File-Format]] [[Security]] [[Getting-Started]]
+Part of the [[Home|SCRIBE 1.0 draft]]. [[File-Format]] [[Security]] [[Getting-Started]] [[References-and-Threads]]
 
 ## 19. Mismatch algorithm
 
@@ -49,3 +49,9 @@ Until that day, a new feature arrives as one of:
 A must-understand extension sets capability bit 2048. An ignorable one does not. Senders SHOULD prefer an ignorable extension, a library, or a record. A must-understand bit is how a sender says "do not pretend you drew this."
 
 Libraries are append-only inside a version. Removing or renumbering a symbol is a new library version, not a silent edit. The hash changes when the canonical bytes change, and receivers notice.
+
+### Capability bits: the position decides the class
+
+An unknown capability bit is **ignorable** when it is one of bits 14 to 29 and **must-understand** from bit 30. The first v1 decoders treated every bit they did not know as must-understand, so a sender that set an ignorable bit for a feature added later would be rejected by them under policy `reject`. The class is now readable from the bit's position, and the encoder leaves the *advisory* bits (8192 dimensions, 16384 refs) unset by default. A gateway can remove them from an old file with `set_caps`. See the File-Format page, section 3.1.1.
+
+A reference to a message the receiver does not hold is the same kind of mismatch: the message is drawn on its own, with an "original not received" notice. See [[References-and-Threads]].

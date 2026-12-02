@@ -81,9 +81,13 @@ def test_ignorable_ext_and_private_ops_skip():
 
 
 def test_unknown_caps_bit_rejected():
-    d = S.mapsketch().build(); d.caps = 1 << 20
+    # SPEC 3.1.1: bit indexes 14..29 are ignorable, 30 and up are must-understand
+    d = S.mapsketch().build(); d.caps = 1 << 31
     with pytest.raises(ScribeReject, match="unknown capability"):
         decode(encode(d))
+    d.caps = 1 << 20
+    got = decode(encode(d))
+    assert got.caps == 1 << 20 and any("optional capability" in w for w in got.warnings)
 
 
 def test_explicit_libset_and_mismatch():

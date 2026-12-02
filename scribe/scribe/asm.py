@@ -30,7 +30,7 @@ KV_TABLES = {"META": RC.META, "VCARD": RC.VCARD, "QSO": RC.QSO, "GEO": RC.GEOX, 
              "SCHED": RC.SCHED, "DATASET": RC.DATA}
 CHUNK_FIELDS = {"H": ("w", "h", "bg"), "D": ("pass_",), "T": ("tid", "w", "h", "bg"),
                 "F": ("tid", "tcrc", "values"), "G": ("page", "title"), "X": ("ext_id", "data"),
-                "x": ("ext_id", "data")}
+                "x": ("ext_id", "data"), "p": ("data",)}
 
 
 # ------------------------------------------------------------------ disassembler
@@ -116,7 +116,12 @@ def disassemble(b: bytes, header=True) -> str:
             hdr["cmode"] = c.cmode
             if c.cmode == 2:
                 hdr["dict_version"] = c.dict_version
-        out.append(".chunk %s %s" % (c.type, "{" + ", ".join(f"'{k}': {_lit(v)}" for k, v in hdr.items()) + "}"))
+        note = ""
+        if c.type == "p":
+            from . import refs as _refs
+            ents, ok = _refs.decode_entries(c.data)
+            note = "  ; REF: " + "; ".join(str(e) for e in ents) + ("" if ok else " (truncated)")
+        out.append(".chunk %s %s%s" % (c.type, "{" + ", ".join(f"'{k}': {_lit(v)}" for k, v in hdr.items()) + "}", note))
         out += dis_ops(c.ops, "")
     return "\n".join(out) + "\n"
 

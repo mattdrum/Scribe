@@ -1,13 +1,14 @@
 name: SCRIBE viewer
 
+# No path filter. A filter is dropped when a push touches too many files, and
+# this pull request then shows no checks. Push runs for every branch; pull_request
+# runs for every pull request into main, including this one.
 on:
   push:
-    paths:
-      - "app/**"
-      - "samples/gallery/**"
-      - "scribe/**"
-      - ".github/workflows/viewer.yml"
   pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened]
 
 jobs:
   core:
@@ -17,8 +18,19 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python for the pixel comparison
+        run: |
+          sudo apt-get update && sudo apt-get install -y libcairo2 libcairo2-dev pkg-config python3-dev
+          python -m pip install --upgrade pip
+          grep -vi '^pycairo' scribe/requirements.txt | python -m pip install -r /dev/stdin
+          python -m pip install pycairo cairosvg
       - name: Decoder, renderer, and gallery tests
         working-directory: app/core
+        env:
+          SCRIBE_PYTHON: python3
         run: cargo test
       - name: WASM core
         working-directory: app/core
@@ -87,7 +99,10 @@ jobs:
       - name: Android SDK packages
         run: sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "ndk;27.2.12479018"
       - name: NDK location
-        run: echo "ANDROID_NDK_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT}/ndk/27.2.12479018" >> "$GITHUB_ENV"
+        run: |
+          ndk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/ndk/27.2.12479018"
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$ndk" >> "$GITHUB_ENV"
       - name: Android debug APK
         working-directory: app
         run: |
@@ -95,3 +110,8 @@ jobs:
           cargo install tauri-cli --version "^2.1" --locked
           cargo tauri android init --ci
           cargo tauri android build --debug --apk --target aarch64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scribe-viewer-android-debug
+          path: app/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error

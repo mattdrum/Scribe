@@ -3,6 +3,9 @@ name: tests
 on:
   push:
   pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened]
 
 jobs:
   pytest:

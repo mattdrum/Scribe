@@ -32,6 +32,30 @@ fn every_sample_renders_svg() {
     }
 }
 
+/// A Python that can import cairosvg. CI installs that into `python3`. A local
+/// venv is used when it is present. Missing Python skips the comparison instead
+/// of panicking: the golden PNGs are already in the tree.
+fn raster_python() -> Option<String> {
+    let mut cands = Vec::new();
+    if let Ok(p) = std::env::var("SCRIBE_PYTHON") {
+        cands.push(p);
+    }
+    cands.push("/tmp/scribe-venv/bin/python".into());
+    cands.push("python3".into());
+    cands.push("python".into());
+    for c in cands {
+        let ok = Command::new(&c)
+            .args(["-c", "import cairosvg"])
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        if ok {
+            return Some(c);
+        }
+    }
+    None
+}
+
 fn mae(a: &[u8], b: &[u8]) -> f64 {
     // both RGBA
     let n = (a.len().min(b.len()) / 4) as f64;
@@ -47,7 +71,10 @@ fn mae(a: &[u8], b: &[u8]) -> f64 {
 #[test]
 fn pixels_stay_near_the_reference() {
     let (gold, samples) = roots();
-    let py = "/tmp/scribe-venv/bin/python";
+    let Some(py) = raster_python() else {
+        eprintln!("python3 with cairosvg is not installed; skipping the pixel comparison. The committed golden PNGs are unchanged.");
+        return;
+    };
     // tolerance is loose on purpose: SVG rasterisation is not Cairo, and a few
     // map/schematic details are still approximate. A blank or wildly wrong
     // picture fails this. QSL (pure 2D) is held tighter.
@@ -73,7 +100,7 @@ fn pixels_stay_near_the_reference() {
         let svg = dir.join(rel.replace('/', "_") + ".svg");
         let out = dir.join(rel.replace('/', "_") + ".png");
         fs::write(&svg, &view.svg).unwrap();
-        let status = Command::new(py)
+        let status = Command::new(&py)
             .args(["-c", "import cairosvg,sys; cairosvg.svg2png(url=sys.argv[1], write_to=sys.argv[2], output_width=int(sys.argv[3]), output_height=int(sys.argv[4]))"])
             .arg(&svg)
             .arg(&out)

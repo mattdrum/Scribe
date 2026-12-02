@@ -98,18 +98,31 @@ jobs:
         with:
           name: scribe-viewer-web
           path: app/web
-      - uses: android-actions/setup-android@v3
       - name: Android SDK packages
-        run: sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "ndk;27.2.12479018"
-      - name: NDK location
         run: |
-          ndk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/ndk/27.2.12479018"
-          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
-          echo "NDK_HOME=$ndk" >> "$GITHUB_ENV"
+          set -euo pipefail
+          sudo apt-get update && sudo apt-get install -y openjdk-17-jdk
+          export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          sdkm="$(find "$ANDROID_HOME/cmdline-tools" -type f -path '*/bin/sdkmanager' | head -1)"
+          test -n "$sdkm"
+          yes | "$sdkm" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+          "$sdkm" --sdk_root="$ANDROID_HOME" --install \
+            "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "ndk;27.0.12077973"
+          ndk="$ANDROID_HOME/ndk/27.0.12077973"
+          {
+            echo "ANDROID_HOME=$ANDROID_HOME"
+            echo "ANDROID_SDK_ROOT=$ANDROID_HOME"
+            echo "ANDROID_NDK_HOME=$ndk"
+            echo "NDK_HOME=$ndk"
+            echo "JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64"
+          } >> "$GITHUB_ENV"
       - name: Android debug APK
         working-directory: app
         run: |
-          sudo apt-get update && sudo apt-get install -y openjdk-17-jdk
           cargo install tauri-cli --version "^2.1" --locked
           cargo tauri android init --ci
           cargo tauri android build --debug --apk --target aarch64

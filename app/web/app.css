@@ -58,7 +58,11 @@ dd { margin: 0 0 8px; }
 #overlay, #underlay { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
 #underlay svg { display: block; background: white; }
 #stage.editing { cursor: crosshair; }
-#dim-readout { color: var(--amber); font-size: 13px; min-height: 1em; }
+#dim-readout, #lookup-decision, #dict-status, #theme-note { color: var(--amber); font-size: 13px; min-height: 1em; }
+#lookup { width: 100%; margin-bottom: 6px; background: #0c1829; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 7px; }
+#lookup-hits { list-style: none; padding: 0; margin: 0 0 8px; }
+#lookup-hits button, #templates button { width: 100%; text-align: left; margin-bottom: 4px; font-size: 12px; }
+#dict-status { color: var(--muted); }
 @media (max-width: 800px) {
   main { grid-template-columns: 1fr; }
   aside { border-left: 0; border-top: 1px solid var(--line); }

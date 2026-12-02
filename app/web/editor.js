@@ -1,6 +1,8 @@
 // View/Edit for the same SCRIBE document. The drawing is the decoded op list;
 // Save encodes it with the core so an untouched file comes back byte for byte.
 
+import * as dicts from "./dicts.js";
+
 const PALETTE = ["#000000", "#ffffff", "#808080", "#c0c0c0", "#ff0000", "#800000", "#ffff00", "#808000",
   "#00ff00", "#008000", "#00ffff", "#008080", "#0000ff", "#000080", "#ff00ff", "#800080"];
 const TOOLS = [
@@ -48,6 +50,11 @@ export function bind(coreApi) {
   $("reply").onclick = () => spawn(0);
   $("annotate").onclick = () => spawn(2);
   $("share").onclick = () => share();
+  $("lookup").addEventListener("input", onLookup);
+  $("lookup-custom").onclick = () => keepWording();
+  $("dict-update").onclick = () => runUpdate();
+  loadTemplates();
+  dicts.load().catch(() => {});
   window.addEventListener("keydown", onKey);
 }
 
@@ -69,6 +76,7 @@ export function onOpened() {
   paintLayers();
   paintThread();
   paintOverlay();
+  dicts.paint($("viewport").querySelector("svg"), editor.doc).catch(() => {});
 }
 
 export function editing() { return editor.mode === "edit"; }
@@ -552,6 +560,8 @@ export function afterShow() {
       if (r) r.setAttribute("fill", "none");
     }
   }
+  const svg = $("viewport").querySelector("svg");
+  dicts.paint(svg, editor.doc).catch(() => {});
 }
 
 function paintLayers() {
@@ -821,4 +831,117 @@ function account(bytes) {
     rows.push(`${typ} ${i.n - s} B`);
   }
   return rows;
+}
+
+let lookupTimer = 0;
+let lookupGen = 0;
+function onLookup() {
+  clearTimeout(lookupTimer);
+  lookupTimer = setTimeout(async () => {
+    const gen = ++lookupGen;
+    const q = $("lookup").value;
+    const res = await dicts.lookup(q);
+    if (gen !== lookupGen) return;
+    const box = $("lookup-decision");
+    const ul = $("lookup-hits");
+    ul.innerHTML = "";
+    const d = res.decision;
+    if (!d || !d.candidate) { box.textContent = q.trim().length >= 2 ? "No match. Keep my wording leaves the text unchanged." : ""; return; }
+    if (d.action === "replace" && d.candidate.text !== q) {
+      $("lookup").value = d.candidate.text;
+      box.textContent = `Replaced with ${d.candidate.text} (${d.reason}, ${d.saved} bytes shorter).`;
+    } else if (d.action === "suggest") {
+      box.textContent = `Suggestion: ${d.candidate.text} (${d.reason}, score ${d.score.toFixed(2)}). The text is unchanged until you choose it.`;
+    } else {
+      box.textContent = d.reason === "not-shorter" ? "Exact, and not shorter on the air, so the wording stays." : `Kept (${d.reason || "keep"}).`;
+    }
+    for (const hit of res.hits) {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = `${hit.text} · ${hit.kind} ${hit.score.toFixed(2)}`;
+      b.onclick = () => insertHit(hit);
+      li.appendChild(b);
+      ul.appendChild(li);
+    }
+  }, 120);
+}
+
+function ensureDoc() {
+  if (!editor.doc) newDocument();
+}
+
+function addX(ext, bytes) {
+  ensureDoc();
+  touch();
+  editor.doc.chunks.push({ type: "x", ext_id: ext, data: { $hex: dicts.hex(bytes) }, ops: [], cmode: 0 });
+  editor.dirty = true;
+  refresh();
+}
+
+function insertHit(hit) {
+  if (hit.kind === "equip") addX(65, dicts.equipDictBytes(hit.cat, hit.index));
+  else addX(66, dicts.lexiconBytes(hit.kind, hit.index));
+  $("lookup-decision").textContent = `Inserted ${hit.text}.`;
+}
+
+function keepWording() {
+  const text = $("lookup").value.trim();
+  if (!text) return;
+  ensureDoc();
+  touch();
+  ops().push(["TSIZE", 16], ["TCOLOR", editor.stroke || 1], ["TEXT", [24, 40], text]);
+  editor.dirty = true;
+  refresh();
+  $("lookup-decision").textContent = "Kept your wording as text. Nothing was substituted.";
+}
+
+async function runUpdate() {
+  const el = $("dict-status");
+  el.textContent = "Checking the manifest…";
+  try {
+    const r = await dicts.checkUpdates();
+    const lines = [`manifest ${r.manifest}`];
+    if (r.fetched.length) lines.push("fetched " + r.fetched.join(", "));
+    if (r.present.length) lines.push("cached " + r.present.length);
+    if (r.failed.length) lines.push(r.failed.join("; "));
+    el.textContent = lines.join(" · ");
+    dicts.paint($("viewport").querySelector("svg"), editor.doc).catch(() => {});
+  } catch (e) {
+    el.textContent = "Update failed: " + e.message;
+  }
+}
+
+async function loadTemplates() {
+  const box = $("templates");
+  if (!box) return;
+  let catalog = [];
+  try { catalog = await fetch("examples/catalog.json").then((r) => r.json()); } catch (_) { return; }
+  const items = catalog.filter((c) => /template/i.test(c.id) || c.category === "Forms" || c.category === "QSL and templates");
+  for (const item of items) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = item.name;
+    b.onclick = () => insertTemplate(item);
+    box.appendChild(b);
+  }
+}
+
+async function insertTemplate(item) {
+  const bytes = new Uint8Array(await fetch("examples/" + item.file).then((r) => r.arrayBuffer()));
+  const src = api.docOf(bytes);
+  ensureDoc();
+  touch();
+  const templates = (src.chunks || []).filter((c) => c.type === "T");
+  if (templates.length) {
+    for (const t of templates) {
+      if (!editor.doc.chunks.some((c) => c.type === "T" && c.tid === t.tid)) editor.doc.chunks.push(JSON.parse(JSON.stringify(t)));
+      editor.doc.chunks.push({ type: "F", tid: t.tid, tcrc: 0, values: (src.chunks.find((c) => c.type === "F" && c.tid === t.tid) || {}).values || [], ops: [], cmode: 0 });
+    }
+  } else {
+    const draw = (src.chunks || []).find((c) => c.type === "D");
+    editor.doc.chunks.push({ type: "D", pass: 0, ops: JSON.parse(JSON.stringify((draw && draw.ops) || [])), cmode: 0 });
+    editor.layer = editor.doc.chunks.length - 1;
+  }
+  refresh();
 }

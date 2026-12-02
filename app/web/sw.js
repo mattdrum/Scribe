@@ -1,7 +1,7 @@
-const CACHE = "scribe-viewer-v4";
+const CACHE = "scribe-viewer-v5";
 const TILE_CACHE = "scribe-tiles-v1";
 const TILE_HOSTS = ["basemap.nationalmap.gov", "tile.openstreetmap.org", "a.tile.opentopomap.org", "b.tile.opentopomap.org", "c.tile.opentopomap.org"];
-const CORE = ["./", "./index.html", "./app.css", "./app.js", "./editor.js", "./audio.js", "./manifest.webmanifest", "./icon.svg", "./vendor/jsQR.js", "./scribe_core.wasm", "./examples/catalog.json"];
+const CORE = ["./", "./index.html", "./app.css", "./app.js", "./editor.js", "./dicts.js", "./matcher.js", "./audio.js", "./manifest.webmanifest", "./icon.svg", "./vendor/jsQR.js", "./scribe_core.wasm", "./examples/catalog.json", "./dictionaries/manifest.json", "./dictionaries/equipment-dict-v1.json", "./dictionaries/lexicon-v1.json"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {

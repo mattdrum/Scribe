@@ -5,10 +5,13 @@ name: SCRIBE viewer
 # runs for every pull request into main, including this one.
 on:
   push:
+    branches:
+      - "**"
   pull_request:
     branches:
       - main
     types: [opened, synchronize, reopened]
+  workflow_dispatch:
 
 jobs:
   core:

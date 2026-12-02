@@ -162,14 +162,6 @@ only for the equirectangular and Mercator views). A receiver without the layer, 
 lat/lon grid in the layer's place and overlays a notice ("Map layer 'roads' is not available on this receiver ... Upgrade recommended"). The rest of the map is unaffected.
 The byte cost of a contour layer is 4-5 B.
 
-**Raster basemap (MAPVIEW basemap 1).** Imagery and topographic tiles are the receiver's own data, exactly like the DEM. The stream says only "basemap 1"; it
-does not say which service, and the tile bytes are never part of the message. The reference receiver (`scribe/tiles.py`) resamples Web Mercator tiles into
-the equirectangular or Mercator view, supports USGS Topo and USGS Orthoimagery (public domain, credit USGS), OpenStreetMap standard tiles (ODbL) and OpenTopoMap
-(CC-BY-SA), and caches every tile on its own disk. Rules for a receiver that fetches tiles: obey the provider's usage policy, send an identifying User-Agent,
-fetch serially with a pause, never fetch a tile twice, and bound the tiles per picture. A receiver MUST draw the source's attribution on the picture (the
-reference renderer paints it last, so an overlay cannot hide it) and MAY refuse to fetch at all, in which case the labelled placeholders are the mismatch path.
-Sizes quoted for a message count the stream only, never the tiles.
-
 ### 15.11 Declination: true, grid and magnetic north
 
 The receiver computes the **magnetic declination** `D` (positive east) from the World Magnetic Model **WMM2025** (valid 2025.0-2030.0; outside that range it is still evaluated, with a notice) at the map centre and the map date. The map date is the MOPT date (extension b2, days since 2025-01-01), else

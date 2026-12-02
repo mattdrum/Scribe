@@ -536,3 +536,31 @@ def test_sample_files_are_consistent():
             assert len(F.as_stream(raw)) == v["on_air"] and RF.message_id(raw, 8).hex() == v["id"]
     s = data["sar_markup/summary"]
     assert s["annotation"] < s["resend"] / 2 and s["ref_chunk"] <= 15
+
+
+# ---------------------------------------------------------------- command line
+def _sample_dir():
+    from pathlib import Path
+    return Path(__file__).resolve().parents[2] / "samples" / "refs"
+
+
+def test_cli_id_matches_bytes_json(monkeypatch, capsys):
+    import json
+    import sys
+    from scribe.cli import main
+    d = _sample_dir()
+    want = json.loads((d / "bytes.json").read_text())["thread3/msg2"]["id"]
+    monkeypatch.setattr(sys, "argv", ["scribe", "id", str(d / "thread3" / "msg2.sbrd")])
+    main()
+    out = capsys.readouterr().out
+    assert out.startswith("id " + want) and "reply K4MBD #" in out
+
+
+def test_cli_thread_writes_png(monkeypatch, capsys, tmp_path):
+    import sys
+    from PIL import Image
+    from scribe.cli import main
+    out = tmp_path / "t.png"
+    monkeypatch.setattr(sys, "argv", ["scribe", "thread", str(_sample_dir() / "thread3"), str(out)])
+    main()
+    assert "3 messages" in capsys.readouterr().out and Image.open(out).width > 300

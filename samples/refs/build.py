@@ -244,8 +244,8 @@ def orphans(ann, m3, corr):
     fetch2 = wire.encode_fetch(wire.Fetch(tuple(r.id for r in v3.missing[:2]), src=7))
     (out / "fetch_request.hex").write_text(
         "FETCH for the SAR map (4-byte id, origin K4MBD): %s  (%d bytes)\n"
-        "FETCH for msg3's parent and root (src byte 7): %s  (%d bytes)\n" % (fetch.hex(), len(fetch), fetch2.hex(), len(fetch2)))
-    BYTES["orphan/summary"] = dict(fetch_one=len(fetch), fetch_two=len(fetch2), fetch_hex=fetch.hex(),
+        "FETCH for msg3's parent (4-byte id, src byte 7): %s  (%d bytes)\n" % (fetch.hex(), len(fetch), fetch2.hex(), len(fetch2)))
+    BYTES["orphan/summary"] = dict(fetch_one=len(fetch), fetch_with_src=len(fetch2), fetch_hex=fetch.hex(),
                                    missing=[str(r) for r in v.missing])
     a = caption(v.image, ["annotation received without its map: drawn on its own, items listed"], (180, 100, 0))
     b = caption(v3.image, ["reply received without its parent"], (180, 100, 0))

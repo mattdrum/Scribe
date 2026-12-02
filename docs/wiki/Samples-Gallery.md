@@ -21,9 +21,9 @@ field-only messages; the PNG is what a receiver renders once it has cached the m
 
 |  |  |
 |---|---|
-| ![model_tree](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tree/model_tree.gif)<br>**model_tree**: Rotating lathed tree (271 B) | ![model_tower](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower/model_tower.gif)<br>**model_tower**: ROHN 25G tower, 4 x 10 ft, dimensioned (735 B) |
-| ![model_yagi](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_yagi/model_yagi.gif)<br>**model_yagi**: DK7ZB 3-element 2 m Yagi, dimensioned (536 B) | ![model_ground_plane](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/model_ground_plane.gif)<br>**model_ground_plane**: 2 m ground-plane vertical, dimensioned (459 B) |
-| ![model_ground_plane](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/model_ground_plane.gif)<br>**model_ground_plane**: 2 m ground-plane vertical, dimensioned (459 B) | ![model_satellite](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_satellite/model_satellite.gif)<br>**model_satellite**: Satellite body and panels (205 B) |
+| ![model_tree](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tree/model_tree.gif)<br>**model_tree**: Rotating lathed tree (271 B) | ![model_tower](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower/model_tower.gif)<br>**model_tower**: ROHN 25G tower, 4 x 10 ft, dimensioned (734 B) |
+| ![model_yagi](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_yagi/model_yagi.gif)<br>**model_yagi**: DK7ZB 3-element 2 m Yagi, dimensioned (535 B) | ![model_ground_plane](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/model_ground_plane.gif)<br>**model_ground_plane**: 2 m ground-plane vertical, dimensioned (458 B) |
+| ![model_ground_plane](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/model_ground_plane.gif)<br>**model_ground_plane**: 2 m ground-plane vertical, dimensioned (458 B) | ![model_satellite](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_satellite/model_satellite.gif)<br>**model_satellite**: Satellite body and panels (205 B) |
 | ![model_house](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_house/model_house.gif)<br>**model_house**: Simple house (207 B) | ![song_sync](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/song_sync/song_sync.gif)<br>**song_sync**: Original phrase, picture synced to the first note (196 B) |
 | ![anim_progress](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/anim_progress/anim_progress.gif)<br>**anim_progress**: Staged progress marks (249 B) | ![anim_radar](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/anim_radar/anim_radar.gif)<br>**anim_radar**: PPI sweep (163 B) |
 
@@ -46,7 +46,7 @@ produces. The `.mid` files are standard MIDI exports of the same notes.
 
 ## Dimensioned models (real designs, real sizes)
 
-Each model carries its dimensions in the file (`XOP 64`, capability bit 8192, spec section 13.1). The receiver
+Each model carries its dimensions in the file (`XOP 64`, capability bit 8192 is advisory and not set by default, spec section 13.1 and 3.1.1). The receiver
 measures the geometry and draws the dimension lines, so the numbers cannot disagree with the picture. The GIF turns the
 model with its dimensions; the drawing view is the same model and the same annotations in an orthographic,
 drafting-style sheet (rendered at 2x). Byte counts are the whole `.sbrd` file, dimensions and parameter table included.
@@ -54,9 +54,9 @@ Design sources and calculations are in [DIMENSIONS.md](https://raw.githubusercon
 
 | 3D, rotating | Drawing view |
 |---|---|
-| ![model_yagi](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_yagi/model_yagi.gif)<br>**model_yagi**: DK7ZB 3-element 2 m Yagi (6 mm elements, 145 MHz, 50 Ω). 536 B | ![model_yagi_drawing](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_yagi/model_yagi_drawing.png)<br>**model_yagi_drawing**: 597 B |
-| ![model_tower](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower/model_tower.gif)<br>**model_tower**: ROHN 25G tower, four 10 ft sections. 735 B | ![model_tower_drawing](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower/model_tower_drawing.png)<br>**model_tower_drawing**: 814 B |
-| ![model_ground_plane](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/model_ground_plane.gif)<br>**model_ground_plane**: 2 m quarter-wave ground plane, four radials at 45°. 459 B | ![model_ground_plane_drawing](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/model_ground_plane_drawing.png)<br>**model_ground_plane_drawing**: 539 B |
+| ![model_yagi](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_yagi/model_yagi.gif)<br>**model_yagi**: DK7ZB 3-element 2 m Yagi (6 mm elements, 145 MHz, 50 Ω). 535 B | ![model_yagi_drawing](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_yagi/model_yagi_drawing.png)<br>**model_yagi_drawing**: 596 B |
+| ![model_tower](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower/model_tower.gif)<br>**model_tower**: ROHN 25G tower, four 10 ft sections. 734 B | ![model_tower_drawing](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower/model_tower_drawing.png)<br>**model_tower_drawing**: 813 B |
+| ![model_ground_plane](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/model_ground_plane.gif)<br>**model_ground_plane**: 2 m quarter-wave ground plane, four radials at 45°. 458 B | ![model_ground_plane_drawing](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/model_ground_plane_drawing.png)<br>**model_ground_plane_drawing**: 538 B |
 
 ## All samples
 
@@ -105,10 +105,10 @@ does not include audio.
 | ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/map_fieldday/thumb.png) [map_fieldday](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/map_fieldday/map_fieldday.png) | 276 | 448893 | — | — | Field Day site and a declination diagram |
 | ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/map_aeqd/thumb.png) [map_aeqd](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/map_aeqd/map_aeqd.png) | 273 | 104506 | — | — | Azimuthal equidistant centred on EM86 |
 | ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tree/thumb.png) [model_tree](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tree/model_tree.png) | 271 | 17283 | 1570 | [gif](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tree/model_tree.gif), [mp4](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tree/model_tree.mp4) | Rotating lathed tree |
-| ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower/thumb.png) [model_tower](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower/model_tower.png) | 735 | 52279 | 8368 | [gif](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower/model_tower.gif), [mp4](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower/model_tower.mp4), [drawing](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower/model_tower_drawing.png) | ROHN 25G tower, 4 x 10 ft, dimensioned |
-| ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_yagi/thumb.png) [model_yagi](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_yagi/model_yagi.png) | 536 | 54955 | 8186 | [gif](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_yagi/model_yagi.gif), [mp4](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_yagi/model_yagi.mp4), [drawing](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_yagi/model_yagi_drawing.png) | DK7ZB 3-element 2 m Yagi, dimensioned |
-| ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/thumb.png) [model_ground_plane](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/model_ground_plane.png) | 459 | 38997 | 6424 | [gif](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/model_ground_plane.gif), [mp4](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/model_ground_plane.mp4), [drawing](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/model_ground_plane_drawing.png) | 2 m ground-plane vertical, dimensioned |
-| ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/thumb.png) [model_ground_plane](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/model_ground_plane.png) | 459 | 38997 | 6424 | [gif](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/model_ground_plane.gif), [mp4](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/model_ground_plane.mp4), [drawing](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/model_ground_plane_drawing.png) | 2 m ground-plane vertical, dimensioned |
+| ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower/thumb.png) [model_tower](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower/model_tower.png) | 734 | 52279 | 8368 | [gif](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower/model_tower.gif), [mp4](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower/model_tower.mp4), [drawing](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower/model_tower_drawing.png) | ROHN 25G tower, 4 x 10 ft, dimensioned |
+| ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_yagi/thumb.png) [model_yagi](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_yagi/model_yagi.png) | 535 | 54955 | 8186 | [gif](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_yagi/model_yagi.gif), [mp4](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_yagi/model_yagi.mp4), [drawing](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_yagi/model_yagi_drawing.png) | DK7ZB 3-element 2 m Yagi, dimensioned |
+| ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/thumb.png) [model_ground_plane](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/model_ground_plane.png) | 458 | 38997 | 6424 | [gif](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/model_ground_plane.gif), [mp4](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/model_ground_plane.mp4), [drawing](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/model_ground_plane_drawing.png) | 2 m ground-plane vertical, dimensioned |
+| ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/thumb.png) [model_ground_plane](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/model_ground_plane.png) | 458 | 38997 | 6424 | [gif](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/model_ground_plane.gif), [mp4](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/model_ground_plane.mp4), [drawing](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_ground_plane/model_ground_plane_drawing.png) | 2 m ground-plane vertical, dimensioned |
 | ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_satellite/thumb.png) [model_satellite](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_satellite/model_satellite.png) | 205 | 7483 | 1085 | [gif](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_satellite/model_satellite.gif), [mp4](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_satellite/model_satellite.mp4) | Satellite body and panels |
 | ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_house/thumb.png) [model_house](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_house/model_house.png) | 207 | 9186 | 546 | [gif](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_house/model_house.gif), [mp4](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_house/model_house.mp4) | Simple house |
 | ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/audio_cw/thumb.png) [audio_cw](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/audio_cw/audio_cw.png) | 181 | 12737 | 259 | [mp3](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/audio_cw/audio_cw.mp3), [wav](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/audio_cw/audio_cw.wav) | CW identification |
@@ -152,3 +152,62 @@ contributors, SRTM; map style © OpenTopoMap, CC-BY-SA). Neither is used in thes
 Tile usage: the gallery build fetched about 120 tiles once, serially with a pause between requests and an identifying `User-Agent`, and caches
 them locally (`~/.cache/scribe/tiles`, override with `SCRIBE_TILE_CACHE`). Tiles are never committed; only the rendered PNGs are. Set
 `SCRIBE_TILES=offline` to rebuild from the cache without any network use. USGS services are public and unmetered but shared: keep volume low.
+
+
+## References, threads and store-and-forward
+
+A message names an earlier one by a truncated hash of its bytes (4 to 8 bytes, never sent for the message itself) in one ancillary `p` chunk. A reply that names its parent costs **9 bytes**. Older receivers skip the chunk and draw the message on its own.
+
+### 1. A field team marks up a SAR map
+
+![SAR markup](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/refs/sar_markup/sar_markup.png)
+
+K4MBD sends the sector map (278 B). KN4ABC marks it up with a circle, a note with a leader and a new waypoint, and sends **141 bytes**: the REF chunk (15 B, with a callsign origin) and the new `D` chunk, which inherits the parent's map frame. Re-sending the whole map with the additions would be 385 B, so the annotation is **63% smaller (2.7 times)**.
+
+| file | bytes |
+|---|---:|
+| `sar_markup/parent.sbrd` | 278 |
+| `sar_markup/annotation.sbrd` | 141 |
+| `sar_markup/resend_whole_map.sbrd` | 385 |
+
+Also in the directory: `parent.png`, `annotation_overlay.png` (the annotation with its parent present), `annotation_orphan.png` (without it).
+
+### 2. A three-message reply thread
+
+![thread](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/refs/thread3/thread.png)
+
+| message | bytes | REF chunk |
+|---|---:|---|
+| `msg1` (root) | 113 | none |
+| `msg2` reply to msg1 | 118 | 15 B: 4-byte id, callsign origin |
+| `msg3` reply to msg2 | 124 | 17 B: 4-byte id, 16-bit origin hash, plus a thread-root entry that inherits the origin |
+
+`msg3_alone.png` is msg3 when neither parent has arrived.
+
+### 3. A correction supersedes a typo'd net report
+
+![correction](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/refs/correction/correction.png)
+
+The net report (59 B on top of the cached 230 B template) says 71 check-ins; the correct count is 17. The correction is **27 bytes**: a `p` chunk of 13 B (supersede, field selector `fields[3:4]`) and an `F` chunk with one value. Re-sending the whole report would be 59 B, so the correction is 54% smaller, and the receiver shows the corrected report with the original stamped SUPERSEDED. A correction from a different callsign is not honoured: `correction_from_stranger.png` shows it as a reply with the note "correction not from the original sender".
+
+Images: `report_as_first_received.png`, `corrected.png`, `report_superseded.png`, `correction.png`, `correction_from_stranger.png`.
+
+### 4. Orphans: the parent never arrived
+
+![orphans](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/refs/orphan/orphans.png)
+
+Each message is drawn on its own with an amber "ORIGINAL NOT RECEIVED" banner. The node may ask for the parent with a FETCH: `orphan/fetch_request.hex` is a 12-byte FETCH for the SAR map with its originator, and a 7-byte one for a single 4-byte ID with a sender tag.
+
+### 5. Store-and-forward over a lossy multi-hop mesh
+
+![sfsim](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/refs/sfsim/sfsim.png)
+
+36 moving nodes, 2.2 km radio range, 8 hours, 40 messages, TTL 6, per-packet loss 5% to 60%, mean of 8 seeds (`sfsim/results.json`):
+
+| behaviour | delivered | bytes on air | per delivery | duplicate copies per delivery | orphan share |
+|---|---:|---:|---:|---:|---:|
+| flood, no ID | 88.5% | 16.9 MB | 13,331 B | 190.6 | 8.4% |
+| dedupe by ID | 55.5% | 248 kB | 308 B | 2.8 | 45% |
+| dedupe + HAVE/FETCH + cache | **96.7%** | 795 kB | 570 B | 2.5 | **3.5%** |
+
+The bottom-right panel is the delivery fraction against the per-node cache size: 4 KiB holds 45% of the messages, 8 KiB 89%, 16 KiB 97%.

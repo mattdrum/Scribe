@@ -75,12 +75,13 @@ PARAMS = {
     23: ("Wire", "u", 1, "AWG"),
     24: ("Sections", "u", 1, ""),
     25: ("Radials", "u", 1, ""),
+    26: ("Model", "u", 1, ""),             # equipment dictionary code (index << 4 | category), SPEC 29
 }
 PARAM_KEYS = {v[0] + (" " + v[3] if k in (2, 3) else ""): k for k, v in PARAMS.items()}
 KEY_NAMES = {1: "FREQ", 2: "GAIN_DBD", 3: "GAIN_DBI", 4: "FB", 5: "SWR", 6: "FEED_Z", 7: "ELEM_DIA", 8: "MATERIAL",
              9: "BEAM_H", 10: "BEAM_V", 11: "BOOM", 12: "HEIGHT", 13: "POL", 14: "BANDWIDTH", 15: "WEIGHT",
              16: "WIND", 17: "MATCH", 18: "SOURCE", 19: "NOTE", 20: "TAKEOFF", 21: "ELEMENTS", 22: "POWER",
-             23: "AWG", 24: "SECTIONS", 25: "RADIALS"}
+             23: "AWG", 24: "SECTIONS", 25: "RADIALS", 26: "EQUIP"}
 KEY_BY_NAME = {v: k for k, v in KEY_NAMES.items()}
 
 
@@ -405,6 +406,12 @@ def param_text(key, val):
         return label, val
     if typ == "enum":
         return label, scale[val] if val < len(scale) else f"#{val}"
+    if key == 26:                              # equipment dictionary link (equip.py)
+        from . import equip as _E
+        cat, idx = _E.split_code(val)
+        d = _E.load()
+        e = d.entry(cat, idx) if cat in _E.CAT_NAME else None
+        return label, _E.entry_name(_E.CAT_NAME[cat], e) if e else f"unknown model #{idx} (dict v{d.version})"
     if key == 1:
         mhz = val / 1000
         s = f"{mhz:.3f}".rstrip("0")

@@ -1,0 +1,27 @@
+id,name,class,os,cpu_class,ram,interfaces,note,source_url
+0,Windows desktop PC,desktop,Windows,x86-64,,USB;serial;soundcard;Ethernet;WiFi,generic class,
+1,Windows laptop,laptop,Windows,x86-64,,USB;soundcard;Ethernet;WiFi;Bluetooth,generic class,
+2,Windows tablet,tablet,Windows,x86-64,,USB;WiFi;Bluetooth,generic class,
+3,Windows on ARM laptop,laptop,Windows,ARM64,,USB;WiFi;Bluetooth,generic class,
+4,Linux desktop PC,desktop,Linux,x86-64,,USB;serial;soundcard;Ethernet;WiFi,generic class,
+5,Linux laptop,laptop,Linux,x86-64,,USB;soundcard;Ethernet;WiFi;Bluetooth,generic class,
+6,Mac (Apple silicon),desktop/laptop,macOS,ARM64,,USB;soundcard;Ethernet;WiFi;Bluetooth,generic class,
+7,Mac (Intel),desktop/laptop,macOS,x86-64,,USB;soundcard;Ethernet;WiFi;Bluetooth,generic class,
+8,Chromebook,laptop,ChromeOS,,,USB;WiFi;Bluetooth,generic class,
+9,Mini PC (NUC class),mini PC,,x86-64,,USB;Ethernet;WiFi,generic class,
+10,Android phone,phone,Android,ARM64,,USB-OTG;WiFi;Bluetooth;GPS,generic class,
+11,Android tablet,tablet,Android,ARM64,,USB-OTG;WiFi;Bluetooth;GPS,generic class,
+12,iPhone,phone,iOS,ARM64,,WiFi;Bluetooth;GPS,generic class,
+13,iPad,tablet,iPadOS,ARM64,,USB-C;WiFi;Bluetooth,generic class,
+14,Raspberry Pi 5,SBC,Linux,"ARM64 (Cortex-A76, BCM2712)",1;2;4;8;16 GB,USB;Ethernet;WiFi;Bluetooth;GPIO,BCM2712 quad-core 64-bit Cortex-A76 at 2.4 GHz,https://www.raspberrypi.com/products/raspberry-pi-5/
+15,Raspberry Pi 4 Model B,SBC,Linux,"ARM64 (Cortex-A72, BCM2711)",,USB;Ethernet;WiFi;Bluetooth;GPIO,BCM2711 quad-core Cortex-A72 at 1.8 GHz. RAM options not recorded,https://www.raspberrypi.com/products/raspberry-pi-4-model-b/specifications/
+16,Raspberry Pi 3 Model B+,SBC,Linux,"ARM64 (Cortex-A53, BCM2837B0)",1 GB,USB;Ethernet;WiFi;Bluetooth;GPIO,BCM2837B0 quad-core Cortex-A53,https://www.raspberrypi.com/news/raspberry-pi-product-series-explained/
+17,Raspberry Pi Zero 2 W,SBC,Linux,"ARM64 (Cortex-A53, RP3A0)",512 MB,USB;WiFi;Bluetooth;GPIO,RP3A0 SiP: BCM2710A1 quad-core Cortex-A53 at 1 GHz,https://pip-assets.raspberrypi.com/categories/584-raspberry-pi-zero-2-w/documents/RP-008359-DS-1-raspberry-pi-zero-2-w-product-brief.pdf
+18,Raspberry Pi (other model),SBC,Linux,,,USB;GPIO,generic class,
+19,Orange Pi / other ARM SBC,SBC,Linux,ARM64,,USB;Ethernet;GPIO,generic class,
+20,BeagleBone class SBC,SBC,Linux,ARM32,,USB;Ethernet;GPIO,generic class (KiwiSDR 2 is built on a BeagleBone),
+21,x86 single-board computer,SBC,,x86-64,,USB;Ethernet,generic class,
+22,ESP32 microcontroller board,microcontroller,,,,WiFi;Bluetooth;GPIO,generic class (Meshtastic boards use ESP32 or nRF52),
+23,nRF52 microcontroller board,microcontroller,,,,Bluetooth;GPIO,generic class (Meshtastic boards use ESP32 or nRF52),
+24,Arduino class board,microcontroller,,,,GPIO;serial,generic class,
+25,Server / VPS,server,Linux,x86-64,,Ethernet,"generic class (gateways, Pat, Winlink CMS tools)",

@@ -1,0 +1,18 @@
+id,name,kind,face_width_in,section_ft,std_guyed_height_ft,note,source_url
+0,Rohn 25G,guyed lattice tower,11.25,10;7,190,"Equilateral triangle, 11 1/4 in. Standard designs: guyed to 190 ft, bracketed 100 ft, self-supporting 40 ft (2015 catalog)",https://rohnnet.com/wp-content/uploads/2025/09/68bb2b09d3366_Guyed_Towers_25G_26-46.pdf
+1,Rohn 45G,guyed lattice tower,16.75,10;20,300,"Equilateral triangle, 16 3/4 in. 10 ft sections (20 ft solid sections on order). Guyed to 300 ft, bracketed 100 ft, self-supporting 45 ft",https://rohnnet.com/wp-content/uploads/2025/09/68bb2b09e8e23_Guyed_Towers_45G_48-71.pdf
+2,Rohn 55G,guyed lattice tower,17,10,400,"Equilateral triangle, 17 in. Guyed to 400 ft, bracketed 100 ft, self-supporting 60 ft",https://rohnnet.com/wp-content/uploads/2025/09/68bb2b0a2a722_Guyed_Towers_55G_102-122.pdf
+3,Guyed lattice tower (other),guyed lattice tower,,,,generic class,
+4,Self-supporting lattice tower,self-supporting tower,,,,generic class,
+5,Crank-up tower,crank-up tower,,,,generic class,
+6,Tilt-over crank-up tower,tilt-over tower,,,,generic class,
+7,Tilt-over mast / tilt base,tilt-over tower,,,,generic class,
+8,Telescoping push-up mast,push-up mast,,,,generic class,
+9,Fiberglass telescoping pole,push-up mast,,,,generic class (portable / field day),
+10,Guyed steel mast,mast,,,,generic class,
+11,TV mast / chimney mount,mast,,,,generic class,
+12,Roof tripod,roof mount,,,,generic class,
+13,Wall bracket / eave mount,roof mount,,,,generic class,
+14,Monopole,monopole,,,,generic class,
+15,Tree / rope support,other,,,,generic class,
+16,Trailer / mobile mast,mobile mast,,,,"generic class (COW, field day trailer)",

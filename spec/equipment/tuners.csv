@@ -1,0 +1,69 @@
+id,make,model,type,year,note,source_url
+0,Icom,AH-2,Automatic antenna tuner/antenna system,1987,,https://rigpix.com/accessories/icom_ah2.htm
+1,Icom,AH-705,Automatic antenna tuner. 1.8-54 MHz,2021,For IC-705,https://rigpix.com/accessories/icom_ah705.htm
+2,Icom,AT-100,Automatic antenna tuner. 10-160 m + WARC,1980,,https://rigpix.com/accessories/icom_at100.htm
+3,Icom,AT-120,Automatic antenna tuner. 2-24 MHz,1988,For the HF marine bands,https://rigpix.com/accessories/icom_at120.htm
+4,Icom,AT-130E,Automatic antenna tuner. 1.6-30 MHz,1992,For the HF marine bands,https://rigpix.com/accessories/icom_at130e.htm
+5,Icom,AT-140,Automatic antenna tuner. 1.6-30 MHz,2002,,https://rigpix.com/accessories/icom_at140.htm
+6,Icom,AT-141,Automatic antenna tuner,,,https://rigpix.com/accessories/accessories.htm
+7,Icom,AT-150,Automatic antenna tuner. 10-160 m + WARC,1987,,https://rigpix.com/accessories/icom_at150.htm
+8,Icom,AT-160,Automatic antenna tuner. 10-160 m + WARC,1992,,https://rigpix.com/accessories/icom_at160.htm
+9,Icom,AT-180,Automatic antenna tuner. 10-160 m + WARC / 6 m,1995,For the IC-706 series,https://rigpix.com/accessories/icom_icat180.htm
+10,Icom,AT-500,Automatic antenna tuner. 10-160 m + WARC,1980,,https://rigpix.com/accessories/icom_at500.htm
+11,Icom,IC-AH3,Automatic antenna tuner,1989,,https://rigpix.com/accessories/icom_icah3.htm
+12,Icom,IC-AH4,Automatic antenna tuner,,,https://rigpix.com/accessories/icom_icah4.htm
+13,Kenwood,AT-50,Automatic antenna tuner,,For TS-50S,https://rigpix.com/accessories/accessories.htm
+14,Kenwood,AT-120,Antenna tuner,1978,,https://rigpix.com/accessories/kenwood_at120.htm
+15,Kenwood,AT-130,Antenna tuner,1980,,https://rigpix.com/accessories/kenwood_at130.htm
+16,Kenwood,AT-200,Antenna tuner,,,https://rigpix.com/accessories/kenwood_at200.htm
+17,Kenwood,AT-230,Antenna tuner,,,https://rigpix.com/accessories/kenwood_at230.htm
+18,Kenwood,AT-250,Automatic antenna tuner,1983,,https://rigpix.com/accessories/kenwood_at250.htm
+19,Kenwood,AT-300,Automatic antenna tuner,,,https://rigpix.com/accessories/accessories.htm
+20,Kenwood,AT-440,Internal automatic antenna tuner. 10-80 m,,For TS-440S,https://rigpix.com/accessories/accessories.htm
+21,Kenwood,AT-450,Internal automatic antenna tuner,,For TS-450S and TS-690S,https://rigpix.com/accessories/accessories.htm
+22,Kenwood,AT-850,Internal automatic antenna tuner,,For TS-850S,https://rigpix.com/accessories/accessories.htm
+23,Kenwood,AT-930,Internal automatic antenna tuner,,For TS-930S,https://rigpix.com/accessories/accessories.htm
+24,Kenwood,AT-940,"Internal automatic antenna tuner, 10-160 m",1985,For TS-940S,https://rigpix.com/accessories/kenwood_at940.htm
+25,Yaesu,ATU-2,Internal automatic antenna tuner,,,https://rigpix.com/accessories/accessories.htm
+26,Yaesu,FC-10,Compact automatic antenna tuner,,,https://rigpix.com/accessories/accessories.htm
+27,Yaesu,FC-20,Automatic antenna tuner,,,https://rigpix.com/accessories/accessories.htm
+28,Yaesu,FC-30,Automatic antenna tuner,,,https://rigpix.com/accessories/accessories.htm
+29,Yaesu,FC-40,Automatic antenna tuner. 6-160 m,2004,,https://rigpix.com/accessories/yaesu_fc40.htm
+30,Yaesu,FC-80,Snap-on automatic antenna tuner. HF / 6 m,2025,,https://rigpix.com/accessories/accessories.htm
+31,Yaesu,FC-90,"Automatic antenna tuner. 10 W, HF / 6 m. Longwire and 50 ohm compatible",2025,,https://rigpix.com/accessories/accessories.htm
+32,Yaesu,FC-102,"Antenna tuner. 10-160 m, 1.2 KW PEP",,,https://rigpix.com/accessories/accessories.htm
+33,Yaesu,FC-107,Antenna tuner. 10-160 m,1980,,https://rigpix.com/accessories/yaesu_fc107.htm
+34,Yaesu,FC-301,Antenna tuner. 10-160 m,,,https://rigpix.com/accessories/yaesu_fc301.htm
+35,Yaesu,FC-700,Antenna tuner. 10-80 m + WARC,1983,,https://rigpix.com/accessories/yaesu_fc700.htm
+36,Yaesu,FC-707,Antenna tuner. 10-80 m + WARC,1980,,https://rigpix.com/accessories/yaesu_fc707.htm
+37,Yaesu,FC-757AT,Automatic antenna tuner,,,https://rigpix.com/accessories/accessories.htm
+38,Yaesu,FC-800,"Antenna tuner. 10-160 m, 500 W",,,https://rigpix.com/accessories/accessories.htm
+39,Yaesu,FC-901,Remote automatic antenna tuner,,,https://rigpix.com/accessories/accessories.htm
+40,Yaesu,FC-902,"Antenna tuner. 10-160 m + WARC, 500 W",1981,,https://rigpix.com/accessories/yaesu_fc902.htm
+41,Yaesu,FC-1000,Automatic antenna tuner,,,https://rigpix.com/accessories/accessories.htm
+42,Yaesu,FRT-7700,Antenna tuner/preselector,1981,0.15-30 MHz,https://rigpix.com/accessories/yaesu_frt7700.htm
+43,Alinco,EDX-1,Manual antenna tuner,,,https://rigpix.com/accessories/accessories.htm
+44,Alinco,EDX-2,Automatic antenna tuner,,,https://rigpix.com/accessories/accessories.htm
+45,Barker & Williamson,VS300A,Antenna tuner,,10-160 m,https://rigpix.com/accessories/bw_vs300a.htm
+46,Dentron,DTR-3KA,Antenna tuner,1980,,https://rigpix.com/accessories/dentron_dtr3ka.htm
+47,Dentron,Jr. Monitor,Antenna tuner,,,https://rigpix.com/accessories/dentron_jrmonitor.htm
+48,Drake,MN-4,"Matching network (antenna tuner). 10-80 m, 200 W continuous",,Matches a VSWR of at least 5:1,https://rigpix.com/accessories/drake_mn4.htm
+49,Drake,MN-2000,"Matching network (antenna tuner). 10-80 m, 2 KW PEP",,Matches a VSWR of at least 5:1,https://rigpix.com/accessories/drake_mn2000.htm
+50,Elecraft,KXAT2,Internal wide range auto-ATU,,,https://rigpix.com/accessories/accessories.htm
+51,Elecraft,KXAT100,Wide range 100 W auto-ATU that mounts inside KXPA100,,,https://rigpix.com/accessories/accessories.htm
+52,Heathkit,SA-2060-A,Antenna tuner,,,https://rigpix.com/accessories/accessories.htm
+53,LDG Electronics,AT-100 Pro,Automatic antenna tuner,,125 W,https://rigpix.com/accessories/ldg_at100pro.htm
+54,LDG Electronics,AT-100 Pro II,Automatic antenna tuner,,125 W,https://rigpix.com/accessories/ldg_at100proii.htm
+55,LDG Electronics,AT-1000,Automatic antenna tuner,,,https://rigpix.com/accessories/ldg_at1000.htm
+56,LDG Electronics,Z-100,Automatic antenna tuner,,,https://rigpix.com/accessories/ldg_z100.htm
+57,MFJ,MFJ 939,Automatic antenna tuner,2015,"1.8-30 MHz, 200 W",https://rigpix.com/accessories/mfj_939.htm
+58,MFJ,"MFJ 941E ""Versa Tuner II""",Antenna tuner,,"1.8-30 MHz, 300 W",https://rigpix.com/accessories/mfj_941e.htm
+59,MFJ,"MFJ 949E ""Deluxe Versa Tuner II""",Antenna tuner,,"1.8-30 MHz, 300 W",https://rigpix.com/accessories/mfj_949e.htm
+60,Mizuho,KX-1,Antenna tuner,,QRP,https://rigpix.com/accessories/mizuho_kx1.htm
+61,Mizuho,KX-2,Antenna tuner,,QRP,https://rigpix.com/accessories/mizuho_kx2.htm
+62,Mizuho,KX-3,Antenna tuner,,QRP,https://rigpix.com/accessories/mizuho_kx3.htm
+63,Mizuho,KX-QRP,Antenna tuner,2000,QRP,https://rigpix.com/accessories/mizuho_kxqrp.htm
+64,Mizuho,KX-S9,Antenna tuner,2000,QRP,https://rigpix.com/accessories/mizuho_kxs9.htm
+65,Sommerkamp,FC-102,Antenna tuner,,,https://rigpix.com/accessories/sommerkamp_fc102.htm
+66,Ten-Tec,205,Antenna tuner,,,https://rigpix.com/accessories/accessories.htm
+67,Zetagi,HP-1000,Antenna tuner / Transmatch,,26-28 MHz. Max 1 KW (PEP),https://rigpix.com/accessories/zetagi_hp1000.htm

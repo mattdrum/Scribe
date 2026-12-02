@@ -133,7 +133,7 @@ IN16 = 16
 TOWER = dict(sections=4, section=10 * 12 * IN16, face=180, leg_r=10, brace=5, mast_r=18, mast_len=18 * IN16)
 
 
-def tower(view="3d"):
+def tower(view="3d", link=False):
     P = TOWER
     drawing = view == "drawing"
     w, h = (760, 640) if drawing else (560, 640)
@@ -194,8 +194,13 @@ def tower(view="3d"):
     ]
     if drawing:
         det_items[1] = D.lin((-A // 2, slice_h, zf), (A // 2, slice_h, zf), ("z", 130))
-    table = D.params([(24, 4), (12, 1219), (8, 3), ("Weight", "72.7 kg (4 x 40 lb)"), ("Mast", "2.25 in OD x 18 in"),
-                      (18, "ROHN 25G data sheet")],
+    rows = [(24, 4), (12, 1219), (8, 3), ("Weight", "72.7 kg (4 x 40 lb)"), ("Mast", "2.25 in OD x 18 in"),
+            (18, "ROHN 25G data sheet")]
+    if link:        # PARAM 26: the model is a dictionary entry (equipment dictionary, SPEC 29); the receiver names it
+        from scribe import equip as _E
+        _d = _E.load()
+        rows.insert(0, (26, _E.code("tower", _d.find("tower", "Rohn 25G"))))
+    table = D.params(rows,
                      w - 10 if not drawing else 10, 10, title="ROHN 25G, 40 ft", right=not drawing)
     with b.obj(1, (dx_, dy_)):
         if drawing:

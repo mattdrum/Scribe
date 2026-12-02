@@ -318,7 +318,8 @@ PROPS = {"tx": 0, "ty": 1, "rot": 2, "scale": 3, "opacity": 4, "visible": 5,
 CAPS = {"text": (1, True), "template": (2, True), "anim": (4, True), "audio": (8, False),
         "3d": (16, True), "records": (32, False), "geo": (64, True), "raster": (128, True),
         "interactive": (256, False), "pages": (512, True), "crypto": (1024, False), "ext": (2048, True),
-        "schematic": (4096, False), "dimensions": (8192, False), "refs": (16384, False)}
+        "schematic": (4096, False), "dimensions": (8192, False), "refs": (16384, False),
+        "equipment": (32768, False)}
 PROFILE_BITS = {k: v[0] for k, v in CAPS.items()}
 ALL_CAPS = sum(PROFILE_BITS.values())
 # SPEC 3.1.1: capability classes by position, so a bit defined in the future needs no flag day.
@@ -328,7 +329,7 @@ OPTIONAL_CAP_MASK = ((1 << 30) - 1) & ~((1 << 14) - 1)
 # Ignorable bits that are only advisory: the content they announce is skipped by length by every
 # v1 decoder (XOP, ancillary chunks), so a sender leaves them out unless asked (SPEC 3.1.1). A
 # receiver that understands the content renders it whether or not the bit is set.
-ADVISORY_CAPS = 8192 | 16384
+ADVISORY_CAPS = 8192 | 16384 | 32768
 DEFAULT_LIBSET = 1
 
 
@@ -1088,6 +1089,8 @@ def compute_caps(doc, advisory=None) -> int:
             caps |= 2048
         if t == "p":
             caps |= 16384               # REF chunk (refs.py); advisory
+        if t == "x" and getattr(c, "ext_id", None) == 65:
+            caps |= 32768               # equipment dictionary list (equip.py); advisory
         walk(c.ops)
     if advisory is None:
         advisory = getattr(doc, "advisory_caps", False)

@@ -524,3 +524,27 @@ Hex (45 bytes):
 4351204445204b344d4244c59c
 ```
 
+## equipment_list
+
+Equipment dictionary list (SPEC section 29): an ignorable x chunk with ext id 65 after the drawing, three items with a layout box. The chunk is not in caps unless advisory caps are requested. Expected lines: `Icom IC-7300, 100 W, main`, `Yagi-Uda, 3-el, 12 m high`, `LMR-400, 30 m`. A receiver without the extension skips the chunk and draws the picture.
+
+Chunks after decode: H, D, x.
+
+```
+; SCRIBE assembly (66 bytes)
+.scribe {'version': 1, 'caps': 1, 'libset': 1, 'form': 'file'}  ; caps: text
+.chunk H {'w': 120, 'h': 48, 'bg': 2}
+.chunk D {'pass_': 0}
+TSIZE 10
+TEXT (4, 12), 'K4MBD'
+.chunk x {'ext_id': 65, 'data': hex'0101041470180311000204645c00131c02100308781902011cac02'}
+```
+
+Hex (66 bytes):
+
+```
+89534352420d0a1a0101014803783002cdeb440c00140a6008180a4b344d4244
+028a781c410101041470180311000204645c00131c02100308781902011cac02
+4adc
+```
+

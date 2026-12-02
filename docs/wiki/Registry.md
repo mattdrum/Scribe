@@ -13,7 +13,7 @@ The registry is this repository until a separate registry exists. Allocations th
 
 ## 26. Test vectors
 
-`spec/vectors/VECTORS.md` is normative for the bytes it lists. `spec/vectors/build_vectors.py` regenerates it from the reference encoder. A change in those bytes is a change in the grammar and has to be intentional. The vectors cover the file magic, a painted rectangle, a nibble-packed polyline, a text operator, a table, a Maidenhead grid, a dataset and a chart, a CW clip, a skipped CRC failure, a `q` chunk that the core decoder skips, a one-part schematic, a waypoint, dictionary-free compression, an Ed25519 signature over a known demo key, the message-ID known answer (§28.2), the REF chunk in its forms (reply, annotate with a geo selector, correction of a field, several entries, a bare acknowledgement), and capability bits in the advisory and the unassigned-optional class (§3.1.1).
+`spec/vectors/VECTORS.md` is normative for the bytes it lists. `spec/vectors/build_vectors.py` regenerates it from the reference encoder. A change in those bytes is a change in the grammar and has to be intentional. The vectors cover the file magic, a painted rectangle, a nibble-packed polyline, a text operator, a table, a Maidenhead grid, a dataset and a chart, a CW clip, an equipment list (§29; payload vectors in `spec/equipment/VECTORS.md`), a skipped CRC failure, a `q` chunk that the core decoder skips, a one-part schematic, a waypoint, dictionary-free compression, an Ed25519 signature over a known demo key, the message-ID known answer (§28.2), the REF chunk in its forms (reply, annotate with a geo selector, correction of a field, several entries, a bare acknowledgement), and capability bits in the advisory and the unassigned-optional class (§3.1.1).
 
 Assignments live here until a separate registry exists. Private ranges need no entry. See section 24 of the core specification.
 
@@ -51,8 +51,9 @@ Assignments live here until a separate registry exists. Private ranges need no e
 | 4096 | schematic | no |
 | 8192 | dimensions | no (advisory: not set by default) |
 | 16384 | refs | no (advisory: not set by default) |
+| 32768 | equipment | no (advisory: not set by default) |
 
-Class by position (SPEC §3.1.1): bits 0–13 as in this table; **bits 14–29 (16384 to 2^29) are ignorable** even when unassigned: a receiver that does not know one notes it and never rejects. Bits 30–62 are must-understand when unknown. Bit 63 and up are reserved. A feature that a v1 decoder can skip by length takes the next free bit from 14 upward; bits are never reused. *Advisory* bits (8192, 16384) name content that announces itself, and an encoder SHOULD leave them unset.
+Class by position (SPEC §3.1.1): bits 0–13 as in this table; **bits 14–29 (16384 to 2^29) are ignorable** even when unassigned: a receiver that does not know one notes it and never rejects. Bits 30–62 are must-understand when unknown. Bit 63 and up are reserved. A feature that a v1 decoder can skip by length takes the next free bit from 14 upward; bits are never reused. *Advisory* bits (8192, 16384, 32768) name content that announces itself, and an encoder SHOULD leave them unset.
 
 ## Chunk types
 
@@ -96,6 +97,7 @@ Class by position (SPEC §3.1.1): bits 0–13 as in this table; **bits 14–29 (
 | id | name | class | owner | semantics |
 |---:|---|---|---|---|
 | 64 | dimensions | ignorable (`XOP`) | SCRIBE editors | Dimension annotations for a 3D model: linear, chain, radius/diameter, angular, leader note, parameter table. Payload and measuring rules in SPEC §13.1. Capability bit 8192 (advisory). Vectors: `dims_linear`, `dims_all`. |
+| 65 | equipment | ignorable (`x` chunk) | SCRIBE editors | Equipment list: codes into the versioned equipment dictionary (`spec/equipment/`), free text, an inline user table, class-typed attributes. Payload and receiver rules in SPEC §29. Capability bit 32768 (advisory). Vectors: `equipment_list`, `spec/equipment/VECTORS.md`. |
 
 ## REF relations and selector kinds (SPEC §28.3)
 

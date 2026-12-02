@@ -118,6 +118,10 @@ M17, D-STAR slow data, KG-STV, HamDRM/EasyPal, Winlink attachments, even base64 
   * **Selectable precision** per record: about 1.1 m (default, free), 11 cm, 1.1 cm, 1.1 mm for coordinates; elevation and time likewise; a datum code (WGS84, NAD83, NAD27, ETRS89, GDA2020, OSGB36, ED50, JGD2011).
   * **Magnetic declination** computed at the receiver from WMM2025 for the map's place and date; declination diagram; bearings labelled true or magnetic. The sender sends one flag.
   * **Receiver-side layers**: contours, land, coast, roads and so on are referenced by id, never sent. A missing layer gives a grid and a notice.
+* **Equipment dictionary**: a versioned, append-only table of ham gear the receiver already holds (835 rigs, antennas, towers and rotators, computers,
+  software, amplifiers, tuners, feedlines, power, interfaces, accessories, modes; 1,994 entries, sourced, blanks where unverified). A station list is codes plus
+  attributes: a 15-item list is 95 B in a file against 367 B of text. Optional, ignorable, with free-text and inline custom entries
+  and a fuzzy-match helper for editors (`spec/equipment/`, SPEC section 29).
 * **Typed records**: APRS, vCard, ADIF QSOs, schedules, datasets, TLEs, Ed25519 signatures.
 * **Per-chunk compression** (zstd, optionally with a published standard dictionary), an ASCII assembly language (`.scribe-asm`) with an exact round trip, SVG in and out.
 * **QR export and scan-back**: byte mode, smallest version for the ECC level, automatic multi-QR sequence built from the stream's chunks when it will not fit.
@@ -233,6 +237,7 @@ python scribe.py thread ../samples/refs/thread3 thread.png   # render a director
 | path | what |
 |---|---|
 | `scribe/` | the format: package `scribe/scribe/`, CLI `scribe.py`, `SPEC.md`, tests, samples, measurements |
+| `spec/equipment/` | the equipment dictionary: CSV sources, `equipment-dict-v1.json`, compact `.sbeq`, sources, stats, vectors, byte savings |
 | `quill/` | the QUILL design and feasibility study (REPORT.md, simulations, plots) |
 | `LICENSE` | Apache-2.0 |
 

@@ -464,6 +464,36 @@ def lay(s: str):
     return x, strokes
 
 
+def labels(data: bytes):
+    """The text the receiver must draw for each item of an XOP 64 payload, in order: [(kind, text)].
+    This is the conformance surface for viewers: labels are computed, never sent."""
+    out = []
+    setup = Setup()
+    for item in decode_items(data):
+        k = item[0]
+        if k == "SETUP":
+            setup = Setup(item)
+        elif k == "LIN":
+            out.append(("LIN", value_text(_len(_sub(item[2], item[1])), setup, item[4])))
+        elif k == "CHAIN":
+            _, axis, base, _oa, _d, gaps, overall, opts = item
+            out += [("CHAIN", value_text(abs(g), setup, opts)) for g in gaps]
+            if overall and len(gaps) > 1:
+                out.append(("CHAIN", value_text(abs(sum(gaps)), setup, opts)))
+        elif k == "RAD":
+            out.append(("RAD", ("\u2300" if item[1] else "R") + value_text(2 * item[4] if item[1] else item[4], setup, item[6])))
+        elif k == "ANG":
+            _, v, p1, p2, _arc, opts = item
+            a, b = _sub(p1, v), _sub(p2, v)
+            c = max(-1.0, min(1.0, _dot(_unit(a), _unit(b))))
+            out.append(("ANG", value_text(math.degrees(math.acos(c)), setup, opts, "ang")))
+        elif k == "NOTE":
+            out.append(("NOTE", item[4]))
+        elif k == "PARAM":
+            out.append(("PARAM", [param_text(a, b) if isinstance(a, int) else (a, str(b)) for a, b in item[5]]))
+    return out
+
+
 # ------------------------------------------------------------------ drawing (reference renderer)
 def _sub(a, b):
     return (a[0] - b[0], a[1] - b[1], a[2] - b[2])

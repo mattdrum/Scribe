@@ -1,6 +1,6 @@
 # Lexicon
 
-Part of the [[Home|SCRIBE 1.0 draft]]. [[Equipment-Dictionary]] [[Dictionaries]] [[Maps]] [[Mismatch-Policy]] [[Registry]] [[Samples-Gallery]]
+Part of the [[Home|SCRIBE 1.0 draft]]. [[Equipment-Dictionary]] [[Dictionaries]] [[Starter-Pack]] [[Maps]] [[Mismatch-Policy]] [[Registry]] [[Samples-Gallery]]
 
 ## 30. Lexicon text: ham terms, names, park references, greetings (x chunk, ext id 66, capability bit 65536)
 

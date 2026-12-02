@@ -40,6 +40,11 @@
    "dict_id": 6,
    "name": "phrases",
    "file": "phrases"
+  },
+  {
+   "dict_id": 7,
+   "name": "starter",
+   "file": "starter"
   }
  ],
  "signature": {
@@ -177,6 +182,35 @@
      "size": 22016,
      "sha256": "09f9ee3170ded09110c38b63da7a46a481fb5450176a5e5225d10d2d89796ec9",
      "url": "https://raw.githubusercontent.com/mattdrum/Scribe/main/spec/phrases/phrases-v1.json"
+    }
+   ]
+  },
+  {
+   "name": "starter",
+   "dict_ids": [
+    7
+   ],
+   "ext": [
+    67
+   ],
+   "spec": "SPEC section 31",
+   "licence": "CC0 (SCRIBE); fonts and symbols are the receiver's own",
+   "latest": 1,
+   "versions": [
+    {
+     "version": 1,
+     "path": "spec/starter/starter-pack-v1.json",
+     "size": 132321,
+     "sha256": "8639fb6f7fc7ae953076f67252054302b9a108f55c703aeae7295bbf4ebb557b",
+     "url": "https://raw.githubusercontent.com/mattdrum/Scribe/main/spec/starter/starter-pack-v1.json",
+     "companions": [
+      {
+       "path": "spec/starter/starter-pack-v1.sbtp",
+       "size": 17797,
+       "sha256": "d945863311d490ae0ab368ef3e4c2011076b561a211f709f5fa2b3df701901f1",
+       "url": "https://raw.githubusercontent.com/mattdrum/Scribe/main/spec/starter/starter-pack-v1.sbtp"
+      }
+     ]
     }
    ]
   }

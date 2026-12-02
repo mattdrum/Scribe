@@ -134,24 +134,27 @@ def update(base: str = BASE, cache: Path | None = None, keys=(), fetch=http_fetc
     for d in m["dictionaries"]:
         if names and d["name"] not in names:
             continue
-        for v in d["versions"]:
-            dest = cache / d["name"] / f"v{v['version']}" / Path(v["path"]).name
-            if dest.exists() and hashlib.sha256(dest.read_bytes()).hexdigest() == v["sha256"]:
-                rep.present.append((d["name"], v["version"]))
-                continue
-            if offline or rep.offline:
-                continue
-            try:
-                url = v["url"] if base == BASE else base + v["path"]
-                r = fetch(url, {})
-                b = r.body
-                if len(b) != v["size"] or hashlib.sha256(b).hexdigest() != v["sha256"]:
-                    rep.failed.append((d["name"], v["version"], "size or SHA-256 mismatch"))
+        for v0 in d["versions"]:
+            # a version's own file, then any companion files that travel with it (the starter pack's compiled .sbtp)
+            for v in [v0, *({**c, "version": v0["version"]} for c in v0.get("companions", []))]:
+                dest = cache / d["name"] / f"v{v['version']}" / Path(v["path"]).name
+                if dest.exists() and hashlib.sha256(dest.read_bytes()).hexdigest() == v["sha256"]:
+                    if v is v0:
+                        rep.present.append((d["name"], v["version"]))
                     continue
-                _atomic(dest, b)
-                rep.fetched.append((d["name"], v["version"], len(b)))
-            except Exception as e:
-                rep.failed.append((d["name"], v["version"], f"{type(e).__name__}: {e}"))
+                if offline or rep.offline:
+                    continue
+                try:
+                    url = v["url"] if base == BASE else base + v["path"]
+                    r = fetch(url, {})
+                    b = r.body
+                    if len(b) != v["size"] or hashlib.sha256(b).hexdigest() != v["sha256"]:
+                        rep.failed.append((d["name"], v["version"], "size or SHA-256 mismatch"))
+                        continue
+                    _atomic(dest, b)
+                    rep.fetched.append((d["name"], v["version"], len(b)))
+                except Exception as e:
+                    rep.failed.append((d["name"], v["version"], f"{type(e).__name__}: {e}"))
     return rep
 
 

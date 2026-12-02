@@ -47,10 +47,11 @@ REGISTRY = {
     4: Info(4, "forms", "spec/forms/forms-v1.json", (66, 68), "32.6", "Public domain (FEMA, NWS) and cited form layouts"),
     5: Info(5, "weather", "spec/weather/weather-v1.json", (66, 68), "32.7", "Public domain (NOAA/NWS) and WMO code tables"),
     6: Info(6, "phrases", "spec/phrases/phrases-v1.json", (66,), "32.8", "CC0 (SCRIBE) with cited ARRL/Red Cross texts"),
+    7: Info(7, "starter", "spec/starter/starter-pack-v1.json", (67,), "31", "CC0 (SCRIBE); fonts and symbols are the receiver's own"),
 }
 BY_NAME = {i.name: i for i in REGISTRY.values()}
 # The dictionary ids that are files of their own on the manifest (1 and 2 travel as the lexicon file)
-FILES = {"equipment": [0], "lexicon": [1, 2], "places": [3], "forms": [4], "weather": [5], "phrases": [6]}
+FILES = {"equipment": [0], "lexicon": [1, 2], "places": [3], "forms": [4], "weather": [5], "phrases": [6], "starter": [7]}
 
 
 def cache_dir() -> Path:

@@ -127,6 +127,12 @@ M17, D-STAR slow data, KG-STV, HamDRM/EasyPal, Winlink attachments, even base64 
   coded losslessly in an `x` chunk (ext 66). `Matthew Drummond` is 8 bytes of payload, a net check-in 46 B against 60 B.
   The encoder keeps whichever of plain text, lexicon coding and chunk compression is smallest; a shared matcher decides
   when an editor may replace wording and when it only suggests (`spec/lexicon/`, SPEC section 30).
+* **Starter pack**: 26 ready-made QSL templates (classic, minimal, contest, POTA, SOTA, DX/IOTA, satellite, holiday, SWL report, FT8, eyeball; landscape and portrait,
+  one or several QSOs, optional map, QR and equipment list) and 14 independent themes (parchment, modern, dark, high contrast, retro, tactical, nautical, Christmas, winter, mono,
+  print B&W, blueprint, sunset, park): 364 ready combinations, any palette colour overridable. Drop-in blocks (callsign header, banners, frames, QSO table, signal report,
+  map pin and path, station block, POTA/SOTA badge, QR, logo placeholder, icons, chart) for building your own. `templates.fill('pota-l', theme='nautical', ...)` gives a plain
+  message any receiver draws (about 970 B); with the pack at the receiver, `fill_ref` sends the template and theme ids plus the slot values (about 240 B; 1 byte for a theme).
+  Optional and ignorable (`x` chunk ext 67, SPEC section 31). [Contact sheet](samples/starter/contact_sheet.png) and [template x theme matrix](samples/starter/matrix_landscape.png) (`spec/starter/`, `samples/starter/`).
 * **Dictionaries and form records**: one registry of independent, versioned dictionaries (equipment, terms, names,
   places, forms, weather, phrase book), a signed-or-not manifest with SHA-256 and raw URLs for every version, and a
   reference update client (conditional fetch, checksum, offline cache, all versions kept). Places: 9,343 airports
@@ -307,6 +313,8 @@ python3 -m http.server 4173 -d ../web
 | `samples/gallery/` | the example gallery (source). The viewer bundles a copy for offline use |
 | `app/` | the viewer: Rust/WASM core, web PWA, Tauri 2 shells |
 | `spec/equipment/` | the equipment dictionary: CSV sources, `equipment-dict-v1.json`, compact `.sbeq`, sources, stats, vectors, byte savings |
+| `spec/starter/` | the starter pack: manifest `starter-pack-v1.json` (editor palette), compiled `.sbtp`, byte costs, vectors |
+| `samples/starter/` | starter-pack previews: every template, theme and block (`.sbrd` + `.png`), contact sheet, template x theme matrix |
 | `spec/lexicon/` | lexicon tables: terms, names, holidays, sources, stats, byte savings, the POTA decision |
 | `spec/dictionaries/` | the dictionary manifest (every version: size, SHA-256, raw URL), update protocol, byte savings |
 | `spec/places/` | places dictionary: airports, US counties (FIPS), NWS zones, ISO 3166 countries and subdivisions, with sources |

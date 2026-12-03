@@ -36,6 +36,9 @@ viewer/editor app (Android APK, desktop, web). See `ROADMAP.md` for what is stab
 - A REF'd message (reply, correction) is shown on its own, without threading.
 - Desktop builds are produced by CI but not yet uploaded as artifacts or release assets
   (`.github/workflows/viewer.yml` needs an upload step or tauri-action's `releaseId` on a tag).
+- Both renderers still paint a basemap credit line on rendered maps. Under ADR 0012 credits move to an
+  About / Licenses screen (and the viewer's chrome for OSM/OpenTopoMap tiles); that is a code change
+  after this PR.
 - Resource-limit gaps (ADR 0009): input length is not capped by the decoders, limits count operations
   rather than seconds (the Python renderer takes about 8 s at its step limit), and embedded raster
   images are bounded only by Pillow or the webview.

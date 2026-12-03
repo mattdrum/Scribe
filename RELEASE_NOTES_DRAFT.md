@@ -35,7 +35,9 @@ Fuzzing is evidence of resilience, not proof of security.
 - The alpha freeze is a compatibility freeze; the permanent 1.0 freeze waits for the SMPL research
   (ADR 0010, 0011).
 - Rust decoder: warns about unknown optional capability bits, as the Python decoder did.
-- Docs: `ROADMAP.md`, `BASELINE.md`, `docs/adr/` (0001-0011), `conformance/README.md`.
+- Credits and licences belong in the app, never in cards or transmissions (ADR 0012); the renderers'
+  on-map credit line is still there in this alpha.
+- Docs: `ROADMAP.md`, `BASELINE.md`, `docs/adr/` (0001-0012), `conformance/README.md`.
 
 ## Alpha caveats
 

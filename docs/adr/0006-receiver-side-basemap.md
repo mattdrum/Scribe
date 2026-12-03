@@ -15,3 +15,7 @@ labelled placeholder and still draws the overlay.
 **Consequences.** Messages stay small and render the same offline. Two receivers may show different
 basemap detail under the same overlay; the overlay positions are exact. Regional pack expansion is
 frozen until after the alpha.
+
+**Note (acknowledgements).** Because the basemap is the receiver's data, so are its credits and
+licences: they belong in the app's About / Licenses screen, not in the card or the transmission. The
+alpha renderers still paint a credit line on the map; ADR 0012 records the rule and the code change.

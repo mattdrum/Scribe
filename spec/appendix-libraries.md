@@ -18,8 +18,8 @@ only the first 2). They detect a mismatch. They are not an authentication code.
 | 8 | ne110-land | 1 | basemap 2 | yes | `56542f9f` |
 | 9 | schematic-std | 1 | SCHEM type indices 0-1023 | yes | `67453c3c` |
 | 10 | map-symbols | 1 | symbol ids 512-639 | yes | `e76b2226` |
-| 11 | logos | 1 | symbol ids 640–652 | no | `417adaf9` |
-| 12 | radio-panels | 1 | scoped ids 16384–16386 | no | `c98690d3` |
+| 11 | logos | 1 | symbol ids 640-652 | no | `417adaf9` |
+| 12 | radio-panels | 1 | scoped symbol ids 16384-16386 | no | `c98690d3` |
 
 Library 6 (STX1) is core grammar, not a member of set 1. Set 1 therefore names
 nine libraries: 1, 2, 3, 4, 5, 7, 8, 9 and 10.
@@ -366,9 +366,7 @@ Index `k` in a text value (`k > 0`) selects entry `k - 1`.
 
 ## Common logos (library 11)
 
-Pin version 1 once with REQLIB. Each placement is a USE. The symbol paths are installed on the receiver.
-
-| ID | Mark |
+| ID | Symbol |
 | ---: | --- |
 | 640 | GitHub |
 | 641 | Mastodon |
@@ -386,7 +384,7 @@ Pin version 1 once with REQLIB. Each placement is a USE. The symbol paths are in
 
 ## Radio front panels (library 12)
 
-| Scoped ID | Illustration |
+| ID | Symbol |
 | ---: | --- |
 | 16384 | Icom IC-7300 |
 | 16385 | Yaesu FT-891 |

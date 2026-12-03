@@ -23,6 +23,7 @@ mkdirSync(join(dist, "pkg"), { recursive: true });
 mkdirSync(join(dist, "samples"), { recursive: true });
 
 if (!skipTest) {
+  run("node", ["tools/build_station_cards.mjs", "--check"]);
   run("cargo", ["test", "--release", "--manifest-path", manifest, "--lib"]);
 }
 run("cargo", ["build", "--release", "--manifest-path", manifest, "--bin", "dump_rgba"]);
@@ -59,7 +60,7 @@ for (const name of readdirSync(join(dist, "pkg"))) {
   if (name.endsWith(".d.ts") || name === "package.json") rmSync(join(dist, "pkg", name));
 }
 
-for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "basemap.json", "site.css", "app.js", "model.js", "audio.js", "animation.js", "core.js", "receiver.js", "rx-worker.js", "rx-worklet.js", "maps.js", "library.json", "templates.js", "fills.js", "scripture.js"]) {
+for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "basemap.json", "site.css", "app.js", "model.js", "audio.js", "animation.js", "core.js", "receiver.js", "rx-worker.js", "rx-worklet.js", "maps.js", "library.json", "card-maker.js", "fills.js", "scripture.js"]) {
   copyFileSync(join(web, name), join(dist, name));
 }
 

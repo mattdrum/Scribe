@@ -285,9 +285,9 @@ def test_two_overrides_and_any_theme_any_template(pack):
 
 def test_receiver_without_pack_lists_the_contents():
     ex = T.example("classic-l")
-    doc = T.fill_ref("classic-l", pack_id=2, **ex)                 # a pack id nobody has
+    doc = T.fill_ref("classic-l", pack_id=999, **ex)                 # a pack id nobody has
     r = TR.find(doc)[0]
-    assert r.pack_id == 2 and r.slots["call"] == "K4MBD"
+    assert r.pack_id == 999 and r.slots["call"] == "K4MBD"
     title, lines, notice = TR.fallback_lines(r)
     assert any("K4MBD" in ln for ln in lines) and "pack" in notice
     im = pixels(doc)

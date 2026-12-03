@@ -10,7 +10,9 @@ Four cards started with blank paper: a business card, a QSL card, a club-net ann
 
 ### SSTV-style cards and shared symbols
 
-Choose **CQ calling card**, **Received card** or **Signal report card** under Templates. Enter the stations and contact details, then choose **Create drawing**. Select artwork or text on the canvas to change it. Under Draw, **Fill style** offers solid, horizontal, vertical and radial fills. Choose both gradient colours before drawing a rectangle or ellipse, or use **Apply fill to selection**.
+Open **Template library** and choose a layout. **QSO cards** groups classic, contest, activation and other contact layouts. Calling, reception, station, business and greeting cards have their own groups. The preview updates as you fill the fields or change the theme. For your own mark or caption, choose **Add artwork**, choose **Place on card**, then tap the preview. **Save** keeps the compact template reference and the additions. Reopening the file restores its fields. **Open template in editor** expands the same artwork into ordinary editable drawing commands. Use that version for a receiver without the shared library. Under Draw, **Fill style** offers solid, horizontal, vertical and radial fills. Choose both gradient colours before drawing a rectangle or ellipse, or use **Apply fill to selection**.
+
+All 399 layout-and-theme combinations produce identical SVG output from the compact reference and from the expanded drawing. The CQ, received and signal-report samples use 116, 113 and 117 bytes. A browser walkthrough also personalized a classic QSO card with a gradient, an accent color and a star, saved the compact reference, reopened its fields, then unlocked the same artwork.
 
 The station symbol sheet is a 97-byte editable file. The draw chunk has five USE instructions: star (132), GitHub (640), IC-7300 (16384), FT-891 (16385) and UV-5R (16386). The header identifies the two optional libraries once. Both native and web receivers ship the vector artwork. A high ID keeps its private meaning in an older drawing without a matching library requirement.
 

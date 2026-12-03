@@ -25,7 +25,7 @@ Each file below was drawn in the browser, downloaded with Save and reopened thro
 
 | File | Content | Bytes |
 | --- | --- | ---: |
-| [Calling CQ](cq.sbrd) | Field station calling card with a shared tower symbol. | 435 |
-| [Picture received](received.sbrd) | Reception acknowledgment with a sunset mountain scene. | 398 |
-| [Signal report](signal-report-card.sbrd) | Signal strength, mode and reception notes. | 448 |
+| [Calling CQ](cq.sbrd) | Field station calling card with a shared tower symbol. | 116 |
+| [Picture received](received.sbrd) | Reception acknowledgment with a sunset mountain scene. | 113 |
+| [Signal report](signal-report-card.sbrd) | Signal strength, mode and reception notes. | 117 |
 | [Radio front panels](shared-radio-symbols.sbrd) | Icom IC-7300, Yaesu FT-891 and Baofeng UV-5R, alongside a star and GitHub mark. | 97 |

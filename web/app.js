@@ -3,7 +3,8 @@ import {gradientFill} from "./fills.js";
 import { downloadBytes, formatBytes, loadBasemap, loadCore, needsBasemap } from "./core.js";
 import { resetTiles, paintTiles } from "./maps.js";
 import { receiverControls } from "./receiver.js";
-import { templateControls } from "./templates.js";
+import { cardMaker } from "./card-maker.js";
+let maker;
 import { animatedGif, recordWebm, webmType } from "./animation.js";
 import { playClip } from "./audio.js";
 import {
@@ -341,6 +342,7 @@ function finishDraw(ops, beforeAppend) {
 }
 
 function onDown(ev) {
+  if (maker?.active) { maker.place(point(ev,false)); return; }
   if (ev.button !== 0 || !state.doc || ev.target.closest("a,button")) return;
   const p = point(ev);
   if (state.tool === "select") {
@@ -474,6 +476,7 @@ function overMap(p) {
 }
 
 function onMove(ev) {
+  if (maker?.active) return;
   if (!state.doc) return;
   const p = point(ev);
   if (state.drag && state.drag.kind === "pan") {
@@ -562,6 +565,7 @@ function applyDrag(p) {
 }
 
 function onUp(ev) {
+  if (maker?.active) return;
   if (state.drag && state.drag.kind === "pan") {
     state.drag = null;
     setStatus("Map moved on this screen.");
@@ -1435,6 +1439,7 @@ async function exportAnimation(kind) {
 }
 
 async function openBytes(bytes, name) {
+  maker?.close();
   resetTiles();
   $("map-status").textContent = "";
   clearView();
@@ -1466,6 +1471,7 @@ async function openBytes(bytes, name) {
     setStatus(decodeError);
     return;
   }
+  maker?.restore(state.doc);
   const opened = state.received;
   if (needsBasemap(state.doc)) {
     try {
@@ -1488,6 +1494,7 @@ async function openBytes(bytes, name) {
 }
 
 function newDrawing() {
+  maker?.close();
   resetTiles();
   $("map-status").textContent = "";
   clearView();
@@ -1597,6 +1604,7 @@ function play() {
 }
 
 function onKey(ev) {
+  if (maker?.active) return;
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName);
   if (typing || !state.doc) return;
   if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "z") {
@@ -1655,12 +1663,31 @@ async function main() {
     $("image-cost").textContent=file ? file.size.toLocaleString()+" bytes of image data before drawing overhead. Choose Image, then tap the canvas." : "";
   };
   $("place-bitmap").onclick=()=>{state.tool="image"; state.draft=null; state.points=[]; markTool(); drawOverlay();};
-  templateControls(state.api, openBytes);
   state.library = [
     ...LIB2.map(([id,name])=>({id,name,folder:"Drawing symbols/Station and field"})),
     ...LIB5.map(([id,name])=>({id,name,folder:"Drawing symbols/Circuit symbols"})),
     ...await fetch("library.json").then(r=>r.json()),
   ];
+  maker = cardMaker(state.api,state.library,{
+    pin:pinSymbolLibrary,blank:newDrawing,unlock:openBytes,
+    show(bytes, name, newFile) {
+      if (newFile) {
+        state.received = null;
+        $("filename").value = name;
+      }
+      clearView();
+      state.receipt = null;
+      state.hidden.clear();
+      state.selected = [];
+      state.doc = JSON.parse(state.api.decode_json(bytes));
+      state.bytes = state.displayBytes = bytes;
+      state.dirty = true;
+      $("name").textContent = name;
+      showBytes(bytes);
+      $("overlay").replaceChildren();
+      setStatus("");
+    },
+  });
   setComponentBoxes(state.library);
   $("symbol-search").oninput = renderLibraries;
   buildTools();

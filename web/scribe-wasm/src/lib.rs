@@ -380,6 +380,11 @@ pub fn starter_card(spec_json: &str) -> Result<Vec<u8>, JsValue> {
 }
 
 #[wasm_bindgen]
+pub fn starter_read(payload: &str) -> Result<String, JsValue> {
+    starter::read_card(payload).map(|v|v.to_string()).map_err(err)
+}
+
+#[wasm_bindgen]
 pub fn starter_palette() -> String {
     palette_json()
 }
@@ -497,6 +502,29 @@ mod tests {
         assert!(palette["templates"].as_array().unwrap().len() >= 20);
         assert!(palette["themes"].as_array().unwrap().len() >= 10);
         assert_eq!(palette["ext_id"], 67);
+    }
+
+    #[test]
+    fn every_library_card_expands_to_the_same_drawing() {
+        let palette = starter::palette();
+        for (id, pack) in [(1, &palette), (2, &palette["station"])] {
+            for layout in pack["templates"].as_array().unwrap() {
+                for theme in pack["themes"].as_array().unwrap() {
+                    let mut spec = json!({
+                        "pack_id": id, "template": layout["id"], "theme": theme["id"],
+                        "slots": {"call":"W1AW","name":"Field station","grid":"FN31pr","utc":"1432",
+                            "date":"2026-12-03","mode":"CW","band":"20 m","qsos":[["W1AW","1432","20 m","CW","599","579"]]},
+                        "overrides":{"accent":"#335577"}
+                    });
+                    let reference = starter::card(&spec).unwrap();
+                    spec["by_ref"] = json!(false);
+                    let drawing = starter::card(&spec).unwrap();
+                    let flat: Value = serde_json::from_str(&decode_doc(&drawing).unwrap()).unwrap();
+                    assert!(flat["chunks"].as_array().unwrap().iter().all(|c| c["type"] == "H" || c["type"] == "D"));
+                    assert!(render_svg(&reference) == render_svg(&drawing), "pack {id}, layout {}, theme {}", layout["id"],theme["id"]);
+                }
+            }
+        }
     }
 
     #[test]

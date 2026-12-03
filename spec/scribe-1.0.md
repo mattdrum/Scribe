@@ -2039,6 +2039,8 @@ template reserves a *region* for each; the sender adds that content as ordinary 
 the pack draws those chunks anyway, which is why they are part of the stream rather than of the pack. A future version
 may let the receiver generate them from the slots (§31.9).
 
+Pack 2 is the [station card library](station-cards/library-v1.json). It uses the same template, field, paint, symbol and drawing encodings as pack 1. Its seven layouts and five themes have stable IDs. A sender can expand a filled layout into ordinary header and drawing chunks for a receiver without the library. Artwork added over the layout travels in subsequent drawing chunks.
+
 ### 31.5 Template reference payload
 
 One lower-case **`x` chunk**, extension id **67**, ancillary. Payload after the `u ext_id`:

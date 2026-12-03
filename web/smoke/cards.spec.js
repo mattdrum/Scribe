@@ -110,7 +110,7 @@ async function reopen(page, info, name, comparePicture = true) {
     readFileSync(saved),
   );
   await drawing.evaluate((el) => el.scrollIntoView({ block: "center" }));
-  await page.locator("#snap").uncheck();
+  if (await page.locator("#snap").isVisible()) await page.locator("#snap").uncheck();
   await drawing.screenshot({ path: info.outputPath(name + ".png") });
 }
 
@@ -431,8 +431,7 @@ test("paint gradient fills and make three editable radio cards", async ({
               "Clear picture and steady signal",
             ];
     for (const [i, value] of values.entries()) await fields.nth(i).fill(value);
-    await page.getByRole("button", { name: "Create drawing" }).click();
-    await expect(page.locator("#tree")).toContainText("K1ABC");
+    await expect(page.locator("#tools")).toBeHidden();
     await expect(
       page.locator("#picture linearGradient").first(),
     ).toBeAttached();
@@ -526,3 +525,40 @@ for (const edition of [
     },
   );
 }
+
+test("personalize a locked QSO layout, save additions, then unlock the same artwork",async({page},info)=>{
+  await page.goto("./");
+  await expect(page.locator("#bytes")).toContainText("bytes");
+  const picker=page.getByLabel("Template",{exact:true});
+  await expect(picker.locator("optgroup[label='QSO cards'] option",{hasText:"Classic QSL"})).toHaveCount(4);
+  await picker.selectOption({label:"Classic QSL (landscape)"});
+  const form=page.locator("#templates form");
+  await form.getByLabel("Call",{exact:true}).fill("W1AW");
+  await form.getByLabel("Grid",{exact:true}).fill("INVALID");
+  await expect(page.locator("#save")).toBeDisabled();
+  await form.getByLabel("Grid",{exact:true}).fill("FN31pr");
+  await form.getByLabel("Theme",{exact:true}).selectOption({label:"Sunset gradient"});
+  await form.getByText("Custom colors").click();
+  await form.getByLabel("Accent color",{exact:true}).fill("#31887c");
+  const preview=page.locator("#picture svg.recv");
+  const base=await preview.innerHTML();
+  await tap(page,130,150);await page.keyboard.press("Delete");
+  expect(await preview.innerHTML()).toBe(base);
+  await form.getByLabel("Artwork",{exact:true}).selectOption({label:"star"});
+  await form.getByRole("button",{name:"Place on card"}).click();
+  await tap(page,500,340);
+  expect(await preview.innerHTML()).not.toEqual(base);
+  await form.getByRole("button",{name:"Remove last addition"}).click();
+  expect(await preview.innerHTML()).toEqual(base);
+  await form.getByRole("button",{name:"Place on card"}).click();
+  await tap(page,500,340);
+  await reopen(page,info,"personalized-qso");
+  await expect(page.locator("#tools")).toBeHidden();
+  await expect(form.getByLabel("Call",{exact:true})).toHaveValue("W1AW");
+  await expect(form.getByLabel("Theme",{exact:true})).toHaveValue("13");
+  const before=await preview.innerHTML();
+  await form.getByRole("button",{name:"Open template in editor"}).click();
+  await expect(page.locator("#tools")).toBeVisible();
+  expect(await preview.innerHTML()).toEqual(before);
+  await expect(page.locator("#tree")).toContainText("W1AW");
+});

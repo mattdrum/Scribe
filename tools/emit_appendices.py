@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -118,6 +119,13 @@ def _libraries():
     for i, p in enumerate(V.PINNAMES):
         lines.append(f"| {i + 1} | `{p}` |")
     lines.append("")
+    catalog = json.loads((ROOT / "web/library.json").read_text())
+    for library, title in [(11, "Common logos"), (12, "Radio front panels")]:
+        lines += [f"## {title} (library {library})", "", "| ID | Symbol |", "| ---: | --- |"]
+        for item in catalog:
+            if item.get("requires", [None])[0] == library:
+                lines.append(f"| {item['id']} | {item['name']} |")
+        lines.append("")
     return "\n".join(lines)
 
 

@@ -227,7 +227,16 @@ def install(pack: Pack):
 
 def get_pack(pack_id=1) -> Pack | None:
     if pack_id not in _INSTALLED:
-        p = load_pack() if pack_id == 1 else None
+        if pack_id == 2:
+            path = ROOT / "spec" / "station-cards" / "library-v1.json"
+            if not path.is_file():
+                return None
+            manifest = json.loads(path.read_text())
+            chunks = {tuple(map(int, key.split("-"))): F.Chunk("T", tid=t["tid"], w=t["w"], h=t["h"],
+                      bg=t["bg"], ops=t["ops"]) for key,t in manifest["compiled"].items()}
+            p = Pack(manifest, chunks)
+        else:
+            p = load_pack() if pack_id == 1 else None
         if p is None:
             return None
         _INSTALLED[pack_id] = p

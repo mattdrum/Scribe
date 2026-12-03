@@ -17,7 +17,7 @@ test("place a real component and reuse a logo on a personalized card", async ({
     .getByLabel("Template", { exact: true })
     .selectOption({ label: "Business card" });
   await page.getByLabel("Name", { exact: true }).fill("Field Station");
-  await page.getByRole("button", { name: "Create drawing" }).click();
+  await page.getByRole("button", { name: "Open template in editor" }).click();
   await expect(page.locator("#tree")).toContainText("Field Station");
   await page.locator("#snap").uncheck();
   await picture(page).screenshot({

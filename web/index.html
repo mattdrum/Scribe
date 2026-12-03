@@ -34,15 +34,15 @@
     </details>
   </header>
   <nav class="editor-jumps" aria-label="Editor sections">
-    <a href="#view">Canvas</a><a href="#draw-panel">Draw</a><a href="#library-panel">Library</a><a href="#property-panel">Properties</a>
+    <a href="#template-library">Templates</a><a href="#view">Canvas</a><a href="#draw-panel">Draw</a><a href="#library-panel">Library</a><a href="#property-panel">Properties</a>
   </nav>
   <main class="app-shell">
     <aside class="side pane">
-      <section class="panel">
-        <h2>Templates</h2>
+      <section class="panel" id="template-library">
+        <h2>Template library</h2>
         <div id="templates"></div>
       </section>
-      <section class="panel">
+      <section class="panel" id="sample-library">
         <h2>Samples</h2>
         <div class="samples" id="samples"></div>
         <p class="note">Drop a .sbrd file on the canvas to open it.</p>
@@ -96,6 +96,7 @@
       </details><div id="verse-attachments"></div></section>
       <section class="panel" id="library-panel">
         <h2>Libraries</h2>
+        <a href="#template-library">Browse standard templates</a>
         <label for="symbol-search">Find a symbol or logo</label>
         <input id="symbol-search" type="search" placeholder="Search by name or category">
         <div id="libraries"></div>

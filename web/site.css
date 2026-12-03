@@ -366,3 +366,16 @@ body.app .meta { margin: 0; overflow: auto; max-height: 34%; }
 #help li + li { margin-top: .4rem; }
 
 #verse-preview { display:block; max-height:18rem; overflow:auto; white-space:pre-line; margin:.5rem 0; }
+
+body.app.template-mode main.app-shell { grid-template-columns: minmax(250px,330px) minmax(0,1fr); }
+.template-mode .pane > section:not(#template-library):not(#sample-library), .template-mode .pane:last-child,
+.template-mode #overlay, .template-mode #canvas-guide, .template-mode #reset-view,
+.template-mode .editor-jumps a:not([href="#view"]):not([href="#template-library"]) { display:none; }
+#template-library { scroll-margin-top:3rem; }
+#templates form:not(:empty) { display:grid; gap:.55rem; }
+#templates fieldset { min-width:0; border:1px solid var(--line); }
+#templates textarea { width:100%; }
+@media (max-width:860px) {
+  body.app.template-mode main.app-shell { grid-template-columns:1fr; }
+  .template-mode .stage-wrap { grid-row:auto; }
+}

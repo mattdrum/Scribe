@@ -592,7 +592,7 @@ test("flags in the shared library, locked backgrounds and portable fades",async(
   await expect(page.locator("#bytes")).toContainText("bytes");
   await page.getByLabel("Template",{exact:true}).selectOption({label:"CQ calling card"});
   const flag=page.getByLabel("Background flag",{exact:true});
-  await expect(flag.locator("option")).toHaveCount(264);
+  await expect(flag.locator("option")).toHaveCount(315);
   await page.getByLabel("Station",{exact:true}).fill("VE3ABC");
   await page.getByLabel("Calling",{exact:true}).fill("Calling from Ontario");
   await page.getByLabel("Grid square",{exact:true}).fill("FN03");
@@ -623,6 +623,29 @@ test("flags in the shared library, locked backgrounds and portable fades",async(
   await expect(page.locator("#picture svg mask").first()).toBeAttached();
   await reopen(page,info,"japan-fade");
   expect(readFileSync(info.outputPath("japan-fade.sbrd")).length).toBeLessThan(180);
+});
+
+test("state flag backgrounds and symbols round-trip as shared references", async ({ page }, info) => {
+  await page.goto("./");
+  await expect(page.locator("#bytes")).toContainText("bytes");
+  await page.getByLabel("Template", {exact: true}).selectOption({label: "CQ calling card"});
+  const flag = page.getByLabel("Background flag", {exact: true});
+  await expect(flag.locator('optgroup[label="U.S. states"] option')).toHaveCount(51);
+  await flag.selectOption({label: "Oregon state flag (reverse)"});
+  await page.getByLabel("Flag opacity style").selectOption("3");
+  await reopen(page, info, "oregon-reverse-cq");
+  await expect(flag.locator("option:checked")).toHaveText("Oregon state flag (reverse)");
+  expect(readFileSync(info.outputPath("oregon-reverse-cq.sbrd")).length).toBeLessThan(180);
+  const svg = page.locator("#picture svg.recv"), locked = await svg.innerHTML();
+  await page.getByRole("button", {name: "Open template in editor"}).click();
+  expect(await svg.innerHTML()).toEqual(locked);
+
+  await page.locator("#new").click();
+  await page.locator("#symbol-search").fill("Ohio flag");
+  await page.locator("#libraries").getByRole("button", {name: "Ohio state flag", exact: true}).click();
+  await tap(page, 400, 250);
+  await reopen(page, info, "ohio-symbol");
+  expect(readFileSync(info.outputPath("ohio-symbol.sbrd")).length).toBeLessThan(120);
 });
 
 test("gradient stop opacity and whole-object opacity survive reopening",async({page},info)=>{

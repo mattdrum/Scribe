@@ -1,5 +1,6 @@
 """Registered flag library and its compact starter-theme variants."""
 import json
+import struct
 from functools import lru_cache
 import brotli
 from .libs import ROOT
@@ -8,6 +9,20 @@ from .libs import ROOT
 @lru_cache(maxsize=1)
 def symbols():
     return json.loads(brotli.decompress((ROOT / "lib/flags-v1.json.br").read_bytes()))
+
+
+STATE_IDS = range(20710, 20761)
+
+
+@lru_cache(maxsize=1)
+def state_symbol(sid):
+    if sid not in STATE_IDS:
+        return None
+    with (ROOT / "lib/us-state-flags-v1.pack").open("rb") as pack:
+        pack.seek(4 * (sid - STATE_IDS.start))
+        start, end = struct.unpack("<II", pack.read(8))
+        pack.seek(start)
+        return json.loads(brotli.decompress(pack.read(end - start)))
 
 
 def theme_parts(theme):
@@ -23,7 +38,7 @@ def theme_parts(theme):
         offset, direction = divmod(n//2097152, 3)
         direction += 1
     flag = 20000 + offset
-    return (n%32, (flag,start,end,direction)) if str(flag) in symbols() else (theme,None)
+    return (n%32, (flag,start,end,direction)) if flag in STATE_IDS or str(flag) in symbols() else (theme,None)
 
 
 EFFECT_BASE = 268435456

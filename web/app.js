@@ -1108,8 +1108,10 @@ function renderLibraries() {
     folders.set(path,details);
     return details;
   }
+  const terms = q.split(/\s+/);
   for (const item of [...state.library, ...mine.map(id=>({name:"symbol "+id,folder:"This message",id}))]) {
-    if (![item.name,item.code,item.folder,item.description].join(" ").toLowerCase().includes(q)) continue;
+    const searchable = [item.name, item.code, item.folder, item.description].join(" ").toLowerCase();
+    if (!terms.every(term => searchable.includes(term))) continue;
     const parent = folder(item.folder);
     let grid = parent.querySelector(":scope > .lib");
     if (!grid) { grid = document.createElement("div"); grid.className="lib"; parent.append(grid); }
@@ -1712,6 +1714,7 @@ async function main() {
     ...LIB5.map(([id,name])=>({id,name,folder:"Drawing symbols/Circuit symbols"})),
     ...await fetch("library.json").then(r=>r.json()),
     ...await fetch("flags.json").then(r=>r.json()),
+    ...(await fetch("state-flags.json").then(r=>r.json())).sort((a,b) => a.name.localeCompare(b.name)),
   ];
   maker = cardMaker(state.api,state.library,{
     pin:pinSymbolLibrary,blank:newDrawing,unlock:openBytes,

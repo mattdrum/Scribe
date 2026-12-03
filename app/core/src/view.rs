@@ -194,6 +194,7 @@ const MAX_CALL_DEPTH: u32 = 32;
 pub(crate) struct Interp {
     pub(crate) st: St,
     flags_installed: bool,
+    state_flags_installed: bool,
     effects_installed: bool,
     effects: Vec<EffectMark>,
     pub(crate) slots: HashMap<u64, Slot>,
@@ -264,6 +265,7 @@ impl Interp {
         Self {
             st: St::fresh(),
             flags_installed: false,
+            state_flags_installed: false,
             effects_installed:false, effects:Vec::new(),
             slots,
             cmds: vec![],
@@ -360,6 +362,7 @@ impl Interp {
         sub.slots.clone_from(&self.slots);
         sub.syms.clone_from(&self.syms);
         sub.flags_installed = self.flags_installed;
+        sub.state_flags_installed = self.state_flags_installed;
         sub.w = tw;
         sub.h = th;
         // SPEC 21: a tile shares the render's budgets, so patterns cannot multiply them.
@@ -943,11 +946,11 @@ impl Interp {
                             self.exec(&[json!(["USE",source,a[2],a[3]])]);
                             self.effects.push(EffectMark {index:self.cmds.len()+self.rasters.len(),begin:None});
                         }
-                    } else if let Some(body) = self.flags_installed.then(||crate::flags::symbol(sid)).flatten() {
+                    } else if let Some(body) = crate::flags::symbol(sid, self.flags_installed, self.state_flags_installed) {
                         let saved_state = self.st.clone();
                         let saved_slots = std::mem::take(&mut self.slots);
                         self.st.m = mul(self.st.m,[sc/16.0,0.0,0.0,sc/16.0,p.0,p.1]);
-                        self.exec(body);
+                        self.exec(&body);
                         self.slots = saved_slots;
                         self.st = saved_state;
                     } else {
@@ -2237,6 +2240,8 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     // Unpinned high IDs keep their private meaning in existing drawings.
     it.flags_installed = chunks.iter().filter(|c|c["type"]=="H")
         .any(|c|c["ops"].as_array().is_some_and(|ops|ops.contains(&crate::flags::pin())));
+    it.state_flags_installed = chunks.iter().filter(|c| c["type"] == "H")
+        .any(|c| c["ops"].as_array().is_some_and(|ops| ops.contains(&crate::flags::state_pin())));
     it.effects_installed=chunks.iter().filter(|c|c["type"]=="H").any(|c|c["ops"].as_array().is_some_and(|ops|ops.contains(&crate::flags::effect_pin())));
     let radio_pin = json!(["REQLIB",12,1,{"$hex":"c98690d3"}]);
     if chunks.iter().filter(|c| c["type"] == "H")

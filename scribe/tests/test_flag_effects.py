@@ -34,3 +34,26 @@ def test_color_gradient_uses_the_composited_source_alpha():
     assert image.getpixel((69,32))[2] > 225
     r,g,blue = image.getpixel((48,32))
     assert 110 < r < 145 and g == 0 and 110 < blue < 145
+
+
+def test_state_flag_pack_covers_all_states_and_preserves_private_ids():
+    catalog = json.loads((ROOT / "web/state-flags.json").read_text())
+    assert {entry["id"] for entry in catalog} == set(flags.STATE_IDS)
+    assert len({entry["code"] for entry in catalog}) == 51
+    assert catalog[-1]["code"] == "US-OR-reverse"
+    assert all(entry["requires"] == [15, 1, libs.lib_hash(15).hex()] for entry in catalog)
+    for entry in catalog:
+        assert any(op[0] == "P_END" for op in flags.state_symbol(entry["id"]))
+
+    texas = next(entry["id"] for entry in catalog if entry["code"] == "US-TX")
+    def pixel(pin, private=False):
+        b = Builder(96, 64, bg="white")
+        b.reqlib(pin)
+        if private:
+            b.symbol(texas).style(fill="lime", stroke=None).rect(-24, -16, 48, 32)
+        b.use(texas, 48, 32, 2)
+        return surface_to_pil(render_png(b.build())).convert("RGB").getpixel((78, 50))
+
+    assert pixel(15) == (191, 13, 62)
+    assert pixel(13) != pixel(15)
+    assert pixel(15, private=True) == (0, 255, 0)

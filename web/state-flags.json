@@ -1,0 +1,563 @@
+[
+ {
+  "id": 20710,
+  "name": "Alaska state flag",
+  "code": "US-AK",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20711,
+  "name": "Alabama state flag",
+  "code": "US-AL",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20712,
+  "name": "Arkansas state flag",
+  "code": "US-AR",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20713,
+  "name": "Arizona state flag",
+  "code": "US-AZ",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20714,
+  "name": "California state flag",
+  "code": "US-CA",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20715,
+  "name": "Colorado state flag",
+  "code": "US-CO",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20716,
+  "name": "Connecticut state flag",
+  "code": "US-CT",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20717,
+  "name": "Delaware state flag",
+  "code": "US-DE",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20718,
+  "name": "Florida state flag",
+  "code": "US-FL",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20719,
+  "name": "Georgia state flag",
+  "code": "US-GA",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20720,
+  "name": "Hawaii state flag",
+  "code": "US-HI",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20721,
+  "name": "Iowa state flag",
+  "code": "US-IA",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20722,
+  "name": "Idaho state flag",
+  "code": "US-ID",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20723,
+  "name": "Illinois state flag",
+  "code": "US-IL",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20724,
+  "name": "Indiana state flag",
+  "code": "US-IN",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20725,
+  "name": "Kansas state flag",
+  "code": "US-KS",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20726,
+  "name": "Kentucky state flag",
+  "code": "US-KY",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20727,
+  "name": "Louisiana state flag",
+  "code": "US-LA",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20728,
+  "name": "Massachusetts state flag",
+  "code": "US-MA",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20729,
+  "name": "Maryland state flag",
+  "code": "US-MD",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20730,
+  "name": "Maine state flag",
+  "code": "US-ME",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20731,
+  "name": "Michigan state flag",
+  "code": "US-MI",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20732,
+  "name": "Minnesota state flag",
+  "code": "US-MN",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20733,
+  "name": "Missouri state flag",
+  "code": "US-MO",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20734,
+  "name": "Mississippi state flag",
+  "code": "US-MS",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20735,
+  "name": "Montana state flag",
+  "code": "US-MT",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20736,
+  "name": "North Carolina state flag",
+  "code": "US-NC",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20737,
+  "name": "North Dakota state flag",
+  "code": "US-ND",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20738,
+  "name": "Nebraska state flag",
+  "code": "US-NE",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20739,
+  "name": "New Hampshire state flag",
+  "code": "US-NH",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20740,
+  "name": "New Jersey state flag",
+  "code": "US-NJ",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20741,
+  "name": "New Mexico state flag",
+  "code": "US-NM",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20742,
+  "name": "Nevada state flag",
+  "code": "US-NV",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20743,
+  "name": "New York state flag",
+  "code": "US-NY",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20744,
+  "name": "Ohio state flag",
+  "code": "US-OH",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20745,
+  "name": "Oklahoma state flag",
+  "code": "US-OK",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20746,
+  "name": "Oregon state flag",
+  "code": "US-OR",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20747,
+  "name": "Pennsylvania state flag",
+  "code": "US-PA",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20748,
+  "name": "Rhode Island state flag",
+  "code": "US-RI",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20749,
+  "name": "South Carolina state flag",
+  "code": "US-SC",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20750,
+  "name": "South Dakota state flag",
+  "code": "US-SD",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20751,
+  "name": "Tennessee state flag",
+  "code": "US-TN",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20752,
+  "name": "Texas state flag",
+  "code": "US-TX",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20753,
+  "name": "Utah state flag",
+  "code": "US-UT",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20754,
+  "name": "Virginia state flag",
+  "code": "US-VA",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20755,
+  "name": "Vermont state flag",
+  "code": "US-VT",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20756,
+  "name": "Washington state flag",
+  "code": "US-WA",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20757,
+  "name": "Wisconsin state flag",
+  "code": "US-WI",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20758,
+  "name": "West Virginia state flag",
+  "code": "US-WV",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20759,
+  "name": "Wyoming state flag",
+  "code": "US-WY",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ },
+ {
+  "id": 20760,
+  "code": "US-OR-reverse",
+  "name": "Oregon state flag (reverse)",
+  "folder": "Flags/United States/State flags",
+  "requires": [
+   15,
+   1,
+   "6f9449b1"
+  ]
+ }
+]

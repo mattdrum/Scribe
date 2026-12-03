@@ -129,6 +129,9 @@ def _libraries():
     flags = json.loads((ROOT / "web/flags.json").read_text())
     lines += ["## Flags (library 13)", "", "| ID | Code | Flag |", "| ---: | --- | --- |"]
     lines.extend(f"| {item['id']} | {item['code']} | {item['name']} |" for item in flags)
+    states = json.loads((ROOT / "web/state-flags.json").read_text())
+    lines += ["", "## U.S. state flags (library 15)", "", "| ID | Code | Flag |", "| ---: | --- | --- |"]
+    lines.extend(f"| {item['id']} | {item['code']} | {item['name']} |" for item in states)
     lines += ["", "Library 14 gradient symbol IDs are defined in §31 of the specification.", ""]
     return "\n".join(lines)
 

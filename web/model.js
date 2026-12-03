@@ -320,7 +320,7 @@ function cornersOf(op, m, style) {
     const [x, y] = op[2];
     const scale = (op[3] || 16) / 16;
     const source=(style.effects && effectParts(op[1])?.source) || op[1];
-    const b = style.symbols?.get(source) || (source>=20000 && source<=20708 ? {x:-24,y:-16,w:48,h:32} : {x:-32,y:-32,w:64,h:64});
+    const b = style.symbols?.get(source) || ((source>=20000 && source<=20708) || (source>=20710 && source<=20760) ? {x:-24,y:-16,w:48,h:32} : {x:-32,y:-32,w:64,h:64});
     for (const px of [b.x, b.x+b.w]) for (const py of [b.y, b.y+b.h]) put(x+px*scale, y+py*scale);
   } else if (n === "GEOMARK" && style.map && style.map[8] <= 1) {
     const [x,y] = mapPoint(style.map,op[1],op[2]);

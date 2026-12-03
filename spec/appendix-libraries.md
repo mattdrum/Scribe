@@ -22,6 +22,7 @@ only the first 2). They detect a mismatch. They are not an authentication code.
 | 12 | radio-panels | 1 | scoped symbol ids 16384-16386 | no | `c98690d3` |
 | 13 | flags | 1 | scoped symbol ids 20000-20708 | no | `44a29b42` |
 | 14 | symbol-effects | 1 | scoped parametric symbol ids | no | `9c41dffe` |
+| 15 | us-state-flags | 1 | scoped symbol ids 20710-20760 | no | `6f9449b1` |
 
 Library 6 (STX1) is core grammar, not a member of set 1. Set 1 therefore names
 nine libraries: 1, 2, 3, 4, 5, 7, 8, 9 and 10.
@@ -659,5 +660,61 @@ Index `k` in a text value (`k > 0`) selects entry `k - 1`.
 | 20650 | ZA | South Africa flag |
 | 20662 | ZM | Zambia flag |
 | 20672 | ZW | Zimbabwe flag |
+
+## U.S. state flags (library 15)
+
+| ID | Code | Flag |
+| ---: | --- | --- |
+| 20710 | US-AK | Alaska state flag |
+| 20711 | US-AL | Alabama state flag |
+| 20712 | US-AR | Arkansas state flag |
+| 20713 | US-AZ | Arizona state flag |
+| 20714 | US-CA | California state flag |
+| 20715 | US-CO | Colorado state flag |
+| 20716 | US-CT | Connecticut state flag |
+| 20717 | US-DE | Delaware state flag |
+| 20718 | US-FL | Florida state flag |
+| 20719 | US-GA | Georgia state flag |
+| 20720 | US-HI | Hawaii state flag |
+| 20721 | US-IA | Iowa state flag |
+| 20722 | US-ID | Idaho state flag |
+| 20723 | US-IL | Illinois state flag |
+| 20724 | US-IN | Indiana state flag |
+| 20725 | US-KS | Kansas state flag |
+| 20726 | US-KY | Kentucky state flag |
+| 20727 | US-LA | Louisiana state flag |
+| 20728 | US-MA | Massachusetts state flag |
+| 20729 | US-MD | Maryland state flag |
+| 20730 | US-ME | Maine state flag |
+| 20731 | US-MI | Michigan state flag |
+| 20732 | US-MN | Minnesota state flag |
+| 20733 | US-MO | Missouri state flag |
+| 20734 | US-MS | Mississippi state flag |
+| 20735 | US-MT | Montana state flag |
+| 20736 | US-NC | North Carolina state flag |
+| 20737 | US-ND | North Dakota state flag |
+| 20738 | US-NE | Nebraska state flag |
+| 20739 | US-NH | New Hampshire state flag |
+| 20740 | US-NJ | New Jersey state flag |
+| 20741 | US-NM | New Mexico state flag |
+| 20742 | US-NV | Nevada state flag |
+| 20743 | US-NY | New York state flag |
+| 20744 | US-OH | Ohio state flag |
+| 20745 | US-OK | Oklahoma state flag |
+| 20746 | US-OR | Oregon state flag |
+| 20747 | US-PA | Pennsylvania state flag |
+| 20748 | US-RI | Rhode Island state flag |
+| 20749 | US-SC | South Carolina state flag |
+| 20750 | US-SD | South Dakota state flag |
+| 20751 | US-TN | Tennessee state flag |
+| 20752 | US-TX | Texas state flag |
+| 20753 | US-UT | Utah state flag |
+| 20754 | US-VA | Virginia state flag |
+| 20755 | US-VT | Vermont state flag |
+| 20756 | US-WA | Washington state flag |
+| 20757 | US-WI | Wisconsin state flag |
+| 20758 | US-WV | West Virginia state flag |
+| 20759 | US-WY | Wyoming state flag |
+| 20760 | US-OR-reverse | Oregon state flag (reverse) |
 
 Library 14 gradient symbol IDs are defined in §31 of the specification.

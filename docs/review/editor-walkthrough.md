@@ -22,7 +22,9 @@ The station layouts measure the filled text in the stroke font before drawing it
 
 ### Flags and opacity
 
-Search **Libraries → Flags** by name or code. The 263 designs include the 249 ISO 3166-1 countries and territories. In **Template library**, choose **Background flag**, set its opacity, and choose a uniform, horizontal, vertical or radial fade. A CQ call from Ontario with a Canadian flag fading from 45% to 10% saves as a 134-byte file. The background and fields reappear when it opens.
+Search **Libraries → Flags** by name or code. The 263 country and territory designs include the 249 ISO 3166-1 countries and territories. In **Template library**, choose **Background flag**, set its opacity, and choose a uniform, horizontal, vertical or radial fade. A CQ call from Ontario with a Canadian flag fading from 45% to 10% saves as a 134-byte file. The background and fields reappear when it opens.
+
+For a state flag, open **Flags → United States → State flags**, or search for a name such as “Ohio flag” or a code such as “US-OH”. Choose the symbol and tap the canvas to place it. In the template maker, the **Background flag** menu groups all 50 states under **U.S. states**. Oregon has a separate choice for its beaver reverse. A CQ card with that reverse and a radial fade saved and reopened in 141 bytes. [View all state flag designs](editor/us-state-flags.png)
 
 For a drawing, select an item and change **Selected opacity (%)** in Properties. Open **Gradient on an object** to fade its original colours or paint a colour gradient through its silhouette. Set the opacity at either end. These controls also work on groups and imported images. The gradient moves with the object. Shared flags and symbols keep their IDs, and a custom source is stored once.
 

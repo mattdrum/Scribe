@@ -165,7 +165,7 @@ class Budget:
         self.steps = self.cmds = self.depth = self.track_points = 0
 
 
-from .flags import symbols as flag_symbols
+from .flags import symbols as flag_symbols, state_symbol, STATE_IDS
 
 class Interpreter:
     def __init__(self, backend, templates=None, stdlib=True, t=0.0, page=0, show_hidden=False, budget=None):
@@ -188,6 +188,7 @@ class Interpreter:
         self.templates = templates if templates is not None else {}
         self.effects_installed = False
         self.flags_installed = False
+        self.state_flags_installed = False
         self.use_shared_symbols = stdlib
         self.symbols = {}
         if stdlib:
@@ -242,6 +243,9 @@ class Interpreter:
             sub_be.begin(tw, th, transparent=True)
             sub = Interpreter(sub_be, stdlib=False, budget=self.budget)
             sub.incomplete = self.incomplete
+            sub.flags_installed = self.flags_installed
+            sub.state_flags_installed = self.state_flags_installed
+            sub.effects_installed = self.effects_installed
             sub.slots, sub.symbols = self.slots, self.symbols
             sub.exec_ops(ops, sub.fresh_state())
             self._tiles[key] = sub_be.surface
@@ -254,6 +258,9 @@ class Interpreter:
         from . import libs
         self.effects_installed = self.use_shared_symbols and any(op[0]=="REQLIB" and tuple(op[1:])==(14,1,libs.lib_hash(14))
                                                                  for c in doc if c.type=="H" for op in c.ops)
+        self.state_flags_installed = self.use_shared_symbols and any(
+            op[0] == "REQLIB" and tuple(op[1:]) == (15, 1, libs.lib_hash(15))
+            for c in doc if c.type == "H" for op in c.ops)
         self.flags_installed = self.use_shared_symbols and any(op[0] == "REQLIB" and tuple(op[1:]) == (13, 1, libs.lib_hash(13))
                                                                for c in doc if c.type == "H" for op in c.ops)
         if self.use_shared_symbols and any(op[0] == "REQLIB" and tuple(op[1:]) == (12, 1, libs.lib_hash(12))
@@ -882,7 +889,8 @@ class Interpreter:
                         token = self.be.begin_effect()
                         self.exec_ops([("USE",source//2,(x,y),sc)],dict(st),fields)
                         self.be.end_effect(token,paint,bool(source%2))
-                elif self.flags_installed and 20000 <= sid <= 20708 and (flag := flag_symbols().get(str(sid))):
+                elif ((self.state_flags_installed and sid in STATE_IDS and (flag := state_symbol(sid))) or
+                      (self.flags_installed and 20000 <= sid <= 20708 and (flag := flag_symbols().get(str(sid))))):
                     sub = dict(st)
                     sub["m"] = mul(st["m"], (sc / 16, 0, 0, sc / 16, x, y))
                     saved, self.slots = self.slots, {}

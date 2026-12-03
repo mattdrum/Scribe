@@ -1,4 +1,4 @@
-import { blankDoc, nextUserId, objectBounds } from "./model.js";
+import { blankDoc, effectParts, nextUserId, objectBounds } from "./model.js";
 import { gradientFill } from "./fills.js";
 // A library card consists of a standard TPLREF and ordinary drawing chunks above it.
 
@@ -97,13 +97,12 @@ export function cardMaker(api, library, { show, unlock, pin, blank }) {
     const uses = doc.chunks
       .slice(2)
       .flatMap((c) => c.ops.filter((op) => op[0] === "USE").map((op) => op[1]));
+    const sources = uses.map(id => effectParts(id)?.source ?? id);
     doc.chunks[0].ops = doc.chunks[0].ops.filter((op) => {
       if (op[0] !== "REQLIB" || pins.includes(op[1])) return true;
       if (op[1] === 14) return uses.some((id) => id >= 268435456);
-      if (op[1] === 13)
-        return uses.some(
-          (id) => (id >= 20000 && id <= 20708) || id >= 268435456,
-        );
+      if (op[1] === 15) return sources.some(id => id >= 20710 && id <= 20760);
+      if (op[1] === 13) return sources.some(id => id >= 20000 && id <= 20708);
       return true;
     });
     // Carry dependencies introduced by the chosen backdrop into a reopened card.
@@ -210,10 +209,14 @@ export function cardMaker(api, library, { show, unlock, pin, blank }) {
     };
     const flag = label(form, "Background flag", element("select"));
     flag.add(new Option("No flag", ""));
-    for (const item of library
-      .filter((i) => i.code)
-      .sort((a, b) => a.name.localeCompare(b.name)))
-      flag.add(new Option(item.name, item.id));
+    for (const [pack, title] of [[13, "Countries and territories"], [15, "U.S. states"]]) {
+      const group = element("optgroup");
+      group.label = title;
+      const items = library.filter(item => item.code && item.requires?.[0] === pack);
+      for (const item of items.sort((a, b) => a.name.localeCompare(b.name)))
+        group.append(new Option(item.name, item.id));
+      flag.append(group);
+    }
     flag.value = spec.flag || "";
     const opacity = label(form, "Flag opacity (%)", element("input"));
     opacity.type = "number";

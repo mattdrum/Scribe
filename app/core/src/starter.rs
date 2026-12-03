@@ -589,7 +589,10 @@ pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
         None => theme,
     };
     let theme_id = crate::flags::parts(theme.unwrap_or(tm.default_theme)).0;
-    let pins = if theme.and_then(|v|crate::flags::parts(v).1).is_some() {vec![crate::flags::pin(),crate::flags::effect_pin()]} else {vec![]};
+    let pins = if let Some(bg) = theme.and_then(|v| crate::flags::parts(v).1) {
+        let artwork = if crate::flags::is_state(bg.flag) { crate::flags::state_pin() } else { crate::flags::pin() };
+        vec![artwork, crate::flags::effect_pin()]
+    } else { vec![] };
     let compiled = pk.compiled.get(&(template, theme_id)).ok_or("unknown theme")?;
     let w = compiled["w"].as_u64().unwrap_or(640);
     let h = compiled["h"].as_u64().unwrap_or(408);

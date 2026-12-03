@@ -66,7 +66,7 @@ for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html",
   copyFileSync(join(web, name), join(dist, name));
 }
 
-for (const name of ["info-service.js","info-products.js","weather-charts.js","weather-alerts.js"])
+for (const name of ["map-types.js","map-types.json","map-controls.js","info-service.js","info-products.js","weather-charts.js","weather-alerts.js"])
   copyFileSync(join(root,"app/web",name),join(dist,name));
 
 const station = brotliDecompressSync(readFileSync(join(root,"scribe/lib/station-v1.json.br")));

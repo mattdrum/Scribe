@@ -140,7 +140,7 @@ def choose_zoom(src, w_px, lon_span_deg, bounds=None):
     return z
 
 
-def basemap_png(mv, dev_w, dev_h):
+def basemap_png(mv, dev_w, dev_h, source=None):
     """Tiles resampled to the map view `mv` (x, y, w, h, la0, lo0, la1, lo1, proj 0 equirect or 1 mercator).
 
     Returns (png_bytes, source_name, zoom, tiles) or None when any needed tile is unavailable."""
@@ -149,7 +149,7 @@ def basemap_png(mv, dev_w, dev_h):
     x, y, w, h, la0, lo0, la1, lo1, proj = mv
     if proj not in (0, 1):
         return None
-    name, src = current()
+    name, src = (source, SOURCES[source]) if source else current()
     # device pixel centres -> lat/lon
     u = (np.arange(dev_w) + 0.5) / dev_w
     v = (np.arange(dev_h) + 0.5) / dev_h

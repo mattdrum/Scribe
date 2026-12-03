@@ -418,7 +418,7 @@ editors, 64-4095 assigned on request (a public list, like the APRS tocall list),
 | 63 | TEXTPATH | b align, s offset, str | Hershey text along the current path (consumes it). align 0 start, 1 middle, 2 end; glyphs are centred on the path tangent and extend along the end tangents |
 | 64 | QR | P, u module, b ecc, str | QR code generated at the receiver (ISO/IEC 18004, byte mode, smallest version, standard mask selection, ecc 0 L … 3 H), dark modules in FILL (black if none), white 4-module quiet zone |
 | 65 | CHART | P, u w, u h, u dataset, b style | draws DATASET record `dataset`: 0 line, 1 bar, 2 scatter; +16 grid. Series colours are a fixed table |
-| 66 | MAPVIEW | P, u w, u h, s lat0 lon0 lat1 lon1 (1e-5°), b proj, b basemap | opens a map frame (and clips to it). proj 0 equirectangular, 1 Web Mercator (the default of the builder), 2 azimuthal equidistant (§15.2). basemap bits0-3: 0 none, 1 OSM tiles from the receiver's own cache (drawn as **labelled placeholders** when the receiver has no tiles), 2 library 8 land; +16 graticule; +32 no frame |
+| 66 | MAPVIEW | P, u w, u h, s lat0 lon0 lat1 lon1 (1e-5°), b proj, b basemap | opens a map frame (and clips to it). Typed frames use §15.2. Legacy proj 0 equirectangular, 1 Web Mercator (the default of the builder), 2 azimuthal equidistant (§15.2). basemap bits0-3: 0 none, 1 OSM tiles from the receiver's own cache (drawn as **labelled placeholders** when the receiver has no tiles), 2 library 8 land; +16 graticule; +32 no frame |
 | 67 | GEOPATH | b flags, GL | polyline/polygon in lat/lon inside the map frame; flags 1 closed, 2 fill |
 | 68 | GEOMARK | s lat, s lon, u symbol, str label | |
 | 69 | GROUNDTRACK | u orbit id, u start (unix minutes), u minutes, u step s | sub-satellite track of an ORBIT record, propagated with SGP4 at the receiver |
@@ -815,6 +815,13 @@ is a sender-side option: Douglas-Peucker in a local plane with a tolerance in me
 so the tolerance is the stated worst-case error). `elev_res_m` rounds elevation to a coarser step.
 
 ### 15.2 Projections (MAPVIEW `proj`)
+
+**Map types.** The final byte of MAPVIEW identifies the type of each frame. Bytes 0–63 retain their legacy meaning. Values 128–255 select an immutable standard type from the [map type registry](../app/web/map-types.json). A sender writes the listed projection in the preceding byte. A receiver uses the registered projection, source and guide mask for that type. The frame location, extent and weather observations remain per-map data. The receiver uses the low six basemap bits as a fallback for an unknown standard type and preserves its code when forwarding.
+
+Values 64–127 identify **Custom**. Its low four bits select no basemap (0), USGS topographic (1), Natural Earth (2), USGS imagery (3), OpenStreetMap (4), or OpenTopoMap (5). Bits 4 and 5 enable the coordinate grid and omit the frame border, respectively. Only for Custom, projection bits 0–1 identify the projection and bits 2, 3 and 4 select state, county and city guides. Reserved bits are zero. For rectangular maps the receiver draws the selected boundaries below the data, then places the names after the frame’s overlays, before leaving its graphics scope or starting another frame at that depth. Explicit MLAYER 11 remains supported in legacy and authored overlays.
+
+A map-product reply with no MAPVIEW carries one ancillary `x` chunk, extension 70, containing the one-byte standard map type. A reply with several frames identifies each frame in its own MAPVIEW. A type-only reply contains no implied map extent or alert geometry.
+
 
 0 equirectangular; **1 Web Mercator** (default; y = ln tan(π/4 + φ/2), the same math as OSM tiles, clamped at ±85.05°);
 **2 azimuthal equidistant** centred on `(lat0, lon0)`. For proj 2, `lat1` is the *radius in degrees of arc* (1e-5°; 180° = whole

@@ -852,17 +852,18 @@ class MapBuilder:
         return given
 
     # -- view
-    def view(self, x, y, w, h, bounds=None, proj="mercator", basemap="none", center=None, radius_deg=None,
-             graticule=False, frame=True):
+    def view(self, x, y, w, h, bounds=None, proj=None, basemap=None, center=None, radius_deg=None,
+             graticule=None, frame=None, *, map_type=None, guides=None):
         """proj: 'equirect' | 'mercator' (Web Mercator, default) | 'aeqd' (centre + radius_deg)."""
-        bm = {"none": 0, "osm": 1, "land": 2}[basemap] | (16 if graticule else 0) | (0 if frame else 32)
-        if proj == "aeqd":
+        from .maptypes import encode_style
+        projection, bm = encode_style(map_type, proj, basemap, graticule, frame, guides, "mercator", "plain")
+        if projection & 3 == 2:
             (la, lo), rd = center, radius_deg
-            self.b.cur.add("MAPVIEW", F_ipt((x, y)), round(w), round(h), e5(la), e5(lo), e5(rd), 0, 2, bm)
+            self.b.cur.add("MAPVIEW", F_ipt((x, y)), round(w), round(h), e5(la), e5(lo), e5(rd), 0, projection, bm)
         else:
             la0, lo0, la1, lo1 = bounds
             self.b.cur.add("MAPVIEW", F_ipt((x, y)), round(w), round(h), e5(la0), e5(lo0), e5(la1), e5(lo1),
-                           {"equirect": 0, "mercator": 1}[proj], bm)
+                           projection, bm)
 
     def opt(self, avoid_collisions=False, units="km", coord="DD", halo=True, earth="ellipsoid", datum=0,
             date=None, magnetic_bearings=False):

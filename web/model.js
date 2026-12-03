@@ -1,3 +1,4 @@
+import {mapStyle,topographic} from "./map-types.js";
 // Document editing on the decoded SCRIBE op list. The file on disk is whatever encode() emits.
 
 const TAU = Math.PI * 2;
@@ -218,6 +219,7 @@ export function summary(op) {
   if (n === "ROTATE") return `${((op[1] || 0) / 1024 * 360).toFixed(0)}°`;
   if (n === "STROKE" || n === "FILL" || n === "WIDTH" || n === "TSIZE" || n === "TCOLOR") return String(op[1]);
   if (n === "QR") return String(op[4] || "").slice(0, 18);
+  if (n === "MAPVIEW") return mapStyle(op).name;
   if (n === "GEOMARK") return String(op[4] || "pin");
   if (n === "CHART") return `${op[2]}×${op[3]}`;
   if (n === "IMAGE") return `${op[2]}×${op[3]}`;
@@ -322,7 +324,7 @@ function cornersOf(op, m, style) {
     const source=(style.effects && effectParts(op[1])?.source) || op[1];
     const b = style.symbols?.get(source) || ((source>=20000 && source<=20708) || (source>=20710 && source<=20760) ? {x:-24,y:-16,w:48,h:32} : {x:-32,y:-32,w:64,h:64});
     for (const px of [b.x, b.x+b.w]) for (const py of [b.y, b.y+b.h]) put(x+px*scale, y+py*scale);
-  } else if (n === "GEOMARK" && style.map && style.map[8] <= 1) {
+  } else if (n === "GEOMARK" && style.map && mapStyle(style.map).projection <= 1) {
     const [x,y] = mapPoint(style.map,op[1],op[2]);
     put(x-5,y-7); put(x+8,y+5);
   } else if (n === "MAPVIEW") {
@@ -799,7 +801,7 @@ export function nudge(doc, ids, dx, dy) {
     }
     if (hit.op[0] === "GEOMARK") {
       const map = hit.list.slice(0,a).findLast(op=>op[0]==="MAPVIEW");
-      if (map && map[8] <= 1) {
+      if (map && mapStyle(map).projection <= 1) {
         const [x,y]=mapPoint(map,hit.op[1],hit.op[2]);
         [hit.op[1],hit.op[2]]=lonLat(map,x+dx,y+dy);
       }
@@ -881,20 +883,22 @@ function latitudeUnit(lat, projection) {
 }
 
 function mapPoint(map,lat,lon) {
-  const top=latitudeUnit(map[4]/1e5,map[8]), bottom=latitudeUnit(map[6]/1e5,map[8]);
+  const {projection}=mapStyle(map);
+  const top=latitudeUnit(map[4]/1e5,projection), bottom=latitudeUnit(map[6]/1e5,projection);
   return [map[1][0]+map[2]*(lon-map[5])/(map[7]-map[5]),
-          map[1][1]+map[3]*(latitudeUnit(lat/1e5,map[8])-top)/(bottom-top)];
+          map[1][1]+map[3]*(latitudeUnit(lat/1e5,projection)-top)/(bottom-top)];
 }
 
 export function lonLat(map, x, y) {
-  const top=latitudeUnit(map[4]/1e5,map[8]), bottom=latitudeUnit(map[6]/1e5,map[8]);
+  const {projection}=mapStyle(map);
+  const top=latitudeUnit(map[4]/1e5,projection), bottom=latitudeUnit(map[6]/1e5,projection);
   const v=top+(bottom-top)*(y-map[1][1])/map[3];
-  const lat=map[8]===1 ? Math.atan(Math.sinh(v))*180/Math.PI : v;
+  const lat=projection===1 ? Math.atan(Math.sinh(v))*180/Math.PI : v;
   return [Math.round(lat*1e5), Math.round(map[5]+(map[7]-map[5])*(x-map[1][0])/map[2])];
 }
 
 export function defaultMap(at) {
-  return ["MAPVIEW", [at[0], at[1]], 640, 400, Math.round(36.6e5), Math.round(-83.2e5), Math.round(35.9e5), Math.round(-82.2e5), 1, 1];
+  return ["MAPVIEW", [at[0], at[1]], 640, 400, Math.round(36.6e5), Math.round(-83.2e5), Math.round(35.9e5), Math.round(-82.2e5), topographic.projection, topographic.id];
 }
 
 const SYMBOL = 0.18;

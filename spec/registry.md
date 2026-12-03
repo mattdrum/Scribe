@@ -148,6 +148,7 @@ checks of SPEC §32.3). RF retrieval and the quarantine store are ROADMAP step 4
 | 67 | starter-pack reference | ignorable (`x` chunk) | SCRIBE editors | Template-by-reference: a template id (and optional theme id, colour overrides) in the versioned starter pack (`spec/starter/`) plus typed slot values; the receiver expands it from its copy of the pack. Payload and receiver rules in SPEC §31. Capability bit 131072 (advisory). Vectors: `spec/starter/vectors.json`. |
 | 68 | forms | ignorable (`x` chunk) | SCRIBE editors | Form record: a filled form as (field id, value) pairs against the forms dictionary (dictionary 4: ICS 201/205/205A/206/211/213/214/309, ARRL Radiogram, SKYWARN report); typed values only when exact, otherwise lexicon text; the receiver draws the form. Payload and receiver rules in SPEC §32.6. Capability bit 262144 (advisory). Samples: `ics213_form`, `ics205_form`, `ics214_form`, `skywarn_report`, `welfare_message`. |
 | 69 | public information request | ignorable (`x` chunk) | SCRIBE editors | Transport-independent request for a registered product. QUILL handles gateway delivery. The reply uses ordinary drawing chunks and a parent REF. [Product IDs, wire example and operating instructions](../docs/wiki/Information-Requests.md). |
+| 70 | map reply type | ignorable (`x` chunk) | SCRIBE editors | One registered standard map type byte for a weather map reply with no frame. See §15.2. |
 
 ## Dictionary ids (SPEC §32.1)
 

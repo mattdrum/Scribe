@@ -202,6 +202,14 @@ them locally (`~/.cache/scribe/tiles`, override with `SCRIBE_TILE_CACHE`). Tiles
 
 Use the `us-reference` layer on equirectangular or Mercator maps to draw U.S. state and county boundaries and label nearby cities and towns. Smaller places appear when the view has room. The offline pack contains 56 state-level areas, 3,235 counties and equivalents, and 32,350 named places. Coverage follows each source’s published extent.
 
-Weather charts draw the outlines first, then reserve room for weather and ZIP labels before placing state, county and city names. Two `MLAYER` records select the shared pack in ten bytes. The receiver uses the same local data when reopening a saved chart.
+Weather charts draw the outlines first, then reserve room for weather and ZIP labels before placing state, county and city names. Standard weather types select the shared pack directly. Older drawings can also request it with explicit `MLAYER` records. The receiver uses the same local data when reopening a saved chart.
 
 The boundary data are the U.S. Census Bureau’s 2025 cartographic boundary files at 1:5,000,000. The place coordinates come from the 2025 Gazetteer. The receiver ranks incorporated places using the 2024 population estimates where available. The build script pins the downloads by SHA-256. [Cartographic boundaries](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html) · [Gazetteer](https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html) · [Rebuild the offline pack](../../tools/build_us_reference.py)
+
+## Choosing a map type
+
+In the editor, open **Draw → Map type and settings**. Choose **Topographic**, **Aerial imagery**, **Street map**, **OpenTopoMap**, **Physical map**, or **Outline canvas**, then choose **Add map**. An existing frame has an **Apply map type** button. With several frames, choose the frame first.
+
+Each standard type fixes its projection, basemap and geographic guides. Choose **Custom** to set the tile or vector source, projection, coordinate grid, frame border, state lines, county lines and city labels. Applying the change writes the choices into the drawing. On an azimuthal map the centre and radius define the frame, so its projection stays azimuthal.
+
+The weather request templates supply their own types, including separate types for each forecast day. The receiver places standard geographic guides from its local library. A text-only weather reply still identifies the requested map. Previously received files keep their original bytes when forwarded untouched. Receivers built before typed maps can omit the automatic guides or use their older tile source. See the [wire registry](../../app/web/map-types.json).

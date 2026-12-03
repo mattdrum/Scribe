@@ -717,6 +717,7 @@ class Interpreter:
         path = None
         cp = (0, 0)
         stack = []
+        guide_frames = []
         b = self.budget
         for op in ops:
             b.steps += 1
@@ -725,6 +726,9 @@ class Interpreter:
                 break
             n = op[0]
             a = op[1:]
+            if n in ("MAPVIEW", "POP") and guide_frames and guide_frames[-1][0] == len(stack):
+                _, saved, guides = guide_frames.pop()
+                self.map_guides(saved, guides, True)
             if n == "MARKERS":
                 st["markers"] = a
             elif n == "DASHOFF":
@@ -811,7 +815,10 @@ class Interpreter:
                 self.chart(st, *a)
                 cp = a[0]
             elif n == "MAPVIEW":
-                self.mapview(st, *a)
+                guides = self.mapview(st, *a)
+                if guides and not st["hidden"]:
+                    self.map_guides(st, guides, False)
+                    guide_frames.append((len(stack), dict(st), guides))
                 cp = a[0]
             elif n in ("GEOPATH", "GEOMARK", "GROUNDTRACK"):
                 if st["map"]:
@@ -937,7 +944,14 @@ class Interpreter:
             elif n in ("OBJ_END", "NOP", "END", "SYMDEF", "TIMELINE", "TRACK"):
                 if n == "SYMDEF":
                     self.symbols[a[0]] = a[1]
+        for _, saved, guides in reversed(guide_frames):
+            self.map_guides(saved, guides, True)
         return st
+
+    def map_guides(self, st, guides, labels):
+        from . import mapdraw, us_reference
+        mv = st["map"]
+        us_reference.render(self, st, mv, mapdraw._bounds(mv), 2 if labels else 0, int(labels), guides)
 
     # ------------------------------------------------------------ text on path
     def text_on_path(self, st, segs, align, offset, s):
@@ -1072,6 +1086,9 @@ class Interpreter:
 
     # ------------------------------------------------------------ maps
     def mapview(self, st, pos, w, h, lat0, lon0, lat1, lon1, proj, basemap):
+        from . import maptypes
+        code = basemap
+        proj, basemap, guides = maptypes.resolve(proj, code)
         x, y = pos
         mv = (x, y, w, h, lat0 / 1e5, lon0 / 1e5, lat1 / 1e5, lon1 / 1e5, proj)
         st["map"] = mv
@@ -1094,8 +1111,9 @@ class Interpreter:
                 land = dict(ms); land["fill"] = -1
                 for op in land_ops():
                     self.geopath(land, *op[1:], paint=(("solid", (221, 234, 200, 255)), ("solid", (150, 160, 140, 255))))
-        elif bm == 1:
-            if not self.raster_basemap(st, ms, mv):
+        elif bm in maptypes.SOURCES:
+            source = maptypes.SOURCES[bm] if code >= 64 else None
+            if not self.raster_basemap(st, ms, mv, source):
                 self.osm_placeholders(ms, mv)
         if basemap & 16:
             g = dict(ms); g["stroke"] = 4; g["width"] = 1
@@ -1110,8 +1128,9 @@ class Interpreter:
             fr = dict(st); fr["fill"] = 0
             self.shape(fr, fsegs, fill=False)
         st["clips"] = ms["clips"]
+        return guides
 
-    def raster_basemap(self, st, ms, mv):
+    def raster_basemap(self, st, ms, mv, source=None):
         """Paint receiver-side raster tiles (tiles.py) under the vector overlay. False -> placeholders."""
         m = st["m"]
         if abs(m[1]) > 1e-9 or abs(m[2]) > 1e-9 or mv[8] not in (0, 1):
@@ -1120,7 +1139,7 @@ class Interpreter:
         x, y, w, h = mv[:4]
         dw = max(1, round(w * m[0] * getattr(self.be, "sx", 1)))
         dh = max(1, round(h * m[3] * getattr(self.be, "sy", 1)))
-        got = tiles.basemap_png(mv, dw, dh)
+        got = tiles.basemap_png(mv, dw, dh, source) if source else tiles.basemap_png(mv, dw, dh)
         if got is None:
             return False
         png, name, z, count = got

@@ -68,7 +68,7 @@ def contains(rings, x, y):
     return inside
 
 
-def render(it, st, mv, bounds, flags, param):
+def render(it, st, mv, bounds, flags, param, guides=7):
     if mv[8] > 1:
         return
     south, north, west, east = draw._bounds(mv)
@@ -87,11 +87,12 @@ def render(it, st, mv, bounds, flags, param):
     clip = draw.rrect_segs(x0, y0, x1-x0, y1-y0, 0)
     boxes = draw._labels(st, mv)
     st = dict(st, clips=tuple(st["clips"]) + ((draw.tf_segs(st["m"], clip), False),))
-    local = east-west < 40
+    local = bool(guides & 2) and east-west < 40
     if param != 1:
         if local:
             outlines(it, st, mv, counties, bbox, COUNTY_LINE, .725)
-        outlines(it, st, mv, states, bbox, STATE_LINE, 1.55)
+        if guides & 1:
+            outlines(it, st, mv, states, bbox, STATE_LINE, 1.55)
     if not flags & 2:
         return
 
@@ -131,9 +132,10 @@ def render(it, st, mv, bounds, flags, param):
             if count == 8:
                 break
 
-    region_labels(states, state=True)
+    if guides & 1:
+        region_labels(states, state=True)
     nearby = []
-    for name, x, y in places:
+    for name, x, y in places if guides & 4 else ():
         lon, lat = x/1e4, y/1e4
         lon += round(((east+west)/2-lon)/360)*360
         if west <= lon <= east and south <= lat <= north:

@@ -777,6 +777,7 @@ impl Interp {
         let mut path: Option<PathState> = None;
         let mut cp = Pt(0.0, 0.0);
         let mut stack: Vec<(St, Pt)> = vec![];
+        let mut guide_frames: Vec<(usize, St, u8)> = Vec::new();
         for op in ops {
             // Nested REPEATs and symbol calls can multiply into billions of steps without
             // drawing anything. A fixed step budget keeps the viewer responsive.
@@ -787,6 +788,10 @@ impl Interp {
             }
             let Some(a) = op.as_array() else { continue };
             let name = a[0].as_str().unwrap_or("");
+            if matches!(name, "MAPVIEW" | "POP") && guide_frames.last().is_some_and(|f| f.0 == stack.len()) {
+                let (_, frame, mask) = guide_frames.pop().unwrap();
+                self.finish_guides(frame, mask);
+            }
             match name {
                 "NOP" | "END" | "OBJ_END" | "TIMELINE" | "TRACK" => {
                     if name == "TIMELINE" || name == "TRACK" {
@@ -916,7 +921,13 @@ impl Interp {
                     self.chart(npt(&a[1]), nf(&a[2]), nf(&a[3]), nu(&a[4]), nu(&a[5]) as u8);
                     cp = npt(&a[1]);
                 }
-                "MAPVIEW" => self.mapview(a),
+                "MAPVIEW" => {
+                    let mask = self.mapview(a);
+                    if mask != 0 && !self.st.hidden {
+                        self.draw_guides(mask, false);
+                        guide_frames.push((stack.len(), self.st.clone(), mask));
+                    }
+                }
                 "GEOPATH" => self.geopath(nu(&a[1]) as u8, &a[2], None),
                 "GEOMARK" => self.geomark(nf(&a[1]), nf(&a[2]), nu(&a[3]), a[4].as_str().unwrap_or("")),
                 "GROUNDTRACK" => self.groundtrack(nu(&a[1]), ni(&a[2]), ni(&a[3]), ni(&a[4])),
@@ -1067,6 +1078,22 @@ impl Interp {
                 other => self.note_once(&format!("op {other} is not drawn in this build")),
             }
         }
+        for (_, frame, mask) in guide_frames.into_iter().rev() {
+            self.finish_guides(frame, mask);
+        }
+    }
+
+    fn draw_guides(&mut self, mask: u8, labels: bool) {
+        if let Some(mv) = self.st.map.clone() {
+            let bbox = [mv.lo0.min(mv.lo1), mv.la0.min(mv.la1), mv.lo0.max(mv.lo1), mv.la0.max(mv.la1)];
+            crate::us_reference::draw(self, &mv, bbox, labels, labels, mask);
+        }
+    }
+
+    fn finish_guides(&mut self, frame: St, mask: u8) {
+        let previous = std::mem::replace(&mut self.st, frame);
+        self.draw_guides(mask, true);
+        self.st = previous;
     }
 
     fn path_op(&mut self, path: &mut PathState, name: &str, a: &[Value]) {
@@ -1536,15 +1563,15 @@ impl Interp {
         });
     }
 
-    fn mapview(&mut self, a: &[Value]) {
+    fn mapview(&mut self, a: &[Value]) -> u8 {
+        let (proj, basemap, guides) = crate::map_types::resolve(nu(&a[8]) as u8, nu(&a[9]) as u8);
         let p = npt(&a[1]);
         let (w, h) = (nf(&a[2]), nf(&a[3]));
         let mv = Mv {
             x: p.0, y: p.1, w, h,
             la0: nf(&a[4]) / 1e5, lo0: nf(&a[5]) / 1e5, la1: nf(&a[6]) / 1e5, lo1: nf(&a[7]) / 1e5,
-            proj: nu(&a[8]) as u8,
+            proj,
         };
-        let basemap = nu(&a[9]);
         self.labels.clear();
         self.st.map = Some(mv.clone());
         self.st.map_outer = self.st.clips.clone();
@@ -1568,10 +1595,9 @@ impl Interp {
         }
         if bm == 2 {
             crate::nebase::draw(self);
-        } else if bm == 1 {
-            // The receiver chooses the source. Tests and an offline shell keep the labelled
-            // placeholders; the web shell fetches `tiles` and covers those placeholders.
-            let mut plan = crate::tiles::plan(&mv, "usgs-topo");
+        } else if matches!(bm, 1 | 3..=5) {
+            let source = match bm { 3 => "usgs-imagery", 4 => "osm", 5 => "opentopomap", _ => "usgs-topo" };
+            let mut plan = crate::tiles::plan(&mv, source);
             plan["matrix"] = json!(self.st.m);
             if let Some(credit) = plan.get("credit").and_then(|v| v.as_str()) {
                 self.attributions.push((self.st.m, mv.clone(), credit.to_string(), self.st.clips.clone()));
@@ -1588,6 +1614,7 @@ impl Interp {
             self.shape(frame, false, true, false, false);
             self.st.fill = saved_f;
         }
+        guides
     }
 
     fn land(&mut self) {
@@ -2371,7 +2398,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             // the slot and template machinery. Form records (68) are drawn by the Python reference
             // only for now: say so instead of showing a silently blank page.
             match nu(&c["ext_id"]) {
-                65..=67 => {}
+                65..=67 | 69 | 70 => {}
                 68 => it.note_once("this message carries a form record (ext 68) that this viewer cannot draw yet. Upgrade recommended"),
                 n => it.note_once(&format!("this message carries data extension {n} that this viewer does not know. Upgrade recommended")),
             }

@@ -1,3 +1,4 @@
+import {mapStyle} from "./map-types.js";
 /** Shared loader for the preview WASM module. */
 
 import { onlineFirst } from "./maps.js";
@@ -65,7 +66,7 @@ export function noticesOf(frame) {
 export function needsBasemap(doc) {
   for (const chunk of doc.chunks || []) {
     for (const op of chunk.ops || []) {
-      if (op && op[0] === "MAPVIEW" && (Number(op[9]) & 15) === 2) return true;
+      if (op && op[0] === "MAPVIEW" && (mapStyle(op).base & 15) === 2) return true;
     }
   }
   return false;

@@ -1,3 +1,5 @@
+import {typeLegacyFrames} from "./map-types.js";
+import {mapControls} from "./map-controls.js";
 import {information} from "./info-products.js";
 import {requestFields, readRequest, showRequest, replyDocument} from "./info-service.js";
 import { matchesSymbol, searchTerms } from "./symbol-search.js";
@@ -19,6 +21,7 @@ import {
   setComponentBoxes, resolve, scaleSelection, setRotate, setTranslate, summary, symbolsInUse, toHex, ungroup, userSymbolIds,
 } from "./model.js";
 
+let syncMapControls = () => {};
 let renderRecords = () => {};
 let renderPassages = () => {};
 let exporting = false;
@@ -143,6 +146,7 @@ function previewDoc(visibleOnly = true) {
 
 function editedBytes(doc) {
   const copy = clone(doc);
+  typeLegacyFrames(copy);
   stripSignatures(copy);
   markLocallyEdited(copy);
   return state.api.encode(JSON.stringify(copy));
@@ -187,6 +191,7 @@ function paintFrame(info) {
 }
 
 function showBytes(bytes) {
+  syncMapControls(state.doc,!maker?.active && !state.viewOnly);
   renderRecords();
   const info = receiver(bytes, state.time || 0);
   state.view = info;
@@ -1818,6 +1823,20 @@ async function main() {
       $("info-status").textContent="Saved "+bytes.length+" bytes. The request is ready for QUILL.";
     } catch (error) { $("info-status").textContent=error.message; }
   };
+  syncMapControls = mapControls($("map-controls"), async (existing,change)=>{
+    if (!state.doc || maker?.active || state.viewOnly) return;
+    const document=state.doc;
+    snapshot();
+    const frame=existing || defaultMap([40,40]);
+    change(frame);
+    if (!existing) appendOps(document,[frame]);
+    refresh("Map type saved in the drawing.");
+    if (needsBasemap(document)) {
+      try { await loadBasemap(state.api, message=>{if(state.doc===document)setStatus(message);}); }
+      catch { if(state.doc===document)setStatus("Natural Earth is unavailable online and in the local cache."); }
+      if (state.doc===document) refresh();
+    }
+  });
   renderPassages = scriptureControls(() => state.doc, mutate => {
     if (!state.doc) return;
     snapshot(); mutate(state.doc); refresh("Edited.");

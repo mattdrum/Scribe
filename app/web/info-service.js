@@ -1,3 +1,4 @@
+import {weatherMapType} from "./map-types.js";
 import {drawWeatherChart} from "./weather-charts.js";
 // Version 1 uses one small request chunk. Replies use regular drawing and REF chunks.
 import {products} from "./info-products.js";
@@ -61,6 +62,7 @@ function wrap(value, limit) {
 export async function replyDocument(request, caller, data) {
   if (!validCall(caller)) throw Error("Invalid requesting callsign");
   const {product,zip}=request;
+  const type=weatherMapType(product.id);
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256",
     new Uint8Array([...ascii.encode("SCRIBE-ID1"),...request.canonical])));
   const ref=[0x1c,...digest.slice(0,8),caller.length,...ascii.encode(caller)];
@@ -92,13 +94,13 @@ export async function replyDocument(request, caller, data) {
       lines("Expires "+a.expires);
       if(a.ends && a.ends!==a.expires)lines("Event ends "+a.ends);
       lines(a.boundary);
-      if(a.chart)y=drawWeatherChart(ops,y,a.chart);
+      if(a.chart)y=drawWeatherChart(ops,y,a.chart,type);
       if(a.area)lines(a.area);
       if(a.instruction)lines(a.instruction);
       else if(a.summary)lines(a.summary);
     }
   }
-  if (data.chart) y=drawWeatherChart(ops,y,data.chart);
+  if (data.chart) y=drawWeatherChart(ops,y,data.chart,type);
   if (data.points) {
     const lats=[data.center[0],...data.points.map(p=>p.lat)];
     const midLon=data.center[1];
@@ -112,16 +114,18 @@ export async function replyDocument(request, caller, data) {
     const width=height*760/255/lonScale;
     const e5=n=>Math.round(n*1e5);
     ops.push(["PUSH"],["TCOLOR",0],["MAPVIEW",[20,y],760,255,e5(midLat+height/2),e5(centerLon-width/2),
-      e5(midLat-height/2),e5(centerLon+width/2),0,18],["MOPT",1,1,0],["MLAYER",11,0,0],
+      e5(midLat-height/2),e5(centerLon+width/2),type.projection,type.id],["MOPT",1,1,0],
       ["TSIZE",14],["STROKE",14],["TCOLOR",14],["GEOMARK",e5(data.center[0]),e5(midLon),0,"ZIP "+zip]);
     data.points.forEach((p,i)=>ops.push(["GEOMARK",e5(p.lat),e5(localLon(p.lon)),0,(i+1)+" / "+p.f+"F"]));
-    ops.push(["MSCALE",0,0],["MNORTH",3,22],["MLAYER",11,2,1]);
+    ops.push(["MSCALE",0,0],["MNORTH",3,22]);
     ops.push(["POP"]);y+=285;
     lines("Station temperatures (F)  /  observation time (UTC)");
   }
   for(const row of data.rows) { lines(row); y+=5; }
   const result=doc([{type:"H",w:800,h:y+12,bg:2,ops:[]},
     {type:"p",data:{$hex:hex(reference)}},{type:"D",pass:0,ops}]);
+  if(type && !ops.some(op=>op[0]==="MAPVIEW"))
+    result.chunks.splice(2,0,{type:"x",ext_id:70,data:{$hex:hex([type.id])}});
   result.caps=(data.points || data.chart || data.alerts?.some(a=>a.chart))?65:1;
   return result;
 }

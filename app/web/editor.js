@@ -1,3 +1,5 @@
+import {mapControls} from "./map-controls.js";
+import {mapStyle,topographic,typeLegacyFrames} from "./map-types.js";
 // View/Edit for the same SCRIBE document. The drawing is the decoded op list;
 // Save encodes it with the core so an untouched file comes back byte for byte.
 
@@ -34,10 +36,17 @@ const editor = {
 };
 
 let api = null;
+let syncMapControls = () => {};
 const $ = (id) => document.getElementById(id);
 
 export function bind(coreApi) {
   api = coreApi;
+  syncMapControls = mapControls($("map-controls"), (existing,change)=>{
+    if(editor.mode!=="edit" || !editor.doc)return;
+    touch();
+    change(existing || ensureMap([40,40]));
+    refresh();
+  });
   buildTools();
   $("mode").onclick = () => setMode(editor.mode === "edit" ? "view" : "edit");
   $("newdoc").onclick = () => newDocument();
@@ -75,6 +84,7 @@ export function onOpened() {
   } catch (e) {
     editor.doc = null;
   }
+  syncMapControls(editor.doc,editor.mode==="edit");
   paintAccount(api.current.bytes);
   paintLayers();
   paintThread();
@@ -205,6 +215,7 @@ function setMode(mode) {
   paintOverlay();
   if (mode === "edit" && !editor.doc && api.current) onOpened();
   if (mode === "edit" && !editor.doc) newDocument();
+  syncMapControls(editor.doc,editor.mode==="edit");
 }
 
 function blank(w, h) {
@@ -384,7 +395,7 @@ function ensureMap(at) {
   for (const c of editor.doc.chunks) {
     for (const op of c.ops || []) if (op[0] === "MAPVIEW") return op;
   }
-  const op = ["MAPVIEW", [at[0], at[1]], 640, 400, Math.round(36.6e5), Math.round(-83.2e5), Math.round(35.9e5), Math.round(-82.2e5), 0, 1];
+  const op = ["MAPVIEW", [at[0], at[1]], 640, 400, Math.round(36.6e5), Math.round(-83.2e5), Math.round(35.9e5), Math.round(-82.2e5), topographic.projection, topographic.id];
   ops().push(op);
   return op;
 }
@@ -392,7 +403,7 @@ function ensureMap(at) {
 function lonLat(op, p) {
   const x = op[1][0], y = op[1][1], w = op[2], h = op[3];
   const la0 = op[4] / 1e5, lo0 = op[5] / 1e5, la1 = op[6] / 1e5, lo1 = op[7] / 1e5;
-  const proj = op[8];
+  const proj = mapStyle(op).projection;
   const lon = lo0 + ((p[0] - x) / w) * (lo1 - lo0);
   let lat;
   if (proj === 1) {
@@ -512,13 +523,13 @@ function capsOf(doc) {
 function displayDoc() {
   const doc = JSON.parse(JSON.stringify(editor.doc));
   doc.chunks = doc.chunks.filter((_, i) => !editor.hidden.has(i));
-  if (editor.dirty) doc.caps = capsOf(doc);
+  if (editor.dirty) { typeLegacyFrames(doc); doc.caps = capsOf(doc); }
   return doc;
 }
 
 function encodedFull() {
   const doc = JSON.parse(JSON.stringify(editor.doc));
-  if (editor.dirty) doc.caps = capsOf(doc);
+  if (editor.dirty) { typeLegacyFrames(doc); doc.caps = capsOf(doc); }
   return api.encode(doc);
 }
 
@@ -553,6 +564,7 @@ function paintUnder() {
 }
 
 export function afterShow() {
+  syncMapControls(editor.doc,editor.mode==="edit");
   api.applyPan();
   paintOverlay();
   if (editor.mode === "edit") {

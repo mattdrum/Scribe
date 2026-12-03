@@ -435,11 +435,9 @@ def test_north_arrow_follows_meridians_on_aeqd():
 def test_offline_alert_reference_labels(monkeypatch):
     sample = Path(__file__).resolve().parents[2] / "samples/info/flash-flood-warning-71009.sbrd"
     doc = decode(sample.read_bytes())
-    layers = [list(op[1:]) for chunk in doc if chunk.type == "D" for op in chunk.ops if op[0] == "MLAYER"]
-    assert layers == [[11, 0, 0], [11, 2, 1]]
-    encoded = F.W()
-    F.encode_ops([("MLAYER", *args) for args in layers], encoded)
-    assert len(encoded.b) == 10
+    ops = [op for chunk in doc if chunk.type == "D" for op in chunk.ops]
+    assert [op[-1] for op in ops if op[0] == "MAPVIEW"] == [242]
+    assert not any(op[0] == "MLAYER" for op in ops)
     names = set()
     original = mapdraw.put_text
 
@@ -451,3 +449,14 @@ def test_offline_alert_reference_labels(monkeypatch):
     monkeypatch.setattr(mapdraw, "put_text", capture)
     render_png(doc)
     assert {"Blanchard", "Shreveport", "Caddo Parish", "LOUISIANA", "TEXAS"} <= names
+
+def test_named_and_custom_map_configuration():
+    from scribe import maptypes
+    assert maptypes.encode_style("surface", None, None, None, None, None, "mercator", "plain") == (0, 162)
+    with pytest.raises(ValueError, match="custom"):
+        maptypes.encode_style("surface", "mercator", None, None, None, None, "mercator", "plain")
+    for kind in maptypes.REGISTRY:
+        assert maptypes.resolve(255, kind["id"]) == (kind["projection"], kind["base"], kind["guides"])
+    projection, code = maptypes.encode_style("custom", "mercator", "usgs-imagery", True, False, 5, "mercator", "plain")
+    assert maptypes.resolve(projection, code) == (1, 51, 5)
+    assert maptypes.resolve(1, 17) == (1, 17, 0)

@@ -383,10 +383,10 @@ function frontSymbols(ops,line,b,y,paint) {
   }
 }
 
-export function drawWeatherChart(ops,y,chart) {
+export function drawWeatherChart(ops,y,chart,type) {
   const b=chart.box;
-  ops.push(["PUSH"],["TCOLOR",0],["MAPVIEW",[20,y],width,height,e5(b.north),e5(b.west),e5(b.south),e5(b.east),0,18],
-    ["MOPT",1,1,0],["MLAYER",11,0,0],["TSIZE",11]);
+  ops.push(["PUSH"],["TCOLOR",0],["MAPVIEW",[20,y],width,height,e5(b.north),e5(b.west),e5(b.south),e5(b.east),type.projection,type.id],
+    ["MOPT",1,1,0],["TSIZE",11]);
   const paint=style=>41+styleKeys.indexOf(style);
   const used=new Set([...chart.areas,...chart.lines,...chart.marks].map(f=>f.style));
   if(used.has("STNRY")){used.add("WARM");used.add("COLD");}
@@ -457,7 +457,7 @@ export function drawWeatherChart(ops,y,chart) {
     for(const [i,item] of group.entries())
       if(i===0 || item.length>78)mark(item.mid,item.line.label,linePaint(item.line));
   }
-  ops.push(["MLAYER",11,2,1],["POP"]);
+  ops.push(["POP"]);
   const legendY=y+height+24;
   const entries=[...frontLegend,...new Set(chart.areas.map(a=>a.style))];
   entries.forEach((name,i)=>{

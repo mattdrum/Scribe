@@ -34,7 +34,7 @@ The gateway checks online first. A fallback reply says **Cached copy fetched** a
 
 Dots mark cities and towns. Heavier lines and uppercase names identify states. Fine lines show counties, parishes, boroughs and other county equivalents. A warning’s colored outline and fill show the area identified in the legend. On the Louisiana example, Blanchard lies inside the warning and Shreveport is just beyond its southern boundary. The ZIP marker locates the point used for the request.
 
-The receiver selects places that fit the view. Regional charts favor larger cities. Local charts have room for smaller towns. The shared Census library supplies those locations and names offline. A weather reply uses two five-byte layer references to add the outlines and labels. [Map library and sources](Maps.md#us-reference-geography)
+The receiver selects places that fit the view. Regional charts favor larger cities. Local charts have room for smaller towns. The shared Census library supplies those locations and names offline. Every weather map encodes its standard type in the existing map frame. That type selects the outlines and labels, including when the file is reopened offline. A text-only map reply carries its type in ancillary extension 70. [Map library and sources](Maps.md#us-reference-geography)
 
 ## Severe weather alert boundaries
 

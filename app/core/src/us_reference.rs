@@ -218,7 +218,14 @@ fn region_labels(
     }
 }
 
-pub(crate) fn draw(it: &mut Interp, mv: &Mv, bbox: [f64; 4], labels: bool, labels_only: bool) {
+pub(crate) fn draw(
+    it: &mut Interp,
+    mv: &Mv,
+    bbox: [f64; 4],
+    labels: bool,
+    labels_only: bool,
+    guides: u8,
+) {
     if mv.proj > 1 || bbox[0] >= bbox[2] || bbox[1] >= bbox[3] {
         return;
     }
@@ -254,16 +261,25 @@ pub(crate) fn draw(it: &mut Interp, mv: &Mv, bbox: [f64; 4], labels: bool, label
     it.slots_color(213, (77, 83, 81, 255));
     it.slots_color(214, (39, 50, 54, 255));
     if !labels_only {
-        if bbox[2] - bbox[0] < 40. {
+        if guides & 2 != 0 && bbox[2] - bbox[0] < 40. {
             outlines(it, mv, &counties, bbox, false);
         }
-        outlines(it, mv, &states, bbox, true);
+        if guides & 1 != 0 {
+            outlines(it, mv, &states, bbox, true);
+        }
     }
     if labels {
-        region_labels(it, mv, frame, &mut states, Kind::State, 8);
+        if guides & 1 != 0 {
+            region_labels(it, mv, frame, &mut states, Kind::State, 8);
+        }
         // Reserve space for the larger cities before choosing county and smaller town labels.
         let mut towns = Vec::new();
-        for (name, x, y) in &data.2 {
+        let places = if guides & 4 != 0 {
+            data.2.as_slice()
+        } else {
+            &[]
+        };
+        for (name, x, y) in places {
             let mut lon = f64::from(*x) / 1e4;
             let lat = f64::from(*y) / 1e4;
             lon += ((0.5 * (bbox[0] + bbox[2]) - lon) / 360.).round() * 360.;
@@ -274,7 +290,7 @@ pub(crate) fn draw(it: &mut Interp, mv: &Mv, bbox: [f64; 4], labels: bool, label
         let mut count = 0;
         let mut placed = Vec::new();
         for (index, (name, p)) in towns.iter().enumerate() {
-            if index == 4 && bbox[2] - bbox[0] < 40. {
+            if guides & 2 != 0 && index == 4 && bbox[2] - bbox[0] < 40. {
                 region_labels(it, mv, frame, &mut counties, Kind::County, 8);
             }
             if count >= 16 {
@@ -291,7 +307,7 @@ pub(crate) fn draw(it: &mut Interp, mv: &Mv, bbox: [f64; 4], labels: bool, label
                 placed.push(*p);
             }
         }
-        if towns.len() <= 4 && bbox[2] - bbox[0] < 40. {
+        if guides & 2 != 0 && towns.len() <= 4 && bbox[2] - bbox[0] < 40. {
             region_labels(it, mv, frame, &mut counties, Kind::County, 8);
         }
     }

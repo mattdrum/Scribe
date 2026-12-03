@@ -9,6 +9,7 @@ pub mod geom;
 pub mod hershey;
 pub mod maps;
 pub mod nebase;
+mod map_types;
 mod us_reference;
 pub mod r3d;
 pub mod read;

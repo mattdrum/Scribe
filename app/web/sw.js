@@ -1,7 +1,7 @@
-const CACHE = "scribe-viewer-v10";
+const CACHE = "scribe-viewer-v11";
 const TILE_CACHE = "scribe-tiles-v1";
 const TILE_HOSTS = ["basemap.nationalmap.gov", "tile.openstreetmap.org", "a.tile.opentopomap.org", "b.tile.opentopomap.org", "c.tile.opentopomap.org"];
-const CORE = ["./", "./index.html", "./app.css", "./app.js", "./editor.js", "./fm.js", "./weather-charts.js", "./weather-alerts.js", "./info-products.js", "./info-service.js", "./dicts.js", "./matcher.js", "./audio.js", "./manifest.webmanifest", "./icon.svg", "./vendor/jsQR.js", "./scribe_core.wasm", "./examples/catalog.json", "./dictionaries/manifest.json", "./dictionaries/equipment-dict-v1.json", "./dictionaries/lexicon-v1.json", "./dictionaries/starter-pack-v1.json", "./dictionaries/starter-pack-v1.sbtp"];
+const CORE = ["./", "./index.html", "./app.css", "./app.js", "./editor.js", "./map-controls.js", "./map-types.js", "./map-types.json", "./fm.js", "./weather-charts.js", "./weather-alerts.js", "./info-products.js", "./info-service.js", "./dicts.js", "./matcher.js", "./audio.js", "./manifest.webmanifest", "./icon.svg", "./vendor/jsQR.js", "./scribe_core.wasm", "./examples/catalog.json", "./dictionaries/manifest.json", "./dictionaries/equipment-dict-v1.json", "./dictionaries/lexicon-v1.json", "./dictionaries/starter-pack-v1.json", "./dictionaries/starter-pack-v1.sbtp"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
@@ -30,16 +30,19 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const host = new URL(event.request.url).hostname;
   if (TILE_HOSTS.includes(host)) {
-    // Cache-first. The page inserts tiles one at a time, so a render does not stampede the service.
+    // Revalidate the selected source online, then fall back to its own cached tile.
     event.respondWith((async () => {
       const cache = await caches.open(TILE_CACHE);
-      const hit = await cache.match(event.request);
-      if (hit) return hit;
-      const res = await fetch(event.request);
-      if (res && (res.ok || res.type === "opaque")) {
-        cache.put(event.request, res.clone());
+      try {
+        const res = await fetch(event.request, {cache:"no-cache",signal:AbortSignal.timeout(7000)});
+        if (!res.ok && res.type !== "opaque") throw Error("Tile unavailable");
+        await cache.put(event.request, res.clone()).catch(()=>{});
+        return res;
+      } catch (error) {
+        const cached = await cache.match(event.request);
+        if (cached) return cached;
+        throw error;
       }
-      return res;
     })());
     return;
   }

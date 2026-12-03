@@ -40,6 +40,7 @@ test("alert maps preserve issued rings, resolve zones once and distinguish parti
     const raw=encode(await replyDocument(req,"K1ABC",{...result,fetched:time}));
     const ops=JSON.parse(core.decode_json(raw)).chunks.at(-1).ops;
     return {calls,alerts:result.alerts.map(a=>({event:a.event,boundary:a.boundary,lines:a.chart?.lines.length})),
+      mapTypes:ops.filter(op=>op[0]==="MAPVIEW").map(op=>op[9]),
       references:ops.filter(op=>op[0]==="MLAYER"),
       filled:ops.filter(op=>op[0]==="GEOPATH" && op[1]===3).length,
       hasHole:ops.some(op=>op[0]==="GEOPATH" && op[1]===0 && op[2][1].some(p=>p[0]===3255000 && p[1]===-9385000)),
@@ -54,7 +55,8 @@ test("alert maps preserve issued rings, resolve zones once and distinguish parti
   expect(data.alerts[3].boundary).toBe("Boundary unavailable.");
   expect(data.hasHole).toBe(true);
   expect(data.filled).toBe(6);
-  expect(data.references).toEqual(Array.from({length:3},()=>[["MLAYER",11,0,0],["MLAYER",11,2,1]]).flat());
+  expect(data.references).toEqual([]);
+  expect(data.mapTypes).toEqual([242,242,242]);
   expect(data.text).toContain("Move to higher ground.");
 });
 

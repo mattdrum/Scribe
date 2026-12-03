@@ -1524,7 +1524,13 @@ async function main() {
       setStatus("");
     },
   });
-  radioControls({getBytes: () => state.bytes, validate: b => state.api.decode_json(b), open: openBytes, stopPlayback: stopPlay});
+  radioControls({
+    getBytes() {
+      if ($("save").disabled) throw Error("Correct the invalid card fields before transmitting.");
+      return state.bytes;
+    },
+    validate: bytes => state.api.decode_json(bytes), open: openBytes, stopPlayback: stopPlay,
+  });
   buildTools();
   $("finish-points").addEventListener("click", finishPoly);
   $("cancel-points").addEventListener("click", cancelPoints);

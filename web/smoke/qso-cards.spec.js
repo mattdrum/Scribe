@@ -20,6 +20,8 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
   const report = page.getByLabel("Signal report sent");
   await report.fill("5X");
   await expect(page.locator("#save")).toBeDisabled();
+  await page.locator("#radio-send").tap();
+  await expect(page.locator("#rx-status")).toContainText("Correct the invalid card fields");
   await report.fill("599");
   await page.getByLabel("Signal report received").fill("579");
   await page.getByLabel("UTC", {exact:true}).fill("1432");

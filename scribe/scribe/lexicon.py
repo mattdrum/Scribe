@@ -32,6 +32,7 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from .resources import RESOURCE_ROOT
 
 from . import format as F
 from . import matcher as M
@@ -41,7 +42,7 @@ CAP = 65536
 VERSION = 1
 FL_BOX, FL_VERS, FL_UPPER, FL_DICTS = 1, 2, 4, 8
 DICTS = ("places", "weather", "forms", "phrases")   # the SPEC 32 dictionaries the encoder may use by default
-DATA_PATH = Path(__file__).resolve().parents[2] / "spec" / "lexicon" / "lexicon-v1.json"
+DATA_PATH = RESOURCE_ROOT / "spec" / "lexicon" / "lexicon-v1.json"
 REF_RE = re.compile(r"(?<![A-Za-z0-9-])([A-Z]{1,3})-(\d{4,5})(?![A-Za-z0-9-])")
 
 

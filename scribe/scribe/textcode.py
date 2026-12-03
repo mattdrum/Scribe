@@ -17,7 +17,7 @@ import hashlib
 import struct
 import zlib
 from functools import lru_cache
-from pathlib import Path
+from .resources import RESOURCE_ROOT
 
 import numpy as np
 
@@ -26,7 +26,7 @@ EOS = len(ALPHA)                 # 96
 NSYM = EOS + 1                   # 97
 IDX = {c: i for i, c in enumerate(ALPHA)}
 SPACE = IDX[" "]
-LIB = Path(__file__).resolve().parent.parent / "lib" / "stx1.bin"
+LIB = RESOURCE_ROOT / "scribe" / "lib" / "stx1.bin"
 TOTAL_BITS = 15
 
 TOP = (1 << 32) - 1

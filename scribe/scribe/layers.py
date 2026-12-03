@@ -17,11 +17,11 @@ from __future__ import annotations
 
 import glob
 import math
-from pathlib import Path
+from .resources import RESOURCE_ROOT
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = RESOURCE_ROOT / "scribe"
 DEM_DIR = ROOT / "layers" / "dem"
 _TILES: list | None = None
 

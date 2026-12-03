@@ -24,8 +24,9 @@ import json
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from .resources import RESOURCE_ROOT
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = RESOURCE_ROOT
 
 
 @dataclass(frozen=True)

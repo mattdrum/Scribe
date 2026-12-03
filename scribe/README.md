@@ -5,6 +5,10 @@ and QR codes, LoRa/Meshtastic, satellite/IoT links, NFC tags and paper archives 
 receiver renders it at any resolution from assets it already holds ("most of the complexity is on the ground"). This directory covers the
 encoding only, not a modem or mode (see `../quill/` for the QUILL design study).
 
+## Install the reference CLI
+
+From the repository root, activate a Python 3.12+ virtual environment and run `python -m pip install .`. On Debian or Ubuntu, building Pycairo requires `libcairo2-dev`, `pkg-config` and Python development headers. Run `scribe --help` for the CLI, or `scribe render input.sbrd card.png` to render a card. The wheel includes the standard libraries, baseline maps and versioned dictionaries for offline use.
+
 * `SPEC.md`: the open format specification (opcodes, chunking, CRC, curves, templates, animation, audio)
 * `results.md`: measured sizes, raster/SVG comparisons, airtime on real links, spline study
 * `comparison_chart.png`: one-page summary chart

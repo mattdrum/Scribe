@@ -2,6 +2,7 @@
 
 | File | Content | Bytes |
 | --- | --- | ---: |
+| [Club contact and calendar](club-contact-calendar.sbrd) | Business card with shared links and a weekly event, exportable to vCard and iCalendar. | 202 |
 | [Field contact card](field-contact.sbrd) | Station contact details in an editable business-card layout. | 334 |
 | [Portable QSL](portable-qsl.sbrd) | A filled example of the QSL template. | 335 |
 | [Voltage divider](voltage-divider.sbrd) | Two 10 kΩ resistors and a labeled output. | 202 |

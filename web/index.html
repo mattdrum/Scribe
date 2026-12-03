@@ -42,6 +42,42 @@
         <h2>Template library</h2>
         <div id="templates"></div>
       </section>
+      <section class="panel" id="card-details">
+        <h2>Links, contacts and calendar</h2>
+        <fieldset id="record-controls" disabled>
+          <details><summary>Add a link</summary>
+            <form id="link-form">
+              <label>Link service<select id="link-service"><option value="">Full URL (automatic)</option></select></label>
+              <label>Link or handle<input id="link-value" required maxlength="4096" autocapitalize="off"></label>
+              <label>Attach link to<select id="link-owner"><option value="">This card</option></select></label>
+              <button>Add link</button>
+            </form>
+          </details>
+          <details><summary>Add a contact</summary>
+            <form id="contact-form">
+              <label>Contact name<input name="name" required></label>
+              <label>Callsign<input name="call"></label>
+              <label>Contact organization<input name="organization"></label>
+              <label>Role<input name="title"></label>
+              <label>Email address<input name="email" type="email"></label>
+              <label>Phone<input name="phone" type="tel"></label>
+              <button>Add contact</button>
+            </form>
+          </details>
+          <details><summary>Add a calendar event</summary>
+            <form id="event-form">
+              <label>Event title<input name="title" required></label>
+              <label>Start (UTC)<input name="start" type="datetime-local" required min="1970-01-01T00:00" max="9999-12-31T23:59"></label>
+              <label>Duration (minutes)<input name="duration" type="number" min="1" max="525600" value="60" required></label>
+              <label>Repeat<select name="repeat"><option value="">Once</option><option value="1440">Daily</option><option value="10080">Weekly</option></select></label>
+              <label>Event link (optional)<input name="url" type="url"></label>
+              <button>Add event</button>
+            </form>
+          </details>
+        </fieldset>
+        <div id="record-list"></div>
+        <p id="record-status" role="status"></p>
+      </section>
       <section class="panel" id="sample-library">
         <h2>Samples</h2>
         <div class="samples" id="samples"></div>

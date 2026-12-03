@@ -3,6 +3,7 @@ import {gradientFill} from "./fills.js";
 import { downloadBytes, formatBytes, loadBasemap, loadCore, needsBasemap } from "./core.js";
 import { resetTiles, paintTiles } from "./maps.js";
 import { receiverControls } from "./receiver.js";
+import { recordControls } from "./card-records.js";
 import { cardMaker } from "./card-maker.js";
 let maker;
 let documentRequest = 0;
@@ -15,6 +16,7 @@ import {
   setComponentBoxes, resolve, scaleSelection, setRotate, setTranslate, summary, symbolsInUse, toHex, ungroup, userSymbolIds,
 } from "./model.js";
 
+let renderRecords = () => {};
 let renderPassages = () => {};
 let exporting = false;
 const $ = (id) => document.getElementById(id);
@@ -181,6 +183,7 @@ function paintFrame(info) {
 }
 
 function showBytes(bytes) {
+  renderRecords();
   const info = receiver(bytes, state.time || 0);
   state.view = info;
   const account = JSON.parse(state.api.inspect(state.bytes));
@@ -1735,6 +1738,17 @@ async function main() {
       showBytes(bytes);
       $("overlay").replaceChildren();
       setStatus("");
+    },
+  });
+  const prefixes = await fetch("link-prefixes-v1.json").then(response => response.json());
+  renderRecords = recordControls(prefixes, {
+    getDoc: () => state.doc,
+    getBusiness: () => maker.contact,
+    filename: () => $("filename").value,
+    mutate(change) {
+      if (!state.doc) throw Error("Open a drawing or choose New first.");
+      if (maker.active) { maker.changeRecords(change); return; }
+      snapshot(); change(state.doc); refresh("Card details updated.");
     },
   });
   setComponentBoxes(state.library);

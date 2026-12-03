@@ -146,5 +146,11 @@
     "title": "Canadian CQ card",
     "about": "A CQ call from Ontario with a shared maple-leaf flag fading across the card.",
     "path": "samples/editor/canada-cq.sbrd"
+  },
+  {
+    "id": "club-contact-calendar",
+    "title": "Club contact and calendar",
+    "about": "Save the contact, open its links or add the example weekly net to a calendar.",
+    "path": "samples/editor/club-contact-calendar.sbrd"
   }
 ]

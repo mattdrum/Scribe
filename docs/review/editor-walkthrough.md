@@ -20,6 +20,12 @@ The station layouts measure the filled text in the stroke font before drawing it
 
 [CQ card at full size](editor/cq-card.png) · [Radio cards](editor/radio-cards.png) · [Shared radio symbols](editor/radio-symbols.png)
 
+### Links, contacts and calendar
+
+Open **Links, contacts and calendar** on a drawing or a locked template. Under **Add a link**, paste a URL, or choose a service and enter a handle, article title, product ID or callsign. **Attach link to** lets you choose the whole card, a contact or an event. Received links open on click, and **Save link** downloads an Internet shortcut. A calendar feed can be shared as a `webcal://` link.
+
+A business card’s filled fields are available through **Download contacts (.vcf)**. On another drawing, use **Add a contact** first. Card-level links are included when there is one contact. For a calendar invitation, enter the event title, UTC start, duration and optional recurrence, then choose **Download calendar (.ics)**. Existing SCHED records also export to CSV, and QSO records to ADIF. Saving the .sbrd keeps the attached fields with the drawing.
+
 ### Flags and opacity
 
 Search **Libraries → Flags** by name or code. The 263 country and territory designs include the 249 ISO 3166-1 countries and territories. In **Template library**, choose **Background flag**, set its opacity, and choose a uniform, horizontal, vertical or radial fade. A CQ call from Ontario with a Canadian flag fading from 45% to 10% saves as a 134-byte file. The background and fields reappear when it opens.

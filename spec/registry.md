@@ -187,3 +187,5 @@ Message IDs use the domain string `SCRIBE-ID1` and lengths 4, 5, 6, 8 (SPEC §28
 ## Record kv indexes
 
 Per record type: indexes 0–47 core, 48–95 registered, ≥96 private. The core indexes are the field order in `scribe.records`.
+
+META, VCARD and each SCHED row share the registered string indexes 48–65 in the [URL prefix table](../scribe/lib/link-prefixes-v1.json). Each entry lists the permanent index, service name, literal prefix and suggested input. Existing prefixes are immutable. SCHED core index 7 is the literal URL string.

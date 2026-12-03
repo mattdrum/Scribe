@@ -1,4 +1,5 @@
 import { blankDoc, effectParts, nextUserId, objectBounds } from "./model.js";
+import { businessContact } from "./card-records.js";
 import { gradientFill } from "./fills.js";
 // A library card consists of a standard TPLREF and ordinary drawing chunks above it.
 
@@ -88,6 +89,11 @@ export function cardMaker(api, library, { show, unlock, pin, blank }) {
         api.starter_card(JSON.stringify({ ...spec, by_ref: !expanded })),
       ),
     );
+    const contact = expanded && businessContact(spec);
+    if (contact?.length) {
+      made.chunks.push({type:"r", ops:[["VCARD", contact]]});
+      made.caps |= 32;
+    }
     if (!source) return api.encode(JSON.stringify(made));
     const doc = structuredClone(source);
     // Drop a previous backdrop's pins when the new card and its additions no longer use them.
@@ -115,6 +121,7 @@ export function cardMaker(api, library, { show, unlock, pin, blank }) {
       )
         doc.chunks[0].ops.push(op);
     }
+    doc.caps |= made.caps;
     doc.chunks.splice(doc.chunks.findIndex(isRef), 1, ...made.chunks.slice(1));
     return api.encode(JSON.stringify(doc));
   }
@@ -399,13 +406,23 @@ export function cardMaker(api, library, { show, unlock, pin, blank }) {
     get active() {
       return !!current;
     },
+    get contact() { return current ? businessContact(spec) : null; },
+    changeRecords(change) {
+      if (!source) source = JSON.parse(api.decode_json(bytes(false)));
+      const proposed = structuredClone(source);
+      change(proposed);
+      const previous = source;
+      source = proposed;
+      if (!update()) { source = previous; throw Error(notice.textContent); }
+    },
     restore(doc) {
       close();
       if (
         !doc ||
         doc.chunks[0]?.type !== "H" ||
         !isRef(doc.chunks[1] || {}) ||
-        doc.chunks.slice(2).some((c) => c.type !== "D")
+        doc.chunks.slice(2).some((c) => c.type !== "D" &&
+          (c.type !== "r" || c.ops.some(([op]) => op === "SIG" || op === "HASH")))
       )
         return;
       try {

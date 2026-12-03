@@ -1,0 +1,20 @@
+[
+  [48, "X", "https://x.com/", "username"],
+  [49, "YouTube channel", "https://www.youtube.com/@", "channel handle"],
+  [50, "YouTube video", "https://youtu.be/", "video ID"],
+  [51, "Wikipedia (English)", "https://en.wikipedia.org/wiki/", "article title"],
+  [52, "Amazon US product", "https://www.amazon.com/dp/", "ASIN"],
+  [53, "QRZ callsign", "https://www.qrz.com/db/", "callsign"],
+  [54, "GitHub", "https://github.com/", "user or user/repository"],
+  [55, "Instagram", "https://www.instagram.com/", "username"],
+  [56, "Facebook", "https://www.facebook.com/", "page or profile"],
+  [57, "LinkedIn profile", "https://www.linkedin.com/in/", "profile name"],
+  [58, "Bluesky", "https://bsky.app/profile/", "handle"],
+  [59, "Wikimedia Commons", "https://commons.wikimedia.org/wiki/", "page title"],
+  [60, "OpenStreetMap", "https://www.openstreetmap.org/", "map path"],
+  [61, "YouTube watch", "https://www.youtube.com/watch?v=", "video ID"],
+  [62, "QRZ (short host)", "https://qrz.com/db/", "callsign"],
+  [63, "Google Calendar", "https://calendar.google.com/calendar/", "calendar path"],
+  [64, "Calendar subscription", "webcal://", "host and calendar path"],
+  [65, "HTTPS website", "https://", "domain and path"]
+]

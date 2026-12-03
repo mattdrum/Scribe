@@ -1,3 +1,4 @@
+import { playClip } from "./audio.js";
 // Both formats sample the same exported view as a still frame. Time is in seconds
 // at the renderer boundary and milliseconds in the decoded timeline.
 export async function animatedGif(render, timeline, GifWriter) {
@@ -21,17 +22,23 @@ export async function animatedGif(render, timeline, GifWriter) {
   }
 }
 
-export function webmType() {
+export function webmType(hasAudio = false) {
   if (!globalThis.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return "";
-  return ["video/webm;codecs=vp8", "video/webm"].find(type => MediaRecorder.isTypeSupported(type)) || "";
+  const formats = [hasAudio ? "video/webm;codecs=vp8,opus" : "video/webm;codecs=vp8", "video/webm"];
+  return formats.find(type => MediaRecorder.isTypeSupported(type)) || "";
 }
 
-export async function recordWebm(render, duration) {
-  const canvas = await render(0);
-  const ctx = canvas.getContext("2d");
-  const stream = canvas.captureStream(10);
+export async function recordWebm(render, duration, clips = [], doc) {
+  const audio = clips?.length ? new AudioContext() : null;
+  let stream;
   try {
-    const recorder = new MediaRecorder(stream, { mimeType: webmType() });
+    if (audio) await audio.resume();
+    const canvas = await render(0);
+    const ctx = canvas.getContext("2d");
+    stream = canvas.captureStream(10);
+    const mix = audio?.createMediaStreamDestination();
+    if (mix) stream.addTrack(mix.stream.getAudioTracks()[0]);
+    const recorder = new MediaRecorder(stream, { mimeType: webmType(Boolean(mix)) });
     const chunks = [];
     recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
     const stopped = new Promise((resolve, reject) => {
@@ -40,6 +47,10 @@ export async function recordWebm(render, duration) {
     });
     const paint = async () => {
       recorder.start();
+      if (audio) {
+        const when = audio.currentTime;
+        for (const clip of clips) playClip(clip, audio, when, 0, doc, mix);
+      }
       const start = performance.now();
       do {
         const elapsed = performance.now() - start;
@@ -51,6 +62,7 @@ export async function recordWebm(render, duration) {
     await Promise.all([paint(), stopped]);
     return new Blob(chunks, { type: "video/webm" });
   } finally {
-    for (const track of stream.getTracks()) track.stop();
+    for (const track of stream?.getTracks() || []) track.stop();
+    if (audio) await audio.close();
   }
 }

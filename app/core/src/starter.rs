@@ -263,7 +263,7 @@ fn dec_value(r: &mut R, typ: &str) -> Result<SlotVal, ReadError> {
         }
         "qsos" => {
             let n = r.u()? as usize;
-            let mut rows = Vec::with_capacity(n);
+            let mut rows = Vec::with_capacity(crate::read::cap(n));
             for _ in 0..n {
                 let call = tstr(r)?;
                 let utc = match dec_value(r, "utc")? { SlotVal::Text(s) => s, _ => String::new() };
@@ -435,7 +435,7 @@ fn fallback_chunk(r: &TplRef) -> (Value, String) {
 /// Replace ext-67 chunks with the expanded template, or with a text list when the pack is absent.
 pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
     let pk = pack();
-    let mut out = Vec::with_capacity(chunks.len() + 2);
+    let mut out = Vec::with_capacity(crate::read::cap(chunks.len() + 2));
     for c in chunks.drain(..) {
         if c["type"].as_str() != Some("x") || c["ext_id"].as_u64() != Some(67) {
             out.push(c);

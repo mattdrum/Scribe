@@ -1,0 +1,48 @@
+# SCRIBE alpha 1: release notes (draft)
+
+SCRIBE is a compact binary format for pictures, forms, maps and drawings that fits on QR codes, mesh
+radio, Winlink/VARA and any other slow link. Ham radio is the first use; the format is general.
+
+## What you get
+
+- The viewer/editor app: Android APK, desktop, and web.
+- A format that renders the same on the Python reference and the Rust core. 57 conformance vectors
+  (valid, invalid, truncated) check both; their SHA-256 sums are in `conformance/SHA256SUMS`.
+- FM bulletins over a VHF/UHF radio with the phone's speaker and microphone (SPEC §33): the
+  Rattlegram waveform, about 508 bit/s net in the default mode (a station card in 9.18 s), optional
+  Reed-Solomon parity frames, Rattlegram text interop and automatic CW identification.
+- Templates and themes (QSL cards, ICS forms), maps with a built-in basemap, schematics, charts, 3D
+  and animation.
+
+## Safer by default
+
+A damaged or hostile file cannot crash the app or make it run without bound. Both decoders were
+fuzzed and every finding is a regression test. The limits (per-chunk and per-stream decompression,
+chunk count, nesting depth, allocation, render steps, drawing commands and call depth) are part of the
+spec, enforced in both implementations, and tested by vectors. What is not bounded yet (input length,
+wall-clock time, embedded raster size) is listed in `docs/adr/0009-decoder-resource-limits.md`.
+Fuzzing is evidence of resilience, not proof of security.
+
+## Changes visible to implementers
+
+- SPEC §21: decompression is capped per chunk at `min(1 MiB, max(64 KiB, 64 x compressed size))` and
+  per stream at `max(1 MiB, 64 x stream length)`; at most 16 384 chunks and 32 nested op lists; render
+  limits of 5 000 000 ops, 100 000 drawn shapes and 32 nested calls.
+- `spec/registry.md`, SPEC §24, §32.3.1: namespaces reserved for local/experimental and third-party
+  extension ids and dictionaries; publishing authority (the registry) is separate from distribution
+  (any channel, RF included, as a non-authoritative contingency); a resource that matches a trusted
+  manifest is canonical however it arrived, and anything else is at most provisional and isolated.
+- The alpha freeze is a compatibility freeze; the permanent 1.0 freeze waits for the SMPL research
+  (ADR 0010, 0011).
+- Rust decoder: warns about unknown optional capability bits, as the Python decoder did.
+- Credits and licences are on the app's About screen, never in cards or transmissions (ADR 0006,
+  0012). The native core returns them as `credits` instead of painting them; the Python reference
+  renderer still paints them.
+- Docs: `ROADMAP.md`, `BASELINE.md`, `docs/adr/` (0001-0012), `conformance/README.md`.
+
+## Alpha caveats
+
+Experimental sections may change between alphas (see `ROADMAP.md`). The FM bulletin is tested on
+simulated FM and acoustic channels, not yet on a real radio. QUILL and dictionary/regional-pack
+expansion are not in this release. Desktop installers are built in CI but not
+yet attached to the release.

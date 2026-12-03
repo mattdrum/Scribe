@@ -1,0 +1,21 @@
+{
+ "description": "p2/schematic.sbrd cut at byte 19 of 326",
+ "strict": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 1,
+  "chunk_types": "",
+  "undecodable": 0,
+  "notices": false
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 1,
+  "chunk_types": "",
+  "undecodable": 0,
+  "notices": false
+ }
+}

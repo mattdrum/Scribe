@@ -1,0 +1,22 @@
+{
+ "source": "scribe/samples/p2/multipage.sbrd",
+ "description": "valid: p2/multipage.sbrd",
+ "strict": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 833,
+  "chunk_types": "HDGDGD",
+  "undecodable": 0,
+  "notices": false
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 833,
+  "chunk_types": "HDGDGD",
+  "undecodable": 0,
+  "notices": false
+ }
+}

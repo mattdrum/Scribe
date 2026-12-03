@@ -1,0 +1,31 @@
+{
+ "description": "one payload byte of the D chunk changed, CRC left alone: the chunk is skipped, the rest decodes",
+ "expect": {
+  "strict": {
+   "outcome": "ok",
+   "chunk_types": "H"
+  },
+  "best_effort": {
+   "outcome": "ok",
+   "chunk_types": "H"
+  }
+ },
+ "strict": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 1,
+  "chunk_types": "H",
+  "undecodable": 0,
+  "notices": false
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 1,
+  "chunk_types": "H",
+  "undecodable": 0,
+  "notices": false
+ }
+}

@@ -136,6 +136,18 @@ struct Tag {
     text: String,
     fill: String,
     anchor: String,
+    cls: Option<String>,
+}
+
+/// SVG class of the credit plate and its text (ADR 0012). Shared with the web preview's omit option.
+pub const ATTRIBUTION_CLASS: &str = "scribe-attribution";
+
+/// Render options. The default is what the apps use.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct RenderOpts {
+    /// Paint the basemap and tile credit plates into the picture. Default false: credits are listed
+    /// on the app's About screen instead, and returned in `Rendered::credits` either way.
+    pub attributions: bool,
 }
 
 pub struct Rendered {
@@ -150,7 +162,16 @@ pub struct Rendered {
     pub timeline: Value,
     pub links: Value,
     pub tiles: Value,
+    /// Credits for the receiver-side data this picture used (basemap, tiles). Never drawn into the
+    /// picture: the app lists them on its About / Licenses screen (ADR 0006, ADR 0012).
+    pub credits: Vec<String>,
 }
+
+const MAX_CMDS: usize = 100_000;
+const MAX_STEPS: u64 = 5_000_000;
+/// SPEC 21: nested op bodies being executed (USE, REPEAT, PATTERN tiles). Without it a symbol that
+/// uses itself overflows the stack long before the step budget runs out.
+const MAX_CALL_DEPTH: u32 = 32;
 
 pub(crate) struct Interp {
     pub(crate) st: St,
@@ -185,6 +206,11 @@ pub(crate) struct Interp {
     badge: Option<bool>,
     pub(crate) d3: Option<((f64, f64, f64), f64, f64, f64)>,
     pub(crate) bg: (u8, u8, u8),
+    steps: u64,
+    track_points_left: u64,
+    depth: u32,
+    /// Drawing commands already spent by the parent of a pattern-tile interpreter.
+    extra_cmds: usize,
 }
 
 fn std_syms() -> &'static HashMap<u64, Vec<Value>> {
@@ -243,6 +269,10 @@ impl Interp {
             badge: None,
             d3: None,
             bg: (255, 255, 255),
+            steps: 0,
+            track_points_left: 50_000,
+            depth: 0,
+            extra_cmds: 0,
         }
     }
 
@@ -300,12 +330,34 @@ impl Interp {
         sub.syms.clone_from(&self.syms);
         sub.w = tw;
         sub.h = th;
+        // SPEC 21: a tile shares the render's budgets, so patterns cannot multiply them.
+        sub.depth = self.depth + 1;
+        sub.steps = self.steps;
+        sub.extra_cmds = self.cmds.len() + self.extra_cmds;
+        sub.track_points_left = self.track_points_left;
         sub.exec(&ops);
+        self.steps = sub.steps;
+        self.track_points_left = sub.track_points_left;
+        self.extra_cmds += sub.cmds.len();
+        for n in sub.incomplete.drain(..) {
+            self.note_once(&n);
+        }
         self.patterns.insert(slot, (tw, th, sub.cmds));
     }
 
+    /// True once the picture holds more drawing commands than any real card does (the
+    /// largest bundled example has under a thousand). Past this, drawing stops and a notice
+    /// says so, so a hostile or damaged stream cannot make the viewer run out of memory or time.
+    pub(crate) fn over_budget(&mut self) -> bool {
+        if self.cmds.len() + self.extra_cmds >= MAX_CMDS {
+            self.note_once("this picture is larger than the viewer's safety limit; the rest is not drawn");
+            return true;
+        }
+        false
+    }
+
     pub(crate) fn shape(&mut self, segs: Vec<Seg>, do_fill: bool, do_stroke: bool, evenodd: bool, open: bool) {
-        if self.st.hidden || segs.is_empty() {
+        if self.st.hidden || segs.is_empty() || self.over_budget() {
             return;
         }
         let m = self.st.m;
@@ -410,7 +462,7 @@ impl Interp {
     }
 
     pub(crate) fn text_at(&mut self, x: f64, y: f64, s: &str, talign: Option<u8>, width_mul: f64) {
-        if self.st.hidden || s.is_empty() {
+        if self.st.hidden || s.is_empty() || self.over_budget() {
             return;
         }
         let ta = talign.unwrap_or(self.st.talign);
@@ -584,10 +636,27 @@ impl Interp {
     }
 
     pub(crate) fn exec(&mut self, ops: &[Value]) {
+        if self.depth >= MAX_CALL_DEPTH {
+            self.note_once("this picture is larger than the viewer's safety limit; the rest is not drawn");
+            return;
+        }
+        self.depth += 1;
+        self.exec_body(ops);
+        self.depth -= 1;
+    }
+
+    fn exec_body(&mut self, ops: &[Value]) {
         let mut path: Option<PathState> = None;
         let mut cp = Pt(0.0, 0.0);
         let mut stack: Vec<(St, Pt)> = vec![];
         for op in ops {
+            // Nested REPEATs and symbol calls can multiply into billions of steps without
+            // drawing anything. A fixed step budget keeps the viewer responsive.
+            self.steps += 1;
+            if self.steps > MAX_STEPS {
+                self.note_once("this picture is larger than the viewer's safety limit; the rest is not drawn");
+                break;
+            }
             let Some(a) = op.as_array() else { continue };
             let name = a[0].as_str().unwrap_or("");
             match name {
@@ -762,7 +831,7 @@ impl Interp {
                     cp = p;
                 }
                 "REPEAT" => {
-                    let cnt = nu(&a[1]);
+                    let cnt = nu(&a[1]).min(100_000);
                     let (dx, dy, dr) = (nf(&a[2]), nf(&a[3]), nf(&a[4]));
                     let body = a[5].as_array().cloned().unwrap_or_default();
                     for i in 0..cnt {
@@ -1244,6 +1313,13 @@ impl Interp {
 
     fn groundtrack(&mut self, oid: u64, start: i64, dur: i64, step: i64) {
         let Some(orb) = self.orbits.get(&oid).cloned() else { return };
+        // SGP4 is slow. A real pass is a few hundred points; cap the points one picture may ask for.
+        let want = (dur.max(0) as f64 * 60.0 / step.max(1) as f64) as u64 + 1;
+        if want > self.track_points_left || want > 20_000 {
+            self.note_once("a satellite ground track asks for more points than the viewer computes; it is not drawn");
+            return;
+        }
+        self.track_points_left -= want;
         let tr = crate::track::ground_track(&orb, start, dur, step);
         let Some(mv) = self.st.map.clone() else { return };
         let mut segs = Vec::new();
@@ -1432,7 +1508,12 @@ impl Interp {
         self.st.fill = 0;
         self.st.stroke = 4;
         self.st.width = 1.0;
-        if mv.proj != 2 {
+        // A damaged extent (NaN, or hundreds of thousands of degrees) would loop for ever.
+        if span.is_finite() && span / step > 400.0 {
+            self.st = saved;
+            return;
+        }
+        if mv.proj != 2 && span.is_finite() {
             let mut lon = (mv.lo0.min(mv.lo1) / step).ceil() * step;
             let hi = mv.lo0.max(mv.lo1);
             while lon <= hi + 1e-6 {
@@ -1476,12 +1557,15 @@ impl Interp {
         self.st.dash = vec![3.0, 3.0];
         self.st.tsize = 7.0;
         self.st.tcolor = 3;
-        let i0 = tx(mv.lo0.min(mv.lo1)).floor() as i32;
-        let i1 = tx(mv.lo0.max(mv.lo1)).floor() as i32;
+        let i0 = tx(mv.lo0.min(mv.lo1).clamp(-180.0, 180.0)).floor() as i32;
+        let i1 = tx(mv.lo0.max(mv.lo1).clamp(-180.0, 180.0)).floor() as i32;
         let j0 = ty(mv.la0.max(mv.la1)).floor() as i32;
         let j1 = ty(mv.la0.min(mv.la1)).floor() as i32;
+        // placeholders for at most a 12 x 12 block of tiles; a plan never names more than 40
+        let i1 = i1.min(i0.saturating_add(11));
+        let (j0, j1) = (j0.min(j1), j0.max(j1).min(j0.min(j1).saturating_add(11)));
         for i in i0..=i1 {
-            for j in j0.min(j1)..=j0.max(j1) {
+            for j in j0..=j1 {
                 let lon_a = i as f64 / n * 360.0 - 180.0;
                 let lon_b = (i + 1) as f64 / n * 360.0 - 180.0;
                 let lat_a = (std::f64::consts::PI * (1.0 - 2.0 * j as f64 / n)).sinh().atan().to_degrees();
@@ -1499,8 +1583,11 @@ impl Interp {
         self.slots = slots;
     }
 
+    /// Paints the credit plates. Only when `RenderOpts::attributions` asks for it: by default the apps
+    /// omit them and list the credits on their About screen (ADR 0006, ADR 0012). Every element drawn
+    /// here carries the class `scribe-attribution`, so a caller can also find and drop it structurally.
     fn paint_attributions(&mut self) {
-        let attrs = std::mem::take(&mut self.attributions);
+        let attrs = self.attributions.clone();
         let mut seen = std::collections::HashSet::new();
         for (m, mv, text, clips) in attrs {
             if !seen.insert(text.clone()) {
@@ -1514,9 +1601,11 @@ impl Interp {
             self.slots.insert(241, Slot::C(255, 255, 255, 215));
             self.st.fill = 242;
             self.st.stroke = 0;
+            let mark = self.mark.replace(ATTRIBUTION_CLASS.into());
             self.shape(rrect_segs(mv.x + mv.w - tw - 2.0, mv.y + mv.h - size - 6.0, tw, size + 5.0, 0.0), true, false, false, false);
+            self.mark = mark;
             let origin = apply(m, Pt(mv.x + mv.w - tw + 2.0, mv.y + mv.h - 4.0));
-            self.tags.push(Tag { x: origin.0, y: origin.1, size, text, fill: "#333".into(), anchor: "start".into() });
+            self.tags.push(Tag { x: origin.0, y: origin.1, size, text, fill: "#333".into(), anchor: "start".into(), cls: Some(ATTRIBUTION_CLASS.into()) });
             let slots = self.slots.clone();
             self.st = saved;
             self.slots = slots;
@@ -1586,7 +1675,7 @@ impl Interp {
             "M3_REPEAT" => {
                 let gid = nu(&a[1]);
                 let child = nu(&a[2]);
-                let cnt = nu(&a[3]);
+                let cnt = nu(&a[3]).min(10_000);
                 let (tx, ty, tz) = (nf(&a[4]), nf(&a[5]), nf(&a[6]));
                 let (rx, ry, rz) = (nf(&a[7]), nf(&a[8]), nf(&a[9]));
                 let paint = nu(&a[10]);
@@ -1796,8 +1885,9 @@ fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<C
     }
     let mut over = String::new();
     for t in tags {
+        let class = t.cls.as_ref().map(|s| format!(" class=\"{s}\"")).unwrap_or_default();
         over.push_str(&format!(
-            "<text x=\"{}\" y=\"{}\" font-family=\"sans-serif\" font-size=\"{}\" fill=\"{}\" text-anchor=\"{}\">{}</text>",
+            "<text x=\"{}\" y=\"{}\" font-family=\"sans-serif\" font-size=\"{}\" fill=\"{}\" text-anchor=\"{}\"{class}>{}</text>",
             fmt(t.x), fmt(t.y), fmt(t.size), t.fill, t.anchor, xml_escape(&t.text)
         ));
     }
@@ -1944,13 +2034,17 @@ pub fn render_doc(bytes: &[u8], t_sec: f64, page: u32) -> Rendered {
 /// `extra` is another SCRIBE document whose template (`T`) chunks are used when this
 /// message only carries field values. A receiver caches templates; the viewer does too.
 pub fn render_with(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32) -> Rendered {
+    render_with_opts(bytes, extra, t_sec, page, RenderOpts::default())
+}
+
+pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts: RenderOpts) -> Rendered {
     let doc = match decode::decode(bytes, Policy::BestEffort) {
         Ok(d) => d.value,
         Err(e) => {
             return Rendered {
                 svg: format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"420\" height=\"80\"><text x=\"8\" y=\"28\" font-family=\"sans-serif\" font-size=\"14\">{e}</text></svg>"),
                 width: 420, height: 80, notices: vec![e.to_string()], audio: json!([]), gpx: String::new(),
-                spice: String::new(), pages: vec![], timeline: Value::Null, links: json!([]), tiles: json!([]),
+                spice: String::new(), pages: vec![], timeline: Value::Null, links: json!([]), tiles: json!([]), credits: vec![],
             };
         }
     };
@@ -2027,6 +2121,23 @@ pub fn render_with(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32) -> Rendere
             cur_page = nu(&c["page"]) as u32;
             continue;
         }
+        if t == "p" {
+            // REF (SPEC 28): this message points at another one. Threads, quotes and the parent's
+            // map under an annotation are drawn by the Python reference only for now.
+            it.note_once("this message refers to another message (reply, annotation or similar). This viewer shows it on its own, without the thread or the parent's map");
+            continue;
+        }
+        if t == "x" {
+            // Data extensions. 65 (equipment), 66 (lexicon) and 67 (template reference) are used by
+            // the slot and template machinery. Form records (68) are drawn by the Python reference
+            // only for now: say so instead of showing a silently blank page.
+            match nu(&c["ext_id"]) {
+                65..=67 => {}
+                68 => it.note_once("this message carries a form record (ext 68) that this viewer cannot draw yet. Upgrade recommended"),
+                n => it.note_once(&format!("this message carries data extension {n} that this viewer does not know. Upgrade recommended")),
+            }
+            continue;
+        }
         if t != "H" && t != "S" && t != "T" && t != "D" && t != "F" && t != "X" {
             continue;
         }
@@ -2101,7 +2212,16 @@ pub fn render_with(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32) -> Rendere
             it.badge = Some(ok_all);
         }
     }
-    it.paint_attributions();
+    // ADR 0006 / 0012: credits are listed by the app, not painted on the card.
+    let mut credits: Vec<String> = Vec::new();
+    for (_, _, text, _) in &it.attributions {
+        if !credits.contains(text) {
+            credits.push(text.clone());
+        }
+    }
+    if opts.attributions {
+        it.paint_attributions();
+    }
     it.paint_badge();
     let mut notices = it.notices.clone();
     notices.extend(extra_notices);
@@ -2133,6 +2253,7 @@ pub fn render_with(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32) -> Rendere
     Rendered {
         svg, width: w, height: h, notices, audio: Value::Array(audio), gpx, spice,
         pages, timeline, links: Value::Array(it.links), tiles: Value::Array(it.tile_plans),
+        credits,
     }
 }
 

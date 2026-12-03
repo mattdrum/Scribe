@@ -1,0 +1,28 @@
+{
+ "description": "20 000 one-byte D chunks: decoding stops at the chunk limit (16 384, SPEC 21); the first 16 384 are kept",
+ "expect": {
+  "best_effort": {
+   "outcome": "ok",
+   "chunk_types": "HD*16383",
+   "notices": true
+  }
+ },
+ "strict": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 0,
+  "chunk_types": "HD*16383",
+  "undecodable": 0,
+  "notices": true
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 0,
+  "chunk_types": "HD*16383",
+  "undecodable": 0,
+  "notices": true
+ }
+}

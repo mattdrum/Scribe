@@ -1,0 +1,22 @@
+{
+ "source": "scribe/samples/qsl_fields.sbrd",
+ "description": "valid: qsl_fields.sbrd",
+ "strict": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 3,
+  "chunk_types": "F",
+  "undecodable": 0,
+  "notices": false
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 3,
+  "chunk_types": "F",
+  "undecodable": 0,
+  "notices": false
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "source": "scribe/samples/p2/qsl_signed.sbrd",
+ "description": "valid: p2/qsl_signed.sbrd",
+ "strict": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 1,
+  "chunk_types": "HDr",
+  "undecodable": 0,
+  "notices": false
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 1,
+  "chunk_types": "HDr",
+  "undecodable": 0,
+  "notices": false
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "description": "compression mode 9 does not exist: the chunk is undecodable, the rest decodes",
+ "expect": {
+  "best_effort": {
+   "outcome": "ok",
+   "chunk_types": "HD",
+   "undecodable": 1
+  }
+ },
+ "strict": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 1,
+  "chunk_types": "HD",
+  "undecodable": 1,
+  "notices": true
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 1,
+  "chunk_types": "HD",
+  "undecodable": 1,
+  "notices": true
+ }
+}

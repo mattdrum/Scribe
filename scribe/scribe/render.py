@@ -88,6 +88,8 @@ def _interp(keys, t, ease):
         if span > 0:
             t = keys[0][0] + (t - keys[0][0]) % span
     ease &= 0x7F
+    if not keys:
+        return 0.0
     if t <= keys[0][0]:
         return keys[0][1]
     for (t0, v0), (t1, v1) in zip(keys, keys[1:]):
@@ -146,8 +148,26 @@ from .maps import DRAW_OPS as _MAP_OPS  # noqa: E402  (registered length-prefixe
 SERIES_COLORS = [(31, 119, 180), (214, 39, 40), (44, 160, 44), (255, 127, 14), (148, 103, 189), (140, 86, 75)]
 
 
+# SPEC 21 render limits (docs/adr/0009); the Rust viewer (app/core/src/view.rs) uses the same numbers.
+MAX_STEPS = 5_000_000       # ops executed per render, counting every REPEAT turn and symbol call
+MAX_CMDS = 100_000          # shapes and text runs drawn per render (shape() and text())
+MAX_CALL_DEPTH = 32         # nested op bodies being executed: USE, REPEAT, PATTERN tiles
+MAX_REPEAT = 100_000        # turns of one REPEAT
+MAX_TRACK_POINTS = 50_000   # satellite ground-track points per render (20 000 per track)
+LIMIT_NOTE = "this picture is larger than the viewer's safety limit; the rest is not drawn"
+
+
+class Budget:
+    """One per render, shared with the interpreters that draw pattern tiles, so a tile cannot reset it."""
+    __slots__ = ("steps", "cmds", "depth", "track_points")
+
+    def __init__(self):
+        self.steps = self.cmds = self.depth = self.track_points = 0
+
+
 class Interpreter:
-    def __init__(self, backend, templates=None, stdlib=True, t=0.0, page=0, show_hidden=False):
+    def __init__(self, backend, templates=None, stdlib=True, t=0.0, page=0, show_hidden=False, budget=None):
+        self.budget = budget if budget is not None else Budget()
         self.be = backend
         self.page = page
         self.show_hidden = show_hidden
@@ -215,7 +235,8 @@ class Interpreter:
         if key not in self._tiles:
             sub_be = self.be.__class__(scale=getattr(self.be, "sx", 1.0))
             sub_be.begin(tw, th, transparent=True)
-            sub = Interpreter(sub_be, stdlib=False)
+            sub = Interpreter(sub_be, stdlib=False, budget=self.budget)
+            sub.incomplete = self.incomplete
             sub.slots, sub.symbols = self.slots, self.symbols
             sub.exec_ops(ops, sub.fresh_state())
             self._tiles[key] = sub_be.surface
@@ -558,8 +579,9 @@ class Interpreter:
 
     # ops -------------------------------------------------------------------
     def shape(self, st, segs, fill=True, stroke=True, evenodd=False, kind=None, open_=False):
-        if st["hidden"]:
+        if st["hidden"] or self.over_budget():
             return
+        self.budget.cmds += 1
         m = st["m"]
         fp = self.paint(st["fill"], m, st["alpha"]) if fill else None
         sp = self.paint(st["stroke"], m, st["alpha"]) if stroke else None
@@ -609,8 +631,9 @@ class Interpreter:
                              sp, None, 1, mst, False)
 
     def text(self, st, x, y, s, width_mul=1.0, talign=None, size=None):
-        if st["hidden"] or not s:
+        if st["hidden"] or not s or self.over_budget():
             return
+        self.budget.cmds += 1
         size = size or st["tsize"]
         ta = st["talign"] if talign is None else talign
         glyphs = hershey.font(st["font"] if st["font"] < len(F.FONTS) else 0).all_glyphs
@@ -639,11 +662,38 @@ class Interpreter:
                      info=(s, x, y, size, ta, st["font"], w) if m == IDENT else None,
                      m=m)
 
+    def over_budget(self):
+        """True once the render has drawn MAX_CMDS shapes; the caller stops drawing (SPEC 21)."""
+        if self.budget.cmds >= MAX_CMDS:
+            self._limit()
+            return True
+        return False
+
+    def _limit(self):
+        if LIMIT_NOTE not in self.incomplete:
+            self.incomplete.append(LIMIT_NOTE)
+
     def exec_ops(self, ops, st, fields=None):
+        b = self.budget
+        if b.depth >= MAX_CALL_DEPTH:
+            self._limit()
+            return
+        b.depth += 1
+        try:
+            self._exec_ops(ops, st, fields)
+        finally:
+            b.depth -= 1
+
+    def _exec_ops(self, ops, st, fields=None):
         path = None
         cp = (0, 0)
         stack = []
+        b = self.budget
         for op in ops:
+            b.steps += 1
+            if b.steps > MAX_STEPS:
+                self._limit()
+                break
             n = op[0]
             a = op[1:]
             if n == "MARKERS":
@@ -739,7 +789,9 @@ class Interpreter:
                     getattr(self, n.lower())(st, *a)
             elif n == "REPEAT":
                 cnt, dx, dy, dr, body = a
-                for i in range(cnt):
+                for i in range(min(cnt, MAX_REPEAT)):
+                    if b.steps > MAX_STEPS:
+                        break
                     sub = dict(st)
                     t_ = dr * i / 1024 * 2 * math.pi
                     c_, s_ = math.cos(t_), math.sin(t_)
@@ -785,7 +837,8 @@ class Interpreter:
             elif n == "PUSH":
                 stack.append((dict(st), cp))
             elif n == "POP":
-                st, cp = stack.pop()
+                if stack:           # a POP with nothing pushed (damaged stream) is ignored
+                    st, cp = stack.pop()
             elif n == "TRANSLATE":
                 st["m"] = mul(st["m"], (1, 0, 0, 1, a[0], a[1]))
             elif n == "SCALE":
@@ -1123,6 +1176,15 @@ class Interpreter:
         orb = self.orbits.get(oid)
         if not orb:
             return
+        # SPEC 21, as the Rust viewer: SGP4 is slow, so one track gets at most 20 000 points and one
+        # render 50 000; a track that asks for more is not drawn.
+        want = int(max(dur, 0) * 60 / max(step, 1)) + 1
+        if want > 20_000 or want > MAX_TRACK_POINTS - self.budget.track_points:
+            note = "a satellite ground track asks for more points than the viewer computes; it is not drawn"
+            if note not in self.incomplete:
+                self.incomplete.append(note)
+            return
+        self.budget.track_points += want
         from .records import ground_track
         tr = ground_track(orb, start, dur, step)
         mv = st["map"]
@@ -1213,6 +1275,11 @@ class Interpreter:
 
 
 # ---------------------------------------------------------------- backends
+# A damaged H chunk can ask for a canvas of billions of pixels; refuse it with a clear error.
+MAX_CANVAS_SIDE = 16384
+MAX_CANVAS_PIXELS = 100_000_000
+
+
 class CairoBackend:
     def __init__(self, scale=1.0, size=None):
         import cairo
@@ -1232,6 +1299,9 @@ class CairoBackend:
             W, H = max(1, round(w * self.scale)), max(1, round(h * self.scale))
             sx = sy = self.scale
         self.sx, self.sy = sx, sy
+        if not (0 < W <= MAX_CANVAS_SIDE and 0 < H <= MAX_CANVAS_SIDE and W * H <= MAX_CANVAS_PIXELS):
+            raise ValueError(f"canvas {W}x{H} px is larger than this renderer draws "
+                             f"(limit {MAX_CANVAS_SIDE} px a side, {MAX_CANVAS_PIXELS // 1_000_000} Mpx)")
         if self.surface is None:
             self.surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
             self.ctx = cairo.Context(self.surface)
@@ -1278,6 +1348,7 @@ class CairoBackend:
         c.transform(cairo.Matrix(*m))
         c.select_font_face("Noto Sans CJK JP", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
         c.set_font_size(size / 0.72)
+        s = s.replace("\x00", "")     # Cairo refuses strings with NUL
         ext = c.text_extents(s)
         ha, va = ta & 3, (ta >> 2) & 3
         ox = x - (ext.x_advance / 2 if ha == 1 else ext.x_advance if ha == 2 else 0)
@@ -1295,7 +1366,7 @@ class CairoBackend:
             return cairo.SolidPattern(r / 255, g / 255, b / 255, a / 255)
         if p[0] == "hatch":
             _, style, sp, wd, fg, bg = p
-            px = max(2, round(sp * self.sx))
+            px = min(4096, max(2, round(sp * self.sx)))
             t = cairo.ImageSurface(cairo.FORMAT_ARGB32, px, px)
             tc = cairo.Context(t)
             if bg:
@@ -1398,11 +1469,18 @@ class CairoBackend:
 def render_png(doc, path=None, scale=1.0, size=None, templates=None, t=0.0, page=0, info=None):
     be = CairoBackend(scale, size)
     it = Interpreter(be, templates, t=t, page=page)
-    it.run(doc)
+    try:
+        it.run(doc)
+    except AttributeError:
+        if be.surface is None or not hasattr(be, "ctx"):
+            raise ValueError("the document draws before it declares a canvas (no H chunk): nothing to render") from None
+        raise
     if info is not None:
         info.update(links=it.links, pages=it.pages, incomplete=it.incomplete,
                     warnings=it.warnings, notices=getattr(it, "notices", []))
     if path:
+        if be.surface is None:
+            raise ValueError("the document has no canvas (no H chunk): nothing to write")
         be.png(path)
     return be.surface
 

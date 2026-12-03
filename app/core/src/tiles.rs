@@ -95,10 +95,10 @@ pub fn plan(mv: &Mv, source: &str) -> Value {
     let ty0 = y_nw.min(y_se).div_euclid(256.0) as i32;
     let ty1 = y_nw.max(y_se).div_euclid(256.0) as i32;
     let mut tiles = Vec::new();
-    for tx in tx0..=tx1 {
+    'outer: for tx in tx0..=tx1 {
         for ty in ty0..=ty1 {
             if tiles.len() >= MAX_TILES {
-                break;
+                break 'outer;
             }
             let x = ((tx % n) + n) % n;
             let url = src.url.replace("{z}", &z.to_string()).replace("{x}", &x.to_string()).replace("{y}", &ty.to_string());

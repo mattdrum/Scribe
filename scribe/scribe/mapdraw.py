@@ -550,9 +550,9 @@ def h_mrings(it, st, la, lo, step10, count, unit, flags, prec=None):
     la, lo = la * _cu(prec), lo * _cu(prec)
     uk = M.UNIT_KM.get(unit, 1.0)
     name = M.UNIT_NAME.get(unit, "km")
-    for k in range(1, count + 1):
+    for k in range(1, min(count, 1000) + 1):              # SPEC 21: as app/core/src/maps.rs
         r_km = k * step * uk
-        if r_km > M._G.HALF_CIRCUMFERENCE_KM - 1:
+        if r_km > M._G.HALF_CIRCUMFERENCE_KM - 1 or it.over_budget():
             break
         pts = [_px(mv, *M.dest(la, lo, b, r_km)) for b in range(0, 361, 3)]
         it.shape(st, _poly(pts), fill=False, open_=True)

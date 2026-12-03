@@ -21,7 +21,7 @@ fn fonts() -> &'static [Font] {
         let mut p = 4usize; // HRS1
         let nfonts = u16::from_le_bytes([b[p], b[p + 1]]) as usize;
         p += 2;
-        let mut fonts = Vec::with_capacity(nfonts);
+        let mut fonts = Vec::with_capacity(crate::read::cap(nfonts));
         for _ in 0..nfonts {
             let ng = u16::from_le_bytes([b[p], b[p + 1]]) as usize;
             p += 2;
@@ -33,11 +33,11 @@ fn fonts() -> &'static [Font] {
                 p += 2;
                 let ns = u16::from_le_bytes([b[p], b[p + 1]]) as usize;
                 p += 2;
-                let mut strokes = Vec::with_capacity(ns);
+                let mut strokes = Vec::with_capacity(crate::read::cap(ns));
                 for _ in 0..ns {
                     let np = u16::from_le_bytes([b[p], b[p + 1]]) as usize;
                     p += 2;
-                    let mut st = Vec::with_capacity(np);
+                    let mut st = Vec::with_capacity(crate::read::cap(np));
                     for _ in 0..np {
                         let x = i16::from_le_bytes([b[p], b[p + 1]]);
                         p += 2;

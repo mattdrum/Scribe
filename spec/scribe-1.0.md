@@ -256,7 +256,7 @@ Library mismatch, a missing zstd dictionary, and a core version newer than the d
 **always** best-effort, even under `policy="reject"`. The renderer overlays a clear notice
 naming the library or version and suggesting an upgrade (`samples/p2/lib_mismatch.png`).
 
-**The core grammar is frozen.** Every later feature arrives as a registered extension
+**The core grammar is under the alpha compatibility freeze** (ADR 0010): streams that decode under this draft keep decoding with the same meaning wherever practical. The permanent 1.0 freeze waits for the SMPL research (ADR 0011), which may move an operation into a composable definition or add a primitive. Until then, every later feature arrives as a registered extension
 (XOP/XOPM/X/x, with `caps` bit 2048 when it is must-understand) or as a new library version.
 Version byte 2 is reserved for a genuinely breaking grammar change; starting with that
 version, every opcode not defined in v1 **must** be encoded as `code  u len  body[len]` so
@@ -341,7 +341,7 @@ are in the training text. On the canonical ICS-213 message the field values shri
 
 Extension ids (`XOP`/`XOPM`/`X`/`x`) come from one registry: 1-63 reserved for the core
 editors, 64-4095 assigned on request (a public list, like the APRS tocall list),
-≥4096 private (use your callsign in the payload). Record kv keys and library ids use the same
+4096-16383 local or experimental, 16384-65535 third party (assigned by a registry row), ≥65536 reserved (the table is in §24 and `spec/registry.md`; a local payload SHOULD carry the owner's callsign). Naming an id in a stream never defines it (§24). Record kv keys and library ids use the same
 "core / registered / private" split.
 
 ## 4. Default state and coordinate model
@@ -490,7 +490,7 @@ Let `P0` be the current point and `p1..pn` the listed points.
 
 ## 9. Other commands, and what is core vs extension
 
-Rule for the frozen core: a feature goes in the core if (a) many kinds of picture need it,
+Rule for the core (provisional until the native instruction set is re-evaluated after the SMPL research, ADR 0010): a feature goes in the core if (a) many kinds of picture need it,
 (b) a receiver can implement it in well under a day, deterministically, with no large data or
 external service, and (c) leaving it out would force senders to fall back to rasters. Anything
 else is an extension or a library, so the core never needs a breaking change.
@@ -940,6 +940,8 @@ only for the equirectangular and Mercator views). A receiver without the layer, 
 lat/lon grid in the layer's place and overlays a notice ("Map layer 'roads' is not available on this receiver ... Upgrade recommended"). The rest of the map is unaffected.
 The byte cost of a contour layer is 4-5 B.
 
+A stream never carries attribution or licence text for the receiver's basemap or tiles. Those credits belong to the receiver's application (its About screen), not to the card (ADR 0006, ADR 0012).
+
 ### 15.11 Declination: true, grid and magnetic north
 
 The receiver computes the **magnetic declination** `D` (positive east) from the World Magnetic Model **WMM2025** (valid 2025.0-2030.0; outside that range it is still evaluated, with a notice) at the map centre and the map date. The map date is the MOPT date (extension b2, days since 2025-01-01), else
@@ -1306,13 +1308,19 @@ SCRIBE is a drawing program that arrives from a radio, a QR symbol, or a file. A
 
 **Signatures.** `SIG` is Ed25519 (algorithm 1) over every stream byte before the chunk that holds the signature. `HASH` is SHA-256 (algorithm 1) over the same prefix when the scope is 0. The key field is either the 32-byte public key or an 8-byte key id, the first 8 bytes of SHA-256 of the raw public key. A signature does not encrypt and does not hide the picture. A verifier MUST treat an unknown key as "not verified", not as success. The gallery's signed sample uses the public demo key whose private half is `00 01 … 1f`. That key signs the sample. It signs nothing else.
 
-**Compression.** zstd expands. The reference decoder does not impose an output cap. A receiver SHOULD refuse to expand one chunk beyond 1 MiB or 64 times the compressed payload, whichever is smaller, skip that chunk, and record a notice. This cap is not yet enforced by the reference decoder (TBD).
+**Compression.** zstd expands. A receiver MUST refuse to inflate one chunk past `min(1 MiB, max(64 KiB, 64 × compressed payload length))`, and MUST refuse to inflate the compressed chunks of one stream past `max(1 MiB, 64 × stream length)` **in total**. A chunk over either limit is skipped, listed as undecodable, and recorded as a notice; the rest of the stream still decodes. The worst case for a stream of *L* bytes is therefore `max(1 MiB, 64 × L)` of inflated payload plus the *L* bytes themselves (a small stream may inflate by more than 64 times: 2 KB may reach 1 MiB).
+
+**Structure.** A receiver MUST read no more than 16 384 chunks from one stream and ignore the rest with a notice; MUST NOT nest op lists more than 32 deep in one chunk (the chunk's own list counts as one; a deeper chunk is undecodable and the next chunk is still read); and MUST NOT size an allocation from a count it has read from the stream before the data for it has arrived.
+
+**Rendering.** A renderer MUST bound its work per render, shared by every symbol call and pattern tile: the reference renderers stop at 5 000 000 executed ops, 100 000 drawn shapes and text runs, and 32 nested op bodies in execution (USE, REPEAT, PATTERN), and cap REPEAT at 100 000 turns. Past a limit they stop drawing and show a notice; they never reject. Further caps (3D, maps, ground tracks, autorouting, canvas size) are listed in `docs/adr/0009-decoder-resource-limits.md`.
+
+Both reference implementations enforce every number above, and the vectors in `conformance/invalid/` test them (`zstd_bomb_64mib`, `zstd_stream_budget`, `too_many_chunks`, `nesting_at_limit`, `nesting_too_deep`, `oversize_count_in_payload`, `render_repeat_fanout`, `render_symbol_recursion`, `render_pattern_self_reference`). They do not bound the length of the input they are handed, wall-clock time, or the pixel count of an embedded raster beyond what Pillow or the webview enforce; ADR 0009 lists these gaps. Passing the fuzzers and the vectors is evidence of resilience, not a proof of security.
 
 **Text.** The STX1 decoder refuses an output longer than 100 000 symbols. Strings that are not in its alphabet are raw UTF-8. Table cells are raw UTF-8 with the length in the high bits of the cell header, not STX1.
 
 **XML.** GPX and KML import MUST refuse a buffer whose text matches a `<!DOCTYPE` or `<!ENTITY` declaration, before the XML parser runs. The reference importer does this and does not resolve external entities. A receiver MUST NOT pass GPX or KML to a parser that honours DTDs.
 
-**Pictures.** `IMAGE` carries a PNG, JPEG, WebP or AVIF blob. A receiver SHOULD bound the decoded pixel count. Map layers and the basemap are local data; a stream only names them. Schematic expansion and 3D projection are bounded by the operator counts in the file; a receiver SHOULD still cap operator count, chunk count and canvas area so a hostile file cannot ask for a billion-unit canvas.
+**Pictures.** `IMAGE` carries a PNG, JPEG, WebP or AVIF blob. A receiver SHOULD bound the decoded pixel count. Map layers and the basemap are local data; a stream only names them. Schematic expansion and 3D projection are bounded by the render limits above; a receiver SHOULD also cap the input length it accepts and the canvas area, so a hostile file cannot ask for a billion-unit canvas.
 
 **Transport.** PARTS keeps at most 4 incomplete messages and 32 KiB of shard bytes in the reference receiver, and drops the least recently updated message past that. It is not an authenticated channel. Use the link's own protection, or a SCRIBE signature, when the sender matters.
 
@@ -1350,7 +1358,9 @@ The registry is this repository until a separate registry exists. Allocations th
 - Extension ids, library ids, and record-key indexes use the same split: 0–47 or 1–63 are for the core, the middle band is assigned, and the high band is private.
 - Opcode bytes `0xE0`–`0xEF` stay reserved. Private experiments use `0xF0`–`0xFF`, which every decoder skips.
 - Symbol ids 640–4095 and library ids not listed in Appendix B are assigned, not taken.
-- An assignment is a change to `spec/registry.md` that names the id, the owner (a callsign or a project), the semantics, and a test vector. Private ids (extension ≥ 4096, symbol ≥ 4096, record key index ≥ 96) need no assignment. A private payload SHOULD carry the owner's callsign so two experiments do not collide in silence.
+- **Reserved namespaces.** Extension ids 4096–16383 and dictionary ids ≥ 1024 are local/experimental (no assignment); extension ids 16384–65535 and dictionary ids 64–1023 are for third parties and are assigned by a registry row; extension ids ≥ 65536 are reserved. The table is in `spec/registry.md`.
+- **Publishing authority and distribution authority are separate** (ADR 0008). The registry is the source of truth: what an id, a dictionary version or a pack *is* is decided only by this specification, the registry and the publishers it names. Any channel may *carry* a canonical resource (HTTPS, a file, Winlink, PARTS over RF, a neighbour's reply); OTA distribution is a secondary, non-authoritative contingency, and a station MUST be able to retrieve a missing canonical resource that way. A resource keeps its canonical identity whatever carried it, once it matches a trusted manifest entry (§32.3.1). **Receipt alone confers no authority:** a message may name an id, dictionary, version or pack but never defines one, and bytes that match no trusted entry are at most a *provisional* resource in an isolated namespace.
+- An assignment is a change to `spec/registry.md` that names the id, the owner (a callsign or a project), the semantics, and a test vector. Local ids (extension 4096–16383, dictionary ≥ 1024, symbol ≥ 4096, record key index ≥ 96) need no assignment; third-party ids need a registry row. A local payload SHOULD carry the owner's callsign so two experiments do not collide in silence.
 
 ## 25. Media type
 
@@ -1587,7 +1597,7 @@ Deduping by ID alone cuts the traffic by a factor of 68 but delivers fewer messa
 * **Nothing in this section breaks a v1 stream or packet.** `p` is lower case, so every v1 decoder skips it. A decoder that does not know it draws the message as a plain message; the reference to the parent is lost, nothing else. The default encoder does not set capability bit 16384 (§3.1.1); the capability class of 16384 is *ignorable*, so a decoder built to §3.1.1 accepts it whether or not it knows it.
 * **PARTS.** Kind 2 was reserved and *ignored*; control subtypes 2 and 3 were unassigned. A receiver built before this section ignores RELAY, FETCH and HAVE (it returns "unknown", at most a notice). A RELAY envelope that fails to parse is ignored, never forwarded.
 * **Mismatch policy.** An unknown relation, selector kind or ID length is *kept and shown*, not rejected. A parent that is missing, ambiguous, or in a different library version is rendered standalone, with the notice, as in §3.1. An overlay of a parent whose map the receiver cannot draw (no MAPVIEW) lists the map items as text. Nothing here makes a message *must-understand*: a stream whose renderer does not understand the reference is still a complete picture.
-* **Security.** An ID is not secret and proves nothing; a correction that matters is signed. A forwarded or fetched message is the original bytes, so a SIG on it still verifies (SIG covers the stream prefix, so do not rewrite `caps` on a signed message). A FETCH that cannot be answered costs the asker 7 bytes; nodes SHOULD rate-limit answers (at most 4 messages per FETCH, one answer per ID per 10 s). A node MUST NOT follow a reference automatically to a *remote* resource; every reference is to a message the node already holds or fetches over the same link.
+* **Security.** An ID is not secret and proves nothing; a correction that matters is signed. A forwarded or fetched message is the original bytes, so a SIG on it still verifies (SIG covers the stream prefix, so do not rewrite `caps` on a signed message). A FETCH that cannot be answered costs the asker 7 bytes; nodes SHOULD rate-limit answers (at most 4 messages per FETCH, one answer per ID per 10 s). A node MUST NOT follow a reference automatically to a *remote* resource; every reference is to a message the node already holds or fetches over the same link. FETCH and HAVE move **messages**; a message obtained this way has exactly the authority of the same bytes received directly, which is none beyond its own signature. Dictionaries, packs and other canonical resources follow §32.3.1 whatever link carries them.
 
 ## 29. Equipment dictionary (x chunk, ext id 65, capability bit 32768)
 
@@ -2192,6 +2202,30 @@ step 1 (normally a 304 of a few hundred bytes). It downloads only versions it do
 whose codes are newer than the installed dictionary decodes with placeholders and an *Upgrade recommended* notice;
 after the next update the same message shows in full. With no network nothing changes except that newer codes stay
 placeholders.
+
+### 32.3.1 Distribution over other channels, including RF (contingency)
+
+HTTPS is the normal path, not the only one (ADR 0008). A station MAY receive a dictionary file, a
+manifest or a pack over any channel: a file, Winlink, PARTS over RF, a neighbour.
+
+1. **Canonical by match.** A file whose size and SHA-256 equal an entry of a manifest the station
+   already trusts (its bundled manifest, a cached one, or one that verifies against a trusted Ed25519
+   key) *is* that canonical version. It is stored and used exactly as if it had come over HTTPS.
+   A manifest received over RF is trusted only if its signature verifies against a key the station
+   already holds; an unsigned manifest received over RF is an unknown resource.
+2. **Unknown resources.** Anything else MAY be acquired and MUST be **quarantined**: stored apart from
+   canonical data, keyed by its own SHA-256, and not used to decode anything until local trust policy
+   allows. Policy MAY validate it (parse it, check it against the dictionary rules of §32.1) and MAY
+   install it as **provisional**.
+3. **Isolation.** A provisional resource lives in its own namespace. It never answers a lookup for a
+   canonical (dict_id, version), never replaces or shadows a canonical version, is never offered to
+   others as canonical, and anything decoded with it is marked provisional to the user. When a trusted
+   manifest later lists the same bytes, the station promotes it by the hash match.
+4. **No authority from receipt.** Who sent the bytes, how many stations relayed them, and what a
+   message says about them change none of the above.
+
+Status in this alpha: the reference code implements step 1 for HTTPS and bundled data only. The wire
+format for *requesting* a resource over RF, and the quarantine store, are ROADMAP step 4.
 
 ### 32.4 New lexicon segments (ext 66 subs 3–6)
 

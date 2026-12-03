@@ -1,0 +1,33 @@
+{
+ "description": "a 2 KB chunk that inflates to 64 MiB: refused at the decompression cap (SPEC 21), never expanded",
+ "expect": {
+  "strict": {
+   "outcome": "ok",
+   "chunk_types": "",
+   "undecodable": 1
+  },
+  "best_effort": {
+   "outcome": "ok",
+   "chunk_types": "",
+   "undecodable": 1
+  }
+ },
+ "strict": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 0,
+  "chunk_types": "",
+  "undecodable": 1,
+  "notices": true
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 0,
+  "chunk_types": "",
+  "undecodable": 1,
+  "notices": true
+ }
+}

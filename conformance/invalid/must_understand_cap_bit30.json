@@ -1,0 +1,25 @@
+{
+ "description": "capability bit 30 set: unknown and must-understand (SPEC 3.1.1)",
+ "expect": {
+  "strict": {
+   "outcome": "reject"
+  },
+  "best_effort": {
+   "outcome": "ok",
+   "chunk_types": "HD",
+   "notices": true
+  }
+ },
+ "strict": {
+  "outcome": "reject"
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 1073741824,
+  "chunk_types": "HD",
+  "undecodable": 0,
+  "notices": true
+ }
+}

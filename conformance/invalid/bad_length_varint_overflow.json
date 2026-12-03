@@ -1,0 +1,27 @@
+{
+ "description": "a chunk length varint 13 bytes long",
+ "expect": {
+  "best_effort": {
+   "outcome": "ok",
+   "chunk_types": ""
+  }
+ },
+ "strict": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 0,
+  "chunk_types": "",
+  "undecodable": 0,
+  "notices": false
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 0,
+  "chunk_types": "",
+  "undecodable": 0,
+  "notices": false
+ }
+}

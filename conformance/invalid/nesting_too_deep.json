@@ -1,0 +1,35 @@
+{
+ "description": "32 REPEAT bodies inside a D chunk: one level past the SPEC 21 limit. Only that chunk is undecodable; the chunk after it still decodes",
+ "expect": {
+  "strict": {
+   "outcome": "ok",
+   "chunk_types": "HH",
+   "undecodable": 1,
+   "notices": true
+  },
+  "best_effort": {
+   "outcome": "ok",
+   "chunk_types": "HH",
+   "undecodable": 1,
+   "notices": true
+  }
+ },
+ "strict": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 0,
+  "chunk_types": "HH",
+  "undecodable": 1,
+  "notices": true
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 0,
+  "chunk_types": "HH",
+  "undecodable": 1,
+  "notices": true
+ }
+}

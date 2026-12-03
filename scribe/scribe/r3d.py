@@ -58,7 +58,7 @@ class Scene:
     def op(self, n, a):
         if n == "M3_LATHE":
             mid, seg, flags, paint, prof = a
-            self.meshes[mid] = lathe(prof, seg, flags, paint)
+            self.meshes[mid] = lathe(prof, min(max(seg, 3), 720), flags, paint)   # SPEC 21, as app/core/src/r3d.rs
         elif n == "M3_EXTRUDE":
             mid, depth, flags, paint, poly = a
             self.meshes[mid] = extrude(poly, depth, paint)
@@ -73,7 +73,7 @@ class Scene:
             self.groups.setdefault(gid, []).append((child, (rx, ry, rz), (tx, ty, tz), sc / 256, paint, aobj))
         elif n == "M3_REPEAT":
             gid, child, cnt, tx, ty, tz, rx, ry, rz, paint = a
-            for i in range(cnt):
+            for i in range(min(cnt, 10_000)):                  # SPEC 21, as the Rust viewer
                 self.groups.setdefault(gid, []).append(
                     (child, (rx * i, ry * i, rz * i), (tx * i, ty * i, tz * i), 1.0, paint, 0))
         elif n == "M3_CAMERA":
@@ -92,6 +92,8 @@ class Scene:
                 paint = paint_ovr or p[2]
                 out.append((p[0], pts, paint, *p[3:]))
         for child, rot, pos, sc, paint, aobj in self.groups.get(gid, []):
+            if len(out) > MAX_PRIMS:                         # SPEC 21, as app/core/src/r3d.rs
+                break
             r = rot
             if aobj:
                 ex = anim(aobj)
@@ -131,6 +133,8 @@ class Scene:
                         cy - scale * q[1] * dist / max(dist + q[2], 1e-3)) for q in vp]
             else:
                 scr = [(cx + scale * q[0], cy - scale * q[1]) for q in vp]
+            if not vp:
+                continue
             z = sum(q[2] for q in vp) / len(vp)
             if p[0] == "f":
                 n = normal(vp)
@@ -155,6 +159,9 @@ def normal(pts):
         nz += (x0 - x1) * (y0 + y1)
     L = math.sqrt(nx * nx + ny * ny + nz * nz) or 1
     return (nx / L, ny / L, nz / L)
+
+
+MAX_PRIMS = 200_000
 
 
 def lathe(prof, seg, flags, paint):

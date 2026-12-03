@@ -80,6 +80,11 @@ def _e(a, b):
     return (a, b) if a < b else (b, a)
 
 
+_POPS = [0]
+MAX_POPS = 4_000_000     # search steps for one schematic; same budget as the Rust core
+MAX_SPAN, MAX_AREA = 600, 120_000
+
+
 def astar(g, net, sources, target, tdir, src_dirs):
     """sources: {pt: forced_dir_index or None}; target pin pt, must be entered moving tdir"""
     x0, y0, x1, y1 = g.bounds
@@ -92,6 +97,9 @@ def astar(g, net, sources, target, tdir, src_dirs):
             heapq.heappush(pq, (abs(pt[0] - tx) + abs(pt[1] - ty), 0, pt, di, True))
             prev[st] = None
     while pq:
+        _POPS[0] += 1
+        if _POPS[0] > MAX_POPS:
+            return None, None
         f, c, pt, di, fresh = heapq.heappop(pq)
         st = (pt, di, fresh)
         if best.get(st, 1e18) < c:
@@ -164,6 +172,13 @@ def astar(g, net, sources, target, tdir, src_dirs):
 def route(s, nets=None, extra_wires=(), label_boxes=()):
     """-> (wires, warnings). nets: list of (name, [(part, pin)])"""
     nets = s.nets if nets is None else nets
+    pts = [p.pin_grid(j) for p in s.parts for j in range(len(p.pins()))] + [(p.x, p.y) for p in s.parts]
+    if pts:
+        w = max(x for x, _ in pts) - min(x for x, _ in pts) + 8
+        h = max(y for _, y in pts) - min(y for _, y in pts) + 8
+        if w > MAX_SPAN or h > MAX_SPAN or w * h > MAX_AREA:
+            return [], [f"schematic spans {w}x{h} grid cells: too large to autoroute, drawn without wires"]
+    _POPS[0] = 0
     g = Grid(s, extra_wires, label_boxes)
     wires, warn = [], []
 

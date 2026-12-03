@@ -1,0 +1,17 @@
+{
+ "description": "zero bytes",
+ "expect": {
+  "strict": {
+   "outcome": "damaged"
+  },
+  "best_effort": {
+   "outcome": "damaged"
+  }
+ },
+ "strict": {
+  "outcome": "damaged"
+ },
+ "best_effort": {
+  "outcome": "damaged"
+ }
+}

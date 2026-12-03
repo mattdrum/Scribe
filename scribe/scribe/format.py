@@ -12,6 +12,7 @@ absolute values.  encode(decode(b)) == b is a tested invariant.
 from __future__ import annotations
 from dataclasses import dataclass, field
 import struct
+import threading
 
 FILE_MAGIC = b"\x89SCRB\r\n\x1a"   # file form only (PNG-style): 89 53 43 52 42 0D 0A 1A. Never sent on the air.
 CORE_VERSION = 1
@@ -611,7 +612,23 @@ def encode_ops(ops, w: W, pen: Pen = None):
     return w
 
 
+_NEST = threading.local()
+
+
 def decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=None):
+    # SPEC 21: the depth counts every nested op body, also one reached through an op codec (a SCHEM
+    # custom symbol), so no path can recurse without bound.
+    depth = getattr(_NEST, "depth", 0)
+    if depth >= MAX_NEST_DEPTH:
+        raise NestingTooDeep(f"op bodies nest deeper than {MAX_NEST_DEPTH} levels")
+    _NEST.depth = depth + 1
+    try:
+        return _decode_ops(r, end, pen, version, skipped)
+    finally:
+        _NEST.depth = depth
+
+
+def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=None):
     pen = pen or Pen()
     ops = []
     while r.p < end:
@@ -962,10 +979,48 @@ def _zstd_comp(data: bytes, dict_bytes=None, level=19) -> bytes:
                                write_content_size=False, write_dict_id=False).compress(data)
 
 
-def _zstd_decomp(data: bytes, dict_bytes=None) -> bytes:
+# SPEC 21 resource limits (docs/adr/0009). Every number here is enforced by both reference decoders
+# (app/core/src/decode.rs has the same constants) and exercised by a vector in conformance/invalid/.
+MAX_CHUNKS = 16384                  # chunks read from one stream; the rest is ignored with a notice
+CHUNK_INFLATE_MAX = 1 << 20         # one chunk never inflates past 1 MiB ...
+CHUNK_INFLATE_RATIO = 64            # ... or 64 x its compressed size ...
+CHUNK_INFLATE_FLOOR = 64 * 1024     # ... but a chunk may always reach 64 KiB, so small chunks still open
+STREAM_INFLATE_RATIO = 64           # all chunks of one stream together inflate to at most
+STREAM_INFLATE_FLOOR = 1 << 20      # max(1 MiB, 64 x the stream length)
+MAX_NEST_DEPTH = 32                 # nested op bodies (SYMDEF, REPEAT, PATTERN, ...) inside one chunk
+
+
+class NestingTooDeep(ValueError):
+    """A chunk whose op bodies nest deeper than MAX_NEST_DEPTH. The chunk is framed correctly, so the
+    decoder lists it as undecodable and goes on with the next chunk."""
+
+
+def chunk_inflate_cap(compressed_len: int) -> int:
+    """SPEC 21: min(1 MiB, max(64 KiB, 64 x compressed length))."""
+    return min(max(CHUNK_INFLATE_RATIO * compressed_len, CHUNK_INFLATE_FLOOR), CHUNK_INFLATE_MAX)
+
+
+def stream_inflate_budget(stream_len: int) -> int:
+    """SPEC 21: max(1 MiB, 64 x stream length), shared by every compressed chunk of the stream."""
+    return max(STREAM_INFLATE_FLOOR, STREAM_INFLATE_RATIO * stream_len)
+
+
+def _zstd_decomp(data: bytes, dict_bytes=None, budget=None) -> bytes:
     import zstandard as zstd
     d = zstd.ZstdCompressionDict(dict_bytes) if dict_bytes else None
-    return zstd.ZstdDecompressor(dict_data=d).decompressobj().decompress(data)
+    # Reading one byte past the cap tells "too big" from "exactly the cap" without ever holding the
+    # bomb in memory.
+    cap = chunk_inflate_cap(len(data))
+    stream_limited = budget is not None and budget < cap
+    if stream_limited:
+        cap = budget
+    import io
+    out = zstd.ZstdDecompressor(dict_data=d).stream_reader(io.BytesIO(data)).read(cap + 1)
+    if len(out) > cap:
+        if stream_limited:
+            raise ValueError(f"the stream's decompression budget has {cap // 1024} KiB left and this chunk needs more")
+        raise ValueError(f"it expands past the {cap // 1024} KiB limit for a chunk")
+    return out
 
 
 def standard_dicts() -> dict:
@@ -1228,7 +1283,13 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
     warn = list(doc.warnings)
     undec = []
     skipped_ops = []
+    seen = 0
+    inflate_left = stream_inflate_budget(len(b))
     while r.more():
+        seen += 1
+        if seen > MAX_CHUNKS:
+            warn.append(f"The stream has more than {MAX_CHUNKS} chunks; the rest is ignored.")
+            break
         start = r.p
         try:
             typ_b = r.u8()
@@ -1250,7 +1311,7 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
                     dver = pr.u()
                 try:
                     if cmode == COMP_ZSTD:
-                        p = _zstd_decomp(p[pr.p:], None)
+                        p = _zstd_decomp(p[pr.p:], None, inflate_left)
                     elif cmode == COMP_ZSTD_DICT:
                         if dver not in dicts:
                             from .libs import mismatch_notice
@@ -1262,7 +1323,7 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
                             if report is not None:
                                 report.append((t, "undecodable"))
                             continue
-                        p = _zstd_decomp(p[pr.p:], dicts[dver])
+                        p = _zstd_decomp(p[pr.p:], dicts[dver], inflate_left)
                     else:
                         raise ValueError(f"unknown cmode {cmode}")
                 except ScribeUndecodable:
@@ -1274,6 +1335,7 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
                     if report is not None:
                         report.append((t, "undecodable"))
                     continue
+                inflate_left -= len(p)
             if t not in CHUNK_TYPES:
                 if is_critical(t) and effective == "reject":
                     raise ScribeReject(f"unknown must-understand chunk type {t!r}")
@@ -1298,6 +1360,13 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
                 report.append((t, "ok"))
         except ScribeReject:
             raise
+        except NestingTooDeep as e:     # SPEC 21: the chunk is framed correctly, so only it is lost
+            reason = f"Chunk '{t}' could not be decoded: {e}"
+            undec.append((t, reason))
+            warn.append(reason)
+            if report is not None:
+                report.append((t, "undecodable"))
+            continue
         except Exception as e:  # truncated / garbage: stop
             if report is not None:
                 report.append(("?", f"error {e}"))

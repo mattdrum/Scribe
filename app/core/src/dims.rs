@@ -252,15 +252,18 @@ fn fmt_num(v: f64, prec: u8) -> String {
 }
 
 fn unit_factor(model: u8, mult: u64, disp: u8, freq_khz: u64) -> (f64, u8) {
-    let base = if model == LAM { UNIT_MM[MM as usize] } else { UNIT_MM[model as usize] };
+    let unit = |u: u8| UNIT_MM.get(u as usize).copied().unwrap_or(UNIT_MM[MM as usize]);
+    let base = if model == LAM { unit(MM) } else { unit(model) };
     let mm = base * if mult != 0 { mult as f64 / 100.0 } else { 1.0 };
+    // an unknown unit code (damaged stream or a newer writer) reads as millimetres
+    let disp = if (disp as usize) < UNIT_MM.len() { disp } else { MM };
     if disp == LAM {
         if freq_khz == 0 {
             return (mm / 1.0, MM);
         }
         return (mm / (C_MM_MHZ / (freq_khz as f64 / 1000.0)), LAM);
     }
-    (mm / UNIT_MM[disp as usize], disp)
+    (mm / unit(disp), disp)
 }
 
 pub fn value_text(measure: f64, setup: Setup, opts: Option<&Opts>, kind: &str) -> String {

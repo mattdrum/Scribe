@@ -1,0 +1,22 @@
+{
+ "source": "scribe/samples/p2/lib_mismatch.sbrd",
+ "description": "valid: p2/lib_mismatch.sbrd",
+ "strict": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 1,
+  "chunk_types": "HD",
+  "undecodable": 0,
+  "notices": true
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 1,
+  "chunk_types": "HD",
+  "undecodable": 0,
+  "notices": true
+ }
+}

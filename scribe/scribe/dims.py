@@ -350,6 +350,8 @@ def unit_factor(model_unit, mult, disp, freq_khz):
         if not freq_khz:
             return mm / 1.0, MM          # no frequency: cannot express in wavelengths, fall back to mm
         return mm / (C_MM_MHZ / (freq_khz / 1000)), LAM
+    if not 0 <= disp < len(UNIT_MM):      # unknown unit code: millimetres
+        disp = MM
     return mm / UNIT_MM[disp], disp
 
 
@@ -401,6 +403,8 @@ def value_text(measure, setup: Setup, opts=None, kind="len"):
 
 
 def param_text(key, val):
+    if key not in PARAMS:          # a key from a newer writer, or a damaged stream
+        return f"param {key}", str(val)
     label, typ, scale, unit = PARAMS[key]
     if isinstance(val, str):
         return label, val
@@ -660,6 +664,8 @@ class _Ctx:
 
     def chain(self, it_):
         _, axis, base, oaxis, d, gaps, overall, opts = it_
+        axis = axis if axis < 3 else 0        # an axis code above 2 reads as x (damaged stream)
+        oaxis = oaxis if oaxis < 3 else 0
         pts = [base]
         for g in gaps:
             pts.append(_add(pts[-1], _mul(AXES[axis], g)))

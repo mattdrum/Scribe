@@ -343,9 +343,11 @@ fn h_rings(it: &mut Interp, a: &[Value]) {
     let unit = a.get(5).and_then(|v| v.as_u64()).unwrap_or(0);
     let uk = [1.0, 1.609344, 1.852][unit.min(2) as usize];
     let name = ["km", "mi", "nm"][unit.min(2) as usize];
-    for k in 1..=count {
+    // Rings past the half-circumference are skipped; a zero step never reaches that, so the count
+    // (a stream value) is bounded as well.
+    for k in 1..=count.min(1000) {
         let r_km = k as f64 * step * uk;
-        if r_km > HALF_KM - 1.0 { break; }
+        if r_km > HALF_KM - 1.0 || it.over_budget() { break; }
         let pts: Vec<Pt> = (0..=360).step_by(3).map(|b| {
             let (y, x) = dest(la, lo, b as f64, r_km);
             it.project(&mv, y, x)
@@ -422,6 +424,12 @@ fn h_grid(it: &mut Interp, kind: u64, step: f64, flags: u64) {
         let s = (step / 100.0).max(0.001);
         (s, s)
     };
+    // A damaged extent would loop for ever. Real grids are a few hundred lines at most.
+    let (nlon, nlat) = ((lo_hi - lo_lo) / dlon, (la_hi - la_lo) / dlat);
+    if !(nlon.is_finite() && nlat.is_finite()) || nlon > 2000.0 || nlat > 2000.0 || nlon * nlat > 100_000.0 {
+        it.note_once("a map grid is too fine for this extent and is not drawn");
+        return;
+    }
     let saved = it.st.clone();
     it.st.fill = 0;
     it.st.width = 1.0;
@@ -499,7 +507,7 @@ fn h_scale(it: &mut Interp) {
         let lat_c = (mv.la0 + mv.la1) / 2.0;
         (mv.lo1 - mv.lo0).abs() * KM_PER_DEG * lat_c.to_radians().cos() / mv.w
     };
-    let px = (40.0 / km).clamp(30.0, mv.w * 0.35);
+    let px = (40.0 / km).max(30.0).min(mv.w * 0.35);
     let x = mv.x + 16.0;
     let y = mv.y + mv.h - 18.0;
     let saved = it.st.clone();

@@ -473,7 +473,17 @@ export function duplicateIds(doc, ids, dx = 16, dy = 16) {
     copies.push({ ci: hit.ci, ops: JSON.parse(JSON.stringify(hit.list.slice(a, b))) });
   }
   for (const copy of copies) {
-    shiftOps(copy.ops, dx, dy);
+    if (copy.ops[0][0] === "PUSH") {
+      const first = copy.ops[1];
+      if (first?.[0] === "TRANSLATE") {
+        first[1] += dx;
+        first[2] += dy;
+      } else {
+        copy.ops.splice(1, 0, ["TRANSLATE", dx, dy]);
+      }
+    } else {
+      shiftOps(copy.ops, dx, dy);
+    }
     doc.chunks[copy.ci].ops.push(...copy.ops);
   }
 }
@@ -549,58 +559,70 @@ export function nextUserId(doc) {
   return null;
 }
 
+function symbolDefinitions(doc) {
+  // A decoder resolves each USE with the definitions it has already read.
+  const firstDraw = drawIndex(doc);
+  const existing = doc.chunks.slice(0, firstDraw).find(chunk => chunk.type === "S");
+  if (existing) return existing.ops;
+  const chunk = { type: "S", ops: [], cmode: 0 };
+  doc.chunks.splice(firstDraw, 0, chunk);
+  return chunk.ops;
+}
+
+function symbolParts(ops) {
+  let start = 0, end = ops.length;
+  let cx = 0, cy = 0, rot = 0;
+  // Factor out only the outer placement. Transforms after this prefix belong
+  // to the drawing, including the placements of any nested group members.
+  if (ops[0]?.[0] === "PUSH" && span(ops, 0)[1] === end && ops[end - 1][0] === "POP") {
+    start++;
+    end--;
+    if (ops[start]?.[0] === "TRANSLATE") {
+      [, cx, cy] = ops[start++];
+    }
+    if (ops[start]?.[0] === "ROTATE") rot = ops[start++][1];
+  }
+  return { cx, cy, rot, body: ops.slice(start, end) };
+}
+
 export function makeSymbol(doc, ids) {
   const id = nextUserId(doc);
   if (id == null) return null;
-  const hits = ids.map((x) => resolve(doc, x)).filter((h) => h && h.list === h.chunk.ops);
-  if (!hits.length) return null;
-  const ci = hits[0].ci;
-  const ranges = hits.map((h) => span(h.list, h.index)).sort((a, b) => a[0] - b[0]);
-  const ops = doc.chunks[ci].ops;
-  const body = [];
-  let anchor = null;
-  for (const [a, b] of ranges) {
-    const slice = JSON.parse(JSON.stringify(ops.slice(a, b)));
-    const place = placement(slice);
-    if (!anchor && place) anchor = place;
-    body.push(...innerDrawing(slice));
+  const hits = ids.map(x => resolve(doc, x)).filter(h => h && h.list === h.chunk.ops && h.chunk.type === "D");
+  if (!hits.length || hits.some(h => h.chunk !== hits[0].chunk)) return null;
+  const chunk = hits[0].chunk;
+  const ops = chunk.ops;
+  const ranges = [];
+  for (const range of hits.map(h => span(ops, h.index)).sort((a, b) => a[0] - b[0])) {
+    if (!ranges.length || range[0] >= ranges[ranges.length - 1][1]) ranges.push(range);
   }
+  const selected = ranges.flatMap(([a, b]) => ops.slice(a, b));
+  let { cx, cy, rot, body } = symbolParts(selected);
   if (!body.length) return null;
-  let sym = doc.chunks.find((c) => c.type === "S");
-  if (!sym) {
-    sym = { type: "S", ops: [], cmode: 0 };
-    doc.chunks.push(sym);
+  if (!cx && !cy && !rot) {
+    // A group or loose geometry may use page coordinates. Give future copies
+    // a local origin within the artwork without changing child transforms.
+    const bounds = new Map();
+    measure(body, [1, 0, 0, 1, 0, 0], "", bounds);
+    let box = null;
+    for (const part of bounds.values()) box = union(box, part);
+    if (box) {
+      cx = Math.round(box.x + box.w / 2);
+      cy = Math.round(box.y + box.h / 2);
+      if (cx || cy) body = [["TRANSLATE", -cx, -cy], ...body];
+    }
   }
-  sym.ops.push(["SYMDEF", id, body]);
-  for (let i = ranges.length - 1; i >= 0; i--) ops.splice(ranges[i][0], ranges[i][1] - ranges[i][0]);
+  symbolDefinitions(doc).push(["SYMDEF", id, body]);
+  for (const [a, b] of [...ranges].reverse()) ops.splice(a, b - a);
   const at = ranges[0][0];
-  const cx = anchor ? anchor.cx : 80;
-  const cy = anchor ? anchor.cy : 80;
-  const wrapped = objectOps(cx, cy, anchor ? anchor.rot : 0, [["USE", id, [0, 0], 16]]);
-  ops.splice(at, 0, ...wrapped);
-  return { id, node: `c${ci}.o${at}` };
-}
-
-function placement(ops) {
-  if (ops[0] && ops[0][0] === "PUSH") {
-    const tr = ops.find((op) => op[0] === "TRANSLATE");
-    const rot = ops.find((op) => op[0] === "ROTATE");
-    if (tr) return { cx: tr[1], cy: tr[2], rot: rot ? rot[1] : 0 };
-  }
-  return null;
-}
-
-function innerDrawing(ops) {
-  if (ops[0] && ops[0][0] === "PUSH") {
-    const [, end] = span(ops, 0);
-    return ops.slice(1, end - 1).filter((op) => op[0] !== "TRANSLATE" && op[0] !== "ROTATE");
-  }
-  return ops;
+  const instance = objectOps(cx, cy, rot, [["USE", id, [0, 0], 16]]);
+  if (ranges.length === 1 && selected[0][0] === "PUSH") instance[0] = selected[0];
+  ops.splice(at, 0, ...instance);
+  return { id, node: `c${doc.chunks.indexOf(chunk)}.o${at}` };
 }
 
 export function shapeKey(ops) {
-  const inner = innerDrawing(ops).filter((op) => !["PUSH", "POP", "TRANSLATE", "ROTATE"].includes(op[0]));
-  return JSON.stringify(inner);
+  return JSON.stringify(symbolParts(ops).body);
 }
 
 export function repeatedKeys(doc) {
@@ -634,16 +656,12 @@ export function convertRepeats(doc, key) {
   if (spots.length < 2) return null;
   const sid = nextUserId(doc);
   if (sid == null) return null;
-  const body = innerDrawing(spots[0].slice);
-  let sym = doc.chunks.find((c) => c.type === "S");
-  if (!sym) {
-    sym = { type: "S", ops: [], cmode: 0 };
-    doc.chunks.push(sym);
-  }
-  sym.ops.push(["SYMDEF", sid, JSON.parse(JSON.stringify(body))]);
+  const body = symbolParts(spots[0].slice).body;
+  symbolDefinitions(doc).push(["SYMDEF", sid, body]);
   for (const spot of spots.reverse()) {
-    const place = placement(spot.slice) || { cx: 40, cy: 40, rot: 0 };
+    const place = symbolParts(spot.slice);
     const wrapped = objectOps(place.cx, place.cy, place.rot, [["USE", sid, [0, 0], 16]]);
+    wrapped[0] = spot.slice[0];
     spot.ops.splice(spot.a, spot.b - spot.a, ...wrapped);
   }
   return sid;

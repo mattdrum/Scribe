@@ -44,9 +44,14 @@ test("Listen decodes a native FM bulletin from a microphone stream and stops its
 test("the web transmitter sends the current file to the receiver app microphone", async ({page, context}) => {
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes");
+  const fields = readFileSync(new URL("../../app/web/examples/qsl_fields/qsl_fields.sbrd", import.meta.url));
+  await page.locator("#file").setInputFiles({name: "qsl_fields.sbrd", mimeType: "application/octet-stream", buffer: fields});
+  await expect(page.locator("#bytes")).toHaveText("51 bytes");
+  await expect(page.locator("#picture svg")).toHaveAttribute("viewBox", "0 0 640 400");
   const download = page.waitForEvent("download");
   await page.locator("#save").click();
   const expected = readFileSync(await (await download).path());
+  expect(expected).toEqual(fields);
   await page.evaluate(() => {
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function(...args) {
@@ -90,6 +95,8 @@ test("the web transmitter sends the current file to the receiver app microphone"
   await expect(rx.locator("#rx-status")).toContainText("Received a bulletin from TEST/P", {timeout: 30000});
   await rx.locator("#rx-open").click();
   await expect(rx.locator("#viewport svg")).toBeVisible();
+  await expect(rx.locator("#viewport svg")).toHaveAttribute("viewBox", "0 0 640 400");
+  await expect(rx.locator("#notices")).not.toContainText("template 7");
   const saved = rx.waitForEvent("download");
   await rx.locator("#save").click();
   expect(readFileSync(await (await saved).path())).toEqual(expected);

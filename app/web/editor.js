@@ -1013,11 +1013,19 @@ async function insertTemplate(item) {
   ensureDoc();
   touch();
   const templates = (src.chunks || []).filter((c) => c.type === "T");
-  if (templates.length) {
+  const fields = (src.chunks || []).filter((c) => c.type === "F");
+  if (templates.length || fields.length) {
     for (const t of templates) {
-      if (!editor.doc.chunks.some((c) => c.type === "T" && c.tid === t.tid)) editor.doc.chunks.push(JSON.parse(JSON.stringify(t)));
-      editor.doc.chunks.push({ type: "F", tid: t.tid, tcrc: 0, values: (src.chunks.find((c) => c.type === "F" && c.tid === t.tid) || {}).values || [], ops: [], cmode: 0 });
+      // The encoder may normalize strings. Reference the exact T payload we will save.
+      const saved = api.docOf(api.encode({ ...src, chunks: [t] })).chunks[0];
+      if (!editor.doc.chunks.some((c) => c.type === "T" && c.tid === saved.tid && c.tcrc === saved.tcrc)) {
+        editor.doc.chunks.push(saved);
+      }
+      const matches = fields.filter((c) => c.tid === t.tid && c.tcrc === t.tcrc);
+      for (const c of matches) c.tcrc = saved.tcrc;
+      if (!matches.length) fields.push({ type: "F", tid: saved.tid, tcrc: saved.tcrc, values: [], ops: [], cmode: 0 });
     }
+    editor.doc.chunks.push(...fields);
   } else {
     const draw = (src.chunks || []).find((c) => c.type === "D");
     editor.doc.chunks.push({ type: "D", pass: 0, ops: JSON.parse(JSON.stringify((draw && draw.ops) || [])), cmode: 0 });

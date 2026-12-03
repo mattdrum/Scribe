@@ -4,7 +4,7 @@ One codebase for the web, Windows, Linux, macOS, Android, and iOS. The decoder, 
 
 The Examples browser is part of the page. It lists the gallery in `samples/gallery` (bundled under `app/web/examples`) by category, with the byte size and the description from that gallery's README. A click renders the file with the WASM core. Thumbnails are only for the grid. The service worker caches the core, the catalog, every `.sbrd`, and every thumbnail, so the PWA works offline after the first load. The Tauri bundles ship the same files, so desktop and mobile are offline too.
 
-Field-only examples (`qsl_fields`, `winlink_fields`) are drawn with the matching template from the gallery. That is the receiver's template cache. A sample the core only partly understands still opens: the notice banner names what is missing.
+The receiver includes the QSL, ICS-213, and correction-report layouts used by the shipped field-only samples. Files and radio messages carrying only their fields can be opened offline. The receiver checks the template ID and checksum before drawing. A sample the core only partly understands still opens: the notice banner names what is missing.
 
 ## Build the core
 

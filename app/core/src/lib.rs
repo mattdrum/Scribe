@@ -119,7 +119,7 @@ pub use encode::encode_doc;
 pub extern "C" fn scribe_doc(n: usize) -> *const u8 {
     let bytes = INPUT.lock().unwrap();
     let n = n.min(bytes.len());
-    let body = match decode(&bytes[..n], Policy::BestEffort) {
+    let body = match decode::decode_with_template_checksums(&bytes[..n]) {
         Ok(doc) => doc.value,
         Err(e) => serde_json::json!({"reject": e.to_string(), "chunks": []}),
     };

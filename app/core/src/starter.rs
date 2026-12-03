@@ -474,12 +474,13 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
             out.push(d);
             continue;
         };
-        let t = apply_overrides(compiled, &r.overrides);
+        let mut t = apply_overrides(compiled, &r.overrides);
         let flat = flat_slots(&r.slots);
         let values: Vec<Value> = tm.fields.iter().map(|f| Value::String(expand_field(f, &flat))).collect();
         let tid = t["tid"].clone();
         let payload = encode_t_payload(&t);
         let tcrc = crc16(&payload);
+        t["tcrc"] = json!(tcrc);
         out.push(t);
         out.push(json!({"type": "F", "tid": tid, "tcrc": tcrc, "values": values, "ops": [], "cmode": 0}));
     }

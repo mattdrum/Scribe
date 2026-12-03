@@ -1163,6 +1163,14 @@ const ALL_CAPS: u64 = (1 << 15) - 1;
 const IGNORABLE_CLASS: u64 = ((1 << 30) - 1) & !((1 << 14) - 1);
 
 pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
+    decode_inner(data, policy, false)
+}
+
+pub(crate) fn decode_with_template_checksums(data: &[u8]) -> Result<Doc, DecErr> {
+    decode_inner(data, Policy::BestEffort, true)
+}
+
+fn decode_inner(data: &[u8], policy: Policy, template_checksums: bool) -> Result<Doc, DecErr> {
     let (form, body) = if data.first() == Some(&0x89) {
         if data.len() < FILE_MAGIC.len() || &data[..FILE_MAGIC.len()] != FILE_MAGIC {
             return Err(DecErr::Damaged(
@@ -1346,6 +1354,11 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
                 }
                 Err(e) => return Err(DecErr::Damaged(e.0)),
             };
+            // The F reference covers the original uncompressed T payload, including any
+            // alternate string encodings or unknown operations lost in the drawing model.
+            if template_checksums && t == "T" {
+                c["tcrc"] = json!(crc16(&payload));
+            }
             if effective == Policy::Reject {
                 if let Some(xm) = find_xopm(&c["ops"]) {
                     return Err(DecErr::Reject(format!("unknown must-understand extension op {xm}")));

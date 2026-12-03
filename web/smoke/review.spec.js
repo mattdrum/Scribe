@@ -328,3 +328,28 @@ test("click, shift and box selection agree with the command tree", async ({page}
   await expect(second).toHaveAttribute("aria-selected","false");
   await shot(page, info, "selection");
 });
+
+test("installed editor inserts gallery templates and field-only cards that reopen", async ({page}) => {
+  await page.goto("http://127.0.0.1:4187/");
+  await expect(page.locator("#ex-grid button").first()).toBeAttached();
+  for (const [name, size] of [["qsl template", "640 400"], ["winlink fields", "640 360"]]) {
+    await page.locator("#newdoc").click();
+    await page.locator("#templates").getByRole("button", {name, exact: true}).click();
+    const svg = page.locator("#viewport svg");
+    await expect(svg).toHaveAttribute("viewBox", "0 0 " + size);
+    const bytes = await download(page, "#save");
+    const chunks = decode(bytes).chunks;
+    const fields = chunks.find(c => c.type === "F");
+    expect(fields.tcrc).not.toBe(0);
+    if (name === "winlink fields") {
+      expect(fields.values).toContain("Diesel request");
+      expect(chunks.some(c => c.type === "T")).toBe(false);
+    }
+    const picture = await svg.innerHTML();
+    await page.locator("#newdoc").click();
+    await page.locator("#file").setInputFiles({name: "inserted.sbrd", mimeType: "application/octet-stream", buffer: bytes});
+    await expect(svg).toHaveAttribute("viewBox", "0 0 " + size);
+    expect(await svg.innerHTML()).toBe(picture);
+    await expect(page.locator("#notices")).not.toContainText("template");
+  }
+});

@@ -64,7 +64,6 @@ fn gallery_notices_are_only_real_mismatches() {
                     || n.contains("library")
                     || n.contains("not available on this receiver")
                     || n.contains("Upgrade recommended")
-                    || n.contains("template")
                     || n.contains("Core version");
                 if !ok {
                     bad.push(format!("{}: {n}", f.path().display()));
@@ -73,4 +72,71 @@ fn gallery_notices_are_only_real_mismatches() {
         }
     }
     assert!(bad.is_empty(), "unexpected notices:\n{}", bad.join("\n"));
+}
+
+#[test]
+fn received_field_only_cards_match_their_gallery_render_offline() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for (fields_path, template_path) in [
+        ("samples/gallery/qsl_fields/qsl_fields", "samples/gallery/qsl_template/qsl_template"),
+        ("samples/gallery/winlink_fields/winlink_fields", "samples/gallery/winlink_template/winlink_template"),
+        ("scribe/samples/qsl_fields", "scribe/samples/qsl_template"),
+        ("scribe/samples/ics213_fields", "scribe/samples/ics213_template"),
+        ("samples/refs/correction/report", "samples/refs/correction/template"),
+    ] {
+        let read = |path: &str| fs::read(root.join(path).with_extension("sbrd")).unwrap();
+        let fields = read(fields_path);
+        let expected = scribe_core::render_with(&fields, &read(template_path), 0.0, 0);
+        assert!(expected.notices.is_empty(), "{fields_path}: {:?}", expected.notices);
+        for bytes in [&fields[..], &fields[8..]] { // saved file and on-air stream
+            let received = render_doc(bytes, 0.0, 0);
+            assert!(received.notices.is_empty(), "{fields_path}: {:?}", received.notices);
+            assert_eq!(received.svg, expected.svg, "{fields_path}");
+            assert!(received.svg.contains("<path"), "{fields_path}: empty drawing");
+        }
+    }
+}
+
+#[test]
+fn a_reused_template_id_requires_the_matching_payload_checksum() {
+    use scribe_core::{encode::encode_doc, render_with};
+    let read = |id: &str| fs::read(gallery().join(id).join(format!("{id}.sbrd"))).unwrap();
+    let fields = read("qsl_fields");
+    let definition = read("qsl_template");
+    let mut layout = decode(&definition, Policy::Reject).unwrap().value;
+    let template = layout["chunks"].as_array_mut().unwrap().iter_mut().find(|c| c["type"] == "T").unwrap();
+    template["w"] = 999.into();
+    let different = encode_doc(&layout).unwrap();
+    let expected = render_with(&fields, &definition, 0.0, 0);
+    assert_eq!(render_with(&fields, &different, 0.0, 0).svg, expected.svg);
+
+    let mut doc = decode(&fields, Policy::Reject).unwrap().value;
+    doc["chunks"][0]["tcrc"] = 0.into();
+    let stale = encode_doc(&doc).unwrap();
+    let view = render_with(&stale, &definition, 0.0, 0);
+    assert!(view.notices.iter().any(|n| n.contains("template 7") && n.contains("0000")));
+    assert_ne!(view.svg, expected.svg);
+}
+
+#[test]
+fn old_zero_checksum_files_need_an_unambiguous_inline_layout() {
+    use scribe_core::encode_doc;
+    let read = |id: &str| {
+        let bytes = fs::read(gallery().join(id).join(format!("{id}.sbrd"))).unwrap();
+        decode(&bytes, Policy::Reject).unwrap().value
+    };
+    let layout = read("qsl_template");
+    let template = layout["chunks"].as_array().unwrap().iter().find(|c| c["type"] == "T").unwrap();
+    let mut doc = read("qsl_fields");
+    let expected = render_doc(&encode_doc(&doc).unwrap(), 0.0, 0);
+    doc["chunks"][0]["tcrc"] = 0.into();
+    doc["chunks"].as_array_mut().unwrap().insert(0, template.clone());
+    let legacy = render_doc(&encode_doc(&doc).unwrap(), 0.0, 0);
+    assert!(legacy.notices.is_empty());
+    assert_eq!(legacy.svg, expected.svg);
+
+    let mut other = template.clone();
+    other["w"] = 999.into();
+    doc["chunks"].as_array_mut().unwrap().insert(0, other);
+    assert!(render_doc(&encode_doc(&doc).unwrap(), 0.0, 0).notices.iter().any(|n| n.contains("template 7")));
 }

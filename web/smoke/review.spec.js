@@ -165,8 +165,10 @@ test("temporary and stored drags round-trip through the correct downloads", asyn
   await load(page, "text", input);
   await page.locator("#snap").uncheck();
   const image = page.locator("#picture svg");
-  const box = await image.boundingBox();
   async function drag(x, y, dx, dy) {
+    // The export controls can scroll the page between drags.
+    await image.scrollIntoViewIfNeeded();
+    const box = await image.boundingBox();
     const scale = box.width / 420;
     await page.mouse.move(box.x+x*scale, box.y+y*scale);
     await page.mouse.down();

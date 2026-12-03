@@ -1,0 +1,17 @@
+{
+ "dictionary": "SCRIBE regional emergency-ops pack",
+ "id": 8,
+ "version": 1,
+ "fips": 47,
+ "state": "Tennessee",
+ "format": "REB1",
+ "companions": ["tn-emops-v1.reb"],
+ "sources": [
+  {
+   "name": "U.S. Census Bureau TIGER/Line 2023, primary roads (MTFCC S1100), places, and point landmarks for Tennessee",
+   "url": "https://www2.census.gov/geo/tiger/TIGER2023/",
+   "license": "Public domain. A work of the United States government (17 U.S.C. § 105)."
+  }
+ ],
+ "omitted": "No public-domain point set of emergency operations centers was confirmed for Tennessee, so EOCs are not in this version. OpenStreetMap was not used."
+}

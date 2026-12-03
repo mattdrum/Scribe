@@ -465,7 +465,7 @@ def _utm(v, tl=0):
 
 
 LAYERS = {"land": 1, "coast": 2, "water": 3, "roads": 4, "contours": 5, "hillshade": 6, "relief": 7,
-          "buildings": 8, "places": 9}
+          "buildings": 8, "places": 9, "emops": 10}
 LAYER_NAMES = {v: k for k, v in LAYERS.items()}
 
 
@@ -887,10 +887,10 @@ class MapBuilder:
             args.append(to_days(date))
         self.add("MDECL", *args)
 
-    def layer(self, name, interval_m=None, zoom=None, area=None, labels=False):
+    def layer(self, name, interval_m=None, zoom=None, area=None, labels=False, fips=None):
         """receiver-side basemap layer by id (SPEC 15.10); `area` = (lat0, lon0, lat1, lon1) or the map view"""
         lid = LAYERS[name]
-        param = round(interval_m * 10) if interval_m else (zoom or 0)
+        param = fips if fips is not None else (round(interval_m * 10) if interval_m else (zoom or 0))
         args = [lid, _pack_flags(0, labels), param]
         if area:
             args.append([e5(v) for v in area])

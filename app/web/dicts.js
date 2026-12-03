@@ -168,7 +168,14 @@ export async function lookup(query) {
   return { query: q, decision, hits };
 }
 
-export async function checkUpdates() {
+export async function regionBytes() {
+  const db = await idb().catch(() => null);
+  if (!db) return null;
+  const rec = await idbGet(db, "files", "regions/v1/tn-emops-v1.reb");
+  return rec && rec.bytes ? rec.bytes : null;
+}
+
+export async function checkUpdates(opts) {
   const report = { manifest: "", fetched: [], present: [], failed: [], offline: false };
   const db = await idb();
   const meta = (await idbGet(db, "meta", "manifest")) || {};
@@ -206,6 +213,7 @@ export async function checkUpdates() {
   }
   const manifest = JSON.parse(new TextDecoder().decode(body));
   for (const dict of manifest.dictionaries || []) {
+    if (dict.optional && !(opts && opts.optionalNames && opts.optionalNames.includes(dict.name))) continue;
     for (const v of dict.versions || []) {
       const key = `${dict.name}/v${v.version}/${v.path.split("/").pop()}`;
       const have = await idbGet(db, "files", key);

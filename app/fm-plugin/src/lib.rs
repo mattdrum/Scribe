@@ -153,7 +153,10 @@ fn start_listen<R: Runtime>(app: tauri::AppHandle<R>, callsign: String, cw: bool
     lock().start_listen()?;
     #[cfg(target_os = "android")]
     {
-        mobile::start(&app)?;
+        if let Err(error) = mobile::start(&app) {
+            lock().stop_listen();
+            return Err(error);
+        }
     }
     #[cfg(not(target_os = "android"))]
     {

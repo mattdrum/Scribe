@@ -1,4 +1,5 @@
 import { downloadBytes, formatBytes, loadBasemap, loadCore, needsBasemap } from "./core.js";
+import { animatedGif, recordWebm, webmType } from "./animation.js";
 import { playClip } from "./audio.js";
 import {
   LIB2, LIB5, LIB9, LIB10, airtime, appendOps, blankDoc, boxes, buildTree, clone, convertRepeats,
@@ -7,6 +8,7 @@ import {
   resolve, scaleSelection, setRotate, setTranslate, summary, symbolsInUse, toHex, ungroup, userSymbolIds,
 } from "./model.js";
 
+let exporting = false;
 const $ = (id) => document.getElementById(id);
 const TOOLS = [
   ["select", "Select"], ["line", "Line"], ["polyline", "Polyline"], ["rect", "Rect"],
@@ -18,7 +20,9 @@ const TOOLS = [
 const state = {
   api: null,
   doc: null,
-  original: null,
+  receipt: null,
+  displayBytes: null,
+  time: 0,
   dirty: false,
   undo: [],
   redo: [],
@@ -59,7 +63,7 @@ function snapPoint(p) {
   return [Math.round(p[0] / g) * g, Math.round(p[1] / g) * g];
 }
 
-function point(ev) {
+function point(ev, snap = true) {
   const svg = $("picture").querySelector("svg");
   if (!svg) return [0, 0];
   const rect = svg.getBoundingClientRect();
@@ -67,7 +71,8 @@ function point(ev) {
   const h = Number(svg.getAttribute("height")) || rect.height;
   const x = ((ev.clientX - rect.left) / rect.width) * w;
   const y = ((ev.clientY - rect.top) / rect.height) * h;
-  return snapPoint([x, y]);
+  const position = [(x - state.mapPan.x) / state.mapZoom, (y - state.mapPan.y) / state.mapZoom];
+  return snap ? snapPoint(position) : position;
 }
 
 function snapshot() {
@@ -82,28 +87,31 @@ function storedDoc() {
 }
 
 function previewDoc() {
-  const doc = storedDoc();
-  if (!state.viewOnly) return doc;
-  for (const [id, delta] of state.nudges) nudge(doc, [id], delta.dx, delta.dy);
-  return doc;
+  const copy = clone(state.doc);
+  const moves = [...state.nudges].sort(([a], [b]) =>
+    (resolve(copy, b)?.index || 0) - (resolve(copy, a)?.index || 0));
+  for (const [id, delta] of moves) nudge(copy, [id], delta.dx, delta.dy);
+  return filterHidden(copy, state.hidden);
+}
+
+function editedBytes(doc) {
+  const copy = clone(doc);
+  stripSignatures(copy);
+  markLocallyEdited(copy);
+  return state.api.encode(JSON.stringify(copy));
 }
 
 function refresh(message) {
   if (!state.doc) return;
-  let bytes = state.original;
-  const local = state.viewOnly && state.nudges.size > 0;
-  const orbiting = state.orbit.yaw || state.orbit.pitch || state.orbit.zoom;
-  if (state.dirty || local || orbiting || !bytes) {
-    try {
-      const doc = local ? previewDoc() : storedDoc();
-      bytes = state.api.encode(JSON.stringify(doc));
-    } catch (err) {
-      setStatus(String(err.message || err));
-      return;
-    }
+  try {
+    state.bytes = state.dirty ? editedBytes(storedDoc()) : state.received;
+    const local = state.nudges.size > 0;
+    state.displayBytes = local ? editedBytes(previewDoc()) : state.bytes;
+    showBytes(state.displayBytes);
+  } catch (err) {
+    setStatus(String(err.message || err));
+    return;
   }
-  if (!local && (state.dirty || !state.original)) state.bytes = bytes;
-  showBytes(bytes, orbiting);
   if (message) setStatus(message);
   drawOverlay();
   renderTree();
@@ -113,18 +121,38 @@ function refresh(message) {
   renderRepeat();
 }
 
-function showBytes(bytes, orbiting) {
-  const info = JSON.parse(orbiting
-    ? state.api.receiver_view(bytes, state.time || 0, state.orbit.yaw, state.orbit.pitch, state.orbit.zoom || 0)
-    : state.api.receiver(bytes, state.time || 0));
-  state.view = info;
+function receiver(bytes, time) {
+  const { yaw, pitch, zoom } = state.orbit;
+  return JSON.parse(state.api.receiver_view(bytes, time, yaw, pitch, zoom));
+}
+
+function paintFrame(info) {
   $("picture").innerHTML = info.svg;
   const svg = $("picture").querySelector("svg");
-  if (svg) svg.classList.add("recv");
-  $("bytes").textContent = formatBytes(bytes.length);
-  const air = airtime(bytes.length);
+  if (!svg) return;
+  svg.classList.add("recv");
+  if (state.receipt?.badge.length && !svg.querySelector(".scribe-verification")) {
+    for (const path of state.receipt.badge) svg.append(path.cloneNode(true));
+  }
+  transformDrawing(svg);
+}
+
+function showBytes(bytes) {
+  const info = receiver(bytes, state.time || 0);
+  state.view = info;
+  const account = JSON.parse(state.api.inspect(state.bytes));
+  if (bytes === state.received && !state.receipt) {
+    const svg = new DOMParser().parseFromString(info.svg, "image/svg+xml");
+    state.receipt = {
+      verified: info.verified,
+      badge: [...svg.querySelectorAll(".scribe-verification")],
+      notices: [...info.notices, ...(account.warnings || []), ...(account.undecodable || []), account.reject],
+    };
+  }
+  paintFrame(info);
+  $("bytes").textContent = formatBytes(state.bytes.length);
+  const air = airtime(state.bytes.length);
   $("airtime").textContent = `${air.seconds.toFixed(2)} s on the air · ${air.data} frame${air.data === 1 ? "" : "s"} · mode ${air.mode}`;
-  const account = JSON.parse(state.api.inspect(bytes));
   const body = $("chunks");
   body.innerHTML = "";
   const rows = [{ type: "header", bytes: account.header_bytes }].concat(account.chunks || []);
@@ -136,7 +164,7 @@ function showBytes(bytes, orbiting) {
   const notes = $("warnings");
   notes.innerHTML = "";
   const list = []
-    .concat(account.warnings || [])
+    .concat(state.receipt?.notices || [], state.loadNotice || [], account.warnings || [])
     .concat(account.reject ? [account.reject] : [])
     .concat(account.undecodable || [])
     .concat(info.notices || []);
@@ -155,20 +183,21 @@ function showBytes(bytes, orbiting) {
       notes.append(p);
     }
   }
-  $("play").disabled = !(info.audio && info.audio.length) && !(info.timeline && info.timeline.duration_ms);
+  const timeline = info.timeline?.duration_ms || 0;
+  const audioTime = (info.audio || []).reduce((end, clip) => Math.max(end, playClip(clip, null)), 0);
+  state.duration = Math.max(timeline / 1000, audioTime);
+  $("play").disabled = !state.duration;
+  $("scrub").disabled = !state.duration;
+  $("scrub").max = String(Math.round(state.duration * 1000));
+  $("export-gif").disabled = !timeline || exporting;
+  $("export-webm").disabled = !timeline || exporting || !webmType();
   const verify = $("verify");
-  if (info.verified === true || info.verified === false) {
-    verify.hidden = false;
-    verify.textContent = info.verified ? "verified" : "unverified";
-    verify.classList.toggle("bad", !info.verified);
-  } else {
-    verify.hidden = true;
-  }
-  const has3d = JSON.stringify(state.doc || {}).includes("M3_DRAW");
-  $("orbit").hidden = !has3d;
-  if (info.timeline && info.timeline.duration_ms) {
-    $("scrub").max = String(Math.round(info.timeline.duration_ms));
-  }
+  const verified = state.receipt?.verified ?? info.verified;
+  verify.hidden = typeof verified !== "boolean";
+  const status = verified ? "verified" : "unverified";
+  verify.textContent = state.dirty || state.nudges.size ? `Received file ${status} · adjusted view` : status;
+  verify.classList.toggle("bad", verified === false);
+  $("orbit").hidden = !JSON.stringify(state.doc || {}).includes("M3_DRAW");
   if (state.selected.length === 1) showPopover(state.selected[0]);
 }
 
@@ -186,7 +215,7 @@ function drawOverlay() {
     for (let x = 0; x <= w; x += state.grid * 4) parts.push(`<line x1="${x}" y1="0" x2="${x}" y2="${h}" class="grid"/>`);
     for (let y = 0; y <= h; y += state.grid * 4) parts.push(`<line x1="0" y1="${y}" x2="${w}" y2="${y}" class="grid"/>`);
   }
-  const map = state.doc ? boxes(state.doc) : new Map();
+  const map = state.doc ? boxes(state.nudges.size ? previewDoc() : state.doc) : new Map();
   for (const id of state.selected) {
     const box = map.get(id);
     if (!box) continue;
@@ -206,7 +235,9 @@ function drawOverlay() {
     const a = state.draft.a, b = state.draft.b;
     parts.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="draft"/>`);
   }
-  overlay.innerHTML = parts.join("");
+  overlay.style.left = `${$("picture").offsetLeft}px`;
+  overlay.style.top = `${$("picture").offsetTop}px`;
+  overlay.innerHTML = `<g transform="${mapTransform()}">${parts.join("")}</g>`;
 }
 
 function handlePoints(box) {
@@ -263,7 +294,7 @@ function onDown(ev) {
       state.drag = { kind: "pan", cx: ev.clientX, cy: ev.clientY, pan: { ...state.mapPan } };
       return;
     }
-    const handle = hitHandle(p);
+    const handle = !state.viewOnly && hitHandle(p);
     if (handle) {
       const id = state.selected[0];
       state.drag = {
@@ -277,11 +308,23 @@ function onDown(ev) {
       };
       return;
     }
-    const id = hit(state.doc, p[0], p[1]);
+    const [hitX, hitY] = point(ev, false);
+    const part = state.view?.components?.findLast(({ bounds: [l, t, r, b] }) =>
+      hitX >= l && hitX <= r && hitY >= t && hitY <= b);
+    if (part) {
+      selectOnly(null);
+      const box = $("popover");
+      box.textContent = [part.reference, part.kind, part.value].filter(Boolean).join(" · ");
+      box.style.left = `${ev.clientX - $("view").getBoundingClientRect().left}px`;
+      box.style.top = `${ev.clientY - $("view").getBoundingClientRect().top + 12}px`;
+      box.hidden = false;
+      return;
+    }
+    const id = hit(state.nudges.size ? previewDoc() : state.doc, p[0], p[1]);
     if (ev.shiftKey && id) toggleSelect(id);
     else if (id) {
       selectOnly(id);
-      state.drag = { kind: "move", id, p, before: clone(state.doc), origin: { ...p } };
+      state.drag = { kind: "move", id, p, before: clone(state.doc), origin: p, previous: state.nudges.get(id) || { dx: 0, dy: 0 } };
     } else {
       state.selected = [];
       state.draft = { kind: "marquee", a: p, b: p };
@@ -337,9 +380,11 @@ function onMove(ev) {
   if (!state.doc) return;
   const p = point(ev);
   if (state.drag && state.drag.kind === "pan") {
+    const svg = $("picture").querySelector("svg");
+    const units = svg.viewBox.baseVal.width / svg.getBoundingClientRect().width;
     state.mapPan = {
-      x: state.drag.pan.x + (ev.clientX - state.drag.cx),
-      y: state.drag.pan.y + (ev.clientY - state.drag.cy),
+      x: state.drag.pan.x + (ev.clientX - state.drag.cx) * units,
+      y: state.drag.pan.y + (ev.clientY - state.drag.cy) * units,
     };
     applyMapView();
     return;
@@ -362,8 +407,10 @@ function applyDrag(p) {
   if (drag.kind === "move") {
     const dx = p[0] - drag.origin[0];
     const dy = p[1] - drag.origin[1];
+    if (!drag.moved && dx === 0 && dy === 0) return;
+    drag.moved = true;
     if (state.viewOnly) {
-      state.nudges.set(drag.id, { dx, dy });
+      state.nudges.set(drag.id, { dx: drag.previous.dx + dx, dy: drag.previous.dy + dy });
       refresh("Moved on this screen.");
       return;
     }
@@ -410,6 +457,7 @@ function onUp(ev) {
     return;
   }
   if (state.drag) {
+    if (state.drag.kind === "move" && !state.drag.moved) { state.drag = null; return; }
     if (state.drag.kind !== "move" || !state.viewOnly) {
       state.undo.push(state.drag.before);
       if (state.undo.length > 80) state.undo.shift();
@@ -584,7 +632,7 @@ function treeNode(node, depth) {
   line.setAttribute("aria-selected", state.selected.includes(node.id) ? "true" : "false");
   line.draggable = node.kind !== "chunk";
   const name = (state.doc.names && state.doc.names[node.id]) || node.name;
-  line.innerHTML = `<span class="op">${name}</span><span class="args">${node.args || ""}</span><span class="cost">${node.bytes ? node.bytes + " B" : ""}</span>`;
+  line.innerHTML = `<span class="op">${escapeHtml(name)}</span><span class="args">${escapeHtml(node.args || "")}</span><span class="cost">${node.bytes ? node.bytes + " B" : ""}</span>`;
   line.addEventListener("click", (ev) => {
     if (node.kind === "chunk") return;
     if (ev.shiftKey) toggleSelect(node.id);
@@ -894,34 +942,62 @@ function exportFile() {
   downloadBytes("message.sbrd", state.bytes);
 }
 
-function applyMapView() {
-  const pic = $("picture");
-  const z = state.mapZoom || 1;
-  const pan = state.mapPan || { x: 0, y: 0 };
-  if (z === 1 && !pan.x && !pan.y) {
-    pic.style.transform = "";
-    pic.style.transformOrigin = "";
-    return;
-  }
-  pic.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${z})`;
+const svgNS = "http://www.w3.org/2000/svg";
+
+function mapTransform() {
+  return `translate(${state.mapPan.x} ${state.mapPan.y}) scale(${state.mapZoom})`;
 }
 
-function resetView() {
-  state.nudges = new Map();
+function transformDrawing(svg) {
+  if (state.mapZoom === 1 && !state.mapPan.x && !state.mapPan.y) return;
+  groupDrawing(svg, mapTransform());
+}
+
+function groupDrawing(svg, transform) {
+  let group = svg.querySelector(":scope > .map-view");
+  if (!group) {
+    group = document.createElementNS(svgNS, "g");
+    group.setAttribute("class", "map-view");
+    for (const child of [...svg.children]) {
+      if (!child.matches("defs, .scribe-notice, .scribe-verification")) group.append(child);
+    }
+    svg.insertBefore(group, svg.querySelector(".scribe-verification, .scribe-notice"));
+  }
+  group.setAttribute("transform", transform);
+}
+
+function applyMapView() {
+  const svg = $("picture").querySelector("svg");
+  if (svg) transformDrawing(svg);
+  drawOverlay();
+}
+
+function clearView() {
+  stopPlay();
+  state.nudges.clear();
   state.orbit = { yaw: 0, pitch: 0, zoom: 0 };
   state.mapZoom = 1;
   state.mapPan = { x: 0, y: 0 };
   state.time = 0;
-  if ($("scrub")) $("scrub").value = "0";
-  applyMapView();
-  if (state.received && !state.dirty) {
-    state.bytes = state.received;
-    showBytes(state.received, false);
-    setStatus("Showing the file as it was received.");
-    drawOverlay();
-    return;
+  state.viewOnly = false;
+  state.points = [];
+  state.draft = state.drag = null;
+  $("popover").hidden = true;
+  $("viewonly").checked = false;
+  $("scrub").value = "0";
+}
+
+async function resetView() {
+  if (state.received) {
+    const opening = openBytes(state.received, $("name").textContent);
+    const expected = state.received;
+    await opening;
+    if (state.doc && state.received === expected) setStatus("Showing the file as it was received.");
+  } else {
+    clearView();
+    state.selected = [];
+    refresh("View adjustments cleared.");
   }
-  refresh("View adjustments cleared.");
 }
 
 function stripSignatures(doc) {
@@ -937,17 +1013,16 @@ function markLocallyEdited(doc) {
     rec = { type: "r", ops: [], cmode: 0 };
     doc.chunks.push(rec);
   }
-  rec.ops.push(["META", [[13, "locally edited"]]]);
+  if (!rec.ops.some(op => op[0] === "META" && op[1].some(([k, v]) => k === 13 && v === "locally edited"))) {
+    rec.ops.push(["META", [[13, "locally edited"]]]);
+  }
 }
 
 function saveNewFile() {
   if (!state.doc) return;
-  const doc = JSON.parse(JSON.stringify(previewDoc()));
-  stripSignatures(doc);
-  markLocallyEdited(doc);
   let bytes;
   try {
-    bytes = state.api.encode(JSON.stringify(doc));
+    bytes = editedBytes(storedDoc());
   } catch (err) {
     setStatus(String(err.message || err));
     return;
@@ -964,43 +1039,23 @@ function saveSidecar() {
     mapPan: state.mapPan || { x: 0, y: 0 },
     time: state.time || 0,
   }, null, 2);
-  downloadBytes("message.view.json", new TextEncoder().encode(body));
+  downloadBytes("message.view.json", new TextEncoder().encode(body), "application/json");
   setStatus("View sidecar saved. The received file was not changed.");
 }
 
-function previewSource() {
-  if (state.dirty || (state.viewOnly && state.nudges.size)) {
-    try {
-      return state.api.encode(JSON.stringify(state.viewOnly ? previewDoc() : storedDoc()));
-    } catch (_) {
-      return state.bytes;
-    }
-  }
-  return state.received || state.bytes;
-}
-
-function frameSvg() {
-  const bytes = previewSource();
-  if (!bytes) return "";
-  const hide = !($("include-verify") && $("include-verify").checked);
-  const info = JSON.parse(state.api.receiver_export(
-    bytes,
-    state.time || 0,
-    hide,
-    state.orbit.yaw || 0,
-    state.orbit.pitch || 0,
-    state.orbit.zoom || 0,
-  ));
-  return withMapView(info.svg || "");
-}
-
-function withMapView(svg) {
-  const z = state.mapZoom || 1;
-  const pan = state.mapPan || { x: 0, y: 0 };
-  if (!svg || (z === 1 && !pan.x && !pan.y)) return svg;
-  return svg
-    .replace(/(<svg\b[^>]*>)/, `$1<g transform="translate(${pan.x} ${pan.y}) scale(${z})">`)
-    .replace(/<\/svg>\s*$/, "</g></svg>");
+function exportSource() {
+  const bytes = state.bytes;
+  const { yaw, pitch, zoom } = state.orbit;
+  const hide = !$("include-verify").checked;
+  const transform = mapTransform();
+  const mapAdjusted = state.mapZoom !== 1 || state.mapPan.x !== 0 || state.mapPan.y !== 0;
+  return (time) => {
+    const info = JSON.parse(state.api.receiver_export(bytes, time, hide, yaw, pitch, zoom));
+    if (!mapAdjusted) return info.svg;
+    const svg = new DOMParser().parseFromString(info.svg, "image/svg+xml").documentElement;
+    groupDrawing(svg, transform);
+    return new XMLSerializer().serializeToString(svg);
+  };
 }
 
 function loadSvg(svg) {
@@ -1014,9 +1069,9 @@ function loadSvg(svg) {
   });
 }
 
-async function rasterFrame() {
-  const svg = frameSvg();
+async function rasterFrame(svg) {
   const img = await loadSvg(svg);
+  if (img.naturalWidth > 4096 || img.naturalHeight > 4096) throw new Error("Frame exceeds the 4096-pixel preview limit.");
   const canvas = document.createElement("canvas");
   canvas.width = img.naturalWidth || 800;
   canvas.height = img.naturalHeight || 500;
@@ -1064,31 +1119,53 @@ function pdfFromJpeg(jpeg, w, h) {
 }
 
 async function exportFrame(kind) {
-  const svg = frameSvg();
+  const svg = exportSource()(state.time || 0);
   if (!svg) return;
   if (kind === "svg") {
-    downloadBytes("frame.svg", new TextEncoder().encode(svg));
+    downloadBytes("frame.svg", new TextEncoder().encode(svg), "image/svg+xml");
   } else {
-    const canvas = await rasterFrame();
+    const canvas = await rasterFrame(svg);
     const type = kind === "jpeg" || kind === "pdf" ? "image/jpeg" : "image/png";
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, 0.92));
     const bytes = new Uint8Array(await blob.arrayBuffer());
-    if (kind === "pdf") downloadBytes("frame.pdf", pdfFromJpeg(bytes, canvas.width, canvas.height));
-    else downloadBytes(kind === "jpeg" ? "frame.jpg" : "frame.png", bytes);
+    if (kind === "pdf") downloadBytes("frame.pdf", pdfFromJpeg(bytes, canvas.width, canvas.height), "application/pdf");
+    else downloadBytes(kind === "jpeg" ? "frame.jpg" : "frame.png", bytes, type);
   }
   setStatus("Exported the current frame.");
 }
 
+async function exportAnimation(kind) {
+  const timeline = state.view?.timeline;
+  if (exporting || !timeline?.duration_ms) return;
+  exporting = true;
+  $("export-gif").disabled = $("export-webm").disabled = true;
+  const source = exportSource();
+  const render = (time) => rasterFrame(source(time));
+  try {
+    setStatus(`Exporting ${kind.toUpperCase()}…`);
+    const data = kind === "gif"
+      ? await animatedGif(render, timeline, state.api.GifWriter)
+      : await recordWebm(render, timeline.duration_ms);
+    downloadBytes(`animation.${kind}`, data, kind === "gif" ? "image/gif" : "video/webm");
+    setStatus(`Exported ${kind.toUpperCase()} animation.`);
+  } catch (err) {
+    setStatus(String(err.message || err));
+  } finally {
+    exporting = false;
+    const hasTimeline = Boolean(state.view?.timeline?.duration_ms);
+    $("export-gif").disabled = !hasTimeline;
+    $("export-webm").disabled = !hasTimeline || !webmType();
+  }
+}
+
 async function openBytes(bytes, name) {
-  stopPlay();
+  clearView();
+  state.receipt = null;
+  state.loadNotice = "";
   state.received = bytes.slice();
-  state.original = state.received;
+  state.displayBytes = state.received;
   state.bytes = state.received;
   state.dirty = false;
-  state.nudges = new Map();
-  state.orbit = { yaw: 0, pitch: 0, zoom: 0 };
-  state.mapZoom = 1;
-  state.mapPan = { x: 0, y: 0 };
   state.hidden = new Set();
   state.selected = [];
   state.undo = [];
@@ -1104,43 +1181,39 @@ async function openBytes(bytes, name) {
   $("name").textContent = name || "opened file";
   if (!state.doc) {
     state.bytes = bytes;
-    showBytes(bytes);
+    showBytes(state.received);
+    $("overlay").replaceChildren();
     $("tree").innerHTML = "";
     setStatus(decodeError);
     return;
   }
+  const opened = state.received;
   if (needsBasemap(state.doc)) {
     try {
       await loadBasemap(state.api, () => {});
     } catch (err) {
-      showBytes(bytes);
-      renderTree();
-      setStatus("Natural Earth land was not used (" + (err.message || err) + "). Vectors still draw.");
-      return;
+      if (opened !== state.received) return;
+      state.loadNotice = "Natural Earth land was not used (" + (err.message || err) + "). Vectors still draw.";
     }
   }
-  showBytes(bytes);
+  if (opened !== state.received) return;
+  showBytes(state.received);
   drawOverlay();
   renderTree();
   renderProps();
   renderInventory();
   renderLibraries();
   renderRepeat();
-  if (!decodeError) setStatus("");
+  if (!decodeError) setStatus(state.loadNotice);
 }
 
 function newDrawing() {
-  stopPlay();
+  clearView();
+  state.receipt = null;
+  state.loadNotice = "";
   state.doc = blankDoc(800, 500);
-  state.original = null;
   state.received = null;
   state.dirty = true;
-  state.nudges = new Map();
-  state.orbit = { yaw: 0, pitch: 0, zoom: 0 };
-  state.mapZoom = 1;
-  state.mapPan = { x: 0, y: 0 };
-  state.time = 0;
-  applyMapView();
   state.hidden = new Set();
   state.selected = [];
   state.undo = [];
@@ -1150,6 +1223,7 @@ function newDrawing() {
 }
 
 function stopPlay() {
+  $("play").textContent = "Play";
   if (state.raf) cancelAnimationFrame(state.raf);
   state.raf = 0;
   if (state.actx) { state.actx.close(); state.actx = null; }
@@ -1161,7 +1235,7 @@ function showPopover(id) {
   if (!node || !node.op) { box.hidden = true; return; }
   const slice = sliceOf(id);
   const op = node.op;
-  const lines = [`<strong>${op[0]}</strong> ${summary(op)}`];
+  const lines = [`${op[0]} ${summary(op)}`];
   let qr = "";
   for (const item of slice) {
     if (item[0] === "USE") lines.push(symbolName(item[1]));
@@ -1176,8 +1250,8 @@ function showPopover(id) {
   if (state.view && state.view.spice && slice.some((item) => item[0] === "USE" || item[0] === "SCHEM")) {
     lines.push(state.view.spice.split("\n").slice(0, 8).join("\n"));
   }
-  const link = (state.view && state.view.links || []).find((item) => item && item.target);
-  if (slice.some((item) => item[0] === "LINK") && link) lines.push(link.target);
+  const link = slice.find(item => item[0] === "LINK");
+  if (slice.some((item) => item[0] === "LINK") && link) lines.push(link[5]);
   box.innerHTML = lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("");
   if (/^https?:\/\//.test(qr)) {
     const a = document.createElement("a");
@@ -1187,9 +1261,9 @@ function showPopover(id) {
     a.textContent = "Open";
     box.append(a);
   }
-  if (op[0] === "LINK" && link && link.target) {
+  if (link && link[4] === 0 && /^https?:\/\//i.test(link[5])) {
     const a = document.createElement("a");
-    a.href = link.target;
+    a.href = link[5];
     a.target = "_blank";
     a.rel = "noopener";
     a.textContent = "Open link";
@@ -1207,24 +1281,32 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 }
 
+function seek(time) {
+  state.time = time;
+  $("scrub").value = String(Math.round(time * 1000));
+  if (state.view?.timeline?.duration_ms) {
+    paintFrame(receiver(state.displayBytes || state.bytes, time));
+  }
+}
+
 function play() {
   if (state.raf) { stopPlay(); return; }
-  if (!state.view) return;
-  const tl = state.view.timeline || {};
-  const dur = (tl.duration_ms || 0) / 1000;
-  const ctx = new AudioContext();
-  state.actx = ctx;
-  for (const clip of state.view.audio || []) playClip(clip, ctx, ctx.currentTime + 0.05);
-  if (dur <= 0) return;
-  const bytes = state.bytes;
-  const t0 = performance.now();
+  if (!state.duration) return;
+  if (state.time >= state.duration) seek(0);
+  if (state.view.audio?.length) {
+    const ctx = new AudioContext();
+    state.actx = ctx;
+    for (const clip of state.view.audio) playClip(clip, ctx, ctx.currentTime, state.time);
+  }
+  $("play").textContent = "Pause";
+  const start = performance.now() - state.time * 1000;
   const frame = () => {
-    let t = (performance.now() - t0) / 1000;
-    if (tl.loop && dur > 0) t %= dur;
-    if (!tl.loop && t > dur) { state.raf = 0; return; }
-    const info = JSON.parse(state.api.receiver(bytes, t));
-    $("picture").innerHTML = info.svg;
-    state.raf = requestAnimationFrame(frame);
+    const time = (performance.now() - start) / 1000;
+    seek(Math.min(time, state.duration));
+    if (time >= state.duration) {
+      stopPlay();
+      if (state.view.timeline?.loop) play();
+    } else state.raf = requestAnimationFrame(frame);
   };
   state.raf = requestAnimationFrame(frame);
 }
@@ -1275,13 +1357,16 @@ async function main() {
   });
   $("save").addEventListener("click", exportFile);
   $("export").addEventListener("click", exportFile);
+  for (const kind of ["gif", "webm"]) {
+    $("export-" + kind).addEventListener("click", () => exportAnimation(kind));
+  }
   $("reset-view").addEventListener("click", resetView);
   $("save-new").addEventListener("click", saveNewFile);
   $("save-view").addEventListener("click", saveSidecar);
-  $("export-png").addEventListener("click", () => exportFrame("png"));
-  $("export-jpeg").addEventListener("click", () => exportFrame("jpeg"));
+  $("export-png").addEventListener("click", () => exportFrame("png").catch(err => setStatus(err.message)));
+  $("export-jpeg").addEventListener("click", () => exportFrame("jpeg").catch(err => setStatus(err.message)));
   $("export-svg").addEventListener("click", () => exportFrame("svg"));
-  $("export-pdf").addEventListener("click", () => exportFrame("pdf"));
+  $("export-pdf").addEventListener("click", () => exportFrame("pdf").catch(err => setStatus(err.message)));
   $("undo").addEventListener("click", undo);
   $("redo").addEventListener("click", redo);
   $("delete").addEventListener("click", doDelete);
@@ -1299,8 +1384,10 @@ async function main() {
     refresh(state.viewOnly ? "Moves stay on this screen." : "");
   });
   $("scrub").addEventListener("input", () => {
-    state.time = Number($("scrub").value) / 1000;
-    if (state.bytes) showBytes(state.bytes, false);
+    const resume = Boolean(state.raf);
+    stopPlay();
+    seek(Number($("scrub").value) / 1000);
+    if (resume) play();
   });
   const orbitBy = (yaw, pitch, zoom) => {
     state.orbit.yaw += yaw;
@@ -1308,10 +1395,10 @@ async function main() {
     if (zoom) state.orbit.zoom = zoom;
     refresh("Local 3D view. The file is unchanged.");
   };
-  $("yaw-left").addEventListener("click", () => orbitBy(-0.4, 0, state.orbit.zoom));
-  $("yaw-right").addEventListener("click", () => orbitBy(0.4, 0, state.orbit.zoom));
-  $("pitch-up").addEventListener("click", () => orbitBy(0, -0.3, state.orbit.zoom));
-  $("zoom-in").addEventListener("click", () => orbitBy(0, 0, (state.orbit.zoom || 1) * 0.8));
+  $("yaw-left").addEventListener("click", () => orbitBy(-32, 0, state.orbit.zoom));
+  $("yaw-right").addEventListener("click", () => orbitBy(32, 0, state.orbit.zoom));
+  $("pitch-up").addEventListener("click", () => orbitBy(0, -24, state.orbit.zoom));
+  $("zoom-in").addEventListener("click", () => orbitBy(0, 0, Math.max(0.1, (state.orbit.zoom || 1) * 0.8)));
   $("orbit-reset").addEventListener("click", () => { state.orbit = { yaw: 0, pitch: 0, zoom: 0 }; refresh(""); });
   $("view").addEventListener("wheel", (ev) => {
     if (!state.doc) return;
@@ -1322,8 +1409,9 @@ async function main() {
     if (p[0] < x || p[1] < y || p[0] > x + map[2] || p[1] > y + map[3]) return;
     ev.preventDefault();
     const next = Math.min(3, Math.max(0.6, (state.mapZoom || 1) * (ev.deltaY < 0 ? 1.08 : 0.92)));
+    state.mapPan.x += (state.mapZoom - next) * p[0];
+    state.mapPan.y += (state.mapZoom - next) * p[1];
     state.mapZoom = next;
-    $("picture").style.transformOrigin = `${p[0]}px ${p[1]}px`;
     applyMapView();
   }, { passive: false });
   $("width").addEventListener("change", () => { state.width = Math.max(1, Number($("width").value) || 1); });

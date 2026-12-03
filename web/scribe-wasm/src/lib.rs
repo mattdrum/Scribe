@@ -305,6 +305,7 @@ fn view_json(bytes: &[u8], t_sec: f64, opts: RenderOpts) -> String {
         "timeline": view.timeline,
         "pages": view.pages,
         "links": view.links,
+        "components": view.components,
         "spice": view.spice,
         "verified": view.verified,
         "credits": view.credits,
@@ -395,6 +396,46 @@ pub fn edit(doc_json: &str, kind: &str, args_json: &str) -> Result<String, JsVal
 #[wasm_bindgen]
 pub fn set_basemap(bytes: &[u8]) -> Result<(), JsValue> {
     install_basemap(bytes).map_err(err)
+}
+
+/// Incremental GIF export keeps only the current RGBA frame and the compressed output.
+#[wasm_bindgen]
+pub struct GifWriter {
+    encoder: gif::Encoder<Vec<u8>>,
+    width: u16,
+    height: u16,
+}
+
+#[wasm_bindgen]
+impl GifWriter {
+    #[wasm_bindgen(constructor)]
+    pub fn new(width: u16, height: u16, looping: bool) -> Result<GifWriter, JsValue> {
+        if width == 0 || height == 0 || width > 4096 || height > 4096 {
+            return Err(err("GIF dimensions exceed the preview limit".into()));
+        }
+        let mut encoder = gif::Encoder::new(Vec::new(), width, height, &[])
+            .map_err(|e| err(e.to_string()))?;
+        if looping {
+            encoder.set_repeat(gif::Repeat::Infinite).map_err(|e| err(e.to_string()))?;
+        }
+        Ok(Self { encoder, width, height })
+    }
+
+    pub fn append(&mut self, mut rgba: Vec<u8>, delay_cs: u16) -> Result<(), JsValue> {
+        if rgba.len() != usize::from(self.width) * usize::from(self.height) * 4 {
+            return Err(err("GIF frame size changed".into()));
+        }
+        if self.encoder.get_ref().len() > 64 * 1024 * 1024 {
+            return Err(err("GIF exceeds the 64 MiB export limit".into()));
+        }
+        let mut frame = gif::Frame::from_rgba_speed(self.width, self.height, &mut rgba, 10);
+        frame.delay = delay_cs.max(1);
+        self.encoder.write_frame(&frame).map_err(|e| err(e.to_string()))
+    }
+
+    pub fn finish(self) -> Result<Vec<u8>, JsValue> {
+        self.encoder.into_inner().map_err(|e| err(e.to_string()))
+    }
 }
 
 #[cfg(test)]

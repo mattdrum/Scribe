@@ -1,0 +1,302 @@
+import { test, expect } from "@playwright/test";
+import { createHash, generateKeyPairSync, sign } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
+import * as core from "../dist/pkg/scribe_preview.js";
+import { blankDoc } from "../model.js";
+
+const file = path => fileURLToPath(new URL(path, import.meta.url));
+core.initSync({ module: readFileSync(file("../dist/pkg/scribe_preview_bg.wasm")) });
+const sha = data => createHash("sha256").update(data).digest("hex");
+const encode = doc => Buffer.from(core.encode(JSON.stringify(doc)));
+const decode = data => JSON.parse(core.decode_json(data));
+const gallery = file("../../app/web/examples/");
+
+async function opened(page) {
+  await page.goto("/");
+  await expect(page.locator("#bytes")).toContainText("497 bytes");
+}
+
+async function load(page, name, buffer) {
+  await page.locator("#file").setInputFiles({ name, mimeType: "application/octet-stream", buffer });
+  await expect(page.locator("#name")).toHaveText(name);
+}
+
+async function download(page, selector) {
+  const event = page.waitForEvent("download");
+  await page.locator(selector).click();
+  return readFileSync(await (await event).path());
+}
+
+async function shot(page, info, name) {
+  await page.screenshot({ path: info.outputPath(name + ".png") });
+}
+
+function mapDoc(flags) {
+  const doc = blankDoc(480, 360);
+  doc.caps = 65;
+  doc.chunks[1].ops = [
+    ["MAPVIEW", [10, 10], 460, 340, 3700000, -8400000, 3500000, -8200000, 0, 0],
+    ["MOPT", flags, 0, 0],
+    ["MTEXT", 3600000, -8300000, 0, "Alpha"],
+    ["MTEXT", 3600000, -8300000, 0, "Bravo"],
+  ];
+  return doc;
+}
+
+function signedMap() {
+  const doc = mapDoc(1);
+  doc.caps |= 1024;
+  const original = encode(doc);
+  const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+  const key = publicKey.export({ type: "spki", format: "der" }).subarray(-32);
+  const signature = sign(null, original.subarray(8), privateKey);
+  doc.chunks.push({ type: "r", cmode: 0, ops: [["SIG", 1, "TEST", { $hex: key.toString("hex") }, { $hex: signature.toString("hex") }]] });
+  return encode(doc);
+}
+
+test("map label leader and collision layout agree across renderers", async ({ page }, info) => {
+  await opened(page);
+  for (const flags of [0, 1]) {
+    const bytes = encode(mapDoc(flags));
+    const input = info.outputPath("map-" + flags + ".sbrd");
+    const output = info.outputPath("map-" + flags + ".svg");
+    writeFileSync(input, bytes);
+    execFileSync(file("../scribe-wasm/target/release/dump_rgba"), ["--svg", input, output]);
+    const svg = readFileSync(output, "utf8");
+    for (let run = 0; run < 2; run++) expect(core.svg(bytes)).toBe(svg);
+    // Measured with the native renderer at the PR base, 90618e8.
+    if (!flags) expect(sha(svg)).toBe("eb776d511b95739079ec661335379fc97bd9b96bf8f12d891a8f169e1bd70fa1");
+    await load(page, "map-" + flags, bytes);
+    const paths = page.locator("#picture svg > path");
+    if (flags) {
+      // Each label renders as one Hershey path. The displaced label follows its leader.
+      const geometry = await paths.evaluateAll(nodes => nodes.slice(-3).map(node => {
+        const r = node.getBBox();
+        return { x: r.x, y: r.y, w: r.width, h: r.height, d: node.getAttribute("d") };
+      }));
+      const [alpha, leader, bravo] = geometry;
+      expect(leader.d).toMatch(/^M[^ML]+L[^ML]+$/);
+      expect(alpha.y + alpha.h <= bravo.y || bravo.y + bravo.h <= alpha.y ||
+        alpha.x + alpha.w <= bravo.x || bravo.x + bravo.w <= alpha.x).toBe(true);
+      await shot(page, info, "map-labels");
+    }
+  }
+});
+
+test("signed map navigation preserves the receipt, fixed badge, and framed export", async ({ page }, info) => {
+  await opened(page);
+  const bytes = signedMap();
+  await load(page, "signed-map", bytes);
+  const chip = page.locator("#verify");
+  await expect(chip).toHaveText("verified");
+  const fixed = page.locator("#picture .scribe-verification").first();
+  const badge = await fixed.boundingBox();
+  const canvas = await page.locator("#picture svg").boundingBox();
+  await page.mouse.move(canvas.x + 150, canvas.y + 110);
+  await page.mouse.wheel(0, -200);
+  await expect(page.locator("#picture .map-view")).toHaveCount(1);
+  await page.keyboard.down("Alt");
+  await page.mouse.down();
+  await page.mouse.move(canvas.x + 205, canvas.y + 145);
+  await page.mouse.up();
+  await page.keyboard.up("Alt");
+  expect(await fixed.boundingBox()).toEqual(badge);
+  await expect(chip).toHaveText("verified");
+  await shot(page, info, "signed-map");
+  const transformed = await page.locator("#picture .map-view").getAttribute("transform");
+  for (const marked of [false, true]) {
+    await page.locator("#include-verify").setChecked(marked);
+    const svg = (await download(page, "#export-svg")).toString();
+    expect(svg).toContain(transformed);
+    expect(svg.includes("scribe-verification")).toBe(marked);
+    expect(svg).not.toMatch(/scribe-attribution|Natural Earth|OpenStreetMap/i);
+    const png = await download(page, "#export-png");
+    const jpeg = await download(page, "#export-jpeg");
+    const pdf = await download(page, "#export-pdf");
+    // Decode the reference SVG and compare the entire raster. PDF embeds this JPEG.
+    const expected = await page.evaluate(async markup => {
+      const image = new Image();
+      image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(markup);
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width; canvas.height = image.height;
+      canvas.getContext("2d").drawImage(image, 0, 0);
+      return [canvas.toDataURL("image/png"), canvas.toDataURL("image/jpeg", 0.92)]
+        .map(url => url.split(",")[1]);
+    }, svg);
+    expect(png).toEqual(Buffer.from(expected[0],"base64"));
+    expect(jpeg).toEqual(Buffer.from(expected[1],"base64"));
+    expect(pdf.includes(jpeg)).toBe(true);
+  }
+  const side = JSON.parse((await download(page, "#save-view")).toString());
+  expect(side.mapZoom).toBeGreaterThan(1);
+  expect(side.mapPan.x).not.toEqual(0);
+  await page.locator("#reset-view").click();
+  await expect(page.locator("#picture .map-view")).toHaveCount(0);
+  expect(sha(await download(page, "#export"))).toBe(sha(bytes));
+});
+
+test("inspecting a real schematic part keeps the received SHA-256", async ({ page }, info) => {
+  await opened(page);
+  const input = readFileSync(file("../../scribe/samples/schematic/qrp_tx_schem_netlist.sbrd"));
+  await load(page, "qrp", input);
+  const part = JSON.parse(core.receiver(input, 0)).components.find(p => p.reference.startsWith("R"));
+  const [l,t,r,b] = part.bounds;
+  const pos = await page.locator("#picture svg").evaluate((svg, p) => {
+    const pt = new DOMPoint(...p).matrixTransform(svg.getScreenCTM());
+    return { x: pt.x, y: pt.y };
+  }, [(l+r)/2,(t+b)/2]);
+  await page.mouse.click(pos.x, pos.y);
+  await expect(page.locator("#popover")).toContainText(part.reference);
+  await expect(page.locator("#popover")).toContainText(part.value);
+  expect(sha(await download(page, "#save"))).toBe(sha(input));
+  await shot(page, info, "component");
+});
+
+test("temporary and stored drags round-trip through the correct downloads", async ({ page }, info) => {
+  const doc = blankDoc(420, 240);
+  doc.chunks[1].ops = [["PUSH"],["TRANSLATE",70,60],["TSIZE",20],["TEXT",[0,0],"Label"],["POP"]];
+  const input = encode(doc);
+  await opened(page);
+  await load(page, "text", input);
+  await page.locator("#snap").uncheck();
+  const image = page.locator("#picture svg");
+  const box = await image.boundingBox();
+  async function drag(x, y, dx, dy) {
+    const scale = box.width / 420;
+    await page.mouse.move(box.x+x*scale, box.y+y*scale);
+    await page.mouse.down();
+    await page.mouse.move(box.x+(x+dx)*scale, box.y+(y+dy)*scale, { steps: 3 });
+    await page.mouse.up();
+  }
+  const before = await download(page, "#export-svg");
+  await page.locator("#viewonly").check();
+  await drag(74,56,40,20);
+  expect(sha(await download(page,"#save"))).toBe(sha(input));
+  expect(await download(page,"#export-svg")).toEqual(before);
+  const position = data => decode(data).chunks.find(c => c.type === "D").ops.find(op => op[0] === "TRANSLATE");
+  expect(position(await download(page,"#save-new"))).toEqual(["TRANSLATE",70,60]);
+  expect(JSON.parse(await download(page,"#save-view")).nudges[0][1]).toEqual({dx:40,dy:20});
+  await shot(page, info, "local-drag");
+  await page.locator("#reset-view").click();
+  await drag(74,56,40,20);
+  const saved = await download(page,"#save-new");
+  expect(position(saved)).toEqual(["TRANSLATE",110,80]);
+  expect(await download(page,"#export-svg")).not.toEqual(before);
+  expect(JSON.parse(core.receiver(saved,0)).verified).toBeNull();
+  expect(JSON.stringify(decode(saved))).toContain("locally edited");
+  await page.locator("#reset-view").click();
+  expect(sha(await download(page,"#save"))).toBe(sha(input));
+});
+
+test("orbit, seek and playback are local to the open file", async ({ page }, info) => {
+  await opened(page);
+  const model = readFileSync(join(gallery,"model_yagi/model_yagi.sbrd"));
+  await load(page,"model",model);
+  const first = await download(page,"#export-svg");
+  await page.locator("#yaw-right").click();
+  expect(await download(page,"#export-svg")).not.toEqual(first);
+  expect(await download(page,"#save")).toEqual(model);
+  await shot(page, info, "orbit");
+  await page.locator("#reset-view").click();
+  expect(await download(page,"#export-svg")).toEqual(first);
+  for (const id of ["anim_radar","audio_jingle"]) {
+    const input = readFileSync(join(gallery,id,id+".sbrd"));
+    await load(page,id,input);
+    const time = page.locator("#scrub");
+    await page.locator("#play").click();
+    await expect.poll(() => time.inputValue().then(Number)).toBeGreaterThan(100);
+    await page.locator("#play").click();
+    await expect(page.locator("#play")).toHaveText("Play");
+    const at = await time.inputValue();
+    await page.waitForTimeout(150);
+    expect(await time.inputValue()).toBe(at);
+    await time.fill("450");
+    await page.locator("#play").click();
+    await expect.poll(() => time.inputValue().then(Number)).toBeGreaterThan(500);
+    await page.locator("#play").click();
+    await shot(page, info, id);
+    await page.locator("#reset-view").click();
+    expect(await time.inputValue()).toBe("0");
+    expect(await download(page,"#save")).toEqual(input);
+  }
+});
+
+test("scrubbed audio starts inside the active tone and skips the earlier one", async ({page}) => {
+  await opened(page);
+  const values = await page.evaluate(async () => {
+    const { playClip } = await import("/audio.js");
+    const clip = [["TEMPO",120],["TPQ",4],["TONE",0,400,4,100,0],["TONE",0,800,4,100,0]];
+    const ctx = new OfflineAudioContext(1, 24000, 48000);
+    playClip(clip, ctx, 0, 0.75);
+    const samples = (await ctx.startRendering()).getChannelData(0);
+    const crossings = samples.slice(1000, 5800).reduce((n,x,i,a) => n + (i && x > 0 && a[i-1] <= 0 ? 1 : 0), 0);
+    return { duration: playClip(clip, null), crossings, tail: samples.slice(14000).some(x => Math.abs(x) > 0.00001) };
+  });
+  expect(values.duration).toBe(1);
+  expect(values.crossings).toBeGreaterThanOrEqual(79);
+  expect(values.crossings).toBeLessThanOrEqual(81);
+  expect(values.tail).toBe(false);
+});
+
+test("GIF and supported WebM downloads contain moving frames", async ({ page }, info) => {
+  await opened(page);
+  await load(page,"radar",readFileSync(join(gallery,"anim_radar/anim_radar.sbrd")));
+  const gif = await download(page,"#export-gif");
+  expect(gif.subarray(0,6).toString()).toBe("GIF89a");
+  const frames = await page.evaluate(async data => {
+    const decoder = new ImageDecoder({ data: new Uint8Array(data), type: "image/gif" });
+    await decoder.tracks.ready;
+    const track = decoder.tracks.selectedTrack;
+    const hashes = [];
+    for (const frameIndex of [0, Math.max(1, Math.floor(track.frameCount / 3))]) {
+      const {image} = await decoder.decode({frameIndex});
+      const canvas = new OffscreenCanvas(image.displayWidth,image.displayHeight);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(image,0,0);
+      hashes.push(String(new Uint8Array(await crypto.subtle.digest("SHA-256",ctx.getImageData(0,0,canvas.width,canvas.height).data))));
+      image.close();
+    }
+    decoder.close();
+    return hashes;
+  }, [...gif]);
+  expect(frames[0]).not.toBe(frames[1]);
+  if (await page.locator("#export-webm").isEnabled()) {
+    const movie = await download(page,"#export-webm");
+    expect(movie.subarray(0,4).toString("hex")).toBe("1a45dfa3");
+    expect(await page.evaluate(async data => {
+      const video = document.createElement("video");
+      const url = URL.createObjectURL(new Blob([new Uint8Array(data)],{type:"video/webm"}));
+      video.src = url; video.muted = true;
+      try {
+        await video.play();
+        return await new Promise(resolve => { video.onended = () => resolve(video.getVideoPlaybackQuality().totalVideoFrames); });
+      } finally { URL.revokeObjectURL(url); }
+    }, [...movie])).toBeGreaterThan(1);
+  }
+  await shot(page, info, "animation-export");
+});
+
+test("the site samples and every catalog example open without browser errors", async ({ page }) => {
+  test.setTimeout(120000);
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
+  await page.route("**/ne_basemap.neb", route => route.fulfill({path:file("../../scribe/lib/ne_basemap.neb")}));
+  await opened(page);
+  for (const sample of JSON.parse(readFileSync(file("../samples.json")))) {
+    await page.locator(`#samples button[data-id="${sample.id}"]`).click();
+    await expect(page.locator("#name")).toHaveText(sample.title);
+    await expect(page.locator("#bytes")).toHaveText(readFileSync(file("../../"+sample.path)).length.toLocaleString("en-US")+" bytes");
+  }
+  for (const item of JSON.parse(readFileSync(join(gallery,"catalog.json")))) {
+    const input = readFileSync(join(gallery,item.file));
+    await load(page,item.id,input);
+    await expect(page.locator("#picture svg")).toBeVisible();
+    await expect(page.locator("#bytes")).toHaveText(input.length.toLocaleString("en-US")+" bytes");
+  }
+  expect(errors).toEqual([]);
+});

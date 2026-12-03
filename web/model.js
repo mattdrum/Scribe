@@ -704,6 +704,12 @@ export function nudge(doc, ids, dx, dy) {
     const hit = resolve(doc, id);
     if (!hit) continue;
     const [a, b] = span(hit.list, hit.index);
+    // A dimension payload may contain several measurements and unknown extensions.
+    // Translate its projection without decoding or discarding any of those bytes.
+    if (hit.op[0] === "XOP" && hit.op[1] === 64) {
+      hit.list.splice(a, 1, ["PUSH"], ["TRANSLATE", dx, dy], hit.op, ["POP"]);
+      continue;
+    }
     const slice = hit.list.slice(a, b);
     const tr = slice.find((op) => op[0] === "TRANSLATE");
     if (tr && slice[0][0] === "PUSH") { tr[1] += dx; tr[2] += dy; }

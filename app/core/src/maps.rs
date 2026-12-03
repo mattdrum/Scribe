@@ -181,6 +181,7 @@ fn h_wpt(it: &mut Interp, wid: u64, flags: u64, size: f64) {
         } else {
             it.shape(crate::geom::ellipse_segs(p.0, p.1, size * 0.18, size * 0.18), true, true, false, false);
         }
+        it.reserve_map_box(p.0 - size / 2.0, p.1 - size, size, size);
         let mut lines = Vec::new();
         if flags & 1 != 0 {
             if let Some(n) = w.get(7).and_then(|v| v.as_str()) {
@@ -517,6 +518,7 @@ fn h_scale(it: &mut Interp) {
     it.st.width = 2.0;
     it.shape(vec![Seg::M(Pt(x, y)), Seg::L(Pt(x + px, y)), Seg::M(Pt(x, y - 4.0)), Seg::L(Pt(x, y + 4.0)), Seg::M(Pt(x + px, y - 4.0)), Seg::L(Pt(x + px, y + 4.0))], false, true, false, true);
     it.st = saved;
+    it.reserve_map_box(x, y - it.st.tsize - 4.0, px, it.st.tsize + 8.0);
     it.text_at(x, y - 4.0, &format!("{:.0} km", px * km), Some(0), 1.0);
 }
 
@@ -531,6 +533,7 @@ fn h_north(it: &mut Interp, size: f64) {
         Seg::M(Pt(x + size / 2.0, y)),
         Seg::L(Pt(x + size / 2.0 + 5.0, y + 10.0)),
     ], false, true, false, true);
+    it.reserve_map_box(x, y, size, size + it.st.tsize);
     it.text_at(x + size / 2.0, y + size + it.st.tsize, "N", Some(1), 1.0);
 }
 
@@ -539,6 +542,7 @@ fn h_legend(it: &mut Interp, a: &[Value]) {
     let entries = a.get(2).and_then(|v| v.as_array()).cloned().unwrap_or_default();
     let mut y = mv.y + mv.h - 14.0 - entries.len() as f64 * 12.0;
     let x = mv.x + mv.w - 150.0;
+    it.reserve_map_box(x, y - it.st.tsize, 150.0, entries.len() as f64 * 12.0 + it.st.tsize);
     for e in &entries {
         let text = e.get(2).and_then(|v| v.as_str()).unwrap_or("");
         it.text_at(x, y, text, Some(0), 1.0);

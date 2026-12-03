@@ -8,8 +8,10 @@ pub mod encode;
 pub mod geom;
 pub mod hershey;
 pub mod maps;
+pub mod nebase;
 pub mod r3d;
 pub mod read;
+pub mod region;
 pub mod route;
 pub mod schem;
 pub mod sig;
@@ -27,8 +29,27 @@ use std::sync::Mutex;
 static INPUT: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 static EXTRA: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 static OUTPUT: Mutex<Vec<u8>> = Mutex::new(Vec::new());
+static REGION: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 
-/// Optional cached-template document. `n == 0` clears it.
+/// Reserve `n` bytes for an optional REB1 regional pack. `n == 0` clears it.
+/// Write the bytes, then call `scribe_region_commit`.
+#[no_mangle]
+pub extern "C" fn scribe_region(n: usize) -> *mut u8 {
+    let mut buf = REGION.lock().unwrap();
+    buf.clear();
+    buf.resize(n, 0);
+    if n == 0 {
+        region::clear_pack();
+    }
+    buf.as_mut_ptr()
+}
+
+#[no_mangle]
+pub extern "C" fn scribe_region_commit(n: usize) {
+    let buf = REGION.lock().unwrap();
+    let n = n.min(buf.len());
+    region::set_pack(buf[..n].to_vec());
+}
 #[no_mangle]
 pub extern "C" fn scribe_extra(n: usize) -> *mut u8 {
     let mut buf = EXTRA.lock().unwrap();

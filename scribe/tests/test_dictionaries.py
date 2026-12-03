@@ -26,7 +26,7 @@ from scribe.render import CairoBackend, Interpreter, render_png  # noqa: E402
 # ------------------------------------------------------------------ registry and data
 def test_registry_ids_and_files():
     assert {i: x.name for i, x in D.REGISTRY.items()} == {0: "equipment", 1: "terms", 2: "names", 3: "places",
-                                                         4: "forms", 5: "weather", 6: "phrases", 7: "starter"}
+                                                         4: "forms", 5: "weather", 6: "phrases", 7: "starter", 8: "regions"}
     assert json.loads((ROOT / D.REGISTRY[0].path).read_text())["id"] == 0       # ext 65 default dict_id is the registry id
     for i, info in D.REGISTRY.items():
         d = json.loads((ROOT / info.path).read_text())

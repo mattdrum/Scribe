@@ -65,7 +65,11 @@ coordinate display (0 DD, 1 DDM, 2 DMS, 3 UTM, 4 MGRS, 5 Maidenhead).
 | BC MCOORD | s lat, s lon, b fmt, b flags, str label | position as text in the chosen format (255 = MOPT default); b0 draws a cross |
 | BD MTEXT | s lat, s lon, b flags, str text | a label at a position; b0 dot |
 | BE MDECL | b corner, u size, b flags, [u days] | declination diagram (§15.11). flags b0 diagram, b1 map date follows, b2 print the annual change |
-| BF MLAYER | b layer, b flags, u param, [area] | receiver-side basemap layer reference (§15.10) |
+| BF MLAYER | b layer, b flags, u param, [area] | receiver-side basemap layer reference (§15.10). Layer 10 `emops` uses `param` as a US state FIPS code. |
+
+Basemap 2 is the bundled Natural Earth set (public domain). The receiver picks 1:110m, 1:50m or 1:10m from the frame's span. Coastlines, borders, lakes, rivers and populated places are drawn from that file. The card does not carry the coordinates.
+
+Layer 10 asks for an optional state pack. Tennessee (FIPS 47) is the sample: Census TIGER/Line 2023 primary roads, towns, hospitals, fire stations and shelters, public domain, downloaded through the dictionary update and not shipped inside the app. Without the pack the map stays on Natural Earth and a notice says so.
 
 Corner codes: 0 bottom-left, 1 bottom-right, 2 top-left, 3 top-right. All furniture is inset 18 px.
 Coordinate display formats: DD `36.19170°N 82.70000°W`; DDM `36°11.502'N 082°42.000'W`; DMS `36°11'30.1"N 082°42'00.0"W`; UTM `17S 347148E 4006550N`; MGRS `18S UJ 23394 07395`

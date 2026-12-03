@@ -984,9 +984,14 @@ class Interpreter:
             self.be.draw(tf_segs(m, fsegs), ("solid", (214, 232, 246, 255) if bm == 2 else (246, 244, 236, 255)),
                          None, 1, st, False)
         if bm == 2:
-            land = dict(ms); land["fill"] = -1
-            for op in land_ops():
-                self.geopath(land, *op[1:], paint=(("solid", (221, 234, 200, 255)), ("solid", (150, 160, 140, 255))))
+            from . import nebasemap
+            try:
+                nebasemap.draw(self, ms, mv)
+                self.attributions.append((m, mv, "Natural Earth (public domain)", ms["clips"]))
+            except FileNotFoundError:
+                land = dict(ms); land["fill"] = -1
+                for op in land_ops():
+                    self.geopath(land, *op[1:], paint=(("solid", (221, 234, 200, 255)), ("solid", (150, 160, 140, 255))))
         elif bm == 1:
             if not self.raster_basemap(st, ms, mv):
                 self.osm_placeholders(ms, mv)

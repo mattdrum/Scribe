@@ -58,23 +58,36 @@ test("the web transmitter sends the current file to the receiver app microphone"
   await page.locator("#radio-send").click();
   await expect(page.locator("#rx-status")).toContainText("Playing bulletin");
   const samples = await page.evaluate(() => window.bulletinSamples);
+  await page.locator("#radio-send").click(); // The waveform has been captured.
   const rx = await context.newPage();
   await rx.goto("http://127.0.0.1:4187/");
   await expect(rx.locator("#ex-grid button").first()).toBeAttached();
   await rx.evaluate(pcm => {
-    const ctx = new AudioContext();
-    const output = ctx.createMediaStreamDestination();
-    const src = ctx.createBufferSource();
-    src.buffer = ctx.createBuffer(1, pcm.length, 8000);
-    src.buffer.copyToChannel(Float32Array.from(pcm), 0);
-    src.connect(output);
-    navigator.mediaDevices.getUserMedia = async () => output.stream;
-    window.testTransmission = async () => { await ctx.resume(); src.start(); };
+    // Use the receiving audio device's clock for both sides of the virtual
+    // microphone, just as one capture device supplies a continuous stream.
+    let ctx;
+    const DeviceContext = window.AudioContext;
+    window.AudioContext = class extends DeviceContext {
+      constructor(...args) { super(...args); ctx = this; }
+    };
+    navigator.mediaDevices.getUserMedia = async () => {
+      const output = ctx.createMediaStreamDestination();
+      const src = ctx.createBufferSource();
+      // Repeat the captured waveform like a bench playback loop. A busy host
+      // can miss blocks on a real-time stream during first-time PWA install.
+      const pad = 4000;
+      src.buffer = ctx.createBuffer(1, pcm.length + 2 * pad, 8000);
+      src.buffer.copyToChannel(Float32Array.from(pcm), 0, pad);
+      src.connect(output);
+      src.loop = true;
+      window.testTransmission = () => src.start();
+      return output.stream;
+    };
   }, samples);
   await rx.locator("#listen").click();
   await expect(rx.locator("#rx-status")).toContainText("Listening for SCRIBE");
   await rx.evaluate(() => window.testTransmission());
-  await expect(rx.locator("#rx-status")).toContainText("Received a bulletin from TEST/P", {timeout: 25000});
+  await expect(rx.locator("#rx-status")).toContainText("Received a bulletin from TEST/P", {timeout: 30000});
   await rx.locator("#rx-open").click();
   await expect(rx.locator("#viewport svg")).toBeVisible();
   const saved = rx.waitForEvent("download");

@@ -88,6 +88,8 @@ export function qsoCards(api, { display, unlock, blank }) {
     form.append(preview);
     for (const name of names) {
       const s = palette.slots.find(s => s.name === name);
+      // Some recipes also name companion records such as equipment, outside the typed slots.
+      if (!s) continue;
       const input = field(titles[name] || s.label, document.createElement("input"));
       if (s.type === "date") { input.type = "date"; input.min = "2020-01-01"; }
       input.value = spec.slots[name] ?? "";

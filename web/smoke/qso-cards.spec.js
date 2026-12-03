@@ -20,6 +20,8 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
   const report = page.getByLabel("Signal report sent");
   await report.fill("5X");
   await expect(page.locator("#save")).toBeDisabled();
+  await page.locator("#radio-send").tap();
+  await expect(page.locator("#rx-status")).toContainText("Correct the invalid card fields");
   await report.fill("599");
   await page.getByLabel("Signal report received").fill("579");
   await page.getByLabel("UTC", {exact:true}).fill("1432");
@@ -61,4 +63,22 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
   expect(expanded.chunks.some(c=>c.ext_id===67)).toBe(false);
   expect(expanded.chunks.flatMap(c=>c.ops).some(op=>op[0]==="TEXT" && String(op[2]).includes("K4MBD"))).toBe(true);
   expect(await svg.innerHTML()).toBe(artwork);
+});
+
+test("every listed QSO layout can be themed, saved and reopened", async ({page}) => {
+  await page.goto("/");
+  const picker = page.getByLabel("QSO cards");
+  await expect(picker.locator("option")).toHaveCount(4);
+  const options = await picker.locator("option").evaluateAll(items => items.map(o => o.value).filter(Boolean));
+  for (const id of options) {
+    await picker.selectOption(id);
+    await page.getByLabel("Your callsign", {exact:true}).fill("TEST" + id);
+    await page.getByLabel("Theme", {exact:true}).selectOption("13");
+    const bytes = await save(page);
+    await page.locator("#new").tap();
+    await page.locator("#file").setInputFiles({name:"bench.sbrd",mimeType:"application/octet-stream",buffer:bytes});
+    await expect(picker).toHaveValue(id);
+    await expect(page.getByLabel("Your callsign", {exact:true})).toHaveValue("TEST" + id);
+    expect(await save(page)).toEqual(bytes);
+  }
 });

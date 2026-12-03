@@ -124,3 +124,21 @@ test("the sender's map label takes precedence over colliding basemap text", asyn
   const background = await count(plot([map]));
   expect(await count(plot([map, pin]))).toBeLessThan(background);
 });
+
+test("a corrupt online tile is refused and the built-in guides remain available", async ({page}) => {
+  await page.route("https://basemap.nationalmap.gov/**", route => route.fulfill({
+    status: 200, contentType: "image/png", body: Buffer.from([137,80,78,71,0,0,0]),
+    headers: {"Access-Control-Allow-Origin": "*"},
+  }));
+  await page.goto("/");
+  await expect(page.locator("#bytes")).toContainText("bytes");
+  await openMap(page);
+  await expect(page.locator("#map-detail-status")).toContainText("Showing the built-in map");
+  await expect(page.locator(".basemap-detail image")).toHaveCount(0);
+  await expect(page.locator("#picture path.map-base-0").first()).toBeAttached();
+  expect(await page.locator("#picture path.map-guides-0").count()).toBeGreaterThan(15);
+  await page.locator("#save-map-area").click();
+  await expect(page.locator("#map-detail-status")).toHaveText(/Saved 0 of \d+ detail tiles/);
+  const saved = await page.evaluate(async () => (await (await caches.open("scribe-saved-map-detail-v1")).keys()).length);
+  expect(saved).toBe(0);
+});

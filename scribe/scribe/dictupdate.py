@@ -134,6 +134,9 @@ def update(base: str = BASE, cache: Path | None = None, keys=(), fetch=http_fetc
     for d in m["dictionaries"]:
         if names and d["name"] not in names:
             continue
+        # Regional packs are optional downloads. A plain update leaves them until asked for by name.
+        if d.get("optional") and not names:
+            continue
         for v0 in d["versions"]:
             # a version's own file, then any companion files that travel with it (the starter pack's compiled .sbtp)
             for v in [v0, *({**c, "version": v0["version"]} for c in v0.get("companions", []))]:

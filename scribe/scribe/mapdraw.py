@@ -965,6 +965,13 @@ def h_mlayer(it, st, layer, flags, param, area=None):
     mv = _view(it, st)
     if mv is None:
         return
+    if layer == 10:
+        from . import regions
+        if not regions.draw(it, st, int(param)):
+            msg = regions.notice(int(param))
+            if msg not in it.warnings:
+                it.warnings.append(msg)
+        return
     name, prov, _src = LAY.INFO.get(layer, (f"#{layer}", None, ""))
     bounds = _bounds(mv)
     if area:

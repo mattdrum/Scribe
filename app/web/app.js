@@ -46,6 +46,13 @@ function encode(doc) {
 function dimMove(payload, dx, dy) {
   return pull(core.scribe_dim_move(push(payload), dx | 0, dy | 0));
 }
+function installRegion(bytes) {
+  if (!core.scribe_region) return;
+  if (!bytes || !bytes.length) { core.scribe_region(0); return; }
+  const p = core.scribe_region(bytes.length);
+  mem().set(bytes, p);
+  core.scribe_region_commit(bytes.length);
+}
 function cardOf(spec) {
   const json = new TextEncoder().encode(JSON.stringify(spec));
   const raw = pull(core.scribe_card(push(json)));
@@ -346,7 +353,7 @@ $("save").onclick = () => {
 editor.bind({
   get current() { return current; },
   set current(v) { current = v; },
-  docOf, encode, dimMove, cardOf, viewOf, show, applyPan, download,
+  docOf, encode, dimMove, cardOf, installRegion, viewOf, show, applyPan, download,
 });
 
 let drag = null;

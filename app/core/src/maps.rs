@@ -691,6 +691,12 @@ fn h_layer(it: &mut Interp, a: &[Value]) {
             lo1 = v(1).max(v(3));
         }
     }
+    if layer == 10 {
+        if !crate::region::draw(it, param as u64) {
+            it.note_once(&crate::region::notice(param as u64));
+        }
+        return;
+    }
     let name = match layer {
         1 => "land", 2 => "coast", 3 => "water", 4 => "roads", 5 => "contours",
         6 => "hillshade", 7 => "relief", 8 => "buildings", 9 => "places", _ => "layer",

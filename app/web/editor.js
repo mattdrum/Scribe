@@ -53,6 +53,7 @@ export function bind(coreApi) {
   $("lookup").addEventListener("input", onLookup);
   $("lookup-custom").onclick = () => keepWording();
   $("dict-update").onclick = () => runUpdate();
+  $("tn-pack").onclick = () => downloadTennessee();
   loadTemplates();
   loadStarter();
   $("make-card").onclick = () => makeCard();
@@ -896,6 +897,19 @@ function keepWording() {
   editor.dirty = true;
   refresh();
   $("lookup-decision").textContent = "Kept your wording as text. Nothing was substituted.";
+}
+
+async function downloadTennessee() {
+  const el = $("dict-status");
+  el.textContent = "Downloading the Tennessee pack…";
+  try {
+    const r = await dicts.checkUpdates({ optionalNames: ["regions"] });
+    el.textContent = r.fetched.length ? "Tennessee pack saved. " + r.fetched.join(", ") : "Tennessee pack " + (r.present.length ? "already cached" : r.manifest);
+    const bytes = await dicts.regionBytes();
+    if (bytes && api.installRegion) api.installRegion(bytes);
+  } catch (e) {
+    el.textContent = "Tennessee pack: " + e.message;
+  }
 }
 
 async function runUpdate() {

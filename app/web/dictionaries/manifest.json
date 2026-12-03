@@ -45,6 +45,11 @@
    "dict_id": 7,
    "name": "starter",
    "file": "starter"
+  },
+  {
+   "dict_id": 8,
+   "name": "regions",
+   "file": "regions"
   }
  ],
  "signature": {
@@ -213,6 +218,36 @@
      ]
     }
    ]
+  },
+  {
+   "name": "regions",
+   "dict_ids": [
+    8
+   ],
+   "ext": [
+    0
+   ],
+   "spec": "SPEC section 15.10",
+   "licence": "Public domain (U.S. Census Bureau TIGER/Line 2023)",
+   "latest": 1,
+   "versions": [
+    {
+     "version": 1,
+     "path": "spec/regions/tn-emops-v1.json",
+     "size": 631,
+     "sha256": "1fa2deeb69c48168098c6eb9071267081cc878a87122a12c71ea61d7ca39907f",
+     "url": "https://raw.githubusercontent.com/mattdrum/Scribe/main/spec/regions/tn-emops-v1.json",
+     "companions": [
+      {
+       "path": "spec/regions/tn-emops-v1.reb",
+       "size": 35339,
+       "sha256": "ed2338cb08f464e2ba81e543e15c7bbdf86d62eeae49f80be0a851e64ae41d28",
+       "url": "https://raw.githubusercontent.com/mattdrum/Scribe/main/spec/regions/tn-emops-v1.reb"
+      }
+     ]
+    }
+   ],
+   "optional": true
   }
  ]
 }

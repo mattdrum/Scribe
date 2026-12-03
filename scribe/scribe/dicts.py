@@ -36,6 +36,7 @@ class Info:
     ext: tuple         # extension ids that use it
     section: str       # SPEC section
     licence: str
+    optional: bool = False
 
 
 REGISTRY = {
@@ -48,10 +49,13 @@ REGISTRY = {
     5: Info(5, "weather", "spec/weather/weather-v1.json", (66, 68), "32.7", "Public domain (NOAA/NWS) and WMO code tables"),
     6: Info(6, "phrases", "spec/phrases/phrases-v1.json", (66,), "32.8", "CC0 (SCRIBE) with cited ARRL/Red Cross texts"),
     7: Info(7, "starter", "spec/starter/starter-pack-v1.json", (67,), "31", "CC0 (SCRIBE); fonts and symbols are the receiver's own"),
+    8: Info(8, "regions", "spec/regions/tn-emops-v1.json", (0,), "15.10",
+            "Public domain (U.S. Census Bureau TIGER/Line 2023)", optional=True),
 }
 BY_NAME = {i.name: i for i in REGISTRY.values()}
 # The dictionary ids that are files of their own on the manifest (1 and 2 travel as the lexicon file)
-FILES = {"equipment": [0], "lexicon": [1, 2], "places": [3], "forms": [4], "weather": [5], "phrases": [6], "starter": [7]}
+FILES = {"equipment": [0], "lexicon": [1, 2], "places": [3], "forms": [4], "weather": [5], "phrases": [6], "starter": [7],
+         "regions": [8]}
 
 
 def cache_dir() -> Path:

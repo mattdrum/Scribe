@@ -411,7 +411,7 @@ editors, 64-4095 assigned on request (a public list, like the APRS tocall list),
 | 63 | TEXTPATH | b align, s offset, str | Hershey text along the current path (consumes it). align 0 start, 1 middle, 2 end; glyphs are centred on the path tangent and extend along the end tangents |
 | 64 | QR | P, u module, b ecc, str | QR code generated at the receiver (ISO/IEC 18004, byte mode, smallest version, standard mask selection, ecc 0 L … 3 H), dark modules in FILL (black if none), white 4-module quiet zone |
 | 65 | CHART | P, u w, u h, u dataset, b style | draws DATASET record `dataset`: 0 line, 1 bar, 2 scatter; +16 grid. Series colours are a fixed table |
-| 66 | MAPVIEW | P, u w, u h, s lat0 lon0 lat1 lon1 (1e-5°), b proj, b basemap | opens a map frame (and clips to it). proj 0 equirectangular, 1 Web Mercator (the default of the builder), 2 azimuthal equidistant (§15.2). basemap bits0-3: 0 none, 1 OSM tiles from the receiver's own cache (drawn as **labelled placeholders** when the receiver has no tiles), 2 library 8 land; +16 graticule; +32 no frame |
+| 66 | MAPVIEW | P, u w, u h, s lat0 lon0 lat1 lon1 (1e-5°), b proj, b basemap | opens a map frame (and clips to it). proj 0 equirectangular, 1 Web Mercator (the default of the builder), 2 azimuthal equidistant (§15.2). basemap bits0-3: 0 none, 1 raster tiles from the receiver's own cache (drawn as **labelled placeholders** when the receiver has no tiles), 2 the bundled Natural Earth basemap (§15.10); +16 graticule; +32 no frame |
 | 67 | GEOPATH | b flags, GL | polyline/polygon in lat/lon inside the map frame; flags 1 closed, 2 fill |
 | 68 | GEOMARK | s lat, s lon, u symbol, str label | |
 | 69 | GROUNDTRACK | u orbit id, u start (unix minutes), u minutes, u step s | sub-satellite track of an ORBIT record, propagated with SGP4 at the receiver |
@@ -926,7 +926,11 @@ or the zoom level for tile layers.
 | 2 | coast | | 7 | relief |
 | 3 | water | | 8 | buildings |
 | 4 | roads | | 9 | places |
-| 5 | contours (`param` = interval) | | | |
+| 5 | contours (`param` = interval) | | 10 | emops (`param` = US state FIPS) |
+
+Basemap 2 is the receiver's bundled Natural Earth set (public domain; 1:110m and 1:50m when the frame spans more than 12° or 45°, 1:10m otherwise): coastlines, admin-0 and admin-1 borders, lakes, rivers and populated places. It replaces the coarse library-8 land outline as the default land basemap. The card still sends only the basemap code and the frame; the coordinates stay in the app. Library 8 remains the coarse land polygons used when a receiver has no NEB1 file.
+
+Layer 10 asks for an optional regional emergency-ops pack (REB1) for that FIPS code. Version 1 ships Tennessee (FIPS 47): Census TIGER/Line 2023 primary roads, places, hospitals (K1231), fire stations (K2193) and landmarks whose names contain SHELTER. Those files are public domain (17 U.S.C. § 105). They are **not** in the app binary. `dictupdate` skips a dictionary marked `optional` unless that name is requested; the editor's "Download Tennessee detail" does that request, checks the size and SHA-256, and keeps the version. A receiver without the pack draws Natural Earth and adds a notice. OpenStreetMap is not a source.
 
 The reference receiver has land and coast (library 8) and contours from SRTM 1-arcsecond DEM crops (`layers/dem`, 3×3 smoothed, index contour every fifth line;
 only for the equirectangular and Mercator views). A receiver without the layer, or without data for the area, follows the **mismatch policy**: it draws a labelled

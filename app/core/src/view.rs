@@ -177,7 +177,7 @@ pub(crate) struct Interp {
     pub(crate) datasets: HashMap<u64, Value>,
     pub(crate) orbits: HashMap<u64, Value>,
     pub(crate) tile_plans: Vec<Value>,
-    attributions: Vec<(Mat, Mv, String, Vec<(Vec<Seg>, bool)>)>,
+    pub(crate) attributions: Vec<(Mat, Mv, String, Vec<(Vec<Seg>, bool)>)>,
     rasters: Vec<Raster>,
     tags: Vec<Tag>,
     mark: Option<String>,
@@ -1327,7 +1327,7 @@ impl Interp {
             self.st.stroke = saved_s;
         }
         if bm == 2 {
-            self.land();
+            crate::nebase::draw(self);
         } else if bm == 1 {
             // The receiver chooses the source. Tests and an offline shell keep the labelled
             // placeholders; the web shell fetches `tiles` and covers those placeholders.
@@ -1390,7 +1390,7 @@ impl Interp {
         }
     }
 
-    fn geomark(&mut self, lat: f64, lon: f64, sym: u64, label: &str) {
+    pub(crate) fn geomark(&mut self, lat: f64, lon: f64, sym: u64, label: &str) {
         let Some(mv) = self.st.map.clone() else { return };
         let p = self.project(&mv, lat / 1e5, lon / 1e5);
         if sym != 0 && self.syms.contains_key(&sym) {

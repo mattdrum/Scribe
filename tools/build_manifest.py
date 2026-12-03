@@ -54,9 +54,12 @@ def build(old=None):
                 raise SystemExit(f"{name} v{e['version']} changed after it was published ({e['path']}): "
                                  "make a new version file instead")
             vers[e["version"]] = e
-        out.append({"name": name, "dict_ids": ids, "ext": sorted({x for i in ids for x in D.REGISTRY[i].ext}),
-                    "spec": "SPEC section " + info.section, "licence": "; ".join(dict.fromkeys(D.REGISTRY[i].licence for i in ids)),
-                    "latest": max(vers), "versions": [vers[k] for k in sorted(vers)]})
+        row = {"name": name, "dict_ids": ids, "ext": sorted({x for i in ids for x in D.REGISTRY[i].ext}),
+               "spec": "SPEC section " + info.section, "licence": "; ".join(dict.fromkeys(D.REGISTRY[i].licence for i in ids)),
+               "latest": max(vers), "versions": [vers[k] for k in sorted(vers)]}
+        if info.optional:
+            row["optional"] = True
+        out.append(row)
     return {"manifest": "SCRIBE dictionaries", "manifest_version": 1, "repo": REPO, "branch": BRANCH, "base_url": RAW,
             "protocol": "SPEC section 32.3",
             "registry": [{"dict_id": i.dict_id, "name": i.name, "file": next(k for k, v in D.FILES.items() if i.dict_id in v)}

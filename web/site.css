@@ -299,7 +299,10 @@ body.app .meta { margin: 0; overflow: auto; max-height: 34%; }
 .lib button, #libraries h3 { font-family: ui-sans-serif, system-ui, sans-serif; }
 #libraries h3 { font-size: 0.78rem; margin: 0.45rem 0 0.2rem; color: var(--muted); font-weight: 600; }
 .repeat { background: #2a2418; border: 1px solid var(--amber-dim); border-radius: 6px; padding: 0.4rem 0.5rem; }
-#props input { margin-bottom: 0.25rem; }
+#props label { display: grid; gap: .2rem; margin: .4rem 0; }
+#props .paint-name { grid-column: 2; text-align: right; }
+#props label > input, #props label > select { grid-column: 1 / -1; }
+#props input, #props select { width: 100%; min-width: 0; }
 .verify[hidden], #orbit[hidden], #popover[hidden] { display: none !important; }
 .verify {
   position: sticky;

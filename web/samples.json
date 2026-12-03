@@ -30,8 +30,8 @@
   {
     "id": "diagram",
     "title": "Diagram",
-    "about": "Strokes, fills and Hershey text.",
-    "path": "scribe/samples/diagram.sbrd"
+    "about": "Station signal paths with four references to the standard arrow symbol.",
+    "path": "samples/station-diagram/diagram.sbrd"
   },
   {
     "id": "ics213",

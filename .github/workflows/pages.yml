@@ -9,7 +9,8 @@ name: pages
 
 on:
   # Push runs the build on every branch, which is what shows up on a pull request
-  # in this repository. Deploy stays limited to main, and only after PR #16.
+  # in this repository. Deploy stays limited to main, and only when that tree has
+  # the decoder limits from PR #16.
   push:
     branches:
       - "**"
@@ -55,8 +56,7 @@ jobs:
           path: web/dist
 
   deploy:
-    # Publishes only from main, and only after PR #16's decoder limits are in that tree.
-    # alpha-prep is still open; this job must not publish the preview before it lands.
+    # Publishes only from main, and only when that checkout has PR #16's decoder limits.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
@@ -75,7 +75,7 @@ jobs:
           if grep -q 'pub const MAX_NEST_DEPTH' app/core/src/decode.rs; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
-            echo "PR #16 (alpha-prep) has not merged. Skipping the Pages deploy."
+            echo "Decoder limits from PR #16 are not in this tree. Skipping the Pages deploy."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Deploy to GitHub Pages

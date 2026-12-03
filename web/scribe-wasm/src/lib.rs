@@ -424,6 +424,63 @@ mod tests {
         assert!(red, "the red stroke should be visible");
     }
 
+    /// Drops elements tagged `scribe-attribution`, and clip paths referenced only by those elements.
+    /// The plate is clipped with its own copy of the map clip, so that copy has to go too; document
+    /// clips stay because nothing else points at the plate's ids.
+    fn strip_attribution(svg: &str) -> String {
+        let class = format!("class=\"{}\"", scribe_core::ATTRIBUTION_CLASS);
+        let mut drop_clips = Vec::new();
+        let mut rest = svg;
+        while let Some(i) = rest.find(&class) {
+            let start = rest[..i].rfind('<').unwrap_or(0);
+            let tag = &rest[start..i];
+            if let Some(id) = attr_url(tag, "clip-path") {
+                drop_clips.push(id);
+            }
+            rest = &rest[i + class.len()..];
+        }
+        let mut more = drop_clips.clone();
+        while let Some(id) = more.pop() {
+            let marker = format!("<clipPath id=\"{id}\"");
+            if let Some(i) = svg.find(&marker) {
+                let end = svg[i..].find("</clipPath>").map(|n| i + n).unwrap_or(svg.len());
+                if let Some(parent) = attr_url(&svg[i..end], "clip-path") {
+                    if !drop_clips.contains(&parent) {
+                        drop_clips.push(parent.clone());
+                        more.push(parent);
+                    }
+                }
+            }
+        }
+        let mut out = svg.to_string();
+        for id in &drop_clips {
+            let marker = format!("<clipPath id=\"{id}\"");
+            if let Some(i) = out.find(&marker) {
+                let end = out[i..].find("</clipPath>").map(|n| i + n + "</clipPath>".len()).unwrap_or(out.len());
+                out.replace_range(i..end, "");
+            }
+        }
+        loop {
+            let Some(i) = out.find(&class) else { break };
+            let start = out[..i].rfind('<').unwrap_or(0);
+            let end = if out[start..].starts_with("<path ") {
+                out[start..].find("/>").map(|n| start + n + 2).unwrap_or(out.len())
+            } else {
+                out[start..].find("</text>").map(|n| start + n + "</text>".len()).unwrap_or(out.len())
+            };
+            out.replace_range(start..end, "");
+        }
+        out
+    }
+
+    fn attr_url(tag: &str, name: &str) -> Option<String> {
+        let key = format!("{name}=\"url(#");
+        let i = tag.find(&key)?;
+        let rest = &tag[i + key.len()..];
+        let end = rest.find(')')?;
+        Some(rest[..end].to_string())
+    }
+
     fn tagged(svg: &str, start: &str, end: &str) -> Vec<String> {
         let mut out = Vec::new();
         let mut rest = svg;
@@ -451,16 +508,12 @@ mod tests {
         assert_eq!(painted.credits, plain.credits);
         assert!(!plain.svg.contains(scribe_core::ATTRIBUTION_CLASS));
         let class = format!("class=\"{}\"", scribe_core::ATTRIBUTION_CLASS);
-        let plain_paths = tagged(&plain.svg, "<path ", "/>");
-        let painted_paths = tagged(&painted.svg, "<path ", "/>");
-        let plain_text = tagged(&plain.svg, "<text ", "</text>");
-        let painted_text = tagged(&painted.svg, "<text ", "</text>");
-        let extra_paths: Vec<_> = painted_paths.iter().filter(|p| !plain_paths.contains(p)).collect();
-        let extra_text: Vec<_> = painted_text.iter().filter(|p| !plain_text.contains(p)).collect();
-        assert!(!extra_paths.is_empty() && extra_paths.iter().all(|p| p.contains(&class)));
-        assert!(!extra_text.is_empty() && extra_text.iter().all(|p| p.contains(&class)));
-        assert!(painted_paths.iter().filter(|p| !p.contains(&class)).eq(plain_paths.iter()));
-        assert!(painted_text.iter().filter(|p| !p.contains(&class)).eq(plain_text.iter()));
+        let kept = strip_attribution(&painted.svg);
+        assert!(painted.svg.contains(&class));
+        assert!(!kept.contains(&class));
+        assert_eq!(tagged(&kept, "<path ", "/>"), tagged(&plain.svg, "<path ", "/>"));
+        assert_eq!(tagged(&kept, "<text ", "</text>"), tagged(&plain.svg, "<text ", "</text>"));
+        assert_ne!(kept, painted.svg, "the flag should have painted a credit plate");
         let bad = b"\x89SCRB\r\n\x00not-a-body";
         let err_plain = scribe_core::render_doc(bad, 0.0, 0);
         let err_painted = scribe_core::render_with_opts(bad, &[], 0.0, 0, scribe_core::RenderOpts { attributions: true });

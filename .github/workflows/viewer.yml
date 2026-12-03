@@ -92,6 +92,17 @@ jobs:
           projectPath: app
           args: --target ${{ matrix.target }}
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Collect desktop installers and checksums
+        run: python .github/scripts/collect_installers.py app/src-tauri/target/${{ matrix.target }}/release/bundle packages .deb .rpm .AppImage .dmg .msi .exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scribe-prealpha-${{ matrix.target }}
+          path: packages/
+          if-no-files-found: error
+
   android:
     needs: core
     runs-on: ubuntu-24.04
@@ -115,8 +126,8 @@ jobs:
           yes | "$sdkm" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
           "$sdkm" --sdk_root="$ANDROID_HOME" --install \
             "platform-tools" \
-            "platforms;android-34" \
-            "build-tools;34.0.0" \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
             "ndk;27.0.12077973"
           ndk="$ANDROID_HOME/ndk/27.0.12077973"
           {
@@ -129,11 +140,41 @@ jobs:
       - name: Android debug APK
         working-directory: app
         run: |
-          cargo install tauri-cli --version "^2.1" --locked
+          set -euo pipefail
+          archive="$RUNNER_TEMP/cargo-tauri.tgz"
+          curl --fail --location --retry 3 -o "$archive" https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v2.13.0/cargo-tauri-x86_64-unknown-linux-gnu.tgz
+          echo "b1c20ce3911604d27a61b7c7db67bf621e316c6e9d75f52c4b77d78c7069d42a  $archive" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/tauri-cli"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/tauri-cli"
+          install -m 755 "$(find "$RUNNER_TEMP/tauri-cli" -type f -name cargo-tauri)" "$HOME/.cargo/bin/cargo-tauri"
           cargo tauri android init --ci
           cargo tauri android build --debug --apk --target aarch64
       - uses: actions/upload-artifact@v4
         with:
           name: scribe-viewer-android-debug
           path: app/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+
+      - name: Build and sign the pre-alpha release APK with a disposable test key
+        working-directory: app
+        run: |
+          set -euo pipefail
+          cargo tauri android build --apk --target aarch64
+          outputs=src-tauri/gen/android/app/build/outputs/apk
+          mapfile -t apks < <(find "$outputs" -type f -iname '*release*.apk')
+          test "${#apks[@]}" -eq 1
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          key="$RUNNER_TEMP/scribe-test.p12"
+          keytool -genkeypair -keystore "$key" -storepass android -keypass android -alias prealpha -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=SCRIBE pre-alpha CI'
+          mkdir -p "$RUNNER_TEMP/prealpha-apk"
+          "$tools/zipalign" -P 16 -f 4 "${apks[0]}" "$RUNNER_TEMP/aligned.apk"
+          apk="$RUNNER_TEMP/prealpha-apk/scribe-prealpha-arm64.apk"
+          "$tools/apksigner" sign --ks "$key" --ks-pass pass:android --out "$apk" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" verify --verbose "$apk"
+      - name: Collect Android installer and checksum
+        run: python3 .github/scripts/collect_installers.py "$RUNNER_TEMP/prealpha-apk" packages .apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scribe-prealpha-android-arm64
+          path: packages/
           if-no-files-found: error

@@ -19,8 +19,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      # Pinned for the reproducible alpha baseline (BASELINE.md). The app builds below stay on stable.
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: "1.100.1"
           targets: wasm32-unknown-unknown
       - uses: actions/setup-python@v5
         with:
@@ -29,8 +31,8 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y libcairo2 libcairo2-dev pkg-config python3-dev g++
           python -m pip install --upgrade pip
-          grep -vi '^pycairo' scribe/requirements.txt | python -m pip install -r /dev/stdin
-          python -m pip install pycairo cairosvg
+          grep -vi '^pycairo' scribe/requirements.txt | python -m pip install -c scribe/constraints-alpha.txt -r /dev/stdin
+          python -m pip install -c scribe/constraints-alpha.txt pycairo cairosvg
       - name: Decoder, renderer, and gallery tests
         working-directory: app/core
         env:

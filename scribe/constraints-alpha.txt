@@ -1,7 +1,7 @@
 # Exact Python package versions of the alpha baseline (BASELINE.md). Install with
 #   pip install -c scribe/constraints-alpha.txt -r scribe/requirements.txt
-# These are the versions the green CI run of PR #16 resolved on Python 3.12. CI does not use this file
-# until tools/ci/baseline-pins.patch is applied to the workflows (BASELINE.md, "Not enforced yet").
+# These are the versions the green CI run of PR #16 resolved on Python 3.12. CI installs from this file
+# in the pytest job and the viewer core job (BASELINE.md).
 # requirements.txt keeps the loose names; change a pin here on purpose, in its own commit.
 brotli==1.2.1
 cairocffi==1.7.1

@@ -9,19 +9,18 @@ What it takes to rebuild and re-test the alpha and get the same answers. ROADMAP
 |---|---|---|---|
 | CI runner | `ubuntu-24.04` (core, pytest and Android jobs) | `.github/workflows/*.yml` | yes |
 | Python | 3.12 | `actions/setup-python` in both workflows | yes |
-| Python packages | exact versions, the set the green CI run of PR #16 resolved | `scribe/constraints-alpha.txt` | **not yet** (see below) |
+| Python packages | exact versions, the set the green CI run of PR #16 resolved | `scribe/constraints-alpha.txt`, installed with `-c` in both workflows | yes |
 | System libraries | `libcairo2`, `libcairo2-dev`, `pkg-config`, `python3-dev` from the runner's apt | workflows | runner's apt versions |
-| Rust, core (decoder, renderer, conformance, WASM) | 1.100.1 | this file; `tools/ci/baseline-pins.patch` | **not yet**: CI uses stable |
+| Rust, core (decoder, renderer, conformance, WASM) | 1.100.1 | `.github/workflows/viewer.yml` (core job) | yes |
 | Rust crates of the core | exact versions | `app/core/Cargo.lock` | yes |
 | Rust, app builds (desktop, Android) | stable | not pinned | no; `app/src-tauri` has no `Cargo.lock` yet |
 
 The baseline was also verified outside CI with Python 3.13.5 and rustc 1.85.1 (same results), so the
 pins are the reference, not a requirement for a passing build.
 
-**Not enforced yet.** Making CI install from the constraints file and use Rust 1.100.1 in the core job is
-a change to `.github/workflows/`, which the agent's GitHub token is not allowed to push (it lacks the
-`workflow` scope). The change is ready as `tools/ci/baseline-pins.patch`; apply it with
-`git apply tools/ci/baseline-pins.patch` and push from an account that can edit workflows.
+CI enforces these pins. The pytest job and the viewer core job install Python with
+`-c scribe/constraints-alpha.txt`. The core job uses Rust 1.100.1 (`dtolnay/rust-toolchain`, toolchain
+`1.100.1`, target `wasm32-unknown-unknown`). Desktop and Android jobs stay on stable Rust.
 
 ## Rebuild and test
 
@@ -58,7 +57,7 @@ checks the digests below.
 ```digests
 ed3bb2b3a925dd315ca0758bea86881203de071f00e5d8fb96e2cf2f9e6b7ee9  conformance/SHA256SUMS
 509a2153482010b3d14ce2c49521babe861100979eae7d8341b115067abd09cf  app/core/Cargo.lock
-1caca4fde9ff480a6da225a23f040fc53fcb270242b7d426d32e5454920f1c83  scribe/constraints-alpha.txt
+4f982cb6d5edc45b7b5701e2965e3035691277c1f63c2476b3259a5d68d7a8d3  scribe/constraints-alpha.txt
 3cdd96c6809cda5a2b3fe11fd5db935516a67055479d1ca028e8c0ee47fef97f  scribe/dict/scribe_std_4k.zdict
 ```
 
@@ -70,4 +69,3 @@ and say why.
 - The app builds (desktop installers, APK) use stable Rust and unlocked crates.
 - The expected PNGs depend on the local cairo build (tolerance: mean absolute error under 1.0).
 - The macOS and Windows desktop runners move with `macos-latest` and `windows-latest`.
-- CI does not use the Python and Rust pins until `tools/ci/baseline-pins.patch` is applied.

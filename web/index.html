@@ -3,47 +3,109 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SCRIBE — alpha preview</title>
-  <meta name="description" content="Browser preview of the SCRIBE viewer and editor. A compact drawing format for ham radio.">
+  <title>SCRIBE</title>
+  <meta name="description" content="Open a SCRIBE file and edit the picture the receiver draws.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%23101410' width='32' height='32'/%3E%3Cpath d='M6 22 L16 6 L26 22' fill='none' stroke='%23e6b15a' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="site.css">
 </head>
-<body>
+<body class="app">
   <header class="top">
     <a class="brand" href="./">SCRIBE<small>alpha</small></a>
-    <nav>
-      <a href="./" aria-current="page">Overview</a>
-      <a href="viewer.html">Viewer</a>
-      <a href="editor.html">Editor</a>
-    </nav>
+    <div class="row file-row">
+      <button id="new" type="button">New</button>
+      <button id="open" type="button">Open</button>
+      <input id="file" type="file" accept=".sbrd,application/octet-stream" hidden>
+      <button id="save" type="button">Save</button>
+      <button class="primary" id="export" type="button">Export .sbrd</button>
+    </div>
+    <p class="bytes" id="bytes">—</p>
+    <p class="airtime" id="airtime">—</p>
+    <button id="play" type="button">Play</button>
+    <details class="menu">
+      <summary>Menu</summary>
+      <a href="licenses.html">About and licenses</a>
+      <a href="https://github.com/mattdrum/Scribe">Project</a>
+      <a href="https://github.com/mattdrum/Scribe/blob/main/spec/scribe-1.0.md">Specification</a>
+      <a href="https://github.com/mattdrum/Scribe/wiki">Wiki</a>
+      <a href="https://github.com/mattdrum/Scribe/actions/workflows/viewer.yml">Desktop and Android</a>
+      <a href="https://github.com/mattdrum/Scribe/releases">Releases</a>
+    </details>
   </header>
-  <main>
-    <p class="kicker">Symbolic Compact Radio Instruction-Based Exchange</p>
-    <div class="hero">
-      <div class="lede prose">
-        <h1>The picture is the instructions.</h1>
-        <p>SCRIBE is a compact binary format for pictures, schematics, maps and forms. A transmitter sends drawing commands. The receiver already has the fonts, symbols and maps, and draws the file at its own resolution.</p>
-        <p>A QSL card is a few hundred bytes. This page is the first alpha of that drawing, running in the browser from the same Rust renderer as the desktop and Android app. FM modem and audio live in the APK, not here.</p>
-        <p class="muted" id="engine">Loading the preview engine…</p>
+  <main class="app-shell">
+    <aside class="side pane">
+      <section class="panel">
+        <h2>Samples</h2>
+        <div class="samples" id="samples"></div>
+        <p class="note">Drop a .sbrd file on the picture. Natural Earth land loads only for basemap 2. Tile imagery stays on the receiver.</p>
+      </section>
+      <section class="panel">
+        <h2>Draw</h2>
+        <div class="tools" id="tools"></div>
+        <label for="label">Text, QR, or pin label</label>
+        <input id="label" type="text" value="73" maxlength="80">
+        <label for="width">Stroke width</label>
+        <input id="width" type="number" min="1" max="24" value="2">
+        <label for="image-file">Image</label>
+        <input id="image-file" type="file" accept="image/png,image/jpeg">
+        <label class="check"><input id="snap" type="checkbox" checked> Snap to grid</label>
+        <label>Stroke</label>
+        <div class="swatches" id="stroke"></div>
+        <label>Fill</label>
+        <div class="swatches" id="fill"></div>
+        <details id="help">
+          <summary>How to edit</summary>
+          <p>Click a shape to select it. Shift-click adds to the selection. Drag on empty paper to box-select. Handles resize and rotate. The tree is the file: reorder, hide, or edit a row there. Press Enter to finish a polyline or path.</p>
+        </details>
+      </section>
+      <section class="panel">
+        <h2>Libraries</h2>
+        <div id="libraries"></div>
+        <p class="muted" id="inventory">No symbols in this message yet.</p>
+      </section>
+    </aside>
+    <section class="stage-wrap">
+      <div class="stage" id="view">
+        <div id="picture"></div>
+        <svg id="overlay" aria-hidden="true"></svg>
       </div>
-      <figure class="paper">
-        <canvas id="hero" width="640" height="400" aria-label="QSL card rendered from a SCRIBE file"></canvas>
-        <figcaption class="caption"><span id="hero-title">QSL card</span><b id="hero-bytes">—</b></figcaption>
-      </figure>
-    </div>
-    <div class="grid3" id="more"></div>
-    <h2>Look, edit, install</h2>
-    <div class="links">
-      <a href="viewer.html"><strong>Viewer</strong><span>Open the bundled samples or drop a .sbrd file. Byte size, chunks and decode warnings sit beside the picture.</span></a>
-      <a href="editor.html"><strong>Editor</strong><span>Starter-pack templates (extension 67), then a line, a rectangle or a line of text. Export the .sbrd and its byte count.</span></a>
-      <a href="https://github.com/mattdrum/Scribe/blob/main/spec/scribe-1.0.md"><strong>Specification</strong><span>SCRIBE 1.0, the opcodes, and the starter pack.</span></a>
-      <a href="https://github.com/mattdrum/Scribe/wiki"><strong>Wiki</strong><span>File format, maps, starter pack, and the sample gallery.</span></a>
-      <a href="https://github.com/mattdrum/Scribe/actions/workflows/viewer.yml"><strong>Desktop and Android</strong><span>GitHub Actions builds the app. Download the APK and desktop artifacts from a run.</span></a>
-      <a href="https://github.com/mattdrum/Scribe/releases"><strong>Releases</strong><span>Installers are attached here when a release is published.</span></a>
-    </div>
-    <p class="note"><strong>Basemap.</strong> Aerial tiles are the receiver’s own data, so this preview does not fetch them. Azimuthal maps can load Natural Earth land on the viewer page, and only then. A file still draws every vector without it.</p>
+      <div class="meta panel">
+        <p id="name">—</p>
+        <p class="status" id="status"></p>
+        <p id="repeat" class="repeat" hidden></p>
+        <div id="warnings"></div>
+        <h2>Chunks</h2>
+        <table>
+          <thead><tr><th>Type</th><th>Bytes</th></tr></thead>
+          <tbody id="chunks"></tbody>
+        </table>
+      </div>
+    </section>
+    <aside class="side pane">
+      <section class="panel tree-panel">
+        <h2>Commands</h2>
+        <div class="row">
+          <button id="undo" type="button">Undo</button>
+          <button id="redo" type="button">Redo</button>
+          <button id="duplicate" type="button">Duplicate</button>
+          <button id="delete" type="button">Delete</button>
+        </div>
+        <div class="row">
+          <button id="group" type="button">Group</button>
+          <button id="ungroup" type="button">Ungroup</button>
+          <button id="symbol" type="button">Make symbol</button>
+        </div>
+        <div class="row">
+          <button id="back" type="button">Send back</button>
+          <button id="forward" type="button">Bring forward</button>
+        </div>
+        <div id="tree"></div>
+      </section>
+      <section class="panel">
+        <h2>Properties</h2>
+        <div id="props"><p class="muted">Nothing selected.</p></div>
+      </section>
+    </aside>
   </main>
-  <footer><a href="licenses.html">About</a></footer>
-  <script type="module" src="landing.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>

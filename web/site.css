@@ -239,7 +239,69 @@ footer {
 }
 footer a { color: var(--muted); }
 
+body.app { height: 100vh; overflow: hidden; }
+body.app .top { flex-wrap: wrap; }
+body.app main.app-shell {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  height: calc(100vh - 58px);
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr) 320px;
+  gap: 0;
+}
+.pane { overflow: auto; height: 100%; padding: 0.6rem; border-right: 1px solid var(--line); }
+.pane:last-child { border-right: 0; border-left: 1px solid var(--line); }
+.stage-wrap { min-width: 0; height: 100%; display: flex; flex-direction: column; }
+body.app .stage {
+  position: relative;
+  flex: 1;
+  overflow: auto;
+  background: #0c100d;
+  border-radius: 0;
+  padding: 0.6rem;
+}
+body.app .meta { margin: 0; overflow: auto; max-height: 34%; }
+.file-row { margin: 0; }
+.airtime { margin: 0; font-family: ui-monospace, monospace; color: var(--muted); font-size: 0.78rem; }
+.menu { position: relative; margin-left: auto; font-family: ui-sans-serif, system-ui, sans-serif; }
+.menu summary { cursor: pointer; color: var(--muted); }
+.menu a { display: block; padding: 0.25rem 0; }
+#picture svg.recv { display: block; background: #fff; max-width: 100%; height: auto; }
+#overlay { position: absolute; left: 0.6rem; top: 0.6rem; pointer-events: none; }
+#overlay .grid { stroke: rgba(230, 177, 90, 0.25); stroke-width: 1; }
+#overlay .sel { fill: rgba(230, 177, 90, 0.12); stroke: #e6b15a; stroke-width: 1.5; }
+#overlay .marquee { fill: rgba(230, 177, 90, 0.08); stroke: #e6b15a; stroke-dasharray: 4 3; }
+#overlay .draft { stroke: #e6b15a; stroke-width: 1.5; }
+#overlay .handle { fill: #e6b15a; stroke: #1a1408; stroke-width: 1; }
+#tree { max-height: 42vh; overflow: auto; }
+.node { display: flex; gap: 0.2rem; align-items: center; }
+.node-line {
+  flex: 1;
+  display: flex;
+  gap: 0.35rem;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  text-align: left;
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  padding: 0.15rem 0.3rem;
+}
+.node-line[aria-selected="true"] { background: #2a2418; color: var(--amber); }
+.node-line .args, .node-line .cost { color: var(--muted); }
+.eye { font-size: 0.68rem; padding: 0.1rem 0.25rem; }
+.lib { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.lib button, #libraries h3 { font-family: ui-sans-serif, system-ui, sans-serif; }
+#libraries h3 { font-size: 0.78rem; margin: 0.45rem 0 0.2rem; color: var(--muted); font-weight: 600; }
+.repeat { background: #2a2418; border: 1px solid var(--amber-dim); border-radius: 6px; padding: 0.4rem 0.5rem; }
+#props input { margin-bottom: 0.25rem; }
+#image-file { font-size: 0.75rem; }
+
 @media (max-width: 860px) {
   .hero, .grid3, .layout { grid-template-columns: 1fr; }
   nav { gap: 0.6rem; }
+  body.app { overflow: auto; height: auto; }
+  body.app main.app-shell { height: auto; grid-template-columns: 1fr; }
+  .pane { height: auto; border: 0; }
 }

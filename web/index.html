@@ -42,6 +42,11 @@
       <section class="panel">
         <h2>Draw</h2>
         <div class="tools" id="tools"></div>
+        <p id="tool-hint" class="muted" aria-live="polite"></p>
+        <div class="row">
+          <button id="finish-points" type="button" hidden>Finish</button>
+          <button id="cancel-points" type="button" hidden>Cancel</button>
+        </div>
         <label for="label">Text, QR, or pin label</label>
         <input id="label" type="text" value="73" maxlength="80">
         <label for="width">Stroke width</label>
@@ -56,11 +61,13 @@
         <div class="swatches" id="fill"></div>
         <details id="help">
           <summary>How to edit</summary>
-          <p>Click a shape to select it. Shift-click adds to the selection. Drag on empty paper to box-select. Handles resize and rotate. The tree is the file: reorder, hide, or edit a row there. Press Enter to finish a polyline or path.</p>
+          <p>Click a shape to select it. Click again in the same spot to select the layer beneath it. Shift-click adds to the selection. Drag on empty paper to box-select. Handles resize and rotate. The tree is the file: reorder, hide, or edit a row there. Tap Finish or press Enter to complete a polyline or path.</p>
         </details>
       </section>
       <section class="panel">
         <h2>Libraries</h2>
+        <label for="symbol-search">Find a symbol or part</label>
+        <input id="symbol-search" type="search" placeholder="Name, category, or symbol ID">
         <div id="libraries"></div>
         <p class="muted" id="inventory">No symbols in this message yet.</p>
       </section>
@@ -81,6 +88,8 @@
       </div>
       <div class="meta panel">
         <p id="name">—</p>
+        <label for="filename">Drawing filename</label>
+        <input id="filename" type="text" placeholder="message" maxlength="100">
         <p class="status" id="status"></p>
         <div class="row">
           <button id="save-new" type="button">Save as new .sbrd</button>

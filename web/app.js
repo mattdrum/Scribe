@@ -3,7 +3,7 @@ import { animatedGif, recordWebm, webmType } from "./animation.js";
 import { playClip } from "./audio.js";
 import {
   LIB2, LIB5, LIB9, LIB10, airtime, appendOps, blankDoc, boxes, buildTree, clone, convertRepeats,
-  defaultMap, dimHex, duplicateIds, filterHidden, findMap, groupIds, hit, hitsIn, lonLat,
+  declareSymbolLibrary, defaultMap, dimHex, duplicateIds, filterHidden, findMap, groupIds, hitStack, hitsIn, lonLat,
   makeSymbol, nextUserId, nudge, objectOps, pageSize, pngSize, removeIds, reorder, repeatedKeys,
   resolve, scaleSelection, setRotate, setTranslate, summary, symbolsInUse, toHex, ungroup, userSymbolIds,
 } from "./model.js";
@@ -17,7 +17,38 @@ const TOOLS = [
   ["qr", "QR"], ["image", "Image"], ["dim", "Dim"],
 ];
 
+const toolHints = {
+  select: "Select · Tap an object to edit it or drag it to move. Tap again to cycle layers.",
+  rect: "Rectangle · Drag from one corner to the opposite corner.",
+  ellipse: "Ellipse · Drag across the area the ellipse should fill.",
+  line: "Line · Drag from the start to the end.",
+  arrow: "Arrow · Drag toward the arrowhead.",
+  dim: "Dimension · Drag between the two points to measure.",
+  text: "Text · Enter your words and size in Draw, then tap the canvas.",
+  qr: "QR · Enter a link or text in Draw, then tap to place the code.",
+  image: "Image · Choose a PNG or JPEG in Draw, then tap to place it.",
+  chart: "Chart · Tap to place a chart.",
+  icon: "Icon · Tap to place the selected drawing symbol.",
+  part: "Schematic part · Tap to place the selected component.",
+  pin: "Pin · Enter a waypoint label, then tap the map.",
+  arc: "Arc · Tap the centre, start, then end.",
+  polyline: "Polyline · Tap each corner, then choose Finish.",
+  path: "Path · Tap each waypoint, then choose Finish.",
+};
+
+function updateGuide() {
+  const count = state.points.length;
+  const multi = ["polyline","path"].includes(state.tool);
+  const arcSteps = ["Tap the centre.","Tap the start of the arc.","Tap the end of the arc."];
+  $("tool-hint").textContent = state.tool === "arc" ? "Arc · " + arcSteps[count] :
+    toolHints[state.tool] + (multi && count ? " Points placed: " + count : "");
+  $("finish-points").hidden = !multi;
+  $("finish-points").disabled = count < 2;
+  $("cancel-points").hidden = !count;
+}
+
 const state = {
+  cycle: null,
   api: null,
   doc: null,
   receipt: null,
@@ -86,12 +117,12 @@ function storedDoc() {
   return filterHidden(state.doc, state.hidden);
 }
 
-function previewDoc() {
+function previewDoc(applyHidden = true) {
   const copy = clone(state.doc);
   const moves = [...state.nudges].sort(([a], [b]) =>
     (resolve(copy, b)?.index || 0) - (resolve(copy, a)?.index || 0));
   for (const [id, delta] of moves) nudge(copy, [id], delta.dx, delta.dy);
-  return filterHidden(copy, state.hidden);
+  return applyHidden ? filterHidden(copy, state.hidden) : copy;
 }
 
 function editedBytes(doc) {
@@ -215,7 +246,7 @@ function drawOverlay() {
     for (let x = 0; x <= w; x += state.grid * 4) parts.push(`<line x1="${x}" y1="0" x2="${x}" y2="${h}" class="grid"/>`);
     for (let y = 0; y <= h; y += state.grid * 4) parts.push(`<line x1="0" y1="${y}" x2="${w}" y2="${y}" class="grid"/>`);
   }
-  const map = state.doc ? boxes(state.nudges.size ? previewDoc() : state.doc) : new Map();
+  const map = state.doc ? boxes(state.nudges.size ? previewDoc(false) : state.doc) : new Map();
   for (const id of state.selected) {
     const box = map.get(id);
     if (!box) continue;
@@ -283,6 +314,7 @@ function finishDraw(ops) {
   state.selected = [id];
   state.draft = null;
   state.points = [];
+  updateGuide();
   refresh("Edited.");
 }
 
@@ -294,7 +326,12 @@ function onDown(ev) {
       state.drag = { kind: "pan", cx: ev.clientX, cy: ev.clientY, pan: { ...state.mapPan } };
       return;
     }
-    const handle = !state.viewOnly && hitHandle(p);
+    const [hitX, hitY] = point(ev, false);
+    const ids = hitStack(state.nudges.size ? previewDoc(false) : state.doc, hitX, hitY, state.hidden);
+    const previous = state.cycle;
+    const repeat = previous && Math.hypot(ev.clientX - previous.x, ev.clientY - previous.y) < 5 &&
+      previous.ids === ids.join() && ids.includes(state.selected[0]);
+    const handle = !state.viewOnly && !(repeat && ids.length > 1) && hitHandle([hitX, hitY]);
     if (handle) {
       const id = state.selected[0];
       state.drag = {
@@ -308,7 +345,6 @@ function onDown(ev) {
       };
       return;
     }
-    const [hitX, hitY] = point(ev, false);
     const part = state.view?.components?.findLast(({ bounds: [l, t, r, b] }) =>
       hitX >= l && hitX <= r && hitY >= t && hitY <= b);
     if (part) {
@@ -320,12 +356,20 @@ function onDown(ev) {
       box.hidden = false;
       return;
     }
-    const id = hit(state.nudges.size ? previewDoc() : state.doc, p[0], p[1]);
-    if (ev.shiftKey && id) toggleSelect(id);
-    else if (id) {
+    const id = repeat ? state.selected[0] : ids[0];
+    if (ev.shiftKey && id) {
+      state.cycle = null;
+      toggleSelect(id);
+    } else if (id) {
       selectOnly(id);
-      state.drag = { kind: "move", id, p, before: clone(state.doc), origin: p, previous: state.nudges.get(id) || { dx: 0, dy: 0 } };
+      state.drag = {
+        kind: "move", id, p, before: clone(state.doc), origin: p,
+        previous: state.nudges.get(id) || { dx: 0, dy: 0 },
+        next: repeat ? ids[(ids.indexOf(id) + 1) % ids.length] : id,
+        cycle: { x: ev.clientX, y: ev.clientY, ids: ids.join() },
+      };
     } else {
+      state.cycle = null;
       state.selected = [];
       state.draft = { kind: "marquee", a: p, b: p };
       renderTree();
@@ -340,11 +384,13 @@ function onDown(ev) {
   }
   if (state.tool === "polyline" || state.tool === "path") {
     state.points.push(p);
-    setStatus(state.points.length + " points. Press Enter to finish.");
+    updateGuide();
+    setStatus(state.points.length + " points. Choose Finish or press Enter.");
     return;
   }
   if (state.tool === "arc") {
     state.points.push(p);
+    updateGuide();
     if (state.points.length === 3) placeArc(state.points);
     else setStatus(state.points.length === 1 ? "Click the start of the arc." : "Click the end of the arc.");
     return;
@@ -457,7 +503,14 @@ function onUp(ev) {
     return;
   }
   if (state.drag) {
-    if (state.drag.kind === "move" && !state.drag.moved) { state.drag = null; return; }
+    if (state.drag.kind === "move" && !state.drag.moved) {
+      const { next, cycle } = state.drag;
+      state.drag = null;
+      selectOnly(next);
+      state.cycle = cycle;
+      return;
+    }
+    state.cycle = null;
     if (state.drag.kind !== "move" || !state.viewOnly) {
       state.undo.push(state.drag.before);
       if (state.undo.length > 80) state.undo.shift();
@@ -590,6 +643,7 @@ function placeArc(pts) {
 }
 
 function finishPoly() {
+  if (!["polyline", "path"].includes(state.tool)) return;
   if (state.points.length < 2) { setStatus("Add at least two points."); return; }
   const pts = state.points;
   let sx = 0, sy = 0;
@@ -703,6 +757,7 @@ function renderProps() {
     state.doc.names[id] = input.value;
     renderTree();
   });
+  name.htmlFor = input.id = "prop-name";
   host.append(name, input);
   const slice = sliceOf(id);
   const fields = [
@@ -717,41 +772,88 @@ function renderProps() {
     lab.textContent = label;
     const box = document.createElement("input");
     box.type = "number";
+    lab.htmlFor = box.id = `prop-${opcode}-${index}`;
     box.value = op[index];
     box.addEventListener("change", () => {
+      if (!Number.isSafeInteger(box.valueAsNumber)) return;
       snapshot();
-      op[index] = Number(box.value);
+      op[index] = box.valueAsNumber;
       refresh("Edited.");
     });
     host.append(lab, box);
   }
-  const text = slice.find((item) => item[0] === "TEXT");
+  if (node.op[0] !== "PUSH") {
+    const at = node.op[0] === "USE" ? node.op[2] : node.op[1];
+    if (Array.isArray(at) && at.length === 2 && at.every(Number.isFinite)) {
+      for (const [i, axis] of ["X", "Y"].entries()) {
+        const label = document.createElement("label");
+        const field = document.createElement("input");
+        field.type = "number";
+        field.value = at[i];
+        label.append(axis, field);
+        host.append(label);
+        field.onchange = () => {
+          if (!Number.isSafeInteger(field.valueAsNumber)) return;
+          snapshot();
+          at[i] = field.valueAsNumber;
+          refresh("Edited.");
+        };
+      }
+    }
+  }
+  const text = slice.find(item => ["TEXT", "GEOMARK", "QR"].includes(item[0]));
   if (text) {
-    const lab = document.createElement("label");
-    lab.textContent = "Text";
-    const box = document.createElement("input");
-    box.type = "text";
-    box.value = text[2];
-    box.addEventListener("change", () => {
+    const label = document.createElement("label");
+    const field = document.createElement("input");
+    const key = text[0] === "TEXT" ? 2 : 4;
+    field.type = "text";
+    field.value = text[key];
+    label.append(text[0] === "QR" ? "QR content" : "Text", field);
+    host.append(label);
+    field.onchange = () => {
       snapshot();
-      text[2] = box.value;
+      text[key] = field.value;
       refresh("Edited.");
-    });
-    host.append(lab, box);
+    };
   }
-  const use = slice.find((item) => item[0] === "USE");
-  if (use) {
-    const lab = document.createElement("label");
-    lab.textContent = "Symbol scale (16 = 1×)";
-    const box = document.createElement("input");
-    box.type = "number";
-    box.value = use[3];
-    box.addEventListener("change", () => {
+  const uses = slice.filter(item => item[0] === "USE");
+  if (uses.length === 1) {
+    const use = uses[0];
+    const label = document.createElement("label");
+    const select = document.createElement("select");
+    const mine = userSymbolIds(state.doc).map(id => [id, `symbol ${id}`]);
+    for (const [title, rows] of [["Drawing symbols", LIB2], ["Schematic", LIB5], ["Waypoints", LIB10], ["This drawing", mine]]) {
+      if (!rows.length) continue;
+      const group = document.createElement("optgroup");
+      group.label = title;
+      for (const [id, name] of rows) group.append(new Option(name, id));
+      select.append(group);
+    }
+    if (![...select.options].some(option => Number(option.value) === use[1])) {
+      select.add(new Option(`Current symbol #${use[1]}`, use[1]));
+    }
+    select.value = use[1];
+    label.append("Symbol", select);
+    host.append(label);
+    select.onchange = () => {
       snapshot();
-      use[3] = Math.max(1, Number(box.value));
+      use[1] = Number(select.value);
+      declareSymbolLibrary(state.doc, use[1]);
       refresh("Edited.");
-    });
-    host.append(lab, box);
+    };
+    const scale = document.createElement("label");
+    const field = document.createElement("input");
+    field.type = "number";
+    field.min = "1";
+    field.value = use[3];
+    scale.append("Symbol scale (16 = 1×)", field);
+    host.append(scale);
+    field.onchange = () => {
+      if (!Number.isSafeInteger(field.valueAsNumber) || !field.checkValidity()) return;
+      snapshot();
+      use[3] = field.valueAsNumber;
+      refresh("Edited.");
+    };
   }
   const note = document.createElement("p");
   note.className = "muted";
@@ -799,41 +901,58 @@ function renderRepeat() {
 
 function renderLibraries() {
   const host = $("libraries");
-  host.innerHTML = "";
-  const add = (title, rows, tool) => {
-    const h = document.createElement("h3");
-    h.textContent = title;
-    host.append(h);
-    const grid = document.createElement("div");
-    grid.className = "lib";
-    for (const row of rows) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = Array.isArray(row) ? row[1] : row;
-      button.addEventListener("click", () => {
-        if (Array.isArray(row)) {
-          state.icon = row[0];
+  const collapsed = new Set([...host.querySelectorAll("details:not([open])")].map(el => el.dataset.title));
+  const query = $("symbol-search").value.trim().toLowerCase();
+  host.replaceChildren();
+  function add(title, sections, tool) {
+    const folder = document.createElement("details");
+    folder.dataset.title = title;
+    folder.open = Boolean(query) || !collapsed.has(title);
+    const heading = document.createElement("summary");
+    heading.textContent = title;
+    folder.append(heading);
+    for (const [section, rows] of sections) {
+      const grid = document.createElement("div");
+      grid.className = "lib";
+      for (const row of rows) {
+        const [id, name] = Array.isArray(row) ? row : [null, row];
+        if (!`${title} ${section} ${id ?? ""} ${name}`.toLowerCase().includes(query)) continue;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = name;
+        if (id !== null) button.title = `${name} · USE ${id}`;
+        button.addEventListener("click", () => {
+          if (id !== null) state.icon = id;
+          else state.part = name;
+          state.points = [];
+          state.draft = null;
           state.tool = tool;
-        } else {
-          state.part = row;
-          state.tool = "part";
-        }
-        markTool();
-        setStatus(`Click the page to place ${button.textContent}.`);
-      });
-      grid.append(button);
+          markTool();
+          setStatus(`Click the page to place ${name}.`);
+        });
+        grid.append(button);
+      }
+      if (!grid.childElementCount) continue;
+      const label = document.createElement("h4");
+      label.textContent = section;
+      folder.append(label, grid);
     }
-    host.append(grid);
-  };
-  add("Library 2 · symbols", LIB2, "icon");
-  add("Library 5 · schematic", LIB5, "icon");
-  add("Library 9 · parts", LIB9, "part");
-  add("Library 10 · map", LIB10, "icon");
+    if (folder.childElementCount > 1) host.append(folder);
+  }
+  add("Library 2 · Drawing symbols", [["Radio station", LIB2.slice(0, 4)], ["Signs and field symbols", LIB2.slice(4)]], "icon");
+  add("Library 5 · Schematic", [["Circuit symbols", LIB5]], "icon");
+  add("Library 10 · Waypoints", [["Markers", LIB10.slice(0, 10)], ["Transport and places", LIB10.slice(10, 26)],
+    ["Radio and field services", LIB10.slice(26)]], "icon");
+  add("Library 9 · Parts", [["Part labels", LIB9]], "part");
   const mine = userSymbolIds(state.doc || { chunks: [] });
-  if (mine.length) add("Your symbols", mine.map((id) => [id, `symbol ${id}`]), "icon");
+  if (mine.length) add("This drawing", [["Your symbols", mine.map(id => [id, `symbol ${id}`])]], "icon");
+  if (!host.childElementCount) host.textContent = "No matching symbols or parts.";
+
 }
 
 function markTool() {
+  state.cycle = null;
+  updateGuide();
   document.querySelectorAll("#tools button").forEach((button) => {
     button.setAttribute("aria-pressed", button.dataset.tool === state.tool ? "true" : "false");
   });
@@ -856,6 +975,13 @@ function swatches(host, get, set, allowNone) {
   ["#000", "#fff", "#808080", "#c0c0c0", "#f00", "#800", "#ff0", "#880", "#0f0", "#080", "#0ff", "#088", "#00f", "#008", "#f0f", "#808"].forEach((color, i) => {
     paint(i + 1, "Colour " + (i + 1), color);
   });
+}
+
+function cancelPoints() {
+  state.points = [];
+  state.draft = null;
+  updateGuide();
+  drawOverlay();
 }
 
 function buildTools() {
@@ -937,9 +1063,14 @@ function doSymbol() {
   refresh(made ? `Edited. Saved as symbol ${made.id}.` : "Select a drawing first.");
 }
 
+function drawingFilename(suffix, fallback = "message") {
+  const stem = $("filename").value.trim().replace(/[\\/:*?"<>|]/g, "-").replace(/\.sbrd$/i, "");
+  return (stem || fallback) + suffix;
+}
+
 function exportFile() {
   if (!state.bytes) return;
-  downloadBytes("message.sbrd", state.bytes);
+  downloadBytes(drawingFilename(".sbrd"), state.bytes);
 }
 
 const svgNS = "http://www.w3.org/2000/svg";
@@ -973,6 +1104,7 @@ function applyMapView() {
 }
 
 function clearView() {
+  state.cycle = null;
   stopPlay();
   state.nudges.clear();
   state.orbit = { yaw: 0, pitch: 0, zoom: 0 };
@@ -982,6 +1114,7 @@ function clearView() {
   state.viewOnly = false;
   state.points = [];
   state.draft = state.drag = null;
+  updateGuide();
   $("popover").hidden = true;
   $("viewonly").checked = false;
   $("scrub").value = "0";
@@ -1027,7 +1160,7 @@ function saveNewFile() {
     setStatus(String(err.message || err));
     return;
   }
-  downloadBytes("message-edited.sbrd", bytes);
+  downloadBytes(drawingFilename("-edited.sbrd"), bytes);
   setStatus("Saved a new message. The received file is unchanged. The new file is locally edited and unsigned.");
 }
 
@@ -1039,7 +1172,7 @@ function saveSidecar() {
     mapPan: state.mapPan || { x: 0, y: 0 },
     time: state.time || 0,
   }, null, 2);
-  downloadBytes("message.view.json", new TextEncoder().encode(body), "application/json");
+  downloadBytes(drawingFilename(".view.json"), new TextEncoder().encode(body), "application/json");
   setStatus("View sidecar saved. The received file was not changed.");
 }
 
@@ -1122,14 +1255,14 @@ async function exportFrame(kind) {
   const svg = exportSource()(state.time || 0);
   if (!svg) return;
   if (kind === "svg") {
-    downloadBytes("frame.svg", new TextEncoder().encode(svg), "image/svg+xml");
+    downloadBytes(drawingFilename(".svg", "frame"), new TextEncoder().encode(svg), "image/svg+xml");
   } else {
     const canvas = await rasterFrame(svg);
     const type = kind === "jpeg" || kind === "pdf" ? "image/jpeg" : "image/png";
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, 0.92));
     const bytes = new Uint8Array(await blob.arrayBuffer());
-    if (kind === "pdf") downloadBytes("frame.pdf", pdfFromJpeg(bytes, canvas.width, canvas.height), "application/pdf");
-    else downloadBytes(kind === "jpeg" ? "frame.jpg" : "frame.png", bytes, type);
+    if (kind === "pdf") downloadBytes(drawingFilename(".pdf", "frame"), pdfFromJpeg(bytes, canvas.width, canvas.height), "application/pdf");
+    else downloadBytes(drawingFilename(kind === "jpeg" ? ".jpg" : ".png", "frame"), bytes, type);
   }
   setStatus("Exported the current frame.");
 }
@@ -1146,7 +1279,7 @@ async function exportAnimation(kind) {
     const data = kind === "gif"
       ? await animatedGif(render, timeline, state.api.GifWriter)
       : await recordWebm(render, timeline.duration_ms);
-    downloadBytes(`animation.${kind}`, data, kind === "gif" ? "image/gif" : "video/webm");
+    downloadBytes(drawingFilename(`.${kind}`, "animation"), data, kind === "gif" ? "image/gif" : "video/webm");
     setStatus(`Exported ${kind.toUpperCase()} animation.`);
   } catch (err) {
     setStatus(String(err.message || err));
@@ -1179,6 +1312,7 @@ async function openBytes(bytes, name) {
     state.doc = null;
   }
   $("name").textContent = name || "opened file";
+  $("filename").value = (name || "message").replace(/\.sbrd$/i, "");
   if (!state.doc) {
     state.bytes = bytes;
     showBytes(state.received);
@@ -1219,6 +1353,7 @@ function newDrawing() {
   state.undo = [];
   state.redo = [];
   $("name").textContent = "new drawing";
+  $("filename").value = "";
   refresh("New drawing.");
 }
 
@@ -1325,7 +1460,7 @@ function onKey(ev) {
     ev.preventDefault();
     if (ev.shiftKey) doUngroup(); else doGroup();
   } else if (ev.key === "Delete" || ev.key === "Backspace") doDelete();
-  else if (ev.key === "Escape") { state.points = []; state.draft = null; selectOnly(null); }
+  else if (ev.key === "Escape") { cancelPoints(); selectOnly(null); }
   else if (ev.key === "Enter") finishPoly();
   else if (ev.key === "ArrowLeft") { snapshot(); nudge(state.doc, state.selected, -state.grid, 0); refresh("Edited."); }
   else if (ev.key === "ArrowRight") { snapshot(); nudge(state.doc, state.selected, state.grid, 0); refresh("Edited."); }
@@ -1347,6 +1482,9 @@ async function main() {
   setStatus("Loading the preview engine…");
   state.api = await loadCore();
   buildTools();
+  $("finish-points").addEventListener("click", finishPoly);
+  $("cancel-points").addEventListener("click", cancelPoints);
+  $("symbol-search").addEventListener("input", renderLibraries);
   renderLibraries();
   $("new").addEventListener("click", newDrawing);
   $("open").addEventListener("click", () => $("file").click());

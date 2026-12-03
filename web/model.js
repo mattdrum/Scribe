@@ -22,12 +22,21 @@ export const LIB9 = [
   "1N5819", "LM386", "NE555", "LM358", "LM741", "7805", "SI5351", "ATMEGA328P",
 ];
 
+// Deployed waypoint IDs from scribe/mapsyms.py.
 export const LIB10 = [
-  [512, "pin"], [513, "flag"], [515, "triangle"], [516, "square"], [518, "star"],
-  [519, "dot"], [520, "x"], [521, "house"], [522, "car"], [523, "truck"], [524, "bike"],
-  [525, "boat"], [526, "aircraft"], [528, "hospital"], [529, "red cross"], [532, "parking"],
-  [533, "danger"], [536, "command"], [537, "EOC"], [538, "person"], [539, "antenna"],
-  [545, "yagi"], [548, "hotel"], [552, "police"], [560, "ATV"],
+  [512, "pin"], [513, "flag"], [514, "flag blue"], [515, "triangle"],
+  [516, "square"], [517, "diamond"], [518, "star"], [519, "dot"],
+  [520, "x mark"], [521, "house"], [522, "car"], [523, "truck"],
+  [524, "bicycle"], [525, "boat"], [526, "aircraft"], [527, "helicopter"],
+  [528, "hospital"], [529, "red cross"], [530, "fire"], [531, "police"],
+  [532, "school"], [533, "tent"], [534, "shelter"], [535, "water"],
+  [536, "command post"], [537, "eoc"], [538, "antenna"], [539, "yagi"],
+  [540, "digipeater"], [541, "repeater"], [542, "balloon"], [543, "weather"],
+  [544, "dish"], [545, "person"], [546, "ambulance"], [547, "fire truck"],
+  [548, "hotel"], [549, "aid station"], [550, "summit"], [551, "trailhead"],
+  [552, "parking"], [553, "danger"], [554, "fuel"], [555, "food"],
+  [556, "restroom"], [557, "eyeball"], [558, "grid"], [559, "camera"],
+  [560, "atv"],
 ];
 
 const DRAW = new Set(["MOVE", "LINE", "RECT", "RRECT", "CIRCLE", "ELLIPSE", "ARC", "TEXT", "POLYLINE", "POLYGON", "USE", "QR", "CHART", "IMAGE", "GEOMARK", "GEOPATH", "XOP"]);
@@ -71,7 +80,16 @@ export function objectOps(cx, cy, rot, inner) {
   ];
 }
 
+// An explicit library header carries the first two bytes of its deployed hash.
+export function declareSymbolLibrary(doc, id) {
+  if (doc.libset !== 0 || id < 128 || id > 560) return;
+  const library = id < 256 ? 2 : id < 512 ? 5 : 10;
+  const hashes = { 2: "fc4f", 5: "8fc6", 10: "e76b" };
+  if (!doc.libs.some(([number]) => number === library)) doc.libs.push([library, 1, { $hex: hashes[library] }]);
+}
+
 export function appendOps(doc, ops) {
+  for (const op of ops) if (op[0] === "USE") declareSymbolLibrary(doc, op[1]);
   const ci = drawIndex(doc);
   const list = doc.chunks[ci].ops;
   const start = list.length;
@@ -403,18 +421,11 @@ function union(a, b) {
   return { x, y, w: r - x, h: bo - y };
 }
 
-export function hit(doc, x, y) {
-  const all = boxes(doc);
-  const inside = [];
-  for (const [id, box] of all) {
-    if (x < box.x - 4 || y < box.y - 4 || x > box.x + box.w + 4 || y > box.y + box.h + 4) continue;
-    const node = resolve(doc, id);
-    inside.push({ id, area: Math.max(1, box.w * box.h), group: !!(node && node.op && node.op[0] === "PUSH") });
-  }
-  const groups = inside.filter((item) => item.group);
-  const pool = groups.length ? groups : inside;
-  pool.sort((a, b) => a.area - b.area);
-  return pool.length ? pool[0].id : null;
+export function hitStack(doc, x, y, hidden) {
+  return [...boxes(doc)].reverse().filter(([id, box]) => {
+    if (id.includes(".b") || hidden.has(id) || resolve(doc, id).chunk.type !== "D") return false;
+    return x >= box.x - 4 && y >= box.y - 4 && x <= box.x + box.w + 4 && y <= box.y + box.h + 4;
+  }).map(([id]) => id);
 }
 
 export function hitsIn(doc, x, y, w, h) {

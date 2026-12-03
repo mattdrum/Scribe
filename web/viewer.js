@@ -1,4 +1,4 @@
-import { formatBytes, loadBasemap, loadCore, needsBasemap, noticesOf, paint } from "./core.js";
+import { creditsOf, formatBytes, loadBasemap, loadCore, needsBasemap, noticesOf, paint, showCredit } from "./core.js";
 
 const $ = (id) => document.getElementById(id);
 let api = null;
@@ -68,11 +68,13 @@ async function openBytes(bytes, name) {
   try {
     frame = api.render(bytes);
     paint($("view"), frame);
+    showCredit($("credit"), creditsOf(frame));
     setStatus(doc && needsBasemap(doc) ? $("status").textContent : "");
   } catch (err) {
     setStatus(String(err.message || err));
   }
   showInfo(name, bytes, info, frame);
+  if (!frame) showCredit($("credit"), []);
 }
 
 async function openSample(item) {

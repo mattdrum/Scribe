@@ -83,7 +83,7 @@ export function mapDetail() {
       base[base.length - 1].after(layer);
       for (const tile of plan.tiles.slice(0, 40)) work.push({ layer, tile, plan, url: urlFor(source.value, tile) });
     }
-    let cursor = 0;
+    let cursor = 0, displayed = 0;
     async function worker() {
       while (active() && cursor < work.length) {
         const { layer, tile, plan, url } = work[cursor++];
@@ -100,9 +100,15 @@ export function mapDetail() {
         for (const [key, value] of Object.entries({ x: tile.dx, y: tile.dy, width: tile.dw, height: tile.dh,
           transform: "matrix(" + plan.matrix.join(" ") + ")", preserveAspectRatio: "none", href })) node.setAttribute(key, value);
         layer.append(node);
+        displayed++;
       }
     }
     await Promise.all([worker(), worker()]);
+    if (active() && work.length) {
+      const fallback = "Map detail unavailable. Showing the built-in map.";
+      if (!displayed && !status.textContent) status.textContent = fallback;
+      if (displayed && status.textContent === fallback) status.textContent = "";
+    }
   }
 
   save.addEventListener("click", async () => {

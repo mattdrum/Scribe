@@ -6,7 +6,11 @@ from pathlib import Path
 
 root, output = map(Path, sys.argv[1:3])
 extensions = set(sys.argv[3:])
-files = sorted(p for p in root.rglob("*") if p.is_file() and p.suffix in extensions)
+# Tauri's Linux staging directory also contains the linuxdeploy build tools.
+files = sorted(
+    p for p in root.rglob("*")
+    if p.is_file() and p.suffix in extensions and p.name.lower().startswith(("scribe_", "scribe-"))
+)
 if not files:
     raise SystemExit(f"No installers found under {root}")
 output.mkdir(exist_ok=True, parents=True)

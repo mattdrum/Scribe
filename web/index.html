@@ -49,24 +49,51 @@
       </section>
       <section class="panel" id="draw-panel">
         <h2>Draw</h2>
+        <p>Choose a tool, then draw on the canvas.</p>
         <div class="tools" id="tools"></div>
         <label for="label">Text, QR, or pin label</label>
         <input id="label" type="text" value="73" maxlength="80">
+        <label for="text-size">Text size</label>
+        <input id="text-size" type="number" min="1" max="255" value="18">
         <label for="width">Stroke width</label>
         <input id="width" type="number" min="1" max="24" value="2">
-        <label for="image-file">Image</label>
-        <input id="image-file" type="file" accept="image/png,image/jpeg">
+        <details id="bitmap-import"><summary>Import a bitmap image</summary>
+          <p>For a photograph, choose a PNG or JPEG. The file travels with the drawing.</p>
+          <input id="image-file" aria-label="Image file" type="file" accept="image/png,image/jpeg">
+          <p id="image-cost" role="status"></p><button type="button" data-tool="image" id="place-bitmap">Image</button>
+        </details>
         <label class="check"><input id="snap" type="checkbox" checked> Snap to grid</label>
         <label class="check"><input id="viewonly" type="checkbox"> Move on this screen only</label>
         <label>Stroke</label>
         <div class="swatches" id="stroke"></div>
         <label>Fill</label>
         <div class="swatches" id="fill"></div>
+        <label for="fill-mode">Fill style for rectangles and ellipses</label>
+        <select id="fill-mode"><option value="solid">Solid or no fill</option><option value="horizontal">Horizontal gradient</option><option value="vertical">Vertical gradient</option><option value="radial">Radial gradient</option></select>
+        <div id="gradient-colors" hidden><label>First colour <input type="color" id="fill-start" value="#12364d"></label><label>Second colour <input type="color" id="fill-end" value="#ea8c62"></label></div>
+        <button id="apply-fill" type="button">Apply fill to selection</button>
         <details id="help">
-          <summary>How to edit</summary>
-          <p>Click a shape to select it. Click the same spot again to select the next object underneath. Drag a selected object to move it. Shift-click adds to the selection. Drag on empty paper to box-select. Handles resize and rotate. The tree is the file: reorder, hide, or edit a row there. Press Enter to finish a polyline or path.</p>
+          <summary>How to make a card or graphic</summary>
+          <ol>
+            <li>Choose <strong>New</strong> for blank paper. Choose <strong>Rect</strong> and a fill colour, then drag across the canvas to make a banner. For a gradient, choose the fill style and both colours first.</li>
+            <li>Choose <strong>Text</strong>. Enter your words, choose the size and stroke colour, then tap where the text should begin.</li>
+            <li>For a graphic, search <strong>Libraries</strong>, choose a symbol, then tap the canvas.</li>
+            <li>Choose <strong>Select</strong> to move an object or edit its <strong>Properties</strong>. Tap the same spot again for the layer underneath. Shift-click adds objects. Drag on empty paper to select a group.</li>
+            <li>Drag a corner handle to resize or the round handle above it to rotate. <strong>Undo</strong> reverses the last edit. Use <strong>Save</strong> to download your editable file and <strong>Open</strong> to bring it back.</li>
+          </ol>
+          <p>Polyline and Path take several points. Choose <strong>Finish</strong> after the last point. Enter also finishes, and Escape cancels.</p>
         </details>
       </section>
+      <section class="panel"><details id="verse-panel"><summary>Bible verses and passages</summary>
+        <label for="verse-edition">Translation</label><select id="verse-edition"><option value="10">World English Bible</option><option value="9">King James Version</option></select>
+        <label for="verse-query">Book and passage</label><input id="verse-query" type="text" value="John 3:16–18">
+        <button id="verse-lookup" type="button">Look up passage</button>
+        <p>Look up a verse, a range across chapters, or a whole chapter. The first lookup downloads this edition for offline use.</p>
+        <output id="verse-preview"></output>
+        <button id="verse-label" type="button" disabled>Place citation on canvas</button>
+        <button id="verse-attach" type="button" disabled>Attach passage by reference</button>
+        <p>Place a citation where you want it on the card. Attach the passage for a receiver to read here with the same edition.</p>
+      </details><div id="verse-attachments"></div></section>
       <section class="panel" id="library-panel">
         <h2>Libraries</h2>
         <label for="symbol-search">Find a symbol or logo</label>
@@ -76,6 +103,11 @@
       </section>
     </aside>
     <section class="stage-wrap">
+      <div id="canvas-guide">
+        <span id="tool-hint" role="status"></span>
+        <button id="finish-points" type="button" hidden>Finish</button>
+        <button id="cancel-points" type="button" hidden>Cancel</button>
+      </div>
       <div class="stage" id="view">
         <p id="verify" class="verify" hidden></p>
         <div id="orbit" hidden>
@@ -93,6 +125,8 @@
         <p id="rx-status" role="status"></p>
         <button id="rx-open" hidden>Open received bulletin</button>
         <p id="map-status" role="status"></p>
+        <label for="filename">Save file as</label>
+        <input id="filename" type="text" value="message" maxlength="100" autocomplete="off">
         <p id="name">—</p>
         <p class="status" id="status"></p>
         <div class="row">

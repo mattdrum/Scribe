@@ -1,6 +1,50 @@
+import { gradientFill } from "./fills.js";
 import { appendOps, blankDoc, objectOps } from "./model.js";
 
+const radioCards = [
+  {
+    name: "CQ calling card",
+    heading: "CQ  CQ  CQ",
+    motif: "waves",
+    sky: ["#102c50", "#187c91"],
+    fields: [
+      ["Station", "YOUR CALL"],
+      ["Calling", "Calling any station"],
+      ["Frequency and mode", "14.230 MHz  /  SSTV"],
+      ["Grid square", "Your grid"],
+      ["Invitation", "Reply with your callsign"],
+    ],
+  },
+  {
+    name: "Received card",
+    heading: "PICTURE RECEIVED",
+    motif: "hills",
+    sky: ["#352947", "#ad505f"],
+    fields: [
+      ["Receiving station", "YOUR CALL"],
+      ["Heard station", "Their callsign"],
+      ["Date and time", "YYYY-MM-DD   HHMM UTC"],
+      ["Mode", "SSTV  /  Scottie 1"],
+      ["Message", "Thanks for the picture"],
+    ],
+  },
+  {
+    name: "Signal report card",
+    heading: "SIGNAL REPORT",
+    motif: "meter",
+    sky: ["#173844", "#23786b"],
+    fields: [
+      ["Reporting station", "YOUR CALL"],
+      ["Other station", "Their callsign"],
+      ["Report", "RS 59"],
+      ["Frequency and mode", "14.230 MHz  /  USB"],
+      ["Notes", "Clear picture and steady signal"],
+    ],
+  },
+];
+
 export const templates = [
+  ...radioCards,
   {
     name: "Business card",
     heading: "CONTACT",
@@ -53,6 +97,7 @@ export const templates = [
 
 export function templateDoc(template, values) {
   const doc = blankDoc(640, 380);
+  if (template.motif) return radioDesign(doc, template, values);
   doc.chunks[0].ops.push(["COLOR", 16, 20, 86, 83], ["COLOR", 17, 27, 45, 58]);
   const accent = 17,
     ink = 18;
@@ -97,6 +142,102 @@ export function templateDoc(template, values) {
     const y = 210 + (i - 2) * 61;
     line(40, y, template.fields[i][0].toUpperCase(), 11, accent);
     line(40, y + 25, values[i], 18, ink);
+  }
+  return doc;
+}
+
+function radioDesign(doc, template, values) {
+  const add = (x, y, ops) => appendOps(doc, objectOps(x, y, 0, ops));
+  const shape = (x, y, paint, op) =>
+    add(x, y, [["STROKE", 0], ["FILL", paint], op]);
+  const text = (x, y, value, size, color, width = 2) => {
+    if (!value) return;
+    const fit = Math.max(
+      1,
+      Math.min(
+        size,
+        Math.floor((x < 300 ? 320 : 210) / Math.max(1, [...value].length)),
+      ),
+    );
+    add(x, y, [
+      ["FONT", size > 28 ? 1 : 0],
+      ["WIDTH", width],
+      ["TSIZE", fit],
+      ["TCOLOR", color],
+      ["TEXT", [0, 0], value],
+    ]);
+  };
+  const gradient = gradientFill(
+    doc,
+    "horizontal",
+    ...template.sky,
+    [0, 0, 640, 210],
+  );
+  shape(0, 0, gradient, ["RECT", [0, 0], 640, 210]);
+  if (template.motif === "waves") {
+    for (const r of [25, 47, 69, 91])
+      add(543, 132, [
+        ["STROKE", 2],
+        ["WIDTH", 3],
+        ["FILL", 0],
+        ["ARC", [0, 0], r, 566, 402],
+      ]);
+    add(543, 142, [
+      ["STROKE", 2],
+      ["WIDTH", 2],
+      ["FILL", 0],
+      ["USE", 128, [0, 0], 17],
+    ]);
+  } else if (template.motif === "hills") {
+    shape(530, 68, 7, ["CIRCLE", [0, 0], 27]);
+    add(0, 0, [
+      ["FILL", 4],
+      ["STROKE", 0],
+      ["MOVE", [325, 210]],
+      [
+        "POLYGON",
+        [
+          [422, 120],
+          [465, 150],
+          [505, 105],
+          [626, 210],
+        ],
+      ],
+    ]);
+    add(0, 0, [
+      ["FILL", 14],
+      ["STROKE", 0],
+      ["MOVE", [360, 210]],
+      [
+        "POLYGON",
+        [
+          [468, 160],
+          [494, 168],
+          [551, 129],
+          [640, 181],
+          [640, 210],
+        ],
+      ],
+    ]);
+  } else {
+    for (let i = 0; i < 7; i++)
+      shape(440 + i * 24, 165, i < 5 ? 2 : 8, [
+        "RECT",
+        [0, -(17 + i * 15)],
+        14,
+        17 + i * 15,
+      ]);
+  }
+  text(32, 43, template.heading, 19, 2, 3);
+  text(30, 128, values[0], 56, 2, 4);
+  text(32, 178, values[1], 19, 2);
+  for (const [i, x, y] of [
+    [2, 32, 249],
+    [3, 396, 249],
+    [4, 32, 325],
+  ]) {
+    text(x, y, template.fields[i][0].toUpperCase(), 13, 12, 2);
+    text(x, y + 31, values[i], 23, 1, 3);
   }
   return doc;
 }

@@ -26,7 +26,8 @@ from scribe.render import CairoBackend, Interpreter, render_png  # noqa: E402
 # ------------------------------------------------------------------ registry and data
 def test_registry_ids_and_files():
     assert {i: x.name for i, x in D.REGISTRY.items()} == {0: "equipment", 1: "terms", 2: "names", 3: "places",
-                                                         4: "forms", 5: "weather", 6: "phrases", 7: "starter", 8: "regions"}
+                                                         4: "forms", 5: "weather", 6: "phrases", 7: "starter", 8: "regions",
+                                                         9: "kjv", 10: "web"}
     assert json.loads((ROOT / D.REGISTRY[0].path).read_text())["id"] == 0       # ext 65 default dict_id is the registry id
     for i, info in D.REGISTRY.items():
         d = json.loads((ROOT / info.path).read_text())
@@ -324,3 +325,29 @@ def test_cache_preferred_over_bundled(tmp_path, monkeypatch):
     (p / "phrases-v2.json").write_text('{"version": 2}')
     assert D.path(6) == p / "phrases-v2.json" and D.path(6, 1) == ROOT / "spec/phrases/phrases-v1.json"
     assert D.path(3) == ROOT / "spec/places/places-v1.json"
+
+
+@pytest.mark.parametrize("dict_id,words", [(9, "only begotten Son"), (10, "only born Son")])
+def test_scripture_dictionary_ranges(dict_id, words):
+    rows = D.data(dict_id)["texts"]
+    first = next(i for i, (_, ref) in enumerate(rows) if ref == "JHN 3:16")
+    text = L.Text([L.Seg("gen", (dict_id, first+i), bool(i)) for i in range(3)],
+                  dict_versions=((dict_id, 1),))
+    received = L.decode(L.encode(text))
+    assert received.dict_versions == ((dict_id, 1),)
+    assert L.render(received) == " ".join(words for words, _ in rows[first:first+3])
+    assert words in L.render(received)
+    assert len(L.encode(text)) < len(L.render(received).encode())
+
+
+def test_radio_front_panels_require_the_pinned_library():
+    from scribe import libs
+    from scribe.builder import Builder
+    drawing = Builder(128, 100)
+    drawing.use(16384, 64, 50)
+    doc = drawing.build()
+    for pin in (None, b"xxxx", libs.lib_hash(12)):
+        doc[0].ops = [] if pin is None else [("REQLIB", 12, 1, pin)]
+        renderer = Interpreter(CairoBackend())
+        renderer.run(F.decode(F.encode(doc)))
+        assert (16384 in renderer.symbols) == (pin == libs.lib_hash(12))

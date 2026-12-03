@@ -1,0 +1,29 @@
+# Editor walkthrough
+
+Start on the website with **New**. The Draw panel has a five-step guide under **How to make a card or graphic**. Each tool also gives its own instructions beside the canvas. On a phone, use the Canvas, Draw, Library and Properties links. Use **Finish** to close a path or polyline. Choose **Save** to download an editable drawing, then **Open** to bring it back.
+
+### Drawings built with the editor
+
+Four cards started with blank paper: a business card, a QSL card, a club-net announcement and a trail check-in drawn with touch controls. A signal report graphic combines a trace, arc, dimension, chart and an imported JPEG. A survey map combines three named pins, a route and a caption below the map. Each walkthrough downloaded the file, reopened it through the file picker and saved it again. Both downloads matched byte for byte. A separate network run loaded all 16 planned USGS tiles for the survey route.
+
+[Four cards](editor/drawn-cards.png) · [Signal graphic](editor/drawn-signal-report.png) · [Survey map with live tiles](editor/drawn-route.png) · [Editable samples and sizes](../../samples/editor/README.md)
+
+### SSTV-style cards and shared symbols
+
+Choose **CQ calling card**, **Received card** or **Signal report card** under Templates. Enter the stations and contact details, then choose **Create drawing**. Select artwork or text on the canvas to change it. Under Draw, **Fill style** offers solid, horizontal, vertical and radial fills. Choose both gradient colours before drawing a rectangle or ellipse, or use **Apply fill to selection**.
+
+The station symbol sheet is a 97-byte editable file. The draw chunk has five USE instructions: star (132), GitHub (640), IC-7300 (16384), FT-891 (16385) and UV-5R (16386). The header identifies the two optional libraries once. Both native and web receivers ship the vector artwork. A high ID keeps its private meaning in an older drawing without a matching library requirement.
+
+[Radio cards](editor/radio-cards.png) · [Shared radio symbols](editor/radio-symbols.png)
+
+### Verse references
+
+Open **Bible verses and passages**, choose KJV or WEB, and enter a reference such as *John 3:16–18*. **Place citation on canvas** places a readable reference. **Attach passage by reference** lets the receiver read the text with the same edition. In both editions the three-verse attachment has a 21-byte ext 66 payload. The joined UTF-8 text is 421 bytes in KJV and 400 in WEB. Each complete example card with its caption is 112 bytes. The walkthroughs reloaded the website, disconnected the network, reopened each file and read its verses from the verified cached edition. They also checked a range across a chapter boundary and a reversed range.
+
+[Edition sources and reproduction instructions](../../spec/scripture/SOURCES.md)
+
+### Test coverage
+
+The Chromium suite exercises all 14 authoring tools, selections and overlapping layers, group and ungroup, reusable symbols, properties, resizing and rotation, layer order, delete, undo and redo, maps, pan and zoom, 3D orbit, animation, audio playback, listening and decoding a real modem waveform via a synthetic microphone, and exports to SCRIBE, SVG, PNG, JPEG, PDF, GIF and supported WebM. The rendering comparison checks native and WASM pixels and SVG output. Touch tests use browser emulation. Physical Android, Safari and radio-to-microphone reception were outside this walkthrough.
+
+The public GitHub Pages build blocked the card workflow when an object popover covered a later canvas target. The complete authoring walkthroughs ran against the pull-request version. GitHub Pages publishes after merge.

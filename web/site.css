@@ -239,15 +239,16 @@ footer {
 }
 footer a { color: var(--muted); }
 
-body.app { height: 100vh; overflow: hidden; }
-body.app .top { flex-wrap: wrap; }
+body.app { height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+body.app .top { flex-wrap: wrap; flex: none; position: relative; }
 body.app main.app-shell {
   max-width: none;
   margin: 0;
   padding: 0;
-  height: calc(100vh - 58px);
+  flex: 1; min-height: 0;
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr) 320px;
+  grid-template-rows: minmax(0, 1fr);
   gap: 0;
 }
 .pane { overflow: auto; height: 100%; padding: 0.6rem; border-right: 1px solid var(--line); }
@@ -328,8 +329,8 @@ body.app .meta { margin: 0; overflow: auto; max-height: 34%; }
 @media (max-width: 860px) {
   .hero, .grid3, .layout { grid-template-columns: 1fr; }
   nav { gap: 0.6rem; }
-  body.app { overflow: auto; height: auto; }
-  body.app main.app-shell { height: auto; grid-template-columns: 1fr; }
+  body.app { display: block; overflow: auto; height: auto; }
+  body.app main.app-shell { height: auto; grid-template-columns: 1fr; grid-template-rows: auto; }
   .pane { height: auto; border: 0; }
 }
 
@@ -359,3 +360,9 @@ body.app .meta { margin: 0; overflow: auto; max-height: 34%; }
   .stage-wrap { grid-row: 1; }
   #view, #draw-panel, #library-panel, #property-panel { scroll-margin-top: 3rem; }
 }
+
+#canvas-guide { display: flex; align-items: center; gap: .5rem; padding: .5rem .7rem; font-size: .9rem; background: var(--panel, #172019); }
+#canvas-guide span { flex: 1; }
+#help li + li { margin-top: .4rem; }
+
+#verse-preview { display:block; max-height:18rem; overflow:auto; white-space:pre-line; margin:.5rem 0; }

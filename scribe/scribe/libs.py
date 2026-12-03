@@ -17,10 +17,13 @@ REGISTRY = {
     5: ("schematic", 1, "symbol ids 256-511", "schematic symbols"),
     6: ("stx", 1, "-", "STX1 short-text model - part of core grammar v1 (frozen, not in library sets)"),
     7: ("gm-synth", 1, "programs 0-127, drums 35-81", "General MIDI program/drum map + Morse table"),
+    12: ("radio-panels", 1, "scoped symbol ids 16384-16386", "Radio front panel pictograms"),
+    11: ("logos", 1, "symbol ids 640-652", "Common brand marks in vector form"),
     8: ("ne110-land", 1, "basemap 2", "Natural Earth 1:110m land (public domain)"),
 }
 # id ranges
 SYMBOL_RANGES = {"user": (0, 127), "lib2": (128, 255), "lib5": (256, 511), "registered-ext-libs": (512, 4095),
+                 "lib11": (640, 652), "lib12-scoped": (16384, 16386), "private-unpinned": (4096, None),
                  "private": (4096, None)}
 
 
@@ -62,6 +65,10 @@ def lib_hash(lid: int) -> bytes:
     if lid == 7:
         from .audio import MORSE
         return _sha(repr(sorted(MORSE.items())), "gm1")[:4]
+    if lid == 12:
+        return _sha((ROOT / "lib/radio-panels-v1.json").read_bytes())[:4]
+    if lid == 11:
+        return _sha((ROOT / "lib/logos-v1.json").read_bytes())[:4]
     if lid == 8:
         from .format import as_stream
         return _sha(as_stream((ROOT / "lib/ne110_land.sbrd").read_bytes()))[:4]   # same data, either form

@@ -2179,6 +2179,15 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     let mut timeline = Value::Null;
     let mut pages = vec![json!({"page": 0, "title": ""})];
     let mut chunks = doc["chunks"].as_array().cloned().unwrap_or_default();
+    // Unpinned high IDs keep their private meaning in existing drawings.
+    let radio_pin = json!(["REQLIB",12,1,{"$hex":"c98690d3"}]);
+    if chunks.iter().filter(|c| c["type"] == "H")
+        .any(|c| c["ops"].as_array().is_some_and(|ops| ops.contains(&radio_pin))) {
+        static PANELS: std::sync::OnceLock<HashMap<u64, Vec<Value>>> = std::sync::OnceLock::new();
+        let panels = PANELS.get_or_init(|| serde_json::from_str(include_str!("../../../scribe/lib/radio-panels-v1.json"))
+            .expect("bundled radio symbol library"));
+        it.syms.extend(panels.clone());
+    }
     let mut extra_notices = Vec::new();
     crate::starter::expand(&mut chunks, &mut extra_notices);
     if !extra.is_empty() {

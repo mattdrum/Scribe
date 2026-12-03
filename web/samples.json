@@ -98,5 +98,47 @@
     "title": "Weekly check-ins",
     "about": "A six-week club attendance chart with its dataset.",
     "path": "samples/editor/weekly-check-ins.sbrd"
+  },
+  {
+    "id": "drawn-club-net",
+    "title": "Ridge Radio Club",
+    "about": "A weekly simplex net with a drawn emblem.",
+    "path": "samples/editor/drawn-club-net.sbrd"
+  },
+  {
+    "id": "drawn-signal-report",
+    "title": "Field signal report",
+    "about": "A signal trace, dimension, chart and embedded JPEG graphic.",
+    "path": "samples/editor/drawn-signal-report.sbrd"
+  },
+  {
+    "id": "drawn-survey-route",
+    "title": "Club survey route",
+    "about": "A route through three illustrative waypoints on a USGS topographic map.",
+    "path": "samples/editor/drawn-survey-route.sbrd"
+  },
+  {
+    "id": "cq-example",
+    "title": "Calling CQ",
+    "about": "Field station calling card with a shared tower symbol.",
+    "path": "samples/editor/cq.sbrd"
+  },
+  {
+    "id": "received-example",
+    "title": "Picture received",
+    "about": "Reception acknowledgment with a sunset mountain scene.",
+    "path": "samples/editor/received.sbrd"
+  },
+  {
+    "id": "signal-report-card-example",
+    "title": "Signal report",
+    "about": "Signal strength, mode and reception notes.",
+    "path": "samples/editor/signal-report-card.sbrd"
+  },
+  {
+    "id": "shared-radio-symbols-example",
+    "title": "Radio front panels",
+    "about": "Icom IC-7300, Yaesu FT-891 and Baofeng UV-5R, alongside a star and GitHub mark.",
+    "path": "samples/editor/shared-radio-symbols.sbrd"
   }
 ]

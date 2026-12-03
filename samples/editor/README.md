@@ -7,3 +7,25 @@
 | [Voltage divider](voltage-divider.sbrd) | Two 10 kΩ resistors and a labeled output. | 202 |
 | [Field waypoints](field-waypoints.sbrd) | Three illustrative waypoints on a local topographic map. | 209 |
 | [Weekly check-ins](weekly-check-ins.sbrd) | A six-week club attendance chart with its dataset. | 179 |
+
+## Built from a blank canvas
+
+Each file below was drawn in the browser, downloaded with Save and reopened through Open.
+
+| Editable drawing | Content | Bytes |
+| --- | --- | ---: |
+| [Contact card with QR](drawn-business-card.sbrd) | Contact details and a QR link. | 280 |
+| [Two-way contact](drawn-qsl-card.sbrd) | Worked stations, band, mode, report and time. | 269 |
+| [Ridge Radio Club](drawn-club-net.sbrd) | A weekly simplex net with a drawn emblem. | 298 |
+| [Field signal report](drawn-signal-report.sbrd) | A signal trace, dimension, chart and embedded JPEG graphic. | 1,786 |
+| [Club survey route](drawn-survey-route.sbrd) | A route through three illustrative waypoints on a USGS topographic map. | 177 |
+| [Trail check-in](drawn-trail-check-in.sbrd) | A meeting card made with touch controls. | 127 |
+
+## Radio cards and shared equipment symbols
+
+| File | Content | Bytes |
+| --- | --- | ---: |
+| [Calling CQ](cq.sbrd) | Field station calling card with a shared tower symbol. | 435 |
+| [Picture received](received.sbrd) | Reception acknowledgment with a sunset mountain scene. | 398 |
+| [Signal report](signal-report-card.sbrd) | Signal strength, mode and reception notes. | 448 |
+| [Radio front panels](shared-radio-symbols.sbrd) | Icom IC-7300, Yaesu FT-891 and Baofeng UV-5R, alongside a star and GitHub mark. | 97 |

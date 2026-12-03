@@ -125,8 +125,9 @@ test("image", async ({ page }) => {
   const path = join(tmpdir(), "dot.png");
   writeFileSync(path, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64"));
   await blank(page);
+  await page.locator("#bitmap-import summary").click();
   await page.locator("#image-file").setInputFiles(path);
-  await page.locator("#tools button", { hasText: "Image" }).click();
+  await page.locator("#place-bitmap").click();
   await page.locator("#view").click({ position: { x: 100, y: 80 } });
   await placed(page, "IMAGE");
 });

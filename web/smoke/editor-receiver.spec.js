@@ -35,10 +35,11 @@ test("place a real component and reuse a logo on a personalized card", async ({
   await page.getByRole("button", { name: "KiCad", exact: true }).click();
   await picture(page).click({ position: { x: 120, y: 120 } });
   await picture(page).click({ position: { x: 220, y: 120 } });
-  await expect(
-    page.locator("#tree .op").filter({ hasText: /^SYMDEF$/ }),
-  ).toHaveCount(1);
-  await expect(page.locator("#tree")).toContainText("IMAGE");
+  await expect(page.locator("#tree")).not.toContainText("SYMDEF");
+  await expect(page.locator("#tree")).not.toContainText("IMAGE");
+  await expect(page.locator("#tree")).toContainText("REQLIB");
+  await expect(page.locator("#tree .node-line").filter({hasText:/USE.*#644/})).toHaveCount(2);
+  await expect(page.locator("#inventory")).toContainText("KiCad");
 });
 
 test("repeat clicks cycle the stack and a drag moves the selected layer", async ({

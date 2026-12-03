@@ -16,6 +16,8 @@ Assignments live here until a separate registry exists. Local and experimental r
 | 8 | ne110-land | 1 | yes |
 | 9 | schematic-std (type indexes 0–144) | 1 | yes |
 | 10 | map-symbols (ids 512–639, 49 defined) | 1 | yes |
+| 11 | logos (ids 640–652) | 1 | no, pin with REQLIB |
+| 12 | radio-panels (scoped ids 16384–16386) | 1 | no, pin with REQLIB |
 
 ## Capability bits
 
@@ -91,7 +93,7 @@ The ranges are unchanged from the first alpha draft.
 | ext id | **4096-16383** | **local / experimental** | none. One station, club or event; payload SHOULD carry the owner's callsign; MUST NOT be sent to receivers that were not told about it |
 | ext id | **16384-65535** | **third party** | add a row naming the project, a contact and a link to its payload description. Semantics are the project's; the registry only prevents collisions |
 | ext id | 65536 and up | reserved | not usable until a later version assigns a class |
-| dictionary id | 0-7 assigned, 8-63 reserved | core | specification change |
+| dictionary id | 0-10 assigned, 11-63 reserved | core | specification change |
 | dictionary id | **64-1023** | **third party** | add a row to "Dictionary ids" below with the project, file and manifest URL |
 | dictionary id | **1024 and up** | **local / experimental** | none. File-local or operator-local; never listed in the official manifest |
 
@@ -157,6 +159,9 @@ Independent dictionaries with an append-only version each. Files, sizes and hash
 | 5 | weather | `spec/weather/weather-v1.json` | ext 66 sub 5, ext 68 enums |
 | 6 | phrases | `spec/phrases/phrases-v1.json` | ext 66 sub 4 |
 | 7 | starter | `spec/starter/starter-pack-v1.json` (+ companion `.sbtp`) | ext 67 |
+| 8 | regions | `spec/regions/tn-emops-v1.json` | regional map pack |
+| 9 | kjv | `spec/scripture/kjv-v1.json` | ext 66 sub 6 |
+| 10 | web | `spec/scripture/web-v1.json` | ext 66 sub 6 |
 
 Ext 66 lexicon extension subs: 0 equipment name, 1 equipment model, 2 park reference (§30.3); 3 place, 4 phrase,
 5 weather, 6 other dictionary (§32.4); 7 and up unassigned.

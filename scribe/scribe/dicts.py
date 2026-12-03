@@ -51,11 +51,13 @@ REGISTRY = {
     7: Info(7, "starter", "spec/starter/starter-pack-v1.json", (67,), "31", "CC0 (SCRIBE); fonts and symbols are the receiver's own"),
     8: Info(8, "regions", "spec/regions/tn-emops-v1.json", (0,), "15.10",
             "Public domain (U.S. Census Bureau TIGER/Line 2023)", optional=True),
+    9: Info(9, "kjv", "spec/scripture/kjv-v1.json", (66,), "32.4", "Public domain outside the UK; Crown printing rights in the UK", optional=True),
+    10: Info(10, "web", "spec/scripture/web-v1.json", (66,), "32.4", "World English Bible, public domain", optional=True),
 }
 BY_NAME = {i.name: i for i in REGISTRY.values()}
 # The dictionary ids that are files of their own on the manifest (1 and 2 travel as the lexicon file)
 FILES = {"equipment": [0], "lexicon": [1, 2], "places": [3], "forms": [4], "weather": [5], "phrases": [6], "starter": [7],
-         "regions": [8]}
+         "regions": [8], "kjv": [9], "web": [10]}
 
 
 def cache_dir() -> Path:
@@ -184,6 +186,7 @@ def summary() -> list:
         d = json.loads(p.read_text(encoding="utf-8"))
         n = {0: lambda: sum(len(c["entries"]) for c in d["categories"].values()), 1: lambda: len(d["terms"]),
              2: lambda: len(d["names"]), 3: lambda: len(d["entries"]), 4: lambda: len(d["forms"]),
-             5: lambda: len(d["texts"]), 6: lambda: len(d["phrases"])}[i]()
+             5: lambda: len(d["texts"]), 6: lambda: len(d["phrases"]), 7: lambda: len(d.get("templates", [])),
+             8: lambda: len(d.get("companions", [])), 9: lambda: len(d["texts"]), 10: lambda: len(d["texts"])}[i]()
         out.append((i, info.name, d["version"], n, p.stat().st_size))
     return out

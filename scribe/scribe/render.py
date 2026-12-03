@@ -184,6 +184,7 @@ class Interpreter:
         self.layer_flags = {}
         self.pages = {0: ""}
         self.templates = templates if templates is not None else {}
+        self.use_shared_symbols = stdlib
         self.symbols = {}
         if stdlib:
             from .stdlib import STDLIB
@@ -245,6 +246,13 @@ class Interpreter:
     # document --------------------------------------------------------------
     def run(self, doc):
         page = 0
+        # Private IDs become shared only with the exact named library requirement.
+        from . import libs
+        if self.use_shared_symbols and any(op[0] == "REQLIB" and tuple(op[1:]) == (12, 1, libs.lib_hash(12))
+                                           for c in doc if c.type == "H" for op in c.ops):
+            import json
+            panels = json.loads((libs.ROOT / "lib/radio-panels-v1.json").read_text())
+            self.symbols.update({int(k): v for k, v in panels.items()})
         self.unsupported = getattr(doc, "unsupported", 0)
         for c in doc:
             if c.type == "A":

@@ -281,7 +281,7 @@ a v1 decoder can skip it.
 uses `libset = 0` with an explicit list, or adds `REQLIB` ops (with 4-byte hashes) in its H
 chunk. Library hashes are the SHA-256 of the canonical library data (`scribe/libs.py`; for library 8 the stream-form bytes of `lib/ne110_land.sbrd`);
 the 2-byte prefix in the header is enough to *detect* a mismatch, not to authenticate.
-Symbol id ranges: 0–127 user (S chunk), 128–255 library 2, 256–511 library 5 (24 symbols defined, ids 256–279; 280–511 reserved), 512–639 library 10 (49 symbols defined, ids 512–560), 640–4095 future registered libraries, ≥4096 private.
+Symbol id ranges: 0–127 user (S chunk), 128–255 library 2, 256–511 library 5 (24 symbols defined, ids 256–279; 280–511 reserved), 512–639 library 10 (49 symbols defined, ids 512–560), 640–652 library 11 (logos), 653–4095 future registered libraries, ≥4096 private unless the H chunk explicitly pins a registered library that assigns the ID (see Appendix B). Existing unpinned drawings retain their private meanings. A registered library may occupy an unused interval above 4095 with an exact REQLIB version and hash. Public intervals must not overlap. Keep frequently used symbols in low available slots and append new allocations without renumbering published symbols. A USE ID uses ordinary unsigned LEB128; larger IDs cost additional bytes only at the 7-bit boundaries. Local symbol definitions continue to take precedence at their point of use.
 
 ### 3.3 Compression (per-chunk and whole-stream)
 
@@ -1357,7 +1357,7 @@ The registry is this repository until a separate registry exists. Allocations th
 
 - Extension ids, library ids, and record-key indexes use the same split: 0–47 or 1–63 are for the core, the middle band is assigned, and the high band is private.
 - Opcode bytes `0xE0`–`0xEF` stay reserved. Private experiments use `0xF0`–`0xFF`, which every decoder skips.
-- Symbol ids 640–4095 and library ids not listed in Appendix B are assigned, not taken.
+- New public symbol IDs and library IDs are allocated through the registry. High IDs are scoped by an exact library requirement as described in §3.2.
 - **Reserved namespaces.** Extension ids 4096–16383 and dictionary ids ≥ 1024 are local/experimental (no assignment); extension ids 16384–65535 and dictionary ids 64–1023 are for third parties and are assigned by a registry row; extension ids ≥ 65536 are reserved. The table is in `spec/registry.md`.
 - **Publishing authority and distribution authority are separate** (ADR 0008). The registry is the source of truth: what an id, a dictionary version or a pack *is* is decided only by this specification, the registry and the publishers it names. Any channel may *carry* a canonical resource (HTTPS, a file, Winlink, PARTS over RF, a neighbour's reply); OTA distribution is a secondary, non-authoritative contingency, and a station MUST be able to retrieve a missing canonical resource that way. A resource keeps its canonical identity whatever carried it, once it matches a trusted manifest entry (§32.3.1). **Receipt alone confers no authority:** a message may name an id, dictionary, version or pack but never defines one, and bytes that match no trusted entry are at most a *provisional* resource in an isolated namespace.
 - An assignment is a change to `spec/registry.md` that names the id, the owner (a callsign or a project), the semantics, and a test vector. Local ids (extension 4096–16383, dictionary ≥ 1024, symbol ≥ 4096, record key index ≥ 96) need no assignment; third-party ids need a registry row. A local payload SHOULD carry the owner's callsign so two experiments do not collide in silence.
@@ -2159,6 +2159,10 @@ bit 131072, in preparation.)
 | 5 | weather | `spec/weather/weather-v1.json` | 728 texts | lexicon sub 5, form enums |
 | 6 | phrases | `spec/phrases/phrases-v1.json` | 220 | lexicon sub 4 |
 | 7 | starter | `spec/starter/starter-pack-v1.json` (+ companion `.sbtp`) | 26 templates, 14 themes, 19 blocks | ext 67 template reference (§31) |
+| 9 | kjv | `spec/scripture/kjv-v1.json` | 36,822 verses | lexicon sub 6 |
+| 10 | web | `spec/scripture/web-v1.json` | 31,103 verses | lexicon sub 6 |
+
+An edition-specific verse range can use consecutive generic text entries with the corresponding dictionary version in its version list. A receiver joins the entries using the ordinary segment spacing rules. Edition sources and numbering are recorded in [the pack notes](scripture/SOURCES.md).
 
 Rules for every dictionary: **(a)** an index is a wire code; version N+1 only appends (new entries at the end, new
 fields with new ids), so a code sent against version N means the same with any later version; **(b)** a published

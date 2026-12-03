@@ -59,10 +59,18 @@ for (const name of readdirSync(join(dist, "pkg"))) {
   if (name.endsWith(".d.ts") || name === "package.json") rmSync(join(dist, "pkg", name));
 }
 
-for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "basemap.json", "site.css", "app.js", "model.js", "audio.js", "animation.js", "core.js", "receiver.js", "rx-worker.js", "rx-worklet.js", "maps.js", "library.json", "templates.js"]) {
+for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "basemap.json", "site.css", "app.js", "model.js", "audio.js", "animation.js", "core.js", "receiver.js", "rx-worker.js", "rx-worklet.js", "maps.js", "library.json", "templates.js", "fills.js", "scripture.js"]) {
   copyFileSync(join(web, name), join(dist, name));
 }
 
+const dictionaries = JSON.parse(readFileSync(join(root, "spec/dictionaries/manifest.json")));
+const editions = dictionaries.dictionaries.filter(entry => ["kjv","web"].includes(entry.name)).map(entry => {
+  const version = entry.versions.find(v => v.version === 1);
+  const file = entry.name+"-v1.json";
+  copyFileSync(join(root,version.path),join(dist,file));
+  return {id:entry.dict_ids[0], name:entry.name.toUpperCase(), file, size:version.size, sha256:version.sha256};
+});
+writeFileSync(join(dist,"scripture-manifest.js"),"export const editions = "+JSON.stringify(editions)+";\n");
 copyFileSync(join(root, "scribe/lib/ne_basemap.neb"), join(dist, "ne_basemap.neb"));
 copyFileSync(join(root, "app/fm/NOTICE"), join(dist, "FM-NOTICE.txt"));
 const catalog = JSON.parse(readFileSync(join(web, "samples.json"), "utf8"));
@@ -95,7 +103,7 @@ if (parity) {
   const bin = join(web, "scribe-wasm", "target", "release", "dump_rgba");
   const scratch = join(web, "scribe-wasm", "target", "parity");
   mkdirSync(scratch, { recursive: true });
-  for (const id of ["qsl", "diagram", "ics213", "qrp"]) {
+  for (const id of ["qsl", "diagram", "ics213", "qrp", "shared-radio-symbols-example", "received-example"]) {
     const sbrd = join(dist, "samples", `${id}.sbrd`);
     const native = join(scratch, `${id}.native.rgba`);
     const wasmf = join(scratch, `${id}.wasm.rgba`);

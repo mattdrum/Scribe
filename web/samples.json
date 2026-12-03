@@ -152,5 +152,23 @@
     "title": "Club contact and calendar",
     "about": "Save the contact, open its links or add the example weekly net to a calendar.",
     "path": "samples/editor/club-contact-calendar.sbrd"
+  },
+  {
+    "id": "station-chain",
+    "title": "Portable station diagram",
+    "about": "An Astron supply powers an IC-705 feeding a dipole. Select a symbol to see the equipment entry.",
+    "path": "samples/editor/station-chain.sbrd"
+  },
+  {
+    "id": "summit-qso",
+    "title": "Summit QSO card",
+    "about": "A contact card with a shared mountain badge, laurel and divider.",
+    "path": "samples/editor/summit-qso.sbrd"
+  },
+  {
+    "id": "pico-parts",
+    "title": "Pico project parts",
+    "about": "Select a board, printed case or PL-259 for its fit, model files or mating connector.",
+    "path": "samples/editor/pico-parts.sbrd"
   }
 ]

@@ -20,6 +20,16 @@ The station layouts measure the filled text in the stroke font before drawing it
 
 [CQ card at full size](editor/cq-card.png) · [Radio cards](editor/radio-cards.png) · [Shared radio symbols](editor/radio-symbols.png)
 
+### Station diagrams and project parts
+
+Open **Libraries → Equipment** to browse by equipment class and manufacturer. Searching for `IC7300`, `IC-7300` or `Icom 7300` finds the same front panel. Choose it, then click the canvas. **Properties** shows the selected model’s details and source links, including manual pages where available. Search for **rear panel** for the IC-7300 or FT-891 connector view. Most models use a class pictogram and their model label. Five radios have individual front-panel artwork.
+
+For a parts sheet, search for `PL259`, choose **PL-259 plug**, then select **Mates with · SO-239 socket** to find its counterpart. The **Projects** folder also includes IC packages with related schematic views, printable enclosures and board-fit references. These details come from the installed library when the file is opened.
+
+For an original QSO card, open **Card artwork** for badges, dividers, banners and callsign panels. From a locked template use **Add artwork → Find artwork or equipment** to place the same shared symbols. The station diagram, summit card and Pico sheet in **Samples** were made on blank canvases and reopened through the website.
+
+[Station diagram](editor/station-chain.png) · [Summit QSO card](editor/summit-qso.png) · [Pico project parts](editor/pico-parts.png)
+
 ### Links, contacts and calendar
 
 Open **Links, contacts and calendar** on a drawing or a locked template. Under **Add a link**, paste a URL, or choose a service and enter a handle, article title, product ID or callsign. **Attach link to** lets you choose the whole card, a contact or an event. Received links open on click, and **Save link** downloads an Internet shortcut. For hardware and model links, choose **Parts suppliers**, **Amateur-radio dealers**, or **3D printing and CAD** in the service menu. For example, choose **Ham Radio Outlet (HRO)** and enter `71-002065`, **McMaster-Carr** and enter `91251A540`, or **Thingiverse** and enter `763622`. For sites with descriptive product paths, paste the full link. The receiver restores its exact path, query and fragment.

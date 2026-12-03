@@ -133,6 +133,14 @@ def _libraries():
     lines += ["", "## U.S. state flags (library 15)", "", "| ID | Code | Flag |", "| ---: | --- | --- |"]
     lines.extend(f"| {item['id']} | {item['code']} | {item['name']} |" for item in states)
     lines += ["", "Library 14 gradient symbol IDs are defined in §31 of the specification.", ""]
+    from scribe.station import pack
+    station = pack()
+    lines += ["## Station symbols and project parts (library 16)", "",
+              "Equipment IDs and the three existing radio front panels are specified in §31. "
+              "The following short IDs are individually assigned.", "", "| ID | Symbol |", "| ---: | --- |"]
+    lines.extend(f"| {sid} | {station['catalog'][sid]['name']} |"
+                 for sid in sorted(station["draw"], key=int) if int(sid) < 32768)
+    lines.append("")
     return "\n".join(lines)
 
 

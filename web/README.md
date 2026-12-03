@@ -11,6 +11,6 @@ node web/build.mjs --parity
 python3 -m http.server 4173 -d web/dist
 ```
 
-Open `http://127.0.0.1:4173`. `--parity` checks that four samples rasterise to the same pixels as the native renderer.
+Open `http://127.0.0.1:4173`. `--parity` compares the sample pixels and SVG output with the native renderer.
 
 GitHub Pages publishes `web/dist` from `.github/workflows/pages.yml` on pushes to `main`. In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**. The workflow does not change that setting.

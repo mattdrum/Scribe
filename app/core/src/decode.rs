@@ -1002,6 +1002,7 @@ const LIB_HASH2: &[(u64, &str, u64, &str)] = &[
     (13, "flags", 1, "44a2"),
     (14, "symbol-effects", 1, "9c41"),
     (15, "us-state-flags", 1, "6f94"),
+    (16, "station", 1, "6db1"),
 ];
 
 fn lib_info(id: u64) -> Option<(&'static str, u64, &'static str)> {

@@ -165,6 +165,7 @@ class Budget:
         self.steps = self.cmds = self.depth = self.track_points = 0
 
 
+from .station import symbol as station_symbol
 from .flags import symbols as flag_symbols, state_symbol, STATE_IDS
 
 class Interpreter:
@@ -188,6 +189,7 @@ class Interpreter:
         self.templates = templates if templates is not None else {}
         self.effects_installed = False
         self.flags_installed = False
+        self.station_installed = False
         self.state_flags_installed = False
         self.use_shared_symbols = stdlib
         self.symbols = {}
@@ -244,6 +246,7 @@ class Interpreter:
             sub = Interpreter(sub_be, stdlib=False, budget=self.budget)
             sub.incomplete = self.incomplete
             sub.flags_installed = self.flags_installed
+            sub.station_installed = self.station_installed
             sub.state_flags_installed = self.state_flags_installed
             sub.effects_installed = self.effects_installed
             sub.slots, sub.symbols = self.slots, self.symbols
@@ -258,6 +261,9 @@ class Interpreter:
         from . import libs
         self.effects_installed = self.use_shared_symbols and any(op[0]=="REQLIB" and tuple(op[1:])==(14,1,libs.lib_hash(14))
                                                                  for c in doc if c.type=="H" for op in c.ops)
+        self.station_installed = self.use_shared_symbols and any(
+            op[0] == "REQLIB" and tuple(op[1:]) == (16, 1, libs.lib_hash(16))
+            for c in doc if c.type == "H" for op in c.ops)
         self.state_flags_installed = self.use_shared_symbols and any(
             op[0] == "REQLIB" and tuple(op[1:]) == (15, 1, libs.lib_hash(15))
             for c in doc if c.type == "H" for op in c.ops)
@@ -876,6 +882,8 @@ class Interpreter:
             elif n == "USE":
                 sid, (x, y), sc = a
                 body = self.symbols.get(sid)
+                if body is None and self.station_installed:
+                    body = station_symbol(sid)
                 if body is not None:
                     sub = dict(st)
                     sub["m"] = mul(st["m"], (sc / 16, 0, 0, sc / 16, x, y))

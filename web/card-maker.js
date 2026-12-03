@@ -1,3 +1,4 @@
+import { matchesSymbol, searchTerms } from "./symbol-search.js";
 import { blankDoc, effectParts, nextUserId, objectBounds } from "./model.js";
 import { businessContact } from "./card-records.js";
 import { gradientFill } from "./fills.js";
@@ -292,10 +293,21 @@ export function cardMaker(api, library, { show, unlock, pin, blank }) {
     const extras = element("fieldset");
     extras.append(element("legend", "Add artwork"));
     form.append(extras);
+    const artworkSearch = label(extras, "Find artwork or equipment", element("input"));
+    artworkSearch.type = "search";
+    artworkSearch.placeholder = "Name, model or part number";
     const kind = label(extras, "Artwork", element("select"));
-    kind.add(new Option("Text", "text"));
-    for (const item of library.filter((i) => Number.isInteger(i.id) && !i.hex))
-      kind.add(new Option(item.name, String(item.id)));
+    function choices() {
+      const terms = searchTerms(artworkSearch.value);
+      kind.replaceChildren(new Option("Text", "text"));
+      for (const item of library) {
+        if (!Number.isInteger(item.id) || (!terms.length && item.equipment && !item.legacy)) continue;
+        if (matchesSymbol(item,terms)) kind.add(new Option(item.name, String(item.id)));
+      }
+      if (terms.length && kind.options.length > 1) kind.selectedIndex = 1;
+    }
+    choices();
+    artworkSearch.oninput = () => { choices(); kind.onchange(); };
     const words = label(extras, "Text to add", element("input"));
     const size = label(extras, "Artwork size", element("input"));
     size.type = "number";

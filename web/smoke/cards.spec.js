@@ -703,3 +703,89 @@ test("a slow opening sample cannot replace a personalized template",async({page}
   await expect(page.getByLabel("Name",{exact:true})).toHaveValue("Field Station");
   await expect(page.locator("#tools")).toBeHidden();
 });
+
+async function placeShared(page, query, name, x, y, scale) {
+  await page.locator("#symbol-search").fill(query);
+  await page.locator("#libraries").getByRole("button", {name, exact:true}).click();
+  await tap(page, x, y);
+  const field = page.locator("#props label").filter({hasText:"Symbol scale"}).locator("xpath=following-sibling::input[1]");
+  await field.fill(String(scale));
+  await field.press("Tab");
+}
+
+for (const project of ["station-chain", "summit-qso", "pico-parts"]) {
+  test("build shared library " + project + " from scratch", async ({page}, info) => {
+    await page.goto("./");
+    await expect(page.locator("#bytes")).toContainText("bytes");
+    await page.locator("#new").click();
+    await page.locator("#snap").uncheck();
+    await swatch(page, "stroke", 14);
+    await swatch(page, "fill", 14);
+    await page.getByLabel("Fill style for rectangles and ellipses").selectOption("horizontal");
+    await draw(page, "Rect", [0,0], [799,90]);
+    await swatch(page, "stroke", 2);
+    const heading = {"station-chain":"PORTABLE STATION", "summit-qso":"SUMMIT CONTACT", "pico-parts":"PICO PROJECT PARTS"};
+    await write(page, heading[project], 36, 62, 36);
+    await swatch(page, "stroke", 14);
+    if (project === "station-chain") {
+      await write(page,"Power and RF connections",38,137,22);
+      await draw(page,"Line",[180,255],[340,255]);
+      await draw(page,"Line",[458,255],[550,255]);
+      await draw(page,"Line",[550,255],[550,279]);
+      await draw(page,"Line",[550,279],[672,279]);
+      await placeShared(page,"RS35M","Astron RS-35M",125,255,29);
+      await placeShared(page,"Icom 705","Icom IC-705",400,255,32);
+      await placeShared(page,"dipole","Dipole",672,255,28);
+      await write(page,"13.8 V DC",202,237,16);
+      await write(page,"50 ohm coax",473,237,16);
+      await write(page,"POWER SUPPLY",53,379,19);
+      await write(page,"TRANSCEIVER",324,379,19);
+      await write(page,"ANTENNA",623,379,19);
+    } else if (project === "summit-qso") {
+      await placeShared(page,"Summit badge","Summit badge",145,245,76);
+      await placeShared(page,"Laurel sprig","Laurel sprig",134,355,29);
+      await write(page,"K1ABC",303,208,60);
+      await write(page,"Two-way QSO with W6XYZ",305,270,20);
+      await placeShared(page,"Diamond divider","Diamond divider",509,307,78);
+      await write(page,"20 m   SSB   RS 59",307,370,22);
+      await write(page,"73 from the summit",308,420,21);
+    } else {
+      await write(page,"Field controller assembly",40,143,25);
+      await placeShared(page,"Pico board","Raspberry Pi Pico board",140,266,36);
+      await placeShared(page,"Pico enclosure","Pico printed enclosure",405,266,35);
+      await placeShared(page,"PL259","PL-259 plug",666,266,34);
+      await write(page,"Pico board",65,367,24);
+      await write(page,"Printed case",315,367,24);
+      await write(page,"Cable plug",586,367,21);
+      await write(page,"Select a part for its model, drawing or matching connector.",42,454,16);
+    }
+    await expect(page.locator("#tree")).not.toContainText(/SYMDEF|IMAGE/);
+    await reopen(page,info,project);
+    if (project === "pico-parts") {
+      await choose(page,"Select");
+      await tap(page,666,266);
+      await expect(page.locator("#props")).toContainText("83-1SP");
+      await expect(page.locator("#props").getByRole("link",{name:"Manufacturer drawing"})).toHaveAttribute("href", /4065788636/);
+      await page.locator("#props").getByRole("button",{name:"Mates with · SO-239 socket"}).click();
+      await expect(page.locator("#libraries").getByRole("button",{name:"SO-239 socket"})).toBeVisible();
+    }
+  });
+}
+
+test("find equipment by alias in locked templates and restore the shared panel", async ({page},info)=>{
+  await page.goto("./");
+  await expect(page.locator("#bytes")).toContainText("bytes");
+  await page.getByLabel("Template",{exact:true}).selectOption({label:"Classic QSL (landscape)"});
+  const form = page.locator("#templates form");
+  const search = form.getByLabel("Find artwork or equipment");
+  for (const query of ["IC7300","IC-7300","Icom 7300"]) {
+    await search.fill(query);
+    await expect(form.getByLabel("Artwork",{exact:true}).locator("option[value='16384']")).toHaveText("Icom IC-7300");
+  }
+  await search.fill("TS590SG");
+  await form.getByRole("button",{name:"Place on card"}).click();
+  await tap(page,500,340);
+  await reopen(page,info,"template-shared-equipment");
+  await form.getByRole("button",{name:"Open template in editor"}).click();
+  await expect(page.locator("#inventory")).toContainText("Kenwood TS-590SG");
+});

@@ -1,3 +1,4 @@
+import { matchesSymbol, searchTerms } from "./symbol-search.js";
 import {scriptureControls} from "./scripture.js";
 import {gradientFill} from "./fills.js";
 import { downloadBytes, formatBytes, loadBasemap, loadCore, needsBasemap } from "./core.js";
@@ -79,6 +80,7 @@ const state = {
   icon: 128,
   libraryItem: null,
   library: [],
+  libraryById: new Map(),
   cycle: null,
   draft: null,
   points: [],
@@ -690,7 +692,11 @@ function placeClick(p) {
     return;
   }
   if (state.tool === "icon") {
-    const item=state.library.find(entry=>entry.id===state.icon);
+    const item = state.libraryItem?.id === state.icon ? state.libraryItem : state.libraryById.get(state.icon);
+    if (item?.requires && userSymbolIds(state.doc).includes(item.id)) {
+      setStatus("This drawing already defines symbol " + item.id + ". Choose its version under This message.");
+      return;
+    }
     const required = item?.requires;
     const conflict = required && state.doc.chunks.find(c=>c.type==="H").ops.find(op=>
       op[0]==="REQLIB" && op[1]===required[0] && (op[2]!==required[1] || op[3]?.$hex!==required[2]));
@@ -915,6 +921,8 @@ function renderProps() {
   });
   host.append(name, input);
   const slice = sliceOf(id);
+  const uses = slice.filter(op => op[0] === "USE");
+  if (uses.length === 1) showReference(host, installedItem(uses[0][1]));
   const fields = [
     ["TRANSLATE", 1, "X"], ["TRANSLATE", 2, "Y"], ["ROTATE", 1, "Rotation (1/1024 turn)"],
     ["STROKE", 1, "Stroke"], ["FILL", 1, "Fill"], ["WIDTH", 1, "Width"],
@@ -1014,7 +1022,8 @@ function renderInventory() {
 }
 
 function symbolName(id) {
-  const entry = state.library.find(item => item.id === id);
+  const entry = state.libraryById.get(id);
+  if (entry?.equipment || entry?.requires?.[0] === 16) return installedItem(id)?.name || `#${id}`;
   if (entry) return entry.name;
   if (id < 128) return `symbol ${id}`;
   return `#${id}`;
@@ -1084,6 +1093,62 @@ const previewIcons = new IntersectionObserver(entries => {
   }
 });
 
+// Resolve with the requirements of the opened file, including an appearance wrapper.
+function installedItem(id) {
+  const requirements = state.doc?.chunks.filter(c => c.type === "H").flatMap(c => c.ops) || [];
+  const has = ([lib, version, hash]) => requirements.some(op =>
+    op[0] === "REQLIB" && op[1] === lib && op[2] === version && op[3]?.$hex === hash);
+  const privateIds = userSymbolIds(state.doc || {chunks:[]});
+  if (privateIds.includes(id)) return null;
+  const effect = effectParts(id);
+  if (effect && has([14,1,"9c41dffe"])) id = effect.source;
+  if (privateIds.includes(id)) return null;
+  const item = state.libraryById.get(id);
+  return item && (!item.requires || has(item.requires)) ? item : null;
+}
+
+function showReference(host, item) {
+  if (!item || (!item.equipment && item.requires?.[0] !== 16)) return;
+  const group = document.createElement("section");
+  group.className = "symbol-reference";
+  const title = document.createElement("strong");
+  title.textContent = item.name;
+  group.append(title);
+  if (item.description) {
+    const description = document.createElement("p");
+    description.textContent = item.description;
+    group.append(description);
+  }
+  for (const [label, value] of Object.entries(item.facts || {})) {
+    const row = document.createElement("div");
+    row.textContent = label + " · " + value;
+    group.append(row);
+  }
+  for (const [label, url] of Object.entries(item.links || {})) {
+    if (!/^https?:\/\//i.test(url)) continue;
+    const link = document.createElement("a");
+    link.textContent = label;
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    group.append(link);
+  }
+  for (const [key, label] of [["mate","Mates with"],["related","See also"]]) {
+    const target = state.libraryById.get(item[key]);
+    if (!target) continue;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label + " · " + target.name;
+    button.onclick = () => {
+      $("symbol-search").value = target.name;
+      renderLibraries();
+      $("symbol-search").focus();
+    };
+    group.append(button);
+  }
+  host.append(group);
+}
+
 let libraryKey;
 function renderLibraries() {
   const host = $("libraries");
@@ -1091,6 +1156,7 @@ function renderLibraries() {
   const q = $("symbol-search").value.trim().toLowerCase();
   const key = JSON.stringify([mine,q]);
   if (libraryKey === key) return;
+  $("library-reference").replaceChildren();
   libraryKey = key;
   const expanded = new Set([...host.querySelectorAll("details[open]")].map(el=>el.dataset.folder));
   previewIcons.disconnect();
@@ -1111,13 +1177,27 @@ function renderLibraries() {
     folders.set(path,details);
     return details;
   }
-  const terms = q.split(/\s+/);
+  const terms = searchTerms(q);
+  const deferred = new Map();
   for (const item of [...state.library, ...mine.map(id=>({name:"symbol "+id,folder:"This message",id}))]) {
-    const searchable = [item.name, item.code, item.folder, item.description].join(" ").toLowerCase();
-    if (!terms.every(term => searchable.includes(term))) continue;
+    if (!matchesSymbol(item, terms)) continue;
     const parent = folder(item.folder);
     let grid = parent.querySelector(":scope > .lib");
     if (!grid) { grid = document.createElement("div"); grid.className="lib"; parent.append(grid); }
+    if (!q && item.equipment && !parent.open) {
+      if (!deferred.has(parent)) {
+        const items = [];
+        deferred.set(parent,items);
+        parent.addEventListener("toggle", function populate() {
+          if (!parent.open) return;
+          parent.removeEventListener("toggle",populate);
+          for (const entry of items) addButton(grid,entry);
+        });
+      }
+      deferred.get(parent).push(item);
+    } else addButton(grid,item);
+  }
+  function addButton(grid,item) {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = item.name;
@@ -1127,6 +1207,8 @@ function renderLibraries() {
       state.component = null;
       state.points = []; state.draft = null; drawOverlay();
       state.libraryItem = item;
+      $("library-reference").replaceChildren();
+      showReference($("library-reference"), item);
       state.tool = item.hex ? "part" : "icon";
       if (item.id !== undefined) state.icon = item.id;
       markTool();
@@ -1712,13 +1794,17 @@ async function main() {
     $("image-cost").textContent=file ? file.size.toLocaleString()+" bytes of image data before drawing overhead. Choose Image, then tap the canvas." : "";
   };
   $("place-bitmap").onclick=()=>{state.tool="image"; state.draft=null; state.points=[]; markTool(); drawOverlay();};
+  const station = await fetch("station-library.json").then(r => r.json());
+  const legacy = new Set(station.filter(item => item.legacy).map(item => item.id));
   state.library = [
     ...LIB2.map(([id,name])=>({id,name,folder:"Drawing symbols/Station and field"})),
     ...LIB5.map(([id,name])=>({id,name,folder:"Drawing symbols/Circuit symbols"})),
-    ...await fetch("library.json").then(r=>r.json()),
+    ...(await fetch("library.json").then(r=>r.json())).filter(item => !legacy.has(item.id)),
+    ...station,
     ...await fetch("flags.json").then(r=>r.json()),
     ...(await fetch("state-flags.json").then(r=>r.json())).sort((a,b) => a.name.localeCompare(b.name)),
   ];
+  state.libraryById = new Map(state.library.filter(item => Number.isInteger(item.id)).map(item => [item.id,item]));
   maker = cardMaker(state.api,state.library,{
     pin:pinSymbolLibrary,blank:newDrawing,unlock:openBytes,
     show(bytes, name, newFile) {

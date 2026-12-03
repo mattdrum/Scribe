@@ -23,6 +23,7 @@ only the first 2). They detect a mismatch. They are not an authentication code.
 | 13 | flags | 1 | scoped symbol ids 20000-20708 | no | `44a29b42` |
 | 14 | symbol-effects | 1 | scoped parametric symbol ids | no | `9c41dffe` |
 | 15 | us-state-flags | 1 | scoped symbol ids 20710-20760 | no | `6f9449b1` |
+| 16 | station | 1 | scoped station symbols and equipment dictionary IDs | no | `6db123db` |
 
 Library 6 (STX1) is core grammar, not a member of set 1. Set 1 therefore names
 nine libraries: 1, 2, 3, 4, 5, 7, 8, 9 and 10.
@@ -718,3 +719,75 @@ Index `k` in a text value (`k > 0`) selects entry `k - 1`.
 | 20760 | US-OR-reverse | Oregon state flag (reverse) |
 
 Library 14 gradient symbol IDs are defined in §31 of the specification.
+
+## Station symbols and project parts (library 16)
+
+Equipment IDs and the three existing radio front panels are specified in §31. The following short IDs are individually assigned.
+
+| ID | Symbol |
+| ---: | --- |
+| 653 | Transceivers |
+| 654 | Computers |
+| 655 | Antennas |
+| 656 | Towers |
+| 657 | Rotators |
+| 658 | Software |
+| 659 | Amplifiers |
+| 660 | Tuners |
+| 661 | Feedlines |
+| 662 | Power supplies |
+| 663 | Interfaces |
+| 664 | Accessories |
+| 665 | Operating modes |
+| 670 | Double-line frame |
+| 671 | Clipped-corner frame |
+| 672 | Ticket frame |
+| 673 | Folded ribbon |
+| 674 | Pennant |
+| 675 | Diamond divider |
+| 676 | Morse 73 divider |
+| 677 | Summit badge |
+| 678 | Compass rose |
+| 679 | Callsign nameplate |
+| 680 | Signal meter |
+| 681 | Locator grid inset |
+| 682 | Yagi silhouette |
+| 683 | Vertical ground plane |
+| 684 | Loop silhouette |
+| 685 | Laurel sprig |
+| 686 | Postmark rings |
+| 687 | Signal bars |
+| 688 | Field activation shield |
+| 690 | IC-7300 rear panel |
+| 691 | FT-891 rear panel |
+| 700 | PL-259 plug |
+| 701 | SO-239 socket |
+| 702 | BNC plug |
+| 703 | BNC jack |
+| 704 | SMA plug |
+| 705 | SMA jack |
+| 706 | Type N plug |
+| 707 | Type N jack |
+| 708 | TNC plug |
+| 709 | TNC jack |
+| 712 | NE555P |
+| 713 | LM358P |
+| 714 | Raspberry Pi Pico board |
+| 715 | Pico printed enclosure |
+| 716 | Pi 5 snap-fit enclosure |
+| 717 | NE555P timer schematic |
+| 718 | LM358P amplifier section |
+| 719 | Handheld transceiver |
+| 720 | Mobile transceiver |
+| 721 | SDR module |
+| 722 | Single-board computer |
+| 723 | Hand microphone |
+| 724 | 1N4148 |
+| 725 | 1N4007 |
+| 726 | L7805CV |
+| 727 | USB Type-A plug |
+| 728 | USB Type-A receptacle |
+| 729 | USB Type-C plug |
+| 730 | USB Type-C receptacle |
+| 731 | 5.5 × 2.1 mm DC barrel plug |
+| 732 | 5.5 × 2.1 mm DC barrel receptacle |

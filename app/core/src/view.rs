@@ -194,6 +194,7 @@ const MAX_CALL_DEPTH: u32 = 32;
 pub(crate) struct Interp {
     pub(crate) st: St,
     flags_installed: bool,
+    station_installed: bool,
     state_flags_installed: bool,
     effects_installed: bool,
     effects: Vec<EffectMark>,
@@ -265,6 +266,7 @@ impl Interp {
         Self {
             st: St::fresh(),
             flags_installed: false,
+            station_installed: false,
             state_flags_installed: false,
             effects_installed:false, effects:Vec::new(),
             slots,
@@ -362,6 +364,7 @@ impl Interp {
         sub.slots.clone_from(&self.slots);
         sub.syms.clone_from(&self.syms);
         sub.flags_installed = self.flags_installed;
+        sub.station_installed = self.station_installed;
         sub.state_flags_installed = self.state_flags_installed;
         sub.w = tw;
         sub.h = th;
@@ -932,7 +935,9 @@ impl Interp {
                     let sid = nu(&a[1]);
                     let p = npt(&a[2]);
                     let sc = nf(&a[3]);
-                    if let Some(body) = self.syms.get(&sid).cloned() {
+                    if let Some(body) = self.syms.get(&sid).cloned().or_else(|| {
+                        if self.station_installed { crate::station::symbol(sid) } else { None }
+                    }) {
                         let saved = self.st.clone();
                         self.st.m = mul(self.st.m, [sc / 16.0, 0.0, 0.0, sc / 16.0, p.0, p.1]);
                         self.exec(&body);
@@ -2240,6 +2245,8 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     // Unpinned high IDs keep their private meaning in existing drawings.
     it.flags_installed = chunks.iter().filter(|c|c["type"]=="H")
         .any(|c|c["ops"].as_array().is_some_and(|ops|ops.contains(&crate::flags::pin())));
+    it.station_installed = chunks.iter().filter(|c| c["type"] == "H")
+        .any(|c| c["ops"].as_array().is_some_and(|ops| ops.contains(&crate::station::pin())));
     it.state_flags_installed = chunks.iter().filter(|c| c["type"] == "H")
         .any(|c| c["ops"].as_array().is_some_and(|ops| ops.contains(&crate::flags::state_pin())));
     it.effects_installed=chunks.iter().filter(|c|c["type"]=="H").any(|c|c["ops"].as_array().is_some_and(|ops|ops.contains(&crate::flags::effect_pin())));

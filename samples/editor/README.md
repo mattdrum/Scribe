@@ -31,3 +31,6 @@ Each file below was drawn in the browser, downloaded with Save and reopened thro
 | [Signal report](signal-report-card.sbrd) | Signal strength, mode and reception notes. | 117 |
 | [Canadian CQ card](canada-cq.sbrd) | A shared flag background with a left-to-right opacity gradient. | 134 |
 | [Radio front panels](shared-radio-symbols.sbrd) | Icom IC-7300, Yaesu FT-891 and Baofeng UV-5R, alongside a star and GitHub mark. | 97 |
+| [Portable station diagram](station-chain.sbrd) | An Astron supply powers an IC-705 feeding a dipole. Select a symbol to see the equipment entry. | 412 |
+| [Summit QSO card](summit-qso.sbrd) | A contact card with a shared mountain badge, laurel and divider. | 279 |
+| [Pico project parts](pico-parts.sbrd) | Select a board, printed case or PL-259 for its fit, model files or mating connector. | 308 |

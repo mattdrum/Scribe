@@ -387,3 +387,7 @@ body.app.template-mode main.app-shell { grid-template-columns: minmax(250px,330p
 .record-row { display:flex; align-items:center; flex-wrap:wrap; gap:.3rem; margin:.4rem 0; overflow-wrap:anywhere; }
 #record-list a { max-width:100%; }
 #record-status:empty { display:none; }
+
+.symbol-reference { margin: .5rem 0; padding: .55rem; border-left: 2px solid var(--muted); overflow-wrap: anywhere; }
+.symbol-reference p { margin: .35rem 0; }
+.symbol-reference a, .symbol-reference button { display: block; margin-top: .35rem; }

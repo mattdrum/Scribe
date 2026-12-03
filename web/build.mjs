@@ -1,6 +1,8 @@
 // Build the static preview into web/dist and, with --parity, compare WASM
 // rasters with the native renderer.
 
+import { brotliDecompressSync } from "node:zlib";
+import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -60,9 +62,15 @@ for (const name of readdirSync(join(dist, "pkg"))) {
   if (name.endsWith(".d.ts") || name === "package.json") rmSync(join(dist, "pkg", name));
 }
 
-for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "basemap.json", "site.css", "app.js", "model.js", "audio.js", "animation.js", "core.js", "receiver.js", "rx-worker.js", "rx-worklet.js", "maps.js", "library.json", "flags.json", "state-flags.json", "card-maker.js", "card-records.js", "fills.js", "scripture.js"]) {
+for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "basemap.json", "site.css", "app.js", "symbol-search.js", "model.js", "audio.js", "animation.js", "core.js", "receiver.js", "rx-worker.js", "rx-worklet.js", "maps.js", "library.json", "flags.json", "state-flags.json", "card-maker.js", "card-records.js", "fills.js", "scripture.js"]) {
   copyFileSync(join(web, name), join(dist, name));
 }
+
+const station = brotliDecompressSync(readFileSync(join(root,"scribe/lib/station-v1.json.br")));
+const stationHash = createHash("sha256").update(station).digest("hex").slice(0,8);
+const stationCatalog = Object.entries(JSON.parse(station).catalog).map(([id, item]) =>
+  ({...item, id: Number(id), requires: item.legacy ? [12,1,"c98690d3"] : [16,1,stationHash]}));
+writeFileSync(join(dist,"station-library.json"),JSON.stringify(stationCatalog));
 
 copyFileSync(join(root,"scribe/lib/link-prefixes-v1.json"),join(dist,"link-prefixes-v1.json"));
 copyFileSync(join(root,"scribe/lib/flags-LICENSE.txt"),join(dist,"flags-LICENSE.txt"));
@@ -107,7 +115,7 @@ if (parity) {
   const bin = join(web, "scribe-wasm", "target", "release", "dump_rgba");
   const scratch = join(web, "scribe-wasm", "target", "parity");
   mkdirSync(scratch, { recursive: true });
-  for (const id of ["qsl", "diagram", "ics213", "qrp", "shared-radio-symbols-example", "received-example", "canada-cq-example"]) {
+  for (const id of ["qsl", "diagram", "ics213", "qrp", "shared-radio-symbols-example", "received-example", "canada-cq-example", "station-chain", "summit-qso", "pico-parts"]) {
     const sbrd = join(dist, "samples", `${id}.sbrd`);
     const native = join(scratch, `${id}.native.rgba`);
     const wasmf = join(scratch, `${id}.wasm.rgba`);

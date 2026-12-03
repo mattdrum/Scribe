@@ -21,6 +21,7 @@ Assignments live here until a separate registry exists. Local and experimental r
 | 13 | flags (scoped IDs 20000–20708) | 1 | pin with REQLIB |
 | 14 | symbol-effects (scoped parametric IDs) | 1 | pin with REQLIB |
 | 15 | U.S. state flags (scoped IDs 20710–20760) | 1 | pin with REQLIB |
+| 16 | station artwork, equipment and project parts | 1 | pin with REQLIB |
 
 ## Capability bits
 

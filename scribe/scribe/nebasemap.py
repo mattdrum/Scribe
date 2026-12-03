@@ -105,12 +105,20 @@ def draw(it, st, mv):
            min(lo0, lo1) * 1e5 - 5e4, max(lo0, lo1) * 1e5 + 5e4)
     for kind, feats in layers:
         if kind == 7:
+            # Dots use an explicit colour. geomark would follow the current stroke, which is
+            # not the same in a filled card and a by-reference expansion of that card.
             if span > 8:
                 continue
+            from .render import ellipse_segs, tf_segs
             for lat, lon, name in feats:
                 if not (box[0] <= lat <= box[1] and box[2] <= lon <= box[3]):
                     continue
-                it.geomark(st, lat, lon, 0, name if span < 4 else "")
+                x, y = it.proj(st["map"], lat / 1e5, lon / 1e5)
+                it.be.clips = st["clips"]
+                it.be.draw(tf_segs(st["m"], ellipse_segs(x, y, 2.2, 2.2)),
+                           ("solid", (40, 40, 40, 255)), None, 0, st, False)
+                if span < 4 and name:
+                    it.text(st, x + 5, y + st.get("tsize", 9) / 2 - 1, name, talign=0)
             continue
         closed, fill, stroke, width = STYLE[kind]
         paint = (("solid", fill) if fill else None, ("solid", stroke) if stroke else None)

@@ -116,12 +116,22 @@ pub fn draw(it: &mut Interp) {
             if span > 8.0 {
                 continue;
             }
+            it.slots_color(249, (40, 40, 40, 255));
             for pl in &layer.places {
                 if pl.lat < la0 || pl.lat > la1 || pl.lon < lo0 || pl.lon > lo1 {
                     continue;
                 }
-                let label = if span < 4.0 { pl.name.as_str() } else { "" };
-                it.geomark(pl.lat as f64, pl.lon as f64, 0, label);
+                let p = it.project(&mv, pl.lat as f64 / 1e5, pl.lon as f64 / 1e5);
+                let saved_f = it.st.fill;
+                let saved_s = it.st.stroke;
+                it.st.fill = 250;
+                it.st.stroke = 0;
+                it.shape(crate::geom::ellipse_segs(p.0, p.1, 2.2, 2.2), true, false, false, false);
+                it.st.fill = saved_f;
+                it.st.stroke = saved_s;
+                if span < 4.0 && !pl.name.is_empty() {
+                    it.text_at(p.0 + 5.0, p.1 + it.st.tsize / 2.0 - 1.0, &pl.name, Some(0), 1.0);
+                }
             }
             continue;
         }

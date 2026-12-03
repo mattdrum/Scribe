@@ -75,8 +75,12 @@ function point(ev, snap = true) {
   return snap ? snapPoint(position) : position;
 }
 
+function historyEntry(doc = clone(state.doc)) {
+  return { doc, hidden: new Set(state.hidden), nudges: new Map(state.nudges) };
+}
+
 function snapshot() {
-  state.undo.push(clone(state.doc));
+  state.undo.push(historyEntry());
   if (state.undo.length > 80) state.undo.shift();
   state.redo = [];
   state.dirty = true;
@@ -459,7 +463,7 @@ function onUp(ev) {
   if (state.drag) {
     if (state.drag.kind === "move" && !state.drag.moved) { state.drag = null; return; }
     if (state.drag.kind !== "move" || !state.viewOnly) {
-      state.undo.push(state.drag.before);
+      state.undo.push(historyEntry(state.drag.before));
       if (state.undo.length > 80) state.undo.shift();
       state.redo = [];
       state.dirty = state.drag.kind === "move" ? !state.viewOnly : true;
@@ -791,7 +795,7 @@ function renderRepeat() {
   button.textContent = "Make it a symbol";
   button.addEventListener("click", () => {
     snapshot();
-    const id = convertRepeats(state.doc, key);
+    const id = editSymbols(() => convertRepeats(state.doc, key));
     refresh(id ? `Edited. Symbol ${id} replaces the copies.` : "Could not make a symbol.");
   });
   box.append(text, button);
@@ -880,8 +884,8 @@ function buildTools() {
 
 function undo() {
   if (!state.undo.length) return;
-  state.redo.push(clone(state.doc));
-  state.doc = state.undo.pop();
+  state.redo.push(historyEntry());
+  Object.assign(state, state.undo.pop());
   state.dirty = true;
   state.selected = [];
   refresh("Undone.");
@@ -889,8 +893,8 @@ function undo() {
 
 function redo() {
   if (!state.redo.length) return;
-  state.undo.push(clone(state.doc));
-  state.doc = state.redo.pop();
+  state.undo.push(historyEntry());
+  Object.assign(state, state.redo.pop());
   state.dirty = true;
   state.selected = [];
   refresh("Redone.");
@@ -927,11 +931,33 @@ function doUngroup() {
   refresh("Edited.");
 }
 
+// A new S chunk shifts drawing paths, and replacing a drawing changes its op
+// count. Reconnect editor state to the surviving operations after either edit.
+function editSymbols(edit) {
+  const oldIds = new Set([...state.hidden, ...state.nudges.keys(), ...state.selected, ...Object.keys(state.doc.names || {})]);
+  const oldOps = new Map([...oldIds].map(id => [id, resolve(state.doc, id)?.op]));
+  const result = edit();
+  if (!result || !oldIds.size) return result;
+  const paths = new Map();
+  function visit(node) {
+    if (node.op) paths.set(node.op, node.id);
+    for (const child of node.children || []) visit(child);
+  }
+  for (const root of buildTree(state.doc)) visit(root);
+  const path = id => paths.get(oldOps.get(id));
+  state.selected = state.selected.map(path).filter(Boolean);
+  state.hidden = new Set([...state.hidden].map(path).filter(Boolean));
+  const remap = entries => entries.filter(([id]) => path(id)).map(([id, value]) => [path(id), value]);
+  state.nudges = new Map(remap([...state.nudges]));
+  if (state.doc.names) state.doc.names = Object.fromEntries(remap(Object.entries(state.doc.names)));
+  return result;
+}
+
 function doSymbol() {
   if (!state.selected.length) return;
   if (nextUserId(state.doc) == null) { setStatus("All 127 user symbol ids are in use."); return; }
   snapshot();
-  const made = makeSymbol(state.doc, state.selected);
+  const made = editSymbols(() => makeSymbol(state.doc, state.selected));
   state.selected = made ? [made.node] : [];
   renderLibraries();
   refresh(made ? `Edited. Saved as symbol ${made.id}.` : "Select a drawing first.");

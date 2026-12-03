@@ -145,6 +145,8 @@ pub const ATTRIBUTION_CLASS: &str = "scribe-attribution";
 /// Render options. The default is what the apps use.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct RenderOpts {
+    /// Draw the installed reference map and report tile placements for the app UI.
+    pub local_maps: bool,
     /// Paint the basemap and tile credit plates into the picture. Default false: credits are listed
     /// on the app's About screen instead, and returned in `Rendered::credits` either way.
     pub attributions: bool,
@@ -206,6 +208,8 @@ pub(crate) struct Interp {
     templates: HashMap<u64, Value>,
     layer_flags: HashMap<u64, u64>,
     pub(crate) labels: Vec<(f64, f64, f64, f64)>,
+    pub(crate) reference_cities: Vec<(String, Pt)>,
+    reference_text: Vec<([f64; 4], std::ops::Range<usize>)>,
     pub(crate) datasets: HashMap<u64, Value>,
     pub(crate) orbits: HashMap<u64, Value>,
     pub(crate) tile_plans: Vec<Value>,
@@ -218,6 +222,7 @@ pub(crate) struct Interp {
     pub(crate) d3: Option<((f64, f64, f64), f64, f64, f64)>,
     pub(crate) bg: (u8, u8, u8),
     steps: u64,
+    pub(crate) local_maps: bool,
     view_yaw: f64,
     view_pitch: f64,
     view_dist_mul: f64,
@@ -272,7 +277,7 @@ impl Interp {
             page: 0,
             templates: HashMap::new(),
             layer_flags: HashMap::new(),
-            labels: vec![],
+            reference_cities: vec![], reference_text: vec![], labels: vec![],
             datasets: HashMap::new(),
             orbits: HashMap::new(),
             tile_plans: vec![],
@@ -285,6 +290,7 @@ impl Interp {
             d3: None,
             bg: (255, 255, 255),
             steps: 0,
+            local_maps: false,
             view_yaw: 0.0,
             view_pitch: 0.0,
             view_dist_mul: 0.0,
@@ -538,7 +544,7 @@ impl Interp {
             return;
         }
         if !self.st.mapopt.collide {
-            self.text_at(px, py, text, Some(0), 1.0);
+            self.sender_map_text(px, py, text);
             return;
         }
         let size = self.st.tsize.max(6.0);
@@ -583,6 +589,47 @@ impl Interp {
         }
     }
 
+    pub(crate) fn reference_text_start(&self) -> usize {
+        self.cmds.len()
+    }
+
+    fn text_bounds(&self, (x, y, w, h): (f64, f64, f64, f64)) -> [f64; 4] {
+        let points = [Pt(x,y), Pt(x+w,y), Pt(x,y+h), Pt(x+w,y+h)].map(|p| apply(self.st.m, p));
+        points.iter().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY],
+            |b,p| [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)])
+    }
+
+    pub(crate) fn remember_reference_text(&mut self, first: usize, rect: (f64, f64, f64, f64)) {
+        self.reference_text.push((self.text_bounds(rect), first..self.cmds.len()));
+    }
+
+    fn sender_map_text(&mut self, x: f64, y: f64, text: &str) {
+        if !self.reference_text.is_empty() && self.reference_work(self.reference_text.len()) {
+            let size = self.st.tsize;
+            let width = hershey::place(self.st.font.min(19), text, 0., 0., size, 0).1;
+            let bounds = self.text_bounds((x-2., y-size-2., width+4., size+5.));
+            for (r, cmds) in &self.reference_text {
+                if r[0] < bounds[2] && r[2] > bounds[0] && r[1] < bounds[3] && r[3] > bounds[1] {
+                    for index in cmds.clone() { self.cmds[index].segs.clear(); }
+                }
+            }
+        }
+        self.text_at(x, y, text, Some(0), 1.0);
+    }
+
+    pub(crate) fn reference_work(&mut self, units: usize) -> bool {
+        self.steps = self.steps.saturating_add(units as u64);
+        if self.steps > MAX_STEPS {
+            self.note_once("this picture is larger than the viewer's safety limit; the rest is not drawn");
+            return false;
+        }
+        !self.over_budget()
+    }
+
+    pub(crate) fn reference_overlap(&mut self, rect: (f64, f64, f64, f64)) -> bool {
+        !self.reference_work(self.labels.len()) || self.label_overlap(rect) > 0.0
+    }
+
     fn label_overlap(&self, rect: (f64, f64, f64, f64)) -> f64 {
         let (x, y, w, h) = rect;
         self.labels.iter().map(|(ax, ay, aw, ah)| {
@@ -602,7 +649,7 @@ impl Interp {
             self.st.width = saved_w;
             self.st.stroke = saved_s;
         }
-        self.text_at(lx, ly, text, Some(0), 1.0);
+        self.sender_map_text(lx, ly, text);
         self.reserve_map_box(lx, ly - th, tw, th);
     }
 
@@ -1494,6 +1541,8 @@ impl Interp {
         };
         let basemap = nu(&a[9]);
         self.labels.clear();
+        self.reference_cities.clear();
+        self.reference_text.clear();
         self.st.map = Some(mv.clone());
         self.st.map_outer = self.st.clips.clone();
         let frame = if mv.proj == 2 {
@@ -1504,17 +1553,39 @@ impl Interp {
         let clip = (tf_segs(self.st.m, &frame), false);
         self.st.clips.push(clip);
         let bm = basemap & 15;
-        if bm == 2 || (mv.proj == 2 && bm == 0) {
+        let valid_extent = match mv.proj {
+            0 | 1 => mv.la0 != mv.la1 && mv.lo0 != mv.lo1,
+            2 => mv.la1 > 0.,
+            _ => false,
+        };
+        let interactive = self.local_maps && !self.st.hidden && mv.w > 0. && mv.h > 0. && valid_extent;
+        let saved = interactive.then(|| (self.mark.clone(), self.st.clone(), self.slots.clone()));
+        if interactive {
+            self.mark = Some(format!("map-base-{}", self.tile_plans.len()));
+        }
+        if interactive || bm == 2 || (mv.proj == 2 && bm == 0) {
             let saved_f = self.st.fill;
             let saved_s = self.st.stroke;
-            self.slots.insert(248, Slot::C(if bm == 2 { 214 } else { 246 }, if bm == 2 { 232 } else { 244 }, if bm == 2 { 246 } else { 236 }, 255));
+            self.slots.insert(248, Slot::C(if interactive || bm == 2 { 214 } else { 246 }, if interactive || bm == 2 { 232 } else { 244 }, if interactive || bm == 2 { 246 } else { 236 }, 255));
             self.st.fill = 249;
             self.st.stroke = 0;
             self.shape(frame.clone(), true, false, false, false);
             self.st.fill = saved_f;
             self.st.stroke = saved_s;
         }
-        if bm == 2 {
+        if let Some((mark, state, slots)) = saved {
+            crate::nebase::draw(self);
+            let bbox = [mv.lo0.min(mv.lo1), mv.la0.min(mv.la1), mv.lo0.max(mv.lo1), mv.la0.max(mv.la1)];
+            self.mark = Some(format!("map-guides-{}", self.tile_plans.len()));
+            crate::map_context::draw(self, &mv, bbox);
+            let mut plan = crate::tiles::plan(&mv, "usgs-topo");
+            plan["matrix"] = json!(self.st.m);
+            self.tile_plans.push(plan);
+            self.mark = mark;
+            self.st = state;
+            self.slots = slots;
+            self.labels.clear();
+        } else if bm == 2 {
             crate::nebase::draw(self);
         } else if bm == 1 {
             // The receiver chooses the source. Tests and an offline shell keep the labelled
@@ -1969,6 +2040,7 @@ fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<C
     }
     let mut cid = 0u32;
     for c in cmds {
+        if c.segs.is_empty() { continue; }
         let mut clip_attr = String::new();
         if !c.clips.is_empty() {
             // one clip path per stacked clip, nested via clip-path
@@ -2171,6 +2243,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     let mut it = Interp::new(t_sec);
     it.scene.camera.0 += opts.yaw_add;
     it.scene.camera.1 += opts.pitch_add;
+    it.local_maps = opts.local_maps;
     it.view_yaw = opts.yaw_add;
     it.view_pitch = opts.pitch_add;
     it.view_dist_mul = opts.distance_mul;

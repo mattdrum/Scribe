@@ -1,6 +1,7 @@
 // Build the static preview into web/dist and, with --parity, compare WASM
 // rasters with the native renderer.
 
+import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -12,6 +13,12 @@ const dist = join(web, "dist");
 const manifest = join(web, "scribe-wasm", "Cargo.toml");
 const parity = process.argv.includes("--parity");
 const skipTest = process.argv.includes("--skip-test");
+
+const pinned = JSON.parse(readFileSync(join(web, "basemap.json")));
+const land = readFileSync(join(root, "scribe/lib/ne_basemap.neb"));
+if (land.length !== pinned.bytes || createHash("sha256").update(land).digest("hex") !== pinned.sha256) {
+  throw Error("Bundled Natural Earth basemap does not match web/basemap.json");
+}
 
 function run(cmd, args) {
   const result = spawnSync(cmd, args, { stdio: "inherit", cwd: root });
@@ -61,6 +68,8 @@ for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html",
   copyFileSync(join(web, name), join(dist, name));
 }
 
+copyFileSync(join(root, "app/web/basemap.js"), join(dist, "basemap.js"));
+
 const catalog = JSON.parse(readFileSync(join(web, "samples.json"), "utf8"));
 const published = catalog.map((item) => {
   const src = join(root, item.path);
@@ -76,6 +85,16 @@ const published = catalog.map((item) => {
   };
 });
 writeFileSync(join(dist, "samples", "catalog.json"), JSON.stringify(published, null, 2));
+
+// Precache only shipped assets. Optional detail tiles are managed separately.
+const files = readdirSync(dist, { recursive: true }).filter(name =>
+  name !== "sw.js" && name !== "size.json" && statSync(join(dist, name)).isFile()).sort();
+const digest = createHash("sha256");
+for (const name of files) digest.update(name).update(readFileSync(join(dist, name)));
+const sw = readFileSync(join(web, "sw.js"), "utf8")
+  .replace("__SCRIBE_EDITOR_ASSETS__", JSON.stringify(["./", ...files.map(name => "./" + name)]))
+  .replace("__SCRIBE_EDITOR_DIGEST__", digest.digest("hex").slice(0, 16));
+writeFileSync(join(dist, "sw.js"), sw);
 
 const raw = statSync(bg).size;
 const gzip = spawnSync("gzip", ["-c", bg], { maxBuffer: 32 * 1024 * 1024 });

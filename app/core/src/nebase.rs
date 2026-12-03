@@ -7,6 +7,7 @@ use std::sync::OnceLock;
 
 struct Feat {
     pts: Vec<(i32, i32)>,
+    bounds: [i32; 4],
 }
 struct Place {
     lat: i32,
@@ -30,7 +31,6 @@ fn pack() -> &'static Vec<Scale> {
 }
 
 /// A pack installed at runtime. When set, it is drawn instead of the compiled-in pack.
-/// The browser preview leaves `bundled-basemap` off and installs the bytes after a fetch.
 static LOADED: std::sync::Mutex<Option<Vec<Scale>>> = std::sync::Mutex::new(None);
 
 /// Hard cap for a pack fetched at runtime. The published file is about 3.8 MB.
@@ -154,7 +154,11 @@ fn parse(b: &[u8]) -> Result<Vec<Scale>, String> {
                     for _ in 0..n {
                         pts.push((c.i32()?, c.i32()?));
                     }
-                    lines.push(Feat { pts });
+                    let mut bounds = [i32::MAX, i32::MIN, i32::MAX, i32::MIN];
+                    for &(lat, lon) in &pts {
+                        bounds = [bounds[0].min(lat), bounds[1].max(lat), bounds[2].min(lon), bounds[3].max(lon)];
+                    }
+                    lines.push(Feat { pts, bounds });
                 }
             }
             layers.push(Layer { kind, lines, places });
@@ -162,23 +166,6 @@ fn parse(b: &[u8]) -> Result<Vec<Scale>, String> {
         scales.push(Scale { span, layers });
     }
     Ok(scales)
-}
-
-fn hits(pts: &[(i32, i32)], la0: i32, la1: i32, lo0: i32, lo1: i32) -> bool {
-    let mut min_la = i32::MAX;
-    let mut max_la = i32::MIN;
-    let mut min_lo = i32::MAX;
-    let mut max_lo = i32::MIN;
-    for &(la, lo) in pts {
-        min_la = min_la.min(la);
-        max_la = max_la.max(la);
-        min_lo = min_lo.min(lo);
-        max_lo = max_lo.max(lo);
-        if la >= la0 && la <= la1 && lo >= lo0 && lo <= lo1 {
-            return true;
-        }
-    }
-    !(max_la < la0 || min_la > la1 || max_lo < lo0 || min_lo > lo1)
 }
 
 pub fn draw(it: &mut Interp) {
@@ -205,21 +192,40 @@ fn paint(it: &mut Interp, scales: &[Scale]) {
         (mv.la0 - mv.la1).abs().max((mv.lo0 - mv.lo1).abs())
     };
     let scale = scales.iter().find(|s| span <= s.span as f64).unwrap_or(scales.last().unwrap());
-    let la0 = ((mv.la0.min(mv.la1) - 0.5) * 1e5) as i32;
-    let la1 = ((mv.la0.max(mv.la1) + 0.5) * 1e5) as i32;
-    let lo0 = ((mv.lo0.min(mv.lo1) - 0.5) * 1e5) as i32;
-    let lo1 = ((mv.lo0.max(mv.lo1) + 0.5) * 1e5) as i32;
+    // An azimuthal map encodes a center and an angular radius, not opposite corners.
+    let (south, north, west, east) = if it.local_maps && mv.proj == 2 {
+        (mv.la0 - mv.la1, mv.la0 + mv.la1, -180., 180.)
+    } else {
+        (mv.la0.min(mv.la1), mv.la0.max(mv.la1), mv.lo0.min(mv.lo1), mv.lo0.max(mv.lo1))
+    };
+    let la0 = ((south - 0.5) * 1e5) as i32;
+    let la1 = ((north + 0.5) * 1e5) as i32;
+    let lo0 = ((west - 0.5) * 1e5) as i32;
+    let lo1 = ((east + 0.5) * 1e5) as i32;
     for layer in &scale.layers {
+        if it.local_maps && !it.reference_work(layer.lines.len() + layer.places.len()) { return; }
         if layer.kind == 7 {
-            if span > 8.0 {
+            if !it.local_maps && span > 8.0 {
                 continue;
             }
             it.slots_color(249, (40, 40, 40, 255));
             for pl in &layer.places {
+                if it.local_maps && it.labels.len() >= 18 { break; }
                 if pl.lat < la0 || pl.lat > la1 || pl.lon < lo0 || pl.lon > lo1 {
                     continue;
                 }
                 let p = it.project(&mv, pl.lat as f64 / 1e5, pl.lon as f64 / 1e5);
+                if it.local_maps {
+                    let size = 9.0;
+                    let width = crate::hershey::place(0, &pl.name, 0., 0., size, 0).1;
+                    let rect = (p.0 + 3., p.1 - size, width + 4., size + 4.);
+                    if it.labels.len() >= 18 || rect.0 < mv.x || rect.1 < mv.y ||
+                        rect.0 + rect.2 > mv.x + mv.w || rect.1 + rect.3 > mv.y + mv.h ||
+                        it.reference_overlap(rect) { continue; }
+                    it.st.tsize = size;
+                    it.st.tcolor = 250;
+                    it.reserve_map_box(rect.0, rect.1, rect.2, rect.3);
+                }
                 let saved_f = it.st.fill;
                 let saved_s = it.st.stroke;
                 it.st.fill = 250;
@@ -227,8 +233,17 @@ fn paint(it: &mut Interp, scales: &[Scale]) {
                 it.shape(crate::geom::ellipse_segs(p.0, p.1, 2.2, 2.2), true, false, false, false);
                 it.st.fill = saved_f;
                 it.st.stroke = saved_s;
-                if span < 4.0 && !pl.name.is_empty() {
-                    it.text_at(p.0 + 5.0, p.1 + it.st.tsize / 2.0 - 1.0, &pl.name, Some(0), 1.0);
+                if (it.local_maps || span < 4.0) && !pl.name.is_empty() {
+                    let start = it.reference_text_start();
+                    let x = p.0 + 5.;
+                    let y = p.1 + it.st.tsize / 2. - 1.;
+                    it.text_at(x, y, &pl.name, Some(0), 1.0);
+                    if it.local_maps {
+                        let size = it.st.tsize;
+                        let width = crate::hershey::place(it.st.font.min(19), &pl.name, 0., 0., size, 0).1;
+                        it.remember_reference_text(start, (x-2., y-size-2., width+4., size+5.));
+                        it.reference_cities.push((pl.name.clone(), p));
+                    }
                 }
             }
             continue;
@@ -276,9 +291,11 @@ fn paint(it: &mut Interp, scales: &[Scale]) {
             _ => 0.6,
         };
         for feat in &layer.lines {
-            if !hits(&feat.pts, la0, la1, lo0, lo1) {
+            let [south, north, west, east] = feat.bounds;
+            if north < la0 || south > la1 || east < lo0 || west > lo1 {
                 continue;
             }
+            if it.local_maps && !it.reference_work(feat.pts.len()) { return; }
             let dp: Vec<Pt> = feat.pts.iter().map(|&(la, lo)| it.project(&mv, la as f64 / 1e5, lo as f64 / 1e5)).collect();
             if dp.len() < 2 {
                 continue;

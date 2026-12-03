@@ -1,6 +1,6 @@
 # SCRIBE alpha preview
 
-One page is the viewer and the editor. No server. The Rust core in `app/core` is compiled to WebAssembly by `scribe-wasm/`, with the 3.8 MB Natural Earth pack left out of the binary. The viewer fetches that pack only when a file uses basemap 2.
+One page is the viewer and the editor. No server. The Rust core in `app/core` is compiled to WebAssembly by `scribe-wasm/`, with the pinned Natural Earth pack and U.S. Census state, county, and place data included. After installation the labeled basemap works offline on the first map you open. Online, the apps add USGS topo tiles by default. Choose **Save this area’s detail offline** to store the current USGS tiles, or **Built-in map only** to use the bundled vectors. These display choices live on the device.
 
 ```
 rustup target add wasm32-unknown-unknown

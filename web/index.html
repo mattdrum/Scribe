@@ -37,7 +37,7 @@
       <section class="panel">
         <h2>Samples</h2>
         <div class="samples" id="samples"></div>
-        <p class="note">Drop a .sbrd file on the picture. Natural Earth land loads only for basemap 2. Tile imagery stays on the receiver.</p>
+        <p class="note">Drop a .sbrd file on the picture. Maps include offline boundaries and place names. With a connection, local and regional maps load online detail.</p>
       </section>
       <section class="panel">
         <h2>Draw</h2>
@@ -87,6 +87,17 @@
         <div id="popover" hidden></div>
       </div>
       <div class="meta panel">
+        <div id="map-detail" hidden>
+          <label>Basemap <select id="basemap">
+            <option value="usgs-topo">USGS Topo (online first)</option>
+            <option value="usgs-imagery">USGS orthoimagery</option>
+            <option value="osm">OpenStreetMap</option>
+            <option value="opentopomap">OpenTopoMap</option>
+            <option value="bundled">Built-in map only</option>
+          </select></label>
+          <button id="save-map-area" type="button">Save this area’s detail offline</button>
+          <span id="map-detail-status" role="status"></span>
+        </div>
         <p id="name">—</p>
         <label for="filename">Drawing filename</label>
         <input id="filename" type="text" placeholder="message" maxlength="100">

@@ -15,7 +15,7 @@ path = "src/bin/dump_rgba.rs"
 
 [dependencies]
 gif = "=0.13.3"
-scribe_core = { path = "../../app/core", default-features = false }
+scribe_core = { path = "../../app/core", default-features = false, features = ["bundled-basemap"] }
 serde_json = "1"
 wasm-bindgen = "=0.2.100"
 resvg = { version = "=0.44.0", default-features = false, features = ["raster-images"] }

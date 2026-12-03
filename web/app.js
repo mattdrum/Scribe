@@ -286,8 +286,10 @@ function toggleSelect(id) {
   drawOverlay();
 }
 
-function finishDraw(ops) {
+function finishDraw(ops, beforeAppend) {
   snapshot();
+  state.component=null;
+  if (beforeAppend) beforeAppend();
   const id = appendOps(state.doc, ops);
   state.selected = [id];
   state.draft = null;
@@ -349,6 +351,7 @@ function onDown(ev) {
       state.drag = { kind:"move", id, ids:[...state.selected], p, before:clone(state.doc), origin:p,
         clickId, cycle:{x:ev.clientX,y:ev.clientY,ids:ids.join()}, previous:new Map(state.nudges) };
     } else {
+      state.component = null;
       state.cycle = null;
       state.selected = [];
       state.draft = { kind: "marquee", a: p, b: p };
@@ -630,15 +633,15 @@ function placeClick(p) {
     return;
   }
   if (state.tool === "chart") {
-    let rec = state.doc.chunks.find((c) => c.type === "r");
-    if (!rec) {
-      rec = { type: "r", ops: [], cmode: 0 };
-      state.doc.chunks.push(rec);
-    }
-    if (!rec.ops.some((op) => op[0] === "DATASET")) {
-      rec.ops.push(["DATASET", 1, [[10, 0]], [["S", [1, 3, 2, 5, 4, 3]]]]);
-    }
-    finishDraw(objectOps(p[0], p[1], 0, [["CHART", [-90, -55], 180, 110, 1, 16]]));
+    const records = state.doc.chunks.find(c=>c.type==="r");
+    const dataset = records?.ops.find(op=>op[0]==="DATASET");
+    const id = dataset?.[1] ?? 1;
+    finishDraw(objectOps(...p,0,[["CHART",[-90,-55],180,110,id,16]]), () => {
+      if (dataset) return;
+      const chunk = records || {type:"r",ops:[],cmode:0};
+      if (!records) state.doc.chunks.push(chunk);
+      chunk.ops.push(["DATASET",id,[[10,0]],[["S",[1,3,2,5,4,3]]]]);
+    });
     return;
   }
   if (state.tool === "qr") {
@@ -768,6 +771,10 @@ function moveBefore(from, to) {
 
 function renderProps() {
   const host = $("props");
+  if (!state.selected.includes(state.component?.id)) state.component=null;
+  for (const action of ["delete","duplicate","group","ungroup","symbol","back","forward"]) {
+    $(action).disabled=Boolean(state.component);
+  }
   host.innerHTML = "";
   if (state.component && state.selected[0] === state.component.id) {
     const part = state.component;
@@ -980,6 +987,7 @@ function renderLibraries() {
     button.libraryItem = item;
     if (item.id === undefined || item.id >= 128) previewIcons.observe(button);
     button.onclick = () => {
+      state.component = null;
       state.libraryItem = item;
       state.tool = item.hex ? "part" : item.png ? "logo" : "icon";
       if (item.id !== undefined) state.icon = item.id;
@@ -1480,13 +1488,24 @@ function play() {
 
 function onKey(ev) {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName);
+  if (typing || !state.doc) return;
   if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "z") {
     ev.preventDefault();
     if (ev.shiftKey) redo(); else undo();
     return;
   }
   if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "y") { ev.preventDefault(); redo(); return; }
-  if (typing) return;
+  if (state.component) {
+    const part=state.component;
+    const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[ev.key];
+    if (delta) {
+      ev.preventDefault(); snapshot();
+      movePart(part,part.x+delta[0],part.y+delta[1],part.rotation); refresh("Edited.");
+    } else if (ev.key === "Escape") selectOnly(null);
+    return;
+  }
+  if (ev.key.startsWith("Arrow") && !state.selected.length) return;
+  if (ev.key.startsWith("Arrow")) ev.preventDefault();
   if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "d") { ev.preventDefault(); doDuplicate(); }
   else if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "g") {
     ev.preventDefault();
@@ -1594,6 +1613,12 @@ async function main() {
   const view = $("view");
   view.addEventListener("pointerdown", onDown);
   view.addEventListener("pointermove", onMove);
+  view.addEventListener("pointercancel", () => {
+    if (state.drag?.before && state.drag.moved) state.doc=state.drag.before;
+    if (state.drag?.previous) state.nudges=state.drag.previous;
+    state.drag=null; state.draft=null; state.component=null;
+    refresh("");
+  });
   window.addEventListener("pointerup", onUp);
   window.addEventListener("keydown", onKey);
   view.addEventListener("dragover", (ev) => ev.preventDefault());

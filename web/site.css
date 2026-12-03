@@ -337,10 +337,25 @@ body.app .meta { margin: 0; overflow: auto; max-height: 34%; }
 #libraries details details { margin-left: .8rem; }
 #libraries summary { cursor: pointer; padding: .35rem 0; }
 #libraries .lib { display: grid; grid-template-columns: repeat(auto-fill,minmax(6rem,1fr)); gap: .25rem; }
-#libraries .lib button { display: flex; align-items: center; gap: .3rem; overflow-wrap: anywhere; }
+#libraries .lib button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; padding: .45rem; overflow-wrap: break-word; }
 #libraries .lib svg { width: 2rem; height: 2rem; flex: none; background: #fff; }
 #templates select, #templates input { width: 100%; }
 #rx-status:empty, #map-status:empty { display: none; }
 #view { touch-action: none; }
 #popover { pointer-events: none; }
 #popover a, #popover button { pointer-events: auto; }
+
+.editor-jumps { display: none; }
+@media (max-width: 860px) {
+  .editor-jumps {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    justify-content: space-around;
+    padding: .6rem;
+    background: var(--panel, #172019);
+  }
+  .stage-wrap { grid-row: 1; }
+  #view, #draw-panel, #library-panel, #property-panel { scroll-margin-top: 3rem; }
+}

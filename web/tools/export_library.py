@@ -46,7 +46,10 @@ def main():
         for slug, name, category in [
             ("github", "GitHub", "Contact"), ("mastodon", "Mastodon", "Contact"), ("youtube", "YouTube", "Contact"),
             ("arduino", "Arduino", "Electronics"), ("kicad", "KiCad", "Electronics"),
-            ("raspberrypi", "Raspberry Pi", "Electronics"), ("linux", "Linux", "Computing")]:
+            ("raspberrypi", "Raspberry Pi", "Electronics"), ("linux", "Linux", "Computing"), ("bluetooth", "Bluetooth", "Connectivity"),
+            ("mqtt", "MQTT", "Connectivity"), ("ieee", "IEEE", "Engineering"),
+            ("openstreetmap", "OpenStreetMap", "Mapping"), ("creativecommons", "Creative Commons", "Publishing"),
+            ("signal", "Signal", "Contact")]:
             catalog.append(logo(archive, slug, name, category))
     (ROOT / "web/library.json").write_text(json.dumps(catalog, indent=1) + "\n")
 

@@ -33,6 +33,9 @@
       <a href="https://github.com/mattdrum/Scribe/releases">Releases</a>
     </details>
   </header>
+  <nav class="editor-jumps" aria-label="Editor sections">
+    <a href="#view">Canvas</a><a href="#draw-panel">Draw</a><a href="#library-panel">Library</a><a href="#property-panel">Properties</a>
+  </nav>
   <main class="app-shell">
     <aside class="side pane">
       <section class="panel">
@@ -42,9 +45,9 @@
       <section class="panel">
         <h2>Samples</h2>
         <div class="samples" id="samples"></div>
-        <p class="note">Drop a .sbrd file on the picture. Natural Earth land loads only for basemap 2. Tile maps use online imagery and cached tiles.</p>
+        <p class="note">Drop a .sbrd file on the canvas to open it.</p>
       </section>
-      <section class="panel">
+      <section class="panel" id="draw-panel">
         <h2>Draw</h2>
         <div class="tools" id="tools"></div>
         <label for="label">Text, QR, or pin label</label>
@@ -64,7 +67,7 @@
           <p>Click a shape to select it. Click the same spot again to select the next object underneath. Drag a selected object to move it. Shift-click adds to the selection. Drag on empty paper to box-select. Handles resize and rotate. The tree is the file: reorder, hide, or edit a row there. Press Enter to finish a polyline or path.</p>
         </details>
       </section>
-      <section class="panel">
+      <section class="panel" id="library-panel">
         <h2>Libraries</h2>
         <label for="symbol-search">Find a symbol or logo</label>
         <input id="symbol-search" type="search" placeholder="Search by name or category">
@@ -136,7 +139,7 @@
         </div>
         <div id="tree"></div>
       </section>
-      <section class="panel">
+      <section class="panel" id="property-panel">
         <h2>Properties</h2>
         <div id="props"><p class="muted">Nothing selected.</p></div>
       </section>

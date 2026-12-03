@@ -17,7 +17,10 @@ class ReceiverInput extends AudioWorkletProcessor {
         input -= weight;
         this.remaining -= weight;
         if (this.remaining < 1e-8) {
-          this.block[this.index++] = Math.max(-32768, Math.min(32767, Math.round(32768 * this.sum / this.ratio)));
+          this.block[this.index++] = Math.max(
+            -32768,
+            Math.min(32767, Math.round((32768 * this.sum) / this.ratio)),
+          );
           this.sum = 0;
           this.remaining = this.ratio;
           if (this.index === this.block.length) {

@@ -383,8 +383,10 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
             ops.push(op("TSIZE", vec![num(ts)]));
             ops.push(op("TALIGN", vec![num(1)]));
             ops.push(op("WIDTH", vec![num((0.18 * step).round().max(1.0) as i64)]));
-            ops.push(op("TEXT", vec![pt(cx.round() as i64, (cy - 0.9 * step).round() as i64), Value::String(label)]));
-            if !p.value.is_empty() {
+            if fl & 8 == 0 {
+                ops.push(op("TEXT", vec![pt(cx.round() as i64, (cy - 0.9 * step).round() as i64), Value::String(label)]));
+            }
+            if fl & 16 == 0 && !p.value.is_empty() {
                 ops.push(op("TEXT", vec![pt(cx.round() as i64, (cy + 1.3 * step).round() as i64), Value::String(p.value.clone())]));
             }
         }

@@ -298,6 +298,9 @@ function cornersOf(op, m, style) {
     const [x, y] = op[2];
     const s = ((op[3] || 16) / 16) * 32;
     put(x - s, y - s); put(x + s, y + s);
+  } else if (n === "GEOMARK" && style.map && style.map[8] <= 1) {
+    const [x,y] = mapPoint(style.map,op[1],op[2]);
+    put(x-5,y-7); put(x+8,y+5);
   } else if (n === "MAPVIEW") {
     const [x, y] = op[1];
     put(x, y); put(x + op[2], y + op[3]);
@@ -363,7 +366,7 @@ export function boxes(doc) {
   return map;
 }
 
-function measure(ops, m, idBase, map, style = {size:16, align:0}) {
+function measure(ops, m, idBase, map, style = {size:20, align:0}) {
   const stack = [];
   for (let i = 0; i < ops.length; i++) {
     const op = ops[i];
@@ -395,6 +398,7 @@ function measure(ops, m, idBase, map, style = {size:16, align:0}) {
       const body = bodyOf(op);
       if (body) measure(body, m.slice(), `${id}.b`, map);
     } else {
+      if (n === "MAPVIEW") style.map=op;
       const box = cornersOf(op, m, style);
       if (box) map.set(id, box);
     }
@@ -709,6 +713,14 @@ export function nudge(doc, ids, dx, dy) {
       hit.list.splice(a, 1, ["PUSH"], ["TRANSLATE", dx, dy], hit.op, ["POP"]);
       continue;
     }
+    if (hit.op[0] === "GEOMARK") {
+      const map = hit.list.slice(0,a).findLast(op=>op[0]==="MAPVIEW");
+      if (map && map[8] <= 1) {
+        const [x,y]=mapPoint(map,hit.op[1],hit.op[2]);
+        [hit.op[1],hit.op[2]]=lonLat(map,x+dx,y+dy);
+      }
+      continue;
+    }
     const slice = hit.list.slice(a, b);
     const tr = slice.find((op) => op[0] === "TRANSLATE");
     if (tr && slice[0][0] === "PUSH") { tr[1] += dx; tr[2] += dy; }
@@ -774,12 +786,22 @@ export function findMap(doc) {
   return null;
 }
 
+function latitudeUnit(lat, projection) {
+  if (projection !== 1) return lat;
+  return Math.asinh(Math.tan(Math.max(-85.05,Math.min(85.05,lat))*Math.PI/180));
+}
+
+function mapPoint(map,lat,lon) {
+  const top=latitudeUnit(map[4]/1e5,map[8]), bottom=latitudeUnit(map[6]/1e5,map[8]);
+  return [map[1][0]+map[2]*(lon-map[5])/(map[7]-map[5]),
+          map[1][1]+map[3]*(latitudeUnit(lat/1e5,map[8])-top)/(bottom-top)];
+}
+
 export function lonLat(map, x, y) {
-  const ox = map[1][0], oy = map[1][1], w = map[2], h = map[3];
-  const la0 = map[4] / 1e5, lo0 = map[5] / 1e5, la1 = map[6] / 1e5, lo1 = map[7] / 1e5;
-  const lon = lo0 + ((x - ox) / w) * (lo1 - lo0);
-  const lat = la0 - ((y - oy) / h) * (la0 - la1);
-  return [Math.round(lat * 1e5), Math.round(lon * 1e5)];
+  const top=latitudeUnit(map[4]/1e5,map[8]), bottom=latitudeUnit(map[6]/1e5,map[8]);
+  const v=top+(bottom-top)*(y-map[1][1])/map[3];
+  const lat=map[8]===1 ? Math.atan(Math.sinh(v))*180/Math.PI : v;
+  return [Math.round(lat*1e5), Math.round(map[5]+(map[7]-map[5])*(x-map[1][0])/map[2])];
 }
 
 export function defaultMap(at) {

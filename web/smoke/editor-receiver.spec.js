@@ -15,6 +15,7 @@ test("place a real component and reuse a logo on a personalized card", async ({p
   await page.getByLabel("Name",{exact:true}).fill("Field Station");
   await page.getByRole("button",{name:"Create drawing"}).click();
   await expect(page.locator("#tree")).toContainText("Field Station");
+  await page.locator("#snap").uncheck();
   await picture(page).screenshot({path:info.outputPath("business-card.png")});
   await page.locator("#symbol-search").fill("2N3904");
   await page.getByRole("button",{name:"2N3904",exact:true}).click();
@@ -99,4 +100,19 @@ test("Listen decodes a native FM bulletin from a microphone stream and stops its
   await expect(page.locator("#bytes")).toHaveText("28 bytes");
   await page.locator("#listen").click();
   expect(await page.evaluate(()=>window.rxTrack.readyState)).toBe("ended");
+});
+
+test("moving one divider component preserves the other component's grid position",async ({page})=>{
+  await ready(page);
+  await page.locator('#samples [data-id="voltage-divider"]').click();
+  const svg = picture(page);
+  const bounds = await svg.boundingBox();
+  const at = (x,y)=>({x:x*bounds.width/640,y:y*bounds.height/390});
+  await svg.click({position:at(176,195)});
+  await expect(page.locator("#props")).toContainText("R1");
+  await svg.dragTo(svg,{sourcePosition:at(176,195),targetPosition:at(192,195)});
+  await expect(page.getByLabel("Grid X")).toHaveValue("14");
+  await svg.click({position:at(400,195)});
+  await expect(page.locator("#props")).toContainText("R2");
+  await expect(page.getByLabel("Grid X")).toHaveValue("40");
 });

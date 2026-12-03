@@ -483,6 +483,8 @@ function applyDrag(p) {
     refresh("Edited.");
     return;
   }
+  if (!drag.moved && p[0]===drag.p[0] && p[1]===drag.p[1]) return;
+  drag.moved=true;
   const node = resolve(state.doc, drag.id);
   if (!node) return;
   const end = spanEnd(node.list, node.index);
@@ -520,7 +522,7 @@ function onUp(ev) {
     return;
   }
   if (state.drag) {
-    if (state.drag.kind === "component" && !state.drag.moved) { state.drag=null; return; }
+    if (["component","resize","rot"].includes(state.drag.kind) && !state.drag.moved) { state.drag=null; return; }
     if (state.drag.kind === "move" && !state.drag.moved) {
       const {clickId, cycle} = state.drag;
       state.drag = null;
@@ -833,16 +835,17 @@ function renderProps() {
       });
     }
   }
-  const text = slice.find((item) => item[0] === "TEXT");
+  const text = slice.find((item) => ["TEXT","GEOMARK"].includes(item[0]));
   if (text) {
     const lab = document.createElement("label");
     lab.textContent = "Text";
     const box = document.createElement("input");
     box.type = "text";
-    box.value = text[2];
+    const valueIndex=text[0] === "TEXT" ? 2 : 4;
+    box.value = text[valueIndex];
     box.addEventListener("change", () => {
       snapshot();
-      text[2] = box.value;
+      text[valueIndex] = box.value;
       refresh("Edited.");
     });
     host.append(lab, box);
@@ -871,16 +874,25 @@ function renderInventory() {
   const host = $("inventory");
   if (!state.doc) return;
   const ids = symbolsInUse(state.doc);
+  const parts = new Set();
+  const namedParts = new Map(state.library.filter(item=>item.hex).map(item=>[item.hex,item.name]));
+  for (const chunk of state.doc.chunks) for (const op of chunk.ops || []) {
+    if (op[0] === "SCHEM" && namedParts.has(op[1].$hex)) parts.add(namedParts.get(op[1].$hex));
+  }
   const defined = userSymbolIds(state.doc);
-  host.textContent = ids.length || defined.length
-    ? `In this message: ${[...new Set(ids)].map((id) => symbolName(id)).join(", ")}`
+  host.textContent = ids.length || defined.length || parts.size
+    ? `In this message: ${[...new Set(ids.map(symbolName)), ...parts].join(", ")}`
     : "No symbols in this message yet.";
 }
 
 function symbolName(id) {
   const entry = state.library.find(item => item.id === id);
   if (entry) return entry.name;
-  if (id < 128) return `symbol ${id}`;
+  if (id < 128) {
+    const symbol = state.doc?.chunks.flatMap(c=>c.ops || []).find(op=>op[0]==="SYMDEF" && op[1]===id);
+    const image=symbol?.[2]?.find(op=>op[0]==="IMAGE");
+    return state.library.find(item=>item.png && item.png===image?.[5]?.$hex)?.name || `symbol ${id}`;
+  }
   return `#${id}`;
 }
 

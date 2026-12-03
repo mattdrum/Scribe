@@ -17,22 +17,24 @@ export const templates = [
 
 export function templateDoc(template, values) {
   const doc = blankDoc(640, 380);
+  doc.chunks[0].ops.push(["COLOR",16,20,86,83],["COLOR",17,27,45,58]);
+  const accent=17, ink=18;
   const ops = doc.chunks[1].ops;
-  ops.push(["FILL",16],["STROKE",0],["RECT",[0,0],14,380]);
+  ops.push(["FILL",accent],["STROKE",0],["RECT",[0,0],14,380]);
   function line(x,y,text,size,color) {
     if (!text) return;
     const fit = Math.max(1, Math.min(size, Math.floor(520 / Math.max(1, [...text].length))));
-    appendOps(doc, objectOps(x,y,0,[["TSIZE",fit],["TCOLOR",color],["TEXT",[0,0],text]]));
+    appendOps(doc, objectOps(x,y,0,[["FONT",size>=26 ? 1 : 0],["WIDTH",size>=18 ? 3 : 2],["TSIZE",fit],["TCOLOR",color],["TEXT",[0,0],text]]));
   }
-  line(38,43,template.heading,13,16);
-  appendOps(doc, objectOps(584,50,0,[["USE",template.symbol,[0,0],20]]));
-  line(38,108,values[0],36,1);
-  line(40,148,values[1],21,16);
+  line(38,43,template.heading,13,accent);
+  appendOps(doc, objectOps(584,50,0,[["STROKE",ink],["FILL",0],["WIDTH",3],["USE",template.symbol,[0,0],20]]));
+  line(38,108,values[0],36,ink);
+  line(40,148,values[1],21,accent);
   ops.push(["STROKE",4],["WIDTH",2],["MOVE",[38,177]],["LINE",[600,177]]);
   for (let i=2;i<template.fields.length;i++) {
     const y=210+(i-2)*61;
-    line(40,y,template.fields[i][0].toUpperCase(),11,16);
-    line(40,y+25,values[i],18,1);
+    line(40,y,template.fields[i][0].toUpperCase(),11,accent);
+    line(40,y+25,values[i],18,ink);
   }
   return doc;
 }

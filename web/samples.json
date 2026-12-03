@@ -68,5 +68,35 @@
     "title": "CW practice",
     "about": "Play the Morse audio in a station message.",
     "path": "samples/gallery/audio_cw/audio_cw.sbrd"
+  },
+  {
+    "id": "field-contact",
+    "title": "Field contact card",
+    "about": "Station contact details in an editable business-card layout.",
+    "path": "samples/editor/field-contact.sbrd"
+  },
+  {
+    "id": "portable-qsl",
+    "title": "Portable QSL",
+    "about": "A filled example of the QSL template.",
+    "path": "samples/editor/portable-qsl.sbrd"
+  },
+  {
+    "id": "voltage-divider",
+    "title": "Voltage divider",
+    "about": "Two 10 k\u03a9 resistors and a labeled output.",
+    "path": "samples/editor/voltage-divider.sbrd"
+  },
+  {
+    "id": "field-waypoints",
+    "title": "Field waypoints",
+    "about": "Three illustrative waypoints on a local topographic map.",
+    "path": "samples/editor/field-waypoints.sbrd"
+  },
+  {
+    "id": "weekly-check-ins",
+    "title": "Weekly check-ins",
+    "about": "A six-week club attendance chart with its dataset.",
+    "path": "samples/editor/weekly-check-ins.sbrd"
   }
 ]

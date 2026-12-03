@@ -1,9 +1,10 @@
+import {drawWeatherChart} from "./weather-charts.js";
 // Version 1 uses one small request chunk. Replies use regular drawing and REF chunks.
-import {products, information} from "./info-products.js";
+import {products} from "./info-products.js";
 export {products};
 const ascii = new TextEncoder();
 const hex = bytes => Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
-const validCall = call => typeof call==="string" && /^[A-Z0-9]{1,9}(?:\/[A-Z0-9]{1,15})?$/.test(call);
+export const validCall = call => typeof call==="string" && /^[A-Z0-9]{1,9}(?:\/[A-Z0-9]{1,15})?$/.test(call);
 const doc = chunks => ({version:1,form:"file",caps:0,libset:1,libs:[],chunks});
 
 export function makeRequest(id, zip, gateway, encode, nonce=crypto.getRandomValues(new Uint8Array(4))) {
@@ -27,7 +28,7 @@ function stream(bytes) {
 
 export function readRequest(bytes, encode) {
   const s=stream(bytes);
-  // Only the canonical single-chunk request can trigger a transmission.
+  // Accept only the canonical single-chunk request.
   if (s.length<15 || s.length>48 || s[0]!==1 || s[1]!==0 || s[2]!==1 || s[3]!==120 ||
       s[4]!==s.length-7 || s[5]!==69 || s[6]!==1) return null;
   const product=products.find(p=>p.id===s[7]);
@@ -70,7 +71,7 @@ export async function replyDocument(request, caller, data) {
   // Standalone viewers may draw their missing-parent notice in the top 34 pixels.
   let y=110;
   function lines(value) {
-    for (const text of wrap(value,68)) {
+    for (const text of wrap(value,52)) {
       ops.push(["TEXT",[20,y],text]); y+=22;
     }
   }
@@ -79,6 +80,7 @@ export async function replyDocument(request, caller, data) {
   const stamp = new Date(data.fetched).toISOString().slice(0,16).replace("T"," ")+" UTC";
   lines((data.unavailable?"Attempted ":data.cached?"Cached copy fetched ":"Fetched ")+stamp);
   if (data.issued) lines("Issued "+data.issued);
+  if (data.chart) y=drawWeatherChart(ops,y,data.chart);
   if (data.points) {
     const lats=[data.center[0],...data.points.map(p=>p.lat)];
     const midLon=data.center[1];
@@ -102,7 +104,7 @@ export async function replyDocument(request, caller, data) {
   for(const row of data.rows) { lines(row); y+=5; }
   const result=doc([{type:"H",w:800,h:y+12,bg:2,ops:[]},
     {type:"p",data:{$hex:hex(reference)}},{type:"D",pass:0,ops}]);
-  result.caps=data.points?65:1;
+  result.caps=(data.points || data.chart)?65:1;
   return result;
 }
 
@@ -114,7 +116,8 @@ export function requestFields(host) {
     zip.disabled=!local;zip.required=Boolean(local);zip.parentNode.hidden=!local;
   }
   service.onchange=update; update();
-  return encode=>makeRequest(Number(service.value),zip.value,host.querySelector("[name=gateway]").value,encode);
+  return (encode,defaultGateway="")=>makeRequest(Number(service.value),zip.value,
+    host.querySelector("[name=gateway]").value.trim() || defaultGateway,encode);
 }
 
 export function showRequest(form, request) {
@@ -123,34 +126,4 @@ export function showRequest(form, request) {
   form.querySelector("[name=zip]").value=request.zip;
   form.querySelector("[name=gateway]").value=request.gateway;
   form.closest("details").open=true;
-}
-
-// Queue directed requests, suppress repeats (the modem's one-byte frame ID wraps),
-// and check the session again after network I/O before handing a reply to the radio.
-export function responder({encode,enabled,station,transmit,notice,lookup=information}) {
-  const recent=new Map();
-  let pending=0,queue=Promise.resolve(),generation=0;
-  return {
-    stop(){generation++;recent.clear();},
-    receive(bytes,caller) {
-      if (!enabled() || !validCall(caller)) return;
-      const request=readRequest(bytes,encode);
-      if (!request || request.gateway!==station() || caller===station()) return;
-      const now=Date.now(),key=caller+"/"+request.key;
-      for(const [k,t] of recent) if(now-t>30*60000) recent.delete(k);
-      if(recent.has(key) || pending>=8) return;
-      recent.set(key,now);
-      if(recent.size>512)recent.delete(recent.keys().next().value);
-      pending++;
-      const epoch=generation;
-      const active=()=>enabled() && generation===epoch && station()===request.gateway;
-      queue=queue.then(async()=>{
-        if (!active()) return;
-        const report=await lookup(request.product,request.zip);
-        const reply=encode(await replyDocument(request,caller,report));
-        if (active()) await transmit(reply,caller);
-      }).catch(err=>{recent.delete(key);notice("Reply failed: "+(err.message || err));}).finally(()=>{pending--;});
-      return queue;
-    },
-  };
 }

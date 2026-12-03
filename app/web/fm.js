@@ -1,8 +1,6 @@
-import {feedAddress} from "./info-products.js";
 // FM bulletin controls. Audio runs in the desktop or Android shell.
 // Airtime here matches app/fm/src/airtime.rs (SPEC §33).
 
-import {requestFields,readRequest,responder,showRequest} from "./info-service.js";
 import * as editor from "./editor.js";
 
 const $ = (id) => document.getElementById(id);
@@ -16,46 +14,8 @@ let waterfallY = 0;
 let shot = false;
 let shotView = "tx";
 const seen = new Map();
-let service, encodeDocument;
 
-export function bind(open, encode) {
-  encodeDocument=encode;
-  const form=$("fm-request");
-  const request=requestFields(form);
-  form.onsubmit=async event=>{
-    event.preventDefault();
-    const button=form.querySelector("button");
-    button.disabled=true;
-    try {
-      const bytes=request(encode);
-      if (!listening) await toggleListen();
-      if (listening) status(await invoke("transmit",{...opts(),documentB64:b64(bytes)}));
-    } catch (error) {status(error.message || String(error));}
-    finally {button.disabled=false;}
-  };
-  service=responder({encode,enabled:()=>listening && $("fm-responder").checked,
-    station:()=>callsign().toUpperCase(),notice:status,transmit:async(bytes,caller)=>{
-      const options=opts();
-      await invoke("transmit",{...options,documentB64:b64(bytes)});
-      push($("fm-rx-log"),"Reply to "+caller+" queued ("+bytes.length+" bytes).");
-      const frames=Math.ceil(onAirLen(bytes)/(CAP[options.mode]-5))+options.parity;
-      await new Promise(done=>setTimeout(done,1000*(options.leadS+7*frames*SYMBOL+0.5)));
-    }});
-  const feed=$("fm-news-feed");
-  feed.value=localStorage.getItem("scribe-info-feed") || "";
-  feed.onchange=()=>{
-    try {
-      const url=feedAddress(feed.value);
-      if(url)localStorage.setItem("scribe-info-feed",url); else localStorage.removeItem("scribe-info-feed");
-      feed.value=url;
-      status(url?"Gateway news feed saved.":"Gateway news feed cleared.");
-    } catch(error) {
-      feed.value=localStorage.getItem("scribe-info-feed") || "";
-      status(error.message);
-    }
-  };
-  $("fm-responder").onchange=()=>{if(!$("fm-responder").checked)service.stop();};
-  $("fm-call").addEventListener("input",()=>service.stop());
+export function bind(open) {
   openBytes = open;
   for (const id of ["fm-call", "fm-mode", "fm-parity", "fm-lead", "fm-cw", "fm-path"]) {
     $(id).addEventListener("input", refresh);
@@ -72,13 +32,6 @@ export function bind(open, encode) {
   const saved = localStorage.getItem("scribe-fm-call");
   if (saved && !shot) $("fm-call").value = saved;
   refresh();
-}
-
-export function opened(bytes) {
-  const request=readRequest(bytes,encodeDocument);
-  if (!request) return;
-  showRequest($("fm-request"),request);
-  status("Opened "+request.product.name+" request for "+request.gateway+". Choose Listen, then Send bulletin.");
 }
 
 export function afterLoad() {
@@ -224,7 +177,6 @@ function startPoll() {
   timer = setInterval(poll, 200);
 }
 function stopPoll() {
-  service?.stop();
   if (timer) clearInterval(timer);
   timer = null;
 }
@@ -245,12 +197,6 @@ async function poll() {
       push($("fm-rx-log"), `${ev.call} bulletin ${ev.frames} (${ev.msgId})`);
       if (ev.b64) {
         const bytes = fromB64(ev.b64);
-        const req=readRequest(bytes,encodeDocument);
-        if(req) {
-          service.receive(bytes,ev.call.toUpperCase());
-          status("Request from "+ev.call+" to "+req.gateway+" · "+req.product.name);
-          continue;
-        }
         if(seen.get(key)===ev.b64) continue;
         seen.set(key,ev.b64);
         if(seen.size>96)seen.delete(seen.keys().next().value);

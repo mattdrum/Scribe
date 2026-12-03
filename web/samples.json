@@ -176,5 +176,23 @@
     "title": "Weather map reply (recorded)",
     "about": "Six New York City area station observations from December 3, 2026. Request a new report for current conditions.",
     "path": "samples/info/weather-map-10001.sbrd"
+  },
+  {
+    "id": "regional-surface",
+    "title": "Iowa surface analysis",
+    "about": "WPC analyzed fronts and pressure centers, with observation-derived isobars.",
+    "path": "samples/info/regional-surface-50309.sbrd"
+  },
+  {
+    "id": "regional-isotherms",
+    "title": "Iowa temperature contours",
+    "about": "Observed station temperatures interpolated at 5 °F intervals.",
+    "path": "samples/info/regional-isotherms-50309.sbrd"
+  },
+  {
+    "id": "regional-forecast",
+    "title": "Iowa day-one weather forecast",
+    "about": "WPC regional forecast precipitation areas with the original valid date.",
+    "path": "samples/info/regional-forecast-50309.sbrd"
   }
 ]

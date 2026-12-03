@@ -1,3 +1,4 @@
+import {requestFields,readRequest,showRequest} from "./info-service.js";
 import { playClip } from "./audio.js";
 import * as editor from "./editor.js";
 import * as fm from "./fm.js";
@@ -209,7 +210,9 @@ async function openBytes(bytes, name, extra) {
   current.view = viewOf(bytes, 0, 0, extra);
   show(current.view);
   editor.onOpened();
-  fm.opened(bytes);
+  const request=readRequest(bytes,encode);
+  if(request) showRequest($("info-form"),request);
+  $("info-status").textContent=request ? "Request for "+request.gateway+" · "+request.product.name : "";
 }
 
 function download(name, blob) {
@@ -401,7 +404,17 @@ $("stage").addEventListener("wheel", (e) => {
   applyPan();
 }, { passive: false });
 
-fm.bind(openBytes, encode);
+fm.bind(openBytes);
+const requestForm=$("info-form");
+const makeRequest=requestFields(requestForm);
+requestForm.onsubmit=event=>{
+  event.preventDefault();
+  try {
+    const bytes=makeRequest(encode);
+    download("information-request.sbrd",new Blob([bytes],{type:"application/vnd.scribe"}));
+    $("info-status").textContent="Saved request for QUILL.";
+  } catch(error) { $("info-status").textContent=error.message; }
+};
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});

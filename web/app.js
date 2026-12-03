@@ -1,4 +1,5 @@
-import {requestFields, readRequest, showRequest} from "./info-service.js";
+import {information} from "./info-products.js";
+import {requestFields, readRequest, showRequest, replyDocument} from "./info-service.js";
 import { matchesSymbol, searchTerms } from "./symbol-search.js";
 import {scriptureControls} from "./scripture.js";
 import {gradientFill} from "./fills.js";
@@ -1788,12 +1789,33 @@ async function main() {
   receiverControls(state.api, openBytes);
   const requestForm=$("info-form");
   const createRequest=requestFields(requestForm);
-  requestForm.onsubmit=event=>{
+  requestForm.onsubmit=async event=>{
     event.preventDefault();
     try {
-      const bytes=createRequest(doc=>state.api.encode(JSON.stringify(doc)));
+      const preview=event.submitter?.name==="preview";
+      const bytes=createRequest(doc=>state.api.encode(JSON.stringify(doc)),preview?"LOCAL":"");
+      if(preview) {
+        const button=event.submitter;
+        const original=state.bytes;
+        button.disabled=true;
+        $("info-status").textContent="Retrieving bulletin…";
+        try {
+          const encode=doc=>state.api.encode(JSON.stringify(doc));
+          const request=readRequest(bytes,encode);
+          const data=await information(request.product,request.zip);
+          const reply=encode(await replyDocument(request,"PREVIEW",data));
+          if(state.bytes!==original) {
+            downloadBytes("bulletin-preview.sbrd",reply);
+            $("info-status").textContent="The canvas changed during lookup. Saved the reply as a file.";
+            return;
+          }
+          await openBytes(reply,"bulletin-preview.sbrd");
+          $("info-status").textContent=data.unavailable ? data.rows[0] : "Reply preview opened.";
+        } finally {button.disabled=false;}
+        return;
+      }
       downloadBytes("information-request.sbrd",bytes);
-      $("info-status").textContent="Saved "+bytes.length+" bytes. Open the file in the SCRIBE FM app to send it.";
+      $("info-status").textContent="Saved "+bytes.length+" bytes. The request is ready for QUILL.";
     } catch (error) { $("info-status").textContent=error.message; }
   };
   renderPassages = scriptureControls(() => state.doc, mutate => {

@@ -54,4 +54,4 @@ The tests run the modem through a simulated FM channel, with and without a short
 
 ## Information requests
 
-The FM panel can request a public information bulletin from a participating gateway. See [Information requests](Information-Requests.md) for the requester and gateway controls, product catalog and wire example.
+Public information requests and replies are SCRIBE documents. QUILL handles the gateway and automatic delivery. [Information requests](Information-Requests.md)

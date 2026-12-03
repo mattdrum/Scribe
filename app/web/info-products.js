@@ -1,3 +1,5 @@
+import {regionalWeather} from "./weather-charts.js";
+
 // Public information products. The optional local news feed is configured at the gateway.
 export const products = [
   {id:1, name:"Weekly forecast", source:"National Weather Service", zip:true, hours:12},
@@ -6,6 +8,10 @@ export const products = [
   {id:4, name:"NASA news headlines", source:"NASA news releases (RSS)", hours:24},
   {id:5, name:"Significant earthquakes", source:"USGS significant earthquakes (weekly Atom feed)", hours:6},
   {id:6, name:"Gateway news headlines", source:"Gateway news feed", hours:12},
+  {id:7, name:"Regional surface analysis", source:"NOAA WPC / NWS surface observations", zip:true, hours:3},
+  {id:8, name:"Regional temperature isotherms", source:"NOAA NWS surface observations", zip:true, hours:3},
+  ...[1,2,3].map(day=>({id:8+day,name:"Regional weather forecast - day "+day,
+    source:"NOAA WPC national forecast chart",zip:true,hours:12})),
 ];
 const hour = 3600000;
 const compact = s => String(s ?? "").replace(/\s+/g," ").trim();
@@ -27,18 +33,22 @@ async function get(url, kind = "json") {
   } finally { clearTimeout(timer); }
 }
 
-async function localGrid(zip) {
+async function zipLocation(zip) {
   const loc = await get("https://api.zippopotam.us/us/"+zip);
   const place = loc.places?.[0];
   if (!place) throw new Error("ZIP location unavailable");
   const lat = Number(place.latitude), lon = Number(place.longitude);
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error("Missing ZIP coordinates");
+  return {lat,lon,place:compact(place["place name"])+" "+place["state abbreviation"]+" "+zip};
+}
+
+async function localGrid(location) {
+  const {lat,lon}=location;
   const point = await get("https://api.weather.gov/points/"+lat.toFixed(4)+","+lon.toFixed(4));
   const {gridId,gridX,gridY} = point.properties;
   if (!/^[A-Z]{3}$/.test(gridId) || !Number.isInteger(gridX) || !Number.isInteger(gridY))
     throw new Error("No NWS forecast grid");
-  return {lat,lon,place:compact(place["place name"])+" "+place["state abbreviation"]+" "+zip,
-    url:`https://api.weather.gov/gridpoints/${gridId}/${gridX},${gridY}`};
+  return {...location,url:`https://api.weather.gov/gridpoints/${gridId}/${gridX},${gridY}`};
 }
 
 async function forecast(grid, now) {
@@ -105,8 +115,8 @@ async function headlines(product, customFeed) {
     "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/significant_week.atom";
   const xml = new DOMParser().parseFromString(await get(url,"text"),"application/xml");
   const root=xml.documentElement.localName, rss=root==="rss";
-  if (xml.querySelector("parsererror") || (!rss && root!=="feed")) throw new Error("Unrecognized feed");
-  const entries = [...xml.getElementsByTagNameNS("*",rss?"item":"entry")].slice(0,6);
+  if (xml.getElementsByTagName("parsererror").length || (!rss && root!=="feed")) throw new Error("Unrecognized feed");
+  const entries = Array.from(xml.getElementsByTagNameNS("*",rss?"item":"entry")).slice(0,6);
   const rows = entries.map(entry => {
     const title = excerpt(entry.getElementsByTagNameNS("*","title")[0]?.textContent,240);
     const stamp = date(entry.getElementsByTagNameNS("*",rss?"pubDate":"updated")[0]?.textContent);
@@ -115,8 +125,8 @@ async function headlines(product, customFeed) {
   if (!rows.length && (product.id!==5 || entries.length)) throw new Error("Feed contained no readable headlines");
   const result={rows:rows.length ? rows : ["No significant earthquakes listed in the weekly feed."]};
   if (product.id===6) {
-    const container=rss ? xml.querySelector("channel") : xml.documentElement;
-    const title=excerpt([...container.children].find(el=>el.localName==="title")?.textContent,80);
+    const container=rss ? xml.getElementsByTagName("channel")[0] : xml.documentElement;
+    const title=excerpt(Array.from(container.childNodes).find(el=>el.localName==="title")?.textContent,80);
     result.source=[title,new URL(url).hostname].filter(Boolean).join(" / ");
   }
   return result;
@@ -129,14 +139,16 @@ export async function information(product, zip, storage = localStorage, now = Da
     try {customFeed=feedAddress(storage.getItem("scribe-info-feed"));} catch {}
     if (!customFeed) return {fetched:now,unavailable:true,rows:["This gateway has no local news feed configured."]};
   }
-  const key = product.id+"/"+(customFeed || zip || "");
+  const key = product.id+"/"+(customFeed || zip || "")+([7,8].includes(product.id)?"/contours-v2":"");
   let cache = [];
   try { const v=JSON.parse(storage.getItem("scribe-info-v1")); if (Array.isArray(v)) cache=v; } catch {}
   try {
-    const grid = product.zip ? await localGrid(zip) : null;
-    const data = product.id===1 ? await forecast(grid,now) : product.id===2 ? await observationMap(grid,now) :
+    const location = product.zip ? await zipLocation(zip) : null;
+    const grid = product.id===1 || product.id===2 ? await localGrid(location) : location;
+    const data = product.id>=7 ? await regionalWeather(get,product,grid,now) : product.id===1 ? await forecast(grid,now) : product.id===2 ? await observationMap(grid,now) :
       product.id===3 ? await spaceWeather() : await headlines(product,customFeed);
     const result = {...data, fetched:now};
+    if(result.unavailable)return result;
     try { storage.setItem("scribe-info-v1",JSON.stringify([[key,result],...cache.filter(r=>r[0]!==key)].slice(0,32))); } catch {}
     return result;
   } catch {

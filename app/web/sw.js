@@ -1,7 +1,7 @@
-const CACHE = "scribe-viewer-v8";
+const CACHE = "scribe-viewer-v9";
 const TILE_CACHE = "scribe-tiles-v1";
 const TILE_HOSTS = ["basemap.nationalmap.gov", "tile.openstreetmap.org", "a.tile.opentopomap.org", "b.tile.opentopomap.org", "c.tile.opentopomap.org"];
-const CORE = ["./", "./index.html", "./app.css", "./app.js", "./editor.js", "./fm.js", "./info-products.js", "./info-service.js", "./dicts.js", "./matcher.js", "./audio.js", "./manifest.webmanifest", "./icon.svg", "./vendor/jsQR.js", "./scribe_core.wasm", "./examples/catalog.json", "./dictionaries/manifest.json", "./dictionaries/equipment-dict-v1.json", "./dictionaries/lexicon-v1.json", "./dictionaries/starter-pack-v1.json", "./dictionaries/starter-pack-v1.sbtp"];
+const CORE = ["./", "./index.html", "./app.css", "./app.js", "./editor.js", "./fm.js", "./weather-charts.js", "./info-products.js", "./info-service.js", "./dicts.js", "./matcher.js", "./audio.js", "./manifest.webmanifest", "./icon.svg", "./vendor/jsQR.js", "./scribe_core.wasm", "./examples/catalog.json", "./dictionaries/manifest.json", "./dictionaries/equipment-dict-v1.json", "./dictionaries/lexicon-v1.json", "./dictionaries/starter-pack-v1.json", "./dictionaries/starter-pack-v1.sbtp"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {

@@ -60,7 +60,7 @@ dd { margin: 0 0 8px; }
 #stage.editing { cursor: crosshair; }
 #dim-readout, #lookup-decision, #dict-status, #theme-note { color: var(--amber); font-size: 13px; min-height: 1em; }
 #lookup, #tpl, #theme, #slot-call, #slot-name, #slot-qth, #slot-grid, #accent,
-#fm-request input, #fm-request select, #fm-news-feed, #fm-call, #fm-mode, #fm-parity, #fm-lead, #fm-path, #fm-text { width: 100%; margin: 0 0 6px; background: #0c1829; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 7px; }
+#info-form input, #info-form select, #fm-call, #fm-mode, #fm-parity, #fm-lead, #fm-path, #fm-text { width: 100%; margin: 0 0 6px; background: #0c1829; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 7px; }
 #fm-coach, #fm-status, #fm-airtime, #fm-frames { font-size: 13px; color: var(--muted); }
 #fm-coach { line-height: 1.4; }
 #fm-status { color: var(--amber); min-height: 1em; }

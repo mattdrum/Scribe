@@ -1,0 +1,3 @@
+-keep class org.scribe.fm.ScribeModem { *; }
+-keep class org.scribe.fm.FmPlugin { *; }
+-keep class org.scribe.fm.ListenService { *; }

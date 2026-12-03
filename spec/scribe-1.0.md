@@ -1324,7 +1324,8 @@ The project's reading of the amateur rules, as already stated in `SPEC.md` and `
 
 - **97.113.** The rule the format is written against forbids messages encoded for the purpose of obscuring their meaning, and it also restricts music and broadcasting. Compression, a binary drawing language, and an open signature do not obscure meaning when the grammar, the libraries and a disassembler are public. `scribe.py dump` is that disassembler. A tune carried by the audio operators is still subject to the music restriction if it is transmitted on an amateur frequency. The gallery's jingle is a synthesis example, not a suggested emission.
 - **97.309.** An unspecified digital code is allowed where the rules allow it when the code is published and is not used to obscure meaning, and when the station can record what was sent if asked. This specification, the reference encoder and the reference decoder are that publication.
-- **97.119.** Identification is in the service rules, not in the file format. A SCRIBE message can carry the callsign in text, in `META` or `VCARD`, or as a CW operator. QUILL's airtime cap is one way to keep a single transmission inside the ten-minute identification interval. It is not the only way.
+- **97.119.** Identification is in the service rules, not in the file format. A SCRIBE message can carry the callsign in text, in `META` or `VCARD`, or as a CW operator. QUILL's airtime cap is one way to keep a single transmission inside the ten-minute identification interval. It is not the only way. The FM bulletin (§33) puts the base callsign in every frame preamble and sends an MCW identification at 20 words per minute or slower, every ten minutes during a session and again when the session ends.
+- **97.113(b).** A one-way FM bulletin addressed to other amateur stations is not a broadcast. The app calls it a bulletin. Broadcasting to the general public is a different thing and is restricted.
 - **Bandwidth, symbol rate, and automatic control** are properties of the emission. They are discussed for the QUILL designs in `spec/quill.md`. SCRIBE itself does not transmit.
 
 ## 23. Versioning and extension policy
@@ -1395,6 +1396,7 @@ These are part of the SCRIBE 1.0 draft:
 
 - **Part 2, transport.** `spec/transport.md`. PARTS, the packet framing for lossy small-packet links. Independent of the drawing grammar: it can carry any byte string.
 - **Part 3, QUILL.** `spec/quill.md`. QUILL-HF and QUILL-V. Status: design and feasibility. Not an on-air waveform, and not a conformance test. SCRIBE does not depend on it.
+- **FM bulletin.** Section 33. An on-air waveform for a voice-bandwidth FM channel, acoustic or cabled. It is not QUILL-V. PR #14 (Natural Earth basemap) is open and stays inside §15.10, so this is §33.
 - **Appendices.** `spec/appendix-opcodes.md`, `spec/appendix-libraries.md`, `spec/appendix-schematics.md`. Generated from the reference code. Where this prose and an appendix disagree about a number that the code defines, the appendix (and therefore the code) wins, and the prose is corrected.
 
 ## 28. References, threads and store-and-forward
@@ -2288,3 +2290,84 @@ the ACP 125(F) set). Greetings stay lexicon terms (§30.5); the phrase book list
 | welfare radiogram text, 181 characters | 80 | 29 |
 | `TORNADO WARNING for Washington County, TN. …` (82 characters) | 49 | 35 |
 | date / time / frequency field, as text → typed | 10 / 7 / 7 | 2 / 2 / 4 |
+
+## 33. FM bulletin (VHF/UHF, acoustic or cabled)
+
+This section is the published description of the on-air waveform used by the viewer to send a SCRIBE document over a voice-bandwidth FM channel (a handheld, a mobile, or a repeater that allows it). It is an unspecified digital code under §97.309: the waveform, the framing and a decoder are public, and the code is not used to obscure the meaning. It is not QUILL-V (§27). Store-and-forward repair (FETCH and HAVE, §28.9) is not part of this version; a later version may use it. This version is forward error correction only.
+
+A one-way transmission of this waveform is a **bulletin** to other amateur stations. It is not a broadcast (§97.113(b)).
+
+### 33.1 Waveform
+
+The physical layer is the Rattlegram OFDM modem by Ahmet Inan (github.com/aicodix/rattlegram, and the `code` and `modem` headers it is built from). The licence on those files is the 0BSD-style grant reproduced in `app/fm/NOTICE`. SCRIBE does not change the waveform except as this section says.
+
+Sample rate inside the modem is 8 kHz. A symbol is 1440 samples, 180 ms. The carrier centre is 1500 Hz. Each frame is one Rattlegram burst:
+
+| symbols | what |
+|---:|---|
+| 2, once, at the start of a bulletin | noise lead-in, so VOX and the squelch open before the data. Two symbols is 0.36 s. The operator can set a different length, in steps of one symbol, from 0 to 16. |
+| 1 | Schmidl–Cox sync |
+| 1 | preamble. The base callsign and the mode ride here. |
+| 4 | payload |
+| 1 | the modem's closing silence |
+
+That is 7 symbols, 1.26 s, for every frame after the lead-in. The closing silence is the one gap before the next frame. A second gap is not inserted. Frames after the first use a lead-in of zero symbols. The fancy callsign header is off.
+
+The preamble callsign is at most 9 characters from `A–Z`, `0–9` and space (Rattlegram base-37). A suffix such as `/P` is not put in the preamble. It is carried in the payload, as below.
+
+Three payload sizes, chosen by the operator. The default is the most robust, mode 16, which is the one to use against a speaker and a microphone.
+
+| mode | Rattlegram payload | bytes left after the 5-byte header |
+|---:|---:|---:|
+| 16 | 85 | 80 |
+| 15 | 128 | 123 |
+| 14 | 170 | 165 |
+
+`configure` in the upstream encoder chooses the mode by scanning until the first `0x00`. A SCRIBE frame is binary, so the encoder is given the length explicitly and the mode follows that length. The coded block is still the whole mode capacity; unused bytes are zero. A normal Rattlegram text message still uses the upstream scan, so a text message is the same waveform the Rattlegram app sends and receives.
+
+Airtime of a bulletin, not counting the CW identification:
+
+```
+symbols = lead_symbols + 7 × (data_frames + parity_frames)
+seconds = symbols × 0.18
+```
+
+`data_frames` is the application length divided by the bytes-left column, rounded up.
+
+### 33.2 What is inside one frame
+
+The Rattlegram payload is exactly the mode capacity. The first five bytes are the bulletin header. The rest is the frame body (80, 123 or 165 bytes).
+
+| offset | field |
+|---:|---|
+| 0 | `msg_id`, an 8-bit number the sender picks for this bulletin |
+| 1 | `index`, 0 for the first data frame. Parity frames continue the count. |
+| 2 | `count`, the number of data frames, 1 to 64 |
+| 3 | `0xA0` plus the parity-frame count in the low 4 bits (0 to 15). The high nibble is the constant `0xA`, so a receiver can tell this header from Rattlegram text. |
+| 4 | `last_len`, how many body bytes of the last data frame are real, 1 to the body size |
+
+`index` is less than `count + parity`. The same `last_len` is copied onto every frame, including parity, so a receiver that missed the last data frame still knows where the message ends.
+
+Bytes after the header are the body. Data frames are the application bytes in order, the last one padded with zeros out to the body size. Parity frames are Reed–Solomon parity, one byte-column at a time: frame bodies are equal-length shards, data shards first, then parity shards. The field is GF(256) with the reducing polynomial `0x11d` (`x^8 + x^4 + x^3 + x^2 + 1`), the systematic code implemented by `reed-solomon-erasure` 6.0.0. Any `count` of the `count + parity` frames reconstruct the data shards. Parity may be zero, in which case every data frame has to arrive.
+
+### 33.3 Application bytes
+
+The bytes obtained by concatenating the data-frame bodies and trimming the last one to `last_len` are:
+
+```
+u8 suffix_len          0 to 16
+suffix_len bytes       UTF-8, the suffix including the slash ("/P"), or nothing
+the rest               the SCRIBE document in stream form (no 8-byte file magic)
+```
+
+A file-form `.sbrd` has the magic stripped before it is split into frames (§25: a transport sends the stream form). The receiver passes the document bytes to an ordinary SCRIBE decoder. The callsign shown to the operator is the preamble callsign plus this suffix.
+
+A frame whose byte 3 is not `0xA0`–`0xAF`, or whose other fields are out of range, is not a bulletin. If the bytes up to the first `0x00` are UTF-8 text, it is a Rattlegram text message and is shown as text. That is the interoperation with the Rattlegram app: text in either direction, one frame, no bulletin header.
+
+### 33.4 Identification
+
+Every frame preamble carries the base callsign. In addition the station sends MCW, a keyed 800 Hz tone, at 20 words per minute or slower (a dit is 60 ms at 20 wpm; a faster setting is clamped). The identification is the full callsign, suffix included. It is sent when ten minutes have passed in a session, and again when the operator ends the session. It is not part of the bulletin airtime above.
+
+### 33.5 What version 1 does not do
+
+No ARQ. A missing frame is recovered only if a parity frame is standing in for it. No private header. The Android and desktop programs are a sender and a receiver for this section; they are not a second, unpublished code.

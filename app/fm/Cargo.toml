@@ -1,0 +1,16 @@
+[package]
+name = "scribe-fm"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "SCRIBE VHF/UHF FM bulletin modem (Rattlegram waveform and published framing)"
+build = "build.rs"
+
+[dependencies]
+reed-solomon-erasure = "=6.0.0"
+
+[build-dependencies]
+cc = "=1.2.1"
+
+[profile.test]
+opt-level = 2

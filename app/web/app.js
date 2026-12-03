@@ -1,5 +1,6 @@
 import { playClip } from "./audio.js";
 import * as editor from "./editor.js";
+import * as fm from "./fm.js";
 
 const $ = (id) => document.getElementById(id);
 let core = null;
@@ -372,6 +373,8 @@ $("stage").addEventListener("wheel", (e) => {
   applyPan();
 }, { passive: false });
 
+fm.bind(openBytes);
+
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
@@ -390,6 +393,7 @@ loadCore().then(loadCatalog).then(async () => {
       if (b64) openBytes(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), "opened");
     } catch (_) { /* desktop shell without a launch file */ }
   }
+  fm.afterLoad();
 }).catch((e) => {
   $("empty").textContent = "The viewer core did not load: " + e.message;
 });

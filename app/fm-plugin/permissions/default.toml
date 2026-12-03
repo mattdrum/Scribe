@@ -1,0 +1,15 @@
+"$schema" = "schemas/schema.json"
+
+[default]
+description = "Send and receive a SCRIBE FM bulletin."
+permissions = [
+    "allow-airtime",
+    "allow-transmit",
+    "allow-transmit-text",
+    "allow-level-test",
+    "allow-start-listen",
+    "allow-stop-listen",
+    "allow-end-session",
+    "allow-poll",
+    "allow-devices",
+]

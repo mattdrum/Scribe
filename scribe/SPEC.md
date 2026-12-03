@@ -1921,3 +1921,7 @@ the ACP 125(F) set). Greetings stay lexicon terms (§30.5); the phrase book list
 | welfare radiogram text, 181 characters | 80 | 29 |
 | `TORNADO WARNING for Washington County, TN. …` (82 characters) | 49 | 35 |
 | date / time / frequency field, as text → typed | 10 / 7 / 7 | 2 / 2 / 4 |
+
+## 33. FM bulletin
+
+The on-air framing for a VHF/UHF FM bulletin (acoustic coupling or a cable, Rattlegram waveform, five-byte header, optional Reed–Solomon parity, MCW identification) is specified in `spec/scribe-1.0.md` section 33. That text is the normative one. PR #14 does not take a section number; it stays in §15.10.

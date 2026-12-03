@@ -25,7 +25,11 @@ fn base64_encode(bytes: Vec<u8>) -> String {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_scribefm::init())
         .invoke_handler(tauri::generate_handler![opened_file])
         .run(tauri::generate_context!())
         .expect("SCRIBE viewer");
 }
+
+#[cfg(target_os = "android")]
+mod jni_fm;

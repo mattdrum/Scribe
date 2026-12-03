@@ -140,5 +140,11 @@
     "title": "Radio front panels",
     "about": "Icom IC-7300, Yaesu FT-891 and Baofeng UV-5R, alongside a star and GitHub mark.",
     "path": "samples/editor/shared-radio-symbols.sbrd"
+  },
+  {
+    "id": "canada-cq-example",
+    "title": "Canadian CQ card",
+    "about": "A CQ call from Ontario with a shared maple-leaf flag fading across the card.",
+    "path": "samples/editor/canada-cq.sbrd"
   }
 ]

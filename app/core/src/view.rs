@@ -118,7 +118,15 @@ struct Cmd {
     cls: Option<String>,
 }
 
+struct EffectMark {
+    index: usize,
+    // Begin carries the gradient. End closes the most recent group at this position.
+    begin: Option<(Paint,bool)>,
+}
+
 struct Raster {
+    layer_index: usize,
+    alpha: f64,
     m: Mat,
     x: f64,
     y: f64,
@@ -185,6 +193,9 @@ const MAX_CALL_DEPTH: u32 = 32;
 
 pub(crate) struct Interp {
     pub(crate) st: St,
+    flags_installed: bool,
+    effects_installed: bool,
+    effects: Vec<EffectMark>,
     pub(crate) slots: HashMap<u64, Slot>,
     cmds: Vec<Cmd>,
     pub(crate) syms: HashMap<u64, Vec<Value>>,
@@ -252,6 +263,8 @@ impl Interp {
         }
         Self {
             st: St::fresh(),
+            flags_installed: false,
+            effects_installed:false, effects:Vec::new(),
             slots,
             cmds: vec![],
             syms: std_syms().clone(),
@@ -346,6 +359,7 @@ impl Interp {
         let mut sub = Interp::new(0.0);
         sub.slots.clone_from(&self.slots);
         sub.syms.clone_from(&self.syms);
+        sub.flags_installed = self.flags_installed;
         sub.w = tw;
         sub.h = th;
         // SPEC 21: a tile shares the render's budgets, so patterns cannot multiply them.
@@ -920,6 +934,22 @@ impl Interp {
                         self.st.m = mul(self.st.m, [sc / 16.0, 0.0, 0.0, sc / 16.0, p.0, p.1]);
                         self.exec(&body);
                         self.st = saved;
+                    } else if self.effects_installed && crate::flags::effect_parts(sid).is_some() {
+                        let (source,slot,tint)=crate::flags::effect_parts(sid).unwrap();
+                        if self.effects.len() >= MAX_CMDS*2 {self.note_once("symbol effect budget reached");continue;}
+                        let placement=mul(self.st.m,[sc/16.0,0.0,0.0,sc/16.0,p.0,p.1]);
+                        if let Some(paint)=self.paint(slot+1,placement,255.0) {
+                            self.effects.push(EffectMark {index:self.cmds.len()+self.rasters.len(),begin:Some((paint,tint))});
+                            self.exec(&[json!(["USE",source,a[2],a[3]])]);
+                            self.effects.push(EffectMark {index:self.cmds.len()+self.rasters.len(),begin:None});
+                        }
+                    } else if let Some(body) = self.flags_installed.then(||crate::flags::symbol(sid)).flatten() {
+                        let saved_state = self.st.clone();
+                        let saved_slots = std::mem::take(&mut self.slots);
+                        self.st.m = mul(self.st.m,[sc/16.0,0.0,0.0,sc/16.0,p.0,p.1]);
+                        self.exec(body);
+                        self.slots = saved_slots;
+                        self.st = saved_state;
                     } else {
                         self.missing_symbol(p.0, p.1, sc, sid);
                     }
@@ -1473,6 +1503,7 @@ impl Interp {
             _ => "image/png",
         };
         self.rasters.push(Raster {
+            layer_index:self.cmds.len(), alpha:self.st.alpha/255.0,
             m: self.st.m,
             x: p.0,
             y: p.1,
@@ -1950,7 +1981,19 @@ pub(crate) fn land_ops() -> &'static Vec<Value> {
     })
 }
 
-fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<Cmd>)>, rasters: &[Raster], tags: &[Tag]) -> String {
+fn svg_clip(clips:&[(Vec<Seg>,bool)],defs:&mut String,cid:&mut u32)->String {
+    let mut attr=String::new();
+    for (segs,eo) in clips {
+        let id=format!("c{cid}");
+        *cid+=1;
+        let rule=if *eo {"evenodd"} else {"nonzero"};
+        defs.push_str(&format!("<clipPath id=\"{id}\"{attr}><path d=\"{}\" clip-rule=\"{rule}\"/></clipPath>",path_d(segs)));
+        attr=format!(" clip-path=\"url(#{id})\"");
+    }
+    attr
+}
+
+fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<Cmd>)>, rasters: &[Raster], tags: &[Tag], effects: &[EffectMark]) -> String {
     let mut defs = String::new();
     let mut body = String::new();
     let mut gid = 0u32;
@@ -1969,21 +2012,18 @@ fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<C
         ));
     }
     let mut cid = 0u32;
-    for c in cmds {
-        let mut clip_attr = String::new();
-        if !c.clips.is_empty() {
-            // one clip path per stacked clip, nested via clip-path
-            let mut prev = String::new();
-            for (segs, eo) in &c.clips {
-                let id = format!("c{cid}");
-                cid += 1;
-                let rule = if *eo { "evenodd" } else { "nonzero" };
-                let extra = if prev.is_empty() { String::new() } else { format!(" clip-path=\"url(#{prev})\"") };
-                defs.push_str(&format!("<clipPath id=\"{id}\"{extra}><path d=\"{}\" clip-rule=\"{rule}\"/></clipPath>", path_d(segs)));
-                prev = id;
-            }
-            clip_attr = format!(" clip-path=\"url(#{prev})\"");
+    let mut fragments=Vec::new();
+    let mut images=rasters.iter().peekable();
+    for i in 0..=cmds.len() {
+        while let Some(im)=images.next_if(|im|im.layer_index==i) {
+            let clip=svg_clip(&im.clips,&mut defs,&mut cid);
+            let m=im.m.iter().map(|v|fmt(*v)).collect::<Vec<_>>().join(" ");
+            let data=b64(&im.data);
+            body.push_str(&format!("<g{clip}><image transform=\"matrix({m})\" opacity=\"{}\" x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" href=\"data:{};base64,{data}\"/></g>",fmt(im.alpha),fmt(im.x),fmt(im.y),fmt(im.w),fmt(im.h),im.mime));
+            fragments.push(std::mem::take(&mut body));
         }
+        let Some(c)=cmds.get(i) else {break};
+        let clip_attr = svg_clip(&c.clips, &mut defs, &mut cid);
         let fill = paint_attr(&c.fill, &mut defs, &mut gid, true, patterns);
         let stroke = paint_attr(&c.stroke, &mut defs, &mut gid, false, patterns);
         let (cap, join) = capjoin(c.capjoin);
@@ -1992,16 +2032,26 @@ fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<C
         let sw = if c.stroke.is_some() { format!(" stroke-width=\"{}\"", fmt(c.width.max(0.5))) } else { String::new() };
         let class = c.cls.as_ref().map(|s| format!(" class=\"{s}\"")).unwrap_or_default();
         body.push_str(&format!("<path d=\"{}\"{fill}{stroke}{sw} stroke-linecap=\"{cap}\" stroke-linejoin=\"{join}\"{dash}{rule}{clip_attr}{class}/>", path_d(&c.segs)));
+        fragments.push(std::mem::take(&mut body));
     }
-    let mut under = String::new();
-    for (i, im) in rasters.iter().enumerate() {
-        let b64 = b64(&im.data);
-        let (a, b, c, d, e, f) = (im.m[0], im.m[1], im.m[2], im.m[3], im.m[4], im.m[5]);
-        under.push_str(&format!(
-            "<image transform=\"matrix({} {} {} {} {} {})\" x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" href=\"data:{};base64,{b64}\"/>",
-            fmt(a), fmt(b), fmt(c), fmt(d), fmt(e), fmt(f), fmt(im.x), fmt(im.y), fmt(im.w), fmt(im.h), im.mime
-        ));
-        let _ = i;
+    let mut marks=effects.iter().peekable();
+    let mut stack=Vec::new();
+    let n=fragments.len();
+    for (index,part) in fragments.into_iter().chain(std::iter::once(String::new())).enumerate() {
+        while let Some(mark)=marks.next_if(|mark|mark.index==index) {
+            if let Some((paint,tint))=&mark.begin {
+                stack.push((body.len(),paint,*tint));
+            } else if let Some((pos,paint,tint))=stack.pop() {
+                let art=body.split_off(pos);
+                let attr=paint_attr(&Some(paint.clone()),&mut defs,&mut gid,true,patterns);
+                let rect=format!("<rect width=\"{w}\" height=\"{h}\"{attr}/>");
+                let id=format!("fx{gid}"); gid+=1;
+                let (mask,visible)=if tint {(art,rect)} else {(rect,art)};
+                defs.push_str(&format!("<mask id=\"{id}\" mask-type=\"alpha\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"{w}\" height=\"{h}\">{mask}</mask>"));
+                body.push_str(&format!("<g mask=\"url(#{id})\">{visible}</g>"));
+            }
+        }
+        if index<n {body.push_str(&part);}
     }
     let mut over = String::new();
     for t in tags {
@@ -2012,7 +2062,7 @@ fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<C
         ));
     }
     format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}\" height=\"{h}\" viewBox=\"0 0 {w} {h}\"><rect width=\"100%\" height=\"100%\" fill=\"#fff\"/><defs>{defs}</defs>{under}{body}{over}</svg>"
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}\" height=\"{h}\" viewBox=\"0 0 {w} {h}\"><rect width=\"100%\" height=\"100%\" fill=\"#fff\"/><defs>{defs}</defs>{body}{over}</svg>"
     )
 }
 
@@ -2050,6 +2100,11 @@ fn rgba(c: (u8, u8, u8, u8)) -> String {
     }
 }
 
+fn svg_stop(offset:f64,c:(u8,u8,u8,u8)) -> String {
+    let opacity=if c.3==255 {String::new()} else {format!(" stop-opacity=\"{}\"",fmt(c.3 as f64/255.0))};
+    format!("<stop offset=\"{}\" stop-color=\"#{:02x}{:02x}{:02x}\"{opacity}/>",fmt(offset),c.0,c.1,c.2)
+}
+
 fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool, patterns: &HashMap<u64, (f64, f64, Vec<Cmd>)>) -> String {
     let attr = if fill { "fill" } else { "stroke" };
     match p {
@@ -2060,7 +2115,7 @@ fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool, p
             *gid += 1;
             let mut st = String::new();
             for (o, c) in stops {
-                st.push_str(&format!("<stop offset=\"{}\" stop-color=\"{}\"/>", fmt(*o), rgba(*c)));
+                st.push_str(&svg_stop(*o,*c));
             }
             defs.push_str(&format!(
                 "<linearGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\" x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\">{st}</linearGradient>",
@@ -2073,7 +2128,7 @@ fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool, p
             *gid += 1;
             let mut st = String::new();
             for (o, col) in stops {
-                st.push_str(&format!("<stop offset=\"{}\" stop-color=\"{}\"/>", fmt(*o), rgba(*col)));
+                st.push_str(&svg_stop(*o,*col));
             }
             defs.push_str(&format!(
                 "<radialGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\" cx=\"{}\" cy=\"{}\" r=\"{}\">{st}</radialGradient>",
@@ -2180,6 +2235,9 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     let mut pages = vec![json!({"page": 0, "title": ""})];
     let mut chunks = doc["chunks"].as_array().cloned().unwrap_or_default();
     // Unpinned high IDs keep their private meaning in existing drawings.
+    it.flags_installed = chunks.iter().filter(|c|c["type"]=="H")
+        .any(|c|c["ops"].as_array().is_some_and(|ops|ops.contains(&crate::flags::pin())));
+    it.effects_installed=chunks.iter().filter(|c|c["type"]=="H").any(|c|c["ops"].as_array().is_some_and(|ops|ops.contains(&crate::flags::effect_pin())));
     let radio_pin = json!(["REQLIB",12,1,{"$hex":"c98690d3"}]);
     if chunks.iter().filter(|c| c["type"] == "H")
         .any(|c| c["ops"].as_array().is_some_and(|ops| ops.contains(&radio_pin))) {
@@ -2377,7 +2435,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     }
     let w = it.w.round().max(1.0) as i32;
     let h = it.h.round().max(1.0) as i32;
-    let svg = to_svg(w, h, &it.cmds, &it.patterns, &it.rasters, &it.tags);
+    let svg = to_svg(w, h, &it.cmds, &it.patterns, &it.rasters, &it.tags, &it.effects);
     let gpx = crate::maps::gpx(&it);
     let mut spice = String::new();
     for c in &chunks {

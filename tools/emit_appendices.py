@@ -126,6 +126,10 @@ def _libraries():
             if item.get("requires", [None])[0] == library:
                 lines.append(f"| {item['id']} | {item['name']} |")
         lines.append("")
+    flags = json.loads((ROOT / "web/flags.json").read_text())
+    lines += ["## Flags (library 13)", "", "| ID | Code | Flag |", "| ---: | --- | --- |"]
+    lines.extend(f"| {item['id']} | {item['code']} | {item['name']} |" for item in flags)
+    lines += ["", "Library 14 gradient symbol IDs are defined in §31 of the specification.", ""]
     return "\n".join(lines)
 
 

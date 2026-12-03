@@ -999,6 +999,8 @@ const LIB_HASH2: &[(u64, &str, u64, &str)] = &[
     (10, "map-symbols", 1, "e76b"),
     (11, "logos", 1, "417a"),
     (12, "radio-panels", 1, "c986"),
+    (13, "flags", 1, "44a2"),
+    (14, "symbol-effects", 1, "9c41"),
 ];
 
 fn lib_info(id: u64) -> Option<(&'static str, u64, &'static str)> {

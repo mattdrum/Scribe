@@ -186,3 +186,5 @@ mod qr_ref {
         }
     }
 }
+
+pub(crate) mod flags;

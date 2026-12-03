@@ -60,9 +60,11 @@ for (const name of readdirSync(join(dist, "pkg"))) {
   if (name.endsWith(".d.ts") || name === "package.json") rmSync(join(dist, "pkg", name));
 }
 
-for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "basemap.json", "site.css", "app.js", "model.js", "audio.js", "animation.js", "core.js", "receiver.js", "rx-worker.js", "rx-worklet.js", "maps.js", "library.json", "card-maker.js", "fills.js", "scripture.js"]) {
+for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "basemap.json", "site.css", "app.js", "model.js", "audio.js", "animation.js", "core.js", "receiver.js", "rx-worker.js", "rx-worklet.js", "maps.js", "library.json", "flags.json", "card-maker.js", "fills.js", "scripture.js"]) {
   copyFileSync(join(web, name), join(dist, name));
 }
+
+copyFileSync(join(root,"scribe/lib/flags-LICENSE.txt"),join(dist,"flags-LICENSE.txt"));
 
 const dictionaries = JSON.parse(readFileSync(join(root, "spec/dictionaries/manifest.json")));
 const editions = dictionaries.dictionaries.filter(entry => ["kjv","web"].includes(entry.name)).map(entry => {
@@ -104,7 +106,7 @@ if (parity) {
   const bin = join(web, "scribe-wasm", "target", "release", "dump_rgba");
   const scratch = join(web, "scribe-wasm", "target", "parity");
   mkdirSync(scratch, { recursive: true });
-  for (const id of ["qsl", "diagram", "ics213", "qrp", "shared-radio-symbols-example", "received-example"]) {
+  for (const id of ["qsl", "diagram", "ics213", "qrp", "shared-radio-symbols-example", "received-example", "canada-cq-example"]) {
     const sbrd = join(dist, "samples", `${id}.sbrd`);
     const native = join(scratch, `${id}.native.rgba`);
     const wasmf = join(scratch, `${id}.wasm.rgba`);

@@ -20,6 +20,14 @@ The station layouts measure the filled text in the stroke font before drawing it
 
 [CQ card at full size](editor/cq-card.png) · [Radio cards](editor/radio-cards.png) · [Shared radio symbols](editor/radio-symbols.png)
 
+### Flags and opacity
+
+Search **Libraries → Flags** by name or code. The 263 designs include the 249 ISO 3166-1 countries and territories. In **Template library**, choose **Background flag**, set its opacity, and choose a uniform, horizontal, vertical or radial fade. A CQ call from Ontario with a Canadian flag fading from 45% to 10% saves as a 134-byte file. The background and fields reappear when it opens.
+
+For a drawing, select an item and change **Selected opacity (%)** in Properties. Open **Gradient on an object** to fade its original colours or paint a colour gradient through its silhouette. Set the opacity at either end. These controls also work on groups and imported images. The gradient moves with the object. Shared flags and symbols keep their IDs, and a custom source is stored once.
+
+[Preview the Canadian CQ card](editor/canada-cq.png) · [Open the editable card](../../samples/editor/canada-cq.sbrd)
+
 ### Verse references
 
 Open **Bible verses and passages**, choose KJV or WEB, and enter a reference such as *John 3:16–18*. **Place citation on canvas** places a readable reference. **Attach passage by reference** lets the receiver read the text with the same edition. In both editions the three-verse attachment has a 21-byte ext 66 payload. The joined UTF-8 text is 421 bytes in KJV and 400 in WEB. Each complete example card with its caption is 112 bytes. The walkthroughs reloaded the website, disconnected the network, reopened each file and read its verses from the verified cached edition. They also checked a range across a chapter boundary and a reversed range.

@@ -165,6 +165,8 @@ class Budget:
         self.steps = self.cmds = self.depth = self.track_points = 0
 
 
+from .flags import symbols as flag_symbols
+
 class Interpreter:
     def __init__(self, backend, templates=None, stdlib=True, t=0.0, page=0, show_hidden=False, budget=None):
         self.budget = budget if budget is not None else Budget()
@@ -184,6 +186,8 @@ class Interpreter:
         self.layer_flags = {}
         self.pages = {0: ""}
         self.templates = templates if templates is not None else {}
+        self.effects_installed = False
+        self.flags_installed = False
         self.use_shared_symbols = stdlib
         self.symbols = {}
         if stdlib:
@@ -248,6 +252,10 @@ class Interpreter:
         page = 0
         # Private IDs become shared only with the exact named library requirement.
         from . import libs
+        self.effects_installed = self.use_shared_symbols and any(op[0]=="REQLIB" and tuple(op[1:])==(14,1,libs.lib_hash(14))
+                                                                 for c in doc if c.type=="H" for op in c.ops)
+        self.flags_installed = self.use_shared_symbols and any(op[0] == "REQLIB" and tuple(op[1:]) == (13, 1, libs.lib_hash(13))
+                                                               for c in doc if c.type == "H" for op in c.ops)
         if self.use_shared_symbols and any(op[0] == "REQLIB" and tuple(op[1:]) == (12, 1, libs.lib_hash(12))
                                            for c in doc if c.type == "H" for op in c.ops):
             import json
@@ -818,7 +826,7 @@ class Interpreter:
             elif n == "IMAGE":
                 if not st["hidden"] and hasattr(self.be, "image"):
                     self.be.clips = st["clips"]
-                    self.be.image(a[0], a[1], a[2], a[3], a[4], st["m"])
+                    self.be.image(a[0], a[1], a[2], a[3], a[4], st["m"], st["alpha"]/255)
                 cp = a[0]
             elif n == "XOPM":
                 self.incomplete.append(f"ext op {a[0]}")
@@ -865,6 +873,23 @@ class Interpreter:
                     sub = dict(st)
                     sub["m"] = mul(st["m"], (sc / 16, 0, 0, sc / 16, x, y))
                     self.exec_ops(body, sub, fields)
+                elif self.effects_installed and 268435456 <= sid < 268435456+65536*131072:
+                    packed = sid-268435456
+                    source, modifier = divmod(packed,65536)
+                    placement = mul(st["m"],(sc/16,0,0,sc/16,x,y))
+                    paint = self.paint(modifier+1,placement,255)
+                    if paint is not None and hasattr(self.be,"begin_effect"):
+                        token = self.be.begin_effect()
+                        self.exec_ops([("USE",source//2,(x,y),sc)],dict(st),fields)
+                        self.be.end_effect(token,paint,bool(source%2))
+                elif self.flags_installed and 20000 <= sid <= 20708 and (flag := flag_symbols().get(str(sid))):
+                    sub = dict(st)
+                    sub["m"] = mul(st["m"], (sc / 16, 0, 0, sc / 16, x, y))
+                    saved, self.slots = self.slots, {}
+                    try:
+                        self.exec_ops(flag, sub, fields)
+                    finally:
+                        self.slots = saved
                 else:
                     self.missing_symbol(st, x, y, sc, sid)
                 cp = (x, y)
@@ -1326,7 +1351,18 @@ class CairoBackend:
             c.set_fill_rule(self.cairo.FILL_RULE_EVEN_ODD if eo else self.cairo.FILL_RULE_WINDING)
             c.clip()
 
-    def image(self, pos, w, h, codec, data, m):
+    def begin_effect(self):
+        self.ctx.push_group()
+
+    def end_effect(self, token, paint, tint):
+        art = self.ctx.pop_group()
+        self.ctx.save()
+        gradient = self._src(paint)
+        self.ctx.set_source(gradient if tint else art)
+        self.ctx.mask(art if tint else gradient)
+        self.ctx.restore()
+
+    def image(self, pos, w, h, codec, data, m, alpha=1):
         import io
         from PIL import Image
         cairo = self.cairo
@@ -1334,8 +1370,7 @@ class CairoBackend:
             im = Image.open(io.BytesIO(data)).convert("RGBA")
         except Exception:
             return
-        r, g, b, a = im.split()
-        buf = bytearray(Image.merge("RGBA", (b, g, r, a)).tobytes())
+        buf = bytearray(im.convert("RGBa").tobytes("raw","BGRa"))
         surf = cairo.ImageSurface.create_for_data(buf, cairo.FORMAT_ARGB32, im.width, im.height, im.width * 4)
         c = self.ctx
         c.save()
@@ -1345,7 +1380,7 @@ class CairoBackend:
         c.scale(w / im.width, h / im.height)
         c.set_source_surface(surf, 0, 0)
         c.get_source().set_filter(cairo.FILTER_BILINEAR)
-        c.paint()
+        c.paint_with_alpha(alpha)
         c.restore()
 
     def utext(self, s, x, y, size, ta, paint, m):

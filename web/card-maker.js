@@ -1,3 +1,5 @@
+import { blankDoc, nextUserId, objectBounds } from "./model.js";
+import { gradientFill } from "./fills.js";
 // A library card consists of a standard TPLREF and ordinary drawing chunks above it.
 
 function element(tag, text) {
@@ -88,7 +90,32 @@ export function cardMaker(api, library, { show, unlock, pin, blank }) {
     );
     if (!source) return api.encode(JSON.stringify(made));
     const doc = structuredClone(source);
-    if (expanded) doc.chunks[0].ops.push(...made.chunks[0].ops);
+    // Drop a previous backdrop's pins when the new card and its additions no longer use them.
+    const pins = made.chunks[0].ops
+      .filter((op) => op[0] === "REQLIB")
+      .map((op) => op[1]);
+    const uses = doc.chunks
+      .slice(2)
+      .flatMap((c) => c.ops.filter((op) => op[0] === "USE").map((op) => op[1]));
+    doc.chunks[0].ops = doc.chunks[0].ops.filter((op) => {
+      if (op[0] !== "REQLIB" || pins.includes(op[1])) return true;
+      if (op[1] === 14) return uses.some((id) => id >= 268435456);
+      if (op[1] === 13)
+        return uses.some(
+          (id) => (id >= 20000 && id <= 20708) || id >= 268435456,
+        );
+      return true;
+    });
+    // Carry dependencies introduced by the chosen backdrop into a reopened card.
+    for (const op of made.chunks[0].ops) {
+      if (
+        (expanded || op[0] === "REQLIB") &&
+        !doc.chunks[0].ops.some(
+          (old) => JSON.stringify(old) === JSON.stringify(op),
+        )
+      )
+        doc.chunks[0].ops.push(op);
+    }
     doc.chunks.splice(doc.chunks.findIndex(isRef), 1, ...made.chunks.slice(1));
     return api.encode(JSON.stringify(doc));
   }
@@ -181,6 +208,56 @@ export function cardMaker(api, library, { show, unlock, pin, blank }) {
       spec.theme = Number(theme.value);
       update();
     };
+    const flag = label(form, "Background flag", element("select"));
+    flag.add(new Option("No flag", ""));
+    for (const item of library
+      .filter((i) => i.code)
+      .sort((a, b) => a.name.localeCompare(b.name)))
+      flag.add(new Option(item.name, item.id));
+    flag.value = spec.flag || "";
+    const opacity = label(form, "Flag opacity (%)", element("input"));
+    opacity.type = "number";
+    opacity.min = 0;
+    opacity.max = 100;
+    opacity.value = Math.round(((spec.flag_opacity ?? 64) * 100) / 255);
+    opacity.disabled = !flag.value;
+    opacity.oninput = () => {
+      if (opacity.value && opacity.checkValidity()) {
+        spec.flag_opacity = Math.round((Number(opacity.value) * 255) / 100);
+        update();
+      }
+    };
+    const fade = label(form, "Flag opacity style", element("select"));
+    ["Uniform", "Left to right", "Top to bottom", "Center to edges"].forEach(
+      (name, i) => fade.add(new Option(name, i)),
+    );
+    fade.value = spec.flag_direction || 0;
+    const last = label(form, "Flag end opacity (%)", element("input"));
+    last.type = "number";
+    last.min = 0;
+    last.max = 100;
+    last.value = Math.round(((spec.flag_end ?? 0) * 100) / 255);
+    function flagState() {
+      fade.disabled = opacity.disabled = !flag.value;
+      last.disabled = !flag.value || fade.value === "0";
+    }
+    flag.onchange = () => {
+      spec.flag = flag.value ? Number(flag.value) : null;
+      flagState();
+      update();
+    };
+    fade.onchange = () => {
+      spec.flag_direction = Number(fade.value);
+      flagState();
+      update();
+    };
+    last.oninput = () => {
+      if (last.value && last.checkValidity()) {
+        spec.flag_end = Math.round((Number(last.value) * 255) / 100);
+        update();
+      }
+    };
+    flagState();
     const colors = element("details");
     colors.append(element("summary", "Custom colors"));
     form.append(colors);
@@ -219,6 +296,47 @@ export function cardMaker(api, library, { show, unlock, pin, blank }) {
       words.parentNode.hidden = kind.value !== "text";
       addition = null;
     };
+    const appearance = element("details");
+    appearance.append(element("summary", "Artwork appearance"));
+    extras.append(appearance);
+    const effect = label(appearance, "Artwork effect", element("select"));
+    for (const [value, name] of [
+      ["uniform", "Uniform opacity"],
+      ["opacity", "Opacity gradient"],
+      ["color", "Color gradient"],
+    ])
+      effect.add(new Option(name, value));
+    const orientation = label(
+      appearance,
+      "Artwork gradient direction",
+      element("select"),
+    );
+    for (const [value, name] of [
+      ["horizontal", "Left to right"],
+      ["vertical", "Top to bottom"],
+      ["radial", "Center to edges"],
+    ])
+      orientation.add(new Option(name, value));
+    function percent(name, value) {
+      const input = label(appearance, name, element("input"));
+      input.type = "number";
+      input.min = 0;
+      input.max = 100;
+      input.value = value;
+      return input;
+    }
+    const first = percent("Artwork opacity (%)", 100),
+      end = percent("Artwork end opacity (%)", 0);
+    const c1 = label(appearance, "Artwork first color", element("input")),
+      c2 = label(appearance, "Artwork second color", element("input"));
+    c1.type = c2.type = "color";
+    c1.value = "#12364d";
+    c2.value = "#ea8c62";
+    effect.onchange = () => {
+      orientation.disabled = end.disabled = effect.value === "uniform";
+      c1.disabled = c2.disabled = effect.value !== "color";
+    };
+    effect.onchange();
     button(extras, "Place on card", () => {
       if (!update()) return;
       if (kind.value === "text" && !words.value.trim()) {
@@ -229,7 +347,21 @@ export function cardMaker(api, library, { show, unlock, pin, blank }) {
         notice.textContent = "Choose a size from 1 to 255.";
         return;
       }
+      if (
+        !first.value ||
+        !first.checkValidity() ||
+        (!end.disabled && (!end.value || !end.checkValidity()))
+      ) {
+        notice.textContent = "Enter opacity from 0 to 100.";
+        return;
+      }
       addition = {
+        effect: effect.value,
+        direction: orientation.value,
+        first: Math.round((first.valueAsNumber * 255) / 100),
+        last: Math.round((end.valueAsNumber * 255) / 100),
+        c1: c1.value,
+        c2: c2.value,
         id: kind.value,
         text: words.value.trim(),
         size: Number(size.value),
@@ -287,9 +419,51 @@ export function cardMaker(api, library, { show, unlock, pin, blank }) {
         p = position.map(Math.round);
       if (!source) source = JSON.parse(api.decode_json(bytes(false)));
       const item = library.find((i) => i.id === Number(id) && !i.hex);
-      const ops = id === "text"
-        ? [["TSIZE", size], ["TEXT", p, text]]
-        : [["USE", item.id, p, size]];
+      let ops;
+      if (addition.effect === "uniform") {
+        ops =
+          id === "text"
+            ? [
+                ["TSIZE", size],
+                ["TEXT", p, text],
+              ]
+            : [["USE", item.id, p, size]];
+        if (addition.first !== 255) ops.unshift(["ALPHA", addition.first]);
+      } else {
+        const sourceId = id === "text" ? nextUserId(source) : item.id;
+        if (sourceId == null) {
+          notice.textContent = "This file has no free short symbol ID.";
+          return;
+        }
+        const art =
+          id === "text"
+            ? [
+                ["TSIZE", size],
+                ["TEXT", [0, 0], text],
+              ]
+            : [["USE", item.id, [0, 0], 16]];
+        const box = objectBounds(art, source);
+        const paintDoc = blankDoc(),
+          tint = addition.effect === "color";
+        const paint = gradientFill(
+          paintDoc,
+          addition.direction,
+          tint ? addition.c1 : "#ffffff",
+          tint ? addition.c2 : "#ffffff",
+          [box.x, box.y, box.w, box.h],
+          addition.first,
+          addition.last,
+        );
+        ops = [...paintDoc.chunks[0].ops];
+        if (id === "text") ops.push(["SYMDEF", sourceId, art]);
+        ops.push([
+          "USE",
+          268435456 + (sourceId * 2 + Number(tint)) * 65536 + paint - 1,
+          p,
+          id === "text" ? 16 : size,
+        ]);
+        pin(source, { requires: [14, 1, "9c41dffe"] });
+      }
       pin(source, item);
       source.chunks.push({ type: "D", pass: 0, cmode: 0, ops });
       addition = null;

@@ -20,6 +20,8 @@ only the first 2). They detect a mismatch. They are not an authentication code.
 | 10 | map-symbols | 1 | symbol ids 512-639 | yes | `e76b2226` |
 | 11 | logos | 1 | symbol ids 640-652 | no | `417adaf9` |
 | 12 | radio-panels | 1 | scoped symbol ids 16384-16386 | no | `c98690d3` |
+| 13 | flags | 1 | scoped symbol ids 20000-20708 | no | `44a29b42` |
+| 14 | symbol-effects | 1 | scoped parametric symbol ids | no | `9c41dffe` |
 
 Library 6 (STX1) is core grammar, not a member of set 1. Set 1 therefore names
 nine libraries: 1, 2, 3, 4, 5, 7, 8, 9 and 10.
@@ -389,3 +391,273 @@ Index `k` in a text value (`k > 0`) selects entry `k - 1`.
 | 16384 | Icom IC-7300 |
 | 16385 | Yaesu FT-891 |
 | 16386 | Baofeng UV-5R |
+
+## Flags (library 13)
+
+| ID | Code | Flag |
+| ---: | --- | --- |
+| 20002 | AC | Ascension Island flag |
+| 20003 | AD | Andorra flag |
+| 20004 | AE | United Arab Emirates flag |
+| 20005 | AF | Afghanistan flag |
+| 20006 | AG | Antigua and Barbuda flag |
+| 20008 | AI | Anguilla flag |
+| 20011 | AL | Albania flag |
+| 20012 | AM | Armenia flag |
+| 20014 | AO | Angola flag |
+| 20016 | AQ | Antarctica flag |
+| 20017 | AR | Argentina flag |
+| 20018 | AS | American Samoa flag |
+| 20019 | AT | Austria flag |
+| 20020 | AU | Australia flag |
+| 20022 | AW | Aruba flag |
+| 20023 | AX | Åland Islands flag |
+| 20025 | AZ | Azerbaijan flag |
+| 20026 | BA | Bosnia and Herzegovina flag |
+| 20027 | BB | Barbados flag |
+| 20029 | BD | Bangladesh flag |
+| 20030 | BE | Belgium flag |
+| 20031 | BF | Burkina Faso flag |
+| 20032 | BG | Bulgaria flag |
+| 20033 | BH | Bahrain flag |
+| 20034 | BI | Burundi flag |
+| 20035 | BJ | Benin flag |
+| 20037 | BL | Saint Barthélemy flag |
+| 20038 | BM | Bermuda flag |
+| 20039 | BN | Brunei Darussalam flag |
+| 20040 | BO | Bolivia flag |
+| 20704 | BQ-BO | Bonaire flag |
+| 20705 | BQ-SA | Saba flag |
+| 20706 | BQ-SE | Sint Eustatius flag |
+| 20042 | BQ | Bonaire, Sint Eustatius and Saba flag |
+| 20043 | BR | Brazil flag |
+| 20044 | BS | Bahamas flag |
+| 20045 | BT | Bhutan flag |
+| 20047 | BV | Bouvet Island flag |
+| 20048 | BW | Botswana flag |
+| 20050 | BY | Belarus flag |
+| 20051 | BZ | Belize flag |
+| 20052 | CA | Canada flag |
+| 20054 | CC | Cocos (Keeling) Islands flag |
+| 20055 | CD | Congo, The Democratic Republic of the flag |
+| 20057 | CF | Central African Republic flag |
+| 20058 | CG | Congo flag |
+| 20059 | CH | Switzerland flag |
+| 20060 | CI | Côte d'Ivoire flag |
+| 20062 | CK | Cook Islands flag |
+| 20063 | CL | Chile flag |
+| 20064 | CM | Cameroon flag |
+| 20065 | CN | China flag |
+| 20066 | CO | Colombia flag |
+| 20069 | CR | Costa Rica flag |
+| 20072 | CU | Cuba flag |
+| 20073 | CV | Cabo Verde flag |
+| 20074 | CW | Curaçao flag |
+| 20075 | CX | Christmas Island flag |
+| 20076 | CY | Cyprus flag |
+| 20077 | CZ | Czechia flag |
+| 20082 | DE | Germany flag |
+| 20087 | DJ | Djibouti flag |
+| 20088 | DK | Denmark flag |
+| 20090 | DM | Dominica flag |
+| 20092 | DO | Dominican Republic flag |
+| 20103 | DZ | Algeria flag |
+| 20106 | EC | Ecuador flag |
+| 20108 | EE | Estonia flag |
+| 20110 | EG | Egypt flag |
+| 20111 | EH | Western Sahara flag |
+| 20121 | ER | Eritrea flag |
+| 20122 | ES | Spain flag |
+| 20123 | ET | Ethiopia flag |
+| 20124 | EU | European Union flag |
+| 20138 | FI | Finland flag |
+| 20139 | FJ | Fiji flag |
+| 20140 | FK | Falkland Islands (Malvinas) flag |
+| 20142 | FM | Micronesia, Federated States of flag |
+| 20144 | FO | Faroe Islands flag |
+| 20147 | FR | France flag |
+| 20156 | GA | Gabon flag |
+| 20700 | GB-ENG | England flag |
+| 20701 | GB-NIR | Northern Ireland flag |
+| 20702 | GB-SCT | Scotland flag |
+| 20703 | GB-WLS | Wales flag |
+| 20157 | GB | United Kingdom flag |
+| 20159 | GD | Grenada flag |
+| 20707 | GE-AB | Abkhazia flag |
+| 20708 | GE-OS | South Ossetia flag |
+| 20160 | GE | Georgia flag |
+| 20161 | GF | French Guiana flag |
+| 20162 | GG | Guernsey flag |
+| 20163 | GH | Ghana flag |
+| 20164 | GI | Gibraltar flag |
+| 20167 | GL | Greenland flag |
+| 20168 | GM | Gambia flag |
+| 20169 | GN | Guinea flag |
+| 20171 | GP | Guadeloupe flag |
+| 20172 | GQ | Equatorial Guinea flag |
+| 20173 | GR | Greece flag |
+| 20174 | GS | South Georgia and the South Sandwich Islands flag |
+| 20175 | GT | Guatemala flag |
+| 20176 | GU | Guam flag |
+| 20178 | GW | Guinea-Bissau flag |
+| 20180 | GY | Guyana flag |
+| 20192 | HK | Hong Kong flag |
+| 20194 | HM | Heard Island and McDonald Islands flag |
+| 20195 | HN | Honduras flag |
+| 20199 | HR | Croatia flag |
+| 20201 | HT | Haiti flag |
+| 20202 | HU | Hungary flag |
+| 20210 | IC | Canary Islands flag |
+| 20211 | ID | Indonesia flag |
+| 20212 | IE | Ireland flag |
+| 20219 | IL | Israel flag |
+| 20220 | IM | Isle of Man flag |
+| 20221 | IN | India flag |
+| 20222 | IO | British Indian Ocean Territory flag |
+| 20224 | IQ | Iraq flag |
+| 20225 | IR | Iran flag |
+| 20226 | IS | Iceland flag |
+| 20227 | IT | Italy flag |
+| 20238 | JE | Jersey flag |
+| 20246 | JM | Jamaica flag |
+| 20248 | JO | Jordan flag |
+| 20249 | JP | Japan flag |
+| 20264 | KE | Kenya flag |
+| 20266 | KG | Kyrgyzstan flag |
+| 20267 | KH | Cambodia flag |
+| 20268 | KI | Kiribati flag |
+| 20272 | KM | Comoros flag |
+| 20273 | KN | Saint Kitts and Nevis flag |
+| 20275 | KP | North Korea flag |
+| 20277 | KR | South Korea flag |
+| 20282 | KW | Kuwait flag |
+| 20284 | KY | Cayman Islands flag |
+| 20285 | KZ | Kazakhstan flag |
+| 20286 | LA | Laos flag |
+| 20287 | LB | Lebanon flag |
+| 20288 | LC | Saint Lucia flag |
+| 20294 | LI | Liechtenstein flag |
+| 20296 | LK | Sri Lanka flag |
+| 20303 | LR | Liberia flag |
+| 20304 | LS | Lesotho flag |
+| 20305 | LT | Lithuania flag |
+| 20306 | LU | Luxembourg flag |
+| 20307 | LV | Latvia flag |
+| 20310 | LY | Libya flag |
+| 20312 | MA | Morocco flag |
+| 20314 | MC | Monaco flag |
+| 20315 | MD | Moldova flag |
+| 20316 | ME | Montenegro flag |
+| 20317 | MF | Saint Martin (French part) flag |
+| 20318 | MG | Madagascar flag |
+| 20319 | MH | Marshall Islands flag |
+| 20322 | MK | North Macedonia flag |
+| 20323 | ML | Mali flag |
+| 20324 | MM | Myanmar flag |
+| 20325 | MN | Mongolia flag |
+| 20326 | MO | Macao flag |
+| 20327 | MP | Northern Mariana Islands flag |
+| 20328 | MQ | Martinique flag |
+| 20329 | MR | Mauritania flag |
+| 20330 | MS | Montserrat flag |
+| 20331 | MT | Malta flag |
+| 20332 | MU | Mauritius flag |
+| 20333 | MV | Maldives flag |
+| 20334 | MW | Malawi flag |
+| 20335 | MX | Mexico flag |
+| 20336 | MY | Malaysia flag |
+| 20337 | MZ | Mozambique flag |
+| 20338 | NA | Namibia flag |
+| 20340 | NC | New Caledonia flag |
+| 20342 | NE | Niger flag |
+| 20343 | NF | Norfolk Island flag |
+| 20344 | NG | Nigeria flag |
+| 20346 | NI | Nicaragua flag |
+| 20349 | NL | Netherlands flag |
+| 20352 | NO | Norway flag |
+| 20353 | NP | Nepal flag |
+| 20355 | NR | Nauru flag |
+| 20358 | NU | Niue flag |
+| 20363 | NZ | New Zealand flag |
+| 20376 | OM | Oman flag |
+| 20390 | PA | Panama flag |
+| 20394 | PE | Peru flag |
+| 20395 | PF | French Polynesia flag |
+| 20396 | PG | Papua New Guinea flag |
+| 20397 | PH | Philippines flag |
+| 20400 | PK | Pakistan flag |
+| 20401 | PL | Poland flag |
+| 20402 | PM | Saint Pierre and Miquelon flag |
+| 20403 | PN | Pitcairn flag |
+| 20407 | PR | Puerto Rico flag |
+| 20408 | PS | Palestine, State of flag |
+| 20409 | PT | Portugal flag |
+| 20412 | PW | Palau flag |
+| 20414 | PY | Paraguay flag |
+| 20416 | QA | Qatar flag |
+| 20446 | RE | Réunion flag |
+| 20456 | RO | Romania flag |
+| 20460 | RS | Serbia flag |
+| 20462 | RU | Russian Federation flag |
+| 20464 | RW | Rwanda flag |
+| 20468 | SA | Saudi Arabia flag |
+| 20469 | SB | Solomon Islands flag |
+| 20470 | SC | Seychelles flag |
+| 20471 | SD | Sudan flag |
+| 20472 | SE | Sweden flag |
+| 20474 | SG | Singapore flag |
+| 20475 | SH | Saint Helena, Ascension and Tristan da Cunha flag |
+| 20476 | SI | Slovenia flag |
+| 20477 | SJ | Svalbard and Jan Mayen flag |
+| 20478 | SK | Slovakia flag |
+| 20479 | SL | Sierra Leone flag |
+| 20480 | SM | San Marino flag |
+| 20481 | SN | Senegal flag |
+| 20482 | SO | Somalia flag |
+| 20485 | SR | Suriname flag |
+| 20486 | SS | South Sudan flag |
+| 20487 | ST | Sao Tome and Principe flag |
+| 20489 | SV | El Salvador flag |
+| 20491 | SX | Sint Maarten (Dutch part) flag |
+| 20492 | SY | Syria flag |
+| 20493 | SZ | Eswatini flag |
+| 20494 | TA | Tristan da Cunha flag |
+| 20496 | TC | Turks and Caicos Islands flag |
+| 20497 | TD | Chad flag |
+| 20499 | TF | French Southern Territories flag |
+| 20500 | TG | Togo flag |
+| 20501 | TH | Thailand flag |
+| 20503 | TJ | Tajikistan flag |
+| 20504 | TK | Tokelau flag |
+| 20505 | TL | Timor-Leste flag |
+| 20506 | TM | Turkmenistan flag |
+| 20507 | TN | Tunisia flag |
+| 20508 | TO | Tonga flag |
+| 20511 | TR | Türkiye flag |
+| 20513 | TT | Trinidad and Tobago flag |
+| 20515 | TV | Tuvalu flag |
+| 20516 | TW | Taiwan flag |
+| 20519 | TZ | Tanzania flag |
+| 20520 | UA | Ukraine flag |
+| 20526 | UG | Uganda flag |
+| 20532 | UM | United States Minor Outlying Islands flag |
+| 20538 | US | United States flag |
+| 20544 | UY | Uruguay flag |
+| 20545 | UZ | Uzbekistan flag |
+| 20546 | VA | Holy See (Vatican City State) flag |
+| 20548 | VC | Saint Vincent and the Grenadines flag |
+| 20550 | VE | Venezuela flag |
+| 20552 | VG | Virgin Islands, British flag |
+| 20554 | VI | Virgin Islands, U.S. flag |
+| 20559 | VN | Vietnam flag |
+| 20566 | VU | Vanuatu flag |
+| 20577 | WF | Wallis and Futuna flag |
+| 20590 | WS | Samoa flag |
+| 20608 | XK | Kosovo flag |
+| 20628 | YE | Yemen flag |
+| 20643 | YT | Mayotte flag |
+| 20650 | ZA | South Africa flag |
+| 20662 | ZM | Zambia flag |
+| 20672 | ZW | Zimbabwe flag |
+
+Library 14 gradient symbol IDs are defined in §31 of the specification.

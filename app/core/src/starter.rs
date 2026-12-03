@@ -466,6 +466,9 @@ fn filled_template(compiled: &Value, tm: &Template, r: &TplRef) -> (Value, Vec<S
             }
         }
     }
+    if let Some(background) = r.theme.and_then(|v|crate::flags::parts(v).1) {
+        crate::flags::backdrop(&mut t,r.pack_id,background);
+    }
     (t, values)
 }
 
@@ -530,7 +533,7 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
             continue;
         };
         let theme = r.theme.unwrap_or(tm.default_theme);
-        let Some(compiled) = pk.compiled.get(&(r.template, theme)) else {
+        let Some(compiled) = pk.compiled.get(&(r.template, crate::flags::parts(theme).0)) else {
             let (d, note) = fallback_chunk(&r);
             notices.push(note);
             out.push(d);
@@ -579,7 +582,14 @@ pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
     let by_ref = spec["by_ref"].as_bool().unwrap_or(true);
     let pk = pack_for(spec["pack_id"].as_u64().unwrap_or(1)).ok_or("unknown template pack")?;
     let tm = pk.templates.get(&template).ok_or("unknown template")?;
-    let theme_id = theme.unwrap_or(tm.default_theme);
+    let theme = match spec["flag"].as_u64() {
+        Some(id) => Some(crate::flags::theme(theme.unwrap_or(tm.default_theme),crate::flags::Background {
+            flag:id, start:spec["flag_opacity"].as_u64().unwrap_or(64),end:spec["flag_end"].as_u64().unwrap_or(0),
+            direction:spec["flag_direction"].as_u64().unwrap_or(0)}).ok_or("unknown flag or opacity")?),
+        None => theme,
+    };
+    let theme_id = crate::flags::parts(theme.unwrap_or(tm.default_theme)).0;
+    let pins = if theme.and_then(|v|crate::flags::parts(v).1).is_some() {vec![crate::flags::pin(),crate::flags::effect_pin()]} else {vec![]};
     let compiled = pk.compiled.get(&(template, theme_id)).ok_or("unknown theme")?;
     let w = compiled["w"].as_u64().unwrap_or(640);
     let h = compiled["h"].as_u64().unwrap_or(408);
@@ -589,7 +599,7 @@ pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
         let doc = json!({
             "form": "file", "version": 1, "caps": 1, "libset": 1, "libs": [],
             "chunks": [
-                {"type": "H", "w": w, "h": h, "bg": bg, "ops": [], "cmode": 0},
+                {"type": "H", "w": w, "h": h, "bg": bg, "ops": pins, "cmode": 0},
                 {"type": "x", "ext_id": 67, "data": {"$hex": hex(&payload)}, "ops": [], "cmode": 0}
             ]
         });
@@ -601,7 +611,7 @@ pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
     let field = |index: &Value| -> String {
         index.as_u64().and_then(|id| values.get(id as usize)).cloned().unwrap_or_default()
     };
-    let mut header = Vec::new();
+    let mut header = pins;
     let mut ops = Vec::new();
     for mut op in t["ops"].as_array().cloned().unwrap_or_default() {
         if op[0].as_str() == Some("FIELD") {
@@ -643,7 +653,9 @@ pub fn read_card(payload: &str) -> Result<Value, String> {
     for (role,r,g,b) in r.overrides {
         overrides[ROLES[role]] = json!(format!("#{r:02x}{g:02x}{b:02x}"));
     }
-    Ok(json!({"template":r.template,"theme":r.theme,"pack_id":r.pack_id,"overrides":overrides,"slots":slots}))
+    let theme = r.theme.map(|v|crate::flags::parts(v).0);
+    let flag = r.theme.and_then(|v|crate::flags::parts(v).1);
+    Ok(json!({"template":r.template,"theme":theme,"flag":flag.map(|v|v.flag),"flag_opacity":flag.map(|v|v.start),"flag_end":flag.map(|v|v.end),"flag_direction":flag.map(|v|v.direction),"pack_id":r.pack_id,"overrides":overrides,"slots":slots}))
 }
 
 fn overrides_of(spec: &Value) -> Vec<(usize, u8, u8, u8)> {

@@ -18,6 +18,8 @@ Assignments live here until a separate registry exists. Local and experimental r
 | 10 | map-symbols (ids 512–639, 49 defined) | 1 | yes |
 | 11 | logos (ids 640–652) | 1 | no, pin with REQLIB |
 | 12 | radio-panels (scoped ids 16384–16386) | 1 | no, pin with REQLIB |
+| 13 | flags (scoped IDs 20000–20708) | 1 | pin with REQLIB |
+| 14 | symbol-effects (scoped parametric IDs) | 1 | pin with REQLIB |
 
 ## Capability bits
 

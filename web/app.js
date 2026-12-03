@@ -9,7 +9,7 @@ import { animatedGif, recordWebm, webmType } from "./animation.js";
 import { playClip } from "./audio.js";
 import {
   LIB2, LIB5, airtime, appendOps, blankDoc, boxes, buildTree, clone, convertRepeats,
-  defaultMap, dimHex, duplicateIds, filterHidden, findMap, groupIds, hitStack, hitsIn, lonLat,
+  defaultMap, dimHex, duplicateIds, effectParts, objectBounds, symbolDefinitions, filterHidden, findMap, groupIds, hitStack, hitsIn, lonLat,
   makeSymbol, nextUserId, nudge, objectOps, pageSize, removeIds, reorder, repeatedKeys,
   setComponentBoxes, resolve, scaleSelection, setRotate, setTranslate, summary, symbolsInUse, toHex, ungroup, userSymbolIds,
 } from "./model.js";
@@ -331,9 +331,12 @@ function toggleSelect(id) {
 }
 
 function finishDraw(ops, beforeAppend) {
+  const alpha = alphaValue("object-alpha");
+  if (alpha === null) {setStatus("Object opacity must be between 0 and 100.");return;}
   snapshot();
   state.component=null;
   if (beforeAppend) beforeAppend();
+  if (alpha < 255) ops = setOpacity(ops,alpha);
   const id = appendOps(state.doc, ops);
   state.selected = [id];
   state.draft = null;
@@ -637,6 +640,31 @@ function boxOps(a, b, kind) {
   return objectOps(x + w / 2, y + h / 2, 0, inner);
 }
 
+function alphaValue(id) {
+  const input=$(id);
+  return input.value && input.checkValidity() ? Math.round(input.valueAsNumber*255/100) : null;
+}
+
+function setOpacity(ops,value) {
+  const group=ops[0][0]==="PUSH" && spanEnd(ops,0)===ops.length ? [...ops] : [["PUSH"],...ops,["POP"]];
+  if(group[1]?.[0]==="ALPHA") group.splice(1,1);
+  if(value!==255) group.splice(1,0,["ALPHA",value]);
+  return group;
+}
+
+function changeAppearance(transform) {
+  if(state.selected.length!==1 || !state.doc) {setStatus("Select one object or group first.");return;}
+  const id=state.selected[0], node=resolve(state.doc,id);
+  if(!node || !boxes(state.doc).has(id)){setStatus("Choose an object on the canvas.");return;}
+  const ops=sliceOf(id);
+  const next=transform(ops,node);
+  if(!next)return;
+  node.list.splice(node.index,ops.length,...next);
+  state.selected=[id.replace(/^c\d+/,"c"+state.doc.chunks.indexOf(node.chunk))];
+  state.component=null;
+  refresh("Appearance changed.");
+}
+
 function applyFill(ops) {
   const shape = ops.find(op => ["RECT","RRECT","ELLIPSE","CIRCLE"].includes(op[0]));
   const fill = ops.find(op => op[0] === "FILL");
@@ -644,7 +672,7 @@ function applyFill(ops) {
   const [x,y] = shape[1], w=shape[2], h=shape[3] || w;
   const box = ["CIRCLE","ELLIPSE"].includes(shape[0]) ? [x-w,y-h,2*w,2*h] : [x,y,w,h];
   const kind = $("fill-mode").value;
-  fill[1] = kind === "solid" ? state.fill : gradientFill(state.doc,kind,$("fill-start").value,$("fill-end").value,box);
+  fill[1] = kind === "solid" ? state.fill : gradientFill(state.doc,kind,$("fill-start").value,$("fill-end").value,box,alphaValue("stop-start") ?? 255,alphaValue("stop-end") ?? 255);
   return true;
 }
 
@@ -837,6 +865,16 @@ function renderProps() {
     $(action).disabled=Boolean(state.component);
   }
   host.innerHTML = "";
+  if(state.selected.length===1 && boxes(state.doc).has(state.selected[0])){
+    const lab=document.createElement("label"), control=document.createElement("input");
+    const ops=sliceOf(state.selected[0]);
+    lab.textContent="Selected opacity (%)"; control.type="number";control.min=0;control.max=100;
+    control.value=ops[0]?.[0]==="PUSH" && ops[1]?.[0]==="ALPHA" ? Math.round(ops[1][1]*100/255) : 100;
+    lab.append(control);host.append(lab);
+    control.onchange=()=>{if(control.value && control.checkValidity())changeAppearance(current=>{
+      snapshot();return setOpacity(current,Math.round(control.valueAsNumber*255/100));
+    });};
+  }
   if (state.component && state.selected[0] === state.component.id) {
     const part = state.component;
     const name = document.createElement("strong");
@@ -1070,7 +1108,7 @@ function renderLibraries() {
     return details;
   }
   for (const item of [...state.library, ...mine.map(id=>({name:"symbol "+id,folder:"This message",id}))]) {
-    if (![item.name,item.folder,item.description].join(" ").toLowerCase().includes(q)) continue;
+    if (![item.name,item.code,item.folder,item.description].join(" ").toLowerCase().includes(q)) continue;
     const parent = folder(item.folder);
     let grid = parent.querySelector(":scope > .lib");
     if (!grid) { grid = document.createElement("div"); grid.className="lib"; parent.append(grid); }
@@ -1667,6 +1705,7 @@ async function main() {
     ...LIB2.map(([id,name])=>({id,name,folder:"Drawing symbols/Station and field"})),
     ...LIB5.map(([id,name])=>({id,name,folder:"Drawing symbols/Circuit symbols"})),
     ...await fetch("library.json").then(r=>r.json()),
+    ...await fetch("flags.json").then(r=>r.json()),
   ];
   maker = cardMaker(state.api,state.library,{
     pin:pinSymbolLibrary,blank:newDrawing,unlock:openBytes,
@@ -1761,6 +1800,51 @@ async function main() {
   $("finish-points").onclick=finishPoly;
   $("cancel-points").onclick=()=>{state.points=[];drawOverlay();setStatus("Drawing cancelled.");};
   $("fill-mode").onchange = () => { $("gradient-colors").hidden = $("fill-mode").value === "solid"; };
+  $("apply-alpha").onclick=()=>changeAppearance(ops=>{
+    const alpha=alphaValue("object-alpha");
+    if(alpha===null){setStatus("Choose an opacity between 0 and 100.");return;}
+    snapshot();return setOpacity(ops,alpha);
+  });
+  $("apply-gradient").onclick=()=>changeAppearance((ops,node)=>{
+    const direction=$("effect-direction").value, target=$("gradient-target").value;
+    const start=alphaValue("effect-start"),end=alphaValue("effect-end");
+    if(start===null || end===null){setStatus("Both opacities must be between 0 and 100.");return;}
+    const originalBounds=boxes(state.doc).get(state.selected[0]);
+    if(target==="opacity" || target==="color"){
+      if(state.doc.chunks[0].ops.some(op=>op[0]==="REQLIB" && op[1]===14 && (op[2]!==1 || op[3]?.$hex!=="9c41dffe"))){
+        setStatus("This drawing requires a different version of the symbol effects library.");return;
+      }
+      const onlyUse=ops.length===1 && ops[0][0]==="USE";
+      let call=onlyUse ? ops[0] : null;
+      const pinned=state.doc.chunks[0].ops.some(op=>op[0]==="REQLIB" && op[1]===14 && op[3]?.$hex==="9c41dffe");
+      const previous=call && pinned && effectParts(call[1]);
+      const sid=previous?.source ?? (call && call[1]<=65535 ? call[1] : nextUserId(state.doc));
+      if(sid==null){setStatus("This drawing uses every short private symbol ID.");return;}
+      const box=objectBounds(ops,state.doc) || originalBounds;
+      snapshot();
+      if(!call || (!previous && call[1]>65535)){
+        symbolDefinitions(state.doc).ops.push(["SYMDEF",sid,clone(ops)]);
+        call=["USE",sid,[0,0],16];
+      }
+      const opacity=target==="opacity";
+      const a=opacity?"#ffffff":$("effect-color-a").value,b=opacity?"#ffffff":$("effect-color-b").value;
+      const scale=call[3]/16 || 1;
+      const local=[(box.x-call[2][0])/scale,(box.y-call[2][1])/scale,box.w/scale,box.h/scale];
+      const paint=gradientFill(state.doc,direction,a,b,local,start,end);
+      pinSymbolLibrary(state.doc,{requires:[14,1,"9c41dffe"]});
+      return [["USE",268435456+(sid*2+(opacity?0:1))*65536+(paint-1),call[2],call[3]]];
+    }
+    // Work in the selected object's coordinate system, after its placement transform.
+    const result=clone(ops);
+    let at=result[0][0]==="PUSH"?1:0;
+    while(at<result.length && ["TRANSLATE","SCALE","ROTATE","MATRIX","ALPHA"].includes(result[at][0]))at++;
+    const local=objectBounds(result.slice(at)) || originalBounds;
+    snapshot();
+    const paint=gradientFill(state.doc,direction,$("effect-color-a").value,$("effect-color-b").value,[local.x,local.y,local.w,local.h],start,end);
+    for(const op of result) if(op[0]===target && op[1]!==0)op[1]=paint;
+    result.splice(at,0,[target,paint]);
+    return result[0][0]==="PUSH" ? result : [["PUSH"],...result,["POP"]];
+  });
   $("apply-fill").onclick = () => {
     if (state.selected.length !== 1 || !sliceOf(state.selected[0]).some(op=>["RECT","RRECT","CIRCLE","ELLIPSE"].includes(op[0]))) {
       setStatus("Select one rectangle or ellipse to change its fill."); return;

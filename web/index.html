@@ -70,8 +70,19 @@
         <div class="swatches" id="fill"></div>
         <label for="fill-mode">Fill style for rectangles and ellipses</label>
         <select id="fill-mode"><option value="solid">Solid or no fill</option><option value="horizontal">Horizontal gradient</option><option value="vertical">Vertical gradient</option><option value="radial">Radial gradient</option></select>
-        <div id="gradient-colors" hidden><label>First colour <input type="color" id="fill-start" value="#12364d"></label><label>Second colour <input type="color" id="fill-end" value="#ea8c62"></label></div>
+        <div id="gradient-colors" hidden><label>First colour <input type="color" id="fill-start" value="#12364d"></label><label>Second colour <input type="color" id="fill-end" value="#ea8c62"></label><label>First stop opacity (%) <input type="number" id="stop-start" min="0" max="100" value="100"></label><label>Last stop opacity (%) <input type="number" id="stop-end" min="0" max="100" value="100"></label></div>
         <button id="apply-fill" type="button">Apply fill to selection</button>
+        <label for="object-alpha">Object opacity (%)</label><input id="object-alpha" type="number" min="0" max="100" value="100">
+        <button id="apply-alpha" type="button">Apply opacity to selection</button>
+        <details id="object-fade"><summary>Gradient on an object</summary>
+          <label for="gradient-target">Apply gradient to</label><select id="gradient-target"><option value="opacity">Opacity across artwork</option><option value="color">Color across artwork</option><option value="FILL">Fill color</option><option value="STROKE">Stroke color</option><option value="TCOLOR">Text color</option></select>
+          <label for="effect-direction">Gradient direction</label><select id="effect-direction"><option value="horizontal">Left to right</option><option value="vertical">Top to bottom</option><option value="radial">Center to edges</option></select>
+          <label>Start opacity (%) <input id="effect-start" type="number" min="0" max="100" value="100"></label>
+          <label>End opacity (%) <input id="effect-end" type="number" min="0" max="100" value="0"></label>
+          <label>Start color <input id="effect-color-a" type="color" value="#12364d"></label><label>End color <input id="effect-color-b" type="color" value="#ea8c62"></label>
+          <button id="apply-gradient" type="button">Apply object gradient</button>
+          <p>Opacity fades the original artwork. Color paints a gradient through its silhouette. Both work on flags, photos, and groups.</p>
+        </details>
         <details id="help">
           <summary>How to make a card or graphic</summary>
           <ol>

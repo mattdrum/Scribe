@@ -269,6 +269,12 @@ function apply(m, x, y) {
   return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 }
 
+export function effectParts(id) {
+  const n=id-268435456;
+  if(n<0 || n>=65536*131072)return null;
+  return {source:Math.floor(n/131072),tint:Math.floor(n/65536)%2,slot:n%65536};
+}
+
 function cornersOf(op, m, style) {
   const n = op[0];
   const pts = [];
@@ -301,12 +307,20 @@ function cornersOf(op, m, style) {
     put(x - r, y - r); put(x + r, y + r);
   } else if (n === "LINE" || n === "MOVE") {
     put(...op[1]);
+  } else if (n.startsWith("P_") && n!=="P_END" && n!=="P_CLOSE") {
+    const visit=value=>{
+      if(!Array.isArray(value))return;
+      if(value.length===2 && value.every(Number.isFinite))put(...value);
+      else for(const item of value)visit(item);
+    };
+    for(const arg of op.slice(1))visit(arg);
   } else if (n === "POLYLINE" || n === "POLYGON") {
     for (const p of op[1] || []) put(p[0], p[1]);
   } else if (n === "USE") {
     const [x, y] = op[2];
     const scale = (op[3] || 16) / 16;
-    const b = style.symbols?.get(op[1]) || {x:-32, y:-32, w:64, h:64};
+    const source=(style.effects && effectParts(op[1])?.source) || op[1];
+    const b = style.symbols?.get(source) || (source>=20000 && source<=20708 ? {x:-24,y:-16,w:48,h:32} : {x:-32,y:-32,w:64,h:64});
     for (const px of [b.x, b.x+b.w]) for (const py of [b.y, b.y+b.h]) put(x+px*scale, y+py*scale);
   } else if (n === "GEOMARK" && style.map && style.map[8] <= 1) {
     const [x,y] = mapPoint(style.map,op[1],op[2]);
@@ -367,11 +381,22 @@ function linPoints(hex) {
   return pts;
 }
 
+export function objectBounds(ops,doc=null) {
+  if(doc) {
+    const chunks=[...doc.chunks.filter(c=>c.type==="H" || c.type==="S"),{type:"D",ops}];
+    const prefix="c"+(chunks.length-1)+".o";
+    return [...boxes({chunks})].filter(([id])=>id.startsWith(prefix)).map(([,bounds])=>bounds).reduce(union,null);
+  }
+  const result=new Map();
+  measure(ops,[1,0,0,1,0,0],"",result);
+  return [...result.values()].reduce(union,null);
+}
+
 export function boxes(doc) {
   const map = new Map();
   const symbols = new Map();
   (doc.chunks || []).forEach((chunk, ci) => {
-    const style = {size:20, align:0, symbols};
+    const style = {size:20, align:0, symbols, effects:doc.chunks[0]?.ops?.some(op=>op[0]==="REQLIB" && op[1]===14 && op[3]?.$hex==="9c41dffe")};
     if (chunk.type === "S") {
       for (const op of chunk.ops || []) if (op[0] === "SYMDEF") {
         const shapes = new Map();
@@ -726,6 +751,13 @@ function scaleOp(op, sx, sy) {
   } else if (n === "LINE" || n === "MOVE" || n === "TEXT") {
     op[1][0] = Math.round(op[1][0] * sx);
     op[1][1] = Math.round(op[1][1] * sy);
+  } else if (n.startsWith("P_") && n!=="P_END" && n!=="P_CLOSE") {
+    const visit=value=>{
+      if(!Array.isArray(value))return;
+      if(value.length===2 && value.every(Number.isFinite))put(...value);
+      else for(const item of value)visit(item);
+    };
+    for(const arg of op.slice(1))visit(arg);
   } else if (n === "POLYLINE" || n === "POLYGON") {
     op[1].forEach((p) => { p[0] = Math.round(p[0] * sx); p[1] = Math.round(p[1] * sy); });
   } else if (n === "QR") {

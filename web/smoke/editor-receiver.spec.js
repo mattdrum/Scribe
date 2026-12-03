@@ -61,17 +61,15 @@ test("repeat clicks cycle the stack and a drag moves the selected layer", async 
   await svg.click({ position: { x: 145, y: 130 } });
   const lower = await selected.getAttribute("data-id");
   expect(lower).not.toBe(top);
-  const before = await page
-    .locator("#props input[type=number]")
-    .first()
-    .inputValue();
+  const position = page.locator("#props label").filter({hasText:/^X$/}).locator("xpath=following-sibling::input[1]");
+  const before = await position.inputValue();
   await svg.dragTo(svg, {
     sourcePosition: { x: 145, y: 130 },
     targetPosition: { x: 165, y: 130 },
   });
   await expect(selected).toHaveAttribute("data-id", lower);
   expect(
-    await page.locator("#props input[type=number]").first().inputValue(),
+    await position.inputValue(),
   ).not.toBe(before);
 });
 

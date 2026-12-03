@@ -26,15 +26,24 @@ function palettePaint(doc, definition) {
   palette.push([definition[0], slot, ...definition.slice(1)]);
   return slot + 1;
 }
-export function gradientFill(doc, kind, start, end, box) {
-  const paint = (hex) =>
+export function gradientFill(
+  doc,
+  kind,
+  start,
+  end,
+  box,
+  firstAlpha = 255,
+  lastAlpha = 255,
+) {
+  const paint = (hex, alpha) =>
     palettePaint(doc, [
-      "COLOR",
+      alpha === 255 ? "COLOR" : "COLORA",
       ...hex.match(/[0-9a-f]{2}/gi).map((n) => parseInt(n, 16)),
+      ...(alpha === 255 ? [] : [alpha]),
     ]);
   const stops = [
-    [0, paint(start)],
-    [255, paint(end)],
+    [0, paint(start, firstAlpha)],
+    [255, paint(end, lastAlpha)],
   ];
   const [x, y, w, h] = box.map(Math.round);
   const op =

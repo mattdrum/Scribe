@@ -2041,6 +2041,12 @@ may let the receiver generate them from the slots (§31.9).
 
 Pack 2 is the [station card library](station-cards/library-v1.json). It uses the same template, field, paint, symbol and drawing encodings as pack 1. Its seven layouts and five themes have stable IDs. The library declares the width of each field in canvas units. When filling it, scale down its existing `TSIZE` to the largest whole size that fits the text at its Hershey advance width, with a minimum of 1. Drafted symbols use their ordinary 0.7-em advance. Determine the template CRC after fitting. A sender can expand a filled layout into ordinary header and drawing chunks for a receiver without the library. Artwork added over the layout travels in subsequent drawing chunks.
 
+**Flag backgrounds.** Library 13 contains the [flag catalogue](../web/flags.json) and its [pinned vector artwork](../scribe/lib/flags-v1.json.br). For a two-letter code its symbol ID is 20000 plus the zero-based alphabetical index of the pair. Additional regional IDs are listed in the catalogue. Symbols occupy a centred 48 × 32 box. An unpinned ID retains its private meaning. Build the artwork with `python tools/build_flags.py country-flag-icons-1.5.21.tgz`.
+
+Library 14 supplies a composited gradient as an ordinary `USE`. Its ID is `268435456 + (2 * source_id + mode) * 65536 + paint_slot`, with source and slot in 0–65535. Mode 0 multiplies the alpha of the composed source by the paint alpha. Mode 1 paints through the source alpha, retaining transparent holes. The paint uses source-local coordinates. Solid `COLORA`, `LINGRAD` and `RADGRAD` are valid inputs. A shared symbol keeps its original ID inside the reference. For custom artwork the sender can define the source once with `SYMDEF`. The [library definition](../scribe/lib/symbol-effects-v1.json) supplies the version hash.
+
+Flag variants of the installed card themes use their existing unsigned theme ID. Let `f = flag_id - 20000`, `t` be the base theme (below 32), and `a,b` be opacity bytes. Uniform opacity uses `1000000 + (f*256+a)*32+t`. A gradient uses `10000000 + (((f*3+d)*256+b)*256+a)*32+t`, where `d` is 0 for horizontal, 1 for vertical and 2 for radial. The sender pins libraries 13 and 14. Expanding inserts the same palette and symbol operations before foreground text. A card without a backdrop keeps its original theme ID.
+
 ### 31.5 Template reference payload
 
 One lower-case **`x` chunk**, extension id **67**, ancillary. Payload after the `u ext_id`:

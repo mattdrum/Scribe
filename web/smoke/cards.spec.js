@@ -586,3 +586,82 @@ test("CQ frequency and grid keep a gutter at desktop and phone widths", async ({
   await page.setViewportSize({width:1280,height:850});
   await page.locator("#picture svg.recv").screenshot({path:info.outputPath("cq-spacing.png")});
 });
+
+test("flags in the shared library, locked backgrounds and portable fades",async({page},info)=>{
+  await page.goto("./");
+  await expect(page.locator("#bytes")).toContainText("bytes");
+  await page.getByLabel("Template",{exact:true}).selectOption({label:"CQ calling card"});
+  const flag=page.getByLabel("Background flag",{exact:true});
+  await expect(flag.locator("option")).toHaveCount(264);
+  await page.getByLabel("Station",{exact:true}).fill("VE3ABC");
+  await page.getByLabel("Calling",{exact:true}).fill("Calling from Ontario");
+  await page.getByLabel("Grid square",{exact:true}).fill("FN03");
+  await flag.selectOption({label:"Canada flag"});
+  await page.getByLabel("Flag opacity (%)",{exact:true}).fill("45");
+  await page.getByLabel("Flag opacity style").selectOption("1");
+  await page.getByLabel("Flag end opacity (%)").fill("10");
+  await expect(page.locator("#picture svg clipPath").first()).toBeAttached();
+  await reopen(page,info,"canada-cq");
+  expect(readFileSync(info.outputPath("canada-cq.sbrd")).length).toBeLessThan(180);
+  await expect(flag.locator("option:checked")).toHaveText("Canada flag");
+  await expect(page.getByLabel("Flag opacity style")).toHaveValue("1");
+  await expect(page.getByLabel("Flag end opacity (%)")).toHaveValue("10");
+  const svg=page.locator("#picture svg.recv"), before=await svg.innerHTML();
+  await page.getByRole("button",{name:"Open template in editor"}).click();
+  expect(await svg.innerHTML()).toEqual(before);
+  await page.locator("#new").click();
+  await page.locator("#symbol-search").fill("Japan flag");
+  await page.locator("#libraries").getByRole("button",{name:"Japan flag",exact:true}).click();
+  await tap(page,400,245);
+  await expect(page.locator("#tree")).toContainText("REQLIB");
+  await page.locator("#object-alpha").fill("45");
+  await page.getByRole("button",{name:"Apply opacity to selection"}).click();
+  await expect(page.locator("#tree")).toContainText("ALPHA");
+  await page.locator("#object-fade summary").click();
+  await page.getByLabel("Gradient direction",{exact:true}).selectOption("radial");
+  await page.getByRole("button",{name:"Apply object gradient"}).click();
+  await expect(page.locator("#picture svg mask").first()).toBeAttached();
+  await reopen(page,info,"japan-fade");
+  expect(readFileSync(info.outputPath("japan-fade.sbrd")).length).toBeLessThan(180);
+});
+
+test("gradient stop opacity and whole-object opacity survive reopening",async({page},info)=>{
+  await page.goto("./");
+  await expect(page.locator("#bytes")).toContainText("bytes");
+  await page.locator("#new").click();
+  await page.locator("#fill-mode").selectOption("horizontal");
+  await page.getByLabel("First stop opacity (%)").fill("0");
+  await page.getByLabel("Last stop opacity (%)").fill("80");
+  await page.locator("#object-alpha").fill("50");
+  await draw(page,"Rect",[130,120],[600,360]);
+  const stops=page.locator("#picture linearGradient stop");
+  await expect(stops.first()).toHaveAttribute("stop-opacity","0");
+  expect(Number(await stops.last().getAttribute("stop-opacity"))).toBeCloseTo(.4,2);
+  await reopen(page,info,"opacity-stops");
+});
+
+test("color gradients tint a photo and remain attached when it moves",async({page},info)=>{
+  await page.goto("./");
+  await expect(page.locator("#bytes")).toContainText("bytes");
+  await page.locator("#new").click();
+  const png=Buffer.from(await page.evaluate(()=>{
+    const canvas=document.createElement("canvas");canvas.width=64;canvas.height=32;
+    const context=canvas.getContext("2d");context.fillStyle="#587c1c";context.fillRect(0,0,50,32);
+    return canvas.toDataURL("image/png").split(",")[1];
+  }),"base64");
+  await page.locator("#bitmap-import summary").click();
+  await page.locator("#image-file").setInputFiles({name:"stamp.png",mimeType:"image/png",buffer:png});
+  await page.locator("#place-bitmap").click();await tap(page,250,180);
+  await expect(page.locator("#picture svg image")).toHaveCount(1);
+  await page.locator("#object-fade summary").click();
+  await page.getByLabel("Apply gradient to",{exact:true}).selectOption("color");
+  await page.locator("#effect-end").fill("80");
+  await page.getByRole("button",{name:"Apply object gradient"}).click();
+  await expect(page.locator("#picture svg mask image")).toHaveCount(1);
+  const gradient=page.locator("#picture linearGradient").first();
+  const x=Number(await gradient.getAttribute("x1"));
+  await page.locator("#props label").filter({hasText:/^X$/}).locator("input").fill("35");
+  await page.locator("#props label").filter({hasText:/^X$/}).locator("input").press("Tab");
+  expect(Number(await gradient.getAttribute("x1"))).toBe(x+35);
+  await reopen(page,info,"tinted-bitmap");
+});

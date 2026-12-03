@@ -16,7 +16,7 @@ viewer/editor app (Android APK, desktop, web). See `ROADMAP.md` for what is stab
 - Bundled basemap (Natural Earth) and the Tennessee regional pack; templates, themes and the
   starter pack.
 - The FM audio bulletin (SPEC §33, ADR 0007, `app/fm/`), merged in PR #15: tested on simulated FM and
-  acoustic channels, not yet on a real radio.
+  acoustic channels. The [two-handheld test](app/fm-browser/README.md) covers physical verification.
 
 ## Not in the alpha
 
@@ -34,8 +34,7 @@ viewer/editor app (Android APK, desktop, web). See `ROADMAP.md` for what is stab
   draws placeholders where the Python renderer draws basemap tiles. It tells the user with a notice
   rather than staying silent. `app/tools/parity.py` reports the rest.
 - A REF'd message (reply, correction) is shown on its own, without threading.
-- Desktop builds are produced by CI but not yet uploaded as artifacts or release assets
-  (`.github/workflows/viewer.yml` needs an upload step or tauri-action's `releaseId` on a tag).
+- Pre-alpha test installers and SHA-256 checksums are workflow artifacts. The Android arm64 APK uses a disposable test key. See [installation instructions](app/README.md#installing-the-pre-alpha-test-builds).
 - Credits are on the app's About screen only (ADR 0006, 0012); the app no longer draws them on maps.
   The Python reference renderer still paints a credit plate; that and its reference images are a
   follow-up.

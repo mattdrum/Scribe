@@ -79,9 +79,12 @@ test("keep unsaved work when backing out of a replacement and zoom without leavi
   await page.locator("#viewport svg").tap({position:{x:55,y:45}});
   await page.locator("#object-text").fill("https://example.org");
   await page.getByRole("button",{name:"Apply",exact:true}).tap();
-  const before = await page.locator("#viewport svg").boundingBox();
+  await expect(page.locator("#text-entry")).toBeHidden();
+  const svg = page.locator("#viewport svg");
+  await expect(svg).toBeVisible();
+  const before = await svg.evaluate(el => el.getBoundingClientRect().width);
   await page.getByRole("button",{name:"Zoom in",exact:true}).tap();
-  expect((await page.locator("#viewport svg").boundingBox()).width).toBeGreaterThan(before.width);
+  await expect.poll(() => svg.evaluate(el => el.getBoundingClientRect().width)).toBeGreaterThan(before);
   await tab(page,"Files").tap();
   await page.locator("#newdoc").tap();
   await page.getByRole("button",{name:"Keep drawing"}).tap();

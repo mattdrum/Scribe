@@ -639,7 +639,9 @@ function paintObjectTree(ul) {
     title.textContent = "Layer " + (++count) + (active ? " · active" : "") + (hidden ? " · hidden" : "");
     details.open = active;
     actions.append(button("Draw on layer", () => {
-      editor.layer = ci; editor.hidden.delete(ci); editor.selected = null; refresh(); api.selectOnPhone();
+      editor.layer = ci; editor.selected = null;
+      if (editor.hidden.delete(ci)) refresh(); else { paintLayers(); paintOverlay(); }
+      editor.tool = "select"; markTool(); api.selectOnPhone();
     }), button(hidden ? "Show layer" : "Hide layer", () => {
       if (hidden) editor.hidden.delete(ci); else editor.hidden.add(ci);
       editor.selected = null; refresh();
@@ -648,8 +650,10 @@ function paintObjectTree(ul) {
       if (!objectNames[op[0]]) continue;
       const row = document.createElement("li");
       const b = button(objectName(op), () => {
-        editor.selected = {ci,oi}; editor.layer = ci; editor.hidden.delete(ci);
-        editor.tool = "select"; editor.draft = null; markTool(); refresh(); api.selectOnPhone();
+        editor.selected = {ci,oi}; editor.layer = ci;
+        editor.tool = "select"; editor.draft = null; markTool();
+        if (editor.hidden.delete(ci)) refresh(); else { paintLayers(); paintOverlay(); }
+        api.selectOnPhone();
       });
       b.setAttribute("aria-pressed", String(editor.selected?.ci === ci && editor.selected.oi === oi));
       row.append(b); objects.append(row);

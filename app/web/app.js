@@ -149,7 +149,7 @@ function fit() {
 }
 
 async function openBytes(bytes, name, extra) {
-  if (phone && !phone.canReplace()) return false;
+  if (phone && !await phone.canReplace()) return false;
   stopPlay();
   const view = viewOf(bytes, 0, 0, extra);
   current = { bytes, extra: extra || null, name, view };
@@ -386,7 +386,15 @@ else {
 phone = mountPhone({
   current: () => current, openBytes,
   edit: () => { if (!editor.editing()) $("mode").click(); },
-  fit: () => { if (current) current.fitKey = ""; fit(); },
+  fit: reset => { if (current && reset) current.fitKey = ""; fit(); },
+  zoom: factor => {
+    const stage = $("stage");
+    const next = Math.max(0.05, Math.min(12, pan.z * factor));
+    const scale = next / pan.z;
+    pan.x = stage.clientWidth / 2 + (pan.x - stage.clientWidth / 2) * scale;
+    pan.y = stage.clientHeight / 2 + (pan.y - stage.clientHeight / 2) * scale;
+    pan.z = next; applyPan();
+  },
 });
 if (phone) new ResizeObserver(() => fit()).observe($("stage"));
 

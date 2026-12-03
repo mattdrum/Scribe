@@ -155,3 +155,6 @@ body.mobile { --bg:#101816; --panel:#18231f; --ink:#eff6ef; --muted:#a8b8af; --l
 #phone dialog { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:12px; width:min(92%,420px); }
 #phone dialog::backdrop { background:#0009; }
 #phone textarea { width:100%; font:inherit; margin-bottom:10px; }
+
+.zoom-controls { display:flex; gap:4px; }
+#phone .zoom-controls button { min-width:44px; }

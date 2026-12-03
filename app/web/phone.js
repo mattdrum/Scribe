@@ -7,7 +7,7 @@ const hints = { select: "Tap an object or choose it in Objects. Drag to move it.
   polyline: "Tap the points, then choose Finish path.", path: "Tap the route, then choose Finish path." };
 
 export const androidShell = /Android/i.test(navigator.userAgent) && Boolean(window.__TAURI_INTERNALS__);
-export function mountPhone({edit, fit, current, openBytes}) {
+export function mountPhone({edit, fit, zoom, current, openBytes}) {
   if (!/Android/i.test(navigator.userAgent) && !matchMedia("(pointer: coarse) and (max-width: 800px)").matches) return null;
   document.body.classList.add("mobile");
   document.body.append($("phone-layout").content.cloneNode(true));
@@ -32,7 +32,7 @@ export function mountPhone({edit, fit, current, openBytes}) {
   }
   for (const el of root.querySelectorAll("[data-native]")) el.hidden = !window.__TAURI_INTERNALS__;
   for (const el of root.querySelectorAll("[data-browser]")) el.hidden = Boolean(window.__TAURI_INTERNALS__);
-  let ready = false, page = "Files", lastSaved = null;
+  let ready = false, lastSaved = null;
   function feedback(message) {
     $("file-status").textContent = message;
     $("file-status").hidden = !message;
@@ -42,28 +42,35 @@ export function mountPhone({edit, fit, current, openBytes}) {
     $("save").disabled = !doc?.bytes?.length;
     const name = doc?.name || "No document open";
     $("phone-doc").textContent = name;
+    if (doc && !matchesSaved(doc.bytes) && $("file-status").textContent.startsWith("Saved ")) feedback("");
     root.querySelector(".document-name").textContent = name;
     $("fm-send").disabled = !doc?.bytes?.length;
     $("receive-call").value = $("fm-call").value;
   }
-  function canReplace() {
+  function matchesSaved(bytes) {
+    return bytes === lastSaved || (lastSaved && bytes.length === lastSaved.length && bytes.every((v,i) => v === lastSaved[i]));
+  }
+  async function canReplace() {
     const bytes = current()?.bytes;
-    return !bytes || bytes === lastSaved || (lastSaved && bytes.length === lastSaved.length && bytes.every((v,i) => v === lastSaved[i])) ||
-      window.confirm("Discard the unsaved changes to this document?");
+    if (!bytes || matchesSaved(bytes)) return true;
+    const dialog = $("replace-document");
+    if (dialog.open) return false;
+    dialog.returnValue = "keep";
+    dialog.showModal();
+    return new Promise(resolve => dialog.addEventListener("close", () => resolve(dialog.returnValue === "discard"), {once:true}));
   }
   function go(next, push = true) {
     if (!ready && next !== "Files") return;
     const target = root.querySelector('[data-screen="' + CSS.escape(next) + '"]');
     if (!target) return;
     if (next === "Objects" && !current()) edit();
-    page = next;
     root.querySelectorAll("[data-screen]").forEach(el => { el.hidden = el !== target; });
     $("screen-title").textContent = next;
     for (const button of $("destinations").children) {
       if (button.dataset.go === (parentPage[next] || next)) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     }
-    if (next === "Edit") { edit(); fit(); }
+    if (next === "Edit") { edit(); fit(false); }
     if (next === "Send") {
       $("fm-mode").dispatchEvent(new Event("change"));
       $("send-feedback").textContent = $(window.__TAURI_INTERNALS__ ? "fm-status" : "rx-status").textContent;
@@ -100,7 +107,9 @@ export function mountPhone({edit, fit, current, openBytes}) {
   $("fm-call").addEventListener("input", () => { $("receive-call").value = $("fm-call").value; });
   const status = $(window.__TAURI_INTERNALS__ ? "fm-status" : "rx-status");
   new MutationObserver(() => { $("send-feedback").textContent = status.textContent; }).observe(status,{childList:true,subtree:true});
-  $("fit-canvas").onclick = fit;
+  $("fit-canvas").onclick = () => fit(true);
+  $("zoom-in").onclick = () => zoom(1.5);
+  $("zoom-out").onclick = () => zoom(1/1.5);
   $("finish-shape").onclick = () => $("stage").dispatchEvent(new MouseEvent("dblclick"));
   function toolChanged(id) {
     const b = root.querySelector('[data-tool="' + id + '"]');
@@ -112,12 +121,15 @@ export function mountPhone({edit, fit, current, openBytes}) {
     const b = e.target.closest("[data-tool]");
     if (b) { toolChanged(b.dataset.tool); go("Edit"); }
   });
-  for (const id of ["newdoc", "make-card"]) $(id).addEventListener("click", e => {
-    if (!canReplace()) e.stopImmediatePropagation();
-    else feedback("");
-  }, true);
-  $("newdoc").addEventListener("click", () => go("Edit"));
-  $("make-card").addEventListener("click", () => { if (current()) go("Edit"); });
+  for (const id of ["newdoc", "make-card"]) {
+    const create = $(id).onclick;
+    $(id).onclick = async () => {
+      if (!await canReplace()) return;
+      feedback("");
+      create();
+      if (current()) go("Edit");
+    };
+  }
   $("blocks").addEventListener("click", () => go("Edit"));
   $("templates").addEventListener("click", () => go("Edit"));
   toolChanged("select");
@@ -128,7 +140,12 @@ export function mountPhone({edit, fit, current, openBytes}) {
     ready() { ready = true; root.inert = false; update(); },
     go, feedback, update, toolChanged,
     opened() { lastSaved = current()?.bytes; feedback(""); go("Edit"); },
-    saved(bytes, name) { lastSaved = bytes; feedback("Saved " + name); },
+    saved(bytes, name) {
+      lastSaved = bytes;
+      if (current() && matchesSaved(current().bytes)) current().name = name;
+      update();
+      feedback("Saved " + name);
+    },
     canReplace,
   };
 }

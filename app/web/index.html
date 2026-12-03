@@ -186,6 +186,7 @@
     <div class="head-title"><small>SCRIBE</small><h1 id="screen-title">Files</h1></div>
     <div data-take="save"></div>
   </div>
+  <dialog id="replace-document"><form method="dialog"><h2>Discard unsaved changes?</h2><p>Save the current drawing to keep a copy.</p><div class="action-grid"><button value="keep" autofocus>Keep drawing</button><button value="discard">Discard</button></div></form></dialog>
   <dialog id="text-entry"><form method="dialog"><label id="text-label" for="object-text">Text</label><textarea id="object-text" rows="3"></textarea><div class="action-grid"><button value="cancel">Cancel</button><button value="apply">Apply</button></div></form></dialog>
   <div id="file-status" role="status" hidden></div>
   <section data-screen="Files" class="sheet">
@@ -199,7 +200,7 @@
     <details><summary>Document information</summary><div data-take="meta notices thread reply annotate about"></div></details>
   </section>
   <section data-screen="Edit" class="canvas-page" hidden>
-    <div class="canvas-title"><strong id="phone-doc">Untitled</strong><button id="fit-canvas">Fit drawing</button></div>
+    <div class="canvas-title"><strong id="phone-doc">Untitled</strong><div class="zoom-controls"><button id="zoom-out" aria-label="Zoom out">−</button><button id="fit-canvas" aria-label="Fit drawing">Fit</button><button id="zoom-in" aria-label="Zoom in">+</button></div></div>
     <div data-take="stage" class="canvas-slot"></div>
     <div class="canvas-actions"><button data-go="Tools" id="choose-tool">Tools · Select</button><button id="finish-shape" hidden>Finish path</button><span data-take="undo redo"></span></div>
     <div id="selected-object" hidden><span id="selection-name"></span><button id="edit-object-text" hidden>Edit text</button><span data-take="del"></span></div>

@@ -2235,7 +2235,7 @@ fn bundled_templates() -> &'static Templates {
             include_bytes!("../../../samples/gallery/qsl_template/qsl_template.sbrd").as_slice(),
             include_bytes!("../../../samples/gallery/winlink_template/winlink_template.sbrd").as_slice(),
         ] {
-            let doc = decode::decode_for_view(bytes).expect("valid bundled template");
+            let doc = decode::decode_with_template_checksums(bytes).expect("valid bundled template");
             collect_templates(doc.value["chunks"].as_array().unwrap(), &mut templates);
         }
         templates
@@ -2253,7 +2253,7 @@ pub fn render_with(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32) -> Rendere
 }
 
 pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts: RenderOpts) -> Rendered {
-    let doc = match decode::decode_for_view(bytes) {
+    let doc = match decode::decode_with_template_checksums(bytes) {
         Ok(d) => d.value,
         Err(e) => {
             return Rendered {
@@ -2279,13 +2279,15 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     crate::starter::expand(&mut chunks, &mut extra_notices);
     let mut templates = Templates::new();
     if !extra.is_empty() {
-        if let Ok(ex) = decode::decode_for_view(extra) {
+        if let Ok(ex) = decode::decode_with_template_checksums(extra) {
             if let Some(more) = ex.value["chunks"].as_array() {
                 collect_templates(more, &mut templates);
             }
         }
     }
-    collect_templates(&chunks, &mut templates);
+    // Older editor builds wrote zero for F references they created alongside a T.
+    // Recover those only from a single unambiguous definition inside this message.
+    let mut legacy_inline = HashMap::new();
     for c in &chunks {
         match c["type"].as_str().unwrap_or("") {
             "A" => {
@@ -2314,6 +2316,11 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
                         _ => {}
                     }
                 }
+            }
+            "T" => {
+                let tid = nu(&c["tid"]);
+                templates.insert((tid, nu(&c["tcrc"])), c.clone());
+                legacy_inline.entry(tid).and_modify(|v| *v = None).or_insert(Some(c));
             }
             "u" => audio.push(c["ops"].clone()),
             "G" => pages.push(json!({"page": nu(&c["page"]), "title": c["title"].as_str().unwrap_or("")})),
@@ -2391,7 +2398,9 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             let tid = nu(&c["tid"]);
             let crc = nu(&c["tcrc"]);
             let key = (tid, crc);
-            let Some(tmpl) = templates.get(&key).or_else(|| bundled_templates().get(&key)) else {
+            let exact = templates.get(&key).or_else(|| bundled_templates().get(&key));
+            let legacy = if crc == 0 { legacy_inline.get(&tid).copied().flatten() } else { None };
+            let Some(tmpl) = exact.or(legacy) else {
                 it.note_once(&format!("template {tid} (CRC {crc:04x}) is unavailable. Ask the sender for the matching template or a self-contained card."));
                 continue;
             };

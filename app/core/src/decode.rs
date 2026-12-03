@@ -1166,7 +1166,7 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
     decode_inner(data, policy, false)
 }
 
-pub(crate) fn decode_for_view(data: &[u8]) -> Result<Doc, DecErr> {
+pub(crate) fn decode_with_template_checksums(data: &[u8]) -> Result<Doc, DecErr> {
     decode_inner(data, Policy::BestEffort, true)
 }
 

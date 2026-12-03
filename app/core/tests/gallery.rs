@@ -117,3 +117,26 @@ fn a_reused_template_id_requires_the_matching_payload_checksum() {
     assert!(view.notices.iter().any(|n| n.contains("template 7") && n.contains("0000")));
     assert_ne!(view.svg, expected.svg);
 }
+
+#[test]
+fn old_zero_checksum_files_need_an_unambiguous_inline_layout() {
+    use scribe_core::encode_doc;
+    let read = |id: &str| {
+        let bytes = fs::read(gallery().join(id).join(format!("{id}.sbrd"))).unwrap();
+        decode(&bytes, Policy::Reject).unwrap().value
+    };
+    let layout = read("qsl_template");
+    let template = layout["chunks"].as_array().unwrap().iter().find(|c| c["type"] == "T").unwrap();
+    let mut doc = read("qsl_fields");
+    let expected = render_doc(&encode_doc(&doc).unwrap(), 0.0, 0);
+    doc["chunks"][0]["tcrc"] = 0.into();
+    doc["chunks"].as_array_mut().unwrap().insert(0, template.clone());
+    let legacy = render_doc(&encode_doc(&doc).unwrap(), 0.0, 0);
+    assert!(legacy.notices.is_empty());
+    assert_eq!(legacy.svg, expected.svg);
+
+    let mut other = template.clone();
+    other["w"] = 999.into();
+    doc["chunks"].as_array_mut().unwrap().insert(0, other);
+    assert!(render_doc(&encode_doc(&doc).unwrap(), 0.0, 0).notices.iter().any(|n| n.contains("template 7")));
+}

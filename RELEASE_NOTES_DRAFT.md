@@ -25,6 +25,10 @@ Fuzzing is evidence of resilience, not proof of security.
 
 ## Changes visible to implementers
 
+- The native and WebAssembly renderers now use each Hershey glyph’s left bearing, matching the
+  Python reference. Existing cards can show corrected letter spacing. This intentionally supersedes
+  the SVG snapshot from `90618e8` used by PR #20 with automatic map label placement disabled.
+
 - SPEC §21: decompression is capped per chunk at `min(1 MiB, max(64 KiB, 64 x compressed size))` and
   per stream at `max(1 MiB, 64 x stream length)`; at most 16 384 chunks and 32 nested op lists; render
   limits of 5 000 000 ops, 100 000 drawn shapes and 32 nested calls.

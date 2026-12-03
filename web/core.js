@@ -93,8 +93,8 @@ export function loadBasemap(api, onStatus) {
   return basemapPromise;
 }
 
-export function downloadBytes(name, bytes) {
-  const blob = new Blob([bytes], { type: "application/vnd.scribe" });
+export function downloadBytes(name, bytes, type = "application/vnd.scribe") {
+  const blob = new Blob([bytes], { type });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = name;

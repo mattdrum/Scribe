@@ -81,31 +81,38 @@ fn op(name: &str, args: Vec<Value>) -> Value {
 fn num(i: i64) -> Value { json!(i) }
 fn pt(x: i64, y: i64) -> Value { json!([x, y]) }
 
+pub(crate) struct Schematic {
+    pub ops: Vec<Value>,
+    pub spice: String,
+    pub wires: Vec<Vec<(i64, i64)>>,
+    pub components: Vec<Component>,
+}
+
+pub(crate) struct Component {
+    pub reference: String,
+    pub kind: String,
+    pub value: String,
+    pub bounds: [f64; 4],
+}
+
 pub fn expand(hex: &str) -> Result<Vec<Value>, String> {
-    Ok(expand_both(hex)?.0)
+    Ok(read(hex)?.ops)
 }
 
 pub fn spice(hex: &str) -> String {
-    expand_both(hex).map(|(_, s)| s).unwrap_or_else(|e| format!("* SCHEM could not be read: {e}\n"))
+    read(hex).map(|s| s.spice).unwrap_or_else(|e| format!("* SCHEM could not be read: {e}\n"))
 }
 
-fn expand_both(hex: &str) -> Result<(Vec<Value>, String), String> {
-    Ok(expand_full(hex)?.0)
-}
-
-/// Grid-unit wires the autorouter (or the sender's explicit wires) produced.
 pub fn net_wires(hex: &str) -> Result<Vec<Vec<(i64, i64)>>, String> {
-    Ok(expand_full(hex)?.1)
+    Ok(read(hex)?.wires)
 }
 
-fn expand_full(hex: &str) -> Result<((Vec<Value>, String), Vec<Vec<(i64, i64)>>), String> {
+pub(crate) fn read(hex: &str) -> Result<Schematic, String> {
     let raw = hex_decode(hex).map_err(|e| e.to_string())?;
-    let mut r = R::new(&raw);
-    let (ops, spice, wires) = expand_r(&mut r).map_err(|e| e.0)?;
-    Ok(((ops, spice), wires))
+    expand_r(&mut R::new(&raw)).map_err(|e| e.0)
 }
 
-fn expand_r(r: &mut R) -> Result<(Vec<Value>, String, Vec<Vec<(i64, i64)>>), ReadError> {
+fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
     let ox = r.s()?;
     let oy = r.s()?;
     let step = r.u()? as f64;
@@ -129,6 +136,8 @@ fn expand_r(r: &mut R) -> Result<(Vec<Value>, String, Vec<Vec<(i64, i64)>>), Rea
     let nparts = r.u()? as usize;
     let lib = lib();
     struct Part {
+        kind: String,
+        explicit_ref: Option<u64>,
         idx: usize,
         x: i64,
         y: i64,
@@ -187,10 +196,8 @@ fn expand_r(r: &mut R) -> Result<(Vec<Value>, String, Vec<Vec<(i64, i64)>>), Rea
             3 => { let (m, e) = dec_me(r)?; let t = dec_text(r)?; format!("{} {t}", fmt_me(m, e, &unit)) }
             _ => String::new(),
         };
-        if o & 32 != 0 {
-            let _ = r.u()?;
-        }
-        parts.push(Part { idx: i, x: px, y: py, rot: o & 3, mirror: o & 4 != 0, param, value, prefix, klass, pins, ops, bbox });
+        let explicit_ref = if o & 32 != 0 { Some(r.u()?) } else { None };
+        parts.push(Part { kind: sym_name, explicit_ref, idx: i, x: px, y: py, rot: o & 3, mirror: o & 4 != 0, param, value, prefix, klass, pins, ops, bbox });
     }
     // nets
     let mut nets: Vec<Vec<(usize, usize)>> = Vec::new();
@@ -291,6 +298,7 @@ fn expand_r(r: &mut R) -> Result<(Vec<Value>, String, Vec<Vec<(i64, i64)>>), Rea
     let k = step / 8.0;
     let wc = (0.11 * step).max(0.5);
     ops.push(op("WIDTH", vec![num((2.0 * wc / k).round().max(1.0) as i64)]));
+    let mut components = Vec::new();
     let mut refs: HashMap<String, u64> = HashMap::new();
     for p in &parts {
         let cx = ox as f64 + p.x as f64 * step;
@@ -310,8 +318,17 @@ fn expand_r(r: &mut R) -> Result<(Vec<Value>, String, Vec<Vec<(i64, i64)>>), Rea
         ops.push(op("POP", vec![]));
         if p.klass == "part" && !p.prefix.is_empty() {
             let n = refs.entry(p.prefix.clone()).or_insert(0);
-            *n += 1;
-            let label = format!("{}{}", p.prefix, *n);
+            *n = p.explicit_ref.map(|r| r >> 3).unwrap_or(*n + 1);
+            let mut label = format!("{}{}", p.prefix, *n);
+            if let Some(unit @ 1..=7) = p.explicit_ref.map(|r| (r & 7) as u8) {
+                label.push(char::from(b'A' + unit - 1));
+            }
+            let a = tf_xy(p.bbox.0, p.bbox.1, p.rot, p.mirror);
+            let b = tf_xy(p.bbox.2, p.bbox.3, p.rot, p.mirror);
+            components.push(Component {
+                reference: label.clone(), kind: p.kind.clone(), value: p.value.clone(),
+                bounds: [cx + k*a.0.min(b.0), cy + k*a.1.min(b.1), cx + k*a.0.max(b.0), cy + k*a.1.max(b.1)],
+            });
             let ts = (1.2 * step).round().max(4.0) as i64;
             ops.push(op("TSIZE", vec![num(ts)]));
             ops.push(op("TALIGN", vec![num(1)]));
@@ -334,16 +351,12 @@ fn expand_r(r: &mut R) -> Result<(Vec<Value>, String, Vec<Vec<(i64, i64)>>), Rea
     }
     ops.push(op("POP", vec![]));
     let mut spice = String::from("* SCRIBE schematic\n");
-    let mut refs: HashMap<String, u64> = HashMap::new();
-    for p in &parts {
-        if p.klass != "part" || p.prefix.is_empty() { continue; }
-        let n = refs.entry(p.prefix.clone()).or_insert(0);
-        *n += 1;
-        let val = if p.value.is_empty() { p.klass.clone() } else { p.value.clone() };
-        spice.push_str(&format!("{}{} {val}\n", p.prefix, *n));
+    for part in &components {
+        let value = if part.value.is_empty() { "part" } else { &part.value };
+        spice.push_str(&format!("{} {value}\n", part.reference));
     }
     spice.push_str(".end\n");
-    Ok((ops, spice, wires))
+    Ok(Schematic { ops, spice, wires, components })
 }
 
 fn synth_ic(p: u64) -> (Vec<Value>, Vec<Pin>, (f64, f64, f64, f64)) {

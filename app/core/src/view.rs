@@ -148,6 +148,13 @@ pub struct RenderOpts {
     /// Paint the basemap and tile credit plates into the picture. Default false: credits are listed
     /// on the app's About screen instead, and returned in `Rendered::credits` either way.
     pub attributions: bool,
+    /// Local orbit added to `M3_CAMERA`. Not written into the file.
+    pub yaw_add: f64,
+    pub pitch_add: f64,
+    /// Multiplier on `M3_CAMERA` distance. Zero leaves the file's distance.
+    pub distance_mul: f64,
+    /// Leave the signature badge out of this render. The live view keeps it.
+    pub hide_badge: bool,
 }
 
 pub struct Rendered {
@@ -161,10 +168,13 @@ pub struct Rendered {
     pub pages: Vec<Value>,
     pub timeline: Value,
     pub links: Value,
+    pub components: Vec<Value>,
     pub tiles: Value,
     /// Credits for the receiver-side data this picture used (basemap, tiles). Never drawn into the
     /// picture: the app lists them on its About / Licenses screen (ADR 0006, ADR 0012).
     pub credits: Vec<String>,
+    /// Signature check over record chunks. None when the file has no signature.
+    pub verified: Option<bool>,
 }
 
 const MAX_CMDS: usize = 100_000;
@@ -191,6 +201,7 @@ pub(crate) struct Interp {
     pub(crate) notices: Vec<String>,
     incomplete: Vec<String>,
     links: Vec<Value>,
+    components: Vec<Value>,
     page: u32,
     templates: HashMap<u64, Value>,
     layer_flags: HashMap<u64, u64>,
@@ -207,6 +218,9 @@ pub(crate) struct Interp {
     pub(crate) d3: Option<((f64, f64, f64), f64, f64, f64)>,
     pub(crate) bg: (u8, u8, u8),
     steps: u64,
+    view_yaw: f64,
+    view_pitch: f64,
+    view_dist_mul: f64,
     track_points_left: u64,
     depth: u32,
     /// Drawing commands already spent by the parent of a pattern-tile interpreter.
@@ -254,6 +268,7 @@ impl Interp {
             notices: vec![],
             incomplete: vec![],
             links: vec![],
+            components: vec![],
             page: 0,
             templates: HashMap::new(),
             layer_flags: HashMap::new(),
@@ -270,6 +285,9 @@ impl Interp {
             d3: None,
             bg: (255, 255, 255),
             steps: 0,
+            view_yaw: 0.0,
+            view_pitch: 0.0,
+            view_dist_mul: 0.0,
             track_points_left: 50_000,
             depth: 0,
             extra_cmds: 0,
@@ -509,6 +527,83 @@ impl Interp {
         self.st.capjoin = saved_cap;
         self.st.dash = saved_dash;
         self.st.width = saved_w;
+    }
+
+    /// Map label. The anchor is the object; `px, py` is where the label sits when collision
+    /// avoidance is off (the historical east-of-anchor placement). With `MOPT` bit 0 the receiver
+    /// tries E, NE, SE, N, S, W, NW, SW and draws a leader when the label leaves the preferred spot.
+    /// The search is fixed, so every receiver that follows it draws the same picture.
+    pub(crate) fn map_label(&mut self, anchor_x: f64, anchor_y: f64, text: &str, px: f64, py: f64) {
+        if text.is_empty() || self.st.hidden {
+            return;
+        }
+        if !self.st.mapopt.collide {
+            self.text_at(px, py, text, Some(0), 1.0);
+            return;
+        }
+        let size = self.st.tsize.max(6.0);
+        let tw = hershey::place(self.st.font.min(19), text, 0.0, 0.0, size, 0).1.max(8.0);
+        let th = size;
+        let gap = th * 0.8;
+        let frame = self.st.map.clone();
+        let dirs = [(1.0, 0.0), (1.0, -1.0), (1.0, 1.0), (0.0, -1.0), (0.0, 1.0), (-1.0, 0.0), (-1.0, -1.0), (-1.0, 1.0)];
+        let mut best: Option<(f64, f64, usize, f64)> = None;
+        for (i, (dx, dy)) in dirs.iter().enumerate() {
+            let lx = anchor_x + dx * (gap + if *dx < 0.0 { tw } else { 0.0 }) + if *dx == 0.0 { -tw / 2.0 } else { 0.0 };
+            let ly = anchor_y + dy * (gap + th * 0.5);
+            let rect = (lx, ly - th, tw, th);
+            let inside = match &frame {
+                Some(mv) => rect.0 >= mv.x && rect.1 >= mv.y && rect.0 + rect.2 <= mv.x + mv.w && rect.1 + rect.3 <= mv.y + mv.h,
+                None => true,
+            };
+            // Charge the occupied rectangles examined against the shared renderer budget.
+            self.steps = self.steps.saturating_add(self.labels.len() as u64);
+            if self.steps > MAX_STEPS {
+                self.note_once("this picture is larger than the viewer's safety limit; the rest is not drawn");
+                return;
+            }
+            let overlap = self.label_overlap(rect);
+            if inside && overlap <= 0.0 {
+                self.commit_label(anchor_x, anchor_y, lx, ly, tw, th, text, i != 0);
+                return;
+            }
+            let score = overlap + if inside { 0.0 } else { 1.0e6 };
+            if best.map(|(_, _, _, s)| score < s).unwrap_or(true) {
+                best = Some((lx, ly, i, score));
+            }
+        }
+        if let Some((lx, ly, i, _)) = best {
+            self.commit_label(anchor_x, anchor_y, lx, ly, tw, th, text, i != 0);
+        }
+    }
+
+    pub(crate) fn reserve_map_box(&mut self, x: f64, y: f64, w: f64, h: f64) {
+        if !self.st.hidden && self.labels.len() < MAX_CMDS {
+            self.labels.push((x, y, w, h));
+        }
+    }
+
+    fn label_overlap(&self, rect: (f64, f64, f64, f64)) -> f64 {
+        let (x, y, w, h) = rect;
+        self.labels.iter().map(|(ax, ay, aw, ah)| {
+            let ix = (x + w).min(ax + aw) - x.max(*ax);
+            let iy = (y + h).min(ay + ah) - y.max(*ay);
+            if ix > 0.0 && iy > 0.0 { ix * iy } else { 0.0 }
+        }).sum()
+    }
+
+    fn commit_label(&mut self, ax: f64, ay: f64, lx: f64, ly: f64, tw: f64, th: f64, text: &str, leader: bool) {
+        if leader {
+            let saved_w = self.st.width;
+            let saved_s = self.st.stroke;
+            self.st.width = 1.0;
+            self.st.stroke = self.st.tcolor;
+            self.shape(vec![Seg::M(Pt(ax, ay)), Seg::L(Pt(lx, ly))], false, true, false, true);
+            self.st.width = saved_w;
+            self.st.stroke = saved_s;
+        }
+        self.text_at(lx, ly, text, Some(0), 1.0);
+        self.reserve_map_box(lx, ly - th, tw, th);
     }
 
     /// Hershey runs plus the drafting glyphs the dimension samples use (° ± ⌀ Ω λ).
@@ -892,10 +987,26 @@ impl Interp {
                 n if n.starts_with("PRIV_") => {}
                 "SCHEM" => {
                     let hex = a.get(1).and_then(|v| v.get("$hex")).and_then(|v| v.as_str()).unwrap_or("");
-                    match crate::schem::expand(hex) {
-                        Ok(ops) => {
+                    match crate::schem::read(hex) {
+                        Ok(scene) => {
+                            if !self.st.hidden {
+                                let remaining = MAX_CMDS.saturating_sub(self.components.len());
+                                for part in scene.components.into_iter().take(remaining) {
+                                    let [x0, y0, x1, y1] = part.bounds;
+                                    let corners = [Pt(x0,y0), Pt(x1,y0), Pt(x1,y1), Pt(x0,y1)]
+                                        .map(|p| apply(self.st.m, p));
+                                    let bounds = [
+                                        corners.iter().map(|p| p.0).fold(f64::INFINITY, f64::min),
+                                        corners.iter().map(|p| p.1).fold(f64::INFINITY, f64::min),
+                                        corners.iter().map(|p| p.0).fold(f64::NEG_INFINITY, f64::max),
+                                        corners.iter().map(|p| p.1).fold(f64::NEG_INFINITY, f64::max),
+                                    ];
+                                    self.components.push(json!({"reference": part.reference, "kind": part.kind,
+                                        "value": part.value, "bounds": bounds}));
+                                }
+                            }
                             let saved = self.st.clone();
-                            self.exec(&ops);
+                            self.exec(&scene.ops);
                             self.st = saved;
                         }
                         Err(e) => self.note_once(&format!("SCHEM: {e}")),
@@ -1382,6 +1493,7 @@ impl Interp {
             proj: nu(&a[8]) as u8,
         };
         let basemap = nu(&a[9]);
+        self.labels.clear();
         self.st.map = Some(mv.clone());
         self.st.map_outer = self.st.clips.clone();
         let frame = if mv.proj == 2 {
@@ -1481,8 +1593,10 @@ impl Interp {
             self.shape(ellipse_segs(p.0, p.1, 2.5, 2.5), true, true, false, false);
             self.st.fill = saved_f;
         }
+        self.reserve_map_box(p.0 - 4.0, p.1 - 4.0, 8.0, 8.0);
         if !label.is_empty() {
-            self.text_at(p.0 + 5.0, p.1 + self.st.tsize / 2.0 - 1.0, label, Some(0), 1.0);
+            let py = p.1 + self.st.tsize / 2.0 - 1.0;
+            self.map_label(p.0, p.1, label, p.0 + 5.0, py);
         }
     }
 
@@ -1684,7 +1798,11 @@ impl Interp {
                     self.scene.place(gid, child, (rx * i, ry * i, rz * i), (tx * i, ty * i, tz * i), 1.0, paint, 0);
                 }
             }
-            "M3_CAMERA" => self.scene.camera = (nf(&a[1]), nf(&a[2]), nf(&a[3])),
+            "M3_CAMERA" => {
+                let dist = nf(&a[3]);
+                let dist = if self.view_dist_mul > 0.0 { dist * self.view_dist_mul } else { dist };
+                self.scene.camera = (nf(&a[1]) + self.view_yaw, nf(&a[2]) + self.view_pitch, dist);
+            }
             "M3_LIGHT" => self.scene.light = (nf(&a[1]), nf(&a[2]), nf(&a[3])),
             "M3_DRAW" => self.draw3d(nu(&a[1]), npt(&a[2]), nf(&a[3]), nu(&a[4])),
             _ => self.note_once(&format!("{name} is not drawn in this build")),
@@ -1696,6 +1814,7 @@ impl Interp {
         if self.st.hidden {
             return;
         }
+        let sc16 = if self.scene.camera.2 == 0.0 && self.view_dist_mul > 0.0 { sc16 / self.view_dist_mul } else { sc16 };
         self.d3 = Some((self.st.rot3, pos.0, pos.1, sc16 / 16.0));
         let tick = self.t * 100.0;
         let tracks = &self.tracks;
@@ -2044,11 +2163,17 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             return Rendered {
                 svg: format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"420\" height=\"80\"><text x=\"8\" y=\"28\" font-family=\"sans-serif\" font-size=\"14\">{e}</text></svg>"),
                 width: 420, height: 80, notices: vec![e.to_string()], audio: json!([]), gpx: String::new(),
-                spice: String::new(), pages: vec![], timeline: Value::Null, links: json!([]), tiles: json!([]), credits: vec![],
+                spice: String::new(), pages: vec![], timeline: Value::Null, links: json!([]), components: vec![], tiles: json!([]),                 credits: vec![],
+                verified: None,
             };
         }
     };
     let mut it = Interp::new(t_sec);
+    it.scene.camera.0 += opts.yaw_add;
+    it.scene.camera.1 += opts.pitch_add;
+    it.view_yaw = opts.yaw_add;
+    it.view_pitch = opts.pitch_add;
+    it.view_dist_mul = opts.distance_mul;
     let mut audio = Vec::new();
     let mut timeline = Value::Null;
     let mut pages = vec![json!({"page": 0, "title": ""})];
@@ -2222,7 +2347,11 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     if opts.attributions {
         it.paint_attributions();
     }
-    it.paint_badge();
+    if !opts.hide_badge {
+        it.mark = Some("scribe-verification".into());
+        it.paint_badge();
+        it.mark = None;
+    }
     let mut notices = it.notices.clone();
     notices.extend(extra_notices);
     if !it.incomplete.is_empty() {
@@ -2232,7 +2361,9 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     let mut seen = std::collections::HashSet::new();
     notices.retain(|n| seen.insert(n.clone()));
     if !notices.is_empty() {
+        it.mark = Some("scribe-notice".into());
         it.banner(&notices);
+        it.mark = None;
     }
     let w = it.w.round().max(1.0) as i32;
     let h = it.h.round().max(1.0) as i32;
@@ -2252,8 +2383,9 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     }
     Rendered {
         svg, width: w, height: h, notices, audio: Value::Array(audio), gpx, spice,
-        pages, timeline, links: Value::Array(it.links), tiles: Value::Array(it.tile_plans),
+        pages, timeline, links: Value::Array(it.links), components: it.components, tiles: Value::Array(it.tile_plans),
         credits,
+        verified: it.badge,
     }
 }
 

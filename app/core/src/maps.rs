@@ -138,7 +138,7 @@ pub fn map_op(it: &mut Interp, name: &str, a: &[Value]) {
             let p = it.project(&mv, ll(&Value::Array(a.to_vec()), 1), ll(&Value::Array(a.to_vec()), 2));
             let label = a.last().and_then(|v| v.as_str()).unwrap_or("");
             if !label.is_empty() {
-                it.text_at(p.0 + 4.0, p.1, label, Some(0), 1.0);
+                it.map_label(p.0, p.1, label, p.0 + 4.0, p.1);
             }
         }
         "MDECL" => h_decl(it, a),
@@ -181,6 +181,7 @@ fn h_wpt(it: &mut Interp, wid: u64, flags: u64, size: f64) {
         } else {
             it.shape(crate::geom::ellipse_segs(p.0, p.1, size * 0.18, size * 0.18), true, true, false, false);
         }
+        it.reserve_map_box(p.0 - size / 2.0, p.1 - size, size, size);
         let mut lines = Vec::new();
         if flags & 1 != 0 {
             if let Some(n) = w.get(7).and_then(|v| v.as_str()) {
@@ -193,7 +194,8 @@ fn h_wpt(it: &mut Interp, wid: u64, flags: u64, size: f64) {
             }
         }
         if !lines.is_empty() {
-            it.text_at(p.0 + size * 0.45, p.1 - 2.0, &lines.join(" "), Some(0), 1.0);
+            let text = lines.join(" ");
+            it.map_label(p.0, p.1, &text, p.0 + size * 0.45, p.1 - 2.0);
         }
     }
 }
@@ -296,7 +298,7 @@ fn h_track(it: &mut Interp, tid: u64, flags: u64) {
     if flags & 4 != 0 {
         let b = it.project(&mv, ll(allp.last().unwrap(), 0), ll(allp.last().unwrap(), 1));
         let name = tk.get(2).and_then(|v| v.as_str()).unwrap_or("");
-        it.text_at(b.0 + 8.0, b.1, name, Some(0), 1.0);
+        it.map_label(b.0, b.1, name, b.0 + 8.0, b.1);
     }
 }
 
@@ -382,7 +384,8 @@ fn h_line(it: &mut Interp, a: &[Value]) {
             text = format!("{text} {:03.0}°", bearing(p1, p2));
         }
         if !text.is_empty() {
-            it.text_at(end.0 + 6.0, end.1 - 4.0, text.trim(), Some(0), 1.0);
+            let shown = text.trim().to_string();
+            it.map_label(end.0, end.1, &shown, end.0 + 6.0, end.1 - 4.0);
         }
     }
 }
@@ -406,7 +409,7 @@ fn h_ray(it: &mut Interp, a: &[Value]) {
     it.shape(it.poly(&pts, false), false, true, false, true);
     if !label.is_empty() {
         if let Some(p) = pts.iter().rev().find(|p| inside(&mv, **p, 10.0)) {
-            it.text_at(p.0 + 6.0, p.1, label, Some(0), 1.0);
+            it.map_label(p.0, p.1, label, p.0 + 6.0, p.1);
         }
     }
 }
@@ -515,6 +518,7 @@ fn h_scale(it: &mut Interp) {
     it.st.width = 2.0;
     it.shape(vec![Seg::M(Pt(x, y)), Seg::L(Pt(x + px, y)), Seg::M(Pt(x, y - 4.0)), Seg::L(Pt(x, y + 4.0)), Seg::M(Pt(x + px, y - 4.0)), Seg::L(Pt(x + px, y + 4.0))], false, true, false, true);
     it.st = saved;
+    it.reserve_map_box(x, y - it.st.tsize - 4.0, px, it.st.tsize + 8.0);
     it.text_at(x, y - 4.0, &format!("{:.0} km", px * km), Some(0), 1.0);
 }
 
@@ -529,6 +533,7 @@ fn h_north(it: &mut Interp, size: f64) {
         Seg::M(Pt(x + size / 2.0, y)),
         Seg::L(Pt(x + size / 2.0 + 5.0, y + 10.0)),
     ], false, true, false, true);
+    it.reserve_map_box(x, y, size, size + it.st.tsize);
     it.text_at(x + size / 2.0, y + size + it.st.tsize, "N", Some(1), 1.0);
 }
 
@@ -537,6 +542,7 @@ fn h_legend(it: &mut Interp, a: &[Value]) {
     let entries = a.get(2).and_then(|v| v.as_array()).cloned().unwrap_or_default();
     let mut y = mv.y + mv.h - 14.0 - entries.len() as f64 * 12.0;
     let x = mv.x + mv.w - 150.0;
+    it.reserve_map_box(x, y - it.st.tsize, 150.0, entries.len() as f64 * 12.0 + it.st.tsize);
     for e in &entries {
         let text = e.get(2).and_then(|v| v.as_str()).unwrap_or("");
         it.text_at(x, y, text, Some(0), 1.0);

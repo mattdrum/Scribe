@@ -296,6 +296,33 @@ body.app .meta { margin: 0; overflow: auto; max-height: 34%; }
 #libraries h3 { font-size: 0.78rem; margin: 0.45rem 0 0.2rem; color: var(--muted); font-weight: 600; }
 .repeat { background: #2a2418; border: 1px solid var(--amber-dim); border-radius: 6px; padding: 0.4rem 0.5rem; }
 #props input { margin-bottom: 0.25rem; }
+.verify[hidden], #orbit[hidden], #popover[hidden] { display: none !important; }
+.verify {
+  position: sticky;
+  top: 0.4rem;
+  z-index: 3;
+  display: inline-block;
+  margin: 0 0 0.3rem;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--ok);
+  color: var(--ok);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.75rem;
+}
+.verify.bad { border-color: var(--danger); color: var(--danger); }
+#popover {
+  position: absolute;
+  z-index: 4;
+  max-width: 280px;
+  background: #1a221c;
+  border: 1px solid var(--amber);
+  border-radius: 8px;
+  padding: 0.5rem 0.6rem;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.82rem;
+}
+#orbit { display: flex; gap: 0.3rem; flex-wrap: wrap; margin-bottom: 0.3rem; }
+#orbit button, #popover button { font-size: 0.78rem; }
 #image-file { font-size: 0.75rem; }
 
 @media (max-width: 860px) {

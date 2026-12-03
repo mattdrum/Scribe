@@ -294,11 +294,8 @@ pub fn render_full(bytes: &[u8]) -> Result<Frame, JsValue> {
     render(bytes)
 }
 
-/// What a receiver draws from the encoded file at `t_sec` seconds.
-/// Credits are listed, not painted. The SVG is the same one the desktop viewer shows.
-#[wasm_bindgen]
-pub fn receiver(bytes: &[u8], t_sec: f64) -> String {
-    let view = render_with_opts(bytes, &[], t_sec, 0, RenderOpts::default());
+fn view_json(bytes: &[u8], t_sec: f64, opts: RenderOpts) -> String {
+    let view = render_with_opts(bytes, &[], t_sec, 0, opts);
     json!({
         "svg": view.svg,
         "width": view.width,
@@ -307,9 +304,53 @@ pub fn receiver(bytes: &[u8], t_sec: f64) -> String {
         "audio": view.audio,
         "timeline": view.timeline,
         "pages": view.pages,
+        "links": view.links,
+        "components": view.components,
+        "spice": view.spice,
+        "verified": view.verified,
         "credits": view.credits,
     })
     .to_string()
+}
+
+/// What a receiver draws from the encoded file at `t_sec` seconds.
+/// Credits are listed, not painted. The SVG is the same one the desktop viewer shows.
+#[wasm_bindgen]
+pub fn receiver(bytes: &[u8], t_sec: f64) -> String {
+    view_json(bytes, t_sec, RenderOpts::default())
+}
+
+/// The current frame, including a local orbit. `hide_badge` leaves the signature mark out.
+#[wasm_bindgen]
+pub fn receiver_export(
+    bytes: &[u8],
+    t_sec: f64,
+    hide_badge: bool,
+    yaw_add: f64,
+    pitch_add: f64,
+    distance_mul: f64,
+) -> String {
+    view_json(
+        bytes,
+        t_sec,
+        RenderOpts {
+            hide_badge,
+            yaw_add,
+            pitch_add,
+            distance_mul,
+            ..RenderOpts::default()
+        },
+    )
+}
+
+/// Same picture as [`receiver`], plus a local 3D orbit that is not stored in the file.
+#[wasm_bindgen]
+pub fn receiver_view(bytes: &[u8], t_sec: f64, yaw_add: f64, pitch_add: f64, distance_mul: f64) -> String {
+    view_json(
+        bytes,
+        t_sec,
+        RenderOpts { attributions: false, yaw_add, pitch_add, distance_mul, hide_badge: false },
+    )
 }
 
 #[wasm_bindgen]
@@ -355,6 +396,46 @@ pub fn edit(doc_json: &str, kind: &str, args_json: &str) -> Result<String, JsVal
 #[wasm_bindgen]
 pub fn set_basemap(bytes: &[u8]) -> Result<(), JsValue> {
     install_basemap(bytes).map_err(err)
+}
+
+/// Incremental GIF export keeps only the current RGBA frame and the compressed output.
+#[wasm_bindgen]
+pub struct GifWriter {
+    encoder: gif::Encoder<Vec<u8>>,
+    width: u16,
+    height: u16,
+}
+
+#[wasm_bindgen]
+impl GifWriter {
+    #[wasm_bindgen(constructor)]
+    pub fn new(width: u16, height: u16, looping: bool) -> Result<GifWriter, JsValue> {
+        if width == 0 || height == 0 || width > 4096 || height > 4096 {
+            return Err(err("GIF dimensions exceed the preview limit".into()));
+        }
+        let mut encoder = gif::Encoder::new(Vec::new(), width, height, &[])
+            .map_err(|e| err(e.to_string()))?;
+        if looping {
+            encoder.set_repeat(gif::Repeat::Infinite).map_err(|e| err(e.to_string()))?;
+        }
+        Ok(Self { encoder, width, height })
+    }
+
+    pub fn append(&mut self, mut rgba: Vec<u8>, delay_cs: u16) -> Result<(), JsValue> {
+        if rgba.len() != usize::from(self.width) * usize::from(self.height) * 4 {
+            return Err(err("GIF frame size changed".into()));
+        }
+        if self.encoder.get_ref().len() > 64 * 1024 * 1024 {
+            return Err(err("GIF exceeds the 64 MiB export limit".into()));
+        }
+        let mut frame = gif::Frame::from_rgba_speed(self.width, self.height, &mut rgba, 10);
+        frame.delay = delay_cs.max(1);
+        self.encoder.write_frame(&frame).map_err(|e| err(e.to_string()))
+    }
+
+    pub fn finish(self) -> Result<Vec<u8>, JsValue> {
+        self.encoder.into_inner().map_err(|e| err(e.to_string()))
+    }
 }
 
 #[cfg(test)]
@@ -520,7 +601,7 @@ mod tests {
             &[],
             0.0,
             0,
-            scribe_core::RenderOpts { attributions: true },
+            scribe_core::RenderOpts { attributions: true, ..scribe_core::RenderOpts::default() },
         );
         assert!(!plain.credits.is_empty());
         assert_eq!(painted.credits, plain.credits);
@@ -534,7 +615,7 @@ mod tests {
         assert_ne!(kept, painted.svg, "the flag should have painted a credit plate");
         let bad = b"\x89SCRB\r\n\x00not-a-body";
         let err_plain = scribe_core::render_doc(bad, 0.0, 0);
-        let err_painted = scribe_core::render_with_opts(bad, &[], 0.0, 0, scribe_core::RenderOpts { attributions: true });
+        let err_painted = scribe_core::render_with_opts(bad, &[], 0.0, 0, scribe_core::RenderOpts { attributions: true, ..scribe_core::RenderOpts::default() });
         assert_eq!(err_plain.svg, err_painted.svg);
         assert!(err_plain.svg.contains("<text"));
         assert!(!err_plain.svg.contains(scribe_core::ATTRIBUTION_CLASS));

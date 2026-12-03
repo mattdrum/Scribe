@@ -220,6 +220,11 @@ export function summary(op) {
   if (n === "CHART") return `${op[2]}×${op[3]}`;
   if (n === "IMAGE") return `${op[2]}×${op[3]}`;
   if (n === "XOP") return `ext ${op[1]}`;
+  if (n === "META") {
+    const rows = Array.isArray(op[1]) ? op[1] : [];
+    const edited = rows.find((row) => row && row[0] === 13);
+    return edited ? String(edited[1]) : `${rows.length} fields`;
+  }
   if (n === "LINE" || n === "MOVE") return `${op[1][0]}, ${op[1][1]}`;
   if (n === "POLYLINE") return `${(op[1] || []).length} pts`;
   if (n === "ARC") return `r ${op[2]}`;
@@ -699,6 +704,12 @@ export function nudge(doc, ids, dx, dy) {
     const hit = resolve(doc, id);
     if (!hit) continue;
     const [a, b] = span(hit.list, hit.index);
+    // A dimension payload may contain several measurements and unknown extensions.
+    // Translate its projection without decoding or discarding any of those bytes.
+    if (hit.op[0] === "XOP" && hit.op[1] === 64) {
+      hit.list.splice(a, 1, ["PUSH"], ["TRANSLATE", dx, dy], hit.op, ["POP"]);
+      continue;
+    }
     const slice = hit.list.slice(a, b);
     const tr = slice.find((op) => op[0] === "TRANSLATE");
     if (tr && slice[0][0] === "PUSH") { tr[1] += dx; tr[2] += dy; }

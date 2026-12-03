@@ -16,7 +16,7 @@ viewer/editor app (Android APK, desktop, web). See `ROADMAP.md` for what is stab
 - Bundled basemap (Natural Earth) and the Tennessee regional pack; templates, themes and the
   starter pack.
 - The FM audio bulletin (SPEC §33, ADR 0007, `app/fm/`), merged in PR #15: tested on simulated FM and
-  acoustic channels. The [two-handheld test](app/fm-browser/README.md) covers physical verification.
+  acoustic channels. Start with the [2.88-second receiver test](samples/fm/README.md), then run the [two-handheld test](app/fm-browser/README.md) for physical verification.
 
 ## Not in the alpha
 

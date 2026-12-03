@@ -42,6 +42,18 @@
         <h2>Template library</h2>
         <div id="templates"></div>
       </section>
+      <section class="panel" id="info-requests">
+        <h2>Information requests</h2>
+        <details><summary>Request a radio bulletin</summary>
+          <p>Choose a product and enter the callsign of a connected SCRIBE gateway. Save the request and send it as an FM bulletin in the SCRIBE app. Choose Listen to receive the reply. <a href="https://github.com/mattdrum/Scribe/blob/main/docs/wiki/Information-Requests.md">Gateway setup and sources</a></p>
+          <form id="info-form"><label>Product<select name="product"></select></label>
+          <label>U.S. ZIP code<input name="zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="02108"></label>
+          <label>Gateway callsign<input name="gateway" required maxlength="25" autocapitalize="characters" placeholder="Station running this service"></label>
+            <button>Save request</button>
+          </form>
+        </details>
+        <p id="info-status" role="status"></p>
+      </section>
       <section class="panel" id="card-details">
         <h2>Links, contacts and calendar</h2>
         <fieldset id="record-controls" disabled>

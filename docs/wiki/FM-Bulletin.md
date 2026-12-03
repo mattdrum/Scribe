@@ -51,3 +51,7 @@ A station card (546 bytes in the file, 541 bytes on the air once the magic is re
 ## Still for a real radio
 
 The tests run the modem through a simulated FM channel, with and without a short acoustic path. They are not a substitute for a handheld, a room, and a second phone running Rattlegram. Deviation, VOX hang time, and how close the phone has to be are set on the air with the level-test tone.
+
+## Information requests
+
+The FM panel can request a public information bulletin from a participating gateway. See [Information requests](Information-Requests.md) for the requester and gateway controls, product catalog and wire example.

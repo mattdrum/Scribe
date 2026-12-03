@@ -1914,7 +1914,7 @@ impl Interp {
         }
     }
 
-    fn banner(&mut self, lines: &[String]) {
+    fn banner(&mut self, lines: &[String], context_only: bool) {
         if lines.is_empty() {
             return;
         }
@@ -1948,7 +1948,7 @@ impl Interp {
             return;
         }
         let bar_h = pad * 2.0 + wrapped.len() as f64 * tsize + (wrapped.len().saturating_sub(1) as f64) * gap;
-        self.slots.insert(242, Slot::C(140, 28, 8, 230));
+        self.slots.insert(242, if context_only { Slot::C(117, 76, 0, 245) } else { Slot::C(140, 28, 8, 230) });
         self.st.fill = 243;
         self.st.stroke = 0;
         self.shape(rrect_segs(0.0, 0.0, self.w, bar_h, 0.0), true, false, false, false);
@@ -2186,6 +2186,24 @@ fn b64(data: &[u8]) -> String {
     out
 }
 
+// A simple reply renders independently. A quote, patch or overlay may need parent content.
+fn standalone_reply_id(data: &Value) -> Option<String> {
+    if data.get("$hex")?.as_str()?.len() > 2 * (1 + 8 + 1 + 127) { return None; }
+    let raw = hex_of(data);
+    let flags = *raw.first()?;
+    if flags & 0xe3 != 0 { return None; } // relation 0, no target or inherited origin
+    let len = [4, 5, 6, 8][((flags >> 3) & 3) as usize];
+    let id = raw.get(1..1 + len)?;
+    let origin = raw.get(1 + len..)?;
+    if flags & 4 != 0 {
+        let (length, bytes) = origin.split_first()?;
+        if !(2..=127).contains(length) || *length as usize != bytes.len() { return None; }
+    } else if !origin.is_empty() {
+        return None;
+    }
+    Some(crate::read::hex_encode(id))
+}
+
 fn hex_of(v: &Value) -> Vec<u8> {
     let s = v.get("$hex").and_then(|x| x.as_str()).or_else(|| v.as_str()).unwrap_or("");
     let bytes = s.as_bytes();
@@ -2319,6 +2337,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             }
         }
     }
+    let mut reply_context = Vec::new();
     let mut cur_page = 0u32;
     for c in &chunks {
         let t = c["type"].as_str().unwrap_or("");
@@ -2327,9 +2346,11 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             continue;
         }
         if t == "p" {
-            // REF (SPEC 28): this message points at another one. Threads, quotes and the parent's
-            // map under an annotation are drawn by the Python reference only for now.
-            it.note_once("this message refers to another message (reply, annotation or similar). This viewer shows it on its own, without the thread or the parent's map");
+            if let Some(parent) = standalone_reply_id(&c["data"]) {
+                reply_context.push(format!("Reply to #{parent} | ORIGINAL NOT RECEIVED: showing this message on its own"));
+            } else {
+                it.note_once("this message refers to another message (reply, annotation or similar). This viewer shows it on its own, without the thread or the parent's map");
+            }
             continue;
         }
         if t == "x" {
@@ -2437,12 +2458,14 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     if !it.incomplete.is_empty() {
         notices.push(format!("INCOMPLETE: {}", it.incomplete.join(", ")));
     }
+    let context_only = notices.is_empty();
+    notices.extend(reply_context);
     // dedup
     let mut seen = std::collections::HashSet::new();
     notices.retain(|n| seen.insert(n.clone()));
     if !notices.is_empty() {
         it.mark = Some("scribe-notice".into());
-        it.banner(&notices);
+        it.banner(&notices, context_only);
         it.mark = None;
     }
     let w = it.w.round().max(1.0) as i32;

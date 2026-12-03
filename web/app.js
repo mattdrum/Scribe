@@ -1,3 +1,4 @@
+import {requestFields, readRequest, showRequest} from "./info-service.js";
 import { matchesSymbol, searchTerms } from "./symbol-search.js";
 import {scriptureControls} from "./scripture.js";
 import {gradientFill} from "./fills.js";
@@ -1598,6 +1599,9 @@ async function openBytes(bytes, name) {
     setStatus(decodeError);
     return;
   }
+  const request=readRequest(bytes,doc=>state.api.encode(JSON.stringify(doc)));
+  if (request) showRequest($("info-form"),request);
+  $("info-status").textContent=request ? "Request for "+request.gateway+" · "+request.product.name+(request.zip?" · ZIP "+request.zip:"") : "";
   maker?.restore(state.doc);
   const opened = state.received;
   if (needsBasemap(state.doc)) {
@@ -1782,6 +1786,16 @@ async function main() {
   setStatus("Loading the preview engine…");
   state.api = await loadCore();
   receiverControls(state.api, openBytes);
+  const requestForm=$("info-form");
+  const createRequest=requestFields(requestForm);
+  requestForm.onsubmit=event=>{
+    event.preventDefault();
+    try {
+      const bytes=createRequest(doc=>state.api.encode(JSON.stringify(doc)));
+      downloadBytes("information-request.sbrd",bytes);
+      $("info-status").textContent="Saved "+bytes.length+" bytes. Open the file in the SCRIBE FM app to send it.";
+    } catch (error) { $("info-status").textContent=error.message; }
+  };
   renderPassages = scriptureControls(() => state.doc, mutate => {
     if (!state.doc) return;
     snapshot(); mutate(state.doc); refresh("Edited.");

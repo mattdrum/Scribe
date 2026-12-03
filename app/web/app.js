@@ -209,6 +209,7 @@ async function openBytes(bytes, name, extra) {
   current.view = viewOf(bytes, 0, 0, extra);
   show(current.view);
   editor.onOpened();
+  fm.opened(bytes);
 }
 
 function download(name, blob) {
@@ -400,7 +401,7 @@ $("stage").addEventListener("wheel", (e) => {
   applyPan();
 }, { passive: false });
 
-fm.bind(openBytes);
+fm.bind(openBytes, encode);
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});

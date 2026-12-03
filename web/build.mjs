@@ -66,6 +66,9 @@ for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html",
   copyFileSync(join(web, name), join(dist, name));
 }
 
+for (const name of ["info-service.js","info-products.js"])
+  copyFileSync(join(root,"app/web",name),join(dist,name));
+
 const station = brotliDecompressSync(readFileSync(join(root,"scribe/lib/station-v1.json.br")));
 const stationHash = createHash("sha256").update(station).digest("hex").slice(0,8);
 const stationCatalog = Object.entries(JSON.parse(station).catalog).map(([id, item]) =>
@@ -115,7 +118,7 @@ if (parity) {
   const bin = join(web, "scribe-wasm", "target", "release", "dump_rgba");
   const scratch = join(web, "scribe-wasm", "target", "parity");
   mkdirSync(scratch, { recursive: true });
-  for (const id of ["qsl", "diagram", "ics213", "qrp", "shared-radio-symbols-example", "received-example", "canada-cq-example", "station-chain", "summit-qso", "pico-parts"]) {
+  for (const id of ["qsl", "diagram", "ics213", "qrp", "shared-radio-symbols-example", "received-example", "canada-cq-example", "station-chain", "summit-qso", "pico-parts", "weather-map-reply"]) {
     const sbrd = join(dist, "samples", `${id}.sbrd`);
     const native = join(scratch, `${id}.native.rgba`);
     const wasmf = join(scratch, `${id}.wasm.rgba`);

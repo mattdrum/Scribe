@@ -137,6 +137,17 @@
       <option value="cable">Cable or Digirig (USB audio, VOX)</option>
     </select></label>
     <p id="fm-airtime">Open a message to estimate airtime.</p>
+    <details><summary>Information requests and automatic replies</summary>
+      <p>Enter your callsign above. Send a request to a participating station. Listening starts before transmission and the reply opens here.</p>
+      <form id="fm-request"><label>Product<select name="product"></select></label>
+          <label>U.S. ZIP code<input name="zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="02108"></label>
+          <label>Gateway callsign<input name="gateway" required maxlength="25" autocapitalize="characters" placeholder="Station running this service"></label>
+        <button>Send request and listen</button>
+      </form>
+      <label>Gateway news feed (optional HTTPS RSS or Atom URL)<input id="fm-news-feed" type="url" placeholder="https://..."></label>
+      <label class="chk"><input type="checkbox" id="fm-responder"> Answer information requests while listening</label>
+      <p>A gateway needs internet access for fresh reports. Enable replies and choose Listen to serve requests addressed to your callsign. Stop listening or clear the checkbox to stop answering.</p>
+    </details>
     <button id="fm-send" type="button">Send bulletin</button>
     <button id="fm-tone" type="button">Level-test tone</button>
     <label>Rattlegram text <input id="fm-text" placeholder="Plain text for the Rattlegram app"></label>

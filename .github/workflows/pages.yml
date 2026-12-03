@@ -1,0 +1,88 @@
+name: pages
+
+# Deploy the browser preview to GitHub Pages.
+#
+# Matthew: the one setting this needs, and that this workflow does not change,
+# is Settings → Pages → Build and deployment → Source: GitHub Actions.
+# Until that is selected, the deploy job has nowhere to publish. The build job
+# still runs on pull requests.
+
+on:
+  # Push runs the build on every branch, which is what shows up on a pull request
+  # in this repository. Deploy stays limited to main, and only when that tree has
+  # the decoder limits from PR #16.
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: wasm-bindgen and wasm-opt
+        run: |
+          set -euo pipefail
+          ver=0.2.100
+          curl -fsSL -o /tmp/wbg.tgz "https://github.com/rustwasm/wasm-bindgen/releases/download/${ver}/wasm-bindgen-${ver}-x86_64-unknown-linux-musl.tar.gz"
+          tar -C /tmp -xzf /tmp/wbg.tgz
+          sudo install -m 755 "/tmp/wasm-bindgen-${ver}-x86_64-unknown-linux-musl/wasm-bindgen" /usr/local/bin/wasm-bindgen
+          sudo apt-get update
+          sudo apt-get install -y binaryen
+      - name: Build the site and compare pixels with the native renderer
+        run: node web/build.mjs --parity
+      - name: Browser smoke tests
+        working-directory: web
+        timeout-minutes: 12
+        env:
+          DEBIAN_FRONTEND: noninteractive
+          NEEDRESTART_MODE: a
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+  deploy:
+    # Publishes only from main, and only when that checkout has PR #16's decoder limits.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decoder hardening from PR 16
+        id: gate
+        run: |
+          if grep -q 'pub const MAX_NEST_DEPTH' app/core/src/decode.rs; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Decoder limits from PR #16 are not in this tree. Skipping the Pages deploy."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Deploy to GitHub Pages
+        id: deployment
+        if: steps.gate.outputs.ready == 'true'
+        uses: actions/deploy-pages@v4

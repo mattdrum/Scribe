@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SCRIBE — alpha preview</title>
+  <meta name="description" content="Browser preview of the SCRIBE viewer and editor. A compact drawing format for ham radio.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%23101410' width='32' height='32'/%3E%3Cpath d='M6 22 L16 6 L26 22' fill='none' stroke='%23e6b15a' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./">SCRIBE<small>alpha</small></a>
+    <nav>
+      <a href="./" aria-current="page">Overview</a>
+      <a href="viewer.html">Viewer</a>
+      <a href="editor.html">Editor</a>
+    </nav>
+  </header>
+  <main>
+    <p class="kicker">Symbolic Compact Radio Instruction-Based Exchange</p>
+    <div class="hero">
+      <div class="lede prose">
+        <h1>The picture is the instructions.</h1>
+        <p>SCRIBE is a compact binary format for pictures, schematics, maps and forms. A transmitter sends drawing commands. The receiver already has the fonts, symbols and maps, and draws the file at its own resolution.</p>
+        <p>A QSL card is a few hundred bytes. This page is the first alpha of that drawing, running in the browser from the same Rust renderer as the desktop and Android app. FM modem and audio live in the APK, not here.</p>
+        <p class="muted" id="engine">Loading the preview engine…</p>
+      </div>
+      <figure class="paper">
+        <canvas id="hero" width="640" height="400" aria-label="QSL card rendered from a SCRIBE file"></canvas>
+        <figcaption class="caption"><span id="hero-title">QSL card</span><b id="hero-bytes">—</b></figcaption>
+      </figure>
+    </div>
+    <div class="grid3" id="more"></div>
+    <h2>Look, edit, install</h2>
+    <div class="links">
+      <a href="viewer.html"><strong>Viewer</strong><span>Open the bundled samples or drop a .sbrd file. Byte size, chunks and decode warnings sit beside the picture.</span></a>
+      <a href="editor.html"><strong>Editor</strong><span>Starter-pack templates (extension 67), then a line, a rectangle or a line of text. Export the .sbrd and its byte count.</span></a>
+      <a href="https://github.com/mattdrum/Scribe/blob/main/spec/scribe-1.0.md"><strong>Specification</strong><span>SCRIBE 1.0, the opcodes, and the starter pack.</span></a>
+      <a href="https://github.com/mattdrum/Scribe/wiki"><strong>Wiki</strong><span>File format, maps, starter pack, and the sample gallery.</span></a>
+      <a href="https://github.com/mattdrum/Scribe/actions/workflows/viewer.yml"><strong>Desktop and Android</strong><span>GitHub Actions builds the app. Download the APK and desktop artifacts from a run.</span></a>
+      <a href="https://github.com/mattdrum/Scribe/releases"><strong>Releases</strong><span>Installers are attached here when a release is published.</span></a>
+    </div>
+    <p class="note"><strong>Basemap.</strong> Aerial tiles are the receiver’s own data, so this preview does not fetch them. Azimuthal maps can load Natural Earth land on the viewer page, and only then. A file still draws every vector without it.</p>
+  </main>
+  <footer><a href="licenses.html">About</a></footer>
+  <script type="module" src="landing.js"></script>
+</body>
+</html>

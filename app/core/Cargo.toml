@@ -23,7 +23,10 @@ zeroize = "=1.3.0"
 zeroize_derive = "=1.4.2"
 
 [features]
-default = []
+default = ["bundled-basemap"]
+# The Natural Earth pack is about 3.8 MB. Native builds and the full viewer keep it
+# inside the binary. The browser preview turns this off and loads the pack on demand.
+bundled-basemap = []
 
 [profile.release]
 lto = false

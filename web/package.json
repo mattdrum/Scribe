@@ -1,0 +1,11 @@
+{
+  "name": "scribe-preview",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "smoke": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}

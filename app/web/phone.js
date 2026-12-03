@@ -85,6 +85,9 @@ export function mountPhone({edit, fit, zoom, current, openBytes}) {
     const mark = document.createElement("span"); mark.setAttribute("aria-hidden","true"); mark.textContent = marks[i];
     b.append(mark, name); $("destinations").append(b);
   });
+  // The canvas consumes touch gestures through its pointer handlers. Suppress the
+  // browser's synthetic tap/fling so the next toolbar tap is delivered normally.
+  $("stage").addEventListener("touchstart", e => e.preventDefault(), {passive:false});
   root.addEventListener("click", e => {
     const link = e.target.closest("[data-go]");
     if (link) go(link.dataset.go);

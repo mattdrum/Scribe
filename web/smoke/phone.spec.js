@@ -91,3 +91,29 @@ test("keep unsaved work when backing out of a replacement and zoom without leavi
   await tab(page,"Objects").tap();
   await expect(page.getByRole("button",{name:"QR code"})).toBeVisible();
 });
+
+test("draw a rectangle with touch and move the selected object from the layer tree",async ({page}) => {
+  await page.goto(receiver);
+  await page.locator("#newdoc").tap();
+  await chooseTool(page,"rect");
+  const session = await page.context().newCDPSession(page);
+  const drag = async (from,to) => {
+    await session.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[from]});
+    await session.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[to]});
+    await session.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+  };
+  const box = await page.locator("#viewport svg").boundingBox();
+  await drag({x:box.x+50,y:box.y+50},{x:box.x+150,y:box.y+120});
+  await tab(page,"Objects").tap();
+  await page.getByRole("button",{name:"Rectangle",exact:true}).tap();
+  const shape = page.locator("#viewport svg path").last();
+  const before = await shape.getAttribute("d"), r = await shape.boundingBox();
+  const center = {x:r.x+r.width/2,y:r.y+r.height/2};
+  await drag(center,{x:center.x+32,y:center.y+24});
+  await expect(shape).not.toHaveAttribute("d",before);
+  const after = await shape.getAttribute("d");
+  await page.locator("#undo").tap();
+  await expect(shape).toHaveAttribute("d",before);
+  await page.locator("#redo").tap();
+  await expect(shape).toHaveAttribute("d",after);
+});

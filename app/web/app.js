@@ -353,11 +353,16 @@ editor.bind({
 
 let drag = null;
 let drawing = false;
+let pointer = null;
 $("stage").addEventListener("pointerdown", (e) => {
+  if (!e.isPrimary || e.button !== 0 || pointer !== null) return;
+  pointer = e.pointerId;
+  $("stage").setPointerCapture(pointer);
   if (editor.pointerDown(e)) { drawing = true; return; }
   drag = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
 });
 window.addEventListener("pointermove", (e) => {
+  if (pointer !== e.pointerId) return;
   if (drawing) { editor.pointerMove(e); return; }
   if (!drag) return;
   pan.x = drag.px + e.clientX - drag.x;
@@ -365,8 +370,15 @@ window.addEventListener("pointermove", (e) => {
   applyPan();
 });
 window.addEventListener("pointerup", (e) => {
+  if (pointer !== e.pointerId) return;
+  pointer = null;
   if (drawing) { editor.pointerUp(e); drawing = false; }
   drag = null;
+});
+window.addEventListener("pointercancel", e => {
+  if (pointer !== e.pointerId) return;
+  pointer = null; drag = null;
+  if (drawing) { editor.cancelGesture(); drawing = false; }
 });
 $("stage").addEventListener("dblclick", () => editor.finishGesture());
 $("stage").addEventListener("wheel", (e) => {

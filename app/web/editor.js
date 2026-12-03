@@ -137,6 +137,8 @@ export function pointerMove(e) {
 export function pointerUp(e) {
   const d = editor.draft;
   if (!d) return false;
+  // A short touch drag can finish before the browser delivers its last pointermove.
+  if (d.a) d.b = canvasPoint(e);
   if (d.kind === "move") {
     const dx = d.b[0] - d.a[0], dy = d.b[1] - d.a[1];
     if (d.sel && (dx || dy)) moveOp(d.sel, dx, dy);
@@ -151,6 +153,8 @@ export function pointerUp(e) {
   }
   return false;
 }
+
+export function cancelGesture() { editor.draft = null; paintOverlay(); }
 
 export function finishGesture() {
   const d = editor.draft;

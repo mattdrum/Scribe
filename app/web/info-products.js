@@ -1,3 +1,4 @@
+import {weatherAlerts} from "./weather-alerts.js";
 import {regionalWeather} from "./weather-charts.js";
 
 // Public information products. The optional local news feed is configured at the gateway.
@@ -12,6 +13,7 @@ export const products = [
   {id:8, name:"Regional temperature isotherms", source:"NOAA NWS surface observations", zip:true, hours:3},
   ...[1,2,3].map(day=>({id:8+day,name:"Regional weather forecast - day "+day,
     source:"NOAA WPC national forecast chart",zip:true,hours:12})),
+  {id:12,name:"Active NWS alerts",source:"National Weather Service",zip:true,hours:5/60},
 ];
 const hour = 3600000;
 const compact = s => String(s ?? "").replace(/\s+/g," ").trim();
@@ -145,7 +147,7 @@ export async function information(product, zip, storage = localStorage, now = Da
   try {
     const location = product.zip ? await zipLocation(zip) : null;
     const grid = product.id===1 || product.id===2 ? await localGrid(location) : location;
-    const data = product.id>=7 ? await regionalWeather(get,product,grid,now) : product.id===1 ? await forecast(grid,now) : product.id===2 ? await observationMap(grid,now) :
+    const data = product.id===12 ? await weatherAlerts(get,location,now) : product.id>=7 ? await regionalWeather(get,product,grid,now) : product.id===1 ? await forecast(grid,now) : product.id===2 ? await observationMap(grid,now) :
       product.id===3 ? await spaceWeather() : await headlines(product,customFeed);
     const result = {...data, fetched:now};
     if(result.unavailable)return result;
@@ -153,7 +155,7 @@ export async function information(product, zip, storage = localStorage, now = Da
     return result;
   } catch {
     const prior = cache.find(r=>r?.[0]===key)?.[1];
-    if (prior && now>=prior.fetched && now-prior.fetched<product.hours*hour && (!prior.expires || now<prior.expires))
+    if (prior && (product.id!==12 || prior.alerts?.length) && now>=prior.fetched && now-prior.fetched<product.hours*hour && (!prior.expires || now<prior.expires))
       return {...prior,cached:true};
     return {fetched:now, unavailable:true, rows:["Source unavailable. No usable cached report. Please request again later."]};
   }

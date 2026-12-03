@@ -976,6 +976,10 @@ def h_mlayer(it, st, layer, flags, param, area=None):
     bounds = _bounds(mv)
     if area:
         bounds = (min(area[0], area[2]) / 1e5, max(area[0], area[2]) / 1e5, min(area[1], area[3]) / 1e5, max(area[1], area[3]) / 1e5)
+    if layer == 11:
+        from . import us_reference
+        us_reference.render(it, st, mv, bounds, flags, param)
+        return
     ok, why = LAY.available(layer, bounds, mv[8])
     if not ok:
         msg = (f"Map layer '{name}' is not available on this receiver ({why}): drawing a grid instead. "

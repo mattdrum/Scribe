@@ -465,7 +465,7 @@ def _utm(v, tl=0):
 
 
 LAYERS = {"land": 1, "coast": 2, "water": 3, "roads": 4, "contours": 5, "hillshade": 6, "relief": 7,
-          "buildings": 8, "places": 9, "emops": 10}
+          "buildings": 8, "places": 9, "emops": 10, "us-reference": 11}
 LAYER_NAMES = {v: k for k, v in LAYERS.items()}
 
 

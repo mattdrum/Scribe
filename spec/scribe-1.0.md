@@ -935,7 +935,10 @@ or the zoom level for tile layers.
 | 2 | coast | | 7 | relief |
 | 3 | water | | 8 | buildings |
 | 4 | roads | | 9 | places |
-| 5 | contours (`param` = interval) | | | |
+| 5 | contours (`param` = interval) | | 10 | EMOPS regional pack |
+| 11 | U.S. Census reference geography | | | |
+
+Layer 11 selects state and county outlines and Census places within the equirectangular or Mercator view. Flag b1 enables names and city markers. Parameter 0 draws outlines and any requested labels. Parameter 1 draws only the requested labels and city markers, allowing a chart to place weather features between the outlines and names. An explicit area intersects the current view. The receiver selects labels that fit and draws features within the pack’s geographic coverage.
 
 The reference receiver has land and coast (library 8) and contours from SRTM 1-arcsecond DEM crops (`layers/dem`, 3×3 smoothed, index contour every fifth line;
 only for the equirectangular and Mercator views). A receiver without the layer, or without data for the area, follows the **mismatch policy**: it draws a labelled

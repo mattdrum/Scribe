@@ -12,6 +12,8 @@ const styles = {
   pressure:["Sea-level pressure (hPa)","#47565b"], temperature:["Temperature (F)","#a93719"],
   rain:["Rain","#278745"], storms:["Showers / thunderstorms","#c27200"], mixed:["Rain / snow","#b25698"],
   snow:["Snow","#337ac3"], freezing:["Freezing rain possible","#823db6"],
+  warning:["Warning boundary","#a82635"],watch:["Watch boundary","#8b4a0a"],
+  advisory:["Advisory boundary","#6246a2"],otherAlert:["Alert boundary","#176384"],
 };
 const frontKeys = ["COLD","WARM","STNRY","OCFNT","TROF","DRY"];
 const styleKeys=Object.keys(styles);
@@ -275,6 +277,30 @@ function weatherAreas(chart,regions) {
     chart.areas.push({style,points});
   }
 }
+// Fit the issued geometry and the ZIP reference point into one north-up map.
+export function alertBoundaryChart(grid,polygons,style,zoneBased) {
+  const center=[grid.lon,grid.lat], cos=Math.max(.05,Math.cos(grid.lat*Math.PI/180));
+  let west=grid.lon,east=west,south=grid.lat,north=south;
+  const local=polygons.map(poly=>poly.map(ring=>ring.map(([lon,lat])=>{
+    const x=grid.lon+((lon-grid.lon+540)%360)-180;
+    west=Math.min(west,x);east=Math.max(east,x);south=Math.min(south,lat);north=Math.max(north,lat);
+    return [x,lat];
+  })));
+  const h=Math.max(.06,(north-south)*1.12,(east-west)*cos*height/width*1.12);
+  const w=h*width/height/cos, x=(west+east)/2,y=(south+north)/2;
+  const box={west:x-w/2,east:x+w/2,north:y+h/2,south:y-h/2};
+  const chart={box,center,areas:[],marks:[],lines:[],precision:zoneBased?3:0};
+  for(const polygon of local) {
+    const rings=polygon.map(ring=>{
+      ring[ring.length-1]=ring[0];
+      return zoneBased?simplify(ring,box):ring;
+    });
+    weatherAreas(chart,[{style,polygons:[rings]}]);
+    for(const points of rings)chart.lines.push({style,points});
+  }
+  return chart;
+}
+
 async function outlook(get,chart,day,now) {
   const layers=[[4,"rain"],[3,"storms"],[6,"snow"],[5,"mixed"],[10,"freezing"]];
   const issues=[],validities=new Set();
@@ -360,7 +386,7 @@ function frontSymbols(ops,line,b,y,paint) {
 export function drawWeatherChart(ops,y,chart) {
   const b=chart.box;
   ops.push(["PUSH"],["TCOLOR",0],["MAPVIEW",[20,y],width,height,e5(b.north),e5(b.west),e5(b.south),e5(b.east),0,18],
-    ["MOPT",1,1,0],["TSIZE",11]);
+    ["MOPT",1,1,0],["MLAYER",11,0,0],["TSIZE",11]);
   const paint=style=>41+styleKeys.indexOf(style);
   const used=new Set([...chart.areas,...chart.lines,...chart.marks].map(f=>f.style));
   if(used.has("STNRY")){used.add("WARM");used.add("COLD");}
@@ -369,7 +395,8 @@ export function drawWeatherChart(ops,y,chart) {
     ops.push(["COLOR",paint(name)-1,...[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))]);
   }
   ops.push(["PUSH"],["ALPHA",118],["STROKE",0]);
-  const chain=points=>[8,points.map(([lon,lat])=>[Math.round(e5(lat)/256)*256,Math.round(e5(lon)/256)*256])];
+  const precision=chart.precision ?? 8, step=2**precision;
+  const chain=points=>[precision,points.map(([lon,lat])=>[Math.round(e5(lat)/step)*step,Math.round(e5(lon)/step)*step])];
   for(const area of chart.areas)
     ops.push(["FILL",paint(area.style)],["GEOPATH",3,chain(area.points)]);
   if(chart.gaps?.length) {
@@ -401,7 +428,7 @@ export function drawWeatherChart(ops,y,chart) {
   for(const line of chart.lines) {
     ops.push(["STROKE",linePaint(line)],["WIDTH",frontKeys.includes(line.style)?5:line.style==="temperature"?4:2],["GEOPATH",0,chain(line.points)]);
     if(decorated.has(line.style))frontSymbols(ops,line,b,y,paint);
-    if(!frontKeys.includes(line.style)) {
+    if(line.label && !frontKeys.includes(line.style)) {
       const lengths=line.points.slice(1).map((p,i)=>Math.hypot(
         width*(p[0]-line.points[i][0])/(b.east-b.west),height*(p[1]-line.points[i][1])/(b.north-b.south)));
       const length=lengths.reduce((sum,n)=>sum+n,0);
@@ -430,7 +457,7 @@ export function drawWeatherChart(ops,y,chart) {
     for(const [i,item] of group.entries())
       if(i===0 || item.length>78)mark(item.mid,item.line.label,linePaint(item.line));
   }
-  ops.push(["POP"]);
+  ops.push(["MLAYER",11,2,1],["POP"]);
   const legendY=y+height+24;
   const entries=[...frontLegend,...new Set(chart.areas.map(a=>a.style))];
   entries.forEach((name,i)=>{

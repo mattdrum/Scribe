@@ -194,5 +194,17 @@
     "title": "Iowa day-one weather forecast",
     "about": "WPC regional forecast precipitation areas with the original valid date.",
     "path": "samples/info/regional-forecast-50309.sbrd"
+  },
+  {
+    "id": "flash-flood-warning",
+    "title": "Flash flood warning polygon (recorded)",
+    "about": "NWS warning for Blanchard, Louisiana, on December 3, 2026. Open the alert template for current conditions.",
+    "path": "samples/info/flash-flood-warning-71009.sbrd"
+  },
+  {
+    "id": "wind-advisory-zone",
+    "title": "Wind advisory zone (recorded)",
+    "about": "NWS advisory for Yakutat, Alaska, with the affected forecast zone boundary on December 3, 2026.",
+    "path": "samples/info/wind-advisory-99689.sbrd"
   }
 ]

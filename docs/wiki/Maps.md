@@ -197,3 +197,11 @@ contributors, SRTM; map style © OpenTopoMap, CC-BY-SA). Neither is used in thes
 Tile usage: the gallery build fetched about 120 tiles once, serially with a pause between requests and an identifying `User-Agent`, and caches
 them locally (`~/.cache/scribe/tiles`, override with `SCRIBE_TILE_CACHE`). Tiles are never committed; only the rendered PNGs are. Set
 `SCRIBE_TILES=offline` to rebuild from the cache without any network use. USGS services are public and unmetered but shared: keep volume low.
+
+## U.S. reference geography
+
+Use the `us-reference` layer on equirectangular or Mercator maps to draw U.S. state and county boundaries and label nearby cities and towns. Smaller places appear when the view has room. The offline pack contains 56 state-level areas, 3,235 counties and equivalents, and 32,350 named places. Coverage follows each source’s published extent.
+
+Weather charts draw the outlines first, then reserve room for weather and ZIP labels before placing state, county and city names. Two `MLAYER` records select the shared pack in ten bytes. The receiver uses the same local data when reopening a saved chart.
+
+The boundary data are the U.S. Census Bureau’s 2025 cartographic boundary files at 1:5,000,000. The place coordinates come from the 2025 Gazetteer. The receiver ranks incorporated places using the 2024 population estimates where available. The build script pins the downloads by SHA-256. [Cartographic boundaries](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html) · [Gazetteer](https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html) · [Rebuild the offline pack](../../tools/build_us_reference.py)

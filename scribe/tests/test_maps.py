@@ -430,3 +430,24 @@ def test_north_arrow_follows_meridians_on_aeqd():
     e, w = maps.north_angle(mv, 520, 300), maps.north_angle(mv, 80, 300)
     assert e < -0.1 and w > 0.1 and e == pytest.approx(-w, abs=1e-6)               # meridians converge toward the pole
     assert maps.north_angle((0, 0, 600, 600, 36, -82, 1, 2, 1), 100, 100) == 0.0   # Mercator: always up
+
+
+def test_offline_alert_reference_labels(monkeypatch):
+    sample = Path(__file__).resolve().parents[2] / "samples/info/flash-flood-warning-71009.sbrd"
+    doc = decode(sample.read_bytes())
+    layers = [list(op[1:]) for chunk in doc if chunk.type == "D" for op in chunk.ops if op[0] == "MLAYER"]
+    assert layers == [[11, 0, 0], [11, 2, 1]]
+    encoded = F.W()
+    F.encode_ops([("MLAYER", *args) for args in layers], encoded)
+    assert len(encoded.b) == 10
+    names = set()
+    original = mapdraw.put_text
+
+    def capture(it, st, x, y, name, *args, **kwargs):
+        names.add(name)
+        return original(it, st, x, y, name, *args, **kwargs)
+
+    monkeypatch.setenv("SCRIBE_TILES", "offline")
+    monkeypatch.setattr(mapdraw, "put_text", capture)
+    render_png(doc)
+    assert {"Blanchard", "Shreveport", "Caddo Parish", "LOUISIANA", "TEXAS"} <= names

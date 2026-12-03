@@ -603,6 +603,19 @@ impl Interp {
         }
     }
 
+    pub(crate) fn reference_work(&mut self, units: usize) -> bool {
+        self.steps = self.steps.saturating_add(units as u64);
+        if self.steps > MAX_STEPS {
+            self.note_once("this picture is larger than the viewer's safety limit; the rest is not drawn");
+            return false;
+        }
+        !self.over_budget()
+    }
+
+    pub(crate) fn reference_overlap(&mut self, rect: (f64, f64, f64, f64)) -> bool {
+        !self.reference_work(self.labels.len()) || self.label_overlap(rect) > 0.0
+    }
+
     fn label_overlap(&self, rect: (f64, f64, f64, f64)) -> f64 {
         let (x, y, w, h) = rect;
         self.labels.iter().map(|(ax, ay, aw, ah)| {

@@ -109,12 +109,15 @@ INFO = {
     7: ("relief", None, "no data installed"),
     8: ("buildings", None, "no data installed"),
     9: ("places", None, "no data installed"),
+    11: ("us-reference", "us-reference", "U.S. Census boundaries and Gazetteer places"),
 }
 
 
 def available(layer, bounds, proj=1):
     """-> (ok, reason) for this receiver"""
     name, prov, _src = INFO.get(layer, (f"#{layer}", None, ""))
+    if prov == "us-reference":
+        return (True, "") if proj in (0, 1) else (False, "requires a rectangular map")
     if prov in ("land", "coast"):
         return True, ""
     if prov == "contours":

@@ -24,7 +24,7 @@ const toolHints = {
   line: "Line · Drag from the start to the end.",
   arrow: "Arrow · Drag toward the arrowhead.",
   dim: "Dimension · Drag between the two points to measure.",
-  text: "Text · Enter your words and size in Draw, then tap the canvas.",
+  text: "Text · Enter your words, then tap the canvas. Change text size in Properties.",
   qr: "QR · Enter a link or text in Draw, then tap to place the code.",
   image: "Image · Choose a PNG or JPEG in Draw, then tap to place it.",
   chart: "Chart · Tap to place a chart.",

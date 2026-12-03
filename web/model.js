@@ -22,7 +22,7 @@ export const LIB9 = [
   "1N5819", "LM386", "NE555", "LM358", "LM741", "7805", "SI5351", "ATMEGA328P",
 ];
 
-// Deployed waypoint IDs from scribe/mapsyms.py.
+// Deployed waypoint IDs from scribe/scribe/mapsyms.py.
 export const LIB10 = [
   [512, "pin"], [513, "flag"], [514, "flag blue"], [515, "triangle"],
   [516, "square"], [517, "diamond"], [518, "star"], [519, "dot"],
@@ -80,10 +80,11 @@ export function objectOps(cx, cy, rot, inner) {
   ];
 }
 
-// An explicit library header carries the first two bytes of its deployed hash.
+// Explicit headers use the first two bytes of lib_hash() from scribe/scribe/libs.py.
 export function declareSymbolLibrary(doc, id) {
-  if (doc.libset !== 0 || id < 128 || id > 560) return;
-  const library = id < 256 ? 2 : id < 512 ? 5 : 10;
+  if (doc.libset !== 0) return;
+  const library = [[2, LIB2], [5, LIB5], [10, LIB10]].find(([, rows]) => rows.some(([number]) => number === id))?.[0];
+  if (library === undefined) return;
   const hashes = { 2: "fc4f", 5: "8fc6", 10: "e76b" };
   if (!doc.libs.some(([number]) => number === library)) doc.libs.push([library, 1, { $hex: hashes[library] }]);
 }

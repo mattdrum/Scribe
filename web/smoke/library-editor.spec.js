@@ -76,3 +76,18 @@ test("successive taps select overlapping layers and a drag moves the chosen one"
   await expect(page.locator("#props select")).toHaveValue("128");
   expect(Number(await page.getByLabel("X", { exact: true }).inputValue())).toBeGreaterThan(x);
 });
+
+test("explicit library headers declare a newly used library once", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async () => {
+    const { appendOps, blankDoc } = await import("/model.js");
+    const api = await (await import("/core.js")).loadCore();
+    const doc = blankDoc();
+    doc.libset = 0;
+    doc.libs = [[2, 1, { $hex: "fc4f" }]];
+    appendOps(doc, [["USE", 531, [1, 1], 16], ["USE", 552, [2, 2], 16]]);
+    const bytes = api.encode(JSON.stringify(doc));
+    return JSON.parse(api.decode_json(bytes)).libs;
+  });
+  expect(result).toEqual([[2, 1, { $hex: "fc4f" }], [10, 1, { $hex: "e76b" }]]);
+});

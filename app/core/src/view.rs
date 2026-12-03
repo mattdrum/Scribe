@@ -208,6 +208,8 @@ pub(crate) struct Interp {
     templates: HashMap<u64, Value>,
     layer_flags: HashMap<u64, u64>,
     pub(crate) labels: Vec<(f64, f64, f64, f64)>,
+    pub(crate) reference_cities: Vec<(String, Pt)>,
+    reference_text: Vec<([f64; 4], std::ops::Range<usize>)>,
     pub(crate) datasets: HashMap<u64, Value>,
     pub(crate) orbits: HashMap<u64, Value>,
     pub(crate) tile_plans: Vec<Value>,
@@ -275,7 +277,7 @@ impl Interp {
             page: 0,
             templates: HashMap::new(),
             layer_flags: HashMap::new(),
-            labels: vec![],
+            reference_cities: vec![], reference_text: vec![], labels: vec![],
             datasets: HashMap::new(),
             orbits: HashMap::new(),
             tile_plans: vec![],
@@ -542,7 +544,7 @@ impl Interp {
             return;
         }
         if !self.st.mapopt.collide {
-            self.text_at(px, py, text, Some(0), 1.0);
+            self.sender_map_text(px, py, text);
             return;
         }
         let size = self.st.tsize.max(6.0);
@@ -587,6 +589,34 @@ impl Interp {
         }
     }
 
+    pub(crate) fn reference_text_start(&self) -> usize {
+        self.cmds.len()
+    }
+
+    fn text_bounds(&self, (x, y, w, h): (f64, f64, f64, f64)) -> [f64; 4] {
+        let points = [Pt(x,y), Pt(x+w,y), Pt(x,y+h), Pt(x+w,y+h)].map(|p| apply(self.st.m, p));
+        points.iter().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY],
+            |b,p| [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)])
+    }
+
+    pub(crate) fn remember_reference_text(&mut self, first: usize, rect: (f64, f64, f64, f64)) {
+        self.reference_text.push((self.text_bounds(rect), first..self.cmds.len()));
+    }
+
+    fn sender_map_text(&mut self, x: f64, y: f64, text: &str) {
+        if !self.reference_text.is_empty() && self.reference_work(self.reference_text.len()) {
+            let size = self.st.tsize;
+            let width = hershey::place(self.st.font.min(19), text, 0., 0., size, 0).1;
+            let bounds = self.text_bounds((x-2., y-size-2., width+4., size+5.));
+            for (r, cmds) in &self.reference_text {
+                if r[0] < bounds[2] && r[2] > bounds[0] && r[1] < bounds[3] && r[3] > bounds[1] {
+                    for index in cmds.clone() { self.cmds[index].segs.clear(); }
+                }
+            }
+        }
+        self.text_at(x, y, text, Some(0), 1.0);
+    }
+
     pub(crate) fn reference_work(&mut self, units: usize) -> bool {
         self.steps = self.steps.saturating_add(units as u64);
         if self.steps > MAX_STEPS {
@@ -619,7 +649,7 @@ impl Interp {
             self.st.width = saved_w;
             self.st.stroke = saved_s;
         }
-        self.text_at(lx, ly, text, Some(0), 1.0);
+        self.sender_map_text(lx, ly, text);
         self.reserve_map_box(lx, ly - th, tw, th);
     }
 
@@ -1511,6 +1541,8 @@ impl Interp {
         };
         let basemap = nu(&a[9]);
         self.labels.clear();
+        self.reference_cities.clear();
+        self.reference_text.clear();
         self.st.map = Some(mv.clone());
         self.st.map_outer = self.st.clips.clone();
         let frame = if mv.proj == 2 {
@@ -2008,6 +2040,7 @@ fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<C
     }
     let mut cid = 0u32;
     for c in cmds {
+        if c.segs.is_empty() { continue; }
         let mut clip_attr = String::new();
         if !c.clips.is_empty() {
             // one clip path per stacked clip, nested via clip-path

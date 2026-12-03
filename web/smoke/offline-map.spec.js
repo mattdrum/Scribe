@@ -109,3 +109,18 @@ test("receiver opens an unseen area offline and keeps its guides through partial
   await expect(page.locator("#viewport .basemap-detail image")).toHaveCount(1);
   await expect(guides).toHaveCount(count);
 });
+
+test("the sender's map label takes precedence over colliding basemap text", async ({page}) => {
+  await page.goto("/");
+  const plot = ops => {
+    const doc = structuredClone(document);
+    doc.chunks[1].ops = ops;
+    const input = core.encode(JSON.stringify(doc));
+    return JSON.parse(core.receiver_view(input, 0, 0, 0, 1)).svg;
+  };
+  const [map, pin] = document.chunks[1].ops;
+  const count = svg => page.evaluate(value =>
+    new DOMParser().parseFromString(value, "image/svg+xml").querySelectorAll("path.map-base-0,path.map-guides-0").length, svg);
+  const background = await count(plot([map]));
+  expect(await count(plot([map, pin]))).toBeLessThan(background);
+});

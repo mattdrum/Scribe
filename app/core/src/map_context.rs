@@ -160,9 +160,11 @@ fn label(it: &mut Interp, frame: [f64; 4], p: Pt, name: &str, kind: Kind) -> boo
         it.st.width = 1.9;
         it.st.tsize = size;
         it.st.tcolor = 213;
+        let start = it.reference_text_start();
         it.text_at(x, y, name, Some(0), 2.5);
         it.st.tcolor = ink;
         it.text_at(x, y, name, Some(0), 1.);
+        it.remember_reference_text(start, rect);
         it.reserve_map_box(rect.0, rect.1, rect.2, rect.3);
         return true;
     }
@@ -276,6 +278,8 @@ pub(crate) fn draw(it: &mut Interp, mv: &Mv, bbox: [f64; 4]) {
         if index == 4 && show_counties {
             region_labels(it, mv, frame, &mut counties, Kind::County, 8);
         }
+        if it.reference_cities.iter().any(|(city, q)| city.eq_ignore_ascii_case(name)
+            && (p.0-q.0).hypot(p.1-q.1) < 16.) { continue; }
         if count >= 16 {
             break;
         }

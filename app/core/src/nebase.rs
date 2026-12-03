@@ -234,7 +234,16 @@ fn paint(it: &mut Interp, scales: &[Scale]) {
                 it.st.fill = saved_f;
                 it.st.stroke = saved_s;
                 if (it.local_maps || span < 4.0) && !pl.name.is_empty() {
-                    it.text_at(p.0 + 5.0, p.1 + it.st.tsize / 2.0 - 1.0, &pl.name, Some(0), 1.0);
+                    let start = it.reference_text_start();
+                    let x = p.0 + 5.;
+                    let y = p.1 + it.st.tsize / 2. - 1.;
+                    it.text_at(x, y, &pl.name, Some(0), 1.0);
+                    if it.local_maps {
+                        let size = it.st.tsize;
+                        let width = crate::hershey::place(it.st.font.min(19), &pl.name, 0., 0., size, 0).1;
+                        it.remember_reference_text(start, (x-2., y-size-2., width+4., size+5.));
+                        it.reference_cities.push((pl.name.clone(), p));
+                    }
                 }
             }
             continue;

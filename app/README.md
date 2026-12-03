@@ -99,3 +99,7 @@ A viewer that decodes the dictionary chunks keeps its dictionaries current like 
 The bundled copies under `spec/` are version 1 of each dictionary and are always available.
 
 QSL cards in the gallery and in `scribe/samples` use callsign K4MBD, name Matthew, Chuckey, Tennessee, grid EM86.
+
+### Installing the pre-alpha test builds
+
+Download the artifact for your platform from a completed **SCRIBE viewer** workflow. Each pre-alpha artifact contains an installer and `SHA256SUMS`. The arm64 Android pre-alpha APK is signed with a disposable CI test key. Back up any local work before replacing a build from another run, since Android can require uninstalling the previous build when the signing key changes. These workflow artifacts are for testing.

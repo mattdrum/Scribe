@@ -5,6 +5,7 @@ import { resetTiles, paintTiles } from "./maps.js";
 import { receiverControls } from "./receiver.js";
 import { cardMaker } from "./card-maker.js";
 let maker;
+let documentRequest = 0;
 import { animatedGif, recordWebm, webmType } from "./animation.js";
 import { playClip } from "./audio.js";
 import {
@@ -1477,6 +1478,7 @@ async function exportAnimation(kind) {
 }
 
 async function openBytes(bytes, name) {
+  documentRequest++;
   maker?.close();
   resetTiles();
   $("map-status").textContent = "";
@@ -1532,6 +1534,7 @@ async function openBytes(bytes, name) {
 }
 
 function newDrawing() {
+  documentRequest++;
   maker?.close();
   resetTiles();
   $("map-status").textContent = "";
@@ -1678,9 +1681,12 @@ function onKey(ev) {
 }
 
 async function openSample(item) {
+  const request = ++documentRequest;
   const res = await fetch(item.file);
+  if (request !== documentRequest) return;
   if (!res.ok) { setStatus("Could not fetch " + item.file); return; }
   const bytes = new Uint8Array(await res.arrayBuffer());
+  if (request !== documentRequest) return;
   document.querySelectorAll("#samples button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === item.id ? "true" : "false"));
   await openBytes(bytes, item.title);
 }
@@ -1711,6 +1717,7 @@ async function main() {
     pin:pinSymbolLibrary,blank:newDrawing,unlock:openBytes,
     show(bytes, name, newFile) {
       if (newFile) {
+        documentRequest++;
         state.received = null;
         $("filename").value = name;
       }
@@ -1883,8 +1890,10 @@ async function main() {
     samples.append(button);
   }
   const first = catalog.find((item) => item.id === "qsl") || catalog[0];
-  if (first) await openSample(first);
-  else newDrawing();
+  if (documentRequest === 0) {
+    if (first) await openSample(first);
+    else newDrawing();
+  }
 }
 
 main().catch((err) => setStatus(String(err.message || err)));

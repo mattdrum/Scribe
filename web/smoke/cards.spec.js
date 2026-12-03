@@ -665,3 +665,18 @@ test("color gradients tint a photo and remain attached when it moves",async({pag
   expect(Number(await gradient.getAttribute("x1"))).toBe(x+35);
   await reopen(page,info,"tinted-bitmap");
 });
+
+test("a slow opening sample cannot replace a personalized template",async({page})=>{
+  let release;
+  const gate=new Promise(resolve=>release=resolve);
+  await page.route("**/samples/qsl.sbrd",async route=>{await gate;await route.continue();});
+  const started=page.waitForRequest("**/samples/qsl.sbrd");
+  await page.goto("./");await started;
+  await page.getByLabel("Template",{exact:true}).selectOption({label:"Business card"});
+  await page.getByLabel("Name",{exact:true}).fill("Field Station");
+  const completed=page.waitForResponse("**/samples/qsl.sbrd");
+  release();await completed;
+  await expect(page.locator("#name")).toHaveText("Business card");
+  await expect(page.getByLabel("Name",{exact:true})).toHaveValue("Field Station");
+  await expect(page.locator("#tools")).toBeHidden();
+});

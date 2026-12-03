@@ -55,6 +55,8 @@ iOS is configured only. Signing, the development team, and the Xcode archive are
 
 The editor can send the open document as a VHF/UHF FM bulletin and listen for one. The waveform is Rattlegram; the framing is SPEC section 33. Desktop audio uses the system sound devices. Android uses a small Kotlin plugin (`app/fm-plugin/android`) so the microphone code survives `cargo tauri android init`, which regenerates `gen/android`. A C++ compiler is required (`g++` on Linux). `cargo test` in `app/fm` is the modem, the channel, and the interop check against the Rattlegram harness.
 
+For a two-handheld test of the native apps or website, see the [pre-alpha FM test steps](fm-browser/README.md).
+
 ## Coverage
 
 The core decodes every v1 opcode, both header forms, CRC-16, plain zstd, and dictionary zstd (library 4). Structural tests compare the decoded document with the Python reference for every file in `scribe/samples`. Rendering is drawn to SVG. Pixel tests rasterise that SVG and compare it with the reference PNG. Mean channel error on the checked pictures is under the tolerance in `app/core/tests/render_smoke.rs`.

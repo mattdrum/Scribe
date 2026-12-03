@@ -74,7 +74,11 @@ fn audio_loop(recv: mpsc::Receiver<Cmd>) {
         match cmd {
             Ok(Cmd::StartInput) => match open_input(&host) {
                 Ok(s) => input = Some(s),
-                Err(e) => lock().note(format!("Microphone: {e}")),
+                Err(e) => {
+                    let mut state = lock();
+                    state.stop_listen();
+                    state.note(format!("Microphone: {e}"));
+                }
             },
             Ok(Cmd::StopInput) => input = None,
             Ok(Cmd::Play) | Err(mpsc::RecvTimeoutError::Timeout) => {}

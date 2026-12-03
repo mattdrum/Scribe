@@ -1,3 +1,4 @@
+import { radioControls } from "./radio/receiver.js";
 import { qsoCards } from "./qso-cards.js";
 import { mapDetail } from "./basemap.js";
 import { downloadBytes, formatBytes, loadCore } from "./core.js";
@@ -224,7 +225,7 @@ function showBytes(bytes) {
     }
   }
   const timeline = info.timeline?.duration_ms || 0;
-  const audioTime = (info.audio || []).reduce((end, clip) => Math.max(end, playClip(clip, null)), 0);
+  const audioTime = (info.audio || []).reduce((end, clip) => Math.max(end, playClip(clip, null, 0, 0, state.doc)), 0);
   state.duration = Math.max(timeline / 1000, audioTime);
   $("play").disabled = !state.duration;
   $("scrub").disabled = !state.duration;
@@ -1310,7 +1311,7 @@ async function exportAnimation(kind) {
     setStatus(`Exporting ${kind.toUpperCase()}…`);
     const data = kind === "gif"
       ? await animatedGif(render, timeline, state.api.GifWriter)
-      : await recordWebm(render, timeline.duration_ms);
+      : await recordWebm(render, Math.max(timeline.duration_ms, state.duration * 1000), state.view.audio, state.doc);
     downloadBytes(drawingFilename(`.${kind}`, "animation"), data, kind === "gif" ? "image/gif" : "video/webm");
     setStatus(`Exported ${kind.toUpperCase()} animation.`);
   } catch (err) {
@@ -1456,7 +1457,7 @@ function play() {
   if (state.view.audio?.length) {
     const ctx = new AudioContext();
     state.actx = ctx;
-    for (const clip of state.view.audio) playClip(clip, ctx, ctx.currentTime, state.time);
+    for (const clip of state.view.audio) playClip(clip, ctx, ctx.currentTime, state.time, state.doc);
   }
   $("play").textContent = "Pause";
   const start = performance.now() - state.time * 1000;
@@ -1523,6 +1524,7 @@ async function main() {
       setStatus("");
     },
   });
+  radioControls({getBytes: () => state.bytes, validate: b => state.api.decode_json(b), open: openBytes, stopPlayback: stopPlay});
   buildTools();
   $("finish-points").addEventListener("click", finishPoly);
   $("cancel-points").addEventListener("click", cancelPoints);

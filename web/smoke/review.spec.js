@@ -232,7 +232,7 @@ test("scrubbed audio starts inside the active tone and skips the earlier one", a
   await opened(page);
   const values = await page.evaluate(async () => {
     const { playClip } = await import("/audio.js");
-    const clip = [["TEMPO",120],["TPQ",4],["TONE",0,400,4,100,0],["TONE",0,800,4,100,0]];
+    const clip = [["TEMPO",120],["TPQ",4],["TONE",0,400,4,100,0],["TONE",4,800,4,100,0]];
     const ctx = new OfflineAudioContext(1, 24000, 48000);
     playClip(clip, ctx, 0, 0.75);
     const samples = (await ctx.startRendering()).getChannelData(0);

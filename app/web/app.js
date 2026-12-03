@@ -1,3 +1,4 @@
+import { radioControls } from "./radio/receiver.js";
 import { mapDetail } from "./basemap.js";
 import { playClip } from "./audio.js";
 import * as editor from "./editor.js";
@@ -143,8 +144,8 @@ function fit() {
 
 async function openBytes(bytes, name, extra) {
   stopPlay();
-  current = { bytes, extra: extra || null, name, view: null };
-  current.view = viewOf(bytes, 0, 0, extra);
+  const view = viewOf(bytes, 0, 0, extra);
+  current = { bytes, extra: extra || null, name, view };
   show(current.view);
   editor.onOpened();
 }
@@ -205,17 +206,20 @@ function play() {
   if (!current || !current.view) return;
   stopPlay();
   const tl = current.view.timeline || {};
-  const dur = (tl.duration_ms || 0) / 1000;
+  const doc = docOf(current.bytes);
+  const clips = current.view.audio || [];
+  const dur = clips.reduce((end, clip) => Math.max(end, playClip(clip, null, 0, 0, doc)), (tl.duration_ms || 0) / 1000);
   const fps = tl.fps || 12;
   const ctx = new AudioContext();
   window.__actx = ctx;
-  for (const clip of current.view.audio || []) playClip(clip, ctx, ctx.currentTime + 0.05);
+  const start = ctx.currentTime + 0.05;
+  for (const clip of clips) playClip(clip, ctx, start, 0, doc);
   if (dur <= 0) return;
   const t0 = performance.now();
   const frame = () => {
     let t = (performance.now() - t0) / 1000;
     if (tl.loop && dur > 0) t = t % dur;
-    if (!tl.loop && t > dur) { playing = null; return; }
+    if (!tl.loop && t > dur + 0.05) { stopPlay(); return; }
     current.view = viewOf(current.bytes, t, 0, current.extra);
     $("viewport").innerHTML = current.view.svg;
     showMapDetail(svgEl(), current.view.tiles);
@@ -339,7 +343,13 @@ $("stage").addEventListener("wheel", (e) => {
   applyPan();
 }, { passive: false });
 
-fm.bind(openBytes);
+const nativeRadio = window.__TAURI_INTERNALS__ || new URLSearchParams(location.search).get("fmshot") === "1";
+if (nativeRadio) fm.bind(openBytes);
+else {
+  $("native-radio").hidden = true;
+  $("browser-radio").hidden = false;
+  radioControls({getBytes: editor.fileBytes, validate: docOf, open: openBytes, stopPlayback: stopPlay});
+}
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
@@ -359,7 +369,7 @@ loadCore().then(loadCatalog).then(async () => {
       if (b64) openBytes(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), "opened");
     } catch (_) { /* desktop shell without a launch file */ }
   }
-  fm.afterLoad();
+  if (nativeRadio) fm.afterLoad();
 }).catch((e) => {
   $("empty").textContent = "The viewer core did not load: " + e.message;
 });

@@ -10,6 +10,7 @@ import android.os.Process
 object Player {
     @Volatile private var started = false
 
+    @Synchronized
     fun start(context: Context) {
         if (started) return
         started = true
@@ -18,7 +19,10 @@ object Player {
         context.applicationContext
         Thread {
             Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)
-            val track = open() ?: return@Thread
+            val track = open() ?: run {
+                started = false
+                return@Thread
+            }
             val buf = ShortArray(1440)
             try {
                 track.play()

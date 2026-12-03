@@ -13,7 +13,7 @@ let timer = null;
 let waterfallY = 0;
 let shot = false;
 let shotView = "tx";
-const seen = new Set();
+
 
 export function bind(open) {
   openBytes = open;
@@ -189,19 +189,36 @@ async function poll() {
   bar.style.width = Math.round((out.level || 0) * 100) + "%";
   $("fm-frames").textContent = out.frames || "frames —";
   if (out.waterfall) drawRow(out.waterfall);
+  if (listening && out.listening === false) {
+    listening = false;
+    $("fm-listen").textContent = "Listen";
+    stopPoll();
+  }
   for (const ev of out.events || []) {
     if (ev.kind === "text") push($("fm-text-log"), `${ev.call}: ${ev.text}`);
     else if (ev.kind === "status") status(ev.text);
     else if (ev.kind === "bulletin") {
-      const key = ev.call + ":" + ev.msgId;
-      push($("fm-rx-log"), `${ev.call} bulletin ${ev.frames} (${ev.msgId})`);
-      if (!seen.has(key) && ev.b64) {
-        seen.add(key);
-        const bytes = fromB64(ev.b64);
-        const name = (ev.call || "bulletin").replace(/[^\w.-]+/g, "") || "bulletin";
-        openBytes(bytes, name + ".sbrd");
-        status(`Opened a bulletin from ${ev.call}.`);
-      }
+      if (!ev.b64) continue;
+      const list = $("fm-rx-log");
+      const key = ev.call + ":" + ev.msgId + ":" + ev.b64;
+      if (Array.from(list.children).some(item => item.bulletinKey === key)) continue;
+      const item = push(list, ev.call + " bulletin " + ev.frames + " ");
+      item.bulletinKey = key;
+      const open = document.createElement("button");
+      open.type = "button";
+      open.textContent = "Open received bulletin";
+      open.onclick = async () => {
+        try {
+          const stream = fromB64(ev.b64);
+          const file = new Uint8Array(MAGIC.length + stream.length);
+          file.set(MAGIC);
+          file.set(stream, MAGIC.length);
+          await openBytes(file, ev.call.replace(/[^\w.-]+/g, "") + ".sbrd");
+          status("Opened a bulletin from " + ev.call + ".");
+        } catch (error) { status(error.message || String(error)); }
+      };
+      item.append(open);
+      status("Received a bulletin from " + ev.call + ".");
     }
   }
 }
@@ -211,6 +228,7 @@ function push(list, text) {
   li.textContent = text;
   list.prepend(li);
   while (list.children.length > 40) list.removeChild(list.lastChild);
+  return li;
 }
 
 function drawRow(row) {

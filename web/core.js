@@ -1,5 +1,7 @@
 /** Shared loader for the preview WASM module. */
 
+import { onlineFirst } from "./maps.js";
+
 export const PALETTE = [
   "#000000", "#ffffff", "#808080", "#c0c0c0",
   "#ff0000", "#800000", "#ffff00", "#808000",
@@ -74,21 +76,24 @@ export function loadBasemap(api, onStatus) {
   if (!basemapPromise) {
     basemapPromise = (async () => {
       const spec = await pin();
-      const res = await fetch(spec.url);
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const bytes = new Uint8Array(await res.arrayBuffer());
-      if (bytes.length > 8 * 1024 * 1024) throw new Error("larger than 8 MB");
-      const hash = await sha256(bytes);
-      if (hash !== spec.sha256 || bytes.length !== spec.bytes) {
-        throw new Error("the download does not match the pinned file");
+      const verify = async res => {
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        if (bytes.length !== spec.bytes || await sha256(bytes) !== spec.sha256) throw Error("the download does not match the pinned file");
+        return bytes;
+      };
+      let bytes;
+      try {
+        bytes = await onlineFirst(spec.url, verify);
+      } catch (onlineError) {
+        const local = await fetch("ne_basemap.neb");
+        if (!local.ok) throw onlineError;
+        bytes = await verify(local);
+        onStatus?.("Using the local Natural Earth map (" + onlineError.message + ").");
       }
       api.set_basemap(bytes);
-      if (onStatus) onStatus("");
+
       return bytes.length;
-    })().catch((err) => {
-      basemapPromise = null;
-      throw err;
-    });
+    })().finally(() => { basemapPromise = null; });
   }
   return basemapPromise;
 }

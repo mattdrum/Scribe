@@ -86,9 +86,20 @@ pub(crate) struct Schematic {
     pub spice: String,
     pub wires: Vec<Vec<(i64, i64)>>,
     pub components: Vec<Component>,
+    placements: Vec<Placement>,
+    step: f64,
+}
+
+struct Placement {
+    start: usize,
+    end: usize,
+    x: i64,
+    y: i64,
+    orientation: u8,
 }
 
 pub(crate) struct Component {
+    pub index: usize,
     pub reference: String,
     pub kind: String,
     pub value: String,
@@ -105,6 +116,41 @@ pub fn spice(hex: &str) -> String {
 
 pub fn net_wires(hex: &str) -> Result<Vec<Vec<(i64, i64)>>, String> {
     Ok(read(hex)?.wires)
+}
+
+/// Placement metadata in schematic grid units, used by the editor for an existing record.
+pub fn editable_parts(hex: &str) -> Result<Value, String> {
+    let scene = read(hex)?;
+    Ok(Value::Array(scene.components.iter().map(|part| {
+        let p = &scene.placements[part.index];
+        json!({"index":part.index,"reference":part.reference,"bounds":part.bounds,
+               "x":p.x,"y":p.y,"rotation":p.orientation & 3,"step":scene.step})
+    }).collect()))
+}
+
+/// Positions are delta-coded. Compensate the next part so its absolute position stays fixed.
+pub fn edit_part(hex: &str, index: usize, x: i32, y: i32, rotation: u8) -> Result<String, String> {
+    let scene = read(hex)?;
+    let parts = &scene.placements;
+    let part = parts.get(index).ok_or("Unknown schematic part")?;
+    let mut raw = hex_decode(hex)?;
+    let (x, y) = (i64::from(x), i64::from(y));
+    let rewrite = |raw: &mut Vec<u8>, at: &Placement, orientation: u8, x: i64, y: i64| {
+        let mut w = crate::encode::W::new();
+        w.b.push(orientation);
+        w.s(x);
+        w.s(y);
+        raw.splice(at.start..at.end, w.b);
+    };
+    if let Some(next) = parts.get(index + 1) {
+        rewrite(&mut raw, next, next.orientation,
+                next.x.checked_sub(x).ok_or("X out of range")?, next.y.checked_sub(y).ok_or("Y out of range")?);
+    }
+    let previous = index.checked_sub(1).map(|i| &parts[i]);
+    rewrite(&mut raw, part, (part.orientation & !3) | (rotation & 3),
+            x.checked_sub(previous.map_or(0,|p|p.x)).ok_or("X out of range")?,
+            y.checked_sub(previous.map_or(0,|p|p.y)).ok_or("Y out of range")?);
+    Ok(raw.iter().map(|b| format!("{b:02x}")).collect())
 }
 
 pub(crate) fn read(hex: &str) -> Result<Schematic, String> {
@@ -152,13 +198,16 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
         bbox: (f64, f64, f64, f64),
     }
     let mut parts = Vec::new();
+    let mut placements = Vec::new();
     let mut px = 0i64;
     let mut py = 0i64;
     for i in 0..nparts {
         let ty = r.u()?;
+        let start = r.p;
         let o = r.u8()?;
         px += r.s()?;
         py += r.s()?;
+        placements.push(Placement { start, end:r.p, x:px, y:py, orientation:o });
         let param = if o & 128 != 0 { Some(r.u()?) } else { None };
         let sym = lib.get(ty as usize);
         let sym_name = sym.map(|s| s.name.clone()).unwrap_or_default();
@@ -326,6 +375,7 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
             let a = tf_xy(p.bbox.0, p.bbox.1, p.rot, p.mirror);
             let b = tf_xy(p.bbox.2, p.bbox.3, p.rot, p.mirror);
             components.push(Component {
+                index: p.idx,
                 reference: label.clone(), kind: p.kind.clone(), value: p.value.clone(),
                 bounds: [cx + k*a.0.min(b.0), cy + k*a.1.min(b.1), cx + k*a.0.max(b.0), cy + k*a.1.max(b.1)],
             });
@@ -356,7 +406,7 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
         spice.push_str(&format!("{} {value}\n", part.reference));
     }
     spice.push_str(".end\n");
-    Ok(Schematic { ops, spice, wires, components })
+    Ok(Schematic { ops, spice, wires, components, placements, step })
 }
 
 fn synth_ic(p: u64) -> (Vec<Value>, Vec<Pin>, (f64, f64, f64, f64)) {

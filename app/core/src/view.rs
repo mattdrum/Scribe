@@ -1519,7 +1519,8 @@ impl Interp {
         } else if bm == 1 {
             // The receiver chooses the source. Tests and an offline shell keep the labelled
             // placeholders; the web shell fetches `tiles` and covers those placeholders.
-            let plan = crate::tiles::plan(&mv, "usgs-topo");
+            let mut plan = crate::tiles::plan(&mv, "usgs-topo");
+            plan["matrix"] = json!(self.st.m);
             if let Some(credit) = plan.get("credit").and_then(|v| v.as_str()) {
                 self.attributions.push((self.st.m, mv.clone(), credit.to_string(), self.st.clips.clone()));
             }

@@ -332,3 +332,15 @@ body.app .meta { margin: 0; overflow: auto; max-height: 34%; }
   body.app main.app-shell { height: auto; grid-template-columns: 1fr; }
   .pane { height: auto; border: 0; }
 }
+
+#libraries details { margin-block: .25rem; }
+#libraries details details { margin-left: .8rem; }
+#libraries summary { cursor: pointer; padding: .35rem 0; }
+#libraries .lib { display: grid; grid-template-columns: repeat(auto-fill,minmax(6rem,1fr)); gap: .25rem; }
+#libraries .lib button { display: flex; align-items: center; gap: .3rem; overflow-wrap: anywhere; }
+#libraries .lib svg { width: 2rem; height: 2rem; flex: none; background: #fff; }
+#templates select, #templates input { width: 100%; }
+#rx-status:empty, #map-status:empty { display: none; }
+#view { touch-action: none; }
+#popover { pointer-events: none; }
+#popover a, #popover button { pointer-events: auto; }

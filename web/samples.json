@@ -38,5 +38,35 @@
     "title": "ICS-213",
     "about": "A general message form.",
     "path": "scribe/samples/ics213.sbrd"
+  },
+  {
+    "id": "map_repeater",
+    "title": "Repeater coverage",
+    "about": "Repeater sites and coverage rings over a topographic map.",
+    "path": "samples/gallery/map_repeater/map_repeater.sbrd"
+  },
+  {
+    "id": "antenna_polar",
+    "title": "Antenna pattern",
+    "about": "Compare antenna gain by direction.",
+    "path": "samples/gallery/antenna_polar/antenna_polar.sbrd"
+  },
+  {
+    "id": "schem_opamp",
+    "title": "Op-amp circuit",
+    "about": "Inspect the amplifier components and connections.",
+    "path": "samples/gallery/schem_opamp/schem_opamp.sbrd"
+  },
+  {
+    "id": "band_plan",
+    "title": "Band plan",
+    "about": "Frequency allocations drawn from a compact dataset.",
+    "path": "samples/gallery/band_plan/band_plan.sbrd"
+  },
+  {
+    "id": "audio_cw",
+    "title": "CW practice",
+    "about": "Play the Morse audio in a station message.",
+    "path": "samples/gallery/audio_cw/audio_cw.sbrd"
   }
 ]

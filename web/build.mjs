@@ -31,6 +31,8 @@ run("cargo", [
   "--manifest-path", manifest, "--lib",
 ]);
 
+await import("./build-radio.mjs");
+
 const wasmIn = join(web, "scribe-wasm", "target", "wasm32-unknown-unknown", "release", "scribe_preview.wasm");
 run("wasm-bindgen", ["--target", "web", "--out-dir", join(dist, "pkg"), wasmIn]);
 
@@ -57,10 +59,12 @@ for (const name of readdirSync(join(dist, "pkg"))) {
   if (name.endsWith(".d.ts") || name === "package.json") rmSync(join(dist, "pkg", name));
 }
 
-for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "basemap.json", "site.css", "app.js", "model.js", "audio.js", "animation.js", "core.js"]) {
+for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "basemap.json", "site.css", "app.js", "model.js", "audio.js", "animation.js", "core.js", "receiver.js", "rx-worker.js", "rx-worklet.js", "maps.js", "library.json", "templates.js"]) {
   copyFileSync(join(web, name), join(dist, name));
 }
 
+copyFileSync(join(root, "scribe/lib/ne_basemap.neb"), join(dist, "ne_basemap.neb"));
+copyFileSync(join(root, "app/fm/NOTICE"), join(dist, "FM-NOTICE.txt"));
 const catalog = JSON.parse(readFileSync(join(web, "samples.json"), "utf8"));
 const published = catalog.map((item) => {
   const src = join(root, item.path);

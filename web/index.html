@@ -22,6 +22,7 @@
     <p class="bytes" id="bytes">—</p>
     <p class="airtime" id="airtime">—</p>
     <button id="play" type="button">Play</button>
+    <button id="listen" type="button" aria-pressed="false">Listen</button>
     <details class="menu">
       <summary>Menu</summary>
       <a href="licenses.html">About and licenses</a>
@@ -35,9 +36,13 @@
   <main class="app-shell">
     <aside class="side pane">
       <section class="panel">
+        <h2>Templates</h2>
+        <div id="templates"></div>
+      </section>
+      <section class="panel">
         <h2>Samples</h2>
         <div class="samples" id="samples"></div>
-        <p class="note">Drop a .sbrd file on the picture. Natural Earth land loads only for basemap 2. Tile imagery stays on the receiver.</p>
+        <p class="note">Drop a .sbrd file on the picture. Natural Earth land loads only for basemap 2. Tile maps use online imagery and cached tiles.</p>
       </section>
       <section class="panel">
         <h2>Draw</h2>
@@ -56,11 +61,13 @@
         <div class="swatches" id="fill"></div>
         <details id="help">
           <summary>How to edit</summary>
-          <p>Click a shape to select it. Shift-click adds to the selection. Drag on empty paper to box-select. Handles resize and rotate. The tree is the file: reorder, hide, or edit a row there. Press Enter to finish a polyline or path.</p>
+          <p>Click a shape to select it. Click the same spot again to select the next object underneath. Drag a selected object to move it. Shift-click adds to the selection. Drag on empty paper to box-select. Handles resize and rotate. The tree is the file: reorder, hide, or edit a row there. Press Enter to finish a polyline or path.</p>
         </details>
       </section>
       <section class="panel">
         <h2>Libraries</h2>
+        <label for="symbol-search">Find a symbol or logo</label>
+        <input id="symbol-search" type="search" placeholder="Search by name or category">
         <div id="libraries"></div>
         <p class="muted" id="inventory">No symbols in this message yet.</p>
       </section>
@@ -80,6 +87,9 @@
         <div id="popover" hidden></div>
       </div>
       <div class="meta panel">
+        <p id="rx-status" role="status"></p>
+        <button id="rx-open" hidden>Open received bulletin</button>
+        <p id="map-status" role="status"></p>
         <p id="name">—</p>
         <p class="status" id="status"></p>
         <div class="row">

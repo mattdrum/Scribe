@@ -17,18 +17,10 @@ export const LIB5 = [
   [279, "transceiver"],
 ];
 
-export const LIB9 = [
-  "2N3904", "2N3906", "2N2222A", "BC547", "2N7000", "IRF510", "1N4148", "1N4007",
-  "1N5819", "LM386", "NE555", "LM358", "LM741", "7805", "SI5351", "ATMEGA328P",
-];
-
-export const LIB10 = [
-  [512, "pin"], [513, "flag"], [515, "triangle"], [516, "square"], [518, "star"],
-  [519, "dot"], [520, "x"], [521, "house"], [522, "car"], [523, "truck"], [524, "bike"],
-  [525, "boat"], [526, "aircraft"], [528, "hospital"], [529, "red cross"], [532, "parking"],
-  [533, "danger"], [536, "command"], [537, "EOC"], [538, "person"], [539, "antenna"],
-  [545, "yagi"], [548, "hotel"], [552, "police"], [560, "ATV"],
-];
+const componentBoxes = new Map();
+export function setComponentBoxes(items) {
+  for (const item of items) if (item.hex) componentBoxes.set(item.hex, item.box);
+}
 
 const DRAW = new Set(["MOVE", "LINE", "RECT", "RRECT", "CIRCLE", "ELLIPSE", "ARC", "TEXT", "POLYLINE", "POLYGON", "USE", "QR", "CHART", "IMAGE", "GEOMARK", "GEOPATH", "XOP"]);
 
@@ -81,11 +73,12 @@ export function appendOps(doc, ops) {
 }
 
 function noteCaps(doc) {
-  let caps = 1;
+  let caps = doc.caps | 1;
   const blob = JSON.stringify(doc.chunks);
   if (blob.includes('"MAPVIEW"') || blob.includes('"GEOMARK"') || blob.includes('"GEOPATH"')) caps |= 64;
   if (blob.includes('"IMAGE"')) caps |= 128;
   if (blob.includes('"CHART"') || blob.includes('"DATASET"')) caps |= 32;
+  if (blob.includes('"SCHEM"')) caps |= 4096;
   doc.caps = caps;
 }
 
@@ -267,11 +260,23 @@ function apply(m, x, y) {
   return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 }
 
-function cornersOf(op, m) {
+function cornersOf(op, m, style) {
   const n = op[0];
   const pts = [];
   const put = (x, y) => pts.push(apply(m, x, y));
-  if (n === "RECT" || n === "RRECT" || n === "IMAGE" || n === "CHART") {
+  if (n === "SCHEM") {
+    const box = componentBoxes.get(op[1]?.$hex);
+    if (!box) return null;
+    const [x,y,r,b] = box;
+    put(x,y); put(r,y); put(r,b); put(x,b);
+  } else if (n === "TEXT") {
+    const [x,y] = op[1];
+    const w = Math.max(4, [...String(op[2])].length * style.size * .85);
+    const align = style.align & 3, vertical = (style.align >> 2) & 3;
+    const left = x - (align === 1 ? w/2 : align === 2 ? w : 0);
+    const top = y - style.size + (vertical === 1 ? style.size/2 : vertical === 2 ? style.size : 0);
+    put(left,top); put(left+w,top); put(left+w,top+style.size+4); put(left,top+style.size+4);
+  } else if (n === "RECT" || n === "RRECT" || n === "IMAGE" || n === "CHART") {
     const [x, y] = op[1];
     put(x, y); put(x + op[2], y); put(x, y + (op[3] || op[2])); put(x + op[2], y + (op[3] || op[2]));
   } else if (n === "QR") {
@@ -285,10 +290,8 @@ function cornersOf(op, m) {
     const [x, y] = op[1];
     const r = op[2] || 8;
     put(x - r, y - r); put(x + r, y + r);
-  } else if (n === "LINE" || n === "MOVE" || n === "TEXT") {
-    const [x, y] = op[1];
-    const pad = n === "TEXT" ? Math.max(12, (op[2] || "").length * 8) : 6;
-    put(x, y); put(x + (n === "TEXT" ? pad : 0), y + (n === "TEXT" ? 4 : 0));
+  } else if (n === "LINE" || n === "MOVE") {
+    put(...op[1]);
   } else if (n === "POLYLINE" || n === "POLYGON") {
     for (const p of op[1] || []) put(p[0], p[1]);
   } else if (n === "USE") {
@@ -308,7 +311,7 @@ function cornersOf(op, m) {
     x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]);
     x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]);
   }
-  if (n === "TEXT") { y0 -= 16; }
+
   return { x: x0, y: y0, w: Math.max(8, x1 - x0), h: Math.max(8, y1 - y0) };
 }
 
@@ -354,12 +357,13 @@ function linPoints(hex) {
 export function boxes(doc) {
   const map = new Map();
   (doc.chunks || []).forEach((chunk, ci) => {
+    if (["S","r"].includes(chunk.type)) return;
     measure(chunk.ops || [], [1, 0, 0, 1, 0, 0], `c${ci}.o`, map);
   });
   return map;
 }
 
-function measure(ops, m, idBase, map) {
+function measure(ops, m, idBase, map, style = {size:16, align:0}) {
   const stack = [];
   for (let i = 0; i < ops.length; i++) {
     const op = ops[i];
@@ -369,7 +373,7 @@ function measure(ops, m, idBase, map) {
       stack.push(m.slice());
       const [a, b] = span(ops, i);
       const child = new Map();
-      measure(ops.slice(a + 1, b - 1), m.slice(), `${id}.b`, child);
+      measure(ops.slice(a + 1, b - 1), m.slice(), `${id}.b`, child, {...style});
       let box = null;
       for (const value of child.values()) box = union(box, value);
       if (box) map.set(id, box);
@@ -379,7 +383,9 @@ function measure(ops, m, idBase, map) {
       continue;
     }
     if (n === "POP") continue;
-    if (n === "TRANSLATE") m = mul(m, [1, 0, 0, 1, op[1], op[2]]);
+    if (n === "TSIZE") style.size = op[1];
+    else if (n === "TALIGN") style.align = op[1];
+    else if (n === "TRANSLATE") m = mul(m, [1, 0, 0, 1, op[1], op[2]]);
     else if (n === "ROTATE") {
       const t = (op[1] || 0) / 1024 * TAU;
       const c = Math.cos(t), s = Math.sin(t);
@@ -389,7 +395,7 @@ function measure(ops, m, idBase, map) {
       const body = bodyOf(op);
       if (body) measure(body, m.slice(), `${id}.b`, map);
     } else {
-      const box = cornersOf(op, m);
+      const box = cornersOf(op, m, style);
       if (box) map.set(id, box);
     }
   }
@@ -403,18 +409,11 @@ function union(a, b) {
   return { x, y, w: r - x, h: bo - y };
 }
 
-export function hit(doc, x, y) {
-  const all = boxes(doc);
-  const inside = [];
-  for (const [id, box] of all) {
-    if (x < box.x - 4 || y < box.y - 4 || x > box.x + box.w + 4 || y > box.y + box.h + 4) continue;
-    const node = resolve(doc, id);
-    inside.push({ id, area: Math.max(1, box.w * box.h), group: !!(node && node.op && node.op[0] === "PUSH") });
-  }
-  const groups = inside.filter((item) => item.group);
-  const pool = groups.length ? groups : inside;
-  pool.sort((a, b) => a.area - b.area);
-  return pool.length ? pool[0].id : null;
+export function hitStack(doc, x, y, hidden) {
+  return [...boxes(doc)].reverse().filter(([id,box]) =>
+    !id.includes(".b") && !hidden?.has(id) &&
+    x >= box.x-4 && y >= box.y-4 && x <= box.x+box.w+4 && y <= box.y+box.h+4
+  ).map(([id]) => id);
 }
 
 export function hitsIn(doc, x, y, w, h) {
@@ -784,7 +783,7 @@ export function lonLat(map, x, y) {
 }
 
 export function defaultMap(at) {
-  return ["MAPVIEW", [at[0], at[1]], 640, 400, Math.round(36.6e5), Math.round(-83.2e5), Math.round(35.9e5), Math.round(-82.2e5), 0, 0];
+  return ["MAPVIEW", [at[0], at[1]], 640, 400, Math.round(36.6e5), Math.round(-83.2e5), Math.round(35.9e5), Math.round(-82.2e5), 1, 1];
 }
 
 const SYMBOL = 0.18;

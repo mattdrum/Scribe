@@ -1,0 +1,2047 @@
+[
+ {
+  "name": "resistor",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805020100000000",
+  "box": [
+   -32,
+   -7,
+   32,
+   7
+  ]
+ },
+ {
+  "name": "capacitor",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805030101000000",
+  "box": [
+   -32,
+   -14,
+   32,
+   14
+  ]
+ },
+ {
+  "name": "capacitor pol",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805030102000000",
+  "box": [
+   -32,
+   -18,
+   32,
+   14
+  ]
+ },
+ {
+  "name": "inductor",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805020103000000",
+  "box": [
+   -32,
+   -6.0,
+   32,
+   7.347880794884119e-16
+  ]
+ },
+ {
+  "name": "diode",
+  "folder": "Schematic parts/Diode",
+  "hex": "0000080805030104000000",
+  "box": [
+   -32,
+   -9,
+   32,
+   9
+  ]
+ },
+ {
+  "name": "led",
+  "folder": "Schematic parts/Diode",
+  "hex": "0000080805030105000000",
+  "box": [
+   -32,
+   -21,
+   32,
+   9
+  ]
+ },
+ {
+  "name": "npn",
+  "folder": "Schematic parts/Transistor",
+  "hex": "0000080805050106000000",
+  "box": [
+   -32,
+   -32,
+   26,
+   32
+  ]
+ },
+ {
+  "name": "pnp",
+  "folder": "Schematic parts/Transistor",
+  "hex": "0000080805050107000000",
+  "box": [
+   -32,
+   -32,
+   26,
+   32
+  ]
+ },
+ {
+  "name": "ground",
+  "folder": "Schematic parts/Power",
+  "hex": "0000080803030108000000",
+  "box": [
+   -14,
+   -16,
+   14,
+   10
+  ]
+ },
+ {
+  "name": "antenna",
+  "folder": "Schematic parts/Antenna",
+  "hex": "0000080803050109000000",
+  "box": [
+   -14,
+   -32,
+   14,
+   32
+  ]
+ },
+ {
+  "name": "battery",
+  "folder": "Schematic parts/Source",
+  "hex": "000008080503010a000000",
+  "box": [
+   -32,
+   -20,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "switch",
+  "folder": "Schematic parts/Switch",
+  "hex": "000008080502010b000000",
+  "box": [
+   -32,
+   -12,
+   32,
+   2
+  ]
+ },
+ {
+  "name": "opamp",
+  "folder": "Schematic parts/Analog",
+  "hex": "000008080605010c000000",
+  "box": [
+   -40,
+   -28,
+   40,
+   28
+  ]
+ },
+ {
+  "name": "crystal",
+  "folder": "Schematic parts/Passive",
+  "hex": "000008080503010d000000",
+  "box": [
+   -32,
+   -14,
+   32,
+   14
+  ]
+ },
+ {
+  "name": "transformer",
+  "folder": "Schematic parts/Magnetic",
+  "hex": "000008080504010e000000",
+  "box": [
+   -32,
+   -24,
+   32,
+   24
+  ]
+ },
+ {
+  "name": "fuse",
+  "folder": "Schematic parts/Protection",
+  "hex": "000008080501010f000000",
+  "box": [
+   -32,
+   0,
+   32,
+   0
+  ]
+ },
+ {
+  "name": "speaker",
+  "folder": "Schematic parts/Audio",
+  "hex": "0000080803040110000000",
+  "box": [
+   -32,
+   -22,
+   14,
+   22
+  ]
+ },
+ {
+  "name": "coax",
+  "folder": "Schematic parts/Connector",
+  "hex": "0000080803040111000000",
+  "box": [
+   -32,
+   -10,
+   10,
+   24
+  ]
+ },
+ {
+  "name": "lamp",
+  "folder": "Schematic parts/Indicator",
+  "hex": "0000080805030112000000",
+  "box": [
+   -32,
+   -12,
+   32,
+   12
+  ]
+ },
+ {
+  "name": "potentiometer",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805020113000000",
+  "box": [
+   -32,
+   -24,
+   32,
+   7
+  ]
+ },
+ {
+  "name": "varcap",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805030114000000",
+  "box": [
+   -32,
+   -15,
+   32,
+   14
+  ]
+ },
+ {
+  "name": "junction",
+  "folder": "Schematic parts/Annotation",
+  "hex": "0000080802020115000000",
+  "box": [
+   -3,
+   -3,
+   3,
+   3
+  ]
+ },
+ {
+  "name": "mic",
+  "folder": "Schematic parts/Audio",
+  "hex": "0000080805040116000000",
+  "box": [
+   -20,
+   -12,
+   32,
+   24
+  ]
+ },
+ {
+  "name": "rx tx",
+  "folder": "Schematic parts/Block",
+  "hex": "0000080806030117000000",
+  "box": [
+   -28,
+   -16,
+   40,
+   16
+  ]
+ },
+ {
+  "name": "resistor var",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805030118000000",
+  "box": [
+   -32,
+   -15,
+   32,
+   14
+  ]
+ },
+ {
+  "name": "trimpot",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805020119000000",
+  "box": [
+   -32,
+   -24,
+   32,
+   7
+  ]
+ },
+ {
+  "name": "thermistor",
+  "folder": "Schematic parts/Passive",
+  "hex": "000008080503011a000000",
+  "box": [
+   -32,
+   -14,
+   32,
+   15.5
+  ]
+ },
+ {
+  "name": "ldr",
+  "folder": "Schematic parts/Passive",
+  "hex": "000008080502011b000000",
+  "box": [
+   -32,
+   -23,
+   32,
+   7
+  ]
+ },
+ {
+  "name": "cap trim",
+  "folder": "Schematic parts/Passive",
+  "hex": "000008080503011c000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   14
+  ]
+ },
+ {
+  "name": "cap feedthru",
+  "folder": "Schematic parts/Passive",
+  "hex": "000008080504011d000000",
+  "box": [
+   -32,
+   0,
+   32,
+   24
+  ]
+ },
+ {
+  "name": "inductor iron",
+  "folder": "Schematic parts/Passive",
+  "hex": "000008080502011e000000",
+  "box": [
+   -32,
+   -14,
+   32,
+   7.347880794884119e-16
+  ]
+ },
+ {
+  "name": "inductor ferrite",
+  "folder": "Schematic parts/Passive",
+  "hex": "000008080502011f000000",
+  "box": [
+   -32,
+   -14.0,
+   32,
+   7.347880794884119e-16
+  ]
+ },
+ {
+  "name": "inductor tapped",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805030120000000",
+  "box": [
+   -32,
+   -6.0,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "inductor var",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805030121000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   12
+  ]
+ },
+ {
+  "name": "inductor toroid",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805020122000000",
+  "box": [
+   -32,
+   -6.0,
+   32,
+   8
+  ]
+ },
+ {
+  "name": "transformer air",
+  "folder": "Schematic parts/Magnetic",
+  "hex": "0000080805040123000000",
+  "box": [
+   -32,
+   -24,
+   32,
+   24
+  ]
+ },
+ {
+  "name": "transformer ferrite",
+  "folder": "Schematic parts/Magnetic",
+  "hex": "0000080805040124000000",
+  "box": [
+   -32,
+   -26.2,
+   32,
+   24
+  ]
+ },
+ {
+  "name": "transformer ct",
+  "folder": "Schematic parts/Magnetic",
+  "hex": "0000080805040125000000",
+  "box": [
+   -32,
+   -24,
+   32,
+   24
+  ]
+ },
+ {
+  "name": "transformer multi",
+  "folder": "Schematic parts/Magnetic",
+  "hex": "0000080805070126000000",
+  "box": [
+   -32,
+   -40,
+   32,
+   40.00000000000001
+  ]
+ },
+ {
+  "name": "balun",
+  "folder": "Schematic parts/Magnetic",
+  "hex": "0000080805040127000000",
+  "box": [
+   -32,
+   -37.0,
+   32,
+   24
+  ]
+ },
+ {
+  "name": "ferrite bead",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805030128000000",
+  "box": [
+   -32,
+   -14.258330249197703,
+   32,
+   14.258330249197703
+  ]
+ },
+ {
+  "name": "resonator",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805050129000000",
+  "box": [
+   -32,
+   -14,
+   32,
+   32
+  ]
+ },
+ {
+  "name": "breaker",
+  "folder": "Schematic parts/Protection",
+  "hex": "000008080502012a000000",
+  "box": [
+   -32,
+   -10.0,
+   32,
+   2
+  ]
+ },
+ {
+  "name": "switch spdt",
+  "folder": "Schematic parts/Switch",
+  "hex": "000008080504012b000000",
+  "box": [
+   -32,
+   -18,
+   32,
+   18
+  ]
+ },
+ {
+  "name": "switch dpdt",
+  "folder": "Schematic parts/Switch",
+  "hex": "000008080508012c000000",
+  "box": [
+   -32,
+   -50,
+   32,
+   50
+  ]
+ },
+ {
+  "name": "push no",
+  "folder": "Schematic parts/Switch",
+  "hex": "000008080502012d000000",
+  "box": [
+   -32,
+   -18,
+   32,
+   2
+  ]
+ },
+ {
+  "name": "push nc",
+  "folder": "Schematic parts/Switch",
+  "hex": "000008080502012e000000",
+  "box": [
+   -32,
+   -14,
+   32,
+   4
+  ]
+ },
+ {
+  "name": "switch rotary",
+  "folder": "Schematic parts/Switch",
+  "hex": "000008080504012f000000",
+  "box": [
+   -32,
+   -24,
+   32,
+   24
+  ]
+ },
+ {
+  "name": "relay coil",
+  "folder": "Schematic parts/Relay",
+  "hex": "0000080802040130000000",
+  "box": [
+   -7,
+   -24,
+   7,
+   24
+  ]
+ },
+ {
+  "name": "relay spst",
+  "folder": "Schematic parts/Relay",
+  "hex": "0000080806050131000000",
+  "box": [
+   -39,
+   -24,
+   40,
+   32
+  ]
+ },
+ {
+  "name": "relay spdt",
+  "folder": "Schematic parts/Relay",
+  "hex": "0000080806050132000000",
+  "box": [
+   -39,
+   -24,
+   40,
+   32
+  ]
+ },
+ {
+  "name": "zener",
+  "folder": "Schematic parts/Diode",
+  "hex": "0000080805030133000000",
+  "box": [
+   -32,
+   -12,
+   32,
+   12
+  ]
+ },
+ {
+  "name": "schottky",
+  "folder": "Schematic parts/Diode",
+  "hex": "0000080805030134000000",
+  "box": [
+   -32,
+   -9,
+   32,
+   9
+  ]
+ },
+ {
+  "name": "photodiode",
+  "folder": "Schematic parts/Diode",
+  "hex": "0000080805030135000000",
+  "box": [
+   -32,
+   -21,
+   32,
+   9
+  ]
+ },
+ {
+  "name": "varactor",
+  "folder": "Schematic parts/Diode",
+  "hex": "0000080805030136000000",
+  "box": [
+   -32,
+   -9,
+   32,
+   9
+  ]
+ },
+ {
+  "name": "tvs",
+  "folder": "Schematic parts/Diode",
+  "hex": "0000080805030137000000",
+  "box": [
+   -32,
+   -12,
+   32,
+   12
+  ]
+ },
+ {
+  "name": "bridge",
+  "folder": "Schematic parts/Diode",
+  "hex": "0000080805050138000000",
+  "box": [
+   -32,
+   -32,
+   32,
+   32
+  ]
+ },
+ {
+  "name": "scr",
+  "folder": "Schematic parts/Diode",
+  "hex": "0000080805040139000000",
+  "box": [
+   -32,
+   -9,
+   32,
+   24
+  ]
+ },
+ {
+  "name": "njfet",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505013a000000",
+  "box": [
+   -32,
+   -32,
+   28,
+   32
+  ]
+ },
+ {
+  "name": "pjfet",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505013b000000",
+  "box": [
+   -32,
+   -32,
+   28,
+   32
+  ]
+ },
+ {
+  "name": "nmos",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505013c000000",
+  "box": [
+   -32,
+   -32,
+   29,
+   32
+  ]
+ },
+ {
+  "name": "pmos",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505013d000000",
+  "box": [
+   -32,
+   -32,
+   29,
+   32
+  ]
+ },
+ {
+  "name": "nmos depl",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505013e000000",
+  "box": [
+   -32,
+   -32,
+   29,
+   32
+  ]
+ },
+ {
+  "name": "pmos depl",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505013f000000",
+  "box": [
+   -32,
+   -32,
+   29,
+   32
+  ]
+ },
+ {
+  "name": "no connect",
+  "folder": "Schematic parts/Annotation",
+  "hex": "0000080802020140000000",
+  "box": [
+   -4,
+   -4,
+   4,
+   4
+  ]
+ },
+ {
+  "name": "nmos power",
+  "folder": "Schematic parts/Transistor",
+  "hex": "0000080805050141000000",
+  "box": [
+   -32,
+   -32,
+   31,
+   32
+  ]
+ },
+ {
+  "name": "tube diode",
+  "folder": "Schematic parts/Tube",
+  "hex": "0000080805060142000000",
+  "box": [
+   -28,
+   -40,
+   28,
+   40
+  ]
+ },
+ {
+  "name": "triode",
+  "folder": "Schematic parts/Tube",
+  "hex": "0000080805060143000000",
+  "box": [
+   -40,
+   -40,
+   28,
+   40
+  ]
+ },
+ {
+  "name": "tetrode",
+  "folder": "Schematic parts/Tube",
+  "hex": "0000080806060144000000",
+  "box": [
+   -40,
+   -40,
+   40,
+   40
+  ]
+ },
+ {
+  "name": "pentode",
+  "folder": "Schematic parts/Tube",
+  "hex": "0000080806060145000000",
+  "box": [
+   -40,
+   -40,
+   40,
+   40
+  ]
+ },
+ {
+  "name": "beam tetrode",
+  "folder": "Schematic parts/Tube",
+  "hex": "0000080806060146000000",
+  "box": [
+   -40,
+   -40,
+   40,
+   40
+  ]
+ },
+ {
+  "name": "heater",
+  "folder": "Schematic parts/Tube",
+  "hex": "0000080805060147000000",
+  "box": [
+   -24.248711305964285,
+   2,
+   24.248711305964285,
+   40
+  ]
+ },
+ {
+  "name": "triode dh",
+  "folder": "Schematic parts/Tube",
+  "hex": "0000080805060148000000",
+  "box": [
+   -40,
+   -40,
+   28,
+   40
+  ]
+ },
+ {
+  "name": "test point",
+  "folder": "Schematic parts/Annotation",
+  "hex": "0000080802010149000000",
+  "box": [
+   -4,
+   -14,
+   4,
+   0
+  ]
+ },
+ {
+  "name": "neon",
+  "folder": "Schematic parts/Indicator",
+  "hex": "000008080503014a000000",
+  "box": [
+   -32,
+   -13,
+   32,
+   13
+  ]
+ },
+ {
+  "name": "comparator",
+  "folder": "Schematic parts/Analog",
+  "hex": "000008080605014b000000",
+  "box": [
+   -40,
+   -28,
+   40,
+   28
+  ]
+ },
+ {
+  "name": "opamp pwr",
+  "folder": "Schematic parts/Analog",
+  "hex": "000008080606014c000000",
+  "box": [
+   -40,
+   -40,
+   40,
+   40
+  ]
+ },
+ {
+  "name": "gate and",
+  "folder": "Schematic parts/Logic",
+  "hex": "000008080503014d000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "gate nand",
+  "folder": "Schematic parts/Logic",
+  "hex": "000008080503014e000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "gate or",
+  "folder": "Schematic parts/Logic",
+  "hex": "000008080503014f000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "gate nor",
+  "folder": "Schematic parts/Logic",
+  "hex": "0000080805030150000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "gate xor",
+  "folder": "Schematic parts/Logic",
+  "hex": "0000080805030151000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "gate xnor",
+  "folder": "Schematic parts/Logic",
+  "hex": "0000080805030152000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "gate not",
+  "folder": "Schematic parts/Logic",
+  "hex": "0000080805030153000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "gate buf",
+  "folder": "Schematic parts/Logic",
+  "hex": "0000080805030154000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "ic",
+  "folder": "Schematic parts/Ic",
+  "hex": "000008080905015500000000000000000000000000000000000000",
+  "box": [
+   -64,
+   -32,
+   64,
+   32
+  ]
+ },
+ {
+  "name": "reg fixed",
+  "folder": "Schematic parts/Power",
+  "hex": "0000080806050156000000",
+  "box": [
+   -40,
+   -16,
+   40,
+   32
+  ]
+ },
+ {
+  "name": "reg adj",
+  "folder": "Schematic parts/Power",
+  "hex": "0000080806050157000000",
+  "box": [
+   -40,
+   -16,
+   40,
+   32
+  ]
+ },
+ {
+  "name": "vsrc dc",
+  "folder": "Schematic parts/Source",
+  "hex": "0000080803050158000000",
+  "box": [
+   -14,
+   -32,
+   14,
+   32
+  ]
+ },
+ {
+  "name": "vsrc ac",
+  "folder": "Schematic parts/Source",
+  "hex": "0000080803050159000000",
+  "box": [
+   -14,
+   -32,
+   14,
+   32
+  ]
+ },
+ {
+  "name": "isrc",
+  "folder": "Schematic parts/Source",
+  "hex": "000008080305015a000000",
+  "box": [
+   -14,
+   -32,
+   14,
+   32
+  ]
+ },
+ {
+  "name": "battery multi",
+  "folder": "Schematic parts/Source",
+  "hex": "000008080503015b000000",
+  "box": [
+   -32,
+   -20,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "ground chassis",
+  "folder": "Schematic parts/Power",
+  "hex": "000008080302015c000000",
+  "box": [
+   -18,
+   -16,
+   12,
+   8
+  ]
+ },
+ {
+  "name": "ground signal",
+  "folder": "Schematic parts/Power",
+  "hex": "000008080303015d000000",
+  "box": [
+   -12,
+   -16,
+   12,
+   12
+  ]
+ },
+ {
+  "name": "rail up",
+  "folder": "Schematic parts/Power",
+  "hex": "000008080303015e000000",
+  "box": [
+   -10,
+   0,
+   10,
+   16
+  ]
+ },
+ {
+  "name": "rail down",
+  "folder": "Schematic parts/Power",
+  "hex": "000008080202015f000000",
+  "box": [
+   -8,
+   -16,
+   8,
+   8
+  ]
+ },
+ {
+  "name": "net label",
+  "folder": "Schematic parts/Annotation",
+  "hex": "0000080801010160000000",
+  "box": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "name": "port",
+  "folder": "Schematic parts/Annotation",
+  "hex": "0000080804020161000000",
+  "box": [
+   0,
+   -5,
+   20,
+   5
+  ]
+ },
+ {
+  "name": "offpage",
+  "folder": "Schematic parts/Annotation",
+  "hex": "0000080803020162000000",
+  "box": [
+   0,
+   -6,
+   16,
+   6
+  ]
+ },
+ {
+  "name": "meter v",
+  "folder": "Schematic parts/Meter",
+  "hex": "0000080805030163000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "meter a",
+  "folder": "Schematic parts/Meter",
+  "hex": "0000080805030164000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "meter ma",
+  "folder": "Schematic parts/Meter",
+  "hex": "0000080805030165000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "meter",
+  "folder": "Schematic parts/Meter",
+  "hex": "0000080805030166000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "headphones",
+  "folder": "Schematic parts/Audio",
+  "hex": "0000080804050167000000",
+  "box": [
+   -24,
+   -18.0,
+   24,
+   32
+  ]
+ },
+ {
+  "name": "key",
+  "folder": "Schematic parts/Audio",
+  "hex": "0000080805020168000000",
+  "box": [
+   -32,
+   -18,
+   32,
+   4
+  ]
+ },
+ {
+  "name": "paddle",
+  "folder": "Schematic parts/Audio",
+  "hex": "0000080805050169000000",
+  "box": [
+   -32,
+   -20,
+   32,
+   32
+  ]
+ },
+ {
+  "name": "motor",
+  "folder": "Schematic parts/Misc",
+  "hex": "000008080503016a000000",
+  "box": [
+   -32,
+   -14,
+   32,
+   14
+  ]
+ },
+ {
+  "name": "buzzer",
+  "folder": "Schematic parts/Audio",
+  "hex": "000008080304016b000000",
+  "box": [
+   -14.0,
+   -10.0,
+   14.0,
+   24
+  ]
+ },
+ {
+  "name": "antenna dipole",
+  "folder": "Schematic parts/Antenna",
+  "hex": "000008080603016c000000",
+  "box": [
+   -40,
+   -8,
+   40,
+   16
+  ]
+ },
+ {
+  "name": "antenna loop",
+  "folder": "Schematic parts/Antenna",
+  "hex": "000008080405016d000000",
+  "box": [
+   -24,
+   -24,
+   24,
+   32
+  ]
+ },
+ {
+  "name": "antenna yagi",
+  "folder": "Schematic parts/Antenna",
+  "hex": "000008080405016e000000",
+  "box": [
+   -18,
+   -36,
+   18,
+   32
+  ]
+ },
+ {
+  "name": "antenna vertical",
+  "folder": "Schematic parts/Antenna",
+  "hex": "000008080204016f000000",
+  "box": [
+   -2,
+   -44,
+   2,
+   24
+  ]
+ },
+ {
+  "name": "antenna gp",
+  "folder": "Schematic parts/Antenna",
+  "hex": "0000080804050170000000",
+  "box": [
+   -24,
+   -40,
+   24,
+   32
+  ]
+ },
+ {
+  "name": "antenna loopstick",
+  "folder": "Schematic parts/Antenna",
+  "hex": "0000080805020171000000",
+  "box": [
+   -32,
+   -18,
+   32,
+   4.898587196589413e-16
+  ]
+ },
+ {
+  "name": "coax cable",
+  "folder": "Schematic parts/Connector",
+  "hex": "0000080804030172000000",
+  "box": [
+   -22,
+   -7,
+   22,
+   16
+  ]
+ },
+ {
+  "name": "conn bnc",
+  "folder": "Schematic parts/Connector",
+  "hex": "0000080803040173000000",
+  "box": [
+   -32,
+   -18.0,
+   9,
+   24
+  ]
+ },
+ {
+  "name": "conn so239",
+  "folder": "Schematic parts/Connector",
+  "hex": "0000080803040174000000",
+  "box": [
+   -32,
+   -18.0,
+   9,
+   24
+  ]
+ },
+ {
+  "name": "conn sma",
+  "folder": "Schematic parts/Connector",
+  "hex": "0000080803040175000000",
+  "box": [
+   -32,
+   -18.0,
+   9,
+   24
+  ]
+ },
+ {
+  "name": "jack mono",
+  "folder": "Schematic parts/Connector",
+  "hex": "0000080805030176000000",
+  "box": [
+   -24,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "jack stereo",
+  "folder": "Schematic parts/Connector",
+  "hex": "0000080805030177000000",
+  "box": [
+   -24,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "header",
+  "folder": "Schematic parts/Connector",
+  "hex": "0000080804030178000000",
+  "box": [
+   -8,
+   -16,
+   24,
+   16
+  ]
+ },
+ {
+  "name": "terminal",
+  "folder": "Schematic parts/Connector",
+  "hex": "0000080803020179000000",
+  "box": [
+   -5,
+   -5,
+   16,
+   5
+  ]
+ },
+ {
+  "name": "rf amp",
+  "folder": "Schematic parts/Rf",
+  "hex": "000008080504017a000000",
+  "box": [
+   -32,
+   -18,
+   32,
+   18
+  ]
+ },
+ {
+  "name": "mixer",
+  "folder": "Schematic parts/Rf",
+  "hex": "000008080505017b000000",
+  "box": [
+   -32,
+   -14,
+   32,
+   32
+  ]
+ },
+ {
+  "name": "oscillator",
+  "folder": "Schematic parts/Rf",
+  "hex": "000008080503017c000000",
+  "box": [
+   -14,
+   -14,
+   32,
+   14
+  ]
+ },
+ {
+  "name": "filter lp",
+  "folder": "Schematic parts/Rf",
+  "hex": "000008080503017d000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "filter hp",
+  "folder": "Schematic parts/Rf",
+  "hex": "000008080503017e000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "filter bp",
+  "folder": "Schematic parts/Rf",
+  "hex": "000008080503017f000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "tube rect fw",
+  "folder": "Schematic parts/Tube",
+  "hex": "000008080506018001000000",
+  "box": [
+   -28,
+   -40,
+   28,
+   40
+  ]
+ },
+ {
+  "name": "nmos dualgate",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505018101000000",
+  "box": [
+   -32,
+   -32,
+   29,
+   32
+  ]
+ },
+ {
+  "name": "block",
+  "folder": "Schematic parts/Block",
+  "hex": "000008080503018201000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "dummy load",
+  "folder": "Schematic parts/Rf",
+  "hex": "000008080303018301000000",
+  "box": [
+   -32,
+   -10,
+   16,
+   10
+  ]
+ },
+ {
+  "name": "filter bs",
+  "folder": "Schematic parts/Rf",
+  "hex": "000008080503018401000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "attenuator",
+  "folder": "Schematic parts/Rf",
+  "hex": "000008080503018501000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "coupler",
+  "folder": "Schematic parts/Rf",
+  "hex": "000008080504018601000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   24
+  ]
+ },
+ {
+  "name": "circulator",
+  "folder": "Schematic parts/Rf",
+  "hex": "000008080505018701000000",
+  "box": [
+   -32,
+   -14,
+   32,
+   32
+  ]
+ },
+ {
+  "name": "spark gap",
+  "folder": "Schematic parts/Protection",
+  "hex": "000008080502018801000000",
+  "box": [
+   -32,
+   -6,
+   32,
+   6
+  ]
+ },
+ {
+  "name": "optocoupler",
+  "folder": "Schematic parts/Ic",
+  "hex": "000008080604018901000000",
+  "box": [
+   -40,
+   -24,
+   40,
+   24
+  ]
+ },
+ {
+  "name": "lamp incand",
+  "folder": "Schematic parts/Indicator",
+  "hex": "000008080503018a01000000",
+  "box": [
+   -32,
+   -12,
+   32,
+   12
+  ]
+ },
+ {
+  "name": "triac",
+  "folder": "Schematic parts/Diode",
+  "hex": "000008080504018b01000000",
+  "box": [
+   -32,
+   -10,
+   32,
+   24
+  ]
+ },
+ {
+  "name": "phototransistor",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505018c01000000",
+  "box": [
+   -30,
+   -32,
+   26,
+   32
+  ]
+ },
+ {
+  "name": "dc jack",
+  "folder": "Schematic parts/Connector",
+  "hex": "000008080502018d01000000",
+  "box": [
+   -24,
+   -12,
+   32,
+   8
+  ]
+ },
+ {
+  "name": "crystal filter",
+  "folder": "Schematic parts/Rf",
+  "hex": "000008080503018e01000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "vsrc pulse",
+  "folder": "Schematic parts/Source",
+  "hex": "000008080305018f01000000",
+  "box": [
+   -14,
+   -32,
+   14,
+   32
+  ]
+ },
+ {
+  "name": "earphone",
+  "folder": "Schematic parts/Audio",
+  "hex": "000008080203019001000000",
+  "box": [
+   -32,
+   -12.0,
+   4.0,
+   12.0
+  ]
+ },
+ {
+  "name": "2N3904",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505010610000001",
+  "box": [
+   -32,
+   -32,
+   26,
+   32
+  ]
+ },
+ {
+  "name": "2N2222A",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505010610000003",
+  "box": [
+   -32,
+   -32,
+   26,
+   32
+  ]
+ },
+ {
+  "name": "BC547",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505010610000007",
+  "box": [
+   -32,
+   -32,
+   26,
+   32
+  ]
+ },
+ {
+  "name": "2N3906",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505010710000002",
+  "box": [
+   -32,
+   -32,
+   26,
+   32
+  ]
+ },
+ {
+  "name": "1N4148",
+  "folder": "Schematic parts/Diode",
+  "hex": "000008080503010410000016",
+  "box": [
+   -32,
+   -9,
+   32,
+   9
+  ]
+ },
+ {
+  "name": "1N4007",
+  "folder": "Schematic parts/Diode",
+  "hex": "000008080503010410000019",
+  "box": [
+   -32,
+   -9,
+   32,
+   9
+  ]
+ },
+ {
+  "name": "LM358",
+  "folder": "Schematic parts/Analog",
+  "hex": "000008080605010c1000002a",
+  "box": [
+   -40,
+   -28,
+   40,
+   28
+  ]
+ },
+ {
+  "name": "LM741",
+  "folder": "Schematic parts/Analog",
+  "hex": "000008080605010c1000002b",
+  "box": [
+   -40,
+   -28,
+   40,
+   28
+  ]
+ },
+ {
+  "name": "2N7000",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505013c10000009",
+  "box": [
+   -32,
+   -32,
+   29,
+   32
+  ]
+ },
+ {
+  "name": "IRF510",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505013c1000000b",
+  "box": [
+   -32,
+   -32,
+   29,
+   32
+  ]
+ },
+ {
+  "name": "1N5819",
+  "folder": "Schematic parts/Diode",
+  "hex": "00000808050301341000001b",
+  "box": [
+   -32,
+   -9,
+   32,
+   9
+  ]
+ },
+ {
+  "name": "pin",
+  "description": "Waypoint",
+  "folder": "Map markers/Shapes",
+  "id": 512
+ },
+ {
+  "name": "flag",
+  "description": "Flag, Red",
+  "folder": "Map markers/Shapes",
+  "id": 513
+ },
+ {
+  "name": "flag blue",
+  "description": "Flag, Blue",
+  "folder": "Map markers/Shapes",
+  "id": 514
+ },
+ {
+  "name": "triangle",
+  "description": "Triangle",
+  "folder": "Map markers/Shapes",
+  "id": 515
+ },
+ {
+  "name": "square",
+  "description": "Square",
+  "folder": "Map markers/Shapes",
+  "id": 516
+ },
+ {
+  "name": "diamond",
+  "description": "Diamond",
+  "folder": "Map markers/Shapes",
+  "id": 517
+ },
+ {
+  "name": "star",
+  "description": "Star",
+  "folder": "Map markers/Shapes",
+  "id": 518
+ },
+ {
+  "name": "dot",
+  "description": "Dot",
+  "folder": "Map markers/Shapes",
+  "id": 519
+ },
+ {
+  "name": "x mark",
+  "description": "X",
+  "folder": "Map markers/Shapes",
+  "id": 520
+ },
+ {
+  "name": "house",
+  "description": "Residence",
+  "folder": "Map markers/Places and activities",
+  "id": 521
+ },
+ {
+  "name": "car",
+  "description": "Car",
+  "folder": "Map markers/Places and activities",
+  "id": 522
+ },
+ {
+  "name": "truck",
+  "description": "Truck",
+  "folder": "Map markers/Places and activities",
+  "id": 523
+ },
+ {
+  "name": "bicycle",
+  "description": "Bike Trail",
+  "folder": "Map markers/Places and activities",
+  "id": 524
+ },
+ {
+  "name": "boat",
+  "description": "Boat Ramp",
+  "folder": "Map markers/Places and activities",
+  "id": 525
+ },
+ {
+  "name": "aircraft",
+  "description": "Airport",
+  "folder": "Map markers/Places and activities",
+  "id": 526
+ },
+ {
+  "name": "helicopter",
+  "description": "Helipad",
+  "folder": "Map markers/Places and activities",
+  "id": 527
+ },
+ {
+  "name": "hospital",
+  "description": "Hospital",
+  "folder": "Map markers/Places and activities",
+  "id": 528
+ },
+ {
+  "name": "red cross",
+  "description": "First Aid",
+  "folder": "Map markers/Places and activities",
+  "id": 529
+ },
+ {
+  "name": "fire",
+  "description": "Fire",
+  "folder": "Map markers/Places and activities",
+  "id": 530
+ },
+ {
+  "name": "police",
+  "description": "Police Station",
+  "folder": "Map markers/Places and activities",
+  "id": 531
+ },
+ {
+  "name": "school",
+  "description": "School",
+  "folder": "Map markers/Places and activities",
+  "id": 532
+ },
+ {
+  "name": "tent",
+  "description": "Campground",
+  "folder": "Map markers/Places and activities",
+  "id": 533
+ },
+ {
+  "name": "shelter",
+  "description": "Shelter",
+  "folder": "Map markers/Places and activities",
+  "id": 534
+ },
+ {
+  "name": "water",
+  "description": "Drinking Water",
+  "folder": "Map markers/Places and activities",
+  "id": 535
+ },
+ {
+  "name": "command post",
+  "description": "Command Post",
+  "folder": "Map markers/Places and activities",
+  "id": 536
+ },
+ {
+  "name": "eoc",
+  "description": "EOC",
+  "folder": "Map markers/Places and activities",
+  "id": 537
+ },
+ {
+  "name": "antenna",
+  "description": "Radio Beacon",
+  "folder": "Map markers/Places and activities",
+  "id": 538
+ },
+ {
+  "name": "yagi",
+  "description": "Yagi",
+  "folder": "Map markers/Places and activities",
+  "id": 539
+ },
+ {
+  "name": "digipeater",
+  "description": "Digipeater",
+  "folder": "Map markers/Places and activities",
+  "id": 540
+ },
+ {
+  "name": "repeater",
+  "description": "Repeater",
+  "folder": "Map markers/Places and activities",
+  "id": 541
+ },
+ {
+  "name": "balloon",
+  "description": "Balloon",
+  "folder": "Map markers/Places and activities",
+  "id": 542
+ },
+ {
+  "name": "weather",
+  "description": "Weather Station",
+  "folder": "Map markers/Places and activities",
+  "id": 543
+ },
+ {
+  "name": "dish",
+  "description": "Dish",
+  "folder": "Map markers/Places and activities",
+  "id": 544
+ },
+ {
+  "name": "person",
+  "description": "Person",
+  "folder": "Map markers/Places and activities",
+  "id": 545
+ },
+ {
+  "name": "ambulance",
+  "description": "Ambulance",
+  "folder": "Map markers/Places and activities",
+  "id": 546
+ },
+ {
+  "name": "fire truck",
+  "description": "Fire Truck",
+  "folder": "Map markers/Places and activities",
+  "id": 547
+ },
+ {
+  "name": "hotel",
+  "description": "Lodging",
+  "folder": "Map markers/Places and activities",
+  "id": 548
+ },
+ {
+  "name": "aid station",
+  "description": "Medical Facility",
+  "folder": "Map markers/Places and activities",
+  "id": 549
+ },
+ {
+  "name": "summit",
+  "description": "Summit",
+  "folder": "Map markers/Places and activities",
+  "id": 550
+ },
+ {
+  "name": "trailhead",
+  "description": "Trailhead",
+  "folder": "Map markers/Places and activities",
+  "id": 551
+ },
+ {
+  "name": "parking",
+  "description": "Parking Area",
+  "folder": "Map markers/Places and activities",
+  "id": 552
+ },
+ {
+  "name": "danger",
+  "description": "Danger Area",
+  "folder": "Map markers/Places and activities",
+  "id": 553
+ },
+ {
+  "name": "fuel",
+  "description": "Gas Station",
+  "folder": "Map markers/Places and activities",
+  "id": 554
+ },
+ {
+  "name": "food",
+  "description": "Restaurant",
+  "folder": "Map markers/Places and activities",
+  "id": 555
+ },
+ {
+  "name": "restroom",
+  "description": "Restroom",
+  "folder": "Map markers/Places and activities",
+  "id": 556
+ },
+ {
+  "name": "eyeball",
+  "description": "Observation",
+  "folder": "Map markers/Places and activities",
+  "id": 557
+ },
+ {
+  "name": "grid",
+  "description": "Grid",
+  "folder": "Map markers/Places and activities",
+  "id": 558
+ },
+ {
+  "name": "camera",
+  "description": "Photo",
+  "folder": "Map markers/Places and activities",
+  "id": 559
+ },
+ {
+  "name": "atv",
+  "description": "ATV",
+  "folder": "Map markers/Places and activities",
+  "id": 560
+ },
+ {
+  "name": "GitHub",
+  "folder": "Logos/Contact",
+  "png": "89504e470d0a1a0a0000000d494844520000006000000060040300000010b66a0b00000030504c54450000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005a3f1c0b0000001074524e5300fe2fd170af518f0000000000000000fdf2e7e6000003e24944415478daa558cf6b1b4714fef6ed4a6aedc4967b30bd385ec7490b01dba284e2428c554c4f25b15328bd94d89792432e6ef25fe4903fa12c25a79c442f3914cc1ada53435113720bcde2d689f3cb526d622455dacd61676746bb3bb323b217cdccbe6fbf376fdeaf1130e263e52d7e323711eeb9b3873f9901be7a1db011addd2b067c3a164833dabc530058fb33b530ff4007a0753fa383332e53c22e924738986ecb32f2bb3c79a0ff56a5d2974d85ededd7b90cf32a790c3ecbdb4379a03edef6729065b8a17388c7d93dd8135a179a6da6186851ef73ffb82986b97691971e0e6d9a8afdfae3b62c395b0c381a62b00c42a72331d826b1569300574c00fbe2dbce731340b81c240c33f1cae67f17f3047f9864fb7dc855aa328f097f3d76d3e2b47e3bb024cb58002a63f1420b80733a257fd90368329e2cf931809db2f30a0c4d67579bb04fed3019604a9cb603a0e64b06eb9e692fecbcf90300706e216a0000ea3eb7900594c7b371957a7ef4580c7b206000637f6a02045c334faccf00029ae6800820508042074c44fa2e08257ef4c5006cc082554d662d25608aebd4266cf16557255f9646041ecc4ea002f45cb16b1b2f92c9cc8152a50f3bc93e3b544e45547e92116a1337a6e3a9017daed306f579c62d8e6700bec5adbadad00078228d889355750c0e0f28aa27434f07f89f23b927e99d9bbb4d4855b368e0c99b33446680900c23c185795ca6f24e309a7c383a83a15cb6ecdaa33284a60cee68003264105b15deea1a01c810600b004f94da56a0c7e35230ece9005b8281c74d4907e0f43ddbae24641dcd9e0f449a1106db36d8335c1281f3b31af03d1f552d9199e98d52a3493e6c91b07fb8517c052090948f7e57011625a80d8b5b27bc90dfa4cc89b41e7608ff8a374feb79f215c907eaa0a15af82807e18c49932a287693d9d63400847fdd4ccb5f1fea563c58718f6e1de27cdc39380b3b92c0b9053fd5b55b88cbe8ba87abec1dad3454dd72d406b173bf0ffc9258a2aabc20d50002fa00d0dbe625a8ec652b15e3f6e3d8db0080bbec57aa05993ac9fa25a6ea64c05a39a97659c36569b5113344ccc4dd7a3a569d4cbb041b40f4c5018093b7785201808e40506548a36749fef88d5594feb10b67295065de4bc27253f126748190c40b89925b2b6ec738609f2ba679ae48805e0dc0604b2b6f7b723e785e02f0e424139b1f486117c876e86e01187cae23f08733ce830a80c3d397a26f3ffa3b97811108871437d7569e594b2fd347b3ab2f2863d91a77a403ace45c5e079a83b31b79deb2abac41cea95cf70a1fa9005f07f97f22845149dc0825b32e3554ad43f724effb4bbebad7e81ebb432ba1e2af0bf903b7be91a7e7bf73f19ecf3b5b38ef5f23e354dc0000000049454e44ae426082"
+ },
+ {
+  "name": "Mastodon",
+  "folder": "Logos/Contact",
+  "png": "89504e470d0a1a0a0000000d494844520000006000000060040300000010b66a0b00000030504c54450000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005a3f1c0b0000001074524e53fe004f72d12fb1920000000000000000279f9578000003904944415478dacd97cf8b144714c73fdd5dcedad1dd9df2e06563765631080a4e620e5e56d71f51d08306040f21ecb8eb5e72da1cf27f780e1242ce012520885efaa2c212c8e4944b22a3a820e8ec8851d6b1b72787aeee7eddf3ab1a542c68a8aa7edf7aafde7bf5ad578e46b6638f8fb65b61604627d9ed6cbf763090128e003897d772ff92a616dbc120c0de3586b6a56b49cfcd961921cfcf5f1635a8b3bf30b2b9d3790d3363e489cee7349cf88db16dae93019cf67879bca9cca4290b79361ba9062b0546856bad0036ab80e7837a6207e05525d6d0b394a7674cfad41610d6e24dafdb0270aa783e9557626af985fe7c6f2b199d9ef6772cdf157e9a00adabd944654e6bad75dd0c7fd45a6b7d5124bad62ed4b289990e000f5601f8fa2a00b776669b58c0854cc3a58ee9fc0a30f18719bdada7122d5c484f53e57aeabf1af07d2af630edd571749617c79a59f63f474d66a6ce365337b96c49a7c5eea3068ef0dd237190b2384f4806e87040fa3f75132e5132e8ca10dd532d19e286d01026dd5509e81ec9853871df269ecf86193cdd007056f674dbc0be16b0f3ccbebf63771a2167aba38f26ced4006a7f003f1846986e2507b3f234e10e474f1b632bdb007a9db46b0ee25c2776b339746ec1130d806eece0c80457f21d6eeafd78f3578024bd6ad942217d5419c743c5fd4004724b81010bfc26cd0bb28586028a91cdd6180d50c23c6c00a358bc3ca05346bcf7414c2a0da8bf570dde07d943f071b9352caf61700ebf5904a2abf6007e7a979b56efd54b0bb8e520b5b21a9ab8394a79f71a0279a158b40aa8940aa3212547b82e53a9a4493d70f14a00eae0f9d1863de04d4993dcf85bb0062cc6809af5d9b91e039ab680794c196ac9df6addecc3962bbf4baafb9e9d86b824406179e44c75808b5da827ce66b1786b21bff449c2a89e8f7a2dfe1cfaf66ebf7b2ed56ee69e6532afbf68a91df382c1d4d2e4efcf8a0fbf73e2c114974a6abe097028eca77647c775d480527448bdaec905c2a95a64ac37a42c190a88c69373812a453675c799e4f9c07f22122fb65a68707237b1052014872efcca86ee5f8a99db17e4ffe3df0c8803b07845cc9d988a03ac8eec590b927774019094caa69d9aabae47ff04f2e15d7cb1cf36c7bcd48b57d6c3b2775cef82ed6351f73d8cec4c82078db2d7ee8d4108353b1c10de58ed27975d9d41c9975c5a7f7df63cff77f9df0d4600e0f5e481c7d9e874f4e790f4164adafecc8a7f1fd44aeff09d4177d3ff50f0c645006ca2620000000049454e44ae426082"
+ },
+ {
+  "name": "YouTube",
+  "folder": "Logos/Contact",
+  "png": "89504e470d0a1a0a0000000d494844520000006000000060040300000010b66a0b00000030504c54450000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005a3f1c0b0000001074524e53fe002ccd90b270500000000000000000ef492b1a000001e04944415478daed97bf4a034110c6bf9d4d141b73273145107246140b09692c2cd4f804a6b115f515f21cbe82b11721be81d8d81e9606430a8b14c13bc53f81707716494824bb971d888890ab8e637e37b3f3cdecee081bbc87300366c01f01899177fb28f21bb081b0d9fb990378c80bebca1b1a895e792fe716af637fbc9d2a54874032eb1a04238f6b7d40b60de33f700102c48ae982ef2c40d84835cd739a020196794e054090ae39101401db61e96c131c666130f7259b040fb028c1034a14f2802645cc9038b20180e0771cdb43f9977b3a49fef8c78d182022453374d37a20548614ac71b3f452e1ea7071a2f5a069e89b12670d00f05066ea10dd17d5db594bd1551d00083e3f943ae813a89623ae3482756e2db52bdce253c831a15ac7e598f6197778cb03ce2e551bf8d8b33a68aa749d1792acf3d690541e7d54d4d9cf65955eb51ec48ecb4b6ba1a6d1c13115a06f4fc6020c085ff575e95cbf912953f114534b8ea90083352836b2c7691e285ddeb90e9044e7b76f9592675fe65e1d7c62c6e4c8f92f16f0cabd3af88412ef224d6872801084770eb00fb9106db68ceda507027c73071140c05bd1d8410e20207a3605f6fc5ef10519231ff2d41d0e1c995d6fc2c0616f554727949f230d1a00803cf423cd6c529c01ff00f8066bed617caf6603a90000000049454e44ae426082"
+ },
+ {
+  "name": "Arduino",
+  "folder": "Logos/Electronics",
+  "png": "89504e470d0a1a0a0000000d494844520000006000000060040300000010b66a0b00000030504c54450000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005a3f1c0b0000001074524e5300fe2b8d70cf50b30000000000000000007d28b7000003764944415478daed96cf8f145510c73f5dddd313e5c76c600ffe806508b0c11861d683f160d621c2915fc69848028c12818306fd4ff6e0cd44e7e481037ae4041d0e8428c24413b2017669b2845dd861bb812c3fd6fee1e1bdee79dddb078e1ca62e5dfd7dd55def557dabeac150863294a1bc5e620fd4f189ed715861e27ebda17d3d7fb332e5d4430f70dfbf5032dfbebf0b385bff2c7e20bb7d0dec3b5bb0df77552bb2ce37b62467bccc6276ed33c37ecfb54c4bd365c3c39e9e69742e5777f4cde3f6730fb5257317fece85cc2436f1f4f415ed411ac5733a8b5a39ec15171abefa606b399896f258890b48863bb9f32618386d03973c77271a8bc17253e94f00b6e8781e0c7e7ffc91d25b60c3991ec0967321c40b476f00f056886489e8413af3ee7380f96504b76b06f6e743d9af52006a3a8f33a3002b1d2cac11401ee527fbb1ab0275d803dc07393ee1036968331102bbfc7ce1af3a90ec5c9c07d8b490e3fd3ae03c137c408c80c72d80fbc7006c8301511388b19d3a30396d44fb5e1d48a6293a86472ef0b158002695d4af14353c00397952b9066859d648e1c800f537b5727c0ac05947c3cf8e9d4a872c82b9bcd49975a68a7808b8d203264b9cd13b8c4bf03d2096b6fed49439f5d8558213c0717ca009d82dc5af6b40d4f600c703d83622b7d9b831ee29d2258e07784032aba800c0c8a01827ff00664981088804c02f7796df008e50b1a58c93af2e823e43418ee46e56d94a5b57541a044110040ff388ebecfc1a3c854610ea8a74a45971064589a85d826340c4cb8262c8987afc53b1a5485ac0a5d24a6b55a3066013604bd7ecc89a7cba3aa21fd06cf5f3ecac58b5b5ba43512c4628b3581ac071498d3d6892fa592f4adaab4649cf4ede00e69e1b0b9f2e00b5a51740dfece4bb43605a68957ea5eaf89db9417d1b8e6d040fe0dfc1c20100a7177500e607f8070011a2f8997c9e4f070fe03ff8096065341f153ec02184950ec0c50f15fe6d2f8ba0aab7f84b856feb03b85d6cf8db0508bfbb1f323e7659f5f57948df7e0130bbe6abebc8de19003e99c65a3d4fb2bc54e30249994a583e40325a850b70b7444b478fbc5b9d12be5ea72fbd532b2c6cce3af0d57a013f7a3eaba297056a0c667054d8943d35a8e98b86f3cf06639a5b5f18578efe2b5d1d4e9d2d5d1df25238b1e401ee7ba5d18cf37de5e504607c4c6efa558de51b7fec97e14571284319ca6b2bff03b477066973a25ea60000000049454e44ae426082"
+ },
+ {
+  "name": "KiCad",
+  "folder": "Logos/Electronics",
+  "png": "89504e470d0a1a0a0000000d494844520000006000000060040300000010b66a0b00000030504c54450000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005a3f1c0b0000001074524e5300fc70b02fd04e8e0000000000000000156587a9000002af4944415478daed95cf4f134114c73f3b5d5afc81edb45cfc116ca917a3d112c2c9681a0978f1d09870328185c43b17e37fe18913e14062e2413d341e3caf84c4440ca9273c00dd702092605d2ea4e98fad879dddee36b4c41b87fd5e66deecfbbe99f77d6f662142840811225c34e45ffc9f7f4ccac2392e2264cdc3e139047dc20a5829d0e63e0e261cc88055066e0dde414b77823bd868c9eae01d42d609645afd9d7336319d7160cc5483e43805c0d24ffdee7a2fc14a81967e5206097f217e052055756341fe47eff953c4049b1077e57de47f99b101f60afdead08236e8153f31153a3ba07025d0fcc5c76ab4fb13e2eb703f583f3d3395d5ccfeb25e3f42f8251726dcacec8a07b5b3daed92768a76751f8c5ff05493c9bacd30fa3e747e03f1e5c6d84c05203ffef2db3082f4288851d0a594b2005a8e4529d32ade6b29a594069093524e4839eae6f05ca56c7929388ab00bc01710b6fa2c009c50ca5850545357e9262cf4ca2a025d6e762b60e98b69c0c006ee04090b612dca5e33dc7bbb9785946ec2edad5280609edd9f8e0905301da0c27a8070d0a7a367df4c5620abf99e1ea15d0cf995d4f86a6b755f69a3f73c02e1be51274c7c52760b9a018230e06bd73bebab74a35ff395c1e9f6721136fd6de373c6198421bf46aa5a31af33f5a355db9d0d0509ad657f01d88486012c0b682b79a1154afabdf201a0037c86e977f8613ae0142976094d60c523b40ce864a6b69d7968644559b9ede42b01590b6e60172b80b30bc745384902b4b2d0a805eb7008ad9277059baa8a1ba9a010de8d6bd7892510a7b033449dd8351baaeed1931bc340d1c2aaeb094077d0b5f45205464c26813fd3159c6a1578f61dc488c5f436f15a09ed0389cb88871944f831f65f3e981d5b03d08d35efb970675a3ad743a80d7ebd45ac77e59c7f966e58037f621122448810e122e21fca3eadc1c15a52d30000000049454e44ae426082"
+ },
+ {
+  "name": "Raspberry Pi",
+  "folder": "Logos/Electronics",
+  "png": "89504e470d0a1a0a0000000d494844520000006000000060040300000010b66a0b00000030504c54450000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005a3f1c0b0000001074524e5300fdd02e8f7150b100000000000000008ce82bce000006d64944415478da8d98db6fd4c715c73fb3bf8b71c1ec6f16db885ecc2e2d21bd04ff6c30444a2ad67252b5a2c86b17296aa3d66b93908756ad09fd27fa867a79a994cabd3cb7aef28694b2eaed8106faa369a945d5746909b784f54f0183bdebddedc3ccfc6e6b22e6c5f33b7bbe73ce9cf99e33676c9118cefe176e9d78fa9f09c9c4f1d5579fddbd929088787aa8110270faedb7b4e4f0d44f9552e9522fc01a0941744517985e02c0dd0e78a11782bb27d07a39b3d8774338e23c18acec82df2e02f46d8753b637ea9ff268de9a4a5bb076224e5eef7fb30d1519d4c54880b5137bee87df58c2bf3a32fe8925f606a9edca7d077ce39c55904510b25431225edf272ba401e5c4d7e999dd7066b79d10b9b29a02587257f2d396555716931221fdd4a6ed647c6193da265e5252a59c8e12d3c091e8f7cac3392bdae429e01f5e3aac1d06808b278da33f175ed778fbe21bc0e5304ced01590060b662822017f56e0f003029330747a10af0eb52595ba4ae909fec07b05c32a334ac1d28291b5285d1d59f8c153280311367474da4f401abb4b865d8819cfcb49e8d177cb0a4ac0093da2e7dd1a9983d383ca3679747df030101cc5fbdab855d2a190b961c8c5950645eca21ec983f33d2cfee7adec411c6e5ab524a79d604021c39dc9340c28bf95bd2879490ac86d973b0b91159abeb7523fd99302273046895dbc33c668cd7ece51e006ff24d332d1bceeaf1373ecf21139d08d0e9ffeba71a2a4c0d2d7a56f9f6d20d566627ee343216b8cf876a72dc487485bacb685fe307d78b59c066a559f83e305b3392e610f05229706a277ebfefdb87b3850c6707ee74e35292f8e250e9fd1ac7968bd747d7feddc902e8fb585422cf33f18141ce9da378fde4ef1e6c645cc2fab85e414c9f87bffcd7a4df2f7c20a495dd03df0a79656f63b5c2c12580f68f11b3fbf68fd1bdc9d778bfd0733c8e946701ce0cc64902b02065e5359bd32f6601337248e11663de96f50fce598e96330767dde24400ccad84b7b5a8bde7bd87c0bffa3afb87579b977a726e48ad9aa0fe19951163892a186f7a9a97015e2651f296f813c03b3c8c1d89661bebe16d70df85c69a09834be7cb2bd0e9ef3eeab1608522d03c6a19f23f0ffc11a0dced75298705d835802b5300d66c00b417817a5c03226ad803b97b7172ba07f3f7afa9b9180910de68adc725da301fc2ae178e40f3edb72e86eef4ea8793746f824b4fd120273d6c296519b0a59452877741ca32761cd7c84217dc0198ab019b45807c00f0339f2bd5ad2e76e1b94db03e30976a54649c1d88f2856e4f9929d304bea03951015b1799964ff70276d6422e0fe0de893fe335f300f97adac25e5c0f361204a826d674cba64018402e644f3d2a48891b086857e9ff4db55b4c018e910f2c88ea5b3b19f1109f1ff12009b002ea9a1cd14872d663b3daf613009b1cb453094e98087d00e7b4bf4ae773aaaeb6b706386acda504a0482d0db0129b56e296c26940208234b304dccf90cdcb2500a10358c9529eac891d7ca0d84cf71ae97c9d83b61ff3328ca3968b153b1a065023718a551d003f532aad78d37608fc2a46d749e7749b2ed08c173d61280be084844048107bd3efac81d8660a8c7313801baa1acdad603d02b1be1ebb546d021568298a7e077178aa4afb29007b5969856eaa0da8c01929e56e1fac4955348f4af9992aaf482965216e0684cecf7c1d092016deb916ea441dff4fb4e2de40782aa30cf9d6741276dfb818f255ddd77809622dea8808d35d4c8b28199cbba9e4647072fb2fc301d14802c6eaa28b5c8d2e41e2e2c1d035ec01c8dd4b52e3ef74197d774d05e95c44531f70afa926e28ba9146d81a8d1fc8907b8e99cf8ac628749df5c949016d0bc191151d1ded4f37a5c8ff4dfa2d2dbf05300179ed31d542e7303c9b0b30e70a30ff128eef21deb320077b619a9015e311d4afa99c00e3319c8b814a5dbb964b169c649e167001da3e724f7e08b25a35ecf00da46afe9258a8d674731c93ecba8b623dbf17328681a404f77cf8ce9d645dcd4e6a2a794227ccac2b2290b8296d9e0f7289aa6b6d5d309d87d57557eba0e6b2a37732bacab3e6534f4eb5940a7bff3f46d00d14767e41e60ef8ceae5062bbdbdc6d757ee3f02c8f5c1c3fcf1e7f20d605d99dae6acf53e8fed01756fc69da2b949ad91f0d816adf4a6afdaf566327645d50b5acb5bf44bfc81f6a08f55d4c1f500fe0c2c2cf3fc962f76e697d1693a713700ebe479d8557c66294ef26ca33ba9ce3f7a9edb8aa2baeaf4b80417d4897d2588baf11efdb405f58f818482f054bff4380bb4ff972658153818f051e3a894f1dbdc92ba59fea8f19a8cd93af604fa70581a523b524ef104635e16f44b570e3f893e5649ca2fc14449167a5bc34c5853e70551eff9d8b0eaf37a4afd5da8f1a4c3795dca03952d7ffa3fa1e1dfad458ef7280000000049454e44ae426082"
+ },
+ {
+  "name": "Linux",
+  "folder": "Logos/Computing",
+  "png": "89504e470d0a1a0a0000000d494844520000006000000060040300000010b66a0b00000030504c54450000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005a3f1c0b0000001074524e5300fd8fb02f70d04e000000000000000005ceb54a000004d84944415478da9597dd6f145518c67ff3b50ba696392db41141b6f21183806dc56a4492e14b8d1fc9d478a526b6829aa8092b04ff8efe01126fbc2026ea06434c4c301b42bc4043ca0509a1d12c1104c5d231d2d276bab35eec76f69c99b33be35ccdcc39cf3cef79dfe7fd180bed75a2beb0f6ed2dd7342b866ebbbd390060eb2fe935530768ede7573f1f83d51bafdecbc5b027be6bf879189c1e89ecef1c0c2bd27d238f49b219919703e0ca0fb5ec33d80fcb4f8d209341fd849d6d52bdbb05590c5136c06af9c9dcde7aca02846cf9c20763f6920784d95e32dc390c9775b566c8e7b2e360800135db0b3562d5011cbb6462b2ff2a01e06503ea8d7f573029ad10e462708822800a5e359f49161c7963f3618d391d221d3acc9cbe6c40d5cdc7d0300abf97adf01903973c972946cb009c7c4f0821bc1c8063f19d06a00bdce7abc29bc8750663352d9df214309c43adf79b378f4ff9ba1c4d33f45b658083d8420891cde0459bcf0247225e2f69186c4dd158d8c3d3d36175fc42d00b4ea64923e2d420c067036547083190164ee25aa2fee29d8043dfef3a13ad85e8e56b597113d893a3630365605208e16631ac71e6a3ab6b0a9bce004335b01e746718127d928b8510c2efca603728ccb7578bc0edf96e71306129e1f4e5ae817b124ab2c70026ba00cc9a9a982ec0775d00c78129e9b90410f99d2b9f4874ce6643953b9dca5048beb13112af54c0abc0264527be3d0161a903c0ae524a14a320bc0f740a7641f44d26d46988be1145b2a66a91556924f3a5e1293629802a2f243b48080b2095e594039275c8e31b5fde662a73825da5920054305c79843095b09ae91666135e451298a5447ddd036b210188d6b2bc008b8b6906131e53c3d6d2df3ea0a831a981a3eb21252abe34134980322bae22d5555f332d4d04d2199682c2ec725a04e61a8c4578ae9662a85177755db859c1dd9449455809d223db6a8a4fa7005172de8b47bad2b49621027cddb0f087eb4a8dc5942b943d359dde5f9c597f459b712118a66658d83877fefdd10ef96018c36940005f0d799a4303e12795b445005f1b7146a88eff324db013800b9a43631ff3d3712bec6d79244815b2b14b383d853f1380f1b92b004e389764307f83d05b2e2500ebab3ec0ba0d8349c0f17780b3fc5356f3ed5b5cc09eb9fe7c42f8c53e005b880daaf2263085e8f7c01a56e45ddcf9d435207a64317ae28e323cdd697c747f53150af38bf28706fcb8a9f52b4e6a9f69503ec3c85b95d8699112edf6c3a3521773ae5f92247b4b8e7d9b61dbe53683e149854e9b13c05daf0d90be730ea52bd2d6fb85403a434d6961fa61b27e5bdb7697d4dd656938dee9c500479aa26e29c54c76c0c52006d4254f2e73482a663db2c76ec600a5b80ccb5e3aa7cc2dfa99efe24549014bf2ca6e9d008011e99b72d4cdf531c33e0530fd619c3d81b460bfdb3ed0b82a69f16c73c7903c79db2383ed14dd713d3170988767ad9e1fe57f2c7bf78d7b6df1255aad1b443fc4957bf5c037ef49f24e94d4e1f47fe9a737eeca0de5e7bf3efe4996473bb75afdc599d955938b40bdf7b438babd2c49dc1912dba522f4da43c91fae136342b49c437160f44d005e3ad50a49b15f27df233b44330007da6738d08cc3f8b03ea70e893e0f1c69d6b10601acfe0e13d9f991c6950f267b364a49f34a090ef6eeef384717b78a816dcae02c8e8e89bdfc8feb64e20bfc0742542f3d8e2458d30000000049454e44ae426082"
+ }
+]

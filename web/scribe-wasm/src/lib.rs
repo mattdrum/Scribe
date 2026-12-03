@@ -306,6 +306,7 @@ fn view_json(bytes: &[u8], t_sec: f64, opts: RenderOpts) -> String {
         "pages": view.pages,
         "links": view.links,
         "components": view.components,
+        "tiles": view.tiles,
         "spice": view.spice,
         "verified": view.verified,
         "credits": view.credits,
@@ -624,4 +625,43 @@ mod tests {
         assert!(!as_text.contains("USGS"));
         assert!(!as_text.contains("Natural Earth"));
     }
+}
+
+// Keep browser bulletin assembly identical to the desktop receiver (§33).
+#[allow(dead_code)]
+#[path = "../../../app/fm/src/framing.rs"]
+mod fm_framing;
+
+#[wasm_bindgen]
+#[derive(Default)]
+pub struct BulletinReceiver(fm_framing::Assembler);
+
+#[wasm_bindgen]
+impl BulletinReceiver {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn frame(&mut self, call: &str, mode: u8, payload: &[u8]) -> Result<String, JsValue> {
+        let result = self.0.push(call, mode, payload).map_err(|e| JsValue::from_str(&e))?;
+        let event = if let Some(msg) = result {
+            serde_json::json!({"call":msg.callsign, "document":msg.document})
+        } else if fm_framing::parse_header(payload, mode).is_some() {
+            serde_json::json!({"call":call,"collecting":true})
+        } else {
+            serde_json::json!({"call":call,"text":fm_framing::rattlegram_text(payload)})
+        };
+        Ok(event.to_string())
+    }
+}
+
+#[wasm_bindgen]
+pub fn schematic_parts(hex: &str) -> Result<String, JsValue> {
+    scribe_core::schem::editable_parts(hex).map(|v|v.to_string()).map_err(err)
+}
+
+#[wasm_bindgen]
+pub fn edit_schematic_part(hex: &str, index: usize, x: i32, y: i32, rotation: u8) -> Result<String, JsValue> {
+    scribe_core::schem::edit_part(hex,index,x,y,rotation).map_err(err)
 }

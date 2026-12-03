@@ -4,6 +4,7 @@ One page is the viewer and the editor. No server. The Rust core in `app/core` is
 
 ```
 rustup target add wasm32-unknown-unknown
+# Zig 0.14.1 on PATH (or set ZIG to its executable) for the WASI FM receiver
 # wasm-bindgen 0.2.100 on PATH, matching the crate
 # optional: wasm-opt from binaryen
 node web/build.mjs --parity

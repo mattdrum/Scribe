@@ -288,6 +288,9 @@ test("the site samples and every catalog example open without browser errors", a
   page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
   await page.route("**/ne_basemap.neb", route => route.fulfill({path:file("../../scribe/lib/ne_basemap.neb")}));
   await opened(page);
+  await page.route("https://basemap.nationalmap.gov/**", route => route.fulfill({
+    contentType:"image/png", path:file("../../conformance/valid/diagram.png"),
+  }));
   for (const sample of JSON.parse(readFileSync(file("../samples.json")))) {
     await page.locator(`#samples button[data-id="${sample.id}"]`).click();
     await expect(page.locator("#name")).toHaveText(sample.title);

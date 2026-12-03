@@ -47,11 +47,11 @@ test("a malformed file is a notice, not a crash", async ({ page }) => {
   await expect(page.locator("#picture svg text")).toContainText(/magic|damaged/i);
 });
 
-test("a missing basemap still draws the file", async ({ page }) => {
+test("the bundled basemap opens without a basemap server", async ({ page }) => {
   await page.route("**/ne_basemap.neb*", (route) => route.abort());
   await page.goto("/");
   await page.locator('#samples button[data-id="ham"]').click();
-  await expect(page.locator("#status")).toContainText("was not used");
+  await expect(page.locator("#picture .map-base-0").first()).toBeAttached();
   await expect(page.locator("#bytes")).toContainText("458 bytes");
   expect(await drawn(page)).toBeGreaterThan(5);
 });

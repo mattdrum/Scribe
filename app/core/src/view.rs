@@ -145,6 +145,8 @@ pub const ATTRIBUTION_CLASS: &str = "scribe-attribution";
 /// Render options. The default is what the apps use.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct RenderOpts {
+    /// Draw the installed reference map and report tile placements for the app UI.
+    pub local_maps: bool,
     /// Paint the basemap and tile credit plates into the picture. Default false: credits are listed
     /// on the app's About screen instead, and returned in `Rendered::credits` either way.
     pub attributions: bool,
@@ -218,6 +220,7 @@ pub(crate) struct Interp {
     pub(crate) d3: Option<((f64, f64, f64), f64, f64, f64)>,
     pub(crate) bg: (u8, u8, u8),
     steps: u64,
+    pub(crate) local_maps: bool,
     view_yaw: f64,
     view_pitch: f64,
     view_dist_mul: f64,
@@ -285,6 +288,7 @@ impl Interp {
             d3: None,
             bg: (255, 255, 255),
             steps: 0,
+            local_maps: false,
             view_yaw: 0.0,
             view_pitch: 0.0,
             view_dist_mul: 0.0,
@@ -581,6 +585,19 @@ impl Interp {
         if !self.st.hidden && self.labels.len() < MAX_CMDS {
             self.labels.push((x, y, w, h));
         }
+    }
+
+    pub(crate) fn reference_work(&mut self, units: usize) -> bool {
+        self.steps = self.steps.saturating_add(units as u64);
+        if self.steps > MAX_STEPS {
+            self.note_once("this picture is larger than the viewer's safety limit; the rest is not drawn");
+            return false;
+        }
+        !self.over_budget()
+    }
+
+    pub(crate) fn reference_overlap(&mut self, rect: (f64, f64, f64, f64)) -> bool {
+        !self.reference_work(self.labels.len()) || self.label_overlap(rect) > 0.0
     }
 
     fn label_overlap(&self, rect: (f64, f64, f64, f64)) -> f64 {
@@ -1504,17 +1521,39 @@ impl Interp {
         let clip = (tf_segs(self.st.m, &frame), false);
         self.st.clips.push(clip);
         let bm = basemap & 15;
-        if bm == 2 || (mv.proj == 2 && bm == 0) {
+        let valid_extent = match mv.proj {
+            0 | 1 => mv.la0 != mv.la1 && mv.lo0 != mv.lo1,
+            2 => mv.la1 > 0.,
+            _ => false,
+        };
+        let interactive = self.local_maps && !self.st.hidden && mv.w > 0. && mv.h > 0. && valid_extent;
+        let saved = interactive.then(|| (self.mark.clone(), self.st.clone(), self.slots.clone()));
+        if interactive {
+            self.mark = Some(format!("map-base-{}", self.tile_plans.len()));
+        }
+        if interactive || bm == 2 || (mv.proj == 2 && bm == 0) {
             let saved_f = self.st.fill;
             let saved_s = self.st.stroke;
-            self.slots.insert(248, Slot::C(if bm == 2 { 214 } else { 246 }, if bm == 2 { 232 } else { 244 }, if bm == 2 { 246 } else { 236 }, 255));
+            self.slots.insert(248, Slot::C(if interactive || bm == 2 { 214 } else { 246 }, if interactive || bm == 2 { 232 } else { 244 }, if interactive || bm == 2 { 246 } else { 236 }, 255));
             self.st.fill = 249;
             self.st.stroke = 0;
             self.shape(frame.clone(), true, false, false, false);
             self.st.fill = saved_f;
             self.st.stroke = saved_s;
         }
-        if bm == 2 {
+        if let Some((mark, state, slots)) = saved {
+            crate::nebase::draw(self);
+            let bbox = [mv.lo0.min(mv.lo1), mv.la0.min(mv.la1), mv.lo0.max(mv.lo1), mv.la0.max(mv.la1)];
+            self.mark = Some(format!("map-guides-{}", self.tile_plans.len()));
+            crate::map_context::draw(self, &mv, bbox);
+            let mut plan = crate::tiles::plan(&mv, "usgs-topo");
+            plan["matrix"] = json!(self.st.m);
+            self.tile_plans.push(plan);
+            self.mark = mark;
+            self.st = state;
+            self.slots = slots;
+            self.labels.clear();
+        } else if bm == 2 {
             crate::nebase::draw(self);
         } else if bm == 1 {
             // The receiver chooses the source. Tests and an offline shell keep the labelled
@@ -2171,6 +2210,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     let mut it = Interp::new(t_sec);
     it.scene.camera.0 += opts.yaw_add;
     it.scene.camera.1 += opts.pitch_add;
+    it.local_maps = opts.local_maps;
     it.view_yaw = opts.yaw_add;
     it.view_pitch = opts.pitch_add;
     it.view_dist_mul = opts.distance_mul;

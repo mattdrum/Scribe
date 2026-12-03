@@ -8,23 +8,6 @@ export const PALETTE = [
 ];
 
 let corePromise = null;
-let basemapPromise = null;
-let basemapPin = null;
-
-async function pin() {
-  if (!basemapPin) {
-    const res = await fetch("basemap.json");
-    if (!res.ok) throw new Error("basemap pin missing");
-    basemapPin = await res.json();
-  }
-  return basemapPin;
-}
-
-async function sha256(bytes) {
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
 export function loadCore() {
   if (!corePromise) {
     corePromise = (async () => {
@@ -58,39 +41,6 @@ export function noticesOf(frame) {
   } catch (_) {
     return [];
   }
-}
-
-export function needsBasemap(doc) {
-  for (const chunk of doc.chunks || []) {
-    for (const op of chunk.ops || []) {
-      if (op && op[0] === "MAPVIEW" && (Number(op[9]) & 15) === 2) return true;
-    }
-  }
-  return false;
-}
-
-/** Fetch the pinned Natural Earth pack once. A bad download is a notice, not a crash. */
-export function loadBasemap(api, onStatus) {
-  if (!basemapPromise) {
-    basemapPromise = (async () => {
-      const spec = await pin();
-      const res = await fetch(spec.url);
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const bytes = new Uint8Array(await res.arrayBuffer());
-      if (bytes.length > 8 * 1024 * 1024) throw new Error("larger than 8 MB");
-      const hash = await sha256(bytes);
-      if (hash !== spec.sha256 || bytes.length !== spec.bytes) {
-        throw new Error("the download does not match the pinned file");
-      }
-      api.set_basemap(bytes);
-      if (onStatus) onStatus("");
-      return bytes.length;
-    })().catch((err) => {
-      basemapPromise = null;
-      throw err;
-    });
-  }
-  return basemapPromise;
 }
 
 export function downloadBytes(name, bytes, type = "application/vnd.scribe") {

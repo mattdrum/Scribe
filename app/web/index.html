@@ -41,7 +41,7 @@
   <ul id="about-current"><li>No receiver-side map data.</li></ul>
   <h3>Bundled data</h3>
   <ul>
-    <li>Natural Earth basemap (coastlines, borders, lakes, rivers, places). Public domain.</li>
+    <li>Natural Earth basemap and U.S. Census Bureau cartographic boundaries and Gazetteer place names. Public domain.</li>
     <li>Tennessee emergency-ops pack: U.S. Census Bureau TIGER/Line 2023. Public domain.</li>
     <li>SRTM elevation (contours). Public domain.</li>
     <li>Hershey fonts (Dr. A. V. Hershey, U.S. National Bureau of Standards). Public domain.</li>
@@ -84,12 +84,17 @@
     <p id="empty">Drop a .sbrd file, paste base64, or open one of the samples.</p>
   </div>
   <aside>
-    <label>Basemap <select id="basemap">
-      <option value="usgs-topo">USGS Topo</option>
-      <option value="usgs-imagery">USGS orthoimagery</option>
-      <option value="osm">OpenStreetMap</option>
-      <option value="opentopomap">OpenTopoMap</option>
-    </select></label>
+    <div id="map-detail" hidden>
+      <label>Basemap <select id="basemap">
+        <option value="usgs-topo">USGS Topo (online first)</option>
+        <option value="usgs-imagery">USGS orthoimagery</option>
+        <option value="osm">OpenStreetMap</option>
+        <option value="opentopomap">OpenTopoMap</option>
+        <option value="bundled">Built-in map only</option>
+      </select></label>
+      <button id="save-map-area" type="button">Save this area’s detail offline</button>
+      <span id="map-detail-status" role="status"></span>
+    </div>
     <h2>On air</h2>
     <p id="bytes">—</p>
     <ul id="chunks"></ul>

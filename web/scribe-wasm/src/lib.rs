@@ -1,6 +1,5 @@
 //! Browser API over the SCRIBE core: decode, rasterise, encode, and small edits.
-//! The Natural Earth pack is not inside this binary. Call [`set_basemap`] with the
-//! `NEB1` bytes when a map asks for basemap 2.
+//! The interactive preview includes the pinned Natural Earth basemap.
 
 use scribe_core::decode::{decode, Policy};
 use scribe_core::encode::{chunk_account, encode_doc};
@@ -306,6 +305,7 @@ fn view_json(bytes: &[u8], t_sec: f64, opts: RenderOpts) -> String {
         "pages": view.pages,
         "links": view.links,
         "components": view.components,
+        "tiles": view.tiles,
         "spice": view.spice,
         "verified": view.verified,
         "credits": view.credits,
@@ -349,7 +349,7 @@ pub fn receiver_view(bytes: &[u8], t_sec: f64, yaw_add: f64, pitch_add: f64, dis
     view_json(
         bytes,
         t_sec,
-        RenderOpts { attributions: false, yaw_add, pitch_add, distance_mul, hide_badge: false },
+        RenderOpts { local_maps: true, attributions: false, yaw_add, pitch_add, distance_mul, hide_badge: false },
     )
 }
 

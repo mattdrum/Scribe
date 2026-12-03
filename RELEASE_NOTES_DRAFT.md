@@ -5,6 +5,7 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## What you get
 
+- Interactive maps use online detail when available. The apps include Natural Earth and labeled U.S. state and county boundaries and cities for offline use. Operators can save the current USGS map area for additional offline detail.
 - The viewer/editor app: Android APK, desktop, and web.
 - A format that renders the same on the Python reference and the Rust core. 57 conformance vectors
   (valid, invalid, truncated) check both; their SHA-256 sums are in `conformance/SHA256SUMS`.

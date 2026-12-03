@@ -15,13 +15,18 @@ export default defineConfig({
       args: ["--no-sandbox", "--disable-dev-shm-usage"],
     },
   },
-  webServer: {
+  webServer: [{
     command: "python3 -u -m http.server 4173 --bind 127.0.0.1 -d dist",
     url: "http://127.0.0.1:4173",
     reuseExistingServer: !process.env.CI,
     timeout: 20000,
     stdout: "ignore",
     stderr: "pipe",
-  },
+  }, {
+    command: "python3 -u -m http.server 4187 --bind 127.0.0.1 -d ../app/web",
+    url: "http://127.0.0.1:4187",
+    reuseExistingServer: !process.env.CI,
+    timeout: 20000,
+  }],
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 });

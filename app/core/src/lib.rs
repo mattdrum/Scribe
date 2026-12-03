@@ -8,6 +8,7 @@ pub mod encode;
 pub mod geom;
 pub mod hershey;
 pub mod maps;
+mod map_context;
 pub mod nebase;
 pub mod r3d;
 pub mod read;
@@ -71,10 +72,21 @@ pub extern "C" fn scribe_in(n: usize) -> *mut u8 {
 /// `u32` little-endian length followed by a UTF-8 JSON document. Valid until the next call.
 #[no_mangle]
 pub extern "C" fn scribe_view(n: usize, t_sec: f64, page: u32) -> *const u8 {
+    app_view(n, t_sec, page, false)
+}
+
+/// Local map presentation for the interactive apps. The canonical renderer is
+/// also used for exports and conformance, independently of network access.
+#[no_mangle]
+pub extern "C" fn scribe_app_view(n: usize, t_sec: f64, page: u32) -> *const u8 {
+    app_view(n, t_sec, page, true)
+}
+
+fn app_view(n: usize, t_sec: f64, page: u32, local_maps: bool) -> *const u8 {
     let bytes = INPUT.lock().unwrap();
     let extra = EXTRA.lock().unwrap();
     let n = n.min(bytes.len());
-    let view = render_with(&bytes[..n], &extra, t_sec, page);
+    let view = render_with_opts(&bytes[..n], &extra, t_sec, page, RenderOpts { local_maps, ..Default::default() });
     drop(extra);
     drop(bytes);
     let body = serde_json::json!({

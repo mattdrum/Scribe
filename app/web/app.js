@@ -1,3 +1,4 @@
+import { mapDetail } from "./basemap.js";
 import { playClip } from "./audio.js";
 import * as editor from "./editor.js";
 import * as fm from "./fm.js";
@@ -70,75 +71,14 @@ function viewOf(bytes, t, page, extra) {
   }
   const ip = core.scribe_in(bytes.length);
   mem().set(bytes, ip);
-  const out = core.scribe_view(bytes.length, t, page);
+  const out = core.scribe_app_view(bytes.length, t, page);
   const m = mem();
   const len = new DataView(m.buffer).getUint32(out, true);
   const json = new TextDecoder().decode(m.subarray(out + 4, out + 4 + len));
   return JSON.parse(json);
 }
 
-const TILE_TEMPLATES = {
-  "usgs-topo": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}",
-  "usgs-imagery": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",
-  osm: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-  opentopomap: "https://a.tile.opentopomap.org/{z}/{x}/{y}.png",
-};
-let tileToken = 0;
-
-function tileUrl(template, t) {
-  return template.replace("{z}", t.z).replace("{x}", t.x).replace("{y}", t.y);
-}
-
-function sleep(ms) {
-  return new Promise((r) => setTimeout(r, ms));
-}
-
-// One tile at a time, cached by the service worker. A failure leaves the placeholder.
-function placeTile(svg, url, t) {
-  return new Promise((resolve) => {
-    const node = document.createElementNS("http://www.w3.org/2000/svg", "image");
-    node.setAttribute("href", url);
-    node.setAttribute("x", t.dx);
-    node.setAttribute("y", t.dy);
-    node.setAttribute("width", Math.max(t.dw, 0.5));
-    node.setAttribute("height", Math.max(t.dh, 0.5));
-    node.setAttribute("preserveAspectRatio", "none");
-    node.setAttribute("class", "basetile");
-    const done = (ok) => {
-      if (!ok) node.remove();
-      resolve(ok);
-    };
-    node.addEventListener("load", () => done(true));
-    node.addEventListener("error", () => done(false));
-    const bg = svg.querySelector("rect");
-    if (bg && bg.nextSibling) svg.insertBefore(node, bg.nextSibling);
-    else svg.appendChild(node);
-  });
-}
-
-async function paintTiles(view) {
-  const token = ++tileToken;
-  const svg = $("viewport").querySelector("svg");
-  if (!svg) return;
-  svg.querySelectorAll(".basetile").forEach((n) => n.remove());
-  svg.querySelectorAll(".tileph").forEach((p) => p.removeAttribute("display"));
-  const plans = Array.isArray(view.tiles) ? view.tiles : [];
-  const template = TILE_TEMPLATES[$("basemap").value] || TILE_TEMPLATES["usgs-topo"];
-  let placed = false;
-  for (const plan of plans) {
-    const tiles = (plan.tiles || []).slice(0, plan.max || 40);
-    for (const t of tiles) {
-      if (token !== tileToken) return;
-      const ok = await placeTile(svg, tileUrl(template, t), t);
-      if (token !== tileToken) return;
-      if (ok && !placed) {
-        svg.querySelectorAll(".tileph").forEach((p) => p.setAttribute("display", "none"));
-        placed = true;
-      }
-      await sleep(plan.pause_ms || 250);
-    }
-  }
-}
+const showMapDetail = mapDetail();
 
 function applyPan() {
   const t = `translate(${pan.x}px, ${pan.y}px) scale(${pan.z})`;
@@ -172,7 +112,7 @@ function show(view) {
   $("empty").hidden = true;
   $("viewport").innerHTML = view.svg;
   applyPan();
-  paintTiles(view);
+  showMapDetail($("viewport").querySelector("svg"), view.tiles);
   const ul = $("notices");
   ul.innerHTML = "";
   for (const n of view.notices || []) {
@@ -184,8 +124,6 @@ function show(view) {
   const tl = view.timeline && view.timeline.duration_ms ? `${(view.timeline.duration_ms / 1000).toFixed(1)} s` : "still";
   meta.innerHTML = `<dt>Size</dt><dd>${view.width} × ${view.height}</dd><dt>Bytes</dt><dd>${current.bytes.length}</dd><dt>Timeline</dt><dd>${tl}</dd><dt>Name</dt><dd>${current.name || "opened file"}</dd>`;
   fit();
-  const basemap = $("basemap");
-  basemap.onchange = () => { if (current && current.view) paintTiles(current.view); };
   editor.afterShow();
 }
 
@@ -280,6 +218,7 @@ function play() {
     if (!tl.loop && t > dur) { playing = null; return; }
     current.view = viewOf(current.bytes, t, 0, current.extra);
     $("viewport").innerHTML = current.view.svg;
+    showMapDetail(svgEl(), current.view.tiles);
     applyPan();
     playing = requestAnimationFrame(frame);
   };

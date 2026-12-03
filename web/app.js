@@ -1,4 +1,5 @@
-import { downloadBytes, formatBytes, loadBasemap, loadCore, needsBasemap } from "./core.js";
+import { mapDetail } from "./basemap.js";
+import { downloadBytes, formatBytes, loadCore } from "./core.js";
 import { animatedGif, recordWebm, webmType } from "./animation.js";
 import { playClip } from "./audio.js";
 import {
@@ -8,6 +9,7 @@ import {
   resolve, scaleSelection, setRotate, setTranslate, summary, symbolsInUse, toHex, ungroup, userSymbolIds,
 } from "./model.js";
 
+const showMapDetail = mapDetail();
 let exporting = false;
 const $ = (id) => document.getElementById(id);
 const TOOLS = [
@@ -135,6 +137,7 @@ function paintFrame(info) {
     for (const path of state.receipt.badge) svg.append(path.cloneNode(true));
   }
   transformDrawing(svg);
+  showMapDetail(svg, info.tiles);
 }
 
 function showBytes(bytes) {
@@ -1187,16 +1190,6 @@ async function openBytes(bytes, name) {
     setStatus(decodeError);
     return;
   }
-  const opened = state.received;
-  if (needsBasemap(state.doc)) {
-    try {
-      await loadBasemap(state.api, () => {});
-    } catch (err) {
-      if (opened !== state.received) return;
-      state.loadNotice = "Natural Earth land was not used (" + (err.message || err) + "). Vectors still draw.";
-    }
-  }
-  if (opened !== state.received) return;
   showBytes(state.received);
   drawOverlay();
   renderTree();
@@ -1440,5 +1433,7 @@ async function main() {
   if (first) await openSample(first);
   else newDrawing();
 }
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
 
 main().catch((err) => setStatus(String(err.message || err)));

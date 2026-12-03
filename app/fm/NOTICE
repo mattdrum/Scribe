@@ -1,0 +1,29 @@
+SCRIBE FM bulletin modem
+Copyright 2026 the SCRIBE authors. Licensed under the Apache License, Version 2.0.
+
+This crate links the Rattlegram OFDM modem, which is Copyright 2022 Ahmet Inan
+<inan@aicodix.de>, and the header libraries it is built from:
+
+  https://github.com/aicodix/rattlegram   (encoder.hh, decoder.hh, and the headers shipped with that app)
+  https://github.com/aicodix/code          (polar, BCH, CRC and bit utilities)
+  https://github.com/aicodix/modem         (FFT, PSK, filters and the rest of the DSP headers)
+
+Those files are used under the following licence (0BSD-style). Apache-2.0 and
+this licence may be combined. The header text in vendor/rattlegram is the
+upstream source, with one SCRIBE change: Encoder::configure_with_length so a
+binary payload can contain 0x00. configure() itself is unchanged, so a normal
+Rattlegram text message is encoded the same way as the Rattlegram app.
+
+---
+Copyright (C) 2018-2022 by Ahmet Inan <inan@aicodix.de>
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
+AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
+OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+PERFORMANCE OF THIS SOFTWARE.

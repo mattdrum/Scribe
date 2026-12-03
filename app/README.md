@@ -49,7 +49,11 @@ cd app && cargo tauri android init   # once, with the Android SDK installed
 cargo tauri android build --debug --apk
 ```
 
-iOS is configured only. Signing, the development team, and the Xcode archive are left for later (`cargo tauri ios init` on a Mac). The file association is in the shared bundle config, so it applies when that project is generated.
+iOS is configured only. Signing, the development team, and the Xcode archive are left for later (`cargo tauri ios init` on a Mac). The file association is in the shared bundle config, so it applies when that project is generated. The FM bulletin is not built for iOS.
+
+## FM bulletin
+
+The editor can send the open document as a VHF/UHF FM bulletin and listen for one. The waveform is Rattlegram; the framing is SPEC section 33. Desktop audio uses the system sound devices. Android uses a small Kotlin plugin (`app/fm-plugin/android`) so the microphone code survives `cargo tauri android init`, which regenerates `gen/android`. A C++ compiler is required (`g++` on Linux). `cargo test` in `app/fm` is the modem, the channel, and the interop check against the Rattlegram harness.
 
 ## Coverage
 

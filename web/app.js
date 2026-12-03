@@ -1497,10 +1497,12 @@ function onKey(ev) {
   else if (ev.key === "]") { if (state.selected[0]) { snapshot(); reorder(state.doc, state.selected[0], 1); refresh("Edited."); } }
 }
 
-async function openSample(item) {
+async function openSample(item, { onlyIfEmpty = false } = {}) {
   const res = await fetch(item.file);
-  if (!res.ok) { setStatus("Could not fetch " + item.file); return; }
-  const bytes = new Uint8Array(await res.arrayBuffer());
+  const body = res.ok ? await res.arrayBuffer() : null;
+  if (onlyIfEmpty && state.doc) return;
+  if (!body) { setStatus("Could not fetch " + item.file); return; }
+  const bytes = new Uint8Array(body);
   document.querySelectorAll("#samples button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === item.id ? "true" : "false"));
   await openBytes(bytes, item.title);
 }
@@ -1625,8 +1627,8 @@ async function main() {
     samples.append(button);
   }
   const first = catalog.find((item) => item.id === "qsl") || catalog[0];
-  if (first) await openSample(first);
-  else newDrawing();
+  if (first) await openSample(first, { onlyIfEmpty: true });
+  else if (!state.doc) newDrawing();
 }
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});

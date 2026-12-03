@@ -82,3 +82,25 @@ test("every listed QSO layout can be themed, saved and reopened", async ({page})
     expect(await save(page)).toEqual(bytes);
   }
 });
+
+test("a late gallery download keeps the card already being filled in", async ({page}) => {
+  let deliverSample;
+  const pending = new Promise(resolve => { deliverSample = resolve; });
+  await page.route("**/samples/qsl.sbrd", async route => {
+    await pending;
+    await route.fulfill({body: readFileSync(new URL("../dist/samples/qsl.sbrd", import.meta.url))});
+  });
+  const requested = page.waitForRequest("**/samples/qsl.sbrd");
+  await page.goto("/", {waitUntil: "domcontentloaded"});
+  await requested;
+  await page.getByLabel("QSO cards").selectOption("4");
+  const call = page.getByLabel("Your callsign", {exact:true});
+  await call.fill("TEST4");
+  const displayed = await save(page);
+  const downloaded = page.waitForResponse("**/samples/qsl.sbrd");
+  deliverSample();
+  await (await downloaded).finished();
+  // A round trip through the UI allows the fetch continuation to update the drawing.
+  expect(await save(page)).toEqual(displayed);
+  await expect(call).toHaveValue("TEST4");
+});

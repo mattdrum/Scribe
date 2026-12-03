@@ -56,6 +56,13 @@ test("reset clears a map zoom and keeps the received file", async ({ page }) => 
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.wheel(0, -400);
   await expect.poll(() => page.locator("#picture").evaluate((el) => el.style.transform)).toContain("scale");
+  await page.keyboard.down("Alt");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 48, box.y + box.height / 2 + 24);
+  await page.mouse.up();
+  await page.keyboard.up("Alt");
+  await expect.poll(() => page.locator("#picture").evaluate((el) => el.style.transform)).toContain("translate");
   await page.locator("#reset-view").click();
   await expect(page.locator("#status")).toContainText("as it was received");
   await expect(page.locator("#bytes")).toContainText("458 bytes");

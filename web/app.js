@@ -259,6 +259,10 @@ function onDown(ev) {
   if (ev.button !== 0 || !state.doc) return;
   const p = point(ev);
   if (state.tool === "select") {
+    if (ev.altKey && overMap(p)) {
+      state.drag = { kind: "pan", cx: ev.clientX, cy: ev.clientY, pan: { ...state.mapPan } };
+      return;
+    }
     const handle = hitHandle(p);
     if (handle) {
       const id = state.selected[0];
@@ -322,9 +326,24 @@ function spanEnd(ops, i) {
   return i + 1;
 }
 
+function overMap(p) {
+  const map = findMap(state.doc);
+  if (!map) return false;
+  const x = map[1][0], y = map[1][1];
+  return p[0] >= x && p[1] >= y && p[0] <= x + map[2] && p[1] <= y + map[3];
+}
+
 function onMove(ev) {
   if (!state.doc) return;
   const p = point(ev);
+  if (state.drag && state.drag.kind === "pan") {
+    state.mapPan = {
+      x: state.drag.pan.x + (ev.clientX - state.drag.cx),
+      y: state.drag.pan.y + (ev.clientY - state.drag.cy),
+    };
+    applyMapView();
+    return;
+  }
   if (state.drag) {
     applyDrag(p);
     return;
@@ -385,6 +404,11 @@ function applyDrag(p) {
 }
 
 function onUp(ev) {
+  if (state.drag && state.drag.kind === "pan") {
+    state.drag = null;
+    setStatus("Map moved on this screen.");
+    return;
+  }
   if (state.drag) {
     if (state.drag.kind !== "move" || !state.viewOnly) {
       state.undo.push(state.drag.before);

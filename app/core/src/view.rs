@@ -150,6 +150,9 @@ pub struct Rendered {
     pub timeline: Value,
     pub links: Value,
     pub tiles: Value,
+    /// Credits for the receiver-side data this picture used (basemap, tiles). Never drawn into the
+    /// picture: the app lists them on its About / Licenses screen (ADR 0006, ADR 0012).
+    pub credits: Vec<String>,
 }
 
 const MAX_CMDS: usize = 100_000;
@@ -1568,30 +1571,6 @@ impl Interp {
         self.slots = slots;
     }
 
-    fn paint_attributions(&mut self) {
-        let attrs = std::mem::take(&mut self.attributions);
-        let mut seen = std::collections::HashSet::new();
-        for (m, mv, text, clips) in attrs {
-            if !seen.insert(text.clone()) {
-                continue;
-            }
-            let size = 6.5;
-            let tw = (text.chars().count() as f64 * size * 0.46 + 8.0).min(mv.w - 6.0).max(12.0);
-            let saved = self.st.clone();
-            self.st.m = m;
-            self.st.clips = clips;
-            self.slots.insert(241, Slot::C(255, 255, 255, 215));
-            self.st.fill = 242;
-            self.st.stroke = 0;
-            self.shape(rrect_segs(mv.x + mv.w - tw - 2.0, mv.y + mv.h - size - 6.0, tw, size + 5.0, 0.0), true, false, false, false);
-            let origin = apply(m, Pt(mv.x + mv.w - tw + 2.0, mv.y + mv.h - 4.0));
-            self.tags.push(Tag { x: origin.0, y: origin.1, size, text, fill: "#333".into(), anchor: "start".into() });
-            let slots = self.slots.clone();
-            self.st = saved;
-            self.slots = slots;
-        }
-    }
-
     fn paint_badge(&mut self) {
         let Some(ok) = self.badge else { return };
         let label = if ok { "verified" } else { "unverified" };
@@ -2019,7 +1998,7 @@ pub fn render_with(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32) -> Rendere
             return Rendered {
                 svg: format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"420\" height=\"80\"><text x=\"8\" y=\"28\" font-family=\"sans-serif\" font-size=\"14\">{e}</text></svg>"),
                 width: 420, height: 80, notices: vec![e.to_string()], audio: json!([]), gpx: String::new(),
-                spice: String::new(), pages: vec![], timeline: Value::Null, links: json!([]), tiles: json!([]),
+                spice: String::new(), pages: vec![], timeline: Value::Null, links: json!([]), tiles: json!([]), credits: vec![],
             };
         }
     };
@@ -2187,7 +2166,13 @@ pub fn render_with(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32) -> Rendere
             it.badge = Some(ok_all);
         }
     }
-    it.paint_attributions();
+    // ADR 0006 / 0012: credits are listed by the app, not painted on the card.
+    let mut credits: Vec<String> = Vec::new();
+    for (_, _, text, _) in std::mem::take(&mut it.attributions) {
+        if !credits.contains(&text) {
+            credits.push(text);
+        }
+    }
     it.paint_badge();
     let mut notices = it.notices.clone();
     notices.extend(extra_notices);
@@ -2219,6 +2204,7 @@ pub fn render_with(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32) -> Rendere
     Rendered {
         svg, width: w, height: h, notices, audio: Value::Array(audio), gpx, spice,
         pages, timeline, links: Value::Array(it.links), tiles: Value::Array(it.tile_plans),
+        credits,
     }
 }
 

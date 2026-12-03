@@ -89,6 +89,7 @@ pub extern "C" fn scribe_view(n: usize, t_sec: f64, page: u32) -> *const u8 {
         "timeline": view.timeline,
         "links": view.links,
         "tiles": view.tiles,
+        "credits": view.credits,
     });
     let json = serde_json::to_vec(&body).unwrap_or_else(|_| b"{}".to_vec());
     let mut out = OUTPUT.lock().unwrap();

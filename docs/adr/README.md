@@ -17,4 +17,4 @@ consequences. Once merged, a record is never edited to change the decision; a la
 | [0009](0009-decoder-resource-limits.md) | Decoder resource limits are normative (enforced values and known gaps) | accepted | §21 |
 | [0010](0010-alpha-compatibility-freeze.md) | The alpha freeze is a compatibility freeze, not the 1.0 architectural freeze | accepted | §3, §9, §23 |
 | [0011](0011-smpl-foundational-research.md) | SMPL: composable protocol definitions, investigated as a foundation | proposed (research) | none yet |
-| [0012](0012-acknowledgements-outside-cards.md) | Credits and licences live in the app, not in cards or transmissions | accepted (renderer change pending) | §15.10 |
+| [0012](0012-acknowledgements-outside-cards.md) | Credits and licences live in the app, not in cards or transmissions | accepted (Python renderer follow-up) | §15.10 |

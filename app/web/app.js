@@ -148,6 +148,26 @@ function applyPan() {
   }
 }
 
+// ADR 0006 / 0012: credits for receiver-side data are listed on the About screen, not on the card.
+function showCredits(view) {
+  const ul = $("about-current");
+  if (!ul) return;
+  ul.innerHTML = "";
+  const credits = (view && view.credits) || [];
+  for (const c of credits.length ? credits : ["No receiver-side map data."]) {
+    const li = document.createElement("li");
+    li.textContent = c;
+    ul.appendChild(li);
+  }
+}
+
+if ($("about")) {
+  $("about").onclick = () => {
+    showCredits(current && current.view);
+    $("about-dlg").showModal();
+  };
+}
+
 function show(view) {
   $("empty").hidden = true;
   $("viewport").innerHTML = view.svg;

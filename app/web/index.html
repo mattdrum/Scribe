@@ -30,8 +30,35 @@
     <button id="share" type="button">Share</button>
     <button id="reply" type="button">Reply</button>
     <button id="annotate" type="button">Annotate</button>
+    <button id="about" type="button">About</button>
   </nav>
 </header>
+<dialog id="about-dlg">
+  <h2>About SCRIBE</h2>
+  <p>Credits and licences for the data and code this app carries. They are listed here, never drawn
+  into a card or sent over the air (ADR 0006, ADR 0012).</p>
+  <h3>This picture uses</h3>
+  <ul id="about-current"><li>No receiver-side map data.</li></ul>
+  <h3>Bundled data</h3>
+  <ul>
+    <li>Natural Earth basemap (coastlines, borders, lakes, rivers, places). Public domain.</li>
+    <li>Tennessee emergency-ops pack: U.S. Census Bureau TIGER/Line 2023. Public domain.</li>
+    <li>SRTM elevation (contours). Public domain.</li>
+    <li>Hershey fonts (Dr. A. V. Hershey, U.S. National Bureau of Standards). Public domain.</li>
+  </ul>
+  <h3>Map tiles, when you pick them</h3>
+  <ul>
+    <li>USGS The National Map: USGS Topo and Orthoimagery (USDA, USGS). Public domain.</li>
+    <li>OpenStreetMap: &copy; OpenStreetMap contributors, Open Database Licence.</li>
+    <li>OpenTopoMap: map data &copy; OpenStreetMap contributors, SRTM; map style &copy; OpenTopoMap, CC-BY-SA.</li>
+  </ul>
+  <h3>Code</h3>
+  <ul>
+    <li>FM modem: Rattlegram, &copy; 2022 Ahmet Inan, 0BSD-style licence (see app/fm/NOTICE).</li>
+    <li>Rust crates and other components: see their licences in the source repository.</li>
+  </ul>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
 <section id="tools" hidden>
   <div id="tool-row"></div>
   <div id="swatches"></div>

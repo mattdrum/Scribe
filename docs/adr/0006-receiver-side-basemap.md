@@ -16,6 +16,10 @@ labelled placeholder and still draws the overlay.
 basemap detail under the same overlay; the overlay positions are exact. Regional pack expansion is
 frozen until after the alpha.
 
-**Note (acknowledgements).** Because the basemap is the receiver's data, so are its credits and
-licences: they belong in the app's About / Licenses screen, not in the card or the transmission. The
-alpha renderers still paint a credit line on the map; ADR 0012 records the rule and the code change.
+**Credits (Matthew's decision).** Because the basemap is the receiver's data, so are its credits and
+licences: they go in the app's menu, on the About screen, only. Never in a card, never in a
+transmission, and nothing on screen over the map: Natural Earth, TIGER/Line, SRTM and USGS are public
+domain, so no on-picture credit is required. The native core (desktop, Android, web) no longer paints
+the credit plate; it returns the credits of the data a picture used as `credits` in its render
+result, and the app's **About** dialog lists them with every bundled data set and the modem's licence.
+The Python reference renderer still paints the plate (follow-up, ADR 0012). See ADR 0012.

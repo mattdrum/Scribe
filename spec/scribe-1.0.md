@@ -940,7 +940,7 @@ only for the equirectangular and Mercator views). A receiver without the layer, 
 lat/lon grid in the layer's place and overlays a notice ("Map layer 'roads' is not available on this receiver ... Upgrade recommended"). The rest of the map is unaffected.
 The byte cost of a contour layer is 4-5 B.
 
-A stream never carries attribution or licence text for the receiver's basemap or tiles. Those credits belong to the receiver's application (an About / Licenses screen, or the viewer's own map chrome where a tile licence requires visible attribution), not to the card (ADR 0012).
+A stream never carries attribution or licence text for the receiver's basemap or tiles. Those credits belong to the receiver's application (its About screen), not to the card (ADR 0006, ADR 0012).
 
 ### 15.11 Declination: true, grid and magnetic north
 

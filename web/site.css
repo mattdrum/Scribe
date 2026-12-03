@@ -224,13 +224,6 @@ input[type="text"], input[type="number"], select {
 .side { display: flex; flex-direction: column; gap: 0.7rem; }
 .status { min-height: 1.2rem; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.85rem; color: var(--muted); }
 
-.credit {
-  margin: 0.35rem 0.15rem 0;
-  font-family: ui-sans-serif, system-ui, sans-serif;
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-.paper .credit { color: #6a5e50; }
 .licenses { max-width: 40rem; }
 .licenses h1 { font-size: 1.6rem; }
 .licenses li { margin: 0.35rem 0; }

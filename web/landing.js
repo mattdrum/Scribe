@@ -1,4 +1,4 @@
-import { creditsOf, formatBytes, loadCore, paint, showCredit } from "./core.js";
+import { formatBytes, loadCore, paint } from "./core.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -16,7 +16,7 @@ async function main() {
   const landing = catalog.filter((item) => item.landing);
   const hero = landing[0];
   const rest = landing.slice(1);
-  if (hero) await show(api, hero, $("hero"), $("hero-title"), $("hero-bytes"), $("hero-credit"));
+  if (hero) await show(api, hero, $("hero"), $("hero-title"), $("hero-bytes"));
   const host = $("more");
   for (const item of rest) {
     const fig = document.createElement("figure");
@@ -29,19 +29,16 @@ async function main() {
     cap.className = "caption";
     const name = document.createElement("span");
     const bytes = document.createElement("b");
-    const credit = document.createElement("p");
-    credit.className = "credit";
-    credit.hidden = true;
     name.textContent = item.title;
     bytes.textContent = "…";
     cap.append(name, bytes);
-    fig.append(canvas, cap, credit);
+    fig.append(canvas, cap);
     host.append(fig);
-    await show(api, item, canvas, name, bytes, credit);
+    await show(api, item, canvas, name, bytes);
   }
 }
 
-async function show(api, item, canvas, title, bytesEl, creditEl) {
+async function show(api, item, canvas, title, bytesEl) {
   title.textContent = item.title;
   const res = await fetch(item.file);
   if (!res.ok) {
@@ -51,9 +48,7 @@ async function show(api, item, canvas, title, bytesEl, creditEl) {
   const buf = new Uint8Array(await res.arrayBuffer());
   bytesEl.textContent = formatBytes(buf.length);
   try {
-    const frame = api.render(buf);
-    paint(canvas, frame);
-    showCredit(creditEl, creditsOf(frame));
+    paint(canvas, api.render(buf));
   } catch (err) {
     bytesEl.textContent = String(err);
   }

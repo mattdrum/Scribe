@@ -47,22 +47,6 @@ export function noticesOf(frame) {
   }
 }
 
-export function creditsOf(frame) {
-  try {
-    const list = JSON.parse(frame.credits || "[]");
-    return Array.isArray(list) ? list.filter(Boolean) : [];
-  } catch (_) {
-    return [];
-  }
-}
-
-export function showCredit(node, lines) {
-  if (!node) return;
-  const text = (lines || []).filter(Boolean).join(" · ");
-  node.textContent = text;
-  node.hidden = !text;
-}
-
 export function needsBasemap(doc) {
   for (const chunk of doc.chunks || []) {
     for (const op of chunk.ops || []) {

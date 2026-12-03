@@ -14,7 +14,6 @@ pub struct Rgba {
     pub height: u32,
     pub pixels: Vec<u8>,
     pub notices: Vec<String>,
-    pub credits: Vec<String>,
 }
 
 fn unpremultiply(px: &mut [u8]) {
@@ -33,22 +32,14 @@ fn unpremultiply(px: &mut [u8]) {
 }
 
 /// The core paints a basemap credit onto the picture. The native app shows that SVG.
-/// This preview takes the credit off the raster and returns the wording for the page.
-fn strip_attribution(svg: &str) -> (String, Vec<String>) {
-    let mut credits = Vec::new();
+/// This preview drops the plate and the text so the raster stays free of it.
+fn strip_attribution(svg: &str) -> String {
     let mut out = String::with_capacity(svg.len());
     let mut i = 0;
     while i < svg.len() {
         let rest = &svg[i..];
         if rest.starts_with("<text ") {
             if let Some(rel) = rest.find("</text>") {
-                let tag = &rest[..rel];
-                if let Some(gt) = tag.find('>') {
-                    let text = unescape(&tag[gt + 1..]);
-                    if !text.is_empty() {
-                        credits.push(text);
-                    }
-                }
                 i += rel + "</text>".len();
                 continue;
             }
@@ -72,54 +63,11 @@ fn strip_attribution(svg: &str) -> (String, Vec<String>) {
             break;
         }
     }
-    (out, credits)
-}
-
-fn unescape(s: &str) -> String {
-    s.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
-}
-
-fn document_credits(bytes: &[u8]) -> Vec<String> {
-    let Ok(doc) = decode(bytes, Policy::BestEffort) else {
-        return Vec::new();
-    };
-    let mut tile = false;
-    let mut land = false;
-    for chunk in doc.value["chunks"].as_array().into_iter().flatten() {
-        for op in chunk["ops"].as_array().into_iter().flatten() {
-            if op.get(0).and_then(|v| v.as_str()) != Some("MAPVIEW") {
-                continue;
-            }
-            let bm = op.get(9).and_then(|v| v.as_u64()).unwrap_or(0) & 15;
-            if bm == 1 {
-                tile = true;
-            } else if bm == 2 {
-                land = true;
-            }
-        }
-    }
-    let mut out = Vec::new();
-    if tile {
-        out.push("Basemap: USGS The National Map, public domain".into());
-    }
-    if land {
-        out.push("Natural Earth (public domain)".into());
-    }
-    out
-}
-
-fn credits_for(bytes: &[u8], from_svg: &[String]) -> Vec<String> {
-    let mut out = document_credits(bytes);
-    for line in from_svg {
-        if !out.iter().any(|have| have == line) {
-            out.push(line.clone());
-        }
-    }
     out
 }
 
 /// Rasterise a document to straight (unpremultiplied) RGBA.
-/// Basemap credits are removed from the pixels and returned in `credits`.
+/// Basemap credit paint is removed. The native SVG still has it.
 pub fn render_rgba(bytes: &[u8]) -> Result<Rgba, String> {
     let view = render_doc(bytes, 0.0, 0);
     if view.width <= 0 || view.height <= 0 {
@@ -131,8 +79,7 @@ pub fn render_rgba(bytes: &[u8]) -> Result<Rgba, String> {
             view.width, view.height
         ));
     }
-    let (svg, from_svg) = strip_attribution(&view.svg);
-    let credits = credits_for(bytes, &from_svg);
+    let svg = strip_attribution(&view.svg);
     let tree = resvg::usvg::Tree::from_str(&svg, &resvg::usvg::Options::default())
         .map_err(|e| format!("svg: {e}"))?;
     let size = tree.size();
@@ -154,18 +101,12 @@ pub fn render_rgba(bytes: &[u8]) -> Result<Rgba, String> {
         height,
         pixels,
         notices: view.notices,
-        credits,
     })
 }
 
 /// SVG used for the preview raster: the core picture, without basemap credit paint.
 pub fn render_svg(bytes: &[u8]) -> String {
-    strip_attribution(&render_doc(bytes, 0.0, 0).svg).0
-}
-
-pub fn credits_json(bytes: &[u8]) -> String {
-    let (_, from_svg) = strip_attribution(&render_doc(bytes, 0.0, 0).svg);
-    serde_json::to_string(&credits_for(bytes, &from_svg)).unwrap_or_else(|_| "[]".into())
+    strip_attribution(&render_doc(bytes, 0.0, 0).svg)
 }
 
 pub fn decode_doc(bytes: &[u8]) -> Result<String, String> {
@@ -334,7 +275,6 @@ pub struct Frame {
     height: u32,
     rgba: Vec<u8>,
     notices: String,
-    credits: String,
 }
 
 #[wasm_bindgen]
@@ -355,10 +295,6 @@ impl Frame {
     pub fn notices(&self) -> String {
         self.notices.clone()
     }
-    #[wasm_bindgen(getter)]
-    pub fn credits(&self) -> String {
-        self.credits.clone()
-    }
 }
 
 fn err(e: String) -> JsValue {
@@ -369,13 +305,11 @@ fn err(e: String) -> JsValue {
 pub fn render(bytes: &[u8]) -> Result<Frame, JsValue> {
     let pic = render_rgba(bytes).map_err(err)?;
     let notices = serde_json::to_string(&pic.notices).unwrap_or_else(|_| "[]".into());
-    let credits = serde_json::to_string(&pic.credits).unwrap_or_else(|_| "[]".into());
     Ok(Frame {
         width: pic.width,
         height: pic.height,
         rgba: pic.pixels,
         notices,
-        credits,
     })
 }
 
@@ -522,14 +456,7 @@ mod tests {
         assert!(!web.contains("<text"), "{web}");
         assert!(!web.contains("rgba(255,255,255,0.8431)"));
         assert!(web.contains("<svg"));
-        let credits: Vec<String> = serde_json::from_str(&credits_json(&bytes)).unwrap();
-        assert_eq!(credits, vec!["Basemap: USGS The National Map, public domain".to_string()]);
-        let pic = render_rgba(&bytes).unwrap();
-        assert_eq!(pic.credits, credits);
-        let qsl = credits_json(&read_sample("scribe/samples/qsl.sbrd"));
-        assert_eq!(qsl, "[]");
-        let ham = credits_json(&read_sample("scribe/samples/p3/ham.sbrd"));
-        assert!(ham.contains("Natural Earth"), "{ham}");
+        let _ = render_rgba(&bytes).unwrap();
         assert!(!render_svg(&read_sample("scribe/samples/p3/ham.sbrd")).contains("Natural Earth"));
         let card = card_bytes(
             r#"{"template":1,"theme":1,"by_ref":false,"slots":{"call":"K4MBD"}}"#,

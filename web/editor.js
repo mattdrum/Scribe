@@ -1,4 +1,4 @@
-import { PALETTE, creditsOf, downloadBytes, formatBytes, loadCore, paint, showCredit } from "./core.js";
+import { PALETTE, downloadBytes, formatBytes, loadCore, paint } from "./core.js";
 
 const $ = (id) => document.getElementById(id);
 const REF_TYPES = new Set(["str", "grid", "utc", "uint"]);
@@ -75,7 +75,6 @@ function renderCurrent() {
   draft.width = frame.width;
   draft.height = frame.height;
   $("bytes").textContent = formatBytes(state.bytes.length);
-  showCredit($("credit"), creditsOf(frame));
   return frame;
 }
 

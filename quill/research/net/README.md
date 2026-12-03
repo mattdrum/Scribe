@@ -43,7 +43,7 @@ condition (blank fields are undefined, not zero).
   of exactly one launch is `n * p * (1-p)^(n-1)` at p = 3/8, about
   11.2% at n=8 and 0.018% at n=24. Packet control and repeated CCA make
   this an illustration, not the simulated collision probability.
-- At each idle CCA step, transmit with probability 0.375 or check again
+- At each idle CCA step, transmit with probability 0.375 (the midpoint of the 0.25–0.50 design range; NET_DESIGN.md recommends starting at 0.25 on a single congested lane) or check again
   next step. A busy visible peer causes uniform exponential deferral
   with maximum 16 steps (3.2 s). One transmission per station per cycle;
   on no ACK, next-cycle retries start with expanding random delay,

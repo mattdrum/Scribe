@@ -19,7 +19,7 @@ python -m unittest -v
 ```
 
 Each output JSON includes raw counts and the same basename PNG summarizes them. The two receivers at each drift point see exactly the same frame and noise; for a given invocation the RNG stream is also paired across drift rates. Startup takes time because the baseline allocates an 8,096-bit IRA graph, and low-SNR points run the full 60-iteration LDPC decoder. The fixed seeds are in the scripts.
-Reference environment: Python 3.12.16, NumPy 2.5.5, SciPy 1.17.0, Numba 0.68.1, Matplotlib 3.10.8.
+Reference environment: Python 3.12.16, NumPy 2.3.5, SciPy 1.17.0, Numba 0.68.1, Matplotlib 3.10.8.
 
 ## Drift correction
 

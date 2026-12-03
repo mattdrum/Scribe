@@ -45,6 +45,16 @@
         <div class="samples" id="samples"></div>
         <p class="note">Drop a .sbrd file on the picture. Maps include offline boundaries and place names. With a connection, local and regional maps load online detail.</p>
       </section>
+      <section class="panel" id="browser-radio">
+        <h2>Handheld radio</h2>
+        <p>On the receiving device, choose Listen and allow microphone access. On the sending device, enter your callsign, hold the radio’s push-to-talk button, then play the bulletin. Release PTT when playback finishes.</p>
+        <label for="radio-call">Transmitting callsign</label>
+        <input id="radio-call" placeholder="Your callsign" autocomplete="off">
+        <button id="radio-send" type="button">Play bulletin</button>
+        <button id="listen" type="button" aria-pressed="false">Listen</button>
+        <p id="rx-status" role="status"></p>
+        <button id="rx-open" type="button" hidden>Open received bulletin</button>
+      </section>
       <section class="panel">
         <h2>Draw</h2>
         <div class="tools" id="tools"></div>

@@ -1,3 +1,4 @@
+import { radioControls } from "./radio/receiver.js";
 import { mapDetail } from "./basemap.js";
 import { playClip } from "./audio.js";
 import * as editor from "./editor.js";
@@ -143,8 +144,8 @@ function fit() {
 
 async function openBytes(bytes, name, extra) {
   stopPlay();
-  current = { bytes, extra: extra || null, name, view: null };
-  current.view = viewOf(bytes, 0, 0, extra);
+  const view = viewOf(bytes, 0, 0, extra);
+  current = { bytes, extra: extra || null, name, view };
   show(current.view);
   editor.onOpened();
 }
@@ -342,7 +343,13 @@ $("stage").addEventListener("wheel", (e) => {
   applyPan();
 }, { passive: false });
 
-fm.bind(openBytes);
+const nativeRadio = window.__TAURI_INTERNALS__ || new URLSearchParams(location.search).get("fmshot") === "1";
+if (nativeRadio) fm.bind(openBytes);
+else {
+  $("native-radio").hidden = true;
+  $("browser-radio").hidden = false;
+  radioControls({getBytes: editor.fileBytes, validate: docOf, open: openBytes, stopPlayback: stopPlay});
+}
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
@@ -362,7 +369,7 @@ loadCore().then(loadCatalog).then(async () => {
       if (b64) openBytes(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), "opened");
     } catch (_) { /* desktop shell without a launch file */ }
   }
-  fm.afterLoad();
+  if (nativeRadio) fm.afterLoad();
 }).catch((e) => {
   $("empty").textContent = "The viewer core did not load: " + e.message;
 });

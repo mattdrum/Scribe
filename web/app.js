@@ -1,3 +1,4 @@
+import { radioControls } from "./radio/receiver.js";
 import { qsoCards } from "./qso-cards.js";
 import { mapDetail } from "./basemap.js";
 import { downloadBytes, formatBytes, loadCore } from "./core.js";
@@ -1523,6 +1524,7 @@ async function main() {
       setStatus("");
     },
   });
+  radioControls({getBytes: () => state.bytes, validate: b => state.api.decode_json(b), open: openBytes, stopPlayback: stopPlay});
   buildTools();
   $("finish-points").addEventListener("click", finishPoly);
   $("cancel-points").addEventListener("click", cancelPoints);

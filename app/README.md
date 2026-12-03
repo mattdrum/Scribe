@@ -99,3 +99,5 @@ A viewer that decodes the dictionary chunks keeps its dictionaries current like 
 The bundled copies under `spec/` are version 1 of each dictionary and are always available.
 
 QSL cards in the gallery and in `scribe/samples` use callsign K4MBD, name Matthew, Chuckey, Tennessee, grid EM86.
+
+For a two-handheld test of the native apps or website, see the [pre-alpha FM test steps](fm-browser/README.md).

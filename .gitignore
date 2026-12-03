@@ -28,3 +28,4 @@ web/playwright-report/
 # receiver-side map tile caches are never committed
 **/tile-cache/
 **/.tilecache/
+app/fm-browser/target/

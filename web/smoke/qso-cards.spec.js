@@ -1,0 +1,64 @@
+import { test, expect, devices } from "@playwright/test";
+import { readFileSync } from "node:fs";
+
+test.use({ ...devices["Pixel 7"] });
+
+async function save(page) {
+  const next = page.waitForEvent("download");
+  await page.locator("#save").tap();
+  return readFileSync(await (await next).path());
+}
+
+test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({page}, info) => {
+  await page.goto("/");
+  await expect(page.locator("#bytes")).toContainText("bytes");
+  await page.getByLabel("QSO cards").selectOption("5");
+  await expect(page.locator("#tools")).toBeHidden();
+  const call = page.getByLabel("Your callsign", {exact:true});
+  await call.fill("K4MBD");
+  await page.getByLabel("Contact callsign").fill("W1AW");
+  const report = page.getByLabel("Signal report sent");
+  await report.fill("5X");
+  await expect(page.locator("#save")).toBeDisabled();
+  await report.fill("599");
+  await page.getByLabel("Signal report received").fill("579");
+  await page.getByLabel("UTC", {exact:true}).fill("1432");
+  await page.getByLabel("Date", {exact:true}).fill("2026-12-03");
+  await page.getByLabel("Band", {exact:true}).fill("20 m");
+  await page.getByLabel("Mode", {exact:true}).fill("SSB");
+  await page.getByLabel("Theme", {exact:true}).selectOption({label:"Sunset gradient"});
+  const svg = page.locator("#picture svg.recv");
+  await page.getByLabel("Library symbol").selectOption({label:"star"});
+  const before = await svg.innerHTML();
+  await page.getByRole("button",{name:"Place symbol"}).tap();
+  await svg.tap({position:{x:48,y:33}});
+  const artwork = await svg.innerHTML();
+  expect(artwork).not.toBe(before);
+  await svg.tap({position:{x:48,y:33}});
+  await page.keyboard.press("Delete");
+  expect(await svg.innerHTML()).toBe(artwork);
+  await svg.screenshot({path: info.outputPath("qso-card.png")});
+  const original = await save(page);
+  const describe = bytes => page.evaluate(async bytes => {
+    const api = await (await import("/core.js")).loadCore();
+    return JSON.parse(api.decode_json(Uint8Array.from(bytes)));
+  }, [...bytes]);
+  const compact = await describe(original);
+  expect(compact.chunks.map(c=>c.type)).toEqual(["H","x","D"]);
+  expect(compact.chunks[1].ext_id).toBe(67);
+  expect(compact.chunks[2].ops).toContainEqual(["USE",132,[0,0],16]);
+  await page.locator("#new").tap();
+  await page.locator("#file").setInputFiles({name:"contact.sbrd",mimeType:"application/octet-stream",buffer:original});
+  await expect(call).toHaveValue("K4MBD");
+  await expect(report).toHaveValue("599");
+  expect(await save(page)).toEqual(original);
+  await expect(page.getByLabel("Theme",{exact:true})).toHaveValue("13");
+  await expect(svg).toBeVisible();
+  expect(await svg.innerHTML()).toBe(artwork);
+  await page.getByRole("button",{name:"Open template in editor"}).tap();
+  await expect(page.locator("#tools")).toBeVisible();
+  const expanded = await describe(await save(page));
+  expect(expanded.chunks.some(c=>c.ext_id===67)).toBe(false);
+  expect(expanded.chunks.flatMap(c=>c.ops).some(op=>op[0]==="TEXT" && String(op[2]).includes("K4MBD"))).toBe(true);
+  expect(await svg.innerHTML()).toBe(artwork);
+});

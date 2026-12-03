@@ -5,6 +5,7 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## What you get
 
+- The web editor can fill, theme, save, and reopen QSO cards from the deployed starter pack. Operators can place library symbols over the locked layout or open the artwork in the editor.
 - Interactive maps use online detail when available. The apps include Natural Earth and labeled U.S. state and county boundaries and cities for offline use. Operators can save the current USGS map area for additional offline detail.
 - The viewer/editor app: Android APK, desktop, and web.
 - A format that renders the same on the Python reference and the Rust core. 57 conformance vectors

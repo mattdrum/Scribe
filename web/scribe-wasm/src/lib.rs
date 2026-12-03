@@ -379,6 +379,11 @@ pub fn starter_card(spec_json: &str) -> Result<Vec<u8>, JsValue> {
 }
 
 #[wasm_bindgen]
+pub fn starter_read(payload: &str) -> Result<String, JsValue> {
+    starter::read_card(payload).map(|spec| spec.to_string()).map_err(err)
+}
+
+#[wasm_bindgen]
 pub fn starter_palette() -> String {
     palette_json()
 }

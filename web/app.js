@@ -1,3 +1,4 @@
+import { qsoCards } from "./qso-cards.js";
 import { mapDetail } from "./basemap.js";
 import { downloadBytes, formatBytes, loadCore } from "./core.js";
 import { animatedGif, recordWebm, webmType } from "./animation.js";
@@ -11,6 +12,7 @@ import {
 
 const showMapDetail = mapDetail();
 let exporting = false;
+let cardForm;
 const $ = (id) => document.getElementById(id);
 const TOOLS = [
   ["select", "Select"], ["line", "Line"], ["polyline", "Polyline"], ["rect", "Rect"],
@@ -327,6 +329,7 @@ function finishDraw(ops) {
 
 function onDown(ev) {
   if (ev.button !== 0 || !state.doc) return;
+  if (cardForm.active) { cardForm.place(point(ev, false)); return; }
   const p = point(ev);
   if (state.tool === "select") {
     if (ev.altKey && overMap(p)) {
@@ -1321,6 +1324,7 @@ async function exportAnimation(kind) {
 }
 
 async function openBytes(bytes, name) {
+  cardForm.close();
   clearView();
   state.receipt = null;
   state.loadNotice = "";
@@ -1357,10 +1361,12 @@ async function openBytes(bytes, name) {
   renderInventory();
   renderLibraries();
   renderRepeat();
+  cardForm.restore(state.doc);
   if (!decodeError) setStatus(state.loadNotice);
 }
 
 function newDrawing() {
+  cardForm.close();
   clearView();
   state.receipt = null;
   state.loadNotice = "";
@@ -1466,6 +1472,7 @@ function play() {
 }
 
 function onKey(ev) {
+  if (cardForm.active) return;
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName);
   if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "z") {
     ev.preventDefault();
@@ -1500,6 +1507,22 @@ async function openSample(item) {
 async function main() {
   setStatus("Loading the preview engine…");
   state.api = await loadCore();
+  cardForm = qsoCards(state.api, {
+    blank: newDrawing, unlock: openBytes,
+    display(bytes) {
+      clearView();
+      state.received = state.receipt = null;
+      state.undo = []; state.redo = []; state.selected = []; state.hidden.clear();
+      state.bytes = state.displayBytes = bytes;
+      state.doc = JSON.parse(state.api.decode_json(bytes));
+      state.dirty = true;
+      state.loadNotice = "";
+      $("name").textContent = $("qso-layout").selectedOptions[0].textContent;
+      showBytes(bytes);
+      $("overlay").replaceChildren();
+      setStatus("");
+    },
+  });
   buildTools();
   $("finish-points").addEventListener("click", finishPoly);
   $("cancel-points").addEventListener("click", cancelPoints);

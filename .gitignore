@@ -16,6 +16,10 @@ quill/*.pkl
 quill/simlogs/
 .DS_Store
 app/core/target/
+app/fm/target/
+app/fm-plugin/target/
+app/src-tauri/target/
+app/src-tauri/gen/
 # receiver-side map tile caches are never committed
 **/tile-cache/
 **/.tilecache/

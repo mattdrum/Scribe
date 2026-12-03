@@ -11,7 +11,8 @@ on:
 
 jobs:
   pytest:
-    runs-on: ubuntu-latest
+    # ubuntu-latest is moving to 26.04, which does not currently ship libcairo2-dev.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

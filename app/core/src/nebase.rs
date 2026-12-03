@@ -2,6 +2,7 @@
 
 use crate::geom::Pt;
 use crate::view::Interp;
+#[cfg(feature = "bundled-basemap")]
 use std::sync::OnceLock;
 
 struct Feat {
@@ -22,9 +23,31 @@ struct Scale {
     layers: Vec<Layer>,
 }
 
+#[cfg(feature = "bundled-basemap")]
 fn pack() -> &'static Vec<Scale> {
     static P: OnceLock<Vec<Scale>> = OnceLock::new();
     P.get_or_init(|| parse(include_bytes!("../../../scribe/lib/ne_basemap.neb")))
+}
+
+/// A pack installed at runtime. When set, it is drawn instead of the compiled-in pack.
+/// The browser preview leaves `bundled-basemap` off and installs the bytes after a fetch.
+static LOADED: std::sync::Mutex<Option<Vec<Scale>>> = std::sync::Mutex::new(None);
+
+/// Install a Natural Earth `NEB1` pack, or clear it when `bytes` is empty.
+pub fn set_basemap(bytes: &[u8]) -> Result<(), String> {
+    if bytes.is_empty() {
+        *LOADED.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        return Ok(());
+    }
+    if bytes.len() < 6 || &bytes[..4] != b"NEB1" {
+        return Err("not a Natural Earth basemap".into());
+    }
+    let scales = parse(bytes);
+    if scales.is_empty() {
+        return Err("basemap has no scales".into());
+    }
+    *LOADED.lock().unwrap_or_else(|e| e.into_inner()) = Some(scales);
+    Ok(())
 }
 
 fn parse(b: &[u8]) -> Vec<Scale> {
@@ -99,13 +122,28 @@ fn hits(pts: &[(i32, i32)], la0: i32, la1: i32, lo0: i32, lo1: i32) -> bool {
 }
 
 pub fn draw(it: &mut Interp) {
+    let loaded = LOADED.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(scales) = loaded.as_ref() {
+        paint(it, scales);
+        return;
+    }
+    drop(loaded);
+    #[cfg(feature = "bundled-basemap")]
+    {
+        paint(it, pack());
+    }
+}
+
+fn paint(it: &mut Interp, scales: &[Scale]) {
+    if scales.is_empty() {
+        return;
+    }
     let Some(mv) = it.st.map.clone() else { return };
     let span = if mv.proj == 2 {
         (mv.la1 - 0.0).abs() * 2.0
     } else {
         (mv.la0 - mv.la1).abs().max((mv.lo0 - mv.lo1).abs())
     };
-    let scales = pack();
     let scale = scales.iter().find(|s| span <= s.span as f64).unwrap_or(scales.last().unwrap());
     let la0 = ((mv.la0.min(mv.la1) - 0.5) * 1e5) as i32;
     let la1 = ((mv.la0.max(mv.la1) + 0.5) * 1e5) as i32;

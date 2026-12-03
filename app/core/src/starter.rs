@@ -644,6 +644,46 @@ fn push_tstr(w: &mut Vec<u8>, s: &str) {
     w.extend_from_slice(d);
 }
 
+/// Template and theme names for an editor palette. The compiled cards stay in the pack.
+pub fn palette() -> Value {
+    let mf = manifest();
+    let themes = mf["themes"].as_array().map(|arr| {
+        arr.iter().map(|t| json!({
+            "id": t["id"].as_u64().unwrap_or(0),
+            "key": t["key"].as_str().unwrap_or(""),
+            "label": t["label"].as_str().unwrap_or(""),
+        })).collect::<Vec<_>>()
+    }).unwrap_or_default();
+    let templates = mf["templates"].as_array().map(|arr| {
+        arr.iter().map(|t| json!({
+            "id": t["id"].as_u64().unwrap_or(0),
+            "key": t["key"].as_str().unwrap_or(""),
+            "label": t["label"].as_str().unwrap_or(""),
+            "desc": t["desc"].as_str().unwrap_or(""),
+            "orientation": t["orientation"].as_str().unwrap_or(""),
+            "size": t["size"].clone(),
+            "default_theme": t["default_theme"].as_u64().unwrap_or(1),
+            "slots": t["slots"].clone(),
+        })).collect::<Vec<_>>()
+    }).unwrap_or_default();
+    let mut slots = Vec::new();
+    if let Some(obj) = mf["slots"].as_object() {
+        let mut ids: Vec<u64> = obj.keys().filter_map(|k| k.parse().ok()).collect();
+        ids.sort_unstable();
+        for id in ids {
+            let s = &obj[&id.to_string()];
+            slots.push(json!({
+                "id": id,
+                "name": s["name"].as_str().unwrap_or(""),
+                "type": s["type"].as_str().unwrap_or("str"),
+                "label": s["label"].as_str().unwrap_or(""),
+                "example": s["example"].as_str().unwrap_or(""),
+            }));
+        }
+    }
+    json!({ "ext_id": 67, "themes": themes, "templates": templates, "slots": slots })
+}
+
 fn hex(b: &[u8]) -> String {
     const H: &[u8; 16] = b"0123456789abcdef";
     let mut s = String::with_capacity(b.len() * 2);

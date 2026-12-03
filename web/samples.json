@@ -1,0 +1,42 @@
+[
+  {
+    "id": "qsl",
+    "title": "QSL card",
+    "about": "A whole card is a few hundred bytes. The receiver draws it.",
+    "path": "scribe/samples/qsl.sbrd",
+    "landing": true
+  },
+  {
+    "id": "qrp",
+    "title": "QRP transmitter",
+    "about": "The netlist is the picture. The receiver places the parts.",
+    "path": "scribe/samples/schematic/qrp_tx_schem_netlist.sbrd",
+    "landing": true
+  },
+  {
+    "id": "ham",
+    "title": "Ham map",
+    "about": "Great-circle paths on a grid. Tile imagery stays on the receiver.",
+    "path": "scribe/samples/p3/ham.sbrd",
+    "landing": true
+  },
+  {
+    "id": "hero",
+    "title": "One kilobyte",
+    "about": "Schematic, map, chart and table from the README hero file.",
+    "path": "samples/hero/hero.sbrd",
+    "landing": true
+  },
+  {
+    "id": "diagram",
+    "title": "Diagram",
+    "about": "Strokes, fills and Hershey text.",
+    "path": "scribe/samples/diagram.sbrd"
+  },
+  {
+    "id": "ics213",
+    "title": "ICS-213",
+    "about": "A general message form.",
+    "path": "scribe/samples/ics213.sbrd"
+  }
+]

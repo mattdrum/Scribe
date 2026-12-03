@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Viewer — SCRIBE alpha</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%23101410' width='32' height='32'/%3E%3Cpath d='M6 22 L16 6 L26 22' fill='none' stroke='%23e6b15a' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./">SCRIBE<small>alpha</small></a>
+    <nav>
+      <a href="./">Overview</a>
+      <a href="viewer.html" aria-current="page">Viewer</a>
+      <a href="editor.html">Editor</a>
+    </nav>
+  </header>
+  <main class="layout">
+    <aside class="side">
+      <section class="panel">
+        <h2>Samples</h2>
+        <div class="samples" id="samples"></div>
+        <div class="drop" id="drop">
+          Drop a .sbrd file
+          <input id="file" type="file" aria-label="Open a SCRIBE file">
+        </div>
+      </section>
+      <p class="note"><strong>Basemap.</strong> Vectors always draw. Natural Earth land loads only if the file uses basemap 2. Tile imagery and the FM modem are in the Android and desktop builds.</p>
+    </aside>
+    <section class="stage-wrap">
+      <div class="stage">
+        <canvas id="view" width="640" height="400" aria-label="Rendered SCRIBE document"></canvas>
+      </div>
+      <div class="meta panel">
+        <p class="bytes" id="bytes">—</p>
+        <p class="status" id="status"></p>
+        <dl>
+          <dt>Name</dt><dd id="name">—</dd>
+          <dt>Picture</dt><dd id="dims">—</dd>
+        </dl>
+        <div id="warnings"></div>
+        <h2>Chunks</h2>
+        <table>
+          <thead><tr><th>Type</th><th>Bytes</th></tr></thead>
+          <tbody id="chunks"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <footer>Decode warnings come from the core. A missing library is a notice, not a rejected file.</footer>
+  <script type="module" src="viewer.js"></script>
+</body>
+</html>

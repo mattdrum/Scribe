@@ -20,6 +20,8 @@ app/fm/target/
 app/fm-plugin/target/
 app/src-tauri/target/
 app/src-tauri/gen/
+web/dist/
+web/scribe-wasm/target/
 # receiver-side map tile caches are never committed
 **/tile-cache/
 **/.tilecache/

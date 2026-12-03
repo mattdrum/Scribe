@@ -205,7 +205,6 @@ pub(crate) struct Interp {
     links: Vec<Value>,
     components: Vec<Value>,
     page: u32,
-    templates: HashMap<u64, Value>,
     layer_flags: HashMap<u64, u64>,
     pub(crate) labels: Vec<(f64, f64, f64, f64)>,
     pub(crate) reference_cities: Vec<(String, Pt)>,
@@ -275,7 +274,6 @@ impl Interp {
             links: vec![],
             components: vec![],
             page: 0,
-            templates: HashMap::new(),
             layer_flags: HashMap::new(),
             reference_cities: vec![], reference_text: vec![], labels: vec![],
             datasets: HashMap::new(),
@@ -2218,6 +2216,32 @@ fn format_g(v: f64) -> String {
     if s.is_empty() { "0".into() } else { s.into() }
 }
 
+type Templates = HashMap<(u64, u64), Value>;
+
+fn collect_templates(chunks: &[Value], templates: &mut Templates) {
+    for t in chunks.iter().filter(|c| c["type"] == "T") {
+        templates.insert((nu(&t["tid"]), nu(&t["tcrc"])), t.clone());
+    }
+}
+
+fn bundled_templates() -> &'static Templates {
+    static CACHE: std::sync::OnceLock<Templates> = std::sync::OnceLock::new();
+    CACHE.get_or_init(|| {
+        let mut templates = Templates::new();
+        for bytes in [
+            include_bytes!("../../../scribe/samples/qsl_template.sbrd").as_slice(),
+            include_bytes!("../../../scribe/samples/ics213_template.sbrd").as_slice(),
+            include_bytes!("../../../samples/refs/correction/template.sbrd").as_slice(),
+            include_bytes!("../../../samples/gallery/qsl_template/qsl_template.sbrd").as_slice(),
+            include_bytes!("../../../samples/gallery/winlink_template/winlink_template.sbrd").as_slice(),
+        ] {
+            let doc = decode::decode_for_view(bytes).expect("valid bundled template");
+            collect_templates(doc.value["chunks"].as_array().unwrap(), &mut templates);
+        }
+        templates
+    })
+}
+
 pub fn render_doc(bytes: &[u8], t_sec: f64, page: u32) -> Rendered {
     render_with(bytes, &[], t_sec, page)
 }
@@ -2229,7 +2253,7 @@ pub fn render_with(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32) -> Rendere
 }
 
 pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts: RenderOpts) -> Rendered {
-    let doc = match decode::decode(bytes, Policy::BestEffort) {
+    let doc = match decode::decode_for_view(bytes) {
         Ok(d) => d.value,
         Err(e) => {
             return Rendered {
@@ -2253,16 +2277,15 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     let mut chunks = doc["chunks"].as_array().cloned().unwrap_or_default();
     let mut extra_notices = Vec::new();
     crate::starter::expand(&mut chunks, &mut extra_notices);
+    let mut templates = Templates::new();
     if !extra.is_empty() {
-        if let Ok(ex) = decode::decode(extra, Policy::BestEffort) {
-            let have: std::collections::HashSet<u64> = chunks.iter().filter(|c| c["type"].as_str() == Some("T")).map(|c| nu(&c["tid"])).collect();
+        if let Ok(ex) = decode::decode_for_view(extra) {
             if let Some(more) = ex.value["chunks"].as_array() {
-                for c in more.iter().filter(|c| c["type"].as_str() == Some("T") && !have.contains(&nu(&c["tid"]))) {
-                    chunks.insert(0, c.clone());
-                }
+                collect_templates(more, &mut templates);
             }
         }
     }
+    collect_templates(&chunks, &mut templates);
     for c in &chunks {
         match c["type"].as_str().unwrap_or("") {
             "A" => {
@@ -2294,7 +2317,6 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             }
             "u" => audio.push(c["ops"].clone()),
             "G" => pages.push(json!({"page": nu(&c["page"]), "title": c["title"].as_str().unwrap_or("")})),
-            "T" => { it.templates.insert(nu(&c["tid"]), c.clone()); }
             "H" => {
                 for op in c["ops"].as_array().unwrap_or(&vec![]) {
                     if op[0].as_str() == Some("LAYER") {
@@ -2367,8 +2389,10 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             it.exec(c["ops"].as_array().unwrap_or(&vec![]));
         } else if t == "F" {
             let tid = nu(&c["tid"]);
-            let Some(tmpl) = it.templates.get(&tid).cloned() else {
-                it.note_once(&format!("template {tid} is not in this message"));
+            let crc = nu(&c["tcrc"]);
+            let key = (tid, crc);
+            let Some(tmpl) = templates.get(&key).or_else(|| bundled_templates().get(&key)) else {
+                it.note_once(&format!("template {tid} (CRC {crc:04x}) is unavailable. Ask the sender for the matching template or a self-contained card."));
                 continue;
             };
             it.fields = c["values"].as_array().map(|v| v.iter().map(|s| s.as_str().unwrap_or("").to_string()).collect()).unwrap_or_default();

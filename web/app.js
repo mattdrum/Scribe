@@ -959,7 +959,7 @@ function groupDrawing(svg, transform) {
     group = document.createElementNS(svgNS, "g");
     group.setAttribute("class", "map-view");
     for (const child of [...svg.children]) {
-      if (!child.matches("defs, .scribe-notice, .scribe-verification")) group.append(child);
+      if (!child.matches("defs, rect:first-child, .scribe-notice, .scribe-verification")) group.append(child);
     }
     svg.insertBefore(group, svg.querySelector(".scribe-verification, .scribe-notice"));
   }
@@ -1251,7 +1251,7 @@ function showPopover(id) {
     lines.push(state.view.spice.split("\n").slice(0, 8).join("\n"));
   }
   const link = slice.find(item => item[0] === "LINK");
-  if (slice.some((item) => item[0] === "LINK") && link) lines.push(link[5]);
+  if (link) lines.push(link[5]);
   box.innerHTML = lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("");
   if (/^https?:\/\//.test(qr)) {
     const a = document.createElement("a");

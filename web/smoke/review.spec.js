@@ -104,6 +104,7 @@ test("signed map navigation preserves the receipt, fixed badge, and framed expor
   await page.mouse.up();
   await page.keyboard.up("Alt");
   expect(await fixed.boundingBox()).toEqual(badge);
+  await expect(page.locator("#picture svg > rect").first()).toHaveAttribute("fill", "#fff");
   await expect(chip).toHaveText("verified");
   await shot(page, info, "signed-map");
   const transformed = await page.locator("#picture .map-view").getAttribute("transform");
@@ -299,4 +300,26 @@ test("the site samples and every catalog example open without browser errors", a
     await expect(page.locator("#bytes")).toHaveText(input.length.toLocaleString("en-US")+" bytes");
   }
   expect(errors).toEqual([]);
+});
+
+test("click, shift and box selection agree with the command tree", async ({page}, info) => {
+  await opened(page);
+  const doc = blankDoc(400,220);
+  doc.chunks[1].ops = [["RECT",[50,50],60,50],["RECT",[175,80],60,50]];
+  await load(page,"selection",encode(doc));
+  const picture = page.locator("#picture svg");
+  const first = page.locator('[data-id="c1.o0"]');
+  const second = page.locator('[data-id="c1.o1"]');
+  await picture.click({position:{x:80,y:70}});
+  await expect(first).toHaveAttribute("aria-selected","true");
+  await picture.click({position:{x:200,y:100},modifiers:["Shift"]});
+  await expect(second).toHaveAttribute("aria-selected","true");
+  await expect(page.locator("#overlay .sel")).toHaveCount(2);
+  await picture.dragTo(picture,{sourcePosition:{x:25,y:24},targetPosition:{x:250,y:150}});
+  await expect(first).toHaveAttribute("aria-selected","true");
+  await expect(second).toHaveAttribute("aria-selected","true");
+  await first.click();
+  await expect(page.locator("#overlay .sel")).toHaveCount(1);
+  await expect(second).toHaveAttribute("aria-selected","false");
+  await shot(page, info, "selection");
 });

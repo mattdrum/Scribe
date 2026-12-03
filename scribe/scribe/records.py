@@ -39,13 +39,19 @@ MODES = ["CW", "SSB", "USB", "LSB", "AM", "FM", "RTTY", "PSK31", "FT8", "FT4", "
 
 
 # These registered string keys have the same meaning on META, VCARD and SCHED rows.
-LINK_PREFIXES = {2 * index + 1: prefix for index, _, prefix, _ in json.loads(
+EXTENDED_URL_INDEX = 95
+EXTENDED_URL_KEY = 2 * EXTENDED_URL_INDEX + 1
+URL_SERVICES = {index: prefix for index, _, prefix, _ in json.loads(
     (Path(__file__).resolve().parents[1] / "lib/link-prefixes-v1.json").read_text())}
+LINK_PREFIXES = {2 * index + 1: prefix for index, prefix in URL_SERVICES.items()
+                 if index < EXTENDED_URL_INDEX}
 for table in (META, VCARD, SCHED):
     for key in LINK_PREFIXES:
         name = f"URL_PREFIX_{key // 2}"
         table[0][name] = key
         table[1][key] = name
+    table[0]["URL_EXT"] = EXTENDED_URL_KEY
+    table[1][EXTENDED_URL_KEY] = "URL_EXT"
 
 
 def url_field(table, url):
@@ -57,16 +63,31 @@ def url_field(table, url):
             or parts.username is not None or parts.password is not None
             or any(c.isspace() or ord(c) < 32 or ord(c) == 127 or c == chr(92) for c in url)):
         raise ValueError("invalid web link")
-    for key, prefix in sorted(LINK_PREFIXES.items(), key=lambda item: -len(item[1])):
+    for index, prefix in sorted(URL_SERVICES.items(), key=lambda item: -len(item[1])):
         if url.startswith(prefix) and len(url) > len(prefix):
-            return key, url[len(prefix):]
+            suffix = url[len(prefix):]
+            if index < EXTENDED_URL_INDEX:
+                return 2 * index + 1, suffix
+            return EXTENDED_URL_KEY, f"{index - EXTENDED_URL_INDEX}:{suffix}"
     return table[0]["URL"], url
 
 
 def record_urls(table, items):
     """Expand all URL fields, preserving repeated services and field order."""
-    return [LINK_PREFIXES.get(key, "") + value for key, value in items
-            if key == table[0]["URL"] or key in LINK_PREFIXES]
+    urls = []
+    for key, value in items:
+        if key == table[0]["URL"]:
+            urls.append(value)
+        elif key in LINK_PREFIXES:
+            urls.append(LINK_PREFIXES[key] + value)
+        elif key == EXTENDED_URL_KEY:
+            code, sep, suffix = value.partition(":")
+            if sep and code.isascii() and code.isdecimal() and len(code) <= 16:
+                index = int(code)
+                prefix = URL_SERVICES.get(EXTENDED_URL_INDEX + index)
+                if prefix and str(index) == code:
+                    urls.append(prefix + suffix)
+    return urls
 
 
 def kv(table, **fields):

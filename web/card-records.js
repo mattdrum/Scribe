@@ -1,6 +1,8 @@
 import { downloadBytes } from "./core.js";
 
 const utf8 = new TextEncoder();
+const extendedIndex = 95;
+const extendedKey = 2 * extendedIndex + 1;
 const literalKey = { META: 17, VCARD: 13, SCHED: 15 };
 const fields = {
   name: 1,
@@ -30,10 +32,54 @@ function safeUrl(value) {
   }
 }
 
+// Replace just the page parameter so existing percent escapes and zoom settings survive.
+function pageParameter(parameters, page) {
+  const rest = parameters
+    .split("&")
+    .filter((part) => part && !/^page=/i.test(part));
+  return ["page=" + page, ...rest].join("&");
+}
+
+export function manualPageUrl(value, page) {
+  if (!page) return value;
+  if (!/^[1-9]\d*$/.test(page) || !Number.isSafeInteger(Number(page)))
+    throw Error("Enter a whole page number starting at 1.");
+  if (!safeUrl(value)) throw Error("Enter a valid manual URL.");
+  const parsed = new URL(value);
+  const hashAt = value.indexOf("#");
+  const base = hashAt < 0 ? value : value.slice(0, hashAt);
+  const fragment = hashAt < 0 ? "" : value.slice(hashAt + 1);
+  if (
+    parsed.hostname === "www.manualslib.com" &&
+    parsed.pathname.startsWith("/manual/")
+  ) {
+    const queryAt = base.indexOf("?");
+    const path = queryAt < 0 ? base : base.slice(0, queryAt);
+    const query = queryAt < 0 ? "" : base.slice(queryAt + 1);
+    return (
+      path + "?" + pageParameter(query, page) + "#" + (fragment || "manual")
+    );
+  }
+  // PDF downloads can use an extensionless URL. Page selection is explicit.
+  if (
+    !["http:", "https:"].includes(parsed.protocol) ||
+    (parsed.hostname === "www.icomjapan.com" &&
+      parsed.pathname.startsWith("/support/manual/"))
+  )
+    throw Error(
+      "For a page number, paste the PDF download URL or a ManualsLib manual page.",
+    );
+  const options = fragment
+    .split("&")
+    .filter((part) => part.includes("=") && !/^nameddest=/i.test(part))
+    .join("&");
+  return base + "#" + pageParameter(options, page);
+}
+
 export function linkFields(entries) {
   const longest = [...entries].sort((a, b) => b[2].length - a[2].length);
-  const byKey = new Map(
-    entries.map(([index, label, prefix]) => [2 * index + 1, { label, prefix }]),
+  const byIndex = new Map(
+    entries.map(([index, label, prefix]) => [index, { label, prefix }]),
   );
   return {
     pack(type, value) {
@@ -43,13 +89,25 @@ export function linkFields(entries) {
         ([, , prefix]) =>
           value.startsWith(prefix) && value.length > prefix.length,
       );
-      return match
-        ? [match[0] * 2 + 1, value.slice(match[2].length)]
-        : [literalKey[type], value];
+      if (!match) return [literalKey[type], value];
+      const [index, , prefix] = match;
+      const suffix = value.slice(prefix.length);
+      return index < extendedIndex
+        ? [2 * index + 1, suffix]
+        : [extendedKey, index - extendedIndex + ":" + suffix];
     },
     read(type, pairs) {
       return pairs.flatMap(([key, value], index) => {
-        const entry = byKey.get(key);
+        if (typeof value !== "string") return [];
+        let entry;
+        if (key === extendedKey) {
+          const service = /^(0|[1-9]\d*):/.exec(value);
+          if (!service) return [];
+          entry = byIndex.get(extendedIndex + Number(service[1]));
+          value = value.slice(service[0].length);
+        } else if (key < extendedKey) {
+          entry = byIndex.get((key - 1) / 2);
+        }
         if (!entry && key !== literalKey[type]) return [];
         const url = safeUrl((entry?.prefix || "") + value);
         return url ? [{ url, label: entry?.label || "Website", index }] : [];
@@ -321,8 +379,24 @@ export function recordControls(
     value = $("link-value"),
     result = $("record-list"),
     status = $("record-status");
-  for (const [index, label] of entries)
-    service.add(new Option(label, String(index)));
+  // Group registered services for browsing. The option value remains its permanent service ID.
+  const sections = [
+    [48, 65, "Web and social"],
+    [66, 74, "Parts suppliers"],
+    [80, 85, "Amateur-radio dealers"],
+    [75, 79, "3D printing and CAD"],
+    [86, 93, "Manuals and datasheets"],
+    [94, Infinity, "Radio references"],
+  ];
+  for (const [first, last, title] of sections) {
+    const group = document.createElement("optgroup");
+    group.label = title;
+    for (const [index, label] of entries.filter(
+      ([id]) => id >= first && id <= last,
+    ))
+      group.append(new Option(label, String(index)));
+    service.append(group);
+  }
   function selectService() {
     const entry = entries.find(([index]) => String(index) === service.value);
     value.placeholder = entry ? entry[3] : "https://…";
@@ -348,9 +422,14 @@ export function recordControls(
     if (prefix && !/^[a-z][a-z0-9+.-]*:/i.test(url)) {
       if (prefix.endsWith("@") || prefix === "https://x.com/")
         url = url.replace(/^@/, "");
-      if (prefix.includes("/wiki/")) url = url.replace(/ /g, "_");
+      if (
+        prefix.includes("/wiki/") ||
+        prefix === "https://wiki.radioreference.com/index.php/"
+      )
+        url = url.replace(/ /g, "_");
       url = prefix + url;
     }
+    url = manualPageUrl(url, $("link-page").value);
     const owner = $("link-owner").value;
     mutate((doc) => {
       if (!owner) {
@@ -367,6 +446,7 @@ export function recordControls(
       pairs.push(links.pack(op[0], url));
     });
     value.value = "";
+    $("link-page").value = "";
   });
   submit("contact-form", () => {
     const data = new FormData($("contact-form"));

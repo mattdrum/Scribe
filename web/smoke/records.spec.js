@@ -102,14 +102,12 @@ test("calendar and contact exports preserve UTC, link ownership and imported rec
   expect(event).toContain("RRULE:FREQ=WEEKLY;INTERVAL=1");
   expect(event).toContain("SUMMARY:Field day\\, evening");
   expect(event).toContain("URL:https://www.qrz.com/db/K1ABC?ref=club#net");
-  const feed = page
-    .locator(".record-row")
-    .filter({
-      has: page.getByRole("link", {
-        name: "webcal://example.org/club.ics",
-        exact: true,
-      }),
-    });
+  const feed = page.locator(".record-row").filter({
+    has: page.getByRole("link", {
+      name: "webcal://example.org/club.ics",
+      exact: true,
+    }),
+  });
   const shortcut = page.waitForEvent("download");
   await feed.getByRole("button", { name: "Save link" }).click();
   expect(readFileSync(await (await shortcut).path(), "utf8")).toContain(
@@ -145,4 +143,101 @@ test("calendar and contact exports preserve UTC, link ownership and imported rec
   expect(log).toContain("<CALL:4>W1AW");
   expect(log).toContain("<FREQ:6>14.074");
   expect(log).toContain("<MODE:3>FT8");
+});
+
+test("parts, dealer, model, manual-page and reference links round-trip through a card", async ({
+  page,
+}) => {
+  await ready(page);
+  await page
+    .getByLabel("Template", { exact: true })
+    .selectOption({ label: "Business card" });
+  await page.getByText("Add a link", { exact: true }).click();
+  const select = page.getByLabel("Link service");
+  const examples = [
+    [
+      "Mouser part lookup",
+      "595-NE555P",
+      "",
+      "https://www.mouser.com/c/?q=595-NE555P",
+    ],
+    [
+      "Newark order code",
+      "17AH9212",
+      "",
+      "https://www.newark.com/w/search?st=17AH9212",
+    ],
+    ["McMaster-Carr", "91251A540", "", "https://www.mcmaster.com/91251A540"],
+    [
+      "Ham Radio Outlet (HRO)",
+      "71-002065",
+      "",
+      "https://www.hamradio.com/detail.cfm?pid=71-002065",
+    ],
+    ["Thingiverse", "763622", "", "https://www.thingiverse.com/thing:763622"],
+    [
+      "Texas Instruments datasheets",
+      "ne555.pdf?ref=A%2FB#zoom=150&page=2",
+      "12",
+      "https://www.ti.com/lit/ds/symlink/ne555.pdf?ref=A%2FB#page=12&zoom=150",
+    ],
+    [
+      "ManualsLib",
+      "1106166/Icom-Ic-7300.html?page=2&lang=en#manual",
+      "42",
+      "https://www.manualslib.com/manual/1106166/Icom-Ic-7300.html?page=42&lang=en#manual",
+    ],
+    [
+      "RadioReference trunked system",
+      "1",
+      "",
+      "https://www.radioreference.com/db/sid/1",
+    ],
+    [
+      "RadioReference Wiki",
+      "Trunking Basics#Types",
+      "",
+      "https://wiki.radioreference.com/index.php/Trunking_Basics#Types",
+    ],
+    ["Parks on the Air", "US-0001", "", "https://pota.app/#/park/US-0001"],
+  ];
+  for (const [label, value, pageNumber] of examples) {
+    await select.selectOption({ label });
+    await page.getByLabel("Link or handle").fill(value);
+    await page.getByLabel("Manual page (optional)").fill(pageNumber);
+    await page.getByRole("button", { name: "Add link", exact: true }).click();
+    await expect(page.locator("#record-status")).toBeEmpty();
+  }
+  await open(page, await download(page, "Save"));
+  const urls = examples.map(([, , , url]) => url);
+  expect(
+    await page
+      .locator("#record-list a")
+      .evaluateAll((as) => as.map((a) => a.getAttribute("href"))),
+  ).toEqual(urls);
+  const file = (await download(page, "Download contacts (.vcf)"))
+    .toString()
+    .replace(/\r\n /g, "");
+  for (const url of urls) expect(file).toContain("URL:" + url + "\r\n");
+  const report = await page.evaluate(async () => {
+    const { linkFields } = await import("./card-records.js");
+    const entries = await fetch("link-prefixes-v1.json").then((r) => r.json()),
+      links = linkFields(entries);
+    return {
+      lost: entries.filter(([id, , prefix]) => {
+        const url = prefix + "123";
+        const pair = links.pack("SCHED", url);
+        return (
+          pair[0] !== 2 * Math.min(id, 95) + 1 ||
+          links.read("SCHED", [pair])[0]?.url !== url
+        );
+      }),
+      invalid: links.read("VCARD", [
+        [193, "private"],
+        [191, "00:x"],
+        [191, "123456:x"],
+      ]),
+    };
+  });
+  expect(report).toEqual({ lost: [], invalid: [] });
 });

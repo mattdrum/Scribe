@@ -22,7 +22,13 @@ The station layouts measure the filled text in the stroke font before drawing it
 
 ### Links, contacts and calendar
 
-Open **Links, contacts and calendar** on a drawing or a locked template. Under **Add a link**, paste a URL, or choose a service and enter a handle, article title, product ID or callsign. **Attach link to** lets you choose the whole card, a contact or an event. Received links open on click, and **Save link** downloads an Internet shortcut. A calendar feed can be shared as a `webcal://` link.
+Open **Links, contacts and calendar** on a drawing or a locked template. Under **Add a link**, paste a URL, or choose a service and enter a handle, article title, product ID or callsign. **Attach link to** lets you choose the whole card, a contact or an event. Received links open on click, and **Save link** downloads an Internet shortcut. For hardware and model links, choose **Parts suppliers**, **Amateur-radio dealers**, or **3D printing and CAD** in the service menu. For example, choose **Ham Radio Outlet (HRO)** and enter `71-002065`, **McMaster-Carr** and enter `91251A540`, or **Thingiverse** and enter `763622`. For sites with descriptive product paths, paste the full link. The receiver restores its exact path, query and fragment.
+
+For a hardware reference, open **Manuals and datasheets** or paste a direct PDF URL. Enter **Manual page (optional)** to open a particular sheet. For example, choose **Texas Instruments datasheets**, enter `ne555.pdf` and page `12`. PDF numbers count from the first sheet, including the cover. For an Icom download listing, open the manual and use the PDF URL for a page link. ManualsLib links use the site’s page selector. For an HTML manual on another site, paste its own page or section link.
+
+Under **Radio references**, choose **RadioReference trunked system** or **RadioReference county** and enter its numeric ID. **RadioReference Wiki** accepts an article title. RepeaterBook, FCC ULS, POTA, SOTLAS, aprs.fi, ARRL, AMSAT and eHam are also available. Paste the full URL to keep query parameters, coordinates or a section anchor.
+
+A calendar feed can be shared as a `webcal://` link.
 
 A business card’s filled fields are available through **Download contacts (.vcf)**. On another drawing, use **Add a contact** first. Card-level links are included when there is one contact. For a calendar invitation, enter the event title, UTC start, duration and optional recurrence, then choose **Download calendar (.ics)**. Existing SCHED records also export to CSV, and QSO records to ADIF. Saving the .sbrd keeps the attached fields with the drawing.
 

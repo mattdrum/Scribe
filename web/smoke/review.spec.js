@@ -67,8 +67,8 @@ test("map label leader and collision layout agree across renderers", async ({ pa
     execFileSync(file("../scribe-wasm/target/release/dump_rgba"), ["--svg", input, output]);
     const svg = readFileSync(output, "utf8");
     for (let run = 0; run < 2; run++) expect(core.svg(bytes)).toBe(svg);
-    // Measured with the native renderer at the PR base, 90618e8.
-    if (!flags) expect(sha(svg)).toBe("eb776d511b95739079ec661335379fc97bd9b96bf8f12d891a8f169e1bd70fa1");
+    // Native SVG with placement disabled and the reference Hershey bearings.
+    if (!flags) expect(sha(svg)).toBe("639b8cd01a74954d365d54dfcea6a0e18a6ae8929acf9856e4d3f6882d618f4f");
     await load(page, "map-" + flags, bytes);
     const paths = page.locator("#picture svg > path");
     if (flags) {

@@ -21,6 +21,7 @@ import hashlib
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
+from .resources import RESOURCE_ROOT
 
 import brotli
 
@@ -32,7 +33,7 @@ from .format import R, W
 EXT_ID = 67
 CAP_TPLREF = 131072
 PACK_MAGIC = b"SBTP"
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = RESOURCE_ROOT
 PACK_DIR = ROOT / "spec" / "starter"
 MANIFEST_NAME = "starter-pack-v1.json"
 SBTP_NAME = "starter-pack-v1.sbtp"

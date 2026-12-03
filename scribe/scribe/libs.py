@@ -4,9 +4,9 @@ A stream may pin them with REQLIB; a receiver with a different hash shows a warn
 from __future__ import annotations
 import hashlib
 from functools import lru_cache
-from pathlib import Path
+from .resources import RESOURCE_ROOT
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = RESOURCE_ROOT / "scribe"
 
 # id: (name, version, symbol/content id range, description)
 REGISTRY = {

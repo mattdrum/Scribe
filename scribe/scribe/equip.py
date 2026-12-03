@@ -27,6 +27,7 @@ import math
 import re
 import struct
 from pathlib import Path
+from .resources import RESOURCE_ROOT
 
 from . import format as F
 
@@ -85,7 +86,7 @@ ATTR_ID = {v[0]: k for k, v in ATTRS.items()}
 CODE_ATTRS = {"rotator", "feedline", "antenna", "tower", "link"}   # values are full codes (index << 4 | cat)
 CUSTOM_ID = 31
 
-DATA_PATH = Path(__file__).resolve().parents[2] / "spec" / "equipment" / "equipment-dict-v1.json"
+DATA_PATH = RESOURCE_ROOT / "spec" / "equipment" / "equipment-dict-v1.json"
 
 
 def code(cat, index: int) -> int:

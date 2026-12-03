@@ -7,8 +7,9 @@ from __future__ import annotations
 
 import struct
 from pathlib import Path
+from .resources import RESOURCE_ROOT
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = RESOURCE_ROOT / "scribe"
 PATH = ROOT / "lib" / "ne_basemap.neb"
 
 _PACK = None

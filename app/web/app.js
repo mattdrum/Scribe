@@ -144,8 +144,8 @@ function fit() {
 
 async function openBytes(bytes, name, extra) {
   stopPlay();
-  current = { bytes, extra: extra || null, name, view: null };
-  current.view = viewOf(bytes, 0, 0, extra);
+  const view = viewOf(bytes, 0, 0, extra);
+  current = { bytes, extra: extra || null, name, view };
   show(current.view);
   editor.onOpened();
 }

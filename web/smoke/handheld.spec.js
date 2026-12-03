@@ -81,3 +81,30 @@ test("the web transmitter sends the current file to the receiver app microphone"
   await rx.locator("#save").click();
   expect(readFileSync(await (await saved).path())).toEqual(expected);
 });
+
+test("the installed receiver keeps the open drawing and restores the saved file header", async ({page}) => {
+  const card = readFileSync(new URL("../../app/web/examples/audio_jingle/audio_jingle.sbrd", import.meta.url));
+  expect(card.subarray(1, 5).toString()).toBe("SCRB");
+  await page.addInitScript(payload => {
+    let delivered = false;
+    window.__TAURI_INTERNALS__ = {invoke: async command => {
+      if (command.endsWith("|start_listen")) return "Listening.";
+      if (!command.endsWith("|poll")) return null;
+      const events = delivered ? [] : [{kind:"bulletin", call:"TEST/P", msgId:1, frames:"1/1", b64:payload}];
+      delivered = true;
+      return {listening:true, events};
+    }};
+  }, card.subarray(8).toString("base64"));
+  await page.goto("http://127.0.0.1:4187/");
+  await expect(page.locator("#ex-grid button").first()).toBeAttached();
+  await page.locator("#fm-call").fill("TEST");
+  await page.locator("#fm-listen").click();
+  const open = page.getByRole("button", {name:"Open received bulletin"});
+  await expect(open).toBeVisible();
+  await expect(page.locator("#viewport svg")).toHaveCount(0);
+  await open.click();
+  await expect(page.locator("#viewport svg")).toBeVisible();
+  const saved = page.waitForEvent("download");
+  await page.locator("#save").click();
+  expect(readFileSync(await (await saved).path())).toEqual(card);
+});

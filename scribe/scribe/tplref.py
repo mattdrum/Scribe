@@ -25,6 +25,7 @@ from pathlib import Path
 import brotli
 
 from . import format as F
+from . import hershey
 from . import slots as SL
 from . import themes as TH
 from .format import R, W
@@ -122,6 +123,27 @@ def _apply_overrides(ops, overrides):
     return out
 
 
+def _fit_fields(ops, widths, values):
+    """Adjust the TSIZE preceding each FIELD with a declared line width."""
+    size_op, font = None, 0
+    for i, op in enumerate(ops):
+        if op[0] == "FONT":
+            font = op[1]
+        elif op[0] == "TSIZE":
+            size_op = i
+        elif op[0] == "FIELD" and size_op is not None:
+            index = op[2]
+            text = values[index]
+            drafted = "°±⌀Ωλ"
+            normal = "".join(ch for ch in text if ch not in drafted)
+            advance = sum(10 * g.char_width for g in hershey.font(font).glyphs_for_text(normal))
+            advance += 147 * (len(text) - len(normal))
+            if advance:
+                size = max(1, min(ops[size_op][1], widths[index] * 210 // advance))
+                ops[size_op] = ("TSIZE", size)
+            size_op = None
+
+
 class Pack:
     """A starter pack: the manifest (templates, themes, slot registry) and the compiled T chunks."""
 
@@ -143,6 +165,8 @@ class Pack:
         t = F.Chunk("T", ops=_apply_overrides(t0.ops, ref.overrides), tid=t0.tid, w=t0.w, h=t0.h, bg=t0.bg)
         flat = SL.flat(ref.slots)
         values = [SL.expand_field(f, flat) for f in tm["fields"]]
+        if tm.get("field_widths"):
+            _fit_fields(t.ops, tm["field_widths"], values)
         return t, F.Chunk("F", tid=t.tid, tcrc=F.template_crc(t), values=values)
 
 

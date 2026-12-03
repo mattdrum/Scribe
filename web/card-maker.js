@@ -147,6 +147,7 @@ export function cardMaker(api, library, { show, unlock, pin, blank }) {
       const schema = palette.slots.find((s) => s.name === name);
       if (!schema) continue;
       const input = element(schema.type === "qsos" ? "textarea" : "input");
+      if (layout.inputs) input.maxLength = 80;
       const caption = layout.inputs?.[i]?.[0] || schema.label;
       const example = layout.inputs?.[i]?.[1] || schema.example;
       if (!restored && layout.inputs) spec.slots[name] = example;

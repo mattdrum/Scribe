@@ -442,3 +442,22 @@ def test_pack_is_dictionary_7_in_the_dictionary_manifest():
     comp = v["companions"][0]
     b = (ROOT / comp["path"]).read_bytes()
     assert comp["path"].endswith(".sbtp") and hashlib.sha256(b).hexdigest() == comp["sha256"] == T.manifest()["sbtp"]["sha256"]
+
+
+def test_station_card_sizes_frequency_text_to_its_column():
+    card = decode((ROOT / "samples/editor/cq.sbrd").read_bytes())
+    ref = TR.find(card)[0]
+    pack = TR.get_pack(2)
+    for text in ["14.230 MHz  /  SSTV", "144.500 MHz simplex / Martin M1 slow-scan television", "W" * 80]:
+        ref.slots["qth"] = text
+        template, fill = pack.expand(ref)
+        size, font = 0, 0
+        for op in template.ops:
+            if op[0] == "FONT":
+                font = op[1]
+            if op[0] == "TSIZE":
+                size = op[1]
+            if op[0] == "FIELD" and op[2] == 2:
+                break
+        assert fill.values[2] == text
+        assert 0 < BL.text_width(font, text, size) <= 338

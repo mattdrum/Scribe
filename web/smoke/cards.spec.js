@@ -562,3 +562,27 @@ test("personalize a locked QSO layout, save additions, then unlock the same artw
   expect(await preview.innerHTML()).toEqual(before);
   await expect(page.locator("#tree")).toContainText("W1AW");
 });
+
+test("CQ frequency and grid keep a gutter at desktop and phone widths", async ({page}, info) => {
+  await page.goto("./");
+  await expect(page.locator("#bytes")).toContainText("bytes");
+  await page.locator('#samples [data-id="cq-example"]').click();
+  const field = page.getByLabel("Frequency and mode", {exact:true});
+  const grid = page.getByLabel("Grid square", {exact:true});
+  await expect(grid).toHaveValue("FN31");
+  for (const viewport of [{width:1280,height:850},{width:393,height:852}]) {
+    await page.setViewportSize(viewport);
+    for (const text of ["14.230 MHz  /  SSTV", "144.500 MHz simplex / Martin M1 slow-scan television", "W".repeat(80)]) {
+      await field.fill(text);
+      const bounds = await page.locator("#picture svg path").evaluateAll(paths =>
+        paths.map(p=>p.getBBox()).filter(b=>b.y>250 && b.y<281 && b.height>0)
+          .sort((a,b)=>a.x-b.x).map(b=>({left:b.x,right:b.x+b.width})));
+      expect(bounds).toHaveLength(2);
+      expect(bounds[1].left-bounds[0].right).toBeGreaterThanOrEqual(20);
+      expect(bounds[1].right).toBeLessThan(640);
+    }
+  }
+  await field.fill("14.230 MHz  /  SSTV");
+  await page.setViewportSize({width:1280,height:850});
+  await page.locator("#picture svg.recv").screenshot({path:info.outputPath("cq-spacing.png")});
+});

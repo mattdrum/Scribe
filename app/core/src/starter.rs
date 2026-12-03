@@ -121,6 +121,7 @@ struct Pack {
 struct Template {
     default_theme: u64,
     fields: Vec<String>,
+    field_widths: Vec<u64>,
 }
 
 fn manifest() -> &'static Value {
@@ -188,7 +189,8 @@ fn pack_from_parts(mf: &Value, compiled: HashMap<(u64,u64),Value>) -> Pack {
     for t in mf["templates"].as_array().unwrap() {
         let id = t["id"].as_u64().unwrap();
         let fields = t["fields"].as_array().unwrap().iter().map(|f| f.as_str().unwrap_or("").to_string()).collect();
-        templates.insert(id, Template { default_theme: t["default_theme"].as_u64().unwrap_or(1), fields });
+        let field_widths = t["field_widths"].as_array().into_iter().flatten().filter_map(Value::as_u64).collect();
+        templates.insert(id, Template { default_theme: t["default_theme"].as_u64().unwrap_or(1), fields, field_widths });
     }
     Pack { compiled, templates }
 }
@@ -431,6 +433,42 @@ fn apply_overrides(t: &Value, overrides: &[(usize, u8, u8, u8)]) -> Value {
     t
 }
 
+// Station cards reserve a line for each field. Fit its ordinary TSIZE instruction
+// using the receiver font's advances before computing the filled template CRC.
+fn filled_template(compiled: &Value, tm: &Template, r: &TplRef) -> (Value, Vec<String>) {
+    let mut t = apply_overrides(compiled, &r.overrides);
+    let flat = flat_slots(&r.slots);
+    let values: Vec<_> = tm.fields.iter().map(|f| expand_field(f, &flat)).collect();
+    if !tm.field_widths.is_empty() {
+        let ops = t["ops"].as_array_mut().unwrap();
+        let mut font = 0;
+        let mut size_op = None;
+        for i in 0..ops.len() {
+            match ops[i][0].as_str() {
+                Some("FONT") => font = ops[i][1].as_u64().unwrap_or(0) as usize,
+                Some("TSIZE") => size_op = Some(i),
+                Some("FIELD") => {
+                    let field = ops[i][2].as_u64().unwrap_or(0) as usize;
+                    if let (Some(si), Some(width), Some(text)) = (size_op.take(), tm.field_widths.get(field), values.get(field)) {
+                        let glyphs = &crate::hershey::font(font).glyphs;
+                        // Tenths of a Hershey unit keep both reference implementations exact.
+                        let advance: u64 = text.chars().map(|c| match c {
+                            '°' | '±' | '⌀' | 'Ω' | 'λ' => 147,
+                            _ => glyphs.get(c as usize).and_then(Option::as_ref).map_or(0, |g| 10 * g.width as u64),
+                        }).sum();
+                        if advance > 0 {
+                            let max_size = ops[si][1].as_u64().unwrap_or(1);
+                            ops[si][1] = json!((width * 210 / advance).clamp(1, max_size));
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    (t, values)
+}
+
 fn fallback_chunk(r: &TplRef) -> (Value, String) {
     let mut lines = Vec::new();
     for s in SLOTS {
@@ -498,9 +536,7 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
             out.push(d);
             continue;
         };
-        let t = apply_overrides(compiled, &r.overrides);
-        let flat = flat_slots(&r.slots);
-        let values: Vec<Value> = tm.fields.iter().map(|f| Value::String(expand_field(f, &flat))).collect();
+        let (t, values) = filled_template(compiled, tm, &r);
         let tid = t["tid"].clone();
         let payload = encode_t_payload(&t);
         let tcrc = crc16(&payload);
@@ -559,12 +595,11 @@ pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
         });
         return crate::encode::encode_doc(&doc);
     }
-    let overrides = overrides_of(spec);
-    let t = apply_overrides(compiled, &overrides);
     let payload = encode_ref(spec, template, theme)?;
-    let flat = flat_slots(&decode_ref(&payload).map_err(|e| e.to_string())?.slots);
+    let r = decode_ref(&payload).map_err(|e| e.to_string())?;
+    let (t, values) = filled_template(compiled, tm, &r);
     let field = |index: &Value| -> String {
-        index.as_u64().and_then(|id| tm.fields.get(id as usize)).map(|f| expand_field(f, &flat)).unwrap_or_default()
+        index.as_u64().and_then(|id| values.get(id as usize)).cloned().unwrap_or_default()
     };
     let mut header = Vec::new();
     let mut ops = Vec::new();

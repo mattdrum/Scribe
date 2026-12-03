@@ -44,15 +44,12 @@ for (const [i, item] of templates.entries()) {
     fields: role.map((k) => "{" + k + "}"),
     slots: role,
     inputs: item.fields,
+    // Available line widths in canvas units, including a gutter before the next column.
+    field_widths: item.motif ? [366, 366, 338, 212, 570] : [544, 544, 544, 544, 544],
     default_theme: 1,
   });
   for (const theme of themes) {
-    // Allocate space for typical callsigns and complete contact lines in the fixed layout.
-    const lengths = item.motif ? [10, 26, 23, 18, 29] : [18, 30, 32, 36, 32];
-    const d = templateDoc(
-      item,
-      role.map((_, i) => ("FIELD" + i).padEnd(lengths[i], "_")),
-    );
+    const d = templateDoc(item, role.map((_, i) => "FIELD" + i));
     const h = d.chunks[0],
       header = [],
       [from, to] = theme.colors || item.sky || ["#145653", "#1b2d3a"];

@@ -23,8 +23,8 @@ jobs:
       - name: Python dependencies
         run: |
           python -m pip install --upgrade pip
-          grep -vi '^pycairo' scribe/requirements.txt | python -m pip install -r /dev/stdin
-          python -m pip install pycairo
+          grep -vi '^pycairo' scribe/requirements.txt | python -m pip install -c scribe/constraints-alpha.txt -r /dev/stdin
+          python -m pip install -c scribe/constraints-alpha.txt pycairo
       - name: appendix tables match the code
         run: python tools/emit_appendices.py --check
       - name: test vectors match the encoder

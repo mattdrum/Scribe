@@ -294,6 +294,24 @@ pub fn render_full(bytes: &[u8]) -> Result<Frame, JsValue> {
     render(bytes)
 }
 
+/// What a receiver draws from the encoded file at `t_sec` seconds.
+/// Credits are listed, not painted. The SVG is the same one the desktop viewer shows.
+#[wasm_bindgen]
+pub fn receiver(bytes: &[u8], t_sec: f64) -> String {
+    let view = render_with_opts(bytes, &[], t_sec, 0, RenderOpts::default());
+    json!({
+        "svg": view.svg,
+        "width": view.width,
+        "height": view.height,
+        "notices": view.notices,
+        "audio": view.audio,
+        "timeline": view.timeline,
+        "pages": view.pages,
+        "credits": view.credits,
+    })
+    .to_string()
+}
+
 #[wasm_bindgen]
 pub fn svg(bytes: &[u8]) -> String {
     render_svg(bytes)

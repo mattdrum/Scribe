@@ -1,6 +1,6 @@
 # SCRIBE alpha preview
 
-Static viewer and editor. No server. The Rust core in `app/core` is compiled to WebAssembly by `scribe-wasm/`, with the 3.8 MB Natural Earth pack left out of the binary. The viewer fetches that pack only when a file uses basemap 2.
+One page is the viewer and the editor. No server. The Rust core in `app/core` is compiled to WebAssembly by `scribe-wasm/`, with the 3.8 MB Natural Earth pack left out of the binary. The viewer fetches that pack only when a file uses basemap 2.
 
 ```
 rustup target add wasm32-unknown-unknown

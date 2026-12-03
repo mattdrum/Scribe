@@ -74,7 +74,7 @@ impl Scene {
     }
 
     pub fn lathe(&mut self, id: u64, prof: &[(f64, f64)], seg: usize, flags: u64, paint: u64) {
-        let seg = seg.max(3);
+        let seg = seg.clamp(3, 720);
         let ring = |r: f64, y: f64| -> Vec<V3> {
             (0..seg).map(|k| (r * (TAU * k as f64 / seg as f64).cos(), y, r * (TAU * k as f64 / seg as f64).sin())).collect()
         };
@@ -196,7 +196,8 @@ impl Scene {
                 false => out.push((false, scr, p.2, p.3, z)),
             }
         }
-        out.sort_by(|a, b| b.4.partial_cmp(&a.4).unwrap_or(std::cmp::Ordering::Equal));
+        let key = |x: f64| if x.is_nan() { f64::NEG_INFINITY } else { x };
+        out.sort_by(|a, b| key(b.4).partial_cmp(&key(a.4)).unwrap_or(std::cmp::Ordering::Equal));
         out
     }
 
@@ -205,6 +206,7 @@ impl Scene {
         if depth > 16 {
             return out;
         }
+        const MAX_PRIMS: usize = 200_000;
         if let Some(mesh) = self.meshes.get(&gid) {
             for p in mesh {
                 match p {
@@ -219,6 +221,9 @@ impl Scene {
         }
         if let Some(ch) = self.groups.get(&gid) {
             for (child, rot, pos, sc, paint, aobj) in ch {
+                if out.len() > MAX_PRIMS {
+                    break;
+                }
                 let mut r = *rot;
                 if *aobj != 0 {
                     let ex = anim(*aobj);

@@ -1,0 +1,17 @@
+{
+ "description": "the file magic is damaged (a 7-bit transfer would do this)",
+ "expect": {
+  "strict": {
+   "outcome": "damaged"
+  },
+  "best_effort": {
+   "outcome": "damaged"
+  }
+ },
+ "strict": {
+  "outcome": "damaged"
+ },
+ "best_effort": {
+  "outcome": "damaged"
+ }
+}

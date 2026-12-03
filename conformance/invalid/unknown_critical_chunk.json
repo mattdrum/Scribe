@@ -1,0 +1,23 @@
+{
+ "description": "an unknown upper-case (must-understand) chunk type",
+ "expect": {
+  "strict": {
+   "outcome": "reject"
+  },
+  "best_effort": {
+   "outcome": "ok"
+  }
+ },
+ "strict": {
+  "outcome": "reject"
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 1,
+  "chunk_types": "HDQ",
+  "undecodable": 0,
+  "notices": false
+ }
+}

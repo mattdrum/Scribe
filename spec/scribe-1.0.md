@@ -341,7 +341,7 @@ are in the training text. On the canonical ICS-213 message the field values shri
 
 Extension ids (`XOP`/`XOPM`/`X`/`x`) come from one registry: 1-63 reserved for the core
 editors, 64-4095 assigned on request (a public list, like the APRS tocall list),
-≥4096 private (use your callsign in the payload). Record kv keys and library ids use the same
+≥4096 local, experimental or third party (use your callsign in the payload; the split is in §24 and `spec/registry.md`). Record kv keys and library ids use the same
 "core / registered / private" split.
 
 ## 4. Default state and coordinate model
@@ -1306,7 +1306,7 @@ SCRIBE is a drawing program that arrives from a radio, a QR symbol, or a file. A
 
 **Signatures.** `SIG` is Ed25519 (algorithm 1) over every stream byte before the chunk that holds the signature. `HASH` is SHA-256 (algorithm 1) over the same prefix when the scope is 0. The key field is either the 32-byte public key or an 8-byte key id, the first 8 bytes of SHA-256 of the raw public key. A signature does not encrypt and does not hide the picture. A verifier MUST treat an unknown key as "not verified", not as success. The gallery's signed sample uses the public demo key whose private half is `00 01 … 1f`. That key signs the sample. It signs nothing else.
 
-**Compression.** zstd expands. The reference decoder does not impose an output cap. A receiver SHOULD refuse to expand one chunk beyond 1 MiB or 64 times the compressed payload, whichever is smaller, skip that chunk, and record a notice. This cap is not yet enforced by the reference decoder (TBD).
+**Compression.** zstd expands. A receiver MUST refuse to expand one chunk beyond 1 MiB or 64 times the compressed payload, whichever is smaller (with a 64 KiB floor so a tiny, well-compressed chunk still opens), skip that chunk, list it as undecodable and record a notice. Both reference decoders enforce this, so a whole stream cannot expand past 64 times its own size. A receiver MUST read no more than 16 384 chunks from one stream and ignore the rest with a notice, and MUST NOT size an allocation from a count it has read from the stream before the data for it has arrived. The vectors in `conformance/` (`zstd_bomb_64mib`, `too_many_chunks`, `oversize_count_in_payload`) test these. Rationale: `docs/adr/0009-decoder-resource-limits.md`.
 
 **Text.** The STX1 decoder refuses an output longer than 100 000 symbols. Strings that are not in its alphabet are raw UTF-8. Table cells are raw UTF-8 with the length in the high bits of the cell header, not STX1.
 
@@ -1349,6 +1349,7 @@ The registry is this repository until a separate registry exists. Allocations th
 - Extension ids, library ids, and record-key indexes use the same split: 0–47 or 1–63 are for the core, the middle band is assigned, and the high band is private.
 - Opcode bytes `0xE0`–`0xEF` stay reserved. Private experiments use `0xF0`–`0xFF`, which every decoder skips.
 - Symbol ids 640–4095 and library ids not listed in Appendix B are assigned, not taken.
+- **Reserved namespaces.** Extension ids 4096–16383 and dictionary ids ≥ 1024 are local/experimental (no assignment); extension ids 16384–65535 and dictionary ids 64–1023 are for third parties and are assigned by a registry row; extension ids ≥ 65536 are reserved. The table is in `spec/registry.md`. **Receipt over the air never confers canonical authority:** a message may name an id, dictionary, version or pack, but it never defines one for the receiver; canonical meaning comes only from this specification, the registry, bundled data, or a verified dictionary update (§32.3).
 - An assignment is a change to `spec/registry.md` that names the id, the owner (a callsign or a project), the semantics, and a test vector. Private ids (extension ≥ 4096, symbol ≥ 4096, record key index ≥ 96) need no assignment. A private payload SHOULD carry the owner's callsign so two experiments do not collide in silence.
 
 ## 25. Media type

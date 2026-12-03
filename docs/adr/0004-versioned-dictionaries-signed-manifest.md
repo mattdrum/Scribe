@@ -1,0 +1,21 @@
+# 0004. Immutable versioned dictionaries, signed manifest
+
+**Status:** accepted. **Spec:** §29-§32 (§32.1 registry, §32.3 manifest and updates).
+
+**Context.** Codes for equipment, terms, places, forms, weather and phrases save bytes only if both
+ends hold the same table. Tables must grow, but a message sent last year must still decode next year,
+and a receiver must work with no network at all.
+
+**Decision.** Each dictionary is independent and **append-only**: a published version is never
+changed or deleted, and a new version only adds codes. A payload may name the versions it used;
+without a list, version 1 is assumed. `spec/dictionaries/manifest.json` lists every file and every
+version with size, SHA-256 and URL. An optional detached Ed25519 signature `manifest.json.sig`
+covers the exact manifest bytes; a receiver configured with trusted keys rejects a manifest that does
+not verify and keeps its cache. A receiver fetches conditionally (ETag), checks size and hash, keeps
+all versions side by side, prefers the newest, and falls back to the bundled copy. Updating never
+blocks decoding. Codes newer than the installed dictionary draw as placeholders with an *Upgrade
+recommended* notice.
+
+**Consequences.** Storage grows by one file per version, which is small. No private key lives in the
+repository. A message cannot carry a dictionary into a receiver (ADR 0008). Expansion of dictionary
+content is frozen until after the alpha; the framework is not.

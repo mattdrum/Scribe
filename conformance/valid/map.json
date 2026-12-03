@@ -1,0 +1,23 @@
+{
+ "source": "scribe/samples/map.sbrd",
+ "description": "valid: map.sbrd",
+ "strict": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 1,
+  "chunk_types": "HDDD",
+  "undecodable": 0,
+  "notices": false
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 1,
+  "chunk_types": "HDDD",
+  "undecodable": 0,
+  "notices": false
+ },
+ "png": "map.png"
+}

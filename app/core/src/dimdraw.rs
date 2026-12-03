@@ -194,7 +194,7 @@ fn mark(it: &mut Interp, ch: char, x: f64, y: f64, size: f64) {
 fn linear(it: &mut Interp, setup: &Setup, a: (f64, f64, f64), b: (f64, f64, f64), off: Option<&Off>, label: &str) {
     let vec = match off {
         None => (0.0, 0.0, 0.0),
-        Some(Off::Axis(ax, d)) => mul(AXES[*ax as usize], *d as f64),
+        Some(Off::Axis(ax, d)) => mul(axis_vec(*ax), *d as f64),
         Some(Off::Vec(x, y, z)) => (*x as f64, *y as f64, *z as f64),
     };
     let (a2, b2) = (add(a, vec), add(b, vec));
@@ -236,11 +236,16 @@ fn linear(it: &mut Interp, setup: &Setup, a: (f64, f64, f64), b: (f64, f64, f64)
     text(it, label, mx + up.0 * g, my + up.1 * g, ts, 1);
 }
 
+/// An axis code outside 0..=2 (damaged stream) reads as the x axis rather than panicking.
+fn axis_vec(a: u8) -> (f64, f64, f64) {
+    if a < 3 { AXES[a as usize] } else { AXES[0] }
+}
+
 fn chain(it: &mut Interp, setup: &Setup, axis: u8, base: (i64, i64, i64), oaxis: u8, d: i64, gaps: &[i64], overall: bool, opts: Option<&Opts>) {
     let mut pts = vec![p3(base)];
     for g in gaps {
         let last = *pts.last().unwrap();
-        pts.push(add(last, mul(AXES[axis as usize], *g as f64)));
+        pts.push(add(last, mul(axis_vec(axis), *g as f64)));
     }
     let off = Off::Axis(oaxis, d);
     for w in pts.windows(2) {
@@ -259,9 +264,9 @@ fn sub_f(a: (f64, f64, f64), b: (f64, f64, f64)) -> (f64, f64, f64) {
 }
 
 fn radial(it: &mut Interp, setup: &Setup, diam: bool, axis: u8, c: (i64, i64, i64), r: u64, ang: u8, opts: Option<&Opts>) {
-    let plane = [(1usize, 2usize), (2, 0), (0, 1)][axis as usize];
+    let plane = [(1usize, 2usize), (2, 0), (0, 1)][(axis % 3) as usize];
     let th = ang as f64 / 256.0 * std::f64::consts::TAU;
-    let dirv = add(mul(AXES[plane.0], th.cos()), mul(AXES[plane.1], th.sin()));
+    let dirv = add(mul(AXES[plane.0 % 3], th.cos()), mul(AXES[plane.1 % 3], th.sin()));
     let c = p3(c);
     let p1 = add(c, mul(dirv, r as f64));
     let p2 = add(c, mul(dirv, -(r as f64)));

@@ -1,0 +1,22 @@
+{
+ "source": "scribe/samples/p2/orbit.sbrd",
+ "description": "valid: p2/orbit.sbrd",
+ "strict": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 97,
+  "chunk_types": "HDr",
+  "undecodable": 0,
+  "notices": false
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 97,
+  "chunk_types": "HDr",
+  "undecodable": 0,
+  "notices": false
+ }
+}

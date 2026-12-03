@@ -78,9 +78,38 @@ Class by position (SPEC §3.1.1): bits 0–13 as in this table; **bits 14–29 (
 | 0xE0–0xEF | reserved |
 | 0xF0–0xFF | private |
 
+## Reserved namespaces (doc-only reservation)
+
+No decoder behaviour depends on these ranges; they say who may use an id without asking, so that
+experiments and outside projects do not collide with each other or with the core. Rationale: ADR 0008.
+
+| space | range | class | how to get one |
+|---|---|---|---|
+| ext id | 1-63 | core editors | specification change |
+| ext id | 64-4095 | assigned | add a row to the table below (owner, semantics, test vector) |
+| ext id | **4096-16383** | **local / experimental** | none. One station, club or event; payload SHOULD carry the owner's callsign; MUST NOT be sent to receivers that were not told about it |
+| ext id | **16384-65535** | **third party** | add a row naming the project, a contact and a link to its payload description. Semantics are the project's; the registry only prevents collisions |
+| ext id | 65536 and up | reserved | not usable until a later version assigns a class |
+| dictionary id | 0-7 assigned, 8-63 reserved | core | specification change |
+| dictionary id | **64-1023** | **third party** | add a row to "Dictionary ids" below with the project, file and manifest URL |
+| dictionary id | **1024 and up** | **local / experimental** | none. File-local or operator-local; never listed in the official manifest |
+
+Capability bits are not reserved for third parties. A third-party extension is an `x` chunk or `XOP`
+that every decoder already skips by length (SPEC §3.1.1); it does not need a bit.
+
+**The rule: receipt over the air never confers canonical authority.** An extension id, dictionary id,
+dictionary version, library, template pack, manifest or originator that appears in a message or file
+is a *claim* the receiver may use to look something up. It never *defines* anything for the receiver.
+A receiver MUST NOT add an id to its registry, install a dictionary or pack, replace a cached
+version, or treat a name as canonical because a message says so. Canonical content comes from the
+specification, the bundled data, or an update that passes the manifest checks of SPEC §32.3 (HTTPS,
+size and SHA-256, and the signature when the receiver has a trusted key). Data a message carries
+itself (an inline user table, a private payload) is scoped to that message. A valid signature proves
+who signed the bytes, not that their content is canonical.
+
 ## Extension ids
 
-1–63 reserved for the core editors. 64 is assigned (below). 65–4095 are assigned by adding a row to the table below. ≥4096 private.
+1–63 reserved for the core editors. 64 is assigned (below). 65–4095 are assigned by adding a row to the table below. 4096 and up follow the reserved namespaces above.
 
 | id | name | class | owner | semantics |
 |---:|---|---|---|---|

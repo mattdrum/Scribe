@@ -21,8 +21,48 @@ pub struct GPart {
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct St(i64, i64, u8, bool);
 
+/// Largest routing area (grid cells) and per-search work the router accepts. A mutated or
+/// hostile stream can place parts millions of units apart; routing that would hang the
+/// viewer, so such a schematic is drawn without autorouted wires instead.
+const MAX_SPAN: f64 = 600.0;
+const MAX_AREA: f64 = 120_000.0;
+/// Search steps for the whole schematic, shared by every net.
+const MAX_POPS: u64 = 4_000_000;
+
+fn routable(parts: &[GPart]) -> bool {
+    let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+    for p in parts {
+        let (a0, b0, a1, b1) = p.bbox;
+        for (x, y) in [(a0, b0), (a1, b1)] {
+            if !x.is_finite() || !y.is_finite() {
+                return false;
+            }
+            x0 = x0.min(x);
+            x1 = x1.max(x);
+            y0 = y0.min(y);
+            y1 = y1.max(y);
+        }
+        for pin in &p.pins {
+            let (x, y) = (pin.at.0 as f64, pin.at.1 as f64);
+            x0 = x0.min(x);
+            x1 = x1.max(x);
+            y0 = y0.min(y);
+            y1 = y1.max(y);
+        }
+    }
+    if parts.is_empty() {
+        return true;
+    }
+    let (w, h) = (x1 - x0 + 8.0, y1 - y0 + 8.0);
+    w <= MAX_SPAN && h <= MAX_SPAN && w * h <= MAX_AREA
+}
+
 pub fn route(parts: &[GPart], nets: &[Vec<(usize, usize)>]) -> Vec<Vec<(i64, i64)>> {
+    if !routable(parts) {
+        return vec![];
+    }
     let mut g = Grid::new(parts);
+    let mut budget = MAX_POPS;
     let mut order: Vec<usize> = (0..nets.len()).collect();
     order.sort_by_key(|&k| {
         let pins = &nets[k];
@@ -37,7 +77,7 @@ pub fn route(parts: &[GPart], nets: &[Vec<(usize, usize)>]) -> Vec<Vec<(i64, i64
     let mut wires = Vec::new();
     for k in order {
         for cluster in clusters(parts, &nets[k]) {
-            wires.extend(route_tree(parts, &mut g, k, &cluster));
+            wires.extend(route_tree(parts, &mut g, &mut budget, k, &cluster));
         }
     }
     wires
@@ -61,7 +101,7 @@ fn clusters(parts: &[GPart], pins: &[(usize, usize)]) -> Vec<Vec<(usize, usize)>
     rails.into_iter().filter_map(|r| cl.remove(&r).filter(|c| c.len() > 1)).collect()
 }
 
-fn route_tree(parts: &[GPart], g: &mut Grid, net: usize, pins: &[(usize, usize)]) -> Vec<Vec<(i64, i64)>> {
+fn route_tree(parts: &[GPart], g: &mut Grid, budget: &mut u64, net: usize, pins: &[(usize, usize)]) -> Vec<Vec<(i64, i64)>> {
     let mut pts: HashMap<(i64, i64), (usize, usize)> = HashMap::new();
     let mut order = Vec::new();
     for &(i, j) in pins {
@@ -96,7 +136,7 @@ fn route_tree(parts: &[GPart], g: &mut Grid, net: usize, pins: &[(usize, usize)]
             sources.entry(*p).or_insert(None);
         }
         let tdir = (pdir(nxt) + 2) % 4;
-        let path = astar(g, net, &sources, nxt, tdir).unwrap_or_else(|| {
+        let path = astar(g, budget, net, &sources, nxt, tdir).unwrap_or_else(|| {
             let a = *tset.iter().min_by_key(|t| (nxt.0 - t.0).abs() + (nxt.1 - t.1).abs()).unwrap();
             vec![a, (nxt.0, a.1), nxt]
         });
@@ -256,7 +296,7 @@ impl Ord for Item {
     }
 }
 
-fn astar(g: &Grid, net: usize, sources: &HashMap<(i64, i64), Option<usize>>, target: (i64, i64), tdir: usize) -> Option<Vec<(i64, i64)>> {
+fn astar(g: &Grid, budget: &mut u64, net: usize, sources: &HashMap<(i64, i64), Option<usize>>, target: (i64, i64), tdir: usize) -> Option<Vec<(i64, i64)>> {
     let (x0, y0, x1, y1) = g.bounds;
     let net = net as i64;
     let mut pq = BinaryHeap::new();
@@ -280,6 +320,10 @@ fn astar(g: &Grid, net: usize, sources: &HashMap<(i64, i64), Option<usize>>, tar
         }
     }
     while let Some(Item { c, pt, di, fresh, .. }) = pq.pop() {
+        if *budget == 0 {
+            return None;
+        }
+        *budget -= 1;
         let st = St(pt.0, pt.1, di, fresh);
         if best.get(&st).copied().unwrap_or(i64::MAX) < c {
             continue;

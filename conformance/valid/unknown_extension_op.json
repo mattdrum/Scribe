@@ -1,0 +1,16 @@
+{
+ "source": "scribe/samples/p2/ext_demo.sbrd",
+ "description": "valid: p2/ext_demo.sbrd",
+ "strict": {
+  "outcome": "reject"
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 2049,
+  "chunk_types": "HDQ",
+  "undecodable": 0,
+  "notices": false
+ }
+}

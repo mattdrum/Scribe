@@ -1,0 +1,23 @@
+{
+ "source": "scribe/samples/p2/tree3d.sbrd",
+ "description": "valid: p2/tree3d.sbrd",
+ "strict": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 29,
+  "chunk_types": "HDAu",
+  "undecodable": 0,
+  "notices": false
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 29,
+  "chunk_types": "HDAu",
+  "undecodable": 0,
+  "notices": false
+ },
+ "png": "tree3d_anim.png"
+}

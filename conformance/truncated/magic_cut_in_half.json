@@ -1,0 +1,9 @@
+{
+ "description": "the 8-byte magic cut after 4 bytes",
+ "strict": {
+  "outcome": "damaged"
+ },
+ "best_effort": {
+  "outcome": "damaged"
+ }
+}

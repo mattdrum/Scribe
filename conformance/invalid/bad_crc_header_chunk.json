@@ -1,0 +1,31 @@
+{
+ "description": "one payload byte of the H chunk changed: that chunk is skipped, the D chunk still decodes",
+ "expect": {
+  "strict": {
+   "outcome": "ok",
+   "chunk_types": "D"
+  },
+  "best_effort": {
+   "outcome": "ok",
+   "chunk_types": "D"
+  }
+ },
+ "strict": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 1,
+  "chunk_types": "D",
+  "undecodable": 0,
+  "notices": false
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 1,
+  "chunk_types": "D",
+  "undecodable": 0,
+  "notices": false
+ }
+}

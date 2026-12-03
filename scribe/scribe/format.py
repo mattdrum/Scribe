@@ -962,10 +962,23 @@ def _zstd_comp(data: bytes, dict_bytes=None, level=19) -> bytes:
                                write_content_size=False, write_dict_id=False).compress(data)
 
 
+# SPEC 21: a stream is read up to this many chunks. The inflate cap above already bounds the total a
+# stream can expand to (64 x its own size), so there is no separate byte budget.
+MAX_CHUNKS = 16384
+
+
 def _zstd_decomp(data: bytes, dict_bytes=None) -> bytes:
     import zstandard as zstd
     d = zstd.ZstdCompressionDict(dict_bytes) if dict_bytes else None
-    return zstd.ZstdDecompressor(dict_data=d).decompressobj().decompress(data)
+    # SPEC 21: a chunk may not expand past 1 MiB or 64 times its compressed size, whichever is
+    # smaller (64 KiB floor so a tiny, well-compressed chunk still opens). Reading one byte past
+    # the cap tells "too big" from "exactly the cap" without ever holding the bomb in memory.
+    cap = min(max(64 * len(data), 64 * 1024), 1 << 20)
+    import io
+    out = zstd.ZstdDecompressor(dict_data=d).stream_reader(io.BytesIO(data)).read(cap + 1)
+    if len(out) > cap:
+        raise ValueError(f"it expands past the {cap // 1024} KiB limit for a chunk")
+    return out
 
 
 def standard_dicts() -> dict:
@@ -1228,7 +1241,12 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
     warn = list(doc.warnings)
     undec = []
     skipped_ops = []
+    seen = 0
     while r.more():
+        seen += 1
+        if seen > MAX_CHUNKS:
+            warn.append(f"The stream has more than {MAX_CHUNKS} chunks; the rest is ignored.")
+            break
         start = r.p
         try:
             typ_b = r.u8()

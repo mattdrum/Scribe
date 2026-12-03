@@ -55,7 +55,7 @@ impl<'a> R<'a> {
         Ok(unzz(self.u()?))
     }
     pub fn raw(&mut self, n: usize) -> Result<&'a [u8], ReadError> {
-        if self.p + n > self.end {
+        if n > self.end.saturating_sub(self.p) {
             return Err(ReadError("short read".into()));
         }
         let d = &self.b[self.p..self.p + n];
@@ -66,6 +66,12 @@ impl<'a> R<'a> {
         let u = self.u()?;
         i64::try_from(u).map_err(|_| ReadError("integer does not fit".into()))
     }
+}
+
+/// Preallocation size for a count read from untrusted input. The vector still grows
+/// to `n` when the data really is there; a bogus huge count no longer aborts the process.
+pub fn cap(n: usize) -> usize {
+    n.min(4096)
 }
 
 pub fn unzz(u: u64) -> i64 {

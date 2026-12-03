@@ -23,7 +23,7 @@ fn dem() -> &'static Dem {
         let step = f64::from_le_bytes(b[28..36].try_into().unwrap());
         let sl = u16::from_le_bytes(b[36..38].try_into().unwrap()) as usize;
         let data = &b[38 + sl..];
-        let mut z = Vec::with_capacity(rows * cols);
+        let mut z = Vec::with_capacity(crate::read::cap(rows * cols));
         for i in 0..rows * cols {
             z.push(i16::from_le_bytes([data[i * 2], data[i * 2 + 1]]));
         }

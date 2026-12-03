@@ -131,6 +131,8 @@ class Scene:
                         cy - scale * q[1] * dist / max(dist + q[2], 1e-3)) for q in vp]
             else:
                 scr = [(cx + scale * q[0], cy - scale * q[1]) for q in vp]
+            if not vp:
+                continue
             z = sum(q[2] for q in vp) / len(vp)
             if p[0] == "f":
                 n = normal(vp)

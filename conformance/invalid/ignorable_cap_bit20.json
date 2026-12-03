@@ -1,0 +1,31 @@
+{
+ "description": "capability bit 20 set: unknown but ignorable by position (SPEC 3.1.1)",
+ "expect": {
+  "strict": {
+   "outcome": "ok",
+   "chunk_types": "HD"
+  },
+  "best_effort": {
+   "outcome": "ok",
+   "chunk_types": "HD"
+  }
+ },
+ "strict": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 1048577,
+  "chunk_types": "HD",
+  "undecodable": 0,
+  "notices": true
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 1048577,
+  "chunk_types": "HD",
+  "undecodable": 0,
+  "notices": true
+ }
+}

@@ -87,7 +87,7 @@ pub(crate) fn tstr(r: &mut R) -> Result<String, ReadError> {
 }
 
 fn op(name: &str, args: Vec<Value>) -> Value {
-    let mut a = Vec::with_capacity(args.len() + 1);
+    let mut a = Vec::with_capacity(crate::read::cap(args.len() + 1));
     a.push(Value::String(name.into()));
     a.extend(args);
     Value::Array(a)
@@ -107,7 +107,7 @@ fn dec_chain(r: &mut R, pen: &mut Pen, lay: Layout) -> Result<Vec<Vec<(i64, i64)
             Ok((r.s()?, r.s()?))
         }
     };
-    let mut out = Vec::with_capacity(n);
+    let mut out = Vec::with_capacity(crate::read::cap(n));
     let mut cur = (pen.x, pen.y);
     for _ in 0..n {
         let mut recon = vec![(0i64, 0i64); lay.npts];
@@ -161,13 +161,13 @@ fn dec_deltas(r: &mut R) -> Result<Vec<i64>, ReadError> {
     let n = (h >> 1) as usize;
     let nib = h & 1 == 1;
     if !nib {
-        let mut o = Vec::with_capacity(n);
+        let mut o = Vec::with_capacity(crate::read::cap(n));
         for _ in 0..n {
             o.push(r.s()?);
         }
         return Ok(o);
     }
-    let mut out = Vec::with_capacity(n);
+    let mut out = Vec::with_capacity(crate::read::cap(n));
     while out.len() < n {
         let b = r.u8()?;
         for x in [b >> 4, b & 0xf] {
@@ -202,7 +202,7 @@ fn dec_field(r: &mut R, f: &str) -> Result<Value, ReadError> {
         }
         "kv" => {
             let n = r.u()? as usize;
-            let mut out = Vec::with_capacity(n);
+            let mut out = Vec::with_capacity(crate::read::cap(n));
             for _ in 0..n {
                 let k = r.u()?;
                 let v = if k & 1 == 1 {
@@ -216,7 +216,7 @@ fn dec_field(r: &mut R, f: &str) -> Result<Value, ReadError> {
         }
         "rows" => {
             let n = r.u()? as usize;
-            let mut out = Vec::with_capacity(n);
+            let mut out = Vec::with_capacity(crate::read::cap(n));
             for _ in 0..n {
                 out.push(dec_field(r, "kv")?);
             }
@@ -228,7 +228,7 @@ fn dec_field(r: &mut R, f: &str) -> Result<Value, ReadError> {
         }
         "SER" => {
             let n = r.u()? as usize;
-            let mut out = Vec::with_capacity(n);
+            let mut out = Vec::with_capacity(crate::read::cap(n));
             for _ in 0..n {
                 let name = tstr(r)?;
                 out.push(json!([name, dec_field(r, "slist")?]));
@@ -259,7 +259,7 @@ fn dec_field(r: &mut R, f: &str) -> Result<Value, ReadError> {
         }
         "P3LL" => {
             let n = r.u()? as usize;
-            let mut out = Vec::with_capacity(n);
+            let mut out = Vec::with_capacity(crate::read::cap(n));
             for _ in 0..n {
                 out.push(dec_field(r, "P3L")?);
             }
@@ -268,10 +268,10 @@ fn dec_field(r: &mut R, f: &str) -> Result<Value, ReadError> {
         "FL" => {
             let n = r.u()? as usize;
             let mut prev = 0i64;
-            let mut out = Vec::with_capacity(n);
+            let mut out = Vec::with_capacity(crate::read::cap(n));
             for _ in 0..n {
                 let k = r.u()? as usize;
-                let mut face = Vec::with_capacity(k);
+                let mut face = Vec::with_capacity(crate::read::cap(k));
                 for _ in 0..k {
                     prev += r.s()?;
                     face.push(jn(prev));
@@ -318,7 +318,7 @@ fn field_one(r: &mut R, pen: &mut Pen, f: &str, version: u8, skipped: &mut Vec<u
         "LS2" => Ok(groups_to_pts(&dec_chain(r, pen, L_S2)?)),
         "ulist" => {
             let n = r.u()? as usize;
-            let mut o = Vec::with_capacity(n);
+            let mut o = Vec::with_capacity(crate::read::cap(n));
             for _ in 0..n {
                 o.push(nu(r.u()?));
             }
@@ -326,7 +326,7 @@ fn field_one(r: &mut R, pen: &mut Pen, f: &str, version: u8, skipped: &mut Vec<u
         }
         "stops" => {
             let n = r.u()? as usize;
-            let mut o = Vec::with_capacity(n);
+            let mut o = Vec::with_capacity(crate::read::cap(n));
             for _ in 0..n {
                 o.push(json!([r.u8()?, nu(r.u()?)]));
             }
@@ -337,13 +337,13 @@ fn field_one(r: &mut R, pen: &mut Pen, f: &str, version: u8, skipped: &mut Vec<u
             let ncols = r.u()? as usize;
             let nrows = r.u()? as usize;
             let rowh = nu(r.u()?);
-            let mut colw = Vec::with_capacity(ncols);
+            let mut colw = Vec::with_capacity(crate::read::cap(ncols));
             for _ in 0..ncols {
                 colw.push(nu(r.u()?));
             }
-            let mut cells = Vec::with_capacity(nrows);
+            let mut cells = Vec::with_capacity(crate::read::cap(nrows));
             for _ in 0..nrows {
-                let mut row = Vec::with_capacity(ncols);
+                let mut row = Vec::with_capacity(crate::read::cap(ncols));
                 for _ in 0..ncols {
                     let h = r.u()?;
                     if h & 1 == 1 {
@@ -368,7 +368,7 @@ fn field_one(r: &mut R, pen: &mut Pen, f: &str, version: u8, skipped: &mut Vec<u
         "NOTES" => {
             let n = r.u()? as usize;
             let mut pv: i64 = 100;
-            let mut ns = Vec::with_capacity(n);
+            let mut ns = Vec::with_capacity(crate::read::cap(n));
             for _ in 0..n {
                 let dt = nu(r.u()?);
                 let nb = r.u8()?;
@@ -383,7 +383,7 @@ fn field_one(r: &mut R, pen: &mut Pen, f: &str, version: u8, skipped: &mut Vec<u
             let n = r.u()? as usize;
             let mut pt = 0i64;
             let mut pv = 0i64;
-            let mut ks = Vec::with_capacity(n);
+            let mut ks = Vec::with_capacity(crate::read::cap(n));
             for _ in 0..n {
                 pt += r.u()? as i64;
                 pv += r.s()?;
@@ -593,7 +593,7 @@ fn utm(v: i64, tl: u32) -> i64 {
 }
 
 fn simple(r: &mut R, spec: &[&str]) -> Result<Vec<Value>, ReadError> {
-    let mut out = Vec::with_capacity(spec.len());
+    let mut out = Vec::with_capacity(crate::read::cap(spec.len()));
     for k in spec {
         out.push(match *k {
             "u" => nu(r.u()?),
@@ -607,7 +607,7 @@ fn simple(r: &mut R, spec: &[&str]) -> Result<Vec<Value>, ReadError> {
 }
 
 fn simple_p(r: &mut R, spec: &[&str], flag_idx: usize) -> Result<Vec<Value>, ReadError> {
-    let mut out = Vec::with_capacity(spec.len() + 1);
+    let mut out = Vec::with_capacity(crate::read::cap(spec.len() + 1));
     let mut pr = None;
     for (i, k) in spec.iter().enumerate() {
         let mut v = match *k {
@@ -660,7 +660,7 @@ fn dec_route(r: &mut R) -> Result<Vec<Value>, ReadError> {
     let n = r.u()? as usize;
     let mut pla = 0i64;
     let mut plo = 0i64;
-    let mut items = Vec::with_capacity(n);
+    let mut items = Vec::with_capacity(crate::read::cap(n));
     for _ in 0..n {
         let v = r.u()?;
         if v & 1 == 1 {
@@ -698,7 +698,7 @@ fn dec_track(r: &mut R) -> Result<Vec<Value>, ReadError> {
     let regular = fl & 4 != 0;
     let dt0 = if regular { r.u()? as i64 } else { 0 };
     let ns = r.u()? as usize;
-    let mut segs = Vec::with_capacity(ns);
+    let mut segs = Vec::with_capacity(crate::read::cap(ns));
     for _ in 0..ns {
         let n = r.u()? as usize;
         if n == 0 {
@@ -717,7 +717,7 @@ fn dec_track(r: &mut R) -> Result<Vec<Value>, ReadError> {
         } else {
             None
         };
-        let mut sg = Vec::with_capacity(n);
+        let mut sg = Vec::with_capacity(crate::read::cap(n));
         sg.push(json!([
             la,
             lo,
@@ -756,7 +756,7 @@ fn dec_area(r: &mut R) -> Result<Vec<Value>, ReadError> {
     let pr = if flags & 128 != 0 { Some(rprec(r)?) } else { None };
     flags &= 127;
     let nr = r.u()? as usize;
-    let mut rings = Vec::with_capacity(nr);
+    let mut rings = Vec::with_capacity(crate::read::cap(nr));
     for _ in 0..nr {
         let npts = r.u()? as usize;
         if npts == 0 {
@@ -820,7 +820,7 @@ fn dec_mlayer(r: &mut R) -> Result<Vec<Value>, ReadError> {
 fn dec_legend(r: &mut R) -> Result<Vec<Value>, ReadError> {
     let corner = jn(r.u8()? as i64);
     let nent = r.u()? as usize;
-    let mut entries = Vec::with_capacity(nent);
+    let mut entries = Vec::with_capacity(crate::read::cap(nent));
     for _ in 0..nent {
         entries.push(json!([r.u8()?, nu(r.u()?), tstr(r)?]));
     }
@@ -894,7 +894,7 @@ fn decode_ops(r: &mut R, end: usize, version: u8, skipped: &mut Vec<u8>) -> Resu
             }
             continue;
         }
-        let mut args = Vec::with_capacity(fields.len());
+        let mut args = Vec::with_capacity(crate::read::cap(fields.len()));
         for f in fields {
             args.push(field_one(r, &mut pen, f, version, skipped)?);
         }
@@ -953,7 +953,7 @@ fn parse_payload(t: &str, p: &[u8], version: u8, skipped: &mut Vec<u8>) -> Resul
             let crc = r.raw(2)?;
             m.insert("tcrc".into(), jn(u16::from_be_bytes([crc[0], crc[1]]) as i64));
             let n = r.u()? as usize;
-            let mut vals = Vec::with_capacity(n);
+            let mut vals = Vec::with_capacity(crate::read::cap(n));
             for _ in 0..n {
                 vals.push(Value::String(tstr(&mut r)?));
             }
@@ -1065,6 +1065,9 @@ fn find_xopm(ops: &Value) -> Option<u64> {
 
 const DICT_V1: &[u8] = include_bytes!("../../../scribe/dict/scribe_std_4k.zdict");
 
+/// SPEC 21: a stream is read up to this many chunks (the inflate cap bounds the total expansion).
+const MAX_CHUNKS: usize = 16384;
+
 fn zstd_decode(data: &[u8], dict: Option<&[u8]>) -> Result<Vec<u8>, String> {
     let mut frame = ruzstd::FrameDecoder::new();
     if let Some(d) = dict {
@@ -1074,8 +1077,15 @@ fn zstd_decode(data: &[u8], dict: Option<&[u8]>) -> Result<Vec<u8>, String> {
     }
     let mut dec = ruzstd::StreamingDecoder::new_with_decoder(std::io::Cursor::new(data), frame)
         .map_err(|e| format!("{e:?}"))?;
+    // SPEC 21: a chunk may not expand past 1 MiB or 64 times its compressed size, whichever is
+    // smaller (with a 64 KiB floor so a tiny, well-compressed chunk still opens). Without a cap
+    // a 2 KB file can ask for gigabytes.
+    let cap = (data.len().saturating_mul(64)).clamp(64 * 1024, 1 << 20);
     let mut out = Vec::new();
-    dec.read_to_end(&mut out).map_err(|e| e.to_string())?;
+    (&mut dec).take(cap as u64 + 1).read_to_end(&mut out).map_err(|e| e.to_string())?;
+    if out.len() > cap {
+        return Err(format!("it expands past the {} KiB limit for a chunk", cap / 1024));
+    }
     Ok(out)
 }
 
@@ -1168,11 +1178,23 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
         }
         warn.push(msg);
     }
+    let optional = caps & !ALL_CAPS & IGNORABLE_CLASS;
+    if optional != 0 {
+        warn.push(format!(
+            "This message uses optional capability bits 0x{optional:x} that this receiver does not know: that content is skipped. Upgrade recommended."
+        ));
+    }
     warn.extend(check_libs(libset, &libs_v));
     let mut undec = Vec::new();
     let mut skipped_ops = Vec::new();
     let mut chunks = Vec::new();
+    let mut seen = 0usize;
     while r.more() {
+        seen += 1;
+        if seen > MAX_CHUNKS {
+            warn.push(format!("The stream has more than {MAX_CHUNKS} chunks; the rest is ignored."));
+            break;
+        }
         let start = r.p;
         let step = (|| -> Result<Option<Value>, DecErr> {
             let typ_b = r.u8().map_err(|e| DecErr::Damaged(e.0))?;
@@ -1239,8 +1261,10 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
                 if critical(&t) && effective == Policy::Reject {
                     return Err(DecErr::Reject(format!("unknown must-understand chunk type '{t}'")));
                 }
-                // Keep the raw payload, critical or ancillary, so encode(decode(bytes)) is the
-                // same bytes. Rendering still ignores a type it does not know.
+                // Unknown types, critical or ancillary, keep their raw payload so the editor can write
+                // the file back byte for byte (tests/roundtrip.rs). The SPEC 3.2 "skip" is a rule for
+                // what the picture shows, not for what the editor may drop: rendering ignores them, and
+                // the conformance summary leaves unknown lower-case chunks out of the list.
                 let mut c = parse_payload(&t, &payload, version, &mut skipped_ops).map_err(|e| DecErr::Damaged(e.0))?;
                 if let Some(obj) = c.as_object_mut() {
                     obj.insert("cmode".into(), nu(cmode));

@@ -1,0 +1,9 @@
+{
+ "description": "version byte only",
+ "strict": {
+  "outcome": "damaged"
+ },
+ "best_effort": {
+  "outcome": "damaged"
+ }
+}

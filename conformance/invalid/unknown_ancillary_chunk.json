@@ -1,0 +1,29 @@
+{
+ "description": "an unknown lower-case (ancillary) chunk type is skipped",
+ "expect": {
+  "strict": {
+   "outcome": "ok"
+  },
+  "best_effort": {
+   "outcome": "ok"
+  }
+ },
+ "strict": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 1,
+  "chunk_types": "HD",
+  "undecodable": 0,
+  "notices": false
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 1,
+  "chunk_types": "HD",
+  "undecodable": 0,
+  "notices": false
+ }
+}

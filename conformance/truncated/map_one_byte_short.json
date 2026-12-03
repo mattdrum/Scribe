@@ -1,0 +1,21 @@
+{
+ "description": "map.sbrd cut at byte 819 of 820",
+ "strict": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 1,
+  "chunk_types": "HDD",
+  "undecodable": 0,
+  "notices": false
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 1,
+  "chunk_types": "HDD",
+  "undecodable": 0,
+  "notices": false
+ }
+}

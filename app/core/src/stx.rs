@@ -29,7 +29,7 @@ fn model() -> &'static Model {
         let k2 = u16::from_le_bytes([raw[6], raw[7]]) as usize;
         assert_eq!(nsym, NSYM);
         let mut off = 8;
-        let mut keys = Vec::with_capacity(k2);
+        let mut keys = Vec::with_capacity(crate::read::cap(k2));
         for _ in 0..k2 {
             keys.push(u16::from_le_bytes([raw[off], raw[off + 1]]));
             off += 2;
@@ -49,7 +49,7 @@ fn model() -> &'static Model {
             ctx2[*k as usize] = Some(i as u16);
         }
         let cum = |row: &[u16]| -> Vec<u32> {
-            let mut c = Vec::with_capacity(row.len() + 1);
+            let mut c = Vec::with_capacity(crate::read::cap(row.len() + 1));
             c.push(0);
             let mut s = 0u32;
             for &v in row {

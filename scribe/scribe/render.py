@@ -88,6 +88,8 @@ def _interp(keys, t, ease):
         if span > 0:
             t = keys[0][0] + (t - keys[0][0]) % span
     ease &= 0x7F
+    if not keys:
+        return 0.0
     if t <= keys[0][0]:
         return keys[0][1]
     for (t0, v0), (t1, v1) in zip(keys, keys[1:]):
@@ -785,7 +787,8 @@ class Interpreter:
             elif n == "PUSH":
                 stack.append((dict(st), cp))
             elif n == "POP":
-                st, cp = stack.pop()
+                if stack:           # a POP with nothing pushed (damaged stream) is ignored
+                    st, cp = stack.pop()
             elif n == "TRANSLATE":
                 st["m"] = mul(st["m"], (1, 0, 0, 1, a[0], a[1]))
             elif n == "SCALE":
@@ -1213,6 +1216,11 @@ class Interpreter:
 
 
 # ---------------------------------------------------------------- backends
+# A damaged H chunk can ask for a canvas of billions of pixels; refuse it with a clear error.
+MAX_CANVAS_SIDE = 16384
+MAX_CANVAS_PIXELS = 100_000_000
+
+
 class CairoBackend:
     def __init__(self, scale=1.0, size=None):
         import cairo
@@ -1232,6 +1240,9 @@ class CairoBackend:
             W, H = max(1, round(w * self.scale)), max(1, round(h * self.scale))
             sx = sy = self.scale
         self.sx, self.sy = sx, sy
+        if not (0 < W <= MAX_CANVAS_SIDE and 0 < H <= MAX_CANVAS_SIDE and W * H <= MAX_CANVAS_PIXELS):
+            raise ValueError(f"canvas {W}x{H} px is larger than this renderer draws "
+                             f"(limit {MAX_CANVAS_SIDE} px a side, {MAX_CANVAS_PIXELS // 1_000_000} Mpx)")
         if self.surface is None:
             self.surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
             self.ctx = cairo.Context(self.surface)
@@ -1278,6 +1289,7 @@ class CairoBackend:
         c.transform(cairo.Matrix(*m))
         c.select_font_face("Noto Sans CJK JP", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
         c.set_font_size(size / 0.72)
+        s = s.replace("\x00", "")     # Cairo refuses strings with NUL
         ext = c.text_extents(s)
         ha, va = ta & 3, (ta >> 2) & 3
         ox = x - (ext.x_advance / 2 if ha == 1 else ext.x_advance if ha == 2 else 0)
@@ -1295,7 +1307,7 @@ class CairoBackend:
             return cairo.SolidPattern(r / 255, g / 255, b / 255, a / 255)
         if p[0] == "hatch":
             _, style, sp, wd, fg, bg = p
-            px = max(2, round(sp * self.sx))
+            px = min(4096, max(2, round(sp * self.sx)))
             t = cairo.ImageSurface(cairo.FORMAT_ARGB32, px, px)
             tc = cairo.Context(t)
             if bg:
@@ -1398,11 +1410,18 @@ class CairoBackend:
 def render_png(doc, path=None, scale=1.0, size=None, templates=None, t=0.0, page=0, info=None):
     be = CairoBackend(scale, size)
     it = Interpreter(be, templates, t=t, page=page)
-    it.run(doc)
+    try:
+        it.run(doc)
+    except AttributeError:
+        if be.surface is None or not hasattr(be, "ctx"):
+            raise ValueError("the document draws before it declares a canvas (no H chunk): nothing to render") from None
+        raise
     if info is not None:
         info.update(links=it.links, pages=it.pages, incomplete=it.incomplete,
                     warnings=it.warnings, notices=getattr(it, "notices", []))
     if path:
+        if be.surface is None:
+            raise ValueError("the document has no canvas (no H chunk): nothing to write")
         be.png(path)
     return be.surface
 

@@ -34,14 +34,14 @@ fn parse(b: &[u8]) -> Vec<Scale> {
     let nscales = b[p + 1] as usize;
     p += 2;
     assert_eq!(ver, 1);
-    let mut scales = Vec::with_capacity(nscales);
+    let mut scales = Vec::with_capacity(crate::read::cap(nscales));
     for _ in 0..nscales {
         let _sid = b[p];
         let span = f32::from_le_bytes(b[p + 1..p + 5].try_into().unwrap());
         p += 5;
         let nlay = b[p] as usize;
         p += 1;
-        let mut layers = Vec::with_capacity(nlay);
+        let mut layers = Vec::with_capacity(crate::read::cap(nlay));
         for _ in 0..nlay {
             let kind = b[p];
             p += 1;
@@ -64,7 +64,7 @@ fn parse(b: &[u8]) -> Vec<Scale> {
                 for _ in 0..count {
                     let n = u16::from_le_bytes(b[p..p + 2].try_into().unwrap()) as usize;
                     p += 2;
-                    let mut pts = Vec::with_capacity(n);
+                    let mut pts = Vec::with_capacity(crate::read::cap(n));
                     for _ in 0..n {
                         let lat = i32::from_le_bytes(b[p..p + 4].try_into().unwrap());
                         let lon = i32::from_le_bytes(b[p + 4..p + 8].try_into().unwrap());

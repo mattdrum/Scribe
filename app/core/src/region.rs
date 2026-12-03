@@ -36,11 +36,11 @@ fn parse(b: &[u8]) -> Option<Region> {
     p += 1 + n;
     let nroads = u32::from_le_bytes(b.get(p..p + 4)?.try_into().ok()?) as usize;
     p += 4;
-    let mut roads = Vec::with_capacity(nroads);
+    let mut roads = Vec::with_capacity(crate::read::cap(nroads));
     for _ in 0..nroads {
         let np = u16::from_le_bytes(b.get(p..p + 2)?.try_into().ok()?) as usize;
         p += 2;
-        let mut ring = Vec::with_capacity(np);
+        let mut ring = Vec::with_capacity(crate::read::cap(np));
         for _ in 0..np {
             let lat = i32::from_le_bytes(b.get(p..p + 4)?.try_into().ok()?);
             let lon = i32::from_le_bytes(b.get(p + 4..p + 8)?.try_into().ok()?);
@@ -51,7 +51,7 @@ fn parse(b: &[u8]) -> Option<Region> {
     }
     let ntowns = u32::from_le_bytes(b.get(p..p + 4)?.try_into().ok()?) as usize;
     p += 4;
-    let mut towns = Vec::with_capacity(ntowns);
+    let mut towns = Vec::with_capacity(crate::read::cap(ntowns));
     for _ in 0..ntowns {
         let lat = i32::from_le_bytes(b.get(p..p + 4)?.try_into().ok()?);
         let lon = i32::from_le_bytes(b.get(p + 4..p + 8)?.try_into().ok()?);
@@ -62,7 +62,7 @@ fn parse(b: &[u8]) -> Option<Region> {
     }
     let nfac = u32::from_le_bytes(b.get(p..p + 4)?.try_into().ok()?) as usize;
     p += 4;
-    let mut fac = Vec::with_capacity(nfac);
+    let mut fac = Vec::with_capacity(crate::read::cap(nfac));
     for _ in 0..nfac {
         let kind = *b.get(p)?;
         p += 1;

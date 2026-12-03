@@ -1,0 +1,26 @@
+{
+ "description": "a drawing op whose element count is 2^60, in a chunk with a valid CRC: no allocation, no crash",
+ "expect": {
+  "best_effort": {
+   "outcome": "ok"
+  }
+ },
+ "strict": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 0,
+  "chunk_types": "HD",
+  "undecodable": 0,
+  "notices": false
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 0,
+  "chunk_types": "HD",
+  "undecodable": 0,
+  "notices": false
+ }
+}

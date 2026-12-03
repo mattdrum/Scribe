@@ -311,6 +311,7 @@ body.app .meta { margin: 0; overflow: auto; max-height: 34%; }
 }
 .verify.bad { border-color: var(--danger); color: var(--danger); }
 #popover {
+  pointer-events: none;
   position: absolute;
   z-index: 4;
   max-width: 280px;
@@ -321,6 +322,7 @@ body.app .meta { margin: 0; overflow: auto; max-height: 34%; }
   font-family: ui-sans-serif, system-ui, sans-serif;
   font-size: 0.82rem;
 }
+#popover a, #popover button { pointer-events: auto; }
 #orbit { display: flex; gap: 0.3rem; flex-wrap: wrap; margin-bottom: 0.3rem; }
 #orbit button, #popover button { font-size: 0.78rem; }
 #image-file { font-size: 0.75rem; }

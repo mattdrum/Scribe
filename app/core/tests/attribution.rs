@@ -39,7 +39,7 @@ fn check(bytes: &[u8], v: &scribe_core::view::Rendered) {
     for c in &v.credits {
         assert!(!v.svg.contains(c.as_str()), "credit text {c:?} is in the default SVG");
     }
-    let with = render_with_opts(bytes, &[], 0.0, 0, RenderOpts { attributions: true });
+    let with = render_with_opts(bytes, &[], 0.0, 0, RenderOpts { attributions: true, ..RenderOpts::default() });
     assert_eq!(with.credits, v.credits);
     assert!(with.svg.contains(&format!("class=\"{ATTRIBUTION_CLASS}\"")));
 }

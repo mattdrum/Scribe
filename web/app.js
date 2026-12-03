@@ -37,6 +37,9 @@ const state = {
   points: [],
   drag: null,
   clipboard: null,
+  viewOnly: false,
+  nudges: new Map(),
+  orbit: { yaw: 0, pitch: 0, zoom: 0 },
   bytes: null,
   view: null,
   raf: 0,
@@ -71,23 +74,33 @@ function snapshot() {
   state.dirty = true;
 }
 
-function viewDoc() {
+function storedDoc() {
   return filterHidden(state.doc, state.hidden);
+}
+
+function previewDoc() {
+  const doc = storedDoc();
+  if (!state.viewOnly) return doc;
+  for (const [id, delta] of state.nudges) nudge(doc, [id], delta.dx, delta.dy);
+  return doc;
 }
 
 function refresh(message) {
   if (!state.doc) return;
   let bytes = state.original;
-  if (state.dirty || !bytes) {
+  const local = state.viewOnly && state.nudges.size > 0;
+  const orbiting = state.orbit.yaw || state.orbit.pitch || state.orbit.zoom;
+  if (state.dirty || local || orbiting || !bytes) {
     try {
-      bytes = state.api.encode(JSON.stringify(viewDoc()));
+      const doc = local ? previewDoc() : storedDoc();
+      bytes = state.api.encode(JSON.stringify(doc));
     } catch (err) {
       setStatus(String(err.message || err));
       return;
     }
   }
-  state.bytes = bytes;
-  showBytes(bytes);
+  if (!local && (state.dirty || !state.original)) state.bytes = bytes;
+  showBytes(bytes, orbiting);
   if (message) setStatus(message);
   drawOverlay();
   renderTree();
@@ -97,8 +110,10 @@ function refresh(message) {
   renderRepeat();
 }
 
-function showBytes(bytes) {
-  const info = JSON.parse(state.api.receiver(bytes, 0));
+function showBytes(bytes, orbiting) {
+  const info = JSON.parse(orbiting
+    ? state.api.receiver_view(bytes, state.time || 0, state.orbit.yaw, state.orbit.pitch, state.orbit.zoom || 0)
+    : state.api.receiver(bytes, state.time || 0));
   state.view = info;
   $("picture").innerHTML = info.svg;
   const svg = $("picture").querySelector("svg");
@@ -138,6 +153,20 @@ function showBytes(bytes) {
     }
   }
   $("play").disabled = !(info.audio && info.audio.length) && !(info.timeline && info.timeline.duration_ms);
+  const verify = $("verify");
+  if (info.verified === true || info.verified === false) {
+    verify.hidden = false;
+    verify.textContent = info.verified ? "verified" : "unverified";
+    verify.classList.toggle("bad", !info.verified);
+  } else {
+    verify.hidden = true;
+  }
+  const has3d = JSON.stringify(state.doc || {}).includes("M3_DRAW");
+  $("orbit").hidden = !has3d;
+  if (info.timeline && info.timeline.duration_ms) {
+    $("scrub").max = String(Math.round(info.timeline.duration_ms));
+  }
+  if (state.selected.length === 1) showPopover(state.selected[0]);
 }
 
 function drawOverlay() {
@@ -201,6 +230,8 @@ function selectOnly(id) {
   renderTree();
   renderProps();
   drawOverlay();
+  if (id) showPopover(id);
+  else $("popover").hidden = true;
 }
 
 function toggleSelect(id) {
@@ -241,8 +272,10 @@ function onDown(ev) {
     }
     const id = hit(state.doc, p[0], p[1]);
     if (ev.shiftKey && id) toggleSelect(id);
-    else if (id) selectOnly(id);
-    else {
+    else if (id) {
+      selectOnly(id);
+      state.drag = { kind: "move", id, p, before: clone(state.doc), origin: { ...p } };
+    } else {
       state.selected = [];
       state.draft = { kind: "marquee", a: p, b: p };
       renderTree();
@@ -304,6 +337,20 @@ function onMove(ev) {
 
 function applyDrag(p) {
   const drag = state.drag;
+  if (drag.kind === "move") {
+    const dx = p[0] - drag.origin[0];
+    const dy = p[1] - drag.origin[1];
+    if (state.viewOnly) {
+      state.nudges.set(drag.id, { dx, dy });
+      refresh("Moved on this screen.");
+      return;
+    }
+    state.doc = clone(drag.before);
+    nudge(state.doc, [drag.id], dx, dy);
+    state.dirty = true;
+    refresh("Edited.");
+    return;
+  }
   const node = resolve(state.doc, drag.id);
   if (!node) return;
   const end = spanEnd(node.list, node.index);
@@ -336,12 +383,14 @@ function applyDrag(p) {
 
 function onUp(ev) {
   if (state.drag) {
-    state.undo.push(state.drag.before);
-    if (state.undo.length > 80) state.undo.shift();
-    state.redo = [];
-    state.dirty = true;
+    if (state.drag.kind !== "move" || !state.viewOnly) {
+      state.undo.push(state.drag.before);
+      if (state.undo.length > 80) state.undo.shift();
+      state.redo = [];
+      state.dirty = state.drag.kind === "move" ? !state.viewOnly : true;
+    }
     state.drag = null;
-    refresh("Edited.");
+    refresh(state.viewOnly ? "Moved on this screen." : "Edited.");
     return;
   }
   if (!state.draft) return;
@@ -821,7 +870,10 @@ function exportFile() {
 async function openBytes(bytes, name) {
   stopPlay();
   state.original = bytes;
+  state.bytes = bytes;
   state.dirty = false;
+  state.nudges = new Map();
+  state.orbit = { yaw: 0, pitch: 0, zoom: 0 };
   state.hidden = new Set();
   state.selected = [];
   state.undo = [];
@@ -881,9 +933,61 @@ function stopPlay() {
   if (state.actx) { state.actx.close(); state.actx = null; }
 }
 
+function showPopover(id) {
+  const box = $("popover");
+  const node = resolve(state.doc, id);
+  if (!node || !node.op) { box.hidden = true; return; }
+  const slice = sliceOf(id);
+  const op = node.op;
+  const lines = [`<strong>${op[0]}</strong> ${summary(op)}`];
+  let qr = "";
+  for (const item of slice) {
+    if (item[0] === "USE") lines.push(symbolName(item[1]));
+    if (item[0] === "TEXT") lines.push(String(item[2] || ""));
+    if (item[0] === "QR") { qr = String(item[4] || ""); lines.push(qr); }
+    if (item[0] === "GEOMARK") lines.push(String(item[4] || ""));
+    if (item[0] === "CHART") {
+      const sets = (state.doc.chunks || []).flatMap((c) => (c.ops || []).filter((row) => row[0] === "DATASET"));
+      for (const set of sets) lines.push("data " + JSON.stringify(set[3] || set[2] || "").slice(0, 160));
+    }
+  }
+  if (state.view && state.view.spice && slice.some((item) => item[0] === "USE" || item[0] === "SCHEM")) {
+    lines.push(state.view.spice.split("\n").slice(0, 8).join("\n"));
+  }
+  const link = (state.view && state.view.links || []).find((item) => item && item.target);
+  if (slice.some((item) => item[0] === "LINK") && link) lines.push(link.target);
+  box.innerHTML = lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("");
+  if (/^https?:\/\//.test(qr)) {
+    const a = document.createElement("a");
+    a.href = qr;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = "Open";
+    box.append(a);
+  }
+  if (op[0] === "LINK" && link && link.target) {
+    const a = document.createElement("a");
+    a.href = link.target;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = "Open link";
+    box.append(a);
+  }
+  const hitBox = boxes(state.doc).get(id);
+  if (hitBox) {
+    box.style.left = `${Math.max(8, hitBox.x)}px`;
+    box.style.top = `${Math.max(8, hitBox.y)}px`;
+  }
+  box.hidden = false;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+}
+
 function play() {
+  if (state.raf) { stopPlay(); return; }
   if (!state.view) return;
-  stopPlay();
   const tl = state.view.timeline || {};
   const dur = (tl.duration_ms || 0) / 1000;
   const ctx = new AudioContext();
@@ -960,6 +1064,39 @@ async function main() {
   $("back").addEventListener("click", () => { if (state.selected[0]) { snapshot(); reorder(state.doc, state.selected[0], -1); refresh("Edited."); } });
   $("play").addEventListener("click", play);
   $("snap").addEventListener("change", () => { state.snap = $("snap").checked; drawOverlay(); });
+  $("viewonly").addEventListener("change", () => {
+    state.viewOnly = $("viewonly").checked;
+    if (!state.viewOnly) state.nudges = new Map();
+    refresh(state.viewOnly ? "Moves stay on this screen." : "");
+  });
+  $("scrub").addEventListener("input", () => {
+    state.time = Number($("scrub").value) / 1000;
+    if (state.bytes) showBytes(state.bytes, false);
+  });
+  const orbitBy = (yaw, pitch, zoom) => {
+    state.orbit.yaw += yaw;
+    state.orbit.pitch += pitch;
+    if (zoom) state.orbit.zoom = zoom;
+    refresh("Local 3D view. The file is unchanged.");
+  };
+  $("yaw-left").addEventListener("click", () => orbitBy(-0.4, 0, state.orbit.zoom));
+  $("yaw-right").addEventListener("click", () => orbitBy(0.4, 0, state.orbit.zoom));
+  $("pitch-up").addEventListener("click", () => orbitBy(0, -0.3, state.orbit.zoom));
+  $("zoom-in").addEventListener("click", () => orbitBy(0, 0, (state.orbit.zoom || 1) * 0.8));
+  $("orbit-reset").addEventListener("click", () => { state.orbit = { yaw: 0, pitch: 0, zoom: 0 }; refresh(""); });
+  $("view").addEventListener("wheel", (ev) => {
+    if (!state.doc) return;
+    const map = findMap(state.doc);
+    if (!map) return;
+    const p = point(ev);
+    const x = map[1][0], y = map[1][1];
+    if (p[0] < x || p[1] < y || p[0] > x + map[2] || p[1] > y + map[3]) return;
+    ev.preventDefault();
+    const next = Math.min(3, Math.max(0.6, (state.mapZoom || 1) * (ev.deltaY < 0 ? 1.08 : 0.92)));
+    state.mapZoom = next;
+    $("picture").style.transformOrigin = `${p[0]}px ${p[1]}px`;
+    $("picture").style.transform = `scale(${next})`;
+  }, { passive: false });
   $("width").addEventListener("change", () => { state.width = Math.max(1, Number($("width").value) || 1); });
   const view = $("view");
   view.addEventListener("pointerdown", onDown);

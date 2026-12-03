@@ -294,11 +294,8 @@ pub fn render_full(bytes: &[u8]) -> Result<Frame, JsValue> {
     render(bytes)
 }
 
-/// What a receiver draws from the encoded file at `t_sec` seconds.
-/// Credits are listed, not painted. The SVG is the same one the desktop viewer shows.
-#[wasm_bindgen]
-pub fn receiver(bytes: &[u8], t_sec: f64) -> String {
-    let view = render_with_opts(bytes, &[], t_sec, 0, RenderOpts::default());
+fn view_json(bytes: &[u8], t_sec: f64, opts: RenderOpts) -> String {
+    let view = render_with_opts(bytes, &[], t_sec, 0, opts);
     json!({
         "svg": view.svg,
         "width": view.width,
@@ -307,9 +304,29 @@ pub fn receiver(bytes: &[u8], t_sec: f64) -> String {
         "audio": view.audio,
         "timeline": view.timeline,
         "pages": view.pages,
+        "links": view.links,
+        "spice": view.spice,
+        "verified": view.verified,
         "credits": view.credits,
     })
     .to_string()
+}
+
+/// What a receiver draws from the encoded file at `t_sec` seconds.
+/// Credits are listed, not painted. The SVG is the same one the desktop viewer shows.
+#[wasm_bindgen]
+pub fn receiver(bytes: &[u8], t_sec: f64) -> String {
+    view_json(bytes, t_sec, RenderOpts::default())
+}
+
+/// Same picture as [`receiver`], plus a local 3D orbit that is not stored in the file.
+#[wasm_bindgen]
+pub fn receiver_view(bytes: &[u8], t_sec: f64, yaw_add: f64, pitch_add: f64, distance_mul: f64) -> String {
+    view_json(
+        bytes,
+        t_sec,
+        RenderOpts { attributions: false, yaw_add, pitch_add, distance_mul },
+    )
 }
 
 #[wasm_bindgen]
@@ -520,7 +537,7 @@ mod tests {
             &[],
             0.0,
             0,
-            scribe_core::RenderOpts { attributions: true },
+            scribe_core::RenderOpts { attributions: true, ..scribe_core::RenderOpts::default() },
         );
         assert!(!plain.credits.is_empty());
         assert_eq!(painted.credits, plain.credits);
@@ -534,7 +551,7 @@ mod tests {
         assert_ne!(kept, painted.svg, "the flag should have painted a credit plate");
         let bad = b"\x89SCRB\r\n\x00not-a-body";
         let err_plain = scribe_core::render_doc(bad, 0.0, 0);
-        let err_painted = scribe_core::render_with_opts(bad, &[], 0.0, 0, scribe_core::RenderOpts { attributions: true });
+        let err_painted = scribe_core::render_with_opts(bad, &[], 0.0, 0, scribe_core::RenderOpts { attributions: true, ..scribe_core::RenderOpts::default() });
         assert_eq!(err_plain.svg, err_painted.svg);
         assert!(err_plain.svg.contains("<text"));
         assert!(!err_plain.svg.contains(scribe_core::ATTRIBUTION_CLASS));

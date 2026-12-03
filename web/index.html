@@ -48,6 +48,7 @@
         <label for="image-file">Image</label>
         <input id="image-file" type="file" accept="image/png,image/jpeg">
         <label class="check"><input id="snap" type="checkbox" checked> Snap to grid</label>
+        <label class="check"><input id="viewonly" type="checkbox"> Move on this screen only</label>
         <label>Stroke</label>
         <div class="swatches" id="stroke"></div>
         <label>Fill</label>
@@ -65,12 +66,23 @@
     </aside>
     <section class="stage-wrap">
       <div class="stage" id="view">
+        <p id="verify" class="verify" hidden></p>
+        <div id="orbit" hidden>
+          <button id="yaw-left" type="button">Orbit left</button>
+          <button id="yaw-right" type="button">Orbit right</button>
+          <button id="pitch-up" type="button">Tilt</button>
+          <button id="zoom-in" type="button">Zoom</button>
+          <button id="orbit-reset" type="button">Reset view</button>
+        </div>
         <div id="picture"></div>
         <svg id="overlay" aria-hidden="true"></svg>
+        <div id="popover" hidden></div>
       </div>
       <div class="meta panel">
         <p id="name">—</p>
         <p class="status" id="status"></p>
+        <label for="scrub">Time</label>
+        <input id="scrub" type="range" min="0" max="1000" value="0">
         <p id="repeat" class="repeat" hidden></p>
         <div id="warnings"></div>
         <h2>Chunks</h2>

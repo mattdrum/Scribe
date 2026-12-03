@@ -1,5 +1,5 @@
 // Run with one booted Android emulator. Tests the installed APK and its OS file picker.
-import { chromium, expect } from "@playwright/test";
+import { _android, expect } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { readdirSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { setTimeout as pause } from "node:timers/promises";
@@ -21,22 +21,14 @@ adb("shell","input","keyevent","KEYCODE_WAKEUP");
 adb("shell","wm","dismiss-keyguard");
 const launch = () => adb("shell","monkey","-p",pkg,"-c","android.intent.category.LAUNCHER","1");
 
+const [device] = await _android.devices();
+assert(device, "No connected Android emulator");
+
 async function webview() {
-  for (let i=0;i<80;i++) {
-    const socket = adb("shell","cat","/proc/net/unix").match(/@(webview_devtools_remote_\d+)/g)?.find(s => s.endsWith("_"+adb("shell","pidof",pkg)));
-    if (socket) {
-      adb("forward","tcp:9223","localabstract:"+socket.slice(1));
-      try {
-        const response = await fetch("http://127.0.0.1:9223/json/version");
-        const info = await response.json();
-        const browser = await chromium.connectOverCDP(info.webSocketDebuggerUrl.replace(/ws:\/\/[^/]+/, "ws://127.0.0.1:9223"));
-        const page = browser.contexts()[0]?.pages()[0];
-        if (page) { await expect(page.locator("#phone:not([inert])")).toBeVisible({timeout:30000}); return page; }
-      } catch (e) { if (i===79) throw e; }
-    }
-    await pause(500);
-  }
-  throw Error("No debuggable SCRIBE WebView");
+  const view = await device.webView({ pkg }, { timeout: 45000 });
+  const page = await view.page();
+  await expect(page.locator("#phone:not([inert])")).toBeVisible({timeout:30000});
+  return page;
 }
 async function nativeTap(match) {
   for(let i=0;i<24;i++) {
@@ -112,4 +104,6 @@ try {
   capture("failure");
   writeFileSync(join(output,"logcat.txt"), adb("logcat","-d","-t","400"));
   throw e;
+} finally {
+  await device.close();
 }

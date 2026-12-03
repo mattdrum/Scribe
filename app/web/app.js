@@ -205,17 +205,20 @@ function play() {
   if (!current || !current.view) return;
   stopPlay();
   const tl = current.view.timeline || {};
-  const dur = (tl.duration_ms || 0) / 1000;
+  const doc = docOf(current.bytes);
+  const clips = current.view.audio || [];
+  const dur = clips.reduce((end, clip) => Math.max(end, playClip(clip, null, 0, 0, doc)), (tl.duration_ms || 0) / 1000);
   const fps = tl.fps || 12;
   const ctx = new AudioContext();
   window.__actx = ctx;
-  for (const clip of current.view.audio || []) playClip(clip, ctx, ctx.currentTime + 0.05);
+  const start = ctx.currentTime + 0.05;
+  for (const clip of clips) playClip(clip, ctx, start, 0, doc);
   if (dur <= 0) return;
   const t0 = performance.now();
   const frame = () => {
     let t = (performance.now() - t0) / 1000;
     if (tl.loop && dur > 0) t = t % dur;
-    if (!tl.loop && t > dur) { playing = null; return; }
+    if (!tl.loop && t > dur + 0.05) { stopPlay(); return; }
     current.view = viewOf(current.bytes, t, 0, current.extra);
     $("viewport").innerHTML = current.view.svg;
     showMapDetail(svgEl(), current.view.tiles);

@@ -1396,7 +1396,7 @@ These are part of the SCRIBE 1.0 draft:
 
 - **Part 2, transport.** `spec/transport.md`. PARTS, the packet framing for lossy small-packet links. Independent of the drawing grammar: it can carry any byte string.
 - **Part 3, QUILL.** `spec/quill.md`. QUILL-HF and QUILL-V. Status: design and feasibility. Not an on-air waveform, and not a conformance test. SCRIBE does not depend on it.
-- **FM bulletin.** Section 33. An on-air waveform for a voice-bandwidth FM channel, acoustic or cabled. It is not QUILL-V. PR #14 (Natural Earth basemap) is open and stays inside §15.10, so this is §33.
+- **FM bulletin.** Section 33. An on-air waveform for a voice-bandwidth FM channel, acoustic or cabled. It is not QUILL-V. The Natural Earth basemap stays inside §15.10, so this is §33.
 - **Appendices.** `spec/appendix-opcodes.md`, `spec/appendix-libraries.md`, `spec/appendix-schematics.md`. Generated from the reference code. Where this prose and an appendix disagree about a number that the code defines, the appendix (and therefore the code) wins, and the prose is corrected.
 
 ## 28. References, threads and store-and-forward

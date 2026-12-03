@@ -220,6 +220,11 @@ export function summary(op) {
   if (n === "CHART") return `${op[2]}×${op[3]}`;
   if (n === "IMAGE") return `${op[2]}×${op[3]}`;
   if (n === "XOP") return `ext ${op[1]}`;
+  if (n === "META") {
+    const rows = Array.isArray(op[1]) ? op[1] : [];
+    const edited = rows.find((row) => row && row[0] === 13);
+    return edited ? String(edited[1]) : `${rows.length} fields`;
+  }
   if (n === "LINE" || n === "MOVE") return `${op[1][0]}, ${op[1][1]}`;
   if (n === "POLYLINE") return `${(op[1] || []).length} pts`;
   if (n === "ARC") return `r ${op[2]}`;

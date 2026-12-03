@@ -153,6 +153,8 @@ pub struct RenderOpts {
     pub pitch_add: f64,
     /// Multiplier on `M3_CAMERA` distance. Zero leaves the file's distance.
     pub distance_mul: f64,
+    /// Leave the signature badge out of this render. The live view keeps it.
+    pub hide_badge: bool,
 }
 
 pub struct Rendered {
@@ -2309,7 +2311,9 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     if opts.attributions {
         it.paint_attributions();
     }
-    it.paint_badge();
+    if !opts.hide_badge {
+        it.paint_badge();
+    }
     let mut notices = it.notices.clone();
     notices.extend(extra_notices);
     if !it.incomplete.is_empty() {

@@ -17,6 +17,7 @@
       <input id="file" type="file" accept=".sbrd,application/octet-stream" hidden>
       <button id="save" type="button">Save</button>
       <button class="primary" id="export" type="button">Export .sbrd</button>
+      <button class="primary" id="reset-view" type="button">Reset to as-received</button>
     </div>
     <p class="bytes" id="bytes">—</p>
     <p class="airtime" id="airtime">—</p>
@@ -81,6 +82,17 @@
       <div class="meta panel">
         <p id="name">—</p>
         <p class="status" id="status"></p>
+        <div class="row">
+          <button id="save-new" type="button">Save as new .sbrd</button>
+          <button id="save-view" type="button">Save view sidecar</button>
+        </div>
+        <div class="row">
+          <button id="export-png" type="button">PNG</button>
+          <button id="export-jpeg" type="button">JPEG</button>
+          <button id="export-svg" type="button">SVG</button>
+          <button id="export-pdf" type="button">PDF</button>
+        </div>
+        <label class="check"><input id="include-verify" type="checkbox"> Include verification on export</label>
         <label for="scrub">Time</label>
         <input id="scrub" type="range" min="0" max="1000" value="0">
         <p id="repeat" class="repeat" hidden></p>

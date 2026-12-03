@@ -40,6 +40,9 @@ const state = {
   viewOnly: false,
   nudges: new Map(),
   orbit: { yaw: 0, pitch: 0, zoom: 0 },
+  mapZoom: 1,
+  mapPan: { x: 0, y: 0 },
+  received: null,
   bytes: null,
   view: null,
   raf: 0,
@@ -867,13 +870,201 @@ function exportFile() {
   downloadBytes("message.sbrd", state.bytes);
 }
 
+function applyMapView() {
+  const pic = $("picture");
+  const z = state.mapZoom || 1;
+  const pan = state.mapPan || { x: 0, y: 0 };
+  if (z === 1 && !pan.x && !pan.y) {
+    pic.style.transform = "";
+    pic.style.transformOrigin = "";
+    return;
+  }
+  pic.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${z})`;
+}
+
+function resetView() {
+  state.nudges = new Map();
+  state.orbit = { yaw: 0, pitch: 0, zoom: 0 };
+  state.mapZoom = 1;
+  state.mapPan = { x: 0, y: 0 };
+  state.time = 0;
+  if ($("scrub")) $("scrub").value = "0";
+  applyMapView();
+  if (state.received && !state.dirty) {
+    state.bytes = state.received;
+    showBytes(state.received, false);
+    setStatus("Showing the file as it was received.");
+    drawOverlay();
+    return;
+  }
+  refresh("View adjustments cleared.");
+}
+
+function stripSignatures(doc) {
+  for (const chunk of doc.chunks || []) {
+    if (!chunk.ops) continue;
+    chunk.ops = chunk.ops.filter((op) => op[0] !== "SIG");
+  }
+}
+
+function markLocallyEdited(doc) {
+  let rec = (doc.chunks || []).find((c) => c.type === "r");
+  if (!rec) {
+    rec = { type: "r", ops: [], cmode: 0 };
+    doc.chunks.push(rec);
+  }
+  rec.ops.push(["META", [[13, "locally edited"]]]);
+}
+
+function saveNewFile() {
+  if (!state.doc) return;
+  const doc = JSON.parse(JSON.stringify(previewDoc()));
+  stripSignatures(doc);
+  markLocallyEdited(doc);
+  let bytes;
+  try {
+    bytes = state.api.encode(JSON.stringify(doc));
+  } catch (err) {
+    setStatus(String(err.message || err));
+    return;
+  }
+  downloadBytes("message-edited.sbrd", bytes);
+  setStatus("Saved a new message. The received file is unchanged. The new file is locally edited and unsigned.");
+}
+
+function saveSidecar() {
+  const body = JSON.stringify({
+    nudges: [...state.nudges.entries()],
+    orbit: state.orbit,
+    mapZoom: state.mapZoom || 1,
+    mapPan: state.mapPan || { x: 0, y: 0 },
+    time: state.time || 0,
+  }, null, 2);
+  downloadBytes("message.view.json", new TextEncoder().encode(body));
+  setStatus("View sidecar saved. The received file was not changed.");
+}
+
+function previewSource() {
+  if (state.dirty || (state.viewOnly && state.nudges.size)) {
+    try {
+      return state.api.encode(JSON.stringify(state.viewOnly ? previewDoc() : storedDoc()));
+    } catch (_) {
+      return state.bytes;
+    }
+  }
+  return state.received || state.bytes;
+}
+
+function frameSvg() {
+  const bytes = previewSource();
+  if (!bytes) return "";
+  const hide = !($("include-verify") && $("include-verify").checked);
+  const info = JSON.parse(state.api.receiver_export(
+    bytes,
+    state.time || 0,
+    hide,
+    state.orbit.yaw || 0,
+    state.orbit.pitch || 0,
+    state.orbit.zoom || 0,
+  ));
+  return withMapView(info.svg || "");
+}
+
+function withMapView(svg) {
+  const z = state.mapZoom || 1;
+  const pan = state.mapPan || { x: 0, y: 0 };
+  if (!svg || (z === 1 && !pan.x && !pan.y)) return svg;
+  return svg
+    .replace(/(<svg\b[^>]*>)/, `$1<g transform="translate(${pan.x} ${pan.y}) scale(${z})">`)
+    .replace(/<\/svg>\s*$/, "</g></svg>");
+}
+
+function loadSvg(svg) {
+  return new Promise((resolve, reject) => {
+    const blob = new Blob([svg], { type: "image/svg+xml" });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("could not draw the frame")); };
+    img.src = url;
+  });
+}
+
+async function rasterFrame() {
+  const svg = frameSvg();
+  const img = await loadSvg(svg);
+  const canvas = document.createElement("canvas");
+  canvas.width = img.naturalWidth || 800;
+  canvas.height = img.naturalHeight || 500;
+  canvas.getContext("2d").drawImage(img, 0, 0);
+  return canvas;
+}
+
+function pdfFromJpeg(jpeg, w, h) {
+  const pw = 612, ph = 792;
+  const scale = Math.min(pw / w, ph / h);
+  const dw = (w * scale).toFixed(2), dh = (h * scale).toFixed(2);
+  const x = ((pw - w * scale) / 2).toFixed(2), y = ((ph - h * scale) / 2).toFixed(2);
+  const content = `q ${dw} 0 0 ${dh} ${x} ${y} cm /Im Do Q\n`;
+  const enc = new TextEncoder();
+  const cBytes = enc.encode(content);
+  const objects = [];
+  const add = (s) => { objects.push(enc.encode(s)); };
+  add("1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n");
+  add("2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n");
+  add(`3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Contents 4 0 R /Resources << /XObject << /Im 5 0 R >> >> >> endobj\n`);
+  add(`4 0 obj << /Length ${cBytes.length} >> stream\n${content}endstream endobj\n`);
+  const header = enc.encode("%PDF-1.4\n");
+  const imgHead = enc.encode(`5 0 obj << /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >> stream\n`);
+  const imgTail = enc.encode("\nendstream endobj\n");
+  let pos = header.length;
+  const xref = [0];
+  const parts = [header];
+  for (const obj of objects) {
+    xref.push(pos);
+    parts.push(obj);
+    pos += obj.length;
+  }
+  xref.push(pos);
+  parts.push(imgHead, jpeg, imgTail);
+  pos += imgHead.length + jpeg.length + imgTail.length;
+  let xrefBody = `xref\n0 ${xref.length}\n0000000000 65535 f \n`;
+  for (let i = 1; i < xref.length; i++) xrefBody += `${String(xref[i]).padStart(10, "0")} 00000 n \n`;
+  xrefBody += `trailer << /Size ${xref.length} /Root 1 0 R >>\nstartxref\n${pos}\n%%EOF`;
+  parts.push(enc.encode(xrefBody));
+  const total = parts.reduce((n, p) => n + p.length, 0);
+  const out = new Uint8Array(total);
+  let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
+
+async function exportFrame(kind) {
+  const svg = frameSvg();
+  if (!svg) return;
+  if (kind === "svg") {
+    downloadBytes("frame.svg", new TextEncoder().encode(svg));
+  } else {
+    const canvas = await rasterFrame();
+    const type = kind === "jpeg" || kind === "pdf" ? "image/jpeg" : "image/png";
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, 0.92));
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    if (kind === "pdf") downloadBytes("frame.pdf", pdfFromJpeg(bytes, canvas.width, canvas.height));
+    else downloadBytes(kind === "jpeg" ? "frame.jpg" : "frame.png", bytes);
+  }
+  setStatus("Exported the current frame.");
+}
+
 async function openBytes(bytes, name) {
   stopPlay();
-  state.original = bytes;
-  state.bytes = bytes;
+  state.received = bytes.slice();
+  state.original = state.received;
+  state.bytes = state.received;
   state.dirty = false;
   state.nudges = new Map();
   state.orbit = { yaw: 0, pitch: 0, zoom: 0 };
+  state.mapZoom = 1;
+  state.mapPan = { x: 0, y: 0 };
   state.hidden = new Set();
   state.selected = [];
   state.undo = [];
@@ -918,7 +1109,14 @@ function newDrawing() {
   stopPlay();
   state.doc = blankDoc(800, 500);
   state.original = null;
+  state.received = null;
   state.dirty = true;
+  state.nudges = new Map();
+  state.orbit = { yaw: 0, pitch: 0, zoom: 0 };
+  state.mapZoom = 1;
+  state.mapPan = { x: 0, y: 0 };
+  state.time = 0;
+  applyMapView();
   state.hidden = new Set();
   state.selected = [];
   state.undo = [];
@@ -1053,6 +1251,13 @@ async function main() {
   });
   $("save").addEventListener("click", exportFile);
   $("export").addEventListener("click", exportFile);
+  $("reset-view").addEventListener("click", resetView);
+  $("save-new").addEventListener("click", saveNewFile);
+  $("save-view").addEventListener("click", saveSidecar);
+  $("export-png").addEventListener("click", () => exportFrame("png"));
+  $("export-jpeg").addEventListener("click", () => exportFrame("jpeg"));
+  $("export-svg").addEventListener("click", () => exportFrame("svg"));
+  $("export-pdf").addEventListener("click", () => exportFrame("pdf"));
   $("undo").addEventListener("click", undo);
   $("redo").addEventListener("click", redo);
   $("delete").addEventListener("click", doDelete);
@@ -1095,7 +1300,7 @@ async function main() {
     const next = Math.min(3, Math.max(0.6, (state.mapZoom || 1) * (ev.deltaY < 0 ? 1.08 : 0.92)));
     state.mapZoom = next;
     $("picture").style.transformOrigin = `${p[0]}px ${p[1]}px`;
-    $("picture").style.transform = `scale(${next})`;
+    applyMapView();
   }, { passive: false });
   $("width").addEventListener("change", () => { state.width = Math.max(1, Number($("width").value) || 1); });
   const view = $("view");

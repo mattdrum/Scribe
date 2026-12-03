@@ -319,13 +319,36 @@ pub fn receiver(bytes: &[u8], t_sec: f64) -> String {
     view_json(bytes, t_sec, RenderOpts::default())
 }
 
+/// The current frame, including a local orbit. `hide_badge` leaves the signature mark out.
+#[wasm_bindgen]
+pub fn receiver_export(
+    bytes: &[u8],
+    t_sec: f64,
+    hide_badge: bool,
+    yaw_add: f64,
+    pitch_add: f64,
+    distance_mul: f64,
+) -> String {
+    view_json(
+        bytes,
+        t_sec,
+        RenderOpts {
+            hide_badge,
+            yaw_add,
+            pitch_add,
+            distance_mul,
+            ..RenderOpts::default()
+        },
+    )
+}
+
 /// Same picture as [`receiver`], plus a local 3D orbit that is not stored in the file.
 #[wasm_bindgen]
 pub fn receiver_view(bytes: &[u8], t_sec: f64, yaw_add: f64, pitch_add: f64, distance_mul: f64) -> String {
     view_json(
         bytes,
         t_sec,
-        RenderOpts { attributions: false, yaw_add, pitch_add, distance_mul },
+        RenderOpts { attributions: false, yaw_add, pitch_add, distance_mul, hide_badge: false },
     )
 }
 

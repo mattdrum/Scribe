@@ -1,0 +1,1 @@
+{"version":1,"first_id":268435456,"paint_slots":65536,"source_limit":65535,"modes":["opacity","color"],"id_formula":"first_id + (2 * source_id + mode) * paint_slots + paint_slot","coordinates":"gradient in the source symbol's local coordinate system","opacity":"multiply the composited source alpha by paint alpha","color":"replace source color with paint, preserving source alpha"}

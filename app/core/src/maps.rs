@@ -705,6 +705,12 @@ fn h_layer(it: &mut Interp, a: &[Value]) {
             lo1 = v(1).max(v(3));
         }
     }
+    if layer == 11 {
+        let bbox=[lo0.max(mv.lo0.min(mv.lo1)),la0.max(mv.la0.min(mv.la1)),
+            lo1.min(mv.lo0.max(mv.lo1)),la1.min(mv.la0.max(mv.la1))];
+        crate::us_reference::draw(it,&mv,bbox,flags & 2 != 0,param == 1.0,7);
+        return;
+    }
     if layer == 10 {
         if !crate::region::draw(it, param as u64) {
             it.note_once(&crate::region::notice(param as u64));

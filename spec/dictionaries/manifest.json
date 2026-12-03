@@ -50,6 +50,16 @@
    "dict_id": 8,
    "name": "regions",
    "file": "regions"
+  },
+  {
+   "dict_id": 9,
+   "name": "kjv",
+   "file": "kjv"
+  },
+  {
+   "dict_id": 10,
+   "name": "web",
+   "file": "web"
   }
  ],
  "signature": {
@@ -245,6 +255,50 @@
        "url": "https://raw.githubusercontent.com/mattdrum/Scribe/main/spec/regions/tn-emops-v1.reb"
       }
      ]
+    }
+   ],
+   "optional": true
+  },
+  {
+   "name": "kjv",
+   "dict_ids": [
+    9
+   ],
+   "ext": [
+    66
+   ],
+   "spec": "SPEC section 32.4",
+   "licence": "Public domain outside the UK; Crown printing rights in the UK",
+   "latest": 1,
+   "versions": [
+    {
+     "version": 1,
+     "path": "spec/scripture/kjv-v1.json",
+     "size": 5514116,
+     "sha256": "3d7c94a11ceb5b6e0a16a3f1b8db9c1608ccd0ea39890f7baa61b0e75647d508",
+     "url": "https://raw.githubusercontent.com/mattdrum/Scribe/main/spec/scripture/kjv-v1.json"
+    }
+   ],
+   "optional": true
+  },
+  {
+   "name": "web",
+   "dict_ids": [
+    10
+   ],
+   "ext": [
+    66
+   ],
+   "spec": "SPEC section 32.4",
+   "licence": "World English Bible, public domain",
+   "latest": 1,
+   "versions": [
+    {
+     "version": 1,
+     "path": "spec/scripture/web-v1.json",
+     "size": 4546983,
+     "sha256": "de4d9793585104dcaaccc79c02430160565c3446fc0fb0ccda29c6c068acc9d9",
+     "url": "https://raw.githubusercontent.com/mattdrum/Scribe/main/spec/scripture/web-v1.json"
     }
    ],
    "optional": true

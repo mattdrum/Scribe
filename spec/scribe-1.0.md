@@ -281,7 +281,7 @@ a v1 decoder can skip it.
 uses `libset = 0` with an explicit list, or adds `REQLIB` ops (with 4-byte hashes) in its H
 chunk. Library hashes are the SHA-256 of the canonical library data (`scribe/libs.py`; for library 8 the stream-form bytes of `lib/ne110_land.sbrd`);
 the 2-byte prefix in the header is enough to *detect* a mismatch, not to authenticate.
-Symbol id ranges: 0–127 user (S chunk), 128–255 library 2, 256–511 library 5 (24 symbols defined, ids 256–279; 280–511 reserved), 512–639 library 10 (49 symbols defined, ids 512–560), 640–4095 future registered libraries, ≥4096 private.
+Symbol id ranges: 0–127 user (S chunk), 128–255 library 2, 256–511 library 5 (24 symbols defined, ids 256–279; 280–511 reserved), 512–639 library 10 (49 symbols defined, ids 512–560), 640–652 library 11 (logos), 653–4095 future registered libraries, ≥4096 private unless the H chunk explicitly pins a registered library that assigns the ID (see Appendix B). Existing unpinned drawings retain their private meanings. A registered library may occupy an unused interval above 4095 with an exact REQLIB version and hash. Public intervals must not overlap. Keep frequently used symbols in low available slots and append new allocations without renumbering published symbols. A USE ID uses ordinary unsigned LEB128; larger IDs cost additional bytes only at the 7-bit boundaries. Local symbol definitions continue to take precedence at their point of use.
 
 ### 3.3 Compression (per-chunk and whole-stream)
 
@@ -418,7 +418,7 @@ editors, 64-4095 assigned on request (a public list, like the APRS tocall list),
 | 63 | TEXTPATH | b align, s offset, str | Hershey text along the current path (consumes it). align 0 start, 1 middle, 2 end; glyphs are centred on the path tangent and extend along the end tangents |
 | 64 | QR | P, u module, b ecc, str | QR code generated at the receiver (ISO/IEC 18004, byte mode, smallest version, standard mask selection, ecc 0 L … 3 H), dark modules in FILL (black if none), white 4-module quiet zone |
 | 65 | CHART | P, u w, u h, u dataset, b style | draws DATASET record `dataset`: 0 line, 1 bar, 2 scatter; +16 grid. Series colours are a fixed table |
-| 66 | MAPVIEW | P, u w, u h, s lat0 lon0 lat1 lon1 (1e-5°), b proj, b basemap | opens a map frame (and clips to it). proj 0 equirectangular, 1 Web Mercator (the default of the builder), 2 azimuthal equidistant (§15.2). basemap bits0-3: 0 none, 1 OSM tiles from the receiver's own cache (drawn as **labelled placeholders** when the receiver has no tiles), 2 library 8 land; +16 graticule; +32 no frame |
+| 66 | MAPVIEW | P, u w, u h, s lat0 lon0 lat1 lon1 (1e-5°), b proj, b basemap | opens a map frame (and clips to it). Typed frames use §15.2. Legacy proj 0 equirectangular, 1 Web Mercator (the default of the builder), 2 azimuthal equidistant (§15.2). basemap bits0-3: 0 none, 1 OSM tiles from the receiver's own cache (drawn as **labelled placeholders** when the receiver has no tiles), 2 library 8 land; +16 graticule; +32 no frame |
 | 67 | GEOPATH | b flags, GL | polyline/polygon in lat/lon inside the map frame; flags 1 closed, 2 fill |
 | 68 | GEOMARK | s lat, s lon, u symbol, str label | |
 | 69 | GROUNDTRACK | u orbit id, u start (unix minutes), u minutes, u step s | sub-satellite track of an ORBIT record, propagated with SGP4 at the receiver |
@@ -618,11 +618,13 @@ even if it never renders the picture. Each record is one op. kv keys are
 | A3 APRS | s lat, s lon, b symbol table, b symbol code, kv | COURSE, SPEED, ALT, COMMENT s, WIND_DIR, WIND, GUST, TEMP (°F), RAIN_1H, RAIN_24H, RAIN_MID (0.01 in), HUM, BARO (0.1 hPa), SRC s, DST s, PATH s | APRS101 position + weather |
 | A4 VCARD | kv | FN, N, ORG, TITLE, TEL, EMAIL, URL, ADR, NOTE (s), CALL s, GRID i, TZ s | vCard 4.0 |
 | A5 QSO | kv | CALL s, QSO_DATE i (days since 1970), TIME_ON i (min), FREQ i (Hz), MODE i (enum), MODE_STR s, RST_SENT s, RST_RCVD s, GRIDSQUARE i, NAME, QTH s, TX_PWR i (W), COMMENT, STATION_CALLSIGN, OPERATOR s, TIME_OFF i, SUBMODE, PROP_MODE, SAT_NAME s | ADIF 3 |
-| A6 SCHED | u id, u base (unix min), rows | START i (min from base), DUR i, FREQ i (Hz), MODE i, LABEL s, EVERY i (min), NET s | iCal / CSV |
+| A6 SCHED | u id, u base (unix min), rows | START i (min from base), DUR i, FREQ i (Hz), MODE i, LABEL s, EVERY i (min), NET s, URL s | iCal / CSV |
 | A7 DATASET | u id, kv, SER | TITLE, XLABEL, YLABEL s, X0, DX, YEXP (values × 10^YEXP), UNIT s, XEXP | CSV |
 | A8 ORBIT | u satnum, u yy, u day×1e8, u incl×1e4, u raan×1e4, u ecc×1e7, u argp×1e4, u M×1e4, u n×1e8 (rev/day), u rev, s ndot×1e8, s nddot mant, s exp, s bstar mant, s exp, u elset, str intl designator, str name | - | NORAD two-line elements; **rebuilds the exact TLE lines incl. checksums** |
 | A9 HASH | b alg (1 SHA-256), u scope (0 = all stream bytes before this chunk), bytes digest (may be truncated) | | |
 | AA SIG | b alg (1 Ed25519), str signer, bytes key (8-byte key id = SHA-256(pubkey)[:8], or the 32-byte key), bytes signature | | signs every stream byte before the r chunk that holds the SIG |
+
+**Links in fields.** META, VCARD and individual SCHED rows can carry repeatable links. For [registered URL services](../scribe/lib/link-prefixes-v1.json) numbered 48–94, write the string key `2 × service_id + 1` and the exact suffix. For service IDs from 95 onward, write string key 191 (registered index 95) and the text `decimal(service_id − 95):suffix`. Use unsigned ASCII decimal without leading zeros. For example, the RadioReference Wiki article `Trunking_Basics` is `(191, "0:Trunking_Basics")`. Skip unknown extended IDs or malformed prefixes. Private kv indexes 96 and above retain their previous meanings. For example, QRZ index 53 stores `(107, "K1ABC")` for `https://www.qrz.com/db/K1ABC`. Match the longest exact prefix and preserve the path, case, query and fragment. Other URLs use the record's literal URL field. Receivers concatenate the prefix and suffix locally. Older receivers can skip unfamiliar keys. A META link belongs to the document, a VCARD link belongs to that person and a SCHED link belongs to its row.
 
 MODE enum: CW SSB USB LSB AM FM RTTY PSK31 FT8 FT4 JS8 SSTV OLIVIA MFSK DIGITALVOICE PKT VARA ARDOP
 PACTOR M17 DSTAR DMR C4FM FSQ JT65 WSPR MSK144 Q65 HELL THOR SCRIBE DATA (index = code); other modes use MODE_STR.
@@ -814,6 +816,13 @@ so the tolerance is the stated worst-case error). `elev_res_m` rounds elevation 
 
 ### 15.2 Projections (MAPVIEW `proj`)
 
+**Map types.** The final byte of MAPVIEW identifies the type of each frame. Bytes 0–63 retain their legacy meaning. Values 128–255 select an immutable standard type from the [map type registry](../app/web/map-types.json). A sender writes the listed projection in the preceding byte. A receiver uses the registered projection, source and guide mask for that type. The frame location, extent and weather observations remain per-map data. The receiver uses the low six basemap bits as a fallback for an unknown standard type and preserves its code when forwarding.
+
+Values 64–127 identify **Custom**. Its low four bits select no basemap (0), USGS topographic (1), Natural Earth (2), USGS imagery (3), OpenStreetMap (4), or OpenTopoMap (5). Bits 4 and 5 enable the coordinate grid and omit the frame border, respectively. Only for Custom, projection bits 0–1 identify the projection and bits 2, 3 and 4 select state, county and city guides. Reserved bits are zero. For rectangular maps the receiver draws the selected boundaries below the data, then places the names after the frame’s overlays, before leaving its graphics scope or starting another frame at that depth. Explicit MLAYER 11 remains supported in legacy and authored overlays.
+
+A map-product reply with no MAPVIEW carries one ancillary `x` chunk, extension 70, containing the one-byte standard map type. A reply with several frames identifies each frame in its own MAPVIEW. A type-only reply contains no implied map extent or alert geometry.
+
+
 0 equirectangular; **1 Web Mercator** (default; y = ln tan(π/4 + φ/2), the same math as OSM tiles, clamped at ±85.05°);
 **2 azimuthal equidistant** centred on `(lat0, lon0)`. For proj 2, `lat1` is the *radius in degrees of arc* (1e-5°; 180° = whole
 globe), `lon1` is 0, the frame is a circle inscribed in the w×h box, and distances and bearings measured from the centre are true:
@@ -933,7 +942,10 @@ or the zoom level for tile layers.
 | 2 | coast | | 7 | relief |
 | 3 | water | | 8 | buildings |
 | 4 | roads | | 9 | places |
-| 5 | contours (`param` = interval) | | | |
+| 5 | contours (`param` = interval) | | 10 | EMOPS regional pack |
+| 11 | U.S. Census reference geography | | | |
+
+Layer 11 selects state and county outlines and Census places within the equirectangular or Mercator view. Flag b1 enables names and city markers. Parameter 0 draws outlines and any requested labels. Parameter 1 draws only the requested labels and city markers, allowing a chart to place weather features between the outlines and names. An explicit area intersects the current view. The receiver selects labels that fit and draws features within the pack’s geographic coverage.
 
 The reference receiver has land and coast (library 8) and contours from SRTM 1-arcsecond DEM crops (`layers/dem`, 3×3 smoothed, index contour every fifth line;
 only for the equirectangular and Mercator views). A receiver without the layer, or without data for the area, follows the **mismatch policy**: it draws a labelled
@@ -1357,7 +1369,7 @@ The registry is this repository until a separate registry exists. Allocations th
 
 - Extension ids, library ids, and record-key indexes use the same split: 0–47 or 1–63 are for the core, the middle band is assigned, and the high band is private.
 - Opcode bytes `0xE0`–`0xEF` stay reserved. Private experiments use `0xF0`–`0xFF`, which every decoder skips.
-- Symbol ids 640–4095 and library ids not listed in Appendix B are assigned, not taken.
+- New public symbol IDs and library IDs are allocated through the registry. High IDs are scoped by an exact library requirement as described in §3.2.
 - **Reserved namespaces.** Extension ids 4096–16383 and dictionary ids ≥ 1024 are local/experimental (no assignment); extension ids 16384–65535 and dictionary ids 64–1023 are for third parties and are assigned by a registry row; extension ids ≥ 65536 are reserved. The table is in `spec/registry.md`.
 - **Publishing authority and distribution authority are separate** (ADR 0008). The registry is the source of truth: what an id, a dictionary version or a pack *is* is decided only by this specification, the registry and the publishers it names. Any channel may *carry* a canonical resource (HTTPS, a file, Winlink, PARTS over RF, a neighbour's reply); OTA distribution is a secondary, non-authoritative contingency, and a station MUST be able to retrieve a missing canonical resource that way. A resource keeps its canonical identity whatever carried it, once it matches a trusted manifest entry (§32.3.1). **Receipt alone confers no authority:** a message may name an id, dictionary, version or pack but never defines one, and bytes that match no trusted entry are at most a *provisional* resource in an isolated namespace.
 - An assignment is a change to `spec/registry.md` that names the id, the owner (a callsign or a project), the semantics, and a test vector. Local ids (extension 4096–16383, dictionary ≥ 1024, symbol ≥ 4096, record key index ≥ 96) need no assignment; third-party ids need a registry row. A local payload SHOULD carry the owner's callsign so two experiments do not collide in silence.
@@ -2039,6 +2051,20 @@ template reserves a *region* for each; the sender adds that content as ordinary 
 the pack draws those chunks anyway, which is why they are part of the stream rather than of the pack. A future version
 may let the receiver generate them from the slots (§31.9).
 
+Pack 2 is the [station card library](station-cards/library-v1.json). It uses the same template, field, paint, symbol and drawing encodings as pack 1. Its seven layouts and five themes have stable IDs. The library declares the width of each field in canvas units. When filling it, scale down its existing `TSIZE` to the largest whole size that fits the text at its Hershey advance width, with a minimum of 1. Drafted symbols use their ordinary 0.7-em advance. Determine the template CRC after fitting. A sender can expand a filled layout into ordinary header and drawing chunks for a receiver without the library. Artwork added over the layout travels in subsequent drawing chunks.
+
+**Flag backgrounds.** Library 13 contains the [flag catalogue](../web/flags.json) and its [pinned vector artwork](../scribe/lib/flags-v1.json.br). For a two-letter code its symbol ID is 20000 plus the zero-based alphabetical index of the pair. Additional regional IDs are listed in the catalogue. Symbols occupy a centred 48 × 32 box. An unpinned ID retains its private meaning. Build the artwork with `python tools/build_flags.py country-flag-icons-1.5.21.tgz`.
+
+Library 15 contains the [50 U.S. state flag obverses](../web/state-flags.json), in postal-code order at IDs 20710–20759. ID 20760 is the beaver on the reverse of Oregon’s flag. Preserve the original proportions inside the same 48 × 32 box, including Ohio’s swallowtail. The [receiver pack](../scribe/lib/us-state-flags-v1.pack) begins with 52 little-endian 32-bit offsets from its start. Each adjacent pair bounds one Brotli-compressed JSON list of ordinary drawing operations. Rebuild with `python tools/build_state_flags.py DIRECTORY` using the 50 `https://flagcdn.com/us-xx.svg` source files and the [Oregon reverse](https://commons.wikimedia.org/wiki/File:Flag_of_Oregon_(reverse).svg) saved as `us-or-reverse.svg`.
+
+**Station and project symbols (library 16).** A sender includes one header `REQLIB` for library 16 version 1 and a normal `USE` for each placement. The hash covers the uncompressed UTF-8 JSON in the [installed pack](../scribe/lib/station-v1.json.br), including reference metadata. The `draw` table maps a symbol ID to ordinary drawing operations. The `models` table maps an ID to a pair containing a base artwork ID and caption operations. Execute both lists in sequence within the usual isolated `USE` graphics state. Base artwork comes directly from this pack. Private definitions in the drawing take precedence at the outer call.
+
+Common artwork and fittings have assigned IDs in 653–732. An equipment entry uses `32768 + 16 × entry_id + category` from the [equipment dictionary](equipment/equipment-dict-v1.json), except the three existing radio fronts at 16384–16386, which keep their library 12 requirement. All assigned IDs appear in the pack’s `catalog`. A receiver can resolve model details, manuals, mating connectors and related schematic views from that table offline. Opening an external reference requires access to its destination. Rebuild or verify with `python tools/build_station_library.py --check`.
+
+Library 14 supplies a composited gradient as an ordinary `USE`. Its ID is `268435456 + (2 * source_id + mode) * 65536 + paint_slot`, with source and slot in 0–65535. Mode 0 multiplies the alpha of the composed source by the paint alpha. Mode 1 paints through the source alpha, retaining transparent holes. The paint uses source-local coordinates. Solid `COLORA`, `LINGRAD` and `RADGRAD` are valid inputs. A shared symbol keeps its original ID inside the reference. For custom artwork the sender can define the source once with `SYMDEF`. The [library definition](../scribe/lib/symbol-effects-v1.json) supplies the version hash.
+
+Flag variants of the installed card themes use their existing unsigned theme ID. Let `f = flag_id - 20000`, `t` be the base theme (below 32), and `a,b` be opacity bytes. Uniform opacity uses `1000000 + (f*256+a)*32+t`. A gradient uses `10000000 + (((f*3+d)*256+b)*256+a)*32+t`, where `d` is 0 for horizontal, 1 for vertical and 2 for radial. The sender pins library 14 and the chosen flag library (13 or 15). Expanding inserts the same palette and symbol operations before foreground text. A card without a backdrop keeps its original theme ID.
+
 ### 31.5 Template reference payload
 
 One lower-case **`x` chunk**, extension id **67**, ancillary. Payload after the `u ext_id`:
@@ -2159,6 +2185,10 @@ bit 131072, in preparation.)
 | 5 | weather | `spec/weather/weather-v1.json` | 728 texts | lexicon sub 5, form enums |
 | 6 | phrases | `spec/phrases/phrases-v1.json` | 220 | lexicon sub 4 |
 | 7 | starter | `spec/starter/starter-pack-v1.json` (+ companion `.sbtp`) | 26 templates, 14 themes, 19 blocks | ext 67 template reference (§31) |
+| 9 | kjv | `spec/scripture/kjv-v1.json` | 36,822 verses | lexicon sub 6 |
+| 10 | web | `spec/scripture/web-v1.json` | 31,103 verses | lexicon sub 6 |
+
+An edition-specific verse range can use consecutive generic text entries with the corresponding dictionary version in its version list. A receiver joins the entries using the ordinary segment spacing rules. Edition sources and numbering are recorded in [the pack notes](scripture/SOURCES.md).
 
 Rules for every dictionary: **(a)** an index is a wire code; version N+1 only appends (new entries at the end, new
 fields with new ids), so a code sent against version N means the same with any later version; **(b)** a published

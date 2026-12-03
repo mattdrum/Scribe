@@ -1,21 +1,68 @@
+import {typeLegacyFrames} from "./map-types.js";
+import {mapControls} from "./map-controls.js";
+import {information} from "./info-products.js";
+import {requestFields, readRequest, showRequest, replyDocument} from "./info-service.js";
+import { matchesSymbol, searchTerms } from "./symbol-search.js";
+import {scriptureControls} from "./scripture.js";
+import {gradientFill} from "./fills.js";
 import { downloadBytes, formatBytes, loadBasemap, loadCore, needsBasemap } from "./core.js";
+import { resetTiles, paintTiles } from "./maps.js";
+import { receiverControls } from "./receiver.js";
+import { recordControls } from "./card-records.js";
+import { cardMaker } from "./card-maker.js";
+let maker;
+let documentRequest = 0;
 import { animatedGif, recordWebm, webmType } from "./animation.js";
 import { playClip } from "./audio.js";
 import {
-  LIB2, LIB5, LIB9, LIB10, airtime, appendOps, blankDoc, boxes, buildTree, clone, convertRepeats,
-  defaultMap, dimHex, duplicateIds, filterHidden, findMap, groupIds, hit, hitsIn, lonLat,
-  makeSymbol, nextUserId, nudge, objectOps, pageSize, pngSize, removeIds, reorder, repeatedKeys,
-  resolve, scaleSelection, setRotate, setTranslate, summary, symbolsInUse, toHex, ungroup, userSymbolIds,
+  LIB2, LIB5, airtime, appendOps, blankDoc, boxes, buildTree, clone, convertRepeats,
+  defaultMap, dimHex, duplicateIds, effectParts, objectBounds, symbolDefinitions, filterHidden, findMap, groupIds, hitStack, hitsIn, lonLat,
+  makeSymbol, nextUserId, nudge, objectOps, pageSize, removeIds, reorder, repeatedKeys,
+  setComponentBoxes, resolve, scaleSelection, setRotate, setTranslate, summary, symbolsInUse, toHex, ungroup, userSymbolIds,
 } from "./model.js";
 
+let syncMapControls = () => {};
+let renderRecords = () => {};
+let renderPassages = () => {};
 let exporting = false;
 const $ = (id) => document.getElementById(id);
 const TOOLS = [
   ["select", "Select"], ["line", "Line"], ["polyline", "Polyline"], ["rect", "Rect"],
   ["ellipse", "Ellipse"], ["arc", "Arc"], ["text", "Text"], ["arrow", "Arrow"],
   ["icon", "Icon"], ["pin", "Pin"], ["path", "Path"], ["chart", "Chart"],
-  ["qr", "QR"], ["image", "Image"], ["dim", "Dim"],
+  ["qr", "QR"], ["dim", "Dim"],
 ];
+
+const toolHints = {
+  select: "Select · Tap an object to edit it or drag it to move. Tap again to cycle layers.",
+  rect: "Rectangle · Drag from one corner to the opposite corner.",
+  ellipse: "Ellipse · Drag across the area the ellipse should fill.",
+  line: "Line · Drag from the start to the end.",
+  arrow: "Arrow · Drag toward the arrowhead.",
+  dim: "Dimension · Drag between the two points to measure.",
+  text: "Text · Enter your words and size in Draw, then tap the canvas.",
+  qr: "QR · Enter a link or text in Draw, then tap to place the code.",
+  image: "Image · Choose a PNG or JPEG in Draw, then tap to place it.",
+  chart: "Chart · Tap to place a chart, then edit the series in Properties.",
+  icon: "Icon · Tap to place the selected drawing symbol.",
+  part: "Schematic part · Tap to place the selected component.",
+  logo: "Logo · Tap to place the selected logo.",
+  pin: "Pin · Enter a waypoint label, then tap the map.",
+  arc: "Arc · Tap the centre, start, then end.",
+  polyline: "Polyline · Tap each corner, then choose Finish.",
+  path: "Path · Tap each waypoint, then choose Finish.",
+};
+
+function updateGuide() {
+  const count = state.points.length;
+  const multi = ["polyline","path"].includes(state.tool);
+  const arcSteps = ["Tap the centre.","Tap the start of the arc.","Tap the end of the arc."];
+  $("tool-hint").textContent = state.tool === "arc" ? "Arc · " + arcSteps[count] :
+    toolHints[state.tool] + (multi && count ? " Points placed: " + count : "");
+  $("finish-points").hidden = !multi;
+  $("finish-points").disabled = count < 2;
+  $("cancel-points").hidden = !count;
+}
 
 const state = {
   api: null,
@@ -36,7 +83,10 @@ const state = {
   snap: true,
   grid: 8,
   icon: 128,
-  part: "",
+  libraryItem: null,
+  library: [],
+  libraryById: new Map(),
+  cycle: null,
   draft: null,
   points: [],
   drag: null,
@@ -76,7 +126,7 @@ function point(ev, snap = true) {
 }
 
 function snapshot() {
-  state.undo.push(clone(state.doc));
+  state.undo.push({doc:clone(state.doc), hidden:new Set(state.hidden)});
   if (state.undo.length > 80) state.undo.shift();
   state.redo = [];
   state.dirty = true;
@@ -86,16 +136,17 @@ function storedDoc() {
   return filterHidden(state.doc, state.hidden);
 }
 
-function previewDoc() {
+function previewDoc(visibleOnly = true) {
   const copy = clone(state.doc);
   const moves = [...state.nudges].sort(([a], [b]) =>
     (resolve(copy, b)?.index || 0) - (resolve(copy, a)?.index || 0));
   for (const [id, delta] of moves) nudge(copy, [id], delta.dx, delta.dy);
-  return filterHidden(copy, state.hidden);
+  return visibleOnly ? filterHidden(copy, state.hidden) : copy;
 }
 
 function editedBytes(doc) {
   const copy = clone(doc);
+  typeLegacyFrames(copy);
   stripSignatures(copy);
   markLocallyEdited(copy);
   return state.api.encode(JSON.stringify(copy));
@@ -119,6 +170,7 @@ function refresh(message) {
   renderInventory();
   renderLibraries();
   renderRepeat();
+  renderPassages();
 }
 
 function receiver(bytes, time) {
@@ -135,9 +187,12 @@ function paintFrame(info) {
     for (const path of state.receipt.badge) svg.append(path.cloneNode(true));
   }
   transformDrawing(svg);
+  paintTiles(svg, info.tiles, message => { $("map-status").textContent = message; });
 }
 
 function showBytes(bytes) {
+  syncMapControls(state.doc,!maker?.active && !state.viewOnly);
+  renderRecords();
   const info = receiver(bytes, state.time || 0);
   state.view = info;
   const account = JSON.parse(state.api.inspect(state.bytes));
@@ -202,6 +257,7 @@ function showBytes(bytes) {
 }
 
 function drawOverlay() {
+  updateGuide();
   const svg = $("picture").querySelector("svg");
   const overlay = $("overlay");
   if (!svg) { overlay.innerHTML = ""; return; }
@@ -215,9 +271,10 @@ function drawOverlay() {
     for (let x = 0; x <= w; x += state.grid * 4) parts.push(`<line x1="${x}" y1="0" x2="${x}" y2="${h}" class="grid"/>`);
     for (let y = 0; y <= h; y += state.grid * 4) parts.push(`<line x1="0" y1="${y}" x2="${w}" y2="${y}" class="grid"/>`);
   }
-  const map = state.doc ? boxes(state.nudges.size ? previewDoc() : state.doc) : new Map();
+  const map = state.doc ? boxes(state.nudges.size ? previewDoc(false) : state.doc) : new Map();
   for (const id of state.selected) {
-    const box = map.get(id);
+    const b = state.component?.id === id ? state.component.bounds : null;
+    const box = b ? {x:b[0],y:b[1],w:b[2]-b[0],h:b[3]-b[1]} : map.get(id);
     if (!box) continue;
     parts.push(`<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" class="sel"/>`);
     if (state.selected.length === 1) {
@@ -233,7 +290,14 @@ function drawOverlay() {
   }
   if (state.draft && state.draft.kind === "draw") {
     const a = state.draft.a, b = state.draft.b;
-    parts.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="draft"/>`);
+    const w=Math.abs(b[0]-a[0]), h=Math.abs(b[1]-a[1]);
+    if (state.tool==="rect") parts.push(`<rect x="${Math.min(a[0],b[0])}" y="${Math.min(a[1],b[1])}" width="${w}" height="${h}" class="draft" fill="none"/>`);
+    else if (state.tool==="ellipse") parts.push(`<ellipse cx="${(a[0]+b[0])/2}" cy="${(a[1]+b[1])/2}" rx="${w/2}" ry="${h/2}" class="draft" fill="none"/>`);
+    else parts.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="draft"/>`);
+  }
+  if (state.points.length) {
+    parts.push(`<polyline points="${state.points.map(p=>p.join(",")).join(" ")}" class="draft" fill="none"/>`);
+    for (const [x,y] of state.points) parts.push(`<circle cx="${x}" cy="${y}" r="3" class="handle"/>`);
   }
   overlay.style.left = `${$("picture").offsetLeft}px`;
   overlay.style.top = `${$("picture").offsetTop}px`;
@@ -250,7 +314,7 @@ function handlePoints(box) {
 }
 
 function hitHandle(p) {
-  if (state.selected.length !== 1 || !state.doc) return null;
+  if (state.component || state.selected.length !== 1 || !state.doc) return null;
   const box = boxes(state.doc).get(state.selected[0]);
   if (!box) return null;
   for (const [name, pt] of Object.entries(handlePoints(box))) {
@@ -260,6 +324,7 @@ function hitHandle(p) {
 }
 
 function selectOnly(id) {
+  state.component = null;
   state.selected = id ? [id] : [];
   renderTree();
   renderProps();
@@ -269,6 +334,7 @@ function selectOnly(id) {
 }
 
 function toggleSelect(id) {
+  state.component=null;
   const i = state.selected.indexOf(id);
   if (i >= 0) state.selected.splice(i, 1);
   else state.selected.push(id);
@@ -277,8 +343,13 @@ function toggleSelect(id) {
   drawOverlay();
 }
 
-function finishDraw(ops) {
+function finishDraw(ops, beforeAppend) {
+  const alpha = alphaValue("object-alpha");
+  if (alpha === null) {setStatus("Object opacity must be between 0 and 100.");return;}
   snapshot();
+  state.component=null;
+  if (beforeAppend) beforeAppend();
+  if (alpha < 255) ops = setOpacity(ops,alpha);
   const id = appendOps(state.doc, ops);
   state.selected = [id];
   state.draft = null;
@@ -287,14 +358,19 @@ function finishDraw(ops) {
 }
 
 function onDown(ev) {
-  if (ev.button !== 0 || !state.doc) return;
+  if (maker?.active) { maker.place(point(ev,false)); return; }
+  if (ev.button !== 0 || !state.doc || ev.target.closest("a,button")) return;
   const p = point(ev);
   if (state.tool === "select") {
     if (ev.altKey && overMap(p)) {
       state.drag = { kind: "pan", cx: ev.clientX, cy: ev.clientY, pan: { ...state.mapPan } };
       return;
     }
-    const handle = !state.viewOnly && hitHandle(p);
+    const raw = point(ev, false);
+    const ids = hitStack(state.nudges.size ? previewDoc(false) : state.doc, ...raw, state.hidden);
+    const sameSpot = state.cycle && Math.hypot(ev.clientX-state.cycle.x,ev.clientY-state.cycle.y) < 5 &&
+      ids.join() === state.cycle.ids && ids.includes(state.selected[0]);
+    const handle = !state.viewOnly && !(sameSpot && ids.length>1) && hitHandle(raw);
     if (handle) {
       const id = state.selected[0];
       state.drag = {
@@ -311,8 +387,15 @@ function onDown(ev) {
     const [hitX, hitY] = point(ev, false);
     const part = state.view?.components?.findLast(({ bounds: [l, t, r, b] }) =>
       hitX >= l && hitX <= r && hitY >= t && hitY <= b);
-    if (part) {
-      selectOnly(null);
+    if (part && !ids.some(id => sliceOf(id).some(op=>op[0]==="SCHEM"))) {
+      const edit = !state.viewOnly && findEditablePart(part);
+      selectOnly(edit?.id);
+      state.component = edit;
+      if (edit) {
+        state.drag = {kind:"component", origin:raw, edit, before:clone(state.doc)};
+        renderProps();
+        drawOverlay();
+      }
       const box = $("popover");
       box.textContent = [part.reference, part.kind, part.value].filter(Boolean).join(" · ");
       box.style.left = `${ev.clientX - $("view").getBoundingClientRect().left}px`;
@@ -320,12 +403,17 @@ function onDown(ev) {
       box.hidden = false;
       return;
     }
-    const id = hit(state.nudges.size ? previewDoc() : state.doc, p[0], p[1]);
-    if (ev.shiftKey && id) toggleSelect(id);
+    const selectedHit = ids.find(id => state.selected.includes(id));
+    const id = selectedHit && !ev.shiftKey ? selectedHit : ids[0];
+    if (ev.shiftKey && id) { state.cycle=null; toggleSelect(id); }
     else if (id) {
-      selectOnly(id);
-      state.drag = { kind: "move", id, p, before: clone(state.doc), origin: p, previous: state.nudges.get(id) || { dx: 0, dy: 0 } };
+      const clickId = sameSpot ? ids[(ids.indexOf(state.selected[0])+1) % ids.length] : ids[0];
+      if (!state.selected.includes(id)) selectOnly(id);
+      state.drag = { kind:"move", id, ids:[...state.selected], p, before:clone(state.doc), origin:p,
+        clickId, cycle:{x:ev.clientX,y:ev.clientY,ids:ids.join()}, previous:new Map(state.nudges) };
     } else {
+      state.component = null;
+      state.cycle = null;
       state.selected = [];
       state.draft = { kind: "marquee", a: p, b: p };
       renderTree();
@@ -334,22 +422,49 @@ function onDown(ev) {
     }
     return;
   }
-  if (["text", "icon", "pin", "chart", "qr", "image", "part"].includes(state.tool)) {
+  if (["text", "icon", "pin", "chart", "qr", "image", "part", "logo"].includes(state.tool)) {
     placeClick(p);
     return;
   }
   if (state.tool === "polyline" || state.tool === "path") {
     state.points.push(p);
-    setStatus(state.points.length + " points. Press Enter to finish.");
+    drawOverlay();
+    setStatus(state.points.length + " points. Choose Finish or press Enter.");
     return;
   }
   if (state.tool === "arc") {
     state.points.push(p);
+    drawOverlay();
     if (state.points.length === 3) placeArc(state.points);
     else setStatus(state.points.length === 1 ? "Click the start of the arc." : "Click the end of the arc.");
     return;
   }
   state.draft = { kind: "draw", a: p, b: p };
+}
+
+// Match the rendered part to its source record. A transformed or reused instance may
+// have different canvas bounds; only edit when the source is unambiguous.
+function findEditablePart(component) {
+  const matches = [];
+  state.doc.chunks.forEach((chunk, ci) => {
+    (chunk.ops || []).forEach((op,i) => {
+      if (op[0] !== "SCHEM") return;
+      for (const part of JSON.parse(state.api.schematic_parts(op[1].$hex))) {
+        if (part.reference === component.reference && part.bounds.every((v,k)=>Math.abs(v-component.bounds[k])<0.01)) {
+          matches.push({...part,id:`c${ci}.o${i}`,hex:op[1].$hex});
+        }
+      }
+    });
+  });
+  return matches.length === 1 ? matches[0] : null;
+}
+
+function movePart(part,x,y,rotation) {
+  const op = resolve(state.doc,part.id).op;
+  const hex = state.api.edit_schematic_part(part.hex,part.index,x,y,rotation);
+  op[1] = {$hex:hex};
+  const updated = JSON.parse(state.api.schematic_parts(hex)).find(p => p.index === part.index);
+  state.component = {...updated,id:part.id,hex};
 }
 
 function sliceOf(id) {
@@ -377,6 +492,7 @@ function overMap(p) {
 }
 
 function onMove(ev) {
+  if (maker?.active) return;
   if (!state.doc) return;
   const p = point(ev);
   if (state.drag && state.drag.kind === "pan") {
@@ -390,7 +506,7 @@ function onMove(ev) {
     return;
   }
   if (state.drag) {
-    applyDrag(p);
+    applyDrag(state.drag.kind === "component" ? point(ev,false) : p);
     return;
   }
   if (state.draft && state.draft.kind === "draw") {
@@ -404,22 +520,38 @@ function onMove(ev) {
 
 function applyDrag(p) {
   const drag = state.drag;
+  if (drag.kind === "component") {
+    const part = drag.edit;
+    const x = part.x + Math.round((p[0]-drag.origin[0])/part.step);
+    const y = part.y + Math.round((p[1]-drag.origin[1])/part.step);
+    if (x === state.component.x && y === state.component.y) return;
+    drag.moved = true;
+    movePart(part,x,y,part.rotation);
+    state.dirty = true;
+    refresh("Edited.");
+    return;
+  }
   if (drag.kind === "move") {
     const dx = p[0] - drag.origin[0];
     const dy = p[1] - drag.origin[1];
     if (!drag.moved && dx === 0 && dy === 0) return;
     drag.moved = true;
     if (state.viewOnly) {
-      state.nudges.set(drag.id, { dx: drag.previous.dx + dx, dy: drag.previous.dy + dy });
+      for (const id of drag.ids) {
+        const old = drag.previous.get(id);
+        state.nudges.set(id,{dx:(old?.dx || 0)+dx,dy:(old?.dy || 0)+dy});
+      }
       refresh("Moved on this screen.");
       return;
     }
     state.doc = clone(drag.before);
-    nudge(state.doc, [drag.id], dx, dy);
+    nudge(state.doc, [...drag.ids].reverse(), dx, dy);
     state.dirty = true;
     refresh("Edited.");
     return;
   }
+  if (!drag.moved && p[0]===drag.p[0] && p[1]===drag.p[1]) return;
+  drag.moved=true;
   const node = resolve(state.doc, drag.id);
   if (!node) return;
   const end = spanEnd(node.list, node.index);
@@ -428,16 +560,14 @@ function applyDrag(p) {
     const box = drag.box;
     const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
     const ang = Math.atan2(p[1] - cy, p[0] - cx);
-    setRotate(state.doc, drag.id, Math.round(ang / (Math.PI * 2) * 1024));
+    const start = Math.atan2(drag.p[1] - cy, drag.p[0] - cx);
+    const rotation = drag.ops.find(op => op[0] === "ROTATE")?.[1] || 0;
+    setRotate(state.doc, drag.id, rotation + Math.round((ang - start) / (Math.PI * 2) * 1024));
   } else {
     const box = drag.box;
     const dx = p[0] - drag.p[0];
     const dy = p[1] - drag.p[1];
     let sx = 1, sy = 1;
-    if ("ew".includes(drag.handle)) sx = Math.max(0.2, (box.w + (drag.handle === "w" ? -dx : dx)) / Math.max(1, box.w));
-    if ("ns".includes(drag.handle[0] === "n" || drag.handle.includes("n") || drag.handle.includes("s") ? "n" : "")) {
-      /* sized below */
-    }
     if (drag.handle.includes("e")) sx = Math.max(0.2, (box.w + dx) / Math.max(1, box.w));
     if (drag.handle.includes("w")) sx = Math.max(0.2, (box.w - dx) / Math.max(1, box.w));
     if (drag.handle.includes("s")) sy = Math.max(0.2, (box.h + dy) / Math.max(1, box.h));
@@ -451,15 +581,24 @@ function applyDrag(p) {
 }
 
 function onUp(ev) {
+  if (maker?.active) return;
   if (state.drag && state.drag.kind === "pan") {
     state.drag = null;
     setStatus("Map moved on this screen.");
     return;
   }
   if (state.drag) {
-    if (state.drag.kind === "move" && !state.drag.moved) { state.drag = null; return; }
+    if (["component","resize","rot"].includes(state.drag.kind) && !state.drag.moved) { state.drag=null; return; }
+    if (state.drag.kind === "move" && !state.drag.moved) {
+      const {clickId, cycle} = state.drag;
+      state.drag = null;
+      selectOnly(clickId);
+      state.cycle = cycle;
+      return;
+    }
+    state.cycle = null;
     if (state.drag.kind !== "move" || !state.viewOnly) {
-      state.undo.push(state.drag.before);
+      state.undo.push({doc:state.drag.before, hidden:new Set(state.hidden)});
       if (state.undo.length > 80) state.undo.shift();
       state.redo = [];
       state.dirty = state.drag.kind === "move" ? !state.viewOnly : true;
@@ -487,7 +626,10 @@ function onUp(ev) {
   const width = Math.max(1, Number($("width").value) || state.width);
   state.width = width;
   if (state.tool === "line" || state.tool === "arrow") finishDraw(lineOps(a, b, state.tool === "arrow"));
-  else if (state.tool === "rect" || state.tool === "ellipse") finishDraw(boxOps(a, b, state.tool));
+  else if (state.tool === "rect" || state.tool === "ellipse") {
+    const shape = boxOps(a, b, state.tool);
+    finishDraw(shape, () => applyFill(shape));
+  }
   else if (state.tool === "dim") finishDraw([["XOP", 64, { $hex: dimHex(a, b) }]]);
 }
 
@@ -511,26 +653,67 @@ function boxOps(a, b, kind) {
   return objectOps(x + w / 2, y + h / 2, 0, inner);
 }
 
+function alphaValue(id) {
+  const input=$(id);
+  return input.value && input.checkValidity() ? Math.round(input.valueAsNumber*255/100) : null;
+}
+
+function setOpacity(ops,value) {
+  const group=ops[0][0]==="PUSH" && spanEnd(ops,0)===ops.length ? [...ops] : [["PUSH"],...ops,["POP"]];
+  if(group[1]?.[0]==="ALPHA") group.splice(1,1);
+  if(value!==255) group.splice(1,0,["ALPHA",value]);
+  return group;
+}
+
+function changeAppearance(transform) {
+  if(state.selected.length!==1 || !state.doc) {setStatus("Select one object or group first.");return;}
+  const id=state.selected[0], node=resolve(state.doc,id);
+  if(!node || !boxes(state.doc).has(id)){setStatus("Choose an object on the canvas.");return;}
+  const ops=sliceOf(id);
+  const next=transform(ops,node);
+  if(!next)return;
+  node.list.splice(node.index,ops.length,...next);
+  state.selected=[id.replace(/^c\d+/,"c"+state.doc.chunks.indexOf(node.chunk))];
+  state.component=null;
+  refresh("Appearance changed.");
+}
+
+function applyFill(ops) {
+  const shape = ops.find(op => ["RECT","RRECT","ELLIPSE","CIRCLE"].includes(op[0]));
+  const fill = ops.find(op => op[0] === "FILL");
+  if (!shape || !fill) return false;
+  const [x,y] = shape[1], w=shape[2], h=shape[3] || w;
+  const box = ["CIRCLE","ELLIPSE"].includes(shape[0]) ? [x-w,y-h,2*w,2*h] : [x,y,w,h];
+  const kind = $("fill-mode").value;
+  fill[1] = kind === "solid" ? state.fill : gradientFill(state.doc,kind,$("fill-start").value,$("fill-end").value,box,alphaValue("stop-start") ?? 255,alphaValue("stop-end") ?? 255);
+  return true;
+}
+
 function placeClick(p) {
   const label = $("label").value.trim();
   if (state.tool === "text") {
     if (!label) { setStatus("Type the text first."); return; }
     finishDraw(objectOps(p[0], p[1], 0, [
-      ["TSIZE", state.textSize], ["TCOLOR", state.stroke || 1], ["TALIGN", 0], ["TEXT", [0, 4], label],
+      ["WIDTH", state.width], ["TSIZE", state.textSize], ["TCOLOR", state.stroke || 1], ["TALIGN", 0], ["TEXT", [0, 4], label],
     ]));
     return;
   }
   if (state.tool === "icon") {
-    finishDraw(objectOps(p[0], p[1], 0, [["USE", state.icon, [0, 0], 16]]));
+    const item = state.libraryItem?.id === state.icon ? state.libraryItem : state.libraryById.get(state.icon);
+    if (item?.requires && userSymbolIds(state.doc).includes(item.id)) {
+      setStatus("This drawing already defines symbol " + item.id + ". Choose its version under This message.");
+      return;
+    }
+    const required = item?.requires;
+    const conflict = required && state.doc.chunks.find(c=>c.type==="H").ops.find(op=>
+      op[0]==="REQLIB" && op[1]===required[0] && (op[2]!==required[1] || op[3]?.$hex!==required[2]));
+    if (conflict) { setStatus("This drawing requires a different version of this symbol library."); return; }
+    finishDraw([["USE",state.icon,p,16]], () => pinSymbolLibrary(state.doc,item));
     return;
   }
   if (state.tool === "part") {
-    finishDraw(objectOps(p[0], p[1], 0, [
-      ["STROKE", 1], ["FILL", 2], ["WIDTH", 1],
-      ["RECT", [-46, -14], 92, 28],
-      ["TSIZE", 11], ["TCOLOR", 1], ["TALIGN", 1],
-      ["TEXT", [0, 4], state.part || "part"],
-    ]));
+    const item = state.libraryItem;
+    finishDraw(objectOps(...p, 0, [["SCHEM", {$hex:item.hex}]]));
     return;
   }
   if (state.tool === "pin") {
@@ -546,15 +729,15 @@ function placeClick(p) {
     return;
   }
   if (state.tool === "chart") {
-    let rec = state.doc.chunks.find((c) => c.type === "r");
-    if (!rec) {
-      rec = { type: "r", ops: [], cmode: 0 };
-      state.doc.chunks.push(rec);
-    }
-    if (!rec.ops.some((op) => op[0] === "DATASET")) {
-      rec.ops.push(["DATASET", 1, [[10, 0]], [["S", [1, 3, 2, 5, 4, 3]]]]);
-    }
-    finishDraw(objectOps(p[0], p[1], 0, [["CHART", [-90, -55], 180, 110, 1, 16]]));
+    const records = state.doc.chunks.find(c=>c.type==="r");
+    const dataset = records?.ops.find(op=>op[0]==="DATASET");
+    const id = dataset?.[1] ?? 1;
+    finishDraw(objectOps(...p,0,[["CHART",[-90,-55],180,110,id,16]]), () => {
+      if (dataset) return;
+      const chunk = records || {type:"r",ops:[],cmode:0};
+      if (!records) state.doc.chunks.push(chunk);
+      chunk.ops.push(["DATASET",id,[[10,0]],[["S",[1,3,2,5,4,3]]]]);
+    });
     return;
   }
   if (state.tool === "qr") {
@@ -567,13 +750,22 @@ function placeClick(p) {
 async function placeImage(p) {
   const file = $("image-file").files && $("image-file").files[0];
   if (!file) { setStatus("Choose an image file, then click the page."); return; }
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const [w, h] = pngSize(bytes);
-  const scale = Math.min(1, 180 / Math.max(w, h, 1));
-  const dw = Math.max(1, Math.round(w * scale));
-  const dh = Math.max(1, Math.round(h * scale));
-  const codec = bytes[0] === 0x89 ? 1 : 2;
-  finishDraw(objectOps(p[0], p[1], 0, [["IMAGE", [-dw / 2, -dh / 2], dw, dh, codec, { $hex: toHex(bytes) }]]));
+  const doc = state.doc;
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const codec = bytes[0] === 0x89 && bytes[1] === 0x50 ? 1 :
+      bytes[0] === 0xff && bytes[1] === 0xd8 ? 2 : 0;
+    if (!codec) throw new Error("Unsupported image");
+    const bitmap = await createImageBitmap(file, { imageOrientation: "none" });
+    const scale = Math.min(1, 180 / Math.max(bitmap.width, bitmap.height));
+    const w = Math.max(1, Math.round(bitmap.width * scale));
+    const h = Math.max(1, Math.round(bitmap.height * scale));
+    bitmap.close();
+    if (state.doc !== doc || state.tool !== "image") return;
+    finishDraw(objectOps(...p, 0, [["IMAGE", [-Math.round(w/2), -Math.round(h/2)], w, h, codec, { $hex: toHex(bytes) }]]));
+  } catch {
+    if (state.doc === doc) setStatus("Could not read this image. Choose a PNG or JPEG and try again.");
+  }
 }
 
 function placeArc(pts) {
@@ -657,6 +849,7 @@ function treeNode(node, depth) {
     eye.textContent = state.hidden.has(node.id) ? "show" : "hide";
     eye.title = "Hide or show in the receiver picture";
     eye.addEventListener("click", () => {
+      snapshot();
       if (state.hidden.has(node.id)) state.hidden.delete(node.id);
       else state.hidden.add(node.id);
       state.dirty = true;
@@ -684,7 +877,37 @@ function moveBefore(from, to) {
 
 function renderProps() {
   const host = $("props");
+  if (!state.selected.includes(state.component?.id)) state.component=null;
+  for (const action of ["delete","duplicate","group","ungroup","symbol","back","forward"]) {
+    $(action).disabled=Boolean(state.component);
+  }
   host.innerHTML = "";
+  if(state.selected.length===1 && boxes(state.doc).has(state.selected[0])){
+    const lab=document.createElement("label"), control=document.createElement("input");
+    const ops=sliceOf(state.selected[0]);
+    lab.textContent="Selected opacity (%)"; control.type="number";control.min=0;control.max=100;
+    control.value=ops[0]?.[0]==="PUSH" && ops[1]?.[0]==="ALPHA" ? Math.round(ops[1][1]*100/255) : 100;
+    lab.append(control);host.append(lab);
+    control.onchange=()=>{if(control.value && control.checkValidity())changeAppearance(current=>{
+      snapshot();return setOpacity(current,Math.round(control.valueAsNumber*255/100));
+    });};
+  }
+  if (state.component && state.selected[0] === state.component.id) {
+    const part = state.component;
+    const name = document.createElement("strong");
+    name.textContent = part.reference;
+    host.append(name);
+    for (const [key,title] of [["x","Grid X"],["y","Grid Y"],["rotation","Quarter turns"]]) {
+      const label = document.createElement("label"), field = document.createElement("input");
+      field.type="number"; field.value=part[key]; label.append(title,field); host.append(label);
+      field.onchange=()=>{
+        if (!Number.isInteger(field.valueAsNumber) || Math.abs(field.valueAsNumber)>2147483647) return;
+        const values={...part,[key]:field.valueAsNumber};
+        snapshot(); movePart(part,values.x,values.y,values.rotation); refresh("Edited.");
+      };
+    }
+    return;
+  }
   if (state.selected.length !== 1) {
     host.textContent = state.selected.length ? `${state.selected.length} selected` : "Nothing selected. Click the picture or a row in the tree.";
     return;
@@ -705,6 +928,8 @@ function renderProps() {
   });
   host.append(name, input);
   const slice = sliceOf(id);
+  const uses = slice.filter(op => op[0] === "USE");
+  if (uses.length === 1) showReference(host, installedItem(uses[0][1]));
   const fields = [
     ["TRANSLATE", 1, "X"], ["TRANSLATE", 2, "Y"], ["ROTATE", 1, "Rotation (1/1024 turn)"],
     ["STROKE", 1, "Stroke"], ["FILL", 1, "Fill"], ["WIDTH", 1, "Width"],
@@ -725,19 +950,48 @@ function renderProps() {
     });
     host.append(lab, box);
   }
-  const text = slice.find((item) => item[0] === "TEXT");
+  if (node.op[0] !== "PUSH") {
+    const at = node.op[0] === "USE" ? node.op[2] : node.op[1];
+    if (Array.isArray(at) && at.length === 2 && at.every(Number.isFinite)) {
+      ["X","Y"].forEach((name,i) => {
+        const label = document.createElement("label"), input = document.createElement("input");
+        input.type="number"; input.value=at[i]; label.append(name,input); host.append(label);
+        input.onchange=()=>{ if (!Number.isFinite(input.valueAsNumber)) return; snapshot(); at[i]=Math.round(input.valueAsNumber); refresh("Edited."); };
+      });
+    }
+  }
+  const text = slice.find((item) => ["TEXT","GEOMARK"].includes(item[0]));
   if (text) {
     const lab = document.createElement("label");
     lab.textContent = "Text";
     const box = document.createElement("input");
     box.type = "text";
-    box.value = text[2];
+    const valueIndex=text[0] === "TEXT" ? 2 : 4;
+    box.value = text[valueIndex];
     box.addEventListener("change", () => {
       snapshot();
-      text[2] = box.value;
+      text[valueIndex] = box.value;
       refresh("Edited.");
     });
     host.append(lab, box);
+  }
+  const chart=slice.find(op=>op[0]==="CHART");
+  if (chart) {
+    const dataset=state.doc.chunks.flatMap(c=>c.ops || []).find(op=>op[0]==="DATASET" && op[1]===chart[4]);
+    for (const series of dataset?.[3] || []) {
+      const label=document.createElement("label"), input=document.createElement("input");
+      label.append("Values for " + series[0] + " (comma-separated)",input);
+      input.value=series[1].join(", ");
+      input.onchange=()=>{
+        const parts=input.value.split(",").map(v=>v.trim());
+        if (parts.some(v=>!v || !Number.isSafeInteger(Number(v)))) {
+          input.setCustomValidity("Enter whole numbers separated by commas."); input.reportValidity(); return;
+        }
+        snapshot(); series[1]=parts.map(Number); refresh("Edited.");
+      };
+      input.oninput=()=>input.setCustomValidity("");
+      host.append(label);
+    }
   }
   const use = slice.find((item) => item[0] === "USE");
   if (use) {
@@ -763,15 +1017,21 @@ function renderInventory() {
   const host = $("inventory");
   if (!state.doc) return;
   const ids = symbolsInUse(state.doc);
+  const parts = new Set();
+  const namedParts = new Map(state.library.filter(item=>item.hex).map(item=>[item.hex,item.name]));
+  for (const chunk of state.doc.chunks) for (const op of chunk.ops || []) {
+    if (op[0] === "SCHEM" && namedParts.has(op[1].$hex)) parts.add(namedParts.get(op[1].$hex));
+  }
   const defined = userSymbolIds(state.doc);
-  host.textContent = ids.length || defined.length
-    ? `In this message: ${[...new Set(ids)].map((id) => symbolName(id)).join(", ")}`
+  host.textContent = ids.length || defined.length || parts.size
+    ? `In this message: ${[...new Set(ids.map(symbolName)), ...parts].join(", ")}`
     : "No symbols in this message yet.";
 }
 
 function symbolName(id) {
-  const hit = [...LIB2, ...LIB5, ...LIB10].find((row) => row[0] === id);
-  if (hit) return hit[1];
+  const entry = state.libraryById.get(id);
+  if (entry?.equipment || entry?.requires?.[0] === 16) return installedItem(id)?.name || `#${id}`;
+  if (entry) return entry.name;
   if (id < 128) return `symbol ${id}`;
   return `#${id}`;
 }
@@ -779,13 +1039,23 @@ function symbolName(id) {
 function renderRepeat() {
   const box = $("repeat");
   if (!state.doc) return;
+  box.hidden = true;
+  if (state.hidden.size) return;
   const reps = repeatedKeys(state.doc);
-  if (!reps.length) { box.hidden = true; return; }
+  if (!reps.length) return;
+  const before = editedBytes(state.doc).length;
+  let key, count, saved;
+  for (const [shape, copies] of reps) {
+    const candidate = clone(state.doc);
+    if (!convertRepeats(candidate,shape)) continue;
+    const delta = before - editedBytes(candidate).length;
+    if (delta > 0) { key=shape; count=copies; saved=delta; break; }
+  }
+  if (!key) return;
   box.hidden = false;
   box.innerHTML = "";
-  const [key, count] = reps[0];
   const text = document.createElement("span");
-  text.textContent = `A shape is drawn ${count} times. `;
+  text.textContent = `One symbol for these ${count} copies saves ${saved} bytes. `;
   const button = document.createElement("button");
   button.type = "button";
   button.textContent = "Make it a symbol";
@@ -797,43 +1067,167 @@ function renderRepeat() {
   box.append(text, button);
 }
 
+function pinSymbolLibrary(doc,item) {
+  if (!item?.requires) return;
+  const [library,version,hash] = item.requires;
+  const header = doc.chunks.find(c=>c.type==="H");
+  if (!header.ops.some(op=>op[0]==="REQLIB" && op[1]===library))
+    header.ops.push(["REQLIB",library,version,{$hex:hash}]);
+}
+
+function libraryBody(item) {
+  if (item.hex) return [["SCHEM",{$hex:item.hex}]];
+  return [["USE",item.id,[0,0],16]];
+}
+
+const iconCache = new Map();
+const previewIcons = new IntersectionObserver(entries => {
+  for (const {target, isIntersecting} of entries) {
+    if (!isIntersecting) continue;
+    previewIcons.unobserve(target);
+    const item = target.libraryItem;
+    let picture = iconCache.get(item);
+    if (!picture) {
+      const doc = blankDoc(96,96);
+      pinSymbolLibrary(doc,item);
+      appendOps(doc,objectOps(48,48,0,libraryBody(item)));
+      picture = state.api.svg(state.api.encode(JSON.stringify(doc)));
+      iconCache.set(item,picture);
+    }
+    const preview = new DOMParser().parseFromString(picture,"image/svg+xml").documentElement;
+    preview.setAttribute("aria-hidden","true");
+    target.prepend(preview);
+  }
+});
+
+// Resolve with the requirements of the opened file, including an appearance wrapper.
+function installedItem(id) {
+  const requirements = state.doc?.chunks.filter(c => c.type === "H").flatMap(c => c.ops) || [];
+  const has = ([lib, version, hash]) => requirements.some(op =>
+    op[0] === "REQLIB" && op[1] === lib && op[2] === version && op[3]?.$hex === hash);
+  const privateIds = userSymbolIds(state.doc || {chunks:[]});
+  if (privateIds.includes(id)) return null;
+  const effect = effectParts(id);
+  if (effect && has([14,1,"9c41dffe"])) id = effect.source;
+  if (privateIds.includes(id)) return null;
+  const item = state.libraryById.get(id);
+  return item && (!item.requires || has(item.requires)) ? item : null;
+}
+
+function showReference(host, item) {
+  if (!item || (!item.equipment && item.requires?.[0] !== 16)) return;
+  const group = document.createElement("section");
+  group.className = "symbol-reference";
+  const title = document.createElement("strong");
+  title.textContent = item.name;
+  group.append(title);
+  if (item.description) {
+    const description = document.createElement("p");
+    description.textContent = item.description;
+    group.append(description);
+  }
+  for (const [label, value] of Object.entries(item.facts || {})) {
+    const row = document.createElement("div");
+    row.textContent = label + " · " + value;
+    group.append(row);
+  }
+  for (const [label, url] of Object.entries(item.links || {})) {
+    if (!/^https?:\/\//i.test(url)) continue;
+    const link = document.createElement("a");
+    link.textContent = label;
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    group.append(link);
+  }
+  for (const [key, label] of [["mate","Mates with"],["related","See also"]]) {
+    const target = state.libraryById.get(item[key]);
+    if (!target) continue;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label + " · " + target.name;
+    button.onclick = () => {
+      $("symbol-search").value = target.name;
+      renderLibraries();
+      $("symbol-search").focus();
+    };
+    group.append(button);
+  }
+  host.append(group);
+}
+
+let libraryKey;
 function renderLibraries() {
   const host = $("libraries");
-  host.innerHTML = "";
-  const add = (title, rows, tool) => {
-    const h = document.createElement("h3");
-    h.textContent = title;
-    host.append(h);
-    const grid = document.createElement("div");
-    grid.className = "lib";
-    for (const row of rows) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = Array.isArray(row) ? row[1] : row;
-      button.addEventListener("click", () => {
-        if (Array.isArray(row)) {
-          state.icon = row[0];
-          state.tool = tool;
-        } else {
-          state.part = row;
-          state.tool = "part";
-        }
-        markTool();
-        setStatus(`Click the page to place ${button.textContent}.`);
-      });
-      grid.append(button);
-    }
-    host.append(grid);
-  };
-  add("Library 2 · symbols", LIB2, "icon");
-  add("Library 5 · schematic", LIB5, "icon");
-  add("Library 9 · parts", LIB9, "part");
-  add("Library 10 · map", LIB10, "icon");
   const mine = userSymbolIds(state.doc || { chunks: [] });
-  if (mine.length) add("Your symbols", mine.map((id) => [id, `symbol ${id}`]), "icon");
+  const q = $("symbol-search").value.trim().toLowerCase();
+  const key = JSON.stringify([mine,q]);
+  if (libraryKey === key) return;
+  $("library-reference").replaceChildren();
+  libraryKey = key;
+  const expanded = new Set([...host.querySelectorAll("details[open]")].map(el=>el.dataset.folder));
+  previewIcons.disconnect();
+  host.replaceChildren();
+  const folders = new Map();
+  function folder(path) {
+    if (!path) return host;
+    if (folders.has(path)) return folders.get(path);
+    const parts = path.split("/");
+    const label = parts.pop();
+    const parent = folder(parts.join("/"));
+    const details = document.createElement("details"), summary = document.createElement("summary");
+    details.dataset.folder = path;
+    details.open = Boolean(q) || expanded.has(path);
+    summary.textContent = label;
+    details.append(summary);
+    parent.append(details);
+    folders.set(path,details);
+    return details;
+  }
+  const terms = searchTerms(q);
+  const deferred = new Map();
+  for (const item of [...state.library, ...mine.map(id=>({name:"symbol "+id,folder:"This message",id}))]) {
+    if (!matchesSymbol(item, terms)) continue;
+    const parent = folder(item.folder);
+    let grid = parent.querySelector(":scope > .lib");
+    if (!grid) { grid = document.createElement("div"); grid.className="lib"; parent.append(grid); }
+    if (!q && item.equipment && !parent.open) {
+      if (!deferred.has(parent)) {
+        const items = [];
+        deferred.set(parent,items);
+        parent.addEventListener("toggle", function populate() {
+          if (!parent.open) return;
+          parent.removeEventListener("toggle",populate);
+          for (const entry of items) addButton(grid,entry);
+        });
+      }
+      deferred.get(parent).push(item);
+    } else addButton(grid,item);
+  }
+  function addButton(grid,item) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = item.name;
+    button.libraryItem = item;
+    if (item.id === undefined || item.id >= 128) previewIcons.observe(button);
+    button.onclick = () => {
+      state.component = null;
+      state.points = []; state.draft = null; drawOverlay();
+      state.libraryItem = item;
+      $("library-reference").replaceChildren();
+      showReference($("library-reference"), item);
+      state.tool = item.hex ? "part" : "icon";
+      if (item.id !== undefined) state.icon = item.id;
+      markTool();
+      setStatus("Click the page to place " + item.name + ".");
+    };
+    grid.append(button);
+  }
+  if (!host.childElementCount) host.textContent="No matching symbols.";
 }
 
 function markTool() {
+  updateGuide();
   document.querySelectorAll("#tools button").forEach((button) => {
     button.setAttribute("aria-pressed", button.dataset.tool === state.tool ? "true" : "false");
   });
@@ -841,11 +1235,13 @@ function markTool() {
 
 function swatches(host, get, set, allowNone) {
   host.innerHTML = "";
+  const names = ["Black","White","Gray","Silver","Red","Maroon","Yellow","Olive","Lime","Green","Cyan","Teal","Blue","Navy","Magenta","Purple"];
   const paint = (n, label, color) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "swatch";
     button.title = label;
+    button.setAttribute("aria-label", label);
     button.textContent = color ? "" : "∅";
     if (color) button.style.background = color;
     button.setAttribute("aria-pressed", get() === n ? "true" : "false");
@@ -854,7 +1250,7 @@ function swatches(host, get, set, allowNone) {
   };
   if (allowNone) paint(0, "No fill", "");
   ["#000", "#fff", "#808080", "#c0c0c0", "#f00", "#800", "#ff0", "#880", "#0f0", "#080", "#0ff", "#088", "#00f", "#008", "#f0f", "#808"].forEach((color, i) => {
-    paint(i + 1, "Colour " + (i + 1), color);
+    paint(i + 1, names[i], color);
   });
 }
 
@@ -869,6 +1265,8 @@ function buildTools() {
       state.tool = id;
       state.points = [];
       state.draft = null;
+      $("popover").hidden = true;
+      drawOverlay();
       markTool();
     });
     host.append(button);
@@ -879,21 +1277,31 @@ function buildTools() {
 }
 
 function undo() {
+  state.component=null;
   if (!state.undo.length) return;
-  state.redo.push(clone(state.doc));
-  state.doc = state.undo.pop();
+  state.redo.push({doc:clone(state.doc), hidden:new Set(state.hidden)});
+  ({doc:state.doc, hidden:state.hidden} = state.undo.pop());
   state.dirty = true;
   state.selected = [];
   refresh("Undone.");
 }
 
 function redo() {
+  state.component=null;
   if (!state.redo.length) return;
-  state.undo.push(clone(state.doc));
-  state.doc = state.redo.pop();
+  state.undo.push({doc:clone(state.doc), hidden:new Set(state.hidden)});
+  ({doc:state.doc, hidden:state.hidden} = state.redo.pop());
   state.dirty = true;
   state.selected = [];
   refresh("Redone.");
+}
+
+function changeLayer(direction) {
+  const id = state.selected[0];
+  if (!id) return;
+  snapshot();
+  state.selected = [reorder(state.doc, id, direction) || id];
+  refresh("Edited.");
 }
 
 function doDelete() {
@@ -907,7 +1315,7 @@ function doDelete() {
 function doDuplicate() {
   if (!state.selected.length) return;
   snapshot();
-  duplicateIds(state.doc, state.selected, state.grid, state.grid);
+  state.selected = duplicateIds(state.doc, state.selected, state.grid, state.grid);
   refresh("Edited.");
 }
 
@@ -939,7 +1347,9 @@ function doSymbol() {
 
 function exportFile() {
   if (!state.bytes) return;
-  downloadBytes("message.sbrd", state.bytes);
+  const base=$("filename").value.trim().replace(/[\\/]/g,"-").replace(/\.sbrd$/i,"") || "message";
+  downloadBytes(base+".sbrd", state.bytes);
+  setStatus("Saved " + base + ".sbrd");
 }
 
 const svgNS = "http://www.w3.org/2000/svg";
@@ -973,6 +1383,8 @@ function applyMapView() {
 }
 
 function clearView() {
+  state.component = null;
+  state.cycle = null;
   stopPlay();
   state.nudges.clear();
   state.orbit = { yaw: 0, pitch: 0, zoom: 0 };
@@ -1051,9 +1463,10 @@ function exportSource() {
   const mapAdjusted = state.mapZoom !== 1 || state.mapPan.x !== 0 || state.mapPan.y !== 0;
   return (time) => {
     const info = JSON.parse(state.api.receiver_export(bytes, time, hide, yaw, pitch, zoom));
-    if (!mapAdjusted) return info.svg;
+    if (!mapAdjusted && !info.tiles?.length) return info.svg;
     const svg = new DOMParser().parseFromString(info.svg, "image/svg+xml").documentElement;
-    groupDrawing(svg, transform);
+    paintTiles(svg, info.tiles, () => {}, true);
+    if (mapAdjusted) groupDrawing(svg, transform);
     return new XMLSerializer().serializeToString(svg);
   };
 }
@@ -1159,6 +1572,10 @@ async function exportAnimation(kind) {
 }
 
 async function openBytes(bytes, name) {
+  documentRequest++;
+  maker?.close();
+  resetTiles();
+  $("map-status").textContent = "";
   clearView();
   state.receipt = null;
   state.loadNotice = "";
@@ -1178,6 +1595,7 @@ async function openBytes(bytes, name) {
     decodeError = String(err.message || err);
     state.doc = null;
   }
+  $("filename").value=(name || "message").replace(/\.sbrd$/i,"");
   $("name").textContent = name || "opened file";
   if (!state.doc) {
     state.bytes = bytes;
@@ -1187,10 +1605,14 @@ async function openBytes(bytes, name) {
     setStatus(decodeError);
     return;
   }
+  const request=readRequest(bytes,doc=>state.api.encode(JSON.stringify(doc)));
+  if (request) showRequest($("info-form"),request);
+  $("info-status").textContent=request ? "Request for "+request.gateway+" · "+request.product.name+(request.zip?" · ZIP "+request.zip:"") : "";
+  maker?.restore(state.doc);
   const opened = state.received;
   if (needsBasemap(state.doc)) {
     try {
-      await loadBasemap(state.api, () => {});
+      await loadBasemap(state.api, message => { if (opened === state.received) state.loadNotice = message; });
     } catch (err) {
       if (opened !== state.received) return;
       state.loadNotice = "Natural Earth land was not used (" + (err.message || err) + "). Vectors still draw.";
@@ -1204,10 +1626,15 @@ async function openBytes(bytes, name) {
   renderInventory();
   renderLibraries();
   renderRepeat();
+  renderPassages();
   if (!decodeError) setStatus(state.loadNotice);
 }
 
 function newDrawing() {
+  documentRequest++;
+  maker?.close();
+  resetTiles();
+  $("map-status").textContent = "";
   clearView();
   state.receipt = null;
   state.loadNotice = "";
@@ -1218,6 +1645,9 @@ function newDrawing() {
   state.selected = [];
   state.undo = [];
   state.redo = [];
+  $("filename").value="message";
+  state.tool="select";
+  markTool();
   $("name").textContent = "new drawing";
   refresh("New drawing.");
 }
@@ -1312,33 +1742,48 @@ function play() {
 }
 
 function onKey(ev) {
+  if (maker?.active) return;
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName);
+  if (typing || !state.doc) return;
   if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "z") {
     ev.preventDefault();
     if (ev.shiftKey) redo(); else undo();
     return;
   }
   if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "y") { ev.preventDefault(); redo(); return; }
-  if (typing) return;
+  if (state.component) {
+    const part=state.component;
+    const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[ev.key];
+    if (delta) {
+      ev.preventDefault(); snapshot();
+      movePart(part,part.x+delta[0],part.y+delta[1],part.rotation); refresh("Edited.");
+    } else if (ev.key === "Escape") selectOnly(null);
+    return;
+  }
+  if (ev.key.startsWith("Arrow") && !state.selected.length) return;
+  if (ev.key.startsWith("Arrow")) ev.preventDefault();
   if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "d") { ev.preventDefault(); doDuplicate(); }
   else if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "g") {
     ev.preventDefault();
     if (ev.shiftKey) doUngroup(); else doGroup();
   } else if (ev.key === "Delete" || ev.key === "Backspace") doDelete();
   else if (ev.key === "Escape") { state.points = []; state.draft = null; selectOnly(null); }
-  else if (ev.key === "Enter") finishPoly();
+  else if (ev.key === "Enter" && ["polyline", "path"].includes(state.tool) && state.points.length >= 2) { ev.preventDefault(); finishPoly(); }
   else if (ev.key === "ArrowLeft") { snapshot(); nudge(state.doc, state.selected, -state.grid, 0); refresh("Edited."); }
   else if (ev.key === "ArrowRight") { snapshot(); nudge(state.doc, state.selected, state.grid, 0); refresh("Edited."); }
   else if (ev.key === "ArrowUp") { snapshot(); nudge(state.doc, state.selected, 0, -state.grid); refresh("Edited."); }
   else if (ev.key === "ArrowDown") { snapshot(); nudge(state.doc, state.selected, 0, state.grid); refresh("Edited."); }
-  else if (ev.key === "[") { if (state.selected[0]) { snapshot(); reorder(state.doc, state.selected[0], -1); refresh("Edited."); } }
-  else if (ev.key === "]") { if (state.selected[0]) { snapshot(); reorder(state.doc, state.selected[0], 1); refresh("Edited."); } }
+  else if (ev.key === "[") changeLayer(-1);
+  else if (ev.key === "]") changeLayer(1);
 }
 
 async function openSample(item) {
+  const request = ++documentRequest;
   const res = await fetch(item.file);
+  if (request !== documentRequest) return;
   if (!res.ok) { setStatus("Could not fetch " + item.file); return; }
   const bytes = new Uint8Array(await res.arrayBuffer());
+  if (request !== documentRequest) return;
   document.querySelectorAll("#samples button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === item.id ? "true" : "false"));
   await openBytes(bytes, item.title);
 }
@@ -1346,6 +1791,109 @@ async function openSample(item) {
 async function main() {
   setStatus("Loading the preview engine…");
   state.api = await loadCore();
+  receiverControls(state.api, openBytes);
+  const requestForm=$("info-form");
+  const createRequest=requestFields(requestForm);
+  requestForm.onsubmit=async event=>{
+    event.preventDefault();
+    try {
+      const preview=event.submitter?.name==="preview";
+      const bytes=createRequest(doc=>state.api.encode(JSON.stringify(doc)),preview?"LOCAL":"");
+      if(preview) {
+        const button=event.submitter;
+        const original=state.bytes;
+        button.disabled=true;
+        $("info-status").textContent="Retrieving bulletin…";
+        try {
+          const encode=doc=>state.api.encode(JSON.stringify(doc));
+          const request=readRequest(bytes,encode);
+          const data=await information(request.product,request.zip);
+          const reply=encode(await replyDocument(request,"PREVIEW",data));
+          if(state.bytes!==original) {
+            downloadBytes("bulletin-preview.sbrd",reply);
+            $("info-status").textContent="The canvas changed during lookup. Saved the reply as a file.";
+            return;
+          }
+          await openBytes(reply,"bulletin-preview.sbrd");
+          $("info-status").textContent=data.unavailable ? data.rows[0] : "Reply preview opened.";
+        } finally {button.disabled=false;}
+        return;
+      }
+      downloadBytes("information-request.sbrd",bytes);
+      $("info-status").textContent="Saved "+bytes.length+" bytes. The request is ready for QUILL.";
+    } catch (error) { $("info-status").textContent=error.message; }
+  };
+  syncMapControls = mapControls($("map-controls"), async (existing,change)=>{
+    if (!state.doc || maker?.active || state.viewOnly) return;
+    const document=state.doc;
+    snapshot();
+    const frame=existing || defaultMap([40,40]);
+    change(frame);
+    if (!existing) appendOps(document,[frame]);
+    refresh("Map type saved in the drawing.");
+    if (needsBasemap(document)) {
+      try { await loadBasemap(state.api, message=>{if(state.doc===document)setStatus(message);}); }
+      catch { if(state.doc===document)setStatus("Natural Earth is unavailable online and in the local cache."); }
+      if (state.doc===document) refresh();
+    }
+  });
+  renderPassages = scriptureControls(() => state.doc, mutate => {
+    if (!state.doc) return;
+    snapshot(); mutate(state.doc); refresh("Edited.");
+  }, label => {
+    $("label").value = label; $("tools").querySelector('[data-tool="text"]').click();
+    setStatus("Tap the canvas to place the citation.");
+  });
+  $("image-file").onchange=()=>{
+    const file=$("image-file").files[0];
+    $("image-cost").textContent=file ? file.size.toLocaleString()+" bytes of image data before drawing overhead. Choose Image, then tap the canvas." : "";
+  };
+  $("place-bitmap").onclick=()=>{state.tool="image"; state.draft=null; state.points=[]; markTool(); drawOverlay();};
+  const station = await fetch("station-library.json").then(r => r.json());
+  const legacy = new Set(station.filter(item => item.legacy).map(item => item.id));
+  state.library = [
+    ...LIB2.map(([id,name])=>({id,name,folder:"Drawing symbols/Station and field"})),
+    ...LIB5.map(([id,name])=>({id,name,folder:"Drawing symbols/Circuit symbols"})),
+    ...(await fetch("library.json").then(r=>r.json())).filter(item => !legacy.has(item.id)),
+    ...station,
+    ...await fetch("flags.json").then(r=>r.json()),
+    ...(await fetch("state-flags.json").then(r=>r.json())).sort((a,b) => a.name.localeCompare(b.name)),
+  ];
+  state.libraryById = new Map(state.library.filter(item => Number.isInteger(item.id)).map(item => [item.id,item]));
+  maker = cardMaker(state.api,state.library,{
+    pin:pinSymbolLibrary,blank:newDrawing,unlock:openBytes,
+    show(bytes, name, newFile) {
+      if (newFile) {
+        documentRequest++;
+        state.received = null;
+        $("filename").value = name;
+      }
+      clearView();
+      state.receipt = null;
+      state.hidden.clear();
+      state.selected = [];
+      state.doc = JSON.parse(state.api.decode_json(bytes));
+      state.bytes = state.displayBytes = bytes;
+      state.dirty = true;
+      $("name").textContent = name;
+      showBytes(bytes);
+      $("overlay").replaceChildren();
+      setStatus("");
+    },
+  });
+  const prefixes = await fetch("link-prefixes-v1.json").then(response => response.json());
+  renderRecords = recordControls(prefixes, {
+    getDoc: () => state.doc,
+    getBusiness: () => maker.contact,
+    filename: () => $("filename").value,
+    mutate(change) {
+      if (!state.doc) throw Error("Open a drawing or choose New first.");
+      if (maker.active) { maker.changeRecords(change); return; }
+      snapshot(); change(state.doc); refresh("Card details updated.");
+    },
+  });
+  setComponentBoxes(state.library);
+  $("symbol-search").oninput = renderLibraries;
   buildTools();
   renderLibraries();
   $("new").addEventListener("click", newDrawing);
@@ -1374,8 +1922,8 @@ async function main() {
   $("group").addEventListener("click", doGroup);
   $("ungroup").addEventListener("click", doUngroup);
   $("symbol").addEventListener("click", doSymbol);
-  $("forward").addEventListener("click", () => { if (state.selected[0]) { snapshot(); reorder(state.doc, state.selected[0], 1); refresh("Edited."); } });
-  $("back").addEventListener("click", () => { if (state.selected[0]) { snapshot(); reorder(state.doc, state.selected[0], -1); refresh("Edited."); } });
+  $("forward").addEventListener("click", () => changeLayer(1));
+  $("back").addEventListener("click", () => changeLayer(-1));
   $("play").addEventListener("click", play);
   $("snap").addEventListener("change", () => { state.snap = $("snap").checked; drawOverlay(); });
   $("viewonly").addEventListener("change", () => {
@@ -1414,10 +1962,73 @@ async function main() {
     state.mapZoom = next;
     applyMapView();
   }, { passive: false });
+  $("finish-points").onclick=finishPoly;
+  $("cancel-points").onclick=()=>{state.points=[];drawOverlay();setStatus("Drawing cancelled.");};
+  $("fill-mode").onchange = () => { $("gradient-colors").hidden = $("fill-mode").value === "solid"; };
+  $("apply-alpha").onclick=()=>changeAppearance(ops=>{
+    const alpha=alphaValue("object-alpha");
+    if(alpha===null){setStatus("Choose an opacity between 0 and 100.");return;}
+    snapshot();return setOpacity(ops,alpha);
+  });
+  $("apply-gradient").onclick=()=>changeAppearance((ops,node)=>{
+    const direction=$("effect-direction").value, target=$("gradient-target").value;
+    const start=alphaValue("effect-start"),end=alphaValue("effect-end");
+    if(start===null || end===null){setStatus("Both opacities must be between 0 and 100.");return;}
+    const originalBounds=boxes(state.doc).get(state.selected[0]);
+    if(target==="opacity" || target==="color"){
+      if(state.doc.chunks[0].ops.some(op=>op[0]==="REQLIB" && op[1]===14 && (op[2]!==1 || op[3]?.$hex!=="9c41dffe"))){
+        setStatus("This drawing requires a different version of the symbol effects library.");return;
+      }
+      const onlyUse=ops.length===1 && ops[0][0]==="USE";
+      let call=onlyUse ? ops[0] : null;
+      const pinned=state.doc.chunks[0].ops.some(op=>op[0]==="REQLIB" && op[1]===14 && op[3]?.$hex==="9c41dffe");
+      const previous=call && pinned && effectParts(call[1]);
+      const sid=previous?.source ?? (call && call[1]<=65535 ? call[1] : nextUserId(state.doc));
+      if(sid==null){setStatus("This drawing uses every short private symbol ID.");return;}
+      const box=objectBounds(ops,state.doc) || originalBounds;
+      snapshot();
+      if(!call || (!previous && call[1]>65535)){
+        symbolDefinitions(state.doc).ops.push(["SYMDEF",sid,clone(ops)]);
+        call=["USE",sid,[0,0],16];
+      }
+      const opacity=target==="opacity";
+      const a=opacity?"#ffffff":$("effect-color-a").value,b=opacity?"#ffffff":$("effect-color-b").value;
+      const scale=call[3]/16 || 1;
+      const local=[(box.x-call[2][0])/scale,(box.y-call[2][1])/scale,box.w/scale,box.h/scale];
+      const paint=gradientFill(state.doc,direction,a,b,local,start,end);
+      pinSymbolLibrary(state.doc,{requires:[14,1,"9c41dffe"]});
+      return [["USE",268435456+(sid*2+(opacity?0:1))*65536+(paint-1),call[2],call[3]]];
+    }
+    // Work in the selected object's coordinate system, after its placement transform.
+    const result=clone(ops);
+    let at=result[0][0]==="PUSH"?1:0;
+    while(at<result.length && ["TRANSLATE","SCALE","ROTATE","MATRIX","ALPHA"].includes(result[at][0]))at++;
+    const local=objectBounds(result.slice(at)) || originalBounds;
+    snapshot();
+    const paint=gradientFill(state.doc,direction,$("effect-color-a").value,$("effect-color-b").value,[local.x,local.y,local.w,local.h],start,end);
+    for(const op of result) if(op[0]===target && op[1]!==0)op[1]=paint;
+    result.splice(at,0,[target,paint]);
+    return result[0][0]==="PUSH" ? result : [["PUSH"],...result,["POP"]];
+  });
+  $("apply-fill").onclick = () => {
+    if (state.selected.length !== 1 || !sliceOf(state.selected[0]).some(op=>["RECT","RRECT","CIRCLE","ELLIPSE"].includes(op[0]))) {
+      setStatus("Select one rectangle or ellipse to change its fill."); return;
+    }
+    const ops = sliceOf(state.selected[0]);
+    if (!ops.some(op=>op[0]==="FILL")) { setStatus("This imported shape inherits its fill."); return; }
+    snapshot(); applyFill(ops); refresh("Fill changed.");
+  };
+  $("text-size").onchange=()=>{state.textSize=Math.max(1,Math.min(255,Math.round(Number($("text-size").value)||18))); $("text-size").value=state.textSize;};
   $("width").addEventListener("change", () => { state.width = Math.max(1, Number($("width").value) || 1); });
   const view = $("view");
   view.addEventListener("pointerdown", onDown);
   view.addEventListener("pointermove", onMove);
+  view.addEventListener("pointercancel", () => {
+    if (state.drag?.before && state.drag.moved) state.doc=state.drag.before;
+    if (state.drag?.previous) state.nudges=state.drag.previous;
+    state.drag=null; state.draft=null; state.component=null;
+    refresh("");
+  });
   window.addEventListener("pointerup", onUp);
   window.addEventListener("keydown", onKey);
   view.addEventListener("dragover", (ev) => ev.preventDefault());
@@ -1437,8 +2048,10 @@ async function main() {
     samples.append(button);
   }
   const first = catalog.find((item) => item.id === "qsl") || catalog[0];
-  if (first) await openSample(first);
-  else newDrawing();
+  if (documentRequest === 0) {
+    if (first) await openSample(first);
+    else newDrawing();
+  }
 }
 
 main().catch((err) => setStatus(String(err.message || err)));

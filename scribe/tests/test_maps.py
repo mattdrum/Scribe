@@ -430,3 +430,33 @@ def test_north_arrow_follows_meridians_on_aeqd():
     e, w = maps.north_angle(mv, 520, 300), maps.north_angle(mv, 80, 300)
     assert e < -0.1 and w > 0.1 and e == pytest.approx(-w, abs=1e-6)               # meridians converge toward the pole
     assert maps.north_angle((0, 0, 600, 600, 36, -82, 1, 2, 1), 100, 100) == 0.0   # Mercator: always up
+
+
+def test_offline_alert_reference_labels(monkeypatch):
+    sample = Path(__file__).resolve().parents[2] / "samples/info/flash-flood-warning-71009.sbrd"
+    doc = decode(sample.read_bytes())
+    ops = [op for chunk in doc if chunk.type == "D" for op in chunk.ops]
+    assert [op[-1] for op in ops if op[0] == "MAPVIEW"] == [242]
+    assert not any(op[0] == "MLAYER" for op in ops)
+    names = set()
+    original = mapdraw.put_text
+
+    def capture(it, st, x, y, name, *args, **kwargs):
+        names.add(name)
+        return original(it, st, x, y, name, *args, **kwargs)
+
+    monkeypatch.setenv("SCRIBE_TILES", "offline")
+    monkeypatch.setattr(mapdraw, "put_text", capture)
+    render_png(doc)
+    assert {"Blanchard", "Shreveport", "Caddo Parish", "LOUISIANA", "TEXAS"} <= names
+
+def test_named_and_custom_map_configuration():
+    from scribe import maptypes
+    assert maptypes.encode_style("surface", None, None, None, None, None, "mercator", "plain") == (0, 162)
+    with pytest.raises(ValueError, match="custom"):
+        maptypes.encode_style("surface", "mercator", None, None, None, None, "mercator", "plain")
+    for kind in maptypes.REGISTRY:
+        assert maptypes.resolve(255, kind["id"]) == (kind["projection"], kind["base"], kind["guides"])
+    projection, code = maptypes.encode_style("custom", "mercator", "usgs-imagery", True, False, 5, "mercator", "plain")
+    assert maptypes.resolve(projection, code) == (1, 51, 5)
+    assert maptypes.resolve(1, 17) == (1, 17, 0)

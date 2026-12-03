@@ -1,6 +1,8 @@
 // Build the static preview into web/dist and, with --parity, compare WASM
 // rasters with the native renderer.
 
+import { brotliDecompressSync } from "node:zlib";
+import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -23,6 +25,7 @@ mkdirSync(join(dist, "pkg"), { recursive: true });
 mkdirSync(join(dist, "samples"), { recursive: true });
 
 if (!skipTest) {
+  run("node", ["tools/build_station_cards.mjs", "--check"]);
   run("cargo", ["test", "--release", "--manifest-path", manifest, "--lib"]);
 }
 run("cargo", ["build", "--release", "--manifest-path", manifest, "--bin", "dump_rgba"]);
@@ -30,6 +33,8 @@ run("cargo", [
   "build", "--release", "--target", "wasm32-unknown-unknown",
   "--manifest-path", manifest, "--lib",
 ]);
+
+await import("./build-radio.mjs");
 
 const wasmIn = join(web, "scribe-wasm", "target", "wasm32-unknown-unknown", "release", "scribe_preview.wasm");
 run("wasm-bindgen", ["--target", "web", "--out-dir", join(dist, "pkg"), wasmIn]);
@@ -57,10 +62,32 @@ for (const name of readdirSync(join(dist, "pkg"))) {
   if (name.endsWith(".d.ts") || name === "package.json") rmSync(join(dist, "pkg", name));
 }
 
-for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "basemap.json", "site.css", "app.js", "model.js", "audio.js", "animation.js", "core.js"]) {
+for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "basemap.json", "site.css", "app.js", "symbol-search.js", "model.js", "audio.js", "animation.js", "core.js", "receiver.js", "rx-worker.js", "rx-worklet.js", "maps.js", "library.json", "flags.json", "state-flags.json", "card-maker.js", "card-records.js", "fills.js", "scripture.js"]) {
   copyFileSync(join(web, name), join(dist, name));
 }
 
+for (const name of ["map-types.js","map-types.json","map-controls.js","info-service.js","info-products.js","weather-charts.js","weather-alerts.js"])
+  copyFileSync(join(root,"app/web",name),join(dist,name));
+
+const station = brotliDecompressSync(readFileSync(join(root,"scribe/lib/station-v1.json.br")));
+const stationHash = createHash("sha256").update(station).digest("hex").slice(0,8);
+const stationCatalog = Object.entries(JSON.parse(station).catalog).map(([id, item]) =>
+  ({...item, id: Number(id), requires: item.legacy ? [12,1,"c98690d3"] : [16,1,stationHash]}));
+writeFileSync(join(dist,"station-library.json"),JSON.stringify(stationCatalog));
+
+copyFileSync(join(root,"scribe/lib/link-prefixes-v1.json"),join(dist,"link-prefixes-v1.json"));
+copyFileSync(join(root,"scribe/lib/flags-LICENSE.txt"),join(dist,"flags-LICENSE.txt"));
+
+const dictionaries = JSON.parse(readFileSync(join(root, "spec/dictionaries/manifest.json")));
+const editions = dictionaries.dictionaries.filter(entry => ["kjv","web"].includes(entry.name)).map(entry => {
+  const version = entry.versions.find(v => v.version === 1);
+  const file = entry.name+"-v1.json";
+  copyFileSync(join(root,version.path),join(dist,file));
+  return {id:entry.dict_ids[0], name:entry.name.toUpperCase(), file, size:version.size, sha256:version.sha256};
+});
+writeFileSync(join(dist,"scripture-manifest.js"),"export const editions = "+JSON.stringify(editions)+";\n");
+copyFileSync(join(root, "scribe/lib/ne_basemap.neb"), join(dist, "ne_basemap.neb"));
+copyFileSync(join(root, "app/fm/NOTICE"), join(dist, "FM-NOTICE.txt"));
 const catalog = JSON.parse(readFileSync(join(web, "samples.json"), "utf8"));
 const published = catalog.map((item) => {
   const src = join(root, item.path);
@@ -91,7 +118,7 @@ if (parity) {
   const bin = join(web, "scribe-wasm", "target", "release", "dump_rgba");
   const scratch = join(web, "scribe-wasm", "target", "parity");
   mkdirSync(scratch, { recursive: true });
-  for (const id of ["qsl", "diagram", "ics213", "qrp"]) {
+  for (const id of ["qsl", "diagram", "ics213", "qrp", "shared-radio-symbols-example", "received-example", "canada-cq-example", "station-chain", "summit-qso", "pico-parts", "weather-map-reply", "regional-surface", "regional-isotherms", "regional-forecast", "flash-flood-warning", "wind-advisory-zone"]) {
     const sbrd = join(dist, "samples", `${id}.sbrd`);
     const native = join(scratch, `${id}.native.rgba`);
     const wasmf = join(scratch, `${id}.wasm.rgba`);

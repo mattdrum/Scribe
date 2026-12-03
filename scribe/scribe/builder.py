@@ -255,11 +255,12 @@ class Canvas:
         s = {"line": 0, "bar": 1, "scatter": 2}[style] | (16 if grid else 0)
         self.cur.add("CHART", ipt((x, y)), round(w), round(h), did, s)
 
-    def mapview(self, x, y, w, h, lat0, lon0, lat1, lon1, proj="equirect", basemap="land", graticule=False, frame=True):
+    def mapview(self, x, y, w, h, lat0, lon0, lat1, lon1, proj=None, basemap=None, graticule=None, frame=None, *, map_type=None, guides=None):
         from .records import e5
-        bm = {"none": 0, "osm": 1, "land": 2}[basemap] | (16 if graticule else 0) | (0 if frame else 32)
+        from .maptypes import encode_style
+        projection, bm = encode_style(map_type, proj, basemap, graticule, frame, guides, "equirect", "physical")
         self.cur.add("MAPVIEW", ipt((x, y)), round(w), round(h), e5(lat0), e5(lon0), e5(lat1), e5(lon1),
-                     {"equirect": 0, "mercator": 1}[proj], bm)
+                     projection, bm)
 
     def geopath(self, latlon, q=4, closed=False, filled=False, **st):
         self.style(**st)

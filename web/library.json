@@ -1,0 +1,2172 @@
+[
+ {
+  "name": "resistor",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805020100000000",
+  "box": [
+   -32,
+   -7,
+   32,
+   7
+  ]
+ },
+ {
+  "name": "capacitor",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805030101000000",
+  "box": [
+   -32,
+   -14,
+   32,
+   14
+  ]
+ },
+ {
+  "name": "capacitor pol",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805030102000000",
+  "box": [
+   -32,
+   -18,
+   32,
+   14
+  ]
+ },
+ {
+  "name": "inductor",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805020103000000",
+  "box": [
+   -32,
+   -6.0,
+   32,
+   7.347880794884119e-16
+  ]
+ },
+ {
+  "name": "diode",
+  "folder": "Schematic parts/Diode",
+  "hex": "0000080805030104000000",
+  "box": [
+   -32,
+   -9,
+   32,
+   9
+  ]
+ },
+ {
+  "name": "led",
+  "folder": "Schematic parts/Diode",
+  "hex": "0000080805030105000000",
+  "box": [
+   -32,
+   -21,
+   32,
+   9
+  ]
+ },
+ {
+  "name": "npn",
+  "folder": "Schematic parts/Transistor",
+  "hex": "0000080805050106000000",
+  "box": [
+   -32,
+   -32,
+   26,
+   32
+  ]
+ },
+ {
+  "name": "pnp",
+  "folder": "Schematic parts/Transistor",
+  "hex": "0000080805050107000000",
+  "box": [
+   -32,
+   -32,
+   26,
+   32
+  ]
+ },
+ {
+  "name": "ground",
+  "folder": "Schematic parts/Power",
+  "hex": "0000080803030108000000",
+  "box": [
+   -14,
+   -16,
+   14,
+   10
+  ]
+ },
+ {
+  "name": "antenna",
+  "folder": "Schematic parts/Antenna",
+  "hex": "0000080803050109000000",
+  "box": [
+   -14,
+   -32,
+   14,
+   32
+  ]
+ },
+ {
+  "name": "battery",
+  "folder": "Schematic parts/Source",
+  "hex": "000008080503010a000000",
+  "box": [
+   -32,
+   -20,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "switch",
+  "folder": "Schematic parts/Switch",
+  "hex": "000008080502010b000000",
+  "box": [
+   -32,
+   -12,
+   32,
+   2
+  ]
+ },
+ {
+  "name": "opamp",
+  "folder": "Schematic parts/Analog",
+  "hex": "000008080605010c000000",
+  "box": [
+   -40,
+   -28,
+   40,
+   28
+  ]
+ },
+ {
+  "name": "crystal",
+  "folder": "Schematic parts/Passive",
+  "hex": "000008080503010d000000",
+  "box": [
+   -32,
+   -14,
+   32,
+   14
+  ]
+ },
+ {
+  "name": "transformer",
+  "folder": "Schematic parts/Magnetic",
+  "hex": "000008080504010e000000",
+  "box": [
+   -32,
+   -24,
+   32,
+   24
+  ]
+ },
+ {
+  "name": "fuse",
+  "folder": "Schematic parts/Protection",
+  "hex": "000008080501010f000000",
+  "box": [
+   -32,
+   0,
+   32,
+   0
+  ]
+ },
+ {
+  "name": "speaker",
+  "folder": "Schematic parts/Audio",
+  "hex": "0000080803040110000000",
+  "box": [
+   -32,
+   -22,
+   14,
+   22
+  ]
+ },
+ {
+  "name": "coax",
+  "folder": "Schematic parts/Connector",
+  "hex": "0000080803040111000000",
+  "box": [
+   -32,
+   -10,
+   10,
+   24
+  ]
+ },
+ {
+  "name": "lamp",
+  "folder": "Schematic parts/Indicator",
+  "hex": "0000080805030112000000",
+  "box": [
+   -32,
+   -12,
+   32,
+   12
+  ]
+ },
+ {
+  "name": "potentiometer",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805020113000000",
+  "box": [
+   -32,
+   -24,
+   32,
+   7
+  ]
+ },
+ {
+  "name": "varcap",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805030114000000",
+  "box": [
+   -32,
+   -15,
+   32,
+   14
+  ]
+ },
+ {
+  "name": "junction",
+  "folder": "Schematic parts/Annotation",
+  "hex": "0000080802020115000000",
+  "box": [
+   -3,
+   -3,
+   3,
+   3
+  ]
+ },
+ {
+  "name": "mic",
+  "folder": "Schematic parts/Audio",
+  "hex": "0000080805040116000000",
+  "box": [
+   -20,
+   -12,
+   32,
+   24
+  ]
+ },
+ {
+  "name": "rx tx",
+  "folder": "Schematic parts/Block",
+  "hex": "0000080806030117000000",
+  "box": [
+   -28,
+   -16,
+   40,
+   16
+  ]
+ },
+ {
+  "name": "resistor var",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805030118000000",
+  "box": [
+   -32,
+   -15,
+   32,
+   14
+  ]
+ },
+ {
+  "name": "trimpot",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805020119000000",
+  "box": [
+   -32,
+   -24,
+   32,
+   7
+  ]
+ },
+ {
+  "name": "thermistor",
+  "folder": "Schematic parts/Passive",
+  "hex": "000008080503011a000000",
+  "box": [
+   -32,
+   -14,
+   32,
+   15.5
+  ]
+ },
+ {
+  "name": "ldr",
+  "folder": "Schematic parts/Passive",
+  "hex": "000008080502011b000000",
+  "box": [
+   -32,
+   -23,
+   32,
+   7
+  ]
+ },
+ {
+  "name": "cap trim",
+  "folder": "Schematic parts/Passive",
+  "hex": "000008080503011c000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   14
+  ]
+ },
+ {
+  "name": "cap feedthru",
+  "folder": "Schematic parts/Passive",
+  "hex": "000008080504011d000000",
+  "box": [
+   -32,
+   0,
+   32,
+   24
+  ]
+ },
+ {
+  "name": "inductor iron",
+  "folder": "Schematic parts/Passive",
+  "hex": "000008080502011e000000",
+  "box": [
+   -32,
+   -14,
+   32,
+   7.347880794884119e-16
+  ]
+ },
+ {
+  "name": "inductor ferrite",
+  "folder": "Schematic parts/Passive",
+  "hex": "000008080502011f000000",
+  "box": [
+   -32,
+   -14.0,
+   32,
+   7.347880794884119e-16
+  ]
+ },
+ {
+  "name": "inductor tapped",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805030120000000",
+  "box": [
+   -32,
+   -6.0,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "inductor var",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805030121000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   12
+  ]
+ },
+ {
+  "name": "inductor toroid",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805020122000000",
+  "box": [
+   -32,
+   -6.0,
+   32,
+   8
+  ]
+ },
+ {
+  "name": "transformer air",
+  "folder": "Schematic parts/Magnetic",
+  "hex": "0000080805040123000000",
+  "box": [
+   -32,
+   -24,
+   32,
+   24
+  ]
+ },
+ {
+  "name": "transformer ferrite",
+  "folder": "Schematic parts/Magnetic",
+  "hex": "0000080805040124000000",
+  "box": [
+   -32,
+   -26.2,
+   32,
+   24
+  ]
+ },
+ {
+  "name": "transformer ct",
+  "folder": "Schematic parts/Magnetic",
+  "hex": "0000080805040125000000",
+  "box": [
+   -32,
+   -24,
+   32,
+   24
+  ]
+ },
+ {
+  "name": "transformer multi",
+  "folder": "Schematic parts/Magnetic",
+  "hex": "0000080805070126000000",
+  "box": [
+   -32,
+   -40,
+   32,
+   40.00000000000001
+  ]
+ },
+ {
+  "name": "balun",
+  "folder": "Schematic parts/Magnetic",
+  "hex": "0000080805040127000000",
+  "box": [
+   -32,
+   -37.0,
+   32,
+   24
+  ]
+ },
+ {
+  "name": "ferrite bead",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805030128000000",
+  "box": [
+   -32,
+   -14.258330249197703,
+   32,
+   14.258330249197703
+  ]
+ },
+ {
+  "name": "resonator",
+  "folder": "Schematic parts/Passive",
+  "hex": "0000080805050129000000",
+  "box": [
+   -32,
+   -14,
+   32,
+   32
+  ]
+ },
+ {
+  "name": "breaker",
+  "folder": "Schematic parts/Protection",
+  "hex": "000008080502012a000000",
+  "box": [
+   -32,
+   -10.0,
+   32,
+   2
+  ]
+ },
+ {
+  "name": "switch spdt",
+  "folder": "Schematic parts/Switch",
+  "hex": "000008080504012b000000",
+  "box": [
+   -32,
+   -18,
+   32,
+   18
+  ]
+ },
+ {
+  "name": "switch dpdt",
+  "folder": "Schematic parts/Switch",
+  "hex": "000008080508012c000000",
+  "box": [
+   -32,
+   -50,
+   32,
+   50
+  ]
+ },
+ {
+  "name": "push no",
+  "folder": "Schematic parts/Switch",
+  "hex": "000008080502012d000000",
+  "box": [
+   -32,
+   -18,
+   32,
+   2
+  ]
+ },
+ {
+  "name": "push nc",
+  "folder": "Schematic parts/Switch",
+  "hex": "000008080502012e000000",
+  "box": [
+   -32,
+   -14,
+   32,
+   4
+  ]
+ },
+ {
+  "name": "switch rotary",
+  "folder": "Schematic parts/Switch",
+  "hex": "000008080504012f000000",
+  "box": [
+   -32,
+   -24,
+   32,
+   24
+  ]
+ },
+ {
+  "name": "relay coil",
+  "folder": "Schematic parts/Relay",
+  "hex": "0000080802040130000000",
+  "box": [
+   -7,
+   -24,
+   7,
+   24
+  ]
+ },
+ {
+  "name": "relay spst",
+  "folder": "Schematic parts/Relay",
+  "hex": "0000080806050131000000",
+  "box": [
+   -39,
+   -24,
+   40,
+   32
+  ]
+ },
+ {
+  "name": "relay spdt",
+  "folder": "Schematic parts/Relay",
+  "hex": "0000080806050132000000",
+  "box": [
+   -39,
+   -24,
+   40,
+   32
+  ]
+ },
+ {
+  "name": "zener",
+  "folder": "Schematic parts/Diode",
+  "hex": "0000080805030133000000",
+  "box": [
+   -32,
+   -12,
+   32,
+   12
+  ]
+ },
+ {
+  "name": "schottky",
+  "folder": "Schematic parts/Diode",
+  "hex": "0000080805030134000000",
+  "box": [
+   -32,
+   -9,
+   32,
+   9
+  ]
+ },
+ {
+  "name": "photodiode",
+  "folder": "Schematic parts/Diode",
+  "hex": "0000080805030135000000",
+  "box": [
+   -32,
+   -21,
+   32,
+   9
+  ]
+ },
+ {
+  "name": "varactor",
+  "folder": "Schematic parts/Diode",
+  "hex": "0000080805030136000000",
+  "box": [
+   -32,
+   -9,
+   32,
+   9
+  ]
+ },
+ {
+  "name": "tvs",
+  "folder": "Schematic parts/Diode",
+  "hex": "0000080805030137000000",
+  "box": [
+   -32,
+   -12,
+   32,
+   12
+  ]
+ },
+ {
+  "name": "bridge",
+  "folder": "Schematic parts/Diode",
+  "hex": "0000080805050138000000",
+  "box": [
+   -32,
+   -32,
+   32,
+   32
+  ]
+ },
+ {
+  "name": "scr",
+  "folder": "Schematic parts/Diode",
+  "hex": "0000080805040139000000",
+  "box": [
+   -32,
+   -9,
+   32,
+   24
+  ]
+ },
+ {
+  "name": "njfet",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505013a000000",
+  "box": [
+   -32,
+   -32,
+   28,
+   32
+  ]
+ },
+ {
+  "name": "pjfet",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505013b000000",
+  "box": [
+   -32,
+   -32,
+   28,
+   32
+  ]
+ },
+ {
+  "name": "nmos",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505013c000000",
+  "box": [
+   -32,
+   -32,
+   29,
+   32
+  ]
+ },
+ {
+  "name": "pmos",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505013d000000",
+  "box": [
+   -32,
+   -32,
+   29,
+   32
+  ]
+ },
+ {
+  "name": "nmos depl",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505013e000000",
+  "box": [
+   -32,
+   -32,
+   29,
+   32
+  ]
+ },
+ {
+  "name": "pmos depl",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505013f000000",
+  "box": [
+   -32,
+   -32,
+   29,
+   32
+  ]
+ },
+ {
+  "name": "no connect",
+  "folder": "Schematic parts/Annotation",
+  "hex": "0000080802020140000000",
+  "box": [
+   -4,
+   -4,
+   4,
+   4
+  ]
+ },
+ {
+  "name": "nmos power",
+  "folder": "Schematic parts/Transistor",
+  "hex": "0000080805050141000000",
+  "box": [
+   -32,
+   -32,
+   31,
+   32
+  ]
+ },
+ {
+  "name": "tube diode",
+  "folder": "Schematic parts/Tube",
+  "hex": "0000080805060142000000",
+  "box": [
+   -28,
+   -40,
+   28,
+   40
+  ]
+ },
+ {
+  "name": "triode",
+  "folder": "Schematic parts/Tube",
+  "hex": "0000080805060143000000",
+  "box": [
+   -40,
+   -40,
+   28,
+   40
+  ]
+ },
+ {
+  "name": "tetrode",
+  "folder": "Schematic parts/Tube",
+  "hex": "0000080806060144000000",
+  "box": [
+   -40,
+   -40,
+   40,
+   40
+  ]
+ },
+ {
+  "name": "pentode",
+  "folder": "Schematic parts/Tube",
+  "hex": "0000080806060145000000",
+  "box": [
+   -40,
+   -40,
+   40,
+   40
+  ]
+ },
+ {
+  "name": "beam tetrode",
+  "folder": "Schematic parts/Tube",
+  "hex": "0000080806060146000000",
+  "box": [
+   -40,
+   -40,
+   40,
+   40
+  ]
+ },
+ {
+  "name": "heater",
+  "folder": "Schematic parts/Tube",
+  "hex": "0000080805060147000000",
+  "box": [
+   -24.248711305964285,
+   2,
+   24.248711305964285,
+   40
+  ]
+ },
+ {
+  "name": "triode dh",
+  "folder": "Schematic parts/Tube",
+  "hex": "0000080805060148000000",
+  "box": [
+   -40,
+   -40,
+   28,
+   40
+  ]
+ },
+ {
+  "name": "test point",
+  "folder": "Schematic parts/Annotation",
+  "hex": "0000080802010149000000",
+  "box": [
+   -4,
+   -14,
+   4,
+   0
+  ]
+ },
+ {
+  "name": "neon",
+  "folder": "Schematic parts/Indicator",
+  "hex": "000008080503014a000000",
+  "box": [
+   -32,
+   -13,
+   32,
+   13
+  ]
+ },
+ {
+  "name": "comparator",
+  "folder": "Schematic parts/Analog",
+  "hex": "000008080605014b000000",
+  "box": [
+   -40,
+   -28,
+   40,
+   28
+  ]
+ },
+ {
+  "name": "opamp pwr",
+  "folder": "Schematic parts/Analog",
+  "hex": "000008080606014c000000",
+  "box": [
+   -40,
+   -40,
+   40,
+   40
+  ]
+ },
+ {
+  "name": "gate and",
+  "folder": "Schematic parts/Logic",
+  "hex": "000008080503014d000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "gate nand",
+  "folder": "Schematic parts/Logic",
+  "hex": "000008080503014e000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "gate or",
+  "folder": "Schematic parts/Logic",
+  "hex": "000008080503014f000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "gate nor",
+  "folder": "Schematic parts/Logic",
+  "hex": "0000080805030150000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "gate xor",
+  "folder": "Schematic parts/Logic",
+  "hex": "0000080805030151000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "gate xnor",
+  "folder": "Schematic parts/Logic",
+  "hex": "0000080805030152000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "gate not",
+  "folder": "Schematic parts/Logic",
+  "hex": "0000080805030153000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "gate buf",
+  "folder": "Schematic parts/Logic",
+  "hex": "0000080805030154000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "ic",
+  "folder": "Schematic parts/Ic",
+  "hex": "000008080905015500000000000000000000000000000000000000",
+  "box": [
+   -64,
+   -32,
+   64,
+   32
+  ]
+ },
+ {
+  "name": "reg fixed",
+  "folder": "Schematic parts/Power",
+  "hex": "0000080806050156000000",
+  "box": [
+   -40,
+   -16,
+   40,
+   32
+  ]
+ },
+ {
+  "name": "reg adj",
+  "folder": "Schematic parts/Power",
+  "hex": "0000080806050157000000",
+  "box": [
+   -40,
+   -16,
+   40,
+   32
+  ]
+ },
+ {
+  "name": "vsrc dc",
+  "folder": "Schematic parts/Source",
+  "hex": "0000080803050158000000",
+  "box": [
+   -14,
+   -32,
+   14,
+   32
+  ]
+ },
+ {
+  "name": "vsrc ac",
+  "folder": "Schematic parts/Source",
+  "hex": "0000080803050159000000",
+  "box": [
+   -14,
+   -32,
+   14,
+   32
+  ]
+ },
+ {
+  "name": "isrc",
+  "folder": "Schematic parts/Source",
+  "hex": "000008080305015a000000",
+  "box": [
+   -14,
+   -32,
+   14,
+   32
+  ]
+ },
+ {
+  "name": "battery multi",
+  "folder": "Schematic parts/Source",
+  "hex": "000008080503015b000000",
+  "box": [
+   -32,
+   -20,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "ground chassis",
+  "folder": "Schematic parts/Power",
+  "hex": "000008080302015c000000",
+  "box": [
+   -18,
+   -16,
+   12,
+   8
+  ]
+ },
+ {
+  "name": "ground signal",
+  "folder": "Schematic parts/Power",
+  "hex": "000008080303015d000000",
+  "box": [
+   -12,
+   -16,
+   12,
+   12
+  ]
+ },
+ {
+  "name": "rail up",
+  "folder": "Schematic parts/Power",
+  "hex": "000008080303015e000000",
+  "box": [
+   -10,
+   0,
+   10,
+   16
+  ]
+ },
+ {
+  "name": "rail down",
+  "folder": "Schematic parts/Power",
+  "hex": "000008080202015f000000",
+  "box": [
+   -8,
+   -16,
+   8,
+   8
+  ]
+ },
+ {
+  "name": "net label",
+  "folder": "Schematic parts/Annotation",
+  "hex": "0000080801010160000000",
+  "box": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "name": "port",
+  "folder": "Schematic parts/Annotation",
+  "hex": "0000080804020161000000",
+  "box": [
+   0,
+   -5,
+   20,
+   5
+  ]
+ },
+ {
+  "name": "offpage",
+  "folder": "Schematic parts/Annotation",
+  "hex": "0000080803020162000000",
+  "box": [
+   0,
+   -6,
+   16,
+   6
+  ]
+ },
+ {
+  "name": "meter v",
+  "folder": "Schematic parts/Meter",
+  "hex": "0000080805030163000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "meter a",
+  "folder": "Schematic parts/Meter",
+  "hex": "0000080805030164000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "meter ma",
+  "folder": "Schematic parts/Meter",
+  "hex": "0000080805030165000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "meter",
+  "folder": "Schematic parts/Meter",
+  "hex": "0000080805030166000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "headphones",
+  "folder": "Schematic parts/Audio",
+  "hex": "0000080804050167000000",
+  "box": [
+   -24,
+   -18.0,
+   24,
+   32
+  ]
+ },
+ {
+  "name": "key",
+  "folder": "Schematic parts/Audio",
+  "hex": "0000080805020168000000",
+  "box": [
+   -32,
+   -18,
+   32,
+   4
+  ]
+ },
+ {
+  "name": "paddle",
+  "folder": "Schematic parts/Audio",
+  "hex": "0000080805050169000000",
+  "box": [
+   -32,
+   -20,
+   32,
+   32
+  ]
+ },
+ {
+  "name": "motor",
+  "folder": "Schematic parts/Misc",
+  "hex": "000008080503016a000000",
+  "box": [
+   -32,
+   -14,
+   32,
+   14
+  ]
+ },
+ {
+  "name": "buzzer",
+  "folder": "Schematic parts/Audio",
+  "hex": "000008080304016b000000",
+  "box": [
+   -14.0,
+   -10.0,
+   14.0,
+   24
+  ]
+ },
+ {
+  "name": "antenna dipole",
+  "folder": "Schematic parts/Antenna",
+  "hex": "000008080603016c000000",
+  "box": [
+   -40,
+   -8,
+   40,
+   16
+  ]
+ },
+ {
+  "name": "antenna loop",
+  "folder": "Schematic parts/Antenna",
+  "hex": "000008080405016d000000",
+  "box": [
+   -24,
+   -24,
+   24,
+   32
+  ]
+ },
+ {
+  "name": "antenna yagi",
+  "folder": "Schematic parts/Antenna",
+  "hex": "000008080405016e000000",
+  "box": [
+   -18,
+   -36,
+   18,
+   32
+  ]
+ },
+ {
+  "name": "antenna vertical",
+  "folder": "Schematic parts/Antenna",
+  "hex": "000008080204016f000000",
+  "box": [
+   -2,
+   -44,
+   2,
+   24
+  ]
+ },
+ {
+  "name": "antenna gp",
+  "folder": "Schematic parts/Antenna",
+  "hex": "0000080804050170000000",
+  "box": [
+   -24,
+   -40,
+   24,
+   32
+  ]
+ },
+ {
+  "name": "antenna loopstick",
+  "folder": "Schematic parts/Antenna",
+  "hex": "0000080805020171000000",
+  "box": [
+   -32,
+   -18,
+   32,
+   4.898587196589413e-16
+  ]
+ },
+ {
+  "name": "coax cable",
+  "folder": "Schematic parts/Connector",
+  "hex": "0000080804030172000000",
+  "box": [
+   -22,
+   -7,
+   22,
+   16
+  ]
+ },
+ {
+  "name": "conn bnc",
+  "folder": "Schematic parts/Connector",
+  "hex": "0000080803040173000000",
+  "box": [
+   -32,
+   -18.0,
+   9,
+   24
+  ]
+ },
+ {
+  "name": "conn so239",
+  "folder": "Schematic parts/Connector",
+  "hex": "0000080803040174000000",
+  "box": [
+   -32,
+   -18.0,
+   9,
+   24
+  ]
+ },
+ {
+  "name": "conn sma",
+  "folder": "Schematic parts/Connector",
+  "hex": "0000080803040175000000",
+  "box": [
+   -32,
+   -18.0,
+   9,
+   24
+  ]
+ },
+ {
+  "name": "jack mono",
+  "folder": "Schematic parts/Connector",
+  "hex": "0000080805030176000000",
+  "box": [
+   -24,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "jack stereo",
+  "folder": "Schematic parts/Connector",
+  "hex": "0000080805030177000000",
+  "box": [
+   -24,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "header",
+  "folder": "Schematic parts/Connector",
+  "hex": "0000080804030178000000",
+  "box": [
+   -8,
+   -16,
+   24,
+   16
+  ]
+ },
+ {
+  "name": "terminal",
+  "folder": "Schematic parts/Connector",
+  "hex": "0000080803020179000000",
+  "box": [
+   -5,
+   -5,
+   16,
+   5
+  ]
+ },
+ {
+  "name": "rf amp",
+  "folder": "Schematic parts/Rf",
+  "hex": "000008080504017a000000",
+  "box": [
+   -32,
+   -18,
+   32,
+   18
+  ]
+ },
+ {
+  "name": "mixer",
+  "folder": "Schematic parts/Rf",
+  "hex": "000008080505017b000000",
+  "box": [
+   -32,
+   -14,
+   32,
+   32
+  ]
+ },
+ {
+  "name": "oscillator",
+  "folder": "Schematic parts/Rf",
+  "hex": "000008080503017c000000",
+  "box": [
+   -14,
+   -14,
+   32,
+   14
+  ]
+ },
+ {
+  "name": "filter lp",
+  "folder": "Schematic parts/Rf",
+  "hex": "000008080503017d000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "filter hp",
+  "folder": "Schematic parts/Rf",
+  "hex": "000008080503017e000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "filter bp",
+  "folder": "Schematic parts/Rf",
+  "hex": "000008080503017f000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "tube rect fw",
+  "folder": "Schematic parts/Tube",
+  "hex": "000008080506018001000000",
+  "box": [
+   -28,
+   -40,
+   28,
+   40
+  ]
+ },
+ {
+  "name": "nmos dualgate",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505018101000000",
+  "box": [
+   -32,
+   -32,
+   29,
+   32
+  ]
+ },
+ {
+  "name": "block",
+  "folder": "Schematic parts/Block",
+  "hex": "000008080503018201000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "dummy load",
+  "folder": "Schematic parts/Rf",
+  "hex": "000008080303018301000000",
+  "box": [
+   -32,
+   -10,
+   16,
+   10
+  ]
+ },
+ {
+  "name": "filter bs",
+  "folder": "Schematic parts/Rf",
+  "hex": "000008080503018401000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "attenuator",
+  "folder": "Schematic parts/Rf",
+  "hex": "000008080503018501000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "coupler",
+  "folder": "Schematic parts/Rf",
+  "hex": "000008080504018601000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   24
+  ]
+ },
+ {
+  "name": "circulator",
+  "folder": "Schematic parts/Rf",
+  "hex": "000008080505018701000000",
+  "box": [
+   -32,
+   -14,
+   32,
+   32
+  ]
+ },
+ {
+  "name": "spark gap",
+  "folder": "Schematic parts/Protection",
+  "hex": "000008080502018801000000",
+  "box": [
+   -32,
+   -6,
+   32,
+   6
+  ]
+ },
+ {
+  "name": "optocoupler",
+  "folder": "Schematic parts/Ic",
+  "hex": "000008080604018901000000",
+  "box": [
+   -40,
+   -24,
+   40,
+   24
+  ]
+ },
+ {
+  "name": "lamp incand",
+  "folder": "Schematic parts/Indicator",
+  "hex": "000008080503018a01000000",
+  "box": [
+   -32,
+   -12,
+   32,
+   12
+  ]
+ },
+ {
+  "name": "triac",
+  "folder": "Schematic parts/Diode",
+  "hex": "000008080504018b01000000",
+  "box": [
+   -32,
+   -10,
+   32,
+   24
+  ]
+ },
+ {
+  "name": "phototransistor",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505018c01000000",
+  "box": [
+   -30,
+   -32,
+   26,
+   32
+  ]
+ },
+ {
+  "name": "dc jack",
+  "folder": "Schematic parts/Connector",
+  "hex": "000008080502018d01000000",
+  "box": [
+   -24,
+   -12,
+   32,
+   8
+  ]
+ },
+ {
+  "name": "crystal filter",
+  "folder": "Schematic parts/Rf",
+  "hex": "000008080503018e01000000",
+  "box": [
+   -32,
+   -16,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "vsrc pulse",
+  "folder": "Schematic parts/Source",
+  "hex": "000008080305018f01000000",
+  "box": [
+   -14,
+   -32,
+   14,
+   32
+  ]
+ },
+ {
+  "name": "earphone",
+  "folder": "Schematic parts/Audio",
+  "hex": "000008080203019001000000",
+  "box": [
+   -32,
+   -12.0,
+   4.0,
+   12.0
+  ]
+ },
+ {
+  "name": "2N3904",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505010610000001",
+  "box": [
+   -32,
+   -32,
+   26,
+   32
+  ]
+ },
+ {
+  "name": "2N2222A",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505010610000003",
+  "box": [
+   -32,
+   -32,
+   26,
+   32
+  ]
+ },
+ {
+  "name": "BC547",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505010610000007",
+  "box": [
+   -32,
+   -32,
+   26,
+   32
+  ]
+ },
+ {
+  "name": "2N3906",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505010710000002",
+  "box": [
+   -32,
+   -32,
+   26,
+   32
+  ]
+ },
+ {
+  "name": "1N4148",
+  "folder": "Schematic parts/Diode",
+  "hex": "000008080503010410000016",
+  "box": [
+   -32,
+   -9,
+   32,
+   9
+  ]
+ },
+ {
+  "name": "1N4007",
+  "folder": "Schematic parts/Diode",
+  "hex": "000008080503010410000019",
+  "box": [
+   -32,
+   -9,
+   32,
+   9
+  ]
+ },
+ {
+  "name": "LM358",
+  "folder": "Schematic parts/Analog",
+  "hex": "000008080605010c1000002a",
+  "box": [
+   -40,
+   -28,
+   40,
+   28
+  ]
+ },
+ {
+  "name": "LM741",
+  "folder": "Schematic parts/Analog",
+  "hex": "000008080605010c1000002b",
+  "box": [
+   -40,
+   -28,
+   40,
+   28
+  ]
+ },
+ {
+  "name": "2N7000",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505013c10000009",
+  "box": [
+   -32,
+   -32,
+   29,
+   32
+  ]
+ },
+ {
+  "name": "IRF510",
+  "folder": "Schematic parts/Transistor",
+  "hex": "000008080505013c1000000b",
+  "box": [
+   -32,
+   -32,
+   29,
+   32
+  ]
+ },
+ {
+  "name": "1N5819",
+  "folder": "Schematic parts/Diode",
+  "hex": "00000808050301341000001b",
+  "box": [
+   -32,
+   -9,
+   32,
+   9
+  ]
+ },
+ {
+  "name": "pin",
+  "description": "Waypoint",
+  "folder": "Map markers/Shapes",
+  "id": 512
+ },
+ {
+  "name": "flag",
+  "description": "Flag, Red",
+  "folder": "Map markers/Shapes",
+  "id": 513
+ },
+ {
+  "name": "flag blue",
+  "description": "Flag, Blue",
+  "folder": "Map markers/Shapes",
+  "id": 514
+ },
+ {
+  "name": "triangle",
+  "description": "Triangle",
+  "folder": "Map markers/Shapes",
+  "id": 515
+ },
+ {
+  "name": "square",
+  "description": "Square",
+  "folder": "Map markers/Shapes",
+  "id": 516
+ },
+ {
+  "name": "diamond",
+  "description": "Diamond",
+  "folder": "Map markers/Shapes",
+  "id": 517
+ },
+ {
+  "name": "star",
+  "description": "Star",
+  "folder": "Map markers/Shapes",
+  "id": 518
+ },
+ {
+  "name": "dot",
+  "description": "Dot",
+  "folder": "Map markers/Shapes",
+  "id": 519
+ },
+ {
+  "name": "x mark",
+  "description": "X",
+  "folder": "Map markers/Shapes",
+  "id": 520
+ },
+ {
+  "name": "house",
+  "description": "Residence",
+  "folder": "Map markers/Places and activities",
+  "id": 521
+ },
+ {
+  "name": "car",
+  "description": "Car",
+  "folder": "Map markers/Places and activities",
+  "id": 522
+ },
+ {
+  "name": "truck",
+  "description": "Truck",
+  "folder": "Map markers/Places and activities",
+  "id": 523
+ },
+ {
+  "name": "bicycle",
+  "description": "Bike Trail",
+  "folder": "Map markers/Places and activities",
+  "id": 524
+ },
+ {
+  "name": "boat",
+  "description": "Boat Ramp",
+  "folder": "Map markers/Places and activities",
+  "id": 525
+ },
+ {
+  "name": "aircraft",
+  "description": "Airport",
+  "folder": "Map markers/Places and activities",
+  "id": 526
+ },
+ {
+  "name": "helicopter",
+  "description": "Helipad",
+  "folder": "Map markers/Places and activities",
+  "id": 527
+ },
+ {
+  "name": "hospital",
+  "description": "Hospital",
+  "folder": "Map markers/Places and activities",
+  "id": 528
+ },
+ {
+  "name": "red cross",
+  "description": "First Aid",
+  "folder": "Map markers/Places and activities",
+  "id": 529
+ },
+ {
+  "name": "fire",
+  "description": "Fire",
+  "folder": "Map markers/Places and activities",
+  "id": 530
+ },
+ {
+  "name": "police",
+  "description": "Police Station",
+  "folder": "Map markers/Places and activities",
+  "id": 531
+ },
+ {
+  "name": "school",
+  "description": "School",
+  "folder": "Map markers/Places and activities",
+  "id": 532
+ },
+ {
+  "name": "tent",
+  "description": "Campground",
+  "folder": "Map markers/Places and activities",
+  "id": 533
+ },
+ {
+  "name": "shelter",
+  "description": "Shelter",
+  "folder": "Map markers/Places and activities",
+  "id": 534
+ },
+ {
+  "name": "water",
+  "description": "Drinking Water",
+  "folder": "Map markers/Places and activities",
+  "id": 535
+ },
+ {
+  "name": "command post",
+  "description": "Command Post",
+  "folder": "Map markers/Places and activities",
+  "id": 536
+ },
+ {
+  "name": "eoc",
+  "description": "EOC",
+  "folder": "Map markers/Places and activities",
+  "id": 537
+ },
+ {
+  "name": "antenna",
+  "description": "Radio Beacon",
+  "folder": "Map markers/Places and activities",
+  "id": 538
+ },
+ {
+  "name": "yagi",
+  "description": "Yagi",
+  "folder": "Map markers/Places and activities",
+  "id": 539
+ },
+ {
+  "name": "digipeater",
+  "description": "Digipeater",
+  "folder": "Map markers/Places and activities",
+  "id": 540
+ },
+ {
+  "name": "repeater",
+  "description": "Repeater",
+  "folder": "Map markers/Places and activities",
+  "id": 541
+ },
+ {
+  "name": "balloon",
+  "description": "Balloon",
+  "folder": "Map markers/Places and activities",
+  "id": 542
+ },
+ {
+  "name": "weather",
+  "description": "Weather Station",
+  "folder": "Map markers/Places and activities",
+  "id": 543
+ },
+ {
+  "name": "dish",
+  "description": "Dish",
+  "folder": "Map markers/Places and activities",
+  "id": 544
+ },
+ {
+  "name": "person",
+  "description": "Person",
+  "folder": "Map markers/Places and activities",
+  "id": 545
+ },
+ {
+  "name": "ambulance",
+  "description": "Ambulance",
+  "folder": "Map markers/Places and activities",
+  "id": 546
+ },
+ {
+  "name": "fire truck",
+  "description": "Fire Truck",
+  "folder": "Map markers/Places and activities",
+  "id": 547
+ },
+ {
+  "name": "hotel",
+  "description": "Lodging",
+  "folder": "Map markers/Places and activities",
+  "id": 548
+ },
+ {
+  "name": "aid station",
+  "description": "Medical Facility",
+  "folder": "Map markers/Places and activities",
+  "id": 549
+ },
+ {
+  "name": "summit",
+  "description": "Summit",
+  "folder": "Map markers/Places and activities",
+  "id": 550
+ },
+ {
+  "name": "trailhead",
+  "description": "Trailhead",
+  "folder": "Map markers/Places and activities",
+  "id": 551
+ },
+ {
+  "name": "parking",
+  "description": "Parking Area",
+  "folder": "Map markers/Places and activities",
+  "id": 552
+ },
+ {
+  "name": "danger",
+  "description": "Danger Area",
+  "folder": "Map markers/Places and activities",
+  "id": 553
+ },
+ {
+  "name": "fuel",
+  "description": "Gas Station",
+  "folder": "Map markers/Places and activities",
+  "id": 554
+ },
+ {
+  "name": "food",
+  "description": "Restaurant",
+  "folder": "Map markers/Places and activities",
+  "id": 555
+ },
+ {
+  "name": "restroom",
+  "description": "Restroom",
+  "folder": "Map markers/Places and activities",
+  "id": 556
+ },
+ {
+  "name": "eyeball",
+  "description": "Observation",
+  "folder": "Map markers/Places and activities",
+  "id": 557
+ },
+ {
+  "name": "grid",
+  "description": "Grid",
+  "folder": "Map markers/Places and activities",
+  "id": 558
+ },
+ {
+  "name": "camera",
+  "description": "Photo",
+  "folder": "Map markers/Places and activities",
+  "id": 559
+ },
+ {
+  "name": "atv",
+  "description": "ATV",
+  "folder": "Map markers/Places and activities",
+  "id": 560
+ },
+ {
+  "name": "GitHub",
+  "folder": "Logos/Contact",
+  "id": 640,
+  "requires": [
+   11,
+   1,
+   "417adaf9"
+  ]
+ },
+ {
+  "name": "Mastodon",
+  "folder": "Logos/Contact",
+  "id": 641,
+  "requires": [
+   11,
+   1,
+   "417adaf9"
+  ]
+ },
+ {
+  "name": "YouTube",
+  "folder": "Logos/Contact",
+  "id": 642,
+  "requires": [
+   11,
+   1,
+   "417adaf9"
+  ]
+ },
+ {
+  "name": "Arduino",
+  "folder": "Logos/Electronics",
+  "id": 643,
+  "requires": [
+   11,
+   1,
+   "417adaf9"
+  ]
+ },
+ {
+  "name": "KiCad",
+  "folder": "Logos/Electronics",
+  "id": 644,
+  "requires": [
+   11,
+   1,
+   "417adaf9"
+  ]
+ },
+ {
+  "name": "Raspberry Pi",
+  "folder": "Logos/Electronics",
+  "id": 645,
+  "requires": [
+   11,
+   1,
+   "417adaf9"
+  ]
+ },
+ {
+  "name": "Linux",
+  "folder": "Logos/Computing",
+  "id": 646,
+  "requires": [
+   11,
+   1,
+   "417adaf9"
+  ]
+ },
+ {
+  "name": "Bluetooth",
+  "folder": "Logos/Connectivity",
+  "id": 647,
+  "requires": [
+   11,
+   1,
+   "417adaf9"
+  ]
+ },
+ {
+  "name": "MQTT",
+  "folder": "Logos/Connectivity",
+  "id": 648,
+  "requires": [
+   11,
+   1,
+   "417adaf9"
+  ]
+ },
+ {
+  "name": "IEEE",
+  "folder": "Logos/Engineering",
+  "id": 649,
+  "requires": [
+   11,
+   1,
+   "417adaf9"
+  ]
+ },
+ {
+  "name": "OpenStreetMap",
+  "folder": "Logos/Mapping",
+  "id": 650,
+  "requires": [
+   11,
+   1,
+   "417adaf9"
+  ]
+ },
+ {
+  "name": "Creative Commons",
+  "folder": "Logos/Publishing",
+  "id": 651,
+  "requires": [
+   11,
+   1,
+   "417adaf9"
+  ]
+ },
+ {
+  "name": "Signal",
+  "folder": "Logos/Contact",
+  "id": 652,
+  "requires": [
+   11,
+   1,
+   "417adaf9"
+  ]
+ },
+ {
+  "name": "Icom IC-7300",
+  "folder": "Radio front panels/Icom",
+  "id": 16384,
+  "requires": [
+   12,
+   1,
+   "c98690d3"
+  ]
+ },
+ {
+  "name": "Yaesu FT-891",
+  "folder": "Radio front panels/Yaesu",
+  "id": 16385,
+  "requires": [
+   12,
+   1,
+   "c98690d3"
+  ]
+ },
+ {
+  "name": "Baofeng UV-5R",
+  "folder": "Radio front panels/Baofeng",
+  "id": 16386,
+  "requires": [
+   12,
+   1,
+   "c98690d3"
+  ]
+ }
+]

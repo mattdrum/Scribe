@@ -113,3 +113,25 @@ pub fn place(fid: usize, s: &str, x: f64, y: f64, size: f64, talign: u8) -> (Vec
         .collect();
     (lines, w * k)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn narrow_i_keeps_its_bearings_in_diagram_labels() {
+        // First points and total advances from the Python reference at native cap height.
+        for (font, starts, advance) in [
+            (0, [4.0, 25.0, 47.0], 50.0),
+            (1, [4.0, 24.0, 47.0], 50.0),
+        ] {
+            let (width, strokes) = text_layout(font, "RIG");
+            assert_eq!(width, advance);
+            let mut stroke = 0;
+            for (ch, x) in "RIG".chars().zip(starts) {
+                assert_eq!(strokes[stroke][0].0, x);
+                stroke += text_layout(font, &ch.to_string()).1.len();
+            }
+        }
+    }
+}

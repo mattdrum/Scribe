@@ -67,8 +67,8 @@ test("map label leader and collision layout agree across renderers", async ({ pa
     execFileSync(file("../scribe-wasm/target/release/dump_rgba"), ["--svg", input, output]);
     const svg = readFileSync(output, "utf8");
     for (let run = 0; run < 2; run++) expect(core.svg(bytes)).toBe(svg);
-    // Measured with the native renderer at the PR base, 90618e8.
-    if (!flags) expect(sha(svg)).toBe("eb776d511b95739079ec661335379fc97bd9b96bf8f12d891a8f169e1bd70fa1");
+    // Native SVG with placement disabled and the reference Hershey bearings.
+    if (!flags) expect(sha(svg)).toBe("639b8cd01a74954d365d54dfcea6a0e18a6ae8929acf9856e4d3f6882d618f4f");
     await load(page, "map-" + flags, bytes);
     const paths = page.locator("#picture svg > path");
     if (flags) {
@@ -288,6 +288,9 @@ test("the site samples and every catalog example open without browser errors", a
   page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
   await page.route("**/ne_basemap.neb", route => route.fulfill({path:file("../../scribe/lib/ne_basemap.neb")}));
   await opened(page);
+  await page.route("https://basemap.nationalmap.gov/**", route => route.fulfill({
+    contentType:"image/png", path:file("../../conformance/valid/diagram.png"),
+  }));
   for (const sample of JSON.parse(readFileSync(file("../samples.json")))) {
     await page.locator(`#samples button[data-id="${sample.id}"]`).click();
     await expect(page.locator("#name")).toHaveText(sample.title);

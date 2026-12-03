@@ -6,6 +6,9 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import math
+import json
+from pathlib import Path
+from urllib.parse import urlsplit
 
 from .format import KV_STR
 
@@ -28,11 +31,63 @@ APRSX = _keys("COURSE:i SPEED:i ALT:i COMMENT:s WIND_DIR:i WIND:i GUST:i TEMP:i 
 VCARD = _keys("FN:s N:s ORG:s TITLE:s TEL:s EMAIL:s URL:s ADR:s NOTE:s CALL:s GRID:i TZ:s")
 QSO = _keys("CALL:s QSO_DATE:i TIME_ON:i FREQ:i MODE:i MODE_STR:s RST_SENT:s RST_RCVD:s GRIDSQUARE:i NAME:s "
             "QTH:s TX_PWR:i COMMENT:s STATION_CALLSIGN:s OPERATOR:s TIME_OFF:i SUBMODE:s PROP_MODE:s SAT_NAME:s")
-SCHED = _keys("START:i DUR:i FREQ:i MODE:i LABEL:s EVERY:i NET:s")
+SCHED = _keys("START:i DUR:i FREQ:i MODE:i LABEL:s EVERY:i NET:s URL:s")
 DATA = _keys("TITLE:s XLABEL:s YLABEL:s X0:i DX:i YEXP:i UNIT:s XEXP:i")
 MODES = ["CW", "SSB", "USB", "LSB", "AM", "FM", "RTTY", "PSK31", "FT8", "FT4", "JS8", "SSTV", "OLIVIA",
          "MFSK", "DIGITALVOICE", "PKT", "VARA", "ARDOP", "PACTOR", "M17", "DSTAR", "DMR", "C4FM", "FSQ",
          "JT65", "WSPR", "MSK144", "Q65", "HELL", "THOR", "SCRIBE", "DATA"]
+
+
+# These registered string keys have the same meaning on META, VCARD and SCHED rows.
+EXTENDED_URL_INDEX = 95
+EXTENDED_URL_KEY = 2 * EXTENDED_URL_INDEX + 1
+URL_SERVICES = {index: prefix for index, _, prefix, _ in json.loads(
+    (Path(__file__).resolve().parents[1] / "lib/link-prefixes-v1.json").read_text())}
+LINK_PREFIXES = {2 * index + 1: prefix for index, prefix in URL_SERVICES.items()
+                 if index < EXTENDED_URL_INDEX}
+for table in (META, VCARD, SCHED):
+    for key in LINK_PREFIXES:
+        name = f"URL_PREFIX_{key // 2}"
+        table[0][name] = key
+        table[1][key] = name
+    table[0]["URL_EXT"] = EXTENDED_URL_KEY
+    table[1][EXTENDED_URL_KEY] = "URL_EXT"
+
+
+def url_field(table, url):
+    """Encode a web link as one registered key and its suffix, or a literal URL."""
+    if table not in (META, VCARD, SCHED):
+        raise ValueError("unsupported URL record type")
+    parts = urlsplit(url)
+    if (parts.scheme not in ("http", "https", "webcal") or not parts.hostname
+            or parts.username is not None or parts.password is not None
+            or any(c.isspace() or ord(c) < 32 or ord(c) == 127 or c == chr(92) for c in url)):
+        raise ValueError("invalid web link")
+    for index, prefix in sorted(URL_SERVICES.items(), key=lambda item: -len(item[1])):
+        if url.startswith(prefix) and len(url) > len(prefix):
+            suffix = url[len(prefix):]
+            if index < EXTENDED_URL_INDEX:
+                return 2 * index + 1, suffix
+            return EXTENDED_URL_KEY, f"{index - EXTENDED_URL_INDEX}:{suffix}"
+    return table[0]["URL"], url
+
+
+def record_urls(table, items):
+    """Expand all URL fields, preserving repeated services and field order."""
+    urls = []
+    for key, value in items:
+        if key == table[0]["URL"]:
+            urls.append(value)
+        elif key in LINK_PREFIXES:
+            urls.append(LINK_PREFIXES[key] + value)
+        elif key == EXTENDED_URL_KEY:
+            code, sep, suffix = value.partition(":")
+            if sep and code.isascii() and code.isdecimal() and len(code) <= 16:
+                index = int(code)
+                prefix = URL_SERVICES.get(EXTENDED_URL_INDEX + index)
+                if prefix and str(index) == code:
+                    urls.append(prefix + suffix)
+    return urls
 
 
 def kv(table, **fields):
@@ -190,17 +245,53 @@ def aprs_text(src, lat, lon, symtab, symcode, course=None, speed=None, wx=None, 
 
 
 # ------------------------------------------------------------------ vCard / ADIF
+def _card_text(value):
+    value = str(value).replace("\r\n", "\n").replace("\r", "\n")
+    return (value.replace("\\", "\\\\").replace("\n", "\\n")
+            .replace(";", "\\;").replace(",", "\\,"))
+
+
+def _fold_card_line(line):
+    parts, width = [], 0
+    for char in line:
+        size = len(char.encode("utf-8"))
+        if width + size > 75:
+            parts.append("\r\n ")
+            width = 1
+        parts.append(char)
+        width += size
+    return "".join(parts)
+
+
 def vcard_text(d):
-    lines = ["BEGIN:VCARD", "VERSION:4.0"]
-    for k in ("FN", "N", "ORG", "TITLE", "TEL", "EMAIL", "URL", "ADR", "NOTE"):
-        if k in d:
-            lines.append(f"{k}:{d[k]}")
-    if "CALL" in d:
-        lines.append(f"X-CALLSIGN:{d['CALL']}")
+    """vCard 4.0 from decoded fields or ordered kv pairs (including repeated links)."""
+    if isinstance(d, dict):
+        pairs = [(VCARD[0][name], value) for name, value in d.items() if name in VCARD[0]]
+    else:
+        pairs = list(d)
+        d = unkv(VCARD, pairs)
+    name = d.get("FN") or d.get("CALL") or d.get("ORG") or d.get("EMAIL") or "Contact"
+    lines = ["BEGIN:VCARD", "VERSION:4.0", "FN:" + _card_text(name)]
+    for key in ("N", "ORG", "TITLE", "TEL", "EMAIL", "ADR", "NOTE", "CALL", "TZ"):
+        if key not in d:
+            continue
+        value = _card_text(d[key])
+        if key in ("N", "ADR"):
+            parts = d[key].split(";")
+            if key == "ADR" and len(parts) == 1:
+                parts = ["", ""] + parts
+            count = 5 if key == "N" else 7
+            parts.extend([""] * max(0, count - len(parts)))
+            value = ";".join(map(_card_text, parts[:count-1] + [";".join(parts[count-1:])]))
+        prop = {"CALL": "X-CALLSIGN", "TEL": "TEL;VALUE=text"}.get(key, key)
+        lines.append(f"{prop}:{value}")
     if "GRID" in d:
         lines.append(f"X-MAIDENHEAD:{grid_unpack(d['GRID'] >> 3, d['GRID'] & 7 or 8)}")
+    for url in record_urls(VCARD, pairs):
+        if not any(c in url for c in "\r\n"):
+            lines.append("URL:" + url)
     lines.append("END:VCARD")
-    return "\r\n".join(lines) + "\r\n"
+    return "\r\n".join(map(_fold_card_line, lines)) + "\r\n"
 
 
 def grid_int(loc):

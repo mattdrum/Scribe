@@ -1,0 +1,15 @@
+[
+  {"id":128,"key":"plain","name":"Outline canvas","projection":1,"base":0,"guides":0},
+  {"id":129,"key":"topographic","name":"Topographic","projection":1,"base":1,"guides":0},
+  {"id":145,"key":"imagery","name":"Aerial imagery","projection":1,"base":3,"guides":0},
+  {"id":161,"key":"street","name":"Street map","projection":1,"base":4,"guides":0},
+  {"id":177,"key":"open-topo","name":"OpenTopoMap","projection":1,"base":5,"guides":0},
+  {"id":130,"key":"physical","name":"Physical map","projection":0,"base":2,"guides":0},
+  {"id":146,"key":"local-weather","name":"Local station weather","product":2,"projection":0,"base":18,"guides":7},
+  {"id":162,"key":"surface","name":"Surface analysis","product":7,"projection":0,"base":18,"guides":7},
+  {"id":178,"key":"isotherms","name":"Temperature isotherms","product":8,"projection":0,"base":18,"guides":7},
+  {"id":194,"key":"forecast-1","name":"Regional forecast, day 1","product":9,"projection":0,"base":18,"guides":7},
+  {"id":210,"key":"forecast-2","name":"Regional forecast, day 2","product":10,"projection":0,"base":18,"guides":7},
+  {"id":226,"key":"forecast-3","name":"Regional forecast, day 3","product":11,"projection":0,"base":18,"guides":7},
+  {"id":242,"key":"alerts","name":"Weather alert boundaries","product":12,"projection":0,"base":18,"guides":7}
+]

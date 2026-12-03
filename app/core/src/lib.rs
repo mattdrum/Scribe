@@ -9,6 +9,8 @@ pub mod geom;
 pub mod hershey;
 pub mod maps;
 pub mod nebase;
+mod map_types;
+mod us_reference;
 pub mod r3d;
 pub mod read;
 pub mod region;
@@ -186,3 +188,6 @@ mod qr_ref {
         }
     }
 }
+
+pub(crate) mod flags;
+pub(crate) mod station;

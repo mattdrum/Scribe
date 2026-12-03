@@ -38,5 +38,173 @@
     "title": "ICS-213",
     "about": "A general message form.",
     "path": "scribe/samples/ics213.sbrd"
+  },
+  {
+    "id": "map_repeater",
+    "title": "Repeater coverage",
+    "about": "Repeater sites and coverage rings over a topographic map.",
+    "path": "samples/gallery/map_repeater/map_repeater.sbrd"
+  },
+  {
+    "id": "antenna_polar",
+    "title": "Antenna pattern",
+    "about": "Compare antenna gain by direction.",
+    "path": "samples/gallery/antenna_polar/antenna_polar.sbrd"
+  },
+  {
+    "id": "schem_opamp",
+    "title": "Op-amp circuit",
+    "about": "Inspect the amplifier components and connections.",
+    "path": "samples/gallery/schem_opamp/schem_opamp.sbrd"
+  },
+  {
+    "id": "band_plan",
+    "title": "Band plan",
+    "about": "Frequency allocations drawn from a compact dataset.",
+    "path": "samples/gallery/band_plan/band_plan.sbrd"
+  },
+  {
+    "id": "audio_cw",
+    "title": "CW practice",
+    "about": "Play the Morse audio in a station message.",
+    "path": "samples/gallery/audio_cw/audio_cw.sbrd"
+  },
+  {
+    "id": "field-contact",
+    "title": "Field contact card",
+    "about": "Station contact details in an editable business-card layout.",
+    "path": "samples/editor/field-contact.sbrd"
+  },
+  {
+    "id": "portable-qsl",
+    "title": "Portable QSL",
+    "about": "A filled example of the QSL template.",
+    "path": "samples/editor/portable-qsl.sbrd"
+  },
+  {
+    "id": "voltage-divider",
+    "title": "Voltage divider",
+    "about": "Two 10 k\u03a9 resistors and a labeled output.",
+    "path": "samples/editor/voltage-divider.sbrd"
+  },
+  {
+    "id": "field-waypoints",
+    "title": "Field waypoints",
+    "about": "Three illustrative waypoints on a local topographic map.",
+    "path": "samples/editor/field-waypoints.sbrd"
+  },
+  {
+    "id": "weekly-check-ins",
+    "title": "Weekly check-ins",
+    "about": "A six-week club attendance chart with its dataset.",
+    "path": "samples/editor/weekly-check-ins.sbrd"
+  },
+  {
+    "id": "drawn-club-net",
+    "title": "Ridge Radio Club",
+    "about": "A weekly simplex net with a drawn emblem.",
+    "path": "samples/editor/drawn-club-net.sbrd"
+  },
+  {
+    "id": "drawn-signal-report",
+    "title": "Field signal report",
+    "about": "A signal trace, dimension, chart and embedded JPEG graphic.",
+    "path": "samples/editor/drawn-signal-report.sbrd"
+  },
+  {
+    "id": "drawn-survey-route",
+    "title": "Club survey route",
+    "about": "A route through three illustrative waypoints on a USGS topographic map.",
+    "path": "samples/editor/drawn-survey-route.sbrd"
+  },
+  {
+    "id": "cq-example",
+    "title": "Calling CQ",
+    "about": "Field station calling card with a shared tower symbol.",
+    "path": "samples/editor/cq.sbrd"
+  },
+  {
+    "id": "received-example",
+    "title": "Picture received",
+    "about": "Reception acknowledgment with a sunset mountain scene.",
+    "path": "samples/editor/received.sbrd"
+  },
+  {
+    "id": "signal-report-card-example",
+    "title": "Signal report",
+    "about": "Signal strength, mode and reception notes.",
+    "path": "samples/editor/signal-report-card.sbrd"
+  },
+  {
+    "id": "shared-radio-symbols-example",
+    "title": "Radio front panels",
+    "about": "Icom IC-7300, Yaesu FT-891 and Baofeng UV-5R, alongside a star and GitHub mark.",
+    "path": "samples/editor/shared-radio-symbols.sbrd"
+  },
+  {
+    "id": "canada-cq-example",
+    "title": "Canadian CQ card",
+    "about": "A CQ call from Ontario with a shared maple-leaf flag fading across the card.",
+    "path": "samples/editor/canada-cq.sbrd"
+  },
+  {
+    "id": "club-contact-calendar",
+    "title": "Club contact and calendar",
+    "about": "Save the contact, open its links or add the example weekly net to a calendar.",
+    "path": "samples/editor/club-contact-calendar.sbrd"
+  },
+  {
+    "id": "station-chain",
+    "title": "Portable station diagram",
+    "about": "An Astron supply powers an IC-705 feeding a dipole. Select a symbol to see the equipment entry.",
+    "path": "samples/editor/station-chain.sbrd"
+  },
+  {
+    "id": "summit-qso",
+    "title": "Summit QSO card",
+    "about": "A contact card with a shared mountain badge, laurel and divider.",
+    "path": "samples/editor/summit-qso.sbrd"
+  },
+  {
+    "id": "pico-parts",
+    "title": "Pico project parts",
+    "about": "Select a board, printed case or PL-259 for its fit, model files or mating connector.",
+    "path": "samples/editor/pico-parts.sbrd"
+  },
+  {
+    "id": "weather-map-reply",
+    "title": "Weather map reply (recorded)",
+    "about": "Six New York City area station observations from December 3, 2026. Request a new report for current conditions.",
+    "path": "samples/info/weather-map-10001.sbrd"
+  },
+  {
+    "id": "regional-surface",
+    "title": "Iowa surface analysis",
+    "about": "WPC analyzed fronts and pressure centers, with observation-derived isobars.",
+    "path": "samples/info/regional-surface-50309.sbrd"
+  },
+  {
+    "id": "regional-isotherms",
+    "title": "Iowa temperature contours",
+    "about": "Observed station temperatures interpolated at 5 °F intervals.",
+    "path": "samples/info/regional-isotherms-50309.sbrd"
+  },
+  {
+    "id": "regional-forecast",
+    "title": "Iowa day-one weather forecast",
+    "about": "WPC regional forecast precipitation areas with the original valid date.",
+    "path": "samples/info/regional-forecast-50309.sbrd"
+  },
+  {
+    "id": "flash-flood-warning",
+    "title": "Flash flood warning polygon (recorded)",
+    "about": "NWS warning for Blanchard, Louisiana, on December 3, 2026. Open the alert template for current conditions.",
+    "path": "samples/info/flash-flood-warning-71009.sbrd"
+  },
+  {
+    "id": "wind-advisory-zone",
+    "title": "Wind advisory zone (recorded)",
+    "about": "NWS advisory for Yakutat, Alaska, with the affected forecast zone boundary on December 3, 2026.",
+    "path": "samples/info/wind-advisory-99689.sbrd"
   }
 ]

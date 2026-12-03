@@ -121,6 +121,7 @@ struct Pack {
 struct Template {
     default_theme: u64,
     fields: Vec<String>,
+    field_widths: Vec<u64>,
 }
 
 fn manifest() -> &'static Value {
@@ -159,12 +160,37 @@ fn load_pack() -> Pack {
             }
         }
     }
-    let mf = manifest();
+    pack_from_parts(manifest(), compiled)
+}
+
+fn station_manifest() -> &'static Value {
+    static M: OnceLock<Value> = OnceLock::new();
+    M.get_or_init(|| serde_json::from_str(include_str!("../../../spec/station-cards/library-v1.json")).expect("station card library"))
+}
+
+fn pack_for(id: u64) -> Option<&'static Pack> {
+    static STATION: OnceLock<Pack> = OnceLock::new();
+    match id {
+        1 => Some(pack()),
+        2 => Some(STATION.get_or_init(|| {
+            let mf = station_manifest();
+            let compiled = mf["compiled"].as_object().unwrap().iter().map(|(key,t)| {
+                let (layout,theme) = key.split_once('-').unwrap();
+                ((layout.parse().unwrap(),theme.parse().unwrap()),t.clone())
+            }).collect();
+            pack_from_parts(mf, compiled)
+        })),
+        _ => None,
+    }
+}
+
+fn pack_from_parts(mf: &Value, compiled: HashMap<(u64,u64),Value>) -> Pack {
     let mut templates = HashMap::new();
     for t in mf["templates"].as_array().unwrap() {
         let id = t["id"].as_u64().unwrap();
         let fields = t["fields"].as_array().unwrap().iter().map(|f| f.as_str().unwrap_or("").to_string()).collect();
-        templates.insert(id, Template { default_theme: t["default_theme"].as_u64().unwrap_or(1), fields });
+        let field_widths = t["field_widths"].as_array().into_iter().flatten().filter_map(Value::as_u64).collect();
+        templates.insert(id, Template { default_theme: t["default_theme"].as_u64().unwrap_or(1), fields, field_widths });
     }
     Pack { compiled, templates }
 }
@@ -356,8 +382,9 @@ fn expand_one(fmt: &str, flat: &HashMap<String, String>) -> (String, bool) {
                 }
             }
         }
-        out.push(b[i] as char);
-        i += 1;
+        let ch = fmt[i..].chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
     }
     (out, miss)
 }
@@ -376,8 +403,9 @@ fn expand_field(fmt: &str, flat: &HashMap<String, String>) -> String {
                 continue;
             }
         }
-        out.push(b[i] as char);
-        i += 1;
+        let ch = fmt[i..].chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
     }
     let (s, miss) = expand_one(&out, flat);
     if miss { String::new() } else { s }
@@ -403,6 +431,45 @@ fn apply_overrides(t: &Value, overrides: &[(usize, u8, u8, u8)]) -> Value {
         }
     }
     t
+}
+
+// Station cards reserve a line for each field. Fit its ordinary TSIZE instruction
+// using the receiver font's advances before computing the filled template CRC.
+fn filled_template(compiled: &Value, tm: &Template, r: &TplRef) -> (Value, Vec<String>) {
+    let mut t = apply_overrides(compiled, &r.overrides);
+    let flat = flat_slots(&r.slots);
+    let values: Vec<_> = tm.fields.iter().map(|f| expand_field(f, &flat)).collect();
+    if !tm.field_widths.is_empty() {
+        let ops = t["ops"].as_array_mut().unwrap();
+        let mut font = 0;
+        let mut size_op = None;
+        for i in 0..ops.len() {
+            match ops[i][0].as_str() {
+                Some("FONT") => font = ops[i][1].as_u64().unwrap_or(0) as usize,
+                Some("TSIZE") => size_op = Some(i),
+                Some("FIELD") => {
+                    let field = ops[i][2].as_u64().unwrap_or(0) as usize;
+                    if let (Some(si), Some(width), Some(text)) = (size_op.take(), tm.field_widths.get(field), values.get(field)) {
+                        let glyphs = &crate::hershey::font(font).glyphs;
+                        // Tenths of a Hershey unit keep both reference implementations exact.
+                        let advance: u64 = text.chars().map(|c| match c {
+                            '°' | '±' | '⌀' | 'Ω' | 'λ' => 147,
+                            _ => glyphs.get(c as usize).and_then(Option::as_ref).map_or(0, |g| 10 * g.width as u64),
+                        }).sum();
+                        if advance > 0 {
+                            let max_size = ops[si][1].as_u64().unwrap_or(1);
+                            ops[si][1] = json!((width * 210 / advance).clamp(1, max_size));
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    if let Some(background) = r.theme.and_then(|v|crate::flags::parts(v).1) {
+        crate::flags::backdrop(&mut t,r.pack_id,background);
+    }
+    (t, values)
 }
 
 fn fallback_chunk(r: &TplRef) -> (Value, String) {
@@ -434,7 +501,6 @@ fn fallback_chunk(r: &TplRef) -> (Value, String) {
 
 /// Replace ext-67 chunks with the expanded template, or with a text list when the pack is absent.
 pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
-    let pk = pack();
     let mut out = Vec::with_capacity(crate::read::cap(chunks.len() + 2));
     for c in chunks.drain(..) {
         if c["type"].as_str() != Some("x") || c["ext_id"].as_u64() != Some(67) {
@@ -454,12 +520,12 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
                 continue;
             }
         };
-        if r.pack_id != 1 {
+        let Some(pk) = pack_for(r.pack_id) else {
             let (d, note) = fallback_chunk(&r);
             notices.push(note);
             out.push(d);
             continue;
-        }
+        };
         let Some(tm) = pk.templates.get(&r.template) else {
             let (d, note) = fallback_chunk(&r);
             notices.push(note);
@@ -467,15 +533,13 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
             continue;
         };
         let theme = r.theme.unwrap_or(tm.default_theme);
-        let Some(compiled) = pk.compiled.get(&(r.template, theme)) else {
+        let Some(compiled) = pk.compiled.get(&(r.template, crate::flags::parts(theme).0)) else {
             let (d, note) = fallback_chunk(&r);
             notices.push(note);
             out.push(d);
             continue;
         };
-        let t = apply_overrides(compiled, &r.overrides);
-        let flat = flat_slots(&r.slots);
-        let values: Vec<Value> = tm.fields.iter().map(|f| Value::String(expand_field(f, &flat))).collect();
+        let (t, values) = filled_template(compiled, tm, &r);
         let tid = t["tid"].clone();
         let payload = encode_t_payload(&t);
         let tcrc = crc16(&payload);
@@ -516,9 +580,19 @@ pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
     let template = spec["template"].as_u64().ok_or("template")?;
     let theme = spec.get("theme").and_then(|v| v.as_u64());
     let by_ref = spec["by_ref"].as_bool().unwrap_or(true);
-    let pk = pack();
+    let pk = pack_for(spec["pack_id"].as_u64().unwrap_or(1)).ok_or("unknown template pack")?;
     let tm = pk.templates.get(&template).ok_or("unknown template")?;
-    let theme_id = theme.unwrap_or(tm.default_theme);
+    let theme = match spec["flag"].as_u64() {
+        Some(id) => Some(crate::flags::theme(theme.unwrap_or(tm.default_theme),crate::flags::Background {
+            flag:id, start:spec["flag_opacity"].as_u64().unwrap_or(64),end:spec["flag_end"].as_u64().unwrap_or(0),
+            direction:spec["flag_direction"].as_u64().unwrap_or(0)}).ok_or("unknown flag or opacity")?),
+        None => theme,
+    };
+    let theme_id = crate::flags::parts(theme.unwrap_or(tm.default_theme)).0;
+    let pins = if let Some(bg) = theme.and_then(|v| crate::flags::parts(v).1) {
+        let artwork = if crate::flags::is_state(bg.flag) { crate::flags::state_pin() } else { crate::flags::pin() };
+        vec![artwork, crate::flags::effect_pin()]
+    } else { vec![] };
     let compiled = pk.compiled.get(&(template, theme_id)).ok_or("unknown theme")?;
     let w = compiled["w"].as_u64().unwrap_or(640);
     let h = compiled["h"].as_u64().unwrap_or(408);
@@ -528,44 +602,63 @@ pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
         let doc = json!({
             "form": "file", "version": 1, "caps": 1, "libset": 1, "libs": [],
             "chunks": [
-                {"type": "H", "w": w, "h": h, "bg": bg, "ops": [], "cmode": 0},
+                {"type": "H", "w": w, "h": h, "bg": bg, "ops": pins, "cmode": 0},
                 {"type": "x", "ext_id": 67, "data": {"$hex": hex(&payload)}, "ops": [], "cmode": 0}
             ]
         });
         return crate::encode::encode_doc(&doc);
     }
-    let overrides = overrides_of(spec);
-    let t = apply_overrides(compiled, &overrides);
-    let flat = slots_from_json(spec.get("slots").unwrap_or(&Value::Null));
+    let payload = encode_ref(spec, template, theme)?;
+    let r = decode_ref(&payload).map_err(|e| e.to_string())?;
+    let (t, values) = filled_template(compiled, tm, &r);
+    let field = |index: &Value| -> String {
+        index.as_u64().and_then(|id| values.get(id as usize)).cloned().unwrap_or_default()
+    };
+    let mut header = pins;
     let mut ops = Vec::new();
-    for op in t["ops"].as_array().cloned().unwrap_or_default() {
+    for mut op in t["ops"].as_array().cloned().unwrap_or_default() {
         if op[0].as_str() == Some("FIELD") {
-            let id = op[2].as_u64().unwrap_or(0) as usize;
-            let text = tm.fields.get(id).map(|f| expand_field(f, &flat)).unwrap_or_default();
-            ops.push(json!(["TEXT", op[1].clone(), text]));
+            ops.push(json!(["TEXT", op[1], field(&op[2])]));
+        } else if matches!(op[0].as_str(), Some("COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN")) {
+            header.push(op);
         } else {
+            if op[0] == "TABLE" {
+                if let Some(rows) = op[2][3].as_array_mut() {
+                    for cell in rows.iter_mut().filter_map(Value::as_array_mut).flatten() {
+                        if cell.get(0).and_then(Value::as_str) == Some("F") { *cell = json!(field(&cell[1])); }
+                    }
+                }
+            }
             ops.push(op);
         }
     }
     let doc = json!({
         "form": "file", "version": 1, "caps": 1, "libset": 1, "libs": [],
         "chunks": [
-            {"type": "H", "w": w, "h": h, "bg": bg, "ops": [], "cmode": 0},
+            {"type": "H", "w": w, "h": h, "bg": bg, "ops": header, "cmode": 0},
             {"type": "D", "pass": 0, "ops": ops, "cmode": 0}
         ]
     });
     crate::encode::encode_doc(&doc)
 }
 
-fn slots_from_json(v: &Value) -> HashMap<String, String> {
-    let mut out = HashMap::new();
-    if let Some(obj) = v.as_object() {
-        for (k, val) in obj {
-            if let Some(s) = val.as_str() { out.insert(k.clone(), s.to_string()); }
-            else if let Some(n) = val.as_i64() { out.insert(k.clone(), n.to_string()); }
-        }
+pub fn read_card(payload: &str) -> Result<Value, String> {
+    let raw = decode_hex(payload).ok_or("invalid reference")?;
+    let r = decode_ref(&raw).map_err(|e|e.to_string())?;
+    let mut slots = json!({});
+    for (k,v) in &r.slots {
+        slots[k] = match v {
+            SlotVal::Text(text) => json!(text),
+            SlotVal::Qsos(rows) => json!(rows.iter().map(|q|json!([q.call,q.utc,q.band,q.mode,q.rst_s,q.rst_r])).collect::<Vec<_>>()),
+        };
     }
-    out
+    let mut overrides = json!({});
+    for (role,r,g,b) in r.overrides {
+        overrides[ROLES[role]] = json!(format!("#{r:02x}{g:02x}{b:02x}"));
+    }
+    let theme = r.theme.map(|v|crate::flags::parts(v).0);
+    let flag = r.theme.and_then(|v|crate::flags::parts(v).1);
+    Ok(json!({"template":r.template,"theme":theme,"flag":flag.map(|v|v.flag),"flag_opacity":flag.map(|v|v.start),"flag_end":flag.map(|v|v.end),"flag_direction":flag.map(|v|v.direction),"pack_id":r.pack_id,"overrides":overrides,"slots":slots}))
 }
 
 fn overrides_of(spec: &Value) -> Vec<(usize, u8, u8, u8)> {
@@ -588,8 +681,10 @@ fn overrides_of(spec: &Value) -> Vec<(usize, u8, u8, u8)> {
 fn encode_ref(spec: &Value, template: u64, theme: Option<u64>) -> Result<Vec<u8>, String> {
     let overrides = overrides_of(spec);
     let mut w = Vec::new();
-    let flags = u8::from(theme.is_some()) | (u8::from(!overrides.is_empty()) << 1);
+    let id = spec["pack_id"].as_u64().unwrap_or(1);
+    let flags = (u8::from(id != 1) << 2) | u8::from(theme.is_some()) | (u8::from(!overrides.is_empty()) << 1);
     w.push(flags);
+    if id != 1 { push_u(&mut w,id); }
     push_u(&mut w, template);
     if let Some(th) = theme { push_u(&mut w, th); }
     if !overrides.is_empty() {
@@ -602,32 +697,88 @@ fn encode_ref(spec: &Value, template: u64, theme: Option<u64>) -> Result<Vec<u8>
         }
     }
     let slots = spec.get("slots").and_then(|v| v.as_object()).cloned().unwrap_or_default();
-    // Slots are sent in ascending id. Only the types the editor form uses are encoded here;
-    // the viewer decodes the full set.
-    let mut items: Vec<(u8, String)> = Vec::new();
-    for s in SLOTS {
-        if let Some(v) = slots.get(s.name) {
-            let text = v.as_str().map(|x| x.to_string()).or_else(|| v.as_i64().map(|n| n.to_string())).unwrap_or_default();
-            if !text.is_empty() { items.push((s.id, text)); }
-        }
-    }
-    push_u(&mut w, items.len() as u64);
-    for (id, text) in items {
-        w.push(id);
-        match slot_of(id).map(|s| s.typ).unwrap_or("str") {
-            "str" => push_tstr(&mut w, &text),
-            "uint" => push_u(&mut w, text.parse().unwrap_or(0)),
-            "grid" => push_u(&mut w, grid_to_int(&text)),
-            "utc" => {
-                let t = format!("{:0>4}", text.trim_end_matches('z').replace(':', ""));
-                let h: u64 = t.get(..2).unwrap_or("0").parse().unwrap_or(0);
-                let m: u64 = t.get(2..4).unwrap_or("0").parse().unwrap_or(0);
-                push_u(&mut w, h * 60 + m);
-            }
-            _ => push_tstr(&mut w, &text),
-        }
+    let items: Vec<_> = SLOTS.iter().filter_map(|s| slots.get(s.name)
+        .filter(|v| !v.is_null() && v.as_str() != Some("")).map(|v|(s,v))).collect();
+    push_u(&mut w,items.len() as u64);
+    for (slot,value) in items {
+        w.push(slot.id);
+        encode_slot(&mut w,slot.typ,value).map_err(|e|format!("{}: {e}",slot.label))?;
     }
     Ok(w)
+}
+
+fn encode_slot(w: &mut Vec<u8>, typ: &str, value: &Value) -> Result<(), String> {
+    let s = value.as_str().map(str::to_string).unwrap_or_else(|| value.to_string());
+    let s = s.trim();
+    let bad = || format!("invalid {typ} value");
+    let n = match typ {
+        "str" => { push_tstr(w,s); return Ok(()); }
+        "uint" => s.parse::<u64>().map_err(|_|bad())?,
+        "snr" => {
+            let n = s.parse::<i32>().map_err(|_|bad())? as i64;
+            ((n << 1) ^ (n >> 63)) as u64
+        }
+        "grid" => {
+            let upper=s.to_ascii_uppercase();
+            let b=upper.as_bytes();
+            if !matches!(b, [b'A'..=b'R', b'A'..=b'R', b'0'..=b'9', b'0'..=b'9'] |
+                [b'A'..=b'R', b'A'..=b'R', b'0'..=b'9', b'0'..=b'9', b'A'..=b'X', b'A'..=b'X']) { return Err("enter a grid such as EM86pe".into()); }
+            grid_to_int(&upper)
+        }
+        "utc" => {
+            let t = s.trim_end_matches(['Z','z']).replace(':',"");
+            if t.len()>4 || !t.bytes().all(|b| b.is_ascii_digit()) {return Err(bad());}
+            let t = t.parse::<u64>().map_err(|_|bad())?;
+            if t/100>23 || t%100>59 {return Err("enter a UTC time such as 1432".into());}
+            t/100*60+t%100
+        }
+        "date" => {
+            let parts: Vec<u64> = s.split('-').map(str::parse).collect::<Result<_,_>>().map_err(|_|bad())?;
+            let [y,m,d]=parts[..] else {return Err(bad());};
+            if !(2020..=9999).contains(&y) || !(1..=12).contains(&m) {return Err("use a date from 2020 onward".into());}
+            let leap=|y:u64| y%4==0 && (y%100!=0 || y%400==0);
+            let months=[31,28+u64::from(leap(y)),31,30,31,30,31,31,30,31,30,31];
+            if d==0 || d>months[m as usize-1] {return Err(bad());}
+            (2020..y).map(|v|365+u64::from(leap(v))).sum::<u64>()+months[..m as usize-1].iter().sum::<u64>()+d-1
+        }
+        "freq" => {
+            let n=s.parse::<f64>().map_err(|_|bad())? * 10000.0;
+            if !n.is_finite() || n<0.0 || n>=u64::MAX as f64 {return Err(bad());}
+            n.round() as u64
+        }
+        "rst" => {
+            if s.starts_with(['+','-']) {
+                let n=s.parse::<i32>().map_err(|_|bad())?;
+                if !(-99..=99).contains(&n) {return Err(bad());}
+                (2099+n) as u64
+            } else {
+                if !(2..=3).contains(&s.len()) || !s.bytes().all(|b|b.is_ascii_digit()) {return Err(bad());}
+                s.parse::<u64>().map_err(|_|bad())? + if s.len()==2 {1000} else {0}
+            }
+        }
+        "band" | "mode" => {
+            let (names, fallback):(&[&str],usize)=if typ=="mode" {(&MODES,0)} else {(&BANDS,BANDS.len()-1)};
+            let i=names.iter().position(|v|v.replace(' ',"").eq_ignore_ascii_case(&s.replace(' ',""))).unwrap_or(fallback);
+            push_u(w,i as u64);
+            if i==fallback { push_tstr(w,s); }
+            return Ok(());
+        }
+        "qslreq" => QSL_REQ.iter().position(|v|v.eq_ignore_ascii_case(s)).ok_or_else(bad)? as u64,
+        "qsos" => {
+            let rows=value.as_array().ok_or_else(bad)?;
+            push_u(w,rows.len() as u64);
+            for row in rows {
+                let fields=row.as_array().filter(|f|f.len()==6).ok_or("enter six values for each contact")?;
+                for (typ,value) in ["str","utc","band","mode","rst","rst"].into_iter().zip(fields) {
+                    encode_slot(w,typ,value)?;
+                }
+            }
+            return Ok(());
+        }
+        _ => return Err(bad()),
+    };
+    push_u(w,n);
+    Ok(())
 }
 
 fn push_u(w: &mut Vec<u8>, mut v: u64) {
@@ -681,7 +832,7 @@ pub fn palette() -> Value {
             }));
         }
     }
-    json!({ "ext_id": 67, "themes": themes, "templates": templates, "slots": slots })
+    json!({ "station": {"themes": station_manifest()["themes"], "templates": station_manifest()["templates"]}, "ext_id": 67, "themes": themes, "templates": templates, "slots": slots })
 }
 
 fn hex(b: &[u8]) -> String {

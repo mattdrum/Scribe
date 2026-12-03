@@ -1,0 +1,2895 @@
+[
+ {
+  "id": 20002,
+  "name": "Ascension Island flag",
+  "code": "AC",
+  "folder": "Flags/A",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20003,
+  "name": "Andorra flag",
+  "code": "AD",
+  "folder": "Flags/A",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20004,
+  "name": "United Arab Emirates flag",
+  "code": "AE",
+  "folder": "Flags/U",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20005,
+  "name": "Afghanistan flag",
+  "code": "AF",
+  "folder": "Flags/A",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20006,
+  "name": "Antigua and Barbuda flag",
+  "code": "AG",
+  "folder": "Flags/A",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20008,
+  "name": "Anguilla flag",
+  "code": "AI",
+  "folder": "Flags/A",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20011,
+  "name": "Albania flag",
+  "code": "AL",
+  "folder": "Flags/A",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20012,
+  "name": "Armenia flag",
+  "code": "AM",
+  "folder": "Flags/A",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20014,
+  "name": "Angola flag",
+  "code": "AO",
+  "folder": "Flags/A",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20016,
+  "name": "Antarctica flag",
+  "code": "AQ",
+  "folder": "Flags/A",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20017,
+  "name": "Argentina flag",
+  "code": "AR",
+  "folder": "Flags/A",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20018,
+  "name": "American Samoa flag",
+  "code": "AS",
+  "folder": "Flags/A",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20019,
+  "name": "Austria flag",
+  "code": "AT",
+  "folder": "Flags/A",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20020,
+  "name": "Australia flag",
+  "code": "AU",
+  "folder": "Flags/A",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20022,
+  "name": "Aruba flag",
+  "code": "AW",
+  "folder": "Flags/A",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20023,
+  "name": "Åland Islands flag",
+  "code": "AX",
+  "folder": "Flags/Å",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20025,
+  "name": "Azerbaijan flag",
+  "code": "AZ",
+  "folder": "Flags/A",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20026,
+  "name": "Bosnia and Herzegovina flag",
+  "code": "BA",
+  "folder": "Flags/B",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20027,
+  "name": "Barbados flag",
+  "code": "BB",
+  "folder": "Flags/B",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20029,
+  "name": "Bangladesh flag",
+  "code": "BD",
+  "folder": "Flags/B",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20030,
+  "name": "Belgium flag",
+  "code": "BE",
+  "folder": "Flags/B",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20031,
+  "name": "Burkina Faso flag",
+  "code": "BF",
+  "folder": "Flags/B",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20032,
+  "name": "Bulgaria flag",
+  "code": "BG",
+  "folder": "Flags/B",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20033,
+  "name": "Bahrain flag",
+  "code": "BH",
+  "folder": "Flags/B",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20034,
+  "name": "Burundi flag",
+  "code": "BI",
+  "folder": "Flags/B",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20035,
+  "name": "Benin flag",
+  "code": "BJ",
+  "folder": "Flags/B",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20037,
+  "name": "Saint Barthélemy flag",
+  "code": "BL",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20038,
+  "name": "Bermuda flag",
+  "code": "BM",
+  "folder": "Flags/B",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20039,
+  "name": "Brunei Darussalam flag",
+  "code": "BN",
+  "folder": "Flags/B",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20040,
+  "name": "Bolivia flag",
+  "code": "BO",
+  "folder": "Flags/B",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20704,
+  "name": "Bonaire flag",
+  "code": "BQ-BO",
+  "folder": "Flags/B",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20705,
+  "name": "Saba flag",
+  "code": "BQ-SA",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20706,
+  "name": "Sint Eustatius flag",
+  "code": "BQ-SE",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20042,
+  "name": "Bonaire, Sint Eustatius and Saba flag",
+  "code": "BQ",
+  "folder": "Flags/B",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20043,
+  "name": "Brazil flag",
+  "code": "BR",
+  "folder": "Flags/B",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20044,
+  "name": "Bahamas flag",
+  "code": "BS",
+  "folder": "Flags/B",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20045,
+  "name": "Bhutan flag",
+  "code": "BT",
+  "folder": "Flags/B",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20047,
+  "name": "Bouvet Island flag",
+  "code": "BV",
+  "folder": "Flags/B",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20048,
+  "name": "Botswana flag",
+  "code": "BW",
+  "folder": "Flags/B",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20050,
+  "name": "Belarus flag",
+  "code": "BY",
+  "folder": "Flags/B",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20051,
+  "name": "Belize flag",
+  "code": "BZ",
+  "folder": "Flags/B",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20052,
+  "name": "Canada flag",
+  "code": "CA",
+  "folder": "Flags/C",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20054,
+  "name": "Cocos (Keeling) Islands flag",
+  "code": "CC",
+  "folder": "Flags/C",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20055,
+  "name": "Congo, The Democratic Republic of the flag",
+  "code": "CD",
+  "folder": "Flags/C",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20057,
+  "name": "Central African Republic flag",
+  "code": "CF",
+  "folder": "Flags/C",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20058,
+  "name": "Congo flag",
+  "code": "CG",
+  "folder": "Flags/C",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20059,
+  "name": "Switzerland flag",
+  "code": "CH",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20060,
+  "name": "Côte d'Ivoire flag",
+  "code": "CI",
+  "folder": "Flags/C",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20062,
+  "name": "Cook Islands flag",
+  "code": "CK",
+  "folder": "Flags/C",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20063,
+  "name": "Chile flag",
+  "code": "CL",
+  "folder": "Flags/C",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20064,
+  "name": "Cameroon flag",
+  "code": "CM",
+  "folder": "Flags/C",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20065,
+  "name": "China flag",
+  "code": "CN",
+  "folder": "Flags/C",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20066,
+  "name": "Colombia flag",
+  "code": "CO",
+  "folder": "Flags/C",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20069,
+  "name": "Costa Rica flag",
+  "code": "CR",
+  "folder": "Flags/C",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20072,
+  "name": "Cuba flag",
+  "code": "CU",
+  "folder": "Flags/C",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20073,
+  "name": "Cabo Verde flag",
+  "code": "CV",
+  "folder": "Flags/C",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20074,
+  "name": "Curaçao flag",
+  "code": "CW",
+  "folder": "Flags/C",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20075,
+  "name": "Christmas Island flag",
+  "code": "CX",
+  "folder": "Flags/C",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20076,
+  "name": "Cyprus flag",
+  "code": "CY",
+  "folder": "Flags/C",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20077,
+  "name": "Czechia flag",
+  "code": "CZ",
+  "folder": "Flags/C",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20082,
+  "name": "Germany flag",
+  "code": "DE",
+  "folder": "Flags/G",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20087,
+  "name": "Djibouti flag",
+  "code": "DJ",
+  "folder": "Flags/D",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20088,
+  "name": "Denmark flag",
+  "code": "DK",
+  "folder": "Flags/D",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20090,
+  "name": "Dominica flag",
+  "code": "DM",
+  "folder": "Flags/D",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20092,
+  "name": "Dominican Republic flag",
+  "code": "DO",
+  "folder": "Flags/D",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20103,
+  "name": "Algeria flag",
+  "code": "DZ",
+  "folder": "Flags/A",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20106,
+  "name": "Ecuador flag",
+  "code": "EC",
+  "folder": "Flags/E",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20108,
+  "name": "Estonia flag",
+  "code": "EE",
+  "folder": "Flags/E",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20110,
+  "name": "Egypt flag",
+  "code": "EG",
+  "folder": "Flags/E",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20111,
+  "name": "Western Sahara flag",
+  "code": "EH",
+  "folder": "Flags/W",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20121,
+  "name": "Eritrea flag",
+  "code": "ER",
+  "folder": "Flags/E",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20122,
+  "name": "Spain flag",
+  "code": "ES",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20123,
+  "name": "Ethiopia flag",
+  "code": "ET",
+  "folder": "Flags/E",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20124,
+  "name": "European Union flag",
+  "code": "EU",
+  "folder": "Flags/E",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20138,
+  "name": "Finland flag",
+  "code": "FI",
+  "folder": "Flags/F",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20139,
+  "name": "Fiji flag",
+  "code": "FJ",
+  "folder": "Flags/F",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20140,
+  "name": "Falkland Islands (Malvinas) flag",
+  "code": "FK",
+  "folder": "Flags/F",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20142,
+  "name": "Micronesia, Federated States of flag",
+  "code": "FM",
+  "folder": "Flags/M",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20144,
+  "name": "Faroe Islands flag",
+  "code": "FO",
+  "folder": "Flags/F",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20147,
+  "name": "France flag",
+  "code": "FR",
+  "folder": "Flags/F",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20156,
+  "name": "Gabon flag",
+  "code": "GA",
+  "folder": "Flags/G",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20700,
+  "name": "England flag",
+  "code": "GB-ENG",
+  "folder": "Flags/E",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20701,
+  "name": "Northern Ireland flag",
+  "code": "GB-NIR",
+  "folder": "Flags/N",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20702,
+  "name": "Scotland flag",
+  "code": "GB-SCT",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20703,
+  "name": "Wales flag",
+  "code": "GB-WLS",
+  "folder": "Flags/W",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20157,
+  "name": "United Kingdom flag",
+  "code": "GB",
+  "folder": "Flags/U",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20159,
+  "name": "Grenada flag",
+  "code": "GD",
+  "folder": "Flags/G",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20707,
+  "name": "Abkhazia flag",
+  "code": "GE-AB",
+  "folder": "Flags/A",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20708,
+  "name": "South Ossetia flag",
+  "code": "GE-OS",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20160,
+  "name": "Georgia flag",
+  "code": "GE",
+  "folder": "Flags/G",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20161,
+  "name": "French Guiana flag",
+  "code": "GF",
+  "folder": "Flags/F",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20162,
+  "name": "Guernsey flag",
+  "code": "GG",
+  "folder": "Flags/G",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20163,
+  "name": "Ghana flag",
+  "code": "GH",
+  "folder": "Flags/G",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20164,
+  "name": "Gibraltar flag",
+  "code": "GI",
+  "folder": "Flags/G",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20167,
+  "name": "Greenland flag",
+  "code": "GL",
+  "folder": "Flags/G",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20168,
+  "name": "Gambia flag",
+  "code": "GM",
+  "folder": "Flags/G",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20169,
+  "name": "Guinea flag",
+  "code": "GN",
+  "folder": "Flags/G",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20171,
+  "name": "Guadeloupe flag",
+  "code": "GP",
+  "folder": "Flags/G",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20172,
+  "name": "Equatorial Guinea flag",
+  "code": "GQ",
+  "folder": "Flags/E",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20173,
+  "name": "Greece flag",
+  "code": "GR",
+  "folder": "Flags/G",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20174,
+  "name": "South Georgia and the South Sandwich Islands flag",
+  "code": "GS",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20175,
+  "name": "Guatemala flag",
+  "code": "GT",
+  "folder": "Flags/G",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20176,
+  "name": "Guam flag",
+  "code": "GU",
+  "folder": "Flags/G",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20178,
+  "name": "Guinea-Bissau flag",
+  "code": "GW",
+  "folder": "Flags/G",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20180,
+  "name": "Guyana flag",
+  "code": "GY",
+  "folder": "Flags/G",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20192,
+  "name": "Hong Kong flag",
+  "code": "HK",
+  "folder": "Flags/H",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20194,
+  "name": "Heard Island and McDonald Islands flag",
+  "code": "HM",
+  "folder": "Flags/H",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20195,
+  "name": "Honduras flag",
+  "code": "HN",
+  "folder": "Flags/H",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20199,
+  "name": "Croatia flag",
+  "code": "HR",
+  "folder": "Flags/C",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20201,
+  "name": "Haiti flag",
+  "code": "HT",
+  "folder": "Flags/H",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20202,
+  "name": "Hungary flag",
+  "code": "HU",
+  "folder": "Flags/H",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20210,
+  "name": "Canary Islands flag",
+  "code": "IC",
+  "folder": "Flags/C",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20211,
+  "name": "Indonesia flag",
+  "code": "ID",
+  "folder": "Flags/I",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20212,
+  "name": "Ireland flag",
+  "code": "IE",
+  "folder": "Flags/I",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20219,
+  "name": "Israel flag",
+  "code": "IL",
+  "folder": "Flags/I",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20220,
+  "name": "Isle of Man flag",
+  "code": "IM",
+  "folder": "Flags/I",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20221,
+  "name": "India flag",
+  "code": "IN",
+  "folder": "Flags/I",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20222,
+  "name": "British Indian Ocean Territory flag",
+  "code": "IO",
+  "folder": "Flags/B",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20224,
+  "name": "Iraq flag",
+  "code": "IQ",
+  "folder": "Flags/I",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20225,
+  "name": "Iran flag",
+  "code": "IR",
+  "folder": "Flags/I",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20226,
+  "name": "Iceland flag",
+  "code": "IS",
+  "folder": "Flags/I",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20227,
+  "name": "Italy flag",
+  "code": "IT",
+  "folder": "Flags/I",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20238,
+  "name": "Jersey flag",
+  "code": "JE",
+  "folder": "Flags/J",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20246,
+  "name": "Jamaica flag",
+  "code": "JM",
+  "folder": "Flags/J",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20248,
+  "name": "Jordan flag",
+  "code": "JO",
+  "folder": "Flags/J",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20249,
+  "name": "Japan flag",
+  "code": "JP",
+  "folder": "Flags/J",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20264,
+  "name": "Kenya flag",
+  "code": "KE",
+  "folder": "Flags/K",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20266,
+  "name": "Kyrgyzstan flag",
+  "code": "KG",
+  "folder": "Flags/K",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20267,
+  "name": "Cambodia flag",
+  "code": "KH",
+  "folder": "Flags/C",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20268,
+  "name": "Kiribati flag",
+  "code": "KI",
+  "folder": "Flags/K",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20272,
+  "name": "Comoros flag",
+  "code": "KM",
+  "folder": "Flags/C",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20273,
+  "name": "Saint Kitts and Nevis flag",
+  "code": "KN",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20275,
+  "name": "North Korea flag",
+  "code": "KP",
+  "folder": "Flags/N",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20277,
+  "name": "South Korea flag",
+  "code": "KR",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20282,
+  "name": "Kuwait flag",
+  "code": "KW",
+  "folder": "Flags/K",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20284,
+  "name": "Cayman Islands flag",
+  "code": "KY",
+  "folder": "Flags/C",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20285,
+  "name": "Kazakhstan flag",
+  "code": "KZ",
+  "folder": "Flags/K",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20286,
+  "name": "Laos flag",
+  "code": "LA",
+  "folder": "Flags/L",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20287,
+  "name": "Lebanon flag",
+  "code": "LB",
+  "folder": "Flags/L",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20288,
+  "name": "Saint Lucia flag",
+  "code": "LC",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20294,
+  "name": "Liechtenstein flag",
+  "code": "LI",
+  "folder": "Flags/L",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20296,
+  "name": "Sri Lanka flag",
+  "code": "LK",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20303,
+  "name": "Liberia flag",
+  "code": "LR",
+  "folder": "Flags/L",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20304,
+  "name": "Lesotho flag",
+  "code": "LS",
+  "folder": "Flags/L",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20305,
+  "name": "Lithuania flag",
+  "code": "LT",
+  "folder": "Flags/L",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20306,
+  "name": "Luxembourg flag",
+  "code": "LU",
+  "folder": "Flags/L",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20307,
+  "name": "Latvia flag",
+  "code": "LV",
+  "folder": "Flags/L",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20310,
+  "name": "Libya flag",
+  "code": "LY",
+  "folder": "Flags/L",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20312,
+  "name": "Morocco flag",
+  "code": "MA",
+  "folder": "Flags/M",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20314,
+  "name": "Monaco flag",
+  "code": "MC",
+  "folder": "Flags/M",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20315,
+  "name": "Moldova flag",
+  "code": "MD",
+  "folder": "Flags/M",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20316,
+  "name": "Montenegro flag",
+  "code": "ME",
+  "folder": "Flags/M",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20317,
+  "name": "Saint Martin (French part) flag",
+  "code": "MF",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20318,
+  "name": "Madagascar flag",
+  "code": "MG",
+  "folder": "Flags/M",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20319,
+  "name": "Marshall Islands flag",
+  "code": "MH",
+  "folder": "Flags/M",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20322,
+  "name": "North Macedonia flag",
+  "code": "MK",
+  "folder": "Flags/N",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20323,
+  "name": "Mali flag",
+  "code": "ML",
+  "folder": "Flags/M",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20324,
+  "name": "Myanmar flag",
+  "code": "MM",
+  "folder": "Flags/M",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20325,
+  "name": "Mongolia flag",
+  "code": "MN",
+  "folder": "Flags/M",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20326,
+  "name": "Macao flag",
+  "code": "MO",
+  "folder": "Flags/M",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20327,
+  "name": "Northern Mariana Islands flag",
+  "code": "MP",
+  "folder": "Flags/N",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20328,
+  "name": "Martinique flag",
+  "code": "MQ",
+  "folder": "Flags/M",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20329,
+  "name": "Mauritania flag",
+  "code": "MR",
+  "folder": "Flags/M",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20330,
+  "name": "Montserrat flag",
+  "code": "MS",
+  "folder": "Flags/M",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20331,
+  "name": "Malta flag",
+  "code": "MT",
+  "folder": "Flags/M",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20332,
+  "name": "Mauritius flag",
+  "code": "MU",
+  "folder": "Flags/M",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20333,
+  "name": "Maldives flag",
+  "code": "MV",
+  "folder": "Flags/M",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20334,
+  "name": "Malawi flag",
+  "code": "MW",
+  "folder": "Flags/M",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20335,
+  "name": "Mexico flag",
+  "code": "MX",
+  "folder": "Flags/M",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20336,
+  "name": "Malaysia flag",
+  "code": "MY",
+  "folder": "Flags/M",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20337,
+  "name": "Mozambique flag",
+  "code": "MZ",
+  "folder": "Flags/M",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20338,
+  "name": "Namibia flag",
+  "code": "NA",
+  "folder": "Flags/N",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20340,
+  "name": "New Caledonia flag",
+  "code": "NC",
+  "folder": "Flags/N",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20342,
+  "name": "Niger flag",
+  "code": "NE",
+  "folder": "Flags/N",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20343,
+  "name": "Norfolk Island flag",
+  "code": "NF",
+  "folder": "Flags/N",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20344,
+  "name": "Nigeria flag",
+  "code": "NG",
+  "folder": "Flags/N",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20346,
+  "name": "Nicaragua flag",
+  "code": "NI",
+  "folder": "Flags/N",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20349,
+  "name": "Netherlands flag",
+  "code": "NL",
+  "folder": "Flags/N",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20352,
+  "name": "Norway flag",
+  "code": "NO",
+  "folder": "Flags/N",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20353,
+  "name": "Nepal flag",
+  "code": "NP",
+  "folder": "Flags/N",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20355,
+  "name": "Nauru flag",
+  "code": "NR",
+  "folder": "Flags/N",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20358,
+  "name": "Niue flag",
+  "code": "NU",
+  "folder": "Flags/N",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20363,
+  "name": "New Zealand flag",
+  "code": "NZ",
+  "folder": "Flags/N",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20376,
+  "name": "Oman flag",
+  "code": "OM",
+  "folder": "Flags/O",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20390,
+  "name": "Panama flag",
+  "code": "PA",
+  "folder": "Flags/P",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20394,
+  "name": "Peru flag",
+  "code": "PE",
+  "folder": "Flags/P",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20395,
+  "name": "French Polynesia flag",
+  "code": "PF",
+  "folder": "Flags/F",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20396,
+  "name": "Papua New Guinea flag",
+  "code": "PG",
+  "folder": "Flags/P",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20397,
+  "name": "Philippines flag",
+  "code": "PH",
+  "folder": "Flags/P",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20400,
+  "name": "Pakistan flag",
+  "code": "PK",
+  "folder": "Flags/P",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20401,
+  "name": "Poland flag",
+  "code": "PL",
+  "folder": "Flags/P",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20402,
+  "name": "Saint Pierre and Miquelon flag",
+  "code": "PM",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20403,
+  "name": "Pitcairn flag",
+  "code": "PN",
+  "folder": "Flags/P",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20407,
+  "name": "Puerto Rico flag",
+  "code": "PR",
+  "folder": "Flags/P",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20408,
+  "name": "Palestine, State of flag",
+  "code": "PS",
+  "folder": "Flags/P",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20409,
+  "name": "Portugal flag",
+  "code": "PT",
+  "folder": "Flags/P",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20412,
+  "name": "Palau flag",
+  "code": "PW",
+  "folder": "Flags/P",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20414,
+  "name": "Paraguay flag",
+  "code": "PY",
+  "folder": "Flags/P",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20416,
+  "name": "Qatar flag",
+  "code": "QA",
+  "folder": "Flags/Q",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20446,
+  "name": "Réunion flag",
+  "code": "RE",
+  "folder": "Flags/R",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20456,
+  "name": "Romania flag",
+  "code": "RO",
+  "folder": "Flags/R",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20460,
+  "name": "Serbia flag",
+  "code": "RS",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20462,
+  "name": "Russian Federation flag",
+  "code": "RU",
+  "folder": "Flags/R",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20464,
+  "name": "Rwanda flag",
+  "code": "RW",
+  "folder": "Flags/R",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20468,
+  "name": "Saudi Arabia flag",
+  "code": "SA",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20469,
+  "name": "Solomon Islands flag",
+  "code": "SB",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20470,
+  "name": "Seychelles flag",
+  "code": "SC",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20471,
+  "name": "Sudan flag",
+  "code": "SD",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20472,
+  "name": "Sweden flag",
+  "code": "SE",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20474,
+  "name": "Singapore flag",
+  "code": "SG",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20475,
+  "name": "Saint Helena, Ascension and Tristan da Cunha flag",
+  "code": "SH",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20476,
+  "name": "Slovenia flag",
+  "code": "SI",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20477,
+  "name": "Svalbard and Jan Mayen flag",
+  "code": "SJ",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20478,
+  "name": "Slovakia flag",
+  "code": "SK",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20479,
+  "name": "Sierra Leone flag",
+  "code": "SL",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20480,
+  "name": "San Marino flag",
+  "code": "SM",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20481,
+  "name": "Senegal flag",
+  "code": "SN",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20482,
+  "name": "Somalia flag",
+  "code": "SO",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20485,
+  "name": "Suriname flag",
+  "code": "SR",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20486,
+  "name": "South Sudan flag",
+  "code": "SS",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20487,
+  "name": "Sao Tome and Principe flag",
+  "code": "ST",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20489,
+  "name": "El Salvador flag",
+  "code": "SV",
+  "folder": "Flags/E",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20491,
+  "name": "Sint Maarten (Dutch part) flag",
+  "code": "SX",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20492,
+  "name": "Syria flag",
+  "code": "SY",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20493,
+  "name": "Eswatini flag",
+  "code": "SZ",
+  "folder": "Flags/E",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20494,
+  "name": "Tristan da Cunha flag",
+  "code": "TA",
+  "folder": "Flags/T",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20496,
+  "name": "Turks and Caicos Islands flag",
+  "code": "TC",
+  "folder": "Flags/T",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20497,
+  "name": "Chad flag",
+  "code": "TD",
+  "folder": "Flags/C",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20499,
+  "name": "French Southern Territories flag",
+  "code": "TF",
+  "folder": "Flags/F",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20500,
+  "name": "Togo flag",
+  "code": "TG",
+  "folder": "Flags/T",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20501,
+  "name": "Thailand flag",
+  "code": "TH",
+  "folder": "Flags/T",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20503,
+  "name": "Tajikistan flag",
+  "code": "TJ",
+  "folder": "Flags/T",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20504,
+  "name": "Tokelau flag",
+  "code": "TK",
+  "folder": "Flags/T",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20505,
+  "name": "Timor-Leste flag",
+  "code": "TL",
+  "folder": "Flags/T",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20506,
+  "name": "Turkmenistan flag",
+  "code": "TM",
+  "folder": "Flags/T",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20507,
+  "name": "Tunisia flag",
+  "code": "TN",
+  "folder": "Flags/T",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20508,
+  "name": "Tonga flag",
+  "code": "TO",
+  "folder": "Flags/T",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20511,
+  "name": "Türkiye flag",
+  "code": "TR",
+  "folder": "Flags/T",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20513,
+  "name": "Trinidad and Tobago flag",
+  "code": "TT",
+  "folder": "Flags/T",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20515,
+  "name": "Tuvalu flag",
+  "code": "TV",
+  "folder": "Flags/T",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20516,
+  "name": "Taiwan flag",
+  "code": "TW",
+  "folder": "Flags/T",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20519,
+  "name": "Tanzania flag",
+  "code": "TZ",
+  "folder": "Flags/T",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20520,
+  "name": "Ukraine flag",
+  "code": "UA",
+  "folder": "Flags/U",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20526,
+  "name": "Uganda flag",
+  "code": "UG",
+  "folder": "Flags/U",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20532,
+  "name": "United States Minor Outlying Islands flag",
+  "code": "UM",
+  "folder": "Flags/U",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20538,
+  "name": "United States flag",
+  "code": "US",
+  "folder": "Flags/U",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20544,
+  "name": "Uruguay flag",
+  "code": "UY",
+  "folder": "Flags/U",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20545,
+  "name": "Uzbekistan flag",
+  "code": "UZ",
+  "folder": "Flags/U",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20546,
+  "name": "Holy See (Vatican City State) flag",
+  "code": "VA",
+  "folder": "Flags/H",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20548,
+  "name": "Saint Vincent and the Grenadines flag",
+  "code": "VC",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20550,
+  "name": "Venezuela flag",
+  "code": "VE",
+  "folder": "Flags/V",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20552,
+  "name": "Virgin Islands, British flag",
+  "code": "VG",
+  "folder": "Flags/V",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20554,
+  "name": "Virgin Islands, U.S. flag",
+  "code": "VI",
+  "folder": "Flags/V",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20559,
+  "name": "Vietnam flag",
+  "code": "VN",
+  "folder": "Flags/V",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20566,
+  "name": "Vanuatu flag",
+  "code": "VU",
+  "folder": "Flags/V",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20577,
+  "name": "Wallis and Futuna flag",
+  "code": "WF",
+  "folder": "Flags/W",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20590,
+  "name": "Samoa flag",
+  "code": "WS",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20608,
+  "name": "Kosovo flag",
+  "code": "XK",
+  "folder": "Flags/K",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20628,
+  "name": "Yemen flag",
+  "code": "YE",
+  "folder": "Flags/Y",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20643,
+  "name": "Mayotte flag",
+  "code": "YT",
+  "folder": "Flags/M",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20650,
+  "name": "South Africa flag",
+  "code": "ZA",
+  "folder": "Flags/S",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20662,
+  "name": "Zambia flag",
+  "code": "ZM",
+  "folder": "Flags/Z",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ },
+ {
+  "id": 20672,
+  "name": "Zimbabwe flag",
+  "code": "ZW",
+  "folder": "Flags/Z",
+  "requires": [
+   13,
+   1,
+   "44a29b42"
+  ]
+ }
+]

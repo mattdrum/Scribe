@@ -165,6 +165,9 @@ class Budget:
         self.steps = self.cmds = self.depth = self.track_points = 0
 
 
+from .station import symbol as station_symbol
+from .flags import symbols as flag_symbols, state_symbol, STATE_IDS
+
 class Interpreter:
     def __init__(self, backend, templates=None, stdlib=True, t=0.0, page=0, show_hidden=False, budget=None):
         self.budget = budget if budget is not None else Budget()
@@ -184,6 +187,11 @@ class Interpreter:
         self.layer_flags = {}
         self.pages = {0: ""}
         self.templates = templates if templates is not None else {}
+        self.effects_installed = False
+        self.flags_installed = False
+        self.station_installed = False
+        self.state_flags_installed = False
+        self.use_shared_symbols = stdlib
         self.symbols = {}
         if stdlib:
             from .stdlib import STDLIB
@@ -237,6 +245,10 @@ class Interpreter:
             sub_be.begin(tw, th, transparent=True)
             sub = Interpreter(sub_be, stdlib=False, budget=self.budget)
             sub.incomplete = self.incomplete
+            sub.flags_installed = self.flags_installed
+            sub.station_installed = self.station_installed
+            sub.state_flags_installed = self.state_flags_installed
+            sub.effects_installed = self.effects_installed
             sub.slots, sub.symbols = self.slots, self.symbols
             sub.exec_ops(ops, sub.fresh_state())
             self._tiles[key] = sub_be.surface
@@ -245,6 +257,23 @@ class Interpreter:
     # document --------------------------------------------------------------
     def run(self, doc):
         page = 0
+        # Private IDs become shared only with the exact named library requirement.
+        from . import libs
+        self.effects_installed = self.use_shared_symbols and any(op[0]=="REQLIB" and tuple(op[1:])==(14,1,libs.lib_hash(14))
+                                                                 for c in doc if c.type=="H" for op in c.ops)
+        self.station_installed = self.use_shared_symbols and any(
+            op[0] == "REQLIB" and tuple(op[1:]) == (16, 1, libs.lib_hash(16))
+            for c in doc if c.type == "H" for op in c.ops)
+        self.state_flags_installed = self.use_shared_symbols and any(
+            op[0] == "REQLIB" and tuple(op[1:]) == (15, 1, libs.lib_hash(15))
+            for c in doc if c.type == "H" for op in c.ops)
+        self.flags_installed = self.use_shared_symbols and any(op[0] == "REQLIB" and tuple(op[1:]) == (13, 1, libs.lib_hash(13))
+                                                               for c in doc if c.type == "H" for op in c.ops)
+        if self.use_shared_symbols and any(op[0] == "REQLIB" and tuple(op[1:]) == (12, 1, libs.lib_hash(12))
+                                           for c in doc if c.type == "H" for op in c.ops):
+            import json
+            panels = json.loads((libs.ROOT / "lib/radio-panels-v1.json").read_text())
+            self.symbols.update({int(k): v for k, v in panels.items()})
         self.unsupported = getattr(doc, "unsupported", 0)
         for c in doc:
             if c.type == "A":
@@ -688,6 +717,7 @@ class Interpreter:
         path = None
         cp = (0, 0)
         stack = []
+        guide_frames = []
         b = self.budget
         for op in ops:
             b.steps += 1
@@ -696,6 +726,9 @@ class Interpreter:
                 break
             n = op[0]
             a = op[1:]
+            if n in ("MAPVIEW", "POP") and guide_frames and guide_frames[-1][0] == len(stack):
+                _, saved, guides = guide_frames.pop()
+                self.map_guides(saved, guides, True)
             if n == "MARKERS":
                 st["markers"] = a
             elif n == "DASHOFF":
@@ -782,7 +815,10 @@ class Interpreter:
                 self.chart(st, *a)
                 cp = a[0]
             elif n == "MAPVIEW":
-                self.mapview(st, *a)
+                guides = self.mapview(st, *a)
+                if guides and not st["hidden"]:
+                    self.map_guides(st, guides, False)
+                    guide_frames.append((len(stack), dict(st), guides))
                 cp = a[0]
             elif n in ("GEOPATH", "GEOMARK", "GROUNDTRACK"):
                 if st["map"]:
@@ -810,7 +846,7 @@ class Interpreter:
             elif n == "IMAGE":
                 if not st["hidden"] and hasattr(self.be, "image"):
                     self.be.clips = st["clips"]
-                    self.be.image(a[0], a[1], a[2], a[3], a[4], st["m"])
+                    self.be.image(a[0], a[1], a[2], a[3], a[4], st["m"], st["alpha"]/255)
                 cp = a[0]
             elif n == "XOPM":
                 self.incomplete.append(f"ext op {a[0]}")
@@ -853,10 +889,30 @@ class Interpreter:
             elif n == "USE":
                 sid, (x, y), sc = a
                 body = self.symbols.get(sid)
+                if body is None and self.station_installed:
+                    body = station_symbol(sid)
                 if body is not None:
                     sub = dict(st)
                     sub["m"] = mul(st["m"], (sc / 16, 0, 0, sc / 16, x, y))
                     self.exec_ops(body, sub, fields)
+                elif self.effects_installed and 268435456 <= sid < 268435456+65536*131072:
+                    packed = sid-268435456
+                    source, modifier = divmod(packed,65536)
+                    placement = mul(st["m"],(sc/16,0,0,sc/16,x,y))
+                    paint = self.paint(modifier+1,placement,255)
+                    if paint is not None and hasattr(self.be,"begin_effect"):
+                        token = self.be.begin_effect()
+                        self.exec_ops([("USE",source//2,(x,y),sc)],dict(st),fields)
+                        self.be.end_effect(token,paint,bool(source%2))
+                elif ((self.state_flags_installed and sid in STATE_IDS and (flag := state_symbol(sid))) or
+                      (self.flags_installed and 20000 <= sid <= 20708 and (flag := flag_symbols().get(str(sid))))):
+                    sub = dict(st)
+                    sub["m"] = mul(st["m"], (sc / 16, 0, 0, sc / 16, x, y))
+                    saved, self.slots = self.slots, {}
+                    try:
+                        self.exec_ops(flag, sub, fields)
+                    finally:
+                        self.slots = saved
                 else:
                     self.missing_symbol(st, x, y, sc, sid)
                 cp = (x, y)
@@ -888,7 +944,14 @@ class Interpreter:
             elif n in ("OBJ_END", "NOP", "END", "SYMDEF", "TIMELINE", "TRACK"):
                 if n == "SYMDEF":
                     self.symbols[a[0]] = a[1]
+        for _, saved, guides in reversed(guide_frames):
+            self.map_guides(saved, guides, True)
         return st
+
+    def map_guides(self, st, guides, labels):
+        from . import mapdraw, us_reference
+        mv = st["map"]
+        us_reference.render(self, st, mv, mapdraw._bounds(mv), 2 if labels else 0, int(labels), guides)
 
     # ------------------------------------------------------------ text on path
     def text_on_path(self, st, segs, align, offset, s):
@@ -1023,6 +1086,9 @@ class Interpreter:
 
     # ------------------------------------------------------------ maps
     def mapview(self, st, pos, w, h, lat0, lon0, lat1, lon1, proj, basemap):
+        from . import maptypes
+        code = basemap
+        proj, basemap, guides = maptypes.resolve(proj, code)
         x, y = pos
         mv = (x, y, w, h, lat0 / 1e5, lon0 / 1e5, lat1 / 1e5, lon1 / 1e5, proj)
         st["map"] = mv
@@ -1045,8 +1111,9 @@ class Interpreter:
                 land = dict(ms); land["fill"] = -1
                 for op in land_ops():
                     self.geopath(land, *op[1:], paint=(("solid", (221, 234, 200, 255)), ("solid", (150, 160, 140, 255))))
-        elif bm == 1:
-            if not self.raster_basemap(st, ms, mv):
+        elif bm in maptypes.SOURCES:
+            source = maptypes.SOURCES[bm] if code >= 64 else None
+            if not self.raster_basemap(st, ms, mv, source):
                 self.osm_placeholders(ms, mv)
         if basemap & 16:
             g = dict(ms); g["stroke"] = 4; g["width"] = 1
@@ -1061,8 +1128,9 @@ class Interpreter:
             fr = dict(st); fr["fill"] = 0
             self.shape(fr, fsegs, fill=False)
         st["clips"] = ms["clips"]
+        return guides
 
-    def raster_basemap(self, st, ms, mv):
+    def raster_basemap(self, st, ms, mv, source=None):
         """Paint receiver-side raster tiles (tiles.py) under the vector overlay. False -> placeholders."""
         m = st["m"]
         if abs(m[1]) > 1e-9 or abs(m[2]) > 1e-9 or mv[8] not in (0, 1):
@@ -1071,7 +1139,7 @@ class Interpreter:
         x, y, w, h = mv[:4]
         dw = max(1, round(w * m[0] * getattr(self.be, "sx", 1)))
         dh = max(1, round(h * m[3] * getattr(self.be, "sy", 1)))
-        got = tiles.basemap_png(mv, dw, dh)
+        got = tiles.basemap_png(mv, dw, dh, source) if source else tiles.basemap_png(mv, dw, dh)
         if got is None:
             return False
         png, name, z, count = got
@@ -1318,7 +1386,18 @@ class CairoBackend:
             c.set_fill_rule(self.cairo.FILL_RULE_EVEN_ODD if eo else self.cairo.FILL_RULE_WINDING)
             c.clip()
 
-    def image(self, pos, w, h, codec, data, m):
+    def begin_effect(self):
+        self.ctx.push_group()
+
+    def end_effect(self, token, paint, tint):
+        art = self.ctx.pop_group()
+        self.ctx.save()
+        gradient = self._src(paint)
+        self.ctx.set_source(gradient if tint else art)
+        self.ctx.mask(art if tint else gradient)
+        self.ctx.restore()
+
+    def image(self, pos, w, h, codec, data, m, alpha=1):
         import io
         from PIL import Image
         cairo = self.cairo
@@ -1326,8 +1405,7 @@ class CairoBackend:
             im = Image.open(io.BytesIO(data)).convert("RGBA")
         except Exception:
             return
-        r, g, b, a = im.split()
-        buf = bytearray(Image.merge("RGBA", (b, g, r, a)).tobytes())
+        buf = bytearray(im.convert("RGBa").tobytes("raw","BGRa"))
         surf = cairo.ImageSurface.create_for_data(buf, cairo.FORMAT_ARGB32, im.width, im.height, im.width * 4)
         c = self.ctx
         c.save()
@@ -1337,7 +1415,7 @@ class CairoBackend:
         c.scale(w / im.width, h / im.height)
         c.set_source_surface(surf, 0, 0)
         c.get_source().set_filter(cairo.FILTER_BILINEAR)
-        c.paint()
+        c.paint_with_alpha(alpha)
         c.restore()
 
     def utext(self, s, x, y, size, ta, paint, m):

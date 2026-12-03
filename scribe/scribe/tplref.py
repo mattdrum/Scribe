@@ -25,6 +25,8 @@ from pathlib import Path
 import brotli
 
 from . import format as F
+from . import flags
+from . import hershey
 from . import slots as SL
 from . import themes as TH
 from .format import R, W
@@ -122,6 +124,27 @@ def _apply_overrides(ops, overrides):
     return out
 
 
+def _fit_fields(ops, widths, values):
+    """Adjust the TSIZE preceding each FIELD with a declared line width."""
+    size_op, font = None, 0
+    for i, op in enumerate(ops):
+        if op[0] == "FONT":
+            font = op[1]
+        elif op[0] == "TSIZE":
+            size_op = i
+        elif op[0] == "FIELD" and size_op is not None:
+            index = op[2]
+            text = values[index]
+            drafted = "°±⌀Ωλ"
+            normal = "".join(ch for ch in text if ch not in drafted)
+            advance = sum(10 * g.char_width for g in hershey.font(font).glyphs_for_text(normal))
+            advance += 147 * (len(text) - len(normal))
+            if advance:
+                size = max(1, min(ops[size_op][1], widths[index] * 210 // advance))
+                ops[size_op] = ("TSIZE", size)
+            size_op = None
+
+
 class Pack:
     """A starter pack: the manifest (templates, themes, slot registry) and the compiled T chunks."""
 
@@ -133,16 +156,31 @@ class Pack:
         self.themes = {t["id"]: t for t in manifest["themes"]}
 
     def has(self, template, theme) -> bool:
+        theme, _ = flags.theme_parts(theme)
         return (template, theme) in self.compiled
 
     def expand(self, ref: TplRef):
         """-> (T chunk, F chunk) ready for the renderer. KeyError if the pack lacks the template or theme."""
         tm = self.templates[ref.template]
         theme = ref.theme if ref.theme is not None else tm["default_theme"]
+        theme, background = flags.theme_parts(theme)
         t0 = self.compiled[(ref.template, theme)]
         t = F.Chunk("T", ops=_apply_overrides(t0.ops, ref.overrides), tid=t0.tid, w=t0.w, h=t0.h, bg=t0.bg)
         flat = SL.flat(ref.slots)
         values = [SL.expand_field(f, flat) for f in tm["fields"]]
+        if tm.get("field_widths"):
+            _fit_fields(t.ops, tm["field_widths"], values)
+        if background is not None:
+            start = next((i for i,op in enumerate(t.ops) if op[0] not in ("COLOR","COLORA","LINGRAD","RADGRAD","HATCH","PATTERN")), 0)
+            at = start
+            if ref.pack_id == 1:
+                for i in range(start,min(start+12,len(t.ops))):
+                    op = t.ops[i]
+                    if op[0] == "RECT" and op[2]*100 >= t.w*85 and op[3]*100 >= t.h*85:
+                        at = i+1
+            elif t.ops[start][0] == "PUSH":
+                at = next(i+1 for i in range(start,len(t.ops)) if t.ops[i][0]=="POP")
+            t.ops[at:at] = flags.backdrop(t.w,t.h,background)
         return t, F.Chunk("F", tid=t.tid, tcrc=F.template_crc(t), values=values)
 
 
@@ -227,7 +265,16 @@ def install(pack: Pack):
 
 def get_pack(pack_id=1) -> Pack | None:
     if pack_id not in _INSTALLED:
-        p = load_pack() if pack_id == 1 else None
+        if pack_id == 2:
+            path = ROOT / "spec" / "station-cards" / "library-v1.json"
+            if not path.is_file():
+                return None
+            manifest = json.loads(path.read_text())
+            chunks = {tuple(map(int, key.split("-"))): F.Chunk("T", tid=t["tid"], w=t["w"], h=t["h"],
+                      bg=t["bg"], ops=t["ops"]) for key,t in manifest["compiled"].items()}
+            p = Pack(manifest, chunks)
+        else:
+            p = load_pack() if pack_id == 1 else None
         if p is None:
             return None
         _INSTALLED[pack_id] = p

@@ -82,7 +82,8 @@ test("arrow", async ({ page }) => {
 
 test("icon", async ({ page }) => {
   await blank(page);
-  await page.locator("#libraries button", { hasText: "tower" }).click();
+  await page.locator("#symbol-search").fill("tower");
+  await page.locator('[data-folder^="Drawing symbols/"]').getByRole("button", { name: "tower", exact: true }).click();
   await page.locator("#view").click({ position: { x: 140, y: 100 } });
   await placed(page, "USE");
   await expect(page.locator("#inventory")).toContainText("tower");
@@ -124,8 +125,9 @@ test("image", async ({ page }) => {
   const path = join(tmpdir(), "dot.png");
   writeFileSync(path, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64"));
   await blank(page);
+  await page.locator("#bitmap-import summary").click();
   await page.locator("#image-file").setInputFiles(path);
-  await page.locator("#tools button", { hasText: "Image" }).click();
+  await page.locator("#place-bitmap").click();
   await page.locator("#view").click({ position: { x: 100, y: 80 } });
   await placed(page, "IMAGE");
 });
@@ -139,7 +141,8 @@ test("dim", async ({ page }) => {
 
 test("select, resize and library symbol stay in the tree", async ({ page }) => {
   await blank(page);
-  await page.locator("#libraries button", { hasText: "resistor" }).click();
+  await page.locator("#symbol-search").fill("resistor");
+  await page.locator('[data-folder^="Drawing symbols/"]').getByRole("button", { name: "resistor", exact: true }).click();
   await page.locator("#view").click({ position: { x: 160, y: 120 } });
   await expect(page.locator("#tree")).toContainText("USE");
   await page.locator("#tools button", { hasText: "Select" }).click();

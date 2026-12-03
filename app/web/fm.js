@@ -13,7 +13,7 @@ let timer = null;
 let waterfallY = 0;
 let shot = false;
 let shotView = "tx";
-const seen = new Set();
+const seen = new Map();
 
 export function bind(open) {
   openBytes = open;
@@ -195,9 +195,11 @@ async function poll() {
     else if (ev.kind === "bulletin") {
       const key = ev.call + ":" + ev.msgId;
       push($("fm-rx-log"), `${ev.call} bulletin ${ev.frames} (${ev.msgId})`);
-      if (!seen.has(key) && ev.b64) {
-        seen.add(key);
+      if (ev.b64) {
         const bytes = fromB64(ev.b64);
+        if(seen.get(key)===ev.b64) continue;
+        seen.set(key,ev.b64);
+        if(seen.size>96)seen.delete(seen.keys().next().value);
         const name = (ev.call || "bulletin").replace(/[^\w.-]+/g, "") || "bulletin";
         openBytes(bytes, name + ".sbrd");
         status(`Opened a bulletin from ${ev.call}.`);

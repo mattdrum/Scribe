@@ -306,6 +306,7 @@ fn view_json(bytes: &[u8], t_sec: f64, opts: RenderOpts) -> String {
         "pages": view.pages,
         "links": view.links,
         "components": view.components,
+        "tiles": view.tiles,
         "spice": view.spice,
         "verified": view.verified,
         "credits": view.credits,
@@ -376,6 +377,11 @@ pub fn encode(doc_json: &str) -> Result<Vec<u8>, JsValue> {
 #[wasm_bindgen]
 pub fn starter_card(spec_json: &str) -> Result<Vec<u8>, JsValue> {
     card_bytes(spec_json).map_err(err)
+}
+
+#[wasm_bindgen]
+pub fn starter_read(payload: &str) -> Result<String, JsValue> {
+    starter::read_card(payload).map(|v|v.to_string()).map_err(err)
 }
 
 #[wasm_bindgen]
@@ -496,6 +502,29 @@ mod tests {
         assert!(palette["templates"].as_array().unwrap().len() >= 20);
         assert!(palette["themes"].as_array().unwrap().len() >= 10);
         assert_eq!(palette["ext_id"], 67);
+    }
+
+    #[test]
+    fn every_library_card_expands_to_the_same_drawing() {
+        let palette = starter::palette();
+        for (id, pack) in [(1, &palette), (2, &palette["station"])] {
+            for layout in pack["templates"].as_array().unwrap() {
+                for theme in pack["themes"].as_array().unwrap() {
+                    let mut spec = json!({
+                        "pack_id": id, "template": layout["id"], "theme": theme["id"],
+                        "slots": {"call":"W1AW","name":"Field station","grid":"FN31pr","utc":"1432",
+                            "date":"2026-12-03","mode":"CW","band":"20 m","qsos":[["W1AW","1432","20 m","CW","599","579"]]},
+                        "overrides":{"accent":"#335577"}
+                    });
+                    let reference = starter::card(&spec).unwrap();
+                    spec["by_ref"] = json!(false);
+                    let drawing = starter::card(&spec).unwrap();
+                    let flat: Value = serde_json::from_str(&decode_doc(&drawing).unwrap()).unwrap();
+                    assert!(flat["chunks"].as_array().unwrap().iter().all(|c| c["type"] == "H" || c["type"] == "D"));
+                    assert!(render_svg(&reference) == render_svg(&drawing), "pack {id}, layout {}, theme {}", layout["id"],theme["id"]);
+                }
+            }
+        }
     }
 
     #[test]
@@ -624,4 +653,43 @@ mod tests {
         assert!(!as_text.contains("USGS"));
         assert!(!as_text.contains("Natural Earth"));
     }
+}
+
+// Keep browser bulletin assembly identical to the desktop receiver (§33).
+#[allow(dead_code)]
+#[path = "../../../app/fm/src/framing.rs"]
+mod fm_framing;
+
+#[wasm_bindgen]
+#[derive(Default)]
+pub struct BulletinReceiver(fm_framing::Assembler);
+
+#[wasm_bindgen]
+impl BulletinReceiver {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn frame(&mut self, call: &str, mode: u8, payload: &[u8]) -> Result<String, JsValue> {
+        let result = self.0.push(call, mode, payload).map_err(|e| JsValue::from_str(&e))?;
+        let event = if let Some(msg) = result {
+            serde_json::json!({"call":msg.callsign, "document":msg.document})
+        } else if fm_framing::parse_header(payload, mode).is_some() {
+            serde_json::json!({"call":call,"collecting":true})
+        } else {
+            serde_json::json!({"call":call,"text":fm_framing::rattlegram_text(payload)})
+        };
+        Ok(event.to_string())
+    }
+}
+
+#[wasm_bindgen]
+pub fn schematic_parts(hex: &str) -> Result<String, JsValue> {
+    scribe_core::schem::editable_parts(hex).map(|v|v.to_string()).map_err(err)
+}
+
+#[wasm_bindgen]
+pub fn edit_schematic_part(hex: &str, index: usize, x: i32, y: i32, rotation: u8) -> Result<String, JsValue> {
+    scribe_core::schem::edit_part(hex,index,x,y,rotation).map_err(err)
 }

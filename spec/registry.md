@@ -16,6 +16,12 @@ Assignments live here until a separate registry exists. Local and experimental r
 | 8 | ne110-land | 1 | yes |
 | 9 | schematic-std (type indexes 0–144) | 1 | yes |
 | 10 | map-symbols (ids 512–639, 49 defined) | 1 | yes |
+| 11 | logos (ids 640–652) | 1 | no, pin with REQLIB |
+| 12 | radio-panels (scoped ids 16384–16386) | 1 | no, pin with REQLIB |
+| 13 | flags (scoped IDs 20000–20708) | 1 | pin with REQLIB |
+| 14 | symbol-effects (scoped parametric IDs) | 1 | pin with REQLIB |
+| 15 | U.S. state flags (scoped IDs 20710–20760) | 1 | pin with REQLIB |
+| 16 | station artwork, equipment and project parts | 1 | pin with REQLIB |
 
 ## Capability bits
 
@@ -91,7 +97,7 @@ The ranges are unchanged from the first alpha draft.
 | ext id | **4096-16383** | **local / experimental** | none. One station, club or event; payload SHOULD carry the owner's callsign; MUST NOT be sent to receivers that were not told about it |
 | ext id | **16384-65535** | **third party** | add a row naming the project, a contact and a link to its payload description. Semantics are the project's; the registry only prevents collisions |
 | ext id | 65536 and up | reserved | not usable until a later version assigns a class |
-| dictionary id | 0-7 assigned, 8-63 reserved | core | specification change |
+| dictionary id | 0-10 assigned, 11-63 reserved | core | specification change |
 | dictionary id | **64-1023** | **third party** | add a row to "Dictionary ids" below with the project, file and manifest URL |
 | dictionary id | **1024 and up** | **local / experimental** | none. File-local or operator-local; never listed in the official manifest |
 
@@ -141,6 +147,8 @@ checks of SPEC §32.3). RF retrieval and the quarantine store are ROADMAP step 4
 | 66 | lexicon | ignorable (`x` chunk) | SCRIBE editors | Lexicon text: literal and token segments (ham terms, names, equipment names, park references) that decode to exactly the text sent; tables in `spec/lexicon/`. Payload, receiver rules and the suggest-or-replace guidance in SPEC §30. Capability bit 65536 (advisory). Vector: `lexicon_text`. |
 | 67 | starter-pack reference | ignorable (`x` chunk) | SCRIBE editors | Template-by-reference: a template id (and optional theme id, colour overrides) in the versioned starter pack (`spec/starter/`) plus typed slot values; the receiver expands it from its copy of the pack. Payload and receiver rules in SPEC §31. Capability bit 131072 (advisory). Vectors: `spec/starter/vectors.json`. |
 | 68 | forms | ignorable (`x` chunk) | SCRIBE editors | Form record: a filled form as (field id, value) pairs against the forms dictionary (dictionary 4: ICS 201/205/205A/206/211/213/214/309, ARRL Radiogram, SKYWARN report); typed values only when exact, otherwise lexicon text; the receiver draws the form. Payload and receiver rules in SPEC §32.6. Capability bit 262144 (advisory). Samples: `ics213_form`, `ics205_form`, `ics214_form`, `skywarn_report`, `welfare_message`. |
+| 69 | public information request | ignorable (`x` chunk) | SCRIBE editors | Transport-independent request for a registered product. QUILL handles gateway delivery. The reply uses ordinary drawing chunks and a parent REF. [Product IDs, wire example and operating instructions](../docs/wiki/Information-Requests.md). |
+| 70 | map reply type | ignorable (`x` chunk) | SCRIBE editors | One registered standard map type byte for a weather map reply with no frame. See §15.2. |
 
 ## Dictionary ids (SPEC §32.1)
 
@@ -157,6 +165,9 @@ Independent dictionaries with an append-only version each. Files, sizes and hash
 | 5 | weather | `spec/weather/weather-v1.json` | ext 66 sub 5, ext 68 enums |
 | 6 | phrases | `spec/phrases/phrases-v1.json` | ext 66 sub 4 |
 | 7 | starter | `spec/starter/starter-pack-v1.json` (+ companion `.sbtp`) | ext 67 |
+| 8 | regions | `spec/regions/tn-emops-v1.json` | regional map pack |
+| 9 | kjv | `spec/scripture/kjv-v1.json` | ext 66 sub 6 |
+| 10 | web | `spec/scripture/web-v1.json` | ext 66 sub 6 |
 
 Ext 66 lexicon extension subs: 0 equipment name, 1 equipment model, 2 park reference (§30.3); 3 place, 4 phrase,
 5 weather, 6 other dictionary (§32.4); 7 and up unassigned.
@@ -179,3 +190,5 @@ Message IDs use the domain string `SCRIBE-ID1` and lengths 4, 5, 6, 8 (SPEC §28
 ## Record kv indexes
 
 Per record type: indexes 0–47 core, 48–95 registered, ≥96 private. The core indexes are the field order in `scribe.records`.
+
+META, VCARD and each SCHED row share the registered string indexes 48–95 in the [URL prefix table](../scribe/lib/link-prefixes-v1.json). Indexes 48–94 identify services directly. Index 95 contains an extended service code as specified in §12, leaving all private keys available. Each entry lists the permanent service ID, service name, literal prefix and suggested input. Existing prefixes are immutable. SCHED core index 7 is the literal URL string.

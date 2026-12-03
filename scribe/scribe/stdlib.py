@@ -1,6 +1,8 @@
 """Standard symbol library (ids 128+), assumed preinstalled at every receiver.
 Each symbol is drawn in a 64x64 box centred on (0,0) and inherits the caller's
 fill/stroke/width unless it sets its own (std palette colours only)."""
+import json
+from pathlib import Path
 from .builder import _Sub, Palette
 
 
@@ -235,3 +237,7 @@ SCHEM_FUNCS = [resistor, capacitor, capacitor_pol, inductor, diode, led, npn, pn
 SCHEM = {256 + i: _sym(f) for i, f in enumerate(SCHEM_FUNCS)}
 SCHEM_IDS = {f.__name__: 256 + i for i, f in enumerate(SCHEM_FUNCS)}
 STDLIB.update(SCHEM)
+
+# Registered library 11. Each entry is receiver-side SCRIBE vector geometry.
+_LOGOS = Path(__file__).resolve().parents[1] / "lib" / "logos-v1.json"
+STDLIB.update({int(k): v for k, v in json.loads(_LOGOS.read_text()).items()})

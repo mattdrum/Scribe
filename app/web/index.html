@@ -41,6 +41,7 @@
   <ul id="about-current"><li>No receiver-side map data.</li></ul>
   <h3>Bundled data</h3>
   <ul>
+    <li>U.S. Census Bureau state and county boundaries and Gazetteer places. Public domain.</li>
     <li>Natural Earth basemap (coastlines, borders, lakes, rivers, places). Public domain.</li>
     <li>Tennessee emergency-ops pack: U.S. Census Bureau TIGER/Line 2023. Public domain.</li>
     <li>SRTM elevation (contours). Public domain.</li>
@@ -84,12 +85,7 @@
     <p id="empty">Drop a .sbrd file, paste base64, or open one of the samples.</p>
   </div>
   <aside>
-    <label>Basemap <select id="basemap">
-      <option value="usgs-topo">USGS Topo</option>
-      <option value="usgs-imagery">USGS orthoimagery</option>
-      <option value="osm">OpenStreetMap</option>
-      <option value="opentopomap">OpenTopoMap</option>
-    </select></label>
+    <details id="map-controls"></details>
     <h2>On air</h2>
     <p id="bytes">—</p>
     <ul id="chunks"></ul>
@@ -121,6 +117,15 @@
     <h2>Thread</h2>
     <ul id="thread"></ul>
     <p id="dim-readout"></p>
+    <details><summary>Information request templates</summary>
+      <p>Choose a product and save the request for your QUILL station.</p>
+      <form id="info-form"><label>Product<select name="product"></select></label>
+        <label>U.S. ZIP code<input name="zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="02108"></label>
+        <label>Gateway callsign<input name="gateway" required maxlength="25" autocapitalize="characters"></label>
+        <button>Save request</button>
+      </form>
+      <p id="info-status" role="status"></p>
+    </details>
     <h2>FM bulletin</h2>
     <p id="fm-coach">Hold the phone speaker against the radio microphone, and the radio speaker against the phone microphone. Keep them close and still, volume up. A cable or Digirig works the same way: that USB device is the sound card, and the radio keys by VOX. This is a one-way bulletin to other stations, not a broadcast.</p>
     <label>Callsign <input id="fm-call" placeholder="K4MBD" autocomplete="off"></label>

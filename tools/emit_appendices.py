@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -117,6 +118,28 @@ def _libraries():
     lines.append("|---:|---|")
     for i, p in enumerate(V.PINNAMES):
         lines.append(f"| {i + 1} | `{p}` |")
+    lines.append("")
+    catalog = json.loads((ROOT / "web/library.json").read_text())
+    for library, title in [(11, "Common logos"), (12, "Radio front panels")]:
+        lines += [f"## {title} (library {library})", "", "| ID | Symbol |", "| ---: | --- |"]
+        for item in catalog:
+            if item.get("requires", [None])[0] == library:
+                lines.append(f"| {item['id']} | {item['name']} |")
+        lines.append("")
+    flags = json.loads((ROOT / "web/flags.json").read_text())
+    lines += ["## Flags (library 13)", "", "| ID | Code | Flag |", "| ---: | --- | --- |"]
+    lines.extend(f"| {item['id']} | {item['code']} | {item['name']} |" for item in flags)
+    states = json.loads((ROOT / "web/state-flags.json").read_text())
+    lines += ["", "## U.S. state flags (library 15)", "", "| ID | Code | Flag |", "| ---: | --- | --- |"]
+    lines.extend(f"| {item['id']} | {item['code']} | {item['name']} |" for item in states)
+    lines += ["", "Library 14 gradient symbol IDs are defined in §31 of the specification.", ""]
+    from scribe.station import pack
+    station = pack()
+    lines += ["## Station symbols and project parts (library 16)", "",
+              "Equipment IDs and the three existing radio front panels are specified in §31. "
+              "The following short IDs are individually assigned.", "", "| ID | Symbol |", "| ---: | --- |"]
+    lines.extend(f"| {sid} | {station['catalog'][sid]['name']} |"
+                 for sid in sorted(station["draw"], key=int) if int(sid) < 32768)
     lines.append("")
     return "\n".join(lines)
 

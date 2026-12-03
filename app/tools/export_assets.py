@@ -143,11 +143,8 @@ def export_hershey(path: Path):
             if code > 0xFFFF:
                 continue
             strokes = []
-            raw = g.strokes if hasattr(g, "strokes") else None
-            if raw is None:
-                # strokes_for_text of one char
-                raw = h.strokes_for_text(ch)
-            for st in raw:
+            # Use the reference layout to place strokes relative to the glyph's left bearing.
+            for st in h.strokes_for_text(ch):
                 strokes.append([(int(x), int(y) - 9) for x, y in st])
             glyphs.append((code, int(g.char_width), strokes))
         glyphs.sort()

@@ -41,6 +41,31 @@ class SvgBackend:
     def begin(self, w, h, transparent=False):
         self.w, self.h = w, h
 
+    def begin_effect(self):
+        return len(self.out)
+
+    def end_effect(self, start, paint, tint):
+        art = "".join(self.out[start:])
+        del self.out[start:]
+        rect = f'<rect width="{self.w}" height="{self.h}" {self._paint(paint,"fill")}/>'
+        mask_id = f"fx{len(self.defs)}"
+        mask, visible = (art,rect) if tint else (rect,art)
+        self.defs.append(f'<mask id="{mask_id}" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="{self.w}" height="{self.h}">{mask}</mask>')
+        self.out.append(f'<g mask="url(#{mask_id})">{visible}</g>')
+
+    def image(self, pos, w, h, codec, data, m, alpha=1):
+        import base64
+        mime = {1:"image/png",2:"image/jpeg",3:"image/webp",4:"image/avif"}.get(codec,"image/png")
+        transform = " ".join(fmt(value) for value in m)
+        payload = base64.b64encode(data).decode("ascii")
+        markup = f'<image x="{fmt(pos[0])}" y="{fmt(pos[1])}" width="{fmt(w)}" height="{fmt(h)}" transform="matrix({transform})" opacity="{fmt(alpha)}" href="data:{mime};base64,{payload}"/>'
+        for path,even_odd in self.clips:
+            name = f"imgclip{len(self.defs)}"
+            rule = "evenodd" if even_odd else "nonzero"
+            self.defs.append(f'<clipPath id="{name}"><path d="{self.d(path)}" clip-rule="{rule}"/></clipPath>')
+            markup = f'<g clip-path="url(#{name})">{markup}</g>'
+        self.out.append(markup)
+
     def _paint(self, p, prop):
         if p is None:
             return f'{prop}="none"' if prop == "fill" else ""

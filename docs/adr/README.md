@@ -1,7 +1,8 @@
 # Architecture decision records
 
 One short file per decision that other parts of SCRIBE depend on. Format: context, decision,
-consequences. A record is never edited to change the decision; a later record supersedes it.
+consequences. Once merged, a record is never edited to change the decision; a later record supersedes it.
+(0008 and 0009 were revised before the alpha merged; each says so in its History line.)
 
 | # | Decision | Status | Spec |
 |---|---|---|---|
@@ -12,5 +13,7 @@ consequences. A record is never edited to change the decision; a later record su
 | [0005](0005-template-by-reference.md) | Template-by-reference (ext 67) | accepted | §31 |
 | [0006](0006-receiver-side-basemap.md) | The basemap lives on the receiver | accepted | §15 |
 | [0007](0007-fm-bulletin.md) | FM audio bulletin | in progress | §33 (not yet in the spec) |
-| [0008](0008-ota-receipt-confers-no-authority.md) | Receiving something over the air never makes it canonical | accepted | §24, registry |
-| [0009](0009-decoder-resource-limits.md) | Decoder resource limits are normative | accepted | §21 |
+| [0008](0008-publishing-vs-distribution-authority.md) | Publishing authority is separate from distribution authority (OTA is a non-authoritative contingency) | accepted | §24, §28.9, §32.3.1, registry |
+| [0009](0009-decoder-resource-limits.md) | Decoder resource limits are normative (enforced values and known gaps) | accepted | §21 |
+| [0010](0010-alpha-compatibility-freeze.md) | The alpha freeze is a compatibility freeze, not the 1.0 architectural freeze | accepted | §3, §9, §23 |
+| [0011](0011-smpl-foundational-research.md) | SMPL: composable protocol definitions, investigated as a foundation | proposed (research) | none yet |

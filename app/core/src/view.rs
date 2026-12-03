@@ -154,6 +154,9 @@ pub struct Rendered {
 
 const MAX_CMDS: usize = 100_000;
 const MAX_STEPS: u64 = 5_000_000;
+/// SPEC 21: nested op bodies being executed (USE, REPEAT, PATTERN tiles). Without it a symbol that
+/// uses itself overflows the stack long before the step budget runs out.
+const MAX_CALL_DEPTH: u32 = 32;
 
 pub(crate) struct Interp {
     pub(crate) st: St,
@@ -190,6 +193,9 @@ pub(crate) struct Interp {
     pub(crate) bg: (u8, u8, u8),
     steps: u64,
     track_points_left: u64,
+    depth: u32,
+    /// Drawing commands already spent by the parent of a pattern-tile interpreter.
+    extra_cmds: usize,
 }
 
 fn std_syms() -> &'static HashMap<u64, Vec<Value>> {
@@ -250,6 +256,8 @@ impl Interp {
             bg: (255, 255, 255),
             steps: 0,
             track_points_left: 50_000,
+            depth: 0,
+            extra_cmds: 0,
         }
     }
 
@@ -307,7 +315,18 @@ impl Interp {
         sub.syms.clone_from(&self.syms);
         sub.w = tw;
         sub.h = th;
+        // SPEC 21: a tile shares the render's budgets, so patterns cannot multiply them.
+        sub.depth = self.depth + 1;
+        sub.steps = self.steps;
+        sub.extra_cmds = self.cmds.len() + self.extra_cmds;
+        sub.track_points_left = self.track_points_left;
         sub.exec(&ops);
+        self.steps = sub.steps;
+        self.track_points_left = sub.track_points_left;
+        self.extra_cmds += sub.cmds.len();
+        for n in sub.incomplete.drain(..) {
+            self.note_once(&n);
+        }
         self.patterns.insert(slot, (tw, th, sub.cmds));
     }
 
@@ -315,7 +334,7 @@ impl Interp {
     /// largest bundled example has under a thousand). Past this, drawing stops and a notice
     /// says so, so a hostile or damaged stream cannot make the viewer run out of memory or time.
     pub(crate) fn over_budget(&mut self) -> bool {
-        if self.cmds.len() >= MAX_CMDS {
+        if self.cmds.len() + self.extra_cmds >= MAX_CMDS {
             self.note_once("this picture is larger than the viewer's safety limit; the rest is not drawn");
             return true;
         }
@@ -602,6 +621,16 @@ impl Interp {
     }
 
     pub(crate) fn exec(&mut self, ops: &[Value]) {
+        if self.depth >= MAX_CALL_DEPTH {
+            self.note_once("this picture is larger than the viewer's safety limit; the rest is not drawn");
+            return;
+        }
+        self.depth += 1;
+        self.exec_body(ops);
+        self.depth -= 1;
+    }
+
+    fn exec_body(&mut self, ops: &[Value]) {
         let mut path: Option<PathState> = None;
         let mut cp = Pt(0.0, 0.0);
         let mut stack: Vec<(St, Pt)> = vec![];

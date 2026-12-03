@@ -1,0 +1,33 @@
+{
+ "description": "a symbol whose body uses itself: decodes, and the renderer stops at the call depth limit (32) with a notice",
+ "expect": {
+  "best_effort": {
+   "outcome": "ok",
+   "chunk_types": "HD"
+  },
+  "render": {
+   "limit_notice": true
+  }
+ },
+ "strict": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 0,
+  "chunk_types": "HD",
+  "undecodable": 0,
+  "notices": false
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 0,
+  "chunk_types": "HD",
+  "undecodable": 0,
+  "notices": false
+ },
+ "render": {
+  "limit_notice": true
+ }
+}

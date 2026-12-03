@@ -149,7 +149,8 @@ def ground_track(op, start_unix_min, dur_min, step_s):
     sat = Satrec.twoline2rv(l1, l2)
     out = []
     t0 = dt.datetime.fromtimestamp(start_unix_min * 60, dt.timezone.utc)
-    for k in range(int(dur_min * 60 / step_s) + 1):
+    step_s = max(1, step_s)                                  # SPEC 21: as app/core/src/track.rs
+    for k in range(min(int(dur_min * 60 / step_s) + 1, 20_000)):
         t = t0 + dt.timedelta(seconds=k * step_s)
         jd, fr = jday(t.year, t.month, t.day, t.hour, t.minute, t.second)
         e, r, _ = sat.sgp4(jd, fr)

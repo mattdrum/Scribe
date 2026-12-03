@@ -8,8 +8,11 @@ conformance/
   valid/       real files from scribe/samples; decode cleanly. Some also have NAME.png
   invalid/     damaged or hostile: bad CRC, bad lengths, bad magic, unknown must-understand
                capability and chunk, unknown ignorable capability, bad compression mode,
-               a decompression bomb, an oversize count, too many chunks
+               decompression bombs (one chunk, and many small chunks against the stream
+               budget), an oversize count, too many chunks, nesting at and past the limit,
+               and render bombs (self-recursive symbol and pattern, REPEAT fan-out)
   truncated/   valid files cut at the header, inside a chunk, inside a CRC, between chunks
+  SHA256SUMS   sha256sum -c format, every .sbrd and .json (not the PNGs); see BASELINE.md
   build.py     regenerates everything; `--check` fails if the files on disk are stale
   run.py       runs the Python reference decoder and renderer over all vectors
 ```
@@ -33,6 +36,8 @@ Each `NAME.sbrd` has a `NAME.json`:
   compared.
 - `invalid/*.json` also hold an `expect` block written by hand from the specification. `build.py`
   asserts the reference decoder against it, so the expectation is not just a copy of the code.
+- `render: {"limit_notice": true}` (some invalid vectors): rendering must stop at a SPEC 21 render
+  limit and say so with a notice containing "safety limit". Both runners check it.
 - `NAME.png` is the reference renderer's output at t = 0, page 0. The Python runner requires a mean
   absolute error under 1.0 (0-255). The Rust test checks the image size only; pixel parity between
   the Rust and Python renderers is `app/tools/parity.py`.

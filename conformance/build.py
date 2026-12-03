@@ -203,7 +203,65 @@ def invalid_vectors():
     v["too_many_chunks"] = (file_of(header() + chunk("H", varint(10) + varint(10) + bytes([1])) + many),
                             "20 000 one-byte D chunks: decoding stops at the chunk limit (16 384, SPEC 21); the first 16 384 are kept",
                             {"best_effort": {"outcome": "ok", "chunk_types": "HD*16383", "notices": True}})
+    # SPEC 21 stream-wide inflate budget: 40 ancillary chunks of about 20 bytes, each inflating to exactly the
+    # 64 KiB per-chunk floor. Per chunk that is allowed; together they would be 2.5 MiB from 1 KB. The budget is
+    # max(1 MiB, 64 x stream length) = 1 MiB, so 16 chunks inflate and the other 24 are undecodable.
+    small = zstd.ZstdCompressor(level=19).compress(bytes(64 * 1024))
+    bombs = chunk("z", bytes([1]) + small, compressed=True) * 40
+    v["zstd_stream_budget"] = (file_of(header() + chunk("H", varint(10) + varint(10) + bytes([1])) + bombs),
+                               "40 small chunks that each inflate to 64 KiB: the stream-wide budget "
+                               "max(1 MiB, 64 x stream length) stops after 16 (SPEC 21)",
+                               {"strict": {"outcome": "ok", "chunk_types": "H", "undecodable": 24, "notices": True},
+                                "best_effort": {"outcome": "ok", "chunk_types": "H", "undecodable": 24, "notices": True}})
+    hd = chunk("H", varint(100) + varint(100) + bytes([1]))
+    v["nesting_at_limit"] = (file_of(header() + hd + chunk("D", bytes([0]) + nested_repeat(31))),
+                             "31 REPEAT bodies inside a D chunk: 32 op lists deep, the most SPEC 21 allows; it decodes",
+                             {"strict": {"outcome": "ok", "chunk_types": "HD", "undecodable": 0},
+                              "best_effort": {"outcome": "ok", "chunk_types": "HD", "undecodable": 0}})
+    v["nesting_too_deep"] = (file_of(header() + hd + chunk("D", bytes([0]) + nested_repeat(32)) + hd),
+                             "32 REPEAT bodies inside a D chunk: one level past the SPEC 21 limit. Only that chunk is "
+                             "undecodable; the chunk after it still decodes",
+                             {"strict": {"outcome": "ok", "chunk_types": "HH", "undecodable": 1, "notices": True},
+                              "best_effort": {"outcome": "ok", "chunk_types": "HH", "undecodable": 1, "notices": True}})
+    # Render limits (SPEC 21). The stream is valid; the renderer must stop with its safety-limit notice instead of
+    # recursing until the stack overflows or running for hours.
+    sym = bytes([0x78]) + varint(300) + ops_body(bytes([0x79]) + varint(300) + b"\x00\x00" + varint(16))
+    use = bytes([0x79]) + varint(300) + b"\x00\x00" + varint(16)
+    v["render_symbol_recursion"] = (file_of(header() + hd + chunk("D", bytes([0]) + sym + use)),
+                                    "a symbol whose body uses itself: decodes, and the renderer stops at the call depth "
+                                    "limit (32) with a notice",
+                                    {"best_effort": {"outcome": "ok", "chunk_types": "HD"}, "render": {"limit_notice": True}})
+    pat = bytes([0x25]) + varint(20) + varint(8) + varint(8) + ops_body(bytes([0x10]) + varint(21) + rect_op(8, 8))
+    v["render_pattern_self_reference"] = (file_of(header() + chunk("H", varint(100) + varint(100) + bytes([1]) + pat) +
+                                                  chunk("D", bytes([0, 0x10]) + varint(21) + rect_op(50, 50))),
+                                          "a PATTERN tile filled with its own pattern: the tile interpreters share the "
+                                          "render's depth and step budgets, so this stops with a notice",
+                                          {"best_effort": {"outcome": "ok", "chunk_types": "HD"}, "render": {"limit_notice": True}})
+    body = rect_op(1, 1)
+    for _ in range(4):
+        body = bytes([0x7A]) + varint(1000) + b"\x00\x00\x00" + ops_body(body)
+    v["render_repeat_fanout"] = (file_of(header() + hd + chunk("D", bytes([0]) + body)),
+                                 "four nested REPEATs of 1000: 10^12 rectangles from 30 bytes. The renderer stops at its "
+                                 "drawing-command limit (100 000) with a notice",
+                                 {"best_effort": {"outcome": "ok", "chunk_types": "HD"}, "render": {"limit_notice": True}})
     return v
+
+
+def ops_body(b: bytes) -> bytes:
+    """An `ops` field: length, then the ops."""
+    return varint(len(b)) + b
+
+
+def rect_op(w: int, h: int) -> bytes:
+    return bytes([0x34, 0x00, 0x00]) + varint(w) + varint(h)
+
+
+def nested_repeat(levels: int) -> bytes:
+    """`levels` REPEAT(1) ops nested inside each other around one RECT."""
+    body = rect_op(1, 1)
+    for _ in range(levels):
+        body = bytes([0x7A]) + varint(1) + b"\x00\x00\x00" + ops_body(body)
+    return body
 
 
 def truncated_vectors():
@@ -226,8 +284,21 @@ def truncated_vectors():
     return out
 
 
+LIMIT_NOTE = "safety limit"
+
+
+def render_limited(data: bytes) -> bool:
+    """True when the reference renderer stops at a SPEC 21 render limit and says so."""
+    from scribe.render import render_png
+    info = {}
+    render_png(decode(data, policy="best-effort"), info=info)
+    return any(LIMIT_NOTE in n for n in list(info.get("incomplete", ())) + list(info.get("notices", ())))
+
+
 def check_expect(name, summary, expect):
     for key, want in expect.items():
+        if key == "render":
+            continue
         got = summary[key]
         for field, val in want.items():
             assert got.get(field) == val, f"{name}: {key}.{field} = {got.get(field)!r}, specification says {val!r}"
@@ -259,6 +330,9 @@ def vectors():
         s = summarize(data)
         check_expect(name, s, expect)
         meta = {"description": desc, "expect": expect, **s}
+        if "render" in expect:
+            assert render_limited(data) == expect["render"]["limit_notice"], f"{name}: render limit notice"
+            meta["render"] = expect["render"]
         files[f"invalid/{name}.sbrd"] = data
         files[f"invalid/{name}.json"] = (json.dumps(meta, indent=1) + "\n").encode()
     for name, (data, desc) in truncated_vectors().items():
@@ -266,7 +340,16 @@ def vectors():
         assert s["best_effort"]["outcome"] in ("ok", "damaged"), name
         files[f"truncated/{name}.sbrd"] = data
         files[f"truncated/{name}.json"] = (json.dumps({"description": desc, **s}, indent=1) + "\n").encode()
+    files["SHA256SUMS"] = sha256sums(files)
     return files
+
+
+def sha256sums(files: dict) -> bytes:
+    """`sha256sum -c` format, for the reproducible baseline (BASELINE.md). The PNGs are left out: they are
+    compared with a tolerance because cairo builds anti-alias differently, so their bytes are not fixed."""
+    import hashlib
+    lines = [f"{hashlib.sha256(data).hexdigest()}  {rel}" for rel, data in sorted(files.items()) if not rel.endswith(".png")]
+    return ("\n".join(lines) + "\n").encode()
 
 
 def main():

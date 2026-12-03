@@ -2,25 +2,72 @@
 
 **Status:** accepted. **Spec:** §21.
 
-**Context.** A decoder reads untrusted bytes. Fuzzing the Rust and Python decoders found panics,
-out-of-memory aborts and multi-minute hangs from files a few hundred bytes long: a 2 KB chunk that
-inflates to 64 MiB, a count of 2^60 in an array header, a schematic spanning a million grid cells, a
-map extent that asks for a billion graticule lines.
+**History.** Revised before the alpha merged (Matthew, review of PR #16). The first draft claimed that
+"a whole stream cannot expand past 64 times its own size". That was false: the 64 KiB per-chunk floor
+let 16 384 tiny chunks inflate to 1 GiB from about 300 KB. The audit also found a symbol that uses itself
+(and a pattern filled with itself) overflowing the Rust viewer's stack, nesting that overflowed the
+decoders, and no step budget at all in the Python renderer. All are now enforced and have vectors.
 
-**Decision.** Both decoders enforce, and the conformance vectors check:
+**Context.** A decoder reads untrusted bytes. Fuzzing found panics, out-of-memory aborts and
+multi-minute hangs from files a few hundred bytes long. Fuzzing is evidence of resilience, not proof of
+security: it finds what its mutations reach. The limits below are the guarantee, and the list of what is
+*not* bounded is part of the record.
 
-- **Decompression:** one chunk may not expand past 1 MiB or 64 times its compressed size, whichever
-  is smaller, with a 64 KiB floor. The chunk is skipped and listed as undecodable. Because every
-  chunk obeys the ratio, a whole stream cannot expand past 64 times its own size.
-- **Chunks:** at most 16 384 chunks are read from a stream; the rest is ignored with a notice.
-- **Allocation:** an element count from the stream is never trusted as a pre-allocation size
-  (capped at 4096 entries; the vector grows only as data actually arrives).
-- **Rendering budgets:** at most 100 000 drawing commands and 5 000 000 interpreter steps per
-  render; schematic autorouting limited to 600 grid cells a side, 120 000 cells and 4 000 000 search
-  steps; 3D lathe 3-720 segments, repeat count and flattened primitives capped; map graticules, grids,
-  range rings and ground tracks capped; canvas of at most 16 384 px a side and 100 million pixels in
-  the Python renderer.
+**Decision.** Both reference implementations (Python `scribe/scribe/format.py` and `render.py`; Rust
+`app/core/src/decode.rs` and `view.rs`) enforce the same numbers. Each limit is exercised by a vector in
+`conformance/invalid/`.
 
-**Consequences.** A hostile file costs bounded time and memory and yields a notice, not a crash.
-Legitimate files are far below every limit. Limits may be raised in a later version; they will not be
-lowered. `app/core/tests/malformed.rs` and `tools/fuzz_decoder.py` keep fuzzing them.
+Decoding (per stream):
+
+| limit | enforced value | when exceeded | vector |
+|---|---|---|---|
+| one chunk's inflated size | `min(1 MiB, max(64 KiB, 64 x compressed payload))` | chunk undecodable, notice | `zstd_bomb_64mib` |
+| all chunks of one stream, inflated | `max(1 MiB, 64 x stream length)` in total | that chunk and later compressed chunks over the budget undecodable | `zstd_stream_budget` |
+| chunks read | 16 384 | the rest ignored, notice | `too_many_chunks` |
+| nested op lists in one chunk | 32 (the chunk's own list counts as 1) | chunk undecodable, the next chunk still decodes | `nesting_at_limit`, `nesting_too_deep` |
+| pre-allocation from a count in the stream | at most 4 096 entries; storage grows only as data arrives | n/a | `oversize_count_in_payload` |
+
+So the worst case for a stream of *L* bytes is `max(1 MiB, 64 x L)` of inflated payload plus the *L*
+raw bytes themselves. "64 times" alone is not a guarantee: a 2 KB stream may legitimately inflate to
+1 MiB (512 times).
+
+Rendering (per render, shared by every pattern tile and symbol call):
+
+| limit | enforced value | vector |
+|---|---|---|
+| ops executed (every REPEAT turn and symbol call counts) | 5 000 000 | (all render vectors) |
+| shapes and text runs drawn | 100 000 | `render_repeat_fanout` |
+| nested op bodies being executed (USE, REPEAT, PATTERN tile) | 32 | `render_symbol_recursion`, `render_pattern_self_reference` |
+| turns of one REPEAT | 100 000 | |
+| 3D: lathe segments 3-720; M3_REPEAT 10 000 copies; 200 000 flattened primitives; group nesting 16 | as stated | |
+| satellite ground track | 20 000 points per track, 50 000 per render; a longer track is not drawn | |
+| map range rings | 1 000 per MRINGS | |
+| map grid (MGRID) | Python: 6 000 cells; Rust: 2 000 lines a side and 100 000 cells. Either way a denser grid is skipped | |
+| basemap tiles | 40 per render | |
+| schematic autorouting | 600 grid cells a side, 120 000 cells, 4 000 000 search steps | |
+| canvas (Python renderer) | 16 384 px a side, 100 million pixels | |
+
+Each render limit stops drawing and shows "this picture is larger than the viewer's safety limit";
+nothing is rejected.
+
+**Known gaps (not bounded by SCRIBE in this alpha).**
+
+- **Input length.** Neither decoder caps the length of the stream it is handed, and uncompressed
+  chunks are not subject to the inflate budget. Decoded ops cost about 60 bytes of memory per op in
+  Python (measured: 1 MiB of one-byte ops, 58 MiB peak, several seconds). Callers SHOULD cap input
+  size; the PARTS reassembler already does (32 KiB of shard bytes).
+- **Wall-clock time.** Limits count operations, not seconds. At the 5 000 000-step limit the Rust
+  viewer finishes in about a second (measured 0.5-1 s); the Python reference takes about 8 seconds.
+- **Embedded raster images.** `IMAGE` blobs are decoded by Pillow (Python, which refuses images over
+  about 179 million pixels) or by the webview (Rust viewer). SCRIBE sets no pixel limit of its own.
+- **Per-op work in charts and tables** is bounded by the data in the stream and by the drawing limit,
+  not by a separate budget.
+- **Threads and references.** REF walks in `scribe.refs` detect cycles and are bounded by the messages
+  a node holds (its cache budget); there is no separate limit.
+- **SMPL** does not exist yet. Its interpreter will need its own normative limits (ADR 0011).
+
+**Consequences.** A hostile file costs bounded memory and operations and yields a notice, not a crash,
+within the gaps above. Legitimate files are far below every limit (the largest bundled example draws
+under a thousand shapes). Limits may be raised in a later version; they will not be lowered. A claim in
+the spec or the docs about a limit must name the code that enforces it.
+`app/core/tests/malformed.rs`, `tools/fuzz_decoder.py` and the conformance vectors keep testing them.

@@ -17,3 +17,15 @@ def test_vectors_pass():
 def test_vectors_are_current():
     r = subprocess.run([sys.executable, str(ROOT / "conformance" / "build.py"), "--check"], capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_baseline_digests():
+    """BASELINE.md lists the SHA-256 of the files that define the reproducible baseline."""
+    import hashlib
+    import re
+    text = (ROOT / "BASELINE.md").read_text()
+    block = re.search(r"```digests\n(.*?)```", text, re.S).group(1)
+    rows = [ln.split() for ln in block.strip().splitlines()]
+    assert len(rows) >= 4
+    for digest, rel in rows:
+        assert hashlib.sha256((ROOT / rel).read_bytes()).hexdigest() == digest, f"{rel} changed: update BASELINE.md"

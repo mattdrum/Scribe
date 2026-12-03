@@ -858,6 +858,13 @@ fn dec_codec(name: &str, r: &mut R) -> Result<Vec<Value>, ReadError> {
 }
 
 fn decode_ops(r: &mut R, end: usize, version: u8, skipped: &mut Vec<u8>) -> Result<Vec<Value>, ReadError> {
+    // SPEC 21: bounded nesting, so a hostile chunk cannot overflow the stack.
+    let depth = NEST.with(|d| d.get());
+    if depth >= MAX_NEST_DEPTH {
+        return Err(ReadError(format!("{NEST_ERR} {MAX_NEST_DEPTH} levels")));
+    }
+    NEST.with(|d| d.set(depth + 1));
+    let _guard = NestGuard;
     let mut pen = Pen::new();
     let mut ops = Vec::new();
     while r.p < end {
@@ -1065,10 +1072,41 @@ fn find_xopm(ops: &Value) -> Option<u64> {
 
 const DICT_V1: &[u8] = include_bytes!("../../../scribe/dict/scribe_std_4k.zdict");
 
-/// SPEC 21: a stream is read up to this many chunks (the inflate cap bounds the total expansion).
+// SPEC 21 resource limits (docs/adr/0009). The Python reference (scribe/scribe/format.py) uses the
+// same constants, and every one is exercised by a vector in conformance/invalid/.
+/// Chunks read from one stream; the rest is ignored with a notice.
 const MAX_CHUNKS: usize = 16384;
+/// One chunk inflates to at most min(1 MiB, max(64 KiB, 64 x its compressed size)).
+const CHUNK_INFLATE_MAX: usize = 1 << 20;
+const CHUNK_INFLATE_RATIO: usize = 64;
+const CHUNK_INFLATE_FLOOR: usize = 64 * 1024;
+/// All chunks of one stream together inflate to at most max(1 MiB, 64 x the stream length).
+const STREAM_INFLATE_RATIO: usize = 64;
+const STREAM_INFLATE_FLOOR: usize = 1 << 20;
+/// Nested op bodies (SYMDEF, REPEAT, PATTERN, ...) inside one chunk.
+pub const MAX_NEST_DEPTH: u32 = 32;
+const NEST_ERR: &str = "op bodies nest deeper than";
 
-fn zstd_decode(data: &[u8], dict: Option<&[u8]>) -> Result<Vec<u8>, String> {
+thread_local! {
+    static NEST: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+struct NestGuard;
+impl Drop for NestGuard {
+    fn drop(&mut self) {
+        NEST.with(|d| d.set(d.get() - 1));
+    }
+}
+
+fn chunk_inflate_cap(compressed_len: usize) -> usize {
+    compressed_len.saturating_mul(CHUNK_INFLATE_RATIO).clamp(CHUNK_INFLATE_FLOOR, CHUNK_INFLATE_MAX)
+}
+
+fn stream_inflate_budget(stream_len: usize) -> usize {
+    stream_len.saturating_mul(STREAM_INFLATE_RATIO).max(STREAM_INFLATE_FLOOR)
+}
+
+fn zstd_decode(data: &[u8], dict: Option<&[u8]>, budget: usize) -> Result<Vec<u8>, String> {
     let mut frame = ruzstd::FrameDecoder::new();
     if let Some(d) = dict {
         let dictionary = ruzstd::decoding::dictionary::Dictionary::decode_dict(d)
@@ -1077,13 +1115,19 @@ fn zstd_decode(data: &[u8], dict: Option<&[u8]>) -> Result<Vec<u8>, String> {
     }
     let mut dec = ruzstd::StreamingDecoder::new_with_decoder(std::io::Cursor::new(data), frame)
         .map_err(|e| format!("{e:?}"))?;
-    // SPEC 21: a chunk may not expand past 1 MiB or 64 times its compressed size, whichever is
-    // smaller (with a 64 KiB floor so a tiny, well-compressed chunk still opens). Without a cap
-    // a 2 KB file can ask for gigabytes.
-    let cap = (data.len().saturating_mul(64)).clamp(64 * 1024, 1 << 20);
+    // SPEC 21: without a cap a 2 KB file can ask for gigabytes. The per-chunk cap and what is left
+    // of the stream-wide budget both apply; reading one byte past the cap tells "too big" apart.
+    let mut cap = chunk_inflate_cap(data.len());
+    let stream_limited = budget < cap;
+    if stream_limited {
+        cap = budget;
+    }
     let mut out = Vec::new();
     (&mut dec).take(cap as u64 + 1).read_to_end(&mut out).map_err(|e| e.to_string())?;
     if out.len() > cap {
+        if stream_limited {
+            return Err(format!("the stream's decompression budget has {} KiB left and this chunk needs more", cap / 1024));
+        }
         return Err(format!("it expands past the {} KiB limit for a chunk", cap / 1024));
     }
     Ok(out)
@@ -1189,6 +1233,7 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
     let mut skipped_ops = Vec::new();
     let mut chunks = Vec::new();
     let mut seen = 0usize;
+    let mut inflate_left = stream_inflate_budget(body.len());
     while r.more() {
         seen += 1;
         if seen > MAX_CHUNKS {
@@ -1219,8 +1264,11 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
                 }
                 let frame = payload[pr.p..].to_vec();
                 match cmode {
-                    1 => match zstd_decode(&frame, None) {
-                        Ok(p) => payload = p,
+                    1 => match zstd_decode(&frame, None, inflate_left) {
+                        Ok(p) => {
+                            inflate_left -= p.len();
+                            payload = p
+                        }
                         Err(e) => {
                             let reason = format!("Chunk '{t}' could not be decompressed (cmode {cmode}): {e}");
                             undec.push(json!([t, reason.clone()]));
@@ -1239,8 +1287,11 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
                             warn.push(reason);
                             return Ok(None);
                         }
-                        match zstd_decode(&frame, Some(DICT_V1)) {
-                            Ok(p) => payload = p,
+                        match zstd_decode(&frame, Some(DICT_V1), inflate_left) {
+                            Ok(p) => {
+                                inflate_left -= p.len();
+                                payload = p
+                            }
                             Err(e) => {
                                 let reason = format!("Chunk '{t}' could not be decompressed (cmode {cmode}): {e}");
                                 undec.push(json!([t, reason.clone()]));
@@ -1265,7 +1316,17 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
                 // the file back byte for byte (tests/roundtrip.rs). The SPEC 3.2 "skip" is a rule for
                 // what the picture shows, not for what the editor may drop: rendering ignores them, and
                 // the conformance summary leaves unknown lower-case chunks out of the list.
-                let mut c = parse_payload(&t, &payload, version, &mut skipped_ops).map_err(|e| DecErr::Damaged(e.0))?;
+                let mut c = match parse_payload(&t, &payload, version, &mut skipped_ops) {
+                Ok(c) => c,
+                // SPEC 21: the chunk is framed correctly, so only it is lost (as in the Python reference)
+                Err(e) if e.0.starts_with(NEST_ERR) => {
+                    let reason = format!("Chunk '{t}' could not be decoded: {}", e.0);
+                    undec.push(json!([t, reason.clone()]));
+                    warn.push(reason);
+                    return Ok(None);
+                }
+                Err(e) => return Err(DecErr::Damaged(e.0)),
+            };
                 if let Some(obj) = c.as_object_mut() {
                     obj.insert("cmode".into(), nu(cmode));
                     if dver != 0 {
@@ -1274,7 +1335,17 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
                 }
                 return Ok(Some(c));
             }
-            let mut c = parse_payload(&t, &payload, version, &mut skipped_ops).map_err(|e| DecErr::Damaged(e.0))?;
+            let mut c = match parse_payload(&t, &payload, version, &mut skipped_ops) {
+                Ok(c) => c,
+                // SPEC 21: the chunk is framed correctly, so only it is lost (as in the Python reference)
+                Err(e) if e.0.starts_with(NEST_ERR) => {
+                    let reason = format!("Chunk '{t}' could not be decoded: {}", e.0);
+                    undec.push(json!([t, reason.clone()]));
+                    warn.push(reason);
+                    return Ok(None);
+                }
+                Err(e) => return Err(DecErr::Damaged(e.0)),
+            };
             if effective == Policy::Reject {
                 if let Some(xm) = find_xopm(&c["ops"]) {
                     return Err(DecErr::Reject(format!("unknown must-understand extension op {xm}")));

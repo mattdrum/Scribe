@@ -1,0 +1,33 @@
+{
+ "description": "31 REPEAT bodies inside a D chunk: 32 op lists deep, the most SPEC 21 allows; it decodes",
+ "expect": {
+  "strict": {
+   "outcome": "ok",
+   "chunk_types": "HD",
+   "undecodable": 0
+  },
+  "best_effort": {
+   "outcome": "ok",
+   "chunk_types": "HD",
+   "undecodable": 0
+  }
+ },
+ "strict": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 0,
+  "chunk_types": "HD",
+  "undecodable": 0,
+  "notices": false
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 0,
+  "chunk_types": "HD",
+  "undecodable": 0,
+  "notices": false
+ }
+}

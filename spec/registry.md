@@ -1,6 +1,6 @@
 # SCRIBE registry (1.0 draft)
 
-Assignments live here until a separate registry exists. Private ranges need no entry. See section 24 of the core specification.
+Assignments live here until a separate registry exists. Local and experimental ranges need no entry; third-party ranges need a row (see "Authority and reserved namespaces"). See section 24 of the core specification.
 
 ## Libraries
 
@@ -78,10 +78,11 @@ Class by position (SPEC §3.1.1): bits 0–13 as in this table; **bits 14–29 (
 | 0xE0–0xEF | reserved |
 | 0xF0–0xFF | private |
 
-## Reserved namespaces (doc-only reservation)
+## Authority and reserved namespaces
 
 No decoder behaviour depends on these ranges; they say who may use an id without asking, so that
 experiments and outside projects do not collide with each other or with the core. Rationale: ADR 0008.
+The ranges are unchanged from the first alpha draft.
 
 | space | range | class | how to get one |
 |---|---|---|---|
@@ -97,15 +98,37 @@ experiments and outside projects do not collide with each other or with the core
 Capability bits are not reserved for third parties. A third-party extension is an `x` chunk or `XOP`
 that every decoder already skips by length (SPEC §3.1.1); it does not need a bit.
 
-**The rule: receipt over the air never confers canonical authority.** An extension id, dictionary id,
-dictionary version, library, template pack, manifest or originator that appears in a message or file
-is a *claim* the receiver may use to look something up. It never *defines* anything for the receiver.
-A receiver MUST NOT add an id to its registry, install a dictionary or pack, replace a cached
-version, or treat a name as canonical because a message says so. Canonical content comes from the
-specification, the bundled data, or an update that passes the manifest checks of SPEC §32.3 (HTTPS,
-size and SHA-256, and the signature when the receiver has a trusted key). Data a message carries
-itself (an inline user table, a private payload) is scoped to that message. A valid signature proves
-who signed the bytes, not that their content is canonical.
+### Publishing authority vs distribution authority
+
+**This registry is the source of truth.** What an extension id, a dictionary id and version, a library,
+a template pack or a manifest *is* is decided only by the specification, this registry (with
+`spec/dictionaries/manifest.json`) and the publishers named in its rows. That is *publishing
+authority*.
+
+*Distribution* is a separate question: any channel may carry the bytes of a canonical resource. HTTPS
+is the normal path; a file, Winlink, PARTS over RF or a neighbour's reply are equally acceptable
+carriers. Distribution over the air is a secondary, **non-authoritative contingency**, and a station
+MUST be able to use it to retrieve a missing canonical resource when it has no other path.
+
+- **Identity survives the channel.** A resource whose size and SHA-256 match an entry of a manifest
+  the station already trusts (bundled, cached, or verified against a trusted Ed25519 key) is that
+  canonical resource, whichever channel delivered it (SPEC §32.3.1).
+- **Receipt alone confers no authority.** A message or file that *names* an id, version, pack or
+  originator makes a claim the receiver may use to look something up; it never *defines* anything. A
+  receiver MUST NOT add an id to its registry, replace a cached canonical version, or treat a name as
+  canonical because a message says so.
+- **Unknown resources** (bytes that match no trusted entry) MAY be acquired, MUST be quarantined, MAY be
+  validated, and MAY be installed according to the station's local trust policy, only as
+  **provisional** resources.
+- **Provisional resources stay in isolated namespaces**: stored apart and keyed by their own hash; they
+  never answer a lookup for a canonical id, never shadow a canonical version, are never redistributed as
+  canonical, and are shown as provisional. A later trusted manifest that lists the same bytes promotes
+  them by the hash match.
+- Data a message carries itself (an inline user table, a private payload) is scoped to that message.
+  A valid signature proves who signed the bytes, not that their content is canonical.
+
+The alpha's reference code implements the canonical path only (bundled data, HTTPS with the manifest
+checks of SPEC §32.3). RF retrieval and the quarantine store are ROADMAP step 4.
 
 ## Extension ids
 

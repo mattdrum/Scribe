@@ -98,6 +98,12 @@ fn every_vector_decodes_to_its_expected_summary() {
                 let v = render_doc(&b, 0.0, 0);
                 assert!(v.svg.contains("<svg"));
             });
+            if let Some(want) = expect.get("render").and_then(|r| r.get("limit_notice")).and_then(|v| v.as_bool()) {
+                // SPEC 21 render limits: the viewer must stop and say so (the wording is not compared).
+                let v = render_doc(&bytes, 0.0, 0);
+                let got = v.notices.iter().any(|n| n.contains("safety limit"));
+                assert_eq!(got, want, "{label}: render limit notice; notices were {:?}", v.notices);
+            }
             if let Some(png) = expect.get("png").and_then(|v| v.as_str()) {
                 let v = render_doc(&bytes, 0.0, 0);
                 let (w, h) = png_size(&dir().join(group).join(png));

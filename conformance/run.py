@@ -42,6 +42,8 @@ def run():
             for key in ("strict", "best_effort"):
                 if got[key] != meta[key]:
                     failures.append(f"{label}: {key} decode gave {got[key]}, expected {meta[key]}")
+            if "render" in meta and B.render_limited(data) != meta["render"]["limit_notice"]:
+                failures.append(f"{label}: render limit notice expected {meta['render']['limit_notice']}")
             if "png" in meta:
                 try:
                     mae = png_mae(B.render_png_bytes(data), (p.parent / meta["png"]).read_bytes())

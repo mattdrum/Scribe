@@ -6,24 +6,33 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 ## What you get
 
 - The viewer/editor app: Android APK, desktop, and web.
-- A format that renders the same on the Python reference and the Rust core. 51 conformance vectors
-  (valid, invalid, truncated) check both.
+- A format that renders the same on the Python reference and the Rust core. 57 conformance vectors
+  (valid, invalid, truncated) check both; their SHA-256 sums are in `conformance/SHA256SUMS`.
 - Templates and themes (QSL cards, ICS forms), maps with a built-in basemap, schematics, charts, 3D
   and animation.
 
 ## Safer by default
 
-A damaged or hostile file cannot crash the app, hang it, or use unbounded memory. Both decoders were
-fuzzed; every finding is a regression test. Limits (decompression ratio, chunk count, allocation,
-render budgets) are now part of the spec.
+A damaged or hostile file cannot crash the app or make it run without bound. Both decoders were
+fuzzed and every finding is a regression test. The limits (per-chunk and per-stream decompression,
+chunk count, nesting depth, allocation, render steps, drawing commands and call depth) are part of the
+spec, enforced in both implementations, and tested by vectors. What is not bounded yet (input length,
+wall-clock time, embedded raster size) is listed in `docs/adr/0009-decoder-resource-limits.md`.
+Fuzzing is evidence of resilience, not proof of security.
 
 ## Changes visible to implementers
 
-- SPEC §21: the decompression cap is now a MUST, with a 16 384-chunk limit.
-- `spec/registry.md`: namespaces reserved for local/experimental and third-party extension ids and
-  dictionaries; receipt over the air never confers canonical authority.
+- SPEC §21: decompression is capped per chunk at `min(1 MiB, max(64 KiB, 64 x compressed size))` and
+  per stream at `max(1 MiB, 64 x stream length)`; at most 16 384 chunks and 32 nested op lists; render
+  limits of 5 000 000 ops, 100 000 drawn shapes and 32 nested calls.
+- `spec/registry.md`, SPEC §24, §32.3.1: namespaces reserved for local/experimental and third-party
+  extension ids and dictionaries; publishing authority (the registry) is separate from distribution
+  (any channel, RF included, as a non-authoritative contingency); a resource that matches a trusted
+  manifest is canonical however it arrived, and anything else is at most provisional and isolated.
+- The alpha freeze is a compatibility freeze; the permanent 1.0 freeze waits for the SMPL research
+  (ADR 0010, 0011).
 - Rust decoder: warns about unknown optional capability bits, as the Python decoder did.
-- Docs: `ROADMAP.md`, `docs/adr/`, `conformance/README.md`.
+- Docs: `ROADMAP.md`, `BASELINE.md`, `docs/adr/` (0001-0011), `conformance/README.md`.
 
 ## Alpha caveats
 

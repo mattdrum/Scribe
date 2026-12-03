@@ -17,5 +17,5 @@ blocks decoding. Codes newer than the installed dictionary draw as placeholders 
 recommended* notice.
 
 **Consequences.** Storage grows by one file per version, which is small. No private key lives in the
-repository. A message cannot carry a dictionary into a receiver (ADR 0008). Expansion of dictionary
+repository. A message naming a dictionary never installs it; a dictionary file that arrives over any channel is canonical only if it matches a trusted manifest entry (ADR 0008). Expansion of dictionary
 content is frozen until after the alpha; the framework is not.

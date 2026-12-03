@@ -16,10 +16,12 @@ public:
 	Kahan() : high(0), low(0) {}
 	Kahan(T init) : high(init), low(0) {}
 	Kahan(const Kahan &a) : high(a.high), low(a.low) {}
-#if __clang__
+#if defined(__clang__)
 	[[clang::optnone]]
-#elif __GNUC__
+#elif defined(__GNUC__)
 	[[gnu::optimize("no-associative-math")]]
+#elif defined(_MSC_VER)
+	// MSVC does not reassociate this compensation the way GCC's fast math can.
 #else
 #error unsupported compiler
 #endif

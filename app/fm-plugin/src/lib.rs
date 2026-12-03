@@ -10,6 +10,8 @@ use tauri::{
     plugin::{Builder, TauriPlugin},
     Runtime,
 };
+#[cfg(target_os = "android")]
+use tauri::Manager;
 
 #[cfg(not(target_os = "android"))]
 mod desktop;

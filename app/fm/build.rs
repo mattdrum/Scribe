@@ -34,7 +34,9 @@ fn main() {
     println!("cargo:rerun-if-changed=vendor/rattlegram");
     println!("cargo:rerun-if-changed=harness/rg.cpp");
 
-    if host == target {
+    // The harness is a host test tool. The Windows app build has no g++ on PATH,
+    // and it does not run these tests.
+    if host == target && !host.contains("windows") {
         let bin = build_harness();
         println!("cargo:rustc-env=RG_HARNESS={}", bin.display());
     } else {

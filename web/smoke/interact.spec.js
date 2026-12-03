@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 async function blank(page) {
   await page.goto("/");
@@ -97,7 +98,7 @@ test("save as new file is marked edited and the sidecar leaves the original", as
 test("a new file drops the signature and an export hides the mark unless asked", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
-  await page.locator("#file").setInputFiles("/agent/repos/Scribe/samples/gallery/signed_message/signed_message.sbrd");
+  await page.locator("#file").setInputFiles(fileURLToPath(new URL("../../samples/gallery/signed_message/signed_message.sbrd", import.meta.url)));
   await expect(page.locator("#verify")).toBeVisible();
   await expect(page.locator("#include-verify")).not.toBeChecked();
   const [plain] = await Promise.all([

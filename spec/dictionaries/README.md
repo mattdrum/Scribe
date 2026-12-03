@@ -51,3 +51,5 @@ its text values with the lexicon.
 
 Ext 67, capability bit 131072 and SPEC section 31 are the starter pack (template by reference, `spec/starter/`), registered
 here as dictionary id 7 with its compiled `.sbtp` as a companion file. This work takes ext 68, bit 262144 and section 32.
+
+The [first-library inventory and proposed additions](../../docs/review/first-library.md) covers deployed drawing symbols, template costs, regional data and candidates for the next catalog.

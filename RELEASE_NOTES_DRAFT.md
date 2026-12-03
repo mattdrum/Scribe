@@ -7,7 +7,8 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 - The web editor can fill, theme, save, and reopen QSO cards from the deployed starter pack. Operators can place library symbols over the locked layout or open the artwork in the editor.
 - Interactive maps use online detail when available. The apps include Natural Earth and labeled U.S. state and county boundaries and cities for offline use. Operators can save the current USGS map area for additional offline detail.
-- The viewer/editor app: Android APK, desktop, and web.
+- The Pages editor and standalone browser receiver can play a card as FM audio and listen through the microphone. Desktop and Android provide native FM controls. Embedded music and Morse playback are separate from sending a bulletin.
+- Key-timed audio and repeated musical patterns play in both frontends. Animated WebM exports include the embedded score.
 - A format that renders the same on the Python reference and the Rust core. 57 conformance vectors
   (valid, invalid, truncated) check both; their SHA-256 sums are in `conformance/SHA256SUMS`.
 - FM bulletins over a VHF/UHF radio with the phone's speaker and microphone (SPEC §33): the
@@ -18,8 +19,7 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## Safer by default
 
-A damaged or hostile file cannot crash the app or make it run without bound. Both decoders were
-fuzzed and every finding is a regression test. The limits (per-chunk and per-stream decompression,
+Both decoders enforce resource limits and have regression tests for issues found by fuzzing. The limits (per-chunk and per-stream decompression,
 chunk count, nesting depth, allocation, render steps, drawing commands and call depth) are part of the
 spec, enforced in both implementations, and tested by vectors. What is not bounded yet (input length,
 wall-clock time, embedded raster size) is listed in `docs/adr/0009-decoder-resource-limits.md`.
@@ -50,5 +50,4 @@ Fuzzing is evidence of resilience, not proof of security.
 
 Experimental sections may change between alphas (see `ROADMAP.md`). The FM bulletin is tested on
 simulated FM and acoustic channels, not yet on a real radio. QUILL and dictionary/regional-pack
-expansion are not in this release. Desktop installers are built in CI but not
-yet attached to the release.
+expansion are not in this release. The SCRIBE viewer workflow produces checksummed test installers for Windows, Linux, Apple silicon and arm64 Android. Android test builds use a new signing key per workflow run.

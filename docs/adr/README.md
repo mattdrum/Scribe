@@ -12,7 +12,7 @@ consequences. Once merged, a record is never edited to change the decision; a la
 | [0004](0004-versioned-dictionaries-signed-manifest.md) | Immutable versioned dictionaries, signed manifest | accepted | §32 |
 | [0005](0005-template-by-reference.md) | Template-by-reference (ext 67) | accepted | §31 |
 | [0006](0006-receiver-side-basemap.md) | The basemap lives on the receiver | accepted | §15 |
-| [0007](0007-fm-bulletin.md) | FM audio bulletin | in progress | §33 (not yet in the spec) |
+| [0007](0007-fm-bulletin.md) | FM audio bulletin (Rattlegram waveform, bulletin framing, data rate) | accepted | §33 |
 | [0008](0008-publishing-vs-distribution-authority.md) | Publishing authority is separate from distribution authority (OTA is a non-authoritative contingency) | accepted | §24, §28.9, §32.3.1, registry |
 | [0009](0009-decoder-resource-limits.md) | Decoder resource limits are normative (enforced values and known gaps) | accepted | §21 |
 | [0010](0010-alpha-compatibility-freeze.md) | The alpha freeze is a compatibility freeze, not the 1.0 architectural freeze | accepted | §3, §9, §23 |

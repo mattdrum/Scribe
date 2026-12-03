@@ -15,7 +15,8 @@ viewer/editor app (Android APK, desktop, web). See `ROADMAP.md` for what is stab
 - Viewer and editor in one app (`app/`), the Rust core compiled for native and WASM.
 - Bundled basemap (Natural Earth) and the Tennessee regional pack; templates, themes and the
   starter pack.
-- The FM audio modem, when its PR (`cursor/fm-vhf-bulletin-f3ed`) merges. Not part of this PR.
+- The FM audio bulletin (SPEC §33, ADR 0007, `app/fm/`), merged in PR #15: tested on simulated FM and
+  acoustic channels, not yet on a real radio.
 
 ## Not in the alpha
 

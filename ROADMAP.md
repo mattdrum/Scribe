@@ -37,7 +37,7 @@ will not change between alphas wherever that is practical, and the conformance v
 | 30 | Lexicon text (ext 66) | experimental | |
 | 31 | Starter pack, template-by-reference (ext 67) | experimental | ADR 0005 |
 | 32 | Dictionaries: registry, signed manifest, updates; forms (ext 68) | experimental | ADR 0004. Content frozen: see below. §32.3.1 (distribution over RF) is normative but not implemented yet (step 4) |
-| 33 | FM audio bulletin | **in progress** | ADR 0007. Not in the alpha spec; the modem is built in a separate PR |
+| 33 | FM audio bulletin (Rattlegram OFDM, bulletin framing, RS parity, CW ID) | experimental | ADR 0007. Merged in PR #15; tested on simulated channels, not yet on a real radio |
 
 ## Two freezes (ADR 0010)
 
@@ -51,7 +51,7 @@ will not change between alphas wherever that is practical, and the conformance v
 ## Alpha
 
 The core engine: the format, the Python reference and Rust decoder/renderer, the viewer/editor app
-(Android APK and desktop), the conformance vectors, and the FM modem once its PR lands. The
+(Android APK and desktop), the conformance vectors, and the FM bulletin modem (§33, merged in PR #15). The
 reproducible baseline (pinned toolchains, exact commands, vector hashes) is `BASELINE.md`.
 
 **Frozen until SMPL has been evaluated:** dictionary and regional-pack expansion (new dictionaries,

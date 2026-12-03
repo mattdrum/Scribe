@@ -8,6 +8,9 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 - The viewer/editor app: Android APK, desktop, and web.
 - A format that renders the same on the Python reference and the Rust core. 57 conformance vectors
   (valid, invalid, truncated) check both; their SHA-256 sums are in `conformance/SHA256SUMS`.
+- FM bulletins over a VHF/UHF radio with the phone's speaker and microphone (SPEC §33): the
+  Rattlegram waveform, about 508 bit/s net in the default mode (a station card in 9.18 s), optional
+  Reed-Solomon parity frames, Rattlegram text interop and automatic CW identification.
 - Templates and themes (QSL cards, ICS forms), maps with a built-in basemap, schematics, charts, 3D
   and animation.
 
@@ -36,6 +39,7 @@ Fuzzing is evidence of resilience, not proof of security.
 
 ## Alpha caveats
 
-Experimental sections may change between alphas (see `ROADMAP.md`). The FM modem, QUILL and
-dictionary/regional-pack expansion are not in this release. Desktop installers are built in CI but not
+Experimental sections may change between alphas (see `ROADMAP.md`). The FM bulletin is tested on
+simulated FM and acoustic channels, not yet on a real radio. QUILL and dictionary/regional-pack
+expansion are not in this release. Desktop installers are built in CI but not
 yet attached to the release.

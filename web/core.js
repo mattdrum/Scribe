@@ -7,10 +7,23 @@ export const PALETTE = [
   "#0000ff", "#000080", "#ff00ff", "#800080",
 ];
 
-const BASENAME = "https://raw.githubusercontent.com/mattdrum/Scribe/main/scribe/lib/ne_basemap.neb";
-
 let corePromise = null;
 let basemapPromise = null;
+let basemapPin = null;
+
+async function pin() {
+  if (!basemapPin) {
+    const res = await fetch("basemap.json");
+    if (!res.ok) throw new Error("basemap pin missing");
+    basemapPin = await res.json();
+  }
+  return basemapPin;
+}
+
+async function sha256(bytes) {
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 export function loadCore() {
   if (!corePromise) {
@@ -56,16 +69,21 @@ export function needsBasemap(doc) {
   return false;
 }
 
-/** Fetch the Natural Earth pack once. About 3.8 MB, and only when a file asks for it. */
+/** Fetch the pinned Natural Earth pack once. A bad download is a notice, not a crash. */
 export function loadBasemap(api, onStatus) {
   if (!basemapPromise) {
     basemapPromise = (async () => {
-      if (onStatus) onStatus("Loading Natural Earth land (about 3.8 MB)…");
-      const res = await fetch(BASENAME);
-      if (!res.ok) throw new Error("Natural Earth basemap HTTP " + res.status);
+      const spec = await pin();
+      const res = await fetch(spec.url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
       const bytes = new Uint8Array(await res.arrayBuffer());
+      if (bytes.length > 8 * 1024 * 1024) throw new Error("larger than 8 MB");
+      const hash = await sha256(bytes);
+      if (hash !== spec.sha256 || bytes.length !== spec.bytes) {
+        throw new Error("the download does not match the pinned file");
+      }
       api.set_basemap(bytes);
-      if (onStatus) onStatus("Natural Earth land is loaded.");
+      if (onStatus) onStatus("");
       return bytes.length;
     })().catch((err) => {
       basemapPromise = null;

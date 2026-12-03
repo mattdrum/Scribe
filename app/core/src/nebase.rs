@@ -26,23 +26,30 @@ struct Scale {
 #[cfg(feature = "bundled-basemap")]
 fn pack() -> &'static Vec<Scale> {
     static P: OnceLock<Vec<Scale>> = OnceLock::new();
-    P.get_or_init(|| parse(include_bytes!("../../../scribe/lib/ne_basemap.neb")))
+    P.get_or_init(|| parse(include_bytes!("../../../scribe/lib/ne_basemap.neb")).expect("bundled Natural Earth pack"))
 }
 
 /// A pack installed at runtime. When set, it is drawn instead of the compiled-in pack.
 /// The browser preview leaves `bundled-basemap` off and installs the bytes after a fetch.
 static LOADED: std::sync::Mutex<Option<Vec<Scale>>> = std::sync::Mutex::new(None);
 
+/// Hard cap for a pack fetched at runtime. The published file is about 3.8 MB.
+pub const MAX_PACK_BYTES: usize = 8 * 1024 * 1024;
+const MAX_SCALES: usize = 8;
+const MAX_LAYERS: usize = 64;
+const MAX_FEATS: usize = 200_000;
+
 /// Install a Natural Earth `NEB1` pack, or clear it when `bytes` is empty.
+/// A bad pack leaves the previous one in place and does not panic.
 pub fn set_basemap(bytes: &[u8]) -> Result<(), String> {
     if bytes.is_empty() {
         *LOADED.lock().unwrap_or_else(|e| e.into_inner()) = None;
         return Ok(());
     }
-    if bytes.len() < 6 || &bytes[..4] != b"NEB1" {
-        return Err("not a Natural Earth basemap".into());
+    if bytes.len() > MAX_PACK_BYTES {
+        return Err("basemap is larger than the 8 MB limit".into());
     }
-    let scales = parse(bytes);
+    let scales = parse(bytes)?;
     if scales.is_empty() {
         return Err("basemap has no scales".into());
     }
@@ -50,49 +57,102 @@ pub fn set_basemap(bytes: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
-fn parse(b: &[u8]) -> Vec<Scale> {
-    assert!(b.starts_with(b"NEB1"), "basemap magic");
-    let mut p = 4usize;
-    let ver = b[p];
-    let nscales = b[p + 1] as usize;
-    p += 2;
-    assert_eq!(ver, 1);
+struct Cur<'a> {
+    b: &'a [u8],
+    p: usize,
+}
+
+impl<'a> Cur<'a> {
+    fn rest(&self) -> usize {
+        self.b.len().saturating_sub(self.p)
+    }
+    fn u8(&mut self) -> Result<u8, String> {
+        let s = self.take(1)?;
+        Ok(s[0])
+    }
+    fn take(&mut self, n: usize) -> Result<&'a [u8], String> {
+        if n > self.rest() {
+            return Err("truncated basemap".into());
+        }
+        let s = &self.b[self.p..self.p + n];
+        self.p += n;
+        Ok(s)
+    }
+    fn i32(&mut self) -> Result<i32, String> {
+        let s = self.take(4)?;
+        Ok(i32::from_le_bytes([s[0], s[1], s[2], s[3]]))
+    }
+    fn u16(&mut self) -> Result<u16, String> {
+        let s = self.take(2)?;
+        Ok(u16::from_le_bytes([s[0], s[1]]))
+    }
+    fn u32(&mut self) -> Result<u32, String> {
+        let s = self.take(4)?;
+        Ok(u32::from_le_bytes([s[0], s[1], s[2], s[3]]))
+    }
+    fn f32(&mut self) -> Result<f32, String> {
+        let s = self.take(4)?;
+        Ok(f32::from_le_bytes([s[0], s[1], s[2], s[3]]))
+    }
+}
+
+fn parse(b: &[u8]) -> Result<Vec<Scale>, String> {
+    if b.len() > MAX_PACK_BYTES {
+        return Err("basemap is larger than the 8 MB limit".into());
+    }
+    if b.len() < 6 || &b[..4] != b"NEB1" {
+        return Err("not a Natural Earth basemap".into());
+    }
+    let mut c = Cur { b, p: 4 };
+    let ver = c.u8()?;
+    if ver != 1 {
+        return Err(format!("basemap version {ver} is not supported"));
+    }
+    let nscales = c.u8()? as usize;
+    if nscales == 0 || nscales > MAX_SCALES {
+        return Err("basemap scale count is out of range".into());
+    }
     let mut scales = Vec::with_capacity(crate::read::cap(nscales));
+    let mut feats = 0usize;
     for _ in 0..nscales {
-        let _sid = b[p];
-        let span = f32::from_le_bytes(b[p + 1..p + 5].try_into().unwrap());
-        p += 5;
-        let nlay = b[p] as usize;
-        p += 1;
+        let _sid = c.u8()?;
+        let span = c.f32()?;
+        if !span.is_finite() || span < 0.0 {
+            return Err("basemap scale span is not usable".into());
+        }
+        let nlay = c.u8()? as usize;
+        if nlay > MAX_LAYERS {
+            return Err("basemap has too many layers".into());
+        }
         let mut layers = Vec::with_capacity(crate::read::cap(nlay));
         for _ in 0..nlay {
-            let kind = b[p];
-            p += 1;
-            let count = u32::from_le_bytes(b[p..p + 4].try_into().unwrap()) as usize;
-            p += 4;
+            let kind = c.u8()?;
+            let count = c.u32()? as usize;
+            if count > MAX_FEATS || feats + count > MAX_FEATS {
+                return Err("basemap has too many features".into());
+            }
+            feats += count;
             let mut lines = Vec::new();
             let mut places = Vec::new();
             if kind == 7 {
+                places.reserve(count);
                 for _ in 0..count {
-                    let lat = i32::from_le_bytes(b[p..p + 4].try_into().unwrap());
-                    let lon = i32::from_le_bytes(b[p + 4..p + 8].try_into().unwrap());
-                    p += 8;
-                    let n = b[p] as usize;
-                    p += 1;
-                    let name = String::from_utf8_lossy(&b[p..p + n]).into_owned();
-                    p += n;
+                    let lat = c.i32()?;
+                    let lon = c.i32()?;
+                    let n = c.u8()? as usize;
+                    let name = String::from_utf8_lossy(c.take(n)?).into_owned();
                     places.push(Place { lat, lon, name });
                 }
             } else {
+                lines.reserve(count);
                 for _ in 0..count {
-                    let n = u16::from_le_bytes(b[p..p + 2].try_into().unwrap()) as usize;
-                    p += 2;
+                    let n = c.u16()? as usize;
+                    if n > 0 && c.rest() / 8 < n {
+                        return Err("truncated basemap".into());
+                    }
                     let mut pts = Vec::with_capacity(crate::read::cap(n));
                     for _ in 0..n {
-                        let lat = i32::from_le_bytes(b[p..p + 4].try_into().unwrap());
-                        let lon = i32::from_le_bytes(b[p + 4..p + 8].try_into().unwrap());
-                        p += 8;
-                        pts.push((lat, lon));
+                        pts.push((c.i32()?, c.i32()?));
                     }
                     lines.push(Feat { pts });
                 }
@@ -101,7 +161,7 @@ fn parse(b: &[u8]) -> Vec<Scale> {
         }
         scales.push(Scale { span, layers });
     }
-    scales
+    Ok(scales)
 }
 
 fn hits(pts: &[(i32, i32)], la0: i32, la1: i32, lo0: i32, lo1: i32) -> bool {
@@ -234,4 +294,85 @@ fn paint(it: &mut Interp, scales: &[Scale]) {
         it.st.width = saved_w;
     }
     it.attributions.push((it.st.m, mv, "Natural Earth (public domain)".into(), it.st.clips.clone()));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tiny() -> Vec<u8> {
+        let mut b = b"NEB1".to_vec();
+        b.push(1);
+        b.push(1);
+        b.push(0);
+        b.extend_from_slice(&10f32.to_le_bytes());
+        b.push(1);
+        b.push(1);
+        b.extend_from_slice(&1u32.to_le_bytes());
+        b.extend_from_slice(&2u16.to_le_bytes());
+        for n in [1i32, 2, 3, 4] {
+            b.extend_from_slice(&n.to_le_bytes());
+        }
+        b
+    }
+
+    #[test]
+    fn tiny_pack_parses() {
+        let scales = parse(&tiny()).unwrap();
+        assert_eq!(scales.len(), 1);
+        assert_eq!(scales[0].layers[0].lines[0].pts, vec![(1, 2), (3, 4)]);
+    }
+
+    #[test]
+    fn bad_packs_do_not_panic() {
+        let mut huge_count = b"NEB1\x01\x01\x00".to_vec();
+        huge_count.extend_from_slice(&1f32.to_le_bytes());
+        huge_count.push(1);
+        huge_count.push(1);
+        huge_count.extend_from_slice(&50_000_000u32.to_le_bytes());
+        let cases = [
+            &b""[..],
+            b"NOPE",
+            b"NEB1",
+            b"NEB1\x02\x01",
+            huge_count.as_slice(),
+            &[0u8; 64][..],
+        ];
+        for c in cases {
+            let caught = std::panic::catch_unwind(|| parse(c));
+            assert!(caught.is_ok(), "parser panicked");
+            assert!(caught.unwrap().is_err());
+            let caught = std::panic::catch_unwind(|| set_basemap(c));
+            assert!(caught.is_ok(), "set_basemap panicked");
+            assert!(caught.unwrap().is_err() || c.is_empty());
+        }
+        let mut cut = tiny();
+        cut.pop();
+        assert!(parse(&cut).is_err());
+    }
+
+    #[test]
+    fn oversized_pack_is_rejected() {
+        let b = vec![0u8; MAX_PACK_BYTES + 1];
+        match parse(&b) {
+            Err(e) => assert!(e.contains("8 MB"), "{e}"),
+            Ok(_) => panic!("oversized pack was accepted"),
+        }
+        match set_basemap(&b) {
+            Err(e) => assert!(e.contains("8 MB"), "{e}"),
+            Ok(_) => panic!("oversized pack was installed"),
+        }
+    }
+
+    #[test]
+    fn prefixes_of_the_published_pack_do_not_panic() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scribe/lib/ne_basemap.neb");
+        let all = std::fs::read(&path).expect("neb");
+        assert!(parse(&all).is_ok(), "the published pack should parse");
+        for n in [0usize, 1, 4, 5, 6, 8, 16, 64, 256, 1024, 4096, all.len() / 2, all.len() - 1] {
+            let caught = std::panic::catch_unwind(|| parse(&all[..n]));
+            assert!(caught.is_ok(), "prefix {n} panicked");
+            assert!(caught.unwrap().is_err(), "prefix {n} was accepted");
+        }
+    }
 }

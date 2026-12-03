@@ -5,7 +5,7 @@
 use scribe_core::decode::{decode, Policy};
 use scribe_core::encode::{chunk_account, encode_doc};
 use scribe_core::starter;
-use scribe_core::view::render_doc;
+use scribe_core::view::{render_doc, render_with_opts, RenderOpts};
 use serde_json::{json, Value};
 use wasm_bindgen::prelude::*;
 
@@ -14,6 +14,7 @@ pub struct Rgba {
     pub height: u32,
     pub pixels: Vec<u8>,
     pub notices: Vec<String>,
+    pub credits: Vec<String>,
 }
 
 fn unpremultiply(px: &mut [u8]) {
@@ -31,45 +32,14 @@ fn unpremultiply(px: &mut [u8]) {
     }
 }
 
-/// The core paints a basemap credit onto the picture. The native app shows that SVG.
-/// This preview drops the plate and the text so the raster stays free of it.
-fn strip_attribution(svg: &str) -> String {
-    let mut out = String::with_capacity(svg.len());
-    let mut i = 0;
-    while i < svg.len() {
-        let rest = &svg[i..];
-        if rest.starts_with("<text ") {
-            if let Some(rel) = rest.find("</text>") {
-                i += rel + "</text>".len();
-                continue;
-            }
-        }
-        if rest.starts_with("<path ") {
-            if let Some(rel) = rest.find("/>") {
-                let tag = &rest[..rel];
-                // The credit plate is the only white fill at alpha 215 with no stroke.
-                if tag.contains("fill=\"rgba(255,255,255,0.8431)\"") && tag.contains("stroke=\"none\"") {
-                    i += rel + 2;
-                    continue;
-                }
-            }
-        }
-        if let Some(rel) = rest[1..].find('<') {
-            let n = rel + 1;
-            out.push_str(&rest[..n]);
-            i += n;
-        } else {
-            out.push_str(rest);
-            break;
-        }
-    }
-    out
+/// Rasterise with the core's default options: the credit plate is not painted.
+/// `Rendered.credits` still lists the basemap lines for the About page.
+pub fn render_rgba(bytes: &[u8]) -> Result<Rgba, String> {
+    render_choice(bytes, RenderOpts::default())
 }
 
-/// Rasterise a document to straight (unpremultiplied) RGBA.
-/// Basemap credit paint is removed. The native SVG still has it.
-pub fn render_rgba(bytes: &[u8]) -> Result<Rgba, String> {
-    let view = render_doc(bytes, 0.0, 0);
+fn render_choice(bytes: &[u8], opts: RenderOpts) -> Result<Rgba, String> {
+    let view = render_with_opts(bytes, &[], 0.0, 0, opts);
     if view.width <= 0 || view.height <= 0 {
         return Err("empty picture".into());
     }
@@ -79,8 +49,7 @@ pub fn render_rgba(bytes: &[u8]) -> Result<Rgba, String> {
             view.width, view.height
         ));
     }
-    let svg = strip_attribution(&view.svg);
-    let tree = resvg::usvg::Tree::from_str(&svg, &resvg::usvg::Options::default())
+    let tree = resvg::usvg::Tree::from_str(&view.svg, &resvg::usvg::Options::default())
         .map_err(|e| format!("svg: {e}"))?;
     let size = tree.size();
     let width = size.width().ceil() as u32;
@@ -101,12 +70,13 @@ pub fn render_rgba(bytes: &[u8]) -> Result<Rgba, String> {
         height,
         pixels,
         notices: view.notices,
+        credits: view.credits,
     })
 }
 
-/// SVG used for the preview raster: the core picture, without basemap credit paint.
+/// Unmodified core SVG. Credits are listed, not painted, unless `attributions` is set.
 pub fn render_svg(bytes: &[u8]) -> String {
-    strip_attribution(&render_doc(bytes, 0.0, 0).svg)
+    render_doc(bytes, 0.0, 0).svg
 }
 
 pub fn decode_doc(bytes: &[u8]) -> Result<String, String> {
@@ -275,6 +245,7 @@ pub struct Frame {
     height: u32,
     rgba: Vec<u8>,
     notices: String,
+    credits: String,
 }
 
 #[wasm_bindgen]
@@ -295,22 +266,32 @@ impl Frame {
     pub fn notices(&self) -> String {
         self.notices.clone()
     }
+    /// Basemap credit lines for the About page. They are not in the pixels.
+    #[wasm_bindgen(getter)]
+    pub fn credits(&self) -> String {
+        self.credits.clone()
+    }
 }
 
 fn err(e: String) -> JsValue {
     JsValue::from_str(&e)
 }
 
+fn frame_of(pic: Rgba) -> Frame {
+    let notices = serde_json::to_string(&pic.notices).unwrap_or_else(|_| "[]".into());
+    let credits = serde_json::to_string(&pic.credits).unwrap_or_else(|_| "[]".into());
+    Frame { width: pic.width, height: pic.height, rgba: pic.pixels, notices, credits }
+}
+
 #[wasm_bindgen]
 pub fn render(bytes: &[u8]) -> Result<Frame, JsValue> {
-    let pic = render_rgba(bytes).map_err(err)?;
-    let notices = serde_json::to_string(&pic.notices).unwrap_or_else(|_| "[]".into());
-    Ok(Frame {
-        width: pic.width,
-        height: pic.height,
-        rgba: pic.pixels,
-        notices,
-    })
+    render_rgba(bytes).map(frame_of).map_err(err)
+}
+
+/// Same picture as [`render`]. Parity calls this name so it cannot drift onto a filtered path.
+#[wasm_bindgen]
+pub fn render_full(bytes: &[u8]) -> Result<Frame, JsValue> {
+    render(bytes)
 }
 
 #[wasm_bindgen]
@@ -443,25 +424,50 @@ mod tests {
         assert!(red, "the red stroke should be visible");
     }
 
+    fn tagged(svg: &str, start: &str, end: &str) -> Vec<String> {
+        let mut out = Vec::new();
+        let mut rest = svg;
+        while let Some(i) = rest.find(start) {
+            rest = &rest[i..];
+            let stop = rest.find(end).unwrap_or(rest.len());
+            out.push(rest[..stop + end.len()].to_string());
+            rest = &rest[stop + end.len()..];
+        }
+        out
+    }
+
     #[test]
-    fn basemap_credit_is_not_in_the_preview_picture() {
+    fn attribution_flag_adds_only_marked_credits() {
         let bytes = read_sample("scribe/samples/p2/map_overlay.sbrd");
-        let core = scribe_core::view::render_doc(&bytes, 0.0, 0);
-        assert!(
-            core.svg.contains("<text"),
-            "the native renderer still paints the credit into its SVG"
+        let plain = scribe_core::render_doc(&bytes, 0.0, 0);
+        let painted = scribe_core::render_with_opts(
+            &bytes,
+            &[],
+            0.0,
+            0,
+            scribe_core::RenderOpts { attributions: true },
         );
-        assert!(core.svg.contains("Basemap: USGS The National Map, public domain"));
-        let web = render_svg(&bytes);
-        assert!(!web.contains("<text"), "{web}");
-        assert!(!web.contains("rgba(255,255,255,0.8431)"));
-        assert!(web.contains("<svg"));
-        let _ = render_rgba(&bytes).unwrap();
-        assert!(!render_svg(&read_sample("scribe/samples/p3/ham.sbrd")).contains("Natural Earth"));
-        let card = card_bytes(
-            r#"{"template":1,"theme":1,"by_ref":false,"slots":{"call":"K4MBD"}}"#,
-        )
-        .unwrap();
+        assert!(!plain.credits.is_empty());
+        assert_eq!(painted.credits, plain.credits);
+        assert!(!plain.svg.contains(scribe_core::ATTRIBUTION_CLASS));
+        let class = format!("class=\"{}\"", scribe_core::ATTRIBUTION_CLASS);
+        let plain_paths = tagged(&plain.svg, "<path ", "/>");
+        let painted_paths = tagged(&painted.svg, "<path ", "/>");
+        let plain_text = tagged(&plain.svg, "<text ", "</text>");
+        let painted_text = tagged(&painted.svg, "<text ", "</text>");
+        let extra_paths: Vec<_> = painted_paths.iter().filter(|p| !plain_paths.contains(p)).collect();
+        let extra_text: Vec<_> = painted_text.iter().filter(|p| !plain_text.contains(p)).collect();
+        assert!(!extra_paths.is_empty() && extra_paths.iter().all(|p| p.contains(&class)));
+        assert!(!extra_text.is_empty() && extra_text.iter().all(|p| p.contains(&class)));
+        assert!(painted_paths.iter().filter(|p| !p.contains(&class)).eq(plain_paths.iter()));
+        assert!(painted_text.iter().filter(|p| !p.contains(&class)).eq(plain_text.iter()));
+        let bad = b"\x89SCRB\r\n\x00not-a-body";
+        let err_plain = scribe_core::render_doc(bad, 0.0, 0);
+        let err_painted = scribe_core::render_with_opts(bad, &[], 0.0, 0, scribe_core::RenderOpts { attributions: true });
+        assert_eq!(err_plain.svg, err_painted.svg);
+        assert!(err_plain.svg.contains("<text"));
+        assert!(!err_plain.svg.contains(scribe_core::ATTRIBUTION_CLASS));
+        let card = card_bytes(r#"{"template":1,"theme":1,"by_ref":false,"slots":{"call":"K4MBD"}}"#).unwrap();
         let as_text = String::from_utf8_lossy(&card);
         assert!(!as_text.contains("USGS"));
         assert!(!as_text.contains("Natural Earth"));

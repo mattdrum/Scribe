@@ -51,16 +51,18 @@ function showInfo(name, bytes, info, frame) {
 async function openBytes(bytes, name) {
   setStatus("Decoding…");
   let doc = null;
+  let decodeError = "";
   try {
     doc = JSON.parse(api.decode_json(bytes));
   } catch (err) {
-    setStatus(String(err.message || err));
+    decodeError = String(err.message || err);
+    setStatus(decodeError);
   }
   if (doc && needsBasemap(doc)) {
     try {
       await loadBasemap(api, setStatus);
     } catch (err) {
-      setStatus("Natural Earth did not load (" + (err.message || err) + "). Vectors still draw.");
+      setStatus("Natural Earth land was not used (" + (err.message || err) + "). Vectors still draw.");
     }
   }
   const info = JSON.parse(api.inspect(bytes));
@@ -68,7 +70,7 @@ async function openBytes(bytes, name) {
   try {
     frame = api.render(bytes);
     paint($("view"), frame);
-    setStatus(doc && needsBasemap(doc) ? $("status").textContent : "");
+    if (!decodeError) setStatus(doc && needsBasemap(doc) ? $("status").textContent : "");
   } catch (err) {
     setStatus(String(err.message || err));
   }

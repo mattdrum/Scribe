@@ -48,7 +48,7 @@ if (!outPath || !inPath) fail("usage: node parity.mjs <out.rgba> <in.sbrd> [out.
 const mod = await import(new URL("./dist/pkg/scribe_preview.js", import.meta.url).href);
 mod.initSync({ module: readFileSync(new URL("./dist/pkg/scribe_preview_bg.wasm", import.meta.url)) });
 const bytes = readFileSync(inPath);
-const frame = mod.render(bytes);
+const frame = mod.render_full(bytes);
 const header = Buffer.alloc(8);
 header.writeUInt32LE(frame.width, 0);
 header.writeUInt32LE(frame.height, 4);

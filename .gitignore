@@ -22,6 +22,9 @@ app/src-tauri/target/
 app/src-tauri/gen/
 web/dist/
 web/scribe-wasm/target/
+web/node_modules/
+web/test-results/
+web/playwright-report/
 # receiver-side map tile caches are never committed
 **/tile-cache/
 **/.tilecache/

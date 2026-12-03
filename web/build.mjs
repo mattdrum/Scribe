@@ -57,7 +57,7 @@ for (const name of readdirSync(join(dist, "pkg"))) {
   if (name.endsWith(".d.ts") || name === "package.json") rmSync(join(dist, "pkg", name));
 }
 
-for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "site.css", "landing.js", "viewer.js", "editor.js", "core.js"]) {
+for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "basemap.json", "site.css", "landing.js", "viewer.js", "editor.js", "core.js"]) {
   copyFileSync(join(web, name), join(dist, name));
 }
 

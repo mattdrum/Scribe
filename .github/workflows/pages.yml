@@ -8,9 +8,11 @@ name: pages
 # still runs on pull requests.
 
 on:
+  # Push runs the build on every branch, which is what shows up on a pull request
+  # in this repository. Deploy stays limited to main, and only after PR #16.
   push:
     branches:
-      - main
+      - "**"
   pull_request:
     branches:
       - main

@@ -30,17 +30,31 @@ async function webview() {
   await expect(page.locator("#phone:not([inert])")).toBeVisible({timeout:30000});
   return page;
 }
-async function nativeTap(match) {
+async function pickerWindow() {
+  adb("shell","uiautomator","dump","/sdcard/window.xml");
+  const xml = adb("shell","cat","/sdcard/window.xml");
+  writeFileSync(join(output,"last-window.xml"),xml);
+  const nodes = xml.match(/<node\b[^>]*>/g) || [];
+  // On cold-booted AOSP images the launcher can show an ANR over DocumentsUI.
+  // Only close that launcher dialog. Errors from SCRIBE or DocumentsUI should fail the test.
+  if (/Quickstep isn't responding/.test(xml)) {
+    tapNode(nodes.find(node => node.includes('resource-id="android:id/aerr_close"')));
+    return [];
+  }
+  return nodes;
+}
+function tapNode(node) {
+  const box = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+  if (!box) return false;
+  adb("shell","input","tap",String((+box[1]+ +box[3])>>1),String((+box[2]+ +box[4])>>1));
+  return true;
+}
+async function nativeControl(match, {tap = true} = {}) {
   for(let i=0;i<24;i++) {
     try {
-      adb("shell","uiautomator","dump","/sdcard/window.xml");
-      const xml = adb("shell","cat","/sdcard/window.xml");
-      writeFileSync(join(output,"last-window.xml"),xml);
-      const node = (xml.match(/<node\b[^>]*>/g)||[]).find(n => match.test(n));
-      const box = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
-      if (box) {
-        adb("shell","input","tap",String((+box[1]+ +box[3])>>1),String((+box[2]+ +box[4])>>1)); return;
-      }
+      const nodes = await pickerWindow();
+      const node = nodes.find(n => match.test(n));
+      if (node && (!tap || tapNode(node))) return nodes;
     } catch { /* DocumentsUI can still be transitioning. */ }
     await pause(350);
   }
@@ -62,16 +76,19 @@ try {
   capture("edit");
   await p.locator("#save").click();
   // Save in Downloads so the file can also be independently verified outside SCRIBE.
-  await nativeTap(/content-desc="(?:Show roots|Open navigation drawer)"/i);
-  await nativeTap(/text="Downloads"/);
+  const picker = await nativeControl(/class="android.widget.EditText"/, {tap:false});
+  if (!picker.some(node => node.includes('text="Downloads"'))) {
+    await nativeControl(/content-desc="(?:Show roots|Open navigation drawer|Show navigation drawer)"/i);
+    await nativeControl(/text="Downloads"/);
+  }
   capture("android-save-picker");
-  await nativeTap(/resource-id="[^"]*:id\/button1"|text="SAVE"/i);
+  await nativeControl(/text="SAVE"|resource-id="[^"]*:id\/(?:button1|button_save)"/i);
   await expect(p.locator("#file-status")).toContainText("Saved drawing.sbrd",{timeout:20000});
   const saved = execFileSync("adb",["exec-out","cat","/sdcard/Download/drawing.sbrd"]);
   assert.equal(saved.subarray(0,8).toString("hex"),"89534352420d0a1a");
   writeFileSync(join(output,"drawing.sbrd"), saved);
   await p.locator("#save").click();
-  await nativeTap(/class="android.widget.EditText"/);
+  await nativeControl(/class="android.widget.EditText"/);
   adb("shell","input","keyevent","KEYCODE_BACK");
   // A visible keyboard can consume Back first.
   await pause(400);
@@ -81,7 +98,7 @@ try {
   launch();
   p = await webview();
   await p.locator("#phone-open").click();
-  await nativeTap(/text="drawing.sbrd"/);
+  await nativeControl(/text="drawing.sbrd"/);
   await expect(p.locator("#phone-doc")).toHaveText("drawing.sbrd",{timeout:15000});
   await p.locator('#destinations [data-go="Objects"]').click();
   await expect(p.getByRole("button",{name:"Text · Field station 73"})).toBeVisible();

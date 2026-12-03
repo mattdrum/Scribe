@@ -29,9 +29,11 @@ visible as required.
   review before they are offered by default. The default tiles are USGS, public domain.)
 
 **Consequences.** The README sentence that says "each picture carries its credit line" describes the
-Python reference renderer only, until the follow-up below. Done in PR #16: the Rust core (`view.rs`) no longer paints the plate and returns `credits` in its
-render result (`Rendered.credits`, the `credits` field of the WASM/Tauri JSON); `app/web` has an
-**About** button and dialog. No golden file changed: the Rust tests compare sizes and parity, and
+Python reference renderer only, until the follow-up below. Done in PR #16: the Rust core (`view.rs`) keeps its plate code but omits it by default
+(`render_with_opts(..., RenderOpts { attributions: true })` paints it; every painted element carries
+the class `scribe-attribution`, the same structural marker the web preview's omit option uses) and
+returns `credits` in its render result (`Rendered.credits`, the `credits` field of the WASM/Tauri
+JSON); `app/web` has an **About** button and dialog. `tests/attribution.rs` checks both modes. No golden file changed: the Rust tests compare sizes and parity, and
 `conformance/` PNGs come from the Python renderer.
 
 Follow-ups (they change reference images):

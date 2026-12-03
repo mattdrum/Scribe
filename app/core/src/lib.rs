@@ -22,7 +22,7 @@ pub mod track;
 pub mod view;
 pub mod wmm;
 
-pub use view::{render_doc, render_with};
+pub use view::{render_doc, render_with, render_with_opts, RenderOpts, ATTRIBUTION_CLASS};
 
 use std::sync::Mutex;
 

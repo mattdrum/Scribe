@@ -19,7 +19,9 @@ frozen until after the alpha.
 **Credits (Matthew's decision).** Because the basemap is the receiver's data, so are its credits and
 licences: they go in the app's menu, on the About screen, only. Never in a card, never in a
 transmission, and nothing on screen over the map: Natural Earth, TIGER/Line, SRTM and USGS are public
-domain, so no on-picture credit is required. The native core (desktop, Android, web) no longer paints
-the credit plate; it returns the credits of the data a picture used as `credits` in its render
-result, and the app's **About** dialog lists them with every bundled data set and the modem's licence.
+domain, so no on-picture credit is required. The native core (desktop, Android, web) omits the credit
+plate by default (`RenderOpts::attributions`, false unless a caller asks; when painted, every plate
+element has the SVG class `scribe-attribution` so it can be found structurally). It returns the credits
+of the data a picture used as `credits` in its render result, and the app's **About** dialog lists
+them with every bundled data set and the modem's licence.
 The Python reference renderer still paints the plate (follow-up, ADR 0012). See ADR 0012.

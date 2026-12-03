@@ -136,6 +136,18 @@ struct Tag {
     text: String,
     fill: String,
     anchor: String,
+    cls: Option<String>,
+}
+
+/// SVG class of the credit plate and its text (ADR 0012). Shared with the web preview's omit option.
+pub const ATTRIBUTION_CLASS: &str = "scribe-attribution";
+
+/// Render options. The default is what the apps use.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct RenderOpts {
+    /// Paint the basemap and tile credit plates into the picture. Default false: credits are listed
+    /// on the app's About screen instead, and returned in `Rendered::credits` either way.
+    pub attributions: bool,
 }
 
 pub struct Rendered {
@@ -1571,6 +1583,35 @@ impl Interp {
         self.slots = slots;
     }
 
+    /// Paints the credit plates. Only when `RenderOpts::attributions` asks for it: by default the apps
+    /// omit them and list the credits on their About screen (ADR 0006, ADR 0012). Every element drawn
+    /// here carries the class `scribe-attribution`, so a caller can also find and drop it structurally.
+    fn paint_attributions(&mut self) {
+        let attrs = self.attributions.clone();
+        let mut seen = std::collections::HashSet::new();
+        for (m, mv, text, clips) in attrs {
+            if !seen.insert(text.clone()) {
+                continue;
+            }
+            let size = 6.5;
+            let tw = (text.chars().count() as f64 * size * 0.46 + 8.0).min(mv.w - 6.0).max(12.0);
+            let saved = self.st.clone();
+            self.st.m = m;
+            self.st.clips = clips;
+            self.slots.insert(241, Slot::C(255, 255, 255, 215));
+            self.st.fill = 242;
+            self.st.stroke = 0;
+            let mark = self.mark.replace(ATTRIBUTION_CLASS.into());
+            self.shape(rrect_segs(mv.x + mv.w - tw - 2.0, mv.y + mv.h - size - 6.0, tw, size + 5.0, 0.0), true, false, false, false);
+            self.mark = mark;
+            let origin = apply(m, Pt(mv.x + mv.w - tw + 2.0, mv.y + mv.h - 4.0));
+            self.tags.push(Tag { x: origin.0, y: origin.1, size, text, fill: "#333".into(), anchor: "start".into(), cls: Some(ATTRIBUTION_CLASS.into()) });
+            let slots = self.slots.clone();
+            self.st = saved;
+            self.slots = slots;
+        }
+    }
+
     fn paint_badge(&mut self) {
         let Some(ok) = self.badge else { return };
         let label = if ok { "verified" } else { "unverified" };
@@ -1844,8 +1885,9 @@ fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<C
     }
     let mut over = String::new();
     for t in tags {
+        let class = t.cls.as_ref().map(|s| format!(" class=\"{s}\"")).unwrap_or_default();
         over.push_str(&format!(
-            "<text x=\"{}\" y=\"{}\" font-family=\"sans-serif\" font-size=\"{}\" fill=\"{}\" text-anchor=\"{}\">{}</text>",
+            "<text x=\"{}\" y=\"{}\" font-family=\"sans-serif\" font-size=\"{}\" fill=\"{}\" text-anchor=\"{}\"{class}>{}</text>",
             fmt(t.x), fmt(t.y), fmt(t.size), t.fill, t.anchor, xml_escape(&t.text)
         ));
     }
@@ -1992,6 +2034,10 @@ pub fn render_doc(bytes: &[u8], t_sec: f64, page: u32) -> Rendered {
 /// `extra` is another SCRIBE document whose template (`T`) chunks are used when this
 /// message only carries field values. A receiver caches templates; the viewer does too.
 pub fn render_with(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32) -> Rendered {
+    render_with_opts(bytes, extra, t_sec, page, RenderOpts::default())
+}
+
+pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts: RenderOpts) -> Rendered {
     let doc = match decode::decode(bytes, Policy::BestEffort) {
         Ok(d) => d.value,
         Err(e) => {
@@ -2168,10 +2214,13 @@ pub fn render_with(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32) -> Rendere
     }
     // ADR 0006 / 0012: credits are listed by the app, not painted on the card.
     let mut credits: Vec<String> = Vec::new();
-    for (_, _, text, _) in std::mem::take(&mut it.attributions) {
-        if !credits.contains(&text) {
-            credits.push(text);
+    for (_, _, text, _) in &it.attributions {
+        if !credits.contains(text) {
+            credits.push(text.clone());
         }
+    }
+    if opts.attributions {
+        it.paint_attributions();
     }
     it.paint_badge();
     let mut notices = it.notices.clone();

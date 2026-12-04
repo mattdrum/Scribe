@@ -42,9 +42,10 @@ historical references. [Realism study](../REPORT.md)
 The rerun of the legacy GMSK data-spectrum script reproduced 427 Hz
 OBW99, 0 dB PAPR and −29.6 dBc adjacent-slot power. The independent
 review reports about 494 Hz for the central 99.75% power
-width and about 557 Hz for the −26 dB-from-peak PSD width. A complete
-keyed-burst measurement is pending for the 500 Hz question under
-§97.221(c). [Independent review](REVIEW.md)
+width and about 557 Hz for the −26 dB-from-peak PSD width. The later complete-burst
+simulation tests the 500 Hz engineering target and reports a separate
+mean-referenced estimate. [Independent review](REVIEW.md) ·
+[Complete-burst follow-up](bandwidth/README.md)
 
 ## Research receiver and coding
 

@@ -77,6 +77,11 @@ say which components are modeled, idealized or still missing.
   the counts were 39/100 and 61/100. Both receivers had known timing and
   carrier offset. [Matched-iteration experiment](ldpc/README.md#matched-iteration-checkpoint)
 
+- **HF bandwidth.** At 500 b/s the complete F4 burst reached 600.6 Hz on the
+  mean-referenced −26 dB estimate. Scaling the entire burst to 250 b/s gave
+  302.7 Hz and about 120 s airtime. [Measurement and candidate](bandwidth/README.md)
+  · [US regulatory questions and publication plan](REGULATORY.md)
+
 ## Reproduction
 
 Each linked note has local commands and seed/config details. The Python files

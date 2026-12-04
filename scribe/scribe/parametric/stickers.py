@@ -5,7 +5,6 @@ from .resources import registry
 data = registry("stickers-v1")
 BASE_ID, TONE_BASE, TINT_OFFSET, ID_END = 1024, 1280, 512, 2047
 ROLES = data["palette_roles"]
-RID = {r:i for i,r in enumerate(ROLES)}
 STICKERS = []
 for row in data["entries"]:
     cps = [int(cp,16) for cp in row["unicode"].split()]

@@ -55,6 +55,15 @@ class Slot:
 
 
 @dataclass(frozen=True)
+class IdentitySlot:
+    token: int
+    sequence: int
+    lane: int
+    start: int
+    end: int
+
+
+@dataclass(frozen=True)
 class Beacon:
     """A validated control-plane event; see the isolated M3 wire experiment."""
     net: int
@@ -66,6 +75,7 @@ class Beacon:
     admissions: tuple = ()
     delegate: str | None = None
     acknowledgements: tuple = ()
+    responses: tuple = ()
 
     def validate(self):
         allowed = lanes(self.mask)
@@ -74,13 +84,21 @@ class Beacon:
             raise ValueError("outside tested compact profile")
         if not 0 <= self.cycle < 65536:
             raise ValueError("cycle rollover is outside this replay profile")
-        if len(self.slots) > 6 or len(self.admissions) > 2 or len(self.acknowledgements) > 2:
+        if (len(self.slots)+len(self.responses)>6 or len(self.admissions)+len(self.responses)>2
+                or len(self.acknowledgements)>2):
             raise ValueError("oversize fixture schedule")
-        for i, a in enumerate(self.slots):
+        records = self.slots+self.responses
+        identities = ([(call_token(s.call),None) for s in self.slots]
+                      +[(r.token,r.sequence) for r in self.responses])
+        for i, a in enumerate(records):
             if a.lane not in allowed[1:] or not broad_end <= a.start < a.end <= ECHO_START:
                 raise ValueError("grant outside data lane or window")
-            for b in self.slots[:i]:
-                if (a.call == b.call or a.lane == b.lane) and max(a.start, b.start) < min(a.end, b.end):
+            if isinstance(a,IdentitySlot) and not (0<=a.token<2**32 and 0<=a.sequence<=255):
+                raise ValueError("invalid pending join token")
+            for j, b in enumerate(records[:i]):
+                if identities[i]==identities[j] and isinstance(a,IdentitySlot):
+                    raise ValueError("duplicate pending response")
+                if (identities[i][0] == identities[j][0] or a.lane == b.lane) and max(a.start, b.start) < min(a.end, b.end):
                     raise ValueError("overlapping uplink grants")
 
 
@@ -161,12 +179,12 @@ class Station:
             c = self.pending
             if (c is None or (beacon.source, beacon.generation) != (c.source, c.generation)
                     or beacon.cycle <= c.cycle
-                    or (beacon.cycle <= c.cycle+1 and (beacon.slots or beacon.admissions))):
+                    or (beacon.cycle <= c.cycle+1 and (beacon.slots or beacon.admissions or beacon.responses))):
                 return False
             self.source, self.generation = c.source, c.generation
             self.claim_cycle = c.cycle
             self.bound = False
-        if beacon.cycle <= self.claim_cycle+1 and (beacon.slots or beacon.admissions):
+        if beacon.cycle <= self.claim_cycle+1 and (beacon.slots or beacon.admissions or beacon.responses):
             return False
         self.pending = None
         self.direct, self.last = beacon, beacon.cycle
@@ -179,6 +197,13 @@ class Station:
                 or self.conflict_cycle == self.cycle):
             return ()
         return tuple(s for s in self.direct.slots if s.call == self.call)
+
+    def identity_grant(self, sequence):
+        if (self.bound or self.direct is None or self.conflict_cycle==self.cycle
+                or self.cycle<=self.claim_cycle+1):
+            return None
+        return next((r for r in self.direct.responses
+                     if (r.token,r.sequence)==(call_token(self.call),sequence)),None)
 
     def blocks(self, lane):
         return self.map_cycle >= 0 and self.cycle < self.map_cycle+3 and bool(self.mask & (1 << lane))

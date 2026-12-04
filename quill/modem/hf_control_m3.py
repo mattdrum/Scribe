@@ -2,7 +2,7 @@
 import struct
 from zlib import crc32
 
-from .net_m3 import Beacon, Claim, Slot, call_token
+from .net_m3 import Beacon, Claim, IdentitySlot, Slot, call_token
 
 PROFILE = 0xE1 # local experiment only; never treat it as a registered profile
 PREFIX = struct.Struct("!BBBBHIHIHHHBIBBB")
@@ -54,21 +54,25 @@ def prefix(kind, net, generation, cycle, source, *, backups=0, admissions=0, gra
 def encode_beacon(b, stations, backups, sequences):
     b.validate()
     ids,_ = directory(stations)
-    has_admissions = bool(b.admissions or b.slots)
+    has_admissions = bool(b.admissions or b.slots or b.responses)
     flags = int(b.cycle%3==0) + 2*int(has_admissions)
     names = b.admissions
     if len(backups) != 2 or len(set(backups)) != 2:
         raise ValueError("experimental HF fixture requires two ranked backups")
     raw = prefix(0,b.net,b.generation,b.cycle,b.source,backups=len(backups),
-                 admissions=len(names),grants=len(b.slots),flags=flags)
+                 admissions=len(names)+len(b.responses),grants=len(b.slots)+len(b.responses),flags=flags)
     raw += TRAFFIC.pack(len(b.acknowledgements),1,b.cycle) + MAP.pack(b.mask,ids[b.delegate] if b.delegate else 0)
     raw += b"".join(struct.pack("!I",call_token(call)) for call in backups)
     raw += b"".join(ACK.pack(call_token(call),sequences[call],1) for call in names)
-    for a in b.slots:
+    raw += b"".join(ACK.pack(r.token,r.sequence,0) for r in b.responses)
+    for a in b.slots+b.responses:
         if a.lane>7 or a.start%100 or a.end%100:
             raise ValueError("grant cannot fit existing lane/tenth-second fields")
-        index = names.index(a.call) if a.call in names else 255
-        raw += GRANT.pack(ids[a.call],index,a.lane,a.start//100,(a.end-a.start)//100)
+        if isinstance(a,IdentitySlot):
+            short, index = 0, len(names)+b.responses.index(a)
+        else:
+            short, index = ids[a.call], names.index(a.call) if a.call in names else 255
+        raw += GRANT.pack(short,index,a.lane,a.start//100,(a.end-a.start)//100)
     raw += b"".join(transport_ack(p) for p in b.acknowledgements)
     if len(raw)+4 > MAX_CONTROL:
         raise ValueError("HF control cap exceeded")
@@ -104,30 +108,45 @@ def decode_beacon(packet, stations, *, expected_backups, sessions, expected_net,
         raise ValueError("HF backup roster mismatch")
     offset += 4*nb
     admitted = []
+    ack_records = []
     for i in range(na):
         token,seq,status = ACK.unpack_from(raw,offset+i*ACK.size)
-        if status!=1 or token not in by_token:
+        if status not in (0,1) or (status==1 and token not in by_token):
             raise ValueError("unresolved HF admission")
-        call = by_token[token]
-        # A shared beacon can admit other nodes without promoting our receiver.
-        if call in sessions and sessions[call]!=seq:
-            raise ValueError("HF admission sequence does not match local request")
-        if call in admitted:
-            raise ValueError("duplicate HF admission")
-        admitted.append(call)
+        ack_records.append((token,seq,status))
+        if status==1:
+            call = by_token[token]
+            if call in sessions and sessions[call]!=seq:
+                raise ValueError("HF admission sequence does not match local request")
+            if call in admitted:
+                raise ValueError("duplicate HF admission")
+            admitted.append(call)
     offset += ACK.size*na
-    slots = []
+    slots, responses, used = [], [], set()
     for i in range(ng):
-        short, index, lane, start,duration = GRANT.unpack_from(raw,offset+i*GRANT.size)
-        if (short not in stations or lane>7 or
-                (index!=255 and (index>=na or admitted[index]!=stations[short]))):
-            raise ValueError("unresolved HF grant")
-        slots.append(Slot(stations[short],lane,100*start,100*(start+duration)))
+        short,index,lane,start,duration = GRANT.unpack_from(raw,offset+i*GRANT.size)
+        record = ack_records[index] if index<na else None
+        interval=(lane,100*start,100*(start+duration))
+        if lane>7:
+            raise ValueError("invalid HF grant lane")
+        if short==0:
+            if record is None or record[2]!=0 or index in used:
+                raise ValueError("unresolved HF full-ID response grant")
+            used.add(index)
+            responses.append(IdentitySlot(*record[:2],*interval))
+        else:
+            if (short not in stations or
+                    (index!=255 and (record is None or record[2]!=1 or
+                                     by_token[record[0]]!=stations[short]))):
+                raise ValueError("unresolved HF data grant")
+            slots.append(Slot(stations[short],*interval))
+    if any(i not in used for i,(_,_,status) in enumerate(ack_records) if status==0):
+        raise ValueError("pending acknowledgement has no matching response slot")
     offset += GRANT.size*ng
     acks = tuple(transport_ack(raw[offset+i*TRANSPORT_ACK_SIZE:offset+(i+1)*TRANSPORT_ACK_SIZE])
                  for i in range(count))
     b = Beacon(net,gen,cycle,by_token[src],mask,tuple(slots),tuple(admitted),
-               stations.get(delegate_id),acks)
+               stations.get(delegate_id),acks,tuple(responses))
     b.validate()
     return b
 

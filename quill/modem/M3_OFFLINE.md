@@ -12,9 +12,9 @@ From the repository root with `quill/requirements.txt` installed:
 export OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
 out=$(mktemp -d)
 python -m quill.modem.net_m3 --vhf-wave "$out/data.wav"
+python -m quill.modem.admission_m3
 python -m quill.modem.net_transfer_m3 --backup-misses-first
-python -m unittest -v quill.modem.test_m3 quill.modem.test_net_transfer_m3
-python -m unittest -q quill.modem.test_m1 quill.modem.test_m2 quill.modem.test_m3 quill.modem.test_net_transfer_m3
+python -m unittest -v quill.modem.test_m3 quill.modem.test_net_transfer_m3 quill.modem.test_admission_m3
 ```
 
 The command emits machine-readable results and optionally writes a new 12 kHz
@@ -72,6 +72,26 @@ records. The 128 B cap rejects a combination that would require deferral
 instead of letting it spill into DATA time. This codec cannot encode
 lane 8 in the inherited three-bit grant lane field. Use lanes 1/7 or 1/4/7
 for these experiments.
+
+### Dynamic admission
+
+The separate `admission_m3` replay no longer preassigns an identity reply
+slot. A heard 8 B hand raise enters a bounded pending queue. On the next
+beacon the controller advertises ACK status 0 and a grant with short ID 0,
+linked to that exact token and sequence; the grant authorizes only the
+full-call/nonce response. It is valid for that cycle and should not be
+confused with a normal DATA grant. Unknown callers do not need a directory
+entry to see the pending response grant. The controller installs the verified
+call's short ID for this fixture only after decoding the scheduled response.
+A later status 1 and normal grant authorize the M2 DATA burst.
+
+The cold fixture decoded the join in cycle 0, received the identity on lane 7
+in cycle 1 (22,500–30,608 ms within the 22–42 s grant), and recovered 96 exact
+application bytes on lane 7 in cycle 2. Tests also covered a missed beacon,
+an out-of-window response, a hash/sequence mismatch, collision handling at
+binding, a fully established net, and non-renewing duplicate requests. This
+is a scheduled offline exchange, not authentication: a CRC or routing hash
+does not prove station identity.
 
 ## Granted HF DATA
 
@@ -132,11 +152,12 @@ other slot decodes. One 18 s cycle includes a 500 ms final guard.
 ## Not complete
 
 This checkpoint is not an interoperable M3 release. The HF control bytes
-are an explicit experiment; the actual profile ID and new designation and
-identity fields need protocol review. The identity response slot is assigned
-by the fixture, not dynamically announced. Multi-grant selective repeat
-is implemented for the stated offline election fixture, but persistent
-session bindings and delivery ledgers are not. This models one connected election rather than convergence across arbitrary
+are an explicit experiment; the actual profile ID, designation, and new
+identity fields need protocol review. Admission schedules and protects the
+identity response on the wire; the test fixture still provisions the
+receivers' short-ID directory after bind. Multi-grant selective repeat is
+implemented for the stated offline election fixture, but persistent session
+bindings and delivery ledgers are not. This models one connected election rather than convergence across arbitrary
 partitions; gives no live transmit permission; and does not implement
 persistent generation state, explicit handoff, or cycle/generation rollover. The VHF candidate is not yet validated
 through FM rig audio filters, squelch, sample-rate offsets, or measured

@@ -39,13 +39,13 @@ def burst(seed, frame, snr):
     return y, start, carrier, word, body
 
 
-def payload(samples, start, carrier, delay):
+def payload(samples, start, carrier, delay, *, basis=None):
     mode, _ = receiver()
     last = start + PRE_LEN + 1 + (mode.nhdr + mode.lay[0] - 1)*GM.sps
     if last >= len(samples):
         return None
     llr = decode_llr(samples, mode, start, carrier, NOISE_PREFIX, PRE_LEN,
-                     Preset(delay*1000/FS, 1), basis_for(delay))
+                     Preset(delay*1000/FS, 1), basis_for(delay) if basis is None else basis)
     bits, _, ok = decode(mode.code.H, np.clip(llr, -30, 30), 60)
     block = np.packbits(bits[:K]).tobytes()
     if ok and checksum(block[:-4]) == block[-4:]:

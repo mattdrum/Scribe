@@ -57,3 +57,24 @@ and the drift README now cites NumPy 2.3.5, matching the pin.
    are sent) before any HF transmission.
 5. Measure the −26 dB bandwidth over a full keyed burst.
 6. Plan for four lanes on HF, and one lane for first trials.
+
+## Open issue — acquisition and tracking on three-path HF
+
+On the same 24 seed-1853 bursts per SNR (paths at 0, 3 and 7 ms, middle
+path −3 dB), the protected header and carrier estimator were frozen. Only
+the bulk equalizer received the extra delay information. It fitted all
+complex path gains from the original eight-symbol pilot runs. No injected
+gains, path powers or oscillator frequency were supplied.
+
+| SNR in 2,500 Hz | Exact headers | Original complete | True relative delays, acquired start | True relative delays and true first arrival |
+|---|---:|---:|---:|---:|
+| −8 dB | 23/24 | 0/24 | 12/24 | 17/24 |
+| +12 dB | 24/24 | 0/24 | 18/24 | 24/24 |
+
+All 48 original header and delivery outcomes match the prior multipath CSV.
+Known spacings recover part of the loss. Knowing the absolute first arrival
+as well recovers every +12 dB burst, but six accepted −8 dB headers still
+have a failed body. Blind three-path recovery and the weak-SNR limit remain
+open. No equalizer redesign was attempted. From `quill/research/channel`,
+run `OPENBLAS_NUM_THREADS=1 python three_path_diagnostic.py` in the pinned
+research environment. [Paired results](channel/three_path_diagnostic.csv)

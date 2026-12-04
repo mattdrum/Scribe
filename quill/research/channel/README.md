@@ -345,3 +345,6 @@ python plot_multipath.py multipath.csv ../plots/multipath.png
 Frame indices run from 0 to 23. The waveform and outer paths use
 [1853, 14, frame], the header word uses [1853, 8121, frame], and the
 third path uses [1853, 3, frame].
+
+The 250-baud grant-sized fragment and noncoherent high-latitude fallback have
+now been exercised on both 10 Hz and 30 Hz profiles. [Fallback results](FLUTTER.md)

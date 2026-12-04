@@ -1,0 +1,48 @@
+"""Decode one isolated 250-baud heartbeat in a buffered offline search."""
+import csv
+import numpy as np
+from scipy.signal import resample_poly
+
+from flutter import FS, PRE_LEN, decode, encode, modem, normal_burst, pre
+from joint_frame import read_header
+from framing import rx
+from no_net import HEART, Heartbeat
+from transport import CRC
+from watterson import PRESETS, transmit
+
+
+def receive(samples):
+    y = resample_poly(samples, 1, 2, window=("kaiser", 9))
+    start, carrier, wire, _ = read_header(y, pre(True), True)
+    if wire != HEART.size + CRC.size:
+        return None
+    m = modem(wire)
+    if start+PRE_LEN+(m.nhdr+m.lay[0])*m.gm.sps > len(y):
+        return None
+    soft, _ = rx.rx_gmsk(y, m.gm, m.lay, start, carrier, 600, PRE_LEN, m.nhdr, track=False)
+    llr = np.empty_like(soft)
+    llr[m.perm] = soft
+    bits, _, ok = decode(m.code.H, np.clip(llr, -30, 30), 60)
+    if ok:
+        try:
+            return Heartbeat.unpack(np.packbits(bits[:m.code.k]).tobytes())
+        except ValueError:
+            pass
+    return None
+
+
+if __name__ == "__main__":
+    with open("heartbeat_rx.csv", "w", newline="") as out:
+        w = csv.writer(out, lineterminator="\n")
+        w.writerow(("seed", "frame", "channel", "snr_db", "accepted", "correct"))
+        for i in range(24):
+            hb = Heartbeat(f"N{i}SIM", "FN31", i, True, report=(123, -7))
+            packet = hb.pack()
+            wave = normal_burst(encode(packet, len(packet)), len(packet))
+            for name in ("noise", "awgn", "mid_disturbed"):
+                rng = np.random.default_rng([7302, i])
+                y, _, _, _ = transmit(wave if name != "noise" else np.zeros_like(wave),
+                                      FS, -8, PRESETS.get(name), rng, f0=rng.uniform(-10, 10),
+                                      lead=rng.uniform(.8, 1.2))
+                got = receive(y)
+                w.writerow((7302, i, name, "" if name=="noise" else -8, int(got is not None), int(got==hb)))

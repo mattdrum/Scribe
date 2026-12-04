@@ -63,7 +63,7 @@ class Authority:
         return False, False
 
 
-def run(seed, case):
+def run(seed, case, hf_fragment=None):
     band, join, cap, backups, misses, absent, join_ms = case
     hf = band == "HF"
     profile = HF4 if hf else VHF
@@ -112,9 +112,9 @@ def run(seed, case):
                 senders[i].apply_ack(packet)
         return sum(map(len, records))
 
-    def grants():
+    def grants(row_count):
         rows = []
-        for _ in range(2 if hf else 1):
+        for _ in range(row_count):
             row = []
             for _ in range(min(len(rotation), 3 if hf else 1)):
                 i = rotation.popleft()
@@ -148,7 +148,9 @@ def run(seed, case):
         if hf:
             admissions = list(join_queue)[:2]
             admit(admissions, listeners, start+14000)
-            rows = grants()
+            slot = {None: 20000, "normal": 21000, "flutter": 56000}[hf_fragment]
+            available = period-14000-1000-(20000 if wide else 0)
+            rows = grants(min(2, available//slot))
             beacon_bytes += 6*len(admissions) + 8*sum(map(len, rows))
             left = start+14000
             if wide:
@@ -157,7 +159,7 @@ def run(seed, case):
                 left += 20000
             got = access("narrow", left, start+period-1000, (0,), set(range(N)), clients, joins)
             join_queue.update((i, None) for i in sorted(got))
-            data_start, slot = left, 20000
+            data_start = left
             grant_listeners = listeners
             control_budget = 14000
         else:
@@ -177,7 +179,7 @@ def run(seed, case):
             admissions = list(join_queue)[:2]
             data_start = left+3000*slots+2000
             admit(admissions, schedule_rx, data_start)
-            rows = grants()
+            rows = grants(1)
             schedule = base + 6*len(admissions) + 8*sum(map(len, rows))
             assert profile.air(schedule, profile.control_Bps) + 300 <= 2000
             counters["control_bytes"] += schedule
@@ -195,6 +197,8 @@ def run(seed, case):
                     continue
                 packet = sender.frames[index]
                 keyed_ms = (2200 if hf else 1400) + 1000*len(packet)/profile.data_Bps
+                if hf_fragment:
+                    keyed_ms = 1000 + {"normal": 19640, "flutter": 54624}[hf_fragment]
                 assert keyed_ms <= slot
                 sender.tries[index] += 1
                 attempt = sender.tries[index]
@@ -225,15 +229,26 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--seed", type=int, default=4100)
     p.add_argument("--runs", type=int, default=24)
-    p.add_argument("--output", type=Path, default=Path("results/traffic.csv"))
+    p.add_argument("--mode", choices=("net", "hf250", "no-net"), default="net")
+    p.add_argument("--output", type=Path)
     a = p.parse_args()
     if a.runs < 1:
         p.error("runs must be positive")
+    if a.output is None:
+        a.output = Path("results") / {"net": "traffic.csv", "hf250": "hf250.csv", "no-net": "discovery.csv"}[a.mode]
+    if a.mode == "no-net":
+        from discovery import sweep
+        sweep(a.seed, a.runs, a.output)
+        raise SystemExit(0)
     with a.output.open("w", newline="") as stream:
         writer = None
-        for case in CASES:
+        configs = [(case, None) for case in CASES] if a.mode == "net" else [
+            (CASES[1], profile) for profile in ("normal", "flutter")]
+        for case, profile in configs:
             for seed in range(a.seed, a.seed+a.runs):
-                row = run(seed, case)
+                row = run(seed, case, profile)
+                if profile:
+                    row["hf_fragment"] = profile
                 if writer is None:
                     writer = csv.DictWriter(stream, fieldnames=list(row), lineterminator="\n")
                     writer.writeheader()

@@ -6,6 +6,12 @@ Source: `mattdrum/Scribe`, branch `quill-realism` at
 bench calculations, not measurements made over the air. Individual modules
 say which components are modeled, idealized or still missing.
 
+## Operating profiles
+
+- [No net](../NO_NET.md) — discovery, directed QSOs, optional message forwarding and net formation.
+- [Scheduled net](NET_DESIGN.md) — admissions, turns and controller takeover.
+- [250-baud fragment and high-latitude fallback](channel/FLUTTER.md) — grant-sized bursts and channel results.
+
 ## Read in this order
 
 1. [Net design](NET_DESIGN.md): timing profiles, on-wire sizes, admission,

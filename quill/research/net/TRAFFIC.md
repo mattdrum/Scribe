@@ -130,3 +130,7 @@ MPLBACKEND=Agg python plot_traffic.py results/traffic.csv ../channel/three_path_
 Seeds 4100–4123 are reused across all eight scenarios. Each scenario has 24 HF
 cycles or 144 VHF cycles. The original admission-only sweep remains available
 in [the net study](README.md).
+
+The next checkpoint substitutes actual 250-baud DATA burst times into the HF
+schedule. It also exercises independent no-net heartbeat traffic at 12–48
+stations. [HF slot cost](../channel/FLUTTER.md) · [No-net protocol and results](../../NO_NET.md)

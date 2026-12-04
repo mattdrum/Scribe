@@ -3,8 +3,9 @@
 A caller supplies an opaque byte string and an optional one-byte type hint.
 On successful reassembly the receiver delivers the identical bytes once for
 that transfer, with the hint as metadata. The receiver needs no SCRIBE parser.
-This proposal covers a transfer to one receiving controller. Peer delivery
-and broadcast acknowledgements are separate services.
+In a net the ACK endpoint is the receiving controller. In a directed
+no-net QSO the addressed station serves as the ACK endpoint. Discovery
+heartbeats request no broadcast ACK. [No-net use](NO_NET.md)
 
 ## Data frame
 
@@ -71,3 +72,24 @@ the empty DATA frame in this profile. Short scheduled bursts in the net
 model assume a future variable-length PHY. The current fixed F4 codeword
 takes about 60 s. [Reference codec](research/net/transport.py) ·
 [Traffic experiment](research/net/TRAFFIC.md)
+
+
+## Selected 250-baud HF grant
+
+One normal burst carries one DATA fragment. Keep the 18 B header and 4 B
+frame CRC above. A maximum 112 B application chunk makes 134 B on the wire.
+Pad a short final packet with zeros **after** its frame CRC to a 134 B PHY
+information block. Infer the unpadded size from the checked fragment metadata,
+reject nonzero padding, and verify the frame and object CRCs before delivery.
+No additional bulk CRC is charged. A 1,000 B object uses nine separate bursts,
+198 B of DATA overhead and 8 B of final PHY padding before FEC. Retransmit
+only the selected fragment. ACKs and channel access occupy separate turns.
+
+The short IRA uses K=1,072 bits, N=3,350 bits, rate 0.32. Interleave, then
+place 56 coded bits per 64 symbols in 60 pilot runs/blocks, padding the last
+data block. Preamble, protected header and postamble occupy 4.280 s. The body
+occupies 15.360 s at 250 baud. **19.640 s keyed plus an assumed 1 s total
+radio transition allowance fits a 21 s grant.** The flutter fallback uses the
+same 134 B block in 54.624 s keyed and a 56 s grant. Both fit the 60 s ceiling
+without widening. The original 1,008 B codeword remains a historical bandwidth
+comparison. [Sample-level tests, spectra and traffic cost](research/channel/FLUTTER.md)

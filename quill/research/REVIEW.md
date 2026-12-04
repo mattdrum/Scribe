@@ -78,3 +78,13 @@ have a failed body. Blind three-path recovery and the weak-SNR limit remain
 open. No equalizer redesign was attempted. From `quill/research/channel`,
 run `OPENBLAS_NUM_THREADS=1 python three_path_diagnostic.py` in the pinned
 research environment. [Paired results](channel/three_path_diagnostic.csv)
+
+## High-latitude fallback checkpoint
+
+For the 250-baud HF fragment format, a noncoherent 54.624 s burst recovered
+24/24 frames on the 3 ms / 10 Hz channel and 16/24 on the 7 ms / 30 Hz
+channel at −8 dB; both gave 24/24 at 0 dB. The normal pilot receiver with
+supplied synchronization scored 0/24 in all four cells. Keep the fallback
+as a grant-selected research profile. Residual 30 Hz losses, acquiring control
+in flutter and real-radio performance remain open. The previous three-path
+diagnostic was replayed unchanged. [Paired evidence](channel/FLUTTER.md)

@@ -20,7 +20,7 @@ pub struct Field<'a> {
     pub value: Value<'a>,
 }
 
-fn uint(r: &mut R) -> Result<u64, ReadError> {
+pub(crate) fn uint(r: &mut R) -> Result<u64, ReadError> {
     let start = r.p;
     let n = r.u()?;
     if r.p - start == 10 && r.b[r.p - 1] > 1 {
@@ -29,7 +29,7 @@ fn uint(r: &mut R) -> Result<u64, ReadError> {
     Ok(n)
 }
 
-fn blob<'a>(r: &mut R<'a>) -> Result<&'a [u8], ReadError> {
+pub(crate) fn blob<'a>(r: &mut R<'a>) -> Result<&'a [u8], ReadError> {
     let size =
         usize::try_from(uint(r)?).map_err(|_| ReadError("field length out of range".into()))?;
     r.raw(size)

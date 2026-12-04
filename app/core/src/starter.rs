@@ -377,7 +377,7 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
     }
     let mut slots = HashMap::new();
     if flags & 8 != 0 {
-        let expanded = crate::compact_slots::unpack(&mut r)?;
+        let expanded = crate::short_slots::decode_list(&mut r)?;
         for field in keyed_slots::decode(&mut R::new(&expanded))? {
             let Some(slot) = registry_slots().iter().find(|s| s["id"].as_u64() == Some(field.slot_id)) else {
                 continue;
@@ -725,6 +725,12 @@ fn encode_ref(spec: &Value, template: u64, theme: Option<u64>) -> Result<Vec<u8>
             w.push(*b);
         }
     }
+    let block = keyed_slot_block(spec)?;
+    w.extend_from_slice(&crate::short_slots::smallest(&block).map_err(|e| e.to_string())?);
+    Ok(w)
+}
+
+fn keyed_slot_block(spec: &Value) -> Result<Vec<u8>, String> {
     let slots = spec.get("slots").and_then(|v| v.as_object()).cloned().unwrap_or_default();
     let items: Vec<_> = registry_slots().iter().filter_map(|def| {
         let name = def["name"].as_str()?;
@@ -735,8 +741,7 @@ fn encode_ref(spec: &Value, template: u64, theme: Option<u64>) -> Result<Vec<u8>
     for (slot, value) in items {
         write_keyed_slot(&mut block, slot, value).map_err(|e| format!("{}: {e}", slot["name"]))?;
     }
-    w.extend_from_slice(&crate::compact_slots::pack(&block.b).map_err(|e| e.to_string())?);
-    Ok(w)
+    Ok(block.b)
 }
 
 fn write_keyed_slot(w: &mut W, slot: &Value, value: &Value) -> Result<(), String> {
@@ -1007,7 +1012,7 @@ mod receiver_tests {
         for case in cases.as_array().unwrap() {
             let ordinary = decode_hex(case["ordinary"].as_str().unwrap()).unwrap();
             let compact = decode_hex(case["compact"].as_str().unwrap()).unwrap();
-            assert_eq!(crate::compact_slots::pack(&ordinary).unwrap(), compact);
+            assert_eq!(crate::compact_slots::group_candidate(&keyed_slots::decode(&mut R::new(&ordinary)).unwrap()).unwrap(), compact);
             assert_eq!(crate::compact_slots::unpack(&mut R::new(&compact)).unwrap(), ordinary);
         }
     }
@@ -1026,15 +1031,38 @@ mod receiver_tests {
 
     #[test]
     fn keyed_alias_shipped() {
+        check_writer_parity(&["tools/inventory_tplref.py", "--require-keyed", "--parity-cases"]);
+    }
+
+    #[test]
+    fn alpha_budget_writer_parity() {
+        check_writer_parity(&["tools/check_slot_budgets.py", "--parity-cases"]);
+    }
+
+    fn check_writer_parity(args: &[&str]) {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let python = std::env::var("SCRIBE_PYTHON").unwrap_or_else(|_| "python3".into());
         let run = std::process::Command::new(python)
             .current_dir(root)
-            .args(["tools/inventory_tplref.py", "--require-keyed", "--parity-cases"])
+            .args(args)
             .output().expect("run the Python reference");
         assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
         let cases: Vec<Value> = serde_json::from_slice(&run.stdout).unwrap();
         for case in cases {
+            if let Some(raw) = case["keyed_hex"].as_str() {
+                assert_eq!(hex(&keyed_slot_block(&case).unwrap()), raw, "{}", case["name"]);
+            }
+            if let Some(forms) = case["candidates"].as_object() {
+                let ordinary = keyed_slot_block(&case).unwrap();
+                let fields = keyed_slots::decode(&mut R::new(&ordinary)).unwrap();
+                let short = crate::short_slots::short_tags(&fields).unwrap();
+                assert_eq!(short.as_deref().map(hex).as_deref(), forms.get("short").and_then(Value::as_str));
+                for (form, value) in forms {
+                    let bytes = decode_hex(value.as_str().unwrap()).unwrap();
+                    assert_eq!(crate::short_slots::decode_list(&mut R::new(&bytes)).unwrap(),
+                               ordinary, "{} {form}", case["name"]);
+                }
+            }
             let tid = case["template"].as_u64().unwrap();
             let bytes = encode_ref(&case, tid, case["theme"].as_u64()).unwrap();
             assert_eq!(hex(&bytes), case["hex"].as_str().unwrap(), "{}", case["name"]);

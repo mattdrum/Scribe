@@ -9,6 +9,7 @@ pub mod geom;
 pub mod hershey;
 pub mod keyed_slots;
 mod compact_slots;
+mod short_slots;
 pub mod maps;
 mod map_context;
 pub mod nebase;

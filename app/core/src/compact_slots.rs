@@ -3,7 +3,7 @@ use crate::encode::W;
 use crate::keyed_slots::{self as wire, Field, Value};
 use crate::read::{ReadError, R};
 
-fn class(id: u64) -> Option<u8> {
+pub(crate) fn class(id: u64) -> Option<u8> {
     match id {
         2 | 3 | 12 | 14..=18 | 21..=30 | 32..=34 | 36 | 41 | 45..=47 => Some(2),
         20 => Some(1),
@@ -59,12 +59,7 @@ fn group(out: &mut W, run: &[Field]) -> Result<u64, ReadError> {
     }
 }
 
-pub(crate) fn pack(ordinary: &[u8]) -> Result<Vec<u8>, ReadError> {
-    let mut r = R::new(ordinary);
-    let fields = wire::decode(&mut r)?;
-    if r.more() {
-        return Err(ReadError("trailing keyed data".into()));
-    }
+pub(crate) fn group_candidate(fields: &[Field]) -> Result<Vec<u8>, ReadError> {
     let mut body = W::new();
     let (mut start, mut count) = (0, 0);
     for (i, f) in fields.iter().enumerate() {
@@ -82,11 +77,7 @@ pub(crate) fn pack(ordinary: &[u8]) -> Result<Vec<u8>, ReadError> {
     let mut result = W::new();
     result.u(count);
     result.raw(&body.b);
-    Ok(if result.b.len() < ordinary.len() {
-        result.b
-    } else {
-        ordinary.to_vec()
-    })
+    Ok(result.b)
 }
 
 pub(crate) fn unpack(r: &mut R) -> Result<Vec<u8>, ReadError> {

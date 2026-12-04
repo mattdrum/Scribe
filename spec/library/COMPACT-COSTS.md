@@ -39,4 +39,11 @@ The values below are byte counts. “Slots” includes the complete TPLREF paylo
 
 The growth breakdown holds the fictional inputs constant while comparing the two codecs. The fixture column then accounts for the difference from the published alpha content. All three cards use ordinary enums, single-byte string lengths, and equal-size reference headers. Most of the increase comes from spelling text as raw UTF-8 where alpha used STX1. Restoring short text coding inside the group recovers those bytes. The presence mask removes repeated keys without dropping fields.
 
-The fixed budgets in `alpha-slot-budgets.json` apply individually to all shipped cards. The separate CI step also compares ordinary authoring inputs against an alpha cost calculation for the exact same values. Sparse cards remain a blocker. For example, a card with just slot 48 at midnight uses 5 B in alpha and 6 B under the shortest current keyed choice. A single message containing “Riverbend radio club” uses 17 B in alpha and 22 B with this prototype.
+The budget gate checks 26 shipped references, 3 reference vectors, 48 single-slot inputs for each of 26 aliases, and 4 additional inputs. The grouped prototype exceeded alpha on 654 of these 1,281 cases. Per-card selection passes all 1,281 against the same ceilings. All 26 shipped cards select the group and retain the sizes above.
+
+| Sparse input (complete payload bytes) | Alpha | Plain keyed | Group candidate | Short tags | Emitted |
+|---|---:|---:|---:|---:|---:|
+| `pass_utc = 0000` | 5 | 6 | 6 | 5 | 5 |
+| `message = Riverbend radio club` | 17 | 25 | 22 | 17 | 17 |
+
+For the midnight card, the short tag saves the second key byte for slot 48. For the message, it preserves STX1 and removes group framing. Ties prefer plain keyed, then grouped, then short tags. Reproduce the sparse comparisons from `spec/library/short-tag-vectors.json` and the budget totals with `python tools/check_slot_budgets.py`.

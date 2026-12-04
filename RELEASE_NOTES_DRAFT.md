@@ -5,7 +5,7 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## What you get
 
-- New template-reference cards use keyed slots, byte-counted UTF-8 strings, and typed escapes for custom enum labels. Python, native Rust, and the browser can still receive historical alpha cards. The compact-mode prototype reduces slots-only size on each of the 26 starter references. Sparse cards are subject to the same alpha size ceiling before release.
+- Template-card writers measure plain keyed fields, compact groups and short tags and send the smallest encoding. All 26 starter references are smaller than alpha, and CI checks sparse cards against the same-input alpha size. Python, native Rust and the browser still read historical alpha cards.
 
 - The web editor can fill, theme, save, and reopen QSO cards from the deployed starter pack. Operators can place library symbols over the locked layout or open the artwork in the editor.
 - Interactive maps use online detail when available. The apps include Natural Earth and labeled U.S. state and county boundaries and cities for offline use. Operators can save the current USGS map area for additional offline detail.

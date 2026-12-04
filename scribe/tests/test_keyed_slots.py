@@ -98,3 +98,40 @@ def test_compact_groups_preserve_unknowns_and_old_reader_boundaries():
         assert compact_slots.unpack(packed) == fields
         assert slots.decode_slots(R(packed)) == (case["keyed_reader_slots"], case["keyed_reader_unknown"])
     subprocess.run([sys.executable, str(ROOT / "tools/build_compact_vectors.py"), "--check"], check=True)
+
+
+def test_short_tag_candidate_vectors():
+    from scribe import compact_slots as compact
+    for case in json.loads((ROOT / "spec/library/short-tag-vectors.json").read_text()):
+        fields = compact.read_fields(slots.encode_slots(case["slots"]))
+        expected = {name: bytes.fromhex(raw) for name, raw in case["candidates"].items()}
+        assert compact.candidates(fields) == expected
+        for candidate in expected.values():
+            assert compact.decode_list(candidate) == fields
+        payload = bytes.fromhex(case["payload_hex"])
+        assert payload[2:] == expected[case["selected"]]
+        assert tplref.encode(tplref.decode(payload)) == payload
+
+
+@pytest.mark.parametrize(("n", "prefix"), [(0, "00"), (64, "40"), (65, "c100"),
+                                            (112, "f000"), (113, "71"), (128, "8001")])
+def test_keyed_count_borders_short_selectors(n, prefix):
+    from scribe import compact_slots as compact
+    fields = [wire.Field(201, 0, i) for i in range(n)]
+    encoded = compact.smallest(fields)
+    assert encoded.startswith(bytes.fromhex(prefix))
+    assert compact.decode_list(encoded) == fields
+
+
+@pytest.mark.parametrize("data", ["4100", "4131", "4130", "41300000", "41170661"])
+def test_invalid_short_list(data):
+    from scribe import compact_slots as compact
+    with pytest.raises(ValueError):
+        compact.decode_list(bytes.fromhex(data))
+
+
+def test_card_budget_independent_of_document_text_setting(monkeypatch):
+    from scribe import format
+    ref = tplref.TplRef(5, slots={"message": "Riverbend radio club"})
+    monkeypatch.setattr(format, "TEXT_CODING", False)
+    assert tplref.encode(ref).hex() == "08054117195b0c7a32136447841e257ec0"

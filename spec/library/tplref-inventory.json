@@ -71,6 +71,17 @@
         "compact_sparse_keep_key",
         "compact_custom_enum"
       ]
+    },
+    "spec/library/short-tag-vectors.json": {
+      "short_tags": [
+        "pass_utc_only",
+        "single_message",
+        "plain_wins_tie",
+        "group_wins_tie",
+        "custom_mode",
+        "qso_custom_labels",
+        "extended_slot"
+      ]
     }
   },
   "derived": {

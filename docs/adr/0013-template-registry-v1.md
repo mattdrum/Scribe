@@ -99,7 +99,7 @@ Types are not sent on air for v1 slots: the registry says which type each slot h
 
 **Cost note.** Varint sizes are: below 128, 1 B; below 16,384, 2 B; below 2²¹, 3 B; below 2²⁸, 4 B. The costs in the table below are for the value only and leave out the key.
 
-For an individually keyed `str` or `call`, class 2 carries the UTF-8 **byte count** followed by the exact UTF-8 bytes. Receivers read the historical tagged length and optional STX1 coding when bit 3 is clear. New writers set bit 3. Section 4.4 proposes STX1 inside a separate compact group.
+For an individually keyed `str` or `call`, class 2 carries the UTF-8 **byte count** followed by the exact UTF-8 bytes. Receivers read the historical tagged length and optional STX1 coding when bit 3 is clear. New writers set bit 3. Compact groups (§4.4) and short tags (§4.5) use tagged text inside their respective layouts.
 
 A keyed enum with a standard value uses class 0 and exactly one unsigned index. For a custom value of `band`, `mode`, `enum`, `section` or `equip`, use class 3. Its `type_id` identifies the enum type (5, 6, 15, 26 or 32), the slot ID selects the table, and the length covers `u sem_ver = 0` followed by the raw UTF-8 label. The outer length delimits the label. This is an allowed alternative wire class for those types. Inside a length-delimited QSO row block the band and mode columns keep their positional indices. A custom column carries its other index and a byte-counted UTF-8 label.
 
@@ -320,7 +320,7 @@ TPLREF = b flags
          [hdr_ext]            bit7  u n, n × (u key, u len, bytes)     (§4.2)
          slots
 slots (bit3 = 0, alpha)  = u n, n × (b slot_id, value-by-known-type)    unchanged, not skippable
-slots (bit3 = 1, keyed)  = u n, n × (u key, value)
+slots (bit3 = 1, keyed)  = keyed_count n, n × (u key, value)   or short_list (§4.5)
      key = slot_id << 2 | wc
      wc 0: u value     wc 1: s value     wc 2: u len, len bytes
      wc 3: u type_id, u len, len bytes = u sem_ver + payload   (§14.6; sem_ver 0 = the v1 encoding)
@@ -336,7 +336,7 @@ slots (bit3 = 1, keyed)  = u n, n × (u key, value)
 **Receiver rules:**
 
 1. If bits 3–7 are all 0, decode exactly as the alpha does. This keeps every alpha vector, as ADR 0010 requires.
-2. If bit 3 is 1, every slot is skippable:
+2. If bit 3 is 1, first recognize a short-list selector (§4.5). Otherwise read the keyed count. Each ordinary field is skippable by class:
    - wc 0 and wc 1: read one varint.
    - wc 2: skip `len`.
    - wc 3: skip `len`.
@@ -392,15 +392,15 @@ Breaking the alpha encoders **must** rebuild everything we ship that carries a T
 
 **Regenerate.** Every inventoried artifact is rewritten in the keyed form (flag bit 3 set) from the v1 reference encoder, using fictional example data only. Cost tables are recomputed from the new bytes. The compiled library is rebuilt under §7–§8 (compose at render time).
 
-**Verify.** Rust and Python encoders produce identical bytes for every inventoried vector. A check fails the build if any inventoried file still uses the alpha slot encoding (bit 3 unset, or a 1-byte `b slot_id` value stream). Alias ids 1–26 still round-trip, but their *shipped* form is the keyed encoding (`keyed_alias_shipped`). Historical alpha decode is covered only by `alpha_alias_roundtrip`, which is a receiver test and is not a shipped sample.
+**Verify.** Rust and Python encoders produce identical bytes for every inventoried vector. A check fails the build if any inventoried file still uses the alpha slot encoding (bit 3 unset, or a slot list invalid for its bit-3 framing). Alias ids 1–26 still round-trip, but their *shipped* form is the keyed encoding (`keyed_alias_shipped`). Historical alpha decode is covered only by `alpha_alias_roundtrip`, which is a receiver test and is not a shipped sample.
 
 **Acceptance criterion.** v1 is not accepted until inventory, regenerate and verify have all passed, and the inventory is checked in next to the vectors.
 
-### 4.4 Compact slot group (PR #43 prototype)
+### 4.4 Compact slot group
 
 **Hard byte budget.** Every template card with an alpha representation MUST fit within the complete alpha TPLREF payload size for the same values. The shipped examples MUST also fit their individual published alpha sizes at `8baf77d`. Measure from the flags byte through the final slot. Include keys, counts, escapes and length prefixes. CI fails on any overrun, missing template or missing budget. A saving on another card cannot offset a regression.
 
-Under flag bit 3, the proposed group uses slot 0, class 2 (key `02`). Its outer byte length lets an ordinary keyed reader skip it and resume at the next field. Slot 1 (station call) stays individually keyed. A keyed-only reader sees the ordinary fields outside a group. A compact reader needs only the frozen core layout to decode a group, even if it lacks the template. Historical alpha receivers still use the original compatibility rules in §4.
+Under flag bit 3, the group uses slot 0, class 2 (key `02`). Its outer byte length lets an ordinary keyed reader skip it and resume at the next field. In grouped lists, slot 1 (station call) stays individually keyed. A keyed-only reader sees the ordinary fields outside a group. A compact reader needs only the frozen core layout to decode a group, even if it lacks the template. Historical alpha receivers still use the original compatibility rules in §4.
 
 The group body starts with an unsigned LEB128 presence mask. Bit `i−1` denotes stable core slot `i`, for IDs 2 through 48. At least one bit must be present. Bit 0 and all bits above 47 must be clear. Present values follow in increasing slot-ID order. Using frozen IDs keeps the meaning independent of template or library revisions. Several shipped examples carry additional fields beyond the template's declared list.
 
@@ -410,6 +410,25 @@ The group body starts with an unsigned LEB128 presence mask. Bit `i−1` denotes
 - Group only consecutive runs of eligible ascending fields. On an out-of-order or ineligible field, close the run and write that field individually. Select a group only if its complete keyed field is smaller than the run. Preserve the order of duplicates and prefer the ordinary encoding on a tie.
 
 The checked-in vectors exercise Unicode, STX1, an unknown typed field followed by a known field, a duplicate, a sparse scalar and a custom enum. **Acceptance requires the hard budget check to pass for sparse cards as well as all shipped examples.** See the measurements in `spec/library/COMPACT-COSTS.md`.
+
+### 4.5 Short tags and per-card selection
+
+With bit 3 set, inspect the **first octet of the slot list**, after all optional header fields. An octet from `41` through `70` (hex, inclusive) selects a short list. Subtract `40` hex to obtain its field count (1–48). Read exactly that many one-byte tags and their values. The tag equals the frozen slot ID (1–48). The frozen layout is sufficient to read each field without the template. Preserve order and last-value-wins semantics.
+
+| Short-tag type | Value after the tag |
+|---|---|
+| Unsigned or signed scalar | One unsigned or zigzag varint, respectively |
+| String, including station call | Core tagged string, with STX1 when its body is shorter than raw UTF-8 |
+| Band or mode | Unsigned index. Band 23 and mode 0 introduce a tagged string holding the custom label. These decode to the §3.1 typed escape for type 5 or 6, semantic version 0. |
+| QSO table (tag 34) | Row count followed by that many rows of tagged call, UTC, band, mode, sent report and received report. The scalar and enum columns use the rules above. The count and column types delimit the table. |
+
+All other initial octets begin a keyed count. In a TPLREF, plain and grouped writers encode counts 65–112 as two-octet ULEB128: first octet `n | 0x80`, second octet zero. All other counts use ordinary shortest ULEB128. For example, a short list of one field starts with `41`, while a keyed list of 65 starts with `c1 00`. Standalone keyed field-block vectors retain ordinary ULEB128 counts.
+
+Short tags are a closed set. Use the short candidate only when every field has a supported tag, class and semantic version. Future slot IDs, unknown typed values and class mismatches travel with ordinary keys, including alongside compact groups. Readers then skip those fields by class or length and resume at the next field. Keyed-only readers of this unreleased draft have no deployed compatibility requirement. Alpha decoders follow the rebuild rule in §4.3.
+
+For **each card**, writers MUST encode the plain keyed list, the canonical group candidate from §4.4 and the short list when eligible. Compare their complete byte lengths, including count framing, and emit the smallest. The header is identical for all candidates. On equal size prefer **plain keyed, then grouped, then short**. Plain fields expose each ID and class. A group keeps a length-delimited extension boundary. A short list requires the frozen tag table.
+
+For an alpha-representable card, each distinct slot fits one tag. Its short list uses one count byte and the same scalar, tagged-text and row widths available to alpha. The unchanged header costs the same. This gives the encoder an alpha-sized candidate even for a lone high-numbered slot. The per-template CI ceilings and same-input comparisons in §4.4 also apply to sparse cards. Candidate bytes and tie cases are in `spec/library/short-tag-vectors.json`.
 
 ---
 

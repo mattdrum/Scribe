@@ -63,6 +63,8 @@ def inventory():
     vectors[keyed] = {"keyed_slots": [v["name"] for v in json.loads((ROOT / keyed).read_text())]}
     compact = "spec/library/compact-vectors.json"
     vectors[compact] = {"compact": [v["name"] for v in json.loads((ROOT / compact).read_text())]}
+    short = "spec/library/short-tag-vectors.json"
+    vectors[short] = {"short_tags": [v["name"] for v in json.loads((ROOT / short).read_text())]}
     for path in DERIVED:
         if not (ROOT / path).is_file():
             raise FileNotFoundError(f"missing derived artifact: {path}")
@@ -100,7 +102,7 @@ def check_reference(raw):
             r.u()
             size = r.u()
             r.p += size
-    return compact_slots.unpack(r.raw(r.end - r.p))
+    return compact_slots.decode_list(r.raw(r.end - r.p))
 
 
 def migration_errors(contents, messages):
@@ -169,6 +171,10 @@ def migration_errors(contents, messages):
 def parity_cases(contents, messages):
     """Independent semantic inputs and the pinned bytes the Rust card writer must produce."""
     cases = []
+    def primitive(name, values, keyed_hex):
+        payload = tplref.encode(tplref.TplRef(5, slots=values))
+        return dict(name=name, template=5, slots=values, keyed_hex=keyed_hex, hex=payload.hex())
+
     for path, payloads in messages.items():
         name = Path(path).name.removesuffix(".ref.sbrd")
         row = templates.get(name)
@@ -181,17 +187,20 @@ def parity_cases(contents, messages):
         cases.append(dict(name=path, template=row["id"], slots=values, hex=expected.hex()))
     for path, groups in contents["vectors"].items():
         data = json.loads((ROOT / path).read_text())
+        if "short_tags" in groups:
+            cases.extend(dict(v, hex=v["payload_hex"]) for v in data)
+            continue
         if "compact" in groups:
             continue  # checked by both compact codec vector suites
         if "keyed_slots" in groups:
             for v in data:
                 if "slots" in v:
-                    cases.append(dict(name=v["name"], template=5, slots=v["slots"], hex="0805"+v["slots_hex"]))
+                    cases.append(primitive(v["name"], v["slots"], v["slots_hex"]))
             continue
         for v in data["tplref"]:
             cases.append(dict(v, hex=v["payload_hex"]))
         for v in data["slots"]:
-            cases.append(dict(name=v["slot"], template=5, slots={v["slot"]: v["value"]}, hex="0805"+v["encoded_hex"]))
+            cases.append(primitive(v["slot"], {v["slot"]: v["value"]}, v["encoded_hex"]))
     return cases
 
 

@@ -7,7 +7,7 @@ Wire format of the payload after the ``x`` chunk's ``u ext_id``::
     flags  = bit0 theme id present (else the template's default theme), bit1 palette overrides present,
              bit2 pack id present (else pack 1); bit3 keyed slot encoding
     overrides = u n, n * (b role, b r, b g, b b)           role 0..11 (themes.ROLES)
-    slots  = u n, n * (u key, value)                        ADR 0013 §4
+    slots  = counted keyed fields (including compact groups) or a short list, ADR 0013 §§4.4–4.5
 
 A receiver that has the pack expands it (``Pack.expand``) into the pack's compiled ``T`` chunk (with any palette
 overrides applied) and an ``F`` chunk whose strings are the template's field formats evaluated over the slots, then renders
@@ -67,7 +67,7 @@ def encode(ref: TplRef) -> bytes:
             for i in (1, 3, 5):
                 w.u8(int(col[i:i + 2], 16))
     fields = compact_slots.read_fields(SL.encode_slots(ref.slots))
-    w.b += compact_slots.pack(fields)
+    w.b += compact_slots.smallest(fields)
     return bytes(w.b)
 
 
@@ -87,7 +87,7 @@ def decode(data: bytes) -> TplRef:
             if role < len(TH.ROLES):
                 ov[TH.ROLES[role]] = "#%02x%02x%02x" % tuple(rgb)
     if flags & 8:
-        slots, unknown = SL.decode_fields(compact_slots.unpack(r.raw(r.end - r.p)))
+        slots, unknown = SL.decode_fields(compact_slots.decode_list(r.raw(r.end - r.p)))
     else:
         slots, unknown = SL.decode_alpha_slots(r)
     return TplRef(tid, theme, ov, slots, pack_id, unknown)

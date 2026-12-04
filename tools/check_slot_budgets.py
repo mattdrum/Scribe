@@ -1,4 +1,5 @@
 """Fail CI on any per-template or same-input alpha size regression. Counts complete TPLREF payloads."""
+import argparse
 import json
 
 from alpha_slot_budget import ROOT, payload_budget
@@ -6,7 +7,7 @@ from inventory_tplref import inventory
 from scribe import slots, templates, tplref
 
 
-def check():
+def check(parity_cases=None):
     budgets = json.loads((ROOT / "spec/library/alpha-slot-budgets.json").read_text())
     if set(budgets) != set(templates.TEMPLATES):
         raise ValueError("every template must have an independently reviewed alpha budget")
@@ -20,7 +21,11 @@ def check():
             raise ValueError(f"{name}: missing alpha comparator")
         if ceiling is not None:
             baseline = min(ceiling, baseline)
-        actual = len(tplref.encode(ref))
+        payload = tplref.encode(ref)
+        actual = len(payload)
+        if parity_cases is not None:
+            parity_cases.append(dict(name=name, template=ref.template, slots=ref.slots, theme=ref.theme,
+                                     overrides=ref.overrides, hex=payload.hex()))
         checked += 1
         if actual > baseline:
             failures.append(f"{name}: {actual} B exceeds {baseline} B by {actual-baseline} B")
@@ -58,7 +63,13 @@ def check():
 
 
 if __name__ == "__main__":
-    checked, failures = check()
-    print(f"{checked - len(failures)}/{checked} template and input budgets passed.")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--parity-cases", action="store_true", help="emit inputs and bytes for the native writer test")
+    cases = [] if parser.parse_args().parity_cases else None
+    checked, failures = check(cases)
+    if cases is None:
+        print(f"{checked - len(failures)}/{checked} template and input budgets passed.")
+    elif not failures:
+        print(json.dumps(cases))
     if failures:
         raise SystemExit("\n".join(failures))

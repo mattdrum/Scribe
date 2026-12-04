@@ -10,6 +10,7 @@ ROOT = RESOURCE_ROOT / "scribe"
 
 # id: (name, version, symbol/content id range, description)
 REGISTRY = {
+    11: ("stickers", 1, "symbol ids 1024-2047", "SCRIBE sticker artwork, ADR 0017 §F"),
     1: ("hershey-fonts", 1, "font ids 0-19", "Hershey stroke fonts (public domain), table in SPEC 6"),
     2: ("symbols", 1, "symbol ids 128-255", "general ham/map symbols"),
     3: ("palette", 1, "paint slots 0-15", "VGA/HTML 16 colours"),
@@ -37,6 +38,9 @@ HASHERS = {}          # id -> callable returning the 4-byte hash (libraries regi
 @lru_cache(None)
 def lib_hash(lid: int) -> bytes:
     from . import format as F
+    if lid == 11:
+        from .parametric.resources import rows
+        return _sha(*(bytes.fromhex(r["packed_hex"]) for r in rows("stickers-v1","entries")))[:4]
     if lid in HASHERS:
         return HASHERS[lid]()
     if lid == 1:

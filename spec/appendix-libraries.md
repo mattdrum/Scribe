@@ -18,6 +18,7 @@ only the first 2). They detect a mismatch. They are not an authentication code.
 | 8 | ne110-land | 1 | basemap 2 | yes | `56542f9f` |
 | 9 | schematic-std | 1 | SCHEM type indices 0-1023 | yes | `67453c3c` |
 | 10 | map-symbols | 1 | symbol ids 512-639 | yes | `e76b2226` |
+| 11 | stickers | 1 | symbol ids 1024-2047 | no | `1d8add4f` |
 
 Library 6 (STX1) is core grammar, not a member of set 1. Set 1 therefore names
 nine libraries: 1, 2, 3, 4, 5, 7, 8, 9 and 10.

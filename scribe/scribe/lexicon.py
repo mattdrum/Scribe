@@ -109,6 +109,10 @@ def _wseg(w: F.W, s: Seg):
     if s.kind == "lit":
         w.u(0)
         w.str(s.value)
+    elif s.kind == "emoji":
+        if not 1 <= s.value <= 16383:
+            raise ValueError("invalid emoji index")
+        w.u(s.value << 3 | sp)
     elif s.kind == "term":
         w.u(s.value << 3 | sp | 1)
     elif s.kind == "name":
@@ -164,7 +168,9 @@ class Text:
 
 def encode(t: Text) -> bytes:
     w = F.W()
-    w.u8(1)
+    def has_emoji(segs):
+        return any(s.kind == "emoji" or (s.kind == "phrase" and any(has_emoji(slot) for slot in s.value[2])) for s in segs)
+    w.u8(2 if has_emoji(t.segments) else 1)
     fl = ((FL_BOX if t.box else 0) | (FL_VERS if t.versions else 0) | (FL_UPPER if t.upper_names else 0)
           | (FL_DICTS if t.dict_versions else 0))
     w.u8(fl)
@@ -188,7 +194,7 @@ def encode(t: Text) -> bytes:
 def decode(b: bytes) -> Text:
     r = F.R(b)
     ver = r.u8()
-    if ver != 1:
+    if ver not in (1, 2):
         raise ValueError(f"lexicon text version {ver} not supported")
     fl = r.u8()
     if fl & ~15:
@@ -196,11 +202,11 @@ def decode(b: bytes) -> Text:
     box = tuple(r.u() for _ in range(4)) if fl & FL_BOX else None
     lv, ev = (r.u(), r.u()) if fl & FL_VERS else (VERSION, 1)
     dv = tuple((r.u(), r.u()) for _ in range(r.u())) if fl & FL_DICTS else ()
-    segs = _rsegs(r, r.u(), True)
+    segs = _rsegs(r, r.u(), True, ver)
     return Text(segs, box, bool(fl & FL_UPPER), lv, ev, bool(fl & FL_VERS), dv)
 
 
-def _rsegs(r, n, phrases):
+def _rsegs(r, n, phrases, ver=1):
     segs = []
     for _ in range(n):
         v = r.u()
@@ -208,6 +214,8 @@ def _rsegs(r, n, phrases):
         k = v & 3
         if v == 0:
             segs.append(Seg("lit", r.str()))
+        elif k == 0 and ver == 2 and v >> 3:
+            segs.append(Seg("emoji", v >> 3, sp))
         elif k == 1:
             segs.append(Seg("term", v >> 3, sp))
         elif k == 2:
@@ -231,7 +239,7 @@ def _rsegs(r, n, phrases):
                 tpl = D.phrase(pv >> 1)
                 if tpl is None:
                     raise ValueError(f"phrase {pv >> 1} is newer than this receiver's phrase book")
-                slots = [_rsegs(r, r.u(), False) for _ in range(tpl.count("{}"))]
+                slots = [_rsegs(r, r.u(), False, ver) for _ in range(tpl.count("{}"))]
                 segs.append(Seg("phrase", (pv >> 1, bool(pv & 1), slots), sp))
             elif sub == 5:
                 segs.append(Seg("wx", r.u(), sp))
@@ -255,7 +263,11 @@ def render(t: Text, lx: Lexicon | None = None, unknown=None) -> str:
             continue
         if s.space:
             out.append(" ")
-        if s.kind == "term":
+        if s.kind == "emoji":
+            from .parametric.emoji import characters
+            literal = characters().get(s.value)
+            out.append(literal if literal else _unk(unknown, f"[emoji #{s.value}]"))
+        elif s.kind == "term":
             out.append(lx.terms[s.value] if s.value < len(lx.terms) else _unk(unknown, f"[term #{s.value}]"))
         elif s.kind == "name":
             if s.value < len(lx.names):
@@ -429,6 +441,13 @@ def segment(text: str, lx: Lexicon | None = None, upper_names=False, equipment=T
     for p in range(n):
         if p and text[p - 1].isalnum() and text[p].isalnum():
             continue
+        if ord(text[p]) > 127:
+            from .parametric.emoji import matches
+            for end, index in matches(text,p):
+                if not M.overlaps((p,end),prot):
+                    edges.setdefault(p,[]).append((end,Seg("emoji",index)))
+                    if p and text[p-1]==" ":
+                        edges.setdefault(p-1,[]).append((end,Seg("emoji",index,True)))
         for s, (kind, val) in idx.at(text, p):
             b = p + len(s)
             if not _bounded(text, p, b) or M.overlaps((p, b), prot):

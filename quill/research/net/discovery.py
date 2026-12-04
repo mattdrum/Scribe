@@ -177,7 +177,8 @@ def simulate(seed, n, minimum, jitter, *, compact=False, lanes=1, policy="random
                 continue
             packet, keyed = payload
         else:
-            payload = net.prepare(kind, i, seq)
+            payload = (net.prepare(kind, i, seq, start=t) if kind == "echo"
+                       else net.prepare(kind, i, seq))
             if payload is None:
                 continue
             packet, keyed = payload

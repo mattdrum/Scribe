@@ -2,7 +2,7 @@ import unittest
 from dataclasses import replace
 
 from discovery import Airborne
-from echo_trials import CYCLE, DURATION, ECHO, NET_ID, OFFSET, TAG, EchoStudy, unpack_echo
+from echo_trials import CYCLE, DURATION, ECHO, NET_ID, OFFSET, TAG, EchoStudy, allowed_echo_ms, unpack_echo
 from reservation import ReservationNet
 from traffic import CASES, run
 from transport import protect
@@ -20,7 +20,7 @@ class EchoTests(unittest.TestCase):
                 (protect(ECHO.pack(TAG,NET_ID,1,0,b"\x00\x81")),0,OFFSET,7)):
             with self.assertRaises(ValueError):
                 unpack_echo(bad,cycle,start,lane)
-        net = EchoStudy(4100,1,2,cold=False,echo=True)
+        net = EchoStudy(4100,1,transition_ms=1000)
         levels = [[0.]*15 for _ in range(15)]
         echo = Airborne(OFFSET,OFFSET+DURATION,1,7,packet,[False]*15,"echo",0)
         net.receive(echo,levels)
@@ -30,7 +30,7 @@ class EchoTests(unittest.TestCase):
         self.assertEqual(net.leases[0].until,3*CYCLE)
 
     def test_only_designated_direct_receiver_can_echo(self):
-        net = EchoStudy(4100,1,2,cold=False,echo=True)
+        net = EchoStudy(4100,1,transition_ms=1000)
         levels = [[0.]*15 for _ in range(15)]
         wire, duration = net.prepare("beacon",net.base,0)
         self.assertIsNotNone(wire.echo_member)
@@ -44,6 +44,29 @@ class EchoTests(unittest.TestCase):
         self.assertIsNotNone(net.prepare("echo",delegate,0))
         self.assertIsNone(net.prepare("echo",delegate,1))
         self.assertIsNone(net.prepare("echo",delegate+1,0))
+
+    def test_guard_inclusive_boundary_and_fail_closed(self):
+        self.assertEqual(allowed_echo_ms(1184,0,0),7000)
+        self.assertIsNone(allowed_echo_ms(1184.01,0,0))
+        self.assertEqual(allowed_echo_ms(1100,50,34),6916)
+        self.assertIsNone(allowed_echo_ms(1100,50,35))
+        for value in (None,-1,float("nan"),float("inf")):
+            self.assertIsNone(allowed_echo_ms(value,0,0))
+        net = EchoStudy(4100,1)
+        self.assertTrue(net.echo)
+        self.assertFalse(EchoStudy(4100,1,3).echo)
+        packet = protect(ECHO.pack(TAG,NET_ID,1,0,bytes.fromhex("0082")))
+        net.direct_copy[1,0] = packet
+        self.assertIsNone(net.prepare("echo",1,0,start=OFFSET))
+        net.transition_ms = 1184
+        self.assertIsNone(net.prepare("echo",1,0,start=OFFSET+.001))
+        self.assertEqual(net.prepare("echo",1,0,start=OFFSET),(packet,7))
+        with self.assertRaises(ValueError):
+            unpack_echo(packet,0,OFFSET,7,OFFSET+7.001)
+        with self.assertRaises(ValueError):
+            unpack_echo(packet,0,OFFSET,7,OFFSET+5)
+        self.assertEqual(net.counts["echo_suppressed"],2)
+        self.assertEqual(net.counts["echo_tx"],1)
 
     def test_approved_defaults(self):
         self.assertEqual(ReservationNet(1,12).selected,(1,7))

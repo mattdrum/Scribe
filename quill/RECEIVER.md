@@ -14,7 +14,7 @@ The reference implementation captures 8,000 complex samples/s, then filters and 
 - **Use slow AGC only with headroom already established.** Keep the gain stable across the noise prefix, preamble, header and body. Verify the actual receiver setting against fixed gain on the same recorded near/far bursts. A slow release setting can still have a fast attack. Gain readback is a diagnostic comparison in the evidence below.
 - **Reference operating point.** In the fixed-gain trial each signed 10-bit I/Q rail was 128 times the unfaded wanted RMS, about 12 dB above the +30 dB neighbor's mean RMS. No rail clipping was observed at the recorded precision. This is a reproducible starting point for offline qualification. The required gain setting depends on waveform peaks, converter range and analog stages.
 
-**Clipping warning.** A compressed RF/IF stage or saturated ADC can destroy the weak lane while the strong lane still decodes. Treat any evidence of compression or clipping as an invalid headroom trial. Reduce analog gain or input level and repeat the identical capture. [Conducted rig bench plan](research/RIG_BENCH.md)
+**Clipping warning.** A compressed RF/IF stage or saturated ADC can destroy the weak lane while the strong lane still decodes. Treat any evidence of compression or clipping as an invalid headroom trial. Reduce analog gain or input level and repeat the identical capture. [Alpha modem’s conducted bench mode](ALPHA_MODEM.md#conducted-bench-mode-after-alpha)
 
 | Receiver condition on 300 Hz centers | Exact weak heartbeat |
 |---|---:|

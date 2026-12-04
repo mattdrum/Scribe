@@ -35,3 +35,11 @@ class CompactPhyTests(unittest.TestCase):
         y = np.pad(x,(2000,1000))
         y += .03*(rng.normal(size=len(y))+1j*rng.normal(size=len(y)))
         self.assertEqual(receive(y),h)
+
+    def test_echo_scheduler_budget_matches_rendered_samples(self):
+        from echo_trials import ECHO, NET_ID, TAG, WAVEFORM_MS
+        from transport import protect
+        packet = protect(ECHO.pack(TAG,NET_ID,1,0,bytes.fromhex("0082")))
+        wave = normal_burst(encode(packet,len(packet)),len(packet))
+        self.assertEqual(1000*len(wave),FS*WAVEFORM_MS)
+        self.assertEqual(WAVEFORM_MS,5816)

@@ -1,12 +1,12 @@
 # Single-hop reservation echo and hidden-station loss
 
-Carry a **controller-assigned, single-hop reservation echo** into the next offline trial. With the default two reserved lanes and 48 no-net stations, the echo reduced hidden-station hits on scheduled DATA from 30 to 7 and on member beacon receptions from 204 to 30. Object delivery rose from 189 to 190 of 288 offered; sender confirmations rose from 181 to 184. The clearest gain was that previously hidden stations could learn the map and avoid a collision. [Hidden coverage and DATA loss plot](../plots/reservation_echo.png)
+The **controller-assigned, single-hop reservation echo** is now the two-lane default, subject to the [alpha timing gate and sensitivity results](ECHO_MARGIN.md). With the default two reserved lanes and 48 no-net stations, the echo reduced hidden-station hits on scheduled DATA from 30 to 7 and on member beacon receptions from 204 to 30. Object delivery rose from 189 to 190 of 288 offered; sender confirmations rose from 181 to 184. The clearest gain was that previously hidden stations could learn the map and avoid a collision. [Hidden coverage and DATA loss plot](../plots/reservation_echo.png)
 
 ## What is repeated
 
 The HF controller adds one byte to its beacon identifying the sole member allowed to echo the current map (0–11 are member indices in this trial; 255 means none). It rotates through the known roster. During cold admission, the member must already be admitted or have decoded its admission in this beacon. A missed beacon, a different delegate, or an empty roster suppresses transmission. No-net heartbeats keep their approved wire format.
 
-The selected member sends once at second 82 of the 90 s cycle on the higher-numbered reserved lane. The last possible DATA row ends by second 82. A 12 B echo occupies 6.816 s in the model, including 1 s of **assumed** radio transitions. The last second stays reserved; 0.184 s remains before it. At most one echo uses this time in each beacon-bearing cycle. With 48 no-net stations and two lanes, 503 echoes used 3,428.448 lane-seconds across the 24 established-net runs, about 6.6% of one lane averaged over each full 36-minute run. The hardware timing budget remains open. [Bench plan](../RIG_BENCH.md)
+The selected member sends once at second 82 of the 90 s cycle on the higher-numbered reserved lane. The last possible DATA row ends by second 82. A 12 B echo occupies 6.816 s in the model, including 1 s of **assumed** radio transitions. The last second stays reserved; 0.184 s remains before it. At most one echo uses this time in each beacon-bearing cycle. With 48 no-net stations and two lanes, 503 echoes used 3,428.448 lane-seconds across the 24 established-net runs, about 6.6% of one lane averaged over each full 36-minute run. The hardware timing budget remains open. [Alpha modem’s conducted bench mode](../../ALPHA_MODEM.md#conducted-bench-mode-after-alpha)
 
 | Bytes | Echo field |
 |---|---|

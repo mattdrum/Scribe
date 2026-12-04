@@ -8,7 +8,7 @@ say which components are modeled, idealized or still missing.
 
 ## Operating profiles
 
-[Reservation echo and hidden-station loss](net/ECHO.md) measures one-hop recovery after missed beacons. [Conducted rig bench plan](RIG_BENCH.md) covers keyed occupancy and receiver gain.
+[Reservation echo and hidden-station loss](net/ECHO.md) measures one-hop recovery after missed beacons. [Alpha modem’s conducted bench mode](../ALPHA_MODEM.md#conducted-bench-mode-after-alpha) covers keyed occupancy and receiver gain.
 
 [HF reservations and cold admission](net/RESERVATIONS.md) compares two and three announced lanes and the VHF join timing options. [Normative HF receiver requirements](../RECEIVER.md) gives the gain, headroom and usable passband requirements.
 

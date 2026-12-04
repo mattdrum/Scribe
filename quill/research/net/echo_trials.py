@@ -3,6 +3,7 @@ import argparse
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from dataclasses import replace
+import math
 import random
 import struct
 
@@ -18,26 +19,51 @@ ECHO = struct.Struct("!BHBH2s")
 TAG = 0x32
 NET_ID = 1
 OFFSET = 82
-DURATION = keyed_seconds(ECHO.size+4)
+GUARD_START = 89
+DURATION = keyed_seconds(ECHO.size+4)  # nominal occupancy for archived trials
+WAVEFORM_MS = round(1000 * (DURATION - 1.0))
+WINDOW_MS = 1000 * (GUARD_START - OFFSET)
 
 
-def unpack_echo(packet, cycle, start, lane):
+def allowed_echo_ms(transition_ms, uncertainty_ms, late_ms):
+    """Return the bounded occupied time; None means suppress before PTT.
+
+    transition_ms covers PTT request to waveform start, then waveform end to
+    carrier clear and required RX recovery. Keep clock/measurement allowance
+    and actual nonnegative dispatch lateness separate from radio occupancy.
+    """
+    values = (transition_ms, uncertainty_ms, late_ms)
+    if any(x is None or not math.isfinite(x) or x < 0 for x in values):
+        return None
+    occupied = WAVEFORM_MS + math.ceil(transition_ms)
+    if occupied + math.ceil(uncertainty_ms) + math.ceil(late_ms) > WINDOW_MS:
+        return None
+    return occupied
+
+
+def unpack_echo(packet, cycle, start, lane, end=None):
     raw = checked(packet)
     if len(raw) != ECHO.size:
         raise ValueError("invalid echo length")
     tag, net_id, generation, origin, bitmap = ECHO.unpack(raw)
     lanes = decode_map(bitmap)
+    if end is None:
+        end = start + DURATION
     if (tag != TAG or net_id != NET_ID or generation == 0 or origin != cycle
-            or not cycle*CYCLE+OFFSET <= start <= cycle*CYCLE+89-DURATION
+            or not cycle*CYCLE+OFFSET <= start < end <= cycle*CYCLE+GUARD_START
+            or end-start + 1e-9 < WAVEFORM_MS/1000
             or 1 not in lanes or lane != lanes[-1]):
         raise ValueError("invalid reservation echo")
     return generation, bitmap
 
 
 class EchoStudy(ReservationNet):
-    def __init__(self, seed, stations, count, *, cold, echo):
+    def __init__(self, seed, stations, count=2, *, cold=False, echo=None,
+                 transition_ms=None, uncertainty_ms=0):
         super().__init__(seed,stations,count,cold=cold)
-        self.echo = echo
+        self.echo = count == 2 if echo is None else echo
+        self.transition_ms = transition_ms
+        self.uncertainty_ms = uncertainty_ms
         self.direct_copy = {}
         self.generation = [0]*stations
         self.hidden_victims = set()
@@ -53,13 +79,19 @@ class EchoStudy(ReservationNet):
                         yield start+OFFSET,self.first+i,cycle,self.selected[-1],0.,"echo"
                 yield start+89,0,cycle,0,0.,"lease_sample"
 
-    def prepare(self, kind, source, cycle):
+    def prepare(self, kind, source, cycle, *, start=None):
         if kind == "echo":
             packet = self.direct_copy.get((source,cycle))
             if packet is None:
                 return None
+            scheduled = cycle*CYCLE + OFFSET
+            late_ms = 1000*(start-scheduled) if start is not None else 0
+            occupied = allowed_echo_ms(self.transition_ms,self.uncertainty_ms,late_ms)
+            if occupied is None:
+                self.counts["echo_suppressed"] += 1
+                return None
             self.counts["echo_tx"] += 1
-            return packet,DURATION
+            return packet, occupied/1000
         result = super().prepare(kind,source,cycle)
         if not self.echo or not kind.endswith("beacon"):
             return result
@@ -78,7 +110,7 @@ class EchoStudy(ReservationNet):
         cycle = burst.sequence
         if burst.kind == "echo":
             try:
-                generation, bitmap = unpack_echo(burst.packet,int(burst.start//CYCLE),burst.start,burst.lane)
+                generation, bitmap = unpack_echo(burst.packet,int(burst.start//CYCLE),burst.start,burst.lane,burst.end)
             except ValueError:
                 return
             cycle = int(burst.start//CYCLE)
@@ -144,7 +176,7 @@ class EchoStudy(ReservationNet):
 
 def trial(task):
     seed, n, count, cold, echo = task
-    net = EchoStudy(seed,n,count,cold=cold,echo=echo)
+    net = EchoStudy(seed,n,count,cold=cold,echo=echo,transition_ms=1000)
     row = simulate(seed,n,240,True,compact=True,lanes=9,adjacent_db=40.,long_calls=True,
                    full_every=2,sent_cadence=True,net=net,qso=DirectedPairs(seed,n,9))
     return dict(count=count,cold=int(cold),echo=int(echo),**row)

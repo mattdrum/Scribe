@@ -15,7 +15,7 @@ On receipt of a valid, newer beacon for the active net, replace the local reserv
 
 The baseline beacon has two backup records and the traffic extension. Its simulated size with a reservation is 48 B plus 6 B per admission, 8 B per grant and 15 B per queued selective ACK. The maximum established-net three-lane case has six grants and two ACKs (126 B). The controller transmits on one lane. The 22 s control window is charged before the uplink rows. [Admission and reservation trials](net/RESERVATIONS.md) · [Receiver requirements](../RECEIVER.md)
 
-A short, single-hop reservation echo from a member designated in the current beacon is under offline evaluation. It repeats only the original map and expiry. [Echo wire format and results](net/ECHO.md)
+The default two-lane HF profile designates one member to send a 12 B single-hop reservation echo. Before PTT the modem suppresses the complete echo if its measured transition bound, outstanding timing uncertainty and dispatch lateness exceed 1,184 ms in total, or if a qualified bound is unavailable. See the [alpha timing gate](../ALPHA_MODEM.md#echo-acceptance-test). It repeats only the original map and expiry. [Echo wire format and results](net/ECHO.md)
 
 ## Profiles and timing
 
@@ -47,7 +47,7 @@ assigns subsequent data turns.
 Each 4 s slot budgets from PTT assertion through receiver recovery,
 including key-up, preamble, hand-raise, silent carrier tail and guard.
 Count any overlapping keyed carriers as a collision in the offline model.
-The 4 s slot and 18 s cycle are adopted scheduling intervals. Keyed durations of 1.4, 2.4 and 3.2 s, including any empty carrier and recovery allowance, are simulation assumptions pending rig measurements. [Conducted rig bench plan](RIG_BENCH.md)
+The 4 s slot and 18 s cycle are adopted scheduling intervals. Keyed durations of 1.4, 2.4 and 3.2 s, including any empty carrier and recovery allowance, are simulation assumptions pending rig measurements. [Alpha modem’s conducted bench mode](../ALPHA_MODEM.md#conducted-bench-mode-after-alpha)
 
 HF's narrow lane is “always open” to receive when physically possible, not on air
 during the controller beacon/ID or recovery. A single wide-IQ receiver must separate

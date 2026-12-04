@@ -1165,6 +1165,16 @@ def compute_caps(doc, advisory=None) -> int:
 def write_header(w, doc):
     """Stream header, no magic: version u8 (< 0x80; 0x89 is the file magic), caps u, libset u [, liblist]."""
     v = getattr(doc, "version", CORE_VERSION)
+    from .parametric.wire import OPS as parametric_ops
+    def uses_v2(ops):
+        for op in ops:
+            if op[0] in parametric_ops:
+                return True
+            if op[0] in ("REPEAT", "PATTERN", "SYMDEF") and uses_v2(op[-1]):
+                return True
+        return False
+    if any(uses_v2(c.ops) for c in doc):
+        v = max(v, 2)
     assert 0 < v < 0x80, v
     w.u8(v)
     caps = getattr(doc, "caps", None)

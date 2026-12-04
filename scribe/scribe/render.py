@@ -778,6 +778,9 @@ class Interpreter:
             elif n == "QR":
                 self.qr(st, *a)
                 cp = a[0]
+            elif n == "CHARTX":
+                from .parametric.chart import render
+                render(self, st, *a)
             elif n == "CHART":
                 self.chart(st, *a)
                 cp = a[0]

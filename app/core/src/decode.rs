@@ -456,6 +456,7 @@ pub(crate) fn known_code(code: u8) -> Option<(&'static str, &'static [&'static s
         0x62 => ("TABLE", &["P", "TBL"]),
         0x63 => ("TEXTPATH", &["b", "s", "str"]),
         0x64 => ("QR", &["P", "u", "b", "str"]),
+        0x6B => ("CHARTX", &["!"]),
         0x65 => ("CHART", &["P", "u", "u", "u", "b"]),
         0x66 => ("MAPVIEW", &["P", "u", "u", "s", "s", "s", "s", "b", "b"]),
         0x67 => ("GEOPATH", &["b", "GL"]),
@@ -829,6 +830,7 @@ fn dec_legend(r: &mut R) -> Result<Vec<Value>, ReadError> {
 
 fn dec_codec(name: &str, r: &mut R) -> Result<Vec<Value>, ReadError> {
     Ok(match name {
+        "CHARTX" => crate::parametric::decode(name, r)?,
         "SCHEM" => {
             let rest = r.raw(r.end - r.p)?.to_vec();
             vec![hexv(&rest)]

@@ -926,6 +926,16 @@ impl Interp {
                     self.qr(npt(&a[1]), nf(&a[2]).max(1.0), nu(&a[3]) as u8, a.get(4).and_then(|v| v.as_str()).unwrap_or(""));
                     cp = npt(&a[1]);
                 }
+                "CHARTX" => {
+                    let opts=&a[2];
+                    let (pos,w,h)=if let Some(b)=opts["box"].as_array() {
+                        (npt(&b[0]),nf(&b[1]),nf(&b[2]))
+                    } else { (Pt(self.w*0.04,self.h*0.04),self.w*0.92,self.h*0.92) };
+                    let tmpl=nu(&a[1]);
+                    let default=match tmpl { 2|3|26|32|34|39=>1, 5=>3, _=>0 };
+                    let kind=opts["kind"].get(0).and_then(Value::as_u64).unwrap_or(default);
+                    self.chart(pos,w,h,opts["data"].as_u64().unwrap_or(1),match kind {1=>1,3=>2,_=>0});
+                }
                 "CHART" => {
                     self.chart(npt(&a[1]), nf(&a[2]), nf(&a[3]), nu(&a[4]), nu(&a[5]) as u8);
                     cp = npt(&a[1]);

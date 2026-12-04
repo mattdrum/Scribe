@@ -1,0 +1,27 @@
+{
+  "adr": "0015",
+  "status": "proposed",
+  "historical_stream_hex": "0100014803201802b5cb440a00100111003402040a0817e4",
+  "headers": [
+    {"name":"cdiv_absent","canvas":[32,24],"bg":2,"divisor":1,"payload_hex":"201802"},
+    {"name":"cdiv_n1_omitted","canvas":[100,60],"bg":1,"divisor":1,"payload_hex":"643c01"},
+    {"name":"cdiv_n8_header","canvas":[100,60],"bg":1,"divisor":8,"payload_hex":"643c010508","point":[400,240],"grid_point":[50,30]},
+    {"name":"cdiv_n3","canvas":[100,60],"bg":1,"divisor":3,"payload_hex":"643c010503","point":[150,90],"grid_point":[50,30]},
+    {"name":"cdiv_n127","canvas":[100,60],"bg":1,"divisor":127,"payload_hex":"643c01057f"},
+    {"name":"cdiv_n128","canvas":[100,60],"bg":1,"divisor":128,"payload_hex":"643c01058001"},
+    {"name":"cdiv_n256","canvas":[100,60],"bg":1,"divisor":256,"payload_hex":"643c01058002"}
+  ],
+  "measures": [
+    {"name":"cdiv_width_tsize","divisor":8,"draw_ops_hex":"121014a001","equivalent_n1_ops_hex":"12021414"}
+  ],
+  "invalid": [
+    {"name":"cdiv_zero","chunk":"H","payload_hex":"643c010500","reason":"divisor below 1"},
+    {"name":"cdiv_257","chunk":"H","payload_hex":"643c01058102","reason":"divisor above 256"},
+    {"name":"cdiv_in_draw","chunk":"D","payload_hex":"000508","reason":"divisor in drawing chunk"}
+  ],
+  "limits": [
+    {"canvas":[4096,128],"divisor":256,"extent_x":1048576,"policy":"within recommended extent"},
+    {"canvas":[4097,128],"divisor":256,"extent_x":1048832,"policy":"above recommended extent"},
+    {"canvas":[8388608,1],"divisor":256,"extent_x":2147483648,"policy":"invalid signed-32 extent"}
+  ]
+}

@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[3]
 OUT = Path(__file__).resolve().parent / "vectors.json"
 sys.path[:0] = [str(ROOT / "scribe")]
 from scribe import format as F, refs  # noqa: E402
+from identity_oracle import frame_digest, identity_known_answers  # noqa: E402
 
 
 def u(n):
@@ -22,31 +23,6 @@ def u(n):
 def chunk(t, p):
     head = t.encode("ascii") + u(len(p)) + p
     return head + F.crc16(head).to_bytes(2, "big")
-
-
-def frame_digest(raw, *, transfer_complete=True):
-    """Research known-answer oracle for tiny files with default library set."""
-    if not transfer_complete:
-        return None
-    raw = F.as_stream(raw)
-    r = F.R(raw)
-    assert r.u8() == 1
-    r.u()  # identity excludes capability advertisements
-    assert r.u() == 1
-    fragments = []
-    while r.more():
-        start = r.p
-        r.u8()
-        size = r.u()
-        if size > r.end - r.p - 2:
-            return None
-        r.raw(size)
-        payload = raw[start:r.p]
-        if F.crc16(payload) != int.from_bytes(r.raw(2), "big"):
-            return None
-        fragments.append(payload)
-    assert fragments  # this research suite has complete objects with at least one chunk
-    return hashlib.sha256(b"SCRIBE-ID1\x01\x01" + b"".join(fragments)).hexdigest()
 
 
 def read(raw, policy="reject"):
@@ -382,6 +358,14 @@ def ota():
 
 
 def main():
+    print(f"Independent identity known answers passed: {identity_known_answers()}.")
+    if "--identity-only" in sys.argv:
+        return
+    for row in json.loads(OUT.with_name("identity-kat.json").read_text())["vectors"]:
+        wire = bytes.fromhex(row["stream_hex"])
+        assert F.decode(wire, policy="best-effort")  # accepted outer encodings
+        assert refs.full_digest(wire).hex() == row["sha256"], row["name"]
+    print("Stock Python accepts all eight streams and matches their carried identity.")
     result = {"baseline_preserve": preserve(), "core_link": core(), "scalars": scalar_vectors(),
               "typed_descriptor_lab": typed_descriptor(), "ota_tables": ota()}
     record = json.dumps(result, indent=2, sort_keys=True) + "\n"

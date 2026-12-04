@@ -53,3 +53,13 @@ A warm cache renders the matching label; cold typed/opaque and RX-only cases imm
 The separate schedule-only sensitivity calculation assumes uniformly random initial wait, one turn per message and one extra request/reply exchange on first-reply loss. For historical 90/18 s research cycles, no-loss means are **135/27 s**, or **315/63 s** with one lost reply. Those values exclude actual airtime, turnaround, manifest setup, competing traffic and other losses. VHF is reserved, not a deliverable profile, and none of these numbers qualify a radio or model actual application latency.
 
 **Recommendation:** keep **full 32-byte SHA-256** plus exact type/version/size as the promotion rule; one in-flight request per scoped pin and separately bounded source/global cache and retry controls. Keep immediate typed/ID fallback independent of OTA. Adopt no timer, selector or cache width from the lab. A qualified production request/reply path, multi-client quotas, table rights/catalog and exact framing must still be evidenced; no new wire behavior is adopted here.
+
+### Phase 4 identity preflight
+
+The oracle in `identity_oracle.py` uses only the standard library and carries through the original libset/list bytes. `identity-kat.json` records literal preimages built from the byte-domain definition and fixed SHA-256 answers independently produced by OpenSSL. The preflight covers minimal and accepted non-minimal default and explicit headers, two explicit library rows, changed hint bytes, excluded capabilities and magic, and incomplete transfer / truncated CRC cases. Running it does not import or judge any decoder:
+
+```sh
+python research/phase3/core/identity_oracle.py
+```
+
+The existing core harness runs that preflight before comparing the stock Python reader and identity function with the same fixtures. The standalone oracle is a research reference, not the production admission policy or evidence of Rust/WASM parity. No wire or allocation change.

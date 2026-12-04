@@ -143,11 +143,16 @@ class SvgBackend:
                 f'width="{self.w}" height="{self.h}">{defs}{"".join(self.out)}</svg>')
 
 
-def to_svg(doc, templates=None, hershey_paths=False, t=0.0, scribe_attrs=False):
+def to_svg(doc, templates=None, hershey_paths=False, t=0.0, scribe_attrs=False, viewer=None):
     """scribe_attrs=True adds data-scribe-* attributes so compile_svg() restores the exact
     Hershey font/weight (lossless round trip for SCRIBE-originated SVG)."""
     be = SvgBackend(hershey_paths, scribe_attrs)
-    Interpreter(be, templates, t=t).run(doc)
+    interpreter = Interpreter(be, templates, t=t, viewer=viewer)
+    interpreter.run(doc)
+    if interpreter.descriptions:
+        from xml.sax.saxutils import escape
+        desc = "\n".join(row["text"] for row in interpreter.descriptions)
+        be.out.insert(0, f"<desc>{escape(desc)}</desc>")
     return be.svg()
 
 

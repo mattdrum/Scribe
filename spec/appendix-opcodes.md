@@ -162,5 +162,6 @@ the core specification. A field of `!` is a length-prefixed body (`u len`, then
 | `0x26` | `TEXTURE` | `!` |
 | `0x6D` | `MATH` | `!` |
 | `0x6E` | `DIAGRAM` | `!` |
+| `0x6F` | `ALT` | `!` |
 
-155 opcodes, including the 16 private codes `0xF0`–`0xFF`.
+156 opcodes, including the 16 private codes `0xF0`–`0xFF`.

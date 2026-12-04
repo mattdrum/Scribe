@@ -169,6 +169,7 @@ class Interpreter:
     def __init__(self, backend, templates=None, stdlib=True, t=0.0, page=0, show_hidden=False, budget=None, viewer=None):
         self.viewer = viewer or {}
         self.conversions = []
+        self.descriptions = []
         self.math_counter, self.math_ops, self.math_strokes, self.diagram_count = 1, 0, 0, 0
         self.budget = budget if budget is not None else Budget()
         self.be = backend
@@ -300,6 +301,9 @@ class Interpreter:
                 if getattr(c, "inherit_ctx", False):      # SPEC 28.5: an annotation inherits the parent's map view
                     st0.update(getattr(self, "_ctx", {}))
                 self.exec_ops(c.ops, st0)
+                if self.viewer.get("descriptions") or any(op[0] == "ALT" for op in c.ops):
+                    from .parametric.access import descriptions
+                    self.descriptions.extend(descriptions(c.ops,self.datasets,self.warnings))
                 self._ctx = {**getattr(self, "_ctx", {}), **{k: st0[k] for k in ("map", "mapopt") if st0.get(k) is not None}}
             elif c.type == "F":
                 t = self.templates.get(c.tid)
@@ -1537,7 +1541,7 @@ def render_png(doc, path=None, scale=1.0, size=None, templates=None, t=0.0, page
             raise ValueError("the document draws before it declares a canvas (no H chunk): nothing to render") from None
         raise
     if info is not None:
-        info.update(conversions=it.conversions, links=it.links, pages=it.pages, incomplete=it.incomplete,
+        info.update(descriptions=it.descriptions, conversions=it.conversions, links=it.links, pages=it.pages, incomplete=it.incomplete,
                     warnings=it.warnings, notices=getattr(it, "notices", []))
     if path:
         if be.surface is None:

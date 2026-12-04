@@ -4,6 +4,18 @@
 
 Pinned SCRIBE main: [`8f76abf`](https://github.com/mattdrum/Scribe/tree/8f76abfec1c27b409e74d3259644c4fde3b1384c). QUILL research timing and fragment assumptions: [`9275dab`](https://github.com/mattdrum/Scribe/tree/9275dab03f7a77641455fc59c16d013a03c649e3/quill). L0 owns bounded framing, exact retained bytes/identity, dispatch and completeness; L1 owns the minimal drawing engine and generic UI; L2 owns data meaning and deterministic lowering; L3 owns immutable semantic tables and optional cosmetic tables. QUILL carries opaque bytes. This draft allocates no wire values or flags, changes no production implementation and does not authorize Phase 2.
 
+
+## Accepted Phase 1c decisions (Matthew, master r3)
+
+These are decisions for the eventual specification, not wire or implementation changes in this research draft. They supersede the earlier candidates and the “Decisions before Phase 2” discussion below.
+
+1. **Profiles:** Core/Standard/Full describe decoder presentation only, with no new header bytes. Where no independently decodable information exists, show a truthful notice, never guessed values or rendering.
+2. **Offline typing:** existing and unused features add 0 B. Future features promising typed offline display carry a bounded packed Core schema inside the object and count it against their own budget (the lab measured +57 B across the corpus vs +91 B for per-field typing). A schema can be shared only inside a specified recoverable unit. Without that promise, show the feature ID and, if retained, explicitly uninterpreted raw values/bytes, not typed fields. Labels are optional enrichment.
+3. **State-changing E8–EF:** a feature without a real sender-supplied L1 approximation is deferred from V1. Marked-incomplete text alone is not an alternative to shipping that approximation.
+4. **Raster:** Standard, not mandatory Core. Core presents an inert placeholder plus ALT if present. Actual renderer measurement and reference-device gates still apply.
+5. **Schema and OTA:** schema identity is the full 32 B SHA-256. Accept fetched schema/fallback only when its bytes match the full hash referenced by the object. Unsigned hash-matched replies are valid. Reserve one optional signature slot for later; no manifest/reply signatures pre-alpha. A future signature proves authorship, not a hash override; matching the object’s hash binds bytes, not publisher identity or canonical registry authority. ext 69 is the sole OTA library path, and failure to enrich never changes the underlying object. This supersedes the earlier signature-policy recommendation in the offline OTA experiment, not its size/timing results.
+6. **Preserve:** forward exact original raw frames. Extend lossless unknown-extension coverage and close the observed 144→118 B / changed-ID case in the implementation/quality work. This documentation commit does not change the canonical writer or claim that the production bug is fixed.
+
 ## Test results
 
 | Test | Result | Evidence and unproved parts |
@@ -72,7 +84,7 @@ The rendered weather values include degree Celsius, pascals, speed, UTC, identif
 
 **RF constraints:** baseline is explicit operator confirmation; do not infer that configuration alone authorizes automatic reply. A separately specified automatic profile could be considered only if explicitly configured by the operator and eligible under [§97.109](https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97/subpart-B/section-97.109) and [§97.221](https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97/subpart-C/section-97.221) and other applicable rules. Resolve shared-reply eligibility, permissible one-way/reply behavior and occupied bandwidth by band/profile before scheduling it; [§97.113](https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97/subpart-B/section-97.113) and [§97.119](https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97/subpart-B/section-97.119) also remain applicable to meaning/communications and station identification. No on-air or wired TX, automatic replies, or legal authorization in this experiment.
 
-## Decisions before Phase 2
+## Earlier validation recommendations (historical)
 
 1. Approve Core/Standard/Full as *decoder presentation* profiles with no new universal header bytes, and define how legacy mandatory capabilities degrade without guessing. Agree to fall back to notice where there is no independent data, even when an object is syntactically skippable.
 2. Adopt 0 B **for existing/unused** features, with a bounded in-object Core schema as default for future features that promise typed offline presentation; allow a shared schema only for a specified recoverable unit. Approve labels as an optional enrichment, not a truth guarantee. Decide whether a state-changing E8–EF feature without a real independent approximation is deferred, or qualifies only for marked incomplete text.

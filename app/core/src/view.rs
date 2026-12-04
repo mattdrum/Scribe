@@ -82,7 +82,9 @@ pub(crate) struct St {
     pub tcolor: u64,
     pub capjoin: u8,
     pub dash: Vec<f64>,
-    pub alpha: f64,
+    pub alpha: f64, // effective paint opacity
+    local_alpha: f64,
+    object_opacity: f64,
     pub m: Mat,
     pub dashoff: f64,
     pub markers: (u8, u8, f64),
@@ -98,7 +100,7 @@ impl St {
     fn fresh() -> Self {
         Self {
             fill: 0, stroke: 1, width: 2.0, font: 0, tsize: 20.0, talign: 0, tcolor: 1,
-            capjoin: 0, dash: vec![], alpha: 255.0, m: IDENT, dashoff: 0.0, markers: (0, 0, 0.0),
+            capjoin: 0, dash: vec![], alpha: 255.0, local_alpha: 255.0, object_opacity: 1.0, m: IDENT, dashoff: 0.0, markers: (0, 0, 0.0),
             clips: vec![], map: None, map_outer: vec![], hidden: false, rot3: (0.0, 0.0, 0.0),
             mapopt: MapOpt::default(),
         }
@@ -818,7 +820,10 @@ impl Interp {
                 "CAPJOIN" => self.st.capjoin = nu(&a[1]) as u8,
                 "DASH" => self.st.dash = a[1].as_array().map(|d| d.iter().map(nf).collect()).unwrap_or_default(),
                 "SHIFT" => {}
-                "ALPHA" => self.st.alpha = (self.st.alpha * nf(&a[1]) / 255.0).round(),
+                "ALPHA" => {
+                    self.st.local_alpha = nf(&a[1]);
+                    self.st.alpha = (self.st.local_alpha * self.st.object_opacity).floor();
+                }
                 "DASHOFF" => self.st.dashoff = nf(&a[1]),
                 "MARKERS" => self.st.markers = (nu(&a[1]) as u8, nu(&a[2]) as u8, nf(&a[3])),
                 "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN" => self.palette(op),
@@ -1007,7 +1012,8 @@ impl Interp {
                     m = mul(m, [c * sc, s * sc, -s * sc, c * sc, 0.0, 0.0]);
                     m = mul(m, [1.0, 0.0, 0.0, 1.0, -p.0, -p.1]);
                     self.st.m = m;
-                    self.st.alpha = (self.st.alpha * opv.clamp(0.0, 255.0) / 255.0).round();
+                    self.st.object_opacity *= opv.clamp(0.0, 255.0) / 255.0;
+                    self.st.alpha = (self.st.local_alpha * self.st.object_opacity).floor();
                     if vis < 0.5 {
                         self.st.hidden = true;
                     }

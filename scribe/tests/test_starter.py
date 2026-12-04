@@ -337,7 +337,8 @@ def test_committed_manifest_and_pack_match_the_code():
     assert mf["slots"] == manifest["slots"] and mf["blocks"] == manifest["blocks"]
     p = TR.load_pack()
     assert p is not None and p.pack_id == 1
-    assert set(p.compiled) == set(compiled)
+    additional = {(row["id"], theme) for row in p.compiled.library["additional_artwork"] for theme in p.themes}
+    assert set(p.compiled) == set(compiled) | additional
     for k, c in compiled.items():
         assert p.compiled[k].ops == c.ops and p.compiled[k].tid == c.tid and p.compiled[k].bg == c.bg, k
 

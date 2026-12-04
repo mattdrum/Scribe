@@ -568,6 +568,8 @@ class Interpreter:
 
     def fresh_state(self):
         st = dict(DEFAULT_STATE)
+        st["local_alpha"] = st["alpha"]
+        st["object_opacity"] = 1.0
         st["m"] = IDENT
         st["hidden"] = False
         st["markers"] = (0, 0, 0)
@@ -706,7 +708,8 @@ class Interpreter:
                        "CAPJOIN": "capjoin"}.get(n, n.lower())
                 st[key] = a[0]
             elif n == "ALPHA":
-                st["alpha"] = st["alpha"] * a[0] // 255
+                st["local_alpha"] = a[0]
+                st["alpha"] = int(a[0] * st["object_opacity"])
             elif n in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN"):
                 self.palette_op(op)
             elif n == "MOVE":
@@ -881,7 +884,8 @@ class Interpreter:
                 m = mul(m, (c * sc, s * sc, -s * sc, c * sc, 0, 0))
                 m = mul(m, (1, 0, 0, 1, -px, -py))
                 st["m"] = m
-                st["alpha"] = int(st["alpha"] * max(0, min(255, op_)) / 255)
+                st["object_opacity"] *= max(0, min(255, op_)) / 255
+                st["alpha"] = int(st["local_alpha"] * st["object_opacity"])
                 if vis < 0.5:
                     st["hidden"] = True
                 cp = (px, py)

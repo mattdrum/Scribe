@@ -105,6 +105,7 @@ class Stream:
     def __init__(self, owner):
         self.ops = []
         self.state = dict(DEFAULT_STATE)
+        self._saved_states = []
         self.owner = owner
 
     def set(self, **kw):
@@ -127,6 +128,12 @@ class Stream:
                 self.ops.append((dict(STATE_OPS)[k], v))
 
     def add(self, *op):
+        if op[0] == "ALPHA":
+            self.state["alpha"] = op[1]
+        elif op[0] == "PUSH":
+            self._saved_states.append(dict(self.state))
+        elif op[0] == "POP" and self._saved_states:
+            self.state = self._saved_states.pop()
         self.ops.append(tuple(op))
 
 
@@ -341,7 +348,6 @@ class Canvas:
     @contextmanager
     def group(self, translate=None, rotate=None, scale=None, alpha=None):
         self.cur.add("PUSH")
-        saved = dict(self.cur.state)
         if translate:
             self.cur.add("TRANSLATE", round(translate[0]), round(translate[1]))
         if rotate:
@@ -353,17 +359,14 @@ class Canvas:
             self.style(alpha=alpha)
         yield self
         self.cur.add("POP")
-        self.cur.state = saved
 
     @contextmanager
     def obj(self, oid, pivot):
         self.cur.add("PUSH")
-        saved = dict(self.cur.state)
         self.cur.add("OBJ", oid, ipt(pivot))
         yield self
         self.cur.add("OBJ_END")
         self.cur.add("POP")
-        self.cur.state = saved
 
 
 class _Sub(Canvas):
@@ -436,6 +439,8 @@ class Builder(Canvas):
     def symbol(self, sid):
         """returns a sub-canvas; its ops become a SYMDEF"""
         sub = _Sub(self)
+        # USE inherits the caller's opacity, including when the symbol requests 255.
+        sub.cur.state["alpha"] = _U
         self.symbols.append((sid, sub))
         return sub
 

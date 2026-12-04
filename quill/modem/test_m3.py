@@ -137,6 +137,31 @@ class NetM3Test(unittest.TestCase):
         self.assertTrue(follower.hear_beacon(hf.Beacon(1,2,5,winner,0x82,(forbidden,),("N3SIM",))))
         self.assertEqual(follower.grants(),(forbidden,))
 
+    def test_hf_wire_control_rejects_stale_and_ambiguous_records(self):
+        from . import hf_control_m3 as w
+        roster = ("N1SIM","N4SIM")
+        station_names = {1:"N0SIM",2:"N1SIM",3:"N4SIM",4:"N3SIM"}
+        slot = hf.Slot("N3SIM",7,22000,42000)
+        beacon = hf.Beacon(1,1,1,"N0SIM",0x82,(slot,),("N3SIM",),"N3SIM")
+        frame = w.encode_beacon(beacon,station_names,roster,{"N3SIM":5})
+        expected = dict(expected_backups=roster, sessions={"N3SIM":5},
+                        expected_net=1,expected_cycle=1)
+        self.assertEqual(w.decode_beacon(frame,station_names,**expected),beacon)
+        for change in (dict(expected_cycle=2),dict(expected_backups=roster[::-1]),
+                       dict(sessions={"N3SIM":6})):
+            with self.assertRaises(ValueError):
+                w.decode_beacon(frame,station_names,**(expected|change))
+        with self.assertRaises(ValueError):
+            w.decode_beacon(frame,{**station_names,5:"N3SIM/QRP"},**expected)
+        corrupt = frame[:-1]+bytes([frame[-1]^1])
+        with self.assertRaises(ValueError):
+            w.decode_beacon(corrupt,station_names,**expected)
+        identity = w.encode_identity("N3SIM/QRP",1,1,1,5,86501)
+        self.assertEqual(w.decode_identity(identity,net=1,generation=1,cycle=1),
+                         ("N3SIM/QRP",5,86501))
+        with self.assertRaises(ValueError):
+            w.decode_identity(identity,net=1,generation=2,cycle=1)
+
     def test_hf_real_grant_controls_m2_data_replay(self):
         from . import granted_m3 as bridge
         from .capture import WIDE_RATE

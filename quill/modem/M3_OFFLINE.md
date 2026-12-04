@@ -25,15 +25,16 @@ timing, and both HF echo profiles. The test inputs use synthetic calls and data.
 
 The cold hand raise is an actual seeded 250-baud reference PHY round trip
 (8 B, CRC-8/ATM). A hash joins the pending queue, but only a separate full
-identity and nonce fixture can promote it to a DATA grant. Beacon and claim
-events are input fixtures at the already-validated control boundary; grants
-are scoped to the current cycle, recognized controller and generation. A missed
+identity and nonce decoded in the fixture's preassigned membership response
+window can promote it to a DATA grant. Beacons and claims also traverse the
+reference PHY with protected length and CRC. Grants are scoped to the current
+cycle, recognized controller and generation. A missed
 beacon clears transmit authority immediately. A station that hears only an
 echo learns just the reservation, never a grant or permission to echo again.
 
 | Cycle | Expected result |
 |---|---|
-| 0 | Cold hand raise decoded, full-ID exchange modeled. |
+| 0 | Cold hand raise and full-ID response both decoded from reference I/Q. |
 | 1 | One real admission grant in the fixture; hidden listener misses the beacon but decodes the 11 B reservation echo from IQ. |
 | 2–3 | Controller loss; no DATA grants. The hidden listener retains cycle 1's lane map. |
 | 4 | Recovery beacon with no grants. The hidden listener's lease expires; its older authority observation cannot validate the backup claim in this fixture. |
@@ -49,6 +50,25 @@ Both fail closed before any simulated PTT event if a bound is missing, stale,
 or too large. Early invocation schedules at second 82, never earlier; the
 final second stays silent. The high-latitude flutter limitation remains as
 measured in [the echo sweep](../research/channel/ECHO_FER.md).
+
+### Explicitly separate experimental HF profile
+
+The codec in [hf_control_m3.py](hf_control_m3.py) uses a local experimental
+profile identifier `0xE1`, not a registered production profile. It preserves the
+documented network-order 30 B prefix, traffic extension, two ranked backup
+hashes, 6 B admission records, 8 B grants and CRC. The experiment adds a
+two-byte echo-delegate short ID immediately after the map. The claim body
+names the predecessor hash and its last heard cycle. The separate identity
+response binds the net, generation, cycle, request sequence, 12 B full call
+and nonce. The supplied fixture directory deliberately rejects ambiguous hash
+identities. The cycle 1 beacon is 64 B and its reference I/Q replay is exact.
+
+No format or on-air adoption is implied. The probe's 22 s control-window check
+uses measured **sample count from the generated waveform** and an explicitly
+assumed 1 s combined transition allowance, not measured radio key-up/tail.
+It leaves optional transport ACK queues out of this codec and cannot encode
+lane 8 in the inherited three-bit grant lane field. Use lanes 1/7 or 1/4/7
+for these experiments.
 
 ## Granted HF DATA
 
@@ -85,13 +105,14 @@ other slot decodes. One 18 s cycle includes a 500 ms final guard.
 
 ## Not complete
 
-This checkpoint is not an interoperable M3 release: HF beacon/CLAIM and
-full-ID binding over the wire are still modeled as typed events at the input
-boundary, and multi-grant selective repeat is not yet driven by that net
-scheduler. It models one connected election
-rather than convergence across arbitrary partitions; gives no live transmit
-permission; and does not implement persistent generation state, explicit
-handoff, or cycle/generation rollover. The VHF candidate is not yet validated
+This checkpoint is not an interoperable M3 release. The HF control bytes
+are an explicit experiment; the actual profile ID and new designation and
+identity fields need protocol review. The identity response slot is assigned
+by the fixture, not dynamically announced. Multi-grant selective repeat and
+persistent session bindings are not yet driven by the net scheduler. This
+models one connected election rather than convergence across arbitrary
+partitions; gives no live transmit permission; and does not implement
+persistent generation state, explicit handoff, or cycle/generation rollover. The VHF candidate is not yet validated
 through FM rig audio filters, squelch, sample-rate offsets, or measured
 switching delays. Hardware/PTT backends, diagnostics and conducted qualification
 are later milestones, not prerequisites for running these offline checks.

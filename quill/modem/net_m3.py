@@ -56,7 +56,7 @@ class Slot:
 
 @dataclass(frozen=True)
 class Beacon:
-    """Validated control-plane event fixture, not a beacon wire codec."""
+    """A validated control-plane event; see the isolated M3 wire experiment."""
     net: int
     generation: int
     cycle: int
@@ -318,31 +318,52 @@ class JoinQueue:
 
 
 def hidden_replay():
+    from . import hf_control_m3 as wire
     from .phy import RATE
     from .radio import SimRadio
 
     primary, backup, weak, delegate = "N0SIM", "N1SIM", "N2SIM", "N3SIM"
     roster = (backup, "N4SIM")
+    stations = dict(enumerate((primary, backup, weak, delegate, roster[1]),start=1))
     clients = {c: Station(c, primary, roster) for c in (backup, weak, delegate)}
     queue = JoinQueue()
+
+    def over_iq(packet, seed, window):
+        if len(render_hf_control(packet)) + RATE > window * RATE // 1000:
+            raise RuntimeError("control waveform exceeds its granted interval")
+        decoded = decode_hf_control(hf_channel_capture(packet,seed=seed),len(packet))
+        if decoded is None:
+            raise RuntimeError("HF control waveform did not decode")
+        return decoded[0]
+
+    def broadcast(beacon, listeners):
+        raw = wire.encode_beacon(beacon,stations,roster,{delegate:1})
+        decoded = over_iq(raw,8210+beacon.cycle,CONTROL_END)
+        event = wire.decode_beacon(decoded,stations,expected_backups=roster,
+                                   sessions={delegate:1},expected_net=1,
+                                   expected_cycle=beacon.cycle)
+        for call in listeners:
+            clients[call].hear_beacon(event)
+
     for st in clients.values():
         st.advance(0)
-        st.hear_beacon(Beacon(1, 1, 0, primary, 0x82))
-    request = hand_raise(delegate, 1)
-    decoded = decode_hf_control(hf_channel_capture(request),len(request))
-    if not decoded or not queue.hear(decoded[0],cycle=0,lane=1,start=24_000,end=31_000):
-        raise RuntimeError("hand raise did not decode or fit")
-    if not queue.bind(delegate, 1, 8201):
-        raise RuntimeError("offline full-ID fixture did not bind")
+    broadcast(Beacon(1,1,0,primary,0x82),clients)
+    request = over_iq(hand_raise(delegate,1),8201,7000)
+    if not queue.hear(request,cycle=0,lane=1,start=24_000,end=31_000):
+        raise RuntimeError("hand raise did not fit")
+    # Preassigned membership-pending response window; it grants only the
+    # full-ID exchange, never ordinary DATA before binding.
+    ident = over_iq(wire.encode_identity(delegate,1,1,0,1,8201),8203,20_000)
+    if not queue.bind(*wire.decode_identity(ident,net=1,generation=1,cycle=0)):
+        raise RuntimeError("decoded full ID did not bind")
     for st in clients.values():
         st.advance(1)
-    slots, admits = queue.schedule(1, 0x82)
-    new = Beacon(1, 1, 1, primary, 0x82, slots, admits, delegate)
-    clients[backup].hear_beacon(new)
-    clients[delegate].hear_beacon(new)    # weak did not hear controller.
-    radios = SimRadio(tail=940*RATE//1000)
-    heard_echo = clients[delegate].dispatch_echo(radios, now_ms=82_000, transitions_ms=1440,
-                                                uncertainty_ms=0, valid_cycle=1)
+    slots, admits = queue.schedule(1,0x82)
+    new = Beacon(1,1,1,primary,0x82,slots,admits,delegate)
+    broadcast(new,(backup,delegate))   # weak did not hear controller.
+    radio = SimRadio(tail=940*RATE//1000)
+    heard_echo = clients[delegate].dispatch_echo(radio,now_ms=82_000,transitions_ms=1440,
+                                                uncertainty_ms=0,valid_cycle=1)
     if not heard_echo:
         raise RuntimeError("echo was not scheduled")
     packet,lane,wave_start,clear = heard_echo
@@ -351,24 +372,25 @@ def hidden_replay():
         raise RuntimeError("hidden-station echo did not validate")
     early_grants = len(clients[delegate].grants())
     view = []
-    for c in (2, 3, 4, 5):
+    for c in (2,3,4,5):
         for st in clients.values():
             st.advance(c)
         if c == 3:
             claim = clients[backup].propose()
-            assert claim is not None
+            if claim is None:
+                raise RuntimeError("ranked backup did not propose")
+            raw = over_iq(wire.encode_claim(claim,1),8213,CONTROL_END)
+            decoded = wire.decode_claim(raw,stations,expected_net=1,expected_cycle=c)
             # The hidden client missed cycle 1 and cannot accept a claim whose
             # predecessor observation differs. It holds off instead of guessing.
             for st in clients.values():
-                st.hear_claim(claim)
-        if c in (4, 5):
-            beacon = Beacon(1, 2, c, backup, 0x82,
-                            slots if c == 5 else (), (delegate,) if c == 5 else ())
-            for st in clients.values():
-                st.hear_beacon(beacon)
-        view.append(dict(cycle=c, delegate_grants=len(clients[delegate].grants()),
+                st.hear_claim(decoded)
+        if c in (4,5):
+            beacon = Beacon(1,2,c,backup,0x82,slots if c==5 else (), (delegate,) if c==5 else ())
+            broadcast(beacon,clients)
+        view.append(dict(cycle=c,delegate_grants=len(clients[delegate].grants()),
                          hidden_avoids_lane_7=clients[weak].blocks(7)))
-    return dict(admitted_grants=early_grants, echoed_clear_by_ms=heard_echo[-1], replay=view)
+    return dict(admitted_grants=early_grants,echoed_clear_by_ms=heard_echo[-1],replay=view)
 
 
 def main():

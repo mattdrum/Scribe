@@ -8,7 +8,13 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
+pub mod editor;
+mod labels;
+
 struct LibSym {
+    default_param: Option<u64>,
+    category: String,
+    label_side: String,
     name: String,
     prefix: String,
     klass: String,
@@ -57,6 +63,9 @@ fn lib() -> &'static Vec<LibSym> {
                 }
             }
             out.push(LibSym {
+                default_param: s["param"].as_u64(),
+                label_side: s["label"].as_str().unwrap_or("").into(),
+                category: s["category"].as_str().unwrap_or("Parts").into(),
                 name: s.get("name").and_then(|v| v.as_str()).unwrap_or("").into(),
                 prefix: s.get("prefix").and_then(|v| v.as_str()).unwrap_or("").into(),
                 klass: s.get("klass").and_then(|v| v.as_str()).unwrap_or("part").into(),
@@ -69,7 +78,7 @@ fn lib() -> &'static Vec<LibSym> {
 }
 
 fn body<'a>(sym: &'a LibSym, style: &str, param: Option<u64>) -> Option<&'a (Vec<Value>, Vec<Pin>, (f64, f64, f64, f64))> {
-    let key = param.map(|p| p.to_string()).unwrap_or_else(|| "null".into());
+    let key = param.or(sym.default_param).map(|p| p.to_string()).unwrap_or_else(|| "null".into());
     sym.bodies.get(&(style.into(), key.clone())).or_else(|| sym.bodies.get(&(style.into(), "null".into())))
 }
 
@@ -82,6 +91,7 @@ fn num(i: i64) -> Value { json!(i) }
 fn pt(x: i64, y: i64) -> Value { json!([x, y]) }
 
 pub(crate) struct Schematic {
+    layout: editor::Layout,
     pub ops: Vec<Value>,
     pub spice: String,
     pub wires: Vec<Vec<(i64, i64)>>,
@@ -90,9 +100,11 @@ pub(crate) struct Schematic {
 }
 
 pub(crate) struct Component {
+    pub pins: Vec<Value>,
     pub grid: [i64; 2],
     pub rotation: u16,
     pub mirror: bool,
+    pub flip: bool,
     pub labels: Vec<[f64; 4]>,
     pub reference: String,
     pub kind: String,
@@ -105,10 +117,10 @@ pub fn inspect(hex: &str) -> Result<Value, String> {
     let scene = read(hex)?;
     let parts: Vec<_> = scene.components.iter().map(|p| json!({
         "reference": p.reference, "kind": p.kind, "value": p.value,
-        "grid": p.grid, "rotation": p.rotation, "mirror": p.mirror,
-        "bounds": p.bounds, "labels": p.labels,
+        "grid": p.grid, "rotation": p.rotation, "mirror": p.mirror, "flip":p.flip,
+        "bounds": p.bounds, "labels": p.labels, "pins": p.pins,
     })).collect();
-    Ok(json!({"parts": parts, "nets": scene.nets}))
+    Ok(json!({"parts": parts, "nets": scene.nets, "origin":scene.layout.origin,"step":scene.layout.step,"explicitWires":scene.layout.flags & 128 != 0}))
 }
 
 pub fn expand(hex: &str) -> Result<Vec<Value>, String> {
@@ -132,9 +144,12 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
     let ox = r.s()?;
     let oy = r.s()?;
     let step = r.u()? as f64;
+    let flag_at = r.p;
     let fl = r.u8()?;
     let (ew, eh) = (r.u()? as i64, r.u()? as i64);
+    let extent_end = r.p;
     let style = if fl & 1 != 0 { "iec" } else { "ieee" };
+    let mut label_size = (1.2*step).round_ties_even().max(1.0);
     let mut symdefs: HashMap<u64, LibSym> = HashMap::new();
     if fl & 32 != 0 {
         let n = r.u()?;
@@ -143,13 +158,15 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
             let ln = r.u()? as usize;
             let body = r.raw(ln)?.to_vec();
             if tag == 1 {
-                let _ts = R::new(&body).u().ok();
+                if let Ok(n) = R::new(&body).u() { if n>0 { label_size=n as f64; } }
             }
             let _ = body;
             let _ = &mut symdefs;
         }
     }
+    let count_at = r.p;
     let nparts = r.u()? as usize;
+    let mut records = Vec::new();
     let lib = lib();
     struct Part {
         kind: String,
@@ -159,6 +176,8 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
         y: i64,
         rot: u8,
         mirror: bool,
+        flip: bool,
+        label_side: String,
         param: Option<u64>,
         value: String,
         prefix: String,
@@ -172,9 +191,11 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
     let mut py = 0i64;
     for i in 0..nparts {
         let ty = r.u()?;
+        let orientation = r.p;
         let o = r.u8()?;
         px += r.s()?;
         py += r.s()?;
+        let xy_end = r.p;
         let param = if o & 128 != 0 { Some(r.u()?) } else { None };
         let sym = lib.get(ty as usize);
         let sym_name = sym.map(|s| s.name.clone()).unwrap_or_default();
@@ -193,18 +214,13 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
                 bbox = bb;
             }
         }
-        if klass == "ic" || prefix == "U" && pins.is_empty() {
-            // pin names may follow for ic; skip if the library said so
-        }
-        if sym.map(|s| s.klass.as_str()) == Some("ic") || (sym.is_some() && lib.get(ty as usize).unwrap().bodies.values().next().map(|b| b.1.len()).unwrap_or(0) > 0 && false) {
-        }
-        // IC pin names
-        let is_ic = sym_name == "ic";
-        if is_ic {
-            for _ in 0..pins.len() {
-                let _ = dec_pinname(r)?;
+        if sym_name == "ic" {
+            for pin in &mut pins {
+                let name = dec_pinname(r)?;
+                if !name.is_empty() {pin.name = name;}
             }
         }
+        let value_at = r.p;
         let vk = (o >> 3) & 3;
         let value = match vk {
             1 => {
@@ -216,9 +232,12 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
             3 => { let (m, e) = dec_me(r)?; let t = dec_text(r)?; format!("{} {t}", fmt_me(m, e, &unit)) }
             _ => String::new(),
         };
+        let value_end = r.p;
         let explicit_ref = if o & 32 != 0 { Some(r.u()?) } else { None };
-        parts.push(Part { kind: sym_name, explicit_ref, idx: i, x: px, y: py, rot: o & 3, mirror: o & 4 != 0, param, value, prefix, klass, pins, ops, bbox });
+        records.push(editor::Record { orientation, xy_end, value_at, value_end });
+        parts.push(Part { kind: sym_name, explicit_ref, idx: i, x: px, y: py, rot: o & 3, mirror: o & 4 != 0, flip:o & 64 != 0, label_side:sym.map(|s|s.label_side.clone()).unwrap_or_default(), param, value, prefix, klass, pins, ops, bbox });
     }
+    let nets_at = r.p;
     // nets
     let mut nets: Vec<Vec<(usize, usize)>> = Vec::new();
     let mut net_names = Vec::new();
@@ -242,6 +261,7 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
             nets.push(pins);
         }
     }
+    let nets_end = r.p;
     let mut wires: Vec<Vec<(i64, i64)>> = Vec::new();
     if fl & 128 != 0 {
         let mut cur = (0i64, 0i64);
@@ -320,6 +340,7 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
     let wc = (0.11 * step).max(0.5);
     ops.push(op("WIDTH", vec![num((2.0 * wc / k).round().max(1.0) as i64)]));
     let mut components = Vec::new();
+    let mut label_ops = Vec::new();
     let mut refs: HashMap<String, u64> = HashMap::new();
     for p in &parts {
         let cx = ox as f64 + p.x as f64 * step;
@@ -346,29 +367,27 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
             if let Some(unit @ 1..=7) = p.explicit_ref.map(|r| (r & 7) as u8) {
                 label.push(char::from(b'A' + unit - 1));
             }
-            let ts = (1.2 * step).round().max(4.0) as i64;
-            ops.push(op("TSIZE", vec![num(ts)]));
-            ops.push(op("TALIGN", vec![num(1)]));
-            ops.push(op("WIDTH", vec![num((0.18 * step).round().max(1.0) as i64)]));
-            ops.push(op("TEXT", vec![pt(cx.round() as i64, (cy - 0.9 * step).round() as i64), Value::String(label.clone())]));
-            if !p.value.is_empty() {
-                ops.push(op("TEXT", vec![pt(cx.round() as i64, (cy + 1.3 * step).round() as i64), Value::String(p.value.clone())]));
-            }
-            // Label anchors match the TEXT operations above; use their approximate
-            // advance for picking without enlarging the physical symbol outline.
-            for (text, baseline) in [(&label, cy - 0.9 * step), (&p.value, cy + 1.3 * step)] {
-                if !text.is_empty() {
-                    let half = text.chars().count() as f64 * ts as f64 * 0.5;
-                    labels.push([cx - half, baseline - ts as f64, cx + half, baseline + 1.0]);
-                }
-            }
         }
         let a = tf_xy(p.bbox.0, p.bbox.1, p.rot, p.mirror);
         let b = tf_xy(p.bbox.2, p.bbox.3, p.rot, p.mirror);
+        let bounds = [cx+k*a.0.min(b.0), cy+k*a.1.min(b.1), cx+k*a.0.max(b.0), cy+k*a.1.max(b.1)];
+        let reference = if fl & 8 != 0 {""} else {&label};
+        let value = if fl & 16 != 0 && p.klass=="part" {""} else {&p.value};
+        for (x,y,text,align) in labels::anchors(reference,value,&p.label_side,p.rot,p.mirror,p.flip,
+            &p.kind,&p.klass,&p.pins,bounds,[cx,cy],step,label_size) {
+            let width = crate::hershey::text_layout(0,text).0 * label_size / crate::hershey::CAP;
+            let x=x.round_ties_even(); let y=y.round_ties_even();
+            let left = x - match align & 3 {1=>width/2.0,2=>width,_=>0.0};
+            let bottom = if align & 4 != 0 {y+label_size/2.0} else {y};
+            labels.push([left,bottom-label_size,left+width,bottom]);
+            label_ops.push(op("TALIGN",vec![num(i64::from(align))]));
+            label_ops.push(op("TEXT",vec![pt(x as i64,y as i64),json!(text)]));
+        }
         components.push(Component {
+            pins: p.pins.iter().enumerate().map(|(j,pin)| json!({"name":pin.name,"grid":pin_grid_raw(&p.pins,p.x,p.y,p.rot,p.mirror,j)})).collect(),
             reference: label, kind: p.kind.clone(), value: p.value.clone(),
-            grid: [p.x, p.y], rotation: u16::from(p.rot) * 90, mirror: p.mirror, labels,
-            bounds: [cx + k*a.0.min(b.0), cy + k*a.1.min(b.1), cx + k*a.0.max(b.0), cy + k*a.1.max(b.1)],
+            grid: [p.x, p.y], rotation: u16::from(p.rot) * 90, mirror: p.mirror, flip:p.flip, labels,
+            bounds,
         });
     }
     ops.push(op("WIDTH", vec![num((2.0 * wc).round().max(1.0) as i64)]));
@@ -381,6 +400,9 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
         ops.push(op("MOVE", vec![pt(p0.0, p0.1)]));
         ops.push(op("POLYLINE", vec![Value::Array(pts)]));
     }
+    ops.push(op("TSIZE", vec![num(label_size as i64)]));
+    ops.push(op("WIDTH", vec![num((0.18 * step).round().max(1.0) as i64)]));
+    ops.extend(label_ops);
     ops.push(op("POP", vec![]));
     let mut spice = String::from("* SCRIBE schematic\n");
     for part in components.iter().filter(|p| !p.reference.is_empty()) {
@@ -390,11 +412,12 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
     spice.push_str(".end\n");
     let nets = net_names.into_iter().zip(nets).map(|(name, members)| {
         let pins: Vec<_> = members.into_iter().map(|(i, j)| {
-            json!({"part": i, "pin": parts[i].pins[j].name})
+            json!({"part": i, "index":j, "pin": parts[i].pins[j].name})
         }).collect();
         json!({"name": name, "pins": pins})
     }).collect();
-    Ok(Schematic { ops, spice, wires, components, nets })
+    let layout = editor::Layout { origin:[ox,oy], step, flag_at, flags:fl, extent_end,count_at, records,nets_at,nets_end,wires_end:r.p };
+    Ok(Schematic { layout, ops, spice, wires, components, nets })
 }
 
 fn synth_ic(p: u64) -> (Vec<Value>, Vec<Pin>, (f64, f64, f64, f64)) {
@@ -524,7 +547,7 @@ fn dec_text(r: &mut R) -> Result<String, ReadError> {
 
 fn dec_pinname(r: &mut R) -> Result<String, ReadError> {
     let k = r.u()?;
-    if k == 0 { tstr(r) } else { Ok(format!("p{k}")) }
+    if k == 0 { tstr(r) } else { Ok(include_str!("../assets/schematic-pin-names.txt").lines().nth((k-1) as usize).unwrap_or("?").into()) }
 }
 
 fn part_name(i: usize) -> &'static str {

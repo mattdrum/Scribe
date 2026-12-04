@@ -8,18 +8,18 @@ use serde_json::Value;
 
 const FILE_MAGIC: &[u8] = b"\x89SCRB\r\n\x1a";
 
-struct W {
-    b: Vec<u8>,
+pub(crate) struct W {
+    pub(crate) b: Vec<u8>,
 }
 
 impl W {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self { b: Vec::new() }
     }
-    fn u8(&mut self, v: u8) {
+    pub(crate) fn u8(&mut self, v: u8) {
         self.b.push(v);
     }
-    fn u(&mut self, mut v: u64) {
+    pub(crate) fn u(&mut self, mut v: u64) {
         loop {
             let x = (v & 0x7f) as u8;
             v >>= 7;
@@ -31,13 +31,13 @@ impl W {
             }
         }
     }
-    fn s(&mut self, v: i64) {
+    pub(crate) fn s(&mut self, v: i64) {
         self.u(zz(v));
     }
-    fn raw(&mut self, d: &[u8]) {
+    pub(crate) fn raw(&mut self, d: &[u8]) {
         self.b.extend_from_slice(d);
     }
-    fn tstr(&mut self, t: &str) {
+    pub(crate) fn tstr(&mut self, t: &str) {
         let d = t.as_bytes();
         if !t.is_empty() {
             if let Some(z) = stx::encode(t) {

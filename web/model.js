@@ -17,11 +17,6 @@ export const LIB5 = [
   [279, "transceiver"],
 ];
 
-export const LIB9 = [
-  "2N3904", "2N3906", "2N2222A", "BC547", "2N7000", "IRF510", "1N4148", "1N4007",
-  "1N5819", "LM386", "NE555", "LM358", "LM741", "7805", "SI5351", "ATMEGA328P",
-];
-
 // Deployed waypoint IDs from scribe/scribe/mapsyms.py.
 export const LIB10 = [
   [512, "pin"], [513, "flag"], [514, "flag blue"], [515, "triangle"],
@@ -100,11 +95,15 @@ export function appendOps(doc, ops) {
 }
 
 function noteCaps(doc) {
-  let caps = 1;
+  let caps = doc.caps | 1;
   const blob = JSON.stringify(doc.chunks);
   if (blob.includes('"MAPVIEW"') || blob.includes('"GEOMARK"') || blob.includes('"GEOPATH"')) caps |= 64;
   if (blob.includes('"IMAGE"')) caps |= 128;
   if (blob.includes('"CHART"') || blob.includes('"DATASET"')) caps |= 32;
+  if (blob.includes('"SCHEM"')) {
+    caps |= 4096;
+    if (doc.libset === 0 && !doc.libs.some(([id]) => id === 9)) doc.libs.push([9, 1, { $hex: "6745" }]);
+  }
   doc.caps = caps;
 }
 

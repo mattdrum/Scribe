@@ -1049,7 +1049,7 @@ impl Interp {
                                     ]
                                 };
                                 for (i, part) in scene.components.into_iter().take(remaining).enumerate() {
-                                    self.components.push(json!({"source": a[1].get("source"), "index": i, "reference": part.reference, "kind": part.kind,
+                                    self.components.push(json!({"source": a[1].get("source"), "matrix": self.st.m, "index": i, "reference": part.reference, "kind": part.kind,
                                         "grid": part.grid, "rotation": part.rotation, "mirror": part.mirror,
                                         "value": part.value, "bounds": transform_box(part.bounds),
                                         "labels": part.labels.into_iter().map(transform_box).collect::<Vec<_>>()}));

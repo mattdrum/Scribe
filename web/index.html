@@ -77,7 +77,7 @@
         <div class="swatches" id="fill"></div>
         <details id="help">
           <summary>How to edit</summary>
-          <p>Click a shape to select it. Click again in the same spot to select the layer beneath it. Shift-click adds to the selection. Drag on empty paper to box-select. Handles resize and rotate. Select a command in the tree and choose Edit properties to change its dimensions, colours, or text. Press Enter or Tab to apply a value. On a schematic, select a part or its label to inspect it. Select a net in the command tree to see its connected pins. Tap Finish or press Enter to complete a polyline or path.</p>
+          <p>Click a shape to select it. Click again in the same spot to select the layer beneath it. Shift-click adds to the selection. Drag on empty paper to box-select. Handles resize and rotate. Select a command in the tree and choose Edit properties to change its dimensions, colours, or text. Press Enter or Tab to apply a value. On a schematic, select a part or its label to edit its value or placement in Properties. Select a net in the command tree to see its connected pins. Tap Finish or press Enter to complete a polyline or path.</p>
         </details>
       </section>
       <section class="panel">
@@ -85,6 +85,33 @@
         <label for="symbol-search">Find a symbol or part</label>
         <input id="symbol-search" type="search" placeholder="Name, category, or symbol ID">
         <div id="libraries"></div>
+        <details id="circuit-tools">
+          <summary>Library 9 · Circuit builder</summary>
+          <p>Choose New for a blank drawing. Add a schematic, choose a component, then tap the picture or enter its grid position. Connect pins to route the wires. Drag a component to move it. With a component selected, arrow keys move one grid step, R rotates, and M mirrors.</p>
+          <label>Circuit title (optional)<input id="circuit-title"></label>
+          <details><summary>New circuit settings</summary>
+          <label>Symbol style<select id="circuit-style"><option>IEEE</option><option>IEC</option></select></label>
+          <label>Grid spacing<input id="circuit-step" type="number" min="1" max="128" value="6"></label>
+          <div class="row"><label>Origin X<input type="number" id="circuit-ox" value="0"></label><label>Origin Y<input type="number" id="circuit-oy" value="30"></label></div>
+          </details>
+          <button type="button" id="circuit-new">Add a schematic</button>
+          <label>Active schematic<select id="circuit-target"></select></label>
+          <label>Find a component<input type="search" id="circuit-search" placeholder="Resistor, diode, power…"></label>
+          <label>Library component<select id="circuit-symbol"></select></label>
+          <label>Component value<input id="circuit-value" placeholder="4.7k, 100nF, 2N3904…"></label>
+          <label>Placement rotation<select id="circuit-angle"><option>0</option><option>90</option><option>180</option><option>270</option></select></label>
+          <label><input type="checkbox" id="circuit-mirror"> Mirror component</label>
+          <label><input type="checkbox" id="circuit-flip"> Alternate label placement</label>
+          <div class="row"><label>Grid column<input type="number" id="circuit-x" value="8" min="-4096" max="4096"></label><label>Grid row<input type="number" id="circuit-y" value="8" min="-4096" max="4096"></label></div>
+          <button id="circuit-at">Place at grid position</button>
+          <button id="circuit-place">Place on canvas</button>
+          <label>From pin<select id="circuit-from"></select></label>
+          <label>To pin<select id="circuit-to"></select></label>
+          <label>Net name (optional)<input id="circuit-net"></label>
+          <button id="circuit-connect">Connect selected pins</button>
+          <button id="circuit-wire">Pick two pins on canvas</button>
+          <p id="circuit-message" role="status"></p>
+        </details>
         <p class="muted" id="inventory">No symbols in this message yet.</p>
       </section>
     </aside>

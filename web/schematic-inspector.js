@@ -34,7 +34,7 @@ export function schematicRows(roots, api, hidden) {
             args: pins.join(", "), kind: "net", data: net});
         }
         for (const row of children) details.set(row.id, row);
-        const group = {children, parts, box: null};
+        const group = {scene, children, parts, box: null};
         groups.set(node.id, group);
         if (!skipped) sources.set(chunk.chunk + "/" + ordinal++, group);
       }

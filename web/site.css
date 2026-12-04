@@ -295,6 +295,13 @@ body.app .meta { margin: 0; overflow: auto; max-height: 34%; }
 .node-line[aria-selected="true"] { background: #2a2418; color: var(--amber); }
 .node-line .args, .node-line .cost { color: var(--muted); }
 .eye { font-size: 0.68rem; padding: 0.1rem 0.25rem; }
+#circuit-tools { margin-top: 1rem; }
+#circuit-tools select, #circuit-tools input:not([type=checkbox]) { width: 100%; min-width: 0; }
+#circuit-tools label, #props form label { display: block; margin: .45rem 0; }
+#circuit-tools .row > label { flex: 1; min-width: 0; }
+#overlay .wire-pin { fill: white; stroke: #137181; stroke-width: 1.5; }
+#overlay .wire-pin.picked { fill: #ebaa38; }
+
 .lib { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 .lib button, #libraries h3 { font-family: ui-sans-serif, system-ui, sans-serif; }
 #libraries h3 { font-size: 0.78rem; margin: 0.45rem 0 0.2rem; color: var(--muted); font-weight: 600; }

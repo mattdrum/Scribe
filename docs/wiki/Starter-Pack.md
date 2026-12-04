@@ -152,11 +152,15 @@ may let the receiver generate them from the slots (§31.9).
 One lower-case **`x` chunk**, extension id **67**, ancillary. Payload after the `u ext_id`:
 
 ```
-TPLREF  = b flags  [u pack_id]  u template_id  [u theme_id]  [overrides]  slots
+TPLREF  = b flags  [u pack_id]  [u lib_version]  u template_id  [u style_id]
+          [u theme_id]  [overrides]  [switches]  [header_extensions]  slots
 flags   = bit 0 theme id present (else the template's default theme)
           bit 1 palette overrides present
           bit 2 pack id present (else pack 1)
-          bit 3 keyed slots (set on every new payload); bits 4–7 follow ADR 0013 §4
+          bit 3 keyed slots (set on every new payload)
+          bit 4 style, bit 5 switches, bit 6 library version, bit 7 header extensions
+switches = u n, n * ( u key, u value )
+header_extensions = u n, n * ( u key, u length, length bytes )
 overrides = u n, n * ( b role, b r, b g, b b )          role = index into the 12 theme roles
 slots   = keyed_count n, n * ( u key, value )                      key = slot_id << 2 | wire_class
           class 0 = u; class 1 = signed zigzag; class 2 = u len + bytes

@@ -915,7 +915,7 @@ fn decode_ops(r: &mut R, end: usize, version: u8, skipped: &mut Vec<u8>) -> Resu
     Ok(ops)
 }
 
-fn parse_payload(t: &str, p: &[u8], version: u8, skipped: &mut Vec<u8>) -> Result<Value, ReadError> {
+pub(crate) fn parse_payload(t: &str, p: &[u8], version: u8, skipped: &mut Vec<u8>) -> Result<Value, ReadError> {
     let mut r = R::new(p);
     let mut m = Map::new();
     m.insert("type".into(), Value::String(t.into()));

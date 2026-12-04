@@ -1,0 +1,171 @@
+[
+  {
+    "id": 27,
+    "name": "qsl",
+    "family": 1,
+    "generic": true,
+    "artwork": "classic-l",
+    "aliases": [
+      "classic-l",
+      "classic-p",
+      "classic-l-nomap",
+      "minimal-l",
+      "minimal-p",
+      "dx-l",
+      "dx-p",
+      "holiday-l",
+      "holiday-p"
+    ],
+    "style_set": "QSL"
+  },
+  {
+    "id": 28,
+    "name": "qsl-log",
+    "family": 1,
+    "artwork": "classic-l-multi",
+    "aliases": [
+      "classic-l-multi",
+      "dx-l-multi"
+    ],
+    "style_set": "LOG"
+  },
+  {
+    "id": 29,
+    "name": "qsl-digital",
+    "family": 1,
+    "artwork": "ft8-l",
+    "aliases": [
+      "ft8-l",
+      "ft8-p"
+    ],
+    "style_set": "QSL"
+  },
+  {
+    "id": 30,
+    "name": "swl-report",
+    "family": 1,
+    "artwork": "swl-l",
+    "aliases": [
+      "swl-l",
+      "swl-p"
+    ],
+    "style_set": "QSL"
+  },
+  {
+    "id": 40,
+    "name": "cq",
+    "family": 2,
+    "generic": true
+  },
+  {
+    "id": 60,
+    "name": "activation",
+    "family": 3,
+    "generic": true,
+    "style_set": "PORTABLE"
+  },
+  {
+    "id": 61,
+    "name": "pota-qso",
+    "family": 3,
+    "artwork": "pota-l",
+    "aliases": [
+      "pota-l",
+      "pota-p"
+    ],
+    "style_set": "PORTABLE"
+  },
+  {
+    "id": 62,
+    "name": "pota-log",
+    "family": 3,
+    "artwork": "pota-l-multi",
+    "aliases": [
+      "pota-l-multi"
+    ],
+    "style_set": "LOG"
+  },
+  {
+    "id": 63,
+    "name": "sota-qso",
+    "family": 3,
+    "artwork": "sota-l",
+    "aliases": [
+      "sota-l",
+      "sota-p"
+    ],
+    "style_set": "PORTABLE"
+  },
+  {
+    "id": 80,
+    "name": "contest-qso",
+    "family": 4,
+    "generic": true,
+    "artwork": "contest-l",
+    "aliases": [
+      "contest-l",
+      "contest-p"
+    ],
+    "style_set": "CONTEST"
+  },
+  {
+    "id": 100,
+    "name": "net-checkin",
+    "family": 5,
+    "generic": true
+  },
+  {
+    "id": 120,
+    "name": "emcomm-message",
+    "family": 6,
+    "generic": true
+  },
+  {
+    "id": 160,
+    "name": "wx-report",
+    "family": 7,
+    "generic": true
+  },
+  {
+    "id": 180,
+    "name": "event-card",
+    "family": 8,
+    "generic": true,
+    "style_set": "EVENT"
+  },
+  {
+    "id": 181,
+    "name": "eyeball",
+    "family": 8,
+    "artwork": "eyeball-l",
+    "aliases": [
+      "eyeball-l",
+      "eyeball-p"
+    ],
+    "style_set": "EVENT"
+  },
+  {
+    "id": 200,
+    "name": "status",
+    "family": 9,
+    "generic": true
+  },
+  {
+    "id": 215,
+    "name": "station",
+    "family": 10,
+    "generic": true
+  },
+  {
+    "id": 230,
+    "name": "sat-qso",
+    "family": 11,
+    "generic": true,
+    "artwork": "sat-l",
+    "aliases": [
+      "sat-l",
+      "sat-p"
+    ],
+    "style_set": "SAT"
+  }
+]

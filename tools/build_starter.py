@@ -21,6 +21,7 @@ from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 from scribe import blocks as BL  # noqa: E402
 from scribe import templates as T  # noqa: E402
 from scribe import themes as TH  # noqa: E402
+from scribe import style_library
 from scribe import tplref as TR  # noqa: E402
 from scribe.asm import disassemble  # noqa: E402
 from scribe.builder import Builder  # noqa: E402
@@ -52,6 +53,7 @@ def build_pack(write=True):
                         "entries": len(compiled)}
     mtxt = json.dumps(manifest, indent=1, sort_keys=False) + "\n"
     if write:
+        style_library.ARTWORK.write_bytes(style_library.compile_bytes())
         sbtp.write_bytes(data)
         (SPEC / TR.MANIFEST_NAME).write_text(mtxt)
     return manifest, compiled, data, mtxt
@@ -91,7 +93,9 @@ def vectors():
 
 def check():
     manifest, compiled, data, mtxt = build_pack(write=False)
-    ok = True
+    ok = style_library.ARTWORK.is_file() and style_library.ARTWORK.read_bytes() == style_library.compile_bytes()
+    if not ok:
+        print("compiled starter artwork is stale")
     cur_m = SPEC / TR.MANIFEST_NAME
     cur_b = SPEC / TR.SBTP_NAME
     if not cur_m.is_file() or cur_m.read_text() != mtxt:

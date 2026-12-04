@@ -1,0 +1,14 @@
+{
+  "name": "style_theme_compose",
+  "template": 27,
+  "style": 13,
+  "theme": 7,
+  "slots": {
+    "call": "W1AW",
+    "their_call": "N0CALL",
+    "message": "Thanks for the contact"
+  },
+  "payload_hex": "191b0d0743010768db100c0b511813e9161711624c3bb2b06aef79",
+  "t_sha256": "63ff7e45eaa1e69f004dc293b8dde016bc70b30a13c5a04f566e574baa5d4f6e",
+  "png_sha256": "22eb3ea96132f5c1217795ab8c612f200301cb1446c030c4efab02d73b375464"
+}

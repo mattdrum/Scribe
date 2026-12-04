@@ -114,6 +114,18 @@ function show(view) {
   $("viewport").innerHTML = view.svg;
   applyPan();
   showMapDetail($("viewport").querySelector("svg"), view.tiles);
+  const extra = $("extra-fields");
+  const fields = view.extra_fields || [];
+  extra.hidden = fields.length === 0;
+  const values = extra.querySelector("dl");
+  values.replaceChildren();
+  for (const field of fields) {
+    const label = document.createElement("dt");
+    const value = document.createElement("dd");
+    label.textContent = field.label;
+    value.textContent = field.value;
+    values.append(label, value);
+  }
   const ul = $("notices");
   ul.innerHTML = "";
   for (const n of view.notices || []) {

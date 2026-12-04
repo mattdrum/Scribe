@@ -243,6 +243,18 @@ function showBytes(bytes) {
     tr.innerHTML = `<td>${row.type}</td><td>${row.bytes}</td>`;
     body.append(tr);
   }
+  const extra = $("extra-fields");
+  const fields = info.extra_fields || [];
+  extra.hidden = fields.length === 0;
+  const values = extra.querySelector("dl");
+  values.replaceChildren();
+  for (const field of fields) {
+    const label = document.createElement("dt");
+    const value = document.createElement("dd");
+    label.textContent = field.label;
+    value.textContent = field.value;
+    values.append(label, value);
+  }
   const notes = $("warnings");
   notes.innerHTML = "";
   const list = []

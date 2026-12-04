@@ -2,12 +2,13 @@ import { airtime, LIB2, declareSymbolLibrary, objectOps } from "./model.js";
 
 const families = {classic:"Classic QSL", minimal:"Minimal QSL", contest:"Contest", pota:"Parks on the Air",
   sota:"Summits on the Air", dx:"DX", sat:"Satellite", holiday:"Holiday", swl:"Shortwave listener",
-  ft8:"FT8", eyeball:"In-person contact"};
+  quill:"QUILL", ft8:"FT8", eyeball:"In-person contact"};
 const demo = {call:"DEMO1", their_call:"DEMO2", name:"Alex", their_name:"Sam", grid:"FN31", their_grid:"EM85",
   date:"2026-06-13", utc:"1430", band:"20 m", mode:"SSB", rst_s:"59", rst_r:"57", qth:"Sample Ridge",
   park_ref:"EX-0001", summit_ref:"EX/AA-001", event:"Field meetup", venue:"Example Hall", satellite:"DemoSat",
   greeting:"Thanks for the contact", contest:"Summer Sprint", freq:"14.230", power_w:"5", year:"2026",
   rig_text:"Field radio", ant_text:"Dipole", heard:"DEMO2", pass_utc:"1430", score:"120", message:"Hello from the field",
+  quill_variant:"HF", quill_bps:250, quill_lane:0, quill_net:"no-net", snr:-6, utc_s:52335,
   qsos:[["DEMO2","1430","20 m","SSB","59","57"],["DEMO3","1505","40 m","CW","579","599"]]};
 const contactFields = ["Callsign", "UTC", "Band", "Mode", "Sent", "Received"];
 
@@ -24,7 +25,7 @@ export function qsoCards(api, { display, unlock, blank }) {
   const search = document.getElementById("template-search");
   let cost;
   function options() {
-    const current = spec?.template;
+    const current = spec ? layout.id : null;
     picker.replaceChildren(new Option("Choose a design…", ""));
     const groups = new Map();
     for (const t of layouts) {
@@ -136,7 +137,8 @@ export function qsoCards(api, { display, unlock, blank }) {
     layout = design;
 
     document.body.classList.add("qso-mode");
-    spec = restored || { template: layout.id, slots: {}, overrides: {} };
+    const reference = layout.style ? {template: layout.schema, style: layout.style} : {template: layout.id};
+    spec = restored || { ...reference, slots: layout.key.startsWith("quill-") ? {mode:"QUILL"} : {}, overrides: {} };
     options();
     additions = doc?.chunks.slice(2) || [];
     libraryHeader = doc && {libset: doc.libset, libs: doc.libs, caps: doc.caps};
@@ -144,12 +146,13 @@ export function qsoCards(api, { display, unlock, blank }) {
     help.textContent = "The base artwork is locked. Fill in the contact and choose a theme. Tap Place symbol, then tap the card. Open the template in the editor to change the base artwork.";
     form.append(help);
     const sampleSlots = Object.fromEntries(layout.slots.filter(k => k in demo).map(k => [k,demo[k]]));
+    if (layout.key.startsWith("quill-")) sampleSlots.mode = "QUILL";
     const example = document.createElement("details");
     example.open = !restored;
     const caption = document.createElement("summary"); caption.textContent = "Filled example";
     const image = document.createElement("img");
     image.alt = layout.label+" with fictional contact details";
-    image.src = "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(api.svg(api.starter_card(JSON.stringify({template:layout.id,slots:sampleSlots,by_ref:true}))));
+    image.src = "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(api.svg(api.starter_card(JSON.stringify({...reference,slots:sampleSlots,by_ref:true}))));
     example.append(caption,image); form.append(example);
     cost = document.createElement("output"); cost.id = "template-cost"; form.append(cost);
     const titles = { call: "Your callsign", their_call: "Contact callsign", rst_s: "Signal report sent", rst_r: "Signal report received" };
@@ -163,7 +166,11 @@ export function qsoCards(api, { display, unlock, blank }) {
       // Some recipes also name companion records such as equipment, outside the typed slots.
       if (!s) continue;
       if (s.type === "qsos") { contacts(); continue; }
-      const input = field(titles[name] || s.label, document.createElement("input"));
+      const input = field(titles[name] || s.label, document.createElement(s.choices ? "select" : "input"));
+      if (s.choices) {
+        input.add(new Option("", ""));
+        for (const choice of s.choices) input.add(new Option(choice, choice));
+      }
       if (s.type === "date") { input.type = "date"; input.min = "2020-01-01"; }
       input.value = spec.slots[name] ?? "";
       input.placeholder = demo[name] || "";
@@ -219,7 +226,7 @@ export function qsoCards(api, { display, unlock, blank }) {
           rest.some(c => c.type !== "D")) return;
       try {
         const restored = JSON.parse(api.starter_read(ref.data.$hex));
-        const layout = layouts.find(t => t.id === restored.template);
+        const layout = layouts.find(t => t.schema === restored.template && t.style === restored.style) || layouts.find(t => t.id === restored.template);
         if (!layout) return;
         const generated = JSON.parse(api.decode_json(api.starter_card(JSON.stringify(restored)))).chunks[0];
         if (["w", "h", "bg"].every(key => head[key] === generated[key])) choose(layout, restored, doc);

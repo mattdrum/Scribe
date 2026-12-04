@@ -21,10 +21,10 @@ const BANDS: [&str; 24] = [
     "2200 m", "630 m", "160 m", "80 m", "60 m", "40 m", "30 m", "20 m", "17 m", "15 m", "12 m", "10 m", "6 m", "4 m",
     "2 m", "1.25 m", "70 cm", "33 cm", "23 cm", "13 cm", "9 cm", "5 cm", "3 cm", "other",
 ];
-const MODES: [&str; 36] = [
+const MODES: [&str; 37] = [
     "", "SSB", "CW", "FM", "AM", "FT8", "FT4", "RTTY", "PSK31", "JS8", "VARA HF", "VARA FM", "Packet", "APRS", "DMR",
     "D-STAR", "C4FM", "Olivia", "SSTV", "Hell", "Q65", "MSK144", "JT65", "WSPR", "Meshtastic", "LoRa", "Winlink",
-    "Pactor", "FreeDV", "Digital", "USB", "LSB", "Echolink", "AllStar", "ARDOP", "Contestia",
+    "Pactor", "FreeDV", "Digital", "USB", "LSB", "Echolink", "AllStar", "ARDOP", "Contestia", "QUILL",
 ];
 const QSL_REQ: [&str; 8] = [
     "", "PSE QSL", "TNX QSL", "QSL via bureau", "QSL via LoTW", "eQSL", "QSL direct", "QSL via M0OXO",
@@ -355,6 +355,7 @@ fn decode_keyed_value(slot: &Value, value: WireValue) -> Result<Option<SlotVal>,
             };
             SlotVal::Text(label.to_string())
         }
+        ("utc_s", WireValue::Unsigned(n)) if n < 86400 => SlotVal::Index(n),
         ("enum" | "section" | "equip", WireValue::Unsigned(n)) => {
             let label = n.checked_sub(1).and_then(|i| usize::try_from(i).ok()).and_then(|i| slot["enum"].get(i)).and_then(Value::as_str);
             label.map(|s| SlotVal::Text(s.into())).unwrap_or(SlotVal::Index(n))
@@ -474,6 +475,7 @@ fn flat_slots(slots: &HashMap<String, SlotVal>) -> HashMap<String, String> {
     let mut out = HashMap::new();
     for (k, v) in slots {
         match v {
+            SlotVal::Index(n) if k == "utc_s" => { out.insert(k.clone(), format!("{:02}:{:02}:{:02}", n / 3600, n / 60 % 60, n % 60)); }
             SlotVal::Index(n) => { out.insert(k.clone(), n.to_string()); }
             SlotVal::Text(s) => { out.insert(k.clone(), s.clone()); }
             SlotVal::Qsos(rows) => {
@@ -594,7 +596,7 @@ fn hint(r: &TplRef, key: u64) -> Option<u64> {
 fn library() -> &'static Value {
     static LIBRARY: OnceLock<Value> = OnceLock::new();
     LIBRARY.get_or_init(|| {
-        let bytes = include_bytes!("../../../spec/library/library-v1.sbtl");
+        let bytes = include_bytes!("../../../spec/library/library-v2.sbtl");
         let definitions = bytes.strip_prefix(b"SBTL\x01").expect("compiled library header");
         serde_json::from_reader(brotli::Decompressor::new(definitions, 4096)).expect("compiled library")
     })
@@ -987,6 +989,12 @@ fn write_keyed_slot(w: &mut W, slot: &Value, value: &Value) -> Result<(), String
     let typ = slot["type"].as_str().unwrap();
     let data;
     let field = match typ {
+        "uint" | "utc_s" => {
+            let n = value.as_u64().or_else(|| value.as_str()?.parse().ok()).ok_or("expected unsigned integer")?;
+            if n < slot["min"].as_u64().unwrap_or(0) || slot["max"].as_u64().is_some_and(|max| n > max)
+                || (typ == "utc_s" && n >= 86400) { return Err(format!("{} outside its allowed range", slot["name"])); }
+            WireValue::Unsigned(n)
+        }
         _ if slot["wire_class"].as_u64() == Some(1) => {
             let n = value.as_i64().or_else(|| value.as_str()?.parse().ok()).ok_or("expected signed integer")?;
             WireValue::Signed(n)
@@ -1201,7 +1209,7 @@ pub fn palette() -> Value {
             "label": t["label"].as_str().unwrap_or(""),
         })).collect::<Vec<_>>()
     }).unwrap_or_default();
-    let templates = mf["templates"].as_array().map(|arr| {
+    let mut templates = mf["templates"].as_array().map(|arr| {
         arr.iter().map(|t| json!({
             "id": t["id"].as_u64().unwrap_or(0),
             "key": t["key"].as_str().unwrap_or(""),
@@ -1213,6 +1221,7 @@ pub fn palette() -> Value {
             "slots": t["slots"].clone(),
         })).collect::<Vec<_>>()
     }).unwrap_or_default();
+    templates.extend(library()["additional_artwork"].as_array().unwrap().iter().filter(|t| t["schema"].is_number()).cloned());
     let mut slots = Vec::new();
     if let Some(obj) = mf["slots"].as_object() {
         let mut ids: Vec<u64> = obj.keys().filter_map(|k| k.parse().ok()).collect();
@@ -1227,6 +1236,11 @@ pub fn palette() -> Value {
                 "example": s["example"].as_str().unwrap_or(""),
             }));
         }
+    }
+    for (name, label) in [("quill_variant","QUILL variant"), ("quill_bps","Speed (bit/s)"), ("quill_lane","Lane (0–8)"),
+                           ("quill_net","Net operation"), ("utc_s","UTC (seconds since midnight)")] {
+        let row = registry_slots().iter().find(|s| s["name"] == name).unwrap();
+        slots.push(json!({"id":row["id"], "name":name, "label":label, "type":row["type"], "choices":row["enum"]}));
     }
     json!({ "ext_id": 67, "themes": themes, "templates": templates, "slots": slots })
 }

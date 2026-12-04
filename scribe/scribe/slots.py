@@ -34,9 +34,10 @@ from .format import R, W
 
 EPOCH = dt.date(2020, 1, 1)
 BANDS = list(E.BANDS)            # '2200 m' .. 'other'; shared with the equipment dictionary
-MODES = ["", "SSB", "CW", "FM", "AM", "FT8", "FT4", "RTTY", "PSK31", "JS8", "VARA HF", "VARA FM", "Packet",
+STARTER_V1_MODES = ["", "SSB", "CW", "FM", "AM", "FT8", "FT4", "RTTY", "PSK31", "JS8", "VARA HF", "VARA FM", "Packet",
          "APRS", "DMR", "D-STAR", "C4FM", "Olivia", "SSTV", "Hell", "Q65", "MSK144", "JT65", "WSPR", "Meshtastic",
          "LoRa", "Winlink", "Pactor", "FreeDV", "Digital", "USB", "LSB", "Echolink", "AllStar", "ARDOP", "Contestia"]
+MODES = [*STARTER_V1_MODES, "QUILL"]
 QSL_REQ = ["", "PSE QSL", "TNX QSL", "QSL via bureau", "QSL via LoTW", "eQSL", "QSL direct", "QSL via M0OXO"]
 
 # id: (name, type, label, example)
@@ -223,8 +224,12 @@ def norm(slot: str, v):
         return int(v)
     if t == "freq":
         return norm_freq(v)
-    if t == "uint":
-        return int(v)
+    if t in ("uint", "utc_s"):
+        n = int(v)
+        limit = 86399 if t == "utc_s" else field.get("max")
+        if n < field.get("min", 0) or (limit is not None and n > limit):
+            raise ValueError(f"{slot} outside its allowed range")
+        return n
     if t == "qslreq":
         if isinstance(v, int):
             return QSL_REQ[v]
@@ -288,7 +293,7 @@ def _enc_value(w: W, t: str, v):
         w.s(v)
     elif t == "freq":
         w.u(freq_to_int(v))
-    elif t == "uint":
+    elif t in ("uint", "utc_s"):
         w.u(v)
     elif t == "qslreq":
         w.u(QSL_REQ.index(v))
@@ -332,7 +337,7 @@ def _dec_value(r: R, t: str, keyed=False):
         n = r.u()
         s = f"{n / 10000:.4f}"
         return s[:-1] if s.endswith("0") else s
-    if t == "uint":
+    if t in ("uint", "utc_s"):
         return r.u()
     if t == "qslreq":
         i = r.u()
@@ -426,7 +431,7 @@ def decode_fields(fields):
             value = _dec_value(body, t, keyed=True)
             if body.p != body.end:
                 raise ValueError("invalid QSO rows length")
-        elif name in BY_NAME or t in {"grid", "date", "utc", "rst", "freq", "uint", "qslreq"}:
+        elif name in BY_NAME or t in {"grid", "date", "utc", "rst", "freq", "uint", "utc_s", "qslreq"}:
             w = W()
             w.u(v)
             value = _dec_value(R(w.b), t)
@@ -458,6 +463,8 @@ def display(name: str, v) -> str:
     t = KEYED_NAMES[name]["type"]
     if t == "snr":
         return f"{int(v):+03d}"
+    if t == "utc_s":
+        return f"{v // 3600:02d}:{v // 60 % 60:02d}:{v % 60:02d}"
     if t == "uint":
         return str(v)
     return str(v)

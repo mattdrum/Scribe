@@ -17,7 +17,7 @@ VECTORS = json.loads((ROOT / "spec/library/fallback-vectors.json").read_text())
 def test_composed_artwork_matches_every_published_t_chunk():
     pack = tplref.load_pack(tplref.PACK_DIR)
     legacy = tplref.load_sbtp(tplref.PACK_DIR / tplref.SBTP_NAME)
-    assert len(pack.compiled.library["styles"]) == 27
+    assert len(pack.compiled.library["styles"]) == 29
     assert len(pack.compiled.library["themes"]) == 14
     assert set(legacy) <= set(pack.compiled)
     for key, original in legacy.items():
@@ -95,3 +95,25 @@ def test_alias_resolution_vectors():
             assert pack.resolve(ref)[1] == case["alias"]
         canonical = tplref.TplRef(case["schema"], style=case["style"], switches=case["switches"])
         assert tplref.encode(canonical).hex() == case["keyed_hex"]
+
+
+@pytest.mark.parametrize("case", json.loads((ROOT / "spec/library/quill-vectors.json").read_text()), ids=lambda c: c["name"])
+def test_quill_vectors(case):
+    from scribe import slots
+    raw = bytes.fromhex(case["hex"])
+    ref = tplref.decode(raw)
+    assert (ref.template, ref.style) == (29, case["style"])
+    assert ref.slots == case["slots"]
+    assert tplref.encode_new(ref) == raw
+    assert slots.flat(ref.slots)["utc_s"] == "14:32:15"
+    with pytest.raises(ValueError):
+        tplref.encode_new(tplref.TplRef(29, style=ref.style, slots={"quill_lane": 9}))
+
+
+def test_quill_previews_and_alpha_mode_comparator():
+    from scribe import style_library
+    assert style_library.compile_bytes() == style_library.ARTWORK.read_bytes()
+    subprocess.run([sys.executable, str(ROOT / "tools/build_quill_cards.py"), "--check"], check=True)
+    sys.path.insert(0, str(ROOT / "tools"))
+    from alpha_slot_budget import alpha_text, value_size
+    assert value_size("mode", "QUILL") == 1 + sum(alpha_text("QUILL"))

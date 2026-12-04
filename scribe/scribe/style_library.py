@@ -11,7 +11,7 @@ from .format import Chunk, Doc, decode, encode
 from .resources import RESOURCE_ROOT
 
 LIBRARY_DIR = RESOURCE_ROOT / "spec/library"
-ARTWORK = LIBRARY_DIR / "library-v1.sbtl"
+ARTWORK = LIBRARY_DIR / "library-v2.sbtl"
 MAGIC = b"SBTL\x01"
 
 
@@ -26,12 +26,28 @@ class _Placements:
 
 def additional_styles():
     from .templates import B, Cl, Rw
-    return {"postcard-l": dict(id=65536, size=(640, 408), default_theme=2,
+    cards = {"postcard-l": dict(id=65536, size=(640, 408), default_theme=2,
                 layout=Cl((58, B("header", variant="band")),
                           (24, B("banner", text="QSL POSTCARD")),
                           ("1fr", Rw(("1fr", Cl(("1fr", B("greeting")), (40, B("text_line", fmt="{message}")))),
                                      ("1fr", Cl(("1fr", B("to_radio")), (50, B("station_info")))))),
                           (52, B("qso_table"))))}
+    for index, orientation in enumerate(("l", "p")):
+        portrait = orientation == "p"
+        key = f"quill-{orientation}"
+        cells = [B("kv", label=label, fmt=fmt) for label, fmt in (
+            ("VARIANT", "{quill_variant}"), ("SPEED", "{quill_bps} b/s"), ("LANE", "{quill_lane}"),
+            ("NETWORK", "{quill_net}"), ("SNR", "{snr} dB"), ("UTC", "{utc_s}Z"))]
+        columns = 2 if portrait else 3
+        rows = [("1fr", Rw(*[("1fr", cell) for cell in cells[i:i + columns]]))
+                for i in range(0, len(cells), columns)]
+        layout = Cl((70, B("header")), (28, B("banner", text="QUILL  /  QSL")),
+                    ("1fr", B("to_radio")), *rows,
+                    (36, B("text_line", fmt="{date}   {band}   {mode}   {freq} MHz", align="c")))
+        cards[key] = dict(key=key, id=65537 + index, schema=29, style=26 + index,
+                          label=f"QUILL QSL ({'portrait' if portrait else 'landscape'})",
+                          size=(408, 640) if portrait else (640, 408), default_theme=12, layout=layout)
+    return cards
 
 
 def compile_styles():
@@ -45,7 +61,7 @@ def compile_styles():
         templates.lay(placements, template["layout"], (24, 22, w - 48, h - 54))
         if name in additions:
             fields, regions = templates._regions_and_fields(template)
-            extra.append(dict(key=name, id=template["id"], fields=fields, regions=regions,
+            extra.append(dict(**{k: template[k] for k in ("schema", "style", "label", "size") if k in template}, key=name, id=template["id"], fields=fields, regions=regions,
                               slots=templates._slots_of(template, fields, regions), default_theme=template["default_theme"]))
         styles[name] = dict(size=[w, h], blocks=placements.items, default_theme=template["default_theme"])
     library = {

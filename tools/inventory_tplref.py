@@ -71,6 +71,8 @@ def inventory():
     vectors[aliases] = {"alias_resolution": [v["name"] for v in json.loads((ROOT / aliases).read_text())]}
     postcard = "spec/library/style-theme-vector.json"
     vectors[postcard] = {"style_theme": ["style_theme_compose"]}
+    quill = "spec/library/quill-vectors.json"
+    vectors[quill] = {"quill": [v["name"] for v in json.loads((ROOT / quill).read_text())]}
     for path in DERIVED:
         if not (ROOT / path).is_file():
             raise FileNotFoundError(f"missing derived artifact: {path}")
@@ -132,6 +134,9 @@ def migration_errors(contents, messages):
             for row in json.loads((ROOT / path).read_text()):
                 for form in ("keyed_hex", "explicit_hex"):
                     check_reference(bytes.fromhex(row[form]))
+        if "quill" in groups:
+            for row in json.loads((ROOT / path).read_text()):
+                check_reference(bytes.fromhex(row["hex"]))
         if "style_theme" in groups:
             check_reference(bytes.fromhex(json.loads((ROOT / path).read_text())["payload_hex"]))
         if "tplref" not in groups:
@@ -212,6 +217,9 @@ def parity_cases(contents, messages):
             continue
         if "alias_resolution" in groups:
             continue  # exercised by both receiver suites, including the historical alpha form
+        if "quill" in groups:
+            cases.extend(data)
+            continue
         if "style_theme" in groups:
             cases.append(dict(data, hex=data["payload_hex"]))
             continue

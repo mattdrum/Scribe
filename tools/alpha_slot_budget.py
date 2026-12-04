@@ -24,6 +24,8 @@ def value_size(typ, value):
         return sum(alpha_text(value))
     if typ in ("mode", "band"):
         index = slots.mode_index(value) if typ == "mode" else slots.band_index(value)
+        if typ == "mode" and index >= len(slots.STARTER_V1_MODES):
+            index = 0  # later additions used the custom label in alpha
         other = 0 if typ == "mode" else len(slots.BANDS) - 1
         return ulen(index) + (sum(alpha_text(value)) if index == other else 0)
     if typ == "qsos":

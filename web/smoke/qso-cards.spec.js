@@ -68,9 +68,9 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
 test("every listed QSO layout can be themed, saved and reopened", async ({page}) => {
   await page.goto("/");
   const picker = page.getByLabel("Card design");
-  await expect(picker.locator("option")).toHaveCount(27);
+  await expect(picker.locator("option")).toHaveCount(29);
   test.setTimeout(180000);
-  await expect(picker.locator("optgroup")).toHaveCount(11);
+  await expect(picker.locator("optgroup")).toHaveCount(12);
   const options = await picker.locator("option").evaluateAll(items => items.map(o => o.value).filter(Boolean));
   for (const id of options) {
     await picker.selectOption(id);
@@ -114,7 +114,7 @@ test.describe("first visit", () => {
 test("search the library and save user-entered multi-contact rows", async ({page}) => {
   await page.goto("/");
   const design = page.getByLabel("Card design");
-  await expect(design.locator("option")).toHaveCount(27);
+  await expect(design.locator("option")).toHaveCount(29);
   const multi = await page.evaluate(async () => {
     const api = await (await import("/core.js")).loadCore();
     return JSON.parse(api.starter_palette()).templates.find(t => t.slots.includes("qsos"));
@@ -133,4 +133,22 @@ test("search the library and save user-entered multi-contact rows", async ({page
   await expect(row.getByLabel("Callsign")).toHaveValue("W1AW");
   await expect(page.getByLabel("Your callsign",{exact:true})).toBeEmpty();
   expect(await save(page)).toEqual(bytes);
+});
+
+test("QUILL FM contacts reopen with their shared QSL style and zero lane", async ({page}) => {
+  await page.goto("/");
+  await page.getByLabel("Card design").selectOption({label:"QUILL QSL (portrait)"});
+  await page.getByLabel("Your callsign", {exact:true}).fill("W1AW");
+  await page.getByLabel("Contact callsign").fill("N0CALL");
+  await page.getByLabel("QUILL variant").selectOption("FM");
+  await page.getByLabel("Lane (0–8)").fill("0");
+  await page.getByLabel("Net operation").selectOption("net");
+  await page.getByLabel("Speed (bit/s)").fill("250");
+  const raw = await save(page);
+  const upload = {name:"contact.sbrd", mimeType:"application/octet-stream", buffer:raw};
+  await page.locator("#file").setInputFiles(upload);
+  await expect(page.getByLabel("QUILL variant")).toHaveValue("FM");
+  await expect(page.getByLabel("Lane (0–8)")).toHaveValue("0");
+  await expect(page.getByLabel("Mode", {exact:true})).toHaveValue("QUILL");
+  expect(await save(page)).toEqual(raw);
 });

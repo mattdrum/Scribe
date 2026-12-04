@@ -31,7 +31,7 @@ class Mode:
         u = rng.integers(0, 2, K).astype(np.uint8)
         return u, s.tx_bits(u, rng)
 
-    def tx_bits(s, u, rng):
+    def tx_bits(s, u, rng, *, gmsk_header=None):
         """Modulate a caller-supplied K-bit information block."""
         u = np.asarray(u)
         if u.shape != (K,) or not np.all((u == 0) | (u == 1)):
@@ -39,6 +39,8 @@ class Mode:
         u = u.astype(np.uint8, copy=False)
         c = np.concatenate([s.code.encode(u), np.zeros(s.nbits - s.code.n, np.uint8)])[s.perm]
         if s.p["kind"] == "mc":
+            if gmsk_header is not None:
+                raise ValueError("GMSK header requires a GMSK mode")
             S, pil, dat = s.lay; Nc = s.mc.Nc
             ci = c.reshape(Nc, s.ndc, 2)
             X = np.ones((Nc, S), complex); X[:, dat] = ((1 - 2.0 * ci[..., 0]) + 1j * (1 - 2.0 * ci[..., 1])) / np.sqrt(2)
@@ -48,7 +50,14 @@ class Mode:
             N, pil, dat, nb = s.lay
             d = np.zeros(N); d[pil] = np.tile(s.gm.pilot, nb)
             d[dat] = 1 - 2.0 * c
-            d = np.concatenate([1 - 2.0 * rng.integers(0, 2, s.nhdr), d])
+            if gmsk_header is None:
+                gmsk_header = 1 - 2.0 * rng.integers(0, 2, s.nhdr)
+            else:
+                gmsk_header = np.asarray(gmsk_header)
+                if (gmsk_header.shape != (s.nhdr,) or np.iscomplexobj(gmsk_header)
+                        or not np.all((gmsk_header == 1) | (gmsk_header == -1))):
+                    raise ValueError("expected one real +/-1 symbol per header position")
+            d = np.concatenate([gmsk_header, d])
             x = s.gm.modulate(d)
         return np.concatenate([PRE, x])
     def rx(s, y, tau, f, nlead, track=True):

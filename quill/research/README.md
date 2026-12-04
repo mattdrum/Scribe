@@ -54,11 +54,11 @@ say which components are modeled, idealized or still missing.
   F4 decodes from 53/64 to 63/64 in −10 dB AWGN and from 46/64 to
   57/64 at −8 dB in legacy 1 Hz fading. It uses pilots from the full
   bulk burst. [Drift results and negative-slope control](drift/README.md#crc-gated-drift-retry)
-- **Framing:** at −8 dB with the legacy 1 Hz fade, the coded header decoded
-  83/100 vs 50/100 for soft repetition. Isolated smoothed pre/post edges had
-  less out-of-band power than hard edges; neither result measures a full
-  transmitted RF burst. Joint acquisition + short header + bulk payload
-  and format-lock false alarms remain to be tested.
+- **Framing.** At −8 dB in legacy 1 Hz fading, the convolutional header
+  delivered 55/64 complete F4 bursts versus 33/64 with repetition. All 64
+  convolutional bursts triggered, 60 passed the header and 55 delivered the
+  correct body. Both candidates saw the same impairments and airtime.
+  [Complete-burst experiment](drift/README.md#complete-f4-burst)
 - **Standard fading:** with 7 ms / 1 Hz NVIS at three spot SNRs, the baseline
   decoded 0/12 even with known sync. The longer equalizer decoded 12/12
   supplied timing, CFO and delay. It still needed true taps to recover

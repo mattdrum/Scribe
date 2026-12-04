@@ -11,7 +11,10 @@ TB = np.round((PRE_TONES - 3) * PRE_SPACING / 2.5).astype(int)
 TB7 = np.round((np.arange(7) - 3) * PRE_SPACING / 2.5).astype(int)
 
 # ------------------------------------------------------------------ acquisition
-def acquire(y, search_s=3.0, fmax=30.0):
+def acquire(y, search_s=3.0, fmax=30.0, *, template=None):
+    template = PRE if template is None else template
+    if np.shape(template) != (PRE_LEN,):
+        raise ValueError("unexpected acquisition template length")
     nseg = int(search_s * FS) + PRE_LEN
     seg = y[:nseg]
     nfr = (len(seg) - PRE_SPS) // HOP + 1
@@ -39,12 +42,12 @@ def acquire(y, search_s=3.0, fmax=30.0):
     Eg = np.exp(-2j * np.pi * fg[:, None] * tl[None, :])
     bestf = (-1, 0, 0)
     for tau in range(max(0, i0 * HOP - 6), i0 * HOP + 7):
-        seg = (y[tau: tau + PRE_LEN] * np.conj(PRE)).reshape(nseg4, Ls)
+        seg = (y[tau: tau + PRE_LEN] * np.conj(template)).reshape(nseg4, Ls)
         v = np.sum(np.abs(Eg @ seg.T) ** 2, 1)
         j = int(np.argmax(v))
         if v[j] > bestf[0]: bestf = (v[j], tau, fg[j])
     _, tau, f = bestf
-    seg = y[tau: tau + PRE_LEN] * np.conj(PRE)
+    seg = y[tau: tau + PRE_LEN] * np.conj(template)
     t = np.arange(PRE_LEN) / FS
     fg = np.arange(f - 0.4, f + 0.4001, 0.02)
     C = np.abs(np.exp(-2j * np.pi * fg[:, None] * t[None, :]) @ seg)

@@ -148,3 +148,67 @@ python -m unittest -v
 python crc_drift.py --frames 64 --seed 73312
 python plot_crc_drift.py crc_drift.csv ../plots/crc_drift.png
 ```
+
+## Complete F4 burst
+
+At the same 59.996 s airtime, the convolutional header improved complete
+delivery by 21, 22 and 15 frames across the three 64-frame paired samples.
+Keep it as the bulk-frame research candidate. At −8 dB in the legacy 1 Hz
+fade, four convolutional bursts lost the header and five more lost the
+body. Improving header coding alone can recover only part of that deficit.
+
+| Channel and SNR in 2,500 Hz | Header | Burst trials | Preamble triggers | Exact CRC-valid headers | Correct deliveries | Deliveries using drift retry |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| AWGN, −10 dB | Repetition | 64 | 64 | 42 | 41 | 4 |
+| AWGN, −10 dB | Convolutional | 64 | 64 | 63 | 62 | 5 |
+| Legacy 1 Hz, −8 dB | Repetition | 64 | 64 | 36 | 33 | 5 |
+| Legacy 1 Hz, −8 dB | Convolutional | 64 | 64 | 60 | 55 | 10 |
+| Legacy 2.5 Hz, −7 dB | Repetition | 64 | 64 | 44 | 42 | 6 |
+| Legacy 2.5 Hz, −7 dB | Convolutional | 64 | 64 | 60 | 57 | 8 |
+
+Each pair shares its 16-bit header word, 1,008 opaque body bytes, initial
+carrier offset (uniform ±25 Hz), start delay (uniform 0.8–2.4 s), fading
+and noise. Both use +0.5 Hz/s drift, oscillator phase noise and 50 ppm
+sample-clock error. The burst comprises a smoothed 1.12 s Costas preamble,
+440 GMSK header symbols and the IRA-coded payload in one continuous GMSK
+modulation, followed by a phase-aligned 0.14 s smoothed postamble.
+
+The receiver searches three seconds for the preamble, applies the 2.15
+metric threshold, and requires over 400 samples of prehistory for the noise
+estimate. It decodes the header using the candidate coding configured for
+the run. A valid CRC-16 opens the payload decoder at the same timing and
+carrier estimate. The payload decoder uses the existing CRC-32 and
+pilot-based drift retry. Postamble detection is optional. The scorer
+checks the exact header and body bytes. Timing and carrier truth enter
+only the acquisition diagnostic (within 4 ms and 2 Hz). That diagnostic
+passed on 63/64 AWGN bursts and all fading bursts for both candidates.
+The experiment assumes a known F4 bulk profile and fixed payload size.
+[Per-frame outcomes](joint_frame.csv) · [Stage plot](../plots/joint_frame.png)
+
+In 512 independent noise-only search windows, neither configuration
+triggered. In 512 windows with a true smoothed preamble followed by
+unframed random GMSK at −8 dB in legacy 1 Hz fading, 510 triggered and
+zero passed either header CRC. Both candidates saw the same null inputs.
+Zero accepts in 512 gives a one-sided 95% binomial upper bound of 0.58%
+per search under each tested null. Adjacent transmitters, impulsive
+noise, and continuous overlapping searches remain open. [Null counts](joint_null.csv)
+
+### Reproduction
+
+Run under Python 3.12 with the dependencies pinned in
+`../ldpc/requirements.txt`. The transmitted-frame seed components are
+12210, channel index (0 AWGN, 1 legacy 1 Hz, 2 legacy 2.5 Hz) and frame
+index 0–63. The null seed components are 12211, input index (0 noise,
+1 preamble with random symbols) and trial index 0–511. Both candidates
+share the F4 interleaver seed 7 and IRA graph seed 0. The convolutional
+header interleaver uses seed 8121.
+
+```sh
+cd quill/research/drift
+export OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg
+export NUMBA_CACHE_DIR=/tmp/quill-baseline-run/numba
+python -m unittest -v
+python joint_frame.py --frames 64 --seed 12210
+python joint_null.py --trials 512 --seed 12211
+python plot_joint_frame.py joint_frame.csv ../plots/joint_frame.png
+```

@@ -79,7 +79,7 @@ def conv_decode(llr):
         res.append(IN[state]);state=prv[state]
     return np.array(res[::-1][:32],dtype=np.uint8)
 
-def header(word,coded):
+def header_symbols(word,coded):
     raw=word.to_bytes(2,"big")
     crc=binascii.crc_hqx(raw,0xffff).to_bytes(2,"big")
     bits=np.unpackbits(np.frombuffer(raw+crc,dtype=np.uint8))
@@ -88,7 +88,10 @@ def header(word,coded):
     else:
         data=np.tile(np.r_[1-2.*bits,np.ones(BLOCK-GM.npil-len(bits))],(REPS,1))
     sym=np.concatenate([np.tile(GM.pilot,(REPS,1)),data],axis=1).ravel()
-    return GM.modulate(sym)
+    return sym
+
+def header(word,coded):
+    return GM.modulate(header_symbols(word,coded))
 
 def hdr_decode(y,tau,fhat,coded):
     sps=GM.sps
@@ -136,7 +139,6 @@ def run(args):
           # Legacy acquire uses a fixed Costas STFT bank and PRE for its
           # fine correlation. Keep the coarse bank identical; swap template.
           preamble=pre(smooth)
-          rx.PRE=preamble
           acq=ok=crcwrong=0
           for i in range(args.frames):
             rng=np.random.default_rng(np.random.SeedSequence([args.seed,int(fd*10),si,i]))
@@ -144,7 +146,7 @@ def run(args):
             data=GM.modulate(1-2.*rng.integers(0,2,1500))
             x=connect(connect(connect(preamble,header(word,coded)),data),post(smooth))
             y,n0=channel(x,snr,rng,fd=fd,f0=f0,drift=.5,pn=True,ppm=50)
-            metric,tau,fh=rx.acquire(y)
+            metric,tau,fh=rx.acquire(y, template=preamble)
             if metric < 2.15 or abs(n0-tau)>8 or abs(fh-(f0+.5*(n0/FS+.56)))>=2:
                 continue
             acq+=1

@@ -28,6 +28,10 @@ def receive(mode, samples):
     metric, start, carrier = R.acquire(samples)
     if metric < 2.15:
         return None, "no_trigger"
+    return receive_payload(mode, samples, start, carrier)
+
+
+def receive_payload(mode, samples, start, carrier):
     body = decode_checked(mode, samples, start, carrier)
     if body is not None:
         return body, "baseline"

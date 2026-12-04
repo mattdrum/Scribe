@@ -1,0 +1,59 @@
+[
+  {
+    "name": "compact_presence_and_text",
+    "ordinary": "0706064e3043414c4c0a0652656ec3a9650e14526976657262656e6420726164696f20636c756214e01318e80624a3085e1c5468616e6b7320666f722074686520726164696f20636f6e74616374",
+    "compact": "0206064e3043414c4c022ab68280020c52656ec3a965195b0c7a32136447841e257ec0e013e806a30817624c3bb2b5900bde2d9bad",
+    "keyed_reader_slots": {
+      "call": "N0CALL"
+    },
+    "keyed_reader_unknown": [
+      0
+    ]
+  },
+  {
+    "name": "compact_unknown_then_known",
+    "ordinary": "0906064e3043414c4c0a0652656ec3a9650e14526976657262656e6420726164696f20636c756214e01318e80624a3085e1c5468616e6b7320666f722074686520726164696f20636f6e746163748310800107016675747572654c05",
+    "compact": "0406064e3043414c4c022ab68280020c52656ec3a965195b0c7a32136447841e257ec0e013e806a30817624c3bb2b5900bde2d9bad8310800107016675747572654c05",
+    "keyed_reader_slots": {
+      "call": "N0CALL",
+      "power_w": 5
+    },
+    "keyed_reader_unknown": [
+      0,
+      512
+    ]
+  },
+  {
+    "name": "compact_duplicate_last_wins",
+    "ordinary": "0806064e3043414c4c0a0652656ec3a9650e14526976657262656e6420726164696f20636c756214e01318e80624a3085e1c5468616e6b7320666f722074686520726164696f20636f6e746163740a04416c6578",
+    "compact": "0306064e3043414c4c022ab68280020c52656ec3a965195b0c7a32136447841e257ec0e013e806a30817624c3bb2b5900bde2d9bad0a04416c6578",
+    "keyed_reader_slots": {
+      "call": "N0CALL",
+      "name": "Alex"
+    },
+    "keyed_reader_unknown": [
+      0
+    ]
+  },
+  {
+    "name": "compact_sparse_keep_key",
+    "ordinary": "014c05",
+    "compact": "014c05",
+    "keyed_reader_slots": {
+      "power_w": 5
+    },
+    "keyed_reader_unknown": []
+  },
+  {
+    "name": "compact_custom_enum",
+    "ordinary": "0806064e3043414c4c0a0652656ec3a9650e14526976657262656e6420726164696f20636c756214e01318e80624a3085e1c5468616e6b7320666f722074686520726164696f20636f6e7461637423060d004578706572696d656e74616c",
+    "compact": "0306064e3043414c4c022ab68280020c52656ec3a965195b0c7a32136447841e257ec0e013e806a30817624c3bb2b5900bde2d9bad23060d004578706572696d656e74616c",
+    "keyed_reader_slots": {
+      "call": "N0CALL",
+      "mode": "Experimental"
+    },
+    "keyed_reader_unknown": [
+      0
+    ]
+  }
+]

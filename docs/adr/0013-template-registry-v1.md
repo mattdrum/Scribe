@@ -12,7 +12,7 @@ All example data in this ADR is fictional: K4XYZ, N0CALL, W1AW/9 (portable form 
 
 ## 1. Context and problem
 
-**Context.** About 90% of SCRIBE card traffic is expected to be cards made from templates. ADR 0005 makes these cheap: only an id and the field values go on air, and the receiver rebuilds the picture from its own copy of the pack. A filled-in card averages about **974 B** when drawn in full and about **236 B** by reference (`spec/starter/COSTS.md`). With Rattlegram FM, a 974 B card takes 16.74 s and a 236 B card takes 4.14 s.
+**Context.** About 90% of SCRIBE card traffic is expected to be cards made from templates. ADR 0005 makes these cheap: only an id and the field values go on air, and the receiver rebuilds the picture from its own copy of the pack. At the alpha baseline, a filled-in card averaged about **974 B** when drawn in full and about **236 B** by reference (pre-migration cost table at commit `8baf77d`). With Rattlegram FM, a 974 B card takes 16.74 s and a 236 B card takes 4.14 s.
 
 The alpha starter pack (dictionary 7, ext 67) has 26 "templates", 14 themes, 48 typed slots and 19 blocks. Its compiled file, `starter-pack-v1.sbtp`, holds 26 × 14 = 364 baked `T` chunks (about 17.8 KB).
 
@@ -44,7 +44,7 @@ The alpha starter pack (dictionary 7, ext 67) has 26 "templates", 14 themes, 48 
 ## 2. Decision summary
 
 1. **Field and slot registry v1.**
-   - A slot-type registry: types 1–12 keep their current encodings, and v1 adds new types from 13 upward.
+   - A slot-type registry: types 1–12 keep their meanings, with the keyed encodings in §3.1, and v1 adds new types from 13 upward.
    - A field (slot) registry: slot ids 1–48 stay unchanged, and v1 adds slots from 49 upward. Ranges are reserved for later.
    - ICS, radiogram and SKYWARN fields are **not duplicated**. A slot of type `form` carries an ext 68 form record body (§32.6).
 2. **Self-delimiting keyed slots.**
@@ -99,16 +99,20 @@ Types are not sent on air for v1 slots: the registry says which type each slot h
 
 **Cost note.** Varint sizes are: below 128, 1 B; below 16,384, 2 B; below 2²¹, 3 B; below 2²⁸, 4 B. The costs in the table below are for the value only and leave out the key.
 
-#### Types 1–12 (existing; encodings unchanged from `slots.py`)
+For an individually keyed `str` or `call`, class 2 carries the UTF-8 **byte count** followed by the exact UTF-8 bytes. Receivers read the historical tagged length and optional STX1 coding when bit 3 is clear. New writers set bit 3. Compact groups (§4.4) and short tags (§4.5) use tagged text inside their respective layouts.
+
+A keyed enum with a standard value uses class 0 and exactly one unsigned index. For a custom value of `band`, `mode`, `enum`, `section` or `equip`, use class 3. Its `type_id` identifies the enum type (5, 6, 15, 26 or 32), the slot ID selects the table, and the length covers `u sem_ver = 0` followed by the raw UTF-8 label. The outer length delimits the label. This is an allowed alternative wire class for those types. Inside a length-delimited QSO row block the band and mode columns keep their positional indices. A custom column carries its other index and a byte-counted UTF-8 label.
+
+#### Types 1–12 (existing slot types)
 
 | type id | name | wc | encoding | value cost | example (fictional) |
 |---:|---|:-:|---|---|---|
-| 1 | `str` | 2 | UTF-8 (alpha `tstr` = `u len` + bytes, so identical) | len+1 | `K4XYZ` → 6 B |
+| 1 | `str` | 2 | `u byte_count` + UTF-8 bytes | len+1 | `K4XYZ` → 6 B |
 | 2 | `grid` | 0 | 4-char: g (0..32399). 6-char: 32400 + g·576 + sub. **8-char (new, same type):** 18,694,800 + g6·100 + d (d 0..99) | 3 / 4 / 5 B | `FM18` 3 B, `FM18ab` 4 B, `FM18ab42` 5 B |
 | 3 | `date` | 0 | days since 2020-01-01 | 2 B | 2026-11-28 → 2523 |
 | 4 | `utc` | 0 | minutes since 00:00 UTC | 1–2 B | 14:32 → 872 |
-| 5 | `band` | 0 | index into BANDS (0..23). 24 = other, then `str` | 1 B | 20m |
-| 6 | `mode` | 0 | index into MODES. 0 = other, then `str` | 1 B | FT8 |
+| 5 | `band` | 0 | standard BANDS index, custom label uses class 3 and type 5 | 1 B | 20m |
+| 6 | `mode` | 0 | standard MODES index, custom label uses class 3 and type 6 | 1 B | FT8 |
 | 7 | `rst` | 0 | 599 → 599, 59 → 1059, signed dB → 2099 + dB | 2 B | 599, −12 dB → 2087 |
 | 8 | `snr` | 1 | signed dB | 1 B | −15 |
 | 9 | `freq` | 0 | units of 100 Hz | 3–4 B | 14.074 MHz → 140740 (3 B); 435.300 MHz → 4353000 (4 B) |
@@ -124,7 +128,7 @@ All of these are defined now, including types no v1 template uses yet.
 |---:|---|:-:|---|---|---|
 | 13 | `call` | 2 | as `str`, uppercase **A–Z 0–9 `/` only** (§14.5). Renders as a callsign | len+1 | `W1AW/9` 7 B |
 | 14 | `text` | 2 | ext 68 text: `u v`. v = 0: one literal str. Otherwise v>>1 lexicon segments (§30.3), names upper if v&1 | ≈ 40–60% of str | `TNX FB QSO 73` → 4 B |
-| 15 | `enum` | 0 | index into the slot's declared enum (registry column `enum`). 0 = other, then str | 1 B | precedence `P` |
+| 15 | `enum` | 0 | index into the slot's declared enum (registry column `enum`). custom label uses class 3 and type 15 | 1 B | precedence `P` |
 | 16 | `latlon` | 2 | s lat·1e5, s lon·1e5 (same as ext 68 latlon) | 8–9 B | 37.12345, −80.40000 |
 | 17 | `place` | 0 | index into dictionary 3 (states, provinces, counties, DXCC). Shown as the code | 2–3 B | `VA`, `VA-Riverbend` (fictional county) |
 | 18 | `dxcc` | 0 | ARRL DXCC entity number | 1–2 B | 291 (USA) |
@@ -135,13 +139,13 @@ All of these are defined now, including types no v1 template uses yet.
 | 23 | `iotaref` | 0 | continent(0..6)·1000 + number | 2 B | `NA-000` |
 | 24 | `genref` | 2 | u program (0 = other str; 1 WCA castles, 2 ILLW lighthouses, 3 COTA, 4 BOTA, 5 county hunter, 6 US islands, 7 GMA …), str ref | 3–8 B | `ILLW US-0000` |
 | 25 | `serial` | 0 | contest serial number | 1–2 B | 0421 → 2 B |
-| 26 | `section` | 0 | ARRL/RAC section index (0 = other, str) | 1 B | `VA` |
+| 26 | `section` | 0 | ARRL/RAC section index, custom label uses class 3 and type 26 | 1 B | `VA` |
 | 27 | `ss_exch` | 2 | u serial, u prec(Q A B U M S), u check(00–99), u section | 5–6 B | `421 A 99 VA` |
 | 28 | `fd_exch` | 2 | u transmitters, u class (A–F, +H for WFD I/O/M), u section | 4 B | `3A VA` |
 | 29 | `cqww_exch` | 2 | u rst (rst type), u zone | 3 B | `59 05` |
 | 30 | `gen_exch` | 2 | u mask, then present items: serial, rst, power, name str, state place, zone, grid | 3–12 B | `599 0012 VA` |
 | 31 | `power` | 0 | watts × 10 | 1–2 B | 5 W → 50 (1 B); 1500 W → 2 B |
-| 32 | `equip` | 0 | code into the equipment dictionary (ext 65 / §29). 0 = other, then str | 2 B | a QRP transceiver code |
+| 32 | `equip` | 0 | code into the equipment dictionary (ext 65 / §29). custom label uses class 3 and type 32 | 2 B | a QRP transceiver code |
 | 33 | `datetime` | 0 | minutes since 2020-01-01 00:00 << 2 \| zone (0 none, 1 L, 2 Z) (ext 68) | 4 B | `2026-11-28 1432Z` |
 | 34 | `duration` | 0 | minutes | 1–2 B | 90 |
 | 35 | `utc_s` | 0 | seconds since 00:00 UTC (FT8 / FT4 slots) | 3 B | 14:32:15 |
@@ -181,7 +185,7 @@ All of these are defined now, including types no v1 template uses yet.
 
 ### 3.2 Fields (slots)
 
-Ids 1–48 are **kept exactly**: same id, same name, same encoding.
+Ids 1–48 are **kept exactly**: same id, name and meaning. The keyed wire rules in §3.1 apply.
 
 A value written in the keyed form (§4) costs **1 B of key** for slot ids 1–31 and **2 B** for 32–8191.
 
@@ -316,7 +320,7 @@ TPLREF = b flags
          [hdr_ext]            bit7  u n, n × (u key, u len, bytes)     (§4.2)
          slots
 slots (bit3 = 0, alpha)  = u n, n × (b slot_id, value-by-known-type)    unchanged, not skippable
-slots (bit3 = 1, keyed)  = u n, n × (u key, value)
+slots (bit3 = 1, keyed)  = keyed_count n, n × (u key, value)   or short_list (§4.5)
      key = slot_id << 2 | wc
      wc 0: u value     wc 1: s value     wc 2: u len, len bytes
      wc 3: u type_id, u len, len bytes = u sem_ver + payload   (§14.6; sem_ver 0 = the v1 encoding)
@@ -332,12 +336,12 @@ slots (bit3 = 1, keyed)  = u n, n × (u key, value)
 **Receiver rules:**
 
 1. If bits 3–7 are all 0, decode exactly as the alpha does. This keeps every alpha vector, as ADR 0010 requires.
-2. If bit 3 is 1, every slot is skippable:
+2. If bit 3 is 1, first recognize a short-list selector (§4.5). Otherwise read the keyed count. Each ordinary field is skippable by class:
    - wc 0 and wc 1: read one varint.
    - wc 2: skip `len`.
    - wc 3: skip `len`.
 
-   A known slot whose wc does not match its registered type is treated as an unknown slot (display only), not as damage.
+   A known slot whose wc matches neither its registered class nor its §3.1 custom-enum escape is treated as an unknown slot (display only), not as damage.
 3. If bit 7 is set, unknown header keys are skipped by length.
 4. A bit-3 = 0 payload with any of bits 4–7 set is damaged. Today's MUST-be-0 rule stays in force for unkeyed slots.
 
@@ -349,7 +353,7 @@ slots (bit3 = 1, keyed)  = u n, n × (u key, value)
 - **Cost of keyed vs alpha:**
   - Slots 1–31: 0 B more (the 1-byte key replaces the 1-byte `b slot_id`).
   - Slots 32–48: +1 B.
-  - `str` values: 0 B more, because the length was already there.
+  - `str` values: one byte-count prefix plus the UTF-8 bytes. The difference from alpha depends on its tagged length and STX1 savings.
   - `qsos`: +1–2 B for the length.
 
 ### 4.1 Unknown-slot display
@@ -388,9 +392,43 @@ Breaking the alpha encoders **must** rebuild everything we ship that carries a T
 
 **Regenerate.** Every inventoried artifact is rewritten in the keyed form (flag bit 3 set) from the v1 reference encoder, using fictional example data only. Cost tables are recomputed from the new bytes. The compiled library is rebuilt under §7–§8 (compose at render time).
 
-**Verify.** Rust and Python encoders produce identical bytes for every inventoried vector. A check fails the build if any inventoried file still uses the alpha slot encoding (bit 3 unset, or a 1-byte `b slot_id` value stream). Alias ids 1–26 still round-trip, but their *shipped* form is the keyed encoding (`keyed_alias_shipped`). Historical alpha decode is covered only by `alpha_alias_roundtrip`, which is a receiver test and is not a shipped sample.
+**Verify.** Rust and Python encoders produce identical bytes for every inventoried vector. A check fails the build if any inventoried file still uses the alpha slot encoding (bit 3 unset, or a slot list invalid for its bit-3 framing). Alias ids 1–26 still round-trip, but their *shipped* form is the keyed encoding (`keyed_alias_shipped`). Historical alpha decode is covered only by `alpha_alias_roundtrip`, which is a receiver test and is not a shipped sample.
 
 **Acceptance criterion.** v1 is not accepted until inventory, regenerate and verify have all passed, and the inventory is checked in next to the vectors.
+
+### 4.4 Compact slot group
+
+**Hard byte budget.** Every template card with an alpha representation MUST fit within the complete alpha TPLREF payload size for the same values. The shipped examples MUST also fit their individual published alpha sizes at `8baf77d`. Measure from the flags byte through the final slot. Include keys, counts, escapes and length prefixes. CI fails on any overrun, missing template or missing budget. A saving on another card cannot offset a regression.
+
+Under flag bit 3, the group uses slot 0, class 2 (key `02`). Its outer byte length lets an ordinary keyed reader skip it and resume at the next field. In grouped lists, slot 1 (station call) stays individually keyed. A keyed-only reader sees the ordinary fields outside a group. A compact reader needs only the frozen core layout to decode a group, even if it lacks the template. Historical alpha receivers still use the original compatibility rules in §4.
+
+The group body starts with an unsigned LEB128 presence mask. Bit `i−1` denotes stable core slot `i`, for IDs 2 through 48. At least one bit must be present. Bit 0 and all bits above 47 must be clear. Present values follow in increasing slot-ID order. Using frozen IDs keeps the meaning independent of template or library revisions. Several shipped examples carry additional fields beyond the template's declared list.
+
+- Unsigned and signed scalars retain their varints. Each ends at its terminating byte.
+- Text uses STX1 only when its encoded body is shorter than UTF-8. A tagged length gives the stored byte count and coding bit, as in the core text codec. An individual keyed string outside the group keeps its raw UTF-8 encoding under §3.1.
+- QSO slot 34 carries a byte count followed by the existing keyed row body. A custom enum, class mismatch or future slot stays individually keyed.
+- Group only consecutive runs of eligible ascending fields. On an out-of-order or ineligible field, close the run and write that field individually. Select a group only if its complete keyed field is smaller than the run. Preserve the order of duplicates and prefer the ordinary encoding on a tie.
+
+The checked-in vectors exercise Unicode, STX1, an unknown typed field followed by a known field, a duplicate, a sparse scalar and a custom enum. **Acceptance requires the hard budget check to pass for sparse cards as well as all shipped examples.** See the measurements in `spec/library/COMPACT-COSTS.md`.
+
+### 4.5 Short tags and per-card selection
+
+With bit 3 set, inspect the **first octet of the slot list**, after all optional header fields. An octet from `41` through `70` (hex, inclusive) selects a short list. Subtract `40` hex to obtain its field count (1–48). Read exactly that many one-byte tags and their values. The tag equals the frozen slot ID (1–48). The frozen layout is sufficient to read each field without the template. Preserve order and last-value-wins semantics.
+
+| Short-tag type | Value after the tag |
+|---|---|
+| Unsigned or signed scalar | One unsigned or zigzag varint, respectively |
+| String, including station call | Core tagged string, with STX1 when its body is shorter than raw UTF-8 |
+| Band or mode | Unsigned index. Band 23 and mode 0 introduce a tagged string holding the custom label. These decode to the §3.1 typed escape for type 5 or 6, semantic version 0. |
+| QSO table (tag 34) | Row count followed by that many rows of tagged call, UTC, band, mode, sent report and received report. The scalar and enum columns use the rules above. The count and column types delimit the table. |
+
+All other initial octets begin a keyed count. In a TPLREF, plain and grouped writers encode counts 65–112 as two-octet ULEB128: first octet `n | 0x80`, second octet zero. All other counts use ordinary shortest ULEB128. For example, a short list of one field starts with `41`, while a keyed list of 65 starts with `c1 00`. Standalone keyed field-block vectors retain ordinary ULEB128 counts.
+
+Short tags are a closed set. Use the short candidate only when every field has a supported tag, class and semantic version. Future slot IDs, unknown typed values and class mismatches travel with ordinary keys, including alongside compact groups. Readers then skip those fields by class or length and resume at the next field. Keyed-only readers of this unreleased draft have no deployed compatibility requirement. Alpha decoders follow the rebuild rule in §4.3.
+
+For **each card**, writers MUST encode the plain keyed list, the canonical group candidate from §4.4 and the short list when eligible. Compare their complete byte lengths, including count framing, and emit the smallest. The header is identical for all candidates. On equal size prefer **plain keyed, then grouped, then short**. Plain fields expose each ID and class. A group keeps a length-delimited extension boundary. A short list requires the frozen tag table.
+
+For an alpha-representable card, each distinct slot fits one tag. Its short list uses one count byte and the same scalar, tagged-text and row widths available to alpha. The unchanged header costs the same. This gives the encoder an alpha-sized candidate even for a lone high-numbered slot. The per-template CI ceilings and same-input comparisons in §4.4 also apply to sparse cards. Candidate bytes and tie cases are in `spec/library/short-tag-vectors.json`.
 
 ---
 
@@ -745,7 +783,7 @@ The **palette override** keeps the alpha form (bit 1): the first override costs 
 | flags | 1 |
 | template 27 `qsl` | 1 |
 | style (default) / theme (default) | 0 / 0 |
-| fields: call 7, their_call 8, date 3, utc 3, band 2, mode 2, rst_s 3, rst_r 3, grid 4 | 35 |
+| fields: call 7, their_call 8, date 3, utc 3, band 2, mode 2, rst_s 3, rst_r 3, grid 3, slot count 1 | 35 |
 | **payload, default look** | **37** |
 | + style 13 postcard-L | +1 |
 | + theme 7 nautical | +1 |

@@ -4,12 +4,12 @@ A *slot* is a named, typed value a template shows: call, name, QTH, grid, date, 
 Slot ids are global and append-only, so a receiver that has no copy of a template can still decode every slot
 and list ``label: value`` (the graceful fallback of SPEC 31.6). Types fix the wire encoding::
 
-    str    tstr                                    callsigns, names, free text, references
+    str    u byte count + UTF-8                    callsigns, names, free text, references
     grid   u    4 chars: g (0..32399); 6 chars: 32400 + g * 576 + sub     Maidenhead locator
     date   u    days since 2020-01-01 (UTC)
     utc    u    minutes since 00:00
-    band   u    index into BANDS (0..23; 24 = other, then str)
-    mode   u    index into MODES (0 = other, then str)
+    band   u    standard BANDS index; class-3 escape for a custom label
+    mode   u    standard MODES index; class-3 escape for a custom label
     rst    u    599 -> 599, 59 -> 1059, signed dB (FT8) -> 2099 + dB      readability/strength/tone
     snr    s    signal-to-noise ratio in dB (FT8 style)
     freq   u    units of 100 Hz (14.074 MHz -> 140740)
@@ -23,10 +23,13 @@ field naming a slot that was not sent is the empty string (SPEC 31.4).
 from __future__ import annotations
 
 import datetime as dt
+import json
 import re
 
 from . import equip as E
 from . import maps as M
+from . import keyed_slots as wire
+from .resources import RESOURCE_ROOT
 from .format import R, W
 
 EPOCH = dt.date(2020, 1, 1)
@@ -38,10 +41,10 @@ QSL_REQ = ["", "PSE QSL", "TNX QSL", "QSL via bureau", "QSL via LoTW", "eQSL", "
 
 # id: (name, type, label, example)
 SLOTS = {
-    1: ("call", "str", "Call", "K4MBD"),
-    2: ("name", "str", "Name", "Matthew"),
-    3: ("qth", "str", "QTH", "Chuckey, TN"),
-    4: ("grid", "grid", "Grid", "EM86pe"),
+    1: ("call", "str", "Call", "N0OUR"),
+    2: ("name", "str", "Name", "Alex"),
+    3: ("qth", "str", "QTH", "Skybend, TN"),
+    4: ("grid", "grid", "Grid", "EM86qe"),
     5: ("date", "date", "Date", "2026-12-02"),
     6: ("utc", "utc", "UTC", "1432"),
     7: ("band", "band", "Band", "20 m"),
@@ -67,7 +70,7 @@ SLOTS = {
     27: ("exch_s", "str", "Exchange sent", "001 A 72 TN"),
     28: ("exch_r", "str", "Exchange rcvd", "112 B 68 VA"),
     29: ("dxcc", "str", "Country", "United States"),
-    30: ("operator", "str", "Operator", "K4MBD"),
+    30: ("operator", "str", "Operator", "N0OUR"),
     31: ("year", "uint", "Year", "2026"),
     32: ("rig_text", "str", "Rig", "IC-7300"),
     33: ("ant_text", "str", "Antenna", "3-el Yagi"),
@@ -78,7 +81,7 @@ SLOTS = {
     38: ("downlink", "freq", "Downlink MHz", "435.250"),
     39: ("score", "uint", "Score", "184200"),
     40: ("qso_num", "uint", "QSO number", "1"),
-    41: ("url", "str", "URL", "https://www.qrz.com/db/K4MBD"),
+    41: ("url", "str", "URL", "https://www.qrz.com/db/N0OUR"),
     42: ("sota_pts", "uint", "SOTA points", "10"),
     43: ("elev_m", "uint", "Elevation m", "1234"),
     44: ("qsl_req", "qslreq", "QSL request", "TNX QSL"),
@@ -88,6 +91,13 @@ SLOTS = {
     48: ("pass_utc", "utc", "Pass UTC", "1844"),
 }
 BY_NAME = {v[0]: (k, v[1], v[2], v[3]) for k, v in SLOTS.items()}
+REGISTRY = json.loads((RESOURCE_ROOT / "spec/library/slot-registry-v1.json").read_text())
+KEYED_SLOTS = {s["id"]: s for s in REGISTRY["slots"]}
+KEYED_NAMES = {s["name"]: s for s in REGISTRY["slots"]}
+TYPES = {t["name"]: t for t in REGISTRY["types"]}
+CUSTOM_ENUMS = {"band", "mode", "enum", "section", "equip"}
+
+
 EQUIP_SLOT = "equip"      # not on the slot wire: a separate x chunk (ext 65), drawn in the template's equip box
 
 
@@ -185,7 +195,14 @@ def freq_to_int(f) -> int:
 
 def norm(slot: str, v):
     """The canonical (display-equal, round-trip-stable) Python value of a slot value."""
-    t = BY_NAME[slot][1]
+    field = KEYED_NAMES[slot]
+    t = field["type"]
+    if t == "call":
+        if not isinstance(v, str) or not re.fullmatch(r"[A-Z0-9/]+", v):
+            raise ValueError("callsign must use uppercase ASCII letters, digits or /")
+        return v
+    if t in ("enum", "section", "equip"):
+        return v
     if t == "str":
         return str(v)
     if t == "grid":
@@ -245,7 +262,7 @@ def _dec_rst(n: int) -> str:
 
 def _enc_value(w: W, t: str, v):
     if t == "str":
-        w.str(v)
+        w.rawstr(v)
     elif t == "grid":
         w.u(grid_to_int(v))
     elif t == "date":
@@ -259,12 +276,12 @@ def _enc_value(w: W, t: str, v):
         i = band_index(v)
         w.u(i)
         if i == len(BANDS) - 1:
-            w.str(str(v))
+            w.rawstr(str(v))
     elif t == "mode":
         i = mode_index(v)
         w.u(i)
         if i == 0:
-            w.str(str(v))
+            w.rawstr(str(v))
     elif t == "rst":
         w.u(_enc_rst(v))
     elif t == "snr":
@@ -278,7 +295,7 @@ def _enc_value(w: W, t: str, v):
     elif t == "qsos":
         w.u(len(v))
         for q in v:
-            w.str(q["call"])
+            w.rawstr(q["call"])
             _enc_value(w, "utc", q["utc"])
             _enc_value(w, "band", q["band"])
             _enc_value(w, "mode", q["mode"])
@@ -288,9 +305,10 @@ def _enc_value(w: W, t: str, v):
         raise KeyError(t)
 
 
-def _dec_value(r: R, t: str):
+def _dec_value(r: R, t: str, keyed=False):
+    read_string = r.rawstr if keyed else r.str
     if t == "str":
-        return r.str()
+        return read_string()
     if t == "grid":
         return int_to_grid(r.u())
     if t == "date":
@@ -301,11 +319,11 @@ def _dec_value(r: R, t: str):
     if t == "band":
         i = r.u()
         if i == len(BANDS) - 1:
-            return r.str()
+            return read_string()
         return BANDS[i]
     if t == "mode":
         i = r.u()
-        return r.str() if i == 0 else MODES[i]
+        return read_string() if i == 0 else MODES[i]
     if t == "rst":
         return _dec_rst(r.u())
     if t == "snr":
@@ -322,25 +340,104 @@ def _dec_value(r: R, t: str):
     if t == "qsos":
         out = []
         for _ in range(r.u()):
-            c = r.str()
-            out.append({"call": c, "utc": _dec_value(r, "utc"), "band": _dec_value(r, "band"),
-                        "mode": _dec_value(r, "mode"), "rst_s": _dec_rst(r.u()), "rst_r": _dec_rst(r.u())})
+            c = read_string()
+            out.append({"call": c, "utc": _dec_value(r, "utc"), "band": _dec_value(r, "band", keyed),
+                        "mode": _dec_value(r, "mode", keyed), "rst_s": _dec_rst(r.u()), "rst_r": _dec_rst(r.u())})
         return out
     raise KeyError(t)
 
 
-def encode_slots(slots: dict) -> bytes:
-    """``u n`` then n * (``b slot_id``, value), in ascending id order. Unknown slot names raise KeyError."""
-    items = sorted((BY_NAME[k][0], k, norm(k, v)) for k, v in slots.items() if v is not None and k != EQUIP_SLOT)
+def encode_field(slot, value):
+    """Map a semantic value to its canonical registry-v1 wire field."""
+    name, sid, t = slot["name"], slot["id"], slot["type"]
+    if isinstance(value, int) and t in ("band", "mode"):
+        lower, end = (0, len(BANDS) - 1) if t == "band" else (1, len(MODES))
+        if not lower <= value < end:
+            raise ValueError("custom enum values require a label")
+    value = norm(name, value)
+    if slot.get("wire_class") == 1:
+        return wire.Field(sid, 1, int(value))
+    if t in ("str", "call"):
+        return wire.Field(sid, 2, value.encode("utf-8"))
+    if t in CUSTOM_ENUMS:
+        if t == "band":
+            index = band_index(value)
+            custom = index == len(BANDS) - 1
+        elif t == "mode":
+            index = mode_index(value)
+            custom = index == 0
+        elif isinstance(value, int):
+            index, custom = value, False
+        else:
+            choices = slot.get("enum", [])
+            index = choices.index(value) + 1 if value in choices else 0
+            custom = index == 0
+        if custom:
+            return wire.Field(sid, 3, wire.TypedValue(TYPES[t]["id"], 0, value.encode("utf-8")))
+        return wire.Field(sid, 0, index)
     w = W()
-    w.u(len(items))
-    for sid, name, v in items:
-        w.u8(sid)
-        _enc_value(w, BY_NAME[name][1], v)
-    return bytes(w.b)
+    _enc_value(w, t, value)
+    wc = TYPES[t]["wire_class"]
+    if wc == 2:
+        return wire.Field(sid, wc, bytes(w.b))
+    reader = R(w.b)
+    return wire.Field(sid, wc, reader.s() if wc == 1 else reader.u())
+
+
+def encode_slots(slots: dict) -> bytes:
+    fields = [encode_field(KEYED_NAMES[k], v) for k, v in slots.items() if v is not None and k != EQUIP_SLOT]
+    return wire.encode(sorted(fields, key=lambda f: f.slot_id))
 
 
 def decode_slots(r: R) -> tuple[dict, list]:
+    return decode_fields(wire.decode(r))
+
+
+def decode_fields(fields):
+    out, unknown = {}, []
+    for field in fields:
+        slot = KEYED_SLOTS.get(field.slot_id)
+        if not slot:
+            unknown.append(field.slot_id)
+            continue
+        name, t = slot["name"], slot["type"]
+        typ = TYPES[t]
+        v = field.value
+        if t in CUSTOM_ENUMS and isinstance(v, wire.TypedValue) and (v.type_id, v.version) == (typ["id"], 0):
+            value = v.payload.decode("utf-8")
+        elif field.wire_class != slot.get("wire_class", typ["wire_class"]):
+            unknown.append(field.slot_id)
+            continue
+        elif t in ("str", "call"):
+            value = norm(name, v.decode("utf-8"))
+        elif t in ("section", "equip", "enum"):
+            choices = slot.get("enum", [])
+            value = choices[v - 1] if 0 < v <= len(choices) else v
+        elif t in ("band", "mode"):
+            choices = BANDS if t == "band" else MODES
+            if v >= len(choices) or v == (len(BANDS) - 1 if t == "band" else 0):
+                unknown.append(field.slot_id)
+                continue
+            value = choices[v]
+        elif field.wire_class == 1:
+            value = v
+        elif t == "qsos":
+            body = R(v)
+            value = _dec_value(body, t, keyed=True)
+            if body.p != body.end:
+                raise ValueError("invalid QSO rows length")
+        elif name in BY_NAME or t in {"grid", "date", "utc", "rst", "freq", "uint", "qslreq"}:
+            w = W()
+            w.u(v)
+            value = _dec_value(R(w.b), t)
+        else:
+            unknown.append(field.slot_id)
+            continue
+        out[name] = value
+    return out, unknown
+
+
+def decode_alpha_slots(r: R) -> tuple[dict, list]:
     """-> (known slots by name, [slot ids this receiver does not know]). A slot id this registry lacks ends the list
     (its length is unknown), so ids are only ever appended after every older id has been issued."""
     n = r.u()
@@ -358,7 +455,7 @@ def decode_slots(r: R) -> tuple[dict, list]:
 # ------------------------------------------------------------------ display and field formats
 def display(name: str, v) -> str:
     """The text a slot shows."""
-    t = BY_NAME[name][1]
+    t = KEYED_NAMES[name]["type"]
     if t == "snr":
         return f"{int(v):+03d}"
     if t == "uint":

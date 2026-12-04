@@ -2,107 +2,107 @@
  "slots": [
   {
    "slot": "call",
-   "value": "K4MBD",
-   "encoded_hex": "01010a4b344d4244",
+   "value": "K4XYZ",
+   "encoded_hex": "0106054b3458595a",
    "bytes": 8,
-   "decoded": "K4MBD"
+   "decoded": "K4XYZ"
   },
   {
    "slot": "grid",
-   "value": "EM86pe",
-   "encoded_hex": "0104fcaaac02",
+   "value": "EM86qe",
+   "encoded_hex": "011094abac02",
    "bytes": 6,
-   "decoded": "EM86pe"
+   "decoded": "EM86qe"
   },
   {
    "slot": "grid",
    "value": "FN31",
-   "encoded_hex": "0104db50",
+   "encoded_hex": "0110db50",
    "bytes": 4,
    "decoded": "FN31"
   },
   {
    "slot": "date",
    "value": "2026-12-02",
-   "encoded_hex": "0105df13",
+   "encoded_hex": "0114df13",
    "bytes": 4,
    "decoded": "2026-12-02"
   },
   {
    "slot": "utc",
    "value": "1432",
-   "encoded_hex": "0106e806",
+   "encoded_hex": "0118e806",
    "bytes": 4,
    "decoded": "1432"
   },
   {
    "slot": "band",
    "value": "20 m",
-   "encoded_hex": "010707",
+   "encoded_hex": "011c07",
    "bytes": 3,
    "decoded": "20 m"
   },
   {
    "slot": "mode",
    "value": "FT8",
-   "encoded_hex": "010805",
+   "encoded_hex": "012005",
    "bytes": 3,
    "decoded": "FT8"
   },
   {
    "slot": "mode",
    "value": "Olivia",
-   "encoded_hex": "010811",
+   "encoded_hex": "012011",
    "bytes": 3,
    "decoded": "Olivia"
   },
   {
    "slot": "rst_s",
    "value": "599",
-   "encoded_hex": "0109d704",
+   "encoded_hex": "0124d704",
    "bytes": 4,
    "decoded": "599"
   },
   {
    "slot": "rst_s",
    "value": "59",
-   "encoded_hex": "0109a308",
+   "encoded_hex": "0124a308",
    "bytes": 4,
    "decoded": "59"
   },
   {
    "slot": "rst_s",
    "value": "-06",
-   "encoded_hex": "0109ad10",
+   "encoded_hex": "0124ad10",
    "bytes": 4,
    "decoded": "-06"
   },
   {
    "slot": "freq",
    "value": "14.074",
-   "encoded_hex": "010bc4cb08",
+   "encoded_hex": "012cc4cb08",
    "bytes": 5,
    "decoded": "14.074"
   },
   {
    "slot": "freq",
    "value": "7.0745",
-   "encoded_hex": "010bd9a804",
+   "encoded_hex": "012cd9a804",
    "bytes": 5,
    "decoded": "7.0745"
   },
   {
    "slot": "power_w",
    "value": 5,
-   "encoded_hex": "011305",
+   "encoded_hex": "014c05",
    "bytes": 3,
    "decoded": 5
   },
   {
    "slot": "qsl_req",
    "value": "TNX QSL",
-   "encoded_hex": "012c02",
-   "bytes": 3,
+   "encoded_hex": "01b00102",
+   "bytes": 4,
    "decoded": "TNX QSL"
   },
   {
@@ -117,8 +117,8 @@
      "rst_r": "-11"
     }
    ],
-   "encoded_hex": "0122010768db10e8060705ad10a810",
-   "bytes": 15,
+   "encoded_hex": "018a010e010457314157e8060705ad10a810",
+   "bytes": 18,
    "decoded": [
     {
      "call": "W1AW",
@@ -135,40 +135,40 @@
   {
    "format": "{call}",
    "slots": {
-    "call": "K4MBD",
-    "qth": "Chuckey, TN"
+    "call": "K4XYZ",
+    "qth": "Riverbend, TN"
    },
-   "expands_to": "K4MBD"
+   "expands_to": "K4XYZ"
   },
   {
    "format": "{call} {name}",
    "slots": {
-    "call": "K4MBD",
-    "qth": "Chuckey, TN"
+    "call": "K4XYZ",
+    "qth": "Riverbend, TN"
    },
    "expands_to": ""
   },
   {
    "format": "{name|OM}",
    "slots": {
-    "call": "K4MBD",
-    "qth": "Chuckey, TN"
+    "call": "K4XYZ",
+    "qth": "Riverbend, TN"
    },
    "expands_to": "OM"
   },
   {
    "format": "{call}{? - {qth}?}{? - {grid}?}",
    "slots": {
-    "call": "K4MBD",
-    "qth": "Chuckey, TN"
+    "call": "K4XYZ",
+    "qth": "Riverbend, TN"
    },
-   "expands_to": "K4MBD - Chuckey, TN"
+   "expands_to": "K4XYZ - Riverbend, TN"
   },
   {
    "format": "{grid}",
    "slots": {
-    "call": "K4MBD",
-    "qth": "Chuckey, TN"
+    "call": "K4XYZ",
+    "qth": "Riverbend, TN"
    },
    "expands_to": ""
   }
@@ -180,9 +180,9 @@
    "theme": null,
    "overrides": {},
    "slots": {
-    "call": "K4MBD"
+    "call": "K4XYZ"
    },
-   "payload_hex": "000501010a4b344d4244",
+   "payload_hex": "08050106054b3458595a",
    "bytes": 10
   },
   {
@@ -193,10 +193,10 @@
     "accent": "#e63946"
    },
    "slots": {
-    "call": "K4MBD",
-    "grid": "EM86pe"
+    "call": "K4XYZ",
+    "grid": "EM86qe"
    },
-   "payload_hex": "0301070104e6394602010a4b344d424404fcaaac02",
+   "payload_hex": "0b01070104e639460206054b3458595a1094abac02",
    "bytes": 21
   },
   {
@@ -205,7 +205,7 @@
    "theme": null,
    "overrides": {},
    "slots": {
-    "call": "K4MBD",
+    "call": "K4XYZ",
     "their_call": "W1AW",
     "park_ref": "K-4571",
     "band": "40 m",
@@ -215,8 +215,8 @@
     "rst_s": "59",
     "rst_r": "57"
    },
-   "payload_hex": "000909010a4b344d424405df1306e8060705080109a3080aa1080c0768db100f0c4b2d34353731",
-   "bytes": 39
+   "payload_hex": "08090206054b3458595a0218f09701df13e8060501a308a1080768db100c4b2d34353731",
+   "bytes": 36
   }
  ]
 }

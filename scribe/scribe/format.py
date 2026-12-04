@@ -65,11 +65,13 @@ class W:
     def s(self, v):
         self.u(zz(int(v)))
 
-    def str(self, t: str):
+    def str(self, t: str, *, coding=None):
         """tstr: u (len << 1 | coded) + bytes. coded = STX1 short-text code (lib 6).
         Plain str: the shorter form is chosen (tie = raw). RawStr forces raw."""
         d = t.encode("utf-8")
-        if not isinstance(t, RawStr) and t and TEXT_CODING:
+        if coding is None:
+            coding = TEXT_CODING
+        if not isinstance(t, RawStr) and t and coding:
             from . import textcode
             if textcode.codable(t):
                 z = textcode.encode(t)

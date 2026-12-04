@@ -5,6 +5,8 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## What you get
 
+- Template-card writers measure plain keyed fields, compact groups and short tags and send the smallest encoding. All 26 starter references are smaller than alpha, and CI checks sparse cards against the same-input alpha size. Python, native Rust and the browser still read historical alpha cards.
+
 - The web editor can fill, theme, save, and reopen QSO cards from the deployed starter pack. Operators can place library symbols over the locked layout or open the artwork in the editor.
 - Interactive maps use online detail when available. The apps include Natural Earth and labeled U.S. state and county boundaries and cities for offline use. Operators can save the current USGS map area for additional offline detail.
 - The Pages editor and standalone browser receiver can play a card as FM audio and listen through the microphone. Desktop and Android provide native FM controls. Embedded music and Morse playback are separate from sending a bulletin.
@@ -26,6 +28,8 @@ wall-clock time, embedded raster size) is listed in `docs/adr/0009-decoder-resou
 Fuzzing is evidence of resilience, not proof of security.
 
 ## Changes visible to implementers
+
+- The starter v1 preview manifest was reissued pre-alpha with fictional examples. Older SHA-256 pins to that JSON are invalid. The compiled template pack retains its published checksum.
 
 - The native and WebAssembly renderers now use each Hershey glyph’s left bearing, matching the
   Python reference. Existing cards can show corrected letter spacing. This intentionally supersedes

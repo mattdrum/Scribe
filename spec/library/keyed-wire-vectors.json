@@ -1,0 +1,114 @@
+[
+  {
+    "name": "unknown_slot_skip_wc0",
+    "fields": [
+      {
+        "slot_id": 201,
+        "wire_class": 0,
+        "value": 300
+      },
+      {
+        "slot_id": 19,
+        "wire_class": 0,
+        "value": 5
+      }
+    ],
+    "slots_hex": "02a406ac024c05"
+  },
+  {
+    "name": "unknown_slot_skip_wc1",
+    "fields": [
+      {
+        "slot_id": 202,
+        "wire_class": 1,
+        "value": -15
+      },
+      {
+        "slot_id": 19,
+        "wire_class": 0,
+        "value": 5
+      }
+    ],
+    "slots_hex": "02a9061d4c05"
+  },
+  {
+    "name": "unknown_slot_skip_wc2",
+    "fields": [
+      {
+        "slot_id": 203,
+        "wire_class": 2,
+        "value": "526976657262656e64"
+      },
+      {
+        "slot_id": 19,
+        "wire_class": 0,
+        "value": 5
+      }
+    ],
+    "slots_hex": "02ae0609526976657262656e644c05"
+  },
+  {
+    "name": "unknown_slot_skip_wc3",
+    "fields": [
+      {
+        "slot_id": 512,
+        "wire_class": 3,
+        "value": {
+          "type_id": 128,
+          "version": 0,
+          "hex": "00ff"
+        }
+      },
+      {
+        "slot_id": 19,
+        "wire_class": 0,
+        "value": 5
+      }
+    ],
+    "slots_hex": "0283108001030000ff4c05"
+  },
+  {
+    "name": "custom_enum_value",
+    "fields": [
+      {
+        "slot_id": 19,
+        "wire_class": 0,
+        "value": 5
+      },
+      {
+        "slot_id": 134,
+        "wire_class": 3,
+        "value": {
+          "type_id": 15,
+          "version": 0,
+          "hex": "526976657262656e64206472696c6c"
+        }
+      }
+    ],
+    "slots_hex": "024c059b040f1000526976657262656e64206472696c6c",
+    "slots": {
+      "net_type": "Riverbend drill",
+      "power_w": 5
+    }
+  },
+  {
+    "name": "utf8_multibyte_string",
+    "fields": [
+      {
+        "slot_id": 2,
+        "wire_class": 2,
+        "value": "52656ec3a965"
+      },
+      {
+        "slot_id": 19,
+        "wire_class": 0,
+        "value": 5
+      }
+    ],
+    "slots_hex": "020a0652656ec3a9654c05",
+    "slots": {
+      "name": "Ren\u00e9e",
+      "power_w": 5
+    }
+  }
+]

@@ -19,7 +19,7 @@ FIELDS = ("seed", "snr_db", "frame", "arm", "trigger", "attempts", "valid", "hea
           "total_cpu_s")
 
 
-def burst(seed, frame, snr):
+def protected_waveform(seed, frame):
     mode, _ = receiver()
     rng = np.random.default_rng([seed, 14, frame])
     info = rng.integers(0, 2, K).astype(np.uint8)
@@ -30,6 +30,11 @@ def burst(seed, frame, snr):
     word = int(np.random.default_rng([seed, 8121, frame]).integers(65536))
     x = mode.tx_bits(info, rng, gmsk_header=header_symbols(word, True))
     lead, carrier = rng.uniform(.8, 2.4), rng.uniform(-25, 25)
+    return x, lead, carrier, word, body, rng
+
+
+def burst(seed, frame, snr):
+    x, lead, carrier, word, body, rng = protected_waveform(seed, frame)
     y, start, _, _ = transmit(x, FS, snr, Preset(7, 1), rng, f0=carrier, lead=lead)
     return y, start, carrier, word, body
 

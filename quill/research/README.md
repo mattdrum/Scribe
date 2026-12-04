@@ -68,6 +68,10 @@ say which components are modeled, idealized or still missing.
   of up to six timing/carrier candidates raised complete deliveries from
   70/96 to 95/96, with one paired loss at −8 dB. Both receivers rejected all
   1,024 white-noise windows. [Paired results and CPU cost](channel/README.md#protected-header-selection-on-nvis)
+- **HF multipath.** On fresh 1 Hz fades at +12 dB, the receiver delivered
+  24/24 frames with equal paths at 0 and 7 ms. With a third path at 3 ms,
+  it read all 24 headers but delivered 0/24 frames.
+  [Unequal-power, fractional-delay and three-path tests](channel/README.md#hf-multipath-stress-test)
 - **Coding.** At the 200-iteration cap, BG1 failed on 0/100 clean F4 frames
   at −10.5 dB and IRA failed on 33/100. In the legacy 1 Hz fade at −9 dB,
   the counts were 39/100 and 61/100. Both receivers had known timing and

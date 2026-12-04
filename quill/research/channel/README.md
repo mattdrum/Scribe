@@ -281,3 +281,67 @@ python plot_header_trials.py header_trials.csv ../plots/header_trials.png
 Seed 1849 warms the receiver before measurement. Independent per-frame word
 generation uses [fade seed, 8121, frame index]. Simulation outcomes are
 deterministic; measured CPU times vary by machine and run.
+
+## HF multipath stress test
+
+At +12 dB, adding a 3 ms path to the two equal outer paths reduced complete
+deliveries from 24/24 to 0/24. All 24 three-path headers were correct.
+At −8 dB the same change reduced deliveries from 24/24 to 0/24, with 23
+correct headers. On these trials most failures occur after header validation.
+The current two-path equalizer cannot be relied on for this three-path profile.
+
+| Paths and relative mean powers | Correct headers at −8 dB | Complete at −8 dB | Correct headers at +12 dB | Complete at +12 dB |
+|---|---:|---:|---:|---:|
+| 0 and 7 ms, equal (control) | 24/24 | 24/24 | 24/24 | 24/24 |
+| 0 and 7 ms, late path 6 dB weaker | 24/24 | 24/24 | 24/24 | 24/24 |
+| 0 and 7 ms, late path 6 dB stronger | 24/24 | 20/24 | 24/24 | 24/24 |
+| 0 and 7.25 ms, equal | 24/24 | 23/24 | 24/24 | 24/24 |
+| 0, 3 and 7 ms, middle path 3 dB below either outer path | 23/24 | 0/24 | 24/24 | 0/24 |
+
+For the injected 7.25 ms echo, every accepted estimate fell at 7 or 7.5 ms.
+For three paths at +12 dB, 12/24 estimates recovered the outer spacing of
+7 ms and those payloads also failed. The next diagnostic is to supply all
+three delays to the pilot equalizer on these same samples and measure how
+many bodies it can recover before developing a blind three-path estimator.
+[Per-frame scores](multipath.csv) · [Results plot](../plots/multipath.png)
+
+This test holds the protected-header candidate receiver fixed and changes the
+channel between one transmitter and one receiver. The control is the 7 ms
+two-path model used above. The other profiles are engineering stress cases.
+The off-grid echo is halfway between two samples at the 2 ksample/s modem
+clock. The receiver still fits at most two arrivals on its original 0.5 ms
+grid. It receives no injected delay, path count, relative powers or fading
+samples.
+
+Each profile uses the same 24 fresh payloads, headers, starts, carrier offsets,
+outer-path fading processes and noise draws at both SNRs. Each path has
+independent complex Gaussian fading with 1 Hz Doppler spread. A separately
+seeded third fading process supplies the 3 ms path. Mean path powers sum to one
+in every profile. Adding or strengthening an echo therefore changes how the
+same mean signal power is distributed. Instantaneous powers still fade.
+A zero-padded integer shift implements whole-sample delays. A 65-tap
+Kaiser-windowed sinc implements the extra half sample. The regression tests
+check this filter at baseband tones through ±250 Hz and compare the control
+samples with the previous simulator at both SNRs.
+
+A delivery requires the correct protected header and the exact CRC-checked
+body. Estimates of spacing in the CSV are recorded only when a header passes.
+For three paths this is the spacing of the receiver's selected pair.
+These trials cover HF baseband propagation with stable clock and carrier.
+VHF FM propagation, receiver capture when two stations key, and PTT/squelch
+timing require separate offline models.
+
+Reproduce from the repository root using the Python 3.12.14 environment
+specified above:
+
+```sh
+cd quill/research/channel
+export OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg
+python -m unittest -v test_multipath test_delay_search
+python multipath.py --seed 1853 --frames 24
+python plot_multipath.py multipath.csv ../plots/multipath.png
+```
+
+Frame indices run from 0 to 23. The waveform and outer paths use
+[1853, 14, frame], the header word uses [1853, 8121, frame], and the
+third path uses [1853, 3, frame].

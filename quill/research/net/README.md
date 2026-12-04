@@ -4,6 +4,9 @@ The CSVs and figure are seeded **simulations, not on-air results**. These
 results inform MAC decisions; they are not a link-budget or capacity claim
 for a particular radio.
 
+The follow-up experiment measures full object delivery, guarded VHF joins and
+controller takeover. [First object-traffic results](TRAFFIC.md)
+
 ## Reproduce
 
 From this directory with Python 3.10+:

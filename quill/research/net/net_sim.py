@@ -65,7 +65,8 @@ def percentile(values, q):
     return xs[a] + (xs[b]-xs[a])*(k-a)
 
 
-def contend(rng, profile, stations, hear, start, stop, lanes, cycle, p, attempts, decode):
+def contend(rng, profile, stations, hear, start, stop, lanes, cycle, p, attempts, decode,
+            *, eligible=None, airtime_ms=None):
     """Half-open TX intervals; events at the same instant cannot sense each other."""
     if not lanes or stop <= start:
         return set()
@@ -77,9 +78,11 @@ def contend(rng, profile, stations, hear, start, stop, lanes, cycle, p, attempts
     active = {ch: [] for ch in lanes}
 
     # 8-byte hand-raise + assumed 4-byte per-burst framing; no separate ACK packet.
-    airtime = profile.air(12, profile.join_Bps)
+    airtime = profile.air(12, profile.join_Bps) if airtime_ms is None else airtime_ms
     for i in rng_shuffle:
         s = stations[i]
+        if eligible is not None and i not in eligible:
+            continue
         if s.joined is not None or s.retry_cycle > cycle or s.arrival >= stop:
             continue
         # HF narrow discovery is allowed without a beacon; the caller prefilters

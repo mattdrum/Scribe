@@ -382,7 +382,7 @@ def _slots_of(t, fields, regions):
         names |= {"url", "call"}
     if "equip" in regions:
         names.add("equip")
-    return sorted(names, key=lambda n: (SL.BY_NAME[n][0] if n in SL.BY_NAME else 999))
+    return sorted(names, key=lambda n: (SL.KEYED_NAMES.get(n, {}).get("id", 999), n))
 
 
 def list():       # noqa: A001

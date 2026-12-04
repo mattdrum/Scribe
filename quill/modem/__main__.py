@@ -48,12 +48,31 @@ def main(argv=None):
     hb.add_argument("--seed", type=int, default=8203)
     hb.add_argument("--minimum", type=int, choices=(120, 240), default=240)
     hb.add_argument("--wanted", action="store_true")
+    bench = commands.add_parser("bench-sim", help="simulate a radio diagnostic without hardware")
+    bench.add_argument("--ptt", choices=("cat","serial","vox"), default="cat")
+    from .virtual_rig_m4 import SCENARIOS
+    bench.add_argument("--scenario", choices=SCENARIOS, default="pass")
+    bench.add_argument("--legacy-echo", action="store_true")
+    bench.add_argument("--trace", type=Path, help="write a new offline JSON diagnostics file")
+    audit = commands.add_parser("audit-sim", help="check a saved offline Bench diagnostics file")
+    audit.add_argument("trace", type=Path)
     args = parser.parse_args(argv)
     try:
         if args.command == "tx":
             log = transmit_file(args)
         elif args.command == "rx":
             log = receive_file(args)
+        elif args.command == "bench-sim":
+            from .virtual_rig_m4 import run_bench
+            log,record=run_bench(args.ptt,args.scenario,compact=not args.legacy_echo)
+            if args.trace:
+                with args.trace.open("x") as stream:
+                    stream.write(record+"\n")
+            print(json.dumps(log))
+            return {"ready":0,"suppressed":1,"fault":2}[log["status"]]
+        elif args.command == "audit-sim":
+            from .virtual_rig_m4 import audit_export
+            log=audit_export(args.trace.read_text())
         elif args.command == "listen":
             receiver = Receiver((args.session, args.source))
             for event in replay(args.capture, receiver):

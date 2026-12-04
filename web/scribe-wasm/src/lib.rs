@@ -327,6 +327,7 @@ fn view_json(bytes: &[u8], t_sec: f64, opts: RenderOpts) -> String {
         "width": view.width,
         "height": view.height,
         "notices": view.notices,
+        "extra_fields": view.extra_fields,
         "audio": view.audio,
         "timeline": view.timeline,
         "pages": view.pages,

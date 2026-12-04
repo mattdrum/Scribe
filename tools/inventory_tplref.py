@@ -65,6 +65,8 @@ def inventory():
     vectors[compact] = {"compact": [v["name"] for v in json.loads((ROOT / compact).read_text())]}
     short = "spec/library/short-tag-vectors.json"
     vectors[short] = {"short_tags": [v["name"] for v in json.loads((ROOT / short).read_text())]}
+    fallback = "spec/library/fallback-vectors.json"
+    vectors[fallback] = {"fallback": [v["name"] for v in json.loads((ROOT / fallback).read_text())]}
     for path in DERIVED:
         if not (ROOT / path).is_file():
             raise FileNotFoundError(f"missing derived artifact: {path}")
@@ -116,6 +118,12 @@ def migration_errors(contents, messages):
     registry = json.loads((ROOT / "spec/library/slot-registry-v1.json").read_text())
     slots = {slot["name"]: slot["id"] for slot in registry["slots"]}
     for path, groups in contents["vectors"].items():
+        if "fallback" in groups:
+            for v in json.loads((ROOT / path).read_text()):
+                try:
+                    check_reference(bytes.fromhex(v["payload_hex"]))
+                except ValueError as exc:
+                    failures.append(f"{path}#{v['name']}: {exc}")
         if "tplref" not in groups:
             continue
         data = json.loads((ROOT / path).read_text())
@@ -187,6 +195,11 @@ def parity_cases(contents, messages):
         cases.append(dict(name=path, template=row["id"], slots=values, hex=expected.hex()))
     for path, groups in contents["vectors"].items():
         data = json.loads((ROOT / path).read_text())
+        if "fallback" in groups:
+            for v in data:
+                if "author" in v:
+                    cases.append(dict(v["author"], name=v["name"], hex=v["payload_hex"]))
+            continue
         if "short_tags" in groups:
             cases.extend(dict(v, hex=v["payload_hex"]) for v in data)
             continue

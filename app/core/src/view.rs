@@ -160,6 +160,7 @@ pub struct RenderOpts {
 }
 
 pub struct Rendered {
+    pub extra_fields: Vec<Value>,
     pub svg: String,
     pub width: i32,
     pub height: i32,
@@ -2253,7 +2254,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         Err(e) => {
             return Rendered {
                 svg: format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"420\" height=\"80\"><text x=\"8\" y=\"28\" font-family=\"sans-serif\" font-size=\"14\">{e}</text></svg>"),
-                width: 420, height: 80, notices: vec![e.to_string()], audio: json!([]), gpx: String::new(),
+                extra_fields: Vec::new(), width: 420, height: 80, notices: vec![e.to_string()], audio: json!([]), gpx: String::new(),
                 spice: String::new(), pages: vec![], timeline: Value::Null, links: json!([]), components: vec![], tiles: json!([]),                 credits: vec![],
                 verified: None,
             };
@@ -2278,7 +2279,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         }
     }
     let mut extra_notices = Vec::new();
-    crate::starter::expand(&mut chunks, &mut extra_notices);
+    let extra_fields = crate::starter::expand(&mut chunks, &mut extra_notices);
     if !extra.is_empty() {
         if let Ok(ex) = decode::decode(extra, Policy::BestEffort) {
             let have: std::collections::HashSet<u64> = chunks.iter().filter(|c| c["type"].as_str() == Some("T")).map(|c| nu(&c["tid"])).collect();
@@ -2481,7 +2482,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         }
     }
     Rendered {
-        svg, width: w, height: h, notices, audio: Value::Array(audio), gpx, spice,
+        svg, width: w, height: h, notices, extra_fields, audio: Value::Array(audio), gpx, spice,
         pages, timeline, links: Value::Array(it.links), components: it.components, tiles: Value::Array(it.tile_plans),
         credits,
         verified: it.badge,

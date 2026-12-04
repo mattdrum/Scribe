@@ -82,6 +82,20 @@
         "qso_custom_labels",
         "extended_slot"
       ]
+    },
+    "spec/library/fallback-vectors.json": {
+      "fallback": [
+        "future_template_family",
+        "future_template_hint",
+        "future_template_unknown_family",
+        "scoped_style_with_theme",
+        "fallback_style_hint",
+        "unknown_style",
+        "unknown_theme",
+        "unknown_header_ext_skip",
+        "unknown_switch_ignore",
+        "extra_fields_received_order"
+      ]
     }
   },
   "derived": {

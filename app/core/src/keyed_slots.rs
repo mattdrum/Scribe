@@ -2,7 +2,7 @@
 use crate::encode::W;
 use crate::read::{cap, ReadError, R};
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Value<'a> {
     Unsigned(u64),
     Signed(i64),

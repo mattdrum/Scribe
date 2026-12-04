@@ -177,6 +177,7 @@ class Interpreter:
         self.links = []
         self.incomplete = []
         self.warnings = []
+        self.extra_fields = []
         self.geo = {"WPT": {}, "ROUTE": {}, "GTRACK": {}, "AREA": {}}   # map records (maps.py)
         self.notices = []
         self.attributions = []     # raster basemap credits, painted last so no overlay hides them
@@ -370,13 +371,27 @@ class Interpreter:
             self.warnings.append("Template reference damaged or from a newer format: skipped. Upgrade recommended.")
             return
         pack = TR.get_pack(ref.pack_id)
+        resolved = pack.resolve(ref) if pack else None
+        alias = resolved[1] if resolved else None
+        places = pack.templates[alias]["slots"] if alias is not None else ()
+        rows = TR.extra_fields(ref, places)
+        self.extra_fields.extend(rows)
         try:
-            if pack is None:
+            if alias is None:
                 raise KeyError(ref.template)
-            t, f = pack.expand(ref)
+            t, f = pack.expand(ref, resolved)
+            if resolved[3]:
+                self.warnings.append(resolved[3])
         except KeyError:
             title, lines, notice = TR.fallback_lines(ref, pack)
-            self.warnings.append(notice)
+            if resolved:
+                schema = TR.schema_defaults().get(resolved[0], {})
+                title = schema.get("name", "Extra fields")
+                if rows:
+                    lines = [f"{r['label']}: {r['value']}" for r in rows]
+                notice = resolved[3]
+            if notice:
+                self.warnings.append(notice)
             if not self.w:
                 self.w, self.h = 640, 400
                 self.be.begin(self.w, self.h)
@@ -1477,7 +1492,7 @@ def render_png(doc, path=None, scale=1.0, size=None, templates=None, t=0.0, page
         raise
     if info is not None:
         info.update(links=it.links, pages=it.pages, incomplete=it.incomplete,
-                    warnings=it.warnings, notices=getattr(it, "notices", []))
+                    warnings=it.warnings, notices=getattr(it, "notices", []), extra_fields=it.extra_fields)
     if path:
         if be.surface is None:
             raise ValueError("the document has no canvas (no H chunk): nothing to write")

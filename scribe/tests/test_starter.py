@@ -68,9 +68,11 @@ def test_slot_registry_ids_unique_and_below_128():
 
 
 def test_unknown_slot_id_stops_list_without_error():
-    raw = bytes([2, 1, 0x0a]) + b"W1AW" + bytes([99, 1, 2])          # slot 1 (call) then an id this registry lacks
+    call = b"N0SIM"
+    # Two entries: slot 1 with an uncompressed alpha string, then unregistered slot 99.
+    raw = bytes([2, 1, len(call) << 1]) + call + bytes([99, 1, 2])
     got, unknown = SL.decode_alpha_slots(R(raw))
-    assert got == {"call": "W1AW"} and unknown == [99]
+    assert got == {"call": call.decode("ascii")} and unknown == [99]
 
 
 def test_bad_slot_values_raise():

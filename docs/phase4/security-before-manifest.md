@@ -11,4 +11,10 @@ This is a separate draft from main. It takes priority over using the [first Phas
 
 The [docs-only hypermedia check](hypermedia-non-foreclosure.md) keeps post-alpha options open without adding them to V1.
 
-Release discipline: the viewer/Pages pipelines build WASM from source. Do not serve or package a prebuilt static WASM from an older revision as evidence that the fix is present. Rebuild any checked-in/direct-static distribution from the patched source and validate it before shipping; no generated binary or deployment is authorized by this draft. Existing outcomes for independently unsupported formats may still be incomplete until the rest of Phase 4 is implemented.
+Release discipline: do not serve a stale standalone browser binary. This draft regenerates and checks that binary without deploying it. Existing outcomes for unsupported formats may still be incomplete until the rest of Phase 4 is implemented.
+
+Reproduce the standalone browser binary with Rust **1.100.1** and the
+`wasm32-unknown-unknown` target: `bash tools/rebuild-browser-wasm.sh --write`.
+The viewer CI runs the same script in `--check` mode and stops if the checked-in
+file differs, then uses that verified file for its smoke check and web artifact.
+The separate Pages bundle still compiles its own entry point from source.

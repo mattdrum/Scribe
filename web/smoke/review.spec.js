@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
@@ -14,9 +14,11 @@ const encode = doc => Buffer.from(core.encode(JSON.stringify(doc)));
 const decode = data => JSON.parse(core.decode_json(data));
 const gallery = file("../../app/web/examples/");
 
+const qslBytes = statSync(new URL("../../scribe/samples/qsl.sbrd", import.meta.url)).size;
+
 async function opened(page) {
   await page.goto("/");
-  await expect(page.locator("#bytes")).toContainText("497 bytes");
+  await expect(page.locator("#bytes")).toContainText(`${qslBytes} bytes`);
 }
 
 async function load(page, name, buffer) {

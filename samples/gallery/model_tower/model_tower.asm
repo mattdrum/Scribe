@@ -1,4 +1,4 @@
-; SCRIBE assembly (734 bytes)
+; SCRIBE assembly (731 bytes)
 .scribe {'version': 1, 'caps': 21, 'libset': 1, 'form': 'file'}  ; caps: text anim 3d
 .chunk H {'w': 560, 'h': 640, 'bg': 17}
 COLOR 16, 219, 234, 254  ; #dbeafe
@@ -48,7 +48,7 @@ OBJ_END
 POP
 TSIZE 9
 TCOLOR 23
-TEXT (12, 626), 'K4MBD  ROHN 25G tower, 4 sections'
+TEXT (12, 626), 'K4XYZ  ROHN 25G tower, 4 sections'
 .chunk A {}
 TRACK 1, 7, 128, [(0, -57), (400, 967)]
 TIMELINE 400, 8, 1

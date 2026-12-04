@@ -1,4 +1,4 @@
-; SCRIBE assembly (490 bytes)
+; SCRIBE assembly (487 bytes)
 .scribe {'version': 1, 'caps': 1, 'libset': 1, 'form': 'file'}  ; caps: text
 .chunk H {'w': 640, 'h': 372, 'bg': 17}
 COLOR 16, 233, 241, 228  ; #e9f1e4
@@ -23,7 +23,7 @@ RECT (8, 8), 624, 54
 WIDTH 6
 FONT 1
 TCOLOR 2
-TEXT (24, 42), 'FIELD DAY 2026  K4MBD'
+TEXT (24, 42), 'FIELD DAY 2026  K4XYZ'
 WIDTH 2
 TSIZE 11
 TALIGN 2

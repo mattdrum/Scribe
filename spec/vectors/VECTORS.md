@@ -61,14 +61,14 @@ Chunks after decode: H, D.
 .chunk H {'w': 80, 'h': 40, 'bg': 2}
 .chunk D {'pass_': 0}
 TSIZE 10
-TEXT (4, 20), 'CQ CQ DE K4MBD'
+TEXT (4, 20), 'CQ CQ DE K4XYZ'
 ```
 
 Hex (43 bytes):
 
 ```
 89534352420d0a1a01010148035028026856441500140a6008281c4351204351
-204445204b344d4244c59c
+204445204b3458595a4179
 ```
 
 ## table
@@ -84,14 +84,14 @@ Chunks after decode: H, D.
 .chunk D {'pass_': 0}
 FILL 2
 TSIZE 8
-TABLE (2, 2), (1, [40, 40], 16, [['A', 'B'], ['K4MBD', 'EM86']])
+TABLE (2, 2), (1, [40, 40], 16, [['A', 'B'], ['K4XYZ', 'EM86']])
 ```
 
 Hex (51 bytes):
 
 ```
 89534352420d0a1a0101014803783c028886441d001002140862040401020210
-2828024102420a4b344d424408454d383651a8
+2828024102420a4b3458595a08454d3836c2d1
 ```
 
 ## grid_em86
@@ -185,18 +185,18 @@ One WPT record. No map frame, so nothing is drawn from it.
 Chunks after decode: H, r.
 
 ```
-; SCRIBE assembly (41 bytes)
+; SCRIBE assembly (42 bytes)
 .scribe {'version': 1, 'caps': 32, 'libset': 1, 'form': 'file'}  ; caps: records
 .chunk H {'w': 80, 'h': 60, 'bg': 2}
 .chunk r {}
-WPT 1, 3619170, -8270000, None, None, 0, 'Chuckey', ''
+WPT 1, 3619000, -8265000, None, None, 0, 'Riverbend', ''
 ```
 
-Hex (41 bytes):
+Hex (42 bytes):
 
 ```
-89534352420d0a1a0120014803503c02a7e17213ab110100c4e5b903dfc2f107
-000b3d994e7e690c66
+89534352420d0a1a0120014803503c02a7e17214ab120100f0e2b903cff4f007
+000d5b0c7a321620d321
 ```
 
 ## robust
@@ -211,14 +211,14 @@ Chunks after decode: H, D.
 .chunk H {'w': 80, 'h': 40, 'bg': 2}
 .chunk D {'pass_': 0}
 TSIZE 10
-TEXT (4, 20), 'CQ CQ DE K4MBD'
+TEXT (4, 20), 'CQ CQ DE K4XYZ'
 ```
 
 Hex (43 bytes):
 
 ```
 89534352420d0a1a01010148035028026856441500140a6008281c4351204351
-204445204b344d4244c59c
+204445204b3458595a4179
 ```
 
 ## qr_part_marker
@@ -277,17 +277,17 @@ FILL 1
 STROKE 0
 RECT (1, 2), 10, 8
 .chunk r {}
-SIG 1, 'K4MBD', hex'03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8', hex'67163075a9d4c43ac0cc9de78504df02b50d35df3e73662706850acae5b5964e11615aa302a62c3b275717a5602aa33b42bd175e7ed24fa5e464f84e66a61407'
+SIG 1, 'K4XYZ', hex'03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8', hex'67163075a9d4c43ac0cc9de78504df02b50d35df3e73662706850acae5b5964e11615aa302a62c3b275717a5602aa33b42bd175e7ed24fa5e464f84e66a61407'
 ```
 
 Hex (142 bytes):
 
 ```
 89534352420d0a1a0100014803201802b5cb440a00100111003402040a0817e4
-726aaa010a4b344d42442003a107bff3ce10be1d70dd18e74bc09967e4d6309b
+726aaa010a4b3458595a2003a107bff3ce10be1d70dd18e74bc09967e4d6309b
 a50d5f1ddc8664125531b84067163075a9d4c43ac0cc9de78504df02b50d35df
 3e73662706850acae5b5964e11615aa302a62c3b275717a5602aa33b42bd175e
-7ed24fa5e464f84e66a614074ece
+7ed24fa5e464f84e66a61407bcf1
 ```
 
 ## dims_linear
@@ -380,19 +380,19 @@ Chunks after decode: H, p, D.
 .chunk p {'data': hex'001e47b3b2'}  ; REF: reply #1e47b3b2
 .chunk D {'pass_': 0}
 TSIZE 10
-TEXT (4, 20), 'CQ CQ DE K4MBD'
+TEXT (4, 20), 'CQ CQ DE K4XYZ'
 ```
 
 Hex (52 bytes):
 
 ```
 89534352420d0a1a010101480350280268567005001e47b3b2dba9441500140a
-6008281c4351204351204445204b344d4244c59c
+6008281c4351204351204445204b3458595a4179
 ```
 
 ## ref_annotate
 
-Annotation: relation 2, 6-byte id `1e47b3b2b95e`, origin `K4MBD`, and a geo bbox selector (kind 2, unit 1e-4 deg). The overlay inherits the parent's MAPVIEW; it is drawn here without one, so a receiver that holds the parent is needed to place it.
+Annotation: relation 2, 6-byte id `1e47b3b2b95e`, origin `K4XYZ`, and a geo bbox selector (kind 2, unit 1e-4 deg). The overlay inherits the parent's MAPVIEW; it is drawn here without one, so a receiver that holds the parent is needed to place it.
 
 Chunks after decode: H, p, D.
 
@@ -400,7 +400,7 @@ Chunks after decode: H, p, D.
 ; SCRIBE assembly (60 bytes)
 .scribe {'version': 1, 'caps': 0, 'libset': 1, 'form': 'file'}  ; caps: none
 .chunk H {'w': 32, 'h': 24, 'bg': 0}
-.chunk p {'data': hex'561e47b3b2b95e054b344d42440b0200d8962cb7fb6464c801'}  ; REF: annotate K4MBD #1e47b3b2b95e [bbox 36.19000,-82.71000 +0.01000,0.02000]
+.chunk p {'data': hex'561e47b3b2b95e054b3458595a0b0200d8962cb7fb6464c801'}  ; REF: annotate K4XYZ #1e47b3b2b95e [bbox 36.19000,-82.71000 +0.01000,0.02000]
 .chunk D {'pass_': 0}
 STROKE 5
 WIDTH 4
@@ -410,8 +410,8 @@ CIRCLE (12, 10), 6
 Hex (60 bytes):
 
 ```
-89534352420d0a1a010001480320180095897019561e47b3b2b95e054b344d42
-440b0200d8962cb7fb6464c80177634409001105120436181406b152
+89534352420d0a1a010001480320180095897019561e47b3b2b95e054b345859
+5a0b0200d8962cb7fb6464c8013e1d4409001105120436181406b152
 ```
 
 ## ref_supersede_fields
@@ -436,7 +436,7 @@ Hex (35 bytes):
 
 ## ref_multi
 
-Three entries: a reply with a 16-bit origin hash (`K4MBD` = 0x3691), a thread root with an 8-byte id that inherits the origin, and an unknown relation 9 with an ops selector that a receiver shows as `rel9`.
+Three entries: a reply with a 16-bit origin hash (`K4XYZ` = 0xb274), a thread root with an 8-byte id that inherits the origin, and an unknown relation 9 with an ops selector that a receiver shows as `rel9`.
 
 Chunks after decode: H, p, D.
 
@@ -444,18 +444,18 @@ Chunks after decode: H, p, D.
 ; SCRIBE assembly (75 bytes)
 .scribe {'version': 1, 'caps': 1, 'libset': 1, 'form': 'file'}  ; caps: text
 .chunk H {'w': 80, 'h': 40, 'bg': 2}
-.chunk p {'data': hex'041e47b3b2023691d91e47b3b2b95ee1beea02000102030403000203'}  ; REF: reply @3691 #1e47b3b2; root @3691 #1e47b3b2b95ee1be; rel9 #0001020304 [ops[2:5]]
+.chunk p {'data': hex'041e47b3b202b274d91e47b3b2b95ee1beea02000102030403000203'}  ; REF: reply @b274 #1e47b3b2; root @b274 #1e47b3b2b95ee1be; rel9 #0001020304 [ops[2:5]]
 .chunk D {'pass_': 0}
 TSIZE 10
-TEXT (4, 20), 'CQ CQ DE K4MBD'
+TEXT (4, 20), 'CQ CQ DE K4XYZ'
 ```
 
 Hex (75 bytes):
 
 ```
-89534352420d0a1a01010148035028026856701c041e47b3b2023691d91e47b3
-b2b95ee1beea0200010203040300020394d6441500140a6008281c4351204351
-204445204b344d4244c59c
+89534352420d0a1a01010148035028026856701c041e47b3b202b274d91e47b3
+b2b95ee1beea020001020304030002031b6e441500140a6008281c4351204351
+204445204b3458595a4179
 ```
 
 ## ref_ack
@@ -488,14 +488,14 @@ Chunks after decode: H, D.
 .chunk H {'w': 80, 'h': 40, 'bg': 2}
 .chunk D {'pass_': 0}
 TSIZE 10
-TEXT (4, 20), 'CQ CQ DE K4MBD'
+TEXT (4, 20), 'CQ CQ DE K4XYZ'
 ```
 
 Hex (45 bytes):
 
 ```
 89534352420d0a1a0181c0010148035028026856441500140a6008281c435120
-4351204445204b344d4244c59c
+4351204445204b3458595a4179
 ```
 
 ## caps_unknown_optional
@@ -514,14 +514,14 @@ Warnings:
 .chunk H {'w': 80, 'h': 40, 'bg': 2}
 .chunk D {'pass_': 0}
 TSIZE 10
-TEXT (4, 20), 'CQ CQ DE K4MBD'
+TEXT (4, 20), 'CQ CQ DE K4XYZ'
 ```
 
 Hex (45 bytes):
 
 ```
 89534352420d0a1a018180400148035028026856441500140a6008281c435120
-4351204445204b344d4244c59c
+4351204445204b3458595a4179
 ```
 
 ## equipment_list
@@ -536,36 +536,36 @@ Chunks after decode: H, D, x.
 .chunk H {'w': 120, 'h': 48, 'bg': 2}
 .chunk D {'pass_': 0}
 TSIZE 10
-TEXT (4, 12), 'K4MBD'
+TEXT (4, 12), 'K4XYZ'
 .chunk x {'ext_id': 65, 'data': hex'0101041470180311000204645c00131c02100308781902011cac02'}
 ```
 
 Hex (66 bytes):
 
 ```
-89534352420d0a1a0101014803783002cdeb440c00140a6008180a4b344d4244
-028a781c410101041470180311000204645c00131c02100308781902011cac02
+89534352420d0a1a0101014803783002cdeb440c00140a6008180a4b3458595a
+866f781c410101041470180311000204645c00131c02100308781902011cac02
 4adc
 ```
 
 ## lexicon_text
 
-Lexicon-coded text (SPEC section 30): an ignorable x chunk with ext id 66 holding term, name and park-reference segments in a box. Expected text: `CQ POTA DE K4MBD US-2942 73 John Smith`. Lexicon v1 indexes are wire codes.
+Lexicon-coded text (SPEC section 30): an ignorable x chunk with ext id 66 holding term, name and park-reference segments in a box. Expected text: `CQ POTA DE K4XYZ US-2942 73 John Smith`. Lexicon v1 indexes are wire codes.
 
 Chunks after decode: H, x.
 
 ```
-; SCRIBE assembly (52 bytes)
+; SCRIBE assembly (50 bytes)
 .scribe {'version': 1, 'caps': 0, 'libset': 1, 'form': 'file'}  ; caps: none
 .chunk H {'w': 160, 'h': 40, 'bg': 2}
-.chunk x {'ext_id': 66, 'data': hex'010104049801200801d5300d000c204b344d4244179409fe161d0e3e'}
+.chunk x {'ext_id': 66, 'data': hex'010104049801200601d5300d001506406d3416390d9c5dc40e3e'}
 ```
 
-Hex (52 bytes):
+Hex (50 bytes):
 
 ```
-89534352420d0a1a0100014804a0012802920f781d42010104049801200801d5
-300d000c204b344d4244179409fe161d0e3e82d2
+89534352420d0a1a0100014804a0012802920f781b42010104049801200601d5
+300d001506406d3416390d9c5dc40e3e40ab
 ```
 
 ## form_ics213

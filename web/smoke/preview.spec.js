@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
+const qslBytes = statSync(new URL("../../scribe/samples/qsl.sbrd", import.meta.url)).size;
 
 async function drawn(page) {
   return page.locator("#picture svg").evaluate((svg) => svg.querySelectorAll("path, text, image").length);
@@ -9,7 +11,7 @@ async function drawn(page) {
 
 test("loads a bundled document", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("#bytes")).toContainText("497 bytes");
+  await expect(page.locator("#bytes")).toContainText(`${qslBytes} bytes`);
   await expect(page.locator("#chunks")).toContainText("D");
   expect(await drawn(page)).toBeGreaterThan(5);
   await expect(page.locator("#credit")).toHaveCount(0);

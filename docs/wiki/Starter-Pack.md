@@ -208,36 +208,36 @@ form. `scribe.blocks.place(builder, block, x, y, w, h, theme=..., **params)` dra
 
 ### 31.8 Byte cost
 
-Example data is the gallery's K4MBD stand-in, file form. The full tables are generated into `spec/starter/COSTS.md`.
+Example data is the gallery's K4XYZ stand-in, file form. The full tables are generated into `spec/starter/COSTS.md`.
 
 | id | template | size | filled-in (B) | by reference (B) | slots only (B) |
 |---:|---|---|---:|---:|---:|
-| 1 | `classic-l` | 640×408 | 861 | 296 | 77 |
-| 2 | `classic-p` | 408×640 | 978 | 296 | 77 |
-| 3 | `classic-l-multi` | 640×408 | 964 | 353 | 134 |
-| 4 | `classic-l-nomap` | 640×408 | 818 | 175 | 77 |
-| 5 | `minimal-l` | 640×408 | 465 | 102 | 77 |
-| 6 | `minimal-p` | 408×640 | 497 | 102 | 77 |
-| 7 | `contest-l` | 640×408 | 841 | 290 | 191 |
-| 8 | `contest-p` | 408×640 | 727 | 261 | 206 |
-| 9 | `pota-l` | 640×408 | 1352 | 318 | 101 |
-| 10 | `pota-p` | 408×640 | 1135 | 276 | 101 |
-| 11 | `pota-l-multi` | 640×408 | 1455 | 375 | 158 |
-| 12 | `sota-l` | 640×408 | 1389 | 308 | 92 |
-| 13 | `sota-p` | 408×640 | 1175 | 267 | 92 |
-| 14 | `dx-l` | 640×408 | 1425 | 293 | 100 |
-| 15 | `dx-p` | 408×640 | 1200 | 252 | 100 |
-| 16 | `dx-l-multi` | 640×408 | 1494 | 337 | 143 |
-| 17 | `sat-l` | 640×408 | 982 | 202 | 104 |
-| 18 | `sat-p` | 408×640 | 912 | 157 | 104 |
-| 19 | `holiday-l` | 640×408 | 1046 | 127 | 102 |
-| 20 | `holiday-p` | 408×640 | 1017 | 127 | 102 |
-| 21 | `swl-l` | 640×408 | 606 | 176 | 78 |
-| 22 | `swl-p` | 408×640 | 562 | 131 | 78 |
-| 23 | `ft8-l` | 640×408 | 852 | 252 | 153 |
-| 24 | `ft8-p` | 408×640 | 944 | 266 | 167 |
-| 25 | `eyeball-l` | 640×408 | 878 | 204 | 133 |
-| 26 | `eyeball-p` | 408×640 | 772 | 204 | 133 |
+| 1 | `classic-l` | 640×408 | 858 | 293 | 76 |
+| 2 | `classic-p` | 408×640 | 976 | 293 | 76 |
+| 3 | `classic-l-multi` | 640×408 | 961 | 350 | 133 |
+| 4 | `classic-l-nomap` | 640×408 | 815 | 172 | 76 |
+| 5 | `minimal-l` | 640×408 | 464 | 101 | 76 |
+| 6 | `minimal-p` | 408×640 | 497 | 101 | 76 |
+| 7 | `contest-l` | 640×408 | 838 | 287 | 190 |
+| 8 | `contest-p` | 408×640 | 726 | 260 | 205 |
+| 9 | `pota-l` | 640×408 | 1349 | 315 | 100 |
+| 10 | `pota-p` | 408×640 | 1134 | 275 | 100 |
+| 11 | `pota-l-multi` | 640×408 | 1452 | 372 | 157 |
+| 12 | `sota-l` | 640×408 | 1386 | 305 | 91 |
+| 13 | `sota-p` | 408×640 | 1174 | 266 | 91 |
+| 14 | `dx-l` | 640×408 | 1422 | 290 | 99 |
+| 15 | `dx-p` | 408×640 | 1199 | 251 | 99 |
+| 16 | `dx-l-multi` | 640×408 | 1491 | 334 | 142 |
+| 17 | `sat-l` | 640×408 | 979 | 199 | 103 |
+| 18 | `sat-p` | 408×640 | 911 | 156 | 103 |
+| 19 | `holiday-l` | 640×408 | 1043 | 126 | 101 |
+| 20 | `holiday-p` | 408×640 | 1014 | 126 | 101 |
+| 21 | `swl-l` | 640×408 | 603 | 173 | 77 |
+| 22 | `swl-p` | 408×640 | 561 | 130 | 77 |
+| 23 | `ft8-l` | 640×408 | 849 | 249 | 152 |
+| 24 | `ft8-p` | 408×640 | 942 | 263 | 166 |
+| 25 | `eyeball-l` | 640×408 | 875 | 201 | 132 |
+| 26 | `eyeball-p` | 408×640 | 769 | 201 | 132 |
 
 Average over the 26 templates, default theme: **975 B filled-in, 236 B by reference** (about 76 % fewer).
 "By reference" includes the `H` chunk and the map, QR and equipment chunks; "slots only" is the reference chunk
@@ -254,7 +254,7 @@ receiver-side `osm` tiles; the pack's updater shares its manifest shape with the
 
 ### Every template
 
-One picture per template, default theme, with the bytes of the filled-in card and of the by-reference form (example data: K4MBD, Matthew, Chuckey TN, EM86pe, and illustrative contacts).
+One picture per template, default theme, with the bytes of the filled-in card and of the by-reference form (example data: K4XYZ, Alex, Riverbend TN, EM86qe, and illustrative contacts).
 
 ![contact sheet](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/starter/contact_sheet.png)
 
@@ -284,20 +284,20 @@ Average over all templates, same data. By reference, a theme costs 0 or 1 byte.
 
 | Theme | id | Filled-in avg | Filled-in min-max | By reference avg | Theme id cost |
 |---|---:|---:|---:|---:|---:|
-| Classic parchment | 1 | 904 | 626-1152 | 237 | 1 |
-| Modern flat | 2 | 735 | 465-981 | 237 | 1 |
-| Dark | 3 | 803 | 532-1048 | 237 | 1 |
-| High contrast (accessible) | 4 | 724 | 457-964 | 237 | 1 |
-| Retro 70s | 5 | 814 | 545-1057 | 237 | 1 |
-| Military / tactical | 6 | 870 | 592-1118 | 237 | 1 |
-| Nautical | 7 | 1308 | 969-1626 | 237 | 1 |
-| Holiday: Christmas | 8 | 1241 | 970-1489 | 237 | 1 |
-| Holiday: winter ice | 9 | 971 | 699-1210 | 237 | 1 |
-| Minimal mono | 10 | 673 | 420-921 | 237 | 1 |
-| Print-friendly B&W | 11 | 674 | 411-910 | 234 | 1 |
-| Blueprint | 12 | 866 | 597-1104 | 237 | 1 |
-| Sunset gradient | 13 | 884 | 611-1133 | 237 | 1 |
-| Park / field | 14 | 1142 | 803-1455 | 237 | 1 |
+| Classic parchment | 1 | 902 | 625-1149 | 235 | 1 |
+| Modern flat | 2 | 732 | 464-978 | 235 | 1 |
+| Dark | 3 | 801 | 531-1045 | 235 | 1 |
+| High contrast (accessible) | 4 | 721 | 456-961 | 235 | 1 |
+| Retro 70s | 5 | 812 | 544-1054 | 235 | 1 |
+| Military / tactical | 6 | 868 | 591-1115 | 235 | 1 |
+| Nautical | 7 | 1306 | 969-1623 | 235 | 1 |
+| Holiday: Christmas | 8 | 1239 | 969-1486 | 235 | 1 |
+| Holiday: winter ice | 9 | 969 | 698-1207 | 235 | 1 |
+| Minimal mono | 10 | 670 | 419-918 | 235 | 1 |
+| Print-friendly B&W | 11 | 672 | 410-907 | 232 | 1 |
+| Blueprint | 12 | 864 | 596-1101 | 235 | 1 |
+| Sunset gradient | 13 | 882 | 610-1130 | 235 | 1 |
+| Park / field | 14 | 1140 | 803-1452 | 235 | 1 |
 
 ### Using it
 
@@ -305,7 +305,7 @@ Average over all templates, same data. By reference, a theme costs 0 or 1 byte.
 from scribe import templates, blocks
 templates.list()                                   # id, key, family, size, slots, example data
 doc = templates.fill('pota-l', theme='nautical', accent='#00a86b',
-                     call='K4MBD', name='Matthew', grid='EM86pe',
+                     call='K4XYZ', name='Alex', grid='EM86qe',
                      their_call='W1AW', park_ref='K-4571')   # plain SCRIBE, any receiver draws it
 ref = templates.fill_ref('pota-l', theme='nautical', ...)   # by reference; needs the pack at the receiver
 blocks.place(builder, 'qso_table', 20, 200, 600, 100, theme='dark', qsos=[...])

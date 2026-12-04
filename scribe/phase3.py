@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 import zstandard as zstd
+from PIL import Image
 
 import samples3 as S3
 from scribe import format as F, maps
@@ -108,6 +109,15 @@ def main():
         full = sizes(doc)
         recdoc = fn().build(include=("H", "r"))
         R[name] = {"full": full, "records_only": sizes(recdoc), "png": f"samples/p3/{name}.png"}
+
+    # Compare label placement on the same map, using the receiver for both views.
+    crowded = S3.ham_map(avoid_collisions=False).build()
+    before = surface_to_pil(render_png(crowded, scale=1.5)).convert("RGB")
+    with Image.open(OUT / "ham.png") as after:
+        comparison = Image.new("RGB", (before.width + 10 + after.width, after.height), "white")
+        comparison.paste(before, (0, 0))
+        comparison.paste(after, (before.width + 10, 0))
+        comparison.save(OUT / "ham_before_after.png")
 
     # same scenario with the track simplified to 5 m
     b5 = S3.sar_map(simplify_m=5.0, elev_res_m=1.0)

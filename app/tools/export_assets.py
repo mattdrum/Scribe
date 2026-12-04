@@ -215,7 +215,7 @@ def export_schem(path: Path):
 
 def export_dem(path: Path):
     import numpy as np
-    zpath = SCRIBE / "layers" / "dem" / "srtm1_em86pe.npz"
+    zpath = SCRIBE / "layers" / "dem" / "srtm1_em86qe.npz"
     if not zpath.exists():
         print("no dem")
         return

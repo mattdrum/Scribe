@@ -1,4 +1,4 @@
-; SCRIBE assembly (233 bytes)
+; SCRIBE assembly (227 bytes)
 .scribe {'version': 1, 'caps': 33, 'libset': 1, 'form': 'file'}  ; caps: text records
 .chunk H {'w': 480, 'h': 240, 'bg': 17}
 COLOR 16, 255, 253, 248  ; #fffdf8
@@ -28,14 +28,14 @@ TCOLOR 20
 WIDTH 4
 TSIZE 28
 TCOLOR 18
-TEXT (24, 80), 'Matthew'
+TEXT (24, 80), 'Alex'
 TSIZE 20
 TCOLOR 21
-TEXT (24, 116), 'K4MBD'
+TEXT (24, 116), 'K4XYZ'
 WIDTH 2
 TSIZE 14
-TEXT (24, 150), 'Chuckey, Tennessee'
-TEXT (24, 176), 'Grid EM86pe'
+TEXT (24, 150), 'Riverbend, Tennessee'
+TEXT (24, 176), 'Grid EM86qe'
 .chunk r {}
-VCARD [('FN', 'Matthew'), ('N', 'Matthew'), ('CALL', 'K4MBD'), ('ADR', 'Chuckey, TN'), ('GRID', 39106406), ('NOTE', 'ham radio')]
-GRID 4888300, 6
+VCARD [('FN', 'Alex'), ('N', 'Alex'), ('CALL', 'K4XYZ'), ('ADR', 'Riverbend, TN'), ('GRID', 39106598), ('NOTE', 'ham radio')]
+GRID 4888324, 6

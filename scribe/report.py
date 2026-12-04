@@ -340,7 +340,7 @@ if MP:
       "[`samples/p3/sar.png`](samples/p3/sar.png) (SAR/ARES: 9 waypoints, a 3-leg route with distance/bearing labels, a 90-minute "
       "540-fix track coloured by elevation, a hatched search area with a 3x3 sector grid, range rings from a repeater, "
       "MGRS coordinate, scale bar, north arrow, legend) and [`samples/p3/ham.png`](samples/p3/ham.png) "
-      "(azimuthal equidistant centred on EM86pe, whole globe, Maidenhead field grid, 5000 km rings, great-circle lines with distance and "
+      "(azimuthal equidistant centred on EM86qe, whole globe, Maidenhead field grid, 5000 km rings, great-circle lines with distance and "
       "bearing to JN58, PM95, QF56, JF96, GG87, BL11 and RE78, beam heading ray).\n")
     P("**Bytes** (a `.sbrd` stream including header; *records only* = just the data, no picture; GPX written with 6-decimal "
       "coordinates from the unquantised source, minified):\n")

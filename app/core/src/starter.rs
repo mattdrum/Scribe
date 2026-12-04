@@ -675,7 +675,7 @@ fn encode_slot(w: &mut Vec<u8>, typ: &str, value: &Value) -> Result<(), String> 
                         b'A'..=b'X'
                     ]
             ) {
-                return Err("enter a grid such as EM86pe".into());
+                return Err("enter a grid such as EM86qe".into());
             }
             grid_to_int(&upper)
         }

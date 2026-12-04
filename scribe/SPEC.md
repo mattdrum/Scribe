@@ -1465,7 +1465,7 @@ not compute. `lexicon.holiday_date(name, year)` returns the date or `None`.
 Greetings are terms: *Merry Christmas, Happy New Year, Happy holidays, Happy birthday, Congratulations, Get well soon,
 Condolences, Best wishes, Season's greetings* and others, in Title and upper case, plus ham variants such as `73 and
 Merry Christmas`, `73 ES HNY` and `Happy New Year de`. A greeting with a **slot** (`call`, `name`, `year`) is followed by
-ordinary text, so `Happy New Year 2027 de K4MBD` is one token and a literal, losslessly.
+ordinary text, so `Happy New Year 2027 de K4XYZ` is one token and a literal, losslessly.
 
 ### 30.6 Smallest on air (encoder rule)
 
@@ -1478,11 +1478,11 @@ lossless the choice never changes what is shown. Measured (`spec/lexicon/SAVINGS
 | text | plain | chosen |
 |---|---:|---:|
 | `John Smith` | 25 | 20 (lexicon) |
-| `Matthew Drummond` | 30 | 23 (lexicon) |
-| CW exchange (85 characters) | 80 | 74 (lexicon) |
-| net check-in (67 characters) | 60 | 46 (lexicon) |
-| `73 and Merry Christmas de K4MBD` | 40 | 30 (lexicon) |
-| FT8 QSO log (6 lines) | 116 | 84 (lexicon + robust) |
+| `Alex Rivera` | 26 | 22 (lexicon) |
+| CW exchange (82 characters) | 71 | 68 (lexicon) |
+| net check-in (66 characters) | 55 | 47 (lexicon) |
+| `73 and Merry Christmas de K4XYZ` | 37 | 29 (lexicon) |
+| FT8 QSO log (6 lines) | 100 | 85 (lexicon) |
 | `TEST` × 60 | 160 | 41 (lexicon + robust) |
 
 ### 30.7 Optional receiver-side lookups (not bundled)
@@ -1720,36 +1720,36 @@ form. `scribe.blocks.place(builder, block, x, y, w, h, theme=..., **params)` dra
 
 ### 31.8 Byte cost
 
-Example data is the gallery's K4MBD stand-in, file form. The full tables are generated into `spec/starter/COSTS.md`.
+Example data is the gallery's K4XYZ stand-in, file form. The full tables are generated into `spec/starter/COSTS.md`.
 
 | id | template | size | filled-in (B) | by reference (B) | slots only (B) |
 |---:|---|---|---:|---:|---:|
-| 1 | `classic-l` | 640×408 | 861 | 296 | 77 |
-| 2 | `classic-p` | 408×640 | 978 | 296 | 77 |
-| 3 | `classic-l-multi` | 640×408 | 964 | 353 | 134 |
-| 4 | `classic-l-nomap` | 640×408 | 818 | 175 | 77 |
-| 5 | `minimal-l` | 640×408 | 465 | 102 | 77 |
-| 6 | `minimal-p` | 408×640 | 497 | 102 | 77 |
-| 7 | `contest-l` | 640×408 | 841 | 290 | 191 |
-| 8 | `contest-p` | 408×640 | 727 | 261 | 206 |
-| 9 | `pota-l` | 640×408 | 1352 | 318 | 101 |
-| 10 | `pota-p` | 408×640 | 1135 | 276 | 101 |
-| 11 | `pota-l-multi` | 640×408 | 1455 | 375 | 158 |
-| 12 | `sota-l` | 640×408 | 1389 | 308 | 92 |
-| 13 | `sota-p` | 408×640 | 1175 | 267 | 92 |
-| 14 | `dx-l` | 640×408 | 1425 | 293 | 100 |
-| 15 | `dx-p` | 408×640 | 1200 | 252 | 100 |
-| 16 | `dx-l-multi` | 640×408 | 1494 | 337 | 143 |
-| 17 | `sat-l` | 640×408 | 982 | 202 | 104 |
-| 18 | `sat-p` | 408×640 | 912 | 157 | 104 |
-| 19 | `holiday-l` | 640×408 | 1046 | 127 | 102 |
-| 20 | `holiday-p` | 408×640 | 1017 | 127 | 102 |
-| 21 | `swl-l` | 640×408 | 606 | 176 | 78 |
-| 22 | `swl-p` | 408×640 | 562 | 131 | 78 |
-| 23 | `ft8-l` | 640×408 | 852 | 252 | 153 |
-| 24 | `ft8-p` | 408×640 | 944 | 266 | 167 |
-| 25 | `eyeball-l` | 640×408 | 878 | 204 | 133 |
-| 26 | `eyeball-p` | 408×640 | 772 | 204 | 133 |
+| 1 | `classic-l` | 640×408 | 858 | 293 | 76 |
+| 2 | `classic-p` | 408×640 | 976 | 293 | 76 |
+| 3 | `classic-l-multi` | 640×408 | 961 | 350 | 133 |
+| 4 | `classic-l-nomap` | 640×408 | 815 | 172 | 76 |
+| 5 | `minimal-l` | 640×408 | 464 | 101 | 76 |
+| 6 | `minimal-p` | 408×640 | 497 | 101 | 76 |
+| 7 | `contest-l` | 640×408 | 838 | 287 | 190 |
+| 8 | `contest-p` | 408×640 | 726 | 260 | 205 |
+| 9 | `pota-l` | 640×408 | 1349 | 315 | 100 |
+| 10 | `pota-p` | 408×640 | 1134 | 275 | 100 |
+| 11 | `pota-l-multi` | 640×408 | 1452 | 372 | 157 |
+| 12 | `sota-l` | 640×408 | 1386 | 305 | 91 |
+| 13 | `sota-p` | 408×640 | 1174 | 266 | 91 |
+| 14 | `dx-l` | 640×408 | 1422 | 290 | 99 |
+| 15 | `dx-p` | 408×640 | 1199 | 251 | 99 |
+| 16 | `dx-l-multi` | 640×408 | 1491 | 334 | 142 |
+| 17 | `sat-l` | 640×408 | 979 | 199 | 103 |
+| 18 | `sat-p` | 408×640 | 911 | 156 | 103 |
+| 19 | `holiday-l` | 640×408 | 1043 | 126 | 101 |
+| 20 | `holiday-p` | 408×640 | 1014 | 126 | 101 |
+| 21 | `swl-l` | 640×408 | 603 | 173 | 77 |
+| 22 | `swl-p` | 408×640 | 561 | 130 | 77 |
+| 23 | `ft8-l` | 640×408 | 849 | 249 | 152 |
+| 24 | `ft8-p` | 408×640 | 942 | 263 | 166 |
+| 25 | `eyeball-l` | 640×408 | 875 | 201 | 132 |
+| 26 | `eyeball-p` | 408×640 | 769 | 201 | 132 |
 
 Average over the 26 templates, default theme: **975 B filled-in, 236 B by reference** (about 76 % fewer).
 "By reference" includes the `H` chunk and the map, QR and equipment chunks; "slots only" is the reference chunk

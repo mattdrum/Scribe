@@ -1,4 +1,4 @@
-; SCRIBE assembly (393 bytes)
+; SCRIBE assembly (394 bytes)
 .scribe {'version': 1, 'caps': 97, 'libset': 1, 'form': 'file'}  ; caps: text records geo
 .chunk H {'w': 640, 'h': 460, 'bg': 17}
 COLOR 16, 255, 253, 248  ; #fffdf8
@@ -20,7 +20,7 @@ WIDTH 4
 FONT 1
 TSIZE 13
 TCOLOR 2
-TEXT (10, 20), 'SAR sector  Chuckey'
+TEXT (10, 20), 'SAR sector  Riverbend'
 WIDTH 2
 TSIZE 9
 TALIGN 2
@@ -35,7 +35,7 @@ STROKE 22
 WIDTH 3
 MAREA 1, 3, 2, 2
 MWPT 0, 1, 14
-MRINGS 3619170, -8270000, 20, 2, 0, 1
+MRINGS 3619000, -8265000, 20, 2, 0, 1
 MSCALE 0, 0
 MNORTH 3, 26
 MGRID 1, 2, 5

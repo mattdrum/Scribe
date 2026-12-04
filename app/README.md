@@ -100,7 +100,7 @@ A viewer that decodes the dictionary chunks keeps its dictionaries current like 
 
 The bundled copies under `spec/` are version 1 of each dictionary and are always available.
 
-QSL cards in the gallery and in `scribe/samples` use callsign K4MBD, name Matthew, Chuckey, Tennessee, grid EM86.
+QSL cards in the gallery and in `scribe/samples` use callsign K4XYZ, name Alex, Riverbend, Tennessee, grid EM86.
 
 ### Installing the pre-alpha test builds
 

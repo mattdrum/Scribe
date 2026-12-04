@@ -35,4 +35,4 @@ TSIZE 11
 TEXT (16, 370), 'Track is computed at the receiver from the TLE record. The line is one 90-minute arc.'
 .chunk r {}
 ORBIT 25544, 26, 33551782528, 516416, 2474627, 6703, 1305360, 3250288, 1550377579, 48761, 16717, 0, 0, 30270, -3, 999, '98067A', 'ISS (ZARYA)'
-WPT 1, 3619170, -8270000, None, None, 26, 'K4MBD', ''
+WPT 1, 3619000, -8265000, None, None, 26, 'K4XYZ', ''

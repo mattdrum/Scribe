@@ -2,8 +2,8 @@
  "qsl_template": {
   "title": "QSL template",
   "file": "samples/qsl_template.sbrd",
-  "bytes_file_form": 461,
-  "bytes_stream_form": 453,
+  "bytes_file_form": 460,
+  "bytes_stream_form": 452,
   "ecc": {
    "L": {
     "version": 15,
@@ -42,8 +42,8 @@
  "qsl_card": {
   "title": "QSL card (full)",
   "file": "samples/qsl.sbrd",
-  "bytes_file_form": 496,
-  "bytes_stream_form": 488,
+  "bytes_file_form": 495,
+  "bytes_stream_form": 487,
   "ecc": {
    "L": {
     "version": 15,
@@ -160,7 +160,7 @@
   }
  },
  "ham_map": {
-  "title": "Ham map (AEQD, EM86pe)",
+  "title": "Ham map (AEQD, EM86qe)",
   "file": "samples/p3/ham.sbrd",
   "bytes_file_form": 458,
   "bytes_stream_form": 450,
@@ -286,8 +286,8 @@
  "sar_map": {
   "title": "SAR map with 540-fix track",
   "file": "samples/p3/sar.sbrd",
-  "bytes_file_form": 2386,
-  "bytes_stream_form": 2378,
+  "bytes_file_form": 2403,
+  "bytes_stream_form": 2395,
   "ecc": {
    "L": {
     "version": 36,
@@ -312,12 +312,12 @@
    "Q": {
     "version": null,
     "codes": null,
-    "note": "a 'r' chunk of 1642 B does not fit in 1598 B of room per QR part (version 40, ECC Q); one record (a long track?) is bigger than a part; simplify it (--simplify) or use a larger QR version/lower ECC"
+    "note": "a 'r' chunk of 1658 B does not fit in 1598 B of room per QR part (version 40, ECC Q); one record (a long track?) is bigger than a part; simplify it (--simplify) or use a larger QR version/lower ECC"
    },
    "H": {
     "version": null,
     "codes": null,
-    "note": "a 'r' chunk of 1642 B does not fit in 1208 B of room per QR part (version 40, ECC H); one record (a long track?) is bigger than a part; simplify it (--simplify) or use a larger QR version/lower ECC"
+    "note": "a 'r' chunk of 1658 B does not fit in 1208 B of room per QR part (version 40, ECC H); one record (a long track?) is bigger than a part; simplify it (--simplify) or use a larger QR version/lower ECC"
    }
   }
  },

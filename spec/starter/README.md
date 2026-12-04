@@ -17,8 +17,8 @@ Ids (slots, themes, templates, blocks) are append-only: add new ones at the end,
 ```python
 from scribe import templates, blocks
 templates.list()                      # what is in the pack
-doc = templates.fill("classic-l", theme="dark", accent="#e63946", call="K4MBD", grid="EM86pe", their_call="W1AW")
-ref = templates.fill_ref("classic-l", theme="dark", call="K4MBD", their_call="W1AW")   # by reference
+doc = templates.fill("classic-l", theme="dark", accent="#e63946", call="K4XYZ", grid="EM86qe", their_call="W1AW")
+ref = templates.fill_ref("classic-l", theme="dark", call="K4XYZ", their_call="W1AW")   # by reference
 ```
 
 Loading: a receiver loads the manifest and `.sbtp` from this directory, or from a directory it chooses

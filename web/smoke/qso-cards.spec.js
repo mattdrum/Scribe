@@ -15,7 +15,7 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
   await page.getByLabel("Card design").selectOption("5");
   await expect(page.locator("#tools")).toBeHidden();
   const call = page.getByLabel("Your callsign", {exact:true});
-  await call.fill("K4MBD");
+  await call.fill("K4XYZ");
   await page.getByLabel("Contact callsign").fill("W1AW");
   const report = page.getByLabel("Signal report sent");
   await report.fill("5X");
@@ -51,7 +51,7 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
   expect(compact.chunks[2].ops).toContainEqual(["USE",132,[0,0],16]);
   await page.locator("#new").tap();
   await page.locator("#file").setInputFiles({name:"contact.sbrd",mimeType:"application/octet-stream",buffer:original});
-  await expect(call).toHaveValue("K4MBD");
+  await expect(call).toHaveValue("K4XYZ");
   await expect(report).toHaveValue("599");
   expect(await save(page)).toEqual(original);
   await expect(page.getByLabel("Theme",{exact:true})).toHaveValue("13");
@@ -61,7 +61,7 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
   await expect(page.locator("#tools")).toBeVisible();
   const expanded = await describe(await save(page));
   expect(expanded.chunks.some(c=>c.ext_id===67)).toBe(false);
-  expect(expanded.chunks.flatMap(c=>c.ops).some(op=>op[0]==="TEXT" && String(op[2]).includes("K4MBD"))).toBe(true);
+  expect(expanded.chunks.flatMap(c=>c.ops).some(op=>op[0]==="TEXT" && String(op[2]).includes("K4XYZ"))).toBe(true);
   expect(await svg.innerHTML()).toBe(artwork);
 });
 

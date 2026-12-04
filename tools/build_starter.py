@@ -60,7 +60,7 @@ def vectors():
     from scribe import slots as SL
     from scribe.format import R
     out = {"slots": [], "fields": [], "tplref": []}
-    for name, val in (("call", "K4MBD"), ("grid", "EM86pe"), ("grid", "FN31"), ("date", "2026-12-02"), ("utc", "1432"),
+    for name, val in (("call", "K4XYZ"), ("grid", "EM86qe"), ("grid", "FN31"), ("date", "2026-12-02"), ("utc", "1432"),
                       ("band", "20 m"), ("mode", "FT8"), ("mode", "Olivia"), ("rst_s", "599"), ("rst_s", "59"), ("rst_s", "-06"),
                       ("freq", "14.074"), ("freq", "7.0745"), ("power_w", 5), ("qsl_req", "TNX QSL")):
         raw = SL.encode_slots({name: val})
@@ -70,13 +70,13 @@ def vectors():
     raw = SL.encode_slots({"qsos": q})
     out["slots"].append({"slot": "qsos", "value": q, "encoded_hex": raw.hex(), "bytes": len(raw),
                          "decoded": SL.decode_slots(R(raw))[0]["qsos"]})
-    flat = SL.flat({"call": "K4MBD", "qth": "Chuckey, TN"})
+    flat = SL.flat({"call": "K4XYZ", "qth": "Riverbend, TN"})
     for fmt in ("{call}", "{call} {name}", "{name|OM}", "{call}{? - {qth}?}{? - {grid}?}", "{grid}"):
-        out["fields"].append({"format": fmt, "slots": {"call": "K4MBD", "qth": "Chuckey, TN"}, "expands_to": SL.expand_field(fmt, flat)})
+        out["fields"].append({"format": fmt, "slots": {"call": "K4XYZ", "qth": "Riverbend, TN"}, "expands_to": SL.expand_field(fmt, flat)})
     for name, ref in (
-        ("minimal", TR.TplRef(5, None, {}, {"call": "K4MBD"})),
-        ("theme_and_accent", TR.TplRef(1, 7, {"accent": "#e63946"}, {"call": "K4MBD", "grid": "EM86pe"})),
-        ("pota_spot", TR.TplRef(9, None, {}, {"call": "K4MBD", "their_call": "W1AW", "park_ref": "K-4571", "band": "40 m", "mode": "SSB",
+        ("minimal", TR.TplRef(5, None, {}, {"call": "K4XYZ"})),
+        ("theme_and_accent", TR.TplRef(1, 7, {"accent": "#e63946"}, {"call": "K4XYZ", "grid": "EM86qe"})),
+        ("pota_spot", TR.TplRef(9, None, {}, {"call": "K4XYZ", "their_call": "W1AW", "park_ref": "K-4571", "band": "40 m", "mode": "SSB",
                                              "date": "2026-12-02", "utc": "1432", "rst_s": "59", "rst_r": "57"})),
     ):
         ref.slots = {k: SL.norm(k, v) for k, v in ref.slots.items()}
@@ -252,7 +252,7 @@ def costs(rows):
     lines = ["# Starter pack byte costs", "",
              "Filled-in = a plain file anyone can render. By reference = H + the template reference + the map/QR/equipment chunks "
              "that travel as ordinary chunks. Slots only = the template-reference chunk alone (what remains if a receiver generates "
-             "map, QR and equipment list itself). Example data is the gallery's K4MBD stand-in; bytes are file form, default encoder.", "",
+             "map, QR and equipment list itself). Example data is the gallery's K4XYZ stand-in; bytes are file form, default encoder.", "",
              "| Template | Filled-in | By reference | Slots only | Saved |", "|---|---:|---:|---:|---:|"]
     tot_f = tot_r = 0
     for r in rows:

@@ -21,24 +21,24 @@ WIDTH 2
 TSIZE 9
 TALIGN 2
 TCOLOR 19
-TEXT (512, 20), 'K4MBD'
+TEXT (512, 20), 'K4XYZ'
 TALIGN 0
 TCOLOR 20
 WIDTH 6
 TSIZE 36
 TCOLOR 18
-TEXT (24, 70), 'K4MBD'
+TEXT (24, 70), 'K4XYZ'
 WIDTH 2
 TSIZE 16
-TEXT (24, 110), 'Matthew    Chuckey, TN'
+TEXT (24, 110), 'Alex    Riverbend, TN'
 WIDTH 4
-TEXT (24, 150), '36.1917 N    82.7000 W'
+TEXT (24, 150), '36.1900 N    82.6500 W'
 WIDTH 2
 TSIZE 14
-TEXT (24, 180), 'Grid EM86pe     symbol /_'
+TEXT (24, 180), 'Grid EM86qe     symbol /_'
 TSIZE 13
 TEXT (24, 214), 'Course 45 deg   0 mph   comment: at the shack'
 USE 131, (440, 150), 22
 .chunk r {}
-APRS 3619170, -8270000, 47, 45, [('COURSE', 45), ('SPEED', 0), ('ALT', 450), ('COMMENT', 'at the shack'), ('SRC', 'K4MBD'), ('DST', 'APRS'), ('PATH', 'WIDE2-1')]
-GRID 4888300, 6
+APRS 3619000, -8265000, 47, 45, [('COURSE', 45), ('SPEED', 0), ('ALT', 450), ('COMMENT', 'at the shack'), ('SRC', 'K4XYZ'), ('DST', 'APRS'), ('PATH', 'WIDE2-1')]
+GRID 4888324, 6

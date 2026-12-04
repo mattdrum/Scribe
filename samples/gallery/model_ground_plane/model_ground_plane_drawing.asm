@@ -1,4 +1,4 @@
-; SCRIBE assembly (538 bytes)
+; SCRIBE assembly (535 bytes)
 .scribe {'version': 1, 'caps': 17, 'libset': 1, 'form': 'file'}  ; caps: text 3d
 .chunk H {'w': 640, 'h': 480, 'bg': 17}
 COLOR 16, 251, 251, 247  ; #fbfbf7
@@ -43,7 +43,7 @@ TCOLOR 18
 TEXT (354, 429), '2 m GROUND-PLANE VERTICAL'
 TSIZE 7
 TEXT (354, 449), '145 MHz, 4 mm rods, 4 radials at 45°, mm'
-TEXT (354, 460), 'K4MBD  front elevation'
+TEXT (354, 460), 'K4XYZ  front elevation'
 TSIZE 6
 TALIGN 2
 TCOLOR 19

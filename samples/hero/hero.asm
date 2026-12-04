@@ -1,4 +1,4 @@
-; SCRIBE assembly (1011 bytes)
+; SCRIBE assembly (1005 bytes)
 .scribe {'version': 1, 'caps': 4193, 'libset': 1, 'form': 'file'}  ; caps: text records geo schematic
 .chunk H {'w': 800, 'h': 480, 'bg': 0}
 COLOR 16, 7, 26, 74  ; #071a4a
@@ -50,15 +50,15 @@ WIDTH 16
 FONT 1
 TSIZE 48
 TCOLOR 30
-TEXT (22, 76), 'K4MBD'
+TEXT (22, 76), 'K4XYZ'
 WIDTH 12
 TCOLOR 26
-TEXT (19, 73), 'K4MBD'
+TEXT (19, 73), 'K4XYZ'
 WIDTH 4
 TSIZE 14
 TCOLOR 2
 TEXT (256, 36), 'SCRIBE'
-TEXT (256, 58), 'Matthew  *  Chuckey, TN  *  EM86'
+TEXT (256, 58), 'Alex  *  Riverbend, TN  *  EM86'
 WIDTH 2
 TSIZE 11
 TCOLOR 24
@@ -79,7 +79,7 @@ MROUTE 1, 5
 STROKE 24
 WIDTH 2
 DASH (5, 4)
-MRINGS 3619170, -8270000, 20, 2, 0, 1
+MRINGS 3619000, -8265000, 20, 2, 0, 1
 TSIZE 9
 DASH ()
 MWPT 0, 1, 14
@@ -119,9 +119,9 @@ TALIGN 2
 TCOLOR 38
 TEXT (790, 472), 'SCRIBE'
 .chunk r {}
-WPT 1, 3619170, -8270000, None, None, 6, 'EM86', ''
+WPT 1, 3619000, -8265000, None, None, 6, 'EM86', ''
 WPT 2, 3622200, -8268400, None, None, 1, 'ridge', ''
 WPT 3, 3620700, -8267200, None, None, 21, 'camp', ''
 ROUTE 1, 'hike', 0, [('w', 1), ('w', 2), ('w', 3)]
 DATASET 1, [('TITLE', '20 m MUF (illustration)'), ('XLABEL', 'UTC hour'), ('YLABEL', 'MHz'), ('X0', 0), ('DX', 2), ('YEXP', 0), ('UNIT', 'MHz')], [('MUF', [9, 8, 8, 10, 14, 18, 21, 22, 19, 16, 13, 11])]
-META [('TITLE', 'SCRIBE hero: QSL card K4MBD'), ('AUTHOR', 'K4MBD'), ('CREATED', 29409120), ('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'Schematic, contour map, splines, chart and table in one stream.')]
+META [('TITLE', 'SCRIBE hero: QSL card K4XYZ'), ('AUTHOR', 'K4XYZ'), ('CREATED', 29409120), ('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'Schematic, contour map, splines, chart and table in one stream.')]

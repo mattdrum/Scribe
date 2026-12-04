@@ -14,7 +14,7 @@ The reference code is `scribe/refs.py` (IDs, REF codec, store, patching), `scrib
 |---|---:|
 | REF chunk, one reply, 4-byte parent ID, no origin (`70 05` + 5 + CRC) | **9** |
 | the same with a 16-bit origin hash | 12 |
-| the same with a callsign origin (`K4MBD`) | 15 |
+| the same with a callsign origin (`K4XYZ`) | 15 |
 | 6-byte instead of 4-byte ID | +2 |
 | a selector (field range 3, 1) | +4 |
 | an acknowledgement and nothing else (3-byte header + REF chunk) | **12** |
@@ -200,13 +200,13 @@ A message names an earlier one by a truncated hash of its bytes (4 to 8 bytes, n
 
 ![SAR markup](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/refs/sar_markup/sar_markup.png)
 
-K4MBD sends the sector map (278 B). KN4ABC marks it up with a circle, a note with a leader and a new waypoint, and sends **141 bytes**: the REF chunk (15 B, with a callsign origin) and the new `D` chunk, which inherits the parent's map frame. Re-sending the whole map with the additions would be 385 B, so the annotation is **63% smaller (2.7 times)**.
+K4XYZ sends the sector map (279 B). KN4ABC marks it up with a circle, a note with a leader and a new waypoint, and sends **141 bytes**: the REF chunk (15 B, with a callsign origin) and the new `D` chunk, which inherits the parent's map frame. Re-sending the whole map with the additions would be 386 B, so the annotation is **63% smaller (2.7 times)**.
 
 | file | bytes |
 |---|---:|
-| `sar_markup/parent.sbrd` | 278 |
+| `sar_markup/parent.sbrd` | 279 |
 | `sar_markup/annotation.sbrd` | 141 |
-| `sar_markup/resend_whole_map.sbrd` | 385 |
+| `sar_markup/resend_whole_map.sbrd` | 386 |
 
 Also in the directory: `parent.png`, `annotation_overlay.png` (the annotation with its parent present), `annotation_orphan.png` (without it).
 
@@ -216,9 +216,9 @@ Also in the directory: `parent.png`, `annotation_overlay.png` (the annotation wi
 
 | message | bytes | REF chunk |
 |---|---:|---|
-| `msg1` (root) | 113 | none |
+| `msg1` (root) | 112 | none |
 | `msg2` reply to msg1 | 118 | 15 B: 4-byte id, callsign origin |
-| `msg3` reply to msg2 | 124 | 17 B: 4-byte id, 16-bit origin hash, plus a thread-root entry that inherits the origin |
+| `msg3` reply to msg2 | 122 | 17 B: 4-byte id, 16-bit origin hash, plus a thread-root entry that inherits the origin |
 
 `msg3_alone.png` is msg3 when neither parent has arrived.
 
@@ -226,7 +226,7 @@ Also in the directory: `parent.png`, `annotation_overlay.png` (the annotation wi
 
 ![correction](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/refs/correction/correction.png)
 
-The net report (59 B on top of the cached 230 B template) says 71 check-ins; the correct count is 17. The correction is **27 bytes**: a `p` chunk of 13 B (supersede, field selector `fields[3:4]`) and an `F` chunk with one value. Re-sending the whole report would be 59 B, so the correction is 54% smaller, and the receiver shows the corrected report with the original stamped SUPERSEDED. A correction from a different callsign is not honoured: `correction_from_stranger.png` shows it as a reply with the note "correction not from the original sender".
+The net report (60 B on top of the cached 230 B template) says 71 check-ins; the correct count is 17. The correction is **27 bytes**: a `p` chunk of 13 B (supersede, field selector `fields[3:4]`) and an `F` chunk with one value. Re-sending the whole report would be 60 B, so the correction is 55% smaller, and the receiver shows the corrected report with the original stamped SUPERSEDED. A correction from a different callsign is not honoured: `correction_from_stranger.png` shows it as a reply with the note "correction not from the original sender".
 
 Images: `report_as_first_received.png`, `corrected.png`, `report_superseded.png`, `correction.png`, `correction_from_stranger.png`.
 

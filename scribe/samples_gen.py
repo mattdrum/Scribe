@@ -11,7 +11,7 @@ MODES = ["SSB", "CW", "FT8", "VARA", "SSTV", "FM", "JS8", "RTTY", "PSK31"]
 BANDS = ["3.573", "7.074", "14.230", "14.074", "21.340", "28.680", "50.313", "144.200", "10.136"]
 PLACES = ["Boston, MA", "Denver, CO", "Austin, TX", "Ottawa, ON", "Leeds, UK", "Kyoto, JP",
           "Perth, WA", "Lyon, FR", "Seattle, WA"]
-NAMES = ["Matthew", "Alice", "Bob", "Carol", "Dave", "Erin", "Frank", "Grace", "Heidi"]
+NAMES = ["Alex", "Alice", "Bob", "Carol", "Dave", "Erin", "Frank", "Grace", "Heidi"]
 
 
 def _r(rng):
@@ -27,8 +27,8 @@ def qsl_fields(rng=None, canonical=True):
             rng.choice(MODES), rng.choice(["59", "57", "599", "-12", "+03", "55", "449"])]
 
 
-def draw_qsl(c, b, vals, use_fields=False, rng=None, call="K4MBD", name="Matthew",
-             qth="Chuckey, TN  EM86", palette=None):
+def draw_qsl(c, b, vals, use_fields=False, rng=None, call="K4XYZ", name="Alex",
+             qth="Riverbend, TN  EM86", palette=None):
     """c: canvas (Builder or template); b: owning Builder (for gradients)."""
     rng = rng
     hue = palette or ("#0b1d51", "#5b2a86", "#ffd23f", "#ff6b35", "#3ec1d3")

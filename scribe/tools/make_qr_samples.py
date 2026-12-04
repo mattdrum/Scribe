@@ -19,7 +19,7 @@ SAMPLES = [
     ("qsl_card", "QSL card (full)", "samples/qsl.sbrd"),
     ("qrp_schematic", "QRP TX schematic (netlist)", "samples/schematic/qrp_tx_schem_netlist.sbrd"),
     ("qrp_schematic_wires", "QRP TX schematic (with wires)", "samples/schematic/qrp_tx_schem_wires.sbrd"),
-    ("ham_map", "Ham map (AEQD, EM86pe)", "samples/p3/ham.sbrd"),
+    ("ham_map", "Ham map (AEQD, EM86qe)", "samples/p3/ham.sbrd"),
     ("tree_animation", "3D tree animation", "samples/p2/tree3d.sbrd"),
     ("xmas_tree_audio", "Tree + Jingle Bells (picture, animation, audio)", "samples/xmas.sbrd"),
     ("sar_map", "SAR map with 540-fix track", "samples/p3/sar.sbrd"),

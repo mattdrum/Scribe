@@ -1,4 +1,4 @@
-; SCRIBE assembly (596 bytes)
+; SCRIBE assembly (592 bytes)
 .scribe {'version': 1, 'caps': 17, 'libset': 1, 'form': 'file'}  ; caps: text 3d
 .chunk H {'w': 860, 'h': 640, 'bg': 17}
 COLOR 16, 251, 251, 247  ; #fbfbf7
@@ -46,7 +46,7 @@ TCOLOR 18
 TEXT (574, 589), '3-ELEMENT 2 m YAGI, 50 Ω'
 TSIZE 7
 TEXT (574, 609), 'DK7ZB design, 6 mm elements, plan view, mm'
-TEXT (574, 620), 'K4MBD  elements insulated above the boom'
+TEXT (574, 620), 'K4XYZ  elements insulated above the boom'
 TSIZE 6
 TALIGN 2
 TCOLOR 19

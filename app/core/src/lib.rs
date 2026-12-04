@@ -3,6 +3,7 @@
 pub mod contour;
 pub mod dimdraw;
 pub mod dims;
+pub mod units;
 mod parametric;
 pub mod decode;
 pub mod encode;

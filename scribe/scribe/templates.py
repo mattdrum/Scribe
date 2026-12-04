@@ -5,7 +5,7 @@ RST, park ref ...). A *theme* (``themes.py``) is a separate layer: any template 
 
     from scribe import templates
     templates.list()                                         # the palette
-    doc = templates.fill("classic-l", theme="nautical", call="K4MBD", name="Matthew", qth="Chuckey, TN", grid="EM86pe",
+    doc = templates.fill("classic-l", theme="nautical", call="K4XYZ", name="Alex", qth="Riverbend, TN", grid="EM86qe",
                          their_call="W1AW", their_grid="FN31pr", date="2026-12-02", utc="1432", band="20 m", mode="FT8",
                          rst_s="-06", equip=[...])           # a plain filled-in message: any receiver draws it
     ref = templates.fill_ref("classic-l", theme="nautical", ...)   # by reference: only the slot values travel (ext 67)
@@ -407,7 +407,7 @@ def _prep_slots(slots):
             continue
         if k == "equip":
             out[k] = v
-        elif k in SL.BY_NAME:
+        elif k in SL.KEYED_NAMES:
             out[k] = SL.norm(k, v)
         else:
             raise KeyError(f"unknown slot {k!r}; slots: {sorted(SL.BY_NAME)}")
@@ -464,7 +464,7 @@ def layout_json(name):
     return get(name)["layout"]
 
 
-# ------------------------------------------------------------------ example data (the gallery's K4MBD stand-in)
+# ------------------------------------------------------------------ example data (the gallery's K4XYZ stand-in)
 def _example_equip():
     from . import equip as E
     d = E.load()
@@ -484,7 +484,7 @@ EX_QSOS = [
     dict(call="PY2XB", utc="1602", band="10 m", mode="SSB", rst_s="59", rst_r="59"),
     dict(call="ZL1BYZ", utc="1700", band="20 m", mode="FT8", rst_s="-15", rst_r="-09"),
 ]
-EX_BASE = dict(call="K4MBD", name="Matthew", qth="Chuckey, TN", grid="EM86pe", their_call="W1AW", their_name="Hiram",
+EX_BASE = dict(call="K4XYZ", name="Alex", qth="Riverbend, TN", grid="EM86qe", their_call="W1AW", their_name="Hiram",
                their_grid="FN31pr", date="2026-12-02", utc="1432", band="20 m", mode="FT8", rst_s="599", rst_r="579",
                power_w=100, greeting="73 and thanks")
 EX_FAMILY = {
@@ -506,7 +506,7 @@ EX_FAMILY = {
 
 
 def example(key, **over):
-    """The example slot values the gallery uses for a template (K4MBD stand-in, illustrative data)."""
+    """The example slot values the gallery uses for a template (K4XYZ stand-in, illustrative data)."""
     t = get(key)
     fam = t["key"].split("-")[0]
     s = {**EX_BASE, **EX_FAMILY.get(fam, {}), "equip": _example_equip()}

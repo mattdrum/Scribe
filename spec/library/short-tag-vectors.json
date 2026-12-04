@@ -1,0 +1,110 @@
+[
+  {
+    "name": "pass_utc_only",
+    "template": 5,
+    "slots": {
+      "pass_utc": "0000"
+    },
+    "selected": "short",
+    "candidates": {
+      "plain": "01c00100",
+      "group": "01c00100",
+      "short": "413000"
+    },
+    "payload_hex": "0805413000"
+  },
+  {
+    "name": "single_message",
+    "template": 5,
+    "slots": {
+      "message": "Riverbend radio club"
+    },
+    "selected": "short",
+    "candidates": {
+      "plain": "015e14526976657262656e6420726164696f20636c7562",
+      "group": "01021180808002195b0c7a32136447841e257ec0",
+      "short": "4117195b0c7a32136447841e257ec0"
+    },
+    "payload_hex": "08054117195b0c7a32136447841e257ec0"
+  },
+  {
+    "name": "plain_wins_tie",
+    "template": 5,
+    "slots": {
+      "power_w": 5
+    },
+    "selected": "plain",
+    "candidates": {
+      "plain": "014c05",
+      "group": "014c05",
+      "short": "411305"
+    },
+    "payload_hex": "0805014c05"
+  },
+  {
+    "name": "group_wins_tie",
+    "template": 5,
+    "slots": {
+      "name": "Riverbend radio club",
+      "qth": "Riverbend radio club",
+      "grid": "FM18"
+    },
+    "selected": "group",
+    "candidates": {
+      "plain": "030a14526976657262656e6420726164696f20636c75620e14526976657262656e6420726164696f20636c756210ea4f",
+      "group": "01021d0e195b0c7a32136447841e257ec0195b0c7a32136447841e257ec0ea4f",
+      "short": "4302195b0c7a32136447841e257ec003195b0c7a32136447841e257ec004ea4f"
+    },
+    "payload_hex": "080501021d0e195b0c7a32136447841e257ec0195b0c7a32136447841e257ec0ea4f"
+  },
+  {
+    "name": "custom_mode",
+    "template": 5,
+    "slots": {
+      "mode": "Field test"
+    },
+    "selected": "short",
+    "candidates": {
+      "plain": "0123060b004669656c642074657374",
+      "group": "0123060b004669656c642074657374",
+      "short": "4108000d43a2d4eb2493"
+    },
+    "payload_hex": "08054108000d43a2d4eb2493"
+  },
+  {
+    "name": "qso_custom_labels",
+    "template": 5,
+    "slots": {
+      "qsos": [
+        {
+          "call": "N0CALL",
+          "utc": "1432",
+          "band": "Test band",
+          "mode": "Essai été",
+          "rst_s": "59",
+          "rst_r": "59"
+        }
+      ]
+    },
+    "selected": "short",
+    "candidates": {
+      "plain": "018a012601064e3043414c4ce8061709546573742062616e64000b457373616920c3a974c3a9a308a308",
+      "group": "018a012601064e3043414c4ce8061709546573742062616e64000b457373616920c3a974c3a9a308a308",
+      "short": "4122010b511813e916e806170b6231e45cd00016457373616920c3a974c3a9a308a308"
+    },
+    "payload_hex": "08054122010b511813e916e806170b6231e45cd00016457373616920c3a974c3a9a308a308"
+  },
+  {
+    "name": "extended_slot",
+    "template": 5,
+    "slots": {
+      "net_type": "Riverbend drill"
+    },
+    "selected": "plain",
+    "candidates": {
+      "plain": "019b040f1000526976657262656e64206472696c6c",
+      "group": "019b040f1000526976657262656e64206472696c6c"
+    },
+    "payload_hex": "0805019b040f1000526976657262656e64206472696c6c"
+  }
+]

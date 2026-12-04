@@ -65,11 +65,13 @@ class W:
     def s(self, v):
         self.u(zz(int(v)))
 
-    def str(self, t: str):
+    def str(self, t: str, *, coding=None):
         """tstr: u (len << 1 | coded) + bytes. coded = STX1 short-text code (lib 6).
         Plain str: the shorter form is chosen (tie = raw). RawStr forces raw."""
         d = t.encode("utf-8")
-        if not isinstance(t, RawStr) and t and TEXT_CODING:
+        if coding is None:
+            coding = TEXT_CODING
+        if not isinstance(t, RawStr) and t and coding:
             from . import textcode
             if textcode.codable(t):
                 z = textcode.encode(t)
@@ -177,7 +179,7 @@ OPS = [
     (0x17, "CAPJOIN", "b"),       # bits0-1 cap (butt,round,square) bits2-3 join (miter,round,bevel)
     (0x18, "DASH", "ulist"),      # dash lengths in grid units, empty = solid
     (0x19, "SHIFT", "u"),         # chain deltas are multiplied by 2**SHIFT (coarse mode)
-    (0x1A, "ALPHA", "b"),         # group opacity 0..255
+    (0x1A, "ALPHA", "b"),         # absolute scope opacity 0..255
     (0x1B, "MARKERS", "b b u"),   # start marker, end marker (0 none 1 arrow 2 open arrow 3 dot 4 bar 5 diamond), size
     (0x1C, "DASHOFF", "u"),       # dash phase in grid units
     # --- palette (normally in H chunk)

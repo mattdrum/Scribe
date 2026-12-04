@@ -44,6 +44,19 @@ class SvgBackend:
     def _paint(self, p, prop):
         if p is None:
             return f'{prop}="none"' if prop == "fill" else ""
+        if p[0] == "surf" and len(p)>4 and p[4]=="texture":
+            import base64
+            import io
+            out=io.BytesIO()
+            p[1].write_to_png(out)
+            raw=out.getvalue()
+            if raw not in self.grads:
+                gid=f"texture{len(self.grads)}"
+                self.grads[raw]=gid
+                w,h=p[2:4]
+                uri=base64.b64encode(raw).decode("ascii")
+                self.defs.append(f'<pattern id="{gid}" patternUnits="userSpaceOnUse" width="{w}" height="{h}"><image width="{w}" height="{h}" href="data:image/png;base64,{uri}"/></pattern>')
+            return f'{prop}="url(#{self.grads[raw]})"'
         if p[0] in ("hatch", "surf"):        # patterns: flat fallback colour in SVG export
             p = ("solid", p[4] if p[0] == "hatch" else (128, 128, 128, 255))
         if p[0] == "solid":

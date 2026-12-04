@@ -6,6 +6,14 @@ The Examples browser is part of the page. It lists the gallery in `samples/galle
 
 The receiver includes the QSL, ICS-213, and correction-report layouts used by the shipped field-only samples. Files and radio messages carrying only their fields can be opened offline. The receiver checks the template ID and checksum before drawing. A sample the core only partly understands still opens: the notice banner names what is missing.
 
+## Android workflow
+
+- **Files** opens an Android document or starts a drawing. Choose **Create from template** for a station card or **Browse examples** to open the gallery.
+- **Edit** keeps the canvas on screen. Tap **Tools**, choose a tool, then tap or drag on the canvas. Use **Finish path** for a polyline or route. Use **+**, **−** or **Fit** to change the view.
+- **Objects** lists the drawing by layer. Expand a layer and tap an object to select it on the canvas. You can move it, delete it or edit its text. Hidden layers and zoom affect only your view.
+- **Save file** opens Android’s document picker. Choose a folder such as **Downloads**, enter a filename ending in `.sbrd`, then tap **Save** in the picker. SCRIBE confirms the write. To resume later, choose **Files → Open file** and select the saved document.
+- **Send** uses the open document. Enter your station callsign, hold push-to-talk and tap **Send bulletin**. **Receive** starts the microphone and lists completed bulletins. Opening a received bulletin brings it to **Edit**, where you can save a copy.
+
 ## Build the core
 
 ```

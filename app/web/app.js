@@ -3,6 +3,8 @@ import { mapDetail } from "./basemap.js";
 import { playClip } from "./audio.js";
 import * as editor from "./editor.js";
 import * as fm from "./fm.js";
+import { androidShell, mountPhone } from "./phone.js";
+let phone = null;
 
 const $ = (id) => document.getElementById(id);
 let core = null;
@@ -123,7 +125,9 @@ function show(view) {
   }
   const meta = $("meta");
   const tl = view.timeline && view.timeline.duration_ms ? `${(view.timeline.duration_ms / 1000).toFixed(1)} s` : "still";
-  meta.innerHTML = `<dt>Size</dt><dd>${view.width} × ${view.height}</dd><dt>Bytes</dt><dd>${current.bytes.length}</dd><dt>Timeline</dt><dd>${tl}</dd><dt>Name</dt><dd>${current.name || "opened file"}</dd>`;
+  meta.innerHTML = `<dt>Size</dt><dd>${view.width} × ${view.height}</dd><dt>Bytes</dt><dd>${current.bytes.length}</dd><dt>Timeline</dt><dd>${tl}</dd><dt>Name</dt><dd></dd>`;
+  meta.lastElementChild.textContent = current.name || "opened file";
+  phone?.update();
   fit();
   editor.afterShow();
 }
@@ -133,28 +137,54 @@ function fit() {
   const svg = $("viewport").querySelector("svg");
   if (!svg || !current) return;
   const w = current.view.width, h = current.view.height;
-  const key = `${w}x${h}`;
+  const box = $("stage").getBoundingClientRect();
+  if (box.width <= 32 || box.height <= 32) return;
+  const key = `${w}x${h}/${box.width}x${box.height}`;
   if (current.fitKey === key) { applyPan(); return; }
   current.fitKey = key;
-  const box = $("stage").getBoundingClientRect();
   pan.z = Math.min((box.width - 32) / w, (box.height - 32) / h, 3);
-  pan.x = 16; pan.y = 16;
+  pan.x = phone ? (box.width - w * pan.z) / 2 : 16;
+  pan.y = phone ? (box.height - h * pan.z) / 2 : 16;
   applyPan();
 }
 
 async function openBytes(bytes, name, extra) {
+  if (phone && !await phone.canReplace()) return false;
   stopPlay();
   const view = viewOf(bytes, 0, 0, extra);
   current = { bytes, extra: extra || null, name, view };
   show(current.view);
   editor.onOpened();
+  phone?.opened();
+  return true;
 }
 
-function download(name, blob) {
+let saving = false;
+async function download(name, blob, documentBytes) {
+  if (androidShell) {
+    if (saving) return;
+    saving = true;
+    try {
+      const data = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(",")[1]);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
+      const result = await window.__TAURI_INTERNALS__.invoke("save_document", {name, mime: blob.type, data});
+      if (result.cancelled) { phone.feedback("Save cancelled. Your drawing is still open."); return; }
+      const savedName = result.name || name;
+      if (documentBytes) phone.saved(documentBytes, savedName);
+      else phone.feedback("Exported " + savedName);
+    } catch (e) { phone.feedback("Save failed. " + (e.message || e)); }
+    finally { saving = false; }
+    return;
+  }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = name;
   a.click();
+  if (documentBytes) phone?.saved(documentBytes, name);
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
@@ -192,9 +222,9 @@ async function openExample(item) {
   if (item.template) {
     extra = new Uint8Array(await fetch("examples/" + item.template).then((r) => r.arrayBuffer()));
   }
-  await openBytes(bytes, item.id, extra);
+  if (!await openBytes(bytes, item.id, extra)) return;
   paintGrid($("ex-filter").value);
-  history.replaceState(null, "", "?example=" + item.id);
+  history.replaceState(history.state, "", "?example=" + item.id);
 }
 
 function stopPlay() {
@@ -263,7 +293,8 @@ function svgEl() { return $("viewport").querySelector("svg"); }
 $("file").onchange = async (e) => {
   const f = e.target.files[0];
   if (!f) return;
-  openBytes(new Uint8Array(await f.arrayBuffer()), f.name);
+  await openBytes(new Uint8Array(await f.arrayBuffer()), f.name);
+  e.target.value = "";
 };
 $("stage").addEventListener("dragover", (e) => e.preventDefault());
 $("stage").addEventListener("drop", async (e) => {
@@ -310,22 +341,28 @@ $("save").onclick = () => {
   const bytes = editor.fileBytes();
   if (!bytes || !bytes.length) return;
   const name = ((current && current.name) || "scribe").replace(/\.sbrd$/, "");
-  download(name + ".sbrd", new Blob([bytes], { type: "application/vnd.scribe" }));
+  download(name + ".sbrd", new Blob([bytes], { type: "application/vnd.scribe" }), bytes);
 };
 
 editor.bind({
   get current() { return current; },
   set current(v) { current = v; },
   docOf, encode, dimMove, cardOf, installRegion, viewOf, show, applyPan, download,
+  selectOnPhone() { phone?.toolChanged("select"); phone?.go("Edit"); },
 });
 
 let drag = null;
 let drawing = false;
+let pointer = null;
 $("stage").addEventListener("pointerdown", (e) => {
+  if (!e.isPrimary || e.button !== 0 || pointer !== null) return;
+  pointer = e.pointerId;
+  $("stage").setPointerCapture(pointer);
   if (editor.pointerDown(e)) { drawing = true; return; }
   drag = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
 });
 window.addEventListener("pointermove", (e) => {
+  if (pointer !== e.pointerId) return;
   if (drawing) { editor.pointerMove(e); return; }
   if (!drag) return;
   pan.x = drag.px + e.clientX - drag.x;
@@ -333,8 +370,15 @@ window.addEventListener("pointermove", (e) => {
   applyPan();
 });
 window.addEventListener("pointerup", (e) => {
+  if (pointer !== e.pointerId) return;
+  pointer = null;
   if (drawing) { editor.pointerUp(e); drawing = false; }
   drag = null;
+});
+window.addEventListener("pointercancel", e => {
+  if (pointer !== e.pointerId) return;
+  pointer = null; drag = null;
+  if (drawing) { editor.cancelGesture(); drawing = false; }
 });
 $("stage").addEventListener("dblclick", () => editor.finishGesture());
 $("stage").addEventListener("wheel", (e) => {
@@ -351,11 +395,27 @@ else {
   radioControls({getBytes: editor.fileBytes, validate: docOf, open: openBytes, stopPlayback: stopPlay});
 }
 
+phone = mountPhone({
+  current: () => current, openBytes,
+  edit: () => { if (!editor.editing()) $("mode").click(); },
+  fit: reset => { if (current && reset) current.fitKey = ""; fit(); },
+  zoom: factor => {
+    const stage = $("stage");
+    const next = Math.max(0.05, Math.min(12, pan.z * factor));
+    const scale = next / pan.z;
+    pan.x = stage.clientWidth / 2 + (pan.x - stage.clientWidth / 2) * scale;
+    pan.y = stage.clientHeight / 2 + (pan.y - stage.clientHeight / 2) * scale;
+    pan.z = next; applyPan();
+  },
+});
+if (phone) new ResizeObserver(() => fit()).observe($("stage"));
+
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 
 loadCore().then(loadCatalog).then(async () => {
+  phone?.ready();
   const id = new URLSearchParams(location.search).get("example");
   if (id) {
     const item = catalog.find((c) => c.id === id);
@@ -372,4 +432,5 @@ loadCore().then(loadCatalog).then(async () => {
   if (nativeRadio) fm.afterLoad();
 }).catch((e) => {
   $("empty").textContent = "The viewer core did not load: " + e.message;
+  phone?.feedback($("empty").textContent);
 });

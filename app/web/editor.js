@@ -92,6 +92,7 @@ export function pointerDown(e) {
   if (editor.tool === "select") {
     editor.selected = hit(p);
     editor.draft = { kind: "move", a: p, b: p, sel: editor.selected };
+    if (editor.selected) editor.layer = editor.selected.ci;
     paintOverlay();
     return true;
   }
@@ -136,6 +137,8 @@ export function pointerMove(e) {
 export function pointerUp(e) {
   const d = editor.draft;
   if (!d) return false;
+  // A short touch drag can finish before the browser delivers its last pointermove.
+  if (d.a) d.b = canvasPoint(e);
   if (d.kind === "move") {
     const dx = d.b[0] - d.a[0], dy = d.b[1] - d.a[1];
     if (d.sel && (dx || dy)) moveOp(d.sel, dx, dy);
@@ -150,6 +153,8 @@ export function pointerUp(e) {
   }
   return false;
 }
+
+export function cancelGesture() { editor.draft = null; paintOverlay(); }
 
 export function finishGesture() {
   const d = editor.draft;
@@ -184,8 +189,9 @@ function buildTools() {
     b.type = "button";
     b.className = "swatch";
     b.style.background = c;
-    b.title = "Stroke (shift: fill)";
-    b.onclick = (e) => { if (e.shiftKey) editor.fill = i + 1; else editor.stroke = i + 1; };
+    b.title = "Colour " + c;
+    b.setAttribute("aria-label", b.title);
+    b.onclick = (e) => { if (e.shiftKey || $("paint-target")?.value === "fill") editor.fill = i + 1; else editor.stroke = i + 1; };
     sw.appendChild(b);
   });
   markTool();
@@ -263,6 +269,7 @@ function touch() {
 
 function undo() {
   if (!editor.undo.length) return;
+  editor.selected = null;
   editor.redo.push(JSON.stringify(editor.doc));
   editor.doc = JSON.parse(editor.undo.pop());
   editor.dirty = true;
@@ -270,6 +277,7 @@ function undo() {
 }
 function redo() {
   if (!editor.redo.length) return;
+  editor.selected = null;
   editor.undo.push(JSON.stringify(editor.doc));
   editor.doc = JSON.parse(editor.redo.pop());
   editor.dirty = true;
@@ -320,8 +328,20 @@ function commitDim(a, b) {
   refresh();
 }
 
-function placeText(p) {
-  const t = prompt("Text");
+async function textEntry(label, value = "") {
+  const dialog = $("text-entry");
+  if (!dialog) return prompt(label, value);
+  $("text-label").textContent = label;
+  $("object-text").value = value;
+  dialog.returnValue = "cancel";
+  dialog.showModal();
+  $("object-text").focus();
+  return new Promise(resolve => dialog.addEventListener("close", () =>
+    resolve(dialog.returnValue === "apply" ? $("object-text").value : null), {once:true}));
+}
+
+async function placeText(p) {
+  const t = await textEntry("Drawing text");
   if (!t) return;
   touch();
   ops().push(["TSIZE", 18], ["TCOLOR", editor.stroke || 1], ["TEXT", [p[0], p[1]], t]);
@@ -335,8 +355,8 @@ function placeIcon(p) {
   refresh();
 }
 
-function placeQr(p) {
-  const t = prompt("QR text", "K4MBD");
+async function placeQr(p) {
+  const t = await textEntry("QR text", "K4MBD");
   if (!t) return;
   touch();
   ops().push(["QR", [p[0], p[1]], 96, 1, t]);
@@ -405,11 +425,12 @@ function lonLat(op, p) {
   return [Math.round(lat * 1e5), Math.round(lon * 1e5)];
 }
 
-function placePin(p) {
+async function placePin(p) {
+  const label = await textEntry("Pin label", "pin");
+  if (label === null) return;
   touch();
   const map = ensureMap([40, 40]);
   const [lat, lon] = lonLat(map, p);
-  const label = prompt("Pin label", "pin") || "";
   ops().push(["GEOMARK", lat, lon, 128, label]);
   refresh();
 }
@@ -571,6 +592,7 @@ function paintLayers() {
   const ul = $("layers");
   ul.innerHTML = "";
   if (!editor.doc) return;
+  if ($("phone")) { paintObjectTree(ul); return; }
   editor.doc.chunks.forEach((c, i) => {
     if (c.type !== "D") return;
     const li = document.createElement("li");
@@ -582,6 +604,87 @@ function paintLayers() {
     li.appendChild(b);
     ul.appendChild(li);
   });
+}
+
+const objectNames = {
+  LINE:"Line", RECT:"Rectangle", RRECT:"Rounded rectangle", ELLIPSE:"Ellipse", CIRCLE:"Circle",
+  ARC:"Arc", PIE:"Sector", POLYLINE:"Polyline", POLYGON:"Polygon", TEXT:"Text", FIELD:"Field",
+  TABLE:"Table", TEXTPATH:"Text on path", QR:"QR code", CHART:"Chart", IMAGE:"Image", USE:"Symbol",
+  MAPVIEW:"Map", GEOPATH:"Route", GEOMARK:"Map pin", GROUNDTRACK:"Ground track", REPEAT:"Repeated artwork",
+  LINK:"Link", XOP:"Extension", XOPM:"Required extension",
+};
+function objectName(op) {
+  if (op[0] === "XOP" && op[1] === 64) return "Dimension";
+  if (op[0] === "TEXT") return "Text · " + op[2];
+  return objectNames[op[0]] || op[0];
+}
+
+function paintObjectTree(ul) {
+  let count = 0;
+  for (const [ci,c] of editor.doc.chunks.entries()) {
+    if (c.type !== "D") {
+      if (c.type === "F" || (c.type === "x" && c.ext_id === 67)) {
+        const entry = document.createElement("li");
+        entry.textContent = c.type === "F" ? "Template " + c.tid + " · " + c.values.join(" · ") : "Starter template reference";
+        ul.append(entry);
+      }
+      continue;
+    }
+    const li = document.createElement("li"), details = document.createElement("details");
+    const title = document.createElement("summary"), objects = document.createElement("ul");
+    objects.className = "object-list";
+    const actions = document.createElement("div");
+    actions.className = "layer-tools";
+    const button = (text, action) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = text; b.onclick = action; return b;
+    };
+    const active = ci === editor.layer, hidden = editor.hidden.has(ci);
+    title.textContent = "Layer " + (++count) + (active ? " · active" : "") + (hidden ? " · hidden" : "");
+    details.open = active;
+    actions.append(button("Draw on layer", () => {
+      editor.layer = ci; editor.selected = null;
+      if (editor.hidden.delete(ci)) refresh(); else { paintLayers(); paintOverlay(); }
+      editor.tool = "select"; markTool(); api.selectOnPhone();
+    }), button(hidden ? "Show layer" : "Hide layer", () => {
+      if (hidden) editor.hidden.delete(ci); else editor.hidden.add(ci);
+      editor.selected = null; refresh();
+    }));
+    for (const [oi,op] of c.ops.entries()) {
+      if (!objectNames[op[0]]) continue;
+      const row = document.createElement("li");
+      const b = button(objectName(op), () => {
+        editor.selected = {ci,oi}; editor.layer = ci;
+        editor.tool = "select"; editor.draft = null; markTool();
+        if (editor.hidden.delete(ci)) refresh(); else { paintLayers(); paintOverlay(); }
+        api.selectOnPhone();
+      });
+      b.setAttribute("aria-pressed", String(editor.selected?.ci === ci && editor.selected.oi === oi));
+      row.append(b); objects.append(row);
+    }
+    if (!objects.childElementCount) objects.textContent = "Empty layer";
+    details.append(title, actions, objects); li.append(details); ul.append(li);
+  }
+}
+
+function selectionOverlay() {
+  if (!$("selected-object")) return "";
+  const sel = editor.selected, op = sel && editor.doc?.chunks[sel.ci]?.ops?.[sel.oi];
+  $("selected-object").hidden = !op;
+  if (!op) return "";
+  $("selection-name").textContent = objectName(op);
+  const change = $("edit-object-text");
+  change.hidden = op[0] !== "TEXT" && op[0] !== "QR";
+  change.onclick = async () => {
+    const index = op[0] === "QR" ? 4 : 2;
+    const value = await textEntry("Edit " + (index === 4 ? "QR text" : "text"), op[index]);
+    if (value === null || value === op[index]) return;
+    touch(); op[index] = value; refresh();
+  };
+  const anchor = op[0] === "USE" ? op[2] : op[0] === "POLYLINE" || op[0] === "POLYGON" ? op[1]?.[0] : op[1];
+  if (!Array.isArray(anchor) || !anchor.slice(0,2).every(Number.isFinite)) return "";
+  const [x,y] = anchor;
+  return `<circle cx="${x}" cy="${y}" r="6" stroke="#176c45" stroke-width="3" fill="white" vector-effect="non-scaling-stroke"/>`;
 }
 
 function paintThread() {
@@ -689,7 +792,7 @@ function paintOverlay() {
     for (let i = 1; i < d.pts.length; i++) body += line(d.pts[i - 1], d.pts[i]);
     for (const p of d.pts) body += `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#ffb703"/>`;
   }
-  svg.innerHTML = body;
+  svg.innerHTML = body + selectionOverlay();
   api.applyPan();
 }
 
@@ -975,6 +1078,7 @@ function makeCard() {
   if (!api.current) api.current = { bytes, extra: null, name: "card", view: null };
   api.current.name = spec.by_ref ? "card-ref" : "card-filled";
   editor.doc = doc;
+  editor.selected = null; editor.redo = []; editor.hidden = new Set(); editor.layer = 0;
   editor.dirty = true;
   editor.undo = [];
   setMode("edit");

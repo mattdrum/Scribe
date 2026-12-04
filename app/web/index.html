@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07111f">
 <title>SCRIBE</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -180,6 +180,79 @@
   <canvas id="camc" hidden></canvas>
   <button id="camclose" type="button">Close camera</button>
 </div>
+<template id="phone-layout">
+<div id="phone" aria-label="SCRIBE workspace">
+  <div class="phone-head">
+    <div class="head-title"><small>SCRIBE</small><h1 id="screen-title">Files</h1></div>
+    <div data-take="save"></div>
+  </div>
+  <dialog id="replace-document"><form method="dialog"><h2>Discard unsaved changes?</h2><p>Save the current drawing to keep a copy.</p><div class="action-grid"><button value="keep" autofocus>Keep drawing</button><button value="discard">Discard</button></div></form></dialog>
+  <dialog id="text-entry"><form method="dialog"><label id="text-label" for="object-text">Text</label><textarea id="object-text" rows="3"></textarea><div class="action-grid"><button value="cancel">Cancel</button><button value="apply">Apply</button></div></form></dialog>
+  <div id="file-status" role="status" hidden></div>
+  <section data-screen="Files" class="sheet">
+    <h2>Documents</h2>
+    <button class="action primary" data-take-button="newdoc">New drawing</button>
+    <button class="action" id="phone-open">Open file…</button>
+    <h2>Library</h2>
+    <button class="action next" data-go="Templates">Create from template</button>
+    <button class="action next" data-go="Gallery">Browse examples</button>
+    <details><summary>Import and export</summary><div class="action-grid" data-take="scan paste png svg gpx spice share"></div></details>
+    <details><summary>Document information</summary><div data-take="meta notices thread reply annotate about"></div></details>
+  </section>
+  <section data-screen="Edit" class="canvas-page" hidden>
+    <div class="canvas-title"><strong id="phone-doc">Untitled</strong><div class="zoom-controls"><button id="zoom-out" aria-label="Zoom out">−</button><button id="fit-canvas" aria-label="Fit drawing">Fit</button><button id="zoom-in" aria-label="Zoom in">+</button></div></div>
+    <div data-take="stage" class="canvas-slot"></div>
+    <div class="canvas-actions"><button data-go="Tools" id="choose-tool">Tools · Select</button><button id="finish-shape" hidden>Finish path</button><span data-take="undo redo"></span></div>
+    <div id="selected-object" hidden><span id="selection-name"></span><button id="edit-object-text" hidden>Edit text</button><span data-take="del"></span></div>
+    <p id="tool-help"></p>
+  </section>
+  <section data-screen="Tools" class="sheet" hidden>
+    <button data-go="Edit" class="back">Return to drawing</button>
+    <h2>Drawing tools</h2><div data-take="tool-row"></div>
+    <h2>Paint</h2><label>Apply colour to <select id="paint-target"><option value="stroke">Stroke</option><option value="fill">Fill</option></select></label><div data-take="swatches"></div>
+    <h2>Canvas</h2><div class="action-grid" data-labels="snap grid"></div>
+    <div data-take="map-detail"></div>
+    <button data-go="Library" class="action next">Insert from library</button>
+  </section>
+  <section data-screen="Objects" class="sheet" hidden>
+    <p class="guide">Expand a layer to choose an object. Tap its name to select it on the canvas.</p>
+    <div data-take="layers add-layer"></div>
+  </section>
+  <section data-screen="Gallery" class="sheet" hidden><button data-go="Files" class="back">Files</button><div data-take="examples"></div></section>
+  <section data-screen="Templates" class="sheet" hidden>
+    <button data-go="Files" class="back">Files</button><h2>Card design</h2>
+    <div data-labels="tpl theme accent byref"></div>
+    <h2>Station details</h2><div class="form-grid" data-take="slot-call slot-name slot-qth slot-grid"></div>
+    <div data-take="make-card"></div>
+  </section>
+  <section data-screen="Library" class="sheet" hidden>
+    <button data-go="Edit" class="back">Return to drawing</button>
+    <h2>Dictionary</h2><div data-take="lookup lookup-decision lookup-hits lookup-custom"></div>
+    <details><summary>Blocks</summary><div data-take="blocks"></div></details>
+    <details><summary>Gallery artwork</summary><div data-take="templates"></div></details>
+    <details><summary>Offline data</summary><div data-take="dict-update tn-pack dict-status"></div></details>
+  </section>
+  <section data-screen="Send" class="sheet" hidden>
+    <h2>Outgoing document</h2><strong class="document-name"></strong><div data-take="bytes"></div>
+    <p class="guide">Hold the radio’s push-to-talk button before playback. Release it when the bulletin finishes.</p>
+    <div data-native><div data-labels="fm-call"></div><div data-take="fm-send fm-airtime"></div>
+      <details><summary>Transmission settings</summary><div data-labels="fm-mode fm-parity fm-lead fm-path fm-cw"></div><div data-take="fm-tone fm-end"></div></details>
+      <details><summary>Rattlegram text</summary><div data-labels="fm-text"></div><div data-take="fm-text-send"></div></details>
+    </div>
+    <div data-browser><label for="radio-call">Transmitting callsign</label><div data-take="radio-call radio-send"></div></div>
+    <p id="send-feedback" role="status"></p>
+    <details><summary>Document playback and size</summary><div data-take="play chunks"></div></details>
+  </section>
+  <section data-screen="Receive" class="sheet" hidden>
+    <h2>Listen for a bulletin</h2><p class="guide">Place the phone microphone near the radio speaker. Allow microphone access, then leave Listen running.</p>
+    <div data-native><label>Station callsign<input id="receive-call" autocomplete="off" placeholder="Your callsign"></label>
+      <div data-take="fm-listen fm-status fm-listen-panel"></div>
+    </div>
+    <div data-browser data-take="listen rx-status rx-open"></div>
+  </section>
+  <nav id="destinations" aria-label="Workspace"></nav>
+</div>
+</template>
 <script src="vendor/jsQR.js"></script>
 <script src="app.js" type="module"></script>
 </body>

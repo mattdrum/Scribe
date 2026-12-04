@@ -213,8 +213,8 @@ async function poll() {
           const file = new Uint8Array(MAGIC.length + stream.length);
           file.set(MAGIC);
           file.set(stream, MAGIC.length);
-          await openBytes(file, ev.call.replace(/[^\w.-]+/g, "") + ".sbrd");
-          status("Opened a bulletin from " + ev.call + ".");
+          const opened = await openBytes(file, ev.call.replace(/[^\w.-]+/g, "") + ".sbrd");
+          if (opened !== false) status("Opened a bulletin from " + ev.call + ".");
         } catch (error) { status(error.message || String(error)); }
       };
       item.append(open);

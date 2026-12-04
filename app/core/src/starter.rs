@@ -171,7 +171,6 @@ fn pack() -> &'static Pack {
     P.get_or_init(load_pack)
 }
 
-#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn load_pack() -> Pack {
     let raw = include_bytes!("../../../spec/starter/starter-pack-v1.sbtp");
     assert!(raw.starts_with(b"SBTP") && raw[4] == 1, "starter pack magic");
@@ -207,7 +206,6 @@ fn load_pack() -> Pack {
     Pack { compiled, templates }
 }
 
-#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn dec_rst(n: u64) -> String {
     if n >= 2000 {
         let v = i128::from(n) - 2099;
@@ -253,22 +251,37 @@ fn grid_to_int(g: &str) -> u64 {
     32400 + n4 * 576 + e1 * 24 + e2
 }
 
-fn int_to_grid(n: u64) -> String {
-    let (n4, sub) = if n < 32400 { (n, None) } else { let x = n - 32400; (x / 576, Some(x % 576)) };
+const GRID4_COUNT: u64 = 18 * 18 * 10 * 10;
+const GRID_SUB_COUNT: u64 = 24 * 24;
+const GRID_COUNT: u64 = GRID4_COUNT + GRID4_COUNT * GRID_SUB_COUNT;
+
+fn int_to_grid(n: u64) -> Result<String, ReadError> {
+    if n >= GRID_COUNT {
+        return Err(ReadError("template grid is outside its defined range".into()));
+    }
+    let (n4, sub) = if n < GRID4_COUNT {
+        (n, None)
+    } else {
+        let x = n - GRID4_COUNT;
+        (x / GRID_SUB_COUNT, Some(x % GRID_SUB_COUNT))
+    };
+    let letter = |base: u8, n: u64| {
+        u8::try_from(u64::from(base) + n)
+            .map(char::from)
+            .map_err(|_| ReadError("template grid letter does not fit".into()))
+    };
     let s2 = n4 % 10;
     let n4 = n4 / 10;
     let s1 = n4 % 10;
     let n4 = n4 / 10;
     let f2 = n4 % 18;
     let f1 = n4 / 18;
-    let mut out = format!("{}{}{}{}", (65 + f1) as u8 as char, (65 + f2) as u8 as char, s1, s2);
+    let mut out = format!("{}{}{s1}{s2}", letter(b'A', f1)?, letter(b'A', f2)?);
     if let Some(sub) = sub {
-        let e2 = sub % 24;
-        let e1 = sub / 24;
-        out.push((97 + e1) as u8 as char);
-        out.push((97 + e2) as u8 as char);
+        out.push(letter(b'a', sub / 24)?);
+        out.push(letter(b'a', sub % 24)?);
     }
-    out
+    Ok(out)
 }
 
 fn freq_text(n: u64) -> String {
@@ -276,11 +289,10 @@ fn freq_text(n: u64) -> String {
     if s.ends_with('0') { s[..s.len() - 1].to_string() } else { s }
 }
 
-#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn dec_value(r: &mut R, typ: &str, keyed: bool) -> Result<SlotVal, ReadError> {
     Ok(match typ {
         "str" => SlotVal::Text(read_text(r, keyed)?),
-        "grid" => SlotVal::Text(int_to_grid(r.u()?)),
+        "grid" => SlotVal::Text(int_to_grid(r.u()?)?),
         "date" => SlotVal::Text(date_from_days(r.i()?)),
         "utc" => {
             let n = r.u()?;
@@ -318,7 +330,6 @@ fn dec_value(r: &mut R, typ: &str, keyed: bool) -> Result<SlotVal, ReadError> {
     })
 }
 
-#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn decode_keyed_value(slot: &Value, value: WireValue) -> Result<Option<SlotVal>, ReadError> {
     let typ = slot["type"].as_str().unwrap();
     let out = match (typ, value) {
@@ -358,7 +369,6 @@ fn decode_keyed_value(slot: &Value, value: WireValue) -> Result<Option<SlotVal>,
     Ok(Some(out))
 }
 
-#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
     let mut r = R::new(data);
     let flags = r.u8()?;
@@ -477,7 +487,6 @@ fn expand_field(fmt: &str, flat: &HashMap<String, String>) -> String {
     if miss { String::new() } else { s }
 }
 
-#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn apply_overrides(t: &Value, overrides: &[(usize, u8, u8, u8)]) -> Value {
     let mut t = t.clone();
     if overrides.is_empty() { return t; }
@@ -499,7 +508,6 @@ fn apply_overrides(t: &Value, overrides: &[(usize, u8, u8, u8)]) -> Value {
     t
 }
 
-#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn fallback_chunk(r: &TplRef) -> (Value, String) {
     let mut lines = Vec::new();
     for def in registry_slots() {
@@ -583,7 +591,6 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
     *chunks = out;
 }
 
-#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn encode_t_payload(t: &Value) -> Vec<u8> {
     // CRC covers the same bytes the encoder writes for a T chunk.
     let doc = json!({
@@ -725,7 +732,7 @@ fn encode_ref(spec: &Value, template: u64, theme: Option<u64>) -> Result<Vec<u8>
     if !overrides.is_empty() {
         push_u(&mut w, overrides.len() as u64);
         for (role, r, g, b) in &overrides {
-            w.push(*role as u8);
+            w.push(u8::try_from(*role).map_err(|_| "role index out of range")?);
             w.push(*r);
             w.push(*g);
             w.push(*b);
@@ -816,8 +823,8 @@ fn encode_slot(w: &mut Vec<u8>, typ: &str, value: &Value) -> Result<(), String> 
         }
         "uint" => s.parse::<u64>().map_err(|_| bad())?,
         "snr" => {
-            let n = s.parse::<i32>().map_err(|_| bad())? as i64;
-            ((n << 1) ^ (n >> 63)) as u64
+            let n = i64::from(s.parse::<i32>().map_err(|_| bad())?);
+            crate::encode::zz(n)
         }
         "grid" => {
             let upper = s.to_ascii_uppercase();
@@ -876,11 +883,12 @@ fn encode_slot(w: &mut Vec<u8>, typ: &str, value: &Value) -> Result<(), String> 
                 30,
                 31,
             ];
-            if d == 0 || d > months[m as usize - 1] {
+            let month_idx = usize::try_from(m).map_err(|_| bad())? - 1;
+            if d == 0 || d > months[month_idx] {
                 return Err(bad());
             }
             (2020..y).map(|v| 365 + u64::from(leap(v))).sum::<u64>()
-                + months[..m as usize - 1].iter().sum::<u64>()
+                + months[..month_idx].iter().sum::<u64>()
                 + d
                 - 1
         }
@@ -889,7 +897,7 @@ fn encode_slot(w: &mut Vec<u8>, typ: &str, value: &Value) -> Result<(), String> 
             if !n.is_finite() || n < 0.0 || n >= u64::MAX as f64 {
                 return Err(bad());
             }
-            n.round() as u64
+            crate::casts::f64_u64(n.round())
         }
         "rst" => {
             if s.starts_with(['+', '-']) {
@@ -897,7 +905,7 @@ fn encode_slot(w: &mut Vec<u8>, typ: &str, value: &Value) -> Result<(), String> 
                 if !(-99..=99).contains(&n) {
                     return Err(bad());
                 }
-                (2099 + n) as u64
+                u64::try_from(2099 + n).map_err(|_| bad())?
             } else {
                 if !(2..=3).contains(&s.len()) || !s.bytes().all(|b| b.is_ascii_digit()) {
                     return Err(bad());
@@ -945,7 +953,7 @@ fn encode_slot(w: &mut Vec<u8>, typ: &str, value: &Value) -> Result<(), String> 
 
 fn push_u(w: &mut Vec<u8>, mut v: u64) {
     loop {
-        let x = (v & 0x7f) as u8;
+        let x = u8::try_from(v & 0x7f).expect("masked seven-bit ULEB payload");
         v >>= 7;
         if v != 0 { w.push(x | 0x80); } else { w.push(x); return; }
     }
@@ -1011,6 +1019,24 @@ fn hex(b: &[u8]) -> String {
 #[cfg(test)]
 mod receiver_tests {
     use super::*;
+
+    #[test]
+    fn template_grid_bounds() {
+        let rows: Value = serde_json::from_str(include_str!("../../../conformance/security/template-grid.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let code = row["code"].as_u64().unwrap();
+            let mut raw = Vec::new();
+            push_u(&mut raw, code);
+            let result = dec_value(&mut R::new(&raw), "grid", false);
+            match row["grid"].as_str() {
+                Some(grid) => {
+                    assert!(matches!(result, Ok(SlotVal::Text(ref got)) if got == grid), "{code}");
+                    assert_eq!(grid_to_int(grid), code);
+                }
+                None => assert!(result.is_err(), "{code}"),
+            }
+        }
+    }
 
     #[test]
     fn compact_vectors() {

@@ -21,7 +21,7 @@ impl W {
     }
     pub(crate) fn u(&mut self, mut v: u64) {
         loop {
-            let x = (v & 0x7f) as u8;
+            let x = u8::try_from(v & 0x7f).expect("masked seven-bit varint payload");
             v >>= 7;
             if v != 0 {
                 self.b.push(x | 0x80);
@@ -53,8 +53,14 @@ impl W {
     }
 }
 
-fn zz(v: i64) -> u64 {
-    ((v << 1) ^ (v >> 63)) as u64
+pub(crate) fn zz(v: i64) -> u64 {
+    // ZigZag produces an unsigned bit pattern, not a signed magnitude.
+    u64::from_ne_bytes(((v << 1) ^ (v >> 63)).to_ne_bytes())
+}
+
+fn pack_delta_nibbles(a: i64, b: i64) -> u8 {
+    let nibble = |v| u8::try_from(v & 0xf).expect("masked four-bit delta");
+    nibble(a) << 4 | nibble(b)
 }
 
 struct Pen {
@@ -81,7 +87,37 @@ const L_Q2: Layout = Layout { steps: &[(Pref::Cur, 0), (Pref::At(0), 1)], npts: 
 const L_S2: Layout = Layout { steps: &[(Pref::Cur, 1), (Pref::At(1), 0)], npts: 2, end: 1 };
 
 fn i_of(v: &Value) -> Result<i64, String> {
-    v.as_i64().or_else(|| v.as_u64().map(|u| u as i64)).or_else(|| v.as_f64().map(|f| f as i64)).ok_or_else(|| format!("expected int, got {v}"))
+    if let Some(n) = v.as_i64() {
+        Ok(n)
+    } else if let Some(n) = v.as_u64() {
+        i64::try_from(n).map_err(|_| format!("signed integer out of range: {v}"))
+    } else if let Some(n) = v.as_f64().filter(|n| (-9223372036854775808.0..9223372036854775808.0).contains(n)) {
+        // An authored JSON float within the signed domain is quantized as before.
+        Ok(crate::casts::f64_i64(n))
+    } else {
+        Err(format!("expected signed integer, got {v}"))
+    }
+}
+
+fn u_of(v: &Value) -> Result<u64, String> {
+    if let Some(n) = v.as_u64() {
+        Ok(n)
+    } else if v.is_f64() {
+        v.as_f64()
+            .filter(|n| (0.0..18446744073709551616.0).contains(n))
+            .map(crate::casts::f64_u64)
+            .ok_or_else(|| format!("unsigned integer out of range: {v}"))
+    } else {
+        Err(format!("expected unsigned integer, got {v}"))
+    }
+}
+
+fn byte_of(v: &Value) -> Result<u8, String> {
+    u8::try_from(u_of(v)?).map_err(|_| format!("byte out of range: {v}"))
+}
+
+fn unsigned(n: i64) -> Result<u64, String> {
+    u64::try_from(n).map_err(|_| format!("cannot encode negative unsigned field: {n}"))
 }
 
 fn xy(v: &Value) -> Result<(i64, i64), String> {
@@ -117,7 +153,7 @@ fn enc_deltas(w: &mut W, vals: &[i64]) {
             v.push(0);
         }
         for i in (0..v.len()).step_by(2) {
-            w.u8((((v[i] & 0xf) as u8) << 4) | ((v[i + 1] & 0xf) as u8));
+            w.u8(pack_delta_nibbles(v[i], v[i + 1]));
         }
     } else {
         for d in vals {
@@ -157,7 +193,7 @@ fn pts1_to_deltas(pts: &[i64], q: i64) -> Result<Vec<i64>, String> {
 }
 
 fn enc_chain(w: &mut W, pen: &mut Pen, groups: &[Vec<(i64, i64)>], lay: Layout) -> Result<(), String> {
-    let q = 1i64 << pen.shift;
+    let q = 1i64.checked_shl(pen.shift).filter(|q| *q > 0).ok_or("coordinate shift out of range")?;
     let mut deltas = Vec::new();
     let mut cur = (pen.x, pen.y);
     for g in groups {
@@ -187,7 +223,7 @@ fn enc_chain(w: &mut W, pen: &mut Pen, groups: &[Vec<(i64, i64)>], lay: Layout) 
             v.push(0);
         }
         for i in (0..v.len()).step_by(2) {
-            w.u8((((v[i] & 0xf) as u8) << 4) | ((v[i + 1] & 0xf) as u8));
+            w.u8(pack_delta_nibbles(v[i], v[i + 1]));
         }
     } else {
         for d in deltas {
@@ -248,7 +284,7 @@ fn enc_field(w: &mut W, f: &str, a: &Value) -> Result<(), String> {
             w.u(rows.len() as u64);
             for row in rows {
                 let row = row.as_array().ok_or("kv row")?;
-                let k = i_of(&row[0])? as u64;
+                let k = u_of(&row[0])?;
                 w.u(k);
                 if k & 1 == 1 {
                     w.tstr(row[1].as_str().unwrap_or(""));
@@ -327,10 +363,11 @@ fn enc_field(w: &mut W, f: &str, a: &Value) -> Result<(), String> {
         }
         "GL" => {
             let a = a.as_array().ok_or("GL")?;
-            let q = i_of(&a[0])? as u8;
+            let q = byte_of(&a[0])?;
             let pts = points_of(&a[1])?;
             w.u8(q);
-            enc_deltas(w, &pts_to_deltas(&pts, 1i64 << q)?);
+            let scale = 1i64.checked_shl(u32::from(q)).filter(|v| *v > 0).ok_or("coordinate shift out of range")?;
+            enc_deltas(w, &pts_to_deltas(&pts, scale)?);
         }
         _ => return Err(format!("bad field {f}")),
     }
@@ -339,9 +376,9 @@ fn enc_field(w: &mut W, f: &str, a: &Value) -> Result<(), String> {
 
 fn enc_one(w: &mut W, pen: &mut Pen, f: &str, a: &Value) -> Result<(), String> {
     match f {
-        "u" => w.u(i_of(a)? as u64),
+        "u" => w.u(u_of(a)?),
         "s" => w.s(i_of(a)?),
-        "b" => w.u8(i_of(a)? as u8),
+        "b" => w.u8(byte_of(a)?),
         "str" => w.tstr(a.as_str().unwrap_or("")),
         "P" => {
             let (x, y) = xy(a)?;
@@ -365,7 +402,7 @@ fn enc_one(w: &mut W, pen: &mut Pen, f: &str, a: &Value) -> Result<(), String> {
             let a = a.as_array().ok_or("ulist")?;
             w.u(a.len() as u64);
             for v in a {
-                w.u(i_of(v)? as u64);
+                w.u(u_of(v)?);
             }
         }
         "stops" => {
@@ -373,8 +410,8 @@ fn enc_one(w: &mut W, pen: &mut Pen, f: &str, a: &Value) -> Result<(), String> {
             w.u(a.len() as u64);
             for s in a {
                 let s = s.as_array().ok_or("stop")?;
-                w.u8(i_of(&s[0])? as u8);
-                w.u(i_of(&s[1])? as u64);
+                w.u8(byte_of(&s[0])?);
+                w.u(u_of(&s[1])?);
             }
         }
         "TBL" => enc_table(w, a)?,
@@ -395,16 +432,16 @@ fn enc_one(w: &mut W, pen: &mut Pen, f: &str, a: &Value) -> Result<(), String> {
 
 fn enc_table(w: &mut W, a: &Value) -> Result<(), String> {
     let a = a.as_array().ok_or("TBL")?;
-    let flags = i_of(&a[0])? as u8;
+    let flags = byte_of(&a[0])?;
     let colw = a[1].as_array().ok_or("colw")?;
-    let rowh = i_of(&a[2])?;
+    let rowh = u_of(&a[2])?;
     let cells = a[3].as_array().ok_or("cells")?;
     w.u8(flags);
     w.u(colw.len() as u64);
     w.u(cells.len() as u64);
-    w.u(rowh as u64);
+    w.u(rowh);
     for c in colw {
-        w.u(i_of(c)? as u64);
+        w.u(u_of(c)?);
     }
     for row in cells {
         for cell in row.as_array().ok_or("row")? {
@@ -414,7 +451,7 @@ fn enc_table(w: &mut W, a: &Value) -> Result<(), String> {
                 w.raw(d);
             } else if let Some(arr) = cell.as_array() {
                 if arr.first().and_then(|v| v.as_str()) == Some("F") {
-                    w.u((i_of(&arr[1])? as u64) << 1 | 1);
+                    w.u((u_of(&arr[1])?) << 1 | 1);
                 } else {
                     return Err("table cell".into());
                 }
@@ -432,17 +469,17 @@ fn enc_notes(w: &mut W, a: &Value) -> Result<(), String> {
     let mut pv = 100i64;
     for n in a {
         let n = n.as_array().ok_or("note")?;
-        w.u(i_of(&n[0])? as u64);
-        let nb = i_of(&n[1])? as u8;
+        w.u(u_of(&n[0])?);
+        let nb = byte_of(&n[1])?;
         let v = i_of(&n[2])?;
         if v != pv {
             w.u8(nb | 0x80);
-            w.u8(v as u8);
+            w.u8(u8::try_from(v).map_err(|_| "note volume out of range")?);
             pv = v;
         } else {
             w.u8(nb & 0x7f);
         }
-        w.u(i_of(&n[3])? as u64);
+        w.u(u_of(&n[3])?);
     }
     Ok(())
 }
@@ -456,7 +493,7 @@ fn enc_keys(w: &mut W, a: &Value) -> Result<(), String> {
         let k = k.as_array().ok_or("key")?;
         let t = i_of(&k[0])?;
         let v = i_of(&k[1])?;
-        w.u((t - pt) as u64);
+        w.u(unsigned(t.checked_sub(pt).ok_or("key time difference out of range")?)?);
         w.s(v - pv);
         pt = t;
         pv = v;
@@ -469,10 +506,10 @@ const SERIES_BLOCK: usize = 32;
 
 fn prec_of(v: &Value) -> Option<(u8, u8, u8, u64)> {
     let a = v.get("$prec")?.as_array()?;
-    let c = i_of(&a[0]).ok()? as u8;
-    let e = i_of(&a[1]).ok()? as u8;
-    let t = i_of(&a[2]).ok()? as u8;
-    let d = i_of(&a[3]).ok()? as u64;
+    let c = byte_of(&a[0]).ok()?;
+    let e = byte_of(&a[1]).ok()?;
+    let t = byte_of(&a[2]).ok()?;
+    let d = u_of(&a[3]).ok()?;
     if c == 0 && e == 0 && t == 0 && d == 0 {
         None
     } else {
@@ -511,9 +548,9 @@ fn enc_simple(w: &mut W, kinds: &[&str], args: &[Value]) -> Result<(), String> {
     }
     for (k, v) in kinds.iter().zip(args.iter()) {
         match *k {
-            "u" => w.u(i_of(v)? as u64),
+            "u" => w.u(u_of(v)?),
             "s" => w.s(i_of(v)?),
-            "b" => w.u8(i_of(v)? as u8),
+            "b" => w.u8(byte_of(v)?),
             "str" => w.tstr(v.as_str().unwrap_or("")),
             _ => return Err("simple kind".into()),
         }
@@ -528,14 +565,10 @@ fn enc_simple_p(w: &mut W, kinds: &[&str], flag_idx: usize, args: &[Value]) -> R
             w.tstr(v.as_str().unwrap_or(""));
             continue;
         }
-        let mut n = i_of(v)?;
-        if i == flag_idx && pr.is_some() {
-            n |= 128;
-        }
         match *k {
-            "u" => w.u(n as u64),
-            "s" => w.s(n),
-            "b" => w.u8(n as u8),
+            "u" => w.u(u_of(v)?),
+            "s" => w.s(i_of(v)?),
+            "b" => w.u8(byte_of(v)? | if i == flag_idx && pr.is_some() { 128 } else { 0 }),
             _ => return Err("simple_p".into()),
         }
         if i == flag_idx {
@@ -556,7 +589,7 @@ fn enc_wpt(w: &mut W, args: &[Value]) -> Result<(), String> {
         | (u8::from(!tm.is_null()) << 1)
         | (u8::from(!cmt.is_empty()) << 2)
         | (u8::from(pr.is_some()) << 7);
-    w.u(i_of(&a[0])? as u64);
+    w.u(u_of(&a[0])?);
     w.u8(fl);
     if let Some(pr) = pr {
         write_prec(w, pr);
@@ -570,7 +603,7 @@ fn enc_wpt(w: &mut W, args: &[Value]) -> Result<(), String> {
         let tl = pr.map(|p| p.2).unwrap_or(0);
         w.s(i_of(tm)? - TIME_EPOCH * 10i64.pow(tl as u32));
     }
-    w.u(i_of(&a[5])? as u64);
+    w.u(u_of(&a[5])?);
     w.tstr(a[6].as_str().unwrap_or(""));
     if !cmt.is_empty() {
         w.tstr(cmt);
@@ -580,9 +613,9 @@ fn enc_wpt(w: &mut W, args: &[Value]) -> Result<(), String> {
 
 fn enc_route(w: &mut W, args: &[Value]) -> Result<(), String> {
     let (a, pr) = split_prec(args, 4);
-    w.u(i_of(&a[0])? as u64);
+    w.u(u_of(&a[0])?);
     w.tstr(a[1].as_str().unwrap_or(""));
-    w.u8(i_of(&a[2])? as u8 | if pr.is_some() { 128 } else { 0 });
+    w.u8(byte_of(&a[2])? | if pr.is_some() { 128 } else { 0 });
     if let Some(pr) = pr {
         write_prec(w, pr);
     }
@@ -593,7 +626,7 @@ fn enc_route(w: &mut W, args: &[Value]) -> Result<(), String> {
     for it in items {
         let it = it.as_array().ok_or("route item")?;
         if it[0].as_str() == Some("w") {
-            w.u((i_of(&it[1])? as u64) << 1 | 1);
+            w.u((u_of(&it[1])?) << 1 | 1);
         } else {
             let la = i_of(&it[1])?;
             let lo = i_of(&it[2])?;
@@ -617,7 +650,7 @@ fn point_i(p: &Value, k: usize) -> Result<i64, String> {
 
 fn enc_track(w: &mut W, args: &[Value]) -> Result<(), String> {
     let (a, pr) = split_prec(args, 4);
-    let flags = i_of(&a[2])? as u8;
+    let flags = byte_of(&a[2])?;
     let segs = a[3].as_array().ok_or("segs")?;
     let has_e = flags & 1 != 0;
     let has_t = flags & 2 != 0;
@@ -632,14 +665,14 @@ fn enc_track(w: &mut W, args: &[Value]) -> Result<(), String> {
         }
     }
     let regular = has_t && !dts.is_empty() && dts.iter().all(|d| *d == dts[0]);
-    w.u(i_of(&a[0])? as u64);
+    w.u(u_of(&a[0])?);
     w.tstr(a[1].as_str().unwrap_or(""));
     w.u8(flags | if regular { 4 } else { 0 } | if pr.is_some() { 128 } else { 0 });
     if let Some(pr) = pr {
         write_prec(w, pr);
     }
     if regular {
-        w.u(dts[0] as u64);
+        w.u(unsigned(dts[0])?);
     }
     w.u(segs.len() as u64);
     for sg in segs {
@@ -673,9 +706,9 @@ fn enc_track(w: &mut W, args: &[Value]) -> Result<(), String> {
 
 fn enc_area(w: &mut W, args: &[Value]) -> Result<(), String> {
     let (a, pr) = split_prec(args, 4);
-    w.u(i_of(&a[0])? as u64);
+    w.u(u_of(&a[0])?);
     w.tstr(a[1].as_str().unwrap_or(""));
-    w.u8(i_of(&a[2])? as u8 | if pr.is_some() { 128 } else { 0 });
+    w.u8(byte_of(&a[2])? | if pr.is_some() { 128 } else { 0 });
     if let Some(pr) = pr {
         write_prec(w, pr);
     }
@@ -702,12 +735,12 @@ fn enc_area(w: &mut W, args: &[Value]) -> Result<(), String> {
 }
 
 fn enc_mopt(w: &mut W, args: &[Value]) -> Result<(), String> {
-    let flags = i_of(&args[0])? as u8;
-    let units = i_of(&args[1])? as u8;
-    let fmt = i_of(&args[2])? as u8;
-    let mut ext = if args.len() > 3 && !args[3].is_null() { i_of(&args[3])? as u8 } else { 0 };
+    let flags = byte_of(&args[0])?;
+    let units = byte_of(&args[1])?;
+    let fmt = byte_of(&args[2])?;
+    let mut ext = if args.len() > 3 && !args[3].is_null() { byte_of(&args[3])? } else { 0 };
     let date = args.get(4).filter(|v| !v.is_null());
-    let datum = if args.len() > 5 && !args[5].is_null() { i_of(&args[5])? as u64 } else { 0 };
+    let datum = if args.len() > 5 && !args[5].is_null() { u_of(&args[5])? } else { 0 };
     if date.is_some() {
         ext |= 4;
     }
@@ -720,7 +753,7 @@ fn enc_mopt(w: &mut W, args: &[Value]) -> Result<(), String> {
     if ext != 0 {
         w.u8(ext);
         if ext & 4 != 0 {
-            w.u(i_of(date.unwrap())? as u64);
+            w.u(u_of(date.unwrap())?);
         }
         if ext & 8 != 0 {
             w.u(datum);
@@ -731,20 +764,20 @@ fn enc_mopt(w: &mut W, args: &[Value]) -> Result<(), String> {
 
 fn enc_mdecl(w: &mut W, args: &[Value]) -> Result<(), String> {
     let date = args.get(3).filter(|v| !v.is_null());
-    w.u8(i_of(&args[0])? as u8);
-    w.u(i_of(&args[1])? as u64);
-    w.u8(i_of(&args[2])? as u8 | if date.is_some() { 2 } else { 0 });
+    w.u8(byte_of(&args[0])?);
+    w.u(u_of(&args[1])?);
+    w.u8(byte_of(&args[2])? | if date.is_some() { 2 } else { 0 });
     if let Some(d) = date {
-        w.u(i_of(d)? as u64);
+        w.u(u_of(d)?);
     }
     Ok(())
 }
 
 fn enc_mlayer(w: &mut W, args: &[Value]) -> Result<(), String> {
     let area = args.get(3).filter(|v| v.is_array());
-    w.u8(i_of(&args[0])? as u8);
-    w.u8(i_of(&args[1])? as u8 | if area.is_some() { 1 } else { 0 });
-    w.u(i_of(&args[2])? as u64);
+    w.u8(byte_of(&args[0])?);
+    w.u8(byte_of(&args[1])? | if area.is_some() { 1 } else { 0 });
+    w.u(u_of(&args[2])?);
     if let Some(area) = area {
         for v in area.as_array().unwrap() {
             w.s(i_of(v)?);
@@ -754,13 +787,13 @@ fn enc_mlayer(w: &mut W, args: &[Value]) -> Result<(), String> {
 }
 
 fn enc_legend(w: &mut W, args: &[Value]) -> Result<(), String> {
-    w.u8(i_of(&args[0])? as u8);
+    w.u8(byte_of(&args[0])?);
     let entries = args[1].as_array().ok_or("legend")?;
     w.u(entries.len() as u64);
     for e in entries {
         let e = e.as_array().ok_or("entry")?;
-        w.u8(i_of(&e[0])? as u8);
-        w.u(i_of(&e[1])? as u64);
+        w.u8(byte_of(&e[0])?);
+        w.u(u_of(&e[1])?);
         w.tstr(e[2].as_str().unwrap_or(""));
     }
     Ok(())
@@ -823,7 +856,7 @@ pub fn command_sizes(ops: &Value) -> Result<Vec<u32>, String> {
     ops.as_array().ok_or("ops")?.iter().map(|op| {
         w.b.clear();
         enc_op(&mut w, &mut pen, op)?;
-        Ok(w.b.len() as u32)
+        u32::try_from(w.b.len()).map_err(|_| "command size exceeds u32".into())
     }).collect()
 }
 
@@ -854,7 +887,7 @@ fn enc_op(w: &mut W, pen: &mut Pen, op: &Value) -> Result<(), String> {
         }
     }
     if name == "SHIFT" {
-        pen.shift = i_of(&args[0])? as u32;
+        pen.shift = u32::try_from(u_of(&args[0])?).map_err(|_| "shift out of range")?;
     }
     Ok(())
 }
@@ -869,29 +902,29 @@ fn chunk_payload(c: &Value) -> Result<Vec<u8>, String> {
     let mut w = W::new();
     match typ {
         "H" => {
-            w.u(i_of(&c["w"])? as u64);
-            w.u(i_of(&c["h"])? as u64);
-            w.u(i_of(&c["bg"])? as u64);
+            w.u(u_of(&c["w"])?);
+            w.u(u_of(&c["h"])?);
+            w.u(u_of(&c["bg"])?);
             write_ops(&mut w, c)?;
         }
         "D" => {
-            w.u8(i_of(&c["pass"])? as u8);
+            w.u8(byte_of(&c["pass"])?);
             write_ops(&mut w, c)?;
         }
         "T" => {
-            w.u(i_of(&c["tid"])? as u64);
-            w.u(i_of(&c["w"])? as u64);
-            w.u(i_of(&c["h"])? as u64);
-            w.u(i_of(&c["bg"])? as u64);
+            w.u(u_of(&c["tid"])?);
+            w.u(u_of(&c["w"])?);
+            w.u(u_of(&c["h"])?);
+            w.u(u_of(&c["bg"])?);
             write_ops(&mut w, c)?;
         }
         "S" | "A" | "u" | "r" => write_ops(&mut w, c)?,
         "G" => {
-            w.u(i_of(&c["page"])? as u64);
+            w.u(u_of(&c["page"])?);
             w.tstr(c["title"].as_str().unwrap_or(""));
         }
         "X" | "x" => {
-            w.u(i_of(&c["ext_id"])? as u64);
+            w.u(u_of(&c["ext_id"])?);
             if let Some(data) = c.get("data") {
                 if data.get("$hex").is_some() {
                     w.raw(&hex_bytes(data)?);
@@ -899,8 +932,8 @@ fn chunk_payload(c: &Value) -> Result<Vec<u8>, String> {
             }
         }
         "F" => {
-            w.u(i_of(&c["tid"])? as u64);
-            let crc = i_of(&c["tcrc"])? as u16;
+            w.u(u_of(&c["tid"])?);
+            let crc = u16::try_from(u_of(&c["tcrc"])?).map_err(|_| "template CRC out of range")?;
             w.raw(&crc.to_be_bytes());
             let vals = c["values"].as_array().ok_or("F values")?;
             w.u(vals.len() as u64);
@@ -936,17 +969,17 @@ pub fn encode_doc(doc: &Value) -> Result<Vec<u8>, String> {
     if form == "file" {
         w.raw(FILE_MAGIC);
     }
-    w.u8(i_of(&doc["version"]).unwrap_or(1) as u8);
-    w.u(i_of(&doc["caps"]).unwrap_or(0) as u64);
-    let libset = i_of(&doc["libset"]).unwrap_or(0) as u64;
+    w.u8(if doc["version"].is_null() { 1 } else { byte_of(&doc["version"])? });
+    w.u(if doc["caps"].is_null() { 0 } else { u_of(&doc["caps"])? });
+    let libset = if doc["libset"].is_null() { 0 } else { u_of(&doc["libset"])? };
     w.u(libset);
     if libset == 0 {
         let libs = doc["libs"].as_array().cloned().unwrap_or_default();
         w.u(libs.len() as u64);
         for lib in libs {
             let lib = lib.as_array().ok_or("lib")?;
-            w.u(i_of(&lib[0])? as u64);
-            w.u(i_of(&lib[1])? as u64);
+            w.u(u_of(&lib[0])?);
+            w.u(u_of(&lib[1])?);
             let h = hex_bytes(&lib[2])?;
             if h.len() < 2 {
                 return Err("lib hash".into());
@@ -979,9 +1012,9 @@ pub fn chunk_account(bytes: &[u8]) -> Vec<(char, usize)> {
     if libset == 0 {
         if let Ok(n) = r.u() {
             for _ in 0..n {
-                let _ = r.u();
-                let _ = r.u();
-                r.p += 2;
+                if r.u().is_err() || r.u().is_err() || r.raw(2).is_err() {
+                    return Vec::new();
+                }
             }
         }
     }
@@ -989,12 +1022,32 @@ pub fn chunk_account(bytes: &[u8]) -> Vec<(char, usize)> {
     while r.p < r.end {
         let start = r.p;
         let Ok(tb) = r.u8() else { break };
-        let Ok(n) = r.u() else { break };
-        if r.raw(n as usize).is_err() {
+        let Ok(n) = r.size() else { break };
+        if r.raw(n).is_err() || r.raw(2).is_err() {
             break;
         }
-        r.p += 2;
-        out.push((tb as char, r.p - start));
+        out.push((char::from(tb), r.p - start));
     }
     out
+}
+
+#[cfg(test)]
+mod cast_tests {
+    use super::*;
+
+    #[test]
+    fn authored_integer_fields_preserve_valid_boundaries() {
+        assert_eq!(u_of(&serde_json::json!(u64::MAX)), Ok(u64::MAX));
+        assert!(u_of(&serde_json::json!(-1)).is_err());
+        assert!(i_of(&serde_json::json!(u64::MAX)).is_err());
+        assert_eq!(i_of(&serde_json::json!(i64::MIN)), Ok(i64::MIN));
+        assert_eq!(byte_of(&serde_json::json!(255)), Ok(255));
+        assert!(byte_of(&serde_json::json!(256)).is_err());
+        assert_eq!(pack_delta_nibbles(-8, 7), 0x87);
+        assert_eq!(zz(i64::MIN), u64::MAX);
+        assert_eq!(zz(i64::MAX), u64::MAX - 1);
+        let mut w = W::new();
+        w.u(u64::MAX);
+        assert_eq!(w.b, [255, 255, 255, 255, 255, 255, 255, 255, 255, 1]);
+    }
 }

@@ -81,7 +81,6 @@ impl Setup {
     }
 }
 
-#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 pub fn decode(data: &[u8]) -> Vec<Item> {
     let mut r = R::new(data);
     let mut out = Vec::new();
@@ -307,7 +306,6 @@ pub fn value_text(measure: f64, setup: Setup, opts: Option<&Opts>, kind: &str) -
     body
 }
 
-#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 pub fn param_text(key: u8, val: &ParamVal) -> (String, String) {
     let Some((label, typ, scale, unit, enm)) = param_meta(key) else {
         return (format!("#{key}"), match val { ParamVal::Text(s) => s.clone(), ParamVal::Num(n) => n.to_string() });
@@ -369,12 +367,12 @@ impl Dw {
     fn u8(&mut self, v: u8) { self.0.push(v); }
     fn u(&mut self, mut v: u64) {
         loop {
-            let x = (v & 0x7f) as u8;
+            let x = u8::try_from(v & 0x7f).expect("masked seven-bit ULEB payload");
             v >>= 7;
             if v != 0 { self.0.push(x | 0x80); } else { self.0.push(x); return; }
         }
     }
-    fn s(&mut self, v: i64) { self.u(((v << 1) ^ (v >> 63)) as u64); }
+    fn s(&mut self, v: i64) { self.u(crate::encode::zz(v)); }
     fn tstr(&mut self, t: &str) {
         let d = t.as_bytes();
         if !t.is_empty() {
@@ -515,7 +513,7 @@ fn encode_items(items: &[Item]) -> Vec<u8> {
                             } else {
                                 w.u8(*key);
                                 let n = match v { ParamVal::Num(n) => *n, ParamVal::Text(s) => s.parse().unwrap_or(0) };
-                                if meta.is_some_and(|m| m.1 == "s") { w.s(n); } else { w.u(n as u64); }
+                                if meta.is_some_and(|m| m.1 == "s") { w.s(n); } else { w.u(u64::try_from(n).expect("unsigned parameter decoded with r.i()")); }
                             }
                         }
                     }

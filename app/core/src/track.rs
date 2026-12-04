@@ -5,10 +5,10 @@ use serde_json::Value;
 use sgp4::{Constants, Elements, MinutesSinceEpoch};
 
 fn ni(v: &Value) -> i64 {
-    v.as_i64().unwrap_or(v.as_f64().unwrap_or(0.0) as i64)
+    v.as_i64().unwrap_or_else(|| crate::casts::f64_i64(v.as_f64().unwrap_or(0.0)))
 }
 fn nu(v: &Value) -> u64 {
-    v.as_u64().unwrap_or(ni(v) as u64)
+    v.as_u64().unwrap_or_else(|| u64::try_from(ni(v)).unwrap_or_default())
 }
 
 fn fmt_exp(m: i64, e: i64) -> String {
@@ -62,7 +62,7 @@ pub fn tle_lines(op: &Value) -> Option<(String, String, String)> {
 }
 
 fn epoch_unix(yy: u64, day_1e8: u64) -> f64 {
-    let year = if yy < 57 { 2000 + yy } else { 1900 + yy };
+    let year = if yy < 57 { 2000u64.saturating_add(yy) } else { 1900u64.saturating_add(yy) };
     let year = year.min(9999); // a damaged year must not turn into billions of loop turns
     let day = day_1e8 as f64 / 1e8;
     // 1 Jan of `year` at 00:00 UTC, plus (day - 1) days. Day 1.0 is 1 Jan 00:00.
@@ -89,7 +89,7 @@ pub fn ground_track(op: &Value, start_unix_min: i64, dur_min: i64, step_s: i64) 
     let a = op.as_array().unwrap();
     let epoch = epoch_unix(nu(&a[2]), nu(&a[3]));
     let step = step_s.max(1) as f64;
-    let n = ((dur_min as f64 * 60.0 / step) as i64 + 1).min(20_000);
+    let n = crate::casts::f64_i64(dur_min as f64 * 60.0 / step).saturating_add(1).min(20_000);
     let mut out = Vec::new();
     for k in 0..n {
         let unix = start_unix_min as f64 * 60.0 + k as f64 * step;

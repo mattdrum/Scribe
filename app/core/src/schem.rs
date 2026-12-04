@@ -146,10 +146,9 @@ fn checked_render_int(v: f64) -> Result<i64, ReadError> {
     }
     // This is a renderer's float-to-grid quantization with an explicit domain check,
     // not a conversion of a received integer.
-    Ok(v as i64)
+    Ok(crate::casts::f64_i64(v))
 }
 
-#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
     let ox = r.s()?;
     let oy = r.s()?;
@@ -434,11 +433,11 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
 }
 
 fn synth_ic(p: u64) -> (Vec<Value>, Vec<Pin>, (f64, f64, f64, f64)) {
-    let nl = (p & 31) as i64;
-    let nr = ((p >> 5) & 31) as i64;
-    let nt = ((p >> 10) & 15) as i64;
-    let nb = ((p >> 14) & 15) as i64;
-    let mut w = (p >> 18) as i64;
+    let nl = i64::try_from(p & 31).expect("bounded packed IC field");
+    let nr = i64::try_from((p >> 5) & 31).expect("bounded packed IC field");
+    let nt = i64::try_from((p >> 10) & 15).expect("bounded packed IC field");
+    let nb = i64::try_from((p >> 14) & 15).expect("bounded packed IC field");
+    let mut w = i64::try_from(p >> 18).expect("bounded packed IC field");
     if w == 0 {
         w = 6;
     }
@@ -450,12 +449,12 @@ fn synth_ic(p: u64) -> (Vec<Value>, Vec<Pin>, (f64, f64, f64, f64)) {
     let y0 = -big_h / 2.0;
     let mut ops = vec![
         op("FILL", vec![num(0)]),
-        op("RECT", vec![pt(x0.round() as i64, y0.round() as i64), num(big_w.round() as i64), num(big_h.round() as i64)]),
+        op("RECT", vec![pt(crate::casts::f64_i64(x0.round()), crate::casts::f64_i64(y0.round())), num(crate::casts::f64_i64(big_w.round())), num(crate::casts::f64_i64(big_h.round()))]),
     ];
     let mut pins = Vec::new();
     let mut add = |ops: &mut Vec<Value>, pins: &mut Vec<Pin>, x: f64, y: f64, dir: &str, x2: f64, y2: f64| {
-        ops.push(op("MOVE", vec![pt(x.round() as i64, y.round() as i64)]));
-        ops.push(op("LINE", vec![pt(x2.round() as i64, y2.round() as i64)]));
+        ops.push(op("MOVE", vec![pt(crate::casts::f64_i64(x.round()), crate::casts::f64_i64(y.round()))]));
+        ops.push(op("LINE", vec![pt(crate::casts::f64_i64(x2.round()), crate::casts::f64_i64(y2.round()))]));
         pins.push(Pin { name: format!("{}", pins.len() + 1), x, y, dir: dir.into() });
     };
     for k in 0..nl {
@@ -504,7 +503,7 @@ fn pin_dir_idx(pins: &[Pin], rot: u8, mirror: bool, j: usize) -> usize {
         _ => (1.0, 0.0),
     };
     let (x, y) = tf_xy(vx, vy, rot, mirror);
-    match (x.round() as i64, y.round() as i64) {
+    match (crate::casts::f64_i64(x.round()), crate::casts::f64_i64(y.round())) {
         (1, 0) => 0,
         (0, 1) => 1,
         (-1, 0) => 2,
@@ -522,10 +521,9 @@ fn pin_grid_raw(pins: &[Pin], x: i64, y: i64, rot: u8, mirror: bool, j: usize) -
         py = px;
         px = nx;
     }
-    Some((x + (px / 8.0).round() as i64, y + (py / 8.0).round() as i64))
+    Some((x + crate::casts::f64_i64((px / 8.0).round()), y + crate::casts::f64_i64((py / 8.0).round())))
 }
 
-#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn dec_me(r: &mut R) -> Result<(i64, i64), ReadError> {
     let v = r.u()?;
     Ok((unzz(v >> 5), i64::try_from(v & 31).expect("masked five-bit exponent") - 15))
@@ -537,30 +535,29 @@ fn fmt_me(m: i64, e: i64, unit: &str) -> String {
     // The wire value is an integer times a power of ten. Move the decimal
     // point directly to avoid rounding measurements or losing integer zeros.
     let mut digits = m.unsigned_abs().to_string();
-    let order = digits.len() as i64 - 1 + e;
+    let len = i64::try_from(digits.len()).expect("at most 19 decimal digits");
+    let order = len - 1 + e;
     let exponent = (order.div_euclid(3) * 3).clamp(-15, 12);
-    let point = digits.len() as i64 + e - exponent;
+    let point = len + e - exponent;
     if point <= 0 {
-        digits = format!("0.{}{digits}", "0".repeat((-point) as usize));
-    } else if point < digits.len() as i64 {
-        digits.insert(point as usize, '.');
+        digits = format!("0.{}{digits}", "0".repeat(usize::try_from(-point).expect("bounded decimal offset")));
+    } else if point < len {
+        digits.insert(usize::try_from(point).expect("bounded decimal offset"), '.');
     } else {
-        digits.push_str(&"0".repeat(point as usize - digits.len()));
+        digits.push_str(&"0".repeat(usize::try_from(point).expect("bounded decimal offset") - digits.len()));
     }
     if digits.contains('.') {
         digits.truncate(digits.trim_end_matches('0').trim_end_matches('.').len());
     }
-    let prefix = ["f", "p", "n", "u", "m", "", "k", "M", "G", "T"][((exponent + 15) / 3) as usize];
+    let prefix = ["f", "p", "n", "u", "m", "", "k", "M", "G", "T"][usize::try_from((exponent + 15) / 3).expect("clamped SI prefix index")];
     format!("{}{digits}{prefix}{suffix}", if m < 0 { "-" } else { "" })
 }
 
-#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn dec_text(r: &mut R) -> Result<String, ReadError> {
     let k = r.u()?;
     if k == 0 { tstr(r) } else { Ok(usize::try_from(k - 1).ok().map(part_name).unwrap_or("?").to_string()) }
 }
 
-#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn dec_pinname(r: &mut R) -> Result<String, ReadError> {
     let k = r.u()?;
     if k == 0 { tstr(r) } else { Ok(include_str!("../assets/schematic-pin-names.txt").lines().nth(usize::try_from(k-1).map_err(|_| ReadError("pin name index does not fit".into()))?).unwrap_or("?").into()) }

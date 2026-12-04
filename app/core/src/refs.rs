@@ -4,7 +4,6 @@
 //! completeness and validates all carried frames even when a viewer can salvage
 //! part of a damaged input. No signature or origin claims confer authority here.
 
-#![deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 
 use crate::decode::{stream_inflate_budget, zstd_decode, DICT_V1, MAX_CHUNKS};
 use crate::read::{crc16, hex_encode, ReadError, R};

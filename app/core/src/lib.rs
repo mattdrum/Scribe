@@ -1,5 +1,8 @@
 //! SCRIBE core: decoder (and, in later modules, the renderer) shared by the
 //! native conformance tests and the WASM viewer.
+#![deny(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_possible_wrap)]
+
+mod casts;
 pub mod contour;
 pub mod dimdraw;
 pub mod dims;
@@ -108,11 +111,7 @@ fn app_view(n: usize, t_sec: f64, page: u32, local_maps: bool) -> *const u8 {
         "credits": view.credits,
     });
     let json = serde_json::to_vec(&body).unwrap_or_else(|_| b"{}".to_vec());
-    let mut out = OUTPUT.lock().unwrap();
-    out.clear();
-    out.extend_from_slice(&(json.len() as u32).to_le_bytes());
-    out.extend_from_slice(&json);
-    out.as_ptr()
+    finish_out(&json)
 }
 
 pub use decode::{decode, reject_reason, DecErr, Doc, Policy};
@@ -191,8 +190,13 @@ pub extern "C" fn scribe_card(n: usize) -> *const u8 {
 fn finish_out(payload: &[u8]) -> *const u8 {
     let mut out = OUTPUT.lock().unwrap();
     out.clear();
-    out.extend_from_slice(&(payload.len() as u32).to_le_bytes());
-    out.extend_from_slice(payload);
+    // The ABI has a fixed u32 length prefix. Do not publish a wrapped size.
+    if let Ok(len) = u32::try_from(payload.len()) {
+        out.extend_from_slice(&len.to_le_bytes());
+        out.extend_from_slice(payload);
+    } else {
+        out.extend_from_slice(&0u32.to_le_bytes());
+    }
     out.as_ptr()
 }
 

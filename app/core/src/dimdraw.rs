@@ -1,5 +1,6 @@
 //! Draw XOP 64 dimension items on the most recent 3D view. Geometry follows `scribe.dims`.
 
+use crate::casts::{f64_usize};
 use crate::dims::{self, Item, Off, Opts, Setup};
 use crate::geom::{Pt, Seg};
 use crate::hershey;
@@ -133,7 +134,7 @@ fn text(it: &mut Interp, s: &str, x: f64, y: f64, size: f64, align: u8) {
     }
     let mut width = 0.0;
     for (special, run) in &runs {
-        width += if *special { run.chars().count() as f64 * size * 0.7 } else { hershey::place(it.st.font.min(19) as usize, run, 0.0, 0.0, size, 0).1 };
+        width += if *special { run.chars().count() as f64 * size * 0.7 } else { hershey::place(it.st.font.min(19), run, 0.0, 0.0, size, 0).1 };
     }
     let mut x = x - if align == 1 { width / 2.0 } else if align == 2 { width } else { 0.0 };
     for (special, run) in &runs {
@@ -143,8 +144,8 @@ fn text(it: &mut Interp, s: &str, x: f64, y: f64, size: f64, align: u8) {
                 x += size * 0.7;
             }
         } else {
-            let lines = hershey::place(it.st.font.min(19) as usize, run, x, y, size, 0).0;
-            let w = hershey::place(it.st.font.min(19) as usize, run, 0.0, 0.0, size, 0).1;
+            let lines = hershey::place(it.st.font.min(19), run, x, y, size, 0).0;
+            let w = hershey::place(it.st.font.min(19), run, 0.0, 0.0, size, 0).1;
             let saved_f = it.st.fill;
             let saved_s = it.st.stroke;
             let saved_w = it.st.width;
@@ -321,7 +322,7 @@ fn angular(it: &mut Interp, setup: &Setup, v: (i64, i64, i64), p1: (i64, i64, i6
     }
     let ue = unit3(e);
     let radius = if arc == 0 { 0.6 * la.min(lb) } else { arc as f64 };
-    let n = (theta / (6.0_f64).to_radians()).max(8.0) as usize;
+    let n = f64_usize((theta / (6.0_f64).to_radians()).max(8.0));
     let arcp: Vec<(f64, f64)> = (0..=n)
         .map(|i| {
             let t = theta * i as f64 / n as f64;

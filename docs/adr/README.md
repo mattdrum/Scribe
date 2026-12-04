@@ -31,3 +31,4 @@ These notes address the independent review before further manifest execution. Th
 | [0042](0042-checked-uleb128.md) | Check ULEB128 overflow before shifts and host-width conversions. |
 | [0043](0043-capability-identity.md) | A content ID never substitutes for the received capability interpretation. |
 | [0044](0044-shared-reference-receipt.md) | Use validated Rust/WASM receipt identity and proposal classification in the browser. |
+| [0045](0045-grid-and-core-casts.md) | Bound template grid decoding and deny unchecked cast hazards throughout the core crate. |

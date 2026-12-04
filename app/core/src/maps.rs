@@ -1,6 +1,7 @@
 //! Map projections and the map drawing ops used by the ham and SAR samples.
 //! Geodesics are Karney / WGS84 via geographiclib (the same library the reference uses).
 
+use crate::casts::{f64_i64, f64_u8, f64_usize};
 use crate::geom::{Pt, Seg};
 use crate::hershey;
 use crate::view::{Interp, Mv, Slot};
@@ -113,8 +114,8 @@ pub fn map_op(it: &mut Interp, name: &str, a: &[Value]) {
         "MOPT" => {
             it.st.mapopt.collide = a.get(1).map(|v| v.as_u64().unwrap_or(0) & 1 != 0).unwrap_or(false);
             it.st.mapopt.halo = a.get(1).map(|v| v.as_u64().unwrap_or(0) & 2 == 0).unwrap_or(true);
-            it.st.mapopt.units = a.get(2).and_then(|v| v.as_u64()).unwrap_or(0) as u8;
-            it.st.mapopt.fmt = a.get(3).and_then(|v| v.as_u64()).unwrap_or(0) as u8;
+            it.st.mapopt.units = a.get(2).and_then(|v| v.as_u64()).and_then(|v| u8::try_from(v).ok()).unwrap_or_default();
+            it.st.mapopt.fmt = a.get(3).and_then(|v| v.as_u64()).and_then(|v| u8::try_from(v).ok()).unwrap_or_default();
             let ext = a.get(4).and_then(|v| v.as_u64()).unwrap_or(0);
             it.st.mapopt.sphere = ext & 1 != 0;
             it.st.mapopt.magnetic = ext & 2 != 0;
@@ -129,7 +130,7 @@ pub fn map_op(it: &mut Interp, name: &str, a: &[Value]) {
         "MRINGS" => h_rings(it, a),
         "MLINE" => h_line(it, a),
         "MRAY" => h_ray(it, a),
-        "MGRID" => h_grid(it, a.get(1).and_then(|v| v.as_u64()).unwrap_or(0), a.get(2).map(|v| v.as_f64().unwrap_or(1.0)).unwrap_or(1.0), a.get(3).and_then(|v| v.as_u64()).unwrap_or(0)),
+        "MGRID" => h_grid(it, a.get(1).and_then(|v| v.as_u64()).unwrap_or(0), a.get(2).and_then(Value::as_u64).unwrap_or(1), a.get(3).and_then(|v| v.as_u64()).unwrap_or(0)),
         "MSCALE" => h_scale(it),
         "MNORTH" => h_north(it, a.get(2).map(|v| v.as_f64().unwrap_or(28.0)).unwrap_or(28.0)),
         "MLEGEND" => h_legend(it, a),
@@ -221,7 +222,7 @@ fn h_route(it: &mut Interp, rid: u64, flags: u64) {
     let mut line = Vec::new();
     for w in llpts.windows(2) {
         let seg = if flags & 32 != 0 {
-            let n = (dist_km(w[0], w[1]) / 60.0) as usize + 2;
+            let n = f64_usize(dist_km(w[0], w[1]) / 60.0).saturating_add(2);
             gc(w[0], w[1], n.clamp(2, 96))
         } else {
             vec![w[0], w[1]]
@@ -307,7 +308,7 @@ fn ramp(t: f64) -> (u8, u8, u8, u8) {
     for w in stops.windows(2) {
         if t <= w[1].0 {
             let f = (t - w[0].0) / (w[1].0 - w[0].0);
-            let mix = |i: usize| (w[0].1[i] as f64 + (w[1].1[i] as f64 - w[0].1[i] as f64) * f) as u8;
+            let mix = |i: usize| f64_u8(f64::from(w[0].1[i]) + (f64::from(w[1].1[i]) - f64::from(w[0].1[i])) * f);
             return (mix(0), mix(1), mix(2), 255);
         }
     }
@@ -370,7 +371,7 @@ fn h_line(it: &mut Interp, a: &[Value]) {
     let flags = a.get(5).and_then(|v| v.as_u64()).unwrap_or(0);
     let label = a.get(6).and_then(|v| v.as_str()).unwrap_or("");
     let mode = flags & 3;
-    let n = (dist_km(p1, p2) / 80.0) as usize;
+    let n = f64_usize(dist_km(p1, p2) / 80.0);
     let pts = if mode == 0 { vec![p1, p2] } else { gc(p1, p2, n.clamp(8, 180)) };
     let px: Vec<Pt> = pts.iter().map(|q| it.project(&mv, q.0, q.1)).collect();
     it.shape(it.poly(&px, false), false, true, false, true);
@@ -400,7 +401,7 @@ fn h_ray(it: &mut Interp, a: &[Value]) {
     let label = a.last().and_then(|v| v.as_str()).unwrap_or("");
     let uk = [1.0, 1.609344, 1.852][unit.min(2) as usize];
     let l = if length == 0.0 { HALF_KM - 5.0 } else { length * uk };
-    let n = (l / 60.0) as usize;
+    let n = f64_usize(l / 60.0);
     let n = n.clamp(16, 240);
     let pts: Vec<Pt> = (0..=n).map(|i| {
         let (y, x) = dest(la, lo, brg, l * i as f64 / n as f64);
@@ -414,7 +415,7 @@ fn h_ray(it: &mut Interp, a: &[Value]) {
     }
 }
 
-fn h_grid(it: &mut Interp, kind: u64, step: f64, flags: u64) {
+fn h_grid(it: &mut Interp, kind: u64, step: u64, flags: u64) {
     let Some(mv) = it.st.map.clone() else { return };
     let (la_lo, la_hi, lo_lo, lo_hi) = if mv.proj == 2 {
         (-90.0, 90.0, -180.0, 180.0)
@@ -422,9 +423,9 @@ fn h_grid(it: &mut Interp, kind: u64, step: f64, flags: u64) {
         (mv.la0.min(mv.la1), mv.la0.max(mv.la1), mv.lo0.min(mv.lo1), mv.lo0.max(mv.lo1))
     };
     let (dlon, dlat) = if kind == 1 {
-        match step as i64 { 1 => (20.0, 10.0), 2 => (2.0, 1.0), 3 => (2.0 / 24.0, 1.0 / 24.0), _ => (20.0, 10.0) }
+        match step { 1 => (20.0, 10.0), 2 => (2.0, 1.0), 3 => (2.0 / 24.0, 1.0 / 24.0), _ => (20.0, 10.0) }
     } else {
-        let s = (step / 100.0).max(0.001);
+        let s = (step as f64 / 100.0).max(0.001);
         (s, s)
     };
     // A damaged extent would loop for ever. Real grids are a few hundred lines at most.
@@ -455,7 +456,7 @@ fn h_grid(it: &mut Interp, kind: u64, step: f64, flags: u64) {
     }
     it.st = saved;
     if kind == 1 && (flags & 1 != 0 || flags & 4 != 0) {
-        let chars = match step as i64 { 1 => 2, 2 => 4, _ => 6 };
+        let chars = match step { 1 => 2, 2 => 4, _ => 6 };
         let mut lon = (lo_lo / dlon).floor() * dlon;
         while lon <= lo_hi {
             let mut lat = (la_lo / dlat).floor() * dlat;
@@ -487,18 +488,18 @@ fn maidenhead(lat: f64, lon: f64, n: usize) -> String {
     let mut la = lat + 90.0;
     let mut lo = lon + 180.0;
     let mut s = String::new();
-    s.push((b'A' + (lo / 20.0) as u8) as char);
-    s.push((b'A' + (la / 10.0) as u8) as char);
+    s.push((b'A' + f64_u8(lo / 20.0)) as char);
+    s.push((b'A' + f64_u8(la / 10.0)) as char);
     if n <= 2 { return s; }
     lo = lo % 20.0;
     la = la % 10.0;
-    s.push((b'0' + (lo / 2.0) as u8) as char);
-    s.push((b'0' + la as u8) as char);
+    s.push((b'0' + f64_u8(lo / 2.0)) as char);
+    s.push((b'0' + f64_u8(la)) as char);
     if n <= 4 { return s; }
     lo = (lo % 2.0) * 12.0;
     la = (la % 1.0) * 24.0;
-    s.push((b'a' + lo as u8) as char);
-    s.push((b'a' + la as u8) as char);
+    s.push((b'a' + f64_u8(lo)) as char);
+    s.push((b'a' + f64_u8(la)) as char);
     s
 }
 
@@ -691,7 +692,7 @@ fn h_layer(it: &mut Interp, a: &[Value]) {
     let Some(mv) = it.st.map.clone() else { return };
     let layer = a.get(1).and_then(|v| v.as_u64()).unwrap_or(0);
     let flags = a.get(2).and_then(|v| v.as_u64()).unwrap_or(0);
-    let param = a.get(3).and_then(|v| v.as_f64()).unwrap_or(0.0);
+    let param = a.get(3).and_then(Value::as_u64).unwrap_or_default();
     let mut la0 = mv.la0.min(mv.la1);
     let mut la1 = mv.la0.max(mv.la1);
     let mut lo0 = mv.lo0.min(mv.lo1);
@@ -706,8 +707,9 @@ fn h_layer(it: &mut Interp, a: &[Value]) {
         }
     }
     if layer == 10 {
-        if !crate::region::draw(it, param as u64) {
-            it.note_once(&crate::region::notice(param as u64));
+        let fips = param;
+        if !crate::region::draw(it, fips) {
+            it.note_once(&crate::region::notice(fips));
         }
         return;
     }
@@ -727,9 +729,9 @@ fn h_layer(it: &mut Interp, a: &[Value]) {
         for op in ops.iter() {
             if op[0].as_str() == Some("GEOPATH") {
                 if layer == 1 {
-                    it.geopath(nu(&op[1]) as u8, &op[2], Some((247, 248)));
+                    it.geopath(u8::try_from(nu(&op[1])).unwrap_or_default(), &op[2], Some((247, 248)));
                 } else {
-                    it.geopath(nu(&op[1]) as u8, &op[2], Some((0, 234)));
+                    it.geopath(u8::try_from(nu(&op[1])).unwrap_or_default(), &op[2], Some((0, 234)));
                 }
             }
         }
@@ -743,7 +745,7 @@ fn h_layer(it: &mut Interp, a: &[Value]) {
             it.note_once("Map layer 'contours' is not available on this receiver (no elevation data for a whole-globe view). Upgrade recommended.");
             return;
         }
-        let interval = if param > 0.0 { param / 10.0 } else { 20.0 };
+        let interval = if param > 0 { param as f64 / 10.0 } else { 20.0 };
         match crate::contour::lines(la0, la1, lo0, lo1, interval) {
             None => it.note_once("Map layer 'contours' is not available on this receiver (no DEM tile covers this area). Upgrade recommended."),
             Some(levels) => {
@@ -751,7 +753,7 @@ fn h_layer(it: &mut Interp, a: &[Value]) {
                 it.slots_color(231, (150, 95, 45, 255));
                 let saved = it.st.clone();
                 for (level, polys) in levels {
-                    let idx = (level / interval).round() as i64 % 5 == 0;
+                    let idx = f64_i64((level / interval).round()) % 5 == 0;
                     it.st.fill = 0;
                     it.st.stroke = if idx { 232 } else { 233 };
                     it.st.width = if idx { 2.2 } else { 1.1 };

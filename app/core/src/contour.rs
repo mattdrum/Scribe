@@ -2,6 +2,8 @@
 //! receiver ships, smoothed with the same 3×3 binomial kernel. Lines are marching
 //! squares at the requested interval.
 
+use crate::casts::{f64_i64, f64_usize};
+
 struct Dem {
     rows: usize,
     cols: usize,
@@ -16,8 +18,8 @@ fn dem() -> &'static Dem {
     static D: OnceLock<Dem> = OnceLock::new();
     D.get_or_init(|| {
         let b = include_bytes!("../assets/dem_em86.bin");
-        let rows = u32::from_le_bytes(b[4..8].try_into().unwrap()) as usize;
-        let cols = u32::from_le_bytes(b[8..12].try_into().unwrap()) as usize;
+        let rows = usize::try_from(u32::from_le_bytes(b[4..8].try_into().unwrap())).expect("bundled DEM dimension fits usize");
+        let cols = usize::try_from(u32::from_le_bytes(b[8..12].try_into().unwrap())).expect("bundled DEM dimension fits usize");
         let lat_n = f64::from_le_bytes(b[12..20].try_into().unwrap());
         let lon_w = f64::from_le_bytes(b[20..28].try_into().unwrap());
         let step = f64::from_le_bytes(b[28..36].try_into().unwrap());
@@ -41,19 +43,15 @@ fn covers(d: &Dem, lat_lo: f64, lat_hi: f64, lon_lo: f64, lon_hi: f64) -> bool {
 }
 
 fn smooth(z: &[f64], rows: usize, cols: usize) -> Vec<f64> {
-    let at = |r: i32, c: i32| {
-        let r = r.clamp(0, rows as i32 - 1) as usize;
-        let c = c.clamp(0, cols as i32 - 1) as usize;
-        z[r * cols + c]
-    };
+    let at = |r: usize, c: usize| z[r.min(rows - 1) * cols + c.min(cols - 1)];
     let mut o = vec![0.0; rows * cols];
     for r in 0..rows {
         for c in 0..cols {
-            let (r, c) = (r as i32, c as i32);
-            let s = at(r - 1, c - 1) + 2.0 * at(r - 1, c) + at(r - 1, c + 1)
-                + 2.0 * at(r, c - 1) + 4.0 * at(r, c) + 2.0 * at(r, c + 1)
-                + at(r + 1, c - 1) + 2.0 * at(r + 1, c) + at(r + 1, c + 1);
-            o[r as usize * cols + c as usize] = s / 16.0;
+            let (rp, cp) = (r.saturating_sub(1), c.saturating_sub(1));
+            let s = at(rp, cp) + 2.0 * at(rp, c) + at(rp, c + 1)
+                + 2.0 * at(r, cp) + 4.0 * at(r, c) + 2.0 * at(r, c + 1)
+                + at(r + 1, cp) + 2.0 * at(r + 1, c) + at(r + 1, c + 1);
+            o[r * cols + c] = s / 16.0;
         }
     }
     o
@@ -67,10 +65,10 @@ pub fn lines(lat_lo: f64, lat_hi: f64, lon_lo: f64, lon_hi: f64, interval_m: f64
     if !covers(d, lat_lo, lat_hi, lon_lo, lon_hi) {
         return None;
     }
-    let r0 = ((d.lat_n - lat_hi) / d.step).floor().max(0.0) as usize;
-    let r1 = (((d.lat_n - lat_lo) / d.step).ceil() as usize).min(d.rows - 1);
-    let c0 = ((lon_lo - d.lon_w) / d.step).floor().max(0.0) as usize;
-    let c1 = (((lon_hi - d.lon_w) / d.step).ceil() as usize).min(d.cols - 1);
+    let r0 = f64_usize(((d.lat_n - lat_hi) / d.step).floor().max(0.0));
+    let r1 = f64_usize(((d.lat_n - lat_lo) / d.step).ceil()).min(d.rows - 1);
+    let c0 = f64_usize(((lon_lo - d.lon_w) / d.step).floor().max(0.0));
+    let c1 = f64_usize(((lon_hi - d.lon_w) / d.step).ceil()).min(d.cols - 1);
     if r1 <= r0 || c1 <= c0 {
         return Some(vec![]);
     }
@@ -91,7 +89,7 @@ pub fn lines(lat_lo: f64, lat_hi: f64, lon_lo: f64, lon_hi: f64, interval_m: f64
     }
     let interval = interval_m.max(1.0);
     let mut out = Vec::new();
-    let mut k = (lo / interval).ceil() as i64;
+    let mut k = f64_i64((lo / interval).ceil());
     while k as f64 * interval <= hi + 1e-6 {
         let level = k as f64 * interval;
         let polys = march(&z, rows, cols, level, d.lat_n - (r0 as f64) * d.step, d.lon_w + (c0 as f64) * d.step, d.step);
@@ -151,7 +149,7 @@ fn march(z: &[f64], rows: usize, cols: usize, level: f64, lat0: f64, lon0: f64, 
 }
 
 fn stitch(mut segs: Vec<((f64, f64), (f64, f64))>) -> Vec<Vec<(f64, f64)>> {
-    let key = |p: (f64, f64)| ((p.0 * 1e6).round() as i64, (p.1 * 1e6).round() as i64);
+    let key = |p: (f64, f64)| (f64_i64((p.0 * 1e6).round()), f64_i64((p.1 * 1e6).round()));
     let mut out = Vec::new();
     while let Some((a, b)) = segs.pop() {
         let mut line = vec![a, b];

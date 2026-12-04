@@ -1,7 +1,7 @@
 //! Edit the fields in an existing SCHEM payload. Unknown extension bytes,
 //! component parameters and untouched value encodings pass through verbatim.
 use super::*;
-use crate::encode::W;
+use crate::encode::{zz, W};
 use std::collections::BTreeSet;
 
 pub(super) struct Record {
@@ -123,8 +123,8 @@ fn encode_value(text: &str) -> (u8, Vec<u8>) {
         text
     };
     if let Some((m, e)) = quantity {
-        let zz = ((m << 1) ^ (m >> 63)) as u64;
-        w.u((zz << 5) | (e + 15) as u64);
+        // numeric() bounds the mantissa to 58 bits and the exponent to -15..=16.
+        w.u((zz(m) << 5) | u64::try_from(e + 15).expect("bounded exponent"));
     }
     if !label.is_empty() {
         let idx = include_str!("../../assets/schematic-part-names.txt")
@@ -167,6 +167,26 @@ fn angle(v: &Value) -> Result<u8, String> {
     }
 }
 
+fn index(v: &Value, error: &'static str) -> Result<usize, String> {
+    v.as_u64()
+        .and_then(|n| usize::try_from(n).ok())
+        .ok_or_else(|| error.into())
+}
+
+fn selected_pin(v: &Value) -> Result<(usize, usize), String> {
+    Ok((index(&v[0], "Select two pins.")?, index(&v[1], "Select two pins.")?))
+}
+
+fn extent_cell(edge: f64) -> Result<u64, String> {
+    let edge = edge.ceil();
+    if !(0.0..18446744073709551616.0).contains(&edge) {
+        return Err("Schematic extent out of range.".into());
+    }
+    crate::casts::f64_u64(edge)
+        .checked_add(1)
+        .ok_or_else(|| "Schematic extent out of range.".into())
+}
+
 fn connect(scene: &Schematic, change: &Value) -> Result<Vec<u8>, String> {
     let global = |part: usize, pin: usize| -> Result<usize, String> {
         if !scene
@@ -183,10 +203,8 @@ fn connect(scene: &Schematic, change: &Value) -> Result<Vec<u8>, String> {
             + pin)
     };
     let target = |v: &Value| -> Result<usize, String> {
-        global(
-            v[0].as_u64().ok_or("Select two pins.")? as usize,
-            v[1].as_u64().ok_or("Select two pins.")? as usize,
-        )
+        let (part, pin) = selected_pin(v)?;
+        global(part, pin)
     };
     let a = target(&change["from"])?;
     let b = target(&change["to"])?;
@@ -201,8 +219,8 @@ fn connect(scene: &Schematic, change: &Value) -> Result<Vec<u8>, String> {
         let mut members = BTreeSet::new();
         for p in net["pins"].as_array().unwrap() {
             members.insert(global(
-                p["part"].as_u64().unwrap() as usize,
-                p["index"].as_u64().unwrap() as usize,
+                index(&p["part"], "Unknown component.")?,
+                index(&p["index"], "Unknown pin.")?,
             )?);
         }
         let old_name = net["name"].as_str().unwrap_or("");
@@ -340,7 +358,7 @@ pub fn change(hex: &str, change: &Value) -> Result<String, String> {
     };
     match change["action"].as_str() {
         Some("edit") => {
-            let i = change["index"].as_u64().ok_or("Select a component.")? as usize;
+            let i = index(&change["index"], "Select a component.")?;
             let r = l.records.get(i).ok_or("Unknown component.")?;
             let part = &scene.components[i];
             let mut o = raw[r.orientation];
@@ -377,7 +395,7 @@ pub fn change(hex: &str, change: &Value) -> Result<String, String> {
         }
         Some("add") => {
             let id = change["type"].as_u64().ok_or("Select a symbol.")?;
-            let s = lib().get(id as usize).ok_or("Unknown library symbol.")?;
+            let s = lib().get(index(&change["type"], "Unknown library symbol.")?).ok_or("Unknown library symbol.")?;
             let at = grid(&change["grid"])?;
             let (kind, value) = encode_value(change["value"].as_str().unwrap_or(""));
             let mut w = W::new();
@@ -419,15 +437,15 @@ pub fn change(hex: &str, change: &Value) -> Result<String, String> {
                         "This circuit stores wire paths only. Leave the net name empty.".into(),
                     );
                 }
-                let at = |key: &str| {
-                    let v = &change[key];
-                    pin_at(
-                        &scene.components[v[0].as_u64().unwrap() as usize].pins
-                            [v[1].as_u64().unwrap() as usize],
-                    )
+                let at = |key: &str| -> Result<Point, String> {
+                    let (part, pin) = selected_pin(&change[key])?;
+                    let p = scene.components.get(part)
+                        .and_then(|c| c.pins.get(pin))
+                        .ok_or("Select an existing pin.")?;
+                    Ok(pin_at(p))
                 };
                 let mut paths = scene.wires.clone();
-                paths.push(bridge(at("from"), at("to")));
+                paths.push(bridge(at("from")?, at("to")?));
                 edits.push((l.nets_end, l.wires_end, encode_wires(&paths)));
             }
             if l.flags & 128 == 0 || l.flags & 64 != 0 {
@@ -444,7 +462,7 @@ pub fn change(hex: &str, change: &Value) -> Result<String, String> {
     if resize {
         let mut updated = expand_r(&mut R::new(&raw)).map_err(|e| e.0)?;
         if l.flags & 128 != 0 && change["action"] == "edit" {
-            let i = change["index"].as_u64().unwrap() as usize;
+            let i = index(&change["index"], "Select a component.")?;
             let bytes = moved_wires(&scene, i, &updated.components[i]);
             raw.splice(updated.layout.nets_end..updated.layout.wires_end, bytes);
             updated = expand_r(&mut R::new(&raw)).map_err(|e| e.0)?;
@@ -463,9 +481,41 @@ pub fn change(hex: &str, change: &Value) -> Result<String, String> {
         }
         let mut extent = W::new();
         for e in edge {
-            extent.u(e.ceil() as u64 + 1);
+            extent.u(extent_cell(e)?);
         }
         raw.splice(l.flag_at + 1..l.extent_end, extent.b);
     }
     Ok(hex_string(&raw))
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn edit_and_connect_reject_out_of_range_indices() {
+        let fixture = empty([0, 0], 1, false).unwrap();
+        let added = change(&fixture, &json!({
+            "action": "add", "type": 0, "grid": [0, 0], "rotation": 0, "value": "1k"
+        })).unwrap();
+        let edited = change(&added, &json!({
+            "action": "edit", "index": 0, "grid": [2, 3], "value": "2k"
+        })).unwrap();
+        let scene = read(&edited).unwrap();
+        assert_eq!(scene.components[0].grid, [2, 3]);
+        assert!(change(&added, &json!({"action":"edit", "index": 4294967296_u64})).is_err());
+        assert!(change(&added, &json!({
+            "action":"connect", "from":[0, 4294967296_u64], "to":[0, 1]
+        })).is_err());
+    }
+
+    #[test]
+    fn extent_keeps_rounding_and_rejects_nonrepresentable_edges() {
+        assert_eq!(extent_cell(0.0), Ok(1));
+        assert_eq!(extent_cell(4.1), Ok(6));
+        assert!(extent_cell(-1.0).is_err());
+        assert!(extent_cell(f64::NAN).is_err());
+        assert!(extent_cell(18446744073709551616.0).is_err());
+    }
 }

@@ -2,7 +2,6 @@
 //! A 32-byte key in the record is checked directly. An 8-byte key id cannot be checked
 //! without the signer's key, so that record stays unverified.
 
-#![deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 
 use crate::read::R;
 use ed25519_dalek::{PublicKey, Signature, Verifier};

@@ -1,5 +1,4 @@
 //! Self-delimiting TPLREF fields (ADR 0013 §4). Values borrow the message bytes.
-#![deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 
 use crate::encode::W;
 use crate::read::{cap, ReadError, R};

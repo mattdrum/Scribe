@@ -1,5 +1,6 @@
 //! Path geometry shared with the Python reference (`scribe/geom.py`, `scribe/render.py`).
 
+use crate::casts::{f64_i32};
 pub const K: f64 = 0.5522847498;
 
 #[derive(Clone, Copy, Debug)]
@@ -62,7 +63,7 @@ pub fn ellipse_segs(cx: f64, cy: f64, rx: f64, ry: f64) -> Vec<Seg> {
 
 pub fn arc_segs(cx: f64, cy: f64, r: f64, a0: f64, a1: f64, mov: bool) -> Vec<Seg> {
     let mut segs = Vec::new();
-    let n = ((a1 - a0).abs() / (std::f64::consts::FRAC_PI_2)).ceil().clamp(1.0, 64.0) as i32;
+    let n = f64_i32(((a1 - a0).abs() / (std::f64::consts::FRAC_PI_2)).ceil().clamp(1.0, 64.0));
     let d = (a1 - a0) / n as f64;
     let k = 4.0 / 3.0 * (d / 4.0).tan();
     let p = Pt(cx + r * a0.cos(), cy + r * a0.sin());

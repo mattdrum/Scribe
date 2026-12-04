@@ -46,7 +46,7 @@ fn model() -> &'static Model {
         }
         let mut ctx2 = vec![None; nsym * nsym];
         for (i, k) in keys.iter().enumerate() {
-            ctx2[*k as usize] = Some(i as u16);
+            ctx2[*k as usize] = Some(u16::try_from(i).expect("the bundled table count is u16"));
         }
         let cum = |row: &[u16]| -> Vec<u32> {
             let mut c = Vec::with_capacity(crate::read::cap(row.len() + 1));
@@ -75,7 +75,7 @@ fn cum_of(a: usize, b: usize) -> &'static [u32] {
 const ALPHA: &[u8] = b" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\n";
 
 pub fn codable(s: &str) -> bool {
-    s.chars().all(|c| ALPHA.contains(&(c as u8)) || c == '\n')
+    s.bytes().all(|c| ALPHA.contains(&c))
 }
 
 /// STX1 encode. Trailing zero bytes are dropped, matching `textcode.encode`.
@@ -84,8 +84,7 @@ pub fn encode(s: &str) -> Option<Vec<u8>> {
         return None;
     }
     let mut syms = Vec::new();
-    for c in s.chars() {
-        let b = if c == '\n' { b'\n' } else { c as u8 };
+    for b in s.bytes() {
         let i = ALPHA.iter().position(|&a| a == b)?;
         syms.push(i);
     }
@@ -204,4 +203,19 @@ pub fn decode(data: &[u8]) -> String {
         b = x;
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unicode_text_cannot_alias_a_short_text_symbol() {
+        assert!(codable("A\n"));
+        assert_eq!(decode(&encode("A\n").unwrap()), "A\n");
+        // A non-ASCII character is not an STX1 symbol even if its low byte
+        // would match the bundled ASCII alphabet. Keep it as raw UTF-8.
+        assert!(!codable("Ł"));
+        assert_eq!(encode("Ł"), None);
+    }
 }

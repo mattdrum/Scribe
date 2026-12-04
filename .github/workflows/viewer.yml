@@ -36,11 +36,11 @@ jobs:
           python -m pip install --upgrade pip
           grep -vi '^pycairo' scribe/requirements.txt | python -m pip install -c scribe/constraints-alpha.txt -r /dev/stdin
           python -m pip install -c scribe/constraints-alpha.txt pycairo cairosvg
-      - name: Enforce checked conversions in decoder modules
+      - name: Deny truncating, sign-losing and wrapping casts in the core crate
         working-directory: app/core
         run: |
-          cargo clippy --locked --lib
-          cargo clippy --locked --lib --target wasm32-unknown-unknown
+          cargo clippy --locked --lib -- -D clippy::cast_possible_truncation -D clippy::cast_sign_loss -D clippy::cast_possible_wrap
+          cargo clippy --locked --lib --target wasm32-unknown-unknown -- -D clippy::cast_possible_truncation -D clippy::cast_sign_loss -D clippy::cast_possible_wrap
       - name: Decoder, renderer, and gallery tests
         working-directory: app/core
         env:
@@ -60,6 +60,8 @@ jobs:
         run: node conformance/security/check_reference_wasm.mjs app/web/scribe_core.wasm
       - name: Shared nested lengths in browser WASM
         run: node conformance/security/check_nested_width_wasm.mjs app/web/scribe_core.wasm
+      - name: Template grid boundary cards in browser WASM
+        run: node conformance/security/check_template_grid_wasm.mjs app/web/scribe_core.wasm
       - name: Assemble the web app
         run: |
           python3 - << 'PY'

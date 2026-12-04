@@ -35,6 +35,7 @@ jobs:
           python conformance/security/build_reference_parity.py
           python conformance/security/check_uleb64.py
           python conformance/security/check_nested_width.py
+          python conformance/security/check_template_grid.py
       - name: pytest
         run: python -m pytest -q scribe/tests scribe/scribe/transport/tests
       - name: Install the reference CLI and render outside the checkout

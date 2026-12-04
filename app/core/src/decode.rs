@@ -1,6 +1,5 @@
 //! SCRIBE stream decoder. The JSON shape matches `app/tools/export_assets.py`.
 
-#![deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 
 use crate::read::{crc16, hex_encode, R, ReadError};
 use crate::stx;

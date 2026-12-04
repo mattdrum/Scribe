@@ -1,6 +1,5 @@
 //! Byte cursor, varints and CRC-16/CCITT-FALSE. Matches `scribe/format.py`.
 
-#![deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 
 #[derive(Debug)]
 pub struct ReadError(pub String);

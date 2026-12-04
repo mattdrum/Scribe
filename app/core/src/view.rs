@@ -1,5 +1,6 @@
 //! Interpreter: SCRIBE ops to an SVG display list. Geometry follows `scribe/render.py`.
 
+use crate::casts::{f64_i32, f64_u64, f64_u8};
 use crate::decode::{self, Policy};
 use crate::geom::*;
 use crate::hershey;
@@ -17,10 +18,13 @@ fn nf(v: &Value) -> f64 {
     v.as_f64().unwrap_or(0.0)
 }
 fn ni(v: &Value) -> i64 {
-    v.as_i64().unwrap_or(nf(v) as i64)
+    v.as_i64().unwrap_or_default()
 }
 fn nu(v: &Value) -> u64 {
-    v.as_u64().unwrap_or(ni(v) as u64)
+    v.as_u64().unwrap_or_default()
+}
+fn nbyte(v: &Value) -> u8 {
+    u8::try_from(nu(v)).unwrap_or_default()
 }
 fn npt(v: &Value) -> Pt {
     Pt(nf(&v[0]), nf(&v[1]))
@@ -324,7 +328,7 @@ impl Interp {
         }
         let s = self.slots.get(&(refer - 1))?;
         let a = alpha / 255.0;
-        let ca = |c: (u8, u8, u8, u8)| (c.0, c.1, c.2, (c.3 as f64 * a).round() as u8);
+        let ca = |c: (u8, u8, u8, u8)| (c.0, c.1, c.2, f64_u8((f64::from(c.3) * a).round()));
         match s {
             Slot::C(r, g, b, al) => Some(Paint::Solid(ca((*r, *g, *b, *al)).0, ca((*r, *g, *b, *al)).1, ca((*r, *g, *b, *al)).2, ca((*r, *g, *b, *al)).3)),
             Slot::Lin { x1, y1, x2, y2, stops } => {
@@ -753,22 +757,22 @@ impl Interp {
         let a = op.as_array().unwrap();
         match n {
             "COLOR" => {
-                self.slots.insert(nu(&a[1]), Slot::C(nu(&a[2]) as u8, nu(&a[3]) as u8, nu(&a[4]) as u8, 255));
+                self.slots.insert(nu(&a[1]), Slot::C(nbyte(&a[2]), nbyte(&a[3]), nbyte(&a[4]), 255));
             }
             "COLORA" => {
-                self.slots.insert(nu(&a[1]), Slot::C(nu(&a[2]) as u8, nu(&a[3]) as u8, nu(&a[4]) as u8, nu(&a[5]) as u8));
+                self.slots.insert(nu(&a[1]), Slot::C(nbyte(&a[2]), nbyte(&a[3]), nbyte(&a[4]), nbyte(&a[5])));
             }
             "LINGRAD" => {
-                let stops = a[6].as_array().map(|s| s.iter().map(|p| (nu(&p[0]) as u8, nu(&p[1]))).collect()).unwrap_or_default();
+                let stops = a[6].as_array().map(|s| s.iter().map(|p| (nbyte(&p[0]), nu(&p[1]))).collect()).unwrap_or_default();
                 self.slots.insert(nu(&a[1]), Slot::Lin { x1: nf(&a[2]), y1: nf(&a[3]), x2: nf(&a[4]), y2: nf(&a[5]), stops });
             }
             "RADGRAD" => {
-                let stops = a[5].as_array().map(|s| s.iter().map(|p| (nu(&p[0]) as u8, nu(&p[1]))).collect()).unwrap_or_default();
+                let stops = a[5].as_array().map(|s| s.iter().map(|p| (nbyte(&p[0]), nu(&p[1]))).collect()).unwrap_or_default();
                 self.slots.insert(nu(&a[1]), Slot::Rad { cx: nf(&a[2]), cy: nf(&a[3]), r: nf(&a[4]), stops });
             }
             "HATCH" => {
                 self.slots.insert(nu(&a[1]), Slot::Hatch {
-                    style: nu(&a[2]) as u8, spacing: nf(&a[3]), width: nf(&a[4]), fg: nu(&a[5]), bg: nu(&a[6]),
+                    style: nbyte(&a[2]), spacing: nf(&a[3]), width: nf(&a[4]), fg: nu(&a[5]), bg: nu(&a[6]),
                 });
             }
             "PATTERN" => {
@@ -812,11 +816,11 @@ impl Interp {
                 "FILL" => self.st.fill = nu(&a[1]),
                 "STROKE" => self.st.stroke = nu(&a[1]),
                 "WIDTH" => self.st.width = nf(&a[1]),
-                "FONT" => self.st.font = nu(&a[1]) as usize,
+                "FONT" => self.st.font = usize::try_from(nu(&a[1])).unwrap_or(usize::MAX),
                 "TSIZE" => self.st.tsize = nf(&a[1]),
-                "TALIGN" => self.st.talign = nu(&a[1]) as u8,
+                "TALIGN" => self.st.talign = nbyte(&a[1]),
                 "TCOLOR" => self.st.tcolor = nu(&a[1]),
-                "CAPJOIN" => self.st.capjoin = nu(&a[1]) as u8,
+                "CAPJOIN" => self.st.capjoin = nbyte(&a[1]),
                 "DASH" => self.st.dash = a[1].as_array().map(|d| d.iter().map(nf).collect()).unwrap_or_default(),
                 "SHIFT" => {}
                 "ALPHA" => {
@@ -824,7 +828,7 @@ impl Interp {
                     self.st.alpha = (self.st.local_alpha * self.st.object_opacity).floor();
                 }
                 "DASHOFF" => self.st.dashoff = nf(&a[1]),
-                "MARKERS" => self.st.markers = (nu(&a[1]) as u8, nu(&a[2]) as u8, nf(&a[3])),
+                "MARKERS" => self.st.markers = (nbyte(&a[1]), nbyte(&a[2]), nf(&a[3])),
                 "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN" => self.palette(op),
                 "MOVE" => cp = npt(&a[1]),
                 "LINE" => {
@@ -912,7 +916,7 @@ impl Interp {
                 }
                 "FIELD" => {
                     let p = npt(&a[1]);
-                    let id = nu(&a[2]) as usize;
+                    let id = usize::try_from(nu(&a[2])).unwrap_or(usize::MAX);
                     let s = self.fields.get(id).cloned().unwrap_or_default();
                     self.text_at(p.0, p.1, &s, None, 1.0);
                     cp = p;
@@ -923,22 +927,32 @@ impl Interp {
                 }
                 "TEXTPATH" => {
                     if let Some(path) = path.take() {
-                        self.text_on_path(&path.segs, nu(&a[1]) as u8, nf(&a[2]), a[3].as_str().unwrap_or(""));
+                        self.text_on_path(&path.segs, nbyte(&a[1]), nf(&a[2]), a[3].as_str().unwrap_or(""));
                         cp = path.cp;
                     }
                 }
                 "QR" => {
-                    self.qr(npt(&a[1]), nf(&a[2]).max(1.0), nu(&a[3]) as u8, a.get(4).and_then(|v| v.as_str()).unwrap_or(""));
+                    self.qr(npt(&a[1]), nf(&a[2]).max(1.0), nbyte(&a[3]), a.get(4).and_then(|v| v.as_str()).unwrap_or(""));
                     cp = npt(&a[1]);
                 }
                 "CHART" => {
-                    self.chart(npt(&a[1]), nf(&a[2]), nf(&a[3]), nu(&a[4]), nu(&a[5]) as u8);
+                    self.chart(npt(&a[1]), nf(&a[2]), nf(&a[3]), nu(&a[4]), nbyte(&a[5]));
                     cp = npt(&a[1]);
                 }
                 "MAPVIEW" => self.mapview(a),
-                "GEOPATH" => self.geopath(nu(&a[1]) as u8, &a[2], None),
+                "GEOPATH" => self.geopath(nbyte(&a[1]), &a[2], None),
                 "GEOMARK" => self.geomark(nf(&a[1]), nf(&a[2]), nu(&a[3]), a[4].as_str().unwrap_or("")),
-                "GROUNDTRACK" => self.groundtrack(nu(&a[1]), ni(&a[2]), ni(&a[3]), ni(&a[4])),
+                "GROUNDTRACK" => {
+                    let (Ok(start), Ok(dur), Ok(step)) = (
+                        i64::try_from(nu(&a[2])),
+                        i64::try_from(nu(&a[3])),
+                        i64::try_from(nu(&a[4])),
+                    ) else {
+                        self.note_once("a satellite ground track has out-of-range timing; it is not drawn");
+                        continue;
+                    };
+                    self.groundtrack(nu(&a[1]), start, dur, step);
+                }
                 "PUSH" => stack.push((self.st.clone(), cp)),
                 "POP" => {
                     if let Some((st, p)) = stack.pop() {
@@ -1028,7 +1042,7 @@ impl Interp {
                 }
                 "IMAGE" => {
                     let p = npt(&a[1]);
-                    self.image(p, nf(&a[2]), nf(&a[3]), nu(&a[4]) as u8, a.get(5).unwrap_or(&Value::Null));
+                    self.image(p, nf(&a[2]), nf(&a[3]), nbyte(&a[4]), a.get(5).unwrap_or(&Value::Null));
                     cp = p;
                 }
                 "XOPM" => self.note_once(&format!("must-understand extension op {}", nu(&a[1]))),
@@ -1184,8 +1198,8 @@ impl Interp {
             let saved_s = self.st.stroke;
             self.st.alpha = (self.st.alpha * 70.0 / 255.0).round();
             self.st.stroke = 0;
-            let mut r = 1 + (flags & 1);
-            while (r as usize) < cells.len() {
+            let mut r = if flags & 1 == 0 { 1usize } else { 2 };
+            while r < cells.len() {
                 self.shape(rrect_segs(pos.0, pos.1 + r as f64 * rowh, w, rowh, 0.0), true, false, false, false);
                 r += 2;
             }
@@ -1209,7 +1223,7 @@ impl Interp {
             let Some(row) = row.as_array() else { continue };
             for (c, cellv) in colw.iter().zip(row.iter()) {
                 let cell = if cellv.as_array().and_then(|t| t.first()).and_then(|s| s.as_str()) == Some("F") {
-                    let id = cellv.as_array().and_then(|t| t.get(1)).map(nu).unwrap_or(0) as usize;
+                    let id = usize::try_from(cellv.as_array().and_then(|t| t.get(1)).map(nu).unwrap_or(0)).unwrap_or(usize::MAX);
                     self.fields.get(id).cloned().unwrap_or_default()
                 } else {
                     cellv.as_str().unwrap_or("").to_string()
@@ -1367,7 +1381,7 @@ impl Interp {
         let attrs = ds.get(2).and_then(|v| v.as_array()).cloned().unwrap_or_default();
         let series = ds.get(3).and_then(|v| v.as_array()).cloned().unwrap_or_default();
         let attr = |key: u64| attrs.iter().find(|p| nu(&p[0]) == key);
-        let yexp = 10f64.powi(attr(10).map(|p| ni(&p[1]) as i32).unwrap_or(0));
+        let yexp = 10f64.powi(attr(10).map(|p| i32::try_from(ni(&p[1])).unwrap_or_default()).unwrap_or(0));
         let mut vals = Vec::new();
         let mut parsed: Vec<(String, Vec<f64>)> = Vec::new();
         for s in &series {
@@ -1481,7 +1495,7 @@ impl Interp {
     fn groundtrack(&mut self, oid: u64, start: i64, dur: i64, step: i64) {
         let Some(orb) = self.orbits.get(&oid).cloned() else { return };
         // SGP4 is slow. A real pass is a few hundred points; cap the points one picture may ask for.
-        let want = (dur.max(0) as f64 * 60.0 / step.max(1) as f64) as u64 + 1;
+        let want = f64_u64(dur.max(0) as f64 * 60.0 / step.max(1) as f64).saturating_add(1);
         if want > self.track_points_left || want > 20_000 {
             self.note_once("a satellite ground track asks for more points than the viewer computes; it is not drawn");
             return;
@@ -1546,7 +1560,7 @@ impl Interp {
         let mv = Mv {
             x: p.0, y: p.1, w, h,
             la0: nf(&a[4]) / 1e5, lo0: nf(&a[5]) / 1e5, la1: nf(&a[6]) / 1e5, lo1: nf(&a[7]) / 1e5,
-            proj: nu(&a[8]) as u8,
+            proj: nbyte(&a[8]),
         };
         let basemap = nu(&a[9]);
         self.labels.clear();
@@ -1629,7 +1643,7 @@ impl Interp {
         self.st.width = 1.0;
         for op in ops {
             if op[0].as_str() == Some("GEOPATH") {
-                self.geopath(nu(&op[1]) as u8, &op[2], Some((247, 248)));
+                self.geopath(nbyte(&op[1]), &op[2], Some((247, 248)));
             }
         }
         self.st.fill = saved_f;
@@ -1738,7 +1752,7 @@ impl Interp {
         self.st.dash.clear();
         self.shape(rrect_segs(mv.x, mv.y, mv.w, mv.h, 0.0), true, false, false, false);
         let span = (mv.lo1 - mv.lo0).abs().max(1e-6);
-        let z = (360.0 * mv.w / (span * 128.0)).log2().round().clamp(0.0, 18.0) as i32;
+        let z = f64_i32((360.0 * mv.w / (span * 128.0)).log2().round().clamp(0.0, 18.0));
         let n = 2f64.powi(z);
         let tx = |lon: f64| (lon + 180.0) / 360.0 * n;
         let ty = |lat: f64| {
@@ -1751,10 +1765,10 @@ impl Interp {
         self.st.dash = vec![3.0, 3.0];
         self.st.tsize = 7.0;
         self.st.tcolor = 3;
-        let i0 = tx(mv.lo0.min(mv.lo1).clamp(-180.0, 180.0)).floor() as i32;
-        let i1 = tx(mv.lo0.max(mv.lo1).clamp(-180.0, 180.0)).floor() as i32;
-        let j0 = ty(mv.la0.max(mv.la1)).floor() as i32;
-        let j1 = ty(mv.la0.min(mv.la1)).floor() as i32;
+        let i0 = f64_i32(tx(mv.lo0.min(mv.lo1).clamp(-180.0, 180.0)).floor());
+        let i1 = f64_i32(tx(mv.lo0.max(mv.lo1).clamp(-180.0, 180.0)).floor());
+        let j0 = f64_i32(ty(mv.la0.max(mv.la1)).floor());
+        let j1 = f64_i32(ty(mv.la0.min(mv.la1)).floor());
         // placeholders for at most a 12 x 12 block of tiles; a plan never names more than 40
         let i1 = i1.min(i0.saturating_add(11));
         let (j0, j1) = (j0.min(j1), j0.max(j1).min(j0.min(j1).saturating_add(11)));
@@ -1833,16 +1847,15 @@ impl Interp {
         match name {
             "M3_LATHE" | "M3_EXTRUDE" => {
                 let id = nu(&a[1]);
-                let seg_or_depth = nf(&a[2]);
                 let flags = nu(&a[3]);
                 let paint = nu(&a[4]);
                 let prof = pts_of(&a[5]);
                 if name == "M3_LATHE" {
                     let p: Vec<(f64, f64)> = prof.iter().map(|p| (p.0, p.1)).collect();
-                    self.scene.lathe(id, &p, seg_or_depth as usize, flags, paint);
+                    self.scene.lathe(id, &p, usize::try_from(nu(&a[2])).unwrap_or(usize::MAX), flags, paint);
                 } else {
                     let p: Vec<(f64, f64)> = prof.iter().map(|p| (p.0, p.1)).collect();
-                    self.scene.extrude(id, &p, seg_or_depth, paint);
+                    self.scene.extrude(id, &p, nf(&a[2]), paint);
                 }
             }
             "M3_MESH" => self.note_once("M3_MESH is accepted; complex meshes draw when vertices parse"),
@@ -1915,8 +1928,8 @@ impl Interp {
             if face {
                 segs.push(Seg::Z);
                 let sh = if mode & 1 != 0 { extra } else { 1.0 };
-                let fc = ( (col.0 as f64 * sh) as u8, (col.1 as f64 * sh) as u8, (col.2 as f64 * sh) as u8, (col.3 as f64 * alpha) as u8 );
-                let ec = ( (col.0 as f64 * sh * 0.55) as u8, (col.1 as f64 * sh * 0.55) as u8, (col.2 as f64 * sh * 0.55) as u8, (255.0 * alpha) as u8 );
+                let fc = (f64_u8(f64::from(col.0) * sh), f64_u8(f64::from(col.1) * sh), f64_u8(f64::from(col.2) * sh), f64_u8(f64::from(col.3) * alpha));
+                let ec = (f64_u8(f64::from(col.0) * sh * 0.55), f64_u8(f64::from(col.1) * sh * 0.55), f64_u8(f64::from(col.2) * sh * 0.55), f64_u8(255.0 * alpha));
                 let saved = self.st.clone();
                 self.st.m = IDENT;
                 self.st.capjoin = 5;
@@ -1942,7 +1955,7 @@ impl Interp {
                 self.st.m = IDENT;
                 self.st.capjoin = 5;
                 self.st.dash.clear();
-                self.slots.insert(240, Slot::C(col.0, col.1, col.2, (col.3 as f64 * alpha) as u8));
+                self.slots.insert(240, Slot::C(col.0, col.1, col.2, f64_u8(f64::from(col.3) * alpha)));
                 self.st.fill = 0;
                 self.st.stroke = 241;
                 self.st.width = (extra).max(1.0);
@@ -2303,7 +2316,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
                         "TIMELINE" => timeline = json!({"duration_ms": nu(&op[1]) * 10, "fps": nu(&op[2]), "loop": nu(&op[3]) != 0}),
                         "TRACK" => {
                             let keys = op[4].as_array().map(|k| k.iter().map(|p| (nf(&p[0]), nf(&p[1]))).collect()).unwrap_or_default();
-                            it.tracks.entry(nu(&op[1])).or_default().insert(nu(&op[2]), (nu(&op[3]) as u8, keys));
+                            it.tracks.entry(nu(&op[1])).or_default().insert(nu(&op[2]), (nbyte(&op[3]), keys));
                         }
                         _ => {}
                     }
@@ -2344,12 +2357,12 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             }
         }
     }
-    let mut cur_page = 0u32;
+    let mut cur_page = 0u64;
     let mut reference_notices = Vec::new();
     for c in &chunks {
         let t = c["type"].as_str().unwrap_or("");
         if t == "G" {
-            cur_page = nu(&c["page"]) as u32;
+            cur_page = nu(&c["page"]);
             continue;
         }
         if t == "p" {
@@ -2378,7 +2391,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             it.note_once(&format!("chunk 'X' ext {}", nu(&c["ext_id"])));
             continue;
         }
-        if t == "D" && cur_page != page {
+        if t == "D" && cur_page != u64::from(page) {
             continue;
         }
         if t == "D" {
@@ -2473,8 +2486,8 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         it.banner(&notices);
         it.mark = None;
     }
-    let w = it.w.round().max(1.0) as i32;
-    let h = it.h.round().max(1.0) as i32;
+    let w = f64_i32(it.w.round().max(1.0));
+    let h = f64_i32(it.h.round().max(1.0));
     let svg = to_svg(w, h, &it.cmds, &it.patterns, &it.rasters, &it.tags);
     // Preserve every reference entry in order, without painting labels into the artwork.
     notices.extend(reference_notices);
@@ -2525,5 +2538,20 @@ impl Interp {
             self.shape(rrect_segs(0.0, 0.0, w, h, 0.0), true, false, false, false);
             self.st.fill = saved;
         }
+    }
+}
+
+#[cfg(test)]
+mod numeric_render_tests {
+    use super::*;
+
+    #[test]
+    fn numeric_view_operands_keep_wire_integer_domains() {
+        assert_eq!(nu(&json!(u64::MAX)), u64::MAX);
+        assert_eq!(ni(&json!(i64::MIN)), i64::MIN);
+        assert_eq!(nu(&json!(-1)), 0);
+        assert_eq!(ni(&json!(u64::MAX)), 0);
+        assert_eq!(nbyte(&json!(u8::MAX)), u8::MAX);
+        assert_eq!(nbyte(&json!(u16::from(u8::MAX) + 1)), 0);
     }
 }

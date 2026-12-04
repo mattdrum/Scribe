@@ -30,8 +30,8 @@ fn load() -> Model {
     let mut fn_ = [0.0; SIZE];
     let mut fm = [0.0; SIZE];
     for &(n, m, g, h, dg, dh) in wmm_cof::COEFFS {
-        let (n, m) = (n as usize, m as usize);
-        if m > MAXORD || m > n {
+        let (Ok(n), Ok(m)) = (usize::try_from(n), usize::try_from(m)) else { continue };
+        if n > MAXORD || m > n {
             continue;
         }
         c[m][n] = g;
@@ -45,10 +45,10 @@ fn load() -> Model {
     for n in 1..=MAXORD {
         snorm[n] = snorm[n - 1] * (2 * n - 1) as f64 / n as f64;
         let mut m = 0usize;
-        let mut d2 = (n - m + 1) as i32;
+        let mut d2 = n - m + 1;
         let mut j = 2.0;
         while d2 > 0 {
-            let (ni, mi) = (n as i32, m as i32);
+            let (ni, mi) = (i32::try_from(n).expect("WMM degree is at most 12"), i32::try_from(m).expect("WMM order is at most 12"));
             k[m][n] = ((ni - 1) * (ni - 1) - mi * mi) as f64 / ((2 * ni - 1) * (2 * ni - 3)) as f64;
             if m > 0 {
                 let flnmj = ((n - m + 1) as f64 * j) / (n + m) as f64;
@@ -124,7 +124,7 @@ pub fn components(lat_deg: f64, lon_deg: f64, alt_km: f64, year: f64) -> (f64, f
     for n in 1..=MAXORD {
         ar *= aor;
         let mut m = 0usize;
-        let mut d4 = (n + m + 1) as i32;
+        let mut d4 = n + m + 1;
         while d4 > 0 {
             if n == m {
                 p[n + m * SIZE] = st * p[n - 1 + (m - 1) * SIZE];
@@ -192,7 +192,7 @@ pub fn annual_change(lat: f64, lon: f64, year: f64) -> f64 {
 }
 
 pub fn utm_convergence(lat: f64, lon: f64) -> f64 {
-    let zone = ((lon + 180.0) / 6.0).floor() as i32 + 1;
+    let zone = crate::casts::f64_i32(((lon + 180.0) / 6.0).floor()).saturating_add(1);
     let lon0 = (zone - 1) as f64 * 6.0 - 180.0 + 3.0;
     ((lon - lon0).to_radians().tan() * lat.to_radians().sin()).atan().to_degrees()
 }
@@ -203,7 +203,7 @@ pub fn fmt_decl(d: f64) -> String {
 
 /// Decimal year for a civil date.
 pub fn decimal_year(year: i32, month: u32, day: u32) -> f64 {
-    let yday = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334][(month.max(1) - 1) as usize] + day.max(1) - 1;
+    let yday = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334][usize::try_from(month.clamp(1, 12) - 1).expect("civil month index")] + day.max(1) - 1;
     let leap = month > 2 && (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0));
     let doy = yday + if leap { 1 } else { 0 };
     let len = if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) { 366.0 } else { 365.0 };

@@ -19,7 +19,7 @@ pub struct GPart {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
-struct St(i64, i64, u8, bool);
+struct St(i64, i64, usize, bool);
 
 /// Largest routing area (grid cells) and per-search work the router accepts. A mutated or
 /// hostile stream can place parts millions of units apart; routing that would hang the
@@ -31,10 +31,13 @@ const MAX_POPS: u64 = 4_000_000;
 
 fn routable(parts: &[GPart]) -> bool {
     let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+    // A renderer-only bound: leave headroom for exact grid steps and
+    // offsets in both the float and integer representations.
+    const MAX_ABS_GRID: f64 = 4_503_599_627_370_496.0; // 2^52
     for p in parts {
         let (a0, b0, a1, b1) = p.bbox;
         for (x, y) in [(a0, b0), (a1, b1)] {
-            if !x.is_finite() || !y.is_finite() {
+            if !x.is_finite() || !y.is_finite() || x.abs() > MAX_ABS_GRID || y.abs() > MAX_ABS_GRID {
                 return false;
             }
             x0 = x0.min(x);
@@ -44,6 +47,7 @@ fn routable(parts: &[GPart]) -> bool {
         }
         for pin in &p.pins {
             let (x, y) = (pin.at.0 as f64, pin.at.1 as f64);
+            if x.abs() > MAX_ABS_GRID || y.abs() > MAX_ABS_GRID { return false; }
             x0 = x0.min(x);
             x1 = x1.max(x);
             y0 = y0.min(y);
@@ -141,7 +145,7 @@ fn route_tree(parts: &[GPart], g: &mut Grid, budget: &mut u64, net: usize, pins:
             vec![a, (nxt.0, a.1), nxt]
         });
         let path = simplify(&path);
-        g.occupy(net as i64, &path);
+        g.occupy(net, &path);
         wires.push(path.clone());
         tree_pins.insert(nxt);
         for w in path.windows(2) {
@@ -168,8 +172,8 @@ struct Grid {
     near: HashSet<(i64, i64)>,
     pin_owner: HashSet<(i64, i64)>,
     bounds: (i64, i64, i64, i64),
-    node: HashMap<(i64, i64), HashMap<i64, u8>>,
-    edge: HashMap<((i64, i64), (i64, i64)), i64>,
+    node: HashMap<(i64, i64), HashMap<usize, u8>>,
+    edge: HashMap<((i64, i64), (i64, i64)), usize>,
 }
 
 impl Grid {
@@ -185,10 +189,10 @@ impl Grid {
             let (gy0, gy1) = if b0 <= b1 { (b0, b1) } else { (b1, b0) };
             xs.extend([gx0, gx1]);
             ys.extend([gy0, gy1]);
-            let x_from = (gx0 as i64) - 1;
-            let x_to = (gx1 as i64) + 1;
-            let y_from = (gy0 as i64) - 1;
-            let y_to = (gy1 as i64) + 1;
+            let x_from = crate::casts::f64_i64(gx0) - 1;
+            let x_to = crate::casts::f64_i64(gx1) + 1;
+            let y_from = crate::casts::f64_i64(gy0) - 1;
+            let y_to = crate::casts::f64_i64(gy1) + 1;
             for x in x_from..=x_to {
                 for y in y_from..=y_to {
                     if gx0 < x as f64 && (x as f64) < gx1 && gy0 < y as f64 && (y as f64) < gy1 {
@@ -206,15 +210,15 @@ impl Grid {
             block.remove(pt);
         }
         let bounds = (
-            xs.iter().cloned().fold(0.0, f64::min) as i64 - 4,
-            ys.iter().cloned().fold(0.0, f64::min) as i64 - 4,
-            xs.iter().cloned().fold(0.0, f64::max) as i64 + 4,
-            ys.iter().cloned().fold(0.0, f64::max) as i64 + 4,
+            crate::casts::f64_i64(xs.iter().cloned().fold(0.0, f64::min)) - 4,
+            crate::casts::f64_i64(ys.iter().cloned().fold(0.0, f64::min)) - 4,
+            crate::casts::f64_i64(xs.iter().cloned().fold(0.0, f64::max)) + 4,
+            crate::casts::f64_i64(ys.iter().cloned().fold(0.0, f64::max)) + 4,
         );
         Self { block, near, pin_owner, bounds, node: HashMap::new(), edge: HashMap::new() }
     }
 
-    fn occupy(&mut self, net: i64, pts: &[(i64, i64)]) {
+    fn occupy(&mut self, net: usize, pts: &[(i64, i64)]) {
         let pts = simplify(pts);
         if pts.len() < 2 {
             return;
@@ -280,7 +284,7 @@ struct Item {
     f: i64,
     c: i64,
     pt: (i64, i64),
-    di: u8,
+    di: usize,
     fresh: bool,
     seq: u64,
 }
@@ -298,7 +302,6 @@ impl Ord for Item {
 
 fn astar(g: &Grid, budget: &mut u64, net: usize, sources: &HashMap<(i64, i64), Option<usize>>, target: (i64, i64), tdir: usize) -> Option<Vec<(i64, i64)>> {
     let (x0, y0, x1, y1) = g.bounds;
-    let net = net as i64;
     let mut pq = BinaryHeap::new();
     let mut best: HashMap<St, i64> = HashMap::new();
     let mut prev: HashMap<St, Option<St>> = HashMap::new();
@@ -311,11 +314,11 @@ fn astar(g: &Grid, budget: &mut u64, net: usize, sources: &HashMap<(i64, i64), O
             None => vec![0, 1, 2, 3],
         };
         for di in dirs {
-            let st = St(pt.0, pt.1, di as u8, true);
+            let st = St(pt.0, pt.1, di, true);
             best.insert(st, 0);
             prev.insert(st, None);
             let h = (pt.0 - target.0).abs() + (pt.1 - target.1).abs();
-            pq.push(Item { f: h * 10, c: 0, pt: *pt, di: di as u8, fresh: true, seq });
+            pq.push(Item { f: h * 10, c: 0, pt: *pt, di: di, fresh: true, seq });
             seq += 1;
         }
     }
@@ -344,18 +347,18 @@ fn astar(g: &Grid, budget: &mut u64, net: usize, sources: &HashMap<(i64, i64), O
             let mut bend = 0i64;
             if fresh {
                 if g.pin_owner.contains(&pt) {
-                    if ndi == (di as usize + 2) % 4 {
+                    if ndi == (di + 2) % 4 {
                         continue;
                     }
-                    bend = if ndi == di as usize { 0 } else { 30 };
-                } else if ndi != di as usize {
+                    bend = if ndi == di { 0 } else { 30 };
+                } else if ndi != di {
                     continue;
                 }
             } else {
-                if ndi == (di as usize + 2) % 4 {
+                if ndi == (di + 2) % 4 {
                     continue;
                 }
-                if other && ndi != di as usize {
+                if other && ndi != di {
                     continue;
                 }
             }
@@ -398,7 +401,7 @@ fn astar(g: &Grid, budget: &mut u64, net: usize, sources: &HashMap<(i64, i64), O
                     cost += 20;
                 }
             }
-            if !fresh && ndi != di as usize {
+            if !fresh && ndi != di {
                 cost += 30;
             }
             cost += bend;
@@ -414,12 +417,12 @@ fn astar(g: &Grid, budget: &mut u64, net: usize, sources: &HashMap<(i64, i64), O
                 }
             }
             let nc = c + cost;
-            let ns = St(nxt.0, nxt.1, ndi as u8, false);
+            let ns = St(nxt.0, nxt.1, ndi, false);
             if nc < best.get(&ns).copied().unwrap_or(i64::MAX) {
                 best.insert(ns, nc);
                 prev.insert(ns, Some(st));
                 let h = (nxt.0 - target.0).abs() + (nxt.1 - target.1).abs();
-                pq.push(Item { f: nc + h * 10, c: nc, pt: nxt, di: ndi as u8, fresh: false, seq });
+                pq.push(Item { f: nc + h * 10, c: nc, pt: nxt, di: ndi, fresh: false, seq });
                 seq += 1;
             }
         }

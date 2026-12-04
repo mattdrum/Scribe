@@ -77,12 +77,12 @@ pub(crate) fn short_tags(fields: &[Field]) -> Result<Option<Vec<u8>>, ReadError>
         return Ok(None);
     }
     let mut w = W::new();
-    w.u8(BASE + fields.len() as u8);
+    w.u8(BASE + u8::try_from(fields.len()).map_err(|_| ReadError("short slot count out of range".into()))?);
     for f in fields {
         let Some(wc) = class(f.slot_id) else {
             return Ok(None);
         };
-        w.u8(f.slot_id as u8);
+        w.u8(u8::try_from(f.slot_id).map_err(|_| ReadError("short slot ID out of range".into()))?);
         let other = enum_other(f.slot_id);
         match (wc, &f.value) {
             (0, Value::Unsigned(n)) if other.map(|(_, v)| v) != Some(*n) => w.u(*n),

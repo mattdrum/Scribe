@@ -1,5 +1,6 @@
 //! Bundled Natural Earth basemap (NEB1). Public domain. The stream does not carry it.
 
+use crate::casts::{f64_i32};
 use crate::geom::Pt;
 use crate::view::Interp;
 #[cfg(feature = "bundled-basemap")]
@@ -127,7 +128,7 @@ fn parse(b: &[u8]) -> Result<Vec<Scale>, String> {
         let mut layers = Vec::with_capacity(crate::read::cap(nlay));
         for _ in 0..nlay {
             let kind = c.u8()?;
-            let count = c.u32()? as usize;
+            let count = usize::try_from(c.u32()?).map_err(|_| "layer count overflows usize")?;
             if count > MAX_FEATS || feats + count > MAX_FEATS {
                 return Err("basemap has too many features".into());
             }
@@ -198,10 +199,10 @@ fn paint(it: &mut Interp, scales: &[Scale]) {
     } else {
         (mv.la0.min(mv.la1), mv.la0.max(mv.la1), mv.lo0.min(mv.lo1), mv.lo0.max(mv.lo1))
     };
-    let la0 = ((south - 0.5) * 1e5) as i32;
-    let la1 = ((north + 0.5) * 1e5) as i32;
-    let lo0 = ((west - 0.5) * 1e5) as i32;
-    let lo1 = ((east + 0.5) * 1e5) as i32;
+    let la0 = f64_i32((south - 0.5) * 1e5);
+    let la1 = f64_i32((north + 0.5) * 1e5);
+    let lo0 = f64_i32((west - 0.5) * 1e5);
+    let lo1 = f64_i32((east + 0.5) * 1e5);
     for layer in &scale.layers {
         if it.local_maps && !it.reference_work(layer.lines.len() + layer.places.len()) { return; }
         if layer.kind == 7 {

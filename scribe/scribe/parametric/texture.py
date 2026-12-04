@@ -47,5 +47,5 @@ def paint(renderer, slot, alpha):
         out.seek(0)
         if len(cache)>=16:
             del cache[next(iter(cache))]
-        cache[key] = ("surf",cairo.ImageSurface.create_from_png(out),side,side)
+        cache[key] = ("surf",cairo.ImageSurface.create_from_png(out),side,side,"texture")
     return cache[key]

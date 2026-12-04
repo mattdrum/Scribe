@@ -373,3 +373,25 @@ loadCore().then(loadCatalog).then(async () => {
 }).catch((e) => {
   $("empty").textContent = "The viewer core did not load: " + e.message;
 });
+
+const contrastControl = $("access-contrast");
+const descriptionsControl = $("access-descriptions");
+const osContrast = window.matchMedia("(prefers-contrast: more)");
+function updateAccessibility() {
+  const viewport = $("viewport");
+  const contrast = contrastControl.value;
+  viewport.classList.toggle("high-contrast", contrast === "on" || (contrast === "auto" && osContrast.matches));
+  const description = viewport.querySelector("svg > desc")?.textContent || "";
+  const panel = $("drawing-description");
+  panel.textContent = description;
+  panel.hidden = !description || !descriptionsControl.checked;
+}
+if (contrastControl && descriptionsControl) {
+  contrastControl.value = localStorage.getItem("scribe-high-contrast") || "auto";
+  descriptionsControl.checked = localStorage.getItem("scribe-show-descriptions") === "true";
+  contrastControl.addEventListener("change", () => {localStorage.setItem("scribe-high-contrast", contrastControl.value); updateAccessibility();});
+  descriptionsControl.addEventListener("change", () => {localStorage.setItem("scribe-show-descriptions", descriptionsControl.checked); updateAccessibility();});
+  osContrast.addEventListener("change", updateAccessibility);
+  new MutationObserver(updateAccessibility).observe($("viewport"), {childList: true});
+  updateAccessibility();
+}

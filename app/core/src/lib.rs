@@ -3,6 +3,7 @@
 pub mod contour;
 pub mod dimdraw;
 pub mod dims;
+mod access;
 mod diagram;
 mod mathop;
 mod stickers;

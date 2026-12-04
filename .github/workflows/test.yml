@@ -29,6 +29,8 @@ jobs:
         run: python tools/emit_appendices.py --check
       - name: test vectors match the encoder
         run: python spec/vectors/build_vectors.py --check
+      - name: ADR 0017 streams match the reference encoder
+        run: python tools/build_parametric_vectors.py --check
       - name: pytest
         run: python -m pytest -q scribe/tests scribe/scribe/transport/tests
       - name: Install the reference CLI and render outside the checkout

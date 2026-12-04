@@ -774,6 +774,7 @@ fn enc_codec(w: &mut W, name: &str, args: &[Value]) -> Result<(), String> {
         "TEXTURE" => crate::parametric::encode(name, w, args)?,
         "MATH" => crate::parametric::encode(name, w, args)?,
         "DIAGRAM" => crate::parametric::encode(name, w, args)?,
+        "ALT" => crate::parametric::encode(name, w, args)?,
         "SCHEM" => {
             let b = hex_bytes(&args[0])?;
             w.raw(&b);

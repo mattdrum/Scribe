@@ -79,7 +79,12 @@
 <main>
   <div id="stage" tabindex="0">
     <div id="underlay"></div>
+    <details id="display-access"><summary>Accessibility</summary>
+      <label>High contrast <select id="access-contrast"><option value="auto">Use system setting</option><option value="on">On</option><option value="off">Off</option></select></label>
+      <label><input type="checkbox" id="access-descriptions"> Show drawing description</label>
+    </details>
     <div id="viewport"></div>
+    <div id="drawing-description" hidden></div>
     <svg id="overlay" xmlns="http://www.w3.org/2000/svg"></svg>
     <p id="empty">Drop a .sbrd file, paste base64, or open one of the samples.</p>
   </div>

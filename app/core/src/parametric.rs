@@ -37,7 +37,7 @@ pub(crate) fn uses_v2(ops: &Value) -> bool {
         let Some(name) = op.get(0).and_then(Value::as_str) else {
             return false;
         };
-        matches!(name, "MATH" | "DIAGRAM")
+        matches!(name, "MATH" | "DIAGRAM" | "ALT")
             || schema(name, 0).is_some()
             || matches!(name, "PATTERN" | "SYMDEF" | "REPEAT")
                 && op.as_array().and_then(|a| a.last()).is_some_and(uses_v2)
@@ -160,6 +160,21 @@ fn write(w: &mut W, schema: &Value, v: &Value) -> Result<(), String> {
 }
 
 pub(crate) fn decode(name: &str, r: &mut R) -> Result<Vec<Value>, ReadError> {
+    if name == "ALT" {
+        let role = r.u8()?;
+        let order = if role & 128 != 0 {
+            json!(r.u8()?)
+        } else {
+            Value::Null
+        };
+        let n = r.u()?;
+        if n > 1024 || n > (r.end - r.p) as u64 {
+            return Err(ReadError("ALT text length".into()));
+        }
+        let text =
+            std::str::from_utf8(r.raw(n as usize)?).map_err(|_| ReadError("ALT UTF-8".into()))?;
+        return Ok(vec![json!(role & 127), order, json!(text)]);
+    }
     if name == "DIAGRAM" {
         let point = field(r, b'p')?;
         if r.end - r.p > 512 * 1024 {
@@ -216,6 +231,23 @@ pub(crate) fn decode(name: &str, r: &mut R) -> Result<Vec<Value>, ReadError> {
 }
 
 pub(crate) fn encode(name: &str, w: &mut W, args: &[Value]) -> Result<(), String> {
+    if name == "ALT" {
+        if args.len() != 3 {
+            return Err("ALT arity".into());
+        }
+        let role = args[0].as_u64().filter(|v| *v < 128).ok_or("ALT role")? as u8;
+        let text = args[2]
+            .as_str()
+            .filter(|s| s.len() <= 1024)
+            .ok_or("ALT text")?;
+        w.u8(role | if args[1].is_null() { 0 } else { 128 });
+        if !args[1].is_null() {
+            write_field(w, b'b', &args[1])?;
+        }
+        w.u(text.len() as u64);
+        w.raw(text.as_bytes());
+        return Ok(());
+    }
     if name == "DIAGRAM" {
         if args.len() != 2 {
             return Err("diagram arity".into());

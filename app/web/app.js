@@ -376,11 +376,55 @@ loadCore().then(loadCatalog).then(async () => {
 
 const contrastControl = $("access-contrast");
 const descriptionsControl = $("access-descriptions");
+const paletteControl = $("access-colors");
+const chartColors = ["#1f77b4", "#d62728", "#2ca02c", "#ff7f0e", "#9467bd", "#8c564b"];
+const safeColors = ["#0072b2", "#d55e00", "#009e73", "#e69f00", "#cc79a7", "#56b4e9", "#f0e442", "#000000"];
+const safeDashes = ["none", "8 3", "2 3", "8 3 2 3", "4 2 1 2", "1 2"];
+
+function accessibleMarks(svg, enabled) {
+  if (!svg) return;
+  const ns = "http://www.w3.org/2000/svg";
+  let defs = svg.querySelector("defs[data-access-palette]");
+  if (enabled && !defs) {
+    defs = document.createElementNS(ns, "defs");
+    defs.dataset.accessPalette = "1";
+    chartColors.forEach((_, i) => {
+      const pattern = document.createElementNS(ns, "pattern");
+      pattern.id = "scribe-a11y-pattern-" + i;
+      pattern.setAttribute("patternUnits", "userSpaceOnUse");
+      pattern.setAttribute("width", "8");
+      pattern.setAttribute("height", "8");
+      pattern.setAttribute("patternTransform", "rotate(" + (i * 30) + ")");
+      const bg = document.createElementNS(ns, "rect");
+      bg.setAttribute("width", "8");
+      bg.setAttribute("height", "8");
+      bg.setAttribute("fill", safeColors[i]);
+      const stripe = document.createElementNS(ns, "path");
+      stripe.setAttribute("d", "M0 0V8");
+      stripe.setAttribute("stroke", "black");
+      stripe.setAttribute("stroke-width", "1");
+      pattern.append(bg, stripe);
+      defs.append(pattern);
+    });
+    svg.prepend(defs);
+  }
+  for (const mark of svg.querySelectorAll("path[stroke],path[fill]")) {
+    const line = chartColors.indexOf((mark.getAttribute("stroke") || "").toLowerCase());
+    const area = chartColors.indexOf((mark.getAttribute("fill") || "").toLowerCase());
+    if (line >= 0) {
+      mark.style.stroke = enabled ? safeColors[line] : "";
+      mark.style.strokeDasharray = enabled ? safeDashes[line] : "";
+    }
+    if (area >= 0) mark.style.fill = enabled ? "url(#scribe-a11y-pattern-" + area + ")" : "";
+  }
+  if (!enabled && defs) defs.remove();
+}
 const osContrast = window.matchMedia("(prefers-contrast: more)");
 function updateAccessibility() {
   const viewport = $("viewport");
   const contrast = contrastControl.value;
   viewport.classList.toggle("high-contrast", contrast === "on" || (contrast === "auto" && osContrast.matches));
+  accessibleMarks(viewport.querySelector("svg"), paletteControl.checked);
   const description = viewport.querySelector("svg > desc")?.textContent || "";
   const panel = $("drawing-description");
   panel.textContent = description;
@@ -388,6 +432,8 @@ function updateAccessibility() {
 }
 if (contrastControl && descriptionsControl) {
   contrastControl.value = localStorage.getItem("scribe-high-contrast") || "auto";
+  paletteControl.checked = localStorage.getItem("scribe-safe-palette") === "true";
+  paletteControl.addEventListener("change", () => {localStorage.setItem("scribe-safe-palette", paletteControl.checked); updateAccessibility();});
   descriptionsControl.checked = localStorage.getItem("scribe-show-descriptions") === "true";
   contrastControl.addEventListener("change", () => {localStorage.setItem("scribe-high-contrast", contrastControl.value); updateAccessibility();});
   descriptionsControl.addEventListener("change", () => {localStorage.setItem("scribe-show-descriptions", descriptionsControl.checked); updateAccessibility();});

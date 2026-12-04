@@ -460,6 +460,7 @@ pub(crate) fn known_code(code: u8) -> Option<(&'static str, &'static [&'static s
         0x6C => ("PRIM", &["!"]),
         0x1E => ("TFX", &["!"]),
         0x26 => ("TEXTURE", &["!"]),
+        0x6D => ("MATH", &["!"]),
         0x65 => ("CHART", &["P", "u", "u", "u", "b"]),
         0x66 => ("MAPVIEW", &["P", "u", "u", "s", "s", "s", "s", "b", "b"]),
         0x67 => ("GEOPATH", &["b", "GL"]),
@@ -837,6 +838,7 @@ fn dec_codec(name: &str, r: &mut R) -> Result<Vec<Value>, ReadError> {
         "PRIM" => crate::parametric::decode(name, r)?,
         "TFX" => crate::parametric::decode(name, r)?,
         "TEXTURE" => crate::parametric::decode(name, r)?,
+        "MATH" => crate::parametric::decode(name, r)?,
         "SCHEM" => {
             let rest = r.raw(r.end - r.p)?.to_vec();
             vec![hexv(&rest)]

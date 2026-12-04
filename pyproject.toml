@@ -29,6 +29,7 @@ include = [
   "/spec/parametric/reference/OFL-Noto.txt",
   "/spec/parametric/reference/emoji-table-v1.json",
   "/spec/parametric/reference/stickers-v1.json",
+  "/spec/parametric/reference/math-glyphs-v1.json",
   "/spec/forms", "/spec/weather", "/spec/phrases", "/spec/starter", "/spec/library/slot-registry-v1.json", "/spec/regions",
 ]
 
@@ -57,3 +58,4 @@ exclude = ["**/tests/**", "**/transport/results/**"]
 "spec/parametric/reference/OFL-Noto.txt" = "scribe/_data/spec/parametric/reference/OFL-Noto.txt"
 "spec/parametric/reference/emoji-table-v1.json" = "scribe/_data/spec/parametric/reference/emoji-table-v1.json"
 "spec/parametric/reference/stickers-v1.json" = "scribe/_data/spec/parametric/reference/stickers-v1.json"
+"spec/parametric/reference/math-glyphs-v1.json" = "scribe/_data/spec/parametric/reference/math-glyphs-v1.json"

@@ -89,7 +89,7 @@ fn xy(v: &Value) -> Result<(i64, i64), String> {
     Ok((i_of(&a[0])?, i_of(&a[1])?))
 }
 
-fn hex_bytes(v: &Value) -> Result<Vec<u8>, String> {
+pub(crate) fn hex_bytes(v: &Value) -> Result<Vec<u8>, String> {
     let s = v.get("$hex").and_then(|h| h.as_str()).ok_or("expected $hex")?;
     parse_hex(s)
 }
@@ -772,6 +772,7 @@ fn enc_codec(w: &mut W, name: &str, args: &[Value]) -> Result<(), String> {
         "PRIM" => crate::parametric::encode(name, w, args)?,
         "TFX" => crate::parametric::encode(name, w, args)?,
         "TEXTURE" => crate::parametric::encode(name, w, args)?,
+        "MATH" => crate::parametric::encode(name, w, args)?,
         "SCHEM" => {
             let b = hex_bytes(&args[0])?;
             w.raw(&b);

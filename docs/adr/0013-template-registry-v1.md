@@ -1,6 +1,6 @@
 # 0013. Template, style and theme registry v1
 
-**Status:** Proposed (draft by Sparky for Matthew's review; Codex implements after acceptance)
+**Status:** Accepted (Matthew, 2026-12-03)
 **Spec:** §31 (starter-pack reference, ext 67), §32.6 (forms, ext 68), §30 (lexicon), §3.1.1 (capability bits), new §31.10–§31.16
 **Supersedes in part:** ADR 0005 (template-by-reference). Its rules stay in force: ids are never reused, the pack is versioned and append-only, and the receiver expands the reference from its own copy.
 **Related:** ADR 0004 (immutable signed dictionaries), ADR 0008 (publishing vs distribution), ADR 0009 (decoder limits), ADR 0010 (alpha compatibility freeze: historical alpha bytes still decode; shipped encoder output is rebuilt under this ADR)

@@ -1,16 +1,76 @@
-import { LIB2, declareSymbolLibrary, objectOps } from "./model.js";
+import { airtime, LIB2, declareSymbolLibrary, objectOps } from "./model.js";
+
+const families = {classic:"Classic QSL", minimal:"Minimal QSL", contest:"Contest", pota:"Parks on the Air",
+  sota:"Summits on the Air", dx:"DX", sat:"Satellite", holiday:"Holiday", swl:"Shortwave listener",
+  ft8:"FT8", eyeball:"In-person contact"};
+const demo = {call:"DEMO1", their_call:"DEMO2", name:"Alex", their_name:"Sam", grid:"FN31", their_grid:"EM85",
+  date:"2026-06-13", utc:"1430", band:"20 m", mode:"SSB", rst_s:"59", rst_r:"57", qth:"Sample Ridge",
+  park_ref:"EX-0001", summit_ref:"EX/AA-001", event:"Field meetup", venue:"Example Hall", satellite:"DemoSat",
+  greeting:"Thanks for the contact", contest:"Summer Sprint", freq:"14.230", power_w:"5", year:"2026",
+  rig_text:"Field radio", ant_text:"Dipole", heard:"DEMO2", pass_utc:"1430", score:"120", message:"Hello from the field",
+  qsos:[["DEMO2","1430","20 m","SSB","59","57"],["DEMO3","1505","40 m","CW","579","599"]]};
+const contactFields = ["Callsign", "UTC", "Band", "Mode", "Sent", "Received"];
 
 // These layouts already ship in starter pack 1. A card carries its reference,
 // field values, and any ordinary drawing chunks the operator adds above it.
 export function qsoCards(api, { display, unlock, blank }) {
   const palette = JSON.parse(api.starter_palette());
-  const layouts = palette.templates.filter(t => ["minimal-l", "minimal-p", "classic-l-nomap"].includes(t.key));
+  const layouts = palette.templates;
   const picker = document.getElementById("qso-layout");
   const form = document.getElementById("qso-form");
   const fields = new Map();
   let layout, spec, additions, libraryHeader, pending, message, unlockButton, placeButton, removeButton;
 
-  for (const t of layouts) picker.add(new Option(t.label, t.id));
+  const search = document.getElementById("template-search");
+  let cost;
+  function options() {
+    const current = spec?.template;
+    picker.replaceChildren(new Option("Choose a design…", ""));
+    const groups = new Map();
+    for (const t of layouts) {
+      const name = families[t.key.split("-")[0]] || "Other";
+      if (t.id !== current && !(t.label+" "+t.key+" "+name+" "+t.orientation).toLowerCase().includes(search.value.trim().toLowerCase())) continue;
+      if (!groups.has(name)) {
+        const group = document.createElement("optgroup");
+        group.label = name;
+        groups.set(name, group);
+        picker.append(group);
+      }
+      groups.get(name).append(new Option(t.label,t.id));
+    }
+    picker.value = current ?? "";
+  }
+  search.oninput = options;
+  options();
+  function costs(compact) {
+    const expanded = make(true);
+    const describe = b => b.length+" bytes · "+airtime(b.length).seconds.toFixed(2)+" s";
+    cost.textContent = "By reference "+describe(compact)+" / Expanded "+describe(expanded);
+  }
+  function contacts() {
+    const host = document.createElement("div");
+    form.append(host);
+    function render() {
+      host.replaceChildren();
+      (spec.slots.qsos || []).forEach((values,i) => {
+        const row = document.createElement("fieldset");
+        const legend = document.createElement("legend");
+        legend.textContent = "Contact "+(i+1); row.append(legend);
+        contactFields.forEach((title,j) => {
+          const label = document.createElement("label"), input = document.createElement("input");
+          label.textContent = title; input.value = values[j]; input.placeholder = demo.qsos[0][j];
+          input.oninput = () => { values[j] = input.value.trim(); update(); };
+          label.append(input); row.append(label);
+        });
+        const remove = document.createElement("button");
+        remove.textContent = "Remove contact";
+        remove.onclick = () => { spec.slots.qsos.splice(i,1); if (!spec.slots.qsos.length) delete spec.slots.qsos; render(); update(); };
+        row.append(remove); host.append(row);
+      });
+    }
+    render();
+    button("Add contact", () => { (spec.slots.qsos ||= []).push(["","","","","",""]); render(); update(); host.lastChild.querySelector("input").focus(); });
+  }
   function field(title, input) {
     const label = document.createElement("label");
     input.setAttribute("aria-label", title);
@@ -58,7 +118,9 @@ export function qsoCards(api, { display, unlock, blank }) {
         if (input.value.trim()) spec.slots[name] = input.value.trim();
         else delete spec.slots[name];
       }
-      display(make(false));
+      const compact = make(false);
+      costs(compact);
+      display(compact);
       message.textContent = "";
       valid(true);
       return true;
@@ -72,14 +134,24 @@ export function qsoCards(api, { display, unlock, blank }) {
   function choose(design, restored, doc) {
     close();
     layout = design;
-    picker.value = layout.id;
+
     document.body.classList.add("qso-mode");
     spec = restored || { template: layout.id, slots: {}, overrides: {} };
+    options();
     additions = doc?.chunks.slice(2) || [];
     libraryHeader = doc && {libset: doc.libset, libs: doc.libs, caps: doc.caps};
     const help = document.createElement("p");
     help.textContent = "The base artwork is locked. Fill in the contact and choose a theme. Tap Place symbol, then tap the card. Open the template in the editor to change the base artwork.";
     form.append(help);
+    const sampleSlots = Object.fromEntries(layout.slots.filter(k => k in demo).map(k => [k,demo[k]]));
+    const example = document.createElement("details");
+    example.open = !restored;
+    const caption = document.createElement("summary"); caption.textContent = "Filled example";
+    const image = document.createElement("img");
+    image.alt = layout.label+" with fictional contact details";
+    image.src = "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(api.svg(api.starter_card(JSON.stringify({template:layout.id,slots:sampleSlots,by_ref:true}))));
+    example.append(caption,image); form.append(example);
+    cost = document.createElement("output"); cost.id = "template-cost"; form.append(cost);
     const titles = { call: "Your callsign", their_call: "Contact callsign", rst_s: "Signal report sent", rst_r: "Signal report received" };
     const names = [...new Set([...Object.keys(titles), ...layout.slots])].filter(n => layout.slots.includes(n));
     const preview = document.createElement("a");
@@ -90,10 +162,11 @@ export function qsoCards(api, { display, unlock, blank }) {
       const s = palette.slots.find(s => s.name === name);
       // Some recipes also name companion records such as equipment, outside the typed slots.
       if (!s) continue;
+      if (s.type === "qsos") { contacts(); continue; }
       const input = field(titles[name] || s.label, document.createElement("input"));
       if (s.type === "date") { input.type = "date"; input.min = "2020-01-01"; }
       input.value = spec.slots[name] ?? "";
-      input.placeholder = s.example;
+      input.placeholder = demo[name] || "";
       fields.set(name, input);
       input.oninput = update;
     }
@@ -104,7 +177,7 @@ export function qsoCards(api, { display, unlock, blank }) {
     accent.type = "color";
     const setAccent = () => { accent.value = spec.overrides.accent || palette.themes.find(t => t.id === Number(theme.value)).accent; };
     setAccent();
-    theme.onchange = () => { spec.theme = Number(theme.value); setAccent(); update(); };
+    theme.onchange = () => { if (Number(theme.value) === layout.default_theme) delete spec.theme; else spec.theme = Number(theme.value); setAccent(); update(); };
     accent.oninput = () => { spec.overrides.accent = accent.value; update(); };
     button("Use theme accent", () => { delete spec.overrides.accent; setAccent(); update(); });
     const symbol = field("Library symbol", document.createElement("select"));
@@ -126,6 +199,7 @@ export function qsoCards(api, { display, unlock, blank }) {
       if (update()) unlock(make(true), layout.label);
     });
     removeButton.disabled = !additions.length;
+    if (restored) costs(make(false));
     if (!restored) {
       document.getElementById("filename").value = layout.label;
       update();

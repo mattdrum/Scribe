@@ -1189,7 +1189,7 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
     let libset = r.u().map_err(|e| DecErr::Damaged(e.0))?;
     let mut libs = Vec::new();
     if libset == 0 {
-        let n = r.u().map_err(|e| DecErr::Damaged(e.0))? as usize;
+        let n = r.size().map_err(|e| DecErr::Damaged(e.0))?;
         for _ in 0..n {
             let id = r.u().map_err(|e| DecErr::Damaged(e.0))?;
             let ver = r.u().map_err(|e| DecErr::Damaged(e.0))?;
@@ -1246,7 +1246,7 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
             let compressed = typ_b & 0x80 != 0;
             let t = (typ_b & 0x7f) as char;
             let t = t.to_string();
-            let nlen = r.u().map_err(|e| DecErr::Damaged(e.0))? as usize;
+            let nlen = r.size().map_err(|e| DecErr::Damaged(e.0))?;
             let mut payload = r.raw(nlen).map_err(|e| DecErr::Damaged(e.0))?.to_vec();
             let crc_b = r.raw(2).map_err(|e| DecErr::Damaged(e.0))?;
             let got = u16::from_be_bytes([crc_b[0], crc_b[1]]);

@@ -29,6 +29,10 @@ jobs:
         run: python tools/emit_appendices.py --check
       - name: test vectors match the encoder
         run: python spec/vectors/build_vectors.py --check
+      - name: Independent identity and scalar known answers
+        run: |
+          python conformance/security/identity_oracle.py
+          python conformance/security/check_uleb64.py
       - name: pytest
         run: python -m pytest -q scribe/tests scribe/scribe/transport/tests
       - name: Install the reference CLI and render outside the checkout

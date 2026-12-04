@@ -17,13 +17,13 @@ from .builder import Builder
 from .render import render_png, surface_to_pil
 
 WASH_ALPHA = 120                      # parent dimmed under an overlay (of 255)
-TEAL, AMBER, RED, GREY, GREEN = (13, 110, 130), (180, 100, 0), (170, 30, 30), (70, 80, 90), (30, 120, 60)
+TEAL, AMBER, GREY = (13, 110, 130), (180, 100, 0), (70, 80, 90)
 
 
 @dataclass
 class View:
     image: Image.Image
-    status: str                       # plain reply quote annotate orphan correction superseded ack forward
+    status: str                       # plain reply quote annotate orphan ack forward
     banner: list = field(default_factory=list)
     notices: list = field(default_factory=list)
     missing: list = field(default_factory=list)       # Refs whose parent this receiver does not hold (FETCH candidates)
@@ -87,8 +87,10 @@ def overlay_doc(parent_doc, child_doc):
 
 
 def effective_doc(store, m, _depth=0):
-    """The content a message stands for, with its relation applied: a correction is the patched parent,
-    an annotation is the parent with the annotation drawn over it. Returns (doc, status, parent, ref, note)."""
+    """Return (doc, status, parent, ref, note). An annotation overlays its parent for display only.
+
+    A correction proposal is never applied: its own content is a separate reply.
+    """
     prim = _primary(m)
     if prim is None or _depth > 16:
         return _copy_doc(m.doc, _content_chunks(m.doc)), "plain", None, None, ""
@@ -96,11 +98,8 @@ def effective_doc(store, m, _depth=0):
     if p is None:
         return _copy_doc(m.doc, _content_chunks(m.doc)), "orphan", None, prim, ""
     if prim.rel == R.REL["supersede"]:
-        if not R.correction_valid(p, m):
-            return _copy_doc(m.doc, _content_chunks(m.doc)), "reply", p, prim, "correction not from the original sender; shown as a reply"
-        pdoc = effective_doc(store, p, _depth + 1)[0]
-        doc, note = R.apply_supersede(pdoc, m.doc, prim.target)
-        return doc, "correction", p, prim, note
+        return (_copy_doc(m.doc, _content_chunks(m.doc)), "reply", p, prim,
+                "Proposed correction only; original unchanged")
     if prim.rel == R.REL["annotate"]:
         pdoc = effective_doc(store, p, _depth + 1)[0]
         return overlay_doc(pdoc, m.doc), "annotate", p, prim, ""
@@ -123,10 +122,10 @@ def _label(r: R.Ref, p=None):
     return f"{who + ' ' if who else ''}{R.short(r.id)}"
 
 
-def _ack_card(text_lines):
+def _ack_card(text_lines, heading="ACK"):
     b = Builder(340, 30 + 16 * len(text_lines), bg="#f4f1ea")
     b.rect(0, 0, 340, 22, fill="#1d3557", stroke=None)
-    b.text(8, 16, "ACK", size=11, font=1, tcolor="white", width=2)
+    b.text(8, 16, heading, size=11, font=1, tcolor="white", width=2)
     for i, t in enumerate(text_lines):
         b.text(10, 40 + 16 * i, t, size=10, tcolor="#1a1a1a", width=1)
     return b.build()
@@ -199,19 +198,17 @@ def _orphan_doc(child_doc, ref):
     return _copy_doc(child_doc, chunks), bool(lines)
 
 
-def _patch_card(m, prim):
-    """A correction whose original is missing: say what it changes."""
-    lines = [f"correction of {_label(prim)} (original not received)"]
+def _proposal_card(m, prim):
+    """Identify proposed selector and field values without rendering a patched parent."""
     t = prim.target
-    if t is None:
-        lines.append("replaces the whole message; showing the replacement below")
-    else:
-        lines.append(f"changes {t}")
-        for c in m.doc:
-            if c.type == "F":
-                for i, v in enumerate(c.values):
-                    lines.append(f"  field {(t.a[0] + i) if t.kind == R.K_FIELD else i}: {v}")
-    return lines
+    lines = [f"Proposed change to {t}", "Not applied"]
+    if t.kind == R.K_FIELD:
+        values = next((c.values for c in m.doc if c.type == "F"), ())
+        for i, v in enumerate(values[:8]):
+            lines.append(f"field {t.a[0] + i}: {str(v)[:30]}")
+        if len(values) > 8:
+            lines.append("Additional proposed values omitted from preview")
+    return _ack_card(lines, "PROPOSED CORRECTION")
 
 
 def render_message(store, m, templates=None, scale=1.0):
@@ -219,31 +216,37 @@ def render_message(store, m, templates=None, scale=1.0):
     doc, status, parent, prim, note = effective_doc(store, m)
     banner, notices, missing = [], [], []
     color = TEAL
-    stamp = None
     if status == "orphan":
         missing = [r for r in m.refs if r.rel != R.REL["root"] and store.find(r) is None]
-        if _is_ack(m):
-            doc = _ack_card([f"re: {_label(prim)}", "original not received"])
-        elif prim.rel == R.REL["supersede"] and prim.target is not None:
-            doc = _ack_card(_patch_card(m, prim))
+        if prim.rel == R.REL["supersede"]:
+            if prim.target is not None and prim.target.kind == R.K_FIELD:
+                doc = _proposal_card(m, prim)
+            else:
+                doc, _ = _orphan_doc(m.doc, prim)
+            banner = [f"PROPOSED CORRECTION to {_label(prim)}", "ORIGINAL NOT RECEIVED: proposal not applied"]
         else:
-            doc, _ = _orphan_doc(m.doc, prim)
-        banner = [f"re: {_label(prim)}   ({prim.rel_name})", "ORIGINAL NOT RECEIVED: showing this message on its own"]
+            if _is_ack(m):
+                doc = _ack_card([f"re: {_label(prim)}", "original not received"])
+            else:
+                doc, _ = _orphan_doc(m.doc, prim)
+            banner = [f"re: {_label(prim)}   ({prim.rel_name})", "ORIGINAL NOT RECEIVED: showing this message on its own"]
         color = AMBER
     elif status == "annotate":
         who = m.origin or "?"
         banner = [f"re: {_label(prim, parent)}   annotation by {who}"]
         if prim.target is not None:
             banner[0] += f"   [{prim.target}]"
-    elif status == "correction":
-        banner = [f"CORRECTION of {_label(prim, parent)}   ({note})"]
-        color = GREEN
     elif status == "reply":
-        t = R.title_of(parent.doc) if parent is not None else None
-        banner = [f"{prim.rel_name}  re: {_label(prim, parent)}" + (f"  \"{t[:34]}\"" if t else "")]
-        if note:
-            banner.append(note)
+        if prim.rel == R.REL["supersede"]:
+            banner = [f"PROPOSED CORRECTION to {_label(prim, parent)}", note]
+            if prim.target is not None:
+                banner[0] += f"   [{prim.target}]"
+                if prim.target.kind == R.K_FIELD:
+                    doc = _proposal_card(m, prim)
             color = AMBER
+        else:
+            t = R.title_of(parent.doc) if parent is not None else None
+            banner = [f"{prim.rel_name}  re: {_label(prim, parent)}" + (f'  "{t[:34]}"' if t else "")]
     elif status == "quote":
         banner = [f"quoting {_label(prim, parent)}"]
     elif status == "forward":
@@ -256,23 +259,15 @@ def render_message(store, m, templates=None, scale=1.0):
     if not any(c.type in ("H", "F") for c in doc):         # a field message takes its canvas from the template
         h = F.Chunk("H"); h.w, h.h, h.bg = 640, 360, 2
         doc.insert(0, h)
-    # a newer valid correction exists: say so on this (old) message
-    head, conflict = store.head(m)
-    if head is not m:
-        stamp = "SUPERSEDED"
-        banner = [f"SUPERSEDED by {R.short(head.digest)} ({head.origin or '?'})" + ("  [conflicting corrections]" if conflict else "")] + banner
-        color = RED
     info = {}
     surf = render_png(doc, scale=scale, templates=templates, info=info)
     img = surface_to_pil(surf).convert("RGB")
     notices = [n for n in info.get("notices", []) if n]
     if status == "orphan":
         notices = [n for n in notices if "map op without MAPVIEW" not in n]
-    if stamp:
-        img = _stamp(img, stamp)
     if banner:
         img = _strip(img, banner, color, scale)
-    return View(img, "superseded" if stamp else status, banner, notices, missing, list(m.refs))
+    return View(img, status, banner, notices, missing, list(m.refs))
 
 
 def _is_ack(m):
@@ -289,19 +284,6 @@ def _strip(img, lines, color, scale=1.0):
         d.text((8, 3 + i * lh), t, fill=(255, 255, 255), font=f)
     out.paste(img, (0, lh * len(lines) + 4))
     return out
-
-
-def _stamp(img, text):
-    ov = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    f = _font(max(18, img.width // 9))
-    tw = ImageDraw.Draw(ov).textlength(text, font=f)
-    tile = Image.new("RGBA", (int(tw) + 30, f.size + 20), (0, 0, 0, 0))
-    td = ImageDraw.Draw(tile)
-    td.rectangle([0, 0, tile.width - 1, tile.height - 1], outline=(200, 30, 30, 170), width=4)
-    td.text((15, 6), text, fill=(200, 30, 30, 170), font=f)
-    tile = tile.rotate(18, expand=True, resample=Image.BICUBIC)
-    ov.paste(tile, ((img.width - tile.width) // 2, (img.height - tile.height) // 2), tile)
-    return Image.alpha_composite(img.convert("RGBA"), ov).convert("RGB")
 
 
 # ------------------------------------------------------------------ whole threads

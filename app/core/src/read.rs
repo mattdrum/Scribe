@@ -34,22 +34,22 @@ impl<'a> R<'a> {
         Ok(v)
     }
     pub fn u(&mut self) -> Result<u64, ReadError> {
-        let mut v: u64 = 0;
-        let mut sh = 0;
-        loop {
+        let mut v = 0u64;
+        for sh in (0..=63).step_by(7) {
             let x = self.u8()?;
-            if sh >= 64 {
+            // At bit 63 exactly one payload bit fits and this must be the final byte.
+            if sh == 63 && x & 0xfe != 0 {
                 return Err(ReadError("varint overflow".into()));
             }
             v |= ((x & 0x7f) as u64) << sh;
             if x & 0x80 == 0 {
                 return Ok(v);
             }
-            sh += 7;
-            if sh > 63 {
-                return Err(ReadError("varint overflow".into()));
-            }
         }
+        Err(ReadError("varint overflow".into()))
+    }
+    pub fn size(&mut self) -> Result<usize, ReadError> {
+        usize::try_from(self.u()?).map_err(|_| ReadError("length or count does not fit".into()))
     }
     pub fn s(&mut self) -> Result<i64, ReadError> {
         Ok(unzz(self.u()?))
@@ -112,6 +112,41 @@ pub fn hex_encode(data: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn uleb64_shared_scalar_vectors() {
+        let vectors = include_str!("../../../conformance/security/uleb64.tsv");
+        for row in vectors.lines().filter(|line| !line.starts_with('#')) {
+            let mut fields = row.split('\t');
+            let name = fields.next().unwrap();
+            let hex = fields.next().unwrap();
+            let want = fields.next().unwrap();
+            assert!(fields.next().is_none());
+            let input: Vec<_> = hex.as_bytes().chunks_exact(2)
+                .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
+                .collect();
+            let mut r = R::new(&input);
+            match want {
+                "overflow" => assert_eq!(r.u().unwrap_err().0, "varint overflow", "{name}"),
+                "eof" => assert_eq!(r.u().unwrap_err().0, "read past end", "{name}"),
+                value => {
+                    assert_eq!(r.u().unwrap(), value.parse::<u64>().unwrap(), "{name}");
+                    assert_eq!(r.p, input.len(), "{name}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn lengths_check_host_size_without_narrowing() {
+        let value = [0x80, 0x80, 0x80, 0x80, 0x10]; // 2^32 as a standalone scalar.
+        let expected = usize::try_from(1u64 << 32);
+        let actual = R::new(&value).size();
+        match expected {
+            Ok(n) => assert_eq!(actual.unwrap(), n),
+            Err(_) => assert_eq!(actual.unwrap_err().0, "length or count does not fit"),
+        }
+    }
+
     #[test]
     fn zigzag_matches_python() {
         assert_eq!(unzz(0), 0);

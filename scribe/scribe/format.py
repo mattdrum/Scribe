@@ -110,13 +110,16 @@ class R:
 
     def u(self):
         v = 0
-        sh = 0
-        while True:
+        for sh in range(0, 64, 7):
             x = self.u8()
+            # Match the portable u64 primitive. Non-minimal encodings within
+            # this bound still decode without rewriting the carried bytes.
+            if sh == 63 and x & 0xFE:
+                raise ValueError("varint overflow")
             v |= (x & 0x7F) << sh
-            sh += 7
             if not x & 0x80:
                 return v
+        raise ValueError("varint overflow")
 
     def s(self):
         return unzz(self.u())
@@ -1221,20 +1224,50 @@ def read_header(r, doc, supported=ALL_CAPS, policy="reject", caps_rule="classed"
 
 
 def set_caps(b: bytes, remove: int = ADVISORY_CAPS, add: int = 0) -> bytes:
-    """Rewrite only the `caps` field of a stream or file (SPEC 3.1.1). Chunks and their CRCs are untouched.
-    The default removes the advisory bits, which makes a message acceptable to a receiver that predates them.
-    A signature that covers the stream prefix (SIG) no longer verifies after this, so sign the compat form."""
-    magic = b""
-    if b[:1] == b"\x89":
-        magic, b = b[:len(FILE_MAGIC)], b[len(FILE_MAGIC):]
-    r = R(b)
+    """Rewrite only established advisory advertisements on a verified unsigned V1 stream.
+
+    Other bits are not safe to edit merely because SCRIBE-ID1 excludes the field.
+    Keep exact bytes for a no-op, including an accepted non-minimal representation.
+    """
+    raw = as_stream(b)
+    r = R(raw)
     ver = r.u8()
-    caps_start = r.p
     caps = r.u()
-    rest = b[r.p:]
+    target = (caps & ~remove) | add
+    if target == caps:
+        return b
+    if (caps ^ target) & ~ADVISORY_CAPS:
+        raise ValueError("only established advisory capability bits may be rewritten")
+    if ver != CORE_VERSION:
+        raise ValueError("cannot rewrite capability bits for an unfamiliar version")
+
+    # Validate outer framing before inspecting recorded ops. A signed prefix
+    # must stay byte-for-byte intact, even when the sender's SIG cap is absent
+    # or the verifier does not know the key. Fail closed when records cannot be
+    # inspected, rather than rewriting a possibly protected prefix.
+    from .refs import full_digest
+    full_digest(raw)
+    report = []
+    doc = decode(raw, report=report, policy="reject")
+    if (doc.undecodable or any(state.startswith("error") for _, state in report)
+            or any(w.startswith("Skipped ") for w in doc.warnings)):
+        raise ValueError("cannot safely inspect signed-prefix status")
+
+    def has_sig(ops):
+        for name, *args in ops:
+            if name == "SIG":
+                return True
+            for arg in args:
+                if isinstance(arg, list) and arg and isinstance(arg[0], tuple) and isinstance(arg[0][0], str):
+                    if has_sig(arg):
+                        return True
+        return False
+
+    if any(has_sig(c.ops) for c in doc):
+        raise ValueError("cannot rewrite a stream that carries a signed prefix")
     w = W()
-    w.u((caps & ~remove) | add)
-    return bytes(magic) + bytes([ver]) + bytes(w.b) + rest
+    w.u(target)
+    return b[:len(b) - len(raw)] + bytes([ver]) + bytes(w.b) + raw[r.p:]
 
 
 def encode(doc, with_crc=True, header=True, compress=None, dict_bytes=None, dict_version=1, file=None) -> bytes:

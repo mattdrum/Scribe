@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import copy
 import hashlib
+from binascii import crc_hqx
+from collections import OrderedDict
 from dataclasses import dataclass, field
 
 from . import format as F
@@ -29,33 +31,87 @@ SEL_NAME = {K_OPS: "ops", K_REC: "records", K_GEO: "bbox", K_TIME: "time", K_CEL
 
 
 # ------------------------------------------------------------------ canonical form and the ID
-def canonical(b: bytes, with_crc: bool = True) -> bytes:
-    """The bytes an ID is computed over. `b` is a stream or a file (the magic is dropped). The `caps`
-    field, CRCs and the file magic are left out; chunk payloads are taken exactly as framed (still
-    compressed if they were sent compressed), so no dictionary is needed to compute an ID."""
-    b = F.as_stream(bytes(b))
-    r = R(b)
-    out = bytearray([r.u8()])
-    r.u()                                                  # caps: advisory, may be rewritten by a gateway
+class MessageIntegrityError(ValueError):
+    """The received object cannot be admitted under a complete SCRIBE-ID1."""
+
+
+def _canonical_spans(raw: bytes, with_crc: bool):
+    """Validate exact outer framing, and yield the unchanged identity preimage spans.
+
+    Deliberately independent of presentation decoding and decompression. A failed
+    scan cannot produce a complete identity, even when a preview can be salvaged.
+    """
+    r = R(raw)
+    view = memoryview(raw)
+    version = r.u8()
+    if not 0 < version < 0x80:
+        raise MessageIntegrityError("invalid SCRIBE version byte")
+    yield view[:1]
+    r.u()                                                  # caps are not ID input
     start = r.p
-    libset = r.u()
-    if libset == 0:
-        for _ in range(r.u()):
-            r.u(); r.u(); r.raw(2)
-    out += b[start:r.p]
-    while r.more():
-        s = r.p
-        r.u8()
+    if r.u() == 0:
+        count = r.u()
+        if count > (r.end - r.p) // 4:                     # minimum carried bytes per entry
+            raise MessageIntegrityError("short library list")
+        for _ in range(count):
+            r.u(); r.u()
+            if r.end - r.p < 2:
+                raise MessageIntegrityError("short library hint")
+            r.p += 2
+    yield view[start:r.p]
+    crc_width = 2 if with_crc else 0
+    for seen in range(F.MAX_CHUNKS + 1):
+        if not r.more():
+            return
+        if seen == F.MAX_CHUNKS:
+            raise MessageIntegrityError("too many chunks for complete message admission")
+        start = r.p
+        chunk_type = r.u8() & 0x7F
+        if not (65 <= chunk_type <= 90 or 97 <= chunk_type <= 122):
+            raise MessageIntegrityError("invalid chunk type")
         n = r.u()
-        r.raw(n)
-        out += b[s:r.p]
+        if n > r.end - r.p - crc_width:
+            raise MessageIntegrityError("short chunk payload or CRC")
+        r.p += n
+        span = view[start:r.p]
         if with_crc:
-            r.raw(2)
-    return bytes(out)
+            carried_crc = int.from_bytes(view[r.p:r.p + 2], "big")
+            if crc_hqx(span, 0xFFFF) != carried_crc:
+                raise MessageIntegrityError("chunk CRC failed")
+            r.p += 2
+        yield span
+
+
+def canonical(b: bytes, with_crc: bool = True) -> bytes:
+    """Validated exact SCRIBE-ID1 preimage, without its domain tag.
+
+    File magic, capabilities and CRC octets are excluded; original compressed
+    payloads and non-minimal accepted header/length representations are retained.
+    The explicit CRC-free mode is for trusted locally encoded measurements only.
+    """
+    try:
+        return b"".join(_canonical_spans(F.as_stream(bytes(b)), with_crc))
+    except ValueError as e:
+        if isinstance(e, MessageIntegrityError):
+            raise
+        raise MessageIntegrityError(str(e)) from e
 
 
 def full_digest(b: bytes, with_crc: bool = True) -> bytes:
-    return hashlib.sha256(ID_DOMAIN + canonical(b, with_crc)).digest()
+    """Compute the content identity after validating complete framing and CRCs.
+
+    A caller receiving fragments must establish transfer completeness first.
+    The CRC-free option is never valid for received objects.
+    """
+    digest = hashlib.sha256(ID_DOMAIN)
+    try:
+        for span in _canonical_spans(F.as_stream(bytes(b)), with_crc):
+            digest.update(span)
+    except ValueError as e:
+        if isinstance(e, MessageIntegrityError):
+            raise
+        raise MessageIntegrityError(str(e)) from e
+    return digest.digest()
 
 
 def message_id(b, n: int = 4, with_crc: bool = True) -> bytes:
@@ -290,6 +346,7 @@ class Message:
     origin: str | None = None
     refs: list = field(default_factory=list)
     arrived: float = 0.0
+    carried_caps: int = 0
 
     @property
     def id(self):
@@ -299,12 +356,29 @@ class Message:
         return self.digest[:n]
 
 
-def parse_message(b: bytes, origin: str | None = None) -> Message:
+def _frame_message(b, transfer_complete):
+    if not transfer_complete:
+        raise MessageIntegrityError("partial transfer has no complete-object identity")
+    digest = full_digest(b)
     raw = F.as_stream(bytes(b))
-    doc = F.decode(raw, policy="best-effort")
+    r = R(raw)
+    r.u8()
+    return raw, digest, r.u()
+
+
+def _interpret(raw, digest, caps, origin, policy, supported):
+    doc = F.decode(raw, policy=policy, supported=supported)
     if origin is None:
         origin = originator_of(doc)
-    return Message(raw, full_digest(raw), doc, origin, refs_of(doc))
+    return Message(raw, digest, doc, origin, refs_of(doc), carried_caps=caps)
+
+
+def parse_message(b: bytes, origin: str | None = None, *,
+                  transfer_complete: bool = True, policy: str = "best-effort",
+                  supported: int = F.ALL_CAPS) -> Message:
+    """Admit a complete object; use F.decode separately for unidentified salvage previews."""
+    raw, digest, caps = _frame_message(b, transfer_complete)
+    return _interpret(raw, digest, caps, origin, policy, supported)
 
 
 def _meta(doc) -> dict:
@@ -344,16 +418,46 @@ class Store:
     resolve by prefix (and origin when given). Two different messages that match one reference make it
     ambiguous, and an ambiguous reference counts as not found."""
 
-    def __init__(self):
-        self.msgs: dict[bytes, Message] = {}
+    # A bounded local cache of framed declarations for strict-rejected objects;
+    # store neither rejected payloads nor their decoded presentation.
+    REJECTED_CAP_CONTEXTS = 1024
 
-    def add(self, b: bytes, origin: str | None = None, arrived: float = 0.0) -> Message:
-        m = parse_message(b, origin)
+    def __init__(self, *, supported: int = F.ALL_CAPS, policy: str = "best-effort"):
+        self.msgs: dict[bytes, Message] = {}
+        self.cap_conflicts: set[bytes] = set()
+        self._rejected_caps: OrderedDict[bytes, tuple[int, bool]] = OrderedDict()
+        self.supported = supported
+        self.policy = policy
+
+    def add(self, b: bytes, origin: str | None = None, arrived: float = 0.0, *,
+            transfer_complete: bool = True) -> Message:
+        # Validate this receipt before consulting the digest. Record conflicting
+        # declarations even if strict interpretation of this copy then fails.
+        raw, digest, caps = _frame_message(b, transfer_complete)
+        old = self.msgs.get(digest)
+        previous, disagree = self._rejected_caps.get(digest, (caps, False))
+        known_caps = old.carried_caps if old is not None else previous
+        disagree |= bool((caps ^ known_caps) & ~F.ADVISORY_CAPS)
+        if old is not None and disagree:
+            self.cap_conflicts.add(digest)
+        # Never use a prior decoder verdict (even for an exact duplicate).
+        try:
+            m = _interpret(raw, digest, caps, origin, self.policy, self.supported)
+        except F.ScribeReject:
+            if old is None:
+                self._rejected_caps[digest] = (previous, disagree)
+                self._rejected_caps.move_to_end(digest)
+                if len(self._rejected_caps) > self.REJECTED_CAP_CONTEXTS:
+                    self._rejected_caps.popitem(last=False)
+            raise
+        self._rejected_caps.pop(digest, None)
+        if disagree:
+            self.cap_conflicts.add(digest)
         m.arrived = arrived
-        old = self.msgs.get(m.digest)
-        if old is not None:
-            return old                                     # duplicate: same ID, same bytes
-        self.msgs[m.digest] = m
+        if digest in self.cap_conflicts:
+            m.doc.warnings += ("Conflicting capability declarations for this content ID.",)
+        if old is None:
+            self.msgs[digest] = m
         return m
 
     def __len__(self):
@@ -362,12 +466,17 @@ class Store:
     def __contains__(self, digest):
         return digest in self.msgs
 
+    def _hits(self, ref: Ref):
+        return [m for d, m in self.msgs.items()
+                if d.startswith(ref.id) and _origin_matches(ref.origin, m.origin)]
+
     def find(self, ref: Ref):
-        hits = [m for d, m in self.msgs.items() if d.startswith(ref.id) and _origin_matches(ref.origin, m.origin)]
-        return hits[0] if len(hits) == 1 else None
+        hits = self._hits(ref)
+        return hits[0] if len(hits) == 1 and hits[0].digest not in self.cap_conflicts else None
 
     def ambiguous(self, ref: Ref) -> bool:
-        return len([1 for d, m in self.msgs.items() if d.startswith(ref.id) and _origin_matches(ref.origin, m.origin)]) > 1
+        hits = self._hits(ref)
+        return len(hits) > 1 or any(m.digest in self.cap_conflicts for m in hits)
 
     def parents(self, m: Message):
         return [(r, self.find(r)) for r in m.refs]
@@ -375,6 +484,8 @@ class Store:
     def children(self, m: Message):
         out = []
         for c in self.msgs.values():
+            if c.digest in self.cap_conflicts:
+                continue
             for r in c.refs:
                 if m.digest.startswith(r.id) and _origin_matches(r.origin, m.origin):
                     out.append((r, c))
@@ -404,40 +515,20 @@ class Store:
         return m
 
     def superseded_by(self, m: Message):
-        """Valid corrections of `m` (see `correction_valid`), newest first by id order for a stable pick."""
-        out = []
-        for r, c in self.children(m):
-            if r.rel == REL["supersede"] and correction_valid(m, c):
-                out.append(c)
-        return sorted(out, key=lambda c: c.digest, reverse=True)
+        """V1 has no authority model for superseding a received message."""
+        return []
 
     def head(self, m: Message):
-        """Follow valid supersede edges to the newest version. Returns (head, conflict)."""
-        conflict = False
-        seen = set()
-        while m.digest not in seen:
-            seen.add(m.digest)
-            nxt = self.superseded_by(m)
-            if not nxt:
-                break
-            conflict |= len(nxt) > 1
-            m = nxt[0]
-        return m, conflict
+        """Return the original and no authority conflict; proposals are ordinary children."""
+        return m, False
 
 
 def correction_valid(parent: Message, child: Message) -> bool:
-    """A correction is honoured only when it comes from the parent's originator (when both are known), or
-    when the stream carries a signature (SIG op) that a receiver has verified. Anything else is shown as a reply."""
-    if parent.origin and child.origin:
-        return parent.origin.upper() == child.origin.upper()
-    return True if (parent.origin is None and child.origin is None) else _signed(child)
+    """No received correction authorizes replacement in V1.
 
-
-def _signed(m: Message) -> bool:
-    for c in m.doc:
-        for op in c.ops:
-            if op[0] == "SIG":
-                return True
+    A claimed origin and evidence of cryptographic authorship are not authority
+    to change a particular object. V1 defines no key-to-object authority policy.
+    """
     return False
 
 
@@ -448,7 +539,9 @@ def _flat(doc, ctype):
 
 
 def apply_supersede(parent_doc, child_doc, target: Selector | None):
-    """The patched message a correction stands for. No selector: the child replaces the parent. ops/records:
+    """Local editing helper only; never apply a received correction with this function.
+
+    No selector: the child replaces the parent. ops/records:
     the child's D (r) chunk ops replace that range of the parent's. fields: the child's first F chunk values
     replace that range of the parent's first F chunk. Returns (doc, note)."""
     child = [c for c in child_doc if c.type != CHUNK]

@@ -106,8 +106,11 @@ def main():
     elif a.cmd == "id":
         from scribe import refs as RF
         b = Path(a.inp).read_bytes()
-        m = RF.parse_message(b)
-        print(f"id {RF.message_id(b, a.id_len).hex()}  (id4 {RF.message_id(b, 4).hex()}, id8 {RF.message_id(b, 8).hex()})"
+        try:
+            m = RF.parse_message(b)
+        except RF.MessageIntegrityError as exc:
+            sys.exit(f"no complete SCRIBE-ID1: {exc}")
+        print(f"id {m.id_n(a.id_len).hex()}  (id4 {m.id.hex()}, id8 {m.id_n(8).hex()})"
               f"  originator {m.origin or '-'}")
         for r in m.refs:
             print(f"  {r}")
@@ -116,9 +119,12 @@ def main():
         from scribe import refs as RF, threadview as TV
         st, last = RF.Store(), None
         for i, f in enumerate(sorted(Path(a.inp).glob("*.sbrd"))):
-            last = st.add(f.read_bytes(), arrived=float(i))
+            try:
+                last = st.add(f.read_bytes(), arrived=float(i))
+            except RF.MessageIntegrityError as exc:
+                print(f"skipped {f.name}: no complete SCRIBE-ID1 ({exc})", file=sys.stderr)
         if last is None:
-            sys.exit("no .sbrd files in " + a.inp)
+            sys.exit("no complete .sbrd messages in " + a.inp)
         TV.render_thread(st, st.root_of(last)).save(a.out)
         print(f"thread of {len(st)} messages written to {a.out}")
     elif a.cmd == "info":

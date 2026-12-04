@@ -602,7 +602,7 @@ function paintThread() {
       const raw = unhex(c.data.$hex);
       if (!raw.length) continue;
       const rel = raw[0] >> 5;
-      const names = ["reply", "quote", "annotate", "supersede", "ack", "forward", "root"];
+      const names = ["reply", "quote", "annotate", "proposed correction", "ack", "forward", "root"];
       const li = document.createElement("li");
       li.textContent = `REF ${names[rel] || rel} ${hex(raw.slice(1, 5))}`;
       ul.appendChild(li);

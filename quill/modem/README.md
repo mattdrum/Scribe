@@ -1,3 +1,5 @@
+[M3 offline net-control checkpoint](M3_OFFLINE.md) · [M2 nine-lane file modem](M2.md)
+
 # QUILL file modem
 
 M2 adds [nine-lane replay, heartbeats and selective-repeat DATA](M2.md), including commands and acceptance results.

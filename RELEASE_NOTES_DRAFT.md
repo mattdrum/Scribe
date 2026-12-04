@@ -3,6 +3,10 @@
 SCRIBE is a compact binary format for pictures, forms, maps and drawings that fits on QR codes, mesh
 radio, Winlink/VARA and any other slow link. Ham radio is the first use; the format is general.
 
+## Proposals under review
+
+- ADR 0015 proposes optional sub-grid coordinates. A drawing using the default precision keeps its current bytes.
+
 ## What you get
 
 - Template-card writers measure plain keyed fields, compact groups and short tags and send the smallest encoding. All 26 starter references are smaller than alpha, and CI checks sparse cards against the same-input alpha size. Python, native Rust and the browser still read historical alpha cards.

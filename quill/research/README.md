@@ -65,10 +65,10 @@ say which components are modeled, idealized or still missing.
   supplied timing, CFO and delay. It still needed true taps to recover
   the 10–30 Hz Doppler cases, so delay estimation and pilot tracking need
   separate work. The baseline nominal Doppler labels are not F.1487 labels.
-- **Coding:** with identical coded airtime, standard NR BG1 gave 1/48 frame
-  failures vs 26/48 for baseline IRA in clean F4 at −10.5 dB. In the legacy
-  1 Hz fade at −9 dB it gave 25/48 vs 32/48. These F4 comparisons use known
-  preamble timing/CFO; choose BG1 for further testing, not release.
+- **Coding.** At the 200-iteration cap, BG1 failed on 0/100 clean F4 frames
+  at −10.5 dB and IRA failed on 33/100. In the legacy 1 Hz fade at −9 dB,
+  the counts were 39/100 and 61/100. Both receivers had known timing and
+  carrier offset. [Matched-iteration experiment](ldpc/README.md#matched-iteration-checkpoint)
 
 ## Reproduction
 

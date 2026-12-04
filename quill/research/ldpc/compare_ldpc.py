@@ -82,7 +82,7 @@ class NR:
             np.testing.assert_array_equal(sent, ref)
         return sent
 
-    def decode(self, llr, expected):
+    def decode(self, llr, expected, max_iterations=MAXIT):
         idx0 = 0
         estimated = []
         converged = True
@@ -92,7 +92,7 @@ class NR:
             l = np.zeros(self.n)
             np.add.at(l, idx, llr[idx0:idx0 + len(idx)])
             l[self.f:self.k] = 50.0
-            hard, it, ok = decode(self.rows, l, MAXIT)
+            hard, it, ok = decode(self.rows, l, max_iterations)
             estimated.append(hard[:self.cbs["CBZ"]])
             iterations.append(it)
             # Require all CBs, including TB/CB CRC bits, to remain intact.
@@ -123,8 +123,8 @@ class Baseline:
                 assert c[row[row >= 0]].sum() % 2 == 0
         return c
 
-    def decode(self, llr, expected):
-        hard, it, ok = decode(self.h, llr, MAXIT)
+    def decode(self, llr, expected, max_iterations=MAXIT):
+        hard, it, ok = decode(self.h, llr, max_iterations)
         return bool(ok and np.array_equal(hard[:K], expected)), it
 
 

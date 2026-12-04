@@ -68,7 +68,7 @@ The parity matrix entries and encoder are loaded from the
 [py3gpp distribution](https://github.com/catkira/py3gpp), not vendored.
 No dependence on the SCRIBE grammar.
 
-## Results and decision
+## Original 60-iteration screen
 
 | Operating point | QUILL IRA frame errors | Standard BG1 | Forced BG2 |
 |---|---:|---:|---:|
@@ -96,3 +96,40 @@ F4 were 50.73 (IRA), 15.67 (BG1), 21.58 (forced BG2; mean per segment);
 the edge-iteration proxy therefore favored BG1 at that point despite its
 larger graph. It does not include GMSK demapper, graph memory, or actual
 processor timings.
+
+## Matched-iteration checkpoint
+
+The higher iteration cap recovered nine clean frames for IRA. BG1 decoded
+all 100 clean frames within 60 iterations. In the legacy fade, both codes
+recovered three more frames at the higher cap, preserving a 22-frame gap.
+At 200 iterations every frame IRA decoded was also decoded by BG1.
+
+| F4 channel and SNR in 2,500 Hz | Code | Failures at 60 | Failures at 200 | Mean iterations at 60 | Mean iterations at 200 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| AWGN, −10.5 dB | IRA | 42/100 | 33/100 | 46.86 | 94.83 |
+| AWGN, −10.5 dB | BG1 | 0/100 | 0/100 | 15.41 | 15.41 |
+| Legacy 1 Hz, −9 dB | IRA | 64/100 | 61/100 | 47.20 | 133.38 |
+| Legacy 1 Hz, −9 dB | BG1 | 42/100 | 39/100 | 35.46 | 90.61 |
+
+Each operating point uses 100 new paired payloads and channel realizations.
+For each code and frame the two decoder calls receive identical soft bits.
+Iterations are averaged over every frame, including failures. The larger
+BG1 graph visits about 1.62 times as many check edges per iteration as IRA.
+These two spot measurements support carrying BG1 forward with known sync.
+Measuring a sensitivity gain in dB requires an SNR sweep around the target
+error rate. The exact two-sided 95% interval for 0/100 failures extends to
+3.62%. [Per-frame results](matched_iterations.csv) · [Frame error plot](../plots/ldpc_matched_iterations.png)
+
+Run from this directory using Python 3.12 and the dependencies pinned in
+`requirements.txt`. The run used Python 3.12.14. The trial seed is 41209,
+the F4 interleaver seed is 7, and the IRA graph seed is 0. Each trial seeds
+NumPy with the trial seed, channel index (clean 0, fading 1) and frame index.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg
+export NUMBA_CACHE_DIR=/tmp/quill-baseline-run/numba
+mkdir -p /tmp/quill-baseline-run/ldpc
+python compare_ldpc.py --test --ira-cache /tmp/quill-baseline-run/ldpc/ira8096.npy
+python matched_iterations.py --frames 100 --seed 41209 --ira-cache /tmp/quill-baseline-run/ldpc/ira8096.npy
+python plot_matched_iterations.py matched_iterations.csv ../plots/ldpc_matched_iterations.png
+```

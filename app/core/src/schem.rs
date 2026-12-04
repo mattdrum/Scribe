@@ -86,13 +86,29 @@ pub(crate) struct Schematic {
     pub spice: String,
     pub wires: Vec<Vec<(i64, i64)>>,
     pub components: Vec<Component>,
+    pub nets: Vec<Value>,
 }
 
 pub(crate) struct Component {
+    pub grid: [i64; 2],
+    pub rotation: u16,
+    pub mirror: bool,
+    pub labels: Vec<[f64; 4]>,
     pub reference: String,
     pub kind: String,
     pub value: String,
     pub bounds: [f64; 4],
+}
+
+/// Drawing-local inspection metadata. The original SCHEM payload remains authoritative.
+pub fn inspect(hex: &str) -> Result<Value, String> {
+    let scene = read(hex)?;
+    let parts: Vec<_> = scene.components.iter().map(|p| json!({
+        "reference": p.reference, "kind": p.kind, "value": p.value,
+        "grid": p.grid, "rotation": p.rotation, "mirror": p.mirror,
+        "bounds": p.bounds, "labels": p.labels,
+    })).collect();
+    Ok(json!({"parts": parts, "nets": scene.nets}))
 }
 
 pub fn expand(hex: &str) -> Result<Vec<Value>, String> {
@@ -191,7 +207,11 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
         }
         let vk = (o >> 3) & 3;
         let value = match vk {
-            1 => { let (m, e) = dec_me(r)?; fmt_me(m, e, &unit) }
+            1 => {
+                let (m, e) = dec_me(r)?;
+                let label = fmt_me(m, e, &unit);
+                if sym_name == "rail_up" && m > 0 { format!("+{label}") } else { label }
+            }
             2 => dec_text(r)?,
             3 => { let (m, e) = dec_me(r)?; let t = dec_text(r)?; format!("{} {t}", fmt_me(m, e, &unit)) }
             _ => String::new(),
@@ -201,6 +221,7 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
     }
     // nets
     let mut nets: Vec<Vec<(usize, usize)>> = Vec::new();
+    let mut net_names = Vec::new();
     if fl & 64 != 0 {
         let nn = r.u()? as usize;
         let mut owner = Vec::new();
@@ -209,7 +230,7 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
         }
         for _ in 0..nn {
             let h = r.u()?;
-            if h & 1 == 1 { let _ = tstr(r)?; }
+            net_names.push(if h & 1 == 1 { tstr(r)? } else { String::new() });
             let k = (h >> 1) as usize;
             let mut pins = Vec::new();
             let mut prev: Option<u64> = None;
@@ -316,28 +337,39 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
             ops.extend(p.ops.iter().cloned());
         }
         ops.push(op("POP", vec![]));
+        let mut label = String::new();
+        let mut labels = Vec::new();
         if p.klass == "part" && !p.prefix.is_empty() {
             let n = refs.entry(p.prefix.clone()).or_insert(0);
             *n = p.explicit_ref.map(|r| r >> 3).unwrap_or(*n + 1);
-            let mut label = format!("{}{}", p.prefix, *n);
+            label = format!("{}{}", p.prefix, *n);
             if let Some(unit @ 1..=7) = p.explicit_ref.map(|r| (r & 7) as u8) {
                 label.push(char::from(b'A' + unit - 1));
             }
-            let a = tf_xy(p.bbox.0, p.bbox.1, p.rot, p.mirror);
-            let b = tf_xy(p.bbox.2, p.bbox.3, p.rot, p.mirror);
-            components.push(Component {
-                reference: label.clone(), kind: p.kind.clone(), value: p.value.clone(),
-                bounds: [cx + k*a.0.min(b.0), cy + k*a.1.min(b.1), cx + k*a.0.max(b.0), cy + k*a.1.max(b.1)],
-            });
             let ts = (1.2 * step).round().max(4.0) as i64;
             ops.push(op("TSIZE", vec![num(ts)]));
             ops.push(op("TALIGN", vec![num(1)]));
             ops.push(op("WIDTH", vec![num((0.18 * step).round().max(1.0) as i64)]));
-            ops.push(op("TEXT", vec![pt(cx.round() as i64, (cy - 0.9 * step).round() as i64), Value::String(label)]));
+            ops.push(op("TEXT", vec![pt(cx.round() as i64, (cy - 0.9 * step).round() as i64), Value::String(label.clone())]));
             if !p.value.is_empty() {
                 ops.push(op("TEXT", vec![pt(cx.round() as i64, (cy + 1.3 * step).round() as i64), Value::String(p.value.clone())]));
             }
+            // Label anchors match the TEXT operations above; use their approximate
+            // advance for picking without enlarging the physical symbol outline.
+            for (text, baseline) in [(&label, cy - 0.9 * step), (&p.value, cy + 1.3 * step)] {
+                if !text.is_empty() {
+                    let half = text.chars().count() as f64 * ts as f64 * 0.5;
+                    labels.push([cx - half, baseline - ts as f64, cx + half, baseline + 1.0]);
+                }
+            }
         }
+        let a = tf_xy(p.bbox.0, p.bbox.1, p.rot, p.mirror);
+        let b = tf_xy(p.bbox.2, p.bbox.3, p.rot, p.mirror);
+        components.push(Component {
+            reference: label, kind: p.kind.clone(), value: p.value.clone(),
+            grid: [p.x, p.y], rotation: u16::from(p.rot) * 90, mirror: p.mirror, labels,
+            bounds: [cx + k*a.0.min(b.0), cy + k*a.1.min(b.1), cx + k*a.0.max(b.0), cy + k*a.1.max(b.1)],
+        });
     }
     ops.push(op("WIDTH", vec![num((2.0 * wc).round().max(1.0) as i64)]));
     ops.push(op("STROKE", vec![num(1)]));
@@ -351,12 +383,18 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
     }
     ops.push(op("POP", vec![]));
     let mut spice = String::from("* SCRIBE schematic\n");
-    for part in &components {
+    for part in components.iter().filter(|p| !p.reference.is_empty()) {
         let value = if part.value.is_empty() { "part" } else { &part.value };
         spice.push_str(&format!("{} {value}\n", part.reference));
     }
     spice.push_str(".end\n");
-    Ok(Schematic { ops, spice, wires, components })
+    let nets = net_names.into_iter().zip(nets).map(|(name, members)| {
+        let pins: Vec<_> = members.into_iter().map(|(i, j)| {
+            json!({"part": i, "pin": parts[i].pins[j].name})
+        }).collect();
+        json!({"name": name, "pins": pins})
+    }).collect();
+    Ok(Schematic { ops, spice, wires, components, nets })
 }
 
 fn synth_ic(p: u64) -> (Vec<Value>, Vec<Pin>, (f64, f64, f64, f64)) {
@@ -457,16 +495,26 @@ fn dec_me(r: &mut R) -> Result<(i64, i64), ReadError> {
 }
 
 fn fmt_me(m: i64, e: i64, unit: &str) -> String {
-    if m == 0 { return format!("0{unit}"); }
-    let mut v = (m as f64) * 10f64.powi(e as i32);
-    let neg = v < 0.0;
-    v = v.abs();
-    let mut exp3 = 0i32;
-    while v >= 1000.0 && exp3 < 12 { v /= 1000.0; exp3 += 3; }
-    while v < 1.0 && exp3 > -15 { v *= 1000.0; exp3 -= 3; }
-    let pre = match exp3 { -15 => "f", -12 => "p", -9 => "n", -6 => "u", -3 => "m", 0 => "", 3 => "k", 6 => "M", 9 => "G", 12 => "T", _ => "" };
-    let u = match unit { "F" => "F", "H" => "H", "Hz" => "Hz", "V" => "V", "A" => "A", _ => "" };
-    format!("{}{:.4}{pre}{u}", if neg { "-" } else { "" }, v).replace(".0000", "").trim_end_matches('0').trim_end_matches('.').to_string()
+    let suffix = match unit { "F" | "H" | "Hz" | "V" | "A" => unit, _ => "" };
+    if m == 0 { return format!("0{suffix}"); }
+    // The wire value is an integer times a power of ten. Move the decimal
+    // point directly to avoid rounding measurements or losing integer zeros.
+    let mut digits = m.unsigned_abs().to_string();
+    let order = digits.len() as i64 - 1 + e;
+    let exponent = (order.div_euclid(3) * 3).clamp(-15, 12);
+    let point = digits.len() as i64 + e - exponent;
+    if point <= 0 {
+        digits = format!("0.{}{digits}", "0".repeat((-point) as usize));
+    } else if point < digits.len() as i64 {
+        digits.insert(point as usize, '.');
+    } else {
+        digits.push_str(&"0".repeat(point as usize - digits.len()));
+    }
+    if digits.contains('.') {
+        digits.truncate(digits.trim_end_matches('0').trim_end_matches('.').len());
+    }
+    let prefix = ["f", "p", "n", "u", "m", "", "k", "M", "G", "T"][((exponent + 15) / 3) as usize];
+    format!("{}{digits}{prefix}{suffix}", if m < 0 { "-" } else { "" })
 }
 
 fn dec_text(r: &mut R) -> Result<String, ReadError> {
@@ -480,8 +528,9 @@ fn dec_pinname(r: &mut R) -> Result<String, ReadError> {
 }
 
 fn part_name(i: usize) -> &'static str {
-    const P: &[&str] = &["2N3904", "2N3906", "2N2222A", "2N2907", "2N4401", "2N4403", "BC547", "BC557", "2N7000", "BS170", "IRF510", "IRF530", "BS250", "MPF102", "J310", "2N5457", "2N3819", "BF998", "BF981", "3N211", "40673", "1N4148", "1N914", "1N4001", "1N4007", "1N5817", "1N5819", "1N34A", "1N60", "BAT41", "BAT85", "BB112", "MV209", "1N4733A", "1N4742A", "1N5408", "LM386", "NE602", "SA612", "NE5532", "TL072", "LM358", "LM741", "NE555", "LM317", "7805", "7809", "7812", "78L05", "78L09", "LM7805", "TDA2822", "MC1350", "CD4066", "74HC00", "74HC04", "74HC74", "ATTINY85", "ATMEGA328P", "SI5351", "AD9850"];
-    P.get(i).copied().unwrap_or("?")
+    static NAMES: OnceLock<Vec<&str>> = OnceLock::new();
+    NAMES.get_or_init(|| include_str!("../assets/schematic-part-names.txt").lines().collect())
+        .get(i).copied().unwrap_or("?")
 }
 
 fn _hex_unused() {}

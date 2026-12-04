@@ -267,6 +267,8 @@ def main():
     export_hershey(ASSETS / "hershey.bin")
     export_symbols(ASSETS / "symbols.json")
     export_schem(ASSETS / "schem.json")
+    from scribe.schematic.values import PARTS
+    (ASSETS / "schematic-part-names.txt").write_text("\n".join(PARTS) + "\n")
     export_dem(ASSETS / "dem_em86.bin")
     export_goldens()
 

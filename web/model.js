@@ -159,14 +159,15 @@ function nodeId(prefix, i) {
   return prefix ? `${prefix}.b${i}` : "";
 }
 
-export function buildTree(doc) {
+export function buildTree(doc, costs) {
   const roots = [];
   (doc.chunks || []).forEach((chunk, ci) => {
-    const kids = walkOps(chunk.ops || [], `c${ci}.o`, "");
+    const kids = walkOps(chunk.ops || [], `c${ci}.o`, "", costs);
     roots.push({
       id: `c${ci}`,
       kind: "chunk",
       name: chunkLabel(chunk),
+      bytes: costs?.get(chunk),
       chunk: ci,
       children: kids,
     });
@@ -188,7 +189,7 @@ function chunkLabel(chunk) {
   return `${chunk.type || "?"} chunk`;
 }
 
-function walkOps(ops, idBase, nestBase) {
+function walkOps(ops, idBase, nestBase, costs) {
   const out = [];
   for (let i = 0; i < ops.length; i++) {
     const op = ops[i];
@@ -201,21 +202,21 @@ function walkOps(ops, idBase, nestBase) {
         kind: "group",
         name: "PUSH",
         args: summary(op),
-        bytes: estimateRange(ops.slice(a, b)),
-        children: walkOps(inner, "", id),
+        bytes: ops.slice(a, b).reduce((n, item) => n + (costs?.get(item) ?? estimateOp(item)), 0),
+        children: walkOps(inner, "", id, costs),
         op,
       });
       i = b - 1;
       continue;
     }
     const body = bodyOf(op);
-    const children = body ? walkOps(body, "", id) : [];
+    const children = body ? walkOps(body, "", id, costs) : [];
     out.push({
       id,
       kind: DRAW.has(op[0]) ? "draw" : "op",
       name: op[0],
       args: summary(op),
-      bytes: estimateOp(op),
+      bytes: costs?.get(op) ?? estimateOp(op),
       children,
       op,
     });
@@ -262,13 +263,12 @@ export function estimateOp(op) {
   let n = 1;
   if (op[0] === "TEXT" || op[0] === "QR") n += varint(String(op[op.length - 1] || "").length) + String(op[op.length - 1] || "").length;
   else if (op[0] === "SYMDEF" || op[0] === "REPEAT") n += 8;
-  else if (op[0] === "IMAGE" || op[0] === "XOP") n += 4;
+  else if (op[0] === "SCHEM" && op[1]?.$hex !== undefined) {
+    const bytes = op[1].$hex.length / 2;
+    n += bytes + varint(bytes);
+  }
   else n += op.slice(1).flat(3).filter((v) => typeof v === "number").reduce((s, v) => s + varint(v), 0);
   return n;
-}
-
-function estimateRange(ops) {
-  return ops.reduce((s, op) => s + estimateOp(op), 0);
 }
 
 function mul(a, b) {

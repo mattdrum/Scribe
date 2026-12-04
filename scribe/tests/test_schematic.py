@@ -166,3 +166,16 @@ def test_hybrid_and_spice():
     cir = spice.export(q)
     assert " 0 " in cir or cir.count(" 0\n") > 0
     assert "Q1" in cir and "L3" in cir
+
+
+def test_native_qrp_inspection_reference():
+    import json
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[2]
+    names = (root / "app/core/assets/schematic-part-names.txt").read_text().splitlines()
+    assert names == list(V.PARTS)
+    data = (root / "scribe/samples/schematic/qrp_tx_schem_netlist.sbrd").read_bytes()
+    scene = SC.decode(next(op[1] for chunk in F.decode(data) for op in chunk.ops if op[0] == "SCHEM"))
+    scene.assign_refs()
+    rows = [[p.refname, p.sym.name, SC.value_text(p, scene.rkm)] for p in scene.parts]
+    assert rows == json.loads((root / "app/core/tests/qrp-labels.json").read_text())

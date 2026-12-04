@@ -1038,18 +1038,21 @@ impl Interp {
                         Ok(scene) => {
                             if !self.st.hidden {
                                 let remaining = MAX_CMDS.saturating_sub(self.components.len());
-                                for part in scene.components.into_iter().take(remaining) {
-                                    let [x0, y0, x1, y1] = part.bounds;
+                                let transform_box = |[x0, y0, x1, y1]: [f64; 4]| {
                                     let corners = [Pt(x0,y0), Pt(x1,y0), Pt(x1,y1), Pt(x0,y1)]
                                         .map(|p| apply(self.st.m, p));
-                                    let bounds = [
+                                    [
                                         corners.iter().map(|p| p.0).fold(f64::INFINITY, f64::min),
                                         corners.iter().map(|p| p.1).fold(f64::INFINITY, f64::min),
                                         corners.iter().map(|p| p.0).fold(f64::NEG_INFINITY, f64::max),
                                         corners.iter().map(|p| p.1).fold(f64::NEG_INFINITY, f64::max),
-                                    ];
-                                    self.components.push(json!({"reference": part.reference, "kind": part.kind,
-                                        "value": part.value, "bounds": bounds}));
+                                    ]
+                                };
+                                for (i, part) in scene.components.into_iter().take(remaining).enumerate() {
+                                    self.components.push(json!({"source": a[1].get("source"), "index": i, "reference": part.reference, "kind": part.kind,
+                                        "grid": part.grid, "rotation": part.rotation, "mirror": part.mirror,
+                                        "value": part.value, "bounds": transform_box(part.bounds),
+                                        "labels": part.labels.into_iter().map(transform_box).collect::<Vec<_>>()}));
                                 }
                             }
                             let saved = self.st.clone();
@@ -2228,6 +2231,22 @@ pub fn render_with(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32) -> Rendere
     render_with_opts(bytes, extra, t_sec, page, RenderOpts::default())
 }
 
+fn tag_schematics(ops: &mut [Value], chunk: usize, ordinal: &mut usize) {
+    for op in ops {
+        match op[0].as_str() {
+            Some("SCHEM") => {
+                if op[1].is_object() { op[1]["source"] = json!([chunk, *ordinal]); }
+                *ordinal += 1;
+            }
+            Some(kind @ ("SYMDEF" | "REPEAT")) => {
+                let index = if kind == "SYMDEF" { 2 } else { 5 };
+                if let Some(body) = op[index].as_array_mut() { tag_schematics(body, chunk, ordinal); }
+            }
+            _ => {}
+        }
+    }
+}
+
 pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts: RenderOpts) -> Rendered {
     let doc = match decode::decode(bytes, Policy::BestEffort) {
         Ok(d) => d.value,
@@ -2251,6 +2270,13 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     let mut timeline = Value::Null;
     let mut pages = vec![json!({"page": 0, "title": ""})];
     let mut chunks = doc["chunks"].as_array().cloned().unwrap_or_default();
+    // Attach source addresses to the renderer's private copy before templates
+    // expand. Symbol calls and repeats carry these addresses into each placement.
+    for (ci, chunk) in chunks.iter_mut().enumerate() {
+        if let Some(ops) = chunk.get_mut("ops").and_then(Value::as_array_mut) {
+            tag_schematics(ops, ci, &mut 0);
+        }
+    }
     let mut extra_notices = Vec::new();
     crate::starter::expand(&mut chunks, &mut extra_notices);
     if !extra.is_empty() {

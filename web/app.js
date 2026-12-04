@@ -1,3 +1,4 @@
+import { schematicRows, placeSchematics, partAt, describePart } from "./schematic-inspector.js";
 import { radioControls } from "./radio/receiver.js";
 import { qsoCards } from "./qso-cards.js";
 import { mapDetail } from "./basemap.js";
@@ -64,6 +65,10 @@ const state = {
   redo: [],
   hidden: new Set(),
   selected: [],
+  inspected: null,
+  placement: null,
+  schematics: { groups: new Map(), details: new Map(), targets: [] },
+  costs: new WeakMap(),
   tool: "select",
   stroke: 1,
   fill: 0,
@@ -174,14 +179,38 @@ function paintFrame(info) {
   if (state.receipt?.badge.length && !svg.querySelector(".scribe-verification")) {
     for (const path of state.receipt.badge) svg.append(path.cloneNode(true));
   }
+  placeSchematics(state.schematics, info.components || []);
   transformDrawing(svg);
   showMapDetail(svg, info.tiles);
+}
+
+function indexCommands(account) {
+  state.costs = new WeakMap();
+  function count(ops) {
+    if (!ops?.length) return;
+    try {
+      const sizes = state.api.command_sizes(JSON.stringify(ops));
+      ops.forEach((op, i) => state.costs.set(op, sizes[i]));
+    } catch { /* Keep estimates for commands the local encoder cannot re-encode. */ }
+    for (const op of ops) {
+      if (op[0] === "SYMDEF") count(op[2]);
+      if (op[0] === "REPEAT") count(op[5]);
+    }
+  }
+  for (const chunk of state.doc?.chunks || []) count(chunk.ops);
+  for (const [i, chunk] of (state.doc?.chunks || []).entries()) {
+    if (account.chunks?.[i]?.type === chunk.type) state.costs.set(chunk, account.chunks[i].bytes);
+  }
+  state.treeRoots = state.doc ? buildTree(state.doc, state.costs) : [];
+  state.schematics = schematicRows(state.treeRoots, state.api, state.hidden);
+  state.inspected = null;
 }
 
 function showBytes(bytes) {
   const info = receiver(bytes, state.time || 0);
   state.view = info;
   const account = JSON.parse(state.api.inspect(state.bytes));
+  indexCommands(account);
   if (bytes === state.received && !state.receipt) {
     const svg = new DOMParser().parseFromString(info.svg, "image/svg+xml");
     state.receipt = {
@@ -257,7 +286,19 @@ function drawOverlay() {
     for (let y = 0; y <= h; y += state.grid * 4) parts.push(`<line x1="0" y1="${y}" x2="${w}" y2="${y}" class="grid"/>`);
   }
   const map = state.doc ? boxes(state.nudges.size ? previewDoc(false) : state.doc) : new Map();
+  const detail = state.schematics.details.get(state.inspected);
+  const outline = bounds => {
+    const [l,t,r,b] = bounds;
+    parts.push(`<rect x="${l}" y="${t}" width="${Math.max(1,r-l)}" height="${Math.max(1,b-t)}" class="sel"/>`);
+  };
+  if (detail?.placements) {
+    for (const placement of detail.placements) {
+      if (state.placement == null || state.placement === placement.instance) outline(placement.box);
+    }
+  }
   for (const id of state.selected) {
+    const schematic = state.schematics.groups.get(id);
+    if (schematic?.box) { outline(schematic.box); continue; }
     const box = map.get(id);
     if (!box) continue;
     parts.push(`<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" class="sel"/>`);
@@ -300,7 +341,21 @@ function hitHandle(p) {
   return null;
 }
 
+function inspectDetail(id, placement = null) {
+  const row = state.schematics.details.get(id);
+  if (!row) return;
+  state.selected = [];
+  state.inspected = id;
+  state.placement = placement?.instance ?? null;
+  state.cycle = null;
+  renderTree();
+  renderProps();
+  drawOverlay();
+  $("popover").hidden = true;
+}
+
 function selectOnly(id) {
+  state.inspected = null;
   state.selected = id ? [id] : [];
   renderTree();
   renderProps();
@@ -310,6 +365,7 @@ function selectOnly(id) {
 }
 
 function toggleSelect(id) {
+  state.inspected = null;
   const i = state.selected.indexOf(id);
   if (i >= 0) state.selected.splice(i, 1);
   else state.selected.push(id);
@@ -356,10 +412,10 @@ function onDown(ev) {
       };
       return;
     }
-    const part = state.view?.components?.findLast(({ bounds: [l, t, r, b] }) =>
-      hitX >= l && hitX <= r && hitY >= t && hitY <= b);
-    if (part) {
-      selectOnly(null);
+    const detail = partAt(state.schematics.targets, hitX, hitY);
+    if (detail) {
+      const part = detail.data;
+      inspectDetail(detail.id, detail);
       const box = $("popover");
       box.textContent = [part.reference, part.kind, part.value].filter(Boolean).join(" · ");
       box.style.left = `${ev.clientX - $("view").getBoundingClientRect().left}px`;
@@ -367,7 +423,13 @@ function onDown(ev) {
       box.hidden = false;
       return;
     }
+    state.inspected = null;
     const id = repeat ? state.selected[0] : ids[0];
+    if (!id) {
+      const group = [...state.schematics.groups].reverse().find(([,g]) => g.box &&
+        hitX >= g.box[0] && hitY >= g.box[1] && hitX <= g.box[2] && hitY <= g.box[3]);
+      if (group) { selectOnly(group[0]); return; }
+    }
     if (ev.shiftKey && id) {
       state.cycle = null;
       toggleSelect(id);
@@ -686,7 +748,7 @@ function renderTree() {
   function sync(parent, nodes, depth) {
     let cursor = parent.firstElementChild;
     for (const node of nodes) {
-      const key = node.op || state.doc.chunks[node.chunk];
+      const key = node.data || node.op || state.doc.chunks[node.chunk];
       let row = treeRows.get(key);
       if (!row) {
         row = createTreeRow(node.kind);
@@ -695,7 +757,7 @@ function renderTree() {
       const { wrap, line, eye, children } = row;
       line.style.paddingLeft = `${8 + depth * 12}px`;
       line.dataset.id = node.id;
-      line.setAttribute("aria-selected", String(state.selected.includes(node.id)));
+      line.setAttribute("aria-selected", String(state.selected.includes(node.id) || state.inspected === node.id));
       const values = [state.doc.names?.[node.id] || node.name, node.args || "", node.bytes ? node.bytes + " B" : ""];
       values.forEach((value, i) => {
         if (line.children[i].textContent !== value) line.children[i].textContent = value;
@@ -703,7 +765,7 @@ function renderTree() {
       if (eye) eye.textContent = state.hidden.has(node.id) ? "show" : "hide";
       if (wrap !== cursor) parent.insertBefore(wrap, cursor);
       cursor = wrap.nextElementSibling;
-      sync(children, node.children || [], depth + 1);
+      sync(children, state.schematics.groups.get(node.id)?.children || node.children || [], depth + 1);
     }
     while (cursor) {
       const next = cursor.nextElementSibling;
@@ -711,7 +773,7 @@ function renderTree() {
       cursor = next;
     }
   }
-  sync($("tree"), state.doc ? buildTree(state.doc) : [], 0);
+  sync($("tree"), state.doc ? state.treeRoots || [] : [], 0);
 }
 
 function createTreeRow(kind) {
@@ -723,9 +785,11 @@ function createTreeRow(kind) {
   line.type = "button";
   line.className = "node-line";
   line.innerHTML = '<span class="op"></span><span class="args"></span><span class="cost"></span>';
-  line.draggable = kind !== "chunk";
+  const detail = kind === "component" || kind === "net";
+  line.draggable = !detail && kind !== "chunk";
   line.onclick = ev => {
     if (kind === "chunk") return;
+    if (detail) { inspectDetail(line.dataset.id); return; }
     if (ev.shiftKey) toggleSelect(line.dataset.id);
     else selectOnly(line.dataset.id);
   };
@@ -734,13 +798,13 @@ function createTreeRow(kind) {
   line.ondrop = ev => {
     ev.preventDefault();
     const from = ev.dataTransfer.getData("text/plain");
-    if (!from || from === line.dataset.id) return;
+    if (detail || !from || from === line.dataset.id) return;
     snapshot();
     moveBefore(from, line.dataset.id);
     refresh("Edited.");
   };
   let eye;
-  if (kind !== "chunk") {
+  if (kind !== "chunk" && !detail) {
     eye = document.createElement("button");
     eye.type = "button";
     eye.className = "eye";
@@ -817,7 +881,10 @@ function changePaint(list, index, key, value, previous) {
 function renderProps() {
   const host = $("props");
   host.replaceChildren();
-  $("edit-properties").disabled = state.selected.length !== 1;
+  const detail = state.schematics.details.get(state.inspected);
+  $("edit-properties").textContent = detail ? "Inspect properties" : "Edit properties";
+  $("edit-properties").disabled = state.selected.length !== 1 && !detail;
+  if (detail) { describePart(host, detail); return; }
   if (state.selected.length !== 1) {
     host.textContent = state.selected.length ? `${state.selected.length} selected` : "Select an object in the picture or command tree to edit its properties.";
     return;
@@ -1173,7 +1240,10 @@ function doGroup() {
 }
 
 function doUngroup() {
-  if (state.selected.length !== 1) return;
+  if (state.selected.length !== 1 || resolve(state.doc, state.selected[0])?.op[0] !== "PUSH") {
+    setStatus("Nothing to ungroup.");
+    return;
+  }
   snapshot();
   ungroup(state.doc, state.selected[0]);
   state.selected = [];
@@ -1562,6 +1632,7 @@ function seek(time) {
   $("scrub").value = String(Math.round(time * 1000));
   if (state.view?.timeline?.duration_ms) {
     paintFrame(receiver(state.displayBytes || state.bytes, time));
+    if (state.inspected || state.selected.length) drawOverlay();
   }
 }
 
@@ -1597,6 +1668,7 @@ function onKey(ev) {
   }
   if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "y") { ev.preventDefault(); redo(); return; }
   if (typing) return;
+  if (state.inspected && ev.key !== "Escape") return;
   if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "d") { ev.preventDefault(); doDuplicate(); }
   else if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "g") {
     ev.preventDefault();
@@ -1675,7 +1747,8 @@ async function main() {
   $("edit-properties").onclick = () => {
     const field = $("props").querySelector("input:not(#prop-name), select") || $("prop-name");
     $("popover").hidden = true;
-    field?.focus();
+    if (field) field.focus();
+    else $("props").focus();
     $("props").scrollIntoView({ block: "nearest" });
   };
   $("undo").addEventListener("click", undo);

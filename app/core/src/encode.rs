@@ -811,34 +811,50 @@ fn code_of(name: &str) -> Option<(u8, &'static [&'static str])> {
 fn enc_ops(w: &mut W, pen: &mut Pen, ops: &Value) -> Result<(), String> {
     let ops = ops.as_array().ok_or("ops")?;
     for op in ops {
-        let op = op.as_array().ok_or("op")?;
-        let name = op[0].as_str().ok_or("op name")?;
-        let (code, fields) = code_of(name).ok_or_else(|| format!("unknown op {name}"))?;
-        w.u8(code);
-        let args = &op[1..];
-        if fields == ["!"] {
-            let mut sub = W::new();
-            enc_codec(&mut sub, name, args)?;
-            w.u(sub.b.len() as u64);
-            w.raw(&sub.b);
-            continue;
+        enc_op(w, pen, op)?;
+    }
+    Ok(())
+}
+
+/// Per-command payload sizes with the same coordinate history as the encoder.
+pub fn command_sizes(ops: &Value) -> Result<Vec<u32>, String> {
+    let mut w = W::new();
+    let mut pen = Pen { x: 0, y: 0, shift: 0 };
+    ops.as_array().ok_or("ops")?.iter().map(|op| {
+        w.b.clear();
+        enc_op(&mut w, &mut pen, op)?;
+        Ok(w.b.len() as u32)
+    }).collect()
+}
+
+fn enc_op(w: &mut W, pen: &mut Pen, op: &Value) -> Result<(), String> {
+    let op = op.as_array().ok_or("op")?;
+    let name = op[0].as_str().ok_or("op name")?;
+    let (code, fields) = code_of(name).ok_or_else(|| format!("unknown op {name}"))?;
+    w.u8(code);
+    let args = &op[1..];
+    if fields == ["!"] {
+        let mut sub = W::new();
+        enc_codec(&mut sub, name, args)?;
+        w.u(sub.b.len() as u64);
+        w.raw(&sub.b);
+        return Ok(());
+    }
+    if args.len() < fields.len() {
+        return Err(format!("{name} short"));
+    }
+    for (f, a) in fields.iter().zip(args.iter()) {
+        if *f == "str" && a.as_object().and_then(|o| o.get("$raw")).is_some() {
+            let s = a["$raw"].as_str().unwrap_or("");
+            let d = s.as_bytes();
+            w.u((d.len() as u64) << 1);
+            w.raw(d);
+        } else {
+            enc_one(w, pen, f, a)?;
         }
-        if args.len() < fields.len() {
-            return Err(format!("{name} short"));
-        }
-        for (f, a) in fields.iter().zip(args.iter()) {
-            if *f == "str" && a.as_object().and_then(|o| o.get("$raw")).is_some() {
-                let s = a["$raw"].as_str().unwrap_or("");
-                let d = s.as_bytes();
-                w.u((d.len() as u64) << 1);
-                w.raw(d);
-            } else {
-                enc_one(w, pen, f, a)?;
-            }
-        }
-        if name == "SHIFT" {
-            pen.shift = i_of(&args[0])? as u32;
-        }
+    }
+    if name == "SHIFT" {
+        pen.shift = i_of(&args[0])? as u32;
     }
     Ok(())
 }

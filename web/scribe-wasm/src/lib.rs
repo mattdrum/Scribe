@@ -283,6 +283,17 @@ fn frame_of(pic: Rgba) -> Frame {
 }
 
 #[wasm_bindgen]
+pub fn schematic_info(hex: &str) -> Result<String, JsValue> {
+    scribe_core::schem::inspect(hex).map(|v| v.to_string()).map_err(err)
+}
+
+#[wasm_bindgen]
+pub fn command_sizes(ops_json: &str) -> Result<Vec<u32>, JsValue> {
+    let ops = serde_json::from_str(ops_json).map_err(|e| err(format!("{e}")))?;
+    scribe_core::encode::command_sizes(&ops).map_err(err)
+}
+
+#[wasm_bindgen]
 pub fn render(bytes: &[u8]) -> Result<Frame, JsValue> {
     render_rgba(bytes).map(frame_of).map_err(err)
 }

@@ -98,8 +98,9 @@ def sw_taper(c):
 
 def sw_alpha(c):
     c.style(dash=(), capjoin=ROUND)
-    c.line(30, 18, 200, 18, fill=None, stroke="#d02a2a99", width=9)
-    c.line(110, 8, 110, 56, fill=None, stroke="#2a4fd099", width=9)
+    with c.group(alpha=153):
+        c.line(30, 18, 200, 18, fill=None, stroke="#d02a2a", width=9)
+        c.line(110, 8, 110, 56, fill=None, stroke="#2a4fd0", width=9)
     c.line(30, 44, 200, 44, fill=None, stroke="#d02a2a", width=9)
     c.line(150, 8, 150, 56, fill=None, stroke="#2a4fd0", width=9)
 
@@ -180,7 +181,7 @@ def build_all():
     save("grad_hot_cold", sw_gradient(False), meta=dict(section="gradient"))
     save("grad_value_map", sw_gradient(True), meta=dict(section="gradient"))
     save("glow", sw_glow, meta=dict(section="glow")); save("width_profile", sw_taper, meta=dict(section="width"))
-    save("alpha_set", sw_alpha, meta=dict(section="alpha"))
+    save("scoped_alpha", sw_alpha, meta=dict(section="alpha"))
     shp = [("shape_cold_front_circle", sw_shape("circle", 32), "cold front on a circle"),
            ("shape_beaded_rect", sw_shape("rect", 13), "beaded rectangle"),
            ("shape_hatched_polygon", sw_shape("poly", 18, extra=lambda c, p: c.polygon(p.pts[:-1], fill="#f1f3f7", stroke=None, width=.5)), "hatched polygon (hatching outside)"),
@@ -246,12 +247,12 @@ def build_all():
     label(b, 20, y_special + 22, "Paint along the line: two-tone, gradient, value map; glow; width profile; absolute alpha; AC (static fallback)", 15, "#111", .75)
     specials = [("tone_wire_red_black", "two-tone dash: red/black wire code"), ("tone_three", "three-paint dash cycle"), ("grad_hot_cold", "along-path gradient: red hot to blue cold"),
                 ("grad_value_map", "value-mapped colour (thermal ramp)"), ("glow", "glow / soft stroke (two understrokes)"), ("width_profile", "variable width along path"),
-                ("alpha_set", "ALPHA_SET: opaque over translucent"), ("ac", "AC: static fallback shows both end markers")]
+                ("scoped_alpha", "Scoped ALPHA: opaque over translucent"), ("ac", "AC: static fallback shows both end markers")]
     for i, (n, l) in enumerate(specials):
         x = 20 + (i % COLS) * CW; yy = y_special + 34 + (i // COLS) * 100
         card(x + 2, yy, CW - 12, 92)
         put(sw_ac_static if n == "ac" else {"tone_wire_red_black": sw_twotone(("#d02a2a", "#1b1f2a")), "tone_three": sw_twotone(("#d02a2a", "#f2c200", "#1f5fd0")),
-            "grad_hot_cold": sw_gradient(False), "grad_value_map": sw_gradient(True), "glow": sw_glow, "width_profile": sw_taper, "alpha_set": sw_alpha}[n], x + 12, yy + 6)
+            "grad_hot_cold": sw_gradient(False), "grad_value_map": sw_gradient(True), "glow": sw_glow, "width_profile": sw_taper, "scoped_alpha": sw_alpha}[n], x + 12, yy + 6)
         label(b, x + 12, yy + 82, l, 10)
     # shapes
     label(b, 20, y_shapes + 22, "Every kind also styles closed outlines: circle, ellipse, rect, rrect, polygon, closed path, TABLE, MAPVIEW area, SCHEM part (start top-left/east, clockwise)", 15, "#111", .75)

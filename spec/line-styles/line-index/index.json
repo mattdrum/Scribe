@@ -888,8 +888,8 @@
    "section": "width"
   },
   {
-   "file": "swatches/alpha_set.svg",
-   "name": "alpha_set",
+   "file": "swatches/scoped_alpha.svg",
+   "name": "scoped_alpha",
    "section": "alpha"
   },
   {

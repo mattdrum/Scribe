@@ -1,8 +1,8 @@
 # 0016. Stroke styles: line kinds, decorated lines, waveforms, shape outlines, motion
 
 **Status:** Proposed (draft by Sparky for Matthew's review; Codex implements after acceptance)
-**Spec:** §4–§5 stroke state (`STROKE`, `WIDTH`, `DASH`, `DASHOFF`, `CAPJOIN`, `MARKERS`, `ALPHA`), §9 core/extension table, new ops `SSTYLE`, `LSTYLE`, `ALPHA_SET`, animation property 9
-**Related:** ADR 0009 (render limits), ADR 0010 (existing streams stay at style 0), ADR 0013 (compact presence-mask records; hard rule: no growth versus alpha for existing content), ADR 0015 (coordinate divisor; `CDIV` is opcode `05`, so this ADR uses `06`, `07`, `1D`)
+**Spec:** §4–§5 stroke state (`STROKE`, `WIDTH`, `DASH`, `DASHOFF`, `CAPJOIN`, `MARKERS`, `ALPHA`), §9 core/extension table, new ops `SSTYLE`, `LSTYLE`, animation property 9
+**Related:** ADR 0009 (render limits), ADR 0010 (existing streams stay at style 0), ADR 0013 (compact presence-mask records; hard rule: no growth versus alpha for existing content), ADR 0015 (coordinate divisor; `CDIV` is opcode `05`, so this ADR uses `06` and `07`)
 **Reference prototype and graphical index:** `spec/line-styles/line-index/` (Appendix A). Matthew's list was "not exhaustive"; this revision adds the extra kinds below.
 **Does not change:** shipped card artwork, the compiled v1 template pack, or `quill/`.
 
@@ -12,7 +12,7 @@ All example data is fictional or a famous public call: W1AW, N0CALL, K4XYZ. No p
 
 ## 1. Context and problem
 
-SCRIBE has a sticky stroke state (§3 principle 3): width, dash, caps, joins, markers and paint are set once and used by whatever strokes next. Matthew wants named line types (ladder line, wire colour codes), decorated lines (weather fronts, railroad, fences), end arrowheads, parametric waveforms, gradients along a line, and optional motion. He also wants every one of these to be a **modifier for shapes**: a cold-front circle, a beaded rectangle, a hatched polygon, a two-tone dashed rounded rectangle. Brand work added three gaps: absolute alpha, a soft glow, and a width that varies along a path.
+SCRIBE has a sticky stroke state (§3 principle 3): width, dash, caps, joins, markers and paint are set once and used by whatever strokes next. Matthew wants named line types (ladder line, wire colour codes), decorated lines (weather fronts, railroad, fences), end arrowheads, parametric waveforms, gradients along a line, and optional motion. He also wants every one of these to be a **modifier for shapes**: a cold-front circle, a beaded rectangle, a hatched polygon, a two-tone dashed rounded rectangle. Brand work also needs a soft glow and a width that varies along a path.
 
 Two design rules run through the whole ADR:
 
@@ -29,8 +29,8 @@ Two design rules run through the whole ADR:
 | `CAPJOIN` | op `17` (370) | butt/round/square caps; miter/round/bevel joins | — |
 | `DASH` / `DASHOFF` | ops `18` / `1C` (371, 375; core §9 line 503) | custom dash array; static phase | no presets, no two-tone gaps, no closed-shape fit, no motion |
 | `MARKERS` | op `1B` (374; core 504) | start and end, one size, types 0 none … 5 diamond, **open strokes only** | no barb, square, tee, half-arrow; no per-end size |
-| `ALPHA` | op `1A` (373) | **multiplies** current opacity | no absolute set |
-| `COLORA` | op `21` (381) | palette slot with its own alpha | does not fix multiplicative alpha |
+| `ALPHA` | op `1A` (373) | sets opacity within the current scope (#58) | — |
+| `COLORA` | op `21` (381) | paint alpha composes with scope opacity | — |
 | Canvas gradients | `LINGRAD` / `RADGRAD` `22`–`23` (78, 382–383, stops 73) | a gradient is a paint; stops are **canvas coordinates** | no along-path gradient |
 | Elevation ramp | `MTRACK` b1 (833) | blue→green→yellow→red on a recorded track | not general |
 | Open path ops | `LINE` `31`, `POLYLINE` `32`, cubic/quad/Catmull/B-spline `43`–`4E`, `P_END` bit 1 (387–414) | all use the current stroke state, markers on open paths | — (inheriting state is the right model) |
@@ -54,7 +54,7 @@ What is *not* missing: dashing an arbitrary path (`DASH`), different heads on ea
 4. **Waveform kinds** (§6): sine, square, triangle, sawtooth, pulse, damped sine, AM, FM, chirp, seeded noise, with amplitude, wavelength or cycles, phase, duty, damping, modulation and seed. Defaults cost 0 B.
 5. **Every kind styles closed outlines** (§7): rect, rounded rect, circle, ellipse, polygon, closed path, `PIE`, `TABLE` borders, map areas, SCHEM part outlines. Closed-path rules (even distribution, corners, side, start, direction) are normative.
 6. **Motion is opt-in** (§8): one signed `speed` field. 0 = static (default, 0 B). Units: grid units/s for dashes and patterns, cycles/s for waveforms and periodic geometry. A still receiver freezes at phase 0 and loses nothing.
-7. **Paint options** (§9, §10): two-tone and multi-tone, along-path gradient, value-mapped colour, glow, width profile, `ALPHA_SET`, and eight new end markers (types 6–13) with per-end size.
+7. **Paint options** (§9, §10): two-tone and multi-tone, along-path gradient, value-mapped colour, glow, width profile, and eight new end markers (types 6–13) with per-end size.
 8. **Fallback and budget** (§12–§13): unknown style, kind or unit draws the base dash or a solid line. Existing content does not grow. The editor shows the graphical index as a visual picker (§14, Appendix A).
 
 ---
@@ -65,7 +65,6 @@ What is *not* missing: dashing an arbitrary path (`DASH`), different heads on ea
 |---|---|---|---|
 | `06` | `SSTYLE` | `u id` (1–63), `u mask`, fields | `H` chunk (and leading ops of a `T` chunk) |
 | `07` | `LSTYLE` | `u id` | drawing; sticky; saved by `PUSH`/`POP` |
-| `1D` | `ALPHA_SET` | `b opacity` | drawing; sets current alpha to the byte |
 
 `LSTYLE 0` and an omitted `LSTYLE` are the default; encoders MUST NOT write `LSTYLE 0`. Ids 64–127 name built-in kinds 1–64 exactly as in §4 (no table row needed). A table row may extend a built-in (set `kind` plus overrides). Ids 128–16383 are built-in kinds 65+ (2 B) or reserved library styles.
 
@@ -308,7 +307,7 @@ Existing `MARKERS` types 0–5 are unchanged. New types (append-only): **6** bar
 - **`valmap`.** `source`: 0 none, 1 elevation (the `MTRACK` b1 ramp), 2 a `DATASET` series id (`u` follows), 3 per-vertex values packed after the path (reserved; absent = 0). Stops name the colours. Without values the field is ignored and `pathgrad` or the solid stroke is used.
 - **Glow.** An extra half-width `radius` (half-units, at most 64) drawn under the stroke in `paint` (default: the stroke paint at alpha 80). A renderer draws at most two understroke passes and never needs a blur or offscreen layer. Extension 1 and the blur reservation in §9 stay for a heavier effect.
 - **Width profile.** Offsets 0–255 along the path, widths in half-units, linearly interpolated; `n = 0` means the current `WIDTH`. A script stroke that swells is three stops. Waveforms scale `amp` by the profile.
-- **`ALPHA_SET`.** Sets current opacity to the byte. `ALPHA` stays multiplicative. Use `ALPHA_SET`, a `PUSH`/`POP` group or `COLORA` when the next paint must be opaque again.
+- **Scope opacity.** Core `ALPHA` (opcode `1A`) sets the scope opacity. Use `PUSH`, `ALPHA`, and `POP` to restore the previous value after a stroke. Glow can carry transparency in its paint.
 
 ---
 
@@ -341,7 +340,6 @@ Counting opcode 07, kinds 65–16320 cost 3 B per selection. A table row costs 2
 - **Unknown waveform kind or parameter bit:** the centreline is drawn (solid, or with the base dash); unknown bits are ignored.
 - **Unknown marker type:** that end has no marker; the other end and the line are kept.
 - **`motion` unknown or animation off:** static (§8).
-- **`ALPHA_SET` unknown:** alpha is left unchanged; a sender who needs opaque output on old receivers uses a `PUSH`/`POP` group.
 - None of this is must-understand; no capability bit is set by default. A line that loses its rungs or its flags is still a line.
 
 **ADR 0009 additions** (stop drawing and show a notice; never reject):
@@ -382,7 +380,7 @@ Python and Rust MUST agree byte for byte, and pixel for pixel at a stated size a
 | `lstyle_noise_prng` | the xorshift32 known answers in §6 |
 | `lstyle_markers_6_13` | each type, three sizes, one and both ends; types 0–5 match `MARKERS` |
 | `lstyle_tones_grad_valmap` | two-tone, three-tone, gaps-only, `pathgrad` along a bend (a `LINGRAD` control does not match), `valmap` elevation |
-| `lstyle_glow_profile_alpha` | glow understrokes, 3-stop taper, `ALPHA` vs `ALPHA_SET` |
+| `lstyle_glow_profile_alpha` | glow understrokes, 3-stop taper, scoped `ALPHA` and restoration at `POP` |
 | `lstyle_motion_default_static` | no `motion` field = static; byte-identical to the same row with speed 0 omitted |
 | `lstyle_motion_frames` | marching dash +24, chevrons +24, sine +8, sine on a circle +8, cold front −16: frames at t = 0, T/4, T/2, 3T/4 (checked PNGs); sign and unit per kind |
 | `lstyle_motion_ac` | `ac` reversal; the static frame shows both end markers |
@@ -444,7 +442,7 @@ Location: `spec/line-styles/line-index/` (`README.md` there lists the files).
 
 | artifact | content |
 |---|---|
-| `line-index.png`, `line-index.svg` | overview contact sheet, 1800 × 3924: the seven kind families (58 swatches), end markers (types 1–13 × sizes 6/10/14, one end and both), paint options (two-tone, three-tone, gradient, value map, glow, width profile, `ALPHA_SET`, AC static fallback), a **shape row** (cold-front circle, beaded rectangle, hatched polygon, two-tone dashed rounded rectangle, ladder ellipse, `TABLE` border, map area, SCHEM part outline), a **waveform-on-shape row** (sine on a circle, square on a rectangle, sawtooth on a hexagon, noise on a polygon, AM on an ellipse, FM on a rounded rectangle), and **animation frame strips** (marching dash, chevrons, sine, sine on a circle, AC arrows, cold front on a circle) with a static first cell and frames at t = 0, T/4, T/2, 3T/4 |
+| `line-index.png`, `line-index.svg` | overview contact sheet, 1800 × 3924: the seven kind families (58 swatches), end markers (types 1–13 × sizes 6/10/14, one end and both), paint options (two-tone, three-tone, gradient, value map, glow, width profile, scoped opacity, AC static fallback), a **shape row** (cold-front circle, beaded rectangle, hatched polygon, two-tone dashed rounded rectangle, ladder ellipse, `TABLE` border, map area, SCHEM part outline), a **waveform-on-shape row** (sine on a circle, square on a rectangle, sawtooth on a hexagon, noise on a polygon, AM on an ellipse, FM on a rounded rectangle), and **animation frame strips** (marching dash, chevrons, sine, sine on a circle, AC arrows, cold front on a circle) with a static first cell and frames at t = 0, T/4, T/2, 3T/4 |
 | `swatches/*.svg` | 118 small SVGs for the picker tiles |
 | `index.json` | manifest: file, section, kind, family, label, `LSTYLE` id, bytes |
 | `lineproto.py`, `kinds.py`, `build_index.py` | prototype geometry (path sampling, offsets, pattern placement, corner snap, waveforms), the registry of §4, and the builder |

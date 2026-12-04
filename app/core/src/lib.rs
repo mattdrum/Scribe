@@ -7,6 +7,7 @@ pub mod decode;
 pub mod encode;
 pub mod geom;
 pub mod hershey;
+pub mod keyed_slots;
 pub mod maps;
 mod map_context;
 pub mod nebase;

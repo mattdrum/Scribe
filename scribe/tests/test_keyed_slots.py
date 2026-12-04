@@ -1,0 +1,64 @@
+"""Receiver compatibility and wire conformance for ADR 0013."""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scribe"))
+from scribe import keyed_slots as wire, slots, tplref
+from scribe.format import R, Chunk, Doc, decode, encode
+
+
+def test_keyed_wire_vectors():
+    cases = json.loads((ROOT / "spec/library/keyed-wire-vectors.json").read_text())
+    for case in cases:
+        fields = []
+        for f in case["fields"]:
+            value = f["value"]
+            if f["wire_class"] == 2:
+                value = bytes.fromhex(value)
+            elif f["wire_class"] == 3:
+                value = wire.TypedValue(value["type_id"], value["version"], bytes.fromhex(value["hex"]))
+            fields.append(wire.Field(f["slot_id"], f["wire_class"], value))
+        expected = bytes.fromhex(case["slots_hex"])
+        assert wire.encode(fields) == expected, case["name"]
+        r = R(expected)
+        assert wire.decode(r) == fields, case["name"]
+        assert not r.more()
+
+
+def test_alpha_alias_roundtrip():
+    for alias in range(1, 27):
+        # Historical literal alpha tstr for N0CALL. Independent of today's writer.
+        payload = bytes([0, alias, 1, 1, 12]) + b"N0CALL"
+        ref = tplref.decode(payload)
+        assert ref.template == alias
+        assert ref.slots == {"call": "N0CALL"}
+        chunk = Chunk("x")
+        chunk.ext_id = tplref.EXT_ID
+        chunk.data = payload
+        doc = Doc([chunk])
+        message = encode(doc)
+        assert tplref.find(decode(message))[0].slots == ref.slots
+        assert encode(decode(message)) == message
+
+
+def test_slot_registry():
+    registry = json.loads((ROOT / "spec/library/slot-registry-v1.json").read_text())
+    types = {t["name"]: t for t in registry["types"]}
+    assert sorted(t["id"] for t in types.values()) == list(range(1, 60))
+    fields = registry["slots"]
+    assert [f["id"] for f in fields] == list(range(1, 199))
+    assert len({f["name"] for f in fields}) == len(fields)
+    assert all(f["type"] in types for f in fields)
+    for f in fields[:48]:
+        assert (f["name"], f["type"]) == slots.SLOTS[f["id"]][:2]
+
+
+@pytest.mark.parametrize("tool", ["inventory_tplref.py", "build_keyed_vectors.py"])
+def test_migration_inputs_are_current(tool):
+    args = ["--check"] if tool.startswith("build") else []
+    subprocess.run([sys.executable, str(ROOT / "tools" / tool), *args], check=True)

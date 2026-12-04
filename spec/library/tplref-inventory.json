@@ -1,0 +1,75 @@
+{
+  "messages": [
+    "samples/starter/templates/classic-l-multi/classic-l-multi.ref.sbrd",
+    "samples/starter/templates/classic-l-nomap/classic-l-nomap.ref.sbrd",
+    "samples/starter/templates/classic-l/classic-l.ref.sbrd",
+    "samples/starter/templates/classic-p/classic-p.ref.sbrd",
+    "samples/starter/templates/contest-l/contest-l.ref.sbrd",
+    "samples/starter/templates/contest-p/contest-p.ref.sbrd",
+    "samples/starter/templates/dx-l-multi/dx-l-multi.ref.sbrd",
+    "samples/starter/templates/dx-l/dx-l.ref.sbrd",
+    "samples/starter/templates/dx-p/dx-p.ref.sbrd",
+    "samples/starter/templates/eyeball-l/eyeball-l.ref.sbrd",
+    "samples/starter/templates/eyeball-p/eyeball-p.ref.sbrd",
+    "samples/starter/templates/ft8-l/ft8-l.ref.sbrd",
+    "samples/starter/templates/ft8-p/ft8-p.ref.sbrd",
+    "samples/starter/templates/holiday-l/holiday-l.ref.sbrd",
+    "samples/starter/templates/holiday-p/holiday-p.ref.sbrd",
+    "samples/starter/templates/minimal-l/minimal-l.ref.sbrd",
+    "samples/starter/templates/minimal-p/minimal-p.ref.sbrd",
+    "samples/starter/templates/pota-l-multi/pota-l-multi.ref.sbrd",
+    "samples/starter/templates/pota-l/pota-l.ref.sbrd",
+    "samples/starter/templates/pota-p/pota-p.ref.sbrd",
+    "samples/starter/templates/sat-l/sat-l.ref.sbrd",
+    "samples/starter/templates/sat-p/sat-p.ref.sbrd",
+    "samples/starter/templates/sota-l/sota-l.ref.sbrd",
+    "samples/starter/templates/sota-p/sota-p.ref.sbrd",
+    "samples/starter/templates/swl-l/swl-l.ref.sbrd",
+    "samples/starter/templates/swl-p/swl-p.ref.sbrd"
+  ],
+  "vectors": {
+    "spec/starter/vectors.json": {
+      "tplref": [
+        "minimal",
+        "theme_and_accent",
+        "pota_spot"
+      ],
+      "slots": [
+        "call",
+        "grid",
+        "grid",
+        "date",
+        "utc",
+        "band",
+        "mode",
+        "mode",
+        "rst_s",
+        "rst_s",
+        "rst_s",
+        "freq",
+        "freq",
+        "power_w",
+        "qsl_req",
+        "qsos"
+      ]
+    },
+    "spec/library/keyed-wire-vectors.json": {
+      "keyed_slots": [
+        "unknown_slot_skip_wc0",
+        "unknown_slot_skip_wc1",
+        "unknown_slot_skip_wc2",
+        "unknown_slot_skip_wc3"
+      ]
+    }
+  },
+  "derived": {
+    "spec/starter/costs.json": "Per-template sizes and aggregate theme sizes",
+    "spec/starter/COSTS.md": "Published cost tables",
+    "samples/starter/contact_sheet.png": "Filled and by-reference byte counts on each thumbnail",
+    "scribe/SPEC.md": "Section 31 per-template byte costs and average",
+    "spec/scribe-1.0.md": "Published section 31 per-template byte costs and average",
+    "docs/wiki/Starter-Pack.md": "Published section 31 and wiki theme cost table",
+    "docs/review/first-library.md": "Starter example measurements quoted in the library review",
+    "docs/adr/0013-template-registry-v1.md": "Historical baseline and worked wire-cost examples"
+  }
+}

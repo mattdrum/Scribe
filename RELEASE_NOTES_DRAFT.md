@@ -5,6 +5,8 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## What you get
 
+- The Python reference and Rust core share conformance vectors for all four keyed-slot wire classes in ADR 0013.
+
 - The web editor can fill, theme, save, and reopen QSO cards from the deployed starter pack. Operators can place library symbols over the locked layout or open the artwork in the editor.
 - Interactive maps use online detail when available. The apps include Natural Earth and labeled U.S. state and county boundaries and cities for offline use. Operators can save the current USGS map area for additional offline detail.
 - The Pages editor and standalone browser receiver can play a card as FM audio and listen through the microphone. Desktop and Android provide native FM controls. Embedded music and Morse playback are separate from sending a bulletin.

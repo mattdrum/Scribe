@@ -853,3 +853,26 @@ fn hex(b: &[u8]) -> String {
     }
     s
 }
+
+#[cfg(test)]
+mod receiver_tests {
+    use super::*;
+
+    #[test]
+    fn alpha_alias_roundtrip() {
+        for alias in 1..=26 {
+            let mut payload = vec![0, alias, 1, 1, 12];
+            payload.extend_from_slice(b"N0CALL");
+            let reference = decode_ref(&payload).unwrap();
+            assert_eq!(reference.template, u64::from(alias));
+            assert!(matches!(reference.slots.get("call"), Some(SlotVal::Text(call)) if call == "N0CALL"));
+            let doc = json!({
+                "version": 1, "libset": 1, "caps": 0,
+                "chunks": [{"type": "x", "ext_id": 67, "data": {"$hex": hex(&payload)}}]
+            });
+            let message = crate::encode_doc(&doc).unwrap();
+            let decoded = crate::decode(&message, crate::Policy::BestEffort).unwrap();
+            assert_eq!(crate::encode_doc(&decoded.value).unwrap(), message);
+        }
+    }
+}

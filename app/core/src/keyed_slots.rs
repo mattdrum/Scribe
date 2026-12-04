@@ -1,0 +1,103 @@
+//! Self-delimiting TPLREF fields (ADR 0013 §4). Values borrow the message bytes.
+use crate::encode::W;
+use crate::read::{cap, ReadError, R};
+
+#[derive(Debug, PartialEq)]
+pub enum Value<'a> {
+    Unsigned(u64),
+    Signed(i64),
+    Bytes(&'a [u8]),
+    Typed {
+        type_id: u64,
+        version: u64,
+        payload: &'a [u8],
+    },
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Field<'a> {
+    pub slot_id: u64,
+    pub value: Value<'a>,
+}
+
+fn uint(r: &mut R) -> Result<u64, ReadError> {
+    let start = r.p;
+    let n = r.u()?;
+    if r.p - start == 10 && r.b[r.p - 1] > 1 {
+        return Err(ReadError("unsigned field integer out of range".into()));
+    }
+    Ok(n)
+}
+
+fn blob<'a>(r: &mut R<'a>) -> Result<&'a [u8], ReadError> {
+    let size =
+        usize::try_from(uint(r)?).map_err(|_| ReadError("field length out of range".into()))?;
+    r.raw(size)
+}
+
+pub fn decode<'a>(r: &mut R<'a>) -> Result<Vec<Field<'a>>, ReadError> {
+    let count = uint(r)?;
+    let mut fields = Vec::with_capacity(cap(count as usize));
+    for _ in 0..count {
+        let key = uint(r)?;
+        let value = match key & 3 {
+            0 => Value::Unsigned(uint(r)?),
+            1 => Value::Signed(crate::read::unzz(uint(r)?)),
+            2 => Value::Bytes(blob(r)?),
+            _ => {
+                let type_id = uint(r)?;
+                let mut body = R::new(blob(r)?);
+                let version = uint(&mut body)?;
+                let payload = body.raw(body.end - body.p)?;
+                Value::Typed {
+                    type_id,
+                    version,
+                    payload,
+                }
+            }
+        };
+        fields.push(Field {
+            slot_id: key >> 2,
+            value,
+        });
+    }
+    Ok(fields)
+}
+
+pub fn encode(fields: &[Field]) -> Result<Vec<u8>, ReadError> {
+    let mut w = W::new();
+    w.u(fields.len() as u64);
+    for field in fields {
+        let wc = match field.value {
+            Value::Unsigned(_) => 0,
+            Value::Signed(_) => 1,
+            Value::Bytes(_) => 2,
+            Value::Typed { .. } => 3,
+        };
+        if field.slot_id > u64::MAX >> 2 {
+            return Err(ReadError("field key out of range".into()));
+        }
+        w.u(field.slot_id << 2 | wc);
+        match field.value {
+            Value::Unsigned(n) => w.u(n),
+            Value::Signed(n) => w.s(n),
+            Value::Bytes(data) => {
+                w.u(data.len() as u64);
+                w.raw(data);
+            }
+            Value::Typed {
+                type_id,
+                version,
+                payload,
+            } => {
+                w.u(type_id);
+                let mut prefix = W::new();
+                prefix.u(version);
+                w.u((prefix.b.len() + payload.len()) as u64);
+                w.raw(&prefix.b);
+                w.raw(payload);
+            }
+        }
+    }
+    Ok(w.b)
+}

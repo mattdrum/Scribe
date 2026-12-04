@@ -1,0 +1,7610 @@
+{
+ "adr": "0017",
+ "note": "entries for the editor picker; swatch files are relative to this folder. Texture swatches show the default look (96-128 px); chart and prim tiles are 300 px wide drawings; units rows have no per-row file (the whole registry is units-index.svg); emoji entries (the lexicon shortcut table) all point to emoji-table-index.svg; symbol entries (SCRIBE stickers, ids 1024-1216) point to a 128 px swatch SVG each",
+ "counts": {
+  "texture": 100,
+  "chart": 52,
+  "prim": 20,
+  "tfx": 3,
+  "units": 89,
+  "emoji": 193,
+  "symbol": 193,
+  "math": 29,
+  "diagram": 6
+ },
+ "entries": [
+  {
+   "file": "swatches/tex_001_oak.svg",
+   "section": "texture",
+   "id": 1,
+   "name": "oak",
+   "category": "Woods",
+   "tier": "core",
+   "family": "S·warped",
+   "scale": 9,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    206,
+    165,
+    109,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_002_pine.svg",
+   "section": "texture",
+   "id": 2,
+   "name": "pine",
+   "category": "Woods",
+   "tier": "core",
+   "family": "S·warped+X",
+   "scale": 10,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    224,
+    189,
+    123,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_003_walnut.svg",
+   "section": "texture",
+   "id": 3,
+   "name": "walnut",
+   "category": "Woods",
+   "tier": "core",
+   "family": "S·warped",
+   "scale": 8,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    86,
+    55,
+    37,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_004_plywood.svg",
+   "section": "texture",
+   "id": 4,
+   "name": "plywood",
+   "category": "Woods",
+   "tier": "core",
+   "family": "S·cathedral",
+   "scale": 30,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    209,
+    171,
+    119,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_005_end-grain.svg",
+   "section": "texture",
+   "id": 5,
+   "name": "end-grain",
+   "category": "Woods",
+   "tier": "core",
+   "family": "S·radial",
+   "scale": 12,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    195,
+    152,
+    99,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_006_bark.svg",
+   "section": "texture",
+   "id": 6,
+   "name": "bark",
+   "category": "Woods",
+   "tier": "core",
+   "family": "N·ridged",
+   "scale": 16,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    39,
+    28,
+    20,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_007_brushed.svg",
+   "section": "texture",
+   "id": 7,
+   "name": "brushed",
+   "category": "Metals",
+   "tier": "core",
+   "family": "S·linear fine",
+   "scale": 2,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    172,
+    177,
+    184,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_008_polished.svg",
+   "section": "texture",
+   "id": 8,
+   "name": "polished",
+   "category": "Metals",
+   "tier": "core",
+   "family": "N·smooth",
+   "scale": 64,
+   "angle": 100,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    167,
+    174,
+    182,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_009_diamond-plate.svg",
+   "section": "texture",
+   "id": 9,
+   "name": "diamond-plate",
+   "category": "Metals",
+   "tier": "core",
+   "family": "L·diamond dome",
+   "scale": 12,
+   "angle": 128,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    145,
+    152,
+    159,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_010_perforated.svg",
+   "section": "texture",
+   "id": 10,
+   "name": "perforated",
+   "category": "Metals",
+   "tier": "core",
+   "family": "L·stagger hole",
+   "scale": 8,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    65,
+    69,
+    76,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_011_galvanized.svg",
+   "section": "texture",
+   "id": 11,
+   "name": "galvanized",
+   "category": "Metals",
+   "tier": "core",
+   "family": "C·F1 flat",
+   "scale": 14,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    193,
+    198,
+    203,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_012_corrugated.svg",
+   "section": "texture",
+   "id": 12,
+   "name": "corrugated",
+   "category": "Metals",
+   "tier": "core",
+   "family": "S·sine",
+   "scale": 10,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    156,
+    162,
+    169,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_013_rust.svg",
+   "section": "texture",
+   "id": 13,
+   "name": "rust",
+   "category": "Metals",
+   "tier": "core",
+   "family": "N+X",
+   "scale": 18,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    179,
+    88,
+    36,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_014_brick-running.svg",
+   "section": "texture",
+   "id": 14,
+   "name": "brick-running",
+   "category": "Stone and masonry",
+   "tier": "core",
+   "family": "L·bond running",
+   "scale": 16,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    159,
+    90,
+    73,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_015_brick-stack.svg",
+   "section": "texture",
+   "id": 15,
+   "name": "brick-stack",
+   "category": "Stone and masonry",
+   "tier": "core",
+   "family": "L·bond stack",
+   "scale": 16,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    159,
+    90,
+    73,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_016_brick-herringbone.svg",
+   "section": "texture",
+   "id": 16,
+   "name": "brick-herringbone",
+   "category": "Stone and masonry",
+   "tier": "core",
+   "family": "L·bond herringbone",
+   "scale": 16,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    159,
+    90,
+    73,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_017_brick-flemish.svg",
+   "section": "texture",
+   "id": 17,
+   "name": "brick-flemish",
+   "category": "Stone and masonry",
+   "tier": "core",
+   "family": "L·bond flemish",
+   "scale": 16,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    161,
+    93,
+    76,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_018_cobble.svg",
+   "section": "texture",
+   "id": 18,
+   "name": "cobble",
+   "category": "Stone and masonry",
+   "tier": "core",
+   "family": "C·F2-F1",
+   "scale": 18,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    83,
+    80,
+    75,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_019_slate.svg",
+   "section": "texture",
+   "id": 19,
+   "name": "slate",
+   "category": "Stone and masonry",
+   "tier": "core",
+   "family": "C·F1 + N",
+   "scale": 20,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    68,
+    79,
+    90,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_020_marble.svg",
+   "section": "texture",
+   "id": 20,
+   "name": "marble",
+   "category": "Stone and masonry",
+   "tier": "core",
+   "family": "N·ridged warped",
+   "scale": 48,
+   "angle": 60,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    191,
+    193,
+    196,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_021_granite.svg",
+   "section": "texture",
+   "id": 21,
+   "name": "granite",
+   "category": "Stone and masonry",
+   "tier": "core",
+   "family": "X·disc",
+   "scale": 6,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    222,
+    213,
+    208,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_022_concrete.svg",
+   "section": "texture",
+   "id": 22,
+   "name": "concrete",
+   "category": "Stone and masonry",
+   "tier": "core",
+   "family": "N+X",
+   "scale": 8,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    185,
+    187,
+    185,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_023_tile-square.svg",
+   "section": "texture",
+   "id": 23,
+   "name": "tile-square",
+   "category": "Stone and masonry",
+   "tier": "core",
+   "family": "L·rect grout",
+   "scale": 24,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    219,
+    223,
+    226,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_024_tile-hex.svg",
+   "section": "texture",
+   "id": 24,
+   "name": "tile-hex",
+   "category": "Stone and masonry",
+   "tier": "core",
+   "family": "L·hex grout",
+   "scale": 24,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    212,
+    217,
+    221,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_025_stucco.svg",
+   "section": "texture",
+   "id": 25,
+   "name": "stucco",
+   "category": "Stone and masonry",
+   "tier": "core",
+   "family": "N·rough",
+   "scale": 4,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    230,
+    218,
+    190,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_026_gravel.svg",
+   "section": "texture",
+   "id": 26,
+   "name": "gravel",
+   "category": "Ground and terrain",
+   "tier": "core",
+   "family": "X·ellipse",
+   "scale": 6,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    142,
+    132,
+    115,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_027_sand.svg",
+   "section": "texture",
+   "id": 27,
+   "name": "sand",
+   "category": "Ground and terrain",
+   "tier": "core",
+   "family": "X·disc fine",
+   "scale": 3,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    214,
+    186,
+    131,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_028_dirt.svg",
+   "section": "texture",
+   "id": 28,
+   "name": "dirt",
+   "category": "Ground and terrain",
+   "tier": "core",
+   "family": "N+X",
+   "scale": 10,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    100,
+    73,
+    47,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_029_mud.svg",
+   "section": "texture",
+   "id": 29,
+   "name": "mud",
+   "category": "Ground and terrain",
+   "tier": "core",
+   "family": "N·smooth",
+   "scale": 12,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    74,
+    54,
+    37,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_030_rock.svg",
+   "section": "texture",
+   "id": 30,
+   "name": "rock",
+   "category": "Ground and terrain",
+   "tier": "core",
+   "family": "N·ridged + C",
+   "scale": 24,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    171,
+    165,
+    151,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_031_snow.svg",
+   "section": "texture",
+   "id": 31,
+   "name": "snow",
+   "category": "Ground and terrain",
+   "tier": "core",
+   "family": "N·soft + X",
+   "scale": 10,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    235,
+    240,
+    246,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_032_ice.svg",
+   "section": "texture",
+   "id": 32,
+   "name": "ice",
+   "category": "Ground and terrain",
+   "tier": "core",
+   "family": "C·F2-F1 sparse",
+   "scale": 24,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    227,
+    242,
+    250,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_033_weave-plain.svg",
+   "section": "texture",
+   "id": 33,
+   "name": "weave-plain",
+   "category": "Fabrics",
+   "tier": "core",
+   "family": "W·plain 1/1",
+   "scale": 4,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    203,
+    188,
+    152,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_034_twill.svg",
+   "section": "texture",
+   "id": 34,
+   "name": "twill",
+   "category": "Fabrics",
+   "tier": "core",
+   "family": "W·twill 2/1",
+   "scale": 4,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    119,
+    137,
+    159,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_035_denim.svg",
+   "section": "texture",
+   "id": 35,
+   "name": "denim",
+   "category": "Fabrics",
+   "tier": "core",
+   "family": "W·twill 3/1 + N",
+   "scale": 3,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    70,
+    89,
+    118,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_036_knit.svg",
+   "section": "texture",
+   "id": 36,
+   "name": "knit",
+   "category": "Fabrics",
+   "tier": "core",
+   "family": "L·stitch V",
+   "scale": 8,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    182,
+    159,
+    120,
+    106
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_037_burlap.svg",
+   "section": "texture",
+   "id": 37,
+   "name": "burlap",
+   "category": "Fabrics",
+   "tier": "core",
+   "family": "W·plain rough",
+   "scale": 10,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    160,
+    130,
+    84,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_038_carbon-fiber.svg",
+   "section": "texture",
+   "id": 38,
+   "name": "carbon-fiber",
+   "category": "Fabrics",
+   "tier": "core",
+   "family": "W·twill 2/2",
+   "scale": 6,
+   "angle": 128,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    39,
+    42,
+    46,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_039_mesh.svg",
+   "section": "texture",
+   "id": 39,
+   "name": "mesh",
+   "category": "Fabrics",
+   "tier": "core",
+   "family": "W·open",
+   "scale": 5,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    110,
+    117,
+    124,
+    85
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_040_water-ripple.svg",
+   "section": "texture",
+   "id": 40,
+   "name": "water-ripple",
+   "category": "Liquids",
+   "tier": "core",
+   "family": "N·warped sine",
+   "scale": 20,
+   "angle": 60,
+   "flow": true,
+   "theme_colors": false,
+   "avg_rgba": [
+    87,
+    141,
+    181,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_041_waves.svg",
+   "section": "texture",
+   "id": 41,
+   "name": "waves",
+   "category": "Liquids",
+   "tier": "core",
+   "family": "S·sine rows",
+   "scale": 24,
+   "angle": 256,
+   "flow": true,
+   "theme_colors": false,
+   "avg_rgba": [
+    76,
+    127,
+    168,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_042_foam.svg",
+   "section": "texture",
+   "id": 42,
+   "name": "foam",
+   "category": "Liquids",
+   "tier": "core",
+   "family": "X·ellipse",
+   "scale": 8,
+   "angle": 0,
+   "flow": true,
+   "theme_colors": false,
+   "avg_rgba": [
+    175,
+    214,
+    239,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_043_grass.svg",
+   "section": "texture",
+   "id": 43,
+   "name": "grass",
+   "category": "Foliage",
+   "tier": "core",
+   "family": "X·blade",
+   "scale": 8,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    51,
+    104,
+    33,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_044_leaves.svg",
+   "section": "texture",
+   "id": 44,
+   "name": "leaves",
+   "category": "Foliage",
+   "tier": "core",
+   "family": "X·oval",
+   "scale": 14,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    63,
+    111,
+    49,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_045_moss.svg",
+   "section": "texture",
+   "id": 45,
+   "name": "moss",
+   "category": "Foliage",
+   "tier": "core",
+   "family": "X·disc fine",
+   "scale": 5,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    87,
+    122,
+    44,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_046_hedge.svg",
+   "section": "texture",
+   "id": 46,
+   "name": "hedge",
+   "category": "Foliage",
+   "tier": "core",
+   "family": "C·F1 clumps",
+   "scale": 16,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    23,
+    59,
+    20,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_047_chain-link.svg",
+   "section": "texture",
+   "id": 47,
+   "name": "chain-link",
+   "category": "Industrial",
+   "tier": "core",
+   "family": "L·wire diamond",
+   "scale": 14,
+   "angle": 128,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    217,
+    221,
+    226,
+    95
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_048_grating.svg",
+   "section": "texture",
+   "id": 48,
+   "name": "grating",
+   "category": "Industrial",
+   "tier": "core",
+   "family": "L·bars",
+   "scale": 12,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    163,
+    168,
+    174,
+    133
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_049_expanded-metal.svg",
+   "section": "texture",
+   "id": 49,
+   "name": "expanded-metal",
+   "category": "Industrial",
+   "tier": "core",
+   "family": "L·slit diamond",
+   "scale": 16,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    148,
+    155,
+    162,
+    234
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_050_rivets.svg",
+   "section": "texture",
+   "id": 50,
+   "name": "rivets",
+   "category": "Industrial",
+   "tier": "core",
+   "family": "L·stagger dome",
+   "scale": 12,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    113,
+    120,
+    128,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_051_tread.svg",
+   "section": "texture",
+   "id": 51,
+   "name": "tread",
+   "category": "Industrial",
+   "tier": "core",
+   "family": "L·chevron",
+   "scale": 14,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    87,
+    92,
+    99,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_052_marsh.svg",
+   "section": "texture",
+   "id": 52,
+   "name": "marsh",
+   "category": "Map and technical",
+   "tier": "core",
+   "family": "X·glyph tuft",
+   "scale": 22,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": true,
+   "avg_rgba": [
+    243,
+    240,
+    231,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_053_forest.svg",
+   "section": "texture",
+   "id": 53,
+   "name": "forest",
+   "category": "Map and technical",
+   "tier": "core",
+   "family": "X·glyph tree",
+   "scale": 20,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": true,
+   "avg_rgba": [
+    233,
+    235,
+    220,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_054_urban.svg",
+   "section": "texture",
+   "id": 54,
+   "name": "urban",
+   "category": "Map and technical",
+   "tier": "core",
+   "family": "L·blocks",
+   "scale": 12,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": true,
+   "avg_rgba": [
+    190,
+    191,
+    190,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_055_contours.svg",
+   "section": "texture",
+   "id": 55,
+   "name": "contours",
+   "category": "Map and technical",
+   "tier": "core",
+   "family": "N·isoline",
+   "scale": 80,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": true,
+   "avg_rgba": [
+    240,
+    232,
+    218,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_056_hatch.svg",
+   "section": "texture",
+   "id": 56,
+   "name": "hatch",
+   "category": "Map and technical",
+   "tier": "core",
+   "family": "S·hatch",
+   "scale": 6,
+   "angle": 128,
+   "flow": false,
+   "theme_colors": true,
+   "avg_rgba": [
+    217,
+    214,
+    206,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_057_crosshatch.svg",
+   "section": "texture",
+   "id": 57,
+   "name": "crosshatch",
+   "category": "Map and technical",
+   "tier": "core",
+   "family": "S·hatch ×2",
+   "scale": 6,
+   "angle": 128,
+   "flow": false,
+   "theme_colors": true,
+   "avg_rgba": [
+    199,
+    197,
+    191,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_058_stipple.svg",
+   "section": "texture",
+   "id": 58,
+   "name": "stipple",
+   "category": "Map and technical",
+   "tier": "core",
+   "family": "X·disc",
+   "scale": 3,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": true,
+   "avg_rgba": [
+    246,
+    242,
+    231,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_059_dots.svg",
+   "section": "texture",
+   "id": 59,
+   "name": "dots",
+   "category": "Map and technical",
+   "tier": "core",
+   "family": "L·dot grid",
+   "scale": 6,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": true,
+   "avg_rgba": [
+    230,
+    227,
+    218,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_060_section-general.svg",
+   "section": "texture",
+   "id": 60,
+   "name": "section-general",
+   "category": "Map and technical",
+   "tier": "core",
+   "family": "S·hatch",
+   "scale": 6,
+   "angle": 128,
+   "flow": false,
+   "theme_colors": true,
+   "avg_rgba": [
+    223,
+    220,
+    212,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_061_camo.svg",
+   "section": "texture",
+   "id": 61,
+   "name": "camo",
+   "category": "Miscellaneous",
+   "tier": "core",
+   "family": "N·posterize",
+   "scale": 40,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    71,
+    63,
+    35,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_062_clouds.svg",
+   "section": "texture",
+   "id": 62,
+   "name": "clouds",
+   "category": "Miscellaneous",
+   "tier": "core",
+   "family": "N·soft",
+   "scale": 80,
+   "angle": 0,
+   "flow": true,
+   "theme_colors": false,
+   "avg_rgba": [
+    187,
+    212,
+    239,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_063_honeycomb.svg",
+   "section": "texture",
+   "id": 63,
+   "name": "honeycomb",
+   "category": "Miscellaneous",
+   "tier": "core",
+   "family": "L·hex outline",
+   "scale": 10,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    197,
+    142,
+    28,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_064_maple.svg",
+   "section": "texture",
+   "id": 64,
+   "name": "maple",
+   "category": "Woods",
+   "tier": "ext",
+   "family": "S·warped",
+   "scale": 8,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    233,
+    214,
+    174,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_065_cherry.svg",
+   "section": "texture",
+   "id": 65,
+   "name": "cherry",
+   "category": "Woods",
+   "tier": "ext",
+   "family": "S·warped",
+   "scale": 8,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    186,
+    106,
+    65,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_066_bamboo.svg",
+   "section": "texture",
+   "id": 66,
+   "name": "bamboo",
+   "category": "Woods",
+   "tier": "ext",
+   "family": "S·linear + nodes",
+   "scale": 20,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    190,
+    172,
+    89,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_067_plank-floor.svg",
+   "section": "texture",
+   "id": 67,
+   "name": "plank-floor",
+   "category": "Woods",
+   "tier": "ext",
+   "family": "L·planks + S",
+   "scale": 32,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    185,
+    139,
+    85,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_068_driftwood.svg",
+   "section": "texture",
+   "id": 68,
+   "name": "driftwood",
+   "category": "Woods",
+   "tier": "ext",
+   "family": "N·ridged + S",
+   "scale": 20,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    107,
+    99,
+    85,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_069_hammered.svg",
+   "section": "texture",
+   "id": 69,
+   "name": "hammered",
+   "category": "Metals",
+   "tier": "ext",
+   "family": "C·F1 dimple",
+   "scale": 14,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    154,
+    94,
+    53,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_070_verdigris.svg",
+   "section": "texture",
+   "id": 70,
+   "name": "verdigris",
+   "category": "Metals",
+   "tier": "ext",
+   "family": "N+X",
+   "scale": 18,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    171,
+    115,
+    73,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_071_flagstone.svg",
+   "section": "texture",
+   "id": 71,
+   "name": "flagstone",
+   "category": "Stone and masonry",
+   "tier": "ext",
+   "family": "C·F2-F1",
+   "scale": 36,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    138,
+    130,
+    112,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_072_limestone-block.svg",
+   "section": "texture",
+   "id": 72,
+   "name": "limestone-block",
+   "category": "Stone and masonry",
+   "tier": "ext",
+   "family": "L·bond running",
+   "scale": 32,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    204,
+    194,
+    168,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_073_terrazzo.svg",
+   "section": "texture",
+   "id": 73,
+   "name": "terrazzo",
+   "category": "Stone and masonry",
+   "tier": "ext",
+   "family": "X·chip",
+   "scale": 8,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    233,
+    226,
+    215,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_074_adobe.svg",
+   "section": "texture",
+   "id": 74,
+   "name": "adobe",
+   "category": "Stone and masonry",
+   "tier": "ext",
+   "family": "N·rough + X",
+   "scale": 6,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    200,
+    152,
+    109,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_075_cracked-earth.svg",
+   "section": "texture",
+   "id": 75,
+   "name": "cracked-earth",
+   "category": "Ground and terrain",
+   "tier": "ext",
+   "family": "C·F2-F1",
+   "scale": 24,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    162,
+    130,
+    89,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_076_dunes.svg",
+   "section": "texture",
+   "id": 76,
+   "name": "dunes",
+   "category": "Ground and terrain",
+   "tier": "ext",
+   "family": "S·warped wave",
+   "scale": 32,
+   "angle": 40,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    209,
+    178,
+    118,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_077_basket.svg",
+   "section": "texture",
+   "id": 77,
+   "name": "basket",
+   "category": "Fabrics",
+   "tier": "ext",
+   "family": "W·basket 2/2",
+   "scale": 6,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    175,
+    154,
+    112,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_078_tweed.svg",
+   "section": "texture",
+   "id": 78,
+   "name": "tweed",
+   "category": "Fabrics",
+   "tier": "ext",
+   "family": "W·twill + X",
+   "scale": 5,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    142,
+    133,
+    122,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_079_tartan.svg",
+   "section": "texture",
+   "id": 79,
+   "name": "tartan",
+   "category": "Fabrics",
+   "tier": "ext",
+   "family": "S·bands ×2",
+   "scale": 32,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    99,
+    51,
+    47,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_080_caustics.svg",
+   "section": "texture",
+   "id": 80,
+   "name": "caustics",
+   "category": "Liquids",
+   "tier": "ext",
+   "family": "C·F2-F1 warped",
+   "scale": 24,
+   "angle": 0,
+   "flow": true,
+   "theme_colors": false,
+   "avg_rgba": [
+    81,
+    135,
+    171,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_081_rain-ripples.svg",
+   "section": "texture",
+   "id": 81,
+   "name": "rain-ripples",
+   "category": "Liquids",
+   "tier": "ext",
+   "family": "X·ring",
+   "scale": 16,
+   "angle": 0,
+   "flow": true,
+   "theme_colors": false,
+   "avg_rgba": [
+    62,
+    104,
+    131,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_082_lava.svg",
+   "section": "texture",
+   "id": 82,
+   "name": "lava",
+   "category": "Liquids",
+   "tier": "ext",
+   "family": "N·ridged + warp",
+   "scale": 30,
+   "angle": 0,
+   "flow": true,
+   "theme_colors": false,
+   "avg_rgba": [
+    226,
+    151,
+    53,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_083_lawn-stripes.svg",
+   "section": "texture",
+   "id": 83,
+   "name": "lawn-stripes",
+   "category": "Foliage",
+   "tier": "ext",
+   "family": "S·square soft",
+   "scale": 24,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    68,
+    121,
+    42,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_084_pine-needles.svg",
+   "section": "texture",
+   "id": 84,
+   "name": "pine-needles",
+   "category": "Foliage",
+   "tier": "ext",
+   "family": "X·blade long",
+   "scale": 12,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    81,
+    85,
+    37,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_085_welded-wire.svg",
+   "section": "texture",
+   "id": 85,
+   "name": "welded-wire",
+   "category": "Industrial",
+   "tier": "ext",
+   "family": "L·rect wire",
+   "scale": 12,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    114,
+    121,
+    129,
+    78
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_086_safety-stripes.svg",
+   "section": "texture",
+   "id": 86,
+   "name": "safety-stripes",
+   "category": "Industrial",
+   "tier": "ext",
+   "family": "S·square 45°",
+   "scale": 16,
+   "angle": 128,
+   "flow": true,
+   "theme_colors": false,
+   "avg_rgba": [
+    128,
+    106,
+    14,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_087_rubber-mat.svg",
+   "section": "texture",
+   "id": 87,
+   "name": "rubber-mat",
+   "category": "Industrial",
+   "tier": "ext",
+   "family": "L·dome grid",
+   "scale": 10,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    42,
+    44,
+    48,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_088_section-steel.svg",
+   "section": "texture",
+   "id": 88,
+   "name": "section-steel",
+   "category": "Map and technical",
+   "tier": "ext",
+   "family": "S·hatch ×2",
+   "scale": 6,
+   "angle": 128,
+   "flow": false,
+   "theme_colors": true,
+   "avg_rgba": [
+    218,
+    215,
+    207,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_089_section-bronze.svg",
+   "section": "texture",
+   "id": 89,
+   "name": "section-bronze",
+   "category": "Map and technical",
+   "tier": "ext",
+   "family": "S·hatch + dash",
+   "scale": 6,
+   "angle": 128,
+   "flow": false,
+   "theme_colors": true,
+   "avg_rgba": [
+    228,
+    224,
+    215,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_090_section-rubber.svg",
+   "section": "texture",
+   "id": 90,
+   "name": "section-rubber",
+   "category": "Map and technical",
+   "tier": "ext",
+   "family": "S·hatch dense",
+   "scale": 4,
+   "angle": 128,
+   "flow": false,
+   "theme_colors": true,
+   "avg_rgba": [
+    163,
+    162,
+    160,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_091_section-insulation.svg",
+   "section": "texture",
+   "id": 91,
+   "name": "section-insulation",
+   "category": "Map and technical",
+   "tier": "ext",
+   "family": "S·zigzag",
+   "scale": 8,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": true,
+   "avg_rgba": [
+    230,
+    227,
+    218,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_092_section-earth.svg",
+   "section": "texture",
+   "id": 92,
+   "name": "section-earth",
+   "category": "Map and technical",
+   "tier": "ext",
+   "family": "S·hatch + X",
+   "scale": 8,
+   "angle": 128,
+   "flow": false,
+   "theme_colors": true,
+   "avg_rgba": [
+    225,
+    222,
+    213,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_093_section-concrete.svg",
+   "section": "texture",
+   "id": 93,
+   "name": "section-concrete",
+   "category": "Map and technical",
+   "tier": "ext",
+   "family": "X·disc+tri",
+   "scale": 8,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": true,
+   "avg_rgba": [
+    243,
+    240,
+    229,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_094_orchard.svg",
+   "section": "texture",
+   "id": 94,
+   "name": "orchard",
+   "category": "Map and technical",
+   "tier": "ext",
+   "family": "X·glyph tree",
+   "scale": 14,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": true,
+   "avg_rgba": [
+    242,
+    240,
+    227,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_095_fur.svg",
+   "section": "texture",
+   "id": 95,
+   "name": "fur",
+   "category": "Miscellaneous",
+   "tier": "ext",
+   "family": "X·blade fine + N",
+   "scale": 3,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    135,
+    90,
+    53,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_096_scales.svg",
+   "section": "texture",
+   "id": 96,
+   "name": "scales",
+   "category": "Miscellaneous",
+   "tier": "ext",
+   "family": "L·scale",
+   "scale": 10,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    72,
+    125,
+    91,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_097_cork.svg",
+   "section": "texture",
+   "id": 97,
+   "name": "cork",
+   "category": "Miscellaneous",
+   "tier": "ext",
+   "family": "X·chip + N",
+   "scale": 5,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    155,
+    112,
+    70,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_098_paper.svg",
+   "section": "texture",
+   "id": 98,
+   "name": "paper",
+   "category": "Miscellaneous",
+   "tier": "ext",
+   "family": "N·rough fine",
+   "scale": 3,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    246,
+    242,
+    233,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_099_leather.svg",
+   "section": "texture",
+   "id": 99,
+   "name": "leather",
+   "category": "Miscellaneous",
+   "tier": "ext",
+   "family": "C·F1 + N",
+   "scale": 6,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "avg_rgba": [
+    85,
+    49,
+    25,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/tex_100_halftone.svg",
+   "section": "texture",
+   "id": 100,
+   "name": "halftone",
+   "category": "Miscellaneous",
+   "tier": "ext",
+   "family": "L·dot rot",
+   "scale": 6,
+   "angle": 128,
+   "flow": false,
+   "theme_colors": true,
+   "avg_rgba": [
+    153,
+    153,
+    152,
+    255
+   ],
+   "bytes_define": 5,
+   "bytes_use": 2,
+   "note": "raster swatch embedded in SVG; the preset is generated at the receiver"
+  },
+  {
+   "file": "swatches/chart_kinds_01_line.svg",
+   "section": "chart",
+   "group": "kinds",
+   "template_id": 1,
+   "name": "line",
+   "note": "kind 0 · tmpl 1"
+  },
+  {
+   "file": "swatches/chart_kinds_02_column-clustered.svg",
+   "section": "chart",
+   "group": "kinds",
+   "template_id": 2,
+   "name": "column clustered",
+   "note": "kind 1 · tmpl 2"
+  },
+  {
+   "file": "swatches/chart_kinds_03_column-stacked.svg",
+   "section": "chart",
+   "group": "kinds",
+   "template_id": 2,
+   "name": "column stacked",
+   "note": "kind 1 · group 1"
+  },
+  {
+   "file": "swatches/chart_kinds_04_column-100-pct.svg",
+   "section": "chart",
+   "group": "kinds",
+   "template_id": 2,
+   "name": "column 100 %",
+   "note": "kind 1 · group 2"
+  },
+  {
+   "file": "swatches/chart_kinds_05_bar-horizontal.svg",
+   "section": "chart",
+   "group": "kinds",
+   "template_id": 3,
+   "name": "bar (horizontal)",
+   "note": "kind 1 + horiz flag · tmpl 3"
+  },
+  {
+   "file": "swatches/chart_kinds_06_area.svg",
+   "section": "chart",
+   "group": "kinds",
+   "template_id": 4,
+   "name": "area",
+   "note": "kind 2 · tmpl 4"
+  },
+  {
+   "file": "swatches/chart_kinds_07_scatter-plus-trend.svg",
+   "section": "chart",
+   "group": "kinds",
+   "template_id": 5,
+   "name": "scatter + trend",
+   "note": "kind 3 · tmpl 5"
+  },
+  {
+   "file": "swatches/chart_kinds_08_bubble.svg",
+   "section": "chart",
+   "group": "kinds",
+   "template_id": 15,
+   "name": "bubble",
+   "note": "kind 4 · tmpl 15"
+  },
+  {
+   "file": "swatches/chart_kinds_09_pie-largest-remainder-pct.svg",
+   "section": "chart",
+   "group": "kinds",
+   "template_id": 6,
+   "name": "pie (largest-remainder %)",
+   "note": "kind 5 · tmpl 6"
+  },
+  {
+   "file": "swatches/chart_kinds_10_donut-centre-total.svg",
+   "section": "chart",
+   "group": "kinds",
+   "template_id": 7,
+   "name": "donut (centre total)",
+   "note": "kind 6 · tmpl 7"
+  },
+  {
+   "file": "swatches/chart_kinds_11_histogram.svg",
+   "section": "chart",
+   "group": "kinds",
+   "template_id": 8,
+   "name": "histogram",
+   "note": "kind 7 · tmpl 8"
+  },
+  {
+   "file": "swatches/chart_kinds_12_box.svg",
+   "section": "chart",
+   "group": "kinds",
+   "template_id": 9,
+   "name": "box",
+   "note": "kind 8 · tmpl 9"
+  },
+  {
+   "file": "swatches/chart_kinds_13_radar.svg",
+   "section": "chart",
+   "group": "kinds",
+   "template_id": 10,
+   "name": "radar",
+   "note": "kind 9 · tmpl 10"
+  },
+  {
+   "file": "swatches/chart_kinds_14_polar-pattern.svg",
+   "section": "chart",
+   "group": "kinds",
+   "template_id": 10,
+   "name": "polar (pattern)",
+   "note": "kind 10 (generic polar)"
+  },
+  {
+   "file": "swatches/chart_kinds_15_bridge-waterfall.svg",
+   "section": "chart",
+   "group": "kinds",
+   "template_id": 11,
+   "name": "bridge (waterfall)",
+   "note": "kind 11 · tmpl 11"
+  },
+  {
+   "file": "swatches/chart_kinds_16_heatmap.svg",
+   "section": "chart",
+   "group": "kinds",
+   "template_id": 12,
+   "name": "heatmap",
+   "note": "kind 12 · tmpl 12"
+  },
+  {
+   "file": "swatches/chart_kinds_17_sparkline.svg",
+   "section": "chart",
+   "group": "kinds",
+   "template_id": 13,
+   "name": "sparkline",
+   "note": "kind 13 · tmpl 13"
+  },
+  {
+   "file": "swatches/chart_kinds_18_combo-2nd-axis.svg",
+   "section": "chart",
+   "group": "kinds",
+   "template_id": 14,
+   "name": "combo (2nd axis)",
+   "note": "kind 14 · tmpl 14"
+  },
+  {
+   "file": "swatches/chart_kinds_19_spectrogram.svg",
+   "section": "chart",
+   "group": "kinds",
+   "template_id": 15,
+   "name": "spectrogram",
+   "note": "kind 15 · tmpl 24"
+  },
+  {
+   "file": "swatches/chart_kinds_20_smith.svg",
+   "section": "chart",
+   "group": "kinds",
+   "template_id": 16,
+   "name": "smith",
+   "note": "kind 16 · tmpl 19"
+  },
+  {
+   "file": "swatches/chart_axes_21_linear.svg",
+   "section": "chart",
+   "group": "axes",
+   "template_id": 0,
+   "name": "linear",
+   "note": "AXIS scale 0"
+  },
+  {
+   "file": "swatches/chart_axes_22_semi-log.svg",
+   "section": "chart",
+   "group": "axes",
+   "template_id": 0,
+   "name": "semi-log",
+   "note": "AXIS scale 1 (y)"
+  },
+  {
+   "file": "swatches/chart_axes_23_log-log.svg",
+   "section": "chart",
+   "group": "axes",
+   "template_id": 0,
+   "name": "log-log",
+   "note": "AXIS scale 1 (x and y)"
+  },
+  {
+   "file": "swatches/chart_axes_24_log2.svg",
+   "section": "chart",
+   "group": "axes",
+   "template_id": 0,
+   "name": "log2",
+   "note": "AXIS scale 2"
+  },
+  {
+   "file": "swatches/chart_axes_25_label-formats.svg",
+   "section": "chart",
+   "group": "axes",
+   "template_id": 0,
+   "name": "label formats",
+   "note": "AXIS format"
+  },
+  {
+   "file": "swatches/chart_radio_26_swr-sweep.svg",
+   "section": "chart",
+   "group": "radio",
+   "template_id": 16,
+   "name": "swr-sweep",
+   "note": "tmpl 16"
+  },
+  {
+   "file": "swatches/chart_radio_27_z-sweep.svg",
+   "section": "chart",
+   "group": "radio",
+   "template_id": 17,
+   "name": "z-sweep",
+   "note": "tmpl 17"
+  },
+  {
+   "file": "swatches/chart_radio_28_return-loss.svg",
+   "section": "chart",
+   "group": "radio",
+   "template_id": 18,
+   "name": "return-loss",
+   "note": "tmpl 18"
+  },
+  {
+   "file": "swatches/chart_radio_29_smith-template.svg",
+   "section": "chart",
+   "group": "radio",
+   "template_id": 19,
+   "name": "smith (template)",
+   "note": "tmpl 19 · grid + labels generated"
+  },
+  {
+   "file": "swatches/chart_radio_30_antenna-az.svg",
+   "section": "chart",
+   "group": "radio",
+   "template_id": 20,
+   "name": "antenna-az",
+   "note": "tmpl 20"
+  },
+  {
+   "file": "swatches/chart_radio_31_antenna-el.svg",
+   "section": "chart",
+   "group": "radio",
+   "template_id": 21,
+   "name": "antenna-el",
+   "note": "tmpl 21"
+  },
+  {
+   "file": "swatches/chart_radio_32_prop-heatmap.svg",
+   "section": "chart",
+   "group": "radio",
+   "template_id": 22,
+   "name": "prop-heatmap",
+   "note": "tmpl 22 · PACK 4 ≈ 100 B"
+  },
+  {
+   "file": "swatches/chart_radio_33_spectrum.svg",
+   "section": "chart",
+   "group": "radio",
+   "template_id": 23,
+   "name": "spectrum",
+   "note": "tmpl 23"
+  },
+  {
+   "file": "swatches/chart_radio_34_spectrogram-template.svg",
+   "section": "chart",
+   "group": "radio",
+   "template_id": 24,
+   "name": "spectrogram (template)",
+   "note": "tmpl 24 · PACK 4, ramp 1"
+  },
+  {
+   "file": "swatches/chart_radio_35_solar-flux.svg",
+   "section": "chart",
+   "group": "radio",
+   "template_id": 25,
+   "name": "solar-flux",
+   "note": "tmpl 25"
+  },
+  {
+   "file": "swatches/chart_radio_36_k-index.svg",
+   "section": "chart",
+   "group": "radio",
+   "template_id": 26,
+   "name": "k-index",
+   "note": "tmpl 26"
+  },
+  {
+   "file": "swatches/chart_radio_37_contest-rate.svg",
+   "section": "chart",
+   "group": "radio",
+   "template_id": 27,
+   "name": "contest-rate",
+   "note": "tmpl 27"
+  },
+  {
+   "file": "swatches/chart_radio_38_snr-time.svg",
+   "section": "chart",
+   "group": "radio",
+   "template_id": 28,
+   "name": "snr-time",
+   "note": "tmpl 28"
+  },
+  {
+   "file": "swatches/chart_radio_39_muf-curve.svg",
+   "section": "chart",
+   "group": "radio",
+   "template_id": 29,
+   "name": "muf-curve",
+   "note": "tmpl 29 · 10 B + 21 B data"
+  },
+  {
+   "file": "swatches/chart_radio_40_telemetry.svg",
+   "section": "chart",
+   "group": "radio",
+   "template_id": 30,
+   "name": "telemetry",
+   "note": "tmpl 30"
+  },
+  {
+   "file": "swatches/chart_radio_41_noise-floor.svg",
+   "section": "chart",
+   "group": "radio",
+   "template_id": 31,
+   "name": "noise-floor",
+   "note": "tmpl 31"
+  },
+  {
+   "file": "swatches/chart_logbook_42_log-by-band.svg",
+   "section": "chart",
+   "group": "logbook",
+   "template_id": 32,
+   "name": "log-by-band",
+   "note": "tmpl 32 · 29 B total"
+  },
+  {
+   "file": "swatches/chart_logbook_43_log-by-mode.svg",
+   "section": "chart",
+   "group": "logbook",
+   "template_id": 33,
+   "name": "log-by-mode",
+   "note": "tmpl 33"
+  },
+  {
+   "file": "swatches/chart_logbook_44_log-by-hour.svg",
+   "section": "chart",
+   "group": "logbook",
+   "template_id": 34,
+   "name": "log-by-hour",
+   "note": "tmpl 34"
+  },
+  {
+   "file": "swatches/chart_logbook_45_log-by-day.svg",
+   "section": "chart",
+   "group": "logbook",
+   "template_id": 35,
+   "name": "log-by-day",
+   "note": "tmpl 35"
+  },
+  {
+   "file": "swatches/chart_logbook_46_log-grid-map.svg",
+   "section": "chart",
+   "group": "logbook",
+   "template_id": 36,
+   "name": "log-grid-map",
+   "note": "tmpl 36 · PRIM gridsq"
+  },
+  {
+   "file": "swatches/chart_logbook_47_log-dxcc.svg",
+   "section": "chart",
+   "group": "logbook",
+   "template_id": 37,
+   "name": "log-dxcc",
+   "note": "tmpl 37 · PRIM tilemap"
+  },
+  {
+   "file": "swatches/chart_logbook_48_log-was.svg",
+   "section": "chart",
+   "group": "logbook",
+   "template_id": 38,
+   "name": "log-was",
+   "note": "tmpl 38 · PRIM tilemap"
+  },
+  {
+   "file": "swatches/chart_logbook_49_log-pota.svg",
+   "section": "chart",
+   "group": "logbook",
+   "template_id": 39,
+   "name": "log-pota",
+   "note": "tmpl 39"
+  },
+  {
+   "file": "swatches/chart_logbook_50_log-cumulative.svg",
+   "section": "chart",
+   "group": "logbook",
+   "template_id": 40,
+   "name": "log-cumulative",
+   "note": "tmpl 40"
+  },
+  {
+   "file": "swatches/chart_logbook_51_log-continents.svg",
+   "section": "chart",
+   "group": "logbook",
+   "template_id": 41,
+   "name": "log-continents",
+   "note": "tmpl 41"
+  },
+  {
+   "file": "swatches/chart_logbook_52_log-band-mode.svg",
+   "section": "chart",
+   "group": "logbook",
+   "template_id": 42,
+   "name": "log-band-mode",
+   "note": "tmpl 42"
+  },
+  {
+   "file": "swatches/prim_scale_01_rose.svg",
+   "section": "prim",
+   "group": "scale",
+   "kind_id": 3,
+   "name": "rose",
+   "note": "PRIM kind 3 · 6–8 B (hand-drawn 90 B)"
+  },
+  {
+   "file": "swatches/prim_scale_02_north-plus-scalebar.svg",
+   "section": "prim",
+   "group": "scale",
+   "kind_id": 1,
+   "name": "north + scalebar",
+   "note": "kinds 2 and 1 · dual-unit option"
+  },
+  {
+   "file": "swatches/prim_scale_03_graticule.svg",
+   "section": "prim",
+   "group": "scale",
+   "kind_id": 4,
+   "name": "graticule",
+   "note": "kind 4 · ADR 0016 styles for the lines"
+  },
+  {
+   "file": "swatches/prim_gauge_04_s-meter.svg",
+   "section": "prim",
+   "group": "gauge",
+   "kind_id": 5,
+   "name": "S-meter",
+   "note": "gauge preset 1 · 8–10 B (hand-drawn 92 B)"
+  },
+  {
+   "file": "swatches/prim_gauge_05_swr-meter.svg",
+   "section": "prim",
+   "group": "gauge",
+   "kind_id": 5,
+   "name": "SWR meter",
+   "note": "gauge preset 2"
+  },
+  {
+   "file": "swatches/prim_gauge_06_power-meter.svg",
+   "section": "prim",
+   "group": "gauge",
+   "kind_id": 5,
+   "name": "power meter",
+   "note": "gauge preset 3"
+  },
+  {
+   "file": "swatches/prim_gauge_07_tuning-meter.svg",
+   "section": "prim",
+   "group": "gauge",
+   "kind_id": 5,
+   "name": "tuning meter",
+   "note": "gauge preset 8 · zero-centre"
+  },
+  {
+   "file": "swatches/prim_gauge_08_rotator-azimuth.svg",
+   "section": "prim",
+   "group": "gauge",
+   "kind_id": 5,
+   "name": "rotator azimuth",
+   "note": "gauge preset 9"
+  },
+  {
+   "file": "swatches/prim_clock_09_analog-12-h.svg",
+   "section": "prim",
+   "group": "clock",
+   "kind_id": 6,
+   "name": "analog 12 h",
+   "note": "clock style 0 · time = 14:32 UTC minutes"
+  },
+  {
+   "file": "swatches/prim_clock_10_analog-24-h-utc.svg",
+   "section": "prim",
+   "group": "clock",
+   "kind_id": 6,
+   "name": "analog 24 h UTC",
+   "note": "clock style 1"
+  },
+  {
+   "file": "swatches/prim_clock_11_7-segment.svg",
+   "section": "prim",
+   "group": "clock",
+   "kind_id": 6,
+   "name": "7-segment",
+   "note": "clock style 2"
+  },
+  {
+   "file": "swatches/prim_wx_12_weather-symbols.svg",
+   "section": "prim",
+   "group": "wx",
+   "kind_id": 8,
+   "name": "weather symbols",
+   "note": "wxsym 0–5 (WMO 4677 / oktas / barbs) · ~2 KB library row once"
+  },
+  {
+   "file": "swatches/prim_wx_13_station-plot.svg",
+   "section": "prim",
+   "group": "wx",
+   "kind_id": 9,
+   "name": "station plot",
+   "note": "stnplot · ≈10–14 B with values"
+  },
+  {
+   "file": "swatches/prim_wx_14_hazard-colors.svg",
+   "section": "prim",
+   "group": "wx",
+   "kind_id": 10,
+   "name": "hazard colors",
+   "note": "PRIM hazard · library row hazard-colors-v1"
+  },
+  {
+   "file": "swatches/prim_widget_15_callout.svg",
+   "section": "prim",
+   "group": "widget",
+   "kind_id": 11,
+   "name": "callout",
+   "note": "kind 11 · 40–80 B hand-drawn → parametric ≈ 10–14 B"
+  },
+  {
+   "file": "swatches/prim_widget_16_badge.svg",
+   "section": "prim",
+   "group": "widget",
+   "kind_id": 12,
+   "name": "badge",
+   "note": "kind 12 · ≈17 B (hand-drawn ≈130 B)"
+  },
+  {
+   "file": "swatches/prim_widget_17_barcode.svg",
+   "section": "prim",
+   "group": "widget",
+   "kind_id": 13,
+   "name": "barcode",
+   "note": "kind 13 · symbology 1 (ids 2–4 reserved)"
+  },
+  {
+   "file": "swatches/prim_widget_18_level.svg",
+   "section": "prim",
+   "group": "widget",
+   "kind_id": 14,
+   "name": "level",
+   "note": "kind 14 · styles 0–5"
+  },
+  {
+   "file": "swatches/prim_widget_19_sunmoon.svg",
+   "section": "prim",
+   "group": "widget",
+   "kind_id": 15,
+   "name": "sunmoon",
+   "note": "kind 15 · Meeus short forms"
+  },
+  {
+   "file": "swatches/prim_widget_20_ticks-arctext-textbox-legend.svg",
+   "section": "prim",
+   "group": "widget",
+   "kind_id": 16,
+   "name": "ticks · arctext · textbox · legend",
+   "note": "kinds 16, 20, 19, 21"
+  },
+  {
+   "file": "swatches/prim_tfx_21_tfx-plain-outline-shadow.svg",
+   "section": "tfx",
+   "group": "tfx",
+   "kind_id": 30,
+   "name": "TFX: plain · outline · shadow",
+   "note": "bit 0 outline 5 B · bit 1 shadow"
+  },
+  {
+   "file": "swatches/prim_tfx_22_tfx-halo-spacing-line.svg",
+   "section": "tfx",
+   "group": "tfx",
+   "kind_id": 30,
+   "name": "TFX: halo · spacing · line",
+   "note": "bits 2, 3, 4"
+  },
+  {
+   "file": "swatches/prim_tfx_23_tfx-strike-slant-combined.svg",
+   "section": "tfx",
+   "group": "tfx",
+   "kind_id": 30,
+   "name": "TFX: strike · slant · combined",
+   "note": "bits 4, 5, 0+1"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 1,
+   "symbol": "Hz",
+   "name": "hertz",
+   "dimension": "FREQ"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 2,
+   "symbol": "W",
+   "name": "watt",
+   "dimension": "POWER"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 3,
+   "symbol": "V",
+   "name": "volt",
+   "dimension": "VOLT"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 4,
+   "symbol": "A",
+   "name": "ampere",
+   "dimension": "CURR"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 5,
+   "symbol": "Ω",
+   "name": "ohm",
+   "dimension": "RES"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 6,
+   "symbol": "dB",
+   "name": "decibel",
+   "dimension": "REL"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 7,
+   "symbol": "dBm",
+   "name": "decibel-milliwatt",
+   "dimension": "LEVEL"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 8,
+   "symbol": "dBi",
+   "name": "decibel isotropic",
+   "dimension": "GAIN"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 9,
+   "symbol": "%",
+   "name": "percent",
+   "dimension": "RATIO"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 10,
+   "symbol": "°C",
+   "name": "degree Celsius",
+   "dimension": "TEMP"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 11,
+   "symbol": "m",
+   "name": "metre",
+   "dimension": "LEN"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 12,
+   "symbol": "km",
+   "name": "kilometre",
+   "dimension": "LEN"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 13,
+   "symbol": "s",
+   "name": "second",
+   "dimension": "TIME"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 14,
+   "symbol": "min",
+   "name": "minute",
+   "dimension": "TIME"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 15,
+   "symbol": "kt",
+   "name": "knot",
+   "dimension": "SPEED"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 16,
+   "symbol": "SWR",
+   "name": "standing-wave ratio",
+   "dimension": "SWR"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 17,
+   "symbol": "hPa",
+   "name": "hectopascal",
+   "dimension": "PRESS"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 18,
+   "symbol": "mm",
+   "name": "millimetre",
+   "dimension": "LEN"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 19,
+   "symbol": "SFI",
+   "name": "solar flux unit",
+   "dimension": "SFI"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 20,
+   "symbol": "nT",
+   "name": "nanotesla",
+   "dimension": "FIELD"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 21,
+   "symbol": "QSO",
+   "name": "contact",
+   "dimension": "COUNT"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 22,
+   "symbol": "kHz",
+   "name": "kilohertz",
+   "dimension": "FREQ"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 23,
+   "symbol": "MHz",
+   "name": "megahertz",
+   "dimension": "FREQ"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 24,
+   "symbol": "dBc",
+   "name": "decibel relative to carrier",
+   "dimension": "REL"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 25,
+   "symbol": "°",
+   "name": "degree (angle)",
+   "dimension": "ANGLE"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 26,
+   "symbol": "GHz",
+   "name": "gigahertz",
+   "dimension": "FREQ"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 27,
+   "symbol": "mW",
+   "name": "milliwatt",
+   "dimension": "POWER"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 28,
+   "symbol": "kW",
+   "name": "kilowatt",
+   "dimension": "POWER"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 29,
+   "symbol": "dBd",
+   "name": "decibel dipole",
+   "dimension": "GAIN"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 30,
+   "symbol": "dBW",
+   "name": "decibel-watt",
+   "dimension": "LEVEL"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 31,
+   "symbol": "dBµV",
+   "name": "decibel-microvolt (50 Ω)",
+   "dimension": "LEVEL"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 32,
+   "symbol": "S",
+   "name": "S-unit, HF",
+   "dimension": "LEVEL"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 33,
+   "symbol": "S(V)",
+   "name": "S-unit, VHF and up",
+   "dimension": "LEVEL"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 34,
+   "symbol": "ppm",
+   "name": "parts per million",
+   "dimension": "RATIO"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 35,
+   "symbol": "ppb",
+   "name": "parts per billion",
+   "dimension": "RATIO"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 36,
+   "symbol": "K",
+   "name": "kelvin",
+   "dimension": "TEMP"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 37,
+   "symbol": "°F",
+   "name": "degree Fahrenheit",
+   "dimension": "TEMP"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 38,
+   "symbol": "cm",
+   "name": "centimetre",
+   "dimension": "LEN"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 39,
+   "symbol": "in",
+   "name": "inch",
+   "dimension": "LEN"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 40,
+   "symbol": "ft",
+   "name": "foot",
+   "dimension": "LEN"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 41,
+   "symbol": "yd",
+   "name": "yard",
+   "dimension": "LEN"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 42,
+   "symbol": "mi",
+   "name": "statute mile",
+   "dimension": "LEN"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 43,
+   "symbol": "nmi",
+   "name": "nautical mile",
+   "dimension": "LEN"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 44,
+   "symbol": "fm",
+   "name": "fathom",
+   "dimension": "LEN"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 45,
+   "symbol": "FL",
+   "name": "flight level (100 ft)",
+   "dimension": "LEN"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 46,
+   "symbol": "m(λ)",
+   "name": "metre, wavelength designation",
+   "dimension": "WL"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 47,
+   "symbol": "m/s",
+   "name": "metre per second",
+   "dimension": "SPEED"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 48,
+   "symbol": "km/h",
+   "name": "kilometre per hour",
+   "dimension": "SPEED"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 49,
+   "symbol": "mph",
+   "name": "mile per hour",
+   "dimension": "SPEED"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 50,
+   "symbol": "ft/min",
+   "name": "foot per minute",
+   "dimension": "SPEED"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 51,
+   "symbol": "ft/s",
+   "name": "foot per second",
+   "dimension": "SPEED"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 52,
+   "symbol": "Pa",
+   "name": "pascal",
+   "dimension": "PRESS"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 53,
+   "symbol": "kPa",
+   "name": "kilopascal",
+   "dimension": "PRESS"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 54,
+   "symbol": "inHg",
+   "name": "inch of mercury (conventional)",
+   "dimension": "PRESS"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 55,
+   "symbol": "mmHg",
+   "name": "millimetre of mercury",
+   "dimension": "PRESS"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 56,
+   "symbol": "psi",
+   "name": "pound-force per square inch",
+   "dimension": "PRESS"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 57,
+   "symbol": "atm",
+   "name": "standard atmosphere",
+   "dimension": "PRESS"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 58,
+   "symbol": "mbar",
+   "name": "millibar",
+   "dimension": "PRESS"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 59,
+   "symbol": "rad",
+   "name": "radian",
+   "dimension": "ANGLE"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 60,
+   "symbol": "′",
+   "name": "arcminute",
+   "dimension": "ANGLE"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 61,
+   "symbol": "″",
+   "name": "arcsecond",
+   "dimension": "ANGLE"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 62,
+   "symbol": "mil",
+   "name": "angular mil (NATO, 6400 per circle)",
+   "dimension": "ANGLE"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 63,
+   "symbol": "h",
+   "name": "hour",
+   "dimension": "TIME"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 64,
+   "symbol": "d",
+   "name": "day",
+   "dimension": "TIME"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 65,
+   "symbol": "ms",
+   "name": "millisecond",
+   "dimension": "TIME"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 66,
+   "symbol": "F",
+   "name": "farad",
+   "dimension": "CAP"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 67,
+   "symbol": "H",
+   "name": "henry",
+   "dimension": "IND"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 68,
+   "symbol": "S",
+   "name": "siemens",
+   "dimension": "COND"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 69,
+   "symbol": "C",
+   "name": "coulomb",
+   "dimension": "CHARGE"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 70,
+   "symbol": "J",
+   "name": "joule",
+   "dimension": "ENERGY"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 71,
+   "symbol": "Wh",
+   "name": "watt-hour",
+   "dimension": "ENERGY"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 72,
+   "symbol": "Ah",
+   "name": "ampere-hour",
+   "dimension": "CHARGE"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 73,
+   "symbol": "T",
+   "name": "tesla",
+   "dimension": "FIELD"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 74,
+   "symbol": "G",
+   "name": "gauss",
+   "dimension": "FIELD"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 75,
+   "symbol": "Gy",
+   "name": "gray",
+   "dimension": "ABSD"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 76,
+   "symbol": "rad(D)",
+   "name": "rad (absorbed dose)",
+   "dimension": "ABSD"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 77,
+   "symbol": "Sv",
+   "name": "sievert",
+   "dimension": "EQD"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 78,
+   "symbol": "rem",
+   "name": "rem",
+   "dimension": "EQD"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 79,
+   "symbol": "Sv/h",
+   "name": "sievert per hour",
+   "dimension": "DOSERATE"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 80,
+   "symbol": "rem/h",
+   "name": "rem per hour",
+   "dimension": "DOSERATE"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 81,
+   "symbol": "Bq",
+   "name": "becquerel",
+   "dimension": "ACT"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 82,
+   "symbol": "Ci",
+   "name": "curie",
+   "dimension": "ACT"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 83,
+   "symbol": "R",
+   "name": "roentgen",
+   "dimension": "EXPO"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 84,
+   "symbol": "lx",
+   "name": "lux",
+   "dimension": "ILLUM"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 85,
+   "symbol": "fc",
+   "name": "foot-candle",
+   "dimension": "ILLUM"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 86,
+   "symbol": "cd",
+   "name": "candela",
+   "dimension": "CD"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 87,
+   "symbol": "lm",
+   "name": "lumen",
+   "dimension": "LM"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 88,
+   "symbol": "mm/h",
+   "name": "millimetre per hour",
+   "dimension": "RAIN"
+  },
+  {
+   "file": "units-index.svg",
+   "section": "units",
+   "id": 89,
+   "symbol": "in/h",
+   "name": "inch per hour",
+   "dimension": "RAIN"
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 1,
+   "name": "thumbs up",
+   "codepoints": "1F44D",
+   "group": "hands",
+   "lexicon_bytes": 1
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 2,
+   "name": "face with tears of joy",
+   "codepoints": "1F602",
+   "group": "faces",
+   "lexicon_bytes": 1
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 3,
+   "name": "red heart",
+   "codepoints": "2764 FE0F",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 1
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 4,
+   "name": "folded hands",
+   "codepoints": "1F64F",
+   "group": "hands",
+   "lexicon_bytes": 1
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 5,
+   "name": "smiling face with smiling eyes",
+   "codepoints": "1F60A",
+   "group": "faces",
+   "lexicon_bytes": 1
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 6,
+   "name": "waving hand",
+   "codepoints": "1F44B",
+   "group": "hands",
+   "lexicon_bytes": 1
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 7,
+   "name": "fire",
+   "codepoints": "1F525",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 1
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 8,
+   "name": "check mark button",
+   "codepoints": "2705",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 1
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 9,
+   "name": "grinning face",
+   "codepoints": "1F600",
+   "group": "faces",
+   "lexicon_bytes": 1
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 10,
+   "name": "party popper",
+   "codepoints": "1F389",
+   "group": "food, travel and things",
+   "lexicon_bytes": 1
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 11,
+   "name": "radio",
+   "codepoints": "1F4FB",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 1
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 12,
+   "name": "high voltage",
+   "codepoints": "26A1",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 1
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 13,
+   "name": "winking face",
+   "codepoints": "1F609",
+   "group": "faces",
+   "lexicon_bytes": 1
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 14,
+   "name": "handshake",
+   "codepoints": "1F91D",
+   "group": "hands",
+   "lexicon_bytes": 1
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 15,
+   "name": "hot beverage",
+   "codepoints": "2615",
+   "group": "food, travel and things",
+   "lexicon_bytes": 1
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 16,
+   "name": "grinning face with big eyes",
+   "codepoints": "1F603",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 17,
+   "name": "grinning face with smiling eyes",
+   "codepoints": "1F604",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 18,
+   "name": "beaming face with smiling eyes",
+   "codepoints": "1F601",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 19,
+   "name": "grinning squinting face",
+   "codepoints": "1F606",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 20,
+   "name": "grinning face with sweat",
+   "codepoints": "1F605",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 21,
+   "name": "rolling on the floor laughing",
+   "codepoints": "1F923",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 22,
+   "name": "slightly smiling face",
+   "codepoints": "1F642",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 23,
+   "name": "upside-down face",
+   "codepoints": "1F643",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 24,
+   "name": "smiling face with halo",
+   "codepoints": "1F607",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 25,
+   "name": "smiling face with hearts",
+   "codepoints": "1F970",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 26,
+   "name": "smiling face with heart-eyes",
+   "codepoints": "1F60D",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 27,
+   "name": "star-struck",
+   "codepoints": "1F929",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 28,
+   "name": "face blowing a kiss",
+   "codepoints": "1F618",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 29,
+   "name": "face savoring food",
+   "codepoints": "1F60B",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 30,
+   "name": "face with tongue",
+   "codepoints": "1F61B",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 31,
+   "name": "winking face with tongue",
+   "codepoints": "1F61C",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 32,
+   "name": "zany face",
+   "codepoints": "1F92A",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 33,
+   "name": "squinting face with tongue",
+   "codepoints": "1F61D",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 34,
+   "name": "thinking face",
+   "codepoints": "1F914",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 35,
+   "name": "zipper-mouth face",
+   "codepoints": "1F910",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 36,
+   "name": "neutral face",
+   "codepoints": "1F610",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 37,
+   "name": "expressionless face",
+   "codepoints": "1F611",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 38,
+   "name": "face without mouth",
+   "codepoints": "1F636",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 39,
+   "name": "smirking face",
+   "codepoints": "1F60F",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 40,
+   "name": "unamused face",
+   "codepoints": "1F612",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 41,
+   "name": "face with rolling eyes",
+   "codepoints": "1F644",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 42,
+   "name": "grimacing face",
+   "codepoints": "1F62C",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 43,
+   "name": "relieved face",
+   "codepoints": "1F60C",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 44,
+   "name": "pensive face",
+   "codepoints": "1F614",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 45,
+   "name": "sleeping face",
+   "codepoints": "1F634",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 46,
+   "name": "face with medical mask",
+   "codepoints": "1F637",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 47,
+   "name": "face with thermometer",
+   "codepoints": "1F912",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 48,
+   "name": "hot face",
+   "codepoints": "1F975",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 49,
+   "name": "cold face",
+   "codepoints": "1F976",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 50,
+   "name": "smiling face with sunglasses",
+   "codepoints": "1F60E",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 51,
+   "name": "nerd face",
+   "codepoints": "1F913",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 52,
+   "name": "confused face",
+   "codepoints": "1F615",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 53,
+   "name": "worried face",
+   "codepoints": "1F61F",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 54,
+   "name": "slightly frowning face",
+   "codepoints": "1F641",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 55,
+   "name": "face with open mouth",
+   "codepoints": "1F62E",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 56,
+   "name": "astonished face",
+   "codepoints": "1F632",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 57,
+   "name": "flushed face",
+   "codepoints": "1F633",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 58,
+   "name": "pleading face",
+   "codepoints": "1F97A",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 59,
+   "name": "crying face",
+   "codepoints": "1F622",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 60,
+   "name": "loudly crying face",
+   "codepoints": "1F62D",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 61,
+   "name": "face screaming in fear",
+   "codepoints": "1F631",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 62,
+   "name": "disappointed face",
+   "codepoints": "1F61E",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 63,
+   "name": "enraged face",
+   "codepoints": "1F621",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 64,
+   "name": "angry face",
+   "codepoints": "1F620",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 65,
+   "name": "skull",
+   "codepoints": "1F480",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 66,
+   "name": "ghost",
+   "codepoints": "1F47B",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 67,
+   "name": "robot",
+   "codepoints": "1F916",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 68,
+   "name": "smiling face with horns",
+   "codepoints": "1F608",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 69,
+   "name": "saluting face",
+   "codepoints": "1FAE1",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 70,
+   "name": "partying face",
+   "codepoints": "1F973",
+   "group": "faces",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 71,
+   "name": "raised hand",
+   "codepoints": "270B",
+   "group": "hands",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 72,
+   "name": "vulcan salute",
+   "codepoints": "1F596",
+   "group": "hands",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 73,
+   "name": "victory hand",
+   "codepoints": "270C FE0F",
+   "group": "hands",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 74,
+   "name": "crossed fingers",
+   "codepoints": "1F91E",
+   "group": "hands",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 75,
+   "name": "index pointing up",
+   "codepoints": "261D FE0F",
+   "group": "hands",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 76,
+   "name": "backhand index pointing right",
+   "codepoints": "1F449",
+   "group": "hands",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 77,
+   "name": "backhand index pointing left",
+   "codepoints": "1F448",
+   "group": "hands",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 78,
+   "name": "thumbs down",
+   "codepoints": "1F44E",
+   "group": "hands",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 79,
+   "name": "OK hand",
+   "codepoints": "1F44C",
+   "group": "hands",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 80,
+   "name": "call me hand",
+   "codepoints": "1F919",
+   "group": "hands",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 81,
+   "name": "raised fist",
+   "codepoints": "270A",
+   "group": "hands",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 82,
+   "name": "oncoming fist",
+   "codepoints": "1F44A",
+   "group": "hands",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 83,
+   "name": "flexed biceps",
+   "codepoints": "1F4AA",
+   "group": "hands",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 84,
+   "name": "clapping hands",
+   "codepoints": "1F44F",
+   "group": "hands",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 85,
+   "name": "raising hands",
+   "codepoints": "1F64C",
+   "group": "hands",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 86,
+   "name": "orange heart",
+   "codepoints": "1F9E1",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 87,
+   "name": "yellow heart",
+   "codepoints": "1F49B",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 88,
+   "name": "green heart",
+   "codepoints": "1F49A",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 89,
+   "name": "blue heart",
+   "codepoints": "1F499",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 90,
+   "name": "purple heart",
+   "codepoints": "1F49C",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 91,
+   "name": "black heart",
+   "codepoints": "1F5A4",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 92,
+   "name": "white heart",
+   "codepoints": "1F90D",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 93,
+   "name": "broken heart",
+   "codepoints": "1F494",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 94,
+   "name": "sparkles",
+   "codepoints": "2728",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 95,
+   "name": "star",
+   "codepoints": "2B50",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 96,
+   "name": "glowing star",
+   "codepoints": "1F31F",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 97,
+   "name": "hundred points",
+   "codepoints": "1F4AF",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 98,
+   "name": "cross mark",
+   "codepoints": "274C",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 99,
+   "name": "red exclamation mark",
+   "codepoints": "2757",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 100,
+   "name": "red question mark",
+   "codepoints": "2753",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 101,
+   "name": "warning",
+   "codepoints": "26A0 FE0F",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 102,
+   "name": "hollow red circle",
+   "codepoints": "2B55",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 103,
+   "name": "red circle",
+   "codepoints": "1F534",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 104,
+   "name": "green circle",
+   "codepoints": "1F7E2",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 105,
+   "name": "blue circle",
+   "codepoints": "1F535",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 106,
+   "name": "collision",
+   "codepoints": "1F4A5",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 107,
+   "name": "ZZZ",
+   "codepoints": "1F4A4",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 108,
+   "name": "speech balloon",
+   "codepoints": "1F4AC",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 109,
+   "name": "right arrow",
+   "codepoints": "27A1 FE0F",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 110,
+   "name": "left arrow",
+   "codepoints": "2B05 FE0F",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 111,
+   "name": "up arrow",
+   "codepoints": "2B06 FE0F",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 112,
+   "name": "down arrow",
+   "codepoints": "2B07 FE0F",
+   "group": "hearts and symbols",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 113,
+   "name": "satellite antenna",
+   "codepoints": "1F4E1",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 114,
+   "name": "battery",
+   "codepoints": "1F50B",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 115,
+   "name": "electric plug",
+   "codepoints": "1F50C",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 116,
+   "name": "antenna bars",
+   "codepoints": "1F4F6",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 117,
+   "name": "studio microphone",
+   "codepoints": "1F399 FE0F",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 118,
+   "name": "headphone",
+   "codepoints": "1F3A7",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 119,
+   "name": "telephone receiver",
+   "codepoints": "1F4DE",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 120,
+   "name": "mobile phone",
+   "codepoints": "1F4F1",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 121,
+   "name": "laptop",
+   "codepoints": "1F4BB",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 122,
+   "name": "desktop computer",
+   "codepoints": "1F5A5 FE0F",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 123,
+   "name": "flashlight",
+   "codepoints": "1F526",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 124,
+   "name": "alarm clock",
+   "codepoints": "23F0",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 125,
+   "name": "compass",
+   "codepoints": "1F9ED",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 126,
+   "name": "satellite",
+   "codepoints": "1F6F0 FE0F",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 127,
+   "name": "Tokyo tower",
+   "codepoints": "1F5FC",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 128,
+   "name": "round pushpin",
+   "codepoints": "1F4CD",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 129,
+   "name": "bell",
+   "codepoints": "1F514",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 130,
+   "name": "key",
+   "codepoints": "1F511",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 131,
+   "name": "locked",
+   "codepoints": "1F512",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 132,
+   "name": "light bulb",
+   "codepoints": "1F4A1",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 133,
+   "name": "wrench",
+   "codepoints": "1F527",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 134,
+   "name": "hammer",
+   "codepoints": "1F528",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 135,
+   "name": "toolbox",
+   "codepoints": "1F9F0",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 136,
+   "name": "open book",
+   "codepoints": "1F4D6",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 137,
+   "name": "camera",
+   "codepoints": "1F4F7",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 138,
+   "name": "musical note",
+   "codepoints": "1F3B5",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 139,
+   "name": "magnifying glass tilted left",
+   "codepoints": "1F50D",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 140,
+   "name": "globe showing Europe-Africa",
+   "codepoints": "1F30D",
+   "group": "radio, tech and tools",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 141,
+   "name": "sun",
+   "codepoints": "2600 FE0F",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 142,
+   "name": "sun behind small cloud",
+   "codepoints": "1F324 FE0F",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 143,
+   "name": "sun behind cloud",
+   "codepoints": "26C5",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 144,
+   "name": "cloud",
+   "codepoints": "2601 FE0F",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 145,
+   "name": "cloud with rain",
+   "codepoints": "1F327 FE0F",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 146,
+   "name": "cloud with lightning and rain",
+   "codepoints": "26C8 FE0F",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 147,
+   "name": "cloud with lightning",
+   "codepoints": "1F329 FE0F",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 148,
+   "name": "snowflake",
+   "codepoints": "2744 FE0F",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 149,
+   "name": "snowman",
+   "codepoints": "2603 FE0F",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 150,
+   "name": "tornado",
+   "codepoints": "1F32A FE0F",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 151,
+   "name": "rainbow",
+   "codepoints": "1F308",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 152,
+   "name": "crescent moon",
+   "codepoints": "1F319",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 153,
+   "name": "water wave",
+   "codepoints": "1F30A",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 154,
+   "name": "droplet",
+   "codepoints": "1F4A7",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 155,
+   "name": "volcano",
+   "codepoints": "1F30B",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 156,
+   "name": "snow-capped mountain",
+   "codepoints": "1F3D4 FE0F",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 157,
+   "name": "evergreen tree",
+   "codepoints": "1F332",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 158,
+   "name": "deciduous tree",
+   "codepoints": "1F333",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 159,
+   "name": "palm tree",
+   "codepoints": "1F334",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 160,
+   "name": "cactus",
+   "codepoints": "1F335",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 161,
+   "name": "cherry blossom",
+   "codepoints": "1F338",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 162,
+   "name": "sunflower",
+   "codepoints": "1F33B",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 163,
+   "name": "rose",
+   "codepoints": "1F339",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 164,
+   "name": "four leaf clover",
+   "codepoints": "1F340",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 165,
+   "name": "maple leaf",
+   "codepoints": "1F341",
+   "group": "weather and nature",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 166,
+   "name": "dog face",
+   "codepoints": "1F436",
+   "group": "animals",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 167,
+   "name": "cat face",
+   "codepoints": "1F431",
+   "group": "animals",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 168,
+   "name": "mouse face",
+   "codepoints": "1F42D",
+   "group": "animals",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 169,
+   "name": "bear",
+   "codepoints": "1F43B",
+   "group": "animals",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 170,
+   "name": "panda",
+   "codepoints": "1F43C",
+   "group": "animals",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 171,
+   "name": "frog",
+   "codepoints": "1F438",
+   "group": "animals",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 172,
+   "name": "monkey face",
+   "codepoints": "1F435",
+   "group": "animals",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 173,
+   "name": "fox",
+   "codepoints": "1F98A",
+   "group": "animals",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 174,
+   "name": "owl",
+   "codepoints": "1F989",
+   "group": "animals",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 175,
+   "name": "turtle",
+   "codepoints": "1F422",
+   "group": "animals",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 176,
+   "name": "honeybee",
+   "codepoints": "1F41D",
+   "group": "animals",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 177,
+   "name": "butterfly",
+   "codepoints": "1F98B",
+   "group": "animals",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 178,
+   "name": "beer mug",
+   "codepoints": "1F37A",
+   "group": "food, travel and things",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 179,
+   "name": "pizza",
+   "codepoints": "1F355",
+   "group": "food, travel and things",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 180,
+   "name": "hamburger",
+   "codepoints": "1F354",
+   "group": "food, travel and things",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 181,
+   "name": "red apple",
+   "codepoints": "1F34E",
+   "group": "food, travel and things",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 182,
+   "name": "birthday cake",
+   "codepoints": "1F382",
+   "group": "food, travel and things",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 183,
+   "name": "cookie",
+   "codepoints": "1F36A",
+   "group": "food, travel and things",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 184,
+   "name": "wrapped gift",
+   "codepoints": "1F381",
+   "group": "food, travel and things",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 185,
+   "name": "trophy",
+   "codepoints": "1F3C6",
+   "group": "food, travel and things",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 186,
+   "name": "balloon",
+   "codepoints": "1F388",
+   "group": "food, travel and things",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 187,
+   "name": "tent",
+   "codepoints": "26FA",
+   "group": "food, travel and things",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 188,
+   "name": "automobile",
+   "codepoints": "1F697",
+   "group": "food, travel and things",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 189,
+   "name": "airplane",
+   "codepoints": "2708 FE0F",
+   "group": "food, travel and things",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 190,
+   "name": "rocket",
+   "codepoints": "1F680",
+   "group": "food, travel and things",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 191,
+   "name": "bicycle",
+   "codepoints": "1F6B2",
+   "group": "food, travel and things",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 192,
+   "name": "house",
+   "codepoints": "1F3E0",
+   "group": "food, travel and things",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "emoji-table-index.svg",
+   "section": "emoji",
+   "id": 193,
+   "name": "sailboat",
+   "codepoints": "26F5",
+   "group": "food, travel and things",
+   "lexicon_bytes": 2
+  },
+  {
+   "file": "swatches/sticker_1024_thumbs-up.svg",
+   "section": "symbol",
+   "id": 1024,
+   "name": "thumbs up",
+   "tier": "core",
+   "category": "hands",
+   "unicode": "1F44D",
+   "packed_bytes": 71
+  },
+  {
+   "file": "swatches/sticker_1025_folded-hands.svg",
+   "section": "symbol",
+   "id": 1025,
+   "name": "folded hands",
+   "tier": "core",
+   "category": "hands",
+   "unicode": "1F64F",
+   "packed_bytes": 109
+  },
+  {
+   "file": "swatches/sticker_1026_waving-hand.svg",
+   "section": "symbol",
+   "id": 1026,
+   "name": "waving hand",
+   "tier": "core",
+   "category": "hands",
+   "unicode": "1F44B",
+   "packed_bytes": 137
+  },
+  {
+   "file": "swatches/sticker_1027_handshake.svg",
+   "section": "symbol",
+   "id": 1027,
+   "name": "handshake",
+   "tier": "core",
+   "category": "hands",
+   "unicode": "1F91D",
+   "packed_bytes": 109
+  },
+  {
+   "file": "swatches/sticker_1028_raised-hand.svg",
+   "section": "symbol",
+   "id": 1028,
+   "name": "raised hand",
+   "tier": "core",
+   "category": "hands",
+   "unicode": "270B",
+   "packed_bytes": 107
+  },
+  {
+   "file": "swatches/sticker_1029_victory-hand.svg",
+   "section": "symbol",
+   "id": 1029,
+   "name": "victory hand",
+   "tier": "core",
+   "category": "hands",
+   "unicode": "270C",
+   "packed_bytes": 101
+  },
+  {
+   "file": "swatches/sticker_1030_ok-hand.svg",
+   "section": "symbol",
+   "id": 1030,
+   "name": "OK hand",
+   "tier": "core",
+   "category": "hands",
+   "unicode": "1F44C",
+   "packed_bytes": 89
+  },
+  {
+   "file": "swatches/sticker_1031_clapping-hands.svg",
+   "section": "symbol",
+   "id": 1031,
+   "name": "clapping hands",
+   "tier": "core",
+   "category": "hands",
+   "unicode": "1F44F",
+   "packed_bytes": 256
+  },
+  {
+   "file": "swatches/sticker_1032_grinning-face.svg",
+   "section": "symbol",
+   "id": 1032,
+   "name": "grinning face",
+   "tier": "core",
+   "category": "faces",
+   "unicode": "1F600",
+   "packed_bytes": 54
+  },
+  {
+   "file": "swatches/sticker_1033_face-with-tears-of-joy.svg",
+   "section": "symbol",
+   "id": 1033,
+   "name": "face with tears of joy",
+   "tier": "core",
+   "category": "faces",
+   "unicode": "1F602",
+   "packed_bytes": 102
+  },
+  {
+   "file": "swatches/sticker_1034_smiling-face-with-smiling-eyes.svg",
+   "section": "symbol",
+   "id": 1034,
+   "name": "smiling face with smiling eyes",
+   "tier": "core",
+   "category": "faces",
+   "unicode": "1F60A",
+   "packed_bytes": 53
+  },
+  {
+   "file": "swatches/sticker_1035_winking-face.svg",
+   "section": "symbol",
+   "id": 1035,
+   "name": "winking face",
+   "tier": "core",
+   "category": "faces",
+   "unicode": "1F609",
+   "packed_bytes": 36
+  },
+  {
+   "file": "swatches/sticker_1036_smiling-face-with-heart-eyes.svg",
+   "section": "symbol",
+   "id": 1036,
+   "name": "smiling face with heart-eyes",
+   "tier": "core",
+   "category": "faces",
+   "unicode": "1F60D",
+   "packed_bytes": 104
+  },
+  {
+   "file": "swatches/sticker_1037_smiling-face-with-sunglasses.svg",
+   "section": "symbol",
+   "id": 1037,
+   "name": "smiling face with sunglasses",
+   "tier": "core",
+   "category": "faces",
+   "unicode": "1F60E",
+   "packed_bytes": 64
+  },
+  {
+   "file": "swatches/sticker_1038_thinking-face.svg",
+   "section": "symbol",
+   "id": 1038,
+   "name": "thinking face",
+   "tier": "core",
+   "category": "faces",
+   "unicode": "1F914",
+   "packed_bytes": 81
+  },
+  {
+   "file": "swatches/sticker_1039_crying-face.svg",
+   "section": "symbol",
+   "id": 1039,
+   "name": "crying face",
+   "tier": "core",
+   "category": "faces",
+   "unicode": "1F622",
+   "packed_bytes": 63
+  },
+  {
+   "file": "swatches/sticker_1040_red-heart.svg",
+   "section": "symbol",
+   "id": 1040,
+   "name": "red heart",
+   "tier": "core",
+   "category": "hearts and symbols",
+   "unicode": "2764",
+   "packed_bytes": 41
+  },
+  {
+   "file": "swatches/sticker_1041_fire.svg",
+   "section": "symbol",
+   "id": 1041,
+   "name": "fire",
+   "tier": "core",
+   "category": "hearts and symbols",
+   "unicode": "1F525",
+   "packed_bytes": 61
+  },
+  {
+   "file": "swatches/sticker_1042_check-mark-button.svg",
+   "section": "symbol",
+   "id": 1042,
+   "name": "check mark button",
+   "tier": "core",
+   "category": "hearts and symbols",
+   "unicode": "2705",
+   "packed_bytes": 21
+  },
+  {
+   "file": "swatches/sticker_1043_cross-mark.svg",
+   "section": "symbol",
+   "id": 1043,
+   "name": "cross mark",
+   "tier": "core",
+   "category": "hearts and symbols",
+   "unicode": "274C",
+   "packed_bytes": 19
+  },
+  {
+   "file": "swatches/sticker_1044_warning.svg",
+   "section": "symbol",
+   "id": 1044,
+   "name": "warning",
+   "tier": "core",
+   "category": "hearts and symbols",
+   "unicode": "26A0",
+   "packed_bytes": 24
+  },
+  {
+   "file": "swatches/sticker_1045_star.svg",
+   "section": "symbol",
+   "id": 1045,
+   "name": "star",
+   "tier": "core",
+   "category": "hearts and symbols",
+   "unicode": "2B50",
+   "packed_bytes": 26
+  },
+  {
+   "file": "swatches/sticker_1046_sparkles.svg",
+   "section": "symbol",
+   "id": 1046,
+   "name": "sparkles",
+   "tier": "core",
+   "category": "hearts and symbols",
+   "unicode": "2728",
+   "packed_bytes": 64
+  },
+  {
+   "file": "swatches/sticker_1047_red-exclamation-mark.svg",
+   "section": "symbol",
+   "id": 1047,
+   "name": "red exclamation mark",
+   "tier": "core",
+   "category": "hearts and symbols",
+   "unicode": "2757",
+   "packed_bytes": 17
+  },
+  {
+   "file": "swatches/sticker_1048_red-question-mark.svg",
+   "section": "symbol",
+   "id": 1048,
+   "name": "red question mark",
+   "tier": "core",
+   "category": "hearts and symbols",
+   "unicode": "2753",
+   "packed_bytes": 52
+  },
+  {
+   "file": "swatches/sticker_1049_red-circle.svg",
+   "section": "symbol",
+   "id": 1049,
+   "name": "red circle",
+   "tier": "core",
+   "category": "hearts and symbols",
+   "unicode": "1F534",
+   "packed_bytes": 15
+  },
+  {
+   "file": "swatches/sticker_1050_green-circle.svg",
+   "section": "symbol",
+   "id": 1050,
+   "name": "green circle",
+   "tier": "core",
+   "category": "hearts and symbols",
+   "unicode": "1F7E2",
+   "packed_bytes": 15
+  },
+  {
+   "file": "swatches/sticker_1051_blue-circle.svg",
+   "section": "symbol",
+   "id": 1051,
+   "name": "blue circle",
+   "tier": "core",
+   "category": "hearts and symbols",
+   "unicode": "1F535",
+   "packed_bytes": 15
+  },
+  {
+   "file": "swatches/sticker_1052_right-arrow.svg",
+   "section": "symbol",
+   "id": 1052,
+   "name": "right arrow",
+   "tier": "core",
+   "category": "hearts and symbols",
+   "unicode": "27A1",
+   "packed_bytes": 20
+  },
+  {
+   "file": "swatches/sticker_1053_left-arrow.svg",
+   "section": "symbol",
+   "id": 1053,
+   "name": "left arrow",
+   "tier": "core",
+   "category": "hearts and symbols",
+   "unicode": "2B05",
+   "packed_bytes": 20
+  },
+  {
+   "file": "swatches/sticker_1054_up-arrow.svg",
+   "section": "symbol",
+   "id": 1054,
+   "name": "up arrow",
+   "tier": "core",
+   "category": "hearts and symbols",
+   "unicode": "2B06",
+   "packed_bytes": 20
+  },
+  {
+   "file": "swatches/sticker_1055_down-arrow.svg",
+   "section": "symbol",
+   "id": 1055,
+   "name": "down arrow",
+   "tier": "core",
+   "category": "hearts and symbols",
+   "unicode": "2B07",
+   "packed_bytes": 20
+  },
+  {
+   "file": "swatches/sticker_1056_radio.svg",
+   "section": "symbol",
+   "id": 1056,
+   "name": "radio",
+   "tier": "core",
+   "category": "radio, tech and tools",
+   "unicode": "1F4FB",
+   "packed_bytes": 86
+  },
+  {
+   "file": "swatches/sticker_1057_high-voltage.svg",
+   "section": "symbol",
+   "id": 1057,
+   "name": "high voltage",
+   "tier": "core",
+   "category": "radio, tech and tools",
+   "unicode": "26A1",
+   "packed_bytes": 20
+  },
+  {
+   "file": "swatches/sticker_1058_satellite-antenna.svg",
+   "section": "symbol",
+   "id": 1058,
+   "name": "satellite antenna",
+   "tier": "core",
+   "category": "radio, tech and tools",
+   "unicode": "1F4E1",
+   "packed_bytes": 75
+  },
+  {
+   "file": "swatches/sticker_1059_battery.svg",
+   "section": "symbol",
+   "id": 1059,
+   "name": "battery",
+   "tier": "core",
+   "category": "radio, tech and tools",
+   "unicode": "1F50B",
+   "packed_bytes": 31
+  },
+  {
+   "file": "swatches/sticker_1060_electric-plug.svg",
+   "section": "symbol",
+   "id": 1060,
+   "name": "electric plug",
+   "tier": "core",
+   "category": "radio, tech and tools",
+   "unicode": "1F50C",
+   "packed_bytes": 39
+  },
+  {
+   "file": "swatches/sticker_1061_antenna-bars.svg",
+   "section": "symbol",
+   "id": 1061,
+   "name": "antenna bars",
+   "tier": "core",
+   "category": "radio, tech and tools",
+   "unicode": "1F4F6",
+   "packed_bytes": 37
+  },
+  {
+   "file": "swatches/sticker_1062_studio-microphone.svg",
+   "section": "symbol",
+   "id": 1062,
+   "name": "studio microphone",
+   "tier": "core",
+   "category": "radio, tech and tools",
+   "unicode": "1F399",
+   "packed_bytes": 70
+  },
+  {
+   "file": "swatches/sticker_1063_headphone.svg",
+   "section": "symbol",
+   "id": 1063,
+   "name": "headphone",
+   "tier": "core",
+   "category": "radio, tech and tools",
+   "unicode": "1F3A7",
+   "packed_bytes": 34
+  },
+  {
+   "file": "swatches/sticker_1064_laptop.svg",
+   "section": "symbol",
+   "id": 1064,
+   "name": "laptop",
+   "tier": "core",
+   "category": "radio, tech and tools",
+   "unicode": "1F4BB",
+   "packed_bytes": 30
+  },
+  {
+   "file": "swatches/sticker_1065_alarm-clock.svg",
+   "section": "symbol",
+   "id": 1065,
+   "name": "alarm clock",
+   "tier": "core",
+   "category": "radio, tech and tools",
+   "unicode": "23F0",
+   "packed_bytes": 63
+  },
+  {
+   "file": "swatches/sticker_1066_compass.svg",
+   "section": "symbol",
+   "id": 1066,
+   "name": "compass",
+   "tier": "core",
+   "category": "radio, tech and tools",
+   "unicode": "1F9ED",
+   "packed_bytes": 38
+  },
+  {
+   "file": "swatches/sticker_1067_satellite.svg",
+   "section": "symbol",
+   "id": 1067,
+   "name": "satellite",
+   "tier": "core",
+   "category": "radio, tech and tools",
+   "unicode": "1F6F0",
+   "packed_bytes": 72
+  },
+  {
+   "file": "swatches/sticker_1068_radio-tower.svg",
+   "section": "symbol",
+   "id": 1068,
+   "name": "radio tower",
+   "tier": "core",
+   "category": "radio, tech and tools",
+   "unicode": "1F5FC",
+   "packed_bytes": 84
+  },
+  {
+   "file": "swatches/sticker_1069_round-pushpin.svg",
+   "section": "symbol",
+   "id": 1069,
+   "name": "round pushpin",
+   "tier": "core",
+   "category": "radio, tech and tools",
+   "unicode": "1F4CD",
+   "packed_bytes": 31
+  },
+  {
+   "file": "swatches/sticker_1070_globe.svg",
+   "section": "symbol",
+   "id": 1070,
+   "name": "globe",
+   "tier": "core",
+   "category": "radio, tech and tools",
+   "unicode": "1F30D",
+   "packed_bytes": 72
+  },
+  {
+   "file": "swatches/sticker_1071_locked.svg",
+   "section": "symbol",
+   "id": 1071,
+   "name": "locked",
+   "tier": "core",
+   "category": "radio, tech and tools",
+   "unicode": "1F512",
+   "packed_bytes": 42
+  },
+  {
+   "file": "swatches/sticker_1072_wrench.svg",
+   "section": "symbol",
+   "id": 1072,
+   "name": "wrench",
+   "tier": "core",
+   "category": "radio, tech and tools",
+   "unicode": "1F527",
+   "packed_bytes": 52
+  },
+  {
+   "file": "swatches/sticker_1073_sun.svg",
+   "section": "symbol",
+   "id": 1073,
+   "name": "sun",
+   "tier": "core",
+   "category": "weather and nature",
+   "unicode": "2600",
+   "packed_bytes": 80
+  },
+  {
+   "file": "swatches/sticker_1074_cloud.svg",
+   "section": "symbol",
+   "id": 1074,
+   "name": "cloud",
+   "tier": "core",
+   "category": "weather and nature",
+   "unicode": "2601",
+   "packed_bytes": 34
+  },
+  {
+   "file": "swatches/sticker_1075_cloud-with-rain.svg",
+   "section": "symbol",
+   "id": 1075,
+   "name": "cloud with rain",
+   "tier": "core",
+   "category": "weather and nature",
+   "unicode": "1F327",
+   "packed_bytes": 79
+  },
+  {
+   "file": "swatches/sticker_1076_cloud-with-lightning.svg",
+   "section": "symbol",
+   "id": 1076,
+   "name": "cloud with lightning",
+   "tier": "core",
+   "category": "weather and nature",
+   "unicode": "1F329",
+   "packed_bytes": 53
+  },
+  {
+   "file": "swatches/sticker_1077_snowflake.svg",
+   "section": "symbol",
+   "id": 1077,
+   "name": "snowflake",
+   "tier": "core",
+   "category": "weather and nature",
+   "unicode": "2744",
+   "packed_bytes": 143
+  },
+  {
+   "file": "swatches/sticker_1078_tornado.svg",
+   "section": "symbol",
+   "id": 1078,
+   "name": "tornado",
+   "tier": "core",
+   "category": "weather and nature",
+   "unicode": "1F32A",
+   "packed_bytes": 55
+  },
+  {
+   "file": "swatches/sticker_1079_rainbow.svg",
+   "section": "symbol",
+   "id": 1079,
+   "name": "rainbow",
+   "tier": "core",
+   "category": "weather and nature",
+   "unicode": "1F308",
+   "packed_bytes": 66
+  },
+  {
+   "file": "swatches/sticker_1080_droplet.svg",
+   "section": "symbol",
+   "id": 1080,
+   "name": "droplet",
+   "tier": "core",
+   "category": "weather and nature",
+   "unicode": "1F4A7",
+   "packed_bytes": 37
+  },
+  {
+   "file": "swatches/sticker_1081_snow-capped-mountain.svg",
+   "section": "symbol",
+   "id": 1081,
+   "name": "snow-capped mountain",
+   "tier": "core",
+   "category": "weather and nature",
+   "unicode": "1F3D4",
+   "packed_bytes": 53
+  },
+  {
+   "file": "swatches/sticker_1082_evergreen-tree.svg",
+   "section": "symbol",
+   "id": 1082,
+   "name": "evergreen tree",
+   "tier": "core",
+   "category": "weather and nature",
+   "unicode": "1F332",
+   "packed_bytes": 43
+  },
+  {
+   "file": "swatches/sticker_1083_party-popper.svg",
+   "section": "symbol",
+   "id": 1083,
+   "name": "party popper",
+   "tier": "core",
+   "category": "food, travel and things",
+   "unicode": "1F389",
+   "packed_bytes": 108
+  },
+  {
+   "file": "swatches/sticker_1084_hot-beverage.svg",
+   "section": "symbol",
+   "id": 1084,
+   "name": "hot beverage",
+   "tier": "core",
+   "category": "food, travel and things",
+   "unicode": "2615",
+   "packed_bytes": 90
+  },
+  {
+   "file": "swatches/sticker_1085_house.svg",
+   "section": "symbol",
+   "id": 1085,
+   "name": "house",
+   "tier": "core",
+   "category": "food, travel and things",
+   "unicode": "1F3E0",
+   "packed_bytes": 51
+  },
+  {
+   "file": "swatches/sticker_1086_automobile.svg",
+   "section": "symbol",
+   "id": 1086,
+   "name": "automobile",
+   "tier": "core",
+   "category": "food, travel and things",
+   "unicode": "1F697",
+   "packed_bytes": 92
+  },
+  {
+   "file": "swatches/sticker_1087_airplane.svg",
+   "section": "symbol",
+   "id": 1087,
+   "name": "airplane",
+   "tier": "core",
+   "category": "food, travel and things",
+   "unicode": "2708",
+   "packed_bytes": 38
+  },
+  {
+   "file": "swatches/sticker_1088_grinning-face-with-big-eyes.svg",
+   "section": "symbol",
+   "id": 1088,
+   "name": "grinning face with big eyes",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F603",
+   "packed_bytes": 64
+  },
+  {
+   "file": "swatches/sticker_1089_grinning-face-with-smiling-eyes.svg",
+   "section": "symbol",
+   "id": 1089,
+   "name": "grinning face with smiling eyes",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F604",
+   "packed_bytes": 64
+  },
+  {
+   "file": "swatches/sticker_1090_beaming-face.svg",
+   "section": "symbol",
+   "id": 1090,
+   "name": "beaming face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F601",
+   "packed_bytes": 64
+  },
+  {
+   "file": "swatches/sticker_1091_grinning-squinting-face.svg",
+   "section": "symbol",
+   "id": 1091,
+   "name": "grinning squinting face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F606",
+   "packed_bytes": 70
+  },
+  {
+   "file": "swatches/sticker_1092_grinning-face-with-sweat.svg",
+   "section": "symbol",
+   "id": 1092,
+   "name": "grinning face with sweat",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F605",
+   "packed_bytes": 70
+  },
+  {
+   "file": "swatches/sticker_1093_rolling-on-the-floor-laughing.svg",
+   "section": "symbol",
+   "id": 1093,
+   "name": "rolling on the floor laughing",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F923",
+   "packed_bytes": 103
+  },
+  {
+   "file": "swatches/sticker_1094_slightly-smiling-face.svg",
+   "section": "symbol",
+   "id": 1094,
+   "name": "slightly smiling face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F642",
+   "packed_bytes": 31
+  },
+  {
+   "file": "swatches/sticker_1095_upside-down-face.svg",
+   "section": "symbol",
+   "id": 1095,
+   "name": "upside-down face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F643",
+   "packed_bytes": 33
+  },
+  {
+   "file": "swatches/sticker_1096_smiling-face-with-halo.svg",
+   "section": "symbol",
+   "id": 1096,
+   "name": "smiling face with halo",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F607",
+   "packed_bytes": 38
+  },
+  {
+   "file": "swatches/sticker_1097_smiling-face-with-hearts.svg",
+   "section": "symbol",
+   "id": 1097,
+   "name": "smiling face with hearts",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F970",
+   "packed_bytes": 146
+  },
+  {
+   "file": "swatches/sticker_1098_star-struck.svg",
+   "section": "symbol",
+   "id": 1098,
+   "name": "star-struck",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F929",
+   "packed_bytes": 92
+  },
+  {
+   "file": "swatches/sticker_1099_face-blowing-a-kiss.svg",
+   "section": "symbol",
+   "id": 1099,
+   "name": "face blowing a kiss",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F618",
+   "packed_bytes": 87
+  },
+  {
+   "file": "swatches/sticker_1100_face-savoring-food.svg",
+   "section": "symbol",
+   "id": 1100,
+   "name": "face savoring food",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F60B",
+   "packed_bytes": 57
+  },
+  {
+   "file": "swatches/sticker_1101_face-with-tongue.svg",
+   "section": "symbol",
+   "id": 1101,
+   "name": "face with tongue",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F61B",
+   "packed_bytes": 47
+  },
+  {
+   "file": "swatches/sticker_1102_winking-face-with-tongue.svg",
+   "section": "symbol",
+   "id": 1102,
+   "name": "winking face with tongue",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F61C",
+   "packed_bytes": 52
+  },
+  {
+   "file": "swatches/sticker_1103_zany-face.svg",
+   "section": "symbol",
+   "id": 1103,
+   "name": "zany face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F92A",
+   "packed_bytes": 59
+  },
+  {
+   "file": "swatches/sticker_1104_squinting-face-with-tongue.svg",
+   "section": "symbol",
+   "id": 1104,
+   "name": "squinting face with tongue",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F61D",
+   "packed_bytes": 57
+  },
+  {
+   "file": "swatches/sticker_1105_zipper-mouth-face.svg",
+   "section": "symbol",
+   "id": 1105,
+   "name": "zipper-mouth face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F910",
+   "packed_bytes": 74
+  },
+  {
+   "file": "swatches/sticker_1106_neutral-face.svg",
+   "section": "symbol",
+   "id": 1106,
+   "name": "neutral face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F610",
+   "packed_bytes": 29
+  },
+  {
+   "file": "swatches/sticker_1107_expressionless-face.svg",
+   "section": "symbol",
+   "id": 1107,
+   "name": "expressionless face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F611",
+   "packed_bytes": 35
+  },
+  {
+   "file": "swatches/sticker_1108_face-without-mouth.svg",
+   "section": "symbol",
+   "id": 1108,
+   "name": "face without mouth",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F636",
+   "packed_bytes": 20
+  },
+  {
+   "file": "swatches/sticker_1109_smirking-face.svg",
+   "section": "symbol",
+   "id": 1109,
+   "name": "smirking face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F60F",
+   "packed_bytes": 53
+  },
+  {
+   "file": "swatches/sticker_1110_unamused-face.svg",
+   "section": "symbol",
+   "id": 1110,
+   "name": "unamused face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F612",
+   "packed_bytes": 55
+  },
+  {
+   "file": "swatches/sticker_1111_face-with-rolling-eyes.svg",
+   "section": "symbol",
+   "id": 1111,
+   "name": "face with rolling eyes",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F644",
+   "packed_bytes": 41
+  },
+  {
+   "file": "swatches/sticker_1112_grimacing-face.svg",
+   "section": "symbol",
+   "id": 1112,
+   "name": "grimacing face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F62C",
+   "packed_bytes": 65
+  },
+  {
+   "file": "swatches/sticker_1113_relieved-face.svg",
+   "section": "symbol",
+   "id": 1113,
+   "name": "relieved face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F60C",
+   "packed_bytes": 53
+  },
+  {
+   "file": "swatches/sticker_1114_pensive-face.svg",
+   "section": "symbol",
+   "id": 1114,
+   "name": "pensive face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F614",
+   "packed_bytes": 55
+  },
+  {
+   "file": "swatches/sticker_1115_sleeping-face.svg",
+   "section": "symbol",
+   "id": 1115,
+   "name": "sleeping face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F634",
+   "packed_bytes": 64
+  },
+  {
+   "file": "swatches/sticker_1116_face-with-medical-mask.svg",
+   "section": "symbol",
+   "id": 1116,
+   "name": "face with medical mask",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F637",
+   "packed_bytes": 74
+  },
+  {
+   "file": "swatches/sticker_1117_face-with-thermometer.svg",
+   "section": "symbol",
+   "id": 1117,
+   "name": "face with thermometer",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F912",
+   "packed_bytes": 69
+  },
+  {
+   "file": "swatches/sticker_1118_hot-face.svg",
+   "section": "symbol",
+   "id": 1118,
+   "name": "hot face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F975",
+   "packed_bytes": 61
+  },
+  {
+   "file": "swatches/sticker_1119_cold-face.svg",
+   "section": "symbol",
+   "id": 1119,
+   "name": "cold face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F976",
+   "packed_bytes": 95
+  },
+  {
+   "file": "swatches/sticker_1120_nerd-face.svg",
+   "section": "symbol",
+   "id": 1120,
+   "name": "nerd face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F913",
+   "packed_bytes": 86
+  },
+  {
+   "file": "swatches/sticker_1121_confused-face.svg",
+   "section": "symbol",
+   "id": 1121,
+   "name": "confused face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F615",
+   "packed_bytes": 57
+  },
+  {
+   "file": "swatches/sticker_1122_worried-face.svg",
+   "section": "symbol",
+   "id": 1122,
+   "name": "worried face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F61F",
+   "packed_bytes": 49
+  },
+  {
+   "file": "swatches/sticker_1123_slightly-frowning-face.svg",
+   "section": "symbol",
+   "id": 1123,
+   "name": "slightly frowning face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F641",
+   "packed_bytes": 31
+  },
+  {
+   "file": "swatches/sticker_1124_face-with-open-mouth.svg",
+   "section": "symbol",
+   "id": 1124,
+   "name": "face with open mouth",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F62E",
+   "packed_bytes": 28
+  },
+  {
+   "file": "swatches/sticker_1125_astonished-face.svg",
+   "section": "symbol",
+   "id": 1125,
+   "name": "astonished face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F632",
+   "packed_bytes": 62
+  },
+  {
+   "file": "swatches/sticker_1126_flushed-face.svg",
+   "section": "symbol",
+   "id": 1126,
+   "name": "flushed face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F633",
+   "packed_bytes": 75
+  },
+  {
+   "file": "swatches/sticker_1127_pleading-face.svg",
+   "section": "symbol",
+   "id": 1127,
+   "name": "pleading face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F97A",
+   "packed_bytes": 69
+  },
+  {
+   "file": "swatches/sticker_1128_loudly-crying-face.svg",
+   "section": "symbol",
+   "id": 1128,
+   "name": "loudly crying face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F62D",
+   "packed_bytes": 76
+  },
+  {
+   "file": "swatches/sticker_1129_face-screaming-in-fear.svg",
+   "section": "symbol",
+   "id": 1129,
+   "name": "face screaming in fear",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F631",
+   "packed_bytes": 75
+  },
+  {
+   "file": "swatches/sticker_1130_disappointed-face.svg",
+   "section": "symbol",
+   "id": 1130,
+   "name": "disappointed face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F61E",
+   "packed_bytes": 49
+  },
+  {
+   "file": "swatches/sticker_1131_enraged-face.svg",
+   "section": "symbol",
+   "id": 1131,
+   "name": "enraged face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F621",
+   "packed_bytes": 49
+  },
+  {
+   "file": "swatches/sticker_1132_angry-face.svg",
+   "section": "symbol",
+   "id": 1132,
+   "name": "angry face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F620",
+   "packed_bytes": 49
+  },
+  {
+   "file": "swatches/sticker_1133_skull.svg",
+   "section": "symbol",
+   "id": 1133,
+   "name": "skull",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F480",
+   "packed_bytes": 89
+  },
+  {
+   "file": "swatches/sticker_1134_ghost.svg",
+   "section": "symbol",
+   "id": 1134,
+   "name": "ghost",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F47B",
+   "packed_bytes": 53
+  },
+  {
+   "file": "swatches/sticker_1135_robot.svg",
+   "section": "symbol",
+   "id": 1135,
+   "name": "robot",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F916",
+   "packed_bytes": 94
+  },
+  {
+   "file": "swatches/sticker_1136_smiling-face-with-horns.svg",
+   "section": "symbol",
+   "id": 1136,
+   "name": "smiling face with horns",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F608",
+   "packed_bytes": 81
+  },
+  {
+   "file": "swatches/sticker_1137_saluting-face.svg",
+   "section": "symbol",
+   "id": 1137,
+   "name": "saluting face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1FAE1",
+   "packed_bytes": 65
+  },
+  {
+   "file": "swatches/sticker_1138_partying-face.svg",
+   "section": "symbol",
+   "id": 1138,
+   "name": "partying face",
+   "tier": "extended",
+   "category": "faces",
+   "unicode": "1F973",
+   "packed_bytes": 89
+  },
+  {
+   "file": "swatches/sticker_1139_vulcan-salute.svg",
+   "section": "symbol",
+   "id": 1139,
+   "name": "vulcan salute",
+   "tier": "extended",
+   "category": "hands",
+   "unicode": "1F596",
+   "packed_bytes": 107
+  },
+  {
+   "file": "swatches/sticker_1140_crossed-fingers.svg",
+   "section": "symbol",
+   "id": 1140,
+   "name": "crossed fingers",
+   "tier": "extended",
+   "category": "hands",
+   "unicode": "1F91E",
+   "packed_bytes": 89
+  },
+  {
+   "file": "swatches/sticker_1141_index-pointing-up.svg",
+   "section": "symbol",
+   "id": 1141,
+   "name": "index pointing up",
+   "tier": "extended",
+   "category": "hands",
+   "unicode": "261D",
+   "packed_bytes": 98
+  },
+  {
+   "file": "swatches/sticker_1142_backhand-index-pointing-right.svg",
+   "section": "symbol",
+   "id": 1142,
+   "name": "backhand index pointing right",
+   "tier": "extended",
+   "category": "hands",
+   "unicode": "1F449",
+   "packed_bytes": 98
+  },
+  {
+   "file": "swatches/sticker_1143_backhand-index-pointing-left.svg",
+   "section": "symbol",
+   "id": 1143,
+   "name": "backhand index pointing left",
+   "tier": "extended",
+   "category": "hands",
+   "unicode": "1F448",
+   "packed_bytes": 98
+  },
+  {
+   "file": "swatches/sticker_1144_thumbs-down.svg",
+   "section": "symbol",
+   "id": 1144,
+   "name": "thumbs down",
+   "tier": "extended",
+   "category": "hands",
+   "unicode": "1F44E",
+   "packed_bytes": 71
+  },
+  {
+   "file": "swatches/sticker_1145_call-me-hand.svg",
+   "section": "symbol",
+   "id": 1145,
+   "name": "call me hand",
+   "tier": "extended",
+   "category": "hands",
+   "unicode": "1F919",
+   "packed_bytes": 80
+  },
+  {
+   "file": "swatches/sticker_1146_raised-fist.svg",
+   "section": "symbol",
+   "id": 1146,
+   "name": "raised fist",
+   "tier": "extended",
+   "category": "hands",
+   "unicode": "270A",
+   "packed_bytes": 62
+  },
+  {
+   "file": "swatches/sticker_1147_oncoming-fist.svg",
+   "section": "symbol",
+   "id": 1147,
+   "name": "oncoming fist",
+   "tier": "extended",
+   "category": "hands",
+   "unicode": "1F44A",
+   "packed_bytes": 145
+  },
+  {
+   "file": "swatches/sticker_1148_flexed-biceps.svg",
+   "section": "symbol",
+   "id": 1148,
+   "name": "flexed biceps",
+   "tier": "extended",
+   "category": "hands",
+   "unicode": "1F4AA",
+   "packed_bytes": 90
+  },
+  {
+   "file": "swatches/sticker_1149_raising-hands.svg",
+   "section": "symbol",
+   "id": 1149,
+   "name": "raising hands",
+   "tier": "extended",
+   "category": "hands",
+   "unicode": "1F64C",
+   "packed_bytes": 256
+  },
+  {
+   "file": "swatches/sticker_1150_orange-heart.svg",
+   "section": "symbol",
+   "id": 1150,
+   "name": "orange heart",
+   "tier": "extended",
+   "category": "hearts and symbols",
+   "unicode": "1F9E1",
+   "packed_bytes": 41
+  },
+  {
+   "file": "swatches/sticker_1151_yellow-heart.svg",
+   "section": "symbol",
+   "id": 1151,
+   "name": "yellow heart",
+   "tier": "extended",
+   "category": "hearts and symbols",
+   "unicode": "1F49B",
+   "packed_bytes": 41
+  },
+  {
+   "file": "swatches/sticker_1152_green-heart.svg",
+   "section": "symbol",
+   "id": 1152,
+   "name": "green heart",
+   "tier": "extended",
+   "category": "hearts and symbols",
+   "unicode": "1F49A",
+   "packed_bytes": 41
+  },
+  {
+   "file": "swatches/sticker_1153_blue-heart.svg",
+   "section": "symbol",
+   "id": 1153,
+   "name": "blue heart",
+   "tier": "extended",
+   "category": "hearts and symbols",
+   "unicode": "1F499",
+   "packed_bytes": 41
+  },
+  {
+   "file": "swatches/sticker_1154_purple-heart.svg",
+   "section": "symbol",
+   "id": 1154,
+   "name": "purple heart",
+   "tier": "extended",
+   "category": "hearts and symbols",
+   "unicode": "1F49C",
+   "packed_bytes": 41
+  },
+  {
+   "file": "swatches/sticker_1155_black-heart.svg",
+   "section": "symbol",
+   "id": 1155,
+   "name": "black heart",
+   "tier": "extended",
+   "category": "hearts and symbols",
+   "unicode": "1F5A4",
+   "packed_bytes": 41
+  },
+  {
+   "file": "swatches/sticker_1156_white-heart.svg",
+   "section": "symbol",
+   "id": 1156,
+   "name": "white heart",
+   "tier": "extended",
+   "category": "hearts and symbols",
+   "unicode": "1F90D",
+   "packed_bytes": 41
+  },
+  {
+   "file": "swatches/sticker_1157_broken-heart.svg",
+   "section": "symbol",
+   "id": 1157,
+   "name": "broken heart",
+   "tier": "extended",
+   "category": "hearts and symbols",
+   "unicode": "1F494",
+   "packed_bytes": 50
+  },
+  {
+   "file": "swatches/sticker_1158_glowing-star.svg",
+   "section": "symbol",
+   "id": 1158,
+   "name": "glowing star",
+   "tier": "extended",
+   "category": "hearts and symbols",
+   "unicode": "1F31F",
+   "packed_bytes": 98
+  },
+  {
+   "file": "swatches/sticker_1159_hundred-points.svg",
+   "section": "symbol",
+   "id": 1159,
+   "name": "hundred points",
+   "tier": "extended",
+   "category": "hearts and symbols",
+   "unicode": "1F4AF",
+   "packed_bytes": 44
+  },
+  {
+   "file": "swatches/sticker_1160_hollow-red-circle.svg",
+   "section": "symbol",
+   "id": 1160,
+   "name": "hollow red circle",
+   "tier": "extended",
+   "category": "hearts and symbols",
+   "unicode": "2B55",
+   "packed_bytes": 7
+  },
+  {
+   "file": "swatches/sticker_1161_collision.svg",
+   "section": "symbol",
+   "id": 1161,
+   "name": "collision",
+   "tier": "extended",
+   "category": "hearts and symbols",
+   "unicode": "1F4A5",
+   "packed_bytes": 118
+  },
+  {
+   "file": "swatches/sticker_1162_zzz.svg",
+   "section": "symbol",
+   "id": 1162,
+   "name": "zzz",
+   "tier": "extended",
+   "category": "hearts and symbols",
+   "unicode": "1F4A4",
+   "packed_bytes": 40
+  },
+  {
+   "file": "swatches/sticker_1163_speech-balloon.svg",
+   "section": "symbol",
+   "id": 1163,
+   "name": "speech balloon",
+   "tier": "extended",
+   "category": "hearts and symbols",
+   "unicode": "1F4AC",
+   "packed_bytes": 45
+  },
+  {
+   "file": "swatches/sticker_1164_telephone-receiver.svg",
+   "section": "symbol",
+   "id": 1164,
+   "name": "telephone receiver",
+   "tier": "extended",
+   "category": "radio, tech and tools",
+   "unicode": "1F4DE",
+   "packed_bytes": 43
+  },
+  {
+   "file": "swatches/sticker_1165_mobile-phone.svg",
+   "section": "symbol",
+   "id": 1165,
+   "name": "mobile phone",
+   "tier": "extended",
+   "category": "radio, tech and tools",
+   "unicode": "1F4F1",
+   "packed_bytes": 22
+  },
+  {
+   "file": "swatches/sticker_1166_desktop-computer.svg",
+   "section": "symbol",
+   "id": 1166,
+   "name": "desktop computer",
+   "tier": "extended",
+   "category": "radio, tech and tools",
+   "unicode": "1F5A5",
+   "packed_bytes": 33
+  },
+  {
+   "file": "swatches/sticker_1167_flashlight.svg",
+   "section": "symbol",
+   "id": 1167,
+   "name": "flashlight",
+   "tier": "extended",
+   "category": "radio, tech and tools",
+   "unicode": "1F526",
+   "packed_bytes": 39
+  },
+  {
+   "file": "swatches/sticker_1168_bell.svg",
+   "section": "symbol",
+   "id": 1168,
+   "name": "bell",
+   "tier": "extended",
+   "category": "radio, tech and tools",
+   "unicode": "1F514",
+   "packed_bytes": 35
+  },
+  {
+   "file": "swatches/sticker_1169_key.svg",
+   "section": "symbol",
+   "id": 1169,
+   "name": "key",
+   "tier": "extended",
+   "category": "radio, tech and tools",
+   "unicode": "1F511",
+   "packed_bytes": 40
+  },
+  {
+   "file": "swatches/sticker_1170_light-bulb.svg",
+   "section": "symbol",
+   "id": 1170,
+   "name": "light bulb",
+   "tier": "extended",
+   "category": "radio, tech and tools",
+   "unicode": "1F4A1",
+   "packed_bytes": 91
+  },
+  {
+   "file": "swatches/sticker_1171_hammer.svg",
+   "section": "symbol",
+   "id": 1171,
+   "name": "hammer",
+   "tier": "extended",
+   "category": "radio, tech and tools",
+   "unicode": "1F528",
+   "packed_bytes": 27
+  },
+  {
+   "file": "swatches/sticker_1172_toolbox.svg",
+   "section": "symbol",
+   "id": 1172,
+   "name": "toolbox",
+   "tier": "extended",
+   "category": "radio, tech and tools",
+   "unicode": "1F9F0",
+   "packed_bytes": 50
+  },
+  {
+   "file": "swatches/sticker_1173_open-book.svg",
+   "section": "symbol",
+   "id": 1173,
+   "name": "open book",
+   "tier": "extended",
+   "category": "radio, tech and tools",
+   "unicode": "1F4D6",
+   "packed_bytes": 109
+  },
+  {
+   "file": "swatches/sticker_1174_camera.svg",
+   "section": "symbol",
+   "id": 1174,
+   "name": "camera",
+   "tier": "extended",
+   "category": "radio, tech and tools",
+   "unicode": "1F4F7",
+   "packed_bytes": 45
+  },
+  {
+   "file": "swatches/sticker_1175_musical-note.svg",
+   "section": "symbol",
+   "id": 1175,
+   "name": "musical note",
+   "tier": "extended",
+   "category": "radio, tech and tools",
+   "unicode": "1F3B5",
+   "packed_bytes": 31
+  },
+  {
+   "file": "swatches/sticker_1176_magnifying-glass.svg",
+   "section": "symbol",
+   "id": 1176,
+   "name": "magnifying glass",
+   "tier": "extended",
+   "category": "radio, tech and tools",
+   "unicode": "1F50D",
+   "packed_bytes": 28
+  },
+  {
+   "file": "swatches/sticker_1177_sun-behind-small-cloud.svg",
+   "section": "symbol",
+   "id": 1177,
+   "name": "sun behind small cloud",
+   "tier": "extended",
+   "category": "weather and nature",
+   "unicode": "1F324",
+   "packed_bytes": 113
+  },
+  {
+   "file": "swatches/sticker_1178_sun-behind-cloud.svg",
+   "section": "symbol",
+   "id": 1178,
+   "name": "sun behind cloud",
+   "tier": "extended",
+   "category": "weather and nature",
+   "unicode": "26C5",
+   "packed_bytes": 113
+  },
+  {
+   "file": "swatches/sticker_1179_cloud-with-lightning-and-rain.svg",
+   "section": "symbol",
+   "id": 1179,
+   "name": "cloud with lightning and rain",
+   "tier": "extended",
+   "category": "weather and nature",
+   "unicode": "26C8",
+   "packed_bytes": 89
+  },
+  {
+   "file": "swatches/sticker_1180_snowman.svg",
+   "section": "symbol",
+   "id": 1180,
+   "name": "snowman",
+   "tier": "extended",
+   "category": "weather and nature",
+   "unicode": "2603",
+   "packed_bytes": 76
+  },
+  {
+   "file": "swatches/sticker_1181_crescent-moon.svg",
+   "section": "symbol",
+   "id": 1181,
+   "name": "crescent moon",
+   "tier": "extended",
+   "category": "weather and nature",
+   "unicode": "1F319",
+   "packed_bytes": 34
+  },
+  {
+   "file": "swatches/sticker_1182_water-wave.svg",
+   "section": "symbol",
+   "id": 1182,
+   "name": "water wave",
+   "tier": "extended",
+   "category": "weather and nature",
+   "unicode": "1F30A",
+   "packed_bytes": 60
+  },
+  {
+   "file": "swatches/sticker_1183_volcano.svg",
+   "section": "symbol",
+   "id": 1183,
+   "name": "volcano",
+   "tier": "extended",
+   "category": "weather and nature",
+   "unicode": "1F30B",
+   "packed_bytes": 74
+  },
+  {
+   "file": "swatches/sticker_1184_deciduous-tree.svg",
+   "section": "symbol",
+   "id": 1184,
+   "name": "deciduous tree",
+   "tier": "extended",
+   "category": "weather and nature",
+   "unicode": "1F333",
+   "packed_bytes": 36
+  },
+  {
+   "file": "swatches/sticker_1185_palm-tree.svg",
+   "section": "symbol",
+   "id": 1185,
+   "name": "palm tree",
+   "tier": "extended",
+   "category": "weather and nature",
+   "unicode": "1F334",
+   "packed_bytes": 117
+  },
+  {
+   "file": "swatches/sticker_1186_cactus.svg",
+   "section": "symbol",
+   "id": 1186,
+   "name": "cactus",
+   "tier": "extended",
+   "category": "weather and nature",
+   "unicode": "1F335",
+   "packed_bytes": 63
+  },
+  {
+   "file": "swatches/sticker_1187_cherry-blossom.svg",
+   "section": "symbol",
+   "id": 1187,
+   "name": "cherry blossom",
+   "tier": "extended",
+   "category": "weather and nature",
+   "unicode": "1F338",
+   "packed_bytes": 52
+  },
+  {
+   "file": "swatches/sticker_1188_sunflower.svg",
+   "section": "symbol",
+   "id": 1188,
+   "name": "sunflower",
+   "tier": "extended",
+   "category": "weather and nature",
+   "unicode": "1F33B",
+   "packed_bytes": 140
+  },
+  {
+   "file": "swatches/sticker_1189_rose.svg",
+   "section": "symbol",
+   "id": 1189,
+   "name": "rose",
+   "tier": "extended",
+   "category": "weather and nature",
+   "unicode": "1F339",
+   "packed_bytes": 61
+  },
+  {
+   "file": "swatches/sticker_1190_four-leaf-clover.svg",
+   "section": "symbol",
+   "id": 1190,
+   "name": "four leaf clover",
+   "tier": "extended",
+   "category": "weather and nature",
+   "unicode": "1F340",
+   "packed_bytes": 144
+  },
+  {
+   "file": "swatches/sticker_1191_maple-leaf.svg",
+   "section": "symbol",
+   "id": 1191,
+   "name": "maple leaf",
+   "tier": "extended",
+   "category": "weather and nature",
+   "unicode": "1F341",
+   "packed_bytes": 53
+  },
+  {
+   "file": "swatches/sticker_1192_dog-face.svg",
+   "section": "symbol",
+   "id": 1192,
+   "name": "dog face",
+   "tier": "extended",
+   "category": "animals",
+   "unicode": "1F436",
+   "packed_bytes": 82
+  },
+  {
+   "file": "swatches/sticker_1193_cat-face.svg",
+   "section": "symbol",
+   "id": 1193,
+   "name": "cat face",
+   "tier": "extended",
+   "category": "animals",
+   "unicode": "1F431",
+   "packed_bytes": 134
+  },
+  {
+   "file": "swatches/sticker_1194_mouse-face.svg",
+   "section": "symbol",
+   "id": 1194,
+   "name": "mouse face",
+   "tier": "extended",
+   "category": "animals",
+   "unicode": "1F42D",
+   "packed_bytes": 87
+  },
+  {
+   "file": "swatches/sticker_1195_bear-face.svg",
+   "section": "symbol",
+   "id": 1195,
+   "name": "bear face",
+   "tier": "extended",
+   "category": "animals",
+   "unicode": "1F43B",
+   "packed_bytes": 76
+  },
+  {
+   "file": "swatches/sticker_1196_panda.svg",
+   "section": "symbol",
+   "id": 1196,
+   "name": "panda",
+   "tier": "extended",
+   "category": "animals",
+   "unicode": "1F43C",
+   "packed_bytes": 68
+  },
+  {
+   "file": "swatches/sticker_1197_frog.svg",
+   "section": "symbol",
+   "id": 1197,
+   "name": "frog",
+   "tier": "extended",
+   "category": "animals",
+   "unicode": "1F438",
+   "packed_bytes": 68
+  },
+  {
+   "file": "swatches/sticker_1198_monkey-face.svg",
+   "section": "symbol",
+   "id": 1198,
+   "name": "monkey face",
+   "tier": "extended",
+   "category": "animals",
+   "unicode": "1F435",
+   "packed_bytes": 76
+  },
+  {
+   "file": "swatches/sticker_1199_fox.svg",
+   "section": "symbol",
+   "id": 1199,
+   "name": "fox",
+   "tier": "extended",
+   "category": "animals",
+   "unicode": "1F98A",
+   "packed_bytes": 70
+  },
+  {
+   "file": "swatches/sticker_1200_owl.svg",
+   "section": "symbol",
+   "id": 1200,
+   "name": "owl",
+   "tier": "extended",
+   "category": "animals",
+   "unicode": "1F989",
+   "packed_bytes": 72
+  },
+  {
+   "file": "swatches/sticker_1201_turtle.svg",
+   "section": "symbol",
+   "id": 1201,
+   "name": "turtle",
+   "tier": "extended",
+   "category": "animals",
+   "unicode": "1F422",
+   "packed_bytes": 76
+  },
+  {
+   "file": "swatches/sticker_1202_honeybee.svg",
+   "section": "symbol",
+   "id": 1202,
+   "name": "honeybee",
+   "tier": "extended",
+   "category": "animals",
+   "unicode": "1F41D",
+   "packed_bytes": 90
+  },
+  {
+   "file": "swatches/sticker_1203_butterfly.svg",
+   "section": "symbol",
+   "id": 1203,
+   "name": "butterfly",
+   "tier": "extended",
+   "category": "animals",
+   "unicode": "1F98B",
+   "packed_bytes": 71
+  },
+  {
+   "file": "swatches/sticker_1204_beer-mug.svg",
+   "section": "symbol",
+   "id": 1204,
+   "name": "beer mug",
+   "tier": "extended",
+   "category": "food, travel and things",
+   "unicode": "1F37A",
+   "packed_bytes": 60
+  },
+  {
+   "file": "swatches/sticker_1205_pizza.svg",
+   "section": "symbol",
+   "id": 1205,
+   "name": "pizza",
+   "tier": "extended",
+   "category": "food, travel and things",
+   "unicode": "1F355",
+   "packed_bytes": 52
+  },
+  {
+   "file": "swatches/sticker_1206_hamburger.svg",
+   "section": "symbol",
+   "id": 1206,
+   "name": "hamburger",
+   "tier": "extended",
+   "category": "food, travel and things",
+   "unicode": "1F354",
+   "packed_bytes": 100
+  },
+  {
+   "file": "swatches/sticker_1207_red-apple.svg",
+   "section": "symbol",
+   "id": 1207,
+   "name": "red apple",
+   "tier": "extended",
+   "category": "food, travel and things",
+   "unicode": "1F34E",
+   "packed_bytes": 62
+  },
+  {
+   "file": "swatches/sticker_1208_birthday-cake.svg",
+   "section": "symbol",
+   "id": 1208,
+   "name": "birthday cake",
+   "tier": "extended",
+   "category": "food, travel and things",
+   "unicode": "1F382",
+   "packed_bytes": 110
+  },
+  {
+   "file": "swatches/sticker_1209_cookie.svg",
+   "section": "symbol",
+   "id": 1209,
+   "name": "cookie",
+   "tier": "extended",
+   "category": "food, travel and things",
+   "unicode": "1F36A",
+   "packed_bytes": 43
+  },
+  {
+   "file": "swatches/sticker_1210_wrapped-gift.svg",
+   "section": "symbol",
+   "id": 1210,
+   "name": "wrapped gift",
+   "tier": "extended",
+   "category": "food, travel and things",
+   "unicode": "1F381",
+   "packed_bytes": 57
+  },
+  {
+   "file": "swatches/sticker_1211_trophy.svg",
+   "section": "symbol",
+   "id": 1211,
+   "name": "trophy",
+   "tier": "extended",
+   "category": "food, travel and things",
+   "unicode": "1F3C6",
+   "packed_bytes": 75
+  },
+  {
+   "file": "swatches/sticker_1212_balloon.svg",
+   "section": "symbol",
+   "id": 1212,
+   "name": "balloon",
+   "tier": "extended",
+   "category": "food, travel and things",
+   "unicode": "1F388",
+   "packed_bytes": 40
+  },
+  {
+   "file": "swatches/sticker_1213_tent.svg",
+   "section": "symbol",
+   "id": 1213,
+   "name": "tent",
+   "tier": "extended",
+   "category": "food, travel and things",
+   "unicode": "26FA",
+   "packed_bytes": 39
+  },
+  {
+   "file": "swatches/sticker_1214_rocket.svg",
+   "section": "symbol",
+   "id": 1214,
+   "name": "rocket",
+   "tier": "extended",
+   "category": "food, travel and things",
+   "unicode": "1F680",
+   "packed_bytes": 86
+  },
+  {
+   "file": "swatches/sticker_1215_bicycle.svg",
+   "section": "symbol",
+   "id": 1215,
+   "name": "bicycle",
+   "tier": "extended",
+   "category": "food, travel and things",
+   "unicode": "1F6B2",
+   "packed_bytes": 63
+  },
+  {
+   "file": "swatches/sticker_1216_sailboat.svg",
+   "section": "symbol",
+   "id": 1216,
+   "name": "sailboat",
+   "tier": "extended",
+   "category": "food, travel and things",
+   "unicode": "26F5",
+   "packed_bytes": 68
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "friis",
+   "name": "Friis transmission",
+   "group": "radio",
+   "latex": "P_r = P_t G_t G_r \\left(\\frac{\\lambda}{4\\pi d}\\right)^2",
+   "payload_bytes": 23,
+   "op_bytes": 28,
+   "latex_bytes": 55,
+   "hand_drawn_bytes": 730
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "dipole468",
+   "name": "Half-wave dipole, 468 / f",
+   "group": "radio",
+   "latex": "L_{\\mathrm{ft}} = \\frac{468}{f_{\\mathrm{MHz}}}",
+   "payload_bytes": 21,
+   "op_bytes": 26,
+   "latex_bytes": 46,
+   "hand_drawn_bytes": 586
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "ohm",
+   "name": "Ohm's law and power",
+   "group": "radio",
+   "latex": "V = IR, \\quad P = VI = I^2 R = \\frac{V^2}{R}",
+   "payload_bytes": 22,
+   "op_bytes": 27,
+   "latex_bytes": 44,
+   "hand_drawn_bytes": 718
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "radar",
+   "name": "Radar range equation",
+   "group": "radio",
+   "latex": "P_r = \\frac{P_t G^2 \\lambda^2 \\sigma}{(4\\pi)^3 R^4}",
+   "payload_bytes": 26,
+   "op_bytes": 31,
+   "latex_bytes": 51,
+   "hand_drawn_bytes": 868
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "maxwell",
+   "name": "Maxwell, differential form (numbered)",
+   "group": "field",
+   "latex": "\\begin{align}\\nabla\\cdot\\vec{E}&=\\frac{\\rho}{\\varepsilon_0}\\\\ \\nabla\\cdot\\vec{B}&=0\\\\ \\nabla\\times\\vec{E}&=-\\frac{\\partial\\vec{B}}{\\partial t}\\\\ \\nabla\\times\\vec{B}&=\\mu_0\\vec{J}+\\mu_0\\varepsilon_0\\frac{\\partial\\vec{E}}{\\partial t}\\end{align}",
+   "payload_bytes": 81,
+   "op_bytes": 86,
+   "latex_bytes": 242,
+   "hand_drawn_bytes": 2344
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "maxwell_int",
+   "name": "Gauss and Faraday, integral form",
+   "group": "field",
+   "latex": "\\begin{aligned}\\oint_{S}\\vec{E}\\cdot d\\vec{A}&=\\frac{Q}{\\varepsilon_0}\\\\ \\oint_{C}\\vec{E}\\cdot d\\vec{l}&=-\\frac{d\\Phi_B}{dt}\\end{aligned}",
+   "payload_bytes": 51,
+   "op_bytes": 56,
+   "latex_bytes": 137,
+   "hand_drawn_bytes": 1356
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "fourier",
+   "name": "Fourier transform pair",
+   "group": "signal",
+   "latex": "\\begin{aligned}F(\\omega)&=\\int_{-\\infty}^{\\infty}f(t)\\,e^{-j\\omega t}\\,dt\\\\ f(t)&=\\frac{1}{2\\pi}\\int_{-\\infty}^{\\infty}F(\\omega)\\,e^{j\\omega t}\\,d\\omega\\end{aligned}",
+   "payload_bytes": 72,
+   "op_bytes": 77,
+   "latex_bytes": 165,
+   "hand_drawn_bytes": 1872
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "smith",
+   "name": "Smith chart: reflection coefficient and VSWR",
+   "group": "radio",
+   "latex": "\\Gamma=\\frac{Z_L-Z_0}{Z_L+Z_0}=\\frac{z-1}{z+1},\\quad \\mathrm{VSWR}=\\frac{1+|\\Gamma|}{1-|\\Gamma|}",
+   "payload_bytes": 53,
+   "op_bytes": 58,
+   "latex_bytes": 96,
+   "hand_drawn_bytes": 976
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "smith_circle",
+   "name": "Smith chart: constant-r circles",
+   "group": "radio",
+   "latex": "\\left(u-\\frac{r}{1+r}\\right)^2+v^2=\\left(\\frac{1}{1+r}\\right)^2",
+   "payload_bytes": 28,
+   "op_bytes": 33,
+   "latex_bytes": 63,
+   "hand_drawn_bytes": 716
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "sparam",
+   "name": "S-parameters (matrix product)",
+   "group": "radio",
+   "latex": "\\begin{bmatrix}b_1\\\\b_2\\end{bmatrix}=\\begin{bmatrix}S_{11}&S_{12}\\\\S_{21}&S_{22}\\end{bmatrix}\\begin{bmatrix}a_1\\\\a_2\\end{bmatrix}",
+   "payload_bytes": 45,
+   "op_bytes": 50,
+   "latex_bytes": 129,
+   "hand_drawn_bytes": 1324
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "det3",
+   "name": "3 x 3 determinant",
+   "group": "algebra",
+   "latex": "\\det A=\\begin{vmatrix}a&b&c\\\\d&e&f\\\\g&h&i\\end{vmatrix}=a(ei-fh)-b(di-fg)+c(dh-eg)",
+   "payload_bytes": 45,
+   "op_bytes": 50,
+   "latex_bytes": 81,
+   "hand_drawn_bytes": 2132
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "rect",
+   "name": "Piecewise (cases)",
+   "group": "signal",
+   "latex": "\\mathrm{rect}(t)=\\begin{cases}1&|t|<\\frac{1}{2}\\\\ \\frac{1}{2}&|t|=\\frac{1}{2}\\\\ 0&\\text{otherwise}\\end{cases}",
+   "payload_bytes": 45,
+   "op_bytes": 50,
+   "latex_bytes": 109,
+   "hand_drawn_bytes": 1390
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "quad",
+   "name": "Quadratic formula",
+   "group": "algebra",
+   "latex": "x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}",
+   "payload_bytes": 19,
+   "op_bytes": 24,
+   "latex_bytes": 32,
+   "hand_drawn_bytes": 700
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "gauss",
+   "name": "Gaussian integral and Euler",
+   "group": "analysis",
+   "latex": "\\int_{-\\infty}^{\\infty}e^{-x^2}\\,dx=\\sqrt{\\pi},\\quad e^{j\\pi}+1=0",
+   "payload_bytes": 32,
+   "op_bytes": 37,
+   "latex_bytes": 65,
+   "hand_drawn_bytes": 908
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "shannon",
+   "name": "Shannon capacity",
+   "group": "radio",
+   "latex": "C=B\\log_{2}\\left(1+\\frac{S}{N}\\right)",
+   "payload_bytes": 16,
+   "op_bytes": 21,
+   "latex_bytes": 37,
+   "hand_drawn_bytes": 636
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "fspl",
+   "name": "Free-space path loss in dB",
+   "group": "radio",
+   "latex": "\\mathrm{FSPL}_{\\mathrm{dB}}=20\\log_{10}d_{\\mathrm{km}}+20\\log_{10}f_{\\mathrm{MHz}}+32.44",
+   "payload_bytes": 54,
+   "op_bytes": 59,
+   "latex_bytes": 88,
+   "hand_drawn_bytes": 2058
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "resonance",
+   "name": "LC resonance and Q",
+   "group": "radio",
+   "latex": "f_0=\\frac{1}{2\\pi\\sqrt{LC}},\\quad Q=\\frac{f_0}{\\Delta f}",
+   "payload_bytes": 25,
+   "op_bytes": 30,
+   "latex_bytes": 56,
+   "hand_drawn_bytes": 808
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "skin",
+   "name": "Skin depth",
+   "group": "field",
+   "latex": "\\delta=\\sqrt{\\frac{2}{\\omega\\mu\\sigma}}",
+   "payload_bytes": 9,
+   "op_bytes": 14,
+   "latex_bytes": 39,
+   "hand_drawn_bytes": 292
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "taylor",
+   "name": "Series and product",
+   "group": "analysis",
+   "latex": "e^x=\\sum_{n=0}^{\\infty}\\frac{x^n}{n!},\\quad \\prod_{k=1}^{n}k=n!",
+   "payload_bytes": 32,
+   "op_bytes": 37,
+   "latex_bytes": 63,
+   "hand_drawn_bytes": 1098
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "noise",
+   "name": "Cascaded noise figure",
+   "group": "radio",
+   "latex": "F=F_1+\\frac{F_2-1}{G_1}+\\frac{F_3-1}{G_1G_2}+\\cdots",
+   "payload_bytes": 33,
+   "op_bytes": 38,
+   "latex_bytes": 51,
+   "hand_drawn_bytes": 916
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "wave",
+   "name": "Wave equation",
+   "group": "field",
+   "latex": "\\nabla^2\\vec{E}-\\mu\\varepsilon\\frac{\\partial^2\\vec{E}}{\\partial t^2}=0",
+   "payload_bytes": 24,
+   "op_bytes": 29,
+   "latex_bytes": 70,
+   "hand_drawn_bytes": 812
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "stokes",
+   "name": "Stokes' theorem (contour and surface integrals)",
+   "group": "field",
+   "latex": "\\oint_{\\partial S}\\vec{F}\\cdot d\\vec{r}=\\iint_S(\\nabla\\times\\vec{F})\\cdot d\\vec{S}",
+   "payload_bytes": 31,
+   "op_bytes": 36,
+   "latex_bytes": 82,
+   "hand_drawn_bytes": 1040
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "rrad",
+   "name": "Short-dipole radiation resistance",
+   "group": "radio",
+   "latex": "R_r=80\\pi^2\\left(\\frac{L}{\\lambda}\\right)^2",
+   "payload_bytes": 16,
+   "op_bytes": 21,
+   "latex_bytes": 43,
+   "hand_drawn_bytes": 628
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "array",
+   "name": "Array factor",
+   "group": "radio",
+   "latex": "AF=\\sum_{n=0}^{N-1}a_n\\,e^{jn(kd\\cos\\theta+\\beta)}",
+   "payload_bytes": 34,
+   "op_bytes": 39,
+   "latex_bytes": 50,
+   "hand_drawn_bytes": 1252
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "sinc",
+   "name": "A limit",
+   "group": "analysis",
+   "latex": "\\lim_{x\\to 0}\\frac{\\sin x}{x}=1",
+   "payload_bytes": 15,
+   "op_bytes": 20,
+   "latex_bytes": 31,
+   "hand_drawn_bytes": 698
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "binom",
+   "name": "Binomial coefficient",
+   "group": "algebra",
+   "latex": "\\binom{n}{k}=\\frac{n!}{k!\\,(n-k)!}",
+   "payload_bytes": 20,
+   "op_bytes": 25,
+   "latex_bytes": 34,
+   "hand_drawn_bytes": 636
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "brace",
+   "name": "Overbrace with a label",
+   "group": "algebra",
+   "latex": "\\overset{26}{\\overbrace{a+b+\\cdots+z}}",
+   "payload_bytes": 15,
+   "op_bytes": 20,
+   "latex_bytes": 38,
+   "hand_drawn_bytes": 498
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "schrod",
+   "name": "Operator form with accents",
+   "group": "field",
+   "latex": "i\\hbar\\frac{\\partial}{\\partial t}\\Psi=\\hat{H}\\Psi,\\quad \\bar{x}=\\frac{1}{N}\\sum_{i=1}^{N}x_i",
+   "payload_bytes": 33,
+   "op_bytes": 38,
+   "latex_bytes": 92,
+   "hand_drawn_bytes": 982
+  },
+  {
+   "file": "math-index.svg",
+   "section": "math",
+   "id": "units",
+   "name": "Quantities with units (Section D)",
+   "group": "units",
+   "latex": "d=\\qty{12.4}{km},\\quad f=\\qty{14.074}{MHz},\\quad \\lambda=\\qty*{20}{m}",
+   "payload_bytes": 27,
+   "op_bytes": 32,
+   "latex_bytes": 69,
+   "hand_drawn_bytes": 1164
+  },
+  {
+   "file": "diagram-index.svg",
+   "section": "diagram",
+   "id": "flow",
+   "name": "Flowchart: inbound message handling",
+   "template": "flowchart",
+   "nodes": 9,
+   "edges": 10,
+   "payload_bytes": 200,
+   "hand_drawn_bytes": 603
+  },
+  {
+   "file": "diagram-index.svg",
+   "section": "diagram",
+   "id": "ics",
+   "name": "ICS organization chart",
+   "template": "ICS org chart",
+   "nodes": 12,
+   "edges": 11,
+   "payload_bytes": 326,
+   "hand_drawn_bytes": 725
+  },
+  {
+   "file": "diagram-index.svg",
+   "section": "diagram",
+   "id": "net",
+   "name": "Net topology (star with simplex links)",
+   "template": "net topology",
+   "nodes": 7,
+   "edges": 8,
+   "payload_bytes": 126,
+   "hand_drawn_bytes": 630
+  },
+  {
+   "file": "diagram-index.svg",
+   "section": "diagram",
+   "id": "station",
+   "name": "Station block diagram",
+   "template": "station block diagram",
+   "nodes": 9,
+   "edges": 8,
+   "payload_bytes": 160,
+   "hand_drawn_bytes": 534
+  },
+  {
+   "file": "diagram-index.svg",
+   "section": "diagram",
+   "id": "chain",
+   "name": "Signal chain: superheterodyne receiver",
+   "template": "signal chain",
+   "nodes": 10,
+   "edges": 9,
+   "payload_bytes": 157,
+   "hand_drawn_bytes": 612
+  },
+  {
+   "file": "diagram-index.svg",
+   "section": "diagram",
+   "id": "state",
+   "name": "State machine: net session",
+   "template": "state machine",
+   "nodes": 6,
+   "edges": 8,
+   "payload_bytes": 126,
+   "hand_drawn_bytes": 673
+  }
+ ]
+}

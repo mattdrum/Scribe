@@ -1,0 +1,2234 @@
+{
+ "note": "ADR 0017 section E: expected values for the shortcut table, token decoding and the fallback resolver (build_emoji.py). The reference font itself is not tested here (its glyphs are the font's).",
+ "count": 248,
+ "vectors": [
+  {
+   "name": "table_hash",
+   "count": 193,
+   "sha256": "46552b09edc954d22aae1c597279899b7cadb41fadce81c2d1be6f3297b33e0f",
+   "note": "sha256 of the lines '<index> <codepoints>' for the whole table"
+  },
+  {
+   "name": "table_entry",
+   "index": 1,
+   "codepoints": "1F44D",
+   "cldr": "thumbs up",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "table_entry",
+   "index": 2,
+   "codepoints": "1F602",
+   "cldr": "face with tears of joy",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "table_entry",
+   "index": 3,
+   "codepoints": "2764 FE0F",
+   "cldr": "red heart",
+   "utf8_bytes": 6,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "table_entry",
+   "index": 4,
+   "codepoints": "1F64F",
+   "cldr": "folded hands",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "table_entry",
+   "index": 5,
+   "codepoints": "1F60A",
+   "cldr": "smiling face with smiling eyes",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "table_entry",
+   "index": 6,
+   "codepoints": "1F44B",
+   "cldr": "waving hand",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "table_entry",
+   "index": 7,
+   "codepoints": "1F525",
+   "cldr": "fire",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "table_entry",
+   "index": 8,
+   "codepoints": "2705",
+   "cldr": "check mark button",
+   "utf8_bytes": 3,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "table_entry",
+   "index": 9,
+   "codepoints": "1F600",
+   "cldr": "grinning face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "table_entry",
+   "index": 10,
+   "codepoints": "1F389",
+   "cldr": "party popper",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "table_entry",
+   "index": 11,
+   "codepoints": "1F4FB",
+   "cldr": "radio",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "table_entry",
+   "index": 12,
+   "codepoints": "26A1",
+   "cldr": "high voltage",
+   "utf8_bytes": 3,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "table_entry",
+   "index": 13,
+   "codepoints": "1F609",
+   "cldr": "winking face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "table_entry",
+   "index": 14,
+   "codepoints": "1F91D",
+   "cldr": "handshake",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "table_entry",
+   "index": 15,
+   "codepoints": "2615",
+   "cldr": "hot beverage",
+   "utf8_bytes": 3,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "table_entry",
+   "index": 16,
+   "codepoints": "1F603",
+   "cldr": "grinning face with big eyes",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 17,
+   "codepoints": "1F604",
+   "cldr": "grinning face with smiling eyes",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 18,
+   "codepoints": "1F601",
+   "cldr": "beaming face with smiling eyes",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 19,
+   "codepoints": "1F606",
+   "cldr": "grinning squinting face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 20,
+   "codepoints": "1F605",
+   "cldr": "grinning face with sweat",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 21,
+   "codepoints": "1F923",
+   "cldr": "rolling on the floor laughing",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 22,
+   "codepoints": "1F642",
+   "cldr": "slightly smiling face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 23,
+   "codepoints": "1F643",
+   "cldr": "upside-down face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 24,
+   "codepoints": "1F607",
+   "cldr": "smiling face with halo",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 25,
+   "codepoints": "1F970",
+   "cldr": "smiling face with hearts",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 26,
+   "codepoints": "1F60D",
+   "cldr": "smiling face with heart-eyes",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 27,
+   "codepoints": "1F929",
+   "cldr": "star-struck",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 28,
+   "codepoints": "1F618",
+   "cldr": "face blowing a kiss",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 29,
+   "codepoints": "1F60B",
+   "cldr": "face savoring food",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 30,
+   "codepoints": "1F61B",
+   "cldr": "face with tongue",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 31,
+   "codepoints": "1F61C",
+   "cldr": "winking face with tongue",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 32,
+   "codepoints": "1F92A",
+   "cldr": "zany face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 33,
+   "codepoints": "1F61D",
+   "cldr": "squinting face with tongue",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 34,
+   "codepoints": "1F914",
+   "cldr": "thinking face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 35,
+   "codepoints": "1F910",
+   "cldr": "zipper-mouth face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 36,
+   "codepoints": "1F610",
+   "cldr": "neutral face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 37,
+   "codepoints": "1F611",
+   "cldr": "expressionless face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 38,
+   "codepoints": "1F636",
+   "cldr": "face without mouth",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 39,
+   "codepoints": "1F60F",
+   "cldr": "smirking face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 40,
+   "codepoints": "1F612",
+   "cldr": "unamused face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 41,
+   "codepoints": "1F644",
+   "cldr": "face with rolling eyes",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 42,
+   "codepoints": "1F62C",
+   "cldr": "grimacing face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 43,
+   "codepoints": "1F60C",
+   "cldr": "relieved face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 44,
+   "codepoints": "1F614",
+   "cldr": "pensive face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 45,
+   "codepoints": "1F634",
+   "cldr": "sleeping face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 46,
+   "codepoints": "1F637",
+   "cldr": "face with medical mask",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 47,
+   "codepoints": "1F912",
+   "cldr": "face with thermometer",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 48,
+   "codepoints": "1F975",
+   "cldr": "hot face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 49,
+   "codepoints": "1F976",
+   "cldr": "cold face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 50,
+   "codepoints": "1F60E",
+   "cldr": "smiling face with sunglasses",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 51,
+   "codepoints": "1F913",
+   "cldr": "nerd face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 52,
+   "codepoints": "1F615",
+   "cldr": "confused face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 53,
+   "codepoints": "1F61F",
+   "cldr": "worried face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 54,
+   "codepoints": "1F641",
+   "cldr": "slightly frowning face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 55,
+   "codepoints": "1F62E",
+   "cldr": "face with open mouth",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 56,
+   "codepoints": "1F632",
+   "cldr": "astonished face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 57,
+   "codepoints": "1F633",
+   "cldr": "flushed face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 58,
+   "codepoints": "1F97A",
+   "cldr": "pleading face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 59,
+   "codepoints": "1F622",
+   "cldr": "crying face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 60,
+   "codepoints": "1F62D",
+   "cldr": "loudly crying face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 61,
+   "codepoints": "1F631",
+   "cldr": "face screaming in fear",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 62,
+   "codepoints": "1F61E",
+   "cldr": "disappointed face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 63,
+   "codepoints": "1F621",
+   "cldr": "enraged face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 64,
+   "codepoints": "1F620",
+   "cldr": "angry face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 65,
+   "codepoints": "1F480",
+   "cldr": "skull",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 66,
+   "codepoints": "1F47B",
+   "cldr": "ghost",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 67,
+   "codepoints": "1F916",
+   "cldr": "robot",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 68,
+   "codepoints": "1F608",
+   "cldr": "smiling face with horns",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 69,
+   "codepoints": "1FAE1",
+   "cldr": "saluting face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 70,
+   "codepoints": "1F973",
+   "cldr": "partying face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 71,
+   "codepoints": "270B",
+   "cldr": "raised hand",
+   "utf8_bytes": 3,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 72,
+   "codepoints": "1F596",
+   "cldr": "vulcan salute",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 73,
+   "codepoints": "270C FE0F",
+   "cldr": "victory hand",
+   "utf8_bytes": 6,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 74,
+   "codepoints": "1F91E",
+   "cldr": "crossed fingers",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 75,
+   "codepoints": "261D FE0F",
+   "cldr": "index pointing up",
+   "utf8_bytes": 6,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 76,
+   "codepoints": "1F449",
+   "cldr": "backhand index pointing right",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 77,
+   "codepoints": "1F448",
+   "cldr": "backhand index pointing left",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 78,
+   "codepoints": "1F44E",
+   "cldr": "thumbs down",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 79,
+   "codepoints": "1F44C",
+   "cldr": "OK hand",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 80,
+   "codepoints": "1F919",
+   "cldr": "call me hand",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 81,
+   "codepoints": "270A",
+   "cldr": "raised fist",
+   "utf8_bytes": 3,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 82,
+   "codepoints": "1F44A",
+   "cldr": "oncoming fist",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 83,
+   "codepoints": "1F4AA",
+   "cldr": "flexed biceps",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 84,
+   "codepoints": "1F44F",
+   "cldr": "clapping hands",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 85,
+   "codepoints": "1F64C",
+   "cldr": "raising hands",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 86,
+   "codepoints": "1F9E1",
+   "cldr": "orange heart",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 87,
+   "codepoints": "1F49B",
+   "cldr": "yellow heart",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 88,
+   "codepoints": "1F49A",
+   "cldr": "green heart",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 89,
+   "codepoints": "1F499",
+   "cldr": "blue heart",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 90,
+   "codepoints": "1F49C",
+   "cldr": "purple heart",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 91,
+   "codepoints": "1F5A4",
+   "cldr": "black heart",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 92,
+   "codepoints": "1F90D",
+   "cldr": "white heart",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 93,
+   "codepoints": "1F494",
+   "cldr": "broken heart",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 94,
+   "codepoints": "2728",
+   "cldr": "sparkles",
+   "utf8_bytes": 3,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 95,
+   "codepoints": "2B50",
+   "cldr": "star",
+   "utf8_bytes": 3,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 96,
+   "codepoints": "1F31F",
+   "cldr": "glowing star",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 97,
+   "codepoints": "1F4AF",
+   "cldr": "hundred points",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 98,
+   "codepoints": "274C",
+   "cldr": "cross mark",
+   "utf8_bytes": 3,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 99,
+   "codepoints": "2757",
+   "cldr": "red exclamation mark",
+   "utf8_bytes": 3,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 100,
+   "codepoints": "2753",
+   "cldr": "red question mark",
+   "utf8_bytes": 3,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 101,
+   "codepoints": "26A0 FE0F",
+   "cldr": "warning",
+   "utf8_bytes": 6,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 102,
+   "codepoints": "2B55",
+   "cldr": "hollow red circle",
+   "utf8_bytes": 3,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 103,
+   "codepoints": "1F534",
+   "cldr": "red circle",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 104,
+   "codepoints": "1F7E2",
+   "cldr": "green circle",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 105,
+   "codepoints": "1F535",
+   "cldr": "blue circle",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 106,
+   "codepoints": "1F4A5",
+   "cldr": "collision",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 107,
+   "codepoints": "1F4A4",
+   "cldr": "ZZZ",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 108,
+   "codepoints": "1F4AC",
+   "cldr": "speech balloon",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 109,
+   "codepoints": "27A1 FE0F",
+   "cldr": "right arrow",
+   "utf8_bytes": 6,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 110,
+   "codepoints": "2B05 FE0F",
+   "cldr": "left arrow",
+   "utf8_bytes": 6,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 111,
+   "codepoints": "2B06 FE0F",
+   "cldr": "up arrow",
+   "utf8_bytes": 6,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 112,
+   "codepoints": "2B07 FE0F",
+   "cldr": "down arrow",
+   "utf8_bytes": 6,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 113,
+   "codepoints": "1F4E1",
+   "cldr": "satellite antenna",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 114,
+   "codepoints": "1F50B",
+   "cldr": "battery",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 115,
+   "codepoints": "1F50C",
+   "cldr": "electric plug",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 116,
+   "codepoints": "1F4F6",
+   "cldr": "antenna bars",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 117,
+   "codepoints": "1F399 FE0F",
+   "cldr": "studio microphone",
+   "utf8_bytes": 7,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 118,
+   "codepoints": "1F3A7",
+   "cldr": "headphone",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 119,
+   "codepoints": "1F4DE",
+   "cldr": "telephone receiver",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 120,
+   "codepoints": "1F4F1",
+   "cldr": "mobile phone",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 121,
+   "codepoints": "1F4BB",
+   "cldr": "laptop",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 122,
+   "codepoints": "1F5A5 FE0F",
+   "cldr": "desktop computer",
+   "utf8_bytes": 7,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 123,
+   "codepoints": "1F526",
+   "cldr": "flashlight",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 124,
+   "codepoints": "23F0",
+   "cldr": "alarm clock",
+   "utf8_bytes": 3,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 125,
+   "codepoints": "1F9ED",
+   "cldr": "compass",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 126,
+   "codepoints": "1F6F0 FE0F",
+   "cldr": "satellite",
+   "utf8_bytes": 7,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 127,
+   "codepoints": "1F5FC",
+   "cldr": "Tokyo tower",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 128,
+   "codepoints": "1F4CD",
+   "cldr": "round pushpin",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 129,
+   "codepoints": "1F514",
+   "cldr": "bell",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 130,
+   "codepoints": "1F511",
+   "cldr": "key",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 131,
+   "codepoints": "1F512",
+   "cldr": "locked",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 132,
+   "codepoints": "1F4A1",
+   "cldr": "light bulb",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 133,
+   "codepoints": "1F527",
+   "cldr": "wrench",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 134,
+   "codepoints": "1F528",
+   "cldr": "hammer",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 135,
+   "codepoints": "1F9F0",
+   "cldr": "toolbox",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 136,
+   "codepoints": "1F4D6",
+   "cldr": "open book",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 137,
+   "codepoints": "1F4F7",
+   "cldr": "camera",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 138,
+   "codepoints": "1F3B5",
+   "cldr": "musical note",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 139,
+   "codepoints": "1F50D",
+   "cldr": "magnifying glass tilted left",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 140,
+   "codepoints": "1F30D",
+   "cldr": "globe showing Europe-Africa",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 141,
+   "codepoints": "2600 FE0F",
+   "cldr": "sun",
+   "utf8_bytes": 6,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 142,
+   "codepoints": "1F324 FE0F",
+   "cldr": "sun behind small cloud",
+   "utf8_bytes": 7,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 143,
+   "codepoints": "26C5",
+   "cldr": "sun behind cloud",
+   "utf8_bytes": 3,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 144,
+   "codepoints": "2601 FE0F",
+   "cldr": "cloud",
+   "utf8_bytes": 6,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 145,
+   "codepoints": "1F327 FE0F",
+   "cldr": "cloud with rain",
+   "utf8_bytes": 7,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 146,
+   "codepoints": "26C8 FE0F",
+   "cldr": "cloud with lightning and rain",
+   "utf8_bytes": 6,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 147,
+   "codepoints": "1F329 FE0F",
+   "cldr": "cloud with lightning",
+   "utf8_bytes": 7,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 148,
+   "codepoints": "2744 FE0F",
+   "cldr": "snowflake",
+   "utf8_bytes": 6,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 149,
+   "codepoints": "2603 FE0F",
+   "cldr": "snowman",
+   "utf8_bytes": 6,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 150,
+   "codepoints": "1F32A FE0F",
+   "cldr": "tornado",
+   "utf8_bytes": 7,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 151,
+   "codepoints": "1F308",
+   "cldr": "rainbow",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 152,
+   "codepoints": "1F319",
+   "cldr": "crescent moon",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 153,
+   "codepoints": "1F30A",
+   "cldr": "water wave",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 154,
+   "codepoints": "1F4A7",
+   "cldr": "droplet",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 155,
+   "codepoints": "1F30B",
+   "cldr": "volcano",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 156,
+   "codepoints": "1F3D4 FE0F",
+   "cldr": "snow-capped mountain",
+   "utf8_bytes": 7,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 157,
+   "codepoints": "1F332",
+   "cldr": "evergreen tree",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 158,
+   "codepoints": "1F333",
+   "cldr": "deciduous tree",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 159,
+   "codepoints": "1F334",
+   "cldr": "palm tree",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 160,
+   "codepoints": "1F335",
+   "cldr": "cactus",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 161,
+   "codepoints": "1F338",
+   "cldr": "cherry blossom",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 162,
+   "codepoints": "1F33B",
+   "cldr": "sunflower",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 163,
+   "codepoints": "1F339",
+   "cldr": "rose",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 164,
+   "codepoints": "1F340",
+   "cldr": "four leaf clover",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 165,
+   "codepoints": "1F341",
+   "cldr": "maple leaf",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 166,
+   "codepoints": "1F436",
+   "cldr": "dog face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 167,
+   "codepoints": "1F431",
+   "cldr": "cat face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 168,
+   "codepoints": "1F42D",
+   "cldr": "mouse face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 169,
+   "codepoints": "1F43B",
+   "cldr": "bear",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 170,
+   "codepoints": "1F43C",
+   "cldr": "panda",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 171,
+   "codepoints": "1F438",
+   "cldr": "frog",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 172,
+   "codepoints": "1F435",
+   "cldr": "monkey face",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 173,
+   "codepoints": "1F98A",
+   "cldr": "fox",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 174,
+   "codepoints": "1F989",
+   "cldr": "owl",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 175,
+   "codepoints": "1F422",
+   "cldr": "turtle",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 176,
+   "codepoints": "1F41D",
+   "cldr": "honeybee",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 177,
+   "codepoints": "1F98B",
+   "cldr": "butterfly",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 178,
+   "codepoints": "1F37A",
+   "cldr": "beer mug",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 179,
+   "codepoints": "1F355",
+   "cldr": "pizza",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 180,
+   "codepoints": "1F354",
+   "cldr": "hamburger",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 181,
+   "codepoints": "1F34E",
+   "cldr": "red apple",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 182,
+   "codepoints": "1F382",
+   "cldr": "birthday cake",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 183,
+   "codepoints": "1F36A",
+   "cldr": "cookie",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 184,
+   "codepoints": "1F381",
+   "cldr": "wrapped gift",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 185,
+   "codepoints": "1F3C6",
+   "cldr": "trophy",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 186,
+   "codepoints": "1F388",
+   "cldr": "balloon",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 187,
+   "codepoints": "26FA",
+   "cldr": "tent",
+   "utf8_bytes": 3,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 188,
+   "codepoints": "1F697",
+   "cldr": "automobile",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 189,
+   "codepoints": "2708 FE0F",
+   "cldr": "airplane",
+   "utf8_bytes": 6,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 190,
+   "codepoints": "1F680",
+   "cldr": "rocket",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 191,
+   "codepoints": "1F6B2",
+   "cldr": "bicycle",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 192,
+   "codepoints": "1F3E0",
+   "cldr": "house",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "table_entry",
+   "index": 193,
+   "codepoints": "26F5",
+   "cldr": "sailboat",
+   "utf8_bytes": 3,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "lexicon_token",
+   "index": 1,
+   "space_before": false,
+   "hex": "08",
+   "bytes": 1
+  },
+  {
+   "name": "lexicon_token",
+   "index": 1,
+   "space_before": true,
+   "hex": "0c",
+   "bytes": 1
+  },
+  {
+   "name": "lexicon_token",
+   "index": 15,
+   "space_before": false,
+   "hex": "78",
+   "bytes": 1
+  },
+  {
+   "name": "lexicon_token",
+   "index": 15,
+   "space_before": true,
+   "hex": "7c",
+   "bytes": 1
+  },
+  {
+   "name": "lexicon_token",
+   "index": 16,
+   "space_before": false,
+   "hex": "8001",
+   "bytes": 2
+  },
+  {
+   "name": "lexicon_token",
+   "index": 127,
+   "space_before": false,
+   "hex": "f807",
+   "bytes": 2
+  },
+  {
+   "name": "lexicon_token",
+   "index": 128,
+   "space_before": true,
+   "hex": "8408",
+   "bytes": 2
+  },
+  {
+   "name": "lexicon_token",
+   "index": 193,
+   "space_before": false,
+   "hex": "880c",
+   "bytes": 2
+  },
+  {
+   "name": "lexicon_token",
+   "index": 2047,
+   "space_before": false,
+   "hex": "f87f",
+   "bytes": 2
+  },
+  {
+   "name": "lexicon_decode",
+   "hex": "08",
+   "index": 1,
+   "space_before": false,
+   "consumed": 1,
+   "codepoints": "1F44D",
+   "shown": null
+  },
+  {
+   "name": "lexicon_decode",
+   "hex": "0c",
+   "index": 1,
+   "space_before": true,
+   "consumed": 1,
+   "codepoints": "1F44D",
+   "shown": null
+  },
+  {
+   "name": "lexicon_decode",
+   "hex": "78",
+   "index": 15,
+   "space_before": false,
+   "consumed": 1,
+   "codepoints": "2615",
+   "shown": null
+  },
+  {
+   "name": "lexicon_decode",
+   "hex": "7c",
+   "index": 15,
+   "space_before": true,
+   "consumed": 1,
+   "codepoints": "2615",
+   "shown": null
+  },
+  {
+   "name": "lexicon_decode",
+   "hex": "8001",
+   "index": 16,
+   "space_before": false,
+   "consumed": 2,
+   "codepoints": "1F603",
+   "shown": null
+  },
+  {
+   "name": "lexicon_decode",
+   "hex": "f807",
+   "index": 127,
+   "space_before": false,
+   "consumed": 2,
+   "codepoints": "1F5FC",
+   "shown": null
+  },
+  {
+   "name": "lexicon_decode",
+   "hex": "8408",
+   "index": 128,
+   "space_before": true,
+   "consumed": 2,
+   "codepoints": "1F4CD",
+   "shown": null
+  },
+  {
+   "name": "lexicon_decode_beyond_table",
+   "hex": "a80c",
+   "index": 197,
+   "shown": "[emoji #197]",
+   "note": "index beyond the receiver's table: placeholder and the Upgrade recommended notice"
+  },
+  {
+   "name": "lexicon_v1_reader",
+   "expect": "payload version 2 text is skipped with a notice (30.4); a text without emoji tokens stays version 1"
+  },
+  {
+   "name": "utf8_cost",
+   "codepoints": "1F44D",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "utf8_cost",
+   "codepoints": "1F602",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "utf8_cost",
+   "codepoints": "2764 FE0F",
+   "utf8_bytes": 6,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "utf8_cost",
+   "codepoints": "1F64F",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "utf8_cost",
+   "codepoints": "1F60A",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "utf8_cost",
+   "codepoints": "1F44B",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "utf8_cost",
+   "codepoints": "1F525",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "utf8_cost",
+   "codepoints": "2705",
+   "utf8_bytes": 3,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "utf8_cost",
+   "codepoints": "1F600",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "utf8_cost",
+   "codepoints": "1F389",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "utf8_cost",
+   "codepoints": "1F4FB",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "utf8_cost",
+   "codepoints": "26A1",
+   "utf8_bytes": 3,
+   "lexicon_bytes": 1
+  },
+  {
+   "name": "utf8_cost",
+   "codepoints": "1F697",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "utf8_cost",
+   "codepoints": "2708 FE0F",
+   "utf8_bytes": 6,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "utf8_cost",
+   "codepoints": "1F680",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "utf8_cost",
+   "codepoints": "1F6B2",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "utf8_cost",
+   "codepoints": "1F3E0",
+   "utf8_bytes": 4,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "utf8_cost",
+   "codepoints": "26F5",
+   "utf8_bytes": 3,
+   "lexicon_bytes": 2
+  },
+  {
+   "name": "resolve",
+   "codepoints": "1F44D",
+   "color_with_font": [
+    [
+     "ref",
+     "1F44D"
+    ]
+   ],
+   "mono_with_font": [
+    [
+     "ref",
+     "1F44D"
+    ]
+   ],
+   "mono_no_font": [
+    [
+     "ref",
+     "1F44D"
+    ]
+   ]
+  },
+  {
+   "name": "resolve",
+   "codepoints": "1F44D 1F3FD",
+   "color_with_font": [
+    [
+     "ref",
+     "1F44D 1F3FD"
+    ]
+   ],
+   "mono_with_font": [
+    [
+     "ref",
+     "1F44D"
+    ]
+   ],
+   "mono_no_font": [
+    [
+     "ref",
+     "1F44D"
+    ]
+   ]
+  },
+  {
+   "name": "resolve",
+   "codepoints": "1F600 1F3FD",
+   "color_with_font": [
+    [
+     "ref",
+     "1F600 1F3FD"
+    ]
+   ],
+   "mono_with_font": [
+    [
+     "ref",
+     "1F600"
+    ]
+   ],
+   "mono_no_font": [
+    [
+     "ref",
+     "1F600"
+    ]
+   ]
+  },
+  {
+   "name": "resolve",
+   "codepoints": "2764",
+   "color_with_font": [
+    [
+     "ref",
+     "2764"
+    ]
+   ],
+   "mono_with_font": [
+    [
+     "ref",
+     "2764"
+    ]
+   ],
+   "mono_no_font": [
+    [
+     "ref",
+     "2764"
+    ]
+   ]
+  },
+  {
+   "name": "resolve",
+   "codepoints": "2764 FE0F",
+   "color_with_font": [
+    [
+     "ref",
+     "2764"
+    ]
+   ],
+   "mono_with_font": [
+    [
+     "ref",
+     "2764"
+    ]
+   ],
+   "mono_no_font": [
+    [
+     "ref",
+     "2764"
+    ]
+   ]
+  },
+  {
+   "name": "resolve",
+   "codepoints": "2764 FE0E",
+   "color_with_font": [
+    [
+     "system",
+     "2764"
+    ]
+   ],
+   "mono_with_font": [
+    [
+     "system",
+     "2764"
+    ]
+   ],
+   "mono_no_font": [
+    [
+     "ref",
+     "2764"
+    ]
+   ]
+  },
+  {
+   "name": "resolve",
+   "codepoints": "2764 FE0F 200D 1F525",
+   "color_with_font": [
+    [
+     "ref",
+     "2764"
+    ],
+    [
+     "ref",
+     "1F525"
+    ]
+   ],
+   "mono_with_font": [
+    [
+     "ref",
+     "2764"
+    ],
+    [
+     "ref",
+     "1F525"
+    ]
+   ],
+   "mono_no_font": [
+    [
+     "ref",
+     "2764"
+    ],
+    [
+     "ref",
+     "1F525"
+    ]
+   ]
+  },
+  {
+   "name": "resolve",
+   "codepoints": "1F43B 200D 2744 FE0F",
+   "color_with_font": [
+    [
+     "ref",
+     "1F43B"
+    ],
+    [
+     "ref",
+     "2744"
+    ]
+   ],
+   "mono_with_font": [
+    [
+     "ref",
+     "1F43B"
+    ],
+    [
+     "ref",
+     "2744"
+    ]
+   ],
+   "mono_no_font": [
+    [
+     "ref",
+     "1F43B"
+    ],
+    [
+     "ref",
+     "2744"
+    ]
+   ]
+  },
+  {
+   "name": "resolve",
+   "codepoints": "1F3F3 FE0F 200D 1F308",
+   "color_with_font": [
+    [
+     "ref",
+     "1F3F3"
+    ],
+    [
+     "ref",
+     "1F308"
+    ]
+   ],
+   "mono_with_font": [
+    [
+     "system",
+     "1F3F3"
+    ],
+    [
+     "ref",
+     "1F308"
+    ]
+   ],
+   "mono_no_font": [
+    [
+     "box",
+     "1F3F3"
+    ],
+    [
+     "ref",
+     "1F308"
+    ]
+   ]
+  },
+  {
+   "name": "resolve",
+   "codepoints": "1F62E 200D 1F4A8",
+   "color_with_font": [
+    [
+     "ref",
+     "1F62E"
+    ],
+    [
+     "ref",
+     "1F4A8"
+    ]
+   ],
+   "mono_with_font": [
+    [
+     "ref",
+     "1F62E"
+    ],
+    [
+     "system",
+     "1F4A8"
+    ]
+   ],
+   "mono_no_font": [
+    [
+     "ref",
+     "1F62E"
+    ],
+    [
+     "box",
+     "1F4A8"
+    ]
+   ]
+  },
+  {
+   "name": "resolve",
+   "codepoints": "1F468 200D 1F469 200D 1F467",
+   "color_with_font": [
+    [
+     "ref",
+     "1F468"
+    ],
+    [
+     "ref",
+     "1F469"
+    ],
+    [
+     "ref",
+     "1F467"
+    ]
+   ],
+   "mono_with_font": [
+    [
+     "system",
+     "1F468"
+    ],
+    [
+     "system",
+     "1F469"
+    ],
+    [
+     "system",
+     "1F467"
+    ]
+   ],
+   "mono_no_font": [
+    [
+     "box",
+     "1F468"
+    ],
+    [
+     "box",
+     "1F469"
+    ],
+    [
+     "box",
+     "1F467"
+    ]
+   ]
+  },
+  {
+   "name": "resolve",
+   "codepoints": "1F1FA 1F1F8",
+   "color_with_font": [
+    [
+     "ref",
+     "1F1FA 1F1F8"
+    ]
+   ],
+   "mono_with_font": [
+    [
+     "box",
+     "US"
+    ]
+   ],
+   "mono_no_font": [
+    [
+     "box",
+     "US"
+    ]
+   ]
+  },
+  {
+   "name": "resolve",
+   "codepoints": "0035 FE0F 20E3",
+   "color_with_font": [
+    [
+     "keycap",
+     "5"
+    ]
+   ],
+   "mono_with_font": [
+    [
+     "keycap",
+     "5"
+    ]
+   ],
+   "mono_no_font": [
+    [
+     "keycap",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "resolve",
+   "codepoints": "2603",
+   "color_with_font": [
+    [
+     "ref",
+     "2603"
+    ]
+   ],
+   "mono_with_font": [
+    [
+     "ref",
+     "2603"
+    ]
+   ],
+   "mono_no_font": [
+    [
+     "ref",
+     "2603"
+    ]
+   ]
+  },
+  {
+   "name": "resolve",
+   "codepoints": "1FAE0",
+   "color_with_font": [
+    [
+     "ref",
+     "1FAE0"
+    ]
+   ],
+   "mono_with_font": [
+    [
+     "system",
+     "1FAE0"
+    ]
+   ],
+   "mono_no_font": [
+    [
+     "box",
+     "1FAE0"
+    ]
+   ]
+  },
+  {
+   "name": "resolve",
+   "codepoints": "4E2D",
+   "color_with_font": [
+    [
+     "system",
+     "4E2D"
+    ]
+   ],
+   "mono_with_font": [
+    [
+     "system",
+     "4E2D"
+    ]
+   ],
+   "mono_no_font": [
+    [
+     "box",
+     "4E2D"
+    ]
+   ]
+  },
+  {
+   "name": "fallback_box",
+   "codepoints": "1F6DD",
+   "layout": "square side 1.2 x cap height, 1 px outline, Hershey font 0 hex digits in up to two rows (U+ on the first row for 5+ digits)"
+  },
+  {
+   "name": "no_raster_no_gif",
+   "expect": "a GIF or raster payload is not part of this ADR; an editor converts simple GIFs to vector animation before sending (§E.10)"
+  }
+ ]
+}

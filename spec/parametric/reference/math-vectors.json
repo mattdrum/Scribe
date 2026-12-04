@@ -1,0 +1,5176 @@
+{
+"note": "ADR 0017 section G conformance vectors. For each: LaTeX source -> prefix-token payload (hex) -> linear text; layout = integer box metrics in sfu (1/16 FU) and a SHA-256 (first 16 hex) of the stroke list, for display style (D) and inline style (T). QTY vectors use the default viewer (no conversion).",
+"layout": "TeX-like box model, section G.4-G.6; metrics from math-glyphs-v1 and the spec's Hershey fonts 5-9 and 12; every number is an integer",
+"vectors": [
+{
+"name": "frac_simple",
+"latex": "\\frac{a}{b}",
+"payload": "026162",
+"bytes": 3,
+"linear": "a/b",
+"latex_canonical": "\\frac{a}{b}",
+"layout_display": {
+"w": 368,
+"h": 424,
+"d": 248,
+"strokes": 10,
+"sha256_16": "5aa0ea9aa13f0c77"
+},
+"layout_inline": {
+"w": 267,
+"h": 341,
+"d": 131,
+"strokes": 10,
+"sha256_16": "f95543fff4da2043"
+}
+},
+{
+"name": "frac_nested",
+"latex": "\\frac{1}{1+\\frac{1}{1+\\frac{1}{x}}}",
+"payload": "023119312b023119312b023178",
+"bytes": 13,
+"linear": "1/(1 + 1/(1 + 1/x))",
+"latex_canonical": "\\frac{1}{1+\\frac{1}{1+\\frac{1}{x}}}",
+"layout_display": {
+"w": 1667,
+"h": 536,
+"d": 561,
+"strokes": 26,
+"sha256_16": "4326323923b8c818"
+},
+"layout_inline": {
+"w": 1139,
+"h": 419,
+"d": 438,
+"strokes": 26,
+"sha256_16": "986f4dd61b9031ec"
+}
+},
+{
+"name": "frac_in_script",
+"latex": "x^{\\frac{a}{b}}",
+"payload": "0578026162",
+"bytes": 5,
+"linear": "x^(a/b)",
+"latex_canonical": "x^{\\frac{a}{b}}",
+"layout_display": {
+"w": 536,
+"h": 390,
+"d": 0,
+"strokes": 14,
+"sha256_16": "51a084c0f62554c3"
+},
+"layout_inline": {
+"w": 536,
+"h": 390,
+"d": 0,
+"strokes": 14,
+"sha256_16": "17241ca02a1325c6"
+}
+},
+{
+"name": "frac_unequal",
+"latex": "\\frac{a+b+c+d}{x}",
+"payload": "020107612b622b632b6478",
+"bytes": 11,
+"linear": "(a + b + c + d)/x",
+"latex_canonical": "\\frac{a+b+c+d}{x}",
+"layout_display": {
+"w": 3024,
+"h": 536,
+"d": 136,
+"strokes": 27,
+"sha256_16": "b6e39b60c6d2577c"
+},
+"layout_inline": {
+"w": 1790,
+"h": 419,
+"d": 53,
+"strokes": 27,
+"sha256_16": "b667ff6a6c598c59"
+}
+},
+{
+"name": "sqrt_simple",
+"latex": "\\sqrt{x}",
+"payload": "0378",
+"bytes": 2,
+"linear": "√(x)",
+"latex_canonical": "\\sqrt{x}",
+"layout_display": {
+"w": 477,
+"h": 272,
+"d": 0,
+"strokes": 5,
+"sha256_16": "05d166d5e4547241"
+},
+"layout_inline": {
+"w": 474,
+"h": 256,
+"d": 0,
+"strokes": 5,
+"sha256_16": "08209ece128703fc"
+}
+},
+{
+"name": "sqrt_tall",
+"latex": "\\sqrt{\\frac{a}{b}}",
+"payload": "03026162",
+"bytes": 4,
+"linear": "√(a/b)",
+"latex_canonical": "\\sqrt{\\frac{a}{b}}",
+"layout_display": {
+"w": 600,
+"h": 472,
+"d": 248,
+"strokes": 11,
+"sha256_16": "83c796832685f659"
+},
+"layout_inline": {
+"w": 463,
+"h": 373,
+"d": 131,
+"strokes": 11,
+"sha256_16": "f3c83155d26a30db"
+}
+},
+{
+"name": "sqrt_nested",
+"latex": "\\sqrt{1+\\sqrt{1+\\sqrt{x}}}",
+"payload": "0319312b0319312b0378",
+"bytes": 10,
+"linear": "√(1 + √(1 + √(x)))",
+"latex_canonical": "\\sqrt{1+\\sqrt{1+\\sqrt{x}}}",
+"layout_display": {
+"w": 2629,
+"h": 432,
+"d": 0,
+"strokes": 17,
+"sha256_16": "3c9df7321dec2b0c"
+},
+"layout_inline": {
+"w": 2617,
+"h": 400,
+"d": 0,
+"strokes": 17,
+"sha256_16": "76c37829995912b8"
+}
+},
+{
+"name": "root3",
+"latex": "\\sqrt[3]{x}",
+"payload": "043378",
+"bytes": 3,
+"linear": "root[3](x)",
+"latex_canonical": "\\sqrt[3]{x}",
+"layout_display": {
+"w": 591,
+"h": 317,
+"d": 0,
+"strokes": 9,
+"sha256_16": "52d1cb780c4bf09d"
+},
+"layout_inline": {
+"w": 589,
+"h": 308,
+"d": 0,
+"strokes": 9,
+"sha256_16": "4c95c17f08af504a"
+}
+},
+{
+"name": "rootn",
+"latex": "\\sqrt[n]{a^2+b^2}",
+"payload": "046e190561322b056232",
+"bytes": 10,
+"linear": "root[n](a^2 + b^2)",
+"latex_canonical": "\\sqrt[n]{a^2+b^2}",
+"layout_display": {
+"w": 2000,
+"h": 384,
+"d": 0,
+"strokes": 24,
+"sha256_16": "f8142924618a659b"
+},
+"layout_inline": {
+"w": 1999,
+"h": 368,
+"d": 0,
+"strokes": 24,
+"sha256_16": "f8d3ba7c67b43702"
+}
+},
+{
+"name": "sup",
+"latex": "x^2",
+"payload": "057832",
+"bytes": 3,
+"linear": "x^2",
+"latex_canonical": "x^2",
+"layout_display": {
+"w": 560,
+"h": 379,
+"d": 0,
+"strokes": 8,
+"sha256_16": "e6ae0a61344fae01"
+},
+"layout_inline": {
+"w": 560,
+"h": 363,
+"d": 0,
+"strokes": 8,
+"sha256_16": "c3a7834aaae5f863"
+}
+},
+{
+"name": "sub",
+"latex": "x_i",
+"payload": "067869",
+"bytes": 3,
+"linear": "x_i",
+"latex_canonical": "x_i",
+"layout_display": {
+"w": 482,
+"h": 224,
+"d": 56,
+"strokes": 7,
+"sha256_16": "f7ecad737bf4c609"
+},
+"layout_inline": {
+"w": 482,
+"h": 224,
+"d": 56,
+"strokes": 7,
+"sha256_16": "c8c94bf503d2cb75"
+}
+},
+{
+"name": "subsup",
+"latex": "x_i^2",
+"payload": "07786932",
+"bytes": 4,
+"linear": "x_i^2",
+"latex_canonical": "x_i^2",
+"layout_display": {
+"w": 560,
+"h": 414,
+"d": 104,
+"strokes": 11,
+"sha256_16": "c2b6b5f858158e83"
+},
+"layout_inline": {
+"w": 560,
+"h": 414,
+"d": 104,
+"strokes": 11,
+"sha256_16": "b82aebee25dc92c0"
+}
+},
+{
+"name": "sup_sup",
+"latex": "x^{y^z}",
+"payload": "057805797a",
+"bytes": 5,
+"linear": "x^(y^z)",
+"latex_canonical": "x^{y^z}",
+"layout_display": {
+"w": 747,
+"h": 384,
+"d": 0,
+"strokes": 13,
+"sha256_16": "d37b51e56f0ff397"
+},
+"layout_inline": {
+"w": 747,
+"h": 374,
+"d": 0,
+"strokes": 13,
+"sha256_16": "6b69db5ee5ce7199"
+}
+},
+{
+"name": "sub_sub",
+"latex": "x_{i_j}",
+"payload": "067806696a",
+"bytes": 5,
+"linear": "x_(i_j)",
+"latex_canonical": "x_{i_j}",
+"layout_display": {
+"w": 602,
+"h": 224,
+"d": 160,
+"strokes": 10,
+"sha256_16": "9f2eb9db59261997"
+},
+"layout_inline": {
+"w": 602,
+"h": 224,
+"d": 160,
+"strokes": 10,
+"sha256_16": "a511916e72d1b2ba"
+}
+},
+{
+"name": "sup_group",
+"latex": "e^{-j\\omega t}",
+"payload": "05651a2d6a9774",
+"bytes": 7,
+"linear": "e^(-jωt)",
+"latex_canonical": "e^{-j\\omega t}",
+"layout_display": {
+"w": 1156,
+"h": 379,
+"d": 0,
+"strokes": 11,
+"sha256_16": "6ffaf2263386dd31"
+},
+"layout_inline": {
+"w": 1156,
+"h": 369,
+"d": 0,
+"strokes": 11,
+"sha256_16": "c9443502dd5b70f0"
+}
+},
+{
+"name": "prime",
+"latex": "f'(x)+f''(x)",
+"payload": "0566d42878292b0566d5287829",
+"bytes": 13,
+"linear": "f^′(x) + f^″(x)",
+"latex_canonical": "f^{\\prime }(x)+f^{\\dprime }(x)",
+"layout_display": {
+"w": 2781,
+"h": 400,
+"d": 112,
+"strokes": 27,
+"sha256_16": "05b9d8f445dee7ec"
+},
+"layout_inline": {
+"w": 2781,
+"h": 400,
+"d": 112,
+"strokes": 27,
+"sha256_16": "5a35579fdbe7e77c"
+}
+},
+{
+"name": "sup_on_group",
+"latex": "(a+b)^2",
+"payload": "28612b62052932",
+"bytes": 7,
+"linear": "(a + b)^2",
+"latex_canonical": "(a+b)^2",
+"layout_display": {
+"w": 1904,
+"h": 400,
+"d": 112,
+"strokes": 19,
+"sha256_16": "6b528c23fe276e5c"
+},
+"layout_inline": {
+"w": 1904,
+"h": 400,
+"d": 112,
+"strokes": 19,
+"sha256_16": "2d7bb325cea76977"
+}
+},
+{
+"name": "sup_on_frac_delim",
+"latex": "\\left(\\frac{a}{b}\\right)^{n}",
+"payload": "050b120261626e",
+"bytes": 7,
+"linear": "(a/b)^n",
+"latex_canonical": "\\left( \\frac{a}{b} \\right)^n",
+"layout_display": {
+"w": 908,
+"h": 609,
+"d": 248,
+"strokes": 16,
+"sha256_16": "2005360627154b74"
+},
+"layout_inline": {
+"w": 789,
+"h": 503,
+"d": 131,
+"strokes": 16,
+"sha256_16": "b56719ca1e4309b0"
+}
+},
+{
+"name": "tall_sup_sub",
+"latex": "x_{\\frac{a}{b}}^{\\frac{c}{d}}",
+"payload": "0778026162026364",
+"bytes": 8,
+"linear": "x_(a/b)^(c/d)",
+"latex_canonical": "x_{\\frac{a}{b}}^{\\frac{c}{d}}",
+"layout_display": {
+"w": 536,
+"h": 513,
+"d": 203,
+"strokes": 22,
+"sha256_16": "e086bfadd8aa28a0"
+},
+"layout_inline": {
+"w": 536,
+"h": 513,
+"d": 203,
+"strokes": 22,
+"sha256_16": "39baacc71651f669"
+}
+},
+{
+"name": "cramped",
+"latex": "\\frac{x^2}{y_1^2}",
+"payload": "0205783207793132",
+"bytes": 8,
+"linear": "(x^2)/(y_1^2)",
+"latex_canonical": "\\frac{x^2}{y_1^2}",
+"layout_display": {
+"w": 608,
+"h": 563,
+"d": 438,
+"strokes": 20,
+"sha256_16": "8e9d0b01dff623eb"
+},
+"layout_inline": {
+"w": 443,
+"h": 480,
+"d": 321,
+"strokes": 20,
+"sha256_16": "7d3a5696e4d5860c"
+}
+},
+{
+"name": "sum_limits",
+"latex": "\\sum_{i=1}^{n}x_i",
+"payload": "08e119693d316e067869",
+"bytes": 10,
+"linear": "∑_(i = 1)^n x_i",
+"latex_canonical": "\\sum_{i=1}^n x_i",
+"layout_display": {
+"w": 1240,
+"h": 708,
+"d": 497,
+"strokes": 25,
+"sha256_16": "e91594be495d6ca4"
+},
+"layout_inline": {
+"w": 1719,
+"h": 512,
+"d": 134,
+"strokes": 25,
+"sha256_16": "1ed60128b70ddf6c"
+}
+},
+{
+"name": "sum_inline_style",
+"latex": "\\textstyle\\sum_{i=1}^{n}x_i",
+"payload": "10091808e119693d316e067869",
+"bytes": 13,
+"linear": "∑_(i = 1)^n x_i",
+"latex_canonical": "\\textstyle \\sum_{i=1}^n x_i",
+"layout_display": {
+"w": 1719,
+"h": 512,
+"d": 134,
+"strokes": 25,
+"sha256_16": "1ed60128b70ddf6c"
+},
+"layout_inline": {
+"w": 1719,
+"h": 512,
+"d": 134,
+"strokes": 25,
+"sha256_16": "1ed60128b70ddf6c"
+}
+},
+{
+"name": "prod",
+"latex": "\\prod_{k=1}^{n}k",
+"payload": "08e2196b3d316e6b",
+"bytes": 8,
+"linear": "∏_(k = 1)^n k",
+"latex_canonical": "\\prod_{k=1}^n k",
+"layout_display": {
+"w": 1146,
+"h": 708,
+"d": 497,
+"strokes": 28,
+"sha256_16": "b1defb75fcf95465"
+},
+"layout_inline": {
+"w": 1683,
+"h": 512,
+"d": 134,
+"strokes": 28,
+"sha256_16": "bcde6bd2b7c93557"
+}
+},
+{
+"name": "int_limits",
+"latex": "\\int_{0}^{1}x\\,dx",
+"payload": "08e330317811006478",
+"bytes": 9,
+"linear": "∫_0^1 x dx",
+"latex_canonical": "\\int_0^1 x\\,dx",
+"layout_display": {
+"w": 1930,
+"h": 693,
+"d": 236,
+"strokes": 21,
+"sha256_16": "433376fc4725c97d"
+},
+"layout_inline": {
+"w": 1776,
+"h": 590,
+"d": 134,
+"strokes": 21,
+"sha256_16": "cd6002184c0ab11d"
+}
+},
+{
+"name": "oint",
+"latex": "\\oint_C\\vec{F}\\cdot d\\vec{r}",
+"payload": "08e443000a0546a8640a0572",
+"bytes": 12,
+"linear": "∮_C vec(F) ⋅ d vec(r)",
+"latex_canonical": "\\oint_C \\vec{F}\\cdot d\\vec{r}",
+"layout_display": {
+"w": 2053,
+"h": 503,
+"d": 236,
+"strokes": 24,
+"sha256_16": "ef93c43862b45e14"
+},
+"layout_inline": {
+"w": 1899,
+"h": 416,
+"d": 134,
+"strokes": 24,
+"sha256_16": "b8b5c875de3b170e"
+}
+},
+{
+"name": "iint",
+"latex": "\\iint_S f\\,dS",
+"payload": "08e553006611006453",
+"bytes": 9,
+"linear": "∬_S f dS",
+"latex_canonical": "\\iint_S f\\,dS",
+"layout_display": {
+"w": 2063,
+"h": 503,
+"d": 236,
+"strokes": 16,
+"sha256_16": "9b1a05ad6b458692"
+},
+"layout_inline": {
+"w": 1858,
+"h": 400,
+"d": 134,
+"strokes": 16,
+"sha256_16": "1d3fdcc68d66de84"
+}
+},
+{
+"name": "iiint",
+"latex": "\\iiint_V f\\,dV",
+"payload": "08e656006611006456",
+"bytes": 9,
+"linear": "∭_V f dV",
+"latex_canonical": "\\iiint_V f\\,dV",
+"layout_display": {
+"w": 2160,
+"h": 503,
+"d": 236,
+"strokes": 24,
+"sha256_16": "516a79b083df95a1"
+},
+"layout_inline": {
+"w": 1904,
+"h": 400,
+"d": 134,
+"strokes": 24,
+"sha256_16": "19e09d202f9c348c"
+}
+},
+{
+"name": "bigcup",
+"latex": "\\bigcup_{i=1}^{n}A_i",
+"payload": "08e719693d316e064169",
+"bytes": 10,
+"linear": "⋃_(i = 1)^n A_i",
+"latex_canonical": "\\bigcup_{i=1}^n A_i",
+"layout_display": {
+"w": 1207,
+"h": 541,
+"d": 331,
+"strokes": 22,
+"sha256_16": "2450c3233486933a"
+},
+"layout_inline": {
+"w": 1799,
+"h": 448,
+"d": 80,
+"strokes": 22,
+"sha256_16": "a807ae99676b839b"
+}
+},
+{
+"name": "lim",
+"latex": "\\lim_{x\\to\\infty}f(x)",
+"payload": "090f1978c5ce66287829",
+"bytes": 10,
+"linear": "lim_(x → ∞) f(x)",
+"latex_canonical": "\\lim_{x\\to \\infty } f(x)",
+"layout_display": {
+"w": 1952,
+"h": 400,
+"d": 205,
+"strokes": 38,
+"sha256_16": "3af857fa4cebf0a4"
+},
+"layout_inline": {
+"w": 2763,
+"h": 400,
+"d": 112,
+"strokes": 38,
+"sha256_16": "8d9d162cbb104e50"
+}
+},
+{
+"name": "max",
+"latex": "\\max_{x\\in S}f(x)",
+"payload": "09121978bb5366287829",
+"bytes": 10,
+"linear": "max_(x ∈ S) f(x)",
+"latex_canonical": "\\max_{x\\in S} f(x)",
+"layout_display": {
+"w": 2240,
+"h": 400,
+"d": 283,
+"strokes": 40,
+"sha256_16": "68d8ad86cada1666"
+},
+"layout_inline": {
+"w": 3007,
+"h": 400,
+"d": 112,
+"strokes": 40,
+"sha256_16": "1f6c15d213ddb649"
+}
+},
+{
+"name": "func_arg",
+"latex": "\\sin^2\\theta+\\cos^2\\theta=1",
+"payload": "0509000032872b0509010032873d31",
+"bytes": 15,
+"linear": "sin^2 θ + cos^2 θ = 1",
+"latex_canonical": "\\sin ^2\\theta +\\cos ^2\\theta =1",
+"layout_display": {
+"w": 4288,
+"h": 526,
+"d": 0,
+"strokes": 40,
+"sha256_16": "d11d9e9906541a9a"
+},
+"layout_inline": {
+"w": 4288,
+"h": 526,
+"d": 0,
+"strokes": 40,
+"sha256_16": "121914d8ccbcce9b"
+}
+},
+{
+"name": "log_base",
+"latex": "\\log_{10}x",
+"payload": "06090d0018313078",
+"bytes": 8,
+"linear": "log_10 x",
+"latex_canonical": "\\log _{10}x",
+"layout_display": {
+"w": 1648,
+"h": 336,
+"d": 134,
+"strokes": 23,
+"sha256_16": "4fe2fd1e6b1e801a"
+},
+"layout_inline": {
+"w": 1648,
+"h": 336,
+"d": 134,
+"strokes": 23,
+"sha256_16": "4ebeb3bea6ed0ba1"
+}
+},
+{
+"name": "det",
+"latex": "\\det\\left(A-\\lambda I\\right)=0",
+"payload": "0916000b121a412d8a493d30",
+"bytes": 12,
+"linear": "det (A - λI) = 0",
+"latex_canonical": "\\det \\left( A-\\lambda I \\right)=0",
+"layout_display": {
+"w": 3500,
+"h": 336,
+"d": 32,
+"strokes": 32,
+"sha256_16": "9002d279c3441749"
+},
+"layout_inline": {
+"w": 3500,
+"h": 336,
+"d": 32,
+"strokes": 32,
+"sha256_16": "d59a9d7335aae92b"
+}
+},
+{
+"name": "hat",
+"latex": "\\hat{x}",
+"payload": "0a0178",
+"bytes": 3,
+"linear": "hat(x)",
+"latex_canonical": "\\hat{x}",
+"layout_display": {
+"w": 320,
+"h": 304,
+"d": 0,
+"strokes": 5,
+"sha256_16": "0e52e15372517c1e"
+},
+"layout_inline": {
+"w": 320,
+"h": 304,
+"d": 0,
+"strokes": 5,
+"sha256_16": "70c18a822bc38666"
+}
+},
+{
+"name": "bar",
+"latex": "\\bar{x}",
+"payload": "0a0278",
+"bytes": 3,
+"linear": "bar(x)",
+"latex_canonical": "\\bar{x}",
+"layout_display": {
+"w": 320,
+"h": 272,
+"d": 0,
+"strokes": 5,
+"sha256_16": "17cbe10b2f905994"
+},
+"layout_inline": {
+"w": 320,
+"h": 272,
+"d": 0,
+"strokes": 5,
+"sha256_16": "7a47d82bf09b85d5"
+}
+},
+{
+"name": "dot",
+"latex": "\\dot{x}",
+"payload": "0a0378",
+"bytes": 3,
+"linear": "dot(x)",
+"latex_canonical": "\\dot{x}",
+"layout_display": {
+"w": 320,
+"h": 288,
+"d": 0,
+"strokes": 5,
+"sha256_16": "5e2fb3940700b811"
+},
+"layout_inline": {
+"w": 320,
+"h": 288,
+"d": 0,
+"strokes": 5,
+"sha256_16": "239e811897db5a00"
+}
+},
+{
+"name": "ddot",
+"latex": "\\ddot{x}",
+"payload": "0a0478",
+"bytes": 3,
+"linear": "ddot(x)",
+"latex_canonical": "\\ddot{x}",
+"layout_display": {
+"w": 320,
+"h": 288,
+"d": 0,
+"strokes": 6,
+"sha256_16": "2914157df47dcd26"
+},
+"layout_inline": {
+"w": 320,
+"h": 288,
+"d": 0,
+"strokes": 6,
+"sha256_16": "0c928fcf7c9d3a18"
+}
+},
+{
+"name": "vec",
+"latex": "\\vec{F}",
+"payload": "0a0546",
+"bytes": 3,
+"linear": "vec(F)",
+"latex_canonical": "\\vec{F}",
+"layout_display": {
+"w": 352,
+"h": 416,
+"d": 0,
+"strokes": 8,
+"sha256_16": "20fc64d1b19d5fc2"
+},
+"layout_inline": {
+"w": 352,
+"h": 416,
+"d": 0,
+"strokes": 8,
+"sha256_16": "ad1fb1e1feeb084d"
+}
+},
+{
+"name": "tilde",
+"latex": "\\tilde{x}",
+"payload": "0a0678",
+"bytes": 3,
+"linear": "tilde(x)",
+"latex_canonical": "\\tilde{x}",
+"layout_display": {
+"w": 320,
+"h": 304,
+"d": 0,
+"strokes": 6,
+"sha256_16": "073215cc7395950d"
+},
+"layout_inline": {
+"w": 320,
+"h": 304,
+"d": 0,
+"strokes": 6,
+"sha256_16": "15826c345dbed041"
+}
+},
+{
+"name": "check",
+"latex": "\\check{x}",
+"payload": "0a0778",
+"bytes": 3,
+"linear": "check(x)",
+"latex_canonical": "\\check{x}",
+"layout_display": {
+"w": 320,
+"h": 304,
+"d": 0,
+"strokes": 5,
+"sha256_16": "148375efaf2e461b"
+},
+"layout_inline": {
+"w": 320,
+"h": 304,
+"d": 0,
+"strokes": 5,
+"sha256_16": "227c846994ccae6d"
+}
+},
+{
+"name": "acute",
+"latex": "\\acute{e}",
+"payload": "0a0865",
+"bytes": 3,
+"linear": "acute(e)",
+"latex_canonical": "\\acute{e}",
+"layout_display": {
+"w": 288,
+"h": 304,
+"d": 0,
+"strokes": 3,
+"sha256_16": "4246ecb025cf2d1f"
+},
+"layout_inline": {
+"w": 288,
+"h": 304,
+"d": 0,
+"strokes": 3,
+"sha256_16": "bff736d5ad232793"
+}
+},
+{
+"name": "grave",
+"latex": "\\grave{e}",
+"payload": "0a0965",
+"bytes": 3,
+"linear": "grave(e)",
+"latex_canonical": "\\grave{e}",
+"layout_display": {
+"w": 288,
+"h": 304,
+"d": 0,
+"strokes": 3,
+"sha256_16": "17d53a5b998b28a2"
+},
+"layout_inline": {
+"w": 288,
+"h": 304,
+"d": 0,
+"strokes": 3,
+"sha256_16": "6c7c53dd07b51706"
+}
+},
+{
+"name": "breve",
+"latex": "\\breve{x}",
+"payload": "0a0a78",
+"bytes": 3,
+"linear": "breve(x)",
+"latex_canonical": "\\breve{x}",
+"layout_display": {
+"w": 320,
+"h": 296,
+"d": 0,
+"strokes": 5,
+"sha256_16": "13c981cf0cc460e3"
+},
+"layout_inline": {
+"w": 320,
+"h": 296,
+"d": 0,
+"strokes": 5,
+"sha256_16": "a800afa8ff603263"
+}
+},
+{
+"name": "widehat",
+"latex": "\\widehat{xyz}",
+"payload": "0a0b1978797a",
+"bytes": 6,
+"linear": "widehat(xyz)",
+"latex_canonical": "\\widehat{xyz}",
+"layout_display": {
+"w": 976,
+"h": 418,
+"d": 112,
+"strokes": 14,
+"sha256_16": "3e00313d95b9ebda"
+},
+"layout_inline": {
+"w": 976,
+"h": 418,
+"d": 112,
+"strokes": 14,
+"sha256_16": "4e193d572e6130fc"
+}
+},
+{
+"name": "widetilde",
+"latex": "\\widetilde{xyz}",
+"payload": "0a0c1978797a",
+"bytes": 6,
+"linear": "widetilde(xyz)",
+"latex_canonical": "\\widetilde{xyz}",
+"layout_display": {
+"w": 976,
+"h": 304,
+"d": 112,
+"strokes": 15,
+"sha256_16": "a25464a06cebad23"
+},
+"layout_inline": {
+"w": 976,
+"h": 304,
+"d": 112,
+"strokes": 15,
+"sha256_16": "ced88013717cbf4b"
+}
+},
+{
+"name": "overline",
+"latex": "\\overline{AB}",
+"payload": "0a0d184142",
+"bytes": 5,
+"linear": "overline(AB)",
+"latex_canonical": "\\overline{AB}",
+"layout_display": {
+"w": 704,
+"h": 384,
+"d": 0,
+"strokes": 13,
+"sha256_16": "cdc57de9549fcbcf"
+},
+"layout_inline": {
+"w": 704,
+"h": 384,
+"d": 0,
+"strokes": 13,
+"sha256_16": "23082ecc4789dbb8"
+}
+},
+{
+"name": "underline",
+"latex": "\\underline{AB}",
+"payload": "0a0e184142",
+"bytes": 5,
+"linear": "underline(AB)",
+"latex_canonical": "\\underline{AB}",
+"layout_display": {
+"w": 704,
+"h": 336,
+"d": 16,
+"strokes": 13,
+"sha256_16": "06075f41e0382282"
+},
+"layout_inline": {
+"w": 704,
+"h": 336,
+"d": 16,
+"strokes": 13,
+"sha256_16": "db544d59587317ef"
+}
+},
+{
+"name": "overrightarrow",
+"latex": "\\overrightarrow{AB}",
+"payload": "0a0f184142",
+"bytes": 5,
+"linear": "overrightarrow(AB)",
+"latex_canonical": "\\overrightarrow{AB}",
+"layout_display": {
+"w": 704,
+"h": 424,
+"d": 0,
+"strokes": 14,
+"sha256_16": "bf00db08d8f40174"
+},
+"layout_inline": {
+"w": 704,
+"h": 424,
+"d": 0,
+"strokes": 14,
+"sha256_16": "aa1bdbc69e015625"
+}
+},
+{
+"name": "overbrace",
+"latex": "\\overbrace{a+b}",
+"payload": "0a1019612b62",
+"bytes": 6,
+"linear": "overbrace(a + b)",
+"latex_canonical": "\\overbrace{a+b}",
+"layout_display": {
+"w": 1216,
+"h": 448,
+"d": 0,
+"strokes": 12,
+"sha256_16": "f3aa62895a9a9a4f"
+},
+"layout_inline": {
+"w": 1216,
+"h": 448,
+"d": 0,
+"strokes": 12,
+"sha256_16": "e44ec147a818d918"
+}
+},
+{
+"name": "underbrace",
+"latex": "\\underbrace{a+b}",
+"payload": "0a1119612b62",
+"bytes": 6,
+"linear": "underbrace(a + b)",
+"latex_canonical": "\\underbrace{a+b}",
+"layout_display": {
+"w": 1216,
+"h": 336,
+"d": 112,
+"strokes": 12,
+"sha256_16": "25e3f35cd101582b"
+},
+"layout_inline": {
+"w": 1216,
+"h": 336,
+"d": 112,
+"strokes": 12,
+"sha256_16": "4bf42cf4096546a6"
+}
+},
+{
+"name": "delim_paren",
+"latex": "\\left(\\frac{a}{b}\\right)",
+"payload": "0b12026162",
+"bytes": 5,
+"linear": "(a/b)",
+"latex_canonical": "\\left( \\frac{a}{b} \\right)",
+"layout_display": {
+"w": 634,
+"h": 497,
+"d": 248,
+"strokes": 12,
+"sha256_16": "a056e55cd14319d8"
+},
+"layout_inline": {
+"w": 515,
+"h": 391,
+"d": 131,
+"strokes": 12,
+"sha256_16": "ffd486e9c407e7a9"
+}
+},
+{
+"name": "delim_bracket",
+"latex": "\\left[\\frac{a}{b}\\right]",
+"payload": "0b34026162",
+"bytes": 5,
+"linear": "[a/b]",
+"latex_canonical": "\\left[ \\frac{a}{b} \\right]",
+"layout_display": {
+"w": 576,
+"h": 497,
+"d": 248,
+"strokes": 12,
+"sha256_16": "a48c23ff59504f9b"
+},
+"layout_inline": {
+"w": 475,
+"h": 391,
+"d": 131,
+"strokes": 12,
+"sha256_16": "1122915d4fc582f3"
+}
+},
+{
+"name": "delim_brace",
+"latex": "\\left\\{\\frac{a}{b}\\right\\}",
+"payload": "0b56026162",
+"bytes": 5,
+"linear": "{a/b}",
+"latex_canonical": "\\left\\{ \\frac{a}{b} \\right\\}",
+"layout_display": {
+"w": 608,
+"h": 497,
+"d": 248,
+"strokes": 12,
+"sha256_16": "bd24989f8dee8c26"
+},
+"layout_inline": {
+"w": 507,
+"h": 391,
+"d": 131,
+"strokes": 12,
+"sha256_16": "e121859393bf4a70"
+}
+},
+{
+"name": "delim_abs",
+"latex": "\\left|\\frac{a}{b}\\right|",
+"payload": "0b77026162",
+"bytes": 5,
+"linear": "|a/b|",
+"latex_canonical": "\\left| \\frac{a}{b} \\right|",
+"layout_display": {
+"w": 544,
+"h": 497,
+"d": 248,
+"strokes": 12,
+"sha256_16": "420539f35fab1220"
+},
+"layout_inline": {
+"w": 443,
+"h": 391,
+"d": 131,
+"strokes": 12,
+"sha256_16": "4289674c62a4daf5"
+}
+},
+{
+"name": "delim_norm",
+"latex": "\\left\\|\\vec{v}\\right\\|",
+"payload": "0b880a0576",
+"bytes": 5,
+"linear": "‖vec(v)‖",
+"latex_canonical": "\\left\\| \\vec{v} \\right\\|",
+"layout_display": {
+"w": 592,
+"h": 320,
+"d": 32,
+"strokes": 8,
+"sha256_16": "b1d885fd904ab5ef"
+},
+"layout_inline": {
+"w": 592,
+"h": 320,
+"d": 32,
+"strokes": 8,
+"sha256_16": "31e08ec9f572f2ae"
+}
+},
+{
+"name": "delim_floor",
+"latex": "\\left\\lfloor\\frac{a}{b}\\right\\rfloor",
+"payload": "0b9a026162",
+"bytes": 5,
+"linear": "⌊a/b⌋",
+"latex_canonical": "\\left\\lfloor \\frac{a}{b} \\right\\rfloor",
+"layout_display": {
+"w": 576,
+"h": 497,
+"d": 248,
+"strokes": 12,
+"sha256_16": "bcffce3308caebfc"
+},
+"layout_inline": {
+"w": 475,
+"h": 391,
+"d": 131,
+"strokes": 12,
+"sha256_16": "e0f54f5b1d5163ad"
+}
+},
+{
+"name": "delim_ceil",
+"latex": "\\left\\lceil\\frac{a}{b}\\right\\rceil",
+"payload": "0bbc026162",
+"bytes": 5,
+"linear": "⌈a/b⌉",
+"latex_canonical": "\\left\\lceil \\frac{a}{b} \\right\\rceil",
+"layout_display": {
+"w": 576,
+"h": 497,
+"d": 248,
+"strokes": 12,
+"sha256_16": "13ae6c33a91f0a95"
+},
+"layout_inline": {
+"w": 475,
+"h": 391,
+"d": 131,
+"strokes": 12,
+"sha256_16": "d31493fd9e4438da"
+}
+},
+{
+"name": "delim_angle",
+"latex": "\\left\\langle\\psi\\right\\rangle",
+"payload": "0bde96",
+"bytes": 3,
+"linear": "⟨ψ⟩",
+"latex_canonical": "\\left\\langle \\psi  \\right\\rangle",
+"layout_display": {
+"w": 608,
+"h": 374,
+"d": 112,
+"strokes": 4,
+"sha256_16": "0b2c6117e51add98"
+},
+"layout_inline": {
+"w": 608,
+"h": 374,
+"d": 112,
+"strokes": 4,
+"sha256_16": "12b6ef803a91cac0"
+}
+},
+{
+"name": "delim_null",
+"latex": "\\left.\\frac{df}{dx}\\right|_{x=0}",
+"payload": "060b070218646618647819783d30",
+"bytes": 14,
+"linear": "df/dx|_(x = 0)",
+"latex_canonical": "\\left. \\frac{df}{dx} \\right|_{x=0}",
+"layout_display": {
+"w": 1555,
+"h": 648,
+"d": 342,
+"strokes": 28,
+"sha256_16": "21d310c042e9d97a"
+},
+"layout_inline": {
+"w": 1358,
+"h": 497,
+"d": 196,
+"strokes": 28,
+"sha256_16": "611730fde8278799"
+}
+},
+{
+"name": "delim_mixed",
+"latex": "\\left[a,b\\right)",
+"payload": "0b3219612c62",
+"bytes": 6,
+"linear": "[a, b)",
+"latex_canonical": "\\left[ a,b \\right)",
+"layout_display": {
+"w": 1054,
+"h": 336,
+"d": 32,
+"strokes": 12,
+"sha256_16": "0149fae6868194b7"
+},
+"layout_inline": {
+"w": 1054,
+"h": 336,
+"d": 32,
+"strokes": 12,
+"sha256_16": "41ce2bf5a23912f3"
+}
+},
+{
+"name": "matrix_plain",
+"latex": "\\begin{matrix}a&b\\\\c&d\\end{matrix}",
+"payload": "0c00020261626364",
+"bytes": 8,
+"linear": "[a, b; c, d]",
+"latex_canonical": "\\begin{matrix}a&b\\\\c&d\\end{matrix}",
+"layout_display": {
+"w": 832,
+"h": 616,
+"d": 328,
+"strokes": 16,
+"sha256_16": "cb8f91c77a433d98"
+},
+"layout_inline": {
+"w": 832,
+"h": 616,
+"d": 328,
+"strokes": 16,
+"sha256_16": "cb8f91c77a433d98"
+}
+},
+{
+"name": "matrix_p",
+"latex": "\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}",
+"payload": "0c01020261626364",
+"bytes": 8,
+"linear": "(a, b; c, d)",
+"latex_canonical": "\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}",
+"layout_display": {
+"w": 1112,
+"h": 616,
+"d": 328,
+"strokes": 18,
+"sha256_16": "bdbbdb2d25559dcc"
+},
+"layout_inline": {
+"w": 1112,
+"h": 616,
+"d": 328,
+"strokes": 18,
+"sha256_16": "c44e48e1c3acc0c3"
+}
+},
+{
+"name": "matrix_b",
+"latex": "\\begin{bmatrix}1&0\\\\0&1\\end{bmatrix}",
+"payload": "0c02020231303031",
+"bytes": 8,
+"linear": "[1, 0; 0, 1]",
+"latex_canonical": "\\begin{bmatrix}1&0\\\\0&1\\end{bmatrix}",
+"layout_display": {
+"w": 1008,
+"h": 616,
+"d": 328,
+"strokes": 14,
+"sha256_16": "e7906d4a29d8821f"
+},
+"layout_inline": {
+"w": 1008,
+"h": 616,
+"d": 328,
+"strokes": 14,
+"sha256_16": "14c94fa4c0308982"
+}
+},
+{
+"name": "matrix_B",
+"latex": "\\begin{Bmatrix}a&b\\\\c&d\\end{Bmatrix}",
+"payload": "0c03020261626364",
+"bytes": 8,
+"linear": "{a, b; c, d}",
+"latex_canonical": "\\begin{Bmatrix}a&b\\\\c&d\\end{Bmatrix}",
+"layout_display": {
+"w": 1072,
+"h": 616,
+"d": 328,
+"strokes": 18,
+"sha256_16": "80fc706537a02973"
+},
+"layout_inline": {
+"w": 1072,
+"h": 616,
+"d": 328,
+"strokes": 18,
+"sha256_16": "eb7c0872f78197af"
+}
+},
+{
+"name": "matrix_v",
+"latex": "\\begin{vmatrix}a&b\\\\c&d\\end{vmatrix}",
+"payload": "0c04020261626364",
+"bytes": 8,
+"linear": "det|a, b; c, d|",
+"latex_canonical": "\\begin{vmatrix}a&b\\\\c&d\\end{vmatrix}",
+"layout_display": {
+"w": 1008,
+"h": 616,
+"d": 328,
+"strokes": 18,
+"sha256_16": "cc317091cd37007b"
+},
+"layout_inline": {
+"w": 1008,
+"h": 616,
+"d": 328,
+"strokes": 18,
+"sha256_16": "cd494540f00cf784"
+}
+},
+{
+"name": "matrix_V",
+"latex": "\\begin{Vmatrix}a&b\\\\c&d\\end{Vmatrix}",
+"payload": "0c05020261626364",
+"bytes": 8,
+"linear": "‖a, b; c, d‖",
+"latex_canonical": "\\begin{Vmatrix}a&b\\\\c&d\\end{Vmatrix}",
+"layout_display": {
+"w": 1104,
+"h": 616,
+"d": 328,
+"strokes": 20,
+"sha256_16": "f5646fe34e45eaa0"
+},
+"layout_inline": {
+"w": 1104,
+"h": 616,
+"d": 328,
+"strokes": 20,
+"sha256_16": "b363f1054f3c70a3"
+}
+},
+{
+"name": "matrix_3x3",
+"latex": "\\begin{pmatrix}1&2&3\\\\4&5&6\\\\7&8&9\\end{pmatrix}",
+"payload": "0c010303313233343536373839",
+"bytes": 13,
+"linear": "(1, 2, 3; 4, 5, 6; 7, 8, 9)",
+"latex_canonical": "\\begin{pmatrix}1&2&3\\\\4&5&6\\\\7&8&9\\end{pmatrix}",
+"layout_display": {
+"w": 1600,
+"h": 864,
+"d": 576,
+"strokes": 39,
+"sha256_16": "264857df8ab20944"
+},
+"layout_inline": {
+"w": 1600,
+"h": 864,
+"d": 576,
+"strokes": 39,
+"sha256_16": "e9887f06bdebca68"
+}
+},
+{
+"name": "matrix_col",
+"latex": "\\begin{pmatrix}x\\\\y\\\\z\\end{pmatrix}",
+"payload": "0c01030178797a",
+"bytes": 7,
+"linear": "(x; y; z)",
+"latex_canonical": "\\begin{pmatrix}x\\\\y\\\\z\\end{pmatrix}",
+"layout_display": {
+"w": 640,
+"h": 768,
+"d": 480,
+"strokes": 15,
+"sha256_16": "cc0e5adad1bef77b"
+},
+"layout_inline": {
+"w": 640,
+"h": 768,
+"d": 480,
+"strokes": 15,
+"sha256_16": "1b580bf3433eaf68"
+}
+},
+{
+"name": "matrix_frac",
+"latex": "\\begin{pmatrix}\\frac{a}{b}&c\\\\d&e\\end{pmatrix}",
+"payload": "0c010202026162636465",
+"bytes": 10,
+"linear": "(a/b, c; d, e)",
+"latex_canonical": "\\begin{pmatrix}\\frac{a}{b}&c\\\\d&e\\end{pmatrix}",
+"layout_display": {
+"w": 1066,
+"h": 628,
+"d": 340,
+"strokes": 21,
+"sha256_16": "d315578f3fb22619"
+},
+"layout_inline": {
+"w": 1066,
+"h": 628,
+"d": 340,
+"strokes": 21,
+"sha256_16": "fed821c435e53471"
+}
+},
+{
+"name": "matrix_dots",
+"latex": "\\begin{pmatrix}a_{11}&\\cdots&a_{1n}\\\\\\vdots&\\ddots&\\vdots\\\\a_{m1}&\\cdots&a_{mn}\\end{pmatrix}",
+"payload": "0c0103030661183131dd066118316ededfde0661186d31dd0661186d6e",
+"bytes": 29,
+"linear": "(a_11, ⋯, a_1n; ⋮, ⋱, ⋮; a_m1, ⋯, a_mn)",
+"latex_canonical": "\\begin{pmatrix}a_{11}&\\cdots &a_{1n}\\\\\\vdots &\\ddots &\\vdots \\\\a_{m1}&\\cdots &a_{mn}\\end{pmatrix}",
+"layout_display": {
+"w": 2806,
+"h": 768,
+"d": 480,
+"strokes": 65,
+"sha256_16": "3d6b80081e019513"
+},
+"layout_inline": {
+"w": 2806,
+"h": 768,
+"d": 480,
+"strokes": 65,
+"sha256_16": "59fe97e347105c9a"
+}
+},
+{
+"name": "cases2",
+"latex": "f(x)=\\begin{cases}x&x\\geq 0\\\\-x&x<0\\end{cases}",
+"payload": "662878293d0d02781978b330182d7819783c30",
+"bytes": 19,
+"linear": "f(x) = { x if x ≥ 0; -x if x < 0",
+"latex_canonical": "f(x)=\\begin{cases}x&x\\geq 0\\\\-x&x<0\\end{cases}",
+"layout_display": {
+"w": 3888,
+"h": 616,
+"d": 328,
+"strokes": 41,
+"sha256_16": "a795e1987875e332"
+},
+"layout_inline": {
+"w": 3888,
+"h": 616,
+"d": 328,
+"strokes": 41,
+"sha256_16": "7ebc30c9bc802dd4"
+}
+},
+{
+"name": "cases3",
+"latex": "\\mathrm{sgn}(x)=\\begin{cases}1&x>0\\\\0&x=0\\\\-1&x<0\\end{cases}",
+"payload": "10021973676e2878293d0d033119783e303019783d30182d3119783c30",
+"bytes": 29,
+"linear": "sgn(x) = { 1 if x > 0; 0 if x = 0; -1 if x < 0",
+"latex_canonical": "\\mathrm{sgn}(x)=\\begin{cases}1&x>0\\\\0&x=0\\\\-1&x<0\\end{cases}",
+"layout_display": {
+"w": 4608,
+"h": 864,
+"d": 576,
+"strokes": 61,
+"sha256_16": "d7b5b120b471c847"
+},
+"layout_inline": {
+"w": 4608,
+"h": 864,
+"d": 576,
+"strokes": 61,
+"sha256_16": "e4f1fa5784220956"
+}
+},
+{
+"name": "align2",
+"latex": "\\begin{aligned}a&=b+c\\\\&=d\\end{aligned}",
+"payload": "0e020002611a3d622b63000200183d64",
+"bytes": 16,
+"linear": "a = b + c\n = d",
+"latex_canonical": "\\begin{aligned}a&=b+c\\\\&=d\\end{aligned}",
+"layout_display": {
+"w": 2144,
+"h": 336,
+"d": 544,
+"strokes": 22,
+"sha256_16": "fa17c3f377a021ba"
+},
+"layout_inline": {
+"w": 2144,
+"h": 336,
+"d": 544,
+"strokes": 22,
+"sha256_16": "071e730e34c79f3e"
+}
+},
+{
+"name": "align_num",
+"latex": "\\begin{align}a&=b\\\\c&=d\\end{align}",
+"payload": "0e02010261183d62010263183d64",
+"bytes": 14,
+"linear": "a = b\nc = d",
+"latex_canonical": "\\begin{align}a&=b\\\\c&=d\\end{align}",
+"layout_display": {
+"w": 2464,
+"h": 400,
+"d": 656,
+"strokes": 35,
+"sha256_16": "8a8389f96a61a79e"
+},
+"layout_inline": {
+"w": 2464,
+"h": 400,
+"d": 656,
+"strokes": 35,
+"sha256_16": "35b14377d099bc3b"
+}
+},
+{
+"name": "align_multi",
+"latex": "\\begin{align}x&=1&y&=2\\\\z&=3&w&=4\\end{align}",
+"payload": "0e02010478183d3179183d3201047a183d3377183d34",
+"bytes": 22,
+"linear": "x = 1 y = 2\nz = 3 w = 4",
+"latex_canonical": "\\begin{align}x&=1&y&=2\\\\z&=3&w&=4\\end{align}",
+"layout_display": {
+"w": 4240,
+"h": 400,
+"d": 656,
+"strokes": 55,
+"sha256_16": "a4ec7d9a4c2264a2"
+},
+"layout_inline": {
+"w": 4240,
+"h": 400,
+"d": 656,
+"strokes": 55,
+"sha256_16": "831c5dd85a43115d"
+}
+},
+{
+"name": "binom",
+"latex": "\\binom{n}{k}",
+"payload": "146e6b",
+"bytes": 3,
+"linear": "C(n, k)",
+"latex_canonical": "\\binom{n}{k}",
+"layout_display": {
+"w": 660,
+"h": 461,
+"d": 208,
+"strokes": 12,
+"sha256_16": "dc1f9257327bfe22"
+},
+"layout_inline": {
+"w": 534,
+"h": 370,
+"d": 107,
+"strokes": 12,
+"sha256_16": "e0567406e743eb41"
+}
+},
+{
+"name": "over",
+"latex": "\\overset{def}{=}",
+"payload": "12196465663d",
+"bytes": 6,
+"linear": "=^(def)",
+"latex_canonical": "\\overset{def}{=}",
+"layout_display": {
+"w": 605,
+"h": 537,
+"d": 0,
+"strokes": 12,
+"sha256_16": "262bb42bb64b6ad1"
+},
+"layout_inline": {
+"w": 605,
+"h": 537,
+"d": 0,
+"strokes": 12,
+"sha256_16": "e4281c083510d9eb"
+}
+},
+{
+"name": "under",
+"latex": "\\underset{x}{\\max}",
+"payload": "1378091200",
+"bytes": 5,
+"linear": "max_(x)",
+"latex_canonical": "\\underset{x}{\\max }",
+"layout_display": {
+"w": 1168,
+"h": 224,
+"d": 189,
+"strokes": 25,
+"sha256_16": "452c2b4f37345e94"
+},
+"layout_inline": {
+"w": 1168,
+"h": 224,
+"d": 189,
+"strokes": 25,
+"sha256_16": "7bb856e32a661586"
+}
+},
+{
+"name": "bold",
+"latex": "\\mathbf{F}=m\\mathbf{a}",
+"payload": "1001463d6d100161",
+"bytes": 8,
+"linear": "F = m a",
+"latex_canonical": "\\mathbf{F}=m\\mathbf{a}",
+"layout_display": {
+"w": 1808,
+"h": 336,
+"d": 0,
+"strokes": 36,
+"sha256_16": "94e08290f34aaec3"
+},
+"layout_inline": {
+"w": 1808,
+"h": 336,
+"d": 0,
+"strokes": 36,
+"sha256_16": "aff82722049fd114"
+}
+},
+{
+"name": "rm",
+"latex": "\\mathrm{d}x",
+"payload": "10026478",
+"bytes": 4,
+"linear": "d x",
+"latex_canonical": "\\mathrm{d}x",
+"layout_display": {
+"w": 656,
+"h": 336,
+"d": 0,
+"strokes": 10,
+"sha256_16": "5b14cc44c4cdc89d"
+},
+"layout_inline": {
+"w": 656,
+"h": 336,
+"d": 0,
+"strokes": 10,
+"sha256_16": "c755fd1f72846795"
+}
+},
+{
+"name": "cal",
+"latex": "\\mathcal{L}\\{f\\}",
+"payload": "10034c7b667d",
+"bytes": 6,
+"linear": "L{f}",
+"latex_canonical": "\\mathcal{L}\\{f\\}",
+"layout_display": {
+"w": 992,
+"h": 400,
+"d": 112,
+"strokes": 10,
+"sha256_16": "72303a018396a8f0"
+},
+"layout_inline": {
+"w": 992,
+"h": 400,
+"d": 112,
+"strokes": 10,
+"sha256_16": "c2133274aeb0d9d5"
+}
+},
+{
+"name": "frak",
+"latex": "\\mathfrak{g}",
+"payload": "100467",
+"bytes": 3,
+"linear": "g",
+"latex_canonical": "\\mathfrak{g}",
+"layout_display": {
+"w": 288,
+"h": 224,
+"d": 112,
+"strokes": 8,
+"sha256_16": "e9cc6e9b1798b7ff"
+},
+"layout_inline": {
+"w": 288,
+"h": 224,
+"d": 112,
+"strokes": 8,
+"sha256_16": "6277ba37a703c610"
+}
+},
+{
+"name": "bb",
+"latex": "\\mathbb{R}^n",
+"payload": "051005526e",
+"bytes": 5,
+"linear": "R^n",
+"latex_canonical": "\\mathbb{R}^n",
+"layout_display": {
+"w": 626,
+"h": 336,
+"d": 0,
+"strokes": 18,
+"sha256_16": "b6ae42e5a8df8e68"
+},
+"layout_inline": {
+"w": 626,
+"h": 336,
+"d": 0,
+"strokes": 18,
+"sha256_16": "9543421b68146290"
+}
+},
+{
+"name": "text",
+"latex": "x\\text{ if }y>0",
+"payload": "780f0420696620793e30",
+"bytes": 10,
+"linear": "x if y > 0",
+"latex_canonical": "x\\text{ if }y>0",
+"layout_display": {
+"w": 2096,
+"h": 336,
+"d": 112,
+"strokes": 21,
+"sha256_16": "610934bdc6b0d9c9"
+},
+"layout_inline": {
+"w": 2096,
+"h": 336,
+"d": 112,
+"strokes": 21,
+"sha256_16": "865e3e556f03fe77"
+}
+},
+{
+"name": "space_thin",
+"latex": "a\\,b",
+"payload": "61110062",
+"bytes": 4,
+"linear": "a b",
+"latex_canonical": "a\\,b",
+"layout_display": {
+"w": 704,
+"h": 336,
+"d": 0,
+"strokes": 9,
+"sha256_16": "c015764c1710124e"
+},
+"layout_inline": {
+"w": 704,
+"h": 336,
+"d": 0,
+"strokes": 9,
+"sha256_16": "a91eb9f323e50e0c"
+}
+},
+{
+"name": "space_med",
+"latex": "a\\:b",
+"payload": "61110162",
+"bytes": 4,
+"linear": "a b",
+"latex_canonical": "a\\:b",
+"layout_display": {
+"w": 720,
+"h": 336,
+"d": 0,
+"strokes": 9,
+"sha256_16": "ff142aeddd1596c7"
+},
+"layout_inline": {
+"w": 720,
+"h": 336,
+"d": 0,
+"strokes": 9,
+"sha256_16": "9650e66a323c8d9a"
+}
+},
+{
+"name": "space_thick",
+"latex": "a\\;b",
+"payload": "61110262",
+"bytes": 4,
+"linear": "a b",
+"latex_canonical": "a\\;b",
+"layout_display": {
+"w": 752,
+"h": 336,
+"d": 0,
+"strokes": 9,
+"sha256_16": "0cea29377f450084"
+},
+"layout_inline": {
+"w": 752,
+"h": 336,
+"d": 0,
+"strokes": 9,
+"sha256_16": "c059a4f5cdaabab3"
+}
+},
+{
+"name": "space_quad",
+"latex": "a\\quad b",
+"payload": "61110362",
+"bytes": 4,
+"linear": "a b",
+"latex_canonical": "a\\quad b",
+"layout_display": {
+"w": 1024,
+"h": 336,
+"d": 0,
+"strokes": 9,
+"sha256_16": "4473bc63fb78c001"
+},
+"layout_inline": {
+"w": 1024,
+"h": 336,
+"d": 0,
+"strokes": 9,
+"sha256_16": "6b4753b173ffcd90"
+}
+},
+{
+"name": "space_neg",
+"latex": "a\\!b",
+"payload": "61110562",
+"bytes": 4,
+"linear": "a b",
+"latex_canonical": "a\\!b",
+"layout_display": {
+"w": 640,
+"h": 336,
+"d": 0,
+"strokes": 9,
+"sha256_16": "207930e2507886ab"
+},
+"layout_inline": {
+"w": 640,
+"h": 336,
+"d": 0,
+"strokes": 9,
+"sha256_16": "9bc575b599125ab0"
+}
+},
+{
+"name": "spacing_ops",
+"latex": "a+b-c\\pm d",
+"payload": "612b622d63a464",
+"bytes": 7,
+"linear": "a + b - c ± d",
+"latex_canonical": "a+b-c\\pm d",
+"layout_display": {
+"w": 2960,
+"h": 336,
+"d": 0,
+"strokes": 22,
+"sha256_16": "07796d49c819d2e0"
+},
+"layout_inline": {
+"w": 2960,
+"h": 336,
+"d": 0,
+"strokes": 22,
+"sha256_16": "dc954898c0ae4a6d"
+}
+},
+{
+"name": "spacing_rel",
+"latex": "a=b\\leq c\\approx d",
+"payload": "613d62b263b564",
+"bytes": 7,
+"linear": "a = b ≤ c ≈ d",
+"latex_canonical": "a=b\\leq c\\approx d",
+"layout_display": {
+"w": 3120,
+"h": 336,
+"d": 0,
+"strokes": 23,
+"sha256_16": "52814fd4ec36c675"
+},
+"layout_inline": {
+"w": 3120,
+"h": 336,
+"d": 0,
+"strokes": 23,
+"sha256_16": "c2e1bfd9b81e2156"
+}
+},
+{
+"name": "spacing_unary",
+"latex": "-a+(-b)",
+"payload": "2d612b282d6229",
+"bytes": 7,
+"linear": "-a + ( - b)",
+"latex_canonical": "-a+(-b)",
+"layout_display": {
+"w": 2496,
+"h": 400,
+"d": 112,
+"strokes": 17,
+"sha256_16": "cad13223922efa7a"
+},
+"layout_inline": {
+"w": 2496,
+"h": 400,
+"d": 112,
+"strokes": 17,
+"sha256_16": "1a703648e6e03c81"
+}
+},
+{
+"name": "spacing_punct",
+"latex": "f(x,y;z)",
+"payload": "6628782c793b7a29",
+"bytes": 8,
+"linear": "f(x, y; z)",
+"latex_canonical": "f(x,y;z)",
+"layout_display": {
+"w": 2048,
+"h": 400,
+"d": 112,
+"strokes": 23,
+"sha256_16": "213cd248fdd02699"
+},
+"layout_inline": {
+"w": 2048,
+"h": 400,
+"d": 112,
+"strokes": 23,
+"sha256_16": "633c4fc05324a89e"
+}
+},
+{
+"name": "spacing_op_ord",
+"latex": "\\sin x\\cos y",
+"payload": "0900007809010079",
+"bytes": 8,
+"linear": "sin x cos y",
+"latex_canonical": "\\sin x\\cos y",
+"layout_display": {
+"w": 2544,
+"h": 336,
+"d": 112,
+"strokes": 29,
+"sha256_16": "4c764f9d62d71fd5"
+},
+"layout_inline": {
+"w": 2544,
+"h": 336,
+"d": 112,
+"strokes": 29,
+"sha256_16": "b0223f0528637044"
+}
+},
+{
+"name": "spacing_inner",
+"latex": "2\\left(a\\right)3",
+"payload": "320b126133",
+"bytes": 5,
+"linear": "2(a)3",
+"latex_canonical": "2\\left( a \\right)3",
+"layout_display": {
+"w": 1340,
+"h": 336,
+"d": 32,
+"strokes": 14,
+"sha256_16": "ea2068fd7a477589"
+},
+"layout_inline": {
+"w": 1340,
+"h": 336,
+"d": 32,
+"strokes": 14,
+"sha256_16": "611fdb44af80768e"
+}
+},
+{
+"name": "digits",
+"latex": "0123456789",
+"payload": "30313233343536373839",
+"bytes": 10,
+"linear": "0123456789",
+"latex_canonical": "0123456789",
+"layout_display": {
+"w": 3200,
+"h": 336,
+"d": 0,
+"strokes": 40,
+"sha256_16": "4e7f1894530db31f"
+},
+"layout_inline": {
+"w": 3200,
+"h": 336,
+"d": 0,
+"strokes": 40,
+"sha256_16": "5ff4c909cc67b852"
+}
+},
+{
+"name": "decimal",
+"latex": "3.14159",
+"payload": "332e3134313539",
+"bytes": 7,
+"linear": "3.14159",
+"latex_canonical": "3.14159",
+"layout_display": {
+"w": 2048,
+"h": 336,
+"d": 0,
+"strokes": 23,
+"sha256_16": "aa4f142d40dbf349"
+},
+"layout_inline": {
+"w": 2048,
+"h": 336,
+"d": 0,
+"strokes": 23,
+"sha256_16": "d59797dfa21ec4e6"
+}
+},
+{
+"name": "greek_mix",
+"latex": "\\alpha\\beta\\gamma\\Delta\\Omega",
+"payload": "8081829aa3",
+"bytes": 5,
+"linear": "αβγΔΩ",
+"latex_canonical": "\\alpha \\beta \\gamma \\Delta \\Omega ",
+"layout_display": {
+"w": 1552,
+"h": 336,
+"d": 112,
+"strokes": 11,
+"sha256_16": "70d03d8bb91aa29d"
+},
+"layout_inline": {
+"w": 1552,
+"h": 336,
+"d": 112,
+"strokes": 11,
+"sha256_16": "fc2a3e3c40f0a068"
+}
+},
+{
+"name": "displaystyle",
+"latex": "\\displaystyle\\frac{a}{b}+\\scriptstyle\\frac{a}{b}",
+"payload": "1008190261622b100a026162",
+"bytes": 12,
+"linear": "a/b + a/b",
+"latex_canonical": "\\displaystyle \\frac{a}{b}+\\scriptstyle \\frac{a}{b}",
+"layout_display": {
+"w": 1144,
+"h": 424,
+"d": 248,
+"strokes": 22,
+"sha256_16": "8641ecff00e216da"
+},
+"layout_inline": {
+"w": 1144,
+"h": 424,
+"d": 248,
+"strokes": 22,
+"sha256_16": "8641ecff00e216da"
+}
+},
+{
+"name": "dip_468",
+"latex": "L=\\frac{468}{f}",
+"payload": "4c3d021934363866",
+"bytes": 8,
+"linear": "L = 468/f",
+"latex_canonical": "L=\\frac{468}{f}",
+"layout_display": {
+"w": 1952,
+"h": 536,
+"d": 360,
+"strokes": 23,
+"sha256_16": "088fc52befac0d7a"
+},
+"layout_inline": {
+"w": 1664,
+"h": 419,
+"d": 209,
+"strokes": 23,
+"sha256_16": "20c2e7f7205159c9"
+}
+},
+{
+"name": "friis_db",
+"latex": "P_r=P_t+G_t+G_r-L_{fs}",
+"payload": "0650723d0650742b0647742b0647722d064c186673",
+"bytes": 21,
+"linear": "P_r = P_t + G_t + G_r - L_fs",
+"latex_canonical": "P_r=P_t+G_t+G_r-L_{fs}",
+"layout_display": {
+"w": 5260,
+"h": 336,
+"d": 134,
+"strokes": 46,
+"sha256_16": "6d09d48177870c20"
+},
+"layout_inline": {
+"w": 5260,
+"h": 336,
+"d": 134,
+"strokes": 46,
+"sha256_16": "d5573f08592570cc"
+}
+},
+{
+"name": "smith",
+"latex": "\\Gamma=\\frac{Z_L-Z_0}{Z_L+Z_0}",
+"payload": "993d0219065a4c2d065a3019065a4c2b065a30",
+"bytes": 19,
+"linear": "Γ = (Z_L - Z_0)/(Z_L + Z_0)",
+"latex_canonical": "\\Gamma =\\frac{Z_L-Z_0}{Z_L+Z_0}",
+"layout_display": {
+"w": 2704,
+"h": 592,
+"d": 304,
+"strokes": 38,
+"sha256_16": "ddb6add2aab2b102"
+},
+"layout_inline": {
+"w": 2079,
+"h": 467,
+"d": 179,
+"strokes": 38,
+"sha256_16": "63f16b4557b76bee"
+}
+},
+{
+"name": "qty_km",
+"latex": "\\qty{12.4}{km}",
+"payload": "15f8010118",
+"bytes": 5,
+"linear": "12.4 km",
+"latex_canonical": "\\qty{12.4}{km}",
+"layout_display": {
+"w": 2080,
+"h": 336,
+"d": 0,
+"strokes": 31,
+"sha256_16": "61f950701598764d"
+},
+"layout_inline": {
+"w": 2080,
+"h": 336,
+"d": 0,
+"strokes": 31,
+"sha256_16": "f331edb8afc8bc04"
+}
+},
+{
+"name": "qty_hz",
+"latex": "\\qty{14.074}{MHz}",
+"payload": "15f4db01052e",
+"bytes": 6,
+"linear": "14.074 MHz",
+"latex_canonical": "\\qty{14.074}{MHz}",
+"layout_display": {
+"w": 2928,
+"h": 336,
+"d": 0,
+"strokes": 43,
+"sha256_16": "8bc5daf14a0ea357"
+},
+"layout_inline": {
+"w": 2928,
+"h": 336,
+"d": 0,
+"strokes": 43,
+"sha256_16": "b048e1781a8a39bd"
+}
+},
+{
+"name": "unit_only",
+"latex": "\\unit{kHz}",
+"payload": "1616",
+"bytes": 2,
+"linear": "kHz",
+"latex_canonical": "\\unit{kHz}",
+"layout_display": {
+"w": 1008,
+"h": 336,
+"d": 0,
+"strokes": 22,
+"sha256_16": "7fbbbd7b40cf81c2"
+},
+"layout_inline": {
+"w": 1008,
+"h": 336,
+"d": 0,
+"strokes": 22,
+"sha256_16": "56a7d8aa151a28c2"
+}
+},
+{
+"name": "sym_alpha",
+"latex": "\\alpha",
+"payload": "80",
+"bytes": 1,
+"linear": "α",
+"latex_canonical": "\\alpha ",
+"layout_display": {
+"w": 336,
+"h": 224,
+"d": 0,
+"strokes": 2,
+"sha256_16": "78e7f231006943d3"
+},
+"layout_inline": {
+"w": 336,
+"h": 224,
+"d": 0,
+"strokes": 2,
+"sha256_16": "da24519d9bfe78ba"
+}
+},
+{
+"name": "sym_beta",
+"latex": "\\beta",
+"payload": "81",
+"bytes": 1,
+"linear": "β",
+"latex_canonical": "\\beta ",
+"layout_display": {
+"w": 304,
+"h": 336,
+"d": 112,
+"strokes": 3,
+"sha256_16": "8ea73b5108b03c02"
+},
+"layout_inline": {
+"w": 304,
+"h": 336,
+"d": 112,
+"strokes": 3,
+"sha256_16": "011abf9c60d2f1b4"
+}
+},
+{
+"name": "sym_gamma",
+"latex": "\\gamma",
+"payload": "82",
+"bytes": 1,
+"linear": "γ",
+"latex_canonical": "\\gamma ",
+"layout_display": {
+"w": 304,
+"h": 224,
+"d": 112,
+"strokes": 2,
+"sha256_16": "476d427c186d654c"
+},
+"layout_inline": {
+"w": 304,
+"h": 224,
+"d": 112,
+"strokes": 2,
+"sha256_16": "5ff6a3dd8aac40a9"
+}
+},
+{
+"name": "sym_delta",
+"latex": "\\delta",
+"payload": "83",
+"bytes": 1,
+"linear": "δ",
+"latex_canonical": "\\delta ",
+"layout_display": {
+"w": 288,
+"h": 336,
+"d": 0,
+"strokes": 1,
+"sha256_16": "ceec82adfc264a63"
+},
+"layout_inline": {
+"w": 288,
+"h": 336,
+"d": 0,
+"strokes": 1,
+"sha256_16": "6daac96bcb987fa5"
+}
+},
+{
+"name": "sym_epsilon",
+"latex": "\\epsilon",
+"payload": "84",
+"bytes": 1,
+"linear": "ε",
+"latex_canonical": "\\epsilon ",
+"layout_display": {
+"w": 256,
+"h": 224,
+"d": 0,
+"strokes": 2,
+"sha256_16": "e78334434a2bb8d0"
+},
+"layout_inline": {
+"w": 256,
+"h": 224,
+"d": 0,
+"strokes": 2,
+"sha256_16": "d4331f8cceeae2c1"
+}
+},
+{
+"name": "sym_zeta",
+"latex": "\\zeta",
+"payload": "85",
+"bytes": 1,
+"linear": "ζ",
+"latex_canonical": "\\zeta ",
+"layout_display": {
+"w": 240,
+"h": 336,
+"d": 112,
+"strokes": 2,
+"sha256_16": "dd80a63f4575b33b"
+},
+"layout_inline": {
+"w": 240,
+"h": 336,
+"d": 112,
+"strokes": 2,
+"sha256_16": "3ad63b7fc59ed13c"
+}
+},
+{
+"name": "sym_eta",
+"latex": "\\eta",
+"payload": "86",
+"bytes": 1,
+"linear": "η",
+"latex_canonical": "\\eta ",
+"layout_display": {
+"w": 320,
+"h": 224,
+"d": 112,
+"strokes": 2,
+"sha256_16": "e6d4d6e32ce3e4ee"
+},
+"layout_inline": {
+"w": 320,
+"h": 224,
+"d": 112,
+"strokes": 2,
+"sha256_16": "3a7c95f4300dc055"
+}
+},
+{
+"name": "sym_theta",
+"latex": "\\theta",
+"payload": "87",
+"bytes": 1,
+"linear": "θ",
+"latex_canonical": "\\theta ",
+"layout_display": {
+"w": 224,
+"h": 288,
+"d": 0,
+"strokes": 2,
+"sha256_16": "640e44b8f6ec7f8f"
+},
+"layout_inline": {
+"w": 224,
+"h": 288,
+"d": 0,
+"strokes": 2,
+"sha256_16": "157b327a0d383455"
+}
+},
+{
+"name": "sym_iota",
+"latex": "\\iota",
+"payload": "88",
+"bytes": 1,
+"linear": "ι",
+"latex_canonical": "\\iota ",
+"layout_display": {
+"w": 176,
+"h": 224,
+"d": 0,
+"strokes": 1,
+"sha256_16": "b97dc16e1b28fab2"
+},
+"layout_inline": {
+"w": 176,
+"h": 224,
+"d": 0,
+"strokes": 1,
+"sha256_16": "2192a8f7f0b23183"
+}
+},
+{
+"name": "sym_kappa",
+"latex": "\\kappa",
+"payload": "89",
+"bytes": 1,
+"linear": "κ",
+"latex_canonical": "\\kappa ",
+"layout_display": {
+"w": 288,
+"h": 224,
+"d": 0,
+"strokes": 3,
+"sha256_16": "1173c1509838825b"
+},
+"layout_inline": {
+"w": 288,
+"h": 224,
+"d": 0,
+"strokes": 3,
+"sha256_16": "ec645f0f74932627"
+}
+},
+{
+"name": "sym_lambda",
+"latex": "\\lambda",
+"payload": "8a",
+"bytes": 1,
+"linear": "λ",
+"latex_canonical": "\\lambda ",
+"layout_display": {
+"w": 256,
+"h": 336,
+"d": 0,
+"strokes": 2,
+"sha256_16": "ffef92a9c2734c33"
+},
+"layout_inline": {
+"w": 256,
+"h": 336,
+"d": 0,
+"strokes": 2,
+"sha256_16": "285826ad3d84933c"
+}
+},
+{
+"name": "sym_mu",
+"latex": "\\mu",
+"payload": "8b",
+"bytes": 1,
+"linear": "μ",
+"latex_canonical": "\\mu ",
+"layout_display": {
+"w": 336,
+"h": 224,
+"d": 112,
+"strokes": 3,
+"sha256_16": "e6bea43f050354e8"
+},
+"layout_inline": {
+"w": 336,
+"h": 224,
+"d": 112,
+"strokes": 3,
+"sha256_16": "8126b00f8cdc94b4"
+}
+},
+{
+"name": "sym_nu",
+"latex": "\\nu",
+"payload": "8c",
+"bytes": 1,
+"linear": "ν",
+"latex_canonical": "\\nu ",
+"layout_display": {
+"w": 288,
+"h": 224,
+"d": 0,
+"strokes": 2,
+"sha256_16": "49b8182093fa5c3f"
+},
+"layout_inline": {
+"w": 288,
+"h": 224,
+"d": 0,
+"strokes": 2,
+"sha256_16": "7322812fad0566f0"
+}
+},
+{
+"name": "sym_xi",
+"latex": "\\xi",
+"payload": "8d",
+"bytes": 1,
+"linear": "ξ",
+"latex_canonical": "\\xi ",
+"layout_display": {
+"w": 256,
+"h": 336,
+"d": 112,
+"strokes": 3,
+"sha256_16": "e9de15ccbc9dbe6a"
+},
+"layout_inline": {
+"w": 256,
+"h": 336,
+"d": 112,
+"strokes": 3,
+"sha256_16": "3877fb81a8276622"
+}
+},
+{
+"name": "sym_omicron",
+"latex": "\\omicron",
+"payload": "8e",
+"bytes": 1,
+"linear": "ο",
+"latex_canonical": "\\omicron ",
+"layout_display": {
+"w": 272,
+"h": 224,
+"d": 0,
+"strokes": 1,
+"sha256_16": "d0f0edb3b1e8a23b"
+},
+"layout_inline": {
+"w": 272,
+"h": 224,
+"d": 0,
+"strokes": 1,
+"sha256_16": "aeb98d45ef53e539"
+}
+},
+{
+"name": "sym_pi",
+"latex": "\\pi",
+"payload": "8f",
+"bytes": 1,
+"linear": "π",
+"latex_canonical": "\\pi ",
+"layout_display": {
+"w": 352,
+"h": 224,
+"d": 0,
+"strokes": 3,
+"sha256_16": "2177b0cbdb84ba2b"
+},
+"layout_inline": {
+"w": 352,
+"h": 224,
+"d": 0,
+"strokes": 3,
+"sha256_16": "23a24b5cb59d2d00"
+}
+},
+{
+"name": "sym_rho",
+"latex": "\\rho",
+"payload": "90",
+"bytes": 1,
+"linear": "ρ",
+"latex_canonical": "\\rho ",
+"layout_display": {
+"w": 288,
+"h": 224,
+"d": 112,
+"strokes": 1,
+"sha256_16": "1805994ea12e7f84"
+},
+"layout_inline": {
+"w": 288,
+"h": 224,
+"d": 112,
+"strokes": 1,
+"sha256_16": "853b15b0bf6298de"
+}
+},
+{
+"name": "sym_sigma",
+"latex": "\\sigma",
+"payload": "91",
+"bytes": 1,
+"linear": "σ",
+"latex_canonical": "\\sigma ",
+"layout_display": {
+"w": 320,
+"h": 224,
+"d": 0,
+"strokes": 1,
+"sha256_16": "f56100a0c392eb66"
+},
+"layout_inline": {
+"w": 320,
+"h": 224,
+"d": 0,
+"strokes": 1,
+"sha256_16": "aaec0d5a4e695377"
+}
+},
+{
+"name": "sym_tau",
+"latex": "\\tau",
+"payload": "92",
+"bytes": 1,
+"linear": "τ",
+"latex_canonical": "\\tau ",
+"layout_display": {
+"w": 320,
+"h": 224,
+"d": 0,
+"strokes": 2,
+"sha256_16": "642011238f091b12"
+},
+"layout_inline": {
+"w": 320,
+"h": 224,
+"d": 0,
+"strokes": 2,
+"sha256_16": "ed2aa40635b9bfde"
+}
+},
+{
+"name": "sym_upsilon",
+"latex": "\\upsilon",
+"payload": "93",
+"bytes": 1,
+"linear": "υ",
+"latex_canonical": "\\upsilon ",
+"layout_display": {
+"w": 320,
+"h": 224,
+"d": 0,
+"strokes": 1,
+"sha256_16": "266aede7db2658d4"
+},
+"layout_inline": {
+"w": 320,
+"h": 224,
+"d": 0,
+"strokes": 1,
+"sha256_16": "34f943c0ee6ca9f6"
+}
+},
+{
+"name": "sym_phi",
+"latex": "\\phi",
+"payload": "94",
+"bytes": 1,
+"linear": "φ",
+"latex_canonical": "\\phi ",
+"layout_display": {
+"w": 352,
+"h": 224,
+"d": 112,
+"strokes": 1,
+"sha256_16": "df7fd8eb986bc95c"
+},
+"layout_inline": {
+"w": 352,
+"h": 224,
+"d": 112,
+"strokes": 1,
+"sha256_16": "c35294356d9c9267"
+}
+},
+{
+"name": "sym_chi",
+"latex": "\\chi",
+"payload": "95",
+"bytes": 1,
+"linear": "χ",
+"latex_canonical": "\\chi ",
+"layout_display": {
+"w": 288,
+"h": 224,
+"d": 112,
+"strokes": 2,
+"sha256_16": "1580cc419619a9f0"
+},
+"layout_inline": {
+"w": 288,
+"h": 224,
+"d": 112,
+"strokes": 2,
+"sha256_16": "3ea439278e7e783a"
+}
+},
+{
+"name": "sym_psi",
+"latex": "\\psi",
+"payload": "96",
+"bytes": 1,
+"linear": "ψ",
+"latex_canonical": "\\psi ",
+"layout_display": {
+"w": 368,
+"h": 336,
+"d": 112,
+"strokes": 2,
+"sha256_16": "9d5fd2a673c2aa93"
+},
+"layout_inline": {
+"w": 368,
+"h": 336,
+"d": 112,
+"strokes": 2,
+"sha256_16": "9162db7f29471490"
+}
+},
+{
+"name": "sym_omega",
+"latex": "\\omega",
+"payload": "97",
+"bytes": 1,
+"linear": "ω",
+"latex_canonical": "\\omega ",
+"layout_display": {
+"w": 368,
+"h": 224,
+"d": 0,
+"strokes": 2,
+"sha256_16": "e4ec9f2749836331"
+},
+"layout_inline": {
+"w": 368,
+"h": 224,
+"d": 0,
+"strokes": 2,
+"sha256_16": "63ce00984072dca2"
+}
+},
+{
+"name": "sym_vartheta",
+"latex": "\\vartheta",
+"payload": "98",
+"bytes": 1,
+"linear": "ϑ",
+"latex_canonical": "\\vartheta ",
+"layout_display": {
+"w": 336,
+"h": 336,
+"d": 0,
+"strokes": 1,
+"sha256_16": "41373a9583eda5de"
+},
+"layout_inline": {
+"w": 336,
+"h": 336,
+"d": 0,
+"strokes": 1,
+"sha256_16": "a44d4de0afe589d6"
+}
+},
+{
+"name": "sym_Gamma",
+"latex": "\\Gamma",
+"payload": "99",
+"bytes": 1,
+"linear": "Γ",
+"latex_canonical": "\\Gamma ",
+"layout_display": {
+"w": 272,
+"h": 336,
+"d": 0,
+"strokes": 2,
+"sha256_16": "5491e7dfcbbe6d35"
+},
+"layout_inline": {
+"w": 272,
+"h": 336,
+"d": 0,
+"strokes": 2,
+"sha256_16": "12a2fd40d5027748"
+}
+},
+{
+"name": "sym_Delta",
+"latex": "\\Delta",
+"payload": "9a",
+"bytes": 1,
+"linear": "Δ",
+"latex_canonical": "\\Delta ",
+"layout_display": {
+"w": 288,
+"h": 336,
+"d": 0,
+"strokes": 3,
+"sha256_16": "75699cc90a9f2eec"
+},
+"layout_inline": {
+"w": 288,
+"h": 336,
+"d": 0,
+"strokes": 3,
+"sha256_16": "e00ce71e74a3ca2f"
+}
+},
+{
+"name": "sym_Theta",
+"latex": "\\Theta",
+"payload": "9b",
+"bytes": 1,
+"linear": "Θ",
+"latex_canonical": "\\Theta ",
+"layout_display": {
+"w": 352,
+"h": 336,
+"d": 0,
+"strokes": 2,
+"sha256_16": "312f62d8c23d9a96"
+},
+"layout_inline": {
+"w": 352,
+"h": 336,
+"d": 0,
+"strokes": 2,
+"sha256_16": "bbf734dfe178fea8"
+}
+},
+{
+"name": "sym_Lambda",
+"latex": "\\Lambda",
+"payload": "9c",
+"bytes": 1,
+"linear": "Λ",
+"latex_canonical": "\\Lambda ",
+"layout_display": {
+"w": 288,
+"h": 336,
+"d": 0,
+"strokes": 2,
+"sha256_16": "e1e696ab92c69647"
+},
+"layout_inline": {
+"w": 288,
+"h": 336,
+"d": 0,
+"strokes": 2,
+"sha256_16": "d8c91f150bcc0031"
+}
+},
+{
+"name": "sym_Xi",
+"latex": "\\Xi",
+"payload": "9d",
+"bytes": 1,
+"linear": "Ξ",
+"latex_canonical": "\\Xi ",
+"layout_display": {
+"w": 288,
+"h": 336,
+"d": 0,
+"strokes": 3,
+"sha256_16": "90ae48e3dfde22ae"
+},
+"layout_inline": {
+"w": 288,
+"h": 336,
+"d": 0,
+"strokes": 3,
+"sha256_16": "5e58d6ed8b29f359"
+}
+},
+{
+"name": "sym_Pi",
+"latex": "\\Pi",
+"payload": "9e",
+"bytes": 1,
+"linear": "Π",
+"latex_canonical": "\\Pi ",
+"layout_display": {
+"w": 352,
+"h": 336,
+"d": 0,
+"strokes": 3,
+"sha256_16": "48d17bc1d86c970c"
+},
+"layout_inline": {
+"w": 352,
+"h": 336,
+"d": 0,
+"strokes": 3,
+"sha256_16": "acb804e1e9ee038b"
+}
+},
+{
+"name": "sym_Sigma",
+"latex": "\\Sigma",
+"payload": "9f",
+"bytes": 1,
+"linear": "Σ",
+"latex_canonical": "\\Sigma ",
+"layout_display": {
+"w": 288,
+"h": 336,
+"d": 0,
+"strokes": 3,
+"sha256_16": "a9704bb6d8d3176e"
+},
+"layout_inline": {
+"w": 288,
+"h": 336,
+"d": 0,
+"strokes": 3,
+"sha256_16": "9dcaf28c1bb16290"
+}
+},
+{
+"name": "sym_Upsilon",
+"latex": "\\Upsilon",
+"payload": "a0",
+"bytes": 1,
+"linear": "Υ",
+"latex_canonical": "\\Upsilon ",
+"layout_display": {
+"w": 288,
+"h": 336,
+"d": 0,
+"strokes": 2,
+"sha256_16": "195d52e09c425684"
+},
+"layout_inline": {
+"w": 288,
+"h": 336,
+"d": 0,
+"strokes": 2,
+"sha256_16": "20861ab2cf9fa481"
+}
+},
+{
+"name": "sym_Phi",
+"latex": "\\Phi",
+"payload": "a1",
+"bytes": 1,
+"linear": "Φ",
+"latex_canonical": "\\Phi ",
+"layout_display": {
+"w": 320,
+"h": 336,
+"d": 0,
+"strokes": 2,
+"sha256_16": "38aedeb9dbf8631d"
+},
+"layout_inline": {
+"w": 320,
+"h": 336,
+"d": 0,
+"strokes": 2,
+"sha256_16": "f3c0678211a5b2d1"
+}
+},
+{
+"name": "sym_Psi",
+"latex": "\\Psi",
+"payload": "a2",
+"bytes": 1,
+"linear": "Ψ",
+"latex_canonical": "\\Psi ",
+"layout_display": {
+"w": 352,
+"h": 336,
+"d": 0,
+"strokes": 2,
+"sha256_16": "0d78b7881cbb1659"
+},
+"layout_inline": {
+"w": 352,
+"h": 336,
+"d": 0,
+"strokes": 2,
+"sha256_16": "f631b6fdbae93428"
+}
+},
+{
+"name": "sym_Omega",
+"latex": "\\Omega",
+"payload": "a3",
+"bytes": 1,
+"linear": "Ω",
+"latex_canonical": "\\Omega ",
+"layout_display": {
+"w": 320,
+"h": 336,
+"d": 0,
+"strokes": 1,
+"sha256_16": "c3f1a3e746463252"
+},
+"layout_inline": {
+"w": 320,
+"h": 336,
+"d": 0,
+"strokes": 1,
+"sha256_16": "a87e591027212901"
+}
+},
+{
+"name": "sym_pm",
+"latex": "\\pm",
+"payload": "a4",
+"bytes": 1,
+"linear": "±",
+"latex_canonical": "\\pm ",
+"layout_display": {
+"w": 384,
+"h": 272,
+"d": 0,
+"strokes": 3,
+"sha256_16": "da15a365763f2848"
+},
+"layout_inline": {
+"w": 384,
+"h": 272,
+"d": 0,
+"strokes": 3,
+"sha256_16": "fa6f3878cdb900ab"
+}
+},
+{
+"name": "sym_mp",
+"latex": "\\mp",
+"payload": "a5",
+"bytes": 1,
+"linear": "∓",
+"latex_canonical": "\\mp ",
+"layout_display": {
+"w": 384,
+"h": 272,
+"d": 0,
+"strokes": 3,
+"sha256_16": "10ed5208e56348c8"
+},
+"layout_inline": {
+"w": 384,
+"h": 272,
+"d": 0,
+"strokes": 3,
+"sha256_16": "eb045d3ebc6aadb5"
+}
+},
+{
+"name": "sym_times",
+"latex": "\\times",
+"payload": "a6",
+"bytes": 1,
+"linear": "×",
+"latex_canonical": "\\times ",
+"layout_display": {
+"w": 352,
+"h": 256,
+"d": 0,
+"strokes": 2,
+"sha256_16": "fb1549a1c2ff5672"
+},
+"layout_inline": {
+"w": 352,
+"h": 256,
+"d": 0,
+"strokes": 2,
+"sha256_16": "17afd039fac7ff42"
+}
+},
+{
+"name": "sym_div",
+"latex": "\\div",
+"payload": "a7",
+"bytes": 1,
+"linear": "÷",
+"latex_canonical": "\\div ",
+"layout_display": {
+"w": 416,
+"h": 288,
+"d": 0,
+"strokes": 3,
+"sha256_16": "055f488c1b2f5832"
+},
+"layout_inline": {
+"w": 416,
+"h": 288,
+"d": 0,
+"strokes": 3,
+"sha256_16": "0abfd7cc3b3616d6"
+}
+},
+{
+"name": "sym_cdot",
+"latex": "\\cdot",
+"payload": "a8",
+"bytes": 1,
+"linear": "⋅",
+"latex_canonical": "\\cdot ",
+"layout_display": {
+"w": 80,
+"h": 160,
+"d": 0,
+"strokes": 1,
+"sha256_16": "872fe0ff1407c473"
+},
+"layout_inline": {
+"w": 80,
+"h": 160,
+"d": 0,
+"strokes": 1,
+"sha256_16": "231f55171e91a519"
+}
+},
+{
+"name": "sym_ast",
+"latex": "\\ast",
+"payload": "a9",
+"bytes": 1,
+"linear": "∗",
+"latex_canonical": "\\ast ",
+"layout_display": {
+"w": 256,
+"h": 240,
+"d": 0,
+"strokes": 3,
+"sha256_16": "ca318769df034203"
+},
+"layout_inline": {
+"w": 256,
+"h": 240,
+"d": 0,
+"strokes": 3,
+"sha256_16": "f3e94c15facd24de"
+}
+},
+{
+"name": "sym_circ",
+"latex": "\\circ",
+"payload": "aa",
+"bytes": 1,
+"linear": "∘",
+"latex_canonical": "\\circ ",
+"layout_display": {
+"w": 160,
+"h": 188,
+"d": 0,
+"strokes": 1,
+"sha256_16": "6f76471c3a7c3717"
+},
+"layout_inline": {
+"w": 160,
+"h": 188,
+"d": 0,
+"strokes": 1,
+"sha256_16": "ec3fb8ba2857d5ef"
+}
+},
+{
+"name": "sym_oplus",
+"latex": "\\oplus",
+"payload": "ab",
+"bytes": 1,
+"linear": "⊕",
+"latex_canonical": "\\oplus ",
+"layout_display": {
+"w": 256,
+"h": 248,
+"d": 0,
+"strokes": 3,
+"sha256_16": "9e95c37f7c931cb8"
+},
+"layout_inline": {
+"w": 256,
+"h": 248,
+"d": 0,
+"strokes": 3,
+"sha256_16": "a406bcd7ec531137"
+}
+},
+{
+"name": "sym_otimes",
+"latex": "\\otimes",
+"payload": "ac",
+"bytes": 1,
+"linear": "⊗",
+"latex_canonical": "\\otimes ",
+"layout_display": {
+"w": 256,
+"h": 248,
+"d": 0,
+"strokes": 3,
+"sha256_16": "a9f0aeb42612c7b9"
+},
+"layout_inline": {
+"w": 256,
+"h": 248,
+"d": 0,
+"strokes": 3,
+"sha256_16": "8d4168b31c9363fa"
+}
+},
+{
+"name": "sym_wedge",
+"latex": "\\wedge",
+"payload": "ad",
+"bytes": 1,
+"linear": "∧",
+"latex_canonical": "\\wedge ",
+"layout_display": {
+"w": 192,
+"h": 240,
+"d": 0,
+"strokes": 1,
+"sha256_16": "82578d619e41e13e"
+},
+"layout_inline": {
+"w": 192,
+"h": 240,
+"d": 0,
+"strokes": 1,
+"sha256_16": "19fc538a492b8f0f"
+}
+},
+{
+"name": "sym_vee",
+"latex": "\\vee",
+"payload": "ae",
+"bytes": 1,
+"linear": "∨",
+"latex_canonical": "\\vee ",
+"layout_display": {
+"w": 192,
+"h": 240,
+"d": 0,
+"strokes": 1,
+"sha256_16": "a7816b949b332d01"
+},
+"layout_inline": {
+"w": 192,
+"h": 240,
+"d": 0,
+"strokes": 1,
+"sha256_16": "0d8da1b7ac2bdb69"
+}
+},
+{
+"name": "sym_cap",
+"latex": "\\cap",
+"payload": "af",
+"bytes": 1,
+"linear": "∩",
+"latex_canonical": "\\cap ",
+"layout_display": {
+"w": 384,
+"h": 272,
+"d": 0,
+"strokes": 1,
+"sha256_16": "dcc5d05dc58ab65b"
+},
+"layout_inline": {
+"w": 384,
+"h": 272,
+"d": 0,
+"strokes": 1,
+"sha256_16": "22c294888c605582"
+}
+},
+{
+"name": "sym_cup",
+"latex": "\\cup",
+"payload": "b0",
+"bytes": 1,
+"linear": "∪",
+"latex_canonical": "\\cup ",
+"layout_display": {
+"w": 384,
+"h": 272,
+"d": 0,
+"strokes": 1,
+"sha256_16": "db4f551d22a1f4b1"
+},
+"layout_inline": {
+"w": 384,
+"h": 272,
+"d": 0,
+"strokes": 1,
+"sha256_16": "0f49d6ee744ad74c"
+}
+},
+{
+"name": "sym_neg",
+"latex": "\\neg",
+"payload": "b1",
+"bytes": 1,
+"linear": "¬",
+"latex_canonical": "\\neg ",
+"layout_display": {
+"w": 176,
+"h": 176,
+"d": 0,
+"strokes": 1,
+"sha256_16": "050b9debb97e4f6a"
+},
+"layout_inline": {
+"w": 176,
+"h": 176,
+"d": 0,
+"strokes": 1,
+"sha256_16": "97b3e7c451131f8a"
+}
+},
+{
+"name": "sym_leq",
+"latex": "\\leq",
+"payload": "b2",
+"bytes": 1,
+"linear": "≤",
+"latex_canonical": "\\leq ",
+"layout_display": {
+"w": 384,
+"h": 336,
+"d": 0,
+"strokes": 3,
+"sha256_16": "3b0854de074cc617"
+},
+"layout_inline": {
+"w": 384,
+"h": 336,
+"d": 0,
+"strokes": 3,
+"sha256_16": "2cb67f786735923b"
+}
+},
+{
+"name": "sym_geq",
+"latex": "\\geq",
+"payload": "b3",
+"bytes": 1,
+"linear": "≥",
+"latex_canonical": "\\geq ",
+"layout_display": {
+"w": 384,
+"h": 336,
+"d": 0,
+"strokes": 3,
+"sha256_16": "4dfb93b97fbdc4d5"
+},
+"layout_inline": {
+"w": 384,
+"h": 336,
+"d": 0,
+"strokes": 3,
+"sha256_16": "057da1a703e27bbe"
+}
+},
+{
+"name": "sym_neq",
+"latex": "\\neq",
+"payload": "b4",
+"bytes": 1,
+"linear": "≠",
+"latex_canonical": "\\neq ",
+"layout_display": {
+"w": 416,
+"h": 288,
+"d": 0,
+"strokes": 3,
+"sha256_16": "7322eb2eb83a25fa"
+},
+"layout_inline": {
+"w": 416,
+"h": 288,
+"d": 0,
+"strokes": 3,
+"sha256_16": "23ba848035ce3080"
+}
+},
+{
+"name": "sym_approx",
+"latex": "\\approx",
+"payload": "b5",
+"bytes": 1,
+"linear": "≈",
+"latex_canonical": "\\approx ",
+"layout_display": {
+"w": 384,
+"h": 248,
+"d": 0,
+"strokes": 2,
+"sha256_16": "bcd241bf5deb2d79"
+},
+"layout_inline": {
+"w": 384,
+"h": 248,
+"d": 0,
+"strokes": 2,
+"sha256_16": "6e8e0a0f52a8fd9e"
+}
+},
+{
+"name": "sym_equiv",
+"latex": "\\equiv",
+"payload": "b6",
+"bytes": 1,
+"linear": "≡",
+"latex_canonical": "\\equiv ",
+"layout_display": {
+"w": 416,
+"h": 224,
+"d": 0,
+"strokes": 3,
+"sha256_16": "3581194a4e14b4dd"
+},
+"layout_inline": {
+"w": 416,
+"h": 224,
+"d": 0,
+"strokes": 3,
+"sha256_16": "dd3433b680973861"
+}
+},
+{
+"name": "sym_sim",
+"latex": "\\sim",
+"payload": "b7",
+"bytes": 1,
+"linear": "∼",
+"latex_canonical": "\\sim ",
+"layout_display": {
+"w": 384,
+"h": 192,
+"d": 0,
+"strokes": 2,
+"sha256_16": "0ffea086ca467447"
+},
+"layout_inline": {
+"w": 384,
+"h": 192,
+"d": 0,
+"strokes": 2,
+"sha256_16": "45ea5509e29deca5"
+}
+},
+{
+"name": "sym_propto",
+"latex": "\\propto",
+"payload": "b8",
+"bytes": 1,
+"linear": "∝",
+"latex_canonical": "\\propto ",
+"layout_display": {
+"w": 400,
+"h": 224,
+"d": 0,
+"strokes": 1,
+"sha256_16": "9421e20b234d3a1c"
+},
+"layout_inline": {
+"w": 400,
+"h": 224,
+"d": 0,
+"strokes": 1,
+"sha256_16": "dbd3eb767ad3fe18"
+}
+},
+{
+"name": "sym_ll",
+"latex": "\\ll",
+"payload": "b9",
+"bytes": 1,
+"linear": "≪",
+"latex_canonical": "\\ll ",
+"layout_display": {
+"w": 512,
+"h": 288,
+"d": 0,
+"strokes": 2,
+"sha256_16": "a38f1928046b87bb"
+},
+"layout_inline": {
+"w": 512,
+"h": 288,
+"d": 0,
+"strokes": 2,
+"sha256_16": "889e82f814a57513"
+}
+},
+{
+"name": "sym_gg",
+"latex": "\\gg",
+"payload": "ba",
+"bytes": 1,
+"linear": "≫",
+"latex_canonical": "\\gg ",
+"layout_display": {
+"w": 512,
+"h": 288,
+"d": 0,
+"strokes": 2,
+"sha256_16": "d7188aab6c0665be"
+},
+"layout_inline": {
+"w": 512,
+"h": 288,
+"d": 0,
+"strokes": 2,
+"sha256_16": "b6895405e06d1320"
+}
+},
+{
+"name": "sym_in",
+"latex": "\\in",
+"payload": "bb",
+"bytes": 1,
+"linear": "∈",
+"latex_canonical": "\\in ",
+"layout_display": {
+"w": 384,
+"h": 272,
+"d": 0,
+"strokes": 2,
+"sha256_16": "7c8b5a6aed707012"
+},
+"layout_inline": {
+"w": 384,
+"h": 272,
+"d": 0,
+"strokes": 2,
+"sha256_16": "7054e860f0141a24"
+}
+},
+{
+"name": "sym_notin",
+"latex": "\\notin",
+"payload": "bc",
+"bytes": 1,
+"linear": "∉",
+"latex_canonical": "\\notin ",
+"layout_display": {
+"w": 384,
+"h": 272,
+"d": 0,
+"strokes": 3,
+"sha256_16": "ebb39b0ed1c32479"
+},
+"layout_inline": {
+"w": 384,
+"h": 272,
+"d": 0,
+"strokes": 3,
+"sha256_16": "2f13885cc66bd3cd"
+}
+},
+{
+"name": "sym_subset",
+"latex": "\\subset",
+"payload": "bd",
+"bytes": 1,
+"linear": "⊂",
+"latex_canonical": "\\subset ",
+"layout_display": {
+"w": 384,
+"h": 272,
+"d": 0,
+"strokes": 1,
+"sha256_16": "314984a2b80e9516"
+},
+"layout_inline": {
+"w": 384,
+"h": 272,
+"d": 0,
+"strokes": 1,
+"sha256_16": "4f3965ab8c490930"
+}
+},
+{
+"name": "sym_supset",
+"latex": "\\supset",
+"payload": "be",
+"bytes": 1,
+"linear": "⊃",
+"latex_canonical": "\\supset ",
+"layout_display": {
+"w": 384,
+"h": 272,
+"d": 0,
+"strokes": 1,
+"sha256_16": "9ce95d1eb5d6faa6"
+},
+"layout_inline": {
+"w": 384,
+"h": 272,
+"d": 0,
+"strokes": 1,
+"sha256_16": "380da628eb5c30db"
+}
+},
+{
+"name": "sym_subseteq",
+"latex": "\\subseteq",
+"payload": "bf",
+"bytes": 1,
+"linear": "⊆",
+"latex_canonical": "\\subseteq ",
+"layout_display": {
+"w": 384,
+"h": 272,
+"d": 0,
+"strokes": 2,
+"sha256_16": "0c79d3623c3c42a7"
+},
+"layout_inline": {
+"w": 384,
+"h": 272,
+"d": 0,
+"strokes": 2,
+"sha256_16": "830a0d6508b6a4be"
+}
+},
+{
+"name": "sym_supseteq",
+"latex": "\\supseteq",
+"payload": "c0",
+"bytes": 1,
+"linear": "⊇",
+"latex_canonical": "\\supseteq ",
+"layout_display": {
+"w": 384,
+"h": 272,
+"d": 0,
+"strokes": 2,
+"sha256_16": "58cb6e8af9b41132"
+},
+"layout_inline": {
+"w": 384,
+"h": 272,
+"d": 0,
+"strokes": 2,
+"sha256_16": "40213f658fb3d925"
+}
+},
+{
+"name": "sym_parallel",
+"latex": "\\parallel",
+"payload": "c1",
+"bytes": 1,
+"linear": "∥",
+"latex_canonical": "\\parallel ",
+"layout_display": {
+"w": 224,
+"h": 400,
+"d": 112,
+"strokes": 2,
+"sha256_16": "2640b1d4b1eb5c12"
+},
+"layout_inline": {
+"w": 224,
+"h": 400,
+"d": 112,
+"strokes": 2,
+"sha256_16": "5282740237452823"
+}
+},
+{
+"name": "sym_perp",
+"latex": "\\perp",
+"payload": "c2",
+"bytes": 1,
+"linear": "⊥",
+"latex_canonical": "\\perp ",
+"layout_display": {
+"w": 384,
+"h": 400,
+"d": 0,
+"strokes": 2,
+"sha256_16": "de0fcb002c7faecf"
+},
+"layout_inline": {
+"w": 384,
+"h": 400,
+"d": 0,
+"strokes": 2,
+"sha256_16": "02cc468bb38b865a"
+}
+},
+{
+"name": "sym_angle",
+"latex": "\\angle",
+"payload": "c3",
+"bytes": 1,
+"linear": "∠",
+"latex_canonical": "\\angle ",
+"layout_display": {
+"w": 384,
+"h": 400,
+"d": 0,
+"strokes": 1,
+"sha256_16": "bfa762ccdfa096d5"
+},
+"layout_inline": {
+"w": 384,
+"h": 400,
+"d": 0,
+"strokes": 1,
+"sha256_16": "19345b218f78a5b0"
+}
+},
+{
+"name": "sym_therefore",
+"latex": "\\therefore",
+"payload": "c4",
+"bytes": 1,
+"linear": "∴",
+"latex_canonical": "\\therefore ",
+"layout_display": {
+"w": 416,
+"h": 288,
+"d": 0,
+"strokes": 3,
+"sha256_16": "55b0d263e1b87fd3"
+},
+"layout_inline": {
+"w": 416,
+"h": 288,
+"d": 0,
+"strokes": 3,
+"sha256_16": "559f92f719fb5e02"
+}
+},
+{
+"name": "sym_to",
+"latex": "\\to",
+"payload": "c5",
+"bytes": 1,
+"linear": "→",
+"latex_canonical": "\\to ",
+"layout_display": {
+"w": 416,
+"h": 224,
+"d": 0,
+"strokes": 3,
+"sha256_16": "3d50a2f6d0c9ffc4"
+},
+"layout_inline": {
+"w": 416,
+"h": 224,
+"d": 0,
+"strokes": 3,
+"sha256_16": "f15c01f0c13a4720"
+}
+},
+{
+"name": "sym_leftarrow",
+"latex": "\\leftarrow",
+"payload": "c6",
+"bytes": 1,
+"linear": "←",
+"latex_canonical": "\\leftarrow ",
+"layout_display": {
+"w": 416,
+"h": 224,
+"d": 0,
+"strokes": 3,
+"sha256_16": "7c5517d8bd800398"
+},
+"layout_inline": {
+"w": 416,
+"h": 224,
+"d": 0,
+"strokes": 3,
+"sha256_16": "e44bf07a8eda88ee"
+}
+},
+{
+"name": "sym_leftrightarrow",
+"latex": "\\leftrightarrow",
+"payload": "c7",
+"bytes": 1,
+"linear": "↔",
+"latex_canonical": "\\leftrightarrow ",
+"layout_display": {
+"w": 384,
+"h": 224,
+"d": 0,
+"strokes": 3,
+"sha256_16": "b203ab8e187a0db4"
+},
+"layout_inline": {
+"w": 384,
+"h": 224,
+"d": 0,
+"strokes": 3,
+"sha256_16": "50d1078023502b8b"
+}
+},
+{
+"name": "sym_Rightarrow",
+"latex": "\\Rightarrow",
+"payload": "c8",
+"bytes": 1,
+"linear": "⇒",
+"latex_canonical": "\\Rightarrow ",
+"layout_display": {
+"w": 368,
+"h": 240,
+"d": 0,
+"strokes": 3,
+"sha256_16": "64455b4f44cd23e2"
+},
+"layout_inline": {
+"w": 368,
+"h": 240,
+"d": 0,
+"strokes": 3,
+"sha256_16": "6cc37ab8db8912fb"
+}
+},
+{
+"name": "sym_Leftarrow",
+"latex": "\\Leftarrow",
+"payload": "c9",
+"bytes": 1,
+"linear": "⇐",
+"latex_canonical": "\\Leftarrow ",
+"layout_display": {
+"w": 400,
+"h": 240,
+"d": 0,
+"strokes": 3,
+"sha256_16": "e8ab0ab57e7c5dda"
+},
+"layout_inline": {
+"w": 400,
+"h": 240,
+"d": 0,
+"strokes": 3,
+"sha256_16": "b27531bb8698762c"
+}
+},
+{
+"name": "sym_Leftrightarrow",
+"latex": "\\Leftrightarrow",
+"payload": "ca",
+"bytes": 1,
+"linear": "⇔",
+"latex_canonical": "\\Leftrightarrow ",
+"layout_display": {
+"w": 416,
+"h": 240,
+"d": 0,
+"strokes": 4,
+"sha256_16": "88b62b04a7e11f7a"
+},
+"layout_inline": {
+"w": 416,
+"h": 240,
+"d": 0,
+"strokes": 4,
+"sha256_16": "477af9c86c52a625"
+}
+},
+{
+"name": "sym_mapsto",
+"latex": "\\mapsto",
+"payload": "cb",
+"bytes": 1,
+"linear": "↦",
+"latex_canonical": "\\mapsto ",
+"layout_display": {
+"w": 368,
+"h": 240,
+"d": 0,
+"strokes": 3,
+"sha256_16": "0dd19265da627bc5"
+},
+"layout_inline": {
+"w": 368,
+"h": 240,
+"d": 0,
+"strokes": 3,
+"sha256_16": "a333e7e3b9cb5f73"
+}
+},
+{
+"name": "sym_uparrow",
+"latex": "\\uparrow",
+"payload": "cc",
+"bytes": 1,
+"linear": "↑",
+"latex_canonical": "\\uparrow ",
+"layout_display": {
+"w": 256,
+"h": 288,
+"d": 0,
+"strokes": 3,
+"sha256_16": "92ba8df9de1cc787"
+},
+"layout_inline": {
+"w": 256,
+"h": 288,
+"d": 0,
+"strokes": 3,
+"sha256_16": "7994bf5948fc6398"
+}
+},
+{
+"name": "sym_downarrow",
+"latex": "\\downarrow",
+"payload": "cd",
+"bytes": 1,
+"linear": "↓",
+"latex_canonical": "\\downarrow ",
+"layout_display": {
+"w": 256,
+"h": 288,
+"d": 0,
+"strokes": 3,
+"sha256_16": "58c5d08ab0fac740"
+},
+"layout_inline": {
+"w": 256,
+"h": 288,
+"d": 0,
+"strokes": 3,
+"sha256_16": "ccbbdb504a1d84e6"
+}
+},
+{
+"name": "sym_infty",
+"latex": "\\infty",
+"payload": "ce",
+"bytes": 1,
+"linear": "∞",
+"latex_canonical": "\\infty ",
+"layout_display": {
+"w": 400,
+"h": 208,
+"d": 0,
+"strokes": 1,
+"sha256_16": "91d23c9f4607c110"
+},
+"layout_inline": {
+"w": 400,
+"h": 208,
+"d": 0,
+"strokes": 1,
+"sha256_16": "eefd8ea996bdd909"
+}
+},
+{
+"name": "sym_partial",
+"latex": "\\partial",
+"payload": "cf",
+"bytes": 1,
+"linear": "∂",
+"latex_canonical": "\\partial ",
+"layout_display": {
+"w": 304,
+"h": 336,
+"d": 0,
+"strokes": 3,
+"sha256_16": "79ac6af44e84c970"
+},
+"layout_inline": {
+"w": 304,
+"h": 336,
+"d": 0,
+"strokes": 3,
+"sha256_16": "45c5951016c73111"
+}
+},
+{
+"name": "sym_nabla",
+"latex": "\\nabla",
+"payload": "d0",
+"bytes": 1,
+"linear": "∇",
+"latex_canonical": "\\nabla ",
+"layout_display": {
+"w": 320,
+"h": 336,
+"d": 0,
+"strokes": 5,
+"sha256_16": "b629713041e40699"
+},
+"layout_inline": {
+"w": 320,
+"h": 336,
+"d": 0,
+"strokes": 5,
+"sha256_16": "26a468657db7f67c"
+}
+},
+{
+"name": "sym_forall",
+"latex": "\\forall",
+"payload": "d1",
+"bytes": 1,
+"linear": "∀",
+"latex_canonical": "\\forall ",
+"layout_display": {
+"w": 288,
+"h": 336,
+"d": 0,
+"strokes": 3,
+"sha256_16": "f4f1ee73c6050f5e"
+},
+"layout_inline": {
+"w": 288,
+"h": 336,
+"d": 0,
+"strokes": 3,
+"sha256_16": "2d9c05f86c9359ae"
+}
+},
+{
+"name": "sym_exists",
+"latex": "\\exists",
+"payload": "d2",
+"bytes": 1,
+"linear": "∃",
+"latex_canonical": "\\exists ",
+"layout_display": {
+"w": 304,
+"h": 336,
+"d": 0,
+"strokes": 4,
+"sha256_16": "a5b378a66ac67d58"
+},
+"layout_inline": {
+"w": 304,
+"h": 336,
+"d": 0,
+"strokes": 4,
+"sha256_16": "d0fcba05229076af"
+}
+},
+{
+"name": "sym_emptyset",
+"latex": "\\emptyset",
+"payload": "d3",
+"bytes": 1,
+"linear": "∅",
+"latex_canonical": "\\emptyset ",
+"layout_display": {
+"w": 224,
+"h": 272,
+"d": 0,
+"strokes": 2,
+"sha256_16": "5790876ad1722e06"
+},
+"layout_inline": {
+"w": 224,
+"h": 272,
+"d": 0,
+"strokes": 2,
+"sha256_16": "a6f90f1fc95f17a4"
+}
+},
+{
+"name": "sym_prime",
+"latex": "\\prime",
+"payload": "d4",
+"bytes": 1,
+"linear": "′",
+"latex_canonical": "\\prime ",
+"layout_display": {
+"w": 80,
+"h": 336,
+"d": 0,
+"strokes": 1,
+"sha256_16": "9eed8cd630225583"
+},
+"layout_inline": {
+"w": 80,
+"h": 336,
+"d": 0,
+"strokes": 1,
+"sha256_16": "04e6f2cbf3ae1306"
+}
+},
+{
+"name": "sym_dprime",
+"latex": "\\dprime",
+"payload": "d5",
+"bytes": 1,
+"linear": "″",
+"latex_canonical": "\\dprime ",
+"layout_display": {
+"w": 144,
+"h": 336,
+"d": 0,
+"strokes": 2,
+"sha256_16": "5af0d0931de47508"
+},
+"layout_inline": {
+"w": 144,
+"h": 336,
+"d": 0,
+"strokes": 2,
+"sha256_16": "c0b3b324967153e3"
+}
+},
+{
+"name": "sym_hbar",
+"latex": "\\hbar",
+"payload": "d6",
+"bytes": 1,
+"linear": "ℏ",
+"latex_canonical": "\\hbar ",
+"layout_display": {
+"w": 336,
+"h": 336,
+"d": 0,
+"strokes": 6,
+"sha256_16": "85e3d771df3cb288"
+},
+"layout_inline": {
+"w": 336,
+"h": 336,
+"d": 0,
+"strokes": 6,
+"sha256_16": "d293475ab5755892"
+}
+},
+{
+"name": "sym_ell",
+"latex": "\\ell",
+"payload": "d7",
+"bytes": 1,
+"linear": "ℓ",
+"latex_canonical": "\\ell ",
+"layout_display": {
+"w": 128,
+"h": 336,
+"d": 0,
+"strokes": 1,
+"sha256_16": "bc28b54c43c6eda6"
+},
+"layout_inline": {
+"w": 128,
+"h": 336,
+"d": 0,
+"strokes": 1,
+"sha256_16": "d2bc433315a1d9b6"
+}
+},
+{
+"name": "sym_aleph",
+"latex": "\\aleph",
+"payload": "d8",
+"bytes": 1,
+"linear": "ℵ",
+"latex_canonical": "\\aleph ",
+"layout_display": {
+"w": 320,
+"h": 288,
+"d": 0,
+"strokes": 9,
+"sha256_16": "a1921bc96e73aa7b"
+},
+"layout_inline": {
+"w": 320,
+"h": 288,
+"d": 0,
+"strokes": 9,
+"sha256_16": "6a07243abe76b3b9"
+}
+},
+{
+"name": "sym_degree",
+"latex": "\\degree",
+"payload": "db",
+"bytes": 1,
+"linear": "°",
+"latex_canonical": "\\degree ",
+"layout_display": {
+"w": 224,
+"h": 336,
+"d": 0,
+"strokes": 1,
+"sha256_16": "5e91eca4a118f887"
+},
+"layout_inline": {
+"w": 224,
+"h": 336,
+"d": 0,
+"strokes": 1,
+"sha256_16": "e927747403cec24e"
+}
+},
+{
+"name": "sym_ldots",
+"latex": "\\ldots",
+"payload": "dc",
+"bytes": 1,
+"linear": "…",
+"latex_canonical": "\\ldots ",
+"layout_display": {
+"w": 256,
+"h": 24,
+"d": 0,
+"strokes": 3,
+"sha256_16": "b922e64a7203c40d"
+},
+"layout_inline": {
+"w": 256,
+"h": 24,
+"d": 0,
+"strokes": 3,
+"sha256_16": "a9954323e782a189"
+}
+},
+{
+"name": "sym_cdots",
+"latex": "\\cdots",
+"payload": "dd",
+"bytes": 1,
+"linear": "⋯",
+"latex_canonical": "\\cdots ",
+"layout_display": {
+"w": 256,
+"h": 152,
+"d": 0,
+"strokes": 3,
+"sha256_16": "72ec64813c494276"
+},
+"layout_inline": {
+"w": 256,
+"h": 152,
+"d": 0,
+"strokes": 3,
+"sha256_16": "efea5cbe244e8d5c"
+}
+},
+{
+"name": "sym_vdots",
+"latex": "\\vdots",
+"payload": "de",
+"bytes": 1,
+"linear": "⋮",
+"latex_canonical": "\\vdots ",
+"layout_display": {
+"w": 96,
+"h": 248,
+"d": 0,
+"strokes": 3,
+"sha256_16": "5f1fe78d7ea4d553"
+},
+"layout_inline": {
+"w": 96,
+"h": 248,
+"d": 0,
+"strokes": 3,
+"sha256_16": "befccd8fe3143a81"
+}
+},
+{
+"name": "sym_ddots",
+"latex": "\\ddots",
+"payload": "df",
+"bytes": 1,
+"linear": "⋱",
+"latex_canonical": "\\ddots ",
+"layout_display": {
+"w": 256,
+"h": 248,
+"d": 0,
+"strokes": 3,
+"sha256_16": "6b849800e32a63e2"
+},
+"layout_inline": {
+"w": 256,
+"h": 248,
+"d": 0,
+"strokes": 3,
+"sha256_16": "00fb2b52423b3f76"
+}
+},
+{
+"name": "sym_mid",
+"latex": "\\mid",
+"payload": "e0",
+"bytes": 1,
+"linear": "∣",
+"latex_canonical": "\\mid ",
+"layout_display": {
+"w": 80,
+"h": 288,
+"d": 48,
+"strokes": 1,
+"sha256_16": "8b3ba4b8470ee10d"
+},
+"layout_inline": {
+"w": 80,
+"h": 288,
+"d": 48,
+"strokes": 1,
+"sha256_16": "9767426407323414"
+}
+},
+{
+"name": "sym_sum",
+"latex": "\\sum x",
+"payload": "08e1000078",
+"bytes": 5,
+"linear": "∑ x",
+"latex_canonical": "\\sum x",
+"layout_display": {
+"w": 1078,
+"h": 503,
+"d": 214,
+"strokes": 10,
+"sha256_16": "7ab13ec3abb11284"
+},
+"layout_inline": {
+"w": 880,
+"h": 400,
+"d": 112,
+"strokes": 10,
+"sha256_16": "606bff011a197787"
+}
+},
+{
+"name": "sym_prod",
+"latex": "\\prod x",
+"payload": "08e2000078",
+"bytes": 5,
+"linear": "∏ x",
+"latex_canonical": "\\prod x",
+"layout_display": {
+"w": 1146,
+"h": 503,
+"d": 214,
+"strokes": 11,
+"sha256_16": "92c479c5fde1ac91"
+},
+"layout_inline": {
+"w": 928,
+"h": 400,
+"d": 112,
+"strokes": 11,
+"sha256_16": "e647b465b02f8875"
+}
+},
+{
+"name": "sym_int",
+"latex": "\\int x",
+"payload": "08e3000078",
+"bytes": 5,
+"linear": "∫ x",
+"latex_canonical": "\\int x",
+"layout_display": {
+"w": 922,
+"h": 503,
+"d": 214,
+"strokes": 6,
+"sha256_16": "8c5069f2d61e432a"
+},
+"layout_inline": {
+"w": 768,
+"h": 400,
+"d": 112,
+"strokes": 6,
+"sha256_16": "e7386439d6b9a65e"
+}
+},
+{
+"name": "sym_oint",
+"latex": "\\oint x",
+"payload": "08e4000078",
+"bytes": 5,
+"linear": "∮ x",
+"latex_canonical": "\\oint x",
+"layout_display": {
+"w": 922,
+"h": 503,
+"d": 214,
+"strokes": 7,
+"sha256_16": "5070ca3082b2439d"
+},
+"layout_inline": {
+"w": 768,
+"h": 400,
+"d": 112,
+"strokes": 7,
+"sha256_16": "52590ad07a20c0df"
+}
+},
+{
+"name": "sym_iint",
+"latex": "\\iint x",
+"payload": "08e5000078",
+"bytes": 5,
+"linear": "∬ x",
+"latex_canonical": "\\iint x",
+"layout_display": {
+"w": 1101,
+"h": 503,
+"d": 214,
+"strokes": 8,
+"sha256_16": "baef4fbf449028a5"
+},
+"layout_inline": {
+"w": 896,
+"h": 400,
+"d": 112,
+"strokes": 8,
+"sha256_16": "75de64c67452d5f9"
+}
+},
+{
+"name": "sym_iiint",
+"latex": "\\iiint x",
+"payload": "08e6000078",
+"bytes": 5,
+"linear": "∭ x",
+"latex_canonical": "\\iiint x",
+"layout_display": {
+"w": 1280,
+"h": 503,
+"d": 214,
+"strokes": 10,
+"sha256_16": "1531213871cac245"
+},
+"layout_inline": {
+"w": 1024,
+"h": 400,
+"d": 112,
+"strokes": 10,
+"sha256_16": "0b5fac28c1e014b5"
+}
+},
+{
+"name": "sym_bigcup",
+"latex": "\\bigcup x",
+"payload": "08e7000078",
+"bytes": 5,
+"linear": "⋃ x",
+"latex_canonical": "\\bigcup x",
+"layout_display": {
+"w": 960,
+"h": 336,
+"d": 48,
+"strokes": 5,
+"sha256_16": "23c79c8e60f6a23a"
+},
+"layout_inline": {
+"w": 960,
+"h": 336,
+"d": 48,
+"strokes": 5,
+"sha256_16": "0f1fe1dc9b03002b"
+}
+},
+{
+"name": "sym_bigcap",
+"latex": "\\bigcap x",
+"payload": "08e8000078",
+"bytes": 5,
+"linear": "⋂ x",
+"latex_canonical": "\\bigcap x",
+"layout_display": {
+"w": 960,
+"h": 336,
+"d": 48,
+"strokes": 5,
+"sha256_16": "3e49a580595204e9"
+},
+"layout_inline": {
+"w": 960,
+"h": 336,
+"d": 48,
+"strokes": 5,
+"sha256_16": "d9e8754dc2308d5d"
+}
+},
+{
+"name": "friis",
+"latex": "P_r = P_t G_t G_r \\left(\\frac{\\lambda}{4\\pi d}\\right)^2",
+"payload": "0650723d065074064774064772050b12028a19348f6432",
+"bytes": 23,
+"linear": "P_r = P_t G_t G_r(λ/(4πd))^2",
+"latex_canonical": "P_r=P_tG_tG_r\\left( \\frac{\\lambda }{4\\pi d} \\right)^2",
+"layout_display": {
+"w": 4448,
+"h": 726,
+"d": 248,
+"strokes": 53,
+"sha256_16": "b4ebc4f4ec76d5a0"
+},
+"layout_inline": {
+"w": 4127,
+"h": 609,
+"d": 131,
+"strokes": 53,
+"sha256_16": "abd48c1ab3436459"
+}
+},
+{
+"name": "dipole468",
+"latex": "L_{\\mathrm{ft}} = \\frac{468}{f_{\\mathrm{MHz}}}",
+"payload": "064c10021866743d021934363806661002194d487a",
+"bytes": 21,
+"linear": "L_ft = 468/(f_MHz)",
+"latex_canonical": "L_{\\mathrm{ft}}=\\frac{468}{f_{\\mathrm{MHz}}}",
+"layout_display": {
+"w": 2329,
+"h": 536,
+"d": 360,
+"strokes": 53,
+"sha256_16": "4df5ab64b9627687"
+},
+"layout_inline": {
+"w": 2042,
+"h": 419,
+"d": 209,
+"strokes": 53,
+"sha256_16": "3579bb1f34f003d5"
+}
+},
+{
+"name": "ohm",
+"latex": "V = IR, \\quad P = VI = I^2 R = \\frac{V^2}{R}",
+"payload": "563d49522c1103503d56493d054932523d0205563252",
+"bytes": 22,
+"linear": "V = IR, P = VI = I^2 R = (V^2)/R",
+"latex_canonical": "V=IR,\\quad P=VI=I^2R=\\frac{V^2}{R}",
+"layout_display": {
+"w": 6368,
+"h": 563,
+"d": 248,
+"strokes": 71,
+"sha256_16": "0867405b4499e121"
+},
+"layout_inline": {
+"w": 6208,
+"h": 480,
+"d": 131,
+"strokes": 71,
+"sha256_16": "d61008c699cf9a43"
+}
+},
+{
+"name": "radar",
+"latex": "P_r = \\frac{P_t G^2 \\lambda^2 \\sigma}{(4\\pi)^3 R^4}",
+"payload": "0650723d021a065074054732058a32911b28348f052933055234",
+"bytes": 26,
+"linear": "P_r = (P_t G^2 λ^2 σ)/((4π)^3 R^4)",
+"latex_canonical": "P_r=\\frac{P_tG^2\\lambda ^2\\sigma }{(4\\pi )^3R^4}",
+"layout_display": {
+"w": 3230,
+"h": 619,
+"d": 424,
+"strokes": 60,
+"sha256_16": "4c8a009ea7211be1"
+},
+"layout_inline": {
+"w": 2651,
+"h": 528,
+"d": 254,
+"strokes": 60,
+"sha256_16": "f7352f3e37c283fd"
+}
+},
+{
+"name": "maxwell",
+"latex": "\\begin{align}\\nabla\\cdot\\vec{E}&=\\frac{\\rho}{\\varepsilon_0}\\\\ \\nabla\\cdot\\vec{B}&=0\\\\ \\nabla\\times\\vec{E}&=-\\frac{\\partial\\vec{B}}{\\partial t}\\\\ \\nabla\\times\\vec{B}&=\\mu_0\\vec{J}+\\mu_0\\varepsilon_0\\frac{\\partial\\vec{E}}{\\partial t}\\end{align}",
+"payload": "0e04010219d0a80a0545183d0290068430010219d0a80a0542183d30010219d0a60a0545193d2d0218cf0a054218cf74010219d0a60a054201073d068b300a054a2b068b300684300218cf0a054518cf74",
+"bytes": 81,
+"linear": "∇ ⋅ vec(E) = ρ/(ε_0)\n∇ ⋅ vec(B) = 0\n∇ × vec(E) = - (∂vec(B))/(∂t)\n∇ × vec(B) = μ_0 vec(J) + μ_0 ε_0(∂vec(E))/(∂t)",
+"latex_canonical": "\\begin{align}\\nabla \\cdot \\vec{E}&=\\frac{\\rho }{\\epsilon _0}\\\\\\nabla \\cdot \\vec{B}&=0\\\\\\nabla \\times \\vec{E}&=-\\frac{\\partial \\vec{B}}{\\partial t}\\\\\\nabla \\times \\vec{B}&=\\mu _0\\vec{J}+\\mu _0\\epsilon _0\\frac{\\partial \\vec{E}}{\\partial t}\\end{align}",
+"layout_display": {
+"w": 6288,
+"h": 536,
+"d": 2736,
+"strokes": 168,
+"sha256_16": "7a8972e181fa323f"
+},
+"layout_inline": {
+"w": 6087,
+"h": 419,
+"d": 2160,
+"strokes": 168,
+"sha256_16": "e7c585c510e39010"
+}
+},
+{
+"name": "maxwell_int",
+"latex": "\\begin{aligned}\\oint_{S}\\vec{E}\\cdot d\\vec{A}&=\\frac{Q}{\\varepsilon_0}\\\\ \\oint_{C}\\vec{E}\\cdot d\\vec{l}&=-\\frac{d\\Phi_B}{dt}\\end{aligned}",
+"payload": "0e0200021b08e453000a0545a8640a0541183d025106843000021b08e443000a0545a8640a056c193d2d02186406a142186474",
+"bytes": 51,
+"linear": "∮_S vec(E) ⋅ d vec(A) = Q/(ε_0)\n∮_C vec(E) ⋅ d vec(l) = - (d Φ_B)/dt",
+"latex_canonical": "\\begin{aligned}\\oint_S \\vec{E}\\cdot d\\vec{A}&=\\frac{Q}{\\epsilon _0}\\\\\\oint_C \\vec{E}\\cdot d\\vec{l}&=-\\frac{d\\Phi _B}{dt}\\end{aligned}",
+"layout_display": {
+"w": 4233,
+"h": 616,
+"d": 1172,
+"strokes": 89,
+"sha256_16": "1d8c563b7d3d8f3d"
+},
+"layout_inline": {
+"w": 3805,
+"h": 475,
+"d": 831,
+"strokes": 89,
+"sha256_16": "d91a42e2482f9b0c"
+}
+},
+{
+"name": "fourier",
+"latex": "\\begin{aligned}F(\\omega)&=\\int_{-\\infty}^{\\infty}f(t)\\,e^{-j\\omega t}\\,dt\\\\ f(t)&=\\frac{1}{2\\pi}\\int_{-\\infty}^{\\infty}F(\\omega)\\,e^{j\\omega t}\\,d\\omega\\end{aligned}",
+"payload": "0e0200021a46289729010b3d08e3182dcece66287429110005651a2d6a97741100647400021a66287429010c3d023118328f08e3182dcece4628972911000565196a977411006497",
+"bytes": 72,
+"linear": "F(ω) = ∫_(-∞)^∞ f(t) e^(-jωt) dt\nf(t) = 1/(2π)∫_(-∞)^∞ F(ω) e^(jωt) dω",
+"latex_canonical": "\\begin{aligned}F(\\omega )&=\\int_{-\\infty }^{\\infty } f(t)\\,e^{-j\\omega t}\\,dt\\\\f(t)&=\\frac{1}{2\\pi }\\int_{-\\infty }^{\\infty } F(\\omega )\\,e^{j\\omega t}\\,d\\omega \\end{aligned}",
+"layout_display": {
+"w": 6630,
+"h": 604,
+"d": 1184,
+"strokes": 105,
+"sha256_16": "9936d75366979a15"
+},
+"layout_inline": {
+"w": 6274,
+"h": 501,
+"d": 865,
+"strokes": 105,
+"sha256_16": "d9bb5b8add0cfd68"
+}
+},
+{
+"name": "smith_circle",
+"latex": "\\left(u-\\frac{r}{1+r}\\right)^2+v^2=\\left(\\frac{1}{1+r}\\right)^2",
+"payload": "050b1219752d027219312b72322b0576323d050b12023119312b7232",
+"bytes": 28,
+"linear": "(u - r/(1 + r))^2 + v^2 = (1/(1 + r))^2",
+"latex_canonical": "\\left( u-\\frac{r}{1+r} \\right)^2+v^2=\\left( \\frac{1}{1+r} \\right)^2",
+"layout_display": {
+"w": 6132,
+"h": 726,
+"d": 248,
+"strokes": 51,
+"sha256_16": "a92419351a9c8057"
+},
+"layout_inline": {
+"w": 5170,
+"h": 609,
+"d": 131,
+"strokes": 51,
+"sha256_16": "3c7264595d156562"
+}
+},
+{
+"name": "sparam",
+"latex": "\\begin{bmatrix}b_1\\\\b_2\\end{bmatrix}=\\begin{bmatrix}S_{11}&S_{12}\\\\S_{21}&S_{22}\\end{bmatrix}\\begin{bmatrix}a_1\\\\a_2\\end{bmatrix}",
+"payload": "0c0202010662310662323d0c02020206531831310653183132065318323106531832320c020201066131066132",
+"bytes": 45,
+"linear": "[b_1; b_2] = [S_11, S_12; S_21, S_22][a_1; a_2]",
+"latex_canonical": "\\begin{bmatrix}b_1\\\\b_2\\end{bmatrix}=\\begin{bmatrix}S_{11}&S_{12}\\\\S_{21}&S_{22}\\end{bmatrix}\\begin{bmatrix}a_1\\\\a_2\\end{bmatrix}",
+"layout_display": {
+"w": 4272,
+"h": 616,
+"d": 328,
+"strokes": 76,
+"sha256_16": "6d3f3c499e01a09b"
+},
+"layout_inline": {
+"w": 4272,
+"h": 616,
+"d": 328,
+"strokes": 76,
+"sha256_16": "fa45c9e94e9476aa"
+}
+},
+{
+"name": "det3",
+"latex": "\\det A=\\begin{vmatrix}a&b&c\\\\d&e&f\\\\g&h&i\\end{vmatrix}=a(ei-fh)-b(di-fg)+c(dh-eg)",
+"payload": "091600413d0c0403036162636465666768693d612865692d6668292d622864692d6667292b632864682d656729",
+"bytes": 45,
+"linear": "det A = det|a, b, c; d, e, f; g, h, i| = a(ei - fh) - b(di - fg) + c(dh - eg)",
+"latex_canonical": "\\det A=\\begin{vmatrix}a&b&c\\\\d&e&f\\\\g&h&i\\end{vmatrix}=a(ei-fh)-b(di-fg)+c(dh-eg)",
+"layout_display": {
+"w": 12608,
+"h": 864,
+"d": 576,
+"strokes": 130,
+"sha256_16": "7b4cd0c58a1830ca"
+},
+"layout_inline": {
+"w": 12608,
+"h": 864,
+"d": 576,
+"strokes": 130,
+"sha256_16": "7c4d5f177316c8a2"
+}
+},
+{
+"name": "rect",
+"latex": "\\mathrm{rect}(t)=\\begin{cases}1&|t|<\\frac{1}{2}\\\\ \\frac{1}{2}&|t|=\\frac{1}{2}\\\\ 0&\\text{otherwise}\\end{cases}",
+"payload": "10021a726563742874293d0d03311b7c747c3c0231320231321b7c747c3d023132300f096f7468657277697365",
+"bytes": 45,
+"linear": "rect(t) = { 1 if |t| < 1/2; 1/2 if |t| = 1/2; 0 if otherwise",
+"latex_canonical": "\\mathrm{rect}(t)=\\begin{cases}1&|t|<\\frac{1}{2}\\\\\\frac{1}{2}&|t|=\\frac{1}{2}\\\\0&\\text{otherwise}\\end{cases}",
+"layout_display": {
+"w": 5632,
+"h": 966,
+"d": 678,
+"strokes": 105,
+"sha256_16": "b3afdf6e25ab6207"
+},
+"layout_inline": {
+"w": 5632,
+"h": 966,
+"d": 678,
+"strokes": 105,
+"sha256_16": "92f32f69729652cf"
+}
+},
+{
+"name": "quad",
+"latex": "x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}",
+"payload": "783d021a2d62a4031b0562322d346163183261",
+"bytes": 19,
+"linear": "x = (-b ± √(b^2 - 4ac))/2a",
+"latex_canonical": "x=\\frac{-b\\pm \\sqrt{b^2-4ac}}{2a}",
+"layout_display": {
+"w": 4493,
+"h": 568,
+"d": 248,
+"strokes": 45,
+"sha256_16": "e3d67bceb5d66f35"
+},
+"layout_inline": {
+"w": 3267,
+"h": 480,
+"d": 131,
+"strokes": 45,
+"sha256_16": "f46c3554b7b1672f"
+}
+},
+{
+"name": "gauss",
+"latex": "\\int_{-\\infty}^{\\infty}e^{-x^2}\\,dx=\\sqrt{\\pi},\\quad e^{j\\pi}+1=0",
+"payload": "08e3182dcece0565182d057832110064783d038f2c11030565186a8f2b313d30",
+"bytes": 32,
+"linear": "∫_(-∞)^∞ e^(-x^2) dx = √(π), e^(jπ) + 1 = 0",
+"latex_canonical": "\\int_{-\\infty }^{\\infty } e^{-x^2}\\,dx=\\sqrt{\\pi },\\quad e^{j\\pi }+1=0",
+"layout_display": {
+"w": 7181,
+"h": 604,
+"d": 236,
+"strokes": 50,
+"sha256_16": "66b49cddf4e39a85"
+},
+"layout_inline": {
+"w": 7024,
+"h": 501,
+"d": 134,
+"strokes": 50,
+"sha256_16": "a9d0cd474d81d17c"
+}
+},
+{
+"name": "shannon",
+"latex": "C=B\\log_{2}\\left(1+\\frac{S}{N}\\right)",
+"payload": "433d4206090d00320b1219312b02534e",
+"bytes": 16,
+"linear": "C = B log_2(1 + S/N)",
+"latex_canonical": "C=B\\log _2\\left( 1+\\frac{S}{N} \\right)",
+"layout_display": {
+"w": 4122,
+"h": 536,
+"d": 248,
+"strokes": 44,
+"sha256_16": "7ccb7f7831b5c961"
+},
+"layout_inline": {
+"w": 3984,
+"h": 419,
+"d": 134,
+"strokes": 44,
+"sha256_16": "bd8ebf27eb201ab7"
+}
+},
+{
+"name": "fspl",
+"latex": "\\mathrm{FSPL}_{\\mathrm{dB}}=20\\log_{10}d_{\\mathrm{km}}+20\\log_{10}f_{\\mathrm{MHz}}+32.44",
+"payload": "0610021a4653504c10021864423d323006090d0018313006641002186b6d2b323006090d0018313006661002194d487a2b33322e3434",
+"bytes": 54,
+"linear": "FSPL_dB = 20 log_10 d_km + 20 log_10 f_MHz + 32.44",
+"latex_canonical": "\\mathrm{FSPL}_{\\mathrm{dB}}=20\\log _{10}d_{\\mathrm{km}}+20\\log _{10}f_{\\mathrm{MHz}}+32.44",
+"layout_display": {
+"w": 11005,
+"h": 336,
+"d": 134,
+"strokes": 154,
+"sha256_16": "8e7a40320a056765"
+},
+"layout_inline": {
+"w": 11005,
+"h": 336,
+"d": 134,
+"strokes": 154,
+"sha256_16": "b95d73219a497b52"
+}
+},
+{
+"name": "resonance",
+"latex": "f_0=\\frac{1}{2\\pi\\sqrt{LC}},\\quad Q=\\frac{f_0}{\\Delta f}",
+"payload": "0666303d023119328f03184c432c1103513d02066630189a66",
+"bytes": 25,
+"linear": "f_0 = 1/(2π√(LC)), Q = (f_0)/(Δf)",
+"latex_canonical": "f_0=\\frac{1}{2\\pi \\sqrt{LC}},\\quad Q=\\frac{f_0}{\\Delta f}",
+"layout_display": {
+"w": 4845,
+"h": 648,
+"d": 360,
+"strokes": 47,
+"sha256_16": "b5883ccd6ed93d4e"
+},
+"layout_inline": {
+"w": 4271,
+"h": 497,
+"d": 209,
+"strokes": 47,
+"sha256_16": "62a0baca4fa8b2fa"
+}
+},
+{
+"name": "skin",
+"latex": "\\delta=\\sqrt{\\frac{2}{\\omega\\mu\\sigma}}",
+"payload": "833d03023219978b91",
+"bytes": 9,
+"linear": "δ = √(2/(ωμσ))",
+"latex_canonical": "\\delta =\\sqrt{\\frac{2}{\\omega \\mu \\sigma }}",
+"layout_display": {
+"w": 2234,
+"h": 584,
+"d": 248,
+"strokes": 15,
+"sha256_16": "4411b1751290978f"
+},
+"layout_inline": {
+"w": 1886,
+"h": 451,
+"d": 131,
+"strokes": 15,
+"sha256_16": "157cd58ab55798b3"
+}
+},
+{
+"name": "taylor",
+"latex": "e^x=\\sum_{n=0}^{\\infty}\\frac{x^n}{n!},\\quad \\prod_{k=1}^{n}k=n!",
+"payload": "0565783d08e1196e3d30ce0205786e186e212c110308e2196b3d316e6b3d6e21",
+"bytes": 32,
+"linear": "e^x = ∑_(n = 0)^∞ (x^n)/(n!), ∏_(k = 1)^n k = n!",
+"latex_canonical": "e^x=\\sum_{n=0}^{\\infty } \\frac{x^n}{n!},\\quad \\prod_{k=1}^n k=n!",
+"layout_display": {
+"w": 5649,
+"h": 708,
+"d": 497,
+"strokes": 78,
+"sha256_16": "d27d71c6b43b16d4"
+},
+"layout_inline": {
+"w": 6528,
+"h": 512,
+"d": 134,
+"strokes": 78,
+"sha256_16": "ae3f7ca75a3ac570"
+}
+},
+{
+"name": "noise",
+"latex": "F=F_1+\\frac{F_2-1}{G_1}+\\frac{F_3-1}{G_1G_2}+\\cdots",
+"payload": "463d0646312b02190646322d310647312b02190646332d31180647310647322bdd",
+"bytes": 33,
+"linear": "F = F_1 + (F_2 - 1)/(G_1) + (F_3 - 1)/(G_1 G_2) + ⋯",
+"latex_canonical": "F=F_1+\\frac{F_2-1}{G_1}+\\frac{F_3-1}{G_1G_2}+\\cdots ",
+"layout_display": {
+"w": 6608,
+"h": 592,
+"d": 304,
+"strokes": 78,
+"sha256_16": "a6a7d4e22a3b00b4"
+},
+"layout_inline": {
+"w": 5506,
+"h": 467,
+"d": 179,
+"strokes": 78,
+"sha256_16": "c9b50101df775114"
+}
+},
+{
+"name": "wave",
+"latex": "\\nabla^2\\vec{E}-\\mu\\varepsilon\\frac{\\partial^2\\vec{E}}{\\partial t^2}=0",
+"payload": "05d0320a05452d8b84021805cf320a054518cf0574323d30",
+"bytes": 24,
+"linear": "∇^2 vec(E) - με(∂^2 vec(E))/(∂t^2) = 0",
+"latex_canonical": "\\nabla ^2\\vec{E}-\\mu \\epsilon \\frac{\\partial ^2\\vec{E}}{\\partial t^2}=0",
+"layout_display": {
+"w": 4064,
+"h": 616,
+"d": 248,
+"strokes": 54,
+"sha256_16": "10fac01637478f0b"
+},
+"layout_inline": {
+"w": 3799,
+"h": 485,
+"d": 160,
+"strokes": 54,
+"sha256_16": "903b492b171464b4"
+}
+},
+{
+"name": "stokes",
+"latex": "\\oint_{\\partial S}\\vec{F}\\cdot d\\vec{r}=\\iint_S(\\nabla\\times\\vec{F})\\cdot d\\vec{S}",
+"payload": "08e418cf53000a0546a8640a05723d08e5530028d0a60a054629a8640a0553",
+"bytes": 31,
+"linear": "∮_(∂S) vec(F) ⋅ d vec(r) = ∬_S (∇ × vec(F)) ⋅ d vec(S)",
+"latex_canonical": "\\oint_{\\partial S} \\vec{F}\\cdot d\\vec{r}=\\iint_S (\\nabla \\times \\vec{F})\\cdot d\\vec{S}",
+"layout_display": {
+"w": 6496,
+"h": 503,
+"d": 236,
+"strokes": 64,
+"sha256_16": "4a1ce8e45ef1c02b"
+},
+"layout_inline": {
+"w": 6137,
+"h": 416,
+"d": 134,
+"strokes": 64,
+"sha256_16": "fdb7eecf405288fe"
+}
+},
+{
+"name": "rrad",
+"latex": "R_r=80\\pi^2\\left(\\frac{L}{\\lambda}\\right)^2",
+"payload": "0652723d3830058f32050b12024c8a32",
+"bytes": 16,
+"linear": "R_r = 80 π^2(L/λ)^2",
+"latex_canonical": "R_r=80\\pi ^2\\left( \\frac{L}{\\lambda } \\right)^2",
+"layout_display": {
+"w": 3384,
+"h": 726,
+"d": 248,
+"strokes": 41,
+"sha256_16": "edc348e22c93955b"
+},
+"layout_inline": {
+"w": 3270,
+"h": 609,
+"d": 131,
+"strokes": 41,
+"sha256_16": "a6bbacb8c7b31b9a"
+}
+},
+{
+"name": "array",
+"latex": "AF=\\sum_{n=0}^{N-1}a_n\\,e^{jn(kd\\cos\\theta+\\beta)}",
+"payload": "41463d08e1196e3d30194e2d3106616e11000565010a6a6e286b64090100872b8129",
+"bytes": 34,
+"linear": "AF = ∑_(n = 0)^(N - 1) a_n e^(jn(kd cos θ + β))",
+"latex_canonical": "AF=\\sum_{n=0}^{N-1} a_n\\,e^{jn(kd\\cos \\theta +\\beta )}",
+"layout_display": {
+"w": 5742,
+"h": 786,
+"d": 497,
+"strokes": 86,
+"sha256_16": "690e3c4b11a4b799"
+},
+"layout_inline": {
+"w": 6254,
+"h": 590,
+"d": 134,
+"strokes": 86,
+"sha256_16": "a332e0c6f88e4a7d"
+}
+},
+{
+"name": "sinc",
+"latex": "\\lim_{x\\to 0}\\frac{\\sin x}{x}=1",
+"payload": "090f1978c530021809000078783d31",
+"bytes": 15,
+"linear": "lim_(x → 0) (sin x)/x = 1",
+"latex_canonical": "\\lim_{x\\to 0} \\frac{\\sin x}{x}=1",
+"layout_display": {
+"w": 3120,
+"h": 536,
+"d": 283,
+"strokes": 57,
+"sha256_16": "23fc37a6d6cd2da2"
+},
+"layout_inline": {
+"w": 3538,
+"h": 419,
+"d": 56,
+"strokes": 57,
+"sha256_16": "cb468b529b9a634f"
+}
+},
+{
+"name": "brace",
+"latex": "\\overset{26}{\\overbrace{a+b+\\cdots+z}}",
+"payload": "121832360a100107612b622bdd2b7a",
+"bytes": 15,
+"linear": "overbrace(a + b + ⋯ + z)^(26)",
+"latex_canonical": "\\overset{26}{\\overbrace{a+b+\\cdots +z}}",
+"layout_display": {
+"w": 2944,
+"h": 715,
+"d": 0,
+"strokes": 31,
+"sha256_16": "5ac1def6d41d3140"
+},
+"layout_inline": {
+"w": 2944,
+"h": 715,
+"d": 0,
+"strokes": 31,
+"sha256_16": "0b7a9c77a5979328"
+}
+},
+{
+"name": "schrod",
+"latex": "i\\hbar\\frac{\\partial}{\\partial t}\\Psi=\\hat{H}\\Psi,\\quad \\bar{x}=\\frac{1}{N}\\sum_{i=1}^{N}x_i",
+"payload": "69d602cf18cf74a23d0a0148a22c11030a02783d02314e08e119693d314e067869",
+"bytes": 33,
+"linear": "iℏ∂/(∂t)Ψ = hat(H)Ψ, bar(x) = 1/N∑_(i = 1)^N x_i",
+"latex_canonical": "i\\hbar \\frac{\\partial }{\\partial t}\\Psi =\\hat{H}\\Psi ,\\quad \\bar{x}=\\frac{1}{N}\\sum_{i=1}^N x_i",
+"layout_display": {
+"w": 6264,
+"h": 786,
+"d": 497,
+"strokes": 82,
+"sha256_16": "3fc614f72e5f234c"
+},
+"layout_inline": {
+"w": 6465,
+"h": 590,
+"d": 134,
+"strokes": 82,
+"sha256_16": "32dfd97ff788b4e0"
+}
+},
+{
+"name": "units",
+"latex": "d=\\qty{12.4}{km},\\quad f=\\qty{14.074}{MHz},\\quad \\lambda=\\qty*{20}{m}",
+"payload": "643d15f80101182c1103663d15f4db01052e2c11038a3d15280017",
+"bytes": 27,
+"linear": "d = 12.4 km, f = 14.074 MHz, λ = 20 m",
+"latex_canonical": "d=\\qty{12.4}{km},\\quad f=\\qty{14.074}{MHz},\\quad \\lambda =\\qty*{20}{m}",
+"layout_display": {
+"w": 10208,
+"h": 336,
+"d": 112,
+"strokes": 109,
+"sha256_16": "6e4499f0c63c6ea9"
+},
+"layout_inline": {
+"w": 10208,
+"h": 336,
+"d": 112,
+"strokes": 109,
+"sha256_16": "b3057c0ca7252aaa"
+}
+}
+]
+}

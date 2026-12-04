@@ -1,0 +1,1127 @@
+{
+ "library": 12,
+ "name": "math-glyphs-v1",
+ "version": 1,
+ "packed_bytes": 3922,
+ "deflated_bytes": 2405,
+ "pack": "adv u8 (FU), nstrokes u8, per stroke: npts u8, then (x u8, y s8) in quarter-FU",
+ "ascii_operators": [
+  {
+   "char": "+",
+   "packed_bytes": 12
+  },
+  {
+   "char": "-",
+   "packed_bytes": 7
+  },
+  {
+   "char": "*",
+   "packed_bytes": 17
+  },
+  {
+   "char": "=",
+   "packed_bytes": 12
+  },
+  {
+   "char": "<",
+   "packed_bytes": 9
+  },
+  {
+   "char": ">",
+   "packed_bytes": 9
+  }
+ ],
+ "symbols": [
+  {
+   "token": "80",
+   "codepoint": "U+03B1",
+   "latex": "alpha",
+   "cls": "ord",
+   "spoken": "alpha",
+   "source": "greek:a",
+   "advance_fu": 21,
+   "packed_bytes": 48
+  },
+  {
+   "token": "81",
+   "codepoint": "U+03B2",
+   "latex": "beta",
+   "cls": "ord",
+   "spoken": "beta",
+   "source": "greek:b",
+   "advance_fu": 19,
+   "packed_bytes": 61
+  },
+  {
+   "token": "82",
+   "codepoint": "U+03B3",
+   "latex": "gamma",
+   "cls": "ord",
+   "spoken": "gamma",
+   "source": "greek:g",
+   "advance_fu": 19,
+   "packed_bytes": 34
+  },
+  {
+   "token": "83",
+   "codepoint": "U+03B4",
+   "latex": "delta",
+   "cls": "ord",
+   "spoken": "delta",
+   "source": "greek:d",
+   "advance_fu": 18,
+   "packed_bytes": 49
+  },
+  {
+   "token": "84",
+   "codepoint": "U+03B5",
+   "latex": "epsilon",
+   "cls": "ord",
+   "spoken": "epsilon",
+   "source": "greek:e",
+   "advance_fu": 16,
+   "packed_bytes": 38
+  },
+  {
+   "token": "85",
+   "codepoint": "U+03B6",
+   "latex": "zeta",
+   "cls": "ord",
+   "spoken": "zeta",
+   "source": "greek:z",
+   "advance_fu": 15,
+   "packed_bytes": 46
+  },
+  {
+   "token": "86",
+   "codepoint": "U+03B7",
+   "latex": "eta",
+   "cls": "ord",
+   "spoken": "eta",
+   "source": "greek:h",
+   "advance_fu": 20,
+   "packed_bytes": 38
+  },
+  {
+   "token": "87",
+   "codepoint": "U+03B8",
+   "latex": "theta",
+   "cls": "ord",
+   "spoken": "theta",
+   "source": "constructed:theta",
+   "advance_fu": 14,
+   "packed_bytes": 42
+  },
+  {
+   "token": "88",
+   "codepoint": "U+03B9",
+   "latex": "iota",
+   "cls": "ord",
+   "spoken": "iota",
+   "source": "greek:i",
+   "advance_fu": 11,
+   "packed_bytes": 19
+  },
+  {
+   "token": "89",
+   "codepoint": "U+03BA",
+   "latex": "kappa",
+   "cls": "ord",
+   "spoken": "kappa",
+   "source": "greek:k",
+   "advance_fu": 18,
+   "packed_bytes": 37
+  },
+  {
+   "token": "8A",
+   "codepoint": "U+03BB",
+   "latex": "lambda",
+   "cls": "ord",
+   "spoken": "lambda",
+   "source": "greek:l",
+   "advance_fu": 16,
+   "packed_bytes": 18
+  },
+  {
+   "token": "8B",
+   "codepoint": "U+03BC",
+   "latex": "mu",
+   "cls": "ord",
+   "spoken": "mu",
+   "source": "greek:m",
+   "advance_fu": 21,
+   "packed_bytes": 41
+  },
+  {
+   "token": "8C",
+   "codepoint": "U+03BD",
+   "latex": "nu",
+   "cls": "ord",
+   "spoken": "nu",
+   "source": "greek:n",
+   "advance_fu": 18,
+   "packed_bytes": 28
+  },
+  {
+   "token": "8D",
+   "codepoint": "U+03BE",
+   "latex": "xi",
+   "cls": "ord",
+   "spoken": "xi",
+   "source": "greek:x",
+   "advance_fu": 16,
+   "packed_bytes": 57
+  },
+  {
+   "token": "8E",
+   "codepoint": "U+03BF",
+   "latex": "omicron",
+   "cls": "ord",
+   "spoken": "omicron",
+   "source": "greek:o",
+   "advance_fu": 17,
+   "packed_bytes": 37
+  },
+  {
+   "token": "8F",
+   "codepoint": "U+03C0",
+   "latex": "pi",
+   "cls": "ord",
+   "spoken": "pi",
+   "source": "greek:p",
+   "advance_fu": 22,
+   "packed_bytes": 25
+  },
+  {
+   "token": "90",
+   "codepoint": "U+03C1",
+   "latex": "rho",
+   "cls": "ord",
+   "spoken": "rho",
+   "source": "greek:r",
+   "advance_fu": 18,
+   "packed_bytes": 39
+  },
+  {
+   "token": "91",
+   "codepoint": "U+03C3",
+   "latex": "sigma",
+   "cls": "ord",
+   "spoken": "sigma",
+   "source": "greek:s",
+   "advance_fu": 20,
+   "packed_bytes": 37
+  },
+  {
+   "token": "92",
+   "codepoint": "U+03C4",
+   "latex": "tau",
+   "cls": "ord",
+   "spoken": "tau",
+   "source": "greek:t",
+   "advance_fu": 20,
+   "packed_bytes": 16
+  },
+  {
+   "token": "93",
+   "codepoint": "U+03C5",
+   "latex": "upsilon",
+   "cls": "ord",
+   "spoken": "upsilon",
+   "source": "greek:u",
+   "advance_fu": 20,
+   "packed_bytes": 33
+  },
+  {
+   "token": "94",
+   "codepoint": "U+03C6",
+   "latex": "phi",
+   "cls": "ord",
+   "spoken": "phi",
+   "source": "greek:f",
+   "advance_fu": 22,
+   "packed_bytes": 43
+  },
+  {
+   "token": "95",
+   "codepoint": "U+03C7",
+   "latex": "chi",
+   "cls": "ord",
+   "spoken": "chi",
+   "source": "greek:c",
+   "advance_fu": 18,
+   "packed_bytes": 28
+  },
+  {
+   "token": "96",
+   "codepoint": "U+03C8",
+   "latex": "psi",
+   "cls": "ord",
+   "spoken": "psi",
+   "source": "greek:y",
+   "advance_fu": 23,
+   "packed_bytes": 40
+  },
+  {
+   "token": "97",
+   "codepoint": "U+03C9",
+   "latex": "omega",
+   "cls": "ord",
+   "spoken": "omega",
+   "source": "greek:w",
+   "advance_fu": 23,
+   "packed_bytes": 46
+  },
+  {
+   "token": "98",
+   "codepoint": "U+03D1",
+   "latex": "vartheta",
+   "cls": "ord",
+   "spoken": "theta",
+   "source": "greek:q",
+   "advance_fu": 21,
+   "packed_bytes": 55
+  },
+  {
+   "token": "99",
+   "codepoint": "U+0393",
+   "latex": "Gamma",
+   "cls": "ord",
+   "spoken": "capital gamma",
+   "source": "greek:G",
+   "advance_fu": 17,
+   "packed_bytes": 12
+  },
+  {
+   "token": "9A",
+   "codepoint": "U+0394",
+   "latex": "Delta",
+   "cls": "ord",
+   "spoken": "capital delta",
+   "source": "greek:D",
+   "advance_fu": 18,
+   "packed_bytes": 17
+  },
+  {
+   "token": "9B",
+   "codepoint": "U+0398",
+   "latex": "Theta",
+   "cls": "ord",
+   "spoken": "capital theta",
+   "source": "greek:Q",
+   "advance_fu": 22,
+   "packed_bytes": 50
+  },
+  {
+   "token": "9C",
+   "codepoint": "U+039B",
+   "latex": "Lambda",
+   "cls": "ord",
+   "spoken": "capital lambda",
+   "source": "greek:L",
+   "advance_fu": 18,
+   "packed_bytes": 12
+  },
+  {
+   "token": "9D",
+   "codepoint": "U+039E",
+   "latex": "Xi",
+   "cls": "ord",
+   "spoken": "capital xi",
+   "source": "greek:X",
+   "advance_fu": 18,
+   "packed_bytes": 17
+  },
+  {
+   "token": "9E",
+   "codepoint": "U+03A0",
+   "latex": "Pi",
+   "cls": "ord",
+   "spoken": "capital pi",
+   "source": "greek:P",
+   "advance_fu": 22,
+   "packed_bytes": 17
+  },
+  {
+   "token": "9F",
+   "codepoint": "U+03A3",
+   "latex": "Sigma",
+   "cls": "ord",
+   "spoken": "capital sigma",
+   "source": "greek:S",
+   "advance_fu": 18,
+   "packed_bytes": 19
+  },
+  {
+   "token": "A0",
+   "codepoint": "U+03A5",
+   "latex": "Upsilon",
+   "cls": "ord",
+   "spoken": "capital upsilon",
+   "source": "greek:U",
+   "advance_fu": 18,
+   "packed_bytes": 38
+  },
+  {
+   "token": "A1",
+   "codepoint": "U+03A6",
+   "latex": "Phi",
+   "cls": "ord",
+   "spoken": "capital phi",
+   "source": "greek:F",
+   "advance_fu": 20,
+   "packed_bytes": 42
+  },
+  {
+   "token": "A2",
+   "codepoint": "U+03A8",
+   "latex": "Psi",
+   "cls": "ord",
+   "spoken": "capital psi",
+   "source": "greek:Y",
+   "advance_fu": 22,
+   "packed_bytes": 36
+  },
+  {
+   "token": "A3",
+   "codepoint": "U+03A9",
+   "latex": "Omega",
+   "cls": "ord",
+   "spoken": "capital omega",
+   "source": "greek:W",
+   "advance_fu": 20,
+   "packed_bytes": 35
+  },
+  {
+   "token": "A4",
+   "codepoint": "U+00B1",
+   "latex": "pm",
+   "cls": "bin",
+   "spoken": "plus or minus",
+   "source": "mathlow:!",
+   "advance_fu": 24,
+   "packed_bytes": 17
+  },
+  {
+   "token": "A5",
+   "codepoint": "U+2213",
+   "latex": "mp",
+   "cls": "bin",
+   "spoken": "minus or plus",
+   "source": "mathlow:\"",
+   "advance_fu": 24,
+   "packed_bytes": 17
+  },
+  {
+   "token": "A6",
+   "codepoint": "U+00D7",
+   "latex": "times",
+   "cls": "bin",
+   "spoken": "times",
+   "source": "mathlow:#",
+   "advance_fu": 22,
+   "packed_bytes": 12
+  },
+  {
+   "token": "A7",
+   "codepoint": "U+00F7",
+   "latex": "div",
+   "cls": "bin",
+   "spoken": "divided by",
+   "source": "mathlow:x",
+   "advance_fu": 26,
+   "packed_bytes": 29
+  },
+  {
+   "token": "A8",
+   "codepoint": "U+22C5",
+   "latex": "cdot",
+   "cls": "bin",
+   "spoken": "dot",
+   "source": "mathlow:$",
+   "advance_fu": 5,
+   "packed_bytes": 13
+  },
+  {
+   "token": "A9",
+   "codepoint": "U+2217",
+   "latex": "ast",
+   "cls": "bin",
+   "spoken": "star",
+   "source": "mathlow:*",
+   "advance_fu": 16,
+   "packed_bytes": 17
+  },
+  {
+   "token": "AA",
+   "codepoint": "U+2218",
+   "latex": "circ",
+   "cls": "bin",
+   "spoken": "composed with",
+   "source": "constructed:circ",
+   "advance_fu": 10,
+   "packed_bytes": 29
+  },
+  {
+   "token": "AB",
+   "codepoint": "U+2295",
+   "latex": "oplus",
+   "cls": "bin",
+   "spoken": "circled plus",
+   "source": "constructed:oplus",
+   "advance_fu": 16,
+   "packed_bytes": 47
+  },
+  {
+   "token": "AC",
+   "codepoint": "U+2297",
+   "latex": "otimes",
+   "cls": "bin",
+   "spoken": "circled times",
+   "source": "constructed:otimes",
+   "advance_fu": 16,
+   "packed_bytes": 47
+  },
+  {
+   "token": "AD",
+   "codepoint": "U+2227",
+   "latex": "wedge",
+   "cls": "bin",
+   "spoken": "and",
+   "source": "constructed:wedge",
+   "advance_fu": 12,
+   "packed_bytes": 9
+  },
+  {
+   "token": "AE",
+   "codepoint": "U+2228",
+   "latex": "vee",
+   "cls": "bin",
+   "spoken": "or",
+   "source": "constructed:vee",
+   "advance_fu": 12,
+   "packed_bytes": 9
+  },
+  {
+   "token": "AF",
+   "codepoint": "U+2229",
+   "latex": "cap",
+   "cls": "bin",
+   "spoken": "intersect",
+   "source": "mathlow:g",
+   "advance_fu": 24,
+   "packed_bytes": 27
+  },
+  {
+   "token": "B0",
+   "codepoint": "U+222A",
+   "latex": "cup",
+   "cls": "bin",
+   "spoken": "union",
+   "source": "mathlow:e",
+   "advance_fu": 24,
+   "packed_bytes": 27
+  },
+  {
+   "token": "B1",
+   "codepoint": "U+00AC",
+   "latex": "neg",
+   "cls": "ord",
+   "spoken": "not",
+   "source": "constructed:neg",
+   "advance_fu": 11,
+   "packed_bytes": 9
+  },
+  {
+   "token": "B2",
+   "codepoint": "U+2264",
+   "latex": "leq",
+   "cls": "rel",
+   "spoken": "less than or equal to",
+   "source": "mathlow:&",
+   "advance_fu": 24,
+   "packed_bytes": 19
+  },
+  {
+   "token": "B3",
+   "codepoint": "U+2265",
+   "latex": "geq",
+   "cls": "rel",
+   "spoken": "greater than or equal to",
+   "source": "mathlow:'",
+   "advance_fu": 24,
+   "packed_bytes": 19
+  },
+  {
+   "token": "B4",
+   "codepoint": "U+2260",
+   "latex": "neq",
+   "cls": "rel",
+   "spoken": "not equal to",
+   "source": "mathlow:?",
+   "advance_fu": 26,
+   "packed_bytes": 17
+  },
+  {
+   "token": "B5",
+   "codepoint": "U+2248",
+   "latex": "approx",
+   "cls": "rel",
+   "spoken": "approximately equal to",
+   "source": "constructed:approx",
+   "advance_fu": 24,
+   "packed_bytes": 48
+  },
+  {
+   "token": "B6",
+   "codepoint": "U+2261",
+   "latex": "equiv",
+   "cls": "rel",
+   "spoken": "identical to",
+   "source": "mathlow:@",
+   "advance_fu": 26,
+   "packed_bytes": 17
+  },
+  {
+   "token": "B7",
+   "codepoint": "U+223C",
+   "latex": "sim",
+   "cls": "rel",
+   "spoken": "similar to",
+   "source": "greek:~",
+   "advance_fu": 24,
+   "packed_bytes": 48
+  },
+  {
+   "token": "B8",
+   "codepoint": "U+221D",
+   "latex": "propto",
+   "cls": "rel",
+   "spoken": "proportional to",
+   "source": "mathlow:^",
+   "advance_fu": 25,
+   "packed_bytes": 43
+  },
+  {
+   "token": "B9",
+   "codepoint": "U+226A",
+   "latex": "ll",
+   "cls": "rel",
+   "spoken": "much less than",
+   "source": "constructed:ll",
+   "advance_fu": 32,
+   "packed_bytes": 16
+  },
+  {
+   "token": "BA",
+   "codepoint": "U+226B",
+   "latex": "gg",
+   "cls": "rel",
+   "spoken": "much greater than",
+   "source": "constructed:gg",
+   "advance_fu": 32,
+   "packed_bytes": 16
+  },
+  {
+   "token": "BB",
+   "codepoint": "U+2208",
+   "latex": "in",
+   "cls": "rel",
+   "spoken": "in",
+   "source": "mathlow:h",
+   "advance_fu": 24,
+   "packed_bytes": 32
+  },
+  {
+   "token": "BC",
+   "codepoint": "U+2209",
+   "latex": "notin",
+   "cls": "rel",
+   "spoken": "not in",
+   "source": "constructed:notin",
+   "advance_fu": 24,
+   "packed_bytes": 37
+  },
+  {
+   "token": "BD",
+   "codepoint": "U+2282",
+   "latex": "subset",
+   "cls": "rel",
+   "spoken": "subset of",
+   "source": "mathlow:d",
+   "advance_fu": 24,
+   "packed_bytes": 27
+  },
+  {
+   "token": "BE",
+   "codepoint": "U+2283",
+   "latex": "supset",
+   "cls": "rel",
+   "spoken": "superset of",
+   "source": "mathlow:f",
+   "advance_fu": 24,
+   "packed_bytes": 27
+  },
+  {
+   "token": "BF",
+   "codepoint": "U+2286",
+   "latex": "subseteq",
+   "cls": "rel",
+   "spoken": "subset of or equal to",
+   "source": "constructed:subseteq",
+   "advance_fu": 24,
+   "packed_bytes": 32
+  },
+  {
+   "token": "C0",
+   "codepoint": "U+2287",
+   "latex": "supseteq",
+   "cls": "rel",
+   "spoken": "superset of or equal to",
+   "source": "constructed:supseteq",
+   "advance_fu": 24,
+   "packed_bytes": 32
+  },
+  {
+   "token": "C1",
+   "codepoint": "U+2225",
+   "latex": "parallel",
+   "cls": "rel",
+   "spoken": "parallel to",
+   "source": "mathlow:y",
+   "advance_fu": 14,
+   "packed_bytes": 12
+  },
+  {
+   "token": "C2",
+   "codepoint": "U+22A5",
+   "latex": "perp",
+   "cls": "rel",
+   "spoken": "perpendicular to",
+   "source": "mathlow:z",
+   "advance_fu": 24,
+   "packed_bytes": 12
+  },
+  {
+   "token": "C3",
+   "codepoint": "U+2220",
+   "latex": "angle",
+   "cls": "ord",
+   "spoken": "angle",
+   "source": "mathlow:|",
+   "advance_fu": 24,
+   "packed_bytes": 9
+  },
+  {
+   "token": "C4",
+   "codepoint": "U+2234",
+   "latex": "therefore",
+   "cls": "rel",
+   "spoken": "therefore",
+   "source": "mathlow:~",
+   "advance_fu": 26,
+   "packed_bytes": 35
+  },
+  {
+   "token": "C5",
+   "codepoint": "U+2192",
+   "latex": "to",
+   "cls": "rel",
+   "spoken": "tends to",
+   "source": "mathlow:i",
+   "advance_fu": 26,
+   "packed_bytes": 21
+  },
+  {
+   "token": "C6",
+   "codepoint": "U+2190",
+   "latex": "leftarrow",
+   "cls": "rel",
+   "spoken": "left arrow",
+   "source": "mathlow:k",
+   "advance_fu": 26,
+   "packed_bytes": 21
+  },
+  {
+   "token": "C7",
+   "codepoint": "U+2194",
+   "latex": "leftrightarrow",
+   "cls": "rel",
+   "spoken": "left right arrow",
+   "source": "constructed:lrarrow",
+   "advance_fu": 24,
+   "packed_bytes": 21
+  },
+  {
+   "token": "C8",
+   "codepoint": "U+21D2",
+   "latex": "Rightarrow",
+   "cls": "rel",
+   "spoken": "implies",
+   "source": "constructed:Rightarrow",
+   "advance_fu": 23,
+   "packed_bytes": 19
+  },
+  {
+   "token": "C9",
+   "codepoint": "U+21D0",
+   "latex": "Leftarrow",
+   "cls": "rel",
+   "spoken": "is implied by",
+   "source": "constructed:Leftarrow",
+   "advance_fu": 25,
+   "packed_bytes": 19
+  },
+  {
+   "token": "CA",
+   "codepoint": "U+21D4",
+   "latex": "Leftrightarrow",
+   "cls": "rel",
+   "spoken": "if and only if",
+   "source": "constructed:Leftrightarrow",
+   "advance_fu": 26,
+   "packed_bytes": 26
+  },
+  {
+   "token": "CB",
+   "codepoint": "U+21A6",
+   "latex": "mapsto",
+   "cls": "rel",
+   "spoken": "maps to",
+   "source": "constructed:mapsto",
+   "advance_fu": 23,
+   "packed_bytes": 19
+  },
+  {
+   "token": "CC",
+   "codepoint": "U+2191",
+   "latex": "uparrow",
+   "cls": "rel",
+   "spoken": "up arrow",
+   "source": "mathlow:j",
+   "advance_fu": 16,
+   "packed_bytes": 21
+  },
+  {
+   "token": "CD",
+   "codepoint": "U+2193",
+   "latex": "downarrow",
+   "cls": "rel",
+   "spoken": "down arrow",
+   "source": "mathlow:l",
+   "advance_fu": 16,
+   "packed_bytes": 21
+  },
+  {
+   "token": "CE",
+   "codepoint": "U+221E",
+   "latex": "infty",
+   "cls": "ord",
+   "spoken": "infinity",
+   "source": "mathlow:_",
+   "advance_fu": 25,
+   "packed_bytes": 53
+  },
+  {
+   "token": "CF",
+   "codepoint": "U+2202",
+   "latex": "partial",
+   "cls": "ord",
+   "spoken": "partial",
+   "source": "mathlow:m",
+   "advance_fu": 19,
+   "packed_bytes": 87
+  },
+  {
+   "token": "D0",
+   "codepoint": "U+2207",
+   "latex": "nabla",
+   "cls": "ord",
+   "spoken": "nabla",
+   "source": "mathlow:n",
+   "advance_fu": 20,
+   "packed_bytes": 27
+  },
+  {
+   "token": "D1",
+   "codepoint": "U+2200",
+   "latex": "forall",
+   "cls": "ord",
+   "spoken": "for all",
+   "source": "constructed:forall",
+   "advance_fu": 18,
+   "packed_bytes": 17
+  },
+  {
+   "token": "D2",
+   "codepoint": "U+2203",
+   "latex": "exists",
+   "cls": "ord",
+   "spoken": "there exists",
+   "source": "mathlow:v",
+   "advance_fu": 19,
+   "packed_bytes": 22
+  },
+  {
+   "token": "D3",
+   "codepoint": "U+2205",
+   "latex": "emptyset",
+   "cls": "ord",
+   "spoken": "empty set",
+   "source": "constructed:emptyset",
+   "advance_fu": 14,
+   "packed_bytes": 42
+  },
+  {
+   "token": "D4",
+   "codepoint": "U+2032",
+   "latex": "prime",
+   "cls": "ord",
+   "spoken": "prime",
+   "source": "constructed:prime",
+   "advance_fu": 5,
+   "packed_bytes": 7
+  },
+  {
+   "token": "D5",
+   "codepoint": "U+2033",
+   "latex": "dprime",
+   "cls": "ord",
+   "spoken": "double prime",
+   "source": "constructed:dprime",
+   "advance_fu": 9,
+   "packed_bytes": 12
+  },
+  {
+   "token": "D6",
+   "codepoint": "U+210F",
+   "latex": "hbar",
+   "cls": "ord",
+   "spoken": "h bar",
+   "source": "constructed:hbar",
+   "advance_fu": 21,
+   "packed_bytes": 64
+  },
+  {
+   "token": "D7",
+   "codepoint": "U+2113",
+   "latex": "ell",
+   "cls": "ord",
+   "spoken": "script l",
+   "source": "constructed:ell",
+   "advance_fu": 8,
+   "packed_bytes": 37
+  },
+  {
+   "token": "D8",
+   "codepoint": "U+2135",
+   "latex": "aleph",
+   "cls": "ord",
+   "spoken": "aleph",
+   "source": "mathlow:w",
+   "advance_fu": 20,
+   "packed_bytes": 85
+  },
+  {
+   "token": "D9",
+   "codepoint": "U+211C",
+   "latex": "Rfrak",
+   "cls": "ord",
+   "spoken": "real part",
+   "source": "constructed:Re",
+   "advance_fu": 24,
+   "packed_bytes": 199
+  },
+  {
+   "token": "DA",
+   "codepoint": "U+2111",
+   "latex": "Ifrak",
+   "cls": "ord",
+   "spoken": "imaginary part",
+   "source": "constructed:Im",
+   "advance_fu": 19,
+   "packed_bytes": 125
+  },
+  {
+   "token": "DB",
+   "codepoint": "U+00B0",
+   "latex": "degree",
+   "cls": "ord",
+   "spoken": "degrees",
+   "source": "mathlow:`",
+   "advance_fu": 14,
+   "packed_bytes": 29
+  },
+  {
+   "token": "DC",
+   "codepoint": "U+2026",
+   "latex": "ldots",
+   "cls": "ord",
+   "spoken": "dot dot dot",
+   "source": "constructed:ldots",
+   "advance_fu": 16,
+   "packed_bytes": 47
+  },
+  {
+   "token": "DD",
+   "codepoint": "U+22EF",
+   "latex": "cdots",
+   "cls": "ord",
+   "spoken": "dot dot dot",
+   "source": "constructed:cdots",
+   "advance_fu": 16,
+   "packed_bytes": 47
+  },
+  {
+   "token": "DE",
+   "codepoint": "U+22EE",
+   "latex": "vdots",
+   "cls": "ord",
+   "spoken": "vertical dots",
+   "source": "constructed:vdots",
+   "advance_fu": 6,
+   "packed_bytes": 47
+  },
+  {
+   "token": "DF",
+   "codepoint": "U+22F1",
+   "latex": "ddots",
+   "cls": "ord",
+   "spoken": "diagonal dots",
+   "source": "constructed:ddots",
+   "advance_fu": 16,
+   "packed_bytes": 47
+  },
+  {
+   "token": "E0",
+   "codepoint": "U+2223",
+   "latex": "mid",
+   "cls": "rel",
+   "spoken": "divides",
+   "source": "constructed:mid",
+   "advance_fu": 5,
+   "packed_bytes": 7
+  },
+  {
+   "token": "E1",
+   "codepoint": "U+2211",
+   "latex": "sum",
+   "cls": "op",
+   "spoken": "sum",
+   "source": "mathlow:;",
+   "advance_fu": 31,
+   "packed_bytes": 42
+  },
+  {
+   "token": "E2",
+   "codepoint": "U+220F",
+   "latex": "prod",
+   "cls": "op",
+   "spoken": "product",
+   "source": "mathlow::",
+   "advance_fu": 34,
+   "packed_bytes": 37
+  },
+  {
+   "token": "E3",
+   "codepoint": "U+222B",
+   "latex": "int",
+   "cls": "op",
+   "spoken": "integral",
+   "source": "mathlow:p",
+   "advance_fu": 24,
+   "packed_bytes": 64
+  },
+  {
+   "token": "E4",
+   "codepoint": "U+222E",
+   "latex": "oint",
+   "cls": "op",
+   "spoken": "contour integral",
+   "source": "constructed:oint",
+   "advance_fu": 24,
+   "packed_bytes": 99
+  },
+  {
+   "token": "E5",
+   "codepoint": "U+222C",
+   "latex": "iint",
+   "cls": "op",
+   "spoken": "double integral",
+   "source": "constructed:iint",
+   "advance_fu": 32,
+   "packed_bytes": 126
+  },
+  {
+   "token": "E6",
+   "codepoint": "U+222D",
+   "latex": "iiint",
+   "cls": "op",
+   "spoken": "triple integral",
+   "source": "constructed:iiint",
+   "advance_fu": 40,
+   "packed_bytes": 188
+  },
+  {
+   "token": "E7",
+   "codepoint": "U+22C3",
+   "latex": "bigcup",
+   "cls": "op",
+   "spoken": "union",
+   "source": "constructed:bigcup",
+   "advance_fu": 36,
+   "packed_bytes": 27
+  },
+  {
+   "token": "E8",
+   "codepoint": "U+22C2",
+   "latex": "bigcap",
+   "cls": "op",
+   "spoken": "intersection",
+   "source": "constructed:bigcap",
+   "advance_fu": 36,
+   "packed_bytes": 27
+  }
+ ],
+ "constants_sfu": {
+  "FU": 16,
+  "AXIS": 144,
+  "XH": 224,
+  "CAP": 336,
+  "THETA": 16,
+  "SUPDROP": 64,
+  "SUBDROP": 32,
+  "SUPMIN_D": 144,
+  "SUPMIN_T": 128,
+  "SUPMIN_CR": 96,
+  "SUB1": 48,
+  "SUB2": 80,
+  "SUBSUP_GAP": 48,
+  "SCRIPTSP": 16,
+  "MINH": 352,
+  "STRUT_H": 272,
+  "STRUT_D": 112,
+  "ROWSEP": 48,
+  "COLSEP": 160,
+  "EQSEP": 384,
+  "ROWSEP_A": 96,
+  "SCALE": [
+   [
+    1,
+    1
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    7,
+    10
+   ],
+   [
+    1,
+    2
+   ]
+  ]
+ }
+}

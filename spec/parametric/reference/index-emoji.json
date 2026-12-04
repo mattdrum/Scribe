@@ -1,0 +1,1739 @@
+[
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 1,
+  "name": "thumbs up",
+  "codepoints": "1F44D",
+  "group": "hands",
+  "lexicon_bytes": 1
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 2,
+  "name": "face with tears of joy",
+  "codepoints": "1F602",
+  "group": "faces",
+  "lexicon_bytes": 1
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 3,
+  "name": "red heart",
+  "codepoints": "2764 FE0F",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 1
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 4,
+  "name": "folded hands",
+  "codepoints": "1F64F",
+  "group": "hands",
+  "lexicon_bytes": 1
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 5,
+  "name": "smiling face with smiling eyes",
+  "codepoints": "1F60A",
+  "group": "faces",
+  "lexicon_bytes": 1
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 6,
+  "name": "waving hand",
+  "codepoints": "1F44B",
+  "group": "hands",
+  "lexicon_bytes": 1
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 7,
+  "name": "fire",
+  "codepoints": "1F525",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 1
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 8,
+  "name": "check mark button",
+  "codepoints": "2705",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 1
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 9,
+  "name": "grinning face",
+  "codepoints": "1F600",
+  "group": "faces",
+  "lexicon_bytes": 1
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 10,
+  "name": "party popper",
+  "codepoints": "1F389",
+  "group": "food, travel and things",
+  "lexicon_bytes": 1
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 11,
+  "name": "radio",
+  "codepoints": "1F4FB",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 1
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 12,
+  "name": "high voltage",
+  "codepoints": "26A1",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 1
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 13,
+  "name": "winking face",
+  "codepoints": "1F609",
+  "group": "faces",
+  "lexicon_bytes": 1
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 14,
+  "name": "handshake",
+  "codepoints": "1F91D",
+  "group": "hands",
+  "lexicon_bytes": 1
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 15,
+  "name": "hot beverage",
+  "codepoints": "2615",
+  "group": "food, travel and things",
+  "lexicon_bytes": 1
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 16,
+  "name": "grinning face with big eyes",
+  "codepoints": "1F603",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 17,
+  "name": "grinning face with smiling eyes",
+  "codepoints": "1F604",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 18,
+  "name": "beaming face with smiling eyes",
+  "codepoints": "1F601",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 19,
+  "name": "grinning squinting face",
+  "codepoints": "1F606",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 20,
+  "name": "grinning face with sweat",
+  "codepoints": "1F605",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 21,
+  "name": "rolling on the floor laughing",
+  "codepoints": "1F923",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 22,
+  "name": "slightly smiling face",
+  "codepoints": "1F642",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 23,
+  "name": "upside-down face",
+  "codepoints": "1F643",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 24,
+  "name": "smiling face with halo",
+  "codepoints": "1F607",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 25,
+  "name": "smiling face with hearts",
+  "codepoints": "1F970",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 26,
+  "name": "smiling face with heart-eyes",
+  "codepoints": "1F60D",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 27,
+  "name": "star-struck",
+  "codepoints": "1F929",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 28,
+  "name": "face blowing a kiss",
+  "codepoints": "1F618",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 29,
+  "name": "face savoring food",
+  "codepoints": "1F60B",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 30,
+  "name": "face with tongue",
+  "codepoints": "1F61B",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 31,
+  "name": "winking face with tongue",
+  "codepoints": "1F61C",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 32,
+  "name": "zany face",
+  "codepoints": "1F92A",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 33,
+  "name": "squinting face with tongue",
+  "codepoints": "1F61D",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 34,
+  "name": "thinking face",
+  "codepoints": "1F914",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 35,
+  "name": "zipper-mouth face",
+  "codepoints": "1F910",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 36,
+  "name": "neutral face",
+  "codepoints": "1F610",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 37,
+  "name": "expressionless face",
+  "codepoints": "1F611",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 38,
+  "name": "face without mouth",
+  "codepoints": "1F636",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 39,
+  "name": "smirking face",
+  "codepoints": "1F60F",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 40,
+  "name": "unamused face",
+  "codepoints": "1F612",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 41,
+  "name": "face with rolling eyes",
+  "codepoints": "1F644",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 42,
+  "name": "grimacing face",
+  "codepoints": "1F62C",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 43,
+  "name": "relieved face",
+  "codepoints": "1F60C",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 44,
+  "name": "pensive face",
+  "codepoints": "1F614",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 45,
+  "name": "sleeping face",
+  "codepoints": "1F634",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 46,
+  "name": "face with medical mask",
+  "codepoints": "1F637",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 47,
+  "name": "face with thermometer",
+  "codepoints": "1F912",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 48,
+  "name": "hot face",
+  "codepoints": "1F975",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 49,
+  "name": "cold face",
+  "codepoints": "1F976",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 50,
+  "name": "smiling face with sunglasses",
+  "codepoints": "1F60E",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 51,
+  "name": "nerd face",
+  "codepoints": "1F913",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 52,
+  "name": "confused face",
+  "codepoints": "1F615",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 53,
+  "name": "worried face",
+  "codepoints": "1F61F",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 54,
+  "name": "slightly frowning face",
+  "codepoints": "1F641",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 55,
+  "name": "face with open mouth",
+  "codepoints": "1F62E",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 56,
+  "name": "astonished face",
+  "codepoints": "1F632",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 57,
+  "name": "flushed face",
+  "codepoints": "1F633",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 58,
+  "name": "pleading face",
+  "codepoints": "1F97A",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 59,
+  "name": "crying face",
+  "codepoints": "1F622",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 60,
+  "name": "loudly crying face",
+  "codepoints": "1F62D",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 61,
+  "name": "face screaming in fear",
+  "codepoints": "1F631",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 62,
+  "name": "disappointed face",
+  "codepoints": "1F61E",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 63,
+  "name": "enraged face",
+  "codepoints": "1F621",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 64,
+  "name": "angry face",
+  "codepoints": "1F620",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 65,
+  "name": "skull",
+  "codepoints": "1F480",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 66,
+  "name": "ghost",
+  "codepoints": "1F47B",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 67,
+  "name": "robot",
+  "codepoints": "1F916",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 68,
+  "name": "smiling face with horns",
+  "codepoints": "1F608",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 69,
+  "name": "saluting face",
+  "codepoints": "1FAE1",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 70,
+  "name": "partying face",
+  "codepoints": "1F973",
+  "group": "faces",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 71,
+  "name": "raised hand",
+  "codepoints": "270B",
+  "group": "hands",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 72,
+  "name": "vulcan salute",
+  "codepoints": "1F596",
+  "group": "hands",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 73,
+  "name": "victory hand",
+  "codepoints": "270C FE0F",
+  "group": "hands",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 74,
+  "name": "crossed fingers",
+  "codepoints": "1F91E",
+  "group": "hands",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 75,
+  "name": "index pointing up",
+  "codepoints": "261D FE0F",
+  "group": "hands",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 76,
+  "name": "backhand index pointing right",
+  "codepoints": "1F449",
+  "group": "hands",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 77,
+  "name": "backhand index pointing left",
+  "codepoints": "1F448",
+  "group": "hands",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 78,
+  "name": "thumbs down",
+  "codepoints": "1F44E",
+  "group": "hands",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 79,
+  "name": "OK hand",
+  "codepoints": "1F44C",
+  "group": "hands",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 80,
+  "name": "call me hand",
+  "codepoints": "1F919",
+  "group": "hands",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 81,
+  "name": "raised fist",
+  "codepoints": "270A",
+  "group": "hands",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 82,
+  "name": "oncoming fist",
+  "codepoints": "1F44A",
+  "group": "hands",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 83,
+  "name": "flexed biceps",
+  "codepoints": "1F4AA",
+  "group": "hands",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 84,
+  "name": "clapping hands",
+  "codepoints": "1F44F",
+  "group": "hands",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 85,
+  "name": "raising hands",
+  "codepoints": "1F64C",
+  "group": "hands",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 86,
+  "name": "orange heart",
+  "codepoints": "1F9E1",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 87,
+  "name": "yellow heart",
+  "codepoints": "1F49B",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 88,
+  "name": "green heart",
+  "codepoints": "1F49A",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 89,
+  "name": "blue heart",
+  "codepoints": "1F499",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 90,
+  "name": "purple heart",
+  "codepoints": "1F49C",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 91,
+  "name": "black heart",
+  "codepoints": "1F5A4",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 92,
+  "name": "white heart",
+  "codepoints": "1F90D",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 93,
+  "name": "broken heart",
+  "codepoints": "1F494",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 94,
+  "name": "sparkles",
+  "codepoints": "2728",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 95,
+  "name": "star",
+  "codepoints": "2B50",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 96,
+  "name": "glowing star",
+  "codepoints": "1F31F",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 97,
+  "name": "hundred points",
+  "codepoints": "1F4AF",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 98,
+  "name": "cross mark",
+  "codepoints": "274C",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 99,
+  "name": "red exclamation mark",
+  "codepoints": "2757",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 100,
+  "name": "red question mark",
+  "codepoints": "2753",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 101,
+  "name": "warning",
+  "codepoints": "26A0 FE0F",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 102,
+  "name": "hollow red circle",
+  "codepoints": "2B55",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 103,
+  "name": "red circle",
+  "codepoints": "1F534",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 104,
+  "name": "green circle",
+  "codepoints": "1F7E2",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 105,
+  "name": "blue circle",
+  "codepoints": "1F535",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 106,
+  "name": "collision",
+  "codepoints": "1F4A5",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 107,
+  "name": "ZZZ",
+  "codepoints": "1F4A4",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 108,
+  "name": "speech balloon",
+  "codepoints": "1F4AC",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 109,
+  "name": "right arrow",
+  "codepoints": "27A1 FE0F",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 110,
+  "name": "left arrow",
+  "codepoints": "2B05 FE0F",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 111,
+  "name": "up arrow",
+  "codepoints": "2B06 FE0F",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 112,
+  "name": "down arrow",
+  "codepoints": "2B07 FE0F",
+  "group": "hearts and symbols",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 113,
+  "name": "satellite antenna",
+  "codepoints": "1F4E1",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 114,
+  "name": "battery",
+  "codepoints": "1F50B",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 115,
+  "name": "electric plug",
+  "codepoints": "1F50C",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 116,
+  "name": "antenna bars",
+  "codepoints": "1F4F6",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 117,
+  "name": "studio microphone",
+  "codepoints": "1F399 FE0F",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 118,
+  "name": "headphone",
+  "codepoints": "1F3A7",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 119,
+  "name": "telephone receiver",
+  "codepoints": "1F4DE",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 120,
+  "name": "mobile phone",
+  "codepoints": "1F4F1",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 121,
+  "name": "laptop",
+  "codepoints": "1F4BB",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 122,
+  "name": "desktop computer",
+  "codepoints": "1F5A5 FE0F",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 123,
+  "name": "flashlight",
+  "codepoints": "1F526",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 124,
+  "name": "alarm clock",
+  "codepoints": "23F0",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 125,
+  "name": "compass",
+  "codepoints": "1F9ED",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 126,
+  "name": "satellite",
+  "codepoints": "1F6F0 FE0F",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 127,
+  "name": "Tokyo tower",
+  "codepoints": "1F5FC",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 128,
+  "name": "round pushpin",
+  "codepoints": "1F4CD",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 129,
+  "name": "bell",
+  "codepoints": "1F514",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 130,
+  "name": "key",
+  "codepoints": "1F511",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 131,
+  "name": "locked",
+  "codepoints": "1F512",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 132,
+  "name": "light bulb",
+  "codepoints": "1F4A1",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 133,
+  "name": "wrench",
+  "codepoints": "1F527",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 134,
+  "name": "hammer",
+  "codepoints": "1F528",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 135,
+  "name": "toolbox",
+  "codepoints": "1F9F0",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 136,
+  "name": "open book",
+  "codepoints": "1F4D6",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 137,
+  "name": "camera",
+  "codepoints": "1F4F7",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 138,
+  "name": "musical note",
+  "codepoints": "1F3B5",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 139,
+  "name": "magnifying glass tilted left",
+  "codepoints": "1F50D",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 140,
+  "name": "globe showing Europe-Africa",
+  "codepoints": "1F30D",
+  "group": "radio, tech and tools",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 141,
+  "name": "sun",
+  "codepoints": "2600 FE0F",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 142,
+  "name": "sun behind small cloud",
+  "codepoints": "1F324 FE0F",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 143,
+  "name": "sun behind cloud",
+  "codepoints": "26C5",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 144,
+  "name": "cloud",
+  "codepoints": "2601 FE0F",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 145,
+  "name": "cloud with rain",
+  "codepoints": "1F327 FE0F",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 146,
+  "name": "cloud with lightning and rain",
+  "codepoints": "26C8 FE0F",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 147,
+  "name": "cloud with lightning",
+  "codepoints": "1F329 FE0F",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 148,
+  "name": "snowflake",
+  "codepoints": "2744 FE0F",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 149,
+  "name": "snowman",
+  "codepoints": "2603 FE0F",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 150,
+  "name": "tornado",
+  "codepoints": "1F32A FE0F",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 151,
+  "name": "rainbow",
+  "codepoints": "1F308",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 152,
+  "name": "crescent moon",
+  "codepoints": "1F319",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 153,
+  "name": "water wave",
+  "codepoints": "1F30A",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 154,
+  "name": "droplet",
+  "codepoints": "1F4A7",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 155,
+  "name": "volcano",
+  "codepoints": "1F30B",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 156,
+  "name": "snow-capped mountain",
+  "codepoints": "1F3D4 FE0F",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 157,
+  "name": "evergreen tree",
+  "codepoints": "1F332",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 158,
+  "name": "deciduous tree",
+  "codepoints": "1F333",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 159,
+  "name": "palm tree",
+  "codepoints": "1F334",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 160,
+  "name": "cactus",
+  "codepoints": "1F335",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 161,
+  "name": "cherry blossom",
+  "codepoints": "1F338",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 162,
+  "name": "sunflower",
+  "codepoints": "1F33B",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 163,
+  "name": "rose",
+  "codepoints": "1F339",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 164,
+  "name": "four leaf clover",
+  "codepoints": "1F340",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 165,
+  "name": "maple leaf",
+  "codepoints": "1F341",
+  "group": "weather and nature",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 166,
+  "name": "dog face",
+  "codepoints": "1F436",
+  "group": "animals",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 167,
+  "name": "cat face",
+  "codepoints": "1F431",
+  "group": "animals",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 168,
+  "name": "mouse face",
+  "codepoints": "1F42D",
+  "group": "animals",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 169,
+  "name": "bear",
+  "codepoints": "1F43B",
+  "group": "animals",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 170,
+  "name": "panda",
+  "codepoints": "1F43C",
+  "group": "animals",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 171,
+  "name": "frog",
+  "codepoints": "1F438",
+  "group": "animals",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 172,
+  "name": "monkey face",
+  "codepoints": "1F435",
+  "group": "animals",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 173,
+  "name": "fox",
+  "codepoints": "1F98A",
+  "group": "animals",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 174,
+  "name": "owl",
+  "codepoints": "1F989",
+  "group": "animals",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 175,
+  "name": "turtle",
+  "codepoints": "1F422",
+  "group": "animals",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 176,
+  "name": "honeybee",
+  "codepoints": "1F41D",
+  "group": "animals",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 177,
+  "name": "butterfly",
+  "codepoints": "1F98B",
+  "group": "animals",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 178,
+  "name": "beer mug",
+  "codepoints": "1F37A",
+  "group": "food, travel and things",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 179,
+  "name": "pizza",
+  "codepoints": "1F355",
+  "group": "food, travel and things",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 180,
+  "name": "hamburger",
+  "codepoints": "1F354",
+  "group": "food, travel and things",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 181,
+  "name": "red apple",
+  "codepoints": "1F34E",
+  "group": "food, travel and things",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 182,
+  "name": "birthday cake",
+  "codepoints": "1F382",
+  "group": "food, travel and things",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 183,
+  "name": "cookie",
+  "codepoints": "1F36A",
+  "group": "food, travel and things",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 184,
+  "name": "wrapped gift",
+  "codepoints": "1F381",
+  "group": "food, travel and things",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 185,
+  "name": "trophy",
+  "codepoints": "1F3C6",
+  "group": "food, travel and things",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 186,
+  "name": "balloon",
+  "codepoints": "1F388",
+  "group": "food, travel and things",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 187,
+  "name": "tent",
+  "codepoints": "26FA",
+  "group": "food, travel and things",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 188,
+  "name": "automobile",
+  "codepoints": "1F697",
+  "group": "food, travel and things",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 189,
+  "name": "airplane",
+  "codepoints": "2708 FE0F",
+  "group": "food, travel and things",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 190,
+  "name": "rocket",
+  "codepoints": "1F680",
+  "group": "food, travel and things",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 191,
+  "name": "bicycle",
+  "codepoints": "1F6B2",
+  "group": "food, travel and things",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 192,
+  "name": "house",
+  "codepoints": "1F3E0",
+  "group": "food, travel and things",
+  "lexicon_bytes": 2
+ },
+ {
+  "file": "emoji-table-index.svg",
+  "section": "emoji",
+  "id": 193,
+  "name": "sailboat",
+  "codepoints": "26F5",
+  "group": "food, travel and things",
+  "lexicon_bytes": 2
+ }
+]

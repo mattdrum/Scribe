@@ -1,0 +1,1761 @@
+{
+"note": "ADR 0017 section E. Lexicon table `emoji` (ext 66, payload version 2): index -> standard Unicode sequence (fully qualified, no ZWJ). Names are CLDR short names (emoji package 2.16.0). Order of the first 15 is a placeholder for measured frequency; append-only.",
+"reference_set": {
+"name": "Noto Emoji",
+"color_font": "https://github.com/googlefonts/noto-emoji/raw/main/2D/fonts/NotoColorEmoji.ttf",
+"mono_font": "https://fonts.google.com/noto/specimen/Noto+Emoji",
+"license": "SIL OFL 1.1",
+"alt": "OpenMoji (CC BY-SA 4.0) https://openmoji.org/"
+},
+"font_subset": {
+"reference": "Noto Emoji (monochrome), instanced at wght 400 (variable source wght 300-700)",
+"license": "SIL OFL 1.1",
+"source_font_bytes": 1982596,
+"instanced_ttf_bytes": 886628,
+"subset_codepoints": 194,
+"subset_glyphs": 195,
+"subset_ttf_bytes": 98204,
+"subset_ttf_deflated": 64945,
+"subset_woff2_bytes": 55000
+},
+"count": 193,
+"entries": [
+{
+"index": 1,
+"codepoints": "1F44D",
+"cldr": "thumbs up",
+"group": "hands",
+"utf8_bytes": 4,
+"lexicon_bytes": 1,
+"token_hex": "08"
+},
+{
+"index": 2,
+"codepoints": "1F602",
+"cldr": "face with tears of joy",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 1,
+"token_hex": "10"
+},
+{
+"index": 3,
+"codepoints": "2764 FE0F",
+"cldr": "red heart",
+"group": "hearts and symbols",
+"utf8_bytes": 6,
+"lexicon_bytes": 1,
+"token_hex": "18"
+},
+{
+"index": 4,
+"codepoints": "1F64F",
+"cldr": "folded hands",
+"group": "hands",
+"utf8_bytes": 4,
+"lexicon_bytes": 1,
+"token_hex": "20"
+},
+{
+"index": 5,
+"codepoints": "1F60A",
+"cldr": "smiling face with smiling eyes",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 1,
+"token_hex": "28"
+},
+{
+"index": 6,
+"codepoints": "1F44B",
+"cldr": "waving hand",
+"group": "hands",
+"utf8_bytes": 4,
+"lexicon_bytes": 1,
+"token_hex": "30"
+},
+{
+"index": 7,
+"codepoints": "1F525",
+"cldr": "fire",
+"group": "hearts and symbols",
+"utf8_bytes": 4,
+"lexicon_bytes": 1,
+"token_hex": "38"
+},
+{
+"index": 8,
+"codepoints": "2705",
+"cldr": "check mark button",
+"group": "hearts and symbols",
+"utf8_bytes": 3,
+"lexicon_bytes": 1,
+"token_hex": "40"
+},
+{
+"index": 9,
+"codepoints": "1F600",
+"cldr": "grinning face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 1,
+"token_hex": "48"
+},
+{
+"index": 10,
+"codepoints": "1F389",
+"cldr": "party popper",
+"group": "food, travel and things",
+"utf8_bytes": 4,
+"lexicon_bytes": 1,
+"token_hex": "50"
+},
+{
+"index": 11,
+"codepoints": "1F4FB",
+"cldr": "radio",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 1,
+"token_hex": "58"
+},
+{
+"index": 12,
+"codepoints": "26A1",
+"cldr": "high voltage",
+"group": "radio, tech and tools",
+"utf8_bytes": 3,
+"lexicon_bytes": 1,
+"token_hex": "60"
+},
+{
+"index": 13,
+"codepoints": "1F609",
+"cldr": "winking face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 1,
+"token_hex": "68"
+},
+{
+"index": 14,
+"codepoints": "1F91D",
+"cldr": "handshake",
+"group": "hands",
+"utf8_bytes": 4,
+"lexicon_bytes": 1,
+"token_hex": "70"
+},
+{
+"index": 15,
+"codepoints": "2615",
+"cldr": "hot beverage",
+"group": "food, travel and things",
+"utf8_bytes": 3,
+"lexicon_bytes": 1,
+"token_hex": "78"
+},
+{
+"index": 16,
+"codepoints": "1F603",
+"cldr": "grinning face with big eyes",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "8001"
+},
+{
+"index": 17,
+"codepoints": "1F604",
+"cldr": "grinning face with smiling eyes",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "8801"
+},
+{
+"index": 18,
+"codepoints": "1F601",
+"cldr": "beaming face with smiling eyes",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "9001"
+},
+{
+"index": 19,
+"codepoints": "1F606",
+"cldr": "grinning squinting face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "9801"
+},
+{
+"index": 20,
+"codepoints": "1F605",
+"cldr": "grinning face with sweat",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "a001"
+},
+{
+"index": 21,
+"codepoints": "1F923",
+"cldr": "rolling on the floor laughing",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "a801"
+},
+{
+"index": 22,
+"codepoints": "1F642",
+"cldr": "slightly smiling face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "b001"
+},
+{
+"index": 23,
+"codepoints": "1F643",
+"cldr": "upside-down face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "b801"
+},
+{
+"index": 24,
+"codepoints": "1F607",
+"cldr": "smiling face with halo",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "c001"
+},
+{
+"index": 25,
+"codepoints": "1F970",
+"cldr": "smiling face with hearts",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "c801"
+},
+{
+"index": 26,
+"codepoints": "1F60D",
+"cldr": "smiling face with heart-eyes",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "d001"
+},
+{
+"index": 27,
+"codepoints": "1F929",
+"cldr": "star-struck",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "d801"
+},
+{
+"index": 28,
+"codepoints": "1F618",
+"cldr": "face blowing a kiss",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "e001"
+},
+{
+"index": 29,
+"codepoints": "1F60B",
+"cldr": "face savoring food",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "e801"
+},
+{
+"index": 30,
+"codepoints": "1F61B",
+"cldr": "face with tongue",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "f001"
+},
+{
+"index": 31,
+"codepoints": "1F61C",
+"cldr": "winking face with tongue",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "f801"
+},
+{
+"index": 32,
+"codepoints": "1F92A",
+"cldr": "zany face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "8002"
+},
+{
+"index": 33,
+"codepoints": "1F61D",
+"cldr": "squinting face with tongue",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "8802"
+},
+{
+"index": 34,
+"codepoints": "1F914",
+"cldr": "thinking face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "9002"
+},
+{
+"index": 35,
+"codepoints": "1F910",
+"cldr": "zipper-mouth face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "9802"
+},
+{
+"index": 36,
+"codepoints": "1F610",
+"cldr": "neutral face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "a002"
+},
+{
+"index": 37,
+"codepoints": "1F611",
+"cldr": "expressionless face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "a802"
+},
+{
+"index": 38,
+"codepoints": "1F636",
+"cldr": "face without mouth",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "b002"
+},
+{
+"index": 39,
+"codepoints": "1F60F",
+"cldr": "smirking face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "b802"
+},
+{
+"index": 40,
+"codepoints": "1F612",
+"cldr": "unamused face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "c002"
+},
+{
+"index": 41,
+"codepoints": "1F644",
+"cldr": "face with rolling eyes",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "c802"
+},
+{
+"index": 42,
+"codepoints": "1F62C",
+"cldr": "grimacing face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "d002"
+},
+{
+"index": 43,
+"codepoints": "1F60C",
+"cldr": "relieved face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "d802"
+},
+{
+"index": 44,
+"codepoints": "1F614",
+"cldr": "pensive face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "e002"
+},
+{
+"index": 45,
+"codepoints": "1F634",
+"cldr": "sleeping face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "e802"
+},
+{
+"index": 46,
+"codepoints": "1F637",
+"cldr": "face with medical mask",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "f002"
+},
+{
+"index": 47,
+"codepoints": "1F912",
+"cldr": "face with thermometer",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "f802"
+},
+{
+"index": 48,
+"codepoints": "1F975",
+"cldr": "hot face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "8003"
+},
+{
+"index": 49,
+"codepoints": "1F976",
+"cldr": "cold face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "8803"
+},
+{
+"index": 50,
+"codepoints": "1F60E",
+"cldr": "smiling face with sunglasses",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "9003"
+},
+{
+"index": 51,
+"codepoints": "1F913",
+"cldr": "nerd face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "9803"
+},
+{
+"index": 52,
+"codepoints": "1F615",
+"cldr": "confused face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "a003"
+},
+{
+"index": 53,
+"codepoints": "1F61F",
+"cldr": "worried face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "a803"
+},
+{
+"index": 54,
+"codepoints": "1F641",
+"cldr": "slightly frowning face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "b003"
+},
+{
+"index": 55,
+"codepoints": "1F62E",
+"cldr": "face with open mouth",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "b803"
+},
+{
+"index": 56,
+"codepoints": "1F632",
+"cldr": "astonished face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "c003"
+},
+{
+"index": 57,
+"codepoints": "1F633",
+"cldr": "flushed face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "c803"
+},
+{
+"index": 58,
+"codepoints": "1F97A",
+"cldr": "pleading face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "d003"
+},
+{
+"index": 59,
+"codepoints": "1F622",
+"cldr": "crying face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "d803"
+},
+{
+"index": 60,
+"codepoints": "1F62D",
+"cldr": "loudly crying face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "e003"
+},
+{
+"index": 61,
+"codepoints": "1F631",
+"cldr": "face screaming in fear",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "e803"
+},
+{
+"index": 62,
+"codepoints": "1F61E",
+"cldr": "disappointed face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "f003"
+},
+{
+"index": 63,
+"codepoints": "1F621",
+"cldr": "enraged face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "f803"
+},
+{
+"index": 64,
+"codepoints": "1F620",
+"cldr": "angry face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "8004"
+},
+{
+"index": 65,
+"codepoints": "1F480",
+"cldr": "skull",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "8804"
+},
+{
+"index": 66,
+"codepoints": "1F47B",
+"cldr": "ghost",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "9004"
+},
+{
+"index": 67,
+"codepoints": "1F916",
+"cldr": "robot",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "9804"
+},
+{
+"index": 68,
+"codepoints": "1F608",
+"cldr": "smiling face with horns",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "a004"
+},
+{
+"index": 69,
+"codepoints": "1FAE1",
+"cldr": "saluting face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "a804"
+},
+{
+"index": 70,
+"codepoints": "1F973",
+"cldr": "partying face",
+"group": "faces",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "b004"
+},
+{
+"index": 71,
+"codepoints": "270B",
+"cldr": "raised hand",
+"group": "hands",
+"utf8_bytes": 3,
+"lexicon_bytes": 2,
+"token_hex": "b804"
+},
+{
+"index": 72,
+"codepoints": "1F596",
+"cldr": "vulcan salute",
+"group": "hands",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "c004"
+},
+{
+"index": 73,
+"codepoints": "270C FE0F",
+"cldr": "victory hand",
+"group": "hands",
+"utf8_bytes": 6,
+"lexicon_bytes": 2,
+"token_hex": "c804"
+},
+{
+"index": 74,
+"codepoints": "1F91E",
+"cldr": "crossed fingers",
+"group": "hands",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "d004"
+},
+{
+"index": 75,
+"codepoints": "261D FE0F",
+"cldr": "index pointing up",
+"group": "hands",
+"utf8_bytes": 6,
+"lexicon_bytes": 2,
+"token_hex": "d804"
+},
+{
+"index": 76,
+"codepoints": "1F449",
+"cldr": "backhand index pointing right",
+"group": "hands",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "e004"
+},
+{
+"index": 77,
+"codepoints": "1F448",
+"cldr": "backhand index pointing left",
+"group": "hands",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "e804"
+},
+{
+"index": 78,
+"codepoints": "1F44E",
+"cldr": "thumbs down",
+"group": "hands",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "f004"
+},
+{
+"index": 79,
+"codepoints": "1F44C",
+"cldr": "OK hand",
+"group": "hands",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "f804"
+},
+{
+"index": 80,
+"codepoints": "1F919",
+"cldr": "call me hand",
+"group": "hands",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "8005"
+},
+{
+"index": 81,
+"codepoints": "270A",
+"cldr": "raised fist",
+"group": "hands",
+"utf8_bytes": 3,
+"lexicon_bytes": 2,
+"token_hex": "8805"
+},
+{
+"index": 82,
+"codepoints": "1F44A",
+"cldr": "oncoming fist",
+"group": "hands",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "9005"
+},
+{
+"index": 83,
+"codepoints": "1F4AA",
+"cldr": "flexed biceps",
+"group": "hands",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "9805"
+},
+{
+"index": 84,
+"codepoints": "1F44F",
+"cldr": "clapping hands",
+"group": "hands",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "a005"
+},
+{
+"index": 85,
+"codepoints": "1F64C",
+"cldr": "raising hands",
+"group": "hands",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "a805"
+},
+{
+"index": 86,
+"codepoints": "1F9E1",
+"cldr": "orange heart",
+"group": "hearts and symbols",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "b005"
+},
+{
+"index": 87,
+"codepoints": "1F49B",
+"cldr": "yellow heart",
+"group": "hearts and symbols",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "b805"
+},
+{
+"index": 88,
+"codepoints": "1F49A",
+"cldr": "green heart",
+"group": "hearts and symbols",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "c005"
+},
+{
+"index": 89,
+"codepoints": "1F499",
+"cldr": "blue heart",
+"group": "hearts and symbols",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "c805"
+},
+{
+"index": 90,
+"codepoints": "1F49C",
+"cldr": "purple heart",
+"group": "hearts and symbols",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "d005"
+},
+{
+"index": 91,
+"codepoints": "1F5A4",
+"cldr": "black heart",
+"group": "hearts and symbols",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "d805"
+},
+{
+"index": 92,
+"codepoints": "1F90D",
+"cldr": "white heart",
+"group": "hearts and symbols",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "e005"
+},
+{
+"index": 93,
+"codepoints": "1F494",
+"cldr": "broken heart",
+"group": "hearts and symbols",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "e805"
+},
+{
+"index": 94,
+"codepoints": "2728",
+"cldr": "sparkles",
+"group": "hearts and symbols",
+"utf8_bytes": 3,
+"lexicon_bytes": 2,
+"token_hex": "f005"
+},
+{
+"index": 95,
+"codepoints": "2B50",
+"cldr": "star",
+"group": "hearts and symbols",
+"utf8_bytes": 3,
+"lexicon_bytes": 2,
+"token_hex": "f805"
+},
+{
+"index": 96,
+"codepoints": "1F31F",
+"cldr": "glowing star",
+"group": "hearts and symbols",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "8006"
+},
+{
+"index": 97,
+"codepoints": "1F4AF",
+"cldr": "hundred points",
+"group": "hearts and symbols",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "8806"
+},
+{
+"index": 98,
+"codepoints": "274C",
+"cldr": "cross mark",
+"group": "hearts and symbols",
+"utf8_bytes": 3,
+"lexicon_bytes": 2,
+"token_hex": "9006"
+},
+{
+"index": 99,
+"codepoints": "2757",
+"cldr": "red exclamation mark",
+"group": "hearts and symbols",
+"utf8_bytes": 3,
+"lexicon_bytes": 2,
+"token_hex": "9806"
+},
+{
+"index": 100,
+"codepoints": "2753",
+"cldr": "red question mark",
+"group": "hearts and symbols",
+"utf8_bytes": 3,
+"lexicon_bytes": 2,
+"token_hex": "a006"
+},
+{
+"index": 101,
+"codepoints": "26A0 FE0F",
+"cldr": "warning",
+"group": "hearts and symbols",
+"utf8_bytes": 6,
+"lexicon_bytes": 2,
+"token_hex": "a806"
+},
+{
+"index": 102,
+"codepoints": "2B55",
+"cldr": "hollow red circle",
+"group": "hearts and symbols",
+"utf8_bytes": 3,
+"lexicon_bytes": 2,
+"token_hex": "b006"
+},
+{
+"index": 103,
+"codepoints": "1F534",
+"cldr": "red circle",
+"group": "hearts and symbols",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "b806"
+},
+{
+"index": 104,
+"codepoints": "1F7E2",
+"cldr": "green circle",
+"group": "hearts and symbols",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "c006"
+},
+{
+"index": 105,
+"codepoints": "1F535",
+"cldr": "blue circle",
+"group": "hearts and symbols",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "c806"
+},
+{
+"index": 106,
+"codepoints": "1F4A5",
+"cldr": "collision",
+"group": "hearts and symbols",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "d006"
+},
+{
+"index": 107,
+"codepoints": "1F4A4",
+"cldr": "ZZZ",
+"group": "hearts and symbols",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "d806"
+},
+{
+"index": 108,
+"codepoints": "1F4AC",
+"cldr": "speech balloon",
+"group": "hearts and symbols",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "e006"
+},
+{
+"index": 109,
+"codepoints": "27A1 FE0F",
+"cldr": "right arrow",
+"group": "hearts and symbols",
+"utf8_bytes": 6,
+"lexicon_bytes": 2,
+"token_hex": "e806"
+},
+{
+"index": 110,
+"codepoints": "2B05 FE0F",
+"cldr": "left arrow",
+"group": "hearts and symbols",
+"utf8_bytes": 6,
+"lexicon_bytes": 2,
+"token_hex": "f006"
+},
+{
+"index": 111,
+"codepoints": "2B06 FE0F",
+"cldr": "up arrow",
+"group": "hearts and symbols",
+"utf8_bytes": 6,
+"lexicon_bytes": 2,
+"token_hex": "f806"
+},
+{
+"index": 112,
+"codepoints": "2B07 FE0F",
+"cldr": "down arrow",
+"group": "hearts and symbols",
+"utf8_bytes": 6,
+"lexicon_bytes": 2,
+"token_hex": "8007"
+},
+{
+"index": 113,
+"codepoints": "1F4E1",
+"cldr": "satellite antenna",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "8807"
+},
+{
+"index": 114,
+"codepoints": "1F50B",
+"cldr": "battery",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "9007"
+},
+{
+"index": 115,
+"codepoints": "1F50C",
+"cldr": "electric plug",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "9807"
+},
+{
+"index": 116,
+"codepoints": "1F4F6",
+"cldr": "antenna bars",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "a007"
+},
+{
+"index": 117,
+"codepoints": "1F399 FE0F",
+"cldr": "studio microphone",
+"group": "radio, tech and tools",
+"utf8_bytes": 7,
+"lexicon_bytes": 2,
+"token_hex": "a807"
+},
+{
+"index": 118,
+"codepoints": "1F3A7",
+"cldr": "headphone",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "b007"
+},
+{
+"index": 119,
+"codepoints": "1F4DE",
+"cldr": "telephone receiver",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "b807"
+},
+{
+"index": 120,
+"codepoints": "1F4F1",
+"cldr": "mobile phone",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "c007"
+},
+{
+"index": 121,
+"codepoints": "1F4BB",
+"cldr": "laptop",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "c807"
+},
+{
+"index": 122,
+"codepoints": "1F5A5 FE0F",
+"cldr": "desktop computer",
+"group": "radio, tech and tools",
+"utf8_bytes": 7,
+"lexicon_bytes": 2,
+"token_hex": "d007"
+},
+{
+"index": 123,
+"codepoints": "1F526",
+"cldr": "flashlight",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "d807"
+},
+{
+"index": 124,
+"codepoints": "23F0",
+"cldr": "alarm clock",
+"group": "radio, tech and tools",
+"utf8_bytes": 3,
+"lexicon_bytes": 2,
+"token_hex": "e007"
+},
+{
+"index": 125,
+"codepoints": "1F9ED",
+"cldr": "compass",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "e807"
+},
+{
+"index": 126,
+"codepoints": "1F6F0 FE0F",
+"cldr": "satellite",
+"group": "radio, tech and tools",
+"utf8_bytes": 7,
+"lexicon_bytes": 2,
+"token_hex": "f007"
+},
+{
+"index": 127,
+"codepoints": "1F5FC",
+"cldr": "Tokyo tower",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "f807"
+},
+{
+"index": 128,
+"codepoints": "1F4CD",
+"cldr": "round pushpin",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "8008"
+},
+{
+"index": 129,
+"codepoints": "1F514",
+"cldr": "bell",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "8808"
+},
+{
+"index": 130,
+"codepoints": "1F511",
+"cldr": "key",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "9008"
+},
+{
+"index": 131,
+"codepoints": "1F512",
+"cldr": "locked",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "9808"
+},
+{
+"index": 132,
+"codepoints": "1F4A1",
+"cldr": "light bulb",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "a008"
+},
+{
+"index": 133,
+"codepoints": "1F527",
+"cldr": "wrench",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "a808"
+},
+{
+"index": 134,
+"codepoints": "1F528",
+"cldr": "hammer",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "b008"
+},
+{
+"index": 135,
+"codepoints": "1F9F0",
+"cldr": "toolbox",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "b808"
+},
+{
+"index": 136,
+"codepoints": "1F4D6",
+"cldr": "open book",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "c008"
+},
+{
+"index": 137,
+"codepoints": "1F4F7",
+"cldr": "camera",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "c808"
+},
+{
+"index": 138,
+"codepoints": "1F3B5",
+"cldr": "musical note",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "d008"
+},
+{
+"index": 139,
+"codepoints": "1F50D",
+"cldr": "magnifying glass tilted left",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "d808"
+},
+{
+"index": 140,
+"codepoints": "1F30D",
+"cldr": "globe showing Europe-Africa",
+"group": "radio, tech and tools",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "e008"
+},
+{
+"index": 141,
+"codepoints": "2600 FE0F",
+"cldr": "sun",
+"group": "weather and nature",
+"utf8_bytes": 6,
+"lexicon_bytes": 2,
+"token_hex": "e808"
+},
+{
+"index": 142,
+"codepoints": "1F324 FE0F",
+"cldr": "sun behind small cloud",
+"group": "weather and nature",
+"utf8_bytes": 7,
+"lexicon_bytes": 2,
+"token_hex": "f008"
+},
+{
+"index": 143,
+"codepoints": "26C5",
+"cldr": "sun behind cloud",
+"group": "weather and nature",
+"utf8_bytes": 3,
+"lexicon_bytes": 2,
+"token_hex": "f808"
+},
+{
+"index": 144,
+"codepoints": "2601 FE0F",
+"cldr": "cloud",
+"group": "weather and nature",
+"utf8_bytes": 6,
+"lexicon_bytes": 2,
+"token_hex": "8009"
+},
+{
+"index": 145,
+"codepoints": "1F327 FE0F",
+"cldr": "cloud with rain",
+"group": "weather and nature",
+"utf8_bytes": 7,
+"lexicon_bytes": 2,
+"token_hex": "8809"
+},
+{
+"index": 146,
+"codepoints": "26C8 FE0F",
+"cldr": "cloud with lightning and rain",
+"group": "weather and nature",
+"utf8_bytes": 6,
+"lexicon_bytes": 2,
+"token_hex": "9009"
+},
+{
+"index": 147,
+"codepoints": "1F329 FE0F",
+"cldr": "cloud with lightning",
+"group": "weather and nature",
+"utf8_bytes": 7,
+"lexicon_bytes": 2,
+"token_hex": "9809"
+},
+{
+"index": 148,
+"codepoints": "2744 FE0F",
+"cldr": "snowflake",
+"group": "weather and nature",
+"utf8_bytes": 6,
+"lexicon_bytes": 2,
+"token_hex": "a009"
+},
+{
+"index": 149,
+"codepoints": "2603 FE0F",
+"cldr": "snowman",
+"group": "weather and nature",
+"utf8_bytes": 6,
+"lexicon_bytes": 2,
+"token_hex": "a809"
+},
+{
+"index": 150,
+"codepoints": "1F32A FE0F",
+"cldr": "tornado",
+"group": "weather and nature",
+"utf8_bytes": 7,
+"lexicon_bytes": 2,
+"token_hex": "b009"
+},
+{
+"index": 151,
+"codepoints": "1F308",
+"cldr": "rainbow",
+"group": "weather and nature",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "b809"
+},
+{
+"index": 152,
+"codepoints": "1F319",
+"cldr": "crescent moon",
+"group": "weather and nature",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "c009"
+},
+{
+"index": 153,
+"codepoints": "1F30A",
+"cldr": "water wave",
+"group": "weather and nature",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "c809"
+},
+{
+"index": 154,
+"codepoints": "1F4A7",
+"cldr": "droplet",
+"group": "weather and nature",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "d009"
+},
+{
+"index": 155,
+"codepoints": "1F30B",
+"cldr": "volcano",
+"group": "weather and nature",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "d809"
+},
+{
+"index": 156,
+"codepoints": "1F3D4 FE0F",
+"cldr": "snow-capped mountain",
+"group": "weather and nature",
+"utf8_bytes": 7,
+"lexicon_bytes": 2,
+"token_hex": "e009"
+},
+{
+"index": 157,
+"codepoints": "1F332",
+"cldr": "evergreen tree",
+"group": "weather and nature",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "e809"
+},
+{
+"index": 158,
+"codepoints": "1F333",
+"cldr": "deciduous tree",
+"group": "weather and nature",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "f009"
+},
+{
+"index": 159,
+"codepoints": "1F334",
+"cldr": "palm tree",
+"group": "weather and nature",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "f809"
+},
+{
+"index": 160,
+"codepoints": "1F335",
+"cldr": "cactus",
+"group": "weather and nature",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "800a"
+},
+{
+"index": 161,
+"codepoints": "1F338",
+"cldr": "cherry blossom",
+"group": "weather and nature",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "880a"
+},
+{
+"index": 162,
+"codepoints": "1F33B",
+"cldr": "sunflower",
+"group": "weather and nature",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "900a"
+},
+{
+"index": 163,
+"codepoints": "1F339",
+"cldr": "rose",
+"group": "weather and nature",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "980a"
+},
+{
+"index": 164,
+"codepoints": "1F340",
+"cldr": "four leaf clover",
+"group": "weather and nature",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "a00a"
+},
+{
+"index": 165,
+"codepoints": "1F341",
+"cldr": "maple leaf",
+"group": "weather and nature",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "a80a"
+},
+{
+"index": 166,
+"codepoints": "1F436",
+"cldr": "dog face",
+"group": "animals",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "b00a"
+},
+{
+"index": 167,
+"codepoints": "1F431",
+"cldr": "cat face",
+"group": "animals",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "b80a"
+},
+{
+"index": 168,
+"codepoints": "1F42D",
+"cldr": "mouse face",
+"group": "animals",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "c00a"
+},
+{
+"index": 169,
+"codepoints": "1F43B",
+"cldr": "bear",
+"group": "animals",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "c80a"
+},
+{
+"index": 170,
+"codepoints": "1F43C",
+"cldr": "panda",
+"group": "animals",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "d00a"
+},
+{
+"index": 171,
+"codepoints": "1F438",
+"cldr": "frog",
+"group": "animals",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "d80a"
+},
+{
+"index": 172,
+"codepoints": "1F435",
+"cldr": "monkey face",
+"group": "animals",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "e00a"
+},
+{
+"index": 173,
+"codepoints": "1F98A",
+"cldr": "fox",
+"group": "animals",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "e80a"
+},
+{
+"index": 174,
+"codepoints": "1F989",
+"cldr": "owl",
+"group": "animals",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "f00a"
+},
+{
+"index": 175,
+"codepoints": "1F422",
+"cldr": "turtle",
+"group": "animals",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "f80a"
+},
+{
+"index": 176,
+"codepoints": "1F41D",
+"cldr": "honeybee",
+"group": "animals",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "800b"
+},
+{
+"index": 177,
+"codepoints": "1F98B",
+"cldr": "butterfly",
+"group": "animals",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "880b"
+},
+{
+"index": 178,
+"codepoints": "1F37A",
+"cldr": "beer mug",
+"group": "food, travel and things",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "900b"
+},
+{
+"index": 179,
+"codepoints": "1F355",
+"cldr": "pizza",
+"group": "food, travel and things",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "980b"
+},
+{
+"index": 180,
+"codepoints": "1F354",
+"cldr": "hamburger",
+"group": "food, travel and things",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "a00b"
+},
+{
+"index": 181,
+"codepoints": "1F34E",
+"cldr": "red apple",
+"group": "food, travel and things",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "a80b"
+},
+{
+"index": 182,
+"codepoints": "1F382",
+"cldr": "birthday cake",
+"group": "food, travel and things",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "b00b"
+},
+{
+"index": 183,
+"codepoints": "1F36A",
+"cldr": "cookie",
+"group": "food, travel and things",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "b80b"
+},
+{
+"index": 184,
+"codepoints": "1F381",
+"cldr": "wrapped gift",
+"group": "food, travel and things",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "c00b"
+},
+{
+"index": 185,
+"codepoints": "1F3C6",
+"cldr": "trophy",
+"group": "food, travel and things",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "c80b"
+},
+{
+"index": 186,
+"codepoints": "1F388",
+"cldr": "balloon",
+"group": "food, travel and things",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "d00b"
+},
+{
+"index": 187,
+"codepoints": "26FA",
+"cldr": "tent",
+"group": "food, travel and things",
+"utf8_bytes": 3,
+"lexicon_bytes": 2,
+"token_hex": "d80b"
+},
+{
+"index": 188,
+"codepoints": "1F697",
+"cldr": "automobile",
+"group": "food, travel and things",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "e00b"
+},
+{
+"index": 189,
+"codepoints": "2708 FE0F",
+"cldr": "airplane",
+"group": "food, travel and things",
+"utf8_bytes": 6,
+"lexicon_bytes": 2,
+"token_hex": "e80b"
+},
+{
+"index": 190,
+"codepoints": "1F680",
+"cldr": "rocket",
+"group": "food, travel and things",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "f00b"
+},
+{
+"index": 191,
+"codepoints": "1F6B2",
+"cldr": "bicycle",
+"group": "food, travel and things",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "f80b"
+},
+{
+"index": 192,
+"codepoints": "1F3E0",
+"cldr": "house",
+"group": "food, travel and things",
+"utf8_bytes": 4,
+"lexicon_bytes": 2,
+"token_hex": "800c"
+},
+{
+"index": 193,
+"codepoints": "26F5",
+"cldr": "sailboat",
+"group": "food, travel and things",
+"utf8_bytes": 3,
+"lexicon_bytes": 2,
+"token_hex": "880c"
+}
+]
+}

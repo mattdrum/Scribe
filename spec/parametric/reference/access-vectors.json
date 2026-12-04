@@ -1,0 +1,209 @@
+{
+ "switches": {
+  "20": {
+   "name": "high contrast",
+   "values": "0 off · 1 on · 2 follow the operating system",
+   "default": 2
+  },
+  "21": {
+   "name": "color-blind safe palette",
+   "values": "0 off · 1 Okabe-Ito colours plus a pattern or dash on every colour-coded mark",
+   "default": 0
+  },
+  "22": {
+   "name": "show descriptions",
+   "values": "0 off · 1 show the alt text or generated description under each drawing",
+   "default": 0
+  }
+ },
+ "roles": {
+  "0": "auto (by element kind)",
+  "1": "figure",
+  "2": "chart",
+  "3": "diagram",
+  "4": "decorative (skipped)",
+  "5": "heading",
+  "6": "label",
+  "7": "equation",
+  "8": "map",
+  "9": "table",
+  "10": "control",
+  "11": "note",
+  "12": "legend",
+  "13": "image",
+  "14": "list"
+ },
+ "alt_op": [
+  {
+   "text": "",
+   "role": 4,
+   "order": null,
+   "hex": "6f020400",
+   "bytes": 4
+  },
+  {
+   "text": "Dipole, 10 m",
+   "role": 0,
+   "order": null,
+   "hex": "6f0e000c4469706f6c652c203130206d",
+   "bytes": 16
+  },
+  {
+   "text": "Dipole, 10 m",
+   "role": 3,
+   "order": 2,
+   "hex": "6f0f83020c4469706f6c652c203130206d",
+   "bytes": 17
+  },
+  {
+   "text": "",
+   "role": 0,
+   "order": 1,
+   "hex": "6f03800100",
+   "bytes": 5
+  }
+ ],
+ "reading_order": {
+  "elems": [
+   [
+    0,
+    null,
+    0
+   ],
+   [
+    1,
+    1,
+    0
+   ],
+   [
+    2,
+    null,
+    4
+   ],
+   [
+    3,
+    0,
+    0
+   ],
+   [
+    4,
+    null,
+    0
+   ]
+  ],
+  "result": [
+   3,
+   1,
+   0,
+   4
+  ]
+ },
+ "chart_description": {
+  "dataset": {
+   "kind": "line",
+   "title": "Net check-ins per week",
+   "xlabel": "week",
+   "ylabel": "check-ins",
+   "series": [
+    [
+     "2026",
+     [
+      12,
+      15,
+      14,
+      18,
+      22,
+      21,
+      25,
+      24
+     ]
+    ]
+   ],
+   "x0": 1,
+   "dx": 1,
+   "dp": 0
+  },
+  "text": "Line chart titled \"Net check-ins per week\". X axis: week, from 1 to 8. Y axis: check-ins. Series \"2026\": 8 points, starts at 12, ends at 24, minimum 12 at 1, maximum 25 at 7; overall rising."
+ },
+ "math_spoken": [
+  {
+   "id": "friis",
+   "latex": "P_r = P_t G_t G_r \\left(\\frac{\\lambda}{4\\pi d}\\right)^2",
+   "text": "P sub r equals P sub t G sub t G sub r open parenthesis lambda over 4 pi d close parenthesis squared"
+  },
+  {
+   "id": "dipole468",
+   "latex": "L_{\\mathrm{ft}} = \\frac{468}{f_{\\mathrm{MHz}}}",
+   "text": "L sub ft end sub equals the fraction 468 over f sub MHz end sub end fraction"
+  },
+  {
+   "id": "ohm",
+   "latex": "V = IR, \\quad P = VI = I^2 R = \\frac{V^2}{R}",
+   "text": "V equals I R comma P equals V I equals I squared R equals the fraction V squared over R end fraction"
+  },
+  {
+   "id": "radar",
+   "latex": "P_r = \\frac{P_t G^2 \\lambda^2 \\sigma}{(4\\pi)^3 R^4}",
+   "text": "P sub r equals the fraction P sub t G squared lambda squared sigma over open parenthesis 4 pi close parenthesis cubed R to the 4 end fraction"
+  },
+  {
+   "id": "smith",
+   "latex": "\\Gamma=\\frac{Z_L-Z_0}{Z_L+Z_0}=\\frac{z-1}{z+1},\\quad \\mathrm{VSWR}=\\frac{1+|\\Gamma|}{1-|\\Gamma|}",
+   "text": "capital gamma equals the fraction Z sub L minus Z sub 0 over Z sub L plus Z sub 0 end fraction equals z minus 1 over z plus 1 comma VSWR equals 1 plus bar capital gamma bar over 1 minus bar capital gamma bar"
+  },
+  {
+   "id": "quad",
+   "latex": "x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}",
+   "text": "x equals the fraction minus b plus or minus the square root of b squared minus 4 a c end root over 2 a end fraction"
+  }
+ ],
+ "diagram_descriptions": {
+  "flow": "Flowchart titled \"Inbound message\" with 9 nodes and 10 connections. Ends at 'Done'. 'Valid format?' branches: yes: to 'Log message'; no: to 'Request repeat'. 'Priority?' branches: urgent: to 'Relay now'; routine: to 'Queue for next net'. Connections: 'Message received' to 'Valid format?'; 'Valid format?' to 'Log message' (yes); 'Valid format?' to 'Request repeat' (no); 'Request repeat' to 'Message received'; 'Log message' to 'Priority?'; 'Priority?' to 'Relay now' (urgent); 'Priority?' to 'Queue for next net' (routine); 'Relay now' to 'Confirm delivery'; 'Queue for next net' to 'Confirm delivery'; 'Confirm delivery' to 'Done'. Contains 1 loop.",
+  "ics": "ICS org chart titled \"Incident organization\" with 12 nodes and 11 connections. Top level: Incident Commander. Incident Commander has 7 direct reports: Safety Officer, Public Info Officer, Liaison Officer, Operations Section Chief, Planning Section Chief, Logistics Section Chief, Finance/Admin Section Chief. Operations Section Chief has 1 direct report: Staging Area Manager. Planning Section Chief has 1 direct report: Resources Unit Leader. Logistics Section Chief has 1 direct report: Comms Unit Leader. Comms Unit Leader has 1 direct report: Radio Operators (group).",
+  "net": "Net topology titled \"Evening net\" with 7 nodes and 8 connections. 'Net Control W1AW' branches: to 'Repeater R1'; to 'STN-1'; to 'STN-2'; to 'STN-3'; to 'STN-4'; to 'Logger'. Hub 'Net Control W1AW' connected to 'Repeater R1', 'STN-1', 'STN-2', 'STN-3', 'STN-4', 'Logger'.",
+  "station": "Station block diagram titled \"Home station\" with 9 nodes and 8 connections. Starts at 'Microphone', 'Power supply 13.8 V', 'Computer'. Ends at 'Antenna', 'Speaker'. 'Transceiver' branches: to 'Amplifier'; to 'Speaker'. Connections: 'Microphone' to 'Transceiver'; 'Power supply 13.8 V' to 'Transceiver'; 'Computer' to 'Transceiver'; 'Transceiver' to 'Amplifier'; 'Amplifier' to 'SWR meter'; 'SWR meter' to 'Lightning arrestor'; 'Lightning arrestor' to 'Antenna'; 'Transceiver' to 'Speaker'.",
+  "chain": "Signal chain titled \"Receiver\" with 10 nodes and 9 connections. Starts at 'Antenna', 'LO'. Ends at 'Speaker'. Connections: 'Antenna' to 'Preselector'; 'Preselector' to 'LNA' (-1 dB); 'LNA' to 'Mixer' (+20 dB); 'LO' to 'Mixer'; 'Mixer' to 'IF filter' (-6 dB); 'IF filter' to 'IF amp'; 'IF amp' to 'Detector' (+40 dB); 'Detector' to 'AF amp'; 'AF amp' to 'Speaker' (+30 dB).",
+  "state": "State machine titled \"Net session\" with 6 nodes and 8 connections. Starts at 'unlabeled initial state'. Ends at 'unlabeled final state'. 'Calling' branches: ack: to 'Connected'; timeout: to 'Idle'. 'Closing' branches: closed: to 'Idle'; power off: to 'unlabeled final state'. Connections: 'unlabeled initial state' to 'Idle'; 'Idle' to 'Calling' (call); 'Calling' to 'Connected' (ack); 'Calling' to 'Idle' (timeout); 'Connected' to 'Connected' (data / ack); 'Connected' to 'Closing' (end); 'Closing' to 'Idle' (closed); 'Closing' to 'unlabeled final state' (power off). Contains 2 loops."
+ },
+ "palettes": {
+  "okabe_ito": [
+   "#000000",
+   "#E69F00",
+   "#56B4E9",
+   "#009E73",
+   "#F0E442",
+   "#0072B2",
+   "#D55E00",
+   "#CC79A7"
+  ],
+  "default_series": [
+   "#2a6fdb",
+   "#d9534f",
+   "#2e9d6a",
+   "#e0a030",
+   "#8a56c2",
+   "#16a5b8",
+   "#c2528f",
+   "#6b7a90"
+  ],
+  "high_contrast_series": [
+   "#000000",
+   "#000000",
+   "#000000",
+   "#000000",
+   "#000000",
+   "#000000",
+   "#000000",
+   "#000000"
+  ],
+  "deuteranopia_delta": {
+   "default_green_red": 35.7,
+   "okabe_blue_vermillion": 206.2
+  },
+  "contrast_on_white": {
+   "default_ink": 15.65,
+   "default_series_min": 2.27,
+   "okabe_min": 2.25
+  }
+ }
+}

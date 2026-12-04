@@ -1,0 +1,186 @@
+[
+ {
+  "file": "swatches/prim_scale_01_rose.svg",
+  "section": "prim",
+  "group": "scale",
+  "kind_id": 3,
+  "name": "rose",
+  "note": "PRIM kind 3 \u00b7 6\u20138 B (hand-drawn 90 B)"
+ },
+ {
+  "file": "swatches/prim_scale_02_north-plus-scalebar.svg",
+  "section": "prim",
+  "group": "scale",
+  "kind_id": 1,
+  "name": "north + scalebar",
+  "note": "kinds 2 and 1 \u00b7 dual-unit option"
+ },
+ {
+  "file": "swatches/prim_scale_03_graticule.svg",
+  "section": "prim",
+  "group": "scale",
+  "kind_id": 4,
+  "name": "graticule",
+  "note": "kind 4 \u00b7 ADR 0016 styles for the lines"
+ },
+ {
+  "file": "swatches/prim_gauge_04_s-meter.svg",
+  "section": "prim",
+  "group": "gauge",
+  "kind_id": 5,
+  "name": "S-meter",
+  "note": "gauge preset 1 \u00b7 8\u201310 B (hand-drawn 92 B)"
+ },
+ {
+  "file": "swatches/prim_gauge_05_swr-meter.svg",
+  "section": "prim",
+  "group": "gauge",
+  "kind_id": 5,
+  "name": "SWR meter",
+  "note": "gauge preset 2"
+ },
+ {
+  "file": "swatches/prim_gauge_06_power-meter.svg",
+  "section": "prim",
+  "group": "gauge",
+  "kind_id": 5,
+  "name": "power meter",
+  "note": "gauge preset 3"
+ },
+ {
+  "file": "swatches/prim_gauge_07_tuning-meter.svg",
+  "section": "prim",
+  "group": "gauge",
+  "kind_id": 5,
+  "name": "tuning meter",
+  "note": "gauge preset 8 \u00b7 zero-centre"
+ },
+ {
+  "file": "swatches/prim_gauge_08_rotator-azimuth.svg",
+  "section": "prim",
+  "group": "gauge",
+  "kind_id": 5,
+  "name": "rotator azimuth",
+  "note": "gauge preset 9"
+ },
+ {
+  "file": "swatches/prim_clock_09_analog-12-h.svg",
+  "section": "prim",
+  "group": "clock",
+  "kind_id": 6,
+  "name": "analog 12 h",
+  "note": "clock style 0 \u00b7 time = 14:32 UTC minutes"
+ },
+ {
+  "file": "swatches/prim_clock_10_analog-24-h-utc.svg",
+  "section": "prim",
+  "group": "clock",
+  "kind_id": 6,
+  "name": "analog 24 h UTC",
+  "note": "clock style 1"
+ },
+ {
+  "file": "swatches/prim_clock_11_7-segment.svg",
+  "section": "prim",
+  "group": "clock",
+  "kind_id": 6,
+  "name": "7-segment",
+  "note": "clock style 2"
+ },
+ {
+  "file": "swatches/prim_wx_12_weather-symbols.svg",
+  "section": "prim",
+  "group": "wx",
+  "kind_id": 8,
+  "name": "weather symbols",
+  "note": "wxsym 0\u20135 (WMO 4677 / oktas / barbs) \u00b7 ~2 KB library row once"
+ },
+ {
+  "file": "swatches/prim_wx_13_station-plot.svg",
+  "section": "prim",
+  "group": "wx",
+  "kind_id": 9,
+  "name": "station plot",
+  "note": "stnplot \u00b7 \u224810\u201314 B with values"
+ },
+ {
+  "file": "swatches/prim_wx_14_hazard-colors.svg",
+  "section": "prim",
+  "group": "wx",
+  "kind_id": 10,
+  "name": "hazard colors",
+  "note": "PRIM hazard \u00b7 library row hazard-colors-v1"
+ },
+ {
+  "file": "swatches/prim_widget_15_callout.svg",
+  "section": "prim",
+  "group": "widget",
+  "kind_id": 11,
+  "name": "callout",
+  "note": "kind 11 \u00b7 40\u201380 B hand-drawn \u2192 parametric \u2248 10\u201314 B"
+ },
+ {
+  "file": "swatches/prim_widget_16_badge.svg",
+  "section": "prim",
+  "group": "widget",
+  "kind_id": 12,
+  "name": "badge",
+  "note": "kind 12 \u00b7 \u224817 B (hand-drawn \u2248130 B)"
+ },
+ {
+  "file": "swatches/prim_widget_17_barcode.svg",
+  "section": "prim",
+  "group": "widget",
+  "kind_id": 13,
+  "name": "barcode",
+  "note": "kind 13 \u00b7 symbology 1 (ids 2\u20134 reserved)"
+ },
+ {
+  "file": "swatches/prim_widget_18_level.svg",
+  "section": "prim",
+  "group": "widget",
+  "kind_id": 14,
+  "name": "level",
+  "note": "kind 14 \u00b7 styles 0\u20135"
+ },
+ {
+  "file": "swatches/prim_widget_19_sunmoon.svg",
+  "section": "prim",
+  "group": "widget",
+  "kind_id": 15,
+  "name": "sunmoon",
+  "note": "kind 15 \u00b7 Meeus short forms"
+ },
+ {
+  "file": "swatches/prim_widget_20_ticks-arctext-textbox-legend.svg",
+  "section": "prim",
+  "group": "widget",
+  "kind_id": 16,
+  "name": "ticks \u00b7 arctext \u00b7 textbox \u00b7 legend",
+  "note": "kinds 16, 20, 19, 21"
+ },
+ {
+  "file": "swatches/prim_tfx_21_tfx-plain-outline-shadow.svg",
+  "section": "tfx",
+  "group": "tfx",
+  "kind_id": 30,
+  "name": "TFX: plain \u00b7 outline \u00b7 shadow",
+  "note": "bit 0 outline 5 B \u00b7 bit 1 shadow"
+ },
+ {
+  "file": "swatches/prim_tfx_22_tfx-halo-spacing-line.svg",
+  "section": "tfx",
+  "group": "tfx",
+  "kind_id": 30,
+  "name": "TFX: halo \u00b7 spacing \u00b7 line",
+  "note": "bits 2, 3, 4"
+ },
+ {
+  "file": "swatches/prim_tfx_23_tfx-strike-slant-combined.svg",
+  "section": "tfx",
+  "group": "tfx",
+  "kind_id": 30,
+  "name": "TFX: strike \u00b7 slant \u00b7 combined",
+  "note": "bits 4, 5, 0+1"
+ }
+]

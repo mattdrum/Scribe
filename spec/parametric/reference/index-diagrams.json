@@ -1,0 +1,68 @@
+[
+ {
+  "file": "diagram-index.svg",
+  "section": "diagram",
+  "id": "flow",
+  "name": "Flowchart: inbound message handling",
+  "template": "flowchart",
+  "nodes": 9,
+  "edges": 10,
+  "payload_bytes": 200,
+  "hand_drawn_bytes": 603
+ },
+ {
+  "file": "diagram-index.svg",
+  "section": "diagram",
+  "id": "ics",
+  "name": "ICS organization chart",
+  "template": "ICS org chart",
+  "nodes": 12,
+  "edges": 11,
+  "payload_bytes": 326,
+  "hand_drawn_bytes": 725
+ },
+ {
+  "file": "diagram-index.svg",
+  "section": "diagram",
+  "id": "net",
+  "name": "Net topology (star with simplex links)",
+  "template": "net topology",
+  "nodes": 7,
+  "edges": 8,
+  "payload_bytes": 126,
+  "hand_drawn_bytes": 630
+ },
+ {
+  "file": "diagram-index.svg",
+  "section": "diagram",
+  "id": "station",
+  "name": "Station block diagram",
+  "template": "station block diagram",
+  "nodes": 9,
+  "edges": 8,
+  "payload_bytes": 160,
+  "hand_drawn_bytes": 534
+ },
+ {
+  "file": "diagram-index.svg",
+  "section": "diagram",
+  "id": "chain",
+  "name": "Signal chain: superheterodyne receiver",
+  "template": "signal chain",
+  "nodes": 10,
+  "edges": 9,
+  "payload_bytes": 157,
+  "hand_drawn_bytes": 612
+ },
+ {
+  "file": "diagram-index.svg",
+  "section": "diagram",
+  "id": "state",
+  "name": "State machine: net session",
+  "template": "state machine",
+  "nodes": 6,
+  "edges": 8,
+  "payload_bytes": 126,
+  "hand_drawn_bytes": 673
+ }
+]

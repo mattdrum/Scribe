@@ -1,0 +1,970 @@
+{
+"note": "order and codepoints of the lexicon shortcut table (design placeholder order); names come from CLDR at build time",
+"entries": [
+{
+"index": 1,
+"send_codepoints": "1F44D",
+"category": "hands"
+},
+{
+"index": 2,
+"send_codepoints": "1F602",
+"category": "faces"
+},
+{
+"index": 3,
+"send_codepoints": "2764 FE0F",
+"category": "hearts and symbols"
+},
+{
+"index": 4,
+"send_codepoints": "1F64F",
+"category": "hands"
+},
+{
+"index": 5,
+"send_codepoints": "1F60A",
+"category": "faces"
+},
+{
+"index": 6,
+"send_codepoints": "1F44B",
+"category": "hands"
+},
+{
+"index": 7,
+"send_codepoints": "1F525",
+"category": "hearts and symbols"
+},
+{
+"index": 8,
+"send_codepoints": "2705",
+"category": "hearts and symbols"
+},
+{
+"index": 9,
+"send_codepoints": "1F600",
+"category": "faces"
+},
+{
+"index": 10,
+"send_codepoints": "1F389",
+"category": "food, travel and things"
+},
+{
+"index": 11,
+"send_codepoints": "1F4FB",
+"category": "radio, tech and tools"
+},
+{
+"index": 12,
+"send_codepoints": "26A1",
+"category": "radio, tech and tools"
+},
+{
+"index": 13,
+"send_codepoints": "1F609",
+"category": "faces"
+},
+{
+"index": 14,
+"send_codepoints": "1F91D",
+"category": "hands"
+},
+{
+"index": 15,
+"send_codepoints": "2615",
+"category": "food, travel and things"
+},
+{
+"index": 16,
+"send_codepoints": "1F603",
+"category": "faces"
+},
+{
+"index": 17,
+"send_codepoints": "1F604",
+"category": "faces"
+},
+{
+"index": 18,
+"send_codepoints": "1F601",
+"category": "faces"
+},
+{
+"index": 19,
+"send_codepoints": "1F606",
+"category": "faces"
+},
+{
+"index": 20,
+"send_codepoints": "1F605",
+"category": "faces"
+},
+{
+"index": 21,
+"send_codepoints": "1F923",
+"category": "faces"
+},
+{
+"index": 22,
+"send_codepoints": "1F642",
+"category": "faces"
+},
+{
+"index": 23,
+"send_codepoints": "1F643",
+"category": "faces"
+},
+{
+"index": 24,
+"send_codepoints": "1F607",
+"category": "faces"
+},
+{
+"index": 25,
+"send_codepoints": "1F970",
+"category": "faces"
+},
+{
+"index": 26,
+"send_codepoints": "1F60D",
+"category": "faces"
+},
+{
+"index": 27,
+"send_codepoints": "1F929",
+"category": "faces"
+},
+{
+"index": 28,
+"send_codepoints": "1F618",
+"category": "faces"
+},
+{
+"index": 29,
+"send_codepoints": "1F60B",
+"category": "faces"
+},
+{
+"index": 30,
+"send_codepoints": "1F61B",
+"category": "faces"
+},
+{
+"index": 31,
+"send_codepoints": "1F61C",
+"category": "faces"
+},
+{
+"index": 32,
+"send_codepoints": "1F92A",
+"category": "faces"
+},
+{
+"index": 33,
+"send_codepoints": "1F61D",
+"category": "faces"
+},
+{
+"index": 34,
+"send_codepoints": "1F914",
+"category": "faces"
+},
+{
+"index": 35,
+"send_codepoints": "1F910",
+"category": "faces"
+},
+{
+"index": 36,
+"send_codepoints": "1F610",
+"category": "faces"
+},
+{
+"index": 37,
+"send_codepoints": "1F611",
+"category": "faces"
+},
+{
+"index": 38,
+"send_codepoints": "1F636",
+"category": "faces"
+},
+{
+"index": 39,
+"send_codepoints": "1F60F",
+"category": "faces"
+},
+{
+"index": 40,
+"send_codepoints": "1F612",
+"category": "faces"
+},
+{
+"index": 41,
+"send_codepoints": "1F644",
+"category": "faces"
+},
+{
+"index": 42,
+"send_codepoints": "1F62C",
+"category": "faces"
+},
+{
+"index": 43,
+"send_codepoints": "1F60C",
+"category": "faces"
+},
+{
+"index": 44,
+"send_codepoints": "1F614",
+"category": "faces"
+},
+{
+"index": 45,
+"send_codepoints": "1F634",
+"category": "faces"
+},
+{
+"index": 46,
+"send_codepoints": "1F637",
+"category": "faces"
+},
+{
+"index": 47,
+"send_codepoints": "1F912",
+"category": "faces"
+},
+{
+"index": 48,
+"send_codepoints": "1F975",
+"category": "faces"
+},
+{
+"index": 49,
+"send_codepoints": "1F976",
+"category": "faces"
+},
+{
+"index": 50,
+"send_codepoints": "1F60E",
+"category": "faces"
+},
+{
+"index": 51,
+"send_codepoints": "1F913",
+"category": "faces"
+},
+{
+"index": 52,
+"send_codepoints": "1F615",
+"category": "faces"
+},
+{
+"index": 53,
+"send_codepoints": "1F61F",
+"category": "faces"
+},
+{
+"index": 54,
+"send_codepoints": "1F641",
+"category": "faces"
+},
+{
+"index": 55,
+"send_codepoints": "1F62E",
+"category": "faces"
+},
+{
+"index": 56,
+"send_codepoints": "1F632",
+"category": "faces"
+},
+{
+"index": 57,
+"send_codepoints": "1F633",
+"category": "faces"
+},
+{
+"index": 58,
+"send_codepoints": "1F97A",
+"category": "faces"
+},
+{
+"index": 59,
+"send_codepoints": "1F622",
+"category": "faces"
+},
+{
+"index": 60,
+"send_codepoints": "1F62D",
+"category": "faces"
+},
+{
+"index": 61,
+"send_codepoints": "1F631",
+"category": "faces"
+},
+{
+"index": 62,
+"send_codepoints": "1F61E",
+"category": "faces"
+},
+{
+"index": 63,
+"send_codepoints": "1F621",
+"category": "faces"
+},
+{
+"index": 64,
+"send_codepoints": "1F620",
+"category": "faces"
+},
+{
+"index": 65,
+"send_codepoints": "1F480",
+"category": "faces"
+},
+{
+"index": 66,
+"send_codepoints": "1F47B",
+"category": "faces"
+},
+{
+"index": 67,
+"send_codepoints": "1F916",
+"category": "faces"
+},
+{
+"index": 68,
+"send_codepoints": "1F608",
+"category": "faces"
+},
+{
+"index": 69,
+"send_codepoints": "1FAE1",
+"category": "faces"
+},
+{
+"index": 70,
+"send_codepoints": "1F973",
+"category": "faces"
+},
+{
+"index": 71,
+"send_codepoints": "270B",
+"category": "hands"
+},
+{
+"index": 72,
+"send_codepoints": "1F596",
+"category": "hands"
+},
+{
+"index": 73,
+"send_codepoints": "270C FE0F",
+"category": "hands"
+},
+{
+"index": 74,
+"send_codepoints": "1F91E",
+"category": "hands"
+},
+{
+"index": 75,
+"send_codepoints": "261D FE0F",
+"category": "hands"
+},
+{
+"index": 76,
+"send_codepoints": "1F449",
+"category": "hands"
+},
+{
+"index": 77,
+"send_codepoints": "1F448",
+"category": "hands"
+},
+{
+"index": 78,
+"send_codepoints": "1F44E",
+"category": "hands"
+},
+{
+"index": 79,
+"send_codepoints": "1F44C",
+"category": "hands"
+},
+{
+"index": 80,
+"send_codepoints": "1F919",
+"category": "hands"
+},
+{
+"index": 81,
+"send_codepoints": "270A",
+"category": "hands"
+},
+{
+"index": 82,
+"send_codepoints": "1F44A",
+"category": "hands"
+},
+{
+"index": 83,
+"send_codepoints": "1F4AA",
+"category": "hands"
+},
+{
+"index": 84,
+"send_codepoints": "1F44F",
+"category": "hands"
+},
+{
+"index": 85,
+"send_codepoints": "1F64C",
+"category": "hands"
+},
+{
+"index": 86,
+"send_codepoints": "1F9E1",
+"category": "hearts and symbols"
+},
+{
+"index": 87,
+"send_codepoints": "1F49B",
+"category": "hearts and symbols"
+},
+{
+"index": 88,
+"send_codepoints": "1F49A",
+"category": "hearts and symbols"
+},
+{
+"index": 89,
+"send_codepoints": "1F499",
+"category": "hearts and symbols"
+},
+{
+"index": 90,
+"send_codepoints": "1F49C",
+"category": "hearts and symbols"
+},
+{
+"index": 91,
+"send_codepoints": "1F5A4",
+"category": "hearts and symbols"
+},
+{
+"index": 92,
+"send_codepoints": "1F90D",
+"category": "hearts and symbols"
+},
+{
+"index": 93,
+"send_codepoints": "1F494",
+"category": "hearts and symbols"
+},
+{
+"index": 94,
+"send_codepoints": "2728",
+"category": "hearts and symbols"
+},
+{
+"index": 95,
+"send_codepoints": "2B50",
+"category": "hearts and symbols"
+},
+{
+"index": 96,
+"send_codepoints": "1F31F",
+"category": "hearts and symbols"
+},
+{
+"index": 97,
+"send_codepoints": "1F4AF",
+"category": "hearts and symbols"
+},
+{
+"index": 98,
+"send_codepoints": "274C",
+"category": "hearts and symbols"
+},
+{
+"index": 99,
+"send_codepoints": "2757",
+"category": "hearts and symbols"
+},
+{
+"index": 100,
+"send_codepoints": "2753",
+"category": "hearts and symbols"
+},
+{
+"index": 101,
+"send_codepoints": "26A0 FE0F",
+"category": "hearts and symbols"
+},
+{
+"index": 102,
+"send_codepoints": "2B55",
+"category": "hearts and symbols"
+},
+{
+"index": 103,
+"send_codepoints": "1F534",
+"category": "hearts and symbols"
+},
+{
+"index": 104,
+"send_codepoints": "1F7E2",
+"category": "hearts and symbols"
+},
+{
+"index": 105,
+"send_codepoints": "1F535",
+"category": "hearts and symbols"
+},
+{
+"index": 106,
+"send_codepoints": "1F4A5",
+"category": "hearts and symbols"
+},
+{
+"index": 107,
+"send_codepoints": "1F4A4",
+"category": "hearts and symbols"
+},
+{
+"index": 108,
+"send_codepoints": "1F4AC",
+"category": "hearts and symbols"
+},
+{
+"index": 109,
+"send_codepoints": "27A1 FE0F",
+"category": "hearts and symbols"
+},
+{
+"index": 110,
+"send_codepoints": "2B05 FE0F",
+"category": "hearts and symbols"
+},
+{
+"index": 111,
+"send_codepoints": "2B06 FE0F",
+"category": "hearts and symbols"
+},
+{
+"index": 112,
+"send_codepoints": "2B07 FE0F",
+"category": "hearts and symbols"
+},
+{
+"index": 113,
+"send_codepoints": "1F4E1",
+"category": "radio, tech and tools"
+},
+{
+"index": 114,
+"send_codepoints": "1F50B",
+"category": "radio, tech and tools"
+},
+{
+"index": 115,
+"send_codepoints": "1F50C",
+"category": "radio, tech and tools"
+},
+{
+"index": 116,
+"send_codepoints": "1F4F6",
+"category": "radio, tech and tools"
+},
+{
+"index": 117,
+"send_codepoints": "1F399 FE0F",
+"category": "radio, tech and tools"
+},
+{
+"index": 118,
+"send_codepoints": "1F3A7",
+"category": "radio, tech and tools"
+},
+{
+"index": 119,
+"send_codepoints": "1F4DE",
+"category": "radio, tech and tools"
+},
+{
+"index": 120,
+"send_codepoints": "1F4F1",
+"category": "radio, tech and tools"
+},
+{
+"index": 121,
+"send_codepoints": "1F4BB",
+"category": "radio, tech and tools"
+},
+{
+"index": 122,
+"send_codepoints": "1F5A5 FE0F",
+"category": "radio, tech and tools"
+},
+{
+"index": 123,
+"send_codepoints": "1F526",
+"category": "radio, tech and tools"
+},
+{
+"index": 124,
+"send_codepoints": "23F0",
+"category": "radio, tech and tools"
+},
+{
+"index": 125,
+"send_codepoints": "1F9ED",
+"category": "radio, tech and tools"
+},
+{
+"index": 126,
+"send_codepoints": "1F6F0 FE0F",
+"category": "radio, tech and tools"
+},
+{
+"index": 127,
+"send_codepoints": "1F5FC",
+"category": "radio, tech and tools"
+},
+{
+"index": 128,
+"send_codepoints": "1F4CD",
+"category": "radio, tech and tools"
+},
+{
+"index": 129,
+"send_codepoints": "1F514",
+"category": "radio, tech and tools"
+},
+{
+"index": 130,
+"send_codepoints": "1F511",
+"category": "radio, tech and tools"
+},
+{
+"index": 131,
+"send_codepoints": "1F512",
+"category": "radio, tech and tools"
+},
+{
+"index": 132,
+"send_codepoints": "1F4A1",
+"category": "radio, tech and tools"
+},
+{
+"index": 133,
+"send_codepoints": "1F527",
+"category": "radio, tech and tools"
+},
+{
+"index": 134,
+"send_codepoints": "1F528",
+"category": "radio, tech and tools"
+},
+{
+"index": 135,
+"send_codepoints": "1F9F0",
+"category": "radio, tech and tools"
+},
+{
+"index": 136,
+"send_codepoints": "1F4D6",
+"category": "radio, tech and tools"
+},
+{
+"index": 137,
+"send_codepoints": "1F4F7",
+"category": "radio, tech and tools"
+},
+{
+"index": 138,
+"send_codepoints": "1F3B5",
+"category": "radio, tech and tools"
+},
+{
+"index": 139,
+"send_codepoints": "1F50D",
+"category": "radio, tech and tools"
+},
+{
+"index": 140,
+"send_codepoints": "1F30D",
+"category": "radio, tech and tools"
+},
+{
+"index": 141,
+"send_codepoints": "2600 FE0F",
+"category": "weather and nature"
+},
+{
+"index": 142,
+"send_codepoints": "1F324 FE0F",
+"category": "weather and nature"
+},
+{
+"index": 143,
+"send_codepoints": "26C5",
+"category": "weather and nature"
+},
+{
+"index": 144,
+"send_codepoints": "2601 FE0F",
+"category": "weather and nature"
+},
+{
+"index": 145,
+"send_codepoints": "1F327 FE0F",
+"category": "weather and nature"
+},
+{
+"index": 146,
+"send_codepoints": "26C8 FE0F",
+"category": "weather and nature"
+},
+{
+"index": 147,
+"send_codepoints": "1F329 FE0F",
+"category": "weather and nature"
+},
+{
+"index": 148,
+"send_codepoints": "2744 FE0F",
+"category": "weather and nature"
+},
+{
+"index": 149,
+"send_codepoints": "2603 FE0F",
+"category": "weather and nature"
+},
+{
+"index": 150,
+"send_codepoints": "1F32A FE0F",
+"category": "weather and nature"
+},
+{
+"index": 151,
+"send_codepoints": "1F308",
+"category": "weather and nature"
+},
+{
+"index": 152,
+"send_codepoints": "1F319",
+"category": "weather and nature"
+},
+{
+"index": 153,
+"send_codepoints": "1F30A",
+"category": "weather and nature"
+},
+{
+"index": 154,
+"send_codepoints": "1F4A7",
+"category": "weather and nature"
+},
+{
+"index": 155,
+"send_codepoints": "1F30B",
+"category": "weather and nature"
+},
+{
+"index": 156,
+"send_codepoints": "1F3D4 FE0F",
+"category": "weather and nature"
+},
+{
+"index": 157,
+"send_codepoints": "1F332",
+"category": "weather and nature"
+},
+{
+"index": 158,
+"send_codepoints": "1F333",
+"category": "weather and nature"
+},
+{
+"index": 159,
+"send_codepoints": "1F334",
+"category": "weather and nature"
+},
+{
+"index": 160,
+"send_codepoints": "1F335",
+"category": "weather and nature"
+},
+{
+"index": 161,
+"send_codepoints": "1F338",
+"category": "weather and nature"
+},
+{
+"index": 162,
+"send_codepoints": "1F33B",
+"category": "weather and nature"
+},
+{
+"index": 163,
+"send_codepoints": "1F339",
+"category": "weather and nature"
+},
+{
+"index": 164,
+"send_codepoints": "1F340",
+"category": "weather and nature"
+},
+{
+"index": 165,
+"send_codepoints": "1F341",
+"category": "weather and nature"
+},
+{
+"index": 166,
+"send_codepoints": "1F436",
+"category": "animals"
+},
+{
+"index": 167,
+"send_codepoints": "1F431",
+"category": "animals"
+},
+{
+"index": 168,
+"send_codepoints": "1F42D",
+"category": "animals"
+},
+{
+"index": 169,
+"send_codepoints": "1F43B",
+"category": "animals"
+},
+{
+"index": 170,
+"send_codepoints": "1F43C",
+"category": "animals"
+},
+{
+"index": 171,
+"send_codepoints": "1F438",
+"category": "animals"
+},
+{
+"index": 172,
+"send_codepoints": "1F435",
+"category": "animals"
+},
+{
+"index": 173,
+"send_codepoints": "1F98A",
+"category": "animals"
+},
+{
+"index": 174,
+"send_codepoints": "1F989",
+"category": "animals"
+},
+{
+"index": 175,
+"send_codepoints": "1F422",
+"category": "animals"
+},
+{
+"index": 176,
+"send_codepoints": "1F41D",
+"category": "animals"
+},
+{
+"index": 177,
+"send_codepoints": "1F98B",
+"category": "animals"
+},
+{
+"index": 178,
+"send_codepoints": "1F37A",
+"category": "food, travel and things"
+},
+{
+"index": 179,
+"send_codepoints": "1F355",
+"category": "food, travel and things"
+},
+{
+"index": 180,
+"send_codepoints": "1F354",
+"category": "food, travel and things"
+},
+{
+"index": 181,
+"send_codepoints": "1F34E",
+"category": "food, travel and things"
+},
+{
+"index": 182,
+"send_codepoints": "1F382",
+"category": "food, travel and things"
+},
+{
+"index": 183,
+"send_codepoints": "1F36A",
+"category": "food, travel and things"
+},
+{
+"index": 184,
+"send_codepoints": "1F381",
+"category": "food, travel and things"
+},
+{
+"index": 185,
+"send_codepoints": "1F3C6",
+"category": "food, travel and things"
+},
+{
+"index": 186,
+"send_codepoints": "1F388",
+"category": "food, travel and things"
+},
+{
+"index": 187,
+"send_codepoints": "26FA",
+"category": "food, travel and things"
+},
+{
+"index": 188,
+"send_codepoints": "1F697",
+"category": "food, travel and things"
+},
+{
+"index": 189,
+"send_codepoints": "2708 FE0F",
+"category": "food, travel and things"
+},
+{
+"index": 190,
+"send_codepoints": "1F680",
+"category": "food, travel and things"
+},
+{
+"index": 191,
+"send_codepoints": "1F6B2",
+"category": "food, travel and things"
+},
+{
+"index": 192,
+"send_codepoints": "1F3E0",
+"category": "food, travel and things"
+},
+{
+"index": 193,
+"send_codepoints": "26F5",
+"category": "food, travel and things"
+}
+]
+}

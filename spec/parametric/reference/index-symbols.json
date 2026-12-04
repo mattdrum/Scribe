@@ -1,0 +1,1932 @@
+[
+ {
+  "file": "swatches/sticker_1024_thumbs-up.svg",
+  "section": "symbol",
+  "id": 1024,
+  "name": "thumbs up",
+  "tier": "core",
+  "category": "hands",
+  "unicode": "1F44D",
+  "packed_bytes": 71
+ },
+ {
+  "file": "swatches/sticker_1025_folded-hands.svg",
+  "section": "symbol",
+  "id": 1025,
+  "name": "folded hands",
+  "tier": "core",
+  "category": "hands",
+  "unicode": "1F64F",
+  "packed_bytes": 109
+ },
+ {
+  "file": "swatches/sticker_1026_waving-hand.svg",
+  "section": "symbol",
+  "id": 1026,
+  "name": "waving hand",
+  "tier": "core",
+  "category": "hands",
+  "unicode": "1F44B",
+  "packed_bytes": 137
+ },
+ {
+  "file": "swatches/sticker_1027_handshake.svg",
+  "section": "symbol",
+  "id": 1027,
+  "name": "handshake",
+  "tier": "core",
+  "category": "hands",
+  "unicode": "1F91D",
+  "packed_bytes": 109
+ },
+ {
+  "file": "swatches/sticker_1028_raised-hand.svg",
+  "section": "symbol",
+  "id": 1028,
+  "name": "raised hand",
+  "tier": "core",
+  "category": "hands",
+  "unicode": "270B",
+  "packed_bytes": 107
+ },
+ {
+  "file": "swatches/sticker_1029_victory-hand.svg",
+  "section": "symbol",
+  "id": 1029,
+  "name": "victory hand",
+  "tier": "core",
+  "category": "hands",
+  "unicode": "270C",
+  "packed_bytes": 101
+ },
+ {
+  "file": "swatches/sticker_1030_ok-hand.svg",
+  "section": "symbol",
+  "id": 1030,
+  "name": "OK hand",
+  "tier": "core",
+  "category": "hands",
+  "unicode": "1F44C",
+  "packed_bytes": 89
+ },
+ {
+  "file": "swatches/sticker_1031_clapping-hands.svg",
+  "section": "symbol",
+  "id": 1031,
+  "name": "clapping hands",
+  "tier": "core",
+  "category": "hands",
+  "unicode": "1F44F",
+  "packed_bytes": 256
+ },
+ {
+  "file": "swatches/sticker_1032_grinning-face.svg",
+  "section": "symbol",
+  "id": 1032,
+  "name": "grinning face",
+  "tier": "core",
+  "category": "faces",
+  "unicode": "1F600",
+  "packed_bytes": 54
+ },
+ {
+  "file": "swatches/sticker_1033_face-with-tears-of-joy.svg",
+  "section": "symbol",
+  "id": 1033,
+  "name": "face with tears of joy",
+  "tier": "core",
+  "category": "faces",
+  "unicode": "1F602",
+  "packed_bytes": 102
+ },
+ {
+  "file": "swatches/sticker_1034_smiling-face-with-smiling-eyes.svg",
+  "section": "symbol",
+  "id": 1034,
+  "name": "smiling face with smiling eyes",
+  "tier": "core",
+  "category": "faces",
+  "unicode": "1F60A",
+  "packed_bytes": 53
+ },
+ {
+  "file": "swatches/sticker_1035_winking-face.svg",
+  "section": "symbol",
+  "id": 1035,
+  "name": "winking face",
+  "tier": "core",
+  "category": "faces",
+  "unicode": "1F609",
+  "packed_bytes": 36
+ },
+ {
+  "file": "swatches/sticker_1036_smiling-face-with-heart-eyes.svg",
+  "section": "symbol",
+  "id": 1036,
+  "name": "smiling face with heart-eyes",
+  "tier": "core",
+  "category": "faces",
+  "unicode": "1F60D",
+  "packed_bytes": 104
+ },
+ {
+  "file": "swatches/sticker_1037_smiling-face-with-sunglasses.svg",
+  "section": "symbol",
+  "id": 1037,
+  "name": "smiling face with sunglasses",
+  "tier": "core",
+  "category": "faces",
+  "unicode": "1F60E",
+  "packed_bytes": 64
+ },
+ {
+  "file": "swatches/sticker_1038_thinking-face.svg",
+  "section": "symbol",
+  "id": 1038,
+  "name": "thinking face",
+  "tier": "core",
+  "category": "faces",
+  "unicode": "1F914",
+  "packed_bytes": 81
+ },
+ {
+  "file": "swatches/sticker_1039_crying-face.svg",
+  "section": "symbol",
+  "id": 1039,
+  "name": "crying face",
+  "tier": "core",
+  "category": "faces",
+  "unicode": "1F622",
+  "packed_bytes": 63
+ },
+ {
+  "file": "swatches/sticker_1040_red-heart.svg",
+  "section": "symbol",
+  "id": 1040,
+  "name": "red heart",
+  "tier": "core",
+  "category": "hearts and symbols",
+  "unicode": "2764",
+  "packed_bytes": 41
+ },
+ {
+  "file": "swatches/sticker_1041_fire.svg",
+  "section": "symbol",
+  "id": 1041,
+  "name": "fire",
+  "tier": "core",
+  "category": "hearts and symbols",
+  "unicode": "1F525",
+  "packed_bytes": 61
+ },
+ {
+  "file": "swatches/sticker_1042_check-mark-button.svg",
+  "section": "symbol",
+  "id": 1042,
+  "name": "check mark button",
+  "tier": "core",
+  "category": "hearts and symbols",
+  "unicode": "2705",
+  "packed_bytes": 21
+ },
+ {
+  "file": "swatches/sticker_1043_cross-mark.svg",
+  "section": "symbol",
+  "id": 1043,
+  "name": "cross mark",
+  "tier": "core",
+  "category": "hearts and symbols",
+  "unicode": "274C",
+  "packed_bytes": 19
+ },
+ {
+  "file": "swatches/sticker_1044_warning.svg",
+  "section": "symbol",
+  "id": 1044,
+  "name": "warning",
+  "tier": "core",
+  "category": "hearts and symbols",
+  "unicode": "26A0",
+  "packed_bytes": 24
+ },
+ {
+  "file": "swatches/sticker_1045_star.svg",
+  "section": "symbol",
+  "id": 1045,
+  "name": "star",
+  "tier": "core",
+  "category": "hearts and symbols",
+  "unicode": "2B50",
+  "packed_bytes": 26
+ },
+ {
+  "file": "swatches/sticker_1046_sparkles.svg",
+  "section": "symbol",
+  "id": 1046,
+  "name": "sparkles",
+  "tier": "core",
+  "category": "hearts and symbols",
+  "unicode": "2728",
+  "packed_bytes": 64
+ },
+ {
+  "file": "swatches/sticker_1047_red-exclamation-mark.svg",
+  "section": "symbol",
+  "id": 1047,
+  "name": "red exclamation mark",
+  "tier": "core",
+  "category": "hearts and symbols",
+  "unicode": "2757",
+  "packed_bytes": 17
+ },
+ {
+  "file": "swatches/sticker_1048_red-question-mark.svg",
+  "section": "symbol",
+  "id": 1048,
+  "name": "red question mark",
+  "tier": "core",
+  "category": "hearts and symbols",
+  "unicode": "2753",
+  "packed_bytes": 52
+ },
+ {
+  "file": "swatches/sticker_1049_red-circle.svg",
+  "section": "symbol",
+  "id": 1049,
+  "name": "red circle",
+  "tier": "core",
+  "category": "hearts and symbols",
+  "unicode": "1F534",
+  "packed_bytes": 15
+ },
+ {
+  "file": "swatches/sticker_1050_green-circle.svg",
+  "section": "symbol",
+  "id": 1050,
+  "name": "green circle",
+  "tier": "core",
+  "category": "hearts and symbols",
+  "unicode": "1F7E2",
+  "packed_bytes": 15
+ },
+ {
+  "file": "swatches/sticker_1051_blue-circle.svg",
+  "section": "symbol",
+  "id": 1051,
+  "name": "blue circle",
+  "tier": "core",
+  "category": "hearts and symbols",
+  "unicode": "1F535",
+  "packed_bytes": 15
+ },
+ {
+  "file": "swatches/sticker_1052_right-arrow.svg",
+  "section": "symbol",
+  "id": 1052,
+  "name": "right arrow",
+  "tier": "core",
+  "category": "hearts and symbols",
+  "unicode": "27A1",
+  "packed_bytes": 20
+ },
+ {
+  "file": "swatches/sticker_1053_left-arrow.svg",
+  "section": "symbol",
+  "id": 1053,
+  "name": "left arrow",
+  "tier": "core",
+  "category": "hearts and symbols",
+  "unicode": "2B05",
+  "packed_bytes": 20
+ },
+ {
+  "file": "swatches/sticker_1054_up-arrow.svg",
+  "section": "symbol",
+  "id": 1054,
+  "name": "up arrow",
+  "tier": "core",
+  "category": "hearts and symbols",
+  "unicode": "2B06",
+  "packed_bytes": 20
+ },
+ {
+  "file": "swatches/sticker_1055_down-arrow.svg",
+  "section": "symbol",
+  "id": 1055,
+  "name": "down arrow",
+  "tier": "core",
+  "category": "hearts and symbols",
+  "unicode": "2B07",
+  "packed_bytes": 20
+ },
+ {
+  "file": "swatches/sticker_1056_radio.svg",
+  "section": "symbol",
+  "id": 1056,
+  "name": "radio",
+  "tier": "core",
+  "category": "radio, tech and tools",
+  "unicode": "1F4FB",
+  "packed_bytes": 86
+ },
+ {
+  "file": "swatches/sticker_1057_high-voltage.svg",
+  "section": "symbol",
+  "id": 1057,
+  "name": "high voltage",
+  "tier": "core",
+  "category": "radio, tech and tools",
+  "unicode": "26A1",
+  "packed_bytes": 20
+ },
+ {
+  "file": "swatches/sticker_1058_satellite-antenna.svg",
+  "section": "symbol",
+  "id": 1058,
+  "name": "satellite antenna",
+  "tier": "core",
+  "category": "radio, tech and tools",
+  "unicode": "1F4E1",
+  "packed_bytes": 75
+ },
+ {
+  "file": "swatches/sticker_1059_battery.svg",
+  "section": "symbol",
+  "id": 1059,
+  "name": "battery",
+  "tier": "core",
+  "category": "radio, tech and tools",
+  "unicode": "1F50B",
+  "packed_bytes": 31
+ },
+ {
+  "file": "swatches/sticker_1060_electric-plug.svg",
+  "section": "symbol",
+  "id": 1060,
+  "name": "electric plug",
+  "tier": "core",
+  "category": "radio, tech and tools",
+  "unicode": "1F50C",
+  "packed_bytes": 39
+ },
+ {
+  "file": "swatches/sticker_1061_antenna-bars.svg",
+  "section": "symbol",
+  "id": 1061,
+  "name": "antenna bars",
+  "tier": "core",
+  "category": "radio, tech and tools",
+  "unicode": "1F4F6",
+  "packed_bytes": 37
+ },
+ {
+  "file": "swatches/sticker_1062_studio-microphone.svg",
+  "section": "symbol",
+  "id": 1062,
+  "name": "studio microphone",
+  "tier": "core",
+  "category": "radio, tech and tools",
+  "unicode": "1F399",
+  "packed_bytes": 70
+ },
+ {
+  "file": "swatches/sticker_1063_headphone.svg",
+  "section": "symbol",
+  "id": 1063,
+  "name": "headphone",
+  "tier": "core",
+  "category": "radio, tech and tools",
+  "unicode": "1F3A7",
+  "packed_bytes": 34
+ },
+ {
+  "file": "swatches/sticker_1064_laptop.svg",
+  "section": "symbol",
+  "id": 1064,
+  "name": "laptop",
+  "tier": "core",
+  "category": "radio, tech and tools",
+  "unicode": "1F4BB",
+  "packed_bytes": 30
+ },
+ {
+  "file": "swatches/sticker_1065_alarm-clock.svg",
+  "section": "symbol",
+  "id": 1065,
+  "name": "alarm clock",
+  "tier": "core",
+  "category": "radio, tech and tools",
+  "unicode": "23F0",
+  "packed_bytes": 63
+ },
+ {
+  "file": "swatches/sticker_1066_compass.svg",
+  "section": "symbol",
+  "id": 1066,
+  "name": "compass",
+  "tier": "core",
+  "category": "radio, tech and tools",
+  "unicode": "1F9ED",
+  "packed_bytes": 38
+ },
+ {
+  "file": "swatches/sticker_1067_satellite.svg",
+  "section": "symbol",
+  "id": 1067,
+  "name": "satellite",
+  "tier": "core",
+  "category": "radio, tech and tools",
+  "unicode": "1F6F0",
+  "packed_bytes": 72
+ },
+ {
+  "file": "swatches/sticker_1068_radio-tower.svg",
+  "section": "symbol",
+  "id": 1068,
+  "name": "radio tower",
+  "tier": "core",
+  "category": "radio, tech and tools",
+  "unicode": "1F5FC",
+  "packed_bytes": 84
+ },
+ {
+  "file": "swatches/sticker_1069_round-pushpin.svg",
+  "section": "symbol",
+  "id": 1069,
+  "name": "round pushpin",
+  "tier": "core",
+  "category": "radio, tech and tools",
+  "unicode": "1F4CD",
+  "packed_bytes": 31
+ },
+ {
+  "file": "swatches/sticker_1070_globe.svg",
+  "section": "symbol",
+  "id": 1070,
+  "name": "globe",
+  "tier": "core",
+  "category": "radio, tech and tools",
+  "unicode": "1F30D",
+  "packed_bytes": 72
+ },
+ {
+  "file": "swatches/sticker_1071_locked.svg",
+  "section": "symbol",
+  "id": 1071,
+  "name": "locked",
+  "tier": "core",
+  "category": "radio, tech and tools",
+  "unicode": "1F512",
+  "packed_bytes": 42
+ },
+ {
+  "file": "swatches/sticker_1072_wrench.svg",
+  "section": "symbol",
+  "id": 1072,
+  "name": "wrench",
+  "tier": "core",
+  "category": "radio, tech and tools",
+  "unicode": "1F527",
+  "packed_bytes": 52
+ },
+ {
+  "file": "swatches/sticker_1073_sun.svg",
+  "section": "symbol",
+  "id": 1073,
+  "name": "sun",
+  "tier": "core",
+  "category": "weather and nature",
+  "unicode": "2600",
+  "packed_bytes": 80
+ },
+ {
+  "file": "swatches/sticker_1074_cloud.svg",
+  "section": "symbol",
+  "id": 1074,
+  "name": "cloud",
+  "tier": "core",
+  "category": "weather and nature",
+  "unicode": "2601",
+  "packed_bytes": 34
+ },
+ {
+  "file": "swatches/sticker_1075_cloud-with-rain.svg",
+  "section": "symbol",
+  "id": 1075,
+  "name": "cloud with rain",
+  "tier": "core",
+  "category": "weather and nature",
+  "unicode": "1F327",
+  "packed_bytes": 79
+ },
+ {
+  "file": "swatches/sticker_1076_cloud-with-lightning.svg",
+  "section": "symbol",
+  "id": 1076,
+  "name": "cloud with lightning",
+  "tier": "core",
+  "category": "weather and nature",
+  "unicode": "1F329",
+  "packed_bytes": 53
+ },
+ {
+  "file": "swatches/sticker_1077_snowflake.svg",
+  "section": "symbol",
+  "id": 1077,
+  "name": "snowflake",
+  "tier": "core",
+  "category": "weather and nature",
+  "unicode": "2744",
+  "packed_bytes": 143
+ },
+ {
+  "file": "swatches/sticker_1078_tornado.svg",
+  "section": "symbol",
+  "id": 1078,
+  "name": "tornado",
+  "tier": "core",
+  "category": "weather and nature",
+  "unicode": "1F32A",
+  "packed_bytes": 55
+ },
+ {
+  "file": "swatches/sticker_1079_rainbow.svg",
+  "section": "symbol",
+  "id": 1079,
+  "name": "rainbow",
+  "tier": "core",
+  "category": "weather and nature",
+  "unicode": "1F308",
+  "packed_bytes": 66
+ },
+ {
+  "file": "swatches/sticker_1080_droplet.svg",
+  "section": "symbol",
+  "id": 1080,
+  "name": "droplet",
+  "tier": "core",
+  "category": "weather and nature",
+  "unicode": "1F4A7",
+  "packed_bytes": 37
+ },
+ {
+  "file": "swatches/sticker_1081_snow-capped-mountain.svg",
+  "section": "symbol",
+  "id": 1081,
+  "name": "snow-capped mountain",
+  "tier": "core",
+  "category": "weather and nature",
+  "unicode": "1F3D4",
+  "packed_bytes": 53
+ },
+ {
+  "file": "swatches/sticker_1082_evergreen-tree.svg",
+  "section": "symbol",
+  "id": 1082,
+  "name": "evergreen tree",
+  "tier": "core",
+  "category": "weather and nature",
+  "unicode": "1F332",
+  "packed_bytes": 43
+ },
+ {
+  "file": "swatches/sticker_1083_party-popper.svg",
+  "section": "symbol",
+  "id": 1083,
+  "name": "party popper",
+  "tier": "core",
+  "category": "food, travel and things",
+  "unicode": "1F389",
+  "packed_bytes": 108
+ },
+ {
+  "file": "swatches/sticker_1084_hot-beverage.svg",
+  "section": "symbol",
+  "id": 1084,
+  "name": "hot beverage",
+  "tier": "core",
+  "category": "food, travel and things",
+  "unicode": "2615",
+  "packed_bytes": 90
+ },
+ {
+  "file": "swatches/sticker_1085_house.svg",
+  "section": "symbol",
+  "id": 1085,
+  "name": "house",
+  "tier": "core",
+  "category": "food, travel and things",
+  "unicode": "1F3E0",
+  "packed_bytes": 51
+ },
+ {
+  "file": "swatches/sticker_1086_automobile.svg",
+  "section": "symbol",
+  "id": 1086,
+  "name": "automobile",
+  "tier": "core",
+  "category": "food, travel and things",
+  "unicode": "1F697",
+  "packed_bytes": 92
+ },
+ {
+  "file": "swatches/sticker_1087_airplane.svg",
+  "section": "symbol",
+  "id": 1087,
+  "name": "airplane",
+  "tier": "core",
+  "category": "food, travel and things",
+  "unicode": "2708",
+  "packed_bytes": 38
+ },
+ {
+  "file": "swatches/sticker_1088_grinning-face-with-big-eyes.svg",
+  "section": "symbol",
+  "id": 1088,
+  "name": "grinning face with big eyes",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F603",
+  "packed_bytes": 64
+ },
+ {
+  "file": "swatches/sticker_1089_grinning-face-with-smiling-eyes.svg",
+  "section": "symbol",
+  "id": 1089,
+  "name": "grinning face with smiling eyes",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F604",
+  "packed_bytes": 64
+ },
+ {
+  "file": "swatches/sticker_1090_beaming-face.svg",
+  "section": "symbol",
+  "id": 1090,
+  "name": "beaming face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F601",
+  "packed_bytes": 64
+ },
+ {
+  "file": "swatches/sticker_1091_grinning-squinting-face.svg",
+  "section": "symbol",
+  "id": 1091,
+  "name": "grinning squinting face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F606",
+  "packed_bytes": 70
+ },
+ {
+  "file": "swatches/sticker_1092_grinning-face-with-sweat.svg",
+  "section": "symbol",
+  "id": 1092,
+  "name": "grinning face with sweat",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F605",
+  "packed_bytes": 70
+ },
+ {
+  "file": "swatches/sticker_1093_rolling-on-the-floor-laughing.svg",
+  "section": "symbol",
+  "id": 1093,
+  "name": "rolling on the floor laughing",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F923",
+  "packed_bytes": 103
+ },
+ {
+  "file": "swatches/sticker_1094_slightly-smiling-face.svg",
+  "section": "symbol",
+  "id": 1094,
+  "name": "slightly smiling face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F642",
+  "packed_bytes": 31
+ },
+ {
+  "file": "swatches/sticker_1095_upside-down-face.svg",
+  "section": "symbol",
+  "id": 1095,
+  "name": "upside-down face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F643",
+  "packed_bytes": 33
+ },
+ {
+  "file": "swatches/sticker_1096_smiling-face-with-halo.svg",
+  "section": "symbol",
+  "id": 1096,
+  "name": "smiling face with halo",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F607",
+  "packed_bytes": 38
+ },
+ {
+  "file": "swatches/sticker_1097_smiling-face-with-hearts.svg",
+  "section": "symbol",
+  "id": 1097,
+  "name": "smiling face with hearts",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F970",
+  "packed_bytes": 146
+ },
+ {
+  "file": "swatches/sticker_1098_star-struck.svg",
+  "section": "symbol",
+  "id": 1098,
+  "name": "star-struck",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F929",
+  "packed_bytes": 92
+ },
+ {
+  "file": "swatches/sticker_1099_face-blowing-a-kiss.svg",
+  "section": "symbol",
+  "id": 1099,
+  "name": "face blowing a kiss",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F618",
+  "packed_bytes": 87
+ },
+ {
+  "file": "swatches/sticker_1100_face-savoring-food.svg",
+  "section": "symbol",
+  "id": 1100,
+  "name": "face savoring food",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F60B",
+  "packed_bytes": 57
+ },
+ {
+  "file": "swatches/sticker_1101_face-with-tongue.svg",
+  "section": "symbol",
+  "id": 1101,
+  "name": "face with tongue",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F61B",
+  "packed_bytes": 47
+ },
+ {
+  "file": "swatches/sticker_1102_winking-face-with-tongue.svg",
+  "section": "symbol",
+  "id": 1102,
+  "name": "winking face with tongue",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F61C",
+  "packed_bytes": 52
+ },
+ {
+  "file": "swatches/sticker_1103_zany-face.svg",
+  "section": "symbol",
+  "id": 1103,
+  "name": "zany face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F92A",
+  "packed_bytes": 59
+ },
+ {
+  "file": "swatches/sticker_1104_squinting-face-with-tongue.svg",
+  "section": "symbol",
+  "id": 1104,
+  "name": "squinting face with tongue",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F61D",
+  "packed_bytes": 57
+ },
+ {
+  "file": "swatches/sticker_1105_zipper-mouth-face.svg",
+  "section": "symbol",
+  "id": 1105,
+  "name": "zipper-mouth face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F910",
+  "packed_bytes": 74
+ },
+ {
+  "file": "swatches/sticker_1106_neutral-face.svg",
+  "section": "symbol",
+  "id": 1106,
+  "name": "neutral face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F610",
+  "packed_bytes": 29
+ },
+ {
+  "file": "swatches/sticker_1107_expressionless-face.svg",
+  "section": "symbol",
+  "id": 1107,
+  "name": "expressionless face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F611",
+  "packed_bytes": 35
+ },
+ {
+  "file": "swatches/sticker_1108_face-without-mouth.svg",
+  "section": "symbol",
+  "id": 1108,
+  "name": "face without mouth",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F636",
+  "packed_bytes": 20
+ },
+ {
+  "file": "swatches/sticker_1109_smirking-face.svg",
+  "section": "symbol",
+  "id": 1109,
+  "name": "smirking face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F60F",
+  "packed_bytes": 53
+ },
+ {
+  "file": "swatches/sticker_1110_unamused-face.svg",
+  "section": "symbol",
+  "id": 1110,
+  "name": "unamused face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F612",
+  "packed_bytes": 55
+ },
+ {
+  "file": "swatches/sticker_1111_face-with-rolling-eyes.svg",
+  "section": "symbol",
+  "id": 1111,
+  "name": "face with rolling eyes",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F644",
+  "packed_bytes": 41
+ },
+ {
+  "file": "swatches/sticker_1112_grimacing-face.svg",
+  "section": "symbol",
+  "id": 1112,
+  "name": "grimacing face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F62C",
+  "packed_bytes": 65
+ },
+ {
+  "file": "swatches/sticker_1113_relieved-face.svg",
+  "section": "symbol",
+  "id": 1113,
+  "name": "relieved face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F60C",
+  "packed_bytes": 53
+ },
+ {
+  "file": "swatches/sticker_1114_pensive-face.svg",
+  "section": "symbol",
+  "id": 1114,
+  "name": "pensive face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F614",
+  "packed_bytes": 55
+ },
+ {
+  "file": "swatches/sticker_1115_sleeping-face.svg",
+  "section": "symbol",
+  "id": 1115,
+  "name": "sleeping face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F634",
+  "packed_bytes": 64
+ },
+ {
+  "file": "swatches/sticker_1116_face-with-medical-mask.svg",
+  "section": "symbol",
+  "id": 1116,
+  "name": "face with medical mask",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F637",
+  "packed_bytes": 74
+ },
+ {
+  "file": "swatches/sticker_1117_face-with-thermometer.svg",
+  "section": "symbol",
+  "id": 1117,
+  "name": "face with thermometer",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F912",
+  "packed_bytes": 69
+ },
+ {
+  "file": "swatches/sticker_1118_hot-face.svg",
+  "section": "symbol",
+  "id": 1118,
+  "name": "hot face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F975",
+  "packed_bytes": 61
+ },
+ {
+  "file": "swatches/sticker_1119_cold-face.svg",
+  "section": "symbol",
+  "id": 1119,
+  "name": "cold face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F976",
+  "packed_bytes": 95
+ },
+ {
+  "file": "swatches/sticker_1120_nerd-face.svg",
+  "section": "symbol",
+  "id": 1120,
+  "name": "nerd face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F913",
+  "packed_bytes": 86
+ },
+ {
+  "file": "swatches/sticker_1121_confused-face.svg",
+  "section": "symbol",
+  "id": 1121,
+  "name": "confused face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F615",
+  "packed_bytes": 57
+ },
+ {
+  "file": "swatches/sticker_1122_worried-face.svg",
+  "section": "symbol",
+  "id": 1122,
+  "name": "worried face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F61F",
+  "packed_bytes": 49
+ },
+ {
+  "file": "swatches/sticker_1123_slightly-frowning-face.svg",
+  "section": "symbol",
+  "id": 1123,
+  "name": "slightly frowning face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F641",
+  "packed_bytes": 31
+ },
+ {
+  "file": "swatches/sticker_1124_face-with-open-mouth.svg",
+  "section": "symbol",
+  "id": 1124,
+  "name": "face with open mouth",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F62E",
+  "packed_bytes": 28
+ },
+ {
+  "file": "swatches/sticker_1125_astonished-face.svg",
+  "section": "symbol",
+  "id": 1125,
+  "name": "astonished face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F632",
+  "packed_bytes": 62
+ },
+ {
+  "file": "swatches/sticker_1126_flushed-face.svg",
+  "section": "symbol",
+  "id": 1126,
+  "name": "flushed face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F633",
+  "packed_bytes": 75
+ },
+ {
+  "file": "swatches/sticker_1127_pleading-face.svg",
+  "section": "symbol",
+  "id": 1127,
+  "name": "pleading face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F97A",
+  "packed_bytes": 69
+ },
+ {
+  "file": "swatches/sticker_1128_loudly-crying-face.svg",
+  "section": "symbol",
+  "id": 1128,
+  "name": "loudly crying face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F62D",
+  "packed_bytes": 76
+ },
+ {
+  "file": "swatches/sticker_1129_face-screaming-in-fear.svg",
+  "section": "symbol",
+  "id": 1129,
+  "name": "face screaming in fear",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F631",
+  "packed_bytes": 75
+ },
+ {
+  "file": "swatches/sticker_1130_disappointed-face.svg",
+  "section": "symbol",
+  "id": 1130,
+  "name": "disappointed face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F61E",
+  "packed_bytes": 49
+ },
+ {
+  "file": "swatches/sticker_1131_enraged-face.svg",
+  "section": "symbol",
+  "id": 1131,
+  "name": "enraged face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F621",
+  "packed_bytes": 49
+ },
+ {
+  "file": "swatches/sticker_1132_angry-face.svg",
+  "section": "symbol",
+  "id": 1132,
+  "name": "angry face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F620",
+  "packed_bytes": 49
+ },
+ {
+  "file": "swatches/sticker_1133_skull.svg",
+  "section": "symbol",
+  "id": 1133,
+  "name": "skull",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F480",
+  "packed_bytes": 89
+ },
+ {
+  "file": "swatches/sticker_1134_ghost.svg",
+  "section": "symbol",
+  "id": 1134,
+  "name": "ghost",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F47B",
+  "packed_bytes": 53
+ },
+ {
+  "file": "swatches/sticker_1135_robot.svg",
+  "section": "symbol",
+  "id": 1135,
+  "name": "robot",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F916",
+  "packed_bytes": 94
+ },
+ {
+  "file": "swatches/sticker_1136_smiling-face-with-horns.svg",
+  "section": "symbol",
+  "id": 1136,
+  "name": "smiling face with horns",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F608",
+  "packed_bytes": 81
+ },
+ {
+  "file": "swatches/sticker_1137_saluting-face.svg",
+  "section": "symbol",
+  "id": 1137,
+  "name": "saluting face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1FAE1",
+  "packed_bytes": 65
+ },
+ {
+  "file": "swatches/sticker_1138_partying-face.svg",
+  "section": "symbol",
+  "id": 1138,
+  "name": "partying face",
+  "tier": "extended",
+  "category": "faces",
+  "unicode": "1F973",
+  "packed_bytes": 89
+ },
+ {
+  "file": "swatches/sticker_1139_vulcan-salute.svg",
+  "section": "symbol",
+  "id": 1139,
+  "name": "vulcan salute",
+  "tier": "extended",
+  "category": "hands",
+  "unicode": "1F596",
+  "packed_bytes": 107
+ },
+ {
+  "file": "swatches/sticker_1140_crossed-fingers.svg",
+  "section": "symbol",
+  "id": 1140,
+  "name": "crossed fingers",
+  "tier": "extended",
+  "category": "hands",
+  "unicode": "1F91E",
+  "packed_bytes": 89
+ },
+ {
+  "file": "swatches/sticker_1141_index-pointing-up.svg",
+  "section": "symbol",
+  "id": 1141,
+  "name": "index pointing up",
+  "tier": "extended",
+  "category": "hands",
+  "unicode": "261D",
+  "packed_bytes": 98
+ },
+ {
+  "file": "swatches/sticker_1142_backhand-index-pointing-right.svg",
+  "section": "symbol",
+  "id": 1142,
+  "name": "backhand index pointing right",
+  "tier": "extended",
+  "category": "hands",
+  "unicode": "1F449",
+  "packed_bytes": 98
+ },
+ {
+  "file": "swatches/sticker_1143_backhand-index-pointing-left.svg",
+  "section": "symbol",
+  "id": 1143,
+  "name": "backhand index pointing left",
+  "tier": "extended",
+  "category": "hands",
+  "unicode": "1F448",
+  "packed_bytes": 98
+ },
+ {
+  "file": "swatches/sticker_1144_thumbs-down.svg",
+  "section": "symbol",
+  "id": 1144,
+  "name": "thumbs down",
+  "tier": "extended",
+  "category": "hands",
+  "unicode": "1F44E",
+  "packed_bytes": 71
+ },
+ {
+  "file": "swatches/sticker_1145_call-me-hand.svg",
+  "section": "symbol",
+  "id": 1145,
+  "name": "call me hand",
+  "tier": "extended",
+  "category": "hands",
+  "unicode": "1F919",
+  "packed_bytes": 80
+ },
+ {
+  "file": "swatches/sticker_1146_raised-fist.svg",
+  "section": "symbol",
+  "id": 1146,
+  "name": "raised fist",
+  "tier": "extended",
+  "category": "hands",
+  "unicode": "270A",
+  "packed_bytes": 62
+ },
+ {
+  "file": "swatches/sticker_1147_oncoming-fist.svg",
+  "section": "symbol",
+  "id": 1147,
+  "name": "oncoming fist",
+  "tier": "extended",
+  "category": "hands",
+  "unicode": "1F44A",
+  "packed_bytes": 145
+ },
+ {
+  "file": "swatches/sticker_1148_flexed-biceps.svg",
+  "section": "symbol",
+  "id": 1148,
+  "name": "flexed biceps",
+  "tier": "extended",
+  "category": "hands",
+  "unicode": "1F4AA",
+  "packed_bytes": 90
+ },
+ {
+  "file": "swatches/sticker_1149_raising-hands.svg",
+  "section": "symbol",
+  "id": 1149,
+  "name": "raising hands",
+  "tier": "extended",
+  "category": "hands",
+  "unicode": "1F64C",
+  "packed_bytes": 256
+ },
+ {
+  "file": "swatches/sticker_1150_orange-heart.svg",
+  "section": "symbol",
+  "id": 1150,
+  "name": "orange heart",
+  "tier": "extended",
+  "category": "hearts and symbols",
+  "unicode": "1F9E1",
+  "packed_bytes": 41
+ },
+ {
+  "file": "swatches/sticker_1151_yellow-heart.svg",
+  "section": "symbol",
+  "id": 1151,
+  "name": "yellow heart",
+  "tier": "extended",
+  "category": "hearts and symbols",
+  "unicode": "1F49B",
+  "packed_bytes": 41
+ },
+ {
+  "file": "swatches/sticker_1152_green-heart.svg",
+  "section": "symbol",
+  "id": 1152,
+  "name": "green heart",
+  "tier": "extended",
+  "category": "hearts and symbols",
+  "unicode": "1F49A",
+  "packed_bytes": 41
+ },
+ {
+  "file": "swatches/sticker_1153_blue-heart.svg",
+  "section": "symbol",
+  "id": 1153,
+  "name": "blue heart",
+  "tier": "extended",
+  "category": "hearts and symbols",
+  "unicode": "1F499",
+  "packed_bytes": 41
+ },
+ {
+  "file": "swatches/sticker_1154_purple-heart.svg",
+  "section": "symbol",
+  "id": 1154,
+  "name": "purple heart",
+  "tier": "extended",
+  "category": "hearts and symbols",
+  "unicode": "1F49C",
+  "packed_bytes": 41
+ },
+ {
+  "file": "swatches/sticker_1155_black-heart.svg",
+  "section": "symbol",
+  "id": 1155,
+  "name": "black heart",
+  "tier": "extended",
+  "category": "hearts and symbols",
+  "unicode": "1F5A4",
+  "packed_bytes": 41
+ },
+ {
+  "file": "swatches/sticker_1156_white-heart.svg",
+  "section": "symbol",
+  "id": 1156,
+  "name": "white heart",
+  "tier": "extended",
+  "category": "hearts and symbols",
+  "unicode": "1F90D",
+  "packed_bytes": 41
+ },
+ {
+  "file": "swatches/sticker_1157_broken-heart.svg",
+  "section": "symbol",
+  "id": 1157,
+  "name": "broken heart",
+  "tier": "extended",
+  "category": "hearts and symbols",
+  "unicode": "1F494",
+  "packed_bytes": 50
+ },
+ {
+  "file": "swatches/sticker_1158_glowing-star.svg",
+  "section": "symbol",
+  "id": 1158,
+  "name": "glowing star",
+  "tier": "extended",
+  "category": "hearts and symbols",
+  "unicode": "1F31F",
+  "packed_bytes": 98
+ },
+ {
+  "file": "swatches/sticker_1159_hundred-points.svg",
+  "section": "symbol",
+  "id": 1159,
+  "name": "hundred points",
+  "tier": "extended",
+  "category": "hearts and symbols",
+  "unicode": "1F4AF",
+  "packed_bytes": 44
+ },
+ {
+  "file": "swatches/sticker_1160_hollow-red-circle.svg",
+  "section": "symbol",
+  "id": 1160,
+  "name": "hollow red circle",
+  "tier": "extended",
+  "category": "hearts and symbols",
+  "unicode": "2B55",
+  "packed_bytes": 7
+ },
+ {
+  "file": "swatches/sticker_1161_collision.svg",
+  "section": "symbol",
+  "id": 1161,
+  "name": "collision",
+  "tier": "extended",
+  "category": "hearts and symbols",
+  "unicode": "1F4A5",
+  "packed_bytes": 118
+ },
+ {
+  "file": "swatches/sticker_1162_zzz.svg",
+  "section": "symbol",
+  "id": 1162,
+  "name": "zzz",
+  "tier": "extended",
+  "category": "hearts and symbols",
+  "unicode": "1F4A4",
+  "packed_bytes": 40
+ },
+ {
+  "file": "swatches/sticker_1163_speech-balloon.svg",
+  "section": "symbol",
+  "id": 1163,
+  "name": "speech balloon",
+  "tier": "extended",
+  "category": "hearts and symbols",
+  "unicode": "1F4AC",
+  "packed_bytes": 45
+ },
+ {
+  "file": "swatches/sticker_1164_telephone-receiver.svg",
+  "section": "symbol",
+  "id": 1164,
+  "name": "telephone receiver",
+  "tier": "extended",
+  "category": "radio, tech and tools",
+  "unicode": "1F4DE",
+  "packed_bytes": 43
+ },
+ {
+  "file": "swatches/sticker_1165_mobile-phone.svg",
+  "section": "symbol",
+  "id": 1165,
+  "name": "mobile phone",
+  "tier": "extended",
+  "category": "radio, tech and tools",
+  "unicode": "1F4F1",
+  "packed_bytes": 22
+ },
+ {
+  "file": "swatches/sticker_1166_desktop-computer.svg",
+  "section": "symbol",
+  "id": 1166,
+  "name": "desktop computer",
+  "tier": "extended",
+  "category": "radio, tech and tools",
+  "unicode": "1F5A5",
+  "packed_bytes": 33
+ },
+ {
+  "file": "swatches/sticker_1167_flashlight.svg",
+  "section": "symbol",
+  "id": 1167,
+  "name": "flashlight",
+  "tier": "extended",
+  "category": "radio, tech and tools",
+  "unicode": "1F526",
+  "packed_bytes": 39
+ },
+ {
+  "file": "swatches/sticker_1168_bell.svg",
+  "section": "symbol",
+  "id": 1168,
+  "name": "bell",
+  "tier": "extended",
+  "category": "radio, tech and tools",
+  "unicode": "1F514",
+  "packed_bytes": 35
+ },
+ {
+  "file": "swatches/sticker_1169_key.svg",
+  "section": "symbol",
+  "id": 1169,
+  "name": "key",
+  "tier": "extended",
+  "category": "radio, tech and tools",
+  "unicode": "1F511",
+  "packed_bytes": 40
+ },
+ {
+  "file": "swatches/sticker_1170_light-bulb.svg",
+  "section": "symbol",
+  "id": 1170,
+  "name": "light bulb",
+  "tier": "extended",
+  "category": "radio, tech and tools",
+  "unicode": "1F4A1",
+  "packed_bytes": 91
+ },
+ {
+  "file": "swatches/sticker_1171_hammer.svg",
+  "section": "symbol",
+  "id": 1171,
+  "name": "hammer",
+  "tier": "extended",
+  "category": "radio, tech and tools",
+  "unicode": "1F528",
+  "packed_bytes": 27
+ },
+ {
+  "file": "swatches/sticker_1172_toolbox.svg",
+  "section": "symbol",
+  "id": 1172,
+  "name": "toolbox",
+  "tier": "extended",
+  "category": "radio, tech and tools",
+  "unicode": "1F9F0",
+  "packed_bytes": 50
+ },
+ {
+  "file": "swatches/sticker_1173_open-book.svg",
+  "section": "symbol",
+  "id": 1173,
+  "name": "open book",
+  "tier": "extended",
+  "category": "radio, tech and tools",
+  "unicode": "1F4D6",
+  "packed_bytes": 109
+ },
+ {
+  "file": "swatches/sticker_1174_camera.svg",
+  "section": "symbol",
+  "id": 1174,
+  "name": "camera",
+  "tier": "extended",
+  "category": "radio, tech and tools",
+  "unicode": "1F4F7",
+  "packed_bytes": 45
+ },
+ {
+  "file": "swatches/sticker_1175_musical-note.svg",
+  "section": "symbol",
+  "id": 1175,
+  "name": "musical note",
+  "tier": "extended",
+  "category": "radio, tech and tools",
+  "unicode": "1F3B5",
+  "packed_bytes": 31
+ },
+ {
+  "file": "swatches/sticker_1176_magnifying-glass.svg",
+  "section": "symbol",
+  "id": 1176,
+  "name": "magnifying glass",
+  "tier": "extended",
+  "category": "radio, tech and tools",
+  "unicode": "1F50D",
+  "packed_bytes": 28
+ },
+ {
+  "file": "swatches/sticker_1177_sun-behind-small-cloud.svg",
+  "section": "symbol",
+  "id": 1177,
+  "name": "sun behind small cloud",
+  "tier": "extended",
+  "category": "weather and nature",
+  "unicode": "1F324",
+  "packed_bytes": 113
+ },
+ {
+  "file": "swatches/sticker_1178_sun-behind-cloud.svg",
+  "section": "symbol",
+  "id": 1178,
+  "name": "sun behind cloud",
+  "tier": "extended",
+  "category": "weather and nature",
+  "unicode": "26C5",
+  "packed_bytes": 113
+ },
+ {
+  "file": "swatches/sticker_1179_cloud-with-lightning-and-rain.svg",
+  "section": "symbol",
+  "id": 1179,
+  "name": "cloud with lightning and rain",
+  "tier": "extended",
+  "category": "weather and nature",
+  "unicode": "26C8",
+  "packed_bytes": 89
+ },
+ {
+  "file": "swatches/sticker_1180_snowman.svg",
+  "section": "symbol",
+  "id": 1180,
+  "name": "snowman",
+  "tier": "extended",
+  "category": "weather and nature",
+  "unicode": "2603",
+  "packed_bytes": 76
+ },
+ {
+  "file": "swatches/sticker_1181_crescent-moon.svg",
+  "section": "symbol",
+  "id": 1181,
+  "name": "crescent moon",
+  "tier": "extended",
+  "category": "weather and nature",
+  "unicode": "1F319",
+  "packed_bytes": 34
+ },
+ {
+  "file": "swatches/sticker_1182_water-wave.svg",
+  "section": "symbol",
+  "id": 1182,
+  "name": "water wave",
+  "tier": "extended",
+  "category": "weather and nature",
+  "unicode": "1F30A",
+  "packed_bytes": 60
+ },
+ {
+  "file": "swatches/sticker_1183_volcano.svg",
+  "section": "symbol",
+  "id": 1183,
+  "name": "volcano",
+  "tier": "extended",
+  "category": "weather and nature",
+  "unicode": "1F30B",
+  "packed_bytes": 74
+ },
+ {
+  "file": "swatches/sticker_1184_deciduous-tree.svg",
+  "section": "symbol",
+  "id": 1184,
+  "name": "deciduous tree",
+  "tier": "extended",
+  "category": "weather and nature",
+  "unicode": "1F333",
+  "packed_bytes": 36
+ },
+ {
+  "file": "swatches/sticker_1185_palm-tree.svg",
+  "section": "symbol",
+  "id": 1185,
+  "name": "palm tree",
+  "tier": "extended",
+  "category": "weather and nature",
+  "unicode": "1F334",
+  "packed_bytes": 117
+ },
+ {
+  "file": "swatches/sticker_1186_cactus.svg",
+  "section": "symbol",
+  "id": 1186,
+  "name": "cactus",
+  "tier": "extended",
+  "category": "weather and nature",
+  "unicode": "1F335",
+  "packed_bytes": 63
+ },
+ {
+  "file": "swatches/sticker_1187_cherry-blossom.svg",
+  "section": "symbol",
+  "id": 1187,
+  "name": "cherry blossom",
+  "tier": "extended",
+  "category": "weather and nature",
+  "unicode": "1F338",
+  "packed_bytes": 52
+ },
+ {
+  "file": "swatches/sticker_1188_sunflower.svg",
+  "section": "symbol",
+  "id": 1188,
+  "name": "sunflower",
+  "tier": "extended",
+  "category": "weather and nature",
+  "unicode": "1F33B",
+  "packed_bytes": 140
+ },
+ {
+  "file": "swatches/sticker_1189_rose.svg",
+  "section": "symbol",
+  "id": 1189,
+  "name": "rose",
+  "tier": "extended",
+  "category": "weather and nature",
+  "unicode": "1F339",
+  "packed_bytes": 61
+ },
+ {
+  "file": "swatches/sticker_1190_four-leaf-clover.svg",
+  "section": "symbol",
+  "id": 1190,
+  "name": "four leaf clover",
+  "tier": "extended",
+  "category": "weather and nature",
+  "unicode": "1F340",
+  "packed_bytes": 144
+ },
+ {
+  "file": "swatches/sticker_1191_maple-leaf.svg",
+  "section": "symbol",
+  "id": 1191,
+  "name": "maple leaf",
+  "tier": "extended",
+  "category": "weather and nature",
+  "unicode": "1F341",
+  "packed_bytes": 53
+ },
+ {
+  "file": "swatches/sticker_1192_dog-face.svg",
+  "section": "symbol",
+  "id": 1192,
+  "name": "dog face",
+  "tier": "extended",
+  "category": "animals",
+  "unicode": "1F436",
+  "packed_bytes": 82
+ },
+ {
+  "file": "swatches/sticker_1193_cat-face.svg",
+  "section": "symbol",
+  "id": 1193,
+  "name": "cat face",
+  "tier": "extended",
+  "category": "animals",
+  "unicode": "1F431",
+  "packed_bytes": 134
+ },
+ {
+  "file": "swatches/sticker_1194_mouse-face.svg",
+  "section": "symbol",
+  "id": 1194,
+  "name": "mouse face",
+  "tier": "extended",
+  "category": "animals",
+  "unicode": "1F42D",
+  "packed_bytes": 87
+ },
+ {
+  "file": "swatches/sticker_1195_bear-face.svg",
+  "section": "symbol",
+  "id": 1195,
+  "name": "bear face",
+  "tier": "extended",
+  "category": "animals",
+  "unicode": "1F43B",
+  "packed_bytes": 76
+ },
+ {
+  "file": "swatches/sticker_1196_panda.svg",
+  "section": "symbol",
+  "id": 1196,
+  "name": "panda",
+  "tier": "extended",
+  "category": "animals",
+  "unicode": "1F43C",
+  "packed_bytes": 68
+ },
+ {
+  "file": "swatches/sticker_1197_frog.svg",
+  "section": "symbol",
+  "id": 1197,
+  "name": "frog",
+  "tier": "extended",
+  "category": "animals",
+  "unicode": "1F438",
+  "packed_bytes": 68
+ },
+ {
+  "file": "swatches/sticker_1198_monkey-face.svg",
+  "section": "symbol",
+  "id": 1198,
+  "name": "monkey face",
+  "tier": "extended",
+  "category": "animals",
+  "unicode": "1F435",
+  "packed_bytes": 76
+ },
+ {
+  "file": "swatches/sticker_1199_fox.svg",
+  "section": "symbol",
+  "id": 1199,
+  "name": "fox",
+  "tier": "extended",
+  "category": "animals",
+  "unicode": "1F98A",
+  "packed_bytes": 70
+ },
+ {
+  "file": "swatches/sticker_1200_owl.svg",
+  "section": "symbol",
+  "id": 1200,
+  "name": "owl",
+  "tier": "extended",
+  "category": "animals",
+  "unicode": "1F989",
+  "packed_bytes": 72
+ },
+ {
+  "file": "swatches/sticker_1201_turtle.svg",
+  "section": "symbol",
+  "id": 1201,
+  "name": "turtle",
+  "tier": "extended",
+  "category": "animals",
+  "unicode": "1F422",
+  "packed_bytes": 76
+ },
+ {
+  "file": "swatches/sticker_1202_honeybee.svg",
+  "section": "symbol",
+  "id": 1202,
+  "name": "honeybee",
+  "tier": "extended",
+  "category": "animals",
+  "unicode": "1F41D",
+  "packed_bytes": 90
+ },
+ {
+  "file": "swatches/sticker_1203_butterfly.svg",
+  "section": "symbol",
+  "id": 1203,
+  "name": "butterfly",
+  "tier": "extended",
+  "category": "animals",
+  "unicode": "1F98B",
+  "packed_bytes": 71
+ },
+ {
+  "file": "swatches/sticker_1204_beer-mug.svg",
+  "section": "symbol",
+  "id": 1204,
+  "name": "beer mug",
+  "tier": "extended",
+  "category": "food, travel and things",
+  "unicode": "1F37A",
+  "packed_bytes": 60
+ },
+ {
+  "file": "swatches/sticker_1205_pizza.svg",
+  "section": "symbol",
+  "id": 1205,
+  "name": "pizza",
+  "tier": "extended",
+  "category": "food, travel and things",
+  "unicode": "1F355",
+  "packed_bytes": 52
+ },
+ {
+  "file": "swatches/sticker_1206_hamburger.svg",
+  "section": "symbol",
+  "id": 1206,
+  "name": "hamburger",
+  "tier": "extended",
+  "category": "food, travel and things",
+  "unicode": "1F354",
+  "packed_bytes": 100
+ },
+ {
+  "file": "swatches/sticker_1207_red-apple.svg",
+  "section": "symbol",
+  "id": 1207,
+  "name": "red apple",
+  "tier": "extended",
+  "category": "food, travel and things",
+  "unicode": "1F34E",
+  "packed_bytes": 62
+ },
+ {
+  "file": "swatches/sticker_1208_birthday-cake.svg",
+  "section": "symbol",
+  "id": 1208,
+  "name": "birthday cake",
+  "tier": "extended",
+  "category": "food, travel and things",
+  "unicode": "1F382",
+  "packed_bytes": 110
+ },
+ {
+  "file": "swatches/sticker_1209_cookie.svg",
+  "section": "symbol",
+  "id": 1209,
+  "name": "cookie",
+  "tier": "extended",
+  "category": "food, travel and things",
+  "unicode": "1F36A",
+  "packed_bytes": 43
+ },
+ {
+  "file": "swatches/sticker_1210_wrapped-gift.svg",
+  "section": "symbol",
+  "id": 1210,
+  "name": "wrapped gift",
+  "tier": "extended",
+  "category": "food, travel and things",
+  "unicode": "1F381",
+  "packed_bytes": 57
+ },
+ {
+  "file": "swatches/sticker_1211_trophy.svg",
+  "section": "symbol",
+  "id": 1211,
+  "name": "trophy",
+  "tier": "extended",
+  "category": "food, travel and things",
+  "unicode": "1F3C6",
+  "packed_bytes": 75
+ },
+ {
+  "file": "swatches/sticker_1212_balloon.svg",
+  "section": "symbol",
+  "id": 1212,
+  "name": "balloon",
+  "tier": "extended",
+  "category": "food, travel and things",
+  "unicode": "1F388",
+  "packed_bytes": 40
+ },
+ {
+  "file": "swatches/sticker_1213_tent.svg",
+  "section": "symbol",
+  "id": 1213,
+  "name": "tent",
+  "tier": "extended",
+  "category": "food, travel and things",
+  "unicode": "26FA",
+  "packed_bytes": 39
+ },
+ {
+  "file": "swatches/sticker_1214_rocket.svg",
+  "section": "symbol",
+  "id": 1214,
+  "name": "rocket",
+  "tier": "extended",
+  "category": "food, travel and things",
+  "unicode": "1F680",
+  "packed_bytes": 86
+ },
+ {
+  "file": "swatches/sticker_1215_bicycle.svg",
+  "section": "symbol",
+  "id": 1215,
+  "name": "bicycle",
+  "tier": "extended",
+  "category": "food, travel and things",
+  "unicode": "1F6B2",
+  "packed_bytes": 63
+ },
+ {
+  "file": "swatches/sticker_1216_sailboat.svg",
+  "section": "symbol",
+  "id": 1216,
+  "name": "sailboat",
+  "tier": "extended",
+  "category": "food, travel and things",
+  "unicode": "26F5",
+  "packed_bytes": 68
+ }
+]

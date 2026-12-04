@@ -1,0 +1,10 @@
+# 0028. METAR, TAF and structured forecasts
+**Status:** proposed for Phase 2 checkpoint, Tier 1.
+
+## Decision
+- Use three bounded typed L2 schemas with independent record lengths (prefer compatible shared carriers, no fresh raw opcode). METAR order candidate: station identity, observation time, wind direction/speed/gust/variability, visibility/qualifier, ordered weather and cloud rows, temperature/dewpoint, altimeter/units, remarks. TAF adds issue/validity and ordered FM/BECMG/TEMPO/PROB intervals carrying explicit override masks; preserve order/overlap and distinguish unchanged, missing and zero. Forecast: zone or position, issue time, ordered periods, high/low, precipitation probability, sky/wind and hazard/VTEC ref. Absolute times use signed 2025 seconds; no guessed day rollover.
+- Preserve exact source text when imported. Proposed: generate canonical text, omit raw residual only if byte-identical; otherwise keep length-delimited inert original text or opaque report when no trustworthy parse. A changed typed field invalidates any exact-original claim. Keep source qualifiers and unit/range mapping; unknown codes remain raw/numbered, no fake official alerts, stations or values. Known typed data + text/registry fallback, at no extra cost when unused.
+- [NOAA Aviation Weather Center](https://aviationweather.gov/data/api/) station data is a source candidate, not a redistribution license claim. Verify and hash-pin exact tables, keep optional literal ID and provenance where missing. Preserve existing dictionary 5, A3 legacy weather and slots. Optional newer fronts, contour/radar graphics reserve-only under the approved domain priorities.
+
+## Evidence
+Canonical/import byte equality including spacing/remarks and unknown tokens; TAF change groups; missing-vs-zero/unknown station/table and extreme times; DST display without on-wire rewrite, Core fallback and template budget. Compare complete file/stream cost with source text per fixture; raw retention may cost more, never promise compression by dropping semantics.

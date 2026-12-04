@@ -7,7 +7,7 @@ Pinned SCRIBE main: [`8f76abf`](https://github.com/mattdrum/Scribe/tree/8f76abfe
 
 ## Accepted Phase 1c decisions (Matthew, master r3)
 
-These are decisions for the eventual specification, not wire or implementation changes in this research draft. They supersede the earlier candidates and the “Decisions before Phase 2” discussion below.
+These are decisions for the eventual specification, not wire or implementation changes in this research draft. They supersede the earlier candidates and the historical validation recommendations below.
 
 1. **Profiles:** Core/Standard/Full describe decoder presentation only, with no new header bytes. Where no independently decodable information exists, show a truthful notice, never guessed values or rendering.
 2. **Offline typing:** existing and unused features add 0 B. Future features promising typed offline display carry a bounded packed Core schema inside the object and count it against their own budget (the lab measured +57 B across the corpus vs +91 B for per-field typing). A schema can be shared only inside a specified recoverable unit. Without that promise, show the feature ID and, if retained, explicitly uninterpreted raw values/bytes, not typed fields. Labels are optional enrichment.
@@ -93,3 +93,61 @@ The rendered weather values include degree Celsius, pascals, speed, UTC, identif
 5. Require raw preserve-mode forwarding and extend the lossless preserve test around unknown extensions; canonical encode alone does not establish this. Do not start spec consolidation until Matthew explicitly approves Phase 2.
 
 See the [reproduction guide](../research/layering/README.md). The research models do not implement production routing or a new wire format.
+## Interactive cards addendum (r3 Test 10, revised by r4)
+
+**Revision history:** r3 accepted Phase 1c and authorized this test. **r4: interactive cards restated as a modifier model.** The earlier OTA timing probe remains separate evidence.
+
+**Accepted r4 model:** interactivity modifies ordinary L1 objects; it is not a new object kind. An unaware viewer ignores modifiers and draws the same base objects, with **0 B of extra fallback drawing**. Each card has one bounded logic block, holding tags, states, function blocks and a reply template. Modifiers refer to that block by index. A slider or other widget is an input behavior on existing L1 shapes; it can optionally be a frozen composition/TPLREF with matching resources. An E8–EF primitive independently found necessary would need the sender-supplied approximation in decision 3; nothing in this test allocated a primitive, carrier or ID.
+
+### Scope and result
+
+**Pass on the tested subset:** nine fictional cards and thirteen widget/interaction cases use ordinary rectangles, circles, lines, polylines, groups and text. No case needed a new primitive, mandatory fallback copy, or code from the card. Bindings and transitions operate on a local typed overlay; the static [survey example](../research/layering/interactive-survey-static.svg) is ordinary L1 shapes even if its modifiers are ignored. This is a Python research evaluator and size model, not a production wire decoder, polished widget renderer, or a cross-decoder equality claim.
+
+Reproduce with `PYTHONDONTWRITEBYTECODE=1 python research/layering/interactive_examples.py /tmp/interactive-card-goldens`. This drives the [lab evaluator](../research/layering/interactive_probe.py), exercises the safe-failure checks and emits nine static SVGs. Prototype envelopes use positional lab records, varints, ordinary shapes, one in-card logic record and optional input/property/trigger records. Measured bytes include a private-range-size carrier/length/CRC **budget**, not a SCRIBE allocation. Baseline is the exact same static shapes without a logic record or modifiers. The full 32 B schema pin applies if a feature requires fetched enrichment; these examples have inline declarations and no fetch/pin on wire. No compression, radio framing, or TPLREF/common-control discount is assumed. Costs are research candidates, not the alpha budget result.
+
+| Fictional card | Ordinary static card B | One lab logic record B | Modifiers B | Interactive total B | Observed result |
+|---|---:|---:|---:|---:|---|
+| Quiz | 65 | 141 | 35 | 242 | Correct choice increments score once and leaves question state. |
+| Flashcard | 62 | 88 | 35 | 186 | Reveal toggles the visibility of ordinary answer text. |
+| Choose-your-path | 131 | 127 | 61 | 320 | Each branch reveals different ordinary text; no dynamic code or content fetch. |
+| Tutorial stepper | 55 | 165 | 35 | 256 | Button advances; elapsed ticks gate next state and trigger the chosen local timeline. This is a timeline-trigger test, not full ADR 0017 keyframe rendering. |
+| Four-tile memory | 129 | 255 | 65 | 450 | Seeded pair, bounded board updates and score demonstrated, not a full game UI. |
+| Antenna-length slider | 118 | 126 | 79 | 324 | Typed length moves a thumb and changes a line’s scale; drag point and path use the same tag bindings. Diagrammatic geometry only. |
+| EmComm checklist | 167 | 149 | 69 | 385 | Toggle, date and inert text; preview checks displayed values, then operator confirmation releases a 35 B reply instead of re-sending 385 B (350 B saved). No send hook. |
+| Live TELEM dashboard | 66 | 147 | 29 | 243 | Read-only updates gated by station + schema, base sequence, bounds and order. |
+| Net-wide shelter survey | 179 | 151 | 69 | 399 | One form, 20 value-only replies. Viewer owns the tally and duplicate suppression. |
+
+Totals include toy framing and can differ from the sum of columns. Individual control sizes below use **standalone one-control fixtures**, so each has its own logic record. Modifier cost includes input and one property reference. The total increase includes the logic record/length overhead. Shared logic and a frozen composition can amortize the per-control expense; no stable TPLREF binding bytes are assumed. Shapes-only fallback remains identical in every case.
+
+| Behavior | Ordinary L1 composition | Static B | Modifier B | Whole increase B | New primitive? |
+|---|---|---:|---:|---:|---|
+| Slider | Line + circle + label | 80 | 29 | +99 | No |
+| Toggle | Rectangle + circle | 57 | 29 | +97 | No |
+| Checkbox | Rectangle + polyline | 55 | 29 | +99 | No |
+| Text field | Rectangle + text | 54 | 29 | +102 | No |
+| Number | Rectangle + text | 56 | 29 | +99 | No |
+| Button | Rectangle + text | 58 | 29 | +97 | No |
+| Selector | Rectangle + text + polyline | 81 | 29 | +100 | No |
+| Date | Rectangle + text | 54 | 29 | +97 | No |
+| Tap | Circle | 32 | 29 | +93 | No |
+| Drag point | Circle + line | 56 | 29 | +103 | No |
+| Drag along path | Polyline + circle | 56 | 29 | +102 | No |
+| Hover | Rectangle + text | 57 | 29 | +96 | No |
+| Reveal | Rectangle + text | 55 | 29 | +97 | No |
+
+A date-picker panel, keyboard/IME, screen-reader interaction, touch equivalents for hover, and glyph shaping are **viewer affordances**, not card-supplied primitives. Path hit-testing, coordinate clamping/projection, insertion order and handoff of gesture events are not normative or fully exercised by this model. Full keyframe sampling, arbitrary shape morphs and cross-device deterministic rendering remain open. The author cannot request network-driven games, cross-card automation, logbook mutation, arbitrary scripts, text-derived conditions, or free-form input computation; those are excluded intentionally. Large games with many states may be costly even when expressible; measure size and interaction quality before standardizing the limits.
+
+### Survey and TELEM measurements
+
+- **Survey:** one **399 B** fictional form asks damage category (none/minor/major), number of affected homes (0–50) and supplies needed (yes/no). Exactly 20 matched, confirmed replies at **22 B each** = 440 B; **839 B** overall. Each reply charges an 8 B object reference selector and changed-field mask; the viewer matches against the full local ID and rejects collisions or no match. The lab hashes its own frames with a SCRIBE-ID1 domain label, **not** a production SCRIBE-ID1 conformance fixture. All three answers remain independently visible, and duplicate delivery contributes nothing. The local tally found **7 none / 7 minor / 6 major, 77 homes, 5 requesting supplies**. It uses ephemeral synthetic station labels and never exposes the tally/store to card logic.
+- **Baseline:** 20 human-readable free-text replies with the same 8 B reference and envelope = **1,118 B**; with the same form once = **1,517 B**. Typed replies save **678 B**, about **45%** of that matched total (and beat the no-form human-text total by 279 B). If everyone already has a comma-code legend, coded free text is **480 B** for replies or **879 B** with the form. Under that low overhead assumption the typed total saves only **40 B** with matched context, and loses versus a truly pre-shared no-form text scheme. Don't claim an unconditional radio win. No retry, station-ID, acknowledgement, whitespace compression or link costs are included.
+- **Dashboard:** **243 B** card + **23 B** initial keyframe + 20 × **21 B** TELEM deltas = **686 B**. Republishing 20 full updated cards costs **4,860 B** before the initial 243 B (5,103 B comparably). The fixture’s TELEM key is station + schema; exact base and trial sequence only, not production session/rollover or authenticity. The renderer receives read-only values through the viewer adapter, not an open subscription in the card. Missing base remains unverified/stale; do not interpolate unauthenticated values as measurements.
+
+### Guard checks and decisions before implementation
+
+All **12 bounded synthetic guard scenarios** passed in this lab: cyclic calculation rejected up front; small configured work and memory caps cause static fallback; invalid local references fail; hidden reply fields, a fabricated preview and a stale preview cannot confirm; event flood switches to static; XML-sensitive and reference-looking text remains literal and text cannot enter arithmetic; out-of-range required field fails. Fixture includes wrong station/schema, stale seq and wrong TELEM base checks, ambiguous survey reference refusal, duplicate suppression and no confirmation/no reply. These exercise the research code only; no historical decoder failure was reproduced and no inputs target a production vulnerability.
+
+Prototype bounds are candidates: 32 tags and widgets, 64 blocks/bindings/elements, 16 scenes/states, 48 transitions, 128 estimated block/binding/edit steps per evaluation, eight events per 100 ms tick, 256 local cells/charged text bytes, at most eight timelines. One transition per viewer event; no recursive dispatch, blocks point backward, each limit/error falls back to static. Text is displayed or echoed only as data, never converted into a condition, URL action, command or resource request. The view/preview adapters need separate renderer/UI hardening (including browser escaping, visibility after clipping/layout, focus/accessibility, exact preview and outbound authorization); the lab cannot prove absence of implementation bugs in production. Confirm returns inert bytes, not a sent reply. No persistent writes, remote actions, OTA requests or wall-clock access from the card.
+
+Before Phase 2, confirm exact **modifier attachment/index and scope** and choose animation/step/event overflow semantics to enforce consistently; define hard numeric/time/PRNG and compound input rules; decide whether frozen L1 templates amortize enough size; and define survey collection windows, duplicate/changed-answer policy, full-ID reference matching, and the operator's exact visible preview. Preserve local views and original bytes separately. No new wire assignments, merges, production changes or RF testing. Phase 2 requires explicit approval.
+

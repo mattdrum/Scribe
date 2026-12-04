@@ -100,3 +100,51 @@ At −8 dB in the fading model the fit recovered seven entire messages and repro
 | Legacy 1 Hz fading interpolated 10% MER | −8.02 dB | −7.57 dB | −8.04 dB |
 
 The observed uncorrected penalty in this rerun is about 0.1 dB AWGN and 0.45 dB fading, smaller than the legacy 0.3 and 1.0 dB estimates. The corrected and reference crossings were in the same tested SNR interval; the decimal places only make the interpolation reproducible. They are not sub-tenth-dB precision claims.
+
+## CRC-gated drift retry
+
+At +0.5 Hz/s the sample-level correction recovered 10 additional clean
+frames and 11 additional faded frames in a fresh paired experiment. On the
+1 Hz channel, increasing drift from +0.1 to +0.5 Hz/s cost 11 first-pass
+decodes. With the retry enabled, the difference was two frames (59 vs 57).
+These are fixed-SNR observations. The earlier sweep above provides the
+interpolated threshold comparison.
+
+| Channel, SNR in 2,500 Hz | Drift (Hz/s) | First-pass correct | Recovered on retry | Total correct |
+| --- | ---: | ---: | ---: | ---: |
+| AWGN, −10 dB | +0.1 | 61/64 | 1 | 62/64 |
+| AWGN, −10 dB | +0.5 | 53/64 | 10 | 63/64 |
+| AWGN, −10 dB | −0.5 | 64/64 | 0 | 64/64 |
+| Legacy 1 Hz fade, −8 dB | +0.1 | 57/64 | 2 | 59/64 |
+| Legacy 1 Hz fade, −8 dB | +0.5 | 46/64 | 11 | 57/64 |
+| Legacy 1 Hz fade, −8 dB | −0.5 | 55/64 | 2 | 57/64 |
+
+The buffered receiver uses the acquired timing and frequency and a metric
+threshold of 2.15. It first tries the legacy 60-iteration IRA decoder. A
+converged codeword with a valid CRC is delivered immediately. On failure,
+the receiver estimates drift from the full burst's pilots, de-rotates the
+samples and repeats the same decoder and CRC check. Only the scorer has
+the transmitted bytes. All 384 preambles triggered and every accepted body
+matched its transmitted bytes. False-accept rates under interference and
+performance under nonlinear drift remain open. [Per-frame outcomes](crc_drift.csv) ·
+[Recovery plot](../plots/crc_drift.png)
+
+The research block holds 1,008 random opaque bytes and a four-byte,
+big-endian IEEE CRC-32 computed over them. This preserves F4's 8,096
+information bits and 59.856 s frame duration. The PHY header slot contains
+the legacy placeholder. The experiment pairs payload, initial carrier offset
+(uniform ±25 Hz), phase noise, 50 ppm clock error and channel/noise draws
+across drift rates using NumPy seed components (73312, fading parameter,
+frame index 0–63). The two signs use the same 64 underlying draws per channel.
+
+Run in this directory with Python 3.12 and the packages pinned in
+`../ldpc/requirements.txt`. The waveform interleaver uses seed 7 and
+the IRA graph uses seed 0.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg
+export NUMBA_CACHE_DIR=/tmp/quill-baseline-run/numba
+python -m unittest -v
+python crc_drift.py --frames 64 --seed 73312
+python plot_crc_drift.py crc_drift.csv ../plots/crc_drift.png
+```

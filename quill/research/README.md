@@ -50,11 +50,10 @@ say which components are modeled, idealized or still missing.
 
 ## Waveform results at a glance
 
-- **Drift:** at 0.5 Hz/s and −8 dB (legacy nominal 1 Hz fade), the buffered
-  pilot-based fit recovered 45/48 vs 38/48 with the baseline on the same
-  realizations. In AWGN at −10 dB it recovered 48/48 vs 43/48. Keep decoder
-  fallback and test independent real oscillator recordings; this uses pilots
-  from the complete bulk burst and is not a streaming/chat solution.
+- **Drift.** At +0.5 Hz/s, a CRC-gated pilot-based retry raised complete
+  F4 decodes from 53/64 to 63/64 in −10 dB AWGN and from 46/64 to
+  57/64 at −8 dB in legacy 1 Hz fading. It uses pilots from the full
+  bulk burst. [Drift results and negative-slope control](drift/README.md#crc-gated-drift-retry)
 - **Framing:** at −8 dB with the legacy 1 Hz fade, the coded header decoded
   83/100 vs 50/100 for soft repetition. Isolated smoothed pre/post edges had
   less out-of-band power than hard edges; neither result measures a full

@@ -307,7 +307,7 @@ Code is in `real/` (sample-level, fs = 2 kHz complex baseband): `quill_phy.py` (
 
 * **The degradation from realistic sync is ≤ 0.3 dB for every mode up to 0.2 Hz/s.**
 * At 0.5 Hz/s (30 Hz over the message) F3 is unaffected thanks to the sample-level de-rotation. F4 loses 0.3 dB (AWGN) to 1 dB (fading), because its tracker only de-rotates after the matched filter and tracks once per 128 ms pilot run.
-* The fix is the same two-pass sample-level de-rotation used for F3. It is not yet applied to F4.
+* The buffered F4 research receiver now retries a failed block with a pilot-based drift estimate and sample-level de-rotation. [Drift experiment](research/drift/README.md#crc-gated-drift-retry)
 * Spec: TX drift ≤ 0.2 Hz/s (any rig after warm-up). Above that the receiver still decodes, with ≤ 1 dB loss at 0.5 Hz/s.
 
 ![realistic MER](plot_real_mer.png)
@@ -393,7 +393,7 @@ BT 0.25 rather than 0.2: 0.1-0.4 dB better sensitivity and better drift toleranc
 
 **Implementation risks left:**
 1. **Not on the air.** The channel is a 2-path Watterson-like model. Real HF adds impulsive noise, QRM and, on some paths, Doppler spreads > 2.5 Hz, where F4 (500 Bd, 4-tap equaliser) loses 1 dB from 1 → 2.5 Hz. Delays > 2 ms (one symbol) need a 5-tap / 16-state equaliser and longer pilot runs.
-2. The F4 tracker should get the same two-pass sample-level de-rotation as F3 to remove the 0.5 Hz/s drift loss. This was only verified for F3.
+2. The buffered F4 drift retry has been tested with simulated linear drift up to ±0.5 Hz/s. Nonlinear oscillator drift and shorter bursts remain open.
 3. Detection metric robustness against another QUILL/FT8 signal in the slot, and the preamble's 2 % miss rate in slow fading (postamble option).
 4. The header was not simulated (random symbols in its slot); a repetition-coded 1-2 B header at this SNR needs checking.
 5. The GFSK-smoothed preamble was checked for spectrum but not re-simulated for Pd. The study IRA code should be replaced by 5G NR BG1 at r ≈ 1/3 (expected within ±0.2 dB).

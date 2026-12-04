@@ -29,6 +29,14 @@ class Mode:
         s.perm = rng.permutation(s.nbits)
     def tx(s, rng):
         u = rng.integers(0, 2, K).astype(np.uint8)
+        return u, s.tx_bits(u, rng)
+
+    def tx_bits(s, u, rng):
+        """Modulate a caller-supplied K-bit information block."""
+        u = np.asarray(u)
+        if u.shape != (K,) or not np.all((u == 0) | (u == 1)):
+            raise ValueError(f"expected {K} binary information bits")
+        u = u.astype(np.uint8, copy=False)
         c = np.concatenate([s.code.encode(u), np.zeros(s.nbits - s.code.n, np.uint8)])[s.perm]
         if s.p["kind"] == "mc":
             S, pil, dat = s.lay; Nc = s.mc.Nc
@@ -42,7 +50,7 @@ class Mode:
             d[dat] = 1 - 2.0 * c
             d = np.concatenate([1 - 2.0 * rng.integers(0, 2, s.nhdr), d])
             x = s.gm.modulate(d)
-        return u, np.concatenate([PRE, x])
+        return np.concatenate([PRE, x])
     def rx(s, y, tau, f, nlead, track=True):
         if s.p["kind"] == "mc":
             llr, info = R.rx_mc(y, s.mc, s.lay, tau, f, nlead, s.data_off, track)

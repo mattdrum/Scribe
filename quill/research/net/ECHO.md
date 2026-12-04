@@ -1,5 +1,7 @@
 # Single-hop reservation echo and hidden-station loss
 
+**Historical experiment.** The current profile defaults to the 11 B compact echo. [Current specification](../NET_DESIGN.md#profile-bound-reservation-echo)
+
 The **controller-assigned, single-hop reservation echo** is now the two-lane default, subject to the [alpha timing gate and sensitivity results](ECHO_MARGIN.md). With the default two reserved lanes and 48 no-net stations, the echo reduced hidden-station hits on scheduled DATA from 30 to 7 and on member beacon receptions from 204 to 30. Object delivery rose from 189 to 190 of 288 offered; sender confirmations rose from 181 to 184. The clearest gain was that previously hidden stations could learn the map and avoid a collision. [Hidden coverage and DATA loss plot](../plots/reservation_echo.png)
 
 ## What is repeated

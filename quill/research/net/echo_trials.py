@@ -25,7 +25,7 @@ WAVEFORM_MS = round(1000 * (DURATION - 1.0))
 WINDOW_MS = 1000 * (GUARD_START - OFFSET)
 
 
-def allowed_echo_ms(transition_ms, uncertainty_ms, late_ms, *, waveform_ms=WAVEFORM_MS, window_ms=WINDOW_MS):
+def allowed_echo_ms(transition_ms, uncertainty_ms, late_ms, *, waveform_ms=round(1000*(keyed_seconds(11)-1)), window_ms=WINDOW_MS):
     """Return the bounded occupied time; None means suppress before PTT.
 
     transition_ms covers PTT request to waveform start, then waveform end to
@@ -41,7 +41,7 @@ def allowed_echo_ms(transition_ms, uncertainty_ms, late_ms, *, waveform_ms=WAVEF
     return occupied
 
 
-def unpack_echo(packet, cycle, start, lane, end=None, *, offset=OFFSET, window_ms=WINDOW_MS, compact=False):
+def unpack_echo(packet, cycle, start, lane, end=None, *, offset=OFFSET, window_ms=WINDOW_MS, compact=True):
     raw = checked(packet)
     if compact:
         raw = bytes([TAG]) + raw
@@ -61,7 +61,7 @@ def unpack_echo(packet, cycle, start, lane, end=None, *, offset=OFFSET, window_m
 
 class EchoStudy(ReservationNet):
     def __init__(self, seed, stations, count=2, *, cold=False, echo=None,
-                 transition_ms=None, uncertainty_ms=0, option="original"):
+                 transition_ms=None, uncertainty_ms=0, option="compact"):
         super().__init__(seed,stations,count,cold=cold)
         self.offset, self.window_ms = {
             "original": (82,7000), "compact": (82,7000),
@@ -199,7 +199,7 @@ class EchoStudy(ReservationNet):
 
 def trial(task):
     seed, n, count, cold, echo = task
-    net = EchoStudy(seed,n,count,cold=cold,echo=echo,transition_ms=1000)
+    net = EchoStudy(seed,n,count,cold=cold,echo=echo,transition_ms=1000,option="original")
     row = simulate(seed,n,240,True,compact=True,lanes=9,adjacent_db=40.,long_calls=True,
                    full_every=2,sent_cadence=True,net=net,qso=DirectedPairs(seed,n,9))
     return dict(count=count,cold=int(cold),echo=int(echo),**row)

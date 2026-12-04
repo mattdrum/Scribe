@@ -1,5 +1,7 @@
 # Buying margin for the HF reservation echo
 
+**Historical experiment.** The current profile defaults to the 11 B compact echo. [Current specification](../NET_DESIGN.md#profile-bound-reservation-echo)
+
 **Proposed for M3: qualify the 11 B echo.** With two reserved lanes it buys 256 ms by removing one coded block. It preserves both DATA turns and the full check-in window. The existing 12 B rule and its +184/+185 ms acceptance boundary remain the interoperability baseline. Select a compact profile in advance so all participants recognize the slot and frame length. The simulations assume agreement on the profile. [Baseline experiment](ECHO_MARGIN.md)
 
 | Profile | HF cycle placement | Waveform | Budget above 1,000 ms assumed radio transitions | Gain | Remaining at +400 ms |

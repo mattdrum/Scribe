@@ -15,7 +15,20 @@ On receipt of a valid, newer beacon for the active net, replace the local reserv
 
 The baseline beacon has two backup records and the traffic extension. Its simulated size with a reservation is 48 B plus 6 B per admission, 8 B per grant and 15 B per queued selective ACK. The maximum established-net three-lane case has six grants and two ACKs (126 B). The controller transmits on one lane. The 22 s control window is charged before the uplink rows. [Admission and reservation trials](net/RESERVATIONS.md) · [Receiver requirements](../RECEIVER.md)
 
-The default two-lane HF profile designates one member to send a 12 B single-hop reservation echo. Before PTT the modem suppresses the complete echo if its measured transition bound, outstanding timing uncertainty and dispatch lateness exceed 1,184 ms in total, or if a qualified bound is unavailable. See the [alpha timing gate](../ALPHA_MODEM.md#echo-acceptance-test). It repeats only the original map and expiry. [Echo wire format and results](net/ECHO.md)
+### Profile-bound reservation echo
+
+The two-lane HF profile defaults to an **11 B single-hop echo**. A three-lane net may enable the same encoding. The recognized compact profile, protected PHY length 11, designated slot (seconds 82–89 of the 90 s cycle) and highest-numbered reserved lane together identify the echo. A receiver must know the profile before interpreting an untagged record. An unknown profile or mismatched length, lane, cycle, generation or CRC is discarded. Use a separately agreed legacy profile for the tagged 12 B record.
+
+| Offset | Bytes | Network-order field |
+|---:|---:|---|
+| 0 | 2 | Net ID |
+| 2 | 1 | Controller generation |
+| 3 | 2 | Originating beacon cycle |
+| 5 | 2 | Exact lane bitmap from that beacon |
+| 7 | 4 | IEEE CRC-32 over transmitted bytes 0–6 |
+
+Only the directly assigned member that decoded the original beacon may echo once. Receiving an echo permits lane avoidance through the original cycle's expiry and confers no grant. With 5,560 ms of modulation, the sum of bounded transitions, uncertainty and dispatch lateness must fit **1,440 ms**. Suppress before PTT when any bound is missing or the sum exceeds the budget. The final silent second is preserved. [Alpha timing gate](../ALPHA_MODEM.md#echo-acceptance-test) · [Channel measurements](channel/ECHO_FER.md)
+
 
 ## Profiles and timing
 

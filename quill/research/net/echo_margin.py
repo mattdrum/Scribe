@@ -13,7 +13,7 @@ def trial(task):
     seed, cold, extra = task
     transition = 1000 + extra
     stations = 48
-    net = EchoStudy(seed,stations,cold=cold,transition_ms=transition)
+    net = EchoStudy(seed,stations,cold=cold,transition_ms=transition,option="original")
     row = simulate(seed,stations,240,True,compact=True,lanes=9,adjacent_db=40.,
                    long_calls=True,full_every=2,sent_cadence=True,net=net,
                    qso=DirectedPairs(seed,stations,9))

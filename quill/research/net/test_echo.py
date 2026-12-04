@@ -13,14 +13,14 @@ class EchoTests(unittest.TestCase):
         field = bytes.fromhex("0082")
         packet = protect(ECHO.pack(TAG,NET_ID,1,0,field))
         self.assertEqual(len(packet),12)
-        self.assertEqual(unpack_echo(packet,0,OFFSET,7),(1,field))
+        self.assertEqual(unpack_echo(packet,0,OFFSET,7,compact=False),(1,field))
         for bad, cycle, start, lane in (
                 (packet[:-1],0,OFFSET,7), (protect(b"x"),0,OFFSET,7),
                 (packet,1,CYCLE+OFFSET,7), (packet,0,OFFSET-1,7), (packet,0,OFFSET,1),
                 (protect(ECHO.pack(TAG,NET_ID,1,0,b"\x00\x81")),0,OFFSET,7)):
             with self.assertRaises(ValueError):
-                unpack_echo(bad,cycle,start,lane)
-        net = EchoStudy(4100,1,transition_ms=1000)
+                unpack_echo(bad,cycle,start,lane,compact=False)
+        net = EchoStudy(4100,1,transition_ms=1000,option="original")
         levels = [[0.]*15 for _ in range(15)]
         echo = Airborne(OFFSET,OFFSET+DURATION,1,7,packet,[False]*15,"echo",0)
         net.receive(echo,levels)
@@ -46,13 +46,13 @@ class EchoTests(unittest.TestCase):
         self.assertIsNone(net.prepare("echo",delegate+1,0))
 
     def test_guard_inclusive_boundary_and_fail_closed(self):
-        self.assertEqual(allowed_echo_ms(1184,0,0),7000)
-        self.assertIsNone(allowed_echo_ms(1184.01,0,0))
-        self.assertEqual(allowed_echo_ms(1100,50,34),6916)
-        self.assertIsNone(allowed_echo_ms(1100,50,35))
+        self.assertEqual(allowed_echo_ms(1440,0,0),7000)
+        self.assertIsNone(allowed_echo_ms(1440.01,0,0))
+        self.assertEqual(allowed_echo_ms(1356,50,34),6916)
+        self.assertIsNone(allowed_echo_ms(1356,50,35))
         for value in (None,-1,float("nan"),float("inf")):
             self.assertIsNone(allowed_echo_ms(value,0,0))
-        net = EchoStudy(4100,1)
+        net = EchoStudy(4100,1,option="original")
         self.assertTrue(net.echo)
         self.assertFalse(EchoStudy(4100,1,3).echo)
         packet = protect(ECHO.pack(TAG,NET_ID,1,0,bytes.fromhex("0082")))
@@ -62,9 +62,9 @@ class EchoTests(unittest.TestCase):
         self.assertIsNone(net.prepare("echo",1,0,start=OFFSET+.001))
         self.assertEqual(net.prepare("echo",1,0,start=OFFSET),(packet,7))
         with self.assertRaises(ValueError):
-            unpack_echo(packet,0,OFFSET,7,OFFSET+7.001)
+            unpack_echo(packet,0,OFFSET,7,OFFSET+7.001,compact=False)
         with self.assertRaises(ValueError):
-            unpack_echo(packet,0,OFFSET,7,OFFSET+5)
+            unpack_echo(packet,0,OFFSET,7,OFFSET+5,compact=False)
         self.assertEqual(net.counts["echo_suppressed"],2)
         self.assertEqual(net.counts["echo_tx"],1)
 
@@ -87,8 +87,8 @@ class EchoTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 unpack_echo(bad, 0, OFFSET, 7, compact=True)
         with self.assertRaises(ValueError):
-            unpack_echo(packet, 0, OFFSET, 7)
-        net = EchoStudy(4100, 1, transition_ms=1440, option="compact")
+            unpack_echo(packet, 0, OFFSET, 7, compact=False)
+        net = EchoStudy(4100, 1, transition_ms=1440)
         levels = [[0.] * 15 for _ in range(15)]
         beacon, duration = net.prepare("beacon", net.base, 0)
         net.receive(Airborne(0, duration, net.base, 1, beacon, [False]*15, "beacon", 0), levels)

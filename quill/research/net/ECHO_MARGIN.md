@@ -1,5 +1,7 @@
 # Alpha acceptance test for echo timing
 
+**Historical experiment.** The current profile defaults to the 11 B compact echo. [Current specification](../NET_DESIGN.md#profile-bound-reservation-echo)
+
 The **default two-lane HF net enables the complete 12 B, single-hop reservation echo**, subject to its designation and a pre-PTT timing check. A missing or over-budget measurement suppresses the frame for that cycle. This preserves the CRC, cycle and expiry fields and leaves the final 1 s guard available. The alpha modem will own the decision for CAT, serial PTT and VOX before audio or a key command can leave the application. [Alpha acceptance test](../../ALPHA_MODEM.md#echo-acceptance-test)
 
 The 5,816 ms waveform plus 1,000 ms of assumed transitions occupies 6,816 ms of a 7,000 ms window. The margin is **184 ms above the assumed transitions**. With a 1,150 ms transition bound, 20 ms of timing uncertainty and 15 ms of dispatch lateness, the required time is 7,001 ms and the echo is dropped. Measure PTT-to-waveform and end-to-clear/recovery separately so that the nominal 1,000 ms is replaced, not added twice.

@@ -1,0 +1,1330 @@
+{
+ "canvas": [
+  1800,
+  3924
+ ],
+ "swatches": [
+  {
+   "file": "swatches/kind01_long_dash.svg",
+   "name": "kind01_long_dash",
+   "section": "line kind",
+   "kind": 1,
+   "family": "basic",
+   "label": "long dash",
+   "lstyle_id": 64,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind02_short_dash.svg",
+   "name": "kind02_short_dash",
+   "section": "line kind",
+   "kind": 2,
+   "family": "basic",
+   "label": "short dash",
+   "lstyle_id": 65,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind03_dot.svg",
+   "name": "kind03_dot",
+   "section": "line kind",
+   "kind": 3,
+   "family": "basic",
+   "label": "dot",
+   "lstyle_id": 66,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind04_dash-dot.svg",
+   "name": "kind04_dash-dot",
+   "section": "line kind",
+   "kind": 4,
+   "family": "basic",
+   "label": "dash-dot",
+   "lstyle_id": 67,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind05_dash-dot-dot.svg",
+   "name": "kind05_dash-dot-dot",
+   "section": "line kind",
+   "kind": 5,
+   "family": "basic",
+   "label": "dash-dot-dot (boundary)",
+   "lstyle_id": 68,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind06_ladder_line.svg",
+   "name": "kind06_ladder_line",
+   "section": "line kind",
+   "kind": 6,
+   "family": "basic",
+   "label": "ladder line",
+   "lstyle_id": 69,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind07_double_line.svg",
+   "name": "kind07_double_line",
+   "section": "line kind",
+   "kind": 7,
+   "family": "basic",
+   "label": "double line",
+   "lstyle_id": 70,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind08_triple_line.svg",
+   "name": "kind08_triple_line",
+   "section": "line kind",
+   "kind": 8,
+   "family": "basic",
+   "label": "triple line",
+   "lstyle_id": 71,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind09_centre_line.svg",
+   "name": "kind09_centre_line",
+   "section": "line kind",
+   "kind": 9,
+   "family": "basic",
+   "label": "centre line",
+   "lstyle_id": 72,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind10_phantom_line.svg",
+   "name": "kind10_phantom_line",
+   "section": "line kind",
+   "kind": 10,
+   "family": "basic",
+   "label": "phantom line",
+   "lstyle_id": 73,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind11_hidden_line.svg",
+   "name": "kind11_hidden_line",
+   "section": "line kind",
+   "kind": 11,
+   "family": "basic",
+   "label": "hidden line",
+   "lstyle_id": 74,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind12_hazard_tape.svg",
+   "name": "kind12_hazard_tape",
+   "section": "line kind",
+   "kind": 12,
+   "family": "basic",
+   "label": "hazard tape (two-tone)",
+   "lstyle_id": 75,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind13_beads.svg",
+   "name": "kind13_beads",
+   "section": "line kind",
+   "kind": 13,
+   "family": "marks",
+   "label": "beads",
+   "lstyle_id": 76,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind14_diamonds.svg",
+   "name": "kind14_diamonds",
+   "section": "line kind",
+   "kind": 14,
+   "family": "marks",
+   "label": "diamonds",
+   "lstyle_id": 77,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind15_chevrons.svg",
+   "name": "kind15_chevrons",
+   "section": "line kind",
+   "kind": 15,
+   "family": "marks",
+   "label": "chevrons",
+   "lstyle_id": 78,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind16_arrows_along_line.svg",
+   "name": "kind16_arrows_along_line",
+   "section": "line kind",
+   "kind": 16,
+   "family": "marks",
+   "label": "arrows along line",
+   "lstyle_id": 79,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind17_ticks.svg",
+   "name": "kind17_ticks",
+   "section": "line kind",
+   "kind": 17,
+   "family": "marks",
+   "label": "ticks",
+   "lstyle_id": 80,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind18_hatching.svg",
+   "name": "kind18_hatching",
+   "section": "line kind",
+   "kind": 18,
+   "family": "marks",
+   "label": "hatching",
+   "lstyle_id": 81,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind19_crosses.svg",
+   "name": "kind19_crosses",
+   "section": "line kind",
+   "kind": 19,
+   "family": "marks",
+   "label": "crosses",
+   "lstyle_id": 82,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind20_railroad.svg",
+   "name": "kind20_railroad",
+   "section": "line kind",
+   "kind": 20,
+   "family": "infrastructure",
+   "label": "railroad",
+   "lstyle_id": 83,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind21_fence.svg",
+   "name": "kind21_fence",
+   "section": "line kind",
+   "kind": 21,
+   "family": "infrastructure",
+   "label": "fence (x)",
+   "lstyle_id": 84,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind22_fence.svg",
+   "name": "kind22_fence",
+   "section": "line kind",
+   "kind": 22,
+   "family": "infrastructure",
+   "label": "fence (o)",
+   "lstyle_id": 85,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind23_power_line.svg",
+   "name": "kind23_power_line",
+   "section": "line kind",
+   "kind": 23,
+   "family": "infrastructure",
+   "label": "power line",
+   "lstyle_id": 86,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind24_pipeline.svg",
+   "name": "kind24_pipeline",
+   "section": "line kind",
+   "kind": 24,
+   "family": "infrastructure",
+   "label": "pipeline",
+   "lstyle_id": 87,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind25_road.svg",
+   "name": "kind25_road",
+   "section": "line kind",
+   "kind": 25,
+   "family": "infrastructure",
+   "label": "road (cased)",
+   "lstyle_id": 88,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind26_tunnel.svg",
+   "name": "kind26_tunnel",
+   "section": "line kind",
+   "kind": 26,
+   "family": "infrastructure",
+   "label": "tunnel",
+   "lstyle_id": 89,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind27_wall.svg",
+   "name": "kind27_wall",
+   "section": "line kind",
+   "kind": 27,
+   "family": "infrastructure",
+   "label": "wall",
+   "lstyle_id": 90,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind28_levee_-_embankment.svg",
+   "name": "kind28_levee_-_embankment",
+   "section": "line kind",
+   "kind": 28,
+   "family": "infrastructure",
+   "label": "levee / embankment",
+   "lstyle_id": 91,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind29_cliff_-_escarpment.svg",
+   "name": "kind29_cliff_-_escarpment",
+   "section": "line kind",
+   "kind": 29,
+   "family": "infrastructure",
+   "label": "cliff / escarpment",
+   "lstyle_id": 92,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind30_contour.svg",
+   "name": "kind30_contour",
+   "section": "line kind",
+   "kind": 30,
+   "family": "infrastructure",
+   "label": "contour (intermediate)",
+   "lstyle_id": 93,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind31_contour.svg",
+   "name": "kind31_contour",
+   "section": "line kind",
+   "kind": 31,
+   "family": "infrastructure",
+   "label": "contour (index)",
+   "lstyle_id": 94,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind32_cold_front.svg",
+   "name": "kind32_cold_front",
+   "section": "line kind",
+   "kind": 32,
+   "family": "weather",
+   "label": "cold front",
+   "lstyle_id": 95,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind33_warm_front.svg",
+   "name": "kind33_warm_front",
+   "section": "line kind",
+   "kind": 33,
+   "family": "weather",
+   "label": "warm front",
+   "lstyle_id": 96,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind34_occluded_front.svg",
+   "name": "kind34_occluded_front",
+   "section": "line kind",
+   "kind": 34,
+   "family": "weather",
+   "label": "occluded front",
+   "lstyle_id": 97,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind35_stationary_front.svg",
+   "name": "kind35_stationary_front",
+   "section": "line kind",
+   "kind": 35,
+   "family": "weather",
+   "label": "stationary front",
+   "lstyle_id": 98,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind36_trough.svg",
+   "name": "kind36_trough",
+   "section": "line kind",
+   "kind": 36,
+   "family": "weather",
+   "label": "trough",
+   "lstyle_id": 99,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind37_dry_line.svg",
+   "name": "kind37_dry_line",
+   "section": "line kind",
+   "kind": 37,
+   "family": "weather",
+   "label": "dry line",
+   "lstyle_id": 100,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind38_squall_line.svg",
+   "name": "kind38_squall_line",
+   "section": "line kind",
+   "kind": 38,
+   "family": "weather",
+   "label": "squall line",
+   "lstyle_id": 101,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind39_coax.svg",
+   "name": "kind39_coax",
+   "section": "line kind",
+   "kind": 39,
+   "family": "cable",
+   "label": "coax",
+   "lstyle_id": 102,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind40_twisted_pair.svg",
+   "name": "kind40_twisted_pair",
+   "section": "line kind",
+   "kind": 40,
+   "family": "cable",
+   "label": "twisted pair",
+   "lstyle_id": 103,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind41_shielded_cable.svg",
+   "name": "kind41_shielded_cable",
+   "section": "line kind",
+   "kind": 41,
+   "family": "cable",
+   "label": "shielded cable",
+   "lstyle_id": 104,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind42_bus.svg",
+   "name": "kind42_bus",
+   "section": "line kind",
+   "kind": 42,
+   "family": "cable",
+   "label": "bus (with slash)",
+   "lstyle_id": 105,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind43_harness_bundle.svg",
+   "name": "kind43_harness_bundle",
+   "section": "line kind",
+   "kind": 43,
+   "family": "cable",
+   "label": "harness bundle",
+   "lstyle_id": 106,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind44_fibre.svg",
+   "name": "kind44_fibre",
+   "section": "line kind",
+   "kind": 44,
+   "family": "cable",
+   "label": "fibre",
+   "lstyle_id": 107,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind45_zigzag.svg",
+   "name": "kind45_zigzag",
+   "section": "line kind",
+   "kind": 45,
+   "family": "coil",
+   "label": "zigzag",
+   "lstyle_id": 108,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind46_spring.svg",
+   "name": "kind46_spring",
+   "section": "line kind",
+   "kind": 46,
+   "family": "coil",
+   "label": "spring",
+   "lstyle_id": 109,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind47_coil.svg",
+   "name": "kind47_coil",
+   "section": "line kind",
+   "kind": 47,
+   "family": "coil",
+   "label": "coil (inductor humps)",
+   "lstyle_id": 110,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind48_loops.svg",
+   "name": "kind48_loops",
+   "section": "line kind",
+   "kind": 48,
+   "family": "coil",
+   "label": "loops",
+   "lstyle_id": 111,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind49_sine.svg",
+   "name": "kind49_sine",
+   "section": "line kind",
+   "kind": 49,
+   "family": "waveform",
+   "label": "sine",
+   "lstyle_id": 112,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind50_square.svg",
+   "name": "kind50_square",
+   "section": "line kind",
+   "kind": 50,
+   "family": "waveform",
+   "label": "square",
+   "lstyle_id": 113,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind51_triangle.svg",
+   "name": "kind51_triangle",
+   "section": "line kind",
+   "kind": 51,
+   "family": "waveform",
+   "label": "triangle",
+   "lstyle_id": 114,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind52_sawtooth.svg",
+   "name": "kind52_sawtooth",
+   "section": "line kind",
+   "kind": 52,
+   "family": "waveform",
+   "label": "sawtooth",
+   "lstyle_id": 115,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind53_pulse.svg",
+   "name": "kind53_pulse",
+   "section": "line kind",
+   "kind": 53,
+   "family": "waveform",
+   "label": "pulse (duty 25%)",
+   "lstyle_id": 116,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind54_damped_sine.svg",
+   "name": "kind54_damped_sine",
+   "section": "line kind",
+   "kind": 54,
+   "family": "waveform",
+   "label": "damped sine",
+   "lstyle_id": 117,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind55_AM.svg",
+   "name": "kind55_AM",
+   "section": "line kind",
+   "kind": 55,
+   "family": "waveform",
+   "label": "AM (carrier + envelope)",
+   "lstyle_id": 118,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind56_FM.svg",
+   "name": "kind56_FM",
+   "section": "line kind",
+   "kind": 56,
+   "family": "waveform",
+   "label": "FM (deviation)",
+   "lstyle_id": 119,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind57_chirp.svg",
+   "name": "kind57_chirp",
+   "section": "line kind",
+   "kind": 57,
+   "family": "waveform",
+   "label": "chirp",
+   "lstyle_id": 120,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/kind58_noise.svg",
+   "name": "kind58_noise",
+   "section": "line kind",
+   "kind": 58,
+   "family": "waveform",
+   "label": "noise (seed 7)",
+   "lstyle_id": 121,
+   "bytes": 2
+  },
+  {
+   "file": "swatches/marker01_s6.svg",
+   "name": "marker01_s6",
+   "section": "marker",
+   "marker": 1,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker01_s10.svg",
+   "name": "marker01_s10",
+   "section": "marker",
+   "marker": 1,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker01_s14.svg",
+   "name": "marker01_s14",
+   "section": "marker",
+   "marker": 1,
+   "size": 14
+  },
+  {
+   "file": "swatches/marker02_s6.svg",
+   "name": "marker02_s6",
+   "section": "marker",
+   "marker": 2,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker02_s10.svg",
+   "name": "marker02_s10",
+   "section": "marker",
+   "marker": 2,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker02_s14.svg",
+   "name": "marker02_s14",
+   "section": "marker",
+   "marker": 2,
+   "size": 14
+  },
+  {
+   "file": "swatches/marker03_s6.svg",
+   "name": "marker03_s6",
+   "section": "marker",
+   "marker": 3,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker03_s10.svg",
+   "name": "marker03_s10",
+   "section": "marker",
+   "marker": 3,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker03_s14.svg",
+   "name": "marker03_s14",
+   "section": "marker",
+   "marker": 3,
+   "size": 14
+  },
+  {
+   "file": "swatches/marker04_s6.svg",
+   "name": "marker04_s6",
+   "section": "marker",
+   "marker": 4,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker04_s10.svg",
+   "name": "marker04_s10",
+   "section": "marker",
+   "marker": 4,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker04_s14.svg",
+   "name": "marker04_s14",
+   "section": "marker",
+   "marker": 4,
+   "size": 14
+  },
+  {
+   "file": "swatches/marker05_s6.svg",
+   "name": "marker05_s6",
+   "section": "marker",
+   "marker": 5,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker05_s10.svg",
+   "name": "marker05_s10",
+   "section": "marker",
+   "marker": 5,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker05_s14.svg",
+   "name": "marker05_s14",
+   "section": "marker",
+   "marker": 5,
+   "size": 14
+  },
+  {
+   "file": "swatches/marker06_s6.svg",
+   "name": "marker06_s6",
+   "section": "marker",
+   "marker": 6,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker06_s10.svg",
+   "name": "marker06_s10",
+   "section": "marker",
+   "marker": 6,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker06_s14.svg",
+   "name": "marker06_s14",
+   "section": "marker",
+   "marker": 6,
+   "size": 14
+  },
+  {
+   "file": "swatches/marker07_s6.svg",
+   "name": "marker07_s6",
+   "section": "marker",
+   "marker": 7,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker07_s10.svg",
+   "name": "marker07_s10",
+   "section": "marker",
+   "marker": 7,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker07_s14.svg",
+   "name": "marker07_s14",
+   "section": "marker",
+   "marker": 7,
+   "size": 14
+  },
+  {
+   "file": "swatches/marker08_s6.svg",
+   "name": "marker08_s6",
+   "section": "marker",
+   "marker": 8,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker08_s10.svg",
+   "name": "marker08_s10",
+   "section": "marker",
+   "marker": 8,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker08_s14.svg",
+   "name": "marker08_s14",
+   "section": "marker",
+   "marker": 8,
+   "size": 14
+  },
+  {
+   "file": "swatches/marker09_s6.svg",
+   "name": "marker09_s6",
+   "section": "marker",
+   "marker": 9,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker09_s10.svg",
+   "name": "marker09_s10",
+   "section": "marker",
+   "marker": 9,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker09_s14.svg",
+   "name": "marker09_s14",
+   "section": "marker",
+   "marker": 9,
+   "size": 14
+  },
+  {
+   "file": "swatches/marker10_s6.svg",
+   "name": "marker10_s6",
+   "section": "marker",
+   "marker": 10,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker10_s10.svg",
+   "name": "marker10_s10",
+   "section": "marker",
+   "marker": 10,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker10_s14.svg",
+   "name": "marker10_s14",
+   "section": "marker",
+   "marker": 10,
+   "size": 14
+  },
+  {
+   "file": "swatches/marker11_s6.svg",
+   "name": "marker11_s6",
+   "section": "marker",
+   "marker": 11,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker11_s10.svg",
+   "name": "marker11_s10",
+   "section": "marker",
+   "marker": 11,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker11_s14.svg",
+   "name": "marker11_s14",
+   "section": "marker",
+   "marker": 11,
+   "size": 14
+  },
+  {
+   "file": "swatches/marker12_s6.svg",
+   "name": "marker12_s6",
+   "section": "marker",
+   "marker": 12,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker12_s10.svg",
+   "name": "marker12_s10",
+   "section": "marker",
+   "marker": 12,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker12_s14.svg",
+   "name": "marker12_s14",
+   "section": "marker",
+   "marker": 12,
+   "size": 14
+  },
+  {
+   "file": "swatches/marker13_s6.svg",
+   "name": "marker13_s6",
+   "section": "marker",
+   "marker": 13,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker13_s10.svg",
+   "name": "marker13_s10",
+   "section": "marker",
+   "marker": 13,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker13_s14.svg",
+   "name": "marker13_s14",
+   "section": "marker",
+   "marker": 13,
+   "size": 14
+  },
+  {
+   "file": "swatches/tone_wire_red_black.svg",
+   "name": "tone_wire_red_black",
+   "section": "two-tone"
+  },
+  {
+   "file": "swatches/tone_three.svg",
+   "name": "tone_three",
+   "section": "two-tone"
+  },
+  {
+   "file": "swatches/grad_hot_cold.svg",
+   "name": "grad_hot_cold",
+   "section": "gradient"
+  },
+  {
+   "file": "swatches/grad_value_map.svg",
+   "name": "grad_value_map",
+   "section": "gradient"
+  },
+  {
+   "file": "swatches/glow.svg",
+   "name": "glow",
+   "section": "glow"
+  },
+  {
+   "file": "swatches/width_profile.svg",
+   "name": "width_profile",
+   "section": "width"
+  },
+  {
+   "file": "swatches/alpha_set.svg",
+   "name": "alpha_set",
+   "section": "alpha"
+  },
+  {
+   "file": "swatches/shape_cold_front_circle.svg",
+   "name": "shape_cold_front_circle",
+   "section": "shape",
+   "label": "cold front on a circle"
+  },
+  {
+   "file": "swatches/shape_beaded_rect.svg",
+   "name": "shape_beaded_rect",
+   "section": "shape",
+   "label": "beaded rectangle"
+  },
+  {
+   "file": "swatches/shape_hatched_polygon.svg",
+   "name": "shape_hatched_polygon",
+   "section": "shape",
+   "label": "hatched polygon (hatching outside)"
+  },
+  {
+   "file": "swatches/shape_twotone_rrect.svg",
+   "name": "shape_twotone_rrect",
+   "section": "shape",
+   "label": "two-tone dashed rounded rectangle"
+  },
+  {
+   "file": "swatches/shape_ladder_ellipse.svg",
+   "name": "shape_ladder_ellipse",
+   "section": "shape",
+   "label": "ladder line on an ellipse"
+  },
+  {
+   "file": "swatches/shape_table_border.svg",
+   "name": "shape_table_border",
+   "section": "shape",
+   "label": "TABLE: double frame, dashed rules"
+  },
+  {
+   "file": "swatches/shape_map_area.svg",
+   "name": "shape_map_area",
+   "section": "shape",
+   "label": "MAPVIEW area: ticks inside"
+  },
+  {
+   "file": "swatches/shape_schem_part.svg",
+   "name": "shape_schem_part",
+   "section": "shape",
+   "label": "SCHEM part outline: phantom"
+  },
+  {
+   "file": "swatches/wshape_sine_circle.svg",
+   "name": "wshape_sine_circle",
+   "section": "waveform on shape",
+   "label": "sine around a circle"
+  },
+  {
+   "file": "swatches/wshape_square_rect.svg",
+   "name": "wshape_square_rect",
+   "section": "waveform on shape",
+   "label": "square wave around a rectangle"
+  },
+  {
+   "file": "swatches/wshape_saw_hex.svg",
+   "name": "wshape_saw_hex",
+   "section": "waveform on shape",
+   "label": "sawtooth around a hexagon"
+  },
+  {
+   "file": "swatches/wshape_noise_poly.svg",
+   "name": "wshape_noise_poly",
+   "section": "waveform on shape",
+   "label": "seeded noise around a polygon"
+  },
+  {
+   "file": "swatches/wshape_am_ellipse.svg",
+   "name": "wshape_am_ellipse",
+   "section": "waveform on shape",
+   "label": "AM around an ellipse"
+  },
+  {
+   "file": "swatches/wshape_fm_rrect.svg",
+   "name": "wshape_fm_rrect",
+   "section": "waveform on shape",
+   "label": "FM around a rounded rectangle"
+  }
+ ],
+ "kinds": {
+  "1": {
+   "name": "long dash",
+   "family": "basic",
+   "lstyle_id": 64,
+   "bytes": 2
+  },
+  "2": {
+   "name": "short dash",
+   "family": "basic",
+   "lstyle_id": 65,
+   "bytes": 2
+  },
+  "3": {
+   "name": "dot",
+   "family": "basic",
+   "lstyle_id": 66,
+   "bytes": 2
+  },
+  "4": {
+   "name": "dash-dot",
+   "family": "basic",
+   "lstyle_id": 67,
+   "bytes": 2
+  },
+  "5": {
+   "name": "dash-dot-dot (boundary)",
+   "family": "basic",
+   "lstyle_id": 68,
+   "bytes": 2
+  },
+  "6": {
+   "name": "ladder line",
+   "family": "basic",
+   "lstyle_id": 69,
+   "bytes": 2
+  },
+  "7": {
+   "name": "double line",
+   "family": "basic",
+   "lstyle_id": 70,
+   "bytes": 2
+  },
+  "8": {
+   "name": "triple line",
+   "family": "basic",
+   "lstyle_id": 71,
+   "bytes": 2
+  },
+  "9": {
+   "name": "centre line",
+   "family": "basic",
+   "lstyle_id": 72,
+   "bytes": 2
+  },
+  "10": {
+   "name": "phantom line",
+   "family": "basic",
+   "lstyle_id": 73,
+   "bytes": 2
+  },
+  "11": {
+   "name": "hidden line",
+   "family": "basic",
+   "lstyle_id": 74,
+   "bytes": 2
+  },
+  "12": {
+   "name": "hazard tape (two-tone)",
+   "family": "basic",
+   "lstyle_id": 75,
+   "bytes": 2
+  },
+  "13": {
+   "name": "beads",
+   "family": "marks",
+   "lstyle_id": 76,
+   "bytes": 2
+  },
+  "14": {
+   "name": "diamonds",
+   "family": "marks",
+   "lstyle_id": 77,
+   "bytes": 2
+  },
+  "15": {
+   "name": "chevrons",
+   "family": "marks",
+   "lstyle_id": 78,
+   "bytes": 2
+  },
+  "16": {
+   "name": "arrows along line",
+   "family": "marks",
+   "lstyle_id": 79,
+   "bytes": 2
+  },
+  "17": {
+   "name": "ticks",
+   "family": "marks",
+   "lstyle_id": 80,
+   "bytes": 2
+  },
+  "18": {
+   "name": "hatching",
+   "family": "marks",
+   "lstyle_id": 81,
+   "bytes": 2
+  },
+  "19": {
+   "name": "crosses",
+   "family": "marks",
+   "lstyle_id": 82,
+   "bytes": 2
+  },
+  "20": {
+   "name": "railroad",
+   "family": "infrastructure",
+   "lstyle_id": 83,
+   "bytes": 2
+  },
+  "21": {
+   "name": "fence (x)",
+   "family": "infrastructure",
+   "lstyle_id": 84,
+   "bytes": 2
+  },
+  "22": {
+   "name": "fence (o)",
+   "family": "infrastructure",
+   "lstyle_id": 85,
+   "bytes": 2
+  },
+  "23": {
+   "name": "power line",
+   "family": "infrastructure",
+   "lstyle_id": 86,
+   "bytes": 2
+  },
+  "24": {
+   "name": "pipeline",
+   "family": "infrastructure",
+   "lstyle_id": 87,
+   "bytes": 2
+  },
+  "25": {
+   "name": "road (cased)",
+   "family": "infrastructure",
+   "lstyle_id": 88,
+   "bytes": 2
+  },
+  "26": {
+   "name": "tunnel",
+   "family": "infrastructure",
+   "lstyle_id": 89,
+   "bytes": 2
+  },
+  "27": {
+   "name": "wall",
+   "family": "infrastructure",
+   "lstyle_id": 90,
+   "bytes": 2
+  },
+  "28": {
+   "name": "levee / embankment",
+   "family": "infrastructure",
+   "lstyle_id": 91,
+   "bytes": 2
+  },
+  "29": {
+   "name": "cliff / escarpment",
+   "family": "infrastructure",
+   "lstyle_id": 92,
+   "bytes": 2
+  },
+  "30": {
+   "name": "contour (intermediate)",
+   "family": "infrastructure",
+   "lstyle_id": 93,
+   "bytes": 2
+  },
+  "31": {
+   "name": "contour (index)",
+   "family": "infrastructure",
+   "lstyle_id": 94,
+   "bytes": 2
+  },
+  "32": {
+   "name": "cold front",
+   "family": "weather",
+   "lstyle_id": 95,
+   "bytes": 2
+  },
+  "33": {
+   "name": "warm front",
+   "family": "weather",
+   "lstyle_id": 96,
+   "bytes": 2
+  },
+  "34": {
+   "name": "occluded front",
+   "family": "weather",
+   "lstyle_id": 97,
+   "bytes": 2
+  },
+  "35": {
+   "name": "stationary front",
+   "family": "weather",
+   "lstyle_id": 98,
+   "bytes": 2
+  },
+  "36": {
+   "name": "trough",
+   "family": "weather",
+   "lstyle_id": 99,
+   "bytes": 2
+  },
+  "37": {
+   "name": "dry line",
+   "family": "weather",
+   "lstyle_id": 100,
+   "bytes": 2
+  },
+  "38": {
+   "name": "squall line",
+   "family": "weather",
+   "lstyle_id": 101,
+   "bytes": 2
+  },
+  "39": {
+   "name": "coax",
+   "family": "cable",
+   "lstyle_id": 102,
+   "bytes": 2
+  },
+  "40": {
+   "name": "twisted pair",
+   "family": "cable",
+   "lstyle_id": 103,
+   "bytes": 2
+  },
+  "41": {
+   "name": "shielded cable",
+   "family": "cable",
+   "lstyle_id": 104,
+   "bytes": 2
+  },
+  "42": {
+   "name": "bus (with slash)",
+   "family": "cable",
+   "lstyle_id": 105,
+   "bytes": 2
+  },
+  "43": {
+   "name": "harness bundle",
+   "family": "cable",
+   "lstyle_id": 106,
+   "bytes": 2
+  },
+  "44": {
+   "name": "fibre",
+   "family": "cable",
+   "lstyle_id": 107,
+   "bytes": 2
+  },
+  "45": {
+   "name": "zigzag",
+   "family": "coil",
+   "lstyle_id": 108,
+   "bytes": 2
+  },
+  "46": {
+   "name": "spring",
+   "family": "coil",
+   "lstyle_id": 109,
+   "bytes": 2
+  },
+  "47": {
+   "name": "coil (inductor humps)",
+   "family": "coil",
+   "lstyle_id": 110,
+   "bytes": 2
+  },
+  "48": {
+   "name": "loops",
+   "family": "coil",
+   "lstyle_id": 111,
+   "bytes": 2
+  },
+  "49": {
+   "name": "sine",
+   "family": "waveform",
+   "lstyle_id": 112,
+   "bytes": 2
+  },
+  "50": {
+   "name": "square",
+   "family": "waveform",
+   "lstyle_id": 113,
+   "bytes": 2
+  },
+  "51": {
+   "name": "triangle",
+   "family": "waveform",
+   "lstyle_id": 114,
+   "bytes": 2
+  },
+  "52": {
+   "name": "sawtooth",
+   "family": "waveform",
+   "lstyle_id": 115,
+   "bytes": 2
+  },
+  "53": {
+   "name": "pulse (duty 25%)",
+   "family": "waveform",
+   "lstyle_id": 116,
+   "bytes": 2
+  },
+  "54": {
+   "name": "damped sine",
+   "family": "waveform",
+   "lstyle_id": 117,
+   "bytes": 2
+  },
+  "55": {
+   "name": "AM (carrier + envelope)",
+   "family": "waveform",
+   "lstyle_id": 118,
+   "bytes": 2
+  },
+  "56": {
+   "name": "FM (deviation)",
+   "family": "waveform",
+   "lstyle_id": 119,
+   "bytes": 2
+  },
+  "57": {
+   "name": "chirp",
+   "family": "waveform",
+   "lstyle_id": 120,
+   "bytes": 2
+  },
+  "58": {
+   "name": "noise (seed 7)",
+   "family": "waveform",
+   "lstyle_id": 121,
+   "bytes": 2
+  }
+ }
+}

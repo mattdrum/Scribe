@@ -1,0 +1,16 @@
+{
+  "selectors": [
+    {"name":"lstyle_zero_omitted","id":0,"ops_hex":""},
+    {"name":"lstyle_table_first","id":1,"ops_hex":"0701"},
+    {"name":"lstyle_table_last","id":63,"ops_hex":"073f"},
+    {"name":"lstyle_long_dash","kind":1,"id":64,"ops_hex":"0740"},
+    {"name":"lstyle_cold_front","kind":32,"id":95,"ops_hex":"075f"},
+    {"name":"lstyle_sine","kind":49,"id":112,"ops_hex":"0770"},
+    {"name":"lstyle_noise","kind":58,"id":121,"ops_hex":"0779"},
+    {"name":"lstyle_future_two_octet_id","id":128,"ops_hex":"078001"}
+  ],
+  "noise": [
+    {"seed":7,"outputs":[1892583,470389255,3882205507,3069989445]},
+    {"seed":0,"outputs":[270369,67634689,2647435461]}
+  ]
+}

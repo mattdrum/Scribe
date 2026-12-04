@@ -987,6 +987,11 @@ impl Interp {
                     self.qr(npt(&a[1]), nf(&a[2]).max(1.0), nu(&a[3]) as u8, a.get(4).and_then(|v| v.as_str()).unwrap_or(""));
                     cp = npt(&a[1]);
                 }
+                "MATH" => {
+                    let p=npt(&a[1]);
+                    let text=a[2]["fallback"].as_str().map(str::to_owned).or_else(||crate::encode::hex_bytes(&a[3]).ok().and_then(|b|crate::mathop::linear(&b).ok())).unwrap_or_else(||"[equation]".into());
+                    self.text_at(p.0,p.1,&text,Some(if a[2]["display"]==true {1} else {0}),1.);
+                }
                 "TFX" => self.st.effects=a[1].clone(),
                 "PRIM" => self.widget(nu(&a[1]),npt(&a[2]),&a[3]),
                 "CHARTX" => {

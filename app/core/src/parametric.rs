@@ -37,7 +37,8 @@ pub(crate) fn uses_v2(ops: &Value) -> bool {
         let Some(name) = op.get(0).and_then(Value::as_str) else {
             return false;
         };
-        schema(name, 0).is_some()
+        name == "MATH"
+            || schema(name, 0).is_some()
             || matches!(name, "PATTERN" | "SYMDEF" | "REPEAT")
                 && op.as_array().and_then(|a| a.last()).is_some_and(uses_v2)
     })
@@ -159,6 +160,39 @@ fn write(w: &mut W, schema: &Value, v: &Value) -> Result<(), String> {
 }
 
 pub(crate) fn decode(name: &str, r: &mut R) -> Result<Vec<Value>, ReadError> {
+    if name == "MATH" {
+        let flags = r.u8()?;
+        let anchor = field(r, b'p')?;
+        let mut opts = Map::new();
+        for (bit, key) in [(0, "display"), (2, "numbered")] {
+            if flags & (1 << bit) != 0 {
+                opts.insert(key.into(), json!(true));
+            }
+        }
+        for (bit, key, ty) in [
+            (1, "size", b'u'),
+            (3, "tag", b't'),
+            (4, "width", b'u'),
+            (5, "fallback", b't'),
+        ] {
+            if flags & (1 << bit) != 0 {
+                opts.insert(key.into(), field(r, ty)?);
+            }
+        }
+        if r.end - r.p > 4096
+            || opts
+                .get("fallback")
+                .and_then(Value::as_str)
+                .is_some_and(|s| s.len() > 1024)
+        {
+            return Err(ReadError("math size limit".into()));
+        }
+        return Ok(vec![
+            anchor,
+            Value::Object(opts),
+            json!({"$hex":crate::read::hex_encode(r.raw(r.end-r.p)?)}),
+        ]);
+    }
     let offset = r.p;
     let kind = if name == "PRIM" { r.u()? } else { 0 };
     r.p = offset;
@@ -172,6 +206,40 @@ pub(crate) fn decode(name: &str, r: &mut R) -> Result<Vec<Value>, ReadError> {
 }
 
 pub(crate) fn encode(name: &str, w: &mut W, args: &[Value]) -> Result<(), String> {
+    if name == "MATH" {
+        if args.len() != 3 {
+            return Err("math arity".into());
+        }
+        let opts = &args[1];
+        let mut flags = if opts["display"] == true { 1 } else { 0 };
+        if opts["numbered"] == true {
+            flags |= 4;
+        }
+        let fields = [
+            (1, "size", b'u'),
+            (3, "tag", b't'),
+            (4, "width", b'u'),
+            (5, "fallback", b't'),
+        ];
+        for (bit, key, _) in fields {
+            if opts.get(key).is_some() {
+                flags |= 1 << bit;
+            }
+        }
+        w.u8(flags);
+        write_field(w, b'p', &args[0])?;
+        for (bit, key, ty) in fields {
+            if flags & (1 << bit) != 0 {
+                write_field(w, ty, &opts[key])?;
+            }
+        }
+        let pay = crate::encode::hex_bytes(&args[2])?;
+        if pay.len() > 4096 || opts["fallback"].as_str().is_some_and(|s| s.len() > 1024) {
+            return Err("math size limit".into());
+        }
+        w.raw(&pay);
+        return Ok(());
+    }
     let schema =
         schema(name, args.first().and_then(Value::as_u64).unwrap_or(0)).ok_or("unknown opcode")?;
     let fmt = schema[0].as_str().unwrap();

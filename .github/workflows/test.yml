@@ -47,3 +47,5 @@ jobs:
                       assert len(data) == item["size"]
                       assert hashlib.sha256(data).hexdigest() == item["sha256"]
           PY
+      - name: Shipped template references use the keyed encoding
+        run: python tools/inventory_tplref.py --require-keyed

@@ -61,6 +61,9 @@ def inventory():
             }
     keyed = "spec/library/keyed-wire-vectors.json"
     vectors[keyed] = {"keyed_slots": [v["name"] for v in json.loads((ROOT / keyed).read_text())]}
+    for path in DERIVED:
+        if not (ROOT / path).is_file():
+            raise FileNotFoundError(f"missing derived artifact: {path}")
     return {"messages": sorted(messages), "vectors": vectors, "derived": DERIVED}, messages
 
 
@@ -126,6 +129,28 @@ def migration_errors(contents, messages):
                     raise ValueError("encoded slot ID disagrees with the vector")
             except ValueError as exc:
                 failures.append(f"{path}#{v['slot']}: {exc}")
+    costs = json.loads((ROOT / "spec/starter/costs.json").read_text())
+    costed_messages = set()
+    for row in costs["templates"]:
+        name = row["key"]
+        base = Path("samples/starter/templates") / name
+        path = str(base / f"{name}.ref.sbrd")
+        costed_messages.add(path)
+        payloads = messages.get(path, [])
+        if len(payloads) != 1:
+            failures.append(f"{path}: expected one reference for the cost table")
+            continue
+        sizes = {
+            "filled": (ROOT / base / f"{name}.sbrd").stat().st_size,
+            "ref": (ROOT / path).stat().st_size,
+            "slots_only": len(payloads[0]),
+        }
+        for column, actual in sizes.items():
+            if row[column] != actual:
+                failures.append(f"spec/starter/costs.json#{name}.{column}: expected {actual}")
+    for path in set(messages) - costed_messages:
+        if path.startswith("samples/starter/templates/"):
+            failures.append(f"{path}: missing cost row")
     return failures
 
 

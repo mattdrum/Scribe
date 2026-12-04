@@ -288,6 +288,22 @@ pub fn schematic_info(hex: &str) -> Result<String, JsValue> {
 }
 
 #[wasm_bindgen]
+pub fn schematic_new(x: i32, y: i32, step: u32, iec: bool) -> Result<String, JsValue> {
+    scribe_core::schem::editor::empty([x,y],step,iec).map_err(err)
+}
+
+#[wasm_bindgen]
+pub fn schematic_change(hex: &str, change: &str) -> Result<String, JsValue> {
+    let change = serde_json::from_str(change).map_err(|e| err(format!("{e}")))?;
+    scribe_core::schem::editor::change(hex, &change).map_err(err)
+}
+
+#[wasm_bindgen]
+pub fn schematic_palette() -> String {
+    scribe_core::schem::editor::palette().to_string()
+}
+
+#[wasm_bindgen]
 pub fn command_sizes(ops_json: &str) -> Result<Vec<u32>, JsValue> {
     let ops = serde_json::from_str(ops_json).map_err(|e| err(format!("{e}")))?;
     scribe_core::encode::command_sizes(&ops).map_err(err)

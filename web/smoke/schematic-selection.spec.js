@@ -89,3 +89,125 @@ test("identical circuits and repeated symbols keep independent tree addresses", 
   await expect(rows.nth(index+62)).toHaveAttribute("aria-selected","true");
   await expect(page.locator("#overlay .sel")).toHaveCount(1);
 });
+
+async function saved(page) {
+  const download = page.waitForEvent("download");
+  await page.locator("#save").click();
+  return readFileSync(await (await download).path());
+}
+
+test("changing R1, moving it and undoing restores the received QRP file", async ({page}) => {
+  await open(page);
+  const i = scene.parts.findIndex(p=>p.reference==="R1");
+  const edit = page.getByRole("button",{name:"Apply component changes"});
+  await partRows(page).nth(i).click();
+  await page.getByLabel("Edit value",{exact:true}).fill("4.7k");
+  await edit.click();
+  await expect(page.locator("#props dd").nth(2)).toHaveText("4.7k");
+  const before = await saved(page);
+  await page.getByLabel("Edit value",{exact:true}).fill("47k");
+  await edit.click();
+  expect(await saved(page)).toEqual(qrp);
+  await page.locator("#undo").click();
+  await partRows(page).nth(i).click();
+  const picture = await page.locator("#picture svg.recv").innerHTML();
+  await page.getByLabel("Component grid X",{exact:true}).fill("32");
+  await edit.click();
+  const after = await saved(page);
+  const inspect = bytes => JSON.parse(core.schematic_info(JSON.parse(core.decode_json(bytes)).chunks[1].ops.at(-1)[1].$hex));
+  expect(inspect(after).parts[i].grid).toEqual([32,14]);
+  expect(inspect(after).nets).toEqual(scene.nets);
+  expect(await page.locator("#picture svg.recv").innerHTML()).not.toBe(picture);
+  await page.locator("#undo").click();
+  expect(await saved(page)).toEqual(before);
+  await page.locator("#undo").click();
+  expect(await saved(page)).toEqual(qrp);
+});
+
+test("place and wire all 31 QRP parts from scratch and reopen the result", async ({page},info) => {
+  test.setTimeout(180000);
+  await page.goto("/");
+  await expect(page.locator("#bytes")).toContainText("bytes");
+  await page.locator("#new").click();
+  await page.locator("#circuit-tools > summary").click();
+  const menu = page.getByLabel("Library component");
+  await expect(menu.locator("option")).toHaveCount(145);
+  await page.getByLabel("Find a component").fill("resistor");
+  expect(await menu.locator("option").count()).toBeLessThan(145);
+  await page.getByLabel("Find a component").fill("");
+  await page.getByLabel("Circuit title").fill(drawing.ops.find(op=>op[0]==="TEXT")[2]);
+  await page.getByRole("button",{name:"Add a schematic"}).click();
+  for (const p of scene.parts) {
+    await menu.selectOption({label:p.kind.replaceAll("_"," ")});
+    await page.getByLabel("Component value",{exact:true}).fill(p.value);
+    await page.getByLabel("Placement rotation").selectOption(String(p.rotation));
+    await page.getByLabel("Mirror component",{exact:true}).setChecked(p.mirror);
+    await page.getByLabel("Alternate label placement",{exact:true}).setChecked(p.flip);
+    await page.getByLabel("Grid column").fill(String(p.grid[0]));
+    await page.getByLabel("Grid row").fill(String(p.grid[1]));
+    await page.getByRole("button",{name:"Place at grid position"}).click();
+  }
+  await expect(partRows(page)).toHaveCount(31);
+  for (const net of scene.nets) {
+    for (const pin of net.pins.slice(1)) {
+      await page.getByLabel("From pin").selectOption(net.pins[0].part+","+net.pins[0].index);
+      await page.getByLabel("To pin").selectOption(pin.part+","+pin.index);
+      await page.getByRole("button",{name:"Connect selected pins"}).click();
+    }
+  }
+  await expect(netRows(page)).toHaveCount(10);
+  const bytes = await saved(page);
+  const built = JSON.parse(core.decode_json(bytes)).chunks.flatMap(c=>c.ops || []).find(op=>op[0]==="SCHEM");
+  expect(built).toEqual(command);
+  expect(bytes.length).toBeLessThanOrEqual(Math.ceil(qrp.length*1.1));
+  await page.locator("#file").setInputFiles({name:"bench-qrp.sbrd",mimeType:"application/octet-stream",buffer:bytes});
+  await expect(partRows(page)).toHaveCount(31);
+  expect(await saved(page)).toEqual(bytes);
+  const {writeFileSync} = await import("node:fs");
+  writeFileSync(info.outputPath("bench-qrp.sbrd"),bytes);
+  await page.locator("#picture svg.recv").screenshot({path:info.outputPath("bench-qrp.png")});
+});
+
+test("tap a library symbol onto the canvas and connect two highlighted pins",async ({page})=>{
+  await page.goto("/");
+  await expect(page.locator("#bytes")).toContainText("bytes");
+  await page.locator("#new").click();
+  await page.locator("#circuit-tools > summary").click();
+  await page.getByLabel("Library component").selectOption({label:"resistor"});
+  for (const x of [100,200]) {
+    await page.getByRole("button",{name:"Place on canvas"}).click();
+    await page.locator("#picture svg.recv").scrollIntoViewIfNeeded();
+    await point(page,x,100);
+  }
+  await expect(partRows(page)).toHaveCount(2);
+  await page.getByRole("button",{name:"Pick two pins on canvas"}).click();
+  const circles=page.locator("#overlay .wire-pin");
+  await expect(circles).toHaveCount(4);
+  for (const i of [1,2]) {
+    const xy=await circles.nth(i).evaluate(c=>[c.cx.baseVal.value,c.cy.baseVal.value]);
+    await page.locator("#picture svg.recv").scrollIntoViewIfNeeded();
+    await point(page,...xy);
+  }
+  await expect(netRows(page)).toHaveCount(1);
+});
+
+test("dragging and keyboard edits operate on the selected schematic component",async ({page}) => {
+  await open(page);
+  const i=scene.parts.findIndex(p=>p.reference==="R1");
+  const p=scene.parts[i], [l,t,r,b]=p.bounds;
+  const svg=page.locator("#picture svg.recv");
+  const coords=await svg.evaluate((el,[x,y,step])=>{
+    const m=el.getScreenCTM();
+    return [new DOMPoint(x,y).matrixTransform(m),new DOMPoint(x+2*step,y).matrixTransform(m)].map(p=>[p.x,p.y]);
+  },[(l+r)/2,(t+b)/2,scene.step]);
+  await page.mouse.move(...coords[0]);await page.mouse.down();
+  await page.mouse.move(...coords[1],{steps:6});await page.mouse.up();
+  await expect(page.getByLabel("Component grid X")).toHaveValue(String(p.grid[0]+2));
+  await page.locator("#props").focus();
+  await page.keyboard.press("r");
+  await expect(page.getByLabel("Component rotation")).toHaveValue("180");
+  await page.keyboard.press("m");
+  await expect(page.getByLabel("Mirrored component")).toBeChecked();
+  for (let j=0;j<3;j++) await page.locator("#undo").click();
+  expect(await saved(page)).toEqual(qrp);
+});

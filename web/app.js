@@ -1,3 +1,4 @@
+import { circuitEditor, editComponent } from "./circuit-editor.js";
 import { schematicRows, placeSchematics, partAt, describePart } from "./schematic-inspector.js";
 import { radioControls } from "./radio/receiver.js";
 import { qsoCards } from "./qso-cards.js";
@@ -6,7 +7,7 @@ import { downloadBytes, formatBytes, loadCore } from "./core.js";
 import { animatedGif, recordWebm, webmType } from "./animation.js";
 import { playClip } from "./audio.js";
 import {
-  LIB2, LIB5, LIB9, LIB10, airtime, appendOps, blankDoc, boxes, buildTree, clone, convertRepeats,
+  LIB2, LIB5, LIB10, airtime, appendOps, blankDoc, boxes, buildTree, clone, convertRepeats,
   declareSymbolLibrary, defaultMap, dimHex, duplicateIds, filterHidden, findMap, groupIds, hitStack, hitsIn, lonLat,
   makeSymbol, nextUserId, nudge, objectOps, pageSize, pngSize, removeIds, reorder, repeatedKeys,
   resolve, scaleSelection, setRotate, setTranslate, summary, symbolsInUse, toHex, ungroup, userSymbolIds,
@@ -19,7 +20,7 @@ const $ = (id) => document.getElementById(id);
 const TOOLS = [
   ["select", "Select"], ["line", "Line"], ["polyline", "Polyline"], ["rect", "Rect"],
   ["ellipse", "Ellipse"], ["arc", "Arc"], ["text", "Text"], ["arrow", "Arrow"],
-  ["icon", "Icon"], ["pin", "Pin"], ["path", "Path"], ["chart", "Chart"],
+  ["icon", "Icon"], ["part", "Schematic"], ["pin", "Pin"], ["path", "Path"], ["chart", "Chart"],
   ["qr", "QR"], ["image", "Image"], ["dim", "Dim"],
 ];
 
@@ -35,6 +36,7 @@ const toolHints = {
   image: "Image · Choose a PNG or JPEG in Draw, then tap to place it.",
   chart: "Chart · Tap to place a chart.",
   icon: "Icon · Tap to place the selected drawing symbol.",
+  wire: "Wire · Tap the first pin, then the second.",
   part: "Schematic part · Tap to place the selected component.",
   pin: "Pin · Enter a waypoint label, then tap the map.",
   arc: "Arc · Tap the centre, start, then end.",
@@ -77,7 +79,7 @@ const state = {
   snap: true,
   grid: 8,
   icon: 128,
-  part: "",
+
   draft: null,
   points: [],
   drag: null,
@@ -116,8 +118,10 @@ function point(ev, snap = true) {
   return snap ? snapPoint(position) : position;
 }
 
+let circuit;
+
 function historyEntry(doc = clone(state.doc)) {
-  return { doc, hidden: new Set(state.hidden), nudges: new Map(state.nudges) };
+  return { doc, dirty: state.dirty, hidden: new Set(state.hidden), nudges: new Map(state.nudges) };
 }
 
 function snapshot() {
@@ -139,6 +143,11 @@ function previewDoc(applyHidden = true) {
   return applyHidden ? filterHidden(copy, state.hidden) : copy;
 }
 
+function wireContent(doc) {
+  const {names, ...content} = doc;
+  return JSON.stringify(content);
+}
+
 function editedBytes(doc) {
   const copy = clone(doc);
   stripSignatures(copy);
@@ -149,6 +158,9 @@ function editedBytes(doc) {
 function refresh(message, { updateProperties = true } = {}) {
   if (!state.doc) return;
   try {
+    if (state.dirty && state.received && !state.hidden.size && wireContent(state.doc) === state.originalContent) {
+      state.dirty = false;
+    }
     state.bytes = state.dirty ? editedBytes(storedDoc()) : state.received;
     const local = state.nudges.size > 0;
     state.displayBytes = local ? editedBytes(previewDoc()) : state.bytes;
@@ -281,6 +293,7 @@ function drawOverlay() {
   overlay.style.width = `${svg.clientWidth}px`;
   overlay.style.height = `${svg.clientHeight}px`;
   const parts = [];
+  if (state.tool === "wire") circuit?.drawPins(parts);
   if (state.snap) {
     for (let x = 0; x <= w; x += state.grid * 4) parts.push(`<line x1="${x}" y1="0" x2="${x}" y2="${h}" class="grid"/>`);
     for (let y = 0; y <= h; y += state.grid * 4) parts.push(`<line x1="0" y1="${y}" x2="${w}" y2="${y}" class="grid"/>`);
@@ -293,7 +306,11 @@ function drawOverlay() {
   };
   if (detail?.placements) {
     for (const placement of detail.placements) {
-      if (state.placement == null || state.placement === placement.instance) outline(placement.box);
+      if (state.placement == null || state.placement === placement.instance) {
+        const [dx,dy] = state.drag?.kind === "component" ? state.drag.offset : [0,0];
+        const [l,t,r,b] = placement.box;
+        outline([l+dx,t+dy,r+dx,b+dy]);
+      }
     }
   }
   for (const id of state.selected) {
@@ -346,6 +363,7 @@ function inspectDetail(id, placement = null) {
   if (!row) return;
   state.selected = [];
   state.inspected = id;
+  circuit?.target(id.split("/")[0]);
   state.placement = placement?.instance ?? null;
   state.cycle = null;
   renderTree();
@@ -388,6 +406,10 @@ function onDown(ev) {
   if (ev.button !== 0 || !state.doc) return;
   if (cardForm.active) { cardForm.place(point(ev, false)); return; }
   const p = point(ev);
+  if (state.tool === "part" || state.tool === "wire") {
+    circuit.canvasClick(point(ev, false));
+    return;
+  }
   if (state.tool === "select") {
     if (ev.altKey && overMap(p)) {
       state.drag = { kind: "pan", cx: ev.clientX, cy: ev.clientY, pan: { ...state.mapPan } };
@@ -416,6 +438,7 @@ function onDown(ev) {
     if (detail) {
       const part = detail.data;
       inspectDetail(detail.id, detail);
+      if (!state.viewOnly) state.drag = {kind:"component",hit:detail,origin:[hitX,hitY],offset:[0,0]};
       const box = $("popover");
       box.textContent = [part.reference, part.kind, part.value].filter(Boolean).join(" · ");
       box.style.left = `${ev.clientX - $("view").getBoundingClientRect().left}px`;
@@ -508,6 +531,7 @@ function onMove(ev) {
     applyMapView();
     return;
   }
+  if (state.drag?.kind === "component") {circuit.move(state.drag,point(ev,false),false);return;}
   if (state.drag) {
     applyDrag(p);
     return;
@@ -570,6 +594,11 @@ function applyDrag(p) {
 }
 
 function onUp(ev) {
+  if (state.drag?.kind === "component") {
+    const gesture=state.drag;state.drag=null;
+    circuit.move(gesture,point(ev,false),true);
+    return;
+  }
   if (state.drag && state.drag.kind === "pan") {
     state.drag = null;
     setStatus("Map moved on this screen.");
@@ -648,15 +677,6 @@ function placeClick(p) {
   }
   if (state.tool === "icon") {
     finishDraw(objectOps(p[0], p[1], 0, [["USE", state.icon, [0, 0], 16]]));
-    return;
-  }
-  if (state.tool === "part") {
-    finishDraw(objectOps(p[0], p[1], 0, [
-      ["STROKE", 1], ["FILL", 2], ["WIDTH", 1],
-      ["RECT", [-46, -14], 92, 28],
-      ["TSIZE", 11], ["TCOLOR", 1], ["TALIGN", 1],
-      ["TEXT", [0, 4], state.part || "part"],
-    ]));
     return;
   }
   if (state.tool === "pin") {
@@ -882,9 +902,13 @@ function renderProps() {
   const host = $("props");
   host.replaceChildren();
   const detail = state.schematics.details.get(state.inspected);
-  $("edit-properties").textContent = detail ? "Inspect properties" : "Edit properties";
+  $("edit-properties").textContent = detail?.kind === "net" ? "Inspect properties" : "Edit properties";
   $("edit-properties").disabled = state.selected.length !== 1 && !detail;
-  if (detail) { describePart(host, detail); return; }
+  if (detail) {
+    describePart(host, detail);
+    if (detail.kind === "component") editComponent(host, detail, change => circuit.edit(detail.id, change));
+    return;
+  }
   if (state.selected.length !== 1) {
     host.textContent = state.selected.length ? `${state.selected.length} selected` : "Select an object in the picture or command tree to edit its properties.";
     return;
@@ -1114,10 +1138,12 @@ function renderLibraries() {
         const button = document.createElement("button");
         button.type = "button";
         button.textContent = name;
-        if (id !== null) button.title = `${name} · USE ${id}`;
+        if (tool === "part") button.title = name + " · Library 9";
+        else if (id !== null) button.title = `${name} · USE ${id}`;
         button.addEventListener("click", () => {
+          if (tool === "part") { circuit.choose(id); return; }
           if (id !== null) state.icon = id;
-          else state.part = name;
+
           state.points = [];
           state.draft = null;
           state.tool = tool;
@@ -1137,7 +1163,8 @@ function renderLibraries() {
   add("Library 5 · Schematic", [["Circuit symbols", LIB5]], "icon");
   add("Library 10 · Waypoints", [["Markers", LIB10.slice(0, 10)], ["Transport and places", LIB10.slice(10, 26)],
     ["Radio and field services", LIB10.slice(26)]], "icon");
-  add("Library 9 · Parts", [["Part labels", LIB9]], "part");
+  if (query && circuit) add("Library 9 · Schematic parts", circuit.sections, "part");
+  circuit?.refresh();
   const mine = userSymbolIds(state.doc || { chunks: [] });
   if (mine.length) add("This drawing", [["Your symbols", mine.map(id => [id, `symbol ${id}`])]], "icon");
   if (!host.childElementCount) host.textContent = "No matching symbols or parts.";
@@ -1186,6 +1213,7 @@ function buildTools() {
     button.dataset.tool = id;
     button.textContent = label;
     button.addEventListener("click", () => {
+      if (id === "part") { document.getElementById("circuit-tools").open = true; document.getElementById("circuit-search").focus(); }
       state.tool = id;
       state.points = [];
       state.draft = null;
@@ -1202,7 +1230,6 @@ function undo() {
   if (!state.undo.length) return;
   state.redo.push(historyEntry());
   Object.assign(state, state.undo.pop());
-  state.dirty = true;
   state.selected = [];
   refresh("Undone.");
 }
@@ -1211,7 +1238,6 @@ function redo() {
   if (!state.redo.length) return;
   state.undo.push(historyEntry());
   Object.assign(state, state.redo.pop());
-  state.dirty = true;
   state.selected = [];
   refresh("Redone.");
 }
@@ -1323,6 +1349,7 @@ function applyMapView() {
 
 function clearView() {
   state.cycle = null;
+  circuit?.reset();
   stopPlay();
   state.nudges.clear();
   state.orbit = { yaw: 0, pitch: 0, zoom: 0 };
@@ -1526,6 +1553,7 @@ async function openBytes(bytes, name) {
   try {
     state.doc = JSON.parse(state.api.decode_json(bytes));
     state.doc.names = state.doc.names || {};
+    state.originalContent = wireContent(state.doc);
   } catch (err) {
     decodeError = String(err.message || err);
     state.doc = null;
@@ -1558,6 +1586,7 @@ function newDrawing() {
   state.loadNotice = "";
   state.doc = blankDoc(800, 500);
   state.received = null;
+  state.originalContent = null;
   state.dirty = true;
   state.hidden = new Set();
   state.selected = [];
@@ -1668,7 +1697,10 @@ function onKey(ev) {
   }
   if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "y") { ev.preventDefault(); redo(); return; }
   if (typing) return;
-  if (state.inspected && ev.key !== "Escape") return;
+  if (state.inspected && ev.key !== "Escape") {
+    if (!ev.ctrlKey && !ev.metaKey && circuit.shortcut(ev.key)) ev.preventDefault();
+    return;
+  }
   if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "d") { ev.preventDefault(); doDuplicate(); }
   else if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "g") {
     ev.preventDefault();
@@ -1697,6 +1729,9 @@ async function openSample(item, { onlyIfEmpty = false } = {}) {
 async function main() {
   setStatus("Loading the preview engine…");
   state.api = await loadCore();
+  circuit = circuitEditor(state, {
+    snapshot, refresh, inspectDetail, markTool, drawOverlay, setStatus,
+  });
   cardForm = qsoCards(state.api, {
     blank: newDrawing, unlock: openBytes,
     display(bytes) {

@@ -8,6 +8,8 @@ say which components are modeled, idealized or still missing.
 
 ## Operating profiles
 
+[Compact frames and ten-lane discovery checkpoint](net/COMPACT.md) covers the current byte budgets, measured spectra and paired capacity runs.
+
 - [No net](../NO_NET.md) — discovery, directed QSOs, optional message forwarding and net formation.
 - [Scheduled net](NET_DESIGN.md) — admissions, turns and controller takeover.
 - [250-baud fragment and high-latitude fallback](channel/FLUTTER.md) — grant-sized bursts and channel results.

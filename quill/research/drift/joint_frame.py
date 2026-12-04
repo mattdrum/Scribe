@@ -14,8 +14,8 @@ FIELDS = ("seed", "fd_hz", "snr_db", "coding", "frame", "trigger", "acq_close",
           "header_valid", "header_exact", "payload_path", "body_exact", "delivered")
 
 
-def read_header(samples, preamble, coded):
-    metric, start, carrier = rx.acquire(samples, template=preamble)
+def read_header(samples, preamble, coded, *, search_s=3.0):
+    metric, start, carrier = rx.acquire(samples, template=preamble, search_s=search_s)
     if metric < 2.15:
         return start, carrier, None, "no_trigger"
     if start <= 400:  # Header noise estimate uses samples [200:start-200].

@@ -4,6 +4,8 @@ from dataclasses import dataclass, field
 from zlib import crc32
 
 DATA = struct.Struct("!BBHHIBBHI")
+COMPACT = struct.Struct("!BBBBI")
+BINDING = struct.Struct("!HH")
 ACK = struct.Struct("!BHHIH")
 CRC = struct.Struct("!I")
 CHUNK = 112
@@ -20,10 +22,22 @@ def checked(packet):
     return packet[:-4]
 
 
-def fragments(body, key, hint=0):
+def fragments(body, key, hint=0, *, compact=False):
     count = max(1, (len(body) + CHUNK - 1) // CHUNK)
     if count > MAX_FRAGMENTS:
         raise ValueError("object too large for this profile")
+    if compact:
+        session, source, obj = key
+        if not 0 <= obj <= 255:
+            raise ValueError("compact object ID outside 0..255")
+        context = BINDING.pack(session, source)
+        last = len(body) - CHUNK*(count-1)
+        frames = []
+        for i in range(count):
+            header = COMPACT.pack(hint, obj, (i<<4)|(count-1), last, crc32(body))
+            chunk = body[i*CHUNK:(i+1)*CHUNK]
+            frames.append(protect(context + header + chunk)[len(context):])
+        return frames
     return [protect(DATA.pack(0x10, hint, *key, i, count, len(body), crc32(body))
                     + body[i*CHUNK:(i+1)*CHUNK]) for i in range(count)]
 
@@ -50,12 +64,23 @@ class Inbox:
     def __init__(self):
         self.objects = {}
 
-    def accept(self, packet):
-        raw = checked(packet)
-        if len(raw) < DATA.size:
-            raise ValueError("short DATA")
-        tag, hint, session, source, obj, index, count, length, checksum = DATA.unpack_from(raw)
-        chunk = raw[DATA.size:]
+    def accept(self, packet, *, binding=None):
+        if binding is None:
+            raw = checked(packet)
+            if len(raw) < DATA.size:
+                raise ValueError("short DATA")
+            tag, hint, session, source, obj, index, count, length, checksum = DATA.unpack_from(raw)
+            chunk = raw[DATA.size:]
+        else:
+            session, source = binding
+            context = BINDING.pack(session, source)
+            raw = checked(context + packet)[len(context):]
+            if len(raw) < COMPACT.size:
+                raise ValueError("short compact DATA")
+            hint, obj, seq, last, checksum = COMPACT.unpack_from(raw)
+            tag, index, count = 0x10, seq >> 4, (seq & 15)+1
+            length = (count-1)*CHUNK+last
+            chunk = raw[COMPACT.size:]
         if (tag != 0x10 or count != max(1, (length+CHUNK-1)//CHUNK)
                 or not 0 <= index < count <= MAX_FRAGMENTS
                 or len(chunk) != min(CHUNK, length-index*CHUNK)):
@@ -79,9 +104,9 @@ class Inbox:
 
 
 class Transfer:
-    def __init__(self, body, key, cap):
+    def __init__(self, body, key, cap, *, compact=False):
         self.key = key
-        self.frames = fragments(body, key)
+        self.frames = fragments(body, key, compact=compact)
         self.tries = [0] * len(self.frames)
         self.bitmap = 0
         self.cap = cap

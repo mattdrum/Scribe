@@ -7,7 +7,51 @@ In a net the ACK endpoint is the receiving controller. In a directed
 no-net QSO the addressed station serves as the ACK endpoint. Discovery
 heartbeats request no broadcast ACK. [No-net use](NO_NET.md)
 
-## Data frame
+## Compact DATA for a bound transfer
+
+The proposed compact profile uses an **8 B header** and the existing 4 B
+per-frame CRC. It retains the whole-object CRC and the optional 8-bit hint.
+The normal and flutter PHY information block is 124 B including up to 112 B
+of opaque data. A protected grant or agreed QSO format names this profile
+and binds the session and source before the first compact fragment. Keep
+the explicit 18 B format below for unbound transfers and older peers.
+The short format is never inferred from user bytes.
+
+| Byte | Field |
+|---|---|
+| 0 | Type hint, zero if unspecified |
+| 1 | Short object ID, 0–255 within the active session/source binding |
+| 2 | High nibble fragment index, low nibble fragment count minus one |
+| 3 | Number of body bytes in the last fragment, repeated on every fragment |
+| 4–7 | Whole-object CRC-32, big-endian |
+
+Every nonfinal fragment contains 112 B; object length is
+112 × (count − 1) + last. A zero last-length is valid only for a one-fragment
+empty object. After the body append the big-endian IEEE CRC-32 of
+`session:uint16 || source:uint16 || header || body` (network order).
+Those four binding bytes enter the CRC calculation and occupy no airtime.
+Pad zeros after the CRC to 124 B for the fixed short codeword. A receiver
+requires the same binding, validates length, count, CRCs and padding, and
+uses the existing 15 B bitmap ACK with the short ID zero-extended.
+Never reuse a short ID while an older transfer, delayed retry or completed
+key remains live. If all 256 IDs are occupied, wait or negotiate a new
+session. A new binding must be confirmed after lost session state. Protect
+against duplicate deliveries across failover as in the original profile.
+
+| Object | Fragments | Previous → compact overhead, including frame CRCs | Previous → compact DATA bytes |
+|---|---:|---:|---:|
+| 48 B | 1 | 22 → 12 B | 70 → 60 B |
+| 400 B | 4 | 88 → 48 B | 488 → 448 B |
+| 1,000 B | 9 | 198 → 108 B | 1,198 → 1,108 B |
+
+A full compact fragment uses K=992 information bits and 3,100 IRA coded bits.
+Normal keyed time drops from 19.640 to 18.616 s; flutter drops from 54.624 to
+50.624 s. The 1 s transition assumption gives 20 s and 52 s grants. The
+1,000 B object still uses nine grants and eight total PHY padding bytes.
+The reference codec selects the profile with `compact=True` on transmit and
+an explicit `binding=(session, source)` on receive. [Experiment](research/net/COMPACT.md)
+
+## Original data frame
 
 Integers are unsigned and big-endian. The grant supplies the destination and
 net context. The frame length comes from the outer PHY. The fixed header is

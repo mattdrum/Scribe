@@ -19,9 +19,10 @@ from watterson import PRESETS, Preset, transmit
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent/"drift"), str(HERE.parent/"net")]
 from framing import connect, header_symbols, post, pre, ramp
-from transport import CHUNK, DATA, CRC, Inbox, fragments
+from transport import CHUNK, COMPACT, DATA, CRC, Inbox, fragments
 
 WIRE = CHUNK + DATA.size + CRC.size
+COMPACT_WIRE = CHUNK + COMPACT.size + CRC.size
 SYNC = np.random.default_rng(445).permutation(np.repeat([1., -1.], 32))
 DWELL = 32  # four GMSK symbols at 250 baud and 2 ksample/s
 INTEGRATE = 16
@@ -65,18 +66,24 @@ def flutter_burst(coded):
     return signal
 
 
-def accept(llr):
-    m = modem()
+def accept(llr, wire=WIRE, binding=None):
+    m = modem(wire)
     bits, _, checked = decode(m.code.H, np.clip(llr, -30, 30), 60)
     if not checked:
         return None
     raw = np.packbits(bits[:m.code.k]).tobytes()
-    _, _, _, _, _, index, _, total, _ = DATA.unpack_from(raw)
-    used = DATA.size + CRC.size + min(CHUNK, max(0, total-index*CHUNK))
+    if wire == COMPACT_WIRE and binding is not None:
+        _, _, seq, last, _ = COMPACT.unpack_from(raw)
+        used = COMPACT.size + CRC.size + (last if (seq >> 4) == (seq & 15) else CHUNK)
+    elif wire == WIRE and binding is None:
+        _, _, _, _, _, index, _, total, _ = DATA.unpack_from(raw)
+        used = DATA.size + CRC.size + min(CHUNK, max(0, total-index*CHUNK))
+    else:
+        return None
     if any(raw[used:]):
         return None
     try:
-        Inbox().accept(raw[:used])
+        Inbox().accept(raw[:used], binding=binding)
     except ValueError:
         return None
     return raw[:used]
@@ -87,14 +94,14 @@ def calibrated(delay):
     return pulse(modem().gm, (0, delay))
 
 
-def normal_known(y, start, freq, preset):
+def normal_known(y, start, freq, preset, wire=WIRE, binding=None):
     # Undo 2x stretching. On the reference modem clock, CFO and Doppler
     # double, the delay in samples halves, and the pilot lattice is unchanged.
     short = resample_poly(y, 1, 2, window=("kaiser", 9))
     delay = round(preset.delay_ms*FS/2000)
-    llr = decode_llr(short, modem(), start//2, 2*freq, 600, PRE_LEN,
+    llr = decode_llr(short, modem(wire), start//2, 2*freq, 600, PRE_LEN,
                      Preset(preset.delay_ms/2, 2*preset.spread), calibrated(delay))
-    return accept(llr)
+    return accept(llr, wire, binding)
 
 
 def energy(samples, freq):
@@ -102,7 +109,7 @@ def energy(samples, freq):
     return abs(np.correlate(samples, np.exp(2j*np.pi*freq*t), "valid"))**2 / INTEGRATE
 
 
-def flutter_receive(y):
+def flutter_receive(y, wire=WIRE, binding=None):
     # Search only inside the scheduled arrival window. A fixed integration
     # offset leaves settling time for the Gaussian pulse and the delayed path.
     starts = np.arange(1400, 2601, 2)
@@ -116,14 +123,14 @@ def flutter_receive(y):
         i = int(scores.argmax())
         if scores[i] > best:
             best, start, carrier = scores[i], starts[i], freq
-    pos = start + (len(SYNC)+np.arange(modem().code.n))*DWELL + 12
+    pos = start + (len(SYNC)+np.arange(modem(wire).code.n))*DWELL + 12
     if pos[-1]+INTEGRATE > len(y):
         return None, start, carrier
     noise = np.mean(abs(y[:1200])**2)
     soft = (energy(y, carrier+62.5)[pos] - energy(y, carrier-62.5)[pos]) / max(noise, 1e-9)
     llr = np.empty_like(soft)
-    llr[modem().perm] = soft
-    return accept(llr), start, carrier
+    llr[modem(wire).perm] = soft
+    return accept(llr, wire, binding), start, carrier
 
 
 def trial(task):

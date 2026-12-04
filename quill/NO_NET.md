@@ -4,7 +4,45 @@ A QUILL station can listen, discover peers and have a directed conversation
 without a controller. Scheduled nets and no-net contacts are peer operating
 profiles. A station may remain in either one. All results below are offline.
 
-## Listening heartbeat
+## Compact listening heartbeat and multi-lane discovery
+
+The compact wire format carries a **16 B** heartbeat including CRC-32. Standard
+identities of up to seven canonical characters travel in full on every beat.
+The receiver selects the format from the protected PHY length (16 or 28 B).
+The first 12 bytes are one unsigned big-endian integer with the following fields,
+most significant first. The remaining four bytes are the big-endian IEEE
+CRC-32 of those 12 bytes.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| Identity form and value | 1 + 37 | 0 for reversible base-38 callsign, 1 for a 32-bit full-callsign CRC in the low bits |
+| Locator | 15 | ((first letter × 18 + second letter) × 100) + two decimal digits, A=0; valid values 0–32399 |
+| Flags | 3 | From high to low: valid report, SNR capable, QSO wanted |
+| Sequence | 8 | Modulo 256 |
+| Report subject and SNR | 16 + 8 | Previous subject token and signed whole dB in 2,500 Hz; both zero when absent |
+| Band/mode interest | 8 | Same optional nibbles as the full format |
+
+For reversible packing start at zero, multiply by 38 and add each symbol's
+one-based position in `0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ/`. Reject empty
+calls, invalid suffix syntax, zero digits or overlong representations. This
+is a QUILL encoding. For 8–12 character calls including suffixes, transmit
+the 28 B full identity on sequence 0 and each multiple of four. Intermediate
+16 B records use the full callsign's CRC-32. Four consecutive opportunities
+then average 19 B before coding. A listener accepts a reference only with one
+matching recent direct identity (900 s freshness). A missing full beat can
+delay first contact. Hashes can alias before both identities are learned;
+use the full record to disambiguate before addressing or binding a session.
+
+The short burst is 128 information bits, 400 coded bits, eight 64-symbol blocks
+and the same 4.280 s fixed framing: **6.328 s** plus 1 s modeled radio transitions.
+For ten-lane discovery use centers −1125 through +1125 Hz in 250 Hz steps
+inside the nominal 2.7 kHz passband. Choose a new uniform lane per opportunity
+for the proposed profile; a fixed CRC-32(callsign) modulo ten is the comparison.
+Keep randomized start time, rate limit, lane sensing and half-duplex silence
+on all receive lanes during one's own transmission. The listening station
+needs simultaneous wideband reception. [Single- and ten-lane capacity, decoder and spectrum results](research/net/COMPACT.md)
+
+## Original listening heartbeat
 
 One heartbeat is **28 B**. Send it as one short normal 250-baud HF burst,
 with a protected PHY length word of 28. Rate-0.32 IRA maps its 224 information

@@ -7,10 +7,16 @@ from zlib import crc32
 from transport import CHUNK, MAX_FRAGMENTS, checked, protect
 
 HEART = struct.Struct("!BB12s4sHbBBB")
+COMPACT_HEART_BYTES = 16
+ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ/"
 ADDRESS = struct.Struct("!B12s12sIB")
 BEACON = struct.Struct("!BBBBHIHIHHHBIBBB")
 DIRECT, REPLY = 0x21, 0x22
 STALE_S = 900
+
+
+class UnknownCall(ValueError):
+    """No unique recent full callsign for a compact reference."""
 
 
 def call_bytes(call):
@@ -50,9 +56,60 @@ class Heartbeat:
         return protect(HEART.pack(0x20, flags, call_bytes(self.call), self.grid.encode(),
                                   subject, snr, self.seq, self.interest, 0))
 
+    def pack_compact(self):
+        full = self.pack()  # validate using the same field ranges as the full identity record
+        hashed = len(self.call) > 7
+        if hashed and self.seq % 4 == 0:
+            return full
+        ident = 0
+        if hashed:
+            ident = crc32(self.call.encode("ascii"))
+        else:
+            for ch in self.call:
+                ident = ident*38 + ALPHABET.index(ch)+1
+        grid = ((ord(self.grid[0])-65)*18 + ord(self.grid[1])-65)*100 + int(self.grid[2:])
+        flags = int(self.wanted) | (int(self.capable)<<1) | (int(self.report is not None)<<2)
+        subject, snr = self.report if self.report is not None else (0, 0)
+        bits = int(hashed)
+        for field, width in ((ident,37), (grid,15), (flags,3), (self.seq,8),
+                             (subject,16), (snr & 255,8), (self.interest,8)):
+            bits = (bits << width) | field
+        return protect(bits.to_bytes(12, "big"))
+
     @classmethod
-    def unpack(cls, packet):
+    def _unpack_compact(cls, raw, known_calls):
+        bits = int.from_bytes(raw, "big")
+        def take(width):
+            nonlocal bits
+            value = bits & ((1 << width)-1)
+            bits >>= width
+            return value
+        interest, snr, subject, seq, flags, grid, ident = (take(w) for w in (8,8,16,8,3,15,37))
+        if grid >= 32400 or (not flags & 4 and (snr or subject)) or (flags & 4 and not flags & 2):
+            raise ValueError("invalid compact heartbeat fields")
+        if bits:
+            matches = [c for c in known_calls if len(c)>7 and crc32(c.encode("ascii")) == ident]
+            if len(matches) != 1:
+                raise UnknownCall("unknown or ambiguous callsign reference")
+            call = matches[0]
+        else:
+            chars = []
+            while ident:
+                ident, digit = divmod(ident, 38)
+                if not digit or len(chars) == 7:
+                    raise ValueError("invalid packed callsign")
+                chars.append(ALPHABET[digit-1])
+            call = "".join(reversed(chars))
+            call_bytes(call)
+        loc = chr(65+grid//1800)+chr(65+grid//100%18)+f"{grid%100:02d}"
+        report = (subject, snr-256 if snr>=128 else snr) if flags & 4 else None
+        return cls(call, loc, seq, bool(flags&1), bool(flags&2), report, interest)
+
+    @classmethod
+    def unpack(cls, packet, known_calls=()):
         raw = checked(packet)
+        if len(packet) == COMPACT_HEART_BYTES:
+            return cls._unpack_compact(raw, known_calls)
         if len(raw) != HEART.size:
             raise ValueError("heartbeat length")
         tag, flags, call, grid, subject, snr, seq, interest, spare = HEART.unpack(raw)
@@ -103,7 +160,8 @@ class LocalStation:
         self.controller = None
 
     def hear(self, packet, local_snr, now):
-        hb = Heartbeat.unpack(packet)
+        known = (call for call, (seen, _, _) in self.direct.items() if 0 <= now-seen < STALE_S)
+        hb = Heartbeat.unpack(packet, known)
         self.direct[hb.call] = (now, local_snr, hb)
 
     def heard_list(self, now):

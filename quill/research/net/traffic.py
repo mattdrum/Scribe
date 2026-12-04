@@ -63,7 +63,7 @@ class Authority:
         return False, False
 
 
-def run(seed, case, hf_fragment=None):
+def run(seed, case, hf_fragment=None, *, compact=False):
     band, join, cap, backups, misses, absent, join_ms = case
     hf = band == "HF"
     profile = HF4 if hf else VHF
@@ -75,7 +75,7 @@ def run(seed, case, hf_fragment=None):
     # Hidden uplinks, but the common control and claim broadcasts reach the backups.
     hear = [[i == j for j in range(N)] for i in range(N)]
     bodies = [random.Random(f"body/{seed}/{i}").randbytes(SIZES[i%3]) for i in range(N)]
-    senders = [Transfer(b, (1, i+1, 1), cap) for i,b in enumerate(bodies)]
+    senders = [Transfer(b, (1, i+1, 1), cap, compact=compact) for i,b in enumerate(bodies)]
     authority = Authority(backups, misses, absent)
     inbox = Inbox()
     join_queue, ack_queue = OrderedDict(), OrderedDict()
@@ -149,6 +149,8 @@ def run(seed, case, hf_fragment=None):
             admissions = list(join_queue)[:2]
             admit(admissions, listeners, start+14000)
             slot = {None: 20000, "normal": 21000, "flutter": 56000}[hf_fragment]
+            if compact:
+                slot = {"normal": 20000, "flutter": 52000}[hf_fragment]
             available = period-14000-1000-(20000 if wide else 0)
             rows = grants(min(2, available//slot))
             beacon_bytes += 6*len(admissions) + 8*sum(map(len, rows))
@@ -199,6 +201,8 @@ def run(seed, case, hf_fragment=None):
                 keyed_ms = (2200 if hf else 1400) + 1000*len(packet)/profile.data_Bps
                 if hf_fragment:
                     keyed_ms = 1000 + {"normal": 19640, "flutter": 54624}[hf_fragment]
+                if compact:
+                    keyed_ms = 1000 + {"normal": 18616, "flutter": 50624}[hf_fragment]
                 assert keyed_ms <= slot
                 sender.tries[index] += 1
                 attempt = sender.tries[index]
@@ -207,7 +211,7 @@ def run(seed, case, hf_fragment=None):
                 counters["data_bytes"] += len(packet)
                 if not heard("data", i, index, attempt, probability=.85):
                     continue
-                ack, body = inbox.accept(packet)
+                ack, body = inbox.accept(packet, binding=(1, i+1) if compact else None)
                 ack_queue[i] = ack
                 if body is not None:
                     assert body == bodies[i] and i not in delivered
@@ -229,16 +233,17 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--seed", type=int, default=4100)
     p.add_argument("--runs", type=int, default=24)
-    p.add_argument("--mode", choices=("net", "hf250", "no-net"), default="net")
+    p.add_argument("--mode", choices=("net", "hf250", "no-net", "lanes", "hf250-compact"), default="net")
     p.add_argument("--output", type=Path)
     a = p.parse_args()
     if a.runs < 1:
         p.error("runs must be positive")
     if a.output is None:
-        a.output = Path("results") / {"net": "traffic.csv", "hf250": "hf250.csv", "no-net": "discovery.csv"}[a.mode]
-    if a.mode == "no-net":
-        from discovery import sweep
-        sweep(a.seed, a.runs, a.output)
+        a.output = Path("results") / {"net": "traffic.csv", "hf250": "hf250.csv", "no-net": "discovery.csv", "lanes": "lanes.csv", "hf250-compact": "hf250_compact.csv"}[a.mode]
+    if a.mode in ("no-net", "lanes"):
+        from discovery import compact_sweep, sweep
+        simulate = compact_sweep if a.mode == "lanes" else sweep
+        simulate(a.seed, a.runs, a.output)
         raise SystemExit(0)
     with a.output.open("w", newline="") as stream:
         writer = None
@@ -246,7 +251,7 @@ if __name__ == "__main__":
             (CASES[1], profile) for profile in ("normal", "flutter")]
         for case, profile in configs:
             for seed in range(a.seed, a.seed+a.runs):
-                row = run(seed, case, profile)
+                row = run(seed, case, profile, compact=a.mode=="hf250-compact")
                 if profile:
                     row["hf_fragment"] = profile
                 if writer is None:

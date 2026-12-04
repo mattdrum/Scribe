@@ -6,15 +6,18 @@ from scipy.signal import resample_poly
 from flutter import FS, PRE_LEN, decode, encode, modem, normal_burst, pre
 from joint_frame import read_header
 from framing import rx
-from no_net import HEART, Heartbeat
+from no_net import COMPACT_HEART_BYTES, HEART, Heartbeat
 from transport import CRC
 from watterson import PRESETS, transmit
 
 
-def receive(samples):
+def receive(samples, known_calls=()):
     y = resample_poly(samples, 1, 2, window=("kaiser", 9))
-    start, carrier, wire, _ = read_header(y, pre(True), True)
-    if wire != HEART.size + CRC.size:
+    search_s = min(3., (len(y)-PRE_LEN-100)/FS)
+    if search_s < .25:
+        return None
+    start, carrier, wire, _ = read_header(y, pre(True), True, search_s=search_s)
+    if wire not in (COMPACT_HEART_BYTES, HEART.size + CRC.size):
         return None
     m = modem(wire)
     if start+PRE_LEN+(m.nhdr+m.lay[0])*m.gm.sps > len(y):
@@ -25,7 +28,7 @@ def receive(samples):
     bits, _, ok = decode(m.code.H, np.clip(llr, -30, 30), 60)
     if ok:
         try:
-            return Heartbeat.unpack(np.packbits(bits[:m.code.k]).tobytes())
+            return Heartbeat.unpack(np.packbits(bits[:m.code.k]).tobytes(), known_calls)
         except ValueError:
             pass
     return None

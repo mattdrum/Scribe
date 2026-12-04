@@ -24,4 +24,4 @@ even if it never renders the picture. Each record is one op. kv keys are
 | AA SIG | b alg (1 Ed25519), str signer, bytes key (8-byte key id = SHA-256(pubkey)[:8], or the 32-byte key), bytes signature | | signs every stream byte before the r chunk that holds the SIG |
 
 MODE enum: CW SSB USB LSB AM FM RTTY PSK31 FT8 FT4 JS8 SSTV OLIVIA MFSK DIGITALVOICE PKT VARA ARDOP
-PACTOR M17 DSTAR DMR C4FM FSQ JT65 WSPR MSK144 Q65 HELL THOR SCRIBE DATA (index = code); other modes use MODE_STR.
+PACTOR M17 DSTAR DMR C4FM FSQ JT65 WSPR MSK144 Q65 HELL THOR SCRIBE DATA QUILL (index = code); other modes use MODE_STR. QUILL uses SUBMODE HF or FM.

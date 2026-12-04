@@ -131,6 +131,12 @@
       "style_theme": [
         "style_theme_compose"
       ]
+    },
+    "spec/library/quill-vectors.json": {
+      "quill": [
+        "quill-l",
+        "quill-p"
+      ]
     }
   },
   "derived": {

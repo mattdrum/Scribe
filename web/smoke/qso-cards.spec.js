@@ -134,3 +134,21 @@ test("search the library and save user-entered multi-contact rows", async ({page
   await expect(page.getByLabel("Your callsign",{exact:true})).toBeEmpty();
   expect(await save(page)).toEqual(bytes);
 });
+
+test("QUILL FM contacts reopen with their shared QSL style and zero lane", async ({page}) => {
+  await page.goto("/");
+  await page.getByLabel("Card design").selectOption({label:"QUILL QSL (portrait)"});
+  await page.getByLabel("Your callsign", {exact:true}).fill("W1AW");
+  await page.getByLabel("Contact callsign").fill("N0CALL");
+  await page.getByLabel("QUILL variant").selectOption("FM");
+  await page.getByLabel("Lane (0–8)").fill("0");
+  await page.getByLabel("Net operation").selectOption("net");
+  await page.getByLabel("Speed (bit/s)").fill("250");
+  const raw = await save(page);
+  const upload = {name:"contact.sbrd", mimeType:"application/octet-stream", buffer:raw};
+  await page.locator("#file").setInputFiles(upload);
+  await expect(page.getByLabel("QUILL variant")).toHaveValue("FM");
+  await expect(page.getByLabel("Lane (0–8)")).toHaveValue("0");
+  await expect(page.getByLabel("Mode", {exact:true})).toHaveValue("QUILL");
+  expect(await save(page)).toEqual(raw);
+});

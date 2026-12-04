@@ -212,6 +212,8 @@ A value written in the keyed form (§4) costs **1 B of key** for slot ids 1–31
 
 **Typed twins.** Some old `str` slots (15, 16, 17, 27, 28, 29, 41) get **typed twins** below. Encoders SHOULD use the typed twin when the value parses exactly, and fall back to the old str slot otherwise. A receiver shows both under the same label.
 
+QUILL QSL cards use the qsl-digital schema (29), shared QSL styles 26 and 27, mode QUILL (slot enum index 36), SNR (20) and seconds since midnight UTC (104). Library version 2 adds four class-0 fields: 208 quill_variant (1 HF, 2 FM), 209 quill_bps (positive bit/s), 210 quill_lane (0–8), and 211 quill_net (1 no-net, 2 net). The A5 QSO MODE index is 32 with SUBMODE HF or FM.
+
 #### New slots 49–199 (v1)
 
 Example values are fictional.
@@ -709,7 +711,7 @@ Layouts paint only with **theme role slots** (palette 16–27) and template shad
 
 | set | v1 styles |
 |---|---|
-| QSL | 1 classic-L, 2 classic-P, 3 minimal-L, 4 minimal-P, 5 dx-L, 6 dx-P, 7 holiday-L, 8 holiday-P, 9 ft8-L, 10 ft8-P, 11 swl-L, 12 swl-P, 13 postcard-L, 14 ticket-L, 15 badge-P, 16 photo-L (photo region), 17 logo-hero-L, 18 big-call-L, 19 map-hero-L, 20 retro-QSL-L, 21 vintage-P, 22 split-L, 23 compact-text (slow HF; no map / QR), 24 square, 25 kv (label/value fallback) |
+| QSL | 1 classic-L, 2 classic-P, 3 minimal-L, 4 minimal-P, 5 dx-L, 6 dx-P, 7 holiday-L, 8 holiday-P, 9 ft8-L, 10 ft8-P, 11 swl-L, 12 swl-P, 13 postcard-L, 14 ticket-L, 15 badge-P, 16 photo-L (photo region), 17 logo-hero-L, 18 big-call-L, 19 map-hero-L, 20 retro-QSL-L, 21 vintage-P, 22 split-L, 23 compact-text (slow HF; no map / QR), 24 square, 25 kv (label/value fallback), 26 quill-L, 27 quill-P |
 | LOG | 1 classic-log-L, 2 dx-log-L, 3 pota-log-L, 4 log-P, 5 log-compact, 6 contest-log-L, 7 sat-log-L |
 | CQ | 1 cq-L, 2 cq-P, 3 cq-banner, 4 cq-compact |
 | QSO | 1 exchange-L, 2 exchange-P, 3 compact, 4 report-card |

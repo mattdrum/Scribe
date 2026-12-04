@@ -32,7 +32,7 @@ SCHED = _keys("START:i DUR:i FREQ:i MODE:i LABEL:s EVERY:i NET:s")
 DATA = _keys("TITLE:s XLABEL:s YLABEL:s X0:i DX:i YEXP:i UNIT:s XEXP:i")
 MODES = ["CW", "SSB", "USB", "LSB", "AM", "FM", "RTTY", "PSK31", "FT8", "FT4", "JS8", "SSTV", "OLIVIA",
          "MFSK", "DIGITALVOICE", "PKT", "VARA", "ARDOP", "PACTOR", "M17", "DSTAR", "DMR", "C4FM", "FSQ",
-         "JT65", "WSPR", "MSK144", "Q65", "HELL", "THOR", "SCRIBE", "DATA"]
+         "JT65", "WSPR", "MSK144", "Q65", "HELL", "THOR", "SCRIBE", "DATA", "QUILL"]
 
 
 def kv(table, **fields):

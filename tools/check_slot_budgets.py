@@ -59,6 +59,16 @@ def check(parity_cases=None):
         ("mixed text", {"message": "Renée", "greeting": "Riverbend radio club"}),
     ):
         measure(label, tplref.TplRef(5, slots=values))
+    ft8 = {r["key"]: r["slots_only"] for r in json.loads((ROOT / "spec/starter/costs.json").read_text())["templates"]}
+    for row in json.loads((ROOT / "spec/library/quill-vectors.json").read_text()):
+        comparator = row["comparator"]
+        ceiling = min(ft8[comparator], budgets[comparator])
+        payload = tplref.encode_new(tplref.TplRef(row["template"], style=row["style"], slots=row["slots"]))
+        if len(payload) > ceiling or payload.hex() != row["hex"]:
+            failures.append(f"{row['name']}: {len(payload)} B, {comparator} ceiling {ceiling} B; verify pinned bytes")
+        if parity_cases is not None:
+            parity_cases.append(row)
+        checked += 1
     return checked, failures
 
 

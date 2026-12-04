@@ -51,7 +51,7 @@ def test_slot_registry():
     types = {t["name"]: t for t in registry["types"]}
     assert sorted(t["id"] for t in types.values()) == list(range(1, 60))
     fields = registry["slots"]
-    assert [f["id"] for f in fields] == list(range(1, 199))
+    assert [f["id"] for f in fields] == [*range(1, 199), 208, 209, 210, 211]
     assert len({f["name"] for f in fields}) == len(fields)
     assert all(f["type"] in types for f in fields)
     for f in fields[:48]:

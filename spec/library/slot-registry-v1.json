@@ -259,6 +259,10 @@
     {"id": 195, "name": "tone_hz", "type": "uint"},
     {"id": 196, "name": "grid_square_count", "type": "count"},
     {"id": 197, "name": "distance_km", "type": "uint"},
-    {"id": 198, "name": "bearing", "type": "course"}
+    {"id": 198, "name": "bearing", "type": "course"},
+    {"id": 208, "name": "quill_variant", "type": "enum", "enum": ["HF", "FM"]},
+    {"id": 209, "name": "quill_bps", "type": "uint", "min": 1},
+    {"id": 210, "name": "quill_lane", "type": "uint", "max": 8},
+    {"id": 211, "name": "quill_net", "type": "enum", "enum": ["no-net", "net"]}
   ]
 }

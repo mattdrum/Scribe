@@ -342,6 +342,11 @@ FAMILIES = ["classic", "minimal", "contest", "pota", "sota", "dx", "sat", "holid
 
 def get(name):
     t = TEMPLATES.get(name) if isinstance(name, str) else BY_ID.get(name)
+    if t is None and isinstance(name, str):
+        from .style_library import additional_styles
+        candidate = additional_styles().get(name)
+        if candidate and "schema" in candidate:
+            t = candidate
     if t is None:
         raise KeyError(f"unknown template {name!r}; known: {sorted(TEMPLATES)}")
     return t
@@ -441,8 +446,8 @@ def fill_ref(template, /, theme=None, overrides=None, accent=None, pack_id=PACK_
     ov = dict(overrides or {})
     if accent:
         ov["accent"] = accent
-    ref = TR.TplRef(t["id"], th["id"] if th["id"] != t["default_theme"] else None, ov,
-                    {k: v for k, v in sl.items() if k != "equip"}, pack_id)
+    ref = TR.TplRef(t.get("schema", t["id"]), th["id"] if th["id"] != t["default_theme"] else None, ov,
+                    {k: v for k, v in sl.items() if k != "equip"}, pack_id, style=t.get("style"))
     doc.insert(1, TR.chunk(ref))
     for c in cx.chunks:
         doc.append(c)
@@ -551,7 +556,7 @@ def build_pack():
         "capability_bit": TR.CAP_TPLREF,
         "roles": TH.ROLES, "role_slot0": TH.ROLE_SLOT0,
         "slots": {str(k): {"name": v[0], "type": v[1], "label": v[2], "example": v[3]} for k, v in SL.SLOTS.items()},
-        "enums": {"bands": SL.BANDS, "modes": SL.MODES, "qsl_req": SL.QSL_REQ},
+        "enums": {"bands": SL.BANDS, "modes": SL.STARTER_V1_MODES, "qsl_req": SL.QSL_REQ},
         "themes": [{k: v for k, v in t.items()} for t in TH.THEMES.values()],
         "templates": tmeta,
         "blocks": BL.list(),

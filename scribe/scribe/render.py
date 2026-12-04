@@ -169,7 +169,7 @@ class Interpreter:
     def __init__(self, backend, templates=None, stdlib=True, t=0.0, page=0, show_hidden=False, budget=None, viewer=None):
         self.viewer = viewer or {}
         self.conversions = []
-        self.math_counter, self.math_ops, self.math_strokes = 1, 0, 0
+        self.math_counter, self.math_ops, self.math_strokes, self.diagram_count = 1, 0, 0, 0
         self.budget = budget if budget is not None else Budget()
         self.be = backend
         self.page = page
@@ -295,7 +295,7 @@ class Interpreter:
             elif c.type == "T":
                 self.templates[c.tid] = c
             elif c.type == "D":
-                self.math_counter, self.math_ops, self.math_strokes = 1, 0, 0
+                self.math_counter, self.math_ops, self.math_strokes, self.diagram_count = 1, 0, 0, 0
                 st0 = self.fresh_state()
                 if getattr(c, "inherit_ctx", False):      # SPEC 28.5: an annotation inherits the parent's map view
                     st0.update(getattr(self, "_ctx", {}))
@@ -816,6 +816,9 @@ class Interpreter:
             elif n == "QR":
                 self.qr(st, *a)
                 cp = a[0]
+            elif n == "DIAGRAM":
+                from .parametric.diagram import draw
+                draw(self, st, *a)
             elif n == "MATH":
                 from .parametric.mathop import draw
                 draw(self, st, *a)

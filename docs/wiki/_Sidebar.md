@@ -1,26 +1,9 @@
-[[Home]]
-[[Getting-Started]]
-[[File-Format]]
-[[Opcodes]]
-[[Records]]
-[[Maps]]
-[[Schematics]]
-[[Audio]]
-[[Animation]]
-[[3D]]
-[[Libraries]]
-[[Equipment-Dictionary]]
-[[Lexicon]]
-[[Dictionaries]]
-[[Starter-Pack]]
-[[Transport]]
-[[References-and-Threads]]
-[[QUILL-HF]]
-[[QUILL-V]]
-[[FM-Bulletin]]
-[[Mismatch-Policy]]
-[[Security]]
-[[Registry]]
-[[Samples-Gallery]]
-[[FAQ]]
-[[Glossary]]
+- [Home](Home.md)
+- [Getting started](Getting-Started.md)
+- [Concepts](Concepts.md)
+- [Format reference](Format-Reference.md)
+- [QUILL](QUILL.md)
+- [Editor](Editor.md)
+- [Contributing](Contributing.md)
+- [FAQ](FAQ.md)
+- [Glossary](Glossary.md)

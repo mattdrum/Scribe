@@ -411,7 +411,7 @@ def _gallery():
     # The table's [name](name/name.png) also got the prefix. Good.
     body = (
         "Each sample is reproduced from `samples/gallery/build.py`. "
-        "QSL cards use K4MBD, Matthew, Chuckey, Tennessee, EM86.\n\n"
+        "QSL cards use K4XYZ, Alex, Riverbend, Tennessee, EM86.\n\n"
         + readme
         + "\n\n## References, threads and store-and-forward\n\n"
         + _refs_samples("###").split("\n", 2)[2].lstrip()

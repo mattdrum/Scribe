@@ -84,7 +84,7 @@ TEXTS = ["Am in Johnson City Medical Center hospital. Receiving excellent care a
          "I am safe and well. Family is at the Greene County shelter.",
          "TORNADO WARNING for Washington County, TN. Golf ball size hail reported near KTRI.",
          "Net opened on 146.520. 12 stations checked in.", "Request 50 gal diesel at Shelter 3 by 2100.",
-         "THIS IS K4MBD OVER", "Cumulonimbus to the west, Beaufort 7 at the ridge. Flash Flood Warning in effect.",
+         "THIS IS K4XYZ OVER", "Cumulonimbus to the west, Beaufort 7 at the ridge. Flash Flood Warning in effect.",
          "Establish Amateur Radio emergency communications with Greene County EOC on 146.520 MHz.",
          "ICS 213 General Message to Net Control", "Am in {} hospital", "{} is safe and well.", "a{}b", ""]
 
@@ -108,7 +108,7 @@ def test_new_subs_are_used_and_hinted():
 def test_spec30_bytes_unchanged():
     """Texts that use only subs 0-2 code to the same bytes with or without the new dictionaries, and every committed
     SPEC 30 vector still decodes to its text."""
-    for s in ["CQ POTA DE K4MBD US-2942 73 John Smith", "73 and Merry Christmas de K4MBD", "John Smith"]:
+    for s in ["CQ POTA DE K4XYZ US-2942 73 John Smith", "73 and Merry Christmas de K4XYZ", "John Smith"]:
         assert L.encode(L.code_text(s)) == L.encode(L.code_text(s, dicts=()))
 
 
@@ -131,7 +131,7 @@ def test_place_forms():
 
 
 def test_phrase_slots_and_no_nesting():
-    s = "Need 20 cots and 40 blankets at Chuckey Elementary School."
+    s = "Need 20 cots and 40 blankets at Riverbend Elementary School."
     t = L.code_text(s)
     ph = [x for x in t.segments if x.kind == "phrase"]
     assert ph and len(ph[0].value[2]) == 3

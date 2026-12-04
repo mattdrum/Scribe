@@ -34,7 +34,7 @@ def _stream(doc):
 
 # ------------------------------------------------------------------ message ID
 def test_id_is_stable_across_forms_crc_and_caps():
-    doc = _card("CQ CQ DE K4MBD")
+    doc = _card("CQ CQ DE K4XYZ")
     s = _stream(doc)
     f = F.encode(doc, file=True)
     assert RF.message_id(s) == RF.message_id(f) == RF.message_id(doc)
@@ -83,8 +83,8 @@ def test_entry_layouts_and_sizes():
     e = RF.Ref("reply", i4)
     assert RF.encode_entries([e]).hex() == "00b9c29a10"                  # 5 bytes: b0 + id
     assert len(F.frame_chunk(RF.ref_chunk([e]))) == 9                   # + type, len, CRC-16
-    e = RF.Ref("annotate", i4, origin="K4MBD")
-    assert RF.encode_entries([e]).hex() == "44b9c29a10054b344d4244"[:-2] + "44"
+    e = RF.Ref("annotate", i4, origin="K4XYZ")
+    assert RF.encode_entries([e]).hex() == "44b9c29a10054b3458595a"
     e2 = RF.Ref("supersede", i4, target=RF.sel_fields(3, 1))
     assert RF.encode_entries([e2]).hex() == "62b9c29a10" + "03" + "060301"
     e3 = RF.Ref("ack", i4, origin=0x1234)
@@ -98,7 +98,7 @@ def test_entry_layouts_and_sizes():
                                  RF.sel_cell(1, 4, 2), RF.sel_rect(-10, 20, 100, 50), RF.sel_time(1500, 4000),
                                  RF.sel_bbox(36.2, -82.7, 36.21, -82.69), RF.sel_bbox(36.2, -82.7, 36.21, -82.69, e=2)])
 @pytest.mark.parametrize("idlen", [4, 5, 6, 8])
-@pytest.mark.parametrize("origin", [None, "K4MBD", 0xBEEF])
+@pytest.mark.parametrize("origin", [None, "K4XYZ", 0xBEEF])
 def test_entry_roundtrip(sel, idlen, origin):
     r = RF.Ref("annotate", bytes(range(1, idlen + 1)), origin, sel)
     back, ok = RF.decode_entries(RF.encode_entries([r]))
@@ -106,10 +106,10 @@ def test_entry_roundtrip(sel, idlen, origin):
 
 
 def test_multiple_entries_inherit_origin_and_unknown_relation():
-    es = [RF.Ref("reply", b"\1\2\3\4", "K4MBD"), RF.Ref("root", b"\5\6\7\x08", same_origin=True), RF.Ref(9, b"\x09" * 4)]
+    es = [RF.Ref("reply", b"\1\2\3\4", "K4XYZ"), RF.Ref("root", b"\5\6\7\x08", same_origin=True), RF.Ref(9, b"\x09" * 4)]
     back, ok = RF.decode_entries(RF.encode_entries(es))
     assert ok and [b.rel for b in back] == [0, 6, 9]
-    assert back[1].origin == "K4MBD" and back[2].rel_name == "rel9"
+    assert back[1].origin == "K4XYZ" and back[2].rel_name == "rel9"
 
 
 def test_unknown_selector_kind_is_kept_and_truncation_is_reported():
@@ -226,19 +226,19 @@ def _ids(*docs):
 
 def test_store_resolves_prefix_origin_and_children():
     p = _stream(_card("parent"))
-    c = _stream(RF.with_refs(_card("child"), [RF.make_ref(p, "reply", 4, origin="K4MBD")]))
+    c = _stream(RF.with_refs(_card("child"), [RF.make_ref(p, "reply", 4, origin="K4XYZ")]))
     st = RF.Store()
-    pm, cm = st.add(p, origin="K4MBD"), st.add(c, origin="KN4ABC")
+    pm, cm = st.add(p, origin="K4XYZ"), st.add(c, origin="KN4ABC")
     assert st.find(cm.refs[0]) is pm
     assert [x[1] for x in st.children(pm)] == [cm] and st.root_of(cm) is pm and not st.orphans()
-    st.add(p, origin="K4MBD")                                     # duplicate: same digest, same message
+    st.add(p, origin="K4XYZ")                                     # duplicate: same digest, same message
     assert len(st) == 2
     # wrong origin: the same id from another originator does not match a scoped reference
     st2 = RF.Store()
     st2.add(p, origin="W1AW")
     assert st2.find(cm.refs[0]) is None
     # a 16-bit hash origin matches the callsign it was made from
-    r = RF.Ref("reply", pm.digest[:4], RF.callsign_hash("k4mbd"))
+    r = RF.Ref("reply", pm.digest[:4], RF.callsign_hash("k4xyz"))
     assert st.find(r) is pm
 
 
@@ -295,17 +295,17 @@ def test_correction_chain_head_conflict_and_stranger():
     c1 = _stream(RF.with_refs(_card("v2"), [RF.make_ref(p, "supersede", 4)]))
     c2 = _stream(RF.with_refs(_card("v3"), [RF.make_ref(c1, "supersede", 4)]))
     st = RF.Store()
-    pm, m1, m2 = st.add(p, origin="K4MBD"), st.add(c1, origin="K4MBD"), st.add(c2, origin="K4MBD")
+    pm, m1, m2 = st.add(p, origin="K4XYZ"), st.add(c1, origin="K4XYZ"), st.add(c2, origin="K4XYZ")
     head, conflict = st.head(pm)
     assert head is m2 and not conflict
     # two corrections of the same parent: a deterministic pick and the conflict is reported
     alt = _stream(RF.with_refs(_card("v2b"), [RF.make_ref(p, "supersede", 4)]))
-    am = st.add(alt, origin="K4MBD")
+    am = st.add(alt, origin="K4XYZ")
     head, conflict = st.head(pm)
     assert conflict and head.digest in (m2.digest, am.digest)
     # a correction from someone else is not honoured
     st2 = RF.Store()
-    pm2 = st2.add(p, origin="K4MBD")
+    pm2 = st2.add(p, origin="K4XYZ")
     st2.add(c1, origin="W9XYZ")
     assert st2.head(pm2)[0] is pm2
 
@@ -338,19 +338,19 @@ def _red(img):
 
 def test_overlay_inherits_the_parent_map_and_marks_it():
     parent = _stream(_map_parent())
-    ann = _stream(RF.with_refs(_map_annotation(), [RF.make_ref(parent, "annotate", 4, origin="K4MBD")]))
+    ann = _stream(RF.with_refs(_map_annotation(), [RF.make_ref(parent, "annotate", 4, origin="K4XYZ")]))
     st = RF.Store()
-    st.add(parent, origin="K4MBD")
+    st.add(parent, origin="K4XYZ")
     am = st.add(ann, origin="KN4ABC")
     v = TV.render_message(st, am)
-    assert v.status == "annotate" and "re: K4MBD #" in v.banner[0] and "annotation by KN4ABC" in v.banner[0]
+    assert v.status == "annotate" and "re: K4XYZ #" in v.banner[0] and "annotation by KN4ABC" in v.banner[0]
     assert _red(v.image) > 150                              # the circle is drawn on the parent's map
     assert not any("MAPVIEW" in n for n in v.notices) and not v.missing
 
 
 def test_orphan_renders_standalone_with_notice_and_lists_the_map_items():
     parent = _stream(_map_parent())
-    ann = _stream(RF.with_refs(_map_annotation(), [RF.make_ref(parent, "annotate", 4, origin="K4MBD")]))
+    ann = _stream(RF.with_refs(_map_annotation(), [RF.make_ref(parent, "annotate", 4, origin="K4XYZ")]))
     st = RF.Store()
     am = st.add(ann, origin="KN4ABC")
     v = TV.render_message(st, am)
@@ -369,18 +369,18 @@ def test_correction_renders_the_patched_result_and_stamps_the_old_one():
     fx = F.Doc(); fx.append(b.fields_chunk(5, ["17"]))
     corr = _stream(RF.with_refs(fx, [RF.make_ref(parent, "supersede", 4, target=RF.sel_fields(1, 1))]))
     st = RF.Store()
-    pm = st.add(parent, origin="K4MBD")
+    pm = st.add(parent, origin="K4XYZ")
     v_old_first = TV.render_message(st, pm, {5: tc})
     assert v_old_first.status == "plain"
-    cm = st.add(corr, origin="K4MBD")
+    cm = st.add(corr, origin="K4XYZ")
     v_new, v_old = TV.render_message(st, cm, {5: tc}), TV.render_message(st, pm, {5: tc})
-    assert v_new.status == "correction" and "CORRECTION of K4MBD" in v_new.banner[0]
+    assert v_new.status == "correction" and "CORRECTION of K4XYZ" in v_new.banner[0]
     assert v_old.status == "superseded" and v_old.banner[0].startswith("SUPERSEDED by")
     doc, status, *_ = TV.effective_doc(st, cm)
     assert status == "correction" and next(c for c in doc if c.type == "F").values == ["Net", "17"]
     # a stranger's "correction" is shown as a reply and changes nothing
     st2 = RF.Store()
-    st2.add(parent, origin="K4MBD")
+    st2.add(parent, origin="K4XYZ")
     sm = st2.add(corr, origin="W9XYZ")
     vs = TV.render_message(st2, sm, {5: tc})
     assert vs.status == "reply" and "not from the original sender" in " ".join(vs.banner)
@@ -393,7 +393,7 @@ def test_ack_card_and_thread_view():
     raw = _stream(ack)
     assert len(raw) == 3 + 9                                  # header + one REF chunk: 12 bytes
     st = RF.Store()
-    pm = st.add(parent, origin="K4MBD")
+    pm = st.add(parent, origin="K4XYZ")
     am = st.add(raw, origin="KN4ABC", arrived=1)
     v = TV.render_message(st, am)
     assert v.status == "ack" and v.image.width > 100
@@ -406,9 +406,9 @@ def test_ack_card_and_thread_view():
 
 # ------------------------------------------------------------------ transport: FETCH, HAVE, RELAY
 def test_fetch_have_relay_wire_roundtrips_and_byte_counts():
-    f = wire.Fetch((b"\xb9\xc2\x9a\x10",), "K4MBD")
+    f = wire.Fetch((b"\xb9\xc2\x9a\x10",), "K4XYZ")
     e = wire.encode_fetch(f)
-    assert e.hex() == "c820054b344d4244b9c29a10"[:-8] + "b9c29a10" and len(e) == 12 and wire.parse(e) == f
+    assert e.hex() == "c820054b3458595ab9c29a10" and len(e) == 12 and wire.parse(e) == f
     assert len(wire.encode_fetch(wire.Fetch((b"\1\2\3\4",)))) == 6                 # no origin, no src byte
     assert len(wire.encode_fetch(wire.Fetch((b"\1\2\3\4",), src=9))) == 7
     h = wire.Have("list", (b"\1\2\3\4", b"\5\6\7\x08"), 4)
@@ -488,7 +488,7 @@ def test_fetch_answer_and_sizes():
     e = SF.Entry(b"\x09" * 8, 80)
     c.offer(e, 0)
     assert SF.answer_fetch(c, wire.Fetch((b"\x09" * 4, b"\1" * 4)), 4) == [e]
-    assert SF.fetch_bytes(1) == 7 and SF.fetch_bytes(2, origin="K4MBD") == 1 + 1 + 1 + 6 + 8
+    assert SF.fetch_bytes(1) == 7 and SF.fetch_bytes(2, origin="K4XYZ") == 1 + 1 + 1 + 6 + 8
     assert SF.have_bytes("bloom", m_bytes=48) == 52 and SF.have_bytes("bloom", m_bytes=48, src=False) == 51
     assert SF.have_bytes("list", 16) == 3 + 64
 
@@ -517,7 +517,7 @@ def test_sample_files_are_consistent():
     ann = (REFS / "sar_markup" / "annotation.sbrd").read_bytes()
     doc = F.decode(ann)
     (r,) = RF.refs_of(doc)
-    assert r.rel_name == "annotate" and r.id == RF.message_id(gal.read_bytes()) and r.origin == "K4MBD"
+    assert r.rel_name == "annotate" and r.id == RF.message_id(gal.read_bytes()) and r.origin == "K4XYZ"
     assert (REFS / "sar_markup" / "parent.sbrd").read_bytes() == gal.read_bytes()
     t = REFS / "thread3"
     m1, m2, m3 = (RF.message_id((t / f"msg{i}.sbrd").read_bytes()) for i in (1, 2, 3))
@@ -553,7 +553,7 @@ def test_cli_id_matches_bytes_json(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["scribe", "id", str(d / "thread3" / "msg2.sbrd")])
     main()
     out = capsys.readouterr().out
-    assert out.startswith("id " + want) and "reply K4MBD #" in out
+    assert out.startswith("id " + want) and "reply K4XYZ #" in out
 
 
 def test_cli_thread_writes_png(monkeypatch, capsys, tmp_path):

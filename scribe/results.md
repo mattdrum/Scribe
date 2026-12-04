@@ -355,38 +355,38 @@ On the QSL, `--robust` is 437 B against 488 B raw (51 B saved) and 198 B for who
 
 New records (WPT, ROUTE, GTRACK, AREA) and 14 drawing ops (waypoint/route/track/area drawing, range rings, great-circle / rhumb lines, bearing rays, lat-lon and Maidenhead grids, scale bar, north arrow, legend, coordinate labels in DD/DDM/DMS/UTM/MGRS/Maidenhead, text, optional label collision avoidance), Web Mercator and azimuthal equidistant projections, a 49-symbol waypoint library (APRS-style codes and GPX names), and GPX/KML import and export. All are length-prefixed, so an older decoder skips them.
 
-Demos (fictional scenario, offline: no basemap tiles for the local map): [`samples/p3/sar.png`](samples/p3/sar.png) (SAR/ARES: 9 waypoints, a 3-leg route with distance/bearing labels, a 90-minute 540-fix track coloured by elevation, a hatched search area with a 3x3 sector grid, range rings from a repeater, MGRS coordinate, scale bar, north arrow, legend) and [`samples/p3/ham.png`](samples/p3/ham.png) (azimuthal equidistant centred on EM86pe, whole globe, Maidenhead field grid, 5000 km rings, great-circle lines with distance and bearing to JN58, PM95, QF56, JF96, GG87, BL11 and RE78, beam heading ray).
+Demos (fictional scenario, offline: no basemap tiles for the local map): [`samples/p3/sar.png`](samples/p3/sar.png) (SAR/ARES: 9 waypoints, a 3-leg route with distance/bearing labels, a 90-minute 540-fix track coloured by elevation, a hatched search area with a 3x3 sector grid, range rings from a repeater, MGRS coordinate, scale bar, north arrow, legend) and [`samples/p3/ham.png`](samples/p3/ham.png) (azimuthal equidistant centred on EM86qe, whole globe, Maidenhead field grid, 5000 km rings, great-circle lines with distance and bearing to JN58, PM95, QF56, JF96, GG87, BL11 and RE78, beam heading ray).
 
 **Bytes** (a `.sbrd` stream including header; *records only* = just the data, no picture; GPX written with 6-decimal coordinates from the unquantised source, minified):
 
 | Item | SCRIBE raw | SCRIBE `--robust` | GPX (min) | GPX gzip | GPX zstd-19 | KML zstd-19 |
 | --- | --- | --- | --- | --- | --- | --- |
-| SAR data only (9 wpt, route, 540-fix track) | 2061 | 1640 | 54345 | 7211 | 4546 | 3161 |
-| same, track simplified to 5 m | 1115 | 995 | - | - | - | - |
-| SAR map as drawn (data + picture) | 2378 | 1957 | - | - | - | - |
+| SAR data only (9 wpt, route, 540-fix track) | 2077 | 1638 | 54345 | 7216 | 4531 | 3179 |
+| same, track simplified to 5 m | 1115 | 998 | - | - | - | - |
+| SAR map as drawn (data + picture) | 2395 | 1956 | - | - | - | - |
 | Ham map (AEQD, land basemap, 7 lines) | 450 | 376 | - | - | - | - |
 
-The SAR data is **26x smaller than minified GPX** (raw SCRIBE), **2.8x smaller than GPX+zstd-19** (`--robust`), and the finished map with its drawing instructions (1957 B) is still smaller than the GPX with zstd (4546 B). The picture itself costs 317 B: labels, leg distances, ring radii, grid and furniture are computed at the receiver.
+The SAR data is **26x smaller than minified GPX** (raw SCRIBE), **2.8x smaller than GPX+zstd-19** (`--robust`), and the finished map with its drawing instructions (1956 B) is still smaller than the GPX with zstd (4531 B). The picture itself costs 318 B: labels, leg distances, ring radii, grid and furniture are computed at the receiver.
 
 **Recorded track, 540 fixes at 10 s** (synthetic walk with 2 m GPS noise; SCRIBE quantises to 1e-5 deg = 1.1 m and 0.1 m elevation; the GPX baseline keeps the unquantised 6-decimal coordinates; for simplified tracks the GPX holds the same retained fixes):
 
 | Track | fixes | max error | SCRIBE raw | SCRIBE robust | GPX min | GPX gzip | GPX zstd-19 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| full (1e-5 deg, 0.1 m ele) | 540 | - | 1644 | 1203 | 52544 | 6674 | 3995 |
-| ele 1 m | 540 | - | 1644 | 1036 | 52544 | 6674 | 3995 |
-| DP 2 m | 303 | 1.99 m | 1287 | 855 | 29555 | 3999 | 2524 |
-| DP 5 m | 151 | 4.94 m | 698 | 602 | 14811 | 2199 | 1509 |
-| DP 10 m | 46 | 9.93 m | 315 | 315 | 4626 | 895 | 720 |
-| DP 25 m | 11 | 21.87 m | 117 | 117 | 1231 | 395 | 371 |
+| full (1e-5 deg, 0.1 m ele) | 540 | - | 1660 | 1192 | 52544 | 6680 | 3996 |
+| ele 1 m | 540 | - | 1660 | 1030 | 52544 | 6680 | 3996 |
+| DP 2 m | 303 | 1.99 m | 1287 | 855 | 29555 | 4026 | 2537 |
+| DP 5 m | 151 | 4.94 m | 698 | 602 | 14811 | 2215 | 1507 |
+| DP 10 m | 46 | 9.93 m | 315 | 315 | 4626 | 902 | 721 |
+| DP 25 m | 11 | 21.87 m | 117 | 117 | 1231 | 397 | 369 |
 
 **Seconds to send** (typical / optimistic throughput from section 5), payload only:
 
-| Link | SCRIBE SAR map (full, robust) (1,957 B) | SCRIBE SAR records only (1,640 B) | GPX+zstd (SAR data) (4,546 B) | GPX (min) (54,345 B) | SCRIBE ham map (full, robust) (376 B) |
+| Link | SCRIBE SAR map (full, robust) (1,956 B) | SCRIBE SAR records only (1,638 B) | GPX+zstd (SAR data) (4,531 B) | GPX (min) (54,345 B) | SCRIBE ham map (full, robust) (376 B) |
 | --- | --- | --- | --- | --- | --- |
-| JS8Call Normal (text, base64 payload) | 40.8m / 29.7m | 34.2m / 24.8m | 94.7m / 68.9m | 18.9h / 13.7h | 7.8m / 5.7m |
-| FSQ 3 / 6 baud (base64 payload) | 14.5m / 7.2m | 12.1m / 6.1m | 33.7m / 16.8m | 6.7h / 3.4h | 2.8m / 84s |
-| AX.25 1200 AFSK (connected) | 34s / 24s | 29s / 20s | 80s / 55s | 15.9m / 10.9m | 7s / 5s |
-| KG-STV MSK 1200 (FEC / no FEC) | 26s / 13s | 22s / 11s | 61s / 30s | 12.1m / 6.0m | 5s / 3s |
+| JS8Call Normal (text, base64 payload) | 40.8m / 29.6m | 34.1m / 24.8m | 94.4m / 68.7m | 18.9h / 13.7h | 7.8m / 5.7m |
+| FSQ 3 / 6 baud (base64 payload) | 14.5m / 7.2m | 12.1m / 6.1m | 33.6m / 16.8m | 6.7h / 3.4h | 2.8m / 84s |
+| AX.25 1200 AFSK (connected) | 34s / 24s | 29s / 20s | 79s / 55s | 15.9m / 10.9m | 7s / 5s |
+| KG-STV MSK 1200 (FEC / no FEC) | 26s / 13s | 22s / 11s | 60s / 30s | 12.1m / 6.0m | 5s / 3s |
 | VARA HF 500 | 18s / 11s | 15s / 10s | 42s / 26s | 8.4m / 5.3m | 3s / 2s |
 | AX.25 9600 G3RUH | 16s / 2s | 13s / 2s | 36s / 4s | 7.2m / 54s | 3s / 0.4s |
 | VARA HF 2300 | 10s / 3s | 8s / 2s | 23s / 7s | 4.5m / 80s | 2s / 0.6s |
@@ -408,11 +408,11 @@ Caveats:
 
 | Level | coordinate unit | elevation | time | track only (raw / robust) | track B per fix | vs standard | all SAR records (raw / robust) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| standard | 1.1132 m | 0.1 m | 1 s | 1,660 / 1,194 | 2.21 | +0% | 2,038 / 1,600 |
-| fine | 0.1113 m | 0.01 m | 0.1 s | 2,465 / 2,094 | 3.88 | +48% | 2,876 / 2,483 |
-| survey | 0.0111 m | 0.001 m | 0.001 s | 3,240 / 2,925 | 5.42 | +95% | 3,684 / 3,338 |
+| standard | 1.1132 m | 0.1 m | 1 s | 1,660 / 1,194 | 2.21 | +0% | 2,038 / 1,601 |
+| fine | 0.1113 m | 0.01 m | 0.1 s | 2,464 / 2,094 | 3.88 | +48% | 2,875 / 2,483 |
+| survey | 0.0111 m | 0.001 m | 0.001 s | 3,241 / 2,927 | 5.42 | +95% | 3,685 / 3,337 |
 
-One resolution at a time (track raw bytes, the other two at the default): coordinates 1e-05 deg (1.11 m): 1,660, 1e-06 deg (0.111 m): 2,187, 1e-07 deg (0.0111 m): 2,725, 1e-08 deg (0.00111 m): 3,071; elevation 0.1 m: 1,660, 0.01 m: 1,938, 1 m: 1,392, 0.001 m: 2,173; time 1 s: 1,660, 0.1 s: 1,662, 0.01 s: 1,663, 0.001 s: 1,664. Each extra coordinate digit costs about 1 B per fix when the noise is larger than the step; time is almost free because a regular interval is sent once.
+One resolution at a time (track raw bytes, the other two at the default): coordinates 1e-05 deg (1.11 m): 1,660, 1e-06 deg (0.111 m): 2,186, 1e-07 deg (0.0111 m): 2,726, 1e-08 deg (0.00111 m): 3,071; elevation 0.1 m: 1,660, 0.01 m: 1,938, 1 m: 1,392, 0.001 m: 2,173; time 1 s: 1,660, 0.1 s: 1,662, 0.01 s: 1,663, 0.001 s: 1,664. Each extra coordinate digit costs about 1 B per fix when the noise is larger than the step; time is almost free because a regular interval is sent once.
 
 **Declination.** The sender sets a flag (label bearings magnetic) or adds the diagram op (4-5 B); the receiver evaluates WMM2025 for the map centre and date (`samples/p3/sar.png`, top right). All 100 rows of NOAA's official WMM2025 test file match to 0.01 degree. **Layers.** `MLAYER` names a receiver-side layer (contours 20 m here) in about 5 B and sends no geometry; the contours in `samples/p3/sar.png` come from a 0.3 MB SRTM crop installed at the receiver. A receiver without the layer draws a grid and a notice.
 
@@ -422,14 +422,14 @@ A QR code holds the **file form** (magic included) in byte mode; the encoder pic
 
 | Sample | file form | ECC L | ECC M | ECC Q | ECC H | scan round trip |
 | --- | --- | --- | --- | --- | --- | --- |
-| QSL template | 461 B | v15 | v17 | v20 | v23 | all OK |
-| QSL card (full) | 496 B | v15 | v17 | v21 | v24 | all OK |
+| QSL template | 460 B | v15 | v17 | v20 | v23 | all OK |
+| QSL card (full) | 495 B | v15 | v17 | v21 | v24 | all OK |
 | QRP TX schematic (netlist) | 313 B | v11 | v13 | v16 | v19 | all OK |
 | QRP TX schematic (with wires) | 343 B | v12 | v14 | v17 | v20 | all OK |
-| Ham map (AEQD, EM86pe) | 458 B | v14 | v17 | v20 | v23 | all OK |
+| Ham map (AEQD, EM86qe) | 458 B | v14 | v17 | v20 | v23 | all OK |
 | 3D tree animation | 772 B | v19 | v22 | v27 | v31 | all OK |
 | Tree + Jingle Bells (picture, animation, audio) | 1462 B | v27 | v32 | v38 | 2 codes (v29, v34) | all OK |
-| SAR map with 540-fix track | 2386 B | v36 | 2 codes (v15, v38) | does not fit (one record is bigger than a code) | does not fit (one record is bigger than a code) | all OK |
+| SAR map with 540-fix track | 2403 B | v36 | 2 codes (v15, v38) | does not fit (one record is bigger than a code) | does not fit (one record is bigger than a code) | all OK |
 
 v13 = 69x69 modules, v20 = 97x97, v40 = 177x177. The 8-byte file magic raises the needed version in about 1 of 5 cases. A phone's built-in scanner shows the bytes as garbage; use `scribe qr-decode` or a SCRIBE reader (the magic identifies the data).
 

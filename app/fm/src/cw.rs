@@ -151,8 +151,8 @@ mod tests {
 
     #[test]
     fn slash_and_suffix_are_keyed() {
-        let plain = mcw("K4MBD", 20.0, 8000);
-        let full = mcw("K4MBD/P", 20.0, 8000);
+        let plain = mcw("K4XYZ", 20.0, 8000);
+        let full = mcw("K4XYZ/P", 20.0, 8000);
         assert!(full.len() > plain.len());
     }
 }

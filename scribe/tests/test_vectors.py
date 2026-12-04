@@ -28,7 +28,7 @@ def test_vector(case):
 
 def test_signed_vector_verifies():
     case = next(c for c in VECTORS if c["name"] == "signed")
-    assert RC.verify_stream(bytes.fromhex(case["hex"]), {}) == [("K4MBD", True)]
+    assert RC.verify_stream(bytes.fromhex(case["hex"]), {}) == [("K4XYZ", True)]
 
 
 def test_grid_vector_is_em86():

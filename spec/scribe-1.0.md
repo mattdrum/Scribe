@@ -1421,7 +1421,7 @@ The reference code is `scribe/refs.py` (IDs, REF codec, store, patching), `scrib
 |---|---:|
 | REF chunk, one reply, 4-byte parent ID, no origin (`70 05` + 5 + CRC) | **9** |
 | the same with a 16-bit origin hash | 12 |
-| the same with a callsign origin (`K4MBD`) | 15 |
+| the same with a callsign origin (`K4XYZ`) | 15 |
 | 6-byte instead of 4-byte ID | +2 |
 | a selector (field range 3, 1) | +4 |
 | an acknowledgement and nothing else (3-byte header + REF chunk) | **12** |
@@ -1840,7 +1840,7 @@ not compute. `lexicon.holiday_date(name, year)` returns the date or `None`.
 Greetings are terms: *Merry Christmas, Happy New Year, Happy holidays, Happy birthday, Congratulations, Get well soon,
 Condolences, Best wishes, Season's greetings* and others, in Title and upper case, plus ham variants such as `73 and
 Merry Christmas`, `73 ES HNY` and `Happy New Year de`. A greeting with a **slot** (`call`, `name`, `year`) is followed by
-ordinary text, so `Happy New Year 2027 de K4MBD` is one token and a literal, losslessly.
+ordinary text, so `Happy New Year 2027 de K4XYZ` is one token and a literal, losslessly.
 
 ### 30.6 Smallest on air (encoder rule)
 
@@ -1853,11 +1853,11 @@ lossless the choice never changes what is shown. Measured (`spec/lexicon/SAVINGS
 | text | plain | chosen |
 |---|---:|---:|
 | `John Smith` | 25 | 20 (lexicon) |
-| `Matthew Drummond` | 30 | 23 (lexicon) |
-| CW exchange (85 characters) | 80 | 74 (lexicon) |
-| net check-in (67 characters) | 60 | 46 (lexicon) |
-| `73 and Merry Christmas de K4MBD` | 40 | 30 (lexicon) |
-| FT8 QSO log (6 lines) | 116 | 84 (lexicon + robust) |
+| `Alex Rivera` | 26 | 22 (lexicon) |
+| CW exchange (82 characters) | 71 | 68 (lexicon) |
+| net check-in (66 characters) | 55 | 47 (lexicon) |
+| `73 and Merry Christmas de K4XYZ` | 37 | 29 (lexicon) |
+| FT8 QSO log (6 lines) | 100 | 85 (lexicon) |
 | `TEST` × 60 | 160 | 41 (lexicon + robust) |
 
 ### 30.7 Optional receiver-side lookups (not bundled)

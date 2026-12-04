@@ -1,4 +1,4 @@
-; SCRIBE assembly (813 bytes)
+; SCRIBE assembly (810 bytes)
 .scribe {'version': 1, 'caps': 17, 'libset': 1, 'form': 'file'}  ; caps: text 3d
 .chunk H {'w': 760, 'h': 640, 'bg': 17}
 COLOR 16, 251, 251, 247  ; #fbfbf7
@@ -53,7 +53,7 @@ TSIZE 9
 TEXT (474, 589), 'ROHN 25G TOWER, 40 ft'
 TSIZE 7
 TEXT (474, 609), 'front elevation + plan detail, ft and in'
-TEXT (474, 620), 'K4MBD  dimensions from the ROHN 25G data sheet'
+TEXT (474, 620), 'K4XYZ  dimensions from the ROHN 25G data sheet'
 TSIZE 6
 TALIGN 2
 TCOLOR 19

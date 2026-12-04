@@ -269,7 +269,8 @@ def _decl_doc(declination, magnetic=False):
     b = Builder(420, 300, bg="white")
     m = MapBuilder(b)
     m.waypoint(*HOME, "H", time=1788256800)
-    m.view(10, 10, 400, 280, bounds=(36.25, -82.76, 36.13, -82.64), proj="mercator")
+    lat, lon = HOME
+    m.view(10, 10, 400, 280, bounds=(lat + 0.06, lon - 0.06, lat - 0.06, lon + 0.06), proj="mercator")
     m.opt(coord="MGRS", date="2026-09-01")
     m.ray(*HOME, 0, 5, "km", label="N", brg=True, arrow=True, magnetic=magnetic)
     if declination:
@@ -297,7 +298,8 @@ def test_magnetic_ray_is_rotated_by_the_declination():
     # both rays start at the waypoint; the true-north ray is vertical, the magnetic-north one leans west by |D|
     def lean(img):
         pts = red(img)
-        pts = pts[(pts[:, 0] < 150)]
+        # Exclude the map frame when measuring the top of the ray.
+        pts = pts[(pts[:, 0] > 10) & (pts[:, 0] < 150) & (pts[:, 1] > 10) & (pts[:, 1] < 409)]
         top = pts[pts[:, 0] < pts[:, 0].min() + 6]
         return top[:, 1].mean()
     d = abs(MAG.declination(*HOME, datetime.date(2026, 9, 1)))

@@ -1,4 +1,4 @@
-; SCRIBE assembly (283 bytes)
+; SCRIBE assembly (280 bytes)
 .scribe {'version': 1, 'caps': 4097, 'libset': 1, 'form': 'file'}  ; caps: text schematic
 .chunk H {'w': 640, 'h': 280, 'bg': 17}
 COLOR 16, 255, 253, 248  ; #fffdf8
@@ -29,4 +29,4 @@ SCHEM hex'1060068633190955902814848180010200085452494707150100064449530006544852
 TSIZE 8
 TALIGN 2
 TCOLOR 21
-TEXT (632, 272), 'K4MBD  Chuckey TN  EM86'
+TEXT (632, 272), 'K4XYZ  Riverbend TN  EM86'

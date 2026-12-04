@@ -1,4 +1,4 @@
-; SCRIBE assembly (350 bytes)
+; SCRIBE assembly (351 bytes)
 .scribe {'version': 1, 'caps': 97, 'libset': 1, 'form': 'file'}  ; caps: text records geo
 .chunk H {'w': 640, 'h': 420, 'bg': 17}
 COLOR 16, 255, 253, 248  ; #fffdf8
@@ -46,4 +46,4 @@ TEXT (470, 112), 'marker are authored'
 TEXT (470, 128), 'points, not a model.'
 .chunk r {}
 WPT 1, 3619000, -8270000, None, None, 31, 'EM86', ''
-APRS 3619170, -8270000, 47, 95, [('TEMP', 46), ('WIND_DIR', 310), ('WIND', 12), ('GUST', 20), ('BARO', 10092), ('HUM', 78), ('COMMENT', 'Chuckey'), ('SRC', 'K4MBD')]
+APRS 3619000, -8265000, 47, 95, [('TEMP', 46), ('WIND_DIR', 310), ('WIND', 12), ('GUST', 20), ('BARO', 10092), ('HUM', 78), ('COMMENT', 'Riverbend'), ('SRC', 'K4XYZ')]

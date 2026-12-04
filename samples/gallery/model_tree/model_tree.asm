@@ -1,4 +1,4 @@
-; SCRIBE assembly (271 bytes)
+; SCRIBE assembly (268 bytes)
 .scribe {'version': 1, 'caps': 21, 'libset': 1, 'form': 'file'}  ; caps: text anim 3d
 .chunk H {'w': 320, 'h': 280, 'bg': 0}
 COLOR 16, 5, 10, 48  ; #050a30
@@ -35,7 +35,7 @@ WIDTH 4
 TSIZE 12
 TALIGN 1
 TCOLOR 25
-TEXT (160, 24), 'K4MBD  tree'
+TEXT (160, 24), 'K4XYZ  tree'
 .chunk A {}
 TRACK 1, 7, 128, [(0, 0), (300, 1024)]
 TIMELINE 300, 8, 1

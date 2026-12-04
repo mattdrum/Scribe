@@ -1,4 +1,4 @@
-; SCRIBE assembly (271 bytes)
+; SCRIBE assembly (270 bytes)
 .scribe {'version': 1, 'caps': 1, 'libset': 1, 'form': 'file'}  ; caps: text
 .chunk H {'w': 640, 'h': 360, 'bg': 2}
 COLOR 16, 29, 53, 87  ; #1d3557
@@ -18,11 +18,11 @@ FONT 1
 TSIZE 40
 TALIGN 1
 TCOLOR 2
-TEXT (320, 50), 'K4MBD'
+TEXT (320, 50), 'K4XYZ'
 WIDTH 4
 TSIZE 16
 TCOLOR 17
-TEXT (320, 110), 'Matthew   Chuckey, Tennessee   EM86pe'
+TEXT (320, 110), 'Alex   Riverbend, Tennessee   EM86qe'
 FILL 18
 STROKE 17
 TSIZE 12

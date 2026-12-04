@@ -35,4 +35,4 @@ and hold on the last frame.
 |  |  |
 |---|---|
 | ![anim_radar](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/anim_radar/anim_radar.gif)<br>**anim_radar**: PPI sweep (163 B) | ![anim_progress](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/anim_progress/anim_progress.gif)<br>**anim_progress**: Staged progress marks (249 B) |
-| ![song_sync](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/song_sync/song_sync.gif)<br>**song_sync**: Original phrase, picture synced to the first note (196 B) | ![model_tree](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tree/model_tree.gif)<br>**model_tree**: Rotating lathed tree (271 B) |
+| ![song_sync](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/song_sync/song_sync.gif)<br>**song_sync**: Original phrase, picture synced to the first note (196 B) | ![model_tree](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tree/model_tree.gif)<br>**model_tree**: Rotating lathed tree (268 B) |

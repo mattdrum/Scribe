@@ -115,7 +115,7 @@ test("chart", async ({ page }) => {
 test("qr", async ({ page }) => {
   await blank(page);
   await page.locator("#tools button", { hasText: "QR" }).click();
-  await page.locator("#label").fill("K4MBD");
+  await page.locator("#label").fill("K4XYZ");
   await page.locator("#view").click({ position: { x: 120, y: 90 } });
   await placed(page, "QR");
 });

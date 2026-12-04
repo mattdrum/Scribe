@@ -1,4 +1,4 @@
-; SCRIBE assembly (709 bytes)
+; SCRIBE assembly (698 bytes)
 .scribe {'version': 1, 'caps': 33, 'libset': 1, 'form': 'file'}  ; caps: text records
 .chunk H {'w': 640, 'h': 520, 'bg': 17}
 COLOR 16, 255, 253, 248  ; #fffdf8
@@ -24,7 +24,7 @@ WIDTH 2
 TSIZE 9
 TALIGN 2
 TCOLOR 19
-TEXT (632, 20), 'K4MBD'
+TEXT (632, 20), 'K4XYZ'
 TALIGN 0
 TCOLOR 20
 FILL 21
@@ -51,7 +51,7 @@ TCOLOR 22
 TEXT (24, 130), '3. From'
 TSIZE 12
 TCOLOR 20
-TEXT (200, 130), 'Shelter 3 / Matthew'
+TEXT (200, 130), 'Shelter 3 / Alex'
 FILL 2
 RECT (16, 142), 608, 32
 TSIZE 10
@@ -83,8 +83,8 @@ TCOLOR 22
 TEXT (24, 258), '7. Message'
 TSIZE 11
 TCOLOR 20
-TEXT (24, 274), 'Shelter 3 at the Chuckey site is on generator. Fuel remaining about 6 hours. R'
-TEXT (24, 288), 'equest 50 gal diesel before 2100. Census 40.'
+TEXT (24, 274), 'Shelter 3 at the Riverbend site is on generator. Fuel remaining about 6 hours.'
+TEXT (24, 288), ' Request 50 gal diesel before 2100. Census 40.'
 FILL 2
 RECT (16, 294), 608, 32
 TSIZE 10
@@ -92,7 +92,7 @@ TCOLOR 22
 TEXT (24, 314), '8. Approved by'
 TSIZE 12
 TCOLOR 20
-TEXT (200, 314), 'Matthew, K4MBD, EM86'
+TEXT (200, 314), 'Alex, K4XYZ, EM86'
 FILL 21
 RECT (16, 326), 608, 32
 TSIZE 10
@@ -112,6 +112,6 @@ TEXT (200, 378), 'Net Control'
 TSIZE 8
 TALIGN 2
 TCOLOR 23
-TEXT (632, 512), 'K4MBD  Chuckey TN  EM86'
+TEXT (632, 512), 'K4XYZ  Riverbend TN  EM86'
 .chunk r {}
-META [('TITLE', 'ICS-213'), ('AUTHOR', 'K4MBD'), ('CREATED', 29409120), ('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'General message, Greene County exercise.')]
+META [('TITLE', 'ICS-213'), ('AUTHOR', 'K4XYZ'), ('CREATED', 29409120), ('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'General message, Greene County exercise.')]

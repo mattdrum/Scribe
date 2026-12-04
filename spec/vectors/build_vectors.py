@@ -46,13 +46,13 @@ def _nibble():
 
 def _text():
     b = Builder(80, 40, bg="white")
-    b.text(4, 20, "CQ CQ DE K4MBD", size=10, tcolor="black", width=1)
+    b.text(4, 20, "CQ CQ DE K4XYZ", size=10, tcolor="black", width=1)
     return b.build()
 
 
 def _table():
     b = Builder(120, 60, bg="white")
-    b.table(2, 2, [40, 40], 16, [["A", "B"], ["K4MBD", "EM86"]], header=True,
+    b.table(2, 2, [40, 40], 16, [["A", "B"], ["K4XYZ", "EM86"]], header=True,
             fill="white", stroke="black", tcolor="black", size=8)
     return b.build()
 
@@ -87,7 +87,7 @@ def _schem():
 def _wpt():
     b = Builder(80, 60, bg="white")
     m = MapBuilder(b)
-    m.waypoint(36.1917, -82.7000, "Chuckey", sym="pin")
+    m.waypoint(36.19, -82.65, "Riverbend", sym="pin")
     return b.build()
 
 
@@ -116,7 +116,7 @@ def _signed():
     doc = _rect()
     blob = encode(doc, file=False)
     priv = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))
-    signed = blob + frame_chunk(Chunk("r", ops=[RC.sign_stream(blob, priv, "K4MBD", full_key=True)]))
+    signed = blob + frame_chunk(Chunk("r", ops=[RC.sign_stream(blob, priv, "K4XYZ", full_key=True)]))
     return b"\x89SCRB\r\n\x1a" + signed
 
 
@@ -164,7 +164,7 @@ def _ref_annotate():
     sel = RF.sel_bbox(36.19, -82.71, 36.2, -82.69)
     b = Builder(32, 24)
     b.circle(12, 10, 6, stroke="red", fill=None, width=2)
-    return _file(RF.with_refs(b.build(), [RF.make_ref(_ref_parent(), "annotate", 6, origin="K4MBD", target=sel)]))
+    return _file(RF.with_refs(b.build(), [RF.make_ref(_ref_parent(), "annotate", 6, origin="K4XYZ", target=sel)]))
 
 
 def _ref_supersede():
@@ -181,7 +181,7 @@ def _ref_multi():
     from scribe import refs as RF
     p = _ref_parent()
     return _file(RF.with_refs(_text(), [
-        RF.Ref("reply", RF.message_id(p, 4), origin=RF.callsign_hash("K4MBD")),
+        RF.Ref("reply", RF.message_id(p, 4), origin=RF.callsign_hash("K4XYZ")),
         RF.Ref("root", RF.message_id(p, 8), same_origin=True),
         RF.Ref(9, bytes(range(5)), target=RF.sel_ops(2, 3))]))
 
@@ -229,7 +229,7 @@ def _equip():
     from scribe import equip as E
     d = E.load()
     b = Builder(120, 48, bg="white")
-    b.text(4, 12, "K4MBD", size=10, tcolor="black", width=1)
+    b.text(4, 12, "K4XYZ", size=10, tcolor="black", width=1)
     doc = b.build()
     eq = E.Equip([E.ref("rig", d.find("rig", "Icom IC-7300"), {"power_w": 100, "role": 0}),
                   E.ref("antenna", d.find("antenna", "Yagi-Uda"), {"elements": 3, "height_dm": 120}),
@@ -242,7 +242,7 @@ def _equip():
 def _lexicon():
     from scribe import lexicon as LX
     doc = Builder(160, 40, bg="white").build()
-    doc.append(LX.chunk(LX.code_text("CQ POTA DE K4MBD US-2942 73 John Smith", box=(4, 4, 152, 32))))
+    doc.append(LX.chunk(LX.code_text("CQ POTA DE K4XYZ US-2942 73 John Smith", box=(4, 4, 152, 32))))
     return doc
 
 
@@ -288,10 +288,10 @@ def build():
         "The same ID results from the file form, from a stream with another `caps` value, and from a stream without CRCs.")
     add("ref_reply", _ref_reply(), "REF chunk `p`, relation reply, 4-byte parent id `" + pid[:8] + "`, no origin. The chunk is 9 bytes with its frame: "
         "`70 05 00 <id4> <crc16>`. Decoders that do not know `p` skip it (it is lower case).")
-    add("ref_annotate", _ref_annotate(), "Annotation: relation 2, 6-byte id `" + pid[:12] + "`, origin `K4MBD`, and a geo bbox selector (kind 2, unit 1e-4 deg). "
+    add("ref_annotate", _ref_annotate(), "Annotation: relation 2, 6-byte id `" + pid[:12] + "`, origin `K4XYZ`, and a geo bbox selector (kind 2, unit 1e-4 deg). "
         "The overlay inherits the parent's MAPVIEW; it is drawn here without one, so a receiver that holds the parent is needed to place it.")
     add("ref_supersede_fields", _ref_supersede(), "Correction of one template field: relation 3, selector `fields[3:4]`. The F chunk carries only the replacement value `17`.")
-    add("ref_multi", _ref_multi(), "Three entries: a reply with a 16-bit origin hash (`K4MBD` = 0x" + format(RF.callsign_hash("K4MBD"), "04x")
+    add("ref_multi", _ref_multi(), "Three entries: a reply with a 16-bit origin hash (`K4XYZ` = 0x" + format(RF.callsign_hash("K4XYZ"), "04x")
         + "), a thread root with an 8-byte id that inherits the origin, and an unknown relation 9 with an ops selector that a receiver shows as `rel9`.")
     add("ref_ack", _ref_ack(), "An acknowledgement and nothing else: header (3 bytes) plus one 9-byte REF chunk = 12 bytes on air. Stream form, no file magic.", roundtrip=True)
     add("caps_advisory", _caps_advisory(), "Capability bits 8192 (dimensions) and 16384 (refs) set on purpose (`advisory_caps`). A receiver that follows SPEC 3.1.1 accepts it; "
@@ -303,7 +303,7 @@ def build():
         "`Yagi-Uda, 3-el, 12 m high`, `LMR-400, 30 m`. A receiver without the extension skips the chunk and draws the picture.")
     add("lexicon_text", _file(_lexicon()),
         "Lexicon-coded text (SPEC section 30): an ignorable x chunk with ext id 66 holding term, name and park-reference "
-        "segments in a box. Expected text: `CQ POTA DE K4MBD US-2942 73 John Smith`. Lexicon v1 indexes are wire codes.")
+        "segments in a box. Expected text: `CQ POTA DE K4XYZ US-2942 73 John Smith`. Lexicon v1 indexes are wire codes.")
     add("form_ics213", _file(_form()),
         "Form record (SPEC section 32.6): an ignorable x chunk with ext id 68, form 1 (ICS 213), six fields in a box. "
         "Date and time are typed (`2026-12-02`, `1515L`); the message is two phrase-book entries (ARL ONE and "

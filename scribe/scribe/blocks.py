@@ -852,7 +852,7 @@ def place(b: Builder, block: str, x, y, w, h, /, theme=None, overrides=None, **p
 def suggest_greeting(date, name=None, call=None, window=3, lx=None):
     """A seasonal greeting for a QSO date from the lexicon's holiday table (SPEC 30.5), or None. Fixed-date, nth-weekday
     and Easter-based holidays count when the date is within ``window`` days; lunar ones are skipped. The text is ordinary
-    text, so it can go in the ``greeting`` slot of any template ("Merry Christmas de K4MBD") and still be lexicon-coded
+    text, so it can go in the ``greeting`` slot of any template ("Merry Christmas de K4XYZ") and still be lexicon-coded
     if sent as free text."""
     import datetime as dt
     from . import lexicon as LX

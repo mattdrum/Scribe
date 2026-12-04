@@ -15,8 +15,8 @@ from scribe import lexicon as L  # noqa: E402
 from scribe.builder import Builder  # noqa: E402
 
 PARK = ("US-2942", "Davy Crockett Birthplace State Park", "US-TN", 36.2069, -82.6564, "EM86qe")
-SPOT = "K4MBD 14.074 FT8 US-2942 Davy Crockett Birthplace State Park TN EM86qe -10 dB TNX ES 73"
-GREETING = "W1AW DE K4MBD TNX FER QSO\n73 and Merry Christmas\nHappy New Year 2027 de K4MBD"
+SPOT = "K4XYZ 14.074 FT8 US-2942 Davy Crockett Birthplace State Park TN EM86qe -10 dB TNX ES 73"
+GREETING = "W1AW DE K4XYZ TNX FER QSO\n73 and Merry Christmas\nHappy New Year 2027 de K4XYZ"
 
 
 def _text(doc, s, box):

@@ -997,10 +997,10 @@ impl Interp {
                     let tmpl=nu(&a[1]);
                     let default=match tmpl { 2|3|26|32|34|39=>1, 5=>3, _=>0 };
                     let kind=opts["kind"].get(0).and_then(Value::as_u64).unwrap_or(default);
-                    self.chart(pos,w,h,opts["data"].as_u64().unwrap_or(1),match kind {1=>1,3=>2,_=>0});
+                    self.chart(pos,w,h,opts["data"].as_u64().unwrap_or(1),match kind {1=>1,3=>2,_=>0},opts["yaxis"]["unit"].as_u64().unwrap_or(0));
                 }
                 "CHART" => {
-                    self.chart(npt(&a[1]), nf(&a[2]), nf(&a[3]), nu(&a[4]), nu(&a[5]) as u8);
+                    self.chart(npt(&a[1]), nf(&a[2]), nf(&a[3]), nu(&a[4]), nu(&a[5]) as u8,0);
                     cp = npt(&a[1]);
                 }
                 "MAPVIEW" => self.mapview(a),
@@ -1467,7 +1467,7 @@ impl Interp {
         self.st=saved;
     }
 
-    fn chart(&mut self, pos: Pt, w: f64, h: f64, did: u64, style: u8) {
+    fn chart(&mut self, pos: Pt, w: f64, h: f64, did: u64, style: u8, unit:u64) {
         let Some(ds) = self.datasets.get(&did).cloned() else { return };
         let attrs = ds.get(2).and_then(|v| v.as_array()).cloned().unwrap_or_default();
         let series = ds.get(3).and_then(|v| v.as_array()).cloned().unwrap_or_default();
@@ -1514,8 +1514,9 @@ impl Interp {
             }
             self.st.stroke = 1;
         }
-        self.text_at(x - 2.0, y + tsize, &format_g(hi), Some(2), 1.0);
-        self.text_at(x - 2.0, y + h, &format_g(lo), Some(2), 1.0);
+        let label=|v| match crate::units::symbol(unit) {Some(s)=>format!("{} {s}",format_g(v)),None=>format_g(v)};
+        self.text_at(x - 2.0, y + tsize, &label(hi), Some(2), 1.0);
+        self.text_at(x - 2.0, y + h, &label(lo), Some(2), 1.0);
         if let Some(title) = attr(1).and_then(|p| p[1].as_str()) {
             if !title.is_empty() {
                 self.st.tsize = tsize + 2.0;

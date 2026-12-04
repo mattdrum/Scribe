@@ -166,7 +166,9 @@ class Budget:
 
 
 class Interpreter:
-    def __init__(self, backend, templates=None, stdlib=True, t=0.0, page=0, show_hidden=False, budget=None):
+    def __init__(self, backend, templates=None, stdlib=True, t=0.0, page=0, show_hidden=False, budget=None, viewer=None):
+        self.viewer = viewer or {}
+        self.conversions = []
         self.budget = budget if budget is not None else Budget()
         self.be = backend
         self.page = page
@@ -1003,7 +1005,7 @@ class Interpreter:
         self.shape(qs, segs, stroke=False)
 
     # ------------------------------------------------------------ chart
-    def chart(self, st, pos, w, h, did, style):
+    def chart(self, st, pos, w, h, did, style, axis=None):
         ds = self.datasets.get(did)
         if not ds:
             return
@@ -1028,8 +1030,13 @@ class Interpreter:
             for i in range(1, 4):
                 gy = y + h * i / 4
                 self.shape(g, [("M", (x, gy)), ("L", (x + w, gy))], fill=False)
-        self.text(ts, x - 2, y + ts["tsize"], f"{hi:g}", talign=2)
-        self.text(ts, x - 2, y + h, f"{lo:g}", talign=2)
+        def axis_text(value):
+            if axis and axis.get("unit"):
+                from .parametric.units import axis_label
+                return axis_label(value, axis, self.viewer, self.conversions)
+            return f"{value:g}"
+        self.text(ts, x - 2, y + ts["tsize"], axis_text(hi), talign=2)
+        self.text(ts, x - 2, y + h, axis_text(lo), talign=2)
         if "TITLE" in A:
             tt = dict(ts); tt["tsize"] = ts["tsize"] + 2
             self.text(tt, x + w / 2, y - 4, A["TITLE"], talign=1)
@@ -1504,9 +1511,9 @@ class CairoBackend:
         self.surface.write_to_png(path)
 
 
-def render_png(doc, path=None, scale=1.0, size=None, templates=None, t=0.0, page=0, info=None):
+def render_png(doc, path=None, scale=1.0, size=None, templates=None, t=0.0, page=0, info=None, viewer=None):
     be = CairoBackend(scale, size)
-    it = Interpreter(be, templates, t=t, page=page)
+    it = Interpreter(be, templates, t=t, page=page, viewer=viewer)
     try:
         it.run(doc)
     except AttributeError:
@@ -1514,7 +1521,7 @@ def render_png(doc, path=None, scale=1.0, size=None, templates=None, t=0.0, page
             raise ValueError("the document draws before it declares a canvas (no H chunk): nothing to render") from None
         raise
     if info is not None:
-        info.update(links=it.links, pages=it.pages, incomplete=it.incomplete,
+        info.update(conversions=it.conversions, links=it.links, pages=it.pages, incomplete=it.incomplete,
                     warnings=it.warnings, notices=getattr(it, "notices", []))
     if path:
         if be.surface is None:

@@ -108,3 +108,10 @@ def test_quill_vectors(case):
     assert slots.flat(ref.slots)["utc_s"] == "14:32:15"
     with pytest.raises(ValueError):
         tplref.encode_new(tplref.TplRef(29, style=ref.style, slots={"quill_lane": 9}))
+
+
+def test_quill_previews_and_alpha_mode_comparator():
+    subprocess.run([sys.executable, str(ROOT / "tools/build_quill_cards.py"), "--check"], check=True)
+    sys.path.insert(0, str(ROOT / "tools"))
+    from alpha_slot_budget import alpha_text, value_size
+    assert value_size("mode", "QUILL") == 1 + sum(alpha_text("QUILL"))

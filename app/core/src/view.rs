@@ -80,6 +80,7 @@ pub(crate) struct St {
     pub tsize: f64,
     pub talign: u8,
     pub tcolor: u64,
+    pub effects: Value,
     pub capjoin: u8,
     pub dash: Vec<f64>,
     pub alpha: f64,
@@ -98,7 +99,7 @@ impl St {
     fn fresh() -> Self {
         Self {
             fill: 0, stroke: 1, width: 2.0, font: 0, tsize: 20.0, talign: 0, tcolor: 1,
-            capjoin: 0, dash: vec![], alpha: 255.0, m: IDENT, dashoff: 0.0, markers: (0, 0, 0.0),
+            effects:Value::Null, capjoin: 0, dash: vec![], alpha: 255.0, m: IDENT, dashoff: 0.0, markers: (0, 0, 0.0),
             clips: vec![], map: None, map_outer: vec![], hidden: false, rot3: (0.0, 0.0, 0.0),
             mapopt: MapOpt::default(),
         }
@@ -498,7 +499,15 @@ impl Interp {
             self.mixed_text(x, y, s, ta, width_mul);
             return;
         }
-        let (lines, _) = hershey::place(self.st.font.min(19), s, x, y, self.st.tsize, ta);
+        let (mut lines, width) = hershey::place(self.st.font.min(19), s, x, y, self.st.tsize, ta);
+        if let Some(slant)=self.st.effects["slant"].as_f64() {
+            for line in &mut lines {for p in line {p.0 -= (p.1-y)*slant/256.;}}
+        }
+        if let Some(n @ (1|2))=self.st.effects["line"].as_u64() {
+            let x1=x-match ta&3 {1=>width/2.,2=>width,_=>0.};
+            let yy=y+self.st.tsize*(if n==1 {0.12} else {-0.35});
+            lines.push(vec![(x1,yy),(x1+width,yy)]);
+        }
         let mut segs = Vec::new();
         for ln in lines {
             if ln.is_empty() {
@@ -527,6 +536,24 @@ impl Interp {
         // shape does width/2, so to get max(orig/2, 0.5)*mul we set width so that width/2 = max(orig/2, 0.5)*mul
         let target = (saved_w / 2.0).max(0.5) * width_mul;
         self.st.width = target * 2.0;
+        let effects=self.st.effects.clone();
+        if let Some(v)=effects["shadow"].as_array() {
+            let (m,alpha)=(self.st.m,self.st.alpha);
+            self.st.m=mul(m,[1.,0.,0.,1.,nf(&v[0]),nf(&v[1])]);
+            self.st.alpha*=nf(&v[3])/255.;
+            self.st.stroke=nu(&v[2]);
+            self.shape(segs.clone(),false,true,false,true);
+            self.st.m=m; self.st.alpha=alpha;
+        }
+        for key in ["halo","outline"] {
+            if let Some(v)=effects[key].as_array() {
+                self.st.width=2.*(target+nf(&v[0]).min(32.));
+                self.st.stroke=nu(&v[1]);
+                self.shape(segs.clone(),false,true,false,true);
+            }
+        }
+        self.st.width=2.*target;
+        self.st.stroke=self.st.tcolor;
         self.shape(segs, false, true, false, true);
         self.st.fill = saved_fill;
         self.st.stroke = saved_stroke;
@@ -705,7 +732,15 @@ impl Interp {
     }
 
     fn text_plain(&mut self, x: f64, y: f64, s: &str, ta: u8, width_mul: f64) {
-        let (lines, _) = hershey::place(self.st.font.min(19), s, x, y, self.st.tsize, ta);
+        let (mut lines, width) = hershey::place(self.st.font.min(19), s, x, y, self.st.tsize, ta);
+        if let Some(slant)=self.st.effects["slant"].as_f64() {
+            for line in &mut lines {for p in line {p.0 -= (p.1-y)*slant/256.;}}
+        }
+        if let Some(n @ (1|2))=self.st.effects["line"].as_u64() {
+            let x1=x-match ta&3 {1=>width/2.,2=>width,_=>0.};
+            let yy=y+self.st.tsize*(if n==1 {0.12} else {-0.35});
+            lines.push(vec![(x1,yy),(x1+width,yy)]);
+        }
         let mut segs = Vec::new();
         for ln in lines {
             if ln.is_empty() { continue; }
@@ -724,6 +759,24 @@ impl Interp {
         self.st.dash.clear();
         let target = (saved_w / 2.0).max(0.5) * width_mul;
         self.st.width = target * 2.0;
+        let effects=self.st.effects.clone();
+        if let Some(v)=effects["shadow"].as_array() {
+            let (m,alpha)=(self.st.m,self.st.alpha);
+            self.st.m=mul(m,[1.,0.,0.,1.,nf(&v[0]),nf(&v[1])]);
+            self.st.alpha*=nf(&v[3])/255.;
+            self.st.stroke=nu(&v[2]);
+            self.shape(segs.clone(),false,true,false,true);
+            self.st.m=m; self.st.alpha=alpha;
+        }
+        for key in ["halo","outline"] {
+            if let Some(v)=effects[key].as_array() {
+                self.st.width=2.*(target+nf(&v[0]).min(32.));
+                self.st.stroke=nu(&v[1]);
+                self.shape(segs.clone(),false,true,false,true);
+            }
+        }
+        self.st.width=2.*target;
+        self.st.stroke=self.st.tcolor;
         self.shape(segs, false, true, false, true);
         self.st.fill = saved_fill;
         self.st.stroke = saved_stroke;
@@ -926,6 +979,8 @@ impl Interp {
                     self.qr(npt(&a[1]), nf(&a[2]).max(1.0), nu(&a[3]) as u8, a.get(4).and_then(|v| v.as_str()).unwrap_or(""));
                     cp = npt(&a[1]);
                 }
+                "TFX" => self.st.effects=a[1].clone(),
+                "PRIM" => self.widget(nu(&a[1]),npt(&a[2]),&a[3]),
                 "CHARTX" => {
                     let opts=&a[2];
                     let (pos,w,h)=if let Some(b)=opts["box"].as_array() {
@@ -1364,6 +1419,44 @@ impl Interp {
         }
         self.shape(segs, true, false, false, false);
         self.st.fill = saved;
+    }
+
+    fn widget(&mut self, kind:u64, p:Pt, opts:&Value) {
+        let saved=self.st.clone();
+        let angle=opts["rot"].as_f64().unwrap_or(0.0)*std::f64::consts::TAU/1024.0;
+        let (s,c)=angle.sin_cos();
+        self.st.m=mul(self.st.m,[c,s,-s,c,p.0,p.1]);
+        let w=opts["size"].get(0).and_then(Value::as_f64).or_else(||opts["size"].as_f64()).unwrap_or(64.0);
+        let h=opts["size"].get(1).and_then(Value::as_f64).unwrap_or(w);
+        if matches!(kind,2|3|5|6) {
+            let r=w.min(h)/2.0;
+            let pt=|t:f64,k:f64| Pt(w/2.0+t.sin()*r*k,h/2.0-t.cos()*r*k);
+            self.shape(ellipse_segs(w/2.0,h/2.0,r,r),false,true,false,false);
+            let count=opts["points"].as_u64().unwrap_or(if kind==6 {12} else {16}).clamp(1,64);
+            for i in 0..count {
+                let t=std::f64::consts::TAU*i as f64/count as f64;
+                self.shape(vec![Seg::M(pt(t,0.85)),Seg::L(pt(t,1.0))],false,true,false,true);
+            }
+            let t=match kind {
+                6=>nf(&opts["time"])*std::f64::consts::TAU/720.0,
+                5=>{
+                    let lo=opts["minimum"].as_f64().unwrap_or(0.0);
+                    let hi=opts["maximum"].as_f64().unwrap_or(100.);
+                    ((opts["value"].as_f64().unwrap_or(lo)-lo)/(hi-lo).max(1.)-0.5)*std::f64::consts::PI
+                },
+                _=>0.
+            };
+            self.shape(vec![Seg::M(pt(0.,0.)),Seg::L(pt(t,0.8))],false,true,false,true);
+            if kind==6 {
+                self.shape(vec![Seg::M(pt(0.,0.)),Seg::L(pt(t*12.,0.95))],false,true,false,true);
+            }
+        } else {
+            self.shape(rrect_segs(0.,0.,w,h,nf(&opts["radius"])),false,true,false,false);
+            if kind==14 {self.shape(rrect_segs(0.,0.,w*nf(&opts["value"]).clamp(0.,100.)/100.,h,0.),true,true,false,false);}
+            let label=format!("PRIM {kind}");
+            self.text_at(w/2.,h*0.65,opts["text"].as_str().unwrap_or(&label),Some(1),1.);
+        }
+        self.st=saved;
     }
 
     fn chart(&mut self, pos: Pt, w: f64, h: f64, did: u64, style: u8) {

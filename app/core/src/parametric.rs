@@ -7,8 +7,18 @@ use std::sync::OnceLock;
 const CHART: &str = include_str!("../../../spec/parametric/chart-wire-v1.json");
 static CHART_SCHEMA: OnceLock<Value> = OnceLock::new();
 
-fn schema(name: &str, _kind: u64) -> Option<&'static Value> {
+const WIDGETS: &str = include_str!("../../../spec/parametric/widgets-wire-v1.json");
+static WIDGET_SCHEMA: OnceLock<Value> = OnceLock::new();
+fn schema(name: &str, kind: u64) -> Option<&'static Value> {
     let schema = match name {
+        "PRIM" | "TFX" => {
+            let table = WIDGET_SCHEMA.get_or_init(|| serde_json::from_str(WIDGETS).unwrap());
+            if name == "TFX" {
+                table.get(name)
+            } else {
+                table.get(kind.to_string()).or_else(|| table.get("0"))
+            }
+        }
         "CHARTX" => CHART_SCHEMA
             .get_or_init(|| serde_json::from_str(CHART).unwrap())
             .get(name),
@@ -144,7 +154,10 @@ fn write(w: &mut W, schema: &Value, v: &Value) -> Result<(), String> {
 }
 
 pub(crate) fn decode(name: &str, r: &mut R) -> Result<Vec<Value>, ReadError> {
-    let schema = schema(name, 0).ok_or_else(|| ReadError("unknown opcode".into()))?;
+    let offset = r.p;
+    let kind = if name == "PRIM" { r.u()? } else { 0 };
+    r.p = offset;
+    let schema = schema(name, kind).ok_or_else(|| ReadError("unknown opcode".into()))?;
     let mut args = Vec::new();
     for t in schema[0].as_str().unwrap().bytes() {
         args.push(field(r, t)?);

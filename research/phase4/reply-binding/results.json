@@ -1,0 +1,89 @@
+{
+  "fixture_is_same_station_revisions": true,
+  "fixture_sha256": "b30ee0b42e079e78fd7f6d168afecec4a18d44f1f13bf918e7676102235e3df7",
+  "ledger_B": {
+    "archived_lab_body_each": 9,
+    "bare_binding_each": 34,
+    "common_parent_form": 318,
+    "compact_warm_target_B": 9,
+    "framed_binding_increment_when_combined": 40,
+    "lab_framed_replies_only": 360,
+    "per_replier_body_only_setup_floor_including_form_and_framed_replies": 1358,
+    "shared_binding_body_only_setup_floor_including_form_and_framed_replies": 712,
+    "standalone_framed_binding_each": 43,
+    "stock_F_replies_only": 450,
+    "stock_T_plus_F": 518,
+    "stock_reply_template": 68
+  },
+  "measurement_scope": "SCRIBE stream bytes; opaque lab bodies, no RF",
+  "no_loss": {
+    "per_replier_independent_cold": {
+      "illustrative_seconds_common_rate_and_guard": 86.9,
+      "logical_streams": 41,
+      "stream_bytes": 1538
+    },
+    "session_combined_broadcast": {
+      "illustrative_seconds_common_rate_and_guard": 40.9,
+      "logical_streams": 21,
+      "stream_bytes": 718
+    },
+    "session_separate_broadcasts": {
+      "illustrative_seconds_common_rate_and_guard": 41.3,
+      "logical_streams": 22,
+      "stream_bytes": 721
+    },
+    "stock_parent_form_plus_reply_template_and_fields": {
+      "illustrative_seconds_common_rate_and_guard": 47.05,
+      "logical_streams": 22,
+      "stream_bytes": 836
+    }
+  },
+  "recovery_sensitivity_B": {
+    "shared_plus_one_extra_binding_only_if_form_known": 761,
+    "shared_plus_one_extra_full_form_and_binding": 1076
+  },
+  "reference_streams": {
+    "combined_form_binding": {
+      "bytes": 358,
+      "sha256": "163fed8b015b18dfd8123550b9f5292d90f3be03807b6d726101fe3f852b4f06"
+    },
+    "parent_spotter_form": {
+      "bytes": 318,
+      "sha256": "2290465fb87c48b82f95b4e2ff37ff97d5492391c895b861399ffdbce9b95fba"
+    },
+    "reply_sizes_B": [
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18
+    ],
+    "standalone_binding": {
+      "bytes": 43,
+      "sha256": "be956ccd79d2e58c1e4f56e95318a033046fc0d96a220e522c961e55a3000201"
+    }
+  },
+  "reply_count": 20,
+  "source": "https://github.com/mattdrum/Scribe/blob/7495f1f2dd48bbf1a28dd6a25d58e3c677f721f7/research/phase3/forms/results.json",
+  "time_model": {
+    "common_rate_Bps": 20,
+    "external_model_only": true,
+    "gaps": "one between logical streams",
+    "same_gap_seconds": 0.25
+  }
+}

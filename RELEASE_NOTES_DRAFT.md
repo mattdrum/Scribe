@@ -5,6 +5,7 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## Proposals under review
 
+- ADR 0017 specifies parametric charts, drawing widgets, procedural textures, localized units, emoji, stickers, Hershey mathematics, diagrams and accessible descriptions. Its registries and reference vectors are available for implementation review.
 - ADR 0016 proposes 58 stroke kinds. Its graphical index shows markers, shape outlines and motion samples for renderer review.
 
 ## What you get

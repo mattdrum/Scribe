@@ -16,16 +16,7 @@
       "holiday-l",
       "holiday-p"
     ],
-    "styles": {
-      "1": "classic-l",
-      "2": "classic-p",
-      "3": "minimal-l",
-      "4": "minimal-p",
-      "5": "dx-l",
-      "6": "dx-p",
-      "7": "holiday-l",
-      "8": "holiday-p"
-    }
+    "style_set": "QSL"
   },
   {
     "id": 28,
@@ -36,10 +27,7 @@
       "classic-l-multi",
       "dx-l-multi"
     ],
-    "styles": {
-      "1": "classic-l-multi",
-      "2": "dx-l-multi"
-    }
+    "style_set": "LOG"
   },
   {
     "id": 29,
@@ -49,7 +37,8 @@
     "aliases": [
       "ft8-l",
       "ft8-p"
-    ]
+    ],
+    "style_set": "QSL"
   },
   {
     "id": 30,
@@ -59,7 +48,8 @@
     "aliases": [
       "swl-l",
       "swl-p"
-    ]
+    ],
+    "style_set": "QSL"
   },
   {
     "id": 40,
@@ -71,7 +61,8 @@
     "id": 60,
     "name": "activation",
     "family": 3,
-    "generic": true
+    "generic": true,
+    "style_set": "PORTABLE"
   },
   {
     "id": 61,
@@ -82,10 +73,7 @@
       "pota-l",
       "pota-p"
     ],
-    "styles": {
-      "1": "pota-l",
-      "2": "pota-p"
-    }
+    "style_set": "PORTABLE"
   },
   {
     "id": 62,
@@ -94,7 +82,8 @@
     "artwork": "pota-l-multi",
     "aliases": [
       "pota-l-multi"
-    ]
+    ],
+    "style_set": "LOG"
   },
   {
     "id": 63,
@@ -104,7 +93,8 @@
     "aliases": [
       "sota-l",
       "sota-p"
-    ]
+    ],
+    "style_set": "PORTABLE"
   },
   {
     "id": 80,
@@ -116,10 +106,7 @@
       "contest-l",
       "contest-p"
     ],
-    "styles": {
-      "1": "contest-l",
-      "2": "contest-p"
-    }
+    "style_set": "CONTEST"
   },
   {
     "id": 100,
@@ -143,7 +130,8 @@
     "id": 180,
     "name": "event-card",
     "family": 8,
-    "generic": true
+    "generic": true,
+    "style_set": "EVENT"
   },
   {
     "id": 181,
@@ -154,10 +142,7 @@
       "eyeball-l",
       "eyeball-p"
     ],
-    "styles": {
-      "1": "eyeball-l",
-      "2": "eyeball-p"
-    }
+    "style_set": "EVENT"
   },
   {
     "id": 200,
@@ -181,9 +166,6 @@
       "sat-l",
       "sat-p"
     ],
-    "styles": {
-      "1": "sat-l",
-      "2": "sat-p"
-    }
+    "style_set": "SAT"
   }
 ]

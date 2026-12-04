@@ -510,7 +510,7 @@ An unknown style or theme on its own gives a shorter note: "Shown with the defau
 
 ### 5.3 Mapping the 26 alpha "templates"
 
-The alpha ids become aliases. Encoders MAY keep sending alias ids, because they are the cheapest way to express those exact (template, style) pairs.
+The alpha ids are frozen aliases. The style index in each row belongs to the shared set in §7.1. Encoders MAY keep sending alias ids, because they are the cheapest way to express those exact (template, style) pairs.
 
 | alias | alpha name | → template | → style (in that template's set) |
 |---:|---|---|---|
@@ -524,9 +524,9 @@ The alpha ids become aliases. Encoders MAY keep sending alias ids, because they 
 | 8 | contest-p | 80 contest-qso | 2 contest-portrait |
 | 9 | pota-l | 61 pota-qso | 1 pota-landscape |
 | 10 | pota-p | 61 pota-qso | 2 pota-portrait |
-| 11 | pota-l-multi | 62 pota-log | 1 pota-log-landscape |
-| 12 | sota-l | 63 sota-qso | 1 sota-landscape |
-| 13 | sota-p | 63 sota-qso | 2 sota-portrait |
+| 11 | pota-l-multi | 62 pota-log | 3 pota-log-landscape |
+| 12 | sota-l | 63 sota-qso | 3 sota-landscape |
+| 13 | sota-p | 63 sota-qso | 4 sota-portrait |
 | 14 | dx-l | 27 qsl | 5 dx-landscape |
 | 15 | dx-p | 27 qsl | 6 dx-portrait |
 | 16 | dx-l-multi | 28 qsl-log | 2 dx-log-landscape |
@@ -534,10 +534,10 @@ The alpha ids become aliases. Encoders MAY keep sending alias ids, because they 
 | 18 | sat-p | 230 sat-qso | 2 sat-portrait |
 | 19 | holiday-l | 27 qsl | 7 holiday-landscape (default theme 8 christmas) |
 | 20 | holiday-p | 27 qsl | 8 holiday-portrait |
-| 21 | swl-l | 30 swl-report | 1 swl-landscape |
-| 22 | swl-p | 30 swl-report | 2 swl-portrait |
-| 23 | ft8-l | 29 qsl-digital (snr fields, FT slot time) | 1 ft8-landscape |
-| 24 | ft8-p | 29 qsl-digital | 2 ft8-portrait |
+| 21 | swl-l | 30 swl-report | 11 swl-landscape |
+| 22 | swl-p | 30 swl-report | 12 swl-portrait |
+| 23 | ft8-l | 29 qsl-digital (snr fields, FT slot time) | 9 ft8-landscape |
+| 24 | ft8-p | 29 qsl-digital | 10 ft8-portrait |
 | 25 | eyeball-l | 181 eyeball | 1 eyeball-landscape |
 | 26 | eyeball-p | 181 eyeball | 2 eyeball-portrait |
 

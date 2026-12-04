@@ -1,0 +1,40 @@
+{
+  "QSL": {
+    "1": "classic-l",
+    "2": "classic-p",
+    "3": "minimal-l",
+    "4": "minimal-p",
+    "5": "dx-l",
+    "6": "dx-p",
+    "7": "holiday-l",
+    "8": "holiday-p",
+    "9": "ft8-l",
+    "10": "ft8-p",
+    "11": "swl-l",
+    "12": "swl-p",
+    "13": "postcard-l"
+  },
+  "LOG": {
+    "1": "classic-l-multi",
+    "2": "dx-l-multi",
+    "3": "pota-l-multi"
+  },
+  "PORTABLE": {
+    "1": "pota-l",
+    "2": "pota-p",
+    "3": "sota-l",
+    "4": "sota-p"
+  },
+  "CONTEST": {
+    "1": "contest-l",
+    "2": "contest-p"
+  },
+  "EVENT": {
+    "1": "eyeball-l",
+    "2": "eyeball-p"
+  },
+  "SAT": {
+    "1": "sat-l",
+    "2": "sat-p"
+  }
+}

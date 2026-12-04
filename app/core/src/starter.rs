@@ -8,6 +8,7 @@ use crate::decode::{self, tstr, Policy};
 use crate::read::{crc16, R, ReadError};
 use serde_json::{json, Value};
 use std::collections::HashMap;
+#[cfg(test)]
 use std::io::Read;
 use std::sync::OnceLock;
 
@@ -157,6 +158,7 @@ struct TplRef {
 }
 
 struct Pack {
+    #[cfg(test)]
     compiled: HashMap<(u64, u64), Value>,
     templates: HashMap<u64, Template>,
 }
@@ -177,7 +179,8 @@ fn pack() -> &'static Pack {
     P.get_or_init(load_pack)
 }
 
-fn load_pack() -> Pack {
+#[cfg(test)]
+fn historical_artwork() -> HashMap<(u64, u64), Value> {
     let raw = include_bytes!("../../../spec/starter/starter-pack-v1.sbtp");
     assert!(raw.starts_with(b"SBTP") && raw[4] == 1, "starter pack magic");
     let mut r = R::new(raw);
@@ -203,15 +206,19 @@ fn load_pack() -> Pack {
             }
         }
     }
+    compiled
+}
+
+fn load_pack() -> Pack {
     let mf = manifest();
     let mut templates = HashMap::new();
-    for t in mf["templates"].as_array().unwrap() {
+    for t in mf["templates"].as_array().unwrap().iter().chain(library()["additional_artwork"].as_array().unwrap()) {
         let id = t["id"].as_u64().unwrap();
         let fields = t["fields"].as_array().unwrap().iter().map(|f| f.as_str().unwrap_or("").to_string()).collect();
         let places = t["slots"].as_array().unwrap().iter().filter_map(|s| s.as_str().map(str::to_owned)).collect();
         templates.insert(id, Template { places, default_theme: t["default_theme"].as_u64().unwrap_or(1), fields });
     }
-    Pack { compiled, templates }
+    Pack { #[cfg(test)] compiled: historical_artwork(), templates }
 }
 
 fn dec_rst(n: u64) -> String {
@@ -587,10 +594,37 @@ fn hint(r: &TplRef, key: u64) -> Option<u64> {
 fn library() -> &'static Value {
     static LIBRARY: OnceLock<Value> = OnceLock::new();
     LIBRARY.get_or_init(|| {
-        let bytes = include_bytes!("../../../spec/library/library-preview.sbtl");
+        let bytes = include_bytes!("../../../spec/library/library-v1.sbtl");
         let definitions = bytes.strip_prefix(b"SBTL\x01").expect("compiled library header");
         serde_json::from_reader(brotli::Decompressor::new(definitions, 4096)).expect("compiled library")
     })
+}
+
+/// Assemble the selected page, style geometry and theme-specific drawing operands on demand.
+fn compose(id: u64, theme: u64) -> Option<Value> {
+    let lib = library();
+    let name = manifest()["templates"].as_array()?.iter().chain(lib["additional_artwork"].as_array()?)
+        .find(|row| row["id"] == id)?["key"].as_str()?;
+    let style = &lib["styles"][name];
+    let w = style["size"][0].as_u64()?;
+    let h = style["size"][1].as_u64()?;
+    let program = &lib["program"];
+    let th = program["theme_ids"].as_array()?.iter().position(|n| *n == theme)?;
+    let page = &program["pages"][format!("{w}x{h}")][th];
+    let mut bytes = Vec::new();
+    for n in [id, w, h, ROLE_SLOT0 + 1] { push_u(&mut bytes, n); }
+    let mut append = |token: &Value| -> Option<()> {
+        let index = token.as_i64()?;
+        let index = if index < 0 { program["choices"][(-1-index) as usize][th].as_u64()? as usize }
+            else { index as usize };
+        bytes.extend(decode_hex(program["fragments"][index].as_str()?)?);
+        Some(())
+    };
+    append(&page[0])?;
+    for op in style["palette_program"].as_array()? { append(op)?; }
+    append(&page[1])?;
+    for op in style["draw_program"].as_array()? { append(op)?; }
+    decode::parse_payload("T", &bytes, 1, &mut Vec::new()).ok()
 }
 
 fn schemas() -> &'static [Value] {
@@ -601,22 +635,34 @@ fn schema(id: u64) -> Option<&'static Value> {
     schemas().iter().find(|s| s["id"].as_u64() == Some(id))
 }
 
-fn artwork(id: u64, style: Option<u64>) -> (Option<u64>, bool) {
+fn alias_schema(id: u64) -> Option<u64> {
+    let old = manifest()["templates"].as_array()?.iter().find(|t| t["id"] == id)?;
+    schemas().iter().find(|s| s["aliases"].as_array().is_some_and(|a| a.contains(&old["key"])))?["id"].as_u64()
+}
+
+fn artwork(id: u64, style: Option<u64>, switches: &[(u64, u64)]) -> (Option<u64>, bool) {
     let aliases = manifest()["templates"].as_array().unwrap();
     let old = aliases.iter().find(|t| t["id"] == id);
     let row = old.and_then(|t| schemas().iter().find(|s|
         s["aliases"].as_array().is_some_and(|names| names.contains(&t["key"]))
     )).or_else(|| schema(id));
     let style = style.filter(|n| *n != 0);
-    let choice = style.and_then(|n| row?["styles"].get(n.to_string())?.as_str());
+    let styles = row.and_then(|s| library()["style_sets"].get(s["style_set"].as_str()?));
+    let choice = style.and_then(|n| styles?.get(n.to_string())?.as_str());
     let key = choice.or_else(|| old.and_then(|t| t["key"].as_str()))
         .or_else(|| row.and_then(|s| s["artwork"].as_str()));
-    let alias = key.and_then(|k| aliases.iter().find(|t| t["key"] == k)?["id"].as_u64());
+    let map_mode = switches.iter().rev().find(|(key, _)| *key == 6).map(|s| s.1).unwrap_or(u64::from(id == 4));
+    let key = match (key, map_mode) {
+        (Some("classic-l" | "classic-l-nomap"), 1) => Some("classic-l-nomap"),
+        (Some("classic-l" | "classic-l-nomap"), 2) => Some("classic-l"),
+        _ => key,
+    };
+    let alias = key.and_then(|k| aliases.iter().chain(library()["additional_artwork"].as_array()?).find(|t| t["key"] == k)?["id"].as_u64());
     (alias, style.is_some() && choice.is_none())
 }
 
 fn resolve_schema(r: &TplRef, pk: &Pack) -> (Option<u64>, Option<String>) {
-    let known = |id| pk.templates.contains_key(&id) || schema(id).is_some();
+    let known = |id| (id <= 26 && pk.templates.contains_key(&id)) || schema(id).is_some();
     if known(r.template) { return (Some(r.template), None); }
     let effective = hint(r, 1).filter(|id| known(*id)).or_else(|| {
         schemas().iter().find(|s| s["generic"] == true && s["family"].as_u64() == Some(r.template >> 8))?["id"].as_u64()
@@ -685,7 +731,7 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) -> Vec<Value> 
         };
         let (effective, mut note) = if r.pack_id == 1 { resolve_schema(&r, pk) } else { (None, None) };
         let selected_style = if effective == Some(r.template) { r.style } else { hint(&r, 2) };
-        let (alias, style_fallback) = effective.map(|id| artwork(id, selected_style)).unwrap_or_default();
+        let (alias, style_fallback) = effective.map(|id| artwork(id, selected_style, &r.switches)).unwrap_or_default();
         let tm = alias.and_then(|id| pk.templates.get(&id));
         extras.extend(extra_fields(&r, tm));
         let (Some(tm), Some(template)) = (tm, alias) else {
@@ -698,8 +744,8 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) -> Vec<Value> 
             continue;
         };
         let requested = r.theme.filter(|n| *n != 0).unwrap_or(tm.default_theme);
-        let theme = if pk.compiled.contains_key(&(template, requested)) { requested }
-            else if pk.compiled.contains_key(&(template, tm.default_theme)) { tm.default_theme } else { 2 };
+        let theme = if library()["themes"].get(requested.to_string()).is_some() { requested }
+            else if library()["themes"].get(tm.default_theme.to_string()).is_some() { tm.default_theme } else { 2 };
         if note.is_none() {
             let theme_fallback = theme != requested;
             note = match (style_fallback, theme_fallback) {
@@ -710,11 +756,11 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) -> Vec<Value> 
             };
         }
         if let Some(text) = note { notices.push(text); }
-        let Some(compiled) = pk.compiled.get(&(template, theme)) else {
+        let Some(compiled) = compose(template, theme) else {
             out.push(fallback_chunk(&r, None).0);
             continue;
         };
-        let t = apply_overrides(compiled, &r.overrides);
+        let t = apply_overrides(&compiled, &r.overrides);
         let flat = flat_slots(&r.slots);
         let values: Vec<Value> = tm.fields.iter().map(|f| Value::String(expand_field(f, &flat))).collect();
         let tid = t["tid"].clone();
@@ -794,10 +840,11 @@ pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
     let theme = spec.get("theme").and_then(|v| v.as_u64());
     let by_ref = spec["by_ref"].as_bool().unwrap_or(true);
     let pk = pack();
-    let alias = artwork(template, spec["style"].as_u64()).0.ok_or("this schema has no editable starter artwork")?;
+    let switches = switches_of(spec)?;
+    let alias = artwork(template, spec["style"].as_u64(), &switches).0.ok_or("this schema has no editable starter artwork")?;
     let tm = &pk.templates[&alias];
     let theme_id = theme.unwrap_or(tm.default_theme);
-    let compiled = pk.compiled.get(&(alias, theme_id)).ok_or("unknown theme")?;
+    let compiled = compose(alias, theme_id).ok_or("unknown theme")?;
     let w = compiled["w"].as_u64().unwrap_or(640);
     let h = compiled["h"].as_u64().unwrap_or(408);
     let bg = compiled["bg"].as_u64().unwrap_or(0xffffff);
@@ -813,7 +860,7 @@ pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
         return crate::encode::encode_doc(&doc);
     }
     let r = decode_ref(&encode_ref(spec, template, theme)?).map_err(|e|e.to_string())?;
-    let t = apply_overrides(compiled, &r.overrides);
+    let t = apply_overrides(&compiled, &r.overrides);
     let flat = flat_slots(&r.slots);
     let values: Vec<_> = tm.fields.iter().map(|f| expand_field(f, &flat)).collect();
     let field = |index: &Value| -> String {
@@ -864,17 +911,26 @@ fn overrides_of(spec: &Value) -> Vec<(usize, u8, u8, u8)> {
     out
 }
 
+fn switches_of(spec: &Value) -> Result<Vec<(u64, u64)>, String> {
+    serde_json::from_value(spec.get("switches").cloned().unwrap_or(json!([]))).map_err(|e| e.to_string())
+}
+
 fn encode_ref(spec: &Value, template: u64, theme: Option<u64>) -> Result<Vec<u8>, String> {
     let overrides = overrides_of(spec);
     let mut w = Vec::new();
     let style = spec.get("style").and_then(Value::as_u64).filter(|&v| v != 0);
     let version = spec.get("lib_version").and_then(Value::as_u64);
-    let switches: Vec<(u64,u64)> = serde_json::from_value(spec.get("switches").cloned().unwrap_or(json!([]))).map_err(|e| e.to_string())?;
+    let mut switches = switches_of(spec)?;
+    let map_off = switches == [(6, 1)];
     let ext: Vec<(u64,String)> = serde_json::from_value(spec.get("header_ext").cloned().unwrap_or(json!([]))).map_err(|e| e.to_string())?;
-    let (template, style) = if (style.is_some() || template >= 128) && template != 4
-        && version.is_none() && switches.is_empty() && ext.is_empty() {
-        match artwork(template, style) {
-            (Some(alias), false) => (alias, None),
+    let (template, style) = if (style.is_some() || template >= 128 || map_off)
+        && version.is_none() && (switches.is_empty() || map_off) && ext.is_empty() {
+        match artwork(template, style, &switches) {
+            (Some(alias), false) if alias_schema(alias) == alias_schema(template).or(Some(template))
+                && (switches.is_empty() || alias == 4) => {
+                switches.clear();
+                (alias, None)
+            },
             _ => (template, style),
         }
     } else { (template, style) };
@@ -1220,18 +1276,69 @@ mod receiver_tests {
     }
 
     #[test]
+    fn postcard_vector_matches_the_reference_drawing() {
+        use sha2::{Digest, Sha256};
+        let case: Value = serde_json::from_str(include_str!("../../../spec/library/style-theme-vector.json")).unwrap();
+        let mut chunks = vec![json!({"type":"x","ext_id":67,"data":{"$hex":case["payload_hex"]}})];
+        let mut notices = Vec::new();
+        expand(&mut chunks, &mut notices);
+        assert!(notices.is_empty());
+        assert_eq!(hex(&Sha256::digest(encode_t_payload(&chunks[0]))), case["t_sha256"]);
+    }
+
+    #[test]
+    fn compose_matches_every_historical_chunk() {
+        for (&(id, theme), original) in &pack().compiled {
+            assert_eq!(&compose(id, theme).unwrap(), original, "artwork {id}, theme {theme}");
+        }
+    }
+
+    #[test]
+    fn alias_resolution_vectors() {
+        let cases: Vec<Value> = serde_json::from_str(include_str!("../../../spec/library/alias-resolution-vectors.json")).unwrap();
+        assert_eq!(cases.len(), 26);
+        for case in cases {
+            let alias = case["alias"].as_u64().unwrap();
+            let schema_id = case["schema"].as_u64().unwrap();
+            assert_eq!(alias_schema(alias), Some(schema_id));
+            assert_eq!(schema(schema_id).unwrap()["style_set"], case["style_set"]);
+            for form in ["alpha_hex", "keyed_hex", "explicit_hex"] {
+                let payload = case[form].as_str().unwrap();
+                let r = decode_ref(&decode_hex(payload).unwrap()).unwrap();
+                assert_eq!(artwork(r.template, r.style, &r.switches), (Some(alias), false));
+                let mut chunks = vec![json!({"type":"x","ext_id":67,"data":{"$hex":payload}})];
+                let mut notices = Vec::new();
+                expand(&mut chunks, &mut notices);
+                let theme = pack().templates[&alias].default_theme;
+                assert!(notices.is_empty());
+                assert_eq!(chunks[0], pack().compiled[&(alias, theme)]);
+            }
+            let spec = json!({"style": case["style"], "switches": case["switches"], "slots": {}});
+            assert_eq!(hex(&encode_ref(&spec, schema_id, None).unwrap()), case["keyed_hex"]);
+        }
+    }
+
+    #[test]
     fn explicit_styles_fit_the_same_alias_budget() {
         for schema in schemas() {
-            let Some(styles) = schema["styles"].as_object() else { continue };
+            let Some(set) = schema["style_set"].as_str() else { continue };
+            let styles = library()["style_sets"][set].as_object().unwrap();
             let template = schema["id"].as_u64().unwrap();
             for (index, name) in styles {
                 let alias = manifest()["templates"].as_array().unwrap().iter()
-                    .find(|row| row["key"] == *name).unwrap()["id"].as_u64().unwrap();
+                    .find(|row| row["key"] == *name);
+                let Some(alias) = alias.and_then(|r| r["id"].as_u64()) else { continue };
                 for slots in [json!({"pass_utc":"0000"}), json!({"message":"Riverbend radio club"})] {
                     let style = index.parse::<u64>().unwrap();
                     let selected = encode_ref(&json!({"slots":slots,"style":style}), template, None).unwrap();
                     let legacy = encode_ref(&json!({"slots":slots}), alias, None).unwrap();
-                    assert_eq!(selected, legacy);
+                    if alias_schema(alias) == Some(template) {
+                        assert_eq!(selected, legacy);
+                    } else {
+                        let r = decode_ref(&selected).unwrap();
+                        assert_eq!((r.template, r.style), (template, Some(style)));
+                        assert_eq!(artwork(template, Some(style), &[]), (Some(alias), false));
+                    }
                 }
             }
         }

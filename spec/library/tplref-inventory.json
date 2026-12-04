@@ -96,6 +96,41 @@
         "unknown_switch_ignore",
         "extra_fields_received_order"
       ]
+    },
+    "spec/library/alias-resolution-vectors.json": {
+      "alias_resolution": [
+        "classic-l",
+        "classic-p",
+        "classic-l-multi",
+        "classic-l-nomap",
+        "minimal-l",
+        "minimal-p",
+        "contest-l",
+        "contest-p",
+        "pota-l",
+        "pota-p",
+        "pota-l-multi",
+        "sota-l",
+        "sota-p",
+        "dx-l",
+        "dx-p",
+        "dx-l-multi",
+        "sat-l",
+        "sat-p",
+        "holiday-l",
+        "holiday-p",
+        "swl-l",
+        "swl-p",
+        "ft8-l",
+        "ft8-p",
+        "eyeball-l",
+        "eyeball-p"
+      ]
+    },
+    "spec/library/style-theme-vector.json": {
+      "style_theme": [
+        "style_theme_compose"
+      ]
     }
   },
   "derived": {

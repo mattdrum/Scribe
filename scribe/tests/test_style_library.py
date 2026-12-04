@@ -17,9 +17,9 @@ VECTORS = json.loads((ROOT / "spec/library/fallback-vectors.json").read_text())
 def test_composed_artwork_matches_every_published_t_chunk():
     pack = tplref.load_pack(tplref.PACK_DIR)
     legacy = tplref.load_sbtp(tplref.PACK_DIR / tplref.SBTP_NAME)
-    assert len(pack.compiled.library["styles"]) == 26
+    assert len(pack.compiled.library["styles"]) == 27
     assert len(pack.compiled.library["themes"]) == 14
-    assert set(pack.compiled) == set(legacy)
+    assert set(legacy) <= set(pack.compiled)
     for key, original in legacy.items():
         assert F.encode(F.Doc([pack.compiled[key]])) == F.encode(F.Doc([original])), key
 
@@ -63,7 +63,12 @@ def test_canonical_styles_fit_existing_alias_budgets():
             alias = next(i for i, t in pack.templates.items() if t["key"] == artwork)
             for values in ({"pass_utc": "0000"}, {"message": "Riverbend radio club"}):
                 explicit = tplref.TplRef(row["id"], style=int(style), slots=values)
-                assert tplref.encode(explicit) == tplref.encode(tplref.TplRef(alias, slots=values))
+                if artwork in row.get("aliases", ()):
+                    assert tplref.encode(explicit) == tplref.encode(tplref.TplRef(alias, slots=values))
+                else:
+                    restored = tplref.decode(tplref.encode(explicit))
+                    assert (restored.template, restored.style) == (row["id"], int(style))
+                    assert pack.resolve(restored)[1] == alias
 
 def test_reply_preserves_opaque_fields_and_original_for_forwarding():
     case = next(c for c in VECTORS if c["name"] == "extra_fields_received_order")
@@ -75,3 +80,18 @@ def test_reply_preserves_opaque_fields_and_original_for_forwarding():
     assert reply.received_fields[:3] == ref.received_fields[:3]
     assert reply.received_fields[4:] == ref.received_fields[4:]
     assert ref.forward_payload() == raw
+
+
+def test_alias_resolution_vectors():
+    cases = json.loads((ROOT / "spec/library/alias-resolution-vectors.json").read_text())
+    pack = tplref.load_pack()
+    aliases = {i: t["key"] for i, t in pack.templates.items()}
+    assert len(cases) == 26
+    for case in cases:
+        for form in ("alpha_hex", "keyed_hex", "explicit_hex"):
+            ref = tplref.decode(bytes.fromhex(case[form]))
+            row, name = tplref.selected_artwork(ref.template, ref.style, aliases, ref.switches)
+            assert (row["id"], row["style_set"], name) == (case["schema"], case["style_set"], case["name"])
+            assert pack.resolve(ref)[1] == case["alias"]
+        canonical = tplref.TplRef(case["schema"], style=case["style"], switches=case["switches"])
+        assert tplref.encode(canonical).hex() == case["keyed_hex"]

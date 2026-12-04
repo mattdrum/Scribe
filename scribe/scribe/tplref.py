@@ -110,18 +110,19 @@ def _edited_fields(ref):
 
 def _write(ref, fields):
     # An alias is also a header candidate when it represents this exact schema and artwork.
-    template, style = ref.template, ref.style
-    if (style or template >= 128) and ref.pack_id == 1 and not (ref.switches or ref.header_ext or ref.lib_version is not None):
+    template, style, switches = ref.template, ref.style, ref.switches
+    map_off = list(map(tuple, switches)) == [(6, 1)]
+    if (style or template >= 128 or map_off) and ref.pack_id == 1 and not ref.header_ext and ref.lib_version is None and (not switches or map_off):
         from . import templates
         aliases = {layout["id"]: name for name, layout in templates.TEMPLATES.items()}
-        schema, artwork = selected_artwork(template, style, aliases)
-        if schema is not None and artwork and (not style or str(style) in schema.get("styles", {})):
+        schema, artwork = selected_artwork(template, style, aliases, switches)
+        if schema and artwork in schema.get("aliases", ()) and (not style or str(style) in schema["styles"]):
             alias = templates.TEMPLATES[artwork]["id"]
-            if not (template == 4 and style):
-                template, style = alias, None
+            if not switches or (map_off and alias == 4):
+                template, style, switches = alias, None, []
     w = W()
     flags = (1 if ref.theme is not None else 0) | (2 if ref.overrides else 0) | (4 if ref.pack_id != 1 else 0)
-    flags |= (16 if style else 0) | (32 if ref.switches else 0)
+    flags |= (16 if style else 0) | (32 if switches else 0)
     flags |= (64 if ref.lib_version is not None else 0) | (128 if ref.header_ext else 0)
     w.u8(flags | 8)
     if flags & 4:
@@ -141,8 +142,8 @@ def _write(ref, fields):
             for i in (1, 3, 5):
                 w.u8(int(col[i:i + 2], 16))
     if flags & 32:
-        w.u(len(ref.switches))
-        for key, value in ref.switches:
+        w.u(len(switches))
+        for key, value in switches:
             wire._uint(w, key)
             wire._uint(w, value)
     if flags & 128:
@@ -223,11 +224,12 @@ def _apply_overrides(ops, overrides):
 @lru_cache(maxsize=1)
 def schema_defaults():
     from .style_library import ARTWORK, load_library
-    rows = load_library(ARTWORK.read_bytes())["templates"]
-    return {row["id"]: row for row in rows}
+    library = load_library(ARTWORK.read_bytes())
+    return {row["id"]: dict(row, styles=library["style_sets"].get(row.get("style_set"), {}))
+            for row in library["templates"]}
 
 
-def selected_artwork(schema_id, style, aliases):
+def selected_artwork(schema_id, style, aliases, switches=()):
     schemas = schema_defaults()
     artwork = aliases.get(schema_id)
     if artwork is None:
@@ -237,6 +239,12 @@ def selected_artwork(schema_id, style, aliases):
         row = next((s for s in schemas.values() if artwork in s.get("aliases", ())), None)
     if row and style:
         artwork = row.get("styles", {}).get(str(style), artwork)
+    if artwork in ("classic-l", "classic-l-nomap"):
+        map_mode = dict(switches).get(6, 1 if schema_id == 4 else 0)
+        if map_mode == 1:
+            artwork = "classic-l-nomap"
+        elif map_mode == 2:
+            artwork = "classic-l"
     return row, artwork
 
 
@@ -294,6 +302,9 @@ class Pack:
         self.pack_id = manifest["pack_id"]
         self.compiled = compiled                                  # (template_id, theme_id) -> T chunk
         self.templates = {t["id"]: t for t in manifest["templates"]}
+        self.alias_ids = set(self.templates)
+        if hasattr(compiled, "library"):
+            self.templates.update((t["id"], t) for t in compiled.library["additional_artwork"])
         self.themes = {t["id"]: t for t in manifest["themes"]}
 
     def has(self, template, theme) -> bool:
@@ -303,7 +314,7 @@ class Pack:
         """The requested schema, its available artwork, effective theme and a single notice."""
         schemas = schema_defaults()
         schema = ref.template
-        known = lambda n: n in self.templates or n in schemas
+        known = lambda n: n in self.alias_ids or n in schemas
         note = None
         if not known(schema):
             hint = ref.hint(1)
@@ -313,7 +324,7 @@ class Pack:
             suffix = "" if version is None else f" v{version}"
             note = f"Sent with template library{suffix}; shown with a default layout. Update the template library to see it as designed."
         style = ref.style if schema == ref.template else ref.hint(2)
-        row, artwork = selected_artwork(schema, style, {i:t["key"] for i,t in self.templates.items()})
+        row, artwork = selected_artwork(schema, style, {i:t["key"] for i,t in self.templates.items()}, ref.switches)
         style_fallback = bool(style and str(style) not in (row or {}).get("styles", {}))
         alias = next((n for n, t in self.templates.items() if t["key"] == artwork), None)
         default = self.templates[alias]["default_theme"] if alias is not None else 2

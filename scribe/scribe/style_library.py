@@ -6,12 +6,12 @@ import json
 
 import brotli
 
-from . import blocks, templates, themes
+from . import blocks, templates, themes, style_program
 from .format import Chunk, Doc, decode, encode
 from .resources import RESOURCE_ROOT
 
 LIBRARY_DIR = RESOURCE_ROOT / "spec/library"
-ARTWORK = LIBRARY_DIR / "library-preview.sbtl"
+ARTWORK = LIBRARY_DIR / "library-v1.sbtl"
 MAGIC = b"SBTL\x01"
 
 
@@ -24,19 +24,39 @@ class _Placements:
         self.items.append([name, rect, params])
 
 
+def additional_styles():
+    from .templates import B, Cl, Rw
+    return {"postcard-l": dict(id=65536, size=(640, 408), default_theme=2,
+                layout=Cl((58, B("header", variant="band")),
+                          (24, B("banner", text="QSL POSTCARD")),
+                          ("1fr", Rw(("1fr", Cl(("1fr", B("greeting")), (40, B("text_line", fmt="{message}")))),
+                                     ("1fr", Cl(("1fr", B("to_radio")), (50, B("station_info")))))),
+                          (52, B("qso_table"))))}
+
+
 def compile_styles():
     """One style program per artwork, one descriptor per theme. Names identify draft artwork."""
     styles = {}
-    for name, template in templates.TEMPLATES.items():
+    extra = []
+    additions = additional_styles()
+    for name, template in (templates.TEMPLATES | additions).items():
         w, h = template["size"]
         placements = _Placements()
         templates.lay(placements, template["layout"], (24, 22, w - 48, h - 54))
+        if name in additions:
+            fields, regions = templates._regions_and_fields(template)
+            extra.append(dict(key=name, id=template["id"], fields=fields, regions=regions,
+                              slots=templates._slots_of(template, fields, regions), default_theme=template["default_theme"]))
         styles[name] = dict(size=[w, h], blocks=placements.items, default_theme=template["default_theme"])
-    return {
+    library = {
         "templates": json.loads((LIBRARY_DIR / "schema-defaults.json").read_bytes()),
+        "style_sets": json.loads((LIBRARY_DIR / "style-sets.json").read_bytes()),
         "styles": styles,
+        "additional_artwork": extra,
         "themes": {str(t["id"]): t for t in themes.list_themes()},
     }
+    library["program"] = style_program.lower(library)
+    return library
 
 
 def compile_bytes():
@@ -67,7 +87,7 @@ class ComposedStyles(Mapping):
 
     def __init__(self, data, aliases):
         self.library = load_library(data)
-        self.names = {t["id"]: t["key"] for t in aliases}
+        self.names = {t["id"]: t["key"] for t in [*aliases, *self.library["additional_artwork"]]}
         self.themes = tuple(map(int, self.library["themes"]))
 
     def __iter__(self):

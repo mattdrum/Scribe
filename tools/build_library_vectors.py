@@ -1,7 +1,10 @@
 """Rebuild the ADR 0013 receiver vectors from fictional semantic inputs."""
 import argparse
+import hashlib
+import io
 import json
 from pathlib import Path
+import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -57,11 +60,52 @@ def vectors():
     return json.dumps(cases, indent=2) + "\n"
 
 
+def alias_vectors():
+    # Use the published mapping as the oracle, independently of both implementations.
+    adr = (ROOT / "docs/adr/0013-template-registry-v1.md").read_text()
+    table = adr.split('### 5.3 Mapping', 1)[1].split("**How the split", 1)[0]
+    sets = {27: "QSL", 28: "LOG", 29: "QSL", 30: "QSL", 61: "PORTABLE",
+            62: "LOG", 63: "PORTABLE", 80: "CONTEST", 181: "EVENT", 230: "SAT"}
+    cases = []
+    for line in table.splitlines():
+        match = re.match(r"\| (\d+) \| ([\w-]+) \| (\d+) [^|]+\| (\d+) ", line)
+        if not match:
+            continue
+        alias, artwork, schema, style = match.groups()
+        alias, schema, style = map(int, (alias, schema, style))
+        switches = [(6, 1)] if "map=off" in line else []
+        # Empty keyed and alpha slot lists both have a zero count.
+        cases.append(dict(name=artwork, alias=alias, schema=schema, style_set=sets[schema],
+                          style=style, switches=switches, alpha_hex=bytes([0, alias, 0]).hex(),
+                          keyed_hex=bytes([8, alias, 0]).hex(),
+                          explicit_hex=tplref.encode(tplref.TplRef(schema, style=style,
+                              switches=switches, lib_version=1)).hex()))
+    assert [v["alias"] for v in cases] == list(range(1, 27))
+    return json.dumps(cases, indent=2) + "\n"
+
+
+def postcard():
+    from scribe import format as F
+    from scribe.render import render_png
+    ref = tplref.TplRef(27, style=13, theme=7, slots={"call": "W1AW", "their_call": "N0CALL", "message": "Thanks for the contact"})
+    payload = tplref.encode(ref)
+    doc = F.Doc([F.Chunk("H", w=640, h=408, bg=1), F.Chunk("x", ext_id=67, data=payload)])
+    png = io.BytesIO()
+    render_png(doc).write_to_png(png)
+    t, _ = tplref.load_pack(tplref.PACK_DIR).expand(ref)
+    return json.dumps(dict(name="style_theme_compose", template=27, style=13, theme=7, slots=ref.slots,
+                           payload_hex=payload.hex(), t_sha256=hashlib.sha256(F.chunk_payload(t)).hexdigest(),
+                           png_sha256=hashlib.sha256(png.getvalue()).hexdigest()), indent=2) + "\n"
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
-    if parser.parse_args().check:
-        if OUT.read_text() != vectors():
-            sys.exit("Regenerate fallback-vectors.json")
-    else:
-        OUT.write_text(vectors())
+    check = parser.parse_args().check
+    for path, data in ((OUT, vectors()), (OUT.with_name("alias-resolution-vectors.json"), alias_vectors()),
+                       (OUT.with_name("style-theme-vector.json"), postcard())):
+        if check:
+            if path.read_text() != data:
+                sys.exit(f"Regenerate {path.name}")
+        else:
+            path.write_text(data)

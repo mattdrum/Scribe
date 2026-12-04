@@ -67,6 +67,10 @@ def inventory():
     vectors[short] = {"short_tags": [v["name"] for v in json.loads((ROOT / short).read_text())]}
     fallback = "spec/library/fallback-vectors.json"
     vectors[fallback] = {"fallback": [v["name"] for v in json.loads((ROOT / fallback).read_text())]}
+    aliases = "spec/library/alias-resolution-vectors.json"
+    vectors[aliases] = {"alias_resolution": [v["name"] for v in json.loads((ROOT / aliases).read_text())]}
+    postcard = "spec/library/style-theme-vector.json"
+    vectors[postcard] = {"style_theme": ["style_theme_compose"]}
     for path in DERIVED:
         if not (ROOT / path).is_file():
             raise FileNotFoundError(f"missing derived artifact: {path}")
@@ -124,6 +128,12 @@ def migration_errors(contents, messages):
                     check_reference(bytes.fromhex(v["payload_hex"]))
                 except ValueError as exc:
                     failures.append(f"{path}#{v['name']}: {exc}")
+        if "alias_resolution" in groups:
+            for row in json.loads((ROOT / path).read_text()):
+                for form in ("keyed_hex", "explicit_hex"):
+                    check_reference(bytes.fromhex(row[form]))
+        if "style_theme" in groups:
+            check_reference(bytes.fromhex(json.loads((ROOT / path).read_text())["payload_hex"]))
         if "tplref" not in groups:
             continue
         data = json.loads((ROOT / path).read_text())
@@ -199,6 +209,11 @@ def parity_cases(contents, messages):
             for v in data:
                 if "author" in v:
                     cases.append(dict(v["author"], name=v["name"], hex=v["payload_hex"]))
+            continue
+        if "alias_resolution" in groups:
+            continue  # exercised by both receiver suites, including the historical alpha form
+        if "style_theme" in groups:
+            cases.append(dict(data, hex=data["payload_hex"]))
             continue
         if "short_tags" in groups:
             cases.extend(dict(v, hex=v["payload_hex"]) for v in data)

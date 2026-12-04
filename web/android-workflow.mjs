@@ -25,7 +25,14 @@ const [device] = await _android.devices();
 assert(device, "No connected Android emulator");
 
 async function webview() {
-  const view = await device.webView({ pkg }, { timeout: 45000 });
+  // Android can advertise both sockets briefly when a force-stopped app relaunches.
+  // Binding to this PID prevents Playwright from handing us the previous dead page.
+  let pid;
+  for (let i = 0; i < 50 && !pid; i++) {
+    try { pid = adb("shell","pidof","-s",pkg); } catch { await pause(200); }
+  }
+  assert(pid, "SCRIBE did not launch");
+  const view = await device.webView({ socketName: "webview_devtools_remote_" + pid }, { timeout: 45000 });
   const page = await view.page();
   await expect(page.locator("#phone:not([inert])")).toBeVisible({timeout:30000});
   return page;

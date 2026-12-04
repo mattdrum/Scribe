@@ -66,5 +66,8 @@ def render(renderer, state, template, options):
             r = radius*.12*(max(0,sz)/maximum)**.5
             renderer.shape(state, ellipse_segs(x+width*norm(xv,*xr),y+height*(1-norm(yv,*yr)),r,r),fill=True)
     else:
+        from .chart_types import draw
+        if draw(renderer,state,kind,pos,width,height,series,options):
+            return
         for i, v in enumerate(values[:16]):
             renderer.text(state,x,y+(i+1)*height/17,str(v))

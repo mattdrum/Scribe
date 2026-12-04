@@ -2,6 +2,8 @@
 //! A receiver with the pack expands the reference into the compiled template and its
 //! field values. Without the pack the slot values are listed as text.
 
+use crate::keyed_slots::{self, Field, Value as WireValue};
+use crate::encode::W;
 use crate::decode::{self, tstr, Policy};
 use crate::read::{crc16, R, ReadError};
 use serde_json::{json, Value};
@@ -89,8 +91,44 @@ fn slot_of(id: u8) -> Option<&'static Slot> {
     SLOTS.iter().find(|s| s.id == id)
 }
 
+fn registry() -> &'static Value {
+    static REGISTRY: OnceLock<Value> = OnceLock::new();
+    REGISTRY.get_or_init(|| serde_json::from_str(include_str!("../../../spec/library/slot-registry-v1.json"))
+        .expect("slot registry v1"))
+}
+
+fn registry_slots() -> &'static [Value] {
+    registry()["slots"].as_array().expect("slot list")
+}
+
+fn enum_type(typ: &str) -> Option<u64> {
+    match typ {
+        "band" => Some(5),
+        "mode" => Some(6),
+        "enum" => Some(15),
+        "section" => Some(26),
+        "equip" => Some(32),
+        _ => None,
+    }
+}
+
+fn valid_call(s: &str) -> bool {
+    !s.is_empty() && s.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'/')
+}
+
+fn read_text(r: &mut R, keyed: bool) -> Result<String, ReadError> {
+    if !keyed { return tstr(r); }
+    let size = usize::try_from(r.u()?).map_err(|_| ReadError("string length".into()))?;
+    utf8(r.raw(size)?)
+}
+
+fn utf8(data: &[u8]) -> Result<String, ReadError> {
+    std::str::from_utf8(data).map(str::to_owned).map_err(|_| ReadError("invalid UTF-8 slot".into()))
+}
+
 #[derive(Clone)]
 enum SlotVal {
+    Index(u64),
     Text(String),
     Qsos(Vec<Qso>),
 }
@@ -237,9 +275,9 @@ fn freq_text(n: u64) -> String {
     if s.ends_with('0') { s[..s.len() - 1].to_string() } else { s }
 }
 
-fn dec_value(r: &mut R, typ: &str) -> Result<SlotVal, ReadError> {
+fn dec_value(r: &mut R, typ: &str, keyed: bool) -> Result<SlotVal, ReadError> {
     Ok(match typ {
-        "str" => SlotVal::Text(tstr(r)?),
+        "str" => SlotVal::Text(read_text(r, keyed)?),
         "grid" => SlotVal::Text(int_to_grid(r.u()?)),
         "date" => SlotVal::Text(date_from_days(r.u()? as i64)),
         "utc" => {
@@ -248,11 +286,11 @@ fn dec_value(r: &mut R, typ: &str) -> Result<SlotVal, ReadError> {
         }
         "band" => {
             let i = r.u()? as usize;
-            if i == BANDS.len() - 1 { SlotVal::Text(tstr(r)?) } else { SlotVal::Text(BANDS.get(i).copied().unwrap_or("other").into()) }
+            if i == BANDS.len() - 1 { SlotVal::Text(read_text(r, keyed)?) } else { SlotVal::Text(BANDS.get(i).copied().unwrap_or("other").into()) }
         }
         "mode" => {
             let i = r.u()? as usize;
-            if i == 0 { SlotVal::Text(tstr(r)?) } else { SlotVal::Text(MODES.get(i).copied().unwrap_or("").into()) }
+            if i == 0 { SlotVal::Text(read_text(r, keyed)?) } else { SlotVal::Text(MODES.get(i).copied().unwrap_or("").into()) }
         }
         "rst" => SlotVal::Text(dec_rst(r.u()?)),
         "snr" => SlotVal::Text(format!("{:+03}", r.s()?)),
@@ -266,10 +304,10 @@ fn dec_value(r: &mut R, typ: &str) -> Result<SlotVal, ReadError> {
             let n = r.u()? as usize;
             let mut rows = Vec::with_capacity(crate::read::cap(n));
             for _ in 0..n {
-                let call = tstr(r)?;
-                let utc = match dec_value(r, "utc")? { SlotVal::Text(s) => s, _ => String::new() };
-                let band = match dec_value(r, "band")? { SlotVal::Text(s) => s, _ => String::new() };
-                let mode = match dec_value(r, "mode")? { SlotVal::Text(s) => s, _ => String::new() };
+                let call = read_text(r, keyed)?;
+                let utc = match dec_value(r, "utc", keyed)? { SlotVal::Text(s) => s, _ => String::new() };
+                let band = match dec_value(r, "band", keyed)? { SlotVal::Text(s) => s, _ => String::new() };
+                let mode = match dec_value(r, "mode", keyed)? { SlotVal::Text(s) => s, _ => String::new() };
                 rows.push(Qso { call, utc, band, mode, rst_s: dec_rst(r.u()?), rst_r: dec_rst(r.u()?) });
             }
             SlotVal::Qsos(rows)
@@ -278,10 +316,49 @@ fn dec_value(r: &mut R, typ: &str) -> Result<SlotVal, ReadError> {
     })
 }
 
+fn decode_keyed_value(slot: &Value, value: WireValue) -> Result<Option<SlotVal>, ReadError> {
+    let typ = slot["type"].as_str().unwrap();
+    let out = match (typ, value) {
+        (t, WireValue::Typed { type_id, version: 0, payload }) if enum_type(t) == Some(type_id) =>
+            SlotVal::Text(utf8(payload)?),
+        ("str" | "call", WireValue::Bytes(bytes)) => {
+            let s = utf8(bytes)?;
+            if typ == "call" && !valid_call(&s) { return Err(ReadError("invalid callsign".into())); }
+            SlotVal::Text(s)
+        }
+        ("qsos", WireValue::Bytes(bytes)) => {
+            let mut body = R::new(bytes);
+            let rows = dec_value(&mut body, typ, true)?;
+            if body.more() { return Err(ReadError("trailing QSO data".into())); }
+            rows
+        }
+        (_, WireValue::Signed(n)) if slot["wire_class"].as_u64() == Some(1) => SlotVal::Text(n.to_string()),
+        ("snr", WireValue::Signed(n)) => SlotVal::Text(format!("{n:+03}")),
+        ("band" | "mode", WireValue::Unsigned(n)) => {
+            let (names, other): (&[&str], usize) = if typ == "band" { (&BANDS, BANDS.len()-1) } else { (&MODES, 0) };
+            let Some(label) = usize::try_from(n).ok().filter(|i| *i != other).and_then(|i| names.get(i)) else {
+                return Ok(None)
+            };
+            SlotVal::Text(label.to_string())
+        }
+        ("enum" | "section" | "equip", WireValue::Unsigned(n)) => {
+            let label = n.checked_sub(1).and_then(|i| usize::try_from(i).ok()).and_then(|i| slot["enum"].get(i)).and_then(Value::as_str);
+            label.map(|s| SlotVal::Text(s.into())).unwrap_or(SlotVal::Index(n))
+        }
+        ("grid" | "date" | "utc" | "rst" | "freq" | "uint" | "qslreq", WireValue::Unsigned(n)) => {
+            let mut w = W::new();
+            w.u(n);
+            dec_value(&mut R::new(&w.b), typ, true)?
+        }
+        _ => return Ok(None),
+    };
+    Ok(Some(out))
+}
+
 fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
     let mut r = R::new(data);
     let flags = r.u8()?;
-    if flags & !7 != 0 {
+    if flags & !15 != 0 {
         return Err(ReadError("reserved TPLREF flag bits set".into()));
     }
     let pack_id = if flags & 4 != 0 { r.u()? } else { 1 };
@@ -298,12 +375,22 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
             }
         }
     }
-    let n = r.u()? as usize;
     let mut slots = HashMap::new();
-    for _ in 0..n {
-        let sid = r.u8()?;
-        let Some(slot) = slot_of(sid) else { break };
-        slots.insert(slot.name.to_string(), dec_value(&mut r, slot.typ)?);
+    if flags & 8 != 0 {
+        for field in keyed_slots::decode(&mut r)? {
+            let Some(slot) = registry_slots().iter().find(|s| s["id"].as_u64() == Some(field.slot_id)) else {
+                continue;
+            };
+            if let Some(v) = decode_keyed_value(slot, field.value)? {
+                slots.insert(slot["name"].as_str().unwrap().into(), v);
+            }
+        }
+        if r.more() { return Err(ReadError("trailing keyed slot data".into())); }
+    } else {
+        for _ in 0..r.u()? {
+            let Some(slot) = slot_of(r.u8()?) else { break };
+            slots.insert(slot.name.into(), dec_value(&mut r, slot.typ, false)?);
+        }
     }
     Ok(TplRef { template, theme, overrides, slots, pack_id })
 }
@@ -312,6 +399,7 @@ fn flat_slots(slots: &HashMap<String, SlotVal>) -> HashMap<String, String> {
     let mut out = HashMap::new();
     for (k, v) in slots {
         match v {
+            SlotVal::Index(n) => { out.insert(k.clone(), n.to_string()); }
             SlotVal::Text(s) => { out.insert(k.clone(), s.clone()); }
             SlotVal::Qsos(rows) => {
                 for (i, q) in rows.iter().enumerate() {
@@ -408,15 +496,18 @@ fn apply_overrides(t: &Value, overrides: &[(usize, u8, u8, u8)]) -> Value {
 
 fn fallback_chunk(r: &TplRef) -> (Value, String) {
     let mut lines = Vec::new();
-    for s in SLOTS {
-        if let Some(v) = r.slots.get(s.name) {
+    for def in registry_slots() {
+        let name = def["name"].as_str().unwrap();
+        let label = slot_of(def["id"].as_u64().unwrap() as u8).map_or(name, |s| s.label);
+        if let Some(v) = r.slots.get(name) {
             match v {
                 SlotVal::Qsos(rows) => {
                     for (i, q) in rows.iter().enumerate() {
                         lines.push(format!("QSO {}: {}  {}z  {}  {}  {}/{}", i + 1, q.call, q.utc, q.band, q.mode, q.rst_s, q.rst_r));
                     }
                 }
-                SlotVal::Text(text) => lines.push(format!("{}: {text}", s.label)),
+                SlotVal::Text(text) => lines.push(format!("{label}: {text}")),
+                SlotVal::Index(n) => lines.push(format!("{label}: {n}")),
             }
         }
     }
@@ -523,6 +614,7 @@ pub fn read_card(payload: &str) -> Result<Value, String> {
     for (key, value) in &r.slots {
         slots[key] = match value {
             SlotVal::Text(text) => json!(text),
+            SlotVal::Index(n) => json!(n),
             SlotVal::Qsos(rows) => json!(rows
                 .iter()
                 .map(|q| [&q.call, &q.utc, &q.band, &q.mode, &q.rst_s, &q.rst_r])
@@ -619,7 +711,7 @@ fn overrides_of(spec: &Value) -> Vec<(usize, u8, u8, u8)> {
 fn encode_ref(spec: &Value, template: u64, theme: Option<u64>) -> Result<Vec<u8>, String> {
     let overrides = overrides_of(spec);
     let mut w = Vec::new();
-    let flags = u8::from(theme.is_some()) | (u8::from(!overrides.is_empty()) << 1);
+    let flags = 8 | u8::from(theme.is_some()) | (u8::from(!overrides.is_empty()) << 1);
     w.push(flags);
     push_u(&mut w, template);
     if let Some(th) = theme { push_u(&mut w, th); }
@@ -633,14 +725,69 @@ fn encode_ref(spec: &Value, template: u64, theme: Option<u64>) -> Result<Vec<u8>
         }
     }
     let slots = spec.get("slots").and_then(|v| v.as_object()).cloned().unwrap_or_default();
-    let items: Vec<_> = SLOTS.iter().filter_map(|s| slots.get(s.name)
-        .filter(|v| !v.is_null() && v.as_str() != Some("")).map(|v|(s,v))).collect();
-    push_u(&mut w,items.len() as u64);
-    for (slot,value) in items {
-        w.push(slot.id);
-        encode_slot(&mut w,slot.typ,value).map_err(|e|format!("{}: {e}",slot.label))?;
+    let items: Vec<_> = registry_slots().iter().filter_map(|def| {
+        let name = def["name"].as_str()?;
+        slots.get(name).filter(|v| !v.is_null()).map(|v| (def, v))
+    }).collect();
+    let mut block = W::new();
+    block.u(items.len() as u64);
+    for (slot, value) in items {
+        write_keyed_slot(&mut block, slot, value).map_err(|e| format!("{}: {e}", slot["name"]))?;
     }
+    w.extend_from_slice(&block.b);
     Ok(w)
+}
+
+fn write_keyed_slot(w: &mut W, slot: &Value, value: &Value) -> Result<(), String> {
+    let typ = slot["type"].as_str().unwrap();
+    let data;
+    let field = match typ {
+        _ if slot["wire_class"].as_u64() == Some(1) => {
+            let n = value.as_i64().or_else(|| value.as_str()?.parse().ok()).ok_or("expected signed integer")?;
+            WireValue::Signed(n)
+        }
+        "str" | "call" => {
+            let s = value.as_str().ok_or("expected string")?;
+            if typ == "call" && !valid_call(s) { return Err("invalid callsign".into()); }
+            WireValue::Bytes(s.as_bytes())
+        }
+        t if enum_type(t).is_some() => {
+            let index = if let Some(n) = value.as_u64() {
+                if (t == "mode" && (n == 0 || n >= MODES.len() as u64))
+                    || (t == "band" && n >= (BANDS.len()-1) as u64) {
+                    return Err("custom enum values require a label".into());
+                }
+                Some(n)
+            } else {
+                let s = value.as_str().ok_or("expected enum index or string")?;
+                match t {
+                    "band" => BANDS[..BANDS.len()-1].iter().position(|v|
+                        v.replace(' ', "").eq_ignore_ascii_case(&s.trim().replace(' ', ""))).map(|i| i as u64),
+                    "mode" => MODES[1..].iter().position(|v| v.eq_ignore_ascii_case(s.trim())).map(|i| i as u64 + 1),
+                    _ => slot["enum"].as_array().and_then(|items|
+                        items.iter().position(|v| v.as_str() == Some(s))).map(|i| i as u64 + 1),
+                }
+            };
+            if let Some(n) = index {
+                WireValue::Unsigned(n)
+            } else {
+                WireValue::Typed { type_id: enum_type(t).unwrap(), version: 0, payload: value.as_str().unwrap().as_bytes() }
+            }
+        }
+        _ => {
+            let mut body = Vec::new();
+            encode_slot(&mut body, typ, value)?;
+            data = body;
+            let mut r = R::new(&data);
+            match typ {
+                "qsos" => WireValue::Bytes(&data),
+                "snr" => WireValue::Signed(r.s().map_err(|e| e.to_string())?),
+                _ => WireValue::Unsigned(r.u().map_err(|e| e.to_string())?),
+            }
+        }
+    };
+    keyed_slots::write_field(w, &Field { slot_id: slot["id"].as_u64().unwrap(), value: field })
+        .map_err(|e| e.to_string())
 }
 
 fn encode_slot(w: &mut Vec<u8>, typ: &str, value: &Value) -> Result<(), String> {
@@ -652,7 +799,7 @@ fn encode_slot(w: &mut Vec<u8>, typ: &str, value: &Value) -> Result<(), String> 
     let bad = || format!("invalid {typ} value");
     let n = match typ {
         "str" => {
-            push_tstr(w, s);
+            push_rawstr(w, value.as_str().unwrap_or(s));
             return Ok(());
         }
         "uint" => s.parse::<u64>().map_err(|_| bad())?,
@@ -675,7 +822,7 @@ fn encode_slot(w: &mut Vec<u8>, typ: &str, value: &Value) -> Result<(), String> 
                         b'A'..=b'X'
                     ]
             ) {
-                return Err("enter a grid such as EM86pe".into());
+                return Err("enter a grid such as FM18ab".into());
             }
             grid_to_int(&upper)
         }
@@ -758,7 +905,7 @@ fn encode_slot(w: &mut Vec<u8>, typ: &str, value: &Value) -> Result<(), String> 
                 .unwrap_or(fallback);
             push_u(w, i as u64);
             if i == fallback {
-                push_tstr(w, s);
+                push_rawstr(w, value.as_str().unwrap_or(s));
             }
             return Ok(());
         }
@@ -770,15 +917,10 @@ fn encode_slot(w: &mut Vec<u8>, typ: &str, value: &Value) -> Result<(), String> 
             let rows = value.as_array().ok_or_else(bad)?;
             push_u(w, rows.len() as u64);
             for row in rows {
-                let fields = row
-                    .as_array()
-                    .filter(|f| f.len() == 6)
-                    .ok_or("enter six values for each contact")?;
-                for (typ, value) in ["str", "utc", "band", "mode", "rst", "rst"]
-                    .into_iter()
-                    .zip(fields)
-                {
-                    encode_slot(w, typ, value)?;
+                for (i, (name, typ)) in [("call","str"), ("utc","utc"), ("band","band"), ("mode","mode"),
+                    ("rst_s","rst"), ("rst_r","rst")].iter().enumerate() {
+                    let field = row.get(*name).or_else(|| row.get(i)).ok_or("expected six QSO fields")?;
+                    encode_slot(w, typ, field)?;
                 }
             }
             return Ok(());
@@ -797,9 +939,9 @@ fn push_u(w: &mut Vec<u8>, mut v: u64) {
     }
 }
 
-fn push_tstr(w: &mut Vec<u8>, s: &str) {
+fn push_rawstr(w: &mut Vec<u8>, s: &str) {
     let d = s.as_bytes();
-    push_u(w, (d.len() as u64) << 1);
+    push_u(w, d.len() as u64);
     w.extend_from_slice(d);
 }
 
@@ -857,6 +999,36 @@ fn hex(b: &[u8]) -> String {
 #[cfg(test)]
 mod receiver_tests {
     use super::*;
+
+    #[test]
+    fn historical_stx1_string_is_read_only() {
+        let alpha = decode_hex("00050117195b0c7a32136447841e257ec0").unwrap();
+        let reference = decode_ref(&alpha).unwrap();
+        assert!(matches!(reference.slots.get("message"), Some(SlotVal::Text(s)) if s == "Riverbend radio club"));
+        let spec = json!({"template": 5, "slots": {"message": "Riverbend radio club"}});
+        let mut expected = vec![8, 5, 1, (23 << 2) | 2, 20];
+        expected.extend_from_slice(b"Riverbend radio club");
+        assert_eq!(encode_ref(&spec, 5, None).unwrap(), expected);
+    }
+
+    #[test]
+    fn keyed_alias_shipped() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let python = std::env::var("SCRIBE_PYTHON").unwrap_or_else(|_| "python3".into());
+        let run = std::process::Command::new(python)
+            .current_dir(root)
+            .args(["tools/inventory_tplref.py", "--require-keyed", "--parity-cases"])
+            .output().expect("run the Python reference");
+        assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
+        let cases: Vec<Value> = serde_json::from_slice(&run.stdout).unwrap();
+        for case in cases {
+            let tid = case["template"].as_u64().unwrap();
+            let bytes = encode_ref(&case, tid, case["theme"].as_u64()).unwrap();
+            assert_eq!(hex(&bytes), case["hex"].as_str().unwrap(), "{}", case["name"]);
+            let restored = read_card(case["hex"].as_str().unwrap()).unwrap();
+            assert_eq!(restored["template"], tid);
+        }
+    }
 
     #[test]
     fn alpha_alias_roundtrip() {

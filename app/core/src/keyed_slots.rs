@@ -68,36 +68,41 @@ pub fn encode(fields: &[Field]) -> Result<Vec<u8>, ReadError> {
     let mut w = W::new();
     w.u(fields.len() as u64);
     for field in fields {
-        let wc = match field.value {
-            Value::Unsigned(_) => 0,
-            Value::Signed(_) => 1,
-            Value::Bytes(_) => 2,
-            Value::Typed { .. } => 3,
-        };
-        if field.slot_id > u64::MAX >> 2 {
-            return Err(ReadError("field key out of range".into()));
-        }
-        w.u(field.slot_id << 2 | wc);
-        match field.value {
-            Value::Unsigned(n) => w.u(n),
-            Value::Signed(n) => w.s(n),
-            Value::Bytes(data) => {
-                w.u(data.len() as u64);
-                w.raw(data);
-            }
-            Value::Typed {
-                type_id,
-                version,
-                payload,
-            } => {
-                w.u(type_id);
-                let mut prefix = W::new();
-                prefix.u(version);
-                w.u((prefix.b.len() + payload.len()) as u64);
-                w.raw(&prefix.b);
-                w.raw(payload);
-            }
-        }
+        write_field(&mut w, field)?;
     }
     Ok(w.b)
+}
+
+pub(crate) fn write_field(w: &mut W, field: &Field) -> Result<(), ReadError> {
+    let wc = match field.value {
+        Value::Unsigned(_) => 0,
+        Value::Signed(_) => 1,
+        Value::Bytes(_) => 2,
+        Value::Typed { .. } => 3,
+    };
+    if field.slot_id > u64::MAX >> 2 {
+        return Err(ReadError("field key out of range".into()));
+    }
+    w.u(field.slot_id << 2 | wc);
+    match field.value {
+        Value::Unsigned(n) => w.u(n),
+        Value::Signed(n) => w.s(n),
+        Value::Bytes(data) => {
+            w.u(data.len() as u64);
+            w.raw(data);
+        }
+        Value::Typed {
+            type_id,
+            version,
+            payload,
+        } => {
+            w.u(type_id);
+            let mut prefix = W::new();
+            prefix.u(version);
+            w.u((prefix.b.len() + payload.len()) as u64);
+            w.raw(&prefix.b);
+            w.raw(payload);
+        }
+    }
+    Ok(())
 }

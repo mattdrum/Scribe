@@ -1,37 +1,37 @@
 # Starter pack byte costs
 
-Filled-in = a plain file anyone can render. By reference = H + the template reference + the map/QR/equipment chunks that travel as ordinary chunks. Slots only = the template-reference chunk alone (what remains if a receiver generates map, QR and equipment list itself). Example data is the gallery's K4MBD stand-in; bytes are file form, default encoder.
+Filled-in = a plain file anyone can render. By reference = H + the template reference + the map/QR/equipment chunks that travel as ordinary chunks. Slots only = the template-reference chunk alone (what remains if a receiver generates map, QR and equipment list itself). Example data is the gallery's K4XYZ stand-in; bytes are file form, default encoder.
 
 | Template | Filled-in | By reference | Slots only | Saved |
 |---|---:|---:|---:|---:|
-| `classic-l` | 861 | 296 | 77 | 66% |
-| `classic-p` | 978 | 296 | 77 | 70% |
-| `classic-l-multi` | 964 | 353 | 134 | 64% |
-| `classic-l-nomap` | 818 | 175 | 77 | 79% |
-| `minimal-l` | 465 | 102 | 77 | 79% |
-| `minimal-p` | 497 | 102 | 77 | 80% |
-| `contest-l` | 841 | 290 | 191 | 66% |
-| `contest-p` | 727 | 261 | 206 | 65% |
-| `pota-l` | 1352 | 318 | 101 | 77% |
-| `pota-p` | 1135 | 276 | 101 | 76% |
-| `pota-l-multi` | 1455 | 375 | 158 | 75% |
-| `sota-l` | 1389 | 308 | 92 | 78% |
-| `sota-p` | 1175 | 267 | 92 | 78% |
-| `dx-l` | 1425 | 293 | 100 | 80% |
-| `dx-p` | 1200 | 252 | 100 | 79% |
-| `dx-l-multi` | 1494 | 337 | 143 | 78% |
-| `sat-l` | 982 | 202 | 104 | 80% |
-| `sat-p` | 912 | 157 | 104 | 83% |
-| `holiday-l` | 1046 | 127 | 102 | 88% |
-| `holiday-p` | 1017 | 127 | 102 | 88% |
-| `swl-l` | 606 | 176 | 78 | 71% |
-| `swl-p` | 562 | 131 | 78 | 77% |
-| `ft8-l` | 852 | 252 | 153 | 71% |
-| `ft8-p` | 944 | 266 | 167 | 72% |
-| `eyeball-l` | 878 | 204 | 133 | 77% |
-| `eyeball-p` | 772 | 204 | 133 | 74% |
+| `classic-l` | 858 | 304 | 87 | 65% |
+| `classic-p` | 976 | 304 | 87 | 69% |
+| `classic-l-multi` | 961 | 365 | 148 | 63% |
+| `classic-l-nomap` | 815 | 183 | 87 | 78% |
+| `minimal-l` | 464 | 112 | 87 | 76% |
+| `minimal-p` | 497 | 112 | 87 | 78% |
+| `contest-l` | 838 | 304 | 207 | 64% |
+| `contest-p` | 726 | 277 | 222 | 62% |
+| `pota-l` | 1349 | 334 | 119 | 76% |
+| `pota-p` | 1134 | 294 | 119 | 75% |
+| `pota-l-multi` | 1452 | 395 | 180 | 73% |
+| `sota-l` | 1386 | 318 | 104 | 78% |
+| `sota-p` | 1174 | 279 | 104 | 77% |
+| `dx-l` | 1422 | 302 | 111 | 79% |
+| `dx-p` | 1199 | 263 | 111 | 79% |
+| `dx-l-multi` | 1491 | 349 | 157 | 77% |
+| `sat-l` | 979 | 215 | 119 | 79% |
+| `sat-p` | 911 | 172 | 119 | 82% |
+| `holiday-l` | 1043 | 164 | 138 | 85% |
+| `holiday-p` | 1014 | 164 | 138 | 84% |
+| `swl-l` | 603 | 190 | 94 | 69% |
+| `swl-p` | 561 | 147 | 94 | 74% |
+| `ft8-l` | 849 | 264 | 167 | 69% |
+| `ft8-p` | 942 | 278 | 181 | 71% |
+| `eyeball-l` | 875 | 260 | 191 | 71% |
+| `eyeball-p` | 769 | 260 | 191 | 67% |
 
-Average over 26 templates: filled-in 974 B, by reference 236 B (76% smaller).
+Average over 26 templates: filled-in 972 B, by reference 254 B (74% smaller).
 
 ## Cost per theme
 
@@ -39,24 +39,24 @@ Average over all templates, same data. The theme changes what a *filled-in* mess
 
 | Theme | id | Filled-in avg | Filled-in min-max | By reference avg | Theme id cost |
 |---|---:|---:|---:|---:|---:|
-| Classic parchment | 1 | 904 | 626-1152 | 237 | 1 |
-| Modern flat | 2 | 735 | 465-981 | 237 | 1 |
-| Dark | 3 | 803 | 532-1048 | 237 | 1 |
-| High contrast (accessible) | 4 | 724 | 457-964 | 237 | 1 |
-| Retro 70s | 5 | 814 | 545-1057 | 237 | 1 |
-| Military / tactical | 6 | 870 | 592-1118 | 237 | 1 |
-| Nautical | 7 | 1308 | 969-1626 | 237 | 1 |
-| Holiday: Christmas | 8 | 1241 | 970-1489 | 237 | 1 |
-| Holiday: winter ice | 9 | 971 | 699-1210 | 237 | 1 |
-| Minimal mono | 10 | 673 | 420-921 | 237 | 1 |
-| Print-friendly B&W | 11 | 674 | 411-910 | 234 | 1 |
-| Blueprint | 12 | 866 | 597-1104 | 237 | 1 |
-| Sunset gradient | 13 | 884 | 611-1133 | 237 | 1 |
-| Park / field | 14 | 1142 | 803-1455 | 237 | 1 |
+| Classic parchment | 1 | 902 | 625-1149 | 255 | 1 |
+| Modern flat | 2 | 732 | 464-978 | 255 | 1 |
+| Dark | 3 | 801 | 531-1045 | 255 | 1 |
+| High contrast (accessible) | 4 | 721 | 456-961 | 255 | 1 |
+| Retro 70s | 5 | 812 | 544-1054 | 255 | 1 |
+| Military / tactical | 6 | 868 | 591-1115 | 255 | 1 |
+| Nautical | 7 | 1306 | 969-1623 | 255 | 1 |
+| Holiday: Christmas | 8 | 1239 | 969-1486 | 255 | 1 |
+| Holiday: winter ice | 9 | 969 | 698-1207 | 255 | 1 |
+| Minimal mono | 10 | 670 | 419-918 | 255 | 1 |
+| Print-friendly B&W | 11 | 672 | 410-907 | 252 | 1 |
+| Blueprint | 12 | 864 | 596-1101 | 255 | 1 |
+| Sunset gradient | 13 | 882 | 610-1130 | 255 | 1 |
+| Park / field | 14 | 1140 | 803-1452 | 255 | 1 |
 
 ## Overrides
 
-`classic-l` by reference: default theme 296 B; with one accent override 301 B (+5); theme 3 + accent + head override 306 B (+10).
+`classic-l` by reference: default theme 304 B; with one accent override 309 B (+5); theme 3 + accent + head override 314 B (+10).
 
 ## Combinations
 

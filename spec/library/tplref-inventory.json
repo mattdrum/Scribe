@@ -58,7 +58,9 @@
         "unknown_slot_skip_wc0",
         "unknown_slot_skip_wc1",
         "unknown_slot_skip_wc2",
-        "unknown_slot_skip_wc3"
+        "unknown_slot_skip_wc3",
+        "custom_enum_value",
+        "utf8_multibyte_string"
       ]
     }
   },

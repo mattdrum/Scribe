@@ -5,9 +5,9 @@ Wire format of the payload after the ``x`` chunk's ``u ext_id``::
 
     TPLREF = b flags  [u pack_id]  u template_id  [u theme_id]  [overrides]  slots
     flags  = bit0 theme id present (else the template's default theme), bit1 palette overrides present,
-             bit2 pack id present (else pack 1); bits 3-7 reserved, must be 0
+             bit2 pack id present (else pack 1); bit3 keyed slot encoding
     overrides = u n, n * (b role, b r, b g, b b)           role 0..11 (themes.ROLES)
-    slots  = u n, n * (b slot_id, value)                    slots.py: global ids, typed values
+    slots  = u n, n * (u key, value)                        ADR 0013 §4
 
 A receiver that has the pack expands it (``Pack.expand``) into the pack's compiled ``T`` chunk (with any palette
 overrides applied) and an ``F`` chunk whose strings are the template's field formats evaluated over the slots, then renders
@@ -52,7 +52,7 @@ class TplRef:
 def encode(ref: TplRef) -> bytes:
     w = W()
     flags = (1 if ref.theme is not None else 0) | (2 if ref.overrides else 0) | (4 if ref.pack_id != 1 else 0)
-    w.u8(flags)
+    w.u8(flags | 8)
     if flags & 4:
         w.u(ref.pack_id)
     w.u(ref.template)
@@ -72,7 +72,7 @@ def encode(ref: TplRef) -> bytes:
 def decode(data: bytes) -> TplRef:
     r = R(data)
     flags = r.u8()
-    if flags & ~7:
+    if flags & ~15:
         raise ValueError("reserved TPLREF flag bits set")
     pack_id = r.u() if flags & 4 else 1
     tid = r.u()
@@ -84,7 +84,9 @@ def decode(data: bytes) -> TplRef:
             rgb = [r.u8() for _ in range(3)]
             if role < len(TH.ROLES):
                 ov[TH.ROLES[role]] = "#%02x%02x%02x" % tuple(rgb)
-    slots, unknown = SL.decode_slots(r)
+    slots, unknown = SL.decode_slots(r) if flags & 8 else SL.decode_alpha_slots(r)
+    if flags & 8 and r.more():
+        raise ValueError("trailing bytes after keyed slots")
     return TplRef(tid, theme, ov, slots, pack_id, unknown)
 
 
@@ -244,7 +246,7 @@ def fallback_lines(ref: TplRef, pack: Pack | None = None):
     """(title, [label: value, ...], notice) for a receiver that cannot expand the reference"""
     lines = []
     for k, v in ref.slots.items():
-        label = SL.BY_NAME[k][2]
+        label = SL.BY_NAME[k][2] if k in SL.BY_NAME else k
         if k == "qsos":
             for i, q in enumerate(v, 1):
                 lines.append(f"QSO {i}: {q['call']}  {q['utc']}z  {q['band']}  {q['mode']}  {q['rst_s']}/{q['rst_r']}")

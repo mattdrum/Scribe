@@ -1915,8 +1915,8 @@ That is what makes the two orthogonal. Blocks available: `frame`, `panel`, `head
 ### 31.2 Slots
 
 Slot ids are global, append-only and never reused. A receiver that does not have a template can still decode every slot
-it knows and list `label: value`. An id the receiver does not know ends the slot list (the rest cannot be sized); the
-part before it is kept.
+it knows and list `label: value`. A keyed receiver skips unfamiliar fields by their wire class and continues with later fields.
+A historical alpha list ends at the first unknown slot ID.
 
 | id | name | type | label |
 |---:|---|---|---|
@@ -1969,12 +1969,7 @@ part before it is kept.
 | 47 | `heard` | str | Heard |
 | 48 | `pass_utc` | utc | Pass UTC |
 
-Wire types: `str` = SCRIBE string; `grid` = `u` (4 characters: `g` in 0..32399; 6 characters: `32400 + g*576 + sub`);
-`date` = `u` days since 2020-01-01; `utc` = `u` minutes since 00:00; `band` = `u` index into the equipment dictionary's
-`BANDS` list (then a string when it is `other`); `mode` = `u` index into the pack's `MODES` list (0 = other, then a
-string); `rst` = `u` (3 digits as is, 2 digits as 1000 + n, signed dB as 2099 + dB); `snr` = signed varint; `freq` = `u` in
-100 Hz units; `uint` = `u`; `qslreq` = `u` index into `QSL_REQ`; `qsos` = `u n`, then per QSO `str call, u utc, u band,
-u mode, u rst_sent, u rst_rcvd`. Strings are never altered by the coding: case, spacing and punctuation arrive as sent.
+Keyed strings carry a byte count and raw UTF-8. A standard band or mode is one unsigned index. A custom enum label uses the class-3 escape described in ADR 0013 §3.1. The class-2 QSO list wraps its row count and positional row data in a byte length. Historical alpha strings use a tagged length and support STX1. The slot registry and the value encodings are specified in ADR 0013 §§3–4.
 
 **Field formats.** A template draws text through *field formats*, evaluated by the receiver over the slots (these become
 the `F` chunk's strings): `{name}` is the slot's display text, `{name|default}` falls back to the default when the
@@ -2048,9 +2043,12 @@ TPLREF  = b flags  [u pack_id]  u template_id  [u theme_id]  [overrides]  slots
 flags   = bit 0 theme id present (else the template's default theme)
           bit 1 palette overrides present
           bit 2 pack id present (else pack 1)
-          bits 3-7 reserved, MUST be 0 (a receiver treats a payload with them set as damaged)
+          bit 3 keyed slots (set on every new payload); bits 4–7 follow ADR 0013 §4
 overrides = u n, n * ( b role, b r, b g, b b )          role = index into the 12 theme roles
-slots   = u n, n * ( b slot_id, value )                  value encoded by the slot's type (§31.2)
+slots   = u n, n * ( u key, value )                      key = slot_id << 2 | wire_class
+          class 0 = u; class 1 = signed zigzag; class 2 = u len + bytes
+          class 3 = u type_id + u len + (u sem_ver + payload)
+          historical bit 3 clear = u n, n * ( b slot_id, alpha value )
 ```
 
 So a theme costs **1 byte** (its id) and **0 bytes** when the template's default theme is wanted; the first palette
@@ -2095,42 +2093,40 @@ form. `scribe.blocks.place(builder, block, x, y, w, h, theme=..., **params)` dra
 
 ### 31.8 Byte cost
 
-Example data is the gallery's K4MBD stand-in, file form. The full tables are generated into `spec/starter/COSTS.md`.
+File-form sizes for the fictional starter examples are generated from the shipped cards. See `spec/starter/COSTS.md` for the full tables.
 
 | id | template | size | filled-in (B) | by reference (B) | slots only (B) |
 |---:|---|---|---:|---:|---:|
-| 1 | `classic-l` | 640×408 | 861 | 296 | 77 |
-| 2 | `classic-p` | 408×640 | 978 | 296 | 77 |
-| 3 | `classic-l-multi` | 640×408 | 964 | 353 | 134 |
-| 4 | `classic-l-nomap` | 640×408 | 818 | 175 | 77 |
-| 5 | `minimal-l` | 640×408 | 465 | 102 | 77 |
-| 6 | `minimal-p` | 408×640 | 497 | 102 | 77 |
-| 7 | `contest-l` | 640×408 | 841 | 290 | 191 |
-| 8 | `contest-p` | 408×640 | 727 | 261 | 206 |
-| 9 | `pota-l` | 640×408 | 1352 | 318 | 101 |
-| 10 | `pota-p` | 408×640 | 1135 | 276 | 101 |
-| 11 | `pota-l-multi` | 640×408 | 1455 | 375 | 158 |
-| 12 | `sota-l` | 640×408 | 1389 | 308 | 92 |
-| 13 | `sota-p` | 408×640 | 1175 | 267 | 92 |
-| 14 | `dx-l` | 640×408 | 1425 | 293 | 100 |
-| 15 | `dx-p` | 408×640 | 1200 | 252 | 100 |
-| 16 | `dx-l-multi` | 640×408 | 1494 | 337 | 143 |
-| 17 | `sat-l` | 640×408 | 982 | 202 | 104 |
-| 18 | `sat-p` | 408×640 | 912 | 157 | 104 |
-| 19 | `holiday-l` | 640×408 | 1046 | 127 | 102 |
-| 20 | `holiday-p` | 408×640 | 1017 | 127 | 102 |
-| 21 | `swl-l` | 640×408 | 606 | 176 | 78 |
-| 22 | `swl-p` | 408×640 | 562 | 131 | 78 |
-| 23 | `ft8-l` | 640×408 | 852 | 252 | 153 |
-| 24 | `ft8-p` | 408×640 | 944 | 266 | 167 |
-| 25 | `eyeball-l` | 640×408 | 878 | 204 | 133 |
-| 26 | `eyeball-p` | 408×640 | 772 | 204 | 133 |
+| 1 | `classic-l` | 640×408 | 858 | 304 | 87 |
+| 2 | `classic-p` | 408×640 | 976 | 304 | 87 |
+| 3 | `classic-l-multi` | 640×408 | 961 | 365 | 148 |
+| 4 | `classic-l-nomap` | 640×408 | 815 | 183 | 87 |
+| 5 | `minimal-l` | 640×408 | 464 | 112 | 87 |
+| 6 | `minimal-p` | 408×640 | 497 | 112 | 87 |
+| 7 | `contest-l` | 640×408 | 838 | 304 | 207 |
+| 8 | `contest-p` | 408×640 | 726 | 277 | 222 |
+| 9 | `pota-l` | 640×408 | 1349 | 334 | 119 |
+| 10 | `pota-p` | 408×640 | 1134 | 294 | 119 |
+| 11 | `pota-l-multi` | 640×408 | 1452 | 395 | 180 |
+| 12 | `sota-l` | 640×408 | 1386 | 318 | 104 |
+| 13 | `sota-p` | 408×640 | 1174 | 279 | 104 |
+| 14 | `dx-l` | 640×408 | 1422 | 302 | 111 |
+| 15 | `dx-p` | 408×640 | 1199 | 263 | 111 |
+| 16 | `dx-l-multi` | 640×408 | 1491 | 349 | 157 |
+| 17 | `sat-l` | 640×408 | 979 | 215 | 119 |
+| 18 | `sat-p` | 408×640 | 911 | 172 | 119 |
+| 19 | `holiday-l` | 640×408 | 1043 | 164 | 138 |
+| 20 | `holiday-p` | 408×640 | 1014 | 164 | 138 |
+| 21 | `swl-l` | 640×408 | 603 | 190 | 94 |
+| 22 | `swl-p` | 408×640 | 561 | 147 | 94 |
+| 23 | `ft8-l` | 640×408 | 849 | 264 | 167 |
+| 24 | `ft8-p` | 408×640 | 942 | 278 | 181 |
+| 25 | `eyeball-l` | 640×408 | 875 | 260 | 191 |
+| 26 | `eyeball-p` | 408×640 | 769 | 260 | 191 |
 
-Average over the 26 templates, default theme: **975 B filled-in, 236 B by reference** (about 76 % fewer).
-"By reference" includes the `H` chunk and the map, QR and equipment chunks; "slots only" is the reference chunk
-alone, the cost if the receiver draws those regions itself. A theme is 0 or 1 byte by reference (a filled-in card pays
-for it in drawing ops: 673 B average for *Minimal mono* to 1,308 B for *Nautical*), and a palette override adds 5 + 4 per
-extra role.
+The 26 default-theme examples average **972 B filled-in and 254 B by reference**.
+The reference file includes the canvas and any map, QR or equipment chunks. The slots-only column counts the extension-67 payload. A non-default theme adds its varint ID.
+The filled-in examples average 670 B in Minimal mono and 1,306 B in Nautical.
 
 ### 31.9 Not in version 1
 

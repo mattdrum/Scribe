@@ -5,7 +5,7 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## What you get
 
-- The Python reference and Rust core share conformance vectors for all four keyed-slot wire classes in ADR 0013.
+- New template-reference cards use keyed slots, byte-counted UTF-8 strings, and typed escapes for custom enum labels. Python, native Rust, and the browser can still receive historical alpha cards. The 26 starter references and their published byte costs have been regenerated.
 
 - The web editor can fill, theme, save, and reopen QSO cards from the deployed starter pack. Operators can place library symbols over the locked layout or open the artwork in the editor.
 - Interactive maps use online detail when available. The apps include Natural Earth and labeled U.S. state and county boundaries and cities for offline use. Operators can save the current USGS map area for additional offline detail.
@@ -28,6 +28,8 @@ wall-clock time, embedded raster size) is listed in `docs/adr/0009-decoder-resou
 Fuzzing is evidence of resilience, not proof of security.
 
 ## Changes visible to implementers
+
+- The starter v1 preview manifest was reissued pre-alpha with fictional examples. Older SHA-256 pins to that JSON are invalid. The compiled template pack retains its published checksum.
 
 - The native and WebAssembly renderers now use each Hershey glyph’s left bearing, matching the
   Python reference. Existing cards can show corrected letter spacing. This intentionally supersedes

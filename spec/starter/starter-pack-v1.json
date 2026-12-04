@@ -28,25 +28,25 @@
    "name": "call",
    "type": "str",
    "label": "Call",
-   "example": "K4MBD"
+   "example": "N0OUR"
   },
   "2": {
    "name": "name",
    "type": "str",
    "label": "Name",
-   "example": "Matthew"
+   "example": "Alex"
   },
   "3": {
    "name": "qth",
    "type": "str",
    "label": "QTH",
-   "example": "Chuckey, TN"
+   "example": "Skybend, TN"
   },
   "4": {
    "name": "grid",
    "type": "grid",
    "label": "Grid",
-   "example": "EM86pe"
+   "example": "EM86qe"
   },
   "5": {
    "name": "date",
@@ -202,7 +202,7 @@
    "name": "operator",
    "type": "str",
    "label": "Operator",
-   "example": "K4MBD"
+   "example": "N0OUR"
   },
   "31": {
    "name": "year",
@@ -268,7 +268,7 @@
    "name": "url",
    "type": "str",
    "label": "URL",
-   "example": "https://www.qrz.com/db/K4MBD"
+   "example": "https://www.qrz.com/db/N0OUR"
   },
   "42": {
    "name": "sota_pts",

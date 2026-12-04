@@ -23,7 +23,7 @@ Measured with the Python reference encoder, set 1, a 96 × 96 header, one drawin
 | Generic radio (131) | 29 | 46 | 17 |
 | Tower (128) | 29 | 69 | 40 |
 
-For the 26 starter examples, the published measurements average 236 bytes by reference versus 974 bytes expanded. The smallest example there, a minimal QSL, sends in 102 bytes by reference. Extra artwork and fields still count toward airtime. [Starter pack measurements](../../spec/starter/COSTS.md)
+For the 26 starter examples, the published measurements average 254 bytes by reference versus 972 bytes expanded. The smallest reference, `minimal-l`, uses 112 bytes. Extra artwork and fields still count toward airtime. [Starter pack measurements](../../spec/starter/COSTS.md)
 
 ## Candidates for the first larger catalog
 

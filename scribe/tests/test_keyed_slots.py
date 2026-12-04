@@ -62,3 +62,26 @@ def test_slot_registry():
 def test_migration_inputs_are_current(tool):
     args = ["--check"] if tool.startswith("build") else []
     subprocess.run([sys.executable, str(ROOT / "tools" / tool), *args], check=True)
+
+
+def test_keyed_semantic_vectors():
+    cases = json.loads((ROOT / "spec/library/keyed-wire-vectors.json").read_text())
+    for case in cases:
+        if "slots" in case:
+            raw = bytes.fromhex(case["slots_hex"])
+            assert slots.encode_slots(case["slots"]) == raw
+            assert slots.decode_slots(R(raw)) == (case["slots"], [])
+    for value, wc in [("training", 0), ("Riverbend drill", 3)]:
+        field, = wire.decode(R(slots.encode_slots({"net_type": value})))
+        assert field.wire_class == wc
+    call = "N0CALL/P"
+    field, = wire.decode(R(slots.encode_slots({"net_control": call})))
+    assert field.value == call.encode("ascii")
+
+
+def test_historical_stx1_string_is_read_only():
+    # Alpha slot 23, tagged STX1 string for "Riverbend radio club".
+    alpha = bytes.fromhex("00050117195b0c7a32136447841e257ec0")
+    ref = tplref.decode(alpha)
+    assert ref.slots == {"message": "Riverbend radio club"}
+    assert tplref.encode(ref) == bytes([8, 5, 1, 23 << 2 | 2, 20]) + b"Riverbend radio club"

@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scribe"))
 
-from scribe import keyed_slots, tplref
+from scribe import keyed_slots, slots, templates, tplref
 from scribe.format import R, decode
 
 INVENTORY = ROOT / "spec/library/tplref-inventory.json"
@@ -154,10 +154,38 @@ def migration_errors(contents, messages):
     return failures
 
 
+def parity_cases(contents, messages):
+    """Independent semantic inputs and the pinned bytes the Rust card writer must produce."""
+    cases = []
+    for path, payloads in messages.items():
+        name = Path(path).name.removesuffix(".ref.sbrd")
+        row = templates.get(name)
+        values = templates.example(name)
+        values.pop("equip", None)
+        ref = tplref.TplRef(row["id"], slots=values)
+        expected = tplref.encode(ref)
+        if payloads != [expected]:
+            raise ValueError(f"{path}: shipped payload differs from the reference writer")
+        cases.append(dict(name=path, template=row["id"], slots=values, hex=expected.hex()))
+    for path, groups in contents["vectors"].items():
+        data = json.loads((ROOT / path).read_text())
+        if "keyed_slots" in groups:
+            for v in data:
+                if "slots" in v:
+                    cases.append(dict(name=v["name"], template=5, slots=v["slots"], hex="0805"+v["slots_hex"]))
+            continue
+        for v in data["tplref"]:
+            cases.append(dict(v, hex=v["payload_hex"]))
+        for v in data["slots"]:
+            cases.append(dict(name=v["slot"], template=5, slots={v["slot"]: v["value"]}, hex="0805"+v["encoded_hex"]))
+    return cases
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true", help="regenerate the checked-in inventory")
     parser.add_argument("--require-keyed", action="store_true", help="report remaining alpha messages")
+    parser.add_argument("--parity-cases", action="store_true", help="write semantic inputs for native parity tests")
     args = parser.parse_args()
     contents, messages = inventory()
     rendered = json.dumps(contents, indent=2) + "\n"
@@ -169,6 +197,9 @@ def main():
         errors = migration_errors(contents, messages)
         if errors:
             sys.exit("\n".join(errors))
+    if args.parity_cases:
+        print(json.dumps(parity_cases(contents, messages)))
+        return
     print(f"Inventory matches {len(messages)} shipped message files.")
 
 

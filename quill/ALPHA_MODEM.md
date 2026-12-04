@@ -1,6 +1,6 @@
 # QUILL alpha modem architecture and milestone plan
 
-**Status: proposed implementation, offline research checkpoint.** Build one local modem application for two equal-priority activities: exchanging opaque SCRIBE objects in a directed QSO, and joining or controlling a scheduled net. Build replay, radio control and diagnostics into that application. The first alpha milestone sequence runs against files, a virtual clock and simulated radios. Conducted measurements wait for the integrated alpha. Any later live test requires Matthew's separate decision and the documentation and regulatory review already identified in the research memo. [Regulatory research](research/REGULATORY.md)
+**Approved architecture. M1 file replay is implemented and tested offline.** Build one local modem application for two equal-priority activities: exchanging opaque SCRIBE objects in a directed QSO, and joining or controlling a scheduled net. Build replay, radio control and diagnostics into that application. The first alpha milestone sequence runs against files, a virtual clock and simulated radios. Conducted measurements wait for the integrated alpha. Any later live test requires Matthew's separate decision and the documentation and regulatory review already identified in the research memo. [Regulatory research](research/REGULATORY.md)
 
 ## Runtime architecture
 
@@ -46,15 +46,17 @@ occupied = 5816 + transition_bound
 margin   = 7000 - occupied - uncertainty - dispatch_lateness
 ```
 
-Use an upper bound for PTT request to first usable waveform sample plus waveform end to the later of carrier-clear and required RX-ready. Include empty carrier and buffering. Add unaccounted clock/measurement allowance once. Dispatch lateness is elapsed time after the assigned start. An early attempt waits. Send the entire echo only with current designation, a qualified configuration and margin ≥ 0. **Suppress the whole echo before PTT** if the measurement is missing, stale, invalid or too large. Keep the final guard intact; there is no shortened echo format. Other stations still use locally heard beacons and existing map expiry.
+Use an upper bound for PTT request to first usable waveform sample plus waveform end to the later of carrier-clear and required RX-ready. Include empty carrier and buffering. Add unaccounted clock/measurement allowance once. Dispatch lateness is elapsed time after the assigned start. An early attempt waits. Send the entire echo only with current designation, a qualified configuration and margin ≥ 0. **Suppress the whole echo before PTT** if the measurement is missing, stale, invalid or too large. Keep the final guard intact; the approved profile uses the full 12 B frame. Other stations still use locally heard beacons and existing map expiry.
 
 For acceptance, exercise the actual TX gate with a mock CAT, serial or VOX backend. At +184 ms extra radio latency, zero lateness and zero uncertainty, the full frame must finish by second 89. At +185 ms no PTT command, asserted serial line or VOX audio may occur. At 1,100 ms measured transitions, 50 ms uncertainty and 34 ms lateness, send; at 35 ms lateness, suppress. Also test a missing measurement, a missed original beacon, a duplicate/stale echo and an empty-carrier tail. Log expected and observed decisions. [Paired 0–400 ms sensitivity](research/net/ECHO_MARGIN.md)
+
+The 11 B candidate raises the allowance from 184 to 440 ms with the same guard. Keep the 12 B boundary test above. If the compact profile is selected for M3, add the equivalent +440 ms send and +441 ms suppression checks on the negotiated profile. [Timing alternatives and traffic costs](research/net/ECHO_OPTIONS.md)
 
 ## Implementation milestones
 
 | Milestone | Deliverable and exit check |
 |---|---|
-| 1. File-backed modem | Specify the timestamped sample/frame interfaces. Run HF encoder → WAV/IQ → receiver in one application. Verify exact bytes and CRC on frozen fixtures, deterministic replay, corrupted-frame rejection and sample-gap reporting. |
+| 1. [File-backed modem](modem/README.md) · complete | Specify the timestamped sample/frame interfaces. Run HF encoder → WAV/IQ → receiver in one application. Verify exact bytes and CRC on frozen fixtures, deterministic replay, corrupted-frame rejection and sample-gap reporting. |
 | 2. Lanes, discovery and objects | Add the nine-lane receiver, directed messages, long-call identity, fragmentation and selective ARQ. Recover a 1,000 B opaque object across nine bursts with injected loss, duplicates and reordered fragments. Verify deduplication and that heartbeat rate limits survive deferral. |
 | 3. Net and timing | Add HF cold admission, grants, reservations, echo, backup takeover and net formation. Select a VHF control/data framing candidate and show exact-byte audio loopback plus one-channel admission on the 4 s/18 s schedule. Replay hidden stations and a controller loss. The complete echo boundary test above gates this milestone. |
 | 4. Integrated alpha | Add the radio service, all three PTT backends, normal UI, built-in diagnostics and Bench view. Test against a scripted rigctld peer, simulated serial lines, VOX audio sink and synthetic synchronized captures. Exercise disconnects, failed release, clipping, recovery timeouts and guard suppression. Export and replay a full diagnostic session. This is the first alpha eligible for a **later** conducted evaluation. |

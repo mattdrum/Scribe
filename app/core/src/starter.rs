@@ -377,7 +377,8 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
     }
     let mut slots = HashMap::new();
     if flags & 8 != 0 {
-        for field in keyed_slots::decode(&mut r)? {
+        let expanded = crate::compact_slots::unpack(&mut r)?;
+        for field in keyed_slots::decode(&mut R::new(&expanded))? {
             let Some(slot) = registry_slots().iter().find(|s| s["id"].as_u64() == Some(field.slot_id)) else {
                 continue;
             };
@@ -734,7 +735,7 @@ fn encode_ref(spec: &Value, template: u64, theme: Option<u64>) -> Result<Vec<u8>
     for (slot, value) in items {
         write_keyed_slot(&mut block, slot, value).map_err(|e| format!("{}: {e}", slot["name"]))?;
     }
-    w.extend_from_slice(&block.b);
+    w.extend_from_slice(&crate::compact_slots::pack(&block.b).map_err(|e| e.to_string())?);
     Ok(w)
 }
 
@@ -1001,14 +1002,26 @@ mod receiver_tests {
     use super::*;
 
     #[test]
+    fn compact_vectors() {
+        let cases: Value = serde_json::from_str(include_str!("../../../spec/library/compact-vectors.json")).unwrap();
+        for case in cases.as_array().unwrap() {
+            let ordinary = decode_hex(case["ordinary"].as_str().unwrap()).unwrap();
+            let compact = decode_hex(case["compact"].as_str().unwrap()).unwrap();
+            assert_eq!(crate::compact_slots::pack(&ordinary).unwrap(), compact);
+            assert_eq!(crate::compact_slots::unpack(&mut R::new(&compact)).unwrap(), ordinary);
+        }
+    }
+
+    #[test]
     fn historical_stx1_string_is_read_only() {
         let alpha = decode_hex("00050117195b0c7a32136447841e257ec0").unwrap();
         let reference = decode_ref(&alpha).unwrap();
         assert!(matches!(reference.slots.get("message"), Some(SlotVal::Text(s)) if s == "Riverbend radio club"));
         let spec = json!({"template": 5, "slots": {"message": "Riverbend radio club"}});
-        let mut expected = vec![8, 5, 1, (23 << 2) | 2, 20];
-        expected.extend_from_slice(b"Riverbend radio club");
-        assert_eq!(encode_ref(&spec, 5, None).unwrap(), expected);
+        let keyed = encode_ref(&spec, 5, None).unwrap();
+        assert_ne!(keyed[0] & 8, 0);
+        let restored = decode_ref(&keyed).unwrap();
+        assert!(matches!(restored.slots.get("message"), Some(SlotVal::Text(s)) if s == "Riverbend radio club"));
     }
 
     #[test]

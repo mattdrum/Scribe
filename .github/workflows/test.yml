@@ -49,3 +49,5 @@ jobs:
           PY
       - name: Shipped template references use the keyed encoding
         run: python tools/inventory_tplref.py --require-keyed
+      - name: Template cards stay within their alpha slots-only budgets
+        run: python tools/check_slot_budgets.py

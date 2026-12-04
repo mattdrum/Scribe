@@ -99,7 +99,7 @@ Types are not sent on air for v1 slots: the registry says which type each slot h
 
 **Cost note.** Varint sizes are: below 128, 1 B; below 16,384, 2 B; below 2²¹, 3 B; below 2²⁸, 4 B. The costs in the table below are for the value only and leave out the key.
 
-For keyed `str` and `call`, class 2 carries the UTF-8 **byte count** followed by the exact UTF-8 bytes. Receivers read the historical tagged length and optional STX1 coding when bit 3 is clear. New writers set bit 3.
+For an individually keyed `str` or `call`, class 2 carries the UTF-8 **byte count** followed by the exact UTF-8 bytes. Receivers read the historical tagged length and optional STX1 coding when bit 3 is clear. New writers set bit 3. Section 4.4 proposes STX1 inside a separate compact group.
 
 A keyed enum with a standard value uses class 0 and exactly one unsigned index. For a custom value of `band`, `mode`, `enum`, `section` or `equip`, use class 3. Its `type_id` identifies the enum type (5, 6, 15, 26 or 32), the slot ID selects the table, and the length covers `u sem_ver = 0` followed by the raw UTF-8 label. The outer length delimits the label. This is an allowed alternative wire class for those types. Inside a length-delimited QSO row block the band and mode columns keep their positional indices. A custom column carries its other index and a byte-counted UTF-8 label.
 
@@ -395,6 +395,21 @@ Breaking the alpha encoders **must** rebuild everything we ship that carries a T
 **Verify.** Rust and Python encoders produce identical bytes for every inventoried vector. A check fails the build if any inventoried file still uses the alpha slot encoding (bit 3 unset, or a 1-byte `b slot_id` value stream). Alias ids 1–26 still round-trip, but their *shipped* form is the keyed encoding (`keyed_alias_shipped`). Historical alpha decode is covered only by `alpha_alias_roundtrip`, which is a receiver test and is not a shipped sample.
 
 **Acceptance criterion.** v1 is not accepted until inventory, regenerate and verify have all passed, and the inventory is checked in next to the vectors.
+
+### 4.4 Compact slot group (PR #43 prototype)
+
+**Hard byte budget.** Every template card with an alpha representation MUST fit within the complete alpha TPLREF payload size for the same values. The shipped examples MUST also fit their individual published alpha sizes at `8baf77d`. Measure from the flags byte through the final slot. Include keys, counts, escapes and length prefixes. CI fails on any overrun, missing template or missing budget. A saving on another card cannot offset a regression.
+
+Under flag bit 3, the proposed group uses slot 0, class 2 (key `02`). Its outer byte length lets an ordinary keyed reader skip it and resume at the next field. Slot 1 (station call) stays individually keyed. A keyed-only reader sees the ordinary fields outside a group. A compact reader needs only the frozen core layout to decode a group, even if it lacks the template. Historical alpha receivers still use the original compatibility rules in §4.
+
+The group body starts with an unsigned LEB128 presence mask. Bit `i−1` denotes stable core slot `i`, for IDs 2 through 48. At least one bit must be present. Bit 0 and all bits above 47 must be clear. Present values follow in increasing slot-ID order. Using frozen IDs keeps the meaning independent of template or library revisions. Several shipped examples carry additional fields beyond the template's declared list.
+
+- Unsigned and signed scalars retain their varints. Each ends at its terminating byte.
+- Text uses STX1 only when its encoded body is shorter than UTF-8. A tagged length gives the stored byte count and coding bit, as in the core text codec. An individual keyed string outside the group keeps its raw UTF-8 encoding under §3.1.
+- QSO slot 34 carries a byte count followed by the existing keyed row body. A custom enum, class mismatch or future slot stays individually keyed.
+- Group only consecutive runs of eligible ascending fields. On an out-of-order or ineligible field, close the run and write that field individually. Select a group only if its complete keyed field is smaller than the run. Preserve the order of duplicates and prefer the ordinary encoding on a tie.
+
+The checked-in vectors exercise Unicode, STX1, an unknown typed field followed by a known field, a duplicate, a sparse scalar and a custom enum. **Acceptance requires the hard budget check to pass for sparse cards as well as all shipped examples.** See the measurements in `spec/library/COMPACT-COSTS.md`.
 
 ---
 

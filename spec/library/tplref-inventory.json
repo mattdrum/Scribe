@@ -62,6 +62,15 @@
         "custom_enum_value",
         "utf8_multibyte_string"
       ]
+    },
+    "spec/library/compact-vectors.json": {
+      "compact": [
+        "compact_presence_and_text",
+        "compact_unknown_then_known",
+        "compact_duplicate_last_wins",
+        "compact_sparse_keep_key",
+        "compact_custom_enum"
+      ]
     }
   },
   "derived": {

@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scribe"))
 
-from scribe import keyed_slots, slots, templates, tplref
+from scribe import compact_slots, keyed_slots, slots, templates, tplref
 from scribe.format import R, decode
 
 INVENTORY = ROOT / "spec/library/tplref-inventory.json"
@@ -61,6 +61,8 @@ def inventory():
             }
     keyed = "spec/library/keyed-wire-vectors.json"
     vectors[keyed] = {"keyed_slots": [v["name"] for v in json.loads((ROOT / keyed).read_text())]}
+    compact = "spec/library/compact-vectors.json"
+    vectors[compact] = {"compact": [v["name"] for v in json.loads((ROOT / compact).read_text())]}
     for path in DERIVED:
         if not (ROOT / path).is_file():
             raise FileNotFoundError(f"missing derived artifact: {path}")
@@ -98,7 +100,7 @@ def check_reference(raw):
             r.u()
             size = r.u()
             r.p += size
-    return keyed_block(r)
+    return compact_slots.unpack(r.raw(r.end - r.p))
 
 
 def migration_errors(contents, messages):
@@ -129,6 +131,10 @@ def migration_errors(contents, messages):
                     raise ValueError("encoded slot ID disagrees with the vector")
             except ValueError as exc:
                 failures.append(f"{path}#{v['slot']}: {exc}")
+    budgets = json.loads((ROOT / "spec/library/alpha-slot-budgets.json").read_text())
+    catalog = {t["key"] for t in templates.TEMPLATES.values()}
+    if set(budgets) != catalog:
+        failures.append("alpha budgets must cover every template in the catalog exactly")
     costs = json.loads((ROOT / "spec/starter/costs.json").read_text())
     costed_messages = set()
     for row in costs["templates"]:
@@ -145,9 +151,15 @@ def migration_errors(contents, messages):
             "ref": (ROOT / path).stat().st_size,
             "slots_only": len(payloads[0]),
         }
+        if name not in budgets or len(payloads[0]) > budgets[name]:
+            failures.append(f"{path}: {len(payloads[0])} slots-only bytes, alpha ceiling {budgets.get(name)}")
         for column, actual in sizes.items():
             if row[column] != actual:
                 failures.append(f"spec/starter/costs.json#{name}.{column}: expected {actual}")
+    for name in budgets:
+        path = f"samples/starter/templates/{name}/{name}.ref.sbrd"
+        if path not in costed_messages:
+            failures.append(f"{path}: missing budgeted card")
     for path in set(messages) - costed_messages:
         if path.startswith("samples/starter/templates/"):
             failures.append(f"{path}: missing cost row")
@@ -169,6 +181,8 @@ def parity_cases(contents, messages):
         cases.append(dict(name=path, template=row["id"], slots=values, hex=expected.hex()))
     for path, groups in contents["vectors"].items():
         data = json.loads((ROOT / path).read_text())
+        if "compact" in groups:
+            continue  # checked by both compact codec vector suites
         if "keyed_slots" in groups:
             for v in data:
                 if "slots" in v:

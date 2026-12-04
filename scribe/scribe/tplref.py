@@ -27,6 +27,7 @@ import brotli
 
 from . import format as F
 from . import slots as SL
+from . import compact_slots
 from . import themes as TH
 from .format import R, W
 
@@ -65,7 +66,8 @@ def encode(ref: TplRef) -> bytes:
             w.u8(r)
             for i in (1, 3, 5):
                 w.u8(int(col[i:i + 2], 16))
-    w.b += SL.encode_slots(ref.slots)
+    fields = compact_slots.read_fields(SL.encode_slots(ref.slots))
+    w.b += compact_slots.pack(fields)
     return bytes(w.b)
 
 
@@ -84,9 +86,10 @@ def decode(data: bytes) -> TplRef:
             rgb = [r.u8() for _ in range(3)]
             if role < len(TH.ROLES):
                 ov[TH.ROLES[role]] = "#%02x%02x%02x" % tuple(rgb)
-    slots, unknown = SL.decode_slots(r) if flags & 8 else SL.decode_alpha_slots(r)
-    if flags & 8 and r.more():
-        raise ValueError("trailing bytes after keyed slots")
+    if flags & 8:
+        slots, unknown = SL.decode_fields(compact_slots.unpack(r.raw(r.end - r.p)))
+    else:
+        slots, unknown = SL.decode_alpha_slots(r)
     return TplRef(tid, theme, ov, slots, pack_id, unknown)
 
 

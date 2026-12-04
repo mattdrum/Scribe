@@ -84,4 +84,17 @@ def test_historical_stx1_string_is_read_only():
     alpha = bytes.fromhex("00050117195b0c7a32136447841e257ec0")
     ref = tplref.decode(alpha)
     assert ref.slots == {"message": "Riverbend radio club"}
-    assert tplref.encode(ref) == bytes([8, 5, 1, 23 << 2 | 2, 20]) + b"Riverbend radio club"
+    keyed = tplref.encode(ref)
+    assert keyed[0] & 8
+    assert tplref.decode(keyed).slots == ref.slots
+
+
+def test_compact_groups_preserve_unknowns_and_old_reader_boundaries():
+    from scribe import compact_slots
+    for case in json.loads((ROOT / "spec/library/compact-vectors.json").read_text()):
+        fields = compact_slots.read_fields(bytes.fromhex(case["ordinary"]))
+        packed = bytes.fromhex(case["compact"])
+        assert compact_slots.pack(fields) == packed
+        assert compact_slots.unpack(packed) == fields
+        assert slots.decode_slots(R(packed)) == (case["keyed_reader_slots"], case["keyed_reader_unknown"])
+    subprocess.run([sys.executable, str(ROOT / "tools/build_compact_vectors.py"), "--check"], check=True)

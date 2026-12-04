@@ -2097,34 +2097,34 @@ File-form sizes for the fictional starter examples are generated from the shippe
 
 | id | template | size | filled-in (B) | by reference (B) | slots only (B) |
 |---:|---|---|---:|---:|---:|
-| 1 | `classic-l` | 640×408 | 858 | 304 | 87 |
-| 2 | `classic-p` | 408×640 | 976 | 304 | 87 |
-| 3 | `classic-l-multi` | 640×408 | 961 | 365 | 148 |
-| 4 | `classic-l-nomap` | 640×408 | 815 | 183 | 87 |
-| 5 | `minimal-l` | 640×408 | 464 | 112 | 87 |
-| 6 | `minimal-p` | 408×640 | 497 | 112 | 87 |
-| 7 | `contest-l` | 640×408 | 838 | 304 | 207 |
-| 8 | `contest-p` | 408×640 | 726 | 277 | 222 |
-| 9 | `pota-l` | 640×408 | 1349 | 334 | 119 |
-| 10 | `pota-p` | 408×640 | 1134 | 294 | 119 |
-| 11 | `pota-l-multi` | 640×408 | 1452 | 395 | 180 |
-| 12 | `sota-l` | 640×408 | 1386 | 318 | 104 |
-| 13 | `sota-p` | 408×640 | 1174 | 279 | 104 |
-| 14 | `dx-l` | 640×408 | 1422 | 302 | 111 |
-| 15 | `dx-p` | 408×640 | 1199 | 263 | 111 |
-| 16 | `dx-l-multi` | 640×408 | 1491 | 349 | 157 |
-| 17 | `sat-l` | 640×408 | 979 | 215 | 119 |
-| 18 | `sat-p` | 408×640 | 911 | 172 | 119 |
-| 19 | `holiday-l` | 640×408 | 1043 | 164 | 138 |
-| 20 | `holiday-p` | 408×640 | 1014 | 164 | 138 |
-| 21 | `swl-l` | 640×408 | 603 | 190 | 94 |
-| 22 | `swl-p` | 408×640 | 561 | 147 | 94 |
-| 23 | `ft8-l` | 640×408 | 849 | 264 | 167 |
-| 24 | `ft8-p` | 408×640 | 942 | 278 | 181 |
-| 25 | `eyeball-l` | 640×408 | 875 | 260 | 191 |
-| 26 | `eyeball-p` | 408×640 | 769 | 260 | 191 |
+| 1 | `classic-l` | 640×408 | 858 | 285 | 68 |
+| 2 | `classic-p` | 408×640 | 976 | 285 | 68 |
+| 3 | `classic-l-multi` | 640×408 | 961 | 345 | 128 |
+| 4 | `classic-l-nomap` | 640×408 | 815 | 164 | 68 |
+| 5 | `minimal-l` | 640×408 | 464 | 93 | 68 |
+| 6 | `minimal-p` | 408×640 | 497 | 93 | 68 |
+| 7 | `contest-l` | 640×408 | 838 | 281 | 184 |
+| 8 | `contest-p` | 408×640 | 726 | 254 | 199 |
+| 9 | `pota-l` | 640×408 | 1349 | 305 | 90 |
+| 10 | `pota-p` | 408×640 | 1134 | 265 | 90 |
+| 11 | `pota-l-multi` | 640×408 | 1452 | 366 | 151 |
+| 12 | `sota-l` | 640×408 | 1386 | 297 | 83 |
+| 13 | `sota-p` | 408×640 | 1174 | 258 | 83 |
+| 14 | `dx-l` | 640×408 | 1422 | 281 | 90 |
+| 15 | `dx-p` | 408×640 | 1199 | 242 | 90 |
+| 16 | `dx-l-multi` | 640×408 | 1491 | 326 | 134 |
+| 17 | `sat-l` | 640×408 | 979 | 188 | 92 |
+| 18 | `sat-p` | 408×640 | 911 | 145 | 92 |
+| 19 | `holiday-l` | 640×408 | 1043 | 117 | 92 |
+| 20 | `holiday-p` | 408×640 | 1014 | 117 | 92 |
+| 21 | `swl-l` | 640×408 | 603 | 168 | 72 |
+| 22 | `swl-p` | 408×640 | 561 | 125 | 72 |
+| 23 | `ft8-l` | 640×408 | 849 | 244 | 147 |
+| 24 | `ft8-p` | 408×640 | 942 | 258 | 161 |
+| 25 | `eyeball-l` | 640×408 | 875 | 191 | 123 |
+| 26 | `eyeball-p` | 408×640 | 769 | 191 | 123 |
 
-The 26 default-theme examples average **972 B filled-in and 254 B by reference**.
+The 26 default-theme examples average **972 B filled-in and 226 B by reference**.
 The reference file includes the canvas and any map, QR or equipment chunks. The slots-only column counts the extension-67 payload. A non-default theme adds its varint ID.
 The filled-in examples average 670 B in Minimal mono and 1,306 B in Nautical.
 

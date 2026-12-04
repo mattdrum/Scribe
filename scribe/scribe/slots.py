@@ -390,8 +390,12 @@ def encode_slots(slots: dict) -> bytes:
 
 
 def decode_slots(r: R) -> tuple[dict, list]:
+    return decode_fields(wire.decode(r))
+
+
+def decode_fields(fields):
     out, unknown = {}, []
-    for field in wire.decode(r):
+    for field in fields:
         slot = KEYED_SLOTS.get(field.slot_id)
         if not slot:
             unknown.append(field.slot_id)

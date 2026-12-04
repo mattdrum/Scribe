@@ -1,0 +1,134 @@
+[
+  {
+    "id": 1,
+    "name": "scalebar",
+    "parameters": "size (length in units), unit id (km, mi, nm, m, ft, **or a drawing-scale ratio**), segments (default 2), dual-unit flag",
+    "notes": "\"nice\" length rule as MSCALE; +1–2 B for non-defaults"
+  },
+  {
+    "id": 2,
+    "name": "north",
+    "parameters": "style (0 arrow, 1 star, 2 compass needle, 3 N-in-circle), size, rot",
+    "notes": "drawing-space north; rot s"
+  },
+  {
+    "id": 3,
+    "name": "rose",
+    "parameters": "points 4/8/16/32 (default 16), size, degree ring on/off, labels (cardinal/degrees/none), true vs magnetic mark, rot",
+    "notes": "measured hand-drawn: **90 B** for a ring + 16 ticks + NESW + needle; parametric **6–8 B** default"
+  },
+  {
+    "id": 4,
+    "name": "graticule",
+    "parameters": "kind (0 Cartesian, 1 polar, 2 log-log, 3 semi-log x, 4 semi-log y, 5 isometric, 6 dot grid, 7 engineering, 8 Smith-lite), w, h, major step, minor subdiv, lstyle major/minor",
+    "notes": "ADR 0016 styles for lines; default major 10 units, minor 5; log kinds use decades"
+  },
+  {
+    "id": 5,
+    "name": "gauge",
+    "parameters": "preset (0 custom, 1 S-meter S1–S9 +10…+60, 2 SWR 1–3+, 3 power, 4 ALC/VU, 5 volts, 6 temperature, 7 barometer, 8 zero-centre tuning meter, 9 rotator azimuth), value, min, max, major/minor ticks, zones (n × (from, to, paint slot)), unit id, style (arc, linear, round dial), s speed",
+    "notes": "measured hand-drawn S-meter: **92 B**; gauge preset 1 **6–8 B + value (1–2 B)** ≈ **8–10 B**"
+  },
+  {
+    "id": 6,
+    "name": "clock",
+    "parameters": "style (0 analog 12 h, 1 analog 24 h UTC, 2 digital 7-segment, 3 dual UTC + local label), time (utc type, minutes), seconds hand flag, numerals on/off, s speed",
+    "notes": "time in UTC minutes; an untagged clock shows the viewer's zone (the dual style 3 shows both), a tagged or style-1 clock shows UTC or the tagged zone; default still at the given time; never reads the receiver clock unless the now flag is set"
+  },
+  {
+    "id": 7,
+    "name": "gridsq",
+    "parameters": "field(s) and per-field 100-bit square mask (worked), confirmed mask, labels",
+    "notes": "feeds logbook template 36; approx 15 B of data per field"
+  },
+  {
+    "id": 8,
+    "name": "wxsym",
+    "parameters": "sub-kind (0 present weather WMO 4677 ww 00–99, 1 sky cover 0–9 oktas, 2 cloud genus 0–9, 3 pressure tendency 0–8, 4 wind barb, 5 hail size), code, size",
+    "notes": "WMO and NWS standards are public; rendered from fixed stroke tables (a ~2 KB library row, once)"
+  },
+  {
+    "id": 9,
+    "name": "stnplot",
+    "parameters": "presence mask over temp, dewpoint, wind (kt, dir), sky cover, pressure (hPa×10, 3 digits), tendency, ww, visibility; values use ADR 0013 types 42–44, 43",
+    "notes": "the standard station model layout, one op for a whole plot; about 10–14 B including values"
+  },
+  {
+    "id": 10,
+    "name": "hazard",
+    "parameters": "VTEC phenomenon.significance (dictionary 5), size",
+    "notes": "draws the **NWS standard hazard color + pattern** swatch or sets a fill (library row hazard-colors-v1, public)"
+  },
+  {
+    "id": 11,
+    "name": "callout",
+    "parameters": "shape (0 rect, 1 rounded, 2 ellipse, 3 cloud, 4 pill), tail dx, dy, text (str), corner radius",
+    "notes": "one op replaces box + tail polygon + text, ≈ 40–80 B hand-drawn"
+  },
+  {
+    "id": 12,
+    "name": "badge",
+    "parameters": "text (str), icon (library symbol id), role (accent, ok, warn, bad, muted), size",
+    "notes": "the QUILL HF/FM badges: ≈130 B each hand-drawn; parametric ≈ 8 B + text (9 B for \"QUILL HF\") ≈ **17 B**"
+  },
+  {
+    "id": 13,
+    "name": "barcode",
+    "parameters": "symbology (1 Code 128, 2 Code 39, 3 Data Matrix, 4 Aztec), module size, text (str)",
+    "notes": "**v1 ships Code 128 only**; ids 2–4 reserved (receiver work is not \"under a day\" for 3–4, §9 rule)"
+  },
+  {
+    "id": 14,
+    "name": "level",
+    "parameters": "style (0 progress bar, 1 battery, 2 signal bars, 3 LED lamp, 4 thermometer, 5 segmented bar), value, segments, thresholds",
+    "notes": ""
+  },
+  {
+    "id": 15,
+    "name": "sunmoon",
+    "parameters": "style (0 moon phase, 1 day/night bar, 2 sunrise/sunset ticks), date (date type), lat/lon or grid",
+    "notes": "phase and sun times by the standard low-precision algorithms (Meeus short forms; error ≤ 1 min / 1 % of lunation); fully deterministic integer tables"
+  },
+  {
+    "id": 16,
+    "name": "ticks",
+    "parameters": "form (0 linear, 1 radial), count, major every k, length major/minor, start, sweep, labels (numbers)",
+    "notes": "the building block gauges, rulers and dials share; replaces REPEAT dial ticks"
+  },
+  {
+    "id": 17,
+    "name": "bandplan",
+    "parameters": "band (band type), region (1/2/3), license class",
+    "notes": "**reserved**: data-heavy; needs a public band-plan table (bandplan-v1)"
+  },
+  {
+    "id": 18,
+    "name": "morse",
+    "parameters": "text (str), unit",
+    "notes": "**reserved**: dot/dash strip from a CW string"
+  },
+  {
+    "id": 19,
+    "name": "textbox",
+    "parameters": "w, h, align (L/C/R/justify), text (str), valign",
+    "notes": "greedy word wrap using Hershey advances (§6 \"the glyph advance is the Hershey right-left width\"); deterministic"
+  },
+  {
+    "id": 20,
+    "name": "arctext",
+    "parameters": "radius, start angle, sweep, text (str), side (outside/inside)",
+    "notes": "glyphs centred on the arc tangent (as TEXTPATH); replaces ≈ 10 B of P_CUBICS approximation plus TEXTPATH"
+  },
+  {
+    "id": 21,
+    "name": "legend",
+    "parameters": "n × (kind, paint, text)",
+    "notes": "non-map legends; same entries as MLEGEND (line 842)"
+  },
+  {
+    "id": 22,
+    "name": "tilemap",
+    "parameters": "sub-kind (0 continent bars, 1 US states tile map, 2 CQ-zone strip), worked bitmap, confirmed bitmap",
+    "notes": "logbook templates 37, 38, 43; the counts are computed at the receiver"
+  }
+]

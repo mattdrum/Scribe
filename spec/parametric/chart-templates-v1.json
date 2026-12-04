@@ -1,0 +1,260 @@
+[
+  {
+    "id": 1,
+    "name": "line",
+    "kind": "line",
+    "defaults": "x numeric, auto axes, legend if ≥2 series"
+  },
+  {
+    "id": 2,
+    "name": "column",
+    "kind": "column",
+    "defaults": "clustered"
+  },
+  {
+    "id": 3,
+    "name": "bar",
+    "kind": "column, horizontal",
+    "defaults": ""
+  },
+  {
+    "id": 4,
+    "name": "area",
+    "kind": "area",
+    "defaults": ""
+  },
+  {
+    "id": 5,
+    "name": "scatter",
+    "kind": "scatter",
+    "defaults": "markers, no lines"
+  },
+  {
+    "id": 6,
+    "name": "pie",
+    "kind": "pie",
+    "defaults": "percent labels, legend right"
+  },
+  {
+    "id": 7,
+    "name": "donut",
+    "kind": "donut",
+    "defaults": "center total"
+  },
+  {
+    "id": 8,
+    "name": "histogram",
+    "kind": "histogram",
+    "defaults": "auto bins"
+  },
+  {
+    "id": 9,
+    "name": "box",
+    "kind": "box",
+    "defaults": ""
+  },
+  {
+    "id": 10,
+    "name": "radar",
+    "kind": "radar",
+    "defaults": ""
+  },
+  {
+    "id": 11,
+    "name": "bridge",
+    "kind": "bridge",
+    "defaults": "up green, down red, totals neutral"
+  },
+  {
+    "id": 12,
+    "name": "heatmap",
+    "kind": "heatmap",
+    "defaults": "sequential ramp"
+  },
+  {
+    "id": 13,
+    "name": "sparkline",
+    "kind": "sparkline",
+    "defaults": ""
+  },
+  {
+    "id": 14,
+    "name": "combo",
+    "kind": "combo",
+    "defaults": "column + line, secondary axis"
+  },
+  {
+    "id": 15,
+    "name": "bubble",
+    "kind": "bubble",
+    "defaults": ""
+  },
+  {
+    "id": 16,
+    "name": "swr-sweep",
+    "kind": "line",
+    "defaults": "x freq (kHz/MHz auto), y SWR 1–10 log-ish scale 1…3 default, marks at 1.5 and 2.0, band edges optional, title SWR"
+  },
+  {
+    "id": 17,
+    "name": "z-sweep",
+    "kind": "combo",
+    "defaults": "x freq, y R (Ω) and X (Ω) on two axes, zero line on X"
+  },
+  {
+    "id": 18,
+    "name": "return-loss",
+    "kind": "line",
+    "defaults": "y dB, inverted so deeper is lower, mark at −10 dB"
+  },
+  {
+    "id": 19,
+    "name": "smith",
+    "kind": "smith",
+    "defaults": "generated grid (§A.12), Z0 50 Ω default, constant-SWR circle optional"
+  },
+  {
+    "id": 20,
+    "name": "antenna-az",
+    "kind": "polar",
+    "defaults": "azimuth 0–359°, radius dB relative to peak, range −40…0, rings every 10 dB, −3 dB ring dashed"
+  },
+  {
+    "id": 21,
+    "name": "antenna-el",
+    "kind": "polar",
+    "defaults": "elevation 0–90° half pattern"
+  },
+  {
+    "id": 22,
+    "name": "prop-heatmap",
+    "kind": "heatmap",
+    "defaults": "rows = bands (HF 160–10 m, band type), cols = 24 UTC hours, reliability ramp, PACK 4"
+  },
+  {
+    "id": 23,
+    "name": "spectrum",
+    "kind": "line",
+    "defaults": "x freq, y dBm, log2 optional, area fill"
+  },
+  {
+    "id": 24,
+    "name": "spectrogram",
+    "kind": "spectrogram",
+    "defaults": "x freq, y time, PACK 4, ramp 1"
+  },
+  {
+    "id": 25,
+    "name": "solar-flux",
+    "kind": "combo",
+    "defaults": "SFI line, A-index column, K-index strip, UTC dates"
+  },
+  {
+    "id": 26,
+    "name": "k-index",
+    "kind": "column",
+    "defaults": "0–9 bars colored green→red"
+  },
+  {
+    "id": 27,
+    "name": "contest-rate",
+    "kind": "combo",
+    "defaults": "QSOs/hour column + cumulative line on the secondary axis"
+  },
+  {
+    "id": 28,
+    "name": "snr-time",
+    "kind": "line",
+    "defaults": "x UTC time, y dB, mark at the decode threshold"
+  },
+  {
+    "id": 29,
+    "name": "muf-curve",
+    "kind": "line",
+    "defaults": "x UTC hour, y MHz (replaces the propagation gallery hand-drawn frame)"
+  },
+  {
+    "id": 30,
+    "name": "telemetry",
+    "kind": "line",
+    "defaults": "up to 4 series, units from the dataset"
+  },
+  {
+    "id": 31,
+    "name": "noise-floor",
+    "kind": "line",
+    "defaults": "y dBm, x freq"
+  },
+  {
+    "id": 32,
+    "name": "log-by-band",
+    "kind": "column",
+    "defaults": "one bar per band in BANDS order"
+  },
+  {
+    "id": 33,
+    "name": "log-by-mode",
+    "kind": "donut",
+    "defaults": "one slice per mode used"
+  },
+  {
+    "id": 34,
+    "name": "log-by-hour",
+    "kind": "column",
+    "defaults": "24 UTC hours"
+  },
+  {
+    "id": 35,
+    "name": "log-by-day",
+    "kind": "heatmap",
+    "defaults": "weeks × weekdays (calendar heat)"
+  },
+  {
+    "id": 36,
+    "name": "log-grid-map",
+    "kind": "PRIM gridsq",
+    "defaults": "worked grid squares (§A.9)"
+  },
+  {
+    "id": 37,
+    "name": "log-dxcc",
+    "kind": "PRIM tilemap",
+    "defaults": "entities worked vs confirmed (§A.9)"
+  },
+  {
+    "id": 38,
+    "name": "log-was",
+    "kind": "PRIM tilemap",
+    "defaults": "50 states worked vs confirmed"
+  },
+  {
+    "id": 39,
+    "name": "log-pota",
+    "kind": "column",
+    "defaults": "QSOs per activation, mark at 10 (the valid-activation threshold)"
+  },
+  {
+    "id": 40,
+    "name": "log-cumulative",
+    "kind": "area",
+    "defaults": "cumulative QSOs by date"
+  },
+  {
+    "id": 41,
+    "name": "log-continents",
+    "kind": "pie",
+    "defaults": "QSOs by continent"
+  },
+  {
+    "id": 42,
+    "name": "log-band-mode",
+    "kind": "heatmap",
+    "defaults": "bands × modes counts"
+  },
+  {
+    "id": 43,
+    "name": "log-cq-zones",
+    "kind": "PRIM tilemap",
+    "defaults": "40 CQ zones worked vs confirmed"
+  }
+]

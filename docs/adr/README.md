@@ -22,7 +22,7 @@ consequences. Once merged, a record is never edited to change the decision; a la
 
 ## Phase 2 decision checkpoint (before SPEC_V1)
 
-These drafts record Matthew's approved directions and clearly label unresolved implementation/wire candidates. The [gap audit #60](https://github.com/mattdrum/Scribe/pull/60) and [research #62](https://github.com/mattdrum/Scribe/pull/62) remain independent review evidence; this draft is based on main and does not stack either PR. Draft numbers 0020 onward avoid the existing, unmerged 0014–0017 series. No code, registry edits, vectors, radio operations or V1 spec consolidation.
+These expanded ADRs record Matthew's approved directions and label unresolved implementation/wire candidates UNDECIDED. Each ADR covers alternatives, concrete known byte costs vs candidate/undecided layouts, budget-gate impact, three conformance levels, planned vectors, release-note text, and remaining safety questions. The [gap audit #60](https://github.com/mattdrum/Scribe/pull/60) and [research #62](https://github.com/mattdrum/Scribe/pull/62) remain independent review evidence; this draft is based on main and does not stack either PR. Draft numbers 0020 onward avoid the existing, unmerged 0014–0017 series. No code, registry edits, vectors, radio operations or V1 spec consolidation.
 
 | # | Decision | Status | Spec |
 |---|---|---|---|
@@ -41,3 +41,5 @@ These drafts record Matthew's approved directions and clearly label unresolved i
 | [0032](0032-tier2-domain-boundaries.md) | Tier 2 designs and reserve-only domains | decision draft | not written |
 
 **Check before approving consolidation:** confirm the mandatory L1 approximation scope and packed-schema recoverability, the interactive event/revision limits (including ambiguous survey responses), TELEM keyframe lifetime/source/restart binding and NA semantics, QUILL profile/bootstrap/echo timing gates, and the Tier 1 schema/legacy-interop boundaries. Numeric gates from #60 are Phase 4 candidates, not current pass/fail. Tier 2 designs follow Tier 1; neither specification is written at this checkpoint. Accepted format changes later need conformance vectors and their own release-notes line.
+
+Phase 3 also benchmarks the generic same-op draw run under ADR 0020 against per-op multi variants and existing pen/POLYLINE. It allocates no opcode and must beat measured byte/complexity tradeoffs and the budget gate before adoption.

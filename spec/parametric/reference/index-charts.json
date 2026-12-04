@@ -1,0 +1,418 @@
+[
+ {
+  "file": "swatches/chart_kinds_01_line.svg",
+  "section": "chart",
+  "group": "kinds",
+  "template_id": 1,
+  "name": "line",
+  "note": "kind 0 \u00b7 tmpl 1"
+ },
+ {
+  "file": "swatches/chart_kinds_02_column-clustered.svg",
+  "section": "chart",
+  "group": "kinds",
+  "template_id": 2,
+  "name": "column clustered",
+  "note": "kind 1 \u00b7 tmpl 2"
+ },
+ {
+  "file": "swatches/chart_kinds_03_column-stacked.svg",
+  "section": "chart",
+  "group": "kinds",
+  "template_id": 2,
+  "name": "column stacked",
+  "note": "kind 1 \u00b7 group 1"
+ },
+ {
+  "file": "swatches/chart_kinds_04_column-100-pct.svg",
+  "section": "chart",
+  "group": "kinds",
+  "template_id": 2,
+  "name": "column 100 %",
+  "note": "kind 1 \u00b7 group 2"
+ },
+ {
+  "file": "swatches/chart_kinds_05_bar-horizontal.svg",
+  "section": "chart",
+  "group": "kinds",
+  "template_id": 3,
+  "name": "bar (horizontal)",
+  "note": "kind 1 + horiz flag \u00b7 tmpl 3"
+ },
+ {
+  "file": "swatches/chart_kinds_06_area.svg",
+  "section": "chart",
+  "group": "kinds",
+  "template_id": 4,
+  "name": "area",
+  "note": "kind 2 \u00b7 tmpl 4"
+ },
+ {
+  "file": "swatches/chart_kinds_07_scatter-plus-trend.svg",
+  "section": "chart",
+  "group": "kinds",
+  "template_id": 5,
+  "name": "scatter + trend",
+  "note": "kind 3 \u00b7 tmpl 5"
+ },
+ {
+  "file": "swatches/chart_kinds_08_bubble.svg",
+  "section": "chart",
+  "group": "kinds",
+  "template_id": 15,
+  "name": "bubble",
+  "note": "kind 4 \u00b7 tmpl 15"
+ },
+ {
+  "file": "swatches/chart_kinds_09_pie-largest-remainder-pct.svg",
+  "section": "chart",
+  "group": "kinds",
+  "template_id": 6,
+  "name": "pie (largest-remainder %)",
+  "note": "kind 5 \u00b7 tmpl 6"
+ },
+ {
+  "file": "swatches/chart_kinds_10_donut-centre-total.svg",
+  "section": "chart",
+  "group": "kinds",
+  "template_id": 7,
+  "name": "donut (centre total)",
+  "note": "kind 6 \u00b7 tmpl 7"
+ },
+ {
+  "file": "swatches/chart_kinds_11_histogram.svg",
+  "section": "chart",
+  "group": "kinds",
+  "template_id": 8,
+  "name": "histogram",
+  "note": "kind 7 \u00b7 tmpl 8"
+ },
+ {
+  "file": "swatches/chart_kinds_12_box.svg",
+  "section": "chart",
+  "group": "kinds",
+  "template_id": 9,
+  "name": "box",
+  "note": "kind 8 \u00b7 tmpl 9"
+ },
+ {
+  "file": "swatches/chart_kinds_13_radar.svg",
+  "section": "chart",
+  "group": "kinds",
+  "template_id": 10,
+  "name": "radar",
+  "note": "kind 9 \u00b7 tmpl 10"
+ },
+ {
+  "file": "swatches/chart_kinds_14_polar-pattern.svg",
+  "section": "chart",
+  "group": "kinds",
+  "template_id": 10,
+  "name": "polar (pattern)",
+  "note": "kind 10 (generic polar)"
+ },
+ {
+  "file": "swatches/chart_kinds_15_bridge-waterfall.svg",
+  "section": "chart",
+  "group": "kinds",
+  "template_id": 11,
+  "name": "bridge (waterfall)",
+  "note": "kind 11 \u00b7 tmpl 11"
+ },
+ {
+  "file": "swatches/chart_kinds_16_heatmap.svg",
+  "section": "chart",
+  "group": "kinds",
+  "template_id": 12,
+  "name": "heatmap",
+  "note": "kind 12 \u00b7 tmpl 12"
+ },
+ {
+  "file": "swatches/chart_kinds_17_sparkline.svg",
+  "section": "chart",
+  "group": "kinds",
+  "template_id": 13,
+  "name": "sparkline",
+  "note": "kind 13 \u00b7 tmpl 13"
+ },
+ {
+  "file": "swatches/chart_kinds_18_combo-2nd-axis.svg",
+  "section": "chart",
+  "group": "kinds",
+  "template_id": 14,
+  "name": "combo (2nd axis)",
+  "note": "kind 14 \u00b7 tmpl 14"
+ },
+ {
+  "file": "swatches/chart_kinds_19_spectrogram.svg",
+  "section": "chart",
+  "group": "kinds",
+  "template_id": 15,
+  "name": "spectrogram",
+  "note": "kind 15 \u00b7 tmpl 24"
+ },
+ {
+  "file": "swatches/chart_kinds_20_smith.svg",
+  "section": "chart",
+  "group": "kinds",
+  "template_id": 16,
+  "name": "smith",
+  "note": "kind 16 \u00b7 tmpl 19"
+ },
+ {
+  "file": "swatches/chart_axes_21_linear.svg",
+  "section": "chart",
+  "group": "axes",
+  "template_id": 0,
+  "name": "linear",
+  "note": "AXIS scale 0"
+ },
+ {
+  "file": "swatches/chart_axes_22_semi-log.svg",
+  "section": "chart",
+  "group": "axes",
+  "template_id": 0,
+  "name": "semi-log",
+  "note": "AXIS scale 1 (y)"
+ },
+ {
+  "file": "swatches/chart_axes_23_log-log.svg",
+  "section": "chart",
+  "group": "axes",
+  "template_id": 0,
+  "name": "log-log",
+  "note": "AXIS scale 1 (x and y)"
+ },
+ {
+  "file": "swatches/chart_axes_24_log2.svg",
+  "section": "chart",
+  "group": "axes",
+  "template_id": 0,
+  "name": "log2",
+  "note": "AXIS scale 2"
+ },
+ {
+  "file": "swatches/chart_axes_25_label-formats.svg",
+  "section": "chart",
+  "group": "axes",
+  "template_id": 0,
+  "name": "label formats",
+  "note": "AXIS format"
+ },
+ {
+  "file": "swatches/chart_radio_26_swr-sweep.svg",
+  "section": "chart",
+  "group": "radio",
+  "template_id": 16,
+  "name": "swr-sweep",
+  "note": "tmpl 16"
+ },
+ {
+  "file": "swatches/chart_radio_27_z-sweep.svg",
+  "section": "chart",
+  "group": "radio",
+  "template_id": 17,
+  "name": "z-sweep",
+  "note": "tmpl 17"
+ },
+ {
+  "file": "swatches/chart_radio_28_return-loss.svg",
+  "section": "chart",
+  "group": "radio",
+  "template_id": 18,
+  "name": "return-loss",
+  "note": "tmpl 18"
+ },
+ {
+  "file": "swatches/chart_radio_29_smith-template.svg",
+  "section": "chart",
+  "group": "radio",
+  "template_id": 19,
+  "name": "smith (template)",
+  "note": "tmpl 19 \u00b7 grid + labels generated"
+ },
+ {
+  "file": "swatches/chart_radio_30_antenna-az.svg",
+  "section": "chart",
+  "group": "radio",
+  "template_id": 20,
+  "name": "antenna-az",
+  "note": "tmpl 20"
+ },
+ {
+  "file": "swatches/chart_radio_31_antenna-el.svg",
+  "section": "chart",
+  "group": "radio",
+  "template_id": 21,
+  "name": "antenna-el",
+  "note": "tmpl 21"
+ },
+ {
+  "file": "swatches/chart_radio_32_prop-heatmap.svg",
+  "section": "chart",
+  "group": "radio",
+  "template_id": 22,
+  "name": "prop-heatmap",
+  "note": "tmpl 22 \u00b7 PACK 4 \u2248 100 B"
+ },
+ {
+  "file": "swatches/chart_radio_33_spectrum.svg",
+  "section": "chart",
+  "group": "radio",
+  "template_id": 23,
+  "name": "spectrum",
+  "note": "tmpl 23"
+ },
+ {
+  "file": "swatches/chart_radio_34_spectrogram-template.svg",
+  "section": "chart",
+  "group": "radio",
+  "template_id": 24,
+  "name": "spectrogram (template)",
+  "note": "tmpl 24 \u00b7 PACK 4, ramp 1"
+ },
+ {
+  "file": "swatches/chart_radio_35_solar-flux.svg",
+  "section": "chart",
+  "group": "radio",
+  "template_id": 25,
+  "name": "solar-flux",
+  "note": "tmpl 25"
+ },
+ {
+  "file": "swatches/chart_radio_36_k-index.svg",
+  "section": "chart",
+  "group": "radio",
+  "template_id": 26,
+  "name": "k-index",
+  "note": "tmpl 26"
+ },
+ {
+  "file": "swatches/chart_radio_37_contest-rate.svg",
+  "section": "chart",
+  "group": "radio",
+  "template_id": 27,
+  "name": "contest-rate",
+  "note": "tmpl 27"
+ },
+ {
+  "file": "swatches/chart_radio_38_snr-time.svg",
+  "section": "chart",
+  "group": "radio",
+  "template_id": 28,
+  "name": "snr-time",
+  "note": "tmpl 28"
+ },
+ {
+  "file": "swatches/chart_radio_39_muf-curve.svg",
+  "section": "chart",
+  "group": "radio",
+  "template_id": 29,
+  "name": "muf-curve",
+  "note": "tmpl 29 \u00b7 10 B + 21 B data"
+ },
+ {
+  "file": "swatches/chart_radio_40_telemetry.svg",
+  "section": "chart",
+  "group": "radio",
+  "template_id": 30,
+  "name": "telemetry",
+  "note": "tmpl 30"
+ },
+ {
+  "file": "swatches/chart_radio_41_noise-floor.svg",
+  "section": "chart",
+  "group": "radio",
+  "template_id": 31,
+  "name": "noise-floor",
+  "note": "tmpl 31"
+ },
+ {
+  "file": "swatches/chart_logbook_42_log-by-band.svg",
+  "section": "chart",
+  "group": "logbook",
+  "template_id": 32,
+  "name": "log-by-band",
+  "note": "tmpl 32 \u00b7 29 B total"
+ },
+ {
+  "file": "swatches/chart_logbook_43_log-by-mode.svg",
+  "section": "chart",
+  "group": "logbook",
+  "template_id": 33,
+  "name": "log-by-mode",
+  "note": "tmpl 33"
+ },
+ {
+  "file": "swatches/chart_logbook_44_log-by-hour.svg",
+  "section": "chart",
+  "group": "logbook",
+  "template_id": 34,
+  "name": "log-by-hour",
+  "note": "tmpl 34"
+ },
+ {
+  "file": "swatches/chart_logbook_45_log-by-day.svg",
+  "section": "chart",
+  "group": "logbook",
+  "template_id": 35,
+  "name": "log-by-day",
+  "note": "tmpl 35"
+ },
+ {
+  "file": "swatches/chart_logbook_46_log-grid-map.svg",
+  "section": "chart",
+  "group": "logbook",
+  "template_id": 36,
+  "name": "log-grid-map",
+  "note": "tmpl 36 \u00b7 PRIM gridsq"
+ },
+ {
+  "file": "swatches/chart_logbook_47_log-dxcc.svg",
+  "section": "chart",
+  "group": "logbook",
+  "template_id": 37,
+  "name": "log-dxcc",
+  "note": "tmpl 37 \u00b7 PRIM tilemap"
+ },
+ {
+  "file": "swatches/chart_logbook_48_log-was.svg",
+  "section": "chart",
+  "group": "logbook",
+  "template_id": 38,
+  "name": "log-was",
+  "note": "tmpl 38 \u00b7 PRIM tilemap"
+ },
+ {
+  "file": "swatches/chart_logbook_49_log-pota.svg",
+  "section": "chart",
+  "group": "logbook",
+  "template_id": 39,
+  "name": "log-pota",
+  "note": "tmpl 39"
+ },
+ {
+  "file": "swatches/chart_logbook_50_log-cumulative.svg",
+  "section": "chart",
+  "group": "logbook",
+  "template_id": 40,
+  "name": "log-cumulative",
+  "note": "tmpl 40"
+ },
+ {
+  "file": "swatches/chart_logbook_51_log-continents.svg",
+  "section": "chart",
+  "group": "logbook",
+  "template_id": 41,
+  "name": "log-continents",
+  "note": "tmpl 41"
+ },
+ {
+  "file": "swatches/chart_logbook_52_log-band-mode.svg",
+  "section": "chart",
+  "group": "logbook",
+  "template_id": 42,
+  "name": "log-band-mode",
+  "note": "tmpl 42"
+ }
+]

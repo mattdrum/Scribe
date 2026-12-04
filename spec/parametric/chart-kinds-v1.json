@@ -1,0 +1,104 @@
+[
+  {
+    "id": 0,
+    "name": "line",
+    "analogue": "Line",
+    "notes": "straight, Catmull (smooth), or step; markers optional"
+  },
+  {
+    "id": 1,
+    "name": "column",
+    "analogue": "Column (clustered, stacked, 100 %)",
+    "notes": "group byte; horizontal flag gives Bar"
+  },
+  {
+    "id": 2,
+    "name": "area",
+    "analogue": "Area (standard, stacked, 100 %)",
+    "notes": "baseline 0 or axis minimum"
+  },
+  {
+    "id": 3,
+    "name": "scatter",
+    "analogue": "XY scatter",
+    "notes": "needs an x series; optional trend line (linear least squares, §A.5)"
+  },
+  {
+    "id": 4,
+    "name": "bubble",
+    "analogue": "Bubble",
+    "notes": "third series = size; area-proportional radius"
+  },
+  {
+    "id": 5,
+    "name": "pie",
+    "analogue": "Pie",
+    "notes": "one series; slices clockwise from 12 o'clock; labels percent by default"
+  },
+  {
+    "id": 6,
+    "name": "donut",
+    "analogue": "Doughnut",
+    "notes": "hole ratio is a heat levels byte: 0 = 50 %"
+  },
+  {
+    "id": 7,
+    "name": "histogram",
+    "analogue": "Histogram",
+    "notes": "raw values binned at the receiver (§A.5)"
+  },
+  {
+    "id": 8,
+    "name": "box",
+    "analogue": "Box and whisker",
+    "notes": "quartiles and whiskers computed at the receiver (§A.5)"
+  },
+  {
+    "id": 9,
+    "name": "radar",
+    "analogue": "Radar",
+    "notes": "n axes around a circle; filled or line"
+  },
+  {
+    "id": 10,
+    "name": "polar",
+    "analogue": "(Polar)",
+    "notes": "angle in degrees, radius in dB or linear; antenna patterns"
+  },
+  {
+    "id": 11,
+    "name": "bridge",
+    "analogue": "Waterfall",
+    "notes": "cumulative variance with up/down/total colors (Excel's \"waterfall\")"
+  },
+  {
+    "id": 12,
+    "name": "heatmap",
+    "analogue": "(Conditional-format grid)",
+    "notes": "rows × cols of small integers through a color ramp"
+  },
+  {
+    "id": 13,
+    "name": "sparkline",
+    "analogue": "Sparkline",
+    "notes": "no axes or text; min/max/last markers optional; for small boxes"
+  },
+  {
+    "id": 14,
+    "name": "combo",
+    "analogue": "Combo, secondary axis",
+    "notes": "each series carries its own kind and axis (§A.6)"
+  },
+  {
+    "id": 15,
+    "name": "spectrogram",
+    "analogue": "(Waterfall display, SDR)",
+    "notes": "time down, frequency across; a heatmap with a time axis and optional scroll"
+  },
+  {
+    "id": 16,
+    "name": "smith",
+    "analogue": "(Smith chart)",
+    "notes": "impedance/reflection plot on a generated Smith grid"
+  }
+]

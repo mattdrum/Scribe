@@ -1,0 +1,1961 @@
+{
+ "note": "ADR 0017 section D: expected values from units.py (Fraction arithmetic). Rust and Python must match exactly.",
+ "count": 192,
+ "vectors": [
+  {
+   "name": "conv_exact",
+   "value": "32",
+   "from_unit": 37,
+   "to_unit": 36,
+   "exact": "5463/20",
+   "approx": "273.15"
+  },
+  {
+   "name": "conv_exact",
+   "value": "0",
+   "from_unit": 10,
+   "to_unit": 37,
+   "exact": "32",
+   "approx": "32"
+  },
+  {
+   "name": "conv_exact",
+   "value": "100",
+   "from_unit": 10,
+   "to_unit": 37,
+   "exact": "212",
+   "approx": "212"
+  },
+  {
+   "name": "conv_exact",
+   "value": "-40",
+   "from_unit": 10,
+   "to_unit": 37,
+   "exact": "-40",
+   "approx": "-40"
+  },
+  {
+   "name": "conv_exact",
+   "value": "-40",
+   "from_unit": 37,
+   "to_unit": 10,
+   "exact": "-40",
+   "approx": "-40"
+  },
+  {
+   "name": "conv_exact",
+   "value": "25",
+   "from_unit": 15,
+   "to_unit": 49,
+   "exact": "1446875/50292",
+   "approx": "28.7694862006"
+  },
+  {
+   "name": "conv_exact",
+   "value": "25",
+   "from_unit": 15,
+   "to_unit": 48,
+   "exact": "463/10",
+   "approx": "46.3"
+  },
+  {
+   "name": "conv_exact",
+   "value": "1",
+   "from_unit": 15,
+   "to_unit": 47,
+   "exact": "463/900",
+   "approx": "0.514444444444"
+  },
+  {
+   "name": "conv_exact",
+   "value": "5066/5",
+   "from_unit": 17,
+   "to_unit": 54,
+   "exact": "101320000/3386389",
+   "approx": "29.9197759029"
+  },
+  {
+   "name": "conv_exact",
+   "value": "748/25",
+   "from_unit": 54,
+   "to_unit": 17,
+   "exact": "633254743/625000",
+   "approx": "1013.2075888"
+  },
+  {
+   "name": "conv_exact",
+   "value": "1",
+   "from_unit": 56,
+   "to_unit": 52,
+   "exact": "8896443230521/1290320000",
+   "approx": "6894.75729317"
+  },
+  {
+   "name": "conv_exact",
+   "value": "1",
+   "from_unit": 42,
+   "to_unit": 43,
+   "exact": "50292/57875",
+   "approx": "0.868976241901"
+  },
+  {
+   "name": "conv_exact",
+   "value": "1",
+   "from_unit": 43,
+   "to_unit": 11,
+   "exact": "1852",
+   "approx": "1852"
+  },
+  {
+   "name": "conv_exact",
+   "value": "3048",
+   "from_unit": 11,
+   "to_unit": 45,
+   "exact": "100",
+   "approx": "100"
+  },
+  {
+   "name": "conv_exact",
+   "value": "1",
+   "from_unit": 62,
+   "to_unit": 25,
+   "exact": "9/160",
+   "approx": "0.05625"
+  },
+  {
+   "name": "conv_exact",
+   "value": "180",
+   "from_unit": 25,
+   "to_unit": 59,
+   "exact": "3141592653589793/1000000000000000",
+   "approx": "3.14159265359"
+  },
+  {
+   "name": "conv_exact",
+   "value": "1",
+   "from_unit": 85,
+   "to_unit": 84,
+   "exact": "1562500/145161",
+   "approx": "10.7639104167"
+  },
+  {
+   "name": "conv_exact",
+   "value": "1",
+   "from_unit": 82,
+   "to_unit": 81,
+   "exact": "37000000000",
+   "approx": "37000000000"
+  },
+  {
+   "name": "conv_exact",
+   "value": "1",
+   "from_unit": 76,
+   "to_unit": 75,
+   "exact": "1/100",
+   "approx": "0.01"
+  },
+  {
+   "name": "conv_exact",
+   "value": "1",
+   "from_unit": 78,
+   "to_unit": 77,
+   "exact": "1/100",
+   "approx": "0.01"
+  },
+  {
+   "name": "conv_exact",
+   "value": "-73",
+   "from_unit": 7,
+   "to_unit": 32,
+   "exact": "9",
+   "approx": "9"
+  },
+  {
+   "name": "conv_exact",
+   "value": "-73",
+   "from_unit": 7,
+   "to_unit": 30,
+   "exact": "-103",
+   "approx": "-103"
+  },
+  {
+   "name": "conv_exact",
+   "value": "0",
+   "from_unit": 29,
+   "to_unit": 8,
+   "exact": "43/20",
+   "approx": "2.15"
+  },
+  {
+   "name": "conv_exact",
+   "value": "5/2",
+   "from_unit": 47,
+   "to_unit": 50,
+   "exact": "62500/127",
+   "approx": "492.125984252"
+  },
+  {
+   "name": "round_half_away",
+   "value": "1/2",
+   "decimals": 0,
+   "scaled_integer": 1
+  },
+  {
+   "name": "round_half_away",
+   "value": "-1/2",
+   "decimals": 0,
+   "scaled_integer": -1
+  },
+  {
+   "name": "round_half_away",
+   "value": "5/2",
+   "decimals": 0,
+   "scaled_integer": 3
+  },
+  {
+   "name": "round_half_away",
+   "value": "-5/2",
+   "decimals": 0,
+   "scaled_integer": -3
+  },
+  {
+   "name": "round_half_away",
+   "value": "201/200",
+   "decimals": 2,
+   "scaled_integer": 101
+  },
+  {
+   "name": "round_half_away",
+   "value": "-201/200",
+   "decimals": 2,
+   "scaled_integer": -101
+  },
+  {
+   "name": "round_half_away",
+   "value": "999949/1000",
+   "decimals": 1,
+   "scaled_integer": 9999
+  },
+  {
+   "name": "round_half_away",
+   "value": "19999/20",
+   "decimals": 1,
+   "scaled_integer": 10000
+  },
+  {
+   "name": "round_half_away",
+   "value": "1/3",
+   "decimals": 4,
+   "scaled_integer": 3333
+  },
+  {
+   "name": "round_half_away",
+   "value": "2/3",
+   "decimals": 0,
+   "scaled_integer": 1
+  },
+  {
+   "name": "round_half_away",
+   "value": "0",
+   "decimals": 1,
+   "scaled_integer": 0
+  },
+  {
+   "name": "round_half_away",
+   "value": "-1/20",
+   "decimals": 1,
+   "scaled_integer": -1
+  },
+  {
+   "name": "autoprefix",
+   "value_in_base": "19999/20",
+   "decimals": 1,
+   "prefix": "k",
+   "exponent": 3,
+   "mantissa": "19999/20000"
+  },
+  {
+   "name": "autoprefix",
+   "value_in_base": "19999/20",
+   "decimals": 1,
+   "prefix": "k",
+   "exponent": 3,
+   "mantissa": "19999/20000"
+  },
+  {
+   "name": "autoprefix",
+   "value_in_base": "1/10000000",
+   "decimals": 1,
+   "prefix": "n",
+   "exponent": -9,
+   "mantissa": "100"
+  },
+  {
+   "name": "autoprefix",
+   "value_in_base": "999",
+   "decimals": 1,
+   "prefix": "",
+   "exponent": 0,
+   "mantissa": "999"
+  },
+  {
+   "name": "render",
+   "label": "wind 25 kt",
+   "wire_value": "25",
+   "wire_unit": 15,
+   "role": "speed",
+   "system": 1,
+   "locale": 1,
+   "flags": {},
+   "expect": "46 km/h",
+   "converted": true,
+   "original": "25 kt"
+  },
+  {
+   "name": "render",
+   "label": "wind 25 kt",
+   "wire_value": "25",
+   "wire_unit": 15,
+   "role": "speed",
+   "system": 2,
+   "locale": 1,
+   "flags": {},
+   "expect": "29 mph",
+   "converted": true,
+   "original": "25 kt"
+  },
+  {
+   "name": "render",
+   "label": "wind 25 kt",
+   "wire_value": "25",
+   "wire_unit": 15,
+   "role": "speed",
+   "system": 3,
+   "locale": 1,
+   "flags": {},
+   "expect": "25 kt",
+   "converted": false,
+   "original": "25 kt"
+  },
+  {
+   "name": "render",
+   "label": "wind 25 kt",
+   "wire_value": "25",
+   "wire_unit": 15,
+   "role": "speed",
+   "system": 4,
+   "locale": 1,
+   "flags": {},
+   "expect": "25 kt",
+   "converted": false,
+   "original": "25 kt"
+  },
+  {
+   "name": "render",
+   "label": "wind 25 kt",
+   "wire_value": "25",
+   "wire_unit": 15,
+   "role": "speed",
+   "system": 1,
+   "locale": 2,
+   "flags": {},
+   "expect": "46 km/h",
+   "converted": true,
+   "original": "25 kt"
+  },
+  {
+   "name": "render",
+   "label": "wind 25 kt",
+   "wire_value": "25",
+   "wire_unit": 15,
+   "role": "speed",
+   "system": 2,
+   "locale": 3,
+   "flags": {},
+   "expect": "29 mph",
+   "converted": true,
+   "original": "25 kt"
+  },
+  {
+   "name": "render",
+   "label": "temperature −4.5 °C",
+   "wire_value": "-9/2",
+   "wire_unit": 10,
+   "role": "temp",
+   "system": 1,
+   "locale": 1,
+   "flags": {},
+   "expect": "−4.5 °C",
+   "converted": false,
+   "original": "−4.5 °C"
+  },
+  {
+   "name": "render",
+   "label": "temperature −4.5 °C",
+   "wire_value": "-9/2",
+   "wire_unit": 10,
+   "role": "temp",
+   "system": 2,
+   "locale": 1,
+   "flags": {},
+   "expect": "23.9 °F",
+   "converted": true,
+   "original": "−4.5 °C"
+  },
+  {
+   "name": "render",
+   "label": "temperature −4.5 °C",
+   "wire_value": "-9/2",
+   "wire_unit": 10,
+   "role": "temp",
+   "system": 3,
+   "locale": 1,
+   "flags": {},
+   "expect": "−4.5 °C",
+   "converted": false,
+   "original": "−4.5 °C"
+  },
+  {
+   "name": "render",
+   "label": "temperature −4.5 °C",
+   "wire_value": "-9/2",
+   "wire_unit": 10,
+   "role": "temp",
+   "system": 4,
+   "locale": 1,
+   "flags": {},
+   "expect": "−4.5 °C",
+   "converted": false,
+   "original": "−4.5 °C"
+  },
+  {
+   "name": "render",
+   "label": "temperature −4.5 °C",
+   "wire_value": "-9/2",
+   "wire_unit": 10,
+   "role": "temp",
+   "system": 1,
+   "locale": 2,
+   "flags": {},
+   "expect": "−4,5 °C",
+   "converted": false,
+   "original": "−4,5 °C"
+  },
+  {
+   "name": "render",
+   "label": "temperature −4.5 °C",
+   "wire_value": "-9/2",
+   "wire_unit": 10,
+   "role": "temp",
+   "system": 2,
+   "locale": 3,
+   "flags": {},
+   "expect": "23,9 °F",
+   "converted": true,
+   "original": "−4,5 °C"
+  },
+  {
+   "name": "render",
+   "label": "pressure 1013.2 hPa",
+   "wire_value": "5066/5",
+   "wire_unit": 17,
+   "role": "baro",
+   "system": 1,
+   "locale": 1,
+   "flags": {},
+   "expect": "1013.2 hPa",
+   "converted": false,
+   "original": "1013.2 hPa"
+  },
+  {
+   "name": "render",
+   "label": "pressure 1013.2 hPa",
+   "wire_value": "5066/5",
+   "wire_unit": 17,
+   "role": "baro",
+   "system": 2,
+   "locale": 1,
+   "flags": {},
+   "expect": "29.92 inHg",
+   "converted": true,
+   "original": "1013.2 hPa"
+  },
+  {
+   "name": "render",
+   "label": "pressure 1013.2 hPa",
+   "wire_value": "5066/5",
+   "wire_unit": 17,
+   "role": "baro",
+   "system": 3,
+   "locale": 1,
+   "flags": {},
+   "expect": "1013.2 hPa",
+   "converted": false,
+   "original": "1013.2 hPa"
+  },
+  {
+   "name": "render",
+   "label": "pressure 1013.2 hPa",
+   "wire_value": "5066/5",
+   "wire_unit": 17,
+   "role": "baro",
+   "system": 4,
+   "locale": 1,
+   "flags": {},
+   "expect": "1013.2 hPa",
+   "converted": false,
+   "original": "1013.2 hPa"
+  },
+  {
+   "name": "render",
+   "label": "pressure 1013.2 hPa",
+   "wire_value": "5066/5",
+   "wire_unit": 17,
+   "role": "baro",
+   "system": 1,
+   "locale": 2,
+   "flags": {},
+   "expect": "1013,2 hPa",
+   "converted": false,
+   "original": "1013,2 hPa"
+  },
+  {
+   "name": "render",
+   "label": "pressure 1013.2 hPa",
+   "wire_value": "5066/5",
+   "wire_unit": 17,
+   "role": "baro",
+   "system": 2,
+   "locale": 3,
+   "flags": {},
+   "expect": "29,92 inHg",
+   "converted": true,
+   "original": "1013,2 hPa"
+  },
+  {
+   "name": "render",
+   "label": "altitude 3048 m",
+   "wire_value": "3048",
+   "wire_unit": 11,
+   "role": "altitude",
+   "system": 1,
+   "locale": 1,
+   "flags": {},
+   "expect": "3 km",
+   "converted": false,
+   "original": "3.048 km"
+  },
+  {
+   "name": "render",
+   "label": "altitude 3048 m",
+   "wire_value": "3048",
+   "wire_unit": 11,
+   "role": "altitude",
+   "system": 2,
+   "locale": 1,
+   "flags": {},
+   "expect": "10000 ft",
+   "converted": true,
+   "original": "3.048 km"
+  },
+  {
+   "name": "render",
+   "label": "altitude 3048 m",
+   "wire_value": "3048",
+   "wire_unit": 11,
+   "role": "altitude",
+   "system": 3,
+   "locale": 1,
+   "flags": {},
+   "expect": "10000 ft",
+   "converted": true,
+   "original": "3.048 km"
+  },
+  {
+   "name": "render",
+   "label": "altitude 3048 m",
+   "wire_value": "3048",
+   "wire_unit": 11,
+   "role": "altitude",
+   "system": 4,
+   "locale": 1,
+   "flags": {},
+   "expect": "3 km",
+   "converted": false,
+   "original": "3.048 km"
+  },
+  {
+   "name": "render",
+   "label": "altitude 3048 m",
+   "wire_value": "3048",
+   "wire_unit": 11,
+   "role": "altitude",
+   "system": 1,
+   "locale": 2,
+   "flags": {},
+   "expect": "3 km",
+   "converted": false,
+   "original": "3,048 km"
+  },
+  {
+   "name": "render",
+   "label": "altitude 3048 m",
+   "wire_value": "3048",
+   "wire_unit": 11,
+   "role": "altitude",
+   "system": 2,
+   "locale": 3,
+   "flags": {},
+   "expect": "10000 ft",
+   "converted": true,
+   "original": "3,048 km"
+  },
+  {
+   "name": "render",
+   "label": "distance 120 km",
+   "wire_value": "120",
+   "wire_unit": 12,
+   "role": "distance",
+   "system": 1,
+   "locale": 1,
+   "flags": {},
+   "expect": "120.0 km",
+   "converted": false,
+   "original": "120 km"
+  },
+  {
+   "name": "render",
+   "label": "distance 120 km",
+   "wire_value": "120",
+   "wire_unit": 12,
+   "role": "distance",
+   "system": 2,
+   "locale": 1,
+   "flags": {},
+   "expect": "74.6 mi",
+   "converted": true,
+   "original": "120 km"
+  },
+  {
+   "name": "render",
+   "label": "distance 120 km",
+   "wire_value": "120",
+   "wire_unit": 12,
+   "role": "distance",
+   "system": 3,
+   "locale": 1,
+   "flags": {},
+   "expect": "64.8 nmi",
+   "converted": true,
+   "original": "120 km"
+  },
+  {
+   "name": "render",
+   "label": "distance 120 km",
+   "wire_value": "120",
+   "wire_unit": 12,
+   "role": "distance",
+   "system": 4,
+   "locale": 1,
+   "flags": {},
+   "expect": "64.8 nmi",
+   "converted": true,
+   "original": "120 km"
+  },
+  {
+   "name": "render",
+   "label": "distance 120 km",
+   "wire_value": "120",
+   "wire_unit": 12,
+   "role": "distance",
+   "system": 1,
+   "locale": 2,
+   "flags": {},
+   "expect": "120,0 km",
+   "converted": false,
+   "original": "120 km"
+  },
+  {
+   "name": "render",
+   "label": "distance 120 km",
+   "wire_value": "120",
+   "wire_unit": 12,
+   "role": "distance",
+   "system": 2,
+   "locale": 3,
+   "flags": {},
+   "expect": "74,6 mi",
+   "converted": true,
+   "original": "120 km"
+  },
+  {
+   "name": "render",
+   "label": "rainfall 12.7 mm",
+   "wire_value": "127/10",
+   "wire_unit": 18,
+   "role": "precip",
+   "system": 1,
+   "locale": 1,
+   "flags": {},
+   "expect": "12.7 mm",
+   "converted": false,
+   "original": "12.7 mm"
+  },
+  {
+   "name": "render",
+   "label": "rainfall 12.7 mm",
+   "wire_value": "127/10",
+   "wire_unit": 18,
+   "role": "precip",
+   "system": 2,
+   "locale": 1,
+   "flags": {},
+   "expect": "0.50 in",
+   "converted": true,
+   "original": "12.7 mm"
+  },
+  {
+   "name": "render",
+   "label": "rainfall 12.7 mm",
+   "wire_value": "127/10",
+   "wire_unit": 18,
+   "role": "precip",
+   "system": 3,
+   "locale": 1,
+   "flags": {},
+   "expect": "12.7 mm",
+   "converted": false,
+   "original": "12.7 mm"
+  },
+  {
+   "name": "render",
+   "label": "rainfall 12.7 mm",
+   "wire_value": "127/10",
+   "wire_unit": 18,
+   "role": "precip",
+   "system": 4,
+   "locale": 1,
+   "flags": {},
+   "expect": "12.7 mm",
+   "converted": false,
+   "original": "12.7 mm"
+  },
+  {
+   "name": "render",
+   "label": "rainfall 12.7 mm",
+   "wire_value": "127/10",
+   "wire_unit": 18,
+   "role": "precip",
+   "system": 1,
+   "locale": 2,
+   "flags": {},
+   "expect": "12,7 mm",
+   "converted": false,
+   "original": "12,7 mm"
+  },
+  {
+   "name": "render",
+   "label": "rainfall 12.7 mm",
+   "wire_value": "127/10",
+   "wire_unit": 18,
+   "role": "precip",
+   "system": 2,
+   "locale": 3,
+   "flags": {},
+   "expect": "0,50 in",
+   "converted": true,
+   "original": "12,7 mm"
+  },
+  {
+   "name": "render",
+   "label": "climb 2.5 m/s",
+   "wire_value": "5/2",
+   "wire_unit": 47,
+   "role": "vspeed",
+   "system": 1,
+   "locale": 1,
+   "flags": {},
+   "expect": "2.5 m/s",
+   "converted": false,
+   "original": "2.5 m/s"
+  },
+  {
+   "name": "render",
+   "label": "climb 2.5 m/s",
+   "wire_value": "5/2",
+   "wire_unit": 47,
+   "role": "vspeed",
+   "system": 2,
+   "locale": 1,
+   "flags": {},
+   "expect": "492 ft/min",
+   "converted": true,
+   "original": "2.5 m/s"
+  },
+  {
+   "name": "render",
+   "label": "climb 2.5 m/s",
+   "wire_value": "5/2",
+   "wire_unit": 47,
+   "role": "vspeed",
+   "system": 3,
+   "locale": 1,
+   "flags": {},
+   "expect": "492 ft/min",
+   "converted": true,
+   "original": "2.5 m/s"
+  },
+  {
+   "name": "render",
+   "label": "climb 2.5 m/s",
+   "wire_value": "5/2",
+   "wire_unit": 47,
+   "role": "vspeed",
+   "system": 4,
+   "locale": 1,
+   "flags": {},
+   "expect": "2.5 m/s",
+   "converted": false,
+   "original": "2.5 m/s"
+  },
+  {
+   "name": "render",
+   "label": "climb 2.5 m/s",
+   "wire_value": "5/2",
+   "wire_unit": 47,
+   "role": "vspeed",
+   "system": 1,
+   "locale": 2,
+   "flags": {},
+   "expect": "2,5 m/s",
+   "converted": false,
+   "original": "2,5 m/s"
+  },
+  {
+   "name": "render",
+   "label": "climb 2.5 m/s",
+   "wire_value": "5/2",
+   "wire_unit": 47,
+   "role": "vspeed",
+   "system": 2,
+   "locale": 3,
+   "flags": {},
+   "expect": "492 ft/min",
+   "converted": true,
+   "original": "2,5 m/s"
+  },
+  {
+   "name": "render",
+   "label": "frequency 14.074 MHz (never λ)",
+   "wire_value": "14074000",
+   "wire_unit": 1,
+   "role": null,
+   "system": 1,
+   "locale": 1,
+   "flags": {},
+   "expect": "14.074 MHz",
+   "converted": false,
+   "original": "14.074 MHz"
+  },
+  {
+   "name": "render",
+   "label": "frequency 14.074 MHz (never λ)",
+   "wire_value": "14074000",
+   "wire_unit": 1,
+   "role": null,
+   "system": 2,
+   "locale": 1,
+   "flags": {},
+   "expect": "14.074 MHz",
+   "converted": false,
+   "original": "14.074 MHz"
+  },
+  {
+   "name": "render",
+   "label": "frequency 14.074 MHz (never λ)",
+   "wire_value": "14074000",
+   "wire_unit": 1,
+   "role": null,
+   "system": 3,
+   "locale": 1,
+   "flags": {},
+   "expect": "14.074 MHz",
+   "converted": false,
+   "original": "14.074 MHz"
+  },
+  {
+   "name": "render",
+   "label": "frequency 14.074 MHz (never λ)",
+   "wire_value": "14074000",
+   "wire_unit": 1,
+   "role": null,
+   "system": 4,
+   "locale": 1,
+   "flags": {},
+   "expect": "14.074 MHz",
+   "converted": false,
+   "original": "14.074 MHz"
+  },
+  {
+   "name": "render",
+   "label": "frequency 14.074 MHz (never λ)",
+   "wire_value": "14074000",
+   "wire_unit": 1,
+   "role": null,
+   "system": 1,
+   "locale": 2,
+   "flags": {},
+   "expect": "14,074 MHz",
+   "converted": false,
+   "original": "14,074 MHz"
+  },
+  {
+   "name": "render",
+   "label": "frequency 14.074 MHz (never λ)",
+   "wire_value": "14074000",
+   "wire_unit": 1,
+   "role": null,
+   "system": 2,
+   "locale": 3,
+   "flags": {},
+   "expect": "14,074 MHz",
+   "converted": false,
+   "original": "14,074 MHz"
+  },
+  {
+   "name": "render",
+   "label": "band 20 m (λ, kind-locked)",
+   "wire_value": "20",
+   "wire_unit": 11,
+   "role": "distance",
+   "system": 1,
+   "locale": 1,
+   "flags": {
+    "kind": "wavelength"
+   },
+   "expect": "20 m",
+   "converted": false,
+   "original": "20 m"
+  },
+  {
+   "name": "render",
+   "label": "band 20 m (λ, kind-locked)",
+   "wire_value": "20",
+   "wire_unit": 11,
+   "role": "distance",
+   "system": 2,
+   "locale": 1,
+   "flags": {
+    "kind": "wavelength"
+   },
+   "expect": "20 m",
+   "converted": false,
+   "original": "20 m"
+  },
+  {
+   "name": "render",
+   "label": "band 20 m (λ, kind-locked)",
+   "wire_value": "20",
+   "wire_unit": 11,
+   "role": "distance",
+   "system": 3,
+   "locale": 1,
+   "flags": {
+    "kind": "wavelength"
+   },
+   "expect": "20 m",
+   "converted": false,
+   "original": "20 m"
+  },
+  {
+   "name": "render",
+   "label": "band 20 m (λ, kind-locked)",
+   "wire_value": "20",
+   "wire_unit": 11,
+   "role": "distance",
+   "system": 4,
+   "locale": 1,
+   "flags": {
+    "kind": "wavelength"
+   },
+   "expect": "20 m",
+   "converted": false,
+   "original": "20 m"
+  },
+  {
+   "name": "render",
+   "label": "band 20 m (λ, kind-locked)",
+   "wire_value": "20",
+   "wire_unit": 11,
+   "role": "distance",
+   "system": 1,
+   "locale": 2,
+   "flags": {
+    "kind": "wavelength"
+   },
+   "expect": "20 m",
+   "converted": false,
+   "original": "20 m"
+  },
+  {
+   "name": "render",
+   "label": "band 20 m (λ, kind-locked)",
+   "wire_value": "20",
+   "wire_unit": 11,
+   "role": "distance",
+   "system": 2,
+   "locale": 3,
+   "flags": {
+    "kind": "wavelength"
+   },
+   "expect": "20 m",
+   "converted": false,
+   "original": "20 m"
+  },
+  {
+   "name": "render",
+   "label": "power 1500 W",
+   "wire_value": "1500",
+   "wire_unit": 2,
+   "role": null,
+   "system": 1,
+   "locale": 1,
+   "flags": {},
+   "expect": "1.5 kW",
+   "converted": false,
+   "original": "1.5 kW"
+  },
+  {
+   "name": "render",
+   "label": "power 1500 W",
+   "wire_value": "1500",
+   "wire_unit": 2,
+   "role": null,
+   "system": 2,
+   "locale": 1,
+   "flags": {},
+   "expect": "1.5 kW",
+   "converted": false,
+   "original": "1.5 kW"
+  },
+  {
+   "name": "render",
+   "label": "power 1500 W",
+   "wire_value": "1500",
+   "wire_unit": 2,
+   "role": null,
+   "system": 3,
+   "locale": 1,
+   "flags": {},
+   "expect": "1.5 kW",
+   "converted": false,
+   "original": "1.5 kW"
+  },
+  {
+   "name": "render",
+   "label": "power 1500 W",
+   "wire_value": "1500",
+   "wire_unit": 2,
+   "role": null,
+   "system": 4,
+   "locale": 1,
+   "flags": {},
+   "expect": "1.5 kW",
+   "converted": false,
+   "original": "1.5 kW"
+  },
+  {
+   "name": "render",
+   "label": "power 1500 W",
+   "wire_value": "1500",
+   "wire_unit": 2,
+   "role": null,
+   "system": 1,
+   "locale": 2,
+   "flags": {},
+   "expect": "1,5 kW",
+   "converted": false,
+   "original": "1,5 kW"
+  },
+  {
+   "name": "render",
+   "label": "power 1500 W",
+   "wire_value": "1500",
+   "wire_unit": 2,
+   "role": null,
+   "system": 2,
+   "locale": 3,
+   "flags": {},
+   "expect": "1,5 kW",
+   "converted": false,
+   "original": "1,5 kW"
+  },
+  {
+   "name": "render",
+   "label": "dose rate 0.12 µSv/h",
+   "wire_value": "3/25000000",
+   "wire_unit": 79,
+   "role": "doserate",
+   "system": 1,
+   "locale": 1,
+   "flags": {},
+   "expect": "120 nSv/h",
+   "converted": false,
+   "original": "120 nSv/h"
+  },
+  {
+   "name": "render",
+   "label": "dose rate 0.12 µSv/h",
+   "wire_value": "3/25000000",
+   "wire_unit": 79,
+   "role": "doserate",
+   "system": 2,
+   "locale": 1,
+   "flags": {},
+   "expect": "0.0 rem/h",
+   "converted": true,
+   "original": "120 nSv/h"
+  },
+  {
+   "name": "render",
+   "label": "dose rate 0.12 µSv/h",
+   "wire_value": "3/25000000",
+   "wire_unit": 79,
+   "role": "doserate",
+   "system": 3,
+   "locale": 1,
+   "flags": {},
+   "expect": "120 nSv/h",
+   "converted": false,
+   "original": "120 nSv/h"
+  },
+  {
+   "name": "render",
+   "label": "dose rate 0.12 µSv/h",
+   "wire_value": "3/25000000",
+   "wire_unit": 79,
+   "role": "doserate",
+   "system": 4,
+   "locale": 1,
+   "flags": {},
+   "expect": "120 nSv/h",
+   "converted": false,
+   "original": "120 nSv/h"
+  },
+  {
+   "name": "render",
+   "label": "dose rate 0.12 µSv/h",
+   "wire_value": "3/25000000",
+   "wire_unit": 79,
+   "role": "doserate",
+   "system": 1,
+   "locale": 2,
+   "flags": {},
+   "expect": "120 nSv/h",
+   "converted": false,
+   "original": "120 nSv/h"
+  },
+  {
+   "name": "render",
+   "label": "dose rate 0.12 µSv/h",
+   "wire_value": "3/25000000",
+   "wire_unit": 79,
+   "role": "doserate",
+   "system": 2,
+   "locale": 3,
+   "flags": {},
+   "expect": "0,0 rem/h",
+   "converted": true,
+   "original": "120 nSv/h"
+  },
+  {
+   "name": "render",
+   "label": "QSO count 1234567",
+   "wire_value": "1234567",
+   "wire_unit": 21,
+   "role": null,
+   "system": 1,
+   "locale": 1,
+   "flags": {
+    "grouping": true
+   },
+   "expect": "1,234,567 QSO",
+   "converted": false,
+   "original": "1234567 QSO"
+  },
+  {
+   "name": "render",
+   "label": "QSO count 1234567",
+   "wire_value": "1234567",
+   "wire_unit": 21,
+   "role": null,
+   "system": 2,
+   "locale": 1,
+   "flags": {
+    "grouping": true
+   },
+   "expect": "1,234,567 QSO",
+   "converted": false,
+   "original": "1234567 QSO"
+  },
+  {
+   "name": "render",
+   "label": "QSO count 1234567",
+   "wire_value": "1234567",
+   "wire_unit": 21,
+   "role": null,
+   "system": 3,
+   "locale": 1,
+   "flags": {
+    "grouping": true
+   },
+   "expect": "1,234,567 QSO",
+   "converted": false,
+   "original": "1234567 QSO"
+  },
+  {
+   "name": "render",
+   "label": "QSO count 1234567",
+   "wire_value": "1234567",
+   "wire_unit": 21,
+   "role": null,
+   "system": 4,
+   "locale": 1,
+   "flags": {
+    "grouping": true
+   },
+   "expect": "1,234,567 QSO",
+   "converted": false,
+   "original": "1234567 QSO"
+  },
+  {
+   "name": "render",
+   "label": "QSO count 1234567",
+   "wire_value": "1234567",
+   "wire_unit": 21,
+   "role": null,
+   "system": 1,
+   "locale": 2,
+   "flags": {
+    "grouping": true
+   },
+   "expect": "1.234.567 QSO",
+   "converted": false,
+   "original": "1234567 QSO"
+  },
+  {
+   "name": "render",
+   "label": "QSO count 1234567",
+   "wire_value": "1234567",
+   "wire_unit": 21,
+   "role": null,
+   "system": 2,
+   "locale": 3,
+   "flags": {
+    "grouping": true
+   },
+   "expect": "1 234 567 QSO",
+   "converted": false,
+   "original": "1234567 QSO"
+  },
+  {
+   "name": "render",
+   "label": "RF level −73 dBm",
+   "wire_value": "-73",
+   "wire_unit": 7,
+   "role": null,
+   "system": 1,
+   "locale": 1,
+   "flags": {
+    "unit_override": 32
+   },
+   "expect": "S9",
+   "converted": true,
+   "original": "−73 dBm"
+  },
+  {
+   "name": "render",
+   "label": "RF level −73 dBm",
+   "wire_value": "-73",
+   "wire_unit": 7,
+   "role": null,
+   "system": 2,
+   "locale": 1,
+   "flags": {
+    "unit_override": 32
+   },
+   "expect": "S9",
+   "converted": true,
+   "original": "−73 dBm"
+  },
+  {
+   "name": "render",
+   "label": "RF level −73 dBm",
+   "wire_value": "-73",
+   "wire_unit": 7,
+   "role": null,
+   "system": 3,
+   "locale": 1,
+   "flags": {
+    "unit_override": 32
+   },
+   "expect": "S9",
+   "converted": true,
+   "original": "−73 dBm"
+  },
+  {
+   "name": "render",
+   "label": "RF level −73 dBm",
+   "wire_value": "-73",
+   "wire_unit": 7,
+   "role": null,
+   "system": 4,
+   "locale": 1,
+   "flags": {
+    "unit_override": 32
+   },
+   "expect": "S9",
+   "converted": true,
+   "original": "−73 dBm"
+  },
+  {
+   "name": "render",
+   "label": "RF level −73 dBm",
+   "wire_value": "-73",
+   "wire_unit": 7,
+   "role": null,
+   "system": 1,
+   "locale": 2,
+   "flags": {
+    "unit_override": 32
+   },
+   "expect": "S9",
+   "converted": true,
+   "original": "−73 dBm"
+  },
+  {
+   "name": "render",
+   "label": "RF level −73 dBm",
+   "wire_value": "-73",
+   "wire_unit": 7,
+   "role": null,
+   "system": 2,
+   "locale": 3,
+   "flags": {
+    "unit_override": 32
+   },
+   "expect": "S9",
+   "converted": true,
+   "original": "−73 dBm"
+  },
+  {
+   "name": "render_lock",
+   "label": "freq locked",
+   "wire_value": "14074000",
+   "wire_unit": 1,
+   "system": 2,
+   "locale": 2,
+   "lock": true,
+   "expect": "14074000 Hz"
+  },
+  {
+   "name": "render_lock",
+   "label": "distance locked to mi",
+   "wire_value": "373/5",
+   "wire_unit": 42,
+   "role": "distance",
+   "system": 1,
+   "locale": 1,
+   "lock": true,
+   "expect": "74.6 mi"
+  },
+  {
+   "name": "number_format",
+   "locale": 1,
+   "value": "12345675/10",
+   "decimals": 1,
+   "grouping": true,
+   "expect": "1,234,567.5"
+  },
+  {
+   "name": "number_format",
+   "locale": 2,
+   "value": "12345675/10",
+   "decimals": 1,
+   "grouping": true,
+   "expect": "1.234.567,5"
+  },
+  {
+   "name": "number_format",
+   "locale": 3,
+   "value": "12345675/10",
+   "decimals": 1,
+   "grouping": true,
+   "expect": "1 234 567,5"
+  },
+  {
+   "name": "number_format",
+   "locale": 4,
+   "value": "12345675/10",
+   "decimals": 1,
+   "grouping": true,
+   "expect": "1’234’567.5"
+  },
+  {
+   "name": "number_format",
+   "locale": 5,
+   "value": "12345675/10",
+   "decimals": 1,
+   "grouping": true,
+   "expect": "12,34,567.5"
+  },
+  {
+   "name": "number_format",
+   "locale": 6,
+   "value": "12345675/10",
+   "decimals": 1,
+   "grouping": true,
+   "expect": "1234567.5"
+  },
+  {
+   "name": "number_format",
+   "locale": 7,
+   "value": "12345675/10",
+   "decimals": 1,
+   "grouping": true,
+   "expect": "1234567,5"
+  },
+  {
+   "name": "date",
+   "days_since_2020": 0,
+   "iso": "2020-01-01",
+   "dmy": "01.01.2020",
+   "mdy": "01/01/2020",
+   "dmon": "1 Jan 2020"
+  },
+  {
+   "name": "date",
+   "days_since_2020": 1,
+   "iso": "2020-01-02",
+   "dmy": "02.01.2020",
+   "mdy": "01/02/2020",
+   "dmon": "2 Jan 2020"
+  },
+  {
+   "name": "date",
+   "days_since_2020": 59,
+   "iso": "2020-02-29",
+   "dmy": "29.02.2020",
+   "mdy": "02/29/2020",
+   "dmon": "29 Feb 2020"
+  },
+  {
+   "name": "date",
+   "days_since_2020": 365,
+   "iso": "2020-12-31",
+   "dmy": "31.12.2020",
+   "mdy": "12/31/2020",
+   "dmon": "31 Dec 2020"
+  },
+  {
+   "name": "date",
+   "days_since_2020": 366,
+   "iso": "2021-01-01",
+   "dmy": "01.01.2021",
+   "mdy": "01/01/2021",
+   "dmon": "1 Jan 2021"
+  },
+  {
+   "name": "date",
+   "days_since_2020": 2523,
+   "iso": "2026-11-28",
+   "dmy": "28.11.2026",
+   "mdy": "11/28/2026",
+   "dmon": "28 Nov 2026"
+  },
+  {
+   "name": "date",
+   "days_since_2020": 2556,
+   "iso": "2026-12-31",
+   "dmy": "31.12.2026",
+   "mdy": "12/31/2026",
+   "dmon": "31 Dec 2026"
+  },
+  {
+   "name": "date",
+   "days_since_2020": 3000,
+   "iso": "2028-03-19",
+   "dmy": "19.03.2028",
+   "mdy": "03/19/2028",
+   "dmon": "19 Mar 2028"
+  },
+  {
+   "name": "utc_time",
+   "minutes": 0,
+   "h24": "00:00Z",
+   "h12": "12:00 AM UTC"
+  },
+  {
+   "name": "utc_time",
+   "minutes": 32,
+   "h24": "00:32Z",
+   "h12": "12:32 AM UTC"
+  },
+  {
+   "name": "utc_time",
+   "minutes": 720,
+   "h24": "12:00Z",
+   "h12": "12:00 PM UTC"
+  },
+  {
+   "name": "utc_time",
+   "minutes": 872,
+   "h24": "14:32Z",
+   "h12": "2:32 PM UTC"
+  },
+  {
+   "name": "utc_time",
+   "minutes": 1439,
+   "h24": "23:59Z",
+   "h12": "11:59 PM UTC"
+  },
+  {
+   "name": "dbm_to_mw",
+   "dbm_tenths": 0,
+   "milliwatts_x1e9": "1000000000",
+   "approx_mw": "1"
+  },
+  {
+   "name": "dbm_to_mw",
+   "dbm_tenths": 100,
+   "milliwatts_x1e9": "10000000000",
+   "approx_mw": "10"
+  },
+  {
+   "name": "dbm_to_mw",
+   "dbm_tenths": 300,
+   "milliwatts_x1e9": "1000000000000",
+   "approx_mw": "1000"
+  },
+  {
+   "name": "dbm_to_mw",
+   "dbm_tenths": 301,
+   "milliwatts_x1e9": "1023292992280",
+   "approx_mw": "1023.292992"
+  },
+  {
+   "name": "dbm_to_mw",
+   "dbm_tenths": 500,
+   "milliwatts_x1e9": "100000000000000",
+   "approx_mw": "100000"
+  },
+  {
+   "name": "dbm_to_mw",
+   "dbm_tenths": 995,
+   "milliwatts_x1e9": "8912509381337000000",
+   "approx_mw": "8912509381"
+  },
+  {
+   "name": "dbm_to_mw",
+   "dbm_tenths": 999,
+   "milliwatts_x1e9": "9772372209558000000",
+   "approx_mw": "9772372210"
+  },
+  {
+   "name": "dbm_to_mw",
+   "dbm_tenths": -300,
+   "milliwatts_x1e9": "1000000",
+   "approx_mw": "0.001"
+  },
+  {
+   "name": "dbm_to_mw",
+   "dbm_tenths": -1000,
+   "milliwatts_x1e9": "1/10",
+   "approx_mw": "1e-10"
+  },
+  {
+   "name": "pow10_table",
+   "note": "sha256 of the 100 table entries as 8-byte big-endian integers",
+   "entries": 100,
+   "first": 1000000000000,
+   "last": 9772372209558
+  },
+  {
+   "name": "unknown_unit",
+   "unit_id": 120,
+   "expect": "value shown with the DATASET UNIT string, else no unit; a one-line notice; the unit is kept"
+  },
+  {
+   "name": "dimension_mismatch",
+   "from_unit": 42,
+   "to_unit": 15,
+   "expect": "no conversion; value shown as sent; notice"
+  },
+  {
+   "name": "log_axis_affine",
+   "note": "°C→°F on a log axis: axis falls back to the sent unit (offset units cannot be log-scaled)"
+  },
+  {
+   "name": "wavelength_locked",
+   "wire_value": "20",
+   "wire_unit": 11,
+   "kind": "wavelength",
+   "system": 2,
+   "expect": "20 m",
+   "note": "the 20 m band never becomes 65.6 ft"
+  },
+  {
+   "name": "wavelength_unit46",
+   "wire_value": "20",
+   "wire_unit": 46,
+   "system": 2,
+   "expect": "20 m",
+   "note": "id 46 is kind-locked in every system and in every locale"
+  },
+  {
+   "name": "freq_never_wavelength",
+   "from_unit": 23,
+   "to_unit": 46,
+   "expect": "no conversion in either direction (dimension mismatch); a frequency is never shown as a wavelength"
+  },
+  {
+   "name": "wavelength_no_convert",
+   "from_unit": 46,
+   "to_unit": 11,
+   "expect": "rejected: WL has no conversions, not even to metres (the value is already metres)"
+  },
+  {
+   "name": "lossless_roundtrip",
+   "wire_value": "-9/2",
+   "from_unit": 10,
+   "via_unit": 37,
+   "back_exact": true,
+   "original": "−4.5 °C",
+   "note": "the original is recomputed from the wire value, never from the rounded display"
+  },
+  {
+   "name": "lossless_roundtrip",
+   "wire_value": "25",
+   "from_unit": 15,
+   "via_unit": 49,
+   "back_exact": true,
+   "original": "25 kt",
+   "note": "the original is recomputed from the wire value, never from the rounded display"
+  },
+  {
+   "name": "lossless_roundtrip",
+   "wire_value": "5066/5",
+   "from_unit": 17,
+   "via_unit": 54,
+   "back_exact": true,
+   "original": "1013.2 hPa",
+   "note": "the original is recomputed from the wire value, never from the rounded display"
+  },
+  {
+   "name": "lossless_roundtrip",
+   "wire_value": "3048",
+   "from_unit": 11,
+   "via_unit": 40,
+   "back_exact": true,
+   "original": "3.048 km",
+   "note": "the original is recomputed from the wire value, never from the rounded display"
+  },
+  {
+   "name": "lossless_roundtrip",
+   "wire_value": "120",
+   "from_unit": 12,
+   "via_unit": 42,
+   "back_exact": true,
+   "original": "120 km",
+   "note": "the original is recomputed from the wire value, never from the rounded display"
+  },
+  {
+   "name": "lossless_roundtrip",
+   "wire_value": "127/10",
+   "from_unit": 18,
+   "via_unit": 39,
+   "back_exact": true,
+   "original": "12.7 mm",
+   "note": "the original is recomputed from the wire value, never from the rounded display"
+  },
+  {
+   "name": "lossless_roundtrip",
+   "wire_value": "-73",
+   "from_unit": 7,
+   "via_unit": 32,
+   "back_exact": true,
+   "original": "−73 dBm",
+   "note": "the original is recomputed from the wire value, never from the rounded display"
+  },
+  {
+   "name": "lossless_roundtrip",
+   "wire_value": "3/25000000",
+   "from_unit": 79,
+   "via_unit": 80,
+   "back_exact": true,
+   "original": "120 nSv/h",
+   "note": "the original is recomputed from the wire value, never from the rounded display"
+  },
+  {
+   "name": "indicator_count",
+   "viewer": "metric · en",
+   "system": 1,
+   "locale": 1,
+   "viewer_offset_min": -300,
+   "converted_units": 2,
+   "converted_times_for_untagged_time": 1,
+   "indicator_shown": true
+  },
+  {
+   "name": "indicator_count",
+   "viewer": "US · en",
+   "system": 2,
+   "locale": 1,
+   "viewer_offset_min": -360,
+   "converted_units": 9,
+   "converted_times_for_untagged_time": 1,
+   "indicator_shown": true
+  },
+  {
+   "name": "indicator_count",
+   "viewer": "aviation · en",
+   "system": 3,
+   "locale": 1,
+   "viewer_offset_min": 0,
+   "converted_units": 4,
+   "converted_times_for_untagged_time": 0,
+   "indicator_shown": true
+  },
+  {
+   "name": "indicator_count",
+   "viewer": "maritime · en",
+   "system": 4,
+   "locale": 1,
+   "viewer_offset_min": 60,
+   "converted_units": 2,
+   "converted_times_for_untagged_time": 1,
+   "indicator_shown": true
+  },
+  {
+   "name": "indicator_count",
+   "viewer": "metric · de",
+   "system": 1,
+   "locale": 2,
+   "viewer_offset_min": 60,
+   "converted_units": 2,
+   "converted_times_for_untagged_time": 1,
+   "indicator_shown": true
+  },
+  {
+   "name": "indicator_count",
+   "viewer": "US · fr",
+   "system": 2,
+   "locale": 3,
+   "viewer_offset_min": 60,
+   "converted_units": 9,
+   "converted_times_for_untagged_time": 1,
+   "indicator_shown": true
+  },
+  {
+   "name": "time_render",
+   "utc_minutes": 872,
+   "date_days_since_2020": null,
+   "zone_tag": 0,
+   "locked": false,
+   "viewer_offset_min": -300,
+   "h12": false,
+   "expect": "09:32 UTC−5",
+   "converted": true
+  },
+  {
+   "name": "time_render",
+   "utc_minutes": 872,
+   "date_days_since_2020": 2523,
+   "zone_tag": 0,
+   "locked": false,
+   "viewer_offset_min": -300,
+   "h12": false,
+   "expect": "2026-11-28 09:32 UTC−5",
+   "converted": true
+  },
+  {
+   "name": "time_render",
+   "utc_minutes": 872,
+   "date_days_since_2020": null,
+   "zone_tag": 1,
+   "locked": false,
+   "viewer_offset_min": -300,
+   "h12": false,
+   "expect": "14:32Z",
+   "converted": false
+  },
+  {
+   "name": "time_render",
+   "utc_minutes": 872,
+   "date_days_since_2020": null,
+   "zone_tag": 30,
+   "locked": false,
+   "viewer_offset_min": 0,
+   "h12": false,
+   "expect": "09:32 UTC−5",
+   "converted": false
+  },
+  {
+   "name": "time_render",
+   "utc_minutes": 872,
+   "date_days_since_2020": null,
+   "zone_tag": 0,
+   "locked": true,
+   "viewer_offset_min": -300,
+   "h12": false,
+   "expect": "14:32Z",
+   "converted": false
+  },
+  {
+   "name": "time_render",
+   "utc_minutes": 30,
+   "date_days_since_2020": null,
+   "zone_tag": 0,
+   "locked": false,
+   "viewer_offset_min": -300,
+   "h12": false,
+   "expect": "19:30 UTC−5 (−1d)",
+   "converted": true
+  },
+  {
+   "name": "time_render",
+   "utc_minutes": 30,
+   "date_days_since_2020": 2523,
+   "zone_tag": 0,
+   "locked": false,
+   "viewer_offset_min": -300,
+   "h12": false,
+   "expect": "2026-11-27 19:30 UTC−5",
+   "converted": true
+  },
+  {
+   "name": "time_render",
+   "utc_minutes": 1400,
+   "date_days_since_2020": null,
+   "zone_tag": 0,
+   "locked": false,
+   "viewer_offset_min": 120,
+   "h12": false,
+   "expect": "01:20 UTC+2 (+1d)",
+   "converted": true
+  },
+  {
+   "name": "time_render",
+   "utc_minutes": 1400,
+   "date_days_since_2020": 2523,
+   "zone_tag": 0,
+   "locked": false,
+   "viewer_offset_min": 120,
+   "h12": false,
+   "expect": "2026-11-29 01:20 UTC+2",
+   "converted": true
+  },
+  {
+   "name": "time_render",
+   "utc_minutes": 872,
+   "date_days_since_2020": null,
+   "zone_tag": 0,
+   "locked": false,
+   "viewer_offset_min": 330,
+   "h12": true,
+   "expect": "8:02 PM UTC+5:30",
+   "converted": true
+  },
+  {
+   "name": "time_render",
+   "utc_minutes": 872,
+   "date_days_since_2020": null,
+   "zone_tag": 0,
+   "locked": false,
+   "viewer_offset_min": -210,
+   "h12": false,
+   "expect": "11:02 UTC−3:30",
+   "converted": true
+  },
+  {
+   "name": "time_render",
+   "utc_minutes": 0,
+   "date_days_since_2020": null,
+   "zone_tag": 0,
+   "locked": false,
+   "viewer_offset_min": 0,
+   "h12": false,
+   "expect": "00:00Z",
+   "converted": false
+  },
+  {
+   "name": "time_render",
+   "utc_minutes": 872,
+   "date_days_since_2020": null,
+   "zone_tag": 0,
+   "locked": false,
+   "viewer_offset_min": 0,
+   "h12": true,
+   "expect": "2:32 PM UTC",
+   "converted": false
+  },
+  {
+   "name": "time_render",
+   "utc_minutes": 872,
+   "date_days_since_2020": null,
+   "zone_tag": 72,
+   "locked": false,
+   "viewer_offset_min": -300,
+   "h12": false,
+   "expect": "20:02 UTC+5:30",
+   "converted": false
+  },
+  {
+   "name": "time_render",
+   "utc_minutes": 1439,
+   "date_days_since_2020": 2523,
+   "zone_tag": 0,
+   "locked": false,
+   "viewer_offset_min": 840,
+   "h12": false,
+   "expect": "2026-11-29 13:59 UTC+14",
+   "converted": true
+  },
+  {
+   "name": "zone_code",
+   "offset_min": -720,
+   "code": 2,
+   "label": "UTC−12"
+  },
+  {
+   "name": "zone_code",
+   "offset_min": -300,
+   "code": 30,
+   "label": "UTC−5"
+  },
+  {
+   "name": "zone_code",
+   "offset_min": 0,
+   "code": 50,
+   "label": "UTC"
+  },
+  {
+   "name": "zone_code",
+   "offset_min": 330,
+   "code": 72,
+   "label": "UTC+5:30"
+  },
+  {
+   "name": "zone_code",
+   "offset_min": 840,
+   "code": 106,
+   "label": "UTC+14"
+  },
+  {
+   "name": "time_original",
+   "utc_minutes": 872,
+   "expect": "14:32Z",
+   "note": "show original always prints the sent UTC time with Z (or the sender's tagged zone)"
+  }
+ ]
+}

@@ -1,0 +1,1715 @@
+{
+ "note": "ADR 0017 section D. canonical = value * factor + offset, exact rationals; pi-v1 = 3141592653589793/10^15; c = 299792458 m/s; m(lambda) (id 46) is the kind-locked wavelength unit: it never converts and frequency never converts to wavelength; times are UTC on the wire with zone tags 0/1/2-106 (offset = (tag-50)*15 min).",
+ "pi_v1": "3141592653589793/1000000000000000",
+ "ids_1_25_frozen": true,
+ "units": [
+  {
+   "id": 1,
+   "symbol": "Hz",
+   "name": "hertz",
+   "dimension": "FREQ",
+   "canonical": "Hz",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 2,
+   "symbol": "W",
+   "name": "watt",
+   "dimension": "POWER",
+   "canonical": "W",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 3,
+   "symbol": "V",
+   "name": "volt",
+   "dimension": "VOLT",
+   "canonical": "V",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 4,
+   "symbol": "A",
+   "name": "ampere",
+   "dimension": "CURR",
+   "canonical": "A",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 5,
+   "symbol": "Ω",
+   "name": "ohm",
+   "dimension": "RES",
+   "canonical": "Ω",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 6,
+   "symbol": "dB",
+   "name": "decibel",
+   "dimension": "REL",
+   "canonical": "dB",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 7,
+   "symbol": "dBm",
+   "name": "decibel-milliwatt",
+   "dimension": "LEVEL",
+   "canonical": "dBm",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 8,
+   "symbol": "dBi",
+   "name": "decibel isotropic",
+   "dimension": "GAIN",
+   "canonical": "dBi",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 9,
+   "symbol": "%",
+   "name": "percent",
+   "dimension": "RATIO",
+   "canonical": "1",
+   "factor": "1/100",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 10,
+   "symbol": "°C",
+   "name": "degree Celsius",
+   "dimension": "TEMP",
+   "canonical": "K",
+   "factor": "1",
+   "offset": "5463/20",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 11,
+   "symbol": "m",
+   "name": "metre",
+   "dimension": "LEN",
+   "canonical": "m",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 12,
+   "symbol": "km",
+   "name": "kilometre",
+   "dimension": "LEN",
+   "canonical": "m",
+   "factor": "1000",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "alias of m + k",
+   "alias_of": {
+    "unit": 11,
+    "prefix": "k"
+   }
+  },
+  {
+   "id": 13,
+   "symbol": "s",
+   "name": "second",
+   "dimension": "TIME",
+   "canonical": "s",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 14,
+   "symbol": "min",
+   "name": "minute",
+   "dimension": "TIME",
+   "canonical": "s",
+   "factor": "60",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 15,
+   "symbol": "kt",
+   "name": "knot",
+   "dimension": "SPEED",
+   "canonical": "m/s",
+   "factor": "463/900",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 16,
+   "symbol": "SWR",
+   "name": "standing-wave ratio",
+   "dimension": "SWR",
+   "canonical": "SWR",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 2,
+   "si_prefixable": false,
+   "note": "shown n:1",
+   "alias_of": null
+  },
+  {
+   "id": 17,
+   "symbol": "hPa",
+   "name": "hectopascal",
+   "dimension": "PRESS",
+   "canonical": "Pa",
+   "factor": "100",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "alias of Pa + h",
+   "alias_of": {
+    "unit": 52,
+    "prefix": "h"
+   }
+  },
+  {
+   "id": 18,
+   "symbol": "mm",
+   "name": "millimetre",
+   "dimension": "LEN",
+   "canonical": "m",
+   "factor": "1/1000",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "alias of m + m",
+   "alias_of": {
+    "unit": 11,
+    "prefix": "m"
+   }
+  },
+  {
+   "id": 19,
+   "symbol": "SFI",
+   "name": "solar flux unit",
+   "dimension": "SFI",
+   "canonical": "SFI",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": false,
+   "note": "10⁻²² W m⁻² Hz⁻¹",
+   "alias_of": null
+  },
+  {
+   "id": 20,
+   "symbol": "nT",
+   "name": "nanotesla",
+   "dimension": "FIELD",
+   "canonical": "T",
+   "factor": "1/1000000000",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": false,
+   "note": "alias of T + n",
+   "alias_of": {
+    "unit": 73,
+    "prefix": "n"
+   }
+  },
+  {
+   "id": 21,
+   "symbol": "QSO",
+   "name": "contact",
+   "dimension": "COUNT",
+   "canonical": "QSO",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 22,
+   "symbol": "kHz",
+   "name": "kilohertz",
+   "dimension": "FREQ",
+   "canonical": "Hz",
+   "factor": "1000",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "alias of Hz + k",
+   "alias_of": {
+    "unit": 1,
+    "prefix": "k"
+   }
+  },
+  {
+   "id": 23,
+   "symbol": "MHz",
+   "name": "megahertz",
+   "dimension": "FREQ",
+   "canonical": "Hz",
+   "factor": "1000000",
+   "offset": "0",
+   "default_decimals": 3,
+   "si_prefixable": false,
+   "note": "alias of Hz + M",
+   "alias_of": {
+    "unit": 1,
+    "prefix": "M"
+   }
+  },
+  {
+   "id": 24,
+   "symbol": "dBc",
+   "name": "decibel relative to carrier",
+   "dimension": "REL",
+   "canonical": "dB",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "label only; never converted to dB",
+   "alias_of": null
+  },
+  {
+   "id": 25,
+   "symbol": "°",
+   "name": "degree (angle)",
+   "dimension": "ANGLE",
+   "canonical": "deg",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 26,
+   "symbol": "GHz",
+   "name": "gigahertz",
+   "dimension": "FREQ",
+   "canonical": "Hz",
+   "factor": "1000000000",
+   "offset": "0",
+   "default_decimals": 3,
+   "si_prefixable": false,
+   "note": "alias of Hz + G",
+   "alias_of": {
+    "unit": 1,
+    "prefix": "G"
+   }
+  },
+  {
+   "id": 27,
+   "symbol": "mW",
+   "name": "milliwatt",
+   "dimension": "POWER",
+   "canonical": "W",
+   "factor": "1/1000",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": false,
+   "note": "alias of W + m",
+   "alias_of": {
+    "unit": 2,
+    "prefix": "m"
+   }
+  },
+  {
+   "id": 28,
+   "symbol": "kW",
+   "name": "kilowatt",
+   "dimension": "POWER",
+   "canonical": "W",
+   "factor": "1000",
+   "offset": "0",
+   "default_decimals": 2,
+   "si_prefixable": false,
+   "note": "alias of W + k",
+   "alias_of": {
+    "unit": 2,
+    "prefix": "k"
+   }
+  },
+  {
+   "id": 29,
+   "symbol": "dBd",
+   "name": "decibel dipole",
+   "dimension": "GAIN",
+   "canonical": "dBi",
+   "factor": "1",
+   "offset": "43/20",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "dBi = dBd + 2.15 (convention)",
+   "alias_of": null
+  },
+  {
+   "id": 30,
+   "symbol": "dBW",
+   "name": "decibel-watt",
+   "dimension": "LEVEL",
+   "canonical": "dBm",
+   "factor": "1",
+   "offset": "30",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "dBm = dBW + 30",
+   "alias_of": null
+  },
+  {
+   "id": 31,
+   "symbol": "dBµV",
+   "name": "decibel-microvolt (50 Ω)",
+   "dimension": "LEVEL",
+   "canonical": "dBm",
+   "factor": "1",
+   "offset": "-107",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "dBm = dBµV − 107 (50 Ω convention)",
+   "alias_of": null
+  },
+  {
+   "id": 32,
+   "symbol": "S",
+   "name": "S-unit, HF",
+   "dimension": "LEVEL",
+   "canonical": "dBm",
+   "factor": "6",
+   "offset": "-127",
+   "default_decimals": 0,
+   "si_prefixable": false,
+   "note": "S9 = −73 dBm, 6 dB per S-unit (IARU Region 1, below 30 MHz)",
+   "alias_of": null
+  },
+  {
+   "id": 33,
+   "symbol": "S(V)",
+   "name": "S-unit, VHF and up",
+   "dimension": "LEVEL",
+   "canonical": "dBm",
+   "factor": "6",
+   "offset": "-147",
+   "default_decimals": 0,
+   "si_prefixable": false,
+   "note": "S9 = −93 dBm (IARU Region 1, above 30 MHz)",
+   "alias_of": null
+  },
+  {
+   "id": 34,
+   "symbol": "ppm",
+   "name": "parts per million",
+   "dimension": "RATIO",
+   "canonical": "1",
+   "factor": "1/1000000",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 35,
+   "symbol": "ppb",
+   "name": "parts per billion",
+   "dimension": "RATIO",
+   "canonical": "1",
+   "factor": "1/1000000000",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 36,
+   "symbol": "K",
+   "name": "kelvin",
+   "dimension": "TEMP",
+   "canonical": "K",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 37,
+   "symbol": "°F",
+   "name": "degree Fahrenheit",
+   "dimension": "TEMP",
+   "canonical": "K",
+   "factor": "5/9",
+   "offset": "45967/180",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 38,
+   "symbol": "cm",
+   "name": "centimetre",
+   "dimension": "LEN",
+   "canonical": "m",
+   "factor": "1/100",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "alias of m + c",
+   "alias_of": {
+    "unit": 11,
+    "prefix": "c"
+   }
+  },
+  {
+   "id": 39,
+   "symbol": "in",
+   "name": "inch",
+   "dimension": "LEN",
+   "canonical": "m",
+   "factor": "127/5000",
+   "offset": "0",
+   "default_decimals": 2,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 40,
+   "symbol": "ft",
+   "name": "foot",
+   "dimension": "LEN",
+   "canonical": "m",
+   "factor": "381/1250",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 41,
+   "symbol": "yd",
+   "name": "yard",
+   "dimension": "LEN",
+   "canonical": "m",
+   "factor": "1143/1250",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 42,
+   "symbol": "mi",
+   "name": "statute mile",
+   "dimension": "LEN",
+   "canonical": "m",
+   "factor": "201168/125",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 43,
+   "symbol": "nmi",
+   "name": "nautical mile",
+   "dimension": "LEN",
+   "canonical": "m",
+   "factor": "1852",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "symbol NM on charts; `nm` is nanometre",
+   "alias_of": null
+  },
+  {
+   "id": 44,
+   "symbol": "fm",
+   "name": "fathom",
+   "dimension": "LEN",
+   "canonical": "m",
+   "factor": "1143/625",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 45,
+   "symbol": "FL",
+   "name": "flight level (100 ft)",
+   "dimension": "LEN",
+   "canonical": "m",
+   "factor": "762/25",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": false,
+   "note": "display only, 3 digits: FL100",
+   "alias_of": null
+  },
+  {
+   "id": 46,
+   "symbol": "m(λ)",
+   "name": "metre, wavelength designation",
+   "dimension": "WL",
+   "canonical": "m",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "kind-locked: never converts, never prefix-scaled; prints m (§D.6)",
+   "alias_of": null
+  },
+  {
+   "id": 47,
+   "symbol": "m/s",
+   "name": "metre per second",
+   "dimension": "SPEED",
+   "canonical": "m/s",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 48,
+   "symbol": "km/h",
+   "name": "kilometre per hour",
+   "dimension": "SPEED",
+   "canonical": "m/s",
+   "factor": "5/18",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 49,
+   "symbol": "mph",
+   "name": "mile per hour",
+   "dimension": "SPEED",
+   "canonical": "m/s",
+   "factor": "1397/3125",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 50,
+   "symbol": "ft/min",
+   "name": "foot per minute",
+   "dimension": "SPEED",
+   "canonical": "m/s",
+   "factor": "127/25000",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 51,
+   "symbol": "ft/s",
+   "name": "foot per second",
+   "dimension": "SPEED",
+   "canonical": "m/s",
+   "factor": "381/1250",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 52,
+   "symbol": "Pa",
+   "name": "pascal",
+   "dimension": "PRESS",
+   "canonical": "Pa",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 53,
+   "symbol": "kPa",
+   "name": "kilopascal",
+   "dimension": "PRESS",
+   "canonical": "Pa",
+   "factor": "1000",
+   "offset": "0",
+   "default_decimals": 2,
+   "si_prefixable": false,
+   "note": "alias of Pa + k",
+   "alias_of": {
+    "unit": 52,
+    "prefix": "k"
+   }
+  },
+  {
+   "id": 54,
+   "symbol": "inHg",
+   "name": "inch of mercury (conventional)",
+   "dimension": "PRESS",
+   "canonical": "Pa",
+   "factor": "3386389/1000",
+   "offset": "0",
+   "default_decimals": 2,
+   "si_prefixable": false,
+   "note": "1 inHg = 3386.389 Pa",
+   "alias_of": null
+  },
+  {
+   "id": 55,
+   "symbol": "mmHg",
+   "name": "millimetre of mercury",
+   "dimension": "PRESS",
+   "canonical": "Pa",
+   "factor": "26664477483/200000000",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 56,
+   "symbol": "psi",
+   "name": "pound-force per square inch",
+   "dimension": "PRESS",
+   "canonical": "Pa",
+   "factor": "8896443230521/1290320000",
+   "offset": "0",
+   "default_decimals": 2,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 57,
+   "symbol": "atm",
+   "name": "standard atmosphere",
+   "dimension": "PRESS",
+   "canonical": "Pa",
+   "factor": "101325",
+   "offset": "0",
+   "default_decimals": 3,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 58,
+   "symbol": "mbar",
+   "name": "millibar",
+   "dimension": "PRESS",
+   "canonical": "Pa",
+   "factor": "100",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "same factor as hPa; label only",
+   "alias_of": null
+  },
+  {
+   "id": 59,
+   "symbol": "rad",
+   "name": "radian",
+   "dimension": "ANGLE",
+   "canonical": "deg",
+   "factor": "180000000000000000/3141592653589793",
+   "offset": "0",
+   "default_decimals": 3,
+   "si_prefixable": true,
+   "note": "uses pi-v1",
+   "alias_of": null
+  },
+  {
+   "id": 60,
+   "symbol": "′",
+   "name": "arcminute",
+   "dimension": "ANGLE",
+   "canonical": "deg",
+   "factor": "1/60",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 61,
+   "symbol": "″",
+   "name": "arcsecond",
+   "dimension": "ANGLE",
+   "canonical": "deg",
+   "factor": "1/3600",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 62,
+   "symbol": "mil",
+   "name": "angular mil (NATO, 6400 per circle)",
+   "dimension": "ANGLE",
+   "canonical": "deg",
+   "factor": "9/160",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 63,
+   "symbol": "h",
+   "name": "hour",
+   "dimension": "TIME",
+   "canonical": "s",
+   "factor": "3600",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 64,
+   "symbol": "d",
+   "name": "day",
+   "dimension": "TIME",
+   "canonical": "s",
+   "factor": "86400",
+   "offset": "0",
+   "default_decimals": 2,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 65,
+   "symbol": "ms",
+   "name": "millisecond",
+   "dimension": "TIME",
+   "canonical": "s",
+   "factor": "1/1000",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": false,
+   "note": "alias of s + m",
+   "alias_of": {
+    "unit": 13,
+    "prefix": "m"
+   }
+  },
+  {
+   "id": 66,
+   "symbol": "F",
+   "name": "farad",
+   "dimension": "CAP",
+   "canonical": "F",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 67,
+   "symbol": "H",
+   "name": "henry",
+   "dimension": "IND",
+   "canonical": "H",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 68,
+   "symbol": "S",
+   "name": "siemens",
+   "dimension": "COND",
+   "canonical": "S",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": true,
+   "note": "symbol clashes with S-unit: the id decides",
+   "alias_of": null
+  },
+  {
+   "id": 69,
+   "symbol": "C",
+   "name": "coulomb",
+   "dimension": "CHARGE",
+   "canonical": "C",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 70,
+   "symbol": "J",
+   "name": "joule",
+   "dimension": "ENERGY",
+   "canonical": "J",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 71,
+   "symbol": "Wh",
+   "name": "watt-hour",
+   "dimension": "ENERGY",
+   "canonical": "J",
+   "factor": "3600",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 72,
+   "symbol": "Ah",
+   "name": "ampere-hour",
+   "dimension": "CHARGE",
+   "canonical": "C",
+   "factor": "3600",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 73,
+   "symbol": "T",
+   "name": "tesla",
+   "dimension": "FIELD",
+   "canonical": "T",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 74,
+   "symbol": "G",
+   "name": "gauss",
+   "dimension": "FIELD",
+   "canonical": "T",
+   "factor": "1/10000",
+   "offset": "0",
+   "default_decimals": 2,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 75,
+   "symbol": "Gy",
+   "name": "gray",
+   "dimension": "ABSD",
+   "canonical": "Gy",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 2,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 76,
+   "symbol": "rad(D)",
+   "name": "rad (absorbed dose)",
+   "dimension": "ABSD",
+   "canonical": "Gy",
+   "factor": "1/100",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "symbol `rad`; not the angle unit",
+   "alias_of": null
+  },
+  {
+   "id": 77,
+   "symbol": "Sv",
+   "name": "sievert",
+   "dimension": "EQD",
+   "canonical": "Sv",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 2,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 78,
+   "symbol": "rem",
+   "name": "rem",
+   "dimension": "EQD",
+   "canonical": "Sv",
+   "factor": "1/100",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 79,
+   "symbol": "Sv/h",
+   "name": "sievert per hour",
+   "dimension": "DOSERATE",
+   "canonical": "Sv/h",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 2,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 80,
+   "symbol": "rem/h",
+   "name": "rem per hour",
+   "dimension": "DOSERATE",
+   "canonical": "Sv/h",
+   "factor": "1/100",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 81,
+   "symbol": "Bq",
+   "name": "becquerel",
+   "dimension": "ACT",
+   "canonical": "Bq",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 82,
+   "symbol": "Ci",
+   "name": "curie",
+   "dimension": "ACT",
+   "canonical": "Bq",
+   "factor": "37000000000",
+   "offset": "0",
+   "default_decimals": 3,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 83,
+   "symbol": "R",
+   "name": "roentgen",
+   "dimension": "EXPO",
+   "canonical": "C/kg",
+   "factor": "129/500000",
+   "offset": "0",
+   "default_decimals": 2,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 84,
+   "symbol": "lx",
+   "name": "lux",
+   "dimension": "ILLUM",
+   "canonical": "lx",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 85,
+   "symbol": "fc",
+   "name": "foot-candle",
+   "dimension": "ILLUM",
+   "canonical": "lx",
+   "factor": "1562500/145161",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 86,
+   "symbol": "cd",
+   "name": "candela",
+   "dimension": "CD",
+   "canonical": "cd",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 87,
+   "symbol": "lm",
+   "name": "lumen",
+   "dimension": "LM",
+   "canonical": "lm",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 0,
+   "si_prefixable": true,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 88,
+   "symbol": "mm/h",
+   "name": "millimetre per hour",
+   "dimension": "RAIN",
+   "canonical": "mm/h",
+   "factor": "1",
+   "offset": "0",
+   "default_decimals": 1,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  },
+  {
+   "id": 89,
+   "symbol": "in/h",
+   "name": "inch per hour",
+   "dimension": "RAIN",
+   "canonical": "mm/h",
+   "factor": "127/5",
+   "offset": "0",
+   "default_decimals": 2,
+   "si_prefixable": false,
+   "note": "",
+   "alias_of": null
+  }
+ ],
+ "systems": {
+  "0": "default",
+  "1": "metric (SI)",
+  "2": "imperial (US customary)",
+  "3": "aviation",
+  "4": "maritime"
+ },
+ "roles": {
+  "distance": {
+   "dimension": "LEN",
+   "systems": {
+    "1": [
+     {
+      "unit": 11,
+      "from_canonical_at_least": "0"
+     },
+     {
+      "unit": 12,
+      "from_canonical_at_least": "1000"
+     }
+    ],
+    "2": [
+     {
+      "unit": 40,
+      "from_canonical_at_least": "0"
+     },
+     {
+      "unit": 42,
+      "from_canonical_at_least": "201168/125"
+     }
+    ],
+    "3": [
+     {
+      "unit": 43,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "4": [
+     {
+      "unit": 11,
+      "from_canonical_at_least": "0"
+     },
+     {
+      "unit": 43,
+      "from_canonical_at_least": "926/5"
+     }
+    ]
+   }
+  },
+  "altitude": {
+   "dimension": "LEN",
+   "systems": {
+    "1": [
+     {
+      "unit": 11,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "2": [
+     {
+      "unit": 40,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "3": [
+     {
+      "unit": 40,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "4": [
+     {
+      "unit": 11,
+      "from_canonical_at_least": "0"
+     }
+    ]
+   }
+  },
+  "depth": {
+   "dimension": "LEN",
+   "systems": {
+    "1": [
+     {
+      "unit": 11,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "2": [
+     {
+      "unit": 40,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "3": [
+     {
+      "unit": 40,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "4": [
+     {
+      "unit": 11,
+      "from_canonical_at_least": "0"
+     }
+    ]
+   }
+  },
+  "visibility": {
+   "dimension": "LEN",
+   "systems": {
+    "1": [
+     {
+      "unit": 11,
+      "from_canonical_at_least": "0"
+     },
+     {
+      "unit": 12,
+      "from_canonical_at_least": "1000"
+     }
+    ],
+    "2": [
+     {
+      "unit": 42,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "3": [
+     {
+      "unit": 11,
+      "from_canonical_at_least": "0"
+     },
+     {
+      "unit": 12,
+      "from_canonical_at_least": "5000"
+     }
+    ],
+    "4": [
+     {
+      "unit": 43,
+      "from_canonical_at_least": "0"
+     }
+    ]
+   }
+  },
+  "speed": {
+   "dimension": "SPEED",
+   "systems": {
+    "1": [
+     {
+      "unit": 48,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "2": [
+     {
+      "unit": 49,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "3": [
+     {
+      "unit": 15,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "4": [
+     {
+      "unit": 15,
+      "from_canonical_at_least": "0"
+     }
+    ]
+   }
+  },
+  "vspeed": {
+   "dimension": "SPEED",
+   "systems": {
+    "1": [
+     {
+      "unit": 47,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "2": [
+     {
+      "unit": 50,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "3": [
+     {
+      "unit": 50,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "4": [
+     {
+      "unit": 47,
+      "from_canonical_at_least": "0"
+     }
+    ]
+   }
+  },
+  "temp": {
+   "dimension": "TEMP",
+   "systems": {
+    "1": [
+     {
+      "unit": 10,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "2": [
+     {
+      "unit": 37,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "3": [
+     {
+      "unit": 10,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "4": [
+     {
+      "unit": 10,
+      "from_canonical_at_least": "0"
+     }
+    ]
+   }
+  },
+  "baro": {
+   "dimension": "PRESS",
+   "systems": {
+    "1": [
+     {
+      "unit": 17,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "2": [
+     {
+      "unit": 54,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "3": [
+     {
+      "unit": 17,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "4": [
+     {
+      "unit": 17,
+      "from_canonical_at_least": "0"
+     }
+    ]
+   }
+  },
+  "precip": {
+   "dimension": "LEN",
+   "systems": {
+    "1": [
+     {
+      "unit": 18,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "2": [
+     {
+      "unit": 39,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "3": [
+     {
+      "unit": 18,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "4": [
+     {
+      "unit": 18,
+      "from_canonical_at_least": "0"
+     }
+    ]
+   }
+  },
+  "rainrate": {
+   "dimension": "RAIN",
+   "systems": {
+    "1": [
+     {
+      "unit": 88,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "2": [
+     {
+      "unit": 89,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "3": [
+     {
+      "unit": 88,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "4": [
+     {
+      "unit": 88,
+      "from_canonical_at_least": "0"
+     }
+    ]
+   }
+  },
+  "absdose": {
+   "dimension": "ABSD",
+   "systems": {
+    "1": [
+     {
+      "unit": 75,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "2": [
+     {
+      "unit": 76,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "3": [
+     {
+      "unit": 75,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "4": [
+     {
+      "unit": 75,
+      "from_canonical_at_least": "0"
+     }
+    ]
+   }
+  },
+  "dose": {
+   "dimension": "EQD",
+   "systems": {
+    "1": [
+     {
+      "unit": 77,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "2": [
+     {
+      "unit": 78,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "3": [
+     {
+      "unit": 77,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "4": [
+     {
+      "unit": 77,
+      "from_canonical_at_least": "0"
+     }
+    ]
+   }
+  },
+  "doserate": {
+   "dimension": "DOSERATE",
+   "systems": {
+    "1": [
+     {
+      "unit": 79,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "2": [
+     {
+      "unit": 80,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "3": [
+     {
+      "unit": 79,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "4": [
+     {
+      "unit": 79,
+      "from_canonical_at_least": "0"
+     }
+    ]
+   }
+  },
+  "activity": {
+   "dimension": "ACT",
+   "systems": {
+    "1": [
+     {
+      "unit": 81,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "2": [
+     {
+      "unit": 82,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "3": [
+     {
+      "unit": 81,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "4": [
+     {
+      "unit": 81,
+      "from_canonical_at_least": "0"
+     }
+    ]
+   }
+  },
+  "illum": {
+   "dimension": "ILLUM",
+   "systems": {
+    "1": [
+     {
+      "unit": 84,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "2": [
+     {
+      "unit": 85,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "3": [
+     {
+      "unit": 84,
+      "from_canonical_at_least": "0"
+     }
+    ],
+    "4": [
+     {
+      "unit": 84,
+      "from_canonical_at_least": "0"
+     }
+    ]
+   }
+  }
+ },
+ "locales": {
+  "1": {
+   "tag": "en",
+   "dec": ".",
+   "grp": ",",
+   "style": "3",
+   "dsep": "/"
+  },
+  "2": {
+   "tag": "de",
+   "dec": ",",
+   "grp": ".",
+   "style": "3",
+   "dsep": "."
+  },
+  "3": {
+   "tag": "fr",
+   "dec": ",",
+   "grp": " ",
+   "style": "3",
+   "dsep": "/"
+  },
+  "4": {
+   "tag": "ch",
+   "dec": ".",
+   "grp": "’",
+   "style": "3",
+   "dsep": "."
+  },
+  "5": {
+   "tag": "in",
+   "dec": ".",
+   "grp": ",",
+   "style": "3;2",
+   "dsep": "/"
+  },
+  "6": {
+   "tag": "plain",
+   "dec": ".",
+   "grp": "",
+   "style": "3",
+   "dsep": "-"
+  },
+  "7": {
+   "tag": "plainc",
+   "dec": ",",
+   "grp": "",
+   "style": "3",
+   "dsep": "/"
+  }
+ }
+}

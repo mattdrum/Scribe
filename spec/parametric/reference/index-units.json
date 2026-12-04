@@ -1,0 +1,714 @@
+[
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 1,
+  "symbol": "Hz",
+  "name": "hertz",
+  "dimension": "FREQ"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 2,
+  "symbol": "W",
+  "name": "watt",
+  "dimension": "POWER"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 3,
+  "symbol": "V",
+  "name": "volt",
+  "dimension": "VOLT"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 4,
+  "symbol": "A",
+  "name": "ampere",
+  "dimension": "CURR"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 5,
+  "symbol": "Ω",
+  "name": "ohm",
+  "dimension": "RES"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 6,
+  "symbol": "dB",
+  "name": "decibel",
+  "dimension": "REL"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 7,
+  "symbol": "dBm",
+  "name": "decibel-milliwatt",
+  "dimension": "LEVEL"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 8,
+  "symbol": "dBi",
+  "name": "decibel isotropic",
+  "dimension": "GAIN"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 9,
+  "symbol": "%",
+  "name": "percent",
+  "dimension": "RATIO"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 10,
+  "symbol": "°C",
+  "name": "degree Celsius",
+  "dimension": "TEMP"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 11,
+  "symbol": "m",
+  "name": "metre",
+  "dimension": "LEN"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 12,
+  "symbol": "km",
+  "name": "kilometre",
+  "dimension": "LEN"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 13,
+  "symbol": "s",
+  "name": "second",
+  "dimension": "TIME"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 14,
+  "symbol": "min",
+  "name": "minute",
+  "dimension": "TIME"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 15,
+  "symbol": "kt",
+  "name": "knot",
+  "dimension": "SPEED"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 16,
+  "symbol": "SWR",
+  "name": "standing-wave ratio",
+  "dimension": "SWR"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 17,
+  "symbol": "hPa",
+  "name": "hectopascal",
+  "dimension": "PRESS"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 18,
+  "symbol": "mm",
+  "name": "millimetre",
+  "dimension": "LEN"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 19,
+  "symbol": "SFI",
+  "name": "solar flux unit",
+  "dimension": "SFI"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 20,
+  "symbol": "nT",
+  "name": "nanotesla",
+  "dimension": "FIELD"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 21,
+  "symbol": "QSO",
+  "name": "contact",
+  "dimension": "COUNT"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 22,
+  "symbol": "kHz",
+  "name": "kilohertz",
+  "dimension": "FREQ"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 23,
+  "symbol": "MHz",
+  "name": "megahertz",
+  "dimension": "FREQ"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 24,
+  "symbol": "dBc",
+  "name": "decibel relative to carrier",
+  "dimension": "REL"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 25,
+  "symbol": "°",
+  "name": "degree (angle)",
+  "dimension": "ANGLE"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 26,
+  "symbol": "GHz",
+  "name": "gigahertz",
+  "dimension": "FREQ"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 27,
+  "symbol": "mW",
+  "name": "milliwatt",
+  "dimension": "POWER"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 28,
+  "symbol": "kW",
+  "name": "kilowatt",
+  "dimension": "POWER"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 29,
+  "symbol": "dBd",
+  "name": "decibel dipole",
+  "dimension": "GAIN"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 30,
+  "symbol": "dBW",
+  "name": "decibel-watt",
+  "dimension": "LEVEL"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 31,
+  "symbol": "dBµV",
+  "name": "decibel-microvolt (50 Ω)",
+  "dimension": "LEVEL"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 32,
+  "symbol": "S",
+  "name": "S-unit, HF",
+  "dimension": "LEVEL"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 33,
+  "symbol": "S(V)",
+  "name": "S-unit, VHF and up",
+  "dimension": "LEVEL"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 34,
+  "symbol": "ppm",
+  "name": "parts per million",
+  "dimension": "RATIO"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 35,
+  "symbol": "ppb",
+  "name": "parts per billion",
+  "dimension": "RATIO"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 36,
+  "symbol": "K",
+  "name": "kelvin",
+  "dimension": "TEMP"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 37,
+  "symbol": "°F",
+  "name": "degree Fahrenheit",
+  "dimension": "TEMP"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 38,
+  "symbol": "cm",
+  "name": "centimetre",
+  "dimension": "LEN"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 39,
+  "symbol": "in",
+  "name": "inch",
+  "dimension": "LEN"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 40,
+  "symbol": "ft",
+  "name": "foot",
+  "dimension": "LEN"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 41,
+  "symbol": "yd",
+  "name": "yard",
+  "dimension": "LEN"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 42,
+  "symbol": "mi",
+  "name": "statute mile",
+  "dimension": "LEN"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 43,
+  "symbol": "nmi",
+  "name": "nautical mile",
+  "dimension": "LEN"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 44,
+  "symbol": "fm",
+  "name": "fathom",
+  "dimension": "LEN"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 45,
+  "symbol": "FL",
+  "name": "flight level (100 ft)",
+  "dimension": "LEN"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 46,
+  "symbol": "m(λ)",
+  "name": "metre, wavelength designation",
+  "dimension": "WL"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 47,
+  "symbol": "m/s",
+  "name": "metre per second",
+  "dimension": "SPEED"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 48,
+  "symbol": "km/h",
+  "name": "kilometre per hour",
+  "dimension": "SPEED"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 49,
+  "symbol": "mph",
+  "name": "mile per hour",
+  "dimension": "SPEED"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 50,
+  "symbol": "ft/min",
+  "name": "foot per minute",
+  "dimension": "SPEED"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 51,
+  "symbol": "ft/s",
+  "name": "foot per second",
+  "dimension": "SPEED"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 52,
+  "symbol": "Pa",
+  "name": "pascal",
+  "dimension": "PRESS"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 53,
+  "symbol": "kPa",
+  "name": "kilopascal",
+  "dimension": "PRESS"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 54,
+  "symbol": "inHg",
+  "name": "inch of mercury (conventional)",
+  "dimension": "PRESS"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 55,
+  "symbol": "mmHg",
+  "name": "millimetre of mercury",
+  "dimension": "PRESS"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 56,
+  "symbol": "psi",
+  "name": "pound-force per square inch",
+  "dimension": "PRESS"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 57,
+  "symbol": "atm",
+  "name": "standard atmosphere",
+  "dimension": "PRESS"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 58,
+  "symbol": "mbar",
+  "name": "millibar",
+  "dimension": "PRESS"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 59,
+  "symbol": "rad",
+  "name": "radian",
+  "dimension": "ANGLE"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 60,
+  "symbol": "′",
+  "name": "arcminute",
+  "dimension": "ANGLE"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 61,
+  "symbol": "″",
+  "name": "arcsecond",
+  "dimension": "ANGLE"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 62,
+  "symbol": "mil",
+  "name": "angular mil (NATO, 6400 per circle)",
+  "dimension": "ANGLE"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 63,
+  "symbol": "h",
+  "name": "hour",
+  "dimension": "TIME"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 64,
+  "symbol": "d",
+  "name": "day",
+  "dimension": "TIME"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 65,
+  "symbol": "ms",
+  "name": "millisecond",
+  "dimension": "TIME"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 66,
+  "symbol": "F",
+  "name": "farad",
+  "dimension": "CAP"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 67,
+  "symbol": "H",
+  "name": "henry",
+  "dimension": "IND"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 68,
+  "symbol": "S",
+  "name": "siemens",
+  "dimension": "COND"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 69,
+  "symbol": "C",
+  "name": "coulomb",
+  "dimension": "CHARGE"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 70,
+  "symbol": "J",
+  "name": "joule",
+  "dimension": "ENERGY"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 71,
+  "symbol": "Wh",
+  "name": "watt-hour",
+  "dimension": "ENERGY"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 72,
+  "symbol": "Ah",
+  "name": "ampere-hour",
+  "dimension": "CHARGE"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 73,
+  "symbol": "T",
+  "name": "tesla",
+  "dimension": "FIELD"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 74,
+  "symbol": "G",
+  "name": "gauss",
+  "dimension": "FIELD"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 75,
+  "symbol": "Gy",
+  "name": "gray",
+  "dimension": "ABSD"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 76,
+  "symbol": "rad(D)",
+  "name": "rad (absorbed dose)",
+  "dimension": "ABSD"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 77,
+  "symbol": "Sv",
+  "name": "sievert",
+  "dimension": "EQD"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 78,
+  "symbol": "rem",
+  "name": "rem",
+  "dimension": "EQD"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 79,
+  "symbol": "Sv/h",
+  "name": "sievert per hour",
+  "dimension": "DOSERATE"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 80,
+  "symbol": "rem/h",
+  "name": "rem per hour",
+  "dimension": "DOSERATE"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 81,
+  "symbol": "Bq",
+  "name": "becquerel",
+  "dimension": "ACT"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 82,
+  "symbol": "Ci",
+  "name": "curie",
+  "dimension": "ACT"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 83,
+  "symbol": "R",
+  "name": "roentgen",
+  "dimension": "EXPO"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 84,
+  "symbol": "lx",
+  "name": "lux",
+  "dimension": "ILLUM"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 85,
+  "symbol": "fc",
+  "name": "foot-candle",
+  "dimension": "ILLUM"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 86,
+  "symbol": "cd",
+  "name": "candela",
+  "dimension": "CD"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 87,
+  "symbol": "lm",
+  "name": "lumen",
+  "dimension": "LM"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 88,
+  "symbol": "mm/h",
+  "name": "millimetre per hour",
+  "dimension": "RAIN"
+ },
+ {
+  "file": "units-index.svg",
+  "section": "units",
+  "id": 89,
+  "symbol": "in/h",
+  "name": "inch per hour",
+  "dimension": "RAIN"
+ }
+]

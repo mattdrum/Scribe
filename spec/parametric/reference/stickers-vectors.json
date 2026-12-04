@@ -1,0 +1,3655 @@
+{
+ "note": "ADR 0017 section F: expected values from the prototype (sticker_set.py, build_stickers.py).",
+ "count": 466,
+ "vectors": [
+  {
+   "vector": "id_plan",
+   "base": 1024,
+   "core": [
+    1024,
+    1087
+   ],
+   "extended": [
+    1088,
+    1216
+   ],
+   "tones": [
+    1280,
+    1369
+   ],
+   "tint_offset": 512,
+   "last": 2047,
+   "hands": 18
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1024,
+   "name": "thumbs up",
+   "tier": "core",
+   "unicode": "1F44D",
+   "shapes": 8,
+   "packed_bytes": 71,
+   "sha256": "fafb3df10819cea1efe15e78ded09232504dfb6417a1c9ed7db1c7c68f5f36bf"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1025,
+   "name": "folded hands",
+   "tier": "core",
+   "unicode": "1F64F",
+   "shapes": 12,
+   "packed_bytes": 109,
+   "sha256": "8a3759f86ff9ce01594c2740c3ca97356dbb042b6a504f0b0e9aea8b84effc09"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1026,
+   "name": "waving hand",
+   "tier": "core",
+   "unicode": "1F44B",
+   "shapes": 14,
+   "packed_bytes": 137,
+   "sha256": "75e19ed1d2c26377e3ed073657bdd7e7ecfec386f8aa1ebf5a67feefe5da4e92"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1027,
+   "name": "handshake",
+   "tier": "core",
+   "unicode": "1F91D",
+   "shapes": 12,
+   "packed_bytes": 109,
+   "sha256": "f8628f1930fe5c85e46488a12b4d4d0f5275b497a3884bdd5fe5b56368c1e583"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1028,
+   "name": "raised hand",
+   "tier": "core",
+   "unicode": "270B",
+   "shapes": 12,
+   "packed_bytes": 107,
+   "sha256": "4f04490a32dd83a3229aa9b6b066af4a7116183d36071cbaf072190059c55801"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1029,
+   "name": "victory hand",
+   "tier": "core",
+   "unicode": "270C",
+   "shapes": 12,
+   "packed_bytes": 101,
+   "sha256": "55372205792234653fda18c74ddabe17304ca875bb57fa9d32961837f1f73751"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1030,
+   "name": "OK hand",
+   "tier": "core",
+   "unicode": "1F44C",
+   "shapes": 11,
+   "packed_bytes": 89,
+   "sha256": "c9c1e55df2ee95c8206db15fbeb790661774c34c5c6f4f8deb15d3aa4b6b4d29"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1031,
+   "name": "clapping hands",
+   "tier": "core",
+   "unicode": "1F44F",
+   "shapes": 27,
+   "packed_bytes": 256,
+   "sha256": "5831e8b52e7e54f27fe2fd3eefdfa75354e01d91840643c3e438cfd7313e801b"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1032,
+   "name": "grinning face",
+   "tier": "core",
+   "unicode": "1F600",
+   "shapes": 5,
+   "packed_bytes": 54,
+   "sha256": "fa9c18d7ad51994b99b6e49e11af43f5412b00ba1b2f2e9c1612a15664ee9e27"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1033,
+   "name": "face with tears of joy",
+   "tier": "core",
+   "unicode": "1F602",
+   "shapes": 8,
+   "packed_bytes": 102,
+   "sha256": "4a7fc51afdd0f7a63f40787243196a99535dda7e9fb726f4ccd2f9ddffd24dd2"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1034,
+   "name": "smiling face with smiling eyes",
+   "tier": "core",
+   "unicode": "1F60A",
+   "shapes": 6,
+   "packed_bytes": 53,
+   "sha256": "1fbc556d2ffd0bf6a948a19fdc86ee10c97f86ff4d497a38a0cea904538fba8b"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1035,
+   "name": "winking face",
+   "tier": "core",
+   "unicode": "1F609",
+   "shapes": 4,
+   "packed_bytes": 36,
+   "sha256": "119872a4048a9800ac402e7a4eb3a02b34a7f3aa3bbe80780ef6481de7b9d1d3"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1036,
+   "name": "smiling face with heart-eyes",
+   "tier": "core",
+   "unicode": "1F60D",
+   "shapes": 5,
+   "packed_bytes": 104,
+   "sha256": "5633190059e94c590a836bcf0ae6afe745bf37e393ba5d4a52aa73f0a30daad6"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1037,
+   "name": "smiling face with sunglasses",
+   "tier": "core",
+   "unicode": "1F60E",
+   "shapes": 4,
+   "packed_bytes": 64,
+   "sha256": "1d142205e60b91023f00f2463a6e5df934dffefeb1823f430153349d096c8909"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1038,
+   "name": "thinking face",
+   "tier": "core",
+   "unicode": "1F914",
+   "shapes": 10,
+   "packed_bytes": 81,
+   "sha256": "ddaea205c38881d9e4a2ab8c702cccdb5981a91fa1bc037f099657d60d2a4ec2"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1039,
+   "name": "crying face",
+   "tier": "core",
+   "unicode": "1F622",
+   "shapes": 7,
+   "packed_bytes": 63,
+   "sha256": "7791f9b1c9ff55eb348b0744c8e71d131878e4acaedff5f24db72a08550ace59"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1040,
+   "name": "red heart",
+   "tier": "core",
+   "unicode": "2764",
+   "shapes": 2,
+   "packed_bytes": 41,
+   "sha256": "a3060fc64b9619b5ed4193a3aa11404e665cb5b596f218b1c2861073dc1b2990"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1041,
+   "name": "fire",
+   "tier": "core",
+   "unicode": "1F525",
+   "shapes": 2,
+   "packed_bytes": 61,
+   "sha256": "7c27a35d9a9de1c7578a29308dd9493697316c3a76251e87b48af3a319c2e7dd"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1042,
+   "name": "check mark button",
+   "tier": "core",
+   "unicode": "2705",
+   "shapes": 2,
+   "packed_bytes": 21,
+   "sha256": "fb31280c60eb91c483e1785ce3c67596564a056ee911be0f6be3eba9f54aae87"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1043,
+   "name": "cross mark",
+   "tier": "core",
+   "unicode": "274C",
+   "shapes": 2,
+   "packed_bytes": 19,
+   "sha256": "edd8f682cfc85f48d1f56ed3cd3643e9367c57d57b2d6b689510d8c01da21386"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1044,
+   "name": "warning",
+   "tier": "core",
+   "unicode": "26A0",
+   "shapes": 3,
+   "packed_bytes": 24,
+   "sha256": "4d475339584bb7622a411f9af72a063685ae74d1fdbbdbf78f3109e8065db4fe"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1045,
+   "name": "star",
+   "tier": "core",
+   "unicode": "2B50",
+   "shapes": 1,
+   "packed_bytes": 26,
+   "sha256": "0b02ade43fbac8a7a203ba03b285c41dff5e5cf7864d6d921cb7f2eed0059f71"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1046,
+   "name": "sparkles",
+   "tier": "core",
+   "unicode": "2728",
+   "shapes": 3,
+   "packed_bytes": 64,
+   "sha256": "2c7a6a820223c9fceda8f2366294c903652a1e00debb6a6294846ccd80f71f29"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1047,
+   "name": "red exclamation mark",
+   "tier": "core",
+   "unicode": "2757",
+   "shapes": 2,
+   "packed_bytes": 17,
+   "sha256": "ed266bae5eec4cc318712ef9d3a8fbfe95a2c4507ae80d3e4eba5c2b80afdff3"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1048,
+   "name": "red question mark",
+   "tier": "core",
+   "unicode": "2753",
+   "shapes": 3,
+   "packed_bytes": 52,
+   "sha256": "714f0e4de2d0fb4682ba47b9d8e88a3bdcde72e018345d521e0997a934fadf4e"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1049,
+   "name": "red circle",
+   "tier": "core",
+   "unicode": "1F534",
+   "shapes": 2,
+   "packed_bytes": 15,
+   "sha256": "e99431df310383b1f19ce82532fb390467634f1f4bf76f5d128b5fba0f0a3789"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1050,
+   "name": "green circle",
+   "tier": "core",
+   "unicode": "1F7E2",
+   "shapes": 2,
+   "packed_bytes": 15,
+   "sha256": "9e603d025ef0a301bd1299153748588f4a95598909704f1a685f6584ae89e6a6"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1051,
+   "name": "blue circle",
+   "tier": "core",
+   "unicode": "1F535",
+   "shapes": 2,
+   "packed_bytes": 15,
+   "sha256": "892ca0ebdd62275dcb78c7e3d64859e43bddb740ec0d3291fa1b4192968e2bfe"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1052,
+   "name": "right arrow",
+   "tier": "core",
+   "unicode": "27A1",
+   "shapes": 1,
+   "packed_bytes": 20,
+   "sha256": "e358194c1bbca0d3b10214364bcc9117bf1b2c762319f20c24bea7ec8b5af64c"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1053,
+   "name": "left arrow",
+   "tier": "core",
+   "unicode": "2B05",
+   "shapes": 1,
+   "packed_bytes": 20,
+   "sha256": "6fddbf17c636665717968b859b80129fbfbaa79af41b1022d3f5babaa8d275ba"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1054,
+   "name": "up arrow",
+   "tier": "core",
+   "unicode": "2B06",
+   "shapes": 1,
+   "packed_bytes": 20,
+   "sha256": "8ebdb0e6816a0de026e8ae062f913eafc54a3e2a7b823454f68d1795b2deb9b1"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1055,
+   "name": "down arrow",
+   "tier": "core",
+   "unicode": "2B07",
+   "shapes": 1,
+   "packed_bytes": 20,
+   "sha256": "723979fd97c8f2328c6ad3af0e6c872f3f5b12fd12e286c4f677b54ec7e67891"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1056,
+   "name": "radio",
+   "tier": "core",
+   "unicode": "1F4FB",
+   "shapes": 11,
+   "packed_bytes": 86,
+   "sha256": "1f330514bc10eaa18b483ca5d15c28835d47d0717f25e60c9ccfd2d94946bf1c"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1057,
+   "name": "high voltage",
+   "tier": "core",
+   "unicode": "26A1",
+   "shapes": 1,
+   "packed_bytes": 20,
+   "sha256": "c5107d117140c0cfae42208147f6b53409814e93b305b486e8b92d100f346f9c"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1058,
+   "name": "satellite antenna",
+   "tier": "core",
+   "unicode": "1F4E1",
+   "shapes": 7,
+   "packed_bytes": 75,
+   "sha256": "abaa36509a73bdc5d396239414cd68bff8aceb835bed7392bf25f75d60a53ab9"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1059,
+   "name": "battery",
+   "tier": "core",
+   "unicode": "1F50B",
+   "shapes": 4,
+   "packed_bytes": 31,
+   "sha256": "51b1d56dc3e57b7fab7ffec484a1cf0e13c2b96623dbc4646696b415391f0c8d"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1060,
+   "name": "electric plug",
+   "tier": "core",
+   "unicode": "1F50C",
+   "shapes": 4,
+   "packed_bytes": 39,
+   "sha256": "6f6e247f3691dd013d411d1ec97f7f9bdf908b0917b1400456face1d1dc7ef34"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1061,
+   "name": "antenna bars",
+   "tier": "core",
+   "unicode": "1F4F6",
+   "shapes": 4,
+   "packed_bytes": 37,
+   "sha256": "79dfe3281aa6810d2b9c8517f1a0aa72b9d7de4178e2eff7e375f2dd1f6e508e"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1062,
+   "name": "studio microphone",
+   "tier": "core",
+   "unicode": "1F399",
+   "shapes": 7,
+   "packed_bytes": 70,
+   "sha256": "e18022ba5931082ec96eb80b013266dee72878ac528bad4f4b6129a031e957a1"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1063,
+   "name": "headphone",
+   "tier": "core",
+   "unicode": "1F3A7",
+   "shapes": 3,
+   "packed_bytes": 34,
+   "sha256": "d42555594f472ba97a571d88182e56596660b7cf4dba3475cd94d00970a3010d"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1064,
+   "name": "laptop",
+   "tier": "core",
+   "unicode": "1F4BB",
+   "shapes": 3,
+   "packed_bytes": 30,
+   "sha256": "cf20f60aaf03fb02bbbf5a9c17956fe2cae75f9268a878834dd17c3543ea1768"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1065,
+   "name": "alarm clock",
+   "tier": "core",
+   "unicode": "23F0",
+   "shapes": 8,
+   "packed_bytes": 63,
+   "sha256": "a686e82f8dce0c7a2f408059445f0d2b2cc69a09d0fa4eaf104de538a45d633e"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1066,
+   "name": "compass",
+   "tier": "core",
+   "unicode": "1F9ED",
+   "shapes": 5,
+   "packed_bytes": 38,
+   "sha256": "e82dd42f0714168c498b9251983a2801e75ef1cf3d029ea5a9f8ba57c1529919"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1067,
+   "name": "satellite",
+   "tier": "core",
+   "unicode": "1F6F0",
+   "shapes": 7,
+   "packed_bytes": 72,
+   "sha256": "b882310cd14d863db316b5ab35e98ca6889ab28a1c89d9bbf20d7cda2b2a464b"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1068,
+   "name": "radio tower",
+   "tier": "core",
+   "unicode": "1F5FC",
+   "shapes": 9,
+   "packed_bytes": 84,
+   "sha256": "e37be3cbbf84bccaa92def50907e1ab421144cda599a24c9480363f74cf19c89"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1069,
+   "name": "round pushpin",
+   "tier": "core",
+   "unicode": "1F4CD",
+   "shapes": 2,
+   "packed_bytes": 31,
+   "sha256": "123887c1e528bbb57a93fa0c6f6428a986ad13e1d63dafc22132411cd84cc079"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1070,
+   "name": "globe",
+   "tier": "core",
+   "unicode": "1F30D",
+   "shapes": 4,
+   "packed_bytes": 72,
+   "sha256": "800b66b0671acd8a5f272915e995a0d3e339568b1039e9b47ccd294c8b740107"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1071,
+   "name": "locked",
+   "tier": "core",
+   "unicode": "1F512",
+   "shapes": 4,
+   "packed_bytes": 42,
+   "sha256": "df3dca023692b4f16f221d9d31a0bcb492df41eef833646ac249e1182314713d"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1072,
+   "name": "wrench",
+   "tier": "core",
+   "unicode": "1F527",
+   "shapes": 1,
+   "packed_bytes": 52,
+   "sha256": "6f69e5170e7e016eff8539916ff770da0f53e59f53aab411d99e53406edf1c77"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1073,
+   "name": "sun",
+   "tier": "core",
+   "unicode": "2600",
+   "shapes": 9,
+   "packed_bytes": 80,
+   "sha256": "0de160a2b0d87d49b23096d1e06a1d87d9e1ddd9bd49031f96e19ec2635ebbe4"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1074,
+   "name": "cloud",
+   "tier": "core",
+   "unicode": "2601",
+   "shapes": 1,
+   "packed_bytes": 34,
+   "sha256": "5a7db33b7eab8e51eab97e3863b52e6883b7786d04a3e4fdd07a9a23fd386a7c"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1075,
+   "name": "cloud with rain",
+   "tier": "core",
+   "unicode": "1F327",
+   "shapes": 6,
+   "packed_bytes": 79,
+   "sha256": "d193845820e26ef82dbeba78c928a3700427fc17722330b8a32aa7b70c6b1ae9"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1076,
+   "name": "cloud with lightning",
+   "tier": "core",
+   "unicode": "1F329",
+   "shapes": 2,
+   "packed_bytes": 53,
+   "sha256": "0956aea74a51045e25b81c2e277226cb3e96825d3f1545fac172003815cf3af1"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1077,
+   "name": "snowflake",
+   "tier": "core",
+   "unicode": "2744",
+   "shapes": 16,
+   "packed_bytes": 143,
+   "sha256": "60e7d79bdbccd6a94250a54be182085c253de9049995ad1be00b59d372a9762e"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1078,
+   "name": "tornado",
+   "tier": "core",
+   "unicode": "1F32A",
+   "shapes": 6,
+   "packed_bytes": 55,
+   "sha256": "9265d3857358572210841030cd2979f85cbef4afea0983aced5464c1f78565ed"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1079,
+   "name": "rainbow",
+   "tier": "core",
+   "unicode": "1F308",
+   "shapes": 5,
+   "packed_bytes": 66,
+   "sha256": "6986b1aa2e2d0468200d0c405d310f9df4cb0b4f8621101b48a919b6ae4c3b85"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1080,
+   "name": "droplet",
+   "tier": "core",
+   "unicode": "1F4A7",
+   "shapes": 2,
+   "packed_bytes": 37,
+   "sha256": "82061512cda3ccd19145daedc5b9caa11c2003fec2b4ccf415f49baf5d72d0f1"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1081,
+   "name": "snow-capped mountain",
+   "tier": "core",
+   "unicode": "1F3D4",
+   "shapes": 4,
+   "packed_bytes": 53,
+   "sha256": "5dc22ce15ff05b3fd91f3dbd298ea7a7e27f42a8aa8d31b50bc792a26223780f"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1082,
+   "name": "evergreen tree",
+   "tier": "core",
+   "unicode": "1F332",
+   "shapes": 4,
+   "packed_bytes": 43,
+   "sha256": "9fc9e918c8f1c626e68433bf9208a51b075e045719e7dd003a97a83d0387c0a5"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1083,
+   "name": "party popper",
+   "tier": "core",
+   "unicode": "1F389",
+   "shapes": 11,
+   "packed_bytes": 108,
+   "sha256": "9e9d895d60bca653a14e0de193c886a2cdde8ceb3f8c7554f39df0919b243673"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1084,
+   "name": "hot beverage",
+   "tier": "core",
+   "unicode": "2615",
+   "shapes": 6,
+   "packed_bytes": 90,
+   "sha256": "a96d55aa021438d94091a086d4def56ce15dc427f3d049486f04a4141021d6ae"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1085,
+   "name": "house",
+   "tier": "core",
+   "unicode": "1F3E0",
+   "shapes": 6,
+   "packed_bytes": 51,
+   "sha256": "6372b85ee208338f97b03a56b9fad6d29e4ef085dac8b6cd376294754808e01b"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1086,
+   "name": "automobile",
+   "tier": "core",
+   "unicode": "1F697",
+   "shapes": 8,
+   "packed_bytes": 92,
+   "sha256": "d9e0bfd154d49ba76532f33c32744871d813f3a369c4779399e0577ba4f5be34"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1087,
+   "name": "airplane",
+   "tier": "core",
+   "unicode": "2708",
+   "shapes": 1,
+   "packed_bytes": 38,
+   "sha256": "45c89f05bf6a6bfa3a961e9a9710ec46925957dbf1d0b492e728eb96616a9efe"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1088,
+   "name": "grinning face with big eyes",
+   "tier": "extended",
+   "unicode": "1F603",
+   "shapes": 7,
+   "packed_bytes": 64,
+   "sha256": "58798590e4a214897abfee5ac00b0a2c966a57e8e386b8a377f21d929fcf79a3"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1089,
+   "name": "grinning face with smiling eyes",
+   "tier": "extended",
+   "unicode": "1F604",
+   "shapes": 5,
+   "packed_bytes": 64,
+   "sha256": "e52325146757f1253a90c2fa6a83d862168372fbb12861f2d70618235c098374"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1090,
+   "name": "beaming face",
+   "tier": "extended",
+   "unicode": "1F601",
+   "shapes": 5,
+   "packed_bytes": 64,
+   "sha256": "e52325146757f1253a90c2fa6a83d862168372fbb12861f2d70618235c098374"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1091,
+   "name": "grinning squinting face",
+   "tier": "extended",
+   "unicode": "1F606",
+   "shapes": 6,
+   "packed_bytes": 70,
+   "sha256": "078d766c7bdc6afc6d0613ec03a255a4a8ce46893db0b7e49e6ff70ce89d2f73"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1092,
+   "name": "grinning face with sweat",
+   "tier": "extended",
+   "unicode": "1F605",
+   "shapes": 6,
+   "packed_bytes": 70,
+   "sha256": "f2b2600be275acdcd2ab27f12b019d0e783dedd2a89871c70f3557ffc181f69b"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1093,
+   "name": "rolling on the floor laughing",
+   "tier": "extended",
+   "unicode": "1F923",
+   "shapes": 8,
+   "packed_bytes": 103,
+   "sha256": "771f12a401b2c25ff0616371f62c598a24d9d91b6592f26165f1803b3f958689"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1094,
+   "name": "slightly smiling face",
+   "tier": "extended",
+   "unicode": "1F642",
+   "shapes": 4,
+   "packed_bytes": 31,
+   "sha256": "1b57189cbbac88d305e6c176a9e8849d0b717866cdeb265f9fabf9be23406fd0"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1095,
+   "name": "upside-down face",
+   "tier": "extended",
+   "unicode": "1F643",
+   "shapes": 4,
+   "packed_bytes": 33,
+   "sha256": "f68ed1ecb5ee5957f3077ab2127184c6ef30e1b523d8ae07d67cf32704df6f88"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1096,
+   "name": "smiling face with halo",
+   "tier": "extended",
+   "unicode": "1F607",
+   "shapes": 5,
+   "packed_bytes": 38,
+   "sha256": "c64c53cc093204e71d530f94cd9b9ec854ca8c0f36f01d48a4d9cdf5ded14cc4"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1097,
+   "name": "smiling face with hearts",
+   "tier": "extended",
+   "unicode": "1F970",
+   "shapes": 9,
+   "packed_bytes": 146,
+   "sha256": "ea8adf6d11f049f7ca52544eb17b8161dc364c26bacf6220e743cd65098ab4f9"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1098,
+   "name": "star-struck",
+   "tier": "extended",
+   "unicode": "1F929",
+   "shapes": 5,
+   "packed_bytes": 92,
+   "sha256": "a4eeb7fd1bab3469e23ca12b90dd23f8ac88e9f10fff47f7d3568b41cd44fa78"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1099,
+   "name": "face blowing a kiss",
+   "tier": "extended",
+   "unicode": "1F618",
+   "shapes": 5,
+   "packed_bytes": 87,
+   "sha256": "92713b99b450e246f117f48276c326374a77ac69a9e33565d1a456cc7a2e2cd4"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1100,
+   "name": "face savoring food",
+   "tier": "extended",
+   "unicode": "1F60B",
+   "shapes": 5,
+   "packed_bytes": 57,
+   "sha256": "cee3c21a033c457c44e133773c1edf3353992920c02a52543977408f96b03636"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1101,
+   "name": "face with tongue",
+   "tier": "extended",
+   "unicode": "1F61B",
+   "shapes": 5,
+   "packed_bytes": 47,
+   "sha256": "a5c28e063e1e444f422d7ca34e26ce58504d92d334587abb2678e59d4542f0b4"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1102,
+   "name": "winking face with tongue",
+   "tier": "extended",
+   "unicode": "1F61C",
+   "shapes": 5,
+   "packed_bytes": 52,
+   "sha256": "ce7d57e2ac9bff6e155eff39928ca81b3d5278b1760b01f7a577b7f2c54a4dd6"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1103,
+   "name": "zany face",
+   "tier": "extended",
+   "unicode": "1F92A",
+   "shapes": 7,
+   "packed_bytes": 59,
+   "sha256": "edbea48247ada85b946ef3254f41a73614ace3d38b1575d72d8ce148df67268a"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1104,
+   "name": "squinting face with tongue",
+   "tier": "extended",
+   "unicode": "1F61D",
+   "shapes": 5,
+   "packed_bytes": 57,
+   "sha256": "809b5747161e7019fe34fbeb6d880c3114e69af9becbfc04dc303e2d57a48cd7"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1105,
+   "name": "zipper-mouth face",
+   "tier": "extended",
+   "unicode": "1F910",
+   "shapes": 9,
+   "packed_bytes": 74,
+   "sha256": "399f5b0fb58381eff921c358db7d4211727de876c517f0697598a9b353e619d5"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1106,
+   "name": "neutral face",
+   "tier": "extended",
+   "unicode": "1F610",
+   "shapes": 4,
+   "packed_bytes": 29,
+   "sha256": "249c89c86ea9b4985fc29e6bc4eed6ce638a0d5154c7b8d2ba1c2131359ef0ef"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1107,
+   "name": "expressionless face",
+   "tier": "extended",
+   "unicode": "1F611",
+   "shapes": 4,
+   "packed_bytes": 35,
+   "sha256": "191427f8a6368b7993257646854b00ac4e4480c8b7bd4d35c4aa410197df75a2"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1108,
+   "name": "face without mouth",
+   "tier": "extended",
+   "unicode": "1F636",
+   "shapes": 3,
+   "packed_bytes": 20,
+   "sha256": "094e15694bb5acdfcdd1dd278efcf5fd8c0789183dc7303b8f903c39f89e76b3"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1109,
+   "name": "smirking face",
+   "tier": "extended",
+   "unicode": "1F60F",
+   "shapes": 6,
+   "packed_bytes": 53,
+   "sha256": "6cdd692863fceaf974e54a58ba53ee72f4cb6009a0d8c57d0ae2886e116760a4"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1110,
+   "name": "unamused face",
+   "tier": "extended",
+   "unicode": "1F612",
+   "shapes": 6,
+   "packed_bytes": 55,
+   "sha256": "c71886d3635a8a712009bd7806af1f439188b4bb5e90023957c99195df88d9f4"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1111,
+   "name": "face with rolling eyes",
+   "tier": "extended",
+   "unicode": "1F644",
+   "shapes": 6,
+   "packed_bytes": 41,
+   "sha256": "10e6f7c3c7909f86dda7fecb0185557da33a1cf1236dff68ce29703c6dae8f5b"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1112,
+   "name": "grimacing face",
+   "tier": "extended",
+   "unicode": "1F62C",
+   "shapes": 8,
+   "packed_bytes": 65,
+   "sha256": "28baf9326f47c5567466ce0d8b734bfea73660fb9b3c8e903e50f050cdb2e51b"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1113,
+   "name": "relieved face",
+   "tier": "extended",
+   "unicode": "1F60C",
+   "shapes": 6,
+   "packed_bytes": 53,
+   "sha256": "a19784bc1e05dc71a5996ce6e8abb11d5012a77fb65cda3aa7aa327603e8a576"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1114,
+   "name": "pensive face",
+   "tier": "extended",
+   "unicode": "1F614",
+   "shapes": 6,
+   "packed_bytes": 55,
+   "sha256": "50beb9f073162dbaf96e51e1b0f5f5288cc5511e9277ca2a2cb41712199331d2"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1115,
+   "name": "sleeping face",
+   "tier": "extended",
+   "unicode": "1F634",
+   "shapes": 6,
+   "packed_bytes": 64,
+   "sha256": "5af56490718ee8877bfda651855a6e1fbad665f7c9cb9e8bdce3e2da7c2a19b8"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1116,
+   "name": "face with medical mask",
+   "tier": "extended",
+   "unicode": "1F637",
+   "shapes": 9,
+   "packed_bytes": 74,
+   "sha256": "97827c099f27b3edd7dc557ab9924a5285caadf97263972d7199959394738412"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1117,
+   "name": "face with thermometer",
+   "tier": "extended",
+   "unicode": "1F912",
+   "shapes": 8,
+   "packed_bytes": 69,
+   "sha256": "d18d448cdd0e2e1b36e54f8e42a95da49599a90d8f87cb537180399aa04a3cfa"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1118,
+   "name": "hot face",
+   "tier": "extended",
+   "unicode": "1F975",
+   "shapes": 7,
+   "packed_bytes": 61,
+   "sha256": "a2f70b2a1195798f3f926584d1febb9c4564b2b90e188db70aefb1146bcad8a4"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1119,
+   "name": "cold face",
+   "tier": "extended",
+   "unicode": "1F976",
+   "shapes": 11,
+   "packed_bytes": 95,
+   "sha256": "528726ab8926447a14f848f5884647ff6586104fb878f52206dcc858bb26b7d5"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1120,
+   "name": "nerd face",
+   "tier": "extended",
+   "unicode": "1F913",
+   "shapes": 10,
+   "packed_bytes": 86,
+   "sha256": "2665cc84175d999e47549d124d377a40e2e214a9d14e365f10f23fd0e78d4641"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1121,
+   "name": "confused face",
+   "tier": "extended",
+   "unicode": "1F615",
+   "shapes": 6,
+   "packed_bytes": 57,
+   "sha256": "6a9f775483154a2a0489cfdf1c1717c9620fa476eaeceb5c3bf68f9034836b2b"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1122,
+   "name": "worried face",
+   "tier": "extended",
+   "unicode": "1F61F",
+   "shapes": 6,
+   "packed_bytes": 49,
+   "sha256": "9759bd5082d180d95170c5f3031a21e9099da9cb227c955d8b6d5ac7d61e4ea8"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1123,
+   "name": "slightly frowning face",
+   "tier": "extended",
+   "unicode": "1F641",
+   "shapes": 4,
+   "packed_bytes": 31,
+   "sha256": "9272972ff501ecb31e09d3b1002de13acc61752b810840acd5140386e2726822"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1124,
+   "name": "face with open mouth",
+   "tier": "extended",
+   "unicode": "1F62E",
+   "shapes": 4,
+   "packed_bytes": 28,
+   "sha256": "0ddcc8d3025ae8293832f199c666c61c207dc699cdecb89743c4ec95fd37dd53"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1125,
+   "name": "astonished face",
+   "tier": "extended",
+   "unicode": "1F632",
+   "shapes": 8,
+   "packed_bytes": 62,
+   "sha256": "b396d2d16341c9693a1a694ed05c95d30c7a73227fb17375e28481a167380b0c"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1126,
+   "name": "flushed face",
+   "tier": "extended",
+   "unicode": "1F633",
+   "shapes": 10,
+   "packed_bytes": 75,
+   "sha256": "9017534e31533880ec26836aac4f4d86dd45c0c58bd5dbf58ce14f726d257ba3"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1127,
+   "name": "pleading face",
+   "tier": "extended",
+   "unicode": "1F97A",
+   "shapes": 10,
+   "packed_bytes": 69,
+   "sha256": "d3265769f83a1491d73552f484b2aafbc3e98e683e972d51d06b12b8afc02b4e"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1128,
+   "name": "loudly crying face",
+   "tier": "extended",
+   "unicode": "1F62D",
+   "shapes": 6,
+   "packed_bytes": 76,
+   "sha256": "86ddcdb1bbf7ff11d8c7a8d8f9a1e937a22a9a179a631aca2d162a98e913227c"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1129,
+   "name": "face screaming in fear",
+   "tier": "extended",
+   "unicode": "1F631",
+   "shapes": 9,
+   "packed_bytes": 75,
+   "sha256": "9b0300934b1657e10fafd112776624e1d98f7a8414e7cbb217f5e839aef0931d"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1130,
+   "name": "disappointed face",
+   "tier": "extended",
+   "unicode": "1F61E",
+   "shapes": 6,
+   "packed_bytes": 49,
+   "sha256": "9759bd5082d180d95170c5f3031a21e9099da9cb227c955d8b6d5ac7d61e4ea8"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1131,
+   "name": "enraged face",
+   "tier": "extended",
+   "unicode": "1F621",
+   "shapes": 6,
+   "packed_bytes": 49,
+   "sha256": "79734437c71cb96994d713ffd78bf3cce1a21d602af892a1f04e2ced4742e64a"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1132,
+   "name": "angry face",
+   "tier": "extended",
+   "unicode": "1F620",
+   "shapes": 6,
+   "packed_bytes": 49,
+   "sha256": "a13f6c413f86f78c56d215a40a2f88dabcb3c7e06e195ff174718beb467dc326"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1133,
+   "name": "skull",
+   "tier": "extended",
+   "unicode": "1F480",
+   "shapes": 7,
+   "packed_bytes": 89,
+   "sha256": "351b5275148499ddcdd688e22f4e4cef7432ab773fbeca53427c86364f5f8a07"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1134,
+   "name": "ghost",
+   "tier": "extended",
+   "unicode": "1F47B",
+   "shapes": 4,
+   "packed_bytes": 53,
+   "sha256": "926d4b04f9e8c856d556dd6e9de3c107bfd31725bbf39578eea821a16ab76d5e"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1135,
+   "name": "robot",
+   "tier": "extended",
+   "unicode": "1F916",
+   "shapes": 11,
+   "packed_bytes": 94,
+   "sha256": "67bb8da0e10470653f7f8d57e9524f10026d48027fb8909adf981c4c3641ba60"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1136,
+   "name": "smiling face with horns",
+   "tier": "extended",
+   "unicode": "1F608",
+   "shapes": 7,
+   "packed_bytes": 81,
+   "sha256": "5061a232a05b7ce3f1542010590d16708bcf2537ed56cf27bf9a24a16df5e1c5"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1137,
+   "name": "saluting face",
+   "tier": "extended",
+   "unicode": "1FAE1",
+   "shapes": 8,
+   "packed_bytes": 65,
+   "sha256": "b5d5b1767b3325ee30fb047a6b5e25627785c3b999c0694b7a64e2c3f6569031"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1138,
+   "name": "partying face",
+   "tier": "extended",
+   "unicode": "1F973",
+   "shapes": 8,
+   "packed_bytes": 89,
+   "sha256": "f42cde83bf45b566b24aadae30cce29cf884914a2d0e54a5d2d7ca24029619f8"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1139,
+   "name": "vulcan salute",
+   "tier": "extended",
+   "unicode": "1F596",
+   "shapes": 12,
+   "packed_bytes": 107,
+   "sha256": "6f4d2622a824d13ee981521d75ca99860d529800cbef1704fd519daae9a8dae5"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1140,
+   "name": "crossed fingers",
+   "tier": "extended",
+   "unicode": "1F91E",
+   "shapes": 10,
+   "packed_bytes": 89,
+   "sha256": "5a43db2a6cc137ade659b1bfe0c18963505769fea0eb97a77205893c3be60d1f"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1141,
+   "name": "index pointing up",
+   "tier": "extended",
+   "unicode": "261D",
+   "shapes": 11,
+   "packed_bytes": 98,
+   "sha256": "54e3217ffc60f670b1fadc4a6adca6556436f6e0d02c53ba294eb0d30ac11fcd"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1142,
+   "name": "backhand index pointing right",
+   "tier": "extended",
+   "unicode": "1F449",
+   "shapes": 11,
+   "packed_bytes": 98,
+   "sha256": "bbffdd736e937d6ba94051a58850e9e8808e41f7f90b892ab44c9a280de87498"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1143,
+   "name": "backhand index pointing left",
+   "tier": "extended",
+   "unicode": "1F448",
+   "shapes": 11,
+   "packed_bytes": 98,
+   "sha256": "787f83f1cfbfe2a28aec72d69757ce20865ee8f2402d8b459530af0e84ef8737"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1144,
+   "name": "thumbs down",
+   "tier": "extended",
+   "unicode": "1F44E",
+   "shapes": 8,
+   "packed_bytes": 71,
+   "sha256": "a78106da2733057ce87ec5382227d43eda1a8d8872ba587a3f68ad9d45a555ae"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1145,
+   "name": "call me hand",
+   "tier": "extended",
+   "unicode": "1F919",
+   "shapes": 9,
+   "packed_bytes": 80,
+   "sha256": "b0a9885a325c87c635a70ab727622dab4986b24a98e0fa64cef9499a11bba3c6"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1146,
+   "name": "raised fist",
+   "tier": "extended",
+   "unicode": "270A",
+   "shapes": 7,
+   "packed_bytes": 62,
+   "sha256": "4ddda8f72fb5864d2a3eb095ed57e59435a9d734082a8a507dd3af57da5e6323"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1147,
+   "name": "oncoming fist",
+   "tier": "extended",
+   "unicode": "1F44A",
+   "shapes": 18,
+   "packed_bytes": 145,
+   "sha256": "4058ce8305948a8e0e9f2b93084d37a0da7cb3936528d54d546a6e6a4d3f53a3"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1148,
+   "name": "flexed biceps",
+   "tier": "extended",
+   "unicode": "1F4AA",
+   "shapes": 11,
+   "packed_bytes": 90,
+   "sha256": "d756b3832e113a15b9729a80b8283666d584b107889045dd7926f76a34c09ec2"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1149,
+   "name": "raising hands",
+   "tier": "extended",
+   "unicode": "1F64C",
+   "shapes": 27,
+   "packed_bytes": 256,
+   "sha256": "aa14cf489c7484d46453d7377130d975b061b723c2854ebe7f26cbea2b4a132f"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1150,
+   "name": "orange heart",
+   "tier": "extended",
+   "unicode": "1F9E1",
+   "shapes": 2,
+   "packed_bytes": 41,
+   "sha256": "f2ac13b84b1095f43baa201e092d40e8de7f0dee80c105c04cfcd8dbc01c6690"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1151,
+   "name": "yellow heart",
+   "tier": "extended",
+   "unicode": "1F49B",
+   "shapes": 2,
+   "packed_bytes": 41,
+   "sha256": "2b9a959352728373efe4174e41c41f09e19e2811e0c94ba79961d2f1b2b11f0a"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1152,
+   "name": "green heart",
+   "tier": "extended",
+   "unicode": "1F49A",
+   "shapes": 2,
+   "packed_bytes": 41,
+   "sha256": "4d1d43bf7ec8ecc2e34e69ca517ad2fee03c36711f461d7ff03e19fe95d0ceb6"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1153,
+   "name": "blue heart",
+   "tier": "extended",
+   "unicode": "1F499",
+   "shapes": 2,
+   "packed_bytes": 41,
+   "sha256": "fdb8c8db4d0d3a176ca03ba9884cb4f900fe854fa0856384b1e4f2fbcbe5e69d"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1154,
+   "name": "purple heart",
+   "tier": "extended",
+   "unicode": "1F49C",
+   "shapes": 2,
+   "packed_bytes": 41,
+   "sha256": "29a4fce9f283a8e46a7adc098e50e3d7548cdd74f50f38ce9ea5cb398a048b3b"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1155,
+   "name": "black heart",
+   "tier": "extended",
+   "unicode": "1F5A4",
+   "shapes": 2,
+   "packed_bytes": 41,
+   "sha256": "9678fe2b89bff797685abfc17ed3d5868e6c43a5769b051de1f1be974a0ca914"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1156,
+   "name": "white heart",
+   "tier": "extended",
+   "unicode": "1F90D",
+   "shapes": 2,
+   "packed_bytes": 41,
+   "sha256": "161d00604a72a2188a980721c4181e189bf203ce7486da16a5d326224eed9189"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1157,
+   "name": "broken heart",
+   "tier": "extended",
+   "unicode": "1F494",
+   "shapes": 2,
+   "packed_bytes": 50,
+   "sha256": "5eeba03b4bda39ccfcf7959e873863a49c71e11e0685945fe87f59bbb87f4241"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1158,
+   "name": "glowing star",
+   "tier": "extended",
+   "unicode": "1F31F",
+   "shapes": 9,
+   "packed_bytes": 98,
+   "sha256": "e04d3c22fa75f48c5adc32392aa4ccd12244facf06f865796d6450dc2313fb1d"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1159,
+   "name": "hundred points",
+   "tier": "extended",
+   "unicode": "1F4AF",
+   "shapes": 5,
+   "packed_bytes": 44,
+   "sha256": "508fe973124e221e1b62fd8e49a71ffd0ba7ba2bf20fef820c32027fd8bde205"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1160,
+   "name": "hollow red circle",
+   "tier": "extended",
+   "unicode": "2B55",
+   "shapes": 1,
+   "packed_bytes": 7,
+   "sha256": "b5abf75582876d1dd408c2e52929fc48f46a1d814b69d6366f67b2e3b491d784"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1161,
+   "name": "collision",
+   "tier": "extended",
+   "unicode": "1F4A5",
+   "shapes": 3,
+   "packed_bytes": 118,
+   "sha256": "6f3908302e75fa3d553afbf002e7f675d54243b762250862b77867eee95c7316"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1162,
+   "name": "zzz",
+   "tier": "extended",
+   "unicode": "1F4A4",
+   "shapes": 3,
+   "packed_bytes": 40,
+   "sha256": "9a5f0c4c776629f20f83282520cee0c2e4fef898f68fd2eff0b47b21407f26fe"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1163,
+   "name": "speech balloon",
+   "tier": "extended",
+   "unicode": "1F4AC",
+   "shapes": 6,
+   "packed_bytes": 45,
+   "sha256": "674410750db924ee2714d27f497d7b3dad9a50fa0bd7a1a4298191434a340988"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1164,
+   "name": "telephone receiver",
+   "tier": "extended",
+   "unicode": "1F4DE",
+   "shapes": 1,
+   "packed_bytes": 43,
+   "sha256": "82d1933d98c64168fb7d5d1a2b8bf2aafcb92c4428bbed281e3b9065eb0c50af"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1165,
+   "name": "mobile phone",
+   "tier": "extended",
+   "unicode": "1F4F1",
+   "shapes": 3,
+   "packed_bytes": 22,
+   "sha256": "1f80ce14a4244ad0baf94cb2130f38b10d9a0a6fb990036a5a3bb38bf98744c9"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1166,
+   "name": "desktop computer",
+   "tier": "extended",
+   "unicode": "1F5A5",
+   "shapes": 4,
+   "packed_bytes": 33,
+   "sha256": "6e9e854a430bf0ffdcd4e60066a21145828ee83b52a1e578fd595fd9d330ceb5"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1167,
+   "name": "flashlight",
+   "tier": "extended",
+   "unicode": "1F526",
+   "shapes": 4,
+   "packed_bytes": 39,
+   "sha256": "183cce39b532a51b18cd878ea7577c0fb0266c7235de8b9e01853a6714d5f9f4"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1168,
+   "name": "bell",
+   "tier": "extended",
+   "unicode": "1F514",
+   "shapes": 2,
+   "packed_bytes": 35,
+   "sha256": "74727f2740dd01887a56dd7bb1b2dff60c93962d8e8cb93b4c3cd66a8a9f577c"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1169,
+   "name": "key",
+   "tier": "extended",
+   "unicode": "1F511",
+   "shapes": 5,
+   "packed_bytes": 40,
+   "sha256": "4132d235ce598091cb704e786ebaff74dad504ce0f50526ff65ad090dfe77915"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1170,
+   "name": "light bulb",
+   "tier": "extended",
+   "unicode": "1F4A1",
+   "shapes": 9,
+   "packed_bytes": 91,
+   "sha256": "a20981a953d1940721064e66ec1452f947bbde81d56a3e8ccabf428dcd1a145f"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1171,
+   "name": "hammer",
+   "tier": "extended",
+   "unicode": "1F528",
+   "shapes": 2,
+   "packed_bytes": 27,
+   "sha256": "e97aed26a3261bdef5aa7aebab220cf33a68f9aa56f8abc36cf0e0733ae9f789"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1172,
+   "name": "toolbox",
+   "tier": "extended",
+   "unicode": "1F9F0",
+   "shapes": 4,
+   "packed_bytes": 50,
+   "sha256": "dd688141ce37a6a6f197a06298c5cb4a84259bdc6ac3ae9c094ff28b4115c294"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1173,
+   "name": "open book",
+   "tier": "extended",
+   "unicode": "1F4D6",
+   "shapes": 10,
+   "packed_bytes": 109,
+   "sha256": "f00c6e94262f1ff00936b420c72a994f76222dad6138c402e0fa46a2eb66a4e7"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1174,
+   "name": "camera",
+   "tier": "extended",
+   "unicode": "1F4F7",
+   "shapes": 6,
+   "packed_bytes": 45,
+   "sha256": "1595428c4b66bc44121c2fdd80fc6a655cdc16c9e6e4c9c548629c9b3171b05a"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1175,
+   "name": "musical note",
+   "tier": "extended",
+   "unicode": "1F3B5",
+   "shapes": 3,
+   "packed_bytes": 31,
+   "sha256": "94ddcf339b6578e0ccb9bf45608043e9f886ff78906b77b3432c19c6969f703a"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1176,
+   "name": "magnifying glass",
+   "tier": "extended",
+   "unicode": "1F50D",
+   "shapes": 3,
+   "packed_bytes": 28,
+   "sha256": "df4fc29b95576cefc0aa6675e2a602622686fd5a5edf246d6e1fde5deaddb8a3"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1177,
+   "name": "sun behind small cloud",
+   "tier": "extended",
+   "unicode": "1F324",
+   "shapes": 10,
+   "packed_bytes": 113,
+   "sha256": "8a9bb3d05cfc45de709085e4f3564a9663d258ba8329007862be66e19bf0ccef"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1178,
+   "name": "sun behind cloud",
+   "tier": "extended",
+   "unicode": "26C5",
+   "shapes": 10,
+   "packed_bytes": 113,
+   "sha256": "9e308c274ed463c1e3627b305c996db118fe7912f5c9c2511fd50fc5af4fc7e4"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1179,
+   "name": "cloud with lightning and rain",
+   "tier": "extended",
+   "unicode": "26C8",
+   "shapes": 6,
+   "packed_bytes": 89,
+   "sha256": "4d2a9a8d7b93799679ab7c71483c6ab498b5723645a9afc5d63924f97295d0b9"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1180,
+   "name": "snowman",
+   "tier": "extended",
+   "unicode": "2603",
+   "shapes": 11,
+   "packed_bytes": 76,
+   "sha256": "4cf7dc99d4bc7246546524ebcbca56c23fbfd3f0ff215ec836b696e822b41540"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1181,
+   "name": "crescent moon",
+   "tier": "extended",
+   "unicode": "1F319",
+   "shapes": 1,
+   "packed_bytes": 34,
+   "sha256": "fd9a3a8702dae5f86e319287b88b9636c2e752fe43fd67c8ffcfe870eed5896e"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1182,
+   "name": "water wave",
+   "tier": "extended",
+   "unicode": "1F30A",
+   "shapes": 3,
+   "packed_bytes": 60,
+   "sha256": "218d922663446b6b4094257f3d29a6e406ecf4925208f7cbfc0e55790b677a97"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1183,
+   "name": "volcano",
+   "tier": "extended",
+   "unicode": "1F30B",
+   "shapes": 9,
+   "packed_bytes": 74,
+   "sha256": "75ecd1091a6f3aa60f7a64c3d6d5fa3900330fcb923dad72e17e7d0ce24359eb"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1184,
+   "name": "deciduous tree",
+   "tier": "extended",
+   "unicode": "1F333",
+   "shapes": 5,
+   "packed_bytes": 36,
+   "sha256": "f76e41014c5ead7e46750de4694a3cd4e68aee658fedb2ae87a0b7a572f9636d"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1185,
+   "name": "palm tree",
+   "tier": "extended",
+   "unicode": "1F334",
+   "shapes": 9,
+   "packed_bytes": 117,
+   "sha256": "9328922f45ef1dfcf624a79a0b6f88c134c081d9ffa0aa4693bfb87a94d3b8b2"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1186,
+   "name": "cactus",
+   "tier": "extended",
+   "unicode": "1F335",
+   "shapes": 6,
+   "packed_bytes": 63,
+   "sha256": "00daa7e6400d82ee630137ce524b8dbaf9b10c1fcacca939200bf5bb4316b6d5"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1187,
+   "name": "cherry blossom",
+   "tier": "extended",
+   "unicode": "1F338",
+   "shapes": 6,
+   "packed_bytes": 52,
+   "sha256": "990f318b4798229e233acdb42a2dedb4a9a8e9e29bba5a18b0f0254667e42c19"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1188,
+   "name": "sunflower",
+   "tier": "extended",
+   "unicode": "1F33B",
+   "shapes": 18,
+   "packed_bytes": 140,
+   "sha256": "da771bf0da1e1f3cb5c95dd7021e334dfbeca608962edde74d3c4a9734d083aa"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1189,
+   "name": "rose",
+   "tier": "extended",
+   "unicode": "1F339",
+   "shapes": 6,
+   "packed_bytes": 61,
+   "sha256": "f1aa4e6bdc8ed8672612b8f8c4c837b4d92ace4717820ecff168f99c9fca2a9d"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1190,
+   "name": "four leaf clover",
+   "tier": "extended",
+   "unicode": "1F340",
+   "shapes": 5,
+   "packed_bytes": 144,
+   "sha256": "24209582320888d4f8af66b58ab34c8bf2ffff5628a28e2b60ee5fab41ff28aa"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1191,
+   "name": "maple leaf",
+   "tier": "extended",
+   "unicode": "1F341",
+   "shapes": 2,
+   "packed_bytes": 53,
+   "sha256": "e409147954e6c36267f5bb4e4ed56d45127be287c904de9239759b7c30fb04e3"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1192,
+   "name": "dog face",
+   "tier": "extended",
+   "unicode": "1F436",
+   "shapes": 9,
+   "packed_bytes": 82,
+   "sha256": "f215c4dd8620299dd20e21f5f14d22e00981864473c3807d454af4d9b64dcd70"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1193,
+   "name": "cat face",
+   "tier": "extended",
+   "unicode": "1F431",
+   "shapes": 15,
+   "packed_bytes": 134,
+   "sha256": "44605f403957bd205e1346ef63facd3526955744dca86fcf6fcac8df35077688"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1194,
+   "name": "mouse face",
+   "tier": "extended",
+   "unicode": "1F42D",
+   "shapes": 12,
+   "packed_bytes": 87,
+   "sha256": "67d878bca44f728f30b806b8a0ec047e54bb5883d8371a887ed825ec2d27008e"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1195,
+   "name": "bear face",
+   "tier": "extended",
+   "unicode": "1F43B",
+   "shapes": 10,
+   "packed_bytes": 76,
+   "sha256": "da638ec827d7687e704b1ddbbc8d6a61cbc749738c69d9346bdb76b8bcbd2772"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1196,
+   "name": "panda",
+   "tier": "extended",
+   "unicode": "1F43C",
+   "shapes": 9,
+   "packed_bytes": 68,
+   "sha256": "2f0da6af8204b3b9948b9a3a96dea4d70cc9597af617c82ee5a1b06d1b4e8acf"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1197,
+   "name": "frog",
+   "tier": "extended",
+   "unicode": "1F438",
+   "shapes": 10,
+   "packed_bytes": 68,
+   "sha256": "b9177cefbcdf6eab9ae1cd00592f5f5e8527b2265a6144011d4c6398e8747090"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1198,
+   "name": "monkey face",
+   "tier": "extended",
+   "unicode": "1F435",
+   "shapes": 8,
+   "packed_bytes": 76,
+   "sha256": "bdc61006277575d059403c08bf557c9689852049cd246af3f13879111066ce59"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1199,
+   "name": "fox",
+   "tier": "extended",
+   "unicode": "1F98A",
+   "shapes": 7,
+   "packed_bytes": 70,
+   "sha256": "a0e28d20688f8f9952f8f3cc176aa6aed677dd5fb82f6a6ddb8c08d87de66a08"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1200,
+   "name": "owl",
+   "tier": "extended",
+   "unicode": "1F989",
+   "shapes": 9,
+   "packed_bytes": 72,
+   "sha256": "a44a8bc49b1c19ca3a6838330776b113c454ca2b36bbfed83a5e96b0fa36220f"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1201,
+   "name": "turtle",
+   "tier": "extended",
+   "unicode": "1F422",
+   "shapes": 8,
+   "packed_bytes": 76,
+   "sha256": "c8dce46c26a1ac76b2748d55ecb8ddcf342fa73b23bbccd7e4298213dc002e1c"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1202,
+   "name": "honeybee",
+   "tier": "extended",
+   "unicode": "1F41D",
+   "shapes": 10,
+   "packed_bytes": 90,
+   "sha256": "131bcd62a966d8734fb848e31ade6ce11b2aaf579f8d8acd7ba9c0f8bca266de"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1203,
+   "name": "butterfly",
+   "tier": "extended",
+   "unicode": "1F98B",
+   "shapes": 9,
+   "packed_bytes": 71,
+   "sha256": "ca42a07432966866fdef6231ba94e436db7624cdd6fe9b2f449518b9a0ae9dfb"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1204,
+   "name": "beer mug",
+   "tier": "extended",
+   "unicode": "1F37A",
+   "shapes": 7,
+   "packed_bytes": 60,
+   "sha256": "3c1b8bd9bdce87338319409200d9b0052dc9c21e8ba419e7f9b47e9b6e8786d0"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1205,
+   "name": "pizza",
+   "tier": "extended",
+   "unicode": "1F355",
+   "shapes": 6,
+   "packed_bytes": 52,
+   "sha256": "bc990a9300f91418b2cc434e8c075a109e054facc7d4399020db3e31938d8d22"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1206,
+   "name": "hamburger",
+   "tier": "extended",
+   "unicode": "1F354",
+   "shapes": 9,
+   "packed_bytes": 100,
+   "sha256": "a087a1e93af8422f5cd9789ce37025518eaa52b2a95779452ee562d3b56d3b10"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1207,
+   "name": "red apple",
+   "tier": "extended",
+   "unicode": "1F34E",
+   "shapes": 4,
+   "packed_bytes": 62,
+   "sha256": "ce314006fda5ef5ccd164a31b0e300ed74c981c62ee80050dd6005ea7c5cf283"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1208,
+   "name": "birthday cake",
+   "tier": "extended",
+   "unicode": "1F382",
+   "shapes": 9,
+   "packed_bytes": 110,
+   "sha256": "e33f751f0219e45d4d0770accf5fcabe088a13197241f72d2aef27aa812ee29f"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1209,
+   "name": "cookie",
+   "tier": "extended",
+   "unicode": "1F36A",
+   "shapes": 8,
+   "packed_bytes": 43,
+   "sha256": "dd2ec7f5266d8de6ae5dab26cc8656fa201c2184b44c53a9153e5e25ac2f817f"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1210,
+   "name": "wrapped gift",
+   "tier": "extended",
+   "unicode": "1F381",
+   "shapes": 5,
+   "packed_bytes": 57,
+   "sha256": "f2d7535a4846052fc27bd4e2cf4e52ab76e4649cc7f4ad1b45b9a564a14c59c3"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1211,
+   "name": "trophy",
+   "tier": "extended",
+   "unicode": "1F3C6",
+   "shapes": 6,
+   "packed_bytes": 75,
+   "sha256": "b01e71e3b489cb49ebd64e9d6fc9d2622c0502a18a3196fbf026dd790c03c0aa"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1212,
+   "name": "balloon",
+   "tier": "extended",
+   "unicode": "1F388",
+   "shapes": 4,
+   "packed_bytes": 40,
+   "sha256": "5e821a063d25829d757f4ff925e895e745c4a6a21a2bdd9b9d576240aca031c3"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1213,
+   "name": "tent",
+   "tier": "extended",
+   "unicode": "26FA",
+   "shapes": 4,
+   "packed_bytes": 39,
+   "sha256": "bebf66ce334e3359c4ac9b26fa1c4fb426fc227d2527a5ed5068f264268b5189"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1214,
+   "name": "rocket",
+   "tier": "extended",
+   "unicode": "1F680",
+   "shapes": 7,
+   "packed_bytes": 86,
+   "sha256": "2cada57f87c97fed548040badcb0dc440460e9f5d030373bf35511851b02964f"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1215,
+   "name": "bicycle",
+   "tier": "extended",
+   "unicode": "1F6B2",
+   "shapes": 6,
+   "packed_bytes": 63,
+   "sha256": "f7a5a20706c4d4714dd78949814afb1071371e57842df47981d7fcf077d18eaf"
+  },
+  {
+   "vector": "sticker_pack",
+   "id": 1216,
+   "name": "sailboat",
+   "tier": "extended",
+   "unicode": "26F5",
+   "shapes": 5,
+   "packed_bytes": 68,
+   "sha256": "913631eb4eb83b5457536ad087788e5935b08f98cf7d60b15abd79bdb3c3c3c8"
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1024,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1025,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1026,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1027,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1028,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1029,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1030,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1031,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1032,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1033,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1034,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1035,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1036,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1037,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1038,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1039,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1040,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1041,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1042,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1043,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1044,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1045,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1046,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1047,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1048,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1049,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1050,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1051,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1052,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1053,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1054,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1055,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1056,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1057,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1058,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1059,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1060,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1061,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1062,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1063,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1064,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1065,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1066,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1067,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1068,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1069,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1070,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1071,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1072,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1073,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1074,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1075,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1076,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1077,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1078,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1079,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1080,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1081,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1082,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1083,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1084,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1085,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1086,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1087,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1088,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1089,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1090,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1091,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1092,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1093,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1094,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1095,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1096,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1097,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1098,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1099,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1100,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1101,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1102,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1103,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1104,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1105,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1106,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1107,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1108,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1109,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1110,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1111,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1112,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1113,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1114,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1115,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1116,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1117,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1118,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1119,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1120,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1121,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1122,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1123,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1124,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1125,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1126,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1127,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1128,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1129,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1130,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1131,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1132,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1133,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1134,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1135,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1136,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1137,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1138,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1139,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1140,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1141,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1142,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1143,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1144,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1145,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1146,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1147,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1148,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1149,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1150,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1151,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1152,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1153,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1154,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1155,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1156,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1157,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1158,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1159,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1160,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1161,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1162,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1163,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1164,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1165,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1166,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1167,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1168,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1169,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1170,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1171,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1172,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1173,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1174,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1175,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1176,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1177,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1178,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1179,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1180,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1181,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1182,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1183,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1184,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1185,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1186,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1187,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1188,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1189,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1190,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1191,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1192,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1193,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1194,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1195,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1196,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1197,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1198,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1199,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1200,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1201,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1202,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1203,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1204,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1205,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1206,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1207,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1208,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1209,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1210,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1211,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1212,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1213,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1214,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1215,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_roundtrip",
+   "id": 1216,
+   "reencoded_equal": true
+  },
+  {
+   "vector": "sticker_pack_kat",
+   "sticker": "thumbs up",
+   "id": 1024,
+   "packed_hex": "081c1e2c02047e90933f2a1e1e0a62828c68241c1d2202047e90933f221d62828c68241c1e0602047ea4d2a41c1e06020482baceba1c1e06020485cdc8cd2a0c0d06267e38700c"
+  },
+  {
+   "vector": "sticker_pack_kat",
+   "sticker": "red heart",
+   "id": 1040,
+   "packed_hex": "022c04050805fc038cce56a9318e31683143712d8c5ea72de743e768e78ec2a98cce21035e5b120ba5"
+  },
+  {
+   "vector": "sticker_pack_kat",
+   "sticker": "hollow red circle",
+   "id": 1160,
+   "packed_hex": "011804208c8c60"
+  },
+  {
+   "vector": "sticker_pack_kat",
+   "sticker": "high voltage",
+   "id": 1057,
+   "packed_hex": "010b18090a07a4234a96829669f5ce779677bd23"
+  },
+  {
+   "vector": "sticker_pack_kat",
+   "sticker": "radio",
+   "id": 1056,
+   "packed_hex": "0b1c130a0204c8695e2a00045e2a0a2a08090a2a66e098200812130866ac321c130602044a9a829a1c1306020442ac88ac1c130602044abd82bd2a031306a47a4420081c04040204b282b2900013b2c8100013d6c810"
+  },
+  {
+   "vector": "sticker_pack_kat",
+   "sticker": "fire",
+   "id": 1041,
+   "packed_hex": "022c08090808a8aa8c269e5bc47aeaa1ced2b2f58cf262f54ad22aa458705e90779370588c26241805a8028c90a8b2accbace78ce76ce76ccb70b28c90"
+  },
+  {
+   "vector": "id_decode",
+   "id": 1024,
+   "varint_hex": "8008",
+   "bytes": 2,
+   "sticker": "thumbs up",
+   "tint": false,
+   "tone": null
+  },
+  {
+   "vector": "id_decode",
+   "id": 1087,
+   "varint_hex": "bf08",
+   "bytes": 2,
+   "sticker": "airplane",
+   "tint": false,
+   "tone": null
+  },
+  {
+   "vector": "id_decode",
+   "id": 1088,
+   "varint_hex": "c008",
+   "bytes": 2,
+   "sticker": "grinning face with big eyes",
+   "tint": false,
+   "tone": null
+  },
+  {
+   "vector": "id_decode",
+   "id": 1216,
+   "varint_hex": "c009",
+   "bytes": 2,
+   "sticker": "sailboat",
+   "tint": false,
+   "tone": null
+  },
+  {
+   "vector": "id_decode",
+   "id": 1217,
+   "varint_hex": "c109",
+   "bytes": 2,
+   "sticker": null,
+   "tint": null,
+   "tone": null
+  },
+  {
+   "vector": "id_decode",
+   "id": 1279,
+   "varint_hex": "ff09",
+   "bytes": 2,
+   "sticker": null,
+   "tint": null,
+   "tone": null
+  },
+  {
+   "vector": "id_decode",
+   "id": 1280,
+   "varint_hex": "800a",
+   "bytes": 2,
+   "sticker": "thumbs up",
+   "tint": false,
+   "tone": "1F3FB"
+  },
+  {
+   "vector": "id_decode",
+   "id": 1281,
+   "varint_hex": "810a",
+   "bytes": 2,
+   "sticker": "thumbs up",
+   "tint": false,
+   "tone": "1F3FC"
+  },
+  {
+   "vector": "id_decode",
+   "id": 1284,
+   "varint_hex": "840a",
+   "bytes": 2,
+   "sticker": "thumbs up",
+   "tint": false,
+   "tone": "1F3FF"
+  },
+  {
+   "vector": "id_decode",
+   "id": 1285,
+   "varint_hex": "850a",
+   "bytes": 2,
+   "sticker": "folded hands",
+   "tint": false,
+   "tone": "1F3FB"
+  },
+  {
+   "vector": "id_decode",
+   "id": 1369,
+   "varint_hex": "d90a",
+   "bytes": 2,
+   "sticker": "raising hands",
+   "tint": false,
+   "tone": "1F3FF"
+  },
+  {
+   "vector": "id_decode",
+   "id": 1370,
+   "varint_hex": "da0a",
+   "bytes": 2,
+   "sticker": null,
+   "tint": null,
+   "tone": null
+  },
+  {
+   "vector": "id_decode",
+   "id": 1535,
+   "varint_hex": "ff0b",
+   "bytes": 2,
+   "sticker": null,
+   "tint": null,
+   "tone": null
+  },
+  {
+   "vector": "id_decode",
+   "id": 1536,
+   "varint_hex": "800c",
+   "bytes": 2,
+   "sticker": "thumbs up",
+   "tint": true,
+   "tone": null
+  },
+  {
+   "vector": "id_decode",
+   "id": 1792,
+   "varint_hex": "800e",
+   "bytes": 2,
+   "sticker": "thumbs up",
+   "tint": true,
+   "tone": "1F3FB"
+  },
+  {
+   "vector": "id_decode",
+   "id": 1880,
+   "varint_hex": "d80e",
+   "bytes": 2,
+   "sticker": "raising hands",
+   "tint": true,
+   "tone": "1F3FE"
+  },
+  {
+   "vector": "id_decode",
+   "id": 1881,
+   "varint_hex": "d90e",
+   "bytes": 2,
+   "sticker": "raising hands",
+   "tint": true,
+   "tone": "1F3FF"
+  },
+  {
+   "vector": "id_decode",
+   "id": 2047,
+   "varint_hex": "ff0f",
+   "bytes": 2,
+   "sticker": null,
+   "tint": null,
+   "tone": null
+  },
+  {
+   "vector": "id_decode",
+   "id": 2048,
+   "varint_hex": "8010",
+   "bytes": 2,
+   "sticker": null,
+   "tint": null,
+   "tone": null
+  },
+  {
+   "vector": "id_decode",
+   "id": 640,
+   "varint_hex": "8005",
+   "bytes": 2,
+   "sticker": null,
+   "tint": null,
+   "tone": null
+  },
+  {
+   "vector": "id_decode",
+   "id": 128,
+   "varint_hex": "8001",
+   "bytes": 2,
+   "sticker": null,
+   "tint": null,
+   "tone": null
+  },
+  {
+   "vector": "use_fallback",
+   "id": 1024,
+   "receiver": "full",
+   "result": [
+    "vector",
+    "thumbs up",
+    false,
+    0
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 1024,
+   "receiver": "core",
+   "result": [
+    "vector",
+    "thumbs up",
+    false,
+    0
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 1024,
+   "receiver": "map",
+   "result": [
+    "unicode",
+    "1F44D"
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 1024,
+   "receiver": "none",
+   "result": [
+    "box",
+    "1024"
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 1088,
+   "receiver": "full",
+   "result": [
+    "vector",
+    "grinning face with big eyes",
+    false,
+    0
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 1088,
+   "receiver": "core",
+   "result": [
+    "unicode",
+    "1F603"
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 1088,
+   "receiver": "map",
+   "result": [
+    "unicode",
+    "1F603"
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 1088,
+   "receiver": "none",
+   "result": [
+    "box",
+    "1088"
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 1216,
+   "receiver": "full",
+   "result": [
+    "vector",
+    "sailboat",
+    false,
+    0
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 1216,
+   "receiver": "core",
+   "result": [
+    "unicode",
+    "26F5"
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 1216,
+   "receiver": "map",
+   "result": [
+    "unicode",
+    "26F5"
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 1216,
+   "receiver": "none",
+   "result": [
+    "box",
+    "1216"
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 1280,
+   "receiver": "full",
+   "result": [
+    "vector",
+    "thumbs up",
+    false,
+    127995
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 1280,
+   "receiver": "core",
+   "result": [
+    "vector",
+    "thumbs up",
+    false,
+    127995
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 1280,
+   "receiver": "map",
+   "result": [
+    "unicode",
+    "1F44D 1F3FB"
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 1280,
+   "receiver": "none",
+   "result": [
+    "box",
+    "1280"
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 1536,
+   "receiver": "full",
+   "result": [
+    "vector",
+    "thumbs up",
+    true,
+    0
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 1536,
+   "receiver": "core",
+   "result": [
+    "vector",
+    "thumbs up",
+    true,
+    0
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 1536,
+   "receiver": "map",
+   "result": [
+    "unicode",
+    "1F44D"
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 1536,
+   "receiver": "none",
+   "result": [
+    "box",
+    "1536"
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 1500,
+   "receiver": "full",
+   "result": [
+    "box",
+    "1500"
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 1500,
+   "receiver": "core",
+   "result": [
+    "box",
+    "1500"
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 1500,
+   "receiver": "map",
+   "result": [
+    "box",
+    "1500"
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 1500,
+   "receiver": "none",
+   "result": [
+    "box",
+    "1500"
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 2048,
+   "receiver": "full",
+   "result": [
+    "box",
+    "2048"
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 2048,
+   "receiver": "core",
+   "result": [
+    "box",
+    "2048"
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 2048,
+   "receiver": "map",
+   "result": [
+    "box",
+    "2048"
+   ]
+  },
+  {
+   "vector": "use_fallback",
+   "id": 2048,
+   "receiver": "none",
+   "result": [
+    "box",
+    "2048"
+   ]
+  },
+  {
+   "vector": "use_cost",
+   "id": 1024,
+   "op_bytes_with_default_position": 6,
+   "id_bytes": 2,
+   "alias_bytes": 9
+  },
+  {
+   "vector": "use_cost",
+   "id": 1100,
+   "op_bytes_with_default_position": 6,
+   "id_bytes": 2,
+   "alias_bytes": 9
+  },
+  {
+   "vector": "use_cost",
+   "id": 1281,
+   "op_bytes_with_default_position": 6,
+   "id_bytes": 2,
+   "alias_bytes": 9
+  },
+  {
+   "vector": "tint_map",
+   "ink": "#1D3557",
+   "paper": "#FFFFFF",
+   "roles": {
+    "Y": "#C7CDD5",
+    "R": "#708095",
+    "B": "#7D8A9E",
+    "G": "#8592A4",
+    "GO": "#BFC6CF",
+    "W": "#FFFFFF",
+    "K": "#253C5D",
+    "SK": "#C7CDD5"
+   }
+  },
+  {
+   "vector": "tint_map",
+   "ink": "#F1FAEE",
+   "paper": "#1B2430",
+   "roles": {
+    "Y": "#50595F",
+    "R": "#A2ABA8",
+    "B": "#969F9E",
+    "G": "#8F9897",
+    "GO": "#586166",
+    "W": "#1B2430",
+    "K": "#EAF3E7",
+    "SK": "#50595F"
+   }
+  },
+  {
+   "vector": "tint_map",
+   "ink": "#A82424",
+   "paper": "#FFF8E7",
+   "roles": {
+    "Y": "#E9C3B7",
+    "R": "#C8726C",
+    "B": "#CD7E76",
+    "G": "#D0857E",
+    "GO": "#E6BCB0",
+    "W": "#FFF8E7",
+    "K": "#AB2B2B",
+    "SK": "#E9C3B7"
+   }
+  },
+  {
+   "vector": "lum_kat",
+   "note": "L = (299 R + 587 G + 114 B + 500) // 1000; t = min(1000, 1150 (255 - L) // 255); out = (paper (1000 - t) + ink t + 500) // 1000 per channel",
+   "samples": {
+    "#FFCB2B": 200,
+    "#E8433B": 115,
+    "#3D8DE0": 127,
+    "#232A31": 41,
+    "#FFFFFF": 255
+   }
+  },
+  {
+   "vector": "skin_map",
+   "modifiers": {
+    "0": [
+     "#FFCB2B",
+     "#E09B0A"
+    ],
+    "1F3FB": [
+     "#F8DCC2",
+     "#E2B088"
+    ],
+    "1F3FC": [
+     "#EAC29B",
+     "#D0996C"
+    ],
+    "1F3FD": [
+     "#CF9F6E",
+     "#B27C4C"
+    ],
+    "1F3FE": [
+     "#A5704A",
+     "#85522F"
+    ],
+    "1F3FF": [
+     "#6B4630",
+     "#4E311F"
+    ]
+   }
+  },
+  {
+   "vector": "emoji_art",
+   "codepoints": "1F44D",
+   "setting_off": null,
+   "setting_on": [
+    "vector",
+    1024,
+    0
+   ]
+  },
+  {
+   "vector": "emoji_art",
+   "codepoints": "1F44D 1F3FD",
+   "setting_off": null,
+   "setting_on": [
+    "vector",
+    1282,
+    127997
+   ]
+  },
+  {
+   "vector": "emoji_art",
+   "codepoints": "1F600 1F3FD",
+   "setting_off": null,
+   "setting_on": [
+    "vector",
+    1032,
+    0
+   ]
+  },
+  {
+   "vector": "emoji_art",
+   "codepoints": "2764",
+   "setting_off": null,
+   "setting_on": [
+    "vector",
+    1040,
+    0
+   ]
+  },
+  {
+   "vector": "emoji_art",
+   "codepoints": "2764 FE0F",
+   "setting_off": null,
+   "setting_on": [
+    "vector",
+    1040,
+    0
+   ]
+  },
+  {
+   "vector": "emoji_art",
+   "codepoints": "2764 FE0E",
+   "setting_off": null,
+   "setting_on": null
+  },
+  {
+   "vector": "emoji_art",
+   "codepoints": "2603",
+   "setting_off": null,
+   "setting_on": [
+    "vector",
+    1180,
+    0
+   ]
+  },
+  {
+   "vector": "emoji_art",
+   "codepoints": "1FAE1",
+   "setting_off": null,
+   "setting_on": [
+    "vector",
+    1137,
+    0
+   ]
+  },
+  {
+   "vector": "emoji_art",
+   "codepoints": "1F3A4",
+   "setting_off": null,
+   "setting_on": null
+  },
+  {
+   "vector": "emoji_art",
+   "codepoints": "1F1FA 1F1F8",
+   "setting_off": null,
+   "setting_on": null
+  },
+  {
+   "vector": "emoji_art",
+   "codepoints": "0035 FE0F 20E3",
+   "setting_off": null,
+   "setting_on": null
+  },
+  {
+   "vector": "emoji_art",
+   "codepoints": "1F44B 1F3FF",
+   "setting_off": null,
+   "setting_on": [
+    "vector",
+    1294,
+    127999
+   ]
+  },
+  {
+   "vector": "emoji_art",
+   "codepoints": "1F468 1F3FB",
+   "setting_off": null,
+   "setting_on": null
+  },
+  {
+   "vector": "zwj_before_match",
+   "expect": "a ZWJ sequence is split first (§E.6); each part is matched separately: 2764 200D 1F525 gives ids 1026... see emoji_art on 2764 and 1F525",
+   "parts": [
+    [
+     "vector",
+     1040,
+     0
+    ],
+    [
+     "vector",
+     1041,
+     0
+    ]
+   ]
+  },
+  {
+   "vector": "setting_default",
+   "switch": 19,
+   "default": 0,
+   "expect": "Unicode emoji use the reference set (§E) unless the viewer sets switch 19 to 1"
+  },
+  {
+   "vector": "library_hash_mismatch",
+   "expect": "never reject: draw with the local copy and show the library-mismatch notice (§3.2)"
+  }
+ ]
+}

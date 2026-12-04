@@ -1,0 +1,4603 @@
+{
+ "note": "ADR 0017 section C prototype registry rows. Numbers are fitted to the prototype in texgen.py and are provisional.",
+ "sin1024_sha_hint": "S[i]=round(32768*sin(2*pi*i/1024))",
+ "presets": [
+  {
+   "id": 1,
+   "name": "oak",
+   "category": "Woods",
+   "tier": "core",
+   "family": "S\u00b7warped",
+   "scale": 9,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#d8b27a",
+    "#b27f45",
+    "#6e4522"
+   ],
+   "avg_rgba": [
+    206,
+    165,
+    109,
+    255
+   ],
+   "layers": [
+    {
+     "family": "S",
+     "ramp": "R1",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "linear",
+      "prof": "tri",
+      "warp": 80000,
+      "wfu": 5,
+      "wfv": 2,
+      "woct": 2,
+      "g": 110,
+      "gs": 10,
+      "gv": 3,
+      "power": 3,
+      "gain": 18
+     }
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "name": "pine",
+   "category": "Woods",
+   "tier": "core",
+   "family": "S\u00b7warped+X",
+   "scale": 10,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#ecd08f",
+    "#c9954f",
+    "#7a4a1f"
+   ],
+   "avg_rgba": [
+    224,
+    189,
+    123,
+    255
+   ],
+   "layers": [
+    {
+     "family": "S",
+     "ramp": "R1",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "linear",
+      "prof": "tri",
+      "warp": 60000,
+      "wfu": 4,
+      "wfv": 2,
+      "woct": 2,
+      "g": 70,
+      "gs": 14,
+      "gv": 3,
+      "power": 3,
+      "gain": 18
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R5",
+     "colors": [
+      2,
+      1
+     ],
+     "tint": 0,
+     "params": {
+      "shape": "ellipse",
+      "q": 11,
+      "rmin": 9000,
+      "rmax": 14000,
+      "p": 10,
+      "K": 1,
+      "dome": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "name": "walnut",
+   "category": "Woods",
+   "tier": "core",
+   "family": "S\u00b7warped",
+   "scale": 8,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#6d4a33",
+    "#45291a",
+    "#1f1008"
+   ],
+   "avg_rgba": [
+    86,
+    55,
+    37,
+    255
+   ],
+   "layers": [
+    {
+     "family": "S",
+     "ramp": "R1",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "linear",
+      "prof": "tri",
+      "warp": 70000,
+      "wfu": 5,
+      "wfv": 2,
+      "woct": 2,
+      "g": 140,
+      "gs": 10,
+      "gv": 3,
+      "power": 2,
+      "gain": 20
+     }
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "name": "plywood",
+   "category": "Woods",
+   "tier": "core",
+   "family": "S\u00b7cathedral",
+   "scale": 30,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#e5c898",
+    "#c99a62",
+    "#8a5e30"
+   ],
+   "avg_rgba": [
+    209,
+    171,
+    119,
+    255
+   ],
+   "layers": [
+    {
+     "family": "S",
+     "ramp": "R1",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "cathedral",
+      "prof": "tri",
+      "warp": 18000,
+      "wfu": 3,
+      "wfv": 3,
+      "g": 70,
+      "gs": 12,
+      "gv": 3,
+      "power": 2,
+      "gain": 18
+     }
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "name": "end-grain",
+   "category": "Woods",
+   "tier": "core",
+   "family": "S\u00b7radial",
+   "scale": 12,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#e2bd85",
+    "#b9864e",
+    "#6d4522"
+   ],
+   "avg_rgba": [
+    195,
+    152,
+    99,
+    255
+   ],
+   "layers": [
+    {
+     "family": "S",
+     "ramp": "R1",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "radial",
+      "prof": "tri",
+      "warp": 7000,
+      "wfu": 8,
+      "wfv": 8,
+      "woct": 2,
+      "g": 40,
+      "gs": 40,
+      "gv": 16,
+      "power": 2,
+      "gain": 18
+     }
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "name": "bark",
+   "category": "Woods",
+   "tier": "core",
+   "family": "N\u00b7ridged",
+   "scale": 16,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#7a6048",
+    "#3d2c1f",
+    "#17100b"
+   ],
+   "avg_rgba": [
+    39,
+    28,
+    20,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R1",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 4,
+      "aspect": 3,
+      "warp": 26000,
+      "mode": "ridged",
+      "power": 2,
+      "gain": 24,
+      "salt": 3
+     }
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "name": "brushed",
+   "category": "Metals",
+   "tier": "core",
+   "family": "S\u00b7linear fine",
+   "scale": 2,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#cfd3d8",
+    "#9da3ab",
+    "#eef0f2"
+   ],
+   "avg_rgba": [
+    172,
+    177,
+    184,
+    255
+   ],
+   "layers": [
+    {
+     "family": "S",
+     "ramp": "R1",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "linear",
+      "prof": "saw",
+      "g": 230,
+      "gs": 48,
+      "gv": 1,
+      "gain": 14
+     }
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "name": "polished",
+   "category": "Metals",
+   "tier": "core",
+   "family": "N\u00b7smooth",
+   "scale": 64,
+   "angle": 100,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#f4f6f8",
+    "#aeb6c0",
+    "#5b636d"
+   ],
+   "avg_rgba": [
+    167,
+    174,
+    182,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R1",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 2,
+      "aspect": 1,
+      "warp": 20000,
+      "mode": "smooth",
+      "gain": 28,
+      "bias": 0,
+      "salt": 5
+     }
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "name": "diamond-plate",
+   "category": "Metals",
+   "tier": "core",
+   "family": "L\u00b7diamond dome",
+   "scale": 12,
+   "angle": 128,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#7d848c",
+    "#c3c9cf",
+    "#464c53"
+   ],
+   "avg_rgba": [
+    145,
+    152,
+    159,
+    255
+   ],
+   "layers": [
+    {
+     "family": "FLAT",
+     "ramp": "R0",
+     "colors": [
+      0,
+      0
+     ],
+     "tint": 0,
+     "params": {}
+    },
+    {
+     "family": "L",
+     "ramp": "R6",
+     "colors": [
+      2,
+      1
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "diamond",
+      "r": 40000,
+      "light": 26000
+     }
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "name": "perforated",
+   "category": "Metals",
+   "tier": "core",
+   "family": "L\u00b7stagger hole",
+   "scale": 8,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#a9b0b8",
+    "#2c3036",
+    "#d9dde1"
+   ],
+   "avg_rgba": [
+    65,
+    69,
+    76,
+    255
+   ],
+   "layers": [
+    {
+     "family": "L",
+     "ramp": "R2",
+     "colors": [
+      0,
+      1
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "hole",
+      "r": 14000,
+      "stag": true
+     }
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "name": "galvanized",
+   "category": "Metals",
+   "tier": "core",
+   "family": "C\u00b7F1 flat",
+   "scale": 14,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#c4c9ce",
+    "#8f969d",
+    "#eef1f3"
+   ],
+   "avg_rgba": [
+    193,
+    198,
+    203,
+    255
+   ],
+   "layers": [
+    {
+     "family": "C",
+     "ramp": "R1",
+     "colors": [
+      1,
+      0,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "mode": 2,
+      "jit": 65000
+     }
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "name": "corrugated",
+   "category": "Metals",
+   "tier": "core",
+   "family": "S\u00b7sine",
+   "scale": 10,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#9aa2aa",
+    "#e6e9ec",
+    "#565d65"
+   ],
+   "avg_rgba": [
+    156,
+    162,
+    169,
+    255
+   ],
+   "layers": [
+    {
+     "family": "S",
+     "ramp": "R1",
+     "colors": [
+      2,
+      0,
+      1
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "linear",
+      "prof": "sine",
+      "g": 40,
+      "gs": 30,
+      "gv": 2,
+      "gain": 18
+     }
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "name": "rust",
+   "category": "Metals",
+   "tier": "core",
+   "family": "N+X",
+   "scale": 18,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#b8561f",
+    "#6a2c10",
+    "#8a6a4a"
+   ],
+   "avg_rgba": [
+    179,
+    88,
+    36,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R1",
+     "colors": [
+      0,
+      2,
+      1
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 5,
+      "warp": 20000,
+      "mode": "turb",
+      "power": 2,
+      "gain": 22,
+      "salt": 7
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R6",
+     "colors": [
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "shape": "disc",
+      "rmin": 3000,
+      "rmax": 9000,
+      "p": 90,
+      "K": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "name": "brick-running",
+   "category": "Stone and masonry",
+   "tier": "core",
+   "family": "L\u00b7bond running",
+   "scale": 16,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#a8452f",
+    "#7a2e20",
+    "#cfc6b8"
+   ],
+   "avg_rgba": [
+    159,
+    90,
+    73,
+    255
+   ],
+   "layers": [
+    {
+     "family": "L",
+     "ramp": "R7",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 14,
+     "params": {
+      "kind": "brick_running",
+      "m": 7000
+     }
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "name": "brick-stack",
+   "category": "Stone and masonry",
+   "tier": "core",
+   "family": "L\u00b7bond stack",
+   "scale": 16,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#a8452f",
+    "#7a2e20",
+    "#cfc6b8"
+   ],
+   "avg_rgba": [
+    159,
+    90,
+    73,
+    255
+   ],
+   "layers": [
+    {
+     "family": "L",
+     "ramp": "R7",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 14,
+     "params": {
+      "kind": "brick_stack",
+      "m": 7000
+     }
+    }
+   ]
+  },
+  {
+   "id": 16,
+   "name": "brick-herringbone",
+   "category": "Stone and masonry",
+   "tier": "core",
+   "family": "L\u00b7bond herringbone",
+   "scale": 16,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#a8452f",
+    "#7a2e20",
+    "#cfc6b8"
+   ],
+   "avg_rgba": [
+    159,
+    90,
+    73,
+    255
+   ],
+   "layers": [
+    {
+     "family": "L",
+     "ramp": "R7",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 14,
+     "params": {
+      "kind": "brick_herringbone",
+      "m": 7000
+     }
+    }
+   ]
+  },
+  {
+   "id": 17,
+   "name": "brick-flemish",
+   "category": "Stone and masonry",
+   "tier": "core",
+   "family": "L\u00b7bond flemish",
+   "scale": 16,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#a8452f",
+    "#7a2e20",
+    "#cfc6b8"
+   ],
+   "avg_rgba": [
+    161,
+    93,
+    76,
+    255
+   ],
+   "layers": [
+    {
+     "family": "L",
+     "ramp": "R7",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 14,
+     "params": {
+      "kind": "brick_flemish",
+      "m": 7000
+     }
+    }
+   ]
+  },
+  {
+   "id": 18,
+   "name": "cobble",
+   "category": "Stone and masonry",
+   "tier": "core",
+   "family": "C\u00b7F2-F1",
+   "scale": 18,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#8d8a84",
+    "#55524d",
+    "#6b5f52"
+   ],
+   "avg_rgba": [
+    83,
+    80,
+    75,
+    255
+   ],
+   "layers": [
+    {
+     "family": "C",
+     "ramp": "R1",
+     "colors": [
+      1,
+      0,
+      0
+     ],
+     "tint": 80,
+     "params": {
+      "mode": 0,
+      "jit": 52000,
+      "power": 2,
+      "gain": 20,
+      "edge": 7000
+     }
+    }
+   ]
+  },
+  {
+   "id": 19,
+   "name": "slate",
+   "category": "Stone and masonry",
+   "tier": "core",
+   "family": "C\u00b7F1 + N",
+   "scale": 20,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#5e6a76",
+    "#37414b",
+    "#8793a0"
+   ],
+   "avg_rgba": [
+    68,
+    79,
+    90,
+    255
+   ],
+   "layers": [
+    {
+     "family": "C",
+     "ramp": "R0",
+     "colors": [
+      1,
+      0
+     ],
+     "tint": 45,
+     "params": {
+      "mode": 2,
+      "jit": 30000,
+      "edge": 2500
+     }
+    }
+   ]
+  },
+  {
+   "id": 20,
+   "name": "marble",
+   "category": "Stone and masonry",
+   "tier": "core",
+   "family": "N\u00b7ridged warped",
+   "scale": 48,
+   "angle": 60,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#f1f1ee",
+    "#c9cbcf",
+    "#6f7480"
+   ],
+   "avg_rgba": [
+    191,
+    193,
+    196,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R1",
+     "colors": [
+      2,
+      1,
+      0
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 5,
+      "warp": 80000,
+      "mode": "turb",
+      "gain": 56,
+      "bias": -22000,
+      "salt": 9
+     }
+    }
+   ]
+  },
+  {
+   "id": 21,
+   "name": "granite",
+   "category": "Stone and masonry",
+   "tier": "core",
+   "family": "X\u00b7disc",
+   "scale": 6,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#c9bcb6",
+    "#2e2a2b",
+    "#f3eeea"
+   ],
+   "avg_rgba": [
+    222,
+    213,
+    208,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R0",
+     "colors": [
+      0,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 3,
+      "gain": 14,
+      "bias": 0,
+      "salt": 11,
+      "aspect": 16
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R6",
+     "colors": [
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "shape": "disc",
+      "rmin": 1800,
+      "rmax": 6000,
+      "p": 130,
+      "K": 4
+     }
+    }
+   ]
+  },
+  {
+   "id": 22,
+   "name": "concrete",
+   "category": "Stone and masonry",
+   "tier": "core",
+   "family": "N+X",
+   "scale": 8,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#a4a6a4",
+    "#c3c5c3",
+    "#6f716f"
+   ],
+   "avg_rgba": [
+    185,
+    187,
+    185,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R1",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 5,
+      "gain": 14,
+      "salt": 13,
+      "power": 1
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R6",
+     "colors": [
+      2,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "shape": "disc",
+      "rmin": 700,
+      "rmax": 2200,
+      "p": 40,
+      "K": 4
+     }
+    }
+   ]
+  },
+  {
+   "id": 23,
+   "name": "tile-square",
+   "category": "Stone and masonry",
+   "tier": "core",
+   "family": "L\u00b7rect grout",
+   "scale": 24,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#eef0f2",
+    "#9fa4a9",
+    "#c9ced3"
+   ],
+   "avg_rgba": [
+    219,
+    223,
+    226,
+    255
+   ],
+   "layers": [
+    {
+     "family": "L",
+     "ramp": "R7",
+     "colors": [
+      0,
+      2,
+      1
+     ],
+     "tint": 6,
+     "params": {
+      "kind": "rect",
+      "m": 5000
+     }
+    }
+   ]
+  },
+  {
+   "id": 24,
+   "name": "tile-hex",
+   "category": "Stone and masonry",
+   "tier": "core",
+   "family": "L\u00b7hex grout",
+   "scale": 24,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#e7ecef",
+    "#a3a9ae",
+    "#cfd5d9"
+   ],
+   "avg_rgba": [
+    212,
+    217,
+    221,
+    255
+   ],
+   "layers": [
+    {
+     "family": "L",
+     "ramp": "R7",
+     "colors": [
+      0,
+      2,
+      1
+     ],
+     "tint": 6,
+     "params": {
+      "kind": "hex",
+      "m": 5000
+     }
+    }
+   ]
+  },
+  {
+   "id": 25,
+   "name": "stucco",
+   "category": "Stone and masonry",
+   "tier": "core",
+   "family": "N\u00b7rough",
+   "scale": 4,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#e8dcc0",
+    "#cdbd9c",
+    "#f4ecd8"
+   ],
+   "avg_rgba": [
+    230,
+    218,
+    190,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R1",
+     "colors": [
+      1,
+      0,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 4,
+      "aspect": 16,
+      "gain": 16,
+      "salt": 15,
+      "power": 1
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R6",
+     "colors": [
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "shape": "disc",
+      "rmin": 1200,
+      "rmax": 3500,
+      "p": 70,
+      "K": 3
+     }
+    }
+   ]
+  },
+  {
+   "id": 26,
+   "name": "gravel",
+   "category": "Ground and terrain",
+   "tier": "core",
+   "family": "X\u00b7ellipse",
+   "scale": 6,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#9b958a",
+    "#d0b88c",
+    "#5d5851"
+   ],
+   "avg_rgba": [
+    142,
+    132,
+    115,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R0",
+     "colors": [
+      2,
+      0
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 2,
+      "gain": 12,
+      "salt": 17
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R5",
+     "colors": [
+      0,
+      1
+     ],
+     "tint": 60,
+     "params": {
+      "shape": "ellipse",
+      "q": 11,
+      "rmin": 14000,
+      "rmax": 30000,
+      "p": 255,
+      "K": 3,
+      "dome": 150,
+      "light": 30
+     }
+    }
+   ]
+  },
+  {
+   "id": 27,
+   "name": "sand",
+   "category": "Ground and terrain",
+   "tier": "core",
+   "family": "X\u00b7disc fine",
+   "scale": 3,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#d9bd85",
+    "#efd8a4",
+    "#a98a55"
+   ],
+   "avg_rgba": [
+    214,
+    186,
+    131,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R1",
+     "colors": [
+      2,
+      0,
+      1
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 3,
+      "warp": 50000,
+      "gain": 14,
+      "salt": 43
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R6",
+     "colors": [
+      1,
+      2
+     ],
+     "tint": 110,
+     "params": {
+      "shape": "disc",
+      "rmin": 800,
+      "rmax": 2200,
+      "p": 255,
+      "K": 4
+     }
+    }
+   ]
+  },
+  {
+   "id": 28,
+   "name": "dirt",
+   "category": "Ground and terrain",
+   "tier": "core",
+   "family": "N+X",
+   "scale": 10,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#7a5a3b",
+    "#4d3622",
+    "#a98558"
+   ],
+   "avg_rgba": [
+    100,
+    73,
+    47,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R1",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 5,
+      "gain": 18,
+      "salt": 19,
+      "power": 2
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R5",
+     "colors": [
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "shape": "ellipse",
+      "q": 11,
+      "rmin": 3500,
+      "rmax": 9000,
+      "p": 60,
+      "K": 2,
+      "dome": 100,
+      "light": 20
+     }
+    }
+   ]
+  },
+  {
+   "id": 29,
+   "name": "mud",
+   "category": "Ground and terrain",
+   "tier": "core",
+   "family": "N\u00b7smooth",
+   "scale": 12,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#5c4430",
+    "#3a291b",
+    "#1c130c"
+   ],
+   "avg_rgba": [
+    74,
+    54,
+    37,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R1",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 3,
+      "warp": 30000,
+      "gain": 20,
+      "salt": 21,
+      "power": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": 30,
+   "name": "rock",
+   "category": "Ground and terrain",
+   "tier": "core",
+   "family": "N\u00b7ridged + C",
+   "scale": 24,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#8a8780",
+    "#3c3a37",
+    "#b9b3a3"
+   ],
+   "avg_rgba": [
+    171,
+    165,
+    151,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R1",
+     "colors": [
+      1,
+      0,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 5,
+      "mode": "ridged",
+      "aspect": 20,
+      "warp": 22000,
+      "gain": 44,
+      "bias": -2000,
+      "salt": 23
+     }
+    },
+    {
+     "family": "C",
+     "ramp": "R6",
+     "colors": [
+      1,
+      1
+     ],
+     "tint": 0,
+     "params": {
+      "mode": 1,
+      "edge": 1700,
+      "jit": 40000,
+      "jointcov": true,
+      "alpha": 220
+     }
+    }
+   ]
+  },
+  {
+   "id": 31,
+   "name": "snow",
+   "category": "Ground and terrain",
+   "tier": "core",
+   "family": "N\u00b7soft + X",
+   "scale": 10,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#f6f9fc",
+    "#d3e1f0",
+    "#eef2f6"
+   ],
+   "avg_rgba": [
+    235,
+    240,
+    246,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R1",
+     "colors": [
+      1,
+      2,
+      0
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 4,
+      "gain": 26,
+      "salt": 25,
+      "power": 1
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R6",
+     "colors": [
+      2,
+      0
+     ],
+     "tint": 0,
+     "params": {
+      "shape": "disc",
+      "rmin": 700,
+      "rmax": 1800,
+      "p": 30,
+      "K": 3
+     }
+    }
+   ]
+  },
+  {
+   "id": 32,
+   "name": "ice",
+   "category": "Ground and terrain",
+   "tier": "core",
+   "family": "C\u00b7F2-F1 sparse",
+   "scale": 24,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#d6ecf8",
+    "#f6fcff",
+    "#7fb2d4"
+   ],
+   "avg_rgba": [
+    227,
+    242,
+    250,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R0",
+     "colors": [
+      0,
+      1
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 3,
+      "gain": 12,
+      "salt": 27
+     }
+    },
+    {
+     "family": "C",
+     "ramp": "R6",
+     "colors": [
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "mode": 1,
+      "edge": 1800,
+      "jit": 52000,
+      "jointcov": true,
+      "alpha": 210
+     }
+    }
+   ]
+  },
+  {
+   "id": 33,
+   "name": "weave-plain",
+   "category": "Fabrics",
+   "tier": "core",
+   "family": "W\u00b7plain 1/1",
+   "scale": 4,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#d7c9a8",
+    "#b9a780",
+    "#efe6d0"
+   ],
+   "avg_rgba": [
+    203,
+    188,
+    152,
+    255
+   ],
+   "layers": [
+    {
+     "family": "W",
+     "ramp": "R0",
+     "colors": [
+      0,
+      1
+     ],
+     "tint": 30,
+     "params": {
+      "pat": "plain",
+      "gap": 3500
+     }
+    }
+   ]
+  },
+  {
+   "id": 34,
+   "name": "twill",
+   "category": "Fabrics",
+   "tier": "core",
+   "family": "W\u00b7twill 2/1",
+   "scale": 4,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#8a9bb0",
+    "#5d6f86",
+    "#b7c4d4"
+   ],
+   "avg_rgba": [
+    119,
+    137,
+    159,
+    255
+   ],
+   "layers": [
+    {
+     "family": "W",
+     "ramp": "R0",
+     "colors": [
+      0,
+      1
+     ],
+     "tint": 25,
+     "params": {
+      "pat": "twill",
+      "ab": [
+       2,
+       1
+      ],
+      "gap": 2500
+     }
+    }
+   ]
+  },
+  {
+   "id": 35,
+   "name": "denim",
+   "category": "Fabrics",
+   "tier": "core",
+   "family": "W\u00b7twill 3/1 + N",
+   "scale": 3,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#2b4a7a",
+    "#e8edf3",
+    "#1b3256"
+   ],
+   "avg_rgba": [
+    70,
+    89,
+    118,
+    255
+   ],
+   "layers": [
+    {
+     "family": "W",
+     "ramp": "R5",
+     "colors": [
+      0,
+      1
+     ],
+     "tint": 30,
+     "params": {
+      "pat": "twill",
+      "ab": [
+       3,
+       1
+      ],
+      "gap": 1500,
+      "fade": true
+     }
+    }
+   ]
+  },
+  {
+   "id": 36,
+   "name": "knit",
+   "category": "Fabrics",
+   "tier": "core",
+   "family": "L\u00b7stitch V",
+   "scale": 8,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#d9c7a6",
+    "#a88f66",
+    "#efe2c8"
+   ],
+   "avg_rgba": [
+    182,
+    159,
+    120,
+    106
+   ],
+   "layers": [
+    {
+     "family": "L",
+     "ramp": "R6",
+     "colors": [
+      0,
+      1
+     ],
+     "tint": 30,
+     "params": {
+      "kind": "chevron",
+      "k": 65535,
+      "w": 11000
+     }
+    }
+   ]
+  },
+  {
+   "id": 37,
+   "name": "burlap",
+   "category": "Fabrics",
+   "tier": "core",
+   "family": "W\u00b7plain rough",
+   "scale": 10,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#b79866",
+    "#7c6038",
+    "#d9bf8f"
+   ],
+   "avg_rgba": [
+    160,
+    130,
+    84,
+    255
+   ],
+   "layers": [
+    {
+     "family": "W",
+     "ramp": "R0",
+     "colors": [
+      0,
+      1
+     ],
+     "tint": 50,
+     "params": {
+      "pat": "plain",
+      "gap": 6000,
+      "rough": 70,
+      "sheen": true
+     }
+    }
+   ]
+  },
+  {
+   "id": 38,
+   "name": "carbon-fiber",
+   "category": "Fabrics",
+   "tier": "core",
+   "family": "W\u00b7twill 2/2",
+   "scale": 6,
+   "angle": 128,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#3a3d42",
+    "#0f1114",
+    "#7b808a"
+   ],
+   "avg_rgba": [
+    39,
+    42,
+    46,
+    255
+   ],
+   "layers": [
+    {
+     "family": "W",
+     "ramp": "R0",
+     "colors": [
+      0,
+      1
+     ],
+     "tint": 10,
+     "params": {
+      "pat": "twill",
+      "ab": [
+       2,
+       2
+      ],
+      "gap": 1500,
+      "sheen": true
+     }
+    }
+   ]
+  },
+  {
+   "id": 39,
+   "name": "mesh",
+   "category": "Fabrics",
+   "tier": "core",
+   "family": "W\u00b7open",
+   "scale": 5,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#8a9199",
+    "#2c3238",
+    "#c8ced4"
+   ],
+   "avg_rgba": [
+    110,
+    117,
+    124,
+    85
+   ],
+   "layers": [
+    {
+     "family": "W",
+     "ramp": "R6",
+     "colors": [
+      1,
+      0
+     ],
+     "tint": 0,
+     "params": {
+      "pat": "plain",
+      "gap": 22000
+     }
+    }
+   ]
+  },
+  {
+   "id": 40,
+   "name": "water-ripple",
+   "category": "Liquids",
+   "tier": "core",
+   "family": "N\u00b7warped sine",
+   "scale": 20,
+   "angle": 60,
+   "flow": true,
+   "theme_colors": false,
+   "colors": [
+    "#1d5d8f",
+    "#4aa3d6",
+    "#e8f6ff"
+   ],
+   "avg_rgba": [
+    87,
+    141,
+    181,
+    255
+   ],
+   "layers": [
+    {
+     "family": "S",
+     "ramp": "R1",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "linear",
+      "prof": "sine",
+      "warp": 110000,
+      "wfu": 10,
+      "wfv": 10,
+      "woct": 3,
+      "power": 3,
+      "gain": 22,
+      "bias": 2000
+     }
+    }
+   ]
+  },
+  {
+   "id": 41,
+   "name": "waves",
+   "category": "Liquids",
+   "tier": "core",
+   "family": "S\u00b7sine rows",
+   "scale": 24,
+   "angle": 256,
+   "flow": true,
+   "theme_colors": false,
+   "colors": [
+    "#0f4a7d",
+    "#2f87bf",
+    "#e6f4fb"
+   ],
+   "avg_rgba": [
+    76,
+    127,
+    168,
+    255
+   ],
+   "layers": [
+    {
+     "family": "S",
+     "ramp": "R1",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "linear",
+      "prof": "sine",
+      "warp": 28000,
+      "wfu": 2,
+      "wfv": 14,
+      "woct": 2,
+      "power": 3,
+      "gain": 20
+     }
+    }
+   ]
+  },
+  {
+   "id": 42,
+   "name": "foam",
+   "category": "Liquids",
+   "tier": "core",
+   "family": "X\u00b7ellipse",
+   "scale": 8,
+   "angle": 0,
+   "flow": true,
+   "theme_colors": false,
+   "colors": [
+    "#3b86b8",
+    "#f2fbff",
+    "#a9d3ee"
+   ],
+   "avg_rgba": [
+    175,
+    214,
+    239,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R0",
+     "colors": [
+      0,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 3,
+      "gain": 12,
+      "salt": 29
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R4",
+     "colors": [
+      2,
+      1,
+      0
+     ],
+     "tint": 0,
+     "params": {
+      "shape": "ring",
+      "rmin": 3000,
+      "rmax": 11000,
+      "p": 200,
+      "K": 4
+     }
+    }
+   ]
+  },
+  {
+   "id": 43,
+   "name": "grass",
+   "category": "Foliage",
+   "tier": "core",
+   "family": "X\u00b7blade",
+   "scale": 8,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#3f7d2a",
+    "#86b84a",
+    "#1f4a14"
+   ],
+   "avg_rgba": [
+    51,
+    104,
+    33,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R0",
+     "colors": [
+      2,
+      0
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 2,
+      "gain": 10,
+      "salt": 31
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R5",
+     "colors": [
+      0,
+      1
+     ],
+     "tint": 70,
+     "params": {
+      "shape": "blade",
+      "rmin": 9000,
+      "rmax": 20000,
+      "p": 255,
+      "K": 4
+     }
+    }
+   ]
+  },
+  {
+   "id": 44,
+   "name": "leaves",
+   "category": "Foliage",
+   "tier": "core",
+   "family": "X\u00b7oval",
+   "scale": 14,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#3c7a34",
+    "#1f4a22",
+    "#86a340"
+   ],
+   "avg_rgba": [
+    63,
+    111,
+    49,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R0",
+     "colors": [
+      1,
+      0
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 2,
+      "gain": 10,
+      "salt": 33
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R5",
+     "colors": [
+      0,
+      2
+     ],
+     "tint": 90,
+     "params": {
+      "shape": "ellipse",
+      "q": 8,
+      "rmin": 12000,
+      "rmax": 22000,
+      "p": 255,
+      "K": 4,
+      "dome": 60
+     }
+    }
+   ]
+  },
+  {
+   "id": 45,
+   "name": "moss",
+   "category": "Foliage",
+   "tier": "core",
+   "family": "X\u00b7disc fine",
+   "scale": 5,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#567a2c",
+    "#8aa63c",
+    "#2e4a18"
+   ],
+   "avg_rgba": [
+    87,
+    122,
+    44,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R1",
+     "colors": [
+      2,
+      0,
+      1
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 4,
+      "gain": 14,
+      "salt": 35
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R5",
+     "colors": [
+      0,
+      1
+     ],
+     "tint": 70,
+     "params": {
+      "shape": "disc",
+      "rmin": 1500,
+      "rmax": 4500,
+      "p": 255,
+      "K": 4,
+      "dome": 100,
+      "light": 10
+     }
+    }
+   ]
+  },
+  {
+   "id": 46,
+   "name": "hedge",
+   "category": "Foliage",
+   "tier": "core",
+   "family": "C\u00b7F1 clumps",
+   "scale": 16,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#2f6a2a",
+    "#56983a",
+    "#12300f"
+   ],
+   "avg_rgba": [
+    23,
+    59,
+    20,
+    255
+   ],
+   "layers": [
+    {
+     "family": "C",
+     "ramp": "R1",
+     "colors": [
+      2,
+      0,
+      1
+     ],
+     "tint": 0,
+     "params": {
+      "mode": 0,
+      "jit": 60000,
+      "power": 2,
+      "gain": 18
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R6",
+     "colors": [
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "shape": "disc",
+      "rmin": 1500,
+      "rmax": 3500,
+      "p": 100,
+      "K": 3
+     }
+    }
+   ]
+  },
+  {
+   "id": 47,
+   "name": "chain-link",
+   "category": "Industrial",
+   "tier": "core",
+   "family": "L\u00b7wire diamond",
+   "scale": 14,
+   "angle": 128,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#a9b0b8",
+    "#5b636b",
+    "#e7eaee"
+   ],
+   "avg_rgba": [
+    217,
+    221,
+    226,
+    95
+   ],
+   "layers": [
+    {
+     "family": "L",
+     "ramp": "R6",
+     "colors": [
+      0,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "wire",
+      "w": 7000
+     }
+    }
+   ]
+  },
+  {
+   "id": 48,
+   "name": "grating",
+   "category": "Industrial",
+   "tier": "core",
+   "family": "L\u00b7bars",
+   "scale": 12,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#4a5058",
+    "#969da6",
+    "#c3c8ce"
+   ],
+   "avg_rgba": [
+    163,
+    168,
+    174,
+    133
+   ],
+   "layers": [
+    {
+     "family": "L",
+     "ramp": "R6",
+     "colors": [
+      0,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "bars",
+      "w": 17000
+     }
+    }
+   ]
+  },
+  {
+   "id": 49,
+   "name": "expanded-metal",
+   "category": "Industrial",
+   "tier": "core",
+   "family": "L\u00b7slit diamond",
+   "scale": 16,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#7f868e",
+    "#c5cacf",
+    "#30353b"
+   ],
+   "avg_rgba": [
+    148,
+    155,
+    162,
+    234
+   ],
+   "layers": [
+    {
+     "family": "L",
+     "ramp": "R6",
+     "colors": [
+      0,
+      1
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "slit",
+      "r": 26000
+     }
+    }
+   ]
+  },
+  {
+   "id": 50,
+   "name": "rivets",
+   "category": "Industrial",
+   "tier": "core",
+   "family": "L\u00b7stagger dome",
+   "scale": 12,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#727982",
+    "#d0d5da",
+    "#3a3f45"
+   ],
+   "avg_rgba": [
+    113,
+    120,
+    128,
+    255
+   ],
+   "layers": [
+    {
+     "family": "FLAT",
+     "ramp": "R0",
+     "colors": [
+      0,
+      0
+     ],
+     "tint": 0,
+     "params": {}
+    },
+    {
+     "family": "L",
+     "ramp": "R6",
+     "colors": [
+      2,
+      1
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "dome",
+      "r": 17000,
+      "light": 26000,
+      "stag": true
+     }
+    }
+   ]
+  },
+  {
+   "id": 51,
+   "name": "tread",
+   "category": "Industrial",
+   "tier": "core",
+   "family": "L\u00b7chevron",
+   "scale": 14,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#43484f",
+    "#858c95",
+    "#c8cdd3"
+   ],
+   "avg_rgba": [
+    87,
+    92,
+    99,
+    255
+   ],
+   "layers": [
+    {
+     "family": "FLAT",
+     "ramp": "R0",
+     "colors": [
+      0,
+      0
+     ],
+     "tint": 0,
+     "params": {}
+    },
+    {
+     "family": "L",
+     "ramp": "R6",
+     "colors": [
+      2,
+      1
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "chevron",
+      "w": 9000
+     }
+    }
+   ]
+  },
+  {
+   "id": 52,
+   "name": "marsh",
+   "category": "Map and technical",
+   "tier": "core",
+   "family": "X\u00b7glyph tuft",
+   "scale": 22,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": true,
+   "colors": [
+    "#f7f3e8",
+    "#3b6ea8",
+    "#3d8a4e"
+   ],
+   "avg_rgba": [
+    243,
+    240,
+    231,
+    255
+   ],
+   "layers": [
+    {
+     "family": "X",
+     "ramp": "R4",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "shape": "tuft",
+      "rmin": 7500,
+      "rmax": 8500,
+      "p": 255,
+      "K": 1,
+      "theta": 0,
+      "jx": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": 53,
+   "name": "forest",
+   "category": "Map and technical",
+   "tier": "core",
+   "family": "X\u00b7glyph tree",
+   "scale": 20,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": true,
+   "colors": [
+    "#f7f3e8",
+    "#2f7a3d",
+    "#1d4d27"
+   ],
+   "avg_rgba": [
+    233,
+    235,
+    220,
+    255
+   ],
+   "layers": [
+    {
+     "family": "X",
+     "ramp": "R4",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "shape": "tree",
+      "rmin": 11000,
+      "rmax": 14500,
+      "p": 255,
+      "K": 1,
+      "theta": 0,
+      "jx": 140
+     }
+    }
+   ]
+  },
+  {
+   "id": 54,
+   "name": "urban",
+   "category": "Map and technical",
+   "tier": "core",
+   "family": "L\u00b7blocks",
+   "scale": 12,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": true,
+   "colors": [
+    "#f7f3e8",
+    "#8a8f98",
+    "#2b2f3a"
+   ],
+   "avg_rgba": [
+    190,
+    191,
+    190,
+    255
+   ],
+   "layers": [
+    {
+     "family": "L",
+     "ramp": "R4",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "blocks",
+      "m": 7000,
+      "p": 190
+     }
+    }
+   ]
+  },
+  {
+   "id": 55,
+   "name": "contours",
+   "category": "Map and technical",
+   "tier": "core",
+   "family": "N\u00b7isoline",
+   "scale": 80,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": true,
+   "colors": [
+    "#f7f3e8",
+    "#9a6b3a",
+    "#2b2f3a"
+   ],
+   "avg_rgba": [
+    240,
+    232,
+    218,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R4",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 2,
+      "gain": 30,
+      "salt": 37,
+      "iso": {
+       "levels": 14,
+       "lw": 2000
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 56,
+   "name": "hatch",
+   "category": "Map and technical",
+   "tier": "core",
+   "family": "S\u00b7hatch",
+   "scale": 6,
+   "angle": 128,
+   "flow": false,
+   "theme_colors": true,
+   "colors": [
+    "#f7f3e8",
+    "#2b2f3a",
+    "#2b2f3a"
+   ],
+   "avg_rgba": [
+    217,
+    214,
+    206,
+    255
+   ],
+   "layers": [
+    {
+     "family": "S",
+     "ramp": "R4",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "linear",
+      "prof": "hatch",
+      "lw": 9000
+     }
+    }
+   ]
+  },
+  {
+   "id": 57,
+   "name": "crosshatch",
+   "category": "Map and technical",
+   "tier": "core",
+   "family": "S\u00b7hatch \u00d72",
+   "scale": 6,
+   "angle": 128,
+   "flow": false,
+   "theme_colors": true,
+   "colors": [
+    "#f7f3e8",
+    "#2b2f3a",
+    "#2b2f3a"
+   ],
+   "avg_rgba": [
+    199,
+    197,
+    191,
+    255
+   ],
+   "layers": [
+    {
+     "family": "S",
+     "ramp": "R4",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "linear",
+      "prof": "hatch",
+      "lw": 8000,
+      "cross": -256
+     }
+    }
+   ]
+  },
+  {
+   "id": 58,
+   "name": "stipple",
+   "category": "Map and technical",
+   "tier": "core",
+   "family": "X\u00b7disc",
+   "scale": 3,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": true,
+   "colors": [
+    "#f7f3e8",
+    "#2b2f3a",
+    "#2b2f3a"
+   ],
+   "avg_rgba": [
+    246,
+    242,
+    231,
+    255
+   ],
+   "layers": [
+    {
+     "family": "X",
+     "ramp": "R4",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "shape": "disc",
+      "rmin": 1800,
+      "rmax": 3200,
+      "p": 170,
+      "K": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": 59,
+   "name": "dots",
+   "category": "Map and technical",
+   "tier": "core",
+   "family": "L\u00b7dot grid",
+   "scale": 6,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": true,
+   "colors": [
+    "#f7f3e8",
+    "#2b2f3a",
+    "#2b2f3a"
+   ],
+   "avg_rgba": [
+    230,
+    227,
+    218,
+    255
+   ],
+   "layers": [
+    {
+     "family": "L",
+     "ramp": "R4",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "dot",
+      "r": 11000,
+      "stag": false
+     }
+    }
+   ]
+  },
+  {
+   "id": 60,
+   "name": "section-general",
+   "category": "Map and technical",
+   "tier": "core",
+   "family": "S\u00b7hatch",
+   "scale": 6,
+   "angle": 128,
+   "flow": false,
+   "theme_colors": true,
+   "colors": [
+    "#f7f3e8",
+    "#2b2f3a",
+    "#2b2f3a"
+   ],
+   "avg_rgba": [
+    223,
+    220,
+    212,
+    255
+   ],
+   "layers": [
+    {
+     "family": "S",
+     "ramp": "R4",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "linear",
+      "prof": "hatch",
+      "lw": 7000
+     }
+    }
+   ]
+  },
+  {
+   "id": 61,
+   "name": "camo",
+   "category": "Miscellaneous",
+   "tier": "core",
+   "family": "N\u00b7posterize",
+   "scale": 40,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#6b7a3a",
+    "#4a3b22",
+    "#1e2314"
+   ],
+   "avg_rgba": [
+    71,
+    63,
+    35,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R3",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 2,
+      "post": 3,
+      "gain": 16,
+      "salt": 39,
+      "warp": 30000
+     }
+    }
+   ]
+  },
+  {
+   "id": 62,
+   "name": "clouds",
+   "category": "Miscellaneous",
+   "tier": "core",
+   "family": "N\u00b7soft",
+   "scale": 80,
+   "angle": 0,
+   "flow": true,
+   "theme_colors": false,
+   "colors": [
+    "#3f86d1",
+    "#ffffff",
+    "#d9e8f7"
+   ],
+   "avg_rgba": [
+    187,
+    212,
+    239,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R0",
+     "colors": [
+      0,
+      1
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 5,
+      "gain": 40,
+      "bias": -4000,
+      "salt": 41,
+      "power": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": 63,
+   "name": "honeycomb",
+   "category": "Miscellaneous",
+   "tier": "core",
+   "family": "L\u00b7hex outline",
+   "scale": 10,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#f0b429",
+    "#7a4a05",
+    "#ffd978"
+   ],
+   "avg_rgba": [
+    197,
+    142,
+    28,
+    255
+   ],
+   "layers": [
+    {
+     "family": "L",
+     "ramp": "R0",
+     "colors": [
+      0,
+      1
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "hexline",
+      "m": 4500
+     }
+    }
+   ]
+  },
+  {
+   "id": 64,
+   "name": "maple",
+   "category": "Woods",
+   "tier": "ext",
+   "family": "S\u00b7warped",
+   "scale": 8,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#f1e1bd",
+    "#d9bf8c",
+    "#a98a55"
+   ],
+   "avg_rgba": [
+    233,
+    214,
+    174,
+    255
+   ],
+   "layers": [
+    {
+     "family": "S",
+     "ramp": "R1",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "linear",
+      "prof": "tri",
+      "warp": 40000,
+      "wfu": 5,
+      "wfv": 2,
+      "woct": 2,
+      "g": 80,
+      "gs": 10,
+      "gv": 3,
+      "power": 3,
+      "gain": 18
+     }
+    }
+   ]
+  },
+  {
+   "id": 65,
+   "name": "cherry",
+   "category": "Woods",
+   "tier": "ext",
+   "family": "S\u00b7warped",
+   "scale": 8,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#c9774a",
+    "#93482a",
+    "#5a2412"
+   ],
+   "avg_rgba": [
+    186,
+    106,
+    65,
+    255
+   ],
+   "layers": [
+    {
+     "family": "S",
+     "ramp": "R1",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "linear",
+      "prof": "tri",
+      "warp": 60000,
+      "wfu": 5,
+      "wfv": 2,
+      "woct": 2,
+      "g": 100,
+      "gs": 10,
+      "gv": 3,
+      "power": 3,
+      "gain": 18
+     }
+    }
+   ]
+  },
+  {
+   "id": 66,
+   "name": "bamboo",
+   "category": "Woods",
+   "tier": "ext",
+   "family": "S\u00b7linear + nodes",
+   "scale": 20,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#d9c777",
+    "#a8963f",
+    "#5e5420"
+   ],
+   "avg_rgba": [
+    190,
+    172,
+    89,
+    255
+   ],
+   "layers": [
+    {
+     "family": "S",
+     "ramp": "R1",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "linear",
+      "prof": "tri",
+      "g": 130,
+      "gs": 22,
+      "gv": 2,
+      "power": 2,
+      "gain": 16,
+      "cross": 256,
+      "lw": 1500
+     }
+    }
+   ]
+  },
+  {
+   "id": 67,
+   "name": "plank-floor",
+   "category": "Woods",
+   "tier": "ext",
+   "family": "L\u00b7planks + S",
+   "scale": 32,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#c99a62",
+    "#8a5e30",
+    "#4a2e14"
+   ],
+   "avg_rgba": [
+    185,
+    139,
+    85,
+    255
+   ],
+   "layers": [
+    {
+     "family": "S",
+     "ramp": "R1",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "linear",
+      "prof": "tri",
+      "warp": 50000,
+      "wfu": 4,
+      "wfv": 2,
+      "g": 110,
+      "gs": 10,
+      "gv": 3,
+      "power": 3,
+      "gain": 18,
+      "rot": 256
+     }
+    },
+    {
+     "family": "L",
+     "ramp": "R6",
+     "colors": [
+      2,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "planks",
+      "len": 4,
+      "m": 1800,
+      "inv": true
+     }
+    }
+   ]
+  },
+  {
+   "id": 68,
+   "name": "driftwood",
+   "category": "Woods",
+   "tier": "ext",
+   "family": "N\u00b7ridged + S",
+   "scale": 20,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#cfc6b6",
+    "#8f8574",
+    "#4c453a"
+   ],
+   "avg_rgba": [
+    107,
+    99,
+    85,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R1",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 4,
+      "aspect": 4,
+      "warp": 30000,
+      "mode": "ridged",
+      "power": 2,
+      "gain": 20,
+      "salt": 47
+     }
+    }
+   ]
+  },
+  {
+   "id": 69,
+   "name": "hammered",
+   "category": "Metals",
+   "tier": "ext",
+   "family": "C\u00b7F1 dimple",
+   "scale": 14,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#e0a070",
+    "#8a4f28",
+    "#ffe0c0"
+   ],
+   "avg_rgba": [
+    154,
+    94,
+    53,
+    255
+   ],
+   "layers": [
+    {
+     "family": "C",
+     "ramp": "R1",
+     "colors": [
+      1,
+      0,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "mode": 0,
+      "jit": 60000,
+      "power": 2,
+      "gain": 18
+     }
+    }
+   ]
+  },
+  {
+   "id": 70,
+   "name": "verdigris",
+   "category": "Metals",
+   "tier": "ext",
+   "family": "N+X",
+   "scale": 18,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#5fa89a",
+    "#b8693a",
+    "#a8d6c4"
+   ],
+   "avg_rgba": [
+    171,
+    115,
+    73,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R1",
+     "colors": [
+      1,
+      0,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 5,
+      "warp": 20000,
+      "mode": "turb",
+      "power": 2,
+      "gain": 20,
+      "bias": -3000,
+      "salt": 49
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R6",
+     "colors": [
+      0,
+      2
+     ],
+     "tint": 60,
+     "params": {
+      "shape": "disc",
+      "rmin": 2500,
+      "rmax": 7000,
+      "p": 80,
+      "K": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": 71,
+   "name": "flagstone",
+   "category": "Stone and masonry",
+   "tier": "ext",
+   "family": "C\u00b7F2-F1",
+   "scale": 36,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#a79f8c",
+    "#7e7664",
+    "#4a4538"
+   ],
+   "avg_rgba": [
+    138,
+    130,
+    112,
+    255
+   ],
+   "layers": [
+    {
+     "family": "C",
+     "ramp": "R0",
+     "colors": [
+      1,
+      0
+     ],
+     "tint": 45,
+     "params": {
+      "mode": 2,
+      "jit": 45000,
+      "edge": 5000
+     }
+    }
+   ]
+  },
+  {
+   "id": 72,
+   "name": "limestone-block",
+   "category": "Stone and masonry",
+   "tier": "ext",
+   "family": "L\u00b7bond running",
+   "scale": 32,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#dcd2b8",
+    "#bdb398",
+    "#8f8670"
+   ],
+   "avg_rgba": [
+    204,
+    194,
+    168,
+    255
+   ],
+   "layers": [
+    {
+     "family": "L",
+     "ramp": "R7",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 10,
+     "params": {
+      "kind": "brick_running",
+      "m": 2200
+     }
+    }
+   ]
+  },
+  {
+   "id": 73,
+   "name": "terrazzo",
+   "category": "Stone and masonry",
+   "tier": "ext",
+   "family": "X\u00b7chip",
+   "scale": 8,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#eee9de",
+    "#b8532f",
+    "#55606b"
+   ],
+   "avg_rgba": [
+    233,
+    226,
+    215,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R0",
+     "colors": [
+      0,
+      0
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 2,
+      "gain": 10,
+      "salt": 51
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R5",
+     "colors": [
+      1,
+      2
+     ],
+     "tint": 40,
+     "params": {
+      "shape": "chip",
+      "rmin": 2500,
+      "rmax": 7500,
+      "p": 255,
+      "K": 4
+     }
+    }
+   ]
+  },
+  {
+   "id": 74,
+   "name": "adobe",
+   "category": "Stone and masonry",
+   "tier": "ext",
+   "family": "N\u00b7rough + X",
+   "scale": 6,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#c9966a",
+    "#a1714a",
+    "#e6c9a0"
+   ],
+   "avg_rgba": [
+    200,
+    152,
+    109,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R1",
+     "colors": [
+      1,
+      0,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 4,
+      "gain": 16,
+      "salt": 53
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R6",
+     "colors": [
+      2,
+      1
+     ],
+     "tint": 0,
+     "params": {
+      "shape": "needle",
+      "rmin": 3000,
+      "rmax": 6500,
+      "p": 60,
+      "K": 3
+     }
+    }
+   ]
+  },
+  {
+   "id": 75,
+   "name": "cracked-earth",
+   "category": "Ground and terrain",
+   "tier": "ext",
+   "family": "C\u00b7F2-F1",
+   "scale": 24,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#c8a77a",
+    "#8a6a45",
+    "#2f2214"
+   ],
+   "avg_rgba": [
+    162,
+    130,
+    89,
+    255
+   ],
+   "layers": [
+    {
+     "family": "C",
+     "ramp": "R0",
+     "colors": [
+      1,
+      0
+     ],
+     "tint": 40,
+     "params": {
+      "mode": 2,
+      "jit": 62000,
+      "edge": 1800
+     }
+    }
+   ]
+  },
+  {
+   "id": 76,
+   "name": "dunes",
+   "category": "Ground and terrain",
+   "tier": "ext",
+   "family": "S\u00b7warped wave",
+   "scale": 32,
+   "angle": 40,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#d8b878",
+    "#efd7a0",
+    "#a07d48"
+   ],
+   "avg_rgba": [
+    209,
+    178,
+    118,
+    255
+   ],
+   "layers": [
+    {
+     "family": "S",
+     "ramp": "R1",
+     "colors": [
+      2,
+      0,
+      1
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "linear",
+      "prof": "saw",
+      "warp": 60000,
+      "wfu": 2,
+      "wfv": 3,
+      "woct": 2,
+      "g": 20,
+      "gs": 40,
+      "gv": 8,
+      "gain": 14
+     }
+    }
+   ]
+  },
+  {
+   "id": 77,
+   "name": "basket",
+   "category": "Fabrics",
+   "tier": "ext",
+   "family": "W\u00b7basket 2/2",
+   "scale": 6,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#c8b48a",
+    "#8a7248",
+    "#e8d9b4"
+   ],
+   "avg_rgba": [
+    175,
+    154,
+    112,
+    255
+   ],
+   "layers": [
+    {
+     "family": "W",
+     "ramp": "R0",
+     "colors": [
+      0,
+      1
+     ],
+     "tint": 35,
+     "params": {
+      "pat": "basket",
+      "gap": 3000
+     }
+    }
+   ]
+  },
+  {
+   "id": 78,
+   "name": "tweed",
+   "category": "Fabrics",
+   "tier": "ext",
+   "family": "W\u00b7twill + X",
+   "scale": 5,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#7b7f84",
+    "#a68b6a",
+    "#b8532f"
+   ],
+   "avg_rgba": [
+    142,
+    133,
+    122,
+    255
+   ],
+   "layers": [
+    {
+     "family": "W",
+     "ramp": "R0",
+     "colors": [
+      0,
+      1
+     ],
+     "tint": 40,
+     "params": {
+      "pat": "twill",
+      "ab": [
+       2,
+       2
+      ],
+      "gap": 2000
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R6",
+     "colors": [
+      2,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "shape": "needle",
+      "rmin": 3500,
+      "rmax": 6000,
+      "p": 40,
+      "K": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": 79,
+   "name": "tartan",
+   "category": "Fabrics",
+   "tier": "ext",
+   "family": "S\u00b7bands \u00d72",
+   "scale": 32,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#9c1c24",
+    "#1f6b3a",
+    "#14233f"
+   ],
+   "avg_rgba": [
+    99,
+    51,
+    47,
+    255
+   ],
+   "layers": [
+    {
+     "family": "FLAT",
+     "ramp": "R0",
+     "colors": [
+      0,
+      0
+     ],
+     "tint": 0,
+     "params": {}
+    },
+    {
+     "family": "S",
+     "ramp": "R6",
+     "colors": [
+      1,
+      1
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "linear",
+      "prof": "hatch",
+      "lw": 22000,
+      "alpha": 150
+     }
+    },
+    {
+     "family": "S",
+     "ramp": "R6",
+     "colors": [
+      2,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "linear",
+      "prof": "hatch",
+      "lw": 12000,
+      "rot": 256,
+      "alpha": 150
+     }
+    }
+   ]
+  },
+  {
+   "id": 80,
+   "name": "caustics",
+   "category": "Liquids",
+   "tier": "ext",
+   "family": "C\u00b7F2-F1 warped",
+   "scale": 24,
+   "angle": 0,
+   "flow": true,
+   "theme_colors": false,
+   "colors": [
+    "#1b6aa0",
+    "#e8fbff",
+    "#0e3f6a"
+   ],
+   "avg_rgba": [
+    81,
+    135,
+    171,
+    255
+   ],
+   "layers": [
+    {
+     "family": "C",
+     "ramp": "R1",
+     "colors": [
+      1,
+      0,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "mode": 1,
+      "jit": 62000,
+      "mul": 44
+     }
+    }
+   ]
+  },
+  {
+   "id": 81,
+   "name": "rain-ripples",
+   "category": "Liquids",
+   "tier": "ext",
+   "family": "X\u00b7ring",
+   "scale": 16,
+   "angle": 0,
+   "flow": true,
+   "theme_colors": false,
+   "colors": [
+    "#5f8ba8",
+    "#e8f3f8",
+    "#2e5a78"
+   ],
+   "avg_rgba": [
+    62,
+    104,
+    131,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R0",
+     "colors": [
+      2,
+      0
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 2,
+      "gain": 10,
+      "salt": 55
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R4",
+     "colors": [
+      2,
+      1,
+      0
+     ],
+     "tint": 0,
+     "params": {
+      "shape": "ring",
+      "rmin": 7000,
+      "rmax": 15000,
+      "p": 190,
+      "K": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": 82,
+   "name": "lava",
+   "category": "Liquids",
+   "tier": "ext",
+   "family": "N\u00b7ridged + warp",
+   "scale": 30,
+   "angle": 0,
+   "flow": true,
+   "theme_colors": false,
+   "colors": [
+    "#ff8a1f",
+    "#ffd35c",
+    "#1c1210"
+   ],
+   "avg_rgba": [
+    226,
+    151,
+    53,
+    255
+   ],
+   "layers": [
+    {
+     "family": "C",
+     "ramp": "R1",
+     "colors": [
+      1,
+      0,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "mode": 1,
+      "jit": 62000,
+      "mul": 30
+     }
+    }
+   ]
+  },
+  {
+   "id": 83,
+   "name": "lawn-stripes",
+   "category": "Foliage",
+   "tier": "ext",
+   "family": "S\u00b7square soft",
+   "scale": 24,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#4c9a38",
+    "#86b84a",
+    "#1f4a14"
+   ],
+   "avg_rgba": [
+    68,
+    121,
+    42,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R0",
+     "colors": [
+      0,
+      1
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 2,
+      "gain": 10,
+      "salt": 57
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R5",
+     "colors": [
+      0,
+      1
+     ],
+     "tint": 40,
+     "params": {
+      "shape": "blade",
+      "rmin": 5000,
+      "rmax": 11000,
+      "p": 255,
+      "K": 3
+     }
+    },
+    {
+     "family": "S",
+     "ramp": "R6",
+     "colors": [
+      2,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "linear",
+      "prof": "square",
+      "duty": 32768,
+      "alpha": 60
+     }
+    }
+   ]
+  },
+  {
+   "id": 84,
+   "name": "pine-needles",
+   "category": "Foliage",
+   "tier": "ext",
+   "family": "X\u00b7blade long",
+   "scale": 12,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#6f6a2c",
+    "#a28f4c",
+    "#2a3a1a"
+   ],
+   "avg_rgba": [
+    81,
+    85,
+    37,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R0",
+     "colors": [
+      2,
+      0
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 3,
+      "gain": 12,
+      "salt": 59
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R5",
+     "colors": [
+      1,
+      0
+     ],
+     "tint": 60,
+     "params": {
+      "shape": "needle",
+      "rmin": 14000,
+      "rmax": 24000,
+      "p": 255,
+      "K": 4
+     }
+    }
+   ]
+  },
+  {
+   "id": 85,
+   "name": "welded-wire",
+   "category": "Industrial",
+   "tier": "ext",
+   "family": "L\u00b7rect wire",
+   "scale": 12,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#3d444b",
+    "#3d444b",
+    "#8f979f"
+   ],
+   "avg_rgba": [
+    114,
+    121,
+    129,
+    78
+   ],
+   "layers": [
+    {
+     "family": "L",
+     "ramp": "R6",
+     "colors": [
+      0,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "wire",
+      "w": 3800
+     }
+    }
+   ]
+  },
+  {
+   "id": 86,
+   "name": "safety-stripes",
+   "category": "Industrial",
+   "tier": "ext",
+   "family": "S\u00b7square 45\u00b0",
+   "scale": 16,
+   "angle": 128,
+   "flow": true,
+   "theme_colors": false,
+   "colors": [
+    "#f5c400",
+    "#15171a",
+    "#f5c400"
+   ],
+   "avg_rgba": [
+    128,
+    106,
+    14,
+    255
+   ],
+   "layers": [
+    {
+     "family": "S",
+     "ramp": "R2",
+     "colors": [
+      0,
+      1
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "linear",
+      "prof": "square",
+      "duty": 32768
+     }
+    }
+   ]
+  },
+  {
+   "id": 87,
+   "name": "rubber-mat",
+   "category": "Industrial",
+   "tier": "ext",
+   "family": "L\u00b7dome grid",
+   "scale": 10,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#2a2c30",
+    "#5b5f66",
+    "#0c0d0f"
+   ],
+   "avg_rgba": [
+    42,
+    44,
+    48,
+    255
+   ],
+   "layers": [
+    {
+     "family": "FLAT",
+     "ramp": "R0",
+     "colors": [
+      0,
+      0
+     ],
+     "tint": 0,
+     "params": {}
+    },
+    {
+     "family": "L",
+     "ramp": "R6",
+     "colors": [
+      2,
+      1
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "dome",
+      "r": 24000,
+      "light": 26000,
+      "stag": false
+     }
+    }
+   ]
+  },
+  {
+   "id": 88,
+   "name": "section-steel",
+   "category": "Map and technical",
+   "tier": "ext",
+   "family": "S\u00b7hatch \u00d72",
+   "scale": 6,
+   "angle": 128,
+   "flow": false,
+   "theme_colors": true,
+   "colors": [
+    "#f7f3e8",
+    "#2b2f3a",
+    "#2b2f3a"
+   ],
+   "avg_rgba": [
+    218,
+    215,
+    207,
+    255
+   ],
+   "layers": [
+    {
+     "family": "S",
+     "ramp": "R4",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "linear",
+      "prof": "hatch",
+      "lw": 5000,
+      "pair": 22000
+     }
+    }
+   ]
+  },
+  {
+   "id": 89,
+   "name": "section-bronze",
+   "category": "Map and technical",
+   "tier": "ext",
+   "family": "S\u00b7hatch + dash",
+   "scale": 6,
+   "angle": 128,
+   "flow": false,
+   "theme_colors": true,
+   "colors": [
+    "#f7f3e8",
+    "#2b2f3a",
+    "#2b2f3a"
+   ],
+   "avg_rgba": [
+    228,
+    224,
+    215,
+    255
+   ],
+   "layers": [
+    {
+     "family": "S",
+     "ramp": "R4",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "linear",
+      "prof": "hatch",
+      "lw": 7500,
+      "altdash": true
+     }
+    }
+   ]
+  },
+  {
+   "id": 90,
+   "name": "section-rubber",
+   "category": "Map and technical",
+   "tier": "ext",
+   "family": "S\u00b7hatch dense",
+   "scale": 4,
+   "angle": 128,
+   "flow": false,
+   "theme_colors": true,
+   "colors": [
+    "#f7f3e8",
+    "#2b2f3a",
+    "#2b2f3a"
+   ],
+   "avg_rgba": [
+    163,
+    162,
+    160,
+    255
+   ],
+   "layers": [
+    {
+     "family": "S",
+     "ramp": "R4",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "linear",
+      "prof": "hatch",
+      "lw": 26000
+     }
+    }
+   ]
+  },
+  {
+   "id": 91,
+   "name": "section-insulation",
+   "category": "Map and technical",
+   "tier": "ext",
+   "family": "S\u00b7zigzag",
+   "scale": 8,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": true,
+   "colors": [
+    "#f7f3e8",
+    "#2b2f3a",
+    "#2b2f3a"
+   ],
+   "avg_rgba": [
+    230,
+    227,
+    218,
+    255
+   ],
+   "layers": [
+    {
+     "family": "S",
+     "ramp": "R4",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "zigzag",
+      "prof": "hatch",
+      "lw": 6500
+     }
+    }
+   ]
+  },
+  {
+   "id": 92,
+   "name": "section-earth",
+   "category": "Map and technical",
+   "tier": "ext",
+   "family": "S\u00b7hatch + X",
+   "scale": 8,
+   "angle": 128,
+   "flow": false,
+   "theme_colors": true,
+   "colors": [
+    "#f7f3e8",
+    "#2b2f3a",
+    "#2b2f3a"
+   ],
+   "avg_rgba": [
+    225,
+    222,
+    213,
+    255
+   ],
+   "layers": [
+    {
+     "family": "S",
+     "ramp": "R4",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "linear",
+      "prof": "hatch",
+      "lw": 5500,
+      "rot": 0
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R6",
+     "colors": [
+      1,
+      1
+     ],
+     "tint": 0,
+     "params": {
+      "shape": "disc",
+      "rmin": 1800,
+      "rmax": 3000,
+      "p": 140,
+      "K": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": 93,
+   "name": "section-concrete",
+   "category": "Map and technical",
+   "tier": "ext",
+   "family": "X\u00b7disc+tri",
+   "scale": 8,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": true,
+   "colors": [
+    "#f7f3e8",
+    "#2b2f3a",
+    "#2b2f3a"
+   ],
+   "avg_rgba": [
+    243,
+    240,
+    229,
+    255
+   ],
+   "layers": [
+    {
+     "family": "X",
+     "ramp": "R4",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "shape": "disc",
+      "rmin": 1800,
+      "rmax": 3200,
+      "p": 230,
+      "K": 3
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R6",
+     "colors": [
+      1,
+      1
+     ],
+     "tint": 0,
+     "params": {
+      "shape": "tri",
+      "rmin": 4200,
+      "rmax": 6200,
+      "p": 110,
+      "K": 1,
+      "sd": 9
+     }
+    }
+   ]
+  },
+  {
+   "id": 94,
+   "name": "orchard",
+   "category": "Map and technical",
+   "tier": "ext",
+   "family": "X\u00b7glyph tree",
+   "scale": 14,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": true,
+   "colors": [
+    "#f7f3e8",
+    "#3f8a3c",
+    "#1f4f22"
+   ],
+   "avg_rgba": [
+    242,
+    240,
+    227,
+    255
+   ],
+   "layers": [
+    {
+     "family": "X",
+     "ramp": "R4",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "shape": "tree",
+      "rmin": 7500,
+      "rmax": 9500,
+      "p": 255,
+      "K": 1,
+      "theta": 0,
+      "jx": 30
+     }
+    }
+   ]
+  },
+  {
+   "id": 95,
+   "name": "fur",
+   "category": "Miscellaneous",
+   "tier": "ext",
+   "family": "X\u00b7blade fine + N",
+   "scale": 3,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#8a5a34",
+    "#c79a66",
+    "#4a2e18"
+   ],
+   "avg_rgba": [
+    135,
+    90,
+    53,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R1",
+     "colors": [
+      2,
+      0,
+      1
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 3,
+      "gain": 14,
+      "salt": 61
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R5",
+     "colors": [
+      1,
+      2
+     ],
+     "tint": 50,
+     "params": {
+      "shape": "needle",
+      "rmin": 9000,
+      "rmax": 16000,
+      "p": 255,
+      "K": 4
+     }
+    }
+   ]
+  },
+  {
+   "id": 96,
+   "name": "scales",
+   "category": "Miscellaneous",
+   "tier": "ext",
+   "family": "L\u00b7scale",
+   "scale": 10,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#2f7a4a",
+    "#8fd1a0",
+    "#123d26"
+   ],
+   "avg_rgba": [
+    72,
+    125,
+    91,
+    255
+   ],
+   "layers": [
+    {
+     "family": "FLAT",
+     "ramp": "R0",
+     "colors": [
+      0,
+      0
+     ],
+     "tint": 0,
+     "params": {}
+    },
+    {
+     "family": "L",
+     "ramp": "R6",
+     "colors": [
+      2,
+      1
+     ],
+     "tint": 60,
+     "params": {
+      "kind": "scale",
+      "r": 42000
+     }
+    }
+   ]
+  },
+  {
+   "id": 97,
+   "name": "cork",
+   "category": "Miscellaneous",
+   "tier": "ext",
+   "family": "X\u00b7chip + N",
+   "scale": 5,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#c89a62",
+    "#8a5e36",
+    "#e6c28f"
+   ],
+   "avg_rgba": [
+    155,
+    112,
+    70,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R1",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 4,
+      "gain": 16,
+      "salt": 63
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R5",
+     "colors": [
+      1,
+      2
+     ],
+     "tint": 60,
+     "params": {
+      "shape": "ellipse",
+      "q": 11,
+      "rmin": 2500,
+      "rmax": 6500,
+      "p": 255,
+      "K": 4,
+      "dome": 80
+     }
+    }
+   ]
+  },
+  {
+   "id": 98,
+   "name": "paper",
+   "category": "Miscellaneous",
+   "tier": "ext",
+   "family": "N\u00b7rough fine",
+   "scale": 3,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#f7f3ea",
+    "#e9e2d2",
+    "#fffdf8"
+   ],
+   "avg_rgba": [
+    246,
+    242,
+    233,
+    255
+   ],
+   "layers": [
+    {
+     "family": "N",
+     "ramp": "R1",
+     "colors": [
+      1,
+      0,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "oct": 4,
+      "gain": 12,
+      "salt": 65
+     }
+    },
+    {
+     "family": "X",
+     "ramp": "R6",
+     "colors": [
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "shape": "needle",
+      "rmin": 3000,
+      "rmax": 8000,
+      "p": 40,
+      "K": 2,
+      "alpha": 70
+     }
+    }
+   ]
+  },
+  {
+   "id": 99,
+   "name": "leather",
+   "category": "Miscellaneous",
+   "tier": "ext",
+   "family": "C\u00b7F1 + N",
+   "scale": 6,
+   "angle": 0,
+   "flow": false,
+   "theme_colors": false,
+   "colors": [
+    "#7a4a2a",
+    "#4a2a14",
+    "#a6703f"
+   ],
+   "avg_rgba": [
+    85,
+    49,
+    25,
+    255
+   ],
+   "layers": [
+    {
+     "family": "C",
+     "ramp": "R1",
+     "colors": [
+      1,
+      0,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "mode": 0,
+      "jit": 60000,
+      "power": 2,
+      "gain": 14
+     }
+    }
+   ]
+  },
+  {
+   "id": 100,
+   "name": "halftone",
+   "category": "Miscellaneous",
+   "tier": "ext",
+   "family": "L\u00b7dot rot",
+   "scale": 6,
+   "angle": 128,
+   "flow": false,
+   "theme_colors": true,
+   "colors": [
+    "#f7f3e8",
+    "#2b2f3a",
+    "#2b2f3a"
+   ],
+   "avg_rgba": [
+    153,
+    153,
+    152,
+    255
+   ],
+   "layers": [
+    {
+     "family": "L",
+     "ramp": "R4",
+     "colors": [
+      0,
+      1,
+      2
+     ],
+     "tint": 0,
+     "params": {
+      "kind": "htdot",
+      "r": 38000
+     }
+    }
+   ]
+  }
+ ]
+}

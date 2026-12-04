@@ -76,3 +76,41 @@ class EchoTests(unittest.TestCase):
         self.assertEqual(default,run(4100,slow,vhf_slot_ms=4000,vhf_period_ms=18000))
         self.assertEqual(default["cycles"],120)
         self.assertGreater(default["joined"],0)
+
+    def test_compact_echo_wire_and_guard(self):
+        field = bytes.fromhex("0082")
+        raw = ECHO.pack(TAG, NET_ID, 1, 0, field)
+        packet = protect(raw[1:])
+        self.assertEqual(len(packet), 11)
+        self.assertEqual(unpack_echo(packet, 0, OFFSET, 7, compact=True), (1, field))
+        for bad in (protect(raw), packet[:-1] + bytes([packet[-1] ^ 1])):
+            with self.assertRaises(ValueError):
+                unpack_echo(bad, 0, OFFSET, 7, compact=True)
+        with self.assertRaises(ValueError):
+            unpack_echo(packet, 0, OFFSET, 7)
+        net = EchoStudy(4100, 1, transition_ms=1440, option="compact")
+        levels = [[0.] * 15 for _ in range(15)]
+        beacon, duration = net.prepare("beacon", net.base, 0)
+        net.receive(Airborne(0, duration, net.base, 1, beacon, [False]*15, "beacon", 0), levels)
+        delegate = net.first + beacon.echo_member
+        self.assertEqual(net.prepare("echo", delegate, 0, start=82), (packet, 7.))
+        self.assertIsNone(net.prepare("echo", delegate, 0, start=82.001))
+
+    def test_alternate_slot_boundaries_and_original_expiry(self):
+        earlier = EchoStudy(4100, 1, option="earlier")
+        self.assertEqual(earlier.data_start(3) + 20 * earlier.data_rows(3), earlier.offset)
+        self.assertEqual(earlier.offset + earlier.window_ms / 1000, 89)
+        net = EchoStudy(4100, 1, option="next", transition_ms=2184)
+        net.controller.update({2: net.base, 3: net.base, 4: net.base + 1})
+        self.assertEqual((net.join_start(2), net.join_start(3), net.join_start(4)), (22, 30, 22))
+        self.assertEqual(net.data_rows(3), 1)
+        raw = ECHO.pack(TAG, NET_ID, 1, 2, bytes.fromhex("0082"))
+        packet = protect(raw)
+        start = 2*CYCLE + net.offset
+        net.direct_copy[1, 2] = packet
+        self.assertIsNone(net.prepare("echo", 1, 2, start=start))
+        net.heard_grant[0] = 3
+        self.assertEqual(net.prepare("echo", 1, 2, start=start), (packet, 8.))
+        echo = Airborne(start, start+8, 1, 7, packet, [False]*15, "echo", 2)
+        net.receive(echo, [[0.]*15 for _ in range(15)])
+        self.assertEqual(net.leases[0].until, 5*CYCLE)

@@ -22,12 +22,22 @@ class SharedNet:
         self.bodies = [random.Random(f"body/{seed}/{i}").randbytes(SIZES[i%3]) for i in range(N)]
         self.senders = [Transfer(body, (1,i+1,1), 4, compact=True) for i,body in enumerate(self.bodies)]
         self.controller = {}
+        self.broad_window_s = 20
         self.control_lane = 0
         self.data_lanes = (1, lanes//2, lanes-2)
 
     def positions(self):
         rng = random.Random(f"net_positions/{self.seed}")
         return [(rng.uniform(.3,.7), rng.uniform(.3,.7)) for _ in self.senders] + [(.5,.5),(.52,.51)]
+
+    def join_start(self, cycle):
+        return 22
+
+    def data_start(self, cycle):
+        return self.join_start(cycle) + (self.broad_window_s if cycle%3 == 0 else 0)
+
+    def data_rows(self, cycle):
+        return min(2, int((89-self.data_start(cycle))//20))
 
     def opportunities(self):
         rotation = 0
@@ -41,8 +51,8 @@ class SharedNet:
             yield start, controller, cycle, self.control_lane, 0., "beacon" if allow else "recovery_beacon"
             if not allow:
                 continue
-            data = start + 22 + (20 if cycle%3==0 else 0)
-            for row in range(2):
+            data = start + self.data_start(cycle)
+            for row in range(self.data_rows(cycle)):
                 for lane in self.data_lanes:
                     yield data+20*row, self.first+rotation, cycle, lane, 0., "data"
                     rotation = (rotation+1)%N

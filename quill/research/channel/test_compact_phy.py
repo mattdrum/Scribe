@@ -43,3 +43,18 @@ class CompactPhyTests(unittest.TestCase):
         wave = normal_burst(encode(packet,len(packet)),len(packet))
         self.assertEqual(1000*len(wave),FS*WAVEFORM_MS)
         self.assertEqual(WAVEFORM_MS,5816)
+
+    def test_short_echo_render_and_blind_decode(self):
+        from echo_trials import ECHO, NET_ID, TAG, unpack_echo
+        from heartbeat_rx import decode_information
+        from transport import protect
+        raw = ECHO.pack(TAG, NET_ID, 1, 0, bytes.fromhex("0082"))
+        packet = protect(raw[1:])
+        wave = normal_burst(encode(packet, len(packet)), len(packet))
+        self.assertEqual(1000 * len(wave), FS * 5560)
+        y = np.pad(wave, (2000, 1000))
+        rng = np.random.default_rng(8105)
+        y += .025 * (rng.normal(size=len(y)) + 1j*rng.normal(size=len(y)))
+        got, onset, reason = decode_information(y, (11,))
+        self.assertEqual((got, onset, reason), (packet, 2000, "decoded"))
+        self.assertEqual(unpack_echo(got, 0, 82, 7, compact=True), (1, raw[-2:]))

@@ -11,24 +11,40 @@ from transport import CRC
 from watterson import PRESETS, transmit
 
 
-def receive(samples, known_calls=()):
+def decode_information(samples, lengths):
+    """Recover an information block from a bounded one-burst IQ capture.
+
+    The returned onset is in input samples, before the receiver's 2x decimation.
+    The caller owns transport CRC and frame-type validation.
+    """
+    if not len(samples):
+        return None, None, "short_capture"
     y = resample_poly(samples, 1, 2, window=("kaiser", 9))
     search_s = min(3., (len(y)-PRE_LEN-100)/FS)
     if search_s < .25:
-        return None
-    start, carrier, wire, _ = read_header(y, pre(True), True, search_s=search_s)
-    if wire not in (COMPACT_HEART_BYTES, HEART.size + CRC.size):
-        return None
+        return None, None, "short_capture"
+    start, carrier, wire, reason = read_header(y, pre(True), True, search_s=search_s)
+    if wire is None:
+        return None, None, reason
+    if wire not in lengths:
+        return None, 2*start, "unsupported_length"
     m = modem(wire)
     if start+PRE_LEN+(m.nhdr+m.lay[0])*m.gm.sps > len(y):
-        return None
+        return None, 2*start, "truncated_frame"
     soft, _ = rx.rx_gmsk(y, m.gm, m.lay, start, carrier, 600, PRE_LEN, m.nhdr, track=False)
     llr = np.empty_like(soft)
     llr[m.perm] = soft
     bits, _, ok = decode(m.code.H, np.clip(llr, -30, 30), 60)
-    if ok:
+    if not ok:
+        return None, 2*start, "fec_rejected"
+    return np.packbits(bits[:m.code.k]).tobytes(), 2*start, "decoded"
+
+
+def receive(samples, known_calls=()):
+    raw, _, _ = decode_information(samples, (COMPACT_HEART_BYTES, HEART.size + CRC.size))
+    if raw is not None:
         try:
-            return Heartbeat.unpack(np.packbits(bits[:m.code.k]).tobytes(), known_calls)
+            return Heartbeat.unpack(raw, known_calls)
         except ValueError:
             pass
     return None

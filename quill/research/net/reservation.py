@@ -95,8 +95,8 @@ class ReservationNet(SharedNet):
             if not allow:
                 continue
             wide = cycle%3 == 0
-            data_start = start+22+20*wide
-            for slot in range(2*len(self.data_lanes)):
+            data_start = start+self.data_start(cycle)
+            for slot in range(self.data_rows(cycle)*len(self.data_lanes)):
                 row, index = divmod(slot,len(self.data_lanes))
                 yield data_start+20*row, slot, cycle, self.data_lanes[index], 0., "grant"
             # One contention window per candidate per cycle. Wide joins select any
@@ -105,8 +105,8 @@ class ReservationNet(SharedNet):
                 rng = random.Random(f"hf_join/{self.seed}/{cycle}/{member}")
                 broad = wide and rng.random()<.7
                 lane = rng.choice(self.selected) if broad else self.control_lane
-                end = 42 if broad else 89
-                t = start + rng.uniform(22,end-keyed_seconds(12))
+                end = self.data_start(cycle) if broad else 89
+                t = start + rng.uniform(self.join_start(cycle),end-keyed_seconds(12))
                 yield t,self.first+member,cycle,lane,0., "wide_join" if broad else "narrow_join"
 
     def try_join(self, kind, source, cycle, lane, time, busy):
@@ -123,7 +123,7 @@ class ReservationNet(SharedNet):
                 key = (cycle,member)
                 self.busy_retries[key] = min(4,self.busy_retries[key]+1)
                 delay *= rng.randint(1,2**self.busy_retries[key])
-            end = cycle*CYCLE + (42 if kind=="wide_join" else 89)
+            end = cycle*CYCLE + (self.data_start(cycle) if kind=="wide_join" else 89)
             retry = (time+delay,source,cycle,lane,0.,kind) if time+delay+keyed<=end else None
             return None, retry
         self.tries[member] += 1
@@ -140,7 +140,7 @@ class ReservationNet(SharedNet):
         admissions = ()
         grant_count = 0
         if kind == "beacon":
-            grant_count = 2*len(self.data_lanes)
+            grant_count = self.data_rows(cycle)*len(self.data_lanes)
             if self.cold:
                 admissions = tuple(list(self.waiting)[:2])
                 for member in admissions:
@@ -148,7 +148,7 @@ class ReservationNet(SharedNet):
                     if member not in self.rotation:
                         self.rotation.append(member)
                 grant_count = 0
-                for row in range(2):
+                for row in range(self.data_rows(cycle)):
                     for i in range(min(len(self.data_lanes), len(self.rotation))):
                         member = self.rotation[0]
                         self.rotation.rotate(-1)

@@ -68,9 +68,9 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
 test("every listed QSO layout can be themed, saved and reopened", async ({page}) => {
   await page.goto("/");
   const picker = page.getByLabel("Card design");
-  await expect(picker.locator("option")).toHaveCount(27);
+  await expect(picker.locator("option")).toHaveCount(29);
   test.setTimeout(180000);
-  await expect(picker.locator("optgroup")).toHaveCount(11);
+  await expect(picker.locator("optgroup")).toHaveCount(12);
   const options = await picker.locator("option").evaluateAll(items => items.map(o => o.value).filter(Boolean));
   for (const id of options) {
     await picker.selectOption(id);
@@ -114,7 +114,7 @@ test.describe("first visit", () => {
 test("search the library and save user-entered multi-contact rows", async ({page}) => {
   await page.goto("/");
   const design = page.getByLabel("Card design");
-  await expect(design.locator("option")).toHaveCount(27);
+  await expect(design.locator("option")).toHaveCount(29);
   const multi = await page.evaluate(async () => {
     const api = await (await import("/core.js")).loadCore();
     return JSON.parse(api.starter_palette()).templates.find(t => t.slots.includes("qsos"));

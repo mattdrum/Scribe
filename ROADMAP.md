@@ -17,8 +17,8 @@ Review first and get maintainer approval at each checkpoint before starting a ne
 | [ ] Not started | Maintainer | [#4](https://github.com/mattdrum/Scribe/pull/4): review and merge after readiness; not a V1 freeze or M3 approval. |
 | [x] Done | Niko | [#44](https://github.com/mattdrum/Scribe/pull/44): merged main forward at `b42acb2`; conflicted WASM rebuilt from combined sources. |
 | [x] Done | Niko | [#44](https://github.com/mattdrum/Scribe/pull/44) `b42acb2`: [Python, vectors and budget](https://github.com/mattdrum/Scribe/actions/runs/47397065270), [viewer/desktop/Android including macOS retry](https://github.com/mattdrum/Scribe/actions/runs/47397065212) and [Pages](https://github.com/mattdrum/Scribe/actions/runs/47397065217) passed. Stays draft pending its own checkpoint. |
-| [ ] In progress | Niko | [#41](https://github.com/mattdrum/Scribe/pull/41) `f896ac9`: merged main forward, retained the fictional Lexicon and unchanged historical regression fixtures. Scoped example privacy, encoder vectors, 26 keyed references, starter pack, and all 1,281 budgets passed locally. [Hosted CI](https://github.com/mattdrum/Scribe/actions/runs/47403053181) pending. Stays draft. |
-| [ ] In progress | Niko | Report all three PRs and CI, with the six parked commits mapped to [ALPHA_MODEM.md](https://github.com/mattdrum/Scribe/blob/quill-realism/quill/ALPHA_MODEM.md). |
+| [x] Done | Niko | [#41](https://github.com/mattdrum/Scribe/pull/41) `f896ac9` plus inline test fix `2a7556b`: Lexicon remains fictional; historical regression fixtures are unchanged. [Hosted CI](https://github.com/mattdrum/Scribe/actions/runs/47404821844) passed privacy, vectors, 931 Python tests, 26 keyed references and all 1,281 budgets. Viewer packaging pending at checkpoint; PR stays draft. |
+| [x] Done | Niko | Report all three PRs and CI, with the six parked commits mapped to [ALPHA_MODEM.md](https://github.com/mattdrum/Scribe/blob/quill-realism/quill/ALPHA_MODEM.md). |
 
 ### Parked QUILL work (not in #4)
 

@@ -407,7 +407,7 @@ def _prep_slots(slots):
             continue
         if k == "equip":
             out[k] = v
-        elif k in SL.BY_NAME:
+        elif k in SL.KEYED_NAMES:
             out[k] = SL.norm(k, v)
         else:
             raise KeyError(f"unknown slot {k!r}; slots: {sorted(SL.BY_NAME)}")

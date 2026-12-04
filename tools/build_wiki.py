@@ -211,7 +211,7 @@ def _starter_examples():
     return "\n".join([
         "### Every template", "",
         "One picture per template, default theme, with the bytes of the filled-in card and of the by-reference form "
-        "(example data: K4XYZ, Alex, Riverbend TN, EM86qe, and illustrative contacts).", "",
+        "(fictional example data and illustrative contacts).", "",
         f"![contact sheet]({g}/contact_sheet.png)", "",
         "### Every theme", "",
         f"![themes]({g}/themes_sheet.png)", "",

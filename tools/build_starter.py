@@ -11,6 +11,8 @@ import shutil
 import sys
 from pathlib import Path
 
+import starter_cost_docs
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scribe"))
 
@@ -98,6 +100,7 @@ def check():
     if not cur_b.is_file() or cur_b.read_bytes() != data:
         print("starter pack data is stale: run tools/build_starter.py")
         ok = False
+    starter_cost_docs.sync(check=True)
     print("starter pack up to date" if ok else "starter pack out of date")
     return 0 if ok else 1
 
@@ -313,6 +316,7 @@ def main():
     TR.install(TR.Pack(manifest, compiled))
     rows = previews()
     af, ar = costs(rows)
+    starter_cost_docs.sync()
     print(f"average filled {af} B, by reference {ar} B")
 
 

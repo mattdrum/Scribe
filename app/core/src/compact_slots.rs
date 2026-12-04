@@ -1,0 +1,133 @@
+//! Compact groups use only the frozen alpha slot layout. Everything else stays keyed.
+use crate::encode::W;
+use crate::keyed_slots::{self as wire, Field, Value};
+use crate::read::{ReadError, R};
+
+pub(crate) fn class(id: u64) -> Option<u8> {
+    match id {
+        2 | 3 | 12 | 14..=18 | 21..=30 | 32..=34 | 36 | 41 | 45..=47 => Some(2),
+        20 => Some(1),
+        4..=11 | 13 | 19 | 31 | 35 | 37..=40 | 42..=44 | 48 => Some(0),
+        _ => None,
+    }
+}
+
+fn eligible(f: &Field) -> bool {
+    matches!(
+        (class(f.slot_id), &f.value),
+        (Some(0), Value::Unsigned(_)) | (Some(1), Value::Signed(_)) | (Some(2), Value::Bytes(_))
+    )
+}
+
+fn group(out: &mut W, run: &[Field]) -> Result<u64, ReadError> {
+    if run.is_empty() {
+        return Ok(0);
+    }
+    let mut body = W::new();
+    let mask = run.iter().fold(0, |m, f| m | (1 << (f.slot_id - 1)));
+    body.u(mask);
+    let mut ordinary = W::new();
+    for f in run {
+        wire::write_field(&mut ordinary, f)?;
+        match f.value {
+            Value::Unsigned(n) => body.u(n),
+            Value::Signed(n) => body.s(n),
+            Value::Bytes(d) if f.slot_id == 34 => {
+                body.u(d.len() as u64);
+                body.raw(d);
+            }
+            Value::Bytes(d) => {
+                body.tstr(std::str::from_utf8(d).map_err(|_| ReadError("compact UTF-8".into()))?)
+            }
+            _ => return Err(ReadError("unsupported compact field".into())),
+        }
+    }
+    let mut packed = W::new();
+    wire::write_field(
+        &mut packed,
+        &Field {
+            slot_id: 0,
+            value: Value::Bytes(&body.b),
+        },
+    )?;
+    if packed.b.len() < ordinary.b.len() {
+        out.raw(&packed.b);
+        Ok(1)
+    } else {
+        out.raw(&ordinary.b);
+        Ok(run.len() as u64)
+    }
+}
+
+pub(crate) fn group_candidate(fields: &[Field]) -> Result<Vec<u8>, ReadError> {
+    let mut body = W::new();
+    let (mut start, mut count) = (0, 0);
+    for (i, f) in fields.iter().enumerate() {
+        if f.slot_id == 0 {
+            return Err(ReadError("reserved compact key".into()));
+        }
+        if !eligible(f) || (i > start && fields[i - 1].slot_id >= f.slot_id) {
+            count += group(&mut body, &fields[start..i])?;
+            wire::write_field(&mut body, f)?;
+            count += 1;
+            start = i + 1;
+        }
+    }
+    count += group(&mut body, &fields[start..])?;
+    let mut result = W::new();
+    result.u(count);
+    result.raw(&body.b);
+    Ok(result.b)
+}
+
+pub(crate) fn unpack(r: &mut R) -> Result<Vec<u8>, ReadError> {
+    let mut body = W::new();
+    let mut count = 0;
+    for f in wire::decode(r)? {
+        if let (0, Value::Bytes(d)) = (f.slot_id, &f.value) {
+            let mut inner = R::new(d);
+            let mask = inner.u()?;
+            if mask == 0 || mask & 1 != 0 || mask >> 48 != 0 {
+                return Err(ReadError("invalid compact presence map".into()));
+            }
+            for id in 2..=48 {
+                if mask & (1 << (id - 1)) == 0 {
+                    continue;
+                }
+                let text;
+                let v = match class(id) {
+                    Some(0) => Value::Unsigned(inner.u()?),
+                    Some(1) => Value::Signed(inner.s()?),
+                    Some(2) if id == 34 => {
+                        let n = usize::try_from(inner.u()?)
+                            .map_err(|_| ReadError("QSO length".into()))?;
+                        Value::Bytes(inner.raw(n)?)
+                    }
+                    Some(2) => {
+                        text = crate::decode::tstr(&mut inner)?;
+                        Value::Bytes(text.as_bytes())
+                    }
+                    _ => return Err(ReadError("undefined compact field".into())),
+                };
+                wire::write_field(
+                    &mut body,
+                    &Field {
+                        slot_id: id,
+                        value: v,
+                    },
+                )?;
+                count += 1;
+            }
+            if inner.more() {
+                return Err(ReadError("trailing compact data".into()));
+            }
+        } else {
+            wire::write_field(&mut body, &f)?;
+            count += 1;
+        }
+    }
+    let mut out = W::new();
+    out.u(count);
+    out.raw(&body.b);
+    Ok(out.b)
+}

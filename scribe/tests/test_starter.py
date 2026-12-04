@@ -68,9 +68,9 @@ def test_slot_registry_ids_unique_and_below_128():
 
 
 def test_unknown_slot_id_stops_list_without_error():
-    raw = bytes([2, 1, 0x0a]) + b"K4XYZ" + bytes([99, 1, 2])          # slot 1 (call) then an id this registry lacks
-    got, unknown = SL.decode_slots(R(raw))
-    assert got == {"call": "K4XYZ"} and unknown == [99]
+    raw = bytes([2, 1, 0x0a]) + b"W1AW" + bytes([99, 1, 2])          # slot 1 (call) then an id this registry lacks
+    got, unknown = SL.decode_alpha_slots(R(raw))
+    assert got == {"call": "W1AW"} and unknown == [99]
 
 
 def test_bad_slot_values_raise():
@@ -287,9 +287,9 @@ def test_receiver_without_pack_lists_the_contents():
     ex = T.example("classic-l")
     doc = T.fill_ref("classic-l", pack_id=2, **ex)                 # a pack id nobody has
     r = TR.find(doc)[0]
-    assert r.pack_id == 2 and r.slots["call"] == "K4XYZ"
+    assert r.pack_id == 2 and r.slots["call"] == ex["call"]
     title, lines, notice = TR.fallback_lines(r)
-    assert any("K4XYZ" in ln for ln in lines) and "pack" in notice
+    assert any(ex["call"] in ln for ln in lines) and "pack" in notice
     im = pixels(doc)
     assert im.size == (640, 408) and im.getbbox()
 

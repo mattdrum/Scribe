@@ -25,6 +25,8 @@ jobs:
           python -m pip install --upgrade pip
           grep -vi '^pycairo' scribe/requirements.txt | python -m pip install -c scribe/constraints-alpha.txt -r /dev/stdin
           python -m pip install -c scribe/constraints-alpha.txt pycairo
+      - name: Public preview and documentation privacy
+        run: python -m pytest -q scribe/tests/test_preview_denylist.py
       - name: appendix tables match the code
         run: python tools/emit_appendices.py --check
       - name: test vectors match the encoder
@@ -47,3 +49,7 @@ jobs:
                       assert len(data) == item["size"]
                       assert hashlib.sha256(data).hexdigest() == item["sha256"]
           PY
+      - name: Shipped template references use the keyed encoding
+        run: python tools/inventory_tplref.py --require-keyed
+      - name: Template cards stay within their alpha slots-only budgets
+        run: python tools/check_slot_budgets.py

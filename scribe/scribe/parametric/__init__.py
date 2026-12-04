@@ -2,3 +2,4 @@
 from . import chart
 from . import widgets
 from . import texture
+from . import mathop

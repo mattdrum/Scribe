@@ -123,7 +123,7 @@ From the repository root in the pinned research Python environment:
 ```sh
 cd quill/research/net
 python -B -m unittest -v
-python -B traffic.py --seed 4100 --runs 24 --output results/traffic.csv
+python -B traffic.py --legacy-vhf --seed 4100 --runs 24 --output results/traffic.csv
 MPLBACKEND=Agg python plot_traffic.py results/traffic.csv ../channel/three_path_diagnostic.csv ../plots/traffic_checkpoint.png
 ```
 

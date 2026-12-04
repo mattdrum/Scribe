@@ -39,13 +39,15 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--seed",type=int,default=4100)
     p.add_argument("--runs",type=int,default=24)
+    p.add_argument("--vhf-only",action="store_true",help="rerun the VHF timing comparison")
     a = p.parse_args()
     seeds = range(a.seed,a.seed+a.runs)
     tasks = [(s,count,n,case,cold) for cold in (False,True) for count in (2,3)
              for case in ("alone","unaware","reserved","heartbeats","listen_first")
              for n in ((0,) if case=="alone" else (12,24,48)) for s in seeds]
     with ProcessPoolExecutor(4) as workers:
-        write(Path("results/reservations.csv"),workers.map(hf,tasks))
+        if not a.vhf_only:
+            write(Path("results/reservations.csv"),workers.map(hf,tasks))
         write(Path("results/cold_vhf.csv"),workers.map(vhf,((s,case,slot,period) for case,slot,period in
               ((CASES[2],3000,15000),(CASES[4],3000,15000),(CASES[7],3000,15000),
                ((*CASES[4][:-1],3200),3000,15000),((*CASES[4][:-1],3200),4000,18000)) for s in seeds)))

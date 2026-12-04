@@ -48,9 +48,9 @@ The VHF test starts twelve fully hidden entrants per run, reuses the one-channel
 | Grouped | 1.4 / 3 / 15 s | 160 / 263 / 287 / 288 | 603 s | 234 / 229 |
 | Grouped | 2.4 / 3 / 15 s | 189 / 252 / 280 / 288 | 751 s | 226 / 223 |
 | Grouped | 3.2 / 3 / 15 s | 0 / 0 / 0 / 0 | — | 0 / 0 |
-| Grouped | 3.2 / 4 / 18 s | 158 / 228 / 277 / 287 | 858 s | 209 / 205 |
+| Grouped | 3.2 / 4 / 18 s | 158 / 228 / 277 / 287 | 859 s | 209 / 205 |
 
-Keep the callsign groups. With 1.4 s keyed occupancy their overlap count was 579/893 transmitted requests, compared with 12,672/12,973 in open contention. A 3.2 s request cannot fit within the modeled 3 s timing budget. The 4 s fallback recovered 287/288 admissions. These are assumed times from PTT assertion through tail and receiver recovery. The 4 s option is a candidate for slower rigs pending offline timing measurements. Conditional p95 averages each run's percentile among successful joins. The deadline counts retain all unjoined stations in the denominator. [VHF cold trials](results/cold_vhf.csv)
+Keep the callsign groups. With 1.4 s keyed occupancy their overlap count was 579/893 transmitted requests, compared with 12,672/12,973 in open contention. A 3.2 s request cannot fit within the modeled 3 s timing budget. The 4 s fallback recovered 287/288 admissions. These are assumed times from PTT assertion through tail and receiver recovery. The 4 s slot in an 18 s cycle was subsequently adopted. The corrected 4 s run places DATA after the entire join window and the 2 s schedule. This changes the reported mean conditional p95 from 858 to 859 s. Admission and delivery totals are unchanged. Conditional p95 averages each run's percentile among successful joins. The deadline counts retain all unjoined stations in the denominator. [VHF cold trials](results/cold_vhf.csv)
 
 ## Receiver qualification
 

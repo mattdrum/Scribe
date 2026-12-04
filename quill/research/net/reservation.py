@@ -23,6 +23,7 @@ class Beacon:
     acks: dict
     field: bytes
     admissions: tuple
+    echo_member: int | None = None
 
 
 class LaneLease:
@@ -46,7 +47,7 @@ class LaneLease:
 
 
 class ReservationNet(SharedNet):
-    def __init__(self, seed, first, count, *, avoid=True, cold=False, listen_first=False):
+    def __init__(self, seed, first, count=2, *, avoid=True, cold=False, listen_first=False):
         super().__init__(seed, first, 9)
         self.selected = {2:(1,7), 3:(1,4,7)}[count]
         self.control_lane = self.selected[0]

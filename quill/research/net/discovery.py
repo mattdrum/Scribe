@@ -44,6 +44,8 @@ def simulate(seed, n, minimum, jitter, *, compact=False, lanes=1, policy="random
     if net is not None:
         positions.extend(net.positions())
     select_lane = getattr(net, "select_lane", None)
+    observe_overlap = getattr(net, "observe_overlap", None)
+    observe_heartbeat = getattr(net, "observe_heartbeat", None)
     receivers = range(len(positions))
 
     def link(i, j):
@@ -91,6 +93,8 @@ def simulate(seed, n, minimum, jitter, *, compact=False, lanes=1, policy="random
         if burst.kind != "heartbeat":
             net.receive(burst, snr)
             return
+        if observe_heartbeat:
+            observe_heartbeat(burst, snr)
         src = burst.source
         for dst in range(n):
             if dst == src or snr[src][dst] < -8:
@@ -115,6 +119,9 @@ def simulate(seed, n, minimum, jitter, *, compact=False, lanes=1, policy="random
             if b.end <= t:
                 finish(b)
         active = [b for b in active if b.end > t]
+        if kind == "lease_sample":
+            net.sample_leases(seq,t,snr)
+            continue
         if kind == "grant":
             i = net.grants.get((seq,i))
             if i is None:
@@ -176,6 +183,8 @@ def simulate(seed, n, minimum, jitter, *, compact=False, lanes=1, policy="random
             packet, keyed = payload
         arriving = Airborne(t, t+keyed, i, lane, packet, [False]*len(positions), kind, seq)
         for other in active:
+            if observe_overlap:
+                observe_overlap(arriving,other,snr)
             for dst in receivers:
                 same = other.lane == lane
                 other.blocked[dst] |= dst == i or (same and snr[i][dst] >= -10)

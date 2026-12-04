@@ -36,7 +36,7 @@ use the full record to disambiguate before addressing or binding a session.
 
 The short burst is 128 information bits, 400 coded bits, eight 64-symbol blocks
 and the same 4.280 s fixed framing: **6.328 s** plus 1 s modeled radio transitions.
-For shared HF discovery the current candidate uses nine centers −1200 through
+For shared HF discovery the approved profile uses nine centers −1200 through
 +1200 Hz in 300 Hz steps in the nominal 2.7 kHz passband. Choose a fresh
 uniform lane per opportunity. The earlier ten-lane experiment also measured fixed callsign-hash assignments.
 Keep randomized start time, rate limit, lane sensing and half-duplex silence
@@ -46,7 +46,7 @@ that can restore its measured gain after digitization. [Receiver margin, identit
 
 ## Sharing lanes with an active net
 
-On the nine-lane HF grid, a net can announce two or three reserved lanes, including its beacon lane. After decoding a current beacon, choose heartbeat and directed-request lanes uniformly from the remaining seven or six. Check the chosen lane for a carrier. Reply on the actual received request lane. If that lane is now reserved at the replying station, defer the reply and let the caller retry. On lease expiry, reopen all nine lanes. [Beacon field and expiry](research/NET_DESIGN.md#nine-lane-hf-reservation-draft) · [Receiver requirements](RECEIVER.md)
+On the nine-lane HF grid, the default reservation is two lanes including the beacon lane. The controller may select three lanes including the beacon lane. After decoding a current beacon, choose heartbeat and directed-request lanes uniformly from the remaining seven or six. Check the chosen lane for a carrier. Reply on the actual received request lane. If that lane is now reserved at the replying station, defer the reply and let the caller retry. On lease expiry, reopen all nine lanes. [Beacon field and expiry](research/NET_DESIGN.md#nine-lane-hf-reservation-draft) · [Receiver requirements](RECEIVER.md)
 
 ## Original listening heartbeat
 

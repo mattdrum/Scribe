@@ -1,0 +1,55 @@
+import unittest
+from dataclasses import replace
+
+from discovery import Airborne
+from echo_trials import CYCLE, DURATION, ECHO, NET_ID, OFFSET, TAG, EchoStudy, unpack_echo
+from reservation import ReservationNet
+from traffic import CASES, run
+from transport import protect
+
+
+class EchoTests(unittest.TestCase):
+    def test_wire_validation_and_original_expiry(self):
+        field = bytes.fromhex("0082")
+        packet = protect(ECHO.pack(TAG,NET_ID,1,0,field))
+        self.assertEqual(len(packet),12)
+        self.assertEqual(unpack_echo(packet,0,OFFSET,7),(1,field))
+        for bad, cycle, start, lane in (
+                (packet[:-1],0,OFFSET,7), (protect(b"x"),0,OFFSET,7),
+                (packet,1,CYCLE+OFFSET,7), (packet,0,OFFSET-1,7), (packet,0,OFFSET,1),
+                (protect(ECHO.pack(TAG,NET_ID,1,0,b"\x00\x81")),0,OFFSET,7)):
+            with self.assertRaises(ValueError):
+                unpack_echo(bad,cycle,start,lane)
+        net = EchoStudy(4100,1,2,cold=False,echo=True)
+        levels = [[0.]*15 for _ in range(15)]
+        echo = Airborne(OFFSET,OFFSET+DURATION,1,7,packet,[False]*15,"echo",0)
+        net.receive(echo,levels)
+        self.assertEqual(net.leases[0].until,3*CYCLE)
+        self.assertFalse(net.direct_copy)  # echo recipients cannot echo again
+        net.receive(replace(echo,start=OFFSET+CYCLE,end=OFFSET+CYCLE+DURATION),levels)
+        self.assertEqual(net.leases[0].until,3*CYCLE)
+
+    def test_only_designated_direct_receiver_can_echo(self):
+        net = EchoStudy(4100,1,2,cold=False,echo=True)
+        levels = [[0.]*15 for _ in range(15)]
+        wire, duration = net.prepare("beacon",net.base,0)
+        self.assertIsNotNone(wire.echo_member)
+        delegate = net.first+wire.echo_member
+        blocked = [False]*15
+        blocked[delegate] = True
+        beacon = Airborne(0,duration,net.base,1,wire,blocked,"beacon",0)
+        net.receive(beacon,levels)
+        self.assertIsNone(net.prepare("echo",delegate,0))
+        net.receive(replace(beacon,blocked=[False]*15),levels)
+        self.assertIsNotNone(net.prepare("echo",delegate,0))
+        self.assertIsNone(net.prepare("echo",delegate,1))
+        self.assertIsNone(net.prepare("echo",delegate+1,0))
+
+    def test_approved_defaults(self):
+        self.assertEqual(ReservationNet(1,12).selected,(1,7))
+        self.assertEqual(ReservationNet(1,12,3).selected,(1,4,7))
+        slow = (*CASES[4][:-1],3200)
+        default = run(4100,slow)
+        self.assertEqual(default,run(4100,slow,vhf_slot_ms=4000,vhf_period_ms=18000))
+        self.assertEqual(default["cycles"],120)
+        self.assertGreater(default["joined"],0)

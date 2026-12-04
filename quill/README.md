@@ -11,9 +11,9 @@ equal-priority uses:
   [Net protocol](research/NET_DESIGN.md) · [Traffic results](research/net/TRAFFIC.md)
 
 The selected HF research candidate uses a 250-baud waveform and carries one
-fragment per burst. All measurements here are offline. The earlier feasibility
+fragment per burst. The HF net reserves two of nine lanes by default, including the beacon lane, with a selectable three-lane option. VHF simplex uses 4 s join slots in an 18 s cycle. Modeled keyed durations are assumptions pending rig measurements. All measurements here are offline. The earlier feasibility
 report describes the original single-codeword experiment.
-[Receiver requirements draft](RECEIVER.md) · [Payload framing](PAYLOAD.md) · [HF fragment and flutter checkpoint](research/channel/FLUTTER.md)
+[Normative receiver requirements](RECEIVER.md) · [Payload framing](PAYLOAD.md) · [HF fragment and flutter checkpoint](research/channel/FLUTTER.md)
 
 | file | what |
 |---|---|

@@ -63,7 +63,7 @@ class Authority:
         return False, False
 
 
-def run(seed, case, hf_fragment=None, *, compact=False, vhf_slot_ms=3000, vhf_period_ms=15000, admission_stats=False):
+def run(seed, case, hf_fragment=None, *, compact=False, vhf_slot_ms=4000, vhf_period_ms=18000, admission_stats=False):
     band, join, cap, backups, misses, absent, join_ms = case
     hf = band == "HF"
     profile = HF4 if hf else VHF
@@ -179,7 +179,7 @@ def run(seed, case, hf_fragment=None, *, compact=False, vhf_slot_ms=3000, vhf_pe
                 join_queue.update((i, None) for i in sorted(got))
             schedule_rx = {i for i in listeners if heard("schedule", cycle, i, probability=.96)}
             admissions = list(join_queue)[:2]
-            data_start = left+3000*slots+2000
+            data_start = left+vhf_slot_ms*slots+2000
             admit(admissions, schedule_rx, data_start)
             rows = grants(1)
             schedule = base + 6*len(admissions) + 8*sum(map(len, rows))
@@ -240,11 +240,12 @@ if __name__ == "__main__":
     p.add_argument("--runs", type=int, default=24)
     p.add_argument("--mode", choices=("net", "hf250", "no-net", "lanes", "hf250-compact"), default="net")
     p.add_argument("--output", type=Path)
+    p.add_argument("--legacy-vhf", action="store_true", help="replay the archived 3 s / 15 s VHF sweep")
     a = p.parse_args()
     if a.runs < 1:
         p.error("runs must be positive")
     if a.output is None:
-        a.output = Path("results") / {"net": "traffic.csv", "hf250": "hf250.csv", "no-net": "discovery.csv", "lanes": "lanes.csv", "hf250-compact": "hf250_compact.csv"}[a.mode]
+        a.output = Path("results") / {"net": "traffic.csv" if a.legacy_vhf else "traffic_vhf18.csv", "hf250": "hf250.csv", "no-net": "discovery.csv", "lanes": "lanes.csv", "hf250-compact": "hf250_compact.csv"}[a.mode]
     if a.mode in ("no-net", "lanes"):
         from discovery import compact_sweep, sweep
         simulate = compact_sweep if a.mode == "lanes" else sweep
@@ -256,7 +257,8 @@ if __name__ == "__main__":
             (CASES[1], profile) for profile in ("normal", "flutter")]
         for case, profile in configs:
             for seed in range(a.seed, a.seed+a.runs):
-                row = run(seed, case, profile, compact=a.mode=="hf250-compact")
+                timing = dict(vhf_slot_ms=3000, vhf_period_ms=15000) if a.legacy_vhf else {}
+                row = run(seed, case, profile, compact=a.mode=="hf250-compact", **timing)
                 if profile:
                     row["hf_fragment"] = profile
                 if writer is None:

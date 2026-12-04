@@ -9,11 +9,13 @@ parse SCRIBE, negotiate SCRIBE grammar, or confer authority on anything heard ov
 
 ## Nine-lane HF reservation draft
 
-This revision uses a nine-lane, 300 Hz grid. A reservation-capable beacon or recovery beacon carries a two-byte, big-endian lane bitmap within its CRC-protected control payload, following the four-byte traffic extension and before the variable records. Bit zero denotes the lowest-frequency lane. Bits 9–15 must be zero. Set exactly two or three bits, including the transmitting beacon's lane. Lane 1 is the rendezvous in the simulation. The two-lane map uses indices 1 and 7 (0x0082), and the three-lane map uses 1, 4 and 7 (0x0092). Beacon airtime includes the field. Use a distinct negotiated/recognized profile identifier when implementing this extension.
+This revision uses a nine-lane, 300 Hz grid. The default net reserves **two lanes including the beacon lane**. The controller may select three including the beacon lane. A reservation-capable beacon or recovery beacon carries a two-byte, big-endian lane bitmap within its CRC-protected control payload, following the four-byte traffic extension and before the variable records. Bit zero denotes the lowest-frequency lane. Bits 9–15 must be zero. Set exactly two or three bits, including the transmitting beacon's lane. Lane 1 is the rendezvous in the simulation. The two-lane map uses indices 1 and 7 (0x0082), and the three-lane map uses 1, 4 and 7 (0x0092). Beacon airtime includes the field. Use a distinct negotiated/recognized profile identifier when implementing this extension.
 
 On receipt of a valid, newer beacon for the active net, replace the local reservation. Count cycles against the advertised 90 s boundary. A map from cycle c expires at the start of cycle c+3 if neither of the next two beacons refreshes it. Busy energy, missed beacons and stale duplicates cannot acquire or extend the lease. Previously unheard stations continue normal random selection and channel sensing. Members still need a current grant to send DATA. The expiry rule applies only to no-net avoidance. The research model maintains a single net with continuous cycle numbering across takeover. Simultaneous net claims and cycle rollover remain outside this profile trial.
 
 The baseline beacon has two backup records and the traffic extension. Its simulated size with a reservation is 48 B plus 6 B per admission, 8 B per grant and 15 B per queued selective ACK. The maximum established-net three-lane case has six grants and two ACKs (126 B). The controller transmits on one lane. The 22 s control window is charged before the uplink rows. [Admission and reservation trials](net/RESERVATIONS.md) · [Receiver requirements](../RECEIVER.md)
+
+A short, single-hop reservation echo from a member designated in the current beacon is under offline evaluation. It repeats only the original map and expiry. [Echo wire format and results](net/ECHO.md)
 
 ## Profiles and timing
 
@@ -25,13 +27,13 @@ the current grant must not transmit scheduled data. Each transmit grant is an ai
 budget including key-up, coding, tail and guard, not a byte-budget guarantee.
 All scheduled packets are independently checked and fragmented/retried as needed.
 
-| Region | HF SSB nominal 90 s | VHF FM simplex nominal 15 s |
+| Region | Earlier HF v0 timing, 90 s (current shared HF uses the 22 s control window above) | VHF FM simplex 18 s |
 |---|---|---|
-| Beacon | 0–5 s, control lane, acknowledges prior cycle, carries this cycle's committed grant schedule | 0–1.5 s, same RF channel, current parameters and previous ACK watermark |
+| Beacon | 0–5 s, control lane, acknowledges prior cycle, carries this cycle's committed grant schedule | 0–1.8 s, same RF channel, current parameters and previous ACK watermark |
 | Narrow join | Receive-only intervals on control lane when controller is not transmitting; default 5–89 s except broad window; other lanes may carry data subject to receiver | Use the dedicated check-in window below |
-| Optional broad join | Default 20 s (range 5–30 s) on up to all validated lanes every third cycle, no data in that window | 1.5–7.5 s on a join cycle, two consecutive 3 s slots on one RF channel |
-| ACK / schedule | In next beacon; pending joins take effect only when granted | 7.5–9 s on a join cycle, with same-cycle grants |
-| Data | 5–89 s (30–89 on a broad cycle), excluding always-listen lane; grants serve multiple lanes only with validated coordination hardware | 9–14.5 s on a join cycle, one transmitting station per slot |
+| Optional broad join | Default 20 s (range 5–30 s) on up to all validated lanes every third cycle, no data in that window | 1.8–5.8 s normally, 1.8–9.8 s every third cycle. One or two 4 s slots on one RF channel |
+| ACK / schedule | In next beacon; pending joins take effect only when granted | 5.8–7.8 s normally, 9.8–11.8 s on a broad cycle, with same-cycle grants |
+| Data | 5–89 s (30–89 on a broad cycle), excluding always-listen lane; grants serve multiple lanes only with validated coordination hardware | 7.8–17.5 s normally, 11.8–17.5 s on a broad cycle, one assigned sender |
 | Turnaround / budget | Final 1 s reserved; nominal ≥0.20 s per change of transmitting station within a data region, measure per rig | Final 0.5 s reserved; nominal ≥0.30 s per change including FM squelch/key-up, measure per rig |
 
 For the VHF research profile, the beacon announces the eligible callsign
@@ -42,12 +44,10 @@ timing or busy slot defers the attempt to a later eligible round. On a
 missed ACK, the new round number reshuffles slot choices. The controller
 assigns subsequent data turns.
 
-Each 3 s slot budgets from PTT assertion through receiver recovery,
+Each 4 s slot budgets from PTT assertion through receiver recovery,
 including key-up, preamble, hand-raise, silent carrier tail and guard.
 Count any overlapping keyed carriers as a collision in the offline model.
-The 6 s window is a working budget for the next simulation. The earlier
-net sweep used a 500 ms hand-raise assumption. Hardware timing and the
-beacon encoding for these join parameters remain open.
+The 4 s slot and 18 s cycle are adopted scheduling intervals. Keyed durations of 1.4, 2.4 and 3.2 s, including any empty carrier and recovery allowance, are simulation assumptions pending rig measurements. [Conducted rig bench plan](RIG_BENCH.md)
 
 HF's narrow lane is “always open” to receive when physically possible, not on air
 during the controller beacon/ID or recovery. A single wide-IQ receiver must separate
@@ -288,7 +288,7 @@ frequencies or use repeater operation until authorized and characterized.
    chat; use reserved fast slots or accept a cycle wait. Test 2 s sync/header versus
    beacon-aided acquisition and smaller codewords before promising faster pacing.
 3. **Control budget versus cadence.** Start with 90 s HF, 20 s broad joins every
-   third cycle, longer beacon budget or compact delta, and 15 s VHF. For VHF, evaluate the two-slot callsign-group profile above under hidden-terminal load. For a congested five-lane HF deployment, compare every-other-cycle wide windows against the default every-third-cycle schedule.
+   third cycle, longer beacon budget or compact delta, and the adopted 18 s VHF cycle. Evaluate the two-slot callsign-group profile against measured rig timing. For a congested five-lane HF deployment, compare every-other-cycle wide windows against the default every-third-cycle schedule.
 4. **Failover policy.** Keep two explicitly ranked backups and supervised recovery
    initially. Decide if temporary partition split-brain is acceptable in a lab;
    if not, choose explicit lease/quorum and accept outage on partition.

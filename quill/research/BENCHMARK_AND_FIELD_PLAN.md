@@ -56,7 +56,7 @@ at equal PEP on a fixed 1 KB transfer.
 
 ## Controlled field-test sequence
 
-1. **Conducted, no intentional radiation.** Two radios via dummy loads, sampler
+1. **Conducted, no intentional radiation.** For keyed occupancy and near/far gain measurements, use the [conducted rig bench plan](RIG_BENCH.md). Two radios via dummy loads, sampler
    and properly rated attenuation/isolation; verify the RX input safe maximum,
    PTT deadman, operator kill, no unintended RF and RF thermal duty profile.
    Calibrate PEP, average power and receiver noise. Exercise full bursts, including

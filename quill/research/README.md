@@ -8,7 +8,9 @@ say which components are modeled, idealized or still missing.
 
 ## Operating profiles
 
-[HF reservations and cold admission](net/RESERVATIONS.md) compares two and three announced lanes and the VHF join timing options. [HF receiver draft](../RECEIVER.md) gives the gain, headroom and usable passband requirements.
+[Reservation echo and hidden-station loss](net/ECHO.md) measures one-hop recovery after missed beacons. [Conducted rig bench plan](RIG_BENCH.md) covers keyed occupancy and receiver gain.
+
+[HF reservations and cold admission](net/RESERVATIONS.md) compares two and three announced lanes and the VHF join timing options. [Normative HF receiver requirements](../RECEIVER.md) gives the gain, headroom and usable passband requirements.
 
 [HF spacing, identity cadence and shared net traffic](net/SHARED.md) gives the current nine-lane candidate and its receiver limits.
 

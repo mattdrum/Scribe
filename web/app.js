@@ -141,7 +141,7 @@ function editedBytes(doc) {
   return state.api.encode(JSON.stringify(copy));
 }
 
-function refresh(message) {
+function refresh(message, { updateProperties = true } = {}) {
   if (!state.doc) return;
   try {
     state.bytes = state.dirty ? editedBytes(storedDoc()) : state.received;
@@ -155,7 +155,7 @@ function refresh(message) {
   if (message) setStatus(message);
   drawOverlay();
   renderTree();
-  renderProps();
+  if (updateProperties) renderProps();
   renderInventory();
   renderLibraries();
   renderRepeat();
@@ -678,62 +678,85 @@ function finishPoly() {
   ]));
 }
 
+// Keep the actual buttons attached while an inspector blur commits an edit.
+// Replacing the button between pointerdown and click loses the user's selection.
+const treeRows = new WeakMap();
+
 function renderTree() {
-  const host = $("tree");
-  host.innerHTML = "";
-  if (!state.doc) return;
-  const roots = buildTree(state.doc);
-  for (const node of roots) host.append(treeNode(node, 0));
+  function sync(parent, nodes, depth) {
+    let cursor = parent.firstElementChild;
+    for (const node of nodes) {
+      const key = node.op || state.doc.chunks[node.chunk];
+      let row = treeRows.get(key);
+      if (!row) {
+        row = createTreeRow(node.kind);
+        treeRows.set(key, row);
+      }
+      const { wrap, line, eye, children } = row;
+      line.style.paddingLeft = `${8 + depth * 12}px`;
+      line.dataset.id = node.id;
+      line.setAttribute("aria-selected", String(state.selected.includes(node.id)));
+      const values = [state.doc.names?.[node.id] || node.name, node.args || "", node.bytes ? node.bytes + " B" : ""];
+      values.forEach((value, i) => {
+        if (line.children[i].textContent !== value) line.children[i].textContent = value;
+      });
+      if (eye) eye.textContent = state.hidden.has(node.id) ? "show" : "hide";
+      if (wrap !== cursor) parent.insertBefore(wrap, cursor);
+      cursor = wrap.nextElementSibling;
+      sync(children, node.children || [], depth + 1);
+    }
+    while (cursor) {
+      const next = cursor.nextElementSibling;
+      cursor.remove();
+      cursor = next;
+    }
+  }
+  sync($("tree"), state.doc ? buildTree(state.doc) : [], 0);
 }
 
-function treeNode(node, depth) {
+function createTreeRow(kind) {
+  const wrap = document.createElement("div");
   const row = document.createElement("div");
+  const children = document.createElement("div");
   row.className = "node";
   const line = document.createElement("button");
   line.type = "button";
   line.className = "node-line";
-  line.style.paddingLeft = `${8 + depth * 12}px`;
-  line.dataset.id = node.id;
-  line.setAttribute("aria-selected", state.selected.includes(node.id) ? "true" : "false");
-  line.draggable = node.kind !== "chunk";
-  const name = (state.doc.names && state.doc.names[node.id]) || node.name;
-  line.innerHTML = `<span class="op">${escapeHtml(name)}</span><span class="args">${escapeHtml(node.args || "")}</span><span class="cost">${node.bytes ? node.bytes + " B" : ""}</span>`;
-  line.addEventListener("click", (ev) => {
-    if (node.kind === "chunk") return;
-    if (ev.shiftKey) toggleSelect(node.id);
-    else selectOnly(node.id);
-  });
-  line.addEventListener("dragstart", (ev) => {
-    ev.dataTransfer.setData("text/plain", node.id);
-  });
-  line.addEventListener("dragover", (ev) => ev.preventDefault());
-  line.addEventListener("drop", (ev) => {
+  line.innerHTML = '<span class="op"></span><span class="args"></span><span class="cost"></span>';
+  line.draggable = kind !== "chunk";
+  line.onclick = ev => {
+    if (kind === "chunk") return;
+    if (ev.shiftKey) toggleSelect(line.dataset.id);
+    else selectOnly(line.dataset.id);
+  };
+  line.ondragstart = ev => ev.dataTransfer.setData("text/plain", line.dataset.id);
+  line.ondragover = ev => ev.preventDefault();
+  line.ondrop = ev => {
     ev.preventDefault();
     const from = ev.dataTransfer.getData("text/plain");
-    if (!from || from === node.id) return;
+    if (!from || from === line.dataset.id) return;
     snapshot();
-    moveBefore(from, node.id);
+    moveBefore(from, line.dataset.id);
     refresh("Edited.");
-  });
-  if (node.kind !== "chunk") {
-    const eye = document.createElement("button");
+  };
+  let eye;
+  if (kind !== "chunk") {
+    eye = document.createElement("button");
     eye.type = "button";
     eye.className = "eye";
-    eye.textContent = state.hidden.has(node.id) ? "show" : "hide";
     eye.title = "Hide or show in the receiver picture";
-    eye.addEventListener("click", () => {
-      if (state.hidden.has(node.id)) state.hidden.delete(node.id);
-      else state.hidden.add(node.id);
+    eye.onclick = () => {
+      const id = line.dataset.id;
+      if (state.hidden.has(id)) state.hidden.delete(id);
+      else state.hidden.add(id);
       state.dirty = true;
       refresh("Edited.");
-    });
+    };
     row.append(eye);
   }
   row.append(line);
-  const wrap = document.createElement("div");
-  wrap.append(row);
-  for (const child of node.children || []) wrap.append(treeNode(child, depth + 1));
-  return wrap;
+  wrap.append(row, children);
+  return { wrap, line, eye, children };
 }
 
 function moveBefore(from, to) {
@@ -747,87 +770,180 @@ function moveBefore(from, to) {
   a.list.splice(dest, 0, ...block);
 }
 
+// Each row describes consecutive operands in the wire command. Coordinates and
+// point lists are expanded separately, so editing one vertex preserves its peers.
+const dims = ["Shape width", "Shape height"];
+const propertyLabels = {
+  RECT: [null, ...dims], RRECT: [null, ...dims, "Corner radius"],
+  CLIPRECT: [null, ...dims], IMAGE: [null, ...dims], CHART: [null, ...dims, "Dataset", "Chart style"],
+  CIRCLE: [null, "Radius"], ELLIPSE: [null, "Horizontal radius", "Vertical radius"],
+  ARC: [null, "Radius", "Start angle", "Sweep angle"], PIE: [null, "Radius", "Start angle", "Sweep angle"],
+  QR: [null, "Module size", "Error correction", "QR content"], TEXT: [null, "Text"],
+  FIELD: [null, "Field number"], GEOMARK: ["Latitude (1/100000°)", "Longitude (1/100000°)", "Waypoint symbol", "Text"],
+  MAPVIEW: [null, ...dims, "North latitude", "West longitude", "South latitude", "East longitude", "Projection", "Basemap"],
+  MOVE: [], LINE: [], POLYLINE: [], POLYGON: [], USE: [],
+  TRANSLATE: ["X", "Y"], SCALE: ["Horizontal scale (256 = 1×)", "Vertical scale (256 = 1×)"],
+  ROTATE: ["Rotation (1/1024 turn)"], MARKERS: ["Start marker", "End marker", "Marker size"],
+  COLOR: ["Palette slot", "Red", "Green", "Blue"], COLORA: ["Palette slot", "Red", "Green", "Blue", "Alpha"],
+  STROKE: ["Stroke"], FILL: ["Fill"], WIDTH: ["Stroke width"], TSIZE: ["Text size"], TCOLOR: ["Text colour"],
+  FONT: ["Font"], TALIGN: ["Text alignment"], ALPHA: ["Opacity (0–255)"],
+};
+
+const initialPaint = { STROKE: 1, FILL: 0, WIDTH: 2, TSIZE: 20, TCOLOR: 1, FONT: 0, TALIGN: 0 };
+
+// D chunks start with a fresh drawing state. PUSH/POP also scope colours and fonts.
+function paintBefore(list, index) {
+  let paint = { ...initialPaint };
+  const stack = [];
+  for (const op of list.slice(0, index)) {
+    if (op[0] === "PUSH") stack.push({ ...paint });
+    else if (op[0] === "POP" && stack.length) paint = stack.pop();
+    else if (Object.hasOwn(paint, op[0])) paint[op[0]] = op[1];
+  }
+  return paint;
+}
+
+function changePaint(list, index, key, value, previous) {
+  let before = index - 1, after = index + 1;
+  while (before >= 0 && Object.hasOwn(initialPaint, list[before][0]) && list[before][0] !== key) before--;
+  while (after < list.length && Object.hasOwn(initialPaint, list[after][0]) && list[after][0] !== key) after++;
+  const restores = list[after]?.[0] === key || list[after]?.[0] === "POP" || after === list.length;
+  if (!restores) list.splice(index + 1, 0, [key, previous]);
+  if (list[before]?.[0] === key) list[before][1] = value;
+  else list.splice(index, 0, [key, value]);
+  return true;
+}
+
 function renderProps() {
   const host = $("props");
-  host.innerHTML = "";
+  host.replaceChildren();
+  $("edit-properties").disabled = state.selected.length !== 1;
   if (state.selected.length !== 1) {
-    host.textContent = state.selected.length ? `${state.selected.length} selected` : "Nothing selected. Click the picture or a row in the tree.";
+    host.textContent = state.selected.length ? `${state.selected.length} selected` : "Select an object in the picture or command tree to edit its properties.";
     return;
   }
   const id = state.selected[0];
   const node = resolve(state.doc, id);
   if (!node) return;
-  const name = document.createElement("label");
-  name.textContent = "Name";
-  const input = document.createElement("input");
-  input.type = "text";
-  input.value = (state.doc.names && state.doc.names[id]) || "";
-  input.placeholder = "Session label";
-  input.addEventListener("change", () => {
-    state.doc.names = state.doc.names || {};
-    state.doc.names[id] = input.value;
-    renderTree();
-  });
-  name.htmlFor = input.id = "prop-name";
-  host.append(name, input);
-  const slice = sliceOf(id);
-  const fields = [
-    ["TRANSLATE", 1, "X"], ["TRANSLATE", 2, "Y"], ["ROTATE", 1, "Rotation (1/1024 turn)"],
-    ["STROKE", 1, "Stroke"], ["FILL", 1, "Fill"], ["WIDTH", 1, "Width"],
-    ["TSIZE", 1, "Text size"], ["TCOLOR", 1, "Text colour"],
-  ];
-  for (const [opcode, index, label] of fields) {
-    const op = slice.find((item) => item[0] === opcode);
-    if (!op) continue;
-    const lab = document.createElement("label");
-    lab.textContent = label;
+  function field(label, value, write, { key, min, max, session = false } = {}) {
+    const row = document.createElement("label");
+    row.textContent = label;
     const box = document.createElement("input");
-    box.type = "number";
-    lab.htmlFor = box.id = `prop-${opcode}-${index}`;
-    box.value = op[index];
-    box.addEventListener("change", () => {
-      if (!Number.isSafeInteger(box.valueAsNumber)) return;
-      snapshot();
-      op[index] = box.valueAsNumber;
-      refresh("Edited.");
-    });
-    host.append(lab, box);
-  }
-  if (node.op[0] !== "PUSH") {
-    const at = node.op[0] === "USE" ? node.op[2] : node.op[1];
-    if (Array.isArray(at) && at.length === 2 && at.every(Number.isFinite)) {
-      for (const [i, axis] of ["X", "Y"].entries()) {
-        const label = document.createElement("label");
-        const field = document.createElement("input");
-        field.type = "number";
-        field.value = at[i];
-        label.append(axis, field);
-        host.append(label);
-        field.onchange = () => {
-          if (!Number.isSafeInteger(field.valueAsNumber)) return;
-          snapshot();
-          at[i] = field.valueAsNumber;
-          refresh("Edited.");
-        };
-      }
+    const numeric = typeof value === "number";
+    box.type = numeric ? "number" : "text";
+    if (numeric) {
+      box.required = true;
+      box.min = min ?? -2147483648;
+      box.max = max ?? 2147483647;
     }
-  }
-  const text = slice.find(item => ["TEXT", "GEOMARK", "QR"].includes(item[0]));
-  if (text) {
-    const label = document.createElement("label");
-    const field = document.createElement("input");
-    const key = text[0] === "TEXT" ? 2 : 4;
-    field.type = "text";
-    field.value = text[key];
-    label.append(text[0] === "QR" ? "QR content" : "Text", field);
-    host.append(label);
-    field.onchange = () => {
-      snapshot();
-      text[key] = field.value;
-      refresh("Edited.");
+    if (["Fill", "Stroke", "Text colour"].includes(label)) {
+      box.setAttribute("list", "property-colours");
+      box.setAttribute("aria-label", label);
+      const caption = document.createElement("small");
+      caption.className = "paint-name";
+      caption.setAttribute("aria-hidden", "true");
+      const describe = n => { caption.textContent = paints.get(n) || "Custom paint"; };
+      describe(value);
+      box.oninput = () => describe(box.valueAsNumber);
+      row.append(caption);
+    }
+    if (key) box.id = key;
+    box.value = value;
+    if (session) box.placeholder = "Session label";
+    row.append(box);
+    host.append(row);
+    box.onkeydown = ev => { if (ev.key === "Enter") box.blur(); };
+    box.onchange = () => {
+      if (!box.reportValidity()) return;
+      const next = numeric ? box.valueAsNumber : box.value;
+      if (next === value) return;
+      if (!session) snapshot();
+      write(next, value);
+      value = next;
+      if (session) renderTree();
+      else refresh("Edited.", { updateProperties: false });
     };
   }
-  const uses = slice.filter(item => item[0] === "USE");
+  const colours = document.createElement("datalist");
+  colours.id = "property-colours";
+  const paints = new Map(["None", "Black", "White", "Grey", "Silver", "Red", "Maroon", "Yellow", "Olive",
+    "Lime", "Green", "Aqua", "Teal", "Blue", "Navy", "Fuchsia", "Purple"].map((name, id) => [id, name]));
+  for (const op of state.doc.chunks.find(c => c.type === "H")?.ops || []) {
+    if (["COLOR", "COLORA"].includes(op[0])) paints.set(op[1] + 1, "#" + op.slice(2).map(n => n.toString(16).padStart(2, "0")).join(""));
+    if (["LINGRAD", "RADGRAD", "HATCH", "PATTERN"].includes(op[0])) paints.set(op[1] + 1, op[0].toLowerCase());
+  }
+  paints.forEach((name, i) => colours.append(new Option(name, i)));
+  host.append(colours);
+  field("Name", state.doc.names?.[id] || "", value => {
+    (state.doc.names ||= {})[state.selected[0]] = value;
+  }, { key: "prop-name", session: true });
+
+  const grouped = node.op[0] === "PUSH";
+  const ops = grouped ? sliceOf(id).slice(1, -1) : [node.op];
+  const direct = [];
+  for (let i = 0; i < ops.length; i++) {
+    if (ops[i][0] === "PUSH") { i = spanEnd(ops, i) - 1; continue; }
+    direct.push(ops[i]);
+  }
+  function operands(op, local) {
+    const kind = op[0];
+    function point(value, prefix = "") {
+      for (const [i, axis] of ["X", "Y"].entries()) {
+        field(prefix + axis, value[i], next => { value[i] = next; });
+      }
+    }
+    const at = kind === "USE" ? op[2] : op[1];
+    if (Array.isArray(at)) {
+      function points(coords, prefix) {
+        if (coords.length === 2 && coords.every(Number.isFinite)) point(coords, prefix);
+        else coords.forEach((entry, i) => { if (Array.isArray(entry)) points(entry, `${prefix}${i + 1} · `); });
+      }
+      const endpoint = kind === "MOVE" ? "Start " : kind === "LINE" ? "End " : "";
+      points(at, endpoint || (local ? "Local " : ""));
+    }
+    for (const [n, label] of (propertyLabels[kind] || []).entries()) {
+      if (!label) continue;
+      const i = n + 1;
+      const signed = ["TRANSLATE", "ROTATE", "SCALE"].includes(kind) || /angle|latitude|longitude/i.test(label);
+      const byte = (["COLOR", "COLORA"].includes(kind) && i > 1) || ["ALPHA", "TALIGN"].includes(kind) || ["Chart style", "Projection", "Basemap"].includes(label);
+      const max = byte ? 255 : label === "Error correction" ? 3 : ["Start marker", "End marker"].includes(label) ? 5 : undefined;
+      field(label, op[i], next => { op[i] = next; }, { key: `prop-${kind}-${i}`, min: signed ? undefined : 0, max });
+    }
+  }
+
+  const commands = direct.filter(op => Object.hasOwn(propertyLabels, op[0]) || op[0].startsWith("P_"));
+  // An enclosing group can contain several independently styled drawings.
+  // Offer its transform, and let the tree select the exact child for detailed edits.
+  const drawings = commands.filter(op => !["TRANSLATE", "ROTATE", "SCALE", "ALPHA", "MARKERS"].includes(op[0]) && !Object.hasOwn(initialPaint, op[0]));
+  const composite = grouped && (direct.length !== ops.length || drawings.filter(op => op[0] !== "MOVE").length > 1);
+  const exposed = [];
+  for (const op of commands) {
+    if (composite && !["TRANSLATE", "SCALE", "ROTATE"].includes(op[0])) break;
+    exposed.push(op);
+  }
+  const lastDrawing = drawings.at(-1);
+  if (grouped && !composite && lastDrawing) exposed.splice(exposed.indexOf(lastDrawing) + 1);
+  for (const op of exposed) operands(op, grouped);
+  if (composite) {
+    const hint = document.createElement("p");
+    hint.textContent = "Select a child in the command tree to edit its geometry and appearance.";
+    host.append(hint);
+  }
+  const shape = grouped ? drawings.filter(op => op[0] !== "MOVE")[0] : node.op;
+  const kind = shape?.[0];
+  const styleKeys = ["TEXT", "FIELD"].includes(kind) ? ["TCOLOR", "TSIZE", "FONT", "TALIGN"] :
+    ["RECT", "RRECT", "CIRCLE", "ELLIPSE", "PIE", "POLYGON", "USE"].includes(kind) ? ["STROKE", "FILL", "WIDTH"] :
+    ["LINE", "POLYLINE", "ARC"].includes(kind) ? ["STROKE", "WIDTH"] : [];
+  if (!composite && styleKeys.length && node.list === node.chunk.ops && node.chunk.type === "D") {
+    const paint = paintBefore(node.list, node.list.indexOf(shape));
+    for (const key of styleKeys) {
+      if (exposed.some(op => op[0] === key)) continue;
+      field(propertyLabels[key][0], paint[key], (next, previous) => {
+        editAndRemap(() => changePaint(node.list, node.list.indexOf(shape), key, next, previous));
+      }, { min: 0, max: key === "TALIGN" ? 255 : undefined });
+    }
+  }
+  const uses = exposed.filter(item => item[0] === "USE");
   if (uses.length === 1) {
     const use = uses[0];
     const label = document.createElement("label");
@@ -904,7 +1020,7 @@ function renderRepeat() {
   button.textContent = "Make it a symbol";
   button.addEventListener("click", () => {
     snapshot();
-    const id = editSymbols(() => convertRepeats(state.doc, key));
+    const id = editAndRemap(() => convertRepeats(state.doc, key));
     refresh(id ? `Edited. Symbol ${id} replaces the copies.` : "Could not make a symbol.");
   });
   box.append(text, button);
@@ -1064,9 +1180,8 @@ function doUngroup() {
   refresh("Edited.");
 }
 
-// A new S chunk shifts drawing paths, and replacing a drawing changes its op
-// count. Reconnect editor state to the surviving operations after either edit.
-function editSymbols(edit) {
+// Reconnect editor state to surviving operations when tree paths change.
+function editAndRemap(edit) {
   const oldIds = new Set([...state.hidden, ...state.nudges.keys(), ...state.selected, ...Object.keys(state.doc.names || {})]);
   const oldOps = new Map([...oldIds].map(id => [id, resolve(state.doc, id)?.op]));
   const result = edit();
@@ -1090,7 +1205,7 @@ function doSymbol() {
   if (!state.selected.length) return;
   if (nextUserId(state.doc) == null) { setStatus("All 127 user symbol ids are in use."); return; }
   snapshot();
-  const made = editSymbols(() => makeSymbol(state.doc, state.selected));
+  const made = editAndRemap(() => makeSymbol(state.doc, state.selected));
   state.selected = made ? [made.node] : [];
   renderLibraries();
   refresh(made ? `Edited. Saved as symbol ${made.id}.` : "Select a drawing first.");
@@ -1557,6 +1672,12 @@ async function main() {
   $("export-jpeg").addEventListener("click", () => exportFrame("jpeg").catch(err => setStatus(err.message)));
   $("export-svg").addEventListener("click", () => exportFrame("svg"));
   $("export-pdf").addEventListener("click", () => exportFrame("pdf").catch(err => setStatus(err.message)));
+  $("edit-properties").onclick = () => {
+    const field = $("props").querySelector("input:not(#prop-name), select") || $("prop-name");
+    $("popover").hidden = true;
+    field?.focus();
+    $("props").scrollIntoView({ block: "nearest" });
+  };
   $("undo").addEventListener("click", undo);
   $("redo").addEventListener("click", redo);
   $("delete").addEventListener("click", doDelete);

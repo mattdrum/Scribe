@@ -1,4 +1,6 @@
 //! Self-delimiting TPLREF fields (ADR 0013 §4). Values borrow the message bytes.
+#![deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+
 use crate::encode::W;
 use crate::read::{cap, ReadError, R};
 
@@ -36,8 +38,8 @@ pub(crate) fn blob<'a>(r: &mut R<'a>) -> Result<&'a [u8], ReadError> {
 }
 
 pub fn decode<'a>(r: &mut R<'a>) -> Result<Vec<Field<'a>>, ReadError> {
-    let count = uint(r)?;
-    let mut fields = Vec::with_capacity(cap(count as usize));
+    let count = r.size()?;
+    let mut fields = Vec::with_capacity(cap(count));
     for _ in 0..count {
         let key = uint(r)?;
         let value = match key & 3 {

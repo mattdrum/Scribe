@@ -30,3 +30,4 @@ These notes address the independent review before further manifest execution. Th
 | [0041](0041-identity-admission.md) | Validate framing and chunk CRCs before complete-object identity admission. |
 | [0042](0042-checked-uleb128.md) | Check ULEB128 overflow before shifts and host-width conversions. |
 | [0043](0043-capability-identity.md) | A content ID never substitutes for the received capability interpretation. |
+| [0044](0044-shared-reference-receipt.md) | Use validated Rust/WASM receipt identity and proposal classification in the browser. |

@@ -1,5 +1,7 @@
 //! Byte cursor, varints and CRC-16/CCITT-FALSE. Matches `scribe/format.py`.
 
+#![deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+
 #[derive(Debug)]
 pub struct ReadError(pub String);
 
@@ -29,7 +31,7 @@ impl<'a> R<'a> {
         if self.p >= self.end {
             return Err(ReadError("read past end".into()));
         }
-        let v = self.b[self.p];
+        let v = self.b.get(self.p).copied().ok_or_else(|| ReadError("read past end".into()))?;
         self.p += 1;
         Ok(v)
     }
@@ -58,8 +60,10 @@ impl<'a> R<'a> {
         if n > self.end.saturating_sub(self.p) {
             return Err(ReadError("short read".into()));
         }
-        let d = &self.b[self.p..self.p + n];
-        self.p += n;
+        // The remaining-length check proves this addition fits usize.
+        let end = self.p + n;
+        let d = self.b.get(self.p..end).ok_or_else(|| ReadError("short read".into()))?;
+        self.p = end;
         Ok(d)
     }
     pub fn i(&mut self) -> Result<i64, ReadError> {
@@ -75,7 +79,8 @@ pub fn cap(n: usize) -> usize {
 }
 
 pub fn unzz(u: u64) -> i64 {
-    let n = (u >> 1) as i64;
+    // Shifting off the sign bit proves the remainder fits i64.
+    let n = i64::try_from(u >> 1).expect("zigzag magnitude fits i64");
     if u & 1 == 1 {
         !n
     } else {

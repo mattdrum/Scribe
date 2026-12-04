@@ -28,8 +28,8 @@
     <button id="spice" type="button">SPICE</button>
     <button id="save" type="button">Save .sbrd</button>
     <button id="share" type="button">Share</button>
-    <button id="reply" type="button">Reply</button>
-    <button id="annotate" type="button">Annotate</button>
+    <button id="reply" type="button" disabled aria-describedby="reference-status">Reply</button>
+    <button id="annotate" type="button" disabled aria-describedby="reference-status">Annotate</button>
     <button id="about" type="button">About</button>
   </nav>
 </header>
@@ -84,6 +84,11 @@
     <p id="empty">Drop a .sbrd file, paste base64, or open one of the samples.</p>
   </div>
   <aside>
+    <p id="reference-status" role="status"></p>
+    <section id="reference-panel" aria-labelledby="reference-heading" hidden>
+      <h2 id="reference-heading">Message references</h2>
+      <ul id="reference-list"></ul>
+    </section>
     <div id="map-detail" hidden>
       <label>Basemap <select id="basemap">
         <option value="usgs-topo">USGS Topo (online first)</option>

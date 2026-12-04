@@ -15,6 +15,7 @@ mod map_context;
 pub mod nebase;
 pub mod r3d;
 pub mod read;
+pub mod refs;
 pub mod region;
 pub mod route;
 pub mod schem;
@@ -125,6 +126,21 @@ pub extern "C" fn scribe_doc(n: usize) -> *const u8 {
     let body = match decode(&bytes[..n], Policy::BestEffort) {
         Ok(doc) => doc.value,
         Err(e) => serde_json::json!({"reject": e.to_string(), "chunks": []}),
+    };
+    drop(bytes);
+    finish_out(&serde_json::to_vec(&body).unwrap_or_else(|_| b"{}".to_vec()))
+}
+
+/// Inspect a fully received object for its exact SCRIBE-ID1 and inert reference labels.
+/// Uses the same length-prefixed JSON output as `scribe_doc`; a partial or invalid
+/// input produces no digest, so it cannot be used as an authoring reference target.
+#[no_mangle]
+pub extern "C" fn scribe_refs(n: usize, complete: u32) -> *const u8 {
+    let bytes = INPUT.lock().unwrap();
+    let body = if n == bytes.len() {
+        refs::inspection_json(&bytes, complete == 1)
+    } else {
+        refs::inspection_json(&[], false)
     };
     drop(bytes);
     finish_out(&serde_json::to_vec(&body).unwrap_or_else(|_| b"{}".to_vec()))

@@ -38,6 +38,11 @@ function docOf(bytes) {
   const raw = pull(core.scribe_doc(push(bytes)));
   return JSON.parse(new TextDecoder().decode(raw));
 }
+function refsOf(bytes, transferComplete = false) {
+  // A viewer with an older cached core must fail closed; never derive a target in JS.
+  if (typeof core.scribe_refs !== "function") return null;
+  return JSON.parse(new TextDecoder().decode(pull(core.scribe_refs(push(bytes), transferComplete ? 1 : 0))));
+}
 function encode(doc) {
   const json = new TextEncoder().encode(JSON.stringify(doc));
   const raw = pull(core.scribe_encode(push(json)));
@@ -142,10 +147,10 @@ function fit() {
   applyPan();
 }
 
-async function openBytes(bytes, name, extra) {
+async function openBytes(bytes, name, extra, { transferComplete = false } = {}) {
   stopPlay();
   const view = viewOf(bytes, 0, 0, extra);
-  current = { bytes, extra: extra || null, name, view };
+  current = { bytes, extra: extra || null, name, view, transferComplete };
   show(current.view);
   editor.onOpened();
 }
@@ -192,7 +197,7 @@ async function openExample(item) {
   if (item.template) {
     extra = new Uint8Array(await fetch("examples/" + item.template).then((r) => r.arrayBuffer()));
   }
-  await openBytes(bytes, item.id, extra);
+  await openBytes(bytes, item.id, extra, { transferComplete: true });
   paintGrid($("ex-filter").value);
   history.replaceState(null, "", "?example=" + item.id);
 }
@@ -246,7 +251,7 @@ async function scan() {
     const code = window.jsQR(img.data, img.width, img.height);
     if (code && code.binaryData && code.binaryData.length) {
       closeCam();
-      openBytes(Uint8Array.from(code.binaryData), "qr");
+      openBytes(Uint8Array.from(code.binaryData), "qr", null, { transferComplete: true });
     }
   }, 250);
 }
@@ -263,19 +268,19 @@ function svgEl() { return $("viewport").querySelector("svg"); }
 $("file").onchange = async (e) => {
   const f = e.target.files[0];
   if (!f) return;
-  openBytes(new Uint8Array(await f.arrayBuffer()), f.name);
+  openBytes(new Uint8Array(await f.arrayBuffer()), f.name, null, { transferComplete: true });
 };
 $("stage").addEventListener("dragover", (e) => e.preventDefault());
 $("stage").addEventListener("drop", async (e) => {
   e.preventDefault();
   const f = e.dataTransfer.files[0];
-  if (f) openBytes(new Uint8Array(await f.arrayBuffer()), f.name);
+  if (f) openBytes(new Uint8Array(await f.arrayBuffer()), f.name, null, { transferComplete: true });
 });
 $("paste").onclick = async () => {
   const text = prompt("Paste base64 of a .sbrd file");
   if (!text) return;
   const bin = Uint8Array.from(atob(text.trim()), (c) => c.charCodeAt(0));
-  openBytes(bin, "pasted");
+  openBytes(bin, "pasted", null, { transferComplete: true });
 };
 $("scan").onclick = () => scan().catch((e) => alert(e.message));
 $("camclose").onclick = closeCam;
@@ -316,7 +321,7 @@ $("save").onclick = () => {
 editor.bind({
   get current() { return current; },
   set current(v) { current = v; },
-  docOf, encode, dimMove, cardOf, installRegion, viewOf, show, applyPan, download,
+  docOf, refsOf, encode, dimMove, cardOf, installRegion, viewOf, show, applyPan, download,
 });
 
 let drag = null;
@@ -343,12 +348,14 @@ $("stage").addEventListener("wheel", (e) => {
   applyPan();
 }, { passive: false });
 
+// FM receivers call this only when their bulletin assembler emits a whole document.
+const openReceivedBulletin = (bytes, name) => openBytes(bytes, name, null, { transferComplete: true });
 const nativeRadio = window.__TAURI_INTERNALS__ || new URLSearchParams(location.search).get("fmshot") === "1";
-if (nativeRadio) fm.bind(openBytes);
+if (nativeRadio) fm.bind(openReceivedBulletin);
 else {
   $("native-radio").hidden = true;
   $("browser-radio").hidden = false;
-  radioControls({getBytes: editor.fileBytes, validate: docOf, open: openBytes, stopPlayback: stopPlay});
+  radioControls({getBytes: editor.fileBytes, validate: docOf, open: openReceivedBulletin, stopPlayback: stopPlay});
 }
 
 if ("serviceWorker" in navigator) {
@@ -366,7 +373,7 @@ loadCore().then(loadCatalog).then(async () => {
   if (tauri && tauri.invoke) {
     try {
       const b64 = await tauri.invoke("opened_file");
-      if (b64) openBytes(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), "opened");
+      if (b64) openBytes(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), "opened", null, { transferComplete: true });
     } catch (_) { /* desktop shell without a launch file */ }
   }
   if (nativeRadio) fm.afterLoad();

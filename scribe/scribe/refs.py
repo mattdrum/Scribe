@@ -79,6 +79,9 @@ def _canonical_spans(raw: bytes, with_crc: bool):
             if crc_hqx(span, 0xFFFF) != carried_crc:
                 raise MessageIntegrityError("chunk CRC failed")
             r.p += 2
+        if chunk_type == ord("q"):
+            # An intact QR sequence member is still only one part (§17).
+            raise MessageIntegrityError("QR sequence part has no complete-object identity")
         yield span
 
 

@@ -140,13 +140,23 @@ pub(crate) fn read(hex: &str) -> Result<Schematic, String> {
     expand_r(&mut R::new(&raw)).map_err(|e| e.0)
 }
 
+fn checked_render_int(v: f64) -> Result<i64, ReadError> {
+    if !v.is_finite() || !(-9223372036854775808.0..9223372036854775808.0).contains(&v) {
+        return Err(ReadError("schematic render coordinate out of range".into()));
+    }
+    // This is a renderer's float-to-grid quantization with an explicit domain check,
+    // not a conversion of a received integer.
+    Ok(v as i64)
+}
+
+#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
     let ox = r.s()?;
     let oy = r.s()?;
     let step = r.u()? as f64;
     let flag_at = r.p;
     let fl = r.u8()?;
-    let (ew, eh) = (r.u()? as i64, r.u()? as i64);
+    let (ew, eh) = (r.i()?, r.i()?);
     let extent_end = r.p;
     let style = if fl & 1 != 0 { "iec" } else { "ieee" };
     let mut label_size = (1.2*step).round_ties_even().max(1.0);
@@ -155,7 +165,7 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
         let n = r.u()?;
         for _ in 0..n {
             let tag = r.u()?;
-            let ln = r.u()? as usize;
+            let ln = r.size()?;
             let body = r.raw(ln)?.to_vec();
             if tag == 1 {
                 if let Ok(n) = R::new(&body).u() { if n>0 { label_size=n as f64; } }
@@ -165,7 +175,7 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
         }
     }
     let count_at = r.p;
-    let nparts = r.u()? as usize;
+    let nparts = r.size()?;
     let mut records = Vec::new();
     let lib = lib();
     struct Part {
@@ -197,7 +207,7 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
         py += r.s()?;
         let xy_end = r.p;
         let param = if o & 128 != 0 { Some(r.u()?) } else { None };
-        let sym = lib.get(ty as usize);
+        let sym = usize::try_from(ty).ok().and_then(|i| lib.get(i));
         let sym_name = sym.map(|s| s.name.clone()).unwrap_or_default();
         let (mut ops, mut pins, prefix, klass, unit, mut bbox) = if let Some(sym) = sym {
             let b = body(sym, style, param);
@@ -242,7 +252,7 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
     let mut nets: Vec<Vec<(usize, usize)>> = Vec::new();
     let mut net_names = Vec::new();
     if fl & 64 != 0 {
-        let nn = r.u()? as usize;
+        let nn = r.size()?;
         let mut owner = Vec::new();
         for (i, p) in parts.iter().enumerate() {
             for j in 0..p.pins.len() { owner.push((i, j)); }
@@ -250,12 +260,12 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
         for _ in 0..nn {
             let h = r.u()?;
             net_names.push(if h & 1 == 1 { tstr(r)? } else { String::new() });
-            let k = (h >> 1) as usize;
+            let k = usize::try_from(h >> 1).map_err(|_| ReadError("net pin count does not fit".into()))?;
             let mut pins = Vec::new();
             let mut prev: Option<u64> = None;
             for _ in 0..k {
                 let x = if prev.is_none() { r.u()? } else { prev.unwrap() + 1 + r.u()? };
-                if (x as usize) < owner.len() { pins.push(owner[x as usize]); }
+                if let Some(pin) = usize::try_from(x).ok().and_then(|i| owner.get(i)) { pins.push(*pin); }
                 prev = Some(x);
             }
             nets.push(pins);
@@ -265,16 +275,16 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
     let mut wires: Vec<Vec<(i64, i64)>> = Vec::new();
     if fl & 128 != 0 {
         let mut cur = (0i64, 0i64);
-        let nw = r.u()? as usize;
+        let nw = r.size()?;
         let mut owner = Vec::new();
         for p in &parts {
             for j in 0..p.pins.len() { owner.push((p.x, p.y, j)); }
         }
         for _ in 0..nw {
             let h = r.u()?;
-            let nseg = (h >> 2) as usize;
+            let nseg = usize::try_from(h >> 2).map_err(|_| ReadError("wire segment count does not fit".into()))?;
             if nseg == 0 {
-                let k = r.u()? as usize;
+                let k = r.size()?;
                 let mut pts = Vec::new();
                 for _ in 0..k {
                     cur = (cur.0 + r.s()?, cur.1 + r.s()?);
@@ -283,7 +293,7 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
                 wires.push(pts);
             } else {
                 let st = if h & 2 != 0 {
-                    let pin = r.u()? as usize;
+                    let pin = r.size()?;
                     let mut n = 0usize;
                     let mut found = None;
                     for p in &parts {
@@ -338,7 +348,7 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
     ];
     let k = step / 8.0;
     let wc = (0.11 * step).max(0.5);
-    ops.push(op("WIDTH", vec![num((2.0 * wc / k).round().max(1.0) as i64)]));
+    ops.push(op("WIDTH", vec![num(checked_render_int((2.0 * wc / k).round().max(1.0))?)]));
     let mut components = Vec::new();
     let mut label_ops = Vec::new();
     let mut refs: HashMap<String, u64> = HashMap::new();
@@ -346,11 +356,11 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
         let cx = ox as f64 + p.x as f64 * step;
         let cy = oy as f64 + p.y as f64 * step;
         ops.push(op("PUSH", vec![]));
-        ops.push(op("TRANSLATE", vec![num(cx.round() as i64), num(cy.round() as i64)]));
+        ops.push(op("TRANSLATE", vec![num(checked_render_int(cx.round())?), num(checked_render_int(cy.round())?)]));
         if p.rot != 0 {
             ops.push(op("ROTATE", vec![num(256 * p.rot as i64)]));
         }
-        let sc = (k * 256.0).round() as i64;
+        let sc = checked_render_int((k * 256.0).round())?;
         ops.push(op("SCALE", vec![num(if p.mirror { -sc } else { sc }), num(sc)]));
         if p.ops.is_empty() {
             ops.push(op("RECT", vec![pt(-16, -12), num(32), num(24)]));
@@ -364,7 +374,7 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
             let n = refs.entry(p.prefix.clone()).or_insert(0);
             *n = p.explicit_ref.map(|r| r >> 3).unwrap_or(*n + 1);
             label = format!("{}{}", p.prefix, *n);
-            if let Some(unit @ 1..=7) = p.explicit_ref.map(|r| (r & 7) as u8) {
+            if let Some(unit @ 1..=7) = p.explicit_ref.and_then(|r| u8::try_from(r & 7).ok()) {
                 label.push(char::from(b'A' + unit - 1));
             }
         }
@@ -381,7 +391,7 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
             let bottom = if align & 4 != 0 {y+label_size/2.0} else {y};
             labels.push([left,bottom-label_size,left+width,bottom]);
             label_ops.push(op("TALIGN",vec![num(i64::from(align))]));
-            label_ops.push(op("TEXT",vec![pt(x as i64,y as i64),json!(text)]));
+            label_ops.push(op("TEXT",vec![pt(checked_render_int(x)?,checked_render_int(y)?),json!(text)]));
         }
         components.push(Component {
             pins: p.pins.iter().enumerate().map(|(j,pin)| json!({"name":pin.name,"grid":pin_grid_raw(&p.pins,p.x,p.y,p.rot,p.mirror,j)})).collect(),
@@ -390,18 +400,21 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
             bounds,
         });
     }
-    ops.push(op("WIDTH", vec![num((2.0 * wc).round().max(1.0) as i64)]));
+    ops.push(op("WIDTH", vec![num(checked_render_int((2.0 * wc).round().max(1.0))?)]));
     ops.push(op("STROKE", vec![num(1)]));
     ops.push(op("FILL", vec![num(0)]));
     for w in &wires {
         if w.len() < 2 { continue; }
-        let pts: Vec<Value> = w.iter().skip(1).map(|(x, y)| pt((ox as f64 + *x as f64 * step).round() as i64, (oy as f64 + *y as f64 * step).round() as i64)).collect();
-        let p0 = ((ox as f64 + w[0].0 as f64 * step).round() as i64, (oy as f64 + w[0].1 as f64 * step).round() as i64);
+        let pts = w.iter().skip(1).map(|(x, y)| {
+            Ok(pt(checked_render_int((ox as f64 + *x as f64 * step).round())?,
+                  checked_render_int((oy as f64 + *y as f64 * step).round())?))
+        }).collect::<Result<Vec<Value>, ReadError>>()?;
+        let p0 = (checked_render_int((ox as f64 + w[0].0 as f64 * step).round())?, checked_render_int((oy as f64 + w[0].1 as f64 * step).round())?);
         ops.push(op("MOVE", vec![pt(p0.0, p0.1)]));
         ops.push(op("POLYLINE", vec![Value::Array(pts)]));
     }
-    ops.push(op("TSIZE", vec![num(label_size as i64)]));
-    ops.push(op("WIDTH", vec![num((0.18 * step).round().max(1.0) as i64)]));
+    ops.push(op("TSIZE", vec![num(checked_render_int(label_size)?)]));
+    ops.push(op("WIDTH", vec![num(checked_render_int((0.18 * step).round().max(1.0))?)]));
     ops.extend(label_ops);
     ops.push(op("POP", vec![]));
     let mut spice = String::from("* SCRIBE schematic\n");
@@ -512,9 +525,10 @@ fn pin_grid_raw(pins: &[Pin], x: i64, y: i64, rot: u8, mirror: bool, j: usize) -
     Some((x + (px / 8.0).round() as i64, y + (py / 8.0).round() as i64))
 }
 
+#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn dec_me(r: &mut R) -> Result<(i64, i64), ReadError> {
     let v = r.u()?;
-    Ok((unzz(v >> 5), (v & 31) as i64 - 15))
+    Ok((unzz(v >> 5), i64::try_from(v & 31).expect("masked five-bit exponent") - 15))
 }
 
 fn fmt_me(m: i64, e: i64, unit: &str) -> String {
@@ -540,14 +554,16 @@ fn fmt_me(m: i64, e: i64, unit: &str) -> String {
     format!("{}{digits}{prefix}{suffix}", if m < 0 { "-" } else { "" })
 }
 
+#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn dec_text(r: &mut R) -> Result<String, ReadError> {
     let k = r.u()?;
-    if k == 0 { tstr(r) } else { Ok(part_name((k - 1) as usize).to_string()) }
+    if k == 0 { tstr(r) } else { Ok(usize::try_from(k - 1).ok().map(part_name).unwrap_or("?").to_string()) }
 }
 
+#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn dec_pinname(r: &mut R) -> Result<String, ReadError> {
     let k = r.u()?;
-    if k == 0 { tstr(r) } else { Ok(include_str!("../assets/schematic-pin-names.txt").lines().nth((k-1) as usize).unwrap_or("?").into()) }
+    if k == 0 { tstr(r) } else { Ok(include_str!("../assets/schematic-pin-names.txt").lines().nth(usize::try_from(k-1).map_err(|_| ReadError("pin name index does not fit".into()))?).unwrap_or("?").into()) }
 }
 
 fn part_name(i: usize) -> &'static str {

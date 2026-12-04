@@ -171,6 +171,7 @@ fn pack() -> &'static Pack {
     P.get_or_init(load_pack)
 }
 
+#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn load_pack() -> Pack {
     let raw = include_bytes!("../../../spec/starter/starter-pack-v1.sbtp");
     assert!(raw.starts_with(b"SBTP") && raw[4] == 1, "starter pack magic");
@@ -181,14 +182,13 @@ fn load_pack() -> Pack {
     let mut body = Vec::new();
     dec.read_to_end(&mut body).expect("starter pack brotli");
     let mut r = R::new(&body);
-    let n = r.u().expect("count") as usize;
+    let n = r.size().expect("count");
     let mut compiled = HashMap::new();
     for _ in 0..n {
         let tid = r.u().unwrap();
         let thid = r.u().unwrap();
-        let len = r.u().unwrap() as usize;
-        let chunk = &body[r.p..r.p + len];
-        r.p += len;
+        let len = r.size().expect("template length");
+        let chunk = r.raw(len).expect("template bytes");
         let mut wrapped = vec![1, 0, 1];
         wrapped.extend_from_slice(chunk);
         if let Ok(doc) = decode::decode(&wrapped, Policy::BestEffort) {
@@ -207,9 +207,10 @@ fn load_pack() -> Pack {
     Pack { compiled, templates }
 }
 
+#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn dec_rst(n: u64) -> String {
     if n >= 2000 {
-        let v = n as i64 - 2099;
+        let v = i128::from(n) - 2099;
         format!("{v:+03}")
     } else if n < 1000 {
         format!("{n:03}")
@@ -275,21 +276,22 @@ fn freq_text(n: u64) -> String {
     if s.ends_with('0') { s[..s.len() - 1].to_string() } else { s }
 }
 
+#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn dec_value(r: &mut R, typ: &str, keyed: bool) -> Result<SlotVal, ReadError> {
     Ok(match typ {
         "str" => SlotVal::Text(read_text(r, keyed)?),
         "grid" => SlotVal::Text(int_to_grid(r.u()?)),
-        "date" => SlotVal::Text(date_from_days(r.u()? as i64)),
+        "date" => SlotVal::Text(date_from_days(r.i()?)),
         "utc" => {
             let n = r.u()?;
             SlotVal::Text(format!("{:02}{:02}", n / 60, n % 60))
         }
         "band" => {
-            let i = r.u()? as usize;
+            let i = r.size()?;
             if i == BANDS.len() - 1 { SlotVal::Text(read_text(r, keyed)?) } else { SlotVal::Text(BANDS.get(i).copied().unwrap_or("other").into()) }
         }
         "mode" => {
-            let i = r.u()? as usize;
+            let i = r.size()?;
             if i == 0 { SlotVal::Text(read_text(r, keyed)?) } else { SlotVal::Text(MODES.get(i).copied().unwrap_or("").into()) }
         }
         "rst" => SlotVal::Text(dec_rst(r.u()?)),
@@ -297,11 +299,11 @@ fn dec_value(r: &mut R, typ: &str, keyed: bool) -> Result<SlotVal, ReadError> {
         "freq" => SlotVal::Text(freq_text(r.u()?)),
         "uint" => SlotVal::Text(r.u()?.to_string()),
         "qslreq" => {
-            let i = r.u()? as usize;
+            let i = r.size()?;
             SlotVal::Text(QSL_REQ.get(i).copied().unwrap_or("").into())
         }
         "qsos" => {
-            let n = r.u()? as usize;
+            let n = r.size()?;
             let mut rows = Vec::with_capacity(crate::read::cap(n));
             for _ in 0..n {
                 let call = read_text(r, keyed)?;
@@ -316,6 +318,7 @@ fn dec_value(r: &mut R, typ: &str, keyed: bool) -> Result<SlotVal, ReadError> {
     })
 }
 
+#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn decode_keyed_value(slot: &Value, value: WireValue) -> Result<Option<SlotVal>, ReadError> {
     let typ = slot["type"].as_str().unwrap();
     let out = match (typ, value) {
@@ -355,6 +358,7 @@ fn decode_keyed_value(slot: &Value, value: WireValue) -> Result<Option<SlotVal>,
     Ok(Some(out))
 }
 
+#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
     let mut r = R::new(data);
     let flags = r.u8()?;
@@ -366,7 +370,7 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
     let theme = if flags & 1 != 0 { Some(r.u()?) } else { None };
     let mut overrides = Vec::new();
     if flags & 2 != 0 {
-        let n = r.u()? as usize;
+        let n = r.size()?;
         for _ in 0..n {
             let role = r.u8()? as usize;
             let (rr, g, b) = (r.u8()?, r.u8()?, r.u8()?);
@@ -473,6 +477,7 @@ fn expand_field(fmt: &str, flat: &HashMap<String, String>) -> String {
     if miss { String::new() } else { s }
 }
 
+#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn apply_overrides(t: &Value, overrides: &[(usize, u8, u8, u8)]) -> Value {
     let mut t = t.clone();
     if overrides.is_empty() { return t; }
@@ -480,9 +485,8 @@ fn apply_overrides(t: &Value, overrides: &[(usize, u8, u8, u8)]) -> Value {
         for op in ops {
             let name = op[0].as_str().unwrap_or("");
             if name != "COLOR" && name != "COLORA" { continue; }
-            let slot = op[1].as_u64().unwrap_or(0);
-            if !(ROLE_SLOT0..ROLE_SLOT0 + ROLES.len() as u64).contains(&slot) { continue; }
-            let role = (slot - ROLE_SLOT0) as usize;
+            let Some(role) = op[1].as_u64().and_then(|slot| slot.checked_sub(ROLE_SLOT0))
+                .and_then(|role| usize::try_from(role).ok()).filter(|&role| role < ROLES.len()) else { continue };
             if let Some((_, r, g, b)) = overrides.iter().find(|(rr, ..)| *rr == role) {
                 if let Some(arr) = op.as_array_mut() {
                     arr[2] = json!(r);
@@ -495,11 +499,12 @@ fn apply_overrides(t: &Value, overrides: &[(usize, u8, u8, u8)]) -> Value {
     t
 }
 
+#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn fallback_chunk(r: &TplRef) -> (Value, String) {
     let mut lines = Vec::new();
     for def in registry_slots() {
         let name = def["name"].as_str().unwrap();
-        let label = slot_of(def["id"].as_u64().unwrap() as u8).map_or(name, |s| s.label);
+        let label = def["id"].as_u64().and_then(|id| u8::try_from(id).ok()).and_then(slot_of).map_or(name, |s| s.label);
         if let Some(v) = r.slots.get(name) {
             match v {
                 SlotVal::Qsos(rows) => {
@@ -578,6 +583,7 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
     *chunks = out;
 }
 
+#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn encode_t_payload(t: &Value) -> Vec<u8> {
     // CRC covers the same bytes the encoder writes for a T chunk.
     let doc = json!({
@@ -592,8 +598,8 @@ fn encode_t_payload(t: &Value) -> Vec<u8> {
             let _ = r.u();
             let _ = r.u();
             let _ = r.u8();
-            let n = r.u().unwrap_or(0) as usize;
-            bytes.get(r.p..r.p + n).unwrap_or(&[]).to_vec()
+            let n = r.size().unwrap_or(0);
+            r.raw(n).unwrap_or(&[]).to_vec()
         }
         Err(_) => Vec::new(),
     }
@@ -662,7 +668,7 @@ pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
     let flat = flat_slots(&r.slots);
     let values: Vec<_> = tm.fields.iter().map(|f| expand_field(f, &flat)).collect();
     let field = |index: &Value| -> String {
-        index.as_u64().and_then(|id| values.get(id as usize)).cloned().unwrap_or_default()
+        index.as_u64().and_then(|id| usize::try_from(id).ok()).and_then(|id| values.get(id)).cloned().unwrap_or_default()
     };
     let mut header = Vec::new();
     let mut ops = Vec::new();

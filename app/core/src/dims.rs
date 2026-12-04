@@ -81,6 +81,7 @@ impl Setup {
     }
 }
 
+#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 pub fn decode(data: &[u8]) -> Vec<Item> {
     let mut r = R::new(data);
     let mut out = Vec::new();
@@ -122,7 +123,7 @@ pub fn decode(data: &[u8]) -> Vec<Item> {
                     }
                     let opts = if fl & 8 != 0 { Some(opts(&mut r)?) } else { None };
                     pen = base;
-                    Ok(Item::Chain { axis: fl & 3, base, oaxis: (v & 3) as u8, d, gaps, overall: fl & 4 != 0, opts })
+                    Ok(Item::Chain { axis: fl & 3, base, oaxis: u8::try_from(v & 3).map_err(|_| ReadError("axis does not fit".into()))?, d, gaps, overall: fl & 4 != 0, opts })
                 }
                 3 => {
                     let c = r3(&mut r, pen)?;
@@ -153,7 +154,7 @@ pub fn decode(data: &[u8]) -> Vec<Item> {
                     let title = if fl & 1 != 0 { Some(tstr(&mut r)?) } else { None };
                     let x = r.u()?;
                     let y = r.u()?;
-                    let n = r.u()? as usize;
+                    let n = r.size()?;
                     let mut rows = Vec::new();
                     for _ in 0..n {
                         let key = r.u8()?;
@@ -169,14 +170,14 @@ pub fn decode(data: &[u8]) -> Vec<Item> {
                             } else if meta.unwrap().1 == "s" {
                                 rows.push((ParamKey::Id(key), ParamVal::Num(r.s()?)));
                             } else {
-                                rows.push((ParamKey::Id(key), ParamVal::Num(r.u()? as i64)));
+                                rows.push((ParamKey::Id(key), ParamVal::Num(r.i()?)));
                             }
                         }
                     }
                     Ok(Item::Param { title, x, y, right: fl & 2 != 0, rows })
                 }
                 15 => {
-                    let n = r.u()? as usize;
+                    let n = r.size()?;
                     Ok(Item::Ext(r.raw(n)?.to_vec()))
                 }
                 _ => Err(ReadError(format!("kind {k}"))),
@@ -306,6 +307,7 @@ pub fn value_text(measure: f64, setup: Setup, opts: Option<&Opts>, kind: &str) -
     body
 }
 
+#[deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 pub fn param_text(key: u8, val: &ParamVal) -> (String, String) {
     let Some((label, typ, scale, unit, enm)) = param_meta(key) else {
         return (format!("#{key}"), match val { ParamVal::Text(s) => s.clone(), ParamVal::Num(n) => n.to_string() });
@@ -316,7 +318,7 @@ pub fn param_text(key: u8, val: &ParamVal) -> (String, String) {
     let ParamVal::Num(val) = val else { unreachable!() };
     if typ == "enum" {
         let list = enm.unwrap_or(&[]);
-        let shown = if (*val as usize) < list.len() { list[*val as usize].to_string() } else { format!("#{val}") };
+        let shown = usize::try_from(*val).ok().and_then(|i| list.get(i)).map_or_else(|| format!("#{val}"), |v| v.to_string());
         return (label.into(), shown);
     }
     if key == 1 {

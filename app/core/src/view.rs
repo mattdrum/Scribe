@@ -2345,6 +2345,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         }
     }
     let mut cur_page = 0u32;
+    let mut reference_notices = Vec::new();
     for c in &chunks {
         let t = c["type"].as_str().unwrap_or("");
         if t == "G" {
@@ -2352,9 +2353,11 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             continue;
         }
         if t == "p" {
-            // REF (SPEC 28): this message points at another one. Threads, quotes and the parent's
-            // map under an annotation are drawn by the Python reference only for now.
-            it.note_once("this message refers to another message (reply, annotation or similar). This viewer shows it on its own, without the thread or the parent's map");
+            // Preview labels are inert. The independent validated REF API gates
+            // authoring targets; this view neither applies edits nor grants IDs.
+            if let Some(encoded) = c["data"]["$hex"].as_str() {
+                reference_notices.extend(crate::refs::reference_notices_hex(encoded));
+            }
             continue;
         }
         if t == "x" {
@@ -2473,6 +2476,8 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     let w = it.w.round().max(1.0) as i32;
     let h = it.h.round().max(1.0) as i32;
     let svg = to_svg(w, h, &it.cmds, &it.patterns, &it.rasters, &it.tags);
+    // Preserve every reference entry in order, without painting labels into the artwork.
+    notices.extend(reference_notices);
     let gpx = crate::maps::gpx(&it);
     let mut spice = String::new();
     for c in &chunks {

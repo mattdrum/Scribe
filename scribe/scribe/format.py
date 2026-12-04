@@ -713,10 +713,8 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
                     cells.append(row)
                 args.append((flags, colw, rowh, cells))
             elif f == "ops":
-                n = r.u()
-                e = r.p + n
-                args.append(decode_ops(r, e, Pen()))
-                r.p = e
+                body = r.raw(r.u())
+                args.append(decode_ops(R(body), len(body), Pen(), version, skipped))
             elif f == "NOTES":
                 ns = []
                 pv = 100

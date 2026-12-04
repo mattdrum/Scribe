@@ -2,6 +2,8 @@
 //! A 32-byte key in the record is checked directly. An 8-byte key id cannot be checked
 //! without the signer's key, so that record stays unverified.
 
+#![deny(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+
 use crate::read::R;
 use ed25519_dalek::{PublicKey, Signature, Verifier};
 use sha2::{Digest, Sha256};
@@ -16,32 +18,24 @@ pub fn r_chunk_starts(data: &[u8]) -> Vec<usize> {
         data
     };
     let mut r = R::new(body);
-    if r.u8().is_err() {
+    if r.u8().is_err() || r.u().is_err() {
         return vec![];
     }
-    if r.u().is_err() || r.u().is_err() {
-        return vec![];
-    }
-    // libset was consumed. Re-read is impossible; the header is version, caps, libset.
-    // When libset is 0 the header continues with a library list. Recover by restarting.
-    let mut r = R::new(body);
-    let _ = r.u8();
-    let _ = r.u();
-    let libset = r.u().unwrap_or(1);
+    let Ok(libset) = r.u() else { return vec![] };
     if libset == 0 {
-        let n = r.u().unwrap_or(0);
+        let Ok(n) = r.size() else { return vec![] };
         for _ in 0..n {
-            let _ = r.u();
-            let _ = r.u();
-            let _ = r.raw(2);
+            if r.u().is_err() || r.u().is_err() || r.raw(2).is_err() {
+                return vec![];
+            }
         }
     }
     let mut starts = Vec::new();
     while r.more() {
         let start = r.p;
         let Ok(typ) = r.u8() else { break };
-        let Ok(n) = r.u() else { break };
-        if r.raw(n as usize).is_err() || r.raw(2).is_err() {
+        let Ok(n) = r.size() else { break };
+        if r.raw(n).is_err() || r.raw(2).is_err() {
             break;
         }
         if typ == b'r' {

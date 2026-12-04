@@ -59,11 +59,11 @@ say which components are modeled, idealized or still missing.
   convolutional bursts triggered, 60 passed the header and 55 delivered the
   correct body. Both candidates saw the same impairments and airtime.
   [Complete-burst experiment](drift/README.md#complete-f4-burst)
-- **Standard fading:** with 7 ms / 1 Hz NVIS at three spot SNRs, the baseline
-  decoded 0/12 even with known sync. The longer equalizer decoded 12/12
-  supplied timing, CFO and delay. It still needed true taps to recover
-  the 10–30 Hz Doppler cases, so delay estimation and pilot tracking need
-  separate work. The baseline nominal Doppler labels are not F.1487 labels.
+- **Standard fading.** In the 7 ms / 1 Hz NVIS simulation, estimating both
+  arrivals and carrier offset raised bulk decodes from 0/24 to 19/24 at −8 dB.
+  The same receiver decoded 24/24 at 0 dB. At +12 dB it locked early on six
+  bursts and decoded 18/24. The earlier 10–30 Hz Doppler sweep still required
+  true fading taps. [NVIS receiver comparison](channel/README.md#estimating-the-nvis-echo-delay)
 - **Coding.** At the 200-iteration cap, BG1 failed on 0/100 clean F4 frames
   at −10.5 dB and IRA failed on 33/100. In the legacy 1 Hz fade at −9 dB,
   the counts were 39/100 and 61/100. Both receivers had known timing and

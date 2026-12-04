@@ -138,3 +138,63 @@ to equalizer memory, not simply an acquisition failure. Under the faster
 channel taps. Fixing preamble acquisition and/or knowing delay alone does not
 fix these channels. Treat high-latitude quiet as a separate usable case for
 further testing, not evidence that F4 works under all high-latitude conditions.
+
+## Estimating the NVIS echo delay
+
+The earlier sweep supplied the first arrival, carrier frequency offset (CFO)
+and echo separation to the long equalizer. This paired experiment estimates
+all three from the received burst. Each row contains 24 frames. A decode
+requires a passing parity check and all 8,096 transmitted information bits
+correct. The timing and separation columns give exact matches at 2,000
+samples/s. Every frame triggered the preamble detector.
+
+| Echo delay | SNR in 2,500 Hz | Legacy decodes | Long equalizer, estimated timing/CFO/delay | Long equalizer, supplied timing/CFO/delay | Exact first arrival | Exact separation |
+|---|---:|---:|---:|---:|---:|---:|
+| 2 ms | −8 dB | 21 | 20 | 24 | 18 | 16 |
+| 4.5 ms | −8 dB | 6 | 23 | 24 | 23 | 23 |
+| 7 ms | −10 dB | 0 | 0 | 0 | 22 | 21 |
+| 7 ms | −8 dB | 0 | 19 | 24 | 24 | 24 |
+| 7 ms | 0 dB | 0 | 24 | 24 | 24 | 24 |
+| 7 ms | +12 dB | 0 | 18 | 24 | 18 | 23 |
+
+At 7 ms and −8 dB all five missed frames had the exact arrival and delay.
+Supplying the true CFO as well recovered all five on the same samples. At
++12 dB the six missed frames locked 140–980 ms early. Five of those six
+still reported the correct separation. A plausible echo estimate alone
+cannot validate a burst start. At −10 dB even the supplied-sync receiver
+decoded zero frames. The 2 ms control also favors retaining the legacy
+receiver as a candidate. [Per-frame results](nvis_delay.csv) · [Plot](../plots/nvis_delay.png)
+
+**Receiver.** The legacy F4 detector supplies coarse timing and CFO. At the
+fixed acquisition threshold of 1.7694, the receiver tests pairs of arrivals
+within ±10 ms of that coarse start, with separations of 0.5–9 ms in 0.5 ms
+steps. It fits two shifted copies of the known Costas preamble, allowing
+independent complex gains in each of eight 140 ms blocks. The pair that
+explains the most energy supplies the first arrival and separation. The long
+equalizer uses the acquired CFO and estimates fading gains from the pilots.
+The supplied-sync comparator also estimates its gains from pilots.
+
+**Scope.** All cells use the calibrated equal-mean-power two-path model with
+1 Hz Doppler spread, random start (0.8–2.4 s) and uniform CFO (±25 Hz).
+The experiment assumes that spread for pilot interpolation, a 0.65 s
+noise-only prefix, a stable sample clock and zero carrier drift. The 4.5 ms
+control is a synthetic intermediate delay. Each delay has 24 held-out
+realizations, reused across SNRs at that delay. The original F4 bulk waveform
+has a placeholder header. Off-grid delays, protected-header acceptance and
+high-latitude tracking require separate measurements. These counts do not
+establish a sensitivity threshold.
+
+**Reproduction.** With Python 3.12.14 and the pinned research environment,
+run from the repository root:
+
+```sh
+python -m pip install -r quill/research/ldpc/requirements.txt
+cd quill/research/channel
+export OPENBLAS_NUM_THREADS=1 MPLBACKEND=Agg
+python -m unittest -v test_delay_search
+python nvis_delay.py --frames 24 --seed 1850
+python plot_nvis_delay.py nvis_delay.csv ../plots/nvis_delay.png
+```
+
+The trial seed sequence is [1850, delay in samples, frame index 0–23].
+Seed 1849 was used for development and 512 for independent pulse training.

@@ -644,6 +644,10 @@ class Interpreter:
         size = size or st["tsize"]
         ta = st["talign"] if talign is None else talign
         glyphs = hershey.font(st["font"] if st["font"] < len(F.FONTS) else 0).all_glyphs
+        if not st.get("emoji_resolved") and any(ord(ch) >= 0x2000 for ch in s):
+            from .parametric.emoji import draw_run
+            if draw_run(self,st,x,y,s,size,ta):
+                return
         if any(ch not in glyphs for ch in s) and hasattr(self.be, "utext"):
             # Unicode fallback: characters outside the Hershey set use any receiver font
             sp = self.paint(st["tcolor"], st["m"], st["alpha"])
@@ -897,6 +901,10 @@ class Interpreter:
                     sub = dict(st)
                     sub["m"] = mul(st["m"], (sc / 16, 0, 0, sc / 16, x, y))
                     self.exec_ops(body, sub, fields)
+                elif 1024 <= sid < 2048:
+                    from .parametric.stickers import draw
+                    if not draw(self, st, sid, x, y, sc):
+                        self.missing_symbol(st, x, y, sc, sid)
                 else:
                     self.missing_symbol(st, x, y, sc, sid)
                 cp = (x, y)

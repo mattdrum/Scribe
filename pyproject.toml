@@ -24,6 +24,11 @@ include = [
   "/scribe/lib", "/scribe/dict", "/scribe/layers/dem",
   "/spec/dictionaries", "/spec/equipment", "/spec/lexicon", "/spec/places",
   "/spec/parametric/reference/textures-v1.json",
+  "/spec/parametric/reference/noto-emoji-table.ttf",
+  "/spec/parametric/reference/noto-emoji-outlines.json",
+  "/spec/parametric/reference/OFL-Noto.txt",
+  "/spec/parametric/reference/emoji-table-v1.json",
+  "/spec/parametric/reference/stickers-v1.json",
   "/spec/forms", "/spec/weather", "/spec/phrases", "/spec/starter", "/spec/library/slot-registry-v1.json", "/spec/regions",
 ]
 
@@ -47,3 +52,8 @@ exclude = ["**/tests/**", "**/transport/results/**"]
 "spec/regions" = "scribe/_data/spec/regions"
 "spec/library/slot-registry-v1.json" = "scribe/_data/spec/library/slot-registry-v1.json"
 "spec/parametric/reference/textures-v1.json" = "scribe/_data/spec/parametric/reference/textures-v1.json"
+"spec/parametric/reference/noto-emoji-table.ttf" = "scribe/_data/spec/parametric/reference/noto-emoji-table.ttf"
+"spec/parametric/reference/noto-emoji-outlines.json" = "scribe/_data/spec/parametric/reference/noto-emoji-outlines.json"
+"spec/parametric/reference/OFL-Noto.txt" = "scribe/_data/spec/parametric/reference/OFL-Noto.txt"
+"spec/parametric/reference/emoji-table-v1.json" = "scribe/_data/spec/parametric/reference/emoji-table-v1.json"
+"spec/parametric/reference/stickers-v1.json" = "scribe/_data/spec/parametric/reference/stickers-v1.json"

@@ -307,7 +307,7 @@ impl Interp {
         }
     }
 
-    fn color_of(&self, refer: u64) -> (u8, u8, u8, u8) {
+    pub(crate) fn color_of(&self, refer: u64) -> (u8, u8, u8, u8) {
         if refer == 0 {
             return (0, 0, 0, 255);
         }
@@ -1040,7 +1040,7 @@ impl Interp {
                         self.st.m = mul(self.st.m, [sc / 16.0, 0.0, 0.0, sc / 16.0, p.0, p.1]);
                         self.exec(&body);
                         self.st = saved;
-                    } else {
+                    } else if !self.sticker(sid,p,sc) {
                         self.missing_symbol(p.0, p.1, sc, sid);
                     }
                     cp = p;

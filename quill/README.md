@@ -12,7 +12,7 @@ equal-priority uses:
 
 The [alpha modem architecture and milestone plan](ALPHA_MODEM.md) defines the offline implementation path, integrated radio control and diagnostics, and the later conducted-only bench mode. The default two-lane HF profile includes the timing-qualified reservation echo.
 
-M1 now provides [HF file transmission and replay](modem/README.md) with a sample-clock scheduler and simulated radio. The [echo comparison](research/net/ECHO_OPTIONS.md) records the approved 11 B encoding and its 256 ms timing gain.
+The [M2 file modem](modem/M2.md) decodes nine HF lanes, exchanges heartbeats and carries bound objects up to 1,792 B with selective ACKs. The [echo comparison](research/net/ECHO_OPTIONS.md) records the approved 11 B encoding and its 256 ms timing gain.
 
 The selected HF research candidate uses a 250-baud waveform and carries one
 fragment per burst. The HF net reserves two of nine lanes by default, including the beacon lane, with a selectable three-lane option. VHF simplex uses 4 s join slots in an 18 s cycle. Modeled keyed durations are assumptions pending rig measurements. All measurements here are offline. The earlier feasibility

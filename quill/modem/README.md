@@ -1,4 +1,8 @@
-# M1 file modem
+# QUILL file modem
+
+M2 adds [nine-lane replay, heartbeats and selective-repeat DATA](M2.md), including commands and acceptance results.
+
+## M1 single-lane replay
 
 Run one opaque payload through the 250-baud HF encoder, a scheduled simulated radio, a stereo I/Q WAV file and the sample-level receiver. The file adapter uses one baseband lane and one grant per capture. Its acquisition search starts from the recorded samples. The decoder receives neither the transmit schedule nor the expected payload.
 
@@ -16,7 +20,7 @@ python -m unittest -q quill.modem.test_m1
 
 ### What the file records
 
-- **TX.** Accept 0–112 B and emit one self-contained explicit DATA fragment (18 B header, 4 B frame CRC, whole-object CRC inside the header). M1 uses the existing unbound format with local fixture IDs. The PHY pads each information block to 134 B. Session binding, the 8 B compact DATA format and multi-burst transfers belong to M2. [Payload contract](../PAYLOAD.md)
+- **TX.** Accept 0–112 B and emit one self-contained explicit DATA fragment (18 B header, 4 B frame CRC, whole-object CRC inside the header). M1 uses the existing unbound format with local fixture IDs. The PHY pads each information block to 134 B. M2 implements bound transfers with the 8 B compact DATA header. [Payload contract](../PAYLOAD.md)
 - **Scheduler and simulated radio.** Submit a grant number, earliest key tick and inclusive clear-by tick. Schedule no earlier than the previous RX-ready tick. Reserve key-up, rendered samples, then tail/recovery before accepting a grant. A duplicate or over-budget request fails before any PTT event. The CLI grant opens at 1 s and closes at 22 s. Its 500 ms key-up and 500 ms tail/recovery are injected assumptions. The virtual clock advances without sleeping.
 - **Capture.** The capture directory contains `samples.wav` (2,000 stereo PCM16 frames/s, I on the left and Q on the right at zero IF) and `index.json`. Each index pair gives an absolute start tick and sample count in WAV frame order, normally in blocks of 1,024. One tick is 0.5 ms. Audio plus a seeded complex Gaussian noise floor is peak-scaled for PCM storage; levels are relative. Gaps, overlaps, unsupported format or truncated sample data reject replay. Capture duration is bounded to 60 s. Supply a noise prefix and one burst in the acquisition window as in the fixtures.
 - **RX.** Acquire the preamble, recover the protected length header, demodulate GMSK, decode IRA and check frame CRC, single-fragment layout, zero padding and whole-object CRC. A successful replay emits the opaque bytes and a JSON event with the observed onset tick. A decode failure returns nonzero and leaves the output path unused. The capture and payload destinations must be new.
@@ -30,4 +34,4 @@ python -m unittest -q quill.modem.test_m1
 
 The tests regenerate both waveforms, replay committed samples, force an object CRC error under a valid frame CRC, and cover payload limits, timestamp discontinuities, truncation, noise, missed deadlines and back-to-back grants. With the rendered 12 B and 11 B echo waveforms, the simulated gate reaches the guard exactly at +184 and +440 ms respectively and suppresses each at one additional millisecond. Profile selection and delegate authorization are M3 checks. Test noise seeds are 8101–8104. Reference environment for exact PCM regeneration was Python 3.12.14, NumPy 2.3.5, SciPy 1.17.0 and Numba 0.68.1.
 
-This checkpoint exercises a single scheduled file burst. The nine-lane receiver, discovery and selective ARQ are M2. Multi-station grant control and echo dispatch are M3. Physical timing and levels await the integrated alpha. [Milestone plan](../ALPHA_MODEM.md#implementation-milestones)
+This checkpoint exercises a single scheduled file burst. M2 now covers the nine-lane receiver, discovery and selective ARQ. Multi-station grant control and echo dispatch are M3. Physical timing and levels await the integrated alpha. [Milestone plan](../ALPHA_MODEM.md#implementation-milestones)

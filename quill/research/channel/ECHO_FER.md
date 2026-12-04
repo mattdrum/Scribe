@@ -17,6 +17,8 @@ Each cell gives **failed frames out of 64, compact 11 B / tagged 12 B**. SNR is 
 
 At −8 dB on NVIS, FER was 48.4% versus 40.6%. Two pairs decoded only at 11 B and seven only at 12 B. With 64 pairs, the data establish neither an FER advantage nor equivalence for the compact encoding. A 95% Wilson interval is 0–5.7% for 0/64 errors and 94.3–100% for 64/64. The midlatitude moderate and high-latitude quiet presets share the same model parameters and were sampled independently.
 
+Across the six high-latitude flutter cells, the protected header failed on 363/384 compact and 366/384 legacy trials. The remaining 21 compact and 18 legacy frames failed body FEC. No wrong echo passed validation anywhere in the sweep.
+
 Each trial used the normal echo PHY, the same net ID, generation, originating cycle and lane map in both encodings, and an independently drawn burst start and ±10 Hz carrier offset. Padding the short waveform with silence equalized capture length. Reusing the random stream then matched both complex paths and both quadratures of noise sample for sample. The blind receiver saw the samples and the expected profile length. Absolute cycle/slot context was supplied only for MAC validation. The experiment measures isolated-burst PHY FER, with no simulated missed grants, collisions, AGC, or rig switching. The historical traffic simulation used a fixed echo reception probability.
 
 From the repository root in the QUILL Python environment:

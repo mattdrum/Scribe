@@ -10,16 +10,18 @@ from .phy import RATE
 
 
 FORMAT = {"format": "quill-iq-v1", "rate_hz": RATE, "center_hz": 0, "channels": "I,Q"}
-MAX_SAMPLES = 60 * RATE
+WIDE_RATE = 4 * RATE
 
 
-def write_capture(path, first, samples):
+def write_capture(path, first, samples, *, rate=RATE):
     path = Path(path)
     if path.exists():
         raise ValueError("capture destination already exists")
     if type(first) is not int or first < 0:
         raise ValueError("invalid first sample tick")
-    if samples.ndim != 1 or not 0 < len(samples) <= MAX_SAMPLES:
+    if rate not in (RATE, WIDE_RATE):
+        raise ValueError("unsupported IQ rate")
+    if samples.ndim != 1 or not 0 < len(samples) <= 60 * rate:
         raise ValueError("expected a single sample stream of up to 60 seconds")
     if not np.isfinite(samples).all():
         raise ValueError("non-finite samples")
@@ -32,17 +34,19 @@ def write_capture(path, first, samples):
         stage = Path(tmp) / "capture"
         stage.mkdir()
         with wave.open(str(stage / "samples.wav"), "wb") as wav:
-            wav.setparams((2, 2, RATE, 0, "NONE", "not compressed"))
+            wav.setparams((2, 2, rate, 0, "NONE", "not compressed"))
             wav.writeframes(pcm.tobytes())
-        meta = {**FORMAT, "blocks": blocks}
+        meta = {**FORMAT, "rate_hz": rate, "blocks": blocks}
         (stage / "index.json").write_text(json.dumps(meta, indent=2) + "\n")
         stage.rename(path)
 
 
-def read_capture(path):
+def read_capture(path, *, rate=RATE):
     path = Path(path)
     meta = json.loads((path / "index.json").read_text())
-    if not isinstance(meta, dict) or any(meta.get(k) != v for k, v in FORMAT.items()):
+    expected_format = {**FORMAT, "rate_hz": rate}
+    if rate not in (RATE, WIDE_RATE) or not isinstance(meta, dict) or any(
+            meta.get(k) != v for k, v in expected_format.items()):
         raise ValueError("unsupported capture format")
     blocks = meta.get("blocks")
     if not isinstance(blocks, list) or not blocks:
@@ -64,10 +68,10 @@ def read_capture(path):
 
     count = expected - first
     with wave.open(str(path / "samples.wav"), "rb") as wav:
-        if (wav.getnchannels(), wav.getsampwidth(), wav.getframerate()) != (2, 2, RATE):
-            raise ValueError("WAV must contain 2 kHz stereo PCM16 I/Q")
-        if wav.getnframes() > MAX_SAMPLES:
-            raise ValueError("M1 supports up to one 60 s grant per capture")
+        if (wav.getnchannels(), wav.getsampwidth(), wav.getframerate()) != (2, 2, rate):
+            raise ValueError(f"WAV must contain {rate} Hz stereo PCM16 I/Q")
+        if wav.getnframes() > 60 * rate:
+            raise ValueError("maximum capture window is 60 s")
         if wav.getnframes() != count:
             raise ValueError("sample count mismatch between index and WAV")
         raw = wav.readframes(count)

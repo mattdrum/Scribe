@@ -166,6 +166,7 @@ class LocalStation:
         known = (call for call, (seen, _, _) in self.direct.items() if 0 <= now-seen < STALE_S)
         hb = Heartbeat.unpack(packet, known)
         self.direct[hb.call] = (now, local_snr, hb)
+        return hb
 
     def heard_list(self, now):
         recent = sorted(self.direct.items(), key=lambda item: -item[1][0])

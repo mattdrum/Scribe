@@ -1,4 +1,4 @@
-"""Print paired error counts and plot FER by SNR for both echo profiles."""
+"""Plot measured FER by SNR for both echo profiles."""
 import csv
 from collections import defaultdict
 from pathlib import Path

@@ -25,22 +25,24 @@ CRC-32 of those 12 bytes.
 For reversible packing start at zero, multiply by 38 and add each symbol's
 one-based position in `0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ/`. Reject empty
 calls, invalid suffix syntax, zero digits or overlong representations. This
-is a QUILL encoding. For 8–12 character calls including suffixes, transmit
-the 28 B full identity on sequence 0 and each multiple of four. Intermediate
-16 B records use the full callsign's CRC-32. Four consecutive opportunities
-then average 19 B before coding. A listener accepts a reference only with one
-matching recent direct identity (900 s freshness). A missing full beat can
+is a QUILL encoding. For 8–12 character calls including suffixes, the proposed cadence sends
+the 28 B full identity on the first actual transmission and every second
+transmission thereafter. A deferred opportunity keeps the identity due. Intermediate
+16 B records use the full callsign's CRC-32. Two successive transmissions
+average 22 B before coding. The previous four-opportunity cadence averaged 19 B.
+A listener accepts a reference only with one matching recent direct identity (900 s freshness). A missing full beat can
 delay first contact. Hashes can alias before both identities are learned;
 use the full record to disambiguate before addressing or binding a session.
 
 The short burst is 128 information bits, 400 coded bits, eight 64-symbol blocks
 and the same 4.280 s fixed framing: **6.328 s** plus 1 s modeled radio transitions.
-For ten-lane discovery use centers −1125 through +1125 Hz in 250 Hz steps
-inside the nominal 2.7 kHz passband. Choose a new uniform lane per opportunity
-for the proposed profile; a fixed CRC-32(callsign) modulo ten is the comparison.
+For shared HF discovery the current candidate uses nine centers −1200 through
++1200 Hz in 300 Hz steps in the nominal 2.7 kHz passband. Choose a fresh
+uniform lane per opportunity. The earlier ten-lane experiment also measured fixed callsign-hash assignments.
 Keep randomized start time, rate limit, lane sensing and half-duplex silence
 on all receive lanes during one's own transmission. The listening station
-needs simultaneous wideband reception. [Single- and ten-lane capacity, decoder and spectrum results](research/net/COMPACT.md)
+needs simultaneous wideband reception. Use fixed gain with headroom, or a receiver
+that can restore its measured gain after digitization. [Receiver margin, identity and shared-traffic trials](research/net/SHARED.md). [Single- and ten-lane capacity, decoder and spectrum results](research/net/COMPACT.md)
 
 ## Original listening heartbeat
 

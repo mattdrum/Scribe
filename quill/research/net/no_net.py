@@ -56,10 +56,13 @@ class Heartbeat:
         return protect(HEART.pack(0x20, flags, call_bytes(self.call), self.grid.encode(),
                                   subject, snr, self.seq, self.interest, 0))
 
-    def pack_compact(self):
+    def pack_compact(self, full_every=4, *, identity_index=None):
+        if full_every not in (1, 2, 4):
+            raise ValueError("unsupported full-identity period")
         full = self.pack()  # validate using the same field ranges as the full identity record
         hashed = len(self.call) > 7
-        if hashed and self.seq % 4 == 0:
+        cadence = self.seq if identity_index is None else identity_index
+        if hashed and cadence % full_every == 0:
             return full
         ident = 0
         if hashed:

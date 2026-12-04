@@ -8,6 +8,8 @@ say which components are modeled, idealized or still missing.
 
 ## Operating profiles
 
+[HF spacing, identity cadence and shared net traffic](net/SHARED.md) gives the current nine-lane candidate and its receiver limits.
+
 [Compact frames and ten-lane discovery checkpoint](net/COMPACT.md) covers the current byte budgets, measured spectra and paired capacity runs.
 
 - [No net](../NO_NET.md) — discovery, directed QSOs, optional message forwarding and net formation.

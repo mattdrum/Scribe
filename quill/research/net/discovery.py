@@ -28,29 +28,35 @@ class Airborne:
     end: float
     source: int
     lane: int
-    packet: bytes
+    packet: object
     blocked: list
+    kind: str
+    sequence: int
 
 
 def simulate(seed, n, minimum, jitter, *, compact=False, lanes=1, policy="random",
-             adjacent_db=28., long_calls=False):
+             adjacent_db=28., long_calls=False, full_every=4, net=None, heartbeats=True, sent_cadence=False, identity_stats=False, qso=None):
     rng = random.Random(seed)
     nodes = [LocalStation(f"N{i}SIM" + ("/QRP" if long_calls and i%4==0 else "")) for i in range(n)]
     # Torus avoids edge stations having fewer peers simply by construction.
     positions = [(rng.random(), rng.random()) for _ in nodes]
+    if net is not None:
+        positions.extend(net.positions())
+    receivers = range(len(positions))
+
     def link(i, j):
         dx, dy = (abs(a-b) for a,b in zip(positions[i], positions[j]))
         return 10-32*math.hypot(min(dx, 1-dx), min(dy, 1-dy))
-    snr = [[link(i, j) for j in range(n)] for i in range(n)]
+    snr = [[link(i, j) for j in receivers] for i in receivers]
     possible = sum(i != j and snr[i][j] >= -8 for i in range(n) for j in range(n))
     stride = math.ceil(minimum/SLOT)+1
     slots = [rng.randrange(stride) for _ in nodes]
     launches = []
-    for i, phase in enumerate(slots):
+    for i, phase in enumerate(slots if heartbeats else ()):
         timing = random.Random(f"heartbeat/{seed}/{i}")
         for seq, s in enumerate(range(phase, int(HORIZON/SLOT), stride)):
             call = nodes[i].call
-            identity_beat = len(call)>7 and seq%4==0
+            identity_beat = len(call)>7 and (sent_cadence or seq%full_every==0)
             size = COMPACT_HEART_BYTES if compact and not identity_beat else HEART.size + CRC.size
             keyed = keyed_seconds(size)
             offset = timing.uniform(0, SLOT-keyed) if jitter else 0.
@@ -58,19 +64,31 @@ def simulate(seed, n, minimum, jitter, *, compact=False, lanes=1, policy="random
             if lanes > 1:
                 lane = (crc32(call.encode()) % lanes if policy == "hash"
                         else random.Random(f"lane/{seed}/{i}/{seq}").randrange(lanes))
-            launches.append((s*SLOT+offset, i, seq, lane, keyed))
+            launches.append((s*SLOT+offset, i, seq, lane, keyed, "heartbeat"))
 
+    heartbeat_offers = len(launches)
+    if net is not None:
+        launches.extend(net.opportunities())
+    if qso is not None:
+        launches.extend(qso.opportunities())
     active = []
     # Integrate adjacent-bin leakage against the available margin above the
     # isolated -8 dB threshold. Reference noise is specified in 2500 Hz;
     # the channelizer passes about 250 Hz. Same-lane collision rule is frozen.
     residual = [[10**((level-adjacent_db)/10) for level in row] for row in snr]
     allowance = [[(10**((level+8)/10)-1)/10 for level in row] for row in snr]
+    transmitted = Counter()
     first = {}
     per_station = {}
     metrics = Counter()
 
     def finish(burst):
+        if burst.kind in ("direct","reply"):
+            qso.receive(burst,nodes,snr)
+            return
+        if burst.kind != "heartbeat":
+            net.receive(burst, snr)
+            return
         src = burst.source
         for dst in range(n):
             if dst == src or snr[src][dst] < -8:
@@ -88,28 +106,52 @@ def simulate(seed, n, minimum, jitter, *, compact=False, lanes=1, policy="random
             first.setdefault((src, dst), end)
             per_station.setdefault(dst, end)
 
-    for t, i, seq, lane, keyed in sorted(launches):
+    for t, i, seq, lane, keyed, kind in sorted(launches):
         for b in sorted(active, key=lambda item: item.end):
             if b.end <= t:
                 finish(b)
         active = [b for b in active if b.end > t]
-        # CCA sees a keyed carrier only after a 250 ms detection/keying race.
-        if any(b.lane == lane and t-b.start >= .25 and snr[b.source][i] >= -4 for b in active):
-            metrics["deferred"] += 1
+        if kind != "close" and any(b.source==i for b in active):
             continue
-        last = nodes[i].direct
-        report = None
-        if last:
-            peer = max(last, key=lambda c: last[c][0])
-            when, value, _ = last[peer]
-            if t-when < 900:
-                report = (token(peer), value)
-        hb = Heartbeat(nodes[i].call, "FN31", seq%256, i%2==0, report=report)
-        packet = hb.pack_compact() if compact else hb.pack()
-        assert abs(keyed_seconds(len(packet))-keyed) < 1e-9
-        arriving = Airborne(t, t+keyed, i, lane, packet, [False]*n)
+        if kind == "heartbeat":
+            if qso is not None and not nodes[i].heartbeat_due_allowed:
+                continue
+            # CCA sees a keyed carrier only after a 250 ms detection/keying race.
+            if any(b.lane == lane and t-b.start >= .25 and snr[b.source][i] >= -4 for b in active):
+                metrics["deferred"] += 1
+                continue
+            last = nodes[i].direct
+            report = None
+            if last:
+                peer = max(last, key=lambda c: last[c][0])
+                when, value, _ = last[peer]
+                if t-when < 900:
+                    report = (token(peer), value)
+            hb = Heartbeat(nodes[i].call, "FN31", seq%256, i%2==0, report=report)
+            identity_index = transmitted[i] if sent_cadence else seq
+            packet = hb.pack_compact(full_every, identity_index=identity_index) if compact else hb.pack()
+            actual = keyed_seconds(len(packet))
+            assert actual <= keyed+1e-9
+            keyed = actual
+            transmitted[i] += 1
+            metrics["heartbeat_ms"] += round(1000*keyed)
+            metrics["full_id_tx"] += len(hb.call)>7 and len(packet)==HEART.size+CRC.size
+            metrics["sent"] += 1
+        elif kind in ("direct","reply","close"):
+            if kind=="direct" and any(b.lane==lane and t-b.start>=.25 and snr[b.source][i]>=-4 for b in active):
+                continue
+            payload = qso.prepare(kind,i,seq,nodes,t)
+            if payload is None:
+                continue
+            packet, keyed = payload
+        else:
+            payload = net.prepare(kind, i, seq)
+            if payload is None:
+                continue
+            packet, keyed = payload
+        arriving = Airborne(t, t+keyed, i, lane, packet, [False]*len(positions), kind, seq)
         for other in active:
-            for dst in range(n):
+            for dst in receivers:
                 same = other.lane == lane
                 other.blocked[dst] |= dst == i or (same and snr[i][dst] >= -10)
                 arriving.blocked[dst] |= dst == other.source or (same and snr[other.source][dst] >= -10)
@@ -121,11 +163,10 @@ def simulate(seed, n, minimum, jitter, *, compact=False, lanes=1, policy="random
                     for dst, limit in enumerate(allowance[target.source]):
                         if sum(residual[src][dst] for src in adjacent) > limit:
                             target.blocked[dst] = True
-        metrics["sent"] += 1
     for b in sorted(active, key=lambda item: item.end):
         finish(b)
     result = dict(seed=seed, stations=n, minimum_s=minimum, jitter=int(jitter), horizon_s=HORIZON,
-                sent=metrics["sent"], cca_deferred=metrics["deferred"], opportunities=len(launches),
+                sent=metrics["sent"], cca_deferred=metrics["deferred"], opportunities=heartbeat_offers,
                 possible_rx=metrics["possible_rx"], collision_rx=metrics["collision_rx"],
                 reachable_pairs=possible, discovered_pairs=len(first), stations_heard=len(per_station),
                 first_peer_p50_s=percentile(list(per_station.values()), .5),
@@ -133,6 +174,15 @@ def simulate(seed, n, minimum, jitter, *, compact=False, lanes=1, policy="random
     if compact:
         result.update(lanes=lanes, lane_policy=policy, adjacent_db=adjacent_db,
                       long_calls=int(long_calls), unresolved_rx=metrics["unresolved"])
+    if identity_stats:
+        long_sources = {i for i, node in enumerate(nodes) if len(node.call)>7}
+        result.update(full_id_tx=metrics["full_id_tx"],heartbeat_ms=metrics["heartbeat_ms"],
+                      long_discovered=sum(src in long_sources for src,dst in first),
+                      long_reachable=sum(src!=dst and snr[src][dst]>=-8 for src in long_sources for dst in range(n)))
+    if net is not None:
+        result.update(net.results())
+    if qso is not None:
+        result.update(qso.results())
     return result
 
 

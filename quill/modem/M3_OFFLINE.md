@@ -50,6 +50,15 @@ or too large. Early invocation schedules at second 82, never earlier; the
 final second stays silent. The high-latitude flutter limitation remains as
 measured in [the echo sweep](../research/channel/ECHO_FER.md).
 
+## Granted HF DATA
+
+The M3 grant now controls the actual M2 wideband PCM path. The bridge renders
+one M2 compact frame on the granted lane, gives the original grant deadline
+to the existing simulated radio and rechecks the lane and timestamps before
+delivery. The fixture recovers 96 exact bytes on lane 7. A missing or stale
+grant prevents dispatch; replay under the wrong M2 binding produces no DATA;
+the same slot cannot be keyed twice by the same simulated radio.
+
 ## VHF candidate
 
 The 1,200-symbol/s binary audio candidate selects 1,200 Hz or 2,400 Hz at
@@ -77,8 +86,9 @@ other slot decodes. One 18 s cycle includes a 500 ms final guard.
 ## Not complete
 
 This checkpoint is not an interoperable M3 release: HF beacon/CLAIM and
-full-ID binding over the wire still need integration with the agreed profile
-and existing M2 multi-lane file session. It models one connected election
+full-ID binding over the wire are still modeled as typed events at the input
+boundary, and multi-grant selective repeat is not yet driven by that net
+scheduler. It models one connected election
 rather than convergence across arbitrary partitions; gives no live transmit
 permission; and does not implement persistent generation state, explicit
 handoff, or cycle/generation rollover. The VHF candidate is not yet validated

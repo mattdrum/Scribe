@@ -137,6 +137,37 @@ class NetM3Test(unittest.TestCase):
         self.assertTrue(follower.hear_beacon(hf.Beacon(1,2,5,winner,0x82,(forbidden,),("N3SIM",))))
         self.assertEqual(follower.grants(),(forbidden,))
 
+    def test_hf_real_grant_controls_m2_data_replay(self):
+        from . import granted_m3 as bridge
+        from .capture import WIDE_RATE
+        from .station import Receiver
+        from transport import fragments
+
+        member = hf.Station("N3SIM","N0SIM",("N1SIM","N4SIM"))
+        member.advance(1)
+        slot = hf.Slot(member.call,7,22000,42000)
+        body = bytes(range(96))
+        packet, = fragments(body,(1,3,9),compact=True)
+        radio = SimRadio(keyup=WIDE_RATE//2,tail=WIDE_RATE//2)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"granted"
+            with self.assertRaisesRegex(ValueError,"no fresh"):
+                bridge.send_data(member,slot,packet,path,radio)
+            self.assertEqual(radio.events,[])
+            member.hear_beacon(hf.Beacon(1,1,1,"N0SIM",0x82,(slot,),(member.call,)))
+            result = bridge.send_data(member,slot,packet,path,radio)
+            self.assertEqual(result["lane"],7)
+            self.assertLessEqual(result["clear_by_tick"],bridge.ticks(132000))
+            receiver = Receiver((1,3),"N0SIM")
+            events = list(bridge.receive_data(member,slot,path,receiver))
+            self.assertEqual([e["body"] for e in events],[body])
+            self.assertEqual(list(bridge.receive_data(member,slot,path,Receiver((1,4),"N0SIM"))),[])
+            with self.assertRaisesRegex(ValueError,"consumed"):
+                bridge.send_data(member,slot,packet,Path(tmp)/"retry",radio)
+            member.advance(2)
+            with self.assertRaisesRegex(ValueError,"no fresh"):
+                list(bridge.receive_data(member,slot,path,receiver))
+
     def test_vhf_exact_pcm_wav_and_time_windows(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)/"offline.wav"

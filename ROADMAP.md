@@ -10,15 +10,28 @@ Review first and get maintainer approval at each checkpoint before starting a ne
 
 | Status | Owner | Item |
 |---|---|---|
-| [ ] In progress | Niko | Publish this roadmap and README link in a docs-only draft for maintainer review. |
+| [x] Done | Niko | Roadmap and README link published for maintainer review in [draft #59](https://github.com/mattdrum/Scribe/pull/59). |
 | [x] Done | Niko | Park `quill/m3-niko` and `quill/m4-niko`. No new pushes, deletions or development. |
 | [x] Done | Niko | [#4](https://github.com/mattdrum/Scribe/pull/4): merged main forward at `9275dab`; M1/M2 summary records high-latitude flutter failures and unmeasured real-time behavior. |
 | [ ] In progress | Niko | [#4](https://github.com/mattdrum/Scribe/pull/4): [Python/vectors/budget](https://github.com/mattdrum/Scribe/actions/runs/47396560921) and [Pages](https://github.com/mattdrum/Scribe/actions/runs/47396560948) passed. [Viewer](https://github.com/mattdrum/Scribe/actions/runs/47396561102) passed core, Windows, Linux and Android; macOS canceled and retried. Mark ready only after all gates pass. |
 | [ ] Not started | Maintainer | [#4](https://github.com/mattdrum/Scribe/pull/4): review and merge after readiness; not a V1 freeze or M3 approval. |
 | [x] Done | Niko | [#44](https://github.com/mattdrum/Scribe/pull/44): merged main forward at `b42acb2`; conflicted WASM rebuilt from combined sources. |
-| [ ] In progress | Niko | [#44](https://github.com/mattdrum/Scribe/pull/44): [Python/vectors/budget](https://github.com/mattdrum/Scribe/actions/runs/47397065270), [Pages](https://github.com/mattdrum/Scribe/actions/runs/47397065217) and the [Rust/WASM core](https://github.com/mattdrum/Scribe/actions/runs/47397065212) passed; macOS packaging pending. Leave draft. |
-| [ ] In progress | Niko | [#41](https://github.com/mattdrum/Scribe/pull/41): finish fictional-data cleanup including `docs/wiki/Lexicon.md`. Lexicon already has fictional replacements on the topic branch; reconcile with current main, preserve regression coverage, and verify denylist and CI. |
+| [ ] In progress | Niko | [#44](https://github.com/mattdrum/Scribe/pull/44): [Python/vectors/budget](https://github.com/mattdrum/Scribe/actions/runs/47397065270), [Pages](https://github.com/mattdrum/Scribe/actions/runs/47397065217) and the [Rust/WASM core](https://github.com/mattdrum/Scribe/actions/runs/47397065212) passed; macOS packaging canceled without logs and was retried. Leave draft. |
+| [ ] In progress | Niko | [#41](https://github.com/mattdrum/Scribe/pull/41): finish fictional-data cleanup including `docs/wiki/Lexicon.md`. Lexicon is clean on `fcdabc4`. A local merge trial against main `8f76abf` found 38 conflicts. The trial privacy scan clears ordinary files after a source-test cleanup but still flags six historical binary regressions. No push; preserve coverage and verify regenerated assets and CI before review. |
 | [ ] In progress | Niko | Report all three PRs and CI, with the six parked commits mapped to [ALPHA_MODEM.md](https://github.com/mattdrum/Scribe/blob/quill-realism/quill/ALPHA_MODEM.md). |
+
+### Parked QUILL work (not in #4)
+
+| Commit | Mapping to M3/M4 |
+|---|---|
+| `6c7e1d4` | Offline HF admission, echo, expiry and takeover; VHF audio simulation. |
+| `e55f26a` | Existing M2 DATA driven by an M3 scheduled grant. |
+| `0c97652` | Experimental beacon, claim and identity I/Q reference; not a normative wire layout. |
+| `1a03cd1` | Offline selective retry and controller failover with a missing DATA ACK. |
+| `c98fce3` | Offline identity-only cold admission followed by scheduled DATA. |
+| `bb254e7` | Partial M4 only: mock CAT/serial/VOX, Bench CLI and traces. |
+
+No draft PR was opened for these branches. None of this work is production real-time M3, transmitted validation or a V1 standard.
 
 ## Phase 1: V1 gap audit
 

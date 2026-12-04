@@ -1727,6 +1727,7 @@ async function openSample(item, { onlyIfEmpty = false } = {}) {
 }
 
 async function main() {
+  $("open").addEventListener("click", () => $("file").click());
   setStatus("Loading the preview engine…");
   state.api = await loadCore();
   circuit = circuitEditor(state, {
@@ -1761,12 +1762,15 @@ async function main() {
   $("symbol-search").addEventListener("input", renderLibraries);
   renderLibraries();
   $("new").addEventListener("click", newDrawing);
-  $("open").addEventListener("click", () => $("file").click());
-  $("file").addEventListener("change", async () => {
-    const file = $("file").files && $("file").files[0];
+  async function openSelectedFile() {
+    const file = $("file").files[0];
     if (!file) return;
+    $("file").value = "";
     await openBytes(new Uint8Array(await file.arrayBuffer()), file.name);
-  });
+  }
+  $("file").addEventListener("change", openSelectedFile);
+  // A file selected while WASM was starting is already in the input.
+  await openSelectedFile();
   $("save").addEventListener("click", exportFile);
   $("export").addEventListener("click", exportFile);
   for (const kind of ["gif", "webm"]) {

@@ -211,3 +211,17 @@ test("dragging and keyboard edits operate on the selected schematic component",a
   for (let j=0;j<3;j++) await page.locator("#undo").click();
   expect(await saved(page)).toEqual(qrp);
 });
+
+test("a circuit chosen during engine startup opens when the decoder is ready", async ({page}) => {
+  let resume;
+  const paused = new Promise(resolve => {resume = resolve;});
+  await page.route("**/scribe_preview_bg.wasm", async route => { await paused; await route.continue(); });
+  const requested = page.waitForRequest("**/scribe_preview_bg.wasm");
+  await page.goto("/",{waitUntil:"domcontentloaded"});
+  await requested;
+  await page.locator("#file").setInputFiles({name:"early.sbrd",mimeType:"application/octet-stream",buffer:qrp});
+  resume();
+  await expect(page.locator("#name")).toHaveText("early.sbrd");
+  await expect(partRows(page)).toHaveCount(31);
+  expect(await saved(page)).toEqual(qrp);
+});

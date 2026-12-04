@@ -20,11 +20,26 @@ All scheduled packets are independently checked and fragmented/retried as needed
 | Region | HF SSB nominal 90 s | VHF FM simplex nominal 15 s |
 |---|---|---|
 | Beacon | 0–5 s, control lane, acknowledges prior cycle, carries this cycle's committed grant schedule | 0–1.5 s, same RF channel, current parameters and previous ACK watermark |
-| Narrow join | Receive-only intervals on control lane when controller is not transmitting; default 5–89 s except broad window; other lanes may carry data subject to receiver | 1.5–4 s on same RF channel; no concurrently “always-open” receiver |
-| Optional broad join | Default 20 s (range 5–30 s) on up to all validated lanes every third cycle, no data in that window | 1.5–5.5 s in every third cycle (the study used 3 s); still only one lane. Not 25 s inside a 15 s cycle |
-| ACK / schedule | In next beacon; pending joins take effect only when granted | 4–5.5 s normally, 5.5–7 s in broad cycles; same-cycle grants |
-| Data | 5–89 s (30–89 on a broad cycle), excluding always-listen lane; grants serve multiple lanes only with validated coordination hardware | 5.5–14.5 s normally, 7–14.5 s in broad cycles, one transmitting station per slot |
+| Narrow join | Receive-only intervals on control lane when controller is not transmitting; default 5–89 s except broad window; other lanes may carry data subject to receiver | Use the dedicated check-in window below |
+| Optional broad join | Default 20 s (range 5–30 s) on up to all validated lanes every third cycle, no data in that window | 1.5–7.5 s on a join cycle, two consecutive 3 s slots on one RF channel |
+| ACK / schedule | In next beacon; pending joins take effect only when granted | 7.5–9 s on a join cycle, with same-cycle grants |
+| Data | 5–89 s (30–89 on a broad cycle), excluding always-listen lane; grants serve multiple lanes only with validated coordination hardware | 9–14.5 s on a join cycle, one transmitting station per slot |
 | Turnaround / budget | Final 1 s reserved; nominal ≥0.20 s per change of transmitting station within a data region, measure per rig | Final 0.5 s reserved; nominal ≥0.30 s per change including FM squelch/key-up, measure per rig |
+
+For the VHF research profile, the beacon announces the eligible callsign
+group and join round. Start with four rotating groups. Each eligible
+station hashes its full callsign with the round number to choose one of
+the two slots. It makes at most one attempt. A missed beacon, uncertain
+timing or busy slot defers the attempt to a later eligible round. On a
+missed ACK, the new round number reshuffles slot choices. The controller
+assigns subsequent data turns.
+
+Each 3 s slot budgets from PTT assertion through receiver recovery,
+including key-up, preamble, hand-raise, silent carrier tail and guard.
+Count any overlapping keyed carriers as a collision in the offline model.
+The 6 s window is a working budget for the next simulation. The earlier
+net sweep used a 500 ms hand-raise assumption. Hardware timing and the
+beacon encoding for these join parameters remain open.
 
 HF's narrow lane is “always open” to receive when physically possible, not on air
 during the controller beacon/ID or recovery. A single wide-IQ receiver must separate
@@ -265,9 +280,7 @@ frequencies or use repeater operation until authorized and characterized.
    chat; use reserved fast slots or accept a cycle wait. Test 2 s sync/header versus
    beacon-aided acquisition and smaller codewords before promising faster pacing.
 3. **Control budget versus cadence.** Start with 90 s HF, 20 s broad joins every
-   third cycle, longer beacon budget or compact delta, and 15 s VHF. For congested
-  /hidden VHF joins, test salted rotating cohorts or a reservation handshake before
-   adding RF channels; VHF remains single channel. For a congested five-lane HF deployment, compare every-other-cycle wide windows against the default every-third-cycle schedule.
+   third cycle, longer beacon budget or compact delta, and 15 s VHF. For VHF, evaluate the two-slot callsign-group profile above under hidden-terminal load. For a congested five-lane HF deployment, compare every-other-cycle wide windows against the default every-third-cycle schedule.
 4. **Failover policy.** Keep two explicitly ranked backups and supervised recovery
    initially. Decide if temporary partition split-brain is acceptable in a lab;
    if not, choose explicit lease/quorum and accept outage on partition.

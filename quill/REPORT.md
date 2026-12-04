@@ -37,7 +37,7 @@ then `python capacity.py; for i in $(seq 0 14); do python sim.py 200 $i; done; f
 * **Robust rate (r = 1/3):** 7.6 b/s net. 10 % message error at **-20.2 dB SNR in 2500 Hz on AWGN**, or -18.6 dB on a 2-path Rayleigh channel (1 Hz Doppler spread, 2 ms delay). Both figures are simulated with genie sync; budget ~0.5 dB more for real sync.
   That is about 1 dB less energy per bit than FT8's published -21 dB threshold. 48 B takes 1.1 min, 200 B 3.7 min, 500 B 9.0 min.
 * **Fast rate (r = 1/2):** 11.5 b/s. -18.9 dB on AWGN. 48 B takes 43 s, 200 B 2.5 min, 1000 B 11.8 min.
-* **FAST level (QUILL-HF-F), ~1 KB/min: final choice F4, GMSK 500 b/s (BT 0.25) with 8-symbol pilot runs every 64 symbols, r 0.32 LDPC, constant envelope.** 1000 B in 60 s (133 b/s payload, 140 b/s during data), 427 Hz occupied (99 %), 5 slots per 2.7 kHz, **PAPR 0 dB**. With a real receiver (Costas acquisition, Kalman/RTS frequency tracking, ±25 Hz offset, 0.1 Hz/s drift, TCXO-less phase noise, 50 ppm clock) it reaches 10 % message error at **-10.2 dB (AWGN), -8.1 dB (2-path 1 Hz) and -7.2 dB (2.5 Hz)**. That is within 0.5 dB of multicarrier F3 at equal average power and **2.9-4.5 dB better than F3 at equal PEP**, so one waveform works on every rig, including ones driven into saturation. See §8.
+* **FAST level (QUILL-HF-F), ~1 KB/min: final choice F4, GMSK 500 b/s (BT 0.25) with 8-symbol pilot runs every 64 symbols, r 0.32 LDPC, constant envelope.** 1000 B in 60 s (133 b/s payload, 140 b/s during data), 427 Hz occupied (99 %), four planned HF lanes per 2.7 kHz, **PAPR 0 dB**. With a real receiver (Costas acquisition, Kalman/RTS frequency tracking, ±25 Hz offset, 0.1 Hz/s drift, TCXO-less phase noise, 50 ppm clock) it reaches 10 % message error at **-10.2 dB (AWGN), -8.1 dB (2-path 1 Hz) and -7.2 dB (2.5 Hz)**. That is within 0.5 dB of multicarrier F3 at equal average power and **2.9-4.5 dB better than F3 at equal PEP**, so one waveform works on every rig, including ones driven into saturation. See §8.
 * **Weaker stations:** they can combine repeats. Two copies give about -23 dB; incremental redundancy (sending new parity, r → 1/4 → 1/5) does slightly better.
   Every repeat refers to the same message ID, so the receiver still gets the whole message or nothing.
 * **Alternates:**
@@ -196,12 +196,12 @@ URLs:
   All candidates are 40-600 Hz wide. Even all 16 H2 sub-channels from one station would fit, but one sub-channel per station is the etiquette.
 * §97.305(c) data segments: 160 m all; 80 m 3.500-3.600; 40 m 7.000-7.125; 30 m all; 20 m 14.00-14.15; 17 m 18.068-18.110; 15 m 21.0-21.2; 12 m 24.89-24.93; 10 m 28.0-28.3. 60 m: the five channels, data allowed, 2.8 kHz (§97.307(f)(14)).
   Novice and Technician licensees are CW-only on 80/40/15 m (f)(9). Pick quiet sub-bands near the existing digital watering holes.
-* §97.309(a)(4) and (b): binary SCRIBE counts as an "unspecified digital code". That is allowed on HF data segments if it is not used to obscure meaning, so **publish the full PHY, FEC and SCRIBE specs and reference code**. Also keep the ability to log decoded content.
+* The HF specified-code question under §97.307(f)(3) remains open. Document the modulation, coding, framing and identification technique for review under §97.309 before Matthew considers an HF test. QUILL carries opaque payload bytes.
 * §97.119: ID at the end of each communication and at least every 10 minutes. ID must use CW, phone, or a *specified* digital code. Safest practice:
   * Put the callsign in the header in 7-bit ASCII/IA5 rather than a packed hash.
   * Keep each transmission ≤ 10 min (this is part of the data-cap answer).
   * Optionally append a 20 wpm CW ID for automated stations.
-* §97.221(c): automatically controlled stations responding to interrogation outside the ACDS sub-bands are limited to **≤ 500 Hz**. H1, H2, H3 and H5 qualify; H4 (600 Hz) does not.
+* §97.221(c): automatically controlled stations responding to interrogation outside the ACDS sub-bands are limited to **≤ 500 Hz**. The candidate widths above are design estimates. Assess the complete keyed emission for each candidate.
 
 **Duty cycle and heat**
 * GFSK has a constant envelope and keys 100 % of the time during a transmission, so a 9 min block is a 9 min key-down.
@@ -220,7 +220,7 @@ URLs:
 | Compatibility option | H1 8-GFSK, 50 Hz (JS8 width) | Fits existing JS8/FT8 habits and filters; 1.7 dB worse than H2 in fading |
 
 ## 8. QUILL-HF FAST level: ~1 KB per minute inside 500 Hz
-**Target:** 1000 B payload + 12 B overhead = 8096 bits in about 60 s, so ~137 b/s net. Occupied bandwidth ≤ 500 Hz, which keeps the §97.221(c) automatic-station exemption available. Same single-block 1024 B LDPC (K = 8096), same conventions as §1. SNR is in 2500 Hz at 10 % message error.
+**Target:** 1000 B payload + 12 B overhead = 8096 bits in about 60 s, so ~137 b/s net. The research target is OBW99 ≤ 500 Hz. Assessing §97.221(c) requires a separate bandwidth measurement. Same single-block 1024 B LDPC (K = 8096), same conventions as §1. SNR is in 2500 Hz at 10 % message error.
 
 **Why noncoherent FSK cannot do it efficiently.** Orthogonal M-FSK needs M·Rs of bandwidth, so the raw rate in 500 Hz is 500·log2(M)/M b/s. That is 250 b/s for 4-FSK, 187 for 8-FSK and 125 for 16-FSK. Net 137 b/s therefore forces a code rate near 0.68 with 4-FSK, and 0.9 with 8-FSK (not worth considering). Coherent QPSK uses the bandwidth about 4× better, so it can run a strong r ≈ 1/4 code.
 
@@ -343,7 +343,7 @@ Code is in `real/` (sample-level, fs = 2 kHz complex baseband): `quill_phy.py` (
 | F4' GMSK BT 0.2 (CE) | 0 dB | 394 Hz | -33.8 dBc | -10.1 dB | 0 | -7.8 dB |
 
 * **QPSK tolerates clipping well (≤ 0.6 dB distortion loss even at 1 dB IBO), but the spectrum does not.** Regrowth ≤ -30 dBc in the adjacent slot needs ≥ 4 dB IBO (hard clip) or ≥ 5 dB (Rapp).
-* At ≤ 1 dB IBO the 99 % bandwidth passes 500 Hz, which breaks §97.221(c).
+* At ≤ 1 dB IBO the modeled 99% occupied bandwidth exceeds the 500 Hz slot budget.
 * **Net at equal PEP:**
   * F4 is **4.4 dB better** than F3 at the -30 dBc regrowth limit (-10.2 vs -5.8 dB) and 2.9 dB better than F3 clipped to 1 dB IBO (which is out of spec).
   * In fading at 1 Hz it is 4.5 dB better than F3 at 4 dB Rapp backoff.
@@ -369,7 +369,7 @@ BT 0.25 rather than 0.2: 0.1-0.4 dB better sensitivity and better drift toleranc
 | --- | --- |
 | Threshold (10 % MER, 1000 B, real sync, rig impairments) | **-10.2 dB AWGN; -8.1 dB (1 Hz) and -7.2 dB (2.5 Hz) 2-path** (SNR in 2500 Hz; Eb/N0 ≈ 2.3 dB AWGN) |
 | Throughput | 1000 B in 59.9 s (133 b/s payload incl. sync; 140 b/s during data); 200 B in 14 s, 48 B in 5.4 s |
-| Bandwidth / channels | 427 Hz (99 %), 500 Hz slot, **5 slots per 2.7 kHz**; ≤ 500 Hz, so §97.221(c) OK |
+| Bandwidth / channels | 427 Hz OBW99. Budget four HF lanes per 2.7 kHz. Data-only estimates give about 494 Hz central 99.75% power width and 557 Hz at −26 dB from peak PSD. Full keyed-burst bandwidth remains open. [Review](research/REVIEW.md) |
 | PAPR | **0 dB** (constant envelope); preamble also CE |
 | Acquisition | Pd ≥ 0.98 at the operating point, Pfa < 5·10⁻⁵ per 3 s window, ±25 Hz search |
 | Frequency tolerance | ±25 Hz offset searched (can widen to ±60 Hz at more CPU), drift ≤ 0.2 Hz/s for ≤ 0.3 dB loss |
@@ -381,12 +381,12 @@ BT 0.25 rather than 0.2: 0.1-0.4 dB better sensitivity and better drift toleranc
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **R** (robust) | H2 16-GFSK 6.25 Bd, r 1/3 | 100 Hz / 16 | 7.6 b/s | -20.2 / -18.6 dB (genie sync; +~0.5 dB real) | 3.7 min | max ~512 B per 10 min transmission | 7×7 Costas on the 16-GFSK tones at the start and every 77 symbols. One of 4 Costas variants per block → 16-bit mode word over 8 blocks: 2-bit PHY version, **2-bit level/rate (R/M)**, 7-bit length, 5-bit check |
 | **M** (mid) | H2 16-GFSK 6.25 Bd, r 1/2 | 100 Hz / 16 | 11.5 b/s | -18.9 / -16.4 dB (model) | 2.5 min | 11.8 min (over the 10 min cap; ≤ 840 B) | Same pattern as R; level from the mode word |
-| **F** (fast) | **F4 GMSK 500 b/s BT 0.25, pilot runs, r 0.32** | 427 Hz / 5 | 133 b/s | **-10.2 / -8.1 dB (real sync)** | 14 s | 60 s | Own 1.12 s preamble: 8 rotations of the 7×7 Costas, 7-FSK 50 Bd, 50 Hz spacing, Gaussian-smoothed. The rotation order (a 2-bit code over the 8 rows) carries the PHY version and the BT 0.25/0.2 option. Then a 0.88 s repetition-coded header: format version, length, CRC-8 |
+| **F** (fast) | **F4 GMSK 500 b/s BT 0.25, pilot runs, r 0.32** | 427 Hz / 4 planned | 133 b/s | **-10.2 / -8.1 dB (real sync)** | 14 s | 60 s | Own 1.12 s preamble: 8 rotations of the 7×7 Costas, 7-FSK 50 Bd, 50 Hz spacing, Gaussian-smoothed. The rotation order (a 2-bit code over the 8 rows) carries the PHY version and the BT 0.25/0.2 option. Then a 0.88 s repetition-coded header: format version, length, CRC-8 |
 
 **How the receiver selects the level:**
 * It runs both correlators in parallel on the slot:
   * the robust 6.25 Bd Costas detector (FT8-like, 16 sub-channels);
-  * the fast 50 Bd Costas detector (5 slots, ±25-60 Hz).
+  * the fast 50 Bd Costas detector (four planned slots, ±25-60 Hz).
 * The two patterns differ in symbol rate, tone spacing and bandwidth, so cross-detection is negligible: a fast preamble puts its 7 tones 50 Hz apart over 350 Hz, while the robust Costas uses 6.25 Hz tones within 100 Hz.
 * Level F is identified by the fast preamble alone. R vs M comes from the robust mode word.
 * An F transmission occupies 5 robust sub-channels for 1 min, so listen-before-talk covers the whole 500 Hz slot. Where F slots and R sub-channels sit in each band is a band-plan question (see Open questions).

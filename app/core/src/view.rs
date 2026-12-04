@@ -987,6 +987,13 @@ impl Interp {
                     self.qr(npt(&a[1]), nf(&a[2]).max(1.0), nu(&a[3]) as u8, a.get(4).and_then(|v| v.as_str()).unwrap_or(""));
                     cp = npt(&a[1]);
                 }
+                "DIAGRAM" => {
+                    let p=npt(&a[1]);
+                    let lines=crate::encode::hex_bytes(&a[2]).ok().and_then(|b|crate::diagram::summary(&b).ok()).unwrap_or_else(||vec!["[diagram]".into()]);
+                    for (i,s) in lines.iter().take(32).enumerate() {
+                        self.text_at(p.0,p.1+(i+1) as f64*self.st.tsize,s,Some(0),1.);
+                    }
+                }
                 "MATH" => {
                     let p=npt(&a[1]);
                     let text=a[2]["fallback"].as_str().map(str::to_owned).or_else(||crate::encode::hex_bytes(&a[3]).ok().and_then(|b|crate::mathop::linear(&b).ok())).unwrap_or_else(||"[equation]".into());

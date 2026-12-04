@@ -37,7 +37,7 @@ pub(crate) fn uses_v2(ops: &Value) -> bool {
         let Some(name) = op.get(0).and_then(Value::as_str) else {
             return false;
         };
-        name == "MATH"
+        matches!(name, "MATH" | "DIAGRAM")
             || schema(name, 0).is_some()
             || matches!(name, "PATTERN" | "SYMDEF" | "REPEAT")
                 && op.as_array().and_then(|a| a.last()).is_some_and(uses_v2)
@@ -160,6 +160,16 @@ fn write(w: &mut W, schema: &Value, v: &Value) -> Result<(), String> {
 }
 
 pub(crate) fn decode(name: &str, r: &mut R) -> Result<Vec<Value>, ReadError> {
+    if name == "DIAGRAM" {
+        let point = field(r, b'p')?;
+        if r.end - r.p > 512 * 1024 {
+            return Err(ReadError("diagram size limit".into()));
+        }
+        return Ok(vec![
+            point,
+            json!({"$hex":crate::read::hex_encode(r.raw(r.end-r.p)?)}),
+        ]);
+    }
     if name == "MATH" {
         let flags = r.u8()?;
         let anchor = field(r, b'p')?;
@@ -206,6 +216,18 @@ pub(crate) fn decode(name: &str, r: &mut R) -> Result<Vec<Value>, ReadError> {
 }
 
 pub(crate) fn encode(name: &str, w: &mut W, args: &[Value]) -> Result<(), String> {
+    if name == "DIAGRAM" {
+        if args.len() != 2 {
+            return Err("diagram arity".into());
+        }
+        write_field(w, b'p', &args[0])?;
+        let blob = crate::encode::hex_bytes(&args[1])?;
+        if blob.len() > 512 * 1024 {
+            return Err("diagram size limit".into());
+        }
+        w.raw(&blob);
+        return Ok(());
+    }
     if name == "MATH" {
         if args.len() != 3 {
             return Err("math arity".into());

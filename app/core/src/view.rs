@@ -201,6 +201,7 @@ pub(crate) struct Interp {
     pub(crate) area: HashMap<u64, Value>,
     pub(crate) scene: Scene,
     fields: Vec<String>,
+    descriptions:Vec<String>,
     pub(crate) notices: Vec<String>,
     incomplete: Vec<String>,
     links: Vec<Value>,
@@ -271,7 +272,7 @@ impl Interp {
             area: HashMap::new(),
             scene: Scene::new(),
             fields: vec![],
-            notices: vec![],
+            descriptions:vec![], notices: vec![],
             incomplete: vec![],
             links: vec![],
             components: vec![],
@@ -2512,6 +2513,11 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         } else if t == "T" {
             // cached
         } else if t == "D" {
+            if let Some(ops)=c["ops"].as_array() {
+                if ops.iter().any(|op|matches!(op[0].as_str(),Some("ALT"|"MATH"|"CHARTX"|"DIAGRAM"|"PRIM"))) {
+                    it.descriptions.extend(crate::access::descriptions(ops));
+                }
+            }
             it.st = St::fresh();
             if let Some(mv) = it.st.map.clone() { let _ = mv; }
             it.exec(c["ops"].as_array().unwrap_or(&vec![]));
@@ -2590,7 +2596,12 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     }
     let w = it.w.round().max(1.0) as i32;
     let h = it.h.round().max(1.0) as i32;
-    let svg = to_svg(w, h, &it.cmds, &it.patterns, &it.rasters, &it.tags);
+    let mut svg = to_svg(w, h, &it.cmds, &it.patterns, &it.rasters, &it.tags);
+    if !it.descriptions.is_empty() {
+        if let Some(pos)=svg.find('>') {
+            svg.insert_str(pos+1,&format!("<desc>{}</desc>",xml_escape(&it.descriptions.join("\n"))));
+        }
+    }
     let gpx = crate::maps::gpx(&it);
     let mut spice = String::new();
     for c in &chunks {

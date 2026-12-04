@@ -80,3 +80,11 @@ dd { margin: 0 0 8px; }
   main { grid-template-columns: 1fr; }
   aside { border-left: 0; border-top: 1px solid var(--line); }
 }
+
+#display-access { margin-block: .5rem; }
+#display-access label { display: inline-flex; align-items: center; gap: .35rem; margin-inline-end: 1rem; }
+#drawing-description { white-space: pre-line; margin-block: .5rem; }
+#viewport.high-contrast svg { background: white; }
+#viewport.high-contrast svg [stroke]:not([stroke="none"]) { stroke: black; }
+#viewport.high-contrast svg path[fill]:not([fill="none"]) { fill: white; stroke: black; }
+#viewport.high-contrast svg text { fill: black; }

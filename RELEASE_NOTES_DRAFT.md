@@ -27,6 +27,8 @@ Fuzzing is evidence of resilience, not proof of security.
 
 ## Changes visible to implementers
 
+- The starter v1 preview manifest was reissued pre-alpha with fictional examples. Older SHA-256 pins to that JSON are invalid. The compiled template pack retains its published checksum.
+
 - The native and WebAssembly renderers now use each Hershey glyph’s left bearing, matching the
   Python reference. Existing cards can show corrected letter spacing. This intentionally supersedes
   the SVG snapshot from `90618e8` used by PR #20 with automatic map label placement disabled.

@@ -19,3 +19,5 @@ recommended* notice.
 **Consequences.** Storage grows by one file per version, which is small. No private key lives in the
 repository. A message naming a dictionary never installs it; a dictionary file that arrives over any channel is canonical only if it matches a trusted manifest entry (ADR 0008). Expansion of dictionary
 content is frozen until after the alpha; the framework is not.
+
+**Pre-alpha exception (2026-12-03).** The maintainer authorized one reissue of the starter v1 preview JSON to remove personal example data. The dictionary manifest records its new size and SHA-256. The compiled template pack retains its published SHA-256. Older pins to the preview JSON are invalid. This exception applies only to this reissue. Future changes require a new version.

@@ -38,10 +38,10 @@ QSL_REQ = ["", "PSE QSL", "TNX QSL", "QSL via bureau", "QSL via LoTW", "eQSL", "
 
 # id: (name, type, label, example)
 SLOTS = {
-    1: ("call", "str", "Call", "K4MBD"),
-    2: ("name", "str", "Name", "Matthew"),
-    3: ("qth", "str", "QTH", "Chuckey, TN"),
-    4: ("grid", "grid", "Grid", "EM86pe"),
+    1: ("call", "str", "Call", "N0OUR"),
+    2: ("name", "str", "Name", "Alex"),
+    3: ("qth", "str", "QTH", "Skybend, TN"),
+    4: ("grid", "grid", "Grid", "EM86qe"),
     5: ("date", "date", "Date", "2026-12-02"),
     6: ("utc", "utc", "UTC", "1432"),
     7: ("band", "band", "Band", "20 m"),
@@ -67,7 +67,7 @@ SLOTS = {
     27: ("exch_s", "str", "Exchange sent", "001 A 72 TN"),
     28: ("exch_r", "str", "Exchange rcvd", "112 B 68 VA"),
     29: ("dxcc", "str", "Country", "United States"),
-    30: ("operator", "str", "Operator", "K4MBD"),
+    30: ("operator", "str", "Operator", "N0OUR"),
     31: ("year", "uint", "Year", "2026"),
     32: ("rig_text", "str", "Rig", "IC-7300"),
     33: ("ant_text", "str", "Antenna", "3-el Yagi"),
@@ -78,7 +78,7 @@ SLOTS = {
     38: ("downlink", "freq", "Downlink MHz", "435.250"),
     39: ("score", "uint", "Score", "184200"),
     40: ("qso_num", "uint", "QSO number", "1"),
-    41: ("url", "str", "URL", "https://www.qrz.com/db/K4MBD"),
+    41: ("url", "str", "URL", "https://www.qrz.com/db/N0OUR"),
     42: ("sota_pts", "uint", "SOTA points", "10"),
     43: ("elev_m", "uint", "Elevation m", "1234"),
     44: ("qsl_req", "qslreq", "QSL request", "TNX QSL"),

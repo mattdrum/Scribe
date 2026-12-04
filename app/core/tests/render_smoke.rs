@@ -136,3 +136,26 @@ fn load_png(path: &std::path::Path) -> Vec<u8> {
         _ => buf,
     }
 }
+
+#[test]
+fn scoped_alpha_vectors() {
+    let cases: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("../../../spec/vectors/alpha-scopes.json")).unwrap();
+    for case in cases {
+        let bytes: Vec<u8> = case["hex"].as_str().unwrap().as_bytes().chunks_exact(2)
+            .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
+            .collect();
+        let svg = render_doc(&bytes, 0.0, 0).svg;
+        let fills: Vec<_> = svg.split(" fill=\"").skip(1)
+            .map(|s| s.split('"').next().unwrap())
+            .filter(|s| *s == "#000000" || s.starts_with("rgba(0,0,0,"))
+            .collect();
+        let expected: Vec<_> = case["expected_alpha"].as_array().unwrap().iter()
+            .map(|n| match n.as_u64().unwrap() {
+                255 => "#000000".to_owned(),
+                alpha => format!("rgba(0,0,0,{:.4})", alpha as f64 / 255.0),
+            })
+            .collect();
+        assert_eq!(fills, expected, "{}: {svg}", case["name"]);
+    }
+}

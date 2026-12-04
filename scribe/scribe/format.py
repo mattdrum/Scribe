@@ -179,7 +179,7 @@ OPS = [
     (0x17, "CAPJOIN", "b"),       # bits0-1 cap (butt,round,square) bits2-3 join (miter,round,bevel)
     (0x18, "DASH", "ulist"),      # dash lengths in grid units, empty = solid
     (0x19, "SHIFT", "u"),         # chain deltas are multiplied by 2**SHIFT (coarse mode)
-    (0x1A, "ALPHA", "b"),         # group opacity 0..255
+    (0x1A, "ALPHA", "b"),         # absolute scope opacity 0..255
     (0x1B, "MARKERS", "b b u"),   # start marker, end marker (0 none 1 arrow 2 open arrow 3 dot 4 bar 5 diamond), size
     (0x1C, "DASHOFF", "u"),       # dash phase in grid units
     # --- palette (normally in H chunk)

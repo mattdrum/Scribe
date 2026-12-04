@@ -370,7 +370,7 @@ editors, 64-4095 assigned on request (a public list, like the APRS tocall list),
 | 17 | CAPJOIN | b | bits0-1 cap (butt/round/square), bits2-3 join (miter/round/bevel) |
 | 18 | DASH | u n, n×u | dash pattern in grid units; n=0 = solid |
 | 19 | SHIFT | u s | chain deltas ×2^s (coarse grid for long freehand data) |
-| 1A | ALPHA | b | multiplies the current opacity (0-255) |
+| 1A | ALPHA | b | sets scope opacity to the byte value (initially 255). PUSH inherits it and POP restores it. Repeating a value has no effect. Paint alpha and animated object opacity still multiply the result. |
 | 1B | MARKERS | b start, b end, u size | line-end markers for stroked open shapes: 0 none, 1 arrow, 2 open arrow, 3 dot, 4 bar, 5 diamond |
 | 1C | DASHOFF | u | dash phase |
 | 03 | REQLIB | u id, u version, h4 hash | pins a library version (H chunk) |

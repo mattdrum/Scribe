@@ -20,7 +20,7 @@ def bounds(station, slot):
     return ticks(cycle_start+slot.start), ticks(cycle_start+slot.end)
 
 
-def send_data(station, slot, packet, path, radio, *, seed=8207):
+def send_data(station, slot, packet, path, radio, *, seed=8207, erase=False):
     """Admit exactly one bound-format M2 DATA waveform to this granted lane."""
     from transport import COMPACT, CRC
 
@@ -38,13 +38,14 @@ def send_data(station, slot, packet, path, radio, *, seed=8207):
     # consume the grant twice, even if no decoded data is received.
     unique = start*9 + slot.lane
     onset = radio.dispatch(waveform,Grant(unique,start,end))
-    iq = mix([(onset-first,slot.lane,waveform)], radio.tick-first, np.random.default_rng(seed))
+    bursts = [] if erase else [(onset-first,slot.lane,waveform)]
+    iq = mix(bursts, radio.tick-first, np.random.default_rng(seed))
     write_capture(path,first,iq,rate=WIDE_RATE)
     return dict(lane=slot.lane,first_tick=first,clear_by_tick=radio.tick)
 
 
-def receive_data(station, slot, path, receiver):
-    """Revalidate lane, protected length, sample timing and existing M2 binding."""
+def scan_data(station, slot, path):
+    """Revalidate lane, protected length and sample timing once per I/Q capture."""
     start,end = bounds(station,slot)
     first,iq = read_capture(path,rate=WIDE_RATE)
     if not max(0,start-WIDE_RATE) <= first < start or first+len(iq) > end:
@@ -53,6 +54,11 @@ def receive_data(station, slot, path, receiver):
         if (reception.lane != slot.lane or len(reception.raw) != COMPACT_WIRE
                 or not start <= reception.tick < reception.end_tick <= end):
             continue
+        yield reception
+
+
+def receive_data(station, slot, path, receiver):
+    for reception in scan_data(station,slot,path):
         event = receiver.accept(reception)
         if event["kind"]=="data":
             yield event

@@ -13,6 +13,7 @@ FULL_ID = struct.Struct("!BHBHB12sI")
 ACK = struct.Struct("!IBB")
 GRANT = struct.Struct("!HBBHH")
 MAX_CONTROL = 128
+TRANSPORT_ACK_SIZE = 15
 
 
 def protect(raw):
@@ -23,6 +24,14 @@ def checked(packet):
     if not 4 < len(packet) <= MAX_CONTROL or protect(packet[:-4]) != packet:
         raise ValueError("bad experimental HF control length or CRC")
     return packet[:-4]
+
+
+def transport_ack(packet):
+    # The M2 packet carries its own CRC as well as the beacon's outer CRC.
+    raw = checked(packet)
+    if len(packet)!=TRANSPORT_ACK_SIZE or raw[0]!=0x11:
+        raise ValueError("invalid compact transport ACK")
+    return packet
 
 
 def directory(stations):
@@ -52,7 +61,7 @@ def encode_beacon(b, stations, backups, sequences):
         raise ValueError("experimental HF fixture requires two ranked backups")
     raw = prefix(0,b.net,b.generation,b.cycle,b.source,backups=len(backups),
                  admissions=len(names),grants=len(b.slots),flags=flags)
-    raw += TRAFFIC.pack(0,1,b.cycle) + MAP.pack(b.mask,ids[b.delegate] if b.delegate else 0)
+    raw += TRAFFIC.pack(len(b.acknowledgements),1,b.cycle) + MAP.pack(b.mask,ids[b.delegate] if b.delegate else 0)
     raw += b"".join(struct.pack("!I",call_token(call)) for call in backups)
     raw += b"".join(ACK.pack(call_token(call),sequences[call],1) for call in names)
     for a in b.slots:
@@ -60,6 +69,7 @@ def encode_beacon(b, stations, backups, sequences):
             raise ValueError("grant cannot fit existing lane/tenth-second fields")
         index = names.index(a.call) if a.call in names else 255
         raw += GRANT.pack(ids[a.call],index,a.lane,a.start//100,(a.end-a.start)//100)
+    raw += b"".join(transport_ack(p) for p in b.acknowledgements)
     if len(raw)+4 > MAX_CONTROL:
         raise ValueError("HF control cap exceeded")
     return protect(raw)
@@ -80,12 +90,14 @@ def decode_beacon(packet, stations, *, expected_backups, sessions, expected_net,
                            grants=ng,flags=expected_flags)):
         raise ValueError("invalid HF prefix")
     offset = PREFIX.size
-    if TRAFFIC.unpack_from(raw,offset)!=(0,1,cycle):
+    count,cohort,round_id = TRAFFIC.unpack_from(raw,offset)
+    if count>2 or (cohort,round_id)!=(1,cycle):
         raise ValueError("invalid HF traffic extension")
     offset += TRAFFIC.size
     mask,delegate_id = MAP.unpack_from(raw,offset)
     offset += MAP.size
-    if len(raw)!=offset+4*nb+ACK.size*na+GRANT.size*ng or (delegate_id and delegate_id not in stations):
+    if (len(raw)!=offset+4*nb+ACK.size*na+GRANT.size*ng+count*TRANSPORT_ACK_SIZE
+            or (delegate_id and delegate_id not in stations)):
         raise ValueError("HF count or echo delegate mismatch")
     listed = tuple(struct.unpack_from("!I",raw,offset+4*i)[0] for i in range(nb))
     if listed!=tuple(call_token(c) for c in expected_backups):
@@ -111,7 +123,11 @@ def decode_beacon(packet, stations, *, expected_backups, sessions, expected_net,
                 (index!=255 and (index>=na or admitted[index]!=stations[short]))):
             raise ValueError("unresolved HF grant")
         slots.append(Slot(stations[short],lane,100*start,100*(start+duration)))
-    b = Beacon(net,gen,cycle,by_token[src],mask,tuple(slots),tuple(admitted),stations.get(delegate_id))
+    offset += GRANT.size*ng
+    acks = tuple(transport_ack(raw[offset+i*TRANSPORT_ACK_SIZE:offset+(i+1)*TRANSPORT_ACK_SIZE])
+                 for i in range(count))
+    b = Beacon(net,gen,cycle,by_token[src],mask,tuple(slots),tuple(admitted),
+               stations.get(delegate_id),acks)
     b.validate()
     return b
 

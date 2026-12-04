@@ -65,6 +65,7 @@ class Beacon:
     slots: tuple = ()
     admissions: tuple = ()
     delegate: str | None = None
+    acknowledgements: tuple = ()
 
     def validate(self):
         allowed = lanes(self.mask)
@@ -73,7 +74,7 @@ class Beacon:
             raise ValueError("outside tested compact profile")
         if not 0 <= self.cycle < 65536:
             raise ValueError("cycle rollover is outside this replay profile")
-        if len(self.slots) > 6 or len(self.admissions) > 2:
+        if len(self.slots) > 6 or len(self.admissions) > 2 or len(self.acknowledgements) > 2:
             raise ValueError("oversize fixture schedule")
         for i, a in enumerate(self.slots):
             if a.lane not in allowed[1:] or not broad_end <= a.start < a.end <= ECHO_START:

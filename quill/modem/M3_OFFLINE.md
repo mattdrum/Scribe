@@ -12,8 +12,9 @@ From the repository root with `quill/requirements.txt` installed:
 export OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
 out=$(mktemp -d)
 python -m quill.modem.net_m3 --vhf-wave "$out/data.wav"
-python -m unittest -v quill.modem.test_m3
-python -m unittest -q quill.modem.test_m1 quill.modem.test_m2 quill.modem.test_m3
+python -m quill.modem.net_transfer_m3 --backup-misses-first
+python -m unittest -v quill.modem.test_m3 quill.modem.test_net_transfer_m3
+python -m unittest -q quill.modem.test_m1 quill.modem.test_m2 quill.modem.test_m3 quill.modem.test_net_transfer_m3
 ```
 
 The command emits machine-readable results and optionally writes a new 12 kHz
@@ -66,7 +67,9 @@ identities. The cycle 1 beacon is 64 B and its reference I/Q replay is exact.
 No format or on-air adoption is implied. The probe's 22 s control-window check
 uses measured **sample count from the generated waveform** and an explicitly
 assumed 1 s combined transition allowance, not measured radio key-up/tail.
-It leaves optional transport ACK queues out of this codec and cannot encode
+It carries up to two existing 15 B M2 transport ACKs as counted trailing
+records. The 128 B cap rejects a combination that would require deferral
+instead of letting it spill into DATA time. This codec cannot encode
 lane 8 in the inherited three-bit grant lane field. Use lanes 1/7 or 1/4/7
 for these experiments.
 
@@ -78,6 +81,29 @@ to the existing simulated radio and rechecks the lane and timestamps before
 delivery. The fixture recovers 96 exact bytes on lane 7. A missing or stale
 grant prevents dispatch; replay under the wrong M2 binding produces no DATA;
 the same slot cannot be keyed twice by the same simulated radio.
+
+### Multi-grant recovery
+
+The separate `net_transfer_m3` replay sends M2 compact DATA only under a live
+grant. At protected beacon decode the sender applies only transport ACKs
+for its own bound transfer. On a verified change of controller it drops the
+old controller's bitmap, then takes the backup's own acknowledged state.
+That prevents old ACKs from masking a fragment the backup never heard. The
+two controllers maintain independent M2 receivers; the clean backup hears the
+same valid frames as the active station, while loss can be injected independently.
+No shared completed inbox or implicit state transfer is assumed.
+
+| Scenario | Expected exact recovery |
+|---|---|
+| 337 B, 4 fragments | Both controllers miss fragment 1 the first time. Retry only fragment 1: 5 DATA bursts. |
+| 1,000 B, 9 fragments | Both miss fragment 1; backup independently misses fragment 0. Retry only fragments 0 and 1: 11 DATA bursts. |
+| Controller loss | No DATA at cycles 3, 4 or 5. Backup first grants DATA at cycle 6; its snapshot replaces the old ACKs. |
+
+The fixture starts with an admitted connection and applies faults before
+completion. Transfer state that survives process restart, completion-ledger
+replication across a controller failure *after* delivery, and dynamic
+admission are separate cases. A clean recovery depends on available
+retries and a reachable agreed backup.
 
 ## VHF candidate
 
@@ -108,9 +134,9 @@ other slot decodes. One 18 s cycle includes a 500 ms final guard.
 This checkpoint is not an interoperable M3 release. The HF control bytes
 are an explicit experiment; the actual profile ID and new designation and
 identity fields need protocol review. The identity response slot is assigned
-by the fixture, not dynamically announced. Multi-grant selective repeat and
-persistent session bindings are not yet driven by the net scheduler. This
-models one connected election rather than convergence across arbitrary
+by the fixture, not dynamically announced. Multi-grant selective repeat
+is implemented for the stated offline election fixture, but persistent
+session bindings and delivery ledgers are not. This models one connected election rather than convergence across arbitrary
 partitions; gives no live transmit permission; and does not implement
 persistent generation state, explicit handoff, or cycle/generation rollover. The VHF candidate is not yet validated
 through FM rig audio filters, squelch, sample-rate offsets, or measured

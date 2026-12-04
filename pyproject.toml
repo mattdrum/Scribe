@@ -23,6 +23,7 @@ include = [
   "/pyproject.toml", "/LICENSE", "/scribe/README.md", "/scribe/scribe",
   "/scribe/lib", "/scribe/dict", "/scribe/layers/dem",
   "/spec/dictionaries", "/spec/equipment", "/spec/lexicon", "/spec/places",
+  "/spec/parametric/reference/textures-v1.json",
   "/spec/forms", "/spec/weather", "/spec/phrases", "/spec/starter", "/spec/library/slot-registry-v1.json", "/spec/regions",
 ]
 
@@ -45,3 +46,4 @@ exclude = ["**/tests/**", "**/transport/results/**"]
 "spec/starter" = "scribe/_data/spec/starter"
 "spec/regions" = "scribe/_data/spec/regions"
 "spec/library/slot-registry-v1.json" = "scribe/_data/spec/library/slot-registry-v1.json"
+"spec/parametric/reference/textures-v1.json" = "scribe/_data/spec/parametric/reference/textures-v1.json"

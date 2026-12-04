@@ -4,6 +4,8 @@ use crate::read::{ReadError, R};
 use serde_json::{json, Map, Value};
 use std::sync::OnceLock;
 
+static TEXTURE_SCHEMA: OnceLock<Value> = OnceLock::new();
+const TEXTURE: &str = include_str!("../../../spec/parametric/texture-wire-v1.json");
 const CHART: &str = include_str!("../../../spec/parametric/chart-wire-v1.json");
 static CHART_SCHEMA: OnceLock<Value> = OnceLock::new();
 
@@ -11,6 +13,9 @@ const WIDGETS: &str = include_str!("../../../spec/parametric/widgets-wire-v1.jso
 static WIDGET_SCHEMA: OnceLock<Value> = OnceLock::new();
 fn schema(name: &str, kind: u64) -> Option<&'static Value> {
     let schema = match name {
+        "TEXTURE" => TEXTURE_SCHEMA
+            .get_or_init(|| serde_json::from_str(TEXTURE).unwrap())
+            .get(name),
         "PRIM" | "TFX" => {
             let table = WIDGET_SCHEMA.get_or_init(|| serde_json::from_str(WIDGETS).unwrap());
             if name == "TFX" {

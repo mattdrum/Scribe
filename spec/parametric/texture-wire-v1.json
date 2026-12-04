@@ -1,0 +1,43 @@
+{
+  "TEXTURE": [
+    "uu",
+    [
+      [
+        "seed",
+        "u"
+      ],
+      [
+        "scale",
+        "u"
+      ],
+      [
+        "angle",
+        "s"
+      ],
+      [
+        "amount",
+        "b"
+      ],
+      [
+        "colors",
+        {
+          "array": "u",
+          "limit": 3,
+          "count": "b"
+        }
+      ],
+      [
+        "base",
+        "bu"
+      ],
+      [
+        "motion",
+        "s"
+      ],
+      [
+        "variant",
+        "b"
+      ]
+    ]
+  ]
+}

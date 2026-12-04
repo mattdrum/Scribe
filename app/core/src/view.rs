@@ -817,6 +817,14 @@ impl Interp {
                 let stops = a[5].as_array().map(|s| s.iter().map(|p| (nu(&p[0]) as u8, nu(&p[1]))).collect()).unwrap_or_default();
                 self.slots.insert(nu(&a[1]), Slot::Rad { cx: nf(&a[2]), cy: nf(&a[3]), r: nf(&a[4]), stops });
             }
+            "TEXTURE" => {
+                static AVERAGES: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+                let table=AVERAGES.get_or_init(||serde_json::from_str(include_str!("../../../spec/parametric/texture-average-v1.json")).unwrap());
+                let id=nu(&a[2]);
+                let rgba=table.get(id as usize).and_then(Value::as_array);
+                let color=rgba.map(|v|Slot::C(nu(&v[0]) as u8,nu(&v[1]) as u8,nu(&v[2]) as u8,nu(&v[3]) as u8)).unwrap_or(Slot::C(128,128,128,255));
+                self.slots.insert(nu(&a[1]),color);
+            }
             "HATCH" => {
                 self.slots.insert(nu(&a[1]), Slot::Hatch {
                     style: nu(&a[2]) as u8, spacing: nf(&a[3]), width: nf(&a[4]), fg: nu(&a[5]), bg: nu(&a[6]),
@@ -873,7 +881,7 @@ impl Interp {
                 "ALPHA" => self.st.alpha = (self.st.alpha * nf(&a[1]) / 255.0).round(),
                 "DASHOFF" => self.st.dashoff = nf(&a[1]),
                 "MARKERS" => self.st.markers = (nu(&a[1]) as u8, nu(&a[2]) as u8, nf(&a[3])),
-                "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN" => self.palette(op),
+                "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN" | "TEXTURE" => self.palette(op),
                 "MOVE" => cp = npt(&a[1]),
                 "LINE" => {
                     let p = npt(&a[1]);
@@ -2597,7 +2605,7 @@ impl Interp {
         self.h = h;
         for op in ops {
             let n = op[0].as_str().unwrap_or("");
-            if matches!(n, "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN") {
+            if matches!(n, "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN" | "TEXTURE") {
                 self.palette(op);
             }
         }

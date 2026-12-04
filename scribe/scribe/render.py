@@ -218,6 +218,9 @@ class Interpreter:
         if s[0] == "hatch":
             _, style, sp, wd, fg, bg = s
             return ("hatch", style, sp, wd, ca(self.color_of(fg)), ca(self.color_of(bg)) if bg else None)
+        if s[0] == "texture":
+            from .parametric.texture import paint
+            return paint(self, s, alpha)
         if s[0] == "pat":
             return ("surf", self.tile(s), s[1], s[2])
         stops = [(o / 255, ca(self.color_of(p))) for o, p in s[-1]]
@@ -535,7 +538,7 @@ class Interpreter:
     def begin(self, c):
         self.w, self.h = c.w, c.h
         for op in c.ops:
-            if op[0] in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN"):
+            if op[0] in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN", "TEXTURE"):
                 self.palette_op(op)
             elif op[0] == "LAYER":
                 self.layer_flags[op[1]] = op[2]
@@ -563,6 +566,8 @@ class Interpreter:
             self.slots[op[1]] = ("rad", *op[2:5], op[5])
         elif n == "HATCH":
             self.slots[op[1]] = ("hatch", *op[2:])
+        elif n == "TEXTURE":
+            self.slots[op[1]] = ("texture", op[2], op[3])
         elif n == "PATTERN":
             self.slots[op[1]] = ("pat", op[2], op[3], op[4])
 
@@ -732,7 +737,7 @@ class Interpreter:
                 st[key] = a[0]
             elif n == "ALPHA":
                 st["alpha"] = st["alpha"] * a[0] // 255
-            elif n in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN"):
+            elif n in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN", "TEXTURE"):
                 self.palette_op(op)
             elif n == "MOVE":
                 cp = a[0]

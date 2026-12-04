@@ -357,3 +357,6 @@ body.app.qso-mode main.app-shell { grid-template-columns: minmax(250px,330px) mi
 @media (max-width: 860px) {
   body.app.qso-mode main.app-shell { grid-template-columns: 1fr; }
 }
+
+#qso-form details img { display: block; width: 100%; margin: .5rem 0; }
+#template-cost { display: block; margin: .6rem 0; font-variant-numeric: tabular-nums; }

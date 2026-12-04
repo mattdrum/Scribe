@@ -12,7 +12,7 @@ async function save(page) {
 test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({page}, info) => {
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes");
-  await page.getByLabel("QSO cards").selectOption("5");
+  await page.getByLabel("Card design").selectOption("5");
   await expect(page.locator("#tools")).toBeHidden();
   const call = page.getByLabel("Your callsign", {exact:true});
   await call.fill("K4MBD");
@@ -67,8 +67,10 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
 
 test("every listed QSO layout can be themed, saved and reopened", async ({page}) => {
   await page.goto("/");
-  const picker = page.getByLabel("QSO cards");
-  await expect(picker.locator("option")).toHaveCount(4);
+  const picker = page.getByLabel("Card design");
+  await expect(picker.locator("option")).toHaveCount(27);
+  test.setTimeout(180000);
+  await expect(picker.locator("optgroup")).toHaveCount(11);
   const options = await picker.locator("option").evaluateAll(items => items.map(o => o.value).filter(Boolean));
   for (const id of options) {
     await picker.selectOption(id);
@@ -96,7 +98,7 @@ test.describe("first visit", () => {
     const requested = page.waitForRequest("**/samples/qsl.sbrd");
     await page.goto("/", {waitUntil: "domcontentloaded"});
     await requested;
-    await page.getByLabel("QSO cards").selectOption("4");
+    await page.getByLabel("Card design").selectOption("4");
     const call = page.getByLabel("Your callsign", {exact:true});
     await call.fill("TEST4");
     const displayed = await save(page);
@@ -107,4 +109,28 @@ test.describe("first visit", () => {
     expect(await save(page)).toEqual(displayed);
     await expect(call).toHaveValue("TEST4");
   });
+});
+
+test("search the library and save user-entered multi-contact rows", async ({page}) => {
+  await page.goto("/");
+  const design = page.getByLabel("Card design");
+  await expect(design.locator("option")).toHaveCount(27);
+  const multi = await page.evaluate(async () => {
+    const api = await (await import("/core.js")).loadCore();
+    return JSON.parse(api.starter_palette()).templates.find(t => t.slots.includes("qsos"));
+  });
+  await page.getByLabel("Find a template").fill(multi.label);
+  await expect(design.locator("option")).toHaveCount(2);
+  await design.selectOption(String(multi.id));
+  await expect(page.locator("#template-cost")).toContainText("Expanded");
+  await page.getByRole("button",{name:"Add contact"}).click();
+  const row = page.getByRole("group",{name:"Contact 1"});
+  for (const [i,value] of ["W1AW","1430","20 m","CW","579","599"].entries())
+    await row.locator("input").nth(i).fill(value);
+  const bytes = await save(page);
+  await page.locator("#new").click();
+  await page.locator("#file").setInputFiles({name:"multi.sbrd",mimeType:"application/octet-stream",buffer:bytes});
+  await expect(row.getByLabel("Callsign")).toHaveValue("W1AW");
+  await expect(page.getByLabel("Your callsign",{exact:true})).toBeEmpty();
+  expect(await save(page)).toEqual(bytes);
 });

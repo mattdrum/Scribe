@@ -25,7 +25,7 @@ def render(renderer, state, template, options):
     if title:
         renderer.text(state, x+width/2, y, title, talign=1)
     if kind in (0, 1, 3, 13) or min(width, height) < 24:
-        renderer.chart(state, pos, width, height, data, {1:1, 3:2}.get(kind, 0))
+        renderer.chart(state, pos, width, height, data, {1:1, 3:2}.get(kind, 0), axis=options.get("yaxis"))
         return
     from ..render import ellipse_segs, rrect_segs
     series = [(name, values[:4096]) for name, values in ds[1][:16] if values]

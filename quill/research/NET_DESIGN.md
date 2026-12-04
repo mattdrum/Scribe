@@ -7,6 +7,14 @@ The inputs and outputs of the QUILL payload service are opaque byte strings.
 QUILL carries uncompressed or compressed object fragments identically; it does not
 parse SCRIBE, negotiate SCRIBE grammar, or confer authority on anything heard over RF.
 
+## Nine-lane HF reservation draft
+
+This revision uses a nine-lane, 300 Hz grid. A reservation-capable beacon or recovery beacon carries a two-byte, big-endian lane bitmap within its CRC-protected control payload, following the four-byte traffic extension and before the variable records. Bit zero denotes the lowest-frequency lane. Bits 9–15 must be zero. Set exactly two or three bits, including the transmitting beacon's lane. Lane 1 is the rendezvous in the simulation. The two-lane map uses indices 1 and 7 (0x0082), and the three-lane map uses 1, 4 and 7 (0x0092). Beacon airtime includes the field. Use a distinct negotiated/recognized profile identifier when implementing this extension.
+
+On receipt of a valid, newer beacon for the active net, replace the local reservation. Count cycles against the advertised 90 s boundary. A map from cycle c expires at the start of cycle c+3 if neither of the next two beacons refreshes it. Busy energy, missed beacons and stale duplicates cannot acquire or extend the lease. Previously unheard stations continue normal random selection and channel sensing. Members still need a current grant to send DATA. The expiry rule applies only to no-net avoidance. The research model maintains a single net with continuous cycle numbering across takeover. Simultaneous net claims and cycle rollover remain outside this profile trial.
+
+The baseline beacon has two backup records and the traffic extension. Its simulated size with a reservation is 48 B plus 6 B per admission, 8 B per grant and 15 B per queued selective ACK. The maximum established-net three-lane case has six grants and two ACKs (126 B). The controller transmits on one lane. The 22 s control window is charged before the uplink rows. [Admission and reservation trials](net/RESERVATIONS.md) · [Receiver requirements](../RECEIVER.md)
+
 ## Profiles and timing
 
 Time zero is the predicted first preamble sample of a cycle beacon; receive timestamps

@@ -44,6 +44,10 @@ on all receive lanes during one's own transmission. The listening station
 needs simultaneous wideband reception. Use fixed gain with headroom, or a receiver
 that can restore its measured gain after digitization. [Receiver margin, identity and shared-traffic trials](research/net/SHARED.md). [Single- and ten-lane capacity, decoder and spectrum results](research/net/COMPACT.md)
 
+## Sharing lanes with an active net
+
+On the nine-lane HF grid, a net can announce two or three reserved lanes, including its beacon lane. After decoding a current beacon, choose heartbeat and directed-request lanes uniformly from the remaining seven or six. Check the chosen lane for a carrier. Reply on the actual received request lane. If that lane is now reserved at the replying station, defer the reply and let the caller retry. On lease expiry, reopen all nine lanes. [Beacon field and expiry](research/NET_DESIGN.md#nine-lane-hf-reservation-draft) · [Receiver requirements](RECEIVER.md)
+
 ## Original listening heartbeat
 
 One heartbeat is **28 B**. Send it as one short normal 250-baud HF burst,

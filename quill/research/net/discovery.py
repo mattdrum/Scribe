@@ -3,6 +3,7 @@ from collections import Counter
 from dataclasses import dataclass
 from zlib import crc32
 import csv
+import heapq
 import math
 import random
 
@@ -42,6 +43,7 @@ def simulate(seed, n, minimum, jitter, *, compact=False, lanes=1, policy="random
     positions = [(rng.random(), rng.random()) for _ in nodes]
     if net is not None:
         positions.extend(net.positions())
+    select_lane = getattr(net, "select_lane", None)
     receivers = range(len(positions))
 
     def link(i, j):
@@ -106,11 +108,26 @@ def simulate(seed, n, minimum, jitter, *, compact=False, lanes=1, policy="random
             first.setdefault((src, dst), end)
             per_station.setdefault(dst, end)
 
-    for t, i, seq, lane, keyed, kind in sorted(launches):
+    heapq.heapify(launches)
+    while launches:
+        t, i, seq, lane, keyed, kind = heapq.heappop(launches)
         for b in sorted(active, key=lambda item: item.end):
             if b.end <= t:
                 finish(b)
         active = [b for b in active if b.end > t]
+        if kind == "grant":
+            i = net.grants.get((seq,i))
+            if i is None:
+                continue
+            kind = "data"
+        if kind == "reply":
+            lane = qso.pending.get((i-1,seq))
+            if lane is None:
+                continue
+        if select_lane and kind in ("heartbeat","direct","reply"):
+            lane = select_lane(i, kind, seq, lane, t)
+            if lane is None:
+                continue
         if kind != "close" and any(b.source==i for b in active):
             continue
         if kind == "heartbeat":
@@ -141,6 +158,14 @@ def simulate(seed, n, minimum, jitter, *, compact=False, lanes=1, policy="random
             if kind=="direct" and any(b.lane==lane and t-b.start>=.25 and snr[b.source][i]>=-4 for b in active):
                 continue
             payload = qso.prepare(kind,i,seq,nodes,t)
+            if payload is None:
+                continue
+            packet, keyed = payload
+        elif kind in ("narrow_join","wide_join"):
+            busy = any(b.lane==lane and t-b.start>=.25 and snr[b.source][i]>=-4 for b in active)
+            payload, retry = net.try_join(kind,i,seq,lane,t,busy)
+            if retry is not None:
+                heapq.heappush(launches,retry)
             if payload is None:
                 continue
             packet, keyed = payload

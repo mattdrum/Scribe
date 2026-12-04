@@ -13,7 +13,7 @@ equal-priority uses:
 The selected HF research candidate uses a 250-baud waveform and carries one
 fragment per burst. All measurements here are offline. The earlier feasibility
 report describes the original single-codeword experiment.
-[Payload framing](PAYLOAD.md) · [HF fragment and flutter checkpoint](research/channel/FLUTTER.md)
+[Receiver requirements draft](RECEIVER.md) · [Payload framing](PAYLOAD.md) · [HF fragment and flutter checkpoint](research/channel/FLUTTER.md)
 
 | file | what |
 |---|---|

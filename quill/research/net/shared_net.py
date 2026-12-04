@@ -22,6 +22,8 @@ class SharedNet:
         self.bodies = [random.Random(f"body/{seed}/{i}").randbytes(SIZES[i%3]) for i in range(N)]
         self.senders = [Transfer(body, (1,i+1,1), 4, compact=True) for i,body in enumerate(self.bodies)]
         self.controller = {}
+        self.control_lane = 0
+        self.data_lanes = (1, lanes//2, lanes-2)
 
     def positions(self):
         rng = random.Random(f"net_positions/{self.seed}")
@@ -36,12 +38,12 @@ class SharedNet:
                 continue
             controller = self.base + int(self.authority.epoch > 1)
             self.controller[cycle] = controller
-            yield start, controller, cycle, 0, 0., "beacon" if allow else "recovery_beacon"
+            yield start, controller, cycle, self.control_lane, 0., "beacon" if allow else "recovery_beacon"
             if not allow:
                 continue
             data = start + 22 + (20 if cycle%3==0 else 0)
             for row in range(2):
-                for lane in (1,self.lanes//2,self.lanes-2):
+                for lane in self.data_lanes:
                     yield data+20*row, self.first+rotation, cycle, lane, 0., "data"
                     rotation = (rotation+1)%N
 
@@ -64,13 +66,16 @@ class SharedNet:
         self.counts["retries"] += sender.tries[index] > 1
         return (index, sender.frames[index]), keyed_seconds(124)
 
+    def member_heard(self, burst, snr, member):
+        dst = self.first+member
+        good = random.Random(f"beacon/{self.seed}/{burst.sequence}/{member}").random() < .96
+        return good and not burst.blocked[dst] and snr[burst.source][dst] >= -8
+
     def receive(self, burst, snr):
         cycle = burst.sequence
         if burst.kind.endswith("beacon"):
             for member, sender in enumerate(self.senders):
-                dst = self.first+member
-                good = random.Random(f"beacon/{self.seed}/{cycle}/{member}").random() < .96
-                if not good or burst.blocked[dst] or snr[burst.source][dst] < -8:
+                if not self.member_heard(burst, snr, member):
                     self.counts["missed_beacons"] += 1
                     continue
                 if burst.kind == "beacon":

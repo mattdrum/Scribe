@@ -8,6 +8,8 @@ say which components are modeled, idealized or still missing.
 
 ## Operating profiles
 
+[HF reservations and cold admission](net/RESERVATIONS.md) compares two and three announced lanes and the VHF join timing options. [HF receiver draft](../RECEIVER.md) gives the gain, headroom and usable passband requirements.
+
 [HF spacing, identity cadence and shared net traffic](net/SHARED.md) gives the current nine-lane candidate and its receiver limits.
 
 [Compact frames and ten-lane discovery checkpoint](net/COMPACT.md) covers the current byte budgets, measured spectra and paired capacity runs.

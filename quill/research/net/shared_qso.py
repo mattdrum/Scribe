@@ -14,7 +14,7 @@ class DirectedPairs:
         self.lanes = lanes
         self.frames = {}
         self.responses = {}
-        self.pending = set()
+        self.pending = {}
         self.completed = set()
         self.attempts = Counter()
         self.receivers = [Inbox() for _ in range(n)]
@@ -71,7 +71,7 @@ class DirectedPairs:
             if src not in self.responses:
                 reply = Message(nodes[dst].call,nodes[src].call,1,b"R"*16,REPLY)
                 self.responses[src], = fragments(reply.pack(),(2,dst+1,1))
-            self.pending.add((src,burst.sequence))
+            self.pending[src,burst.sequence] = burst.lane
         else:
             self.completed.add(dst)
 

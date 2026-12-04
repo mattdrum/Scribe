@@ -3,6 +3,7 @@ import argparse
 import csv
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+from functools import partial
 
 import numpy as np
 from numba import njit
@@ -16,11 +17,10 @@ from watterson import PRESETS, transmit
 
 
 @njit
-def agc_adc(samples):
+def agc_adc(samples, attack_s=.005, release_s=.250, power=1.):
     # Wideband detector, 0.20 full-scale RMS target and signed 10-bit I/Q.
-    attack = np.exp(-1/(.005*RATE))
-    release = np.exp(-1/(.250*RATE))
-    power = 1.
+    attack = np.exp(-1/(attack_s*RATE))
+    release = np.exp(-1/(release_s*RATE))
     result = np.empty_like(samples)
     restored = np.empty_like(samples)
     for i, sample in enumerate(samples):
@@ -46,7 +46,7 @@ def station(hb, preset, rng):
     return np.pad(up, (0, int(9*RATE)-len(up)))
 
 
-def run_trial(task):
+def run_trial(task, *, slow=False):
     seed, trial, profile = task
     rng = np.random.default_rng([seed, trial, int(profile=="mid_disturbed")])
     word = Heartbeat("N0SIM","FN31",trial%256,True)
@@ -60,6 +60,8 @@ def run_trial(task):
              for j in range(8)]
     rows = []
     for spacing, lanes in ((250,10),(300,9)):
+        if slow and spacing != 300:
+            continue
         centers = spacing*(np.arange(lanes)-(lanes-1)/2)
         # Alternate low edge, interior, high edge and interior victims.
         k = (0, lanes//2-1, lanes-1, lanes//2)[trial%4]
@@ -80,6 +82,16 @@ def run_trial(task):
         others = [c for c in centers if c not in (center, neighbor)]
         other_rf = sum(peer*np.exp(2j*np.pi*c*t) for peer,c in zip(peers, others))
         loaded = mix + fftconvolve(other_rf, FRONT, mode="same")
+        if slow:
+            # Same ADC and decoder. Compare quiet-start AGC with gain that
+            # starts at the manual-gain reference before any packet arrives.
+            for name, initial_power in (("slow_quiet", 1.), ("slow_headroom", (.2*128)**2)):
+                samples, _ = agc_adc(loaded, 2., 10., initial_power)
+                full_scale = np.mean((abs(samples.real)==1) | (abs(samples.imag)==1))
+                got = receive(isolate(samples,center))
+                rows.append((seed,trial,profile,spacing,k,int(trial%2==0),name,int(got==word),
+                             round(reject,3),round(full_scale,7)))
+            continue
         _, loaded_readback = agc_adc(loaded)
         loaded_hot = np.clip(loaded.real,-limit,limit)+1j*np.clip(loaded.imag,-limit,limit)
         _, loaded_overload = agc_adc(loaded_hot)
@@ -108,10 +120,13 @@ if __name__ == "__main__":
     p.add_argument("--seed",type=int,default=7501)
     p.add_argument("--trials",type=int,default=48)
     p.add_argument("--output",type=Path,default=Path("spacing.csv"))
+    p.add_argument("--slow-agc",action="store_true")
     a = p.parse_args()
+    if a.slow_agc and a.output == Path("spacing.csv"):
+        a.output = Path("slow_agc.csv")
     with a.output.open("w",newline="") as f, ProcessPoolExecutor(4) as pool:
         w = csv.writer(f,lineterminator="\n")
-        w.writerow(("seed","trial","profile","spacing","lane","edge","receiver","exact","adj_rejection_db","clip_fraction"))
-        for rows in pool.map(run_trial, ((a.seed,i,profile) for i in range(a.trials)
+        w.writerow(("seed","trial","profile","spacing","lane","edge","receiver","exact","adj_rejection_db","adc_rail_fraction" if a.slow_agc else "clip_fraction"))
+        for rows in pool.map(partial(run_trial,slow=a.slow_agc), ((a.seed,i,profile) for i in range(a.trials)
                                         for profile in ("mid_moderate","mid_disturbed"))):
             w.writerows(rows)

@@ -63,11 +63,11 @@ class Authority:
         return False, False
 
 
-def run(seed, case, hf_fragment=None, *, compact=False):
+def run(seed, case, hf_fragment=None, *, compact=False, vhf_slot_ms=3000, vhf_period_ms=15000, admission_stats=False):
     band, join, cap, backups, misses, absent, join_ms = case
     hf = band == "HF"
     profile = HF4 if hf else VHF
-    period = 90000 if hf else 15000
+    period = 90000 if hf else vhf_period_ms
     cycles = 2160000 // period
     calls = [f"S{seed}X{i}" for i in range(N)]
     clients = [Station(0) for _ in calls]
@@ -172,10 +172,10 @@ def run(seed, case, hf_fragment=None, *, compact=False):
                 eligible = {i for i in listeners if callsign_hash(calls[i]) % 4 == cycle % 4}
                 for j in range(slots):
                     candidates = {i for i in eligible if join_slot(calls[i], cycle, slots) == j}
-                    got = access(f"slot{j}", left+3000*j, left+3000*(j+1), (0,), candidates, clients, joins)
+                    got = access(f"slot{j}", left+vhf_slot_ms*j, left+vhf_slot_ms*(j+1), (0,), candidates, clients, joins)
                     join_queue.update((i, None) for i in sorted(got))
             else:
-                got = access("open", left, left+slots*3000, (0,), eligible, clients, joins)
+                got = access("open", left, left+slots*vhf_slot_ms, (0,), eligible, clients, joins)
                 join_queue.update((i, None) for i in sorted(got))
             schedule_rx = {i for i in listeners if heard("schedule", cycle, i, probability=.96)}
             admissions = list(join_queue)[:2]
@@ -216,7 +216,7 @@ def run(seed, case, hf_fragment=None, *, compact=False):
                 if body is not None:
                     assert body == bodies[i] and i not in delivered
                     delivered.add(i)
-    return dict(seed=seed, band=band, join=join, cap=cap, backups=backups, misses=misses,
+    results = dict(seed=seed, band=band, join=join, cap=cap, backups=backups, misses=misses,
                 absent=absent, join_ms=join_ms, cycles=cycles, stations=N, joined=sum(s.joined is not None for s in clients),
                 join_p95_s=percentile([s.joined/1000 for s in clients if s.joined is not None], .95),
                 objects=len(delivered), confirmed=sum(s.confirmed for s in senders),
@@ -227,6 +227,11 @@ def run(seed, case, hf_fragment=None, *, compact=False):
                 beacons=counters["beacons"], claim_cycle=authority.claim, elected=authority.winner,
                 generation=authority.epoch, resume_cycle=resumed,
                 grant_gap_s=(resumed-(FAULT-1))*period/1000)
+
+    if admission_stats:
+        for minutes in (5,10,20,36):
+            results[f"joined_{minutes}m"] = sum(s.joined is not None and s.joined<=minutes*60000 for s in clients)
+    return results
 
 
 if __name__ == "__main__":

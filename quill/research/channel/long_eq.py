@@ -63,14 +63,22 @@ def bcjr(o, g, noise, la):
     return llr
 
 def decode_llr(y, mode, n0, f0, clean_n, ref, preset, basis, oracle=None):
-    N, pil, dat, nb = mode.lay
-    gm = mode.gm
+    soft = symbol_llr(y, mode.gm, n0, f0, clean_n, ref, preset, basis,
+                      mode.lay, mode.nhdr, mode.gm.blk, oracle)
+    Li = np.empty(mode.nbits)
+    Li[mode.perm] = soft
+    return Li[:mode.code.n]
+
+
+def symbol_llr(y, gm, n0, f0, clean_n, ref, preset, basis, layout, nhdr, block, oracle=None):
+    """Pilot equalization for either a protected header or the bulk symbol layout."""
+    N, pil, dat, nb = layout
     t = np.arange(len(y)) / FS
     h = rrc(.5, gm.sps, 6)
     yy = y * np.exp(-2j*np.pi*f0*t)
     z = np.convolve(yy, h, 'same')
     noise = np.mean(np.abs(z[100:clean_n-100])**2)
-    k = np.arange(mode.nhdr+N)
+    k = np.arange(nhdr+N)
     pos = n0+ref+1+k*gm.sps
     r = z[pos]*(1j)**(-(k%4))
     pilot_symbols = np.tile(gm.pilot, nb)
@@ -81,7 +89,7 @@ def decode_llr(y, mode, n0, f0, clean_n, ref, preset, basis, oracle=None):
         G = oracle[:,pos].T @ basis
         # Modulator starts with a clipped transmit pulse. Its initial-symbol-
         # dependent constant phase is not in the simulator's fading taps.
-        ip = mode.nhdr+pil
+        ip = nhdr+pil
         pred = np.sum(G[ip] * np.tile(d,(nb,1)),axis=1)
         cpe = np.vdot(pred,r[ip])
         G *= np.exp(1j*np.angle(cpe))
@@ -94,8 +102,8 @@ def decode_llr(y, mode, n0, f0, clean_n, ref, preset, basis, oracle=None):
         W = 1/(noise+edge)
         A = X.conj().T @ (W[:,None]*X)
         cov = np.linalg.inv(A+1e-10*np.eye(len(basis)))
-        ls = (r[mode.nhdr+pil].reshape(nb,-1)*W) @ X.conj() @ cov.T
-        tp = (mode.nhdr+np.arange(nb)*gm.blk+(.5*(gm.npil-1)))/gm.rb
+        ls = (r[nhdr+pil].reshape(nb,-1)*W) @ X.conj() @ cov.T
+        tp = (nhdr+np.arange(nb)*block+(.5*(gm.npil-1)))/gm.rb
         gamma = -2*np.pi**2*(preset.spread/2)**2
         C = np.exp(gamma*(tp[:,None]-tp[None,:])**2)/len(basis)
         G = np.empty((len(k),len(basis)),complex)
@@ -111,8 +119,6 @@ def decode_llr(y, mode, n0, f0, clean_n, ref, preset, basis, oracle=None):
     pad = -M[0]
     o = np.r_[np.zeros(pad,dtype=complex),r[:-pad]]
     gg = np.r_[np.zeros((pad,len(M)),dtype=complex),G[:-pad]]
-    la = np.zeros(len(k)); la[mode.nhdr+pil] = 30*pilot_symbols
+    la = np.zeros(len(k)); la[nhdr+pil] = 30*pilot_symbols
     app = bcjr(o,gg, max(noise,1e-8),la)
-    Li = np.empty(mode.nbits)
-    Li[mode.perm] = app[mode.nhdr+dat]
-    return Li[:mode.code.n]
+    return app[nhdr+dat]

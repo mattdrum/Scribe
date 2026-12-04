@@ -64,6 +64,10 @@ say which components are modeled, idealized or still missing.
   The same receiver decoded 24/24 at 0 dB. At +12 dB it locked early on six
   bursts and decoded 18/24. The earlier 10–30 Hz Doppler sweep still required
   true fading taps. [NVIS receiver comparison](channel/README.md#estimating-the-nvis-echo-delay)
+- **Protected-header timing on NVIS.** Across replay and fresh fades, a list
+  of up to six timing/carrier candidates raised complete deliveries from
+  70/96 to 95/96, with one paired loss at −8 dB. Both receivers rejected all
+  1,024 white-noise windows. [Paired results and CPU cost](channel/README.md#protected-header-selection-on-nvis)
 - **Coding.** At the 200-iteration cap, BG1 failed on 0/100 clean F4 frames
   at −10.5 dB and IRA failed on 33/100. In the legacy 1 Hz fade at −9 dB,
   the counts were 39/100 and 61/100. Both receivers had known timing and

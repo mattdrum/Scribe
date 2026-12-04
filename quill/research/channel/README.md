@@ -198,3 +198,86 @@ python plot_nvis_delay.py nvis_delay.csv ../plots/nvis_delay.png
 
 The trial seed sequence is [1850, delay in samples, frame index 0–23].
 Seed 1849 was used for development and 512 for independent pulse training.
+
+## Protected-header selection on NVIS
+
+Across the 96 simulated bursts the candidate list delivered 95 complete
+frames and the single-lock receiver delivered 70. The candidate list decoded
+the correct header on all 96. Gains and losses below are paired comparisons
+on identical bursts. Each cell contains 24 bursts.
+
+| Fade set | SNR in 2,500 Hz | Correct headers, single → list | Complete frames, single → list | Gained / lost |
+|---|---:|---:|---:|---:|
+| Replay (1850) | −8 dB | 23 → 24 | 18 → 24 | 6 / 0 |
+| Replay (1850) | +12 dB | 18 → 24 | 18 → 24 | 6 / 0 |
+| Fresh (1851) | −8 dB | 23 → 24 | 21 → 23 | 3 / 1 |
+| Fresh (1851) | +12 dB | 13 → 24 | 13 → 24 | 11 / 0 |
+
+On the fresh −8 dB fade for frame 6, both receivers got the word and first
+arrival exactly right. The carrier error changed from −0.007 Hz to +0.607 Hz
+after candidate selection, and the body failed. A correct header can validate
+the start while the carrier estimate still hurts the longer body. Retain the
+original carrier estimate for a future CRC-gated retry experiment.
+
+Of 1,024 independent noise-only windows, 41 triggered both receivers. The
+single-lock arm tried 41 headers and the list tried 246. Neither accepted a
+header. Zero accepts gives a one-sided exact 95% upper bound of 0.292% per
+independent three-second search for this noise distribution. This does not
+measure false accepts from interfering signals or overlapping searches.
+
+Across the signal-bearing bursts, the median CPU time through the header
+decision was 24 ms for a single lock and 98 ms for the list. The median
+paired increase was 75 ms. Median total CPU time, including early rejections
+and body decodes, was 0.819 s and 0.936 s, respectively. The list changes
+receiver processing only and adds no transmitted symbols.
+[Per-trial scores and timings](header_trials.csv) · [Results plot](../plots/header_trials.png)
+
+Both receivers see the same F4 burst, including a convolutionally coded
+16-bit word with CRC-16 and a 1,008-byte body with CRC-32. A complete delivery
+requires the correct word and the exact transmitted body. The receiver gates
+its one bulk LDPC attempt on the header CRC, then checks LDPC convergence and
+the body CRC. Ground truth is used only to score results. Both receivers use
+the same eight-lag pilot equalizer for the header and body.
+
+- **Single lock.** Use the existing acquisition threshold (1.7694), refine
+  the two arrivals near its winning start and try the protected header once.
+- **Candidate list.** Keep that lock and add one from a second search of the
+  full three-second interval. The second search sums correlation energy over
+  eight preamble blocks at each timing and frequency (±30 Hz in 2.5 Hz
+  steps). Refine the two arrivals near each lock, then try the header at
+  three carrier offsets (0 and ±1 Hz). Reject if no word passes CRC-16 or
+  if accepted trials disagree on the word. For a consistent word, regenerate
+  its waveform and fit two delayed copies over four 220 ms blocks. Use the
+  timing and carrier with the highest explained energy, allowing a final
+  carrier correction of ±1.5 Hz in 0.25 Hz steps. The header equalizer reads
+  32 samples beyond its candidate header for filter lookahead. No body bits
+  are decoded while choosing among candidates.
+
+Seed 1850 replays the earlier 7 ms / 1 Hz fades, carrier offsets, noise and
+start times. The protected header and body CRC change the waveform. The
+single-lock arm uses that same protected waveform to give a paired baseline.
+Seed 1851 supplies a fresh set of fades. Each set reuses its 24 realizations
+at both SNRs. This isolates the receiver decision with the original Costas
+preamble, stable sample clock, constant CFO, 0.65 s noise-only prefix and
+known 1 Hz spread. The noise control uses independent complex white-noise
+windows, each with a three-second search and enough following samples for
+header validation.
+
+CPU times measure one warmed receiver process with one BLAS thread, timed
+from acquisition through header decision and through final delivery or
+rejection. Each arm runs independently, with alternating order by frame.
+Timing excludes waveform generation and JIT warm-up. The ~60 s burst
+airtime is common to both arms.
+
+From the repository root, using the same Python 3.12.14 environment as above:
+
+```sh
+cd quill/research/channel
+export OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg
+python header_trials.py --seeds 1850 1851 --frames 24 --noise 1024 --noise-seed 1852
+python plot_header_trials.py header_trials.csv ../plots/header_trials.png
+```
+
+Seed 1849 warms the receiver before measurement. Independent per-frame word
+generation uses [fade seed, 8121, frame index]. Simulation outcomes are
+deterministic; measured CPU times vary by machine and run.

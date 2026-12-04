@@ -89,7 +89,7 @@ fn xy(v: &Value) -> Result<(i64, i64), String> {
     Ok((i_of(&a[0])?, i_of(&a[1])?))
 }
 
-fn hex_bytes(v: &Value) -> Result<Vec<u8>, String> {
+pub(crate) fn hex_bytes(v: &Value) -> Result<Vec<u8>, String> {
     let s = v.get("$hex").and_then(|h| h.as_str()).ok_or("expected $hex")?;
     parse_hex(s)
 }
@@ -768,6 +768,12 @@ fn enc_legend(w: &mut W, args: &[Value]) -> Result<(), String> {
 
 fn enc_codec(w: &mut W, name: &str, args: &[Value]) -> Result<(), String> {
     match name {
+        "CHARTX" => crate::parametric::encode(name, w, args)?,
+        "PRIM" => crate::parametric::encode(name, w, args)?,
+        "TFX" => crate::parametric::encode(name, w, args)?,
+        "TEXTURE" => crate::parametric::encode(name, w, args)?,
+        "MATH" => crate::parametric::encode(name, w, args)?,
+        "DIAGRAM" => crate::parametric::encode(name, w, args)?,
         "SCHEM" => {
             let b = hex_bytes(&args[0])?;
             w.raw(&b);
@@ -936,7 +942,9 @@ pub fn encode_doc(doc: &Value) -> Result<Vec<u8>, String> {
     if form == "file" {
         w.raw(FILE_MAGIC);
     }
-    w.u8(i_of(&doc["version"]).unwrap_or(1) as u8);
+    let v = i_of(&doc["version"]).unwrap_or(1) as u8;
+    let uses_v2 = doc["chunks"].as_array().into_iter().flatten().any(|c| crate::parametric::uses_v2(&c["ops"]));
+    w.u8(if uses_v2 { v.max(2) } else { v });
     w.u(i_of(&doc["caps"]).unwrap_or(0) as u64);
     let libset = i_of(&doc["libset"]).unwrap_or(0) as u64;
     w.u(libset);

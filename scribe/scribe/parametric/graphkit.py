@@ -50,7 +50,7 @@ class Graph:
         self.tmpl = tmpl; self.nodes = [dict(n) for n in nodes]; self.edges = [dict(e) for e in edges]; self.title = title; self.algo = algo; self.dir = dir; self.route = route
         self.gapx = gapx; self.gapy = gapy; self.lstyle = lstyle; self.shape = shape; self.cols = cols; self.hub = hub; self.box = box
     def eff(self):
-        t = TEMPLATES[self.tmpl]
+        t = TEMPLATES.get(self.tmpl,TEMPLATES[0])
         return dict(algo=self.algo if self.algo is not None else t.get("algo", 0), dir=self.dir if self.dir is not None else t.get("dir", 0), route=self.route if self.route is not None else t.get("route", 0),
                     shape=self.shape if self.shape is not None else t.get("shape", 0), arrow=t.get("arrow", True), lstyle=self.lstyle if self.lstyle is not None else t.get("lstyle", 0),
                     gapx=self.gapx if self.gapx is not None else GAPX, gapy=self.gapy if self.gapy is not None else GAPY, cols=self.cols, hub=self.hub)
@@ -532,14 +532,14 @@ def draw_graph(g, G, u=0.6, ox=0.0, oy=0.0, pal="default", marks=False):
 
 # ------------------------------------------------------------------ fallback text and generated description (0 B)
 def fallback_text(g, name=None):
-    e = g.eff(); nm = TEMPLATES[g.tmpl]["name"] if g.tmpl else "diagram"
+    e = g.eff(); nm = TEMPLATES.get(g.tmpl,{"name":"diagram"})["name"] if g.tmpl else "diagram"
     lines = ['%s%s: %d nodes, %d edges' % (nm, ' "%s"' % g.title if g.title else "", len(g.nodes), len(g.edges))]
     for i, n in enumerate(g.nodes): lines.append("[%d] %s (%s)" % (i + 1, (n.get("label") or "").replace("\n", " ") or "-", SHAPES[g.node_shape(i)]))
     for ed in g.edges: lines.append("%d -> %d%s" % (ed["a"] + 1, ed["b"] + 1, (" : " + ed["label"]) if ed.get("label") else ""))
     return "\n".join(lines)
 def describe(g, G=None):
     """generated description for assistive tech (Section I): from the node/edge data only, 0 B on the wire"""
-    nm = (TEMPLATES[g.tmpl]["name"] if g.tmpl else "diagram"); lab = lambda i: (g.nodes[i].get("label") or "unlabeled %s" % SHAPES[g.node_shape(i)]).replace("\n", " ")
+    nm = (TEMPLATES.get(g.tmpl,{"name":"diagram"})["name"] if g.tmpl else "diagram"); lab = lambda i: (g.nodes[i].get("label") or "unlabeled %s" % SHAPES[g.node_shape(i)]).replace("\n", " ")
     n = len(g.nodes); m = len(g.edges); s = ["%s%s with %d %s and %d %s." % (nm[0].upper() + nm[1:], ' titled "%s"' % g.title if g.title else "", n, "node" if n == 1 else "nodes", m, "connection" if m == 1 else "connections")]
     ind = [0] * n; outd = [0] * n
     for ed in g.edges:

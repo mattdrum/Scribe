@@ -7,7 +7,7 @@ SCHEMAS = {
     3: dict(points="b", ring="b", labels="b", magnetic="s"),
     4: dict(grid="b", step="u", minor="u", major_style="u", minor_style="u"),
     5: dict(preset="u", value="s", minimum="s", maximum="s", ticks="uu",
-            zones=Array("ssu", 16), unit="u", style="b", speed="s"),
+            zones=Array("ssu", 8), unit="u", style="b", speed="s"),
     6: dict(style="b", time="u", seconds="b", numerals="b", speed="s"),
     8: dict(style="b", code="u"), 9: dict(temp="s", dew="s", wind="uu", sky="b", pressure="u", tendency="b", weather="b", visibility="u"),
     10: dict(code="t"), 11: dict(shape="b", tail="ss", text="t", radius="u"),
@@ -78,6 +78,46 @@ def draw(r, st, kind, anchor, opts):
             line((x,h),(x,0 if kind==4 else h*.8))
             if kind==4:
                 line((0,h*i/count),(w,h*i/count))
+    elif kind==13 and opts.get("symbology",1)==1:
+        import numpy as np
+        import zxingcpp
+        text=opts.get("text","")
+        if len(text)>256 or not text:
+            return
+        try:
+            image=np.asarray(zxingcpp.write_barcode(zxingcpp.BarcodeFormat.Code128,text))
+        except (ValueError,RuntimeError):
+            label(w/2,h/2,"Code 128")
+            return
+        bars=image[image.shape[0]//2]
+        module=opts.get("module",w/len(bars))
+        left=None
+        ink=dict(st,fill=st["tcolor"])
+        for i,dark in enumerate([*(bars<128),False]):
+            if dark and left is None:
+                left=i
+            elif not dark and left is not None:
+                r.shape(ink,rrect_segs(left*module,0,(i-left)*module,h,0),stroke=False)
+                left=None
+    elif kind==19:
+        from .. import hershey
+        text=opts.get("text","")[:4096]
+        lines=[]
+        for paragraph in text.splitlines():
+            current=""
+            for word in paragraph.split():
+                candidate=(current+" "+word).strip()
+                if current and hershey.place(st["font"],candidate,0,0,st["tsize"],0)[1]>w:
+                    lines.append(current)
+                    current=word
+                else:
+                    current=candidate
+            lines.append(current)
+        for i,text in enumerate(lines):
+            baseline=(i+1)*st["tsize"]*1.2
+            if baseline>h: break
+            align=opts.get("align",0)
+            r.text(st,w/2 if align==1 else w if align==2 else 0,baseline,text,talign=align&3)
     elif kind==21:
         for i,(_,paint,text) in enumerate(opts.get("entries",[])):
             y=(i+1)*st["tsize"]

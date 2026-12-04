@@ -1,0 +1,105 @@
+# QUILL V1 structural framing (review draft)
+
+**Status: draft; no operational profile qualified.** This document consolidates control structure and byte framing only. PHY, waveform, FEC, acquisition, RF channel plan, scheduling/timing and radio operation are **UNQUALIFIED**. No transmission, hardware test or freeze is authorized. **DECIDED** is reviewed structure, **RESEARCH BASELINE** an exact historical format not yet assigned or enabled, **TBD** an unresolved definition or named evidence gate. Use [ADR 0026 and the accepted decision register](https://github.com/mattdrum/Scribe/blob/20f96d23183c87c1f257b9e37ae5648f5a773501/docs/adr/README.md#adr-0026-decision-source) and [pinned QUILL research 9275dab](https://github.com/mattdrum/Scribe/tree/9275dab03f7a77641455fc59c16d013a03c649e3/quill). Matthew’s latest overrides: reserved-only V1 grants; reserve a future 9 B unreserved discriminator only, **no body or behavior**; 12 B tagged echo stays disabled until measured on hardware and separately enabled.
+
+## 1. Boundary, types and receive-only failure
+
+QUILL delivers opaque application bytes, or explicit partial/invalid/unconfirmed status. Link context tracks net/session/source/transfer, integrity, fragments, selective ACK and bounded reassembly/retry/dedup. Bytes are unchanged across adapters; transfer IDs are not [SCRIBE-ID1](SPEC_V1.md#6-identity-partial-objects-and-adapters) and no partial data has complete-object identity. ACK, CRC, routing hash and source/leader claims are not authentication, QSL/reader confirmation or authority to transmit. No SCRIBE parser, resource install or application correction in QUILL. Type hint u8 (0 unspecified in the baseline) is advisory metadata only.
+
+Network integers below are unsigned big-endian. u8/u16/u32 are 1/2/4 octets. An independently recognized framing/profile and bounded length precede any body parse. Genuine reserved bits send zero and ignore; an unknown profile/type/selector/PHY is not padding. Unknown, unsynced, stale, invalid, contradictory, truncated or overlapping grant context has no TX authority. Stop at lost framing, don't scan arbitrary bytes for candidate headers, and never infer type or profile from length/body. Representable field ranges do not establish buffer, time or operational bounds.
+
+## 2. Bootstrap and profile structure (DECIDED separation)
+
+A separately registered backward-readable bootstrap provides bounded discovery/reacquisition without requiring the advertised PHY/selection. Its recognized profile selects exact controls/grants/data context, not just a waveform. Unknown/absent profile and unsynced/ambiguous authority stay receive-only. Hold namespace headroom for flutter-robust discovery on a recognizable bootstrap. Reserved future unreserved-grant discriminator absolute numeric value TBD and no V1 encoding. Legacy research profile values 0 HF-S1, 1 HF-4, 2 HF-5, 3 VHF-FM are not new reserved-profile allocations. VHF stays a separate single-channel time-only structure; no VHF PHY/airtime accepted. Profile registry values, control selectors and exact bootstrap version/discovery bounds are TBD.
+
+## 3. Control-frame research layouts (not V1 numeric allocations)
+
+Research common prefix is 30 B, CRC trailer IEEE CRC-32 BE over preceding bytes. All start/duration/time units below are the historical analysis inputs, not operational V1 timing.
+
+| Offset | Width | Research control field |
+|---:|---:|---|
+| 0 | 1 | Version/type: version high nibble 0 in research; low nibble 0 BEACON, 1 SCHEDULE, 2 CLAIM, 3 HANDOFF |
+| 1 | 1 | Profile selector |
+| 2 | 1 | Flags: bit 0 wide check-in, bit 1 grants committed, bit 2 holdover/recovery |
+| 3 | 1 | Queue backlog saturated at 255 |
+| 4 | 2 | Net ID |
+| 6 | 4 | Full authority generation |
+| 10 | 2 | Cycle sequence |
+| 12 | 4 | UTC integer seconds at beacon boundary; exact V1 control time representation TBD |
+| 16/18/20 | 2 each | Cycle duration, broad start offset, broad duration; research deciseconds |
+| 22 | 1 | Cycles until broad window; 0 this cycle, 255 none |
+| 23 | 4 | Controller routing hash, not authority |
+| 27/28/29 | 1 each | Backup, admission ACK and grant counts |
+
+Legacy tail: ranked u32 backup hashes (B), 6 B admission ACKs (A), 8 B legacy absolute grants (G), CRC; `34+4B+6A+8G` bytes. Admission ACK baseline: routing hash u32, request seq u8, status u8 (0 pending/1 admitted/2 retry/3 collision/full-ID needed); not a grant. Reservation research places a 2 B map after a 4 B traffic extension and before variable records. With two backups its modeled size is `48+6A+8G+15S` B (S selective ACKs); 6 grants and 2 selective ACKs, no admissions → 126 B. Tail grammar, traffic fields/order, exact lengths and valid count ceilings are **TBD**, not recoverable by inverting the byte formula. Legacy absolute lanes never reinterpreted as ordered indexes.
+
+Research 8 B hand raise: routing hash at offsets 0–3, request seq at 4, version/intent/padding 2+2+4 bits at 5, demand at 6 in 16 B units, CRC-8/ATM at 7 (poly 07 hex, init/xorout zero). Demand 255 means ≥4065 B; zero permitted for join. V1 admission collisions, full ID/nonce binding and exact intent/selector values TBD. A reply or hash alone never authorizes TX.
+
+## 4. Reserved-only map-index grant (DECIDED)
+
+BE u16 map uses bits 0–8, bit 0 lowest-frequency lane. Bits 9–15 sent zero, ignored. Require 2 or 3 distinct selected lanes including the independently validated beacon lane. Grant resolves index against ascending set bits of **that same known fresh committed beacon**, never another beacon or an inferred lane. `0x0082 → [1,7]`, `0x0092 → [1,4,7]`.
+
+| Offset | Width | Reserved-only V1 grant |
+|---:|---:|---|
+| 0 | 2 | Station short ID |
+| 2 | 1 | Admission ACK index; research 255 none |
+| 3 | 1 | b7 direction, b6:5 priority, b4:3 PHY codepoint, b2 reserved send zero/ignore, b1:0 map index |
+| 4 | 2 | Start from beacon boundary (historical u16 in deciseconds; qualified units/limits TBD) |
+| 6 | 2 | Duration (historical u16 in deciseconds; qualified units/limits TBD) |
+
+Always 8 B, no priority/PHY bit trade. Index 3 always invalid; index 2 invalid in two-lane map. For 0092, controls 1A and 1E both select lane 7 and PHY codepoint 3 without endorsing any PHY. Against 0082 these controls are invalid. Reject contradictory/overlap/overrun/unbound/unsynced/stale commitments. Includes admission, downlink and recovery grants if authorized by a grant in this profile. **Unreserved RF is not scheduled by V1.** Only reserve the discriminator (numeric value TBD) for possible future 9 B grant. Do not specify a 9 B record, parse a mixed-width tail, or implement an operational fallback. Gain: 0 additional grant bytes vs older 8 B layout; map still costs 2 B when used.
+
+Avoidance lease is bounded and distinct from the current grant. A fresh validated beacon may refresh a map only; stale duplicates, received energy or echo cannot issue/renew authorization. Research c+3 lease is not a qualified transmit timeout. Retain no authority across ambiguity or lost sync. Wrap, restart, takeover, ACK index/short-ID binding and catch-up/discovery exact rules are TBD.
+
+## 5. Tagged echo (held structure; disabled)
+
+Research layout retained for offline comparison only: `1 kind (32 hex in research), 2 net ID, 1 low octet of full authority generation, 2 originating cycle, 2 exact originating map, 4 CRC-32 BE over bytes 0–7` = **12 B**; costs zero while disabled. Echo is at most an avoidance hint for a bounded verified original context if later enabled; cannot grant/admit, confer/transfer authority, echo an echo, or extend lease beyond the origin. Low generation alone cannot resolve full authority at wrap; hidden listeners without trusted context ignore. Disabled record cannot change active state. Type number and contexts remain TBD. No 11 B fallback substitution. Maintain independent guard, suppress on unknown or failing measured hardware fit, and require separately authorized evaluation before enable.
+
+[Research timing and channel evidence](https://github.com/mattdrum/Scribe/blob/9275dab/quill/research/net/ECHO_MARGIN.md) was modeled only: 5.816 s waveform in 7 s leaves 1.184 s for joint transitions/clock/dispatch, 184 ms spare with an assumed 1 s transition. [Flutter trials](https://github.com/mattdrum/Scribe/blob/9275dab/quill/research/channel/ECHO_FER.md): both compared lengths failed 64/64 in each tested 10 and 30 Hz flutter case at +12 dB. Neither is a hardware result or default timing.
+
+## 6. Opaque DATA and ACK (exact research layouts; policy TBD)
+
+Recognized bound context selects explicit or compact and any outer padding; never infer from payload. For explicit layout, header 18 B; body 0–112 B; 4 B BE IEEE CRC-32 over header/body. Explicit byte offsets from [PAYLOAD](https://github.com/mattdrum/Scribe/blob/9275dab/quill/PAYLOAD.md):
+
+| Offset | Width | Explicit DATA |
+|---:|---:|---|
+| 0 / 1 | 1 each | Research version/type 10 hex, type hint |
+| 2 / 4 | 2 each | Sender session and bound source short ID |
+| 6 | 4 | Sender transfer ID |
+| 10 / 11 | 1 each | Zero-based fragment index and fragment count (1–16) |
+| 12 | 2 | Whole object length 0–1792 |
+| 14 | 4 | Whole object CRC-32 |
+
+Compact header (8 B): hint at 0, scoped short transfer u8 at 1, high-nibble fragment index and low-nibble count−1 at 2, last-fragment length at 3, whole-object CRC-32 at 4–7. Body then 4 B frame CRC of `session:u16be || source:u16be || compact header || body`. No binding bytes inside compact header; negotiated binding is not free and not inferred from value bytes. Explicit fallback design only if recognized; M2 prebinding is not a standardized handshake. Every nonfinal fragment is 112 B. Last length 0 only for one-fragment empty object. Compact length = 112×(count−1)+last; verify all repeated metadata, count/index, body length, any known padding and checks. Never route based on rejected fragments. Legacy padding variants follow research only; do not assume 134 or 124 is an on-air codeword requirement.
+
+Selective ACK research 15 B: 1 version/type 11 hex, 2 original sender session, 2 original source, 4 original transfer ID (zero-extend bound u8 compact ID), 2 BE fragment bitmap, 4 CRC-32. Bitmap bit 0 is fragment 0; bits outside count must be zero. Valid peer/binding and live scope only. Mark complete only after length and whole CRC. Accept valid out-of-order within bounds; conflicting duplicate invalidates scope; identical duplicate doesn't redeliver. Reacquire/abandon ambiguous restart/expiry; no reuse of live IDs and no claim about actual bounded horizon until defined. Retry, failure ACK behavior, binding exchange, ACK authority and resumption TBD. CRC-32 check vector for ASCII 123456789: CBF43926; CRC is not a security check.
+
+Byte ledger: 22/12 B overhead per explicit/bound fragment, 15 B per bitmap ACK; 16 full fragments of 112 B represent 1,792 B payload, 2,144/1,984 B logical frames respectively before outer framing/PHY/FEC/operations costs. Charge actual metadata, control and expected link overhead separately. No SCRIBE slot cost or wire change.
+
+## 7. Named remaining gates
+
+Every gate **TBD, Phase 3**. No measurement in this draft enables an operational profile. Phase 4 requires qualifying independent framed-byte, controlled device and offline signal evidence before any operational decision.
+
+| Gate | Explicit test / decision | Safe failure |
+|---|---|---|
+| **P3-Q-BOOT** | Trace clean/wrong/unknown bootstrap and full control frame including bounded counts and admissions; assign separate reserved-discriminator/profile ranges and future flutter headroom only after review. | RX-only, ignore absent or ambiguous layout. |
+| **P3-Q-FIT** | Evaluate modeled worst-case control/admission bursts, cadence, count/size limits and candidate single-lane VHF PHY fit without assuming timings; separate app/FEC/ACK/hint/cold formation costs. | No operation on unqualified PHYs; discard bad context. |
+| **P3-Q-RESERVE** | Verify unsupported future 9 B discriminator cannot affect V1 parser, schedule or priority/PHY interpretation. No 9 B body specified or fitted. | No out-of-map grant. |
+| **P3-Q-AUTH** | Offline ambiguous wrap, restart, takeover, stale maps, unavailable ACK index and expiry tests; record sequence/lease temporal limits for Phase 4. | Expire/clear; no inherited TX authority. |
+| **P3-Q-ECHO** | Hold 12 B echo disabled. Review hardware measurement plan for guard, transitions, clock, delay/dispatch and independent hidden receiver context. Any hardware measurement requires separate authorization and the enabling decision is separate. | Disabled regardless of modeled pass; no 11 B switch. |
+| **P3-Q-OPAQUE** | Exact explicit/compact frame reassembly, lost/misaligned ACK, bound peer/key/restart and complete-only scoping; record actual binding and capacity bytes, retries/warm/cold. | No compact without binding; explicit receive-only/incomplete as needed. |
+| **P3-Q-RF-SAFETY** | Prepare independently reproducible candidate CCA/listen, watchdog, clock, station-ID, guard and control/data FER/throughput test matrix; use offline evidence only here. Hardware parameters, channel claims and Part 97 operation must be reviewed separately. | Unqualified; no TX or on-link safety assertion. |
+
+## 8. PHY, waveform and timing: UNQUALIFIED
+
+**PHY UNQUALIFIED.** Profile codepoints do not select any enabled channelizer, modulation family, demodulator, FEC, audio sample rate or detection policy. HF FFT/filters, VHF simplex timing, acquisition/gain and fade/adjacency behavior are research, not approved defaults. A timing number in §§3–5 sizes a historical format only. **Waveform, hardware timing, controller schedule/radio turnaround and watch-desense/PTT constraints are UNQUALIFIED**. No borrowing arbitrary RF slots, gear settings or generalizing a software replay to hardware. Bench, licensing/control and any later enablement require separate approval. An unknown or unqualified profile cannot authorize transmission.
+
+## 9. Phase 4 framed-byte vector requirements (listed, not built)
+
+- Ordered reserved map index examples, exact padding behavior and invalid cross-map index, malformed length and overlap, unknown profile/bootstrap and unsupported reserved future discriminator. Legacy absolute lane parse stays distinct.
+- Fresh generation/cycle/restart, stale/bad CRC/tag/window and 255→0 low-gen alias; disabled echo never changes active state; measured constraints needed rather than modeled enable.
+- Exact explicit/compact BE lengths and CRC including empty and full-last fragments, expected profile padding and rejected inconsistent count/index/CRC/binding.
+- ACK out-of-order, duplicates, old key/path/scope, masks outside range, no app delivery until CRC/completeness. Hash of unchanged opaque object equals hash on another adapter; partial never yields SCRIBE-ID1.
+- Offline structural decoder parity; later independent clean/impaired WAV and timing/FER/CCA fixtures only when phase gates qualify them. No conformance/hardware or on-air run in this framing draft.
+
+Phase 5 freeze applies only after review and evidence. Until then no interoperability, safety or FCC Part 97 compliance claim.

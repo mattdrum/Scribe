@@ -645,6 +645,18 @@ class Interpreter:
             return
         self.be.clips = st["clips"]
         lines, w = hershey.place(st["font"], s, x, y, size, ta)
+        fx = st.get("tfx", {})
+        if fx.get("spacing"):
+            extra = fx["spacing"] / 16
+            w += extra * (len(s) - 1)
+            ox = x - (w / 2 if ta & 3 == 1 else w if ta & 3 == 2 else 0)
+            lines = []
+            for char in s:
+                part, advance = hershey.place(st["font"], char, ox, y, size, ta & ~3)
+                lines.extend(part)
+                ox += advance + extra
+        if fx.get("slant"):
+            lines = [[(px - (py-y)*fx["slant"]/256, py) for px,py in ln] for ln in lines]
         m = st["m"]
         sp = self.paint(st["tcolor"], m, st["alpha"])
         segs = []
@@ -658,8 +670,21 @@ class Interpreter:
         tstate["capjoin"] = 1 | (1 << 2)   # round caps/joins for strokes fonts
         tstate["dash"] = ()
         wpx = max(st["width"] / 2, 0.5) * width_mul * mscale(m)
+        if "shadow" in fx:
+            dx,dy,paint,alpha = fx["shadow"]
+            self.be.text(tf_segs(mul(m,(1,0,0,1,dx,dy)),segs),
+                         self.paint(paint,m,st["alpha"]*alpha//255),wpx,tstate)
+        for key in ("halo","outline"):
+            if key in fx:
+                width,paint = fx[key]
+                self.be.text(tf_segs(m,segs),self.paint(paint,m,st["alpha"]),
+                             wpx+min(width,32)*mscale(m),tstate)
+        if fx.get("line") in (1,2):
+            yy=y+(size*.12 if fx["line"]==1 else -size*.35)
+            xx=x-(w/2 if ta&3==1 else w if ta&3==2 else 0)
+            segs.extend([("M",(xx,yy)),("L",(xx+w,yy))])
         self.be.text(tf_segs(m, segs), sp, wpx, tstate,
-                     info=(s, x, y, size, ta, st["font"], w) if m == IDENT else None,
+                     info=(s, x, y, size, ta, st["font"], w) if m == IDENT and not fx else None,
                      m=m)
 
     def over_budget(self):
@@ -778,6 +803,11 @@ class Interpreter:
             elif n == "QR":
                 self.qr(st, *a)
                 cp = a[0]
+            elif n == "PRIM":
+                from .parametric.widgets import draw
+                draw(self, st, *a)
+            elif n == "TFX":
+                st["tfx"] = a[0]
             elif n == "CHARTX":
                 from .parametric.chart import render
                 render(self, st, *a)

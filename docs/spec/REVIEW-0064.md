@@ -46,3 +46,5 @@
 - **R64-09**: Approved legacy values, signed 2025 UTC seconds for new absolute times, exact preserve and explicit-only float.
 
 - **R64-10**: Approved three provenance hashes, flat forms and exact keyed slots; hold composition, photo codec and draw-run.
+
+- **R64-11**: Approved optional domain semantics and ext70 only; AB/AC remain WPT/ROUTE, 73/74 unallocated, source and consent preserved.

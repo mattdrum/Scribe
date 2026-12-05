@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custom forms · SCRIBE</title>
+<link rel="stylesheet" href="custom-forms.css">
+</head>
+<body>
+<main>
+  <a href="./index.html">Back to SCRIBE</a>
+  <h1>Custom forms</h1>
+  <p>Design and fill forms on this device. These local files are not .sbrd documents and cannot be sent by radio from this tool.</p>
+  <div class="actions">
+    <button id="new-design" type="button">New form</button>
+    <button id="try-survey" type="button">Try a sample survey</button>
+    <label>Open a local form or response <input id="open-form" type="file" accept=".json"></label>
+  </div>
+  <p id="status" role="status" aria-live="polite"></p>
+  <section aria-labelledby="library-title">
+    <h2 id="library-title">Saved form versions</h2>
+    <label>Search titles and tags <input id="search" type="search" maxlength="100"></label>
+    <ul id="library"></ul>
+  </section>
+  <section id="design" hidden aria-labelledby="design-title">
+    <h2 id="design-title">Design a form</h2>
+    <label>Form title <input id="title" maxlength="100" required></label>
+    <p>Keep field and choice keys stable across revisions. Adding or changing a field saves a new version.</p>
+    <div id="design-fields"></div>
+    <div class="actions">
+      <button id="add-field" type="button">Add field</button>
+      <button id="save-design" type="button">Save to library</button>
+      <button id="export-design" type="button">Download design</button>
+      <button id="fill-design" type="button">Fill this form</button>
+    </div>
+    <label>Library tags (comma separated) <input id="tags" maxlength="120"></label>
+    <label class="check"><input id="favorite" type="checkbox"> Pin in library</label>
+  </section>
+  <section id="fill" hidden aria-labelledby="fill-title">
+    <h2 id="fill-title"></h2>
+    <p id="form-version"></p>
+    <div id="answer-fields"></div>
+    <div class="actions">
+      <button id="save-response" type="button">Download response</button>
+      <button id="edit-design" type="button">Edit form design</button>
+    </div>
+  </section>
+</main>
+<script type="module" src="custom-forms.mjs"></script>
+</body>
+</html>

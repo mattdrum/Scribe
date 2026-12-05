@@ -1,0 +1,121 @@
+import { test, expect } from "@playwright/test";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+
+const app = "http://127.0.0.1:4187/";
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+async function downloaded(page, name) {
+  const [file] = await Promise.all([
+    page.waitForEvent("download"), page.getByRole("button", { name, exact: true }).tap(),
+  ]);
+  const bytes = await readFile(await file.path());
+  return { bytes, doc: JSON.parse(bytes.toString("utf8")) };
+}
+async function open(page, bytes) {
+  await page.getByLabel("Open a local form or response").setInputFiles({
+    name: "fictional-survey.json", mimeType: "application/json", buffer: bytes,
+  });
+}
+test("creates a reusable version and reopens answers on a second phone session", async ({ page, browser }) => {
+  await page.goto(app);
+  await page.getByRole("link", { name: "Custom forms", exact: true }).tap();
+  await page.getByRole("button", { name: "Try a sample survey" }).tap();
+  await page.getByLabel("Form title").fill("Lantern Ridge drill");
+  await page.getByLabel("Library tags").fill("drill, survey");
+  await page.getByLabel("Pin in library").check();
+  // Build a new field in the designer, rather than only exercising the starter.
+  await page.getByRole("button", { name: "Add field" }).tap();
+  const extra = page.getByRole("group", { name: "Field 6", exact: true });
+  await extra.getByLabel("Field key").fill("crew");
+  await extra.getByLabel("Field label").fill("Crew identifier");
+  await page.getByRole("button", { name: "Save to library" }).tap();
+  await expect(page.getByRole("status")).toContainText("Design saved");
+  await page.getByLabel("Search titles and tags").fill("survey");
+  await expect(page.getByRole("button", { name: /★ Lantern Ridge drill/ })).toBeVisible();
+  await page.getByLabel("Search titles and tags").clear();
+  const design = await downloaded(page, "Download design");
+  await page.getByRole("button", { name: "Fill this form" }).tap();
+
+  const ready = page.getByRole("group", { name: "Ready to relay? (required)" });
+  await expect(ready.getByLabel("Yes (unchecked means No)")).toBeDisabled();
+  await page.getByRole("button", { name: "Download response" }).tap();
+  await expect(page.getByRole("status")).toContainText("Check the answer for “Ready to relay?”");
+  await ready.getByLabel("Answer this question").check(); // Explicit No.
+  const resources = page.getByRole("group", { name: "Resources available" });
+  await resources.getByLabel("Answer this question").check();
+  await resources.getByLabel("Battery").check();
+  await resources.getByLabel("Spare antenna").check();
+  await page.getByRole("group", { name: "Exercise sector (required)" }).getByRole("combobox").selectOption("south");
+  const relay = page.getByRole("group", { name: "Relay point" });
+  await relay.getByRole("combobox").selectOption("#other");
+  await relay.getByLabel("Written answer").fill("Tin Roof");
+  const notes = page.getByRole("group", { name: "Exercise notes" }).getByRole("textbox");
+  const long = "Fictional notes for the drill.\n".repeat(20).trim();
+  await notes.fill(long);
+  expect(await notes.evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
+  await page.getByRole("group", { name: "Crew identifier" }).getByRole("textbox").fill("Team Birch");
+  const response = await downloaded(page, "Download response");
+  expect(response.doc.schemaHash).toBe(design.doc.schemaHash);
+  expect(design.doc.schemaHash).toBe(createHash("sha256").update(JSON.stringify(design.doc.schema)).digest("hex"));
+  expect(response.doc.answers).toEqual({
+    ready: false, resources: ["battery", "antenna"], sector: "south",
+    station: { text: "Tin Roof" }, notes: long, crew: "Team Birch",
+  });
+
+  // A revised design remains alongside the earlier version in the first device's library.
+  await page.getByRole("button", { name: "Edit form design" }).tap();
+  await page.getByLabel("Form title").fill("Lantern Ridge drill revised");
+  await page.getByRole("group", { name: "Field 4" }).getByLabel("Allow a written answer").uncheck();
+  await page.getByRole("button", { name: "Save to library" }).tap();
+  await expect(page.getByRole("status")).toContainText("Design saved");
+  const revised = await downloaded(page, "Download design");
+  expect(revised.doc.schemaHash).not.toBe(design.doc.schemaHash);
+  await page.reload();
+  await expect(page.getByRole("button", { name: /Lantern Ridge drill revised/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Lantern Ridge drill ·/ })).toBeVisible();
+
+  const second = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  try {
+    const fresh = await second.newPage();
+    await fresh.goto(app + "custom-forms.html");
+    await open(fresh, response.bytes);
+    await expect(fresh.getByRole("heading", { name: "Lantern Ridge drill", exact: true })).toBeVisible();
+    const reopened = fresh.getByRole("group", { name: "Ready to relay? (required)" });
+    await expect(reopened.getByLabel("Answer this question")).toBeChecked();
+    await expect(reopened.getByLabel("Yes (unchecked means No)")).not.toBeChecked();
+    await expect(fresh.getByLabel("Written answer")).toHaveValue("Tin Roof");
+    await expect(fresh.getByRole("group", { name: "Exercise notes" }).getByRole("textbox")).toHaveValue(long);
+    await expect(fresh.getByText("No matching saved versions.")).toBeVisible();
+    expect((await downloaded(fresh, "Download response")).bytes.equals(response.bytes)).toBe(true);
+    await open(fresh, revised.bytes);
+    await expect(fresh.getByRole("status")).toContainText("wasn’t added to the library");
+    await fresh.getByRole("button", { name: "Fill this form" }).tap();
+    await expect(fresh.getByRole("option", { name: "Write my own answer" })).toHaveCount(0);
+  } finally { await second.close(); }
+});
+
+test("keeps unknown or oversized files out of the designer", async ({ page }) => {
+  await page.goto(app + "custom-forms.html");
+  await open(page, Buffer.alloc(131073));
+  await expect(page.getByRole("status")).toContainText("at most 128 KiB");
+  await open(page, Buffer.from(JSON.stringify({ format: "scribe-local-form", version: 1, kind: "design",
+    schemaHash: "0".repeat(64), schema: { title: "Exercise", fields: [
+      { id: "signal", label: "Signal", type: "text", required: false },
+    ] } })));
+  await expect(page.getByRole("status")).toContainText("does not match the saved version");
+  await expect(page.getByRole("heading", { name: "Design a form" })).not.toBeVisible();
+});
+
+test("opens the custom form designer offline after the app caches it", async ({ page, context }) => {
+  await page.goto(app);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  await context.setOffline(true);
+  try {
+    await page.getByRole("link", { name: "Custom forms", exact: true }).tap();
+    await page.getByRole("button", { name: "Try a sample survey" }).tap();
+    const file = await downloaded(page, "Download design");
+    expect(file.doc.schema.title).toBe("Lantern Ridge exercise survey");
+  } finally { await context.setOffline(false); }
+});

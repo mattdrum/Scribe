@@ -13,6 +13,7 @@ pub const MODE_85: u8 = 16;
 pub const MODE_FAST: u8 = 15;
 pub const MODE_170: u8 = 14;
 const MAGIC: u8 = 0xA0;
+const MAX_OPEN_BULLETINS: usize = 8;
 const FILE_MAGIC: &[u8] = b"\x89SCRB\r\n\x1a";
 
 pub fn mode_capacity(mode: u8) -> Option<usize> {
@@ -243,19 +244,19 @@ impl Assembler {
         reassembly::padded_size(total, cap)?;
         let call = base_call.trim();
         let slot = self.open.iter().position(|p| {
-            p.mode == mode
-                && p.base_call == call
-                && p.header.msg_id == h.msg_id
-                && p.header.count == h.count
-                && p.header.parity == h.parity
+            p.base_call == call && p.header.msg_id == h.msg_id
         });
         let pos = if let Some(i) = slot {
-            if self.open[i].header.last_len != h.last_len {
+            let current = self.open.get(i).ok_or("missing bulletin slot")?;
+            if current.mode != mode || current.header.count != h.count || current.header.parity != h.parity {
+                return Err("conflicting bulletin frame geometry".into());
+            }
+            if current.header.last_len != h.last_len {
                 return Err("conflicting bulletin last frame length".into());
             }
             i
         } else {
-            if self.open.len() >= 8 {
+            if self.open.len() >= MAX_OPEN_BULLETINS {
                 self.open.remove(0);
             }
             let pos = self.open.len();
@@ -278,11 +279,7 @@ impl Assembler {
         if !recoverable(partial) {
             return Ok(None);
         }
-        let done = self.open.remove(pos);
-        self.open.retain(|p| {
-            !(p.mode == done.mode && p.base_call == done.base_call && p.header.msg_id == done.header.msg_id)
-        });
-        Ok(Some(finish(done)?))
+        Ok(Some(finish(self.open.remove(pos))?))
     }
 }
 
@@ -399,6 +396,34 @@ mod tests {
         }
         let result = receiver.push("N0SIM", MODE_85, &bulletin.frames[1]).unwrap().unwrap();
         assert_eq!(result.document, input);
+    }
+
+    #[test]
+    fn one_geometry_per_sender_and_message_id() {
+        let document = [42; 90];
+        let first = build_bulletin(&document, "N0SIM", MODE_85, 0, 7).unwrap();
+        let other = build_bulletin(&[17; 170], "N0SIM", MODE_85, 0, 7).unwrap();
+        let other_parity = build_bulletin(&document, "N0SIM", MODE_85, 1, 7).unwrap();
+        let other_mode = build_bulletin(&document, "N0SIM", MODE_170, 0, 7).unwrap();
+        let mut receiver = Assembler::new();
+        assert!(receiver.push("N0SIM", MODE_85, &first.frames[0]).unwrap().is_none());
+        for (mode, bulletin) in [(MODE_85, other), (MODE_85, other_parity), (MODE_170, other_mode)] {
+            assert!(receiver.push("N0SIM", mode, &bulletin.frames[0]).is_err());
+            assert_eq!(receiver.open.len(), 1);
+        }
+        assert_eq!(receiver.push("N0SIM", MODE_85, &first.frames[1]).unwrap().unwrap().document, document);
+    }
+
+    #[test]
+    fn receiver_keeps_at_most_eight_open_streams() {
+        let mut receiver = Assembler::new();
+        for id in 0..9 {
+            let bulletin = build_bulletin(&[42; 90], "N0SIM", MODE_85, 0, id).unwrap();
+            assert!(receiver.push("N0SIM", MODE_85, &bulletin.frames[0]).unwrap().is_none());
+            assert!(receiver.open.len() <= MAX_OPEN_BULLETINS);
+        }
+        assert_eq!(receiver.open.len(), 8);
+        assert_eq!(receiver.open[0].header.msg_id, 1);
     }
 
     #[test]

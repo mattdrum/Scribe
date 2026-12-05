@@ -69,3 +69,32 @@ QUILL research simulations are not a deployed multipart receiver. Fixed
 packaged assets and the generated Pages shell are not catalog-selected.
 FEC scratch/matrix work and internal browser caches are not charged to the
 SCRIBE document ledger by these guards.
+
+### Admission ordering follow-up
+
+- **Attempted work:** PARTS progressive recovery uses one 16,777,216-unit
+  salvage ledger per preview, distinct from later document decode. Charge the
+  candidate framing reads and each in-bounds availability scan and CRC span
+  before attempting them, including unsuccessful checks. CRC reads borrowed
+  bytes. Exhaustion stops the candidate walk, shows a notice, and retains
+  already verified chunks. Explicit library lists in both salvage and the
+  Python header reader used by QR must fit the minimum four bytes per entry
+  before iteration.
+- **Validate complete spans first:** FETCH validates the origin and all
+  required IDs before copying either. PARTS parsing borrows bounded packet
+  views while checking CRC and relay framing. The QR splitter admits both
+  body and trailer before copying the raw chunk once. The other inspected
+  PARTS control fields (HAVE, NACK, DONE), native FM extraction, JS worker
+  payload and catalog stream already check their respective spans or limits.
+- **One geometry per open stream:** FM keys by preamble callsign + message
+  ID and refuses changes to mode, data count, parity count or final length
+  before opening another slot; each receiver holds at most eight open
+  bulletins and evicts the oldest for a distinct new stream. Python PARTS
+  now also rejects a conflicting data count for the same open sender +
+  message ID, preserving the previous slot and its configured cap. QR
+  already rejects differing counts, sets, or headers within one merge.
+- **Scope:** the grep pass followed CRC/availability work, slicing/copies,
+  and slot lookups across QR, PARTS/FEC/relay, native and browser FM, and
+  catalog staging. Fixed packaging, sender-side splitting, QUILL
+  simulations and host codec internals were not changed. No wire fields
+  or accepted format definitions changed.

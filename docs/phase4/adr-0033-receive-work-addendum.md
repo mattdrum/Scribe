@@ -106,3 +106,11 @@ checks load the entire bundled template archive and basemap with an already
 exhausted receive ledger, confirm the ledger remains exhausted, and demonstrate
 that it will still reject expenditure on an installation from caller bytes.
 These are not substitutes for a complete Phase 4 rejection and resource-qualification matrix.
+
+The Python PARTS partial preview additionally has a separate per-preview
+attempt budget: availability scans and CRC passes debit before work, even
+if the candidate fails, and exhaustion retains the verified chunks with a
+notice. FETCH validates its origin and ID spans before copying. Open FM
+and PARTS streams cannot reserve another slot for conflicting geometry
+under the same sender and message ID. These are receive implementation
+guards, not changes to the wire layout.

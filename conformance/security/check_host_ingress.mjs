@@ -55,6 +55,9 @@ try {
   const last = Uint8Array.from(frames[1]);
   assert.equal(JSON.parse(collector.frame("N0SIM", 16, first)).collecting, true);
   assert.equal(JSON.parse(collector.frame("N0SIM", 16, first)).collecting, true);
+  const competing = JSON.parse(transmit_frames(new Uint8Array(170), "N0SIM", 7)).frames;
+  assert.equal(competing.length, 3);
+  assert.throws(() => collector.frame("N0SIM", 16, Uint8Array.from(competing[0])), /conflicting bulletin frame geometry/);
   assert.deepEqual(JSON.parse(collector.frame("N0SIM", 16, last)).document, Array.from(document));
 } finally {
   collector.free();

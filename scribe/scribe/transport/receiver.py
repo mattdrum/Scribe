@@ -119,13 +119,14 @@ class Receiver:
             self.stats["dup"] += 1      # late repair for a message we already delivered
             return ev
         slot = self.slots.get(key)
-        if slot is None:
+        new_slot = slot is None
+        if new_slot:
+            # The sender and message ID identify one transmission.  Keep k
+            # in the public event key, but never open another active geometry.
+            if any(active[:2] == key[:2] for active in self.slots):
+                self.stats["conflicts"] += 1
+                return [Event("notice", key, text="part count conflicts with the open message id; ignored")]
             slot = Slot(key, p.k, now, now, direct=self._is_direct(direct))
-            self.slots[key] = slot
-            self._enforce_caps(ev, keep=key)
-            slot = self.slots.get(key)
-            if slot is None:
-                return ev
         slen = len(p.payload)
         shard_len, tail = slot.shard_len, slot.tail
         if p.is_parity:
@@ -153,9 +154,11 @@ class Receiver:
                 guard.reconstruction_size(slot.k, next_width, limit=self.max_bytes)
             buffered = guard.add_bytes(slot.buffered_bytes, slen, self.max_bytes)
         except guard.ReassemblyError as exc:
-            del self.slots[key]
+            self.slots.pop(key, None)
             ev.append(Event("notice", key, text=str(exc)))
             return ev
+        if new_slot:
+            self.slots[key] = slot
         slot.shard_len, slot.tail, slot.buffered_bytes = next_width, next_tail, buffered
         if slot.last is not None and slot.shards:
             gap = now - slot.last

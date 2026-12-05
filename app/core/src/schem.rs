@@ -8,6 +8,10 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
+fn spice_identifier(text: &str) -> bool {
+    !text.is_empty() && text.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
 fn spend(n: usize) -> Result<(), ReadError> {
     if crate::fuel::charge(n) { Ok(()) } else { Err(ReadError(crate::fuel::EXHAUSTED.into())) }
 }
@@ -100,7 +104,7 @@ fn pt(x: i64, y: i64) -> Value { json!([x, y]) }
 pub(crate) struct Schematic {
     layout: editor::Layout,
     pub ops: Vec<Value>,
-    pub spice: String,
+    spice: Option<String>,
     pub wires: Vec<Vec<(i64, i64)>>,
     pub components: Vec<Component>,
     pub nets: Vec<Value>,
@@ -139,8 +143,10 @@ pub fn expand(hex: &str) -> Result<Vec<Value>, String> {
 }
 
 #[deny(clippy::arithmetic_side_effects)]
-pub fn spice(hex: &str) -> String {
-    read(hex).map(|s| s.spice).unwrap_or_else(|e| format!("* SCHEM could not be read: {e}\n"))
+pub fn spice(hex: &str) -> Option<String> {
+    let _scope = crate::fuel::Scope::enter();
+    let raw = hex_decode(hex).ok()?;
+    expand_mode(&mut R::new(&raw), false, true).ok()?.spice
 }
 
 #[deny(clippy::arithmetic_side_effects)]
@@ -160,7 +166,7 @@ pub(crate) fn read(hex: &str) -> Result<Schematic, String> {
 #[deny(clippy::arithmetic_side_effects)]
 pub(crate) fn validate(raw: &[u8]) -> Result<(), ReadError> {
     let _scope = crate::fuel::Scope::enter();
-    expand_mode(&mut R::new(raw), false).map(|_| ())
+    expand_mode(&mut R::new(raw), false, false).map(|_| ())
 }
 
 #[deny(clippy::arithmetic_side_effects)]
@@ -176,11 +182,11 @@ fn grid_add(value: i64, delta: i64) -> Result<i64, ReadError> {
 
 #[deny(clippy::arithmetic_side_effects)]
 fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
-    expand_mode(r, true)
+    expand_mode(r, true, false)
 }
 
 #[deny(clippy::arithmetic_side_effects)]
-fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
+fn expand_mode(r: &mut R, autoroute: bool, export_spice: bool) -> Result<Schematic, ReadError> {
     let ox = r.s()?;
     let oy = r.s()?;
     let step = r.u()? as f64;
@@ -222,6 +228,7 @@ fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
         label_side: String,
         param: Option<u64>,
         value: String,
+        electrical_value: Option<(i64, i64)>,
         prefix: String,
         klass: String,
         pins: Vec<Pin>,
@@ -270,9 +277,11 @@ fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
         }
         let value_at = r.p;
         let vk = (o >> 3) & 3;
+        let mut electrical_value = None;
         let value = match vk {
             1 => {
                 let (m, e) = dec_me(r)?;
+                electrical_value = Some((m, e));
                 let label = fmt_me(m, e, &unit);
                 if sym_name == "rail_up" && m > 0 { format!("+{label}") } else { label }
             }
@@ -283,12 +292,13 @@ fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
         let value_end = r.p;
         let explicit_ref = if o & 32 != 0 { Some(r.u()?) } else { None };
         records.push(editor::Record { orientation, xy_end, value_at, value_end });
-        parts.push(Part { kind: sym_name, explicit_ref, idx: i, x: px, y: py, rot: o & 3, mirror: o & 4 != 0, flip:o & 64 != 0, label_side:sym.map(|s|s.label_side.clone()).unwrap_or_default(), param, value, prefix, klass, pins, ops, bbox });
+        parts.push(Part { kind: sym_name, explicit_ref, idx: i, x: px, y: py, rot: o & 3, mirror: o & 4 != 0, flip:o & 64 != 0, label_side:sym.map(|s|s.label_side.clone()).unwrap_or_default(), param, value, electrical_value, prefix, klass, pins, ops, bbox });
     }
     let nets_at = r.p;
     // nets
     let mut nets: Vec<Vec<(usize, usize)>> = Vec::new();
     let mut net_names = Vec::new();
+    let mut valid_net_members = true;
     if fl & 64 != 0 {
         let nn = r.size()?;
         let mut owner = Vec::new();
@@ -311,7 +321,11 @@ fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
                     Some(last) => last.checked_add(1).and_then(|next| next.checked_add(delta))
                         .ok_or_else(|| ReadError("schematic net pin index out of range".into()))?,
                 };
-                if let Some(pin) = usize::try_from(x).ok().and_then(|i| owner.get(i)) { pins.push(*pin); }
+                if let Some(pin) = usize::try_from(x).ok().and_then(|i| owner.get(i)) {
+                    pins.push(*pin);
+                } else {
+                    valid_net_members = false;
+                }
                 prev = Some(x);
             }
             nets.push(pins);
@@ -479,14 +493,83 @@ fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
     ops.push(op("WIDTH", vec![num(checked_render_int((0.18 * step).max(1.0))?)]));
     ops.extend(label_ops);
     ops.push(op("POP", vec![]));
-    let mut spice = String::from("* SCRIBE schematic\n");
-    spend(components.len())?;
-    for part in components.iter().filter(|p| !p.reference.is_empty()) {
-        let value = if part.value.is_empty() { "part" } else { &part.value };
-        spend(value.len().saturating_add(part.reference.len()))?;
-        spice.push_str(&format!("{} {value}\n", part.reference));
+    // Export only the explicit decoded electrical netlist. Geometry, label
+    // visibility, and routed display wires never decide electrical topology.
+    let mut spice = None;
+    if export_spice && fl & 64 != 0 && valid_net_members {
+        let mut nodes = HashMap::new();
+        let mut used_names = std::collections::HashSet::new();
+        let mut used_refs = std::collections::HashSet::new();
+        let mut output = String::from("* SCRIBE schematic\n");
+        let mut valid = true;
+        for (index, (name, members)) in net_names.iter().zip(&nets).enumerate() {
+            spend(members.len().saturating_mul(2).saturating_add(name.len()).saturating_add(1))?;
+            let ground = name == "0" || members.iter().any(|&(i, _)| {
+                parts.get(i).is_some_and(|p| p.kind.starts_with("ground"))
+            });
+            let node = if ground {
+                String::from("0")
+            } else if name.is_empty() {
+                format!("__scribe_net_{index}")
+            } else if spice_identifier(name) && !name.to_ascii_lowercase().starts_with("__scribe_")
+                && used_names.insert(name.to_ascii_lowercase()) {
+                name.to_owned()
+            } else {
+                valid = false;
+                break;
+            };
+            spend(node.len().saturating_mul(members.len()))?;
+            for &pin in members {
+                if nodes.insert(pin, node.clone()).is_some() {
+                    valid = false;
+                    break;
+                }
+            }
+        }
+        for (i, (part, info)) in parts.iter().zip(&components).enumerate() {
+            if !valid { break; }
+            spend(part.pins.len().saturating_add(info.reference.len()).saturating_add(1))?;
+            if part.kind.starts_with("ground") { continue; }
+            let (prefix, pin_names, source): (char, [&str; 2], bool) = match part.kind.as_str() {
+                "resistor" => ('R', ["1", "2"], false),
+                "capacitor" => ('C', ["1", "2"], false),
+                "capacitor_pol" => ('C', ["+", "-"], false),
+                "inductor" => ('L', ["1", "2"], false),
+                "battery" | "vsrc_dc" => ('V', ["+", "-"], true),
+                "isrc" => ('I', ["+", "-"], true),
+                _ => { valid = false; break; }
+            };
+            let Some((m, e)) = part.electrical_value else { valid = false; break; };
+            let reference = if info.reference.starts_with(prefix) {
+                info.reference.clone()
+            } else {
+                format!("{prefix}{}", info.reference)
+            };
+            if info.reference.is_empty() || !spice_identifier(&reference)
+                || !used_refs.insert(reference.to_ascii_lowercase()) || part.pins.len() != 2 {
+                valid = false;
+                break;
+            }
+            let pin = |name| {
+                let j = part.pins.iter().position(|p| p.name == name)?;
+                let node = nodes.get(&(i, j));
+                Some(node.map(String::as_str).unwrap_or(""))
+            };
+            let (Some(a), Some(b)) = (pin(pin_names.first().copied().unwrap_or_default()), pin(pin_names.last().copied().unwrap_or_default())) else {
+                valid = false;
+                break;
+            };
+            spend(a.len().saturating_add(b.len()).saturating_add(100))?;
+            let a = if a.is_empty() { format!("__scribe_open_{i}_a") } else { a.to_owned() };
+            let b = if b.is_empty() { format!("__scribe_open_{i}_b") } else { b.to_owned() };
+            let kind = if source { "DC " } else { "" };
+            output.push_str(&format!("{reference} {a} {b} {kind}{m}e{e}\n"));
+        }
+        if valid && !used_refs.is_empty() {
+            output.push_str(".end\n");
+            spice = Some(output);
+        }
     }
-    spice.push_str(".end\n");
     let nets = net_names.into_iter().zip(nets).map(|(name, members)| {
         spend(members.len().saturating_add(name.len()).saturating_add(1))?;
         let pins = members.into_iter().map(|(i, j)| {

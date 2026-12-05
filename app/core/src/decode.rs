@@ -19,6 +19,8 @@ pub enum Policy {
 
 pub struct Doc {
     pub value: Value,
+    /// True when every carried chunk was parsed without loss. Not a delivery guarantee.
+    pub(crate) complete_parse: bool,
 }
 
 #[derive(Debug)]
@@ -1367,6 +1369,7 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
     let mut table_work = MAX_TABLE_WORK;
     let mut chunks = Vec::new();
     let mut seen = 0usize;
+    let mut complete_parse = version == CORE_VERSION;
     let mut inflate_left = stream_inflate_budget(body.len());
     while r.more() {
         if !fuel::charge(1) {
@@ -1511,13 +1514,15 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
             Err(DecErr::Reject(s)) => return Err(DecErr::Reject(s)),
             Err(DecErr::Damaged(s)) if s == fuel::EXHAUSTED => {
                 warn.push(s);
+                complete_parse = false;
                 break;
             }
-            Err(_) => break,
+            Err(_) => { complete_parse = false; break; }
             Ok(Some(c)) => chunks.push(c),
-            Ok(None) => {}
+            Ok(None) => complete_parse = false,
         }
     }
+    complete_parse &= !r.more() && unknown == 0 && optional == 0 && skipped_ops.count == 0;
     if skipped_ops.count != 0 {
         let mut codes = skipped_ops.sample.iter().map(|c| format!("0x{c:02x}")).collect::<Vec<_>>().join(", ");
         let extra = skipped_ops.count.saturating_sub(skipped_ops.sample.len());
@@ -1537,7 +1542,7 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
         "reject": Value::Null,
         "chunks": chunks,
     });
-    Ok(Doc { value })
+    Ok(Doc { value, complete_parse })
 }
 
 /// What `decode(..., policy="reject")` would raise, or null. Best-effort doc is separate.

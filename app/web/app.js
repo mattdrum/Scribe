@@ -1,5 +1,6 @@
 import { radioControls } from "./radio/receiver.js";
 import { mapDetail } from "./basemap.js";
+import { createPageNav } from "./pages.mjs";
 import { prepareScore, previewDuration, previewFps, scheduleScore } from "./audio.js";
 import * as editor from "./editor.js";
 import * as fm from "./fm.js";
@@ -8,7 +9,8 @@ import { boundedCaptureSize, checkInputSize, checkUtf8Size, fetchBytes, fetchJso
 const $ = (id) => document.getElementById(id);
 let core = null;
 let memory = null;
-let current = null; // { bytes, extra, view, name }
+let current = null; // { bytes, extra, view, name, page }
+const pageNav = createPageNav(showPage);
 let catalog = [];
 let playing = null;
 let playbackEnd = null;
@@ -123,11 +125,45 @@ if ($("about")) {
   };
 }
 
-function show(view) {
+function showPage(page) {
+  if (!current || (current.page ?? 0) === page) return;
+  stopPlay();
+  try {
+    const bytes = editor.editing() ? editor.previewBytes() : current.bytes;
+    current.view = viewOf(bytes, 0, page, current.extra);
+    current.page = page;
+    editor.onPageChanged();
+    show(current.view, bytes);
+  } catch (err) {
+    showOpenError(err);
+  }
+}
+
+// The editor may render an incrementally edited and layer-filtered preview.
+// Export admission is against the exact unfiltered bytes used by Save.
+let spiceAdmission = null;
+function fullSpice() {
+  if (!current?.transferComplete || !current.bytes?.length) return "";
+  return viewOf(current.bytes, 0, 0, current.extra).spice || "";
+}
+
+function show(view, renderedBytes = null) {
   $("empty").hidden = true;
   $("viewport").innerHTML = view.svg;
   applyPan();
   showMapDetail($("viewport").querySelector("svg"), view.tiles);
+  if (!current?.transferComplete || !current.bytes?.length) {
+    spiceAdmission = null;
+  } else if (renderedBytes === current.bytes && (current.page ?? 0) === 0) {
+    spiceAdmission = { bytes: current.bytes, extra: current.extra, value: view.spice || "" };
+  } else if (spiceAdmission?.bytes !== current.bytes || spiceAdmission?.extra !== current.extra) {
+    spiceAdmission = { bytes: current.bytes, extra: current.extra, value: fullSpice() };
+  }
+  const spiceReady = Boolean(spiceAdmission?.value);
+  $("spice").disabled = !spiceReady;
+  $("spice").title = spiceReady ? "Download the decoded SPICE netlist" :
+    "Requires one complete supported schematic with an explicit netlist and numeric component values";
+  pageNav.show(view, current.page ?? 0);
   const ul = $("notices");
   ul.innerHTML = "";
   for (const n of view.notices || []) {
@@ -139,6 +175,7 @@ function show(view) {
   const tl = view.timeline && view.timeline.duration_ms ? `${(view.timeline.duration_ms / 1000).toFixed(1)} s` : "still";
   meta.innerHTML = `<dt>Size</dt><dd>${view.width} × ${view.height}</dd><dt>Bytes</dt><dd>${current.bytes.length}</dd><dt>Timeline</dt><dd>${tl}</dd><dt>Name</dt><dd>${current.name || "opened file"}</dd>`;
   fit();
+  $("gpx").disabled = !current.transferComplete || !view.gpx;
   editor.afterShow();
 }
 
@@ -161,8 +198,8 @@ async function openBytes(bytes, name, extra, { transferComplete = false } = {}) 
   if (extra) checkInputSize(extra.byteLength, inputLimit());
   stopPlay();
   const view = viewOf(bytes, 0, 0, extra);
-  current = { bytes, extra: extra || null, name, view, transferComplete };
-  show(current.view);
+  current = { bytes, extra: extra || null, name, view, page: 0, transferComplete };
+  show(current.view, bytes);
   editor.onOpened();
 }
 
@@ -253,7 +290,7 @@ function play() {
     const sample = t >= visual ? visual : Math.floor(t * fps) / fps;
     if (sample !== lastSample) {
       try {
-        item.view = viewOf(item.bytes, sample, 0, item.extra);
+        item.view = viewOf(editor.editing() ? editor.previewBytes() : item.bytes, sample, item.page ?? 0, item.extra);
         $("viewport").innerHTML = item.view.svg;
         showMapDetail(svgEl(), item.view.tiles);
         applyPan();
@@ -358,12 +395,13 @@ $("svg").onclick = () => {
   download((current.name || "scribe") + ".svg", new Blob([svg.outerHTML], { type: "image/svg+xml" }));
 };
 $("gpx").onclick = () => {
-  if (!current) return;
-  download((current.name || "scribe") + ".gpx", new Blob([current.view.gpx || ""], { type: "application/gpx+xml" }));
+  if (!current?.transferComplete || !current.view.gpx) return;
+  download((current.name || "scribe") + ".gpx", new Blob([current.view.gpx], { type: "application/gpx+xml" }));
 };
 $("spice").onclick = () => {
-  if (!current) return;
-  download((current.name || "scribe") + ".cir", new Blob([current.view.spice || "* no schematic\n"], { type: "text/plain" }));
+  const netlist = fullSpice();
+  if (!netlist) return;
+  download((current.name || "scribe") + ".cir", new Blob([netlist], { type: "text/plain" }));
 };
 $("save").onclick = () => {
   const bytes = editor.fileBytes();
@@ -381,6 +419,13 @@ editor.bind({
 let drag = null;
 let drawing = false;
 $("stage").addEventListener("pointerdown", (e) => {
+  const svg = svgEl();
+  if (e.button === 0 && !e.altKey && !editor.editing() && current && svg) {
+    const box = svg.getBoundingClientRect();
+    const x = (e.clientX - box.left) * current.view.width / box.width;
+    const y = (e.clientY - box.top) * current.view.height / box.height;
+    if (pageNav.activateAt(current.view.links, x, y)) return;
+  }
   if (editor.pointerDown(e)) { drawing = true; return; }
   drag = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
 });

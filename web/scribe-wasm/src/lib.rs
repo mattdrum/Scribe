@@ -5,6 +5,7 @@ use scribe_core::decode::{decode, Policy};
 use scribe_core::encode::{chunk_account, encode_doc};
 use scribe_core::starter;
 use scribe_core::view::{render_doc, render_with_opts, RenderOpts};
+use scribe_core::{with_authoring_json, MAX_INPUT_BYTES};
 use serde_json::{json, Value};
 use wasm_bindgen::prelude::*;
 
@@ -114,13 +115,11 @@ pub fn inspect_json(bytes: &[u8]) -> String {
 }
 
 pub fn encode_json(doc_json: &str) -> Result<Vec<u8>, String> {
-    let doc: Value = serde_json::from_str(doc_json).map_err(|e| e.to_string())?;
-    encode_doc(&doc)
+    with_authoring_json([doc_json], |[doc]| encode_doc(&doc))
 }
 
 pub fn card_bytes(spec_json: &str) -> Result<Vec<u8>, String> {
-    let spec: Value = serde_json::from_str(spec_json).map_err(|e| e.to_string())?;
-    starter::card(&spec)
+    with_authoring_json([spec_json], |[spec]| starter::card(&spec))
 }
 
 pub fn palette_json() -> String {
@@ -151,8 +150,11 @@ fn i_arg(args: &Value, key: &str) -> i64 {
 /// Append one drawing operation to the last draw chunk.
 /// `kind` is `line`, `rect`, `ellipse`, or `text`.
 pub fn edit_doc(doc_json: &str, kind: &str, args_json: &str) -> Result<String, String> {
-    let mut doc: Value = serde_json::from_str(doc_json).map_err(|e| e.to_string())?;
-    let args: Value = serde_json::from_str(args_json).map_err(|e| e.to_string())?;
+    if kind.len() > 7 { return Err("unknown edit".into()); }
+    with_authoring_json([doc_json, args_json], |[doc, args]| edit_value(doc, kind, args))
+}
+
+fn edit_value(mut doc: Value, kind: &str, args: Value) -> Result<String, String> {
     let chunks = doc
         .get_mut("chunks")
         .and_then(|c| c.as_array_mut())
@@ -198,7 +200,7 @@ pub fn edit_doc(doc_json: &str, kind: &str, args_json: &str) -> Result<String, S
             } else {
                 ops.push(json!([
                     "ELLIPSE",
-                    [x + w / 2, y + h / 2],
+                    [x.checked_add(w / 2).ok_or("x coordinate exceeds range")?, y.checked_add(h / 2).ok_or("y coordinate exceeds range")?],
                     (w / 2).max(1),
                     (h / 2).max(1)
                 ]));
@@ -282,8 +284,17 @@ fn frame_of(pic: Rgba) -> Frame {
     Frame { width: pic.width, height: pic.height, rgba: pic.pixels, notices, credits }
 }
 
+fn check_hex_size(hex: &str) -> Result<(), String> {
+    if hex.len() > MAX_INPUT_BYTES.saturating_mul(2) {
+        Err("hex payload exceeds SCRIBE input limit".into())
+    } else {
+        Ok(())
+    }
+}
+
 #[wasm_bindgen]
 pub fn schematic_info(hex: &str) -> Result<String, JsValue> {
+    check_hex_size(hex).map_err(err)?;
     scribe_core::schem::inspect(hex).map(|v| v.to_string()).map_err(err)
 }
 
@@ -294,8 +305,8 @@ pub fn schematic_new(x: i32, y: i32, step: u32, iec: bool) -> Result<String, JsV
 
 #[wasm_bindgen]
 pub fn schematic_change(hex: &str, change: &str) -> Result<String, JsValue> {
-    let change = serde_json::from_str(change).map_err(|e| err(format!("{e}")))?;
-    scribe_core::schem::editor::change(hex, &change).map_err(err)
+    check_hex_size(hex).map_err(err)?;
+    with_authoring_json([change], |[change]| scribe_core::schem::editor::change(hex, &change)).map_err(err)
 }
 
 #[wasm_bindgen]
@@ -305,8 +316,7 @@ pub fn schematic_palette() -> String {
 
 #[wasm_bindgen]
 pub fn command_sizes(ops_json: &str) -> Result<Vec<u32>, JsValue> {
-    let ops = serde_json::from_str(ops_json).map_err(|e| err(format!("{e}")))?;
-    scribe_core::encode::command_sizes(&ops).map_err(err)
+    with_authoring_json([ops_json], |[ops]| scribe_core::encode::command_sizes(&ops)).map_err(err)
 }
 
 #[wasm_bindgen]
@@ -407,6 +417,7 @@ pub fn starter_card(spec_json: &str) -> Result<Vec<u8>, JsValue> {
 
 #[wasm_bindgen]
 pub fn starter_read(payload: &str) -> Result<String, JsValue> {
+    check_hex_size(payload).map_err(err)?;
     starter::read_card(payload).map(|spec| spec.to_string()).map_err(err)
 }
 

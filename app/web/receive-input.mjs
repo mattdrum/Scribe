@@ -8,6 +8,19 @@ export function checkInputSize(size, limit = MAX_INPUT_BYTES) {
   }
 }
 
+// Count UTF-8 bytes without allocating a second string or encoding buffer.
+export function checkUtf8Size(text, limit = MAX_INPUT_BYTES) {
+  if (typeof text !== "string") throw new Error("Expected a text input string.");
+  checkInputSize(text.length, limit);
+  let bytes = 0;
+  for (const char of text) {
+    const point = char.codePointAt(0);
+    bytes += point <= 0x7f ? 1 : point <= 0x7ff ? 2 : point <= 0xffff ? 3 : 4;
+    checkInputSize(bytes, limit);
+  }
+  return bytes;
+}
+
 export async function readFileBytes(file, limit = MAX_INPUT_BYTES) {
   checkInputSize(file.size, limit);
   const bytes = new Uint8Array(await file.arrayBuffer());

@@ -4,6 +4,7 @@ import { radioControls } from "./radio/receiver.js";
 import { qsoCards } from "./qso-cards.js";
 import { mapDetail } from "./basemap.js";
 import { downloadBytes, formatBytes, loadCore } from "./core.js";
+import { MAX_INPUT_BYTES, checkInputSize, fetchBytes, fetchJson, readFileBytes } from "./receive-input.mjs";
 import { animatedGif, recordWebm, webmType } from "./animation.js";
 import { playClip } from "./audio.js";
 import {
@@ -713,7 +714,14 @@ function placeClick(p) {
 async function placeImage(p) {
   const file = $("image-file").files && $("image-file").files[0];
   if (!file) { setStatus("Choose an image file, then click the page."); return; }
-  const bytes = new Uint8Array(await file.arrayBuffer());
+  let bytes;
+  try {
+    // Hex costs two UTF-8 bytes per image byte, before editor JSON overhead.
+    bytes = await readFileBytes(file, Math.floor(MAX_INPUT_BYTES / 2) - 4096);
+  } catch (err) {
+    setStatus(String(err.message || err));
+    return;
+  }
   const [w, h] = pngSize(bytes);
   const scale = Math.min(1, 180 / Math.max(w, h, 1));
   const dw = Math.max(1, Math.round(w * scale));
@@ -1537,6 +1545,7 @@ async function exportAnimation(kind) {
 }
 
 async function openBytes(bytes, name) {
+  checkInputSize(bytes.byteLength);
   cardForm.close();
   clearView();
   state.receipt = null;
@@ -1717,11 +1726,17 @@ function onKey(ev) {
 }
 
 async function openSample(item, { onlyIfEmpty = false } = {}) {
-  const res = await fetch(item.file);
-  const body = res.ok ? await res.arrayBuffer() : null;
   if (onlyIfEmpty && state.doc) return;
-  if (!body) { setStatus("Could not fetch " + item.file); return; }
-  const bytes = new Uint8Array(body);
+  let bytes;
+  try {
+    // The Pages catalog points to bundled files, not inline data/base64 URLs.
+    if (!/^samples\/[a-zA-Z0-9_-]+\.sbrd$/.test(item.file)) throw Error("Invalid sample file path");
+    bytes = await fetchBytes(item.file);
+  } catch (err) {
+    setStatus("Could not fetch " + item.file + ": " + String(err.message || err));
+    return;
+  }
+  if (onlyIfEmpty && state.doc) return;
   document.querySelectorAll("#samples button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === item.id ? "true" : "false"));
   await openBytes(bytes, item.title);
 }
@@ -1762,11 +1777,15 @@ async function main() {
   $("symbol-search").addEventListener("input", renderLibraries);
   renderLibraries();
   $("new").addEventListener("click", newDrawing);
+  async function openFile(file) {
+    try { await openBytes(await readFileBytes(file), file.name); }
+    catch (err) { setStatus(String(err.message || err)); }
+  }
   async function openSelectedFile() {
     const file = $("file").files[0];
     if (!file) return;
     $("file").value = "";
-    await openBytes(new Uint8Array(await file.arrayBuffer()), file.name);
+    await openFile(file);
   }
   $("file").addEventListener("change", openSelectedFile);
   // A file selected while WASM was starting is already in the input.
@@ -1847,15 +1866,17 @@ async function main() {
   view.addEventListener("drop", async (ev) => {
     ev.preventDefault();
     const file = ev.dataTransfer.files && ev.dataTransfer.files[0];
-    if (file) await openBytes(new Uint8Array(await file.arrayBuffer()), file.name);
+    if (file) await openFile(file);
   });
-  const catalog = await fetch("samples/catalog.json").then((r) => r.json());
+  const catalog = await fetchJson("samples/catalog.json");
   const samples = $("samples");
   for (const item of catalog) {
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.id = item.id;
-    button.innerHTML = `${item.title}<small>${item.about}</small>`;
+    const about = document.createElement("small");
+    about.textContent = item.about;
+    button.append(document.createTextNode(item.title), about);
     button.addEventListener("click", () => openSample(item));
     samples.append(button);
   }

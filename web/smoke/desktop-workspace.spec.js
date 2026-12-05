@@ -22,12 +22,12 @@ test("native desktop keeps monitoring through form composition, docking, resizin
   const form = page.frameLocator("#desktop-forms");
   await form.getByRole("radio", {name:"Yes",exact:true}).check();
   await form.getByRole("group", {name:"Exercise sector (required)"}).getByRole("combobox").selectOption("north");
-  await form.getByRole("textbox", {name:"Exercise notes"}).fill("Draft on the desk.");
+  await form.getByRole("textbox", {name:"Exercise notes"}).fill("Dépôt");
   const card = monitor.getByRole("button", {name:"Open Station QSL card"});
   await card.click();
   await expect(page.getByRole("dialog", {name:"Received card"}).locator("svg")).toBeVisible();
   await page.getByRole("button", {name:"Close receipt"}).click();
-  await expect(form.getByRole("textbox", {name:"Exercise notes"})).toHaveValue("Draft on the desk.");
+  await expect(form.getByRole("textbox", {name:"Exercise notes"})).toHaveValue("Dépôt");
   await pane.getByLabel("Dock send pane").selectOption("left");
   expect((await pane.boundingBox()).x).toBeLessThan((await monitor.boundingBox()).x);
   const divider = page.getByRole("separator", {name:"Resize send pane"});
@@ -52,9 +52,10 @@ test("native desktop keeps monitoring through form composition, docking, resizin
   await page.getByRole("button",{name:"Show send pane"}).click();
   await form.getByRole("button",{name:"Review & send"}).click();
   await expect(review).toContainText("Lantern Ridge exercise survey");
+  await expect(review.getByText("Some form text is sent as an image.")).toBeVisible();
   await expect(review.locator("svg")).toBeVisible();
   await review.getByRole("button",{name:"Simulate send"}).click();
-  await expect(pane.locator("#quill-send-state")).toContainText("Simulated card sent");
+  await expect(pane.locator("#quill-send-result")).toContainText("Simulated card sent");
   expect(commands.filter(cmd => cmd.includes("transmit") || cmd.includes("listen"))).toEqual([]);
   await pane.getByLabel("Dock send pane").selectOption("bottom");
   await expect(divider).toHaveAttribute("aria-orientation","horizontal");
@@ -65,6 +66,51 @@ test("native desktop keeps monitoring through form composition, docking, resizin
   await page.getByRole("button",{name:"Show send pane"}).click();
   await expect(pane.getByLabel("Dock send pane")).toHaveValue("bottom");
   await expect(divider).toHaveAttribute("aria-valuenow","53");
+});
+
+test("a simulated card receipt survives later recorded traffic and disconnection", async ({page}) => {
+  await page.goto(packaged + "?desktop=1&example=chart_bars#send");
+  const monitor = page.getByRole("region", {name:"QUILL receive pane"});
+  await expect(page.locator("#radio-source")).toContainText("chart_bars");
+  await page.clock.install({time: new Date("2026-01-01T12:00:00Z")});
+  await page.clock.pauseAt(new Date("2026-01-01T12:00:20Z"));
+  await monitor.getByRole("button", {name:"Start replay"}).click();
+  await page.getByRole("button", {name:"Review simulated card"}).click();
+  await page.getByRole("button", {name:"Simulate send", exact:true}).click();
+  const result = page.locator("#quill-send-result");
+  await expect(result).toContainText("Simulated card sent to N1SIM");
+  const receipt = await result.textContent();
+  await expect(monitor.locator(".event-list")).not.toContainText("Incomplete transfer");
+  await page.clock.runFor(2500);
+  await expect(monitor.getByText("Incomplete transfer · 2 of 3 fragments", {exact:false})).toBeVisible();
+  await expect(result).toHaveText(receipt);
+  await monitor.getByRole("button", {name:"Stop replay"}).click();
+  await expect(page.locator("#quill-send-state")).toContainText("QUILL disconnected");
+  await expect(result).toHaveText(receipt);
+});
+
+test("choosing the sample twice in the desktop pane preserves both reviews", async ({page}) => {
+  await page.goto(packaged + "?desktop=1");
+  const pane = page.getByRole("region", {name:"Send pane", exact:true});
+  const form = page.frameLocator("#desktop-forms");
+  const sector = form.getByRole("group", {name:"Exercise sector (required)"}).getByRole("combobox");
+  for (const value of ["north", "south"]) {
+    await pane.getByRole("link", {name:"Workspace", exact:true}).click();
+    await pane.getByRole("link", {name:"Fill sample survey"}).click();
+    await expect(sector).toHaveValue("");
+    await form.getByRole("radio", {name:"Yes", exact:true}).check();
+    await sector.selectOption(value);
+    await form.getByRole("button", {name:"Preview answers"}).click();
+    await form.getByRole("button", {name:"Review & send"}).click();
+    await expect(pane.getByRole("link", {name:"Back to answers"})).toBeVisible();
+  }
+  await pane.getByRole("link", {name:"Back to answers"}).click();
+  await expect(sector).toHaveValue("south");
+  await form.getByRole("button", {name:"Forms home"}).click();
+  const reviews = form.getByRole("region", {name:"Reviewed in this tab"});
+  await expect(reviews.getByRole("listitem")).toHaveCount(2);
+  await reviews.getByRole("listitem").filter({hasText:"North"}).getByRole("button", {name:"Back to answers"}).click();
+  await expect(sector).toHaveValue("north");
 });
 
 test("desktop divider and pane title respond to pointer resizing and docking", async ({page}) => {

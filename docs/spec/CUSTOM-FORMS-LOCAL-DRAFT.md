@@ -27,7 +27,8 @@ install, network fetch of designs, or transport format. Reviewed answers can be 
 4. Tap **Preview answers**. Check No, unanswered, selected labels and the
    last line of long text. Tap **Save in SCRIBE** to save on the device
    and go to **Saved responses**. Close and reopen the app, go to **Custom
-   forms → Saved responses**, and tap **Open response**. Edit and save an
+   forms → Saved responses**, search by title or answer, and tap **Open response**.
+   The shelf shows a short summary using answers that distinguish copies of the same form. Edit and save an
    opened response to update that copy. A fresh form creates a separate response.
 5. In supported browsers, **Download response** is a separate portable export.
    Android hides it until a native export flow is qualified. In-app save
@@ -37,8 +38,12 @@ install, network fetch of designs, or transport format. Reviewed answers can be 
 
 6. Choose **Review & send** from the filled form or the answers preview. Enter a
    callsign if the station profile has none. Check the actual document, including
-   subsequent pages, and confirm. **Back to answers** reopens the editable response.
-   The receiver can open the bulletin as a readable SCRIBE document. Local response JSON
+   subsequent pages, and confirm. When a line uses an image to preserve its characters,
+   the review identifies the affected text before confirmation. Core readers without
+   raster support cannot display those lines. The editable response keeps the original characters.
+   **Back to answers** reopens the editable response. **Forms → Reviewed in this tab**
+   lists each review until you remove it or close the tab. Use **Save in SCRIBE**
+   to keep answers across sessions. Local response JSON
    stays on the sender’s device unless they explicitly export it.
 
 ## Bounds and non-goals

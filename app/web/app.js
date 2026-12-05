@@ -714,15 +714,19 @@ $("quill-submit").onclick = async () => {
       mode: "QUILL replay · To " + target, action: "Simulate send"});
     if (!approved) return;
     replay.simulate({type:"card", station:target, title:source.name, bytes}, generation);
-    $("quill-send-state").textContent = "Simulated card sent to " + target + " · " + bytes.length + " bytes";
-  } catch (error) { $("quill-send-state").textContent = error.message; }
+    $("quill-send-result").textContent = "Simulated card sent to " + target + " · " + bytes.length + " bytes";
+  } catch (error) { $("quill-send-result").textContent = error.message; }
 };
 function openDeskForm(href) {
   if (desktop.openForms(href) && location.hash !== "#forms") history.pushState(null, "", "#forms");
 }
-async function desktopFormReview(token) {
+async function reviewedCard(token) {
   const {doc} = await stagedResponse(token);
-  preparedCard = {bytes: encode(responseDrawing(doc)), name: doc.schema.title, responseToken: token};
+  const {drawing, imageLines} = responseDrawing(doc);
+  return {bytes: encode(drawing), name: doc.schema.title, responseToken: token, imageLines};
+}
+async function desktopFormReview(token) {
+  preparedCard = await reviewedCard(token);
   history.pushState(null, "", "#send");
   showDestination("radio");
   startDocumentReview();
@@ -800,7 +804,16 @@ async function openReceivedBulletin(bytes, name) {
 function reviewSend(details) {
   const source = preparedCard || current;
   const sourceName = details.sourceName || (details.bytes ? "Document · " + (source?.name || "SCRIBE document") : "Rattlegram text");
-  return reviewTransmission({...details, sourceName}, (bytes, page) => viewOf(bytes, 0, page, source?.extra));
+  let imageText;
+  if (details.bytes && source?.responseToken && source.imageLines?.length) {
+    // The editor can remove form images or prepare a reply. Disclose only images in the outgoing bytes.
+    const images = new Set();
+    for (const chunk of docOf(details.bytes).chunks) {
+      for (const op of chunk.ops || []) if (op[0] === "IMAGE") images.add(op[5].$hex);
+    }
+    imageText = [...new Set(source.imageLines.filter(line => images.has(line.png)).map(line => line.text))];
+  }
+  return reviewTransmission({...details, sourceName, imageText}, (bytes, page) => viewOf(bytes, 0, page, source?.extra));
 }
 if (nativeRadio) fm.bind(openReceivedBulletin, reviewSend, sendingBytes);
 else {
@@ -840,10 +853,10 @@ loadCore().then(async () => {
   await loadCatalog();
   const responseToken = new URLSearchParams(location.search).get("response");
   if (responseToken) {
-    const {doc} = await stagedResponse(responseToken);
-    const bytes = encode(responseDrawing(doc));
+    const card = await reviewedCard(responseToken);
+    const {bytes} = card;
     const view = viewOf(bytes, 0, 0, null);
-    current = {bytes, view, extra: null, name: doc.schema.title, page: 0, transferComplete: true, responseToken};
+    current = {...card, view, extra: null, page: 0, transferComplete: true};
     show(view, bytes);
     editor.onOpened();
   }

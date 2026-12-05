@@ -132,7 +132,7 @@ test("favorite form uses profile and saved defaults only on new responses", asyn
   await expect(operator).toHaveValue("Field operator");
 });
 
-test("reviewed answers travel as a standalone readable document and survive a cancelled send", async ({page}) => {
+test("reviewed answers travel as a standalone readable document and survive a cancelled send", async ({page}, testInfo) => {
   await radioStub(page);
   await page.goto(app);
   await station(page, "Rowan");
@@ -145,6 +145,7 @@ test("reviewed answers travel as a standalone readable document and survive a ca
   await page.getByRole("button", {name: "Review & send"}).tap();
   await expect(page.locator("#radio-source")).toContainText("Lantern Ridge exercise survey");
   const review = page.getByRole("dialog", {name: "Review before sending"});
+  await expect(review.locator("#review-image-note")).toBeHidden();
   await expect(review.locator("svg")).toBeVisible();
   await review.getByRole("button", {name: "Back"}).tap();
   expect(await sent(page)).toEqual([]);
@@ -165,7 +166,15 @@ test("reviewed answers travel as a standalone readable document and survive a ca
   await expect(receiver.locator("#viewport svg")).toBeVisible();
   const download = receiver.waitForEvent("download");
   await receiver.locator("#save").click();
-  expect(await readFile(await (await download).path())).toEqual(bytes);
+  const file = await download;
+  const path = testInfo.outputPath(file.suggestedFilename());
+  expect(path).toMatch(/\.sbrd$/u);
+  await file.saveAs(path);
+  expect(await readFile(path)).toEqual(bytes);
+  await receiver.reload();
+  await expect(receiver.locator("#newdoc")).toBeEnabled();
+  await receiver.locator("#file").setInputFiles(path);
+  await expect(receiver.locator("#viewport svg")).toBeVisible();
   const {instance: {exports: wasm}} = await WebAssembly.instantiate(await readFile(new URL("../../app/web/scribe_core.wasm", import.meta.url)));
   const input = wasm.scribe_in(bytes.length);
   new Uint8Array(wasm.memory.buffer, input, bytes.length).set(bytes);
@@ -177,6 +186,46 @@ test("reviewed answers travel as a standalone readable document and survive a ca
     "Battery", "Exercise sector", "North", "Relay point", "Not answered", "Exercise notes",
     "All present.", "Keep both lines."].join(" "));
   expect(lines.slice(-2)).toEqual(["All present.", "Keep both lines."]);
+});
+
+test("reviewing a second survey keeps both unsaved drafts through Back, reload and the Forms shelf", async ({page}) => {
+  await radioStub(page);
+  await page.goto(app);
+  await station(page, "Rowan");
+  await page.getByRole("link", {name: "Fill sample survey"}).tap();
+  const sector = page.getByRole("group", {name: "Exercise sector (required)"}).getByRole("combobox");
+  const notes = page.getByRole("textbox", {name: "Exercise notes"});
+  const review = page.getByRole("dialog", {name: "Review before sending"});
+  for (const value of ["north", "south"]) {
+    if (value === "south") {
+      await page.getByRole("link", {name: "Use a form"}).tap();
+      await page.getByRole("button", {name: "Fill sample survey"}).tap();
+    }
+    await page.getByRole("radio", {name: "Yes", exact: true}).check();
+    await sector.selectOption(value);
+    await notes.fill("Draft for " + value);
+    await page.getByRole("button", {name: "Review & send"}).tap();
+    await review.getByRole("button", {name: "Back"}).tap();
+  }
+  await page.goBack();
+  await page.reload();
+  await expect(notes).toHaveValue("Draft for south");
+  await page.goBack();
+  await page.getByRole("link", {name: "Back to answers"}).tap();
+  await expect(notes).toHaveValue("Draft for north");
+  await page.getByRole("button", {name: "Forms home"}).tap();
+  const drafts = page.getByRole("region", {name: "Reviewed in this tab"});
+  const south = drafts.getByRole("listitem").filter({hasText: "South"});
+  await expect(drafts.getByRole("listitem")).toHaveCount(2);
+  await south.getByRole("button", {name: "Back to answers"}).tap();
+  await expect(sector).toHaveValue("south");
+  await page.getByRole("button", {name: "Saved responses", exact: true}).tap();
+  await expect(page.getByText("No saved responses yet.")).toBeVisible();
+  await page.getByRole("button", {name: "Forms home"}).tap();
+  page.once("dialog", dialog => dialog.accept());
+  await south.getByRole("button", {name: "Remove review"}).tap();
+  await expect(drafts.getByRole("listitem")).toHaveCount(1);
+  await expect(drafts).toContainText("North");
 });
 
 test("native chat keeps the draft on cancel and hands the reviewed text to the existing transport once", async ({page}) => {
@@ -252,10 +301,18 @@ test("long and international responses retain readable page previews", async ({p
   await expect(page.locator("#radio-source")).toContainText("Field log");
   const review = page.getByRole("dialog", {name:"Review before sending"});
   await expect(review.locator("svg image").first()).toBeVisible();
+  await expect(review.getByText("Some form text is sent as an image.")).toBeVisible();
+  await review.getByText("View affected text").click();
+  await expect(review.locator("#review-image-lines li")).toHaveText(["Place · Dépôt"]);
   const pages = review.getByRole("combobox", {name:"Page to review"});
   expect(await pages.locator("option").count()).toBeGreaterThan(1);
   await pages.selectOption({index:1});
   await expect(review.locator("svg image")).toHaveCount(0);
   await review.getByRole("button", {name:"Back"}).tap();
   expect(await sent(page)).toEqual([]);
+  await page.getByRole("link", {name:"Back to answers"}).tap();
+  await expect(page.getByRole("textbox", {name:"Place"})).toHaveValue("Dépôt");
+  await page.getByRole("button", {name:"Save in SCRIBE"}).tap();
+  await page.getByRole("button", {name:"Open response"}).tap();
+  await expect(page.getByRole("textbox", {name:"Place"})).toHaveValue("Dépôt");
 });

@@ -35,10 +35,14 @@
       <section class="paper form-launch"><h2>Form designer</h2><p>Build a reusable form or adapt the sample survey.</p>
         <div class="actions"><button id="new-design" type="button">Design a form</button><button id="try-survey" type="button">Edit sample design</button></div></section>
     </div>
+    <section id="recent-reviews" hidden aria-labelledby="recent-reviews-title">
+      <h2 id="recent-reviews-title">Reviewed in this tab</h2>
+      <ul id="review-list" class="records"></ul>
+    </section>
   </section>
   <section id="saved" hidden aria-labelledby="saved-title">
     <div class="page-heading"><h1 id="saved-title" tabindex="-1">Saved responses</h1></div>
-    <div class="list-tools"><span>On this device</span><label id="saved-filter" hidden>Find a response<input id="response-search" type="search" placeholder="Search titles"></label></div>
+    <div class="list-tools"><span>On this device</span><label id="saved-filter">Find a response<input id="response-search" type="search" placeholder="Search titles or answers"></label></div>
     <ul id="saved-responses" class="records"></ul>
   </section>
   <section id="design" hidden aria-labelledby="design-title">

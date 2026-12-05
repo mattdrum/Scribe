@@ -54,23 +54,6 @@ export function answerLines(field, answer) {
   return [answer];
 }
 
-// Keep ordinary text compact. The bundled stroke font has a limited character set, so render
-// international text with the sender's fonts into an ordinary PNG drawing operation.
-function textOp(text, x, y, size) {
-  if (/^[ -~]*$/u.test(text)) return ["TEXT", [x, y], text];
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d");
-  ctx.font = size * 2 + "px sans-serif";
-  canvas.width = Math.ceil(ctx.measureText(text).width) + 6;
-  canvas.height = size * 4;
-  ctx.font = size * 2 + "px sans-serif";
-  ctx.fillStyle = "#172e25";
-  ctx.fillText(text, 2, size * 2 + 3);
-  const raw = atob(canvas.toDataURL("image/png").split(",")[1]);
-  const hex = Array.from(raw, char => char.charCodeAt(0).toString(16).padStart(2, "0")).join("");
-  return ["IMAGE", [x, y - size - 2], Math.ceil(canvas.width / 2), size * 2, 1, {$hex: hex}];
-}
-
 function wrap(text, length) {
   const lines = [];
   for (const paragraph of text.replace(/\t/gu, "    ").split(/\r\n|[\r\n]/u)) {
@@ -89,8 +72,7 @@ function wrap(text, length) {
 export function responseDrawing({schema, answers}) {
   const width = 500, height = 640;
   const chunks = [{type: "H", w: width, h: height, bg: 0xffffff, ops: [], cmode: 0}];
-  const imageLines = [];
-  let ops, y, page = 0, rasterHex = 0;
+  let ops, y, page = 0;
   function newPage() {
     if (page) chunks.push({type: "G", page, title: "Continued", ops: [], cmode: 0});
     page++;
@@ -98,31 +80,22 @@ export function responseDrawing({schema, answers}) {
     chunks.push({type: "D", pass: 0, ops, cmode: 0});
     y = 28;
   }
-  function print(text, size, indent, label) {
+  function print(text, size, indent = 0) {
     ops.push(["TSIZE", size]);
     for (const line of wrap(text, Math.floor((width - 48 - indent) / (1.22 * size)))) {
       if (y > height - 26) { newPage(); ops.push(["TSIZE", size]); }
-      if (line.length) {
-        const op = textOp(line, 20 + indent, y, size);
-        if (op[0] === "IMAGE") {
-          imageLines.push({png: op[5].$hex, text: label + " · " + line});
-          rasterHex += op[5].$hex.length;
-          if (rasterHex > 1024 * 1024) throw Error("This response needs too much image data for a radio document. Shorten the answers or save the response locally.");
-        }
-        ops.push(op);
-      }
+      if (line.length) ops.push(["TEXT", [20 + indent, y], line]);
       y += size + 8;
     }
   }
   newPage();
-  print(schema.title, 18, 0, "Form title");
+  print(schema.title, 18);
   y += 8;
   for (const field of schema.fields) {
     if (y > height - 68) newPage();
-    print(field.label, 14, 0, "Field label");
-    for (const value of answerLines(field, answers[field.id])) print(value, 13, 10, field.label);
+    print(field.label, 14);
+    for (const value of answerLines(field, answers[field.id])) print(value, 13, 10);
     y += 8;
   }
-  const drawing = {form: "file", version: 1, libset: 1, caps: 1 | (page > 1 ? 512 : 0) | (rasterHex ? 128 : 0), libs: [], chunks};
-  return {drawing, imageLines};
+  return {form: "file", version: 1, libset: 1, caps: 1 | (page > 1 ? 512 : 0), libs: [], chunks};
 }

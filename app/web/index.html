@@ -130,7 +130,8 @@
           <p id="empty">Drop a SCRIBE file here.</p>
         </div>
         <div class="canvas-footer"><button id="fit" type="button">Fit to view</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="play" type="button">Play</button><button type="button" data-open-file disabled>Open file</button><button type="button" id="finish-path" hidden>Finish path</button><span id="dim-readout"></span></div>
-        <nav id="page-nav" aria-label="Document pages" hidden>
+        <div id="document-text" class="text-copy" hidden><details><summary>Read document text</summary><pre dir="auto"></pre></details></div>
+      <nav id="page-nav" aria-label="Document pages" hidden>
         <button id="page-prev" type="button" disabled>Previous page</button>
         <span id="page-count" role="status"></span>
         <button id="page-next" type="button" disabled>Next page</button>
@@ -246,8 +247,8 @@
 <dialog id="send-review" aria-labelledby="send-review-title">
   <h2 id="send-review-title">Review before sending</h2>
   <p id="review-source"></p><p id="review-info"></p>
-  <div id="review-image-note" hidden><p><strong>Some form text is sent as an image.</strong> These lines have no text alternative for Core readers. Your editable form keeps the original characters.</p>
-    <details><summary>View affected text</summary><ul id="review-image-lines"></ul></details></div>
+  <div id="review-font-note" class="text-copy" hidden><p>Some characters may be missing from a reader’s display font. The document includes the original text.</p>
+    <details><summary>Read document text</summary><pre dir="auto"></pre></details></div>
   <select id="review-pages" aria-label="Page to review" hidden></select><div id="review-picture"></div><p id="review-text"></p>
   <form method="dialog" class="actions"><button value="back" autofocus>Back</button><button class="primary" value="send" id="review-confirm">Send</button></form>
 </dialog>

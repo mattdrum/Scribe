@@ -378,4 +378,5 @@ body.app.qso-mode main.app-shell { grid-template-columns: minmax(250px,330px) mi
 #send-review, .receipt-view { color: var(--ink); background: var(--bg-2); width: min(35rem, 92vw); max-height: 85vh; overflow: auto; border: 1px solid var(--line); border-radius: .6rem; }
 #send-review::backdrop, .receipt-view::backdrop { background: #10271f96; }
 #review-picture svg { max-width: 100%; height: auto; max-height: 50vh; }
+.text-copy pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
 #review-text { white-space: pre-wrap; overflow-wrap: anywhere; }

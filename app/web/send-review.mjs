@@ -1,21 +1,37 @@
 const $ = id => document.getElementById(id);
 
-export function reviewTransmission({bytes, text, call, mode, action, sourceName, imageText = []}, viewOf) {
+// Native TEXT carries UTF-8. Let people read the source when a stroke font lacks a glyph.
+// Display strings only from ordinary drawing operations, never as markup.
+export function drawingText(doc) {
+  const lines = [];
+  let needsFont = false;
+  for (const chunk of doc?.chunks || []) {
+    if (chunk.type !== "D") continue;
+    for (const op of chunk.ops || []) {
+      if (op[0] !== "TEXT" || typeof op[2] !== "string") continue;
+      lines.push(op[2]);
+      if (/[^ -~°±⌀Ωλ]/u.test(op[2])) needsFont = true;
+    }
+  }
+  return needsFont ? lines.join("\n") : "";
+}
+
+export function showDrawingText(section, text) {
+  section.hidden = !text;
+  const body = section.querySelector("pre");
+  if (body.textContent !== text) {
+    section.querySelector("details").open = false;
+    body.textContent = text;
+  }
+}
+
+export function reviewTransmission({bytes, text, call, mode, action, sourceName, originalText = ""}, viewOf) {
   const dialog = $("send-review");
   if (dialog.open) return Promise.resolve(false);
   $("review-source").textContent = sourceName || (bytes ? "SCRIBE document" : "Rattlegram text");
   $("review-info").textContent = [call, mode, bytes ? bytes.length + " bytes" : ""].filter(Boolean).join(" · ");
   $("review-text").textContent = text || "";
-  const note = $("review-image-note");
-  if (note) {
-    note.hidden = !imageText.length;
-    note.querySelector("details").open = false;
-    $("review-image-lines").replaceChildren(...imageText.map(line => {
-      const item = document.createElement("li");
-      item.textContent = line;
-      return item;
-    }));
-  }
+  showDrawingText($("review-font-note"), originalText);
   $("review-picture").replaceChildren();
   $("review-pages").replaceChildren();
   $("review-pages").hidden = true;

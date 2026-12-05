@@ -1,4 +1,4 @@
-import {reviewTransmission} from "./send-review.mjs";
+import {drawingText, reviewTransmission, showDrawingText} from "./send-review.mjs";
 import {chooseSavedSetup} from "./starter-library.mjs";
 import {mountDesktop} from "./desktop.mjs";
 import {createMonitor} from "./quill-monitor.mjs";
@@ -27,7 +27,7 @@ let playbackEnd = null;
 let camTimer = null;
 let desktop = null;
 const replay = replaySession();
-const monitor = createMonitor(replay, {review: reviewSend, viewOf});
+const monitor = createMonitor(replay, {review: reviewSend, viewOf, readText: readDrawingText});
 $("quill-mobile").append(monitor.panel);
 
 const views = ["workspace", "examples", "templates", "document", "radio"];
@@ -230,6 +230,9 @@ function docOf(bytes) {
   const raw = pull(core.scribe_doc(push(bytes)));
   return JSON.parse(new TextDecoder().decode(raw));
 }
+function readDrawingText(bytes) {
+  try { return drawingText(docOf(bytes)); } catch { return ""; }
+}
 function refsOf(bytes, transferComplete = false) {
   // A viewer with an older cached core must fail closed; never derive a target in JS.
   if (typeof core.scribe_refs !== "function") return null;
@@ -333,6 +336,8 @@ function show(view, renderedBytes = null) {
   $("app-error").hidden = true;
   $("empty").hidden = true;
   $("viewport").innerHTML = view.svg;
+  const missingGlyph = view.notices?.some(note => note.includes("outside the Hershey set"));
+  showDrawingText($("document-text"), missingGlyph ? readDrawingText(renderedBytes ?? current.bytes) : "");
   applyPan();
   showMapDetail($("viewport").querySelector("svg"), view.tiles);
   if (!current?.transferComplete || !current.bytes?.length) {
@@ -722,8 +727,7 @@ function openDeskForm(href) {
 }
 async function reviewedCard(token) {
   const {doc} = await stagedResponse(token);
-  const {drawing, imageLines} = responseDrawing(doc);
-  return {bytes: encode(drawing), name: doc.schema.title, responseToken: token, imageLines};
+  return {bytes: encode(responseDrawing(doc)), name: doc.schema.title, responseToken: token};
 }
 async function desktopFormReview(token) {
   preparedCard = await reviewedCard(token);
@@ -804,16 +808,8 @@ async function openReceivedBulletin(bytes, name) {
 function reviewSend(details) {
   const source = preparedCard || current;
   const sourceName = details.sourceName || (details.bytes ? "Document · " + (source?.name || "SCRIBE document") : "Rattlegram text");
-  let imageText;
-  if (details.bytes && source?.responseToken && source.imageLines?.length) {
-    // The editor can remove form images or prepare a reply. Disclose only images in the outgoing bytes.
-    const images = new Set();
-    for (const chunk of docOf(details.bytes).chunks) {
-      for (const op of chunk.ops || []) if (op[0] === "IMAGE") images.add(op[5].$hex);
-    }
-    imageText = [...new Set(source.imageLines.filter(line => images.has(line.png)).map(line => line.text))];
-  }
-  return reviewTransmission({...details, sourceName, imageText}, (bytes, page) => viewOf(bytes, 0, page, source?.extra));
+  const originalText = details.bytes ? readDrawingText(details.bytes) : "";
+  return reviewTransmission({...details, sourceName, originalText}, (bytes, page) => viewOf(bytes, 0, page, source?.extra));
 }
 if (nativeRadio) fm.bind(openReceivedBulletin, reviewSend, sendingBytes);
 else {

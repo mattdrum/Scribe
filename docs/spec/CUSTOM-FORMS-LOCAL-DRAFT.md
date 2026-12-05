@@ -39,9 +39,10 @@ install, network fetch of designs, or transport format. Reviewed answers can be 
 
 6. Choose **Review & send** from the filled form or the answers preview. Enter a
    callsign if the station profile has none. Check the actual document, including
-   subsequent pages, and confirm. When a line uses an image to preserve its characters,
-   the review identifies the affected text before confirmation. Core readers without
-   raster support cannot display those lines. The editable response keeps the original characters.
+   subsequent pages, and confirm. Titles, labels and answers use standard UTF-8
+   SCRIBE `TEXT` operations. When a receiver’s stroke font may omit characters,
+   the send review offers **Read document text**. A recipient can also read the
+   original characters in the viewer. Text answers use no raster payload.
    **Back to answers** reopens the editable response. **Forms → Reviewed in this tab**
    lists each review until you remove it or close the tab. Use **Save in SCRIBE**
    to keep answers across sessions. Local response JSON

@@ -40,3 +40,5 @@
 - **R64-06**: Approved admission and cumulative rollback semantics; compatible ADR 0009 limits carry forward and new numeric minima wait.
 
 - **R64-07**: Approved reserved-only HF, inert VHF, disabled echo and whole-object ACK; no PHY, timing, expiry or binding qualified.
+
+- **R64-08**: Approved 0 B static fallback and local tally only; preserve both replies. Encoding, event bounds and restart rules wait.

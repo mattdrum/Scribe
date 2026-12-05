@@ -24,7 +24,8 @@
     </div>
     <p class="bytes" id="bytes">—</p>
     <p class="airtime" id="airtime">—</p>
-    <button id="play" type="button">Play</button>
+    <span id="document-playback"></span>
+          <button id="play" type="button">Play</button>
     <details class="menu">
       <summary>Menu</summary>
       <button type="button" data-appearance aria-label="Appearance" title="Appearance">Appearance</button>
@@ -56,6 +57,7 @@
         <h2>Radio</h2>
         <details open><summary>Send via FM / Rattlegram</summary>
         <p>On the receiving device, choose Listen and allow microphone access. On the sending device, enter your callsign, hold the radio’s push-to-talk button, then play the bulletin. Release PTT when playback finishes.</p>
+        <div class="animation-setup" id="send-animation" hidden></div>
         <label for="radio-call">Transmitting callsign</label>
         <input id="radio-call" placeholder="Your callsign" autocomplete="off">
         <button id="radio-send" type="button">Play bulletin</button>
@@ -215,14 +217,15 @@
       </section>
     </aside>
   </main>
-  <dialog id="send-review" aria-labelledby="send-review-title">
-  <h2 id="send-review-title">Review before sending</h2>
+  <section id="send-review" aria-labelledby="send-review-title" hidden>
+  <h2 id="send-review-title" tabindex="-1">Review before sending</h2>
   <p id="review-source"></p><p id="review-info"></p>
   <div id="review-font-note" class="text-copy" hidden><p>Some characters may be missing from a reader’s display font. The document includes the original text.</p>
     <details><summary>Read document text</summary><pre dir="auto"></pre></details></div>
-  <select id="review-pages" aria-label="Page to review" hidden></select><div id="review-picture"></div><p id="review-text"></p>
-  <form method="dialog" class="actions"><button value="back" autofocus>Back</button><button class="primary" value="send" id="review-confirm">Send</button></form>
-</dialog>
+  <select id="review-pages" aria-label="Page to review" hidden></select><div id="review-picture"></div><p id="review-text" dir="auto"></p>
+  <div id="review-playback" class="playback-controls" hidden></div>
+  <div class="actions"><button type="button" id="review-back">Back</button><button class="primary" type="button" id="review-confirm">Confirm send</button></div>
+</section>
   <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -68,7 +68,7 @@ for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html",
   copyFileSync(join(web, name), join(dist, name));
 }
 
-for (const asset of ["appearance.css", "appearance.js", "quill-monitor.css", "quill-monitor.mjs", "channel-chat.mjs", "receive-dock.mjs", "quill-replay.mjs", "send-review.mjs", "station.mjs", "audio.js"]) {
+for (const asset of ["animation-playback.mjs", "appearance.css", "appearance.js", "quill-monitor.css", "quill-monitor.mjs", "channel-chat.mjs", "receive-dock.mjs", "quill-replay.mjs", "send-review.mjs", "station.mjs", "audio.js"]) {
   copyFileSync(join(root, "app/web", asset), join(dist, asset));
 }
 mkdirSync(join(dist, "examples/qsl_card"), {recursive:true});

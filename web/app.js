@@ -1,3 +1,4 @@
+import {autoplayEnabled,playbackCount,playbackLabel,playbackSetup} from "./animation-playback.mjs";
 import {createReceiveDock} from "./receive-dock.mjs";
 import {drawingText, reviewTransmission, showDrawingText} from "./send-review.mjs";
 import {createMonitor} from "./quill-monitor.mjs";
@@ -21,6 +22,7 @@ import {
 
 const showMapDetail = mapDetail();
 let exporting = false;
+let animationSetup;
 let cardForm;
 const $ = (id) => document.getElementById(id);
 const pageNav = createPageNav(showPage);
@@ -251,6 +253,7 @@ function onPage(id) {
 }
 
 function showBytes(bytes) {
+  animationSetup?.load(state.bytes);
   const info = receiver(bytes, state.time || 0);
   state.view = info;
   const account = JSON.parse(state.api.inspect(state.bytes));
@@ -313,6 +316,7 @@ function showBytes(bytes) {
   $("play").disabled = !state.duration;
   $("scrub").disabled = !state.duration;
   $("scrub").max = String(Math.round(state.duration * 1000));
+  $("document-playback").textContent = timeline ? playbackLabel(playbackCount(state.doc,info.timeline)) : "";
   $("export-gif").disabled = !timeline || exporting;
   $("export-webm").disabled = !timeline || exporting || !webmType();
   const verify = $("verify");
@@ -1365,7 +1369,8 @@ function drawingFilename(suffix, fallback = "message") {
 
 function exportFile() {
   if (!state.bytes) return;
-  downloadBytes(drawingFilename(".sbrd"), state.bytes);
+  try { downloadBytes(drawingFilename(".sbrd"), animationSetup?.bytes(state.bytes) ?? state.bytes); }
+  catch (error) { setStatus(error.message); }
 }
 
 const svgNS = "http://www.w3.org/2000/svg";
@@ -1634,6 +1639,7 @@ async function openBytes(bytes, name) {
   renderRepeat();
   cardForm.restore(state.doc);
   if (!decodeError) setStatus(state.loadNotice);
+  if (state.view?.timeline?.duration_ms && autoplayEnabled()) play();
 }
 
 function newDrawing() {
@@ -1722,7 +1728,8 @@ function seek(time) {
   }
 }
 
-function play() {
+function play(remaining) {
+  if (typeof remaining !== "number") remaining = playbackCount(state.doc,state.view?.timeline);
   if (state.raf) { stopPlay(); return; }
   if (!state.duration) return;
   if (state.time >= state.duration) seek(0);
@@ -1751,7 +1758,7 @@ function play() {
     }
     if (complete) {
       stopPlay();
-      if (state.view.timeline?.loop) play();
+      if (remaining > 1) play(remaining - 1);
     } else state.raf = requestAnimationFrame(frame);
   };
   state.raf = requestAnimationFrame(frame);
@@ -1825,16 +1832,27 @@ async function main() {
       setStatus("");
     },
   });
-  const previewPage = (bytes, page = 0) => JSON.parse(state.api.receiver_view(bytes, 0, 0, 0, 1, page));
+  const decode = bytes => JSON.parse(state.api.decode_json(bytes));
+  animationSetup = playbackSetup($("send-animation"),decode,doc => state.api.encode(JSON.stringify(doc)));
+  animationSetup.load(state.bytes);
+  const previewPage = (bytes, page=0, time=0) => JSON.parse(state.api.receiver_view(bytes,time,0,0,1,page));
   const readText = bytes => {
     try { return drawingText(JSON.parse(state.api.decode_json(bytes))); } catch { return ""; }
   };
-  const review = details => reviewTransmission({...details, originalText: details.bytes ? readText(details.bytes) : ""}, previewPage);
+  const review = details => {
+    stopPlay();
+    return reviewTransmission({...details, originalText:details.bytes ? readText(details.bytes) : ""},previewPage,
+      details.bytes ? decode(details.bytes) : null);
+  };
+  window.addEventListener("scribe-autoplay", () => {
+    if (!autoplayEnabled()) stopPlay();
+    else if (!state.raf && state.view?.timeline?.duration_ms && $("send-review").hidden) play();
+  });
   const replay = replaySession();
   const monitor = createMonitor(replay, {composeFm() {
     $("fm-public-text").closest("details").open = true;
     $("fm-public-text").focus();
-  }, review, readText, viewOf: (bytes, time, page) => previewPage(bytes, page)});
+  }, review, readText, decode, viewOf: (bytes, time, page) => previewPage(bytes,page,time)});
   $("quill-chat-panel").append(monitor.panel);
   let audioRadio;
   const receiverDock = createReceiveDock({onHfEvent:monitor.hfEvent,onDirect:(call,text)=>monitor.audioMessage(call,text,true),nativeFm:false, openDocument:(bytes,name)=>monitor.openReceived(bytes,name,"HF audio"),
@@ -1853,7 +1871,7 @@ async function main() {
     chat:{input:$("fm-public-text"), send:$("fm-public-send")},
     getBytes() {
       if ($("save").disabled) throw Error("Correct the invalid card fields before transmitting.");
-      return state.bytes;
+      return animationSetup.bytes(state.bytes);
     },
     validate: bytes => state.api.decode_json(bytes), open: openBytes, stopPlayback: stopPlay,
   });

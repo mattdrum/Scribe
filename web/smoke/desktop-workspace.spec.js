@@ -43,12 +43,12 @@ test("native desktop keeps monitoring through form composition, docking, resizin
   await monitor.getByRole("combobox",{name:"Station",exact:true}).selectOption("N2SIM");
   await monitor.getByLabel("Chat message").fill("Copy the station card.");
   await monitor.getByRole("button",{name:"Review simulated message"}).click();
-  const review = page.getByRole("dialog",{name:"Review before sending"});
+  const review = page.getByRole("region",{name:"Review before sending"});
   await expect(review).toContainText("To N2SIM");
   await review.getByRole("button",{name:"Back"}).click();
   await expect(monitor.getByLabel("Chat message")).toHaveValue("Copy the station card.");
   await monitor.getByRole("button",{name:"Review simulated message"}).click();
-  await review.getByRole("button",{name:"Simulate send"}).click();
+  await review.getByRole("button",{name:"Confirm simulated send"}).click();
   await expect(monitor.locator(".conversation")).toContainText("Copy the station card.");
   await page.getByRole("button",{name:"Show send pane"}).click();
   await form.getByRole("button",{name:"Review & send"}).click();
@@ -56,7 +56,7 @@ test("native desktop keeps monitoring through form composition, docking, resizin
   await expect(review.locator("#review-font-note")).toBeVisible();
   await expect(review.locator("svg image")).toHaveCount(0);
   await expect(review.locator("svg")).toBeVisible();
-  await review.getByRole("button",{name:"Simulate send"}).click();
+  await review.getByRole("button",{name:"Confirm simulated send"}).click();
   await expect(pane.locator("#quill-send-result")).toContainText("Simulated card sent");
   await pane.getByRole("button", {name:"View last simulated card"}).click();
   const receipt = page.getByRole("dialog", {name:"Last simulated card"});
@@ -83,7 +83,7 @@ test("a simulated card receipt survives later recorded traffic and disconnection
   await page.clock.pauseAt(new Date("2026-01-01T12:00:20Z"));
   await monitor.getByRole("button", {name:"Start replay"}).click();
   await page.getByRole("button", {name:"Review simulated card"}).click();
-  await page.getByRole("button", {name:"Simulate send", exact:true}).click();
+  await page.getByRole("button", {name:"Confirm simulated send", exact:true}).click();
   const result = page.locator("#quill-send-result");
   await expect(result).toContainText("Simulated card sent to N1SIM");
   const receipt = await result.textContent();
@@ -196,9 +196,9 @@ test("chat filters public channels and direct messages and retains the draft for
   await panel.getByRole("button",{name:"Public messages",exact:true}).click();
   await expect(draft).toHaveValue("Field copy");
   await panel.getByRole("button",{name:"Review simulated message"}).click();
-  const review = page.getByRole("dialog",{name:"Review before sending"});
+  const review = page.getByRole("region",{name:"Review before sending"});
   await expect(review).toContainText("Public · # Field");
-  await review.getByRole("button",{name:"Simulate send"}).click();
+  await review.getByRole("button",{name:"Confirm simulated send"}).click();
   await expect(log).toContainText("Field copy");
   await panel.getByRole("combobox",{name:"Channel",exact:true}).selectOption("General");
   await expect(draft).toHaveValue("General channel draft");
@@ -206,4 +206,59 @@ test("chat filters public channels and direct messages and retains the draft for
   await panel.getByRole("button",{name:"All channels",exact:true}).click();
   await expect(log).toContainText("Field copy");
   await expect(log).not.toContainText("Private draft");
+});
+
+test("the send pane previews the recipient's exact animation and carries the sender's finite play count", async ({page}) => {
+  await page.goto(packaged + "?desktop=1&example=anim_progress#send");
+  const pane = page.getByRole("region",{name:"Send pane",exact:true});
+  const monitor = page.getByRole("region",{name:"QUILL receive pane"});
+  await pane.getByLabel("Animation playback").selectOption("count");
+  await pane.getByLabel("Number of plays").fill("2");
+  await monitor.getByRole("button",{name:"Start replay"}).click();
+  await pane.getByRole("button",{name:"Review simulated card"}).click();
+  const review = pane.getByRole("region",{name:"Review before sending"});
+  await expect(review).toBeVisible();
+  await expect(pane.getByLabel("Number of plays")).toBeHidden();
+  await expect(pane.locator(".destinations")).toBeHidden();
+  await expect(monitor).toBeVisible();
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await expect(review).toContainText("Plays 2 times");
+  await expect(review.getByRole("button",{name:"Pause animation"})).toBeVisible();
+  const first = await review.locator("svg").innerHTML();
+  await expect.poll(() => review.locator("svg").innerHTML()).not.toBe(first);
+  await expect(review.getByRole("button",{name:"Play animation",exact:true})).toBeVisible({timeout:8500});
+  await review.getByRole("button",{name:"Back",exact:true}).click();
+  await expect(pane.getByLabel("Number of plays")).toHaveValue("2");
+  await pane.getByRole("button",{name:"Review simulated card"}).click();
+  await review.getByRole("button",{name:"Confirm simulated send"}).click();
+  await page.getByRole("button",{name:"Appearance"}).click();
+  await page.getByLabel("Autoplay animations").uncheck();
+  await page.getByRole("button",{name:"Done"}).click();
+  await pane.getByRole("button",{name:"View last simulated card"}).click();
+  const received = page.getByRole("dialog",{name:"Last simulated card"});
+  await expect(received).toContainText("Plays 2 times");
+  await expect(received.getByRole("button",{name:"Play animation",exact:true})).toBeVisible();
+  await received.getByRole("button",{name:"Close receipt"}).click();
+  await page.reload();
+  await page.getByRole("button",{name:"Appearance"}).click();
+  await expect(page.getByLabel("Autoplay animations")).not.toBeChecked();
+});
+
+test("a separately opened .sbrd carries finite playback to the public receiver", async ({page,browser}) => {
+  await page.goto(packaged+"?desktop=1&example=anim_progress#send");
+  const pane = page.getByRole("region",{name:"Send pane",exact:true});
+  await pane.getByLabel("Animation playback").selectOption("count");
+  await pane.getByLabel("Number of plays").fill("3");
+  await pane.getByRole("link",{name:"View document"}).click();
+  const download = page.waitForEvent("download");
+  await pane.getByRole("button",{name:"Save .sbrd"}).click();
+  const file = await (await download).path();
+  const other = await browser.newPage();
+  try {
+    await other.goto("/");
+    await other.locator("#file").setInputFiles(file);
+    await expect(other.locator("#document-playback")).toHaveText("Plays 3 times");
+    await expect(other.locator("#play")).toHaveText("Pause");
+    await expect(other.locator("#play")).toHaveText("Play",{timeout:12500});
+  } finally { await other.close(); }
 });

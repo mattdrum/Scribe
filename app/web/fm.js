@@ -124,7 +124,8 @@ function status(text) {
 
 async function sendBulletin() {
   refresh();
-  const bytes = getDocumentBytes();
+  let bytes;
+  try { bytes = getDocumentBytes(); } catch (error) { status(error.message); return; }
   if (!callsign()) { status("Enter the station callsign. A suffix such as /P is carried in the payload."); return; }
   if (!bytes.length) { status("Open or draw a message first."); return; }
   try {

@@ -214,7 +214,8 @@ test("orbit, seek and playback are local to the open file", async ({ page }, inf
     const input = readFileSync(join(gallery,id,id+".sbrd"));
     await load(page,id,input);
     const time = page.locator("#scrub");
-    await page.locator("#play").click();
+    if (id === "anim_radar") await expect(page.locator("#play")).toHaveText("Pause");
+    else await page.locator("#play").click();
     await expect.poll(() => time.inputValue().then(Number)).toBeGreaterThan(100);
     await page.locator("#play").click();
     await expect(page.locator("#play")).toHaveText("Play");

@@ -1,3 +1,4 @@
+import {autoplayEnabled,playbackCount,playbackLabel,playbackSetup} from "./animation-playback.mjs";
 import {createReceiveDock} from "./receive-dock.mjs";
 import {drawingText, reviewTransmission, showDrawingText} from "./send-review.mjs";
 import {chooseSavedSetup} from "./starter-library.mjs";
@@ -21,7 +22,9 @@ let memory = null;
 let current = null; // { bytes, extra, view, name, page }
 const pageNav = createPageNav(showPage);
 let preparedCard = null;
-const sendingBytes = () => preparedCard?.bytes ?? editor.fileBytes();
+const sourceBytes = () => preparedCard?.bytes ?? editor.fileBytes();
+const animationSetup = playbackSetup($("send-animation"), docOf, encode);
+const sendingBytes = () => animationSetup.bytes(sourceBytes());
 let catalog = [];
 let playing = null;
 let playbackEnd = null;
@@ -31,7 +34,7 @@ const replay = replaySession();
 const monitor = createMonitor(replay, {composeFm() {
   desktop?.reveal(); location.hash = "fm-chat";
   requestAnimationFrame(() => $("fm-text").focus());
-}, review: reviewSend, viewOf, readText: readDrawingText});
+}, review: reviewSend, viewOf, decode:docOf, readText: readDrawingText});
 $("quill-mobile").append(monitor.panel);
 
 const views = ["workspace", "examples", "templates", "document", "radio"];
@@ -113,6 +116,8 @@ function showRadio() {
   (fmChat && !desktop ? $("chat-listen-slot") : dock.fmSlot).append(audioButton);
   audioButton.hidden = false;
   $("native-signal").hidden = !nativeRadio || dock.source() !== "fm";
+  if (mode === "send" && core && (preparedCard || current)) animationSetup.load(sourceBytes());
+  else if (!preparedCard && !current) animationSetup.load(null);
   if (nativeRadio) fm.updateAirtime();
 }
 
@@ -152,6 +157,7 @@ window.addEventListener("pageshow", listSavedItems);
 window.addEventListener("storage", () => { if (!$("workspace").hidden) listSavedItems(); });
 function showDestination(name, focus = true) {
   desktop?.showForms(false);
+  if (name !== "document") stopPlay();
   if (!views.includes(name) || (name === "document" && !current)) name = "workspace";
   for (const id of views) $(id).hidden = id !== name;
   for (const link of document.querySelectorAll("[data-nav]")) {
@@ -404,7 +410,7 @@ function show(view, renderedBytes = null) {
     ul.appendChild(li);
   }
   const meta = $("meta");
-  const tl = view.timeline && view.timeline.duration_ms ? `${(view.timeline.duration_ms / 1000).toFixed(1)} s` : "still";
+  const tl = view.timeline && view.timeline.duration_ms ? `${(view.timeline.duration_ms / 1000).toFixed(1)} s · ${playbackLabel(playbackCount(docOf(renderedBytes ?? current.bytes),view.timeline))}` : "still";
   meta.replaceChildren();
   for (const [key, value] of [["Size", `${view.width} × ${view.height}`], ["Bytes", current.bytes.length],
     ["Timeline", tl], ["Name", current.name || "Opened file"]]) {
@@ -443,6 +449,7 @@ async function openBytes(bytes, name, extra, { transferComplete = false, example
   if (navigate) enterDocument(example);
   show(current.view, bytes);
   editor.onOpened();
+  if (view.timeline?.duration_ms && !$("document").hidden && autoplayEnabled()) play();
 }
 
 function download(name, blob) {
@@ -526,6 +533,7 @@ async function openExample(item, navigate = true) {
 }
 
 function stopPlay() {
+  $("play").textContent = "Play";
   if (playing !== null) { cancelAnimationFrame(playing); playing = null; }
   if (playbackEnd !== null) { clearTimeout(playbackEnd); playbackEnd = null; }
   if (window.__actx) { window.__actx.close().catch(() => {}); window.__actx = null; }
@@ -547,11 +555,19 @@ function play() {
     $("notices").appendChild(note);
   }
   if (!duration) return;
-  if (score?.events.length) {
+  $("play").textContent = "Pause";
+  const count = playbackCount(docOf(item.bytes),tl);
+  let audioPass = -1;
+  function playSound(pass, offset) {
+    if (pass === audioPass || !score?.events.length) return;
+    audioPass = pass;
+    if (window.__actx) window.__actx.close().catch(() => {});
+
     const ctx = new AudioContext();
     window.__actx = ctx;
-    scheduleScore(score, ctx, ctx.currentTime + 0.05);
+    scheduleScore(score, ctx, ctx.currentTime + 0.05, offset);
   }
+  playSound(0,0);
   if (!visual) {
     // An audio-only card never needs another WASM document render.
     playbackEnd = setTimeout(stopPlay, duration * 1000 + 60);
@@ -562,7 +578,10 @@ function play() {
   let lastSample = -1;
   const frame = (now) => {
     const elapsed = Math.max(0, (now - t0) / 1000);
-    const t = Math.min(visual, tl.loop ? elapsed % duration : elapsed);
+    const done = elapsed >= count * duration;
+    const local = done ? duration : elapsed % duration;
+    if (!done) playSound(Math.floor(elapsed/duration),local);
+    const t = Math.min(visual,local);
     const sample = t >= visual ? visual : Math.floor(t * fps) / fps;
     if (sample !== lastSample) {
       try {
@@ -577,7 +596,7 @@ function play() {
         return;
       }
     }
-    if (!tl.loop && elapsed >= duration + 0.05) stopPlay();
+    if (done) stopPlay();
     else playing = requestAnimationFrame(frame);
   };
   playing = requestAnimationFrame(frame);
@@ -670,7 +689,11 @@ $("scan").onclick = () => {
   if (canReplace()) scan().catch(err => { closeCam(); showOpenError(err); });
 };
 $("camclose").onclick = closeCam;
-$("play").onclick = play;
+$("play").onclick = () => playing !== null || playbackEnd !== null ? stopPlay() : play();
+window.addEventListener("scribe-autoplay", () => {
+  if (!autoplayEnabled()) stopPlay();
+  else if (!$("document").hidden && $("send-review").hidden && current?.view?.timeline?.duration_ms) play();
+});
 $("png").onclick = () => {
   const svg = svgEl(); if (!svg || !current) return;
   const blob = new Blob([svg.outerHTML], { type: "image/svg+xml" });
@@ -698,11 +721,22 @@ $("spice").onclick = () => {
   if (!netlist) return;
   download((current.name || "scribe") + ".cir", new Blob([netlist], { type: "text/plain" }));
 };
-$("save").onclick = () => {
-  const bytes = editor.fileBytes();
-  if (!bytes || !bytes.length) return;
-  const name = ((current && current.name) || "scribe").replace(/\.sbrd$/, "");
-  download(name + ".sbrd", new Blob([bytes], { type: "application/vnd.scribe" }));
+$("save").onclick = async () => {
+  const button = $("save"), result = $("file-save-result");
+  if (button.disabled) return;
+  try {
+    const bytes = animationSetup.bytes(editor.fileBytes());
+    if (!bytes?.length) return;
+    const name = ((current && current.name) || "scribe").replace(/\.sbrd$/i, "") + ".sbrd";
+    if (window.__TAURI_INTERNALS__?.invoke && /Android/i.test(navigator.userAgent)) {
+      button.disabled = true;
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i,i+8192));
+      const saved = await window.__TAURI_INTERNALS__.invoke("save_android_document",{name,bytes:btoa(binary)});
+      result.textContent = saved ? "Saved " + name : "Save cancelled.";
+    } else download(name, new Blob([bytes], {type:"application/vnd.scribe"}));
+  } catch (error) { result.textContent = error.message || String(error); }
+  finally { button.disabled = false; }
 };
 
 function canLeaveDrawing() {
@@ -856,7 +890,9 @@ function reviewSend(details) {
   const source = preparedCard || current;
   const sourceName = details.sourceName || (details.bytes ? "Document · " + (source?.name || "SCRIBE document") : "Rattlegram text");
   const originalText = details.bytes ? readDrawingText(details.bytes) : "";
-  return reviewTransmission({...details, sourceName, originalText}, (bytes, page) => viewOf(bytes, 0, page, source?.extra));
+  stopPlay();
+  return reviewTransmission({...details, sourceName, originalText}, (bytes,page,time) => viewOf(bytes,time,page,source?.extra),
+    details.bytes ? docOf(details.bytes) : null);
 }
 if (nativeRadio) fm.bind(openReceivedBulletin, reviewSend, sendingBytes, () => dock.device());
 else {

@@ -24,6 +24,12 @@ Drag the **Send pane** title to a window edge or choose an edge under **Dock**. 
 
 The QUILL modem indicator stays disconnected in this milestone. **Start replay** streams prerecorded demonstration events into the monitor. The station counts, lanes, SNR, and incomplete transfers describe that replay. Choose a station in **Conversations** for a simulated chat, or select **QUILL** in **Send via** to review a simulated card. **Simulate send** records the result in the local session. Restarting the app opens a disconnected session. Live FM/Rattlegram is available separately in the radio controls.
 
+## Send preview and animation playback
+
+Choose the animation playback in the sending workspace before opening the preview. The preview replaces the composer until you go Back or confirm. Both the preview and SCRIBE recipients show **Plays once**, **Plays N times**, or **Continuous loop**. **Appearance → Autoplay animations** controls automatic playback on the viewing device.
+
+One play and continuous looping use the existing TIMELINE flag. For two through 65,535 total plays, SCRIBE writes a once-only timeline and a namespaced private META string in the outgoing document. Its key is 193 (private index 96 with the string bit set) and its value is `org.scribe.animation.plays/1=N`. Older receivers that ignore this advisory field play one pass. SCRIBE preserves the playback of signed and integrity-checked documents.
+
 ## Listening and chat
 
 In **Listen via**, choose **Audio device · HF (mono SSB)** for the audio output of an SDR or SSB receiver. Choose the audio input and tap **Listen to HF audio**. The defaults are USB with a 1,500 Hz audio center. HF tuning also accepts LSB and the session/source binding for compact DATA. Enter your callsign in **My station** to see directed text addressed to you. The receiver requires no callsign for unaddressed traffic.
@@ -133,3 +139,5 @@ QSL cards in the gallery and in `scribe/samples` use callsign K4MBD, name Matthe
 ### Installing the pre-alpha test builds
 
 Download the artifact for your platform from a completed **SCRIBE viewer** workflow. Each pre-alpha artifact contains an installer and `SHA256SUMS`. The arm64 Android pre-alpha APK is signed with a disposable CI test key. Back up any local work before replacing a build from another run, since Android can require uninstalling the previous build when the signing key changes. These workflow artifacts are for testing.
+
+On Android, **Save .sbrd** opens the system document provider. SCRIBE reports success after the provider closes the output stream. Use **Open file** to reopen the exported document. **Save in SCRIBE** continues to store form responses on the device with no picker.

@@ -56,7 +56,7 @@ test("the web transmitter sends the current file to the receiver app microphone"
   });
   await page.locator("#radio-call").fill("TEST/P");
   await page.locator("#radio-send").click();
-  await page.getByRole("dialog", {name:"Review before sending"}).getByRole("button", {name:"Play bulletin"}).click();
+  await page.getByRole("region", {name:"Review before sending"}).getByRole("button", {name:"Confirm playback"}).click();
   await expect(page.locator("#rx-status")).toContainText("Playing bulletin");
   const samples = await page.evaluate(() => window.bulletinSamples);
   await page.locator("#radio-send").click(); // The waveform has been captured.
@@ -122,4 +122,30 @@ test("the installed receiver keeps the open drawing and restores the saved file 
   const saved = page.waitForEvent("download");
   await page.locator("#save").click();
   expect(readFileSync(await (await saved).path())).toEqual(card);
+});
+
+test("Android .sbrd export hands the exact file to the document provider and preserves it after cancellation", async ({browser}) => {
+  const phone = await browser.newPage({userAgent:"Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36"});
+  const writes = [];
+  await phone.exposeFunction("androidCommand",(name,args) => {
+    if (name === "desktop_workspace") return false;
+    if (name === "save_android_document") { writes.push(args); return writes.length > 1; }
+    return null;
+  });
+  await phone.addInitScript(() => { window.__TAURI_INTERNALS__ = {invoke:(...args) => window.androidCommand(...args)}; });
+  try {
+    await phone.goto("http://127.0.0.1:4187/?example=chart_bars");
+    const save = phone.getByRole("button",{name:"Save .sbrd",exact:true});
+    await save.click();
+    await expect(phone.locator("#file-save-result")).toHaveText("Save cancelled.");
+    await save.click();
+    await expect(phone.locator("#file-save-result")).toHaveText("Saved chart_bars.sbrd");
+    const fixture = await phone.request.get("http://127.0.0.1:4187/examples/chart_bars/chart_bars.sbrd");
+    expect(writes[1]).toEqual(writes[0]);
+    expect(Buffer.from(writes[1].bytes,"base64")).toEqual(await fixture.body());
+    await phone.reload();
+    await phone.locator("#file").setInputFiles({name:writes[1].name,mimeType:"application/vnd.scribe",buffer:Buffer.from(writes[1].bytes,"base64")});
+    await expect(phone.locator("#document-title")).toHaveText("chart_bars.sbrd");
+    await expect(phone.locator("#viewport svg")).toBeVisible();
+  } finally { await phone.close(); }
 });

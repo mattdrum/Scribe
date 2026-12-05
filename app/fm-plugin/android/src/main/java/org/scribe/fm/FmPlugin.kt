@@ -4,6 +4,11 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.os.Build
+import android.util.Base64
+import androidx.activity.result.ActivityResult
+import app.tauri.annotation.ActivityCallback
+import app.tauri.annotation.InvokeArg
+import app.tauri.plugin.JSObject
 import app.tauri.annotation.Command
 import app.tauri.annotation.Permission
 import app.tauri.annotation.PermissionCallback
@@ -12,6 +17,12 @@ import app.tauri.plugin.Invoke
 import app.tauri.plugin.Plugin
 import app.tauri.PermissionState
 
+@InvokeArg
+class ExportDocumentArgs {
+    lateinit var name: String
+    lateinit var bytes: String
+}
+
 @TauriPlugin(
     permissions = [
         Permission(strings = [Manifest.permission.RECORD_AUDIO], alias = "audio"),
@@ -19,6 +30,46 @@ import app.tauri.PermissionState
     ]
 )
 class FmPlugin(private val activity: Activity) : Plugin(activity) {
+    @Command
+    fun exportDocument(invoke: Invoke) {
+        try {
+            val args = invoke.parseArgs(ExportDocumentArgs::class.java)
+            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "application/vnd.scribe"
+                putExtra(Intent.EXTRA_TITLE, args.name)
+            }
+            startActivityForResult(invoke, intent, "exportDocumentResult")
+        } catch (error: Exception) {
+            invoke.reject(error.message ?: "Could not open the document picker")
+        }
+    }
+
+    @ActivityCallback
+    fun exportDocumentResult(invoke: Invoke, result: ActivityResult) {
+        if (result.resultCode == Activity.RESULT_CANCELED) {
+            invoke.resolve(JSObject().apply { put("saved", false) })
+            return
+        }
+        val uri = result.data?.data
+        if (result.resultCode != Activity.RESULT_OK || uri == null) {
+            invoke.reject("No document destination was returned")
+            return
+        }
+        Thread {
+            try {
+                val args = invoke.parseArgs(ExportDocumentArgs::class.java)
+                val document = Base64.decode(args.bytes, Base64.NO_WRAP)
+                val stream = activity.contentResolver.openOutputStream(uri, "wt")
+                    ?: throw java.io.IOException("Document provider could not open the file")
+                stream.use { it.write(document); it.flush() }
+                invoke.resolve(JSObject().apply { put("saved", true) })
+            } catch (error: Exception) {
+                invoke.reject(error.message ?: "The document provider could not save the file")
+            }
+        }.start()
+    }
+
     @Command
     fun play(invoke: Invoke) {
         Player.start(activity)

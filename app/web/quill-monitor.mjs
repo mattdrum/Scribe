@@ -1,9 +1,10 @@
+import {cardPlayback} from "./animation-playback.mjs";
 import {channelChat} from "./channel-chat.mjs";
 import {showDrawingText} from "./send-review.mjs";
 import {fetchBytes} from "./receive-input.mjs";
 import {station} from "./station.mjs";
 
-export function createMonitor(session, {review, viewOf, readText, composeFm}) {
+export function createMonitor(session, {review, viewOf, readText, composeFm, decode}) {
   const panel = document.createElement("section");
   panel.className = "quill-monitor";
   panel.setAttribute("aria-label", "QUILL receive pane");
@@ -18,7 +19,7 @@ export function createMonitor(session, {review, viewOf, readText, composeFm}) {
     <section data-monitor="net" hidden><h3>Net observations</h3><p class="net-summary"></p><div class="net-table"></div></section>
     <p class="monitor-status" role="status"></p>
     <dialog class="receipt-view" aria-labelledby="quill-card-title"><h2 id="quill-card-title">Received card</h2><p></p>
-      <select aria-label="Card page" hidden></select><div class="receipt-picture"></div><div class="receipt-text text-copy" hidden><details><summary>Read document text</summary><pre dir="auto"></pre></details></div>
+      <select aria-label="Card page" hidden></select><div class="receipt-picture"></div><div class="receipt-playback playback-controls" hidden></div><div class="receipt-text text-copy" hidden><details><summary>Read document text</summary><pre dir="auto"></pre></details></div>
       <form method="dialog"><button type="submit" autofocus>Close receipt</button></form></dialog>`;
   const find = selector => panel.querySelector(selector);
   const all = selector => [...panel.querySelectorAll(selector)];
@@ -41,7 +42,7 @@ export function createMonitor(session, {review, viewOf, readText, composeFm}) {
   async function openReceipt(entry) {
     try {
       const bytes = entry.bytes || await fetchBytes(entry.file);
-      const render = page => viewOf(bytes, 0, page, null);
+      const render = (page,time=0) => viewOf(bytes,time,page,null);
       const picture = render(0), display = receiptDialog.querySelector(".receipt-picture");
       receiptDialog.querySelector("h2").textContent = entry.live || !entry.bytes ? "Received card" : "Last simulated card";
       receiptDialog.querySelector("p").textContent = entry.live ? entry.title + " · " + entry.live : entry.station + " · " + entry.title + " · Replay";
@@ -50,7 +51,16 @@ export function createMonitor(session, {review, viewOf, readText, composeFm}) {
       const pages = receiptDialog.querySelector("select");
       pages.hidden = !(picture.pages?.length > 1);
       pages.replaceChildren(...(picture.pages || []).map((p,i) => new Option("Page " + (i + 1), p.page)));
-      pages.onchange = () => { display.innerHTML = render(Number(pages.value)).svg; };
+      let dispose = () => {};
+      function showPage(page,first) {
+        dispose();
+        display.innerHTML = first.svg;
+        dispose = cardPlayback(receiptDialog.querySelector(".receipt-playback"), first, decode(bytes),
+          time => { display.innerHTML = render(page,time).svg; });
+      }
+      pages.onchange = () => showPage(Number(pages.value),render(Number(pages.value)));
+      showPage(0,picture);
+      receiptDialog.addEventListener("close",() => dispose(),{once:true});
       receiptDialog.showModal();
     } catch (error) { status.textContent = error.message; }
   }

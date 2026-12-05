@@ -129,6 +129,7 @@
           <svg id="overlay" xmlns="http://www.w3.org/2000/svg"></svg>
           <p id="empty">Drop a SCRIBE file here.</p>
         </div>
+        <p id="file-save-result" role="status"></p>
         <div class="canvas-footer"><button id="fit" type="button">Fit to view</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="play" type="button">Play</button><button type="button" data-open-file disabled>Open file</button><button type="button" id="finish-path" hidden>Finish path</button><span id="dim-readout"></span></div>
         <div id="document-text" class="text-copy" hidden><details><summary>Read document text</summary><pre dir="auto"></pre></details></div>
       <nav id="page-nav" aria-label="Document pages" hidden>
@@ -198,7 +199,7 @@
           <span id="listen-slot"><button id="fm-listen" class="primary" type="button" hidden>Listen</button><button id="listen" class="primary" type="button" aria-pressed="false" hidden>Listen</button></span>
         </div>
         <div id="send-mode" hidden>
-          <h2>Send a document</h2><p id="radio-source"></p><div id="prepared-actions" class="actions" hidden><a href="#templates">Edit template</a><button id="use-current" type="button">Use open document</button></div><a id="return-response" hidden>Back to answers</a>
+          <h2>Send a document</h2><div class="animation-setup" id="send-animation" hidden></div><p id="radio-source"></p><div id="prepared-actions" class="actions" hidden><a href="#templates">Edit template</a><button id="use-current" type="button">Use open document</button></div><a id="return-response" hidden>Back to answers</a>
           <div class="actions"><button data-open-file type="button" disabled>Choose file</button><a class="button" href="#templates">Use a template</a><a class="button" href="custom-forms.html">Use a form</a></div>
           <p id="browser-ptt">Hold push-to-talk on the radio while the bulletin plays. Release when playback finishes.</p>
           <button id="fm-send" class="primary" type="button" hidden>Send bulletin</button><button id="radio-send" class="primary" type="button" hidden>Play bulletin</button>
@@ -244,14 +245,15 @@
     </div>
   </section>
 </main>
-<dialog id="send-review" aria-labelledby="send-review-title">
-  <h2 id="send-review-title">Review before sending</h2>
+<section id="send-review" aria-labelledby="send-review-title" hidden>
+  <h2 id="send-review-title" tabindex="-1">Review before sending</h2>
   <p id="review-source"></p><p id="review-info"></p>
   <div id="review-font-note" class="text-copy" hidden><p>Some characters may be missing from a reader’s display font. The document includes the original text.</p>
     <details><summary>Read document text</summary><pre dir="auto"></pre></details></div>
-  <select id="review-pages" aria-label="Page to review" hidden></select><div id="review-picture"></div><p id="review-text"></p>
-  <form method="dialog" class="actions"><button value="back" autofocus>Back</button><button class="primary" value="send" id="review-confirm">Send</button></form>
-</dialog>
+  <select id="review-pages" aria-label="Page to review" hidden></select><div id="review-picture"></div><p id="review-text" dir="auto"></p>
+  <div id="review-playback" class="playback-controls" hidden></div>
+  <div class="actions"><button type="button" id="review-back">Back</button><button class="primary" type="button" id="review-confirm">Confirm send</button></div>
+</section>
 <dialog id="style-dialog"><h2>Style &amp; grid</h2>
   <label>Apply color to<select id="color-target"><option value="stroke">Stroke</option><option value="fill">Fill</option></select></label>
   <div id="swatches"></div>

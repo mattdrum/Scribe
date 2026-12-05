@@ -48,3 +48,5 @@
 - **R64-10**: Approved three provenance hashes, flat forms and exact keyed slots; hold composition, photo codec and draw-run.
 
 - **R64-11**: Approved optional domain semantics and ext70 only; AB/AC remain WPT/ROUTE, 73/74 unallocated, source and consent preserved.
+
+- **R64-12**: Approved per-rule evidence/tracked gaps and separate explicit FROZEN.md signoff; nothing frozen by this review.

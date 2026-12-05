@@ -782,7 +782,9 @@ impl Interp {
             self.mixed_text(x, y, s, ta, width_mul);
             return;
         }
-        let (lines, _) = hershey::place(self.st.font.min(19), s, x, y, self.st.tsize, ta);
+        let fid = self.st.font.min(19);
+        if !hershey::admit_strokes(fid, s, |units| self.spend(units)) { return; }
+        let (lines, _) = hershey::place(fid, s, x, y, self.st.tsize, ta);
         let mut segs = Vec::new();
         for ln in lines {
             let Some((&(x0, y0), rest)) = ln.split_first() else { continue };
@@ -831,7 +833,7 @@ impl Interp {
         }
         if !self.spend(text.len().saturating_mul(8)) { return; }
         let size = self.st.tsize.max(6.0);
-        let tw = hershey::place(self.st.font.min(19), text, 0.0, 0.0, size, 0).1.max(8.0);
+        let tw = hershey::advance_width(self.st.font.min(19), text, size).max(8.0);
         let th = size;
         let gap = th * 0.8;
         let frame = self.st.map.clone();
@@ -888,9 +890,9 @@ impl Interp {
     }
 
     fn sender_map_text(&mut self, x: f64, y: f64, text: &str) {
-        if !self.reference_text.is_empty() && self.reference_work(self.reference_text.len()) {
+        if !self.reference_text.is_empty() && self.reference_work(self.reference_text.len()) && self.spend(text.len()) {
             let size = self.st.tsize;
-            let width = hershey::place(self.st.font.min(19), text, 0., 0., size, 0).1;
+            let width = hershey::advance_width(self.st.font.min(19), text, size);
             let bounds = self.text_bounds((x-2., y-size-2., width+4., size+5.));
             for (r, cmds) in &self.reference_text {
                 if r[0] < bounds[2] && r[2] > bounds[0] && r[1] < bounds[3] && r[3] > bounds[1] {
@@ -957,13 +959,14 @@ impl Interp {
                 parts.push((d, ch.to_string()));
             }
         }
-        let width_of = |d: bool, t: &str| -> f64 {
-            if d { t.chars().count() as f64 * size * 0.7 } else { hershey::place(self.st.font.min(19), t, 0.0, 0.0, size, 0).1 }
-        };
-        let total: f64 = parts.iter().map(|(d, t)| width_of(*d, t)).sum();
+        let measured: Vec<_> = parts.iter().map(|(drafted, run)| {
+            if *drafted { run.chars().count() as f64 * size * 0.7 }
+            else { hershey::advance_width(self.st.font.min(19), run, size) }
+        }).collect();
+        let total: f64 = measured.iter().sum();
         let ha = ta & 3;
         let mut x = x - if ha == 1 { total / 2.0 } else if ha == 2 { total } else { 0.0 };
-        for (d, t) in &parts {
+        for ((d, t), width) in parts.iter().zip(measured) {
             if *d {
                 for ch in t.chars() {
                     let saved_f = self.st.fill;
@@ -990,13 +993,15 @@ impl Interp {
                 }
             } else {
                 self.text_plain(x, y, t, 0, width_mul);
-                x += hershey::place(self.st.font.min(19), t, 0.0, 0.0, size, 0).1;
+                x += width;
             }
         }
     }
 
     fn text_plain(&mut self, x: f64, y: f64, s: &str, ta: u8, width_mul: f64) {
-        let (lines, _) = hershey::place(self.st.font.min(19), s, x, y, self.st.tsize, ta);
+        let fid = self.st.font.min(19);
+        if !hershey::admit_strokes(fid, s, |units| self.spend(units)) { return; }
+        let (lines, _) = hershey::place(fid, s, x, y, self.st.tsize, ta);
         let mut segs = Vec::new();
         for ln in lines {
             let Some((&(x0, y0), rest)) = ln.split_first() else { continue };
@@ -1684,7 +1689,7 @@ impl Interp {
         }
         let ltot = *cum.last().unwrap();
         let k = self.st.tsize / hershey::CAP;
-        let widths: Vec<f64> = s.chars().map(|ch| hershey::text_layout(self.st.font.min(19), &ch.to_string()).0 * k).collect();
+        let widths: Vec<f64> = s.chars().map(|ch| hershey::advance_width(self.st.font.min(19), &ch.to_string(), self.st.tsize)).collect();
         let wt: f64 = widths.iter().sum();
         let s0 = offset + if align == 0 { 0.0 } else if align == 1 { (ltot - wt) / 2.0 } else { ltot - wt };
         let at = |d: f64| -> (Pt, f64) {
@@ -1714,7 +1719,9 @@ impl Interp {
         for (ch, wch) in s.chars().zip(widths.iter()) {
             let ((cx, cy), ang) = { let (p, a) = at(pos + wch / 2.0); ((p.0, p.1), a) };
             let (ca, sa) = (ang.cos(), ang.sin());
-            let (_, strokes) = hershey::text_layout(self.st.font.min(19), &ch.to_string());
+            let fid = self.st.font.min(19);
+            if !self.spend(hershey::glyph_work(fid, ch).saturating_mul(4)) { return; }
+            let (_, strokes) = hershey::text_layout(fid, &ch.to_string());
             for stroke in strokes {
                 if stroke.is_empty() {
                     continue;
@@ -2507,40 +2514,18 @@ impl Interp {
         let max_w = (self.w - pad * 2.0).max(40.0);
         let mut wrapped = Vec::new();
         let space = hershey::advance_width(0, " ", tsize);
-        'messages: for msg in lines.iter().take(16) {
+        for msg in lines.iter().take(16) {
             let end = msg.char_indices().nth(256).map_or(msg.len(), |(byte, _)| byte);
             let msg = msg.get(..end).unwrap_or_default();
-            if !self.spend(msg.len().saturating_add(1)) { break; }
-            let mut cur = String::new();
-            let mut width = 0.0;
-            for word in msg.split_whitespace() {
-                let tw = hershey::advance_width(0, word, tsize);
-                if !cur.is_empty() && width + space + tw > max_w {
-                    wrapped.push(std::mem::take(&mut cur));
-                    width = 0.0;
-                    if wrapped.len() == 8 {
-                        if let Some(line) = wrapped.last_mut() { *line = "Additional warnings omitted.".into(); }
-                        break 'messages;
-                    }
-                }
-                if !cur.is_empty() {
-                    cur.push(' ');
-                    width += space;
-                }
-                cur.push_str(word);
-                width += tw;
+            let Some((mut rows, omitted)) = hershey::wrap_lines(
+                msg, max_w, 8usize.saturating_sub(wrapped.len()), space,
+                |word| hershey::advance_width(0, word, tsize), |units| self.spend(units),
+            ) else { self.st = saved; return; };
+            wrapped.append(&mut rows);
+            if omitted {
+                if let Some(line) = wrapped.last_mut() { *line = "Additional warnings omitted.".into(); }
+                break;
             }
-            if !cur.is_empty() {
-                wrapped.push(cur);
-            }
-            if wrapped.len() == 8 { break; }
-        }
-        for msg in &wrapped {
-            if !self.spend(msg.len()) { self.st = saved; return; }
-            let geometry = msg.chars().fold(0usize, |sum, ch| {
-                sum.saturating_add(hershey::glyph_work(0, ch).saturating_mul(4))
-            });
-            if !self.spend(geometry) { self.st = saved; return; }
         }
         if wrapped.is_empty() {
             self.st = saved;

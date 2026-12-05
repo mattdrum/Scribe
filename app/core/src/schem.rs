@@ -442,7 +442,7 @@ fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
         for (x,y,text,align) in labels::anchors(reference,value,&p.label_side,p.rot,p.mirror,p.flip,
             &p.kind,&p.klass,&p.pins,bounds,[cx,cy],step,label_size) {
             spend(text.len().saturating_add(1))?;
-            let width = crate::hershey::text_layout(0,text).0 * label_size / crate::hershey::CAP;
+            let width = crate::hershey::advance_width(0, text, crate::hershey::CAP) * label_size / crate::hershey::CAP;
             let x=x.round_ties_even(); let y=y.round_ties_even();
             let left = x - match align & 3 {1=>width/2.0,2=>width,_=>0.0};
             let bottom = if align & 4 != 0 {y+label_size/2.0} else {y};

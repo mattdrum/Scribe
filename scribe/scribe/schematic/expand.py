@@ -2,7 +2,7 @@
 for symbols, labels, junction dots; wires from the reference router are informative)."""
 from __future__ import annotations
 import math
-from .. import hershey
+from .. import textlayout
 from .schem import (Schematic, value_text, junctions, crossings, simplify, nodes, SIDES)
 from .router import route, _unmetered
 
@@ -17,10 +17,6 @@ def _rot_side(p, side):
     vx, vy = p.tf(vx, vy)
     vx, vy = round(vx), round(vy)
     return {v: k for k, v in SIDES.items()}[(vx, vy)]
-
-
-def text_w(t, size):
-    return hershey.text_layout(0, t)[0] * size / hershey.CAP
 
 
 class Expander:
@@ -99,7 +95,7 @@ class Expander:
                     out.append((x0 - gap, top + i * lh, t, 2, ts))
         boxes = []
         for x, y, t, al, sz in out:
-            w = text_w(t, sz)
+            w = textlayout.advance(0, t, sz, self.charge)
             xa = x - (w / 2 if al & 3 == 1 else w if al & 3 == 2 else 0)
             boxes.append((xa, y - sz, xa + w, y))
         return out, boxes

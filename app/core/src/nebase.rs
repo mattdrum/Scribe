@@ -228,7 +228,8 @@ fn paint(it: &mut Interp, scales: &[Scale]) {
                 let p = it.project(&mv, pl.lat as f64 / 1e5, pl.lon as f64 / 1e5);
                 if it.local_maps {
                     let size = 9.0;
-                    let width = crate::hershey::place(0, &pl.name, 0., 0., size, 0).1;
+                    if !it.spend(pl.name.len()) { return; }
+                    let width = crate::hershey::advance_width(0, &pl.name, size);
                     let rect = (p.0 + 3., p.1 - size, width + 4., size + 4.);
                     if it.labels.len() >= 18 || rect.0 < mv.x || rect.1 < mv.y ||
                         rect.0 + rect.2 > mv.x + mv.w || rect.1 + rect.3 > mv.y + mv.h ||
@@ -251,7 +252,8 @@ fn paint(it: &mut Interp, scales: &[Scale]) {
                     it.text_at(x, y, &pl.name, Some(0), 1.0);
                     if it.local_maps {
                         let size = it.st.tsize;
-                        let width = crate::hershey::place(it.st.font.min(19), &pl.name, 0., 0., size, 0).1;
+                        if !it.spend(pl.name.len()) { return; }
+                        let width = crate::hershey::advance_width(it.st.font.min(19), &pl.name, size);
                         it.remember_reference_text(start, (x-2., y-size-2., width+4., size+5.));
                         it.reference_cities.push((pl.name.clone(), p));
                     }

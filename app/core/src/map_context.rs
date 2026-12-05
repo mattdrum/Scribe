@@ -128,7 +128,8 @@ fn label(it: &mut Interp, frame: [f64; 4], p: Pt, name: &str, kind: Kind) -> boo
         Kind::County => (8., 214),
         Kind::City => (9.5, 215),
     };
-    let tw = crate::hershey::place(0, name, 0., 0., size, 0).1;
+    if !it.spend(name.len()) { return false; }
+    let tw = crate::hershey::advance_width(0, name, size);
     let choices = match kind {
         Kind::City => [
             (p.0 + 4., p.1 - 2.),

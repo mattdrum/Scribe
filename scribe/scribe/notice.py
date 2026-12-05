@@ -50,26 +50,6 @@ def bounded_messages(messages):
 
 
 def wrap_banner(messages, max_width, *, width, charge):
-    """Measure each word once; keep a fixed number of displayed lines."""
-    out = []
-    space = width(" ")
-    for msg in messages:
-        charge(len(msg) + 1)
-        words = msg.split()
-        line, used = [], 0.0
-        for word in words:
-            w = width(word)
-            if line and used + space + w > max_width:
-                out.append(" ".join(line))
-                if len(out) == MAX_BANNER_LINES:
-                    out[-1] = OMITTED
-                    return out
-                line, used = [], 0.0
-            used += (space if line else 0.0) + w
-            line.append(word)
-        if line:
-            out.append(" ".join(line))
-        if len(out) == MAX_BANNER_LINES:
-            # No further iteration or word-layout work for this banner.
-            return out
-    return out
+    """Keep diagnostic policy here; share word layout with forms and captions."""
+    from .textlayout import banner_lines
+    return banner_lines(messages, max_width, MAX_BANNER_LINES, OMITTED, width=width, charge=charge)

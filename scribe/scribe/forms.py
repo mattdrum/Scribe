@@ -306,11 +306,12 @@ def lines(rec: Record):
 INK, LABEL, RULE, BAND, HEAD = (26, 26, 26, 255), (122, 46, 14, 255), (29, 53, 87, 255), (247, 241, 227, 255), (29, 53, 87, 255)
 
 
-def _txt(rd, x, y, s, size, rgba, maxw=None):
-    from . import hershey
-    _, tw = hershey.place(0, s, 0, 0, size, 0)
-    if maxw and tw > maxw:
-        size = max(3.0, size * maxw / tw)
+def _txt(rd, x, y, s, size, rgba, maxw=None, *, measured_width=None):
+    from . import textlayout
+    if maxw:
+        tw = measured_width if measured_width is not None else textlayout.advance(0, s, size, rd.budget.fuel.charge)
+        if tw > maxw:
+            size = max(3.0, size * maxw / tw)
     st = rd.fresh_state()
     st["tsize"] = size
     rd.text_raw(st, x, y, s, rgba)
@@ -322,22 +323,6 @@ def _rect(rd, x, y, w, h, fill=None, stroke=RULE):
     rd.be.clips = []
     rd.be.draw(rrect_segs(x, y, w, h, 0), ("solid", fill) if fill else None, ("solid", stroke) if stroke else None,
                0.6, st, False, kind=("rect", x, y, w, h, 0))
-
-
-def _wrap(s, size, maxw):
-    from . import hershey
-    out = []
-    for para in s.split("\n"):
-        cur = ""
-        for word in para.split(" "):
-            t = (cur + " " + word) if cur else word
-            if cur and hershey.place(0, t, 0, 0, size, 0)[1] > maxw:
-                out.append(cur)
-                cur = word
-            else:
-                cur = t
-        out.append(cur)
-    return out
 
 
 def _display(f, v):
@@ -353,36 +338,55 @@ def _display(f, v):
 def draw(rd, rec: Record):
     """Draw the form in rec.box from the schema: a title band, one ruled row per filled field (label left, value
     right, long text wrapped), and a grid per table with only the columns that have values."""
-    from . import hershey
+    from . import hershey, textlayout
     if not rec.box:
         return
     sc = schema(rec.form)
     x0, y0, w, h = rec.box
     rows = [(f, rec.values[f["key"]]) for f in sc["fields"] if rec.values.get(f["key"]) not in (None, "", [])]
-    size = 12.0
+    charge = rd.budget.fuel.charge
+    label_widths = {f["key"]: textlayout.advance(0, f["label"], 0.9, charge)
+                    for f, _ in rows if f["type"] != "table"}
+    label_unit_width = max(label_widths.values(), default=0)
+    measured = [
+        None if f["type"] == "table" else textlayout.Words(
+            _display(f, v), lambda word: hershey.advance_width(0, word, 1), charge, literal_spaces=True)
+        for f, v in rows
+    ]
 
     def label_w(sz):
-        ws = [hershey.place(0, f["label"], 0, 0, sz * 0.9, 0)[1] for f, v in rows if f["type"] != "table"]
-        return min(max(ws or [0]) + 14, w * 0.34)
+        return min(label_unit_width * sz + 14, w * 0.34)
 
     def height(sz):
-        lw = label_w(sz)
+        col_width = (w - label_w(sz) - 12) / (sz * 1.1)
         tot = sz * 2.4
-        for f, v in rows:
-            if f["type"] == "table":
+        for (_, v), words in zip(rows, measured):
+            if words is None:
                 tot += sz * 1.9 * (len(v) + 2)
             else:
-                tot += sz * 1.8 * max(1, len(_wrap(_display(f, v), sz * 1.1, w - lw - 12))) + sz * 0.6
+                tot += sz * 1.8 * max(1, words.line_count(col_width)) + sz * 0.6
         return tot
-    while size > 4 and height(size) > h:
-        size *= 0.94
+
+    # Keep the historical size grid. Measured height grows monotonically
+    # with size, so find the largest fit with a few count-only probes.
+    candidates = [12.0]
+    while candidates[-1] > 4:
+        candidates.append(candidates[-1] * 0.94)
+    lo, hi = 0, len(candidates) - 1
+    while lo < hi:
+        middle = (lo + hi) // 2
+        if height(candidates[middle]) <= h:
+            hi = middle
+        else:
+            lo = middle + 1
+    size = candidates[lo]
     lw = label_w(size)
     title = sc["title"].upper()
     head = title if sc["code"].upper() in title else f"{sc['code']}  {title}"
     _rect(rd, x0, y0, w, size * 2.2, fill=HEAD, stroke=None)
     _txt(rd, x0 + 8, y0 + size * 1.55, head, size * 1.25, (255, 255, 255, 255), w - 16)
     y = y0 + size * 2.4
-    for k, (f, v) in enumerate(rows):
+    for k, ((f, v), words) in enumerate(zip(rows, measured)):
         if f["type"] == "table":
             cols = [c for c in f["cols"] if any(c["key"] in r for r in v)]
             _txt(rd, x0 + 6, y + size * 1.3, f["label"], size, LABEL, w - 12)
@@ -404,12 +408,13 @@ def draw(rd, rec: Record):
                     xx += wc
                 y += size * 1.9
             continue
-        wl = _wrap(_display(f, v), size * 1.1, w - lw - 12)
+        wl = words.measured_lines((w - lw - 12) / (size * 1.1))
         rh = size * 1.8 * max(1, len(wl)) + size * 0.6
         _rect(rd, x0, y, w, rh, fill=BAND if k % 2 == 0 else (255, 255, 255, 255))
-        _txt(rd, x0 + 6, y + size * 1.45, f["label"], size * 0.9, LABEL, lw - 10)
+        _txt(rd, x0 + 6, y + size * 1.45, f["label"], size * 0.9, LABEL, lw - 10,
+             measured_width=label_widths[f["key"]] * size)
         yy = y + size * 1.55
-        for ln in wl:
-            _txt(rd, x0 + lw, yy, ln, size * 1.1, INK, w - lw - 8)
+        for ln, width in wl:
+            _txt(rd, x0 + lw, yy, ln, size * 1.1, INK, w - lw - 8, measured_width=width * size * 1.1)
             yy += size * 1.8
         y += rh

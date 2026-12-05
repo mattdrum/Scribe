@@ -1,4 +1,4 @@
-from scribe import notice
+from scribe import notice, textlayout
 
 
 def test_skipped_op_warning_retains_only_a_small_sample():
@@ -17,7 +17,7 @@ def test_wrap_measures_each_word_instead_of_rebuilding_prefixes():
     rows = notice.wrap_banner([words], 8, width=lambda s: seen.append(s) or len(s), charge=charged.append)
     assert rows == ["one two", "three", "four"]
     assert seen == [" ", "one", "two", "three", "four"]
-    assert charged == [len(words) + 1]
+    assert charged == [len(words) + 1, 1, 1, 1, 1]
     retained = notice.bounded_messages([str(i) + "x" * 400 for i in range(20)])
     assert len(retained) == notice.MAX_MESSAGES
     assert max(map(len, retained)) <= notice.MAX_MESSAGE_CHARS
@@ -38,3 +38,25 @@ def test_svg_truncated_warning_banner_does_not_keep_sender_text():
     interp.run(doc)
     assert interp.notices == [LIMIT_NOTE]
     assert "missing optional component" not in be.svg()
+
+
+def test_form_layout_reuses_measurements_for_height_and_output():
+    measured, charged = [], []
+    words = textlayout.Words("hello world\n\nreports now", lambda s: measured.append(s) or len(s),
+                            charged.append, literal_spaces=True)
+    assert words.line_count(8) == 5
+    assert words.line_count(40) == 3
+    assert words.measured_lines(8, limit=2) == [("hello", 5), ("world", 5)]
+    assert measured == [" ", "hello", "world", "", "reports", "now"]
+    assert charged[0] == len("hello world\n\nreports now") + 1
+
+
+def test_layout_refuses_before_reading_font_metrics():
+    import pytest
+    from scribe import format as F
+
+    def unexpected_measurement(s):
+        pytest.fail("did not debit work before measuring " + s)
+
+    with pytest.raises(F.ReceiveWorkLimit):
+        textlayout.Words("one two", unexpected_measurement, F.ReceiveFuel(2).charge)

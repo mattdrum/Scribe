@@ -87,6 +87,41 @@ pub(crate) fn advance_width(fid: usize, s: &str, size: f64) -> f64 {
     width * (size / CAP)
 }
 
+/// Debit character scans and the geometry to be staged before building paths.
+pub(crate) fn admit_strokes(fid: usize, s: &str, mut charge: impl FnMut(usize) -> bool) -> bool {
+    if !charge(s.len()) { return false; }
+    charge(s.chars().fold(0usize, |n, ch|
+        n.saturating_add(glyph_work(fid, ch).saturating_mul(4))))
+}
+
+/// Wrap one paragraph using borrowed words, measuring each once. The return
+/// flag is set only when another line would have been emitted.
+pub(crate) fn wrap_lines(s: &str, max_width: f64, max_lines: usize, space: f64,
+    mut width: impl FnMut(&str) -> f64, mut charge: impl FnMut(usize) -> bool,
+) -> Option<(Vec<String>, bool)> {
+    if !charge(s.len().saturating_add(1)) { return None; }
+    let mut out = Vec::new();
+    let mut line = String::new();
+    let mut used = 0.0;
+    for word in s.split_whitespace() {
+        if out.len() == max_lines { return Some((out, true)); }
+        let w = width(word);
+        if !line.is_empty() && used + space + w > max_width {
+            out.push(std::mem::take(&mut line));
+            if out.len() == max_lines { return Some((out, true)); }
+            used = 0.0;
+        }
+        if !line.is_empty() {
+            line.push(' ');
+            used += space;
+        }
+        line.push_str(word);
+        used += w;
+    }
+    if !line.is_empty() { out.push(line); }
+    Some((out, false))
+}
+
 pub fn text_layout(fid: usize, s: &str) -> (f64, Vec<Vec<(f64, f64)>>) {
     let f = font(fid);
     let mut width = 0.0;
@@ -135,6 +170,20 @@ pub fn place(fid: usize, s: &str, x: f64, y: f64, size: f64, talign: u8) -> (Vec
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wrapping_measures_words_once_and_bounds_lines() {
+        let mut seen = Vec::new();
+        let mut charged = 0;
+        let (lines, omitted) = wrap_lines("one two three four", 7.0, 2, 1.0, |word| {
+            seen.push(word.to_owned());
+            super::advance_width(0, word, 4.0)
+        }, |n| { charged = n; true }).unwrap();
+        assert_eq!(lines, ["one", "two"]);
+        assert!(omitted);
+        assert_eq!(seen, ["one", "two", "three"]);
+        assert_eq!(charged, 19);
+    }
 
     #[test]
     fn glyph_admission_metadata_matches_ordinary_layout() {

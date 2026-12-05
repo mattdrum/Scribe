@@ -492,7 +492,8 @@ fn h_grid(it: &mut Interp, kind: u64, step: u64, flags: u64) {
                     let p = it.project(&mv, cl, co);
                     if inside(&mv, p, 4.0) {
                         let s = maidenhead(cl, co, chars);
-                        let (_, tw) = hershey::place(0, &s, 0.0, 0.0, it.st.tsize.min(9.0).max(6.0), 0);
+                        if !it.spend(s.len()) { return; }
+                        let tw = hershey::advance_width(0, &s, it.st.tsize.min(9.0).max(6.0));
                         let p1 = it.project(&mv, cl, co - dlon / 2.0);
                         let p2 = it.project(&mv, cl, co + dlon / 2.0);
                         if (p2.0 - p1.0).abs() > tw + 3.0 {

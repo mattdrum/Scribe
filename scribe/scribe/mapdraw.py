@@ -111,7 +111,7 @@ def _poly(pts, closed=False):
 
 def _layout(s, size):
     parts = s.split(DEG)
-    ws = [hershey.place(0, p, 0, 0, size, 0)[1] if p else 0 for p in parts]
+    ws = [hershey.advance_width(0, p, size) if p else 0 for p in parts]
     gap = size * 0.5
     return parts, ws, gap, sum(ws) + gap * (len(parts) - 1)
 
@@ -124,6 +124,8 @@ def put_text(it, st, x, y, s, size, color=INK, align=0, halo=True):
     """Hershey text with a '°' glyph drawn as a ring; returns the rect it covers."""
     if not it.spend(len(s) * 8):
         return None
+    from . import textlayout
+    textlayout.charge_strokes(0, s, it.budget.fuel.charge)
     parts, ws, gap, W = _layout(s, size)
     x0 = x - (0 if align == 0 else W / 2 if align == 1 else W)
     segs, rings, cx = [], [], x0

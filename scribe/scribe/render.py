@@ -8,7 +8,7 @@ from itertools import chain, pairwise
 from . import format as F
 from .format import DEFAULT_STATE, STD_PALETTE
 from .geom import PathState
-from . import hershey, notice, raster
+from . import hershey, notice, raster, textlayout
 from .r3d import Scene
 
 K = 0.5522847498  # circle cubic constant
@@ -594,7 +594,7 @@ class Interpreter:
                 rows = s.split("\n")
                 size = max(3.5, min(18.0, h / (len(rows) * 1.45)))
                 for ln in rows:
-                    _, tw = hershey.place(0, ln, 0, 0, size, 0)
+                    tw = textlayout.advance(0, ln, size, self.budget.fuel.charge)
                     if tw > w:
                         size = max(3.0, size * w / tw)
                 yy = y + size * 1.2
@@ -689,7 +689,7 @@ class Interpreter:
                 n = max(1, len(rows))
                 size = max(3.5, min(9.0, h / (n * 1.55)))
                 for ln in rows:                                 # shrink to the longest line
-                    _, tw = hershey.place(0, ln, 0, 0, size, 0)
+                    tw = textlayout.advance(0, ln, size, self.budget.fuel.charge)
                     if tw > w:
                         size = max(3.0, size * w / tw)
                 yy = y + size * 1.2
@@ -704,9 +704,11 @@ class Interpreter:
         self.be.clips = []
         self.be.draw([("M", (4, 16)), ("L", (12, 2)), ("L", (20, 16)), ("Z",)], orange, None, 1, st, False)
         st["tsize"] = 7
-        self.text_raw(st, 24, 14, msg, (200, 80, 0, 255))
+        self.text_raw(st, 24, 14, msg, (200, 80, 0, 255), prepaid=True)
 
-    def text_raw(self, st, x, y, s, rgba):
+    def text_raw(self, st, x, y, s, rgba, *, prepaid=False):
+        if not prepaid:
+            textlayout.charge_strokes(0, s, self.budget.fuel.charge)
         lines, w = hershey.place(0, s, x, y, st["tsize"], 0)
         segs = []
         for ln in lines:
@@ -730,7 +732,9 @@ class Interpreter:
         sub["tsize"] = 5
         sub["tcolor"] = 0  # overwritten by explicit colour via text_raw after transform
         # label under the box, in the same symbol space
-        lines, _w = hershey.place(0, str(sid), 0, 14, 5, 1)
+        label = str(sid)
+        textlayout.charge_strokes(0, label, self.budget.fuel.charge)
+        lines, _w = hershey.place(0, label, 0, 14, 5, 1)
         segs = []
         for ln in lines:
             segs.append(("M", ln[0]))
@@ -757,8 +761,7 @@ class Interpreter:
                 wrapped = notice.wrap_banner(lines, max_w, width=width, charge=fuel.charge)
                 for ln in wrapped:
                     # Debit width/geometry reads and stroke staging before drawing.
-                    fuel.charge(4 * len(ln))
-                    fuel.charge(4 * hershey.stroke_work(0, ln))
+                    textlayout.charge_strokes(0, ln, fuel.charge)
             except F.ReceiveWorkLimit:
                 self._limit()
                 # One fixed diagnostic remains visible with no document fuel.
@@ -769,7 +772,7 @@ class Interpreter:
                      kind=("rect", 0, 0, self.w, bar_h, 0))
         y = pad + tsize
         for msg in wrapped:
-            self.text_raw(st, pad, y, msg, (255, 245, 230, 255))
+            self.text_raw(st, pad, y, msg, (255, 245, 230, 255), prepaid=True)
             y += tsize + gap
         self._banner_h = bar_h
         return not fuel.exhausted
@@ -930,6 +933,7 @@ class Interpreter:
                 if note not in self.incomplete:
                     self.incomplete.append(note)
             return
+        textlayout.charge_strokes(st["font"], s, self.budget.fuel.charge)
         self.be.clips = st["clips"]
         lines, w = hershey.place(st["font"], s, x, y, size, ta)
         m = st["m"]
@@ -1260,7 +1264,8 @@ class Interpreter:
         Ltot = cum[-1]
         k = st["tsize"] / hershey.CAP
         fid = st["font"]
-        widths = [hershey.text_layout(fid, ch)[0] * k for ch in s]
+        textlayout.charge_strokes(fid, s, self.budget.fuel.charge)
+        widths = [hershey.advance_width(fid, ch, st["tsize"]) for ch in s]
         W = sum(widths)
         s0 = offset + (0 if align == 0 else (Ltot - W) / 2 if align == 1 else Ltot - W)
 
@@ -1498,10 +1503,7 @@ class Interpreter:
             with self._object_boundary("map attribution", paint=True):
                 x, y, w, h = mv[:4]
                 size = 6.5
-                try:
-                    tw_text = hershey.place(0, text, 0, 0, size, 0)[1]
-                except Exception:
-                    tw_text = len(text) * size * 0.62
+                tw_text = textlayout.advance(0, text, size, self.budget.fuel.charge)
                 if any(ch not in hershey.font(0).all_glyphs for ch in text):
                     tw_text = len(text) * size * 0.62      # unicode fallback font
                 tw = min(w - 6, tw_text + 8)

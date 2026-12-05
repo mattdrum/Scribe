@@ -68,7 +68,7 @@ pub(super) fn anchors<'a>(
         .map(|(i, &s)| {
             let dy = i as f64 * line;
             if y < 0. {
-                (mid, t - gap - (lines.len() - 1 - i) as f64 * line, s, 1)
+                (mid, t - gap - (lines.len().saturating_sub(1).saturating_sub(i)) as f64 * line, s, 1)
             } else if y > 0. {
                 (mid, b + gap + size + dy, s, 1)
             } else if x > 0. {

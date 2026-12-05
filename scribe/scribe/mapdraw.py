@@ -91,6 +91,8 @@ def _fmt_dist(d_km, st):
 
 # ------------------------------------------------------------------ low-level drawing
 def _draw(it, st, segs, fill=None, stroke=None, width=1.0, evenodd=False, dash=(), cap=5):
+    if not it.draw_work(st, len(segs) + len(dash)):
+        return
     m = st["m"]
     s2 = dict(st)
     s2["capjoin"], s2["dash"] = cap, dash
@@ -109,7 +111,7 @@ def _poly(pts, closed=False):
 
 def _layout(s, size):
     parts = s.split(DEG)
-    ws = [hershey.place(0, p, 0, 0, size, 0)[1] if p else 0 for p in parts]
+    ws = [hershey.advance_width(0, p, size) if p else 0 for p in parts]
     gap = size * 0.5
     return parts, ws, gap, sum(ws) + gap * (len(parts) - 1)
 
@@ -120,6 +122,10 @@ def text_width(s, size):
 
 def put_text(it, st, x, y, s, size, color=INK, align=0, halo=True):
     """Hershey text with a '°' glyph drawn as a ring; returns the rect it covers."""
+    if not it.spend(len(s) * 8):
+        return None
+    from . import textlayout
+    textlayout.charge_strokes(0, s, it.budget.fuel.charge)
     parts, ws, gap, W = _layout(s, size)
     x0 = x - (0 if align == 0 else W / 2 if align == 1 else W)
     segs, rings, cx = [], [], x0
@@ -134,6 +140,8 @@ def put_text(it, st, x, y, s, size, color=INK, align=0, halo=True):
             cx += gap
     for (rx, ry, rr) in rings:
         segs += ellipse_segs(rx, ry, rr, rr)
+    if not it.draw_work(st, len(segs), 2 if halo and _opt(st)["halo"] else 1):
+        return None
     m = st["m"]
     ts = dict(st)
     ts["capjoin"], ts["dash"] = 1 | (1 << 2), ()
@@ -165,12 +173,16 @@ def place_label(it, st, mv, ax, ay, lines, size=None, prefer=("E", "NE", "SE", "
     color = color or it.color_of(st["tcolor"])
     size = size or max(6, min(st["tsize"], 14))
     lh = size * 1.25
+    if not it.spend(sum(len(s) * 8 + 1 for s in lines)):
+        return None
     Wd = max(text_width(s, size) for s in lines)
     Hd = len(lines) * lh
     rects = _labels(st, mv)
     fx, fy, fw, fh = mv[:4]
     best = None
     for pos in prefer:
+        if not it.spend(len(rects) + 1):
+            return None
         dx, dy = _POS[pos]
         x0 = ax + (off if dx > 0 else -off - Wd if dx < 0 else -Wd / 2)
         y0 = ay + (off / 2 if dy > 0 else -Hd - off / 2 if dy < 0 else -Hd / 2)
@@ -201,22 +213,31 @@ def reserve(st, mv, rect):
     _labels(st, mv).append(rect)
 
 
-def reserve_polyline(st, mv, px, half=3.0, every=7.0):
+def reserve_polyline(it, st, mv, px, half=3.0, every=7.0):
     """With collision avoidance on, a drawn line becomes an obstacle (a chain of small boxes) so that
     labels placed later keep off it."""
     if not _opt(st)["collide"]:
         return
     rects = _labels(st, mv)
     carry = 0.0
+    if not it.spend(len(px)) or not math.isfinite(every) or every <= 0:
+        return
     for a, b in zip(px, px[1:]):
         d = math.hypot(b[0] - a[0], b[1] - a[1])
+        if not math.isfinite(d):
+            return
         t = carry
         while t <= d:
+            if not it.spend():
+                return
             f = t / d if d else 0
             x, y = a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f
             if _inside(mv, (x, y)):
                 rects.append((x - half, y - half, x + half, y + half))
-            t += every
+            next_t = t + every
+            if not next_t > t:
+                return
+            t = next_t
         carry = t - d
 
 
@@ -234,10 +255,25 @@ def draw_symbol(it, st, idx, x, y, size):
 
 
 # ------------------------------------------------------------------ records -> handlers
+def _invalid_map_date(it):
+    notice = "An out-of-range map date was ignored."
+    if notice not in it.warnings:
+        it.warnings.append(notice)
+
+
+def _explicit_map_date(it, date):
+    if date is not None:
+        try:
+            return M.from_days(date)
+        except (OverflowError, ValueError):
+            _invalid_map_date(it)
+    return None
+
+
 def h_mopt(it, st, flags, units, fmt, ext=0, date=None, datum=0):
     o = _opt(st)
     o.update(collide=bool(flags & 1), halo=not flags & 2, units=units if units in M.UNIT_KM else 0, fmt=fmt,
-             sphere=bool(ext & 1), magnetic=bool(ext & 2), date=None if date is None else M.from_days(date), datum=datum)
+             sphere=bool(ext & 1), magnetic=bool(ext & 2), date=_explicit_map_date(it, date), datum=datum)
     if datum and datum not in M._G.DATUMS:
         it.warnings.append(f"Unknown datum code {datum}: treated as WGS84. Upgrade recommended.")
         o["datum"] = datum = 0
@@ -257,7 +293,10 @@ def _map_date(it, st):
     ts = [r[5] for r in it.geo["WPT"].values() if r[5]] + [p[3] for t in it.geo["GTRACK"].values()
                                                            for sg in t[4] for p in sg if p[3]]
     if ts:
-        return _dt.datetime.fromtimestamp(max(ts), _dt.timezone.utc).date(), "record date"
+        try:
+            return _dt.datetime.fromtimestamp(max(ts), _dt.timezone.utc).date(), "record date"
+        except (OverflowError, OSError, ValueError):
+            _invalid_map_date(it)
     return _dt.date.today(), "receiver date"
 
 
@@ -420,6 +459,8 @@ def _h_mtrack(it, st, tid, flags):
     if mv is None or tk is None:
         return
     has_e = tk[3] & 1
+    if not it.spend(len(tk[4]) + sum(len(sg) for sg in tk[4])):
+        return
     allp = [p for sg in tk[4] for p in sg]
     if not allp:
         return
@@ -430,6 +471,8 @@ def _h_mtrack(it, st, tid, flags):
     for sg in tk[4]:
         if len(sg) < 2:
             continue
+        if not it.spend(len(sg)):
+            return
         px = [_px(mv, p[0] / 1e5, p[1] / 1e5) for p in sg]
         if flags & 2 and has_e:
             for i in range(1, len(sg)):
@@ -443,7 +486,9 @@ def _h_mtrack(it, st, tid, flags):
             cum, k, nxt = 0.0, 0, u
             for i in range(1, len(sg)):
                 d = M.dist_km(sg[i - 1][0] / 1e5, sg[i - 1][1] / 1e5, sg[i][0] / 1e5, sg[i][1] / 1e5)
-                while cum + d >= nxt and d > 0:
+                while math.isfinite(d) and cum + d >= nxt and d > 0:
+                    if not it.spend():
+                        return
                     f = (nxt - cum) / d
                     p = (px[i - 1][0] + (px[i][0] - px[i - 1][0]) * f, px[i - 1][1] + (px[i][1] - px[i - 1][1]) * f)
                     dx, dy = px[i][0] - px[i - 1][0], px[i][1] - px[i - 1][1]
@@ -452,7 +497,10 @@ def _h_mtrack(it, st, tid, flags):
                     _draw(it, st, [("M", (p[0] - nx, p[1] - ny)), ("L", (p[0] + nx, p[1] + ny))], None, sp, 1.0)
                     k += 1
                     place_label(it, st, mv, p[0] + nx * 1.6, p[1] + ny * 1.6, [str(k)], size=7, prefer=("C",), off=0)
-                    nxt += u
+                    next_tick = nxt + u
+                    if not next_tick > nxt:
+                        return
+                    nxt = next_tick
                 cum += d
         total_km += M.polyline_km([(p[0] / 1e5, p[1] / 1e5) for p in sg])
     if flags & 1:
@@ -492,6 +540,8 @@ def _h_marea(it, st, aid, flags, rows, cols):
     ar = it.geo["AREA"].get(aid)
     if mv is None or ar is None or not ar[4]:
         return
+    if not it.spend(len(ar[4]) + sum(len(r) for r in ar[4])):
+        return
     rings = [[(la / 1e5, lo / 1e5) for la, lo in r] for r in ar[4] if len(r) >= 3]
     if not rings:
         return
@@ -504,15 +554,20 @@ def _h_marea(it, st, aid, flags, rows, cols):
         la_hi, la_lo = max(q[0] for q in rings[0]), min(q[0] for q in rings[0])
         lo_lo, lo_hi = min(q[1] for q in rings[0]), max(q[1] for q in rings[0])
         cs = dict(st)
-        cs["clips"] = tuple(st["clips"]) + ((tf_segs(st["m"], _poly(pxr[0], True)), False),)
+        if not it.add_clip(cs, _poly(pxr[0], True)):
+            return
         gl = dict(cs)
         gl.update(fill=0, dash=(), width=max(1, st["width"] // 2))
         samples = 12
         for i in range(1, cols):
+            if not it.spend(samples + 1):
+                return
             lon = lo_lo + (lo_hi - lo_lo) * i / cols
             it.shape(gl, _poly([_px(mv, la_hi + (la_lo - la_hi) * k / samples, lon) for k in range(samples + 1)]),
                      fill=False, open_=True)
         for j in range(1, rows):
+            if not it.spend(samples + 1):
+                return
             lat = la_hi + (la_lo - la_hi) * j / rows
             it.shape(gl, _poly([_px(mv, lat, lo_lo + (lo_hi - lo_lo) * k / samples) for k in range(samples + 1)]),
                      fill=False, open_=True)
@@ -622,7 +677,7 @@ def h_mline(it, st, la1, lo1, la2, lo2, flags, label, prec=None):
         _arrow(it, st, px[-2], px[-1], 8, sp)
     _draw(it, st, ellipse_segs(px[-1][0], px[-1][1], 3, 3), sp, ("solid", (255, 255, 255, 255)), 0.8)
     _line_label(it, st, mv, px, la1, lo1, la2, lo2, flags, label, rhumb=mode == 2)
-    reserve_polyline(st, mv, px)
+    reserve_polyline(it, st, mv, px)
 
 
 def h_mray(it, st, la, lo, brg10, length, unit, flags, label, prec=None):
@@ -649,7 +704,7 @@ def h_mray(it, st, la, lo, brg10, length, unit, flags, label, prec=None):
     if txt and last > 0:
         place_label(it, st, mv, px[last][0], px[last][1], txt, size=max(6, min(st["tsize"], 10)),
                     prefer=_outward_order(px[:last + 1], px[last]), off=6)
-    reserve_polyline(st, mv, px[:last + 1])
+    reserve_polyline(it, st, mv, px[:last + 1])
 
 
 def _bounds(mv):
@@ -667,10 +722,20 @@ def _bounds(mv):
 
 
 def _frange(a, b, step):
-    k = math.ceil(a / step - 1e-9)
-    while k * step <= b + 1e-9:
-        yield k * step
-        k += 1
+    if not all(map(math.isfinite, (a, b, step))) or step <= 0:
+        return
+    low, high = a / step - 1e-9, (b + 1e-9) / step
+    if not all(map(math.isfinite, (low, high))):
+        return
+    # Integer indices progress even if a floating-point increment would not.
+    # Stop rather than emit duplicate rounded coordinates.
+    prev = -math.inf
+    for index in range(math.ceil(low), math.floor(high) + 1):
+        value = index * step
+        if value <= prev or value > b + 1e-9:
+            return
+        yield value
+        prev = value
 
 
 def h_mgrid(it, st, kind, step, flags):
@@ -685,16 +750,22 @@ def h_mgrid(it, st, kind, step, flags):
         dlon, dlat = {1: (20.0, 10.0), 2: (2.0, 1.0), 3: (2 / 24, 1 / 24)}.get(step, (20.0, 10.0))
     else:
         dlon = dlat = max(0.001, step / 100)
-    if (la_hi - la_lo) / dlat * (lo_hi - lo_lo) / dlon > 6000:
+    lat_lines, lon_lines = (la_hi - la_lo) / dlat, (lo_hi - lo_lo) / dlon
+    if (not all(map(math.isfinite, (lat_lines, lon_lines))) or
+            max(lat_lines, lon_lines) > 2000 or lat_lines * lon_lines > 6000):
         it.warnings.append("MGRID too dense for this view; skipped")
         return
     nlat = max(8, int((la_hi - la_lo) / 3))
     nlon = max(8, int((lo_hi - lo_lo) / 3))
     if not labels_only:
         for lon in _frange(lo_lo, lo_hi, dlon):
+            if not it.spend(nlat + 1):
+                return
             pts = [_px(mv, la_lo + (la_hi - la_lo) * k / nlat, lon) for k in range(nlat + 1)]
             it.shape(gs, _poly(pts), fill=False, open_=True)
         for lat in _frange(la_lo, la_hi, dlat):
+            if not it.spend(nlon + 1):
+                return
             if abs(lat) >= 90:
                 continue
             pts = [_px(mv, lat, lo_lo + (lo_hi - lo_lo) * k / nlon) for k in range(nlon + 1)]
@@ -705,14 +776,18 @@ def h_mgrid(it, st, kind, step, flags):
     color = (90, 90, 90, 255)
     if kind == 1:
         for lon in _frange(lo_lo - dlon, lo_hi, dlon):
+            if not it.spend():
+                return
             for lat in _frange(la_lo - dlat, la_hi, dlat):
+                if not it.spend():
+                    return
                 cl, co = lat + dlat / 2, lon + dlon / 2
                 if not (-90 < cl < 90 and -180 < co < 180):
                     continue
                 p = _px(mv, cl, co)
                 if not _inside(mv, p, 4):
                     continue
-                s = M.to_maidenhead(cl, co, {1: 2, 2: 4, 3: 6}[step])
+                s = M.to_maidenhead(cl, co, {1: 2, 2: 4, 3: 6}.get(step, 2))
                 sw = text_width(s, size)
                 p1, p2 = _px(mv, cl, co - dlon / 2), _px(mv, cl, co + dlon / 2)
                 if abs(p2[0] - p1[0]) < sw + 3 and math.hypot(p2[0] - p1[0], p2[1] - p1[1]) < sw + 3:
@@ -728,10 +803,14 @@ def h_mgrid(it, st, kind, step, flags):
         dec = max(0, math.ceil(-math.log10(dlat) - 1e-9))
         fx, fy, fw, fh = mv[:4]
         for lat in _frange(la_lo, la_hi, dlat):
+            if not it.spend():
+                return
             p = _px(mv, lat, lo_lo)
             if fy + 8 < p[1] < fy + fh - 4:
                 put_text(it, st, fx + 3, p[1] - 2, f"{abs(lat):.{dec}f}{DEG}{'N' if lat >= 0 else 'S'}", size, color)
         for lon in _frange(lo_lo, lo_hi, dlon):
+            if not it.spend():
+                return
             p = _px(mv, la_hi, lon)
             if fx + 14 < p[0] < fx + fw - 20:
                 put_text(it, st, p[0] + 2, fy + size + 2, f"{abs(lon):.{dec}f}{DEG}{'E' if lon >= 0 else 'W'}", size, color)
@@ -884,8 +963,9 @@ def h_mdecl(it, st, corner, size, flags, date=None):
     if mv is None:
         return
     la, lo = _view_centre(mv)
-    if date is not None:
-        d, src = M.from_days(date), "map date"
+    d = _explicit_map_date(it, date)
+    if d is not None:
+        src = "map date"
     else:
         d, src = _map_date(it, st)
     f = MAG.field(la, lo, d)

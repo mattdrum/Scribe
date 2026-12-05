@@ -24,6 +24,16 @@ jobs:
         with:
           toolchain: "1.100.1"
           targets: wasm32-unknown-unknown
+          components: clippy
+      - name: Verify checked-in browser WASM against a fresh reproducible build
+        run: bash tools/rebuild-browser-wasm.sh --check
+      - name: Verify checked-in browser bulletin transport
+        run: |
+          ver=0.2.100
+          work="$(mktemp -d)"
+          curl --retry 3 --retry-all-errors -fsSL -o "$work/bindgen.tgz" "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${ver}/wasm-bindgen-${ver}-x86_64-unknown-linux-musl.tar.gz"
+          tar -C "$work" --strip-components=1 -xzf "$work/bindgen.tgz"
+          PATH="$work:$PATH" bash tools/rebuild-bulletin-wasm.sh --check
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -33,6 +43,11 @@ jobs:
           python -m pip install --upgrade pip
           grep -vi '^pycairo' scribe/requirements.txt | python -m pip install -c scribe/constraints-alpha.txt -r /dev/stdin
           python -m pip install -c scribe/constraints-alpha.txt pycairo cairosvg
+      - name: Deny unchecked receive arithmetic, indexing and casts in the core crate
+        working-directory: app/core
+        run: |
+          cargo clippy --locked --lib -- -D clippy::cast_possible_truncation -D clippy::cast_sign_loss -D clippy::cast_possible_wrap -D clippy::arithmetic_side_effects -D clippy::indexing_slicing
+          cargo clippy --locked --lib --target wasm32-unknown-unknown -- -D clippy::cast_possible_truncation -D clippy::cast_sign_loss -D clippy::cast_possible_wrap -D clippy::arithmetic_side_effects -D clippy::indexing_slicing
       - name: Decoder, renderer, and gallery tests
         working-directory: app/core
         env:
@@ -41,12 +56,25 @@ jobs:
       - name: FM bulletin modem
         working-directory: app/fm
         run: cargo test -- --test-threads=1
-      - name: WASM core
-        working-directory: app/core
-        run: cargo build --release --target wasm32-unknown-unknown
+      - name: WASM checked integer reader vectors
+        run: |
+          out="$RUNNER_TEMP/scribe-uleb64-vectors.wasm"
+          rustc --edition 2021 --target wasm32-unknown-unknown --crate-type cdylib conformance/security/uleb64_wasm.rs -o "$out"
+          node conformance/security/check_uleb64_wasm.mjs "$out"
+      - name: Fresh WASM viewer identity-input smoke check
+        run: node conformance/security/check_wasm_identity_inputs.mjs app/web/scribe_core.wasm
+      - name: Shared receipt reference and proposal vectors in browser WASM
+        run: node conformance/security/check_reference_wasm.mjs app/web/scribe_core.wasm
+      - name: Shared nested lengths in browser WASM
+        run: node conformance/security/check_nested_width_wasm.mjs app/web/scribe_core.wasm
+      - name: Template grid boundary cards in browser WASM
+        run: node conformance/security/check_template_grid_wasm.mjs app/web/scribe_core.wasm
+      - name: Shared TABLE admission and WASM input caps
+        run: node conformance/security/check_receive_admission_wasm.mjs app/web/scribe_core.wasm
+      - name: Verify the bounded browser ingress paths
+        run: node conformance/security/check_host_ingress.mjs
       - name: Assemble the web app
         run: |
-          cp app/core/target/wasm32-unknown-unknown/release/scribe_core.wasm app/web/scribe_core.wasm
           python3 - << 'PY'
           import pathlib
           root = pathlib.Path("app/web")

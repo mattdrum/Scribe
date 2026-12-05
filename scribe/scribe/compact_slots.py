@@ -11,8 +11,8 @@ LAYOUT = {sid: slots.TYPES[row[1]]["wire_class"] for sid, row in slots.SLOTS.ite
 BLOCK = 0
 
 
-def read_fields(block):
-    r = R(block)
+def read_fields(block, *, fuel=None):
+    r = R(block, fuel=fuel)
     fields = wire.decode(r)
     if r.more():
         raise ValueError("trailing keyed slots")
@@ -60,13 +60,13 @@ def pack(fields):
     return wire.encode(out)
 
 
-def unpack(block):
+def unpack(block, *, fuel=None):
     fields = []
-    for field in read_fields(block):
+    for field in read_fields(block, fuel=fuel):
         if (field.slot_id, field.wire_class) != (BLOCK, 2):
             fields.append(field)
             continue
-        r = R(field.value)
+        r = R(field.value, fuel=fuel)
         mask = r.u()
         if not mask or mask & 1 or mask >> 48:
             raise ValueError("invalid compact-v1 presence map")
@@ -202,9 +202,9 @@ def _read_short(r, count):
     return fields
 
 
-def decode_list(block):
-    r = R(block)
+def decode_list(block, *, fuel=None):
+    r = R(block, fuel=fuel)
     lead = r.u8()
     if SHORT_BASE < lead <= SHORT_LAST:
         return _read_short(r, lead - SHORT_BASE)
-    return unpack(block)
+    return unpack(block, fuel=fuel)

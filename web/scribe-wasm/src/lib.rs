@@ -5,6 +5,7 @@ use scribe_core::decode::{decode, Policy};
 use scribe_core::encode::{chunk_account, encode_doc};
 use scribe_core::starter;
 use scribe_core::view::{render_doc, render_with_opts, RenderOpts};
+use scribe_core::{with_authoring_json, MAX_INPUT_BYTES};
 use serde_json::{json, Value};
 use wasm_bindgen::prelude::*;
 
@@ -38,6 +39,11 @@ pub fn render_rgba(bytes: &[u8]) -> Result<Rgba, String> {
 }
 
 fn render_choice(bytes: &[u8], opts: RenderOpts) -> Result<Rgba, String> {
+    scribe_core::read::with_receive_scope(|| render_choice_scoped(bytes, opts))
+}
+
+fn render_choice_scoped(bytes: &[u8], opts: RenderOpts) -> Result<Rgba, String> {
+    use scribe_core::read::admit_receive_work;
     let view = render_with_opts(bytes, &[], 0.0, 0, opts);
     if view.width <= 0 || view.height <= 0 {
         return Err("empty picture".into());
@@ -48,6 +54,9 @@ fn render_choice(bytes: &[u8], opts: RenderOpts) -> Result<Rgba, String> {
             view.width, view.height
         ));
     }
+    if view.svg.len() > 8 * MAX_INPUT_BYTES || !admit_receive_work(view.svg.len()) {
+        return Err("SVG output exceeds the receive work limit".into());
+    }
     let tree = resvg::usvg::Tree::from_str(&view.svg, &resvg::usvg::Options::default())
         .map_err(|e| format!("svg: {e}"))?;
     let size = tree.size();
@@ -55,6 +64,11 @@ fn render_choice(bytes: &[u8], opts: RenderOpts) -> Result<Rgba, String> {
     let height = size.height().ceil() as u32;
     if width == 0 || height == 0 || width > 4096 || height > 4096 {
         return Err(format!("raster size {width}×{height}"));
+    }
+    let pixels = usize::try_from(width).ok().zip(usize::try_from(height).ok())
+        .and_then(|(w, h)| w.checked_mul(h)).ok_or("invalid raster area")?;
+    if !admit_receive_work(pixels) {
+        return Err("preview raster exceeds the receive work limit".into());
     }
     let mut pixmap = resvg::tiny_skia::Pixmap::new(width, height).ok_or("pixmap")?;
     resvg::render(
@@ -114,13 +128,11 @@ pub fn inspect_json(bytes: &[u8]) -> String {
 }
 
 pub fn encode_json(doc_json: &str) -> Result<Vec<u8>, String> {
-    let doc: Value = serde_json::from_str(doc_json).map_err(|e| e.to_string())?;
-    encode_doc(&doc)
+    with_authoring_json([doc_json], |[doc]| encode_doc(&doc))
 }
 
 pub fn card_bytes(spec_json: &str) -> Result<Vec<u8>, String> {
-    let spec: Value = serde_json::from_str(spec_json).map_err(|e| e.to_string())?;
-    starter::card(&spec)
+    with_authoring_json([spec_json], |[spec]| starter::card(&spec))
 }
 
 pub fn palette_json() -> String {
@@ -151,8 +163,11 @@ fn i_arg(args: &Value, key: &str) -> i64 {
 /// Append one drawing operation to the last draw chunk.
 /// `kind` is `line`, `rect`, `ellipse`, or `text`.
 pub fn edit_doc(doc_json: &str, kind: &str, args_json: &str) -> Result<String, String> {
-    let mut doc: Value = serde_json::from_str(doc_json).map_err(|e| e.to_string())?;
-    let args: Value = serde_json::from_str(args_json).map_err(|e| e.to_string())?;
+    if kind.len() > 7 { return Err("unknown edit".into()); }
+    with_authoring_json([doc_json, args_json], |[doc, args]| edit_value(doc, kind, args))
+}
+
+fn edit_value(mut doc: Value, kind: &str, args: Value) -> Result<String, String> {
     let chunks = doc
         .get_mut("chunks")
         .and_then(|c| c.as_array_mut())
@@ -198,7 +213,7 @@ pub fn edit_doc(doc_json: &str, kind: &str, args_json: &str) -> Result<String, S
             } else {
                 ops.push(json!([
                     "ELLIPSE",
-                    [x + w / 2, y + h / 2],
+                    [x.checked_add(w / 2).ok_or("x coordinate exceeds range")?, y.checked_add(h / 2).ok_or("y coordinate exceeds range")?],
                     (w / 2).max(1),
                     (h / 2).max(1)
                 ]));
@@ -282,8 +297,17 @@ fn frame_of(pic: Rgba) -> Frame {
     Frame { width: pic.width, height: pic.height, rgba: pic.pixels, notices, credits }
 }
 
+fn check_hex_size(hex: &str) -> Result<(), String> {
+    if hex.len() > MAX_INPUT_BYTES.saturating_mul(2) {
+        Err("hex payload exceeds SCRIBE input limit".into())
+    } else {
+        Ok(())
+    }
+}
+
 #[wasm_bindgen]
 pub fn schematic_info(hex: &str) -> Result<String, JsValue> {
+    check_hex_size(hex).map_err(err)?;
     scribe_core::schem::inspect(hex).map(|v| v.to_string()).map_err(err)
 }
 
@@ -294,8 +318,8 @@ pub fn schematic_new(x: i32, y: i32, step: u32, iec: bool) -> Result<String, JsV
 
 #[wasm_bindgen]
 pub fn schematic_change(hex: &str, change: &str) -> Result<String, JsValue> {
-    let change = serde_json::from_str(change).map_err(|e| err(format!("{e}")))?;
-    scribe_core::schem::editor::change(hex, &change).map_err(err)
+    check_hex_size(hex).map_err(err)?;
+    with_authoring_json([change], |[change]| scribe_core::schem::editor::change(hex, &change)).map_err(err)
 }
 
 #[wasm_bindgen]
@@ -305,8 +329,7 @@ pub fn schematic_palette() -> String {
 
 #[wasm_bindgen]
 pub fn command_sizes(ops_json: &str) -> Result<Vec<u32>, JsValue> {
-    let ops = serde_json::from_str(ops_json).map_err(|e| err(format!("{e}")))?;
-    scribe_core::encode::command_sizes(&ops).map_err(err)
+    with_authoring_json([ops_json], |[ops]| scribe_core::encode::command_sizes(&ops)).map_err(err)
 }
 
 #[wasm_bindgen]
@@ -407,6 +430,7 @@ pub fn starter_card(spec_json: &str) -> Result<Vec<u8>, JsValue> {
 
 #[wasm_bindgen]
 pub fn starter_read(payload: &str) -> Result<String, JsValue> {
+    check_hex_size(payload).map_err(err)?;
     starter::read_card(payload).map(|spec| spec.to_string()).map_err(err)
 }
 
@@ -556,8 +580,8 @@ mod tests {
     }
 
     /// Drops elements tagged `scribe-attribution`, and clip paths referenced only by those elements.
-    /// The plate is clipped with its own copy of the map clip, so that copy has to go too; document
-    /// clips stay because nothing else points at the plate's ids.
+    /// Attribution and ordinary drawing can share a map clip. Remove only
+    /// attribution-only definitions, including newly orphaned clip ancestors.
     fn strip_attribution(svg: &str) -> String {
         let class = format!("class=\"{}\"", scribe_core::ATTRIBUTION_CLASS);
         let mut drop_clips = Vec::new();
@@ -584,13 +608,6 @@ mod tests {
             }
         }
         let mut out = svg.to_string();
-        for id in &drop_clips {
-            let marker = format!("<clipPath id=\"{id}\"");
-            if let Some(i) = out.find(&marker) {
-                let end = out[i..].find("</clipPath>").map(|n| i + n + "</clipPath>".len()).unwrap_or(out.len());
-                out.replace_range(i..end, "");
-            }
-        }
         loop {
             let Some(i) = out.find(&class) else { break };
             let start = out[..i].rfind('<').unwrap_or(0);
@@ -600,6 +617,19 @@ mod tests {
                 out[start..].find("</text>").map(|n| start + n + "</text>".len()).unwrap_or(out.len())
             };
             out.replace_range(start..end, "");
+        }
+        loop {
+            let mut removed = false;
+            for id in &drop_clips {
+                let usage = format!("clip-path=\"url(#{id})\"");
+                if out.contains(&usage) { continue; }
+                let marker = format!("<clipPath id=\"{id}\"");
+                let Some(i) = out.find(&marker) else { continue };
+                let Some(end) = out[i..].find("</clipPath>") else { continue };
+                out.replace_range(i..i + end + "</clipPath>".len(), "");
+                removed = true;
+            }
+            if !removed { break; }
         }
         out
     }
@@ -622,6 +652,21 @@ mod tests {
             rest = &rest[stop + end.len()..];
         }
         out
+    }
+
+    #[test]
+    fn attribution_removal_preserves_shared_clip_definitions() {
+        let class = scribe_core::ATTRIBUTION_CLASS;
+        let svg = format!(concat!(
+            r##"<svg><defs><clipPath id="shared"><path d="M0 0"/></clipPath>"##,
+            r##"<clipPath id="private"><g clip-path="url(#shared)"><path d="M1 1"/></g></clipPath></defs>"##,
+            r##"<path clip-path="url(#shared)" d="M2 2"/><path clip-path="url(#private)" class="{}" d="M3 3"/></svg>"##,
+        ), class);
+        let kept = strip_attribution(&svg);
+        assert!(kept.contains("id=\"shared\""));
+        assert!(kept.contains("d=\"M2 2\""));
+        assert!(!kept.contains("id=\"private\""));
+        assert!(!kept.contains(class));
     }
 
     #[test]

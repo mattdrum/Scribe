@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+
+const rows = JSON.parse(readFileSync(new URL("./template-grid.json", import.meta.url), "utf8"));
+const {instance: {exports: wasm}} = await WebAssembly.instantiate(readFileSync(process.argv[2]));
+
+function exchange(bytes, operation) {
+  const input = wasm.scribe_in(bytes.length);
+  new Uint8Array(wasm.memory.buffer, input, bytes.length).set(bytes);
+  const output = operation(bytes.length);
+  const n = new DataView(wasm.memory.buffer).getUint32(output, true);
+  return Buffer.from(new Uint8Array(wasm.memory.buffer, output + 4, n));
+}
+
+// Ordinary by-reference cards exercise the shipped authoring and viewer ABIs.
+const valid = rows.filter(row => row.grid !== null);
+const outputs = new Set();
+function render(grid) {
+  const spec = {template: 1, by_ref: true, slots: grid ? {grid} : {}};
+  const card = exchange(Buffer.from(JSON.stringify(spec)), wasm.scribe_card);
+  const view = JSON.parse(exchange(card, n => wasm.scribe_view(n, 0, 0)).toString());
+  assert.deepEqual(view.notices, [], grid);
+  assert.ok(view.svg.startsWith("<svg"), grid);
+  return view.svg;
+}
+outputs.add(render(null));
+for (const {grid} of valid) {
+  const svg = render(grid);
+  assert.ok(!outputs.has(svg), `grid did not render distinctly: ${grid}`);
+  outputs.add(svg);
+}
+console.log(`Production WASM template grid boundary cards: ${valid.length} passed.`);

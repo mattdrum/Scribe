@@ -21,6 +21,8 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## Safer by default
 
+- Receivers validate timeline and schematic data before rendering, share a work budget across receive stages, and cap allocations at browser and compressed-frame boundaries. No wire-format changes.
+
 Both decoders enforce resource limits and have regression tests for issues found by fuzzing. The limits (per-chunk and per-stream decompression,
 chunk count, nesting depth, allocation, render steps, drawing commands and call depth) are part of the
 spec, enforced in both implementations, and tested by vectors. What is not bounded yet (input length,

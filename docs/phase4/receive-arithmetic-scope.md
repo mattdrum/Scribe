@@ -1,5 +1,8 @@
 # Phase 4: receive arithmetic scope
 
+Historical scoped-lint checkpoint. For the subsequent module-level enforcement,
+shared work budget and input caps, see [the ADR 0033 addendum](adr-0033-receive-work-addendum.md).
+
 This is an implementation review, not a V1 wire decision. Native and browser
 receive paths use the same Rust crate. The CI Clippy commands exercise the
 scopes below on native and wasm32; the separate cast lints remain crate-wide.

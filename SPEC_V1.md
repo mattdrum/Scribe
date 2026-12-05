@@ -45,7 +45,7 @@ Chunk type lower 7 bits are the ASCII class; high bit set means compressed paylo
 | S | 53 | SYMDEF operations; local symbol IDs 0–127 |
 | D | 44 | b pass, operations |
 | T | 54 | u template ID, u width, u height, u background, palette/draw/FIELD and template TABLE references |
-| F | 46 | u template ID, 2 B CRC of T payload, u count, that many strings; missing/wrong template not silently substituted |
+| F | 46 | u template ID, 2 B big-endian CRC-16 of the exact logical T payload after admitted decompression, u count, that many strings; requires both tid and CRC |
 | A | 41 | TIMELINE/TRACK operations |
 | G | 47 | u page, str title; page 0 before first G; shared resources per legacy |
 | X/x | 58/78 | u registered ext ID, remaining bytes within enclosing payload; mandatory/ancillary respectively |
@@ -118,6 +118,8 @@ The accepted math/diagram/ALT, stroke-style and coordinate-precision work belong
 Semantic tables MUST match the intended version and full 32 B SHA-256 of canonical bytes; no similarly named local substitute. If unavailable, show known raw typed values/code and notice, optional ALT. Cosmetic tables may render locally with an appropriate notice without changing typed meaning. Pin resource class, immutable version, size/hash, source/license and generator. Library hints, CRC-16 and 8 B hashes only help find candidates. STX1 is a grammar dependency, not a replaceable resource; missing required compression dictionaries precede semantic fallback and must not be called a known value. If a record promises immediate offline readability, keep the information for that claim independently decodable.
 
 Only ext 69 may carry OTA schema/library enrichment. Accept complete fetched bytes for an object only on equality with its full 32 B pin and independent resource type, checked size, supported algorithm and exact scope. Matching unsigned replies are valid for the object. Hash pins are not publisher or sender authentication and don't install custom data as authoritative global defaults. Use immutable exact-version canonical publication and separate scoped cache; keep historical resources side by side. No pre-alpha manifest/reply signatures; reserve one optional future authorship slot, not a required field or mismatch override. No card-directed requests or implicit fetching, no network authority; an operator-controlled viewer path needs separate authorization, validation and license/provenance. Cold/offline/partial cache misses leave original identity/bytes untouched and immediately render the available rung. Production ext69 feature/version selectors, pin carrier and slot limits are TBD; existing lab 15 B request/53 B reply did not establish interoperability.
+
+Resolve F only against a T with matching tid and big-endian CRC of the exact logical payload after admitted decompression, never by re-encoding. FIELD and field-backed TABLE bind only within that matched call, including exit on failure; no later D inherits them. A mismatch yields a notice and no substituted labels. Require declared version and full SHA-256 for nonlocal semantic resources; cold receivers present available fallback immediately rather than waiting for ext69, whose qualification remains open.
 
 ## 9. REF, intent and immutable corrections
 

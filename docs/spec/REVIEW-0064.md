@@ -34,3 +34,5 @@
 - **R64-03**: Approved E0–E7/E8–EF design, not production emission. Registry, fallback association and old-reader evidence are required.
 
 - **R64-04**: Approved scoped fallback and suffix suppression. Exact association and cross-runtime complete-stream tests still gate implementation.
+
+- **R64-05**: Approved raw logical T CRC plus tid, matched-only fields, version/full hash for nonlocal resources, and no wait for ext69.

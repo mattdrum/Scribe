@@ -145,3 +145,33 @@ test("cancelling Custom forms navigation keeps a drawing and its unsaved layer",
   await page.getByRole("link", { name: "Back to SCRIBE" }).tap();
   await expect(page).toHaveURL(app + "index.html");
 });
+
+test("editing after fill or response import preserves a version’s tags and pin", async ({ page }) => {
+  await page.goto(app + "custom-forms.html");
+  await page.getByRole("button", { name: "Try a sample survey" }).tap();
+  await page.getByLabel("Library tags").fill("drill");
+  await page.getByLabel("Pin in library").check();
+  await page.getByRole("button", { name: "Save to library" }).tap();
+  await expect(page.getByRole("status")).toContainText("Design saved");
+  const version = page.getByRole("button", { name: /★ Lantern Ridge exercise survey/ });
+  await expect(version).toBeVisible();
+  await page.getByRole("button", { name: "Fill this form" }).tap();
+  await page.getByRole("button", { name: "Edit form design" }).tap();
+  await expect(page.getByLabel("Library tags")).toHaveValue("drill");
+  await expect(page.getByLabel("Pin in library")).toBeChecked();
+  await page.getByRole("button", { name: "Save to library" }).tap();
+  await expect(page.getByRole("status")).toContainText("Design saved");
+  await page.getByRole("button", { name: "Fill this form" }).tap();
+  await page.getByRole("group", { name: "Ready to relay? (required)" }).getByLabel("Answer this question").check();
+  await page.getByRole("group", { name: "Exercise sector (required)" }).getByRole("combobox").selectOption("north");
+  const response = await downloaded(page, "Download response");
+  await open(page, response.bytes);
+  await expect(page.getByRole("status")).toContainText("wasn’t added to the library");
+  await page.getByRole("button", { name: "Edit form design" }).tap();
+  await expect(page.getByLabel("Library tags")).toHaveValue("drill");
+  await expect(page.getByLabel("Pin in library")).toBeChecked();
+  await page.getByRole("button", { name: "Save to library" }).tap();
+  await expect(page.getByRole("status")).toContainText("Design saved");
+  await page.getByLabel("Search titles and tags").fill("drill");
+  await expect(version).toBeVisible();
+});

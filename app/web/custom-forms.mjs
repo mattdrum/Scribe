@@ -5,6 +5,8 @@ const KEY = "scribe.local-custom-forms.v1";
 const LIB_MAX = 24;
 const LIB_CAP = 768 * 1024;
 let schema = null;
+let responseVersion = null;
+let draftMetadata = null;
 let designRows = [];
 let generation = 0;
 let answerReaders = [];
@@ -192,8 +194,10 @@ function drawAnswer(field, value) {
   $("answer-fields").append(box);
   return [field.id, read];
 }
-function showFill(doc) {
+function showFill(doc, metadata = null) {
   schema = doc.schema;
+  responseVersion = doc.schemaHash;
+  draftMetadata = metadata;
   $("design").hidden = true;
   $("fill").hidden = false;
   $("fill-title").textContent = schema.title;
@@ -255,11 +259,19 @@ $("fill-design").onclick = action(async () => {
   const doc = await makeForm(draft());
   if (!dirty || window.confirm("Fill this version? Download or save the design first to keep it separately.")) {
     dirty = false;
-    showFill(doc);
+    showFill(doc, { tags: $("tags").value, favorite: $("favorite").checked });
     status("");
   }
 });
-$("edit-design").onclick = () => { if (schema && leave()) showDesign(schema); };
+$("edit-design").onclick = action(() => {
+  if (!schema || !leave()) return;
+  let metadata = draftMetadata;
+  if (!metadata) {
+    try { metadata = libraryEntries().find(row => row.hash === responseVersion); }
+    catch { status("Library metadata is unavailable; the opened form is still editable."); }
+  }
+  showDesign(schema, metadata ?? {});
+});
 $("save-design").onclick = action(async () => {
   const data = await makeForm(draft());
   const rows = libraryEntries().filter(row => row.hash !== data.schemaHash);

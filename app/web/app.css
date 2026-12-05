@@ -24,6 +24,8 @@
 #template-picture svg, #review-picture svg { display: block; max-width: 100%; width: auto; height: auto; max-height: 39dvh; margin: auto; }
 #template-description, #card-status, #review-info { font-size: .88rem; color: var(--muted); }
 #review-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1.1rem; }
+#review-image-lines { white-space: pre-wrap; overflow-wrap: anywhere; }
+#quill-send-result:empty { margin: 0; }
 #review-source { font-weight: 650; overflow-wrap: anywhere; }
 .preset-bar, .preset-actions { display: flex; gap: .5rem; align-items: end; flex-wrap: wrap; }
 .preset-bar { margin-bottom: .8rem; }

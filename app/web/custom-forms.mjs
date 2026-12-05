@@ -1,6 +1,6 @@
-import {stageResponse, stagedResponse} from "./form-bulletin.mjs";
+import {answerLines, removeReview, reviewedForms, stageResponse, stagedResponse} from "./form-bulletin.mjs";
 import {bindStation, profileAnswers} from "./station.mjs";
-import { FILE_CAP, MAX_FIELDS, controls, demo, makeForm, readForm, schemaOf } from "./custom-form-model.mjs";
+import { FILE_CAP, MAX_FIELDS, answersOf, controls, demo, makeForm, readForm, schemaOf } from "./custom-form-model.mjs";
 
 import {KEY, LIB_MAX, LIB_CAP, libraryEntries} from "./saved-library.mjs";
 
@@ -17,6 +17,8 @@ const SAVED_MAX = 24;
 const SAVED_CAP = 1024 * 1024;
 const nativeAndroid = Boolean(window.__TAURI_INTERNALS__) && /Android/u.test(navigator.userAgent);
 let activeResponseId = null;
+let activeReviewToken;
+let responseIndex = [];
 let schema = null;
 let responseVersion = null;
 let draftMetadata = null;
@@ -65,6 +67,7 @@ function scene(name) {
   for (const id of ["home", "design", "fill", "preview", "saved"]) $(id).hidden = id !== name;
   $("design-library").hidden = name !== "home" && name !== "design";
   $("open-saved").hidden = name === "saved";
+  if (name === "home") listReviews();
   window.scrollTo(0, 0);
 }
 function status(message) { $(previewReturn ? "preview-status" : "status").textContent = message; }
@@ -296,10 +299,11 @@ function updateDefaults(forget) {
 $("remember-answers").onclick = action(() => updateDefaults(false));
 $("forget-answers").onclick = action(() => updateDefaults(true));
 bindStation(() => status("Station details saved. They apply to new forms."));
-function showFill(doc, metadata = null, savedId = null) {
+function showFill(doc, metadata = null, savedId = null, reviewToken = undefined) {
   closePreview(false);
   schema = doc.schema;
   activeResponseId = savedId;
+  activeReviewToken = reviewToken;
   responseVersion = doc.schemaHash;
   draftMetadata = metadata;
   scene("fill");
@@ -468,13 +472,81 @@ function storeResponses(rows) {
   }
   localStorage.setItem(SAVED_KEY, json);
 }
+function describeResponse(row) {
+  try {
+    const doc = JSON.parse(row.data);
+    const schema = schemaOf(doc.schema);
+    const answers = answersOf(schema, doc.answers);
+    const fields = schema.fields.filter(field => Object.hasOwn(answers, field.id));
+    // Put identifying text and selected names ahead of checkboxes in the short summary.
+    const rank = field => ({boolean: 2, many: 1, long: 1}[field.type] ?? 0);
+    const parts = fields.sort((a, b) => rank(a) - rank(b)).map(field =>
+      field.label + " · " + answerLines(field, answers[field.id]).join(", "));
+    return {...row, title: schema.title, parts};
+  } catch {
+    // A damaged entry can still be opened for its validation error or individually removed.
+    return {...row, title: row.title || "Form review", parts: []};
+  }
+}
+function summary(parts, query = "") {
+  const ordered = query ? parts.filter(part => part.toLowerCase().includes(query)) : [];
+  const visible = ordered.length ? ordered : parts;
+  return visible.slice(0, 2).map(part => {
+    const text = part.replace(/\s+/gu, " ");
+    if (text.length <= 76) return text;
+    const start = Math.max(0, text.toLowerCase().indexOf(query) - 25);
+    return (start ? "…" : "") + text.slice(start, start + 75) + (text.length > start + 75 ? "…" : "");
+  }).join(" · ");
+}
+function indexSavedResponses() {
+  const rows = savedResponses().map(describeResponse);
+  const byTitle = new Map();
+  for (const row of rows) {
+    if (!byTitle.has(row.title)) byTitle.set(row.title, new Map());
+    const counts = byTitle.get(row.title);
+    for (const part of row.parts) counts.set(part, (counts.get(part) || 0) + 1);
+  }
+  for (const row of rows) {
+    const counts = byTitle.get(row.title);
+    row.parts.sort((a, b) => counts.get(a) - counts.get(b));
+  }
+  return rows;
+}
+async function resumeReview(token) {
+  const {doc, savedId} = await stagedResponse(token);
+  showFill(doc, null, savedId, token);
+  history.replaceState(null, "", "?resume=" + encodeURIComponent(token));
+  status("Reviewed answers restored.");
+}
+function listReviews() {
+  const list = $("review-list");
+  list.replaceChildren();
+  $("recent-reviews").hidden = true;
+  let rows;
+  try { rows = reviewedForms(); } catch { return; }
+  for (const row of rows.map(describeResponse)) {
+    const item = el("li"), info = el("div"), buttons = el("div");
+    info.append(el("h3", row.title), el("p", summary(row.parts)));
+    buttons.className = "actions";
+    buttons.append(button("Back to answers", action(() => resumeReview(row.token))),
+      button("Remove review", action(() => {
+        if (!window.confirm("Remove this review from the tab? Any answers you haven’t saved in SCRIBE will be lost.")) return;
+        removeReview(row.token);
+        listReviews();
+      })));
+    item.append(info, buttons);
+    list.append(item);
+  }
+  $("recent-reviews").hidden = !rows.length;
+}
 function listResponses() {
   const list = $("saved-responses");
   list.replaceChildren();
-  const rows = savedResponses();
-  $("saved-filter").hidden = rows.length < 2;
+  const rows = responseIndex;
+  $("saved-filter").hidden = !rows.length;
   const query = $("saved-filter").hidden ? "" : $("response-search").value.trim().toLowerCase();
-  const matches = rows.filter(row => row.title.toLowerCase().includes(query));
+  const matches = rows.filter(row => row.title.toLowerCase().includes(query) ||
+    row.parts.some(part => part.toLowerCase().includes(query)));
   for (const row of matches) {
     const item = el("li");
     const buttons = el("div");
@@ -494,7 +566,9 @@ function listResponses() {
     })));
     buttons.lastChild.className = "remove";
     const info = el("div");
-    info.append(el("h2", row.title), el("p", `Saved ${time}`));
+    info.append(el("h2", row.title));
+    if (row.parts.length) info.append(el("p", summary(row.parts, query)));
+    info.append(el("p", `Saved ${time}`));
     item.append(info, buttons);
     list.append(item);
   }
@@ -504,10 +578,17 @@ function showSaved(message = "") {
   closePreview(false);
   scene("saved");
   $("response-search").value = "";
+  responseIndex = indexSavedResponses();
   listResponses();
   $("saved-title").focus({ preventScroll: true });
   status(message);
 }
+window.addEventListener("storage", event => {
+  if (!$("saved").hidden && (event.key === SAVED_KEY || event.key === null)) {
+    responseIndex = indexSavedResponses();
+    listResponses();
+  }
+});
 function responseJson(doc) {
   const json = JSON.stringify(doc);
   if (new TextEncoder().encode(json).length > FILE_CAP) throw new Error("Response is too large to reopen. Shorten some answers before saving.");
@@ -515,7 +596,7 @@ function responseJson(doc) {
 }
 const storeResponse = action(async () => {
   const doc = await makeForm(schema, currentAnswers());
-  const id = activeResponseId ?? crypto.randomUUID();
+  const id = activeResponseId ?? activeReviewToken ?? crypto.randomUUID();
   const rows = savedResponses().filter(row => row.id !== id);
   rows.unshift({ id, title: doc.schema.title, updated: new Date().toISOString(), data: responseJson(doc) });
   // Confirm only after persistence; if storage fails, keep all live answers.
@@ -538,10 +619,15 @@ document.querySelector(".masthead").addEventListener("click", event => {
 $("open-saved").onclick = action(() => { if (leave()) showSaved(); });
 $("review-filled").onclick = $("prepare-bulletin").onclick = action(async () => {
   const doc = await makeForm(schema, currentAnswers());
-  const token = stageResponse(doc, activeResponseId);
+  const token = stageResponse(doc, activeResponseId, activeReviewToken);
+  activeReviewToken = token;
+  history.replaceState(null, "", "?resume=" + encodeURIComponent(token));
   dirty = false;
-  if (embedded) embedded.dispatchEvent(new CustomEvent("reviewform", {detail: token}));
-  else location.assign("index.html?response=" + token + "&review=1#send");
+  if (embedded) {
+    closePreview();
+    embedded.dispatchEvent(new CustomEvent("reviewform", {detail: token}));
+  }
+  else location.assign("index.html?response=" + encodeURIComponent(token) + "&review=1#send");
 });
 $("store-response").onclick = storeResponse;
 $("store-preview-response").onclick = storeResponse;
@@ -621,12 +707,7 @@ if (start === "saved") action(showSaved)();
 if (start === "design") showDesign({ title: "", fields: [] });
 
 const resume = new URLSearchParams(location.search).get("resume");
-if (resume) action(async () => {
-  const {doc, savedId} = await stagedResponse(resume);
-  showFill(doc, null, savedId);
-  dirty = true;
-  status("Reviewed answers restored.");
-})();
+if (resume) action(() => resumeReview(resume))();
 
 const version = new URLSearchParams(location.search).get("version");
 if (version) action(async () => {

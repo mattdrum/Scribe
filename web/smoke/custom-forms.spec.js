@@ -376,6 +376,64 @@ test("a phone saves in SCRIBE and reopens after reload without using Downloads",
   } finally { await context.close(); }
 });
 
+test("two saved surveys can be distinguished and found by their answers after reopening", async ({ page, context }) => {
+  await page.goto(app + "custom-forms.html");
+  for (const sector of ["north", "south"]) {
+    await page.getByRole("button", {name: "Fill sample survey"}).tap();
+    await page.getByRole("radio", {name: "Yes", exact: true}).check();
+    await page.getByRole("group", {name: "Exercise sector (required)"}).getByRole("combobox").selectOption(sector);
+    await page.getByRole("textbox", {name: "Exercise notes"}).fill(sector === "south" ? "Arrived at the depot" : "Ready");
+    await page.getByRole("button", {name: "Save in SCRIBE"}).tap();
+    await expect(page.getByText("Response saved in SCRIBE.", {exact: false})).toBeVisible();
+    await page.getByRole("button", {name: "Forms home"}).tap();
+  }
+  await page.close();
+  const reopened = await context.newPage();
+  await reopened.goto(app + "custom-forms.html?start=saved");
+  const rows = reopened.locator("#saved-responses").getByRole("listitem");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText("South");
+  await expect(rows.nth(1)).toContainText("North");
+  const search = reopened.getByRole("searchbox", {name: "Find a response"});
+  await search.fill("sOuTh");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("South");
+  await search.fill("depot");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Arrived at the depot");
+  await rows.getByRole("button", {name: "Open response"}).tap();
+  await expect(reopened.getByRole("group", {name: "Exercise sector (required)"}).getByRole("combobox")).toHaveValue("south");
+});
+
+test("a full review store preserves live edits and the previous app version’s review", async ({page}) => {
+  await page.goto(app + "custom-forms.html");
+  const token = await page.evaluate(async () => {
+    const {demo, makeForm} = await import("./custom-form-model.mjs");
+    const data = JSON.stringify(await makeForm(demo, {ready: true, sector: "north", notes: "Original"}));
+    const token = crypto.randomUUID();
+    sessionStorage.setItem("scribe.reviewed-form.v1", JSON.stringify({token, savedId: null, data}));
+    return token;
+  });
+  await page.goto(app + "custom-forms.html?resume=" + token);
+  const note = page.getByRole("textbox", {name: "Exercise notes"});
+  await expect(note).toHaveValue("Original");
+  await note.fill("Still here");
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (this === sessionStorage) throw new DOMException("Storage full", "QuotaExceededError");
+      return write.call(this, key, value);
+    };
+  });
+  await page.getByRole("button", {name: "Review & send"}).tap();
+  await expect(page.getByRole("status")).toContainText("Your answers are still here");
+  await expect(note).toHaveValue("Still here");
+  await page.getByRole("button", {name: "Save in SCRIBE"}).tap();
+  await expect(page.locator("#saved-responses")).toContainText("Still here");
+  await page.goto(app + "custom-forms.html?resume=" + token);
+  await expect(note).toHaveValue("Original");
+});
+
 test("a failed local save keeps the answers on screen and never reports success", async ({ page }) => {
   await page.goto(app + "custom-forms.html");
   await page.getByRole("button", { name: "Fill sample survey" }).tap();

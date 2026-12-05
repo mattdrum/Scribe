@@ -1,21 +1,47 @@
 import { FILE_CAP, readForm } from "./custom-form-model.mjs";
 
 const HANDOFF = "scribe.reviewed-form.v1";
+const REVIEW_PREFIX = HANDOFF + ".";
 
-// This handoff stays in the current tab. Keep the editable response until a later review replaces it.
-export function stageResponse(doc, savedId) {
-  const token = crypto.randomUUID();
+// Each form keeps its own review in this tab. A failed write leaves earlier reviews intact.
+export function stageResponse(doc, savedId, token = crypto.randomUUID()) {
   const data = JSON.stringify(doc);
   if (new TextEncoder().encode(data).length > FILE_CAP) throw Error("Shorten some answers before preparing this response.");
-  sessionStorage.setItem(HANDOFF, JSON.stringify({token, savedId, data}));
+  try {
+    sessionStorage.setItem(REVIEW_PREFIX + token, JSON.stringify({token, savedId, data, updated: Date.now()}));
+  } catch {
+    throw Error("Couldn’t keep this review in tab storage. Your answers are still here. Save in SCRIBE to keep them on this device.");
+  }
   return token;
 }
+
+function reviewAt(key) {
+  const raw = sessionStorage.getItem(key);
+  try { return JSON.parse(raw); } catch { return null; }
+}
+
+export function reviewedForms() {
+  const rows = new Map();
+  for (const key of Object.keys(sessionStorage)) {
+    if (key !== HANDOFF && !key.startsWith(REVIEW_PREFIX)) continue;
+    const row = reviewAt(key);
+    if (typeof row?.token === "string" && (key === REVIEW_PREFIX + row.token ||
+      (key === HANDOFF && !rows.has(row.token)))) rows.set(row.token, row);
+  }
+  return [...rows.values()].sort((a, b) => (b.updated || 0) - (a.updated || 0));
+}
+
+export function removeReview(token) {
+  if (reviewAt(HANDOFF)?.token === token) sessionStorage.removeItem(HANDOFF);
+  sessionStorage.removeItem(REVIEW_PREFIX + token);
+}
+
 export async function stagedResponse(token) {
-  const row = JSON.parse(sessionStorage.getItem(HANDOFF) || "null");
+  const row = reviewAt(REVIEW_PREFIX + token) ?? reviewAt(HANDOFF);
   if (!row || row.token !== token) throw Error("This response review has expired. Reopen the form.");
   const doc = await readForm(row.data);
   if (doc.kind !== "response") throw Error("Choose a completed response.");
-  return {doc, savedId: row.savedId};
+  return {doc, savedId: row.savedId ?? token};
 }
 
 export function answerLines(field, answer) {
@@ -63,6 +89,7 @@ function wrap(text, length) {
 export function responseDrawing({schema, answers}) {
   const width = 500, height = 640;
   const chunks = [{type: "H", w: width, h: height, bg: 0xffffff, ops: [], cmode: 0}];
+  const imageLines = [];
   let ops, y, page = 0, rasterHex = 0;
   function newPage() {
     if (page) chunks.push({type: "G", page, title: "Continued", ops: [], cmode: 0});
@@ -71,13 +98,14 @@ export function responseDrawing({schema, answers}) {
     chunks.push({type: "D", pass: 0, ops, cmode: 0});
     y = 28;
   }
-  function print(text, size, indent = 0) {
+  function print(text, size, indent, label) {
     ops.push(["TSIZE", size]);
     for (const line of wrap(text, Math.floor((width - 48 - indent) / (1.22 * size)))) {
       if (y > height - 26) { newPage(); ops.push(["TSIZE", size]); }
       if (line.length) {
         const op = textOp(line, 20 + indent, y, size);
         if (op[0] === "IMAGE") {
+          imageLines.push({png: op[5].$hex, text: label + " · " + line});
           rasterHex += op[5].$hex.length;
           if (rasterHex > 1024 * 1024) throw Error("This response needs too much image data for a radio document. Shorten the answers or save the response locally.");
         }
@@ -87,13 +115,14 @@ export function responseDrawing({schema, answers}) {
     }
   }
   newPage();
-  print(schema.title, 18);
+  print(schema.title, 18, 0, "Form title");
   y += 8;
   for (const field of schema.fields) {
     if (y > height - 68) newPage();
-    print(field.label, 14);
-    for (const value of answerLines(field, answers[field.id])) print(value, 13, 10);
+    print(field.label, 14, 0, "Field label");
+    for (const value of answerLines(field, answers[field.id])) print(value, 13, 10, field.label);
     y += 8;
   }
-  return {form: "file", version: 1, libset: 1, caps: 1 | (page > 1 ? 512 : 0) | (rasterHex ? 128 : 0), libs: [], chunks};
+  const drawing = {form: "file", version: 1, libset: 1, caps: 1 | (page > 1 ? 512 : 0) | (rasterHex ? 128 : 0), libs: [], chunks};
+  return {drawing, imageLines};
 }

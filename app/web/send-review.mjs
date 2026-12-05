@@ -1,11 +1,21 @@
 const $ = id => document.getElementById(id);
 
-export function reviewTransmission({bytes, text, call, mode, action, sourceName}, viewOf) {
+export function reviewTransmission({bytes, text, call, mode, action, sourceName, imageText = []}, viewOf) {
   const dialog = $("send-review");
   if (dialog.open) return Promise.resolve(false);
   $("review-source").textContent = sourceName || (bytes ? "SCRIBE document" : "Rattlegram text");
   $("review-info").textContent = [call, mode, bytes ? bytes.length + " bytes" : ""].filter(Boolean).join(" · ");
   $("review-text").textContent = text || "";
+  const note = $("review-image-note");
+  if (note) {
+    note.hidden = !imageText.length;
+    note.querySelector("details").open = false;
+    $("review-image-lines").replaceChildren(...imageText.map(line => {
+      const item = document.createElement("li");
+      item.textContent = line;
+      return item;
+    }));
+  }
   $("review-picture").replaceChildren();
   $("review-pages").replaceChildren();
   $("review-pages").hidden = true;

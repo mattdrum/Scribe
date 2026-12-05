@@ -203,7 +203,8 @@
           <button id="fm-send" class="primary" type="button" hidden>Send bulletin</button><button id="radio-send" class="primary" type="button" hidden>Play bulletin</button>
           <div id="quill-send" hidden><p id="quill-send-state" role="status"></p><label>Destination station<select id="quill-to"></select></label>
             <button type="button" id="quill-submit" class="primary" disabled>QUILL send unavailable</button>
-            <button type="button" id="quill-start">Start replay</button><button type="button" id="quill-last" hidden>View last simulated card</button></div>
+            <button type="button" id="quill-start">Start replay</button><button type="button" id="quill-last" hidden>View last simulated card</button>
+            <p id="quill-send-result" role="status"></p></div>
           <p id="fm-airtime" hidden>Open a message to estimate airtime.</p>
         </div>
         <div id="chat-mode" hidden>
@@ -245,6 +246,8 @@
 <dialog id="send-review" aria-labelledby="send-review-title">
   <h2 id="send-review-title">Review before sending</h2>
   <p id="review-source"></p><p id="review-info"></p>
+  <div id="review-image-note" hidden><p><strong>Some form text is sent as an image.</strong> These lines have no text alternative for Core readers. Your editable form keeps the original characters.</p>
+    <details><summary>View affected text</summary><ul id="review-image-lines"></ul></details></div>
   <select id="review-pages" aria-label="Page to review" hidden></select><div id="review-picture"></div><p id="review-text"></p>
   <form method="dialog" class="actions"><button value="back" autofocus>Back</button><button class="primary" value="send" id="review-confirm">Send</button></form>
 </dialog>

@@ -133,18 +133,33 @@ function showPage(page) {
     current.view = viewOf(bytes, 0, page, current.extra);
     current.page = page;
     editor.onPageChanged();
-    show(current.view);
+    show(current.view, bytes);
   } catch (err) {
     showOpenError(err);
   }
 }
 
-function show(view) {
+// The editor may render an incrementally edited and layer-filtered preview.
+// Export admission is against the exact unfiltered bytes used by Save.
+let spiceAdmission = null;
+function fullSpice() {
+  if (!current?.transferComplete || !current.bytes?.length) return "";
+  return viewOf(current.bytes, 0, 0, current.extra).spice || "";
+}
+
+function show(view, renderedBytes = null) {
   $("empty").hidden = true;
   $("viewport").innerHTML = view.svg;
   applyPan();
   showMapDetail($("viewport").querySelector("svg"), view.tiles);
-  const spiceReady = Boolean(view.spice && current?.transferComplete);
+  if (!current?.transferComplete || !current.bytes?.length) {
+    spiceAdmission = null;
+  } else if (renderedBytes === current.bytes && (current.page ?? 0) === 0) {
+    spiceAdmission = { bytes: current.bytes, extra: current.extra, value: view.spice || "" };
+  } else if (spiceAdmission?.bytes !== current.bytes || spiceAdmission?.extra !== current.extra) {
+    spiceAdmission = { bytes: current.bytes, extra: current.extra, value: fullSpice() };
+  }
+  const spiceReady = Boolean(spiceAdmission?.value);
   $("spice").disabled = !spiceReady;
   $("spice").title = spiceReady ? "Download the decoded SPICE netlist" :
     "Requires one complete supported schematic with an explicit netlist and numeric component values";
@@ -184,7 +199,7 @@ async function openBytes(bytes, name, extra, { transferComplete = false } = {}) 
   stopPlay();
   const view = viewOf(bytes, 0, 0, extra);
   current = { bytes, extra: extra || null, name, view, page: 0, transferComplete };
-  show(current.view);
+  show(current.view, bytes);
   editor.onOpened();
 }
 
@@ -384,8 +399,9 @@ $("gpx").onclick = () => {
   download((current.name || "scribe") + ".gpx", new Blob([current.view.gpx], { type: "application/gpx+xml" }));
 };
 $("spice").onclick = () => {
-  if (!current?.transferComplete || !current.view?.spice) return;
-  download((current.name || "scribe") + ".cir", new Blob([current.view.spice], { type: "text/plain" }));
+  const netlist = fullSpice();
+  if (!netlist) return;
+  download((current.name || "scribe") + ".cir", new Blob([netlist], { type: "text/plain" }));
 };
 $("save").onclick = () => {
   const bytes = editor.fileBytes();

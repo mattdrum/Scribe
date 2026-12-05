@@ -566,7 +566,7 @@ function refresh() {
   if (api.current) {
     api.current.bytes = saved;
     api.current.view = api.viewOf(bytes, 0, api.current.page ?? 0, api.current.extra);
-    api.show(api.current.view);
+    api.show(api.current.view, bytes);
   }
   const state = inspectReferences(saved, editor.sourceAdmitted);
   paintAccount(saved, state);
@@ -660,7 +660,7 @@ function paintThread(state) {
 function openThread(item) {
   const view = api.viewOf(item.bytes, 0, 0, item.extra);
   api.current = { bytes: item.bytes, name: item.name, extra: item.extra, view, page: 0, transferComplete: true };
-  api.show(view);
+  api.show(view, item.bytes);
   onOpened();
 }
 

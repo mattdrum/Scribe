@@ -40,3 +40,23 @@ test("packaged SPICE downloads preserve decoded nets and disable unsupported top
     }
   }
 });
+
+test("a layer-filtered preview cannot turn two schematics into a SPICE export", async ({ page }) => {
+  await page.goto("http://127.0.0.1:4187/");
+  await expect(page.locator("#ex-grid button").first()).toBeAttached();
+  const fixture = fixtures.find(row => row.name === "two_schematics");
+  await page.locator("#file").setInputFiles({
+    name: "two-schematics.sbrd", mimeType: "application/vnd.scribe",
+    buffer: Buffer.from(fixture.hex, "hex"),
+  });
+  const svg = page.locator("#viewport svg");
+  const spice = page.getByRole("button", { name: "SPICE", exact: true });
+  await expect(svg).toBeVisible();
+  await expect(spice).toBeDisabled();
+  await page.locator("#mode").click();
+  const sceneLength = (await svg.innerHTML()).length;
+  await page.getByRole("button", { name: /● Layer 2/ }).dblclick();
+  await expect(page.getByRole("button", { name: /○ Layer 2/ })).toBeVisible();
+  expect((await svg.innerHTML()).length).toBeLessThan(sceneLength);
+  await expect(spice).toBeDisabled();
+});

@@ -21,6 +21,11 @@ def fixture(variant):
     circuit.net("C1.2", "G.1", *(["R2.2"] if variant == "branched" else []))
     builder = Builder(400, 210, bg="white")
     builder.cur.ops.append(schem_op(circuit, nets=variant != "wires_only", wires=variant == "wires_only"))
+    if variant == "two_schematics":
+        from scribe import format as F
+        doc = builder.build()
+        doc.append(F.Chunk("D", pass_=1, ops=[schem_op(circuit, nets=True, wires=False)]))
+        return {"name": variant, "hex": encode(doc).hex(), "rows": None}
     rows = [["R1", "IN", "OUT", 1000], ["C1", "OUT", "0", 1e-7]]
     if variant == "branched":
         rows += [["R2", "OUT", "0", 2000], ["C2", "OUT", None, 1e-8]]
@@ -28,4 +33,4 @@ def fixture(variant):
 
 
 if __name__ == "__main__":
-    print(json.dumps([fixture(v) for v in ("rc-filter", "branched", "wires_only")], indent=2))
+    print(json.dumps([fixture(v) for v in ("rc-filter", "branched", "wires_only", "two_schematics")], indent=2))

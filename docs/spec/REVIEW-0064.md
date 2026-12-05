@@ -44,3 +44,5 @@
 - **R64-08**: Approved 0 B static fallback and local tally only; preserve both replies. Encoding, event bounds and restart rules wait.
 
 - **R64-09**: Approved legacy values, signed 2025 UTC seconds for new absolute times, exact preserve and explicit-only float.
+
+- **R64-10**: Approved three provenance hashes, flat forms and exact keyed slots; hold composition, photo codec and draw-run.

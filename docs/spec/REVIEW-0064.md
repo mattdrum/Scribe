@@ -32,3 +32,5 @@
 - **R64-01**: Approved exact carried SHA-256 admission, advisory-only forwarding edits and proposal-only corrections.
 
 - **R64-03**: Approved E0–E7/E8–EF design, not production emission. Registry, fallback association and old-reader evidence are required.
+
+- **R64-04**: Approved scoped fallback and suffix suppression. Exact association and cross-runtime complete-stream tests still gate implementation.

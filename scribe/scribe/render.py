@@ -365,6 +365,11 @@ class Interpreter:
             elif c.type == "G":
                 self.pages[c.page] = c.title
         for c in doc:
+            if c.type == "H" and not self.w:
+                # The initial canvas is a document resource, not a drawing
+                # object: preserve its hard failure and original diagnostic.
+                self.begin(c)
+                continue
             with self._object_boundary("chunk"):
                 if c.type == "G":
                     page = c.page
@@ -648,23 +653,28 @@ class Interpreter:
         self._banner_h = bar_h
 
     def begin(self, c):
-        self.w, self.h = c.w, c.h
-        for op in c.ops:
-            if op[0] in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN"):
-                self.palette_op(op)
-            elif op[0] == "LAYER":
-                self.layer_flags[op[1]] = op[2]
-            elif op[0] == "REQLIB":
-                from .libs import check
-                self.warnings += check([op[1:]])
-            elif op[0] == "XOPM":
-                self.incomplete.append(f"ext op {op[1]}")
         self.be.begin(c.w, c.h)
+        self.w, self.h = c.w, c.h
+        for entry in c.ops:
+            with self._object_boundary("canvas record"):
+                self._canvas_record(entry)
         bg = self.paint(c.bg, IDENT, 255)
         self.bg_rgba = bg[1] if bg and bg[0] == "solid" else None
         if bg:
             self.be.draw(rrect_segs(0, 0, c.w, c.h, 0), bg, None, 0, DEFAULT_STATE, False,
                          kind=("rect", 0, 0, c.w, c.h, 0))
+
+    def _canvas_record(self, op):
+        if op[0] in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN"):
+            self.palette_op(op)
+        elif op[0] == "LAYER":
+            self.layer_flags[op[1]] = op[2]
+        elif op[0] == "REQLIB":
+            from .libs import check
+            self.warnings += check([op[1:]])
+        elif op[0] == "XOPM":
+            self.incomplete.append(f"ext op {op[1]}")
+
 
     def palette_op(self, op):
         n = op[0]
@@ -1604,7 +1614,6 @@ class CairoBackend:
         else:
             W, H = max(1, round(w * self.scale)), max(1, round(h * self.scale))
             sx = sy = self.scale
-        self.sx, self.sy = sx, sy
         if not (0 < W <= MAX_CANVAS_SIDE and 0 < H <= MAX_CANVAS_SIDE and W * H <= MAX_CANVAS_PIXELS):
             if transparent:
                 return False
@@ -1618,6 +1627,7 @@ class CairoBackend:
             if not transparent:
                 self.ctx.set_source_rgb(1, 1, 1)
                 self.ctx.paint()
+        self.sx, self.sy = sx, sy
         self.ctx.identity_matrix()
         self.ctx.scale(sx, sy)
 

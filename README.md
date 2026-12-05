@@ -22,22 +22,32 @@ For example, there are three useful things someone might share about an antenna:
 
 ## Examples you can open
 
-Download any .sbrd below and open it in the SCRIBE viewer. These are the actual documents, not screenshots. Operator and exercise data are fictional.
+Each preview was rendered by SCRIBE. Click an image to enlarge it, or download the actual .sbrd to open in the viewer. Operator and exercise data are fictional.
 
-| Example | What it shows | File |
-| --- | --- | ---: |
-| Search map | Search sector, markers, range rings, and scale; imagery is separate. | [287 B](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/search-sector.sbrd) |
-| General message form | A practice ICS-213 message and its reply. | [646 B](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/ics213.sbrd) |
-| Custom design | A frog calling into the Lunar Net, drawn in editable vectors. | [630 B](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/custom-design.sbrd) |
-| 3D study | A low-poly model and its animation; the showcase shows a still. | [202 B](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/model.sbrd) |
-| Circuit schematic | A CW audio-filter circuit with component references and values. | [345 B](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/schematic.sbrd) |
-| Dimensional drawing | A three-element Yagi plan with measurements. | [556 B](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/antenna.sbrd) |
-| Graph | A compact SWR sparkline. | [125 B](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/sparkline.sbrd) |
-| QSL card | A contact confirmation with a callsign, band, mode, and reports. | [781 B](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/qsl.sbrd) |
-| Contact log | Fictional structured QSO entries. | [447 B](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/training-log.sbrd) |
-| Radar sweep | A separate example you can play in the viewer. | [163 B](samples/gallery/anim_radar/anim_radar.sbrd) |
+<table>
+<tr>
+<td width="50%" valign="top"><h3>Search map</h3><a href="docs/media/readme-gallery/search-map.png"><img src="docs/media/readme-gallery/search-map.png" alt="Search sector and range rings shown on a satellite backdrop" width="430"></a><p>Search sector, markers, range rings, and scale. The photo is not in the 287-byte overlay.</p><p><a href="https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/search-sector.sbrd">Download .sbrd (287 B)</a> · <a href="https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/sar-satellite-preview.sbrd">Download the illustrated map source</a></p></td>
+<td width="50%" valign="top"><h3>General message form</h3><a href="docs/media/readme-gallery/ics213.png"><img src="docs/media/readme-gallery/ics213.png" alt="Completed fictional ICS-213 form, with sender, message, and reply" width="430"></a><p>A practice ICS-213 message and its reply.</p><p><a href="https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/ics213.sbrd">Download .sbrd (646 B)</a></p></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><h3>Dimensional drawing</h3><a href="docs/media/readme-gallery/antenna.png"><img src="docs/media/readme-gallery/antenna.png" alt="Dimensioned plan of a three-element Yagi antenna" width="430"></a><p>A three-element Yagi plan with measurements.</p><p><a href="https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/antenna.sbrd">Download .sbrd (556 B)</a></p></td>
+<td width="50%" valign="top"><h3>Circuit schematic</h3><a href="docs/media/readme-gallery/schematic.png"><img src="docs/media/readme-gallery/schematic.png" alt="Diagram of a CW audio filter showing components and connections" width="430"></a><p>A CW audio-filter circuit with component references and values.</p><p><a href="https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/schematic.sbrd">Download .sbrd (345 B)</a></p></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><h3>Graph</h3><a href="docs/media/readme-gallery/sparkline.png"><img src="docs/media/readme-gallery/sparkline.png" alt="SWR sparkline with axes and a blue trend line" width="430"></a><p>An SWR sparkline.</p><p><a href="https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/sparkline.sbrd">Download .sbrd (125 B)</a></p></td>
+<td width="50%" valign="top"><h3>QSL card</h3><a href="docs/media/readme-gallery/qsl.png"><img src="docs/media/readme-gallery/qsl.png" alt="Fictional radio contact card for N0SIM and N1SIM" width="430"></a><p>A contact confirmation with band, mode, and reports.</p><p><a href="https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/qsl.sbrd">Download .sbrd (781 B)</a></p></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><h3>Contact log</h3><a href="docs/media/readme-gallery/training-log.png"><img src="docs/media/readme-gallery/training-log.png" alt="Table of fictional FT8 contacts and signal reports" width="430"></a><p>Structured QSO entries with fictional data.</p><p><a href="https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/training-log.sbrd">Download .sbrd (447 B)</a></p></td>
+<td width="50%" valign="top"><h3>Custom design</h3><a href="docs/media/readme-gallery/custom-design.png"><img src="docs/media/readme-gallery/custom-design.png" alt="A frog with a handheld radio calling into the Lunar Net" width="430"></a><p>Original artwork drawn in SCRIBE vectors.</p><p><a href="https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/custom-design.sbrd">Download .sbrd (630 B)</a></p></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><h3>3D study</h3><a href="docs/media/readme-gallery/model.png"><img src="docs/media/readme-gallery/model.png" alt="Still frame of a low-poly model with brown walls and a red roof" width="430"></a><p>A still from the model animation. No MIDI audio in this file.</p><p><a href="https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/model.sbrd">Download .sbrd (202 B)</a></p></td>
+<td width="50%" valign="top"><h3>Radar animation</h3><a href="docs/media/readme-gallery/radar.png"><img src="docs/media/readme-gallery/radar.png" alt="Still from a simulated green radar sweep" width="430"></a><p>A synthetic sweep you can play in the viewer.</p><p><a href="samples/gallery/anim_radar/anim_radar.sbrd?raw=1">Download .sbrd (163 B)</a></p></td>
+</tr>
+</table>
 
-These are complete encoded file sizes, not raster export sizes or airtime. A radio link adds its own setup, framing, error correction, and retries. The 3D file doesn't carry MIDI audio.
+The byte counts are for the complete native files, not the PNG previews or airtime. A radio link adds its own framing, error correction, and retries.
 
 ## Where it helps
 

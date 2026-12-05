@@ -129,3 +129,10 @@ font metadata before drawing. Width-only measurement does not stage
 strokes. A local label refusal omits the label and reports a notice;
 independent content continues unless the shared work budget is exhausted.
 This is a receiver presentation limit, not a wire change.
+
+Interpreter and SVG presentation failures degrade at object boundaries
+where the host remains usable. ARC/PIE geometry and OSM fallback traversal
+are checked before staging or iteration. Font IDs are normalized before
+the bounded Python caches. Form CRCs charge serialization work and the
+actual CRC span on first use and are memoized within a render. None of
+these implementation guardrails changes the wire layout.

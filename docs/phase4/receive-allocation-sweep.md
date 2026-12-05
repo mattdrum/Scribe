@@ -145,3 +145,34 @@ SCRIBE document ledger by these guards.
   also pass label admission.
 - **Separate follow-ups:** browser FM PCM backpressure and the live example
   catalog row cap are recorded in issue #68; no code for them here.
+
+### Object backstops and bounded presentation work
+
+- **Object boundaries:** Python isolates draw ops, receive record/chunk
+  dispatch and extension presentation; a local failure gives a bounded
+  omission notice and continues. An incomplete failing path is discarded.
+  Rebuild a failed Cairo context on the existing surface. Python SVG
+  stages output per element and rolls back that element and its new defs
+  on error. Native/WASM Rust uses local Results or preflight for invalid
+  geometry; each SVG path, pattern path, raster or text is validated
+  independently before emission, with a notice for an omitted element.
+  Neither runtime promises recovery from global exhaustion, allocator
+  failure, or a failed output surface.
+- **Named causes:** mesh indices are checked before face staging; empty lathe
+  profiles and empty closed-spline results no longer index empty lists.
+  Invalid map dates degrade with a local notice rather than interrupting
+  the document. Python SVG uses a flat pattern fallback without asking
+  for a Cairo tile and normalizes native font/alignment before indexing.
+- **ARC/PIE and OSM:** cap at 64 arc subdivisions, debit geometry before
+  building each ARC or PIE in both runtimes. Python caps OSM fallback
+  placeholders at the shared tile ceiling (40), admits the loop before
+  entering, and exits both loops immediately on fuel/command exhaustion.
+- **Hershey history:** canonicalize unsupported font IDs to font 0 before
+  either Python cache lookup. Font LRU holds only the 20 frozen fonts.
+  The layout LRU holds up to 128 short strings (128 characters or less);
+  longer layouts are not retained across renders.
+- **Form references:** Python prepays a bounded operand walk and conservative
+  staging costs before canonical serialization; debit the actual CRC span
+  before scanning. Memoize per installed template identity in the current
+  render, including local CRC computation refusal. Reinstalling an ID
+  with a different template cannot reuse the old checksum.

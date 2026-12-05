@@ -314,8 +314,24 @@ class Interpreter:
         except Exception as error:
             self._handle_object_error(kind, error)
 
+    def _form_template_crc(self, tid, template):
+        prior = self._render_template_crcs.get(tid)
+        if prior is not None and prior[0] is template:
+            return prior[1]
+        try:
+            crc = F.template_crc(template, fuel=self.budget.fuel)
+        except (ValueError, TypeError, IndexError, ArithmeticError, KeyError, AssertionError) as error:
+            if isinstance(error, F.ReceiveWorkLimit):
+                raise
+            crc = None
+        # Keep one stable identity per installed template key, not one per F.
+        # A new installation of the same ID invalidates the previous CRC.
+        self._render_template_crcs[tid] = (template, crc)
+        return crc
+
     # document --------------------------------------------------------------
     def run(self, doc):
+        self._render_template_crcs = {}
         # A separate preview/frame starts from the same decode remainder.
         self.budget.fuel.remaining = min(self.budget.fuel.remaining,
                                          getattr(doc, "receive_work_left", F.MAX_RECEIVE_WORK))
@@ -381,7 +397,7 @@ class Interpreter:
                     self._ctx = {**getattr(self, "_ctx", {}), **{k: st0[k] for k in ("map", "mapopt") if st0.get(k) is not None}}
                 elif c.type == "F":
                     t = self.templates.get(c.tid)
-                    if t is None or F.template_crc(t) != c.tcrc:
+                    if t is None or not self.spend(1) or self._form_template_crc(c.tid, t) != c.tcrc:
                         note = "Form template is missing or does not match; this form is not drawn."
                         if note not in self.incomplete:
                             self.incomplete.append(note)

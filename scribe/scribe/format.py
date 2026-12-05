@@ -1171,8 +1171,31 @@ def as_stream(b: bytes) -> bytes:
     return b
 
 
-def template_crc(c: Chunk) -> int:
-    return crc16(chunk_payload(c))
+def _template_encode_work(v, fuel, depth=0):
+    """Pre-admit canonical serialization without building a shadow operand tree."""
+    if depth > 4 * MAX_NEST_DEPTH:
+        raise ValueError("template nesting exceeds the render limit")
+    # Cover the header/operand visit and bounded varint/point staging.
+    fuel.charge(24)
+    if isinstance(v, str):
+        # UTF-8 (up to four bytes per scalar), text-code trial, and copying.
+        fuel.charge(16 * len(v))
+    elif isinstance(v, (bytes, bytearray)):
+        fuel.charge(4 * len(v))
+    elif isinstance(v, (tuple, list)):
+        for item in v:
+            _template_encode_work(item, fuel, depth + 1)
+    elif not isinstance(v, (int, float, type(None))):
+        raise ValueError("unsupported template operand")
+
+
+def template_crc(c: Chunk, *, fuel=None) -> int:
+    if fuel is not None:
+        _template_encode_work((c.tid, c.w, c.h, c.bg, c.ops), fuel)
+    payload = chunk_payload(c)
+    if fuel is not None:
+        fuel.charge(len(payload))
+    return crc16(payload)
 
 
 def _frame(typ: str, payload: bytes, cmode=0, dict_bytes=None, dict_version=1, with_crc=True) -> bytes:

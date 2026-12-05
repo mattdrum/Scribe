@@ -18,6 +18,15 @@ for (const bundled of [true, false]) {
       });
       await expect(page.locator(bundled ? "#meta" : "#name")).toContainText(name);
       const labels = canvas.locator("path > title.scribe-form-text");
+      if (fixture.width_notice) {
+        await expect(page.locator(bundled ? "#notices" : "#warnings")).toContainText(fixture.width_notice);
+        const strokes = await canvas.locator("path.scribe-form-strokes").evaluateAll(paths => paths.map(path => {
+          const box = path.getBBox();
+          return box.x + box.width;
+        }));
+        expect(strokes.length).toBeGreaterThan(0);
+        for (const right of strokes) expect(right).toBeLessThanOrEqual(fixture.form_right - 0.5);
+      }
       if (fixture.notice) {
         await expect(labels).toHaveCount(0);
         await expect(page.locator(bundled ? "#notices" : "#warnings")).toContainText(fixture.notice);

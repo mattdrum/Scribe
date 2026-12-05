@@ -15,6 +15,7 @@ for (const row of cases) {
   const joined = form.join(" ");
   for (const expected of row.expected) assert.ok(joined.includes(expected), `${row.name}: missing ${expected}`);
   for (const absent of row.absent ?? []) assert.ok(!joined.includes(absent), `${row.name}: unexpected ${absent}`);
+  if (row.width_notice) assert.ok(view.notices.some(n => n.includes(row.width_notice)), row.name);
   if (row.notice) {
     assert.deepEqual(form, []);
     assert.ok(view.notices.some(n => n.includes(row.notice)), row.name);

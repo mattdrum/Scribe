@@ -311,10 +311,18 @@ FIELD_TEXT_OMITTED = "More field text omitted"
 
 def _txt(rd, x, y, s, size, rgba, maxw=None, *, measured_width=None):
     from . import textlayout
-    if maxw:
+    if not s:
+        return
+    if maxw is not None:
+        fit = maxw - 0.5
         tw = measured_width if measured_width is not None else textlayout.advance(0, s, size, rd.budget.fuel.charge)
-        if tw > maxw:
-            size = max(3.0, size * maxw / tw)
+        if fit <= 0 or (tw > fit and size * fit / tw < 3.0):
+            note = "Form text omitted: too wide to fit; original form bytes retained."
+            if note not in rd.incomplete:
+                rd.incomplete.append(note)
+            return
+        if tw > fit:
+            size = size * fit / tw
     st = rd.fresh_state()
     st["tsize"] = size
     rd.text_raw(st, x, y, s, rgba)

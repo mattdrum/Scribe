@@ -22,6 +22,9 @@ fn typed_field_report_qualifies_only_when_labels_and_values_draw() {
         for absent in vector["absent"].as_array().into_iter().flatten() {
             assert!(!content.contains(absent.as_str().unwrap()), "{name}: unexpected {absent}");
         }
+        if let Some(notice) = vector["width_notice"].as_str() {
+            assert!(render.notices.iter().any(|n| n.contains(notice)), "{name}: {:?}", render.notices);
+        }
         if let Some(notice) = vector["notice"].as_str() {
             assert!(render.notices.iter().any(|n| n.contains(notice)), "{name}: {:?}", render.notices);
             assert!(painted.is_empty());

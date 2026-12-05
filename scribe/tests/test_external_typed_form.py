@@ -33,6 +33,8 @@ def test_boxed_typed_form_content(case, monkeypatch, tmp_path):
         assert expected in joined
     for absent in case.get("absent", ()):
         assert absent not in joined
+    if "width_notice" in case:
+        assert any(case["width_notice"] in note for note in view.incomplete)
     if "notice" in case:
         assert any(case["notice"] in note for note in view.incomplete)
         assert not view.form_records

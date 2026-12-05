@@ -3537,11 +3537,28 @@ impl Interp {
         let measured = measured.unwrap_or_else(|| hershey::advance_width(0, displayed, size));
         // Both viewers (including fontless resvg) get genuine stroke paths.
         // The title carries the exact line content for accessibility and fixtures.
-        let size = if measured > max.max(1.0) { (size * max.max(1.0) / measured).max(3.0) } else { size };
+        const WIDTH_NOTE: &str = "Form text omitted: too wide to fit; original form bytes retained.";
+        let fit = max - 0.5; // Leave room for the form's half-unit stroke.
+        let size = if fit <= 0.0 {
+            self.note_once(WIDTH_NOTE);
+            return;
+        } else if measured > fit {
+            let scaled = size * fit / measured;
+            if scaled < 3.0 {
+                self.note_once(WIDTH_NOTE);
+                return;
+            }
+            scaled
+        } else { size };
         if !hershey::admit_strokes(0, displayed, |units| self.spend(units)) { return; }
         let (lines, _) = hershey::place(0, displayed, x, y, size, 0);
         let mut segs = Vec::new();
         for ln in lines {
+            // Some glyph ink can extend beyond its nominal advance.
+            if ln.iter().any(|&(px, _)| px > x + fit) {
+                self.note_once(WIDTH_NOTE);
+                return;
+            }
             let Some((&(x0, y0), rest)) = ln.split_first() else { continue };
             segs.push(Seg::M(Pt(x0, y0)));
             if rest.is_empty() { segs.push(Seg::L(Pt(x0, y0))); }

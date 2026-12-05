@@ -1,7 +1,7 @@
 import { cacheExampleCatalog } from "./receive-input.mjs";
 
 const CACHE_PREFIX = "scribe-viewer-v";
-const CACHE = CACHE_PREFIX + "24-full-ui-form-recovery";
+const CACHE = CACHE_PREFIX + "25-android-document-picker";
 const CORE = ["./radio/receiver.js", "./radio/rx-worker.js", "./radio/rx-worklet.js", "./radio/bulletin.js", "./radio/fm.wasm", "./radio/bulletin_bg.wasm", "./", "./index.html", "./starter-library.mjs", "./station.mjs", "./saved-library.mjs", "./shell.css", "./terrain.webp", "./app.css", "./app.js", "./receive-input.mjs", "./pages.mjs", "./basemap.js", "./editor.js", "./fm.js", "./dicts.js", "./matcher.js", "./audio.js", "./manifest.webmanifest", "./icon.svg", "./vendor/jsQR.js", "./scribe_core.wasm", "./dictionaries/manifest.json", "./dictionaries/equipment-dict-v1.json", "./dictionaries/lexicon-v1.json", "./dictionaries/starter-pack-v1.json", "./dictionaries/starter-pack-v1.sbtp"];
 
 CORE.push("./animation-playback.mjs", "./send-review.mjs", "./quill-monitor.css", "./desktop.css", "./desktop.mjs", "./quill-monitor.mjs", "./channel-chat.mjs", "./receive-dock.mjs", "./radio/quill-hf/worker.mjs", "./quill-replay.mjs", "./appearance.css", "./appearance.js");

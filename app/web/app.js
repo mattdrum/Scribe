@@ -681,10 +681,14 @@ async function openLocalFile(f) {
     }
   } catch (err) { showOpenError(err); }
 }
+// Android document providers can label .sbrd as application/octet-stream.
+// Let the native picker show it; openLocalFile still enforces the input cap and decodes the bytes.
+const fileInput = $("file");
+if (window.__TAURI_INTERNALS__?.invoke && /Android/i.test(navigator.userAgent)) fileInput.removeAttribute("accept");
 for (const button of document.querySelectorAll("[data-open-file]")) {
-  button.onclick = () => $("file").click();
+  button.onclick = () => fileInput.click();
 }
-$("file").onchange = e => {
+fileInput.onchange = e => {
   const file = e.target.files[0];
   e.target.value = "";
   openLocalFile(file);

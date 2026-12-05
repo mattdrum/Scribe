@@ -143,8 +143,13 @@ test("Android .sbrd export hands the exact file to the document provider and pre
     const fixture = await phone.request.get("http://127.0.0.1:4187/examples/chart_bars/chart_bars.sbrd");
     expect(writes[1]).toEqual(writes[0]);
     expect(Buffer.from(writes[1].bytes,"base64")).toEqual(await fixture.body());
-    await phone.reload();
-    await phone.locator("#file").setInputFiles({name:writes[1].name,mimeType:"application/vnd.scribe",buffer:Buffer.from(writes[1].bytes,"base64")});
+    await phone.goto("http://127.0.0.1:4187/");
+    const fileInput = phone.locator("#file");
+    await expect(fileInput).not.toHaveAttribute("accept");
+    const picked = phone.waitForEvent("filechooser");
+    await phone.getByRole("button", {name:"Open file", exact:true}).filter({visible:true}).click();
+    // An Android provider may return a valid saved SCRIBE document as generic bytes.
+    await (await picked).setFiles({name:writes[1].name,mimeType:"application/octet-stream",buffer:Buffer.from(writes[1].bytes,"base64")});
     await expect(phone.locator("#document-title")).toHaveText("chart_bars.sbrd");
     await expect(phone.locator("#viewport svg")).toBeVisible();
   } finally { await phone.close(); }

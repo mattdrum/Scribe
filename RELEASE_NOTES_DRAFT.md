@@ -21,6 +21,8 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## Safer by default
 
+- The draft reserves bounded optional and must-understand byte-01 extension classes; writers must wait for registry, fallback, and compatibility checks.
+
 - Boxed forms visibly mark answers cut short by the 64-line display cap. The decoded answer remains intact.
 
 - QR and packet reassembly reject over-limit part counts or reconstructed sizes before staging. The browser checks the size of offline examples before caching them.

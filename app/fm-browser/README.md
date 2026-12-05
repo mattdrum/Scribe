@@ -14,3 +14,8 @@ Both browser frontends use the same 8 kHz Rattlegram modem and the same Rust fra
 ```
 node app/fm-browser/build.mjs
 ```
+
+For changes to the shared Rust bulletin framing only, rebuild the checked-in
+browser transport with Rust 1.100.1 and wasm-bindgen CLI 0.2.100:
+`bash tools/rebuild-bulletin-wasm.sh --write`. CI compares both generated files
+against a fresh build. This does not rebuild the separate C++ modem.

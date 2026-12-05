@@ -21,6 +21,7 @@ the registry names what they already meant, and the new dictionaries join the sa
 from __future__ import annotations
 
 import json
+from .receive_io import read_file
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -94,7 +95,7 @@ _CACHE = {}
 def data(dict_id: int) -> dict:
     p = path(dict_id)
     if p not in _CACHE:
-        _CACHE[p] = json.loads(p.read_text(encoding="utf-8"))
+        _CACHE[p] = json.loads(read_file(p))
     return _CACHE[p]
 
 
@@ -182,7 +183,7 @@ def summary() -> list:
     out = []
     for i, info in REGISTRY.items():
         p = ROOT / info.path
-        d = json.loads(p.read_text(encoding="utf-8"))
+        d = json.loads(read_file(p))
         n = {0: lambda: sum(len(c["entries"]) for c in d["categories"].values()), 1: lambda: len(d["terms"]),
              2: lambda: len(d["names"]), 3: lambda: len(d["entries"]), 4: lambda: len(d["forms"]),
              5: lambda: len(d["texts"]), 6: lambda: len(d["phrases"])}[i]()

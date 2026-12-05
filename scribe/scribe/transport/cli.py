@@ -6,7 +6,9 @@ import random
 import sys
 from pathlib import Path
 
+from .. import reassembly as guard
 from ..format import as_file, as_stream
+from ..receive_io import InputLimit, read_file
 from . import wire
 from .presets import LORA, PRESETS, lora_toa, phy_bytes
 from .progressive import salvage_slot
@@ -15,7 +17,7 @@ from .sender import Sender
 
 
 def _read_stream(path: str) -> bytes:
-    b = Path(path).read_bytes()
+    b = read_file(path)
     return as_stream(b) if b[:1] == b"\x89" else b
 
 
@@ -55,21 +57,30 @@ def _load_packets(items):
     files = []
     for it in items:
         p = Path(it)
-        if p.is_dir():
-            files += sorted(p.glob("pkt_*"))
-        else:
-            files.append(p)
+        for file in (p.glob("pkt_*") if p.is_dir() else (p,)):
+            guard.check_count(len(files) + 1)
+            files.append(file)
+    files.sort()
     pk = []
+    used = 0
     for f in files:
+        max_packet = min(wire.MAX_PACKET_BYTES, guard.MAX_INPUT_BYTES - used)
         if f.suffix == ".txt":
-            pk.append(wire.dearmor85(f.read_text().strip()))
+            limit = (max_packet * 5 + 3) // 4 + 2
+            packet = wire.dearmor85(read_file(f, limit).decode("ascii").strip(), limit=max_packet)
         else:
-            pk.append(f.read_bytes())
+            packet = read_file(f, max_packet)
+        used = guard.add_bytes(used, len(packet))
+        pk.append(packet)
     return pk
 
 
 def cmd_join(a):
-    pk = _load_packets(a.packets)
+    try:
+        pk = _load_packets(a.packets)
+    except (InputLimit, wire.WireError, guard.ReassemblyError) as exc:
+        print(f"packet input rejected: {exc}")
+        return 3
     rng = random.Random(a.seed)
     drop = set(int(x) for x in a.drop.split(",")) if a.drop else set()
     order = list(range(len(pk)))
@@ -102,7 +113,11 @@ def cmd_join(a):
     if not slots:
         print("nothing usable received")
         return 3
-    sv = salvage_slot(slots[0])
+    try:
+        sv = salvage_slot(slots[0])
+    except guard.ReassemblyError as exc:
+        print(f"partial message rejected: {exc}")
+        return 3
     print(sv.notice)
     if a.render:
         from ..render import render_png

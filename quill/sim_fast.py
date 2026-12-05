@@ -13,7 +13,7 @@ from sim import doppler_proc, run_mfsk
 
 K = 8096
 def code_for(rate):
-    f = f"code_8096_{rate}.pkl"
+    f = os.path.join(os.path.dirname(os.path.abspath(__file__)), f"code_8096_{rate}.pkl")
     if os.path.exists(f): return pickle.load(open(f, "rb"))
     c = IRA(K, rate); pickle.dump(c, open(f, "wb")); return c
 

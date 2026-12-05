@@ -1,4 +1,5 @@
 //! Dimension annotations, XOP extension 64. Labels match `scribe.dims.labels`.
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 
 use crate::decode::tstr;
 use crate::read::{R, ReadError};
@@ -81,12 +82,27 @@ impl Setup {
     }
 }
 
+// Fixed estimates so native and WASM debit the same number of work units.
+const ITEM_BYTES: usize = 192;
+const PARAM_ROW_BYTES: usize = 64;
+const _: () = {
+    assert!(std::mem::size_of::<Item>() <= ITEM_BYTES);
+    assert!(std::mem::size_of::<(ParamKey, ParamVal)>() <= PARAM_ROW_BYTES);
+};
+
 pub fn decode(data: &[u8]) -> Vec<Item> {
+    let _fuel = crate::fuel::Scope::enter();
+    if data.len() > crate::fuel::MAX_INPUT_BYTES {
+        return Vec::new();
+    }
     let mut r = R::new(data);
     let mut out = Vec::new();
     let mut pen = (0i64, 0i64, 0i64);
     while r.more() {
         let Ok(head) = r.u8() else { break };
+        // Retained item storage must be admitted before decoding/staging it.
+        // Double the inline size to account for geometric Vec capacity growth.
+        if !crate::fuel::charge(ITEM_BYTES.saturating_mul(2)) { break; }
         let (k, fl) = (head & 15, head >> 4);
         let item = (|| -> Result<Item, ReadError> {
             match k {
@@ -104,7 +120,7 @@ pub fn decode(data: &[u8]) -> Vec<Item> {
                     let off = if mode == 0 {
                         None
                     } else if mode <= 3 {
-                        Some(Off::Axis(mode - 1, r.s()?))
+                        Some(Off::Axis(mode.checked_sub(1).ok_or_else(|| ReadError("invalid axis".into()))?, r.s()?))
                     } else {
                         Some(Off::Vec(r.s()?, r.s()?, r.s()?))
                     };
@@ -118,11 +134,15 @@ pub fn decode(data: &[u8]) -> Vec<Item> {
                     let d = r.s()?;
                     let mut gaps = Vec::new();
                     for _ in 0..(v >> 2) {
-                        gaps.push(r.s()?);
+                        let gap = r.s()?;
+                        if !crate::fuel::charge(16) {
+                            return Err(ReadError(crate::fuel::EXHAUSTED.into()));
+                        }
+                        gaps.push(gap);
                     }
                     let opts = if fl & 8 != 0 { Some(opts(&mut r)?) } else { None };
                     pen = base;
-                    Ok(Item::Chain { axis: fl & 3, base, oaxis: (v & 3) as u8, d, gaps, overall: fl & 4 != 0, opts })
+                    Ok(Item::Chain { axis: fl & 3, base, oaxis: u8::try_from(v & 3).map_err(|_| ReadError("axis does not fit".into()))?, d, gaps, overall: fl & 4 != 0, opts })
                 }
                 3 => {
                     let c = r3(&mut r, pen)?;
@@ -153,10 +173,13 @@ pub fn decode(data: &[u8]) -> Vec<Item> {
                     let title = if fl & 1 != 0 { Some(tstr(&mut r)?) } else { None };
                     let x = r.u()?;
                     let y = r.u()?;
-                    let n = r.u()? as usize;
+                    let n = r.size()?;
                     let mut rows = Vec::new();
                     for _ in 0..n {
                         let key = r.u8()?;
+                        if !crate::fuel::charge(PARAM_ROW_BYTES.saturating_mul(2)) {
+                            return Err(ReadError(crate::fuel::EXHAUSTED.into()));
+                        }
                         if key == 0 {
                             rows.push((ParamKey::Custom(tstr(&mut r)?), ParamVal::Text(tstr(&mut r)?)));
                         } else {
@@ -169,14 +192,14 @@ pub fn decode(data: &[u8]) -> Vec<Item> {
                             } else if meta.unwrap().1 == "s" {
                                 rows.push((ParamKey::Id(key), ParamVal::Num(r.s()?)));
                             } else {
-                                rows.push((ParamKey::Id(key), ParamVal::Num(r.u()? as i64)));
+                                rows.push((ParamKey::Id(key), ParamVal::Num(r.i()?)));
                             }
                         }
                     }
                     Ok(Item::Param { title, x, y, right: fl & 2 != 0, rows })
                 }
                 15 => {
-                    let n = r.u()? as usize;
+                    let n = r.size()?;
                     Ok(Item::Ext(r.raw(n)?.to_vec()))
                 }
                 _ => Err(ReadError(format!("kind {k}"))),
@@ -194,7 +217,10 @@ pub fn decode(data: &[u8]) -> Vec<Item> {
 }
 
 fn r3(r: &mut R, pen: (i64, i64, i64)) -> Result<(i64, i64, i64), ReadError> {
-    Ok((pen.0 + r.s()?, pen.1 + r.s()?, pen.2 + r.s()?))
+    let mut step = |coord: i64| -> Result<i64, ReadError> {
+        coord.checked_add(r.s()?).ok_or_else(|| ReadError("dimension coordinate out of range".into()))
+    };
+    Ok((step(pen.0)?, step(pen.1)?, step(pen.2)?))
 }
 
 fn opts(r: &mut R) -> Result<Opts, ReadError> {
@@ -245,14 +271,14 @@ fn param_meta(key: u8) -> Option<(&'static str, &'static str, f64, &'static str,
 fn fmt_num(v: f64, prec: u8) -> String {
     let s = format!("{:.*}", prec as usize, v);
     if s.starts_with("-0") && s.parse::<f64>().unwrap_or(1.0) == 0.0 {
-        s[1..].to_string()
+        s.strip_prefix('-').unwrap_or(&s).to_owned()
     } else {
         s
     }
 }
 
 fn unit_factor(model: u8, mult: u64, disp: u8, freq_khz: u64) -> (f64, u8) {
-    let unit = |u: u8| UNIT_MM.get(u as usize).copied().unwrap_or(UNIT_MM[MM as usize]);
+    let unit = |u: u8| UNIT_MM.get(u as usize).copied().unwrap_or(1.0);
     let base = if model == LAM { unit(MM) } else { unit(model) };
     let mm = base * if mult != 0 { mult as f64 / 100.0 } else { 1.0 };
     // an unknown unit code (damaged stream or a newer writer) reads as millimetres
@@ -266,7 +292,20 @@ fn unit_factor(model: u8, mult: u64, disp: u8, freq_khz: u64) -> (f64, u8) {
     (mm / unit(disp), disp)
 }
 
-pub fn value_text(measure: f64, setup: Setup, opts: Option<&Opts>, kind: &str) -> String {
+pub(crate) const MAX_DIM_LABEL_BYTES: usize = 4096;
+
+pub(crate) fn value_text_admitted(
+    measure: f64, setup: Setup, opts: Option<&Opts>, kind: &str, prefix: &str,
+    mut spend: impl FnMut(usize) -> bool,
+) -> Option<String> {
+    // Work to scan the template and format the bounded numeric body is charged
+    // even if the final expanded length is rejected.
+    let template = opts.and_then(|o| o.text.as_deref());
+    let source_bytes = template.map_or(0, str::len);
+    // A two-byte placeholder expands to at least one byte, so a longer
+    // template could not fit even if every replacement were one digit.
+    if source_bytes > MAX_DIM_LABEL_BYTES.saturating_mul(2)
+        || !spend(source_bytes.saturating_mul(2).saturating_add(1)) { return None; }
     let o = opts;
     let (num, unit, tail) = if kind == "ang" {
         let prec = o.and_then(|o| o.prec).unwrap_or(0);
@@ -278,7 +317,7 @@ pub fn value_text(measure: f64, setup: Setup, opts: Option<&Opts>, kind: &str) -
         let prec = o.and_then(|o| o.prec).unwrap_or(if disp == LAM { setup.prec.max(2) } else { setup.prec });
         let num = fmt_num(measure * f, prec);
         let show = setup.nosuffix == o.map(|o| o.suffix).unwrap_or(false);
-        let unit = if show { format!(" {}", UNIT_NAMES[disp as usize]) } else { String::new() };
+        let unit = if show { format!(" {}", UNIT_NAMES.get(usize::from(disp)).copied().unwrap_or("mm")) } else { String::new() };
         let tail = unit.clone();
         (num, unit, tail)
     };
@@ -290,20 +329,40 @@ pub fn value_text(measure: f64, setup: Setup, opts: Option<&Opts>, kind: &str) -
         o.and_then(|o| o.prec).unwrap_or(if disp == LAM { setup.prec.max(2) } else { setup.prec })
     };
     let scale = 10f64.powi(prec as i32);
-    let mut body = if let Some(tol) = o.and_then(|o| o.tol) {
+    let body = if let Some(tol) = o.and_then(|o| o.tol) {
         format!("{num} ±{}{tail}", fmt_num(tol as f64 / scale, prec))
     } else if let Some((p, m)) = o.and_then(|o| o.tolpm) {
         format!("{num} +{}/-{}{tail}", fmt_num(p as f64 / scale, prec), fmt_num(m as f64 / scale, prec))
     } else {
         format!("{num}{}", if kind == "ang" { "°" } else { &unit })
     };
-    if let Some(text) = o.and_then(|o| o.text.as_deref()) {
-        body = text.replace("<>", &body);
+    let reference = o.is_some_and(|o| o.reference);
+    let length = if let Some(template) = template {
+        let replacements = template.matches("<>").count();
+        template.len().checked_sub(replacements.checked_mul(2)?)?
+            .checked_add(replacements.checked_mul(body.len())?)?
+    } else { body.len() };
+    let length = length.checked_add(prefix.len())?.checked_add(if reference { 2 } else { 0 })?;
+    if length > MAX_DIM_LABEL_BYTES || !spend(length) { return None; }
+    let mut label = String::with_capacity(length);
+    label.push_str(prefix);
+    if reference { label.push('('); }
+    if let Some(template) = template {
+        let mut chunks = template.split("<>");
+        label.push_str(chunks.next().unwrap_or_default());
+        for chunk in chunks {
+            label.push_str(&body);
+            label.push_str(chunk);
+        }
+    } else {
+        label.push_str(&body);
     }
-    if o.map(|o| o.reference).unwrap_or(false) {
-        body = format!("({body})");
-    }
-    body
+    if reference { label.push(')'); }
+    Some(label)
+}
+
+pub fn value_text(measure: f64, setup: Setup, opts: Option<&Opts>, kind: &str) -> String {
+    value_text_admitted(measure, setup, opts, kind, "", crate::fuel::charge).unwrap_or_default()
 }
 
 pub fn param_text(key: u8, val: &ParamVal) -> (String, String) {
@@ -316,7 +375,7 @@ pub fn param_text(key: u8, val: &ParamVal) -> (String, String) {
     let ParamVal::Num(val) = val else { unreachable!() };
     if typ == "enum" {
         let list = enm.unwrap_or(&[]);
-        let shown = if (*val as usize) < list.len() { list[*val as usize].to_string() } else { format!("#{val}") };
+        let shown = usize::try_from(*val).ok().and_then(|i| list.get(i)).map_or_else(|| format!("#{val}"), |v| v.to_string());
         return (label.into(), shown);
     }
     if key == 1 {
@@ -357,8 +416,15 @@ pub fn param_text(key: u8, val: &ParamVal) -> (String, String) {
     (label.into(), if unit.is_empty() { s } else { format!("{s} {unit}") })
 }
 
+// Absolute difference fits u64 for all i64 coordinates. Convert it after
+// calculating the magnitude so nearby large coordinates keep their precision.
+fn delta(a: i64, b: i64) -> f64 {
+    let magnitude = a.abs_diff(b) as f64;
+    if a >= b { magnitude } else { -magnitude }
+}
+
 fn dist(a: (i64, i64, i64), b: (i64, i64, i64)) -> f64 {
-    let d = ((a.0 - b.0) as f64, (a.1 - b.1) as f64, (a.2 - b.2) as f64);
+    let d = (delta(a.0, b.0), delta(a.1, b.1), delta(a.2, b.2));
     (d.0 * d.0 + d.1 * d.1 + d.2 * d.2).sqrt()
 }
 
@@ -367,12 +433,12 @@ impl Dw {
     fn u8(&mut self, v: u8) { self.0.push(v); }
     fn u(&mut self, mut v: u64) {
         loop {
-            let x = (v & 0x7f) as u8;
+            let x = u8::try_from(v & 0x7f).expect("masked seven-bit ULEB payload");
             v >>= 7;
             if v != 0 { self.0.push(x | 0x80); } else { self.0.push(x); return; }
         }
     }
-    fn s(&mut self, v: i64) { self.u(((v << 1) ^ (v >> 63)) as u64); }
+    fn s(&mut self, v: i64) { self.u(crate::encode::zz(v)); }
     fn tstr(&mut self, t: &str) {
         let d = t.as_bytes();
         if !t.is_empty() {
@@ -387,8 +453,11 @@ impl Dw {
         self.u((d.len() as u64) << 1);
         self.0.extend_from_slice(d);
     }
-    fn p3(&mut self, p: (i64, i64, i64), pen: (i64, i64, i64)) {
-        self.s(p.0 - pen.0); self.s(p.1 - pen.1); self.s(p.2 - pen.2);
+    fn p3(&mut self, p: (i64, i64, i64), pen: (i64, i64, i64)) -> Option<()> {
+        self.s(p.0.checked_sub(pen.0)?);
+        self.s(p.1.checked_sub(pen.1)?);
+        self.s(p.2.checked_sub(pen.2)?);
+        Some(())
     }
     fn opts(&mut self, o: &Opts) {
         let mut m = 0u8;
@@ -408,28 +477,39 @@ impl Dw {
     }
 }
 
-fn shift3(p: (i64, i64, i64), dx: i64, dy: i64) -> (i64, i64, i64) {
-    (p.0 + dx, p.1 + dy, p.2)
+fn shift3(p: (i64, i64, i64), dx: i64, dy: i64) -> Option<(i64, i64, i64)> {
+    Some((p.0.checked_add(dx)?, p.1.checked_add(dy)?, p.2))
 }
 
-/// Move every anchor by `(dx, dy)` and re-encode. Measured labels follow the new geometry.
+/// Move every anchor by `(dx, dy)` and re-encode. Keep the input unchanged
+/// when the translated geometry or the new pen deltas are unrepresentable.
 pub fn translate(data: &[u8], dx: i64, dy: i64) -> Vec<u8> {
-    let mut items = decode(data);
-    for it in &mut items {
-        match it {
-            Item::Lin { a, b, .. } => { *a = shift3(*a, dx, dy); *b = shift3(*b, dx, dy); }
-            Item::Chain { base, .. } => *base = shift3(*base, dx, dy),
-            Item::Rad { c, .. } => *c = shift3(*c, dx, dy),
-            Item::Ang { v, p1, p2, .. } => { *v = shift3(*v, dx, dy); *p1 = shift3(*p1, dx, dy); *p2 = shift3(*p2, dx, dy); }
-            Item::Note { anchor, .. } => *anchor = shift3(*anchor, dx, dy),
-            Item::Param { x, y, .. } => { *x = x.saturating_add_signed(dx); *y = y.saturating_add_signed(dy); }
-            _ => {}
-        }
+    if data.len() > crate::fuel::MAX_INPUT_BYTES {
+        return Vec::new();
     }
-    encode_items(&items)
+    fn translated(data: &[u8], dx: i64, dy: i64) -> Option<Vec<u8>> {
+        let mut items = decode(data);
+        for it in &mut items {
+            match it {
+                Item::Lin { a, b, .. } => { *a = shift3(*a, dx, dy)?; *b = shift3(*b, dx, dy)?; }
+                Item::Chain { base, .. } => *base = shift3(*base, dx, dy)?,
+                Item::Rad { c, .. } => *c = shift3(*c, dx, dy)?,
+                Item::Ang { v, p1, p2, .. } => {
+                    *v = shift3(*v, dx, dy)?;
+                    *p1 = shift3(*p1, dx, dy)?;
+                    *p2 = shift3(*p2, dx, dy)?;
+                }
+                Item::Note { anchor, .. } => *anchor = shift3(*anchor, dx, dy)?,
+                Item::Param { x, y, .. } => { *x = x.saturating_add_signed(dx); *y = y.saturating_add_signed(dy); }
+                _ => {}
+            }
+        }
+        encode_items(&items)
+    }
+    translated(data, dx, dy).unwrap_or_else(|| data.to_vec())
 }
 
-fn encode_items(items: &[Item]) -> Vec<u8> {
+fn encode_items(items: &[Item]) -> Option<Vec<u8>> {
     let mut w = Dw(Vec::new());
     let mut pen = (0i64, 0, 0);
     for it in items {
@@ -445,19 +525,19 @@ fn encode_items(items: &[Item]) -> Vec<u8> {
             Item::Lin { a, b, off, opts } => {
                 let (mode, extra) = match off {
                     None => (0u8, Vec::new()),
-                    Some(Off::Axis(ax, d)) => (ax + 1, vec![*d]),
+                    Some(Off::Axis(ax, d)) => (ax.checked_add(1)?, vec![*d]),
                     Some(Off::Vec(x, y, z)) => (4, vec![*x, *y, *z]),
                 };
                 w.u8(1 | (mode | if opts.is_some() { 8 } else { 0 }) << 4);
-                w.p3(*a, pen);
-                w.p3(*b, *a);
+                w.p3(*a, pen)?;
+                w.p3(*b, *a)?;
                 for v in extra { w.s(v); }
                 if let Some(o) = opts { w.opts(o); }
                 pen = *b;
             }
             Item::Chain { axis, base, oaxis, d, gaps, overall, opts } => {
                 w.u8(2 | (axis | if *overall { 4 } else { 0 } | if opts.is_some() { 8 } else { 0 }) << 4);
-                w.p3(*base, pen);
+                w.p3(*base, pen)?;
                 w.u(((gaps.len() as u64) << 2) | *oaxis as u64);
                 w.s(*d);
                 for g in gaps { w.s(*g); }
@@ -466,7 +546,7 @@ fn encode_items(items: &[Item]) -> Vec<u8> {
             }
             Item::Rad { diam, axis, c, r, ang, opts } => {
                 w.u8(3 | ((*diam as u8) | axis << 1 | if opts.is_some() { 8 } else { 0 }) << 4);
-                w.p3(*c, pen);
+                w.p3(*c, pen)?;
                 w.u(*r);
                 w.u8(*ang);
                 if let Some(o) = opts { w.opts(o); }
@@ -474,16 +554,16 @@ fn encode_items(items: &[Item]) -> Vec<u8> {
             }
             Item::Ang { v, p1, p2, arc, opts } => {
                 w.u8(4 | (if opts.is_some() { 8 } else { 0 }) << 4);
-                w.p3(*v, pen);
-                w.p3(*p1, *v);
-                w.p3(*p2, *v);
+                w.p3(*v, pen)?;
+                w.p3(*p1, *v)?;
+                w.p3(*p2, *v)?;
                 w.u(*arc);
                 if let Some(o) = opts { w.opts(o); }
                 pen = *v;
             }
             Item::Note { anchor, dx, dy, text, flags } => {
                 w.u8(5 | (flags & 7) << 4);
-                w.p3(*anchor, pen);
+                w.p3(*anchor, pen)?;
                 w.s(*dx);
                 w.s(*dy);
                 w.tstr(text);
@@ -513,7 +593,7 @@ fn encode_items(items: &[Item]) -> Vec<u8> {
                             } else {
                                 w.u8(*key);
                                 let n = match v { ParamVal::Num(n) => *n, ParamVal::Text(s) => s.parse().unwrap_or(0) };
-                                if meta.is_some_and(|m| m.1 == "s") { w.s(n); } else { w.u(n as u64); }
+                                if meta.is_some_and(|m| m.1 == "s") { w.s(n); } else { w.u(u64::try_from(n).expect("unsigned parameter decoded with r.i()")); }
                             }
                         }
                     }
@@ -523,11 +603,12 @@ fn encode_items(items: &[Item]) -> Vec<u8> {
             Item::Stop(_) => break,
         }
     }
-    w.0
+    Some(w.0)
 }
 
 /// `[(kind, text) | (kind, rows)]` in the same order as `dims.labels`.
 pub fn labels(data: &[u8]) -> Vec<Value> {
+    let _fuel = crate::fuel::Scope::enter();
     let mut out = Vec::new();
     let mut setup = Setup::new();
     for item in decode(data) {
@@ -540,21 +621,22 @@ pub fn labels(data: &[u8]) -> Vec<Value> {
             }
             Item::Chain { gaps, overall, opts, .. } => {
                 for g in &gaps {
-                    out.push(json!(["CHAIN", value_text(g.abs() as f64, setup, opts.as_ref(), "len")]));
+                    out.push(json!(["CHAIN", value_text(g.unsigned_abs() as f64, setup, opts.as_ref(), "len")]));
                 }
                 if overall && gaps.len() > 1 {
-                    let sum: i64 = gaps.iter().sum();
-                    out.push(json!(["CHAIN", value_text(sum.abs() as f64, setup, opts.as_ref(), "len")]));
+                    if let Some(sum) = gaps.iter().try_fold(0i128, |sum, &gap| sum.checked_add(i128::from(gap))) {
+                        out.push(json!(["CHAIN", value_text(sum.unsigned_abs() as f64, setup, opts.as_ref(), "len")]));
+                    }
                 }
             }
             Item::Rad { diam, r, opts, .. } => {
                 let prefix = if diam { "⌀" } else { "R" };
                 let measure = if diam { 2.0 * r as f64 } else { r as f64 };
-                out.push(json!(["RAD", format!("{prefix}{}", value_text(measure, setup, opts.as_ref(), "len"))]));
+                out.push(json!(["RAD", value_text_admitted(measure, setup, opts.as_ref(), "len", prefix, crate::fuel::charge).unwrap_or_default()]));
             }
             Item::Ang { v, p1, p2, opts, .. } => {
-                let a = ((p1.0 - v.0) as f64, (p1.1 - v.1) as f64, (p1.2 - v.2) as f64);
-                let b = ((p2.0 - v.0) as f64, (p2.1 - v.1) as f64, (p2.2 - v.2) as f64);
+                let a = (delta(p1.0, v.0), delta(p1.1, v.1), delta(p1.2, v.2));
+                let b = (delta(p2.0, v.0), delta(p2.1, v.1), delta(p2.2, v.2));
                 let na = (a.0 * a.0 + a.1 * a.1 + a.2 * a.2).sqrt().max(1e-30);
                 let nb = (b.0 * b.0 + b.1 * b.1 + b.2 * b.2).sqrt().max(1e-30);
                 let c = ((a.0 * b.0 + a.1 * b.1 + a.2 * b.2) / (na * nb)).clamp(-1.0, 1.0);
@@ -575,4 +657,33 @@ pub fn labels(data: &[u8]) -> Vec<Value> {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod label_admission_tests {
+    use super::*;
+
+    fn options(text: String) -> Opts {
+        Opts { unit: None, prec: None, tol: None, tolpm: None, text: Some(text),
+            reference: false, suffix: false }
+    }
+
+    #[test]
+    fn expanded_label_is_bounded_in_utf8_before_allocation() {
+        let multibyte = options("é".repeat(2048));
+        let fitting = value_text_admitted(1.0, Setup::new(), Some(&multibyte), "len", "", |_| true);
+        assert_eq!(fitting.as_deref().map(str::len), Some(4096));
+        assert!(value_text_admitted(1.0, Setup::new(), Some(&multibyte), "len", "R", |_| true).is_none());
+
+        let ordinary = options("width <>; height <>".into());
+        let result = value_text_admitted(1.0, Setup::new(), Some(&ordinary), "len", "", |_| true);
+        assert_eq!(result.as_deref(), Some("width 1 mm; height 1 mm"));
+        let mut charges = Vec::new();
+        let result = value_text_admitted(1.0, Setup::new(), Some(&ordinary), "len", "", |n| {
+            charges.push(n);
+            charges.len() == 1
+        });
+        assert!(result.is_none());
+        assert_eq!(charges.as_slice(), &[39, 23]);
+    }
 }

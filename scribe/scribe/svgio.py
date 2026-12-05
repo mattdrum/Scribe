@@ -7,11 +7,12 @@
 from __future__ import annotations
 import math
 import re
+from functools import wraps
 from lxml import etree
 from .builder import Builder, parse_color, ipt
 from .render import Interpreter, IDENT
 from .geom import catmull_to_cubics
-from .format import FONTS
+from .format import FONTS, ReceiveWorkLimit
 
 
 def fmt(v):
@@ -27,7 +28,32 @@ def hexc(rgba):
     return h
 
 
+def _svg_element(method):
+    """Commit one element and its definitions, or emit a local omission notice."""
+    @wraps(method)
+    def run(self, *args, **kwargs):
+        checkpoint = self._checkpoint()
+        try:
+            return method(self, *args, **kwargs)
+        except (MemoryError, ReceiveWorkLimit):
+            self._restore(checkpoint)
+            raise
+        except Exception:
+            self._restore(checkpoint)
+            if self._object_depth:
+                # An earlier element in this object may have succeeded. Let
+                # the interpreter abort the whole object, not just this element.
+                raise
+            self.out.append("<desc>Invalid drawing element omitted.</desc>")
+    return run
+
+
+_XML_INVALID = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
+
+
 class SvgBackend:
+    supports_pattern_tiles = False
+
     def __init__(self, hershey_paths=False, scribe_attrs=False):
         self.scribe_attrs = scribe_attrs
         self.out = []
@@ -35,8 +61,34 @@ class SvgBackend:
         self.grads = {}
         self.hp = hershey_paths
         self.w = self.h = 0
+        self._object_depth = 0
 
     clips = ()
+
+    def _checkpoint(self):
+        # Output and definitions are append-only. A checkpoint need not copy
+        # any generated SVG or walk the existing gradient table.
+        return (len(self.out), len(self.defs), len(self.grads), self.clips, self.w, self.h)
+
+    def _restore(self, checkpoint):
+        out, defs, gradients, self.clips, self.w, self.h = checkpoint
+        del self.out[out:]
+        del self.defs[defs:]
+        # _paint only adds entries, in insertion order.
+        while len(self.grads) > gradients:
+            self.grads.popitem()
+
+    def begin_object(self):
+        checkpoint = self._checkpoint()
+        self._object_depth += 1
+        return checkpoint
+
+    def commit_object(self, _checkpoint):
+        self._object_depth -= 1
+
+    def abort_object(self, checkpoint):
+        self._restore(checkpoint)
+        self._object_depth -= 1
 
     def begin(self, w, h, transparent=False):
         self.w, self.h = w, h
@@ -94,6 +146,7 @@ class SvgBackend:
             a.append('fill-rule="evenodd"')
         return " ".join(x for x in a if x)
 
+    @_svg_element
     def draw(self, segs, fp, sp, width, st, evenodd, kind=None):
         at = self._attrs(fp, sp, width, st, evenodd)
         if kind and kind[0] == "rect":
@@ -115,18 +168,20 @@ class SvgBackend:
         else:
             self.out.append(f'<path d="{self.d(segs)}" {at}/>')
 
+    @_svg_element
     def text(self, segs, sp, width, st, info=None, m=None):
         if sp is None:
             return
         if info and not self.hp:
             s, x, y, size, ta, font, w = info
+            font = font if 0 <= font < len(FONTS) else 0
             fam = "serif" if FONTS[font].startswith(("times", "rowman")) else (
                 "cursive" if FONTS[font].startswith(("script", "cursive")) else "sans-serif")
-            anchor = ["", ' text-anchor="middle"', ' text-anchor="end"'][ta & 3]
+            anchor = ("", ' text-anchor="middle"', ' text-anchor="end"', "")[ta & 3]
             va = (ta >> 2) & 3
             yy = y + (size / 2 if va == 1 else size if va == 2 else 0)
             fw = ' font-weight="bold"' if width > size * 0.12 else ""
-            esc = s.replace("&", "&amp;").replace("<", "&lt;")
+            esc = _XML_INVALID.sub("", s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
             vr = f' data-scribe-font="{font}" data-scribe-width="{fmt(width)}" data-scribe-size="{size}"' if self.scribe_attrs else ""
             self.out.append(f'<text x="{fmt(x)}" y="{fmt(yy)}" font-family="{fam}" '
                             f'font-size="{fmt(size / 0.72)}"{anchor}{fw}{vr} {self._paint(sp, "fill")}>{esc}</text>')

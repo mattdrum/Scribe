@@ -42,9 +42,15 @@ jobs:
           tar -C /tmp -xzf /tmp/wbg.tgz
           sudo install -m 755 "/tmp/wasm-bindgen-${ver}-x86_64-unknown-linux-musl/wasm-bindgen" /usr/local/bin/wasm-bindgen
           sudo apt-get update
-          sudo apt-get install -y binaryen
+          sudo apt-get install -y binaryen libxml2-utils
       - name: Build the site and compare pixels with the native renderer
         run: node web/build.mjs --parity
+      - name: Pin the GPX 1.1 schema for downloaded-file conformance
+        run: |
+          schema="$RUNNER_TEMP/gpx-1.1.xsd"
+          curl --retry 3 --retry-all-errors -fsSL https://www.topografix.com/GPX/1/1/gpx.xsd -o "$schema"
+          echo "9e4d1988b862edbe556305b130f8f6f1b29864fefd0dc02d5dab04ccdd1f34d6  $schema" | sha256sum --check
+          echo "GPX11_XSD=$schema" >> "$GITHUB_ENV"
       - name: Browser smoke tests
         working-directory: web
         timeout-minutes: 12

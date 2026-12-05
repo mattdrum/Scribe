@@ -290,24 +290,48 @@ def test_supersede_patch_ops_records_fields_and_whole():
     assert "not usable" in note
 
 
-def test_correction_chain_head_conflict_and_stranger():
-    p = _stream(_card("v1"))
-    c1 = _stream(RF.with_refs(_card("v2"), [RF.make_ref(p, "supersede", 4)]))
-    c2 = _stream(RF.with_refs(_card("v3"), [RF.make_ref(c1, "supersede", 4)]))
+CORRECTION_CASES = json.loads(
+    (ROOT / "conformance/security/correction-policy.json").read_text()
+)["vectors"]
+
+
+@pytest.mark.parametrize("case", CORRECTION_CASES, ids=lambda row: row["name"])
+def test_correction_policy_vectors_are_non_authoritative(case):
+    p = _stream(_card("Original exercise estimate: 4"))
+    r = RF.make_ref(p, "supersede", 8)
+    proposal = _stream(RF.with_refs(_card("Proposed estimate: 5"), [r]))
+    if case["signature"] != "none":
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from scribe import records
+        key = Ed25519PrivateKey.generate()
+        sig = records.sign_stream(proposal, key, case["reply_origin"], full_key=True)
+        proposal += F.frame_chunk(F.Chunk("r", ops=[sig]))
+        if case["signature"] == "verified":
+            assert records.verify_stream(proposal, {}) == [(case["reply_origin"], True)]
     st = RF.Store()
-    pm, m1, m2 = st.add(p, origin="K4MBD"), st.add(c1, origin="K4MBD"), st.add(c2, origin="K4MBD")
-    head, conflict = st.head(pm)
-    assert head is m2 and not conflict
-    # two corrections of the same parent: a deterministic pick and the conflict is reported
-    alt = _stream(RF.with_refs(_card("v2b"), [RF.make_ref(p, "supersede", 4)]))
-    am = st.add(alt, origin="K4MBD")
-    head, conflict = st.head(pm)
-    assert conflict and head.digest in (m2.digest, am.digest)
-    # a correction from someone else is not honoured
-    st2 = RF.Store()
-    pm2 = st2.add(p, origin="K4MBD")
-    st2.add(c1, origin="W9XYZ")
-    assert st2.head(pm2)[0] is pm2
+    original = st.add(p, origin=case["parent_origin"])
+    reply = st.add(proposal, origin=case["reply_origin"])
+    assert RF.correction_valid(original, reply) is case["authoritative"]
+    assert st.head(original) == (original, False)
+    assert st.superseded_by(original) == []
+    assert st.children(original) == [(r, reply)]
+    assert TV.effective_doc(st, reply)[1:] == (
+        "reply", original, r, "Proposed correction only; original unchanged")
+    assert original.raw == p
+
+
+def test_proposal_chain_cannot_move_the_head():
+    p = _stream(_card("Original"))
+    a = _stream(RF.with_refs(_card("One proposal"), [RF.make_ref(p, "supersede", 8)]))
+    b = _stream(RF.with_refs(_card("Another proposal"), [RF.make_ref(p, "supersede", 8)]))
+    c = _stream(RF.with_refs(_card("Reply to first proposal"), [RF.make_ref(a, "supersede", 8)]))
+    st = RF.Store()
+    original, first, second, third = [st.add(raw, origin="SIM01") for raw in (p, a, b, c)]
+    assert st.head(original) == (original, False)
+    assert st.head(first) == (first, False)
+    assert st.root_of(third) is original
+    assert [m for _, m in st.children(original)] == [first, second]
+
 
 
 # ------------------------------------------------------------------ rendering
@@ -360,30 +384,28 @@ def test_orphan_renders_standalone_with_notice_and_lists_the_map_items():
     assert v.image.width == 320 and v.image.height > 200      # the strip sits above the picture
 
 
-def test_correction_renders_the_patched_result_and_stamps_the_old_one():
+def test_correction_renders_separately_and_original_is_unchanged():
     b = _fields_builder()
     pf = F.Doc(); pf.append(b.fields_chunk(5, ["Net", "71"]))
     tm = b.build(include=("H", "T"))
     tc = next(c for c in tm if c.type == "T")
     parent = _stream(pf)
     fx = F.Doc(); fx.append(b.fields_chunk(5, ["17"]))
-    corr = _stream(RF.with_refs(fx, [RF.make_ref(parent, "supersede", 4, target=RF.sel_fields(1, 1))]))
+    corr = _stream(RF.with_refs(fx, [RF.make_ref(parent, "supersede", 8, target=RF.sel_fields(1, 1))]))
     st = RF.Store()
-    pm = st.add(parent, origin="K4MBD")
-    v_old_first = TV.render_message(st, pm, {5: tc})
-    assert v_old_first.status == "plain"
-    cm = st.add(corr, origin="K4MBD")
+    cm = st.add(corr, origin="SIM01")
+    v_orphan = TV.render_message(st, cm, {5: tc})
+    assert v_orphan.status == "orphan" and "proposal not applied" in v_orphan.banner[1]
+
+    # Adding the parent resolves the thread, but does not authorize or apply the edit.
+    pm = st.add(parent, origin="SIM01")
     v_new, v_old = TV.render_message(st, cm, {5: tc}), TV.render_message(st, pm, {5: tc})
-    assert v_new.status == "correction" and "CORRECTION of K4MBD" in v_new.banner[0]
-    assert v_old.status == "superseded" and v_old.banner[0].startswith("SUPERSEDED by")
+    assert v_new.status == "reply" and v_new.banner[0].startswith("PROPOSED CORRECTION")
+    assert v_old.status == "plain" and not v_old.banner
     doc, status, *_ = TV.effective_doc(st, cm)
-    assert status == "correction" and next(c for c in doc if c.type == "F").values == ["Net", "17"]
-    # a stranger's "correction" is shown as a reply and changes nothing
-    st2 = RF.Store()
-    st2.add(parent, origin="K4MBD")
-    sm = st2.add(corr, origin="W9XYZ")
-    vs = TV.render_message(st2, sm, {5: tc})
-    assert vs.status == "reply" and "not from the original sender" in " ".join(vs.banner)
+    assert status == "reply" and next(c for c in doc if c.type == "F").values == ["17"]
+    assert next(c for c in pm.doc if c.type == "F").values == ["Net", "71"]
+    assert pm.raw == parent
 
 
 def test_ack_card_and_thread_view():
@@ -454,7 +476,7 @@ def test_cache_dedup_eviction_tombstones_and_wants():
     assert c.missing_parents() == [b"\x77" * 4]
 
 
-def test_thread_policy_evicts_superseded_first():
+def test_correction_proposal_does_not_target_parent_for_eviction():
     c = SF.Cache(capacity=250, policy="thread")
     a = SF.Entry(b"\1" * 8, 100)
     b = SF.Entry(b"\2" * 8, 100)
@@ -462,7 +484,13 @@ def test_thread_policy_evicts_superseded_first():
     c.offer(b, 1)
     fix = SF.Entry(b"\3" * 8, 100, parents=((3, a.key()),))
     c.offer(fix, 2)
-    assert a.key() not in c.entries and b.key() in c.entries and fix.key() in c.entries
+    assert a.key() in c.entries and b.key() not in c.entries and fix.key() in c.entries
+
+    # Ordinary capacity eviction still works; the orphan continues to want its parent.
+    fifo = SF.Cache(capacity=150, policy="fifo")
+    fifo.offer(a, 0)
+    fifo.offer(fix, 1)
+    assert fifo.missing_parents() == [a.key()]
 
 
 def test_have_summary_pushes_only_what_the_peer_lacks():

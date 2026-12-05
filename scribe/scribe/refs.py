@@ -95,7 +95,7 @@ def canonical(b: bytes, with_crc: bool = True) -> bytes:
     The explicit CRC-free mode is for trusted locally encoded measurements only.
     """
     try:
-        return b"".join(_canonical_spans(F.as_stream(bytes(b)), with_crc))
+        return b"".join(_canonical_spans(F.as_stream(F.receive_bytes(b)), with_crc))
     except ValueError as e:
         if isinstance(e, MessageIntegrityError):
             raise
@@ -108,10 +108,21 @@ def full_digest(b: bytes, with_crc: bool = True, *, _fuel=None) -> bytes:
     A caller receiving fragments must establish transfer completeness first.
     The CRC-free option is never valid for received objects.
     """
-    digest = hashlib.sha256(ID_DOMAIN)
     fuel = F.ReceiveFuel() if _fuel is None else _fuel
+    return _digest_stream(_admitted_stream(b), with_crc, fuel)
+
+
+def _admitted_stream(b):
     try:
-        for span in _canonical_spans(F.as_stream(bytes(b)), with_crc, fuel):
+        return F.as_stream(F.receive_bytes(b))
+    except ValueError as e:
+        raise MessageIntegrityError(str(e)) from e
+
+
+def _digest_stream(raw, with_crc, fuel):
+    digest = hashlib.sha256(ID_DOMAIN)
+    try:
+        for span in _canonical_spans(raw, with_crc, fuel):
             fuel.charge(len(span))
             digest.update(span)
     except ValueError as e:
@@ -125,9 +136,9 @@ def message_id(b, n: int = 4, with_crc: bool = True) -> bytes:
     """Truncated message ID. `b` is stream/file bytes or a Doc."""
     if n not in ID_LENS:
         raise ValueError(f"ID length must be one of {ID_LENS}")
-    if not isinstance(b, (bytes, bytearray)):
+    if not isinstance(b, (bytes, bytearray, memoryview)):
         b = F.encode(b, file=False)
-    return full_digest(bytes(b), with_crc)[:n]
+    return full_digest(b, with_crc)[:n]
 
 
 def short(i: bytes, n: int = 2) -> str:
@@ -282,7 +293,7 @@ def encode_entries(refs) -> bytes:
 def decode_entries(p: bytes, *, fuel=None):
     """-> (entries, complete). A truncated tail is dropped (complete = False). Unknown relations and
     selector kinds are kept so a receiver can show them as such."""
-    r = R(p, fuel=fuel)
+    r = R(F.receive_bytes(p), fuel=fuel)
     out, prev_origin = [], None
     while r.more():
         try:
@@ -367,8 +378,8 @@ def _frame_message(b, transfer_complete):
     if not transfer_complete:
         raise MessageIntegrityError("partial transfer has no complete-object identity")
     fuel = F.ReceiveFuel()
-    digest = full_digest(b, _fuel=fuel)
-    raw = F.as_stream(bytes(b))
+    raw = _admitted_stream(b)
+    digest = _digest_stream(raw, True, fuel)
     r = R(raw, fuel=fuel)
     r.u8()
     return raw, digest, r.u(), fuel

@@ -93,6 +93,28 @@ class W:
 
 from .textcode import DecodeTextArithmetic, DecodeTextLimit, MAX_OUTPUT as MAX_STX_OUTPUT
 
+MAX_INPUT_BYTES = 4 * 1024 * 1024
+INPUT_LIMIT_NOTE = "input exceeds the SCRIBE receive limit"
+
+
+class ReceiveInputLimit(ValueError):
+    """The untrusted byte buffer is too large to admit before copying."""
+
+
+def receive_bytes(data) -> bytes:
+    """Check the actual buffer byte size before copying, including wide views."""
+    if type(data) is bytes:
+        if len(data) > MAX_INPUT_BYTES:
+            raise ReceiveInputLimit(INPUT_LIMIT_NOTE)
+        return data
+    # A memoryview acquires the buffer without coercing it or copying bytes.
+    # nbytes measures storage, not the first dimension or element count.
+    with memoryview(data) as view:
+        if view.nbytes > MAX_INPUT_BYTES:
+            raise ReceiveInputLimit(INPUT_LIMIT_NOTE)
+        return view.tobytes()
+
+
 MAX_RECEIVE_WORK = 1 << 24
 RECEIVE_WORK_NOTE = "receive work exceeds the per-stream limit"
 
@@ -1009,7 +1031,8 @@ def chunk_payload(c: Chunk) -> bytes:
 
 
 def parse_payload(t: str, p: bytes, version=CORE_VERSION, skipped=None, *, table_work=None, fuel=None) -> Chunk:
-    r = R(p, fuel=fuel)
+    r = R(receive_bytes(p), fuel=fuel)
+    p = r.b
     c = Chunk(t)
     if t == "H":
         c.w, c.h, c.bg = r.u(), r.u(), r.u()
@@ -1325,6 +1348,7 @@ def set_caps(b: bytes, remove: int = ADVISORY_CAPS, add: int = 0) -> bytes:
     Other bits are not safe to edit merely because SCRIBE-ID1 excludes the field.
     Keep exact bytes for a no-op, including an accepted non-minimal representation.
     """
+    b = receive_bytes(b)
     raw = as_stream(b)
     r = R(raw)
     ver = r.u8()
@@ -1396,6 +1420,7 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
     "best-effort": also keep going past unknown extensions and cap bits.
     Both forms are accepted and auto-detected: a file starts with FILE_MAGIC, a stream starts with the
     version byte (< 0x80). header=False reads bare chunks (no header at all)."""
+    b = receive_bytes(b)
     if dicts is None:
         dicts = standard_dicts()
     form = "stream"

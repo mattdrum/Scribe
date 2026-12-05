@@ -82,7 +82,7 @@
 - **R64-10**: Approved three provenance hashes, flat forms and exact keyed slots; hold composition, photo codec and draw-run.
 
 - **R64-11**: Approved optional domain semantics and ext70 only; AB/AC remain WPT/ROUTE, 73/74 unallocated, source and consent preserved.
-  - **Mode follow-up (Matthew):** QUILL belongs in the native operating-mode enumeration. Keep existing codes immutable and keep record/schedule and template-slot namespaces separate. SPEC_V1.md §5 records proposed ordinals, literal fallback, byte cost and the old-reader/ADIF qualification gate. No allocation, registry edit, or encoder emission is approved by this addition alone.
+  - **Mode follow-up (Matthew):** QUILL belongs in the native operating-mode enumeration. Keep existing codes immutable and keep record/schedule and template-slot namespaces separate. SPEC_V1.md §5 records proposed ordinals, literal fallback, byte cost and the old-reader/ADIF qualification gate. No allocation, registry edit, or encoder emission is approved by this addition alone. ADIF 3.1.8 also has no QUILL mode or MODE_STR field. The current ADI serializer leaks that internal key if given the native literal, so native storage and ADI interoperability have separate tests. Older positional and keyed template readers need distinct fallback coverage.
 
 - **R64-12**: Approved per-rule evidence/tracked gaps and separate explicit FROZEN.md signoff; nothing frozen by this review.
 

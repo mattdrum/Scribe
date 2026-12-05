@@ -2,6 +2,8 @@
 
 **Review only.** Compared draft `22511c5`, the [post-#67 implementation](https://github.com/mattdrum/Scribe/tree/c08b82e913a17b97684d767e1d1bb92bf159bc38), #63's ADRs and the #60 census. The specs now distinguish the implementation checkpoint from intended V1 rules. Neither passing CI nor merging main into a draft accepts a proposal, changes bytes, or closes a TBD. Reply by review ID; Phase 5 still requires explicit freeze approval.
 
+**Disposition:** Matthew ratified the directions below on review of 431b467. The options table is preserved as review history; the [approved dispositions](#approved-draft-dispositions) and revised draft specify the result. Evidence holds remain active.
+
 ## Decisions, most expensive to get wrong first
 
 | ID | What is being approved | Options and recommendation | What a wrong choice forecloses |
@@ -24,3 +26,7 @@
 - SCRIBE §14: **P3-BASELINE-PRESERVE, P3-COMPRESSION, P3-DRAW-RUNS, P3-TEMPLATE-COMPOSITION, P3-CORE-LINK, P3-OTA-TABLES, P3-RASTER-BASELINE, P3-INTERACTIVE, P3-FORM-REPLY, P3-LOGBOOK, P3-WEATHER-APRS, P3-TELEM-SERIES, P3-TIER2, P3-BOUNDS**. Apply #65 evidence only after a separate review; a measurement or proposal does not allocate production bytes or close a gate. The proposed ≤10 B includes the application reply only; 9 B is a warm-body target, not a completed result.
 - QUILL §7: **P3-Q-BOOT, P3-Q-FIT, P3-Q-RESERVE, P3-Q-AUTH, P3-Q-ECHO, P3-Q-OPAQUE, P3-Q-RF-SAFETY**. Separately decide control-tail/selector counts and byte order, time units/lease/wrap etc., complete-only reassembly/dedup/binding and offline qualification. No hardware, signing, or TX in this review.
 - [Implementation discrepancies](REVIEW-0064-DRIFT.md) are either documented as the current behavior or held for an explicit decision. [ADR, MUST and test-gap crosswalk](REVIEW-0064-COVERAGE.md) records coverage and unresolved rows; it does not certify that every legacy operand has a byte-level asserted vector.
+
+## Approved draft dispositions
+
+- **R64-01**: Approved exact carried SHA-256 admission, advisory-only forwarding edits and proposal-only corrections.

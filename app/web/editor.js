@@ -2,6 +2,7 @@
 // Save encodes it with the core so an untouched file comes back byte for byte.
 
 import * as dicts from "./dicts.js";
+import { drawingPages, drawInsertionIndex } from "./pages.mjs";
 import { fetchBytes, fetchJson, readFileBytes } from "./receive-input.mjs";
 
 const PALETTE = ["#000000", "#ffffff", "#808080", "#c0c0c0", "#ff0000", "#800000", "#ffff00", "#808000",
@@ -86,6 +87,13 @@ export function onOpened() {
   paintThread(state);
   paintOverlay();
   dicts.paint($("viewport").querySelector("svg"), editor.doc).catch(() => {});
+}
+
+export function onPageChanged() {
+  editor.selected = null;
+  editor.draft = null;
+  editor.layer = drawChunks()[0]?.i ?? -1;
+  paintLayers();
 }
 
 export function editing() { return editor.mode === "edit"; }
@@ -235,22 +243,31 @@ function newDocument() {
   editor.selected = null;
   if (!api.current) api.current = { bytes: new Uint8Array(), extra: null, name: "drawing", view: null };
   api.current.name = "drawing";
+  api.current.page = 0;
   api.current.transferComplete = true;
   setMode("edit");
   refresh();
 }
 
 function drawChunks() {
-  return editor.doc.chunks.map((c, i) => ({ c, i })).filter((x) => x.c.type === "D");
+  const page = api.current?.page ?? 0;
+  const pages = drawingPages(editor.doc);
+  return (editor.doc?.chunks || []).map((c, i) => ({ c, i })).filter(x => x.c.type === "D" && pages[x.i] === page);
+}
+
+function insertDraw(ops = []) {
+  const doc = editor.doc;
+  const i = drawInsertionIndex(doc, api.current?.page ?? 0);
+  doc.chunks.splice(i, 0, { type: "D", pass: 0, ops, cmode: 0 });
+  editor.hidden = new Set([...editor.hidden].map(n => n < i ? n : n + 1));
+  if (editor.selected?.ci >= i) editor.selected.ci++;
+  editor.layer = i;
+  return doc.chunks[i];
 }
 
 function activeDraw() {
   const ds = drawChunks();
-  if (!ds.length) {
-    editor.doc.chunks.push({ type: "D", pass: 0, ops: [], cmode: 0 });
-    editor.layer = editor.doc.chunks.length - 1;
-    return editor.doc.chunks[editor.layer];
-  }
+  if (!ds.length) return insertDraw();
   const hit = ds.find((d) => d.i === editor.layer) || ds[ds.length - 1];
   editor.layer = hit.i;
   return hit.c;
@@ -273,6 +290,7 @@ function undo() {
   if (!editor.undo.length) return;
   editor.redo.push(JSON.stringify(editor.doc));
   editor.doc = JSON.parse(editor.undo.pop());
+  onPageChanged();
   editor.dirty = true;
   refresh();
 }
@@ -280,6 +298,7 @@ function redo() {
   if (!editor.redo.length) return;
   editor.undo.push(JSON.stringify(editor.doc));
   editor.doc = JSON.parse(editor.redo.pop());
+  onPageChanged();
   editor.dirty = true;
   refresh();
 }
@@ -287,8 +306,7 @@ function redo() {
 function addLayer() {
   if (!editor.doc) return;
   touch();
-  editor.doc.chunks.push({ type: "D", pass: 0, ops: [], cmode: 0 });
-  editor.layer = editor.doc.chunks.length - 1;
+  insertDraw();
   refresh();
 }
 
@@ -391,7 +409,7 @@ function placeImage(p) {
 }
 
 function ensureMap(at) {
-  for (const c of editor.doc.chunks) {
+  for (const { c } of drawChunks()) {
     for (const op of c.ops || []) if (op[0] === "MAPVIEW") return op;
   }
   const op = ["MAPVIEW", [at[0], at[1]], 640, 400, Math.round(36.6e5), Math.round(-83.2e5), Math.round(35.9e5), Math.round(-82.2e5), 0, 1];
@@ -537,13 +555,18 @@ export function fileBytes() {
   return api.current ? api.current.bytes : new Uint8Array();
 }
 
+export function previewBytes() {
+  return editor.doc && (editor.dirty || editor.hidden.size) ? api.encode(displayDoc()) :
+    (api.current?.bytes ?? new Uint8Array());
+}
+
 function refresh() {
-  const bytes = api.encode(displayDoc());
+  const bytes = previewBytes();
   const saved = fileBytes();
   if (api.current) {
     api.current.bytes = saved;
-    api.current.view = api.viewOf(bytes, 0, 0, api.current.extra);
-    api.show(api.current.view);
+    api.current.view = api.viewOf(bytes, 0, api.current.page ?? 0, api.current.extra);
+    api.show(api.current.view, bytes);
   }
   const state = inspectReferences(saved, editor.sourceAdmitted);
   paintAccount(saved, state);
@@ -582,8 +605,7 @@ function paintLayers() {
   const ul = $("layers");
   ul.innerHTML = "";
   if (!editor.doc) return;
-  editor.doc.chunks.forEach((c, i) => {
-    if (c.type !== "D") return;
+  drawChunks().forEach(({ i }) => {
     const li = document.createElement("li");
     const b = document.createElement("button");
     b.type = "button";
@@ -637,8 +659,8 @@ function paintThread(state) {
 
 function openThread(item) {
   const view = api.viewOf(item.bytes, 0, 0, item.extra);
-  api.current = { bytes: item.bytes, name: item.name, extra: item.extra, view, transferComplete: true };
-  api.show(view);
+  api.current = { bytes: item.bytes, name: item.name, extra: item.extra, view, page: 0, transferComplete: true };
+  api.show(view, item.bytes);
   onOpened();
 }
 
@@ -659,7 +681,10 @@ function spawn(rel) {
   editor.layer = 1;
   editor.underBytes = rel === 2 ? bytes : null;
   $("dim-readout").textContent = "";
-  if (api.current) api.current.name = rel === 2 ? parentName + "-note" : parentName + "-reply";
+  if (api.current) {
+    api.current.name = rel === 2 ? parentName + "-note" : parentName + "-reply";
+    api.current.page = 0;
+  }
   setMode("edit");
   refresh();
   paintUnder();
@@ -965,6 +990,7 @@ function makeCard() {
   const doc = api.docOf(bytes);
   if (!api.current) api.current = { bytes, extra: null, name: "card", view: null };
   api.current.name = spec.by_ref ? "card-ref" : "card-filled";
+  api.current.page = 0;
   api.current.transferComplete = true;
   editor.sourceAdmitted = true;
   editor.doc = doc;
@@ -980,8 +1006,7 @@ async function dropBlock(name) {
   ensureDoc();
   touch();
   const draw = (src.chunks || []).find((c) => c.type === "D");
-  editor.doc.chunks.push({ type: "D", pass: 0, ops: JSON.parse(JSON.stringify((draw && draw.ops) || [])), cmode: 0 });
-  editor.layer = editor.doc.chunks.length - 1;
+  insertDraw(JSON.parse(JSON.stringify((draw && draw.ops) || [])));
   refresh();
 }
 
@@ -1013,8 +1038,7 @@ async function insertTemplate(item) {
     }
   } else {
     const draw = (src.chunks || []).find((c) => c.type === "D");
-    editor.doc.chunks.push({ type: "D", pass: 0, ops: JSON.parse(JSON.stringify((draw && draw.ops) || [])), cmode: 0 });
-    editor.layer = editor.doc.chunks.length - 1;
+    insertDraw(JSON.parse(JSON.stringify((draw && draw.ops) || [])));
   }
   refresh();
 }

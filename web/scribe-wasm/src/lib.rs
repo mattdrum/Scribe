@@ -556,8 +556,8 @@ mod tests {
     }
 
     /// Drops elements tagged `scribe-attribution`, and clip paths referenced only by those elements.
-    /// The plate is clipped with its own copy of the map clip, so that copy has to go too; document
-    /// clips stay because nothing else points at the plate's ids.
+    /// Attribution and ordinary drawing can share a map clip. Remove only
+    /// attribution-only definitions, including newly orphaned clip ancestors.
     fn strip_attribution(svg: &str) -> String {
         let class = format!("class=\"{}\"", scribe_core::ATTRIBUTION_CLASS);
         let mut drop_clips = Vec::new();
@@ -584,13 +584,6 @@ mod tests {
             }
         }
         let mut out = svg.to_string();
-        for id in &drop_clips {
-            let marker = format!("<clipPath id=\"{id}\"");
-            if let Some(i) = out.find(&marker) {
-                let end = out[i..].find("</clipPath>").map(|n| i + n + "</clipPath>".len()).unwrap_or(out.len());
-                out.replace_range(i..end, "");
-            }
-        }
         loop {
             let Some(i) = out.find(&class) else { break };
             let start = out[..i].rfind('<').unwrap_or(0);
@@ -600,6 +593,19 @@ mod tests {
                 out[start..].find("</text>").map(|n| start + n + "</text>".len()).unwrap_or(out.len())
             };
             out.replace_range(start..end, "");
+        }
+        loop {
+            let mut removed = false;
+            for id in &drop_clips {
+                let usage = format!("clip-path=\"url(#{id})\"");
+                if out.contains(&usage) { continue; }
+                let marker = format!("<clipPath id=\"{id}\"");
+                let Some(i) = out.find(&marker) else { continue };
+                let Some(end) = out[i..].find("</clipPath>") else { continue };
+                out.replace_range(i..i + end + "</clipPath>".len(), "");
+                removed = true;
+            }
+            if !removed { break; }
         }
         out
     }
@@ -622,6 +628,21 @@ mod tests {
             rest = &rest[stop + end.len()..];
         }
         out
+    }
+
+    #[test]
+    fn attribution_removal_preserves_shared_clip_definitions() {
+        let class = scribe_core::ATTRIBUTION_CLASS;
+        let svg = format!(concat!(
+            r##"<svg><defs><clipPath id="shared"><path d="M0 0"/></clipPath>"##,
+            r##"<clipPath id="private"><g clip-path="url(#shared)"><path d="M1 1"/></g></clipPath></defs>"##,
+            r##"<path clip-path="url(#shared)" d="M2 2"/><path clip-path="url(#private)" class="{}" d="M3 3"/></svg>"##,
+        ), class);
+        let kept = strip_attribution(&svg);
+        assert!(kept.contains("id=\"shared\""));
+        assert!(kept.contains("d=\"M2 2\""));
+        assert!(!kept.contains("id=\"private\""));
+        assert!(!kept.contains(class));
     }
 
     #[test]

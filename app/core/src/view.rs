@@ -258,7 +258,7 @@ pub(crate) struct Interp {
     pub(crate) track: HashMap<u64, Arc<Value>>,
     pub(crate) area: HashMap<u64, Arc<Value>>,
     pub(crate) scene: Scene,
-    fields: Vec<String>,
+    fields: Vec<Arc<str>>,
     pub(crate) notices: Vec<String>,
     incomplete: Vec<String>,
     incomplete_seen: HashSet<String>,
@@ -474,10 +474,11 @@ impl Interp {
         }
         let dsegs = tf_segs(m, &segs);
         let width = self.st.width / 2.0 * mscale(m);
+        let has_stroke = sp.is_some();
         self.cmds.push(Cmd {
             segs: dsegs,
             fill: fp,
-            stroke: sp.clone(),
+            stroke: sp,
             width,
             capjoin: self.st.capjoin,
             dash: self.st.dash.clone(),
@@ -486,7 +487,7 @@ impl Interp {
             clips: self.st.clips.clone(),
             cls: self.mark.clone(),
         });
-        if sp.is_some() && open && (self.st.markers.0 != 0 || self.st.markers.1 != 0) {
+        if has_stroke && open && (self.st.markers.0 != 0 || self.st.markers.1 != 0) {
             self.markers(&segs);
         }
     }
@@ -836,9 +837,19 @@ impl Interp {
         s
     }
 
+    fn field_text(&self, id: u64) -> Option<Arc<str>> {
+        self.fields.get(usize::try_from(id).ok()?).cloned()
+    }
+
+    fn gradient_stops(&mut self, value: &Value) -> Option<Arc<[(u8, u64)]>> {
+        let stops = value.as_array().map(Vec::as_slice).unwrap_or_default();
+        if !stops.is_empty() && !self.spend(stops.len()) { return None; }
+        Some(stops.iter().map(|p| (nbyte(&p[0]), nu(&p[1]))).collect())
+    }
+
     fn palette(&mut self, op: &Value) {
-        let n = op[0].as_str().unwrap_or("");
-        let a = op.as_array().unwrap();
+        let Some(a) = op.as_array() else { return };
+        let n = a.first().and_then(Value::as_str).unwrap_or("");
         match n {
             "COLOR" => {
                 self.slots.insert(nu(a.get(1).unwrap_or(&Value::Null)), Slot::C(nbyte(a.get(2).unwrap_or(&Value::Null)), nbyte(a.get(3).unwrap_or(&Value::Null)), nbyte(a.get(4).unwrap_or(&Value::Null)), 255));
@@ -847,11 +858,11 @@ impl Interp {
                 self.slots.insert(nu(a.get(1).unwrap_or(&Value::Null)), Slot::C(nbyte(a.get(2).unwrap_or(&Value::Null)), nbyte(a.get(3).unwrap_or(&Value::Null)), nbyte(a.get(4).unwrap_or(&Value::Null)), nbyte(a.get(5).unwrap_or(&Value::Null))));
             }
             "LINGRAD" => {
-                let stops = a.get(6).unwrap_or(&Value::Null).as_array().map(|s| s.iter().map(|p| (nbyte(&p[0]), nu(&p[1]))).collect::<Arc<[_]>>()).unwrap_or_default();
+                let Some(stops) = self.gradient_stops(a.get(6).unwrap_or(&Value::Null)) else { return };
                 self.slots.insert(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Lin { x1: nf(a.get(2).unwrap_or(&Value::Null)), y1: nf(a.get(3).unwrap_or(&Value::Null)), x2: nf(a.get(4).unwrap_or(&Value::Null)), y2: nf(a.get(5).unwrap_or(&Value::Null)), stops });
             }
             "RADGRAD" => {
-                let stops = a.get(5).unwrap_or(&Value::Null).as_array().map(|s| s.iter().map(|p| (nbyte(&p[0]), nu(&p[1]))).collect::<Arc<[_]>>()).unwrap_or_default();
+                let Some(stops) = self.gradient_stops(a.get(5).unwrap_or(&Value::Null)) else { return };
                 self.slots.insert(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Rad { cx: nf(a.get(2).unwrap_or(&Value::Null)), cy: nf(a.get(3).unwrap_or(&Value::Null)), r: nf(a.get(4).unwrap_or(&Value::Null)), stops });
             }
             "HATCH" => {
@@ -1029,9 +1040,8 @@ impl Interp {
                 }
                 "FIELD" => {
                     let p = npt(a.get(1).unwrap_or(&Value::Null));
-                    let id = usize::try_from(nu(a.get(2).unwrap_or(&Value::Null))).unwrap_or(usize::MAX);
-                    let s = self.fields.get(id).cloned().unwrap_or_default();
-                    self.text_at(p.0, p.1, &s, None, 1.0);
+                    let text = self.field_text(nu(a.get(2).unwrap_or(&Value::Null)));
+                    self.text_at(p.0, p.1, text.as_deref().unwrap_or(""), None, 1.0);
                     cp = p;
                 }
                 "TABLE" => {
@@ -1298,11 +1308,13 @@ impl Interp {
 
     fn table(&mut self, pos: Pt, body: &Value) {
         let flags = nu(&body[0]);
-        let colw: Vec<f64> = body[1].as_array().map(|c| c.iter().map(nf).collect()).unwrap_or_default();
+        let colw = body[1].as_array().map(Vec::as_slice).unwrap_or_default();
         let rowh = nf(&body[2]);
         let cells = body[3].as_array().map(Vec::as_slice).unwrap_or_default();
-        if !self.spend(cells.len().saturating_add(colw.len())) { return; }
-        let w: f64 = colw.iter().sum();
+        // Pay before the width sum and grid/stripe scans. Individual cell
+        // visits and the eventual text/geometry expansions charge separately.
+        if !self.spend(cells.len().saturating_mul(3).saturating_add(colw.len().saturating_mul(2))) { return; }
+        let w: f64 = colw.iter().map(nf).sum();
         let nrows = cells.len() as f64;
         if flags & 1 != 0 && self.st.fill != 0 {
             let saved = self.st.stroke;
@@ -1317,6 +1329,7 @@ impl Interp {
             self.st.stroke = 0;
             let mut r = if flags & 1 == 0 { 1usize } else { 2 };
             while r < cells.len() {
+                if fuel::remaining() == 0 { break; }
                 self.shape(rrect_segs(pos.0, pos.1 + r as f64 * rowh, w, rowh, 0.0), true, false, false, false);
                 let Some(next) = r.checked_add(2) else { break };
                 r = next;
@@ -1327,12 +1340,14 @@ impl Interp {
         let hh = rowh * nrows;
         self.shape(rrect_segs(pos.0, pos.1, w, hh, 0.0), false, true, false, false);
         for r in 1..cells.len() {
+            if fuel::remaining() == 0 { return; }
             let y = pos.1 + r as f64 * rowh;
             self.shape(vec![Seg::M(Pt(pos.0, y)), Seg::L(Pt(pos.0 + w, y))], false, true, false, true);
         }
         let mut x = pos.0;
         for c in colw.iter().take(colw.len().saturating_sub(1)) {
-            x += c;
+            if fuel::remaining() == 0 { return; }
+            x += nf(c);
             self.shape(vec![Seg::M(Pt(x, pos.1)), Seg::L(Pt(x, pos.1 + hh))], false, true, false, true);
         }
         let pad = (self.st.tsize * 0.4).max(2.0);
@@ -1341,16 +1356,14 @@ impl Interp {
             let Some(row) = row.as_array() else { continue };
             for (c, cellv) in colw.iter().zip(row.iter()) {
                 if !self.spend(1) { return; }
-                let cell = if cellv.as_array().and_then(|t| t.first()).and_then(|s| s.as_str()) == Some("F") {
-                    let id = usize::try_from(cellv.as_array().and_then(|t| t.get(1)).map(nu).unwrap_or(0)).unwrap_or(usize::MAX);
-                    self.fields.get(id).cloned().unwrap_or_default()
-                } else {
-                    cellv.as_str().unwrap_or("").to_string()
-                };
+                let is_field = cellv.get(0).and_then(Value::as_str) == Some("F");
+                let field = is_field.then(|| self.field_text(nu(&cellv[1]))).flatten();
+                let cell = if is_field { field.as_deref().unwrap_or("") } else { cellv.as_str().unwrap_or("") };
                 let by = pos.1 + r as f64 * rowh + rowh / 2.0 + self.st.tsize / 2.0;
                 let mul = if r == 0 && flags & 1 != 0 { 1.6 } else { 1.0 };
-                self.text_at(x + pad, by, &cell, Some(0), mul);
-                x += c;
+                self.text_at(x + pad, by, cell, Some(0), mul);
+                if fuel::remaining() == 0 { return; }
+                x += nf(c);
             }
         }
     }
@@ -1932,10 +1945,10 @@ impl Interp {
     }
 
     fn osm_placeholders(&mut self, mv: &Mv) {
+        if !self.spend(1) { return; }
         let saved = self.st.clone();
-        let slots = self.slots.clone();
-        self.mark = Some("tileph".into());
-        self.slots.insert(244, Slot::C(236, 236, 232, 255));
+        let saved_mark = self.mark.replace("tileph".into());
+        let saved_slot = self.slots.insert(244, Slot::C(236, 236, 232, 255));
         self.st.fill = 245;
         self.st.stroke = 0;
         self.st.dash = Arc::from([]);
@@ -1961,8 +1974,9 @@ impl Interp {
         // placeholders for at most a 12 x 12 block of tiles; a plan never names more than 40
         let i1 = i1.min(i0.saturating_add(11));
         let (j0, j1) = (j0.min(j1), j0.max(j1).min(j0.min(j1).saturating_add(11)));
-        for i in i0..=i1 {
+        'tiles: for i in i0..=i1 {
             for j in j0..=j1 {
+                if !self.spend(1) { break 'tiles; }
                 let lon_a = i as f64 / n * 360.0 - 180.0;
                 let Some(next_i) = i.checked_add(1) else { continue };
                 let lon_b = f64::from(next_i) / n * 360.0 - 180.0;
@@ -1977,9 +1991,13 @@ impl Interp {
                 self.text_at(cx, cy + 8.0, "placeholder: tile not cached", Some(1), 1.0);
             }
         }
-        self.mark = None;
+        self.mark = saved_mark;
         self.st = saved;
-        self.slots = slots;
+        if let Some(slot) = saved_slot {
+            self.slots.insert(244, slot);
+        } else {
+            self.slots.remove(&244);
+        }
     }
 
     /// Paints the credit plates. Only when `RenderOpts::attributions` asks for it: by default the apps
@@ -2665,7 +2683,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
                 continue;
             };
             if !admit_copy(&c["values"], 128) { break; }
-            it.fields = c["values"].as_array().map(|v| v.iter().map(|s| s.as_str().unwrap_or("").to_string()).collect()).unwrap_or_default();
+            it.fields = c["values"].as_array().map(|v| v.iter().map(|s| Arc::from(s.as_str().unwrap_or(""))).collect()).unwrap_or_default();
             let field = |name| tmpl.get(name).unwrap_or(&Value::Null);
             let ops = field("ops").as_array().map(Vec::as_slice).unwrap_or_default();
             it.begin_canvas(nf(field("w")), nf(field("h")), nu(field("bg")), ops);
@@ -2754,14 +2772,12 @@ impl Interp {
             (r, g, b)
         };
         self.st = St::fresh();
-        if let Some(p) = self.paint(bg, IDENT, 255.0) {
-            // draw background through a temporary fill
+        // Probe the slot map without materializing a second gradient. shape()
+        // charges and resolves the background paint only when it is emitted.
+        if bg.checked_sub(1).is_some_and(|slot| self.slots.contains_key(&slot)) {
             let saved = self.st.fill;
-            // paint() needs a slot; bg is a paint ref. Put the resolved paint by drawing a rect
-            // using the bg ref directly.
             self.st.fill = bg;
             self.st.stroke = 0;
-            let _ = p;
             self.shape(rrect_segs(0.0, 0.0, w, h, 0.0), true, false, false, false);
             self.st.fill = saved;
         }
@@ -2771,6 +2787,58 @@ impl Interp {
 #[cfg(test)]
 mod numeric_render_tests {
     use super::*;
+
+    #[test]
+    fn field_render_shares_storage_and_refuses_unfunded_text() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        i.fields.push(Arc::from("ordinary field text"));
+        let same_text = i.field_text(0).unwrap();
+        assert!(Arc::ptr_eq(i.fields.first().unwrap(), &same_text));
+        assert!(fuel::charge(fuel::LIMIT.saturating_sub(4)));
+        i.exec(&[json!(["FIELD", [10, 10], 0])]);
+        assert_eq!(fuel::remaining(), 0);
+        assert!(i.cmds.is_empty());
+        assert!(i.incomplete.iter().any(|s| s == fuel::EXHAUSTED));
+    }
+
+    #[test]
+    fn table_refuses_unfunded_grid_before_emitting_shapes() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        assert!(fuel::charge(fuel::LIMIT.saturating_sub(3)));
+        i.table(Pt(10.0, 10.0), &json!([0, [12, 12], 10, [["a", "b"]]]));
+        assert_eq!(fuel::remaining(), 0);
+        assert!(i.cmds.is_empty());
+    }
+
+    #[test]
+    fn canvas_refuses_unfunded_gradient_before_palette_insert() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        assert!(fuel::charge(fuel::LIMIT.saturating_sub(2)));
+        i.begin_canvas(30.0, 20.0, 101, &[json!(["LINGRAD", 100, 0, 0, 10, 10, [[0, 1], [255, 2]]])]);
+        assert_eq!(fuel::remaining(), 0);
+        assert!(!i.slots.contains_key(&100));
+        assert!(i.cmds.is_empty());
+    }
+
+    #[test]
+    fn osm_restores_only_temporary_slot_and_marker_on_fuel_exhaustion() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        i.slots.insert(244, Slot::C(1, 2, 3, 255));
+        i.mark = Some("kept".into());
+        let slots = i.slots.len();
+        assert!(fuel::charge(fuel::LIMIT.saturating_sub(1)));
+        let mv = Mv { x: 0.0, y: 0.0, w: 40.0, h: 30.0, la0: 5.0, lo0: 0.0, la1: 0.0, lo1: 5.0, proj: 0 };
+        i.osm_placeholders(&mv);
+        assert_eq!(fuel::remaining(), 0);
+        assert_eq!(i.slots.len(), slots);
+        assert!(matches!(i.slots.get(&244), Some(Slot::C(1, 2, 3, 255))));
+        assert_eq!(i.mark.as_deref(), Some("kept"));
+        assert!(i.cmds.is_empty());
+    }
 
     #[test]
     fn timeline_milliseconds_stay_exact_in_browser_metadata() {

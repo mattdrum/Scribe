@@ -157,9 +157,7 @@ MAX_TRACK_POINTS = 50_000   # satellite ground-track points per render (20 000 p
 LIMIT_NOTE = "this picture is larger than the viewer's safety limit; the rest is not drawn"
 
 
-def _timeline_ms(ticks):
-    milliseconds = ticks * 10
-    return milliseconds if 0 <= milliseconds <= (1 << 53) - 1 else None
+_timeline_ms = F._timeline_ms
 
 
 class Budget:

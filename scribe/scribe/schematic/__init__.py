@@ -27,8 +27,15 @@ def _enc(w, a):
     w.raw(bytes(body))
 
 
-def _dec(r):
-    return [bytes(r.raw(r.end - r.p))]
+def _dec(r, *, table_work=None):
+    from .schem import admit
+    body = bytes(r.raw(r.end - r.p))
+    try:
+        admit(body, table_work=table_work)
+    except (ValueError, IndexError, ArithmeticError) as e:
+        raise F.DecodeSchematicLimit(f"invalid schematic body: {e}") from e
+    # Validation does not rewrite the received body, supply styles or autoroute.
+    return [body]
 
 
 F.register_ops([(OPCODE, "SCHEM", _enc, _dec, CAP_SCHEMATIC)])

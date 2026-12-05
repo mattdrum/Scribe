@@ -470,6 +470,16 @@ class DecodeArithmeticLimit(ValueError):
     """A framed payload reconstructs a value outside the shared i64 domain."""
 
 
+class DecodeSchematicLimit(ValueError):
+    """A framed SCHEM body cannot be admitted."""
+
+
+def _timeline_ms(ticks):
+    """Convert 10 ms ticks within the shared exact JavaScript integer range."""
+    ms = ticks * 10
+    return ms if 0 <= ms <= (1 << 53) - 1 else None
+
+
 class DecodeTableLimit(ValueError):
     """A framed payload exceeds the stream's remaining table work."""
 
@@ -702,7 +712,12 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
                 raise ValueError("op length overruns its chunk")
             body = r.raw(n)
             try:
-                args = CODEC[name][1](R(body))
+                if name == "SCHEM":
+                    args = CODEC[name][1](R(body), table_work=table_work)
+                else:
+                    args = CODEC[name][1](R(body))
+            except DecodeSchematicLimit:
+                raise
             except Exception as e:             # a body we cannot parse: skip it by length
                 if skipped is not None:
                     skipped.append(code)
@@ -774,6 +789,8 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
                 args.append(ks)
             else:
                 args.append(dec_field(r, f))
+        if name == "TIMELINE" and _timeline_ms(args[0]) is None:
+            raise DecodeArithmeticLimit("decoded arithmetic is outside supported bounds")
         if name == "SHIFT":
             if args[0] >= 1 << 32:
                 raise DecodeArithmeticLimit("decoded arithmetic is outside supported bounds")
@@ -1435,7 +1452,7 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
                 report.append((t, "ok"))
         except ScribeReject:
             raise
-        except (NestingTooDeep, DecodeArithmeticLimit, DecodeTableLimit) as e:
+        except (NestingTooDeep, DecodeArithmeticLimit, DecodeTableLimit, DecodeSchematicLimit) as e:
             # The chunk is framed correctly, so only it is lost.
             reason = f"Chunk '{t}' could not be decoded: {e}"
             undec.append((t, reason))

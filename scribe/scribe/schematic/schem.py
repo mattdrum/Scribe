@@ -355,7 +355,7 @@ def _enc_symdef(cs):
     return w
 
 
-def _dec_symdef(r):
+def _dec_symdef(r, *, table_work=None):
     idx, name, prefix = r.u(), r.str(), r.str()
     label = "nesw"[r.u8() & 3]
     box = tuple(r.s() for _ in range(4))
@@ -367,7 +367,7 @@ def _dec_symdef(r):
     ops = None
     if n:
         body = r.raw(n)
-        ops = F.decode_ops(F.R(body), len(body))
+        ops = F.decode_ops(F.R(body), len(body), table_work=table_work)
     return CustomSym(idx, name, prefix, label, box, pins, ops)
 
 
@@ -392,12 +392,14 @@ def _grid_add(value, delta):
     return result
 
 
-def decode(b: bytes) -> Schematic:
+def decode(b: bytes, *, table_work=None) -> Schematic:
     r = F.R(b)
     ox, oy = r.s(), r.s()
     step = r.u()
     fl = r.u8()
     ew, eh = r.u(), r.u()
+    if ew >= 1 << 63 or eh >= 1 << 63:
+        raise ValueError("integer does not fit")
     s = Schematic((ox, oy), step, "iec" if fl & FL_IEC else "ieee", bool(fl & FL_RKM), bool(fl & FL_HOP),
                   hide_ref=bool(fl & FL_NOREF), hide_val=bool(fl & FL_NOVAL))
     if fl & FL_EXT:
@@ -407,7 +409,7 @@ def decode(b: bytes) -> Schematic:
             if tag == 1:
                 s.tsize = body.u()
             elif tag == 2:
-                cs = _dec_symdef(body)
+                cs = _dec_symdef(body, table_work=table_work)
                 s.symdefs[cs.idx] = cs
             # other tags: skipped by length (forward compatible)
     n = r.u()
@@ -478,6 +480,38 @@ def decode(b: bytes) -> Schematic:
             if pts:
                 cur = pts[-1]
     return s
+
+
+
+def _admit_render_int(value):
+    if not -(1 << 63) <= value < (1 << 63):
+        raise ValueError("schematic render coordinate out of range")
+
+
+def admit(body: bytes, *, table_work=None):
+    """Check structural and projected integer limits without routing or emitting ops."""
+    scene = decode(body, table_work=table_work)
+    step = float(scene.step)
+    sx, sy = (float(v) for v in scene.origin)
+    # Equivalent to the emitter's first width check, including a zero grid step.
+    w = max(0.11 * step, 0.5)
+    _admit_render_int(max(2 * w / (step / 8), 1.0) if step else float("inf"))
+    for part in scene.parts:
+        _admit_render_int(sx + float(part.x) * step)
+        _admit_render_int(sy + float(part.y) * step)
+        _admit_render_int((step / 8) * 256)
+        for idx in range(len(part.pins())):
+            x, y = part.pin_grid(idx)
+            _grid_add(x, 0)
+            _grid_add(y, 0)
+    for wire in scene.wires:
+        if len(wire) < 2:
+            continue
+        for x, y in wire:
+            _admit_render_int(sx + float(x) * step)
+            _admit_render_int(sy + float(y) * step)
+    _admit_render_int(float(scene.tsize) if scene.tsize else max(round(1.2 * step), 1))
+    _admit_render_int(max(0.18 * step, 1.0))
 
 
 # =============================================================== value numbers

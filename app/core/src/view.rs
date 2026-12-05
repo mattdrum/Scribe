@@ -8,14 +8,6 @@ use crate::r3d::Scene;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 
-// Rendering metadata crosses a JavaScript Number boundary. Omit a timeline
-// whose millisecond count cannot be represented exactly by all clients.
-#[deny(clippy::arithmetic_side_effects)]
-fn timeline_ms(ticks: u64) -> Option<u64> {
-    const MAX_SAFE_INTEGER: u64 = (1u64 << 53) - 1;
-    ticks.checked_mul(10).filter(|ms| *ms <= MAX_SAFE_INTEGER)
-}
-
 #[deny(clippy::arithmetic_side_effects)]
 fn groundtrack_timing(op: &[Value]) -> Option<(i64, i64, i64)> {
     let timing = |i: usize| i64::try_from(nu(op.get(i)?)).ok();
@@ -2387,10 +2379,8 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
                 for op in c["ops"].as_array().unwrap_or(&vec![]) {
                     match op[0].as_str().unwrap_or("") {
                         "TIMELINE" => {
-                            if let Some(ms) = timeline_ms(nu(&op[1])) {
+                            if let Some(ms) = decode::timeline_ms(nu(&op[1])) {
                                 timeline = json!({"duration_ms": ms, "fps": nu(&op[2]), "loop": nu(&op[3]) != 0});
-                            } else {
-                                it.note_once("an animation timeline has out-of-range duration; it is not used");
                             }
                         }
                         "TRACK" => {
@@ -2598,9 +2588,9 @@ mod numeric_render_tests {
     #[test]
     fn timeline_milliseconds_stay_exact_in_browser_metadata() {
         let last = ((1u64 << 53) - 1) / 10;
-        assert_eq!(timeline_ms(125), Some(1250));
-        assert_eq!(timeline_ms(last), Some(last * 10));
-        assert_eq!(timeline_ms(last + 1), None);
+        assert_eq!(decode::timeline_ms(125), Some(1250));
+        assert_eq!(decode::timeline_ms(last), Some(last * 10));
+        assert_eq!(decode::timeline_ms(last + 1), None);
     }
 
     #[test]

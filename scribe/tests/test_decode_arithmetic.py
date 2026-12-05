@@ -71,3 +71,42 @@ def test_bounded_table_admission_wire_fixtures_keep_independent_sibling():
         assert len(doc.undecodable) == 1
         kind, reason = doc.undecodable[0]
         assert kind == "D" and reason.endswith(row["notice"]), row["name"]
+
+
+def test_valid_schematic_and_timeline_decode_without_rewriting_the_body():
+    from scribe.schematic import schem_op
+    from scribe.schematic.schem import Schematic
+
+    scene = Schematic(step=6)
+    scene.add("resistor", 1, 2)
+    schematic = schem_op(scene)
+    ceiling = ((1 << 53) - 1) // 10
+    ops = [schematic, ("TIMELINE", ceiling, 12, 0)]
+    card = Builder(100, 100)
+    card.cur.ops.extend(ops)
+    raw = F.encode(card.build(), compress=None)
+    doc = F.decode(raw)
+    assert doc[1].ops == ops
+    assert not doc.undecodable
+    assert F.encode(doc, compress=None) == raw
+
+
+@pytest.mark.parametrize(("affected", "notice"), [
+    (F.Chunk("D", pass_=0, ops=[("SCHEM", b"")]), "invalid schematic body: read past end"),
+    (F.Chunk("A", ops=[("TIMELINE", ((1 << 53) - 1) // 10 + 1, 12, 0)]),
+     "decoded arithmetic is outside supported bounds"),
+])
+def test_schematic_and_timeline_admission_keep_independent_sibling(affected, notice):
+    # Tiny, CRC-framed inputs: an absent schematic body or a typed timing bound.
+    chunks = F.Doc()
+    chunks.extend([
+        F.Chunk("H", w=8, h=8, bg=2),
+        affected,
+        F.Chunk("D", pass_=1, ops=[("NOP",)]),
+    ])
+    decoded = F.decode(F.encode(chunks, compress=None), policy="reject")
+    assert [c.type for c in decoded] == ["H", "D"]
+    assert decoded[1].pass_ == 1 and decoded[1].ops == [("NOP",)]
+    assert len(decoded.undecodable) == 1
+    assert decoded.undecodable[0][0] == affected.type
+    assert decoded.undecodable[0][1].endswith(notice)

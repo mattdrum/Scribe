@@ -95,6 +95,7 @@ fn op(name: &str, args: Vec<Value>) -> Value {
 }
 
 const ARITH_ERR: &str = "decoded arithmetic is outside supported bounds";
+const SCHEM_ERR: &str = "invalid schematic body";
 const TABLE_SHAPE_ERR: &str = "table rows require at least one column";
 const TABLE_ERR: &str = "table work exceeds the per-stream limit";
 // Implementation guard, not a normative value; the ADR 0033 target remains TBD.
@@ -110,6 +111,12 @@ fn add_i64(a: i64, b: i64) -> Result<i64, ReadError> {
 
 fn scale_i64(v: i64, scale: i64) -> Result<i64, ReadError> {
     v.checked_mul(scale).ok_or_else(|| ReadError(ARITH_ERR.into()))
+}
+
+// Timeline metadata must remain exactly representable by JavaScript Number.
+pub(crate) fn timeline_ms(ticks: u64) -> Option<u64> {
+    const MAX_SAFE_INTEGER: u64 = (1u64 << 53) - 1;
+    ticks.checked_mul(10).filter(|ms| *ms <= MAX_SAFE_INTEGER)
 }
 
 fn coordinate_scale(shift: u32) -> Result<i64, ReadError> {
@@ -131,7 +138,7 @@ fn charge_table_work(left: &mut usize, cols: usize, rows: usize) -> Result<(), R
 }
 
 fn local_payload_error(err: &ReadError) -> bool {
-    err.0.starts_with(NEST_ERR) || err.0 == TABLE_ERR || err.0 == TABLE_SHAPE_ERR || err.0 == ARITH_ERR || err.0 == stx::ARITH_ERR
+    err.0.starts_with(NEST_ERR) || err.0 == TABLE_ERR || err.0 == TABLE_SHAPE_ERR || err.0 == ARITH_ERR || err.0 == stx::ARITH_ERR || err.0.starts_with(SCHEM_ERR)
 }
 
 fn dec_chain(r: &mut R, pen: &mut Pen, lay: Layout) -> Result<Vec<Vec<(i64, i64)>>, ReadError> {
@@ -880,8 +887,9 @@ fn dec_legend(r: &mut R) -> Result<Vec<Value>, ReadError> {
 fn dec_codec(name: &str, r: &mut R) -> Result<Vec<Value>, ReadError> {
     Ok(match name {
         "SCHEM" => {
-            let rest = r.raw(r.end.saturating_sub(r.p))?.to_vec();
-            vec![hexv(&rest)]
+            let rest = r.raw(r.end.saturating_sub(r.p))?;
+            crate::schem::validate(rest).map_err(|e| ReadError(format!("{SCHEM_ERR}: {}", e.0)))?;
+            vec![hexv(rest)]
         }
         "WPT" => dec_wpt(r)?,
         "ROUTE" => dec_route(r)?,
@@ -944,6 +952,7 @@ fn decode_ops(r: &mut R, end: usize, version: u8, skipped: &mut Vec<u8>, table_w
             let body = r.raw(nlen)?.to_vec();
             match dec_codec(name, &mut R::new(&body)) {
                 Ok(args) => ops.push(op(name, args)),
+                Err(e) if local_payload_error(&e) => return Err(e),
                 Err(_) => {
                     skipped.push(code);
                     continue;
@@ -954,6 +963,11 @@ fn decode_ops(r: &mut R, end: usize, version: u8, skipped: &mut Vec<u8>, table_w
         let mut args = Vec::with_capacity(crate::read::cap(fields.len()));
         for f in fields {
             args.push(field_one(r, &mut pen, f, version, skipped, table_work)?);
+        }
+        if name == "TIMELINE"
+            && args.first().and_then(Value::as_u64).and_then(timeline_ms).is_none()
+        {
+            return Err(ReadError(ARITH_ERR.into()));
         }
         if name == "SHIFT" {
             if let Some(s) = args.first().and_then(|v| v.as_u64()) {

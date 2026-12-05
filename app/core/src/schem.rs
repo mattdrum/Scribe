@@ -145,6 +145,13 @@ pub(crate) fn read(hex: &str) -> Result<Schematic, String> {
     expand_r(&mut R::new(&raw)).map_err(|e| e.0)
 }
 
+/// Validate the received body without autorouting. Keep the original bytes in
+/// the decoded document for preserve mode and the local editor.
+#[deny(clippy::arithmetic_side_effects)]
+pub(crate) fn validate(raw: &[u8]) -> Result<(), ReadError> {
+    expand_mode(&mut R::new(raw), false).map(|_| ())
+}
+
 #[deny(clippy::arithmetic_side_effects)]
 fn checked_render_int(v: f64) -> Result<i64, ReadError> {
     crate::casts::render_grid(v)
@@ -158,6 +165,11 @@ fn grid_add(value: i64, delta: i64) -> Result<i64, ReadError> {
 
 #[deny(clippy::arithmetic_side_effects)]
 fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
+    expand_mode(r, true)
+}
+
+#[deny(clippy::arithmetic_side_effects)]
+fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
     let ox = r.s()?;
     let oy = r.s()?;
     let step = r.u()? as f64;
@@ -347,7 +359,9 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
             y1 = y1 / 8.0 + p.y as f64;
             Ok(crate::route::GPart { klass: p.klass.clone(), pins, bbox: (x0, y0, x1, y1) })
         }).collect::<Result<Vec<_>, ReadError>>()?;
-        wires.extend(crate::route::route(&gparts, &nets));
+        if autoroute {
+            wires.extend(crate::route::route(&gparts, &nets));
+        }
     }
     let _ = (ew, eh);
     // emit drawing ops

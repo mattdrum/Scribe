@@ -1316,7 +1316,11 @@ def read_header(r, doc, supported=ALL_CAPS, policy="reject", caps_rule="classed"
     doc.caps = r.u()
     doc.libset = r.u()
     if doc.libset == 0:
-        doc.libs = tuple((r.u(), r.u(), r.raw(2)) for _ in range(r.u()))
+        count = r.u()
+        # Every explicit library entry needs two varints and a two-byte hash.
+        if count > (min(r.end, len(r.b)) - r.p) // 4:
+            raise ValueError("short read")
+        doc.libs = tuple((r.u(), r.u(), r.raw(2)) for _ in range(count))
     missing = doc.caps & ~supported
     doc.unsupported = missing           # capabilities the sender used and this decoder lacks
     for name, (bit, must) in CAPS.items():

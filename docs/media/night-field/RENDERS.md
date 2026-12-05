@@ -1,6 +1,6 @@
 # Render and source downloads
 
-Each PNG or SVG listed here has a matching native SCRIBE document. The 16/24/32 px icons use a separate, size-hinted native source. Platform derivatives and the contact sheet are listed in the [platform exports](README.md#platform-exports). Open the .sbrd to edit the drawing; use the .scribe-asm beside it to inspect or reassemble the exact document.
+Each PNG or SVG listed here has a matching native SCRIBE document. A set of pixel sizes shares the same source. Open the .sbrd to edit the drawing; use the .scribe-asm beside it to inspect or reassemble the exact document.
 
 | Render | Native source |
 | --- | --- |
@@ -17,17 +17,15 @@ Each PNG or SVG listed here has a matching native SCRIBE document. The 16/24/32 
 | [quill-mark SVG](identity/quill-mark/quill-mark.svg) | [Download .sbrd](identity/quill-mark/quill-mark.sbrd?raw=1) |
 | [scribe-icon PNG](identity/scribe-icon/scribe-icon.png) | [Download .sbrd](identity/scribe-icon/scribe-icon.sbrd?raw=1) |
 | [scribe-icon SVG](identity/scribe-icon/scribe-icon.svg) | [Download .sbrd](identity/scribe-icon/scribe-icon.sbrd?raw=1) |
-| [scribe-icon 16 px](identity/scribe-icon/icon-16.png) | [Download .sbrd](identity/scribe-icon/icon-small.sbrd?raw=1) |
-| [scribe-icon 24 px](identity/scribe-icon/icon-24.png) | [Download .sbrd](identity/scribe-icon/icon-small.sbrd?raw=1) |
-| [scribe-icon 32 px](identity/scribe-icon/icon-32.png) | [Download .sbrd](identity/scribe-icon/icon-small.sbrd?raw=1) |
+| [scribe-icon 16 px](identity/scribe-icon/icon-16.png) | [Download .sbrd](identity/scribe-icon/scribe-icon.sbrd?raw=1) |
+| [scribe-icon 24 px](identity/scribe-icon/icon-24.png) | [Download .sbrd](identity/scribe-icon/scribe-icon.sbrd?raw=1) |
 | [scribe-icon 48 px](identity/scribe-icon/icon-48.png) | [Download .sbrd](identity/scribe-icon/scribe-icon.sbrd?raw=1) |
 | [scribe-icon 192 px](identity/scribe-icon/icon-192.png) | [Download .sbrd](identity/scribe-icon/scribe-icon.sbrd?raw=1) |
 | [scribe-icon 512 px](identity/scribe-icon/icon-512.png) | [Download .sbrd](identity/scribe-icon/scribe-icon.sbrd?raw=1) |
 | [quill-icon PNG](identity/quill-icon/quill-icon.png) | [Download .sbrd](identity/quill-icon/quill-icon.sbrd?raw=1) |
 | [quill-icon SVG](identity/quill-icon/quill-icon.svg) | [Download .sbrd](identity/quill-icon/quill-icon.sbrd?raw=1) |
-| [quill-icon 16 px](identity/quill-icon/icon-16.png) | [Download .sbrd](identity/quill-icon/icon-small.sbrd?raw=1) |
-| [quill-icon 24 px](identity/quill-icon/icon-24.png) | [Download .sbrd](identity/quill-icon/icon-small.sbrd?raw=1) |
-| [quill-icon 32 px](identity/quill-icon/icon-32.png) | [Download .sbrd](identity/quill-icon/icon-small.sbrd?raw=1) |
+| [quill-icon 16 px](identity/quill-icon/icon-16.png) | [Download .sbrd](identity/quill-icon/quill-icon.sbrd?raw=1) |
+| [quill-icon 24 px](identity/quill-icon/icon-24.png) | [Download .sbrd](identity/quill-icon/quill-icon.sbrd?raw=1) |
 | [quill-icon 48 px](identity/quill-icon/icon-48.png) | [Download .sbrd](identity/quill-icon/quill-icon.sbrd?raw=1) |
 | [quill-icon 192 px](identity/quill-icon/icon-192.png) | [Download .sbrd](identity/quill-icon/quill-icon.sbrd?raw=1) |
 | [quill-icon 512 px](identity/quill-icon/icon-512.png) | [Download .sbrd](identity/quill-icon/quill-icon.sbrd?raw=1) |

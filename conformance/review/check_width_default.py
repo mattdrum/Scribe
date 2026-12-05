@@ -1,8 +1,8 @@
 """R64-02: validate the review oracle and optionally census tracked shipped SVG previews.
 
-Run from the repository root with PYTHONPATH=scribe. Only the optional in-process
-comparison substitutes the candidate Python receiver's initial D width; the writer,
-decoded bytes, and installed receiver files are not modified.
+Run from the repository root with PYTHONPATH=scribe. The baseline uses the
+stock Python renderer. Only the in-process candidate substitutes each fresh D
+chunk's initial width; the writer, decoded bytes and renderer files are unchanged.
 """
 import argparse
 import hashlib
@@ -17,19 +17,23 @@ FIXTURE = Path(__file__).with_name("width-default-r64-02.json")
 ROOTS = ("scribe/samples", "samples/gallery", "app/web/examples")
 
 
-def svg(doc, value):
+def svg(doc, *, candidate=False):
+    backend = svgio.SvgBackend(hershey_paths=True)
+    if not candidate:
+        render.Interpreter(backend, None).run(doc)
+        return backend.svg()
+
     # Model only the reviewed D entry condition, not H/T, form, symbol,
     # annotation or locally synthesized paint state.
     d_bodies = {id(c.ops) for c in doc if c.type == "D"}
 
-    class ReviewInterpreter(render.Interpreter):
+    class CandidateInterpreter(render.Interpreter):
         def exec_ops(self, ops, st, fields=None):
             if id(ops) in d_bodies:
-                st["width"] = value
+                st["width"] = 1
             return super().exec_ops(ops, st, fields=fields)
 
-    backend = svgio.SvgBackend(hershey_paths=True)
-    ReviewInterpreter(backend, None).run(doc)
+    CandidateInterpreter(backend, None).run(doc)
     return backend.svg()
 
 
@@ -39,12 +43,12 @@ def check():
     assert hashlib.sha256(wire).hexdigest() == row["sha256"]
     doc = F.decode(wire)
     assert F.encode(doc, file=False) == wire
-    for value, expected_key in [(2, "baseline"), (1, "candidate")]:
-        paths = [item for item in ET.fromstring(svg(doc, value)).iter()
+    for expected_key in ("baseline", "candidate"):
+        paths = [item for item in ET.fromstring(svg(doc, candidate=expected_key == "candidate")).iter()
                  if item.tag.rsplit("}", 1)[-1] == "line" and item.get("stroke")]
         got = [(float(item.get("y1")), float(item.get("stroke-width", "1"))) for item in paths]
         expected = [(r["y"], r[expected_key]) for r in row["strokes"]]
-        assert got == expected, (value, got, expected)
+        assert got == expected, (expected_key, got, expected)
 
 
 def census():
@@ -55,8 +59,8 @@ def census():
         before = Path(name).read_bytes()
         try:
             # Page 0, t=0 is the shipped preview view, not all pages/times.
-            baseline = svg(F.decode(before), 2)
-            candidate = svg(F.decode(before), 1)
+            baseline = svg(F.decode(before))
+            candidate = svg(F.decode(before), candidate=True)
         except (ValueError, OSError, RuntimeError) as error:
             results["unassessed"].append({"file": name, "exception": type(error).__name__})
             continue

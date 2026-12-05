@@ -76,8 +76,10 @@ def test_stale_template_detected():
     t = b.template_chunk(1)
     f = b.fields_chunk(1, S.qsl_fields())
     t.ops = t.ops[:-1]                     # receiver has a different template
-    with pytest.raises(ValueError):
-        render_png([t, f])
+    info = {}
+    surface = render_png([t, f], info=info)
+    assert any("template is missing or does not match" in note for note in info["notices"])
+    assert (surface.get_width(), surface.get_height()) == (640, 96)
 
 
 def test_crc_skips_bad_chunk():

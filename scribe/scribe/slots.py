@@ -139,6 +139,8 @@ def grid_to_int(g: str) -> int:
 
 
 def int_to_grid(n: int) -> str:
+    if not 0 <= n < 32400 + 32400 * 576:
+        raise ValueError("template grid is outside its defined range")
     if n < 32400:
         n4, sub = n, None
     else:

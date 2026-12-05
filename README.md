@@ -144,7 +144,7 @@ M17, D-STAR slow data, KG-STV, HamDRM/EasyPal, Winlink attachments, even base64 
 * **Per-chunk compression** (zstd, optionally with a published standard dictionary), an ASCII assembly language (`.scribe-asm`) with an exact round trip, SVG in and out.
 * **QR export and scan-back**: byte mode, smallest version for the ECC level, automatic multi-QR sequence built from the stream's chunks when it will not fit.
 * **References and threads**: a message can reply to, quote, mark up, correct, acknowledge or forward an earlier one by a 4 to 8 byte hash of its bytes, in one optional `p` chunk
-  (a reply that names its parent is 9 B; an ack is 12 B). A field team's mark-up of a 278 B SAR map is 141 B, and a typo correction is 27 B. A missing parent renders standalone with a notice.
+  (a reply that names its parent is 9 B; an ack is 12 B). A field team's mark-up of a 278 B SAR map is 141 B, and a proposed typo correction is 27 B. Proposals do not replace originals. A missing parent renders standalone with a notice.
   Store-and-forward on top of the PARTS transport (dedupe by ID, TTL, FETCH, HAVE summaries, a small cache) lifts delivery on a lossy mesh from 56% to 97% for a fraction of a flood's airtime.
   See `samples/refs/` and SPEC section 28.
 

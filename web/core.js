@@ -1,4 +1,5 @@
 /** Shared loader for the preview WASM module. */
+import { MAX_INPUT_BYTES, checkInputSize, checkUtf8Size } from "./receive-input.mjs";
 
 export const PALETTE = [
   "#000000", "#ffffff", "#808080", "#c0c0c0",
@@ -7,13 +8,50 @@ export const PALETTE = [
   "#0000ff", "#000080", "#ff00ff", "#800080",
 ];
 
+// wasm-bindgen's generated methods copy arrays and UTF-8 strings into linear
+// memory before invoking Rust. Always use this checked facade for Pages input.
+export function boundedCore(mod) {
+  const api = { ...mod };
+  for (const name of ["decode_json", "inspect", "render", "render_full", "receiver",
+    "receiver_export", "receiver_view", "set_basemap", "svg"]) {
+    api[name] = (bytes, ...args) => {
+      checkInputSize(bytes?.byteLength);
+      return mod[name](bytes, ...args);
+    };
+  }
+  for (const name of ["encode", "starter_card", "command_sizes"]) {
+    api[name] = (text) => {
+      checkUtf8Size(text);
+      return mod[name](text);
+    };
+  }
+  for (const name of ["schematic_info", "starter_read"]) {
+    api[name] = (hex) => {
+      checkUtf8Size(hex, MAX_INPUT_BYTES * 2);
+      return mod[name](hex);
+    };
+  }
+  api.schematic_change = (hex, change) => {
+    checkUtf8Size(hex, MAX_INPUT_BYTES * 2);
+    checkUtf8Size(change);
+    return mod.schematic_change(hex, change);
+  };
+  api.edit = (doc, kind, args) => {
+    const used = checkUtf8Size(doc);
+    checkUtf8Size(kind, 7);
+    checkUtf8Size(args, MAX_INPUT_BYTES - used);
+    return mod.edit(doc, kind, args);
+  };
+  return Object.freeze(api);
+}
+
 let corePromise = null;
 export function loadCore() {
   if (!corePromise) {
     corePromise = (async () => {
       const mod = await import("./pkg/scribe_preview.js");
       await mod.default();
-      return mod;
+      return boundedCore(mod);
     })().catch((err) => {
       corePromise = null;
       throw err;
@@ -26,6 +64,11 @@ export function paint(canvas, frame) {
   const rgba = frame.rgba;
   const w = frame.width;
   const h = frame.height;
+  if (!Number.isSafeInteger(w) || !Number.isSafeInteger(h) ||
+      w <= 0 || h <= 0 || w > 4096 || h > 4096 ||
+      rgba?.length !== w * h * 4) {
+    throw new Error("Invalid or oversized preview surface.");
+  }
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d");

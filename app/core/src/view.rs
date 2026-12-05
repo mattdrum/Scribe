@@ -1830,6 +1830,18 @@ impl Interp {
             proj: nbyte(a.get(8).unwrap_or(&Value::Null)),
         };
         let basemap = nu(a.get(9).unwrap_or(&Value::Null));
+        let merc_lat = |lat: f64| lat.clamp(-85.05, 85.05);
+        let valid_extent = match mv.proj {
+            0 => mv.la0 != mv.la1 && mv.lo0 != mv.lo1,
+            1 => merc_lat(mv.la0) != merc_lat(mv.la1) && mv.lo0 != mv.lo1,
+            2 => mv.la1 > 0.,
+            _ => false,
+        };
+        if !(mv.w > 0.0 && mv.h > 0.0 && valid_extent) {
+            self.st.map = None;
+            self.note_once("Map with an invalid extent is not drawn.");
+            return;
+        }
         self.labels.clear();
         self.reference_cities.clear();
         self.reference_text.clear();
@@ -1842,12 +1854,7 @@ impl Interp {
         };
         self.push_clip(&frame, false);
         let bm = basemap & 15;
-        let valid_extent = match mv.proj {
-            0 | 1 => mv.la0 != mv.la1 && mv.lo0 != mv.lo1,
-            2 => mv.la1 > 0.,
-            _ => false,
-        };
-        let interactive = self.local_maps && !self.st.hidden && mv.w > 0. && mv.h > 0. && valid_extent;
+        let interactive = self.local_maps && !self.st.hidden;
         if interactive && !self.spend(self.slots.len()) { return; }
         let saved = interactive.then(|| (self.mark.clone(), self.st.clone(), self.slots.clone()));
         if interactive {
@@ -2962,6 +2969,21 @@ mod numeric_render_tests {
         assert_eq!(decode::timeline_ms(125), Some(1250));
         assert_eq!(decode::timeline_ms(last), Some(last * 10));
         assert_eq!(decode::timeline_ms(last + 1), None);
+    }
+
+    #[test]
+    fn degenerate_map_does_not_install_a_clip_or_block_a_sibling() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        i.exec(&[
+            json!(["MAPVIEW", [0, 0], 40, 25, 2000000, 0, 2000000, 900000, 0, 17]),
+            json!(["STROKE", 1]),
+            json!(["LINE", [28, 50]]),
+        ]);
+        assert!(i.st.map.is_none());
+        assert!(i.st.clips.is_none());
+        assert_eq!(i.cmds.len(), 1);
+        assert!(i.incomplete.iter().any(|note| note == "Map with an invalid extent is not drawn."));
     }
 
     #[test]

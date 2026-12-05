@@ -339,10 +339,11 @@ class Interpreter:
                 self._ctx = {**getattr(self, "_ctx", {}), **{k: st0[k] for k in ("map", "mapopt") if st0.get(k) is not None}}
             elif c.type == "F":
                 t = self.templates.get(c.tid)
-                if t is None:
-                    raise KeyError(f"template {c.tid} not cached")
-                if F.template_crc(t) != c.tcrc:
-                    raise ValueError("template CRC mismatch (stale cache)")
+                if t is None or F.template_crc(t) != c.tcrc:
+                    note = "Form template is missing or does not match; this form is not drawn."
+                    if note not in self.incomplete:
+                        self.incomplete.append(note)
+                    continue
                 self.begin(t)
                 self.exec_ops(t.ops, self.fresh_state(), fields=c.values)
         self.draw_equipment_chunks(doc)
@@ -728,7 +729,10 @@ class Interpreter:
             # Unicode fallback: characters outside the Hershey set use any receiver font
             sp = self.paint(st["tcolor"], st["m"], st["alpha"])
             self.be.clips = st["clips"]
-            self.be.utext(s, x, y, size, ta, sp, st["m"])
+            if self.be.utext(s, x, y, size, ta, sp, st["m"]) is False:
+                note = "Text with an invalid drawing transform is not drawn."
+                if note not in self.incomplete:
+                    self.incomplete.append(note)
             return
         self.be.clips = st["clips"]
         lines, w = hershey.place(st["font"], s, x, y, size, ta)
@@ -1151,6 +1155,19 @@ class Interpreter:
     def mapview(self, st, pos, w, h, lat0, lon0, lat1, lon1, proj, basemap):
         x, y = pos
         mv = (x, y, w, h, lat0 / 1e5, lon0 / 1e5, lat1 / 1e5, lon1 / 1e5, proj)
+        # Reject locally before projection division, tile math, or any clip.
+        _, _, _, _, la0, lo0, la1, lo1, _ = mv
+        valid_extent = (
+            (proj == 0 and la0 != la1 and lo0 != lo1)
+            or (proj == 1 and self._merc(la0) != self._merc(la1) and lo0 != lo1)
+            or (proj == 2 and la1 > 0)
+        )
+        if w <= 0 or h <= 0 or not valid_extent:
+            st["map"] = None
+            note = "Map with an invalid extent is not drawn."
+            if note not in self.incomplete:
+                self.incomplete.append(note)
+            return
         st["map"] = mv
         fsegs = ellipse_segs(x + w / 2, y + h / 2, min(w, h) / 2, min(w, h) / 2) if proj == 2 else rrect_segs(x, y, w, h, 0)
         st["map_outer"] = tuple(st["clips"])
@@ -1522,7 +1539,18 @@ class CairoBackend:
             c.set_fill_rule(self.cairo.FILL_RULE_EVEN_ODD if eo else self.cairo.FILL_RULE_WINDING)
             c.clip()
 
+    @staticmethod
+    def _valid_matrix(m):
+        # Cairo records a singular transform as a sticky context error.
+        if not all(map(math.isfinite, m)):
+            return False
+        det = m[0] * m[3] - m[1] * m[2]
+        return math.isfinite(det) and det != 0.0
+
     def image(self, pos, w, h, codec, data, m):
+        if (not self._valid_matrix(m) or not all(map(math.isfinite, (*pos, w, h)))
+                or w <= 0 or h <= 0):
+            return False
         import io
         from PIL import Image
         cairo = self.cairo
@@ -1554,6 +1582,8 @@ class CairoBackend:
         return True
 
     def utext(self, s, x, y, size, ta, paint, m):
+        if not self._valid_matrix(m) or not all(map(math.isfinite, (x, y, size))) or size <= 0:
+            return False
         cairo = self.cairo
         c = self.ctx
         c.save()
@@ -1648,9 +1678,15 @@ class CairoBackend:
         c.set_line_width(max(width, 0.5))
         c.set_line_cap([cairo.LINE_CAP_BUTT, cairo.LINE_CAP_ROUND, cairo.LINE_CAP_SQUARE][min(st["capjoin"] & 3, 2)])
         c.set_line_join([cairo.LINE_JOIN_MITER, cairo.LINE_JOIN_ROUND, cairo.LINE_JOIN_BEVEL][min((st["capjoin"] >> 2) & 3, 2)])
-        c.set_dash([d for d in st["dash"]] if st["dash"] else [], st.get("dashoff", 0))
+        # A nonempty all-zero dash array is a sticky Cairo error. Treat it as solid.
+        dash = st["dash"]
+        c.set_dash(dash if any(dash) else (), st.get("dashoff", 0))
 
     def draw(self, segs, fp, sp, width, st, evenodd, kind=None):
+        if not math.isfinite(width) or any(
+            not math.isfinite(v) for seg in segs for point in seg[1:] for v in point
+        ):
+            return
         c = self.ctx
         if self.clips:
             c.save()

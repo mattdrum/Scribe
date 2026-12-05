@@ -679,6 +679,12 @@ class _Ctx:
 
     def radial(self, it_):
         _, diam, axis, c, r, ang8, opts = it_
+        if axis not in PLANE:
+            # Rust defaults an unsupported radial normal to axis 0 (YZ).
+            warn = "Unsupported radial dimension axis; using the YZ plane."
+            if warn not in self.it.warnings:
+                self.it.warnings.append(warn)
+            axis = 0
         ua, va = PLANE[axis]
         th = ang8 / 256 * 2 * math.pi
         dirv = _add(_mul(AXES[ua], math.cos(th)), _mul(AXES[va], math.sin(th)))

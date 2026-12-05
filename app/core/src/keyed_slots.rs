@@ -3,7 +3,7 @@
 //! Self-delimiting TPLREF fields (ADR 0013 §4). Values borrow the message bytes.
 
 use crate::encode::W;
-use crate::read::{cap, ReadError, R};
+use crate::read::{ReadError, R};
 
 #[derive(Debug, PartialEq)]
 pub enum Value<'a> {
@@ -39,9 +39,10 @@ pub(crate) fn blob<'a>(r: &mut R<'a>) -> Result<&'a [u8], ReadError> {
 #[deny(clippy::arithmetic_side_effects)]
 pub fn decode<'a>(r: &mut R<'a>) -> Result<Vec<Field<'a>>, ReadError> {
     let count = r.size()?;
-    let mut fields = Vec::with_capacity(cap(count));
+    let mut fields = Vec::new();
     for _ in 0..count {
         let key = uint(r)?;
+        if !crate::fuel::charge(4) { return Err(ReadError(crate::fuel::EXHAUSTED.into())); }
         let value = match key & 3 {
             0 => Value::Unsigned(uint(r)?),
             1 => Value::Signed(crate::read::unzz(uint(r)?)),
@@ -75,6 +76,19 @@ pub fn encode(fields: &[Field]) -> Result<Vec<u8>, ReadError> {
         write_field(&mut w, field)?;
     }
     Ok(w.b)
+}
+
+/// Receive-side slot normalization uses W without an authoring scope.
+pub(crate) fn write_received_field(w: &mut W, field: &Field) -> Result<(), ReadError> {
+    let payload = match field.value {
+        Value::Bytes(data) | Value::Typed { payload: data, .. } => data.len(),
+        _ => 0,
+    };
+    let cost = payload.saturating_add(40); // at most four encoded scalar fields
+    if !crate::fuel::charge(cost) {
+        return Err(ReadError(crate::fuel::EXHAUSTED.into()));
+    }
+    write_field(w, field)
 }
 
 // Also used by receive-side normalization of slot lists.

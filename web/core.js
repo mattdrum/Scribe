@@ -64,6 +64,11 @@ export function paint(canvas, frame) {
   const rgba = frame.rgba;
   const w = frame.width;
   const h = frame.height;
+  if (!Number.isSafeInteger(w) || !Number.isSafeInteger(h) ||
+      w <= 0 || h <= 0 || w > 4096 || h > 4096 ||
+      rgba?.length !== w * h * 4) {
+    throw new Error("Invalid or oversized preview surface.");
+  }
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d");

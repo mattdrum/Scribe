@@ -31,8 +31,8 @@ opcode, field encoding, or preserve-mode object identity.
   archive, the Natural Earth fallback parse, and the land operation cache
   use only immutable compiled-in assets, outside the caller ledger. The land
   cache admits only the exact fully framed asset under strict decode, with
-  its CRC and complete operation inventory checked before publication. This scope is temporary and does not
-  grant fuel to received data. These caches publish a complete parse or an
+  its CRC and complete operation inventory checked before publication. This scope is temporary
+  and does not grant fuel to received data. These caches publish a complete parse or an
   error, never a partially decoded asset. The starter archive has a separate
   512 KiB decoded-body cap and 512-entry cap; the Natural Earth parser retains
   its 8 MiB input and scale, layer and feature limits. Runtime basemap
@@ -42,9 +42,10 @@ opcode, field encoding, or preserve-mode object identity.
   and do not inherit the trusted scope.
 - **Allocation caps.** The 4 MiB input host boundary applies before
   reserving the browser document, supplemental template and regional-pack
-  buffers, including file, streamed, and Base64 document handoffs. Native
-  inbound-file helpers use bounded reads. The browser limits its application
-  buffer but does not meter browser network-engine internals. An oversized
+  buffers, including packaged/Pages file and streamed reads and the
+  desktop-radio Base64 handoff. Native inbound files and Python decode/REF
+  normalization enforce the applicable byte limit before materialization.
+  The browser limits its application buffer but does not meter browser network-engine internals. An oversized
   WASM reservation returns a null pointer that the browser treats as rejection.
   Compressed chunks retain their per-chunk and per-stream output limits;
   a declared content length must fit the current output allowance and a zstd
@@ -60,10 +61,16 @@ opcode, field encoding, or preserve-mode object identity.
 - **Authoring boundary.** The WASM encode and card APIs admit 4 MiB input
   and output with a separate 33,554,432-unit authoring ledger, capping JSON
   at 128 containers of depth and charging parsing, traversal, operations
-  and output work. It does not reset or consume a caller's receive ledger.
+  and output work, including the Pages adapter before its JSON parse. It
+  does not reset or consume a caller's receive ledger.
   Serialization which is part of expanding received templates remains in
   the receive ledger. `schem::editor` is a trusted, local authoring API;
   do not route unattended received bytes into its edit operations.
+- **Renderer allocation admission.** Cairo pattern/hatch offscreen surfaces
+  share a 4,194,304-pixel cumulative allowance and the receive ledger. A
+  refused surface leaves the frame and independent draws intact. M3_WIRE
+  charges vertices before staging. See the [follow-up allocation sweep](receive-allocation-sweep.md)
+  for ingress and staging paths and remaining limits.
 - **Degradation.** Schematic and timeline admission runs at decode rather than
   relying on renderer error recovery. A correctly framed chunk that fails
   these checks is omitted and the independent siblings can survive. A global

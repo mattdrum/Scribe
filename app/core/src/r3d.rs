@@ -88,6 +88,12 @@ impl Scene {
     }
 
     pub fn lathe(&mut self, id: u64, prof: &[(f64, f64)], seg: usize, flags: u64, paint: u64) {
+        self.lathe_from(id, prof, seg, flags, paint, |p| *p);
+    }
+
+    pub(crate) fn lathe_from<P>(&mut self, id: u64, prof: &[P], seg: usize, flags: u64,
+        paint: u64, xy: impl Fn(&P) -> (f64, f64),
+    ) -> bool {
         let seg = seg.clamp(3, 720);
         // Prepay generated ring vertices, each candidate quad's four vertices,
         // and possible cap copies before allocating a mesh.
@@ -97,12 +103,12 @@ impl Scene {
             .saturating_add(quads.saturating_mul(4))
             .saturating_add(seg.saturating_mul(caps));
         if !charge(geometry_cost(prof.len().saturating_add(quads).saturating_add(caps), vertices)) {
-            return;
+            return false;
         }
         let ring = |r: f64, y: f64| -> Vec<V3> {
             (0..seg).map(|k| (r * (TAU * k as f64 / seg as f64).cos(), y, r * (TAU * k as f64 / seg as f64).sin())).collect()
         };
-        let rings: Vec<Vec<V3>> = prof.iter().map(|&(r, y)| ring(r, y)).collect();
+        let rings: Vec<Vec<V3>> = prof.iter().map(&xy).map(|(r, y)| ring(r, y)).collect();
         let mut prims = Vec::new();
         for (a, b) in rings.iter().zip(rings.iter().skip(1)) {
             for ((&a0, &a1), (&b0, &b1)) in cyclic_edges(a).zip(cyclic_edges(b)) {
@@ -127,28 +133,41 @@ impl Scene {
                 }
             }
         }
-        if let Some((_, ring)) = prof.first().zip(rings.first()).filter(|(p, _)| flags & 1 != 0 && p.0 > 0.0) {
+        if let Some((_, ring)) = prof.first().zip(rings.first()).filter(|(p, _)| flags & 1 != 0 && xy(p).0 > 0.0) {
             prims.push(Prim::Face(ring.clone(), paint));
         }
-        if let Some((_, ring)) = prof.last().zip(rings.last()).filter(|(p, _)| flags & 2 != 0 && p.0 > 0.0) {
+        if let Some((_, ring)) = prof.last().zip(rings.last()).filter(|(p, _)| flags & 2 != 0 && xy(p).0 > 0.0) {
             prims.push(Prim::Face(ring.clone(), paint));
         }
         self.meshes.insert(id, prims);
+        true
     }
 
     pub fn extrude(&mut self, id: u64, poly: &[(f64, f64)], depth: f64, paint: u64) {
+        self.extrude_from(id, poly, depth, paint, |p| *p);
+    }
+
+    pub(crate) fn extrude_from<P>(&mut self, id: u64, poly: &[P], depth: f64, paint: u64,
+        xy: impl Fn(&P) -> (f64, f64),
+    ) -> bool {
         // Two source faces and one four-vertex side face per profile point.
         if !charge(geometry_cost(poly.len().saturating_add(2), poly.len().saturating_mul(8))) {
-            return;
+            return false;
         }
         let (z0, z1) = (-depth / 2.0, depth / 2.0);
-        let front: Vec<V3> = poly.iter().map(|&(x, y)| (x, y, z1)).collect();
-        let back: Vec<V3> = poly.iter().map(|&(x, y)| (x, y, z0)).collect();
-        let mut prims = vec![Prim::Face(front.clone(), paint), Prim::Face(back.clone(), paint)];
+        let front: Vec<V3> = poly.iter().map(&xy).map(|(x, y)| (x, y, z1)).collect();
+        let back: Vec<V3> = poly.iter().map(xy).map(|(x, y)| (x, y, z0)).collect();
+        // Reserve the face positions; move the source buffers into them once
+        // the side faces no longer borrow them.
+        let mut prims = vec![Prim::Face(Vec::new(), paint), Prim::Face(Vec::new(), paint)];
         for ((&a0, &a1), (&b0, &b1)) in cyclic_edges(&front).zip(cyclic_edges(&back)) {
             prims.push(Prim::Face(vec![a0, a1, b1, b0], paint));
         }
+        let [a, b, ..] = prims.as_mut_slice() else { return false };
+        *a = Prim::Face(front, paint);
+        *b = Prim::Face(back, paint);
         self.meshes.insert(id, prims);
+        true
     }
 
     pub fn mesh(&mut self, id: u64, paint: u64, verts: &[V3], faces: &[Vec<usize>]) {
@@ -357,6 +376,23 @@ mod tests {
         assert_eq!(scene.project(1, rot, |_| rot, 0.0, 0.0, 1.0).len(), 5);
         scene.lathe(2, &[(1.0, 0.0), (1.0, 8.0)], 4, 3, 7);
         assert_eq!(scene.project(2, rot, |_| rot, 0.0, 0.0, 1.0).len(), 6);
+    }
+
+    #[test]
+    fn profile_construction_denies_unfunded_work_before_conversion() {
+        let _scope = Scope::enter();
+        let mut scene = Scene::new();
+        let profile = [(1.0, 0.0), (1.0, 8.0)];
+        let visits = std::cell::Cell::new(0usize);
+        let convert = |p: &(f64, f64)| {
+            visits.set(visits.get().saturating_add(1));
+            *p
+        };
+        assert!(charge(LIMIT.saturating_sub(1)));
+        assert!(!scene.lathe_from(1, &profile, 4, 3, 7, convert));
+        assert!(!scene.extrude_from(2, &profile, 2.0, 7, convert));
+        assert_eq!(visits.get(), 0);
+        assert!(scene.meshes.is_empty());
     }
 
     #[test]

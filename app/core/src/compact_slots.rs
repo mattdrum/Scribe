@@ -124,7 +124,7 @@ pub(crate) fn unpack(r: &mut R) -> Result<Vec<u8>, ReadError> {
                     }
                     _ => return Err(ReadError("undefined compact field".into())),
                 };
-                wire::write_field(
+                wire::write_received_field(
                     &mut body,
                     &Field {
                         slot_id: id,
@@ -138,13 +138,16 @@ pub(crate) fn unpack(r: &mut R) -> Result<Vec<u8>, ReadError> {
                 return Err(ReadError("trailing compact data".into()));
             }
         } else {
-            wire::write_field(&mut body, &f)?;
+            wire::write_received_field(&mut body, &f)?;
             count = count.checked_add(1)
                 .ok_or_else(|| ReadError("compact field count out of range".into()))?;
         }
     }
+    if !crate::fuel::charge(body.b.len().saturating_add(10)) {
+        return Err(ReadError(crate::fuel::EXHAUSTED.into()));
+    }
     let mut out = W::new();
     out.u(count);
-    out.raw(&body.b);
+    out.b.append(&mut body.b);
     Ok(out.b)
 }

@@ -37,7 +37,8 @@ pub mod track;
 pub mod view;
 pub mod wmm;
 
-pub use fuel::{with_authoring_json, MAX_INPUT_BYTES};
+pub use fuel::MAX_INPUT_BYTES;
+pub use encode::with_authoring_json;
 pub use view::{render_doc, render_with, render_with_opts, RenderOpts, ATTRIBUTION_CLASS};
 
 #[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]

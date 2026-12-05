@@ -41,8 +41,11 @@ fn jn(i: i64) -> Value {
 fn nu(u: u64) -> Value {
     jn(i64::try_from(u).unwrap_or(i64::MAX))
 }
-fn hexv(b: &[u8]) -> Value {
-    json!({ "$hex": hex_encode(b) })
+fn hexv(b: &[u8]) -> Result<Value, ReadError> {
+    if !fuel::charge(b.len().saturating_mul(2)) {
+        return Err(ReadError(fuel::EXHAUSTED.into()));
+    }
+    Ok(json!({ "$hex": hex_encode(b) }))
 }
 fn pt(x: i64, y: i64) -> Value {
     json!([x, y])
@@ -80,12 +83,19 @@ const L_S2: Layout = Layout { steps: &[(Pref::Cur, 1), (Pref::At(1), 0)], npts: 
 pub(crate) fn tstr(r: &mut R) -> Result<String, ReadError> {
     let h = r.u()?;
     let n = usize::try_from(h >> 1).map_err(|_| ReadError("length or count does not fit".into()))?;
-    let d = r.raw(n)?.to_vec();
+    let d = r.raw(n)?;
     if h & 1 == 1 {
-        stx::decode(&d)
+        stx::decode(d)
     } else {
-        String::from_utf8(d).map_err(|e| ReadError(format!("utf-8: {e}")))
+        received_utf8(d)
     }
+}
+
+fn received_utf8(data: &[u8]) -> Result<String, ReadError> {
+    if !fuel::charge(data.len().saturating_mul(2)) {
+        return Err(ReadError(fuel::EXHAUSTED.into()));
+    }
+    std::str::from_utf8(data).map(str::to_owned).map_err(|e| ReadError(format!("utf-8: {e}")))
 }
 
 fn op(name: &str, args: Vec<Value>) -> Value {
@@ -174,9 +184,12 @@ fn dec_chain(r: &mut R, pen: &mut Pen, lay: Layout) -> Result<Vec<Vec<(i64, i64)
             Ok((r.s()?, r.s()?))
         }
     };
-    let mut out = Vec::with_capacity(crate::read::cap(n));
+    let mut out = Vec::new();
     let mut cur = (pen.x, pen.y);
     for _ in 0..n {
+        if !fuel::charge(lay.npts.saturating_mul(3)) {
+            return Err(ReadError(fuel::EXHAUSTED.into()));
+        }
         let mut recon = vec![(0i64, 0i64); lay.npts];
         let mut got = vec![false; lay.npts];
         for &(pref, idx) in lay.steps {
@@ -191,8 +204,8 @@ fn dec_chain(r: &mut R, pen: &mut Pen, lay: Layout) -> Result<Vec<Vec<(i64, i64)
         if got.iter().any(|g| !g) {
             return Err(ReadError("incomplete curve group".into()));
         }
-        out.push(recon.clone());
         cur = *required_index(&recon, lay.end)?;
+        out.push(recon);
     }
     pen.x = cur.0;
     pen.y = cur.1;
@@ -229,13 +242,13 @@ fn dec_deltas(r: &mut R) -> Result<Vec<i64>, ReadError> {
     let n = usize::try_from(h >> 1).map_err(|_| ReadError("length or count does not fit".into()))?;
     let nib = h & 1 == 1;
     if !nib {
-        let mut o = Vec::with_capacity(crate::read::cap(n));
+        let mut o = Vec::new();
         for _ in 0..n {
             o.push(r.s()?);
         }
         return Ok(o);
     }
-    let mut out = Vec::with_capacity(crate::read::cap(n));
+    let mut out = Vec::new();
     while out.len() < n {
         let b = r.u8()?;
         for x in [b >> 4, b & 0xf] {
@@ -248,11 +261,14 @@ fn dec_deltas(r: &mut R) -> Result<Vec<i64>, ReadError> {
 }
 
 fn deltas_to_pts(vals: &[i64], dim: usize, q: i64) -> Result<Vec<Vec<i64>>, ReadError> {
-    let mut prev = vec![0i64; dim];
-    let mut out = Vec::new();
     if dim == 0 {
         return Err(ReadError("zero coordinate dimensions".into()));
     }
+    if !fuel::charge(vals.len().saturating_mul(3)) {
+        return Err(ReadError(fuel::EXHAUSTED.into()));
+    }
+    let mut prev = vec![0i64; dim];
+    let mut out = Vec::new();
     for group in vals.chunks_exact(dim) {
         for (coord, &delta) in prev.iter_mut().zip(group) {
             *coord = add_i64(*coord, scale_i64(delta, q)?)?;
@@ -264,14 +280,14 @@ fn deltas_to_pts(vals: &[i64], dim: usize, q: i64) -> Result<Vec<Vec<i64>>, Read
 
 fn dec_field(r: &mut R, f: &str) -> Result<Value, ReadError> {
     match f {
-        "h4" => Ok(hexv(r.raw(4)?)),
+        "h4" => hexv(r.raw(4)?),
         "bytes" => {
             let n = r.size()?;
-            Ok(hexv(r.raw(n)?))
+            hexv(r.raw(n)?)
         }
         "kv" => {
             let n = r.size()?;
-            let mut out = Vec::with_capacity(crate::read::cap(n));
+            let mut out = Vec::new();
             for _ in 0..n {
                 let k = r.u()?;
                 let v = if k & 1 == 1 {
@@ -285,7 +301,7 @@ fn dec_field(r: &mut R, f: &str) -> Result<Value, ReadError> {
         }
         "rows" => {
             let n = r.size()?;
-            let mut out = Vec::with_capacity(crate::read::cap(n));
+            let mut out = Vec::new();
             for _ in 0..n {
                 out.push(dec_field(r, "kv")?);
             }
@@ -297,7 +313,7 @@ fn dec_field(r: &mut R, f: &str) -> Result<Value, ReadError> {
         }
         "SER" => {
             let n = r.size()?;
-            let mut out = Vec::with_capacity(crate::read::cap(n));
+            let mut out = Vec::new();
             for _ in 0..n {
                 let name = tstr(r)?;
                 out.push(json!([name, dec_field(r, "slist")?]));
@@ -326,7 +342,7 @@ fn dec_field(r: &mut R, f: &str) -> Result<Value, ReadError> {
         }
         "P3LL" => {
             let n = r.size()?;
-            let mut out = Vec::with_capacity(crate::read::cap(n));
+            let mut out = Vec::new();
             for _ in 0..n {
                 out.push(dec_field(r, "P3L")?);
             }
@@ -335,10 +351,10 @@ fn dec_field(r: &mut R, f: &str) -> Result<Value, ReadError> {
         "FL" => {
             let n = r.size()?;
             let mut prev = 0i64;
-            let mut out = Vec::with_capacity(crate::read::cap(n));
+            let mut out = Vec::new();
             for _ in 0..n {
                 let k = r.size()?;
-                let mut face = Vec::with_capacity(crate::read::cap(k));
+                let mut face = Vec::new();
                 for _ in 0..k {
                     prev = add_i64(prev, r.s()?)?;
                     face.push(jn(prev));
@@ -386,7 +402,7 @@ fn field_one(r: &mut R, pen: &mut Pen, f: &str, version: u8, skipped: &mut Vec<u
         "LS2" => Ok(groups_to_pts(&dec_chain(r, pen, L_S2)?)),
         "ulist" => {
             let n = r.size()?;
-            let mut o = Vec::with_capacity(crate::read::cap(n));
+            let mut o = Vec::new();
             for _ in 0..n {
                 o.push(nu(r.u()?));
             }
@@ -394,7 +410,7 @@ fn field_one(r: &mut R, pen: &mut Pen, f: &str, version: u8, skipped: &mut Vec<u
         }
         "stops" => {
             let n = r.size()?;
-            let mut o = Vec::with_capacity(crate::read::cap(n));
+            let mut o = Vec::new();
             for _ in 0..n {
                 o.push(json!([r.u8()?, nu(r.u()?)]));
             }
@@ -406,20 +422,20 @@ fn field_one(r: &mut R, pen: &mut Pen, f: &str, version: u8, skipped: &mut Vec<u
             let nrows = usize::try_from(r.u()?).map_err(|_| ReadError(TABLE_ERR.into()))?;
             let rowh = nu(r.u()?);
             charge_table_work(table_work, ncols, nrows)?;
-            let mut colw = Vec::with_capacity(crate::read::cap(ncols));
+            let mut colw = Vec::new();
             for _ in 0..ncols {
                 colw.push(nu(r.u()?));
             }
-            let mut cells = Vec::with_capacity(crate::read::cap(nrows));
+            let mut cells = Vec::new();
             for _ in 0..nrows {
-                let mut row = Vec::with_capacity(crate::read::cap(ncols));
+                let mut row = Vec::new();
                 for _ in 0..ncols {
                     let h = r.u()?;
                     if h & 1 == 1 {
                         row.push(json!(["F", nu(h >> 1)]));
                     } else {
                         let raw = r.raw(usize::try_from(h >> 1).map_err(|_| ReadError("length or count does not fit".into()))?)?;
-                        let s = String::from_utf8(raw.to_vec()).map_err(|e| ReadError(e.to_string()))?;
+                        let s = received_utf8(raw)?;
                         row.push(Value::String(s));
                     }
                 }
@@ -436,7 +452,7 @@ fn field_one(r: &mut R, pen: &mut Pen, f: &str, version: u8, skipped: &mut Vec<u
         "NOTES" => {
             let n = r.size()?;
             let mut pv: i64 = 100;
-            let mut ns = Vec::with_capacity(crate::read::cap(n));
+            let mut ns = Vec::new();
             for _ in 0..n {
                 let dt = nu(r.u()?);
                 let nb = r.u8()?;
@@ -451,7 +467,7 @@ fn field_one(r: &mut R, pen: &mut Pen, f: &str, version: u8, skipped: &mut Vec<u
             let n = r.size()?;
             let mut pt = 0i64;
             let mut pv = 0i64;
-            let mut ks = Vec::with_capacity(crate::read::cap(n));
+            let mut ks = Vec::new();
             for _ in 0..n {
                 pt = add_i64(pt, unsigned_i64(r.u()?)?)?;
                 pv = add_i64(pv, r.s()?)?;
@@ -732,7 +748,7 @@ fn dec_route(r: &mut R) -> Result<Vec<Value>, ReadError> {
     let n = r.size()?;
     let mut pla = 0i64;
     let mut plo = 0i64;
-    let mut items = Vec::with_capacity(crate::read::cap(n));
+    let mut items = Vec::new();
     for _ in 0..n {
         let v = r.u()?;
         if v & 1 == 1 {
@@ -771,7 +787,7 @@ fn dec_track(r: &mut R) -> Result<Vec<Value>, ReadError> {
     let regular = fl & 4 != 0;
     let dt0 = if regular { unsigned_i64(r.u()?)? } else { 0 };
     let ns = r.size()?;
-    let mut segs = Vec::with_capacity(crate::read::cap(ns));
+    let mut segs = Vec::new();
     for _ in 0..ns {
         let n = r.size()?;
         if n == 0 {
@@ -790,7 +806,7 @@ fn dec_track(r: &mut R) -> Result<Vec<Value>, ReadError> {
         } else {
             None
         };
-        let mut sg = Vec::with_capacity(crate::read::cap(n));
+        let mut sg = Vec::new();
         sg.push(json!([
             la,
             lo,
@@ -831,7 +847,7 @@ fn dec_area(r: &mut R) -> Result<Vec<Value>, ReadError> {
     let pr = if flags & 128 != 0 { Some(rprec(r)?) } else { None };
     flags &= 127;
     let nr = r.size()?;
-    let mut rings = Vec::with_capacity(crate::read::cap(nr));
+    let mut rings = Vec::new();
     for _ in 0..nr {
         let npts = r.size()?;
         if npts == 0 {
@@ -895,7 +911,7 @@ fn dec_mlayer(r: &mut R) -> Result<Vec<Value>, ReadError> {
 fn dec_legend(r: &mut R) -> Result<Vec<Value>, ReadError> {
     let corner = jn(r.u8()? as i64);
     let nent = r.size()?;
-    let mut entries = Vec::with_capacity(crate::read::cap(nent));
+    let mut entries = Vec::new();
     for _ in 0..nent {
         entries.push(json!([r.u8()?, nu(r.u()?), tstr(r)?]));
     }
@@ -907,7 +923,7 @@ fn dec_codec(name: &str, r: &mut R) -> Result<Vec<Value>, ReadError> {
         "SCHEM" => {
             let rest = r.raw(r.end.saturating_sub(r.p))?;
             crate::schem::validate(rest).map_err(|e| ReadError(format!("{SCHEM_ERR}: {}", e.0)))?;
-            vec![hexv(rest)]
+            vec![hexv(rest)?]
         }
         "WPT" => dec_wpt(r)?,
         "ROUTE" => dec_route(r)?,
@@ -967,8 +983,8 @@ fn decode_ops(r: &mut R, end: usize, version: u8, skipped: &mut Vec<u8>, table_w
             if nlen > end.saturating_sub(r.p) {
                 return Err(ReadError("op length overruns its chunk".into()));
             }
-            let body = r.raw(nlen)?.to_vec();
-            match dec_codec(name, &mut R::new(&body)) {
+            let body = r.raw(nlen)?;
+            match dec_codec(name, &mut R::new(body)) {
                 Ok(args) => ops.push(op(name, args)),
                 Err(e) if local_payload_error(&e) => return Err(e),
                 Err(_) => {
@@ -1034,7 +1050,7 @@ fn parse_payload(t: &str, p: &[u8], version: u8, skipped: &mut Vec<u8>, table_wo
         }
         "X" | "x" => {
             m.insert("ext_id".into(), nu(r.u()?));
-            m.insert("data".into(), hexv(p.get(r.p..).ok_or_else(|| ReadError("invalid chunk payload".into()))?));
+            m.insert("data".into(), hexv(p.get(r.p..).ok_or_else(|| ReadError("invalid chunk payload".into()))?)?);
             vec![]
         }
         "F" => {
@@ -1042,7 +1058,7 @@ fn parse_payload(t: &str, p: &[u8], version: u8, skipped: &mut Vec<u8>, table_wo
             let crc: [u8; 2] = r.raw(2)?.try_into().map_err(|_| ReadError("short checksum".into()))?;
             m.insert("tcrc".into(), jn(u16::from_be_bytes(crc) as i64));
             let n = r.size()?;
-            let mut vals = Vec::with_capacity(crate::read::cap(n));
+            let mut vals = Vec::new();
             for _ in 0..n {
                 vals.push(Value::String(tstr(&mut r)?));
             }
@@ -1051,7 +1067,7 @@ fn parse_payload(t: &str, p: &[u8], version: u8, skipped: &mut Vec<u8>, table_wo
         }
         _ => {
             m.insert("ext_id".into(), jn(0));
-            m.insert("data".into(), hexv(p));
+            m.insert("data".into(), hexv(p)?);
             vec![]
         }
     };
@@ -1099,7 +1115,7 @@ fn mismatch(id: u64, required: u64, local: Option<u64>) -> String {
 fn check_libs(libset: u64, libs: &Value) -> Vec<String> {
     let mut out = Vec::new();
     if libset == 0 {
-        let arr = libs.as_array().cloned().unwrap_or_default();
+        let arr = libs.as_array().map(Vec::as_slice).unwrap_or_default();
         for ent in arr {
             let Some([id, ver, hash]) = ent.as_array().map(Vec::as_slice) else { continue };
             let id = id.as_u64().unwrap_or(0);
@@ -1291,6 +1307,7 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
             let id = r.u().map_err(|e| DecErr::Damaged(e.0))?;
             let ver = r.u().map_err(|e| DecErr::Damaged(e.0))?;
             let h = r.raw(2).map_err(|e| DecErr::Damaged(e.0))?;
+            if !fuel::charge(64) { return Err(DecErr::Damaged(fuel::EXHAUSTED.into())); }
             libs.push(json!([id, ver, { "$hex": hex_encode(h) }]));
         }
     }
@@ -1349,7 +1366,7 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
             let t = (typ_b & 0x7f) as char;
             let t = t.to_string();
             let nlen = r.size().map_err(|e| DecErr::Damaged(e.0))?;
-            let mut payload = r.raw(nlen).map_err(|e| DecErr::Damaged(e.0))?.to_vec();
+            let mut payload = std::borrow::Cow::Borrowed(r.raw(nlen).map_err(|e| DecErr::Damaged(e.0))?);
             let crc_b = r.raw(2).map_err(|e| DecErr::Damaged(e.0))?;
             let got = u16::from_be_bytes(crc_b.try_into().map_err(|_| DecErr::Damaged("short checksum".into()))?);
             let covered = body.get(start..r.p.saturating_sub(2))
@@ -1368,13 +1385,13 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
                 if cmode == 2 {
                     dver = pr.u().map_err(|e| DecErr::Damaged(e.0))?;
                 }
-                let frame = payload.get(pr.p..).ok_or_else(|| DecErr::Damaged("invalid compressed body".into()))?.to_vec();
+                let frame = payload.get(pr.p..).ok_or_else(|| DecErr::Damaged("invalid compressed body".into()))?;
                 match cmode {
-                    1 => match zstd_decode(&frame, None, inflate_left) {
+                    1 => match zstd_decode(frame, None, inflate_left) {
                         Ok(p) => {
                             inflate_left = inflate_left.checked_sub(p.len())
                                 .ok_or_else(|| DecErr::Damaged("inflate budget exceeded".into()))?;
-                            payload = p
+                            payload = std::borrow::Cow::Owned(p)
                         }
                         Err(e) => {
                             let reason = format!("Chunk '{t}' could not be decompressed (cmode {cmode}): {e}");
@@ -1394,11 +1411,11 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
                             warn.push(reason);
                             return Ok(None);
                         }
-                        match zstd_decode(&frame, Some(DICT_V1), inflate_left) {
+                        match zstd_decode(frame, Some(DICT_V1), inflate_left) {
                             Ok(p) => {
                                 inflate_left = inflate_left.checked_sub(p.len())
                                 .ok_or_else(|| DecErr::Damaged("inflate budget exceeded".into()))?;
-                                payload = p
+                                payload = std::borrow::Cow::Owned(p)
                             }
                             Err(e) => {
                                 let reason = format!("Chunk '{t}' could not be decompressed (cmode {cmode}): {e}");
@@ -1511,6 +1528,15 @@ pub fn reject_reason(data: &[u8]) -> Option<String> {
 #[cfg(test)]
 mod arithmetic_tests {
     use super::*;
+
+    #[test]
+    fn normal_text_and_opaque_metadata_are_admitted_before_materialization() {
+        let _scope = fuel::Scope::enter();
+        assert_eq!(received_utf8(b"Sample").unwrap(), "Sample");
+        assert_eq!(hexv(&[3, 7]).unwrap()["$hex"], "0307");
+        assert!(fuel::charge(fuel::remaining().saturating_sub(2)));
+        assert_eq!(hexv(&[3, 7]).unwrap_err().0, fuel::EXHAUSTED);
+    }
 
     #[test]
     fn shared_signed_arithmetic_boundaries() {

@@ -165,6 +165,11 @@ class Receiver:
             return ev
         # complete?
         if len(slot.shards) >= slot.k and slot.shard_len is not None and slot.tail is not None:
+            # Admit actual reconstruction geometry before zero-padding or FEC.
+            if slot.shard_len * slot.k > self.max_bytes:
+                del self.slots[key]
+                ev.append(Event("notice", key, text="assembled message exceeds the receive limit"))
+                return ev
             data = rs.solve(slot.k, {i: self._pad(v, slot.shard_len) for i, v in slot.shards.items()})
             if data is not None:
                 msg = b"".join(data[:-1]) + data[-1][:slot.tail]

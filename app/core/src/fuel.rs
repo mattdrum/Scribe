@@ -69,39 +69,6 @@ fn with_active<T>(f: impl FnOnce(&Cell<Option<usize>>) -> T) -> T {
     if authoring() { AUTHOR_LEFT.with(f) } else { LEFT.with(f) }
 }
 
-/// Parse local authoring JSON inside its own budget. The sum of the UTF-8
-/// input lengths is admitted before parsing any argument. Parsed value walks
-/// and nested operations share the same authoring ledger for this call.
-pub fn with_authoring_json<const N: usize, T>(
-    inputs: [&str; N],
-    use_values: impl FnOnce([serde_json::Value; N]) -> Result<T, String>,
-) -> Result<T, String> {
-    with_authoring_json_at_limit(inputs, MAX_INPUT_BYTES, use_values)
-}
-
-fn with_authoring_json_at_limit<const N: usize, T>(
-    inputs: [&str; N],
-    limit: usize,
-    use_values: impl FnOnce([serde_json::Value; N]) -> Result<T, String>,
-) -> Result<T, String> {
-    let total = inputs.iter().try_fold(0usize, |sum, text| sum.checked_add(text.len()));
-    let Some(total) = total.filter(|&n| n <= limit) else {
-        return Err("authoring JSON exceeds SCRIBE input limit".into());
-    };
-    let _scope = AuthorScope::enter();
-    if !charge(total) {
-        return Err(AUTHOR_EXHAUSTED.into());
-    }
-    let mut values = Vec::new();
-    for text in inputs {
-        let value = serde_json::from_str(text).map_err(|err| err.to_string())?;
-        crate::encode::admit_author_value(&value)?;
-        values.push(value);
-    }
-    let values = values.try_into().map_err(|_| "authoring argument count mismatch")?;
-    use_values(values)
-}
-
 /// Run only compile-time bundled asset initialization without debiting a
 /// caller's receive budget. Never put runtime/caller-provided bytes here.
 pub(crate) fn with_bundled_assets<T>(f: impl FnOnce() -> T) -> T {
@@ -193,21 +160,6 @@ mod tests {
         assert!(charge(after_card));
         assert_eq!(crate::encode_doc(&doc).unwrap_err(), "authoring value exceeds work or nesting limit");
         drop(_author);
-        assert_eq!(remaining(), 0);
-    }
-
-    #[test]
-    fn authoring_json_admits_combined_utf8_bytes_before_parse() {
-        let _receive = Scope::enter();
-        assert!(charge(LIMIT));
-        let values = ["{}", "[]"];
-        assert!(with_authoring_json_at_limit(values, 4, |[a, b]| {
-            assert!(authoring());
-            assert!(a.is_object() && b.is_array());
-            Ok(())
-        }).is_ok());
-        let result = with_authoring_json_at_limit(values, 3, |_| panic!("already over cap"));
-        assert_eq!(result, Err::<(), _>("authoring JSON exceeds SCRIBE input limit".to_owned()));
         assert_eq!(remaining(), 0);
     }
 

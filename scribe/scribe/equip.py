@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import difflib
 import json
+from .receive_io import read_file
 import math
 import re
 import struct
@@ -184,7 +185,7 @@ def load(path=None) -> Dictionary:
     if path is None and _DICT is not None:
         return _DICT
     p = Path(path) if path else DATA_PATH
-    d = Dictionary(json.loads(p.read_text(encoding="utf-8")))
+    d = Dictionary(json.loads(read_file(p)))
     if path is None:
         _DICT = d
     return d

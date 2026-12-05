@@ -82,10 +82,6 @@ fn nbyte(v: &Value) -> u8 {
 fn npt(v: &Value) -> Pt {
     Pt(nf(&v[0]), nf(&v[1]))
 }
-fn pts_of(v: &Value) -> Vec<Pt> {
-    v.as_array().map(|a| a.iter().map(npt).collect()).unwrap_or_default()
-}
-
 #[derive(Clone)]
 pub(crate) enum Slot {
     C(u8, u8, u8, u8),
@@ -512,29 +508,31 @@ impl Interp {
         let (ms, me, size0) = self.st.markers;
         let sc = mscale(self.st.m);
         let size = size0 * sc;
-        let pts: Vec<Pt> = tf_segs(self.st.m, segs).into_iter().filter_map(|s| match s {
-            Seg::M(p) | Seg::L(p) => Some(p),
-            Seg::C(_, _, p) | Seg::Q(_, p) => Some(p),
+        let scans = usize::from(ms != 0).saturating_add(usize::from(me != 0));
+        if !self.spend(segs.len().saturating_mul(scans)) { return; }
+        let m = self.st.m;
+        let endpoint = |s: &Seg| match *s {
+            Seg::M(p) | Seg::L(p) | Seg::C(_, _, p) | Seg::Q(_, p) => Some(apply(m, p)),
             Seg::Z => None,
-        }).collect();
-        let [first, second, ..] = pts.as_slice() else { return };
-        let mut ends = vec![];
-        if ms != 0 {
-            let frm = pts.iter().skip(1).find(|p| p.0 != first.0 || p.1 != first.1).copied().unwrap_or(*second);
-            ends.push((ms, *first, frm));
-        }
-        if me != 0 {
-            let [.., before_last, last] = pts.as_slice() else { return };
-            let frm = pts.iter().rev().skip(1).find(|p| p.0 != last.0 || p.1 != last.1).copied().unwrap_or(*before_last);
-            ends.push((me, *last, frm));
-        }
+        };
+        let find_end = |style, pts: &mut dyn Iterator<Item = Pt>| {
+            let first = pts.next()?;
+            let second = pts.next()?;
+            let frm = std::iter::once(second).chain(pts)
+                .find(|p| p.0 != first.0 || p.1 != first.1).unwrap_or(second);
+            Some((style, first, frm))
+        };
+        let ends = [
+            (ms != 0).then(|| find_end(ms, &mut segs.iter().filter_map(endpoint))).flatten(),
+            (me != 0).then(|| find_end(me, &mut segs.iter().rev().filter_map(endpoint))).flatten(),
+        ];
         let saved_dash = self.st.dash.clone();
         let saved_cap = self.st.capjoin;
         let saved_markers = self.st.markers;
         self.st.markers = (0, 0, 0.0);
         self.st.dash = Arc::from([]);
         self.st.capjoin = 5;
-        for (style, tip, frm) in ends {
+        for (style, tip, frm) in ends.into_iter().flatten() {
             let (dx, dy) = (tip.0 - frm.0, tip.1 - frm.1);
             let l = (dx * dx + dy * dy).sqrt().max(1.0);
             let (ux, uy) = (dx / l, dy / l);
@@ -961,13 +959,16 @@ impl Interp {
                     cp = p;
                 }
                 "POLYLINE" | "POLYGON" => {
-                    let mut pts = vec![cp];
-                    pts.extend(pts_of(a.get(1).unwrap_or(&Value::Null)));
+                    // exec_body has already debited the input point count.
+                    let points = a.get(1).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+                    let mut segments = vec![Seg::M(cp)];
+                    segments.extend(points.iter().map(|point| {
+                        cp = npt(point);
+                        Seg::L(cp)
+                    }));
                     let closed = name == "POLYGON";
-                    self.shape(self.poly(&pts, closed), closed, true, false, !closed);
-                    if let Some(p) = pts.last() {
-                        cp = *p;
-                    }
+                    if closed { segments.push(Seg::Z); }
+                    self.shape(segments, closed, true, false, !closed);
                 }
                 "RECT" | "RRECT" => {
                     let p = npt(a.get(1).unwrap_or(&Value::Null));
@@ -1184,9 +1185,10 @@ impl Interp {
                         Ok(scene) => {
                             if !self.st.hidden {
                                 let remaining = MAX_CMDS.saturating_sub(self.components.len());
+                                let matrix = self.st.m;
                                 let transform_box = |[x0, y0, x1, y1]: [f64; 4]| {
                                     let corners = [Pt(x0,y0), Pt(x1,y0), Pt(x1,y1), Pt(x0,y1)]
-                                        .map(|p| apply(self.st.m, p));
+                                        .map(|p| apply(matrix, p));
                                     [
                                         corners.iter().map(|p| p.0).fold(f64::INFINITY, f64::min),
                                         corners.iter().map(|p| p.1).fold(f64::INFINITY, f64::min),
@@ -1195,6 +1197,10 @@ impl Interp {
                                     ]
                                 };
                                 for (i, part) in scene.components.into_iter().take(remaining).enumerate() {
+                                    let work = part.labels.len().saturating_add(1)
+                                        .saturating_add(part.reference.len()).saturating_add(part.kind.len())
+                                        .saturating_add(part.value.len());
+                                    if !self.spend(work) { break; }
                                     self.components.push(json!({"source": a.get(1).unwrap_or(&Value::Null).get("source"), "matrix": self.st.m, "index": i, "reference": part.reference, "kind": part.kind,
                                         "grid": part.grid, "rotation": part.rotation, "mirror": part.mirror,
                                         "value": part.value, "bounds": transform_box(part.bounds),
@@ -1229,18 +1235,23 @@ impl Interp {
             }
             "P_LINE" => path.line_to(npt(a.get(1).unwrap_or(&Value::Null))),
             "P_LINES" => {
-                for p in pts_of(a.get(1).unwrap_or(&Value::Null)) {
+                let points = a.get(1).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+                for p in points.iter().map(npt) {
                     path.line_to(p);
                 }
             }
             "P_CUBIC" | "P_CUBICS" => {
-                let groups: Vec<&Value> = if name == "P_CUBIC" { vec![a.get(1).unwrap_or(&Value::Null)] } else { a.get(1).unwrap_or(&Value::Null).as_array().map(|g| g.iter().collect()).unwrap_or_default() };
+                let value = a.get(1).unwrap_or(&Value::Null);
+                let groups = if name == "P_CUBIC" { std::slice::from_ref(value) }
+                    else { value.as_array().map(Vec::as_slice).unwrap_or_default() };
                 for g in groups {
                     path.cubic(npt(&g[0]), npt(&g[1]), npt(&g[2]));
                 }
             }
             "P_SCUBIC" | "P_SCUBICS" => {
-                let groups: Vec<&Value> = if name == "P_SCUBIC" { vec![a.get(1).unwrap_or(&Value::Null)] } else { a.get(1).unwrap_or(&Value::Null).as_array().map(|g| g.iter().collect()).unwrap_or_default() };
+                let value = a.get(1).unwrap_or(&Value::Null);
+                let groups = if name == "P_SCUBIC" { std::slice::from_ref(value) }
+                    else { value.as_array().map(Vec::as_slice).unwrap_or_default() };
                 for g in groups {
                     let cp = path.cp;
                     let c1 = if let Some(lc) = path.last_c { Pt(2.0 * cp.0 - lc.0, 2.0 * cp.1 - lc.1) } else { cp };
@@ -1248,14 +1259,18 @@ impl Interp {
                 }
             }
             "P_QUAD" | "P_QUADS" => {
-                let groups: Vec<&Value> = if name == "P_QUAD" { vec![a.get(1).unwrap_or(&Value::Null)] } else { a.get(1).unwrap_or(&Value::Null).as_array().map(|g| g.iter().collect()).unwrap_or_default() };
+                let value = a.get(1).unwrap_or(&Value::Null);
+                let groups = if name == "P_QUAD" { std::slice::from_ref(value) }
+                    else { value.as_array().map(Vec::as_slice).unwrap_or_default() };
                 for g in groups {
                     path.quad(npt(&g[0]), npt(&g[1]));
                 }
             }
             "P_TQUAD" | "P_TQUADS" => {
-                let ends: Vec<Pt> = if name == "P_TQUAD" { vec![npt(a.get(1).unwrap_or(&Value::Null))] } else { pts_of(a.get(1).unwrap_or(&Value::Null)) };
-                for e in ends {
+                let value = a.get(1).unwrap_or(&Value::Null);
+                let ends = if name == "P_TQUAD" { std::slice::from_ref(value) }
+                    else { value.as_array().map(Vec::as_slice).unwrap_or_default() };
+                for e in ends.iter().map(npt) {
                     let cp = path.cp;
                     let c = if let Some(lq) = path.last_q { Pt(2.0 * cp.0 - lq.0, 2.0 * cp.1 - lq.1) } else { cp };
                     path.quad(c, e);
@@ -1263,8 +1278,10 @@ impl Interp {
             }
             "P_CATMULL" | "P_CATMULL_CL" => {
                 let closed = name.ends_with("_CL");
-                let mut pts = vec![path.cp];
-                pts.extend(pts_of(a.get(1).unwrap_or(&Value::Null)));
+                let points = a.get(1).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+                // Prepay the source point staging and spline/path expansion.
+                if !self.spend(points.len().saturating_add(1).saturating_mul(4)) { return; }
+                let pts: Vec<_> = std::iter::once(path.cp).chain(points.iter().map(npt)).collect();
                 let cubs = catmull_to_cubics(&pts, closed);
                 for (_, c1, c2, p3) in &cubs {
                     path.cubic(*c1, *c2, *p3);
@@ -1276,8 +1293,10 @@ impl Interp {
             }
             "P_BSPLINE" | "P_BSPLINE_CL" => {
                 let closed = name.ends_with("_CL");
-                let mut pts = vec![path.cp];
-                pts.extend(pts_of(a.get(1).unwrap_or(&Value::Null)));
+                let points = a.get(1).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+                // Prepay the source point staging and spline/path expansion.
+                if !self.spend(points.len().saturating_add(1).saturating_mul(4)) { return; }
+                let pts: Vec<_> = std::iter::once(path.cp).chain(points.iter().map(npt)).collect();
                 let cubs = bspline_to_cubics(&pts, closed);
                 if closed {
                     if matches!(path.segs.last(), Some(Seg::M(_))) {
@@ -1374,8 +1393,10 @@ impl Interp {
         }
         if !self.spend(segs.len().saturating_mul(24)) { return; }
         let lines = flatten(segs, 24);
+        let point_count = lines.iter().fold(0usize, |n, line| n.saturating_add(line.len()));
+        // Flattened-point staging, the arc-length array, and glyph searches.
+        if !self.spend(point_count.saturating_mul(s.len().saturating_add(2))) { return; }
         let pts: Vec<Pt> = lines.into_iter().flatten().collect();
-        if !self.spend(s.len().saturating_mul(pts.len())) { return; }
         let [first, second, ..] = pts.as_slice() else { return };
         let [.., before_last, last] = pts.as_slice() else { return };
         let mut cum = vec![0.0];
@@ -2054,14 +2075,14 @@ impl Interp {
                 let id = nu(a.get(1).unwrap_or(&Value::Null));
                 let flags = nu(a.get(3).unwrap_or(&Value::Null));
                 let paint = nu(a.get(4).unwrap_or(&Value::Null));
-                let prof = pts_of(a.get(5).unwrap_or(&Value::Null));
-                if name == "M3_LATHE" {
-                    let p: Vec<(f64, f64)> = prof.iter().map(|p| (p.0, p.1)).collect();
-                    self.scene.lathe(id, &p, usize::try_from(nu(a.get(2).unwrap_or(&Value::Null))).unwrap_or(usize::MAX), flags, paint);
+                let profile = a.get(5).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+                let xy = |point: &Value| { let Pt(x, y) = npt(point); (x, y) };
+                let admitted = if name == "M3_LATHE" {
+                    self.scene.lathe_from(id, profile, usize::try_from(nu(a.get(2).unwrap_or(&Value::Null))).unwrap_or(usize::MAX), flags, paint, xy)
                 } else {
-                    let p: Vec<(f64, f64)> = prof.iter().map(|p| (p.0, p.1)).collect();
-                    self.scene.extrude(id, &p, nf(a.get(2).unwrap_or(&Value::Null)), paint);
-                }
+                    self.scene.extrude_from(id, profile, nf(a.get(2).unwrap_or(&Value::Null)), paint, xy)
+                };
+                if !admitted { self.note_once(fuel::EXHAUSTED); }
             }
             "M3_MESH" => self.note_once("M3_MESH is accepted; complex meshes draw when vertices parse"),
             "M3_WIRE" => {
@@ -2121,13 +2142,17 @@ impl Interp {
         let tick = self.t * 100.0;
         let tracks = &self.tracks;
         let prims = self.scene.project(gid, self.st.rot3, |oid| {
-            let val = |p: u64| tracks.get(&oid).and_then(|m| m.get(&p)).map(|(e, k)| crate::maps::ease(*e, k, tick)).unwrap_or(0.0);
+            let val = |p: u64| tracks.get(&oid).and_then(|m| m.get(&p)).map(|(e, keys)| {
+                if fuel::charge(keys.len()) { crate::maps::ease(*e, keys, tick) } else { 0.0 }
+            }).unwrap_or(0.0);
             (val(6), val(7), val(8))
         }, pos.0, pos.1, sc16 / 16.0);
         let alpha = self.st.alpha / 255.0;
         for (face, pts, paint, extra, _) in prims {
             let col = self.color_of(paint);
             let [first, second, rest @ ..] = pts.as_slice() else { continue };
+            // This is segment construction; shape() independently debits its transform.
+            if !self.spend(pts.len().saturating_add(usize::from(face))) { break; }
             let mut segs = vec![Seg::M(*first), Seg::L(*second)];
             segs.extend(rest.iter().copied().map(Seg::L));
             if face {
@@ -2181,11 +2206,16 @@ impl Interp {
         self.st.tsize = tsize;
         let max_w = (self.w - pad * 2.0).max(40.0);
         let mut wrapped = Vec::new();
-        for msg in lines {
+        'messages: for msg in lines {
+            if !self.spend(msg.len().saturating_add(1)) { break; }
             let mut cur = String::new();
             for w in msg.split_whitespace() {
+                // The trial copies and measures the whole prefix again.
+                let trial_len = cur.len().saturating_add(w.len()).saturating_add(1);
+                if !self.spend(trial_len.saturating_mul(8)) { break 'messages; }
                 let trial = if cur.is_empty() { w.to_string() } else { format!("{cur} {w}") };
-                let (_, tw) = hershey::place(0, &trial, 0.0, 0.0, tsize, 0);
+                let (width, _) = hershey::text_layout(0, &trial);
+                let tw = width * (tsize / hershey::CAP);
                 if tw > max_w && !cur.is_empty() {
                     wrapped.push(std::mem::take(&mut cur));
                     cur = w.to_string();
@@ -2535,13 +2565,14 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     // Attach source addresses to the renderer's private copy before templates
     // expand. Symbol calls and repeats carry these addresses into each placement.
     for (ci, chunk) in chunks.iter_mut().enumerate() {
+        if !fuel::charge(1) { break; }
         if let Some(ops) = chunk.get_mut("ops").and_then(Value::as_array_mut) {
             tag_schematics(ops, ci, &mut 0);
         }
     }
     let mut extra_notices = Vec::new();
     crate::starter::expand(&mut chunks, &mut extra_notices);
-    if !extra.is_empty() {
+    if !extra.is_empty() && fuel::charge(chunks.len()) {
         if let Ok(mut ex) = decode::decode(extra, Policy::BestEffort) {
             let have: std::collections::HashSet<u64> = chunks.iter().filter(|c| c["type"].as_str() == Some("T")).map(|c| nu(&c["tid"])).collect();
             if let Some(Value::Array(more)) = ex.value.get_mut("chunks").map(Value::take) {
@@ -2553,9 +2584,11 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
                         templates.push(c);
                     }
                 }
-                templates.reverse(); // Same precedence as prepending each entry.
-                templates.append(&mut chunks);
-                chunks = templates;
+                if fuel::charge(templates.len().saturating_add(chunks.len())) {
+                    templates.reverse(); // Same precedence as prepending each entry.
+                    templates.append(&mut chunks);
+                    chunks = templates;
+                }
             }
         }
     }
@@ -2581,18 +2614,20 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
                 }
             }
             "r" => {
-                for op in c["ops"].as_array().unwrap_or(&vec![]) {
-                    let n = op[0].as_str().unwrap_or("");
-                    let id = nu(&op[1]);
-                    match n {
-                        "WPT" => { it.wpt.insert(id, Arc::new(op.clone())); }
-                        "ROUTE" => { it.route.insert(id, Arc::new(op.clone())); }
-                        "GTRACK" => { it.track.insert(id, Arc::new(op.clone())); }
-                        "AREA" => { it.area.insert(id, Arc::new(op.clone())); }
-                        "DATASET" => { it.datasets.insert(id, Arc::new(op.clone())); }
-                        "ORBIT" => { it.orbits.insert(id, Arc::new(op.clone())); }
-                        _ => {}
-                    }
+                for op in c["ops"].as_array().map(Vec::as_slice).unwrap_or_default() {
+                    if !fuel::charge(1) { break; }
+                    let kind = op[0].as_str().unwrap_or("");
+                    let target = match kind {
+                        "WPT" => &mut it.wpt,
+                        "ROUTE" => &mut it.route,
+                        "GTRACK" => &mut it.track,
+                        "AREA" => &mut it.area,
+                        "DATASET" => &mut it.datasets,
+                        "ORBIT" => &mut it.orbits,
+                        _ => continue,
+                    };
+                    if !admit_copy(op, 128) { break; }
+                    target.insert(nu(&op[1]), Arc::new(op.clone()));
                 }
             }
             "u" => {
@@ -2605,7 +2640,8 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
                 it.templates.insert(nu(&c["tid"]), Arc::new(c.clone()));
             }
             "H" => {
-                for op in c["ops"].as_array().unwrap_or(&vec![]) {
+                for op in c["ops"].as_array().map(Vec::as_slice).unwrap_or_default() {
+                    if !fuel::charge(1) { break; }
                     if op[0].as_str() == Some("LAYER") {
                         it.layer_flags.insert(nu(&op[1]), nu(&op[2]));
                     }

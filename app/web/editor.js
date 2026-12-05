@@ -921,7 +921,7 @@ async function runUpdate() {
 
 async function loadStarter() {
   let mf = null;
-  try { mf = await fetch("dictionaries/starter-pack-v1.json").then((r) => r.json()); } catch (_) { return; }
+  try { mf = await fetchJson("dictionaries/starter-pack-v1.json"); } catch (_) { return; }
   const tpl = $("tpl");
   const theme = $("theme");
   for (const t of mf.templates || []) {

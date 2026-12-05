@@ -91,3 +91,21 @@ export async function fetchBytes(url, limit = MAX_INPUT_BYTES) {
 export async function fetchJson(url) {
   return JSON.parse(new TextDecoder().decode(await fetchBytes(url)));
 }
+
+// Account for the framing prefix before building an application-owned copy.
+export function prefixInputBytes(prefix, payload, limit = MAX_INPUT_BYTES) {
+  checkInputSize(prefix.length, limit);
+  checkInputSize(payload.length, limit - prefix.length);
+  const bytes = new Uint8Array(prefix.length + payload.length);
+  bytes.set(prefix);
+  bytes.set(payload, prefix.length);
+  return bytes;
+}
+
+export function boundedCaptureSize(width, height) {
+  if (!Number.isSafeInteger(width) || width <= 0 ||
+      !Number.isSafeInteger(height) || height <= 0) return null;
+  // Limit canvas/device-pixel copies before jsQR sees the data.
+  const scale = Math.min(1, 1280 / Math.max(width, height));
+  return [Math.max(1, Math.floor(width * scale)), Math.max(1, Math.floor(height * scale))];
+}

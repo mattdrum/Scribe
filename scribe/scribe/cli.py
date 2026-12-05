@@ -18,9 +18,11 @@
   scribe sbrd2gpx in.sbrd out.gpx                   map records -> GPX (also: kml2sbrd, sbrd2kml; old names gpx2vr etc. still work)
 """
 import argparse
+import io
 import sys
 from pathlib import Path
 from scribe.format import encode, decode, frame_chunk, crc16, as_file, as_stream
+from scribe.receive_io import InputLimit, read_file
 from scribe.svgio import compile_svg, to_svg
 from scribe.render import render_png
 
@@ -83,20 +85,20 @@ def main():
         print(f"{len(b)} bytes (stream form; file form {len(b) + 8})" + (f"  compress={_compress()}" if _compress() else ""))
     elif a.cmd == "pack":
         from scribe.format import decode as dec
-        doc = dec(Path(a.inp).read_bytes(), policy="best-effort")
+        doc = dec(read_file(a.inp), policy="best-effort")
         b = encode(doc, compress=_compress() or "robust")
         Path(a.out).write_bytes(_out(b))
         print(f"{len(b)} bytes (stream form)  compress={_compress() or 'robust'}")
     elif a.cmd == "render":
         from scribe.format import ScribeReject
         try:
-            doc = decode(Path(a.inp).read_bytes(), policy="best-effort" if a.best_effort else "reject")
+            doc = decode(read_file(a.inp), policy="best-effort" if a.best_effort else "reject")
         except ScribeReject as e:
             sys.exit(f"rejected: {e}  (use --best-effort to render what is understood)")
         render_png(doc, a.out, size=(a.w, a.h) if a.w else None, t=a.t, page=a.page)
     elif a.cmd == "disasm":
         from scribe.asm import disassemble
-        t = disassemble(Path(a.inp).read_bytes())
+        t = disassemble(read_file(a.inp))
         Path(a.out).write_text(t) if a.out else print(t)
     elif a.cmd == "asm":
         from scribe.asm import assemble
@@ -105,10 +107,10 @@ def main():
         print(f"{len(b)} bytes (stream form)")
     elif a.cmd == "id":
         from scribe import refs as RF
-        b = Path(a.inp).read_bytes()
+        b = read_file(a.inp)
         try:
             m = RF.parse_message(b)
-        except RF.MessageIntegrityError as exc:
+        except (RF.MessageIntegrityError, InputLimit) as exc:
             sys.exit(f"no complete SCRIBE-ID1: {exc}")
         print(f"id {m.id_n(a.id_len).hex()}  (id4 {m.id.hex()}, id8 {m.id_n(8).hex()})"
               f"  originator {m.origin or '-'}")
@@ -120,8 +122,8 @@ def main():
         st, last = RF.Store(), None
         for i, f in enumerate(sorted(Path(a.inp).glob("*.sbrd"))):
             try:
-                last = st.add(f.read_bytes(), arrived=float(i))
-            except RF.MessageIntegrityError as exc:
+                last = st.add(read_file(f), arrived=float(i))
+            except (RF.MessageIntegrityError, InputLimit) as exc:
                 print(f"skipped {f.name}: no complete SCRIBE-ID1 ({exc})", file=sys.stderr)
         if last is None:
             sys.exit("no complete .sbrd messages in " + a.inp)
@@ -129,7 +131,7 @@ def main():
         print(f"thread of {len(st)} messages written to {a.out}")
     elif a.cmd == "info":
         from scribe.format import CAPS, ScribeReject
-        b = Path(a.inp).read_bytes()
+        b = read_file(a.inp)
         try:
             d = decode(b); verdict = "OK"
         except ScribeReject as e:
@@ -144,9 +146,9 @@ def main():
         if modes:
             print("  compressed chunks:", sum(1 for c in d if c.cmode), "of", len(d))
     elif a.cmd == "svg":
-        Path(a.out).write_text(to_svg(decode(Path(a.inp).read_bytes()), scribe_attrs=True))
+        Path(a.out).write_text(to_svg(decode(read_file(a.inp)), scribe_attrs=True))
     elif a.cmd == "dump":
-        dump(Path(a.inp).read_bytes())
+        dump(read_file(a.inp))
     elif a.cmd in ("gpx2sbrd", "kml2sbrd"):
         from scribe import maps
         from scribe.builder import Builder
@@ -161,13 +163,13 @@ def main():
         print(f"{len(b)} bytes: " + ", ".join(f"{sum(1 for r in recs if r[0] == k)} {k}" for k in ("WPT", "ROUTE", "GTRACK", "AREA")))
     elif a.cmd in ("sbrd2gpx", "sbrd2kml"):
         from scribe import maps
-        doc = decode(Path(a.inp).read_bytes(), policy="best-effort")
+        doc = decode(read_file(a.inp), policy="best-effort")
         recs = [op for c in doc if c.type == "r" for op in c.ops]
         Path(a.out).write_text(maps.gpx_export(recs) if a.cmd == "sbrd2gpx" else maps.kml_export(recs))
         print(f"{len(recs)} records")
     elif a.cmd == "qr":
         from scribe import qr as Q
-        data = as_file(Path(a.inp).read_bytes())            # a QR always carries the file form (magic included)
+        data = as_file(read_file(a.inp))            # a QR always carries the file form (magic included)
         ecc = a.ecc.upper()
         if not a.out:
             print(f"{a.inp}: {len(data)} bytes in file form")
@@ -197,8 +199,24 @@ def main():
         from scribe import qr as Q
         src = Path(a.inp)
         files = sorted(src.glob("*.png")) if src.is_dir() else [Path(f) for f in sorted(glob.glob(a.inp))] or [src]
+        def admitted_scans():
+            from scribe import raster
+            for file in files:
+                body = read_file(file)
+                for codec, fmt in raster.FORMATS.items():
+                    dims = raster.dimensions(codec, body)
+                    if dims is not None:
+                        with Image.open(io.BytesIO(body), formats=[fmt]) as image:
+                            if image.size != dims or image.n_frames != 1:
+                                raise ValueError("scan image dimensions did not match its header")
+                            yield image
+                        break
+                else:
+                    raise ValueError("scan image is unsupported or exceeds the pixel limit")
         try:
-            data, notes = Q.decode_images([Image.open(f) for f in files])
+            if len(files) > 256:
+                raise InputLimit("too many QR scan files")
+            data, notes = Q.decode_images(admitted_scans())
         except ValueError as e:
             sys.exit(f"qr-decode: {e}")
         if a.out:

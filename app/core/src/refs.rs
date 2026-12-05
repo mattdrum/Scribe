@@ -5,6 +5,7 @@
 //! part of a damaged input. No signature or origin claims confer authority here.
 
 
+use crate::fuel;
 use crate::decode::{stream_inflate_budget, zstd_decode, DICT_V1, MAX_CHUNKS};
 use crate::read::{crc16, hex_encode, ReadError, R};
 use serde_json::{json, Value};
@@ -70,18 +71,32 @@ pub struct ReceiptReferences {
 
 impl ReceiptReferences {
     pub fn to_json(&self) -> Value {
-        let entries: Vec<_> = self.entries.iter().map(Reference::to_json).collect();
+        let _scope = fuel::Scope::enter();
+        let mut entries = Vec::new();
+        let mut notices = self.notices.clone();
+        for entry in &self.entries {
+            let origin_len = entry.origin.as_deref().map_or(0, str::len);
+            if !fuel::charge(32usize.saturating_add(origin_len.saturating_mul(2))) {
+                notices.push(fuel::EXHAUSTED);
+                break;
+            }
+            entries.push(entry.to_json());
+        }
         // Legacy single-entry REF with a 4-byte target, no origin or selector.
         let mut authoring = [0; 5];
         authoring[1..].copy_from_slice(&self.digest[..4]);
         let reply4 = hex_encode(&authoring);
         authoring[0] = 2 << 5;
         let annotate4 = hex_encode(&authoring);
-        json!({
+        let mut output = json!({
             "digest": hex_encode(&self.digest), "id4": hex_encode(&self.digest[..4]),
             "reply4": reply4, "annotate4": annotate4,
-            "entries": entries, "error": null, "notices": self.notices,
-        })
+            "error": null, "notices": notices,
+        });
+        if let Some(fields) = output.as_object_mut() {
+            fields.insert("entries".into(), Value::Array(entries));
+        }
+        output
     }
 }
 
@@ -99,12 +114,22 @@ fn read_entry(r: &mut R<'_>, prev_origin: Option<&str>) -> Result<Reference, Rea
         let n = r.size()?;
         match r.raw(n)? {
             [a, b] => Some(format!("@{:04x}", u16::from_be_bytes([*a, *b]))),
-            body if body.len() >= 3 => Some(body.iter().map(|&b| {
-                if b.is_ascii() { char::from(b) } else { '\u{fffd}' }
-            }).collect()),
+            body if body.len() >= 3 => {
+                if !fuel::charge(body.len().saturating_mul(3)) {
+                    return Err(ReadError(fuel::EXHAUSTED.into()));
+                }
+                Some(body.iter().map(|&b| {
+                    if b.is_ascii() { char::from(b) } else { '\u{fffd}' }
+                }).collect())
+            }
             _ => None,
         }
     } else if flags & 1 != 0 {
+        if let Some(origin) = prev_origin {
+            if !fuel::charge(origin.len()) {
+                return Err(ReadError(fuel::EXHAUSTED.into()));
+            }
+        }
         prev_origin.map(str::to_owned)
     } else {
         None
@@ -120,10 +145,12 @@ fn read_entry(r: &mut R<'_>, prev_origin: Option<&str>) -> Result<Reference, Rea
 
 fn read_entries(data: &[u8], entries: &mut Vec<Reference>) -> bool {
     let mut r = R::new(data);
-    let mut prev_origin = None;
+    let before = entries.len();
     while r.more() {
-        let Ok(entry) = read_entry(&mut r, prev_origin.as_deref()) else { return false };
-        prev_origin = entry.origin.clone();
+        if !fuel::charge(16) { return false; }
+        let prev_origin = if entries.len() == before { None }
+            else { entries.last().and_then(|entry| entry.origin.as_deref()) };
+        let Ok(entry) = read_entry(&mut r, prev_origin) else { return false };
         entries.push(entry);
     }
     true
@@ -133,7 +160,8 @@ fn read_entries(data: &[u8], entries: &mut Vec<Reference>) -> bool {
 /// path does not inspect the enclosing transfer and cannot grant identity.
 pub(crate) fn reference_notices_hex(encoded: &str) -> Vec<String> {
     let _scope = crate::fuel::Scope::enter();
-    if encoded.len() > crate::fuel::MAX_INPUT_BYTES.saturating_mul(2) {
+    if encoded.len() > fuel::MAX_INPUT_BYTES.saturating_mul(2)
+        || !fuel::charge(encoded.len()) {
         return vec!["A REF chunk could not be shown.".into()];
     }
     let mut pairs = encoded.as_bytes().chunks_exact(2);
@@ -145,11 +173,20 @@ pub(crate) fn reference_notices_hex(encoded: &str) -> Vec<String> {
     };
     let mut entries = Vec::new();
     let complete = read_entries(&data, &mut entries);
-    let mut notices: Vec<_> = entries.into_iter()
-        .map(|entry| format!("{} #{}", entry.label(), hex_encode(&entry.target)))
-        .collect();
+    let mut notices = Vec::new();
+    for entry in entries {
+        if !fuel::charge(16) {
+            notices.push(fuel::EXHAUSTED.into());
+            break;
+        }
+        notices.push(format!("{} #{}", entry.label(), hex_encode(&entry.target)));
+    }
     if !complete {
-        notices.push("An incomplete REF entry was ignored.".into());
+        let notice = if fuel::remaining() == 0 { fuel::EXHAUSTED }
+            else { "An incomplete REF entry was ignored." };
+        if !notices.iter().any(|item| item == notice) {
+            notices.push(notice.into());
+        }
     }
     notices
 }
@@ -259,6 +296,10 @@ pub fn inspect(bytes: &[u8], complete: bool) -> Result<ReceiptReferences, ReadEr
             read_entries(data, &mut entries)
         };
         if !ok {
+            if fuel::remaining() == 0 {
+                notices.push(fuel::EXHAUSTED);
+                break;
+            }
             notices.push("An incomplete REF entry was ignored.");
         }
     }
@@ -266,6 +307,7 @@ pub fn inspect(bytes: &[u8], complete: bool) -> Result<ReceiptReferences, ReadEr
 }
 
 pub fn inspection_json(bytes: &[u8], complete: bool) -> Value {
+    let _scope = fuel::Scope::enter();
     match inspect(bytes, complete) {
         Ok(info) => info.to_json(),
         Err(err) => json!({
@@ -285,6 +327,21 @@ mod tests {
         raw.extend_from_slice(body);
         let checksum = crc16(&raw[start..]);
         raw.extend_from_slice(&checksum.to_be_bytes());
+    }
+
+    #[test]
+    fn received_ref_origin_reuse_is_debited_before_copying() {
+        let _scope = fuel::Scope::enter();
+        let first = [4, 1, 2, 3, 4, 5, b'N', b'0', b'S', b'I', b'M'];
+        let mut entries = Vec::new();
+        assert!(read_entries(&first, &mut entries));
+        assert_eq!(entries.first().and_then(|r| r.origin.as_deref()), Some("N0SIM"));
+        // An ordinary reply with previous-origin inheritance, under a small
+        // budget; leave enough for framing but not the inherited text copy.
+        let reused = [1, 5, 6, 7, 8];
+        assert!(fuel::charge(fuel::remaining().saturating_sub(9)));
+        let error = read_entry(&mut R::new(&reused), Some("N0SIM")).unwrap_err();
+        assert_eq!(error.0, fuel::EXHAUSTED);
     }
 
     #[test]

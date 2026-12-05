@@ -1,9 +1,9 @@
 import { radioControls } from "./radio/receiver.js";
 import { mapDetail } from "./basemap.js";
-import { playClip } from "./audio.js";
+import { prepareScore, previewDuration, previewFps, scheduleScore } from "./audio.js";
 import * as editor from "./editor.js";
 import * as fm from "./fm.js";
-import { checkInputSize, fetchBytes, fetchJson, MAX_INPUT_BYTES, readBase64Bytes, readFileBytes } from "./receive-input.mjs";
+import { boundedCaptureSize, checkInputSize, checkUtf8Size, fetchBytes, fetchJson, MAX_INPUT_BYTES, readBase64Bytes, readFileBytes } from "./receive-input.mjs";
 
 const $ = (id) => document.getElementById(id);
 let core = null;
@@ -11,6 +11,7 @@ let memory = null;
 let current = null; // { bytes, extra, view, name }
 let catalog = [];
 let playing = null;
+let playbackEnd = null;
 let camTimer = null;
 
 function mem() { return new Uint8Array(memory.buffer); }
@@ -52,7 +53,9 @@ function refsOf(bytes, transferComplete = false) {
   return JSON.parse(new TextDecoder().decode(pull(core.scribe_refs(push(bytes), transferComplete ? 1 : 0))));
 }
 function encode(doc) {
-  const json = new TextEncoder().encode(JSON.stringify(doc));
+  const text = JSON.stringify(doc);
+  checkUtf8Size(text, inputLimit());
+  const json = new TextEncoder().encode(text);
   const raw = pull(core.scribe_encode(push(json)));
   const head = new TextDecoder().decode(raw.subarray(0, Math.min(4, raw.length)));
   if (head.startsWith("ERR:")) throw new Error(new TextDecoder().decode(raw));
@@ -68,7 +71,9 @@ function installRegion(bytes) {
   core.scribe_region_commit(bytes.length);
 }
 function cardOf(spec) {
-  const json = new TextEncoder().encode(JSON.stringify(spec));
+  const text = JSON.stringify(spec);
+  checkUtf8Size(text, inputLimit());
+  const json = new TextEncoder().encode(text);
   const raw = pull(core.scribe_card(push(json)));
   const head = new TextDecoder().decode(raw.subarray(0, Math.min(4, raw.length)));
   if (head.startsWith("ERR:")) throw new Error(new TextDecoder().decode(raw));
@@ -208,50 +213,82 @@ async function openExample(item) {
 }
 
 function stopPlay() {
-  if (playing) { cancelAnimationFrame(playing); playing = null; }
-  if (window.__actx) { window.__actx.close(); window.__actx = null; }
+  if (playing !== null) { cancelAnimationFrame(playing); playing = null; }
+  if (playbackEnd !== null) { clearTimeout(playbackEnd); playbackEnd = null; }
+  if (window.__actx) { window.__actx.close().catch(() => {}); window.__actx = null; }
 }
 
 function play() {
-  if (!current || !current.view) return;
+  if (!current?.view) return;
   stopPlay();
-  const tl = current.view.timeline || {};
-  const doc = docOf(current.bytes);
-  const clips = current.view.audio || [];
-  const dur = clips.reduce((end, clip) => Math.max(end, playClip(clip, null, 0, 0, doc)), (tl.duration_ms || 0) / 1000);
-  const fps = tl.fps || 12;
-  const ctx = new AudioContext();
-  window.__actx = ctx;
-  const start = ctx.currentTime + 0.05;
-  for (const clip of clips) playClip(clip, ctx, start, 0, doc);
-  if (dur <= 0) return;
+  const item = current;
+  const tl = item.view.timeline || {};
+  const clips = item.view.audio || [];
+  const score = clips.length ? prepareScore(clips, docOf(item.bytes)) : null;
+  const rawVisual = (tl.duration_ms || 0) / 1000;
+  const visual = previewDuration(rawVisual);
+  const duration = Math.max(score?.duration || 0, visual);
+  if (score?.limited || visual < rawVisual) {
+    const note = document.createElement("li");
+    note.textContent = "Playback stopped at the receiver’s preview limit.";
+    $("notices").appendChild(note);
+  }
+  if (!duration) return;
+  if (score?.events.length) {
+    const ctx = new AudioContext();
+    window.__actx = ctx;
+    scheduleScore(score, ctx, ctx.currentTime + 0.05);
+  }
+  if (!visual) {
+    // An audio-only card never needs another WASM document render.
+    playbackEnd = setTimeout(stopPlay, duration * 1000 + 60);
+    return;
+  }
+  const fps = previewFps(tl.fps);
   const t0 = performance.now();
-  const frame = () => {
-    let t = (performance.now() - t0) / 1000;
-    if (tl.loop && dur > 0) t = t % dur;
-    if (!tl.loop && t > dur + 0.05) { stopPlay(); return; }
-    current.view = viewOf(current.bytes, t, 0, current.extra);
-    $("viewport").innerHTML = current.view.svg;
-    showMapDetail(svgEl(), current.view.tiles);
-    applyPan();
-    playing = requestAnimationFrame(frame);
+  let lastSample = -1;
+  const frame = (now) => {
+    const elapsed = Math.max(0, (now - t0) / 1000);
+    const t = Math.min(visual, tl.loop ? elapsed % duration : elapsed);
+    const sample = t >= visual ? visual : Math.floor(t * fps) / fps;
+    if (sample !== lastSample) {
+      try {
+        item.view = viewOf(item.bytes, sample, 0, item.extra);
+        $("viewport").innerHTML = item.view.svg;
+        showMapDetail(svgEl(), item.view.tiles);
+        applyPan();
+        lastSample = sample;
+      } catch (err) {
+        stopPlay();
+        showOpenError(err);
+        return;
+      }
+    }
+    if (!tl.loop && elapsed >= duration + 0.05) stopPlay();
+    else playing = requestAnimationFrame(frame);
   };
   playing = requestAnimationFrame(frame);
-  void fps;
 }
 
 async function scan() {
   const video = $("video");
   const box = $("cam");
   box.hidden = false;
-  const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+  const stream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 960 } },
+  });
   video.srcObject = stream;
   const canvas = $("camc");
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   camTimer = setInterval(() => {
-    if (!video.videoWidth || !window.jsQR) return;
-    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-    ctx.drawImage(video, 0, 0);
+    const size = boundedCaptureSize(video.videoWidth, video.videoHeight);
+    if (!size || !window.jsQR) return;
+    const [width, height] = size;
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    ctx.drawImage(video, 0, 0, width, height);
     const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const code = window.jsQR(img.data, img.width, img.height);
     if (code && code.binaryData && code.binaryData.length) {
@@ -376,7 +413,7 @@ else {
 }
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
+  navigator.serviceWorker.register("sw.js", { type: "module" }).catch(() => {});
 }
 
 loadCore().then(loadCatalog).then(async () => {

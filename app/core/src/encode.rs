@@ -28,6 +28,39 @@ pub(crate) fn admit_author_value(value: &Value) -> Result<(), String> {
     if visit(value, 128) { Ok(()) } else { Err("authoring value exceeds work or nesting limit".into()) }
 }
 
+/// Parse local authoring JSON inside its own budget. The sum of the UTF-8
+/// input lengths is admitted before parsing any argument. Parsed value walks
+/// and nested operations share the same authoring ledger for this call.
+pub fn with_authoring_json<const N: usize, T>(
+    inputs: [&str; N],
+    use_values: impl FnOnce([serde_json::Value; N]) -> Result<T, String>,
+) -> Result<T, String> {
+    with_authoring_json_at_limit(inputs, crate::fuel::MAX_INPUT_BYTES, use_values)
+}
+
+fn with_authoring_json_at_limit<const N: usize, T>(
+    inputs: [&str; N],
+    limit: usize,
+    use_values: impl FnOnce([serde_json::Value; N]) -> Result<T, String>,
+) -> Result<T, String> {
+    let total = inputs.iter().try_fold(0usize, |sum, text| sum.checked_add(text.len()));
+    let Some(total) = total.filter(|&n| n <= limit) else {
+        return Err("authoring JSON exceeds SCRIBE input limit".into());
+    };
+    let _scope = crate::fuel::AuthorScope::enter();
+    if !crate::fuel::charge(total) {
+        return Err(crate::fuel::AUTHOR_EXHAUSTED.into());
+    }
+    let mut values = Vec::new();
+    for text in inputs {
+        let value = serde_json::from_str(text).map_err(|err| err.to_string())?;
+        admit_author_value(&value)?;
+        values.push(value);
+    }
+    let values = values.try_into().map_err(|_| "authoring argument count mismatch")?;
+    use_values(values)
+}
+
 pub(crate) struct W {
     pub(crate) b: Vec<u8>,
     metered: bool,
@@ -1120,4 +1153,24 @@ mod cast_tests {
         w.u(u64::MAX);
         assert_eq!(w.b, [255, 255, 255, 255, 255, 255, 255, 255, 255, 1]);
     }
+}
+
+#[cfg(test)]
+mod authoring_json_tests {
+    use super::*;
+    #[test]
+    fn authoring_json_admits_combined_utf8_bytes_before_parse() {
+        let _receive = crate::fuel::Scope::enter();
+        assert!(crate::fuel::charge(crate::fuel::LIMIT));
+        let values = ["{}", "[]"];
+        assert!(with_authoring_json_at_limit(values, 4, |[a, b]| {
+            assert!(crate::fuel::authoring());
+            assert!(a.is_object() && b.is_array());
+            Ok(())
+        }).is_ok());
+        let result = with_authoring_json_at_limit(values, 3, |_| panic!("already over cap"));
+        assert_eq!(result, Err::<(), _>("authoring JSON exceeds SCRIBE input limit".to_owned()));
+        assert_eq!(crate::fuel::remaining(), 0);
+    }
+
 }

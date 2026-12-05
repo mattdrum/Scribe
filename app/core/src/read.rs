@@ -19,6 +19,11 @@ pub fn with_receive_scope<T>(f: impl FnOnce() -> T) -> T {
     f()
 }
 
+/// Debit already-admitted output work before a host adapter rasterizes it.
+pub fn admit_receive_work(units: usize) -> bool {
+    crate::fuel::charge_cursor(units)
+}
+
 pub struct R<'a> {
     pub b: &'a [u8],
     pub p: usize,

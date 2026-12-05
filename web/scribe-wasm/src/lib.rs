@@ -39,6 +39,11 @@ pub fn render_rgba(bytes: &[u8]) -> Result<Rgba, String> {
 }
 
 fn render_choice(bytes: &[u8], opts: RenderOpts) -> Result<Rgba, String> {
+    scribe_core::read::with_receive_scope(|| render_choice_scoped(bytes, opts))
+}
+
+fn render_choice_scoped(bytes: &[u8], opts: RenderOpts) -> Result<Rgba, String> {
+    use scribe_core::read::admit_receive_work;
     let view = render_with_opts(bytes, &[], 0.0, 0, opts);
     if view.width <= 0 || view.height <= 0 {
         return Err("empty picture".into());
@@ -49,6 +54,9 @@ fn render_choice(bytes: &[u8], opts: RenderOpts) -> Result<Rgba, String> {
             view.width, view.height
         ));
     }
+    if view.svg.len() > 8 * MAX_INPUT_BYTES || !admit_receive_work(view.svg.len()) {
+        return Err("SVG output exceeds the receive work limit".into());
+    }
     let tree = resvg::usvg::Tree::from_str(&view.svg, &resvg::usvg::Options::default())
         .map_err(|e| format!("svg: {e}"))?;
     let size = tree.size();
@@ -56,6 +64,11 @@ fn render_choice(bytes: &[u8], opts: RenderOpts) -> Result<Rgba, String> {
     let height = size.height().ceil() as u32;
     if width == 0 || height == 0 || width > 4096 || height > 4096 {
         return Err(format!("raster size {width}×{height}"));
+    }
+    let pixels = usize::try_from(width).ok().zip(usize::try_from(height).ok())
+        .and_then(|(w, h)| w.checked_mul(h)).ok_or("invalid raster area")?;
+    if !admit_receive_work(pixels) {
+        return Err("preview raster exceeds the receive work limit".into());
     }
     let mut pixmap = resvg::tiny_skia::Pixmap::new(width, height).ok_or("pixmap")?;
     resvg::render(

@@ -125,6 +125,9 @@ fn read_text(r: &mut R, keyed: bool) -> Result<String, ReadError> {
 }
 
 fn utf8(data: &[u8]) -> Result<String, ReadError> {
+    if !crate::fuel::charge(data.len().saturating_mul(2)) {
+        return Err(ReadError(crate::fuel::EXHAUSTED.into()));
+    }
     std::str::from_utf8(data).map(str::to_owned).map_err(|_| ReadError("invalid UTF-8 slot".into()))
 }
 
@@ -371,7 +374,7 @@ fn dec_value(r: &mut R, typ: &str, keyed: bool) -> Result<SlotVal, ReadError> {
         }
         "qsos" => {
             let n = r.size()?;
-            let mut rows = Vec::with_capacity(crate::read::cap(n));
+            let mut rows = Vec::new();
             for _ in 0..n {
                 let call = read_text(r, keyed)?;
                 let utc = match dec_value(r, "utc", keyed)? { SlotVal::Text(s) => s, _ => String::new() };
@@ -463,6 +466,43 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
         }
     }
     Ok(TplRef { template, theme, overrides, slots, pack_id })
+}
+
+fn qso_text_bytes(q: &Qso) -> usize {
+    [&q.call, &q.utc, &q.band, &q.mode, &q.rst_s, &q.rst_r].into_iter()
+        .fold(0usize, |n, text| n.saturating_add(text.len()))
+}
+
+fn charge_slots(slots: &HashMap<String, SlotVal>, copies: usize) -> Result<(), String> {
+    for (key, value) in slots {
+        let work = match value {
+            SlotVal::Text(text) => text.len(),
+            SlotVal::Index(_) => 20,
+            SlotVal::Qsos(rows) => {
+                for row in rows {
+                    // Generated keys/labels and separators incur work even
+                    // when every string in the row is empty.
+                    expansion_charge(qso_text_bytes(row).saturating_add(160).saturating_mul(copies))?;
+                }
+                0
+            }
+        };
+        expansion_charge(key.len().saturating_add(32).saturating_add(work).saturating_mul(copies))?;
+    }
+    Ok(())
+}
+
+fn charge_value_copy(value: &Value) -> Result<(), String> {
+    expansion_charge(1)?;
+    match value {
+        Value::Array(values) => values.iter().try_for_each(charge_value_copy),
+        Value::Object(values) => values.iter().try_for_each(|(key, value)| {
+            expansion_charge(key.len())?;
+            charge_value_copy(value)
+        }),
+        Value::String(text) => expansion_charge(text.len()),
+        _ => Ok(()),
+    }
 }
 
 fn flat_slots(slots: &HashMap<String, SlotVal>) -> HashMap<String, String> {
@@ -582,7 +622,8 @@ fn apply_overrides(t: &Value, overrides: &[(usize, u8, u8, u8)]) -> Value {
     t
 }
 
-fn fallback_chunk(r: &TplRef) -> (Value, String) {
+fn fallback_chunk(r: &TplRef) -> Result<(Value, String), String> {
+    charge_slots(&r.slots, 2)?;
     let mut lines = Vec::new();
     for def in registry_slots() {
         let name = def["name"].as_str().unwrap();
@@ -610,7 +651,7 @@ fn fallback_chunk(r: &TplRef) -> (Value, String) {
         "This message uses template #{} of starter pack {}, which this receiver does not have. Showing the contents as a list. Install or update the starter pack to see the card.",
         r.template, r.pack_id
     );
-    (json!({"type": "D", "pass": 0, "ops": ops, "cmode": 0}), notice)
+    Ok((json!({"type": "D", "pass": 0, "ops": ops, "cmode": 0}), notice))
 }
 
 /// Replace ext-67 chunks with the expanded template, or with a text list when the pack is absent.
@@ -627,9 +668,13 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
             continue;
         }
         let hex = c.get("data").and_then(|data| data.get("$hex")).and_then(Value::as_str).unwrap_or("");
-        let raw = match decode_hex(hex) {
-            Some(b) => b,
-            None => { out.push(c); continue; }
+        let raw = match decode_received_hex(hex) {
+            Ok(bytes) => bytes,
+            Err(e) => {
+                notices.push(e);
+                out.push(c);
+                continue;
+            }
         };
         let r = match decode_ref(&raw) {
             Ok(r) => r,
@@ -640,7 +685,10 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
             }
         };
         if r.pack_id != 1 {
-            let (d, note) = fallback_chunk(&r);
+            let (d, note) = match fallback_chunk(&r) {
+                Ok(fallback) => fallback,
+                Err(err) => { notices.push(err); break; }
+            };
             notices.push(note);
             out.push(d);
             continue;
@@ -648,21 +696,30 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
         let pk = match pack() {
             Ok(pack) => pack,
             Err(err) => {
-                let (d, _) = fallback_chunk(&r);
+                let (d, _) = match fallback_chunk(&r) {
+                    Ok(fallback) => fallback,
+                    Err(err) => { notices.push(err); break; }
+                };
                 notices.push(format!("Bundled starter pack is unavailable ({err}). Showing the contents as a list."));
                 out.push(d);
                 continue;
             }
         };
         let Some(tm) = pk.templates.get(&r.template) else {
-            let (d, note) = fallback_chunk(&r);
+            let (d, note) = match fallback_chunk(&r) {
+                Ok(fallback) => fallback,
+                Err(err) => { notices.push(err); break; }
+            };
             notices.push(note);
             out.push(d);
             continue;
         };
         let theme = r.theme.unwrap_or(tm.default_theme);
         let Some(compiled) = pk.compiled.get(&(r.template, theme)) else {
-            let (d, note) = fallback_chunk(&r);
+            let (d, note) = match fallback_chunk(&r) {
+                Ok(fallback) => fallback,
+                Err(err) => { notices.push(err); break; }
+            };
             notices.push(note);
             out.push(d);
             continue;
@@ -671,6 +728,10 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
             .saturating_add(tm.fields.len()).saturating_add(r.overrides.len());
         if units != 0 && !crate::fuel::charge(units) {
             notices.push(crate::fuel::EXHAUSTED.into());
+            break;
+        }
+        if let Err(err) = charge_value_copy(compiled).and_then(|()| charge_slots(&r.slots, 1)) {
+            notices.push(err);
             break;
         }
         let t = apply_overrides(compiled, &r.overrides);
@@ -692,6 +753,10 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
                 continue;
             }
         };
+        if let Err(err) = expansion_charge(payload.len()) {
+            notices.push(err);
+            break;
+        }
         let tcrc = crc16(&payload);
         out.push(t);
         out.push(json!({"type": "F", "tid": tid, "tcrc": tcrc, "values": values, "ops": [], "cmode": 0}));
@@ -700,6 +765,7 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
 }
 
 fn encode_t_payload(t: &Value) -> Result<Vec<u8>, String> {
+    charge_value_copy(t)?;
     // CRC covers the same bytes the encoder writes for a T chunk.
     let doc = json!({
         "form": "stream", "version": 1, "caps": 0, "libset": 1, "libs": [],
@@ -723,14 +789,25 @@ fn decode_hex(s: &str) -> Option<Vec<u8>> {
     }).collect()
 }
 
+fn decode_received_hex(s: &str) -> Result<Vec<u8>, String> {
+    if s.len() > crate::fuel::MAX_INPUT_BYTES.saturating_mul(2) {
+        return Err("template reference exceeds the SCRIBE receive limit".into());
+    }
+    expansion_charge(s.len().saturating_add(s.len() / 2))?;
+    decode_hex(s).ok_or_else(|| "invalid template reference".into())
+}
+
 /// Return editable fields for a losslessly round-trippable reference to the deployed pack.
 pub fn read_card(payload: &str) -> Result<Value, String> {
     let _request = crate::fuel::Scope::enter();
-    let raw = decode_hex(payload).ok_or("invalid template reference")?;
+    let raw = decode_received_hex(payload)?;
     let r = decode_ref(&raw).map_err(|e| e.to_string())?;
     if r.pack_id != 1 {
         return Err("unknown template pack".into());
     }
+    // Admit the editor handoff and its lossless parity check before cloning
+    // decoded slot text into JSON and normalizing it back to the wire.
+    charge_slots(&r.slots, 4)?;
     let mut slots = serde_json::Map::new();
     for (key, value) in &r.slots {
         let value = match value {

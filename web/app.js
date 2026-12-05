@@ -5,8 +5,8 @@ import { qsoCards } from "./qso-cards.js";
 import { mapDetail } from "./basemap.js";
 import { downloadBytes, formatBytes, loadCore } from "./core.js";
 import { MAX_INPUT_BYTES, checkInputSize, fetchBytes, fetchJson, readFileBytes } from "./receive-input.mjs";
-import { animatedGif, recordWebm, webmType } from "./animation.js";
-import { playClip } from "./audio.js";
+import { animatedGif, checkRasterSize, recordWebm, webmType } from "./animation.js";
+import { prepareScore, previewDuration, previewFps, scheduleScore } from "./audio.js";
 import {
   LIB2, LIB5, LIB10, airtime, appendOps, blankDoc, boxes, buildTree, clone, convertRepeats,
   declareSymbolLibrary, defaultMap, dimHex, duplicateIds, filterHidden, findMap, groupIds, hitStack, hitsIn, lonLat,
@@ -267,8 +267,15 @@ function showBytes(bytes) {
     }
   }
   const timeline = info.timeline?.duration_ms || 0;
-  const audioTime = (info.audio || []).reduce((end, clip) => Math.max(end, playClip(clip, null, 0, 0, state.doc)), 0);
-  state.duration = Math.max(timeline / 1000, audioTime);
+  state.score = prepareScore(info.audio, state.doc);
+  const visual = previewDuration(timeline / 1000);
+  state.duration = Math.max(visual, state.score.duration);
+  if (state.score.limited || visual < timeline / 1000) {
+    const warning = document.createElement("p");
+    warning.className = "warn";
+    warning.textContent = "Playback stops at the receiver’s preview limit.";
+    notes.append(warning);
+  }
   $("play").disabled = !state.duration;
   $("scrub").disabled = !state.duration;
   $("scrub").max = String(Math.round(state.duration * 1000));
@@ -1437,10 +1444,12 @@ function exportSource() {
   const mapAdjusted = state.mapZoom !== 1 || state.mapPan.x !== 0 || state.mapPan.y !== 0;
   return (time) => {
     const info = JSON.parse(state.api.receiver_export(bytes, time, hide, yaw, pitch, zoom));
-    if (!mapAdjusted) return info.svg;
-    const svg = new DOMParser().parseFromString(info.svg, "image/svg+xml").documentElement;
-    groupDrawing(svg, transform);
-    return new XMLSerializer().serializeToString(svg);
+    if (mapAdjusted) {
+      const svg = new DOMParser().parseFromString(info.svg, "image/svg+xml").documentElement;
+      groupDrawing(svg, transform);
+      info.svg = new XMLSerializer().serializeToString(svg);
+    }
+    return info;
   };
 }
 
@@ -1455,13 +1464,14 @@ function loadSvg(svg) {
   });
 }
 
-async function rasterFrame(svg) {
+async function rasterFrame({ svg, width, height }) {
+  checkRasterSize(width, height);
   const img = await loadSvg(svg);
-  if (img.naturalWidth > 4096 || img.naturalHeight > 4096) throw new Error("Frame exceeds the 4096-pixel preview limit.");
+  checkRasterSize(img.naturalWidth, img.naturalHeight);
   const canvas = document.createElement("canvas");
-  canvas.width = img.naturalWidth || 800;
-  canvas.height = img.naturalHeight || 500;
-  canvas.getContext("2d").drawImage(img, 0, 0);
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext("2d").drawImage(img, 0, 0, width, height);
   return canvas;
 }
 
@@ -1505,12 +1515,12 @@ function pdfFromJpeg(jpeg, w, h) {
 }
 
 async function exportFrame(kind) {
-  const svg = exportSource()(state.time || 0);
-  if (!svg) return;
+  const frame = exportSource()(state.time || 0);
+  if (!frame.svg) return;
   if (kind === "svg") {
-    downloadBytes(drawingFilename(".svg", "frame"), new TextEncoder().encode(svg), "image/svg+xml");
+    downloadBytes(drawingFilename(".svg", "frame"), new TextEncoder().encode(frame.svg), "image/svg+xml");
   } else {
-    const canvas = await rasterFrame(svg);
+    const canvas = await rasterFrame(frame);
     const type = kind === "jpeg" || kind === "pdf" ? "image/jpeg" : "image/png";
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, 0.92));
     const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -1610,7 +1620,7 @@ function stopPlay() {
   $("play").textContent = "Play";
   if (state.raf) cancelAnimationFrame(state.raf);
   state.raf = 0;
-  if (state.actx) { state.actx.close(); state.actx = null; }
+  if (state.actx) { state.actx.close().catch(() => {}); state.actx = null; }
 }
 
 function showPopover(id) {
@@ -1678,17 +1688,30 @@ function play() {
   if (state.raf) { stopPlay(); return; }
   if (!state.duration) return;
   if (state.time >= state.duration) seek(0);
-  if (state.view.audio?.length) {
+  if (state.score?.events.length) {
     const ctx = new AudioContext();
     state.actx = ctx;
-    for (const clip of state.view.audio) playClip(clip, ctx, ctx.currentTime, state.time, state.doc);
+    scheduleScore(state.score, ctx, ctx.currentTime, state.time);
   }
   $("play").textContent = "Pause";
   const start = performance.now() - state.time * 1000;
-  const frame = () => {
-    const time = (performance.now() - start) / 1000;
-    seek(Math.min(time, state.duration));
-    if (time >= state.duration) {
+  const fps = previewFps(state.view.timeline?.fps);
+  let lastSample = -1;
+  const frame = now => {
+    const time = Math.max(0, (now - start) / 1000);
+    const complete = time >= state.duration;
+    const sample = complete ? state.duration : Math.floor(time * fps) / fps;
+    if (sample !== lastSample) {
+      try {
+        seek(sample);
+        lastSample = sample;
+      } catch (err) {
+        stopPlay();
+        setStatus(String(err.message || err));
+        return;
+      }
+    }
+    if (complete) {
       stopPlay();
       if (state.view.timeline?.loop) play();
     } else state.raf = requestAnimationFrame(frame);

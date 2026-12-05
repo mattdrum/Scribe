@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from ..format import as_file, as_stream
+from ..receive_io import InputLimit, read_file
 from . import wire
 from .presets import LORA, PRESETS, lora_toa, phy_bytes
 from .progressive import salvage_slot
@@ -15,7 +16,7 @@ from .sender import Sender
 
 
 def _read_stream(path: str) -> bytes:
-    b = Path(path).read_bytes()
+    b = read_file(path)
     return as_stream(b) if b[:1] == b"\x89" else b
 
 
@@ -55,16 +56,17 @@ def _load_packets(items):
     files = []
     for it in items:
         p = Path(it)
-        if p.is_dir():
-            files += sorted(p.glob("pkt_*"))
-        else:
-            files.append(p)
+        for file in (p.glob("pkt_*") if p.is_dir() else (p,)):
+            if len(files) >= 4096:
+                raise InputLimit("too many packet files")
+            files.append(file)
+    files.sort()
     pk = []
     for f in files:
         if f.suffix == ".txt":
-            pk.append(wire.dearmor85(f.read_text().strip()))
+            pk.append(wire.dearmor85(read_file(f, wire.MAX_ARMOR_CHARS + 2).decode("ascii").strip()))
         else:
-            pk.append(f.read_bytes())
+            pk.append(read_file(f, wire.MAX_PACKET_BYTES))
     return pk
 
 

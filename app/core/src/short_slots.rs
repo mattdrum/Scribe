@@ -53,6 +53,9 @@ fn row_text(r: &mut R, w: &mut W, to_short: bool) -> Result<(), ReadError> {
         w.tstr(text(wire::blob(r)?)?);
     } else {
         let s = crate::decode::tstr(r)?;
+        if !crate::fuel::charge(s.len().saturating_add(10)) {
+            return Err(ReadError(crate::fuel::EXHAUSTED.into()));
+        }
         w.u(s.len() as u64);
         w.raw(s.as_bytes());
     }
@@ -64,6 +67,9 @@ fn qso_rows(r: &mut R, w: &mut W, to_short: bool) -> Result<(), ReadError> {
     let count = wire::uint(r)?;
     w.u(count);
     for _ in 0..count {
+        if !to_short && !crate::fuel::charge(60) {
+            return Err(ReadError(crate::fuel::EXHAUSTED.into()));
+        }
         row_text(r, w, to_short)?;
         w.u(wire::uint(r)?); // UTC
         for other in [BAND_OTHER, 0] {
@@ -184,7 +190,7 @@ pub(crate) fn decode_list(r: &mut R) -> Result<Vec<u8>, ReadError> {
             }
             _ => return Err(ReadError("undefined short slot tag".into())),
         };
-        wire::write_field(&mut w, &Field { slot_id: id, value })?;
+        wire::write_received_field(&mut w, &Field { slot_id: id, value })?;
     }
     if r.more() {
         return Err(ReadError("trailing short-tag data".into()));

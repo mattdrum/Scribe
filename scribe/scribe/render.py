@@ -1197,9 +1197,14 @@ class Interpreter:
             return False
         from . import tiles
         x, y, w, h = mv[:4]
-        dw = max(1, round(w * m[0] * getattr(self.be, "sx", 1)))
-        dh = max(1, round(h * m[3] * getattr(self.be, "sy", 1)))
-        got = tiles.basemap_png(mv, dw, dh)
+        width = w * m[0] * getattr(self.be, "sx", 1)
+        height = h * m[3] * getattr(self.be, "sy", 1)
+        if not (math.isfinite(width) and math.isfinite(height)):
+            return False
+        dw, dh = max(1, round(width)), max(1, round(height))
+        def admit(work):
+            return work <= self.budget.fuel.remaining and self.spend(work)
+        got = tiles.basemap_png(mv, dw, dh, charge=admit)
         if got is None:
             return False
         png, name, z, count = got

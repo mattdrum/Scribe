@@ -29,6 +29,7 @@ Subs 3-6 are SPEC section 32.4; they never change the bytes of a text that uses 
 from __future__ import annotations
 
 import json
+from .receive_io import read_file
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -73,7 +74,7 @@ def load(path=None) -> Lexicon:
     global _LEX
     if path is None and _LEX is not None:
         return _LEX
-    lx = Lexicon(json.loads(Path(path or DATA_PATH).read_text(encoding="utf-8")))
+    lx = Lexicon(json.loads(read_file(path or DATA_PATH)))
     if path is None:
         _LEX = lx
     return lx

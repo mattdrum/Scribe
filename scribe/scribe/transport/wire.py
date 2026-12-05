@@ -14,6 +14,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 VERSION = 0
+MAX_PACKET_BYTES = 65_536
+MAX_ARMOR_CHARS = (MAX_PACKET_BYTES * 5 + 3) // 4
 K_SINGLE, K_PART, K_RELAY, K_CTRL = 0, 1, 2, 3
 K_RSVD = K_RELAY                      # kind 2 was reserved in 1.0 drafts; a receiver that predates RELAY ignores it
 SUB_NACK, SUB_DONE, SUB_FETCH, SUB_HAVE = 0, 1, 2, 3
@@ -283,8 +285,18 @@ def encode_done(d: Done) -> bytes:
 
 def parse(pkt: bytes):
     """Parse one packet. Raises WireError on damage; returns Unknown for a newer version / reserved kind."""
+    if not isinstance(pkt, bytes):
+        try:
+            buf = memoryview(pkt)
+        except TypeError as exc:
+            raise WireError("packet must be a byte buffer") from exc
+        if buf.nbytes > MAX_PACKET_BYTES:
+            raise WireError("packet exceeds the receive limit")
+        pkt = bytes(buf)
     if not pkt:
         raise WireError("empty packet")
+    if len(pkt) > MAX_PACKET_BYTES:
+        raise WireError("packet exceeds the receive limit")
     b0 = pkt[0]
     kind, ver, f = b0 >> 6, (b0 >> 4) & 3, b0 & 15
     if ver != VERSION:
@@ -293,6 +305,9 @@ def parse(pkt: bytes):
     if kind == K_RELAY:
         p = 2 if f & 1 else 1
         if len(pkt) < p + 2:
+            return Unknown("malformed relay envelope; ignored", ver)
+        # Relay envelopes are never nested. Reject without recursive slicing.
+        if pkt[p + 1] >> 6 == K_RELAY:
             return Unknown("malformed relay envelope; ignored", ver)
         try:
             inner = parse(pkt[p + 1:])
@@ -400,6 +415,8 @@ def armor85(b: bytes) -> str:
 
 
 def dearmor85(s: str) -> bytes:
+    if len(s) > MAX_ARMOR_CHARS:
+        raise WireError("packet armor exceeds the receive limit")
     out = bytearray()
     for i in range(0, len(s), 5):
         chunk = s[i:i + 5]

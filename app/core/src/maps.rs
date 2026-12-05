@@ -1,11 +1,15 @@
 //! Map projections and the map drawing ops used by the ham and SAR samples.
 //! Geodesics are Karney / WGS84 via geographiclib (the same library the reference uses).
 
+#![deny(clippy::indexing_slicing, clippy::arithmetic_side_effects)]
+
+use crate::casts::{f64_i64, f64_u8, f64_usize};
 use crate::geom::{Pt, Seg};
 use crate::hershey;
 use crate::view::{Interp, Mv, Slot};
 use geographiclib_rs::{DirectGeodesic, Geodesic, InverseGeodesic};
 use serde_json::Value;
+use std::sync::OnceLock;
 
 const KM_PER_DEG: f64 = 6371.0088 * std::f64::consts::PI / 180.0;
 const HALF_KM: f64 = 20003.931;
@@ -15,22 +19,20 @@ pub fn is_map(name: &str) -> bool {
 }
 
 pub fn ease(ease: u8, keys: &[(f64, f64)], mut t: f64) -> f64 {
-    if keys.is_empty() {
-        return 0.0;
-    }
+    let (Some(&first), Some(&last)) = (keys.first(), keys.last()) else { return 0.0 };
     let cyc = ease & 0x80 != 0;
     let ease = ease & 0x7f;
-    if cyc && keys.len() > 1 && t > keys.last().unwrap().0 {
-        let span = keys.last().unwrap().0 - keys[0].0;
+    if cyc && keys.len() > 1 && t > last.0 {
+        let span = last.0 - first.0;
         if span > 0.0 {
-            t = keys[0].0 + (t - keys[0].0) % span;
+            t = first.0 + (t - first.0) % span;
         }
     }
-    if t <= keys[0].0 {
-        return keys[0].1;
+    if t <= first.0 {
+        return first.1;
     }
     for w in keys.windows(2) {
-        let ((t0, v0), (t1, v1)) = (w[0], w[1]);
+        let &[(t0, v0), (t1, v1)] = w else { continue };
         if t <= t1 {
             if ease == 1 || t1 == t0 {
                 return v0;
@@ -42,7 +44,7 @@ pub fn ease(ease: u8, keys: &[(f64, f64)], mut t: f64) -> f64 {
             return v0 + (v1 - v0) * u;
         }
     }
-    keys.last().unwrap().1
+    last.1
 }
 
 fn g84() -> Geodesic {
@@ -113,8 +115,8 @@ pub fn map_op(it: &mut Interp, name: &str, a: &[Value]) {
         "MOPT" => {
             it.st.mapopt.collide = a.get(1).map(|v| v.as_u64().unwrap_or(0) & 1 != 0).unwrap_or(false);
             it.st.mapopt.halo = a.get(1).map(|v| v.as_u64().unwrap_or(0) & 2 == 0).unwrap_or(true);
-            it.st.mapopt.units = a.get(2).and_then(|v| v.as_u64()).unwrap_or(0) as u8;
-            it.st.mapopt.fmt = a.get(3).and_then(|v| v.as_u64()).unwrap_or(0) as u8;
+            it.st.mapopt.units = a.get(2).and_then(|v| v.as_u64()).and_then(|v| u8::try_from(v).ok()).unwrap_or_default();
+            it.st.mapopt.fmt = a.get(3).and_then(|v| v.as_u64()).and_then(|v| u8::try_from(v).ok()).unwrap_or_default();
             let ext = a.get(4).and_then(|v| v.as_u64()).unwrap_or(0);
             it.st.mapopt.sphere = ext & 1 != 0;
             it.st.mapopt.magnetic = ext & 2 != 0;
@@ -129,7 +131,7 @@ pub fn map_op(it: &mut Interp, name: &str, a: &[Value]) {
         "MRINGS" => h_rings(it, a),
         "MLINE" => h_line(it, a),
         "MRAY" => h_ray(it, a),
-        "MGRID" => h_grid(it, a.get(1).and_then(|v| v.as_u64()).unwrap_or(0), a.get(2).map(|v| v.as_f64().unwrap_or(1.0)).unwrap_or(1.0), a.get(3).and_then(|v| v.as_u64()).unwrap_or(0)),
+        "MGRID" => h_grid(it, a.get(1).and_then(|v| v.as_u64()).unwrap_or(0), a.get(2).and_then(Value::as_u64).unwrap_or(1), a.get(3).and_then(|v| v.as_u64()).unwrap_or(0)),
         "MSCALE" => h_scale(it),
         "MNORTH" => h_north(it, a.get(2).map(|v| v.as_f64().unwrap_or(28.0)).unwrap_or(28.0)),
         "MLEGEND" => h_legend(it, a),
@@ -159,9 +161,15 @@ fn inside(mv: &Mv, p: Pt, margin: f64) -> bool {
 
 fn h_wpt(it: &mut Interp, wid: u64, flags: u64, size: f64) {
     let Some(mv) = it.st.map.clone() else { return };
-    let mut items: Vec<Value> = if wid == 0 { it.wpt.values().cloned().collect() } else { it.wpt.get(&wid).cloned().into_iter().collect() };
+    if wid == 0 {
+        let len = it.wpt.len();
+        let cmp = usize::try_from(len.checked_ilog2().unwrap_or(0)).unwrap_or(usize::MAX);
+        if !it.spend(len.saturating_mul(cmp.saturating_add(1))) { return; }
+    }
+    let mut items: Vec<_> = if wid == 0 { it.wpt.values().cloned().collect() } else { it.wpt.get(&wid).cloned().into_iter().collect() };
     items.sort_by_key(|w| w.get(1).and_then(|v| v.as_u64()).unwrap_or(0));
     for w in items {
+        if !it.spend(1) { break; }
         let la = ll(&w, 2);
         let lo = ll(&w, 3);
         let p = it.project(&mv, la, lo);
@@ -170,7 +178,7 @@ fn h_wpt(it: &mut Interp, wid: u64, flags: u64, size: f64) {
         }
         let sym = w.get(6).and_then(|v| v.as_u64()).unwrap_or(0);
         // map symbols live at 512 + index
-        let sid = if sym < 512 { 512 + sym } else { sym };
+        let sid = if sym < 512 { sym.checked_add(512).unwrap_or(sym) } else { sym };
         if it.syms.contains_key(&sid) {
             let body = it.syms.get(&sid).cloned().unwrap_or_default();
             let saved = it.st.clone();
@@ -203,9 +211,10 @@ fn h_wpt(it: &mut Interp, wid: u64, flags: u64, size: f64) {
 fn h_route(it: &mut Interp, rid: u64, flags: u64) {
     let Some(mv) = it.st.map.clone() else { return };
     let Some(rt) = it.route.get(&rid).cloned() else { return };
-    let items = rt.get(4).and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let items = rt.get(4).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
     let mut llpts = Vec::new();
-    for itx in &items {
+    for itx in items {
+        if !it.spend(1) { return; }
         if itx.get(0).and_then(|v| v.as_str()) == Some("w") {
             let id = itx.get(1).and_then(|v| v.as_u64()).unwrap_or(0);
             if let Some(w) = it.wpt.get(&id) {
@@ -220,11 +229,15 @@ fn h_route(it: &mut Interp, rid: u64, flags: u64) {
     }
     let mut line = Vec::new();
     for w in llpts.windows(2) {
+        let &[a, b] = w else { continue };
         let seg = if flags & 32 != 0 {
-            let n = (dist_km(w[0], w[1]) / 60.0) as usize + 2;
-            gc(w[0], w[1], n.clamp(2, 96))
+            let n = f64_usize(dist_km(a, b) / 60.0).saturating_add(2);
+            let n = n.clamp(2, 96);
+            if !it.spend(n) { return; }
+            gc(a, b, n)
         } else {
-            vec![w[0], w[1]]
+            if !it.spend(2) { return; }
+            vec![a, b]
         };
         for (i, q) in seg.into_iter().enumerate() {
             if i == 0 && !line.is_empty() {
@@ -236,10 +249,12 @@ fn h_route(it: &mut Interp, rid: u64, flags: u64) {
     it.shape(it.poly(&line, false), false, true, false, true);
     if flags & 1 != 0 || flags & 2 != 0 {
         for w in llpts.windows(2) {
-            let d = dist_km(w[0], w[1]);
-            let b = bearing(w[0], w[1]);
-            let pa = it.project(&mv, w[0].0, w[0].1);
-            let pb = it.project(&mv, w[1].0, w[1].1);
+            let &[a, z] = w else { continue };
+            if !it.spend(1) { break; }
+            let d = dist_km(a, z);
+            let b = bearing(a, z);
+            let pa = it.project(&mv, a.0, a.1);
+            let pb = it.project(&mv, z.0, z.1);
             let mut parts = Vec::new();
             if flags & 1 != 0 { parts.push(format!("{d:.1} km")); }
             if flags & 2 != 0 { parts.push(format!("{b:03.0}°")); }
@@ -251,30 +266,37 @@ fn h_route(it: &mut Interp, rid: u64, flags: u64) {
 fn h_track(it: &mut Interp, tid: u64, flags: u64) {
     let Some(mv) = it.st.map.clone() else { return };
     let Some(tk) = it.track.get(&tid).cloned() else { return };
-    let segs = tk.get(4).and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let segs = tk.get(4).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
     let has_e = tk.get(3).and_then(|v| v.as_u64()).unwrap_or(0) & 1 != 0;
-    let mut allp: Vec<Value> = Vec::new();
-    for sg in &segs {
-        if let Some(a) = sg.as_array() { allp.extend(a.iter().cloned()); }
+    let (mut lo_e, mut hi_e) = (f64::MAX, f64::MIN);
+    let (mut first, mut last) = (None, None);
+    for sg in segs {
+        if let Some(a) = sg.as_array() {
+            if !it.spend(a.len().saturating_add(1)) { return; }
+            first = first.or(a.first());
+            last = a.last().or(last);
+            for e in a.iter().filter_map(|p| p.get(2).and_then(Value::as_f64)) {
+                lo_e = lo_e.min(e);
+                hi_e = hi_e.max(e);
+            }
+        }
     }
-    if allp.is_empty() {
-        return;
-    }
-    let elevs: Vec<f64> = allp.iter().filter_map(|p| p.get(2).and_then(|v| v.as_f64())).collect();
-    let (lo_e, hi_e) = elevs.iter().fold((f64::MAX, f64::MIN), |(a, b), e| (a.min(*e), b.max(*e)));
-    for sg in &segs {
+    let (Some(first), Some(last)) = (first, last) else { return };
+    for sg in segs {
         let Some(sg) = sg.as_array() else { continue };
         if sg.len() < 2 { continue; }
+        if !it.spend(sg.len()) { break; }
         if flags & 2 != 0 && has_e && hi_e > lo_e {
             for w in sg.windows(2) {
-                let e = (w[0].get(2).and_then(|v| v.as_f64()).unwrap_or(lo_e) + w[1].get(2).and_then(|v| v.as_f64()).unwrap_or(lo_e)) / 2.0;
+                let [a, b] = w else { continue };
+                let e = (a.get(2).and_then(|v| v.as_f64()).unwrap_or(lo_e) + b.get(2).and_then(|v| v.as_f64()).unwrap_or(lo_e)) / 2.0;
                 let t = ((e - lo_e) / (hi_e - lo_e)).clamp(0.0, 1.0);
                 let col = ramp(t);
                 it.slots_color(239, col);
                 let saved = it.st.stroke;
                 it.st.stroke = 240;
-                let p0 = it.project(&mv, ll(&w[0], 0), ll(&w[0], 1));
-                let p1 = it.project(&mv, ll(&w[1], 0), ll(&w[1], 1));
+                let p0 = it.project(&mv, ll(a, 0), ll(a, 1));
+                let p1 = it.project(&mv, ll(b, 0), ll(b, 1));
                 it.shape(vec![Seg::M(p0), Seg::L(p1)], false, true, false, true);
                 it.st.stroke = saved;
             }
@@ -284,8 +306,8 @@ fn h_track(it: &mut Interp, tid: u64, flags: u64) {
         }
     }
     if flags & 1 != 0 {
-        let a = it.project(&mv, ll(&allp[0], 0), ll(&allp[0], 1));
-        let b = it.project(&mv, ll(allp.last().unwrap(), 0), ll(allp.last().unwrap(), 1));
+        let a = it.project(&mv, ll(first, 0), ll(first, 1));
+        let b = it.project(&mv, ll(last, 0), ll(last, 1));
         it.slots_color(238, (40, 170, 70, 255));
         it.slots_color(237, (215, 40, 40, 255));
         let saved = it.st.fill;
@@ -296,7 +318,7 @@ fn h_track(it: &mut Interp, tid: u64, flags: u64) {
         it.st.fill = saved;
     }
     if flags & 4 != 0 {
-        let b = it.project(&mv, ll(allp.last().unwrap(), 0), ll(allp.last().unwrap(), 1));
+        let b = it.project(&mv, ll(last, 0), ll(last, 1));
         let name = tk.get(2).and_then(|v| v.as_str()).unwrap_or("");
         it.map_label(b.0, b.1, name, b.0 + 8.0, b.1);
     }
@@ -305,10 +327,11 @@ fn h_track(it: &mut Interp, tid: u64, flags: u64) {
 fn ramp(t: f64) -> (u8, u8, u8, u8) {
     let stops: [(f64, [u8; 3]); 5] = [(0.0, [40, 70, 170]), (0.35, [40, 160, 150]), (0.6, [150, 200, 60]), (0.8, [240, 170, 40]), (1.0, [215, 40, 40])];
     for w in stops.windows(2) {
-        if t <= w[1].0 {
-            let f = (t - w[0].0) / (w[1].0 - w[0].0);
-            let mix = |i: usize| (w[0].1[i] as f64 + (w[1].1[i] as f64 - w[0].1[i] as f64) * f) as u8;
-            return (mix(0), mix(1), mix(2), 255);
+        let &[(start, [r0, g0, b0]), (end, [r1, g1, b1])] = w else { continue };
+        if t <= end {
+            let f = (t - start) / (end - start);
+            let mix = |a: u8, b: u8| f64_u8(f64::from(a) + (f64::from(b) - f64::from(a)) * f);
+            return (mix(r0, r1), mix(g0, g1), mix(b0, b1), 255);
         }
     }
     (215, 40, 40, 255)
@@ -317,8 +340,9 @@ fn ramp(t: f64) -> (u8, u8, u8, u8) {
 fn h_area(it: &mut Interp, aid: u64, flags: u64, rows: u64, cols: u64) {
     let Some(mv) = it.st.map.clone() else { return };
     let Some(ar) = it.area.get(&aid).cloned() else { return };
-    let rings = ar.get(4).and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let rings = ar.get(4).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
     for (i, ring) in rings.iter().enumerate() {
+        if !it.spend(ring.as_array().map_or(1, |points| points.len().saturating_add(1))) { break; }
         let Some(ring) = ring.as_array() else { continue };
         let px: Vec<Pt> = ring.iter().map(|p| it.project(&mv, ll(p, 0), ll(p, 1))).collect();
         it.shape(it.poly(&px, true), i == 0, true, false, false);
@@ -343,11 +367,12 @@ fn h_rings(it: &mut Interp, a: &[Value]) {
     let step = a.get(3).map(|v| v.as_f64().unwrap_or(0.0)).unwrap_or(0.0) / 10.0;
     let count = a.get(4).and_then(|v| v.as_u64()).unwrap_or(0);
     let unit = a.get(5).and_then(|v| v.as_u64()).unwrap_or(0);
-    let uk = [1.0, 1.609344, 1.852][unit.min(2) as usize];
-    let name = ["km", "mi", "nm"][unit.min(2) as usize];
+    let uk = match unit { 0 => 1.0, 1 => 1.609344, _ => 1.852 };
+    let name = match unit { 0 => "km", 1 => "mi", _ => "nm" };
     // Rings past the half-circumference are skipped; a zero step never reaches that, so the count
     // (a stream value) is bounded as well.
     for k in 1..=count.min(1000) {
+        if !it.spend(72) { break; }
         let r_km = k as f64 * step * uk;
         if r_km > HALF_KM - 1.0 || it.over_budget() { break; }
         let pts: Vec<Pt> = (0..=360).step_by(3).map(|b| {
@@ -370,7 +395,7 @@ fn h_line(it: &mut Interp, a: &[Value]) {
     let flags = a.get(5).and_then(|v| v.as_u64()).unwrap_or(0);
     let label = a.get(6).and_then(|v| v.as_str()).unwrap_or("");
     let mode = flags & 3;
-    let n = (dist_km(p1, p2) / 80.0) as usize;
+    let n = f64_usize(dist_km(p1, p2) / 80.0);
     let pts = if mode == 0 { vec![p1, p2] } else { gc(p1, p2, n.clamp(8, 180)) };
     let px: Vec<Pt> = pts.iter().map(|q| it.project(&mv, q.0, q.1)).collect();
     it.shape(it.poly(&px, false), false, true, false, true);
@@ -398,9 +423,9 @@ fn h_ray(it: &mut Interp, a: &[Value]) {
     let length = a.get(4).map(|v| v.as_f64().unwrap_or(0.0)).unwrap_or(0.0);
     let unit = a.get(5).and_then(|v| v.as_u64()).unwrap_or(0);
     let label = a.last().and_then(|v| v.as_str()).unwrap_or("");
-    let uk = [1.0, 1.609344, 1.852][unit.min(2) as usize];
+    let uk = match unit { 0 => 1.0, 1 => 1.609344, _ => 1.852 };
     let l = if length == 0.0 { HALF_KM - 5.0 } else { length * uk };
-    let n = (l / 60.0) as usize;
+    let n = f64_usize(l / 60.0);
     let n = n.clamp(16, 240);
     let pts: Vec<Pt> = (0..=n).map(|i| {
         let (y, x) = dest(la, lo, brg, l * i as f64 / n as f64);
@@ -414,7 +439,7 @@ fn h_ray(it: &mut Interp, a: &[Value]) {
     }
 }
 
-fn h_grid(it: &mut Interp, kind: u64, step: f64, flags: u64) {
+fn h_grid(it: &mut Interp, kind: u64, step: u64, flags: u64) {
     let Some(mv) = it.st.map.clone() else { return };
     let (la_lo, la_hi, lo_lo, lo_hi) = if mv.proj == 2 {
         (-90.0, 90.0, -180.0, 180.0)
@@ -422,9 +447,9 @@ fn h_grid(it: &mut Interp, kind: u64, step: f64, flags: u64) {
         (mv.la0.min(mv.la1), mv.la0.max(mv.la1), mv.lo0.min(mv.lo1), mv.lo0.max(mv.lo1))
     };
     let (dlon, dlat) = if kind == 1 {
-        match step as i64 { 1 => (20.0, 10.0), 2 => (2.0, 1.0), 3 => (2.0 / 24.0, 1.0 / 24.0), _ => (20.0, 10.0) }
+        match step { 1 => (20.0, 10.0), 2 => (2.0, 1.0), 3 => (2.0 / 24.0, 1.0 / 24.0), _ => (20.0, 10.0) }
     } else {
-        let s = (step / 100.0).max(0.001);
+        let s = (step as f64 / 100.0).max(0.001);
         (s, s)
     };
     // A damaged extent would loop for ever. Real grids are a few hundred lines at most.
@@ -436,36 +461,39 @@ fn h_grid(it: &mut Interp, kind: u64, step: f64, flags: u64) {
     let saved = it.st.clone();
     it.st.fill = 0;
     it.st.width = 1.0;
-    if flags & 2 != 0 { it.st.dash = vec![4.0, 3.0]; }
+    if flags & 2 != 0 { it.st.dash = [4.0, 3.0].into(); }
     if flags & 4 == 0 {
-        let mut lon = (lo_lo / dlon).ceil() * dlon;
-        while lon <= lo_hi + 1e-9 {
+        let lon = (lo_lo / dlon).ceil() * dlon;
+        for lon in crate::view::map_steps(lon, lo_hi + 1e-9, dlon) {
+            if !it.spend(25) { break; }
             let n = 24;
             let pts: Vec<Pt> = (0..=n).map(|k| it.project(&mv, la_lo + (la_hi - la_lo) * k as f64 / n as f64, lon)).collect();
             it.shape(it.poly(&pts, false), false, true, false, true);
-            lon += dlon;
         }
-        let mut lat = (la_lo / dlat).ceil() * dlat;
-        while lat <= la_hi + 1e-9 {
+        let lat = (la_lo / dlat).ceil() * dlat;
+        for lat in crate::view::map_steps(lat, la_hi + 1e-9, dlat) {
+            if !it.spend(25) { break; }
             let n = 24;
             let pts: Vec<Pt> = (0..=n).map(|k| it.project(&mv, lat, lo_lo + (lo_hi - lo_lo) * k as f64 / n as f64)).collect();
             it.shape(it.poly(&pts, false), false, true, false, true);
-            lat += dlat;
         }
     }
     it.st = saved;
     if kind == 1 && (flags & 1 != 0 || flags & 4 != 0) {
-        let chars = match step as i64 { 1 => 2, 2 => 4, _ => 6 };
-        let mut lon = (lo_lo / dlon).floor() * dlon;
-        while lon <= lo_hi {
-            let mut lat = (la_lo / dlat).floor() * dlat;
-            while lat <= la_hi {
+        let chars = match step { 1 => 2, 2 => 4, _ => 6 };
+        let lon = (lo_lo / dlon).floor() * dlon;
+        for lon in crate::view::map_steps(lon, lo_hi, dlon) {
+            if !it.spend(1) { break; }
+            let lat = (la_lo / dlat).floor() * dlat;
+            for lat in crate::view::map_steps(lat, la_hi, dlat) {
+                if !it.spend(1) { break; }
                 let (cl, co) = (lat + dlat / 2.0, lon + dlon / 2.0);
                 if (-90.0..90.0).contains(&cl) && (-180.0..180.0).contains(&co) {
                     let p = it.project(&mv, cl, co);
                     if inside(&mv, p, 4.0) {
                         let s = maidenhead(cl, co, chars);
-                        let (_, tw) = hershey::place(0, &s, 0.0, 0.0, it.st.tsize.min(9.0).max(6.0), 0);
+                        if !it.spend(s.len()) { return; }
+                        let tw = hershey::advance_width(0, &s, it.st.tsize.min(9.0).max(6.0));
                         let p1 = it.project(&mv, cl, co - dlon / 2.0);
                         let p2 = it.project(&mv, cl, co + dlon / 2.0);
                         if (p2.0 - p1.0).abs() > tw + 3.0 {
@@ -476,9 +504,7 @@ fn h_grid(it: &mut Interp, kind: u64, step: f64, flags: u64) {
                         }
                     }
                 }
-                lat += dlat;
             }
-            lon += dlon;
         }
     }
 }
@@ -487,18 +513,18 @@ fn maidenhead(lat: f64, lon: f64, n: usize) -> String {
     let mut la = lat + 90.0;
     let mut lo = lon + 180.0;
     let mut s = String::new();
-    s.push((b'A' + (lo / 20.0) as u8) as char);
-    s.push((b'A' + (la / 10.0) as u8) as char);
+    s.push(char::from(b'A'.checked_add(f64_u8(lo / 20.0)).unwrap_or(b'?')));
+    s.push(char::from(b'A'.checked_add(f64_u8(la / 10.0)).unwrap_or(b'?')));
     if n <= 2 { return s; }
     lo = lo % 20.0;
     la = la % 10.0;
-    s.push((b'0' + (lo / 2.0) as u8) as char);
-    s.push((b'0' + la as u8) as char);
+    s.push(char::from(b'0'.checked_add(f64_u8(lo / 2.0)).unwrap_or(b'?')));
+    s.push(char::from(b'0'.checked_add(f64_u8(la)).unwrap_or(b'?')));
     if n <= 4 { return s; }
     lo = (lo % 2.0) * 12.0;
     la = (la % 1.0) * 24.0;
-    s.push((b'a' + lo as u8) as char);
-    s.push((b'a' + la as u8) as char);
+    s.push(char::from(b'a'.checked_add(f64_u8(lo)).unwrap_or(b'?')));
+    s.push(char::from(b'a'.checked_add(f64_u8(la)).unwrap_or(b'?')));
     s
 }
 
@@ -539,11 +565,12 @@ fn h_north(it: &mut Interp, size: f64) {
 
 fn h_legend(it: &mut Interp, a: &[Value]) {
     let Some(mv) = it.st.map.clone() else { return };
-    let entries = a.get(2).and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let entries = a.get(2).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
     let mut y = mv.y + mv.h - 14.0 - entries.len() as f64 * 12.0;
     let x = mv.x + mv.w - 150.0;
     it.reserve_map_box(x, y - it.st.tsize, 150.0, entries.len() as f64 * 12.0 + it.st.tsize);
-    for e in &entries {
+    for e in entries {
+        if !it.spend(1) { break; }
         let text = e.get(2).and_then(|v| v.as_str()).unwrap_or("");
         it.text_at(x, y, text, Some(0), 1.0);
         y += 12.0;
@@ -552,19 +579,28 @@ fn h_legend(it: &mut Interp, a: &[Value]) {
 
 pub(crate) fn gpx(it: &Interp) -> String {
     let mut s = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"SCRIBE viewer\">\n");
-    let mut ids: Vec<u64> = it.wpt.keys().copied().collect();
+    let len = it.wpt.len();
+    let cmp = usize::try_from(len.checked_ilog2().unwrap_or(0)).unwrap_or(usize::MAX);
+    let mut ids: Vec<u64> = if crate::fuel::charge(len.saturating_mul(cmp.saturating_add(1))) {
+        it.wpt.keys().copied().collect()
+    } else {
+        Vec::new()
+    };
     ids.sort();
     for id in ids {
-        let w = &it.wpt[&id];
+        let Some(w) = it.wpt.get(&id) else { continue };
         let name = w.get(7).and_then(|v| v.as_str()).unwrap_or("");
+        if !crate::fuel::charge(name.len().saturating_add(1)) { break; }
         s.push_str(&format!("<wpt lat=\"{:.5}\" lon=\"{:.5}\"><name>{}</name></wpt>\n", ll(w, 2), ll(w, 3), xml(name)));
     }
-    for (_id, tk) in &it.track {
+    for tk in it.track.values() {
+        if !crate::fuel::charge(1) { break; }
         s.push_str("<trk><trkseg>\n");
         if let Some(segs) = tk.get(4).and_then(|v| v.as_array()) {
-            for sg in segs {
+            'segments: for sg in segs {
                 if let Some(sg) = sg.as_array() {
                     for p in sg {
+                        if !crate::fuel::charge(1) { break 'segments; }
                         s.push_str(&format!("<trkpt lat=\"{:.5}\" lon=\"{:.5}\"/>\n", ll(p, 0), ll(p, 1)));
                     }
                 }
@@ -670,9 +706,7 @@ fn h_decl(it: &mut Interp, a: &[Value]) {
         ty += tsz + 3.0;
     }
     let _ = conv;
-    let slots = it.slots.clone();
     it.st = saved;
-    it.slots = slots;
 }
 
 fn star(x: f64, y: f64, r: f64) -> Vec<Seg> {
@@ -687,11 +721,72 @@ fn star(x: f64, y: f64, r: f64) -> Vec<Seg> {
     s
 }
 
+pub(crate) const LAND_UNAVAILABLE: &str = "Bundled land layer is unavailable";
+
+pub(crate) fn land_ops() -> Result<&'static [Value], &'static str> {
+    static LAND: OnceLock<Result<Vec<Value>, String>> = OnceLock::new();
+    land_cached(&LAND)
+}
+
+fn land_cached(cache: &OnceLock<Result<Vec<Value>, String>>) -> Result<&[Value], &str> {
+    cache.get_or_init(|| crate::fuel::with_bundled_assets(load_bundled_land))
+        .as_deref().map_err(String::as_str)
+}
+
+fn load_bundled_land() -> Result<Vec<Value>, String> {
+    const ASSET: &[u8] = include_bytes!("../../../scribe/lib/ne110_land.sbrd");
+    const HEADER: &[u8] = b"\x89SCRB\r\n\x1a\x01\x40\x01";
+    // Reviewed dimensions of this pinned Natural Earth rendition. A replacement
+    // asset must update these together, not silently cache a decoded prefix.
+    const PATHS: usize = 127;
+    const POINTS: usize = 4150;
+    let frame = ASSET.strip_prefix(HEADER).ok_or("invalid bundled land header")?;
+    let mut r = crate::read::R::new(frame);
+    if r.u8().map_err(|e| e.0)? != b'D' { return Err("invalid bundled land frame".into()); }
+    let body_len = r.size().map_err(|e| e.0)?;
+    r.raw(body_len).map_err(|e| e.0)?;
+    r.raw(2).map_err(|e| e.0)?;
+    if r.more() { return Err("trailing bundled land data".into()); }
+
+    let doc = crate::decode::decode(ASSET, crate::decode::Policy::Reject)
+        .map_err(|e| e.to_string())?.value;
+    let empty = |key| doc.get(key).and_then(Value::as_array).is_some_and(Vec::is_empty);
+    if !empty("warnings") || !empty("undecodable") { return Err("incomplete bundled land decode".into()); }
+    let ops = doc.get("chunks").and_then(Value::as_array).and_then(|chunks| match chunks.as_slice() {
+        [draw] if draw.get("type").and_then(Value::as_str) == Some("D") => draw.get("ops").and_then(Value::as_array),
+        _ => None,
+    }).ok_or("missing bundled land paths")?;
+    if ops.len() != PATHS { return Err("unexpected bundled land path count".into()); }
+
+    let mut points = 0usize;
+    for op in ops {
+        let Some([name, flags, coords]) = op.as_array().map(Vec::as_slice) else {
+            return Err("invalid bundled land path shape".into());
+        };
+        let Some([scale, coords]) = coords.as_array().map(Vec::as_slice) else {
+            return Err("invalid bundled land geometry".into());
+        };
+        let coords = coords.as_array().ok_or("missing bundled land coordinates")?;
+        if name.as_str() != Some("GEOPATH")
+            || flags.as_u64().and_then(|n| u8::try_from(n).ok()).is_none()
+            || scale.as_u64().is_none()
+            || coords.len() < 3
+            || !coords.iter().all(|point| matches!(point.as_array().map(Vec::as_slice),
+                Some([x, y]) if x.as_i64().is_some() && y.as_i64().is_some()))
+        {
+            return Err("invalid bundled land path".into());
+        }
+        points = points.checked_add(coords.len()).ok_or("bundled land point count overflow")?;
+    }
+    if points != POINTS { return Err("unexpected bundled land point count".into()); }
+    Ok(ops.clone())
+}
+
 fn h_layer(it: &mut Interp, a: &[Value]) {
     let Some(mv) = it.st.map.clone() else { return };
     let layer = a.get(1).and_then(|v| v.as_u64()).unwrap_or(0);
     let flags = a.get(2).and_then(|v| v.as_u64()).unwrap_or(0);
-    let param = a.get(3).and_then(|v| v.as_f64()).unwrap_or(0.0);
+    let param = a.get(3).and_then(Value::as_u64).unwrap_or_default();
     let mut la0 = mv.la0.min(mv.la1);
     let mut la1 = mv.la0.max(mv.la1);
     let mut lo0 = mv.lo0.min(mv.lo1);
@@ -706,8 +801,9 @@ fn h_layer(it: &mut Interp, a: &[Value]) {
         }
     }
     if layer == 10 {
-        if !crate::region::draw(it, param as u64) {
-            it.note_once(&crate::region::notice(param as u64));
+        let fips = param;
+        if !crate::region::draw(it, fips) {
+            it.note_once(&crate::region::notice(fips));
         }
         return;
     }
@@ -716,7 +812,10 @@ fn h_layer(it: &mut Interp, a: &[Value]) {
         6 => "hillshade", 7 => "relief", 8 => "buildings", 9 => "places", _ => "layer",
     };
     if layer == 1 || layer == 2 {
-        let ops = crate::view::land_ops();
+        let Ok(ops) = land_ops() else {
+            it.note_once(LAND_UNAVAILABLE);
+            return;
+        };
         it.slots_color(246, (221, 234, 200, 255));
         it.slots_color(247, (150, 160, 140, 255));
         it.slots_color(233, (70, 110, 150, 255));
@@ -727,9 +826,9 @@ fn h_layer(it: &mut Interp, a: &[Value]) {
         for op in ops.iter() {
             if op[0].as_str() == Some("GEOPATH") {
                 if layer == 1 {
-                    it.geopath(nu(&op[1]) as u8, &op[2], Some((247, 248)));
+                    it.geopath(u8::try_from(nu(&op[1])).unwrap_or_default(), &op[2], Some((247, 248)));
                 } else {
-                    it.geopath(nu(&op[1]) as u8, &op[2], Some((0, 234)));
+                    it.geopath(u8::try_from(nu(&op[1])).unwrap_or_default(), &op[2], Some((0, 234)));
                 }
             }
         }
@@ -743,7 +842,7 @@ fn h_layer(it: &mut Interp, a: &[Value]) {
             it.note_once("Map layer 'contours' is not available on this receiver (no elevation data for a whole-globe view). Upgrade recommended.");
             return;
         }
-        let interval = if param > 0.0 { param / 10.0 } else { 20.0 };
+        let interval = if param > 0 { param as f64 / 10.0 } else { 20.0 };
         match crate::contour::lines(la0, la1, lo0, lo1, interval) {
             None => it.note_once("Map layer 'contours' is not available on this receiver (no DEM tile covers this area). Upgrade recommended."),
             Some(levels) => {
@@ -751,11 +850,12 @@ fn h_layer(it: &mut Interp, a: &[Value]) {
                 it.slots_color(231, (150, 95, 45, 255));
                 let saved = it.st.clone();
                 for (level, polys) in levels {
-                    let idx = (level / interval).round() as i64 % 5 == 0;
+                    let idx = f64_i64((level / interval).round()) % 5 == 0;
                     it.st.fill = 0;
                     it.st.stroke = if idx { 232 } else { 233 };
                     it.st.width = if idx { 2.2 } else { 1.1 };
                     for poly in polys {
+                        if !it.spend(poly.len()) { break; }
                         let px: Vec<crate::geom::Pt> = poly.iter().map(|(la, lo)| it.project(&mv, *la, *lo)).collect();
                         if px.len() >= 2 {
                             it.shape(it.poly(&px, false), false, true, false, true);
@@ -764,13 +864,13 @@ fn h_layer(it: &mut Interp, a: &[Value]) {
                             let k = px.len() / 2;
                             it.st.tsize = 7.0;
                             it.st.tcolor = 232;
-                            it.text_at(px[k].0, px[k].1, &format!("{level:.0}"), Some(1), 1.0);
+                            if let Some(p) = px.get(k) {
+                                it.text_at(p.0, p.1, &format!("{level:.0}"), Some(1), 1.0);
+                            }
                         }
                     }
                 }
-                let slots = it.slots.clone();
                 it.st = saved;
-                it.slots = slots;
             }
         }
         return;
@@ -788,6 +888,27 @@ fn xml(s: &str) -> String {
 
 impl Interp {
     pub(crate) fn slots_color(&mut self, slot: u64, c: (u8, u8, u8, u8)) {
-        self.slots.insert(slot, Slot::C(c.0, c.1, c.2, c.3));
+        self.set_slot(slot, Slot::C(c.0, c.1, c.2, c.3));
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cold_bundled_land_cache_loads_complete_asset_without_spending_request_work() {
+        let _request = crate::fuel::Scope::enter();
+        let limit = crate::fuel::LIMIT;
+        assert!(crate::fuel::charge(limit.checked_sub(1).unwrap()));
+        let cold = OnceLock::new();
+        let ops = land_cached(&cold).expect("complete pinned land asset");
+        assert_eq!(ops.len(), 127);
+        assert_eq!(crate::fuel::remaining(), 1);
+        assert!(crate::fuel::charge(1));
+        assert!(std::ptr::eq(ops, land_cached(&cold).unwrap()));
+        assert_eq!(crate::fuel::remaining(), 0);
+        assert!(!crate::fuel::charge(1));
     }
 }

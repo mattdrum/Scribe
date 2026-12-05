@@ -69,6 +69,7 @@ for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html",
 }
 
 copyFileSync(join(root, "app/web/audio.js"), join(dist, "audio.js"));
+copyFileSync(join(root, "app/web/receive-input.mjs"), join(dist, "receive-input.mjs"));
 copyFileSync(join(root, "app/web/basemap.js"), join(dist, "basemap.js"));
 
 cpSync(join(root, "app/web/radio"), join(dist, "radio"), {recursive: true});

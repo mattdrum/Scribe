@@ -355,7 +355,7 @@ def _enc_symdef(cs):
     return w
 
 
-def _dec_symdef(r):
+def _dec_symdef(r, *, table_work=None):
     idx, name, prefix = r.u(), r.str(), r.str()
     label = "nesw"[r.u8() & 3]
     box = tuple(r.s() for _ in range(4))
@@ -367,7 +367,7 @@ def _dec_symdef(r):
     ops = None
     if n:
         body = r.raw(n)
-        ops = F.decode_ops(F.R(body), len(body))
+        ops = F.decode_ops(F.R(body, fuel=r.fuel), len(body), table_work=table_work)
     return CustomSym(idx, name, prefix, label, box, pins, ops)
 
 
@@ -385,29 +385,38 @@ def simplify(pts):
     return out
 
 
-def decode(b: bytes) -> Schematic:
-    r = F.R(b)
+def _grid_add(value, delta):
+    result = value + delta
+    if not -(1 << 63) <= result < (1 << 63):
+        raise ValueError("schematic coordinate out of range")
+    return result
+
+
+def decode(b: bytes, *, table_work=None, fuel=None) -> Schematic:
+    r = F.R(b, fuel=fuel)
     ox, oy = r.s(), r.s()
     step = r.u()
     fl = r.u8()
     ew, eh = r.u(), r.u()
+    if ew >= 1 << 63 or eh >= 1 << 63:
+        raise ValueError("integer does not fit")
     s = Schematic((ox, oy), step, "iec" if fl & FL_IEC else "ieee", bool(fl & FL_RKM), bool(fl & FL_HOP),
                   hide_ref=bool(fl & FL_NOREF), hide_val=bool(fl & FL_NOVAL))
     if fl & FL_EXT:
         for _ in range(r.u()):
             tag, ln = r.u(), r.u()
-            body = F.R(r.raw(ln))
+            body = F.R(r.raw(ln), fuel=r.fuel)
             if tag == 1:
                 s.tsize = body.u()
             elif tag == 2:
-                cs = _dec_symdef(body)
+                cs = _dec_symdef(body, table_work=table_work)
                 s.symdefs[cs.idx] = cs
             # other tags: skipped by length (forward compatible)
     n = r.u()
     px = py = 0
     for _ in range(n):
         t = r.u(); o = r.u8()
-        px += r.s(); py += r.s()
+        px = _grid_add(px, r.s()); py = _grid_add(py, r.s())
         info = s.symdefs.get(t) or (REG[t] if t < len(REG) else None)
         if info is None:
             raise ValueError(f"unknown schematic symbol index {t} (library 9 v1 has {len(REG)}; "
@@ -438,7 +447,10 @@ def decode(b: bytes) -> Schematic:
             k = h >> 1
             pins, prev = [], None
             for _ in range(k):
-                x = r.u() if prev is None else prev + 1 + r.u()
+                delta = r.u()
+                x = delta if prev is None else prev + 1 + delta
+                if x > (1 << 64) - 1:
+                    raise ValueError("schematic net pin index out of range")
                 pins.append(owner[x]); prev = x
             s.nets.append((name, pins))
     if fl & FL_WIRES:
@@ -449,23 +461,58 @@ def decode(b: bytes) -> Schematic:
             if nseg == 0:
                 pts = []
                 for _ in range(r.u()):
-                    cur = (cur[0] + r.s(), cur[1] + r.s()); pts.append(cur)
+                    cur = (_grid_add(cur[0], r.s()), _grid_add(cur[1], r.s())); pts.append(cur)
             else:
                 if h & 2:
                     i, j = owner[r.u()]
-                    st = s.parts[i].pin_grid(j)
+                    x, y = s.parts[i].pin_grid(j)
+                    st = (_grid_add(x, 0), _grid_add(y, 0))
                 else:
-                    st = (cur[0] + r.s(), cur[1] + r.s())
+                    st = (_grid_add(cur[0], r.s()), _grid_add(cur[1], r.s()))
                 pts = [st]
                 vert = bool(h & 1)
                 for _ in range(nseg):
                     L = r.s()
                     x, y = pts[-1]
-                    pts.append((x, y + L) if vert else (x + L, y))
+                    pts.append((x, _grid_add(y, L)) if vert else (_grid_add(x, L), y))
                     vert = not vert
             s.wires.append(pts)
-            cur = pts[-1]
+            if pts:
+                cur = pts[-1]
     return s
+
+
+
+def _admit_render_int(value):
+    if not -(1 << 63) <= value < (1 << 63):
+        raise ValueError("schematic render coordinate out of range")
+
+
+def admit(body: bytes, *, table_work=None, fuel=None):
+    """Check structural and projected integer limits without routing or emitting ops."""
+    scene = decode(body, table_work=table_work, fuel=fuel)
+    step = float(scene.step)
+    sx, sy = (float(v) for v in scene.origin)
+    # Match the emitter's width check where that projection is defined.
+    if step:
+        w = max(0.11 * step, 0.5)
+        _admit_render_int(max(2 * w / (step / 8), 1.0))
+    for part in scene.parts:
+        _admit_render_int(sx + float(part.x) * step)
+        _admit_render_int(sy + float(part.y) * step)
+        _admit_render_int((step / 8) * 256)
+        for idx in range(len(part.pins())):
+            x, y = part.pin_grid(idx)
+            _grid_add(x, 0)
+            _grid_add(y, 0)
+    for wire in scene.wires:
+        if len(wire) < 2:
+            continue
+        for x, y in wire:
+            _admit_render_int(sx + float(x) * step)
+            _admit_render_int(sy + float(y) * step)
+    _admit_render_int(float(scene.tsize) if scene.tsize else max(round(1.2 * step), 1))
+    _admit_render_int(max(0.18 * step, 1.0))
 
 
 # =============================================================== value numbers

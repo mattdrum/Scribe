@@ -1,3 +1,5 @@
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+
 //! SCRIBE encoder. Field layout follows `scribe/scribe/format.py` so a decoded
 //! document re-encodes to the same bytes as the Python reference.
 
@@ -8,25 +10,87 @@ use serde_json::Value;
 
 const FILE_MAGIC: &[u8] = b"\x89SCRB\r\n\x1a";
 
+/// Bound JSON traversals and copies, including native callers which already
+/// hold a parsed value. Check depth before descending, without cloning.
+#[deny(clippy::arithmetic_side_effects)]
+pub(crate) fn admit_author_value(value: &Value) -> Result<(), String> {
+    fn visit(value: &Value, depth: usize) -> bool {
+        if !crate::fuel::charge(1) { return false; }
+        match value {
+            Value::String(text) => crate::fuel::charge(text.len()),
+            Value::Array(items) => depth.checked_sub(1)
+                .is_some_and(|d| items.iter().all(|item| visit(item, d))),
+            Value::Object(items) => depth.checked_sub(1)
+                .is_some_and(|d| items.iter().all(|(key, item)| crate::fuel::charge(key.len()) && visit(item, d))),
+            _ => true,
+        }
+    }
+    if visit(value, 128) { Ok(()) } else { Err("authoring value exceeds work or nesting limit".into()) }
+}
+
+/// Parse local authoring JSON inside its own budget. The sum of the UTF-8
+/// input lengths is admitted before parsing any argument. Parsed value walks
+/// and nested operations share the same authoring ledger for this call.
+pub fn with_authoring_json<const N: usize, T>(
+    inputs: [&str; N],
+    use_values: impl FnOnce([serde_json::Value; N]) -> Result<T, String>,
+) -> Result<T, String> {
+    with_authoring_json_at_limit(inputs, crate::fuel::MAX_INPUT_BYTES, use_values)
+}
+
+fn with_authoring_json_at_limit<const N: usize, T>(
+    inputs: [&str; N],
+    limit: usize,
+    use_values: impl FnOnce([serde_json::Value; N]) -> Result<T, String>,
+) -> Result<T, String> {
+    let total = inputs.iter().try_fold(0usize, |sum, text| sum.checked_add(text.len()));
+    let Some(total) = total.filter(|&n| n <= limit) else {
+        return Err("authoring JSON exceeds SCRIBE input limit".into());
+    };
+    let _scope = crate::fuel::AuthorScope::enter();
+    if !crate::fuel::charge(total) {
+        return Err(crate::fuel::AUTHOR_EXHAUSTED.into());
+    }
+    let mut values = Vec::new();
+    for text in inputs {
+        let value = serde_json::from_str(text).map_err(|err| err.to_string())?;
+        admit_author_value(&value)?;
+        values.push(value);
+    }
+    let values = values.try_into().map_err(|_| "authoring argument count mismatch")?;
+    use_values(values)
+}
+
 pub(crate) struct W {
     pub(crate) b: Vec<u8>,
+    metered: bool,
 }
 
 impl W {
     pub(crate) fn new() -> Self {
-        Self { b: Vec::new() }
+        Self { b: Vec::new(), metered: crate::fuel::authoring() }
+    }
+    fn metered() -> Self { Self { b: Vec::new(), metered: true } }
+    fn charge(&self, units: usize) -> bool { !self.metered || crate::fuel::charge(units) }
+    fn admit_write(&self, bytes: usize) -> bool {
+        if self.metered && self.b.len().saturating_add(bytes) > crate::fuel::MAX_INPUT_BYTES {
+            // Latch failure for callers that use W's infallible write helpers.
+            let _ = crate::fuel::charge(usize::MAX);
+            return false;
+        }
+        self.charge(bytes)
     }
     pub(crate) fn u8(&mut self, v: u8) {
-        self.b.push(v);
+        if self.admit_write(1) { self.b.push(v); }
     }
     pub(crate) fn u(&mut self, mut v: u64) {
         loop {
-            let x = (v & 0x7f) as u8;
+            let x = u8::try_from(v & 0x7f).expect("masked seven-bit varint payload");
             v >>= 7;
             if v != 0 {
-                self.b.push(x | 0x80);
+                self.u8(x | 0x80);
             } else {
-                self.b.push(x);
+                self.u8(x);
                 return;
             }
         }
@@ -35,9 +99,11 @@ impl W {
         self.u(zz(v));
     }
     pub(crate) fn raw(&mut self, d: &[u8]) {
-        self.b.extend_from_slice(d);
+        if self.admit_write(d.len()) { self.b.extend_from_slice(d); }
     }
     pub(crate) fn tstr(&mut self, t: &str) {
+        // STX scans the alphabet/contexts and stages bits before emitting output.
+        if !self.charge(t.len().saturating_mul(16)) { return; }
         let d = t.as_bytes();
         if !t.is_empty() {
             if let Some(z) = stx::encode(t) {
@@ -53,8 +119,14 @@ impl W {
     }
 }
 
-fn zz(v: i64) -> u64 {
-    ((v << 1) ^ (v >> 63)) as u64
+pub(crate) fn zz(v: i64) -> u64 {
+    // ZigZag produces an unsigned bit pattern, not a signed magnitude.
+    u64::from_ne_bytes(((v << 1) ^ (v >> 63)).to_ne_bytes())
+}
+
+fn pack_delta_nibbles(a: i64, b: i64) -> u8 {
+    let nibble = |v| u8::try_from(v & 0xf).expect("masked four-bit delta");
+    nibble(a) << 4 | nibble(b)
 }
 
 struct Pen {
@@ -81,12 +153,59 @@ const L_Q2: Layout = Layout { steps: &[(Pref::Cur, 0), (Pref::At(0), 1)], npts: 
 const L_S2: Layout = Layout { steps: &[(Pref::Cur, 1), (Pref::At(1), 0)], npts: 2, end: 1 };
 
 fn i_of(v: &Value) -> Result<i64, String> {
-    v.as_i64().or_else(|| v.as_u64().map(|u| u as i64)).or_else(|| v.as_f64().map(|f| f as i64)).ok_or_else(|| format!("expected int, got {v}"))
+    if let Some(n) = v.as_i64() {
+        Ok(n)
+    } else if let Some(n) = v.as_u64() {
+        i64::try_from(n).map_err(|_| format!("signed integer out of range: {v}"))
+    } else if let Some(n) = v.as_f64().filter(|n| (-9223372036854775808.0..9223372036854775808.0).contains(n)) {
+        // An authored JSON float within the signed domain is quantized as before.
+        Ok(crate::casts::f64_i64(n))
+    } else {
+        Err(format!("expected signed integer, got {v}"))
+    }
+}
+
+fn u_of(v: &Value) -> Result<u64, String> {
+    if let Some(n) = v.as_u64() {
+        Ok(n)
+    } else if v.is_f64() {
+        v.as_f64()
+            .filter(|n| (0.0..18446744073709551616.0).contains(n))
+            .map(crate::casts::f64_u64)
+            .ok_or_else(|| format!("unsigned integer out of range: {v}"))
+    } else {
+        Err(format!("expected unsigned integer, got {v}"))
+    }
+}
+
+fn byte_of(v: &Value) -> Result<u8, String> {
+    u8::try_from(u_of(v)?).map_err(|_| format!("byte out of range: {v}"))
+}
+
+fn unsigned(n: i64) -> Result<u64, String> {
+    u64::try_from(n).map_err(|_| format!("cannot encode negative unsigned field: {n}"))
+}
+
+fn delta(a: i64, b: i64) -> Result<i64, String> {
+    a.checked_sub(b).ok_or_else(|| "encoded delta does not fit".into())
+}
+
+fn quantize(value: i64, quantum: i64) -> Result<i64, String> {
+    if value.checked_rem(quantum) != Some(0) {
+        return Err(format!("point not on quantum {quantum}"));
+    }
+    value.checked_div(quantum).ok_or_else(|| "invalid coordinate quantum".into())
+}
+
+fn relative_time(value: i64, precision: u8) -> Result<i64, String> {
+    let epoch = 10i64.checked_pow(u32::from(precision))
+        .and_then(|scale| TIME_EPOCH.checked_mul(scale)).ok_or("timestamp epoch out of range")?;
+    delta(value, epoch)
 }
 
 fn xy(v: &Value) -> Result<(i64, i64), String> {
     let a = v.as_array().ok_or("point")?;
-    Ok((i_of(&a[0])?, i_of(&a[1])?))
+    Ok((i_of(a.get(0).ok_or("missing encoding operand")?)?, i_of(a.get(1).ok_or("missing encoding operand")?)?))
 }
 
 fn hex_bytes(v: &Value) -> Result<Vec<u8>, String> {
@@ -95,13 +214,14 @@ fn hex_bytes(v: &Value) -> Result<Vec<u8>, String> {
 }
 
 fn parse_hex(s: &str) -> Result<Vec<u8>, String> {
+    if !crate::fuel::charge(s.len()) { return Err(encoder_work_error()); }
     if s.len() % 2 != 0 {
         return Err("odd hex".into());
     }
-    (0..s.len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(&s[i..i + 2], 16).map_err(|e| e.to_string()))
-        .collect()
+    s.as_bytes().chunks_exact(2).map(|pair| {
+        let digits = std::str::from_utf8(pair).map_err(|e| e.to_string())?;
+        u8::from_str_radix(digits, 16).map_err(|e| e.to_string())
+    }).collect()
 }
 
 fn nib_ok(vals: &[i64]) -> bool {
@@ -116,8 +236,8 @@ fn enc_deltas(w: &mut W, vals: &[i64]) {
         if v.len() % 2 != 0 {
             v.push(0);
         }
-        for i in (0..v.len()).step_by(2) {
-            w.u8((((v[i] & 0xf) as u8) << 4) | ((v[i + 1] & 0xf) as u8));
+        for pair in v.chunks_exact(2) {
+            if let [a, b] = pair { w.u8(pack_delta_nibbles(*a, *b)); }
         }
     } else {
         for d in vals {
@@ -130,13 +250,8 @@ fn pts_to_deltas(pts: &[(i64, i64)], q: i64) -> Result<Vec<i64>, String> {
     let mut prev = (0i64, 0i64);
     let mut out = Vec::new();
     for &(x, y) in pts {
-        let dx = x - prev.0;
-        let dy = y - prev.1;
-        if dx % q != 0 || dy % q != 0 {
-            return Err(format!("point not on quantum {q}"));
-        }
-        out.push(dx / q);
-        out.push(dy / q);
+        out.push(quantize(delta(x, prev.0)?, q)?);
+        out.push(quantize(delta(y, prev.1)?, q)?);
         prev = (x, y);
     }
     Ok(out)
@@ -146,18 +261,14 @@ fn pts1_to_deltas(pts: &[i64], q: i64) -> Result<Vec<i64>, String> {
     let mut prev = 0i64;
     let mut out = Vec::new();
     for &x in pts {
-        let d = x - prev;
-        if d % q != 0 {
-            return Err("slist quantum".into());
-        }
-        out.push(d / q);
+        out.push(quantize(delta(x, prev)?, q)?);
         prev = x;
     }
     Ok(out)
 }
 
 fn enc_chain(w: &mut W, pen: &mut Pen, groups: &[Vec<(i64, i64)>], lay: Layout) -> Result<(), String> {
-    let q = 1i64 << pen.shift;
+    let q = 1i64.checked_shl(pen.shift).filter(|q| *q > 0).ok_or("coordinate shift out of range")?;
     let mut deltas = Vec::new();
     let mut cur = (pen.x, pen.y);
     for g in groups {
@@ -167,17 +278,13 @@ fn enc_chain(w: &mut W, pen: &mut Pen, groups: &[Vec<(i64, i64)>], lay: Layout) 
         for &(pref, idx) in lay.steps {
             let rf = match pref {
                 Pref::Cur => cur,
-                Pref::At(i) => g[i],
+                Pref::At(i) => *g.get(i).ok_or("missing curve reference")?,
             };
-            let dx = g[idx].0 - rf.0;
-            let dy = g[idx].1 - rf.1;
-            if dx % q != 0 || dy % q != 0 {
-                return Err("chain quantum".into());
-            }
-            deltas.push(dx / q);
-            deltas.push(dy / q);
+            let (x, y) = *g.get(idx).ok_or("missing curve point")?;
+            deltas.push(quantize(delta(x, rf.0)?, q)?);
+            deltas.push(quantize(delta(y, rf.1)?, q)?);
         }
-        cur = g[lay.end];
+        cur = *g.get(lay.end).ok_or("missing curve end")?;
     }
     let nib = nib_ok(&deltas);
     w.u(((groups.len() as u64) << 1) | u64::from(nib));
@@ -186,8 +293,8 @@ fn enc_chain(w: &mut W, pen: &mut Pen, groups: &[Vec<(i64, i64)>], lay: Layout) 
         if v.len() % 2 != 0 {
             v.push(0);
         }
-        for i in (0..v.len()).step_by(2) {
-            w.u8((((v[i] & 0xf) as u8) << 4) | ((v[i + 1] & 0xf) as u8));
+        for pair in v.chunks_exact(2) {
+            if let [a, b] = pair { w.u8(pack_delta_nibbles(*a, *b)); }
         }
     } else {
         for d in deltas {
@@ -219,13 +326,15 @@ fn single(w: &mut W, pen: &mut Pen, pts: &[(i64, i64)], lay: Layout) -> Result<(
     for &(pref, idx) in lay.steps {
         let rf = match pref {
             Pref::Cur => cur,
-            Pref::At(i) => pts[i],
+            Pref::At(i) => *pts.get(i).ok_or("missing curve reference")?,
         };
-        w.s(pts[idx].0 - rf.0);
-        w.s(pts[idx].1 - rf.1);
+        let (x, y) = *pts.get(idx).ok_or("missing curve point")?;
+        w.s(delta(x, rf.0)?);
+        w.s(delta(y, rf.1)?);
     }
-    pen.x = pts[lay.end].0;
-    pen.y = pts[lay.end].1;
+    let (x, y) = *pts.get(lay.end).ok_or("missing curve end")?;
+    pen.x = x;
+    pen.y = y;
     Ok(())
 }
 
@@ -248,12 +357,12 @@ fn enc_field(w: &mut W, f: &str, a: &Value) -> Result<(), String> {
             w.u(rows.len() as u64);
             for row in rows {
                 let row = row.as_array().ok_or("kv row")?;
-                let k = i_of(&row[0])? as u64;
+                let k = u_of(row.get(0).ok_or("missing encoding operand")?)?;
                 w.u(k);
                 if k & 1 == 1 {
-                    w.tstr(row[1].as_str().unwrap_or(""));
+                    w.tstr(row.get(1).ok_or("missing encoding operand")?.as_str().unwrap_or(""));
                 } else {
-                    w.s(i_of(&row[1])?);
+                    w.s(i_of(row.get(1).ok_or("missing encoding operand")?)?);
                 }
             }
         }
@@ -274,8 +383,8 @@ fn enc_field(w: &mut W, f: &str, a: &Value) -> Result<(), String> {
             w.u(a.len() as u64);
             for row in a {
                 let row = row.as_array().ok_or("ser")?;
-                w.tstr(row[0].as_str().unwrap_or(""));
-                enc_field(w, "slist", &row[1])?;
+                w.tstr(row.get(0).ok_or("missing encoding operand")?.as_str().unwrap_or(""));
+                enc_field(w, "slist", row.get(1).ok_or("missing encoding operand")?)?;
             }
         }
         "PL" => {
@@ -295,10 +404,13 @@ fn enc_field(w: &mut W, f: &str, a: &Value) -> Result<(), String> {
                 let mut deltas = Vec::new();
                 for p in a {
                     let p = p.as_array().ok_or("p3")?;
-                    for i in 0..3 {
-                        let x = i_of(&p[i])?;
-                        deltas.push(x - prev[i]);
-                        prev[i] = x;
+                    let [x, y, z] = p.get(..3).ok_or("short 3D point")? else {
+                        return Err("short 3D point".into());
+                    };
+                    for (operand, prior) in [x, y, z].into_iter().zip(&mut prev) {
+                        let value = i_of(operand)?;
+                        deltas.push(delta(value, *prior)?);
+                        *prior = value;
                     }
                 }
                 enc_deltas(w, &deltas);
@@ -320,17 +432,18 @@ fn enc_field(w: &mut W, f: &str, a: &Value) -> Result<(), String> {
                 w.u(face.len() as u64);
                 for i in face {
                     let i = i_of(i)?;
-                    w.s(i - prev);
+                    w.s(delta(i, prev)?);
                     prev = i;
                 }
             }
         }
         "GL" => {
             let a = a.as_array().ok_or("GL")?;
-            let q = i_of(&a[0])? as u8;
-            let pts = points_of(&a[1])?;
+            let q = byte_of(a.get(0).ok_or("missing encoding operand")?)?;
+            let pts = points_of(a.get(1).ok_or("missing encoding operand")?)?;
             w.u8(q);
-            enc_deltas(w, &pts_to_deltas(&pts, 1i64 << q)?);
+            let scale = 1i64.checked_shl(u32::from(q)).filter(|v| *v > 0).ok_or("coordinate shift out of range")?;
+            enc_deltas(w, &pts_to_deltas(&pts, scale)?);
         }
         _ => return Err(format!("bad field {f}")),
     }
@@ -339,14 +452,14 @@ fn enc_field(w: &mut W, f: &str, a: &Value) -> Result<(), String> {
 
 fn enc_one(w: &mut W, pen: &mut Pen, f: &str, a: &Value) -> Result<(), String> {
     match f {
-        "u" => w.u(i_of(a)? as u64),
+        "u" => w.u(u_of(a)?),
         "s" => w.s(i_of(a)?),
-        "b" => w.u8(i_of(a)? as u8),
+        "b" => w.u8(byte_of(a)?),
         "str" => w.tstr(a.as_str().unwrap_or("")),
         "P" => {
             let (x, y) = xy(a)?;
-            w.s(x - pen.x);
-            w.s(y - pen.y);
+            w.s(delta(x, pen.x)?);
+            w.s(delta(y, pen.y)?);
             pen.x = x;
             pen.y = y;
         }
@@ -365,7 +478,7 @@ fn enc_one(w: &mut W, pen: &mut Pen, f: &str, a: &Value) -> Result<(), String> {
             let a = a.as_array().ok_or("ulist")?;
             w.u(a.len() as u64);
             for v in a {
-                w.u(i_of(v)? as u64);
+                w.u(u_of(v)?);
             }
         }
         "stops" => {
@@ -373,13 +486,13 @@ fn enc_one(w: &mut W, pen: &mut Pen, f: &str, a: &Value) -> Result<(), String> {
             w.u(a.len() as u64);
             for s in a {
                 let s = s.as_array().ok_or("stop")?;
-                w.u8(i_of(&s[0])? as u8);
-                w.u(i_of(&s[1])? as u64);
+                w.u8(byte_of(s.get(0).ok_or("missing encoding operand")?)?);
+                w.u(u_of(s.get(1).ok_or("missing encoding operand")?)?);
             }
         }
         "TBL" => enc_table(w, a)?,
         "ops" => {
-            let inner = W::new();
+            let inner = W::metered();
             let mut iw = inner;
             let mut ip = Pen { x: 0, y: 0, shift: 0 };
             enc_ops(&mut iw, &mut ip, a)?;
@@ -395,16 +508,16 @@ fn enc_one(w: &mut W, pen: &mut Pen, f: &str, a: &Value) -> Result<(), String> {
 
 fn enc_table(w: &mut W, a: &Value) -> Result<(), String> {
     let a = a.as_array().ok_or("TBL")?;
-    let flags = i_of(&a[0])? as u8;
-    let colw = a[1].as_array().ok_or("colw")?;
-    let rowh = i_of(&a[2])?;
-    let cells = a[3].as_array().ok_or("cells")?;
+    let flags = byte_of(a.get(0).ok_or("missing encoding operand")?)?;
+    let colw = a.get(1).ok_or("missing encoding operand")?.as_array().ok_or("colw")?;
+    let rowh = u_of(a.get(2).ok_or("missing encoding operand")?)?;
+    let cells = a.get(3).ok_or("missing encoding operand")?.as_array().ok_or("cells")?;
     w.u8(flags);
     w.u(colw.len() as u64);
     w.u(cells.len() as u64);
-    w.u(rowh as u64);
+    w.u(rowh);
     for c in colw {
-        w.u(i_of(c)? as u64);
+        w.u(u_of(c)?);
     }
     for row in cells {
         for cell in row.as_array().ok_or("row")? {
@@ -414,7 +527,7 @@ fn enc_table(w: &mut W, a: &Value) -> Result<(), String> {
                 w.raw(d);
             } else if let Some(arr) = cell.as_array() {
                 if arr.first().and_then(|v| v.as_str()) == Some("F") {
-                    w.u((i_of(&arr[1])? as u64) << 1 | 1);
+                    w.u((u_of(arr.get(1).ok_or("missing encoding operand")?)?) << 1 | 1);
                 } else {
                     return Err("table cell".into());
                 }
@@ -432,17 +545,17 @@ fn enc_notes(w: &mut W, a: &Value) -> Result<(), String> {
     let mut pv = 100i64;
     for n in a {
         let n = n.as_array().ok_or("note")?;
-        w.u(i_of(&n[0])? as u64);
-        let nb = i_of(&n[1])? as u8;
-        let v = i_of(&n[2])?;
+        w.u(u_of(n.get(0).ok_or("missing encoding operand")?)?);
+        let nb = byte_of(n.get(1).ok_or("missing encoding operand")?)?;
+        let v = i_of(n.get(2).ok_or("missing encoding operand")?)?;
         if v != pv {
             w.u8(nb | 0x80);
-            w.u8(v as u8);
+            w.u8(u8::try_from(v).map_err(|_| "note volume out of range")?);
             pv = v;
         } else {
             w.u8(nb & 0x7f);
         }
-        w.u(i_of(&n[3])? as u64);
+        w.u(u_of(n.get(3).ok_or("missing encoding operand")?)?);
     }
     Ok(())
 }
@@ -454,10 +567,10 @@ fn enc_keys(w: &mut W, a: &Value) -> Result<(), String> {
     let mut pv = 0i64;
     for k in a {
         let k = k.as_array().ok_or("key")?;
-        let t = i_of(&k[0])?;
-        let v = i_of(&k[1])?;
-        w.u((t - pt) as u64);
-        w.s(v - pv);
+        let t = i_of(k.get(0).ok_or("missing encoding operand")?)?;
+        let v = i_of(k.get(1).ok_or("missing encoding operand")?)?;
+        w.u(unsigned(t.checked_sub(pt).ok_or("key time difference out of range")?)?);
+        w.s(delta(v, pv)?);
         pt = t;
         pv = v;
     }
@@ -469,10 +582,10 @@ const SERIES_BLOCK: usize = 32;
 
 fn prec_of(v: &Value) -> Option<(u8, u8, u8, u64)> {
     let a = v.get("$prec")?.as_array()?;
-    let c = i_of(&a[0]).ok()? as u8;
-    let e = i_of(&a[1]).ok()? as u8;
-    let t = i_of(&a[2]).ok()? as u8;
-    let d = i_of(&a[3]).ok()? as u64;
+    let c = byte_of(a.get(0)?).ok()?;
+    let e = byte_of(a.get(1)?).ok()?;
+    let t = byte_of(a.get(2)?).ok()?;
+    let d = u_of(a.get(3)?).ok()?;
     if c == 0 && e == 0 && t == 0 && d == 0 {
         None
     } else {
@@ -481,12 +594,8 @@ fn prec_of(v: &Value) -> Option<(u8, u8, u8, u64)> {
 }
 
 fn split_prec<'a>(args: &'a [Value], n: usize) -> (&'a [Value], Option<(u8, u8, u8, u64)>) {
-    if args.len() > n {
-        if let Some(pr) = prec_of(&args[n]) {
-            return (&args[..n], Some(pr));
-        }
-    }
-    (&args[..n.min(args.len())], None)
+    let prefix = args.get(..n.min(args.len())).unwrap_or(args);
+    (prefix, args.get(n).and_then(prec_of))
 }
 
 fn write_prec(w: &mut W, pr: (u8, u8, u8, u64)) {
@@ -511,9 +620,9 @@ fn enc_simple(w: &mut W, kinds: &[&str], args: &[Value]) -> Result<(), String> {
     }
     for (k, v) in kinds.iter().zip(args.iter()) {
         match *k {
-            "u" => w.u(i_of(v)? as u64),
+            "u" => w.u(u_of(v)?),
             "s" => w.s(i_of(v)?),
-            "b" => w.u8(i_of(v)? as u8),
+            "b" => w.u8(byte_of(v)?),
             "str" => w.tstr(v.as_str().unwrap_or("")),
             _ => return Err("simple kind".into()),
         }
@@ -528,14 +637,10 @@ fn enc_simple_p(w: &mut W, kinds: &[&str], flag_idx: usize, args: &[Value]) -> R
             w.tstr(v.as_str().unwrap_or(""));
             continue;
         }
-        let mut n = i_of(v)?;
-        if i == flag_idx && pr.is_some() {
-            n |= 128;
-        }
         match *k {
-            "u" => w.u(n as u64),
-            "s" => w.s(n),
-            "b" => w.u8(n as u8),
+            "u" => w.u(u_of(v)?),
+            "s" => w.s(i_of(v)?),
+            "b" => w.u8(byte_of(v)? | if i == flag_idx && pr.is_some() { 128 } else { 0 }),
             _ => return Err("simple_p".into()),
         }
         if i == flag_idx {
@@ -549,29 +654,29 @@ fn enc_simple_p(w: &mut W, kinds: &[&str], flag_idx: usize, args: &[Value]) -> R
 
 fn enc_wpt(w: &mut W, args: &[Value]) -> Result<(), String> {
     let (a, pr) = split_prec(args, 8);
-    let ele = &a[3];
-    let tm = &a[4];
-    let cmt = a[7].as_str().unwrap_or("");
+    let ele = a.get(3).ok_or("missing encoding operand")?;
+    let tm = a.get(4).ok_or("missing encoding operand")?;
+    let cmt = a.get(7).ok_or("missing encoding operand")?.as_str().unwrap_or("");
     let fl = u8::from(!ele.is_null())
         | (u8::from(!tm.is_null()) << 1)
         | (u8::from(!cmt.is_empty()) << 2)
         | (u8::from(pr.is_some()) << 7);
-    w.u(i_of(&a[0])? as u64);
+    w.u(u_of(a.get(0).ok_or("missing encoding operand")?)?);
     w.u8(fl);
     if let Some(pr) = pr {
         write_prec(w, pr);
     }
-    w.s(i_of(&a[1])?);
-    w.s(i_of(&a[2])?);
+    w.s(i_of(a.get(1).ok_or("missing encoding operand")?)?);
+    w.s(i_of(a.get(2).ok_or("missing encoding operand")?)?);
     if !ele.is_null() {
         w.s(i_of(ele)?);
     }
     if !tm.is_null() {
         let tl = pr.map(|p| p.2).unwrap_or(0);
-        w.s(i_of(tm)? - TIME_EPOCH * 10i64.pow(tl as u32));
+        w.s(relative_time(i_of(tm)?, tl)?);
     }
-    w.u(i_of(&a[5])? as u64);
-    w.tstr(a[6].as_str().unwrap_or(""));
+    w.u(u_of(a.get(5).ok_or("missing encoding operand")?)?);
+    w.tstr(a.get(6).ok_or("missing encoding operand")?.as_str().unwrap_or(""));
     if !cmt.is_empty() {
         w.tstr(cmt);
     }
@@ -580,26 +685,26 @@ fn enc_wpt(w: &mut W, args: &[Value]) -> Result<(), String> {
 
 fn enc_route(w: &mut W, args: &[Value]) -> Result<(), String> {
     let (a, pr) = split_prec(args, 4);
-    w.u(i_of(&a[0])? as u64);
-    w.tstr(a[1].as_str().unwrap_or(""));
-    w.u8(i_of(&a[2])? as u8 | if pr.is_some() { 128 } else { 0 });
+    w.u(u_of(a.get(0).ok_or("missing encoding operand")?)?);
+    w.tstr(a.get(1).ok_or("missing encoding operand")?.as_str().unwrap_or(""));
+    w.u8(byte_of(a.get(2).ok_or("missing encoding operand")?)? | if pr.is_some() { 128 } else { 0 });
     if let Some(pr) = pr {
         write_prec(w, pr);
     }
-    let items = a[3].as_array().ok_or("route")?;
+    let items = a.get(3).ok_or("missing encoding operand")?.as_array().ok_or("route")?;
     w.u(items.len() as u64);
     let mut pla = 0i64;
     let mut plo = 0i64;
     for it in items {
         let it = it.as_array().ok_or("route item")?;
-        if it[0].as_str() == Some("w") {
-            w.u((i_of(&it[1])? as u64) << 1 | 1);
+        if it.get(0).ok_or("missing encoding operand")?.as_str() == Some("w") {
+            w.u((u_of(it.get(1).ok_or("missing encoding operand")?)?) << 1 | 1);
         } else {
-            let la = i_of(&it[1])?;
-            let lo = i_of(&it[2])?;
+            let la = i_of(it.get(1).ok_or("missing encoding operand")?)?;
+            let lo = i_of(it.get(2).ok_or("missing encoding operand")?)?;
             w.u(0);
-            w.s(la - pla);
-            w.s(lo - plo);
+            w.s(delta(la, pla)?);
+            w.s(delta(lo, plo)?);
             pla = la;
             plo = lo;
         }
@@ -612,13 +717,13 @@ fn point_i(p: &Value, k: usize) -> Result<i64, String> {
     if a.get(k).map(|v| v.is_null()).unwrap_or(true) {
         return Ok(0);
     }
-    i_of(&a[k])
+    i_of(a.get(k).ok_or("missing encoding operand")?)
 }
 
 fn enc_track(w: &mut W, args: &[Value]) -> Result<(), String> {
     let (a, pr) = split_prec(args, 4);
-    let flags = i_of(&a[2])? as u8;
-    let segs = a[3].as_array().ok_or("segs")?;
+    let flags = byte_of(a.get(2).ok_or("missing encoding operand")?)?;
+    let segs = a.get(3).ok_or("missing encoding operand")?.as_array().ok_or("segs")?;
     let has_e = flags & 1 != 0;
     let has_t = flags & 2 != 0;
     let tl = pr.map(|p| p.2).unwrap_or(0);
@@ -627,19 +732,21 @@ fn enc_track(w: &mut W, args: &[Value]) -> Result<(), String> {
         for sg in segs {
             let sg = sg.as_array().ok_or("seg")?;
             for w in sg.windows(2) {
-                dts.push(point_i(&w[1], 3)? - point_i(&w[0], 3)?);
+                let [previous, next] = w else { continue };
+                dts.push(delta(point_i(next, 3)?, point_i(previous, 3)?)?);
             }
         }
     }
-    let regular = has_t && !dts.is_empty() && dts.iter().all(|d| *d == dts[0]);
-    w.u(i_of(&a[0])? as u64);
-    w.tstr(a[1].as_str().unwrap_or(""));
+    let interval = dts.first().copied().filter(|first| has_t && dts.iter().all(|d| d == first));
+    let regular = interval.is_some();
+    w.u(u_of(a.get(0).ok_or("missing encoding operand")?)?);
+    w.tstr(a.get(1).ok_or("missing encoding operand")?.as_str().unwrap_or(""));
     w.u8(flags | if regular { 4 } else { 0 } | if pr.is_some() { 128 } else { 0 });
     if let Some(pr) = pr {
         write_prec(w, pr);
     }
-    if regular {
-        w.u(dts[0] as u64);
+    if let Some(interval) = interval {
+        w.u(unsigned(interval)?);
     }
     w.u(segs.len() as u64);
     for sg in segs {
@@ -648,16 +755,19 @@ fn enc_track(w: &mut W, args: &[Value]) -> Result<(), String> {
         if sg.is_empty() {
             continue;
         }
-        w.s(point_i(&sg[0], 0)?);
-        w.s(point_i(&sg[0], 1)?);
+        w.s(point_i(sg.get(0).ok_or("missing encoding operand")?, 0)?);
+        w.s(point_i(sg.get(0).ok_or("missing encoding operand")?, 1)?);
         if has_e {
-            w.s(point_i(&sg[0], 2)?);
+            w.s(point_i(sg.get(0).ok_or("missing encoding operand")?, 2)?);
         }
         if has_t {
-            w.s(point_i(&sg[0], 3)? - TIME_EPOCH * 10i64.pow(tl as u32));
+            w.s(relative_time(point_i(sg.first().ok_or("missing track point")?, 3)?, tl)?);
         }
         let diff = |k: usize| -> Result<Vec<i64>, String> {
-            (1..sg.len()).map(|i| Ok(point_i(&sg[i], k)? - point_i(&sg[i - 1], k)?)).collect()
+            sg.windows(2).map(|pair| {
+                let [a,b] = pair else { return Err("missing track pair".into()) };
+                delta(point_i(b,k)?, point_i(a,k)?)
+            }).collect()
         };
         enc_series(w, &diff(0)?);
         enc_series(w, &diff(1)?);
@@ -673,13 +783,13 @@ fn enc_track(w: &mut W, args: &[Value]) -> Result<(), String> {
 
 fn enc_area(w: &mut W, args: &[Value]) -> Result<(), String> {
     let (a, pr) = split_prec(args, 4);
-    w.u(i_of(&a[0])? as u64);
-    w.tstr(a[1].as_str().unwrap_or(""));
-    w.u8(i_of(&a[2])? as u8 | if pr.is_some() { 128 } else { 0 });
+    w.u(u_of(a.get(0).ok_or("missing encoding operand")?)?);
+    w.tstr(a.get(1).ok_or("missing encoding operand")?.as_str().unwrap_or(""));
+    w.u8(byte_of(a.get(2).ok_or("missing encoding operand")?)? | if pr.is_some() { 128 } else { 0 });
     if let Some(pr) = pr {
         write_prec(w, pr);
     }
-    let rings = a[3].as_array().ok_or("rings")?;
+    let rings = a.get(3).ok_or("missing encoding operand")?.as_array().ok_or("rings")?;
     w.u(rings.len() as u64);
     for ring in rings {
         let ring = ring.as_array().ok_or("ring")?;
@@ -687,13 +797,14 @@ fn enc_area(w: &mut W, args: &[Value]) -> Result<(), String> {
         if ring.is_empty() {
             continue;
         }
-        w.s(point_i(&ring[0], 0)?);
-        w.s(point_i(&ring[0], 1)?);
+        w.s(point_i(ring.get(0).ok_or("missing encoding operand")?, 0)?);
+        w.s(point_i(ring.get(0).ok_or("missing encoding operand")?, 1)?);
         let mut d0 = Vec::new();
         let mut d1 = Vec::new();
-        for i in 1..ring.len() {
-            d0.push(point_i(&ring[i], 0)? - point_i(&ring[i - 1], 0)?);
-            d1.push(point_i(&ring[i], 1)? - point_i(&ring[i - 1], 1)?);
+        for pair in ring.windows(2) {
+            let [a, b] = pair else { continue };
+            d0.push(delta(point_i(b, 0)?, point_i(a, 0)?)?);
+            d1.push(delta(point_i(b, 1)?, point_i(a, 1)?)?);
         }
         enc_series(w, &d0);
         enc_series(w, &d1);
@@ -702,12 +813,12 @@ fn enc_area(w: &mut W, args: &[Value]) -> Result<(), String> {
 }
 
 fn enc_mopt(w: &mut W, args: &[Value]) -> Result<(), String> {
-    let flags = i_of(&args[0])? as u8;
-    let units = i_of(&args[1])? as u8;
-    let fmt = i_of(&args[2])? as u8;
-    let mut ext = if args.len() > 3 && !args[3].is_null() { i_of(&args[3])? as u8 } else { 0 };
+    let flags = byte_of(args.get(0).ok_or("missing encoding operand")?)?;
+    let units = byte_of(args.get(1).ok_or("missing encoding operand")?)?;
+    let fmt = byte_of(args.get(2).ok_or("missing encoding operand")?)?;
+    let mut ext = if args.len() > 3 && !args.get(3).ok_or("missing encoding operand")?.is_null() { byte_of(args.get(3).ok_or("missing encoding operand")?)? } else { 0 };
     let date = args.get(4).filter(|v| !v.is_null());
-    let datum = if args.len() > 5 && !args[5].is_null() { i_of(&args[5])? as u64 } else { 0 };
+    let datum = if args.len() > 5 && !args.get(5).ok_or("missing encoding operand")?.is_null() { u_of(args.get(5).ok_or("missing encoding operand")?)? } else { 0 };
     if date.is_some() {
         ext |= 4;
     }
@@ -720,7 +831,7 @@ fn enc_mopt(w: &mut W, args: &[Value]) -> Result<(), String> {
     if ext != 0 {
         w.u8(ext);
         if ext & 4 != 0 {
-            w.u(i_of(date.unwrap())? as u64);
+            w.u(u_of(date.unwrap())?);
         }
         if ext & 8 != 0 {
             w.u(datum);
@@ -731,20 +842,20 @@ fn enc_mopt(w: &mut W, args: &[Value]) -> Result<(), String> {
 
 fn enc_mdecl(w: &mut W, args: &[Value]) -> Result<(), String> {
     let date = args.get(3).filter(|v| !v.is_null());
-    w.u8(i_of(&args[0])? as u8);
-    w.u(i_of(&args[1])? as u64);
-    w.u8(i_of(&args[2])? as u8 | if date.is_some() { 2 } else { 0 });
+    w.u8(byte_of(args.get(0).ok_or("missing encoding operand")?)?);
+    w.u(u_of(args.get(1).ok_or("missing encoding operand")?)?);
+    w.u8(byte_of(args.get(2).ok_or("missing encoding operand")?)? | if date.is_some() { 2 } else { 0 });
     if let Some(d) = date {
-        w.u(i_of(d)? as u64);
+        w.u(u_of(d)?);
     }
     Ok(())
 }
 
 fn enc_mlayer(w: &mut W, args: &[Value]) -> Result<(), String> {
     let area = args.get(3).filter(|v| v.is_array());
-    w.u8(i_of(&args[0])? as u8);
-    w.u8(i_of(&args[1])? as u8 | if area.is_some() { 1 } else { 0 });
-    w.u(i_of(&args[2])? as u64);
+    w.u8(byte_of(args.get(0).ok_or("missing encoding operand")?)?);
+    w.u8(byte_of(args.get(1).ok_or("missing encoding operand")?)? | if area.is_some() { 1 } else { 0 });
+    w.u(u_of(args.get(2).ok_or("missing encoding operand")?)?);
     if let Some(area) = area {
         for v in area.as_array().unwrap() {
             w.s(i_of(v)?);
@@ -754,14 +865,14 @@ fn enc_mlayer(w: &mut W, args: &[Value]) -> Result<(), String> {
 }
 
 fn enc_legend(w: &mut W, args: &[Value]) -> Result<(), String> {
-    w.u8(i_of(&args[0])? as u8);
-    let entries = args[1].as_array().ok_or("legend")?;
+    w.u8(byte_of(args.get(0).ok_or("missing encoding operand")?)?);
+    let entries = args.get(1).ok_or("missing encoding operand")?.as_array().ok_or("legend")?;
     w.u(entries.len() as u64);
     for e in entries {
         let e = e.as_array().ok_or("entry")?;
-        w.u8(i_of(&e[0])? as u8);
-        w.u(i_of(&e[1])? as u64);
-        w.tstr(e[2].as_str().unwrap_or(""));
+        w.u8(byte_of(e.get(0).ok_or("missing encoding operand")?)?);
+        w.u(u_of(e.get(1).ok_or("missing encoding operand")?)?);
+        w.tstr(e.get(2).ok_or("missing encoding operand")?.as_str().unwrap_or(""));
     }
     Ok(())
 }
@@ -769,7 +880,7 @@ fn enc_legend(w: &mut W, args: &[Value]) -> Result<(), String> {
 fn enc_codec(w: &mut W, name: &str, args: &[Value]) -> Result<(), String> {
     match name {
         "SCHEM" => {
-            let b = hex_bytes(&args[0])?;
+            let b = hex_bytes(args.get(0).ok_or("missing encoding operand")?)?;
             w.raw(&b);
         }
         "WPT" => enc_wpt(w, args)?,
@@ -818,23 +929,27 @@ fn enc_ops(w: &mut W, pen: &mut Pen, ops: &Value) -> Result<(), String> {
 
 /// Per-command payload sizes with the same coordinate history as the encoder.
 pub fn command_sizes(ops: &Value) -> Result<Vec<u32>, String> {
-    let mut w = W::new();
+    let _author = crate::fuel::AuthorScope::enter();
+    admit_author_value(ops)?;
+    let mut w = W::metered();
     let mut pen = Pen { x: 0, y: 0, shift: 0 };
     ops.as_array().ok_or("ops")?.iter().map(|op| {
         w.b.clear();
         enc_op(&mut w, &mut pen, op)?;
-        Ok(w.b.len() as u32)
+        check_encoder_work(1)?;
+        u32::try_from(w.b.len()).map_err(|_| "command size exceeds u32".into())
     }).collect()
 }
 
 fn enc_op(w: &mut W, pen: &mut Pen, op: &Value) -> Result<(), String> {
     let op = op.as_array().ok_or("op")?;
-    let name = op[0].as_str().ok_or("op name")?;
+    let name = op.get(0).ok_or("missing encoding operand")?.as_str().ok_or("op name")?;
+    check_encoder_work(32)?; // Bounded opcode table scan.
     let (code, fields) = code_of(name).ok_or_else(|| format!("unknown op {name}"))?;
     w.u8(code);
-    let args = &op[1..];
+    let args = op.get(1..).ok_or("missing op arguments")?;
     if fields == ["!"] {
-        let mut sub = W::new();
+        let mut sub = W::metered();
         enc_codec(&mut sub, name, args)?;
         w.u(sub.b.len() as u64);
         w.raw(&sub.b);
@@ -854,7 +969,7 @@ fn enc_op(w: &mut W, pen: &mut Pen, op: &Value) -> Result<(), String> {
         }
     }
     if name == "SHIFT" {
-        pen.shift = i_of(&args[0])? as u32;
+        pen.shift = u32::try_from(u_of(args.get(0).ok_or("missing encoding operand")?)?).map_err(|_| "shift out of range")?;
     }
     Ok(())
 }
@@ -866,32 +981,32 @@ fn write_ops(w: &mut W, c: &Value) -> Result<(), String> {
 
 fn chunk_payload(c: &Value) -> Result<Vec<u8>, String> {
     let typ = c["type"].as_str().unwrap_or("");
-    let mut w = W::new();
+    let mut w = W::metered();
     match typ {
         "H" => {
-            w.u(i_of(&c["w"])? as u64);
-            w.u(i_of(&c["h"])? as u64);
-            w.u(i_of(&c["bg"])? as u64);
+            w.u(u_of(&c["w"])?);
+            w.u(u_of(&c["h"])?);
+            w.u(u_of(&c["bg"])?);
             write_ops(&mut w, c)?;
         }
         "D" => {
-            w.u8(i_of(&c["pass"])? as u8);
+            w.u8(byte_of(&c["pass"])?);
             write_ops(&mut w, c)?;
         }
         "T" => {
-            w.u(i_of(&c["tid"])? as u64);
-            w.u(i_of(&c["w"])? as u64);
-            w.u(i_of(&c["h"])? as u64);
-            w.u(i_of(&c["bg"])? as u64);
+            w.u(u_of(&c["tid"])?);
+            w.u(u_of(&c["w"])?);
+            w.u(u_of(&c["h"])?);
+            w.u(u_of(&c["bg"])?);
             write_ops(&mut w, c)?;
         }
         "S" | "A" | "u" | "r" => write_ops(&mut w, c)?,
         "G" => {
-            w.u(i_of(&c["page"])? as u64);
+            w.u(u_of(&c["page"])?);
             w.tstr(c["title"].as_str().unwrap_or(""));
         }
         "X" | "x" => {
-            w.u(i_of(&c["ext_id"])? as u64);
+            w.u(u_of(&c["ext_id"])?);
             if let Some(data) = c.get("data") {
                 if data.get("$hex").is_some() {
                     w.raw(&hex_bytes(data)?);
@@ -899,8 +1014,8 @@ fn chunk_payload(c: &Value) -> Result<Vec<u8>, String> {
             }
         }
         "F" => {
-            w.u(i_of(&c["tid"])? as u64);
-            let crc = i_of(&c["tcrc"])? as u16;
+            w.u(u_of(&c["tid"])?);
+            let crc = u16::try_from(u_of(&c["tcrc"])?).map_err(|_| "template CRC out of range")?;
             w.raw(&crc.to_be_bytes());
             let vals = c["values"].as_array().ok_or("F values")?;
             w.u(vals.len() as u64);
@@ -919,39 +1034,54 @@ fn chunk_payload(c: &Value) -> Result<Vec<u8>, String> {
     Ok(w.b)
 }
 
-fn frame(typ: u8, payload: &[u8]) -> Vec<u8> {
-    let mut w = W::new();
+fn frame(typ: u8, payload: &[u8]) -> Result<Vec<u8>, String> {
+    let mut w = W::metered();
     w.u8(typ);
     w.u(payload.len() as u64);
     w.raw(payload);
+    check_encoder_work(w.b.len())?;
     let crc = crc16(&w.b);
     w.raw(&crc.to_be_bytes());
-    w.b
+    Ok(w.b)
+}
+
+fn encoder_work_error() -> String { crate::fuel::active_exhausted().into() }
+
+fn check_encoder_work(units: usize) -> Result<(), String> {
+    if crate::fuel::charge(units) { Ok(()) } else { Err(encoder_work_error()) }
 }
 
 /// Encode a decoded document JSON object to file-form `.sbrd` bytes.
 pub fn encode_doc(doc: &Value) -> Result<Vec<u8>, String> {
-    let mut w = W::new();
+    let _author = crate::fuel::AuthorScope::enter();
+    admit_author_value(doc)?;
+    encode_doc_in_scope(doc)
+}
+
+/// Serialize already-admitted, bounded expansion data using the caller's ledger.
+pub(crate) fn encode_doc_in_scope(doc: &Value) -> Result<Vec<u8>, String> {
+    let mut w = W::metered();
     let form = doc["form"].as_str().unwrap_or("file");
     if form == "file" {
         w.raw(FILE_MAGIC);
     }
-    w.u8(i_of(&doc["version"]).unwrap_or(1) as u8);
-    w.u(i_of(&doc["caps"]).unwrap_or(0) as u64);
-    let libset = i_of(&doc["libset"]).unwrap_or(0) as u64;
+    w.u8(if doc["version"].is_null() { 1 } else { byte_of(&doc["version"])? });
+    w.u(if doc["caps"].is_null() { 0 } else { u_of(&doc["caps"])? });
+    let libset = if doc["libset"].is_null() { 0 } else { u_of(&doc["libset"])? };
     w.u(libset);
     if libset == 0 {
-        let libs = doc["libs"].as_array().cloned().unwrap_or_default();
+        let libs = doc["libs"].as_array().map(Vec::as_slice).unwrap_or_default();
         w.u(libs.len() as u64);
         for lib in libs {
+            check_encoder_work(1)?;
             let lib = lib.as_array().ok_or("lib")?;
-            w.u(i_of(&lib[0])? as u64);
-            w.u(i_of(&lib[1])? as u64);
-            let h = hex_bytes(&lib[2])?;
+            w.u(u_of(lib.get(0).ok_or("missing encoding operand")?)?);
+            w.u(u_of(lib.get(1).ok_or("missing encoding operand")?)?);
+            let h = hex_bytes(lib.get(2).ok_or("missing encoding operand")?)?;
             if h.len() < 2 {
                 return Err("lib hash".into());
             }
-            w.raw(&h[..2]);
+            w.raw(h.get(..2).ok_or("lib hash")?);
         }
     }
     for c in doc["chunks"].as_array().ok_or("chunks")? {
@@ -962,13 +1092,18 @@ pub fn encode_doc(doc: &Value) -> Result<Vec<u8>, String> {
             return Err(format!("compressed chunk {typ} is not re-encoded (cmode {cmode})"));
         }
         let payload = chunk_payload(c)?;
-        w.raw(&frame(tb, &payload));
+        check_encoder_work(1)?;
+        w.raw(&frame(tb, &payload)?);
     }
+    check_encoder_work(1)?;
     Ok(w.b)
 }
 
 /// Split a file into chunk records for the on-air byte counter.
+#[deny(clippy::arithmetic_side_effects)]
 pub fn chunk_account(bytes: &[u8]) -> Vec<(char, usize)> {
+    let _scope = crate::fuel::Scope::enter();
+    if bytes.len() > crate::fuel::MAX_INPUT_BYTES { return Vec::new(); }
     let mut r = R::new(bytes);
     if bytes.len() >= 8 && bytes.starts_with(FILE_MAGIC) {
         r.p = 8;
@@ -979,9 +1114,9 @@ pub fn chunk_account(bytes: &[u8]) -> Vec<(char, usize)> {
     if libset == 0 {
         if let Ok(n) = r.u() {
             for _ in 0..n {
-                let _ = r.u();
-                let _ = r.u();
-                r.p += 2;
+                if r.u().is_err() || r.u().is_err() || r.raw(2).is_err() {
+                    return Vec::new();
+                }
             }
         }
     }
@@ -989,12 +1124,53 @@ pub fn chunk_account(bytes: &[u8]) -> Vec<(char, usize)> {
     while r.p < r.end {
         let start = r.p;
         let Ok(tb) = r.u8() else { break };
-        let Ok(n) = r.u() else { break };
-        if r.raw(n as usize).is_err() {
+        let Ok(n) = r.size() else { break };
+        if r.raw(n).is_err() || r.raw(2).is_err() {
             break;
         }
-        r.p += 2;
-        out.push((tb as char, r.p - start));
+        let Some(size) = r.p.checked_sub(start) else { break };
+        out.push((char::from(tb), size));
     }
     out
+}
+
+#[cfg(test)]
+mod cast_tests {
+    use super::*;
+
+    #[test]
+    fn authored_integer_fields_preserve_valid_boundaries() {
+        assert_eq!(u_of(&serde_json::json!(u64::MAX)), Ok(u64::MAX));
+        assert!(u_of(&serde_json::json!(-1)).is_err());
+        assert!(i_of(&serde_json::json!(u64::MAX)).is_err());
+        assert_eq!(i_of(&serde_json::json!(i64::MIN)), Ok(i64::MIN));
+        assert_eq!(byte_of(&serde_json::json!(255)), Ok(255));
+        assert!(byte_of(&serde_json::json!(256)).is_err());
+        assert_eq!(pack_delta_nibbles(-8, 7), 0x87);
+        assert_eq!(zz(i64::MIN), u64::MAX);
+        assert_eq!(zz(i64::MAX), u64::MAX - 1);
+        let mut w = W::new();
+        w.u(u64::MAX);
+        assert_eq!(w.b, [255, 255, 255, 255, 255, 255, 255, 255, 255, 1]);
+    }
+}
+
+#[cfg(test)]
+mod authoring_json_tests {
+    use super::*;
+    #[test]
+    fn authoring_json_admits_combined_utf8_bytes_before_parse() {
+        let _receive = crate::fuel::Scope::enter();
+        assert!(crate::fuel::charge(crate::fuel::LIMIT));
+        let values = ["{}", "[]"];
+        assert!(with_authoring_json_at_limit(values, 4, |[a, b]| {
+            assert!(crate::fuel::authoring());
+            assert!(a.is_object() && b.is_array());
+            Ok(())
+        }).is_ok());
+        let result = with_authoring_json_at_limit(values, 3, |_| panic!("already over cap"));
+        assert_eq!(result, Err::<(), _>("authoring JSON exceeds SCRIBE input limit".to_owned()));
+        assert_eq!(crate::fuel::remaining(), 0);
+    }
+
 }

@@ -11,11 +11,9 @@ Receiver-side policy, no new on-air state beyond FETCH, HAVE and RELAY (wire.py)
 from __future__ import annotations
 
 from collections import OrderedDict
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from . import wire
-
-REL_SUPERSEDE = 3
 
 
 @dataclass
@@ -27,7 +25,6 @@ class Entry:
     hops: int = 0
     parents: tuple = ()               # ((rel, id_prefix), ...) from the REF chunk
     thread: bytes = b""               # root id (or own id)
-    superseded: bool = False
     data: bytes | None = None         # the message bytes when the node keeps them (the simulator does not)
 
     def key(self):
@@ -35,8 +32,8 @@ class Entry:
 
 
 class Cache:
-    """Payload cache + seen set. policy: 'fifo' (oldest arrival first) or 'thread' (superseded originals first, then
-    the least recently active thread, oldest message first). Orphan holds expire after `orphan_ttl`."""
+    """Payload cache + seen set. policy: 'fifo' (oldest arrival first) or 'thread' (least recently active thread,
+    oldest message first). Correction proposals never change eviction priority. Orphan holds expire after `orphan_ttl`."""
 
     def __init__(self, capacity: int = 16384, policy: str = "thread", seen_cap: int = 4096, orphan_ttl: float = 3600.0):
         self.capacity, self.policy, self.seen_cap, self.orphan_ttl = capacity, policy, seen_cap, orphan_ttl
@@ -62,7 +59,7 @@ class Cache:
 
     def missing_parents(self, now=None):
         """IDs referenced by cached messages whose payload is not cached. A parent that was *seen* but evicted
-        is still wanted (the child is an orphan again), unless it was superseded."""
+        is still wanted (the child is an orphan again)."""
         out = []
         for e in self.entries.values():
             for rel, pid in e.parents:
@@ -86,11 +83,8 @@ class Cache:
         if not e.thread:
             e.thread = e.id
         e.arrived = now
-        for rel, pid in e.parents:                     # a correction marks its parent superseded
-            if rel == REL_SUPERSEDE and pid in self.entries:
-                old = self.entries[pid]
-                old.superseded = True
-            # thread membership follows the parent when it is held
+        for _, pid in e.parents:
+            # All references may group a thread, but do not authorize eviction.
             if pid in self.entries and e.thread == e.id:
                 e.thread = self.entries[pid].thread
         self.entries[k] = e
@@ -108,9 +102,6 @@ class Cache:
     def _pick(self, now):
         if self.policy == "fifo":
             return min(self.entries, key=lambda k: self.entries[k].arrived)
-        sup = [k for k, e in self.entries.items() if e.superseded]
-        if sup:
-            return min(sup, key=lambda k: self.entries[k].arrived)
         last: dict = {}
         for e in self.entries.values():
             last[e.thread] = max(last.get(e.thread, 0), e.arrived)

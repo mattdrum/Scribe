@@ -105,6 +105,10 @@ class PathState:
             closed = name.endswith("_CL")
             pts = [cp] + list(a)
             cubs = bspline_to_cubics(pts, closed)
+            if not cubs:
+                # A degenerate spline contributes nothing; keep the live path.
+                self._reset_ctl()
+                return
             if closed:
                 if self.segs and self.segs[-1][0] == "M":
                     self.segs.pop()

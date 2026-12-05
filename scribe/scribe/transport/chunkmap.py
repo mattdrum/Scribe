@@ -2,12 +2,14 @@
 Used by the sender to compute chunk-boundary pointers and by the receiver to salvage whole chunks from a
 partly received message. Mirrors scribe.format; nothing here interprets chunk contents."""
 from __future__ import annotations
-from ..format import crc16
+from ..format import ReceiveWorkLimit, crc16
 
 
-def _uv(b: bytes, p: int, end: int):
+def _uv(b: bytes, p: int, end: int, fuel=None):
     v = sh = 0
     while True:
+        if fuel is not None:
+            fuel.charge(1)
         if p >= end:
             raise IndexError
         x = b[p]
@@ -20,50 +22,76 @@ def _uv(b: bytes, p: int, end: int):
             raise ValueError
 
 
-def header_len(b: bytes, end: int | None = None) -> int | None:
+def header_len(b: bytes, end: int | None = None, *, fuel=None) -> int | None:
     """Length of the stream header (version u8, caps varint, libset varint [+ explicit library list])."""
     end = len(b) if end is None else end
     try:
+        if fuel is not None:
+            fuel.charge(1)
         if end < 1 or b[0] >= 0x80 or b[0] == 0:
             return None
         p = 1
-        _, p = _uv(b, p, end)
-        libset, p = _uv(b, p, end)
+        _, p = _uv(b, p, end, fuel)
+        libset, p = _uv(b, p, end, fuel)
         if libset == 0:
-            n, p = _uv(b, p, end)
-            for _ in range(n):
-                _, p = _uv(b, p, end)
-                _, p = _uv(b, p, end)
-                p += 2
-            if p > end:
+            n, p = _uv(b, p, end, fuel)
+            # Each entry takes at least two single-byte varints and a two-byte hash.
+            if n > (end - p) // 4:
                 return None
+            for _ in range(n):
+                _, p = _uv(b, p, end, fuel)
+                _, p = _uv(b, p, end, fuel)
+                if fuel is not None:
+                    fuel.charge(2)
+                p += 2
+                if p > end:
+                    return None
         return p
+    except ReceiveWorkLimit:
+        raise
     except (IndexError, ValueError):
         return None
 
 
-def chunk_at(b, p: int, end: int | None = None, avail=None):
-    """Try to read one chunk starting at p. Returns (status, typ, stop):
-    status 'ok' (whole chunk present, CRC good), 'crc' (present but CRC bad), 'short' (bytes missing / not available)."""
+def chunk_at(b, p: int, end: int | None = None, avail=None, *, fuel=None):
+    """Read one candidate chunk; a supplied ledger charges scans and CRC before doing the work.
+
+    Returns (status, typ, stop); status is 'ok', 'crc', or 'short'.
+    Budget exhaustion propagates so a caller can stop attempting other candidates.
+    """
     end = len(b) if end is None else end
     try:
+        if fuel is not None:
+            fuel.charge(1)
         if p >= end or (avail and not avail(p)):
             return "short", None, p
         t = b[p] & 0x7F
-        n, q = _uv_av(b, p + 1, end, avail)
+        n, q = _uv_av(b, p + 1, end, avail, fuel)
         stop = q + n + 2
-        if stop > end or (avail and not avail_range(avail, p, stop)):
+        if stop > end:
             return "short", chr(t), stop
-        if crc16(bytes(b[p:q + n])) != int.from_bytes(b[q + n:stop], "big"):
+        if avail:
+            if fuel is not None:
+                fuel.charge(stop - p)
+            if not avail_range(avail, p, stop):
+                return "short", chr(t), stop
+        if fuel is not None:
+            fuel.charge(stop - p)
+        view = memoryview(b)
+        if crc16(view[p:stop - 2]) != int.from_bytes(view[stop - 2:stop], "big"):
             return "crc", chr(t), stop
         return "ok", chr(t), stop
+    except ReceiveWorkLimit:
+        raise
     except (IndexError, ValueError):
         return "short", None, p
 
 
-def _uv_av(b, p, end, avail):
+def _uv_av(b, p, end, avail, fuel=None):
     v = sh = 0
     while True:
+        if fuel is not None:
+            fuel.charge(1)
         if p >= end or (avail and not avail(p)):
             raise IndexError
         x = b[p]

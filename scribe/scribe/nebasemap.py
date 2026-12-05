@@ -8,6 +8,7 @@ from __future__ import annotations
 import struct
 from pathlib import Path
 from .resources import RESOURCE_ROOT
+from .receive_io import read_file
 
 ROOT = RESOURCE_ROOT / "scribe"
 PATH = ROOT / "lib" / "ne_basemap.neb"
@@ -18,7 +19,7 @@ _PACK = None
 def load(path=None):
     global _PACK
     if _PACK is None or path:
-        _PACK = _parse(Path(path or PATH).read_bytes())
+        _PACK = _parse(read_file(path or PATH, 8 * 1024 * 1024))
     return _PACK
 
 

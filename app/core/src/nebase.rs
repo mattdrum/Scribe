@@ -1,5 +1,8 @@
 //! Bundled Natural Earth basemap (NEB1). Public domain. The stream does not carry it.
 
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+
+use crate::casts::{f64_i32};
 use crate::geom::Pt;
 use crate::view::Interp;
 #[cfg(feature = "bundled-basemap")]
@@ -25,9 +28,18 @@ struct Scale {
 }
 
 #[cfg(feature = "bundled-basemap")]
-fn pack() -> &'static Vec<Scale> {
-    static P: OnceLock<Vec<Scale>> = OnceLock::new();
-    P.get_or_init(|| parse(include_bytes!("../../../scribe/lib/ne_basemap.neb")).expect("bundled Natural Earth pack"))
+fn pack() -> Result<&'static [Scale], &'static str> {
+    static P: OnceLock<Result<Vec<Scale>, String>> = OnceLock::new();
+    pack_cached(&P)
+}
+
+#[cfg(feature = "bundled-basemap")]
+fn pack_cached(cache: &OnceLock<Result<Vec<Scale>, String>>) -> Result<&[Scale], &str> {
+    cache.get_or_init(|| crate::fuel::with_bundled_assets(|| {
+        // No caller-provided byte buffer can be used in this trusted scope.
+        parse(include_bytes!("../../../scribe/lib/ne_basemap.neb"))
+    }))
+    .as_deref().map_err(String::as_str)
 }
 
 /// A pack installed at runtime. When set, it is drawn instead of the compiled-in pack.
@@ -49,6 +61,7 @@ pub fn set_basemap(bytes: &[u8]) -> Result<(), String> {
     if bytes.len() > MAX_PACK_BYTES {
         return Err("basemap is larger than the 8 MB limit".into());
     }
+    let _request = crate::fuel::Scope::enter();
     let scales = parse(bytes)?;
     if scales.is_empty() {
         return Err("basemap has no scales".into());
@@ -67,32 +80,28 @@ impl<'a> Cur<'a> {
         self.b.len().saturating_sub(self.p)
     }
     fn u8(&mut self) -> Result<u8, String> {
-        let s = self.take(1)?;
-        Ok(s[0])
+        self.array().map(u8::from_le_bytes)
     }
     fn take(&mut self, n: usize) -> Result<&'a [u8], String> {
-        if n > self.rest() {
-            return Err("truncated basemap".into());
-        }
-        let s = &self.b[self.p..self.p + n];
-        self.p += n;
+        let end = self.p.checked_add(n).ok_or("truncated basemap")?;
+        let s = self.b.get(self.p..end).ok_or("truncated basemap")?;
+        self.p = end;
         Ok(s)
     }
+    fn array<const N: usize>(&mut self) -> Result<[u8; N], String> {
+        self.take(N)?.try_into().map_err(|_| "truncated basemap".into())
+    }
     fn i32(&mut self) -> Result<i32, String> {
-        let s = self.take(4)?;
-        Ok(i32::from_le_bytes([s[0], s[1], s[2], s[3]]))
+        self.array().map(i32::from_le_bytes)
     }
     fn u16(&mut self) -> Result<u16, String> {
-        let s = self.take(2)?;
-        Ok(u16::from_le_bytes([s[0], s[1]]))
+        self.array().map(u16::from_le_bytes)
     }
     fn u32(&mut self) -> Result<u32, String> {
-        let s = self.take(4)?;
-        Ok(u32::from_le_bytes([s[0], s[1], s[2], s[3]]))
+        self.array().map(u32::from_le_bytes)
     }
     fn f32(&mut self) -> Result<f32, String> {
-        let s = self.take(4)?;
-        Ok(f32::from_le_bytes([s[0], s[1], s[2], s[3]]))
+        self.array().map(f32::from_le_bytes)
     }
 }
 
@@ -100,7 +109,8 @@ fn parse(b: &[u8]) -> Result<Vec<Scale>, String> {
     if b.len() > MAX_PACK_BYTES {
         return Err("basemap is larger than the 8 MB limit".into());
     }
-    if b.len() < 6 || &b[..4] != b"NEB1" {
+    if !crate::fuel::charge(b.len()) { return Err(crate::fuel::EXHAUSTED.into()); }
+    if b.len() < 6 || !b.starts_with(b"NEB1") {
         return Err("not a Natural Earth basemap".into());
     }
     let mut c = Cur { b, p: 4 };
@@ -127,11 +137,9 @@ fn parse(b: &[u8]) -> Result<Vec<Scale>, String> {
         let mut layers = Vec::with_capacity(crate::read::cap(nlay));
         for _ in 0..nlay {
             let kind = c.u8()?;
-            let count = c.u32()? as usize;
-            if count > MAX_FEATS || feats + count > MAX_FEATS {
-                return Err("basemap has too many features".into());
-            }
-            feats += count;
+            let count = usize::try_from(c.u32()?).map_err(|_| "layer count overflows usize")?;
+            feats = feats.checked_add(count).filter(|&total| total <= MAX_FEATS)
+                .ok_or("basemap has too many features")?;
             let mut lines = Vec::new();
             let mut places = Vec::new();
             if kind == 7 {
@@ -177,7 +185,10 @@ pub fn draw(it: &mut Interp) {
     drop(loaded);
     #[cfg(feature = "bundled-basemap")]
     {
-        paint(it, pack());
+        match pack() {
+            Ok(scales) => paint(it, scales),
+            Err(_) => it.note_once("bundled Natural Earth basemap is unavailable"),
+        }
     }
 }
 
@@ -198,12 +209,12 @@ fn paint(it: &mut Interp, scales: &[Scale]) {
     } else {
         (mv.la0.min(mv.la1), mv.la0.max(mv.la1), mv.lo0.min(mv.lo1), mv.lo0.max(mv.lo1))
     };
-    let la0 = ((south - 0.5) * 1e5) as i32;
-    let la1 = ((north + 0.5) * 1e5) as i32;
-    let lo0 = ((west - 0.5) * 1e5) as i32;
-    let lo1 = ((east + 0.5) * 1e5) as i32;
+    let la0 = f64_i32((south - 0.5) * 1e5);
+    let la1 = f64_i32((north + 0.5) * 1e5);
+    let lo0 = f64_i32((west - 0.5) * 1e5);
+    let lo1 = f64_i32((east + 0.5) * 1e5);
     for layer in &scale.layers {
-        if it.local_maps && !it.reference_work(layer.lines.len() + layer.places.len()) { return; }
+        if it.local_maps && !it.reference_work(layer.lines.len().saturating_add(layer.places.len())) { return; }
         if layer.kind == 7 {
             if !it.local_maps && span > 8.0 {
                 continue;
@@ -217,7 +228,8 @@ fn paint(it: &mut Interp, scales: &[Scale]) {
                 let p = it.project(&mv, pl.lat as f64 / 1e5, pl.lon as f64 / 1e5);
                 if it.local_maps {
                     let size = 9.0;
-                    let width = crate::hershey::place(0, &pl.name, 0., 0., size, 0).1;
+                    if !it.spend(pl.name.len()) { return; }
+                    let width = crate::hershey::advance_width(0, &pl.name, size);
                     let rect = (p.0 + 3., p.1 - size, width + 4., size + 4.);
                     if it.labels.len() >= 18 || rect.0 < mv.x || rect.1 < mv.y ||
                         rect.0 + rect.2 > mv.x + mv.w || rect.1 + rect.3 > mv.y + mv.h ||
@@ -240,7 +252,8 @@ fn paint(it: &mut Interp, scales: &[Scale]) {
                     it.text_at(x, y, &pl.name, Some(0), 1.0);
                     if it.local_maps {
                         let size = it.st.tsize;
-                        let width = crate::hershey::place(it.st.font.min(19), &pl.name, 0., 0., size, 0).1;
+                        if !it.spend(pl.name.len()) { return; }
+                        let width = crate::hershey::advance_width(it.st.font.min(19), &pl.name, size);
                         it.remember_reference_text(start, (x-2., y-size-2., width+4., size+5.));
                         it.reference_cities.push((pl.name.clone(), p));
                     }
@@ -331,6 +344,19 @@ mod tests {
             b.extend_from_slice(&n.to_le_bytes());
         }
         b
+    }
+
+    #[cfg(feature = "bundled-basemap")]
+    #[test]
+    fn cold_bundled_cache_does_not_renegotiate_receive_fuel() {
+        let _request = crate::fuel::Scope::enter();
+        assert!(crate::fuel::charge(crate::fuel::LIMIT));
+        let cold = OnceLock::new();
+        let scales = pack_cached(&cold).expect("complete pinned basemap with empty receive budget");
+        assert!(!scales.is_empty());
+        assert!(std::ptr::eq(scales, pack_cached(&cold).unwrap()));
+        assert_eq!(crate::fuel::remaining(), 0);
+        assert_eq!(set_basemap(&tiny()).unwrap_err(), crate::fuel::EXHAUSTED);
     }
 
     #[test]

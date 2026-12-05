@@ -27,8 +27,17 @@ def _enc(w, a):
     w.raw(bytes(body))
 
 
-def _dec(r):
-    return [bytes(r.raw(r.end - r.p))]
+def _dec(r, *, table_work=None):
+    from .schem import admit
+    body = bytes(r.raw(r.end - r.p))
+    try:
+        admit(body, table_work=table_work, fuel=r.fuel)
+    except F.ReceiveWorkLimit:
+        raise
+    except (ValueError, IndexError, ArithmeticError) as e:
+        raise F.DecodeSchematicLimit(f"invalid schematic body: {e}") from e
+    # Validation does not rewrite the received body, supply styles or autoroute.
+    return [body]
 
 
 F.register_ops([(OPCODE, "SCHEM", _enc, _dec, CAP_SCHEMATIC)])
@@ -69,18 +78,22 @@ def render_op(interp, st, payload):
     if getattr(interp, "unsupported", 0) & CAP_SCHEMATIC:
         try:
             interp.exec_ops(placeholder_ops(payload), dict(st))
+        except F.ReceiveWorkLimit:
+            raise
         except Exception as e:
             interp.incomplete.append(f"SCHEM placeholder: {e}")
         return
     from .schem import decode
     from .expand import Expander
     try:
-        s = decode(payload)
+        s = decode(payload, fuel=interp.budget.fuel)
+        ex = Expander(s, charge=interp.budget.fuel.charge)
+        ops = ex.ops()
+    except F.ReceiveWorkLimit:
+        raise
     except Exception as e:                      # malformed body: note it, draw nothing
         interp.incomplete.append(f"SCHEM: {e}")
         return
-    ex = Expander(s)
-    ops = ex.ops()
     interp.warnings.extend(f"SCHEM: {w}" for w in getattr(ex, "warnings", []))
     interp.exec_ops(ops, dict(st))
 

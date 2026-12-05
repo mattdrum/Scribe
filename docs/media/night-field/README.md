@@ -4,7 +4,7 @@ Project artwork and editable documents. These assets are not wired into the apps
 
 | Surface | Files |
 | --- | --- |
-| README / website | [Showcase PNG](showcase/scribe-readme.png) · [Composite SVG](showcase/scribe-readme.svg) |
+| README / website | [Full-resolution showcase PNG (4640 × 3040)](showcase/scribe-showcase-4x.png) · [README preview](showcase/scribe-readme.png) · [Composite SVG](showcase/scribe-readme.svg) |
 | Social posts | [Wide PNG (1200 × 630)](showcase/scribe-social-wide.png) · [Portrait PNG](showcase/scribe-social-portrait.png) · [Portrait SVG](showcase/scribe-social-portrait.svg) |
 | SCRIBE identity | [Mark](identity/scribe-mark/) · [Icon sizes](identity/scribe-icon/) |
 | QUILL identity | [Mark](identity/quill-mark/) · [Icon sizes](identity/quill-icon/) |
@@ -12,6 +12,8 @@ Project artwork and editable documents. These assets are not wired into the apps
 | Startup artwork | SCRIBE: [desktop](splash/scribe-startup-desktop/), [phone](splash/scribe-startup-phone/). QUILL: [desktop](splash/quill-startup-desktop/), [phone](splash/quill-startup-phone/). |
 
 There is one approved mark per project: mint SCRIBE and amber QUILL with the muted fountain pen. The icon exports differ in size, not design. Use the supplied dark tile: the crossing clearances use that background color. Verify platform crops before installation. The quiet startup artwork has no demos, animation, audio, network dependency, or intended wait. Use exported artwork for startup rather than adding a runtime decode step.
+
+The detailed showcase is rendered directly from the vector composition. Vector text and lines sharpen at high resolution; the embedded Landsat raster does not gain new detail.
 
 Native .sbrd documents and editable .scribe-asm sources sit alongside the PNG and SVG exports. The showcase itself is a composite rather than a single .sbrd; each example is included separately.
 

@@ -21,9 +21,14 @@ RAIL_KLASS = ("rail", "label")
 CROSS = 12
 
 
+def _unmetered(_amount):
+    pass
+
+
 class Grid:
-    def __init__(self, s, extra_wires=(), label_boxes=()):
+    def __init__(self, s, extra_wires=(), label_boxes=(), *, charge=_unmetered):
         self.s = s
+        self.charge = charge
         self.block = set()
         self.near = set()
         self.soft = set()
@@ -35,6 +40,7 @@ class Grid:
             gx0, gx1 = sorted((a[0] / 8 + p.x, b[0] / 8 + p.x))
             gy0, gy1 = sorted((a[1] / 8 + p.y, b[1] / 8 + p.y))
             xs += [gx0, gx1]; ys += [gy0, gy1]
+            charge((int(gx1) - int(gx0) + 3) * (int(gy1) - int(gy0) + 3))
             for x in range(int(gx0) - 1, int(gx1) + 2):
                 for y in range(int(gy0) - 1, int(gy1) + 2):
                     if gx0 < x < gx1 and gy0 < y < gy1:
@@ -42,6 +48,7 @@ class Grid:
                     elif gx0 - 1 < x < gx1 + 1 and gy0 - 1 < y < gy1 + 1:
                         self.near.add((x, y))
         for (x0, y0, x1, y1) in label_boxes:
+            charge(max(0, int(x1) - int(x0) + 1) * max(0, int(y1) - int(y0) + 1))
             for x in range(int(x0), int(x1) + 1):
                 for y in range(int(y0), int(y1) + 1):
                     self.soft.add((x, y))
@@ -58,10 +65,12 @@ class Grid:
             self.occupy(-1, w)
 
     def occupy(self, net, pts):
+        self.charge(len(pts))
         pts = simplify(pts)
         cells = []
         for a, b in zip(pts, pts[1:]):
             dx = (b[0] > a[0]) - (b[0] < a[0]); dy = (b[1] > a[1]) - (b[1] < a[1])
+            self.charge(max(abs(a[0]-b[0]), abs(a[1]-b[1])) + 1)
             x, y = a
             while (x, y) != b:
                 nx, ny = x + dx, y + dy
@@ -90,6 +99,7 @@ def astar(g, net, sources, target, tdir, src_dirs):
     x0, y0, x1, y1 = g.bounds
     tx, ty = target
     pq, best, prev = [], {}, {}
+    g.charge(4 * len(sources))
     for pt, fd in sources.items():
         for di in ([fd] if fd is not None else range(4)):
             st = (pt, di, True)   # di = preferred exit direction
@@ -97,6 +107,7 @@ def astar(g, net, sources, target, tdir, src_dirs):
             heapq.heappush(pq, (abs(pt[0] - tx) + abs(pt[1] - ty), 0, pt, di, True))
             prev[st] = None
     while pq:
+        g.charge(1 + len(pq).bit_length())
         _POPS[0] += 1
         if _POPS[0] > MAX_POPS:
             return None, None
@@ -107,8 +118,10 @@ def astar(g, net, sources, target, tdir, src_dirs):
         if pt == target and not fresh:
             path = [pt]; k = prev[st]
             while k is not None:
+                g.charge(1)
                 path.append(k[0]); k = prev[k]
             return path[::-1], c
+        g.charge(len(g.node.get(pt, {})))
         other = {n: k for n, k in g.node.get(pt, {}).items() if n != net}
         for ndi, (dx, dy) in enumerate(DIRS):
             bend = 0
@@ -169,9 +182,10 @@ def astar(g, net, sources, target, tdir, src_dirs):
     return None, None
 
 
-def route(s, nets=None, extra_wires=(), label_boxes=()):
+def route(s, nets=None, extra_wires=(), label_boxes=(), *, charge=_unmetered):
     """-> (wires, warnings). nets: list of (name, [(part, pin)])"""
     nets = s.nets if nets is None else nets
+    charge(len(s.parts) + len(nets) + sum(len(pins) for _, pins in nets))
     pts = [p.pin_grid(j) for p in s.parts for j in range(len(p.pins()))] + [(p.x, p.y) for p in s.parts]
     if pts:
         w = max(x for x, _ in pts) - min(x for x, _ in pts) + 8
@@ -179,7 +193,7 @@ def route(s, nets=None, extra_wires=(), label_boxes=()):
         if w > MAX_SPAN or h > MAX_SPAN or w * h > MAX_AREA:
             return [], [f"schematic spans {w}x{h} grid cells: too large to autoroute, drawn without wires"]
     _POPS[0] = 0
-    g = Grid(s, extra_wires, label_boxes)
+    g = Grid(s, extra_wires, label_boxes, charge=charge)
     wires, warn = [], []
 
     def hpwl(pins):
@@ -188,17 +202,18 @@ def route(s, nets=None, extra_wires=(), label_boxes=()):
     order = sorted(range(len(nets)), key=lambda k: (hpwl(nets[k][1]) if nets[k][1] else 0, k))
     for k in order:
         name, pins = nets[k]
-        for cluster in _clusters(s, pins):
+        for cluster in _clusters(s, pins, charge):
             ws = _route_tree(s, g, k, cluster, warn)
             wires += ws
     return wires, warn
 
 
-def _clusters(s, pins):
+def _clusters(s, pins, charge=_unmetered):
     rails = [p for p in pins if s.parts[p[0]].sym.klass in RAIL_KLASS]
     others = [p for p in pins if s.parts[p[0]].sym.klass not in RAIL_KLASS]
     if not rails:
         return [pins]
+    charge(len(rails) * len(others))
     cl = {r: [r] for r in rails}
     for p in others:
         a = s.parts[p[0]].pin_grid(p[1])
@@ -226,6 +241,7 @@ def _route_tree(s, g, net, pins, warn):
         i, j = pts[pt]
         return DIRS.index(s.parts[i].pin_dir(j))
     while todo:
+        g.charge(len(todo) * (len(todo) + len(tree_pins) + len(tree_wire_pts)))
         tset = tree_pins | tree_wire_pts
         nxt = min(todo, key=lambda q: (min(abs(q[0] - t[0]) + abs(q[1] - t[1]) for t in tset), todo.index(q)))
         todo.remove(nxt)

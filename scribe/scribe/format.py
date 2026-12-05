@@ -91,12 +91,36 @@ class W:
         self.b += d
 
 
+MAX_RECEIVE_WORK = 1 << 24
+RECEIVE_WORK_NOTE = "receive work exceeds the per-stream limit"
+
+
+class ReceiveWorkLimit(ValueError):
+    pass
+
+
+class ReceiveFuel:
+    def __init__(self, remaining=MAX_RECEIVE_WORK):
+        self.remaining = remaining
+
+    def charge(self, amount):
+        if amount > self.remaining:
+            self.remaining = 0
+            raise ReceiveWorkLimit(RECEIVE_WORK_NOTE)
+        self.remaining -= amount
+
+
 class R:
     """Byte reader."""
-    def __init__(self, b: bytes, pos=0, end=None):
+    def __init__(self, b: bytes, pos=0, end=None, *, fuel=None):
         self.b = b
+        self.fuel = fuel
         self.p = pos
         self.end = len(b) if end is None else end
+
+    def charge(self, amount):
+        if self.fuel is not None:
+            self.fuel.charge(amount)
 
     def more(self):
         return self.p < self.end
@@ -104,6 +128,7 @@ class R:
     def u8(self):
         if self.p >= self.end:
             raise ValueError("read past end")
+        self.charge(1)
         v = self.b[self.p]
         self.p += 1
         return v
@@ -127,10 +152,7 @@ class R:
     def str(self):
         h = self.u()
         n = h >> 1
-        d = bytes(self.b[self.p:self.p + n])
-        if len(d) != n:
-            raise ValueError("short string")
-        self.p += n
+        d = self.raw(n)
         if h & 1:
             from . import textcode
             return textcode.decode(d)
@@ -146,6 +168,7 @@ class R:
     def raw(self, n):
         if n < 0 or n > min(self.end, len(self.b)) - self.p:
             raise ValueError("short read")
+        self.charge(n)
         d = bytes(self.b[self.p:self.p + n])
         self.p += n
         return d
@@ -698,6 +721,8 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
                     if skipped is not None:
                         skipped.append(code)
                     continue
+                except ReceiveWorkLimit:
+                    raise
                 except Exception:
                     r.p = end
                     if skipped is not None:
@@ -713,10 +738,10 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
             body = r.raw(n)
             try:
                 if name == "SCHEM":
-                    args = CODEC[name][1](R(body), table_work=table_work)
+                    args = CODEC[name][1](R(body, fuel=r.fuel), table_work=table_work)
                 else:
-                    args = CODEC[name][1](R(body))
-            except DecodeSchematicLimit:
+                    args = CODEC[name][1](R(body, fuel=r.fuel))
+            except (DecodeSchematicLimit, ReceiveWorkLimit):
                 raise
             except Exception as e:             # a body we cannot parse: skip it by length
                 if skipped is not None:
@@ -754,6 +779,7 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
                 flags = r.u8()
                 ncols, nrows, rowh = r.u(), r.u(), r.u()
                 _charge_table_work(table_work, ncols, nrows)
+                r.charge(ncols * nrows + ncols + nrows)
                 colw = [r.u() for _ in range(ncols)]
                 cells = []
                 for _ in range(nrows):
@@ -768,7 +794,7 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
                 args.append((flags, colw, rowh, cells))
             elif f == "ops":
                 body = r.raw(r.u())
-                args.append(decode_ops(R(body), len(body), Pen(), version, skipped, table_work=table_work))
+                args.append(decode_ops(R(body, fuel=r.fuel), len(body), Pen(), version, skipped, table_work=table_work))
             elif f == "NOTES":
                 ns = []
                 pv = 100
@@ -979,8 +1005,8 @@ def chunk_payload(c: Chunk) -> bytes:
     return bytes(w.b)
 
 
-def parse_payload(t: str, p: bytes, version=CORE_VERSION, skipped=None, *, table_work=None) -> Chunk:
-    r = R(p)
+def parse_payload(t: str, p: bytes, version=CORE_VERSION, skipped=None, *, table_work=None, fuel=None) -> Chunk:
+    r = R(p, fuel=fuel)
     c = Chunk(t)
     if t == "H":
         c.w, c.h, c.bg = r.u(), r.u(), r.u()
@@ -1066,7 +1092,7 @@ def stream_inflate_budget(stream_len: int) -> int:
     return max(STREAM_INFLATE_FLOOR, STREAM_INFLATE_RATIO * stream_len)
 
 
-def _zstd_decomp(data: bytes, dict_bytes=None, budget=None) -> bytes:
+def _zstd_decomp(data: bytes, dict_bytes=None, budget=None, fuel=None) -> bytes:
     import zstandard as zstd
     d = zstd.ZstdCompressionDict(dict_bytes) if dict_bytes else None
     # Reading one byte past the cap tells "too big" from "exactly the cap" without ever holding the
@@ -1075,8 +1101,13 @@ def _zstd_decomp(data: bytes, dict_bytes=None, budget=None) -> bytes:
     stream_limited = budget is not None and budget < cap
     if stream_limited:
         cap = budget
+    if fuel is not None:
+        # Charge the attempted input and maximum output before entering native code;
+        # failures cannot refund it or make a retry free.
+        fuel.charge(len(data) + cap + 1)
     import io
-    out = zstd.ZstdDecompressor(dict_data=d).stream_reader(io.BytesIO(data)).read(cap + 1)
+    with zstd.ZstdDecompressor(dict_data=d).stream_reader(io.BytesIO(data)) as reader:
+        out = reader.read(cap + 1)
     if len(out) > cap:
         if stream_limited:
             raise ValueError(f"the stream's decompression budget has {cap // 1024} KiB left and this chunk needs more")
@@ -1346,7 +1377,7 @@ def encode(doc, with_crc=True, header=True, compress=None, dict_bytes=None, dict
 
 
 def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
-           supported=ALL_CAPS, dicts=None, caps_rule="classed"):
+           supported=ALL_CAPS, dicts=None, caps_rule="classed", *, _fuel=None):
     """Decode a stream. Chunks failing CRC or a missing zstd dictionary are skipped.
     report (list) receives (chunk_type, status) tuples.
     policy "reject": raise ScribeReject for unknown must-understand content (caps,
@@ -1365,7 +1396,8 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
                              "send it as binary)")
         b = b[len(FILE_MAGIC):]
         form = "file"
-    r = R(b)
+    fuel = ReceiveFuel() if _fuel is None else _fuel
+    r = R(b, fuel=fuel)
     doc = Doc()
     doc.form = form
     effective = policy
@@ -1384,6 +1416,7 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
             break
         start = r.p
         try:
+            fuel.charge(1)
             typ_b = r.u8()
             compressed = typ_b & CHUNK_COMP_FLAG
             t = chr(typ_b & 0x7F)
@@ -1391,19 +1424,20 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
             p = r.raw(n)
             if with_crc:
                 crc = struct.unpack(">H", r.raw(2))[0]
+                fuel.charge(r.p - start - 2)
                 if crc != crc16(b[start:start + (r.p - start - 2)]):
                     if report is not None:
                         report.append((t, "crc-fail"))
                     continue
             cmode = dver = 0
             if compressed:
-                pr = R(p)
+                pr = R(p, fuel=fuel)
                 cmode = pr.u()
                 if cmode == COMP_ZSTD_DICT:
                     dver = pr.u()
                 try:
                     if cmode == COMP_ZSTD:
-                        p = _zstd_decomp(p[pr.p:], None, inflate_left)
+                        p = _zstd_decomp(p[pr.p:], None, inflate_left, fuel)
                     elif cmode == COMP_ZSTD_DICT:
                         if dver not in dicts:
                             from .libs import mismatch_notice
@@ -1415,10 +1449,10 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
                             if report is not None:
                                 report.append((t, "undecodable"))
                             continue
-                        p = _zstd_decomp(p[pr.p:], dicts[dver], inflate_left)
+                        p = _zstd_decomp(p[pr.p:], dicts[dver], inflate_left, fuel)
                     else:
                         raise ValueError(f"unknown cmode {cmode}")
-                except ScribeUndecodable:
+                except (ScribeUndecodable, ReceiveWorkLimit):
                     raise
                 except Exception as e:
                     reason = f"Chunk '{t}' could not be decompressed (cmode {cmode}): {e}"
@@ -1433,13 +1467,13 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
                     raise ScribeReject(f"unknown must-understand chunk type {t!r}")
                 if is_critical(t):
                     # keep a placeholder so the renderer can flag the picture as incomplete
-                    c = parse_payload(t, p, version=doc.version, skipped=skipped_ops, table_work=table_work)
+                    c = parse_payload(t, p, version=doc.version, skipped=skipped_ops, table_work=table_work, fuel=fuel)
                     c.cmode, c.dict_version = cmode, dver
                     doc.append(c)
                 if report is not None:
                     report.append((t, "unknown-critical" if is_critical(t) else "unknown-skipped"))
                 continue
-            c = parse_payload(t, p, version=doc.version, skipped=skipped_ops, table_work=table_work)
+            c = parse_payload(t, p, version=doc.version, skipped=skipped_ops, table_work=table_work, fuel=fuel)
             c.cmode, c.dict_version = cmode, dver
             if effective == "reject":
                 xm = _find_xopm(c.ops)
@@ -1452,6 +1486,11 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
                 report.append((t, "ok"))
         except ScribeReject:
             raise
+        except ReceiveWorkLimit as e:
+            warn.append(str(e))
+            if report is not None:
+                report.append(("?", "work-limit"))
+            break
         except (NestingTooDeep, DecodeArithmeticLimit, DecodeTableLimit, DecodeSchematicLimit) as e:
             # The chunk is framed correctly, so only it is lost.
             reason = f"Chunk '{t}' could not be decoded: {e}"
@@ -1467,6 +1506,7 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
     if skipped_ops:
         codes = ", ".join(f"0x{c:02x}" for c in skipped_ops)
         warn.append(f"Skipped {len(skipped_ops)} unknown op(s) ({codes}) from a newer core version.")
+    doc.receive_work_left = fuel.remaining
     doc.warnings = tuple(warn)
     doc.undecodable = tuple(undec)
     return doc

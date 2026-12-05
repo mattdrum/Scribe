@@ -367,7 +367,7 @@ def _dec_symdef(r, *, table_work=None):
     ops = None
     if n:
         body = r.raw(n)
-        ops = F.decode_ops(F.R(body), len(body), table_work=table_work)
+        ops = F.decode_ops(F.R(body, fuel=r.fuel), len(body), table_work=table_work)
     return CustomSym(idx, name, prefix, label, box, pins, ops)
 
 
@@ -392,8 +392,8 @@ def _grid_add(value, delta):
     return result
 
 
-def decode(b: bytes, *, table_work=None) -> Schematic:
-    r = F.R(b)
+def decode(b: bytes, *, table_work=None, fuel=None) -> Schematic:
+    r = F.R(b, fuel=fuel)
     ox, oy = r.s(), r.s()
     step = r.u()
     fl = r.u8()
@@ -405,7 +405,7 @@ def decode(b: bytes, *, table_work=None) -> Schematic:
     if fl & FL_EXT:
         for _ in range(r.u()):
             tag, ln = r.u(), r.u()
-            body = F.R(r.raw(ln))
+            body = F.R(r.raw(ln), fuel=r.fuel)
             if tag == 1:
                 s.tsize = body.u()
             elif tag == 2:
@@ -488,14 +488,15 @@ def _admit_render_int(value):
         raise ValueError("schematic render coordinate out of range")
 
 
-def admit(body: bytes, *, table_work=None):
+def admit(body: bytes, *, table_work=None, fuel=None):
     """Check structural and projected integer limits without routing or emitting ops."""
-    scene = decode(body, table_work=table_work)
+    scene = decode(body, table_work=table_work, fuel=fuel)
     step = float(scene.step)
     sx, sy = (float(v) for v in scene.origin)
-    # Equivalent to the emitter's first width check, including a zero grid step.
-    w = max(0.11 * step, 0.5)
-    _admit_render_int(max(2 * w / (step / 8), 1.0) if step else float("inf"))
+    # Match the emitter's width check where that projection is defined.
+    if step:
+        w = max(0.11 * step, 0.5)
+        _admit_render_int(max(2 * w / (step / 8), 1.0))
     for part in scene.parts:
         _admit_render_int(sx + float(part.x) * step)
         _admit_render_int(sy + float(part.y) * step)

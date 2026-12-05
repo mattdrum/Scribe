@@ -3,6 +3,7 @@
 use crate::casts::{f64_i32, f64_u8};
 use crate::decode::{self, Policy};
 use crate::geom::*;
+use crate::fuel;
 use crate::hershey;
 use crate::r3d::Scene;
 use serde_json::{json, Value};
@@ -420,6 +421,7 @@ impl Interp {
         if fp.is_none() && sp.is_none() {
             return;
         }
+        if !fuel::charge(segs.len()) { self.note_once(fuel::EXHAUSTED); return; }
         let dsegs = tf_segs(m, &segs);
         let width = self.st.width / 2.0 * mscale(m);
         self.cmds.push(Cmd {
@@ -816,6 +818,10 @@ impl Interp {
 
     #[deny(clippy::arithmetic_side_effects)]
     fn admit_op(&mut self) -> bool {
+        if !fuel::charge(1) {
+            self.note_once(fuel::EXHAUSTED);
+            return false;
+        }
         self.steps = self.steps.saturating_add(1);
         if self.steps > MAX_STEPS {
             self.note_once("this picture is larger than the viewer's safety limit; the rest is not drawn");
@@ -835,6 +841,14 @@ impl Interp {
                 break;
             }
             let Some(a) = op.as_array() else { continue };
+            let operands = a.iter().skip(1).fold(0usize, |n, value| {
+                n.saturating_add(value.as_array().map(Vec::len)
+                    .or_else(|| value.as_str().map(str::len)).unwrap_or(0))
+            });
+            if operands != 0 && !fuel::charge(operands) {
+                self.note_once(fuel::EXHAUSTED);
+                break;
+            }
             let name = a[0].as_str().unwrap_or("");
             match name {
                 "NOP" | "END" | "OBJ_END" | "TIMELINE" | "TRACK" => {
@@ -1021,6 +1035,7 @@ impl Interp {
                     let (dx, dy, dr) = (nf(&a[2]), nf(&a[3]), nf(&a[4]));
                     let body = a[5].as_array().cloned().unwrap_or_default();
                     for i in 0..cnt {
+                        if !self.admit_op() || self.depth >= MAX_CALL_DEPTH { break; }
                         let t = dr * i as f64 / 1024.0 * std::f64::consts::TAU;
                         let (c, s) = (t.cos(), t.sin());
                         let saved = self.st.clone();
@@ -1934,8 +1949,10 @@ impl Interp {
                 let (rx, ry, rz) = (nf(&a[7]), nf(&a[8]), nf(&a[9]));
                 let paint = nu(&a[10]);
                 for i in 0..cnt {
+                    if !self.admit_op() { break; }
                     let i = i as f64;
-                    self.scene.place(gid, child, (rx * i, ry * i, rz * i), (tx * i, ty * i, tz * i), 1.0, paint, 0);
+                    if !self.scene.place(gid, child, (rx * i, ry * i, rz * i),
+                        (tx * i, ty * i, tz * i), 1.0, paint, 0) { break; }
                 }
             }
             "M3_CAMERA" => {
@@ -2332,6 +2349,7 @@ fn signature_badge(bytes: &[u8], chunks: &[Value]) -> Option<bool> {
 
 #[deny(clippy::arithmetic_side_effects)]
 pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts: RenderOpts) -> Rendered {
+    let _fuel = fuel::Scope::enter();
     let doc = match decode::decode(bytes, Policy::BestEffort) {
         Ok(d) => d.value,
         Err(e) => {
@@ -2374,6 +2392,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         }
     }
     for c in &chunks {
+        if !fuel::charge(1) { break; }
         match c["type"].as_str().unwrap_or("") {
             "A" => {
                 for op in c["ops"].as_array().unwrap_or(&vec![]) {
@@ -2429,6 +2448,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     let mut cur_page = 0u64;
     let mut reference_notices = Vec::new();
     for c in &chunks {
+        if !fuel::charge(1) { break; }
         let t = c["type"].as_str().unwrap_or("");
         if t == "G" {
             cur_page = nu(&c["page"]);
@@ -2513,6 +2533,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         it.paint_badge();
         it.mark = None;
     }
+    if fuel::remaining() == 0 { it.note_once(fuel::EXHAUSTED); }
     let mut notices = it.notices.clone();
     notices.extend(extra_notices);
     if !it.incomplete.is_empty() {

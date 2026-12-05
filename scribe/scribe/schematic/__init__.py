@@ -31,7 +31,9 @@ def _dec(r, *, table_work=None):
     from .schem import admit
     body = bytes(r.raw(r.end - r.p))
     try:
-        admit(body, table_work=table_work)
+        admit(body, table_work=table_work, fuel=r.fuel)
+    except F.ReceiveWorkLimit:
+        raise
     except (ValueError, IndexError, ArithmeticError) as e:
         raise F.DecodeSchematicLimit(f"invalid schematic body: {e}") from e
     # Validation does not rewrite the received body, supply styles or autoroute.
@@ -82,12 +84,15 @@ def render_op(interp, st, payload):
     from .schem import decode
     from .expand import Expander
     try:
-        s = decode(payload)
+        s = decode(payload, fuel=interp.budget.fuel)
+        ex = Expander(s, charge=interp.budget.fuel.charge)
+        ops = ex.ops()
+    except F.ReceiveWorkLimit:
+        interp._limit()
+        return
     except Exception as e:                      # malformed body: note it, draw nothing
         interp.incomplete.append(f"SCHEM: {e}")
         return
-    ex = Expander(s)
-    ops = ex.ops()
     interp.warnings.extend(f"SCHEM: {w}" for w in getattr(ex, "warnings", []))
     interp.exec_ops(ops, dict(st))
 

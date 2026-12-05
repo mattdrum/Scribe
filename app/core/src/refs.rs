@@ -164,6 +164,7 @@ fn inflate_ref(data: &[u8], budget: usize) -> Option<Vec<u8>> {
 /// The digest excludes carried CRC, file magic and capability metadata, but
 /// capability bits are still read afresh; this API never grants interpretation.
 pub fn inspect(bytes: &[u8], complete: bool) -> Result<ReceiptReferences, ReadError> {
+    let _fuel = crate::fuel::Scope::enter();
     if !complete {
         return Err(ReadError("partial transfer has no complete-object identity".into()));
     }
@@ -212,6 +213,9 @@ pub fn inspect(bytes: &[u8], complete: bool) -> Result<ReceiptReferences, ReadEr
         let data = r.raw(len)?;
         let carried = &raw[start..r.p];
         let checksum = r.raw(2)?;
+        if !crate::fuel::charge(carried.len().saturating_add(carried.len())) {
+            return Err(ReadError(crate::fuel::EXHAUSTED.into()));
+        }
         if crc16(carried) != u16::from_be_bytes([checksum[0], checksum[1]]) {
             return Err(ReadError("chunk CRC failed".into()));
         }
@@ -231,6 +235,10 @@ pub fn inspect(bytes: &[u8], complete: bool) -> Result<ReceiptReferences, ReadEr
     let mut notices = Vec::new();
     let mut budget = stream_inflate_budget(raw.len());
     for (compressed, data) in framed_refs {
+        if !crate::fuel::charge(1) {
+            notices.push(crate::fuel::EXHAUSTED.into());
+            break;
+        }
         let ok = if compressed {
             if let Some(inflated) = inflate_ref(data, budget) {
                 budget = budget.saturating_sub(inflated.len());

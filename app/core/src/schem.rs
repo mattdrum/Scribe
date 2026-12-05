@@ -8,6 +8,10 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
+fn spend(n: usize) -> Result<(), ReadError> {
+    if crate::fuel::charge(n) { Ok(()) } else { Err(ReadError(crate::fuel::EXHAUSTED.into())) }
+}
+
 pub mod editor;
 mod labels;
 
@@ -115,7 +119,9 @@ pub(crate) struct Component {
 /// Drawing-local inspection metadata. The original SCHEM payload remains authoritative.
 #[deny(clippy::arithmetic_side_effects)]
 pub fn inspect(hex: &str) -> Result<Value, String> {
+    let _scope = crate::fuel::Scope::enter();
     let scene = read(hex)?;
+    spend(scene.components.len()).map_err(|e| e.0)?;
     let parts: Vec<_> = scene.components.iter().map(|p| json!({
         "reference": p.reference, "kind": p.kind, "value": p.value,
         "grid": p.grid, "rotation": p.rotation, "mirror": p.mirror, "flip":p.flip,
@@ -141,6 +147,7 @@ pub fn net_wires(hex: &str) -> Result<Vec<Vec<(i64, i64)>>, String> {
 
 #[deny(clippy::arithmetic_side_effects)]
 pub(crate) fn read(hex: &str) -> Result<Schematic, String> {
+    let _scope = crate::fuel::Scope::enter();
     let raw = hex_decode(hex).map_err(|e| e.to_string())?;
     expand_r(&mut R::new(&raw)).map_err(|e| e.0)
 }
@@ -149,6 +156,7 @@ pub(crate) fn read(hex: &str) -> Result<Schematic, String> {
 /// the decoded document for preserve mode and the local editor.
 #[deny(clippy::arithmetic_side_effects)]
 pub(crate) fn validate(raw: &[u8]) -> Result<(), ReadError> {
+    let _scope = crate::fuel::Scope::enter();
     expand_mode(&mut R::new(raw), false).map(|_| ())
 }
 
@@ -183,11 +191,13 @@ fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
     if fl & 32 != 0 {
         let n = r.u()?;
         for _ in 0..n {
+            spend(1)?;
             let tag = r.u()?;
             let ln = r.size()?;
-            let body = r.raw(ln)?.to_vec();
+            spend(ln)?;
+            let body = r.raw(ln)?;
             if tag == 1 {
-                if let Ok(n) = R::new(&body).u() { if n>0 { label_size=n as f64; } }
+                if let Ok(n) = R::new(body).u() { if n>0 { label_size=n as f64; } }
             }
             let _ = body;
             let _ = &mut symdefs;
@@ -219,6 +229,7 @@ fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
     let mut px = 0i64;
     let mut py = 0i64;
     for i in 0..nparts {
+        spend(1)?;
         let ty = r.u()?;
         let orientation = r.p;
         let o = r.u8()?;
@@ -230,6 +241,7 @@ fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
         let sym_name = sym.map(|s| s.name.clone()).unwrap_or_default();
         let (mut ops, mut pins, prefix, klass, unit, mut bbox) = if let Some(sym) = sym {
             let b = body(sym, style, param);
+            if let Some(b) = b { spend(b.0.len().saturating_add(b.1.len()))?; }
             let (ops, pins, bbox) = b.map(|b| (b.0.clone(), b.1.clone(), b.2)).unwrap_or((vec![], vec![], (-16.0, -12.0, 16.0, 12.0)));
             (ops, pins, sym.prefix.clone(), sym.klass.clone(), sym.unit.clone(), bbox)
         } else {
@@ -237,6 +249,9 @@ fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
         };
         if sym_name == "ic" && pins.is_empty() {
             if let Some(p) = param {
+                let pin_count = (p & 31).saturating_add((p >> 5) & 31)
+                    .saturating_add((p >> 10) & 15).saturating_add((p >> 14) & 15);
+                spend(usize::try_from(pin_count).unwrap_or(usize::MAX).saturating_mul(3))?;
                 let (o, pn, bb) = synth_ic(p);
                 ops = o;
                 pins = pn;
@@ -245,6 +260,7 @@ fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
         }
         if sym_name == "ic" {
             for pin in &mut pins {
+                spend(1)?;
                 let name = dec_pinname(r)?;
                 if !name.is_empty() {pin.name = name;}
             }
@@ -274,15 +290,18 @@ fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
         let nn = r.size()?;
         let mut owner = Vec::new();
         for (i, p) in parts.iter().enumerate() {
+            spend(p.pins.len().saturating_add(1))?;
             for j in 0..p.pins.len() { owner.push((i, j)); }
         }
         for _ in 0..nn {
+            spend(1)?;
             let h = r.u()?;
             net_names.push(if h & 1 == 1 { tstr(r)? } else { String::new() });
             let k = usize::try_from(h >> 1).map_err(|_| ReadError("net pin count does not fit".into()))?;
             let mut pins = Vec::new();
             let mut prev: Option<u64> = None;
             for _ in 0..k {
+                spend(1)?;
                 let delta = r.u()?;
                 let x = match prev {
                     None => delta,
@@ -301,12 +320,14 @@ fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
         let mut cur = (0i64, 0i64);
         let nw = r.size()?;
         for _ in 0..nw {
+            spend(1)?;
             let h = r.u()?;
             let nseg = usize::try_from(h >> 2).map_err(|_| ReadError("wire segment count does not fit".into()))?;
             if nseg == 0 {
                 let k = r.size()?;
                 let mut pts = Vec::new();
                 for _ in 0..k {
+                    spend(1)?;
                     cur = (grid_add(cur.0, r.s()?)?, grid_add(cur.1, r.s()?)?);
                     pts.push(cur);
                 }
@@ -317,6 +338,7 @@ fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
                     let mut n = 0usize;
                     let mut found = None;
                     for p in &parts {
+                        spend(1)?;
                         let end = n.checked_add(p.pins.len())
                             .ok_or_else(|| ReadError("schematic pin count out of range".into()))?;
                         if pin < end {
@@ -334,6 +356,7 @@ fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
                 let mut pts = vec![st];
                 let mut vert = h & 1 != 0;
                 for _ in 0..nseg {
+                    spend(1)?;
                     let len = r.s()?;
                     let (x, y) = *pts.last().unwrap();
                     pts.push(if vert { (x, grid_add(y, len)?) } else { (grid_add(x, len)?, y) });
@@ -345,6 +368,7 @@ fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
         }
     } else if !nets.is_empty() {
         let gparts = parts.iter().map(|p| {
+            spend(p.pins.len().saturating_add(1))?;
             let mut pins = Vec::new();
             for j in 0..p.pins.len() {
                 if let Some(at) = pin_grid_raw(&p.pins, p.x, p.y, p.rot, p.mirror, j)? {
@@ -360,7 +384,7 @@ fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
             Ok(crate::route::GPart { klass: p.klass.clone(), pins, bbox: (x0, y0, x1, y1) })
         }).collect::<Result<Vec<_>, ReadError>>()?;
         if autoroute {
-            wires.extend(crate::route::route(&gparts, &nets));
+            wires.extend(crate::route::route_metered(&gparts, &nets).map_err(|e| ReadError(e.into()))?);
         }
     }
     let _ = (ew, eh);
@@ -378,6 +402,7 @@ fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
     let mut label_ops = Vec::new();
     let mut refs: HashMap<String, u64> = HashMap::new();
     for p in &parts {
+        spend(p.ops.len().saturating_add(p.pins.len()).saturating_add(1))?;
         let cx = ox as f64 + p.x as f64 * step;
         let cy = oy as f64 + p.y as f64 * step;
         ops.push(op("PUSH", vec![]));
@@ -413,6 +438,7 @@ fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
         let value = if fl & 16 != 0 && p.klass=="part" {""} else {&p.value};
         for (x,y,text,align) in labels::anchors(reference,value,&p.label_side,p.rot,p.mirror,p.flip,
             &p.kind,&p.klass,&p.pins,bounds,[cx,cy],step,label_size) {
+            spend(text.len().saturating_add(1))?;
             let width = crate::hershey::text_layout(0,text).0 * label_size / crate::hershey::CAP;
             let x=x.round_ties_even(); let y=y.round_ties_even();
             let left = x - match align & 3 {1=>width/2.0,2=>width,_=>0.0};
@@ -435,6 +461,7 @@ fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
     ops.push(op("STROKE", vec![num(1)]));
     ops.push(op("FILL", vec![num(0)]));
     for w in &wires {
+        spend(w.len().saturating_add(1))?;
         if w.len() < 2 { continue; }
         let pts = w.iter().skip(1).map(|(x, y)| {
             Ok(pt(checked_render_int(ox as f64 + *x as f64 * step)?,
@@ -449,17 +476,21 @@ fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
     ops.extend(label_ops);
     ops.push(op("POP", vec![]));
     let mut spice = String::from("* SCRIBE schematic\n");
+    spend(components.len())?;
     for part in components.iter().filter(|p| !p.reference.is_empty()) {
         let value = if part.value.is_empty() { "part" } else { &part.value };
+        spend(value.len().saturating_add(part.reference.len()))?;
         spice.push_str(&format!("{} {value}\n", part.reference));
     }
     spice.push_str(".end\n");
     let nets = net_names.into_iter().zip(nets).map(|(name, members)| {
-        let pins: Vec<_> = members.into_iter().map(|(i, j)| {
-            json!({"part": i, "index":j, "pin": parts[i].pins[j].name})
-        }).collect();
-        json!({"name": name, "pins": pins})
-    }).collect();
+        spend(members.len().saturating_add(name.len()).saturating_add(1))?;
+        let pins = members.into_iter().map(|(i, j)| {
+            spend(parts[i].pins[j].name.len())?;
+            Ok(json!({"part": i, "index":j, "pin": parts[i].pins[j].name}))
+        }).collect::<Result<Vec<_>, ReadError>>()?;
+        Ok(json!({"name": name, "pins": pins}))
+    }).collect::<Result<Vec<_>, ReadError>>()?;
     let layout = editor::Layout { origin:[ox,oy], step, flag_at, flags:fl, extent_end,count_at, records,nets_at,nets_end,wires_end:r.p };
     Ok(Schematic { layout, ops, spice, wires, components, nets })
 }
@@ -608,8 +639,14 @@ fn dec_text(r: &mut R) -> Result<String, ReadError> {
 
 #[deny(clippy::arithmetic_side_effects)]
 fn dec_pinname(r: &mut R) -> Result<String, ReadError> {
+    static NAMES: OnceLock<Vec<&str>> = OnceLock::new();
     let k = r.u()?;
-    if k == 0 { tstr(r) } else { Ok(include_str!("../assets/schematic-pin-names.txt").lines().nth(usize::try_from(k.saturating_sub(1)).map_err(|_| ReadError("pin name index does not fit".into()))?).unwrap_or("?").into()) }
+    if k == 0 { return tstr(r); }
+    let i = usize::try_from(k.saturating_sub(1)).map_err(|_| ReadError("pin name index does not fit".into()))?;
+    let name = NAMES.get_or_init(|| include_str!("../assets/schematic-pin-names.txt").lines().collect())
+        .get(i).copied().unwrap_or("?");
+    spend(name.len())?;
+    Ok(name.into())
 }
 
 #[deny(clippy::arithmetic_side_effects)]
@@ -622,6 +659,7 @@ fn part_name(i: usize) -> &'static str {
 fn _hex_unused() {}
 #[deny(clippy::arithmetic_side_effects)]
 fn hex_decode(s: &str) -> Result<Vec<u8>, String> {
+    spend(s.len()).map_err(|e| e.0)?;
     let pairs = s.as_bytes().chunks_exact(2);
     if !pairs.remainder().is_empty() { return Err("odd hex".into()); }
     pairs.map(|pair| {

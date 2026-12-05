@@ -1,8 +1,16 @@
 //! Simple 3D (lathe, extrude, Lambert). Matches `scribe/r3d.py`.
 
-use crate::geom::Pt;
+use crate::{fuel::{charge, Scope}, geom::Pt};
 
 const TAU: f64 = std::f64::consts::TAU;
+// Weighted fuel: a visit costs one unit, while staged Vec nodes and vertices
+// cost more than arithmetic alone so peak retained geometry stays bounded.
+const PRIM_COST: usize = 24;
+const VERT_COST: usize = 8;
+
+fn geometry_cost(prims: usize, verts: usize) -> usize {
+    prims.saturating_mul(PRIM_COST).saturating_add(verts.saturating_mul(VERT_COST))
+}
 
 type V3 = (f64, f64, f64);
 type M3 = [[f64; 3]; 3];
@@ -75,6 +83,16 @@ impl Scene {
 
     pub fn lathe(&mut self, id: u64, prof: &[(f64, f64)], seg: usize, flags: u64, paint: u64) {
         let seg = seg.clamp(3, 720);
+        // Prepay generated ring vertices, each candidate quad's four vertices,
+        // and possible cap copies before allocating a mesh.
+        let quads = prof.len().saturating_sub(1).saturating_mul(seg);
+        let caps = usize::from(flags & 1 != 0) + usize::from(flags & 2 != 0);
+        let vertices = prof.len().saturating_mul(seg)
+            .saturating_add(quads.saturating_mul(4))
+            .saturating_add(seg.saturating_mul(caps));
+        if !charge(geometry_cost(prof.len().saturating_add(quads).saturating_add(caps), vertices)) {
+            return;
+        }
         let ring = |r: f64, y: f64| -> Vec<V3> {
             (0..seg).map(|k| (r * (TAU * k as f64 / seg as f64).cos(), y, r * (TAU * k as f64 / seg as f64).sin())).collect()
         };
@@ -116,6 +134,10 @@ impl Scene {
     }
 
     pub fn extrude(&mut self, id: u64, poly: &[(f64, f64)], depth: f64, paint: u64) {
+        // Two source faces and one four-vertex side face per profile point.
+        if !charge(geometry_cost(poly.len().saturating_add(2), poly.len().saturating_mul(8))) {
+            return;
+        }
         let (z0, z1) = (-depth / 2.0, depth / 2.0);
         let front: Vec<V3> = poly.iter().map(|&(x, y)| (x, y, z1)).collect();
         let back: Vec<V3> = poly.iter().map(|&(x, y)| (x, y, z0)).collect();
@@ -129,17 +151,42 @@ impl Scene {
     }
 
     pub fn mesh(&mut self, id: u64, paint: u64, verts: &[V3], faces: &[Vec<usize>]) {
-        let prims = faces.iter().map(|f| Prim::Face(f.iter().map(|&i| verts[i]).collect(), paint)).collect();
+        if !charge(geometry_cost(faces.len(), 0)) {
+            return;
+        }
+        let mut prims = Vec::new();
+        for face in faces {
+            if !charge(geometry_cost(0, face.len())) {
+                return;
+            }
+            let Some(points) = face.iter().map(|&i| verts.get(i).copied()).collect::<Option<Vec<_>>>() else {
+                return;
+            };
+            prims.push(Prim::Face(points, paint));
+        }
         self.meshes.insert(id, prims);
     }
 
     pub fn wire(&mut self, id: u64, paint: u64, width: f64, lines: &[Vec<V3>]) {
-        let prims = lines.iter().cloned().map(|pl| Prim::Line(pl, paint, width)).collect();
+        if !charge(geometry_cost(lines.len(), 0)) {
+            return;
+        }
+        let mut prims = Vec::new();
+        for line in lines {
+            if !charge(geometry_cost(0, line.len())) {
+                return;
+            }
+            prims.push(Prim::Line(line.clone(), paint, width));
+        }
         self.meshes.insert(id, prims);
     }
 
-    pub fn place(&mut self, gid: u64, child: u64, rot: V3, pos: V3, scale: f64, paint: u64, anim: u64) {
+    pub fn place(&mut self, gid: u64, child: u64, rot: V3, pos: V3, scale: f64, paint: u64, anim: u64) -> bool {
+        if !charge(PRIM_COST) {
+            return false;
+        }
         self.groups.entry(gid).or_default().push((child, rot, pos, scale, paint, anim));
+        true
     }
 
     /// Model point to screen, using the same camera as `project`. `root` is the draw's rotation.
@@ -164,7 +211,12 @@ impl Scene {
         cy: f64,
         scale: f64,
     ) -> Vec<(bool, Vec<Pt>, u64, f64, f64)> {
-        let prims = self.flatten(gid, &Xf { r: rotm(root_rot.0, root_rot.1, root_rot.2), s: 1.0, t: (0.0, 0.0, 0.0) }, 0, &anim, 0);
+        let _scope = Scope::enter(); // Reuse the receive scope, or bound direct library callers.
+        let root = Xf { r: rotm(root_rot.0, root_rot.1, root_rot.2), s: 1.0, t: (0.0, 0.0, 0.0) };
+        let mut prims = Vec::new();
+        if !self.flatten(gid, &root, 0, &anim, 0, &mut prims) {
+            return Vec::new();
+        }
         let (yaw, pitch, dist) = self.camera;
         let v = mm(rotm(pitch, 0.0, 0.0), rotm(0.0, -yaw, 0.0));
         let (ly, lp, amb) = self.light;
@@ -172,6 +224,10 @@ impl Scene {
         let amb = amb / 255.0;
         let mut out = Vec::new();
         for p in prims {
+            // Camera transform, screen points, z sum, and optional face normal.
+            if !charge(geometry_cost(1, p.1.len().saturating_mul(2))) {
+                return Vec::new();
+            }
             let vp: Vec<V3> = p.1.iter().map(|q| mv(v, *q)).collect();
             let scr: Vec<Pt> = if dist != 0.0 {
                 vp.iter()
@@ -196,33 +252,53 @@ impl Scene {
                 false => out.push((false, scr, p.2, p.3, z)),
             }
         }
+        // Account for the sort and its temporary allocation, not just writes
+        // to the output. The logarithm comes from the bit length.
+        let levels = usize::try_from(usize::BITS - out.len().leading_zeros())
+            .expect("pointer bit width fits usize");
+        if !charge(out.len().saturating_mul(levels)) {
+            return Vec::new();
+        }
         let key = |x: f64| if x.is_nan() { f64::NEG_INFINITY } else { x };
         out.sort_by(|a, b| key(b.4).partial_cmp(&key(a.4)).unwrap_or(std::cmp::Ordering::Equal));
         out
     }
 
-    fn flatten<F: Fn(u64) -> V3>(&self, gid: u64, xf: &Xf, paint_ovr: u64, anim: &F, depth: usize) -> Vec<(bool, Vec<V3>, u64, f64)> {
-        let mut out = Vec::new();
-        if depth > 16 {
-            return out;
+    fn flatten<F: Fn(u64) -> V3>(
+        &self,
+        gid: u64,
+        xf: &Xf,
+        paint_ovr: u64,
+        anim: &F,
+        depth: usize,
+        out: &mut Vec<(bool, Vec<V3>, u64, f64)>,
+    ) -> bool {
+        // Every visit costs work, even for missing IDs, empty groups and
+        // branches beyond the depth ceiling. A primitive count alone cannot
+        // meter those branches.
+        if !charge(1) {
+            return false;
         }
-        const MAX_PRIMS: usize = 200_000;
+        if depth > 16 {
+            return true;
+        }
         if let Some(mesh) = self.meshes.get(&gid) {
             for p in mesh {
-                match p {
-                    Prim::Face(vs, paint) => {
-                        out.push((true, vs.iter().map(|v| xf.apply(*v)).collect(), if paint_ovr != 0 { paint_ovr } else { *paint }, 0.0));
-                    }
-                    Prim::Line(vs, paint, w) => {
-                        out.push((false, vs.iter().map(|v| xf.apply(*v)).collect(), if paint_ovr != 0 { paint_ovr } else { *paint }, *w));
-                    }
+                let (face, vs, paint, width) = match p {
+                    Prim::Face(vs, paint) => (true, vs, *paint, 0.0),
+                    Prim::Line(vs, paint, width) => (false, vs, *paint, *width),
+                };
+                if !charge(geometry_cost(1, vs.len())) {
+                    return false;
                 }
+                out.push((face, vs.iter().map(|v| xf.apply(*v)).collect(),
+                    if paint_ovr != 0 { paint_ovr } else { paint }, width));
             }
         }
         if let Some(ch) = self.groups.get(&gid) {
             for (child, rot, pos, sc, paint, aobj) in ch {
-                if out.len() > MAX_PRIMS {
-                    break;
+                if !charge(1) {
+                    return false;
                 }
                 let mut r = *rot;
                 if *aobj != 0 {
@@ -230,10 +306,13 @@ impl Scene {
                     r = (r.0 + ex.0, r.1 + ex.1, r.2 + ex.2);
                 }
                 let local = Xf { r: rotm(r.0, r.1, r.2), s: *sc, t: *pos };
-                out.extend(self.flatten(*child, &local.then(xf), if *paint != 0 { *paint } else { paint_ovr }, anim, depth + 1));
+                if !self.flatten(*child, &local.then(xf),
+                    if *paint != 0 { *paint } else { paint_ovr }, anim, depth + 1, out) {
+                    return false;
+                }
             }
         }
-        out
+        true
     }
 }
 
@@ -248,4 +327,33 @@ fn normal(pts: &[V3]) -> V3 {
     }
     let l = (n.0 * n.0 + n.1 * n.1 + n.2 * n.2).sqrt().max(1.0);
     (n.0 / l, n.1 / l, n.2 / l)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::fuel::{remaining, LIMIT};
+
+    #[test]
+    fn typed_triangle_and_empty_visit_consume_request_fuel() {
+        let mut scene = Scene::new();
+        let zero = (0.0, 0.0, 0.0);
+        scene.mesh(1, 7, &[zero, (8.0, 0.0, 0.0), (0.0, 8.0, 0.0)], &[vec![0, 1, 2]]);
+        assert!(scene.place(2, 1, zero, zero, 1.0, 0, 0));
+        {
+            let _scope = Scope::enter();
+            assert!(scene.project(3, zero, |_| zero, 0.0, 0.0, 1.0).is_empty());
+            assert_eq!(remaining(), LIMIT - 1);
+            let points = scene.project(2, zero, |_| zero, 0.0, 0.0, 1.0);
+            assert_eq!(points.len(), 1);
+            assert_eq!(points[0].1.len(), 3);
+            assert_eq!(points[0].2, 7);
+        }
+        {
+            let _scope = Scope::enter();
+            assert!(charge(LIMIT - 1));
+            assert!(scene.project(2, zero, |_| zero, 0.0, 0.0, 1.0).is_empty());
+            assert!(!scene.place(2, 1, zero, zero, 1.0, 0, 0));
+        }
+    }
 }

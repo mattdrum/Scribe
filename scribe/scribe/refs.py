@@ -35,13 +35,13 @@ class MessageIntegrityError(ValueError):
     """The received object cannot be admitted under a complete SCRIBE-ID1."""
 
 
-def _canonical_spans(raw: bytes, with_crc: bool):
+def _canonical_spans(raw: bytes, with_crc: bool, fuel=None):
     """Validate exact outer framing, and yield the unchanged identity preimage spans.
 
     Deliberately independent of presentation decoding and decompression. A failed
     scan cannot produce a complete identity, even when a preview can be salvaged.
     """
-    r = R(raw)
+    r = R(raw, fuel=fuel)
     view = memoryview(raw)
     version = r.u8()
     if not 0 < version < 0x80:
@@ -57,6 +57,7 @@ def _canonical_spans(raw: bytes, with_crc: bool):
             r.u(); r.u()
             if r.end - r.p < 2:
                 raise MessageIntegrityError("short library hint")
+            r.charge(2)
             r.p += 2
     yield view[start:r.p]
     crc_width = 2 if with_crc else 0
@@ -76,6 +77,7 @@ def _canonical_spans(raw: bytes, with_crc: bool):
         span = view[start:r.p]
         if with_crc:
             carried_crc = int.from_bytes(view[r.p:r.p + 2], "big")
+            r.charge(len(span) + 2)
             if crc_hqx(span, 0xFFFF) != carried_crc:
                 raise MessageIntegrityError("chunk CRC failed")
             r.p += 2
@@ -100,15 +102,17 @@ def canonical(b: bytes, with_crc: bool = True) -> bytes:
         raise MessageIntegrityError(str(e)) from e
 
 
-def full_digest(b: bytes, with_crc: bool = True) -> bytes:
+def full_digest(b: bytes, with_crc: bool = True, *, _fuel=None) -> bytes:
     """Compute the content identity after validating complete framing and CRCs.
 
     A caller receiving fragments must establish transfer completeness first.
     The CRC-free option is never valid for received objects.
     """
     digest = hashlib.sha256(ID_DOMAIN)
+    fuel = F.ReceiveFuel() if _fuel is None else _fuel
     try:
-        for span in _canonical_spans(F.as_stream(bytes(b)), with_crc):
+        for span in _canonical_spans(F.as_stream(bytes(b)), with_crc, fuel):
+            fuel.charge(len(span))
             digest.update(span)
     except ValueError as e:
         if isinstance(e, MessageIntegrityError):
@@ -198,8 +202,8 @@ def _enc_sel(s: Selector) -> bytes:
     return bytes(w.b)
 
 
-def _dec_sel(b: bytes) -> Selector:
-    r = R(b)
+def _dec_sel(b: bytes, fuel=None) -> Selector:
+    r = R(b, fuel=fuel)
     k = r.u8()
     try:
         if k in (K_OPS, K_REC, K_FIELD):
@@ -275,10 +279,10 @@ def encode_entries(refs) -> bytes:
     return bytes(w.b)
 
 
-def decode_entries(p: bytes):
+def decode_entries(p: bytes, *, fuel=None):
     """-> (entries, complete). A truncated tail is dropped (complete = False). Unknown relations and
     selector kinds are kept so a receiver can show them as such."""
-    r = R(p)
+    r = R(p, fuel=fuel)
     out, prev_origin = [], None
     while r.more():
         try:
@@ -301,7 +305,7 @@ def decode_entries(p: bytes):
             tgt = None
             if b0 & 2:
                 sl = r.u()
-                tgt = _dec_sel(bytes(r.raw(sl)))
+                tgt = _dec_sel(bytes(r.raw(sl)), fuel=fuel)
             out.append(Ref(rel, i, origin, tgt, bool(b0 & 1) and not b0 & 4))
             prev_origin = origin
         except (ValueError, IndexError):
@@ -315,12 +319,12 @@ def ref_chunk(refs) -> F.Chunk:
     return c
 
 
-def refs_of(doc) -> list[Ref]:
+def refs_of(doc, *, fuel=None) -> list[Ref]:
     """Every REF entry of a decoded Doc, in stream order."""
     out = []
     for c in doc:
         if c.type == CHUNK:
-            out += decode_entries(c.data)[0]
+            out += decode_entries(c.data, fuel=fuel)[0]
     return out
 
 
@@ -362,26 +366,31 @@ class Message:
 def _frame_message(b, transfer_complete):
     if not transfer_complete:
         raise MessageIntegrityError("partial transfer has no complete-object identity")
-    digest = full_digest(b)
+    fuel = F.ReceiveFuel()
+    digest = full_digest(b, _fuel=fuel)
     raw = F.as_stream(bytes(b))
-    r = R(raw)
+    r = R(raw, fuel=fuel)
     r.u8()
-    return raw, digest, r.u()
+    return raw, digest, r.u(), fuel
 
 
-def _interpret(raw, digest, caps, origin, policy, supported):
-    doc = F.decode(raw, policy=policy, supported=supported)
+def _interpret(raw, digest, caps, origin, policy, supported, fuel):
+    doc = F.decode(raw, policy=policy, supported=supported, _fuel=fuel)
     if origin is None:
         origin = originator_of(doc)
-    return Message(raw, digest, doc, origin, refs_of(doc), carried_caps=caps)
+    refs = refs_of(doc, fuel=fuel)
+    if not fuel.remaining and F.RECEIVE_WORK_NOTE not in doc.warnings:
+        doc.warnings += (F.RECEIVE_WORK_NOTE,)
+    doc.receive_work_left = fuel.remaining
+    return Message(raw, digest, doc, origin, refs, carried_caps=caps)
 
 
 def parse_message(b: bytes, origin: str | None = None, *,
                   transfer_complete: bool = True, policy: str = "best-effort",
                   supported: int = F.ALL_CAPS) -> Message:
     """Admit a complete object; use F.decode separately for unidentified salvage previews."""
-    raw, digest, caps = _frame_message(b, transfer_complete)
-    return _interpret(raw, digest, caps, origin, policy, supported)
+    raw, digest, caps, fuel = _frame_message(b, transfer_complete)
+    return _interpret(raw, digest, caps, origin, policy, supported, fuel)
 
 
 def _meta(doc) -> dict:
@@ -436,7 +445,7 @@ class Store:
             transfer_complete: bool = True) -> Message:
         # Validate this receipt before consulting the digest. Record conflicting
         # declarations even if strict interpretation of this copy then fails.
-        raw, digest, caps = _frame_message(b, transfer_complete)
+        raw, digest, caps, fuel = _frame_message(b, transfer_complete)
         old = self.msgs.get(digest)
         previous, disagree = self._rejected_caps.get(digest, (caps, False))
         known_caps = old.carried_caps if old is not None else previous
@@ -445,7 +454,7 @@ class Store:
             self.cap_conflicts.add(digest)
         # Never use a prior decoder verdict (even for an exact duplicate).
         try:
-            m = _interpret(raw, digest, caps, origin, self.policy, self.supported)
+            m = _interpret(raw, digest, caps, origin, self.policy, self.supported, fuel)
         except F.ScribeReject:
             if old is None:
                 self._rejected_caps[digest] = (previous, disagree)

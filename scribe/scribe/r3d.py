@@ -47,6 +47,10 @@ class Xf:
         return Xf(R, self.s * outer.s, t)
 
 
+def _unmetered(_amount):
+    pass
+
+
 class Scene:
     def __init__(self):
         self.meshes = {}       # id -> list of prims ('f', pts, paint) / ('l', pts, paint, width)
@@ -55,24 +59,29 @@ class Scene:
         self.light = (-128, 96, 80)
 
     # ---------------------------------------------------------- primitives
-    def op(self, n, a):
+    def op(self, n, a, *, charge=_unmetered):
         if n == "M3_LATHE":
             mid, seg, flags, paint, prof = a
+            charge(max(1, len(prof)) * min(max(seg, 3), 720) * 4)
             self.meshes[mid] = lathe(prof, min(max(seg, 3), 720), flags, paint)   # SPEC 21, as app/core/src/r3d.rs
         elif n == "M3_EXTRUDE":
             mid, depth, flags, paint, poly = a
+            charge(8 * len(poly))
             self.meshes[mid] = extrude(poly, depth, paint)
         elif n == "M3_MESH":
             mid, paint, verts, faces = a
+            charge(len(verts) + len(faces) + sum(map(len, faces)))
             self.meshes[mid] = [("f", [verts[i] for i in f], paint) for f in faces]
         elif n == "M3_WIRE":
             mid, paint, width, lines = a
+            charge(len(lines) + sum(map(len, lines)))
             self.meshes[mid] = [("l", pl, paint, width) for pl in lines]
         elif n == "M3_PLACE":
             gid, child, tx, ty, tz, rx, ry, rz, sc, paint, aobj = a
             self.groups.setdefault(gid, []).append((child, (rx, ry, rz), (tx, ty, tz), sc / 256, paint, aobj))
         elif n == "M3_REPEAT":
             gid, child, cnt, tx, ty, tz, rx, ry, rz, paint = a
+            charge(min(cnt, 10_000))
             for i in range(min(cnt, 10_000)):                  # SPEC 21, as the Rust viewer
                 self.groups.setdefault(gid, []).append(
                     (child, (rx * i, ry * i, rz * i), (tx * i, ty * i, tz * i), 1.0, paint, 0))
@@ -81,13 +90,15 @@ class Scene:
         elif n == "M3_LIGHT":
             self.light = a
 
-    def flatten(self, gid, xf, paint_ovr, anim, depth=0):
+    def flatten(self, gid, xf, paint_ovr, anim, depth=0, *, charge=_unmetered):
         """-> world-space prims"""
         out = []
+        charge(1)
         if depth > 16:
             return out
         if gid in self.meshes:
             for p in self.meshes[gid]:
+                charge(1 + len(p[1]))
                 pts = [xf.apply(v) for v in p[1]]
                 paint = paint_ovr or p[2]
                 out.append((p[0], pts, paint, *p[3:]))
@@ -99,7 +110,9 @@ class Scene:
                 ex = anim(aobj)
                 r = (r[0] + ex[0], r[1] + ex[1], r[2] + ex[2])
             local = Xf(rotm(*r), sc, pos)
-            out += self.flatten(child, local.then(xf), paint or paint_ovr, anim, depth + 1)
+            branch = self.flatten(child, local.then(xf), paint or paint_ovr, anim, depth + 1, charge=charge)
+            charge(len(branch))
+            out += branch
         return out
 
     def view_matrix(self, root_rot):
@@ -116,9 +129,10 @@ class Scene:
             return (cx + scale * q[0] * k, cy - scale * q[1] * k, q[2])
         return (cx + scale * q[0], cy - scale * q[1], q[2])
 
-    def project(self, gid, root_rot, anim, cx, cy, scale):
+    def project(self, gid, root_rot, anim, cx, cy, scale, *, charge=_unmetered):
         """-> list of (kind, screen pts, paint, shade 0..1 or width, depth) sorted far to near"""
-        prims = self.flatten(gid, Xf(rotm(*root_rot)), 0, anim)
+        prims = self.flatten(gid, Xf(rotm(*root_rot)), 0, anim, charge=charge)
+        charge(sum(1 + len(p[1]) for p in prims) + len(prims) * len(prims).bit_length())
         yaw, pitch, dist = self.camera
         V = mm(rotm(pitch, 0, 0), rotm(0, -yaw, 0))
         ly, lp, amb = self.light

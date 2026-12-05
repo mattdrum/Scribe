@@ -27,6 +27,7 @@ impl<'a> R<'a> {
         self.p < self.end
     }
     pub fn u8(&mut self) -> Result<u8, ReadError> {
+        if !crate::fuel::charge(1) { return Err(ReadError(crate::fuel::EXHAUSTED.into())); }
         if self.p >= self.end {
             return Err(ReadError("read past end".into()));
         }
@@ -56,9 +57,11 @@ impl<'a> R<'a> {
         Ok(unzz(self.u()?))
     }
     pub fn raw(&mut self, n: usize) -> Result<&'a [u8], ReadError> {
+        if !crate::fuel::charge(1) { return Err(ReadError(crate::fuel::EXHAUSTED.into())); }
         let end = self.p.checked_add(n).filter(|&end| end <= self.end)
             .ok_or_else(|| ReadError("short read".into()))?;
         let d = self.b.get(self.p..end).ok_or_else(|| ReadError("short read".into()))?;
+        if n != 0 && !crate::fuel::charge(n) { return Err(ReadError(crate::fuel::EXHAUSTED.into())); }
         self.p = end;
         Ok(d)
     }

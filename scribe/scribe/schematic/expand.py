@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 from .. import hershey
 from .schem import (Schematic, value_text, junctions, crossings, simplify, nodes, SIDES)
-from .router import route
+from .router import route, _unmetered
 
 WIRE_W = 0.11     # wire / symbol line width as a fraction of the grid step
 TEXT_W = 0.09
@@ -24,8 +24,9 @@ def text_w(t, size):
 
 
 class Expander:
-    def __init__(self, s: Schematic):
+    def __init__(self, s: Schematic, *, charge=_unmetered):
         self.s = s
+        self.charge = charge
         self.k = s.step / 8
         self.ts = s.tsize or round(1.2 * s.step)
         s.assign_refs()
@@ -106,11 +107,13 @@ class Expander:
     # ------------------------------------------------------------------ wires
     def all_wires(self):
         s = self.s
+        self.charge(len(s.wires) + sum(map(len, s.wires)))
         wires = [simplify(w) for w in s.wires]
         warn = []
         if s.nets:
             todo = s.nets
             if wires:
+                self.charge(2 * len(wires) * sum(map(len, wires)))
                 groups = nodes(s, wires, use_nets=False)
                 where = {}
                 for gi, g in enumerate(groups):
@@ -123,7 +126,7 @@ class Expander:
                     boxes.append(tuple(v / s.step for v in (b[0] - s.origin[0], b[1] - s.origin[1],
                                                             b[2] - s.origin[0], b[3] - s.origin[1])))
             boxes = [(math.floor(b[0]), math.floor(b[1]), math.ceil(b[2]), math.ceil(b[3])) for b in boxes]
-            rw, warn = route(s, todo, extra_wires=wires, label_boxes=boxes)
+            rw, warn = route(s, todo, extra_wires=wires, label_boxes=boxes, charge=self.charge)
             wires = wires + rw
         return wires, warn
 
@@ -135,6 +138,7 @@ class Expander:
         ops.append(("WIDTH", max(1, round(2 * wc / k))))
         texts = []
         for p in s.parts:
+            self.charge(1 + len(p.pins()))
             d = p.sym.build(s.style, p.param)
             cx, cy = self.c(p.x, p.y)
             ops.append(("PUSH",))
@@ -143,6 +147,7 @@ class Expander:
                 ops.append(("ROTATE", 256 * p.rot))
             sc = round(k * 256)
             ops.append(("SCALE", -sc if p.mirror else sc, sc))
+            self.charge(len(d.ops) + len(d.utext))
             ops += d.ops
             ops.append(("POP",))
             for x, y, t, size, al in d.utext:
@@ -164,6 +169,10 @@ class Expander:
         self.warn = warn
         self.wires = wires
         ops.append(("WIDTH", max(1, round(2 * wc))))
+        npoints = sum(map(len, wires))
+        self.charge((2 * len(wires) + 1) * npoints)
+        if s.hops:
+            self.charge(npoints * npoints)
         dots = junctions(s, wires)
         cross = crossings(wires, set(dots)) if s.hops else []
         cross_set = set(cross)
@@ -194,6 +203,7 @@ class Expander:
         s = self.s
         cross = set(crossings(self.wires, set(junctions(s, self.wires))))
         r = 0.5
+        self.charge(len(w) * (len(cross) + 1))
         for a, b in zip(w, w[1:]):
             if a[1] == b[1]:
                 sgn = 1 if b[0] > a[0] else -1

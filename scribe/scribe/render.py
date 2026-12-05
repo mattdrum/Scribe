@@ -162,9 +162,10 @@ _timeline_ms = F._timeline_ms
 
 class Budget:
     """One per render, shared with the interpreters that draw pattern tiles, so a tile cannot reset it."""
-    __slots__ = ("steps", "cmds", "depth", "track_points", "resonance_work")
+    __slots__ = ("steps", "cmds", "depth", "track_points", "resonance_work", "fuel")
 
     def __init__(self):
+        self.fuel = F.ReceiveFuel()
         self.steps = self.cmds = self.depth = self.track_points = self.resonance_work = 0
 
 
@@ -247,6 +248,9 @@ class Interpreter:
 
     # document --------------------------------------------------------------
     def run(self, doc):
+        # A separate preview/frame starts from the same decode remainder.
+        self.budget.fuel.remaining = min(self.budget.fuel.remaining,
+                                         getattr(doc, "receive_work_left", F.MAX_RECEIVE_WORK))
         page = 0
         self.unsupported = getattr(doc, "unsupported", 0)
         for c in doc:
@@ -588,8 +592,16 @@ class Interpreter:
         return st
 
     # ops -------------------------------------------------------------------
+    def spend(self, amount=1):
+        try:
+            self.budget.fuel.charge(amount)
+            return True
+        except F.ReceiveWorkLimit:
+            self._limit()
+            return False
+
     def shape(self, st, segs, fill=True, stroke=True, evenodd=False, kind=None, open_=False):
-        if st["hidden"] or self.over_budget():
+        if st["hidden"] or self.over_budget() or not self.spend(len(segs)):
             return
         self.budget.cmds += 1
         m = st["m"]
@@ -641,7 +653,7 @@ class Interpreter:
                              sp, None, 1, mst, False)
 
     def text(self, st, x, y, s, width_mul=1.0, talign=None, size=None):
-        if st["hidden"] or not s or self.over_budget():
+        if st["hidden"] or not s or self.over_budget() or not self.spend(len(s)):
             return
         self.budget.cmds += 1
         size = size or st["tsize"]
@@ -701,7 +713,7 @@ class Interpreter:
         b = self.budget
         for op in ops:
             b.steps += 1
-            if b.steps > MAX_STEPS:
+            if b.steps > MAX_STEPS or not self.spend():
                 self._limit()
                 break
             n = op[0]
@@ -801,7 +813,7 @@ class Interpreter:
             elif n == "REPEAT":
                 cnt, dx, dy, dr, body = a
                 for i in range(min(cnt, MAX_REPEAT)):
-                    if b.steps > MAX_STEPS:
+                    if b.steps > MAX_STEPS or not self.spend():
                         break
                     sub = dict(st)
                     t_ = dr * i / 1024 * 2 * math.pi
@@ -812,7 +824,10 @@ class Interpreter:
                 if n == "M3_DRAW":
                     self.draw3d(st, *a)
                 else:
-                    self.scene.op(n, a)
+                    try:
+                        self.scene.op(n, a, charge=b.fuel.charge)
+                    except F.ReceiveWorkLimit:
+                        self._limit()
             elif n == "LINK":
                 (x, y), w, h, act, target = a
                 p0, p1 = apply(st["m"], (x, y)), apply(st["m"], (x + w, y + h))
@@ -1248,7 +1263,12 @@ class Interpreter:
         def anim(oid):
             tr = self.tracks.get(oid, {})
             return tuple(_interp(tr[p][1], tick, tr[p][0]) if p in tr else 0 for p in (6, 7, 8))
-        prims = self.scene.project(gid, st["rot3"], anim, pos[0], pos[1], sc16 / 16)
+        try:
+            prims = self.scene.project(gid, st["rot3"], anim, pos[0], pos[1], sc16 / 16,
+                                       charge=self.budget.fuel.charge)
+        except F.ReceiveWorkLimit:
+            self._limit()
+            return
         self._d3 = {"gid": gid, "pos": pos, "sc16": sc16, "rot3": tuple(st["rot3"]), "mode": mode}
         m = st["m"]
         a = st["alpha"] / 255
@@ -1271,6 +1291,8 @@ class Interpreter:
                              max(0.5, extra / 2 * mscale(m)), ls, False)
 
     def table(self, st, pos, flags, colw, rowh, cells, fields):
+        if not self.spend(len(colw) + len(cells) + sum(map(len, cells))):
+            return
         x0, y0 = pos
         W = sum(colw)
         nrows = len(cells)

@@ -570,6 +570,10 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
     let pk = pack();
     let mut out = Vec::with_capacity(crate::read::cap(chunks.len().saturating_add(2)));
     for c in chunks.drain(..) {
+        if !crate::fuel::charge(1) {
+            notices.push(crate::fuel::EXHAUSTED.into());
+            break;
+        }
         if c["type"].as_str() != Some("x") || c["ext_id"].as_u64() != Some(67) {
             out.push(c);
             continue;
@@ -606,6 +610,12 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
             out.push(d);
             continue;
         };
+        let units = compiled["ops"].as_array().map(Vec::len).unwrap_or(0)
+            .saturating_add(tm.fields.len()).saturating_add(r.overrides.len());
+        if units != 0 && !crate::fuel::charge(units) {
+            notices.push(crate::fuel::EXHAUSTED.into());
+            break;
+        }
         let t = apply_overrides(compiled, &r.overrides);
         let flat = flat_slots(&r.slots);
         let values: Vec<Value> = tm.fields.iter().map(|f| Value::String(expand_field(f, &flat))).collect();

@@ -1,6 +1,7 @@
 //! SCRIBE stream decoder. The JSON shape matches `app/tools/export_assets.py`.
 
 
+use crate::fuel;
 use crate::read::{crc16, hex_encode, R, ReadError};
 use crate::stx;
 use serde_json::{json, Map, Number, Value};
@@ -129,16 +130,17 @@ fn charge_table_work(left: &mut usize, cols: usize, rows: usize) -> Result<(), R
         return Err(ReadError(TABLE_SHAPE_ERR.into()));
     }
     // Cells, widths and row records each cost work.
-    *left = cols.checked_mul(rows)
+    let work = cols.checked_mul(rows)
         .and_then(|cells| cells.checked_add(cols))
         .and_then(|items| items.checked_add(rows))
-        .and_then(|work| left.checked_sub(work))
         .ok_or_else(|| ReadError(TABLE_ERR.into()))?;
+    if !fuel::charge(work) { return Err(ReadError(fuel::EXHAUSTED.into())); }
+    *left = left.checked_sub(work).ok_or_else(|| ReadError(TABLE_ERR.into()))?;
     Ok(())
 }
 
 fn local_payload_error(err: &ReadError) -> bool {
-    err.0.starts_with(NEST_ERR) || err.0 == TABLE_ERR || err.0 == TABLE_SHAPE_ERR || err.0 == ARITH_ERR || err.0 == stx::ARITH_ERR || err.0.starts_with(SCHEM_ERR)
+    err.0.starts_with(NEST_ERR) || err.0 == TABLE_ERR || err.0 == TABLE_SHAPE_ERR || err.0 == ARITH_ERR || err.0 == stx::ARITH_ERR || err.0.starts_with(SCHEM_ERR) || err.0 == fuel::EXHAUSTED
 }
 
 fn dec_chain(r: &mut R, pen: &mut Pen, lay: Layout) -> Result<Vec<Vec<(i64, i64)>>, ReadError> {
@@ -1171,6 +1173,15 @@ pub(crate) fn stream_inflate_budget(stream_len: usize) -> usize {
 }
 
 pub(crate) fn zstd_decode(data: &[u8], dict: Option<&[u8]>, budget: usize) -> Result<Vec<u8>, String> {
+    // Spend the maximum attempted work before entering the library. In
+    // particular a malformed frame cannot refund decompression work.
+    let limit = chunk_inflate_cap(data.len());
+    let stream_limited = budget < limit;
+    let cap = budget.min(limit);
+    let read_cap = cap.saturating_add(1);
+    if !fuel::charge(data.len().saturating_add(read_cap)) {
+        return Err(fuel::EXHAUSTED.into());
+    }
     let mut frame = ruzstd::FrameDecoder::new();
     if let Some(d) = dict {
         let dictionary = ruzstd::decoding::dictionary::Dictionary::decode_dict(d)
@@ -1179,15 +1190,8 @@ pub(crate) fn zstd_decode(data: &[u8], dict: Option<&[u8]>, budget: usize) -> Re
     }
     let mut dec = ruzstd::StreamingDecoder::new_with_decoder(std::io::Cursor::new(data), frame)
         .map_err(|e| format!("{e:?}"))?;
-    // SPEC 21: without a cap a 2 KB file can ask for gigabytes. The per-chunk cap and what is left
-    // of the stream-wide budget both apply; reading one byte past the cap tells "too big" apart.
-    let mut cap = chunk_inflate_cap(data.len());
-    let stream_limited = budget < cap;
-    if stream_limited {
-        cap = budget;
-    }
     let mut out = Vec::new();
-    let read_cap = u64::try_from(cap).unwrap_or(u64::MAX).saturating_add(1);
+    let read_cap = u64::try_from(read_cap).map_err(|_| fuel::EXHAUSTED.to_string())?;
     (&mut dec).take(read_cap).read_to_end(&mut out).map_err(|e| e.to_string())?;
     if out.len() > cap {
         if stream_limited {
@@ -1228,6 +1232,7 @@ const ALL_CAPS: u64 = (1 << 15) - 1;
 const IGNORABLE_CLASS: u64 = ((1 << 30) - 1) & !((1 << 14) - 1);
 
 pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
+    let _fuel = fuel::Scope::enter();
     let (form, body) = if data.first() == Some(&0x89) {
         if data.len() < FILE_MAGIC.len() || &data[..FILE_MAGIC.len()] != FILE_MAGIC {
             return Err(DecErr::Damaged(
@@ -1301,6 +1306,10 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
     let mut seen = 0usize;
     let mut inflate_left = stream_inflate_budget(body.len());
     while r.more() {
+        if !fuel::charge(1) {
+            warn.push(fuel::EXHAUSTED.into());
+            break;
+        }
         seen = seen.saturating_add(1);
         if seen > MAX_CHUNKS {
             warn.push(format!("The stream has more than {MAX_CHUNKS} chunks; the rest is ignored."));
@@ -1318,6 +1327,9 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
             let got = u16::from_be_bytes([crc_b[0], crc_b[1]]);
             let covered = body.get(start..r.p.saturating_sub(2))
                 .ok_or_else(|| DecErr::Damaged("invalid frame boundary".into()))?;
+            if !fuel::charge(covered.len()) {
+                return Err(DecErr::Damaged(fuel::EXHAUSTED.into()));
+            }
             if got != crc16(covered) {
                 return Ok(None);
             }
@@ -1434,6 +1446,10 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
         })();
         match step {
             Err(DecErr::Reject(s)) => return Err(DecErr::Reject(s)),
+            Err(DecErr::Damaged(s)) if s == fuel::EXHAUSTED => {
+                warn.push(s);
+                break;
+            }
             Err(_) => break,
             Ok(Some(c)) => chunks.push(c),
             Ok(None) => {}

@@ -35,6 +35,24 @@
 
 **Qualification evidence:** For each relevant field and target, check baseline characters, supported non-baseline glyphs, an unavailable glyph, and allowed multiline text. Assert original text and preserved bytes independently of the displayed fallback.
 
+### R64-A2b: Per-feature capability claims
+
+**Decision:** Record capabilities per feature, app/platform and, where relevant, export format or transport. They are independent claims, not an all-or-nothing support label or new wire flags.
+
+| Capability | Evidence needed for a complete claim |
+|---|---|
+| Preserve | Open, save and reopen without dropping or altering the received feature data, even when it cannot be rendered or edited. |
+| Display | Show all in-scope labels, values, ordering and semantics; visible fallback, omission or truncation means partial display. |
+| Edit | Apply a supported change, then save and reopen with the intended result and untouched feature data intact. |
+| Export | The artifact actually delivered by the app preserves the semantics promised for that target format; verify by parsing the downloaded artifact. |
+| Transmit | Independently qualify the specific transport and operator confirmation flow. A transmit claim does not follow from export or preservation, and approval of this review does not authorize transmission. |
+
+**Options and recommendation:** Use the five separate axes rather than one supported tick or a ladder that implies one capability grants another. Record complete, partial, unsupported, or unqualified per axis. Apps must never present partial display or export as complete: show a visible incomplete notice and its scope, and disable an export that cannot be offered with a truthful, actionable warning before download. An app may preserve content it cannot display, and transport of opaque bytes does not imply the app can edit or render them.
+
+**What it forecloses:** A single support label can conceal missing pages, form fields, routes or schematic connectivity. An evidence-backed matrix keeps those app gaps visible without making them part of the wire format.
+
+**Qualification evidence:** Use semantic content assertions for each capability advertised, including negative cases for partial and unavailable operations. Section E (app completeness) addresses F01–F04 separately without changing the wire format.
+
 ## Remaining choices and evidence
 
 - SCRIBE §14: **P3-BASELINE-PRESERVE, P3-COMPRESSION, P3-DRAW-RUNS, P3-TEMPLATE-COMPOSITION, P3-CORE-LINK, P3-OTA-TABLES, P3-RASTER-BASELINE, P3-INTERACTIVE, P3-FORM-REPLY, P3-LOGBOOK, P3-WEATHER-APRS, P3-TELEM-SERIES, P3-TIER2, P3-BOUNDS**. Apply #65 evidence only after a separate review; a measurement or proposal does not allocate production bytes or close a gate. The proposed ≤10 B includes the application reply only; 9 B is a warm-body target, not a completed result.

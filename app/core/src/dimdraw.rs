@@ -23,23 +23,19 @@ pub(crate) fn draw(it: &mut Interp, items: &[Item]) {
             }
             Item::Param { title, x, y, right, rows } => param(it, &setup, title.as_deref(), *x, *y, *right, rows),
             Item::Lin { a, b, off, opts } => {
-                if !it.spend(label_cost(opts.as_ref())) { break; }
-                let label = dims::value_text(len3(sub(*b, *a)), setup, opts.as_ref(), "len");
+                let label = label(it, len3(sub(*b, *a)), setup, opts.as_ref(), "len", "");
                 linear(it, &setup, p3(*a), p3(*b), off.as_ref(), &label);
             }
             Item::Chain { axis, base, oaxis, d, gaps, overall, opts } => {
                 chain(it, &setup, *axis, *base, *oaxis, *d, gaps, *overall, opts.as_ref());
             }
             Item::Rad { diam, axis, c, r, ang, opts } => {
-                if !it.spend(label_cost(opts.as_ref())) { break; }
                 radial(it, &setup, *diam, *axis, *c, *r, *ang, opts.as_ref());
             }
             Item::Ang { v, p1, p2, arc, opts } => {
-                if !it.spend(label_cost(opts.as_ref())) { break; }
                 angular(it, &setup, *v, *p1, *p2, *arc, opts.as_ref());
             }
             Item::Note { anchor, dx, dy, text, flags } => {
-                if !it.spend(text.len()) { break; }
                 note(it, &setup, *anchor, *dx, *dy, text, *flags);
             }
             Item::Ext(_) => {}
@@ -47,8 +43,28 @@ pub(crate) fn draw(it: &mut Interp, items: &[Item]) {
     }
 }
 
-fn label_cost(opts: Option<&Opts>) -> usize {
-    opts.and_then(|o| o.text.as_deref()).map_or(1, |text| text.len().saturating_add(1))
+const LABEL_NOTICE: &str = "A dimension label exceeds the render limit; label omitted.";
+
+fn label(it: &mut Interp, measure: f64, setup: Setup, opts: Option<&Opts>, kind: &str, prefix: &str) -> String {
+    match dims::value_text_admitted(measure, setup, opts, kind, prefix, |n| it.spend(n)) {
+        Some(text) => text,
+        None => {
+            if crate::fuel::remaining() != 0 { it.note_once(LABEL_NOTICE); }
+            String::new()
+        }
+    }
+}
+
+fn label_size_ok(it: &mut Interp, s: &str) -> bool {
+    if s.len() > dims::MAX_DIM_LABEL_BYTES {
+        it.note_once(LABEL_NOTICE);
+        return false;
+    }
+    true
+}
+
+fn is_special(ch: char) -> bool {
+    matches!(ch, '°' | '±' | '⌀' | 'Ω' | 'λ')
 }
 
 fn p3(p: (i64, i64, i64)) -> (f64, f64, f64) {
@@ -127,16 +143,24 @@ fn arrow(it: &mut Interp, tip: (f64, f64), toward: (f64, f64), size: f64) {
 }
 
 fn text(it: &mut Interp, s: &str, x: f64, y: f64, size: f64, align: u8) {
-    if s.is_empty() {
+    if s.is_empty() || !label_size_ok(it, s) || !it.spend(s.len()) {
         return;
     }
+    let fid = it.st.font.min(19);
+    // Compute work without constructing glyph or stroke vectors. Allocation
+    // can proceed only after all of this label's geometry has been admitted.
+    let work = s.chars().fold(0usize, |n, ch| {
+        let geometry = if is_special(ch) { 16 } else { hershey::glyph_work(fid, ch) };
+        n.saturating_add(geometry.saturating_mul(4).saturating_add(1))
+    });
+    if !it.spend(work) { return; }
     let saved = it.st.tsize;
     let saved_c = it.st.tcolor;
     it.st.tsize = size;
     // tcolor is already the text paint. text_at notices missing Hershey glyphs, so specials are drawn here.
     let mut runs: Vec<(bool, String)> = Vec::new();
     for ch in s.chars() {
-        let special = matches!(ch, '°' | '±' | '⌀' | 'Ω' | 'λ');
+        let special = is_special(ch);
         if runs.last().map(|(sp, _)| *sp == special).unwrap_or(false) {
             runs.last_mut().unwrap().1.push(ch);
         } else {
@@ -145,7 +169,7 @@ fn text(it: &mut Interp, s: &str, x: f64, y: f64, size: f64, align: u8) {
     }
     let mut width = 0.0;
     for (special, run) in &runs {
-        width += if *special { run.chars().count() as f64 * size * 0.7 } else { hershey::place(it.st.font.min(19), run, 0.0, 0.0, size, 0).1 };
+        width += if *special { run.chars().count() as f64 * size * 0.7 } else { hershey::advance_width(fid, run, size) };
     }
     let mut x = x - if align == 1 { width / 2.0 } else if align == 2 { width } else { 0.0 };
     for (special, run) in &runs {
@@ -155,8 +179,7 @@ fn text(it: &mut Interp, s: &str, x: f64, y: f64, size: f64, align: u8) {
                 x += size * 0.7;
             }
         } else {
-            let lines = hershey::place(it.st.font.min(19), run, x, y, size, 0).0;
-            let w = hershey::place(it.st.font.min(19), run, 0.0, 0.0, size, 0).1;
+            let (lines, w) = hershey::place(fid, run, x, y, size, 0);
             let saved_f = it.st.fill;
             let saved_s = it.st.stroke;
             let saved_w = it.st.width;
@@ -254,8 +277,7 @@ fn axis_vec(a: u8) -> (f64, f64, f64) {
 }
 
 fn chain(it: &mut Interp, setup: &Setup, axis: u8, base: (i64, i64, i64), oaxis: u8, d: i64, gaps: &[i64], overall: bool, opts: Option<&Opts>) {
-    let span_count = gaps.len().saturating_add(usize::from(overall));
-    if !it.spend(gaps.len().saturating_add(span_count.saturating_mul(label_cost(opts)))) { return; }
+    if !it.spend(gaps.len().saturating_add(1)) { return; }
     let mut pts = vec![p3(base)];
     for g in gaps {
         let last = *pts.last().unwrap();
@@ -263,14 +285,15 @@ fn chain(it: &mut Interp, setup: &Setup, axis: u8, base: (i64, i64, i64), oaxis:
     }
     let off = Off::Axis(oaxis, d);
     for &[a, b] in pts.array_windows::<2>() {
-        let label = dims::value_text(len3(sub_f(b, a)), *setup, opts, "len");
+        if !it.spend(1) { return; }
+        let label = label(it, len3(sub_f(b, a)), *setup, opts, "len", "");
         linear(it, setup, a, b, Some(&off), &label);
     }
     if overall && pts.len() > 2 {
         let Some(offset) = d.checked_mul(2) else { return; };
         let off2 = Off::Axis(oaxis, offset);
         let (Some(&first), Some(&last)) = (pts.first(), pts.last()) else { return };
-        let label = dims::value_text(len3(sub_f(last, first)), *setup, opts, "len");
+        let label = label(it, len3(sub_f(last, first)), *setup, opts, "len", "");
         linear(it, setup, first, last, Some(&off2), &label);
     }
 }
@@ -293,7 +316,8 @@ fn radial(it: &mut Interp, setup: &Setup, diam: bool, axis: u8, c: (i64, i64, i6
     let (cs, p1s, p2s) = (screen(it, c), screen(it, p1), screen(it, p2));
     let ts = setup.text_size();
     let l = ts * 0.75;
-    let label = format!("{}{}", if diam { "⌀" } else { "R" }, dims::value_text(if diam { 2.0 * r as f64 } else { r as f64 }, *setup, opts, "len"));
+    let label = label(it, if diam { 2.0 * r as f64 } else { r as f64 },
+                      *setup, opts, "len", if diam { "⌀" } else { "R" });
     let (dx, dy) = (p1s.0 - cs.0, p1s.1 - cs.1);
     let mut n = (dx * dx + dy * dy).sqrt();
     let (mut dx, mut dy) = (dx, dy);
@@ -364,7 +388,7 @@ fn angular(it: &mut Interp, setup: &Setup, v: (i64, i64, i64), p1: (i64, i64, i6
     let Some(&mid) = arcp.get(arcp.len() >> 1) else { return };
     let (dx, dy) = (mid.0 - vs.0, mid.1 - vs.1);
     let nrm = (dx * dx + dy * dy).sqrt().max(1e-9);
-    let label = dims::value_text(theta.to_degrees(), *setup, opts, "ang");
+    let label = label(it, theta.to_degrees(), *setup, opts, "ang", "");
     let ts = setup.text_size();
     text(it, &label, mid.0 + dx / nrm * ts, mid.1 + dy / nrm * ts, ts, 1);
 }
@@ -386,7 +410,14 @@ fn note(it: &mut Interp, setup: &Setup, anchor: (i64, i64, i64), dx: i64, dy: i6
 
 fn param(it: &mut Interp, setup: &Setup, title: Option<&str>, x: u64, y: u64, right: bool, rows: &[(crate::dims::ParamKey, crate::dims::ParamVal)]) {
     let ts = setup.text_size() * 0.9;
+    let title = title.filter(|s| label_size_ok(it, s));
     if !it.spend(rows.len().saturating_add(title.map_or(0, str::len))) { return; }
+    let mut valid_row = |(k, v): &&(dims::ParamKey, dims::ParamVal)| {
+        let key = match k { dims::ParamKey::Custom(s) => s, dims::ParamKey::Id(_) => "" };
+        let value = match v { dims::ParamVal::Text(s) => s, dims::ParamVal::Num(_) => "" };
+        label_size_ok(it, key) && label_size_ok(it, value)
+    };
+    let rows: Vec<_> = rows.iter().filter(&mut valid_row).collect();
     let bytes = rows.iter().fold(0usize, |bytes, (k, v)| {
         let key = match k { dims::ParamKey::Custom(s) => s.len(), dims::ParamKey::Id(_) => 0 };
         let value = match v { dims::ParamVal::Text(s) => s.len(), dims::ParamVal::Num(_) => 0 };
@@ -397,13 +428,13 @@ fn param(it: &mut Interp, setup: &Setup, title: Option<&str>, x: u64, y: u64, ri
         crate::dims::ParamKey::Custom(s) => (s.clone(), match v { crate::dims::ParamVal::Text(t) => t.clone(), crate::dims::ParamVal::Num(n) => n.to_string() }),
         crate::dims::ParamKey::Id(id) => dims::param_text(*id, v),
     }).collect();
-    let lw = rows.iter().map(|(a, _)| hershey::place(0, a, 0.0, 0.0, ts, 0).1).fold(0.0, f64::max);
-    let vw = rows.iter().map(|(_, b)| hershey::place(0, b, 0.0, 0.0, ts, 0).1).fold(0.0, f64::max);
+    let lw = rows.iter().map(|(a, _)| hershey::advance_width(0, a, ts)).fold(0.0, f64::max);
+    let vw = rows.iter().map(|(_, b)| hershey::advance_width(0, b, ts)).fold(0.0, f64::max);
     let pad = ts * 0.5;
     let rh = ts * 1.6;
     let mut w = lw + vw + pad * 3.0;
     if let Some(title) = title {
-        w = w.max(hershey::place(0, title, 0.0, 0.0, ts, 0).1 + pad * 2.0);
+        w = w.max(hershey::advance_width(0, title, ts) + pad * 2.0);
     }
     let h = rh * (rows.len() as f64 + if title.is_some() { 1.0 } else { 0.0 }) + pad * 0.4;
     let x = x as f64;

@@ -33,6 +33,8 @@ from . import hershey
 
 EXT_ID = 64
 CAP_DIMS = 8192
+MAX_DIM_LABEL_BYTES = 4096
+DIM_LABEL_NOTICE = "Dimension label exceeds the receiver limit; label omitted."
 
 UNIT_NAMES = ["mm", "cm", "m", "in", "ft", "λ", "km", "mil"]
 UNIT_MM = [1.0, 10.0, 1000.0, 25.4, 304.8, None, 1e6, 0.0254]
@@ -376,7 +378,32 @@ class Setup:
         return 7.0 if self.tsize == 0 else 4.0 + self.tsize
 
 
-def value_text(measure, setup: Setup, opts=None, kind="len"):
+def _utf8_size(text):
+    total = 0
+    for ch in text:
+        n = ord(ch)
+        total += 1 if n < 0x80 else 2 if n < 0x800 else 3 if n < 0x10000 else 4
+    return total
+
+
+def _warn_label(warn):
+    if warn is not None and DIM_LABEL_NOTICE not in warn:
+        warn.append(DIM_LABEL_NOTICE)
+
+
+def _fit_label(text, *, spend=None, warn=None):
+    if len(text) > MAX_DIM_LABEL_BYTES:
+        _warn_label(warn)
+        return False
+    if spend is not None and not spend(len(text)):
+        return False
+    if _utf8_size(text) > MAX_DIM_LABEL_BYTES:
+        _warn_label(warn)
+        return False
+    return True
+
+
+def value_text(measure, setup: Setup, opts=None, kind="len", *, prefix="", spend=None, warn=None):
     """The label the receiver draws for a measured length (model units) or angle (degrees, kind 'ang')."""
     o = opts or {}
     if kind == "ang":
@@ -397,11 +424,32 @@ def value_text(measure, setup: Setup, opts=None, kind="len"):
         body = f"{num} +{fmt_num(o['tolpm'][0] / scale, prec)}/-{fmt_num(o['tolpm'][1] / scale, prec)}{tail}"
     else:
         body = num + (unit if kind != "ang" else "°")
-    if "text" in o:
-        body = o["text"].replace("<>", body)
-    if o.get("ref"):
+    text = o.get("text")
+    wrap = bool(o.get("ref"))
+    body_bytes = _utf8_size(body)
+    out_bytes = _utf8_size(prefix) + 2 * wrap
+    if text is None:
+        out_bytes += body_bytes
+    else:
+        # '<>' is two bytes and the measurement is never empty. Even if
+        # every source pair shrank to one byte, this source cannot fit.
+        if len(text) > 2 * MAX_DIM_LABEL_BYTES:
+            _warn_label(warn)
+            return ""
+        if spend is not None and not spend(2 * len(text)):
+            return ""
+        slots = text.count("<>")
+        out_bytes += _utf8_size(text) - 2 * slots + body_bytes * slots
+    if out_bytes > MAX_DIM_LABEL_BYTES:
+        _warn_label(warn)
+        return ""
+    if spend is not None and not spend(out_bytes):
+        return ""
+    if text is not None:
+        body = text.replace("<>", body)
+    if wrap:
         body = f"({body})"
-    return body
+    return prefix + body
 
 
 def param_text(key, val):
@@ -452,28 +500,26 @@ _SPECIAL = {
 }
 
 
-def lay(s: str):
-    """-> (width, strokes) in Hershey units: baseline y = 0, cap top y = -21, x to the right."""
-    strokes = []
-    x = 0.0
-    run = ""
-
-    def flush():
-        nonlocal x, run
-        if run:
-            w, st = hershey.text_layout(0, run)
-            strokes.extend([[(px + x, py) for px, py in s_] for s_ in st])
-            x += w
-            run = ""
+def _glyphs(s: str):
+    font = hershey.font(0)
     for ch in s:
-        if ch in _SPECIAL:
-            flush()
-            w, sts = _SPECIAL[ch]
-            strokes.extend([[(px + x, py) for px, py in s_] for s_ in sts])
-            x += w
+        simple = _SPECIAL.get(ch)
+        if simple is not None:
+            width, strokes = simple
+            yield width, strokes, 0, 0
         else:
-            run += ch
-    flush()
+            glyph = next(font.glyphs_for_text(ch), None)
+            if glyph is not None:
+                yield glyph.char_width, glyph.strokes, -glyph.left_offset, -9
+
+
+def lay(s: str):
+    """Layout admitted labels in Hershey units without caching sender text."""
+    x = 0.0
+    strokes = []
+    for width, glyph, dx, dy in _glyphs(s):
+        strokes.extend([[(px + dx + x, py + dy) for px, py in line] for line in glyph])
+        x += width
     return x, strokes
 
 
@@ -494,7 +540,7 @@ def labels(data: bytes):
             if overall and len(gaps) > 1:
                 out.append(("CHAIN", value_text(abs(sum(gaps)), setup, opts)))
         elif k == "RAD":
-            out.append(("RAD", ("\u2300" if item[1] else "R") + value_text(2 * item[4] if item[1] else item[4], setup, item[6])))
+            out.append(("RAD", value_text(2 * item[4] if item[1] else item[4], setup, item[6], prefix="\u2300" if item[1] else "R")))
         elif k == "ANG":
             _, v, p1, p2, _arc, opts = item
             a, b = _sub(p1, v), _sub(p2, v)
@@ -598,6 +644,12 @@ class _Ctx:
         if not s:
             return
         from .render import tf_segs
+        if not _fit_label(s, spend=self.it.spend, warn=self.it.warnings):
+            return
+        segments = sum(max(2, len(line)) for _, strokes, _, _ in _glyphs(s) for line in strokes)
+        # Prepay the stroke geometry, transforming it and both backend passes.
+        if not self.it.draw_work(self.ts, segments, copies=4 if self.halo else 3):
+            return
         size = size or self.setup.text_size
         w, strokes = lay(s)
         kk = size / 21.0
@@ -621,7 +673,13 @@ class _Ctx:
         return w * kk
 
     def text_width(self, s, size=None):
-        return lay(s)[0] * (size or self.setup.text_size) / 21.0
+        if not _fit_label(s, spend=self.it.spend, warn=self.it.warnings):
+            return 0.0
+        return sum(width for width, _, _, _ in _glyphs(s)) * (size or self.setup.text_size) / 21.0
+
+    def label(self, measure, opts=None, kind="len", prefix=""):
+        return value_text(measure, self.setup, opts, kind, prefix=prefix,
+                          spend=self.it.spend, warn=self.it.warnings)
 
     # --- dimension kinds
     def linear(self, a, b, off, label):
@@ -668,14 +726,18 @@ class _Ctx:
         _, axis, base, oaxis, d, gaps, overall, opts = it_
         axis = axis if axis < 3 else 0        # an axis code above 2 reads as x (damaged stream)
         oaxis = oaxis if oaxis < 3 else 0
+        if not self.it.spend(len(gaps) + 1):
+            return
         pts = [base]
         for g in gaps:
             pts.append(_add(pts[-1], _mul(AXES[axis], g)))
         off = ("xyz"[oaxis], d)
         for p0, p1 in zip(pts, pts[1:]):
-            self.linear(p0, p1, off, value_text(_len(_sub(p1, p0)), self.setup, opts))
+            if not self.it.spend(1):
+                return
+            self.linear(p0, p1, off, self.label(_len(_sub(p1, p0)), opts))
         if overall and len(pts) > 2:
-            self.linear(pts[0], pts[-1], ("xyz"[oaxis], d * 2), value_text(_len(_sub(pts[-1], pts[0])), self.setup, opts))
+            self.linear(pts[0], pts[-1], ("xyz"[oaxis], d * 2), self.label(_len(_sub(pts[-1], pts[0])), opts))
 
     def radial(self, it_):
         _, diam, axis, c, r, ang8, opts = it_
@@ -693,8 +755,7 @@ class _Ctx:
         C, P1, P2 = self.P(c), self.P(p1), self.P(p2)
         ts = self.setup.text_size
         L = ts * 0.75
-        label = value_text(2 * r if diam else r, self.setup, opts)
-        label = ("⌀" if diam else "R") + label
+        label = self.label(2 * r if diam else r, opts, prefix="⌀" if diam else "R")
         sr = math.hypot(P1[0] - C[0], P1[1] - C[1])
         dx, dy = P1[0] - C[0], P1[1] - C[1]
         n = math.hypot(dx, dy)
@@ -745,7 +806,7 @@ class _Ctx:
         dx, dy = mid[0] - V[0], mid[1] - V[1]
         n = math.hypot(dx, dy) or 1.0
         ts = self.setup.text_size
-        label = value_text(math.degrees(theta), self.setup, opts, "ang")
+        label = self.label(math.degrees(theta), opts, "ang")
         w = self.text_width(label)
         off = ts * 0.9 + w * 0.5 * abs(dx / n)
         self.text(label, mid[0] + dx / n * off, mid[1] + dy / n * (ts * 0.9), 0.0)
@@ -769,14 +830,18 @@ class _Ctx:
         from .render import rrect_segs, tf_segs
         _, title, x, y, right, entries = it_
         ts = self.setup.text_size * 0.9
+        if not self.it.spend(len(entries)):
+            return
         rows = [param_text(k, v) if isinstance(k, int) else (k, str(v)) for k, v in entries]
-        lw = max([self.text_width(a, ts) for a, _ in rows] + [0])
-        vw = max([self.text_width(b, ts) for _, b in rows] + [0])
+        lw = max((self.text_width(a, ts) for a, _ in rows), default=0)
+        vw = max((self.text_width(b, ts) for _, b in rows), default=0)
         pad = ts * 0.5
         rh = ts * 1.6
         W = lw + vw + pad * 3
         if title:
             W = max(W, self.text_width(title, ts) + pad * 2)
+        if not self.it.spend(1):
+            return
         H = rh * (len(rows) + (1 if title else 0)) + pad * 0.4
         x0 = x - W if right else x
         be = self.it.be
@@ -790,6 +855,8 @@ class _Ctx:
             yy += rh
             self.stroke([(x0, yy), (x0 + W, yy)], 0.5)
         for a, b in rows:
+            if not self.it.spend(1):
+                return
             self.text(a, x0 + pad, yy + rh / 2, 0.0, "l", ts)
             self.text(b, x0 + W - pad, yy + rh / 2, 0.0, "r", ts)
             yy += rh
@@ -801,6 +868,8 @@ def render(it, st, data: bytes):
         return
     ctx = _Ctx(it, st, getattr(it, "_d3", None))
     for item in decode_items(data, fuel=it.budget.fuel):
+        if not it.spend(1):
+            break
         k = item[0]
         if k == "SETUP":
             ctx.setup = Setup(item)
@@ -814,7 +883,7 @@ def render(it, st, data: bytes):
             continue
         elif k == "LIN":
             _, a, b, off, opts = item
-            ctx.linear(a, b, off, value_text(_len(_sub(b, a)), ctx.setup, opts))
+            ctx.linear(a, b, off, ctx.label(_len(_sub(b, a)), opts))
         elif k == "CHAIN":
             ctx.chain(item)
         elif k == "RAD":

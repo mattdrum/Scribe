@@ -121,3 +121,11 @@ parse data and each presentation are still charged. Hidden draws do not
 convert or parse the payload. Python PARTS expires and bounds both receive
 dedup histories at 1,024 keys each, and native FM caps pending events at 40
 until polled. See the allocation sweep for these implementation limits.
+
+A dimension label may expand to at most 4,096 UTF-8 bytes including any
+prefix and reference markers. Rust/WASM and Python check and debit the
+expansion before allocation, then debit glyph and stroke work using
+font metadata before drawing. Width-only measurement does not stage
+strokes. A local label refusal omits the label and reports a notice;
+independent content continues unless the shared work budget is exhausted.
+This is a receiver presentation limit, not a wire change.

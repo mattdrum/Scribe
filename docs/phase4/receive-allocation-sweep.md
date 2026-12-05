@@ -121,3 +121,27 @@ SCRIBE document ledger by these guards.
   each log at 40 rows. No additional JS receiver history needed a cap.
 - **Separate local follow-ups:** the QR camera-close race and local
   reference-history retention are tracked on issue #68, not changed here.
+
+### Per-object degradation and dimension label staging
+
+- **Axis fallback:** Python now uses the Rust YZ-plane default for an
+  unsupported radial axis, with a deduplicated notice. A recognized
+  dimension does not abort the document or its siblings.
+- **Render error sweep:** checked receive-side renderer failure sites
+  (indices, unwraps, degenerate extents, transforms, Cairo calls, and
+  missing references). Python omits missing/stale form templates and
+  avoids sticky Cairo errors from invalid image/text transforms and
+  all-zero dash patterns (solid fallback). Both renderers skip unusable
+  map extents before installing a map clip. Missing document canvas,
+  physical/backend failure, and corpus-wide verification are not treated
+  as isolated object errors. The source sweep is not an exhaustive proof.
+- **Dimension label admission (Rust/WASM and Python):** the 4,096-byte UTF-8
+  cap is on the expanded label, including prefixes and reference markers.
+  Measure the substitution size and debit before making the expanded
+  string. Omit the individual over-limit label with a notice, not its
+  geometry or independent siblings. Charge glyph and stroke geometry
+  from font metrics before allocating it; width-only measurement does
+  not build strokes. CHAIN charges each label, and NOTE and PARAM text
+  also pass label admission.
+- **Separate follow-ups:** browser FM PCM backpressure and the live example
+  catalog row cap are recorded in issue #68; no code for them here.

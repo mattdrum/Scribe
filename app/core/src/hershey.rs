@@ -8,6 +8,7 @@ pub const CAP: f64 = 21.0;
 
 pub struct Glyph {
     pub width: i32,
+    draw_work: usize,
     pub strokes: Vec<Vec<(i16, i16)>>,
 }
 
@@ -33,8 +34,10 @@ fn decode_fonts(bytes: &[u8]) -> Option<Vec<Font>> {
             let width = i32::from(i16::from_le_bytes(read()?.to_le_bytes()));
             let ns = usize::from(read()?);
             let mut strokes = Vec::with_capacity(crate::read::cap(ns));
+            let mut draw_work = ns;
             for _ in 0..ns {
                 let np = usize::from(read()?);
+                draw_work = draw_work.saturating_add(np);
                 let mut stroke = Vec::with_capacity(crate::read::cap(np));
                 for _ in 0..np {
                     let x = i16::from_le_bytes(read()?.to_le_bytes());
@@ -46,7 +49,7 @@ fn decode_fonts(bytes: &[u8]) -> Option<Vec<Font>> {
             if glyphs.len() <= code {
                 glyphs.resize_with(code.checked_add(1)?, || None);
             }
-            *glyphs.get_mut(code)? = Some(Glyph { width, strokes });
+            *glyphs.get_mut(code)? = Some(Glyph { width, draw_work, strokes });
         }
         fonts.push(Font { glyphs });
     }
@@ -63,6 +66,25 @@ pub fn has_char(fid: usize, ch: char) -> bool {
     let f = font(fid);
     let c = ch as usize;
     f.glyphs.get(c).and_then(|g| g.as_ref()).is_some()
+}
+
+/// Count the retained shape data without materializing stroke vectors.
+pub(crate) fn glyph_work(fid: usize, ch: char) -> usize {
+    if ch == '°' { return 10; } // The synthesized stroke has nine points.
+    font(fid).glyphs.get(ch as usize).and_then(Option::as_ref)
+        .map_or(0, |g| g.draw_work)
+}
+
+/// Advance in canvas units; does not build or traverse stroke arrays.
+pub(crate) fn advance_width(fid: usize, s: &str, size: f64) -> f64 {
+    let f = font(fid);
+    let width = s.chars().fold(0.0, |width, ch| {
+        width + if ch == '°' { 12.0 } else {
+            f.glyphs.get(ch as usize).and_then(Option::as_ref)
+                .map_or(0.0, |g| f64::from(g.width))
+        }
+    });
+    width * (size / CAP)
 }
 
 pub fn text_layout(fid: usize, s: &str) -> (f64, Vec<Vec<(f64, f64)>>) {
@@ -113,6 +135,16 @@ pub fn place(fid: usize, s: &str, x: f64, y: f64, size: f64, talign: u8) -> (Vec
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn glyph_admission_metadata_matches_ordinary_layout() {
+        let s = "QSL 73°";
+        let (strokes, width) = place(0, s, 0.0, 0.0, 7.0, 0);
+        assert_eq!(advance_width(0, s, 7.0), width);
+        let staged = strokes.iter().fold(strokes.len(), |n, stroke| n.saturating_add(stroke.len()));
+        let measured = s.chars().fold(0usize, |n, ch| n.saturating_add(glyph_work(0, ch)));
+        assert_eq!(measured, staged);
+    }
 
     #[test]
     fn narrow_i_keeps_its_bearings_in_diagram_labels() {

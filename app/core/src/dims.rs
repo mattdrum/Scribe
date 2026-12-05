@@ -292,7 +292,20 @@ fn unit_factor(model: u8, mult: u64, disp: u8, freq_khz: u64) -> (f64, u8) {
     (mm / unit(disp), disp)
 }
 
-pub fn value_text(measure: f64, setup: Setup, opts: Option<&Opts>, kind: &str) -> String {
+pub(crate) const MAX_DIM_LABEL_BYTES: usize = 4096;
+
+pub(crate) fn value_text_admitted(
+    measure: f64, setup: Setup, opts: Option<&Opts>, kind: &str, prefix: &str,
+    mut spend: impl FnMut(usize) -> bool,
+) -> Option<String> {
+    // Work to scan the template and format the bounded numeric body is charged
+    // even if the final expanded length is rejected.
+    let template = opts.and_then(|o| o.text.as_deref());
+    let source_bytes = template.map_or(0, str::len);
+    // A two-byte placeholder expands to at least one byte, so a longer
+    // template could not fit even if every replacement were one digit.
+    if source_bytes > MAX_DIM_LABEL_BYTES.saturating_mul(2)
+        || !spend(source_bytes.saturating_mul(2).saturating_add(1)) { return None; }
     let o = opts;
     let (num, unit, tail) = if kind == "ang" {
         let prec = o.and_then(|o| o.prec).unwrap_or(0);
@@ -316,20 +329,40 @@ pub fn value_text(measure: f64, setup: Setup, opts: Option<&Opts>, kind: &str) -
         o.and_then(|o| o.prec).unwrap_or(if disp == LAM { setup.prec.max(2) } else { setup.prec })
     };
     let scale = 10f64.powi(prec as i32);
-    let mut body = if let Some(tol) = o.and_then(|o| o.tol) {
+    let body = if let Some(tol) = o.and_then(|o| o.tol) {
         format!("{num} ±{}{tail}", fmt_num(tol as f64 / scale, prec))
     } else if let Some((p, m)) = o.and_then(|o| o.tolpm) {
         format!("{num} +{}/-{}{tail}", fmt_num(p as f64 / scale, prec), fmt_num(m as f64 / scale, prec))
     } else {
         format!("{num}{}", if kind == "ang" { "°" } else { &unit })
     };
-    if let Some(text) = o.and_then(|o| o.text.as_deref()) {
-        body = text.replace("<>", &body);
+    let reference = o.is_some_and(|o| o.reference);
+    let length = if let Some(template) = template {
+        let replacements = template.matches("<>").count();
+        template.len().checked_sub(replacements.checked_mul(2)?)?
+            .checked_add(replacements.checked_mul(body.len())?)?
+    } else { body.len() };
+    let length = length.checked_add(prefix.len())?.checked_add(if reference { 2 } else { 0 })?;
+    if length > MAX_DIM_LABEL_BYTES || !spend(length) { return None; }
+    let mut label = String::with_capacity(length);
+    label.push_str(prefix);
+    if reference { label.push('('); }
+    if let Some(template) = template {
+        let mut chunks = template.split("<>");
+        label.push_str(chunks.next().unwrap_or_default());
+        for chunk in chunks {
+            label.push_str(&body);
+            label.push_str(chunk);
+        }
+    } else {
+        label.push_str(&body);
     }
-    if o.map(|o| o.reference).unwrap_or(false) {
-        body = format!("({body})");
-    }
-    body
+    if reference { label.push(')'); }
+    Some(label)
+}
+
+pub fn value_text(measure: f64, setup: Setup, opts: Option<&Opts>, kind: &str) -> String {
+    value_text_admitted(measure, setup, opts, kind, "", crate::fuel::charge).unwrap_or_default()
 }
 
 pub fn param_text(key: u8, val: &ParamVal) -> (String, String) {
@@ -575,6 +608,7 @@ fn encode_items(items: &[Item]) -> Option<Vec<u8>> {
 
 /// `[(kind, text) | (kind, rows)]` in the same order as `dims.labels`.
 pub fn labels(data: &[u8]) -> Vec<Value> {
+    let _fuel = crate::fuel::Scope::enter();
     let mut out = Vec::new();
     let mut setup = Setup::new();
     for item in decode(data) {
@@ -598,7 +632,7 @@ pub fn labels(data: &[u8]) -> Vec<Value> {
             Item::Rad { diam, r, opts, .. } => {
                 let prefix = if diam { "⌀" } else { "R" };
                 let measure = if diam { 2.0 * r as f64 } else { r as f64 };
-                out.push(json!(["RAD", format!("{prefix}{}", value_text(measure, setup, opts.as_ref(), "len"))]));
+                out.push(json!(["RAD", value_text_admitted(measure, setup, opts.as_ref(), "len", prefix, crate::fuel::charge).unwrap_or_default()]));
             }
             Item::Ang { v, p1, p2, opts, .. } => {
                 let a = (delta(p1.0, v.0), delta(p1.1, v.1), delta(p1.2, v.2));
@@ -623,4 +657,33 @@ pub fn labels(data: &[u8]) -> Vec<Value> {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod label_admission_tests {
+    use super::*;
+
+    fn options(text: String) -> Opts {
+        Opts { unit: None, prec: None, tol: None, tolpm: None, text: Some(text),
+            reference: false, suffix: false }
+    }
+
+    #[test]
+    fn expanded_label_is_bounded_in_utf8_before_allocation() {
+        let multibyte = options("é".repeat(2048));
+        let fitting = value_text_admitted(1.0, Setup::new(), Some(&multibyte), "len", "", |_| true);
+        assert_eq!(fitting.as_deref().map(str::len), Some(4096));
+        assert!(value_text_admitted(1.0, Setup::new(), Some(&multibyte), "len", "R", |_| true).is_none());
+
+        let ordinary = options("width <>; height <>".into());
+        let result = value_text_admitted(1.0, Setup::new(), Some(&ordinary), "len", "", |_| true);
+        assert_eq!(result.as_deref(), Some("width 1 mm; height 1 mm"));
+        let mut charges = Vec::new();
+        let result = value_text_admitted(1.0, Setup::new(), Some(&ordinary), "len", "", |n| {
+            charges.push(n);
+            charges.len() == 1
+        });
+        assert!(result.is_none());
+        assert_eq!(charges.as_slice(), &[39, 23]);
+    }
 }

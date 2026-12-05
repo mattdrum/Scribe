@@ -208,7 +208,9 @@ function showFill(doc, metadata = null) {
   $("fill-title").scrollIntoView({ block: "start" });
 }
 function download(doc) {
-  const data = new Blob([JSON.stringify(doc, null, 2) + "\n"], { type: "application/json" });
+  const type = "application/json";
+  let data = new Blob([JSON.stringify(doc, null, 2) + "\n"], { type });
+  if (data.size > FILE_CAP) data = new Blob([JSON.stringify(doc)], { type });
   if (data.size > FILE_CAP) throw new Error("Local file is too large. Shorten some responses or labels.");
   const url = URL.createObjectURL(data);
   const link = el("a");

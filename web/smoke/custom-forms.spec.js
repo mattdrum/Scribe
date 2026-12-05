@@ -175,3 +175,26 @@ test("editing after fill or response import preserves a version’s tags and pin
   await page.getByLabel("Search titles and tags").fill("drill");
   await expect(version).toBeVisible();
 });
+
+test("near-cap responses reopen and download as compact JSON without losing answers", async ({ page }) => {
+  await page.goto(app + "custom-forms.html");
+  const options = Array.from({ length: 16 }, (_, i) => ({ id: "o" + i, label: "水".repeat(80) }));
+  const schema = { title: "Large fictional exercise", fields: [
+    ...Array.from({ length: 16 }, (_, i) => ({ id: "choice" + i, label: "Options " + i,
+      type: "many", required: false, options })),
+    ...Array.from({ length: 8 }, (_, i) => ({ id: "notes" + i, label: "Notes " + i,
+      type: "long", required: false })),
+  ] };
+  const answers = Object.fromEntries(schema.fields.filter(f => f.type === "long")
+    .map(f => [f.id, "火".repeat(2048)]));
+  // Independent preimage: keys above already use the application's defined order.
+  const schemaHash = createHash("sha256").update(JSON.stringify(schema)).digest("hex");
+  const doc = { format: "scribe-local-form", version: 1, kind: "response", schemaHash, schema, answers };
+  const bytes = Buffer.from(JSON.stringify(doc));
+  expect(bytes.length).toBeLessThanOrEqual(131072);
+  expect(Buffer.byteLength(JSON.stringify(doc, null, 2))).toBeGreaterThan(131072);
+  await open(page, bytes);
+  await expect(page.getByRole("heading", { name: schema.title })).toBeVisible();
+  const saved = await downloaded(page, "Download response");
+  expect(saved.bytes.equals(bytes)).toBe(true);
+});

@@ -1,10 +1,16 @@
 # QUILL
 
-QUILL is a weak-signal data link and net protocol in development. SCRIBE supplies the payload bytes; the link supplies acquisition, framing, error recovery and scheduling. Neither project needs to import the other’s grammar.
+<img src="https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/identity/quill-icon/icon-192.png" alt="QUILL amber Q threaded by a fountain pen" width="72" height="72">
 
-- The [main research report](../../quill/REPORT.md) describes the waveform studies.
-- [M1/M2 review](https://github.com/mattdrum/Scribe/pull/4) contains the newer offline file-I/Q modem and transfer work. The [M2 fixed snapshot](https://github.com/mattdrum/Scribe/blob/9275dab03f7a77641455fc59c16d013a03c649e3/quill/modem/M2.md) shows a test transfer with selective retry, not a real-time or on-air qualification.
-- The [net research draft](https://github.com/mattdrum/Scribe/blob/9275dab03f7a77641455fc59c16d013a03c649e3/quill/research/NET_DESIGN.md) explores HF frequency-and-time lanes, single-channel VHF timing and controller failover. These are not a frozen interoperability contract.
-- The measured [echo simulation](https://github.com/mattdrum/Scribe/blob/9275dab03f7a77641455fc59c16d013a03c649e3/quill/research/channel/ECHO_FER.md) shows failure in the tested high-latitude flutter conditions. Do not extrapolate a clean-channel result to those conditions.
+**Weak-signal modem and net control.** QUILL takes application bytes, turns them into a waveform, and manages link behavior such as framing, error recovery, and transmission turns. It does not need to interpret a SCRIBE drawing or form.
 
-The experimental SCRIBE FM bulletin is separate; it does not implement the QUILL VHF net. There is no on-air or wired-transmit procedure in this guide. File size alone never predicts transfer time: profile, setup, grants, padding, retries and channel conditions matter.
+| Work | Current evidence |
+|---|---|
+| HF point-to-point and net behavior | [Discovery design](../../quill/NO_NET.md) and [scheduled net research](../../quill/research/NET_DESIGN.md). |
+| HF receiver and framing | [File modem M2](../../quill/modem/M2.md): offline I/Q WAV replay, multiple lanes, bound fragmentation and selective acknowledgments. |
+| Difficult HF channels | [Flutter measurements](../../quill/research/channel/FLUTTER.md). The tested high-latitude conditions remain a limit; don't extrapolate clean-channel results. |
+| VHF and future profiles | [Research history](../../quill/REPORT.md) and [unqualified structural spec draft](https://github.com/mattdrum/Scribe/pull/64). |
+
+A viewer can open a completed .sbrd without QUILL. Off-air playback, WAV replay, and simulation are not evidence of real-time radio performance. FM/Rattlegram in SCRIBE is a separate path, not QUILL-VHF. This guide does not provide or authorize an on-air procedure.
+
+[QUILL project entry point](../../quill/README.md) · [Alpha modem plan](../../quill/ALPHA_MODEM.md) · [Format reference](Format-Reference.md)

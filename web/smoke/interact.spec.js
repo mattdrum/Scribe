@@ -147,7 +147,7 @@ test("frame export writes png, jpeg, svg and pdf", async ({ page }) => {
     expect(download.suggestedFilename()).toBe(name);
     const bytes = readFileSync(await download.path());
     expect(check(bytes)).toBe(true);
-    await expect(page.locator("#status")).toContainText("current frame");
+    await expect(page.locator("#status")).toHaveText("Exported the current page and frame, not the whole document.");
   }
 });
 

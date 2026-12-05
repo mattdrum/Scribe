@@ -1,0 +1,5 @@
+input,coding,seed,searches,triggers,valid_headers
+noise,repetition,12211,512,0,0
+noise,convolutional,12211,512,0,0
+preamble_random_gmsk,repetition,12211,512,510,0
+preamble_random_gmsk,convolutional,12211,512,510,0

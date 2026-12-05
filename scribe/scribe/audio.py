@@ -12,6 +12,55 @@ import wave
 import numpy as np
 
 SR = 22050
+MAX_AUDIO_SECONDS = 60
+MAX_AUDIO_SAMPLES = MAX_AUDIO_SECONDS * SR + 1
+MAX_PIECE_SAMPLES = 2 * MAX_AUDIO_SAMPLES
+MAX_AUDIO_EVENTS = 4096
+MAX_CW_CHARS = 4096
+
+
+class AudioReceiveLimit(ValueError):
+    """A clip cannot be synthesized within the receive policy."""
+
+
+class _AudioBudget:
+    def __init__(self, remaining=None):
+        from .format import MAX_RECEIVE_WORK, ReceiveFuel
+        self.fuel = ReceiveFuel(MAX_RECEIVE_WORK if remaining is None else remaining)
+        self.events = MAX_AUDIO_EVENTS
+        self.piece_samples = MAX_PIECE_SAMPLES
+
+    def charge(self, units):
+        from .format import ReceiveWorkLimit
+        try:
+            self.fuel.charge(units)
+        except ReceiveWorkLimit as exc:
+            raise AudioReceiveLimit(str(exc)) from exc
+
+    def reserve_events(self, count):
+        if count > self.events:
+            raise AudioReceiveLimit("audio event limit exceeded")
+        self.charge(count)
+        self.events -= count
+
+    def reserve_samples(self, count, weight, *, piece=True):
+        if not 0 <= count <= MAX_AUDIO_SAMPLES:
+            raise AudioReceiveLimit("audio sample limit exceeded")
+        if piece and count > self.piece_samples:
+            raise AudioReceiveLimit("cumulative audio sample limit exceeded")
+        self.charge(count * weight)
+        if piece:
+            self.piece_samples -= count
+
+
+def _checked_time(seconds):
+    if not 0 <= seconds <= MAX_AUDIO_SECONDS:
+        raise AudioReceiveLimit("audio duration or offset exceeds receive limit")
+    return seconds
+
+
+def _nsamples(seconds):
+    return int(_checked_time(seconds) * SR)
 
 MORSE = {
     "A": ".-", "B": "-...", "C": "-.-.", "D": "-..", "E": ".", "F": "..-.", "G": "--.", "H": "....",
@@ -97,8 +146,10 @@ class AudioBuilder:
 
 
 # ====================================================================== schedule
-def clip_events(ops, tracks=None):
+def clip_events(ops, tracks=None, *, _budget=None):
     """-> (start_seconds, list of events with absolute seconds)"""
+    budget = _AudioBudget() if _budget is None else _budget
+    budget.charge(2 * len(ops))  # setup scan and event scan
     bpm, tpq, vol = 120, 4, 255
     start = 0.0
     prog = {}
@@ -110,6 +161,8 @@ def clip_events(ops, tracks=None):
             bpm = op[1]
         elif op[0] == "TPQ":
             tpq = op[1]
+    if bpm <= 0 or tpq <= 0:
+        raise AudioReceiveLimit("audio tempo and ticks per quarter must be positive")
     sec = 60.0 / (bpm * tpq)
     for op in ops:
         n = op[0]
@@ -126,6 +179,7 @@ def clip_events(ops, tracks=None):
             prog[op[1]] = op[2]
         elif n == "NOTES":
             ch = op[1]
+            budget.reserve_events(len(op[2]))
             t = cur
             for dt, note, vel, dur in op[2]:
                 t += dt
@@ -140,6 +194,9 @@ def clip_events(ops, tracks=None):
             cur += dt_
             if pid in pats:
                 ch, ns = pats[pid]
+                if not ns:
+                    continue
+                budget.reserve_events(cnt * len(ns))
                 for k in range(cnt):
                     t = cur + k * period
                     for dt2, note, vel, dur in ns:
@@ -149,15 +206,19 @@ def clip_events(ops, tracks=None):
         elif n == "CW":
             _, dt, wpm, f, v, text = op
             cur += dt
+            budget.reserve_events(1)
             ev.append(("cw", cur * sec, dict(wpm=wpm, freq=f, vol=v, text=text)))
         elif n == "TONE":
             _, dt, f, dur, v, wv = op
             cur += dt
+            budget.reserve_events(1)
             ev.append(("tone", cur * sec, dict(freq=f, dur=dur * sec, vol=v, wave=wv)))
         elif n == "CHIRP":
             _, dt, f0, f1, dur, v = op
             cur += dt
+            budget.reserve_events(1)
             ev.append(("chirp", cur * sec, dict(f0=f0, f1=f1, dur=dur * sec, vol=v)))
+    _checked_time(start)
     return start, ev, vol / 255
 
 
@@ -180,15 +241,20 @@ def family(prog):
     return prog // 8
 
 
-def synth_note(prog, note, vel, dur, drum=False):
+def synth_note(prog, note, vel, dur, drum=False, *, _budget=None):
+    budget = _AudioBudget() if _budget is None else _budget
+    if not 0 <= note <= 127 or not 0 <= vel <= 127:
+        raise AudioReceiveLimit("audio note or velocity is outside the MIDI range")
+    _checked_time(dur)
     if drum:
-        return synth_drum(note, vel)
+        return synth_drum(note, vel, _budget=budget)
     f = 440.0 * 2 ** ((note - 69) / 12)
     fam = family(prog)
     amp = (vel / 127) ** 1.5
     if fam == 1:                                    # chromatic percussion: bells
         ring = max(dur, 1.2)
-        n = int(ring * SR)
+        n = _nsamples(ring)
+        budget.reserve_samples(n, 8)
         t = np.arange(n) / SR
         parts = [(1, 1, 1.0), (2.0, .5, .7), (3.0, .25, .5), (4.2, .2, .35), (5.4, .12, .25)]
         y = sum(a * np.sin(2 * np.pi * f * k * t) * np.exp(-t / (tau * 1.0)) for k, a, tau in parts)
@@ -210,7 +276,8 @@ def synth_note(prog, note, vel, dur, drum=False):
             harm = [1, 0, 1 / 3, 0, 1 / 5, 0, 1 / 7]; a, r, tau = .005, .05, None
         else:                                       # pads, fx, ethnic...
             harm = [1, .4, .2, .1]; a, r, tau = .15, .3, None
-        n = int((dur + r) * SR)
+        n = _nsamples(dur + r)
+        budget.reserve_samples(n, 8)
         t = np.arange(n) / SR
         vib = 1 + (0.003 * np.sin(2 * np.pi * 5.5 * t) if fam in (5, 6, 8, 9) else np.zeros(n))
         ph = 2 * np.pi * f * np.cumsum(vib) / SR
@@ -220,19 +287,22 @@ def synth_note(prog, note, vel, dur, drum=False):
     return amp * y
 
 
-def synth_drum(note, vel):
+def synth_drum(note, vel, *, _budget=None):
+    budget = _AudioBudget() if _budget is None else _budget
+    if not 0 <= note <= 127 or not 0 <= vel <= 127:
+        raise AudioReceiveLimit("audio note or velocity is outside the MIDI range")
     amp = (vel / 127) ** 1.5
     rng = np.random.default_rng(note)
     if note in (35, 36):                                     # kick
-        n = int(.35 * SR); t = np.arange(n) / SR
+        n = _nsamples(.35); budget.reserve_samples(n, 8); t = np.arange(n) / SR
         f = 50 + 90 * np.exp(-t / .04)
         y = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / .12)
     elif note in (38, 40, 37, 39):                           # snare / clap
-        n = int(.25 * SR); t = np.arange(n) / SR
+        n = _nsamples(.25); budget.reserve_samples(n, 8); t = np.arange(n) / SR
         y = (0.6 * rng.standard_normal(n) + 0.4 * np.sin(2 * np.pi * 190 * t)) * np.exp(-t / .06)
     elif note in (42, 44, 46, 54, 81, 80, 49, 57, 51, 59):   # metallic: hats, tambourine/sleigh, triangle, cymbals
         dur = {46: .3, 49: 1.2, 57: 1.2, 51: .8, 59: .8, 81: .8, 80: .15}.get(note, .09)
-        n = int(dur * SR); t = np.arange(n) / SR
+        n = _nsamples(dur); budget.reserve_samples(n, 8); t = np.arange(n) / SR
         noise = rng.standard_normal(n)
         hp = np.diff(np.concatenate([[0], noise]))           # crude high-pass
         if note in (54,):                                    # tambourine / sleigh-bell jingle
@@ -243,13 +313,17 @@ def synth_drum(note, vel):
         else:
             y = hp * np.exp(-t / (dur / 3))
     else:                                                    # anything else: tom-ish
-        n = int(.3 * SR); t = np.arange(n) / SR
+        n = _nsamples(.3); budget.reserve_samples(n, 8); t = np.arange(n) / SR
         f = 80 + 2 * note
         y = np.sin(2 * np.pi * f * t) * np.exp(-t / .1)
     return amp * y
 
 
-def synth_cw(text, wpm, freq, vol):
+def synth_cw(text, wpm, freq, vol, *, _budget=None):
+    budget = _AudioBudget() if _budget is None else _budget
+    if len(text) > MAX_CW_CHARS or wpm <= 0:
+        raise AudioReceiveLimit("audio CW text or speed exceeds receive limit")
+    budget.charge(16 * len(text))  # normalization, splitting, and bounded Morse staging
     dot = 1.2 / wpm
     seq = []        # (on?, units)
     for w_i, word in enumerate(text.upper().split()):
@@ -264,7 +338,8 @@ def synth_cw(text, wpm, freq, vol):
                     seq.append((0, 1))
                 seq.append((1, 1 if sym == "." else 3))
     total = sum(u for _, u in seq) * dot
-    n = int(total * SR) + 1
+    n = _nsamples(total) + 1
+    budget.reserve_samples(n, 4)
     y = np.zeros(n)
     t0 = 0.0
     edge = int(.005 * SR)
@@ -273,6 +348,9 @@ def synth_cw(text, wpm, freq, vol):
         d = u * dot
         if on:
             i0, i1 = int(t0 * SR), int((t0 + d) * SR)
+            if i1 <= i0:
+                t0 += d
+                continue
             t = np.arange(i1 - i0) / SR
             s = np.sin(2 * np.pi * freq * t)
             s[:edge] *= ramp[: len(s[:edge])]
@@ -282,49 +360,67 @@ def synth_cw(text, wpm, freq, vol):
     return (vol / 255) * y
 
 
-def synth_tone(freq, dur, vol, wv):
-    n = int(dur * SR); t = np.arange(n) / SR
+def synth_tone(freq, dur, vol, wv, *, _budget=None):
+    budget = _AudioBudget() if _budget is None else _budget
+    n = _nsamples(dur)
+    budget.reserve_samples(n, 8)
+    t = np.arange(n) / SR
     ph = 2 * np.pi * freq * t
-    y = [np.sin(ph), np.sign(np.sin(ph)), 2 / np.pi * np.arcsin(np.sin(ph)),
-         2 * ((freq * t) % 1) - 1, np.random.default_rng(0).standard_normal(n) * .5][min(wv, 4)]
-    return (vol / 255) * y * _env(n, .005, .01, n - int(.01 * SR))
+    f = (lambda: np.sin(ph), lambda: np.sign(np.sin(ph)),
+         lambda: 2 / np.pi * np.arcsin(np.sin(ph)),
+         lambda: 2 * ((freq * t) % 1) - 1,
+         lambda: np.random.default_rng(0).standard_normal(n) * .5)
+    y = f[min(wv, 4)]()
+    return (vol / 255) * y * _env(n, .005, .01, max(0, n - int(.01 * SR)))
 
 
-def synth_chirp(f0, f1, dur, vol):
-    n = int(dur * SR); t = np.arange(n) / SR
+def synth_chirp(f0, f1, dur, vol, *, _budget=None):
+    budget = _AudioBudget() if _budget is None else _budget
+    n = _nsamples(dur)
+    budget.reserve_samples(n, 6)
+    t = np.arange(n) / SR
+    if n == 0:
+        return t
     ph = 2 * np.pi * (f0 * t + (f1 - f0) * t * t / (2 * dur))
-    return (vol / 255) * np.sin(ph) * _env(n, .005, .01, n - int(.01 * SR))
+    return (vol / 255) * np.sin(ph) * _env(n, .005, .01, max(0, n - int(.01 * SR)))
 
 
 def render_audio(doc, length=None):
-    """Synthesize all U chunks of a document. Returns float32 mono at SR."""
-    from .format import BY_NAME  # noqa
+    """Synthesize bounded audio as float32 mono at SR, or raise AudioReceiveLimit."""
+    budget = _AudioBudget(getattr(doc, "receive_work_left", None))
+    budget.charge(2 * len(doc))
     tracks = {}
     tl = 0.0
     for c in doc:
         if c.type == "A":
+            budget.charge(len(c.ops))
             for op in c.ops:
                 if op[0] == "TRACK":
                     tracks.setdefault(op[1], {})[op[2]] = (op[3], op[4])
                 elif op[0] == "TIMELINE":
                     tl = op[1] / 100
+    end = max(_checked_time(tl), _checked_time(length or 0))
     pieces = []
     for c in doc:
         if c.type != "u":
             continue
-        start, ev, mv = clip_events(c.ops, tracks)
+        start, ev, mv = clip_events(c.ops, tracks, _budget=budget)
         for kind, t, p in ev:
+            offset = _checked_time(start + t)
             if kind == "note":
-                y = synth_note(p["prog"], p["note"], p["vel"], p["dur"], drum=p["ch"] == 9)
+                y = synth_note(p["prog"], p["note"], p["vel"], p["dur"], drum=p["ch"] == 9, _budget=budget)
             elif kind == "cw":
-                y = synth_cw(p["text"], p["wpm"], p["freq"], p["vol"])
+                y = synth_cw(p["text"], p["wpm"], p["freq"], p["vol"], _budget=budget)
             elif kind == "tone":
-                y = synth_tone(p["freq"], p["dur"], p["vol"], p["wave"])
+                y = synth_tone(p["freq"], p["dur"], p["vol"], p["wave"], _budget=budget)
             else:
-                y = synth_chirp(p["f0"], p["f1"], p["dur"], p["vol"])
-            pieces.append((start + t, y * mv))
-    end = max([t + len(y) / SR for t, y in pieces] + [tl, length or 0])
-    out = np.zeros(int(end * SR) + 1)
+                y = synth_chirp(p["f0"], p["f1"], p["dur"], p["vol"], _budget=budget)
+            end = max(end, _checked_time(offset + len(y) / SR))
+            budget.charge(len(y))  # scaling and staging the retained piece
+            pieces.append((offset, y * mv))
+    n = _nsamples(end) + 1
+    budget.reserve_samples(n, 5, piece=False)  # mix, normalize and convert to float32
+    out = np.zeros(n)
     for t, y in pieces:
         i = int(t * SR)
         out[i:i + len(y)] += y[: len(out) - i]

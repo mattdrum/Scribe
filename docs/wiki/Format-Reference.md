@@ -1,11 +1,14 @@
 # Format reference
 
-Start with the [ADR index](../adr/README.md) for accepted design decisions and their rationale. The permanent `SPEC_V1.md` has not been published; this wiki does not define bytes. For the current implementation baseline, use:
+The wiki is a guide, not a wire specification. Use the source documents below rather than copying opcodes or layouts into wiki pages.
 
-- [Draft wire specification](../../spec/scribe-1.0.md): file signature, stream header, chunks, drawing ops, typed records, and decoder limits.
-- [Allocation registry](../../spec/registry.md): capability and extension identifiers, libraries, and allocation policy.
-- [Conformance corpus](../../conformance/README.md) and [spec vectors](../../spec/vectors/): pinned framing and feature tests. A file-size or checksum check is not cross-decoder semantic conformance.
-- [PARTS transport draft](../../spec/transport.md): a separate link adapter, not the SCRIBE file syntax or QUILL.
-- [V1 gap audit draft](https://github.com/mattdrum/Scribe/pull/60): design gaps and verification targets awaiting the next checkpoint. Draft proposals are not allocations or shipped behavior.
+| If you need… | Go here |
+|---|---|
+| Implemented SCRIBE baseline | [Draft format specification](../../spec/scribe-1.0.md) and [allocation registry](../../spec/registry.md) |
+| Design decisions and why they were made | [ADR index](../adr/README.md) |
+| Proposed permanent V1 definitions and open review items | [SCRIBE and QUILL spec draft, PR #64](https://github.com/mattdrum/Scribe/pull/64) |
+| Known-answer and compatibility evidence | [Conformance corpus](../../conformance/README.md), [spec vectors](../../spec/vectors/), and [Phase 3 measurement draft](https://github.com/mattdrum/Scribe/pull/65) |
+| Opaque payload framing for QUILL | [QUILL payload framing](../../quill/PAYLOAD.md) and [receiver contract](../../quill/RECEIVER.md) |
+| Separate PARTS adapter | [PARTS transport draft](../../spec/transport.md) |
 
-For the plain-language model, see [Concepts](Concepts.md).
+A merged implementation, accepted ADR, proposed allocation, and frozen wire rule are not interchangeable. Nothing in this guide approves a new opcode or declares a freeze. Start with [profiles and compatibility](Profiles-and-Compatibility.md) for the non-normative explanation.

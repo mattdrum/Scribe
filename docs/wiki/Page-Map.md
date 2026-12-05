@@ -22,14 +22,16 @@ This is a map of the **repository-tracked** wiki drafts. It does not publish ove
 | [Records](Records.md) | [Format-Reference](Format-Reference.md): typed records. |
 | [References-and-Threads](References-and-Threads.md) | [Concepts](Concepts.md): replies and object identity. |
 | [Registry](Registry.md) | [Format-Reference](Format-Reference.md): official allocation registry. |
-| [Samples-Gallery](Samples-Gallery.md) | [Getting-Started](Getting-Started.md): synthetic viewer sample. |
+| [Samples-Gallery](Samples-Gallery.md) | [Samples Gallery](Samples-Gallery.md): downloadable native examples. |
 | [Schematics](Schematics.md) | [Concepts](Concepts.md): receiver-rendered schematics. |
 | [Security](Security.md) | [Contributing](Contributing.md): responsible reporting. |
 | [Starter-Pack](Starter-Pack.md) | [Editor](Editor.md): template workflow. |
 | [Transport](Transport.md) | [Concepts](Concepts.md): streams and transports. |
 
-The new [Format Reference](Format-Reference.md) points first to the ADR index until the permanent V1 specification exists. The old README hero, its hex dump, and the duplicated rendered gallery and thumbnail tables are no longer displayed here. No sample asset was modified. Before any live wiki publication, check its link conventions separately; this draft uses repository-relative Markdown paths.
+The new [Format Reference](Format-Reference.md) distinguishes the main-branch baseline, accepted ADRs, and the draft V1 review. The old README hero, its hex dump, and the duplicated rendered gallery and thumbnail tables are no longer displayed here. No sample asset was modified. Before publishing the live GitHub wiki, review and approve this draft. Preserve the existing page slugs and turn repository-relative links that leave docs/wiki into explicit repository URLs. Use wiki-page links for internal navigation, then verify the sidebar, footer, old page destinations, and raw media downloads from the live wiki preview. The pinned branding links can be made relative in repository pages only after the Night Field pack is on main.
 
 ### Maintainer follow-up
 
 The existing gallery/thumbnail generators can still write the old verbose README sections. The draft intentionally leaves those scripts and their regression checks unchanged. Do not refresh the root README from those generators until a separate approved maintenance change decouples the generated galleries from the root docs. Until then, the README retains a non-displayed inventory for those checks.
+
+The live wiki also has a historical [Scribe](Scribe.md) slug. Keep its pointer to the project guide when publishing.

@@ -58,6 +58,9 @@ def chunk_json(c: F.Chunk):
         d["w"], d["h"], d["bg"] = c.w, c.h, c.bg
     if c.type in ("T", "F"):
         d["tid"] = c.tid
+    if c.type == "T":
+        # Export the CRC of the received payload; re-encoding can change its bytes.
+        d["tcrc"] = c.received_tcrc
     if c.type == "F":
         d["tcrc"] = c.tcrc
         d["values"] = canon(c.values)

@@ -28,6 +28,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import dicts as D
+from .receive_io import InputLimit, MAX_FILE_BYTES, read_bounded, read_file
+
+MAX_MANIFEST_BYTES = 256 * 1024
 
 BASE = "https://raw.githubusercontent.com/mattdrum/Scribe/main/"
 MANIFEST = "spec/dictionaries/manifest.json"
@@ -47,7 +50,7 @@ def http_fetch(url: str, headers: dict, timeout=20) -> Response:
     req = urllib.request.Request(url, headers={"User-Agent": "scribe-dictupdate/1", **headers})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            return Response(r.status if hasattr(r, "status") else 200, r.read(), {k.lower(): v for k, v in r.headers.items()})
+            return Response(r.status if hasattr(r, "status") else 200, read_bounded(r), {k.lower(): v for k, v in r.headers.items()})
     except urllib.error.HTTPError as e:
         if e.code == 304:
             return Response(304, b"", {k.lower(): v for k, v in e.headers.items()})
@@ -66,6 +69,8 @@ def verify_signature(manifest: bytes, sig_b64: bytes, keys) -> bool:
     from cryptography.exceptions import InvalidSignature
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
     try:
+        if len(sig_b64) > 256:
+            return False
         sig = base64.b64decode(sig_b64.strip(), validate=True)
     except Exception:
         return False
@@ -91,7 +96,10 @@ def update(base: str = BASE, cache: Path | None = None, keys=(), fetch=http_fetc
     cache = Path(cache or D.cache_dir())
     rep = Report(offline=offline)
     mpath, meta_p = cache / "manifest.json", cache / "manifest.meta.json"
-    meta = json.loads(meta_p.read_text()) if meta_p.exists() else {}
+    try:
+        meta = json.loads(read_file(meta_p, MAX_MANIFEST_BYTES)) if meta_p.exists() else {}
+    except (OSError, ValueError):
+        meta = {}
     body = None
     if not offline:
         h = {}
@@ -104,6 +112,8 @@ def update(base: str = BASE, cache: Path | None = None, keys=(), fetch=http_fetc
             if r.status == 304:
                 rep.manifest = "not-modified"
             elif r.status == 200:
+                if len(r.body) > MAX_MANIFEST_BYTES:
+                    raise InputLimit("dictionary manifest exceeds its receive limit")
                 ok = True
                 if keys:
                     try:
@@ -124,11 +134,14 @@ def update(base: str = BASE, cache: Path | None = None, keys=(), fetch=http_fetc
             rep.offline = True
             rep.manifest = f"unreachable ({type(e).__name__})"
     if mpath.exists():
-        body = mpath.read_bytes()
-        if not rep.manifest:
+        try:
+            body = read_file(mpath, MAX_MANIFEST_BYTES)
+        except (OSError, ValueError):
+            body = None
+        if body is not None and not rep.manifest:
             rep.manifest = "cached (offline)"
-    else:
-        body = (D.ROOT / MANIFEST).read_bytes()
+    if body is None:
+        body = read_file(D.ROOT / MANIFEST, MAX_MANIFEST_BYTES)
         rep.manifest = rep.manifest or "bundled (offline)"
     m = json.loads(body)
     for d in m["dictionaries"]:
@@ -141,13 +154,19 @@ def update(base: str = BASE, cache: Path | None = None, keys=(), fetch=http_fetc
             # a version's own file, then any companion files that travel with it (the starter pack's compiled .sbtp)
             for v in [v0, *({**c, "version": v0["version"]} for c in v0.get("companions", []))]:
                 dest = cache / d["name"] / f"v{v['version']}" / Path(v["path"]).name
-                if dest.exists() and hashlib.sha256(dest.read_bytes()).hexdigest() == v["sha256"]:
+                try:
+                    cached = dest.exists() and hashlib.sha256(read_file(dest)).hexdigest() == v["sha256"]
+                except (OSError, ValueError):
+                    cached = False
+                if cached:
                     if v is v0:
                         rep.present.append((d["name"], v["version"]))
                     continue
                 if offline or rep.offline:
                     continue
                 try:
+                    if not isinstance(v["size"], int) or not 0 <= v["size"] <= MAX_FILE_BYTES:
+                        raise InputLimit("dictionary exceeds its receive limit")
                     url = v["url"] if base == BASE else base + v["path"]
                     r = fetch(url, {})
                     b = r.body

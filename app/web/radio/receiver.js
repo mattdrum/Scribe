@@ -1,4 +1,27 @@
 import init, { BulletinReceiver, transmit_frames } from "./bulletin.js";
+import { checkInputSize, checkUtf8Size, fetchBytes, prefixInputBytes } from "../receive-input.mjs";
+
+const FILE_MAGIC = Uint8Array.of(137, 83, 67, 82, 66, 13, 10, 26);
+const FM_WASM_LIMIT = 1 << 20;
+const FM_FRAME_LIMIT = 170;
+const FM_CALL_LIMIT = 16; // Fixed native receive buffer, including terminator.
+const BULLETIN_DOCUMENT_LIMIT = 64 * 165; // 64 data frames, at most 165 payload bytes each.
+const BULLETIN_REPORT_LIMIT = 4 * BULLETIN_DOCUMENT_LIMIT + 256;
+let runtime;
+function loadRuntime() {
+  return runtime ??= fetchBytes(new URL("./bulletin_bg.wasm", import.meta.url), FM_WASM_LIMIT)
+    .then(module_or_path => init({ module_or_path }))
+    .catch(err => { runtime = null; throw err; });
+}
+export function checkFmFrame(data) {
+  if (!(data?.payload instanceof Uint8Array) || !data.payload.byteLength ||
+      !Number.isInteger(data.mode) || data.mode < 0 || data.mode > 255) {
+    throw Error("Invalid FM frame.");
+  }
+  checkInputSize(data.payload.byteLength, FM_FRAME_LIMIT);
+  checkUtf8Size(data.call, FM_CALL_LIMIT);
+}
+
 /** Listen locally. Received bulletins are offered separately from the current drawing. */
 export function radioControls({ getBytes, validate, open, stopPlayback }) {
   const button = document.querySelector("#listen"),
@@ -59,10 +82,10 @@ export function radioControls({ getBytes, validate, open, stopPlayback }) {
       stream.getAudioTracks()[0].onended = () => {
         if (active === session) stop("Microphone disconnected.");
       };
-      await Promise.all([init(), ctx.audioWorklet.addModule(new URL("./rx-worklet.js", import.meta.url))]);
+      await Promise.all([loadRuntime(), ctx.audioWorklet.addModule(new URL("./rx-worklet.js", import.meta.url))]);
       if (active !== session) return;
       const assembler = (session.assembler = new BulletinReceiver());
-      const worker = (session.worker = new Worker(new URL("./rx-worker.js", import.meta.url)));
+      const worker = (session.worker = new Worker(new URL("./rx-worker.js", import.meta.url), { type: "module" }));
       worker.onerror = () => {
         if (active === session) stop("The FM receiver could not start.");
       };
@@ -87,21 +110,13 @@ export function radioControls({ getBytes, validate, open, stopPlayback }) {
           return;
         }
         try {
-          const event = JSON.parse(
-            assembler.frame(data.call, data.mode, data.payload),
-          );
-          if (event.document) {
-            const bytes = Uint8Array.from([
-              137,
-              83,
-              67,
-              82,
-              66,
-              13,
-              10,
-              26,
-              ...event.document,
-            ]);
+          // Validate before wasm-bindgen copies worker data into its linear memory.
+          checkFmFrame(data);
+          const report = assembler.frame(data.call, data.mode, data.payload);
+          checkInputSize(report.length, BULLETIN_REPORT_LIMIT);
+          const event = JSON.parse(report);
+          if (Array.isArray(event.document)) {
+            const bytes = prefixInputBytes(FILE_MAGIC, event.document, BULLETIN_DOCUMENT_LIMIT + FILE_MAGIC.length);
             validate(bytes);
             bulletin = { bytes, call: event.call };
             received.hidden = false;
@@ -131,10 +146,10 @@ export function radioControls({ getBytes, validate, open, stopPlayback }) {
       if (!call.value.trim()) throw Error("Enter the transmitting station’s callsign.");
       stopPlayback();
       const ctx = session.context = new AudioContext();
-      await Promise.all([ctx.resume(), init()]);
+      await Promise.all([ctx.resume(), loadRuntime()]);
       if (active !== session) return;
       const packet = JSON.parse(transmit_frames(bytes, call.value.trim().toUpperCase(), messageId++ & 255));
-      const worker = session.worker = new Worker(new URL("./rx-worker.js", import.meta.url));
+      const worker = session.worker = new Worker(new URL("./rx-worker.js", import.meta.url), { type: "module" });
       status.textContent = "Preparing FM audio…";
       worker.onerror = () => { if (active === session) stop("The FM encoder could not start."); };
       worker.onmessage = ({data}) => {

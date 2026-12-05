@@ -17,7 +17,7 @@ from __future__ import annotations
 import io
 import struct
 
-from . import format as F
+from . import format as F, raster, reassembly as guard
 
 ECC_LEVELS = ("L", "M", "Q", "H")
 # data capacity in bytes of a version-40 symbol in byte mode (ISO/IEC 18004), per error-correction level
@@ -107,8 +107,11 @@ def _split(stream: bytes):
         start = r.p
         typ = r.u8()
         n = r.u()
-        r.raw(n)
-        r.raw(2)
+        # Check the whole chunk (including CRC trailer) before copying,
+        # then copy only the retained raw frame, not an intermediate payload.
+        if n + 2 > r.end - r.p:
+            raise ValueError("short read")
+        r.p += n + 2
         chunks.append((chr(typ & 0x7F), stream[start:r.p]))
     return head, chunks
 
@@ -119,14 +122,37 @@ def _part_chunk(idx: int, total: int, setid: int) -> bytes:
 
 
 def _read_part(part: bytes):
-    """-> (idx, total, setid, header, [(type, raw chunk)]) or None if the bytes carry no `q` chunk"""
+    """-> (idx, total, setid, header, canvas, [(type, raw chunk)]) or None if the bytes carry no `q` chunk"""
     head, chunks = _split(F.as_stream(part))
+    marker = None
+    canvas = None
+    if not any(t == QR_PART_CHUNK for t, _ in chunks):
+        return None
     for t, raw in chunks:
+        # _split has already checked that the trailer is present. Validate the
+        # received bytes, including the raw length, before trusting any metadata.
+        frame = memoryview(raw)
+        if F.crc16(frame[:-2]) != int.from_bytes(frame[-2:], "big"):
+            raise ValueError(f"invalid QR part '{t}' chunk CRC")
         if t == QR_PART_CHUNK:
-            r = F.R(raw); r.u8(); n = r.u()
-            pr = F.R(r.raw(n))
-            return pr.u(), pr.u(), struct.unpack(">H", pr.raw(2))[0], head, chunks
-    return None
+            if marker is not None:
+                raise ValueError("duplicate QR part marker")
+            marker = raw
+        elif t == "H":
+            if canvas is not None and canvas != raw:
+                raise ValueError("inconsistent QR canvas within part")
+            canvas = raw
+    r = F.R(marker)
+    if r.u8() & F.CHUNK_COMP_FLAG:
+        raise ValueError("compressed QR part marker")
+    n = r.u()
+    pr = F.R(r.raw(n))
+    idx, total = pr.u(), pr.u()
+    setid = struct.unpack(">H", pr.raw(2))[0]
+    if pr.more():
+        raise ValueError("trailing QR part marker bytes")
+    guard.check_index(idx - 1, total)
+    return idx, total, setid, head, canvas, chunks
 
 
 def _shrink(t, raw, room):
@@ -201,32 +227,47 @@ def split_parts(data: bytes, ecc: str = "M", max_version: int = 40) -> list:
 
 
 def merge_parts(parts) -> bytes:
-    """payloads of one set (any order, duplicates allowed) -> the original file-form bytes.
+    """payloads of one set (any order, each index exactly once) -> the original file-form bytes.
     Raises ValueError listing the missing part numbers if the set is incomplete or mixes sets."""
-    info = [_read_part(p) for p in parts]
-    if any(i is None for i in info):
-        raise ValueError("a payload is not a SCRIBE QR part (no 'q' chunk)")
-    sets = {i[2] for i in info}
-    if len(sets) != 1:
-        raise ValueError(f"payloads from {len(sets)} different sets")
-    total = info[0][1]
-    by = {i[0]: i for i in info}
+    by = {}
+    used = 0
+    identity = None
+    for scan, part in enumerate(parts, 1):
+        guard.check_count(scan)
+        used = guard.add_bytes(used, memoryview(part).nbytes)
+        info = _read_part(part)
+        if info is None:
+            raise ValueError("a payload is not a SCRIBE QR part (no 'q' chunk)")
+        idx, total, setid, head, canvas, chunks = info
+        if identity is None:
+            identity = (total, setid, head, canvas)
+        elif identity[:3] != (total, setid, head):
+            raise ValueError("payloads from different sets or with inconsistent headers/counts")
+        elif identity[3] != canvas:
+            raise ValueError("inconsistent QR canvas across parts")
+        if idx in by:
+            raise ValueError("duplicate QR part index")
+        by[idx] = chunks
+    if identity is None:
+        raise ValueError("no QR parts supplied")
+    total, _, head, _ = identity
     missing = [k for k in range(1, total + 1) if k not in by]
     if missing:
         raise ValueError(f"missing QR part(s) {missing} of {total}")
-    head = by[1][3]
-    out = bytearray(F.FILE_MAGIC + head)
+    output = [F.FILE_MAGIC, head]
+    used = guard.add_bytes(len(F.FILE_MAGIC), len(head))
     h_done = False
     for k in range(1, total + 1):
-        for t, raw in by[k][4]:
+        for t, raw in by[k]:
             if t == QR_PART_CHUNK:
                 continue
             if t == "H":
                 if h_done:
                     continue
                 h_done = True
-            out += raw
-    return bytes(out)
+            used = guard.add_bytes(used, len(raw))
+            output.append(raw)
+    return b"".join(output)
 
 
 # ----------------------------------------------------------------------------- export
@@ -279,15 +320,30 @@ def _decode_zbar(img):
 BACKENDS = (("zxing-cpp", _decode_zxing), ("opencv", _decode_cv), ("pyzbar", _decode_zbar))
 
 
+def _scan_size_allowed(w, h):
+    return 0 < w <= raster.MAX_SIDE and 0 < h <= raster.MAX_SIDE and w * h <= raster.MAX_PIXELS
+
+
 def decode_image(img):
     """-> (list of payload bytes found in the image, backend name). Tries each installed backend; also retries with the
     image scaled up and with a quiet-zone border, which helps tight crops."""
+    # Pillow exposes dimensions without loading the pixels of a lazy image.
+    # Admit the source and each optional retry before conversion or copying.
+    w, h = img.size
+    if not _scan_size_allowed(w, h):
+        raise ValueError("QR scan image dimensions exceed the pixel or side limit")
     from PIL import Image, ImageOps
     errors = []
-    variants = [img, ImageOps.expand(img.convert("RGB"), border=40, fill="white")]
-    w, h = img.size
-    if max(w, h) < 400:
-        variants.append(img.convert("RGB").resize((w * 4, h * 4), Image.NEAREST))
+    variants = [img]
+    border = 40
+    pad_ok = _scan_size_allowed(w + 2 * border, h + 2 * border)
+    zoom_ok = max(w, h) < 400 and _scan_size_allowed(w * 4, h * 4)
+    if pad_ok or zoom_ok:
+        rgb = img.convert("RGB")
+        if pad_ok:
+            variants.append(ImageOps.expand(rgb, border=border, fill="white"))
+        if zoom_ok:
+            variants.append(rgb.resize((w * 4, h * 4), Image.Resampling.NEAREST))
     for name, fn in BACKENDS:
         for v in variants:
             try:
@@ -305,14 +361,19 @@ def decode_image(img):
 
 def decode_images(images):
     """list of PIL images -> (original file-form bytes, notes). A single payload is returned as is; payloads with `q` chunks are merged."""
-    payloads, notes = [], []
-    for im in images:
+    payloads, notes, used, scanned = [], [], 0, 0
+    for count, im in enumerate(images, 1):
+        guard.check_count(count)
         got, backend = decode_image(im)
         notes.append(f"{len(got)} code(s) via {backend}")
-        payloads += got
-    uniq = list(dict.fromkeys(payloads))
-    if len(uniq) == 1 and _read_part(uniq[0]) is None:
-        return F.as_file(uniq[0]), notes
-    if all(_read_part(p) is not None for p in uniq):
-        return merge_parts(uniq), notes
-    raise ValueError("scanned payloads are neither one SCRIBE file nor a complete part set")
+        for raw in got:
+            scanned += 1
+            guard.check_count(scanned)
+            guard.add_bytes(0, len(raw), max(MAX_BYTES.values()))
+            used = guard.add_bytes(used, len(raw))
+            payloads.append(raw)
+    if payloads:
+        raw = payloads[0]
+        if all(p == raw for p in payloads) and _read_part(raw) is None:
+            return F.as_file(raw), notes
+    return merge_parts(payloads), notes

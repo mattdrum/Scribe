@@ -68,7 +68,11 @@ test("map label leader and collision layout agree across renderers", async ({ pa
     const svg = readFileSync(output, "utf8");
     for (let run = 0; run < 2; run++) expect(core.svg(bytes)).toBe(svg);
     // Native SVG with placement disabled and the reference Hershey bearings.
-    if (!flags) expect(sha(svg)).toBe("639b8cd01a74954d365d54dfcea6a0e18a6ae8929acf9856e4d3f6882d618f4f");
+    // The shared map clip is now emitted once rather than once per draw.
+    if (!flags) {
+      expect(svg.match(/<clipPath /g)).toHaveLength(1);
+      expect(sha(svg)).toBe("78acc2644690b53f2dcfb94b8bf8c4c349fc1e6a4f79f3698b029063b52d80a0");
+    }
     await load(page, "map-" + flags, bytes);
     const paths = page.locator("#picture svg > path");
     if (flags) {

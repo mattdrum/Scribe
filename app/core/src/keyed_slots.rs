@@ -1,6 +1,9 @@
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+
 //! Self-delimiting TPLREF fields (ADR 0013 §4). Values borrow the message bytes.
+
 use crate::encode::W;
-use crate::read::{cap, ReadError, R};
+use crate::read::{ReadError, R};
 
 #[derive(Debug, PartialEq)]
 pub enum Value<'a> {
@@ -20,26 +23,26 @@ pub struct Field<'a> {
     pub value: Value<'a>,
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 pub(crate) fn uint(r: &mut R) -> Result<u64, ReadError> {
-    let start = r.p;
-    let n = r.u()?;
-    if r.p - start == 10 && r.b[r.p - 1] > 1 {
-        return Err(ReadError("unsigned field integer out of range".into()));
-    }
-    Ok(n)
+    // The underlying reader already rejects out-of-range tenth octets.
+    r.u()
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 pub(crate) fn blob<'a>(r: &mut R<'a>) -> Result<&'a [u8], ReadError> {
     let size =
         usize::try_from(uint(r)?).map_err(|_| ReadError("field length out of range".into()))?;
     r.raw(size)
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 pub fn decode<'a>(r: &mut R<'a>) -> Result<Vec<Field<'a>>, ReadError> {
-    let count = uint(r)?;
-    let mut fields = Vec::with_capacity(cap(count as usize));
+    let count = r.size()?;
+    let mut fields = Vec::new();
     for _ in 0..count {
         let key = uint(r)?;
+        if !crate::fuel::charge(4) { return Err(ReadError(crate::fuel::EXHAUSTED.into())); }
         let value = match key & 3 {
             0 => Value::Unsigned(uint(r)?),
             1 => Value::Signed(crate::read::unzz(uint(r)?)),
@@ -48,7 +51,9 @@ pub fn decode<'a>(r: &mut R<'a>) -> Result<Vec<Field<'a>>, ReadError> {
                 let type_id = uint(r)?;
                 let mut body = R::new(blob(r)?);
                 let version = uint(&mut body)?;
-                let payload = body.raw(body.end - body.p)?;
+                let remaining = body.end.checked_sub(body.p)
+                    .ok_or_else(|| ReadError("typed payload extent out of range".into()))?;
+                let payload = body.raw(remaining)?;
                 Value::Typed {
                     type_id,
                     version,
@@ -73,6 +78,21 @@ pub fn encode(fields: &[Field]) -> Result<Vec<u8>, ReadError> {
     Ok(w.b)
 }
 
+/// Receive-side slot normalization uses W without an authoring scope.
+pub(crate) fn write_received_field(w: &mut W, field: &Field) -> Result<(), ReadError> {
+    let payload = match field.value {
+        Value::Bytes(data) | Value::Typed { payload: data, .. } => data.len(),
+        _ => 0,
+    };
+    let cost = payload.saturating_add(40); // at most four encoded scalar fields
+    if !crate::fuel::charge(cost) {
+        return Err(ReadError(crate::fuel::EXHAUSTED.into()));
+    }
+    write_field(w, field)
+}
+
+// Also used by receive-side normalization of slot lists.
+#[deny(clippy::arithmetic_side_effects)]
 pub(crate) fn write_field(w: &mut W, field: &Field) -> Result<(), ReadError> {
     let wc = match field.value {
         Value::Unsigned(_) => 0,
@@ -99,7 +119,10 @@ pub(crate) fn write_field(w: &mut W, field: &Field) -> Result<(), ReadError> {
             w.u(type_id);
             let mut prefix = W::new();
             prefix.u(version);
-            w.u((prefix.b.len() + payload.len()) as u64);
+            let size = prefix.b.len().checked_add(payload.len())
+                .and_then(|n| u64::try_from(n).ok())
+                .ok_or_else(|| ReadError("typed field length out of range".into()))?;
+            w.u(size);
             w.raw(&prefix.b);
             w.raw(payload);
         }

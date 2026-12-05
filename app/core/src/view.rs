@@ -3608,7 +3608,7 @@ impl Interp {
             return Ok(());
         }
         if !self.spend(form.fields.len().saturating_mul(64)) { return Err(()); }
-        let prepared = form.fields.iter().map(|(label, value)| match value {
+        let prepared = form.fields.iter().map(|(_, label, value)| match value {
             Field::Text(v) => Ok((hershey::advance_width(0, label, 0.9), Some(Words::new(v)?))),
             Field::Table(_, _) => Ok((0.0, None)),
         }).collect::<Result<Vec<_>, ()>>()?;
@@ -3617,7 +3617,7 @@ impl Interp {
         let height = |size: f64| -> Result<f64, ()> {
             let col = (w - label_w(size) - 12.0) / (size * 1.1);
             let mut total = size * 2.4;
-            for ((_, field), (_, words)) in form.fields.iter().zip(&prepared) {
+            for ((_, _, field), (_, words)) in form.fields.iter().zip(&prepared) {
                 if !fuel::charge(1) { return Err(()); }
                 match (field, words) {
                     (Field::Text(_), Some(words)) => {
@@ -3648,7 +3648,7 @@ impl Interp {
         self.form_text(x + 8.0, top + size * 1.55, &head, size * 1.25, (255, 255, 255), w - 16.0, None);
         let mut y = top + size * 2.4;
         let bottom = top + h;
-        for (i, ((label, field), (label_width, words))) in form.fields.iter().zip(&prepared).enumerate() {
+        for (i, ((_, label, field), (label_width, words))) in form.fields.iter().zip(&prepared).enumerate() {
             if !self.spend(1) { return Err(()); }
             if y + size * 1.55 > bottom {
                 self.note_once("Some form fields are outside the display box; original form bytes retained.");

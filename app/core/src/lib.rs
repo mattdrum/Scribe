@@ -244,6 +244,39 @@ pub extern "C" fn scribe_card(n: usize) -> *const u8 {
     finish_out(&out)
 }
 
+/// Existing form schemas for the local editor. No receive bytes are consulted.
+#[no_mangle]
+pub extern "C" fn scribe_forms_schema() -> *const u8 {
+    let schema = forms::editor_schema().unwrap_or_else(|()| serde_json::json!({"error":"Form schema unavailable"}));
+    finish_out(schema.to_string().as_bytes())
+}
+
+#[no_mangle]
+pub extern "C" fn scribe_form_read(n: usize, complete: u32) -> *const u8 {
+    let bytes = INPUT.lock().unwrap();
+    let value = input_buffer(&bytes, n).and_then(|data| forms::inspect_form(data, complete == 1).ok())
+        .unwrap_or(serde_json::Value::Null);
+    drop(bytes);
+    finish_out(value.to_string().as_bytes())
+}
+
+#[no_mangle]
+pub extern "C" fn scribe_form_make(n: usize) -> *const u8 {
+    // Small local form request, separate from the 4 MiB receive path.
+    if n > 96 * 1024 { return finish_out(b"ERR:Form editor input exceeds local limit"); }
+    let bytes = INPUT.lock().unwrap();
+    let Some(data) = input_buffer(&bytes, n) else {
+        return finish_out(b"ERR:Form editor input is incomplete");
+    };
+    let _author = fuel::AuthorScope::enter();
+    if !fuel::charge(n) { return finish_out(b"ERR:Form authoring budget exhausted"); }
+    let out = serde_json::from_slice(data).map_err(|_| "Invalid editor input".into())
+        .and_then(|spec| forms::author_form(&spec))
+        .unwrap_or_else(|error| format!("ERR:{error}").into_bytes());
+    drop(bytes);
+    finish_out(&out)
+}
+
 #[deny(clippy::arithmetic_side_effects)]
 fn finish_out(payload: &[u8]) -> *const u8 {
     let mut out = OUTPUT.lock().unwrap();

@@ -1,3 +1,4 @@
+import { bindForms } from "./form-editor.mjs";
 import { radioControls } from "./radio/receiver.js";
 import { mapDetail } from "./basemap.js";
 import { createPageNav } from "./pages.mjs";
@@ -95,6 +96,25 @@ function viewOf(bytes, t, page, extra) {
   return JSON.parse(json);
 }
 
+const formUI = bindForms({
+  supported: () => typeof core?.scribe_form_read === "function",
+  current: () => current,
+  schema: () => JSON.parse(new TextDecoder().decode(pull(core.scribe_forms_schema()))),
+  read: (bytes, complete) =>
+    typeof core?.scribe_form_read === "function" ?
+      JSON.parse(new TextDecoder().decode(pull(core.scribe_form_read(push(bytes), complete ? 1 : 0)))) : null,
+  make: (fields) => {
+    const text = JSON.stringify(fields);
+    checkUtf8Size(text, 96 * 1024);
+    const raw = pull(core.scribe_form_make(push(new TextEncoder().encode(text))));
+    if (new TextDecoder().decode(raw.subarray(0,4)) === "ERR:") {
+      throw new Error(new TextDecoder().decode(raw.subarray(4)));
+    }
+    return raw;
+  },
+  download,
+});
+
 const showMapDetail = mapDetail();
 
 function applyPan() {
@@ -177,6 +197,7 @@ function show(view, renderedBytes = null) {
   fit();
   $("gpx").disabled = !current.transferComplete || !view.gpx;
   editor.afterShow();
+  formUI.opened();
 }
 
 const pan = { x: 16, y: 16, z: 1 };
@@ -462,6 +483,7 @@ if ("serviceWorker" in navigator) {
 }
 
 loadCore().then(loadCatalog).then(async () => {
+  formUI.opened();
   const id = new URLSearchParams(location.search).get("example");
   if (id) {
     const item = catalog.find((c) => c.id === id);

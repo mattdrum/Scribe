@@ -200,6 +200,9 @@ test("temporary and stored drags round-trip through the correct downloads", asyn
 });
 
 test("orbit, seek and playback are local to the open file", async ({ page }, info) => {
+  // Compare the same frame before and after orbiting. Autoplay of the Yagi
+  // model animates the camera, independently of the user's local orbit.
+  await page.addInitScript(() => localStorage.setItem("scribe.animation.autoplay","off"));
   await opened(page);
   const model = readFileSync(join(gallery,"model_yagi/model_yagi.sbrd"));
   await load(page,"model",model);
@@ -214,8 +217,7 @@ test("orbit, seek and playback are local to the open file", async ({ page }, inf
     const input = readFileSync(join(gallery,id,id+".sbrd"));
     await load(page,id,input);
     const time = page.locator("#scrub");
-    if (id === "anim_radar") await expect(page.locator("#play")).toHaveText("Pause");
-    else await page.locator("#play").click();
+    await page.locator("#play").click();
     await expect.poll(() => time.inputValue().then(Number)).toBeGreaterThan(100);
     await page.locator("#play").click();
     await expect(page.locator("#play")).toHaveText("Play");

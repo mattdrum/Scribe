@@ -1,0 +1,744 @@
+{
+  "basename": "SCRIBE forms Phase 3",
+  "composition_lab": {
+    "lab_caveat": "Descriptor rows, not visual assets or wire; top-level identity, outer framing, indexes and cold fetch not included.",
+    "lab_dedup_blocks_bytes": 853,
+    "lab_dedup_total_including_pack_pins": 1105,
+    "lab_flat_rows_only_bytes": 1387,
+    "lab_manifest_hex": "070189a57aafd136eecde4450a61dcce31e71aafff5344c8d6e0e4f6116d59d0e853026fe510a8192b7184382c4d3ec7c52867394dc52aec20037e56e40f1ebba4ff62033307c0757b615386776bf6c85633997a7a9a5dcf85dff0635dcb4579545dc0bc04ee1a23ada17c5a16ef8c0fb674103c1296e9c4bae3aaaa1e2e2d8be0902471e20538baf68b99b4017b94c5f4d7511356e76ade5db3ea119316ce928939640db52406979220c9bbf7d2a4f388f69b78f25b81c57d9c43b38339e12e1274eb2628672c0777612d1f3a35ec5f8c6a8ce5aaada00091408116c5542c55ddabcf04afbda5f7",
+    "lab_pack_pin_manifest_bytes": 232,
+    "lab_root_selector_bytes": 20,
+    "lab_unique_blocks": 7
+  },
+  "fictional_spotter": {
+    "actual_original_map": {
+      "hex": "01010148059003a00102ef37449e0100140960101c2743a29a9fc1f608c28dd7880e5ce56ea993edf8140860001a2746ba6525785099519e76223773f695dd02fe6560001a3744789bc26f0f82cfc6bb0a37c3359afbea518b2569ca585732d38034041e702c14096006181f34c8367e5885b74015e3c9b12549e034e20117702c6006181f34c836863f5c5a29f8951a416a764034ed0148702c6006181f34c836ddf5a1a5797eadf3fa021ea52d24",
+      "stream_bytes": 175
+    },
+    "actual_revised_map": {
+      "hex": "01010148059003a00102ef37449c0100140960101c2743a29a9fc1f608c28dd7880e5ce56ea993edf8140860001a2946ba65259c20d518e772ded9701b4ea163019fb860001a3344789bc26f0f82cfc6bb0a37c2336b513522f73614c81bb7d234041e702c14096006181d34c8367e5885b74015e29c0bf8b134e20117702c6006181f34c836863f5c5a29f8951a416a764034ed0148702c6006181f34c836ddf5a1a5797eadf3fa021ea5e4e0",
+      "stream_bytes": 173
+    },
+    "fictional_records": [
+      {
+        "damage": false,
+        "flooding": true,
+        "grid": "AA00aa",
+        "hail_mm": 0,
+        "revision": 1,
+        "station": "SIM01",
+        "time": 1000,
+        "tornado_funnel": "tornado",
+        "wind_basis": "measured",
+        "wind_kmh": 40
+      },
+      {
+        "damage": true,
+        "flooding": false,
+        "grid": "AA01aa",
+        "hail_mm": 25,
+        "revision": 1,
+        "station": "SIM02",
+        "time": 1001,
+        "tornado_funnel": "funnel",
+        "wind_basis": "estimated",
+        "wind_kmh": 41
+      },
+      {
+        "damage": true,
+        "flooding": true,
+        "hail_mm": 25,
+        "revision": 1,
+        "station": "SIM03",
+        "time": 1002,
+        "tornado_funnel": "none",
+        "wind_basis": "measured",
+        "wind_kmh": 42
+      },
+      {
+        "damage": true,
+        "flooding": false,
+        "grid": "AA00aa",
+        "hail_mm": 25,
+        "revision": 1,
+        "station": "SIM04",
+        "time": 1003,
+        "tornado_funnel": "none",
+        "wind_basis": "estimated",
+        "wind_kmh": 43
+      },
+      {
+        "damage": false,
+        "flooding": true,
+        "grid": "AA01aa",
+        "hail_mm": 0,
+        "revision": 1,
+        "station": "SIM05",
+        "time": 1004,
+        "tornado_funnel": "tornado",
+        "wind_basis": "measured",
+        "wind_kmh": 44
+      },
+      {
+        "damage": true,
+        "flooding": false,
+        "grid": "AA10aa",
+        "hail_mm": 25,
+        "revision": 1,
+        "station": "SIM06",
+        "time": 1005,
+        "tornado_funnel": "funnel",
+        "wind_basis": "estimated",
+        "wind_kmh": 45
+      },
+      {
+        "damage": true,
+        "flooding": true,
+        "grid": "AA00aa",
+        "hail_mm": 25,
+        "revision": 1,
+        "station": "SIM07",
+        "time": 1006,
+        "tornado_funnel": "none",
+        "wind_basis": "measured",
+        "wind_kmh": 46
+      },
+      {
+        "damage": true,
+        "flooding": false,
+        "grid": "AA01aa",
+        "hail_mm": 25,
+        "revision": 1,
+        "station": "SIM08",
+        "time": 1007,
+        "tornado_funnel": "none",
+        "wind_basis": "estimated",
+        "wind_kmh": 47
+      },
+      {
+        "damage": false,
+        "flooding": true,
+        "grid": "AA10aa",
+        "hail_mm": 0,
+        "revision": 1,
+        "station": "SIM09",
+        "time": 1008,
+        "tornado_funnel": "tornado",
+        "wind_basis": "measured",
+        "wind_kmh": 48
+      },
+      {
+        "damage": true,
+        "flooding": false,
+        "grid": "AA00aa",
+        "hail_mm": 25,
+        "revision": 1,
+        "station": "SIM10",
+        "time": 1009,
+        "tornado_funnel": "funnel",
+        "wind_basis": "estimated",
+        "wind_kmh": 49
+      },
+      {
+        "damage": true,
+        "flooding": true,
+        "grid": "AA01aa",
+        "hail_mm": 25,
+        "revision": 1,
+        "station": "SIM11",
+        "time": 1010,
+        "tornado_funnel": "none",
+        "wind_basis": "measured",
+        "wind_kmh": 50
+      },
+      {
+        "damage": true,
+        "flooding": false,
+        "grid": "AA10aa",
+        "hail_mm": 25,
+        "revision": 1,
+        "station": "SIM12",
+        "time": 1011,
+        "tornado_funnel": "none",
+        "wind_basis": "estimated",
+        "wind_kmh": 51
+      },
+      {
+        "damage": false,
+        "flooding": true,
+        "grid": "AA00aa",
+        "hail_mm": 0,
+        "revision": 1,
+        "station": "SIM13",
+        "time": 1012,
+        "tornado_funnel": "tornado",
+        "wind_basis": "measured",
+        "wind_kmh": 52
+      },
+      {
+        "damage": true,
+        "flooding": false,
+        "grid": "AA01aa",
+        "hail_mm": 25,
+        "revision": 1,
+        "station": "SIM14",
+        "time": 1013,
+        "tornado_funnel": "funnel",
+        "wind_basis": "estimated",
+        "wind_kmh": 53
+      },
+      {
+        "damage": true,
+        "flooding": true,
+        "grid": "AA10aa",
+        "hail_mm": 25,
+        "revision": 1,
+        "station": "SIM15",
+        "time": 1014,
+        "tornado_funnel": "none",
+        "wind_basis": "measured",
+        "wind_kmh": 54
+      },
+      {
+        "damage": true,
+        "flooding": false,
+        "grid": "AA00aa",
+        "hail_mm": 25,
+        "revision": 1,
+        "station": "SIM16",
+        "time": 1015,
+        "tornado_funnel": "none",
+        "wind_basis": "estimated",
+        "wind_kmh": 55
+      },
+      {
+        "damage": false,
+        "flooding": true,
+        "grid": "AA01aa",
+        "hail_mm": 0,
+        "revision": 1,
+        "station": "SIM17",
+        "time": 1016,
+        "tornado_funnel": "tornado",
+        "wind_basis": "measured",
+        "wind_kmh": 56
+      },
+      {
+        "damage": true,
+        "flooding": false,
+        "hail_mm": 25,
+        "revision": 1,
+        "station": "SIM18",
+        "time": 1017,
+        "tornado_funnel": "funnel",
+        "wind_basis": "estimated",
+        "wind_kmh": 57
+      },
+      {
+        "damage": true,
+        "flooding": true,
+        "grid": "AA00aa",
+        "hail_mm": 25,
+        "revision": 1,
+        "station": "SIM19",
+        "time": 1018,
+        "tornado_funnel": "none",
+        "wind_basis": "measured",
+        "wind_kmh": 58
+      },
+      {
+        "damage": true,
+        "flooding": false,
+        "grid": "AA01aa",
+        "hail_mm": 25,
+        "revision": 1,
+        "station": "SIM20",
+        "time": 1019,
+        "tornado_funnel": "none",
+        "wind_basis": "estimated",
+        "wind_kmh": 59
+      }
+    ],
+    "latest_confirmed_revision": {
+      "damage": false,
+      "flooding": false,
+      "hail_mm": 25,
+      "revision": 2,
+      "station": "SIM01",
+      "time": 1000,
+      "tornado_funnel": "none",
+      "wind_basis": "measured",
+      "wind_kmh": 40
+    },
+    "map_note": "Coarse fictional grid cells only. This is an existing SCRIBE drawing of the viewer projection, not a new network report.",
+    "original_tally": {
+      "damage": 15,
+      "estimated": 10,
+      "flooding": 10,
+      "funnel": 5,
+      "hail": 15,
+      "map_groups": {
+        "AA00aa": [
+          "SIM01",
+          "SIM04",
+          "SIM07",
+          "SIM10",
+          "SIM13",
+          "SIM16",
+          "SIM19"
+        ],
+        "AA01aa": [
+          "SIM02",
+          "SIM05",
+          "SIM08",
+          "SIM11",
+          "SIM14",
+          "SIM17",
+          "SIM20"
+        ],
+        "AA10aa": [
+          "SIM06",
+          "SIM09",
+          "SIM12",
+          "SIM15"
+        ]
+      },
+      "measured": 10,
+      "tornado": 5
+    },
+    "revised_tally": {
+      "damage": 15,
+      "estimated": 10,
+      "flooding": 9,
+      "funnel": 5,
+      "hail": 16,
+      "map_groups": {
+        "AA00aa": [
+          "SIM04",
+          "SIM07",
+          "SIM10",
+          "SIM13",
+          "SIM16",
+          "SIM19"
+        ],
+        "AA01aa": [
+          "SIM02",
+          "SIM05",
+          "SIM08",
+          "SIM11",
+          "SIM14",
+          "SIM17",
+          "SIM20"
+        ],
+        "AA10aa": [
+          "SIM06",
+          "SIM09",
+          "SIM12",
+          "SIM15"
+        ]
+      },
+      "measured": 10,
+      "tornado": 4
+    }
+  },
+  "flat_wire": {
+    "checkin": {
+      "SCRIBE_T_only_stream_bytes": 145,
+      "cold_existing_T_frame_bytes": 142,
+      "existing_F_frame_bytes": 69,
+      "flat_SCRIBE_file_bytes": 222,
+      "flat_SCRIBE_robust_stream_bytes": 205,
+      "flat_SCRIBE_stream_bytes": 214,
+      "flat_lab_descriptor_bytes": 214,
+      "lab_root_if_inline_full_pin_bytes": 133,
+      "lab_root_selector_bytes": 5,
+      "warm_SCRIBE_F_only_stream_bytes": 72
+    },
+    "damage": {
+      "SCRIBE_T_only_stream_bytes": 157,
+      "cold_existing_T_frame_bytes": 154,
+      "existing_F_frame_bytes": 70,
+      "flat_SCRIBE_file_bytes": 235,
+      "flat_SCRIBE_robust_stream_bytes": 212,
+      "flat_SCRIBE_stream_bytes": 227,
+      "flat_lab_descriptor_bytes": 233,
+      "lab_root_if_inline_full_pin_bytes": 133,
+      "lab_root_selector_bytes": 5,
+      "warm_SCRIBE_F_only_stream_bytes": 73
+    },
+    "ics213": {
+      "SCRIBE_T_only_stream_bytes": 355,
+      "cold_existing_T_frame_bytes": 352,
+      "existing_F_frame_bytes": 223,
+      "flat_SCRIBE_file_bytes": 586,
+      "flat_SCRIBE_robust_stream_bytes": 453,
+      "flat_SCRIBE_stream_bytes": 578,
+      "flat_lab_descriptor_bytes": 601,
+      "lab_root_if_inline_full_pin_bytes": 133,
+      "lab_root_selector_bytes": 5,
+      "warm_SCRIBE_F_only_stream_bytes": 226
+    },
+    "spotter": {
+      "SCRIBE_T_only_stream_bytes": 229,
+      "cold_existing_T_frame_bytes": 226,
+      "existing_F_frame_bytes": 89,
+      "flat_SCRIBE_file_bytes": 326,
+      "flat_SCRIBE_robust_stream_bytes": 286,
+      "flat_SCRIBE_stream_bytes": 318,
+      "flat_lab_descriptor_bytes": 339,
+      "lab_root_if_inline_full_pin_bytes": 133,
+      "lab_root_selector_bytes": 5,
+      "warm_SCRIBE_F_only_stream_bytes": 92
+    }
+  },
+  "form_pins": {
+    "checkin": {
+      "bytes": 194,
+      "sha256": "d07fa0c699710c5f69eaa365101098a8dba62c8848cf93ffd1874b87ae84659f"
+    },
+    "damage": {
+      "bytes": 180,
+      "sha256": "c1b06fbd2867697da889eb85271a4c0da1612f46f33241d2427896685c032a09"
+    },
+    "ics213": {
+      "bytes": 1334,
+      "sha256": "c123a6ad3852181b110a9a3480ac998fc21f7b75a7d2f54ea4aabff40edf6460"
+    }
+  },
+  "form_vectors": {
+    "checkin": {
+      "content_paths": [
+        "station.id",
+        "station.role",
+        "location.grid",
+        "status",
+        "traffic",
+        "signoff.label",
+        "signoff.time"
+      ],
+      "flat_SCRIBE": "01030154890103e003c80102141060102c1742e5a403626e60aed03ecc140a60002c095f3ae0c06194030000609303280a526f6c653a6194030001609303281143a29a9fbb8a28686194030002609303280b5f3e6820106194030003609303280b663aee9f8c6194030004609303280f5e1ce739c810f8619403000560930328135483221c439a4af2f06194030006d7ee46410370c9070a53494d30311142e5a40360ea51b20c4141303061610b7c695f8d80067965731554e7b2d3f79f339fccc022323032352d30312d30322031343a30335a3f4a",
+      "flat_SCRIBE_sha256": "0aa9b1dbbf2b7a9b7cc114fa5b413d9ec828fff7fd40bedb8521d3ce8b588bcd",
+      "flat_robust_SCRIBE": "010301d480010128b52ffd0000b50300040603e003c80102141060102c1742e5a403626e60aed03ecc140a60002c095f3ae0c06194030000609303280a526f6c653a011143a29a9fbb8a2868020b5f3e68201003663aee9f8c040f5e1ce739c810f805135483221c439a4af2f061940300060a28302b3d10e80704e16c5e84d52df70589040a93b946410370c9070a53494d30311142e5a40360ea51b20c4141303061610b7c695f8d80067965731554e7b2d3f79f339fccc022323032352d30312d30322031343a30335a3f4a",
+      "lab_root": "0401020603",
+      "missing_or_wrong_child": {
+        "notice": "unavailable-block",
+        "omitted": [
+          "location.grid"
+        ]
+      },
+      "warm_SCRIBE_F": "01030146410370c9070a53494d30311142e5a40360ea51b20c4141303061610b7c695f8d80067965731554e7b2d3f79f339fccc022323032352d30312d30322031343a30335a3f4a"
+    },
+    "damage": {
+      "content_paths": [
+        "station.id",
+        "station.role",
+        "location.grid",
+        "damage",
+        "homes",
+        "supplies",
+        "signoff.label",
+        "signoff.time"
+      ],
+      "flat_SCRIBE": "01030154950102e003dc0102141060102c1542e5a403626e61596271140a60002c095f3ae0c06194030000609303280a526f6c653a6194030001609303281143a29a9fbb8a2868619403000260930328094045e0ef6194030003609303280947e4d0126194030004609303280b5f878a4fa06194030005609303280f5e1ce739c810f8619403000660930328135483221c439a4af2f061940300073b834642025927080a53494d30311142e5a40360ea51b20c41413030616109ba0dea980232067965731554e7b2d3f79f339fccc022323032352d30312d30322031343a30335abf94",
+      "flat_SCRIBE_sha256": "91646a10d56dafc68808ad6510cf202268fe0826eb0a0ce114d70e4892f3b21e",
+      "flat_robust_SCRIBE": "010301d486010128b52ffd0000e50300440602e003dc0102141060102c1542e5a403626e61596271140a60002c095f3ae0c06194030000609303280a526f6c653a011143a29a9fbb8a286802094045e0ef0347e4d012040b5f878a4fa0050f5e1ce739c810f806135483221c439a4af2f061940300070c2830293d10f00e0465b16071e80d3a2b127109b10c90894642025927080a53494d30311142e5a40360ea51b20c41413030616109ba0dea980232067965731554e7b2d3f79f339fccc022323032352d30312d30322031343a30335abf94",
+      "lab_root": "0401020503",
+      "missing_or_wrong_child": {
+        "notice": "unavailable-block",
+        "omitted": [
+          "location.grid"
+        ]
+      },
+      "warm_SCRIBE_F": "0103014642025927080a53494d30311142e5a40360ea51b20c41413030616109ba0dea980232067965731554e7b2d3f79f339fccc022323032352d30312d30322031343a30335abf94"
+    },
+    "ics213": {
+      "content_paths": [
+        "station.id",
+        "station.role",
+        "location.grid",
+        "incident_name",
+        "to",
+        "from",
+        "subject",
+        "date",
+        "time",
+        "message",
+        "approved_name",
+        "approved_signature",
+        "approved_position",
+        "reply",
+        "replied_name",
+        "replied_position",
+        "replied_signature",
+        "replied_datetime",
+        "signoff.label",
+        "signoff.time"
+      ],
+      "existing_ext68": "01000178ab01440100010f0104000d42e5a40367109eed04020400084465736baed903030400084465736b8e9f020400136201800bd003b2cc2c05c81c06dc3407002542e5a4036174b04d02753fc8b56d0395841d08001554e7b2d3f79f339fccc009001542e5a40361310f73fa100a001142e5a40360ea51b20b001750a2d7a902744a97ffb3800c001354e7b2d3f895c1d6800d001142e5a40360ea51b20e001542e5a40361310f73fa100fecdc850a68c4",
+      "flat_SCRIBE": "01030154db0201e003cc0302141060102c1942e5a403626e73f4c4644048140a60002c095f3ae0c06194030000609303280a526f6c653a6194030001609303281143a29a9fbb8a28686194030002609303280fabfc59cf40770c61940300036093032805f0ab619403000460930328099eaa10606194030005609303280be004ab7a80619403000660930328098db7569061940300076093032809ee2060786194030008609303280bb97f3d81c06194030009609303280d7955cbf6ba7a619403000a60930328137955cc20be9dbec280619403000b60930328117955cc11af8f0fc0619403000c6093032809d1f87d8c619403000d609303280dd1f79df36dc8619403000e6093032811d1f79e264b000e80619403000f6093032811d1f79e42b4dda92361940300106093032813d1f79d6faa668c31406194030011609303280f5e1ce739c810f8619403001260930328135483221c439a4af2f06194030013bde646da01018715140a53494d30311142e5a40360ea51b20c4141303061611542e5a403608cb2c321f81140e16bea3950ff801140e16be951bbf2a0136201800bd003b2cc2c14323032352d30312d30320a313430335a2542e5a4036174b04d02753fc8b56d0395841d1554e7b2d3f79f339fccc01542e5a40361310f73fa101142e5a40360ea51b21750a2d7a902744a97ffb3801354e7b2d3f895c1d6801142e5a40360ea51b21542e5a40361310f73fa101d2c2463a8d3f556d421844964e6a01554e7b2d3f79f339fccc022323032352d30312d30322031343a30335a198c",
+      "flat_SCRIBE_sha256": "72734b8617d01d6ec292db18b9976c5449de19567a75be5bfd962ec1ed613a3e",
+      "flat_robust_SCRIBE": "010301d4fe010128b52ffd0000a50700b40b01e003cc0302141060102c1942e5a403626e73f4c4644048140a60002c095f3ae0c06194030000609303280a526f6c653a011143a29a9fbb8a2868020fabfc59cf40770c0305f0ab04099eaa1060050be004ab7a8006098db7569007ee20607808b97f3d81c0090d7955cbf6ba7a0a137955cc20be9dbec20b1111af8f0f0c09d1f87d8c0d0dd1f79df36dc80ed1f79e264b000e800f42b4dda92310136faa668c3140110f5e1ce739c810f8125483221c439a4af2f0619403001326a8114006064944d6fe1b102590f530b46b07c83eab7371bbf4f5c4c614a126468dae8e06cecbe7241680a7a8a3dede47c46aec10d1aa0cd7c6ba010128b52ffd00008505002409018715140a53494d30311142e5a40360ea51b20c414130306161158cb2c321f81140e16bea3950ff80e951bbf2a0136201800bd003b2cc2c14323032352d30312d30320a313430335a256174b04d02753fc8b56d0395841d1554e7b2d3f79f339fccc015310f73fa101750a2d7a902744a97ffb38013f895c1d6801d2c2463a8d3f556d421844964e6a0222031343a30335a0a000adbc2164c59659650f53a0d9f0ea50dea46b63292c5d4d3ce31ee14",
+      "lab_root": "0401020403",
+      "missing_or_wrong_child": {
+        "notice": "unavailable-block",
+        "omitted": [
+          "location.grid"
+        ]
+      },
+      "warm_SCRIBE_F": "01030146da01018715140a53494d30311142e5a40360ea51b20c4141303061611542e5a403608cb2c321f81140e16bea3950ff801140e16be951bbf2a0136201800bd003b2cc2c14323032352d30312d30320a313430335a2542e5a4036174b04d02753fc8b56d0395841d1554e7b2d3f79f339fccc01542e5a40361310f73fa101142e5a40360ea51b21750a2d7a902744a97ffb3801354e7b2d3f895c1d6801142e5a40360ea51b21542e5a40361310f73fa101d2c2463a8d3f556d421844964e6a01554e7b2d3f79f339fccc022323032352d30312d30322031343a30335a198c"
+    },
+    "spotter": {
+      "content_paths": [
+        "station.id",
+        "station.role",
+        "location.grid",
+        "hail_mm",
+        "wind_kmh",
+        "wind_basis",
+        "tornado_funnel",
+        "flooding",
+        "damage",
+        "signoff.label",
+        "signoff.time"
+      ],
+      "existing_ext68": "01000178604401000a0b01001354e7b2d3f895c1d68002000a53494d30310301022bfa0304c81c05dc3406002142e5a40361ac5651000d493c7f4c03c80b0008302e39380c5e0d0210000f5b28941295466015002142e5a4036174b1410b82f0809b893280240e",
+      "flat_SCRIBE": "01030154dd0104e003980202141060102c1742e5a403626e7a268adfe4140a60002c095f3ae0c06194030000609303280a526f6c653a6194030001609303281143a29a9fbb8a2868619403000260930328144861696c20286d6d293a6194030003609303281857696e6420286b6d2f68293a61940300046093032817505bd78473639a01560c446194030005609303281966306cd314ff2add550d7cc86194030006609303280b43bb5e5835619403000760930328094045e0ef6194030008609303280f5e1ce739c810f8619403000960930328135483221c439a4af2f0619403000a53bc46550495400b0a53494d30311142e5a40360ea51b20c4141303061610432350437350b968075df800b9f78097e58067965730fd3b86370600bc81554e7b2d3f79f339fccc022323032352d30312d30322031343a30335afd86",
+      "flat_SCRIBE_sha256": "2290465fb87c48b82f95b4e2ff37ff97d5492391c895b861399ffdbce9b95fba",
+      "flat_robust_SCRIBE": "010301d4bd010128b52ffd00009d0500240904e003980202141060102c1742e5a403626e7a268adfe4140a60002c095f3ae0c06194030000609303280a526f6c653a011143a29a9fbb8a286802144861696c20286d6d29031857696e6420286b6d2f680417505bd78473639a01560c44051966306cd314ff2add550d7cc8060b43bb5e583507094045e0ef080f5e1ce739c810f809135483221c439a4af2f0619403000a12280027f20110e81b04612c3c085175f1198e02915c9fa58d158900f9040a454c46550495400b0a53494d30311142e5a40360ea51b20c4141303061610432350437350b968075df800b9f78097e58067965730fd3b86370600bc81554e7b2d3f79f339fccc022323032352d30312d30322031343a30335afd86",
+      "lab_root": "0401020703",
+      "missing_or_wrong_child": {
+        "notice": "unavailable-block",
+        "omitted": [
+          "location.grid"
+        ]
+      },
+      "warm_SCRIBE_F": "01030146550495400b0a53494d30311142e5a40360ea51b20c4141303061610432350437350b968075df800b9f78097e58067965730fd3b86370600bc81554e7b2d3f79f339fccc022323032352d30312d30322031343a30335afd86"
+    }
+  },
+  "installed_legacy_records": {
+    "ics213": {
+      "app_body_bytes": 170,
+      "decoded_field_values": {
+        "approved_name": "Operator Cedar",
+        "approved_position": "Exercise desk",
+        "approved_signature": "Exercise initials",
+        "date": "2025-01-02",
+        "from": "Desk Birch",
+        "incident_name": "Exercise Juniper",
+        "message": "Exercise only. Request three model kits.",
+        "replied_datetime": "2025-01-02 1405Z",
+        "replied_name": "Operator Elm",
+        "replied_position": "Exercise desk",
+        "replied_signature": "Exercise initials",
+        "reply": "Model kits available.",
+        "subject": "Tabletop check",
+        "time": "1403Z",
+        "to": "Desk Pine"
+      },
+      "file_bytes": 187,
+      "wire_bytes": 179
+    },
+    "spotter": {
+      "app_body_bytes": 95,
+      "decoded_field_values": {
+        "call": "SIM01",
+        "damage": "Roof panel",
+        "date": "2025-01-02",
+        "event": "funnel cloud",
+        "hail_in": "0.98",
+        "remarks": "Exercise only; flooding observed.",
+        "time": "1403Z",
+        "where": "Exercise site AA00aa",
+        "who": "Operator Elm",
+        "wind_basis": "estimated",
+        "wind_mph": "47"
+      },
+      "file_bytes": 111,
+      "wire_bytes": 103
+    }
+  },
+  "interactive_vectors": {
+    "cases": [
+      "unchanged static fallback",
+      "topmost hit and clip",
+      "omitted location absent",
+      "exact location preview",
+      "changed/omitted location invalidates confirmation",
+      "monotone timeline step",
+      "close cancels pending and timeline",
+      "reopen has no inherited state"
+    ],
+    "lab_event_cap": 8,
+    "lab_timeline_tick_cap": 100,
+    "scope": "Static base uses the existing encoder. Policy traces are lab-only, not production modifiers or latency qualification.",
+    "static_nine_behavior_labels_wire_bytes": 178,
+    "static_scribe": "010101480a9003b401022010d3d3d30e66449c01003410100c091409607e100f3d769117951780347d120c09607e100b3d8b7d8e40307d1a316400101134370708096052100b5e3c3563801000347d10370b607e12076238b41011347d10370b607e12093e79ee901000347d10370b607e12093d17ee66307d1a316400101134370708096052100958650e56347d120c09607e100f500d6a4905c098307d1a31640034370708096052100b65e5ccb37c9a00",
+    "static_zero_extra_fallback": true
+  },
+  "reply_vectors": {
+    "actual_legacy_T_plus_20_independent_F_streams_bytes": 518,
+    "cases": {
+      "collision": "no unique known pin",
+      "extra_bytes": "unrecognized or invalid reply",
+      "large_value_needs_fallback": "requires a longer typed variant or text",
+      "missing_binding": "no unique known pin",
+      "revision_overflow": "session rebind required; no rollover",
+      "truncated": "unrecognized or invalid reply",
+      "undeclared_field": "field not declared",
+      "wrong_pin": "no unique known pin"
+    },
+    "cold_lab_handle_pin_hex": "0007a5ff1cc9d5b3278b5e93c48b3b1153120d14027c7f04f4d4afe500a0d5d48f89",
+    "cold_lab_min_handle_pin_bytes": 34,
+    "lab_missing_costs": "scope handshake, authenticated peer/station if used, retries, all transport/CRC, reply authorization, locations and longer typed alternatives",
+    "lab_parent_is_full_SCRIBE_ID1": "a5ff1cc9d5b3278b5e93c48b3b1153120d14027c7f04f4d4afe500a0d5d48f89",
+    "lab_priced_in_existing_experimental_x_framing_20": 360,
+    "legacy_T_hex": "010301543d0cde0252021409601020104861696c206d6d3a61e001000060df01241457696e64206b6d2f683a61e001000160df01240f6bdb47073f18f061e00100022476",
+    "sequence_vectors": {
+      "1": {
+        "lab_hex": "530007000107011701",
+        "lab_revision": 1,
+        "real_F_hex": "010301460f0cf5ae0302310432330b968075df804419",
+        "real_text_ref_bytes": 60,
+        "real_text_ref_hex": "0101014804900334029698700918a5ff1cc9d5b3278bdd6c442000140b6010323346ba65d8827ea7c1aa005393b965794ff7550bc75f33595a8076d8"
+      },
+      "10": {
+        "lab_hex": "530007000a070a3200",
+        "lab_revision": 10,
+        "real_F_hex": "01030146100cf5ae030431300435300bb8c85f4d20f4cf",
+        "real_text_ref_bytes": 60,
+        "real_text_ref_hex": "0101014804900334029698700918a5ff1cc9d5b3278bdd6c442000140b6010323346ba65d8827ea7bb31a8ce3e8db432bc34008ddb632df4c8a8052f"
+      },
+      "11": {
+        "lab_hex": "530007000b070b3501",
+        "lab_revision": 11,
+        "real_F_hex": "01030146100cf5ae030431310435330b968075df80e52f",
+        "real_text_ref_bytes": 61,
+        "real_text_ref_hex": "0101014804900334029698700918a5ff1cc9d5b3278bdd6c442100140b6010323546ba65d8827ea7bbc71199647bc81805c61f7463bc031ecf8cc0b0ba"
+      },
+      "12": {
+        "lab_hex": "530007000c070c3800",
+        "lab_revision": 12,
+        "real_F_hex": "01030146100cf5ae030431320435360bb8c85f4d208b60",
+        "real_text_ref_bytes": 60,
+        "real_text_ref_hex": "0101014804900334029698700918a5ff1cc9d5b3278bdd6c442000140b6010323346ba65d8827ea7bc48e1e61352612c20de5ade675a35b25fd07bff"
+      },
+      "13": {
+        "lab_hex": "530007000d070d3b01",
+        "lab_revision": 13,
+        "real_F_hex": "01030146100cf5ae030431330435390b968075df80c8eb",
+        "real_text_ref_bytes": 60,
+        "real_text_ref_hex": "0101014804900334029698700918a5ff1cc9d5b3278bdd6c442000140b6010323346ba65d8827ea7bcd78e4339b923670cdeeaf687a4af5cd1c030bd"
+      },
+      "14": {
+        "lab_hex": "530007000e070e3e00",
+        "lab_revision": 14,
+        "real_F_hex": "01030146100cf5ae030431340436320bb8c85f4d20f16c",
+        "real_text_ref_bytes": 61,
+        "real_text_ref_hex": "0101014804900334029698700918a5ff1cc9d5b3278bdd6c442100140b6010323546ba65d8827ea7bd5cc71a94b87e9943f13d32baaef7d3d2203032f4"
+      },
+      "15": {
+        "lab_hex": "530007000f070f4101",
+        "lab_revision": 15,
+        "real_F_hex": "01030146100cf5ae030431350436350b968075df80214a",
+        "real_text_ref_bytes": 60,
+        "real_text_ref_hex": "0101014804900334029698700918a5ff1cc9d5b3278bdd6c442000140b6010323346ba65d8827ea7bdec02087e7d9f380c52ff7354c4270116a7e4fc"
+      },
+      "16": {
+        "lab_hex": "530007001007104400",
+        "lab_revision": 16,
+        "real_F_hex": "01030146100cf5ae030431360436380bb8c85f4d20dca8",
+        "real_text_ref_bytes": 60,
+        "real_text_ref_hex": "0101014804900334029698700918a5ff1cc9d5b3278bdd6c442000140b6010323346ba65d8827ea7be8be0166dec5b83dec2cf17ddd0138acac86179"
+      },
+      "17": {
+        "lab_hex": "530007001107114701",
+        "lab_revision": 17,
+        "real_F_hex": "01030146100cf5ae030431370437310b968075df8079d5",
+        "real_text_ref_bytes": 62,
+        "real_text_ref_hex": "0101014804900334029698700918a5ff1cc9d5b3278bdd6c442200140b6010323746ba65d8827ea7bf590a773ca23269d45526d3c6c07eb0bc939f80bfaf"
+      },
+      "18": {
+        "lab_hex": "530007001207124a00",
+        "lab_revision": 18,
+        "real_F_hex": "01030146100cf5ae030431380437340bb8c85f4d20f0e4",
+        "real_text_ref_bytes": 60,
+        "real_text_ref_hex": "0101014804900334029698700918a5ff1cc9d5b3278bdd6c442000140b6010323346ba65d8827ea7c0c332ce860e95e7e9a5bdd4d263fce0922a4ed9"
+      },
+      "19": {
+        "lab_hex": "530007001307134d01",
+        "lab_revision": 19,
+        "real_F_hex": "01030146100cf5ae030431390437370b968075df80e104",
+        "real_text_ref_bytes": 61,
+        "real_text_ref_hex": "0101014804900334029698700918a5ff1cc9d5b3278bdd6c442100140b6010323546ba65d8827ea7c197f4ed396f96138588f69de4e93ef96587c0b0b3"
+      },
+      "2": {
+        "lab_hex": "530007000207021a00",
+        "lab_revision": 2,
+        "real_F_hex": "010301460f0cf5ae0302320432360bb8c85f4d202a56",
+        "real_text_ref_bytes": 60,
+        "real_text_ref_hex": "0101014804900334029698700918a5ff1cc9d5b3278bdd6c442000140b6010323346ba65d8827ea7c83c1599846c7b28edd1440e8e6e36a30a7cc494"
+      },
+      "20": {
+        "lab_hex": "530007001407145000",
+        "lab_revision": 20,
+        "real_F_hex": "01030146100cf5ae030432300438300bb8c85f4d20da51",
+        "real_text_ref_bytes": 60,
+        "real_text_ref_hex": "0101014804900334029698700918a5ff1cc9d5b3278bdd6c442000140b6010323346ba65d8827ea7c2c1ee52c0a46c44bba9f1ba57cd819bffd4e2fc"
+      },
+      "3": {
+        "lab_hex": "530007000307031d01",
+        "lab_revision": 3,
+        "real_F_hex": "010301460f0cf5ae0302330432390b968075df8069dd",
+        "real_text_ref_bytes": 61,
+        "real_text_ref_hex": "0101014804900334029698700918a5ff1cc9d5b3278bdd6c442100140b6010323546ba65d8827ea7cdd18cd7a8f2370ac395d21f7d9280f34628e06e29"
+      },
+      "4": {
+        "lab_hex": "530007000407042000",
+        "lab_revision": 4,
+        "real_F_hex": "010301460f0cf5ae0302340433320bb8c85f4d20dffc",
+        "real_text_ref_bytes": 60,
+        "real_text_ref_hex": "0101014804900334029698700918a5ff1cc9d5b3278bdd6c442000140b6010323346ba65d8827ea7d2439bce94f7c81953ae10d4666f7b2a61e8d293"
+      },
+      "5": {
+        "lab_hex": "530007000507052301",
+        "lab_revision": 5,
+        "real_F_hex": "010301460f0cf5ae0302350433350b968075df800fda",
+        "real_text_ref_bytes": 60,
+        "real_text_ref_hex": "0101014804900334029698700918a5ff1cc9d5b3278bdd6c442000140b6010323346ba65d8827ea7d6b645c6e6acd21fcd7d21b6416f676a3a1502b6"
+      },
+      "6": {
+        "lab_hex": "530007000607062600",
+        "lab_revision": 6,
+        "real_F_hex": "010301460f0cf5ae0302360433380bb8c85f4d20f238",
+        "real_text_ref_bytes": 61,
+        "real_text_ref_hex": "0101014804900334029698700918a5ff1cc9d5b3278bdd6c442100140b6010323546ba65d8827ea7d8046dd796e7f4aa1ba3c30c1fd025b15bf120627d"
+      },
+      "7": {
+        "lab_hex": "530007000707072901",
+        "lab_revision": 7,
+        "real_F_hex": "010301460f0cf5ae0302370434310b968075df80d78e",
+        "real_text_ref_bytes": 60,
+        "real_text_ref_hex": "0101014804900334029698700918a5ff1cc9d5b3278bdd6c442000140b6010323346ba65d8827ea7d929c19739a111ed394f5c95f0cb7f2c8c2c1b72"
+      },
+      "8": {
+        "lab_hex": "530007000807082c00",
+        "lab_revision": 8,
+        "real_F_hex": "010301460f0cf5ae0302380434340bb8c85f4d205ebf",
+        "real_text_ref_bytes": 60,
+        "real_text_ref_hex": "0101014804900334029698700918a5ff1cc9d5b3278bdd6c442000140b6010323346ba65d8827ea7da3ea042567893c8243436f607ea45c2dc7270c8"
+      },
+      "9": {
+        "lab_hex": "530007000907092f01",
+        "lab_revision": 9,
+        "real_F_hex": "010301460e0cf5ae03023903310b968075df806a47",
+        "real_text_ref_bytes": 61,
+        "real_text_ref_hex": "0101014804900334029698700918a5ff1cc9d5b3278bdd6c442100140b6010323546ba65d8827ea7dae9c5e1ced2a10b93af3fa73e8bef1db235507fae"
+      }
+    },
+    "text_ref_comparison": "values + legacy navigation only, not semantic binding or revision; don't claim measured deployed wire savings",
+    "warm_lab_20": 180,
+    "warm_lab_app_each": 9,
+    "warm_text_ref_20_real_SCRIBE": 1208
+  },
+  "repository_baseline": "8f76abf"
+}

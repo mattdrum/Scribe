@@ -1,0 +1,207 @@
+{
+  "scope": "stock native chunks in fictional drawing suite plus legacy T/F positional values; not measured usage telemetry, not keyed-slot occupancy, no allocation proposed",
+  "scene_count": 16,
+  "form_count": 4,
+  "per_scene_operation_count": {
+    "bulletin": {
+      "TEXT": 7,
+      "TSIZE": 2
+    },
+    "chart": {
+      "RECT": 12,
+      "TSIZE": 1,
+      "TEXT": 1
+    },
+    "connected_trail": {
+      "LINE": 63,
+      "TSIZE": 1,
+      "TEXT": 1,
+      "MOVE": 1
+    },
+    "damage_assessment": {
+      "TEXT": 7,
+      "RECT": 6,
+      "TSIZE": 2
+    },
+    "diagram": {
+      "TEXT": 7,
+      "RRECT": 6,
+      "MOVE": 5,
+      "LINE": 5,
+      "TSIZE": 2
+    },
+    "ics213_style": {
+      "TEXT": 9,
+      "RECT": 8,
+      "TSIZE": 2
+    },
+    "map": {
+      "CIRCLE": 30,
+      "MOVE": 21,
+      "LINE": 21,
+      "TSIZE": 1,
+      "TEXT": 1
+    },
+    "math": {
+      "ELLIPSE": 18,
+      "TSIZE": 3,
+      "TEXT": 3
+    },
+    "net_checkin": {
+      "TEXT": 5,
+      "RECT": 4,
+      "TSIZE": 2
+    },
+    "path_curves": {
+      "CIRCLE": 7,
+      "P_MOVE": 2,
+      "P_CUBIC": 2,
+      "TSIZE": 1,
+      "TEXT": 1,
+      "P_END": 1,
+      "PUSH": 1,
+      "TRANSLATE": 1,
+      "P_LINES": 1,
+      "P_CLOSE": 1,
+      "CLIP": 1,
+      "POP": 1
+    },
+    "qsl": {
+      "CIRCLE": 12,
+      "TEXT": 5,
+      "TSIZE": 1,
+      "RRECT": 1
+    },
+    "schematic": {
+      "CIRCLE": 20,
+      "TEXT": 6,
+      "RECT": 5,
+      "MOVE": 4,
+      "LINE": 4,
+      "TSIZE": 2
+    },
+    "skywarn_style": {
+      "TEXT": 9,
+      "RECT": 8,
+      "TSIZE": 2
+    },
+    "station_plot": {
+      "RECT": 30,
+      "TSIZE": 1,
+      "TEXT": 1
+    },
+    "wide_delta_and_layers": {
+      "CIRCLE": 48,
+      "TSIZE": 1,
+      "TEXT": 1
+    },
+    "wx_plot": {
+      "CIRCLE": 40,
+      "TSIZE": 1,
+      "TEXT": 1
+    }
+  },
+  "op_count": {
+    "CIRCLE": 157,
+    "LINE": 93,
+    "RECT": 73,
+    "TEXT": 65,
+    "MOVE": 31,
+    "TSIZE": 25,
+    "ELLIPSE": 18,
+    "RRECT": 7,
+    "P_MOVE": 2,
+    "P_CUBIC": 2,
+    "P_END": 1,
+    "PUSH": 1,
+    "TRANSLATE": 1,
+    "P_LINES": 1,
+    "P_CLOSE": 1,
+    "CLIP": 1,
+    "POP": 1
+  },
+  "scene_incidence": {
+    "TSIZE": 16,
+    "TEXT": 16,
+    "RECT": 7,
+    "CIRCLE": 6,
+    "MOVE": 4,
+    "LINE": 4,
+    "RRECT": 2,
+    "ELLIPSE": 1,
+    "P_MOVE": 1,
+    "P_CUBIC": 1,
+    "P_END": 1,
+    "PUSH": 1,
+    "TRANSLATE": 1,
+    "P_LINES": 1,
+    "P_CLOSE": 1,
+    "CLIP": 1,
+    "POP": 1
+  },
+  "positional_field_paths": {
+    "station.id": 4,
+    "station.role": 4,
+    "location.grid": 4,
+    "signoff.label": 4,
+    "signoff.time": 4,
+    "damage": 2,
+    "status": 1,
+    "traffic": 1,
+    "homes": 1,
+    "supplies": 1,
+    "incident_name": 1,
+    "to": 1,
+    "from": 1,
+    "subject": 1,
+    "date": 1,
+    "time": 1,
+    "message": 1,
+    "approved_name": 1,
+    "approved_signature": 1,
+    "approved_position": 1,
+    "reply": 1,
+    "replied_name": 1,
+    "replied_position": 1,
+    "replied_signature": 1,
+    "replied_datetime": 1,
+    "hail_mm": 1,
+    "wind_kmh": 1,
+    "wind_basis": 1,
+    "tornado_funnel": 1,
+    "flooding": 1
+  },
+  "fictional_field_values": {
+    "Exercise desk": 6,
+    "Operator Cedar": 5,
+    "SIM01": 4,
+    "AA00aa": 4,
+    "2025-01-02 14:03Z": 4,
+    "yes": 3,
+    "Exercise initials": 2,
+    "available": 1,
+    "minor": 1,
+    "2": 1,
+    "Exercise Juniper": 1,
+    "Desk Pine": 1,
+    "Desk Birch": 1,
+    "Tabletop check": 1,
+    "2025-01-02": 1,
+    "1403Z": 1,
+    "Exercise only. Request three model kits.": 1,
+    "Model kits available.": 1,
+    "Operator Elm": 1,
+    "2025-01-02 1405Z": 1,
+    "25": 1,
+    "75": 1,
+    "estimated": 1,
+    "funnel": 1,
+    "roof panel": 1
+  },
+  "form_field_count_distribution": {
+    "7": 1,
+    "8": 1,
+    "20": 1,
+    "11": 1
+  }
+}

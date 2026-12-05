@@ -61,4 +61,34 @@ mod tests {
         let _next = Scope::enter();
         assert_eq!(remaining(), LIMIT);
     }
+
+    #[test]
+    fn debug_counter_bounds_work_and_keeps_completed_chunk() {
+        use crate::decode::{decode, Policy};
+        use serde_json::json;
+        let doc = json!({"form":"stream", "version":1, "libset":1, "chunks":[
+            {"type":"D", "pass":0, "ops":[["NOP"]]},
+            {"type":"D", "pass":1, "ops":[["NOP"]]}
+        ]});
+        let wire = crate::encode_doc(&doc).expect("encode ordinary two-chunk stream");
+        let outer = Scope::enter();
+        let result = decode(&wire, Policy::Reject).expect("decode with normal fuel");
+        assert_eq!(result.value["chunks"].as_array().unwrap().len(), 2);
+        let normal_spend = LIMIT.checked_sub(remaining()).expect("monotonic");
+        assert!(normal_spend > 1 && normal_spend <= LIMIT);
+        drop(outer);
+
+        let cap = normal_spend.checked_sub(1).unwrap();
+        LEFT.with(|left| left.set(Some(cap))); // unit-test limit only
+        let low_scope = Scope(true);
+        let partial = decode(&wire, Policy::Reject).expect("bounded, scoped outcome");
+        assert_eq!(remaining(), 0);
+        let charged = cap.checked_sub(remaining()).expect("no increase");
+        assert!(charged <= cap);
+        assert_eq!(partial.value["chunks"].as_array().unwrap().len(), 1);
+        assert!(partial.value["warnings"].as_array().unwrap().iter()
+            .any(|w| w.as_str().is_some_and(|text| text.contains(EXHAUSTED))));
+        drop(low_scope);
+    }
+
 }

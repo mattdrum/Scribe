@@ -41,3 +41,16 @@ for (const test of safeFailures) {
   assert.equal(doc.undecodable.length, 1, test.name);
   assert.match(doc.undecodable[0][1], /could not be decompressed/, test.name);
 }
+
+const { spawnSync } = await import("node:child_process");
+const { fileURLToPath } = await import("node:url");
+const generator = fileURLToPath(new URL("./make_receive_smoke.py", import.meta.url));
+const normal = spawnSync(process.env.SCRIBE_PYTHON || "python3", [generator]);
+assert.equal(normal.status, 0, normal.stderr?.toString());
+const normalDoc = decode(normal.stdout);
+assert.deepEqual(normalDoc.undecodable, []);
+const draws = normalDoc.chunks.filter(chunk => chunk.type === "D");
+assert.equal(draws.length, 2);
+assert.equal(draws[0].ops[0][0], "TABLE");
+assert.equal(draws[1].ops[0][0], "TABLE");
+assert.equal(draws[1].ops[1][5][0][0], "REPEAT");

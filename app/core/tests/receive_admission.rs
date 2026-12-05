@@ -16,3 +16,20 @@ fn empty_compressed_frame_is_local_and_leaves_sibling() {
         assert!(doc["undecodable"][0][1].as_str().unwrap().contains("could not be decompressed"));
     }
 }
+
+#[test]
+fn generated_ordinary_tables_and_repeat_decode() {
+    let python = std::env::var_os("SCRIBE_PYTHON").unwrap_or_else(|| "python3".into());
+    let output = std::process::Command::new(python)
+        .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/../../conformance/security/make_receive_smoke.py"))
+        .output().expect("run the shared Python smoke generator");
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let doc = decode(&output.stdout, Policy::Reject).expect("decode generated stream").value;
+    assert_eq!(doc["undecodable"], json!([]));
+    let drawings = doc["chunks"].as_array().unwrap().iter()
+        .filter(|chunk| chunk["type"] == "D").collect::<Vec<_>>();
+    assert_eq!(drawings.len(), 2);
+    assert_eq!(drawings[0]["ops"][0][0], "TABLE");
+    assert_eq!(drawings[1]["ops"][0][0], "TABLE");
+    assert_eq!(drawings[1]["ops"][1][5][0][0], "REPEAT");
+}

@@ -45,3 +45,28 @@ def test_shared_empty_compressed_body_is_local_and_preserves_sibling():
         assert doc[0].ops == [("NOP",)]
         assert len(doc.undecodable) == 1
         assert "could not be decompressed" in doc.undecodable[0][1]
+
+
+def test_generated_ordinary_tables_and_repeat_share_budget():
+    from pathlib import Path
+    from runpy import run_path
+
+    path = Path(__file__).resolve().parents[2] / "conformance/security/make_receive_smoke.py"
+    wire = run_path(str(path))["make_wire"]()
+    full = F.ReceiveFuel()
+    doc = F.decode(wire, _fuel=full)
+    draws = [c for c in doc if c.type == "D"]
+    assert len(draws) == 2
+    assert draws[0].ops[0][0] == draws[1].ops[0][0] == "TABLE"
+    assert draws[1].ops[1][5][0][0] == "REPEAT"
+    spent = F.MAX_RECEIVE_WORK - full.remaining
+    assert 0 < spent <= F.MAX_RECEIVE_WORK
+
+    # Exercise the same decode path at a smaller test-only budget without
+    # changing a byte of the healthy input.
+    low = F.ReceiveFuel(spent - 1)
+    partial = F.decode(wire, _fuel=low)
+    assert low.remaining == 0
+    assert 0 <= (spent - 1) - low.remaining <= spent - 1
+    assert len([c for c in partial if c.type == "D"]) == 1
+    assert any(F.RECEIVE_WORK_NOTE in w for w in partial.warnings)

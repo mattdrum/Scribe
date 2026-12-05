@@ -2,6 +2,8 @@
 #![allow(dead_code)]
 #[path = "../../app/core/src/read.rs"]
 mod read;
+#[path = "../../app/core/src/fuel.rs"]
+mod fuel;
 
 static mut INPUT: [u8; 16] = [0; 16];
 static mut VALUE: u64 = 0;
@@ -39,4 +41,23 @@ pub extern "C" fn uleb_fixture_size32() -> u32 {
     // This is an ordinary scalar conversion check, not an enclosing SCRIBE stream.
     let input = [0x80, 0x80, 0x80, 0x80, 0x10]; // 2^32
     u32::from(read::R::new(&input).size().is_err())
+}
+
+
+// Fixture-only budget probe. The bytes are plain one-byte values; the test
+// reduces the remaining ledger rather than constructing an oversized input.
+#[no_mangle]
+pub extern "C" fn fuel_fixture_small_read() -> u32 {
+    let _scope = fuel::Scope::enter();
+    let reserve = 2;
+    if !fuel::charge(fuel::LIMIT.saturating_sub(reserve)) {
+        return 0;
+    }
+    let mut reader = read::R::new(b"abc");
+    if reader.u8().ok() != Some(b'a') || reader.u8().ok() != Some(b'b') {
+        return 0;
+    }
+    let stopped = reader.u8().is_err_and(|e| e.0 == fuel::EXHAUSTED);
+    let charged = reserve.saturating_sub(fuel::remaining());
+    u32::from(stopped && charged <= reserve && fuel::remaining() == 0 && reader.p == reserve)
 }

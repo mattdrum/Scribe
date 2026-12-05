@@ -19,3 +19,5 @@ for (const row of rows) {
 }
 assert.equal(wasm.uleb_fixture_size32(), 1, "checked usize conversion rejects a size outside wasm32");
 console.log(`WASM ULEB64 shared scalar vectors: ${rows.length} passed; checked usize conversion passed.`);
+
+assert.equal(wasm.fuel_fixture_small_read(), 1, "debug fixture ledger exhausted without overcharging");

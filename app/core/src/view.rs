@@ -2857,8 +2857,8 @@ fn fixed_hex<const N: usize>(s: &str) -> Option<[u8; N]> {
 #[deny(clippy::arithmetic_side_effects)]
 pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts: RenderOpts) -> Rendered {
     let _fuel = fuel::Scope::enter();
-    let mut doc = match decode::decode(bytes, Policy::BestEffort) {
-        Ok(d) => d.value,
+    let (mut doc, complete_parse) = match decode::decode(bytes, Policy::BestEffort) {
+        Ok(d) => (d.value, d.complete_parse),
         Err(e) => {
             return Rendered {
                 svg: format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"420\" height=\"80\"><text x=\"8\" y=\"28\" font-family=\"sans-serif\" font-size=\"14\">{e}</text></svg>"),
@@ -2868,6 +2868,8 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             };
         }
     };
+    // Never advertise complete geometry from records skipped during decoding.
+    let mut complete_geography = complete_parse;
     let mut it = Interp::new(t_sec);
     it.scene.camera.0 += opts.yaw_add;
     it.scene.camera.1 += opts.pitch_add;
@@ -2953,7 +2955,10 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
                         _ => continue,
                     };
                     if !admit_copy(op, 128) { break; }
-                    target.insert(nu(&op[1]), Arc::new(op.clone()));
+                    if target.insert(nu(&op[1]), Arc::new(op.clone())).is_some()
+                        && matches!(kind, "WPT" | "ROUTE" | "GTRACK") {
+                        complete_geography = false;
+                    }
                 }
             }
             "u" => {
@@ -3118,7 +3123,11 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     let h = crate::casts::viewport_pixels(it.h);
     // Preserve every reference entry already admitted, in order.
     notices.extend(reference_notices);
-    let gpx = if fuel::denied() { String::new() } else { crate::maps::gpx(&it) };
+    let gpx = if fuel::denied() || !complete_geography {
+        String::new()
+    } else {
+        crate::maps::gpx(&it).unwrap_or_default()
+    };
     let mut schematic = None;
     let mut ambiguous = false;
     'chunks: for c in &chunks {

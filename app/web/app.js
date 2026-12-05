@@ -143,6 +143,7 @@ function show(view) {
   const tl = view.timeline && view.timeline.duration_ms ? `${(view.timeline.duration_ms / 1000).toFixed(1)} s` : "still";
   meta.innerHTML = `<dt>Size</dt><dd>${view.width} × ${view.height}</dd><dt>Bytes</dt><dd>${current.bytes.length}</dd><dt>Timeline</dt><dd>${tl}</dd><dt>Name</dt><dd>${current.name || "opened file"}</dd>`;
   fit();
+  $("gpx").disabled = !current.transferComplete || !view.gpx;
   editor.afterShow();
 }
 
@@ -362,8 +363,8 @@ $("svg").onclick = () => {
   download((current.name || "scribe") + ".svg", new Blob([svg.outerHTML], { type: "image/svg+xml" }));
 };
 $("gpx").onclick = () => {
-  if (!current) return;
-  download((current.name || "scribe") + ".gpx", new Blob([current.view.gpx || ""], { type: "application/gpx+xml" }));
+  if (!current?.transferComplete || !current.view.gpx) return;
+  download((current.name || "scribe") + ".gpx", new Blob([current.view.gpx], { type: "application/gpx+xml" }));
 };
 $("spice").onclick = () => {
   if (!current?.transferComplete || !current.view?.spice) return;

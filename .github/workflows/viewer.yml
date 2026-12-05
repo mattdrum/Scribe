@@ -53,6 +53,8 @@ jobs:
         env:
           SCRIBE_PYTHON: python3
         run: cargo test
+      - name: Verify F03 Python reference GPX export semantics
+        run: PYTHONPATH=scribe python3 conformance/app/check_gpx.py reference
       - name: FM bulletin modem
         working-directory: app/fm
         run: cargo test -- --test-threads=1

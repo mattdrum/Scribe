@@ -13,6 +13,7 @@ use tauri::{
 #[cfg(target_os = "android")]
 use tauri::Manager;
 
+mod capture;
 #[cfg(not(target_os = "android"))]
 mod desktop;
 #[cfg(target_os = "android")]
@@ -55,7 +56,31 @@ pub fn play_pending() -> bool {
     !play_q().lock().unwrap_or_else(|e| e.into_inner()).items.is_empty()
 }
 
+// Passive HF capture shares the hardware input, bypassing the FM modem and ID scheduler.
+struct PassiveAudio {
+    resampler: capture::MonoInput,
+    pcm: Vec<i16>,
+    overflow: bool,
+}
+fn passive_audio() -> &'static Mutex<Option<PassiveAudio>> {
+    static INPUT: OnceLock<Mutex<Option<PassiveAudio>>> = OnceLock::new();
+    INPUT.get_or_init(|| Mutex::new(None))
+}
+
 pub fn feed_capture(samples: &[i16], rate: i32) {
+    {
+        let mut input = passive_audio().lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(active) = input.as_mut() {
+            if !active.overflow {
+                active.resampler.append(samples, rate.max(0) as u32, &mut active.pcm);
+                if active.pcm.len() > 16000 {
+                    active.overflow = true;
+                    active.pcm.clear();
+                }
+            }
+            return;
+        }
+    }
     let mut g = lock();
     g.feed(samples, rate.max(0) as u32);
     if let Some(pcm) = g.cw_if_due() {
@@ -148,20 +173,33 @@ fn level_test<R: Runtime>(app: tauri::AppHandle<R>, lead_s: f64) -> Result<Strin
 }
 
 #[tauri::command]
-fn start_listen<R: Runtime>(app: tauri::AppHandle<R>, callsign: String, cw: bool) -> Result<String, String> {
+fn start_listen<R: Runtime>(app: tauri::AppHandle<R>, callsign: String, cw: bool, input_device: Option<String>, raw_audio: Option<bool>) -> Result<String, String> {
+    if raw_audio.unwrap_or(false) {
+        *passive_audio().lock().unwrap_or_else(|e| e.into_inner()) = Some(PassiveAudio {
+            resampler: capture::MonoInput::default(), pcm: Vec::new(), overflow: false,
+        });
+    } else {
+        passive_audio().lock().unwrap_or_else(|e| e.into_inner()).take();
+    }
     apply_opts(&callsign, cw);
     lock().start_listen()?;
     #[cfg(target_os = "android")]
     {
+        let _ = input_device;
         if let Err(error) = mobile::start(&app) {
             lock().stop_listen();
+            passive_audio().lock().unwrap_or_else(|e| e.into_inner()).take();
             return Err(error);
         }
     }
     #[cfg(not(target_os = "android"))]
     {
         let _ = &app;
-        desktop::start_input()?;
+        if let Err(error) = desktop::start_input(input_device) {
+            lock().stop_listen();
+            passive_audio().lock().unwrap_or_else(|e| e.into_inner()).take();
+            return Err(error);
+        }
     }
     Ok("Listening.".into())
 }
@@ -169,6 +207,7 @@ fn start_listen<R: Runtime>(app: tauri::AppHandle<R>, callsign: String, cw: bool
 #[tauri::command]
 fn stop_listen<R: Runtime>(app: tauri::AppHandle<R>) -> Result<(), String> {
     lock().stop_listen();
+    passive_audio().lock().unwrap_or_else(|e| e.into_inner()).take();
     #[cfg(target_os = "android")]
     mobile::stop(&app)?;
     #[cfg(not(target_os = "android"))]
@@ -181,7 +220,12 @@ fn stop_listen<R: Runtime>(app: tauri::AppHandle<R>) -> Result<(), String> {
 
 #[tauri::command]
 fn end_session<R: Runtime>(app: tauri::AppHandle<R>) -> Result<String, String> {
-    let cw = lock().end_session_pcm();
+    let was_hf = passive_audio().lock().unwrap_or_else(|e| e.into_inner()).take().is_some();
+    let cw = {
+        let mut radio = lock();
+        if was_hf { radio.set_cw(false); }
+        radio.end_session_pcm()
+    };
     #[cfg(target_os = "android")]
     mobile::stop(&app)?;
     #[cfg(not(target_os = "android"))]
@@ -210,6 +254,9 @@ struct PollEvent {
 
 #[derive(Serialize)]
 struct PollOut {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    audio_input: Option<Vec<i16>>,
+    audio_overflow: bool,
     listening: bool,
     level: f32,
     waterfall: Vec<u8>,
@@ -220,13 +267,17 @@ struct PollOut {
 
 #[tauri::command]
 fn poll() -> PollOut {
+    let (audio_input, audio_overflow) = passive_audio().lock().unwrap_or_else(|e| e.into_inner())
+        .as_mut().map_or((None, false), |input| (Some(std::mem::take(&mut input.pcm)), input.overflow));
     let mut g = lock();
-    if let Some(pcm) = g.cw_if_due() {
-        drop(g);
-        enqueue(pcm);
-        #[cfg(not(target_os = "android"))]
-        desktop::nudge();
-        g = lock();
+    if audio_input.is_none() {
+        if let Some(pcm) = g.cw_if_due() {
+            drop(g);
+            enqueue(pcm);
+            #[cfg(not(target_os = "android"))]
+            desktop::nudge();
+            g = lock();
+        }
     }
     let events = g.take_events().into_iter().map(|e| match e {
         Event::Text { call, text } => PollEvent { kind: "text".into(), call, text, msg_id: 0, b64: String::new(), frames: String::new() },
@@ -241,6 +292,7 @@ fn poll() -> PollOut {
         Event::Status { text } => PollEvent { kind: "status".into(), call: String::new(), text, msg_id: 0, b64: String::new(), frames: String::new() },
     }).collect();
     PollOut {
+        audio_input, audio_overflow,
         listening: g.listening(),
         level: g.level(),
         waterfall: g.waterfall().to_vec(),
@@ -264,7 +316,7 @@ fn devices() -> DevOut {
     }
     #[cfg(target_os = "android")]
     {
-        DevOut { inputs: vec!["Phone microphone".into()], outputs: vec!["Phone speaker".into()] }
+        DevOut { inputs: Vec::new(), outputs: vec!["Phone speaker".into()] }
     }
 }
 

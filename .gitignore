@@ -29,3 +29,5 @@ web/playwright-report/
 **/tile-cache/
 **/.tilecache/
 app/fm-browser/target/
+# Pinned HF runtime and QUILL sources assembled by quill/modem/browser/build.py
+app/web/radio/quill-hf/runtime/

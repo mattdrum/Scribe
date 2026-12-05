@@ -79,6 +79,7 @@ jobs:
         run: node conformance/security/check_host_ingress.mjs
       - name: Assemble the web app
         run: |
+          python3 quill/modem/browser/build.py
           python3 - << 'PY'
           import pathlib
           root = pathlib.Path("app/web")

@@ -33,6 +33,11 @@ def decode_frame(samples, first_tick: int) -> FrameResult:
     if raw is None:
         return FrameResult(status, onset, None)
 
+    return accept_explicit(raw, onset)
+
+
+def accept_explicit(raw, onset):
+    """Validate and deliver an M1 explicit fragment after the common PHY."""
     _, _, _, _, _, index, count, length, _ = DATA.unpack_from(raw)
     if index or count != 1 or length > CHUNK:
         return FrameResult("invalid_fragment", onset, None)

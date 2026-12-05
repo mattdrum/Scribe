@@ -68,7 +68,7 @@ for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html",
   copyFileSync(join(web, name), join(dist, name));
 }
 
-for (const asset of ["appearance.css", "appearance.js", "quill-monitor.css", "quill-monitor.mjs", "quill-replay.mjs", "send-review.mjs", "station.mjs", "audio.js"]) {
+for (const asset of ["appearance.css", "appearance.js", "quill-monitor.css", "quill-monitor.mjs", "channel-chat.mjs", "receive-dock.mjs", "quill-replay.mjs", "send-review.mjs", "station.mjs", "audio.js"]) {
   copyFileSync(join(root, "app/web", asset), join(dist, asset));
 }
 mkdirSync(join(dist, "examples/qsl_card"), {recursive:true});
@@ -81,6 +81,7 @@ writeFileSync(join(dist, "model.js"), readFileSync(join(web, "model.js"), "utf8"
 copyFileSync(join(root, "app/web/receive-input.mjs"), join(dist, "receive-input.mjs"));
 copyFileSync(join(root, "app/web/basemap.js"), join(dist, "basemap.js"));
 
+run("python3", ["quill/modem/browser/build.py"]);
 cpSync(join(root, "app/web/radio"), join(dist, "radio"), {recursive: true});
 
 const catalog = JSON.parse(readFileSync(join(web, "samples.json"), "utf8"));
@@ -105,7 +106,7 @@ const files = readdirSync(dist, { recursive: true }).filter(name =>
 const digest = createHash("sha256");
 for (const name of files) digest.update(name).update(readFileSync(join(dist, name)));
 const sw = readFileSync(join(web, "sw.js"), "utf8")
-  .replace("__SCRIBE_EDITOR_ASSETS__", JSON.stringify(["./", ...files.map(name => "./" + name)]))
+  .replace("__SCRIBE_EDITOR_ASSETS__", JSON.stringify(["./", ...files.filter(name => !name.startsWith("radio/quill-hf/runtime/")).map(name => "./" + name)]))
   .replace("__SCRIBE_EDITOR_DIGEST__", digest.digest("hex").slice(0, 16));
 writeFileSync(join(dist, "sw.js"), sw);
 

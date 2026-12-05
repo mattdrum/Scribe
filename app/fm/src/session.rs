@@ -120,12 +120,7 @@ impl Radio {
     }
 
     pub fn start_listen(&mut self) -> Result<(), String> {
-        if self.callsign.trim().is_empty() {
-            return Err("Enter your callsign before listening. It is sent with every frame and in the CW ID.".into());
-        }
-        framing::split_callsign(&self.callsign)?;
         self.listening = true;
-        self.note_session();
         self.frame_line = "listening".into();
         self.queue_event(Event::Status { text: "Listening. Hold the phone against the radio speaker.".into() });
         Ok(())
@@ -138,11 +133,12 @@ impl Radio {
 
     /// CW ID for the end of the session, if the toggle is on.
     pub fn end_session_pcm(&mut self) -> Option<Vec<i16>> {
+        let had_transmitted = self.session;
         self.listening = false;
         self.session = false;
         self.started = None;
         self.frame_line = "session ended".into();
-        self.keyed_id()
+        if had_transmitted { self.keyed_id() } else { None }
     }
 
     /// Periodic identification while a session is open.
@@ -332,6 +328,16 @@ fn fft(re: &mut [f32], im: &mut [f32]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn receive_only_session_never_schedules_identification() {
+        let mut radio = Radio::new().unwrap();
+        radio.set_callsign("N0RX");
+        radio.set_cw(true);
+        radio.start_listen().unwrap();
+        assert!(radio.cw_if_due().is_none());
+        assert!(radio.end_session_pcm().is_none());
+    }
 
     #[test]
     fn pending_queue_keeps_only_latest_events_until_polled() {

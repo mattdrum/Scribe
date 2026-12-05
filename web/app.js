@@ -1,3 +1,4 @@
+import {createReceiveDock} from "./receive-dock.mjs";
 import {drawingText, reviewTransmission, showDrawingText} from "./send-review.mjs";
 import {createMonitor} from "./quill-monitor.mjs";
 import {replaySession} from "./quill-replay.mjs";
@@ -1829,16 +1830,34 @@ async function main() {
     try { return drawingText(JSON.parse(state.api.decode_json(bytes))); } catch { return ""; }
   };
   const review = details => reviewTransmission({...details, originalText: details.bytes ? readText(details.bytes) : ""}, previewPage);
-  const monitor = createMonitor(replaySession(), {review, readText, viewOf: (bytes, time, page) => previewPage(bytes, page)});
+  const replay = replaySession();
+  const monitor = createMonitor(replay, {composeFm() {
+    $("fm-public-text").closest("details").open = true;
+    $("fm-public-text").focus();
+  }, review, readText, viewOf: (bytes, time, page) => previewPage(bytes, page)});
   $("quill-chat-panel").append(monitor.panel);
-  radioControls({
-    review: details => review({...details, sourceName: $("name").textContent}),
+  let audioRadio;
+  const receiverDock = createReceiveDock({onHfEvent:monitor.hfEvent,onDirect:(call,text)=>monitor.audioMessage(call,text,true),nativeFm:false, openDocument:(bytes,name)=>monitor.openReceived(bytes,name,"HF audio"),
+    stopFm:() => audioRadio?.stopReceiving(), onChange(source) {
+      if (source !== "quill" && replay.state.active) replay.stop();
+      if (source === "quill") { $("quill-chat-panel").open=true; monitor.choose("activity"); }
+    }});
+  $("browser-radio").querySelector("h2").after(receiverDock.panel);
+  receiverDock.fmSlot.append($("listen"));
+  monitor.panel.querySelector(".replay-toggle").addEventListener("click", () => {
+    if (receiverDock.source() !== "quill") receiverDock.select("quill");
+  }, {capture:true});
+  audioRadio = radioControls({
+    review:details => review({...details, sourceName:details.bytes ? $("name").textContent : "Rattlegram text"}),
+    getDevice:receiverDock.device, onInputOpened:receiverDock.inputs, onText:monitor.audioMessage,
+    chat:{input:$("fm-public-text"), send:$("fm-public-send")},
     getBytes() {
       if ($("save").disabled) throw Error("Correct the invalid card fields before transmitting.");
       return state.bytes;
     },
     validate: bytes => state.api.decode_json(bytes), open: openBytes, stopPlayback: stopPlay,
   });
+  receiverDock.select("fm");
   buildTools();
   $("finish-points").addEventListener("click", finishPoly);
   $("cancel-points").addEventListener("click", cancelPoints);

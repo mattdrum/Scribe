@@ -2,6 +2,12 @@
 
 M2 adds [nine-lane replay, heartbeats and selective-repeat DATA](M2.md), including commands and acceptance results.
 
+## Mono receiver audio
+
+The SCRIBE soundcard adapter feeds 8 kHz mono SSB audio to `quill.modem.ssb.AudioReceiver`. It translates the selected audio center to complex baseband, conjugates LSB, then calls the file modem's lane scanner, protected header decoder, GMSK demodulator, IRA decoder and transport receiver. A continuous stream uses overlapping 26-second windows at four-second intervals. A passive session emits verified observations and objects. It never keys a radio or emits an ACK.
+
+`python quill/modem/browser/build.py` packages those same Python files for the app's local WebAssembly worker. On WebAssembly the Numba decorators execute their underlying Python functions. Run `python -m unittest quill.modem.test_ssb` with the reference dependencies to compare mono audio and I/Q receptions, including overlapping M2 heartbeats, addressed data, both sidebands and a frozen invalid-CRC frame.
+
 ## M1 single-lane replay
 
 Run one opaque payload through the 250-baud HF encoder, a scheduled simulated radio, a stereo I/Q WAV file and the sample-level receiver. The file adapter uses one baseband lane and one grant per capture. Its acquisition search starts from the recorded samples. The decoder receives neither the transmit schedule nor the expected payload.

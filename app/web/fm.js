@@ -15,8 +15,10 @@ let shot = false;
 let shotView = "tx";
 
 
-let reviewSend, getDocumentBytes;
-export function bind(open, review, getBytes) {
+let reviewSend, getDocumentBytes, inputDevice, chatListener;
+export function onChat(listener) { chatListener=listener; }
+export function bind(open, review, getBytes, getDevice) {
+  inputDevice=getDevice;
   getDocumentBytes = getBytes;
   reviewSend = review;
   openBytes = open;
@@ -154,26 +156,41 @@ async function tone() {
   catch (e) { status(e.message || String(e)); }
 }
 
-async function toggleListen() {
-  if (listening) {
-    try { await invoke("stop_listen"); } catch (e) { status(e.message || String(e)); }
-    listening = false;
-    $("fm-listen").textContent = "Listen";
-    stopPoll();
-    return;
-  }
-  if (!callsign()) { status("Enter the station callsign before listening."); return; }
-  try {
-    status(await invoke("start_listen", { callsign: callsign(), cw: opts().cw }));
-    listening = true;
-    $("fm-listen").textContent = "Stop listening";
-    startPoll();
-  } catch (e) { status(e.message || String(e)); }
+// Both receivers use the same native microphone. Complete each start/stop in
+// order, even if the user changes receiver while the OS permission dialog is open.
+let pendingCapture = Promise.resolve();
+export function changeCapture(command, args) {
+  const operation = pendingCapture.then(() => invoke(command, args));
+  pendingCapture = operation.catch(() => {});
+  return operation;
 }
-
+let listenGeneration = 0, starting = false;
+export async function stopReceiving() {
+  if (!listening && !starting) return;
+  ++listenGeneration;
+  listening = starting = false;
+  stopPoll();
+  $("fm-listen").textContent = "Listen";
+  try { await changeCapture("stop_listen"); } catch (e) { status(e.message || String(e)); }
+}
+async function toggleListen() {
+  if (listening || starting) { await stopReceiving(); return; }
+  const generation = ++listenGeneration;
+  starting = true;
+  $("fm-listen").textContent = "Stop listening";
+  try {
+    const note = await changeCapture("start_listen", {callsign:callsign(),cw:false,inputDevice:inputDevice?.() || null});
+    if (generation !== listenGeneration) return;
+    status(note);
+    listening = true;
+    startPoll();
+  } catch (e) {
+    if (generation === listenGeneration) { status(e.message || String(e)); $("fm-listen").textContent="Listen"; }
+  } finally { if (generation === listenGeneration) starting=false; }
+}
 async function endSession() {
   try {
-    status(await invoke("end_session"));
+    status(await changeCapture("end_session"));
   } catch (e) { status(e.message || String(e)); }
   listening = false;
   $("fm-listen").textContent = "Listen";
@@ -190,10 +207,11 @@ function stopPoll() {
 }
 
 async function poll() {
+  const generation = listenGeneration;
   let out;
   try { out = await invoke("poll"); }
   catch (e) { return; }
-  if (!out) return;
+  if (!out || generation !== listenGeneration) return;
   const bar = $("fm-meter").firstElementChild;
   bar.style.width = Math.round((out.level || 0) * 100) + "%";
   $("fm-frames").textContent = out.frames || "frames —";
@@ -240,6 +258,7 @@ async function poll() {
 }
 
 export function chatMessage(call, text) {
+  chatListener?.(call,text);
   const item = push($("fm-text-log"), "");
   const sender = document.createElement("strong");
   sender.textContent = call;

@@ -2,11 +2,12 @@
 // never transmitted frames, modem measurements, or a station connection protocol.
 const recording = [
   {type: "heard", station: "N1SIM", lane: 2, grid: "FN31", snr: -6},
-  {type: "message", station: "N1SIM", text: "Field desk is open. Can you send the station card?"},
+  {type: "message", scope: "public", channel: "General", station: "N1SIM", text: "Field desk is open. Can you send the station card?"},
   {type: "heard", station: "N2SIM", lane: 6, grid: "FN32", snr: -9},
   {type: "card", station: "N2SIM", title: "Station QSL card", file: "examples/qsl_card/qsl_card.sbrd"},
-  {type: "message", station: "N2SIM", text: "Station card received at the north desk."},
+  {type: "message", scope: "direct", station: "N2SIM", text: "Station card received at the north desk."},
   {type: "incomplete", station: "N1SIM", text: "Incomplete transfer · 2 of 3 fragments"},
+  {type: "message", scope: "public", channel: "Field", station: "N2SIM", text: "North desk monitoring the field channel."},
 ];
 export function replaySession() {
   let timer, sequence = 0;

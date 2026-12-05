@@ -1,3 +1,4 @@
+import {createReceiveDock} from "./receive-dock.mjs";
 import {drawingText, reviewTransmission, showDrawingText} from "./send-review.mjs";
 import {chooseSavedSetup} from "./starter-library.mjs";
 import {mountDesktop} from "./desktop.mjs";
@@ -27,18 +28,52 @@ let playbackEnd = null;
 let camTimer = null;
 let desktop = null;
 const replay = replaySession();
-const monitor = createMonitor(replay, {review: reviewSend, viewOf, readText: readDrawingText});
+const monitor = createMonitor(replay, {composeFm() {
+  desktop?.reveal(); location.hash = "fm-chat";
+  requestAnimationFrame(() => $("fm-text").focus());
+}, review: reviewSend, viewOf, readText: readDrawingText});
 $("quill-mobile").append(monitor.panel);
 
 const views = ["workspace", "examples", "templates", "document", "radio"];
 const radioModes = ["listen", "send", "chat", "fm-chat"];
 const nativeRadio = Boolean(window.__TAURI_INTERNALS__) || new URLSearchParams(location.search).get("fmshot") === "1";
+let webRadio;
+const dock = createReceiveDock({changeNativeCapture:fm.changeCapture, onHfEvent:monitor.hfEvent, onDirect:(call,text)=>monitor.audioMessage(call,text,true),nativeFm:nativeRadio, openDocument:openReceivedBulletin,
+  stopFm:() => nativeRadio ? fm.stopReceiving() : webRadio?.stopReceiving(),
+  onChange(source) {
+    if (source !== "quill" && replay.state.active) replay.stop();
+    if (desktop) {
+      monitor.setSource(source);
+      const activity = monitor.panel.querySelector('[data-monitor="activity"]');
+      const hfEvents = dock.panel.querySelector(".hf-events") || activity.querySelector(".hf-events");
+      hfEvents.hidden = source !== "hf";
+      activity.append(hfEvents, $("fm-listen-panel"));
+      monitor.choose("activity");
+    }
+    showRadio();
+  }});
+$("quill-mobile").before(dock.panel);
+const audioButton = $(nativeRadio ? "fm-listen" : "listen");
+dock.fmSlot.append(audioButton);
+audioButton.addEventListener("click", () => {
+  if (dock.source() !== "fm") dock.select("fm");
+}, {capture:true});
+monitor.panel.querySelector(".replay-toggle").addEventListener("click", () => {
+  if (dock.source() !== "quill") dock.select("quill");
+}, {capture:true});
+dock.fmPanel.append($("fm-listen-panel"));
+const audioStatus = $(nativeRadio ? "fm-status" : "rx-status");
+new MutationObserver(() => { dock.status.textContent = audioStatus.textContent; })
+  .observe(audioStatus,{childList:true,subtree:true,characterData:true});
+fm.onChat(monitor.audioMessage);
 function radioMode() {
   const mode = location.hash.slice(1);
   return radioModes.includes(mode) ? mode : "listen";
 }
 function showRadio() {
-  const mode = radioMode();
+  const requested = radioMode();
+  const mode = desktop && (requested === "listen" || requested === "chat") ? "send" : requested;
+  const listenView = mode === "listen", quillListen = listenView && dock.source() === "quill";
   const fmChat = mode === "fm-chat";
   const quillChat = mode === "chat";
   const quillSend = mode === "send" && $("send-transport").value === "quill";
@@ -47,7 +82,9 @@ function showRadio() {
     if (link.hash === "#" + (fmChat ? "chat" : mode)) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  $("receive-mode").hidden = $("fm-listen-panel").hidden = mode !== "listen";
+  dock.panel.hidden = !desktop && !listenView;
+  $("receive-mode").hidden = true;
+  $("fm-listen-panel").hidden = dock.source() !== "fm";
   $("send-mode").hidden = mode !== "send";
   $("chat-mode").hidden = $("chat-history").hidden = !fmChat;
   $("chat-transports").hidden = !quillChat && !fmChat;
@@ -55,9 +92,10 @@ function showRadio() {
     if (link.hash === "#" + mode) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  $("quill-mobile").hidden = !quillChat || Boolean(desktop);
-  document.querySelector(".radio-grid").hidden = quillChat;
+  $("quill-mobile").hidden = !(quillChat || quillListen) || Boolean(desktop);
+  document.querySelector(".radio-grid").hidden = quillChat || listenView;
   if (quillChat) monitor.choose("threads");
+  else if (quillListen) monitor.choose("activity");
   $("radio-title").textContent = { listen: "Listen", send: "Send", chat: "Chat", "fm-chat":"Chat" }[mode];
   $("native-call").hidden = !nativeRadio || !fmMode;
   $("browser-call").hidden = nativeRadio || mode === "listen" || !fmMode;
@@ -72,9 +110,9 @@ function showRadio() {
   $("send-transport-label").hidden = mode !== "send";
   $("quill-send").hidden = !quillSend;
   updateQuillSend();
-  const listen = $(nativeRadio ? "fm-listen" : "listen");
-  $(fmChat ? "chat-listen-slot" : "listen-slot").append(listen);
-  listen.hidden = false;
+  (fmChat && !desktop ? $("chat-listen-slot") : dock.fmSlot).append(audioButton);
+  audioButton.hidden = false;
+  $("native-signal").hidden = !nativeRadio || dock.source() !== "fm";
   if (nativeRadio) fm.updateAirtime();
 }
 
@@ -130,7 +168,10 @@ function showDestination(name, focus = true) {
     current ? "Open document · " + current.name : "Choose a document or template to send.";
   if (name === "workspace") listSavedItems();
   if (name === "templates") editor.previewStarter();
-  if (name === "radio") showRadio();
+  if (name === "radio") {
+    if (desktop && radioMode() === "chat") monitor.choose("threads");
+    showRadio();
+  }
   document.title = "SCRIBE · " + $(name + "-title").textContent;
   if (name === "document") fit();
   if (desktop) $("app-main").scrollTo(0, 0);
@@ -702,7 +743,7 @@ function updateQuillSend() {
   $("quill-send-state").textContent = active ? "Replay session · Simulation only" : "QUILL disconnected. Live send unavailable.";
 }
 replay.subscribe(updateQuillSend);
-$("quill-start").onclick = replay.start;
+$("quill-start").onclick = () => { dock.select("quill"); replay.start(); };
 $("quill-last").onclick = () => {
   const card = replay.state.lastSent;
   if (!card) return;
@@ -740,6 +781,8 @@ async function detectDesktop() {
   const preview = new URLSearchParams(location.search).get("desktop") === "1";
   if (!preview && !(await host?.invoke?.("desktop_workspace").catch(() => false))) return;
   desktop = mountDesktop(monitor, desktopFormReview);
+  monitor.panel.before(dock.panel);
+  dock.select("quill");
   $("send-transport").value = "quill";
   route(false);
 }
@@ -800,6 +843,10 @@ $("stage").addEventListener("wheel", e => {
 
 // FM receivers call this only when their bulletin assembler emits a whole document.
 async function openReceivedBulletin(bytes, name) {
+  if (desktop) {
+    await monitor.openReceived(bytes, name, dock.source() === "hf" ? "HF audio" : "FM / Rattlegram");
+    return true;
+  }
   if (!canReplace()) return false;
   await openBytes(bytes, name, null, { transferComplete: true });
   return true;
@@ -811,10 +858,10 @@ function reviewSend(details) {
   const originalText = details.bytes ? readDrawingText(details.bytes) : "";
   return reviewTransmission({...details, sourceName, originalText}, (bytes, page) => viewOf(bytes, 0, page, source?.extra));
 }
-if (nativeRadio) fm.bind(openReceivedBulletin, reviewSend, sendingBytes);
+if (nativeRadio) fm.bind(openReceivedBulletin, reviewSend, sendingBytes, () => dock.device());
 else {
-  radioControls({
-    getBytes: sendingBytes, validate: docOf, open: openReceivedBulletin, stopPlayback: stopPlay,
+  webRadio = radioControls({
+    getDevice:() => dock.device(), onInputOpened:dock.inputs, getBytes: sendingBytes, validate: docOf, open: openReceivedBulletin, stopPlayback: stopPlay,
     chat: {input: $("fm-text"), send: $("fm-text-send")},
     review: reviewSend, onText: (call, text) => fm.chatMessage(call, text),
   });
@@ -835,6 +882,7 @@ function applyStation(data) {
 applyStation(station());
 bindStation(applyStation);
 
+dock.select("fm");
 route(false);
 const desktopReady = detectDesktop();
 

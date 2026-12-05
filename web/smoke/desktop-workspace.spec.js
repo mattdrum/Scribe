@@ -39,6 +39,7 @@ test("native desktop keeps monitoring through form composition, docking, resizin
   await expect(monitor.getByRole("table")).toContainText("FN32");
   await expect(monitor).toContainText("2 observed lanes");
   await monitor.getByRole("button", {name:"Conversations"}).click();
+  await monitor.getByRole("button",{name:"Direct messages",exact:true}).click();
   await monitor.getByRole("combobox",{name:"Station",exact:true}).selectOption("N2SIM");
   await monitor.getByLabel("Chat message").fill("Copy the station card.");
   await monitor.getByRole("button",{name:"Review simulated message"}).click();
@@ -170,4 +171,39 @@ test("public web editor offers the shared appearance controls and disconnected Q
   await page.getByRole("button",{name:"Start replay"}).click();
   await page.getByRole("button",{name:"Open Station QSL card"}).click();
   await expect(page.getByRole("dialog",{name:"Received card"}).locator("svg")).toBeVisible();
+});
+
+test("chat filters public channels and direct messages and retains the draft for each audience", async ({page}) => {
+  await page.goto(packaged + "?desktop=1#chat");
+  const panel = page.getByRole("region",{name:"QUILL receive pane"});
+  await panel.getByRole("button",{name:"Start replay"}).click();
+  await panel.getByRole("button",{name:"Conversations"}).click();
+  const log = panel.getByRole("log",{name:"Messages"});
+  await expect(log).toContainText("North desk monitoring the field channel.");
+  await expect(log).toContainText("Station card received at the north desk.");
+  await panel.getByRole("button",{name:"Public messages",exact:true}).click();
+  const draft = panel.getByLabel("Chat message");
+  await draft.fill("General channel draft");
+  await panel.getByRole("combobox",{name:"Channel",exact:true}).selectOption("Field");
+  await expect(log).not.toContainText("Station card received");
+  await expect(draft).toHaveValue("");
+  await draft.fill("Field copy");
+  await panel.getByRole("button",{name:"Direct messages",exact:true}).click();
+  await panel.getByRole("combobox",{name:"Station",exact:true}).selectOption("N2SIM");
+  await expect(log).toContainText("Station card received");
+  await expect(log).not.toContainText("North desk monitoring");
+  await draft.fill("Private draft");
+  await panel.getByRole("button",{name:"Public messages",exact:true}).click();
+  await expect(draft).toHaveValue("Field copy");
+  await panel.getByRole("button",{name:"Review simulated message"}).click();
+  const review = page.getByRole("dialog",{name:"Review before sending"});
+  await expect(review).toContainText("Public · # Field");
+  await review.getByRole("button",{name:"Simulate send"}).click();
+  await expect(log).toContainText("Field copy");
+  await panel.getByRole("combobox",{name:"Channel",exact:true}).selectOption("General");
+  await expect(draft).toHaveValue("General channel draft");
+  await expect(log).not.toContainText("Field copy");
+  await panel.getByRole("button",{name:"All channels",exact:true}).click();
+  await expect(log).toContainText("Field copy");
+  await expect(log).not.toContainText("Private draft");
 });

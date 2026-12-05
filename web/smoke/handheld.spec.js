@@ -113,7 +113,6 @@ test("the installed receiver keeps the open drawing and restores the saved file 
   await page.goto("http://127.0.0.1:4187/");
   await expect(page.locator("#ex-grid button").first()).toBeAttached();
   await page.getByRole("link", {name: "Radio", exact: true}).click();
-  await page.locator("#fm-call").fill("TEST");
   await page.locator("#fm-listen").click();
   const open = page.getByRole("button", {name:"Open received bulletin"});
   await expect(open).toBeVisible();

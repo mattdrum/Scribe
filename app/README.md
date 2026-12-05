@@ -24,6 +24,14 @@ Drag the **Send pane** title to a window edge or choose an edge under **Dock**. 
 
 The QUILL modem indicator stays disconnected in this milestone. **Start replay** streams prerecorded demonstration events into the monitor. The station counts, lanes, SNR, and incomplete transfers describe that replay. Choose a station in **Conversations** for a simulated chat, or select **QUILL** in **Send via** to review a simulated card. **Simulate send** records the result in the local session. Restarting the app opens a disconnected session. Live FM/Rattlegram is available separately in the radio controls.
 
+## Listening and chat
+
+In **Listen via**, choose **Audio device · HF (mono SSB)** for the audio output of an SDR or SSB receiver. Choose the audio input and tap **Listen to HF audio**. The defaults are USB with a 1,500 Hz audio center. HF tuning also accepts LSB and the session/source binding for compact DATA. Enter your callsign in **My station** to see directed text addressed to you. The receiver requires no callsign for unaddressed traffic.
+
+SCRIBE runs QUILL's existing M2 decoder locally in a worker. The installed app includes the runtime. On the web, first use loads about 30 MiB from the app's own origin and caches the runtime on supported hosts. The receiver reports availability before opening the input. Leave the app active during capture. A transport interruption closes the input and reports the interruption.
+
+**Audio device · FM / Rattlegram** uses the existing FM transport. **QUILL modem** shows the external modem connection state. **Start replay** provides recorded events and reviewed, simulated sends. In **Conversations**, use **All channels** for the combined timeline, **Public messages** for a channel, or **Direct messages** for a station. Message headers identify replay and audio traffic.
+
 ## Build the core
 
 ```
@@ -37,6 +45,8 @@ cp target/wasm32-unknown-unknown/release/scribe_core.wasm ../web/scribe_core.was
 `cargo test` checks four things: decoded documents match the Python reference on every file in `scribe/samples`, encoding those documents matches the file bytes and the Python encoder, rendered pictures stay within a documented pixel tolerance of the reference PNGs, and every bundled gallery example decodes and renders.
 
 ## Web
+
+For a source checkout, run `python quill/modem/browser/build.py` from the repository root before serving `app/web`. The web and Tauri builds also run this step. It verifies pinned runtime hashes and packages the current QUILL source. Repeat builds reuse verified local assets.
 
 ```
 python3 -m http.server 4173 -d app/web

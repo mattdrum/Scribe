@@ -1,8 +1,9 @@
+import {channelChat} from "./channel-chat.mjs";
 import {showDrawingText} from "./send-review.mjs";
 import {fetchBytes} from "./receive-input.mjs";
 import {station} from "./station.mjs";
 
-export function createMonitor(session, {review, viewOf, readText}) {
+export function createMonitor(session, {review, viewOf, readText, composeFm}) {
   const panel = document.createElement("section");
   panel.className = "quill-monitor";
   panel.setAttribute("aria-label", "QUILL receive pane");
@@ -13,9 +14,7 @@ export function createMonitor(session, {review, viewOf, readText}) {
     <dl class="monitor-totals"><div><dt>Stations heard</dt><dd>0</dd></div><div><dt>Cards received</dt><dd>0</dd></div><div><dt>Chat messages</dt><dd>0</dd></div></dl>
     <nav class="monitor-tabs" aria-label="Receive views"><button data-view="activity">Received data</button><button data-view="threads">Conversations</button><button data-view="net">Net stats</button></nav>
     <section data-monitor="activity"><h3>Received data</h3><ol class="event-list"></ol></section>
-    <section data-monitor="threads" hidden><h3>Conversations</h3><label>Station<select class="peer"></select></label>
-      <ol class="conversation"></ol><form class="quill-compose"><label>Chat message<textarea maxlength="500" rows="2" placeholder="Write a message"></textarea></label>
-      <button class="primary" type="submit" disabled>Review simulated message</button></form></section>
+    <section data-monitor="threads" hidden></section>
     <section data-monitor="net" hidden><h3>Net observations</h3><p class="net-summary"></p><div class="net-table"></div></section>
     <p class="monitor-status" role="status"></p>
     <dialog class="receipt-view" aria-labelledby="quill-card-title"><h2 id="quill-card-title">Received card</h2><p></p>
@@ -25,9 +24,11 @@ export function createMonitor(session, {review, viewOf, readText}) {
   const all = selector => [...panel.querySelectorAll(selector)];
   const receiptDialog = find(".receipt-view");
   document.body.append(receiptDialog);
-  const peer = find(".peer"), draft = find("textarea"), submit = find("[type=submit]");
+  const chat = channelChat(find('[data-monitor="threads"]'), {review, session, station, composeFm});
   const status = find(".monitor-status"), receipts = find(".event-list");
-  let view = "activity";
+  let view = "activity", source = "quill";
+  const hf = {stations:new Map(), lanes:new Set(), objects:0};
+  const audioMessages = {hf:0, fm:0};
   function label(text, tag = "span") { const node = document.createElement(tag); node.textContent = text; return node; }
   function choose(name) {
     view = name;
@@ -42,8 +43,8 @@ export function createMonitor(session, {review, viewOf, readText}) {
       const bytes = entry.bytes || await fetchBytes(entry.file);
       const render = page => viewOf(bytes, 0, page, null);
       const picture = render(0), display = receiptDialog.querySelector(".receipt-picture");
-      receiptDialog.querySelector("h2").textContent = entry.bytes ? "Last simulated card" : "Received card";
-      receiptDialog.querySelector("p").textContent = entry.station + " · " + entry.title + " · Replay";
+      receiptDialog.querySelector("h2").textContent = entry.live || !entry.bytes ? "Received card" : "Last simulated card";
+      receiptDialog.querySelector("p").textContent = entry.live ? entry.title + " · " + entry.live : entry.station + " · " + entry.title + " · Replay";
       display.innerHTML = picture.svg;
       showDrawingText(receiptDialog.querySelector(".receipt-text"), readText(bytes));
       const pages = receiptDialog.querySelector("select");
@@ -73,51 +74,59 @@ export function createMonitor(session, {review, viewOf, readText}) {
   }
   function render() {
     const {events, active, stations, cards, messages:messageCount, lanes, incomplete} = session.state;
-    const chat = events.filter(e => e.type === "message");
-    find(".monitor-note").textContent = active ? "Listening to replay · Prerecorded traffic and simulated sends." :
-      events.length ? "Replay stopped. Session history is available." : "No QUILL modem connected. Start replay to explore a sample session.";
-    find(".replay-toggle").textContent = active ? "Stop replay" : "Start replay";
-    all(".monitor-totals dd").forEach((node,i) => { node.textContent = [stations.size, cards, messageCount][i]; });
-    const selectedPeer = peer.value;
-    peer.replaceChildren(...Array.from(stations.keys(), call => new Option(call, call)));
-    if (stations.has(selectedPeer)) peer.value = selectedPeer;
-    if (!stations.size) peer.add(new Option("No station heard", ""));
-    const inbound = events.filter(entry => !entry.outgoing && entry.type !== "message");
-    receipts.replaceChildren(...inbound.slice().reverse().map(row));
-    if (!inbound.length) receipts.append(label("No received data in this session.", "li"));
-    const messages = chat.filter(e => e.station === peer.value);
-    find(".conversation").replaceChildren(...messages.map(row));
-    if (!messages.length) find(".conversation").append(label("No messages with this station.", "li"));
-    find(".net-summary").textContent = `${lanes.size} observed lanes · ${incomplete} incomplete transfers`;
-    const table = document.createElement("table");
-    const header = table.createTHead().insertRow();
-    for (const name of ["Station", "Grid", "Lane", "SNR"]) header.append(label(name, "th"));
-    const body = table.createTBody();
-    for (const heard of stations.values()) {
-      const tr = body.insertRow();
-      for (const value of [heard.station, heard.grid, heard.lane, heard.snr + " dB"]) tr.insertCell().textContent = value;
+    const replayView = source === "quill", hfView = source === "hf";
+    let summary, columns, measurements, counts;
+    if (replayView) {
+      find(".monitor-note").textContent = active ? "Listening to replay · Prerecorded traffic and simulated sends." :
+        events.length ? "Replay stopped. Session history is available." : "No QUILL modem connected. Start replay to explore a sample session.";
+      const inbound = events.filter(entry => !entry.outgoing && entry.type !== "message");
+      receipts.replaceChildren(...inbound.slice().reverse().map(row));
+      if (!inbound.length) receipts.append(label("No received data in this session.", "li"));
+      summary = lanes.size + " observed lanes · " + incomplete + " incomplete transfers";
+      counts = [stations.size, cards, messageCount];
+      columns = ["Station", "Grid", "Lane", "SNR"];
+      measurements = Array.from(stations.values(), h => [h.station, h.grid, h.lane, h.snr + " dB"]);
+    } else {
+      find(".monitor-note").textContent = hfView ? "Local mono receiver audio" : "Local FM / Rattlegram audio";
+      summary = hfView ? hf.lanes.size + " observed HF lanes" : "FM / Rattlegram audio";
+      counts = [hf.stations.size,hf.objects,audioMessages.hf];
+      columns = ["Station","Grid","Lane"];
+      measurements = hfView ? Array.from(hf.stations.values(), h => [h.call,h.grid,h.lane+1]) : [];
     }
-    find(".net-table").replaceChildren(stations.size ? table : label("No station measurements."));
-    submit.disabled = !active || !peer.value || !draft.value.trim();
+    find(".replay-toggle").textContent = active ? "Stop replay" : "Start replay";
+    find(".monitor-totals").hidden = source === "fm";
+    all(".monitor-totals dt")[1].textContent = hfView ? "Verified objects" : "Cards received";
+    all(".monitor-totals dd").forEach((node,i) => {node.textContent = counts[i];});
+    find(".net-summary").textContent = summary;
+    const table = document.createElement("table"), header = table.createTHead().insertRow();
+    for (const column of columns) header.append(label(column,"th"));
+    const body = table.createTBody();
+    for (const fields of measurements) {
+      const tr = body.insertRow();
+      for (const field of fields) tr.insertCell().textContent = field;
+    }
+    find(".net-table").replaceChildren(measurements.length ? table : label("No station measurements."));
+    receipts.hidden = !replayView;
+    chat.render();
     choose(view);
   }
-  peer.onchange = render;
-  draft.oninput = () => { submit.disabled = !session.state.active || !peer.value || !draft.value.trim(); };
-  find(".quill-compose").onsubmit = async event => {
-    event.preventDefault();
-    const {active, generation} = session.state;
-    const text = draft.value, target = peer.value;
-    if (!active || !target || !text.trim()) return;
-    try {
-      const ok = await review({text, call: station().call || "Local station", mode: "QUILL replay · To " + target,
-        sourceName: "Simulated chat", action: "Simulate send"});
-      if (!ok) return;
-      session.simulate({type: "message", station: target, text}, generation);
-      if (draft.value === text) draft.value = "";
-      draft.oninput();
-      status.textContent = "Simulated message added to the conversation.";
-    } catch (error) { status.textContent = error.message; }
-  };
   session.subscribe(render);
-  return {panel, choose, openSent:openReceipt};
+  return {panel, choose, openSent:openReceipt,
+    openReceived(bytes,title,live) { return openReceipt({bytes,title,live}); },
+    setSource(value) { source = value; render(); },
+    hfEvent(event) {
+      hf.lanes.add(event.lane);
+      if (event.type === "object") hf.objects++;
+      if (event.type === "heard") {
+        hf.stations.delete(event.call);
+        hf.stations.set(event.call,event);
+        if (hf.stations.size > 128) hf.stations.delete(hf.stations.keys().next().value);
+      }
+      if (source === "hf") render();
+    },
+    audioMessage(call,text,direct=false) {
+      audioMessages[direct ? "hf" : "fm"]++;
+      chat.audioMessage(call,text,direct);
+    },
+  };
 }

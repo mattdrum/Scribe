@@ -58,7 +58,6 @@ class FmPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     private fun begin(invoke: Invoke) {
-        Player.start(activity)
         val intent = Intent(activity, ListenService::class.java)
         if (Build.VERSION.SDK_INT >= 26) activity.startForegroundService(intent)
         else activity.startService(intent)

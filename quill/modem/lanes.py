@@ -44,7 +44,7 @@ def mix(bursts, count, rng):
     return iq
 
 
-def scan(iq, first):
+def scan(iq, first, lengths=LENGTHS, *, search_until=None):
     """Scan overlapping acquisition windows on every lane, then release frames in decode-completion order."""
     front = fftconvolve(iq, FRONT, mode="same")
     receptions = []
@@ -53,9 +53,9 @@ def scan(iq, first):
     for lane, center in enumerate(CENTERS):
         base = isolate(front, center)
         cursor = 0
-        while cursor + RATE < len(base):
+        while cursor + RATE < len(base) and (search_until is None or 4 * cursor < search_until):
             chunk = base[cursor:cursor + 26 * RATE]
-            raw, onset, _ = decode_information(chunk, LENGTHS)
+            raw, onset, _ = decode_information(chunk, lengths)
             if raw is None:
                 cursor += 4 * RATE
                 continue

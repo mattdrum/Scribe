@@ -51,13 +51,17 @@
         <div class="samples" id="samples"></div>
         <p class="note">Drop a .sbrd file on the picture. Maps include offline boundaries and place names. With a connection, local and regional maps load online detail.</p>
       </section>
-      <details class="panel" id="quill-chat-panel"><summary>QUILL chat and monitor</summary></details>
+      <details class="panel" id="quill-chat-panel"><summary>Conversations and station monitor</summary></details>
       <section class="panel" id="browser-radio">
-        <h2>FM / Rattlegram radio</h2>
+        <h2>Radio</h2>
+        <details open><summary>Send via FM / Rattlegram</summary>
         <p>On the receiving device, choose Listen and allow microphone access. On the sending device, enter your callsign, hold the radio’s push-to-talk button, then play the bulletin. Release PTT when playback finishes.</p>
         <label for="radio-call">Transmitting callsign</label>
         <input id="radio-call" placeholder="Your callsign" autocomplete="off">
         <button id="radio-send" type="button">Play bulletin</button>
+        <label for="fm-public-text">Public Rattlegram message</label>
+        <input id="fm-public-text" autocomplete="off">
+        <button id="fm-public-send" type="button">Send text</button></details>
         <button id="listen" type="button" aria-pressed="false">Listen</button>
         <p id="rx-status" role="status"></p>
         <button id="rx-open" type="button" hidden>Open received bulletin</button>

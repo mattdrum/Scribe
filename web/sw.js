@@ -25,6 +25,17 @@ self.addEventListener("activate", event => {
 self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
   if (event.request.mode === "navigate") url.search = "";
-  if (event.request.method !== "GET" || !allowed.has(url.href)) return;
+  if (event.request.method !== "GET") return;
+  if (url.href.startsWith(new URL("radio/quill-hf/runtime/",self.registration.scope).href)) {
+    event.respondWith(caches.open(name).then(async cache => {
+      const hit = await cache.match(url.href);
+      if (hit) return hit;
+      const response = await fetch(event.request);
+      if (response.ok) await cache.put(url.href,response.clone());
+      return response;
+    }));
+    return;
+  }
+  if (!allowed.has(url.href)) return;
   event.respondWith(caches.open(name).then(async cache => (await cache.match(url.href)) || fetch(event.request)));
 });

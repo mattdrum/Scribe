@@ -11,7 +11,7 @@ use crate::{feed_capture, lock, play_pending, play_read, DevOut};
 
 enum Cmd {
     Play,
-    StartInput,
+    StartInput(Option<String>),
     StopInput,
 }
 
@@ -40,9 +40,9 @@ pub fn nudge() {
     let _ = sender().lock().unwrap().send(Cmd::Play);
 }
 
-pub fn start_input() -> Result<(), String> {
+pub fn start_input(device: Option<String>) -> Result<(), String> {
     ensure();
-    sender().lock().unwrap().send(Cmd::StartInput).map_err(|e| e.to_string())
+    sender().lock().unwrap().send(Cmd::StartInput(device)).map_err(|e| e.to_string())
 }
 
 pub fn stop_input() {
@@ -72,7 +72,7 @@ fn audio_loop(recv: mpsc::Receiver<Cmd>) {
     loop {
         let cmd = recv.recv_timeout(Duration::from_millis(30));
         match cmd {
-            Ok(Cmd::StartInput) => match open_input(&host) {
+            Ok(Cmd::StartInput(device)) => match open_input(&host, device.as_deref()) {
                 Ok(s) => input = Some(s),
                 Err(e) => {
                     let mut state = lock();
@@ -196,8 +196,13 @@ fn fill(pending: &Mutex<Pending>, data: &mut [f32], channels: usize) {
     }
 }
 
-fn open_input(host: &cpal::Host) -> Result<Stream, String> {
-    let device = host.default_input_device().ok_or("No microphone. For a Digirig, select that USB sound device as the system input.")?;
+fn open_input(host: &cpal::Host, name: Option<&str>) -> Result<Stream, String> {
+    let device = match name.filter(|name| !name.is_empty()) {
+        Some(name) => host.input_devices().map_err(|e| e.to_string())?
+            .find(|device| device.name().ok().as_deref() == Some(name))
+            .ok_or_else(|| format!("Audio input {name} is no longer available."))?,
+        None => host.default_input_device().ok_or("No system audio input is available.")?,
+    };
     let supported = device.default_input_config().map_err(|e| e.to_string())?;
     let channels = supported.channels().max(1);
     let rate = supported.sample_rate().0;
@@ -206,7 +211,11 @@ fn open_input(host: &cpal::Host) -> Result<Stream, String> {
         sample_rate: supported.sample_rate(),
         buffer_size: cpal::BufferSize::Default,
     };
-    let err = |e| eprintln!("SCRIBE FM input: {e}");
+    let err = |e| {
+        let mut state = lock();
+        state.stop_listen();
+        state.note(format!("Audio input interrupted: {e}"));
+    };
     let stream = match supported.sample_format() {
         SampleFormat::F32 => device.build_input_stream(
             &config,

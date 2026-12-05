@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./smoke",
   timeout: 60000,
-  globalTimeout: 4 * 60 * 1000,
+  globalTimeout: 6 * 60 * 1000,
   workers: 1,
   reporter: "line",
   use: {

@@ -23,7 +23,7 @@ export function checkFmFrame(data) {
 }
 
 /** Listen locally. Received bulletins are offered separately from the current drawing. */
-export function radioControls({ getBytes, validate, open, stopPlayback, review, onText, chat }) {
+export function radioControls({ getBytes, validate, open, stopPlayback, review, onText, chat, getDevice, onInputOpened }) {
   const button = document.querySelector("#listen"),
     status = document.querySelector("#rx-status");
   const received = document.querySelector("#rx-open");
@@ -69,6 +69,7 @@ export function radioControls({ getBytes, validate, open, stopPlayback, review, 
       if (active !== session) return;
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
+          ...(getDevice?.() ? {deviceId:{exact:getDevice()}} : {}),
           channelCount: 1,
           echoCancellation: false,
           noiseSuppression: false,
@@ -80,6 +81,7 @@ export function radioControls({ getBytes, validate, open, stopPlayback, review, 
         return;
       }
       session.stream = stream;
+      onInputOpened?.();
       stream.getAudioTracks()[0].onended = () => {
         if (active === session) stop("Microphone disconnected.");
       };
@@ -223,4 +225,5 @@ export function radioControls({ getBytes, validate, open, stopPlayback, review, 
   window.addEventListener("pagehide", () => {
     if (active) stop("Listening stopped.");
   });
+  return {stopReceiving() { if (active?.listening) stop("Listening stopped."); }};
 }

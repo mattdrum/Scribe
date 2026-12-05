@@ -1817,7 +1817,10 @@ impl Interp {
     }
 
     fn land(&mut self) {
-        let ops = land_ops();
+        let Ok(ops) = crate::maps::land_ops() else {
+            self.note_once(crate::maps::LAND_UNAVAILABLE);
+            return;
+        };
         let saved_f = self.st.fill;
         let saved_s = self.st.stroke;
         let saved_w = self.st.width;
@@ -2194,28 +2197,6 @@ impl Interp {
         }
         self.st = saved;
     }
-}
-
-pub(crate) fn land_ops() -> &'static Vec<Value> {
-    use std::sync::OnceLock;
-    static L: OnceLock<Vec<Value>> = OnceLock::new();
-    L.get_or_init(|| {
-        let bytes = include_bytes!("../../../scribe/lib/ne110_land.sbrd");
-        let doc = decode::decode(bytes, Policy::BestEffort).map(|d| d.value).unwrap_or(json!({}));
-        let mut ops = Vec::new();
-        if let Some(chunks) = doc.get("chunks").and_then(Value::as_array) {
-            for c in chunks {
-                if let Some(o) = c["ops"].as_array() {
-                    for op in o {
-                        if op[0].as_str() == Some("GEOPATH") {
-                            ops.push(op.clone());
-                        }
-                    }
-                }
-            }
-        }
-        ops
-    })
 }
 
 /// Emit a clip node only once. All pointers stay valid until serialization ends:

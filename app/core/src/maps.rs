@@ -9,6 +9,7 @@ use crate::hershey;
 use crate::view::{Interp, Mv, Slot};
 use geographiclib_rs::{DirectGeodesic, Geodesic, InverseGeodesic};
 use serde_json::Value;
+use std::sync::OnceLock;
 
 const KM_PER_DEG: f64 = 6371.0088 * std::f64::consts::PI / 180.0;
 const HALF_KM: f64 = 20003.931;
@@ -719,6 +720,67 @@ fn star(x: f64, y: f64, r: f64) -> Vec<Seg> {
     s
 }
 
+pub(crate) const LAND_UNAVAILABLE: &str = "Bundled land layer is unavailable";
+
+pub(crate) fn land_ops() -> Result<&'static [Value], &'static str> {
+    static LAND: OnceLock<Result<Vec<Value>, String>> = OnceLock::new();
+    land_cached(&LAND)
+}
+
+fn land_cached(cache: &OnceLock<Result<Vec<Value>, String>>) -> Result<&[Value], &str> {
+    cache.get_or_init(|| crate::fuel::with_bundled_assets(load_bundled_land))
+        .as_deref().map_err(String::as_str)
+}
+
+fn load_bundled_land() -> Result<Vec<Value>, String> {
+    const ASSET: &[u8] = include_bytes!("../../../scribe/lib/ne110_land.sbrd");
+    const HEADER: &[u8] = b"\x89SCRB\r\n\x1a\x01\x40\x01";
+    // Reviewed dimensions of this pinned Natural Earth rendition. A replacement
+    // asset must update these together, not silently cache a decoded prefix.
+    const PATHS: usize = 127;
+    const POINTS: usize = 4150;
+    let frame = ASSET.strip_prefix(HEADER).ok_or("invalid bundled land header")?;
+    let mut r = crate::read::R::new(frame);
+    if r.u8().map_err(|e| e.0)? != b'D' { return Err("invalid bundled land frame".into()); }
+    let body_len = r.size().map_err(|e| e.0)?;
+    r.raw(body_len).map_err(|e| e.0)?;
+    r.raw(2).map_err(|e| e.0)?;
+    if r.more() { return Err("trailing bundled land data".into()); }
+
+    let doc = crate::decode::decode(ASSET, crate::decode::Policy::Reject)
+        .map_err(|e| e.to_string())?.value;
+    let empty = |key| doc.get(key).and_then(Value::as_array).is_some_and(Vec::is_empty);
+    if !empty("warnings") || !empty("undecodable") { return Err("incomplete bundled land decode".into()); }
+    let ops = doc.get("chunks").and_then(Value::as_array).and_then(|chunks| match chunks.as_slice() {
+        [draw] if draw.get("type").and_then(Value::as_str) == Some("D") => draw.get("ops").and_then(Value::as_array),
+        _ => None,
+    }).ok_or("missing bundled land paths")?;
+    if ops.len() != PATHS { return Err("unexpected bundled land path count".into()); }
+
+    let mut points = 0usize;
+    for op in ops {
+        let Some([name, flags, coords]) = op.as_array().map(Vec::as_slice) else {
+            return Err("invalid bundled land path shape".into());
+        };
+        let Some([scale, coords]) = coords.as_array().map(Vec::as_slice) else {
+            return Err("invalid bundled land geometry".into());
+        };
+        let coords = coords.as_array().ok_or("missing bundled land coordinates")?;
+        if name.as_str() != Some("GEOPATH")
+            || flags.as_u64().and_then(|n| u8::try_from(n).ok()).is_none()
+            || scale.as_u64().is_none()
+            || coords.len() < 3
+            || !coords.iter().all(|point| matches!(point.as_array().map(Vec::as_slice),
+                Some([x, y]) if x.as_i64().is_some() && y.as_i64().is_some()))
+        {
+            return Err("invalid bundled land path".into());
+        }
+        points = points.checked_add(coords.len()).ok_or("bundled land point count overflow")?;
+    }
+    if points != POINTS { return Err("unexpected bundled land point count".into()); }
+    Ok(ops.clone())
+}
+
 fn h_layer(it: &mut Interp, a: &[Value]) {
     let Some(mv) = it.st.map.clone() else { return };
     let layer = a.get(1).and_then(|v| v.as_u64()).unwrap_or(0);
@@ -749,7 +811,10 @@ fn h_layer(it: &mut Interp, a: &[Value]) {
         6 => "hillshade", 7 => "relief", 8 => "buildings", 9 => "places", _ => "layer",
     };
     if layer == 1 || layer == 2 {
-        let ops = crate::view::land_ops();
+        let Ok(ops) = land_ops() else {
+            it.note_once(LAND_UNAVAILABLE);
+            return;
+        };
         it.slots_color(246, (221, 234, 200, 255));
         it.slots_color(247, (150, 160, 140, 255));
         it.slots_color(233, (70, 110, 150, 255));
@@ -823,5 +888,26 @@ fn xml(s: &str) -> String {
 impl Interp {
     pub(crate) fn slots_color(&mut self, slot: u64, c: (u8, u8, u8, u8)) {
         self.slots.insert(slot, Slot::C(c.0, c.1, c.2, c.3));
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cold_bundled_land_cache_loads_complete_asset_without_spending_request_work() {
+        let _request = crate::fuel::Scope::enter();
+        let limit = crate::fuel::LIMIT;
+        assert!(crate::fuel::charge(limit.checked_sub(1).unwrap()));
+        let cold = OnceLock::new();
+        let ops = land_cached(&cold).expect("complete pinned land asset");
+        assert_eq!(ops.len(), 127);
+        assert_eq!(crate::fuel::remaining(), 1);
+        assert!(crate::fuel::charge(1));
+        assert!(std::ptr::eq(ops, land_cached(&cold).unwrap()));
+        assert_eq!(crate::fuel::remaining(), 0);
+        assert!(!crate::fuel::charge(1));
     }
 }

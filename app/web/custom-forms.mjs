@@ -3,6 +3,11 @@ import { FILE_CAP, MAX_FIELDS, controls, demo, makeForm, readForm, schemaOf } fr
 const $ = id => document.getElementById(id);
 const KEY = "scribe.local-custom-forms.v1";
 const LIB_MAX = 24;
+const SAVED_KEY = "scribe.local-custom-responses.v1";
+const SAVED_MAX = 24;
+const SAVED_CAP = 1024 * 1024;
+const nativeAndroid = Boolean(window.__TAURI_INTERNALS__) && /Android/u.test(navigator.userAgent);
+let activeResponseId = null;
 const LIB_CAP = 768 * 1024;
 let schema = null;
 let responseVersion = null;
@@ -47,6 +52,12 @@ function button(text, action) {
   node.type = "button";
   node.addEventListener("click", action);
   return node;
+}
+function scene(name) {
+  for (const id of ["home", "design", "fill", "preview", "saved"]) $(id).hidden = id !== name;
+  $("design-library").hidden = name !== "home" && name !== "design";
+  $("form-home").hidden = name === "home";
+  $("open-saved").hidden = name === "saved";
 }
 function status(message) { $(previewReturn ? "preview-status" : "status").textContent = message; }
 function action(fn) {
@@ -122,8 +133,7 @@ function showDesign(value, metadata = {}) {
   $("tags").value = metadata.tags ?? "";
   $("favorite").checked = metadata.favorite ?? false;
   $("design-fields").replaceChildren();
-  $("design").hidden = false;
-  $("fill").hidden = true;
+  scene("design");
   designRows = [];
   generation = 0;
   for (const field of value.fields) addField(field);
@@ -201,19 +211,19 @@ function drawAnswer(field, value) {
   $("answer-fields").append(box);
   return [field.id, read];
 }
-function showFill(doc, metadata = null) {
+function showFill(doc, metadata = null, savedId = null) {
   closePreview(false);
   schema = doc.schema;
+  activeResponseId = savedId;
   responseVersion = doc.schemaHash;
   draftMetadata = metadata;
-  $("design").hidden = true;
-  $("fill").hidden = false;
+  scene("fill");
   $("fill-title").textContent = schema.title;
   $("form-version").textContent = `Local form version ${doc.schemaHash.slice(0, 12)}`;
   $("answer-fields").replaceChildren();
   answerReaders = schema.fields.map(field => drawAnswer(field, doc.answers?.[field.id]));
   $("answer-fields").querySelectorAll("[data-growing]").forEach(grow);
-  $("fill-title").scrollIntoView({ block: "start" });
+  $("fill-title").focus();
 }
 function currentAnswers() {
   return Object.fromEntries(answerReaders.map(([key, read]) => [key, read()]).filter(([, v]) => v !== undefined));
@@ -226,7 +236,7 @@ function closePreview(restore = true) {
   $("preview-fields").replaceChildren();
   $("preview-status").textContent = "";
   if (restore) {
-    $(section).hidden = false;
+    scene(section);
     // Return to the preview button if possible, with the filled controls unchanged.
     opener.focus();
   }
@@ -235,10 +245,11 @@ function showPreview(value, answers, opener) {
   const filled = answers !== undefined;
   const section = filled ? "fill" : "design";
   $("preview-title").textContent = `${filled ? "Response preview" : "Blank form preview"}: ${value.title}`;
-  $("preview-note").textContent = filled ? "Review these answers before downloading. You can go back and edit them." :
+  $("preview-note").textContent = filled ? "Review these answers before saving. You can go back and edit them." :
     "This is a blank form. Nothing has been saved or submitted.";
   $("preview-status").textContent = "";
-  $("save-preview-response").hidden = !filled;
+  $("save-preview-response").hidden = !filled || nativeAndroid;
+  $("store-preview-response").hidden = !filled;
   $("close-preview").textContent = filled ? "Back to answers" : "Back to designer";
   const fields = $("preview-fields");
   fields.replaceChildren();
@@ -273,8 +284,7 @@ function showPreview(value, answers, opener) {
     fields.append(entry);
   }
   previewReturn = { section, opener };
-  $(section).hidden = true;
-  $("preview").hidden = false;
+  scene("preview");
   $("preview-title").focus();
 }
 
@@ -324,11 +334,101 @@ function listLibrary() {
       status("Saved version opened. Edits don’t overwrite the old definition.");
     })));
     if (row.tags) item.append(document.createTextNode(" " + row.tags));
+    const buttons = el("div");
+    buttons.className = "actions";
+    buttons.append(button(`Fill ${row.title}`, action(async () => {
+      const doc = await readForm(row.data);
+      if (!leave()) return;
+      showFill(doc, row);
+      status("");
+    })));
+    item.append(buttons);
     list.append(item);
   }
   if (!list.childElementCount) list.append(el("li", "No matching saved versions."));
 }
 $("search").addEventListener("input", action(listLibrary));
+function savedResponses() {
+  const raw = localStorage.getItem(SAVED_KEY);
+  if (!raw) return [];
+  if (raw.length > SAVED_CAP) throw new Error("Saved responses exceed the storage limit.");
+  const rows = JSON.parse(raw);
+  if (!Array.isArray(rows) || rows.length > SAVED_MAX || !rows.every(row =>
+    row && typeof row.id === "string" && /^[a-f0-9-]{36}$/u.test(row.id) &&
+    typeof row.title === "string" && row.title.length <= 100 &&
+    typeof row.updated === "string" && Number.isFinite(Date.parse(row.updated)) &&
+    typeof row.data === "string" && row.data.length <= FILE_CAP)) {
+    throw new Error("SCRIBE couldn’t read the saved responses. Nothing was deleted.");
+  }
+  return rows;
+}
+function storeResponses(rows) {
+  const json = JSON.stringify(rows);
+  if (rows.length > SAVED_MAX || new TextEncoder().encode(json).length > SAVED_CAP) {
+    throw new Error("Saved responses are full. Remove one you no longer need before saving a new response.");
+  }
+  localStorage.setItem(SAVED_KEY, json);
+}
+function showSaved(message = "") {
+  closePreview(false);
+  scene("saved");
+  const list = $("saved-responses");
+  list.replaceChildren();
+  const rows = savedResponses();
+  for (const row of rows) {
+    const item = el("li");
+    const buttons = el("div");
+    const time = new Date(row.updated).toLocaleString();
+    buttons.className = "actions";
+    buttons.append(button("Open response", action(async () => {
+      const doc = await readForm(row.data);
+      if (doc.kind !== "response") throw new Error("This item isn’t a saved response.");
+      if (!leave()) return;
+      showFill(doc, null, row.id);
+      status("Saved response opened. Changes won’t be saved until you tap Save in SCRIBE.");
+    })));
+    buttons.append(button("Delete response", action(() => {
+      if (!window.confirm(`Delete the saved response “${row.title}” from this device?`)) return;
+      storeResponses(savedResponses().filter(entry => entry.id !== row.id));
+      showSaved("Saved response deleted.");
+    })));
+    item.append(el("h2", row.title), el("p", `Saved ${time}`), buttons);
+    list.append(item);
+  }
+  if (!rows.length) list.append(el("li", "No saved responses yet."));
+  $("saved-title").focus();
+  status(message);
+}
+function responseJson(doc) {
+  const json = JSON.stringify(doc);
+  if (new TextEncoder().encode(json).length > FILE_CAP) throw new Error("Response is too large to reopen. Shorten some answers before saving.");
+  return json;
+}
+const storeResponse = action(async () => {
+  const doc = await makeForm(schema, currentAnswers());
+  const id = activeResponseId ?? crypto.randomUUID();
+  const rows = savedResponses().filter(row => row.id !== id);
+  rows.unshift({ id, title: doc.schema.title, updated: new Date().toISOString(), data: responseJson(doc) });
+  // Confirm only after persistence; if storage fails, keep all live answers.
+  storeResponses(rows);
+  activeResponseId = id;
+  dirty = false;
+  showSaved("Response saved in SCRIBE. Tap Open response to check it.");
+});
+$("form-home").onclick = () => {
+  if (!leave()) return;
+  closePreview(false);
+  scene("home");
+  status("");
+  $("home-title").focus();
+};
+$("back-to-scribe").onclick = event => { if (!leave()) event.preventDefault(); };
+$("open-saved").onclick = action(() => { if (leave()) showSaved(); });
+$("store-response").onclick = storeResponse;
+$("store-preview-response").onclick = storeResponse;
+$("save-response").hidden = nativeAndroid;
+$("export-design").hidden = nativeAndroid;
+
 $("fill-sample").onclick = action(async () => {
   if (!leave()) return;
   showFill(await makeForm(demo));
@@ -388,4 +488,5 @@ $("open-form").onchange = action(async () => {
   else showFill(doc);
   status("Local file opened. It wasn’t added to the library.");
 });
+scene("home");
 action(listLibrary)();

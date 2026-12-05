@@ -8,20 +8,28 @@
 </head>
 <body>
 <main>
-  <a href="./index.html">Back to SCRIBE</a>
-  <h1>Custom forms</h1>
-  <p>Design and fill forms on this device. These local files are not .sbrd documents and cannot be sent by radio from this tool.</p>
-  <div class="actions">
-    <button id="fill-sample" class="primary" type="button">Fill sample survey</button>
-    <button id="new-design" type="button">New form</button>
-    <button id="try-survey" type="button">Try a sample survey</button>
-    <label>Open a local form or response <input id="open-form" type="file" accept=".json"></label>
-  </div>
+  <nav class="form-nav" aria-label="Forms navigation">
+    <a id="back-to-scribe" href="./index.html">Back to SCRIBE</a>
+    <button id="form-home" type="button" hidden>Forms home</button>
+    <button id="open-saved" type="button">Saved responses</button>
+  </nav>
+  <section id="home" aria-labelledby="home-title">
+    <h1 id="home-title" tabindex="-1">Custom forms</h1>
+    <p>Fill, review, and save here on this device. Nothing is sent by radio.</p>
+    <div class="home-actions">
+      <button id="fill-sample" class="primary" type="button">Fill sample survey</button>
+      <button id="new-design" type="button">Design a form</button>
+      <button id="try-survey" type="button">Edit sample design</button>
+    </div>
+    <label class="optional-import">Import a form or response from a file
+      <input id="open-form" type="file" accept=".json,application/json">
+    </label>
+  </section>
   <p id="status" role="status" aria-live="polite"></p>
-  <section aria-labelledby="library-title">
-    <h2 id="library-title">Saved form versions</h2>
-    <label>Search titles and tags <input id="search" type="search" maxlength="100"></label>
-    <ul id="library"></ul>
+  <section id="saved" hidden aria-labelledby="saved-title">
+    <h1 id="saved-title" tabindex="-1">Saved responses</h1>
+    <p>Responses saved in SCRIBE on this device. No need to look in Downloads.</p>
+    <ul id="saved-responses"></ul>
   </section>
   <section id="design" hidden aria-labelledby="design-title">
     <h2 id="design-title">Design a form</h2>
@@ -40,12 +48,19 @@
     <label>Library tags (comma separated) <input id="tags" maxlength="120"></label>
     <label class="check"><input id="favorite" type="checkbox"> Pin in library</label>
   </section>
+  <section id="design-library" aria-labelledby="library-title">
+    <h2 id="library-title">Saved form versions</h2>
+    <label>Search titles and tags <input id="search" type="search" maxlength="100"></label>
+    <ul id="library"></ul>
+  </section>
   <section id="fill" hidden aria-labelledby="fill-title">
-    <h2 id="fill-title"></h2>
+    <h2 id="fill-title" tabindex="-1"></h2>
     <p id="form-version"></p>
+    <p>Answer the questions, then tap Preview answers to review and save.</p>
     <div id="answer-fields"></div>
     <div class="actions">
       <button id="preview-response" class="primary" type="button">Preview answers</button>
+      <button id="store-response" type="button">Save in SCRIBE</button>
       <button id="save-response" type="button">Download response</button>
       <button id="edit-design" type="button">Edit form design</button>
     </div>
@@ -56,7 +71,8 @@
     <dl id="preview-fields"></dl>
     <div class="actions">
       <button id="close-preview" type="button">Back to editing</button>
-      <button id="save-preview-response" class="primary" type="button" hidden>Download response</button>
+      <button id="store-preview-response" class="primary" type="button" hidden>Save in SCRIBE</button>
+      <button id="save-preview-response" type="button" hidden>Download response</button>
     </div>
     <p id="preview-status" role="status" aria-live="polite"></p>
   </section>

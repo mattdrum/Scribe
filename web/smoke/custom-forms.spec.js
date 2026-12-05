@@ -13,14 +13,14 @@ async function downloaded(page, name) {
   return { bytes, doc: JSON.parse(bytes.toString("utf8")) };
 }
 async function open(page, bytes) {
-  await page.getByLabel("Open a local form or response").setInputFiles({
+  await page.locator("#open-form").setInputFiles({
     name: "fictional-survey.json", mimeType: "application/json", buffer: bytes,
   });
 }
 test("creates a reusable version and reopens answers on a second phone session", async ({ page, browser }) => {
   await page.goto(app);
   await page.getByRole("link", { name: "Custom forms", exact: true }).tap();
-  await page.getByRole("button", { name: "Try a sample survey" }).tap();
+  await page.getByRole("button", { name: "Edit sample design" }).tap();
   await page.getByLabel("Form title").fill("Lantern Ridge drill");
   await page.getByLabel("Library tags").fill("drill, survey");
   await page.getByLabel("Pin in library").check();
@@ -72,7 +72,7 @@ test("creates a reusable version and reopens answers on a second phone session",
   const revised = await downloaded(page, "Download design");
   expect(revised.doc.schemaHash).not.toBe(design.doc.schemaHash);
   await page.reload();
-  await expect(page.getByRole("button", { name: /Lantern Ridge drill revised/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Lantern Ridge drill revised ·/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Lantern Ridge drill ·/ })).toBeVisible();
 
   const second = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -86,7 +86,7 @@ test("creates a reusable version and reopens answers on a second phone session",
     await expect(reopened.getByLabel("Yes (unchecked means No)")).not.toBeChecked();
     await expect(fresh.getByLabel("Written answer")).toHaveValue("Tin Roof");
     await expect(fresh.getByRole("group", { name: "Exercise notes" }).getByRole("textbox")).toHaveValue(long);
-    await expect(fresh.getByText("No matching saved versions.")).toBeVisible();
+    await expect(fresh.getByText("No matching saved versions.")).toHaveCount(1);
     expect((await downloaded(fresh, "Download response")).bytes.equals(response.bytes)).toBe(true);
     await open(fresh, revised.bytes);
     await expect(fresh.getByRole("status")).toContainText("wasn’t added to the library");
@@ -114,7 +114,7 @@ test("opens the custom form designer offline after the app caches it", async ({ 
   await context.setOffline(true);
   try {
     await page.getByRole("link", { name: "Custom forms", exact: true }).tap();
-    await page.getByRole("button", { name: "Try a sample survey" }).tap();
+    await page.getByRole("button", { name: "Edit sample design" }).tap();
     const file = await downloaded(page, "Download design");
     expect(file.doc.schema.title).toBe("Lantern Ridge exercise survey");
   } finally { await context.setOffline(false); }
@@ -148,7 +148,7 @@ test("cancelling Custom forms navigation keeps a drawing and its unsaved layer",
 
 test("editing after fill or response import preserves a version’s tags and pin", async ({ page }) => {
   await page.goto(app + "custom-forms.html");
-  await page.getByRole("button", { name: "Try a sample survey" }).tap();
+  await page.getByRole("button", { name: "Edit sample design" }).tap();
   await page.getByLabel("Library tags").fill("drill");
   await page.getByLabel("Pin in library").check();
   await page.getByRole("button", { name: "Save to library" }).tap();
@@ -246,7 +246,7 @@ test("an unfinished polyline in an existing saved drawing warns before leaving",
 
 test("reimporting a design preserves the exact saved version’s tags and pin", async ({ page }) => {
   await page.goto(app + "custom-forms.html");
-  await page.getByRole("button", { name: "Try a sample survey" }).tap();
+  await page.getByRole("button", { name: "Edit sample design" }).tap();
   await page.getByLabel("Library tags").fill("drill");
   await page.getByLabel("Pin in library").check();
   await page.getByRole("button", { name: "Save to library" }).tap();
@@ -306,7 +306,7 @@ test("the phone shortcut fills directly and previews exact answers without mutat
   await expect(fields.nth(3)).toHaveText("Tin Roof");
   expect(await fields.nth(4).textContent()).toBe(long);
   expect(await fields.nth(4).evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
-  await expect(page.getByText("No matching saved versions.")).toBeVisible();
+  await expect(page.getByText("No matching saved versions.")).toHaveCount(1);
   const file = await downloaded(page, "Download response");
   expect(file.doc.answers).toEqual({ ready: false, resources: ["battery"], sector: "north",
     station: { text: "Tin Roof" }, notes: long });
@@ -316,7 +316,7 @@ test("the phone shortcut fills directly and previews exact answers without mutat
 
 test("blank preview shows form options and returns to the unsaved design", async ({ page }) => {
   await page.goto(app + "custom-forms.html");
-  await page.getByRole("button", { name: "Try a sample survey" }).tap();
+  await page.getByRole("button", { name: "Edit sample design" }).tap();
   await page.getByLabel("Form title").fill("Fictional preview only");
   await page.getByRole("button", { name: "Preview blank form" }).tap();
   const preview = page.getByRole("region", { name: "Blank form preview: Fictional preview only" });
@@ -326,5 +326,73 @@ test("blank preview shows form options and returns to the unsaved design", async
   await expect(preview.getByRole("button", { name: "Download response" })).toHaveCount(0);
   await preview.getByRole("button", { name: "Back to designer" }).tap();
   await expect(page.getByLabel("Form title")).toHaveValue("Fictional preview only");
-  await expect(page.getByText("No matching saved versions.")).toBeVisible();
+  await expect(page.getByText("No matching saved versions.")).toHaveCount(1);
+});
+
+test("a phone saves in SCRIBE and reopens after reload without using Downloads", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    userAgent: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36",
+  });
+  await context.addInitScript(() => { window.__TAURI_INTERNALS__ = {}; });
+  try {
+    const page = await context.newPage();
+    await page.goto(app + "custom-forms.html");
+    await page.getByRole("button", { name: "Saved responses", exact: true }).tap();
+    await expect(page.getByText("No saved responses yet.")).toBeVisible();
+    await page.getByRole("button", { name: "Forms home" }).tap();
+    await page.getByRole("button", { name: "Fill sample survey" }).tap();
+    const ready = page.getByRole("group", { name: "Ready to relay? (required)" });
+    await ready.getByLabel("Answer this question").check();
+    await page.getByRole("group", { name: "Exercise sector (required)" }).getByRole("combobox").selectOption("south");
+    const note = "First line\nFictional long answer\nLast line";
+    await page.getByRole("group", { name: "Exercise notes" }).getByRole("textbox").fill(note);
+    await page.getByRole("button", { name: "Preview answers" }).tap();
+    await expect(page.getByRole("button", { name: "Download response" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Save in SCRIBE" }).tap();
+    await expect(page.getByRole("status")).toContainText("Response saved in SCRIBE");
+    await expect(page.getByRole("heading", { name: "Saved responses", exact: true })).toBeVisible();
+
+    await page.close();
+    const reopened = await context.newPage();
+    await reopened.goto(app + "custom-forms.html");
+    await reopened.getByRole("button", { name: "Saved responses", exact: true }).tap();
+    await reopened.getByRole("button", { name: "Open response", exact: true }).tap();
+    const restored = reopened.getByRole("group", { name: "Ready to relay? (required)" });
+    await expect(restored.getByLabel("Answer this question")).toBeChecked();
+    await expect(restored.getByLabel("Yes (unchecked means No)")).not.toBeChecked();
+    await expect(reopened.getByRole("group", { name: "Exercise sector (required)" }).getByRole("combobox")).toHaveValue("south");
+    const savedNotes = reopened.getByRole("group", { name: "Exercise notes" }).getByRole("textbox");
+    await expect(savedNotes).toHaveValue(note);
+    await savedNotes.fill("Edited but not saved");
+    reopened.once("dialog", dialog => dialog.accept());
+    await reopened.getByRole("button", { name: "Saved responses", exact: true }).tap();
+    await reopened.getByRole("button", { name: "Open response", exact: true }).tap();
+    await expect(savedNotes).toHaveValue(note);
+    await savedNotes.fill("Edited and saved");
+    await reopened.getByRole("button", { name: "Save in SCRIBE" }).tap();
+    await expect(reopened.getByRole("button", { name: "Open response", exact: true })).toHaveCount(1);
+    await reopened.getByRole("button", { name: "Open response", exact: true }).tap();
+    await expect(savedNotes).toHaveValue("Edited and saved");
+  } finally { await context.close(); }
+});
+
+test("a failed local save keeps the answers on screen and never reports success", async ({ page }) => {
+  await page.goto(app + "custom-forms.html");
+  await page.getByRole("button", { name: "Fill sample survey" }).tap();
+  await page.getByRole("group", { name: "Ready to relay? (required)" }).getByLabel("Answer this question").check();
+  await page.getByRole("group", { name: "Exercise sector (required)" }).getByRole("combobox").selectOption("north");
+  const notes = page.getByRole("group", { name: "Exercise notes" }).getByRole("textbox");
+  await notes.fill("Keep this unsaved answer");
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (key === "scribe.local-custom-responses.v1") throw new DOMException("Storage full", "QuotaExceededError");
+      return original.call(this, key, value);
+    };
+  });
+  await page.getByRole("button", { name: "Save in SCRIBE" }).tap();
+  await expect(page.getByRole("status")).toContainText("Storage full");
+  await expect(notes).toHaveValue("Keep this unsaved answer");
+  await expect(page.getByRole("heading", { name: "Saved responses" })).toBeHidden();
 });

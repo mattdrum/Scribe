@@ -33,6 +33,8 @@ Fuzzing is evidence of resilience, not proof of security.
 
 ## Changes visible to implementers
 
+- Decoded template JSON and conformance references include `tcrc`, the CRC of the received T payload. A form renders only when both its template ID and CRC match. No wire-format change.
+
 - Pre-alpha correction to opcode 1A (ALPHA). Each value sets the opacity in its scope and POP restores the parent value. Cards authored for the earlier multiplicative rule can render differently.
 
 - The starter v1 preview manifest was reissued pre-alpha with fictional examples. Older SHA-256 pins to that JSON are invalid. The compiled template pack retains its published checksum.

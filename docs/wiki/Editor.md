@@ -2,7 +2,7 @@
 
 The [viewer and editor](../../app/README.md) share the same document. Use **View** to open a file and inspect notices. Use **Edit** for supported drawing and template operations. For a clean example, open a [practice document](Samples-Gallery.md) without connecting a radio.
 
-- **Save SCRIBE** to keep the document. PNG or SVG is a rendered view, not an editable source project or a byte-identical copy.
+- **Save .sbrd** to keep the document. PNG or SVG is a rendered view, not an editable source project or a byte-identical copy.
 - **Pick the send form intentionally.** By reference can save bytes if the recipient has the required pack; a filled card carries the drawing. Inspect the preview and note whether a size counts file bytes or stream bytes.
 - **Review before sharing.** Use fictional operator and incident data in public examples. Open any exported sample in a fresh viewer and verify the text, layout, links and missing-resource notices without depending on your local cache.
 

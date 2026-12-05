@@ -29,4 +29,4 @@ The PNG is a still. The original .sbrd is the editable document.
 
 See the [application build guide](../../app/README.md) and choose a named artifact for the exact commit you mean to test. No build on a separate draft branch is the current release. On Android, compare the new build's application ID and signing certificate before attempting an in-place update. CI pre-alpha APKs can use a different test key on each run. If there's a mismatch, don't uninstall an existing copy with saved work; use a spare device or a separately identified test build.
 
-[Home](Home.md) · [Examples](Samples-Gallery.md) · [Format reference](Format-Reference.md)
+[Home](Home.md) · [Examples](Samples-Gallery.md) · [Hands-on examples](Hands-On.md) · [Format reference](Format-Reference.md)

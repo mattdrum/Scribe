@@ -12,7 +12,7 @@ These are files you can open, not just images. The illustrated records use ficti
 | Dimensional drawing: antenna plan | [556 B](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/antenna.sbrd) |
 | Graph: SWR sparkline | [125 B](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/sparkline.sbrd) |
 | QSL | [781 B](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/qsl.sbrd) |
-| Fictional contact log | [Download](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/training-log.sbrd) |
+| Fictional contact log | [447 B](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/training-log.sbrd) |
 | Synthetic radar animation | [163 B](../../samples/gallery/anim_radar/anim_radar.sbrd) |
 
 The figures are the size of the complete .sbrd file, not the PNG, basemap, or on-air payload with transport overhead. The 202-byte model is not a MIDI example. The map still draws the overlay without the satellite photo.

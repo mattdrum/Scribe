@@ -1,6 +1,7 @@
 - [Home](Home.md)
 - [Getting started](Getting-Started.md)
 - [Examples](Samples-Gallery.md)
+- [Hands-on examples](Hands-On.md)
 - [Viewer and editor](Editor.md)
 - [Concepts](Concepts.md)
 - [Profiles and compatibility](Profiles-and-Compatibility.md)

@@ -4,7 +4,7 @@
 
 SCRIBE packs drawings and structured messages into small files. Start with a document you can open. You don't need radio equipment.
 
-- **Try it:** [Getting started](Getting-Started.md), [examples with actual .sbrd files](Samples-Gallery.md), and [the viewer and editor](Editor.md).
+- **Try it:** [Getting started](Getting-Started.md), [examples with actual .sbrd files](Samples-Gallery.md), [hands-on walkthroughs](Hands-On.md), and [the viewer and editor](Editor.md).
 - **Understand it:** [Concepts](Concepts.md) explains where the bytes go; [profiles and compatibility](Profiles-and-Compatibility.md) explains what a receiver can do with them.
 - **Build on it:** [Format reference](Format-Reference.md), [QUILL](QUILL.md), and [contributing](Contributing.md).
 - **Look it up:** [FAQ](FAQ.md), [glossary](Glossary.md), [about and credits](About.md), and [project media](Brand-and-Media.md).

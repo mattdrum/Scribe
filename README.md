@@ -2,31 +2,93 @@
 
 <img src="https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/identity/scribe-icon/icon-192.png" alt="SCRIBE mint S and fountain pen" width="84" height="84">
 
-**Rich documents. Hundreds of bytes.** SCRIBE is an open, compact document format for amateur radio, field teams, and technical work. Send a map overlay, a schematic, a form, a chart, or a QSL card without sending a screenshot. The receiving app redraws the document.
+**Rich documents. Hundreds of bytes.** SCRIBE is an open file format for exchanging maps, forms, drawings, and other structured documents over slow links. It started with amateur radio: when airtime is scarce, a screenshot of a search map or circuit diagram can cost far more than the information that makes it useful.
 
-[![SCRIBE Night Field showcase: an exercise map, a form, original artwork, a model, a schematic, a dimensional drawing, a chart, and a QSL card](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/showcase/scribe-readme.png)](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/showcase/scribe-showcase-4x.png)
+**Send the instructions, not the image.** A 287-byte search overlay tells a receiver where to draw the sector, markers, range rings, and scale. The receiver draws those elements at its own resolution. A satellite basemap, if available, adds context but is not in the 287-byte file. The overlay still draws without it.
 
-[Zoom into the full-resolution showcase](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/showcase/scribe-showcase-4x.png) · [Download the editable SCRIBE examples](https://github.com/mattdrum/Scribe/blob/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/README.md)
+[![SCRIBE Night Field showcase: exercise map, form, custom art, 3D still, schematic, dimensional drawing, chart and QSL](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/showcase/scribe-readme.png)](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/showcase/scribe-showcase-4x.png)
 
-**Send the instructions, not the image.** The search overlay is **287 bytes**; the satellite photo beneath it comes from elsewhere and is not in the file. The dimensional antenna drawing is **556 bytes**, and the fictional ICS-213 form is **646 bytes**. These are encoded file sizes, not airtime.
+[Zoom into the full-resolution showcase](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/showcase/scribe-showcase-4x.png) · [Artwork and editable sources](https://github.com/mattdrum/Scribe/blob/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/README.md)
 
-## Try it without a radio
+## What is a SCRIBE document?
 
-1. Download the [646-byte practice form](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/ics213.sbrd) or [556-byte antenna drawing](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/antenna.sbrd).
-2. From the repository root, run `python3 -m http.server 4173 -d app/web`.
-3. Open [localhost:4173](http://127.0.0.1:4173), choose **Open**, and select the file.
+SCRIBE stands for **Symbolic Compact Radio Instruction-Based Exchange**. A file can combine drawing instructions with data that keeps its meaning after rendering: a coordinate is still a coordinate, a component still has a value, and a field still has an answer. Documents can range from a single card or chart to diagrams, maps, pages, and timed content. The viewer turns those instructions into something people can read; the .sbrd remains the document behind the picture.
 
-[Getting started](docs/wiki/Getting-Started.md) covers the reference CLI and platform test builds. [Examples](docs/wiki/Samples-Gallery.md) links the actual documents, not just rendered pictures.
+For example, there are three useful things someone might share about an antenna: a photo showing how it was mounted, a plan showing the element lengths and spacing, or a chart showing its measured SWR. Those are different jobs. SCRIBE is most useful for the plan and chart, when the recipient wants clear dimensions or structured data without receiving every pixel of a photograph.
 
-## SCRIBE and QUILL
+## Examples you can open
 
-**SCRIBE** is the document. Files can be created, saved, opened, or transferred without QUILL. **[QUILL](quill/README.md)** is the companion weak-signal modem and traffic controller under development. Its file modem and simulations are offline research. Experimental FM/Rattlegram handling is a separate transport, not QUILL-VHF.
+Download any .sbrd below and open it in the SCRIBE viewer. These are the actual documents, not screenshots. Operator and exercise data are fictional.
 
-## Project status
+| Example | What it shows | File |
+| --- | --- | ---: |
+| Search map | Search sector, markers, range rings, and scale; imagery is separate. | [287 B](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/search-sector.sbrd) |
+| General message form | A practice ICS-213 message and its reply. | [646 B](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/ics213.sbrd) |
+| Custom design | A frog calling into the Lunar Net, drawn in editable vectors. | [630 B](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/custom-design.sbrd) |
+| 3D study | A low-poly model and its animation; the showcase shows a still. | [202 B](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/model.sbrd) |
+| Circuit schematic | A CW audio-filter circuit with component references and values. | [345 B](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/schematic.sbrd) |
+| Dimensional drawing | A three-element Yagi plan with measurements. | [556 B](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/antenna.sbrd) |
+| Graph | A compact SWR sparkline. | [125 B](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/sparkline.sbrd) |
+| QSL card | A contact confirmation with a callsign, band, mode, and reports. | [781 B](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/qsl.sbrd) |
+| Contact log | Fictional structured QSO entries. | [447 B](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/training-log.sbrd) |
+| Radar sweep | A separate example you can play in the viewer. | [163 B](samples/gallery/anim_radar/anim_radar.sbrd) |
 
-This is **pre-alpha**. A working example or signed test installer is not a release or a promise of full support across clients. The V1 compatibility freeze is not declared. The [current implementation reference](spec/scribe-1.0.md) and [registry](spec/registry.md) document the baseline; the [proposed V1 specifications](https://github.com/mattdrum/Scribe/pull/64) are still under review.
+These are complete encoded file sizes, not raster export sizes or airtime. A radio link adds its own setup, framing, error correction, and retries. The 3D file doesn't carry MIDI audio.
 
-[Project guide](docs/wiki/Home.md) · [Format reference](docs/wiki/Format-Reference.md) · [Decision records](docs/adr/README.md) · [Roadmap](ROADMAP.md) · [About and credits](docs/wiki/About.md) · [License](LICENSE)
+## Where it helps
+
+### Amateur radio
+
+A QSL card can carry the calls, band, mode, and reports as a readable record. A club can circulate a compact antenna plan or circuit diagram that readers can zoom into instead of decoding measurements from a fuzzy image. A set of station plots or chat-related cards can travel as files without coupling the contents to one particular modem. QUILL research takes on the separate question of how a weak-signal link should discover stations, share airtime, and recover missing data.
+
+### Field teams and emergency communications
+
+Imagine a practice search divided into sectors. One station needs to pass a rally point, two markers, and a boundary, not send the same satellite backdrop to everyone. The overlay puts those instructions in one small document. A team with cached imagery can display it over terrain context; another can still read the geometry without that imagery. A structured message form serves a different purpose: it keeps the sender, subject, text, and reply distinguishable even when the recipient changes how it looks. These are training examples, not an indication that the pre-alpha app is qualified for incidents.
+
+### Engineering, teaching, and technical records
+
+A circuit diagram is more useful when parts and connections aren't just pixels. A dimensioned drawing keeps lengths and labels legible as the receiver zooms. A graph can carry a concise visual result; a low-poly model or animation can explain motion without shipping a video. Authors can preserve an editable document for later review and provide a PNG or SVG when someone only needs to see it. A semantic export such as SPICE or GPX is a separate feature and works only where the reader supports the relevant content.
+
+### Other constrained exchanges
+
+Nothing about a .sbrd requires RF. It can be saved for later, handed off as a file, or placed in a QR code when the payload fits. This also makes it possible to try the format in a browser or CLI without a radio. On relatively fast links, a regular image may be the simplest choice. SCRIBE earns its keep when bytes are scarce or when the structure matters enough to preserve.
+
+## How it is designed
+
+1. **Send meaning where possible.** Lines, text, geometric features, and typed fields make a document smaller and more useful than a flattened image. Maps can carry geometry instead of imagery; a schematic can carry a netlist instead of a picture of the wires. Raster and other richer content have their own support limits; this is not a claim that every file is a few hundred bytes.
+2. **Reuse resources the receiver already has.** Fonts, symbols, templates, and dictionaries don't need to be resent for every card. A template reference can carry just the fields, but exact layout or meaning can depend on the right resource version. A fallback or notice should tell the reader what is missing rather than silently changing the content.
+3. **Treat incomplete as incomplete.** Lengths, integrity checks, and receiver limits help contain malformed or damaged data. Where the decoder can separate independent content, it can keep that content without pretending it understood a missing or required part. A view that opens is not necessarily safe to use as the authoritative record.
+4. **Keep the document separate from the link.** SCRIBE defines what the bytes mean. QUILL is the companion weak-signal waveform, modem, and traffic controller that can carry them. Saving a file, displaying it, editing it, exporting it, and transmitting it are different capabilities. No QUILL installation or radio is required to try SCRIBE.
+5. **Protect compatibility before freezing V1.** Byte definitions, shared resources, and unknown-feature behavior belong in the spec, registry, and conformance vectors. The [profiles and compatibility guide](docs/wiki/Profiles-and-Compatibility.md) explains the goals; a label or a successful demo does not prove support for every feature.
+
+## How SCRIBE and QUILL fit together
+
+| Layer | Job |
+| --- | --- |
+| **SCRIBE document** | Describes what the sender wants the recipient to see or retain: the map features, drawing, fields, records, and other content. |
+| **Viewer or editor** | Decodes and presents the document, uses the appropriate local resources, and reports what could not be interpreted. |
+| **Transport, such as QUILL** | Moves bytes. QUILL research covers the modem, framing, error recovery, and traffic control; the link need not understand a circuit or a form. |
+
+This separation matters when measuring a result. A file byte count measures the encoded document. A link test measures delivered bytes or time after framing, redundancy, recovery, and scheduling. A receiver may produce a much larger PNG without receiving those pixels over the link. Keep the three numbers separate when comparing SCRIBE with other methods.
+
+To see that distinction for yourself, go to the wiki’s [getting-started guide](docs/wiki/Getting-Started.md) or [hands-on walkthrough](docs/wiki/Hands-On.md). Both work without a radio.
+
+## What is ready, and what is not
+
+**SCRIBE is pre-alpha.** The browser viewer/editor and Python reference are useful for trying the examples and testing interoperability. A passing sample or signed test installer is not a release. The compatibility freeze for permanent V1 has not been declared. Read the [implementation baseline](spec/scribe-1.0.md), [allocation registry](spec/registry.md), and [decision records](docs/adr/README.md); the [V1 spec draft](https://github.com/mattdrum/Scribe/pull/64) is still under review.
+
+**QUILL is under development.** The [QUILL guide](quill/README.md) links offline I/Q file-modem tests, weak-signal simulations, discovery, and scheduled net research. Those results do not qualify continuous real-time performance, a particular hardware setup, or operation on the air. Experimental FM/Rattlegram handling is a separate transport, not QUILL-VHF.
+
+## Explore the project
+
+| Start here | You'll find |
+| --- | --- |
+| [Project guide](docs/wiki/Home.md) and [FAQ](docs/wiki/FAQ.md) | Concepts, workflows, compatibility, and common questions. |
+| [Viewer and editor](app/README.md) and [Python reference](scribe/README.md) | Build notes, test installers, renderer, and CLI. |
+| [Format reference](docs/wiki/Format-Reference.md) and [conformance](conformance/README.md) | Wire references, registries, and tests, with draft and baseline distinguished. |
+| [Roadmap](ROADMAP.md) and [Contributing](docs/wiki/Contributing.md) | Current priorities and how to propose a change with evidence. |
+
+[About and credits](docs/wiki/About.md) · [Brand and media](docs/wiki/Brand-and-Media.md) · [License](LICENSE)
 
 <!-- hero:start (generated by samples/gallery/build.py) -->
 <!-- Legacy baseline for the existing file-size check: **1,011 bytes**. This asset is not the public showcase. -->

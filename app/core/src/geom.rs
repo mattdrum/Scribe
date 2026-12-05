@@ -70,7 +70,7 @@ pub fn arc_segs(cx: f64, cy: f64, r: f64, a0: f64, a1: f64, mov: bool) -> Vec<Se
     segs.push(if mov { Seg::M(p) } else { Seg::L(p) });
     for i in 0..n {
         let t0 = a0 + i as f64 * d;
-        let t1 = a0 + (i + 1) as f64 * d;
+        let t1 = a0 + f64::from(i.saturating_add(1)) * d;
         let p0 = Pt(cx + r * t0.cos(), cy + r * t0.sin());
         let p3 = Pt(cx + r * t1.cos(), cy + r * t1.sin());
         let c1 = Pt(p0.0 - k * r * t0.sin(), p0.1 + k * r * t0.cos());
@@ -106,15 +106,15 @@ pub fn catmull_to_cubics(pts: &[Pt], closed: bool) -> Vec<(Pt, Pt, Pt, Pt)> {
     if n < 2 {
         return out;
     }
-    let count = if closed { n } else { n - 1 };
+    let count = if closed { n } else { n.saturating_sub(1) };
     for i in 0..count {
         let (p0, p1, p2, p3) = if closed {
-            (pts[(i + n - 1) % n], pts[i], pts[(i + 1) % n], pts[(i + 2) % n])
+            (pts[i.checked_sub(1).unwrap_or(n.saturating_sub(1))], pts[i], pts[(i.saturating_add(1)) % n], pts[(i.saturating_add(2)) % n])
         } else {
-            let p0 = if i > 0 { pts[i - 1] } else { pts[i] };
+            let p0 = if i > 0 { pts[i.saturating_sub(1)] } else { pts[i] };
             let p1 = pts[i];
-            let p2 = pts[i + 1];
-            let p3 = if i + 2 < n { pts[i + 2] } else { pts[i + 1] };
+            let p2 = pts[i.saturating_add(1)];
+            let p3 = if i.saturating_add(2) < n { pts[i.saturating_add(2)] } else { pts[i.saturating_add(1)] };
             (p0, p1, p2, p3)
         };
         let c1 = Pt(p1.0 + (p2.0 - p0.0) / 6.0, p1.1 + (p2.1 - p0.1) / 6.0);
@@ -143,8 +143,7 @@ pub fn bspline_to_cubics(ctrl: &[Pt], closed: bool) -> Vec<(Pt, Pt, Pt, Pt)> {
     if q.len() < 4 {
         return out;
     }
-    for i in 0..q.len() - 3 {
-        let (b0, b1, b2, b3) = (q[i], q[i + 1], q[i + 2], q[i + 3]);
+    for [b0, b1, b2, b3] in q.array_windows::<4>().copied() {
         let p0 = Pt((b0.0 + 4.0 * b1.0 + b2.0) / 6.0, (b0.1 + 4.0 * b1.1 + b2.1) / 6.0);
         let c1 = Pt((2.0 * b1.0 + b2.0) / 3.0, (2.0 * b1.1 + b2.1) / 3.0);
         let c2 = Pt((b1.0 + 2.0 * b2.0) / 3.0, (b1.1 + 2.0 * b2.1) / 3.0);

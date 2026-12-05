@@ -157,12 +157,17 @@ MAX_TRACK_POINTS = 50_000   # satellite ground-track points per render (20 000 p
 LIMIT_NOTE = "this picture is larger than the viewer's safety limit; the rest is not drawn"
 
 
+def _timeline_ms(ticks):
+    milliseconds = ticks * 10
+    return milliseconds if 0 <= milliseconds <= (1 << 53) - 1 else None
+
+
 class Budget:
     """One per render, shared with the interpreters that draw pattern tiles, so a tile cannot reset it."""
-    __slots__ = ("steps", "cmds", "depth", "track_points")
+    __slots__ = ("steps", "cmds", "depth", "track_points", "resonance_work")
 
     def __init__(self):
-        self.steps = self.cmds = self.depth = self.track_points = 0
+        self.steps = self.cmds = self.depth = self.track_points = self.resonance_work = 0
 
 
 class Interpreter:
@@ -250,7 +255,12 @@ class Interpreter:
             if c.type == "A":
                 for op in c.ops:
                     if op[0] == "TIMELINE":
-                        self.timeline = op[1:]
+                        if _timeline_ms(op[1]) is not None:
+                            self.timeline = op[1:]
+                        else:
+                            note = "an animation timeline has out-of-range duration; it is not used"
+                            if note not in self.incomplete:
+                                self.incomplete.append(note)
                     elif op[0] == "TRACK":
                         _, oid, prop, ease, keys = op
                         self.tracks.setdefault(oid, {})[prop] = (ease, keys)
@@ -977,13 +987,23 @@ class Interpreter:
         attrs, series = ds
         A = unkv(DATA, attrs)
         x, y = pos
-        yexp = 10 ** A.get("YEXP", 0)
+        scale_note = "a chart has an out-of-range numeric scale; it is not drawn"
+        exponent = A.get("YEXP", 0)
+        if not isinstance(exponent, int) or not -308 <= exponent <= 308:
+            if scale_note not in self.incomplete:
+                self.incomplete.append(scale_note)
+            return
+        yexp = 10.0 ** exponent
         vals = [v * yexp for _, s in series for v in s]
         if not vals:
             return
         lo, hi = min(vals + [0]) if style & 15 == 1 else min(vals), max(vals)
         if hi == lo:
-            hi = lo + 1
+            hi = lo + max(1.0, math.ulp(lo))
+        if not all(map(math.isfinite, vals)) or not math.isfinite(hi - lo) or hi <= lo:
+            if scale_note not in self.incomplete:
+                self.incomplete.append(scale_note)
+            return
         n = max(len(s) for _, s in series)
         cs = dict(st)
         cs.update(fill=0, stroke=1, width=2)
@@ -1017,7 +1037,7 @@ class Interpreter:
                 if style & 15 == 2:
                     for p in pts:
                         self.be.draw(tf_segs(m, ellipse_segs(p[0], p[1], 1.6, 1.6)), paint, None, 1, st, False)
-                else:
+                elif pts:
                     ls = dict(st); ls["capjoin"] = 5; ls["dash"] = ()
                     self.be.draw(tf_segs(m, [("M", pts[0])] + [("L", p) for p in pts[1:]]), None, paint,
                                  1.2 * mscale(m), ls, False)
@@ -1182,15 +1202,27 @@ class Interpreter:
             return
         # SPEC 21, as the Rust viewer: SGP4 is slow, so one track gets at most 20 000 points and one
         # render 50 000; a track that asks for more is not drawn.
-        want = int(max(dur, 0) * 60 / max(step, 1)) + 1
+        want = max(dur, 0) * 60 // max(step, 1) + 1
         if want > 20_000 or want > MAX_TRACK_POINTS - self.budget.track_points:
             note = "a satellite ground track asks for more points than the viewer computes; it is not drawn"
             if note not in self.incomplete:
                 self.incomplete.append(note)
             return
+        from .records import ground_track, MAX_RESONANCE_WORK
+
+        def charge_resonance(work):
+            if work > MAX_RESONANCE_WORK - self.budget.resonance_work:
+                return False
+            self.budget.resonance_work += work
+            return True
+
+        tr = ground_track(orb, start, dur, step, charge_resonance)
+        if tr is None:
+            note = "a satellite ground track exceeds the viewer's resonance work limit; it is not drawn"
+            if note not in self.incomplete:
+                self.incomplete.append(note)
+            return
         self.budget.track_points += want
-        from .records import ground_track
-        tr = ground_track(orb, start, dur, step)
         mv = st["map"]
         segs = []
         prev = None

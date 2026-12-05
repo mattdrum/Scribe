@@ -6,6 +6,7 @@ mod casts;
 pub mod contour;
 pub mod dimdraw;
 pub mod dims;
+#[deny(clippy::arithmetic_side_effects)]
 pub mod decode;
 pub mod encode;
 pub mod geom;
@@ -17,7 +18,9 @@ pub mod maps;
 mod map_context;
 pub mod nebase;
 pub mod r3d;
+#[deny(clippy::arithmetic_side_effects)]
 pub mod read;
+#[deny(clippy::arithmetic_side_effects)]
 pub mod refs;
 pub mod region;
 pub mod route;

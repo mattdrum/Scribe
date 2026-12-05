@@ -1,12 +1,26 @@
 //! Interpreter: SCRIBE ops to an SVG display list. Geometry follows `scribe/render.py`.
 
-use crate::casts::{f64_i32, f64_u64, f64_u8};
+use crate::casts::{f64_i32, f64_u8};
 use crate::decode::{self, Policy};
 use crate::geom::*;
 use crate::hershey;
 use crate::r3d::Scene;
 use serde_json::{json, Value};
 use std::collections::HashMap;
+
+// Rendering metadata crosses a JavaScript Number boundary. Omit a timeline
+// whose millisecond count cannot be represented exactly by all clients.
+fn timeline_ms(ticks: u64) -> Option<u64> {
+    const MAX_SAFE_INTEGER: u64 = (1u64 << 53) - 1;
+    ticks.checked_mul(10).filter(|ms| *ms <= MAX_SAFE_INTEGER)
+}
+
+// Derive a finite, non-zero renderer scale without applying arbitrary powers
+// to wire-controlled exponents. This is a display bound, not a parser rule.
+fn chart_scale(exponent: i64) -> Option<f64> {
+    let exponent = i32::try_from(exponent).ok()?;
+    (-308..=308).contains(&exponent).then(|| 10f64.powi(exponent))
+}
 
 const PAL: [[u8; 3]; 16] = [
     [0, 0, 0], [255, 255, 255], [128, 128, 128], [192, 192, 192], [255, 0, 0], [128, 0, 0],
@@ -233,6 +247,7 @@ pub(crate) struct Interp {
     view_pitch: f64,
     view_dist_mul: f64,
     track_points_left: u64,
+    resonance_work_left: u64,
     depth: u32,
     /// Drawing commands already spent by the parent of a pattern-tile interpreter.
     extra_cmds: usize,
@@ -301,6 +316,7 @@ impl Interp {
             view_pitch: 0.0,
             view_dist_mul: 0.0,
             track_points_left: 50_000,
+            resonance_work_left: crate::track::MAX_RESONANCE_WORK,
             depth: 0,
             extra_cmds: 0,
         }
@@ -365,9 +381,11 @@ impl Interp {
         sub.steps = self.steps;
         sub.extra_cmds = self.cmds.len() + self.extra_cmds;
         sub.track_points_left = self.track_points_left;
+        sub.resonance_work_left = self.resonance_work_left;
         sub.exec(&ops);
         self.steps = sub.steps;
         self.track_points_left = sub.track_points_left;
+        self.resonance_work_left = sub.resonance_work_left;
         self.extra_cmds += sub.cmds.len();
         for n in sub.incomplete.drain(..) {
             self.note_once(&n);
@@ -1381,14 +1399,23 @@ impl Interp {
         let attrs = ds.get(2).and_then(|v| v.as_array()).cloned().unwrap_or_default();
         let series = ds.get(3).and_then(|v| v.as_array()).cloned().unwrap_or_default();
         let attr = |key: u64| attrs.iter().find(|p| nu(&p[0]) == key);
-        let yexp = 10f64.powi(attr(10).map(|p| i32::try_from(ni(&p[1])).unwrap_or_default()).unwrap_or(0));
+        const SCALE_NOTE: &str = "a chart has an out-of-range numeric scale; it is not drawn";
+        let Some(yexp) = chart_scale(attr(10).map(|p| ni(&p[1])).unwrap_or_default()) else {
+            self.note_once(SCALE_NOTE);
+            return;
+        };
         let mut vals = Vec::new();
         let mut parsed: Vec<(String, Vec<f64>)> = Vec::new();
         for s in &series {
             let name = s.get(0).and_then(|v| v.as_str()).unwrap_or("").to_string();
             let vs: Vec<f64> = s.get(1).and_then(|v| v.as_array()).map(|a| a.iter().map(nf).collect()).unwrap_or_default();
             for v in &vs {
-                vals.push(*v * yexp);
+                let scaled = *v * yexp;
+                if !scaled.is_finite() {
+                    self.note_once(SCALE_NOTE);
+                    return;
+                }
+                vals.push(scaled);
             }
             parsed.push((name, vs));
         }
@@ -1401,7 +1428,11 @@ impl Interp {
             lo = lo.min(0.0);
         }
         if hi == lo {
-            hi = lo + 1.0;
+            hi = lo + 1.0_f64.max(lo.abs() * f64::EPSILON);
+        }
+        if !(hi - lo).is_finite() || hi <= lo {
+            self.note_once(SCALE_NOTE);
+            return;
         }
         let n = parsed.iter().map(|(_, s)| s.len()).max().unwrap_or(1).max(1);
         let (x, y) = (pos.0, pos.1);
@@ -1495,13 +1526,16 @@ impl Interp {
     fn groundtrack(&mut self, oid: u64, start: i64, dur: i64, step: i64) {
         let Some(orb) = self.orbits.get(&oid).cloned() else { return };
         // SGP4 is slow. A real pass is a few hundred points; cap the points one picture may ask for.
-        let want = f64_u64(dur.max(0) as f64 * 60.0 / step.max(1) as f64).saturating_add(1);
+        let want = crate::track::point_count(dur, step);
         if want > self.track_points_left || want > 20_000 {
             self.note_once("a satellite ground track asks for more points than the viewer computes; it is not drawn");
             return;
         }
+        let Some(tr) = crate::track::ground_track_metered(&orb, start, dur, step, &mut self.resonance_work_left) else {
+            self.note_once("a satellite ground track exceeds the viewer's resonance work limit; it is not drawn");
+            return;
+        };
         self.track_points_left -= want;
-        let tr = crate::track::ground_track(&orb, start, dur, step);
         let Some(mv) = self.st.map.clone() else { return };
         let mut segs = Vec::new();
         let mut prev: Option<f64> = None;
@@ -2313,7 +2347,13 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             "A" => {
                 for op in c["ops"].as_array().unwrap_or(&vec![]) {
                     match op[0].as_str().unwrap_or("") {
-                        "TIMELINE" => timeline = json!({"duration_ms": nu(&op[1]) * 10, "fps": nu(&op[2]), "loop": nu(&op[3]) != 0}),
+                        "TIMELINE" => {
+                            if let Some(ms) = timeline_ms(nu(&op[1])) {
+                                timeline = json!({"duration_ms": ms, "fps": nu(&op[2]), "loop": nu(&op[3]) != 0});
+                            } else {
+                                it.note_once("an animation timeline has out-of-range duration; it is not used");
+                            }
+                        }
                         "TRACK" => {
                             let keys = op[4].as_array().map(|k| k.iter().map(|p| (nf(&p[0]), nf(&p[1]))).collect()).unwrap_or_default();
                             it.tracks.entry(nu(&op[1])).or_default().insert(nu(&op[2]), (nbyte(&op[3]), keys));
@@ -2486,8 +2526,8 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         it.banner(&notices);
         it.mark = None;
     }
-    let w = f64_i32(it.w.round().max(1.0));
-    let h = f64_i32(it.h.round().max(1.0));
+    let w = crate::casts::viewport_pixels(it.w);
+    let h = crate::casts::viewport_pixels(it.h);
     let svg = to_svg(w, h, &it.cmds, &it.patterns, &it.rasters, &it.tags);
     // Preserve every reference entry in order, without painting labels into the artwork.
     notices.extend(reference_notices);
@@ -2544,6 +2584,22 @@ impl Interp {
 #[cfg(test)]
 mod numeric_render_tests {
     use super::*;
+
+    #[test]
+    fn timeline_milliseconds_stay_exact_in_browser_metadata() {
+        let last = ((1u64 << 53) - 1) / 10;
+        assert_eq!(timeline_ms(125), Some(1250));
+        assert_eq!(timeline_ms(last), Some(last * 10));
+        assert_eq!(timeline_ms(last + 1), None);
+    }
+
+    #[test]
+    fn chart_scale_preserves_normal_telemetry_exponents() {
+        assert_eq!(chart_scale(-2), Some(0.01));
+        assert_eq!(chart_scale(2), Some(100.0));
+        assert!(chart_scale(308).is_some_and(f64::is_finite));
+        assert_eq!(chart_scale(309), None);
+    }
 
     #[test]
     fn numeric_view_operands_keep_wire_integer_domains() {

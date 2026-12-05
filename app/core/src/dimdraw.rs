@@ -45,7 +45,8 @@ fn p3(p: (i64, i64, i64)) -> (f64, f64, f64) {
     (p.0 as f64, p.1 as f64, p.2 as f64)
 }
 fn sub(a: (i64, i64, i64), b: (i64, i64, i64)) -> (f64, f64, f64) {
-    ((a.0 - b.0) as f64, (a.1 - b.1) as f64, (a.2 - b.2) as f64)
+    (i128::from(a.0).saturating_sub(i128::from(b.0)) as f64,
+        i128::from(a.1).saturating_sub(i128::from(b.1)) as f64, i128::from(a.2).saturating_sub(i128::from(b.2)) as f64)
 }
 fn add(a: (f64, f64, f64), b: (f64, f64, f64)) -> (f64, f64, f64) {
     (a.0 + b.0, a.1 + b.1, a.2 + b.2)
@@ -254,7 +255,8 @@ fn chain(it: &mut Interp, setup: &Setup, axis: u8, base: (i64, i64, i64), oaxis:
         linear(it, setup, w[0], w[1], Some(&off), &label);
     }
     if overall && pts.len() > 2 {
-        let off2 = Off::Axis(oaxis, d * 2);
+        let Some(offset) = d.checked_mul(2) else { return; };
+        let off2 = Off::Axis(oaxis, offset);
         let label = dims::value_text(len3(sub_f(*pts.last().unwrap(), pts[0])), *setup, opts, "len");
         linear(it, setup, pts[0], *pts.last().unwrap(), Some(&off2), &label);
     }
@@ -337,7 +339,7 @@ fn angular(it: &mut Interp, setup: &Setup, v: (i64, i64, i64), p1: (i64, i64, i6
     stroke(it, &arcp, 0.55);
     let l = setup.text_size() * 0.75;
     arrow(it, arcp[0], arcp[1], l);
-    arrow(it, *arcp.last().unwrap(), arcp[arcp.len() - 2], l);
+    arrow(it, *arcp.last().unwrap(), arcp[arcp.len().saturating_sub(2)], l);
     let mid = arcp[arcp.len() / 2];
     let (dx, dy) = (mid.0 - vs.0, mid.1 - vs.1);
     let nrm = (dx * dx + dy * dy).sqrt().max(1e-9);

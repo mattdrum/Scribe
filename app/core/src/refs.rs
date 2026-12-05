@@ -89,7 +89,7 @@ fn read_entry(r: &mut R<'_>, prev_origin: Option<&str>) -> Result<Reference, Rea
     let flags = r.u8()?;
     let rel = flags >> 5;
     let relation = if rel == 7 {
-        u128::from(r.u()?) + u128::from(rel)
+        u128::from(r.u()?).checked_add(u128::from(rel)).ok_or_else(|| ReadError("reference timestamp out of range".into()))?
     } else {
         u128::from(rel)
     };
@@ -182,7 +182,7 @@ pub fn inspect(bytes: &[u8], complete: bool) -> Result<ReceiptReferences, ReadEr
     let library_start = r.p;
     if r.u()? == 0 {
         let count = r.size()?;
-        if count > (raw.len() - r.p) / 4 {
+        if count > (raw.len().saturating_sub(r.p)) / 4 {
             return Err(ReadError("short library list".into()));
         }
         for _ in 0..count {
@@ -202,7 +202,7 @@ pub fn inspect(bytes: &[u8], complete: bool) -> Result<ReceiptReferences, ReadEr
         if seen == MAX_CHUNKS {
             return Err(ReadError("too many chunks for complete message admission".into()));
         }
-        seen += 1;
+        seen = seen.saturating_add(1);
         let start = r.p;
         let typ = r.u8()?;
         if !(typ & 0x7f).is_ascii_alphabetic() {
@@ -233,7 +233,7 @@ pub fn inspect(bytes: &[u8], complete: bool) -> Result<ReceiptReferences, ReadEr
     for (compressed, data) in framed_refs {
         let ok = if compressed {
             if let Some(inflated) = inflate_ref(data, budget) {
-                budget -= inflated.len();
+                budget = budget.saturating_sub(inflated.len());
                 read_entries(&inflated, &mut entries)
             } else {
                 notices.push("A compressed REF chunk could not be decoded.");

@@ -141,14 +141,15 @@ pub(crate) fn read(hex: &str) -> Result<Schematic, String> {
 }
 
 fn checked_render_int(v: f64) -> Result<i64, ReadError> {
-    if !v.is_finite() || !(-9223372036854775808.0..9223372036854775808.0).contains(&v) {
-        return Err(ReadError("schematic render coordinate out of range".into()));
-    }
-    // This is a renderer's float-to-grid quantization with an explicit domain check,
-    // not a conversion of a received integer.
-    Ok(crate::casts::f64_i64(v))
+    crate::casts::render_grid(v)
+        .ok_or_else(|| ReadError("schematic render coordinate out of range".into()))
 }
 
+fn grid_add(value: i64, delta: i64) -> Result<i64, ReadError> {
+    value.checked_add(delta).ok_or_else(|| ReadError("schematic coordinate out of range".into()))
+}
+
+#[deny(clippy::arithmetic_side_effects)]
 fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
     let ox = r.s()?;
     let oy = r.s()?;
@@ -202,8 +203,8 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
         let ty = r.u()?;
         let orientation = r.p;
         let o = r.u8()?;
-        px += r.s()?;
-        py += r.s()?;
+        px = grid_add(px, r.s()?)?;
+        py = grid_add(py, r.s()?)?;
         let xy_end = r.p;
         let param = if o & 128 != 0 { Some(r.u()?) } else { None };
         let sym = usize::try_from(ty).ok().and_then(|i| lib.get(i));
@@ -263,7 +264,12 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
             let mut pins = Vec::new();
             let mut prev: Option<u64> = None;
             for _ in 0..k {
-                let x = if prev.is_none() { r.u()? } else { prev.unwrap() + 1 + r.u()? };
+                let delta = r.u()?;
+                let x = match prev {
+                    None => delta,
+                    Some(last) => last.checked_add(1).and_then(|next| next.checked_add(delta))
+                        .ok_or_else(|| ReadError("schematic net pin index out of range".into()))?,
+                };
                 if let Some(pin) = usize::try_from(x).ok().and_then(|i| owner.get(i)) { pins.push(*pin); }
                 prev = Some(x);
             }
@@ -275,10 +281,6 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
     if fl & 128 != 0 {
         let mut cur = (0i64, 0i64);
         let nw = r.size()?;
-        let mut owner = Vec::new();
-        for p in &parts {
-            for j in 0..p.pins.len() { owner.push((p.x, p.y, j)); }
-        }
         for _ in 0..nw {
             let h = r.u()?;
             let nseg = usize::try_from(h >> 2).map_err(|_| ReadError("wire segment count does not fit".into()))?;
@@ -286,7 +288,7 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
                 let k = r.size()?;
                 let mut pts = Vec::new();
                 for _ in 0..k {
-                    cur = (cur.0 + r.s()?, cur.1 + r.s()?);
+                    cur = (grid_add(cur.0, r.s()?)?, grid_add(cur.1, r.s()?)?);
                     pts.push(cur);
                 }
                 wires.push(pts);
@@ -296,15 +298,18 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
                     let mut n = 0usize;
                     let mut found = None;
                     for p in &parts {
-                        if pin < n + p.pins.len() {
-                            found = pin_grid_raw(&p.pins, p.x, p.y, p.rot, p.mirror, pin - n);
+                        let end = n.checked_add(p.pins.len())
+                            .ok_or_else(|| ReadError("schematic pin count out of range".into()))?;
+                        if pin < end {
+                            let local = pin.checked_sub(n).ok_or_else(|| ReadError("schematic pin index out of range".into()))?;
+                            found = pin_grid_raw(&p.pins, p.x, p.y, p.rot, p.mirror, local)?;
                             break;
                         }
-                        n += p.pins.len();
+                        n = end;
                     }
                     found.unwrap_or(cur)
                 } else {
-                    cur = (cur.0 + r.s()?, cur.1 + r.s()?);
+                    cur = (grid_add(cur.0, r.s()?)?, grid_add(cur.1, r.s()?)?);
                     cur
                 };
                 let mut pts = vec![st];
@@ -312,7 +317,7 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
                 for _ in 0..nseg {
                     let len = r.s()?;
                     let (x, y) = *pts.last().unwrap();
-                    pts.push(if vert { (x, y + len) } else { (x + len, y) });
+                    pts.push(if vert { (x, grid_add(y, len)?) } else { (grid_add(x, len)?, y) });
                     vert = !vert;
                 }
                 cur = *pts.last().unwrap();
@@ -320,21 +325,21 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
             }
         }
     } else if !nets.is_empty() {
-        let gparts: Vec<crate::route::GPart> = parts.iter().map(|p| {
-            let pins = (0..p.pins.len()).filter_map(|j| {
-                Some(crate::route::GPin {
-                    at: pin_grid_raw(&p.pins, p.x, p.y, p.rot, p.mirror, j)?,
-                    dir: pin_dir_idx(&p.pins, p.rot, p.mirror, j),
-                })
-            }).collect();
+        let gparts = parts.iter().map(|p| {
+            let mut pins = Vec::new();
+            for j in 0..p.pins.len() {
+                if let Some(at) = pin_grid_raw(&p.pins, p.x, p.y, p.rot, p.mirror, j)? {
+                    pins.push(crate::route::GPin { at, dir: pin_dir_idx(&p.pins, p.rot, p.mirror, j) });
+                }
+            }
             let (mut x0, mut y0) = tf_xy(p.bbox.0, p.bbox.1, p.rot, p.mirror);
             let (mut x1, mut y1) = tf_xy(p.bbox.2, p.bbox.3, p.rot, p.mirror);
             x0 = x0 / 8.0 + p.x as f64;
             y0 = y0 / 8.0 + p.y as f64;
             x1 = x1 / 8.0 + p.x as f64;
             y1 = y1 / 8.0 + p.y as f64;
-            crate::route::GPart { klass: p.klass.clone(), pins, bbox: (x0, y0, x1, y1) }
-        }).collect();
+            Ok(crate::route::GPart { klass: p.klass.clone(), pins, bbox: (x0, y0, x1, y1) })
+        }).collect::<Result<Vec<_>, ReadError>>()?;
         wires.extend(crate::route::route(&gparts, &nets));
     }
     let _ = (ew, eh);
@@ -347,7 +352,7 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
     ];
     let k = step / 8.0;
     let wc = (0.11 * step).max(0.5);
-    ops.push(op("WIDTH", vec![num(checked_render_int((2.0 * wc / k).round().max(1.0))?)]));
+    ops.push(op("WIDTH", vec![num(checked_render_int((2.0 * wc / k).max(1.0))?)]));
     let mut components = Vec::new();
     let mut label_ops = Vec::new();
     let mut refs: HashMap<String, u64> = HashMap::new();
@@ -355,12 +360,12 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
         let cx = ox as f64 + p.x as f64 * step;
         let cy = oy as f64 + p.y as f64 * step;
         ops.push(op("PUSH", vec![]));
-        ops.push(op("TRANSLATE", vec![num(checked_render_int(cx.round())?), num(checked_render_int(cy.round())?)]));
+        ops.push(op("TRANSLATE", vec![num(checked_render_int(cx)?), num(checked_render_int(cy)?)]));
         if p.rot != 0 {
-            ops.push(op("ROTATE", vec![num(256 * p.rot as i64)]));
+            ops.push(op("ROTATE", vec![num(256_i64.saturating_mul(i64::from(p.rot)))]));
         }
-        let sc = checked_render_int((k * 256.0).round())?;
-        ops.push(op("SCALE", vec![num(if p.mirror { -sc } else { sc }), num(sc)]));
+        let sc = checked_render_int(k * 256.0)?;
+        ops.push(op("SCALE", vec![num(if p.mirror { sc.checked_neg().ok_or_else(|| ReadError("schematic scale out of range".into()))? } else { sc }), num(sc)]));
         if p.ops.is_empty() {
             ops.push(op("RECT", vec![pt(-16, -12), num(32), num(24)]));
         } else {
@@ -371,10 +376,13 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
         let mut labels = Vec::new();
         if p.klass == "part" && !p.prefix.is_empty() {
             let n = refs.entry(p.prefix.clone()).or_insert(0);
-            *n = p.explicit_ref.map(|r| r >> 3).unwrap_or(*n + 1);
+            *n = match p.explicit_ref {
+                Some(reference) => reference >> 3,
+                None => n.checked_add(1).ok_or_else(|| ReadError("schematic reference count out of range".into()))?,
+            };
             label = format!("{}{}", p.prefix, *n);
             if let Some(unit @ 1..=7) = p.explicit_ref.and_then(|r| u8::try_from(r & 7).ok()) {
-                label.push(char::from(b'A' + unit - 1));
+                label.push(char::from(b'A'.saturating_add(unit.saturating_sub(1))));
             }
         }
         let a = tf_xy(p.bbox.0, p.bbox.1, p.rot, p.mirror);
@@ -393,27 +401,30 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
             label_ops.push(op("TEXT",vec![pt(checked_render_int(x)?,checked_render_int(y)?),json!(text)]));
         }
         components.push(Component {
-            pins: p.pins.iter().enumerate().map(|(j,pin)| json!({"name":pin.name,"grid":pin_grid_raw(&p.pins,p.x,p.y,p.rot,p.mirror,j)})).collect(),
+            pins: p.pins.iter().enumerate().map(|(j,pin)| {
+                let grid = pin_grid_raw(&p.pins, p.x, p.y, p.rot, p.mirror, j)?;
+                Ok(json!({"name":pin.name,"grid":grid}))
+            }).collect::<Result<Vec<_>, ReadError>>()?,
             reference: label, kind: p.kind.clone(), value: p.value.clone(),
             grid: [p.x, p.y], rotation: u16::from(p.rot) * 90, mirror: p.mirror, flip:p.flip, labels,
             bounds,
         });
     }
-    ops.push(op("WIDTH", vec![num(checked_render_int((2.0 * wc).round().max(1.0))?)]));
+    ops.push(op("WIDTH", vec![num(checked_render_int((2.0 * wc).max(1.0))?)]));
     ops.push(op("STROKE", vec![num(1)]));
     ops.push(op("FILL", vec![num(0)]));
     for w in &wires {
         if w.len() < 2 { continue; }
         let pts = w.iter().skip(1).map(|(x, y)| {
-            Ok(pt(checked_render_int((ox as f64 + *x as f64 * step).round())?,
-                  checked_render_int((oy as f64 + *y as f64 * step).round())?))
+            Ok(pt(checked_render_int(ox as f64 + *x as f64 * step)?,
+                  checked_render_int(oy as f64 + *y as f64 * step)?))
         }).collect::<Result<Vec<Value>, ReadError>>()?;
-        let p0 = (checked_render_int((ox as f64 + w[0].0 as f64 * step).round())?, checked_render_int((oy as f64 + w[0].1 as f64 * step).round())?);
+        let p0 = (checked_render_int(ox as f64 + w[0].0 as f64 * step)?, checked_render_int(oy as f64 + w[0].1 as f64 * step)?);
         ops.push(op("MOVE", vec![pt(p0.0, p0.1)]));
         ops.push(op("POLYLINE", vec![Value::Array(pts)]));
     }
     ops.push(op("TSIZE", vec![num(checked_render_int(label_size)?)]));
-    ops.push(op("WIDTH", vec![num(checked_render_int((0.18 * step).round().max(1.0))?)]));
+    ops.push(op("WIDTH", vec![num(checked_render_int((0.18 * step).max(1.0))?)]));
     ops.extend(label_ops);
     ops.push(op("POP", vec![]));
     let mut spice = String::from("* SCRIBE schematic\n");
@@ -432,6 +443,7 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
     Ok(Schematic { layout, ops, spice, wires, components, nets })
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn synth_ic(p: u64) -> (Vec<Value>, Vec<Pin>, (f64, f64, f64, f64)) {
     let nl = i64::try_from(p & 31).expect("bounded packed IC field");
     let nr = i64::try_from((p >> 5) & 31).expect("bounded packed IC field");
@@ -441,45 +453,53 @@ fn synth_ic(p: u64) -> (Vec<Value>, Vec<Pin>, (f64, f64, f64, f64)) {
     if w == 0 {
         w = 6;
     }
-    let g = 8.0;
-    let big_w = w as f64 * 2.0 * g;
-    let rows = (nl.max(nr).max(1)) as f64;
-    let big_h = rows * 2.0 * g;
-    let x0 = -big_w / 2.0;
-    let y0 = -big_h / 2.0;
+    const G: i64 = 8;
+    const PITCH: i64 = 16;
+    // The packed width is at most 2^46−1. At 16 units per column, body
+    // dimensions and all pin coordinates remain below 2^50 in magnitude.
+    let big_w = w.saturating_mul(PITCH);
+    let big_h = nl.max(nr).max(1).saturating_mul(PITCH);
+    let x0 = big_w.saturating_neg().div_euclid(2);
+    let y0 = big_h.saturating_neg().div_euclid(2);
+    let x1 = x0.saturating_neg();
+    let y1 = y0.saturating_neg();
     let mut ops = vec![
         op("FILL", vec![num(0)]),
-        op("RECT", vec![pt(crate::casts::f64_i64(x0.round()), crate::casts::f64_i64(y0.round())), num(crate::casts::f64_i64(big_w.round())), num(crate::casts::f64_i64(big_h.round()))]),
+        op("RECT", vec![pt(x0, y0), num(big_w), num(big_h)]),
     ];
     let mut pins = Vec::new();
-    let mut add = |ops: &mut Vec<Value>, pins: &mut Vec<Pin>, x: f64, y: f64, dir: &str, x2: f64, y2: f64| {
-        ops.push(op("MOVE", vec![pt(crate::casts::f64_i64(x.round()), crate::casts::f64_i64(y.round()))]));
-        ops.push(op("LINE", vec![pt(crate::casts::f64_i64(x2.round()), crate::casts::f64_i64(y2.round()))]));
-        pins.push(Pin { name: format!("{}", pins.len() + 1), x, y, dir: dir.into() });
+    let add = |ops: &mut Vec<Value>, pins: &mut Vec<Pin>, x: i64, y: i64, dir: &str, x2: i64, y2: i64| {
+        ops.push(op("MOVE", vec![pt(x, y)]));
+        ops.push(op("LINE", vec![pt(x2, y2)]));
+        pins.push(Pin { name: pins.len().saturating_add(1).to_string(), x: x as f64, y: y as f64, dir: dir.into() });
     };
+    let xmin = x0.saturating_sub(PITCH);
+    let xmax = x1.saturating_add(PITCH);
+    let ymin = y0.saturating_sub(PITCH);
+    let ymax = y1.saturating_add(PITCH);
     for k in 0..nl {
-        let y = y0 + g + 2.0 * g * k as f64;
-        add(&mut ops, &mut pins, x0 - 2.0 * g, y, "L", x0, y);
+        let y = y0.saturating_add(G).saturating_add(PITCH.saturating_mul(k));
+        add(&mut ops, &mut pins, xmin, y, "L", x0, y);
     }
     for k in 0..nr {
-        let y = y0 + g + 2.0 * g * k as f64;
-        add(&mut ops, &mut pins, -x0 + 2.0 * g, y, "R", -x0, y);
+        let y = y0.saturating_add(G).saturating_add(PITCH.saturating_mul(k));
+        add(&mut ops, &mut pins, xmax, y, "R", x1, y);
     }
     for k in 0..nt {
-        let x = x0 + 2.0 * g * (k as f64 + 1.0);
-        add(&mut ops, &mut pins, x, y0 - 2.0 * g, "U", x, y0);
+        let x = x0.saturating_add(PITCH.saturating_mul(k.saturating_add(1)));
+        add(&mut ops, &mut pins, x, ymin, "U", x, y0);
     }
     for k in 0..nb {
-        let x = x0 + 2.0 * g * (k as f64 + 1.0);
-        add(&mut ops, &mut pins, x, -y0 + 2.0 * g, "D", x, -y0);
+        let x = x0.saturating_add(PITCH.saturating_mul(k.saturating_add(1)));
+        add(&mut ops, &mut pins, x, ymax, "D", x, y1);
     }
-    let bb = (
-        if nl > 0 { x0 - 2.0 * g } else { x0 },
-        if nt > 0 { y0 - 2.0 * g } else { y0 },
-        if nr > 0 { -x0 + 2.0 * g } else { -x0 },
-        if nb > 0 { -y0 + 2.0 * g } else { -y0 },
+    let bbox = (
+        if nl > 0 { xmin } else { x0 },
+        if nt > 0 { ymin } else { y0 },
+        if nr > 0 { xmax } else { x1 },
+        if nb > 0 { ymax } else { y1 },
     );
-    (ops, pins, bb)
+    (ops, pins, (bbox.0 as f64, bbox.1 as f64, bbox.2 as f64, bbox.3 as f64))
 }
 
 fn tf_xy(mut px: f64, mut py: f64, rot: u8, mirror: bool) -> (f64, f64) {
@@ -512,8 +532,9 @@ fn pin_dir_idx(pins: &[Pin], rot: u8, mirror: bool, j: usize) -> usize {
     }
 }
 
-fn pin_grid_raw(pins: &[Pin], x: i64, y: i64, rot: u8, mirror: bool, j: usize) -> Option<(i64, i64)> {
-    let pin = pins.get(j)?;
+#[deny(clippy::arithmetic_side_effects)]
+fn pin_grid_raw(pins: &[Pin], x: i64, y: i64, rot: u8, mirror: bool, j: usize) -> Result<Option<(i64, i64)>, ReadError> {
+    let Some(pin) = pins.get(j) else { return Ok(None); };
     let (mut px, mut py) = (pin.x, pin.y);
     if mirror { px = -px; }
     for _ in 0..rot {
@@ -521,12 +542,13 @@ fn pin_grid_raw(pins: &[Pin], x: i64, y: i64, rot: u8, mirror: bool, j: usize) -
         py = px;
         px = nx;
     }
-    Some((x + crate::casts::f64_i64((px / 8.0).round()), y + crate::casts::f64_i64((py / 8.0).round())))
+    Ok(Some((grid_add(x, checked_render_int(px / 8.0)?)?,
+        grid_add(y, checked_render_int(py / 8.0)?)?)))
 }
 
 fn dec_me(r: &mut R) -> Result<(i64, i64), ReadError> {
     let v = r.u()?;
-    Ok((unzz(v >> 5), i64::try_from(v & 31).expect("masked five-bit exponent") - 15))
+    Ok((unzz(v >> 5), i64::try_from(v & 31).expect("masked five-bit exponent").saturating_sub(15)))
 }
 
 fn fmt_me(m: i64, e: i64, unit: &str) -> String {
@@ -536,31 +558,31 @@ fn fmt_me(m: i64, e: i64, unit: &str) -> String {
     // point directly to avoid rounding measurements or losing integer zeros.
     let mut digits = m.unsigned_abs().to_string();
     let len = i64::try_from(digits.len()).expect("at most 19 decimal digits");
-    let order = len - 1 + e;
-    let exponent = (order.div_euclid(3) * 3).clamp(-15, 12);
-    let point = len + e - exponent;
+    let order = len.saturating_sub(1).saturating_add(e);
+    let exponent = (order.div_euclid(3).saturating_mul(3)).clamp(-15, 12);
+    let point = len.saturating_add(e).saturating_sub(exponent);
     if point <= 0 {
-        digits = format!("0.{}{digits}", "0".repeat(usize::try_from(-point).expect("bounded decimal offset")));
+        digits = format!("0.{}{digits}", "0".repeat(usize::try_from(point.unsigned_abs()).expect("bounded decimal offset")));
     } else if point < len {
         digits.insert(usize::try_from(point).expect("bounded decimal offset"), '.');
     } else {
-        digits.push_str(&"0".repeat(usize::try_from(point).expect("bounded decimal offset") - digits.len()));
+        digits.push_str(&"0".repeat(usize::try_from(point).expect("bounded decimal offset").saturating_sub(digits.len())));
     }
     if digits.contains('.') {
         digits.truncate(digits.trim_end_matches('0').trim_end_matches('.').len());
     }
-    let prefix = ["f", "p", "n", "u", "m", "", "k", "M", "G", "T"][usize::try_from((exponent + 15) / 3).expect("clamped SI prefix index")];
+    let prefix = ["f", "p", "n", "u", "m", "", "k", "M", "G", "T"][usize::try_from(exponent.saturating_add(15).div_euclid(3)).expect("clamped SI prefix index")];
     format!("{}{digits}{prefix}{suffix}", if m < 0 { "-" } else { "" })
 }
 
 fn dec_text(r: &mut R) -> Result<String, ReadError> {
     let k = r.u()?;
-    if k == 0 { tstr(r) } else { Ok(usize::try_from(k - 1).ok().map(part_name).unwrap_or("?").to_string()) }
+    if k == 0 { tstr(r) } else { Ok(usize::try_from(k.saturating_sub(1)).ok().map(part_name).unwrap_or("?").to_string()) }
 }
 
 fn dec_pinname(r: &mut R) -> Result<String, ReadError> {
     let k = r.u()?;
-    if k == 0 { tstr(r) } else { Ok(include_str!("../assets/schematic-pin-names.txt").lines().nth(usize::try_from(k-1).map_err(|_| ReadError("pin name index does not fit".into()))?).unwrap_or("?").into()) }
+    if k == 0 { tstr(r) } else { Ok(include_str!("../assets/schematic-pin-names.txt").lines().nth(usize::try_from(k.saturating_sub(1)).map_err(|_| ReadError("pin name index does not fit".into()))?).unwrap_or("?").into()) }
 }
 
 fn part_name(i: usize) -> &'static str {
@@ -571,7 +593,30 @@ fn part_name(i: usize) -> &'static str {
 
 fn _hex_unused() {}
 fn hex_decode(s: &str) -> Result<Vec<u8>, String> {
-    if s.len() % 2 != 0 { return Err("odd hex".into()); }
-    (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).map_err(|e| e.to_string())).collect()
+    let pairs = s.as_bytes().chunks_exact(2);
+    if !pairs.remainder().is_empty() { return Err("odd hex".into()); }
+    pairs.map(|pair| {
+        let text = std::str::from_utf8(pair).map_err(|_| "invalid hex".to_string())?;
+        u8::from_str_radix(text, 16).map_err(|e| e.to_string())
+    }).collect()
 }
 
+
+
+#[cfg(test)]
+mod geometry_tests {
+    use super::*;
+
+    #[test]
+    fn packed_ic_geometry_keeps_exact_integer_width_and_pin_placement() {
+        let (ops, pins, bbox) = synth_ic(1 | (1 << 5));
+        assert_eq!(ops[1], json!(["RECT", [-48, -8], 96, 16]));
+        assert_eq!(bbox, (-64.0, -8.0, 64.0, 8.0));
+        assert_eq!(pin_grid_raw(&pins, 10, 3, 0, false, 0).unwrap(), Some((2, 3)));
+        assert_eq!(pin_grid_raw(&pins, 10, 3, 1, false, 0).unwrap(), Some((10, -5)));
+        assert_eq!(pin_grid_raw(&pins, 10, 3, 0, false, 2).unwrap(), None);
+        let (ops, pins, _) = synth_ic(u64::MAX);
+        assert_eq!(pins.len(), 92);
+        assert_eq!(ops[1][2], json!(1_125_899_906_842_608_i64));
+    }
+}

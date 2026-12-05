@@ -1,5 +1,6 @@
 //! Explicit quantization at renderer and authored numeric boundaries.
-//! Wire integers use checked TryFrom and never use these float helpers.
+//! Raw wire integers use checked conversions. Renderer floats derived from
+//! decoded values stay in a bounded domain before any quantization.
 
 macro_rules! signed_quantizer {
     ($name:ident, $dst:ty) => {
@@ -38,6 +39,20 @@ unsigned_quantizer!(f64_u64, u64);
 unsigned_quantizer!(f64_u8, u8);
 unsigned_quantizer!(f64_usize, usize);
 
+/// SVG viewport metadata is a positive signed 32-bit pixel count. Clip to
+/// that range before rounding, including replacing an invalid/NaN size with 1.
+pub(crate) fn viewport_pixels(v: f64) -> i32 {
+    f64_i32(v.max(1.0).min(f64::from(i32::MAX)).round())
+}
+
+/// Schematic render-grid coordinates are signed 64-bit; +2^63 is outside
+/// the domain and −2^63 is in it. Reject out-of-domain geometry rather than
+/// clipping it to a different position. Test the domain before rounding.
+pub(crate) fn render_grid(v: f64) -> Option<i64> {
+    const EXCLUSIVE_HIGH: f64 = 9_223_372_036_854_775_808.0;
+    (-EXCLUSIVE_HIGH..EXCLUSIVE_HIGH).contains(&v).then(|| f64_i64(v.round()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -75,6 +90,17 @@ mod tests {
             } else { <$dst>::MAX };
             assert_eq!($f(hi.next_down()), expected);
         }};
+    }
+
+    #[test]
+    fn viewport_and_grid_round_only_in_their_output_domain() {
+        assert_eq!(viewport_pixels(f64::NAN), 1);
+        assert_eq!(viewport_pixels(f64::INFINITY), i32::MAX);
+        assert_eq!(viewport_pixels(100.6), 101);
+        assert_eq!(render_grid(-1.5), Some(-2));
+        assert_eq!(render_grid(-9_223_372_036_854_775_808.0), Some(i64::MIN));
+        assert_eq!(render_grid(9_223_372_036_854_775_808.0), None);
+        assert_eq!(render_grid(f64::INFINITY), None);
     }
 
     #[test]

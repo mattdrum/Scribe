@@ -31,7 +31,7 @@ impl<'a> R<'a> {
             return Err(ReadError("read past end".into()));
         }
         let v = self.b.get(self.p).copied().ok_or_else(|| ReadError("read past end".into()))?;
-        self.p += 1;
+        self.p = self.p.checked_add(1).ok_or_else(|| ReadError("cursor out of range".into()))?;
         Ok(v)
     }
     pub fn u(&mut self) -> Result<u64, ReadError> {
@@ -56,11 +56,8 @@ impl<'a> R<'a> {
         Ok(unzz(self.u()?))
     }
     pub fn raw(&mut self, n: usize) -> Result<&'a [u8], ReadError> {
-        if n > self.end.saturating_sub(self.p) {
-            return Err(ReadError("short read".into()));
-        }
-        // The remaining-length check proves this addition fits usize.
-        let end = self.p + n;
+        let end = self.p.checked_add(n).filter(|&end| end <= self.end)
+            .ok_or_else(|| ReadError("short read".into()))?;
         let d = self.b.get(self.p..end).ok_or_else(|| ReadError("short read".into()))?;
         self.p = end;
         Ok(d)
@@ -105,7 +102,7 @@ pub fn crc16(data: &[u8]) -> u16 {
 
 pub fn hex_encode(data: &[u8]) -> String {
     const H: &[u8; 16] = b"0123456789abcdef";
-    let mut s = String::with_capacity(data.len() * 2);
+    let mut s = String::with_capacity(cap(data.len().saturating_mul(2)));
     for &b in data {
         s.push(H[(b >> 4) as usize] as char);
         s.push(H[(b & 0xf) as usize] as char);

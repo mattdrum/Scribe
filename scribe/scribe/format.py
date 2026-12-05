@@ -141,12 +141,11 @@ class R:
         return s
 
     def rawstr(self):
-        n = self.u()
-        d = bytes(self.b[self.p:self.p + n])
-        self.p += n
-        return d.decode("utf-8")
+        return self.raw(self.u()).decode("utf-8")
 
     def raw(self, n):
+        if n < 0 or n > min(self.end, len(self.b)) - self.p:
+            raise ValueError("short read")
         d = bytes(self.b[self.p:self.p + n])
         self.p += n
         return d
@@ -467,10 +466,43 @@ def layout_end(layout):
     return LAYOUT_END[id(layout)]
 
 
+class DecodeArithmeticLimit(ValueError):
+    """A framed payload reconstructs a value outside the shared i64 domain."""
+
+
+class DecodeTableLimit(ValueError):
+    """A framed payload exceeds the stream's remaining table work."""
+
+
+# Implementation guard, not a normative value; the ADR 0033 target remains TBD.
+MAX_TABLE_WORK = 1 << 20
+
+
+def _checked_i64(value):
+    if not -(1 << 63) <= value < (1 << 63):
+        raise DecodeArithmeticLimit("decoded arithmetic is outside supported bounds")
+    return value
+
+
+def _coordinate_scale(shift):
+    if not 0 <= shift < 63:
+        raise DecodeArithmeticLimit("decoded arithmetic is outside supported bounds")
+    return 1 << shift
+
+
+def _charge_table_work(left, cols, rows):
+    if rows and not cols:
+        raise DecodeTableLimit("table rows require at least one column")
+    work = cols * rows + cols + rows
+    if work > left[0]:
+        raise DecodeTableLimit("table work exceeds the per-stream limit")
+    left[0] -= work
+
+
 def _dec_chain(r: R, pen: Pen, layout, npts):
     hdr = r.u()
     n, nib = hdr >> 1, hdr & 1
-    q = 1 << pen.shift
+    q = _coordinate_scale(pen.shift)
     out = []
     cur = (pen.x, pen.y)
 
@@ -485,7 +517,10 @@ def _dec_chain(r: R, pen: Pen, layout, npts):
         for ref_key, pt_idx in layout:
             ref = cur if ref_key == "cur" else recon[ref_key]
             dx, dy = nxt()
-            recon[pt_idx] = (ref[0] + dx * q, ref[1] + dy * q)
+            recon[pt_idx] = (
+                _checked_i64(ref[0] + _checked_i64(dx * q)),
+                _checked_i64(ref[1] + _checked_i64(dy * q)),
+            )
         g = tuple(recon[i] for i in range(npts))
         out.append(g)
         cur = recon[layout_end(layout)]
@@ -520,7 +555,7 @@ def _single_dec(layout, n, r, pen):
     recon = {}
     for ref_key, i in layout:
         ref = cur if ref_key == "cur" else recon[ref_key]
-        recon[i] = (ref[0] + r.s(), ref[1] + r.s())
+        recon[i] = (_checked_i64(ref[0] + r.s()), _checked_i64(ref[1] + r.s()))
     pen.x, pen.y = recon[layout_end(layout)]
     return tuple(recon[i] for i in range(n))
 
@@ -620,7 +655,7 @@ def encode_ops(ops, w: W, pen: Pen = None):
 _NEST = threading.local()
 
 
-def decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=None):
+def decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=None, *, table_work=None):
     # SPEC 21: the depth counts every nested op body, also one reached through an op codec (a SCHEM
     # custom symbol), so no path can recurse without bound.
     depth = getattr(_NEST, "depth", 0)
@@ -628,12 +663,15 @@ def decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=No
         raise NestingTooDeep(f"op bodies nest deeper than {MAX_NEST_DEPTH} levels")
     _NEST.depth = depth + 1
     try:
-        return _decode_ops(r, end, pen, version, skipped)
+        return _decode_ops(r, end, pen, version, skipped, table_work)
     finally:
         _NEST.depth = depth
 
 
-def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=None):
+def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=None,
+                table_work=None):
+    if table_work is None:
+        table_work = [MAX_TABLE_WORK]
     pen = pen or Pen()
     ops = []
     while r.p < end:
@@ -681,8 +719,8 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
             elif f == "str":
                 args.append(r.str())
             elif f == "P":
-                x = pen.x + r.s()
-                y = pen.y + r.s()
+                x = _checked_i64(pen.x + r.s())
+                y = _checked_i64(pen.y + r.s())
                 pen.x, pen.y = x, y
                 args.append((x, y))
             elif f in ("C3", "Q2", "S2"):
@@ -700,6 +738,7 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
             elif f == "TBL":
                 flags = r.u8()
                 ncols, nrows, rowh = r.u(), r.u(), r.u()
+                _charge_table_work(table_work, ncols, nrows)
                 colw = [r.u() for _ in range(ncols)]
                 cells = []
                 for _ in range(nrows):
@@ -714,7 +753,7 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
                 args.append((flags, colw, rowh, cells))
             elif f == "ops":
                 body = r.raw(r.u())
-                args.append(decode_ops(R(body), len(body), Pen(), version, skipped))
+                args.append(decode_ops(R(body), len(body), Pen(), version, skipped, table_work=table_work))
             elif f == "NOTES":
                 ns = []
                 pv = 100
@@ -729,13 +768,15 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
                 ks = []
                 pt = pv = 0
                 for _ in range(r.u()):
-                    pt += r.u()
-                    pv += r.s()
+                    pt = _checked_i64(pt + _checked_i64(r.u()))
+                    pv = _checked_i64(pv + r.s())
                     ks.append((pt, pv))
                 args.append(ks)
             else:
                 args.append(dec_field(r, f))
         if name == "SHIFT":
+            if args[0] >= 1 << 32:
+                raise DecodeArithmeticLimit("decoded arithmetic is outside supported bounds")
             pen.shift = args[0]
         ops.append((name, *args))
     return ops
@@ -784,7 +825,7 @@ def _deltas_to_pts(vals, dim, q=1):
     prev = [0] * dim
     out = []
     for i in range(0, len(vals), dim):
-        prev = [prev[k] + vals[i + k] * q for k in range(dim)]
+        prev = [_checked_i64(prev[k] + _checked_i64(vals[i + k] * q)) for k in range(dim)]
         out.append(tuple(prev))
     return out
 
@@ -880,12 +921,12 @@ def dec_field(r, f):
         for _ in range(r.u()):
             face = []
             for _ in range(r.u()):
-                prev += r.s(); face.append(prev)
+                prev = _checked_i64(prev + r.s()); face.append(prev)
             out.append(face)
         return out
     if f == "GL":
         q = r.u8()
-        return (q, _deltas_to_pts(_dec_deltas(r), 2, 1 << q))
+        return (q, _deltas_to_pts(_dec_deltas(r), 2, _coordinate_scale(q)))
     raise ValueError(f)
 
 
@@ -921,20 +962,20 @@ def chunk_payload(c: Chunk) -> bytes:
     return bytes(w.b)
 
 
-def parse_payload(t: str, p: bytes, version=CORE_VERSION, skipped=None) -> Chunk:
+def parse_payload(t: str, p: bytes, version=CORE_VERSION, skipped=None, *, table_work=None) -> Chunk:
     r = R(p)
     c = Chunk(t)
     if t == "H":
         c.w, c.h, c.bg = r.u(), r.u(), r.u()
-        c.ops = decode_ops(r, len(p), version=version, skipped=skipped)
+        c.ops = decode_ops(r, len(p), version=version, skipped=skipped, table_work=table_work)
     elif t == "D":
         c.pass_ = r.u8()
-        c.ops = decode_ops(r, len(p), version=version, skipped=skipped)
+        c.ops = decode_ops(r, len(p), version=version, skipped=skipped, table_work=table_work)
     elif t == "T":
         c.tid, c.w, c.h, c.bg = r.u(), r.u(), r.u(), r.u()
-        c.ops = decode_ops(r, len(p), version=version, skipped=skipped)
+        c.ops = decode_ops(r, len(p), version=version, skipped=skipped, table_work=table_work)
     elif t in ("S", "A", "u", "r"):
-        c.ops = decode_ops(r, len(p), version=version, skipped=skipped)
+        c.ops = decode_ops(r, len(p), version=version, skipped=skipped, table_work=table_work)
     elif t == "G":
         c.page, c.title = r.u(), r.str()
     elif t in ("X", "x"):
@@ -1318,6 +1359,7 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
     skipped_ops = []
     seen = 0
     inflate_left = stream_inflate_budget(len(b))
+    table_work = [MAX_TABLE_WORK]
     while r.more():
         seen += 1
         if seen > MAX_CHUNKS:
@@ -1374,13 +1416,13 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
                     raise ScribeReject(f"unknown must-understand chunk type {t!r}")
                 if is_critical(t):
                     # keep a placeholder so the renderer can flag the picture as incomplete
-                    c = parse_payload(t, p, version=doc.version, skipped=skipped_ops)
+                    c = parse_payload(t, p, version=doc.version, skipped=skipped_ops, table_work=table_work)
                     c.cmode, c.dict_version = cmode, dver
                     doc.append(c)
                 if report is not None:
                     report.append((t, "unknown-critical" if is_critical(t) else "unknown-skipped"))
                 continue
-            c = parse_payload(t, p, version=doc.version, skipped=skipped_ops)
+            c = parse_payload(t, p, version=doc.version, skipped=skipped_ops, table_work=table_work)
             c.cmode, c.dict_version = cmode, dver
             if effective == "reject":
                 xm = _find_xopm(c.ops)
@@ -1393,7 +1435,8 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
                 report.append((t, "ok"))
         except ScribeReject:
             raise
-        except NestingTooDeep as e:     # SPEC 21: the chunk is framed correctly, so only it is lost
+        except (NestingTooDeep, DecodeArithmeticLimit, DecodeTableLimit) as e:
+            # The chunk is framed correctly, so only it is lost.
             reason = f"Chunk '{t}' could not be decoded: {e}"
             undec.append((t, reason))
             warn.append(reason)

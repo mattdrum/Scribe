@@ -105,7 +105,7 @@ def _fmt_exp(m, e):
 
 
 def _cks(line):
-    return sum(int(c) if c.isdigit() else (1 if c == "-" else 0) for c in line[:68]) % 10
+    return sum(int(c) if "0" <= c <= "9" else (1 if c == "-" else 0) for c in line[:68]) % 10
 
 
 def tle_pack(name, l1, l2):
@@ -142,19 +142,45 @@ def tle_unpack(op):
     return name, l1, l2
 
 
-def ground_track(op, start_unix_min, dur_min, step_s):
-    """-> list of (lat, lon) degrees using SGP4."""
+# Renderer budget; see the pinned SGP4 integration assumptions in app/core/src/track.rs.
+MAX_RESONANCE_WORK = 200_000
+
+
+def ground_track(op, start_unix_min, dur_min, step_s, charge_resonance=None):
+    """-> list of (lat, lon) degrees using SGP4, or None if a shared budget declines the track."""
+
     from sgp4.api import Satrec, jday
-    name, l1, l2 = tle_unpack(op)
-    sat = Satrec.twoline2rv(l1, l2)
+    _, l1, l2 = tle_unpack(op)
+    if len(l1) != 69 or len(l2) != 69 or not l1.isascii() or not l2.isascii():
+        return []
+    try:
+        sat = Satrec.twoline2rv(l1, l2)
+        t0 = dt.datetime.fromtimestamp(start_unix_min * 60, dt.timezone.utc)
+    except (OverflowError, OSError, ValueError):
+        return []
     out = []
-    t0 = dt.datetime.fromtimestamp(start_unix_min * 60, dt.timezone.utc)
     step_s = max(1, step_s)                                  # SPEC 21: as app/core/src/track.rs
-    for k in range(min(int(dur_min * 60 / step_s) + 1, 20_000)):
-        t = t0 + dt.timedelta(seconds=k * step_s)
+    n = min(max(dur_min, 0) * 60 // step_s + 1, 20_000)
+    # Python Satrec exposes the deep-space method, not its specific resonance
+    # flag. Charge all deep-space orbits conservatively.
+    if sat.method == "d":
+        epoch = (sat.jdsatepoch - 2440587.5 + sat.jdsatepochF) * 86400
+        start = start_unix_min * 60
+        span = max(abs(start - epoch), abs(start + (n - 1) * step_s - epoch))
+        work = n * (math.ceil(span / (60 * 720)) + 1)
+        if charge_resonance is None:
+            if work > MAX_RESONANCE_WORK:
+                return []  # Preserve the list API for independent callers.
+        elif not charge_resonance(work):
+            return None
+    for k in range(n):
+        try:
+            t = t0 + dt.timedelta(seconds=k * step_s)
+        except OverflowError:
+            break
         jd, fr = jday(t.year, t.month, t.day, t.hour, t.minute, t.second)
         e, r, _ = sat.sgp4(jd, fr)
-        if e:
+        if e or not all(map(math.isfinite, r)):
             continue
         # TEME -> ECEF with GMST (IAU-82), then geodetic (WGS84, iterative)
         T = (jd + fr - 2451545.0) / 36525

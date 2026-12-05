@@ -385,6 +385,13 @@ def simplify(pts):
     return out
 
 
+def _grid_add(value, delta):
+    result = value + delta
+    if not -(1 << 63) <= result < (1 << 63):
+        raise ValueError("schematic coordinate out of range")
+    return result
+
+
 def decode(b: bytes) -> Schematic:
     r = F.R(b)
     ox, oy = r.s(), r.s()
@@ -407,7 +414,7 @@ def decode(b: bytes) -> Schematic:
     px = py = 0
     for _ in range(n):
         t = r.u(); o = r.u8()
-        px += r.s(); py += r.s()
+        px = _grid_add(px, r.s()); py = _grid_add(py, r.s())
         info = s.symdefs.get(t) or (REG[t] if t < len(REG) else None)
         if info is None:
             raise ValueError(f"unknown schematic symbol index {t} (library 9 v1 has {len(REG)}; "
@@ -438,7 +445,10 @@ def decode(b: bytes) -> Schematic:
             k = h >> 1
             pins, prev = [], None
             for _ in range(k):
-                x = r.u() if prev is None else prev + 1 + r.u()
+                delta = r.u()
+                x = delta if prev is None else prev + 1 + delta
+                if x > (1 << 64) - 1:
+                    raise ValueError("schematic net pin index out of range")
                 pins.append(owner[x]); prev = x
             s.nets.append((name, pins))
     if fl & FL_WIRES:
@@ -449,22 +459,24 @@ def decode(b: bytes) -> Schematic:
             if nseg == 0:
                 pts = []
                 for _ in range(r.u()):
-                    cur = (cur[0] + r.s(), cur[1] + r.s()); pts.append(cur)
+                    cur = (_grid_add(cur[0], r.s()), _grid_add(cur[1], r.s())); pts.append(cur)
             else:
                 if h & 2:
                     i, j = owner[r.u()]
-                    st = s.parts[i].pin_grid(j)
+                    x, y = s.parts[i].pin_grid(j)
+                    st = (_grid_add(x, 0), _grid_add(y, 0))
                 else:
-                    st = (cur[0] + r.s(), cur[1] + r.s())
+                    st = (_grid_add(cur[0], r.s()), _grid_add(cur[1], r.s()))
                 pts = [st]
                 vert = bool(h & 1)
                 for _ in range(nseg):
                     L = r.s()
                     x, y = pts[-1]
-                    pts.append((x, y + L) if vert else (x + L, y))
+                    pts.append((x, _grid_add(y, L)) if vert else (_grid_add(x, L), y))
                     vert = not vert
             s.wires.append(pts)
-            cur = pts[-1]
+            if pts:
+                cur = pts[-1]
     return s
 
 

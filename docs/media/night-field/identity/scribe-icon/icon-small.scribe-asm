@@ -1,0 +1,29 @@
+; SCRIBE assembly (134 bytes)
+.scribe {'version': 1, 'caps': 0, 'libset': 1}  ; caps: none
+.chunk H {'w': 128, 'h': 128, 'bg': 0}
+COLOR 16, 25, 38, 43  ; #19262b
+COLOR 17, 143, 232, 189  ; #8fe8bd
+COLOR 18, 255, 196, 123  ; #ffc47b
+.chunk D {'pass_': 0}
+FILL 17
+STROKE 0
+RECT (0, 0), 128, 128
+FILL 18
+P_MOVE (98, 32)
+P_LINES [(90, 47), (49, 47)]
+P_CUBIC ((39, 47), (39, 57), (49, 57))
+P_LINE (75, 57)
+P_CUBIC ((99, 57), (103, 82), (87, 92))
+P_QUAD ((78, 98), (65, 98))
+P_LINES [(43, 98), (50, 83), (69, 83)]
+P_CUBIC ((79, 83), (80, 72), (69, 72))
+P_LINE (47, 72)
+P_CUBIC ((20, 72), (21, 42), (40, 34))
+P_QUAD ((46, 32), (53, 32))
+P_CLOSE
+P_END 1
+FILL 19
+P_MOVE (29, 76)
+P_LINES [(40, 79), (42, 89), (17, 106), (25, 94), (30, 91), (27, 89), (17, 103)]
+P_CLOSE
+P_END 1

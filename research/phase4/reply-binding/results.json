@@ -1,6 +1,14 @@
 {
   "fixture_is_same_station_revisions": true,
   "fixture_sha256": "b30ee0b42e079e78fd7f6d168afecec4a18d44f1f13bf918e7676102235e3df7",
+  "late_repliers_with_form_cached_B": {
+    "0": 718,
+    "1": 761,
+    "10": 1148,
+    "19": 1535,
+    "20": 1578,
+    "5": 933
+  },
   "ledger_B": {
     "archived_lab_body_each": 9,
     "bare_binding_each": 34,

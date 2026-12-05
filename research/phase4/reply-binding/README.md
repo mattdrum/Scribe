@@ -26,3 +26,14 @@ python research/phase4/reply-binding/measure.py --fixture /tmp/phase3-form-fixtu
 ```
 
 The paired results file pins exact fixture SHA-256, stock-framed sample hashes and accounting. No wire or registry change, no hardware or TX.
+
+Rechecked the exact pinned fixture on the post-#67 baseline, without selecting a
+reply layout. If some of the 20 assumed peers missed the shared binding but
+already hold the exact form, and each needs one extra standalone lab binding,
+the measured framing gives `718 + 43 × late_peers` bytes. With 1, 10, 19 and 20
+late peers the totals are **761**, **1,148**, **1,535** and **1,578** B respectively,
+against **1,538** B for always sending 20 independent cold bindings. This is a
+cost sensitivity, not a measured loss rate or an endorsement of individual
+retransmission. If peers also missed the form, these estimates no longer apply.
+An actual carrier, collision/expiry behavior and authenticated reply semantics
+still depend on the open #64/#65 decisions.

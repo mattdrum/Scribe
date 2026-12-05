@@ -85,6 +85,13 @@ def measure(fixture):
     for row in no_loss.values():
         row["illustrative_seconds_common_rate_and_guard"] = round(
             row["stream_bytes"] / rate + (row["logical_streams"] - 1) * guard, 3)
+    # Fixed 20-reply fixture, synthetic late arrivals with the exact form
+    # already cached. Price binding packets only, not a recovery protocol.
+    shared = no_loss["session_combined_broadcast"]["stream_bytes"]
+    all_cold = no_loss["per_replier_independent_cold"]["stream_bytes"]
+    late = {str(n): shared + n * len(binding_wire) for n in (0, 1, 5, 10, 19, 20)}
+    assert late == {"0": 718, "1": 761, "5": 933, "10": 1148, "19": 1535, "20": 1578}
+    assert late["19"] < all_cold < late["20"]
     return {
         "source": SOURCE, "fixture_sha256": receipt(data)["sha256"], "reply_count": 20,
         "fixture_is_same_station_revisions": True, "measurement_scope": "SCRIBE stream bytes; opaque lab bodies, no RF",
@@ -103,6 +110,7 @@ def measure(fixture):
                          len(source_form) + 20*len(binding) + warm},
         "no_loss": no_loss, "time_model": {"external_model_only": True, "common_rate_Bps": rate,
                                          "same_gap_seconds": guard, "gaps": "one between logical streams"},
+        "late_repliers_with_form_cached_B": late,
         "recovery_sensitivity_B": {
             "shared_plus_one_extra_full_form_and_binding": sum(sizes["session_combined_broadcast"]) + len(combined),
             "shared_plus_one_extra_binding_only_if_form_known": sum(sizes["session_combined_broadcast"]) + len(binding_wire)},

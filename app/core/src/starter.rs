@@ -734,7 +734,7 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
             notices.push(err);
             break;
         }
-        let t = apply_overrides(compiled, &r.overrides);
+        let mut t = apply_overrides(compiled, &r.overrides);
         let flat = flat_slots(&r.slots);
         let values = match tm.fields.iter().map(|f| expand_field(f, &flat).map(Value::String)).collect::<Result<Vec<_>, _>>() {
             Ok(values) => values,
@@ -758,6 +758,10 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
             break;
         }
         let tcrc = crc16(&payload);
+        // This template was synthesized locally, not received as a T chunk.
+        if let Some(fields) = t.as_object_mut() {
+            fields.insert("tcrc".into(), json!(tcrc));
+        }
         out.push(t);
         out.push(json!({"type": "F", "tid": tid, "tcrc": tcrc, "values": values, "ops": [], "cmode": 0}));
     }

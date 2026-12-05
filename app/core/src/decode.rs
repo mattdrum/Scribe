@@ -1032,6 +1032,10 @@ fn parse_payload(t: &str, p: &[u8], version: u8, skipped: &mut Vec<u8>, table_wo
             decode_ops(&mut r, p.len(), version, skipped, table_work)?
         }
         "T" => {
+            // Bind fills to the received logical payload, before decoding can
+            // normalize opcodes or accepted non-minimal integer encodings.
+            if !fuel::charge(p.len()) { return Err(ReadError(fuel::EXHAUSTED.into())); }
+            m.insert("tcrc".into(), nu(u64::from(crc16(p))));
             let tid = r.u()?;
             let w = r.u()?;
             let h = r.u()?;

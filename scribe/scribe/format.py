@@ -459,6 +459,8 @@ class Chunk:
     # compression (0 raw, 1 zstd, 2 zstd + standard dictionary)
     cmode: int = 0
     dict_version: int = 0
+    # Local decode metadata, absent on a template constructed by the editor.
+    received_tcrc: int | None = None
 
     def _key(self):
         return (self.type, self.ops, self.w, self.h, self.bg, self.pass_, self.tid, self.tcrc,
@@ -1043,6 +1045,9 @@ def parse_payload(t: str, p: bytes, version=CORE_VERSION, skipped=None, *, table
         c.pass_ = r.u8()
         c.ops = decode_ops(r, len(p), version=version, skipped=skipped, table_work=table_work)
     elif t == "T":
+        # Compute from the received logical payload, not normalized operations.
+        r.charge(len(p))
+        c.received_tcrc = crc16(p)
         c.tid, c.w, c.h, c.bg = r.u(), r.u(), r.u(), r.u()
         c.ops = decode_ops(r, len(p), version=version, skipped=skipped, table_work=table_work)
     elif t in ("S", "A", "u", "r"):

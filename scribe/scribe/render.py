@@ -219,6 +219,7 @@ class Interpreter:
         self.layer_flags = {}
         self.pages = {0: ""}
         self.templates = templates if templates is not None else {}
+        self._received_templates = {}
         self.symbols = {}
         if stdlib:
             from .stdlib import STDLIB
@@ -382,6 +383,8 @@ class Interpreter:
             self._handle_object_error(kind, error)
 
     def _form_template_crc(self, tid, template):
+        if template.received_tcrc is not None:
+            return template.received_tcrc
         prior = self._render_template_crcs.get(tid)
         if prior is not None and prior[0] is template:
             return prior[1]
@@ -477,6 +480,8 @@ class Interpreter:
                             self.symbols[op[1]] = op[2]
                 elif c.type == "T":
                     self.templates[c.tid] = c
+                    if c.received_tcrc is not None:
+                        self._received_templates[c.tid, c.received_tcrc] = c
                 elif c.type == "D":
                     st0 = self.fresh_state()
                     if getattr(c, "inherit_ctx", False):      # SPEC 28.5: an annotation inherits the parent's map view
@@ -484,10 +489,12 @@ class Interpreter:
                     self.exec_ops(c.ops, st0)
                     self._ctx = {**getattr(self, "_ctx", {}), **{k: st0[k] for k in ("map", "mapopt") if st0.get(k) is not None}}
                 elif c.type == "F":
-                    t = self.templates.get(c.tid)
+                    t = self._received_templates.get((c.tid, c.tcrc))
+                    if t is None:
+                        t = self.templates.get(c.tid)
                     if t is not None:
                         self.budget.fuel.charge(1)
-                    if t is None or self._form_template_crc(c.tid, t) != c.tcrc:
+                    if t is None or t.tid != c.tid or self._form_template_crc(c.tid, t) != c.tcrc:
                         note = "Form template is missing or does not match; this form is not drawn."
                         if note not in self.incomplete:
                             self.incomplete.append(note)

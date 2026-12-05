@@ -342,7 +342,7 @@ pub(crate) struct Interp {
     links: Vec<Value>,
     components: Vec<Value>,
     page: u32,
-    templates: HashMap<u64, Arc<Value>>,
+    templates: HashMap<(u64, u64), Arc<Value>>,
     layer_flags: HashMap<u64, u64>,
     pub(crate) labels: Vec<(f64, f64, f64, f64)>,
     pub(crate) reference_cities: Vec<(String, Pt)>,
@@ -2878,13 +2878,16 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     }
     if !extra.is_empty() && fuel::charge(chunks.len()) {
         if let Ok(mut ex) = decode::decode(extra, Policy::BestEffort) {
-            let have: std::collections::HashSet<u64> = chunks.iter().filter(|c| c["type"].as_str() == Some("T")).map(|c| nu(&c["tid"])).collect();
+            let have: HashSet<(u64, u64)> = chunks.iter()
+                .filter(|c| c["type"].as_str() == Some("T"))
+                .filter_map(template_binding)
+                .collect();
             if let Some(Value::Array(more)) = ex.value.get_mut("chunks").map(Value::take) {
                 let mut templates = Vec::new();
                 for c in more {
                     if !fuel::charge(1) { break; }
                     if c.get("type").and_then(Value::as_str) == Some("T")
-                        && !have.contains(&nu(c.get("tid").unwrap_or(&Value::Null))) {
+                        && template_binding(&c).is_some_and(|binding| !have.contains(&binding)) {
                         templates.push(c);
                     }
                 }
@@ -2940,8 +2943,10 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             }
             "G" => pages.push(json!({"page": nu(&c["page"]), "title": c["title"].as_str().unwrap_or("")})),
             "T" => {
-                if !admit_copy(c, 128) { break; }
-                it.templates.insert(nu(&c["tid"]), Arc::new(c.clone()));
+                if let Some(binding) = template_binding(c) {
+                    if !admit_copy(c, 128) { break; }
+                    it.templates.insert(binding, Arc::new(c.clone()));
+                }
             }
             "H" => {
                 for op in c["ops"].as_array().map(Vec::as_slice).unwrap_or_default() {
@@ -3019,9 +3024,8 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             if let Some(mv) = it.st.map.clone() { let _ = mv; }
             it.exec(c["ops"].as_array().unwrap_or(&vec![]));
         } else if t == "F" {
-            let tid = nu(&c["tid"]);
-            let Some(tmpl) = it.templates.get(&tid).cloned() else {
-                it.note_once(&format!("template {tid} is not in this message"));
+            let Some(tmpl) = template_binding(c).and_then(|binding| it.templates.get(&binding)).cloned() else {
+                it.note_once("Form template is missing or does not match; this form is not drawn.");
                 continue;
             };
             if !admit_copy(&c["values"], 128) { break; }
@@ -3399,4 +3403,9 @@ mod raster_receive_tests {
             assert_eq!(it.incomplete.is_empty(), accepted);
         }
     }
+}
+
+
+fn template_binding(chunk: &Value) -> Option<(u64, u64)> {
+    Some((chunk.get("tid")?.as_u64()?, chunk.get("tcrc")?.as_u64()?))
 }

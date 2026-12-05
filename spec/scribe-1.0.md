@@ -2306,7 +2306,8 @@ value by the field's type:
 Only filled fields are sent (an empty ICS 213 is 4 bytes). A typed value is used **only** when it renders back to
 exactly the characters typed; anything else (`5:10 pm`, `pea`, `TNZ999`) is sent as text, so a form record is
 lossless. The receiver draws the form in the box from its schema (title band, labelled rows, wrapped long text, a grid
-per table with only the columns that have values) and exposes the values as lines. A form, field or code newer than
+per table with only the columns that have values) and exposes the values as lines. A viewer that caps the visible
+wrapped lines of a field marks the omission in the form without truncating the decoded value. A form, field or code newer than
 the receiver's dictionary skips the record with a notice. A sender that cannot assume ext 68 sends the drawn form
 (§30.6's rule applies: send whichever form the receivers can show).
 

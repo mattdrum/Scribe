@@ -60,3 +60,14 @@ def test_layout_refuses_before_reading_font_metrics():
 
     with pytest.raises(F.ReceiveWorkLimit):
         textlayout.Words("one two", unexpected_measurement, F.ReceiveFuel(2).charge)
+
+
+def test_bounded_lines_reports_soft_wrap_without_remeasuring_words():
+    measured = []
+    text = " ".join(["status"] * 65)
+    words = textlayout.Words(text, lambda s: measured.append(s) or len(s),
+                            lambda _: None, literal_spaces=True)
+    rows, omitted = words.bounded_lines(6)
+    assert rows == [("status", 6)] * 64
+    assert omitted
+    assert measured == [" "] + ["status"] * 65

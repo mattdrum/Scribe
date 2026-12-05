@@ -306,6 +306,9 @@ def lines(rec: Record):
 INK, LABEL, RULE, BAND, HEAD = (26, 26, 26, 255), (122, 46, 14, 255), (29, 53, 87, 255), (247, 241, 227, 255), (29, 53, 87, 255)
 
 
+FIELD_TEXT_OMITTED = "More field text omitted"
+
+
 def _txt(rd, x, y, s, size, rgba, maxw=None, *, measured_width=None):
     from . import textlayout
     if maxw:
@@ -408,13 +411,24 @@ def draw(rd, rec: Record):
                     xx += wc
                 y += size * 1.9
             continue
-        wl = words.measured_lines((w - lw - 12) / (size * 1.1))
+        wl, omitted = words.bounded_lines((w - lw - 12) / (size * 1.1))
         rh = size * 1.8 * max(1, len(wl)) + size * 0.6
         _rect(rd, x0, y, w, rh, fill=BAND if k % 2 == 0 else (255, 255, 255, 255))
         _txt(rd, x0 + 6, y + size * 1.45, f["label"], size * 0.9, LABEL, lw - 10,
              measured_width=label_widths[f["key"]] * size)
         yy = y + size * 1.55
+        if omitted:
+            # Keep the fitted height and the 64-line cap. If the bottom
+            # row would be clipped by a short box/canvas, flag at the top.
+            notice = (FIELD_TEXT_OMITTED, None)
+            if yy + (len(wl) - 1) * size * 1.8 <= min(y0 + h, rd.h):
+                wl[-1] = notice
+            else:
+                wl.insert(0, notice)
+                wl.pop()
         for ln, width in wl:
-            _txt(rd, x0 + lw, yy, ln, size * 1.1, INK, w - lw - 8, measured_width=width * size * 1.1)
+            measured_width = None if width is None else width * size * 1.1
+            _txt(rd, x0 + lw, yy, ln, size * 1.1, LABEL if width is None else INK,
+                 w - lw - 8, measured_width=measured_width)
             yy += size * 1.8
         y += rh

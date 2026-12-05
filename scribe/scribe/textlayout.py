@@ -22,14 +22,14 @@ class Words:
         self.keep_empty = literal_spaces
         self.charge = charge
 
-    def _lines(self, width, limit, materialize):
+    def _lines(self, width, limit, *, collect=0):
         emitted = 0
         for group in self.groups:
             used, active, line = 0.0, False, []
             for word, word_width in group:
                 self.charge(1)
                 if active and used + self.space + word_width > width:
-                    yield (" ".join(line), used) if materialize else None
+                    yield (" ".join(line), used) if emitted < collect else None
                     emitted += 1
                     if emitted >= limit:
                         return
@@ -37,22 +37,32 @@ class Words:
                 if active or word:
                     used += (self.space if active else 0.0) + word_width
                     active = True
-                    if materialize:
+                    if emitted < collect:
                         line.append(word)
             if active or self.keep_empty:
-                yield (" ".join(line), used) if materialize else None
+                yield (" ".join(line), used) if emitted < collect else None
                 emitted += 1
                 if emitted >= limit:
                     return
 
     def measured_lines(self, width, limit=FORM_LINES):
-        return list(self._lines(width, limit, True)) if limit > 0 else []
+        return list(self._lines(width, limit, collect=limit)) if limit > 0 else []
+
+    def bounded_lines(self, width, limit=FORM_LINES):
+        """Return measured rows and whether an additional (unmaterialized) row exists."""
+        rows = self._lines(width, limit + 1, collect=limit)
+        kept = []
+        for row in rows:
+            if row is None:
+                return kept, True
+            kept.append(row)
+        return kept, False
 
     def lines(self, width, limit=FORM_LINES):
         return [text for text, _ in self.measured_lines(width, limit)]
 
     def line_count(self, width, limit=FORM_LINES):
-        return sum(1 for _ in self._lines(width, limit, False)) if limit > 0 else 0
+        return sum(1 for _ in self._lines(width, limit)) if limit > 0 else 0
 
 
 def banner_lines(messages, max_width, max_lines, omitted, *, width, charge):

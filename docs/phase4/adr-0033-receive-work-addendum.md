@@ -5,42 +5,72 @@ This supplements ADR 0033's hostile-input requirement. It does not change any
 opcode, field encoding, or preserve-mode object identity.
 
 - **Lifetime.** Each independent receive request opens a monotonic ledger.
-  Nested parsing, expansion and rendering borrow that ledger rather than
-  replenishing it. Python retains the post-decode remainder for each
-  independent render. A receipt/identity inspection uses its own request scope.
-- **Charges.** Start with 16,777,216 implementation units. Charge received
-  bytes, CRC/framing work, TABLE widths/rows/cells, interpreter visits and
-  repeat iterations, attempted schematic routing and 3D visits, and reserve the
-  bounded decompression allowance before calling the library. A failure never
-  refunds work. Existing tighter structural limits still apply. A zero
-  balance stops admission; keep completed independent work and report a
-  receive-work notice. The existing TABLE cap is 1,048,576 structural units
-  shared across chunks.
-- **Allocation caps.** The browser document, supplemental template, and
-  regional-pack input buffers each admit at most 4 MiB before reservation.
-  The browser screens local files before reading their contents. A reservation
-  failure returns a null pointer that the browser treats as rejection. Compressed
-  chunks retain their per-chunk and per-stream output limits; a declared
-  content length must fit the current output allowance and a zstd window must
-  not exceed 1 MiB before opening the decoder.
+  Nested request paths and byte readers borrow that ledger rather than
+  replenishing it. Independent parsing entry points establish a scope; Rust
+  byte cursors fail closed without either an explicit request or the built-in
+  asset initialization scope described below. A receipt/identity inspection
+  uses its own request scope. Python retains the post-decode remainder for
+  each independent render.
+- **Charges.** The initial per-request ledger is 16,777,216 implementation
+  units. Explicit charges cover admitted reader bytes, some framing and CRC
+  work, TABLE widths/rows/cells, interpreter visits and repeat iterations,
+  attempted schematic routing, 3D visits, and reserved bounded decompression
+  output. These are estimates and can count the same bytes at different stages.
+  Existing tighter structural limits still apply. At a charge site, a denied
+  operation drains the ledger; completed, independent work may survive and
+  the viewer reports a receive-work notice. The TABLE cap is 1,048,576
+  structural units shared across chunks. STX1 has a 100,000-symbol per-string
+  limit and a 1,048,576-expanded-symbol receive allowance; initialization,
+  symbol lookup, output, and renormalization spend work. The renderer shares
+  persistent clip chains and budgets the named expansion and serialization
+  paths, but not all library-internal work.
+- **Bundled cache initialization.** Cold initialization of the starter template
+  archive and the Natural Earth fallback parse uses only immutable compiled-in
+  assets, outside the caller ledger. This scope is temporary and does not
+  grant fuel to received data. Both caches publish a complete parse or an
+  error, never a partially decoded asset. The starter archive has a separate
+  512 KiB decoded-body cap and 512-entry cap; the Natural Earth parser retains
+  its 8 MiB input and scale, layer and feature limits. Runtime basemap
+  installation is never trusted: it uses the ordinary scope and charges
+  input length before parsing; an error leaves the prior installed pack
+  intact. Template expansion and map rendering are not cache initialization
+  and do not inherit the trusted scope.
+- **Allocation caps.** The 4 MiB input host boundary applies before
+  reserving the browser document, supplemental template and regional-pack
+  buffers, including file, streamed, and Base64 document handoffs. Native
+  inbound-file helpers use bounded reads. The browser limits its application
+  buffer but does not meter browser network-engine internals. An oversized
+  WASM reservation returns a null pointer that the browser treats as rejection.
+  Compressed chunks retain their per-chunk and per-stream output limits;
+  a declared content length must fit the current output allowance and a zstd
+  window must not exceed 1 MiB before opening the decoder. See
+  [raster admission](adr-0033-raster-admission.md) for the separate pixel,
+  compressed-image, and ledger limits enforced before browser URLs or Pillow.
 - **Degradation.** Schematic and timeline admission runs at decode rather than
   relying on renderer error recovery. A correctly framed chunk that fails
   these checks is omitted and the independent siblings can survive. A global
   work limit can stop processing of later chunks.
 - **Open qualification.** Cost coefficients are implementation guards, not
   frozen interoperability constants. Exact cross-runtime exhaustion parity,
-  full vector coverage, isolated heap/time limits, and metering of code inside
-  external libraries still need qualification before alpha. Do not interpret
-  this checkpoint as proof that every backend instruction is charged.
+  full vector coverage, isolated heap/time limits, and metering inside
+  external libraries still need qualification before alpha. The ledger does not
+  yet independently meter every clone, allocation, fallback text operation,
+  emitted glyph, path segment, or map feature scan. A parser byte charge, a
+  renderer dispatch charge, and a structural bound are not interchangeable.
+  Do not interpret this checkpoint as a total-work or amplification guarantee.
 
 ## Enforcement and checks
 
 The native and WASM builds deny arithmetic side effects and unchecked indexing
-in the decode, view, 3D, schematic, route, REF, starter, and WASM entry modules.
+across receiver modules, including the wire cursor, signature and text
+codecs, dimensions, maps, geometry, encoder, and WASM entry modules.
 Schematic local editing is explicitly outside that enforcement; it calls the
 checked receive code, not the reverse. Third-party code has its own boundaries.
 
 The Rust, Python and packaged WASM suites share bounded TABLE rejection cases and
 an empty compressed body with a valid sibling. The WASM suite also checks all
-three input reservation limits and recovery after rejection. These are not
-substitutes for a complete Phase 4 rejection and resource-qualification matrix.
+three input reservation limits and recovery after rejection. Native cold-cache
+checks load the entire bundled template archive and basemap with an already
+exhausted receive ledger, confirm the ledger remains exhausted, and demonstrate
+that it will still reject expenditure on an installation from caller bytes.
+These are not substitutes for a complete Phase 4 rejection and resource-qualification matrix.

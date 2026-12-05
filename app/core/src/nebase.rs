@@ -26,9 +26,18 @@ struct Scale {
 }
 
 #[cfg(feature = "bundled-basemap")]
-fn pack() -> &'static Vec<Scale> {
-    static P: OnceLock<Vec<Scale>> = OnceLock::new();
-    P.get_or_init(|| parse(include_bytes!("../../../scribe/lib/ne_basemap.neb")).expect("bundled Natural Earth pack"))
+fn pack() -> Result<&'static [Scale], &'static str> {
+    static P: OnceLock<Result<Vec<Scale>, String>> = OnceLock::new();
+    pack_cached(&P)
+}
+
+#[cfg(feature = "bundled-basemap")]
+fn pack_cached(cache: &OnceLock<Result<Vec<Scale>, String>>) -> Result<&[Scale], &str> {
+    cache.get_or_init(|| crate::fuel::with_bundled_assets(|| {
+        // No caller-provided byte buffer can be used in this trusted scope.
+        parse(include_bytes!("../../../scribe/lib/ne_basemap.neb"))
+    }))
+    .as_deref().map_err(String::as_str)
 }
 
 /// A pack installed at runtime. When set, it is drawn instead of the compiled-in pack.
@@ -51,6 +60,7 @@ pub fn set_basemap(bytes: &[u8]) -> Result<(), String> {
     if bytes.len() > MAX_PACK_BYTES {
         return Err("basemap is larger than the 8 MB limit".into());
     }
+    let _request = crate::fuel::Scope::enter();
     let scales = parse(bytes)?;
     if scales.is_empty() {
         return Err("basemap has no scales".into());
@@ -102,7 +112,8 @@ fn parse(b: &[u8]) -> Result<Vec<Scale>, String> {
     if b.len() > MAX_PACK_BYTES {
         return Err("basemap is larger than the 8 MB limit".into());
     }
-    if b.len() < 6 || &b[..4] != b"NEB1" {
+    if !crate::fuel::charge(b.len()) { return Err(crate::fuel::EXHAUSTED.into()); }
+    if b.len() < 6 || !b.starts_with(b"NEB1") {
         return Err("not a Natural Earth basemap".into());
     }
     let mut c = Cur { b, p: 4 };
@@ -177,7 +188,10 @@ pub fn draw(it: &mut Interp) {
     drop(loaded);
     #[cfg(feature = "bundled-basemap")]
     {
-        paint(it, pack());
+        match pack() {
+            Ok(scales) => paint(it, scales),
+            Err(_) => it.note_once("bundled Natural Earth basemap is unavailable"),
+        }
     }
 }
 
@@ -331,6 +345,19 @@ mod tests {
             b.extend_from_slice(&n.to_le_bytes());
         }
         b
+    }
+
+    #[cfg(feature = "bundled-basemap")]
+    #[test]
+    fn cold_bundled_cache_does_not_renegotiate_receive_fuel() {
+        let _request = crate::fuel::Scope::enter();
+        assert!(crate::fuel::charge(crate::fuel::LIMIT));
+        let cold = OnceLock::new();
+        let scales = pack_cached(&cold).expect("complete pinned basemap with empty receive budget");
+        assert!(!scales.is_empty());
+        assert!(std::ptr::eq(scales, pack_cached(&cold).unwrap()));
+        assert_eq!(crate::fuel::remaining(), 0);
+        assert_eq!(set_basemap(&tiny()).unwrap_err(), crate::fuel::EXHAUSTED);
     }
 
     #[test]

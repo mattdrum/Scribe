@@ -168,45 +168,81 @@ fn manifest() -> &'static Value {
     M.get_or_init(|| serde_json::from_str(include_str!("../../../spec/starter/starter-pack-v1.json")).expect("starter manifest"))
 }
 
-fn pack() -> &'static Pack {
-    static P: OnceLock<Pack> = OnceLock::new();
-    P.get_or_init(load_pack)
+fn pack() -> Result<&'static Pack, &'static str> {
+    static P: OnceLock<Result<Pack, String>> = OnceLock::new();
+    pack_cached(&P)
 }
 
-fn load_pack() -> Pack {
-    let raw = include_bytes!("../../../spec/starter/starter-pack-v1.sbtp");
-    assert!(raw.starts_with(b"SBTP\x01"), "starter pack magic");
+fn pack_cached(cache: &OnceLock<Result<Pack, String>>) -> Result<&Pack, &str> {
+    cache.get_or_init(|| crate::fuel::with_bundled_assets(load_bundled_pack))
+        .as_ref().map_err(String::as_str)
+}
+
+fn load_bundled_pack() -> Result<Pack, String> {
+    // This path can read only the immutable asset compiled into this executable.
+    const RAW: &[u8] = include_bytes!("../../../spec/starter/starter-pack-v1.sbtp");
+    const MAX_BODY: usize = 512 * 1024; // current body: 265,120 bytes
+    const MAX_PLUS_ONE: u64 = 512 * 1024 + 1;
+    const MAX_ENTRIES: usize = 512; // current asset: 364 entries
+    let raw = RAW.strip_prefix(b"SBTP\x01").ok_or("invalid bundled starter pack magic")?;
     let mut r = R::new(raw);
-    r.p = 5;
-    let _pack_id = r.u().expect("pack id");
-    let mut dec = brotli::Decompressor::new(raw.get(r.p..).expect("starter pack offset"), 4096);
+    if r.u().map_err(|e| e.0)? != 1 { return Err("unexpected bundled starter pack id".into()); }
+    let compressed = raw.get(r.p..).ok_or("invalid bundled starter pack offset")?;
+    let mut stream = brotli::Decompressor::new(compressed, 4096).take(MAX_PLUS_ONE);
     let mut body = Vec::new();
-    dec.read_to_end(&mut body).expect("starter pack brotli");
+    stream.read_to_end(&mut body).map_err(|e| e.to_string())?;
+    if body.len() > MAX_BODY { return Err("bundled starter pack exceeds its build asset cap".into()); }
     let mut r = R::new(&body);
-    let n = r.size().expect("count");
+    let n = r.size().map_err(|e| e.0)?;
+    if n == 0 || n > MAX_ENTRIES { return Err("invalid bundled starter pack count".into()); }
     let mut compiled = HashMap::new();
     for _ in 0..n {
-        let tid = r.u().unwrap();
-        let thid = r.u().unwrap();
-        let len = r.size().expect("template length");
-        let chunk = r.raw(len).expect("template bytes");
+        let tid = r.u().map_err(|e| e.0)?;
+        let thid = r.u().map_err(|e| e.0)?;
+        let len = r.size().map_err(|e| e.0)?;
+        let chunk = r.raw(len).map_err(|e| e.0)?;
+        // The generic decoder may recover a good prefix; a cached entry may not.
+        let mut frame = R::new(chunk);
+        if frame.u8().map_err(|e| e.0)? & 0x7f != b'T' {
+            return Err(format!("wrong bundled chunk for {tid} theme {thid}"));
+        }
+        let payload_len = frame.size().map_err(|e| e.0)?;
+        frame.raw(payload_len).map_err(|e| e.0)?;
+        frame.raw(2).map_err(|e| e.0)?;
+        if frame.more() { return Err(format!("trailing bundled chunk for {tid} theme {thid}")); }
         let mut wrapped = vec![1, 0, 1];
         wrapped.extend_from_slice(chunk);
-        if let Ok(doc) = decode::decode(&wrapped, Policy::BestEffort) {
-            if let Some(t) = doc.value.get("chunks").and_then(Value::as_array)
-                    .and_then(|cs| cs.iter().find(|c| c.get("type").and_then(Value::as_str) == Some("T"))) {
-                compiled.insert((tid, thid), t.clone());
-            }
+        let doc = decode::decode(&wrapped, Policy::Reject).map_err(|e| e.to_string())?.value;
+        let empty = |key| doc.get(key).and_then(Value::as_array).is_some_and(Vec::is_empty);
+        if !empty("warnings") || !empty("undecodable") {
+            return Err(format!("incomplete bundled template {tid} theme {thid}"));
+        }
+        let t = doc.get("chunks").and_then(Value::as_array).and_then(|cs| match cs.as_slice() {
+            [t] if t.get("type").and_then(Value::as_str) == Some("T") => Some(t),
+            _ => None,
+        }).ok_or_else(|| format!("missing bundled template {tid} theme {thid}"))?;
+        if compiled.insert((tid, thid), t.clone()).is_some() {
+            return Err(format!("duplicate bundled template {tid} theme {thid}"));
         }
     }
+    if r.more() { return Err("trailing data in bundled starter pack".into()); }
+
     let mf = manifest();
     let mut templates = HashMap::new();
-    for t in mf["templates"].as_array().unwrap() {
-        let id = t["id"].as_u64().unwrap();
-        let fields = t["fields"].as_array().unwrap().iter().map(|f| f.as_str().unwrap_or("").to_string()).collect();
-        templates.insert(id, Template { default_theme: t["default_theme"].as_u64().unwrap_or(1), fields });
+    for t in mf.get("templates").and_then(Value::as_array).ok_or("missing bundled templates")? {
+        let id = t.get("id").and_then(Value::as_u64).ok_or("missing bundled template id")?;
+        let fields = t.get("fields").and_then(Value::as_array).ok_or("missing bundled template fields")?
+            .iter().map(|f| f.as_str().map(str::to_owned).ok_or("invalid bundled template field"))
+            .collect::<Result<Vec<_>, _>>()?;
+        let default_theme = t.get("default_theme").and_then(Value::as_u64).unwrap_or(1);
+        if !compiled.contains_key(&(id, default_theme)) || templates.insert(id, Template { default_theme, fields }).is_some() {
+            return Err(format!("missing default theme or duplicate bundled template {id}"));
+        }
     }
-    Pack { compiled, templates }
+    if templates.is_empty() || compiled.keys().any(|(id, _)| !templates.contains_key(id)) {
+        return Err("bundled template manifest does not match pack".into());
+    }
+    Ok(Pack { compiled, templates })
 }
 
 fn dec_rst(n: u64) -> Result<String, ReadError> {
@@ -562,7 +598,7 @@ fn fallback_chunk(r: &TplRef) -> (Value, String) {
 
 /// Replace ext-67 chunks with the expanded template, or with a text list when the pack is absent.
 pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
-    let pk = pack();
+    let _request = crate::fuel::Scope::enter();
     let mut out = Vec::with_capacity(crate::read::cap(chunks.len().saturating_add(2)));
     for c in chunks.drain(..) {
         if !crate::fuel::charge(1) {
@@ -592,6 +628,15 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
             out.push(d);
             continue;
         }
+        let pk = match pack() {
+            Ok(pack) => pack,
+            Err(err) => {
+                let (d, _) = fallback_chunk(&r);
+                notices.push(format!("Bundled starter pack is unavailable ({err}). Showing the contents as a list."));
+                out.push(d);
+                continue;
+            }
+        };
         let Some(tm) = pk.templates.get(&r.template) else {
             let (d, note) = fallback_chunk(&r);
             notices.push(note);
@@ -615,7 +660,18 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
         let flat = flat_slots(&r.slots);
         let values: Vec<Value> = tm.fields.iter().map(|f| Value::String(expand_field(f, &flat))).collect();
         let tid = t.get("tid").cloned().unwrap_or(Value::Null);
-        let payload = encode_t_payload(&t);
+        let payload = match encode_t_payload(&t) {
+            Ok(payload) => payload,
+            Err(err) if err == crate::fuel::EXHAUSTED => {
+                notices.push(err);
+                break;
+            }
+            Err(err) => {
+                notices.push(format!("Template reference could not be expanded ({err})."));
+                out.push(c);
+                continue;
+            }
+        };
         let tcrc = crc16(&payload);
         out.push(t);
         out.push(json!({"type": "F", "tid": tid, "tcrc": tcrc, "values": values, "ops": [], "cmode": 0}));
@@ -623,25 +679,21 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
     *chunks = out;
 }
 
-fn encode_t_payload(t: &Value) -> Vec<u8> {
+fn encode_t_payload(t: &Value) -> Result<Vec<u8>, String> {
     // CRC covers the same bytes the encoder writes for a T chunk.
     let doc = json!({
         "form": "stream", "version": 1, "caps": 0, "libset": 1, "libs": [],
         "chunks": [t]
     });
-    match crate::encode::encode_doc(&doc) {
-        Ok(bytes) => {
-            // stream is version, caps, libset, then the framed chunk. Payload is inside the frame.
-            let mut r = R::new(&bytes);
-            let _ = r.u8();
-            let _ = r.u();
-            let _ = r.u();
-            let _ = r.u8();
-            let n = r.size().unwrap_or(0);
-            r.raw(n).unwrap_or(&[]).to_vec()
-        }
-        Err(_) => Vec::new(),
-    }
+    let bytes = crate::encode::encode_doc(&doc)?;
+    // Stream is version, caps, libset, then the framed chunk; CRC covers its body.
+    let mut r = R::new(&bytes);
+    r.u8().map_err(|e| e.0)?;
+    r.u().map_err(|e| e.0)?;
+    r.u().map_err(|e| e.0)?;
+    r.u8().map_err(|e| e.0)?;
+    let n = r.size().map_err(|e| e.0)?;
+    r.raw(n).map(<[u8]>::to_vec).map_err(|e| e.0)
 }
 
 fn decode_hex(s: &str) -> Option<Vec<u8>> {
@@ -653,6 +705,7 @@ fn decode_hex(s: &str) -> Option<Vec<u8>> {
 
 /// Return editable fields for a losslessly round-trippable reference to the deployed pack.
 pub fn read_card(payload: &str) -> Result<Value, String> {
+    let _request = crate::fuel::Scope::enter();
     let raw = decode_hex(payload).ok_or("invalid template reference")?;
     let r = decode_ref(&raw).map_err(|e| e.to_string())?;
     if r.pack_id != 1 {
@@ -685,10 +738,11 @@ pub fn read_card(payload: &str) -> Result<Value, String> {
 
 /// Build a small card: by reference, or filled in so a receiver without the pack still draws it.
 pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
+    let _request = crate::fuel::Scope::enter();
     let template = spec["template"].as_u64().ok_or("template")?;
     let theme = spec.get("theme").and_then(|v| v.as_u64());
     let by_ref = spec["by_ref"].as_bool().unwrap_or(true);
-    let pk = pack();
+    let pk = pack()?;
     let tm = pk.templates.get(&template).ok_or("unknown template")?;
     let theme_id = theme.unwrap_or(tm.default_theme);
     let compiled = pk.compiled.get(&(template, theme_id)).ok_or("unknown theme")?;
@@ -1043,7 +1097,20 @@ mod receiver_tests {
     use super::*;
 
     #[test]
+    fn cold_bundled_pack_ignores_caller_fuel_but_preserves_it() {
+        let _request = crate::fuel::Scope::enter();
+        assert!(crate::fuel::charge(crate::fuel::LIMIT));
+        let cold = OnceLock::new();
+        let pack = pack_cached(&cold).expect("complete pinned pack with empty receive budget");
+        assert_eq!(pack.compiled.len(), 364);
+        assert!(std::ptr::eq(pack, pack_cached(&cold).unwrap()));
+        assert_eq!(crate::fuel::remaining(), 0);
+        assert!(!crate::fuel::charge(1));
+    }
+
+    #[test]
     fn template_grid_bounds() {
+        let _request = crate::fuel::Scope::enter();
         let rows: Value = serde_json::from_str(include_str!("../../../conformance/security/template-grid.json")).unwrap();
         for row in rows.as_array().unwrap() {
             let code = row["code"].as_u64().unwrap();
@@ -1098,6 +1165,7 @@ mod receiver_tests {
 
     #[test]
     fn compact_vectors() {
+        let _request = crate::fuel::Scope::enter();
         let cases: Value = serde_json::from_str(include_str!("../../../spec/library/compact-vectors.json")).unwrap();
         for case in cases.as_array().unwrap() {
             let ordinary = decode_hex(case["ordinary"].as_str().unwrap()).unwrap();
@@ -1109,6 +1177,7 @@ mod receiver_tests {
 
     #[test]
     fn historical_stx1_string_is_read_only() {
+        let _request = crate::fuel::Scope::enter();
         let alpha = decode_hex("00050117195b0c7a32136447841e257ec0").unwrap();
         let reference = decode_ref(&alpha).unwrap();
         assert!(matches!(reference.slots.get("message"), Some(SlotVal::Text(s)) if s == "Riverbend radio club"));
@@ -1130,6 +1199,7 @@ mod receiver_tests {
     }
 
     fn check_writer_parity(args: &[&str]) {
+        let _request = crate::fuel::Scope::enter();
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let python = std::env::var("SCRIBE_PYTHON").unwrap_or_else(|_| "python3".into());
         let run = std::process::Command::new(python)
@@ -1165,6 +1235,7 @@ mod receiver_tests {
 
     #[test]
     fn alpha_alias_roundtrip() {
+        let _request = crate::fuel::Scope::enter();
         for alias in 1..=26 {
             let mut payload = vec![0, alias, 1, 1, 12];
             payload.extend_from_slice(b"N0CALL");

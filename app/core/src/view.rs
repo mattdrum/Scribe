@@ -2068,11 +2068,13 @@ impl Interp {
                 let id = nu(a.get(1).unwrap_or(&Value::Null));
                 let paint = nu(a.get(2).unwrap_or(&Value::Null));
                 let width = nf(a.get(3).unwrap_or(&Value::Null));
-                let lines = a.get(4).unwrap_or(&Value::Null).as_array().cloned().unwrap_or_default();
-                let lines: Vec<Vec<(f64, f64, f64)>> = lines.iter().map(|ln| {
-                    ln.as_array().unwrap_or(&vec![]).iter().map(|p| (nf(&p[0]), nf(&p[1]), nf(&p[2]))).collect()
-                }).collect();
-                self.scene.wire(id, paint, width, &lines);
+                let lines = a.get(4).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+                if !self.scene.wire_from(id, paint, width, lines,
+                    |line| line.as_array().map(Vec::as_slice).unwrap_or_default(),
+                    |p| (nf(&p[0]), nf(&p[1]), nf(&p[2])),
+                ) {
+                    self.note_once(fuel::EXHAUSTED);
+                }
             }
             "M3_PLACE" => {
                 let gid = nu(a.get(1).unwrap_or(&Value::Null));

@@ -169,17 +169,29 @@ impl Scene {
     }
 
     pub fn wire(&mut self, id: u64, paint: u64, width: f64, lines: &[Vec<V3>]) {
+        self.wire_from(id, paint, width, lines, Vec::as_slice, |vertex| *vertex);
+    }
+
+    /// The line-count charge covers the borrowed metadata pass. Debit all
+    /// vertices before reading coordinates or allocating any line geometry.
+    /// Conversion writes directly into the final mesh, so there is no second
+    /// staging copy or second geometry debit when the caller supplies wire data.
+    pub(crate) fn wire_from<L, P>(
+        &mut self, id: u64, paint: u64, width: f64, lines: &[L],
+        vertices: impl Fn(&L) -> &[P], mut convert: impl FnMut(&P) -> V3,
+    ) -> bool {
         if !charge(geometry_cost(lines.len(), 0)) {
-            return;
+            return false;
         }
-        let mut prims = Vec::new();
-        for line in lines {
-            if !charge(geometry_cost(0, line.len())) {
-                return;
-            }
-            prims.push(Prim::Line(line.clone(), paint, width));
+        let count = lines.iter().fold(0usize, |n, line| n.saturating_add(vertices(line).len()));
+        if count != 0 && !charge(geometry_cost(0, count)) {
+            return false;
         }
+        let prims = lines.iter().map(|line| {
+            Prim::Line(vertices(line).iter().map(&mut convert).collect(), paint, width)
+        }).collect();
         self.meshes.insert(id, prims);
+        true
     }
 
     pub fn place(&mut self, gid: u64, child: u64, rot: V3, pos: V3, scale: f64, paint: u64, anim: u64) -> bool {
@@ -345,6 +357,36 @@ mod tests {
         assert_eq!(scene.project(1, rot, |_| rot, 0.0, 0.0, 1.0).len(), 5);
         scene.lathe(2, &[(1.0, 0.0), (1.0, 8.0)], 4, 3, 7);
         assert_eq!(scene.project(2, rot, |_| rot, 0.0, 0.0, 1.0).len(), 6);
+    }
+
+    #[test]
+    fn wire_debits_all_vertices_before_conversion_and_only_once() {
+        let mut scene = Scene::new();
+        let lines = [vec![(0.0, 0.0, 0.0), (1.0, 0.0, 0.0)], vec![(2.0, 0.0, 0.0)]];
+        let cost = geometry_cost(lines.len(), 3);
+        {
+            let _scope = Scope::enter();
+            assert!(charge(LIMIT.saturating_sub(cost.saturating_sub(1))));
+            let mut visits = 0usize;
+            assert!(!scene.wire_from(1, 7, 1.0, &lines, Vec::as_slice, |p| {
+                visits = visits.saturating_add(1);
+                *p
+            }));
+            assert_eq!(visits, 0);
+            assert!(!scene.meshes.contains_key(&1));
+        }
+        {
+            let _scope = Scope::enter();
+            assert!(charge(LIMIT.saturating_sub(cost)));
+            let mut visits = 0usize;
+            assert!(scene.wire_from(1, 7, 1.0, &lines, Vec::as_slice, |p| {
+                visits = visits.saturating_add(1);
+                *p
+            }));
+            assert_eq!(visits, 3);
+            assert_eq!(remaining(), 0);
+            assert_eq!(scene.meshes.get(&1).map(Vec::len), Some(2));
+        }
     }
 
     #[test]

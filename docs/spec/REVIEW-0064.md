@@ -21,6 +21,20 @@
 | R64-11 | **New typed domains, optional records and allocation discipline**. | Ratify optional-only intent for logbook ext70 (AB/AC remain WPT/ROUTE), TELEM, APRS/weather, forms and station profiles; reserve future extensions rather than polish unapproved layouts. No numeric candidates 73/74 or implicit location, no guessed quality/authority; retain representation and source residuals. | Reusing existing IDs or demanding cold resources defeats backward compatibility and makes future data opaque or wrong. |
 | R64-12 | **Proof before V1**, including every carried legacy rule. | Require exact fixture/expected-output traces and scoped outcomes, Phase 4 clean-room, independent differential and device tests, full unknown-skip, reproducible binary and 1,281 budget checks, ADR dispositions and FROZEN.md. Stay draft where qualification is missing. | Green regression CI alone can freeze behavior only one implementation happens to share. |
 
+## A2 follow-up decisions (open for review)
+
+### R64-A2a: Text repertoire and glyph fallback
+
+**Decision:** Define which text each field can encode and preserve separately from the glyph repertoire a conforming viewer can reliably display.
+
+**Options:** Require rendering of every encoded character; freeze a larger bundled glyph set now; or qualify a small baseline and allow visibly degraded rendering outside it.
+
+**Recommendation:** Start qualification with printable ASCII (U+0020–U+007E), and exercise line breaks separately wherever the pinned field grammar permits them. Keep the field encoding and exact received text independent of font coverage. Render the original character when a supported fallback font has it; if the glyph is still unavailable, show a recognizable missing-glyph marker and a visible notice rather than silently transliterating, substituting a look-alike, or dropping text. Keep the original available to preserve and copy wherever that action is supported. Choose any larger baseline with cross-device evidence; Unicode version, normalization, bidi and invalid-byte behavior remain R64-09 evidence gates.
+
+**What it forecloses:** Tying accepted text to a font would reject otherwise valid documents, while requiring all encoded characters to render on all devices would overpromise support. Silent transliteration would obscure data loss in identifiers, location labels and form answers.
+
+**Qualification evidence:** For each relevant field and target, check baseline characters, supported non-baseline glyphs, an unavailable glyph, and allowed multiline text. Assert original text and preserved bytes independently of the displayed fallback.
+
 ## Remaining choices and evidence
 
 - SCRIBE §14: **P3-BASELINE-PRESERVE, P3-COMPRESSION, P3-DRAW-RUNS, P3-TEMPLATE-COMPOSITION, P3-CORE-LINK, P3-OTA-TABLES, P3-RASTER-BASELINE, P3-INTERACTIVE, P3-FORM-REPLY, P3-LOGBOOK, P3-WEATHER-APRS, P3-TELEM-SERIES, P3-TIER2, P3-BOUNDS**. Apply #65 evidence only after a separate review; a measurement or proposal does not allocate production bytes or close a gate. The proposed ≤10 B includes the application reply only; 9 B is a warm-body target, not a completed result.

@@ -538,7 +538,7 @@ function listResponses() {
       status("Saved response opened. Changes won’t be saved until you tap Save in SCRIBE.");
     })));
     buttons.append(button("Delete response", action(async () => {
-      if (!window.confirm(`Delete the saved response “${row.title}” from this device?`)) return;
+      if (!window.confirm(`Delete “${row.title}” from this app’s saved responses?`)) return;
       const rows = await responseShelf(entries => entries.filter(entry => entry.id !== row.id));
       shelfChanges?.postMessage("updated");
       await showSaved("Saved response deleted.", rows);
@@ -546,6 +546,8 @@ function listResponses() {
     buttons.lastChild.className = "remove";
     const info = el("div");
     info.append(el("h2", row.title));
+    if (row.recovered) info.append(el("p", "Recovered copy from the earlier app."));
+    if (row.pendingImport) info.append(el("p", "Stored in the earlier app. Free space here to finish importing."));
     if (row.parts.length) info.append(el("p", summary(row.parts, query)));
     info.append(el("p", `Saved ${time}`));
     item.append(info, buttons);

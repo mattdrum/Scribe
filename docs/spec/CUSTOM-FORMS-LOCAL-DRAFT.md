@@ -44,6 +44,11 @@ The exported .sbrd contains a drawing a recipient can read.
    forms → Saved responses**, search by title or answer, and tap **Open response**.
    The shelf shows a short summary using answers that distinguish copies of the same form. Edit and save an
    opened response to update that copy. A fresh form creates a separate response.
+   If the earlier app is still open, its later saves appear here too. Different answers
+   saved under the same ID appear as a separate **Recovered copy from the earlier app**.
+   Deleting an imported copy here removes it from this list. The earlier app keeps its
+   own shelf. If the new shelf is full, the response remains available from the earlier
+   shelf until space opens for the import.
 5. In supported browsers, **Download response** is a separate portable export.
    Android hides it until a native export flow is qualified. In-app save
    and reopening do not rely on Downloads. Portable files carry the

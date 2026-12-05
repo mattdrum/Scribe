@@ -50,3 +50,5 @@
 - **R64-11**: Approved optional domain semantics and ext70 only; AB/AC remain WPT/ROUTE, 73/74 unallocated, source and consent preserved.
 
 - **R64-12**: Approved per-rule evidence/tracked gaps and separate explicit FROZEN.md signoff; nothing frozen by this review.
+
+- **R64-02**: Approved implicit WIDTH 1, pinned existing wire tables and preserved bytes. Current width-2 runtimes untouched; candidate goldens and corpus impact recorded.

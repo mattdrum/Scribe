@@ -26,7 +26,7 @@ Native .sbrd documents and editable .scribe-asm sources sit alongside the PNG an
 | Lunar Net frog, custom design | [630 B](examples/custom-design.sbrd) |
 | Multimedia tile, 3D model still | [202 B](examples/model.sbrd) |
 | Circuit schematic | [345 B](examples/schematic.sbrd) |
-| Antenna drawing | [556 B](examples/antenna.sbrd) |
+| Dimensional drawing (antenna plan) | [556 B](examples/antenna.sbrd) |
 | Graph/chart | [125 B](examples/sparkline.sbrd) |
 | QSL | [781 B](examples/qsl.sbrd) |
 | Training log | [447 B](examples/training-log.sbrd) |

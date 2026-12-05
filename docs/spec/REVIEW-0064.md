@@ -2,7 +2,7 @@
 
 **Review only.** Compared draft `22511c5`, the [post-#67 implementation](https://github.com/mattdrum/Scribe/tree/c08b82e913a17b97684d767e1d1bb92bf159bc38), #63's ADRs and the #60 census. The specs now distinguish the implementation checkpoint from intended V1 rules. Neither passing CI nor merging main into a draft changes bytes or closes a TBD. Phase 5 still requires explicit freeze approval.
 
-**Disposition:** Matthew ratified the directions below on review of 431b467. The options table is preserved as review history; the [approved dispositions](#approved-draft-dispositions) and revised draft specify the result. Evidence holds remain active.
+**Disposition:** Matthew ratified the original directions on review of 431b467 and subsequently approved both A2 follow-ups. The options table is preserved as review history; the [approved dispositions](#approved-draft-dispositions) and revised draft specify the result. Evidence holds remain active.
 
 ## Decisions, most expensive to get wrong first
 
@@ -21,7 +21,7 @@
 | R64-11 | **New typed domains, optional records and allocation discipline**. | Ratify optional-only intent for logbook ext70 (AB/AC remain WPT/ROUTE), TELEM, APRS/weather, forms and station profiles; reserve future extensions rather than polish unapproved layouts. No numeric candidates 73/74 or implicit location, no guessed quality/authority; retain representation and source residuals. | Reusing existing IDs or demanding cold resources defeats backward compatibility and makes future data opaque or wrong. |
 | R64-12 | **Proof before V1**, including every carried legacy rule. | Require exact fixture/expected-output traces and scoped outcomes, Phase 4 clean-room, independent differential and device tests, full unknown-skip, reproducible binary and 1,281 budget checks, ADR dispositions and FROZEN.md. Stay draft where qualification is missing. | Green regression CI alone can freeze behavior only one implementation happens to share. |
 
-## A2 follow-up decisions (open for review)
+## A2 follow-up decision record
 
 ### R64-A2a: Text repertoire and glyph fallback
 
@@ -59,6 +59,8 @@
 - QUILL §7: **P3-Q-BOOT, P3-Q-FIT, P3-Q-RESERVE, P3-Q-AUTH, P3-Q-ECHO, P3-Q-OPAQUE, P3-Q-RF-SAFETY**. Separately decide control-tail/selector counts and byte order, time units/lease/wrap etc., complete-only reassembly/dedup/binding and offline qualification. No hardware, signing, or TX in this review.
 - The [historical discrepancy register](REVIEW-0064-DRIFT.md) records the original comparison, not outstanding votes on the approved dispositions. [ADR, MUST and test-gap crosswalk](REVIEW-0064-COVERAGE.md) records coverage and unresolved rows; it does not certify that every legacy operand has a byte-level asserted vector.
 
+- **P4-ENGINEERING-GLYPHS (open):** Qualify the optional presentation supplement `°` (U+00B0), `±` (U+00B1), `µ` (U+00B5), `Ω` (U+03A9), and `Δ` (U+0394). Use shared fixtures with each symbol in representative dimension labels, units, and form text where the field encoding permits it (e.g. `23 °C ± 1 °C`, `10 µF`, `50 Ω`, `ΔV`). Compare Python, native Rust, and browser/WASM outputs with the bundled fonts, including offline and missing-glyph cases. Assert that every claimed glyph is recognizable and unclipped, that an unavailable glyph yields both a marker and a visible notice, and that the original decoded text and preserve-mode bytes stay exact. Do not substitute `u` for `µ` or treat U+03BC as U+00B5. Record the renderer, font, platform and outcome per glyph. Do not advertise the supplement as qualified until the evidence agrees; this does not alter field encodings or the ASCII baseline.
+
 ## Approved draft dispositions
 
 - **R64-01**: Approved exact carried SHA-256 admission, advisory-only forwarding edits and proposal-only corrections.
@@ -84,3 +86,7 @@
 - **R64-12**: Approved per-rule evidence/tracked gaps and separate explicit FROZEN.md signoff; nothing frozen by this review.
 
 - **R64-02**: Approved implicit WIDTH 1, pinned existing wire tables and preserved bytes. Current width-2 runtimes untouched. The stock Python baseline, modeled Python candidate, native Rust baseline and corpus impact are recorded; cross-renderer candidate goldens remain an implementation gate.
+
+- **R64-A2a**: Approved printable ASCII (U+0020–U+007E) as the baseline rendering repertoire, separately from each field's encoding and exact preservation guarantees. Use a supported fallback font if available; otherwise show a missing-glyph marker plus a visible notice. Never silently transliterate. The engineering-symbol supplement remains unqualified pending **P4-ENGINEERING-GLYPHS**.
+
+- **R64-A2b**: Approved as written: report independent preserve, display, edit, export, and transmit capabilities per feature and applicable app, platform, format or transport. Never present partial display or export as complete. Label the affected scope and disable export if it cannot be offered with a truthful, actionable warning. This is not a wire change or transmit authorization.

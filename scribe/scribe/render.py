@@ -1404,7 +1404,10 @@ class Interpreter:
         from .tiles import MAX_TILES
         left, right = int(tx(lo0)), int(tx(lo1))
         top, bottom = int(ty(la0)), int(ty(la1))
-        count = max(0, right - left + 1) * max(0, bottom - top + 1)
+        # Do not enter even the outer loop if either range is empty.
+        if right < left or bottom < top:
+            return
+        count = (right - left + 1) * (bottom - top + 1)
         if count > MAX_TILES:
             note = "Map tile placeholders exceed the renderer limit; showing the map background."
             if note not in self.incomplete:
@@ -1413,6 +1416,8 @@ class Interpreter:
         if not self.spend(count):
             return
         for i in range(left, right + 1):
+            if self.over_budget() or not self.spend(1):
+                return
             for j in range(top, bottom + 1):
                 if self.budget.fuel.remaining == 0 or self.over_budget():
                     return

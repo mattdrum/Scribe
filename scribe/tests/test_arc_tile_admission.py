@@ -26,3 +26,12 @@ def test_osm_fallback_exits_both_loops_after_first_refusal(monkeypatch):
     monkeypatch.setattr(it, "text", lambda *_args, **_kwargs: None)
     it.osm_placeholders(it.fresh_state(), (0, 0, 240, 100, 35, -20, 20, 20, 1))
     assert tiles == [1]
+
+
+def test_empty_osm_rows_do_not_visit_columns(monkeypatch):
+    it = render.Interpreter(SvgBackend())
+    it.be.begin(240, 100)
+    visits = []
+    monkeypatch.setattr(it, "spend", lambda units: visits.append(units) or True)
+    it.osm_placeholders(it.fresh_state(), (0, 0, 240, 100, 20, -20, 35, 20, 1))
+    assert visits == []

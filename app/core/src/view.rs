@@ -2432,28 +2432,56 @@ fn tag_schematics(ops: &mut [Value], chunk: usize, ordinal: &mut usize) {
     }
 }
 
-// Signatures cover the stream bytes before the r chunk that holds them.
-#[deny(clippy::arithmetic_side_effects)]
+// Signatures cover the original stream bytes before the record chunk holding SIG.
 fn signature_badge(bytes: &[u8], chunks: &[Value]) -> Option<bool> {
-    let starts = crate::sig::r_chunk_starts(bytes);
-    let stream = bytes.strip_prefix(b"\x89SCRB\r\n\x1a").unwrap_or(bytes);
-    let mut any = false;
-    let mut ok_all = true;
-    for (c, start) in chunks.iter().filter(|c| c["type"].as_str() == Some("r")).zip(starts) {
-        let Some(ops) = c["ops"].as_array() else { continue };
-        for op in ops {
-            if op.get(0).and_then(|v| v.as_str()) != Some("SIG") {
-                continue;
-            }
-            any = true;
-            let key = hex_of(op.get(3).unwrap_or(&Value::Null));
-            let sigb = hex_of(op.get(4).unwrap_or(&Value::Null));
-            if !stream.get(..start).is_some_and(|prefix| crate::sig::verify(prefix, &key, &sigb)) {
-                ok_all = false;
+    let record_chunks = || chunks.iter().filter(|c| c.get("type").and_then(Value::as_str) == Some("r"));
+    let has_sig = |op: &Value| op.get(0).and_then(Value::as_str) == Some("SIG");
+    let mut saw_sig = false;
+    let mut parsed_count = 0usize;
+    for c in record_chunks() {
+        parsed_count = parsed_count.saturating_add(1);
+        if let Some(ops) = c.get("ops").and_then(Value::as_array) {
+            for op in ops {
+                if !fuel::charge(1) { return saw_sig.then_some(false); }
+                saw_sig |= has_sig(op);
             }
         }
     }
-    any.then_some(ok_all)
+    if !saw_sig { return None; }
+
+    // Losing/skipping a record chunk must not shift later signatures onto a
+    // different signed prefix. An incomplete scan cannot authorize a badge.
+    let Some(starts) = crate::sig::scan_record_starts(bytes, true) else { return Some(false) };
+    if parsed_count != starts.len() { return Some(false); }
+    let mut verifier = crate::sig::StreamVerifier::new(bytes);
+    for (c, start) in record_chunks().zip(starts) {
+        let Some(ops) = c.get("ops").and_then(Value::as_array) else { continue };
+        for op in ops {
+            if !fuel::charge(1) { return Some(false); }
+            if !has_sig(op) { continue; }
+            let parse = |index, hex_len| {
+                op.get(index).and_then(|v: &Value| v.get("$hex").or(Some(v)))
+                    .and_then(Value::as_str).filter(|hex| hex.len() == hex_len)
+            };
+            let Some(key) = parse(3, 64).and_then(|s| fixed_hex::<32>(s)) else { return Some(false) };
+            let Some(sig) = parse(4, 128).and_then(|s| fixed_hex::<64>(s)) else { return Some(false) };
+            if op.get(1).and_then(Value::as_u64) != Some(1) || !verifier.verify(start, key, sig) {
+                return Some(false);
+            }
+        }
+    }
+    Some(true)
+}
+
+fn fixed_hex<const N: usize>(s: &str) -> Option<[u8; N]> {
+    let (pairs, remainder) = s.as_bytes().as_chunks::<2>();
+    if !remainder.is_empty() || pairs.len() != N { return None; }
+    let nibble = |byte| u8::try_from(char::from(byte).to_digit(16)?).ok();
+    let mut out = [0; N];
+    for (byte, &[a, b]) in out.iter_mut().zip(pairs) {
+        *byte = (nibble(a)? << 4) | nibble(b)?;
+    }
+    Some(out)
 }
 
 #[deny(clippy::arithmetic_side_effects)]

@@ -1,6 +1,6 @@
 # README example renders
 
-Each PNG was rendered from the linked native document with the packaged SCRIBE decoder, offline. The dark margin fits the different canvas shapes into consistent thumbnails. Click an image in the root README to view it at 900 × 560.
+Each PNG or animated GIF was rendered from the linked native document with the packaged SCRIBE decoder, offline. The dark margin fits the different canvas shapes into consistent thumbnails. Click an image in the root README to open the preview. GIFs loop for display; their timing follows the native timeline.
 
 | Render | Native source |
 | --- | --- |
@@ -12,5 +12,5 @@ Each PNG was rendered from the linked native document with the packaged SCRIBE d
 | [QSL card](qsl.png) | [Download .sbrd (781 B)](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/qsl.sbrd) |
 | [Contact log](training-log.png) | [Download .sbrd (447 B)](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/training-log.sbrd) |
 | [Custom design](custom-design.png) | [Download .sbrd (630 B)](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/custom-design.sbrd) |
-| [3D study](model.png) | [Download .sbrd (202 B)](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/model.sbrd) |
-| [Radar animation](radar.png) | [Download .sbrd (163 B)](../../../samples/gallery/anim_radar/anim_radar.sbrd?raw=1) |
+| [3D study](model.gif) | [Download .sbrd (202 B)](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/model.sbrd) |
+| [Radar animation](radar.gif) | [Download .sbrd (163 B)](../../../samples/gallery/anim_radar/anim_radar.sbrd?raw=1) |

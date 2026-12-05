@@ -47,3 +47,25 @@ SVG engines and browser/GPU/OS allocations have their own work after these
 guards; bench/device isolation remains open. User-saved tiles do not have a
 durable aggregate cache quota. Compiled-in asset initialization, packaging,
 and explicitly invoked local authoring have separate trust boundaries.
+
+## Sender-advertised sizes and counts
+
+| Path | Admission before copying, staging or reserving |
+|---|---|
+| Python QR scan and merge | Bound scan batches and aggregate scanned data. Normalize QR's one-based index, reject out-of-range indices or inconsistent part count/set/header, and bound the retained and exact output bytes before joining. Repeated identical pages do not occupy a second slot. |
+| Python PARTS full, FEC, and progressive receive | Share one admission helper across wire parsing, the receiver, direct FEC and partial recovery. Check reconstruction geometry before either partial buffer or padded FEC; debit even overlap in salvaged output. Count stored fragment bytes before insertion. Validate indices against the PARTS data/parity namespace; `k` counts data, not parity. Cap received NACK bitmaps and CLI batch/armor staging. |
+| Rust FM bulletin (native and browser/WASM) | Retain the wire's 64 data + 15 parity limit. Check the part index, consistent final count/length and padded geometry before opening a slot or copying. Debit each unique frame, bound the assembled application buffer, and pass the checked slot to FEC without a deep copy. Browser worker-to-WASM inputs are capped before wasm-bindgen. |
+| Packaged browser offline catalog | Admit at most 1,024 catalog rows and at most 4,096 distinct files, including the catalog itself. Fetch local relative files sequentially without redirects; enforce 4 MiB per file and 8 MiB total on the streamed bytes before handing each response to Cache Storage. An aborted install discards its cache and leaves the prior installed version available. |
+
+The common reassembly contract is at most 4,096 parts, a zero-based index
+inside the valid namespace, and at most 4 MiB assembled bytes; narrower wire
+or receiver memory limits still apply. The separate 8 MiB catalog cap is for
+a bundle of independent files. These are receiver limits, not new wire
+fields. The allocation sweep searched tracked receive source for multipart,
+reassembly, fragments, shards, salvage, part/count/index and geometry, then
+traced sender-advertised fields to allocation, joining or caching. Browser
+QR scans are one-shot; browser FM uses the same Rust assembler as native.
+QUILL research simulations are not a deployed multipart receiver. Fixed
+packaged assets and the generated Pages shell are not catalog-selected.
+FEC scratch/matrix work and internal browser caches are not charged to the
+SCRIBE document ledger by these guards.

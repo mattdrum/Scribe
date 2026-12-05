@@ -1,8 +1,10 @@
 import init, { BulletinReceiver, transmit_frames } from "./bulletin.js";
-import { checkInputSize, fetchBytes, prefixInputBytes } from "../receive-input.mjs";
+import { checkInputSize, checkUtf8Size, fetchBytes, prefixInputBytes } from "../receive-input.mjs";
 
 const FILE_MAGIC = Uint8Array.of(137, 83, 67, 82, 66, 13, 10, 26);
 const FM_WASM_LIMIT = 1 << 20;
+const FM_FRAME_LIMIT = 170;
+const FM_CALL_LIMIT = 16; // Fixed native receive buffer, including terminator.
 const BULLETIN_DOCUMENT_LIMIT = 64 * 165; // 64 data frames, at most 165 payload bytes each.
 const BULLETIN_REPORT_LIMIT = 4 * BULLETIN_DOCUMENT_LIMIT + 256;
 let runtime;
@@ -11,6 +13,15 @@ function loadRuntime() {
     .then(module_or_path => init({ module_or_path }))
     .catch(err => { runtime = null; throw err; });
 }
+export function checkFmFrame(data) {
+  if (!(data?.payload instanceof Uint8Array) || !data.payload.byteLength ||
+      !Number.isInteger(data.mode) || data.mode < 0 || data.mode > 255) {
+    throw Error("Invalid FM frame.");
+  }
+  checkInputSize(data.payload.byteLength, FM_FRAME_LIMIT);
+  checkUtf8Size(data.call, FM_CALL_LIMIT);
+}
+
 /** Listen locally. Received bulletins are offered separately from the current drawing. */
 export function radioControls({ getBytes, validate, open, stopPlayback }) {
   const button = document.querySelector("#listen"),
@@ -99,6 +110,8 @@ export function radioControls({ getBytes, validate, open, stopPlayback }) {
           return;
         }
         try {
+          // Validate before wasm-bindgen copies worker data into its linear memory.
+          checkFmFrame(data);
           const report = assembler.frame(data.call, data.mode, data.payload);
           checkInputSize(report.length, BULLETIN_REPORT_LIMIT);
           const event = JSON.parse(report);

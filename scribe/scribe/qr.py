@@ -17,7 +17,7 @@ from __future__ import annotations
 import io
 import struct
 
-from . import format as F
+from . import format as F, reassembly as guard
 
 ECC_LEVELS = ("L", "M", "Q", "H")
 # data capacity in bytes of a version-40 symbol in byte mode (ISO/IEC 18004), per error-correction level
@@ -125,7 +125,9 @@ def _read_part(part: bytes):
         if t == QR_PART_CHUNK:
             r = F.R(raw); r.u8(); n = r.u()
             pr = F.R(r.raw(n))
-            return pr.u(), pr.u(), struct.unpack(">H", pr.raw(2))[0], head, chunks
+            idx, total = pr.u(), pr.u()
+            guard.check_index(idx - 1, total)
+            return idx, total, struct.unpack(">H", pr.raw(2))[0], head, chunks
     return None
 
 
@@ -203,30 +205,43 @@ def split_parts(data: bytes, ecc: str = "M", max_version: int = 40) -> list:
 def merge_parts(parts) -> bytes:
     """payloads of one set (any order, duplicates allowed) -> the original file-form bytes.
     Raises ValueError listing the missing part numbers if the set is incomplete or mixes sets."""
-    info = [_read_part(p) for p in parts]
-    if any(i is None for i in info):
-        raise ValueError("a payload is not a SCRIBE QR part (no 'q' chunk)")
-    sets = {i[2] for i in info}
-    if len(sets) != 1:
-        raise ValueError(f"payloads from {len(sets)} different sets")
-    total = info[0][1]
-    by = {i[0]: i for i in info}
+    by = {}
+    used = 0
+    identity = None
+    for scan, part in enumerate(parts, 1):
+        guard.check_count(scan)
+        used = guard.add_bytes(used, memoryview(part).nbytes)
+        info = _read_part(part)
+        if info is None:
+            raise ValueError("a payload is not a SCRIBE QR part (no 'q' chunk)")
+        idx, total, setid, head, chunks = info
+        if identity is None:
+            identity = (total, setid, head)
+        elif identity != (total, setid, head):
+            raise ValueError("payloads from different sets or with inconsistent headers/counts")
+        if idx in by and by[idx] != chunks:
+            raise ValueError("conflicting QR copies for the same part")
+        by[idx] = chunks
+    if identity is None:
+        raise ValueError("no QR parts supplied")
+    total, _, head = identity
     missing = [k for k in range(1, total + 1) if k not in by]
     if missing:
         raise ValueError(f"missing QR part(s) {missing} of {total}")
-    head = by[1][3]
-    out = bytearray(F.FILE_MAGIC + head)
+    output = [F.FILE_MAGIC, head]
+    used = guard.add_bytes(len(F.FILE_MAGIC), len(head))
     h_done = False
     for k in range(1, total + 1):
-        for t, raw in by[k][4]:
+        for t, raw in by[k]:
             if t == QR_PART_CHUNK:
                 continue
             if t == "H":
                 if h_done:
                     continue
                 h_done = True
-            out += raw
-    return bytes(out)
+            used = guard.add_bytes(used, len(raw))
+            output.append(raw)
+    return b"".join(output)
 
 
 # ----------------------------------------------------------------------------- export
@@ -305,14 +320,20 @@ def decode_image(img):
 
 def decode_images(images):
     """list of PIL images -> (original file-form bytes, notes). A single payload is returned as is; payloads with `q` chunks are merged."""
-    payloads, notes = [], []
-    for im in images:
+    payloads, notes, used, scanned = {}, [], 0, 0
+    for count, im in enumerate(images, 1):
+        guard.check_count(count)
         got, backend = decode_image(im)
         notes.append(f"{len(got)} code(s) via {backend}")
-        payloads += got
-    uniq = list(dict.fromkeys(payloads))
-    if len(uniq) == 1 and _read_part(uniq[0]) is None:
-        return F.as_file(uniq[0]), notes
-    if all(_read_part(p) is not None for p in uniq):
-        return merge_parts(uniq), notes
-    raise ValueError("scanned payloads are neither one SCRIBE file nor a complete part set")
+        for raw in got:
+            scanned += 1
+            guard.check_count(scanned)
+            guard.add_bytes(0, len(raw), max(MAX_BYTES.values()))
+            if raw not in payloads:
+                used = guard.add_bytes(used, len(raw))
+                payloads[raw] = None
+    if len(payloads) == 1:
+        raw = next(iter(payloads))
+        if _read_part(raw) is None:
+            return F.as_file(raw), notes
+    return merge_parts(payloads), notes

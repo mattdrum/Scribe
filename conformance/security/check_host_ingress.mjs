@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import initBulletin, { BulletinReceiver, transmit_frames } from "../../app/web/radio/bulletin.js";
 import { prepareScore, previewDuration, previewFps, scheduleScore } from "../../app/web/audio.js";
+import { checkFmFrame } from "../../app/web/radio/receiver.js";
 import { checkTileImage } from "../../app/web/basemap.js";
-import { boundedCaptureSize, prefixInputBytes, checkBase64Size, checkUtf8Size, readBase64Bytes, readFileBytes, readResponseBytes } from "../../app/web/receive-input.mjs";
+import { MAX_REASSEMBLY_PARTS, addBoundedBytes, cacheExampleCatalog, checkPartCount, checkPartIndex, boundedCaptureSize, prefixInputBytes, checkBase64Size, checkUtf8Size, readBase64Bytes, readFileBytes, readResponseBytes } from "../../app/web/receive-input.mjs";
 
 const value = Uint8Array.of(1, 2, 3);
 assert.deepEqual(readBase64Bytes("AQID", 3), value);
@@ -30,6 +33,63 @@ assert.deepEqual(await readResponseBytes(response([value.subarray(0, 1), value.s
 await assert.rejects(readResponseBytes(response([value, value.subarray(0, 1)]), 3), /receive limit/);
 await assert.rejects(readResponseBytes(response([value], "4"), 3), /receive limit/);
 console.log("Host ingress: file, base64, and streamed response size checks passed.");
+
+assert.doesNotThrow(() => checkPartCount(MAX_REASSEMBLY_PARTS));
+assert.throws(() => checkPartCount(MAX_REASSEMBLY_PARTS + 1), /part count/);
+assert.doesNotThrow(() => checkPartIndex(1, 2));
+assert.throws(() => checkPartIndex(2, 2), /part index/);
+assert.equal(addBoundedBytes(2, 3, 5), 5);
+assert.throws(() => addBoundedBytes(2, 3, 4), /receive limit/);
+checkFmFrame({ call: "N0SIM", mode: 16, payload: value });
+assert.throws(() => checkFmFrame({ call: "N0SIM", mode: 16, payload: new Uint8Array(171) }), /receive limit/);
+
+// Exercise the checked-in WASM transport with a small, ordinary multipart
+// document. Frame generation is in memory; no audio or radio is involved.
+await initBulletin({ module_or_path: await readFile(new URL("../../app/web/radio/bulletin_bg.wasm", import.meta.url)) });
+const document = Uint8Array.from({ length: 100 }, (_, index) => index);
+const { frames } = JSON.parse(transmit_frames(document, "N0SIM", 7));
+assert.equal(frames.length, 2);
+const collector = new BulletinReceiver();
+try {
+  const first = Uint8Array.from(frames[0]);
+  const last = Uint8Array.from(frames[1]);
+  assert.equal(JSON.parse(collector.frame("N0SIM", 16, first)).collecting, true);
+  assert.equal(JSON.parse(collector.frame("N0SIM", 16, first)).collecting, true);
+  assert.deepEqual(JSON.parse(collector.frame("N0SIM", 16, last)).document, Array.from(document));
+} finally {
+  collector.free();
+}
+
+const scope = "https://example.test/viewer/";
+const cat = JSON.stringify([{file: "card.sbrd", thumb: "small.png"}, {file: "card.sbrd"}]);
+const files = new Map([
+  ["catalog.json", cat],
+  ["card.sbrd", Uint8Array.of(1, 2, 3)],
+  ["small.png", Uint8Array.of(4, 5)],
+]);
+const fetcher = async (url, options) => {
+  assert.equal(options.redirect, "error");
+  const file = files.get(url.replace(scope + "examples/", ""));
+  assert.notEqual(file, undefined);
+  return new Response(file, { headers: {"Content-Type": "application/octet-stream"} });
+};
+const saved = new Map();
+const cache = { async put(url, data) { saved.set(url, await data.arrayBuffer()); } };
+await cacheExampleCatalog(cache, scope, {fetcher, totalLimit: cat.length + 5});
+assert.equal(saved.size, 3); // Duplicate card URL charged and cached once.
+assert.equal(saved.get(scope + "examples/card.sbrd").byteLength, 3);
+saved.clear();
+await assert.rejects(
+  cacheExampleCatalog(cache, scope, {fetcher, totalLimit: cat.length + 4}), /receive limit/,
+);
+assert.equal(saved.size, 2); // Over-budget file never handed to cache.put.
+assert.equal(saved.has(scope + "examples/small.png"), false);
+saved.clear();
+await assert.rejects(
+  cacheExampleCatalog(cache, scope, {fetcher, fileLimit: cat.length - 1}), /receive limit/,
+);
+assert.equal(saved.size, 0);
+console.log("Host ingress: multipart guard, radio bridge and bounded offline catalog passed.");
 
 // Only bounded, ordinary fixtures; assertions also exercise the framing/capture admission policy.
 const magic = Uint8Array.of(137, 83, 67, 82, 66, 13, 10, 26);

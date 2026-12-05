@@ -198,7 +198,11 @@ def main():
         from PIL import Image
         from scribe import qr as Q
         src = Path(a.inp)
-        files = sorted(src.glob("*.png")) if src.is_dir() else [Path(f) for f in sorted(glob.glob(a.inp))] or [src]
+        from itertools import islice
+        scan_paths = src.glob("*.png") if src.is_dir() else (Path(f) for f in glob.iglob(a.inp))
+        files = sorted(islice(scan_paths, 257))
+        if not files and not src.is_dir():
+            files = [src]
         def admitted_scans():
             from scribe import raster
             for file in files:

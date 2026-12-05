@@ -27,6 +27,13 @@ jobs:
           components: clippy
       - name: Verify checked-in browser WASM against a fresh reproducible build
         run: bash tools/rebuild-browser-wasm.sh --check
+      - name: Verify checked-in browser bulletin transport
+        run: |
+          ver=0.2.100
+          work="$(mktemp -d)"
+          curl --retry 3 --retry-all-errors -fsSL -o "$work/bindgen.tgz" "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${ver}/wasm-bindgen-${ver}-x86_64-unknown-linux-musl.tar.gz"
+          tar -C "$work" --strip-components=1 -xzf "$work/bindgen.tgz"
+          PATH="$work:$PATH" bash tools/rebuild-bulletin-wasm.sh --check
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

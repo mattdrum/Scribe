@@ -21,6 +21,8 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## Safer by default
 
+- QR and packet reassembly reject over-limit part counts or reconstructed sizes before staging. The browser checks the size of offline examples before caching them.
+
 - Receivers validate timeline and schematic data before rendering, share a work budget across receive stages, and cap allocations at browser and compressed-frame boundaries. No wire-format changes.
 
 Both decoders enforce resource limits and have regression tests for issues found by fuzzing. The limits (per-chunk and per-stream decompression,

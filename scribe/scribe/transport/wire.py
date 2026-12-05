@@ -13,6 +13,8 @@ byte 0 = KK VV FFFF   K: 0 SINGLE, 1 PART, 2 reserved, 3 CONTROL;  V: transport 
 from __future__ import annotations
 from dataclasses import dataclass, field
 
+from .. import reassembly as guard
+
 VERSION = 0
 MAX_PACKET_BYTES = 65_536
 MAX_ARMOR_CHARS = (MAX_PACKET_BYTES * 5 + 3) // 4
@@ -337,8 +339,11 @@ def parse(pkt: bytes):
         msgid = int.from_bytes(body[p:p + 2], "big")
         idx, k = body[p + 2], body[p + 3]
         p += 4
-        if k < 1:
-            raise WireError("k = 0")
+        try:
+            guard.check_count(k, 255)
+            guard.check_index(idx, 256)
+        except guard.ReassemblyError as exc:
+            raise WireError(str(exc)) from exc
         v = None
         if f & 4:
             v, p = get_u(body, p)
@@ -388,6 +393,8 @@ def parse(pkt: bytes):
         if len(body) < p + 2:
             raise WireError("truncated NACK")
         k, need = body[p], body[p + 1]
+        if not k or len(body) - p - 2 > 32:
+            raise WireError("invalid NACK geometry")
         bm = body[p + 2:]
         have = frozenset(i for i in range(len(bm) * 8) if bm[i >> 3] >> (i & 7) & 1)
         return Nack(msgid, k, need, have, len(bm) * 8 - 1 if bm else -1, src)
@@ -414,8 +421,8 @@ def armor85(b: bytes) -> str:
     return "".join(out)
 
 
-def dearmor85(s: str) -> bytes:
-    if len(s) > MAX_ARMOR_CHARS:
+def dearmor85(s: str, limit: int = MAX_PACKET_BYTES) -> bytes:
+    if len(s) > MAX_ARMOR_CHARS or len(s) * 4 // 5 > limit:
         raise WireError("packet armor exceeds the receive limit")
     out = bytearray()
     for i in range(0, len(s), 5):

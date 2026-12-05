@@ -52,6 +52,13 @@ opcode, field encoding, or preserve-mode object identity.
   window must not exceed 1 MiB before opening the decoder. See
   [raster admission](adr-0033-raster-admission.md) for the separate pixel,
   compressed-image, and ledger limits enforced before browser URLs or Pillow.
+- **Transport admission.** QR, PARTS recovery/FEC and Rust FM admit part
+  counts, indices and reconstructed bytes before reserving buffers, and
+  count bytes before staging. The shared ceiling is 4,096 parts and 4 MiB
+  per object, with tighter link/receiver limits. The packaged offline catalog
+  instead limits independent files to 4 MiB each and the cache batch to
+  8 MiB before storage. These host/transport limits precede document decode
+  and do not replace its work ledger; no wire fields change.
 - **Signature badges.** Before each distinct Ed25519 call, debit the exact
   signed prefix length plus 4,096 work units. Attempt at most 16 distinct
   verifications per rendered stream. Memoize exact outcomes by public key

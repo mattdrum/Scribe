@@ -1,11 +1,33 @@
 // Shared host ingress checks before allocation/copy into the receiver.
 export const MAX_INPUT_BYTES = 4194304; // Matches scribe_core and the desktop shell.
+export const MAX_REASSEMBLY_PARTS = 4096;
 export const INPUT_TOO_LARGE = "Input exceeds the SCRIBE receive limit.";
 
 export function checkInputSize(size, limit = MAX_INPUT_BYTES) {
   if (!Number.isSafeInteger(limit) || limit < 0 || !Number.isSafeInteger(size) || size < 0 || size > limit) {
     throw new Error(INPUT_TOO_LARGE);
   }
+}
+
+// A stricter transport-specific limit may be layered on top of this ceiling.
+export function checkPartCount(count, max = MAX_REASSEMBLY_PARTS) {
+  if (!Number.isSafeInteger(max) || max < 1 || !Number.isSafeInteger(count) ||
+      count < 1 || count > Math.min(max, MAX_REASSEMBLY_PARTS)) {
+    throw new Error("Invalid receive part count.");
+  }
+}
+
+export function checkPartIndex(index, count, max = MAX_REASSEMBLY_PARTS) {
+  checkPartCount(count, max);
+  if (!Number.isSafeInteger(index) || index < 0 || index >= count) {
+    throw new Error("Invalid receive part index.");
+  }
+}
+
+export function addBoundedBytes(used, bytes, limit = MAX_INPUT_BYTES) {
+  checkInputSize(used, limit);
+  checkInputSize(bytes, limit - used);
+  return used + bytes;
 }
 
 // Count UTF-8 bytes without allocating a second string or encoding buffer.
@@ -66,8 +88,7 @@ export async function readResponseBytes(response, limit = MAX_INPUT_BYTES) {
     while (true) {
       const { done, value } = await reader.read();
       if (done) return buffer.subarray(0, used);
-      const next = used + value.byteLength;
-      checkInputSize(next, limit);
+      const next = addBoundedBytes(used, value.byteLength, limit);
       if (next > buffer.byteLength) {
         const larger = new Uint8Array(Math.min(limit, Math.max(next, buffer.byteLength * 2, 4096)));
         larger.set(buffer.subarray(0, used));
@@ -100,6 +121,67 @@ export function prefixInputBytes(prefix, payload, limit = MAX_INPUT_BYTES) {
   bytes.set(prefix);
   bytes.set(payload, prefix.length);
   return bytes;
+}
+
+// The offline catalog is a bundle of independent files, not one SCRIBE document.
+// Use the normal 4 MiB ceiling for each file and an independent 8 MiB bundle cap.
+export const MAX_CATALOG_CACHE_BYTES = 2 * MAX_INPUT_BYTES;
+const MAX_CATALOG_ENTRIES = 1024;
+
+export async function cacheExampleCatalog(cache, scope, {
+  fetcher = fetch, fileLimit = MAX_INPUT_BYTES, totalLimit = MAX_CATALOG_CACHE_BYTES,
+} = {}) {
+  checkInputSize(fileLimit);
+  checkInputSize(totalLimit, MAX_CATALOG_CACHE_BYTES);
+  const root = new URL("./examples/", scope);
+  let used = 0;
+  async function read(url) {
+    const response = await fetcher(url.href, { redirect: "error", cache: "reload" });
+    if (response.status !== 200) {
+      if (response.body) void response.body.cancel().catch(() => {});
+      throw new Error("HTTP " + response.status);
+    }
+    const bytes = await readResponseBytes(response, Math.min(fileLimit, totalLimit - used));
+    used = addBoundedBytes(used, bytes.byteLength, totalLimit);
+    return [bytes, response.headers.get("Content-Type")];
+  }
+  async function put(url, bytes, type) {
+    // Do not retain stale Content-Encoding/Length after Fetch decoded the body.
+    await cache.put(url.href, new Response(bytes, {
+      headers: type ? { "Content-Type": type } : undefined,
+    }));
+  }
+
+  const catalogUrl = new URL("catalog.json", root);
+  const [catalogBytes, catalogType] = await read(catalogUrl);
+  const catalog = JSON.parse(new TextDecoder().decode(catalogBytes));
+  if (!Array.isArray(catalog) || catalog.length > MAX_CATALOG_ENTRIES) {
+    throw new Error("Invalid example catalog.");
+  }
+  const urls = new Set();
+  for (const item of catalog) {
+    for (const key of ["file", "template", "thumb"]) {
+      const path = item?.[key];
+      if (key !== "file" && path == null) continue;
+      if (typeof path !== "string" || path.length > 512 ||
+          path.split("/").some(part => !/^[A-Za-z0-9_.-]+$/.test(part) || part === "." || part === "..")) {
+        throw new Error("Invalid example catalog path.");
+      }
+      const url = new URL(path, root);
+      if (url.href !== catalogUrl.href) urls.add(url.href);
+    }
+  }
+  const count = urls.size + 1; // Includes the catalog itself.
+  checkPartCount(count);
+  // Stage only one body at a time, and admit it before creating a cache response.
+  // A failed install discards this version's cache; the previous worker stays active.
+  await put(catalogUrl, catalogBytes, catalogType);
+  let index = 1;
+  for (const href of urls) {
+    checkPartIndex(index++, count);
+    const url = new URL(href);
+    await put(url, ...await read(url));
+  }
 }
 
 export function boundedCaptureSize(width, height) {

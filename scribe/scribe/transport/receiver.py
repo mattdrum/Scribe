@@ -9,6 +9,7 @@ import random
 import zlib
 from dataclasses import dataclass, field
 
+from .. import reassembly as guard
 from . import rs, wire
 
 
@@ -31,6 +32,7 @@ class Slot:
     tail: int | None = None
     shards: dict = field(default_factory=dict)       # idx -> bytes
     ptrs: dict = field(default_factory=dict)         # data idx -> chunk-boundary pointer
+    buffered_bytes: int = 0
     hi: int = -1
     gap_ewma: float | None = None
     nacks: int = 0
@@ -125,24 +127,17 @@ class Receiver:
             if slot is None:
                 return ev
         slen = len(p.payload)
+        shard_len, tail = slot.shard_len, slot.tail
         if p.is_parity:
-            ok = slot.shard_len in (None, slen) and 0 <= p.pad < slen
-            if ok:
-                slot.shard_len = slen
-                tail = slen - p.pad
-                if slot.tail not in (None, tail):
-                    ok = False
-                slot.tail = tail
+            next_width, next_tail = slen, slen - p.pad
+        elif p.idx == p.k - 1:
+            next_width, next_tail = shard_len, slen
         else:
-            if p.idx == p.k - 1:
-                ok = slot.tail in (None, slen)
-                slot.tail = slen
-            else:
-                ok = slot.shard_len in (None, slen)
-                if ok:
-                    slot.shard_len = slen
-        if p.idx == p.k - 1 and slot.shard_len is not None and slen > slot.shard_len:
-            ok = False
+            next_width, next_tail = slen, tail
+        ok = (slen > 0 and (shard_len is None or next_width == shard_len)
+              and (tail is None or next_tail == tail)
+              and (next_tail is None or next_tail > 0)
+              and (next_width is None or next_tail is None or next_tail <= next_width))
         if not ok:
             self.stats["conflicts"] += 1
             ev.append(Event("notice", key, text="fragment geometry conflicts with earlier fragments of this message id; ignored"))
@@ -150,6 +145,18 @@ class Receiver:
         if p.idx in slot.shards:
             self.stats["dup"] += 1
             return ev
+        try:
+            guard.reconstruction_size(slot.k, next_width if next_width is not None else next_tail,
+                                      next_tail, self.max_bytes)
+            # The FEC solver works with padded shards including the final shard.
+            if next_width is not None:
+                guard.reconstruction_size(slot.k, next_width, limit=self.max_bytes)
+            buffered = guard.add_bytes(slot.buffered_bytes, slen, self.max_bytes)
+        except guard.ReassemblyError as exc:
+            del self.slots[key]
+            ev.append(Event("notice", key, text=str(exc)))
+            return ev
+        slot.shard_len, slot.tail, slot.buffered_bytes = next_width, next_tail, buffered
         if slot.last is not None and slot.shards:
             gap = now - slot.last
             slot.gap_ewma = gap if slot.gap_ewma is None else 0.7 * slot.gap_ewma + 0.3 * gap
@@ -165,12 +172,8 @@ class Receiver:
             return ev
         # complete?
         if len(slot.shards) >= slot.k and slot.shard_len is not None and slot.tail is not None:
-            # Admit actual reconstruction geometry before zero-padding or FEC.
-            if slot.shard_len * slot.k > self.max_bytes:
-                del self.slots[key]
-                ev.append(Event("notice", key, text="assembled message exceeds the receive limit"))
-                return ev
-            data = rs.solve(slot.k, {i: self._pad(v, slot.shard_len) for i, v in slot.shards.items()})
+            chosen = sorted(slot.shards)[:slot.k]  # any k suffice; prefer data over parity
+            data = rs.solve(slot.k, {i: self._pad(slot.shards[i], slot.shard_len) for i in chosen})
             if data is not None:
                 msg = b"".join(data[:-1]) + data[-1][:slot.tail]
                 via = "data" if all(i in slot.shards for i in range(slot.k)) else "fec"

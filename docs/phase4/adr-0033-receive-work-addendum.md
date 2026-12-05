@@ -133,9 +133,11 @@ This is a receiver presentation limit, not a wire change.
 Interpreter and SVG presentation failures degrade at object boundaries
 where the host remains usable. ARC/PIE geometry and OSM fallback traversal
 are checked before staging or iteration. Font IDs are normalized before
-the bounded Python caches. Form CRCs charge serialization work and the
-actual CRC span on first use and are memoized within a render. None of
-these implementation guardrails changes the wire layout.
+the bounded Python caches. Received T chunks charge their original
+logical payload CRC before decoding; F requires the ID and raw CRC.
+Only locally created templates can use canonical serialization to
+synthesize a CRC. The Python renderer memoizes that local calculation.
+None of these implementation guardrails changes the wire layout.
 
 ### Transaction and terminal-exhaustion rule
 
@@ -151,3 +153,11 @@ never treated as an ordinary omission: discard the in-flight object,
 stop further sender-object dispatch, and present committed output
 with a fixed truncation notice. Exactly reaching zero on a successful
 debit is not itself a refusal, and rollback never restores spent work.
+
+
+Skipped-opcode warnings retain a fixed sample and an exact count. Both
+banner implementations bound warning presentation, measure word advances
+without generating stroke geometry, and debit layout work before it
+allocates. Python SVG uses the same admitted layout. Rust emits the fixed
+truncation notice only on a denied debit, not on exactly spending the
+budget. The per-render sampled-rotation cache is Python-only.

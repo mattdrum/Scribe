@@ -377,7 +377,22 @@ fn dec_field(r: &mut R, f: &str) -> Result<Value, ReadError> {
     }
 }
 
-fn field_one(r: &mut R, pen: &mut Pen, f: &str, version: u8, skipped: &mut Vec<u8>, table_work: &mut usize) -> Result<Value, ReadError> {
+#[derive(Default)]
+struct SkippedOps {
+    count: usize,
+    sample: Vec<u8>,
+}
+
+impl SkippedOps {
+    fn push(&mut self, opcode: u8) {
+        self.count = self.count.saturating_add(1);
+        if self.sample.len() < 12 {
+            self.sample.push(opcode);
+        }
+    }
+}
+
+fn field_one(r: &mut R, pen: &mut Pen, f: &str, version: u8, skipped: &mut SkippedOps, table_work: &mut usize) -> Result<Value, ReadError> {
     match f {
         "u" => Ok(nu(r.u()?)),
         "s" => Ok(jn(r.s()?)),
@@ -949,7 +964,7 @@ fn dec_codec(name: &str, r: &mut R) -> Result<Vec<Value>, ReadError> {
     })
 }
 
-fn decode_ops(r: &mut R, end: usize, version: u8, skipped: &mut Vec<u8>, table_work: &mut usize) -> Result<Vec<Value>, ReadError> {
+fn decode_ops(r: &mut R, end: usize, version: u8, skipped: &mut SkippedOps, table_work: &mut usize) -> Result<Vec<Value>, ReadError> {
     // SPEC 21: bounded nesting, so a hostile chunk cannot overflow the stack.
     let depth = NEST.with(|d| d.get());
     if depth >= MAX_NEST_DEPTH {
@@ -1013,7 +1028,7 @@ fn decode_ops(r: &mut R, end: usize, version: u8, skipped: &mut Vec<u8>, table_w
     Ok(ops)
 }
 
-fn parse_payload(t: &str, p: &[u8], version: u8, skipped: &mut Vec<u8>, table_work: &mut usize) -> Result<Value, ReadError> {
+fn parse_payload(t: &str, p: &[u8], version: u8, skipped: &mut SkippedOps, table_work: &mut usize) -> Result<Value, ReadError> {
     let mut r = R::new(p);
     let mut m = Map::new();
     m.insert("type".into(), Value::String(t.into()));
@@ -1348,7 +1363,7 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
     }
     warn.extend(check_libs(libset, &libs_v));
     let mut undec = Vec::new();
-    let mut skipped_ops = Vec::new();
+    let mut skipped_ops = SkippedOps::default();
     let mut table_work = MAX_TABLE_WORK;
     let mut chunks = Vec::new();
     let mut seen = 0usize;
@@ -1503,9 +1518,13 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
             Ok(None) => {}
         }
     }
-    if !skipped_ops.is_empty() {
-        let codes = skipped_ops.iter().map(|c| format!("0x{c:02x}")).collect::<Vec<_>>().join(", ");
-        warn.push(format!("Skipped {} unknown op(s) ({codes}) from a newer core version.", skipped_ops.len()));
+    if skipped_ops.count != 0 {
+        let mut codes = skipped_ops.sample.iter().map(|c| format!("0x{c:02x}")).collect::<Vec<_>>().join(", ");
+        let extra = skipped_ops.count.saturating_sub(skipped_ops.sample.len());
+        if extra != 0 {
+            codes.push_str(&format!(", and {extra} more"));
+        }
+        warn.push(format!("Skipped {} unknown op(s) ({codes}) from a newer core version.", skipped_ops.count));
     }
     let value = json!({
         "form": form,

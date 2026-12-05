@@ -4,11 +4,11 @@ segments by the interpreter so every backend draws the same thing."""
 from __future__ import annotations
 import math
 from contextlib import contextmanager
-from itertools import pairwise
+from itertools import chain, pairwise
 from . import format as F
 from .format import DEFAULT_STATE, STD_PALETTE
 from .geom import PathState
-from . import hershey, raster
+from . import hershey, notice, raster
 from .r3d import Scene
 
 K = 0.5522847498  # circle cubic constant
@@ -175,6 +175,7 @@ _STATE_OPS = frozenset({
 })
 _ABSENT = object()
 OFFSCREEN_NOTE = "pattern or hatch omitted: offscreen pixel budget exceeded"
+FORM_TEMPLATE_MISMATCH = "Form template is missing or does not match; this form is not drawn."
 
 
 _timeline_ms = F._timeline_ms
@@ -220,6 +221,7 @@ class Interpreter:
         self.pages = {0: ""}
         self.templates = templates if templates is not None else {}
         self._received_templates = {}
+        self._form_template_mismatch = False
         self.symbols = {}
         if stdlib:
             from .stdlib import STDLIB
@@ -495,9 +497,9 @@ class Interpreter:
                     if t is not None:
                         self.budget.fuel.charge(1)
                     if t is None or t.tid != c.tid or self._form_template_crc(c.tid, t) != c.tcrc:
-                        note = "Form template is missing or does not match; this form is not drawn."
-                        if note not in self.incomplete:
-                            self.incomplete.append(note)
+                        self._form_template_mismatch = True
+                        if FORM_TEMPLATE_MISMATCH not in self.incomplete:
+                            self.incomplete.append(FORM_TEMPLATE_MISMATCH)
                         continue
                     self.begin(t)
                     self.exec_ops(t.ops, self.fresh_state(), fields=c.values)
@@ -509,26 +511,46 @@ class Interpreter:
     def _finish_document(self, doc):
         # Committed output and the fixed truncation diagnostic are presentation,
         # not additional dispatch of sender objects.
-        notices = []
-        for w in list(getattr(doc, "warnings", ()) or ()) + list(self.warnings):
-            if w and w not in notices:
-                notices.append(w)
-        for t, reason in getattr(doc, "undecodable", ()) or ():
-            if reason not in notices:
-                notices.append(reason)
         if self.budget.fuel.exhausted:
             notices = [LIMIT_NOTE]
-        elif self.incomplete and not notices:
-            self.badge("INCOMPLETE: " + ", ".join(sorted(set(self.incomplete)))[:60])
-        elif self.incomplete:
-            notices.append("INCOMPLETE: " + ", ".join(sorted(set(self.incomplete)))[:80])
+        else:
+            notices = notice.bounded_messages(chain(
+                getattr(doc, "warnings", ()) or (), self.warnings,
+                (reason for _, reason in getattr(doc, "undecodable", ()) or ()),
+            ))
+            # Keep the small on-card badge when no other warnings need a
+            # banner. A form mismatch still has priority and gets metadata.
+            if self._form_template_mismatch and notices:
+                notices = notice.bounded_messages(chain((FORM_TEMPLATE_MISMATCH,), notices))
+            if self.incomplete:
+                if self._form_template_mismatch and not notices:
+                    items = [FORM_TEMPLATE_MISMATCH]
+                else:
+                    items = notice.bounded_messages(n for n in self.incomplete if n != FORM_TEMPLATE_MISMATCH)
+                if items:
+                    summary = notice.clip_message("INCOMPLETE: " + ", ".join(items))
+                    if notices or not self.w:
+                        notices = notice.bounded_messages(chain((summary,), notices))
+                    else:
+                        try:
+                            badge = summary[:72]
+                            self.budget.fuel.charge(8 * len(badge))
+                            self.budget.fuel.charge(4 * hershey.stroke_work(0, badge))
+                            self.badge(badge)
+                        except F.ReceiveWorkLimit:
+                            notices = [LIMIT_NOTE]
         if notices:
             if not self.w:
                 self.w, self.h = 640, 96
                 self.be.begin(self.w, self.h)
                 bg = ("solid", (32, 32, 32, 255))
                 self.be.draw(rrect_segs(0, 0, self.w, self.h, 0), bg, None, 0, self.fresh_state(), False)
-            self.notices_banner(notices)
+            if not self.notices_banner(notices):
+                notices = [LIMIT_NOTE]
+                if self._form_template_mismatch:
+                    notices.append(FORM_TEMPLATE_MISMATCH)
+        if self._form_template_mismatch and FORM_TEMPLATE_MISMATCH not in notices:
+            notices.append(FORM_TEMPLATE_MISMATCH)
         self.notices = notices
         self.be.finish()
 
@@ -725,23 +747,21 @@ class Interpreter:
         self.be.clips = []
         max_w = max(40, self.w - pad * 2)
 
-        def wrap(msg):
-            words, out, cur = msg.split(), [], ""
-            for w in words:
-                trial = (cur + " " + w).strip()
-                _, tw = hershey.place(0, trial, 0, 0, tsize, 0)
-                if tw > max_w and cur:
-                    out.append(cur)
-                    cur = w
-                else:
-                    cur = trial
-            if cur:
-                out.append(cur)
-            return out or [msg]
-
-        wrapped = []
-        for msg in lines:
-            wrapped.extend(wrap(msg))
+        fuel = self.budget.fuel
+        width = lambda word: hershey.advance_width(0, word, tsize)
+        if fuel.exhausted:
+            wrapped = [LIMIT_NOTE]
+        else:
+            try:
+                wrapped = notice.wrap_banner(lines, max_w, width=width, charge=fuel.charge)
+                for ln in wrapped:
+                    # Debit width/geometry reads and stroke staging before drawing.
+                    fuel.charge(4 * len(ln))
+                    fuel.charge(4 * hershey.stroke_work(0, ln))
+            except F.ReceiveWorkLimit:
+                self._limit()
+                # One fixed diagnostic remains visible with no document fuel.
+                wrapped = [LIMIT_NOTE]
         bar_h = pad * 2 + len(wrapped) * tsize + max(0, len(wrapped) - 1) * gap
         bg = ("solid", (140, 28, 8, 230))
         self.be.draw(rrect_segs(0, 0, self.w, bar_h, 0), bg, None, 0, st, False,
@@ -751,6 +771,7 @@ class Interpreter:
             self.text_raw(st, pad, y, msg, (255, 245, 230, 255))
             y += tsize + gap
         self._banner_h = bar_h
+        return not fuel.exhausted
 
     def begin(self, c):
         self.be.begin(c.w, c.h)

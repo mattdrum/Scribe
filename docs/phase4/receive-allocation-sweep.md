@@ -171,19 +171,18 @@ SCRIBE document ledger by these guards.
   either Python cache lookup. Font LRU holds only the 20 frozen fonts.
   The layout LRU holds up to 128 short strings (128 characters or less);
   longer layouts are not retained across renders.
-- **Form references:** Python prepays a bounded operand walk and conservative
-  staging costs before canonical serialization; debit the actual CRC span
-  before scanning. Memoize per installed template identity in the current
-  render, including local CRC computation refusal. Reinstalling an ID
-  with a different template cannot reuse the old checksum.
+- **Form references:** locally authored Python templates prepay a bounded
+  operand walk, serialization staging and the CRC scan; memoize per
+  installed template. The received-template path uses the original
+  payload checksum (below), never a re-encoding.
 
 ### Transactional dispatch and terminal fuel
 
 - **OSM and animation:** return before either tile loop on an empty range,
-  debit each visited column, and stop on budget refusal. 3D interpolation
-  borrows the decoded tracks (no key-list slice); charge the complete
-  potential scan before reading keys. Cache sampled rotations (up to
-  4,096 objects) for the current render so instances do not repeat work.
+  debit each visited column, and stop on budget refusal. Python 3D
+  interpolation borrows the decoded tracks, charges admitted scans, and
+  caches sampled rotations for up to 4,096 objects per render. Rust does
+  not implement that sampled-rotation cache.
 - **Object transactions:** stage graphics state and append-only output
   before committing. Roll back the map, clipping, transform and style
   state, pen/path checkpoint, and affected style/symbol entries when an
@@ -204,3 +203,23 @@ SCRIBE document ledger by these guards.
 - **Limits:** these checks do not promise recovery from allocation
   failure, a broken output device, or resource failure inside third-party
   libraries. No wire changes or RF/hardware tests in this pass.
+
+
+### Template receipt, QR integrity, and warning presentation
+
+- **Received T payloads:** Python and Rust retain the CRC of the original
+  decompressed T payload bytes before operand normalization, and bind
+  F execution to template ID and checksum together. A missing or stale
+  match yields an explicit notice and cannot draw the mismatched form.
+  Shared conformance vectors distinguish raw and normalized varints
+  and check a stale template with the same ID.
+- **Multipart QR:** validate received frame trailers and the part marker
+  before using index, count or set ID. Require a consistent header,
+  count, set ID and canvas; reject duplicate or missing indices.
+  Current native/browser QR paths do not assemble multiple scans.
+- **Warning work:** keep a 12-opcode sample plus total for skipped
+  instructions. Bound ordinary banner text and rows, measure each word
+  once from glyph advances without geometry, and debit stroke work
+  before staging it. The fixed truncation diagnostic remains available
+  after refusal. On Rust, an exactly spent budget alone does not mark
+  output truncated; only sticky denial does.

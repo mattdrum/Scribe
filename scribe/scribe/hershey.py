@@ -45,3 +45,16 @@ def place(fid, s, x, y, size, talign):
     ox = x - (w * k / 2 if ha == 1 else w * k if ha == 2 else 0)
     oy = y + (size / 2 if va == 1 else size if va == 2 else 0)
     return [[(ox + px * k, oy + py * k) for px, py in st] for st in strokes], w * k
+
+
+def advance_width(fid, s, size):
+    """Measure borrowed glyphs only; do not construct or cache paths."""
+    return sum(g.char_width for g in font(fid).glyphs_for_text(s)) * (size / CAP)
+
+
+def stroke_work(fid, s):
+    """Estimate staging units from the actual glyph point counts."""
+    return sum(
+        1 + sum(1 + max(2, len(stroke)) for stroke in glyph.strokes)
+        for glyph in font(fid).glyphs_for_text(s)
+    )

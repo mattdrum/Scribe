@@ -29,6 +29,17 @@ const MAX_CLIP_DEPTH: usize = 128;
 type ObjectResult = Result<(), Cow<'static, str>>;
 const BAD_GEOMETRY: &str = "an object has invalid drawing geometry; it is not drawn";
 const BAD_SVG_ELEMENT: &str = "an invalid SVG element was omitted; other elements were exported";
+const FORM_TEMPLATE_MISMATCH: &str = "Form template is missing or does not match; this form is not drawn.";
+
+fn notice_text(s: &str) -> String {
+    if let Some((end, _)) = s.char_indices().nth(256) {
+        let mut text = s.get(..end).unwrap_or_default().to_owned();
+        text.push('…');
+        text
+    } else {
+        s.to_owned()
+    }
+}
 
 fn finite_path(segs: &[Seg]) -> bool {
     let point = |p: Pt| p.0.is_finite() && p.1.is_finite();
@@ -2488,26 +2499,41 @@ impl Interp {
         self.st.tsize = tsize;
         let max_w = (self.w - pad * 2.0).max(40.0);
         let mut wrapped = Vec::new();
-        'messages: for msg in lines {
+        let space = hershey::advance_width(0, " ", tsize);
+        'messages: for msg in lines.iter().take(16) {
+            let end = msg.char_indices().nth(256).map_or(msg.len(), |(byte, _)| byte);
+            let msg = msg.get(..end).unwrap_or_default();
             if !self.spend(msg.len().saturating_add(1)) { break; }
             let mut cur = String::new();
-            for w in msg.split_whitespace() {
-                // The trial copies and measures the whole prefix again.
-                let trial_len = cur.len().saturating_add(w.len()).saturating_add(1);
-                if !self.spend(trial_len.saturating_mul(8)) { break 'messages; }
-                let trial = if cur.is_empty() { w.to_string() } else { format!("{cur} {w}") };
-                let (width, _) = hershey::text_layout(0, &trial);
-                let tw = width * (tsize / hershey::CAP);
-                if tw > max_w && !cur.is_empty() {
+            let mut width = 0.0;
+            for word in msg.split_whitespace() {
+                let tw = hershey::advance_width(0, word, tsize);
+                if !cur.is_empty() && width + space + tw > max_w {
                     wrapped.push(std::mem::take(&mut cur));
-                    cur = w.to_string();
-                } else {
-                    cur = trial;
+                    width = 0.0;
+                    if wrapped.len() == 8 {
+                        if let Some(line) = wrapped.last_mut() { *line = "Additional warnings omitted.".into(); }
+                        break 'messages;
+                    }
                 }
+                if !cur.is_empty() {
+                    cur.push(' ');
+                    width += space;
+                }
+                cur.push_str(word);
+                width += tw;
             }
             if !cur.is_empty() {
                 wrapped.push(cur);
             }
+            if wrapped.len() == 8 { break; }
+        }
+        for msg in &wrapped {
+            if !self.spend(msg.len()) { self.st = saved; return; }
+            let geometry = msg.chars().fold(0usize, |sum, ch| {
+                sum.saturating_add(hershey::glyph_work(0, ch).saturating_mul(4))
+            });
+            if !self.spend(geometry) { self.st = saved; return; }
         }
         if wrapped.is_empty() {
             self.st = saved;
@@ -2859,6 +2885,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     it.view_dist_mul = opts.distance_mul;
     let mut audio = Vec::new();
     let mut timeline = Value::Null;
+    let mut form_template_mismatch = false;
     let mut pages = vec![json!({"page": 0, "title": ""})];
     let mut chunks = doc.get_mut("chunks").map(Value::take).and_then(|value| match value {
         Value::Array(chunks) => Some(chunks),
@@ -3025,7 +3052,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             it.exec(c["ops"].as_array().unwrap_or(&vec![]));
         } else if t == "F" {
             let Some(tmpl) = template_binding(c).and_then(|binding| it.templates.get(&binding)).cloned() else {
-                it.note_once("Form template is missing or does not match; this form is not drawn.");
+                form_template_mismatch = true;
                 continue;
             };
             if !admit_copy(&c["values"], 128) { break; }
@@ -3060,15 +3087,31 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         it.mark = None;
         it.finish_object(checkpoint, !fuel::denied() && !it.object_failed);
     }
-    if fuel::remaining() == 0 { it.note_once(fuel::EXHAUSTED); }
-    let mut notices = it.notices.clone();
-    notices.extend(extra_notices);
-    if !it.incomplete.is_empty() {
-        notices.push(format!("INCOMPLETE: {}", it.incomplete.join(", ")));
+    if fuel::denied() { it.note_once(fuel::EXHAUSTED); }
+    let mut notices = Vec::new();
+    if form_template_mismatch {
+        notices.push(FORM_TEMPLATE_MISMATCH.into());
     }
-    // dedup
-    let mut seen = std::collections::HashSet::new();
-    notices.retain(|n| seen.insert(n.clone()));
+    if !it.incomplete.is_empty() {
+        let mut summary = String::from("INCOMPLETE: ");
+        for (idx, text) in it.incomplete.iter().take(8).enumerate() {
+            if idx != 0 { summary.push_str(", "); }
+            summary.push_str(&notice_text(text));
+        }
+        let more = it.incomplete.len().saturating_sub(8);
+        if more != 0 { summary.push_str(&format!(", and {more} more")); }
+        notices.push(notice_text(&summary));
+    }
+    // Cap ordinary banner input before cloning and deduplicating. Verified
+    // reference entries remain a separate list, appended after the banner.
+    for text in it.notices.iter().chain(extra_notices.iter()).take(17) {
+        if notices.len() >= 16 {
+            if let Some(last) = notices.last_mut() { *last = "Additional warnings omitted.".into(); }
+            break;
+        }
+        let text = notice_text(text);
+        if !notices.contains(&text) { notices.push(text); }
+    }
     if !notices.is_empty() && fuel::remaining() != 0 {
         let checkpoint = it.begin_object();
         it.mark = Some("scribe-notice".into());
@@ -3100,7 +3143,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     // opcodes. The fixed-size notice is intentionally available with zero fuel.
     let (mut svg, svg_notice) = to_svg(w, h, &it.cmds, &it.patterns, &it.rasters, &it.tags);
     notices.extend(svg_notice.map(str::to_owned));
-    if fuel::remaining() == 0 {
+    if fuel::denied() {
         if !notices.iter().any(|n| n.contains(fuel::EXHAUSTED)) {
             notices.push(fuel::EXHAUSTED.into());
         }

@@ -1473,7 +1473,8 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
         effective = read_header(r, doc, supported, policy, caps_rule)
     warn = list(doc.warnings)
     undec = []
-    skipped_ops = []
+    from .notice import SkippedOps
+    skipped_ops = SkippedOps()
     seen = 0
     inflate_left = stream_inflate_budget(len(b))
     table_work = [MAX_TABLE_WORK]
@@ -1572,9 +1573,8 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
             if report is not None:
                 report.append(("?", f"error {e}"))
             break
-    if skipped_ops:
-        codes = ", ".join(f"0x{c:02x}" for c in skipped_ops)
-        warn.append(f"Skipped {len(skipped_ops)} unknown op(s) ({codes}) from a newer core version.")
+    if skipped_ops.count:
+        warn.append(skipped_ops.message())
     doc.receive_work_left = fuel.remaining
     doc.receive_stx_left = fuel.stx_remaining
     doc.warnings = tuple(warn)

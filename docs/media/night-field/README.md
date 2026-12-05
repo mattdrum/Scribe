@@ -32,7 +32,7 @@ Native .sbrd documents and editable .scribe-asm sources sit alongside the PNG an
 | Training log | [447 B](examples/training-log.sbrd) |
 | Self-referencing signal study | [192 B](examples/faint-card.sbrd) |
 
-The sizes exclude raster exports, the separate satellite basemap, and QUILL framing, error correction and retries. The multimedia label describes the 3D model only. The exhibit shows a still from the model animation. The file contains no MIDI audio and the showcase does not play media.
+**Send the instructions, not the image.** The 287-byte map file encodes the search sector, markers, range rings and scale. The satellite photo is a separate backdrop for this preview, not part of the file. The overlay still draws without it. All sizes exclude raster exports and QUILL framing, error correction and retries. The multimedia label describes the 3D model only. The exhibit shows a still from the model animation. The file contains no MIDI audio and the showcase does not play media.
 
 **Suggested public caption:** Rich documents. Hundreds of bytes. A search-sector overlay in 287 bytes, an ICS-213 form in 646, and a QSL card in 781. SCRIBE is for radio, field teams, and technical work. Satellite imagery is separate.
 

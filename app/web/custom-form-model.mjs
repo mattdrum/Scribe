@@ -4,7 +4,7 @@ export const MAX_FIELDS = 24;
 const FORMAT = "scribe-local-form";
 const idPattern = /^[a-z][a-z0-9_-]{0,31}$/;
 const controls = Object.freeze({
-  text: "Text", long: "Long text", boolean: "Yes / No checkbox",
+  text: "Text", long: "Long text", boolean: "Yes / No",
   many: "Multi-select checklist", one: "Single-choice dropdown", combo: "Combo box",
 });
 export { controls };

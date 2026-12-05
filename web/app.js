@@ -1,3 +1,6 @@
+import {reviewTransmission} from "./send-review.mjs";
+import {createMonitor} from "./quill-monitor.mjs";
+import {replaySession} from "./quill-replay.mjs";
 import { circuitEditor, editComponent } from "./circuit-editor.js";
 import { schematicRows, placeSchematics, partAt, describePart } from "./schematic-inspector.js";
 import { radioControls } from "./radio/receiver.js";
@@ -1819,7 +1822,12 @@ async function main() {
       setStatus("");
     },
   });
+  const previewPage = (bytes, page = 0) => JSON.parse(state.api.receiver_view(bytes, 0, 0, 0, 1, page));
+  const review = details => reviewTransmission(details, previewPage);
+  const monitor = createMonitor(replaySession(), {review, viewOf: (bytes, time, page) => previewPage(bytes, page)});
+  $("quill-chat-panel").append(monitor.panel);
   radioControls({
+    review: details => review({...details, sourceName: $("name").textContent}),
     getBytes() {
       if ($("save").disabled) throw Error("Correct the invalid card fields before transmitting.");
       return state.bytes;

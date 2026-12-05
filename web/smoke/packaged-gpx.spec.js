@@ -12,7 +12,8 @@ test("packaged GPX download contains ordered routes and schema-valid geometry", 
   await page.goto("http://127.0.0.1:4187/");
   await expect(page.locator("#ex-grid button").first()).toBeAttached();
   const exporter = page.getByRole("button", { name: "GPX geometry only" });
-  await expect(exporter).toBeDisabled();
+  await expect(exporter).toBeHidden();
+  await expect(page.locator("#gpx")).toBeDisabled();
   await page.locator("#file").setInputFiles({
     name: "f03-route.sbrd", mimeType: "application/vnd.scribe", buffer: Buffer.from(fixture.hex, "hex"),
   });

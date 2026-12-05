@@ -38,12 +38,11 @@ test("creates a reusable version and reopens answers on a second phone session",
   await page.getByRole("button", { name: "Fill this form" }).tap();
 
   const ready = page.getByRole("group", { name: "Ready to relay? (required)" });
-  await expect(ready.getByLabel("Yes (unchecked means No)")).toBeDisabled();
+  await expect(ready.getByRole("radio", { name: "Yes", exact: true })).not.toBeChecked();
   await page.getByRole("button", { name: "Download response" }).tap();
   await expect(page.getByRole("status")).toContainText("Check the answer for “Ready to relay?”");
-  await ready.getByLabel("Answer this question").check(); // Explicit No.
+  await ready.getByRole("radio", { name: "No", exact: true }).check(); // Explicit No.
   const resources = page.getByRole("group", { name: "Resources available" });
-  await resources.getByLabel("Answer this question").check();
   await resources.getByLabel("Battery").check();
   await resources.getByLabel("Spare antenna").check();
   await page.getByRole("group", { name: "Exercise sector (required)" }).getByRole("combobox").selectOption("south");
@@ -66,6 +65,7 @@ test("creates a reusable version and reopens answers on a second phone session",
   // A revised design remains alongside the earlier version in the first device's library.
   await page.getByRole("button", { name: "Edit form design" }).tap();
   await page.getByLabel("Form title").fill("Lantern Ridge drill revised");
+  await page.getByRole("combobox", { name: "Edit field", exact: true }).selectOption({index: 3});
   await page.getByRole("group", { name: "Field 4" }).getByLabel("Allow a written answer").uncheck();
   await page.getByRole("button", { name: "Save to library" }).tap();
   await expect(page.getByRole("status")).toContainText("Design saved");
@@ -82,8 +82,8 @@ test("creates a reusable version and reopens answers on a second phone session",
     await open(fresh, response.bytes);
     await expect(fresh.getByRole("heading", { name: "Lantern Ridge drill", exact: true })).toBeVisible();
     const reopened = fresh.getByRole("group", { name: "Ready to relay? (required)" });
-    await expect(reopened.getByLabel("Answer this question")).toBeChecked();
-    await expect(reopened.getByLabel("Yes (unchecked means No)")).not.toBeChecked();
+    await expect(reopened.getByRole("radio", { name: "No", exact: true })).toBeChecked();
+    await expect(reopened.getByRole("radio", { name: "Yes", exact: true })).not.toBeChecked();
     await expect(fresh.getByLabel("Written answer")).toHaveValue("Tin Roof");
     await expect(fresh.getByRole("group", { name: "Exercise notes" }).getByRole("textbox")).toHaveValue(long);
     await expect(fresh.getByText("No matching saved versions.")).toHaveCount(1);
@@ -135,10 +135,10 @@ test("cancelling Custom forms navigation keeps a drawing and its unsaved layer",
   page.once("dialog", async dialog => { message = dialog.message(); await dialog.dismiss(); });
   await link.tap();
   expect(message).toContain("drawing has edits in memory");
-  await expect(page).toHaveURL(app);
+  await expect(page).toHaveURL(app + "#document");
   await expect(page.locator("#viewport svg")).toBeVisible();
   await page.locator("#mode").tap();
-  await expect(page.locator("#layers button")).toHaveCount(2);
+  await expect(page.locator("#layers li")).toHaveCount(2);
   page.once("dialog", dialog => dialog.accept());
   await link.tap();
   await expect(page).toHaveURL(app + "custom-forms.html");
@@ -162,7 +162,7 @@ test("editing after fill or response import preserves a version’s tags and pin
   await page.getByRole("button", { name: "Save to library" }).tap();
   await expect(page.getByRole("status")).toContainText("Design saved");
   await page.getByRole("button", { name: "Fill this form" }).tap();
-  await page.getByRole("group", { name: "Ready to relay? (required)" }).getByLabel("Answer this question").check();
+  await page.getByRole("group", { name: "Ready to relay? (required)" }).getByRole("radio", { name: "No", exact: true }).check();
   await page.getByRole("group", { name: "Exercise sector (required)" }).getByRole("combobox").selectOption("north");
   const response = await downloaded(page, "Download response");
   await open(page, response.bytes);
@@ -224,7 +224,7 @@ test("an unfinished polyline in an existing saved drawing warns before leaving",
   const drawing = page.locator("#viewport svg");
   await expect(drawing).toBeVisible();
   await page.locator("#mode").tap();
-  await page.locator('#tool-row button[data-tool="polyline"]').tap();
+  await page.getByRole("combobox", { name: "Drawing tool", exact: true }).selectOption("polyline");
   await drawing.tap({ position: { x: 30, y: 30 } });
   await drawing.tap({ position: { x: 75, y: 55 } });
   const points = page.locator("#overlay circle");
@@ -286,10 +286,9 @@ test("the phone shortcut fills directly and previews exact answers without mutat
   await preview.getByRole("button", { name: "Back to answers" }).tap();
   await expect(openPreview).toBeFocused();
 
-  await page.getByRole("group", { name: "Ready to relay? (required)" }).getByLabel("Answer this question").check();
+  await page.getByRole("group", { name: "Ready to relay? (required)" }).getByRole("radio", { name: "No", exact: true }).check();
   await page.getByRole("group", { name: "Exercise sector (required)" }).getByRole("combobox").selectOption("north");
   const resources = page.getByRole("group", { name: "Resources available" });
-  await resources.getByLabel("Answer this question").check();
   await resources.getByLabel("Battery").check();
   const relay = page.getByRole("group", { name: "Relay point" });
   await relay.getByRole("combobox").selectOption("#other");
@@ -343,7 +342,7 @@ test("a phone saves in SCRIBE and reopens after reload without using Downloads",
     await page.getByRole("button", { name: "Forms home" }).tap();
     await page.getByRole("button", { name: "Fill sample survey" }).tap();
     const ready = page.getByRole("group", { name: "Ready to relay? (required)" });
-    await ready.getByLabel("Answer this question").check();
+    await ready.getByRole("radio", { name: "No", exact: true }).check();
     await page.getByRole("group", { name: "Exercise sector (required)" }).getByRole("combobox").selectOption("south");
     const note = "First line\nFictional long answer\nLast line";
     await page.getByRole("group", { name: "Exercise notes" }).getByRole("textbox").fill(note);
@@ -359,8 +358,8 @@ test("a phone saves in SCRIBE and reopens after reload without using Downloads",
     await reopened.getByRole("button", { name: "Saved responses", exact: true }).tap();
     await reopened.getByRole("button", { name: "Open response", exact: true }).tap();
     const restored = reopened.getByRole("group", { name: "Ready to relay? (required)" });
-    await expect(restored.getByLabel("Answer this question")).toBeChecked();
-    await expect(restored.getByLabel("Yes (unchecked means No)")).not.toBeChecked();
+    await expect(restored.getByRole("radio", { name: "No", exact: true })).toBeChecked();
+    await expect(restored.getByRole("radio", { name: "Yes", exact: true })).not.toBeChecked();
     await expect(reopened.getByRole("group", { name: "Exercise sector (required)" }).getByRole("combobox")).toHaveValue("south");
     const savedNotes = reopened.getByRole("group", { name: "Exercise notes" }).getByRole("textbox");
     await expect(savedNotes).toHaveValue(note);
@@ -380,7 +379,7 @@ test("a phone saves in SCRIBE and reopens after reload without using Downloads",
 test("a failed local save keeps the answers on screen and never reports success", async ({ page }) => {
   await page.goto(app + "custom-forms.html");
   await page.getByRole("button", { name: "Fill sample survey" }).tap();
-  await page.getByRole("group", { name: "Ready to relay? (required)" }).getByLabel("Answer this question").check();
+  await page.getByRole("group", { name: "Ready to relay? (required)" }).getByRole("radio", { name: "No", exact: true }).check();
   await page.getByRole("group", { name: "Exercise sector (required)" }).getByRole("combobox").selectOption("north");
   const notes = page.getByRole("group", { name: "Exercise notes" }).getByRole("textbox");
   await notes.fill("Keep this unsaved answer");

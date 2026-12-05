@@ -14,6 +14,11 @@ fn launched_file() -> Option<PathBuf> {
 }
 
 #[tauri::command]
+fn desktop_workspace() -> bool {
+    cfg!(not(any(target_os = "ios", target_os = "android")))
+}
+
+#[tauri::command]
 fn opened_file() -> Result<Option<String>, String> {
     // Mirrors the receiver ABI cap. The WebView screens the resulting base64
     // again before decoding it; no complete over-limit file reaches either.
@@ -74,7 +79,7 @@ fn base64_encode(bytes: Vec<u8>) -> String {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_scribefm::init())
-        .invoke_handler(tauri::generate_handler![opened_file])
+        .invoke_handler(tauri::generate_handler![opened_file, desktop_workspace])
         .run(tauri::generate_context!())
         .expect("SCRIBE viewer");
 }

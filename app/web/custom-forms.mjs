@@ -1,14 +1,22 @@
+import {stageResponse, stagedResponse} from "./form-bulletin.mjs";
+import {bindStation, profileAnswers} from "./station.mjs";
 import { FILE_CAP, MAX_FIELDS, controls, demo, makeForm, readForm, schemaOf } from "./custom-form-model.mjs";
 
+import {KEY, LIB_MAX, LIB_CAP, libraryEntries} from "./saved-library.mjs";
+
 const $ = id => document.getElementById(id);
-const KEY = "scribe.local-custom-forms.v1";
-const LIB_MAX = 24;
+const embedded = window.frameElement?.id === "desktop-forms" ? window.frameElement : null;
+if (embedded) {
+  document.body.classList.add("embedded-forms");
+  const beforeReplace = event => { if (!leave()) event.preventDefault(); };
+  window.addEventListener("pageshow", () => embedded.addEventListener("replaceform", beforeReplace));
+  window.addEventListener("pagehide", () => embedded.removeEventListener("replaceform", beforeReplace));
+}
 const SAVED_KEY = "scribe.local-custom-responses.v1";
 const SAVED_MAX = 24;
 const SAVED_CAP = 1024 * 1024;
 const nativeAndroid = Boolean(window.__TAURI_INTERNALS__) && /Android/u.test(navigator.userAgent);
 let activeResponseId = null;
-const LIB_CAP = 768 * 1024;
 let schema = null;
 let responseVersion = null;
 let draftMetadata = null;
@@ -56,13 +64,16 @@ function button(text, action) {
 function scene(name) {
   for (const id of ["home", "design", "fill", "preview", "saved"]) $(id).hidden = id !== name;
   $("design-library").hidden = name !== "home" && name !== "design";
-  $("form-home").hidden = name === "home";
   $("open-saved").hidden = name === "saved";
+  window.scrollTo(0, 0);
 }
 function status(message) { $(previewReturn ? "preview-status" : "status").textContent = message; }
 function action(fn) {
   return async () => {
-    try { await fn(); } catch (error) { status(error.message); }
+    try { await fn(); } catch (error) {
+      status(error.message);
+      $(previewReturn ? "preview-status" : "status").scrollIntoView({ block: "nearest" });
+    }
   };
 }
 function leave() {
@@ -73,7 +84,21 @@ function leave() {
 window.addEventListener("beforeunload", event => {
   if (dirty) { event.preventDefault(); event.returnValue = true; }
 });
-for (const id of ["design", "fill"]) $(id).addEventListener("input", () => { dirty = true; });
+for (const id of ["design", "fill"]) $(id).addEventListener("input", event => { if (event.target.id !== "field-choice") dirty = true; });
+
+function pickField(index) {
+  for (const [i, record] of designRows.entries()) {
+    record.row.hidden = i !== index;
+    if (i === index) record.row.querySelectorAll("[data-growing]").forEach(grow);
+  }
+  $("field-choice").selectedIndex = index;
+}
+function fieldOptions(index) {
+  $("field-choice").replaceChildren(...designRows.map(({name}, i) =>
+    new Option(`${i + 1}. ${name.value || "Untitled field"}`)));
+  pickField(index);
+}
+$("field-choice").onchange = event => pickField(event.target.selectedIndex);
 
 function addField(field = { id: "", label: "", type: "text", required: false }) {
   if (designRows.length >= MAX_FIELDS) throw new Error("This form already has 24 fields.");
@@ -101,7 +126,7 @@ function addField(field = { id: "", label: "", type: "text", required: false }) 
   }
   type.addEventListener("change", refreshFields);
   options.addEventListener("input", () => grow(options));
-  const record = {
+  const record = { row, name,
     read() {
       const base = { id: key.value, label: name.value, type: type.value, required: required.checked };
       if (["many", "one", "combo"].includes(base.type)) {
@@ -116,12 +141,24 @@ function addField(field = { id: "", label: "", type: "text", required: false }) 
     },
   };
   const remove = button("Remove field", () => {
+    const index = designRows.indexOf(record);
     designRows = designRows.filter(item => item !== record);
     row.remove();
+    fieldOptions(Math.min(index, designRows.length - 1));
     dirty = true;
   });
-  row.append(labeled("Field key", key), labeled("Field label", name), labeled("Control", type),
-    labeled("Required", required), note, optionsLabel, allowLabel, remove);
+  remove.className = "remove-field";
+  const settings = el("div");
+  settings.className = "field-settings";
+  settings.append(labeled("Field label", name), labeled("Field key", key), labeled("Control", type), labeled("Required", required));
+  const choices = el("div");
+  choices.className = "field-options";
+  choices.append(note, optionsLabel, allowLabel);
+  row.append(settings, choices, remove);
+  name.addEventListener("input", () => {
+    const index = designRows.indexOf(record);
+    $("field-choice").options[index].text = `${index + 1}. ${name.value || "Untitled field"}`;
+  });
   designRows.push(record);
   $("design-fields").append(row);
   refreshFields();
@@ -138,7 +175,8 @@ function showDesign(value, metadata = {}) {
   generation = 0;
   for (const field of value.fields) addField(field);
   if (!designRows.length) addField();
-  $("design-title").scrollIntoView({ block: "start" });
+  fieldOptions(0);
+  $("design-title").focus({ preventScroll: true });
 }
 function draft() {
   return { title: $("title").value, fields: designRows.map(row => row.read()) };
@@ -153,34 +191,57 @@ window.addEventListener("resize", () => document.querySelectorAll("[data-growing
 function drawAnswer(field, value) {
   const box = el("fieldset");
   box.append(el("legend", field.label + (field.required ? " (required)" : "")));
-  function put(name, control) {
-    box.append(labeled(name, control));
-    return control;
-  }
   let read;
   switch (field.type) {
     case "boolean": {
-      const answered = put("Answer this question", input("checkbox", value !== undefined));
-      const yes = put("Yes (unchecked means No)", input("checkbox", value === true));
-      yes.disabled = !answered.checked;
-      answered.addEventListener("change", () => { yes.disabled = !answered.checked; });
-      read = () => answered.checked ? yes.checked : undefined;
+      const choices = el("div");
+      choices.className = "choices";
+      const yes = input("radio"), no = input("radio");
+      yes.name = no.name = "answer-" + field.id;
+      yes.checked = value === true;
+      no.checked = value === false;
+      const clear = button("Clear", () => {
+        yes.checked = no.checked = false;
+        clear.hidden = true;
+        dirty = true;
+        yes.focus();
+      });
+      clear.className = "choice-reset";
+      clear.hidden = value === undefined;
+      choices.addEventListener("change", () => { clear.hidden = false; });
+      choices.append(labeled("Yes", yes), labeled("No", no), clear);
+      box.append(choices);
+      read = () => yes.checked ? true : no.checked ? false : undefined;
       break;
     }
     case "many": {
-      const answered = put("Answer this question", input("checkbox", value !== undefined));
-      const checks = field.options.map(({id, label}) => [id, put(label, input("checkbox", value?.includes(id)))]);
-      const sync = () => { for (const [, node] of checks) node.disabled = !answered.checked; };
-      answered.addEventListener("change", sync);
-      sync();
-      read = () => answered.checked ? checks.filter(([, node]) => node.checked).map(([id]) => id) : undefined;
+      const choices = el("div");
+      choices.className = "choices";
+      const none = input("checkbox", value?.length === 0);
+      const checks = field.options.map(({id, label}) => {
+        const check = input("checkbox", value?.includes(id));
+        check.onchange = () => { if (check.checked) none.checked = false; };
+        choices.append(labeled(label, check));
+        return [id, check];
+      });
+      if (!field.required) {
+        choices.append(labeled("None selected", none));
+        none.onchange = () => { if (none.checked) checks.forEach(([, check]) => { check.checked = false; }); };
+      }
+      box.append(choices);
+      read = () => {
+        const selected = checks.filter(([, check]) => check.checked).map(([id]) => id);
+        return selected.length || none.checked ? selected : undefined;
+      };
       break;
     }
     case "one": case "combo": {
       const choices = [["", "Unanswered"], ...field.options.map(o => [o.id, o.label])];
       if (field.allowText) choices.push(["#other", "Write my own answer"]);
-      const widget = put("Choose an answer", select(choices, typeof value === "string" ? value :
-        value?.choice ?? (value?.text !== undefined ? "#other" : "")));
+      const widget = select(choices, typeof value === "string" ? value :
+        value?.choice ?? (value?.text !== undefined ? "#other" : ""));
+      widget.setAttribute("aria-label", "Choose an answer");
+      box.append(widget);
       const custom = input("text", value?.text ?? "", 240);
       const label = labeled("Written answer", custom);
       if (field.allowText) box.append(label);
@@ -201,7 +262,8 @@ function drawAnswer(field, value) {
         edited = true;
         if (field.type === "long") grow(widget);
       });
-      put("Answer", widget);
+      widget.setAttribute("aria-label", field.label);
+      box.append(widget);
       // A textarea displays CR and CRLF as LF. Only use that display value
       // after an explicit edit to this field; other field edits do not count.
       read = () => !edited && value !== undefined ? value :
@@ -211,6 +273,29 @@ function drawAnswer(field, value) {
   $("answer-fields").append(box);
   return [field.id, read];
 }
+const DEFAULTS = "scribe.form-defaults.v1";
+function storedDefaults() {
+  const raw = localStorage.getItem(DEFAULTS) || "{}";
+  if (raw.length > SAVED_CAP) throw Error("Saved defaults exceed the device limit.");
+  const data = JSON.parse(raw);
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw Error("Saved defaults could not be read.");
+  return data;
+}
+function updateDefaults(forget) {
+  const all = storedDefaults();
+  if (forget) delete all[responseVersion];
+  else all[responseVersion] = currentAnswers();
+  const data = JSON.stringify(all);
+  if (Object.keys(all).length > LIB_MAX || new TextEncoder().encode(data).length > SAVED_CAP) {
+    throw Error("The defaults library is full. Clear an older form’s defaults first.");
+  }
+  localStorage.setItem(DEFAULTS, data);
+  $("forget-answers").hidden = forget;
+  status(forget ? "Saved defaults cleared." : "Defaults saved for new copies of this form version.");
+}
+$("remember-answers").onclick = action(() => updateDefaults(false));
+$("forget-answers").onclick = action(() => updateDefaults(true));
+bindStation(() => status("Station details saved. They apply to new forms."));
 function showFill(doc, metadata = null, savedId = null) {
   closePreview(false);
   schema = doc.schema;
@@ -221,9 +306,13 @@ function showFill(doc, metadata = null, savedId = null) {
   $("fill-title").textContent = schema.title;
   $("form-version").textContent = `Local form version ${doc.schemaHash.slice(0, 12)}`;
   $("answer-fields").replaceChildren();
-  answerReaders = schema.fields.map(field => drawAnswer(field, doc.answers?.[field.id]));
+  let defaults = {};
+  try { defaults = storedDefaults()[responseVersion] || {}; } catch { /* A form still opens without device storage. */ }
+  $("forget-answers").hidden = !Object.keys(defaults).length;
+  const answers = doc.kind === "response" ? doc.answers : {...profileAnswers(schema), ...defaults};
+  answerReaders = schema.fields.map(field => drawAnswer(field, Object.hasOwn(answers, field.id) ? answers[field.id] : undefined));
   $("answer-fields").querySelectorAll("[data-growing]").forEach(grow);
-  $("fill-title").focus();
+  $("fill-title").focus({ preventScroll: true });
 }
 function currentAnswers() {
   return Object.fromEntries(answerReaders.map(([key, read]) => [key, read()]).filter(([, v]) => v !== undefined));
@@ -245,11 +334,11 @@ function showPreview(value, answers, opener) {
   const filled = answers !== undefined;
   const section = filled ? "fill" : "design";
   $("preview-title").textContent = `${filled ? "Response preview" : "Blank form preview"}: ${value.title}`;
-  $("preview-note").textContent = filled ? "Review these answers before saving. You can go back and edit them." :
+  $("preview-note").textContent = filled ? "Check your answers before saving or preparing a radio document." :
     "This is a blank form. Nothing has been saved or submitted.";
   $("preview-status").textContent = "";
   $("save-preview-response").hidden = !filled || nativeAndroid;
-  $("store-preview-response").hidden = !filled;
+  $("store-preview-response").hidden = $("prepare-bulletin").hidden = !filled;
   $("close-preview").textContent = filled ? "Back to answers" : "Back to designer";
   const fields = $("preview-fields");
   fields.replaceChildren();
@@ -285,7 +374,7 @@ function showPreview(value, answers, opener) {
   }
   previewReturn = { section, opener };
   scene("preview");
-  $("preview-title").focus();
+  $("preview-title").focus({ preventScroll: true });
 }
 
 function download(doc) {
@@ -303,19 +392,6 @@ function download(doc) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
-function libraryEntries() {
-  const raw = localStorage.getItem(KEY);
-  if (!raw) return [];
-  if (raw.length > LIB_CAP) throw new Error("Local form library exceeds its storage cap.");
-  const rows = JSON.parse(raw);
-  if (!Array.isArray(rows) || rows.length > LIB_MAX || !rows.every(row =>
-    row && typeof row.title === "string" && typeof row.tags === "string" &&
-    typeof row.favorite === "boolean" && /^[a-f0-9]{64}$/u.test(row.hash) &&
-    typeof row.data === "string" && row.data.length <= FILE_CAP)) {
-    throw new Error("Local form library is unreadable. Open a downloaded design to recover it.");
-  }
-  return rows;
-}
 function matchingMetadata(hash) {
   try { return libraryEntries().find(row => row.hash === hash); }
   catch { return undefined; } // Unavailable storage need not prevent local file editing.
@@ -324,16 +400,28 @@ function listLibrary() {
   const list = $("library");
   list.replaceChildren();
   const query = $("search").value.toLowerCase();
-  for (const row of libraryEntries().sort((a, b) => Number(b.favorite) - Number(a.favorite))) {
+  const rows = libraryEntries();
+  $("library-filter").hidden = $("pin-filter").hidden = !rows.length;
+  for (const row of rows.sort((a, b) => Number(b.favorite) - Number(a.favorite))) {
+    if ($("pinned-only").checked && !row.favorite) continue;
     if (!`${row.title} ${row.tags}`.toLowerCase().includes(query)) continue;
     const item = el("li");
-    item.append(button(`${row.favorite ? "★ " : ""}${row.title} · ${row.hash.slice(0, 12)}`, action(async () => {
+    const info = el("div");
+    const edit = button(`${row.favorite ? "★ " : ""}${row.title} · ${row.hash.slice(0, 12)}`, action(async () => {
       const doc = await readForm(row.data);
       if (!leave()) return;
       showDesign(doc.schema, row);
       status("Saved version opened. Edits don’t overwrite the old definition.");
-    })));
-    if (row.tags) item.append(document.createTextNode(" " + row.tags));
+    }));
+    edit.className = "record-title";
+    edit.title = "Edit saved form version";
+    info.append(edit);
+    if (row.tags) {
+      const tags = el("p", row.tags);
+      tags.className = "record-tags";
+      info.append(tags);
+    }
+    item.append(info);
     const buttons = el("div");
     buttons.className = "actions";
     buttons.append(button(`Fill ${row.title}`, action(async () => {
@@ -342,11 +430,22 @@ function listLibrary() {
       showFill(doc, row);
       status("");
     })));
+    const pin = button(row.favorite ? "Unpin" : "Pin", action(() => {
+      const saved = libraryEntries();
+      const entry = saved.find(entry => entry.hash === row.hash);
+      if (!entry) return listLibrary();
+      entry.favorite = !entry.favorite;
+      localStorage.setItem(KEY, JSON.stringify(saved));
+      listLibrary();
+    }));
+    pin.setAttribute("aria-label", (row.favorite ? "Unpin " : "Pin ") + row.title);
+    buttons.append(pin);
     item.append(buttons);
     list.append(item);
   }
   if (!list.childElementCount) list.append(el("li", "No matching saved versions."));
 }
+$("pinned-only").onchange = action(listLibrary);
 $("search").addEventListener("input", action(listLibrary));
 function savedResponses() {
   const raw = localStorage.getItem(SAVED_KEY);
@@ -369,13 +468,14 @@ function storeResponses(rows) {
   }
   localStorage.setItem(SAVED_KEY, json);
 }
-function showSaved(message = "") {
-  closePreview(false);
-  scene("saved");
+function listResponses() {
   const list = $("saved-responses");
   list.replaceChildren();
   const rows = savedResponses();
-  for (const row of rows) {
+  $("saved-filter").hidden = rows.length < 2;
+  const query = $("saved-filter").hidden ? "" : $("response-search").value.trim().toLowerCase();
+  const matches = rows.filter(row => row.title.toLowerCase().includes(query));
+  for (const row of matches) {
     const item = el("li");
     const buttons = el("div");
     const time = new Date(row.updated).toLocaleString();
@@ -392,11 +492,20 @@ function showSaved(message = "") {
       storeResponses(savedResponses().filter(entry => entry.id !== row.id));
       showSaved("Saved response deleted.");
     })));
-    item.append(el("h2", row.title), el("p", `Saved ${time}`), buttons);
+    buttons.lastChild.className = "remove";
+    const info = el("div");
+    info.append(el("h2", row.title), el("p", `Saved ${time}`));
+    item.append(info, buttons);
     list.append(item);
   }
-  if (!rows.length) list.append(el("li", "No saved responses yet."));
-  $("saved-title").focus();
+  if (!matches.length) list.append(el("li", rows.length ? "No matching responses." : "No saved responses yet."));
+}
+function showSaved(message = "") {
+  closePreview(false);
+  scene("saved");
+  $("response-search").value = "";
+  listResponses();
+  $("saved-title").focus({ preventScroll: true });
   status(message);
 }
 function responseJson(doc) {
@@ -422,24 +531,40 @@ $("form-home").onclick = () => {
   status("");
   $("home-title").focus();
 };
-$("back-to-scribe").onclick = event => { if (!leave()) event.preventDefault(); };
+$("response-search").oninput = action(listResponses);
+document.querySelector(".masthead").addEventListener("click", event => {
+  if (event.target.closest("a") && !(event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) && !leave()) event.preventDefault();
+});
 $("open-saved").onclick = action(() => { if (leave()) showSaved(); });
+$("review-filled").onclick = $("prepare-bulletin").onclick = action(async () => {
+  const doc = await makeForm(schema, currentAnswers());
+  const token = stageResponse(doc, activeResponseId);
+  dirty = false;
+  if (embedded) embedded.dispatchEvent(new CustomEvent("reviewform", {detail: token}));
+  else location.assign("index.html?response=" + token + "&review=1#send");
+});
 $("store-response").onclick = storeResponse;
 $("store-preview-response").onclick = storeResponse;
 $("save-response").hidden = nativeAndroid;
 $("export-design").hidden = nativeAndroid;
 
-$("fill-sample").onclick = action(async () => {
+const fillSample = action(async () => {
   if (!leave()) return;
   showFill(await makeForm(demo));
-  status("Sample opened. Enter answers below.");
+  status("");
 });
+$("fill-sample").onclick = fillSample;
 $("preview-design").onclick = action(() => showPreview(schemaOf(draft()), undefined, $("preview-design")));
 $("preview-response").onclick = () => showPreview(schema, currentAnswers(), $("preview-response"));
 $("close-preview").onclick = () => closePreview();
 $("new-design").onclick = () => { if (leave()) { showDesign({ title: "", fields: [] }); status(""); } };
 $("try-survey").onclick = () => { if (leave()) { showDesign(demo); status("Fictional sample opened. Save it only if you want to keep it."); } };
-$("add-field").onclick = action(() => { addField(); dirty = true; });
+$("add-field").onclick = action(() => {
+  addField();
+  fieldOptions(designRows.length - 1);
+  dirty = true;
+  designRows.at(-1).name.focus();
+});
 $("fill-design").onclick = action(async () => {
   const doc = await makeForm(draft());
   if (!dirty || window.confirm("Fill this version? Download or save the design first to keep it separately.")) {
@@ -488,5 +613,24 @@ $("open-form").onchange = action(async () => {
   else showFill(doc);
   status("Local file opened. It wasn’t added to the library.");
 });
+const start = new URLSearchParams(location.search).get("start");
 scene("home");
 action(listLibrary)();
+if (start === "sample") fillSample();
+if (start === "saved") action(showSaved)();
+if (start === "design") showDesign({ title: "", fields: [] });
+
+const resume = new URLSearchParams(location.search).get("resume");
+if (resume) action(async () => {
+  const {doc, savedId} = await stagedResponse(resume);
+  showFill(doc, null, savedId);
+  dirty = true;
+  status("Reviewed answers restored.");
+})();
+
+const version = new URLSearchParams(location.search).get("version");
+if (version) action(async () => {
+  const row = libraryEntries().find(entry => entry.hash === version);
+  if (!row) throw Error("This saved form version is no longer on this device.");
+  showFill(await readForm(row.data), row);
+})();

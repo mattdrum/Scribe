@@ -2,79 +2,88 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#173d33">
 <title>Custom forms · SCRIBE</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="shell.css">
 <link rel="stylesheet" href="custom-forms.css">
+  <link rel="stylesheet" href="appearance.css">
+  <script src="appearance.js"></script>
 </head>
 <body>
-<main>
-  <nav class="form-nav" aria-label="Forms navigation">
-    <a id="back-to-scribe" href="./index.html">Back to SCRIBE</a>
-    <button id="form-home" type="button" hidden>Forms home</button>
-    <button id="open-saved" type="button">Saved responses</button>
-  </nav>
+<header class="masthead">
+  <div class="mast-inner">
+    <a class="brand" href="index.html"><img src="icon.svg" alt="">SCRIBE</a>
+    <nav class="destinations" aria-label="Main navigation">
+      <a id="back-to-scribe" href="./index.html" aria-label="Back to SCRIBE">Workspace</a>
+      <a href="index.html#editor">Editor</a>
+      <a href="index.html#templates">Templates</a>
+      <button id="form-home" type="button" aria-label="Forms home" aria-current="page">Forms</button>
+      <a href="index.html#listen">Radio</a>
+    </nav>
+    <div class="mast-actions"><button type="button" data-appearance aria-label="Appearance" title="Appearance">Appearance</button><button type="button" data-station>My station</button><button class="about-link" id="open-saved" type="button">Saved responses</button></div>
+  </div>
+</header>
+<main class="page forms-page">
+  <p id="status" class="feedback" role="status" aria-live="polite"></p>
   <section id="home" aria-labelledby="home-title">
-    <h1 id="home-title" tabindex="-1">Custom forms</h1>
-    <p>Fill, review, and save here on this device. Nothing is sent by radio.</p>
-    <div class="home-actions">
-      <button id="fill-sample" class="primary" type="button">Fill sample survey</button>
-      <button id="new-design" type="button">Design a form</button>
-      <button id="try-survey" type="button">Edit sample design</button>
+    <div class="page-heading"><h1 id="home-title" tabindex="-1">Custom forms</h1></div>
+    <div class="form-launch-grid">
+      <section class="paper form-launch"><h2>Fill a survey</h2><p>Review your answers and save a local copy in SCRIBE.</p>
+        <button id="fill-sample" class="primary" type="button">Fill sample survey</button></section>
+      <section class="paper form-launch"><h2>Form designer</h2><p>Build a reusable form or adapt the sample survey.</p>
+        <div class="actions"><button id="new-design" type="button">Design a form</button><button id="try-survey" type="button">Edit sample design</button></div></section>
     </div>
-    <label class="optional-import">Import a form or response from a file
-      <input id="open-form" type="file" accept=".json,application/json">
-    </label>
   </section>
-  <p id="status" role="status" aria-live="polite"></p>
   <section id="saved" hidden aria-labelledby="saved-title">
-    <h1 id="saved-title" tabindex="-1">Saved responses</h1>
-    <p>Responses saved in SCRIBE on this device. No need to look in Downloads.</p>
-    <ul id="saved-responses"></ul>
+    <div class="page-heading"><h1 id="saved-title" tabindex="-1">Saved responses</h1></div>
+    <div class="list-tools"><span>On this device</span><label id="saved-filter" hidden>Find a response<input id="response-search" type="search" placeholder="Search titles"></label></div>
+    <ul id="saved-responses" class="records"></ul>
   </section>
   <section id="design" hidden aria-labelledby="design-title">
-    <h2 id="design-title">Design a form</h2>
-    <label>Form title <input id="title" maxlength="100" required></label>
-    <div class="actions">
+    <div class="page-heading"><h1 id="design-title" tabindex="-1">Design a form</h1></div>
+    <div class="paper design-sheet">
+      <div class="design-meta"><label>Form title<input id="title" maxlength="100" required></label>
+        <label>Library tags<input id="tags" placeholder="e.g. field, exercise" maxlength="120"></label>
+        <label class="check"><input id="favorite" type="checkbox"> Pin in library</label></div>
+      <div class="field-nav"><label>Edit field<select id="field-choice"></select></label><button id="add-field" type="button">Add field</button></div>
+      <div id="design-fields"></div>
+    </div>
+    <div class="action-dock">
+      <button id="save-design" class="primary" type="button">Save to library</button>
       <button id="preview-design" type="button">Preview blank form</button>
       <button id="fill-design" type="button">Fill this form</button>
     </div>
-    <p>Keep field and choice keys stable across revisions. Adding or changing a field saves a new version.</p>
-    <div id="design-fields"></div>
-    <div class="actions">
-      <button id="add-field" type="button">Add field</button>
-      <button id="save-design" type="button">Save to library</button>
-      <button id="export-design" type="button">Download design</button>
-    </div>
-    <label>Library tags (comma separated) <input id="tags" maxlength="120"></label>
-    <label class="check"><input id="favorite" type="checkbox"> Pin in library</label>
+    <div class="secondary-actions"><button id="export-design" type="button">Download design</button></div>
   </section>
   <section id="design-library" aria-labelledby="library-title">
-    <h2 id="library-title">Saved form versions</h2>
-    <label>Search titles and tags <input id="search" type="search" maxlength="100"></label>
-    <ul id="library"></ul>
+    <div class="section-heading"><h2 id="library-title">Saved form versions</h2>
+      <label class="button file">Import file<input id="open-form" type="file" accept=".json,application/json"></label></div>
+    <div class="list-tools"><label id="library-filter">Search titles and tags<input id="search" type="search" maxlength="100"></label><label id="pin-filter" class="check" hidden><input id="pinned-only" type="checkbox"> Favorites only</label></div>
+    <ul id="library" class="records"></ul>
   </section>
   <section id="fill" hidden aria-labelledby="fill-title">
-    <h2 id="fill-title" tabindex="-1"></h2>
-    <p id="form-version"></p>
-    <p>Answer the questions, then tap Preview answers to review and save.</p>
-    <div id="answer-fields"></div>
-    <div class="actions">
+    <div class="page-heading"><div><h1 id="fill-title" tabindex="-1"></h1><p id="form-version"></p></div></div>
+    <div id="answer-fields" class="paper answer-sheet"></div>
+    <div class="action-dock">
       <button id="preview-response" class="primary" type="button">Preview answers</button>
       <button id="store-response" type="button">Save in SCRIBE</button>
-      <button id="save-response" type="button">Download response</button>
-      <button id="edit-design" type="button">Edit form design</button>
+      <button id="review-filled" type="button">Review &amp; send</button>
     </div>
+    <div class="secondary-actions"><button id="remember-answers" type="button">Use answers as defaults</button><button id="forget-answers" type="button" hidden>Clear saved defaults</button><button id="edit-design" type="button">Edit form design</button><button id="save-response" type="button">Download response</button></div>
   </section>
   <section id="preview" hidden aria-labelledby="preview-title">
-    <h2 id="preview-title" tabindex="-1"></h2>
+    <div class="page-heading"><h1 id="preview-title" tabindex="-1"></h1></div>
     <p id="preview-note"></p>
-    <dl id="preview-fields"></dl>
-    <div class="actions">
-      <button id="close-preview" type="button">Back to editing</button>
+    <dl id="preview-fields" class="paper answer-sheet"></dl>
+    <p id="preview-status" class="feedback" role="status" aria-live="polite"></p>
+    <div class="action-dock">
       <button id="store-preview-response" class="primary" type="button" hidden>Save in SCRIBE</button>
-      <button id="save-preview-response" type="button" hidden>Download response</button>
+      <button type="button" id="prepare-bulletin" hidden>Review &amp; send</button>
+      <button id="close-preview" type="button">Back to editing</button>
     </div>
-    <p id="preview-status" role="status" aria-live="polite"></p>
+    <div class="secondary-actions"><button id="save-preview-response" type="button" hidden>Download response</button></div>
   </section>
 </main>
 <script type="module" src="custom-forms.mjs"></script>

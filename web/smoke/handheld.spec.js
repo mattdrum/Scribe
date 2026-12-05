@@ -56,6 +56,7 @@ test("the web transmitter sends the current file to the receiver app microphone"
   });
   await page.locator("#radio-call").fill("TEST/P");
   await page.locator("#radio-send").click();
+  await page.getByRole("dialog", {name:"Review before sending"}).getByRole("button", {name:"Play bulletin"}).click();
   await expect(page.locator("#rx-status")).toContainText("Playing bulletin");
   const samples = await page.evaluate(() => window.bulletinSamples);
   await page.locator("#radio-send").click(); // The waveform has been captured.
@@ -84,6 +85,7 @@ test("the web transmitter sends the current file to the receiver app microphone"
       return output.stream;
     };
   }, samples);
+  await rx.getByRole("link", {name: "Radio", exact: true}).click();
   await rx.locator("#listen").click();
   await expect(rx.locator("#rx-status")).toContainText("Listening for SCRIBE");
   await rx.evaluate(() => window.testTransmission());
@@ -110,6 +112,7 @@ test("the installed receiver keeps the open drawing and restores the saved file 
   }, card.subarray(8).toString("base64"));
   await page.goto("http://127.0.0.1:4187/");
   await expect(page.locator("#ex-grid button").first()).toBeAttached();
+  await page.getByRole("link", {name: "Radio", exact: true}).click();
   await page.locator("#fm-call").fill("TEST");
   await page.locator("#fm-listen").click();
   const open = page.getByRole("button", {name:"Open received bulletin"});

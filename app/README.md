@@ -6,6 +6,24 @@ The Examples browser is part of the page. It lists the gallery in `samples/galle
 
 Field-only examples (`qsl_fields`, `winlink_fields`) are drawn with the matching template from the gallery. That is the receiver's template cache. A sample the core only partly understands still opens: the notice banner names what is missing.
 
+## Using the workspace
+
+The **Editor**, **Templates**, **Forms**, and **Radio** destinations are available across phone and desktop layouts. The workspace opens files, starts drawings, filters the bundled examples, and offers a single picker for saved and favorite templates and form versions.
+
+- **Templates** searches the 26 bundled designs. Fill the contact fields, change station details or style, and check the live preview. **Save setup** keeps a named copy on the device. **Favorite** moves it into the favorites group. Open it in the editor or choose **Review & send**.
+- **My station** saves the callsign, operator name, location, and grid on this device. New template setups and matching text fields in forms use these details. A form can also remember answers as defaults for its exact version.
+- **Forms** keeps design and filling separate. Preview the answers, then **Save in SCRIBE** to reopen them from **Saved responses**. **Review & send** opens a readable SCRIBE document for final confirmation and is available directly from the filled form.
+- **Radio** has independent **Listen**, **Send**, and **Chat** views. Send opens a final review of the station, document or message, and transmission details. **FM / Rattlegram** uses the existing FM transport. **QUILL** offers a local replay with sample conversations and simulated sends.
+- **Appearance** offers system, light, and dark modes with Forest, Marine, Plum, and Amber palettes. The preference applies across the app on this device. The public web editor has the same controls under **Menu**. Each browser origin and native app stores its own preference.
+
+### Desktop station workspace
+
+Windows, macOS, and Linux open a station monitor alongside the send pane. The monitor shows received data, station conversations, and net statistics. Open an incoming card there while keeping a different document or form in the send pane. To try this layout in a browser, open `/?desktop=1` on the packaged app server.
+
+Drag the **Send pane** title to a window edge or choose an edge under **Dock**. Drag the divider to resize. A focused divider also responds to the arrow keys, Home, and End. **Hide** and **Show send pane** preserve the current draft. The dock position, size, and visibility persist on this device.
+
+The QUILL modem indicator stays disconnected in this milestone. **Start replay** streams prerecorded demonstration events into the monitor. The station counts, lanes, SNR, and incomplete transfers describe that replay. Choose a station in **Conversations** for a simulated chat, or select **QUILL** in **Send via** to review a simulated card. **Simulate send** records the result in the local session. Restarting the app opens a disconnected session. Live FM/Rattlegram is available separately in the radio controls.
+
 ## Build the core
 
 ```

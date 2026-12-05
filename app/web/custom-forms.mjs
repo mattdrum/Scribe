@@ -240,6 +240,10 @@ function libraryEntries() {
   }
   return rows;
 }
+function matchingMetadata(hash) {
+  try { return libraryEntries().find(row => row.hash === hash); }
+  catch { return undefined; } // Unavailable storage need not prevent local file editing.
+}
 function listLibrary() {
   const list = $("library");
   list.replaceChildren();
@@ -272,12 +276,7 @@ $("fill-design").onclick = action(async () => {
 });
 $("edit-design").onclick = action(() => {
   if (!schema || !leave()) return;
-  let metadata = draftMetadata;
-  if (!metadata) {
-    try { metadata = libraryEntries().find(row => row.hash === responseVersion); }
-    catch { status("Library metadata is unavailable; the opened form is still editable."); }
-  }
-  showDesign(schema, metadata ?? {});
+  showDesign(schema, draftMetadata ?? matchingMetadata(responseVersion) ?? {});
 });
 $("save-design").onclick = action(async () => {
   const data = await makeForm(draft());
@@ -310,7 +309,7 @@ $("open-form").onchange = action(async () => {
   if (file.size > FILE_CAP) throw new Error("Local form files must be at most 128 KiB.");
   const doc = await readForm(await file.text());
   if (!leave()) return;
-  if (doc.kind === "design") showDesign(doc.schema);
+  if (doc.kind === "design") showDesign(doc.schema, matchingMetadata(doc.schemaHash));
   else showFill(doc);
   status("Local file opened. It wasn’t added to the library.");
 });

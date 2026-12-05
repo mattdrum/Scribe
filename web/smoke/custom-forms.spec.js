@@ -243,3 +243,30 @@ test("an unfinished polyline in an existing saved drawing warns before leaving",
   await link.tap();
   await expect(page).toHaveURL(app + "custom-forms.html");
 });
+
+test("reimporting a design preserves the exact saved version’s tags and pin", async ({ page }) => {
+  await page.goto(app + "custom-forms.html");
+  await page.getByRole("button", { name: "Try a sample survey" }).tap();
+  await page.getByLabel("Library tags").fill("drill");
+  await page.getByLabel("Pin in library").check();
+  await page.getByRole("button", { name: "Save to library" }).tap();
+  await expect(page.getByRole("status")).toContainText("Design saved");
+  const original = await downloaded(page, "Download design");
+
+  // A different version with the same title must not supply the metadata.
+  await page.getByRole("group", { name: "Field 1", exact: true }).getByLabel("Field label").fill("Ready to send?");
+  await page.getByLabel("Library tags").fill("later");
+  await page.getByLabel("Pin in library").uncheck();
+  await page.getByRole("button", { name: "Save to library" }).tap();
+  await expect(page.getByRole("status")).toContainText("Design saved");
+
+  await open(page, original.bytes);
+  await expect(page.getByRole("status")).toContainText("wasn’t added to the library");
+  await expect(page.getByLabel("Library tags")).toHaveValue("drill");
+  await expect(page.getByLabel("Pin in library")).toBeChecked();
+  await page.getByRole("button", { name: "Save to library" }).tap();
+  await expect(page.getByRole("status")).toContainText("Design saved");
+  await page.getByLabel("Search titles and tags").fill("drill");
+  await expect(page.getByRole("button", { name: /★ Lantern Ridge exercise survey/ })).toBeVisible();
+  expect((await downloaded(page, "Download design")).bytes.equals(original.bytes)).toBe(true);
+});

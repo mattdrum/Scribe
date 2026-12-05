@@ -2,7 +2,7 @@ import {answerLines, removeReview, reviewedForms, stageResponse, stagedResponse}
 import {bindStation, profileAnswers} from "./station.mjs";
 import { FILE_CAP, MAX_FIELDS, answersOf, controls, demo, makeForm, readForm, schemaOf } from "./custom-form-model.mjs";
 
-import {LEGACY_KEY, responseShelf} from "./response-store.mjs";
+import {LEGACY_KEY, SAVED_CAP, responseShelf} from "./response-store.mjs";
 import {KEY, LIB_MAX, LIB_CAP, libraryEntries} from "./saved-library.mjs";
 
 const $ = id => document.getElementById(id);

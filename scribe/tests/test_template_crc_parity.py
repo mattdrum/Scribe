@@ -30,3 +30,17 @@ def test_received_template_crc_and_fill_binding(vector, monkeypatch):
     assert ("https://example.invalid/Template-label" in links) == vector["match"]
     assert "https://example.invalid/Obsolete-label" not in links
     assert (MISMATCH in view.incomplete) != vector["match"]
+
+
+def test_form_values_do_not_escape_their_template_call():
+    wires = json.loads(SUITE.with_name("form-field-scope.json").read_text())
+    views = []
+    for wire in wires:
+        svg = SvgBackend()
+        view = Interpreter(svg)
+        view.run(F.decode(bytes.fromhex(wire)))
+        assert any("Form field outside a matched template" in n for n in view.incomplete)
+        assert {link[3] for link in view.links} == {"https://example.invalid/Sibling"}
+        views.append(svg.svg())
+    # Moving only the two out-of-scope objects must change no pixels.
+    assert views[0] == views[1]

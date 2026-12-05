@@ -163,6 +163,7 @@ MAX_CMDS = 100_000          # shapes and text runs drawn per render (shape() and
 MAX_CALL_DEPTH = 32         # nested op bodies being executed: USE, REPEAT, PATTERN tiles
 MAX_REPEAT = 100_000        # turns of one REPEAT
 MAX_TRACK_POINTS = 50_000   # satellite ground-track points per render (20 000 per track)
+FORM_FIELD_SCOPE_NOTE = "Form field outside a matched template; field not drawn."
 LIMIT_NOTE = "this picture is larger than the viewer's safety limit; the rest is not drawn"
 OFFSCREEN_PIXEL_LIMIT = 4 * 1024 * 1024
 _STATE_OPS = frozenset({
@@ -1166,8 +1167,11 @@ class Interpreter:
                         self.text(st, *a[0], a[1])
                         cp = a[0]
                     elif n == "FIELD":
-                        v = fields[a[1]] if fields and a[1] < len(fields) else ""
-                        self.text(st, *a[0], v)
+                        if fields is None:
+                            if FORM_FIELD_SCOPE_NOTE not in self.incomplete:
+                                self.incomplete.append(FORM_FIELD_SCOPE_NOTE)
+                        elif a[1] < len(fields):
+                            self.text(st, *a[0], fields[a[1]])
                         cp = a[0]
                     elif n == "TABLE":
                         self.table(st, a[0], *a[1], fields)
@@ -1718,6 +1722,10 @@ class Interpreter:
 
     def table(self, st, pos, flags, colw, rowh, cells, fields):
         if not self.spend(len(colw) + len(cells) + sum(map(len, cells))):
+            return
+        if fields is None and any(isinstance(cell, tuple) for row in cells for cell in row):
+            if FORM_FIELD_SCOPE_NOTE not in self.incomplete:
+                self.incomplete.append(FORM_FIELD_SCOPE_NOTE)
             return
         x0, y0 = pos
         W = sum(colw)

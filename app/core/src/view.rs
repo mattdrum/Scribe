@@ -346,7 +346,7 @@ pub(crate) struct Interp {
     pub(crate) track: HashMap<u64, Arc<Value>>,
     pub(crate) area: HashMap<u64, Arc<Value>>,
     pub(crate) scene: Scene,
-    fields: Vec<Arc<str>>,
+    fields: Option<Vec<Arc<str>>>,
     pub(crate) notices: Vec<String>,
     incomplete: Vec<String>,
     incomplete_seen: HashSet<String>,
@@ -422,7 +422,7 @@ impl Interp {
             track: HashMap::new(),
             area: HashMap::new(),
             scene: Scene::new(),
-            fields: vec![],
+            fields: None,
             notices: vec![],
             incomplete: vec![],
             incomplete_seen: HashSet::new(),
@@ -1036,7 +1036,7 @@ impl Interp {
     }
 
     fn field_text(&self, id: u64) -> Option<Arc<str>> {
-        self.fields.get(usize::try_from(id).ok()?).cloned()
+        self.fields.as_ref()?.get(usize::try_from(id).ok()?).cloned()
     }
 
     fn gradient_stops(&mut self, value: &Value) -> Option<Arc<[(u8, u64)]>> {
@@ -1283,8 +1283,11 @@ impl Interp {
                 }
                 "FIELD" => {
                     let p = npt(a.get(1).unwrap_or(&Value::Null));
-                    let text = self.field_text(nu(a.get(2).unwrap_or(&Value::Null)));
-                    self.text_at(p.0, p.1, text.as_deref().unwrap_or(""), None, 1.0);
+                    if self.fields.is_none() {
+                        self.note_once("Form field outside a matched template; field not drawn.");
+                    } else if let Some(text) = self.field_text(nu(a.get(2).unwrap_or(&Value::Null))) {
+                        self.text_at(p.0, p.1, &text, None, 1.0);
+                    }
                     cp = p;
                 }
                 "TABLE" => {
@@ -1648,6 +1651,10 @@ impl Interp {
             for (c, cellv) in colw.iter().zip(row.iter()) {
                 if !self.spend(1) { return; }
                 let is_field = cellv.get(0).and_then(Value::as_str) == Some("F");
+                if is_field && self.fields.is_none() {
+                    self.fail_object("Form field outside a matched template; field not drawn.");
+                    return;
+                }
                 let field = is_field.then(|| self.field_text(nu(&cellv[1]))).flatten();
                 let cell = if is_field { field.as_deref().unwrap_or("") } else { cellv.as_str().unwrap_or("") };
                 let by = pos.1 + r as f64 * rowh + rowh / 2.0 + self.st.tsize / 2.0;
@@ -3056,11 +3063,14 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
                 continue;
             };
             if !admit_copy(&c["values"], 128) { break; }
-            it.fields = c["values"].as_array().map(|v| v.iter().map(|s| Arc::from(s.as_str().unwrap_or(""))).collect()).unwrap_or_default();
+            it.fields = Some(c["values"].as_array().map(|v| v.iter().map(|s| Arc::from(s.as_str().unwrap_or(""))).collect()).unwrap_or_default());
             let field = |name| tmpl.get(name).unwrap_or(&Value::Null);
             let ops = field("ops").as_array().map(Vec::as_slice).unwrap_or_default();
             it.begin_canvas(nf(field("w")), nf(field("h")), nu(field("bg")), ops);
             it.exec(ops);
+            // The template owns these values, even when an object rolled back
+            // or work was refused. No subsequent chunk can read them.
+            it.fields = None;
         }
     }
     if it.w == 0.0 {
@@ -3234,9 +3244,9 @@ mod numeric_render_tests {
     fn field_render_shares_storage_and_refuses_unfunded_text() {
         let _fuel = fuel::Scope::enter();
         let mut i = Interp::new(0.0);
-        i.fields.push(Arc::from("ordinary field text"));
+        i.fields = Some(vec![Arc::from("ordinary field text")]);
         let same_text = i.field_text(0).unwrap();
-        assert!(Arc::ptr_eq(i.fields.first().unwrap(), &same_text));
+        assert!(Arc::ptr_eq(i.fields.as_ref().unwrap().first().unwrap(), &same_text));
         assert!(fuel::charge(fuel::LIMIT.saturating_sub(4)));
         i.exec(&[json!(["FIELD", [10, 10], 0])]);
         assert_eq!(fuel::remaining(), 0);

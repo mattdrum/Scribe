@@ -56,7 +56,7 @@ export function answerLines(field, answer) {
 
 function wrap(text, length) {
   const lines = [];
-  for (const paragraph of text.replace(/\t/gu, "    ").split(/\r\n|[\r\n]/u)) {
+  for (const paragraph of text.split(/\r\n|[\r\n]/u)) {
     let chars = Array.from(paragraph);
     while (chars.length > length) {
       const space = chars.lastIndexOf(" ", length);
@@ -84,7 +84,7 @@ export function responseDrawing({schema, answers}) {
     ops.push(["TSIZE", size]);
     for (const line of wrap(text, Math.floor((width - 48 - indent) / (1.22 * size)))) {
       if (y > height - 26) { newPage(); ops.push(["TSIZE", size]); }
-      if (line.length) ops.push(["TEXT", [20 + indent, y], line]);
+      ops.push(["TEXT", [20 + indent, y], line]);
       y += size + 8;
     }
   }

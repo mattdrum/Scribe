@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 
 // Native TEXT carries UTF-8. Let people read the source when a stroke font lacks a glyph.
 // Display strings only from ordinary drawing operations, never as markup.
-export function drawingText(doc) {
+export function drawingText(doc, includeAll = false) {
   const lines = [];
   let needsFont = false;
   for (const chunk of doc?.chunks || []) {
@@ -14,7 +14,7 @@ export function drawingText(doc) {
       if (/[^ -~°±⌀Ωλ]/u.test(op[2])) needsFont = true;
     }
   }
-  return needsFont ? lines.join("\n") : "";
+  return needsFont || includeAll ? lines.join("\n") : "";
 }
 
 export function showDrawingText(section, text) {
@@ -27,7 +27,7 @@ export function showDrawingText(section, text) {
 }
 
 let activeReview = null;
-export function reviewTransmission({bytes, text, call, mode, action, sourceName, originalText = ""}, viewOf, doc) {
+export function reviewTransmission({bytes, text, call, mode, action, sourceName, originalText = "", formReview = false}, viewOf, doc) {
   if (activeReview) return Promise.resolve(false);
   const section = $("send-review"), trigger = document.activeElement;
   const chat = !bytes && trigger?.closest("[data-monitor=threads]");
@@ -37,7 +37,12 @@ export function reviewTransmission({bytes, text, call, mode, action, sourceName,
   $("review-source").textContent = sourceName || (bytes ? "SCRIBE document" : "Rattlegram text");
   $("review-info").textContent = [call,mode,bytes ? bytes.length + " bytes" : ""].filter(Boolean).join(" · ");
   $("review-text").textContent = text || "";
-  showDrawingText($("review-font-note"),originalText);
+  const textPanel = $("review-font-note");
+  showDrawingText(textPanel, originalText);
+  textPanel.querySelector("p").textContent = formReview
+    ? "Recipient text follows the drawing’s line breaks. A reader’s font may omit some characters."
+    : "Some characters may be missing from a reader’s display font. The document includes the original text.";
+  textPanel.querySelector("details").open = formReview;
   const picture = $("review-picture"), pages = $("review-pages");
   picture.innerHTML = view?.svg || "";
   pages.replaceChildren(...(view?.pages || []).map((p,i) => new Option("Page " + (i+1) + (p.title ? " · "+p.title : ""),p.page)));

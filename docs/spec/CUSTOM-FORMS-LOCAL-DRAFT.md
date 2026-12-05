@@ -5,6 +5,19 @@ packaged app's **Custom forms** tool opens an offline designer and library. It
 adds no wire grammar, registry IDs, SCRIBE-ID1 changes, signatures, automatic
 install, network fetch of designs, or transport format. Reviewed answers can be sent as an ordinary SCRIBE drawing.
 
+## Editor review alongside #71
+
+Review both editors from common base `f16456f`. Multiline answers should grow
+as the operator types. Preserve an unanswered optional field separately from
+an explicit No, and identify a missing required answer before confirmation.
+Menu labels should distinguish filling, designing, previewing and sending.
+Reader notices should say which fields or characters can be displayed and
+what the received file retains.
+
+In #71 the registry supplies the schema and the .sbrd carries typed values,
+including repeated rows. Here JSON carries the editable design and answers.
+The exported .sbrd contains a drawing a recipient can read.
+
 ## Try it
 
 1. Open **Forms** from the workspace. **Fill sample survey** goes
@@ -31,6 +44,20 @@ install, network fetch of designs, or transport format. Reviewed answers can be 
    forms → Saved responses**, search by title or answer, and tap **Open response**.
    The shelf shows a short summary using answers that distinguish copies of the same form. Edit and save an
    opened response to update that copy. A fresh form creates a separate response.
+   If the earlier app is still open, its later saves appear here too. Different answers
+   saved under the same ID appear as a separate **Recovered copy from the earlier app**.
+   Deleting an imported copy here removes it from this list. The earlier app keeps its
+   own shelf. If the new shelf is full, the response remains available from the earlier
+   shelf until space opens for the import. If that shelf is unreadable, SCRIBE shows a
+   recovery warning. Current responses remain available in IndexedDB, and the earlier
+   app’s stored bytes remain available for recovery.
+
+   SCRIBE remembers previously handled revisions when the earlier shelf changes or
+   empties. Its history retains up to 256 exact SHA-256 fingerprints. Older fingerprints
+   go into a fixed 8 KiB Bloom filter with the latest date among those entries. An exact
+   replay of a deleted revision stays deleted. If an older save only matches the filter,
+   SCRIBE prompts the operator to review or export it in the earlier app. Saves dated
+   after the filter’s cutoff remain eligible for automatic recovery.
 5. In supported browsers, **Download response** is a separate portable export.
    Android hides it until a native export flow is qualified. In-app save
    and reopening do not rely on Downloads. Portable files carry the
@@ -58,6 +85,13 @@ or the app is uninstalled. The design library is bounded to 24 versions and
 768 KiB; the user can still download designs if it's full. These are local app
 storage limits. The JSON is for local import/export only. It
 deliberately duplicates the form definition so responses are portable.
+
+The final form review shows the selectable text decoded from the outgoing
+drawing. Tabs and empty paragraphs survive in its TEXT operations. Each
+line break in this transcript follows the page layout, including word wrap.
+The editable response JSON retains the answer as entered. On desktop,
+**View document** opens the prepared response for export. On Android,
+**Save .sbrd** passes its bytes to the system document picker.
 
 Real Android/iOS keyboard, file picker, native save, and offline mobile testing
 are not qualified by Chromium touch-viewport tests. No survey tally,

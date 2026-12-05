@@ -463,8 +463,6 @@ test("legacy responses survive an aborted migration and simultaneous saves from 
       id: crypto.randomUUID(), title: demo.title, updated: new Date().toISOString(), data: JSON.stringify(doc),
     }]));
   });
-  await page.getByRole("button", {name:"Saved responses", exact:true}).click();
-  await expect(page.locator("#saved-responses")).toContainText("From the earlier app");
   const other = await context.newPage();
   for (const [tab, area] of [[page, "north"], [other, "south"]]) {
     await tab.goto(app + "custom-forms.html?start=sample");
@@ -497,5 +495,5 @@ test("legacy responses survive an aborted migration and simultaneous saves from 
   const list = page.locator("#saved-responses");
   await expect(list.getByRole("listitem")).toHaveCount(3);
   for (const text of ["From the earlier app", "New north", "New south"]) await expect(list).toContainText(text);
-  expect(await page.evaluate(() => localStorage.getItem("scribe.local-custom-responses.v1"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("scribe.local-custom-responses.v1"))).toContain("earlier app");
 });

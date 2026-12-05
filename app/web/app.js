@@ -167,7 +167,15 @@ function showDestination(name, focus = true) {
   const responseToken = preparedCard ? preparedCard.responseToken : (current?.responseToken || (!current && new URLSearchParams(location.search).get("response")));
   $("return-response").hidden = !responseToken;
   if (responseToken) $("return-response").href = "custom-forms.html?resume=" + encodeURIComponent(responseToken);
-  $("resume").hidden = $("radio-document").hidden = !current;
+  $("resume").hidden = !current;
+  const form = preparedCard?.responseToken;
+  const link = $("radio-document");
+  link.hidden = !current && !form;
+  const formUrl = new URL(location.href);
+  formUrl.searchParams.delete("example");
+  if (form) formUrl.searchParams.set("response", form);
+  formUrl.hash = "document";
+  link.href = form ? formUrl.href : "#document";
   $("prepared-actions").hidden = !preparedCard || Boolean(preparedCard.responseToken);
   $("use-current").hidden = !current;
   $("radio-source").textContent = preparedCard ? (preparedCard.responseToken ? "Reviewed form · " : "Prepared template · ") + preparedCard.name :
@@ -184,6 +192,13 @@ function showDestination(name, focus = true) {
   else window.scrollTo(0, 0);
   if (focus) $(name + "-title").focus({ preventScroll: true });
 }
+$("radio-document").onclick = event => {
+  if (!preparedCard?.responseToken || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  if (!canReplace()) return;
+  const {bytes, name, responseToken} = preparedCard;
+  openBytes(bytes, name, null, {transferComplete: true, responseToken}).catch(showOpenError);
+};
 $("use-current").onclick = () => { preparedCard = null; showDestination("radio"); };
 $("send-current").onclick = () => { preparedCard = null; };
 function route(focus) {
@@ -200,7 +215,8 @@ function enterDocument(example = null) {
   preparedCard = null;
   current.example = example;
   const url = new URL(location.href);
-  if (!current?.responseToken) url.searchParams.delete("response");
+  if (current.responseToken) url.searchParams.set("response", current.responseToken);
+  else url.searchParams.delete("response");
   if (example) url.searchParams.set("example", example);
   else url.searchParams.delete("example");
   url.hash = example ? "" : "document";
@@ -277,8 +293,8 @@ function docOf(bytes) {
   const raw = pull(core.scribe_doc(push(bytes)));
   return JSON.parse(new TextDecoder().decode(raw));
 }
-function readDrawingText(bytes) {
-  try { return drawingText(docOf(bytes)); } catch { return ""; }
+function readDrawingText(bytes, includeAll = false) {
+  try { return drawingText(docOf(bytes), includeAll); } catch { return ""; }
 }
 function refsOf(bytes, transferComplete = false) {
   // A viewer with an older cached core must fail closed; never derive a target in JS.
@@ -439,13 +455,14 @@ function fit() {
   applyPan();
 }
 
-async function openBytes(bytes, name, extra, { transferComplete = false, example = null, navigate = true } = {}) {
+async function openBytes(bytes, name, extra, { transferComplete = false, example = null, navigate = true, responseToken = null } = {}) {
   checkInputSize(bytes.byteLength, inputLimit());
   if (extra) checkInputSize(extra.byteLength, inputLimit());
   stopPlay();
   const view = viewOf(bytes, 0, 0, extra);
   preparedCard = null;
-  current = { bytes, extra: extra || null, name, view, page: 0, transferComplete, example };
+  current = { bytes, extra: extra || null, name, view, page: 0, transferComplete, example, responseToken };
+  $("file-save-result").textContent = "";
   if (navigate) enterDocument(example);
   show(current.view, bytes);
   editor.onOpened();
@@ -889,9 +906,10 @@ async function openReceivedBulletin(bytes, name) {
 function reviewSend(details) {
   const source = preparedCard || current;
   const sourceName = details.sourceName || (details.bytes ? "Document · " + (source?.name || "SCRIBE document") : "Rattlegram text");
-  const originalText = details.bytes ? readDrawingText(details.bytes) : "";
+  const formReview = Boolean(details.bytes && source?.responseToken);
+  const originalText = details.bytes ? readDrawingText(details.bytes, formReview) : "";
   stopPlay();
-  return reviewTransmission({...details, sourceName, originalText}, (bytes,page,time) => viewOf(bytes,time,page,source?.extra),
+  return reviewTransmission({...details, sourceName, originalText, formReview}, (bytes,page,time) => viewOf(bytes,time,page,source?.extra),
     details.bytes ? docOf(details.bytes) : null);
 }
 if (nativeRadio) fm.bind(openReceivedBulletin, reviewSend, sendingBytes, () => dock.device());

@@ -153,7 +153,7 @@ test("reviewed answers travel as a standalone readable document and survive a ca
   await page.getByRole("button", {name: "Review & send"}).tap();
   await expect(page.locator("#radio-source")).toContainText("Lantern Ridge exercise survey");
   const review = page.getByRole("region", {name: "Review before sending"});
-  await expect(review.locator("#review-font-note")).toBeHidden();
+  await expect(review.locator("#review-font-note pre")).toContainText("All present.");
   await expect(review.locator("svg")).toBeVisible();
   await review.getByRole("button", {name: "Back"}).tap();
   expect(await sent(page)).toEqual([]);
@@ -304,8 +304,7 @@ test("international and multipage forms send native text readable on a fresh rec
   await expect(page.locator("#radio-source")).toContainText("Field log");
   const review = page.getByRole("region", {name:"Review before sending"});
   await expect(review.locator("svg image")).toHaveCount(0);
-  await expect(review.locator("#review-font-note")).toContainText("The document includes the original text.");
-  await review.getByText("Read document text").click();
+  await expect(review.locator("#review-font-note")).toContainText("Recipient text follows the drawing");
   await expect(review.locator("pre")).toContainText("Dépôt");
   await expect(review.locator("pre")).toContainText("東京 🧭");
   const pages = review.getByRole("combobox", {name:"Page to review"});
@@ -336,3 +335,43 @@ test("international and multipage forms send native text readable on a fresh rec
   await page.getByRole("button", {name:"Open response"}).tap();
   await expect(page.getByRole("textbox", {name:"Place"})).toHaveValue("Dépôt");
 });
+
+for (const background of ["chart_bars", ""]) {
+  test(`desktop exports the confirmed response with ${background || "no document"} open`, async ({page, browser}) => {
+    await radioStub(page);
+    await page.goto(app + "?desktop=1" + (background ? "&example=" + background : "") + "#send");
+    if (background) await expect(page.locator("#radio-source")).toContainText(background);
+    await page.locator("#send-transport").selectOption("fm");
+    await page.locator("#fm-call").fill("TEST");
+    await page.getByRole("link", {name:"Workspace", exact:true}).click();
+    await page.getByRole("link", {name:"Fill sample survey"}).click();
+    const form = page.frameLocator("#desktop-forms");
+    await form.getByRole("radio", {name:"Yes", exact:true}).check();
+    await form.getByRole("group", {name:"Exercise sector (required)"}).getByRole("combobox").selectOption("north");
+    const answer = "Dépôt\tBlue\n\n東京 🧭";
+    await form.getByRole("textbox", {name:"Exercise notes"}).fill(answer);
+    await form.getByRole("button", {name:"Review & send"}).click();
+    const review = page.getByRole("region", {name:"Review before sending"});
+    await expect(review.locator("pre")).toBeVisible();
+    expect(await review.locator("pre").textContent()).toContain(answer);
+    await expect(page.getByRole("region", {name:"QUILL receive pane"})).toBeVisible();
+    await review.getByRole("button", {name:"Confirm send"}).click();
+    await expect.poll(() => sent(page)).toHaveLength(1);
+    const [{args}] = await sent(page);
+    await page.getByRole("link", {name:"View document"}).click();
+    await expect(page.locator("#document-title")).toHaveText("Lantern Ridge exercise survey");
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", {name:"Save .sbrd", exact:true}).click();
+    const file = await download;
+    expect(file.suggestedFilename()).toBe("Lantern Ridge exercise survey.sbrd");
+    expect(await readFile(await file.path())).toEqual(Buffer.from(args.documentB64, "base64"));
+    const reader = await browser.newPage();
+    try {
+      await reader.goto(app);
+      await expect(reader.locator("#ex-grid button").first()).toBeAttached();
+      await reader.locator("#file").setInputFiles(await file.path());
+      await reader.locator("#document-text summary").click();
+      expect(await reader.locator("#document-text pre").textContent()).toContain(answer);
+    } finally { await reader.close(); }
+  });
+}

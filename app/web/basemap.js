@@ -1,4 +1,5 @@
 // This layer is local to the screen. The SVG already contains the offline map.
+import { readResponseBytes } from "./receive-input.mjs";
 const NS = "http://www.w3.org/2000/svg";
 const CACHE = "scribe-saved-map-detail-v1";
 const SOURCES = {
@@ -12,12 +13,94 @@ function urlFor(source, tile) {
   return SOURCES[source].replace("{z}", tile.z).replace("{x}", tile.x).replace("{y}", tile.y);
 }
 
+const MAX_TILE_BYTES = 2 ** 21;
+const MAX_TILE_EDGE = 1024;
+const MAX_AREA_TILES = 40;
+const TILE_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
+
+// Check static image metadata before asking the browser to allocate decoded pixels.
+export function checkTileImage(bytes, type) {
+  const d = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const is = (i, s) => {
+    if (i + s.length > bytes.length) return false;
+    for (let j = 0; j < s.length; j++) if (bytes[i + j] !== s.charCodeAt(j)) return false;
+    return true;
+  };
+  let width = 0, height = 0;
+  if (type === "image/png" && bytes.length >= 33 && d.getUint32(0) === 0x89504e47 &&
+      d.getUint32(4) === 0x0d0a1a0a && d.getUint32(8) === 13 && is(12, "IHDR")) {
+    width = d.getUint32(16);
+    height = d.getUint32(20);
+    // Reject animation before storing the tile as an SVG image.
+    for (let i = 8; i + 12 <= bytes.length;) {
+      if (is(i + 4, "acTL")) throw Error("Animated map tile");
+      i += 12 + d.getUint32(i);
+    }
+  } else if (type === "image/jpeg" && bytes.length >= 4 && d.getUint16(0) === 0xffd8) {
+    for (let i = 2; i + 4 <= bytes.length;) {
+      if (bytes[i++] !== 0xff) break;
+      while (i < bytes.length && bytes[i] === 0xff) i++;
+      const mark = bytes[i++];
+      if (mark === 0xda || mark === 0xd9 || i + 2 > bytes.length) break;
+      const len = d.getUint16(i);
+      if (len < 2 || i + len > bytes.length) break;
+      if (mark === 0xc0 || mark === 0xc1 || mark === 0xc2) {
+        if (len < 8) break;
+        height = d.getUint16(i + 3);
+        width = d.getUint16(i + 5);
+        break;
+      }
+      i += len;
+    }
+  } else if (type === "image/webp" && bytes.length >= 25 && is(0, "RIFF") && is(8, "WEBP")) {
+    const le24 = i => bytes[i] + 256 * bytes[i + 1] + 65536 * bytes[i + 2];
+    if (d.getUint32(4, true) + 8 !== bytes.length) throw Error("Invalid WebP map tile length");
+    let extended;
+    for (let i = 12; i + 8 <= bytes.length;) {
+      const length = d.getUint32(i + 4, true);
+      const body = i + 8;
+      const next = body + length + (length & 1);
+      if (next > bytes.length) throw Error("Truncated WebP map tile");
+      if (is(i, "ANIM") || is(i, "ANMF")) throw Error("Animated map tile");
+      if (is(i, "VP8X")) {
+        if (i !== 12 || length !== 10 || bytes[body] & 2) throw Error("Invalid WebP tile canvas");
+        extended = [1 + le24(body + 4), 1 + le24(body + 7)];
+      } else if (is(i, "VP8L")) {
+        if (width || length < 5 || bytes[body] !== 0x2f) throw Error("Invalid WebP tile bitstream");
+        const packed = d.getUint32(body + 1, true);
+        width = 1 + (packed & 0x3fff);
+        height = 1 + ((packed >>> 14) & 0x3fff);
+      } else if (is(i, "VP8 ")) {
+        if (width || length < 10 || bytes[body + 3] !== 0x9d ||
+            bytes[body + 4] !== 1 || bytes[body + 5] !== 0x2a) throw Error("Invalid WebP tile bitstream");
+        width = d.getUint16(body + 6, true) & 0x3fff;
+        height = d.getUint16(body + 8, true) & 0x3fff;
+      }
+      i = next;
+    }
+    if (extended && (extended[0] !== width || extended[1] !== height)) {
+      throw Error("WebP map tile dimensions disagree");
+    }
+  }
+  if (!width || !height || width > MAX_TILE_EDGE || height > MAX_TILE_EDGE) {
+    throw Error("Invalid or oversized map tile dimensions");
+  }
+}
+
 async function tileBlob(response) {
   if (!response?.ok) throw Error("Tile unavailable");
-  const blob = await response.blob();
-  if (!["image/png", "image/jpeg", "image/webp"].includes(blob.type) || blob.size > 2 ** 21) throw Error("Invalid tile");
+  const type = response.headers.get("Content-Type")?.split(";", 1)[0].trim().toLowerCase();
+  if (!TILE_TYPES.has(type)) {
+    if (response.body) void response.body.cancel().catch(() => {});
+    throw Error("Invalid tile type");
+  }
+  const bytes = await readResponseBytes(response, MAX_TILE_BYTES);
+  checkTileImage(bytes, type);
+  const blob = new Blob([bytes], { type });
   const bitmap = await createImageBitmap(blob);
-  bitmap.close();
+  try {
+    if (bitmap.width > MAX_TILE_EDGE || bitmap.height > MAX_TILE_EDGE) throw Error("Invalid tile dimensions");
+  } finally { bitmap.close(); }
   return blob;
 }
 
@@ -50,6 +133,7 @@ export function mapDetail() {
     const entry = recent.get(url);
     if (entry && now < entry.until) return Promise.resolve(entry.blob);
     if (pending.has(url)) return pending.get(url);
+    if (pending.size >= 4) return Promise.resolve(null);
     const job = readTile(url).catch(() => null).then(blob => {
       // Bounded session reuse keeps a moving playhead from re-fetching a map every frame.
       recent.set(url, { blob, until: Date.now() + (blob ? 60000 : 5000) });
@@ -63,25 +147,38 @@ export function mapDetail() {
   async function show(svg, plans = []) {
     const token = ++generation;
     const active = () => token === generation && svg.isConnected;
-    last = { svg, plans };
+    last = { svg, plans, selected: [] };
     if (!svg) { controls.hidden = true; return; }
-    const area = source.value + ":" + plans.map(plan => plan.tiles.map(t => [t.z, t.x, t.y].join("/")).join(",")).join("|");
+    const selected = [];
+    for (const [index, plan] of plans.entries()) {
+      if (selected.length >= MAX_AREA_TILES) break;
+      for (const tile of plan.tiles.slice(0, MAX_AREA_TILES - selected.length)) {
+        selected.push({ index, plan, tile });
+      }
+    }
+    last.selected = selected;
+    const area = source.value + ":" + selected.map(({ tile }) => [tile.z, tile.x, tile.y].join("/")).join(",");
     if (area !== lastArea) status.textContent = "";
     lastArea = area;
-    controls.hidden = !plans.some(plan => plan.tiles.length);
+    controls.hidden = !selected.length;
     updateSave();
     svg.querySelectorAll(".basemap-detail").forEach(node => node.remove());
     if (controls.hidden || source.value === "bundled") return;
     const work = [];
-    for (const [index, plan] of plans.entries()) {
-      const base = svg.querySelectorAll(".map-base-" + index);
-      if (!base.length) continue;
-      const layer = document.createElementNS(NS, "g");
-      layer.setAttribute("class", "basemap-detail");
-      const clip = base[0].getAttribute("clip-path");
-      if (clip) layer.setAttribute("clip-path", clip);
-      base[base.length - 1].after(layer);
-      for (const tile of plan.tiles.slice(0, 40)) work.push({ layer, tile, plan, url: urlFor(source.value, tile) });
+    const layers = new Map();
+    for (const { index, plan, tile } of selected) {
+      if (!layers.has(index)) {
+        const base = svg.querySelectorAll(".map-base-" + index);
+        if (!base.length) { layers.set(index, null); continue; }
+        const layer = document.createElementNS(NS, "g");
+        layer.setAttribute("class", "basemap-detail");
+        const clip = base[0].getAttribute("clip-path");
+        if (clip) layer.setAttribute("clip-path", clip);
+        base[base.length - 1].after(layer);
+        layers.set(index, layer);
+      }
+      const layer = layers.get(index);
+      if (layer) work.push({ layer, tile, plan, url: urlFor(source.value, tile) });
     }
     let cursor = 0, displayed = 0;
     async function worker() {
@@ -114,7 +211,7 @@ export function mapDetail() {
   save.addEventListener("click", async () => {
     if (!last || save.disabled) return;
     const area = lastArea;
-    const urls = new Set(last.plans.flatMap(plan => plan.tiles.slice(0, 40).map(tile => urlFor(source.value, tile))));
+    const urls = new Set(last.selected.map(({ tile }) => urlFor(source.value, tile)));
     saving = true;
     updateSave();
     let count = 0;

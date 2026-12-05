@@ -1,0 +1,6 @@
+0.1 Hz power=0.952, rho=0.356/0.368, cross=0.022, pseudo=0.034, measured spread=0.101 Hz
+0.5 Hz power=1.002, rho=0.376/0.368, cross=0.011, pseudo=0.018, measured spread=0.497 Hz
+1.0 Hz power=0.988, rho=0.364/0.368, cross=0.026, pseudo=0.017, measured spread=1.001 Hz
+10.0 Hz power=1.012, rho=0.376/0.368, cross=0.004, pseudo=0.023, measured spread=9.894 Hz
+30.0 Hz power=0.977, rho=0.359/0.368, cross=0.016, pseudo=0.014, measured spread=30.194 Hz
+AWGN power: empirical 5.05809; target 5.04766

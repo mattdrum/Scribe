@@ -2,6 +2,7 @@
 // Save encodes it with the core so an untouched file comes back byte for byte.
 
 import * as dicts from "./dicts.js";
+import { fetchBytes, fetchJson, readFileBytes } from "./receive-input.mjs";
 
 const PALETTE = ["#000000", "#ffffff", "#808080", "#c0c0c0", "#ff0000", "#800000", "#ffff00", "#808000",
   "#00ff00", "#008000", "#00ffff", "#008080", "#0000ff", "#000080", "#ff00ff", "#800080"];
@@ -29,6 +30,7 @@ const editor = {
   selected: null,
   draft: null,
   thread: [],
+  sourceAdmitted: false,
   underBytes: null,
   icon: 128,
 };
@@ -75,9 +77,13 @@ export function onOpened() {
   } catch (e) {
     editor.doc = null;
   }
-  paintAccount(api.current.bytes);
+  const state = inspectReferences(api.current.bytes, api.current.transferComplete === true);
+  // Editing a salvage preview must not mint a reference to the preview.
+  // Explicit New/Card creation starts a different, locally authored document.
+  editor.sourceAdmitted = !!state?.id4;
+  paintAccount(api.current.bytes, state);
   paintLayers();
-  paintThread();
+  paintThread(state);
   paintOverlay();
   dicts.paint($("viewport").querySelector("svg"), editor.doc).catch(() => {});
 }
@@ -219,6 +225,7 @@ function blank(w, h) {
 
 function newDocument() {
   editor.doc = blank(800, 500);
+  editor.sourceAdmitted = true;
   editor.dirty = true;
   editor.undo = [];
   editor.redo = [];
@@ -228,6 +235,7 @@ function newDocument() {
   editor.selected = null;
   if (!api.current) api.current = { bytes: new Uint8Array(), extra: null, name: "drawing", view: null };
   api.current.name = "drawing";
+  api.current.transferComplete = true;
   setMode("edit");
   refresh();
 }
@@ -364,7 +372,9 @@ function placeImage(p) {
   input.onchange = async () => {
     const f = input.files && input.files[0];
     if (!f) return;
-    const bytes = new Uint8Array(await f.arrayBuffer());
+    let bytes;
+    try { bytes = await readFileBytes(f); }
+    catch (err) { window.alert(err.message); return; }
     const png = bytes[0] === 0x89 && bytes[1] === 0x50;
     let w = 160, h = 120;
     if (png && bytes.length > 24) {
@@ -535,9 +545,10 @@ function refresh() {
     api.current.view = api.viewOf(bytes, 0, 0, api.current.extra);
     api.show(api.current.view);
   }
-  paintAccount(saved);
+  const state = inspectReferences(saved, editor.sourceAdmitted);
+  paintAccount(saved, state);
   paintLayers();
-  paintThread();
+  paintThread(state);
   paintOverlay();
   if (editor.underBytes) paintUnder();
 }
@@ -584,51 +595,65 @@ function paintLayers() {
   });
 }
 
-function paintThread() {
+function inspectReferences(bytes, complete) {
+  if (!bytes?.length) return null;
+  try {
+    const result = api.refsOf(bytes, complete);
+    // Reference targets must come from the shared core. A missing/old ABI is not
+    // permission to derive one locally.
+    return typeof result?.id4 === "string" && /^[0-9a-f]{8}$/.test(result.id4) ? result : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function paintThread(state) {
   const ul = $("thread");
-  ul.innerHTML = "";
+  ul.replaceChildren();
   for (const item of editor.thread) {
     const li = document.createElement("li");
     const b = document.createElement("button");
     b.type = "button";
-    b.textContent = `${item.rel} ${item.name} ${item.id || ""}`;
+    b.textContent = `${item.rel} ${item.name} ${item.id}`;
     b.onclick = () => openThread(item);
     li.appendChild(b);
     ul.appendChild(li);
   }
-  if (editor.doc) {
-    for (const c of editor.doc.chunks) {
-      if (c.type !== "p" || !c.data || !c.data.$hex) continue;
-      const raw = unhex(c.data.$hex);
-      if (!raw.length) continue;
-      const rel = raw[0] >> 5;
-      const names = ["reply", "quote", "annotate", "supersede", "ack", "forward", "root"];
-      const li = document.createElement("li");
-      li.textContent = `REF ${names[rel] || rel} ${hex(raw.slice(1, 5))}`;
-      ul.appendChild(li);
-    }
+
+  const list = $("reference-list");
+  list.replaceChildren();
+  $("reply").disabled = !editor.doc || !state?.reply4;
+  $("annotate").disabled = !editor.doc || !state?.annotate4;
+  $("reference-status").textContent = api.current && !state?.id4
+    ? "Reply and Annotate are unavailable for incomplete or unverified input."
+    : (state?.notices ?? []).join(" ");
+  for (const entry of state?.entries ?? []) {
+    const li = document.createElement("li");
+    li.textContent = `${entry.label} · ${entry.target}`;
+    list.appendChild(li);
   }
+  $("reference-panel").hidden = !list.childElementCount;
 }
 
 function openThread(item) {
-  editor.doc = JSON.parse(JSON.stringify(item.doc));
-  editor.dirty = true;
-  editor.underBytes = item.under || null;
-  if (api.current) api.current.name = item.name;
-  refresh();
-  if (editor.underBytes) paintUnder();
+  const view = api.viewOf(item.bytes, 0, 0, item.extra);
+  api.current = { bytes: item.bytes, name: item.name, extra: item.extra, view, transferComplete: true };
+  api.show(view);
+  onOpened();
 }
 
-async function spawn(rel) {
+function spawn(rel) {
   if (!editor.doc && api.current) onOpened();
-  if (!editor.doc) return;
+  if (!editor.doc || !editor.sourceAdmitted) return;
   const bytes = fileBytes();
-  const id = await messageId(bytes);
-  const parentName = (api.current && api.current.name) || "message";
-  editor.thread.push({ rel: "opened", name: parentName, id: hex(id), doc: JSON.parse(JSON.stringify(editor.doc)), under: null });
+  const state = inspectReferences(bytes, true);
+  const record = rel === 2 ? state?.annotate4 : state?.reply4;
+  if (!record) return;
+  const parentName = api.current?.name || "message";
+  editor.thread.push({ rel: "opened", name: parentName, id: state.id4, bytes, extra: api.current?.extra ?? null });
   const h = editor.doc.chunks.find((c) => c.type === "H") || { w: 800, h: 500 };
   const doc = blank(h.w, h.h);
-  doc.chunks.push({ type: "p", data: { $hex: hex(refBytes(rel, id)) }, ops: [], cmode: 0 });
+  doc.chunks.push({ type: "p", data: { $hex: record }, ops: [], cmode: 0 });
   editor.doc = doc;
   editor.dirty = true;
   editor.layer = 1;
@@ -650,9 +675,10 @@ async function share() {
   api.download(name, new Blob([bytes], { type: "application/vnd.scribe" }));
 }
 
-function paintAccount(bytes) {
+function paintAccount(bytes, state) {
   if (!bytes || !bytes.length) { $("bytes").textContent = "—"; $("chunks").innerHTML = ""; return; }
-  const rows = account(bytes);
+  // Byte inventory is presentation only; never walk unverified outer framing.
+  const rows = state?.id4 ? account(bytes) : ["Unverified byte inventory"];
   const total = bytes.length;
   $("bytes").textContent = total + " bytes on the air";
   const ul = $("chunks");
@@ -778,41 +804,6 @@ function distSeg(p, a, b) {
   t = Math.max(0, Math.min(1, t));
   return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
 }
-function refBytes(rel, id) {
-  const o = new Uint8Array(1 + id.length);
-  o[0] = rel << 5;
-  o.set(id, 1);
-  return o;
-}
-function canonical(file) {
-  let p = file[0] === 0x89 ? 8 : 0;
-  const i = { n: p + 1 };
-  readU(file, i);
-  const start = i.n;
-  const libset = readU(file, i);
-  if (libset === 0) {
-    const n = readU(file, i);
-    for (let k = 0; k < n; k++) { readU(file, i); readU(file, i); i.n += 2; }
-  }
-  const parts = [file.subarray(p, p + 1), file.subarray(start, i.n)];
-  while (i.n < file.length) {
-    const s = i.n;
-    i.n += 1;
-    const n = readU(file, i);
-    i.n += n;
-    parts.push(file.subarray(s, i.n));
-    i.n += 2;
-  }
-  const len = parts.reduce((a, c) => a + c.length, 0);
-  const out = new Uint8Array(len);
-  let o = 0;
-  for (const c of parts) { out.set(c, o); o += c.length; }
-  return out;
-}
-async function messageId(bytes) {
-  const dig = await crypto.subtle.digest("SHA-256", canonical(bytes));
-  return new Uint8Array(dig).slice(0, 4);
-}
 function account(bytes) {
   const rows = [];
   let p = bytes[0] === 0x89 ? 8 : 0;
@@ -930,7 +921,7 @@ async function runUpdate() {
 
 async function loadStarter() {
   let mf = null;
-  try { mf = await fetch("dictionaries/starter-pack-v1.json").then((r) => r.json()); } catch (_) { return; }
+  try { mf = await fetchJson("dictionaries/starter-pack-v1.json"); } catch (_) { return; }
   const tpl = $("tpl");
   const theme = $("theme");
   for (const t of mf.templates || []) {
@@ -974,6 +965,8 @@ function makeCard() {
   const doc = api.docOf(bytes);
   if (!api.current) api.current = { bytes, extra: null, name: "card", view: null };
   api.current.name = spec.by_ref ? "card-ref" : "card-filled";
+  api.current.transferComplete = true;
+  editor.sourceAdmitted = true;
   editor.doc = doc;
   editor.dirty = true;
   editor.undo = [];
@@ -982,7 +975,7 @@ function makeCard() {
 }
 
 async function dropBlock(name) {
-  const bytes = new Uint8Array(await fetch("starter/blocks/" + name + ".sbrd").then((r) => r.arrayBuffer()));
+  const bytes = await fetchBytes("starter/blocks/" + name + ".sbrd");
   const src = api.docOf(bytes);
   ensureDoc();
   touch();
@@ -996,7 +989,7 @@ async function loadTemplates() {
   const box = $("templates");
   if (!box) return;
   let catalog = [];
-  try { catalog = await fetch("examples/catalog.json").then((r) => r.json()); } catch (_) { return; }
+  try { catalog = await fetchJson("examples/catalog.json"); } catch (_) { return; }
   const items = catalog.filter((c) => /template/i.test(c.id) || c.category === "Forms" || c.category === "QSL and templates");
   for (const item of items) {
     const b = document.createElement("button");
@@ -1008,7 +1001,7 @@ async function loadTemplates() {
 }
 
 async function insertTemplate(item) {
-  const bytes = new Uint8Array(await fetch("examples/" + item.file).then((r) => r.arrayBuffer()));
+  const bytes = await fetchBytes("examples/" + item.file);
   const src = api.docOf(bytes);
   ensureDoc();
   touch();

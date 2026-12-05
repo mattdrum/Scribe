@@ -1,4 +1,5 @@
-use std::fs;
+use std::fs::File;
+use std::io::{self, Read};
 use std::path::PathBuf;
 
 fn launched_file() -> Option<PathBuf> {
@@ -13,8 +14,55 @@ fn launched_file() -> Option<PathBuf> {
 }
 
 #[tauri::command]
-fn opened_file() -> Option<String> {
-    launched_file().and_then(|p| fs::read(p).ok()).map(base64_encode)
+fn opened_file() -> Result<Option<String>, String> {
+    // Mirrors the receiver ABI cap. The WebView screens the resulting base64
+    // again before decoding it; no complete over-limit file reaches either.
+    const MAX_INPUT_BYTES: u64 = 4_194_304;
+    let Some(path) = launched_file() else { return Ok(None) };
+    let file = File::open(path).map_err(|e| e.to_string())?;
+    if file.metadata().map_err(|e| e.to_string())?.len() > MAX_INPUT_BYTES {
+        return Err("Input exceeds the SCRIBE receive limit.".into());
+    }
+    read_limited(file, MAX_INPUT_BYTES).map(base64_encode).map(Some).map_err(|e| e.to_string())
+}
+
+fn read_limited(mut reader: impl Read, max: u64) -> io::Result<Vec<u8>> {
+    let max_size = usize::try_from(max).map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "Invalid receive limit"))?;
+    let mut bytes = Vec::new();
+    let mut window = [0u8; 8192];
+    let mut admitted = reader.by_ref().take(max);
+    loop {
+        let n = match admitted.read(&mut window) {
+            Ok(0) => break,
+            Ok(n) => n,
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e),
+        };
+        let needed = bytes.len().saturating_add(n);
+        if needed > bytes.capacity() {
+            let cap = needed.max(bytes.capacity().saturating_mul(2)).min(max_size);
+            bytes.try_reserve_exact(cap.saturating_sub(bytes.len())).map_err(io::Error::other)?;
+        }
+        bytes.extend_from_slice(&window[..n]);
+    }
+    // Probe for changes after the metadata check without extending the
+    // allocation past the limit (e.g. if the file grew during the read).
+    match reader.read_exact(&mut window[..1]) {
+        Ok(()) => Err(io::Error::new(io::ErrorKind::InvalidData, "Input exceeds the SCRIBE receive limit.")),
+        Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => Ok(bytes),
+        Err(e) => Err(e),
+    }
+}
+
+#[cfg(test)]
+mod handoff_tests {
+    use super::*;
+
+    #[test]
+    fn bounded_reader_checks_exact_limit_and_one_past() {
+        assert_eq!(read_limited(&b"abc"[..], 3).unwrap(), b"abc");
+        assert_eq!(read_limited(&b"abcd"[..], 3).unwrap_err().kind(), io::ErrorKind::InvalidData);
+    }
 }
 
 fn base64_encode(bytes: Vec<u8>) -> String {

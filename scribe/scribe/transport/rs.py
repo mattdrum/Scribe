@@ -8,6 +8,8 @@ brand-new parity instead of re-sending a specific fragment.
 """
 from __future__ import annotations
 
+from .. import reassembly as guard
+
 _POLY = 0x11D
 EXP = [0] * 512
 LOG = [0] * 256
@@ -75,9 +77,21 @@ def parity_shard(data: list[bytes], parity_idx: int) -> bytes:
 def solve(k: int, got: dict[int, bytes]) -> list[bytes] | None:
     """Recover the k data shards from any k (or more) distinct shards in `got` ({index: shard}).
     Returns None if fewer than k are present."""
-    if len(got) < k:
+    guard.check_count(k, 255)
+    if len(got) > 256:
+        raise guard.ReassemblyError("too many PARTS shards")
+    if not got:
         return None
     s = len(next(iter(got.values())))
+    guard.reconstruction_size(k, s)
+    used = 0
+    for i, v in got.items():
+        guard.check_index(i, 256)
+        if len(v) != s:
+            raise guard.ReassemblyError("FEC shard width mismatch")
+        used = guard.add_bytes(used, s)
+    if len(got) < k:
+        return None
     have_data = {i: v for i, v in got.items() if i < k}
     missing = [i for i in range(k) if i not in have_data]
     if not missing:

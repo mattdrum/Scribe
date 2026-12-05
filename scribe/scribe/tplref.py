@@ -24,6 +24,7 @@ from pathlib import Path
 from .resources import RESOURCE_ROOT
 
 import brotli
+from .receive_io import read_file
 
 from . import format as F
 from . import slots as SL
@@ -71,8 +72,8 @@ def encode(ref: TplRef) -> bytes:
     return bytes(w.b)
 
 
-def decode(data: bytes) -> TplRef:
-    r = R(data)
+def decode(data: bytes, *, fuel=None) -> TplRef:
+    r = R(data, fuel=fuel)
     flags = r.u8()
     if flags & ~15:
         raise ValueError("reserved TPLREF flag bits set")
@@ -87,7 +88,7 @@ def decode(data: bytes) -> TplRef:
             if role < len(TH.ROLES):
                 ov[TH.ROLES[role]] = "#%02x%02x%02x" % tuple(rgb)
     if flags & 8:
-        slots, unknown = SL.decode_fields(compact_slots.decode_list(r.raw(r.end - r.p)))
+        slots, unknown = SL.decode_fields(compact_slots.decode_list(r.raw(r.end - r.p), fuel=fuel))
     else:
         slots, unknown = SL.decode_alpha_slots(r)
     return TplRef(tid, theme, ov, slots, pack_id, unknown)
@@ -100,10 +101,12 @@ def chunk(ref: TplRef) -> F.Chunk:
     return c
 
 
-def from_chunk(c):
+def from_chunk(c, *, fuel=None):
     if c.type == "x" and getattr(c, "ext_id", None) == EXT_ID:
         try:
-            return decode(c.data)
+            return decode(c.data, fuel=fuel)
+        except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic):
+            raise
         except Exception:
             return None
     return None
@@ -180,22 +183,51 @@ def _doc(chunks):
     return d
 
 
-def load_sbtp(path) -> dict:
-    raw = Path(path).read_bytes()
-    if raw[:4] != PACK_MAGIC or raw[4] != 1:
+MAX_PACK_BODY = 512 * 1024
+MAX_PACK_ENTRIES = 512
+BUNDLED_PACK_SHA256 = "d945863311d490ae0ab368ef3e4c2011076b561a211f709f5fa2b3df701901f1"
+
+
+def _load_sbtp_bytes(raw: bytes) -> dict:
+    if not raw.startswith(PACK_MAGIC + b"\x01"):
         raise ValueError("not a version-1 starter pack file")
     r = R(raw, 5)
-    r.u()                      # pack id
-    body = brotli.decompress(bytes(raw[r.p:]))
+    r.u()  # pack id
+    decoder = brotli.Decompressor()
+    try:
+        body = decoder.process(memoryview(raw)[r.p:], MAX_PACK_BODY + 1)
+    except TypeError as exc:
+        # Older Brotli bindings may decode only the exact pinned bundled
+        # bytes. An OTA or custom pack must have a bounded decoder.
+        if hashlib.sha256(raw).hexdigest() != BUNDLED_PACK_SHA256:
+            raise ValueError("bounded starter pack decompression unavailable") from exc
+        body = brotli.decompress(raw[r.p:])
+        finished = True
+    except brotli.error as exc:
+        raise ValueError("invalid compressed starter pack") from exc
+    else:
+        finished = decoder.is_finished()
+    if len(body) > MAX_PACK_BODY or not finished:
+        raise ValueError("incomplete or oversized starter pack")
     r = R(body)
+    count = r.u()
+    if not 0 < count <= MAX_PACK_ENTRIES:
+        raise ValueError("starter entry count exceeds its receive limit")
     out = {}
-    for _ in range(r.u()):
+    for _ in range(count):
         tid, thid, n = r.u(), r.u(), r.u()
-        chunk_raw = bytes(body[r.p:r.p + n])
-        r.p += n
-        doc = F.decode(chunk_raw, header=False)
-        out[(tid, thid)] = next(c for c in doc if c.type == "T")
+        doc = F.decode(r.raw(n), header=False)
+        if (len(doc) != 1 or doc[0].type != "T" or doc.undecodable
+                or (tid, thid) in out):
+            raise ValueError("invalid starter template entry")
+        out[tid, thid] = doc[0]
+    if r.more():
+        raise ValueError("trailing starter pack bytes")
     return out
+
+
+def load_sbtp(path) -> dict:
+    return _load_sbtp_bytes(read_file(path, MAX_PACK_BODY))
 
 
 def _find_dir():
@@ -217,11 +249,12 @@ def load_pack(directory=None) -> Pack | None:
     if not (mfs and sbs):
         return None
     mf, sb = mfs[-1], sbs[-1]
-    manifest = json.loads(mf.read_text())
+    manifest = json.loads(read_file(mf, MAX_PACK_BODY))
+    raw = read_file(sb, MAX_PACK_BODY)
     meta = manifest.get("sbtp", {})
-    if meta.get("sha256") and hashlib.sha256(sb.read_bytes()).hexdigest() != meta["sha256"]:
+    if meta.get("sha256") and hashlib.sha256(raw).hexdigest() != meta["sha256"]:
         raise ValueError("starter pack data does not match its manifest (stale download?)")
-    return Pack(manifest, load_sbtp(sb))
+    return Pack(manifest, _load_sbtp_bytes(raw))
 
 
 _INSTALLED: dict = {}
@@ -233,7 +266,10 @@ def install(pack: Pack):
 
 def get_pack(pack_id=1) -> Pack | None:
     if pack_id not in _INSTALLED:
-        p = load_pack() if pack_id == 1 else None
+        try:
+            p = load_pack() if pack_id == 1 else None
+        except (OSError, ValueError):
+            return None
         if p is None:
             return None
         _INSTALLED[pack_id] = p

@@ -48,8 +48,10 @@ fn keyed_wire_vectors() {
             .collect();
         let expected = unhex(case["slots_hex"].as_str().unwrap());
         assert_eq!(encode(&fields).unwrap(), expected, "{}", case["name"]);
-        let mut reader = R::new(&expected);
-        assert_eq!(decode(&mut reader).unwrap(), fields);
-        assert!(!reader.more());
+        scribe_core::read::with_receive_scope(|| {
+            let mut reader = R::new(&expected);
+            assert_eq!(decode(&mut reader).unwrap(), fields);
+            assert!(!reader.more());
+        });
     }
 }

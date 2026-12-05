@@ -26,7 +26,8 @@ install, network fetch of designs, or transport format. Reviewed answers can be 
    save or export. Multiline answers grow in the page rather than scrolling in a box.
 4. Tap **Preview answers**. Check No, unanswered, selected labels and the
    last line of long text. Tap **Save in SCRIBE** to save on the device
-   and go to **Saved responses**. Close and reopen the app, go to **Custom
+   and go to **Saved responses**. SCRIBE confirms the save after the device database
+   commits the response with strict durability. Close and reopen the app, go to **Custom
    forms → Saved responses**, search by title or answer, and tap **Open response**.
    The shelf shows a short summary using answers that distinguish copies of the same form. Edit and save an
    opened response to update that copy. A fresh form creates a separate response.

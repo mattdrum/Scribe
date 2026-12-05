@@ -5,6 +5,19 @@ packaged app's **Custom forms** tool opens an offline designer and library. It
 adds no wire grammar, registry IDs, SCRIBE-ID1 changes, signatures, automatic
 install, network fetch of designs, or transport format. Reviewed answers can be sent as an ordinary SCRIBE drawing.
 
+## Editor review alongside #71
+
+Review both editors from common base `f16456f`. Multiline answers should grow
+as the operator types. Preserve an unanswered optional field separately from
+an explicit No, and identify a missing required answer before confirmation.
+Menu labels should distinguish filling, designing, previewing and sending.
+Reader notices should say which fields or characters can be displayed and
+what the received file retains.
+
+In #71 the registry supplies the schema and the .sbrd carries typed values,
+including repeated rows. Here JSON carries the editable design and answers.
+The exported .sbrd contains a drawing a recipient can read.
+
 ## Try it
 
 1. Open **Forms** from the workspace. **Fill sample survey** goes
@@ -58,6 +71,13 @@ or the app is uninstalled. The design library is bounded to 24 versions and
 768 KiB; the user can still download designs if it's full. These are local app
 storage limits. The JSON is for local import/export only. It
 deliberately duplicates the form definition so responses are portable.
+
+The final form review shows the selectable text decoded from the outgoing
+drawing. Tabs and empty paragraphs survive in its TEXT operations. Each
+line break in this transcript follows the page layout, including word wrap.
+The editable response JSON retains the answer as entered. On desktop,
+**View document** opens the prepared response for export. On Android,
+**Save .sbrd** passes its bytes to the system document picker.
 
 Real Android/iOS keyboard, file picker, native save, and offline mobile testing
 are not qualified by Chromium touch-viewport tests. No survey tally,

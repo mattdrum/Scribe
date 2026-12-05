@@ -75,11 +75,29 @@ fn base64_encode(bytes: Vec<u8>) -> String {
     base64::engine::general_purpose::STANDARD.encode(bytes)
 }
 
+#[tauri::command]
+async fn save_android_document(app: tauri::AppHandle, name: String, bytes: String) -> Result<bool, String> {
+    #[cfg(target_os = "android")]
+    {
+        const MAX_FILE: usize = 4_194_304;
+        if bytes.is_empty() || bytes.len() > 4 * MAX_FILE.div_ceil(3) {
+            return Err("Document exceeds the export size limit.".into());
+        }
+        tauri::async_runtime::spawn_blocking(move || tauri_plugin_scribefm::export_document(&app, name, bytes))
+            .await.map_err(|e| e.to_string())?
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, name, bytes);
+        Err("The Android document provider is only available on Android.".into())
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_scribefm::init())
-        .invoke_handler(tauri::generate_handler![opened_file, desktop_workspace])
+        .invoke_handler(tauri::generate_handler![opened_file, desktop_workspace, save_android_document])
         .run(tauri::generate_context!())
         .expect("SCRIBE viewer");
 }

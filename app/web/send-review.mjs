@@ -2,7 +2,7 @@ const $ = id => document.getElementById(id);
 
 // Native TEXT carries UTF-8. Let people read the source when a stroke font lacks a glyph.
 // Display strings only from ordinary drawing operations, never as markup.
-export function drawingText(doc) {
+export function drawingText(doc, includeAll = false) {
   const lines = [];
   let needsFont = false;
   for (const chunk of doc?.chunks || []) {
@@ -13,7 +13,7 @@ export function drawingText(doc) {
       if (/[^ -~°±⌀Ωλ]/u.test(op[2])) needsFont = true;
     }
   }
-  return needsFont ? lines.join("\n") : "";
+  return needsFont || includeAll ? lines.join("\n") : "";
 }
 
 export function showDrawingText(section, text) {
@@ -25,28 +25,58 @@ export function showDrawingText(section, text) {
   }
 }
 
-export function reviewTransmission({bytes, text, call, mode, action, sourceName, originalText = ""}, viewOf) {
-  const dialog = $("send-review");
-  if (dialog.open) return Promise.resolve(false);
+let activeReview = null;
+export function reviewTransmission({bytes, text, call, mode, action, sourceName, originalText = "", formReview = false}, viewOf) {
+  if (activeReview) return Promise.resolve(false);
+  const section = $("send-review"), trigger = document.activeElement;
+  const chat = !bytes && trigger?.closest("[data-monitor=threads]");
+  const pane = chat || document.querySelector(".desk-composer") || $("radio") || document.querySelector("main.app-shell");
+  const render = page => viewOf(bytes, page);
+  const view = bytes ? render(0) : null;
   $("review-source").textContent = sourceName || (bytes ? "SCRIBE document" : "Rattlegram text");
-  $("review-info").textContent = [call, mode, bytes ? bytes.length + " bytes" : ""].filter(Boolean).join(" · ");
+  $("review-info").textContent = [call,mode,bytes ? bytes.length + " bytes" : ""].filter(Boolean).join(" · ");
   $("review-text").textContent = text || "";
-  showDrawingText($("review-font-note"), originalText);
-  $("review-picture").replaceChildren();
-  $("review-pages").replaceChildren();
-  $("review-pages").hidden = true;
-  if (bytes) {
-    const view = viewOf(bytes, 0);
-    $("review-picture").innerHTML = view.svg;
-    if (view.pages?.length > 1) {
-      const selector = $("review-pages");
-      selector.hidden = false;
-      for (const [i, page] of view.pages.entries()) selector.add(new Option(`Page ${i + 1}${page.title ? " · " + page.title : ""}`, page.page));
-      selector.onchange = () => { $("review-picture").innerHTML = viewOf(bytes, Number(selector.value)).svg; };
+  const textPanel = $("review-font-note");
+  showDrawingText(textPanel, originalText);
+  textPanel.querySelector("p").textContent = formReview
+    ? "Recipient text follows the drawing’s line breaks. A reader’s font may omit some characters."
+    : "Some characters may be missing from a reader’s display font. The document includes the original text.";
+  textPanel.querySelector("details").open = formReview;
+  const picture = $("review-picture"), pages = $("review-pages");
+  picture.innerHTML = view?.svg || "";
+  pages.replaceChildren(...(view?.pages || []).map((p,i) => new Option("Page " + (i+1) + (p.title ? " · "+p.title : ""),p.page)));
+  pages.hidden = pages.options.length < 2;
+  pages.onchange = () => { picture.innerHTML = render(Number(pages.value)).svg; };
+  $("review-confirm").textContent = action === "Simulate send" ? "Confirm simulated send" :
+    action === "Play bulletin" ? "Confirm playback" : "Confirm send";
+  pane.append(section);
+  pane.classList.add("review-only");
+  document.body.classList.add("reviewing-send");
+  section.hidden = false;
+  $("send-review-title").focus();
+  section.scrollIntoView({block:"nearest"});
+  return new Promise(resolve => {
+    const cancel = () => finish(false);
+    const escape = event => { if (event.key === "Escape") { event.preventDefault(); cancel(); } };
+    function finish(send) {
+      if (activeReview !== finish) return;
+      activeReview = null;
+      window.removeEventListener("hashchange",cancel);
+      window.removeEventListener("pagehide",cancel);
+      document.removeEventListener("keydown",escape);
+      section.hidden = true;
+      pane.classList.remove("review-only");
+      document.body.classList.remove("reviewing-send");
+      section.remove();
+      document.body.append(section);
+      if (trigger?.isConnected) trigger.focus({preventScroll:true});
+      resolve(send);
     }
-  }
-  $("review-confirm").textContent = action;
-  dialog.returnValue = "back";
-  dialog.showModal();
-  return new Promise(resolve => dialog.addEventListener("close", () => resolve(dialog.returnValue === "send"), {once: true}));
+    activeReview = finish;
+    $("review-back").onclick = cancel;
+    $("review-confirm").onclick = () => finish(true);
+    window.addEventListener("hashchange",cancel);
+    window.addEventListener("pagehide",cancel);
+    document.addEventListener("keydown",escape);
+  });
 }

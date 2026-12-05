@@ -211,14 +211,14 @@
       </section>
     </aside>
   </main>
-  <dialog id="send-review" aria-labelledby="send-review-title">
-  <h2 id="send-review-title">Review before sending</h2>
+  <section id="send-review" aria-labelledby="send-review-title" hidden>
+  <h2 id="send-review-title" tabindex="-1">Review before sending</h2>
   <p id="review-source"></p><p id="review-info"></p>
   <div id="review-font-note" class="text-copy" hidden><p>Some characters may be missing from a reader’s display font. The document includes the original text.</p>
     <details><summary>Read document text</summary><pre dir="auto"></pre></details></div>
-  <select id="review-pages" aria-label="Page to review" hidden></select><div id="review-picture"></div><p id="review-text"></p>
-  <form method="dialog" class="actions"><button value="back" autofocus>Back</button><button class="primary" value="send" id="review-confirm">Send</button></form>
-</dialog>
+  <select id="review-pages" aria-label="Page to review" hidden></select><div id="review-picture"></div><p id="review-text" dir="auto"></p>
+  <div class="actions"><button type="button" id="review-back">Back</button><button class="primary" type="button" id="review-confirm">Confirm send</button></div>
+</section>
   <script type="module" src="app.js"></script>
 </body>
 </html>

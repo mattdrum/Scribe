@@ -81,7 +81,7 @@ test("favorite template restores contact fields, uses current station details an
   await expect(page.getByLabel("Contact callsign")).toHaveValue("DEMO2");
   await expect(page.locator("#slot-name")).toHaveValue("Alex");
   await page.getByRole("button", {name: "Review & send"}).tap();
-  const review = page.getByRole("dialog", {name: "Review before sending"});
+  const review = page.getByRole("region", {name: "Review before sending"});
   await expect(review.locator("svg")).toBeVisible();
   await expect(review).toContainText("Park contact");
   await expect(review).toContainText("TEST/P");
@@ -89,7 +89,7 @@ test("favorite template restores contact fields, uses current station details an
   await review.getByRole("button", {name: "Back"}).tap();
   expect(await sent(page)).toEqual([]);
   await page.getByRole("button", {name: "Send bulletin", exact: true}).tap();
-  await review.getByRole("button", {name: "Send bulletin"}).tap();
+  await review.getByRole("button", {name: "Confirm send"}).tap();
   await expect.poll(async () => (await sent(page)).map(c => c.name)).toEqual(["plugin:scribefm|transmit"]);
   await page.getByRole("link", {name: "Editor", exact: true}).tap();
   await expect(page.locator("#layers li")).toHaveCount(2);
@@ -152,8 +152,8 @@ test("reviewed answers travel as a standalone readable document and survive a ca
   await page.getByRole("button", {name: "Preview answers"}).tap();
   await page.getByRole("button", {name: "Review & send"}).tap();
   await expect(page.locator("#radio-source")).toContainText("Lantern Ridge exercise survey");
-  const review = page.getByRole("dialog", {name: "Review before sending"});
-  await expect(review.locator("#review-font-note")).toBeHidden();
+  const review = page.getByRole("region", {name: "Review before sending"});
+  await expect(review.locator("#review-font-note pre")).toContainText("All present.");
   await expect(review.locator("svg")).toBeVisible();
   await review.getByRole("button", {name: "Back"}).tap();
   expect(await sent(page)).toEqual([]);
@@ -161,7 +161,7 @@ test("reviewed answers travel as a standalone readable document and survive a ca
   await expect(page.getByRole("textbox", {name: "Exercise notes"})).toHaveValue("All present.\nKeep both lines.");
   await page.getByRole("button", {name: "Review & send"}).tap();
   await expect(page.locator("#radio-source")).toContainText("Lantern Ridge");
-  await review.getByRole("button", {name: "Send bulletin"}).tap();
+  await review.getByRole("button", {name: "Confirm send"}).tap();
   await expect.poll(() => sent(page)).toHaveLength(1);
   const calls = await sent(page);
   expect(calls).toHaveLength(1);
@@ -198,7 +198,7 @@ test("reviewing a second survey keeps both unsaved drafts through Back, reload a
   await page.getByRole("link", {name: "Fill sample survey"}).tap();
   const sector = page.getByRole("group", {name: "Exercise sector (required)"}).getByRole("combobox");
   const notes = page.getByRole("textbox", {name: "Exercise notes"});
-  const review = page.getByRole("dialog", {name: "Review before sending"});
+  const review = page.getByRole("region", {name: "Review before sending"});
   for (const value of ["north", "south"]) {
     if (value === "south") {
       await page.getByRole("link", {name: "Use a form"}).tap();
@@ -238,13 +238,13 @@ test("native chat keeps the draft on cancel and hands the reviewed text to the e
   await page.getByLabel("Message", {exact:true}).fill("At the meeting point.");
   const send = page.getByRole("button", {name: "Send text", exact: true});
   await send.tap();
-  const review = page.getByRole("dialog", {name: "Review before sending"});
+  const review = page.getByRole("region", {name: "Review before sending"});
   await expect(review).toContainText("At the meeting point.");
   await review.getByRole("button", {name: "Back"}).tap();
   expect(await sent(page)).toEqual([]);
   await expect(page.locator("#fm-text")).toHaveValue("At the meeting point.");
   await send.tap();
-  await review.getByRole("button", {name: "Send text"}).tap();
+  await review.getByRole("button", {name: "Confirm send"}).tap();
   await expect.poll(() => sent(page)).toHaveLength(1);
   expect((await sent(page))[0].args.text).toBe("At the meeting point.");
   await expect(page.locator("#fm-text-log")).toContainText("TEST (you)");
@@ -260,7 +260,7 @@ test("web chat plays only after review and the packaged receiver decodes the ori
   });
   await page.getByRole("button", {name:"Send text"}).tap();
   expect(await page.evaluate(() => window.chatPcm)).toBeUndefined();
-  await page.getByRole("dialog").getByRole("button", {name:"Send text"}).tap();
+  await page.getByRole("region",{name:"Review before sending"}).getByRole("button", {name:"Confirm send"}).tap();
   await expect(page.locator("#rx-status")).toContainText("Playing text");
   const pcm = await page.evaluate(() => window.chatPcm);
   await page.getByRole("button", {name:"Stop playback"}).tap();
@@ -302,17 +302,16 @@ test("international and multipage forms send native text readable on a fresh rec
   await page.getByRole("button", {name:"Preview answers"}).tap();
   await page.getByRole("button", {name:"Review & send"}).tap();
   await expect(page.locator("#radio-source")).toContainText("Field log");
-  const review = page.getByRole("dialog", {name:"Review before sending"});
+  const review = page.getByRole("region", {name:"Review before sending"});
   await expect(review.locator("svg image")).toHaveCount(0);
-  await expect(review.locator("#review-font-note")).toContainText("The document includes the original text.");
-  await review.getByText("Read document text").click();
+  await expect(review.locator("#review-font-note")).toContainText("Recipient text follows the drawing");
   await expect(review.locator("pre")).toContainText("Dépôt");
   await expect(review.locator("pre")).toContainText("東京 🧭");
   const pages = review.getByRole("combobox", {name:"Page to review"});
   expect(await pages.locator("option").count()).toBeGreaterThan(1);
   await pages.selectOption({index:1});
   await expect(review.locator("svg image")).toHaveCount(0);
-  await review.getByRole("button", {name:"Send bulletin"}).tap();
+  await review.getByRole("button", {name:"Confirm send"}).tap();
   await expect.poll(() => sent(page)).toHaveLength(1);
   const bytes = Buffer.from((await sent(page))[0].args.documentB64, "base64");
   const doc = await decodeDocument(bytes);
@@ -336,3 +335,43 @@ test("international and multipage forms send native text readable on a fresh rec
   await page.getByRole("button", {name:"Open response"}).tap();
   await expect(page.getByRole("textbox", {name:"Place"})).toHaveValue("Dépôt");
 });
+
+for (const background of ["chart_bars", ""]) {
+  test(`desktop exports the confirmed response with ${background || "no document"} open`, async ({page, browser}) => {
+    await radioStub(page);
+    await page.goto(app + "?desktop=1" + (background ? "&example=" + background : "") + "#send");
+    if (background) await expect(page.locator("#radio-source")).toContainText(background);
+    await page.locator("#send-transport").selectOption("fm");
+    await page.locator("#fm-call").fill("TEST");
+    await page.getByRole("link", {name:"Workspace", exact:true}).click();
+    await page.getByRole("link", {name:"Fill sample survey"}).click();
+    const form = page.frameLocator("#desktop-forms");
+    await form.getByRole("radio", {name:"Yes", exact:true}).check();
+    await form.getByRole("group", {name:"Exercise sector (required)"}).getByRole("combobox").selectOption("north");
+    const answer = "Dépôt\tBlue\n\n東京 🧭";
+    await form.getByRole("textbox", {name:"Exercise notes"}).fill(answer);
+    await form.getByRole("button", {name:"Review & send"}).click();
+    const review = page.getByRole("region", {name:"Review before sending"});
+    await expect(review.locator("pre")).toBeVisible();
+    expect(await review.locator("pre").textContent()).toContain(answer);
+    await expect(page.getByRole("region", {name:"QUILL receive pane"})).toBeVisible();
+    await review.getByRole("button", {name:"Confirm send"}).click();
+    await expect.poll(() => sent(page)).toHaveLength(1);
+    const [{args}] = await sent(page);
+    await page.getByRole("link", {name:"View document"}).click();
+    await expect(page.locator("#document-title")).toHaveText("Lantern Ridge exercise survey");
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", {name:"Save .sbrd", exact:true}).click();
+    const file = await download;
+    expect(file.suggestedFilename()).toBe("Lantern Ridge exercise survey.sbrd");
+    expect(await readFile(await file.path())).toEqual(Buffer.from(args.documentB64, "base64"));
+    const reader = await browser.newPage();
+    try {
+      await reader.goto(app);
+      await expect(reader.locator("#ex-grid button").first()).toBeAttached();
+      await reader.locator("#file").setInputFiles(await file.path());
+      await reader.locator("#document-text summary").click();
+      expect(await reader.locator("#document-text pre").textContent()).toContain(answer);
+    } finally { await reader.close(); }
+  });
+}

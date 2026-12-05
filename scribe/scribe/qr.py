@@ -122,16 +122,37 @@ def _part_chunk(idx: int, total: int, setid: int) -> bytes:
 
 
 def _read_part(part: bytes):
-    """-> (idx, total, setid, header, [(type, raw chunk)]) or None if the bytes carry no `q` chunk"""
+    """-> (idx, total, setid, header, canvas, [(type, raw chunk)]) or None if the bytes carry no `q` chunk"""
     head, chunks = _split(F.as_stream(part))
+    marker = None
+    canvas = None
+    if not any(t == QR_PART_CHUNK for t, _ in chunks):
+        return None
     for t, raw in chunks:
+        # _split has already checked that the trailer is present. Validate the
+        # received bytes, including the raw length, before trusting any metadata.
+        frame = memoryview(raw)
+        if F.crc16(frame[:-2]) != int.from_bytes(frame[-2:], "big"):
+            raise ValueError(f"invalid QR part '{t}' chunk CRC")
         if t == QR_PART_CHUNK:
-            r = F.R(raw); r.u8(); n = r.u()
-            pr = F.R(r.raw(n))
-            idx, total = pr.u(), pr.u()
-            guard.check_index(idx - 1, total)
-            return idx, total, struct.unpack(">H", pr.raw(2))[0], head, chunks
-    return None
+            if marker is not None:
+                raise ValueError("duplicate QR part marker")
+            marker = raw
+        elif t == "H":
+            if canvas is not None and canvas != raw:
+                raise ValueError("inconsistent QR canvas within part")
+            canvas = raw
+    r = F.R(marker)
+    if r.u8() & F.CHUNK_COMP_FLAG:
+        raise ValueError("compressed QR part marker")
+    n = r.u()
+    pr = F.R(r.raw(n))
+    idx, total = pr.u(), pr.u()
+    setid = struct.unpack(">H", pr.raw(2))[0]
+    if pr.more():
+        raise ValueError("trailing QR part marker bytes")
+    guard.check_index(idx - 1, total)
+    return idx, total, setid, head, canvas, chunks
 
 
 def _shrink(t, raw, room):
@@ -206,7 +227,7 @@ def split_parts(data: bytes, ecc: str = "M", max_version: int = 40) -> list:
 
 
 def merge_parts(parts) -> bytes:
-    """payloads of one set (any order, duplicates allowed) -> the original file-form bytes.
+    """payloads of one set (any order, each index exactly once) -> the original file-form bytes.
     Raises ValueError listing the missing part numbers if the set is incomplete or mixes sets."""
     by = {}
     used = 0
@@ -217,17 +238,19 @@ def merge_parts(parts) -> bytes:
         info = _read_part(part)
         if info is None:
             raise ValueError("a payload is not a SCRIBE QR part (no 'q' chunk)")
-        idx, total, setid, head, chunks = info
+        idx, total, setid, head, canvas, chunks = info
         if identity is None:
-            identity = (total, setid, head)
-        elif identity != (total, setid, head):
+            identity = (total, setid, head, canvas)
+        elif identity[:3] != (total, setid, head):
             raise ValueError("payloads from different sets or with inconsistent headers/counts")
-        if idx in by and by[idx] != chunks:
-            raise ValueError("conflicting QR copies for the same part")
+        elif identity[3] != canvas:
+            raise ValueError("inconsistent QR canvas across parts")
+        if idx in by:
+            raise ValueError("duplicate QR part index")
         by[idx] = chunks
     if identity is None:
         raise ValueError("no QR parts supplied")
-    total, _, head = identity
+    total, _, head, _ = identity
     missing = [k for k in range(1, total + 1) if k not in by]
     if missing:
         raise ValueError(f"missing QR part(s) {missing} of {total}")
@@ -323,7 +346,7 @@ def decode_image(img):
 
 def decode_images(images):
     """list of PIL images -> (original file-form bytes, notes). A single payload is returned as is; payloads with `q` chunks are merged."""
-    payloads, notes, used, scanned = {}, [], 0, 0
+    payloads, notes, used, scanned = [], [], 0, 0
     for count, im in enumerate(images, 1):
         guard.check_count(count)
         got, backend = decode_image(im)
@@ -332,11 +355,10 @@ def decode_images(images):
             scanned += 1
             guard.check_count(scanned)
             guard.add_bytes(0, len(raw), max(MAX_BYTES.values()))
-            if raw not in payloads:
-                used = guard.add_bytes(used, len(raw))
-                payloads[raw] = None
-    if len(payloads) == 1:
-        raw = next(iter(payloads))
-        if _read_part(raw) is None:
+            used = guard.add_bytes(used, len(raw))
+            payloads.append(raw)
+    if payloads:
+        raw = payloads[0]
+        if all(p == raw for p in payloads) and _read_part(raw) is None:
             return F.as_file(raw), notes
     return merge_parts(payloads), notes

@@ -1221,7 +1221,8 @@ rig schematic, a paper archive of a field log, a trail-head sign with the local 
 * **More than version 40: a sequence.** The exporter warns and deals the stream's **chunks** (§3) out to several codes; the chunks are self-delimiting and CRC-checked,
   so nothing is re-encoded. Each code is itself a complete SCRIBE file: magic, header, a `q` chunk `u index, u total, u2 set id` (the CRC-16 of the original
   stream, used to keep two sets apart), the canvas `H` chunk repeated, and its share of the other chunks. So any one code renders alone as a partial picture (a lost chunk loses
-  only its own drawing, as in §3), and `qr-decode` merges a complete set, scanned in any order and with repeats, back into the **original stream byte for byte**.
+  only its own drawing, as in §3). `qr-decode` checks every part chunk CRC before trusting the marker, requires matching count, set ID, stream header and repeated canvas,
+  and merges a complete set scanned in any order with each index present exactly once.
   A records chunk (`r`) that is too large is cut at record boundaries. A single chunk or record that cannot fit one code is reported (rebuild the picture with a
   smaller `--chunk`, or simplify the track); a part may be limited to a smaller symbol with `--max-version`, which is easier to scan from a screen.
 * **Scanning.** `qr-decode` reads PNG files with zxing-cpp, falling back to OpenCV and then pyzbar, all of which can return the raw bytes.

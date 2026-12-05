@@ -71,7 +71,8 @@ def test_past_version_40_warns_and_builds_a_sequence_from_chunks():
     assert scan(codes) == F.as_file(data)                # merged back byte for byte
     parts = Q.split_parts(data, "M")
     assert Q.merge_parts(parts[::-1]) == F.as_file(data)         # scan order does not matter
-    assert Q.merge_parts(parts + parts[:1]) == F.as_file(data)   # a rescanned code is harmless
+    with pytest.raises(ValueError, match="duplicate QR part index"):
+        Q.merge_parts(parts + parts[:1])
     # each part is a complete, renderable SCRIBE file on its own (partial picture, like a lost SSTV line)
     for p in parts:
         assert p[:8] == F.FILE_MAGIC
@@ -150,3 +151,41 @@ def test_cli_table_encode_scan_and_sequence(tmp_path):
     assert r.returncode == 0 and (tmp_path / "sar_back.sbrd").read_bytes() == (ROOT / "samples/p3/sar.sbrd").read_bytes()
     r = run("qr", "samples/p3/sar.sbrd", str(tmp_path / "x.png"), "--ecc", "H")
     assert r.returncode != 0 and "cannot make QR codes" in r.stderr
+
+
+def test_qr_part_marker_crc_is_checked_before_index(monkeypatch):
+    parts = Q.split_parts(load("ham_map"), "M")
+    head, chunks = Q._split(F.as_stream(parts[0]))
+    # Simulate an ordinary bad scan changing one bit of the marker CRC.
+    marker = chunks[0][1]
+    damaged = marker[:-1] + bytes([marker[-1] ^ 1])
+    scanned = F.FILE_MAGIC + head + damaged + b"".join(raw for _, raw in chunks[1:])
+
+    def unexpected_index_check(*_args):
+        pytest.fail("unchecked QR marker reached index/count validation")
+
+    monkeypatch.setattr(Q.guard, "check_index", unexpected_index_check)
+    with pytest.raises(ValueError, match="invalid QR part 'q' chunk CRC"):
+        Q.merge_parts([scanned])
+
+
+def test_qr_merge_checks_every_crc_valid_canvas():
+    from scribe.builder import Builder
+
+    def canvas(width):
+        return next(raw for kind, raw in Q._split(F.as_stream(F.encode(Builder(width, 100).build())))[1] if kind == "H")
+
+    head, _ = Q._split(F.as_stream(F.encode(F.Doc())))
+    first = F.FILE_MAGIC + head + Q._part_chunk(1, 2, 0) + canvas(100)
+    second = F.FILE_MAGIC + head + Q._part_chunk(2, 2, 0) + canvas(100)
+    assert Q.merge_parts([second, first]) == F.FILE_MAGIC + head + canvas(100)
+    for inconsistent in (second + canvas(101), second[:-len(canvas(100))] + canvas(101)):
+        with pytest.raises(ValueError, match="inconsistent QR canvas"):
+            Q.merge_parts([first, inconsistent])
+
+
+def test_qr_scan_does_not_hide_duplicate_part_indices(monkeypatch):
+    part = Q.split_parts(load("ham_map"), "M")[0]
+    monkeypatch.setattr(Q, "decode_image", lambda _image: ([part, part], "test"))
+    with pytest.raises(ValueError, match="duplicate QR part index"):
+        Q.decode_images([None])

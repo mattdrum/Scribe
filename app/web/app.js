@@ -1,5 +1,6 @@
 import { radioControls } from "./radio/receiver.js";
 import { mapDetail } from "./basemap.js";
+import { createPageNav } from "./pages.mjs";
 import { prepareScore, previewDuration, previewFps, scheduleScore } from "./audio.js";
 import * as editor from "./editor.js";
 import * as fm from "./fm.js";
@@ -8,7 +9,8 @@ import { boundedCaptureSize, checkInputSize, checkUtf8Size, fetchBytes, fetchJso
 const $ = (id) => document.getElementById(id);
 let core = null;
 let memory = null;
-let current = null; // { bytes, extra, view, name }
+let current = null; // { bytes, extra, view, name, page }
+const pageNav = createPageNav(showPage);
 let catalog = [];
 let playing = null;
 let playbackEnd = null;
@@ -123,6 +125,20 @@ if ($("about")) {
   };
 }
 
+function showPage(page) {
+  if (!current || (current.page ?? 0) === page) return;
+  stopPlay();
+  try {
+    const bytes = editor.editing() ? editor.previewBytes() : current.bytes;
+    current.view = viewOf(bytes, 0, page, current.extra);
+    current.page = page;
+    editor.onPageChanged();
+    show(current.view);
+  } catch (err) {
+    showOpenError(err);
+  }
+}
+
 function show(view) {
   $("empty").hidden = true;
   $("viewport").innerHTML = view.svg;
@@ -132,6 +148,7 @@ function show(view) {
   $("spice").disabled = !spiceReady;
   $("spice").title = spiceReady ? "Download the decoded SPICE netlist" :
     "Requires one complete supported schematic with an explicit netlist and numeric component values";
+  pageNav.show(view, current.page ?? 0);
   const ul = $("notices");
   ul.innerHTML = "";
   for (const n of view.notices || []) {
@@ -166,7 +183,7 @@ async function openBytes(bytes, name, extra, { transferComplete = false } = {}) 
   if (extra) checkInputSize(extra.byteLength, inputLimit());
   stopPlay();
   const view = viewOf(bytes, 0, 0, extra);
-  current = { bytes, extra: extra || null, name, view, transferComplete };
+  current = { bytes, extra: extra || null, name, view, page: 0, transferComplete };
   show(current.view);
   editor.onOpened();
 }
@@ -258,7 +275,7 @@ function play() {
     const sample = t >= visual ? visual : Math.floor(t * fps) / fps;
     if (sample !== lastSample) {
       try {
-        item.view = viewOf(item.bytes, sample, 0, item.extra);
+        item.view = viewOf(editor.editing() ? editor.previewBytes() : item.bytes, sample, item.page ?? 0, item.extra);
         $("viewport").innerHTML = item.view.svg;
         showMapDetail(svgEl(), item.view.tiles);
         applyPan();
@@ -386,6 +403,13 @@ editor.bind({
 let drag = null;
 let drawing = false;
 $("stage").addEventListener("pointerdown", (e) => {
+  const svg = svgEl();
+  if (e.button === 0 && !e.altKey && !editor.editing() && current && svg) {
+    const box = svg.getBoundingClientRect();
+    const x = (e.clientX - box.left) * current.view.width / box.width;
+    const y = (e.clientY - box.top) * current.view.height / box.height;
+    if (pageNav.activateAt(current.view.links, x, y)) return;
+  }
   if (editor.pointerDown(e)) { drawing = true; return; }
   drag = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
 });

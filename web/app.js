@@ -3,13 +3,14 @@ import { schematicRows, placeSchematics, partAt, describePart } from "./schemati
 import { radioControls } from "./radio/receiver.js";
 import { qsoCards } from "./qso-cards.js";
 import { mapDetail } from "./basemap.js";
+import { createPageNav } from "./pages.mjs";
 import { downloadBytes, formatBytes, loadCore } from "./core.js";
 import { MAX_INPUT_BYTES, checkInputSize, fetchBytes, fetchJson, readFileBytes } from "./receive-input.mjs";
 import { animatedGif, checkRasterSize, recordWebm, webmType } from "./animation.js";
 import { prepareScore, previewDuration, previewFps, scheduleScore } from "./audio.js";
 import {
   LIB2, LIB5, LIB10, airtime, appendOps, blankDoc, boxes, buildTree, clone, convertRepeats,
-  declareSymbolLibrary, defaultMap, dimHex, duplicateIds, filterHidden, findMap, groupIds, hitStack, hitsIn, lonLat,
+  declareSymbolLibrary, defaultMap, dimHex, drawingPages, duplicateIds, filterHidden, findMap, groupIds, hitStack, hitsIn, lonLat,
   makeSymbol, nextUserId, nudge, objectOps, pageSize, pngSize, removeIds, reorder, repeatedKeys,
   resolve, scaleSelection, setRotate, setTranslate, summary, symbolsInUse, toHex, ungroup, userSymbolIds,
 } from "./model.js";
@@ -18,6 +19,7 @@ const showMapDetail = mapDetail();
 let exporting = false;
 let cardForm;
 const $ = (id) => document.getElementById(id);
+const pageNav = createPageNav(showPage);
 const TOOLS = [
   ["select", "Select"], ["line", "Line"], ["polyline", "Polyline"], ["rect", "Rect"],
   ["ellipse", "Ellipse"], ["arc", "Arc"], ["text", "Text"], ["arrow", "Arrow"],
@@ -63,6 +65,8 @@ const state = {
   receipt: null,
   displayBytes: null,
   time: 0,
+  page: 0,
+  chunkPages: [],
   dirty: false,
   undo: [],
   redo: [],
@@ -181,7 +185,7 @@ function refresh(message, { updateProperties = true } = {}) {
 
 function receiver(bytes, time) {
   const { yaw, pitch, zoom } = state.orbit;
-  return JSON.parse(state.api.receiver_view(bytes, time, yaw, pitch, zoom));
+  return JSON.parse(state.api.receiver_view(bytes, time, yaw, pitch, zoom, state.page));
 }
 
 function paintFrame(info) {
@@ -214,9 +218,32 @@ function indexCommands(account) {
   for (const [i, chunk] of (state.doc?.chunks || []).entries()) {
     if (account.chunks?.[i]?.type === chunk.type) state.costs.set(chunk, account.chunks[i].bytes);
   }
-  state.treeRoots = state.doc ? buildTree(state.doc, state.costs) : [];
+  state.chunkPages = drawingPages(state.doc);
+  state.treeRoots = state.doc ? buildTree(state.doc, state.costs).filter(root =>
+    state.doc.chunks[root.chunk].type !== "D" || state.chunkPages[root.chunk] === state.page) : [];
   state.schematics = schematicRows(state.treeRoots, state.api, state.hidden);
   state.inspected = null;
+}
+
+function showPage(page) {
+  if (!state.bytes || state.page === page) return;
+  stopPlay();
+  state.page = page;
+  state.time = 0;
+  $("scrub").value = "0";
+  cancelPoints();
+  state.drag = null;
+  state.cycle = null;
+  state.nudges.clear();
+  state.selected = [];
+  $("popover").hidden = true;
+  if (state.doc) refresh();
+  else showBytes(state.bytes);
+}
+
+function onPage(id) {
+  const hit = resolve(state.doc, id);
+  return hit?.chunk.type === "D" && state.chunkPages[Number(/^c(\d+)/.exec(id)?.[1])] === state.page;
 }
 
 function showBytes(bytes) {
@@ -233,6 +260,7 @@ function showBytes(bytes) {
     };
   }
   paintFrame(info);
+  pageNav.show(info, state.page);
   $("bytes").textContent = formatBytes(state.bytes.length);
   const air = airtime(state.bytes.length);
   $("airtime").textContent = `${air.seconds.toFixed(2)} s on the air · ${air.data} frame${air.data === 1 ? "" : "s"} · mode ${air.mode}`;
@@ -402,7 +430,7 @@ function toggleSelect(id) {
 
 function finishDraw(ops) {
   snapshot();
-  const id = appendOps(state.doc, ops);
+  const id = editAndRemap(() => appendOps(state.doc, ops, state.page));
   state.selected = [id];
   state.draft = null;
   state.points = [];
@@ -411,7 +439,9 @@ function finishDraw(ops) {
 }
 
 function onDown(ev) {
-  if (ev.button !== 0 || !state.doc) return;
+  if (ev.button !== 0) return;
+  if (state.viewOnly && !ev.altKey && pageNav.activateAt(state.view?.links, ...point(ev, false))) return;
+  if (!state.doc) return;
   if (cardForm.active) { cardForm.place(point(ev, false)); return; }
   const p = point(ev);
   if (state.tool === "part" || state.tool === "wire") {
@@ -424,7 +454,7 @@ function onDown(ev) {
       return;
     }
     const [hitX, hitY] = point(ev, false);
-    const ids = hitStack(state.nudges.size ? previewDoc(false) : state.doc, hitX, hitY, state.hidden);
+    const ids = hitStack(state.nudges.size ? previewDoc(false) : state.doc, hitX, hitY, state.hidden).filter(onPage);
     const previous = state.cycle;
     const repeat = previous && Math.hypot(ev.clientX - previous.x, ev.clientY - previous.y) < 5 &&
       previous.ids === ids.join() && ids.includes(state.selected[0]);
@@ -520,7 +550,7 @@ function spanEnd(ops, i) {
 }
 
 function overMap(p) {
-  const map = findMap(state.doc);
+  const map = findMap(state.doc, state.page);
   if (!map) return false;
   const x = map[1][0], y = map[1][1];
   return p[0] >= x && p[1] >= y && p[0] <= x + map[2] && p[1] <= y + map[3];
@@ -636,7 +666,7 @@ function onUp(ev) {
   if (state.draft.kind === "marquee") {
     const a = state.draft.a, b = state.draft.b;
     const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
-    state.selected = hitsIn(state.doc, x, y, Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
+    state.selected = hitsIn(state.doc, x, y, Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])).filter(onPage);
     state.draft = null;
     renderTree();
     renderProps();
@@ -688,7 +718,7 @@ function placeClick(p) {
     return;
   }
   if (state.tool === "pin") {
-    let map = findMap(state.doc);
+    let map = findMap(state.doc, state.page);
     const extra = [];
     if (!map) {
       map = defaultMap([40, 40]);
@@ -759,7 +789,7 @@ function finishPoly() {
   const cx = sx / pts.length, cy = sy / pts.length;
   const local = pts.map((p) => [Math.round(p[0] - cx), Math.round(p[1] - cy)]);
   if (state.tool === "path") {
-    let map = findMap(state.doc);
+    let map = findMap(state.doc, state.page);
     const head = [];
     if (!map) {
       map = defaultMap([40, 40]);
@@ -1371,6 +1401,7 @@ function clearView() {
   state.mapZoom = 1;
   state.mapPan = { x: 0, y: 0 };
   state.time = 0;
+  state.page = 0;
   state.viewOnly = false;
   state.points = [];
   state.draft = state.drag = null;
@@ -1440,10 +1471,11 @@ function exportSource() {
   const bytes = state.bytes;
   const { yaw, pitch, zoom } = state.orbit;
   const hide = !$("include-verify").checked;
+  const page = state.page;
   const transform = mapTransform();
   const mapAdjusted = state.mapZoom !== 1 || state.mapPan.x !== 0 || state.mapPan.y !== 0;
   return (time) => {
-    const info = JSON.parse(state.api.receiver_export(bytes, time, hide, yaw, pitch, zoom));
+    const info = JSON.parse(state.api.receiver_export(bytes, time, hide, yaw, pitch, zoom, page));
     if (mapAdjusted) {
       const svg = new DOMParser().parseFromString(info.svg, "image/svg+xml").documentElement;
       groupDrawing(svg, transform);
@@ -1527,7 +1559,7 @@ async function exportFrame(kind) {
     if (kind === "pdf") downloadBytes(drawingFilename(".pdf", "frame"), pdfFromJpeg(bytes, canvas.width, canvas.height), "application/pdf");
     else downloadBytes(drawingFilename(kind === "jpeg" ? ".jpg" : ".png", "frame"), bytes, type);
   }
-  setStatus("Exported the current frame.");
+  setStatus("Exported the current page and frame, not the whole document.");
 }
 
 async function exportAnimation(kind) {
@@ -1867,7 +1899,7 @@ async function main() {
   $("orbit-reset").addEventListener("click", () => { state.orbit = { yaw: 0, pitch: 0, zoom: 0 }; refresh(""); });
   $("view").addEventListener("wheel", (ev) => {
     if (!state.doc) return;
-    const map = findMap(state.doc);
+    const map = findMap(state.doc, state.page);
     if (!map) return;
     const p = point(ev);
     const x = map[1][0], y = map[1][1];

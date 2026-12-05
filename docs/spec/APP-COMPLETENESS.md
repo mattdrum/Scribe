@@ -11,7 +11,7 @@ or authorize a merge, a release, hardware, or transmission.
 | E3 / F01 | Both implementations show the typed form's field labels and values, including wrapped and multiline fields, and give actionable feedback when a dictionary is missing or mismatched. |
 | E4 / F04 | Both web surfaces navigate pages and page links; an edit/download/reopen retains all pages in order and their content. |
 
-See [fixture sources and expected content](../../conformance/app-completeness/).
+See the fixtures and semantic assertions for [SPICE and typed forms](../../conformance/app-completeness/), [GPX](../../conformance/app/F03-gpx.md) and [multipage](../../conformance/completeness/README-f04.md).
 These synthetic, report-derived fixtures are independently reconstructed; the
 report's separately delivered archive was not available. Do not confuse exact
 preservation with evidence of readable display, working edit/export, or transmit.

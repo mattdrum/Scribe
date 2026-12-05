@@ -287,18 +287,16 @@ def encode_done(d: Done) -> bytes:
 
 def parse(pkt: bytes):
     """Parse one packet. Raises WireError on damage; returns Unknown for a newer version / reserved kind."""
-    if not isinstance(pkt, bytes):
-        try:
-            buf = memoryview(pkt)
-        except TypeError as exc:
-            raise WireError("packet must be a byte buffer") from exc
-        if buf.nbytes > MAX_PACKET_BYTES:
+    try:
+        pkt = memoryview(pkt)
+        if pkt.nbytes > MAX_PACKET_BYTES:
             raise WireError("packet exceeds the receive limit")
-        pkt = bytes(buf)
+        if pkt.ndim != 1 or pkt.format != "B":
+            pkt = pkt.cast("B")
+    except (TypeError, BufferError) as exc:
+        raise WireError("packet must be a byte buffer") from exc
     if not pkt:
         raise WireError("empty packet")
-    if len(pkt) > MAX_PACKET_BYTES:
-        raise WireError("packet exceeds the receive limit")
     b0 = pkt[0]
     kind, ver, f = b0 >> 6, (b0 >> 4) & 3, b0 & 15
     if ver != VERSION:
@@ -361,14 +359,18 @@ def parse(pkt: bytes):
         p += 1
         il = ID_LENS[b0 >> 6]
         n = (b0 & 31) + 1
-        origin = None
-        if b0 & 32:
-            ol, p = get_u(body, p)
-            origin = bytes(body[p:p + ol]).decode("ascii", "replace")
-            p += ol
-        if len(body) < p + n * il:
+        has_origin = bool(b0 & 32)
+        olen = 0
+        if has_origin:
+            olen, p = get_u(body, p)
+        remaining = len(body) - p
+        if olen > remaining:
+            raise WireError("truncated FETCH origin")
+        if n * il > remaining - olen:
             raise WireError("truncated FETCH ids")
-        return Fetch(tuple(bytes(body[p + j * il:p + (j + 1) * il]) for j in range(n)), origin, src)
+        ids_start = p + olen
+        origin = bytes(body[p:ids_start]).decode("ascii", "replace") if has_origin else None
+        return Fetch(tuple(bytes(body[j:j + il]) for j in range(ids_start, ids_start + n * il, il)), origin, src)
     if sub == SUB_HAVE:
         if len(body) < p + 1:
             raise WireError("truncated HAVE")

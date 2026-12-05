@@ -107,8 +107,11 @@ def _split(stream: bytes):
         start = r.p
         typ = r.u8()
         n = r.u()
-        r.raw(n)
-        r.raw(2)
+        # Check the whole chunk (including CRC trailer) before copying,
+        # then copy only the retained raw frame, not an intermediate payload.
+        if n + 2 > r.end - r.p:
+            raise ValueError("short read")
+        r.p += n + 2
         chunks.append((chr(typ & 0x7F), stream[start:r.p]))
     return head, chunks
 

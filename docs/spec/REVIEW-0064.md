@@ -1,6 +1,6 @@
 # #64: decisions to approve before freezing SCRIBE and QUILL V1
 
-**Review only.** Compared draft `22511c5`, the [post-#67 implementation](https://github.com/mattdrum/Scribe/tree/c08b82e913a17b97684d767e1d1bb92bf159bc38), #63's ADRs and the #60 census. The specs now distinguish the implementation checkpoint from intended V1 rules. Neither passing CI nor merging main into a draft accepts a proposal, changes bytes, or closes a TBD. Reply by review ID; Phase 5 still requires explicit freeze approval.
+**Review only.** Compared draft `22511c5`, the [post-#67 implementation](https://github.com/mattdrum/Scribe/tree/c08b82e913a17b97684d767e1d1bb92bf159bc38), #63's ADRs and the #60 census. The specs now distinguish the implementation checkpoint from intended V1 rules. Neither passing CI nor merging main into a draft changes bytes or closes a TBD. Phase 5 still requires explicit freeze approval.
 
 **Disposition:** Matthew ratified the directions below on review of 431b467. The options table is preserved as review history; the [approved dispositions](#approved-draft-dispositions) and revised draft specify the result. Evidence holds remain active.
 
@@ -25,7 +25,7 @@
 
 - SCRIBE §14: **P3-BASELINE-PRESERVE, P3-COMPRESSION, P3-DRAW-RUNS, P3-TEMPLATE-COMPOSITION, P3-CORE-LINK, P3-OTA-TABLES, P3-RASTER-BASELINE, P3-INTERACTIVE, P3-FORM-REPLY, P3-LOGBOOK, P3-WEATHER-APRS, P3-TELEM-SERIES, P3-TIER2, P3-BOUNDS**. Apply #65 evidence only after a separate review; a measurement or proposal does not allocate production bytes or close a gate. The proposed ≤10 B includes the application reply only; 9 B is a warm-body target, not a completed result.
 - QUILL §7: **P3-Q-BOOT, P3-Q-FIT, P3-Q-RESERVE, P3-Q-AUTH, P3-Q-ECHO, P3-Q-OPAQUE, P3-Q-RF-SAFETY**. Separately decide control-tail/selector counts and byte order, time units/lease/wrap etc., complete-only reassembly/dedup/binding and offline qualification. No hardware, signing, or TX in this review.
-- [Implementation discrepancies](REVIEW-0064-DRIFT.md) are either documented as the current behavior or held for an explicit decision. [ADR, MUST and test-gap crosswalk](REVIEW-0064-COVERAGE.md) records coverage and unresolved rows; it does not certify that every legacy operand has a byte-level asserted vector.
+- The [historical discrepancy register](REVIEW-0064-DRIFT.md) records the original comparison, not outstanding votes on the approved dispositions. [ADR, MUST and test-gap crosswalk](REVIEW-0064-COVERAGE.md) records coverage and unresolved rows; it does not certify that every legacy operand has a byte-level asserted vector.
 
 ## Approved draft dispositions
 
@@ -51,4 +51,4 @@
 
 - **R64-12**: Approved per-rule evidence/tracked gaps and separate explicit FROZEN.md signoff; nothing frozen by this review.
 
-- **R64-02**: Approved implicit WIDTH 1, pinned existing wire tables and preserved bytes. Current width-2 runtimes untouched; candidate goldens and corpus impact recorded.
+- **R64-02**: Approved implicit WIDTH 1, pinned existing wire tables and preserved bytes. Current width-2 runtimes untouched. The stock Python baseline, modeled Python candidate, native Rust baseline and corpus impact are recorded; cross-renderer candidate goldens remain an implementation gate.

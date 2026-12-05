@@ -2,7 +2,7 @@
 
 **Status: draft for review. Not frozen.** The target is one permanent byte-01 format at Phase 5, after Phase 3 evidence, Phase 4 conformance and Matthew’s explicit freeze approval. This draft does not assign unresolved IDs, implement wire changes, authorize transmissions, or certify current decoders. **TBD** means no production encoding or conformance claim exists yet for that item. **RESERVED** means do not emit or depend on it in V1.
 
-**Review checkpoint:** #64's immutable legacy layout references stay pinned. The implementation comparison now uses [main after #67](https://github.com/mattdrum/Scribe/tree/c08b82e913a17b97684d767e1d1bb92bf159bc38), which is not a substitute wire authority. [Matthew's decision list](docs/spec/REVIEW-0064.md), [observed discrepancies](docs/spec/REVIEW-0064-DRIFT.md) and [test/ADR crosswalk](docs/spec/REVIEW-0064-COVERAGE.md) distinguish already-implemented behavior from proposed or unqualified V1 rules. This checkpoint makes no choice between conflicting rules.
+**Review status:** Matthew approved the [twelve draft dispositions](docs/spec/REVIEW-0064.md#approved-draft-dispositions). The pinned legacy tables and the [post-#67 implementation comparison](https://github.com/mattdrum/Scribe/tree/c08b82e913a17b97684d767e1d1bb92bf159bc38) are unchanged. Use the [historical discrepancy register](docs/spec/REVIEW-0064-DRIFT.md) to see what prompted those decisions and the [test/ADR crosswalk](docs/spec/REVIEW-0064-COVERAGE.md) to track implementation and conformance still required. An approved draft rule does not imply that current readers implement it or that V1 is frozen.
 
 ## 1. Scope and precedence
 

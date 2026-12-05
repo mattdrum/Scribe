@@ -21,6 +21,14 @@ async function station(page, name, call = "TEST/P") {
   await dialog.getByRole("button", {name: "Save station"}).tap();
 }
 const sent = page => page.evaluate(() => window.radioCalls.filter(c => c.name.includes("|transmit")));
+async function decodeDocument(bytes) {
+  const {instance: {exports: wasm}} = await WebAssembly.instantiate(await readFile(new URL("../../app/web/scribe_core.wasm", import.meta.url)));
+  const input = wasm.scribe_in(bytes.length);
+  new Uint8Array(wasm.memory.buffer, input, bytes.length).set(bytes);
+  const ptr = wasm.scribe_doc(bytes.length);
+  const size = new DataView(wasm.memory.buffer).getUint32(ptr, true);
+  return JSON.parse(new TextDecoder().decode(new Uint8Array(wasm.memory.buffer, ptr + 4, size)));
+}
 async function onScreen(locator) {
   await expect(locator).toBeInViewport({ratio: 1});
   expect(await locator.evaluate(node => {
@@ -145,7 +153,7 @@ test("reviewed answers travel as a standalone readable document and survive a ca
   await page.getByRole("button", {name: "Review & send"}).tap();
   await expect(page.locator("#radio-source")).toContainText("Lantern Ridge exercise survey");
   const review = page.getByRole("dialog", {name: "Review before sending"});
-  await expect(review.locator("#review-image-note")).toBeHidden();
+  await expect(review.locator("#review-font-note")).toBeHidden();
   await expect(review.locator("svg")).toBeVisible();
   await review.getByRole("button", {name: "Back"}).tap();
   expect(await sent(page)).toEqual([]);
@@ -175,12 +183,7 @@ test("reviewed answers travel as a standalone readable document and survive a ca
   await expect(receiver.locator("#newdoc")).toBeEnabled();
   await receiver.locator("#file").setInputFiles(path);
   await expect(receiver.locator("#viewport svg")).toBeVisible();
-  const {instance: {exports: wasm}} = await WebAssembly.instantiate(await readFile(new URL("../../app/web/scribe_core.wasm", import.meta.url)));
-  const input = wasm.scribe_in(bytes.length);
-  new Uint8Array(wasm.memory.buffer, input, bytes.length).set(bytes);
-  const ptr = wasm.scribe_doc(bytes.length);
-  const size = new DataView(wasm.memory.buffer).getUint32(ptr, true);
-  const document = JSON.parse(new TextDecoder().decode(new Uint8Array(wasm.memory.buffer, ptr + 4, size)));
+  const document = await decodeDocument(bytes);
   const lines = document.chunks.flatMap(c => c.ops).filter(op => op[0] === "TEXT").map(op => op[2]);
   expect(lines.join(" ")).toBe(["Lantern Ridge exercise survey", "Ready to relay?", "No", "Resources available",
     "Battery", "Exercise sector", "North", "Relay point", "Not answered", "Exercise notes",
@@ -283,7 +286,7 @@ test("web chat plays only after review and the packaged receiver decodes the ori
   await rx.getByRole("button", {name:"Stop listening"}).tap();
 });
 
-test("long and international responses retain readable page previews", async ({page}) => {
+test("international and multipage forms send native text readable on a fresh receiver", async ({page}) => {
   await radioStub(page);
   await page.goto(app + "custom-forms.html");
   await station(page, "Rowan", "TEST");
@@ -293,23 +296,40 @@ test("long and international responses retain readable page previews", async ({p
       {id:"place",label:"Place",type:"text",required:true},
       {id:"notes",label:"Observations",type:"long",required:false},
     ]};
-    return JSON.stringify(await makeForm(schema, {place:"Dépôt", notes:"Report line\n".repeat(36) + "Last entry"}));
+    return JSON.stringify(await makeForm(schema, {place:"Dépôt", notes:"Report line\n".repeat(36) + "東京 🧭"}));
   });
   await page.locator("#open-form").setInputFiles({name:"log.json",mimeType:"application/json",buffer:Buffer.from(data)});
   await page.getByRole("button", {name:"Preview answers"}).tap();
   await page.getByRole("button", {name:"Review & send"}).tap();
   await expect(page.locator("#radio-source")).toContainText("Field log");
   const review = page.getByRole("dialog", {name:"Review before sending"});
-  await expect(review.locator("svg image").first()).toBeVisible();
-  await expect(review.getByText("Some form text is sent as an image.")).toBeVisible();
-  await review.getByText("View affected text").click();
-  await expect(review.locator("#review-image-lines li")).toHaveText(["Place · Dépôt"]);
+  await expect(review.locator("svg image")).toHaveCount(0);
+  await expect(review.locator("#review-font-note")).toContainText("The document includes the original text.");
+  await review.getByText("Read document text").click();
+  await expect(review.locator("pre")).toContainText("Dépôt");
+  await expect(review.locator("pre")).toContainText("東京 🧭");
   const pages = review.getByRole("combobox", {name:"Page to review"});
   expect(await pages.locator("option").count()).toBeGreaterThan(1);
   await pages.selectOption({index:1});
   await expect(review.locator("svg image")).toHaveCount(0);
-  await review.getByRole("button", {name:"Back"}).tap();
-  expect(await sent(page)).toEqual([]);
+  await review.getByRole("button", {name:"Send bulletin"}).tap();
+  await expect.poll(() => sent(page)).toHaveLength(1);
+  const bytes = Buffer.from((await sent(page))[0].args.documentB64, "base64");
+  const doc = await decodeDocument(bytes);
+  const ops = doc.chunks.flatMap(chunk => chunk.ops || []);
+  expect(ops.filter(op => op[0] === "IMAGE")).toHaveLength(0);
+  expect(doc.caps & 128).toBe(0);
+  expect(ops.filter(op => op[0] === "TEXT").map(op => op[2])).toEqual(expect.arrayContaining(["Dépôt", "東京 🧭"]));
+  const receiver = await page.context().newPage();
+  for (const url of [app, "/"]) {
+    await receiver.goto(url);
+    if (url === app) await expect(receiver.locator("#newdoc")).toBeEnabled();
+    else await expect(receiver.locator("#bytes")).toContainText("497 bytes");
+    await receiver.locator("#file").setInputFiles({name:"log.sbrd",mimeType:"application/vnd.scribe",buffer:bytes});
+    await receiver.locator("#document-text summary").click();
+    await expect(receiver.locator("#document-text pre")).toContainText("Dépôt");
+    await expect(receiver.locator("#document-text pre")).toContainText("東京 🧭");
+  }
   await page.getByRole("link", {name:"Back to answers"}).tap();
   await expect(page.getByRole("textbox", {name:"Place"})).toHaveValue("Dépôt");
   await page.getByRole("button", {name:"Save in SCRIBE"}).tap();

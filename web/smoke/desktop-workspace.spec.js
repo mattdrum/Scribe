@@ -52,10 +52,16 @@ test("native desktop keeps monitoring through form composition, docking, resizin
   await page.getByRole("button",{name:"Show send pane"}).click();
   await form.getByRole("button",{name:"Review & send"}).click();
   await expect(review).toContainText("Lantern Ridge exercise survey");
-  await expect(review.getByText("Some form text is sent as an image.")).toBeVisible();
+  await expect(review.locator("#review-font-note")).toBeVisible();
+  await expect(review.locator("svg image")).toHaveCount(0);
   await expect(review.locator("svg")).toBeVisible();
   await review.getByRole("button",{name:"Simulate send"}).click();
   await expect(pane.locator("#quill-send-result")).toContainText("Simulated card sent");
+  await pane.getByRole("button", {name:"View last simulated card"}).click();
+  const receipt = page.getByRole("dialog", {name:"Last simulated card"});
+  await receipt.getByText("Read document text").click();
+  await expect(receipt.locator("pre")).toContainText("Dépôt");
+  await receipt.getByRole("button", {name:"Close receipt"}).click();
   expect(commands.filter(cmd => cmd.includes("transmit") || cmd.includes("listen"))).toEqual([]);
   await pane.getByLabel("Dock send pane").selectOption("bottom");
   await expect(divider).toHaveAttribute("aria-orientation","horizontal");

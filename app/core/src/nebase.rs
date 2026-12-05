@@ -42,6 +42,7 @@ const MAX_FEATS: usize = 200_000;
 
 /// Install a Natural Earth `NEB1` pack, or clear it when `bytes` is empty.
 /// A bad pack leaves the previous one in place and does not panic.
+#[deny(clippy::arithmetic_side_effects)]
 pub fn set_basemap(bytes: &[u8]) -> Result<(), String> {
     if bytes.is_empty() {
         *LOADED.lock().unwrap_or_else(|e| e.into_inner()) = None;
@@ -63,6 +64,7 @@ struct Cur<'a> {
     p: usize,
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 impl<'a> Cur<'a> {
     fn rest(&self) -> usize {
         self.b.len().saturating_sub(self.p)
@@ -72,11 +74,9 @@ impl<'a> Cur<'a> {
         Ok(s[0])
     }
     fn take(&mut self, n: usize) -> Result<&'a [u8], String> {
-        if n > self.rest() {
-            return Err("truncated basemap".into());
-        }
-        let s = &self.b[self.p..self.p + n];
-        self.p += n;
+        let end = self.p.checked_add(n).ok_or("truncated basemap")?;
+        let s = self.b.get(self.p..end).ok_or("truncated basemap")?;
+        self.p = end;
         Ok(s)
     }
     fn i32(&mut self) -> Result<i32, String> {
@@ -97,6 +97,7 @@ impl<'a> Cur<'a> {
     }
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn parse(b: &[u8]) -> Result<Vec<Scale>, String> {
     if b.len() > MAX_PACK_BYTES {
         return Err("basemap is larger than the 8 MB limit".into());
@@ -129,10 +130,8 @@ fn parse(b: &[u8]) -> Result<Vec<Scale>, String> {
         for _ in 0..nlay {
             let kind = c.u8()?;
             let count = usize::try_from(c.u32()?).map_err(|_| "layer count overflows usize")?;
-            if count > MAX_FEATS || feats + count > MAX_FEATS {
-                return Err("basemap has too many features".into());
-            }
-            feats += count;
+            feats = feats.checked_add(count).filter(|&total| total <= MAX_FEATS)
+                .ok_or("basemap has too many features")?;
             let mut lines = Vec::new();
             let mut places = Vec::new();
             if kind == 7 {

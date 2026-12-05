@@ -113,6 +113,7 @@ pub(crate) struct Component {
 }
 
 /// Drawing-local inspection metadata. The original SCHEM payload remains authoritative.
+#[deny(clippy::arithmetic_side_effects)]
 pub fn inspect(hex: &str) -> Result<Value, String> {
     let scene = read(hex)?;
     let parts: Vec<_> = scene.components.iter().map(|p| json!({
@@ -123,28 +124,34 @@ pub fn inspect(hex: &str) -> Result<Value, String> {
     Ok(json!({"parts": parts, "nets": scene.nets, "origin":scene.layout.origin,"step":scene.layout.step,"explicitWires":scene.layout.flags & 128 != 0}))
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 pub fn expand(hex: &str) -> Result<Vec<Value>, String> {
     Ok(read(hex)?.ops)
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 pub fn spice(hex: &str) -> String {
     read(hex).map(|s| s.spice).unwrap_or_else(|e| format!("* SCHEM could not be read: {e}\n"))
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 pub fn net_wires(hex: &str) -> Result<Vec<Vec<(i64, i64)>>, String> {
     Ok(read(hex)?.wires)
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 pub(crate) fn read(hex: &str) -> Result<Schematic, String> {
     let raw = hex_decode(hex).map_err(|e| e.to_string())?;
     expand_r(&mut R::new(&raw)).map_err(|e| e.0)
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn checked_render_int(v: f64) -> Result<i64, ReadError> {
     crate::casts::render_grid(v)
         .ok_or_else(|| ReadError("schematic render coordinate out of range".into()))
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn grid_add(value: i64, delta: i64) -> Result<i64, ReadError> {
     value.checked_add(delta).ok_or_else(|| ReadError("schematic coordinate out of range".into()))
 }
@@ -502,6 +509,7 @@ fn synth_ic(p: u64) -> (Vec<Value>, Vec<Pin>, (f64, f64, f64, f64)) {
     (ops, pins, (bbox.0 as f64, bbox.1 as f64, bbox.2 as f64, bbox.3 as f64))
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn tf_xy(mut px: f64, mut py: f64, rot: u8, mirror: bool) -> (f64, f64) {
     if mirror {
         px = -px;
@@ -514,6 +522,7 @@ fn tf_xy(mut px: f64, mut py: f64, rot: u8, mirror: bool) -> (f64, f64) {
     (px, py)
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn pin_dir_idx(pins: &[Pin], rot: u8, mirror: bool, j: usize) -> usize {
     let d = pins.get(j).map(|p| p.dir.as_str()).unwrap_or("R");
     let (vx, vy) = match d {
@@ -546,11 +555,13 @@ fn pin_grid_raw(pins: &[Pin], x: i64, y: i64, rot: u8, mirror: bool, j: usize) -
         grid_add(y, checked_render_int(py / 8.0)?)?)))
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn dec_me(r: &mut R) -> Result<(i64, i64), ReadError> {
     let v = r.u()?;
     Ok((unzz(v >> 5), i64::try_from(v & 31).expect("masked five-bit exponent").saturating_sub(15)))
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn fmt_me(m: i64, e: i64, unit: &str) -> String {
     let suffix = match unit { "F" | "H" | "Hz" | "V" | "A" => unit, _ => "" };
     if m == 0 { return format!("0{suffix}"); }
@@ -575,16 +586,19 @@ fn fmt_me(m: i64, e: i64, unit: &str) -> String {
     format!("{}{digits}{prefix}{suffix}", if m < 0 { "-" } else { "" })
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn dec_text(r: &mut R) -> Result<String, ReadError> {
     let k = r.u()?;
     if k == 0 { tstr(r) } else { Ok(usize::try_from(k.saturating_sub(1)).ok().map(part_name).unwrap_or("?").to_string()) }
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn dec_pinname(r: &mut R) -> Result<String, ReadError> {
     let k = r.u()?;
     if k == 0 { tstr(r) } else { Ok(include_str!("../assets/schematic-pin-names.txt").lines().nth(usize::try_from(k.saturating_sub(1)).map_err(|_| ReadError("pin name index does not fit".into()))?).unwrap_or("?").into()) }
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn part_name(i: usize) -> &'static str {
     static NAMES: OnceLock<Vec<&str>> = OnceLock::new();
     NAMES.get_or_init(|| include_str!("../assets/schematic-part-names.txt").lines().collect())
@@ -592,6 +606,7 @@ fn part_name(i: usize) -> &'static str {
 }
 
 fn _hex_unused() {}
+#[deny(clippy::arithmetic_side_effects)]
 fn hex_decode(s: &str) -> Result<Vec<u8>, String> {
     let pairs = s.as_bytes().chunks_exact(2);
     if !pairs.remainder().is_empty() { return Err("odd hex".into()); }

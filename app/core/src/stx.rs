@@ -1,6 +1,7 @@
 //! STX1 short-text decoder (library 6). Tables live in `scribe/lib/stx1.bin`.
 //! The coder is the 32-bit Witten–Neal–Cleary arithmetic coder, MSB first.
 
+use crate::read::ReadError;
 use flate2::read::ZlibDecoder;
 use std::io::Read;
 use std::sync::OnceLock;
@@ -9,6 +10,7 @@ const NSYM: usize = 97;
 const TOP: u64 = (1 << 32) - 1;
 const HALF: u64 = 1 << 31;
 const QTR: u64 = 1 << 30;
+const THREE_QTR: u64 = 3 << 30;
 
 struct Model {
     /// context (a * NSYM + b) -> order-2 table index
@@ -64,11 +66,13 @@ fn model() -> &'static Model {
     })
 }
 
-fn cum_of(a: usize, b: usize) -> &'static [u32] {
+#[deny(clippy::arithmetic_side_effects)]
+fn cum_of(a: usize, b: usize) -> Option<&'static [u32]> {
     let m = model();
-    match m.ctx2[a * NSYM + b] {
-        Some(i) => &m.cum2[i as usize],
-        None => &m.cum1[b],
+    let context = a.checked_mul(NSYM)?.checked_add(b)?;
+    match *m.ctx2.get(context)? {
+        Some(i) => m.cum2.get(usize::from(i)).map(Vec::as_slice),
+        None => m.cum1.get(b).map(Vec::as_slice),
     }
 }
 
@@ -103,7 +107,7 @@ pub fn encode(s: &str) -> Option<Vec<u8>> {
     let mut a = 0usize;
     let mut b = 0usize;
     for &x in &syms {
-        let cum = cum_of(a, b);
+        let cum = cum_of(a, b)?;
         let tot = *cum.last().unwrap() as u64;
         let rng = hi - lo + 1;
         hi = lo + rng * cum[x + 1] as u64 / tot - 1;
@@ -147,62 +151,78 @@ pub fn encode(s: &str) -> Option<Vec<u8>> {
     Some(by)
 }
 
-pub fn decode(data: &[u8]) -> String {
-    let mut bits = data.iter().copied().flat_map(|by| (0..8).rev().map(move |k| (by >> k) & 1));
-    let mut take = || bits.next().unwrap_or(0) as u64;
+pub(crate) const ARITH_ERR: &str = "invalid STX1 arithmetic state";
+
+#[deny(clippy::arithmetic_side_effects)]
+pub fn decode(data: &[u8]) -> Result<String, ReadError> {
+    decode_checked(data).ok_or_else(|| ReadError(ARITH_ERR.into()))
+}
+
+#[deny(clippy::arithmetic_side_effects)]
+fn decode_checked(data: &[u8]) -> Option<String> {
+    let mut bits = data.iter().copied().flat_map(|by| (0..8).rev().map(move |k| {
+        by.checked_shr(k).map(|shifted| shifted & 1)
+    }));
+    // STX deliberately zero-fills omitted trailing bits.
+    let mut take = || bits.next().unwrap_or(Some(0)).map(u64::from);
     let mut v = 0u64;
     for _ in 0..32 {
-        v = (v << 1) | take();
+        v = v.checked_mul(2)?.checked_add(take()?)?;
     }
     let mut lo = 0u64;
     let mut hi = TOP;
-    let mut a = 0usize; // space
+    let mut a = 0usize;
     let mut b = 0usize;
-    // space is index 0
     let mut out = String::new();
     for _ in 0..100_000 {
-        let cum = cum_of(a, b);
-        let tot = *cum.last().unwrap() as u64;
-        let rng = hi - lo + 1;
-        let target = ((v - lo + 1) * tot - 1) / rng;
+        if lo > v || v > hi || hi > TOP {
+            return None;
+        }
+        let cum = cum_of(a, b)?;
+        let tot = u64::from(*cum.last()?);
+        let rng = hi.checked_sub(lo)?.checked_add(1)?;
+        let target = v.checked_sub(lo)?.checked_add(1)?.checked_mul(tot)?
+            .checked_sub(1)?.checked_div(rng)?;
         let mut l = 0usize;
-        let mut r = NSYM - 1;
+        let mut r = ALPHA.len(); // End-of-text follows the last alphabet symbol.
         while l < r {
-            let mid = (l + r + 1) / 2;
-            if (cum[mid] as u64) <= target {
+            let mid = l.checked_add(r)?.checked_add(1)?.checked_div(2)?;
+            if u64::from(*cum.get(mid)?) <= target {
                 l = mid;
             } else {
-                r = mid - 1;
+                r = mid.checked_sub(1)?;
             }
         }
         let x = l;
-        hi = lo + rng * cum[x + 1] as u64 / tot - 1;
-        lo += rng * cum[x] as u64 / tot;
+        let upper = u64::from(*cum.get(x.checked_add(1)?)?);
+        let lower = u64::from(*cum.get(x)?);
+        hi = lo.checked_add(rng.checked_mul(upper)?.checked_div(tot)?)?.checked_sub(1)?;
+        lo = lo.checked_add(rng.checked_mul(lower)?.checked_div(tot)?)?;
+        if lo > v || v > hi {
+            return None;
+        }
         loop {
-            if hi < HALF {
+            let offset = if hi < HALF {
+                0
             } else if lo >= HALF {
-                lo -= HALF;
-                hi -= HALF;
-                v -= HALF;
-            } else if lo >= QTR && hi < HALF + QTR {
-                lo -= QTR;
-                hi -= QTR;
-                v -= QTR;
+                HALF
+            } else if lo >= QTR && hi < THREE_QTR {
+                QTR
             } else {
                 break;
-            }
-            lo *= 2;
-            hi = hi * 2 + 1;
-            v = v * 2 + take();
+            };
+            lo = lo.checked_sub(offset)?.checked_mul(2)?;
+            hi = hi.checked_sub(offset)?.checked_mul(2)?.checked_add(1)?;
+            v = v.checked_sub(offset)?.checked_mul(2)?.checked_add(take()?)?;
         }
-        if x == NSYM - 1 {
+        if x == ALPHA.len() {
             break;
         }
-        out.push(ALPHA[x] as char);
+        out.push(char::from(*ALPHA.get(x)?));
         a = b;
         b = x;
     }
-    out
+    Some(out)
 }
 
 #[cfg(test)]
@@ -210,9 +230,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn legitimate_text_roundtrips_across_contexts() {
+        for message in [" ", "12345", "CQ CQ TEST", "Hello from SCRIBE!\nSecond line.", "~\n"] {
+            let encoded = encode(message).unwrap();
+            assert_eq!(decode(&encoded).unwrap(), message);
+        }
+    }
+
+    #[test]
     fn unicode_text_cannot_alias_a_short_text_symbol() {
         assert!(codable("A\n"));
-        assert_eq!(decode(&encode("A\n").unwrap()), "A\n");
+        assert_eq!(decode(&encode("A\n").unwrap()).unwrap(), "A\n");
         // A non-ASCII character is not an STX1 symbol even if its low byte
         // would match the bundled ASCII alphabet. Keep it as raw UTF-8.
         assert!(!codable("Ł"));

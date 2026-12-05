@@ -25,6 +25,7 @@ pub mod refs;
 pub mod region;
 pub mod route;
 pub mod schem;
+#[deny(clippy::arithmetic_side_effects)]
 pub mod sig;
 pub mod starter;
 pub mod stx;
@@ -44,6 +45,7 @@ static REGION: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 
 /// Reserve `n` bytes for an optional REB1 regional pack. `n == 0` clears it.
 /// Write the bytes, then call `scribe_region_commit`.
+#[deny(clippy::arithmetic_side_effects)]
 #[no_mangle]
 pub extern "C" fn scribe_region(n: usize) -> *mut u8 {
     let mut buf = REGION.lock().unwrap();
@@ -55,12 +57,14 @@ pub extern "C" fn scribe_region(n: usize) -> *mut u8 {
     buf.as_mut_ptr()
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 #[no_mangle]
 pub extern "C" fn scribe_region_commit(n: usize) {
     let buf = REGION.lock().unwrap();
     let n = n.min(buf.len());
     region::set_pack(buf[..n].to_vec());
 }
+#[deny(clippy::arithmetic_side_effects)]
 #[no_mangle]
 pub extern "C" fn scribe_extra(n: usize) -> *mut u8 {
     let mut buf = EXTRA.lock().unwrap();
@@ -70,6 +74,7 @@ pub extern "C" fn scribe_extra(n: usize) -> *mut u8 {
 }
 
 /// Reserve `n` bytes in the input buffer. The pointer stays valid until the next `scribe_in`.
+#[deny(clippy::arithmetic_side_effects)]
 #[no_mangle]
 pub extern "C" fn scribe_in(n: usize) -> *mut u8 {
     let mut buf = INPUT.lock().unwrap();
@@ -80,6 +85,7 @@ pub extern "C" fn scribe_in(n: usize) -> *mut u8 {
 
 /// Decode and render the bytes previously written to `scribe_in`. Returns a pointer to
 /// `u32` little-endian length followed by a UTF-8 JSON document. Valid until the next call.
+#[deny(clippy::arithmetic_side_effects)]
 #[no_mangle]
 pub extern "C" fn scribe_view(n: usize, t_sec: f64, page: u32) -> *const u8 {
     app_view(n, t_sec, page, false)
@@ -87,11 +93,13 @@ pub extern "C" fn scribe_view(n: usize, t_sec: f64, page: u32) -> *const u8 {
 
 /// Local map presentation for the interactive apps. The canonical renderer is
 /// also used for exports and conformance, independently of network access.
+#[deny(clippy::arithmetic_side_effects)]
 #[no_mangle]
 pub extern "C" fn scribe_app_view(n: usize, t_sec: f64, page: u32) -> *const u8 {
     app_view(n, t_sec, page, true)
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn app_view(n: usize, t_sec: f64, page: u32, local_maps: bool) -> *const u8 {
     let bytes = INPUT.lock().unwrap();
     let extra = EXTRA.lock().unwrap();
@@ -121,6 +129,7 @@ pub use decode::{decode, reject_reason, DecErr, Doc, Policy};
 pub use encode::encode_doc;
 
 /// Decode the bytes in `scribe_in` and return the document JSON (length-prefixed).
+#[deny(clippy::arithmetic_side_effects)]
 #[no_mangle]
 pub extern "C" fn scribe_doc(n: usize) -> *const u8 {
     let bytes = INPUT.lock().unwrap();
@@ -136,6 +145,7 @@ pub extern "C" fn scribe_doc(n: usize) -> *const u8 {
 /// Inspect a fully received object for its exact SCRIBE-ID1 and inert reference labels.
 /// Uses the same length-prefixed JSON output as `scribe_doc`; a partial or invalid
 /// input produces no digest, so it cannot be used as an authoring reference target.
+#[deny(clippy::arithmetic_side_effects)]
 #[no_mangle]
 pub extern "C" fn scribe_refs(n: usize, complete: u32) -> *const u8 {
     let bytes = INPUT.lock().unwrap();
@@ -190,6 +200,7 @@ pub extern "C" fn scribe_card(n: usize) -> *const u8 {
     finish_out(&out)
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn finish_out(payload: &[u8]) -> *const u8 {
     let mut out = OUTPUT.lock().unwrap();
     out.clear();

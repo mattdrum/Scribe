@@ -10,13 +10,21 @@ use std::collections::HashMap;
 
 // Rendering metadata crosses a JavaScript Number boundary. Omit a timeline
 // whose millisecond count cannot be represented exactly by all clients.
+#[deny(clippy::arithmetic_side_effects)]
 fn timeline_ms(ticks: u64) -> Option<u64> {
     const MAX_SAFE_INTEGER: u64 = (1u64 << 53) - 1;
     ticks.checked_mul(10).filter(|ms| *ms <= MAX_SAFE_INTEGER)
 }
 
+#[deny(clippy::arithmetic_side_effects)]
+fn groundtrack_timing(op: &[Value]) -> Option<(i64, i64, i64)> {
+    let timing = |i: usize| i64::try_from(nu(op.get(i)?)).ok();
+    Some((timing(2)?, timing(3)?, timing(4)?))
+}
+
 // Derive a finite, non-zero renderer scale without applying arbitrary powers
 // to wire-controlled exponents. This is a display bound, not a parser rule.
+#[deny(clippy::arithmetic_side_effects)]
 fn chart_scale(exponent: i64) -> Option<f64> {
     let exponent = i32::try_from(exponent).ok()?;
     (-308..=308).contains(&exponent).then(|| 10f64.powi(exponent))
@@ -328,21 +336,19 @@ impl Interp {
         }
     }
 
+    #[deny(clippy::arithmetic_side_effects)]
     fn color_of(&self, refer: u64) -> (u8, u8, u8, u8) {
-        if refer == 0 {
-            return (0, 0, 0, 255);
-        }
-        match self.slots.get(&(refer - 1)) {
+        let Some(slot) = refer.checked_sub(1) else { return (0, 0, 0, 255) };
+        match self.slots.get(&slot) {
             Some(Slot::C(r, g, b, a)) => (*r, *g, *b, *a),
             _ => (0, 0, 0, 255),
         }
     }
 
+    #[deny(clippy::arithmetic_side_effects)]
     fn paint(&self, refer: u64, m: Mat, alpha: f64) -> Option<Paint> {
-        if refer == 0 {
-            return None;
-        }
-        let s = self.slots.get(&(refer - 1))?;
+        let slot = refer.checked_sub(1)?;
+        let s = self.slots.get(&slot)?;
         let a = alpha / 255.0;
         let ca = |c: (u8, u8, u8, u8)| (c.0, c.1, c.2, f64_u8((f64::from(c.3) * a).round()));
         match s {
@@ -362,10 +368,11 @@ impl Interp {
                 fg: ca(self.color_of(*fg)),
                 bg: if *bg == 0 { None } else { Some(ca(self.color_of(*bg))) },
             }),
-            Slot::Pat { .. } => Some(Paint::Pat(refer - 1)),
+            Slot::Pat { .. } => Some(Paint::Pat(slot)),
         }
     }
 
+    #[deny(clippy::arithmetic_side_effects)]
     fn realize_pattern(&mut self, slot: u64) {
         if self.patterns.contains_key(&slot) {
             return;
@@ -377,16 +384,16 @@ impl Interp {
         sub.w = tw;
         sub.h = th;
         // SPEC 21: a tile shares the render's budgets, so patterns cannot multiply them.
-        sub.depth = self.depth + 1;
+        sub.depth = self.depth.saturating_add(1);
         sub.steps = self.steps;
-        sub.extra_cmds = self.cmds.len() + self.extra_cmds;
+        sub.extra_cmds = self.cmds.len().saturating_add(self.extra_cmds);
         sub.track_points_left = self.track_points_left;
         sub.resonance_work_left = self.resonance_work_left;
         sub.exec(&ops);
         self.steps = sub.steps;
         self.track_points_left = sub.track_points_left;
         self.resonance_work_left = sub.resonance_work_left;
-        self.extra_cmds += sub.cmds.len();
+        self.extra_cmds = self.extra_cmds.saturating_add(sub.cmds.len());
         for n in sub.incomplete.drain(..) {
             self.note_once(&n);
         }
@@ -396,22 +403,24 @@ impl Interp {
     /// True once the picture holds more drawing commands than any real card does (the
     /// largest bundled example has under a thousand). Past this, drawing stops and a notice
     /// says so, so a hostile or damaged stream cannot make the viewer run out of memory or time.
+    #[deny(clippy::arithmetic_side_effects)]
     pub(crate) fn over_budget(&mut self) -> bool {
-        if self.cmds.len() + self.extra_cmds >= MAX_CMDS {
+        if self.cmds.len().saturating_add(self.extra_cmds) >= MAX_CMDS {
             self.note_once("this picture is larger than the viewer's safety limit; the rest is not drawn");
             return true;
         }
         false
     }
 
+    #[deny(clippy::arithmetic_side_effects)]
     pub(crate) fn shape(&mut self, segs: Vec<Seg>, do_fill: bool, do_stroke: bool, evenodd: bool, open: bool) {
         if self.st.hidden || segs.is_empty() || self.over_budget() {
             return;
         }
         let m = self.st.m;
-        if do_fill {
-            if let Some(Slot::Pat { .. }) = self.slots.get(&self.st.fill.saturating_sub(1)) {
-                self.realize_pattern(self.st.fill - 1);
+        if let Some(slot) = do_fill.then(|| self.st.fill.checked_sub(1)).flatten() {
+            if matches!(self.slots.get(&slot), Some(Slot::Pat { .. })) {
+                self.realize_pattern(slot);
             }
         }
         let fp = if do_fill { self.paint(self.st.fill, m, self.st.alpha) } else { None };
@@ -801,14 +810,26 @@ impl Interp {
         }
     }
 
+    #[deny(clippy::arithmetic_side_effects)]
     pub(crate) fn exec(&mut self, ops: &[Value]) {
         if self.depth >= MAX_CALL_DEPTH {
             self.note_once("this picture is larger than the viewer's safety limit; the rest is not drawn");
             return;
         }
-        self.depth += 1;
+        let depth = self.depth;
+        self.depth = depth.saturating_add(1);
         self.exec_body(ops);
-        self.depth -= 1;
+        self.depth = depth;
+    }
+
+    #[deny(clippy::arithmetic_side_effects)]
+    fn admit_op(&mut self) -> bool {
+        self.steps = self.steps.saturating_add(1);
+        if self.steps > MAX_STEPS {
+            self.note_once("this picture is larger than the viewer's safety limit; the rest is not drawn");
+            return false;
+        }
+        true
     }
 
     fn exec_body(&mut self, ops: &[Value]) {
@@ -818,9 +839,7 @@ impl Interp {
         for op in ops {
             // Nested REPEATs and symbol calls can multiply into billions of steps without
             // drawing anything. A fixed step budget keeps the viewer responsive.
-            self.steps += 1;
-            if self.steps > MAX_STEPS {
-                self.note_once("this picture is larger than the viewer's safety limit; the rest is not drawn");
+            if !self.admit_op() {
                 break;
             }
             let Some(a) = op.as_array() else { continue };
@@ -961,11 +980,7 @@ impl Interp {
                 "GEOPATH" => self.geopath(nbyte(&a[1]), &a[2], None),
                 "GEOMARK" => self.geomark(nf(&a[1]), nf(&a[2]), nu(&a[3]), a[4].as_str().unwrap_or("")),
                 "GROUNDTRACK" => {
-                    let (Ok(start), Ok(dur), Ok(step)) = (
-                        i64::try_from(nu(&a[2])),
-                        i64::try_from(nu(&a[3])),
-                        i64::try_from(nu(&a[4])),
-                    ) else {
+                    let Some((start, dur, step)) = groundtrack_timing(a) else {
                         self.note_once("a satellite ground track has out-of-range timing; it is not drawn");
                         continue;
                     };
@@ -1523,19 +1538,25 @@ impl Interp {
         self.slots = slots;
     }
 
-    fn groundtrack(&mut self, oid: u64, start: i64, dur: i64, step: i64) {
-        let Some(orb) = self.orbits.get(&oid).cloned() else { return };
+    #[deny(clippy::arithmetic_side_effects)]
+    fn admit_groundtrack(&mut self, orb: &Value, start: i64, dur: i64, step: i64) -> Option<Vec<(f64, f64)>> {
         // SGP4 is slow. A real pass is a few hundred points; cap the points one picture may ask for.
         let want = crate::track::point_count(dur, step);
-        if want > self.track_points_left || want > 20_000 {
+        let Some(left) = self.track_points_left.checked_sub(want).filter(|_| want <= 20_000) else {
             self.note_once("a satellite ground track asks for more points than the viewer computes; it is not drawn");
-            return;
-        }
-        let Some(tr) = crate::track::ground_track_metered(&orb, start, dur, step, &mut self.resonance_work_left) else {
-            self.note_once("a satellite ground track exceeds the viewer's resonance work limit; it is not drawn");
-            return;
+            return None;
         };
-        self.track_points_left -= want;
+        let Some(tr) = crate::track::ground_track_metered(orb, start, dur, step, &mut self.resonance_work_left) else {
+            self.note_once("a satellite ground track exceeds the viewer's resonance work limit; it is not drawn");
+            return None;
+        };
+        self.track_points_left = left;
+        Some(tr)
+    }
+
+    fn groundtrack(&mut self, oid: u64, start: i64, dur: i64, step: i64) {
+        let Some(orb) = self.orbits.get(&oid).cloned() else { return };
+        let Some(tr) = self.admit_groundtrack(&orb, start, dur, step) else { return };
         let Some(mv) = self.st.map.clone() else { return };
         let mut segs = Vec::new();
         let mut prev: Option<f64> = None;
@@ -2250,22 +2271,12 @@ fn b64(data: &[u8]) -> String {
     out
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn hex_of(v: &Value) -> Vec<u8> {
     let s = v.get("$hex").and_then(|x| x.as_str()).or_else(|| v.as_str()).unwrap_or("");
-    let bytes = s.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len() / 2);
-    let mut i = 0;
-    while i + 1 < bytes.len() {
-        let h = |c: u8| match c {
-            b'0'..=b'9' => c - b'0',
-            b'a'..=b'f' => c - b'a' + 10,
-            b'A'..=b'F' => c - b'A' + 10,
-            _ => 0,
-        };
-        out.push((h(bytes[i]) << 4) | h(bytes[i + 1]));
-        i += 2;
-    }
-    out
+    let nibble = |byte| char::from(byte).to_digit(16)
+        .and_then(|v| u8::try_from(v).ok()).unwrap_or_default();
+    s.as_bytes().chunks_exact(2).map(|pair| (nibble(pair[0]) << 4) | nibble(pair[1])).collect()
 }
 
 fn format_g(v: f64) -> String {
@@ -2274,22 +2285,25 @@ fn format_g(v: f64) -> String {
     if s.is_empty() { "0".into() } else { s.into() }
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 pub fn render_doc(bytes: &[u8], t_sec: f64, page: u32) -> Rendered {
     render_with(bytes, &[], t_sec, page)
 }
 
 /// `extra` is another SCRIBE document whose template (`T`) chunks are used when this
 /// message only carries field values. A receiver caches templates; the viewer does too.
+#[deny(clippy::arithmetic_side_effects)]
 pub fn render_with(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32) -> Rendered {
     render_with_opts(bytes, extra, t_sec, page, RenderOpts::default())
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn tag_schematics(ops: &mut [Value], chunk: usize, ordinal: &mut usize) {
     for op in ops {
         match op[0].as_str() {
             Some("SCHEM") => {
                 if op[1].is_object() { op[1]["source"] = json!([chunk, *ordinal]); }
-                *ordinal += 1;
+                *ordinal = ordinal.saturating_add(1);
             }
             Some(kind @ ("SYMDEF" | "REPEAT")) => {
                 let index = if kind == "SYMDEF" { 2 } else { 5 };
@@ -2300,6 +2314,31 @@ fn tag_schematics(ops: &mut [Value], chunk: usize, ordinal: &mut usize) {
     }
 }
 
+// Signatures cover the stream bytes before the r chunk that holds them.
+#[deny(clippy::arithmetic_side_effects)]
+fn signature_badge(bytes: &[u8], chunks: &[Value]) -> Option<bool> {
+    let starts = crate::sig::r_chunk_starts(bytes);
+    let stream = bytes.strip_prefix(b"\x89SCRB\r\n\x1a").unwrap_or(bytes);
+    let mut any = false;
+    let mut ok_all = true;
+    for (c, start) in chunks.iter().filter(|c| c["type"].as_str() == Some("r")).zip(starts) {
+        let Some(ops) = c["ops"].as_array() else { continue };
+        for op in ops {
+            if op.get(0).and_then(|v| v.as_str()) != Some("SIG") {
+                continue;
+            }
+            any = true;
+            let key = hex_of(op.get(3).unwrap_or(&Value::Null));
+            let sigb = hex_of(op.get(4).unwrap_or(&Value::Null));
+            if !stream.get(..start).is_some_and(|prefix| crate::sig::verify(prefix, &key, &sigb)) {
+                ok_all = false;
+            }
+        }
+    }
+    any.then_some(ok_all)
+}
+
+#[deny(clippy::arithmetic_side_effects)]
 pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts: RenderOpts) -> Rendered {
     let doc = match decode::decode(bytes, Policy::BestEffort) {
         Ok(d) => d.value,
@@ -2468,36 +2507,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         it.w = 640.0;
         it.h = 96.0;
     }
-    // Signatures cover the stream bytes before the r chunk that holds them.
-    {
-        let starts = crate::sig::r_chunk_starts(bytes);
-        let stream = if bytes.len() >= 8 && &bytes[..8] == b"\x89SCRB\r\n\x1a" { &bytes[8..] } else { bytes };
-        let mut ri = 0usize;
-        let mut any = false;
-        let mut ok_all = true;
-        for c in &chunks {
-            if c["type"].as_str() != Some("r") {
-                continue;
-            }
-            let start = starts.get(ri).copied();
-            ri += 1;
-            let Some(start) = start else { continue };
-            for op in c["ops"].as_array().unwrap_or(&vec![]) {
-                if op.get(0).and_then(|v| v.as_str()) != Some("SIG") {
-                    continue;
-                }
-                any = true;
-                let key = hex_of(op.get(3).unwrap_or(&Value::Null));
-                let sigb = hex_of(op.get(4).unwrap_or(&Value::Null));
-                if !crate::sig::verify(&stream[..start], &key, &sigb) {
-                    ok_all = false;
-                }
-            }
-        }
-        if any {
-            it.badge = Some(ok_all);
-        }
-    }
+    it.badge = signature_badge(bytes, &chunks);
     // ADR 0006 / 0012: credits are listed by the app, not painted on the card.
     let mut credits: Vec<String> = Vec::new();
     for (_, _, text, _) in &it.attributions {

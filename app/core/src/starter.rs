@@ -87,6 +87,7 @@ const SLOTS: &[Slot] = &[
     Slot { id: 48, name: "pass_utc", typ: "utc", label: "Pass UTC" },
 ];
 
+#[deny(clippy::arithmetic_side_effects)]
 fn slot_of(id: u8) -> Option<&'static Slot> {
     SLOTS.iter().find(|s| s.id == id)
 }
@@ -97,10 +98,12 @@ fn registry() -> &'static Value {
         .expect("slot registry v1"))
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn registry_slots() -> &'static [Value] {
     registry()["slots"].as_array().expect("slot list")
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn enum_type(typ: &str) -> Option<u64> {
     match typ {
         "band" => Some(5),
@@ -112,16 +115,19 @@ fn enum_type(typ: &str) -> Option<u64> {
     }
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn valid_call(s: &str) -> bool {
     !s.is_empty() && s.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'/')
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn read_text(r: &mut R, keyed: bool) -> Result<String, ReadError> {
     if !keyed { return tstr(r); }
     let size = usize::try_from(r.u()?).map_err(|_| ReadError("string length".into()))?;
     utf8(r.raw(size)?)
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn utf8(data: &[u8]) -> Result<String, ReadError> {
     std::str::from_utf8(data).map(str::to_owned).map_err(|_| ReadError("invalid UTF-8 slot".into()))
 }
@@ -206,35 +212,40 @@ fn load_pack() -> Pack {
     Pack { compiled, templates }
 }
 
-fn dec_rst(n: u64) -> String {
+#[deny(clippy::arithmetic_side_effects)]
+fn dec_rst(n: u64) -> Result<String, ReadError> {
     if n >= 2000 {
-        let v = i128::from(n) - 2099;
-        format!("{v:+03}")
+        let v = i128::from(n).checked_sub(2099).ok_or_else(|| ReadError("RST outside range".into()))?;
+        Ok(format!("{v:+03}"))
     } else if n < 1000 {
-        format!("{n:03}")
+        Ok(format!("{n:03}"))
     } else {
-        format!("{:02}", n - 1000)
+        Ok(format!("{:02}", n.checked_sub(1000).ok_or_else(|| ReadError("RST outside range".into()))?))
     }
 }
 
-fn date_from_days(mut days: i64) -> String {
-    let mut y = 2020 + days.div_euclid(146097) * 400;
+#[deny(clippy::arithmetic_side_effects)]
+fn date_from_days(mut days: i64) -> Result<String, ReadError> {
+    let bad = || ReadError("template date outside range".into());
+    let mut y = days.div_euclid(146097).checked_mul(400)
+        .and_then(|years| years.checked_add(2020)).ok_or_else(bad)?;
     days = days.rem_euclid(146097);
     loop {
         let diy = if y % 4 == 0 && (y % 100 != 0 || y % 400 == 0) { 366 } else { 365 };
         if days < diy { break; }
-        days -= diy;
-        y += 1;
+        days = days.checked_sub(diy).ok_or_else(bad)?;
+        y = y.checked_add(1).ok_or_else(bad)?;
     }
     let leap = y % 4 == 0 && (y % 100 != 0 || y % 400 == 0);
     let md = [31, if leap { 29 } else { 28 }, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    let mut m = 1;
+    let mut m = 1u8;
     for dim in md {
         if days < dim { break; }
-        days -= dim;
-        m += 1;
+        days = days.checked_sub(dim).ok_or_else(bad)?;
+        m = m.checked_add(1).ok_or_else(bad)?;
     }
-    format!("{y:04}-{m:02}-{d:02}", d = days + 1)
+    let d = days.checked_add(1).ok_or_else(bad)?;
+    Ok(format!("{y:04}-{m:02}-{d:02}"))
 }
 
 fn grid_to_int(g: &str) -> u64 {
@@ -255,6 +266,7 @@ const GRID4_COUNT: u64 = 18 * 18 * 10 * 10;
 const GRID_SUB_COUNT: u64 = 24 * 24;
 const GRID_COUNT: u64 = GRID4_COUNT + GRID4_COUNT * GRID_SUB_COUNT;
 
+#[deny(clippy::arithmetic_side_effects)]
 fn int_to_grid(n: u64) -> Result<String, ReadError> {
     if n >= GRID_COUNT {
         return Err(ReadError("template grid is outside its defined range".into()));
@@ -262,13 +274,12 @@ fn int_to_grid(n: u64) -> Result<String, ReadError> {
     let (n4, sub) = if n < GRID4_COUNT {
         (n, None)
     } else {
-        let x = n - GRID4_COUNT;
+        let x = n.checked_sub(GRID4_COUNT).ok_or_else(|| ReadError("template grid is outside its defined range".into()))?;
         (x / GRID_SUB_COUNT, Some(x % GRID_SUB_COUNT))
     };
     let letter = |base: u8, n: u64| {
-        u8::try_from(u64::from(base) + n)
-            .map(char::from)
-            .map_err(|_| ReadError("template grid letter does not fit".into()))
+        u8::try_from(n).ok().and_then(|n| base.checked_add(n))
+            .map(char::from).ok_or_else(|| ReadError("template grid letter does not fit".into()))
     };
     let s2 = n4 % 10;
     let n4 = n4 / 10;
@@ -284,29 +295,34 @@ fn int_to_grid(n: u64) -> Result<String, ReadError> {
     Ok(out)
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn freq_text(n: u64) -> String {
-    let s = format!("{:.4}", n as f64 / 10000.0);
-    if s.ends_with('0') { s[..s.len() - 1].to_string() } else { s }
+    let mut s = format!("{:.4}", n as f64 / 10000.0);
+    if s.ends_with('0') { s.pop(); }
+    s
 }
 
+const BAND_OTHER: usize = BANDS.len() - 1;
+
+#[deny(clippy::arithmetic_side_effects)]
 fn dec_value(r: &mut R, typ: &str, keyed: bool) -> Result<SlotVal, ReadError> {
     Ok(match typ {
         "str" => SlotVal::Text(read_text(r, keyed)?),
         "grid" => SlotVal::Text(int_to_grid(r.u()?)?),
-        "date" => SlotVal::Text(date_from_days(r.i()?)),
+        "date" => SlotVal::Text(date_from_days(r.i()?)?),
         "utc" => {
             let n = r.u()?;
             SlotVal::Text(format!("{:02}{:02}", n / 60, n % 60))
         }
         "band" => {
             let i = r.size()?;
-            if i == BANDS.len() - 1 { SlotVal::Text(read_text(r, keyed)?) } else { SlotVal::Text(BANDS.get(i).copied().unwrap_or("other").into()) }
+            if i == BAND_OTHER { SlotVal::Text(read_text(r, keyed)?) } else { SlotVal::Text(BANDS.get(i).copied().unwrap_or("other").into()) }
         }
         "mode" => {
             let i = r.size()?;
             if i == 0 { SlotVal::Text(read_text(r, keyed)?) } else { SlotVal::Text(MODES.get(i).copied().unwrap_or("").into()) }
         }
-        "rst" => SlotVal::Text(dec_rst(r.u()?)),
+        "rst" => SlotVal::Text(dec_rst(r.u()?)?),
         "snr" => SlotVal::Text(format!("{:+03}", r.s()?)),
         "freq" => SlotVal::Text(freq_text(r.u()?)),
         "uint" => SlotVal::Text(r.u()?.to_string()),
@@ -322,7 +338,7 @@ fn dec_value(r: &mut R, typ: &str, keyed: bool) -> Result<SlotVal, ReadError> {
                 let utc = match dec_value(r, "utc", keyed)? { SlotVal::Text(s) => s, _ => String::new() };
                 let band = match dec_value(r, "band", keyed)? { SlotVal::Text(s) => s, _ => String::new() };
                 let mode = match dec_value(r, "mode", keyed)? { SlotVal::Text(s) => s, _ => String::new() };
-                rows.push(Qso { call, utc, band, mode, rst_s: dec_rst(r.u()?), rst_r: dec_rst(r.u()?) });
+                rows.push(Qso { call, utc, band, mode, rst_s: dec_rst(r.u()?)?, rst_r: dec_rst(r.u()?)? });
             }
             SlotVal::Qsos(rows)
         }
@@ -330,6 +346,7 @@ fn dec_value(r: &mut R, typ: &str, keyed: bool) -> Result<SlotVal, ReadError> {
     })
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn decode_keyed_value(slot: &Value, value: WireValue) -> Result<Option<SlotVal>, ReadError> {
     let typ = slot["type"].as_str().unwrap();
     let out = match (typ, value) {
@@ -349,7 +366,7 @@ fn decode_keyed_value(slot: &Value, value: WireValue) -> Result<Option<SlotVal>,
         (_, WireValue::Signed(n)) if slot["wire_class"].as_u64() == Some(1) => SlotVal::Text(n.to_string()),
         ("snr", WireValue::Signed(n)) => SlotVal::Text(format!("{n:+03}")),
         ("band" | "mode", WireValue::Unsigned(n)) => {
-            let (names, other): (&[&str], usize) = if typ == "band" { (&BANDS, BANDS.len()-1) } else { (&MODES, 0) };
+            let (names, other): (&[&str], usize) = if typ == "band" { (&BANDS, BAND_OTHER) } else { (&MODES, 0) };
             let Some(label) = usize::try_from(n).ok().filter(|i| *i != other).and_then(|i| names.get(i)) else {
                 return Ok(None)
             };
@@ -369,6 +386,7 @@ fn decode_keyed_value(slot: &Value, value: WireValue) -> Result<Option<SlotVal>,
     Ok(Some(out))
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
     let mut r = R::new(data);
     let flags = r.u8()?;
@@ -410,6 +428,7 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
     Ok(TplRef { template, theme, overrides, slots, pack_id })
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn flat_slots(slots: &HashMap<String, SlotVal>) -> HashMap<String, String> {
     let mut out = HashMap::new();
     for (k, v) in slots {
@@ -418,7 +437,7 @@ fn flat_slots(slots: &HashMap<String, SlotVal>) -> HashMap<String, String> {
             SlotVal::Text(s) => { out.insert(k.clone(), s.clone()); }
             SlotVal::Qsos(rows) => {
                 for (i, q) in rows.iter().enumerate() {
-                    let n = i + 1;
+                    let Some(n) = i.checked_add(1) else { break };
                     out.insert(format!("q{n}.call"), q.call.clone());
                     out.insert(format!("q{n}.utc"), q.utc.clone());
                     out.insert(format!("q{n}.band"), q.band.clone());
@@ -433,60 +452,65 @@ fn flat_slots(slots: &HashMap<String, SlotVal>) -> HashMap<String, String> {
     out
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn expand_one(fmt: &str, flat: &HashMap<String, String>) -> (String, bool) {
     let mut miss = false;
     let mut out = String::new();
     let b = fmt.as_bytes();
-    let mut i = 0;
+    let mut i = 0usize;
     while i < b.len() {
         if b[i] == b'{' {
-            let rest = &fmt[i + 1..];
-            if let Some(end) = rest.find('}') {
-                let body = &rest[..end];
-                let (name, default) = match body.split_once('|') {
-                    Some((n, d)) => (n, Some(d)),
-                    None => (body, None),
-                };
-                if name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.') {
-                    if let Some(v) = flat.get(name) {
-                        out.push_str(v);
-                    } else if let Some(d) = default {
-                        out.push_str(d);
-                    } else {
-                        miss = true;
+            let rest_at = i.saturating_add(1);
+            if let Some(rest) = fmt.get(rest_at..) {
+                if let Some(end) = rest.find('}') {
+                    let body = &rest[..end];
+                    let (name, default) = match body.split_once('|') {
+                        Some((n, d)) => (n, Some(d)),
+                        None => (body, None),
+                    };
+                    if name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.') {
+                        if let Some(v) = flat.get(name) {
+                            out.push_str(v);
+                        } else if let Some(d) = default {
+                            out.push_str(d);
+                        } else {
+                            miss = true;
+                        }
+                        i = rest_at.saturating_add(end).saturating_add(1);
+                        continue;
                     }
-                    i += end + 2;
-                    continue;
                 }
             }
         }
         out.push(b[i] as char);
-        i += 1;
+        i = i.saturating_add(1);
     }
     (out, miss)
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn expand_field(fmt: &str, flat: &HashMap<String, String>) -> String {
     let mut out = String::new();
     let b = fmt.as_bytes();
-    let mut i = 0;
+    let mut i = 0usize;
     while i < b.len() {
         if b[i..].starts_with(b"{?") {
-            if let Some(rel) = fmt[i + 2..].find("?}") {
-                let inner = &fmt[i + 2..i + 2 + rel];
+            let start = i.saturating_add(2);
+            if let Some((inner, _)) = fmt.get(start..).and_then(|rest| rest.split_once("?}")) {
                 let (s, miss) = expand_one(inner, flat);
                 if !miss { out.push_str(&s); }
-                i += 2 + rel + 2;
+                i = start.saturating_add(inner.len()).saturating_add(2);
                 continue;
             }
         }
         out.push(b[i] as char);
-        i += 1;
+        i = i.saturating_add(1);
     }
     let (s, miss) = expand_one(&out, flat);
     if miss { String::new() } else { s }
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn apply_overrides(t: &Value, overrides: &[(usize, u8, u8, u8)]) -> Value {
     let mut t = t.clone();
     if overrides.is_empty() { return t; }
@@ -508,6 +532,7 @@ fn apply_overrides(t: &Value, overrides: &[(usize, u8, u8, u8)]) -> Value {
     t
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn fallback_chunk(r: &TplRef) -> (Value, String) {
     let mut lines = Vec::new();
     for def in registry_slots() {
@@ -517,7 +542,8 @@ fn fallback_chunk(r: &TplRef) -> (Value, String) {
             match v {
                 SlotVal::Qsos(rows) => {
                     for (i, q) in rows.iter().enumerate() {
-                        lines.push(format!("QSO {}: {}  {}z  {}  {}  {}/{}", i + 1, q.call, q.utc, q.band, q.mode, q.rst_s, q.rst_r));
+                        let Some(n) = i.checked_add(1) else { break };
+                        lines.push(format!("QSO {}: {}  {}z  {}  {}  {}/{}", n, q.call, q.utc, q.band, q.mode, q.rst_s, q.rst_r));
                     }
                 }
                 SlotVal::Text(text) => lines.push(format!("{label}: {text}")),
@@ -529,7 +555,7 @@ fn fallback_chunk(r: &TplRef) -> (Value, String) {
     let mut y = 28i64;
     for line in &lines {
         ops.push(json!(["TEXT", [16, y], line]));
-        y += 18;
+        y = y.saturating_add(18);
     }
     let notice = format!(
         "This message uses template #{} of starter pack {}, which this receiver does not have. Showing the contents as a list. Install or update the starter pack to see the card.",
@@ -539,9 +565,10 @@ fn fallback_chunk(r: &TplRef) -> (Value, String) {
 }
 
 /// Replace ext-67 chunks with the expanded template, or with a text list when the pack is absent.
+#[deny(clippy::arithmetic_side_effects)]
 pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
     let pk = pack();
-    let mut out = Vec::with_capacity(crate::read::cap(chunks.len() + 2));
+    let mut out = Vec::with_capacity(crate::read::cap(chunks.len().saturating_add(2)));
     for c in chunks.drain(..) {
         if c["type"].as_str() != Some("x") || c["ext_id"].as_u64() != Some(67) {
             out.push(c);
@@ -591,6 +618,7 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
     *chunks = out;
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn encode_t_payload(t: &Value) -> Vec<u8> {
     // CRC covers the same bytes the encoder writes for a T chunk.
     let doc = json!({
@@ -612,12 +640,16 @@ fn encode_t_payload(t: &Value) -> Vec<u8> {
     }
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn decode_hex(s: &str) -> Option<Vec<u8>> {
     if !s.is_ascii() || s.len() % 2 != 0 { return None; }
-    (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).ok()).collect()
+    s.as_bytes().chunks_exact(2).map(|pair| {
+        std::str::from_utf8(pair).ok().and_then(|part| u8::from_str_radix(part, 16).ok())
+    }).collect()
 }
 
 /// Return editable fields for a losslessly round-trippable reference to the deployed pack.
+#[deny(clippy::arithmetic_side_effects)]
 pub fn read_card(payload: &str) -> Result<Value, String> {
     let raw = decode_hex(payload).ok_or("invalid template reference")?;
     let r = decode_ref(&raw).map_err(|e| e.to_string())?;
@@ -1036,6 +1068,32 @@ mod receiver_tests {
                 None => assert!(result.is_err(), "{code}"),
             }
         }
+    }
+
+    #[test]
+    fn checked_receive_formatting_preserves_ordinary_values() {
+        assert_eq!(date_from_days(0).unwrap(), "2020-01-01");
+        assert_eq!(date_from_days(59).unwrap(), "2020-02-29");
+        assert_eq!(date_from_days(366).unwrap(), "2021-01-01");
+        assert_eq!(dec_rst(599).unwrap(), "599");
+        assert_eq!(dec_rst(1059).unwrap(), "59");
+        assert_eq!(dec_rst(2096).unwrap(), "-03");
+        assert_eq!(freq_text(140740), "14.074");
+        let flat = HashMap::from([("grid".into(), "AA00".into())]);
+        assert_eq!(expand_field("Locator{? [{grid}]?}{? {name}?}", &flat), "Locator [AA00]");
+        assert_eq!(decode_hex("A100").unwrap(), [0xA1, 0]);
+        assert!(decode_hex("A").is_none());
+    }
+
+    #[test]
+    fn unreadable_template_notice_keeps_the_next_chunk() {
+        let good = json!({"type": "D", "ops": [["NOP"]]});
+        let mut chunks = vec![json!({"type": "x", "ext_id": 67, "data": {"$hex": ""}}), good.clone()];
+        let mut notices = Vec::new();
+        expand(&mut chunks, &mut notices);
+        assert_eq!(chunks.last(), Some(&good));
+        assert_eq!(notices.len(), 1);
+        assert!(notices[0].starts_with("A template reference could not be read"));
     }
 
     #[test]

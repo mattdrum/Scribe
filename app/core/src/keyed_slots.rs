@@ -21,21 +21,20 @@ pub struct Field<'a> {
     pub value: Value<'a>,
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 pub(crate) fn uint(r: &mut R) -> Result<u64, ReadError> {
-    let start = r.p;
-    let n = r.u()?;
-    if r.p - start == 10 && r.b[r.p - 1] > 1 {
-        return Err(ReadError("unsigned field integer out of range".into()));
-    }
-    Ok(n)
+    // The underlying reader already rejects out-of-range tenth octets.
+    r.u()
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 pub(crate) fn blob<'a>(r: &mut R<'a>) -> Result<&'a [u8], ReadError> {
     let size =
         usize::try_from(uint(r)?).map_err(|_| ReadError("field length out of range".into()))?;
     r.raw(size)
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 pub fn decode<'a>(r: &mut R<'a>) -> Result<Vec<Field<'a>>, ReadError> {
     let count = r.size()?;
     let mut fields = Vec::with_capacity(cap(count));
@@ -49,7 +48,9 @@ pub fn decode<'a>(r: &mut R<'a>) -> Result<Vec<Field<'a>>, ReadError> {
                 let type_id = uint(r)?;
                 let mut body = R::new(blob(r)?);
                 let version = uint(&mut body)?;
-                let payload = body.raw(body.end - body.p)?;
+                let remaining = body.end.checked_sub(body.p)
+                    .ok_or_else(|| ReadError("typed payload extent out of range".into()))?;
+                let payload = body.raw(remaining)?;
                 Value::Typed {
                     type_id,
                     version,
@@ -74,6 +75,8 @@ pub fn encode(fields: &[Field]) -> Result<Vec<u8>, ReadError> {
     Ok(w.b)
 }
 
+// Also used by receive-side normalization of slot lists.
+#[deny(clippy::arithmetic_side_effects)]
 pub(crate) fn write_field(w: &mut W, field: &Field) -> Result<(), ReadError> {
     let wc = match field.value {
         Value::Unsigned(_) => 0,
@@ -100,7 +103,10 @@ pub(crate) fn write_field(w: &mut W, field: &Field) -> Result<(), ReadError> {
             w.u(type_id);
             let mut prefix = W::new();
             prefix.u(version);
-            w.u((prefix.b.len() + payload.len()) as u64);
+            let size = prefix.b.len().checked_add(payload.len())
+                .and_then(|n| u64::try_from(n).ok())
+                .ok_or_else(|| ReadError("typed field length out of range".into()))?;
+            w.u(size);
             w.raw(&prefix.b);
             w.raw(payload);
         }

@@ -57,3 +57,17 @@ def test_valid_table_preserves_text_and_field_references():
     doc = F.decode(F.encode(card.build()))
     table = next(op for chunk in doc for op in chunk.ops if op[0] == "TABLE")
     assert table[2] == (1, [12, 20], 8, [["label", ("F", 3)], ["plain", ""]])
+
+
+def test_bounded_table_admission_wire_fixtures_keep_independent_sibling():
+    import json
+
+    vectors = Path(__file__).resolve().parents[2] / "conformance/security/table-admission.json"
+    for row in json.loads(vectors.read_text()):
+        doc = F.decode(bytes.fromhex(row["wire_hex"]), policy="reject")
+        assert [c.type for c in doc] == ["H", "D"], row["name"]
+        assert doc[1].pass_ == 1
+        assert doc[1].ops == [("NOP",)]
+        assert len(doc.undecodable) == 1
+        kind, reason = doc.undecodable[0]
+        assert kind == "D" and reason.endswith(row["notice"]), row["name"]

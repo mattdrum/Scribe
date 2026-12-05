@@ -81,7 +81,7 @@ pub(crate) fn tstr(r: &mut R) -> Result<String, ReadError> {
     let n = usize::try_from(h >> 1).map_err(|_| ReadError("length or count does not fit".into()))?;
     let d = r.raw(n)?.to_vec();
     if h & 1 == 1 {
-        Ok(stx::decode(&d))
+        stx::decode(&d)
     } else {
         String::from_utf8(d).map_err(|e| ReadError(format!("utf-8: {e}")))
     }
@@ -131,7 +131,7 @@ fn charge_table_work(left: &mut usize, cols: usize, rows: usize) -> Result<(), R
 }
 
 fn local_payload_error(err: &ReadError) -> bool {
-    err.0.starts_with(NEST_ERR) || err.0 == TABLE_ERR || err.0 == TABLE_SHAPE_ERR || err.0 == ARITH_ERR
+    err.0.starts_with(NEST_ERR) || err.0 == TABLE_ERR || err.0 == TABLE_SHAPE_ERR || err.0 == ARITH_ERR || err.0 == stx::ARITH_ERR
 }
 
 fn dec_chain(r: &mut R, pen: &mut Pen, lay: Layout) -> Result<Vec<Vec<(i64, i64)>>, ReadError> {

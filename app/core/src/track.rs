@@ -4,6 +4,7 @@
 use serde_json::Value;
 use sgp4::{Constants, Elements, MinutesSinceEpoch};
 
+#[deny(clippy::arithmetic_side_effects)]
 fn fmt_exp(m: i64, e: i64) -> Option<String> {
     // TLE's assumed decimal uses five mantissa digits and one exponent digit.
     // Check the magnitude without negating a signed value.
@@ -15,13 +16,16 @@ fn fmt_exp(m: i64, e: i64) -> Option<String> {
     Some(format!("{sign}{mantissa:05}{}{exponent}", if e < 0 { '-' } else { '+' }))
 }
 
-fn checksum(line: &str) -> u32 {
-    line.chars().take(68).map(|c| {
-        if c.is_ascii_digit() { c.to_digit(10).unwrap() } else if c == '-' { 1 } else { 0 }
-    }).sum::<u32>() % 10
+#[deny(clippy::arithmetic_side_effects)]
+fn checksum(line: &str) -> Option<u32> {
+    line.chars().take(68)
+        .map(|c| c.to_digit(10).unwrap_or(u32::from(c == '-')))
+        .try_fold(0u32, u32::checked_add)?
+        .checked_rem(10)
 }
 
 /// Rebuild the two TLE lines the reference packs into an ORBIT record.
+#[deny(clippy::arithmetic_side_effects)]
 pub fn tle_lines(op: &Value) -> Option<(String, String, String)> {
     let a = op.as_array()?;
     if a.len() < 19 {
@@ -55,22 +59,27 @@ pub fn tle_lines(op: &Value) -> Option<(String, String, String)> {
         fmt_exp(ndm, nde)?,
         fmt_exp(bm, be)?
     );
-    l1.push_str(&checksum(&l1).to_string());
+    l1.push_str(&checksum(&l1)?.to_string());
     let mut l2 = format!(
         "2 {satnum:05} {inc:8.4} {raan:8.4} {ecc:07} {argp:8.4} {ma:8.4} {mm:11.8}{rev:5}"
     );
     if l1.len() != 69 || l2.len() != 68 {
         return None; // Formatting widths above are minimum widths, not maximums.
     }
-    l2.push_str(&checksum(&l2).to_string());
+    l2.push_str(&checksum(&l2)?.to_string());
     Some((name.to_string(), l1, l2))
 }
 
 /// Exact point count shared by the renderer's budget and the propagator.
+#[deny(clippy::arithmetic_side_effects)]
 pub(crate) fn point_count(dur_min: i64, step_s: i64) -> u64 {
     let minutes = u128::try_from(dur_min).unwrap_or_default();
-    let step = u128::try_from(step_s.max(1)).expect("step is positive");
-    u64::try_from(minutes * 60 / step + 1).unwrap_or(u64::MAX)
+    let step = u128::try_from(step_s).unwrap_or_default().max(1);
+    minutes.checked_mul(60)
+        .and_then(|seconds| seconds.checked_div(step))
+        .and_then(|intervals| intervals.checked_add(1))
+        .and_then(|points| u64::try_from(points).ok())
+        .unwrap_or(u64::MAX)
 }
 
 // Implementation safety budget, not a wire limit. Pinned sgp4 2.2.0
@@ -79,6 +88,7 @@ pub(crate) fn point_count(dur_min: i64, step_s: i64) -> u64 {
 // upper bound including the last iteration, across all tracks in a view.
 pub(crate) const MAX_RESONANCE_WORK: u64 = 200_000;
 
+#[deny(clippy::arithmetic_side_effects)]
 fn resonance_work(first_minutes: f64, last_minutes: f64, n: u64) -> u64 {
     let furthest = first_minutes.abs().max(last_minutes.abs());
     let per_point = crate::casts::f64_u64((furthest / 720.0).ceil()).saturating_add(1);
@@ -86,11 +96,13 @@ fn resonance_work(first_minutes: f64, last_minutes: f64, n: u64) -> u64 {
 }
 
 /// (lat, lon) degrees along the track. Times that SGP4 rejects are skipped.
+#[deny(clippy::arithmetic_side_effects)]
 pub fn ground_track(op: &Value, start_unix_min: i64, dur_min: i64, step_s: i64) -> Vec<(f64, f64)> {
     let mut remaining = MAX_RESONANCE_WORK;
     ground_track_metered(op, start_unix_min, dur_min, step_s, &mut remaining).unwrap_or_default()
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 pub(crate) fn ground_track_metered(
     op: &Value, start_unix_min: i64, dur_min: i64, step_s: i64, remaining: &mut u64,
 ) -> Option<Vec<(f64, f64)>> {
@@ -114,6 +126,12 @@ pub(crate) fn ground_track_metered(
         let last = (start + n.saturating_sub(1) as f64 * step - epoch) / 60.0;
         *remaining = remaining.checked_sub(resonance_work(first, last, n))?;
     }
+    Some(propagate_points(&constants, start, epoch, step, n))
+}
+
+// Post-admission drawing math (#68): sample the budgeted orbit and project
+// finite SGP4 positions to lat/lon; no wire fields are parsed here.
+fn propagate_points(constants: &Constants, start: f64, epoch: f64, step: f64, n: u64) -> Vec<(f64, f64)> {
     let mut out = Vec::new();
     for k in 0..n {
         let unix = start + k as f64 * step;
@@ -143,7 +161,7 @@ pub(crate) fn ground_track_metered(
         }
         out.push((lat.to_degrees(), lon));
     }
-    Some(out)
+    out
 }
 
 #[cfg(test)]

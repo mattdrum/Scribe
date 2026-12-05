@@ -1001,6 +1001,7 @@ pub fn encode_doc(doc: &Value) -> Result<Vec<u8>, String> {
 }
 
 /// Split a file into chunk records for the on-air byte counter.
+#[deny(clippy::arithmetic_side_effects)]
 pub fn chunk_account(bytes: &[u8]) -> Vec<(char, usize)> {
     let mut r = R::new(bytes);
     if bytes.len() >= 8 && bytes.starts_with(FILE_MAGIC) {
@@ -1026,7 +1027,8 @@ pub fn chunk_account(bytes: &[u8]) -> Vec<(char, usize)> {
         if r.raw(n).is_err() || r.raw(2).is_err() {
             break;
         }
-        out.push((char::from(tb), r.p - start));
+        let Some(size) = r.p.checked_sub(start) else { break };
+        out.push((char::from(tb), size));
     }
     out
 }

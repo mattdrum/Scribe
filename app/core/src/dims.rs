@@ -81,6 +81,7 @@ impl Setup {
     }
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 pub fn decode(data: &[u8]) -> Vec<Item> {
     let mut r = R::new(data);
     let mut out = Vec::new();
@@ -104,7 +105,7 @@ pub fn decode(data: &[u8]) -> Vec<Item> {
                     let off = if mode == 0 {
                         None
                     } else if mode <= 3 {
-                        Some(Off::Axis(mode - 1, r.s()?))
+                        Some(Off::Axis(mode.checked_sub(1).ok_or_else(|| ReadError("invalid axis".into()))?, r.s()?))
                     } else {
                         Some(Off::Vec(r.s()?, r.s()?, r.s()?))
                     };
@@ -193,10 +194,15 @@ pub fn decode(data: &[u8]) -> Vec<Item> {
     out
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn r3(r: &mut R, pen: (i64, i64, i64)) -> Result<(i64, i64, i64), ReadError> {
-    Ok((pen.0 + r.s()?, pen.1 + r.s()?, pen.2 + r.s()?))
+    let mut step = |coord: i64| -> Result<i64, ReadError> {
+        coord.checked_add(r.s()?).ok_or_else(|| ReadError("dimension coordinate out of range".into()))
+    };
+    Ok((step(pen.0)?, step(pen.1)?, step(pen.2)?))
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn opts(r: &mut R) -> Result<Opts, ReadError> {
     let m = r.u8()?;
     Ok(Opts {
@@ -210,6 +216,7 @@ fn opts(r: &mut R) -> Result<Opts, ReadError> {
     })
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn param_meta(key: u8) -> Option<(&'static str, &'static str, f64, &'static str, Option<&'static [&'static str]>)> {
     Some(match key {
         1 => ("Freq", "u", 1.0, "kHz", None),

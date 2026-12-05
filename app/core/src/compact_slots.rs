@@ -3,6 +3,7 @@ use crate::encode::W;
 use crate::keyed_slots::{self as wire, Field, Value};
 use crate::read::{ReadError, R};
 
+#[deny(clippy::arithmetic_side_effects)]
 pub(crate) fn class(id: u64) -> Option<u8> {
     match id {
         2 | 3 | 12 | 14..=18 | 21..=30 | 32..=34 | 36 | 41 | 45..=47 => Some(2),
@@ -80,9 +81,10 @@ pub(crate) fn group_candidate(fields: &[Field]) -> Result<Vec<u8>, ReadError> {
     Ok(result.b)
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 pub(crate) fn unpack(r: &mut R) -> Result<Vec<u8>, ReadError> {
     let mut body = W::new();
-    let mut count = 0;
+    let mut count = 0u64;
     for f in wire::decode(r)? {
         if let (0, Value::Bytes(d)) = (f.slot_id, &f.value) {
             let mut inner = R::new(d);
@@ -90,8 +92,9 @@ pub(crate) fn unpack(r: &mut R) -> Result<Vec<u8>, ReadError> {
             if mask == 0 || mask & 1 != 0 || mask >> 48 != 0 {
                 return Err(ReadError("invalid compact presence map".into()));
             }
-            for id in 2..=48 {
-                if mask & (1 << (id - 1)) == 0 {
+            // Alpha IDs 2 through 48 correspond to presence bits 1 through 47.
+            for (id, bit) in (2..=48).zip(1..=47) {
+                if mask & (1u64 << bit) == 0 {
                     continue;
                 }
                 let text;
@@ -116,14 +119,16 @@ pub(crate) fn unpack(r: &mut R) -> Result<Vec<u8>, ReadError> {
                         value: v,
                     },
                 )?;
-                count += 1;
+                count = count.checked_add(1)
+                    .ok_or_else(|| ReadError("compact field count out of range".into()))?;
             }
             if inner.more() {
                 return Err(ReadError("trailing compact data".into()));
             }
         } else {
             wire::write_field(&mut body, &f)?;
-            count += 1;
+            count = count.checked_add(1)
+                .ok_or_else(|| ReadError("compact field count out of range".into()))?;
         }
     }
     let mut out = W::new();

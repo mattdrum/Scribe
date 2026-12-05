@@ -8,6 +8,7 @@ const BASE: u8 = 0x40;
 const LAST: u8 = BASE + 48;
 const BAND_OTHER: u64 = 23;
 
+#[deny(clippy::arithmetic_side_effects)]
 fn selector(byte: u8) -> bool {
     (BASE + 1..=LAST).contains(&byte)
 }
@@ -22,6 +23,7 @@ fn keyed_count(block: Vec<u8>) -> Vec<u8> {
     escaped
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn class(id: u64) -> Option<u8> {
     if id == 1 {
         Some(2)
@@ -30,6 +32,7 @@ fn class(id: u64) -> Option<u8> {
     }
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn enum_other(id: u64) -> Option<(u64, u64)> {
     match id {
         7 => Some((5, BAND_OTHER)),
@@ -38,10 +41,12 @@ fn enum_other(id: u64) -> Option<(u64, u64)> {
     }
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn text(d: &[u8]) -> Result<&str, ReadError> {
     std::str::from_utf8(d).map_err(|_| ReadError("invalid UTF-8 in short slot".into()))
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn row_text(r: &mut R, w: &mut W, to_short: bool) -> Result<(), ReadError> {
     if to_short {
         w.tstr(text(wire::blob(r)?)?);
@@ -53,6 +58,7 @@ fn row_text(r: &mut R, w: &mut W, to_short: bool) -> Result<(), ReadError> {
     Ok(())
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn qso_rows(r: &mut R, w: &mut W, to_short: bool) -> Result<(), ReadError> {
     let count = wire::uint(r)?;
     w.u(count);
@@ -134,13 +140,16 @@ pub(crate) fn smallest(ordinary: &[u8]) -> Result<Vec<u8>, ReadError> {
     Ok(best)
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 pub(crate) fn decode_list(r: &mut R) -> Result<Vec<u8>, ReadError> {
+    let start = r.p;
     let lead = r.u8()?;
     if !selector(lead) {
-        r.p -= 1;
+        r.p = start;
         return compact_slots::unpack(r);
     }
-    let count = lead - BASE;
+    let count = lead.checked_sub(BASE)
+        .ok_or_else(|| ReadError("short slot count out of range".into()))?;
     let mut w = W::new();
     w.u(u64::from(count));
     for _ in 0..count {
@@ -205,6 +214,27 @@ mod tests {
             assert!(result.starts_with(prefix));
             assert_eq!(decode_list(&mut R::new(&result)).unwrap(), ordinary);
         }
+    }
+
+    #[test]
+    fn highest_alpha_slot_in_short_and_compact_lists() {
+        let expected = wire::encode(&[Field {
+            slot_id: 48,
+            value: Value::Unsigned(127),
+        }])
+        .unwrap();
+        let short = [0x41, 48, 127]; // one short slot
+        assert_eq!(decode_list(&mut R::new(&short)).unwrap(), expected);
+
+        let mut group = W::new();
+        group.u(1u64 << 47); // presence bit for slot 48
+        group.u(127);
+        let compact = wire::encode(&[Field {
+            slot_id: 0,
+            value: Value::Bytes(&group.b),
+        }])
+        .unwrap();
+        assert_eq!(decode_list(&mut R::new(&compact)).unwrap(), expected);
     }
 
     #[test]

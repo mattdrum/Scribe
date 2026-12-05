@@ -48,6 +48,7 @@ pub(crate) fn viewport_pixels(v: f64) -> i32 {
 /// Schematic render-grid coordinates are signed 64-bit; +2^63 is outside
 /// the domain and −2^63 is in it. Reject out-of-domain geometry rather than
 /// clipping it to a different position. Test the domain before rounding.
+#[deny(clippy::arithmetic_side_effects)]
 pub(crate) fn render_grid(v: f64) -> Option<i64> {
     const EXCLUSIVE_HIGH: f64 = 9_223_372_036_854_775_808.0;
     (-EXCLUSIVE_HIGH..EXCLUSIVE_HIGH).contains(&v).then(|| f64_i64(v.round()))

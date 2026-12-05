@@ -92,7 +92,7 @@ def _p3(w, p, pen):
 
 
 def _r3(r, pen):
-    return tuple(pen[i] + r.s() for i in range(3))
+    return tuple(F._checked_i64(coord + r.s()) for coord in pen)
 
 
 def _opts_enc(w, o):

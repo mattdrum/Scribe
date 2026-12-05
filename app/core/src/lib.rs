@@ -19,6 +19,7 @@ pub mod maps;
 mod map_context;
 pub mod nebase;
 pub mod r3d;
+mod raster;
 #[deny(clippy::arithmetic_side_effects)]
 pub mod read;
 #[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]

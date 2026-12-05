@@ -6,7 +6,7 @@ import math
 from . import format as F
 from .format import DEFAULT_STATE, STD_PALETTE
 from .geom import PathState
-from . import hershey
+from . import hershey, raster
 from .r3d import Scene
 
 K = 0.5522847498  # circle cubic constant
@@ -870,9 +870,8 @@ class Interpreter:
                 self.links.append((p0, p1, act, target))
                 cp = a[0]
             elif n == "IMAGE":
-                if not st["hidden"] and hasattr(self.be, "image"):
-                    self.be.clips = st["clips"]
-                    self.be.image(a[0], a[1], a[2], a[3], a[4], st["m"])
+                if not st["hidden"]:
+                    self.image(st, *a)
                 cp = a[0]
             elif n == "XOPM":
                 self.incomplete.append(f"ext op {a[0]}")
@@ -1224,6 +1223,36 @@ class Interpreter:
             py = y + (la0 - lat) / (la0 - la1) * h
         return (px, py)
 
+    def image(self, st, pos, w, h, codec, data):
+        if w <= 0 or h <= 0:
+            return
+        # An over-limit raster does not empty the shared budget: preserve the
+        # small placeholder and leave independent TEXT/sibling ops drawable.
+        header_work = 2 * len(data)
+        available = self.budget.fuel.remaining
+        if (hasattr(self.be, "image") and 0 < len(data) <= raster.MAX_BYTES
+                and header_work + raster.FALLBACK_RESERVE <= available
+                and self.spend(header_work)):
+            pixels_left = min(raster.MAX_PIXELS,
+                              self.budget.fuel.remaining - raster.FALLBACK_RESERVE)
+            dims = raster.dimensions(codec, data, max_pixels=pixels_left)
+            if dims is not None and self.spend(dims[0] * dims[1]):
+                self.be.clips = st["clips"]
+                if self.be.image(pos, w, h, codec, data, st["m"]) is not False:
+                    return
+        if raster.NOTICE not in self.incomplete:
+            self.incomplete.append(raster.NOTICE)
+        if not self.over_budget() and self.spend(16):
+            x, y = pos
+            segs = rrect_segs(x, y, w, h, 0) + [
+                ("M", (x, y)), ("L", (x+w, y+h)), ("M", (x+w, y)), ("L", (x, y+h))
+            ]
+            placeholder = dict(st, dash=(), markers=(0, 0, 0))
+            self.be.clips = st["clips"]
+            self.budget.cmds += 1
+            self.be.draw(tf_segs(st["m"], segs), None, ("solid", (88, 88, 88, 255)),
+                         1.0, placeholder, False)
+
     def osm_placeholders(self, st, mv):
         x, y, w, h, la0, lo0, la1, lo1, proj = mv
         z = max(0, min(18, round(math.log2(360 * w / (max(lo1 - lo0, 1e-6) * 128)))))
@@ -1441,10 +1470,18 @@ class CairoBackend:
         import io
         from PIL import Image
         cairo = self.cairo
+        # This backend is also used by locally cached tiles. Independently
+        # guard direct calls before Pillow and prohibit codec auto-detection.
+        dims = raster.dimensions(codec, data)
+        if dims is None:
+            return False
         try:
-            im = Image.open(io.BytesIO(data)).convert("RGBA")
-        except Exception:
-            return
+            with Image.open(io.BytesIO(data), formats=[raster.FORMATS[codec]]) as raw:
+                if raw.size != dims or getattr(raw, "n_frames", 1) != 1:
+                    return False
+                im = raw.convert("RGBA")
+        except (OSError, ValueError, Image.DecompressionBombError):
+            return False
         r, g, b, a = im.split()
         buf = bytearray(Image.merge("RGBA", (b, g, r, a)).tobytes())
         surf = cairo.ImageSurface.create_for_data(buf, cairo.FORMAT_ARGB32, im.width, im.height, im.width * 4)
@@ -1458,6 +1495,7 @@ class CairoBackend:
         c.get_source().set_filter(cairo.FILTER_BILINEAR)
         c.paint()
         c.restore()
+        return True
 
     def utext(self, s, x, y, size, ta, paint, m):
         cairo = self.cairo

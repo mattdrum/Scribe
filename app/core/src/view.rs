@@ -1685,15 +1685,26 @@ impl Interp {
         if self.st.hidden || w <= 0.0 || h <= 0.0 {
             return;
         }
-        let bytes = hex_of(data);
-        if bytes.is_empty() {
+        let Some((mime, bytes)) = self.raster_admit(codec, data) else {
+            self.note_once(crate::raster::NOTICE);
+            if !self.over_budget() && self.spend(16) {
+                let mut segs = rrect_segs(p.0, p.1, w, h, 0.0);
+                segs.extend([Seg::M(p), Seg::L(Pt(p.0 + w, p.1 + h)),
+                    Seg::M(Pt(p.0 + w, p.1)), Seg::L(Pt(p.0, p.1 + h))]);
+                self.cmds.push(Cmd {
+                    segs: tf_segs(self.st.m, &segs),
+                    fill: None,
+                    stroke: Some(Paint::Solid(88, 88, 88, 255)),
+                    width: 1.0,
+                    capjoin: 0,
+                    dash: Arc::new([]),
+                    dashoff: 0.0,
+                    evenodd: false,
+                    clips: self.st.clips.clone(),
+                    cls: None,
+                });
+            }
             return;
-        }
-        let mime = match codec {
-            2 => "image/jpeg",
-            3 => "image/webp",
-            4 => "image/avif",
-            _ => "image/png",
         };
         self.rasters.push(Raster {
             m: self.st.m,
@@ -1705,6 +1716,27 @@ impl Interp {
             data: bytes,
             clips: self.st.clips.clone(),
         });
+    }
+
+    #[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+    fn raster_admit(&mut self, codec: u8, data: &Value) -> Option<(&'static str, Vec<u8>)> {
+        use crate::raster;
+        let mime = raster::mime(codec)?;
+        let raw = data.get("$hex").and_then(Value::as_str).or_else(|| data.as_str())?;
+        let count = raw.len().checked_div(2)?;
+        if !raw.len().is_multiple_of(2) || count == 0 || count > raster::MAX_BYTES ||
+            raw.len().checked_add(raster::FALLBACK_RESERVE)? > crate::fuel::remaining() ||
+            !self.spend(raw.len()) {
+            return None;
+        }
+        let (pairs, _) = raw.as_bytes().as_chunks::<2>();
+        let nibble = |b| u8::try_from(char::from(b).to_digit(16)?).ok();
+        let bytes = pairs.iter().map(|&[a,b]| Some((nibble(a)? << 4) | nibble(b)?))
+            .collect::<Option<Vec<_>>>()?;
+        let pixels = crate::fuel::remaining().saturating_sub(raster::FALLBACK_RESERVE);
+        let limit = u32::try_from(pixels).unwrap_or(u32::MAX);
+        let (w,h) = raster::dimensions(codec, &bytes, limit)?;
+        self.spend(usize::try_from(w.checked_mul(h)?).ok()?).then_some((mime, bytes))
     }
 
     fn mapview(&mut self, a: &[Value]) {
@@ -2784,5 +2816,29 @@ mod numeric_render_tests {
         assert_eq!(ni(&json!(u64::MAX)), 0);
         assert_eq!(nbyte(&json!(u8::MAX)), u8::MAX);
         assert_eq!(nbyte(&json!(u16::from(u8::MAX) + 1)), 0);
+    }
+}
+
+
+#[cfg(test)]
+mod raster_receive_tests {
+    use super::*;
+
+    #[test]
+    fn exact_source_pixels_admit_and_one_less_omits_with_placeholder() {
+        let image = include_bytes!("../../../conformance/security/raster/tiny.png");
+        let raw: String = image.iter().map(|b| format!("{b:02x}")).collect();
+        let raw_bytes = raw.len();
+        let value = json!({"$hex": raw});
+        for (pixels, accepted) in [(6_usize, true), (5, false)] {
+            let _scope = crate::fuel::Scope::enter();
+            let work = raw_bytes.saturating_add(crate::raster::FALLBACK_RESERVE).saturating_add(pixels);
+            assert!(crate::fuel::charge(crate::fuel::LIMIT.saturating_sub(work)));
+            let mut it = Interp::new(0.0);
+            it.image(Pt(1.0, 1.0), 10.0, 10.0, 1, &value);
+            assert_eq!(!it.rasters.is_empty(), accepted);
+            assert_eq!(it.cmds.is_empty(), accepted);
+            assert_eq!(it.incomplete.is_empty(), accepted);
+        }
     }
 }

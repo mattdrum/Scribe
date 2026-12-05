@@ -1,0 +1,110 @@
+[
+  {
+    "name": "field-report",
+    "file_hex": "0100014805a403dc0b00083f78d0014401030c0f8c038c06010401010f01001555beacb9de26dd9b682d02001157191f02a7c66b2003000f5a8d78fee95b3a04002543a29a9fbcb6a3416dbecac1f6beb572df3005e01706b44207004d3747f6ba7fae2febe9130d8d95fdcf3ccf967c43be58e9b10f926bc14fedc7e007440519a7400804fa8305f6cd0509000f5fbcaa725a15ed0a001542e5a40360de36f02ea20b00335e2a3125af94a921db022859e3be6dc72def2c2cfe708ee9c40c000f3f0408820efd2c0d000d5764f5d73d8e0e000d5fbcb0599c6a0fbad5ad08b165",
+    "expected": [
+      "1. Incident Name (Optional)",
+      "Paper Lantern Drill",
+      "2. To (Name and Position)",
+      "Pilot Finch",
+      "3. From (Name and Position)",
+      "Relay Wren",
+      "4. Subject",
+      "Fictional inventory and logistics check",
+      "5. Date",
+      "2024-02-29",
+      "6. Time",
+      "1742Z",
+      "7. Message",
+      "All mock kits accounted for.",
+      "The third yellow container contains no operational equipment.",
+      "8. Approved by: Name",
+      "Marshal Heron",
+      "8. Approved by: Signature",
+      "TEST APPROVAL",
+      "8. Approved by: Position/Title",
+      "Exercise controller",
+      "9. Reply",
+      "Simulated receipt confirmed.",
+      "No real response requested.",
+      "10. Replied by: Name",
+      "Courier Tern",
+      "10. Replied by: Position/Title",
+      "Practice station",
+      "10. Replied by: Signature",
+      "TEST REPLY",
+      "10. Replied by: Date/Time",
+      "2024-03-01 0719L"
+    ],
+    "values": {
+      "incident_name": "Paper Lantern Drill",
+      "to": "Pilot Finch",
+      "from": "Relay Wren",
+      "subject": "Fictional inventory and logistics check",
+      "date": "2024-02-29",
+      "time": "1742Z",
+      "message": "All mock kits accounted for.\nThe third yellow container contains no operational equipment.",
+      "approved_name": "Marshal Heron",
+      "approved_signature": "TEST APPROVAL",
+      "approved_position": "Exercise controller",
+      "reply": "Simulated receipt confirmed.\nNo real response requested.",
+      "replied_name": "Courier Tern",
+      "replied_position": "Practice station",
+      "replied_signature": "TEST REPLY",
+      "replied_datetime": "2024-03-01 0719L"
+    }
+  },
+  {
+    "name": "field-report-long",
+    "file_hex": "0100014805a403dc0b00083f7880054401030c0f8c03f80a01040101010700dd095764f5d3f2b95252e2a9c5711457cf80e428fa9d84ff85638c5c41b313e4f5e3fd7fd325caed6a9d3900c22406f32d3714a08f08122734afaa2adc6c4283b078f27d5380f81a0fe30268c3017f55da9e28abe2455f8e2b059168870ccab9af43574c858d26ebe6f5a04e8bcb4a773361c13e27d053f20e3e116aaedaf5bfee68daaa0a0c269b43ee73b69900707428ca4c1f45b1be128050d0f9b41f8e057a06100885efb2030511e10591c91f7d5b7c5ce2702c80948a123e14cf74ede556083a87e63b6bc4a939cff3a44ae6ebd9253b0b329eadc8397d21b479b714c19441cd573bbd0f8b966a4c84ffc51c2b8b7275bcf1c58029b8fb5ac0cf3c69e074f8c63e3f1f4ec5e42b0d95facca8238f49d3d57694ecb5b117ed8ba86ab81c82c65c8545f2167c0d2367f77bdd9180e1e8a8b2058ae2544f7926048c1af083df39a4482c3f2a19585d48d82d7cfd468577b5df58e7fadb6a0fdac315252a1223f04e8e08b7007749ae9e42e2cd4081906c7808bb3f59237b543a1866881d9c45372a9513c914ddea76a445a038d5a39c8c0e68cc7408f14ca15d68b5944b0966daa6f118d89b57e187fc95388d7ea91fdfeb2c9e5eeb09eeba95ad72bf1f8a22802f6ae4e1ca356004e22399b5e4825d0955dc8e43cabf1885fde6029f127f46e8ff7cafb4d675e635aebe6da1d6562c1e877850f4ebbfe80afc9ce9e321d78442a016b977b7d32cf4b55615a6f4111b66ec51e9c68dabb98eee571105c69e8db2f09982f6a06261915ed3954af828c53a6b1f14f16bc1af181472aeca36efac39e2ad384ae45d29c33c6ede23c36df89643fdfbb4152c2c911c77f9f4dc8fc396060be64619430bbd0c8eb6bc7d80167b",
+    "expected": [
+      "7. Message",
+      "Practice line 01",
+      "Practice line 63",
+      "More field text omitted"
+    ],
+    "absent": [
+      "Practice line 65"
+    ],
+    "values": {
+      "message": "Practice line 01\nPractice line 02\nPractice line 03\nPractice line 04\nPractice line 05\nPractice line 06\nPractice line 07\nPractice line 08\nPractice line 09\nPractice line 10\nPractice line 11\nPractice line 12\nPractice line 13\nPractice line 14\nPractice line 15\nPractice line 16\nPractice line 17\nPractice line 18\nPractice line 19\nPractice line 20\nPractice line 21\nPractice line 22\nPractice line 23\nPractice line 24\nPractice line 25\nPractice line 26\nPractice line 27\nPractice line 28\nPractice line 29\nPractice line 30\nPractice line 31\nPractice line 32\nPractice line 33\nPractice line 34\nPractice line 35\nPractice line 36\nPractice line 37\nPractice line 38\nPractice line 39\nPractice line 40\nPractice line 41\nPractice line 42\nPractice line 43\nPractice line 44\nPractice line 45\nPractice line 46\nPractice line 47\nPractice line 48\nPractice line 49\nPractice line 50\nPractice line 51\nPractice line 52\nPractice line 53\nPractice line 54\nPractice line 55\nPractice line 56\nPractice line 57\nPractice line 58\nPractice line 59\nPractice line 60\nPractice line 61\nPractice line 62\nPractice line 63\nPractice line 64\nPractice line 65"
+    }
+  },
+  {
+    "name": "field-report-narrow-identifier",
+    "file_hex": "0100014805a403dc0b00083f787d4401030c0faf01b401010401010204000b5764f5ef800700c70149caa1cbece69994924cd527bc1872c3d69cd62d491f7a10fae739810921798f2c3c7e2f8bd7ca9eb6e48701809580e598f6c9293eb0cff4337a57e224a13370b8c29a349a7c1410cede74d9664b3f7f3bbf9ea0923fc76d191fd0dd47db911adf34706d93",
+    "expected": [
+      "Practice",
+      "7. Message"
+    ],
+    "absent": [
+      "ITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEM"
+    ],
+    "width_notice": "Form text omitted: too wide to fit",
+    "form_right": 187,
+    "values": {
+      "subject": "Practice",
+      "message": "ITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEMITEM"
+    }
+  },
+  {
+    "name": "field-report-future-dictionary",
+    "file_hex": "0100014805a403dc0b00083f78d0014401030c0f8c038c06010402010f01001555beacb9de26dd9b682d02001157191f02a7c66b2003000f5a8d78fee95b3a04002543a29a9fbcb6a3416dbecac1f6beb572df3005e01706b44207004d3747f6ba7fae2febe9130d8d95fdcf3ccf967c43be58e9b10f926bc14fedc7e007440519a7400804fa8305f6cd0509000f5fbcaa725a15ed0a001542e5a40360de36f02ea20b00335e2a3125af94a921db022859e3be6dc72def2c2cfe708ee9c40c000f3f0408820efd2c0d000d5764f5d73d8e0e000d5fbcb0599c6a0fbad5ad0807d0",
+    "expected": [],
+    "absent": [
+      "Paper Lantern Drill",
+      "Exercise controller"
+    ],
+    "notice": "install the required dictionaries"
+  },
+  {
+    "name": "field-report-missing-dictionary",
+    "file_hex": "0100014805a403dc0b00083f78d1014401030c0f8c038c0601fa0101010f01001555beacb9de26dd9b682d02001157191f02a7c66b2003000f5a8d78fee95b3a04002543a29a9fbcb6a3416dbecac1f6beb572df3005e01706b44207004d3747f6ba7fae2febe9130d8d95fdcf3ccf967c43be58e9b10f926bc14fedc7e007440519a7400804fa8305f6cd0509000f5fbcaa725a15ed0a001542e5a40360de36f02ea20b00335e2a3125af94a921db022859e3be6dc72def2c2cfe708ee9c40c000f3f0408820efd2c0d000d5764f5d73d8e0e000d5fbcb0599c6a0fbad5ad086d93",
+    "expected": [],
+    "absent": [
+      "Paper Lantern Drill",
+      "Exercise controller"
+    ],
+    "notice": "install the required dictionaries"
+  }
+]

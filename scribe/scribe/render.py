@@ -641,7 +641,7 @@ class Interpreter:
     def draw_form_chunks(self, doc):
         """Form records (x chunk, ext 68, SPEC 32.6): the receiver draws the form from its forms dictionary. The
         filled values are always exposed as self.form_records (forms.Record) and self.form_lines."""
-        from . import forms as FM
+        from . import dicts as FD, forms as FM
         self.form_records, self.form_lines = [], []
         for c in doc:
             if c.type != "x" or getattr(c, "ext_id", None) != FM.EXT_ID:
@@ -651,6 +651,13 @@ class Interpreter:
                                              "Form record uses a form, field or code newer than this receiver's dictionaries: "
                                              "skipped. Upgrade recommended.")
                 if rec is None:
+                    continue
+                try:
+                    if any(FD.version(i) < v for i, v in rec.dict_versions):
+                        raise ValueError("dictionary version not installed")
+                except (KeyError, OSError, ValueError):
+                    self.incomplete.append("Form body not shown: install the required dictionaries or update the viewer; "
+                                           "original form bytes retained.")
                     continue
                 self.form_records.append(rec)
                 self.form_lines += FM.lines(rec)

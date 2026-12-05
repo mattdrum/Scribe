@@ -577,39 +577,87 @@ fn h_legend(it: &mut Interp, a: &[Value]) {
     }
 }
 
-pub(crate) fn gpx(it: &Interp) -> String {
-    let mut s = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"SCRIBE viewer\">\n");
-    let len = it.wpt.len();
-    let cmp = usize::try_from(len.checked_ilog2().unwrap_or(0)).unwrap_or(usize::MAX);
-    let mut ids: Vec<u64> = if crate::fuel::charge(len.saturating_mul(cmp.saturating_add(1))) {
-        it.wpt.keys().copied().collect()
-    } else {
-        Vec::new()
-    };
-    ids.sort();
-    for id in ids {
-        let Some(w) = it.wpt.get(&id) else { continue };
-        let name = w.get(7).and_then(|v| v.as_str()).unwrap_or("");
-        if !crate::fuel::charge(name.len().saturating_add(1)) { break; }
-        s.push_str(&format!("<wpt lat=\"{:.5}\" lon=\"{:.5}\"><name>{}</name></wpt>\n", ll(w, 2), ll(w, 3), xml(name)));
+// A geometry export, not a round-trip SCRIBE record serialization. GPX orders
+// top-level waypoints, routes, then tracks; each route/track retains point order.
+pub(crate) fn gpx(it: &Interp) -> Option<String> {
+    use std::{collections::HashMap, fmt::Write};
+    fn sorted(records: &HashMap<u64, std::sync::Arc<Value>>) -> Option<Vec<&Value>> {
+        let len = records.len();
+        let log = usize::try_from(len.checked_ilog2().unwrap_or(0)).ok()?;
+        if !crate::fuel::charge(len.saturating_mul(log.saturating_add(1))) { return None; }
+        let mut items: Vec<_> = records.values().map(|item| item.as_ref()).collect();
+        items.sort_unstable_by_key(|item| item.get(1).and_then(Value::as_u64));
+        Some(items)
     }
-    for tk in it.track.values() {
-        if !crate::fuel::charge(1) { break; }
-        s.push_str("<trk><trkseg>\n");
-        if let Some(segs) = tk.get(4).and_then(|v| v.as_array()) {
-            'segments: for sg in segs {
-                if let Some(sg) = sg.as_array() {
-                    for p in sg {
-                        if !crate::fuel::charge(1) { break 'segments; }
-                        s.push_str(&format!("<trkpt lat=\"{:.5}\" lon=\"{:.5}\"/>\n", ll(p, 0), ll(p, 1)));
-                    }
+    fn name(out: &mut String, value: Option<&Value>, tag: &str) -> Option<()> {
+        let Some(text) = value.and_then(Value::as_str).filter(|s| !s.is_empty()) else { return Some(()) };
+        // Charge the worst-case escaped size before staging. XML cannot represent
+        // some valid UTF-8 scalars (e.g. a bare NUL); don't emit invalid XML.
+        if !crate::fuel::charge(text.len().saturating_mul(6).saturating_add(1))
+            || text.chars().any(|c| !matches!(c, '\t' | '\n' | '\r' | '\u{20}'..='\u{d7ff}' | '\u{e000}'..='\u{fffd}' | '\u{10000}'..='\u{10ffff}')) {
+            return None;
+        }
+        writeln!(out, "<{tag}>{}</{tag}>", xml(text)).ok()
+    }
+    fn point(out: &mut String, tag: &str, point: &Value, start: usize, prec: Option<&Value>,
+             elevation: Option<&Value>, label: Option<&Value>, comment: Option<&Value>) -> Option<()> {
+        if !crate::fuel::charge(256) { return None; }
+        let prec = prec.and_then(|v| v.get("$prec"));
+        let field = |i| prec.and_then(|v| v.get(i)).and_then(Value::as_u64).unwrap_or(0);
+        // GPX coordinates are WGS84. Don't silently reinterpret another datum.
+        if field(3usize) != 0 { return None; }
+        let precision = usize::try_from(field(0)).ok()?.checked_add(5)?;
+        let scale = *[1e5, 1e6, 1e7, 1e8].get(precision.checked_sub(5)?)?;
+        let lat = point.get(start)?.as_f64()? / scale;
+        let lon = point.get(start.checked_add(1)?)?.as_f64()? / scale;
+        if !(-90.0..=90.0).contains(&lat) || !(-180.0..=180.0).contains(&lon) { return None; }
+        let lon = if lon == 180.0 { -180.0 } else { lon };
+        writeln!(out, "<{tag} lat=\"{lat:.precision$}\" lon=\"{lon:.precision$}\">").ok()?;
+        if let Some(ele) = elevation.and_then(Value::as_f64) {
+            let (unit, digits) = *[(0.1, 1usize), (0.01, 2), (1.0, 0), (0.001, 3)].get(usize::try_from(field(1)).ok()?)?;
+            writeln!(out, "<ele>{:.digits$}</ele>", ele * unit).ok()?;
+        }
+        name(out, label, "name")?;
+        name(out, comment, "cmt")?;
+        writeln!(out, "</{tag}>").ok()
+    }
+    if it.wpt.is_empty() && it.route.is_empty() && it.track.is_empty() { return None; }
+    let mut out = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"SCRIBE viewer\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n");
+    for w in sorted(&it.wpt)? {
+        point(&mut out, "wpt", w, 2, w.get(9), w.get(4), w.get(7), w.get(8))?;
+    }
+    for route in sorted(&it.route)? {
+        if !crate::fuel::charge(64) { return None; }
+        out.push_str("<rte>\n");
+        name(&mut out, route.get(2), "name")?;
+        for item in route.get(4)?.as_array()? {
+            match item.get(0)?.as_str()? {
+                "w" => {
+                    let w = it.wpt.get(&item.get(1)?.as_u64()?)?;
+                    point(&mut out, "rtept", w, 2, w.get(9), w.get(4), w.get(7), None)?;
                 }
+                "p" => point(&mut out, "rtept", item, 1, route.get(5), None, None, None)?,
+                _ => return None,
             }
         }
-        s.push_str("</trkseg></trk>\n");
+        out.push_str("</rte>\n");
     }
-    s.push_str("</gpx>\n");
-    s
+    for track in sorted(&it.track)? {
+        if !crate::fuel::charge(64) { return None; }
+        out.push_str("<trk>\n");
+        name(&mut out, track.get(2), "name")?;
+        for seg in track.get(4)?.as_array()? {
+            if !crate::fuel::charge(64) { return None; }
+            out.push_str("<trkseg>\n");
+            for item in seg.as_array()? {
+                point(&mut out, "trkpt", item, 0, track.get(5), item.get(2), None, None)?;
+            }
+            out.push_str("</trkseg>\n");
+        }
+        out.push_str("</trk>\n");
+    }
+    out.push_str("</gpx>\n");
+    Some(out)
 }
 
 fn h_decl(it: &mut Interp, a: &[Value]) {

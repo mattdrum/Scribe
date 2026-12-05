@@ -343,8 +343,8 @@ pub fn render_full(bytes: &[u8]) -> Result<Frame, JsValue> {
     render(bytes)
 }
 
-fn view_json(bytes: &[u8], t_sec: f64, opts: RenderOpts) -> String {
-    let view = render_with_opts(bytes, &[], t_sec, 0, opts);
+fn view_json(bytes: &[u8], t_sec: f64, page: u32, opts: RenderOpts) -> String {
+    let view = render_with_opts(bytes, &[], t_sec, page, opts);
     json!({
         "svg": view.svg,
         "width": view.width,
@@ -367,7 +367,7 @@ fn view_json(bytes: &[u8], t_sec: f64, opts: RenderOpts) -> String {
 /// Credits are listed, not painted. The SVG is the same one the desktop viewer shows.
 #[wasm_bindgen]
 pub fn receiver(bytes: &[u8], t_sec: f64) -> String {
-    view_json(bytes, t_sec, RenderOpts::default())
+    view_json(bytes, t_sec, 0, RenderOpts::default())
 }
 
 /// The current frame, including a local orbit. `hide_badge` leaves the signature mark out.
@@ -379,10 +379,12 @@ pub fn receiver_export(
     yaw_add: f64,
     pitch_add: f64,
     distance_mul: f64,
+    page: Option<u32>,
 ) -> String {
     view_json(
         bytes,
         t_sec,
+        page.unwrap_or(0),
         RenderOpts {
             hide_badge,
             yaw_add,
@@ -395,10 +397,11 @@ pub fn receiver_export(
 
 /// Same picture as [`receiver`], plus a local 3D orbit that is not stored in the file.
 #[wasm_bindgen]
-pub fn receiver_view(bytes: &[u8], t_sec: f64, yaw_add: f64, pitch_add: f64, distance_mul: f64) -> String {
+pub fn receiver_view(bytes: &[u8], t_sec: f64, yaw_add: f64, pitch_add: f64, distance_mul: f64, page: Option<u32>) -> String {
     view_json(
         bytes,
         t_sec,
+        page.unwrap_or(0),
         RenderOpts { local_maps: true, attributions: false, yaw_add, pitch_add, distance_mul, hide_badge: false },
     )
 }

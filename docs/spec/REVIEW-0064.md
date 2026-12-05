@@ -38,3 +38,5 @@
 - **R64-05**: Approved raw logical T CRC plus tid, matched-only fields, version/full hash for nonlocal resources, and no wait for ext69.
 
 - **R64-06**: Approved admission and cumulative rollback semantics; compatible ADR 0009 limits carry forward and new numeric minima wait.
+
+- **R64-07**: Approved reserved-only HF, inert VHF, disabled echo and whole-object ACK; no PHY, timing, expiry or binding qualified.

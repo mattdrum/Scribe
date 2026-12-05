@@ -35,3 +35,4 @@ These notes address the independent review before further manifest execution. Th
 | [0046](0046-decoder-arithmetic-and-table-work.md) | Check decoder arithmetic and bound cumulative TABLE work. |
 | [0048](0048-v1-extension-envelopes.md) | Reserve bounded extension classes in byte 01 | approved direction; qualification open | V1 §§4–5 |
 | [0049](0049-v1-scoped-fallback.md) | Require verified fallback before strict semantic rejection | approved direction; qualification open | V1 §4 |
+| [0050](0050-v1-receive-exhaustion.md) | Separate successful exact spend from refused global work | approved direction; qualification open | V1 §§4,13 |

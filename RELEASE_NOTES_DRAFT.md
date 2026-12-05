@@ -21,6 +21,8 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## Safer by default
 
+- Receive work that fits exactly may commit. Actual global refusal rolls back the active object, preserves earlier committed output, and reports truncation.
+
 - Strict V1 readers consider verified fallback before rejecting unsupported semantics; Core shows an inert IMAGE placeholder with or without cap 128. Implementation qualification remains open.
 
 - The draft reserves bounded optional and must-understand byte-01 extension classes; writers must wait for registry, fallback, and compatibility checks.

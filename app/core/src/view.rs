@@ -1099,6 +1099,10 @@ impl Interp {
                     let r = nf(a.get(2).unwrap_or(&Value::Null));
                     let a0 = nf(a.get(3).unwrap_or(&Value::Null)) / 1024.0 * std::f64::consts::TAU;
                     let a1 = (nf(a.get(3).unwrap_or(&Value::Null)) + nf(a.get(4).unwrap_or(&Value::Null))) / 1024.0 * std::f64::consts::TAU;
+                    let arcs = f64_i32(((a1 - a0).abs() / std::f64::consts::FRAC_PI_2).ceil().clamp(1.0, 64.0));
+                    let generated = usize::try_from(arcs).unwrap_or_default()
+                        .saturating_add(if name == "ARC" { 1 } else { 3 });
+                    if !self.spend(generated) { return Err(fuel::EXHAUSTED.into()); }
                     if name == "ARC" {
                         self.shape(arc_segs(p.0, p.1, r, a0, a1, true), false, true, false, true);
                     } else {

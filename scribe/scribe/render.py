@@ -47,9 +47,16 @@ def ellipse_segs(cx, cy, rx, ry):
             ("C", (cx + kx, cy - ry), (cx + rx, cy - ky), (cx + rx, cy)), ("Z",)]
 
 
-def arc_segs(cx, cy, r, a0, a1, move=True):
+MAX_ARC_SEGMENTS = 64  # Same receive ceiling as the Rust viewer.
+
+
+def arc_subdivisions(a0, a1):
+    return max(1, math.ceil(min(MAX_ARC_SEGMENTS, abs(a1 - a0) / (math.pi / 2))))
+
+
+def arc_segs(cx, cy, r, a0, a1, move=True, *, segments=None):
     segs = []
-    n = max(1, math.ceil(abs(a1 - a0) / (math.pi / 2)))
+    n = arc_subdivisions(a0, a1) if segments is None else segments
     d = (a1 - a0) / n
     k = 4 / 3 * math.tan(d / 4)
     p = (cx + r * math.cos(a0), cy + r * math.sin(a0))
@@ -872,12 +879,15 @@ class Interpreter:
                 elif n in ("ARC", "PIE"):
                     (x, y), r, s0, sw = a
                     a0, a1 = s0 / 1024 * 2 * math.pi, (s0 + sw) / 1024 * 2 * math.pi
-                    if n == "ARC":
-                        self.shape(st, arc_segs(x, y, r, a0, a1), fill=False, open_=True)
-                    else:
-                        segs = [("M", (x, y))] + arc_segs(x, y, r, a0, a1, move=False) + [("Z",)]
-                        self.shape(st, segs)
+                    count = arc_subdivisions(a0, a1)
                     cp = a[0]
+                    if st["hidden"] or not self.spend(count + (1 if n == "ARC" else 3)):
+                        continue
+                    if n == "ARC":
+                        self.shape(st, arc_segs(x, y, r, a0, a1, segments=count), fill=False, open_=True)
+                    else:
+                        segs = [("M", (x, y))] + arc_segs(x, y, r, a0, a1, move=False, segments=count) + [("Z",)]
+                        self.shape(st, segs)
                 elif n.startswith("P_"):
                     if n == "P_END":
                         if path:
@@ -1364,8 +1374,22 @@ class Interpreter:
         self.be.clips = st["clips"]
         self.be.draw(tf_segs(st["m"], rrect_segs(x, y, w, h, 0)), ("solid", (236, 236, 232, 255)), None, 1, st, False)
         ts = dict(st); ts["tsize"] = 7; ts["tcolor"] = 3
-        for i in range(int(tx(lo0)), int(tx(lo1)) + 1):
-            for j in range(int(ty(la0)), int(ty(la1)) + 1):
+        # Bound fallback traversal just as the raster tile path does.
+        from .tiles import MAX_TILES
+        left, right = int(tx(lo0)), int(tx(lo1))
+        top, bottom = int(ty(la0)), int(ty(la1))
+        count = max(0, right - left + 1) * max(0, bottom - top + 1)
+        if count > MAX_TILES:
+            note = "Map tile placeholders exceed the renderer limit; showing the map background."
+            if note not in self.incomplete:
+                self.incomplete.append(note)
+            return
+        if not self.spend(count):
+            return
+        for i in range(left, right + 1):
+            for j in range(top, bottom + 1):
+                if self.budget.fuel.remaining == 0 or self.over_budget():
+                    return
                 lon_a = i / n * 360 - 180
                 lon_b = (i + 1) / n * 360 - 180
                 lat_a = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * j / n))))

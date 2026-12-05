@@ -8,6 +8,7 @@ use crate::fuel;
 use crate::hershey;
 use crate::r3d::Scene;
 use serde_json::{json, Value};
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -25,6 +26,46 @@ pub(crate) struct Clip {
 }
 
 const MAX_CLIP_DEPTH: usize = 128;
+type ObjectResult = Result<(), Cow<'static, str>>;
+const BAD_GEOMETRY: &str = "an object has invalid drawing geometry; it is not drawn";
+const BAD_SVG_ELEMENT: &str = "an invalid SVG element was omitted; other elements were exported";
+
+fn finite_path(segs: &[Seg]) -> bool {
+    let point = |p: Pt| p.0.is_finite() && p.1.is_finite();
+    segs.iter().all(|seg| match *seg {
+        Seg::M(p) | Seg::L(p) => point(p),
+        Seg::Q(a, b) => point(a) && point(b),
+        Seg::C(a, b, c) => point(a) && point(b) && point(c),
+        Seg::Z => true,
+    })
+}
+
+fn finite_paint(paint: &Option<Paint>) -> bool {
+    let point = |p: &Pt| p.0.is_finite() && p.1.is_finite();
+    match paint {
+        Some(Paint::Lin { a, b, stops }) => point(a) && point(b) && stops.iter().all(|(o, _)| o.is_finite()),
+        Some(Paint::Rad { c, r, stops }) => point(c) && r.is_finite() && stops.iter().all(|(o, _)| o.is_finite()),
+        Some(Paint::Hatch { spacing, width, .. }) => spacing.is_finite() && width.is_finite(),
+        _ => true,
+    }
+}
+
+fn validate_svg_path(c: &Cmd) -> Result<(), &'static str> {
+    if finite_path(&c.segs) && c.width.is_finite() && c.dashoff.is_finite()
+        && c.dash.iter().all(|d| d.is_finite() && *d >= 0.0)
+        && finite_paint(&c.fill) && finite_paint(&c.stroke) { Ok(()) } else { Err(BAD_SVG_ELEMENT) }
+}
+
+fn validate_svg_raster(im: &Raster) -> Result<(), &'static str> {
+    if [im.x, im.y, im.w, im.h].into_iter().chain(im.m).all(f64::is_finite)
+        && im.w > 0.0 && im.h > 0.0 { Ok(()) } else { Err(BAD_SVG_ELEMENT) }
+}
+
+fn validate_svg_text(t: &Tag) -> Result<(), &'static str> {
+    if [t.x, t.y, t.size].into_iter().all(f64::is_finite) && t.size > 0.0
+        && t.text.chars().all(|ch| matches!(ch, '\u{9}' | '\u{a}' | '\u{d}' | '\u{20}'..='\u{d7ff}' | '\u{e000}'..='\u{fffd}' | '\u{10000}'..='\u{10ffff}'))
+        { Ok(()) } else { Err(BAD_SVG_ELEMENT) }
+}
 
 #[deny(clippy::arithmetic_side_effects)]
 fn groundtrack_timing(op: &[Value]) -> Option<(i64, i64, i64)> {
@@ -487,6 +528,10 @@ impl Interp {
         }
         let dsegs = tf_segs(m, &segs);
         let width = self.st.width / 2.0 * mscale(m);
+        if !finite_path(&dsegs) || !width.is_finite() || !finite_paint(&fp) || !finite_paint(&sp) {
+            self.note_once(BAD_GEOMETRY);
+            return;
+        }
         let has_stroke = sp.is_some();
         self.cmds.push(Cmd {
             segs: dsegs,
@@ -513,9 +558,15 @@ impl Interp {
             self.note_once("the clip exceeds the viewer's render limit; its contents are not drawn");
             return;
         }
+        let segs = tf_segs(self.st.m, segs);
+        if !finite_path(&segs) {
+            self.st.hidden = true; // do not draw dependents outside a rejected clip
+            self.note_once(BAD_GEOMETRY);
+            return;
+        }
         self.st.clips = Some(Arc::new(Clip {
             parent: self.st.clips.clone(),
-            segs: tf_segs(self.st.m, segs),
+            segs,
             evenodd,
             depth,
         }));
@@ -965,7 +1016,10 @@ impl Interp {
             if !self.admit_op() {
                 break;
             }
-            let Some(a) = op.as_array() else { continue };
+            let Some(a) = op.as_array() else {
+                self.note_once("an invalid drawing object was omitted");
+                continue;
+            };
             let operands = a.iter().skip(1).fold(0usize, |n, value| {
                 n.saturating_add(value.as_array().map(Vec::len)
                     .or_else(|| value.as_str().map(str::len)).unwrap_or(0))
@@ -974,7 +1028,13 @@ impl Interp {
                 self.note_once(fuel::EXHAUSTED);
                 break;
             }
-            let name = a.get(0).unwrap_or(&Value::Null).as_str().unwrap_or("");
+            let Some(name) = a.first().and_then(Value::as_str) else {
+                self.note_once("an invalid drawing object was omitted");
+                continue;
+            };
+            // The Result boundary is local to one object, including objects
+            // visited inside symbols, patterns and repeats. No panic recovery.
+            let mut render_object = || -> ObjectResult {
             match name {
                 "NOP" | "END" | "OBJ_END" | "TIMELINE" | "TRACK" => {
                     if name == "TIMELINE" || name == "TRACK" {
@@ -1058,11 +1118,8 @@ impl Interp {
                             cp = path.cp;
                         }
                     } else {
-                        if path.is_none() {
-                            path = Some(PathState::new(cp));
-                        }
-                        let path = path.as_mut().unwrap();
-                        self.path_op(path, n, a);
+                        let path = path.get_or_insert_with(|| PathState::new(cp));
+                        self.path_op(path, n, a)?;
                         cp = path.cp;
                     }
                 }
@@ -1114,8 +1171,7 @@ impl Interp {
                 "GEOMARK" => self.geomark(nf(a.get(1).unwrap_or(&Value::Null)), nf(a.get(2).unwrap_or(&Value::Null)), nu(a.get(3).unwrap_or(&Value::Null)), a.get(4).unwrap_or(&Value::Null).as_str().unwrap_or("")),
                 "GROUNDTRACK" => {
                     let Some((start, dur, step)) = groundtrack_timing(a) else {
-                        self.note_once("a satellite ground track has out-of-range timing; it is not drawn");
-                        continue;
+                        return Err("a satellite ground track has out-of-range timing; it is not drawn".into());
                     };
                     self.groundtrack(nu(a.get(1).unwrap_or(&Value::Null)), start, dur, step);
                 }
@@ -1140,7 +1196,7 @@ impl Interp {
                 }
                 "SYMDEF" => {
                     let body = a.get(2).unwrap_or(&Value::Null);
-                    if !admit_copy(body, 128) { self.note_once(fuel::EXHAUSTED); break; }
+                    if !admit_copy(body, 128) { return Err(fuel::EXHAUSTED.into()); }
                     if let Some(body) = body.as_array() {
                         self.syms.insert(nu(a.get(1).unwrap_or(&Value::Null)), Arc::from(body.as_slice()));
                     }
@@ -1179,7 +1235,7 @@ impl Interp {
                     let key_work = self.tracks.get(&oid).map_or(0, |props| {
                         (0..=8).filter_map(|n| props.get(&n)).fold(0usize, |n, (_, keys)| n.saturating_add(keys.len()))
                     });
-                    if !self.spend(key_work) { break; }
+                    if !self.spend(key_work) { return Err(fuel::EXHAUSTED.into()); }
                     let tick = self.t * 100.0;
                     let val = |prop: u64, d: f64| -> f64 {
                         self.tracks.get(&oid).and_then(|m| m.get(&prop)).map(|(e, k)| crate::maps::ease(*e, k, tick)).unwrap_or(d)
@@ -1205,7 +1261,7 @@ impl Interp {
                     }
                     cp = p;
                 }
-                n if n.starts_with("M3_") => self.m3(n, a),
+                n if n.starts_with("M3_") => self.m3(n, a)?,
                 "LINK" => {
                     let p = npt(a.get(1).unwrap_or(&Value::Null));
                     let p1 = apply(self.st.m, Pt(p.0 + nf(a.get(2).unwrap_or(&Value::Null)), p.1 + nf(a.get(3).unwrap_or(&Value::Null))));
@@ -1259,16 +1315,21 @@ impl Interp {
                             self.exec(&scene.ops);
                             self.st = saved;
                         }
-                        Err(e) => self.note_once(&format!("SCHEM: {e}")),
+                        Err(e) => return Err(format!("SCHEM: {e}").into()),
                     }
                 }
                 n if crate::maps::is_map(n) => crate::maps::map_op(self, n, a),
-                other => self.note_once(&format!("op {other} is not drawn in this build")),
+                other => return Err(format!("op {other} is not drawn in this build").into()),
+            }
+            Ok(())
+            };
+            if let Err(notice) = render_object() {
+                self.note_once(&notice);
             }
         }
     }
 
-    fn path_op(&mut self, path: &mut PathState, name: &str, a: &[Value]) {
+    fn path_op(&mut self, path: &mut PathState, name: &str, a: &[Value]) -> ObjectResult {
         match name {
             "P_MOVE" => {
                 let p = npt(a.get(1).unwrap_or(&Value::Null));
@@ -1328,7 +1389,7 @@ impl Interp {
                 let closed = name.ends_with("_CL");
                 let points = a.get(1).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
                 // Prepay the source point staging and spline/path expansion.
-                if !self.spend(points.len().saturating_add(1).saturating_mul(4)) { return; }
+                if !self.spend(points.len().saturating_add(1).saturating_mul(4)) { return Err(fuel::EXHAUSTED.into()); }
                 let pts: Vec<_> = std::iter::once(path.cp).chain(points.iter().map(npt)).collect();
                 let cubs = catmull_to_cubics(&pts, closed);
                 for (_, c1, c2, p3) in &cubs {
@@ -1343,9 +1404,12 @@ impl Interp {
                 let closed = name.ends_with("_CL");
                 let points = a.get(1).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
                 // Prepay the source point staging and spline/path expansion.
-                if !self.spend(points.len().saturating_add(1).saturating_mul(4)) { return; }
+                if !self.spend(points.len().saturating_add(1).saturating_mul(4)) { return Err(fuel::EXHAUSTED.into()); }
                 let pts: Vec<_> = std::iter::once(path.cp).chain(points.iter().map(npt)).collect();
                 let cubs = bspline_to_cubics(&pts, closed);
+                if cubs.is_empty() {
+                    return Err("a B-spline has too few control points; it is not drawn".into());
+                }
                 if closed {
                     if matches!(path.segs.last(), Some(Seg::M(_))) {
                         path.segs.pop();
@@ -1371,6 +1435,7 @@ impl Interp {
             "P_CLOSE" => path.close(),
             _ => {}
         }
+        Ok(())
     }
 
     fn table(&mut self, pos: Pt, body: &Value) {
@@ -2124,20 +2189,23 @@ impl Interp {
         self.st = saved;
     }
 
-    fn m3(&mut self, name: &str, a: &[Value]) {
+    fn m3(&mut self, name: &str, a: &[Value]) -> ObjectResult {
         match name {
             "M3_LATHE" | "M3_EXTRUDE" => {
                 let id = nu(a.get(1).unwrap_or(&Value::Null));
                 let flags = nu(a.get(3).unwrap_or(&Value::Null));
                 let paint = nu(a.get(4).unwrap_or(&Value::Null));
                 let profile = a.get(5).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+                if name == "M3_LATHE" && profile.is_empty() {
+                    return Err("a lathe profile has no points; it is not drawn".into());
+                }
                 let xy = |point: &Value| { let Pt(x, y) = npt(point); (x, y) };
                 let admitted = if name == "M3_LATHE" {
                     self.scene.lathe_from(id, profile, usize::try_from(nu(a.get(2).unwrap_or(&Value::Null))).unwrap_or(usize::MAX), flags, paint, xy)
                 } else {
                     self.scene.extrude_from(id, profile, nf(a.get(2).unwrap_or(&Value::Null)), paint, xy)
                 };
-                if !admitted { self.note_once(fuel::EXHAUSTED); }
+                if !admitted { return Err(fuel::EXHAUSTED.into()); }
             }
             "M3_MESH" => self.note_once("M3_MESH is accepted; complex meshes draw when vertices parse"),
             "M3_WIRE" => {
@@ -2183,8 +2251,9 @@ impl Interp {
             }
             "M3_LIGHT" => self.scene.light = (nf(a.get(1).unwrap_or(&Value::Null)), nf(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null))),
             "M3_DRAW" => self.draw3d(nu(a.get(1).unwrap_or(&Value::Null)), npt(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null)), nu(a.get(4).unwrap_or(&Value::Null))),
-            _ => self.note_once(&format!("{name} is not drawn in this build")),
+            _ => return Err(format!("{name} is not drawn in this build").into()),
         }
+        Ok(())
     }
 
     fn draw3d(&mut self, gid: u64, pos: Pt, sc16: f64, mode: u64) {
@@ -2320,13 +2389,22 @@ fn clip_def(clip: &Clip, ids: &mut HashMap<*const Clip, usize>, defs: &mut Strin
     id
 }
 
-fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<Cmd>)>, rasters: &[Raster], tags: &[Tag]) -> String {
+fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<Cmd>)>, rasters: &[Raster], tags: &[Tag]) -> (String, Option<&'static str>) {
+    let mut notice = None;
     let mut defs = String::new();
     let mut body = String::new();
     let mut gid = 0u32;
     for (slot, (tw, th, cmds)) in patterns {
+        if ![*tw, *th].into_iter().all(|d| d.is_finite() && d > 0.0) {
+            notice = Some(BAD_SVG_ELEMENT);
+            continue;
+        }
         let mut inner = String::new();
         for c in cmds {
+            if let Err(reason) = validate_svg_path(c) {
+                notice = Some(reason);
+                continue;
+            }
             let fill = paint_attr(&c.fill, &mut defs, &mut gid, true, patterns);
             let stroke = paint_attr(&c.stroke, &mut defs, &mut gid, false, patterns);
             let (cap, join) = capjoin(c.capjoin);
@@ -2341,6 +2419,10 @@ fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<C
     let mut clip_ids = HashMap::new();
     for c in cmds {
         if c.segs.is_empty() { continue; }
+        if let Err(reason) = validate_svg_path(c) {
+            notice = Some(reason);
+            continue;
+        }
         let clip_attr = c.clips.as_deref().map_or_else(String::new, |clip| {
             let id = clip_def(clip, &mut clip_ids, &mut defs);
             format!(" clip-path=\"url(#c{id})\"")
@@ -2356,6 +2438,10 @@ fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<C
     }
     let mut under = String::new();
     for (i, im) in rasters.iter().enumerate() {
+        if let Err(reason) = validate_svg_raster(im) {
+            notice = Some(reason);
+            continue;
+        }
         let b64 = b64(&im.data);
         let (a, b, c, d, e, f) = (im.m[0], im.m[1], im.m[2], im.m[3], im.m[4], im.m[5]);
         under.push_str(&format!(
@@ -2366,15 +2452,19 @@ fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<C
     }
     let mut over = String::new();
     for t in tags {
+        if let Err(reason) = validate_svg_text(t) {
+            notice = Some(reason);
+            continue;
+        }
         let class = t.cls.as_ref().map(|s| format!(" class=\"{s}\"")).unwrap_or_default();
         over.push_str(&format!(
             "<text x=\"{}\" y=\"{}\" font-family=\"sans-serif\" font-size=\"{}\" fill=\"{}\" text-anchor=\"{}\"{class}>{}</text>",
             fmt(t.x), fmt(t.y), fmt(t.size), t.fill, t.anchor, xml_escape(&t.text)
         ));
     }
-    format!(
+    (format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}\" height=\"{h}\" viewBox=\"0 0 {w} {h}\"><rect width=\"100%\" height=\"100%\" fill=\"#fff\"/><defs>{defs}</defs>{under}{body}{over}</svg>"
-    )
+    ), notice)
 }
 
 fn fmt(v: f64) -> String {
@@ -2819,7 +2909,8 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     }
     let w = crate::casts::viewport_pixels(it.w);
     let h = crate::casts::viewport_pixels(it.h);
-    let svg = to_svg(w, h, &it.cmds, &it.patterns, &it.rasters, &it.tags);
+    let (svg, svg_notice) = to_svg(w, h, &it.cmds, &it.patterns, &it.rasters, &it.tags);
+    notices.extend(svg_notice.map(str::to_owned));
     // Preserve every reference entry in order, without painting labels into the artwork.
     notices.extend(reference_notices);
     let gpx = crate::maps::gpx(&it);
@@ -2995,6 +3086,38 @@ mod numeric_render_tests {
     }
 
     #[test]
+    fn no_op_spline_and_empty_lathe_do_not_block_sibling_geometry() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        i.exec(&[
+            json!(["P_BSPLINE_CL", []]),
+            json!(["P_END", 2]),
+            json!(["M3_LATHE", 1, 12, 1, 0, []]),
+            json!(["MOVE", [1, 2]]),
+            json!(["LINE", [3, 4]]),
+        ]);
+        assert!(i.incomplete.iter().any(|n| n.contains("B-spline")));
+        assert!(i.incomplete.iter().any(|n| n.contains("lathe profile")));
+        let (svg, notice) = to_svg(40, 40, &i.cmds, &i.patterns, &i.rasters, &i.tags);
+        assert!(svg.contains("M1 2L3 4"));
+        assert_eq!(notice, None);
+    }
+
+    #[test]
+    fn svg_element_error_keeps_following_elements() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        i.exec(&[json!(["MOVE", [1, 2]]), json!(["LINE", [3, 4]])]);
+        let invalid = Tag { x: 0.0, y: 3.0, size: 0.0, text: "zero size".into(),
+            fill: "#333".into(), anchor: "start".into(), cls: None };
+        let valid = Tag { x: 1.0, y: 2.0, size: 6.0, text: "sibling".into(),
+            fill: "#333".into(), anchor: "start".into(), cls: None };
+        let (svg, notice) = to_svg(40, 40, &i.cmds, &i.patterns, &i.rasters, &[invalid, valid]);
+        assert_eq!(notice, Some(BAD_SVG_ELEMENT));
+        assert!(svg.contains("M1 2L3 4") && svg.contains("sibling") && !svg.contains("zero size"));
+    }
+
+    #[test]
     fn svg_reuses_nested_clips_across_shapes() {
         let _fuel = fuel::Scope::enter();
         let mut i = Interp::new(0.0);
@@ -3012,7 +3135,8 @@ mod numeric_render_tests {
             inner.as_ref().unwrap(),
             i.cmds.first().unwrap().clips.as_ref().unwrap(),
         ));
-        let svg = to_svg(40, 40, &i.cmds, &i.patterns, &i.rasters, &i.tags);
+        let (svg, notice) = to_svg(40, 40, &i.cmds, &i.patterns, &i.rasters, &i.tags);
+        assert_eq!(notice, None);
         assert_eq!(svg.matches("<clipPath ").count(), 2);
         assert_eq!(svg.matches("clip-path=\"url(#c1)\"").count(), 2);
     }

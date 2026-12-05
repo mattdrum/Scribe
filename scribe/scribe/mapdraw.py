@@ -253,10 +253,25 @@ def draw_symbol(it, st, idx, x, y, size):
 
 
 # ------------------------------------------------------------------ records -> handlers
+def _invalid_map_date(it):
+    notice = "An out-of-range map date was ignored."
+    if notice not in it.warnings:
+        it.warnings.append(notice)
+
+
+def _explicit_map_date(it, date):
+    if date is not None:
+        try:
+            return M.from_days(date)
+        except (OverflowError, ValueError):
+            _invalid_map_date(it)
+    return None
+
+
 def h_mopt(it, st, flags, units, fmt, ext=0, date=None, datum=0):
     o = _opt(st)
     o.update(collide=bool(flags & 1), halo=not flags & 2, units=units if units in M.UNIT_KM else 0, fmt=fmt,
-             sphere=bool(ext & 1), magnetic=bool(ext & 2), date=None if date is None else M.from_days(date), datum=datum)
+             sphere=bool(ext & 1), magnetic=bool(ext & 2), date=_explicit_map_date(it, date), datum=datum)
     if datum and datum not in M._G.DATUMS:
         it.warnings.append(f"Unknown datum code {datum}: treated as WGS84. Upgrade recommended.")
         o["datum"] = datum = 0
@@ -276,7 +291,10 @@ def _map_date(it, st):
     ts = [r[5] for r in it.geo["WPT"].values() if r[5]] + [p[3] for t in it.geo["GTRACK"].values()
                                                            for sg in t[4] for p in sg if p[3]]
     if ts:
-        return _dt.datetime.fromtimestamp(max(ts), _dt.timezone.utc).date(), "record date"
+        try:
+            return _dt.datetime.fromtimestamp(max(ts), _dt.timezone.utc).date(), "record date"
+        except (OverflowError, OSError, ValueError):
+            _invalid_map_date(it)
     return _dt.date.today(), "receiver date"
 
 
@@ -943,8 +961,9 @@ def h_mdecl(it, st, corner, size, flags, date=None):
     if mv is None:
         return
     la, lo = _view_centre(mv)
-    if date is not None:
-        d, src = M.from_days(date), "map date"
+    d = _explicit_map_date(it, date)
+    if d is not None:
+        src = "map date"
     else:
         d, src = _map_date(it, st)
     f = MAG.field(la, lo, d)

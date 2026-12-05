@@ -3,6 +3,7 @@
 segments by the interpreter so every backend draws the same thing."""
 from __future__ import annotations
 import math
+from contextlib import contextmanager
 from . import format as F
 from .format import DEFAULT_STATE, STD_PALETTE
 from .geom import PathState
@@ -184,8 +185,11 @@ class Interpreter:
         self.orbits = {}
         self.links = []
         self.incomplete = []
+        self._object_failures = set()
         if hasattr(self.be, "set_offscreen_admission"):
             self.be.set_offscreen_admission(self.admit_offscreen)
+        if hasattr(self.be, "set_object_failure"):
+            self.be.set_object_failure(self._object_failure)
         self.warnings = []
         self.geo = {"WPT": {}, "ROUTE": {}, "GTRACK": {}, "AREA": {}}   # map records (maps.py)
         self.notices = []
@@ -229,6 +233,9 @@ class Interpreter:
             _, style, sp, wd, fg, bg = s
             return ("hatch", style, sp, wd, ca(self.color_of(fg)), ca(self.color_of(bg)) if bg else None)
         if s[0] == "pat":
+            if not getattr(self.be, "supports_pattern_tiles", True):
+                # The SVG backend's documented fallback for raster patterns.
+                return ("solid", (128, 128, 128, round(alpha)))
             tile = self.tile(s)
             return ("surf", tile, s[1], s[2]) if tile is not None else None
         stops = [(o / 255, ca(self.color_of(p))) for o, p in s[-1]]
@@ -275,6 +282,31 @@ class Interpreter:
         budget.offscreen_pixels_left -= pixels
         return True
 
+    def _object_failure(self, kind):
+        # Do not copy arbitrary exception text or retain unbounded diagnostics.
+        kind = kind if isinstance(kind, str) and len(kind) <= 40 and kind.isascii() else "object"
+        if kind not in self._object_failures and len(self._object_failures) < 32:
+            self._object_failures.add(kind)
+            self.incomplete.append(f"{kind}: a drawing object could not be rendered; omitted.")
+
+    def _handle_object_error(self, kind, error):
+        recover = getattr(self.be, "recover_object", None)
+        if recover is not None:
+            recover(error)
+        self._object_failure(kind)
+
+    @contextmanager
+    def _object_boundary(self, kind):
+        try:
+            yield
+        except F.ReceiveWorkLimit:
+            self._limit()
+        except MemoryError:
+            # Do not promise recovery from allocator/host failure.
+            raise
+        except Exception as error:
+            self._handle_object_error(kind, error)
+
     # document --------------------------------------------------------------
     def run(self, doc):
         # A separate preview/frame starts from the same decode remainder.
@@ -287,65 +319,68 @@ class Interpreter:
         for c in doc:
             if c.type == "A":
                 for op in c.ops:
-                    if op[0] == "TIMELINE":
-                        if _timeline_ms(op[1]) is not None:
-                            self.timeline = op[1:]
-                        else:
-                            note = "an animation timeline has out-of-range duration; it is not used"
-                            if note not in self.incomplete:
-                                self.incomplete.append(note)
-                    elif op[0] == "TRACK":
-                        _, oid, prop, ease, keys = op
-                        self.tracks.setdefault(oid, {})[prop] = (ease, keys)
+                    with self._object_boundary("animation record"):
+                        if op[0] == "TIMELINE":
+                            if _timeline_ms(op[1]) is not None:
+                                self.timeline = op[1:]
+                            else:
+                                note = "an animation timeline has out-of-range duration; it is not used"
+                                if note not in self.incomplete:
+                                    self.incomplete.append(note)
+                        elif op[0] == "TRACK":
+                            _, oid, prop, ease, keys = op
+                            self.tracks.setdefault(oid, {})[prop] = (ease, keys)
             elif c.type == "r":
                 for op in c.ops:
-                    from .mapdraw import collect as _collect_geo
-                    _collect_geo(self, op)
-                    if op[0] == "DATASET":
-                        self.datasets[op[1]] = (op[2], op[3])
-                    elif op[0] == "ORBIT":
-                        self.orbits[op[1]] = op
+                    with self._object_boundary("data record"):
+                        from .mapdraw import collect as _collect_geo
+                        _collect_geo(self, op)
+                        if op[0] == "DATASET":
+                            self.datasets[op[1]] = (op[2], op[3])
+                        elif op[0] == "ORBIT":
+                            self.orbits[op[1]] = op
             elif c.type == "G":
                 self.pages[c.page] = c.title
         for c in doc:
-            if c.type == "G":
-                page = c.page
-                continue
-            if c.type == "x" and getattr(c, "ext_id", None) == 67:
-                self.draw_tplref(c)         # SPEC 31: template by reference, expanded from the receiver's starter pack
-                continue
-            if not F.is_critical(c.type) or c.type in ("A",):
-                continue
-            if c.type not in F.CHUNK_TYPES or c.type == "X":
-                self.incomplete.append(f"chunk {c.type!r}" + (f" ext {c.ext_id}" if c.type == "X" else ""))
-                continue
-            if c.type == "D" and page != self.page:
-                continue
-            if c.type == "D" and self.layer_flags.get(c.pass_, 0) & 1 and not self.show_hidden:
-                continue
-            if c.type == "H":
-                self.begin(c)
-            elif c.type == "S":
-                for op in c.ops:
-                    if op[0] == "SYMDEF":
-                        self.symbols[op[1]] = op[2]
-            elif c.type == "T":
-                self.templates[c.tid] = c
-            elif c.type == "D":
-                st0 = self.fresh_state()
-                if getattr(c, "inherit_ctx", False):      # SPEC 28.5: an annotation inherits the parent's map view
-                    st0.update(getattr(self, "_ctx", {}))
-                self.exec_ops(c.ops, st0)
-                self._ctx = {**getattr(self, "_ctx", {}), **{k: st0[k] for k in ("map", "mapopt") if st0.get(k) is not None}}
-            elif c.type == "F":
-                t = self.templates.get(c.tid)
-                if t is None or F.template_crc(t) != c.tcrc:
-                    note = "Form template is missing or does not match; this form is not drawn."
-                    if note not in self.incomplete:
-                        self.incomplete.append(note)
+            with self._object_boundary("chunk"):
+                if c.type == "G":
+                    page = c.page
                     continue
-                self.begin(t)
-                self.exec_ops(t.ops, self.fresh_state(), fields=c.values)
+                if c.type == "x" and getattr(c, "ext_id", None) == 67:
+                    self.draw_tplref(c)         # SPEC 31: template by reference, expanded from the receiver's starter pack
+                    continue
+                if not F.is_critical(c.type) or c.type in ("A",):
+                    continue
+                if c.type not in F.CHUNK_TYPES or c.type == "X":
+                    self.incomplete.append(f"chunk {c.type!r}" + (f" ext {c.ext_id}" if c.type == "X" else ""))
+                    continue
+                if c.type == "D" and page != self.page:
+                    continue
+                if c.type == "D" and self.layer_flags.get(c.pass_, 0) & 1 and not self.show_hidden:
+                    continue
+                if c.type == "H":
+                    self.begin(c)
+                elif c.type == "S":
+                    for op in c.ops:
+                        if op[0] == "SYMDEF":
+                            self.symbols[op[1]] = op[2]
+                elif c.type == "T":
+                    self.templates[c.tid] = c
+                elif c.type == "D":
+                    st0 = self.fresh_state()
+                    if getattr(c, "inherit_ctx", False):      # SPEC 28.5: an annotation inherits the parent's map view
+                        st0.update(getattr(self, "_ctx", {}))
+                    self.exec_ops(c.ops, st0)
+                    self._ctx = {**getattr(self, "_ctx", {}), **{k: st0[k] for k in ("map", "mapopt") if st0.get(k) is not None}}
+                elif c.type == "F":
+                    t = self.templates.get(c.tid)
+                    if t is None or F.template_crc(t) != c.tcrc:
+                        note = "Form template is missing or does not match; this form is not drawn."
+                        if note not in self.incomplete:
+                            self.incomplete.append(note)
+                        continue
+                    self.begin(t)
+                    self.exec_ops(t.ops, self.fresh_state(), fields=c.values)
         self.draw_equipment_chunks(doc)
         self.draw_lexicon_chunks(doc)
         self.draw_form_chunks(doc)
@@ -389,31 +424,32 @@ class Interpreter:
         for c in doc:
             if c.type != "x" or getattr(c, "ext_id", None) != LX.EXT_ID:
                 continue
-            t = self._decode_extension(LX.from_chunk, c,
-                                       "Lexicon text damaged or from a newer format: skipped. Upgrade recommended.")
-            if t is None:
-                continue
-            unknown = []
-            s = LX.render(t, LX.load(), unknown)
-            self.lexicon_texts.append(s)
-            if unknown:
-                self.warnings.append(f"Lexicon text uses {len(unknown)} code(s) newer than this receiver's lexicon: "
-                                     "shown as [term #n]. Upgrade recommended.")
-            if not t.box or not self.w:
-                continue
-            x, y, w, h = t.box
-            st = self.fresh_state()
-            st.update(fill=0, stroke=0, dash=(), tcolor=1, talign=0, width=1)
-            rows = s.split("\n")
-            size = max(3.5, min(18.0, h / (len(rows) * 1.45)))
-            for ln in rows:
-                _, tw = hershey.place(0, ln, 0, 0, size, 0)
-                if tw > w:
-                    size = max(3.0, size * w / tw)
-            yy = y + size * 1.2
-            for ln in rows:
-                self.text(st, x, yy, ln, size=size)
-                yy += size * 1.45
+            with self._object_boundary("lexicon record"):
+                t = self._decode_extension(LX.from_chunk, c,
+                                           "Lexicon text damaged or from a newer format: skipped. Upgrade recommended.")
+                if t is None:
+                    continue
+                unknown = []
+                s = LX.render(t, LX.load(), unknown)
+                self.lexicon_texts.append(s)
+                if unknown:
+                    self.warnings.append(f"Lexicon text uses {len(unknown)} code(s) newer than this receiver's lexicon: "
+                                         "shown as [term #n]. Upgrade recommended.")
+                if not t.box or not self.w:
+                    continue
+                x, y, w, h = t.box
+                st = self.fresh_state()
+                st.update(fill=0, stroke=0, dash=(), tcolor=1, talign=0, width=1)
+                rows = s.split("\n")
+                size = max(3.5, min(18.0, h / (len(rows) * 1.45)))
+                for ln in rows:
+                    _, tw = hershey.place(0, ln, 0, 0, size, 0)
+                    if tw > w:
+                        size = max(3.0, size * w / tw)
+                yy = y + size * 1.2
+                for ln in rows:
+                    self.text(st, x, yy, ln, size=size)
+                    yy += size * 1.45
 
     def draw_tplref(self, c):
         """Template-by-reference chunk (x, ext 67, SPEC 31). With the starter pack: the pack's compiled T chunk, palette
@@ -459,15 +495,16 @@ class Interpreter:
         for c in doc:
             if c.type != "x" or getattr(c, "ext_id", None) != FM.EXT_ID:
                 continue
-            rec = self._decode_extension(FM.from_chunk, c,
-                                         "Form record uses a form, field or code newer than this receiver's dictionaries: "
-                                         "skipped. Upgrade recommended.")
-            if rec is None:
-                continue
-            self.form_records.append(rec)
-            self.form_lines += FM.lines(rec)
-            if rec.box and self.w:
-                FM.draw(self, rec)
+            with self._object_boundary("form record"):
+                rec = self._decode_extension(FM.from_chunk, c,
+                                             "Form record uses a form, field or code newer than this receiver's dictionaries: "
+                                             "skipped. Upgrade recommended.")
+                if rec is None:
+                    continue
+                self.form_records.append(rec)
+                self.form_lines += FM.lines(rec)
+                if rec.box and self.w:
+                    FM.draw(self, rec)
 
     def draw_equipment_chunks(self, doc):
         """Equipment lists (x chunk, ext 65, SPEC 29): resolved with the receiver's own dictionary. With a box the
@@ -477,36 +514,37 @@ class Interpreter:
         for c in doc:
             if c.type != "x" or getattr(c, "ext_id", None) != E.EXT_ID:
                 continue
-            eq = self._decode_extension(E.from_chunk, c,
-                                        "Equipment list damaged or from a newer format: skipped. Upgrade recommended.")
-            if eq is None:
-                continue
-            d = E.load()
-            lines = E.lines(eq, d)
-            self.equipment_lines += lines
-            unknown = [ln for ln in lines if "unknown " in ln and "(dict v" in ln]
-            if eq.dict_id != d.dict_id:
-                self.warnings.append(f"Equipment dictionary id {eq.dict_id} is not installed: codes are shown as unknown. "
-                                     f"Upgrade or install it.")
-            elif unknown:
-                self.warnings.append(f"Equipment dictionary: {len(unknown)} item(s) use dictionary v{eq.dict_version} "
-                                     f"(this receiver has v{d.version}) and show as unknown. Upgrade recommended.")
-            if not eq.box or not self.w:
-                continue
-            x, y, w, h = eq.box
-            st = self.fresh_state()
-            st.update(fill=0, stroke=0, dash=(), tcolor=1, talign=0, width=1)
-            rows = ([eq.title] if eq.title else []) + ["- " + ln for ln in lines]
-            n = max(1, len(rows))
-            size = max(3.5, min(9.0, h / (n * 1.55)))
-            for ln in rows:                                 # shrink to the longest line
-                _, tw = hershey.place(0, ln, 0, 0, size, 0)
-                if tw > w:
-                    size = max(3.0, size * w / tw)
-            yy = y + size * 1.2
-            for i, ln in enumerate(rows):
-                self.text(st, x, yy, ln, size=size * (1.15 if (eq.title and i == 0) else 1.0))
-                yy += size * 1.55
+            with self._object_boundary("equipment record"):
+                eq = self._decode_extension(E.from_chunk, c,
+                                            "Equipment list damaged or from a newer format: skipped. Upgrade recommended.")
+                if eq is None:
+                    continue
+                d = E.load()
+                lines = E.lines(eq, d)
+                self.equipment_lines += lines
+                unknown = [ln for ln in lines if "unknown " in ln and "(dict v" in ln]
+                if eq.dict_id != d.dict_id:
+                    self.warnings.append(f"Equipment dictionary id {eq.dict_id} is not installed: codes are shown as unknown. "
+                                         f"Upgrade or install it.")
+                elif unknown:
+                    self.warnings.append(f"Equipment dictionary: {len(unknown)} item(s) use dictionary v{eq.dict_version} "
+                                         f"(this receiver has v{d.version}) and show as unknown. Upgrade recommended.")
+                if not eq.box or not self.w:
+                    continue
+                x, y, w, h = eq.box
+                st = self.fresh_state()
+                st.update(fill=0, stroke=0, dash=(), tcolor=1, talign=0, width=1)
+                rows = ([eq.title] if eq.title else []) + ["- " + ln for ln in lines]
+                n = max(1, len(rows))
+                size = max(3.5, min(9.0, h / (n * 1.55)))
+                for ln in rows:                                 # shrink to the longest line
+                    _, tw = hershey.place(0, ln, 0, 0, size, 0)
+                    if tw > w:
+                        size = max(3.0, size * w / tw)
+                yy = y + size * 1.2
+                for i, ln in enumerate(rows):
+                    self.text(st, x, yy, ln, size=size * (1.15 if (eq.title and i == 0) else 1.0))
+                    yy += size * 1.55
 
     def badge(self, msg):
         st = self.fresh_state()
@@ -785,209 +823,220 @@ class Interpreter:
             if b.steps > MAX_STEPS or not self.spend():
                 self._limit()
                 break
-            n = op[0]
-            a = op[1:]
-            if n == "MARKERS":
-                st["markers"] = a
-            elif n == "DASHOFF":
-                st["dashoff"] = a[0]
-            elif n in ("FILL", "STROKE", "WIDTH", "FONT", "TSIZE", "TALIGN", "TCOLOR",
-                     "CAPJOIN", "DASH", "SHIFT"):
-                key = {"TSIZE": "tsize", "TALIGN": "talign", "TCOLOR": "tcolor",
-                       "CAPJOIN": "capjoin"}.get(n, n.lower())
-                st[key] = a[0]
-            elif n == "ALPHA":
-                st["local_alpha"] = a[0]
-                st["alpha"] = int(a[0] * st["object_opacity"])
-            elif n in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN"):
-                self.palette_op(op)
-            elif n == "MOVE":
-                cp = a[0]
-            elif n == "LINE":
-                self.shape(st, [("M", cp), ("L", a[0])], fill=False,
-                           kind=("line", cp, a[0]), open_=True)
-                cp = a[0]
-            elif n in ("POLYLINE", "POLYGON"):
-                pts = [cp] + list(a[0])
-                segs = [("M", pts[0])] + [("L", p) for p in pts[1:]]
-                if n == "POLYGON":
-                    segs.append(("Z",))
-                    self.shape(st, segs, kind=("polygon", pts))
-                else:
-                    self.shape(st, segs, fill=False, kind=("polyline", pts), open_=True)
-                cp = pts[-1]
-            elif n in ("RECT", "RRECT"):
-                (x, y), w, h = a[0], a[1], a[2]
-                r = a[3] if n == "RRECT" else 0
-                self.shape(st, rrect_segs(x, y, w, h, r), kind=("rect", x, y, w, h, r))
-                cp = a[0]
-            elif n == "CIRCLE":
-                (x, y), r = a
-                self.shape(st, ellipse_segs(x, y, r, r), kind=("circle", x, y, r))
-                cp = a[0]
-            elif n == "ELLIPSE":
-                (x, y), rx, ry = a
-                self.shape(st, ellipse_segs(x, y, rx, ry), kind=("ellipse", x, y, rx, ry))
-                cp = a[0]
-            elif n in ("ARC", "PIE"):
-                (x, y), r, s0, sw = a
-                a0, a1 = s0 / 1024 * 2 * math.pi, (s0 + sw) / 1024 * 2 * math.pi
-                if n == "ARC":
-                    self.shape(st, arc_segs(x, y, r, a0, a1), fill=False, open_=True)
-                else:
-                    segs = [("M", (x, y))] + arc_segs(x, y, r, a0, a1, move=False) + [("Z",)]
-                    self.shape(st, segs)
-                cp = a[0]
-            elif n.startswith("P_"):
-                if n == "P_END":
+            n = "object"
+            try:
+                n = op[0]
+                a = op[1:]
+                if n == "MARKERS":
+                    st["markers"] = a
+                elif n == "DASHOFF":
+                    st["dashoff"] = a[0]
+                elif n in ("FILL", "STROKE", "WIDTH", "FONT", "TSIZE", "TALIGN", "TCOLOR",
+                         "CAPJOIN", "DASH", "SHIFT"):
+                    key = {"TSIZE": "tsize", "TALIGN": "talign", "TCOLOR": "tcolor",
+                           "CAPJOIN": "capjoin"}.get(n, n.lower())
+                    st[key] = a[0]
+                elif n == "ALPHA":
+                    st["local_alpha"] = a[0]
+                    st["alpha"] = int(a[0] * st["object_opacity"])
+                elif n in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN"):
+                    self.palette_op(op)
+                elif n == "MOVE":
+                    cp = a[0]
+                elif n == "LINE":
+                    self.shape(st, [("M", cp), ("L", a[0])], fill=False,
+                               kind=("line", cp, a[0]), open_=True)
+                    cp = a[0]
+                elif n in ("POLYLINE", "POLYGON"):
+                    pts = [cp] + list(a[0])
+                    segs = [("M", pts[0])] + [("L", p) for p in pts[1:]]
+                    if n == "POLYGON":
+                        segs.append(("Z",))
+                        self.shape(st, segs, kind=("polygon", pts))
+                    else:
+                        self.shape(st, segs, fill=False, kind=("polyline", pts), open_=True)
+                    cp = pts[-1]
+                elif n in ("RECT", "RRECT"):
+                    (x, y), w, h = a[0], a[1], a[2]
+                    r = a[3] if n == "RRECT" else 0
+                    self.shape(st, rrect_segs(x, y, w, h, r), kind=("rect", x, y, w, h, r))
+                    cp = a[0]
+                elif n == "CIRCLE":
+                    (x, y), r = a
+                    self.shape(st, ellipse_segs(x, y, r, r), kind=("circle", x, y, r))
+                    cp = a[0]
+                elif n == "ELLIPSE":
+                    (x, y), rx, ry = a
+                    self.shape(st, ellipse_segs(x, y, rx, ry), kind=("ellipse", x, y, rx, ry))
+                    cp = a[0]
+                elif n in ("ARC", "PIE"):
+                    (x, y), r, s0, sw = a
+                    a0, a1 = s0 / 1024 * 2 * math.pi, (s0 + sw) / 1024 * 2 * math.pi
+                    if n == "ARC":
+                        self.shape(st, arc_segs(x, y, r, a0, a1), fill=False, open_=True)
+                    else:
+                        segs = [("M", (x, y))] + arc_segs(x, y, r, a0, a1, move=False) + [("Z",)]
+                        self.shape(st, segs)
+                    cp = a[0]
+                elif n.startswith("P_"):
+                    if n == "P_END":
+                        if path:
+                            fl = a[0]
+                            self.shape(st, path.segs, fill=bool(fl & 1), stroke=bool(fl & 2),
+                                       evenodd=bool(fl & 4), open_=not any(s[0] == "Z" for s in path.segs))
+                            cp = path.cp
+                        path = None
+                    else:
+                        if path is None:
+                            path = PathState(cp)
+                        path.op(n, a[0] if a else None)
+                        cp = path.cp
+                        if n in ("P_CATMULL_CL", "P_BSPLINE_CL"):
+                            pass
+                elif n == "CLIP":
                     if path:
-                        fl = a[0]
-                        self.shape(st, path.segs, fill=bool(fl & 1), stroke=bool(fl & 2),
-                                   evenodd=bool(fl & 4), open_=not any(s[0] == "Z" for s in path.segs))
+                        self.add_clip(st, path.segs, bool(a[0] & 1))
                         cp = path.cp
                     path = None
-                else:
-                    if path is None:
-                        path = PathState(cp)
-                    path.op(n, a[0] if a else None)
-                    cp = path.cp
-                    if n in ("P_CATMULL_CL", "P_BSPLINE_CL"):
-                        pass
-            elif n == "CLIP":
-                if path:
-                    self.add_clip(st, path.segs, bool(a[0] & 1))
-                    cp = path.cp
-                path = None
-            elif n == "CLIPRECT":
-                (x, y), w, h = a
-                self.add_clip(st, rrect_segs(x, y, w, h, 0))
-                cp = a[0]
-            elif n == "TEXTPATH":
-                if path:
-                    self.text_on_path(st, path.segs, *a)
-                    cp = path.cp
-                path = None
-            elif n == "QR":
-                self.qr(st, *a)
-                cp = a[0]
-            elif n == "CHART":
-                self.chart(st, *a)
-                cp = a[0]
-            elif n == "MAPVIEW":
-                self.mapview(st, *a)
-                cp = a[0]
-            elif n in ("GEOPATH", "GEOMARK", "GROUNDTRACK"):
-                if st["map"]:
-                    getattr(self, n.lower())(st, *a)
-            elif n == "REPEAT":
-                cnt, dx, dy, dr, body = a
-                for i in range(min(cnt, MAX_REPEAT)):
-                    if b.steps > MAX_STEPS or not self.spend():
+                elif n == "CLIPRECT":
+                    (x, y), w, h = a
+                    self.add_clip(st, rrect_segs(x, y, w, h, 0))
+                    cp = a[0]
+                elif n == "TEXTPATH":
+                    if path:
+                        self.text_on_path(st, path.segs, *a)
+                        cp = path.cp
+                    path = None
+                elif n == "QR":
+                    self.qr(st, *a)
+                    cp = a[0]
+                elif n == "CHART":
+                    self.chart(st, *a)
+                    cp = a[0]
+                elif n == "MAPVIEW":
+                    self.mapview(st, *a)
+                    cp = a[0]
+                elif n in ("GEOPATH", "GEOMARK", "GROUNDTRACK"):
+                    if st["map"]:
+                        getattr(self, n.lower())(st, *a)
+                elif n == "REPEAT":
+                    cnt, dx, dy, dr, body = a
+                    for i in range(min(cnt, MAX_REPEAT)):
+                        if b.steps > MAX_STEPS or not self.spend():
+                            break
+                        sub = dict(st)
+                        t_ = dr * i / 1024 * 2 * math.pi
+                        c_, s_ = math.cos(t_), math.sin(t_)
+                        sub["m"] = mul(st["m"], (c_, s_, -s_, c_, dx * i, dy * i))
+                        self.exec_ops(body, sub, fields)
+                elif n.startswith("M3_"):
+                    if n == "M3_DRAW":
+                        self.draw3d(st, *a)
+                    else:
+                        try:
+                            self.scene.op(n, a, charge=b.fuel.charge)
+                        except F.ReceiveWorkLimit:
+                            self._limit()
+                elif n == "LINK":
+                    (x, y), w, h, act, target = a
+                    p0, p1 = apply(st["m"], (x, y)), apply(st["m"], (x + w, y + h))
+                    self.links.append((p0, p1, act, target))
+                    cp = a[0]
+                elif n == "IMAGE":
+                    if not st["hidden"]:
+                        self.image(st, *a)
+                    cp = a[0]
+                elif n == "XOPM":
+                    self.incomplete.append(f"ext op {a[0]}")
+                elif n == "XOP":
+                    from . import dims as _dims
+                    if a[0] == _dims.EXT_ID and not self.unsupported & _dims.CAP_DIMS:
+                        try:
+                            _dims.render(self, st, a[1])
+                        except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic) as exc:
+                            self.warnings.append(str(exc))
+                elif n in _MAP_OPS:
+                    from .mapdraw import exec_op as _map_op
+                    _map_op(self, st, n, a)
+                elif n == "SCHEM":
+                    from .schematic import render_op as _schem_op
+                    _schem_op(self, st, a[0])
+                elif n == "TEXT":
+                    self.text(st, *a[0], a[1])
+                    cp = a[0]
+                elif n == "FIELD":
+                    v = fields[a[1]] if fields and a[1] < len(fields) else ""
+                    self.text(st, *a[0], v)
+                    cp = a[0]
+                elif n == "TABLE":
+                    self.table(st, a[0], *a[1], fields)
+                    cp = a[0]
+                elif n == "PUSH":
+                    stack.append((dict(st), cp))
+                elif n == "POP":
+                    if stack:           # a POP with nothing pushed (damaged stream) is ignored
+                        st, cp = stack.pop()
+                elif n == "TRANSLATE":
+                    st["m"] = mul(st["m"], (1, 0, 0, 1, a[0], a[1]))
+                elif n == "SCALE":
+                    st["m"] = mul(st["m"], (a[0] / 256, 0, 0, a[1] / 256, 0, 0))
+                elif n == "ROTATE":
+                    t = a[0] / 1024 * 2 * math.pi
+                    c, s = math.cos(t), math.sin(t)
+                    st["m"] = mul(st["m"], (c, s, -s, c, 0, 0))
+                elif n == "MATRIX":
+                    st["m"] = mul(st["m"], (a[0] / 1024, a[1] / 1024, a[2] / 1024, a[3] / 1024,
+                                            a[4], a[5]))
+                elif n == "USE":
+                    sid, (x, y), sc = a
+                    body = self.symbols.get(sid)
+                    if body is not None:
+                        sub = dict(st)
+                        sub["m"] = mul(st["m"], (sc / 16, 0, 0, sc / 16, x, y))
+                        self.exec_ops(body, sub, fields)
+                    else:
+                        self.missing_symbol(st, x, y, sc, sid)
+                    cp = (x, y)
+                elif n == "OBJ":
+                    oid, (px, py) = a
+                    tr = self.tracks.get(oid, {})
+                    tick = self.t * 100
+                    if not self.spend(sum(len(tr[k][1]) for k in range(9) if k in tr)):
                         break
-                    sub = dict(st)
-                    t_ = dr * i / 1024 * 2 * math.pi
-                    c_, s_ = math.cos(t_), math.sin(t_)
-                    sub["m"] = mul(st["m"], (c_, s_, -s_, c_, dx * i, dy * i))
-                    self.exec_ops(body, sub, fields)
-            elif n.startswith("M3_"):
-                if n == "M3_DRAW":
-                    self.draw3d(st, *a)
-                else:
-                    try:
-                        self.scene.op(n, a, charge=b.fuel.charge)
-                    except F.ReceiveWorkLimit:
-                        self._limit()
-            elif n == "LINK":
-                (x, y), w, h, act, target = a
-                p0, p1 = apply(st["m"], (x, y)), apply(st["m"], (x + w, y + h))
-                self.links.append((p0, p1, act, target))
-                cp = a[0]
-            elif n == "IMAGE":
-                if not st["hidden"]:
-                    self.image(st, *a)
-                cp = a[0]
-            elif n == "XOPM":
-                self.incomplete.append(f"ext op {a[0]}")
-            elif n == "XOP":
-                from . import dims as _dims
-                if a[0] == _dims.EXT_ID and not self.unsupported & _dims.CAP_DIMS:
-                    try:
-                        _dims.render(self, st, a[1])
-                    except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic) as exc:
-                        self.warnings.append(str(exc))
-            elif n in _MAP_OPS:
-                from .mapdraw import exec_op as _map_op
-                _map_op(self, st, n, a)
-            elif n == "SCHEM":
-                from .schematic import render_op as _schem_op
-                _schem_op(self, st, a[0])
-            elif n == "TEXT":
-                self.text(st, *a[0], a[1])
-                cp = a[0]
-            elif n == "FIELD":
-                v = fields[a[1]] if fields and a[1] < len(fields) else ""
-                self.text(st, *a[0], v)
-                cp = a[0]
-            elif n == "TABLE":
-                self.table(st, a[0], *a[1], fields)
-                cp = a[0]
-            elif n == "PUSH":
-                stack.append((dict(st), cp))
-            elif n == "POP":
-                if stack:           # a POP with nothing pushed (damaged stream) is ignored
-                    st, cp = stack.pop()
-            elif n == "TRANSLATE":
-                st["m"] = mul(st["m"], (1, 0, 0, 1, a[0], a[1]))
-            elif n == "SCALE":
-                st["m"] = mul(st["m"], (a[0] / 256, 0, 0, a[1] / 256, 0, 0))
-            elif n == "ROTATE":
-                t = a[0] / 1024 * 2 * math.pi
-                c, s = math.cos(t), math.sin(t)
-                st["m"] = mul(st["m"], (c, s, -s, c, 0, 0))
-            elif n == "MATRIX":
-                st["m"] = mul(st["m"], (a[0] / 1024, a[1] / 1024, a[2] / 1024, a[3] / 1024,
-                                        a[4], a[5]))
-            elif n == "USE":
-                sid, (x, y), sc = a
-                body = self.symbols.get(sid)
-                if body is not None:
-                    sub = dict(st)
-                    sub["m"] = mul(st["m"], (sc / 16, 0, 0, sc / 16, x, y))
-                    self.exec_ops(body, sub, fields)
-                else:
-                    self.missing_symbol(st, x, y, sc, sid)
-                cp = (x, y)
-            elif n == "OBJ":
-                oid, (px, py) = a
-                tr = self.tracks.get(oid, {})
-                tick = self.t * 100
-                if not self.spend(sum(len(tr[k][1]) for k in range(9) if k in tr)):
-                    break
 
-                def val(p, d):
-                    if p in tr:
-                        return _interp(tr[p][1], tick, tr[p][0])
-                    return d
-                tx, ty = val(0, 0), val(1, 0)
-                rot = val(2, 0) / 1024 * 2 * math.pi
-                sc = val(3, 256) / 256
-                op_ = val(4, 255)
-                vis = val(5, 1)
-                st["rot3"] = tuple(st["rot3"][i] + val(6 + i, 0) for i in range(3))
-                c, s = math.cos(rot), math.sin(rot)
-                m = st["m"]
-                m = mul(m, (1, 0, 0, 1, px + tx, py + ty))
-                m = mul(m, (c * sc, s * sc, -s * sc, c * sc, 0, 0))
-                m = mul(m, (1, 0, 0, 1, -px, -py))
-                st["m"] = m
-                st["object_opacity"] *= max(0, min(255, op_)) / 255
-                st["alpha"] = int(st["local_alpha"] * st["object_opacity"])
-                if vis < 0.5:
-                    st["hidden"] = True
-                cp = (px, py)
-            elif n in ("OBJ_END", "NOP", "END", "SYMDEF", "TIMELINE", "TRACK"):
-                if n == "SYMDEF":
-                    self.symbols[a[0]] = a[1]
+                    def val(p, d):
+                        if p in tr:
+                            return _interp(tr[p][1], tick, tr[p][0])
+                        return d
+                    tx, ty = val(0, 0), val(1, 0)
+                    rot = val(2, 0) / 1024 * 2 * math.pi
+                    sc = val(3, 256) / 256
+                    op_ = val(4, 255)
+                    vis = val(5, 1)
+                    st["rot3"] = tuple(st["rot3"][i] + val(6 + i, 0) for i in range(3))
+                    c, s = math.cos(rot), math.sin(rot)
+                    m = st["m"]
+                    m = mul(m, (1, 0, 0, 1, px + tx, py + ty))
+                    m = mul(m, (c * sc, s * sc, -s * sc, c * sc, 0, 0))
+                    m = mul(m, (1, 0, 0, 1, -px, -py))
+                    st["m"] = m
+                    st["object_opacity"] *= max(0, min(255, op_)) / 255
+                    st["alpha"] = int(st["local_alpha"] * st["object_opacity"])
+                    if vis < 0.5:
+                        st["hidden"] = True
+                    cp = (px, py)
+                elif n in ("OBJ_END", "NOP", "END", "SYMDEF", "TIMELINE", "TRACK"):
+                    if n == "SYMDEF":
+                        self.symbols[a[0]] = a[1]
+            except F.ReceiveWorkLimit:
+                self._limit()
+                break
+            except MemoryError:
+                raise
+            except Exception as error:
+                self._handle_object_error(n, error)
+                if isinstance(n, str) and (n.startswith("P_") or n in ("CLIP", "TEXTPATH")):
+                    path = None
         return st
 
     # ------------------------------------------------------------ text on path
@@ -1532,6 +1581,12 @@ class CairoBackend:
         self.ctx.identity_matrix()
         self.ctx.scale(sx, sy)
 
+    def recover_object(self, error):
+        # Cairo errors are sticky on a context, not on a healthy surface.
+        if isinstance(error, self.cairo.Error) and self.surface is not None:
+            self.ctx = self.cairo.Context(self.surface)
+            self.ctx.scale(self.sx, self.sy)
+
     def _apply_clips(self):
         c = self.ctx
         for segs, eo in self.clips:
@@ -1692,9 +1747,11 @@ class CairoBackend:
             c.save()
             self._apply_clips()
             self.clips, saved = (), self.clips
-            self.draw(segs, fp, sp, width, st, evenodd)
-            self.clips = saved
-            c.restore()
+            try:
+                self.draw(segs, fp, sp, width, st, evenodd)
+            finally:
+                self.clips = saved
+                c.restore()
             return
         self._path(segs)
         if fp:

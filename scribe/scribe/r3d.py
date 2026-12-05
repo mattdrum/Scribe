@@ -62,7 +62,9 @@ class Scene:
     def op(self, n, a, *, charge=_unmetered):
         if n == "M3_LATHE":
             mid, seg, flags, paint, prof = a
-            charge(max(1, len(prof)) * min(max(seg, 3), 720) * 4)
+            if not prof:
+                raise ValueError("Lathe has no profile; object omitted.")
+            charge(len(prof) * min(max(seg, 3), 720) * 4)
             self.meshes[mid] = lathe(prof, min(max(seg, 3), 720), flags, paint)   # SPEC 21, as app/core/src/r3d.rs
         elif n == "M3_EXTRUDE":
             mid, depth, flags, paint, poly = a
@@ -70,7 +72,9 @@ class Scene:
             self.meshes[mid] = extrude(poly, depth, paint)
         elif n == "M3_MESH":
             mid, paint, verts, faces = a
-            charge(len(verts) + len(faces) + sum(map(len, faces)))
+            charge(len(verts) + len(faces) + 2 * sum(map(len, faces)))
+            if any(not 0 <= i < len(verts) for face in faces for i in face):
+                raise ValueError("Mesh contains an out-of-range vertex index; object omitted.")
             self.meshes[mid] = [("f", [verts[i] for i in f], paint) for f in faces]
         elif n == "M3_WIRE":
             mid, paint, width, lines = a
@@ -180,6 +184,8 @@ MAX_PRIMS = 200_000
 
 def lathe(prof, seg, flags, paint):
     """profile (r, y) revolved about the y axis in `seg` steps."""
+    if not prof:
+        return []
     prims = []
     ring = lambda r, y: [(r * math.cos(TAU * k / seg), y, r * math.sin(TAU * k / seg)) for k in range(seg)]
     rings = [ring(r, y) for r, y in prof]

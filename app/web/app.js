@@ -1,4 +1,4 @@
-import { bindIcs213 } from "./ics213.mjs";
+import { bindForms } from "./form-editor.mjs";
 import { radioControls } from "./radio/receiver.js";
 import { mapDetail } from "./basemap.js";
 import { createPageNav } from "./pages.mjs";
@@ -96,17 +96,17 @@ function viewOf(bytes, t, page, extra) {
   return JSON.parse(json);
 }
 
-const formUI = bindIcs213({
-  supported: () => typeof core?.scribe_ics213_read === "function",
+const formUI = bindForms({
+  supported: () => typeof core?.scribe_form_read === "function",
   current: () => current,
-  schema: () => JSON.parse(new TextDecoder().decode(pull(core.scribe_ics213_schema()))),
+  schema: () => JSON.parse(new TextDecoder().decode(pull(core.scribe_forms_schema()))),
   read: (bytes, complete) =>
-    typeof core?.scribe_ics213_read === "function" ?
-      JSON.parse(new TextDecoder().decode(pull(core.scribe_ics213_read(push(bytes), complete ? 1 : 0)))) : null,
+    typeof core?.scribe_form_read === "function" ?
+      JSON.parse(new TextDecoder().decode(pull(core.scribe_form_read(push(bytes), complete ? 1 : 0)))) : null,
   make: (fields) => {
     const text = JSON.stringify(fields);
     checkUtf8Size(text, 96 * 1024);
-    const raw = pull(core.scribe_ics213_make(push(new TextEncoder().encode(text))));
+    const raw = pull(core.scribe_form_make(push(new TextEncoder().encode(text))));
     if (new TextDecoder().decode(raw.subarray(0,4)) === "ERR:") {
       throw new Error(new TextDecoder().decode(raw.subarray(4)));
     }

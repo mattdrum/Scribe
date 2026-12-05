@@ -25,7 +25,7 @@ const core = wasm.instance.exports;
 function inspect(bytes, complete = true) {
   const input = core.scribe_in(bytes.length);
   new Uint8Array(core.memory.buffer, input, bytes.length).set(bytes);
-  const out = core.scribe_ics213_read(bytes.length, complete ? 1 : 0);
+  const out = core.scribe_form_read(bytes.length, complete ? 1 : 0);
   const len = new DataView(core.memory.buffer).getUint32(out,true);
   return JSON.parse(Buffer.from(new Uint8Array(core.memory.buffer,out+4,len)));
 }
@@ -82,4 +82,66 @@ test("touch editor saves typed ICS-213 fields, reopens them, and saves a separat
     await expect(second.locator("#form-readback")).toContainText("Mock receipt only.");
     expect(inspect(original)).toEqual(parsed);
   } finally {await context.close();}
+});
+
+test("registry chooses ICS-214 row fields and SKYWARN typed controls", async ({page}) => {
+  await page.goto(packaged);
+  await expect(page.locator("#ex-grid button").first()).toBeAttached();
+  await page.getByRole("button",{name:"Fill a form",exact:true}).tap();
+  await page.locator("#form-select").selectOption("2");
+  await fill(page,"name","North Relay");
+  const add = page.getByRole("button",{name:/Add row.*Activity Log/i});
+  await add.tap();
+  await fill(page,"log-0-date","2026-11-11");
+  await fill(page,"log-0-time","19:42");
+  await fill(page,"log-0-activity","Staged mock kits.");
+  await add.tap();
+  await fill(page,"log-1-activity","Second entry.");
+  await page.getByRole("button",{name:"Preview filled fields"}).tap();
+  await expect(page.locator("#form-readback")).toContainText("Second entry.");
+  const log = await save(page);
+  expect(inspect(log)).toMatchObject({form:2,reply4:null,fields:{name:"North Relay",
+    log:[{date:"2026-11-11",time:"1942Z",activity:"Staged mock kits."},{activity:"Second entry."}]}});
+  await page.getByRole("button",{name:"Close",exact:true}).last().tap();
+  await open(page,log,"activity-log.sbrd");
+  await page.getByRole("button",{name:"Read form fields"}).tap();
+  await expect(page.getByRole("button",{name:"Draft linked reply"})).toBeHidden();
+  await expect(page.locator("#form-readback")).toContainText("Staged mock kits.");
+  await page.getByRole("button",{name:"Close",exact:true}).last().tap();
+
+  await page.getByRole("button",{name:"Fill a form",exact:true}).tap();
+  await page.locator("#form-select").selectOption("10");
+  await page.locator("#ics-event").selectOption({label:"Hail"});
+  await fill(page,"latlon","35.12345, -82.12345");
+  await fill(page,"wind_mph","42");
+  await page.locator("#ics-wind_basis").selectOption({label:"estimated"});
+  await page.getByRole("button",{name:"Preview filled fields"}).tap();
+  await expect(page.locator("#form-readback")).toContainText("Hail");
+  const sky = await save(page);
+  expect(inspect(sky)).toMatchObject({form:10,reply4:null,fields:{
+    event:"Hail",latlon:"35.12345, -82.12345",wind_mph:"42",wind_basis:"estimated"}});
+});
+
+test("optional checkboxes distinguish Yes, No and unanswered", async ({page}) => {
+  await page.goto(packaged);
+  await expect(page.locator("#ex-grid button").first()).toBeAttached();
+  await page.getByRole("button",{name:"Fill a form",exact:true}).tap();
+  await page.locator("#form-select").selectOption("5");
+  const bool = page.locator("#ics-aviation");
+  const include = page.locator("#ics-aviation-include");
+  await expect(bool).toBeDisabled();
+  await include.tap();
+  await expect(bool).toBeEnabled();
+  await expect(bool).not.toBeChecked();
+  await page.getByRole("button",{name:"Preview filled fields"}).tap();
+  expect(inspect(await save(page)).fields).toEqual({aviation:"No"});
+  await page.getByRole("button",{name:"Back to fields"}).tap();
+  await bool.tap();
+  await page.getByRole("button",{name:"Preview filled fields"}).tap();
+  expect(inspect(await save(page)).fields).toEqual({aviation:"Yes"});
+  await page.getByRole("button",{name:"Back to fields"}).tap();
+  await include.tap();
+  await fill(page,"incident_name","Drill Delta");
+  await page.getByRole("button",{name:"Preview filled fields"}).tap();
+  expect(inspect(await save(page)).fields).toEqual({incident_name:"Drill Delta"});
 });

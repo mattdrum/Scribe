@@ -91,7 +91,7 @@ dd { margin: 0 0 8px; }
 #form-editor .ics-toolbar h2 {margin:0;font-size:1.25rem}
 #form-editor .ics-field {display:grid;gap:.3rem;margin:.85rem 0}
 #form-editor label,#form-editor dt {font-weight:650}
-#form-editor input,#form-editor textarea {font:inherit;font-size:16px;width:100%;max-width:100%;min-height:44px;padding:.55rem;box-sizing:border-box}
+#form-editor input,#form-editor textarea,#form-editor select {font:inherit;font-size:16px;width:100%;max-width:100%;min-height:44px;padding:.55rem;box-sizing:border-box}
 #form-editor textarea {display:block;min-height:112px;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
 #form-editor dd {margin:0 0 .7rem;white-space:pre-wrap;overflow-wrap:anywhere}
 #form-editor button {min-height:44px}
@@ -100,5 +100,13 @@ dd { margin: 0 0 8px; }
 #form-editor.ics-expanded {width:100vw;max-height:100dvh;height:100dvh;margin:0;border-radius:0}
 #form-editor.ics-expanded .ics-field:not(.ics-focus),
 #form-editor.ics-expanded .ics-expand,
+#form-editor.ics-expanded #form-selector,
 #form-editor.ics-expanded button[type="submit"] {display:none}
 #form-editor .ics-expand {justify-self:start}
+
+#form-editor fieldset {min-width:0;margin:.75rem 0;border:1px solid currentColor;border-radius:.45rem;padding:.5rem}
+#form-editor dd section {margin-top:.6rem;padding-inline-start:.7rem;border-inline-start:2px solid currentColor}
+
+#form-editor .form-booleans label {display:flex;align-items:center;gap:.5rem;min-height:44px}
+#form-editor .form-booleans input {width:1.2em;min-height:0;height:1.2em}
+#form-editor.ics-expanded .form-booleans {display:none}

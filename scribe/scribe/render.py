@@ -155,6 +155,8 @@ MAX_CALL_DEPTH = 32         # nested op bodies being executed: USE, REPEAT, PATT
 MAX_REPEAT = 100_000        # turns of one REPEAT
 MAX_TRACK_POINTS = 50_000   # satellite ground-track points per render (20 000 per track)
 LIMIT_NOTE = "this picture is larger than the viewer's safety limit; the rest is not drawn"
+OFFSCREEN_PIXEL_LIMIT = 4 * 1024 * 1024
+OFFSCREEN_NOTE = "pattern or hatch omitted: offscreen pixel budget exceeded"
 
 
 _timeline_ms = F._timeline_ms
@@ -162,10 +164,12 @@ _timeline_ms = F._timeline_ms
 
 class Budget:
     """One per render, shared with the interpreters that draw pattern tiles, so a tile cannot reset it."""
-    __slots__ = ("steps", "cmds", "depth", "track_points", "resonance_work", "fuel")
+    __slots__ = ("steps", "cmds", "depth", "track_points", "resonance_work", "fuel",
+                 "offscreen_pixels_left")
 
     def __init__(self):
         self.fuel = F.ReceiveFuel()
+        self.offscreen_pixels_left = OFFSCREEN_PIXEL_LIMIT
         self.steps = self.cmds = self.depth = self.track_points = self.resonance_work = 0
 
 
@@ -180,6 +184,8 @@ class Interpreter:
         self.orbits = {}
         self.links = []
         self.incomplete = []
+        if hasattr(self.be, "set_offscreen_admission"):
+            self.be.set_offscreen_admission(self.admit_offscreen)
         self.warnings = []
         self.geo = {"WPT": {}, "ROUTE": {}, "GTRACK": {}, "AREA": {}}   # map records (maps.py)
         self.notices = []
@@ -223,7 +229,8 @@ class Interpreter:
             _, style, sp, wd, fg, bg = s
             return ("hatch", style, sp, wd, ca(self.color_of(fg)), ca(self.color_of(bg)) if bg else None)
         if s[0] == "pat":
-            return ("surf", self.tile(s), s[1], s[2])
+            tile = self.tile(s)
+            return ("surf", tile, s[1], s[2]) if tile is not None else None
         stops = [(o / 255, ca(self.color_of(p))) for o, p in s[-1]]
         if s[0] == "lin":
             _, x1, y1, x2, y2, _st = s
@@ -237,14 +244,36 @@ class Interpreter:
         if not hasattr(self, "_tiles"):
             self._tiles = {}
         if key not in self._tiles:
+            if self.budget.depth >= MAX_CALL_DEPTH:
+                self._limit()
+                return None
             sub_be = self.be.__class__(scale=getattr(self.be, "sx", 1.0))
-            sub_be.begin(tw, th, transparent=True)
             sub = Interpreter(sub_be, stdlib=False, budget=self.budget)
             sub.incomplete = self.incomplete
+            if sub_be.begin(tw, th, transparent=True) is False:
+                sub.offscreen_limit()
+                return None
             sub.slots, sub.symbols = self.slots, self.symbols
             sub.exec_ops(ops, sub.fresh_state())
             self._tiles[key] = sub_be.surface
         return self._tiles[key]
+
+    def offscreen_limit(self):
+        if OFFSCREEN_NOTE not in self.incomplete:
+            self.incomplete.append(OFFSCREEN_NOTE)
+
+    def admit_offscreen(self, pixels):
+        # Monotonic across nested interpreters and across transient hatches.
+        # Declining a fill must not drain receive fuel needed by good siblings.
+        budget = self.budget
+        if not 0 < pixels <= min(budget.offscreen_pixels_left, budget.fuel.remaining):
+            self.offscreen_limit()
+            return False
+        if not self.spend(pixels):
+            self.offscreen_limit()
+            return False
+        budget.offscreen_pixels_left -= pixels
+        return True
 
     # document --------------------------------------------------------------
     def run(self, doc):
@@ -1435,6 +1464,24 @@ class CairoBackend:
         self.scale = scale
         self.size = size
         self.surface = None
+        self._offscreen_admission = None
+        self._offscreen_pixels_left = OFFSCREEN_PIXEL_LIMIT
+
+    def set_offscreen_admission(self, admit):
+        from weakref import WeakMethod
+        # An Interpreter already owns this backend. Avoid a cycle retaining
+        # retired pattern caches and Cairo surfaces.
+        self._offscreen_admission = WeakMethod(admit)
+
+    def _admit_offscreen(self, pixels):
+        if self._offscreen_admission is not None:
+            admit = self._offscreen_admission()
+            return admit(pixels) if admit is not None else False
+        # Also protect direct backend callers that have no Interpreter.
+        if not 0 < pixels <= self._offscreen_pixels_left:
+            return False
+        self._offscreen_pixels_left -= pixels
+        return True
 
     clips = ()
 
@@ -1448,9 +1495,13 @@ class CairoBackend:
             sx = sy = self.scale
         self.sx, self.sy = sx, sy
         if not (0 < W <= MAX_CANVAS_SIDE and 0 < H <= MAX_CANVAS_SIDE and W * H <= MAX_CANVAS_PIXELS):
+            if transparent:
+                return False
             raise ValueError(f"canvas {W}x{H} px is larger than this renderer draws "
                              f"(limit {MAX_CANVAS_SIDE} px a side, {MAX_CANVAS_PIXELS // 1_000_000} Mpx)")
         if self.surface is None:
+            if transparent and not self._admit_offscreen(W * H):
+                return False
             self.surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
             self.ctx = cairo.Context(self.surface)
             if not transparent:
@@ -1524,6 +1575,9 @@ class CairoBackend:
         if p[0] == "hatch":
             _, style, sp, wd, fg, bg = p
             px = min(4096, max(2, round(sp * self.sx)))
+            if not self._admit_offscreen(px * px):
+                color = bg if bg else (0, 0, 0, 0)
+                return cairo.SolidPattern(*(v / 255 for v in color))
             t = cairo.ImageSurface(cairo.FORMAT_ARGB32, px, px)
             tc = cairo.Context(t)
             if bg:

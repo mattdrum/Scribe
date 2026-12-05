@@ -1,4 +1,4 @@
-import { FILE_CAP, MAX_FIELDS, controls, demo, makeForm, readForm } from "./custom-form-model.mjs";
+import { FILE_CAP, MAX_FIELDS, controls, demo, makeForm, readForm, schemaOf } from "./custom-form-model.mjs";
 
 const $ = id => document.getElementById(id);
 const KEY = "scribe.local-custom-forms.v1";
@@ -11,6 +11,7 @@ let designRows = [];
 let generation = 0;
 let answerReaders = [];
 let dirty = false;
+let previewReturn = null;
 
 function el(tag, text) {
   const node = document.createElement(tag);
@@ -47,7 +48,7 @@ function button(text, action) {
   node.addEventListener("click", action);
   return node;
 }
-function status(message) { $("status").textContent = message; }
+function status(message) { $(previewReturn ? "preview-status" : "status").textContent = message; }
 function action(fn) {
   return async () => {
     try { await fn(); } catch (error) { status(error.message); }
@@ -116,6 +117,7 @@ function addField(field = { id: "", label: "", type: "text", required: false }) 
 }
 
 function showDesign(value, metadata = {}) {
+  closePreview(false);
   $("title").value = value.title;
   $("tags").value = metadata.tags ?? "";
   $("favorite").checked = metadata.favorite ?? false;
@@ -200,6 +202,7 @@ function drawAnswer(field, value) {
   return [field.id, read];
 }
 function showFill(doc, metadata = null) {
+  closePreview(false);
   schema = doc.schema;
   responseVersion = doc.schemaHash;
   draftMetadata = metadata;
@@ -212,6 +215,69 @@ function showFill(doc, metadata = null) {
   $("answer-fields").querySelectorAll("[data-growing]").forEach(grow);
   $("fill-title").scrollIntoView({ block: "start" });
 }
+function currentAnswers() {
+  return Object.fromEntries(answerReaders.map(([key, read]) => [key, read()]).filter(([, v]) => v !== undefined));
+}
+function closePreview(restore = true) {
+  if (!previewReturn) return;
+  const { section, opener } = previewReturn;
+  previewReturn = null;
+  $("preview").hidden = true;
+  $("preview-fields").replaceChildren();
+  $("preview-status").textContent = "";
+  if (restore) {
+    $(section).hidden = false;
+    // Return to the preview button if possible, with the filled controls unchanged.
+    opener.focus();
+  }
+}
+function showPreview(value, answers, opener) {
+  const filled = answers !== undefined;
+  const section = filled ? "fill" : "design";
+  $("preview-title").textContent = `${filled ? "Response preview" : "Blank form preview"}: ${value.title}`;
+  $("preview-note").textContent = filled ? "Review these answers before downloading. You can go back and edit them." :
+    "This is a blank form. Nothing has been saved or submitted.";
+  $("preview-status").textContent = "";
+  $("save-preview-response").hidden = !filled;
+  $("close-preview").textContent = filled ? "Back to answers" : "Back to designer";
+  const fields = $("preview-fields");
+  fields.replaceChildren();
+  for (const field of value.fields) {
+    const entry = el("div");
+    entry.append(el("dt", field.label + (field.required ? " (required)" : "")));
+    const description = el("dd");
+    const answer = answers?.[field.id];
+    const choice = id => field.options.find(option => option.id === id)?.label;
+    if (!filled) {
+      description.append(el("span", controls[field.type] + (field.allowText ? " (write-in allowed)" : "")));
+      if (field.options) {
+        const list = el("ul");
+        for (const option of field.options) list.append(el("li", option.label));
+        description.append(list);
+      }
+    } else if (answer === undefined || (field.type === "combo" && answer.text !== undefined && !answer.text.trim())) {
+      description.className = "unanswered";
+      description.textContent = field.required ? "Required answer missing" : "Not answered";
+    } else if (field.type === "boolean") description.textContent = answer ? "Yes" : "No";
+    else if (field.type === "many") {
+      if (!answer.length) description.textContent = field.required ? "Choose at least one option" : "None selected";
+      else {
+        const list = el("ul");
+        for (const id of answer) list.append(el("li", choice(id)));
+        description.append(list);
+      }
+    } else if (field.type === "one") description.textContent = choice(answer);
+    else if (field.type === "combo") description.textContent = answer.text ?? choice(answer.choice);
+    else description.textContent = answer;
+    entry.append(description);
+    fields.append(entry);
+  }
+  previewReturn = { section, opener };
+  $(section).hidden = true;
+  $("preview").hidden = false;
+  $("preview-title").focus();
+}
+
 function download(doc) {
   const type = "application/json";
   let data = new Blob([JSON.stringify(doc, null, 2) + "\n"], { type });
@@ -263,6 +329,14 @@ function listLibrary() {
   if (!list.childElementCount) list.append(el("li", "No matching saved versions."));
 }
 $("search").addEventListener("input", action(listLibrary));
+$("fill-sample").onclick = action(async () => {
+  if (!leave()) return;
+  showFill(await makeForm(demo));
+  status("Sample opened. Enter answers below.");
+});
+$("preview-design").onclick = action(() => showPreview(schemaOf(draft()), undefined, $("preview-design")));
+$("preview-response").onclick = () => showPreview(schema, currentAnswers(), $("preview-response"));
+$("close-preview").onclick = () => closePreview();
 $("new-design").onclick = () => { if (leave()) { showDesign({ title: "", fields: [] }); status(""); } };
 $("try-survey").onclick = () => { if (leave()) { showDesign(demo); status("Fictional sample opened. Save it only if you want to keep it."); } };
 $("add-field").onclick = action(() => { addField(); dirty = true; });
@@ -296,12 +370,13 @@ $("export-design").onclick = action(async () => {
   // Downloading a definition does not persist library tags or pin state.
   status("Local design download requested.");
 });
-$("save-response").onclick = action(async () => {
-  const answers = Object.fromEntries(answerReaders.map(([key, read]) => [key, read()]).filter(([, v]) => v !== undefined));
-  download(await makeForm(schema, answers));
+const saveResponse = action(async () => {
+  download(await makeForm(schema, currentAnswers()));
   dirty = false;
   status("Local response download requested. Nothing was transmitted.");
 });
+$("save-response").onclick = saveResponse;
+$("save-preview-response").onclick = saveResponse;
 $("open-form").onchange = action(async () => {
   const file = $("open-form").files?.[0];
   $("open-form").value = "";

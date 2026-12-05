@@ -12,6 +12,7 @@
   <h1>Custom forms</h1>
   <p>Design and fill forms on this device. These local files are not .sbrd documents and cannot be sent by radio from this tool.</p>
   <div class="actions">
+    <button id="fill-sample" class="primary" type="button">Fill sample survey</button>
     <button id="new-design" type="button">New form</button>
     <button id="try-survey" type="button">Try a sample survey</button>
     <label>Open a local form or response <input id="open-form" type="file" accept=".json"></label>
@@ -25,13 +26,16 @@
   <section id="design" hidden aria-labelledby="design-title">
     <h2 id="design-title">Design a form</h2>
     <label>Form title <input id="title" maxlength="100" required></label>
+    <div class="actions">
+      <button id="preview-design" type="button">Preview blank form</button>
+      <button id="fill-design" type="button">Fill this form</button>
+    </div>
     <p>Keep field and choice keys stable across revisions. Adding or changing a field saves a new version.</p>
     <div id="design-fields"></div>
     <div class="actions">
       <button id="add-field" type="button">Add field</button>
       <button id="save-design" type="button">Save to library</button>
       <button id="export-design" type="button">Download design</button>
-      <button id="fill-design" type="button">Fill this form</button>
     </div>
     <label>Library tags (comma separated) <input id="tags" maxlength="120"></label>
     <label class="check"><input id="favorite" type="checkbox"> Pin in library</label>
@@ -41,9 +45,20 @@
     <p id="form-version"></p>
     <div id="answer-fields"></div>
     <div class="actions">
+      <button id="preview-response" class="primary" type="button">Preview answers</button>
       <button id="save-response" type="button">Download response</button>
       <button id="edit-design" type="button">Edit form design</button>
     </div>
+  </section>
+  <section id="preview" hidden aria-labelledby="preview-title">
+    <h2 id="preview-title" tabindex="-1"></h2>
+    <p id="preview-note"></p>
+    <dl id="preview-fields"></dl>
+    <div class="actions">
+      <button id="close-preview" type="button">Back to editing</button>
+      <button id="save-preview-response" class="primary" type="button" hidden>Download response</button>
+    </div>
+    <p id="preview-status" role="status" aria-live="polite"></p>
   </section>
 </main>
 <script type="module" src="custom-forms.mjs"></script>

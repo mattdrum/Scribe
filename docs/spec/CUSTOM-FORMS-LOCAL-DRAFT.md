@@ -7,19 +7,23 @@ install, network fetch of designs, or transmit path.
 
 ## Try it
 
-1. Open **Custom forms** from the packaged viewer. Choose **New form** or **Try a
+1. Open **Custom forms** from the packaged viewer. **Fill sample survey** goes
+   straight to the questions. For design, choose **New form** or **Try a
    sample survey**. Use fictional data. Enter a title, then add keyed fields.
    Field and choice keys are independent of their display labels; keep them
    stable when making revisions. Available controls are short or expanding
    text, Yes/No checkbox, multi-select checklist, single-choice dropdown,
    and a combo box whose write-in option is off unless explicitly enabled.
-2. Save to the device library. Tag it and pin it if useful. Download the design
+2. Use **Preview blank form** to check labels and choices, then go back to
+   the designer. Save to the device library. Tag it and pin it if useful. Download the design
    file if you want a portable copy. Opening a file never adds it to the library.
 3. Fill the form. An unchecked Yes/No box counts as No **only** if the operator
    explicitly answers that field. Unanswered fields stay absent. An answered
    checklist may be empty if it is optional. Required fields are checked before
    download. Multiline answers grow in the page rather than scrolling in a box.
-4. Download the response and open it in a second session. It carries the exact
+4. Tap **Preview answers**. Confirm that No, unanswered, selected labels and
+   the last line of long text are shown accurately. The read-only preview does
+   not save or alter the draft. Download the response and open it in a second session. It carries the exact
    form definition and full SHA-256 version, so a cold device does not need the
    local library to show its answers. Editing and saving a design leaves the old
    version intact. A hash is not a signature; it binds this response to a

@@ -270,3 +270,61 @@ test("reimporting a design preserves the exact saved version’s tags and pin", 
   await expect(page.getByRole("button", { name: /★ Lantern Ridge exercise survey/ })).toBeVisible();
   expect((await downloaded(page, "Download design")).bytes.equals(original.bytes)).toBe(true);
 });
+
+test("the phone shortcut fills directly and previews exact answers without mutating them", async ({ page }) => {
+  await page.goto(app + "custom-forms.html");
+  await page.getByRole("button", { name: "Fill sample survey" }).tap();
+  await expect(page.getByRole("heading", { name: "Design a form" })).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Lantern Ridge exercise survey" })).toBeVisible();
+  const openPreview = page.getByRole("button", { name: "Preview answers" });
+  await openPreview.tap();
+  const preview = page.getByRole("region", { name: /Response preview:/ });
+  await expect(preview.getByText("Required answer missing")).toHaveCount(2);
+  await expect(preview.getByText("Not answered")).toHaveCount(3);
+  await preview.getByRole("button", { name: "Download response" }).tap();
+  await expect(page.locator("#preview-status")).toContainText("Check the answer");
+  await preview.getByRole("button", { name: "Back to answers" }).tap();
+  await expect(openPreview).toBeFocused();
+
+  await page.getByRole("group", { name: "Ready to relay? (required)" }).getByLabel("Answer this question").check();
+  await page.getByRole("group", { name: "Exercise sector (required)" }).getByRole("combobox").selectOption("north");
+  const resources = page.getByRole("group", { name: "Resources available" });
+  await resources.getByLabel("Answer this question").check();
+  await resources.getByLabel("Battery").check();
+  const relay = page.getByRole("group", { name: "Relay point" });
+  await relay.getByRole("combobox").selectOption("#other");
+  await relay.getByLabel("Written answer").fill("Tin Roof");
+  const notes = page.getByRole("group", { name: "Exercise notes" }).getByRole("textbox");
+  const long = "Fictional start\n" + "ABCDEFGHIJKLMNOPQRSTUVWXYZ".repeat(14) + "\nLast line";
+  await notes.fill(long);
+  await openPreview.tap();
+  const fields = preview.locator("dd");
+  await expect(fields).toHaveCount(5);
+  await expect(fields.nth(0)).toHaveText("No");
+  await expect(fields.nth(1)).toHaveText("Battery");
+  await expect(fields.nth(2)).toHaveText("North");
+  await expect(fields.nth(3)).toHaveText("Tin Roof");
+  expect(await fields.nth(4).textContent()).toBe(long);
+  expect(await fields.nth(4).evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+  await expect(page.getByText("No matching saved versions.")).toBeVisible();
+  const file = await downloaded(page, "Download response");
+  expect(file.doc.answers).toEqual({ ready: false, resources: ["battery"], sector: "north",
+    station: { text: "Tin Roof" }, notes: long });
+  await preview.getByRole("button", { name: "Back to answers" }).tap();
+  await expect(notes).toHaveValue(long);
+});
+
+test("blank preview shows form options and returns to the unsaved design", async ({ page }) => {
+  await page.goto(app + "custom-forms.html");
+  await page.getByRole("button", { name: "Try a sample survey" }).tap();
+  await page.getByLabel("Form title").fill("Fictional preview only");
+  await page.getByRole("button", { name: "Preview blank form" }).tap();
+  const preview = page.getByRole("region", { name: "Blank form preview: Fictional preview only" });
+  await expect(preview.getByText("Combo box (write-in allowed)")).toBeVisible();
+  await expect(preview.getByText("Spare antenna")).toBeVisible();
+  await expect(preview.getByText("Ready to relay? (required)")).toBeVisible();
+  await expect(preview.getByRole("button", { name: "Download response" })).toHaveCount(0);
+  await preview.getByRole("button", { name: "Back to designer" }).tap();
+  await expect(page.getByLabel("Form title")).toHaveValue("Fictional preview only");
+  await expect(page.getByText("No matching saved versions.")).toBeVisible();
+});

@@ -155,8 +155,8 @@ export function circuitEditor(state, { snapshot, refresh, inspectDetail, markToo
         ["TALIGN", 0],
         ["TSIZE", 6],
         ["WIDTH", 1],
-      ]);
-    return appendOps(state.doc, [["SCHEM", { $hex: hex }]]);
+      ], state.page);
+    return appendOps(state.doc, [["SCHEM", { $hex: hex }]], state.page);
   }
   function apply(id, change, selectIndex) {
     const node = resolve(state.doc, id);

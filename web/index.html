@@ -132,6 +132,12 @@
         <div id="popover" hidden></div>
       </div>
       <div class="meta panel">
+      <nav id="page-nav" aria-label="Document pages" hidden>
+        <button id="page-prev" type="button" disabled>Previous page</button>
+        <span id="page-count" role="status"></span>
+        <button id="page-next" type="button" disabled>Next page</button>
+        <div id="page-links" aria-label="Links from this page"></div>
+      </nav>
         <div id="map-detail" hidden>
           <label>Basemap <select id="basemap">
             <option value="usgs-topo">USGS Topo (online first)</option>
@@ -151,6 +157,7 @@
           <button id="save-new" type="button">Save as new .sbrd</button>
           <button id="save-view" type="button">Save view sidecar</button>
         </div>
+        <p>Graphics exports are for the current page only. Save keeps the whole drawing.</p>
         <div class="row">
           <button id="export-png" type="button">PNG</button>
           <button id="export-jpeg" type="button">JPEG</button>

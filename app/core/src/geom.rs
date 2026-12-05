@@ -1,5 +1,7 @@
 //! Path geometry shared with the Python reference (`scribe/geom.py`, `scribe/render.py`).
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 
+use crate::casts::{f64_i32};
 pub const K: f64 = 0.5522847498;
 
 #[derive(Clone, Copy, Debug)]
@@ -62,14 +64,14 @@ pub fn ellipse_segs(cx: f64, cy: f64, rx: f64, ry: f64) -> Vec<Seg> {
 
 pub fn arc_segs(cx: f64, cy: f64, r: f64, a0: f64, a1: f64, mov: bool) -> Vec<Seg> {
     let mut segs = Vec::new();
-    let n = ((a1 - a0).abs() / (std::f64::consts::FRAC_PI_2)).ceil().clamp(1.0, 64.0) as i32;
+    let n = f64_i32(((a1 - a0).abs() / (std::f64::consts::FRAC_PI_2)).ceil().clamp(1.0, 64.0));
     let d = (a1 - a0) / n as f64;
     let k = 4.0 / 3.0 * (d / 4.0).tan();
     let p = Pt(cx + r * a0.cos(), cy + r * a0.sin());
     segs.push(if mov { Seg::M(p) } else { Seg::L(p) });
     for i in 0..n {
         let t0 = a0 + i as f64 * d;
-        let t1 = a0 + (i + 1) as f64 * d;
+        let t1 = a0 + f64::from(i.saturating_add(1)) * d;
         let p0 = Pt(cx + r * t0.cos(), cy + r * t0.sin());
         let p3 = Pt(cx + r * t1.cos(), cy + r * t1.sin());
         let c1 = Pt(p0.0 - k * r * t0.sin(), p0.1 + k * r * t0.cos());
@@ -105,17 +107,18 @@ pub fn catmull_to_cubics(pts: &[Pt], closed: bool) -> Vec<(Pt, Pt, Pt, Pt)> {
     if n < 2 {
         return out;
     }
-    let count = if closed { n } else { n - 1 };
+    let count = if closed { n } else { n.saturating_sub(1) };
     for i in 0..count {
-        let (p0, p1, p2, p3) = if closed {
-            (pts[(i + n - 1) % n], pts[i], pts[(i + 1) % n], pts[(i + 2) % n])
-        } else {
-            let p0 = if i > 0 { pts[i - 1] } else { pts[i] };
-            let p1 = pts[i];
-            let p2 = pts[i + 1];
-            let p3 = if i + 2 < n { pts[i + 2] } else { pts[i + 1] };
-            (p0, p1, p2, p3)
+        let Some(&p1) = pts.get(i) else { break };
+        let prev = i.checked_sub(1).unwrap_or_else(|| if closed { n.saturating_sub(1) } else { i });
+        let next = i.saturating_add(1);
+        let after = i.saturating_add(2);
+        let p0 = pts.get(prev).copied().unwrap_or(p1);
+        let get_next = |j: usize| {
+            let index = if closed { j.checked_rem(n)? } else { j.min(n.saturating_sub(1)) };
+            pts.get(index).copied()
         };
+        let (Some(p2), Some(p3)) = (get_next(next), get_next(after)) else { break };
         let c1 = Pt(p1.0 + (p2.0 - p0.0) / 6.0, p1.1 + (p2.1 - p0.1) / 6.0);
         let c2 = Pt(p2.0 - (p3.0 - p1.0) / 6.0, p2.1 - (p3.1 - p1.1) / 6.0);
         out.push((p1, c1, c2, p2));
@@ -129,21 +132,20 @@ pub fn bspline_to_cubics(ctrl: &[Pt], closed: bool) -> Vec<(Pt, Pt, Pt, Pt)> {
     }
     let q: Vec<Pt> = if closed {
         let mut q = ctrl.to_vec();
-        q.extend_from_slice(&ctrl[..ctrl.len().min(3)]);
+        q.extend(ctrl.iter().take(3).copied());
         q
     } else {
-        let mut q = vec![ctrl[0], ctrl[0]];
+        let (Some(&first), Some(&last)) = (ctrl.first(), ctrl.last()) else { return vec![] };
+        let mut q = vec![first, first];
         q.extend_from_slice(ctrl);
-        q.push(*ctrl.last().unwrap());
-        q.push(*ctrl.last().unwrap());
+        q.extend([last, last]);
         q
     };
     let mut out = Vec::new();
     if q.len() < 4 {
         return out;
     }
-    for i in 0..q.len() - 3 {
-        let (b0, b1, b2, b3) = (q[i], q[i + 1], q[i + 2], q[i + 3]);
+    for [b0, b1, b2, b3] in q.array_windows::<4>().copied() {
         let p0 = Pt((b0.0 + 4.0 * b1.0 + b2.0) / 6.0, (b0.1 + 4.0 * b1.1 + b2.1) / 6.0);
         let c1 = Pt((2.0 * b1.0 + b2.0) / 3.0, (2.0 * b1.1 + b2.1) / 3.0);
         let c2 = Pt((b1.0 + 2.0 * b2.0) / 3.0, (b1.1 + 2.0 * b2.1) / 3.0);

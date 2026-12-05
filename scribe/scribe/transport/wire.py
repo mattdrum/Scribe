@@ -13,7 +13,11 @@ byte 0 = KK VV FFFF   K: 0 SINGLE, 1 PART, 2 reserved, 3 CONTROL;  V: transport 
 from __future__ import annotations
 from dataclasses import dataclass, field
 
+from .. import reassembly as guard
+
 VERSION = 0
+MAX_PACKET_BYTES = 65_536
+MAX_ARMOR_CHARS = (MAX_PACKET_BYTES * 5 + 3) // 4
 K_SINGLE, K_PART, K_RELAY, K_CTRL = 0, 1, 2, 3
 K_RSVD = K_RELAY                      # kind 2 was reserved in 1.0 drafts; a receiver that predates RELAY ignores it
 SUB_NACK, SUB_DONE, SUB_FETCH, SUB_HAVE = 0, 1, 2, 3
@@ -283,6 +287,14 @@ def encode_done(d: Done) -> bytes:
 
 def parse(pkt: bytes):
     """Parse one packet. Raises WireError on damage; returns Unknown for a newer version / reserved kind."""
+    try:
+        pkt = memoryview(pkt)
+        if pkt.nbytes > MAX_PACKET_BYTES:
+            raise WireError("packet exceeds the receive limit")
+        if pkt.ndim != 1 or pkt.format != "B":
+            pkt = pkt.cast("B")
+    except (TypeError, BufferError) as exc:
+        raise WireError("packet must be a byte buffer") from exc
     if not pkt:
         raise WireError("empty packet")
     b0 = pkt[0]
@@ -293,6 +305,9 @@ def parse(pkt: bytes):
     if kind == K_RELAY:
         p = 2 if f & 1 else 1
         if len(pkt) < p + 2:
+            return Unknown("malformed relay envelope; ignored", ver)
+        # Relay envelopes are never nested. Reject without recursive slicing.
+        if pkt[p + 1] >> 6 == K_RELAY:
             return Unknown("malformed relay envelope; ignored", ver)
         try:
             inner = parse(pkt[p + 1:])
@@ -322,8 +337,11 @@ def parse(pkt: bytes):
         msgid = int.from_bytes(body[p:p + 2], "big")
         idx, k = body[p + 2], body[p + 3]
         p += 4
-        if k < 1:
-            raise WireError("k = 0")
+        try:
+            guard.check_count(k, 255)
+            guard.check_index(idx, 256)
+        except guard.ReassemblyError as exc:
+            raise WireError(str(exc)) from exc
         v = None
         if f & 4:
             v, p = get_u(body, p)
@@ -341,14 +359,18 @@ def parse(pkt: bytes):
         p += 1
         il = ID_LENS[b0 >> 6]
         n = (b0 & 31) + 1
-        origin = None
-        if b0 & 32:
-            ol, p = get_u(body, p)
-            origin = bytes(body[p:p + ol]).decode("ascii", "replace")
-            p += ol
-        if len(body) < p + n * il:
+        has_origin = bool(b0 & 32)
+        olen = 0
+        if has_origin:
+            olen, p = get_u(body, p)
+        remaining = len(body) - p
+        if olen > remaining:
+            raise WireError("truncated FETCH origin")
+        if n * il > remaining - olen:
             raise WireError("truncated FETCH ids")
-        return Fetch(tuple(bytes(body[p + j * il:p + (j + 1) * il]) for j in range(n)), origin, src)
+        ids_start = p + olen
+        origin = bytes(body[p:ids_start]).decode("ascii", "replace") if has_origin else None
+        return Fetch(tuple(bytes(body[j:j + il]) for j in range(ids_start, ids_start + n * il, il)), origin, src)
     if sub == SUB_HAVE:
         if len(body) < p + 1:
             raise WireError("truncated HAVE")
@@ -373,6 +395,8 @@ def parse(pkt: bytes):
         if len(body) < p + 2:
             raise WireError("truncated NACK")
         k, need = body[p], body[p + 1]
+        if not k or len(body) - p - 2 > 32:
+            raise WireError("invalid NACK geometry")
         bm = body[p + 2:]
         have = frozenset(i for i in range(len(bm) * 8) if bm[i >> 3] >> (i & 7) & 1)
         return Nack(msgid, k, need, have, len(bm) * 8 - 1 if bm else -1, src)
@@ -399,7 +423,9 @@ def armor85(b: bytes) -> str:
     return "".join(out)
 
 
-def dearmor85(s: str) -> bytes:
+def dearmor85(s: str, limit: int = MAX_PACKET_BYTES) -> bytes:
+    if len(s) > MAX_ARMOR_CHARS or len(s) * 4 // 5 > limit:
+        raise WireError("packet armor exceeds the receive limit")
     out = bytearray()
     for i in range(0, len(s), 5):
         chunk = s[i:i + 5]

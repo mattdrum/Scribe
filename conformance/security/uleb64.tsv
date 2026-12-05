@@ -1,0 +1,13 @@
+# name<TAB>hex of standalone primitive<TAB>expected unsigned decimal or error class
+zero	00	0
+one	01	1
+last_one_byte	7f	127
+first_two_byte	8001	128
+bounded_nonminimal_zero	8000	0
+bounded_nonminimal_one	8100	1
+bounded_nonminimal_last_byte	ffffffffffffffffff00	9223372036854775807
+signed_ceiling	ffffffffffffffff7f	9223372036854775807
+high_bit	80808080808080808001	9223372036854775808
+u64_max	ffffffffffffffffff01	18446744073709551615
+u64_out_of_domain	80808080808080808002	overflow
+short_read	80	eof

@@ -17,6 +17,7 @@ nav { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
 button, .file {
   background: #132743; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; cursor: pointer;
 }
+button:disabled { cursor: not-allowed; opacity: .55; }
 button:hover, .file:hover { border-color: var(--amber); }
 .file input { display: none; }
 #examples { padding: 12px 16px 4px; border-bottom: 1px solid var(--line); }
@@ -37,6 +38,9 @@ main { display: grid; grid-template-columns: 1fr 280px; min-height: calc(100vh -
 #empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); margin: 0; pointer-events: none; }
 #empty[hidden] { display: none; }
 aside { border-left: 1px solid var(--line); padding: 16px; background: var(--panel); }
+#reference-status { color: var(--amber); font-size: 13px; }
+#reference-status:empty { display: none; }
+#reference-list { padding-left: 1.1em; font-size: 13px; overflow-wrap: anywhere; }
 aside h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--amber); margin: 16px 0 8px; }
 #notices { padding-left: 18px; color: #ffd6a0; font-size: 13px; }
 #notices:empty::before { content: "None"; color: var(--muted); }

@@ -1,0 +1,12 @@
+[
+  {
+    "name": "zero columns and one empty row",
+    "wire_hex": "010001480308080299df44080062000000000104b7a5440201007dfc",
+    "notice": "table rows require at least one column"
+  },
+  {
+    "name": "oversized dimensions with no cell bodies",
+    "wire_hex": "010001480308080299df440c006200000002b0ae150402027c1a440201007dfc",
+    "notice": "table work exceeds the per-stream limit"
+  }
+]

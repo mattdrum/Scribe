@@ -98,3 +98,26 @@ SCRIBE document ledger by these guards.
   catalog staging. Fixed packaging, sender-side splitting, QUILL
   simulations and host codec internals were not changed. No wire fields
   or accepted format definitions changed.
+
+### Dimension reuse and receive history
+
+- **XOP 64 dimensions (native and WASM):** hidden draws bypass conversion
+  and parsing. Visible draws debit the complete encoded payload and staging
+  before the first conversion. Within one render, identical immutable
+  payloads, including uses in pattern tiles, share a parsed program by
+  reference. Lookup and rendering still debit the ledger. Cap the memo at
+  4,096 programs and 8 MiB of encoded keys; admitted item, row and gap
+  storage also debits the receive ledger. The memo does not outlive a render.
+- **Python PARTS:** completed-multipart and SINGLE histories each retain at
+  most 1,024 keys, never payloads. Evict least recently used at capacity and
+  oldest deliveries as they expire. A duplicate refreshes recency but does
+  not extend the delivery TTL. Both indexes stay bounded and expiry pops
+  entries incrementally rather than rebuilding tables.
+- **Rust/JS sweep:** native FM had an uncapped pending-event queue when the
+  UI stopped polling. Keep its newest 40 events in a deque, dropping the
+  oldest before enqueue; polling drains it. The FM assembler still holds
+  at most eight open slots and no completed receive history. Browser FM
+  retains one latest bulletin; the packaged desktop webview already caps
+  each log at 40 rows. No additional JS receiver history needed a cap.
+- **Separate local follow-ups:** the QR camera-close race and local
+  reference-history retention are tracked on issue #68, not changed here.

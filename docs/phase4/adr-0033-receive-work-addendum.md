@@ -114,3 +114,10 @@ notice. FETCH validates its origin and ID spans before copying. Open FM
 and PARTS streams cannot reserve another slot for conflicting geometry
 under the same sender and message ID. These are receive implementation
 guards, not changes to the wire layout.
+
+XOP 64 conversion prepays the full encoded operand and staging on a visible
+cache miss. Parsed programs are shared within the render; lookups, retained
+parse data and each presentation are still charged. Hidden draws do not
+convert or parse the payload. Python PARTS expires and bounds both receive
+dedup histories at 1,024 keys each, and native FM caps pending events at 40
+until polled. See the allocation sweep for these implementation limits.

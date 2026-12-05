@@ -4,6 +4,7 @@ segments by the interpreter so every backend draws the same thing."""
 from __future__ import annotations
 import math
 from contextlib import contextmanager
+from itertools import pairwise
 from . import format as F
 from .format import DEFAULT_STATE, STD_PALETTE
 from .geom import PathState
@@ -100,7 +101,7 @@ def _interp(keys, t, ease):
         return 0.0
     if t <= keys[0][0]:
         return keys[0][1]
-    for (t0, v0), (t1, v1) in zip(keys, keys[1:]):
+    for (t0, v0), (t1, v1) in pairwise(keys):
         if t <= t1:
             if ease == 1 or t1 == t0:
                 return v0
@@ -213,6 +214,7 @@ class Interpreter:
             self.symbols.update(_MAPSYMS)
         self.slots = {i: ("c", (*rgb, 255)) for i, rgb in enumerate(STD_PALETTE)}
         self.tracks = {}
+        self._track3d_cache = {}
         self.timeline = None
         self.t = t
         self.w = self.h = 0
@@ -332,6 +334,7 @@ class Interpreter:
     # document --------------------------------------------------------------
     def run(self, doc):
         self._render_template_crcs = {}
+        self._track3d_cache.clear()
         # A separate preview/frame starts from the same decode remainder.
         self.budget.fuel.remaining = min(self.budget.fuel.remaining,
                                          getattr(doc, "receive_work_left", F.MAX_RECEIVE_WORK))
@@ -1501,17 +1504,30 @@ class Interpreter:
             self.text(st, x + 6, y - 4, orb[-1], talign=0)
 
     # ------------------------------------------------------------ 3D
+    def _animation_3d(self, oid):
+        fuel = self.budget.fuel
+        fuel.charge(1)
+        cached = self._track3d_cache.get(oid)
+        if cached is not None:
+            return cached
+        track = self.tracks.get(oid)
+        if track is None:
+            return (0, 0, 0)
+        # Borrow parsed lists. Admit all key scans before interpolating any.
+        fuel.charge(sum(len(track[p][1]) for p in (6, 7, 8) if p in track))
+        tick = self.t * 100
+        value = tuple(_interp(track[p][1], tick, track[p][0]) if p in track else 0 for p in (6, 7, 8))
+        if len(self._track3d_cache) < 4096:
+            fuel.charge(1)
+            self._track3d_cache[oid] = value
+        return value
+
     def draw3d(self, st, gid, pos, sc16, mode):
         self._d3 = None
         if st["hidden"]:
             return
-        tick = self.t * 100
-
-        def anim(oid):
-            tr = self.tracks.get(oid, {})
-            return tuple(_interp(tr[p][1], tick, tr[p][0]) if p in tr else 0 for p in (6, 7, 8))
         try:
-            prims = self.scene.project(gid, st["rot3"], anim, pos[0], pos[1], sc16 / 16,
+            prims = self.scene.project(gid, st["rot3"], self._animation_3d, pos[0], pos[1], sc16 / 16,
                                        charge=self.budget.fuel.charge)
         except F.ReceiveWorkLimit:
             self._limit()

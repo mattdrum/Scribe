@@ -2,7 +2,7 @@ import {FILE_CAP} from "./custom-form-model.mjs";
 
 export const LEGACY_KEY = "scribe.local-custom-responses.v1";
 const SAVED_MAX = 24;
-const SAVED_CAP = 1024 * 1024;
+export const SAVED_CAP = 1024 * 1024;
 
 function rowsFrom(raw) {
   if (!raw) return [];

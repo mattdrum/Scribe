@@ -21,6 +21,14 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## Safer by default
 
+- V1 selects the published half-grid default for D chunks. Existing previews without explicit WIDTH may render thinner under the same ID after the separately gated renderer change; no renderer has changed here.
+
+- Receive work that fits exactly may commit. Actual global refusal rolls back the active object, preserves earlier committed output, and reports truncation.
+
+- Strict V1 readers consider verified fallback before rejecting unsupported semantics; Core shows an inert IMAGE placeholder with or without cap 128. Implementation qualification remains open.
+
+- The draft reserves bounded optional and must-understand byte-01 extension classes; writers must wait for registry, fallback, and compatibility checks.
+
 - Boxed forms visibly mark answers cut short by the 64-line display cap. The decoded answer remains intact.
 
 - QR and packet reassembly reject over-limit part counts or reconstructed sizes before staging. The browser checks the size of offline examples before caching them.

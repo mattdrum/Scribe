@@ -395,3 +395,169 @@ impl<'a> Words<'a> {
         Ok((n, false))
     }
 }
+
+// A first authoring slice for the existing ICS-213 schema (not a new wire form).
+const ICS213_ID: u64 = 1;
+const MAX_AUTHORED_FIELD: usize = 4096;
+
+fn ics213_fields() -> Result<&'static [Value]> {
+    let forms = dictionary(4).ok_or(())?;
+    let form = rows(key(forms, "forms")?)?.iter().find(|f| get_id(f) == Some(ICS213_ID)).ok_or(())?;
+    rows(key(form, "fields")?)
+}
+
+pub(crate) fn ics213_schema() -> Result<Value> {
+    Ok(serde_json::json!({
+        "fields": ics213_fields()?,
+        "maxFieldBytes": MAX_AUTHORED_FIELD,
+        "version": 1,
+    }))
+}
+
+fn ics213_number(part: &str, width: usize) -> Option<u64> {
+    (part.len() == width && part.bytes().all(|b| b.is_ascii_digit()))
+        .then(|| part.parse::<u64>().ok()).flatten()
+}
+
+fn ics213_months(year: u64) -> [u64; 12] {
+    let leap = year.is_multiple_of(4) && (!year.is_multiple_of(100) || year.is_multiple_of(400));
+    [31, if leap { 29 } else { 28 }, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+}
+
+fn ics213_days(s: &str) -> Option<u64> {
+    let mut parts = s.split('-');
+    let y = ics213_number(parts.next()?, 4)?;
+    let m = ics213_number(parts.next()?, 2)?;
+    let d = ics213_number(parts.next()?, 2)?;
+    if !(2020..=9999).contains(&y) || !(1..=12).contains(&m) || parts.next().is_some() { return None; }
+    let mi = usize::try_from(m.checked_sub(1)?).ok()?;
+    let days = ics213_months(y);
+    if !(1..=*days.get(mi)?).contains(&d) { return None; }
+    let mut total = d.checked_sub(1)?;
+    for year in 2020..y {
+        if !fuel::charge(1) { return None; }
+        for n in ics213_months(year) { total = total.checked_add(n)?; }
+    }
+    for &n in days.iter().take(mi) { total = total.checked_add(n)?; }
+    Some(total)
+}
+
+/// HTML time (UTC in this authoring workflow), using the existing Z tag.
+fn ics213_time(s: &str) -> Option<u64> {
+    let (h, m) = s.split_once(':')?;
+    let (h, m) = (ics213_number(h, 2)?, ics213_number(m, 2)?);
+    if h >= 24 || m >= 60 { return None; }
+    h.checked_mul(60)?.checked_add(m)?.checked_mul(4)?.checked_add(2)
+}
+
+pub(crate) fn author_ics213(spec: &Value) -> std::result::Result<Vec<u8>, String> {
+    use crate::encode::{encode_doc_in_scope, W};
+    let _author = fuel::AuthorScope::enter();
+    let fallback = || "ICS-213 schema unavailable".to_owned();
+    let fields = ics213_fields().map_err(|()| fallback())?;
+    let values = spec.get("fields").and_then(Value::as_object).ok_or("Missing ICS-213 fields")?;
+    let is_reply = spec.get("parent").is_some();
+    let allowed: &[&str] = if is_reply {
+        &["reply", "replied_name", "replied_position", "replied_datetime"]
+    } else {
+        &["incident_name", "to", "from", "subject", "date", "time", "message", "approved_name", "approved_position"]
+    };
+    if values.len() > allowed.len() { return Err("Too many fields for this editor".into()); }
+    for (name, value) in values {
+        let value = value.as_str().ok_or("A form field is not text")?;
+        if !allowed.contains(&name.as_str()) || value.len() > MAX_AUTHORED_FIELD {
+            return Err(format!("Unsupported or over-limit ICS-213 field: {name}"));
+        }
+        if !fuel::charge(value.len().saturating_add(name.len())) {
+            return Err(fuel::active_exhausted().into());
+        }
+    }
+    let required: &[&str] = if is_reply { &["reply", "replied_name"] }
+        else { &["to", "from", "subject", "date", "time", "message"] };
+    for name in required {
+        if values.get(*name).and_then(Value::as_str).is_none_or(|value| value.trim().is_empty()) {
+            return Err(format!("Required form field is empty: {name}"));
+        }
+    }
+    let count = values.values().filter(|v| v.as_str().is_some_and(|s| !s.is_empty())).count();
+    let mut w = W::new();
+    w.u8(1); // ext 68 record version
+    w.u8(3); // box and dictionary revision present
+    for n in [12, 12, 396, 876, 1, 4, 1, ICS213_ID] { w.u(n); }
+    w.u(u64::try_from(count).map_err(|_| "Field count overflow")?);
+    for field in fields {
+        let name = text(field, "key").map_err(|()| fallback())?;
+        let Some(s) = values.get(name).and_then(Value::as_str).filter(|s| !s.is_empty()) else { continue };
+        w.u(get_id(field).ok_or_else(fallback)?);
+        match text(field, "type").map_err(|()| fallback())? {
+            "text" => { w.u(0); w.tstr(s); } // one tstr, with existing STX when shorter
+            "date" => w.u(ics213_days(s).and_then(|d| d.checked_mul(2)).ok_or("Use a valid date from 2020 onward")?),
+            "time" => w.u(ics213_time(s).and_then(|v| v.checked_mul(2)).ok_or("Use a valid UTC time")?),
+            "datetime" => {
+                let (date, time) = s.split_once('T').ok_or("Use a valid UTC date and time")?;
+                let minutes = ics213_days(date).and_then(|d| d.checked_mul(1440)).ok_or("Use a valid date from 2020 onward")?;
+                let packed_time = ics213_time(time).ok_or("Use a valid UTC time")?;
+                let packed = minutes.checked_mul(4).and_then(|v| v.checked_add(packed_time))
+                    .and_then(|v| v.checked_mul(2)).ok_or("Date/time overflow")?;
+                w.u(packed);
+            }
+            _ => return Err("Unsupported form type".into()),
+        }
+    }
+    if fuel::denied() { return Err(fuel::active_exhausted().into()); }
+    let mut chunks = vec![
+        serde_json::json!({"type":"H","w":420,"h":900,"bg":0xffffff,"ops":[]}),
+        serde_json::json!({"type":"x","ext_id":68,"data":{"$hex":crate::read::hex_encode(&w.b)}}),
+    ];
+    if is_reply {
+        // The app supplies the reply4 value from the validated WASM receipt
+        // of the opened original. This identifier is a link, not authority.
+        let parent = spec.get("parent").and_then(Value::as_str).ok_or("Missing reply target")?;
+        if parent.len() != 10 || !parent.starts_with("00") || !parent.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err("Invalid typed reply target".into());
+        }
+        chunks.push(serde_json::json!({"type":"p","data":{"$hex":parent}}));
+    }
+    encode_doc_in_scope(&serde_json::json!({"form":"file","version":1,"caps":0,"libset":0,"chunks":chunks}))
+}
+
+/// Return stable keys for an admitted, single typed ICS-213 file. Other
+/// forms and version mismatches stay view/preserve-only in this slice.
+pub(crate) fn inspect_ics213(bytes: &[u8], transfer_complete: bool) -> Result<Value> {
+    let _scope = fuel::Scope::enter();
+    let receipt = crate::refs::inspect(bytes, transfer_complete).map_err(|_| ())?;
+    let doc = crate::decode::decode(bytes, crate::decode::Policy::Reject).map_err(|_| ())?;
+    if !doc.complete_parse || fuel::denied() { return Err(()); }
+    let mut found = None;
+    for c in rows(key(&doc.value, "chunks")?)? {
+        charge(1)?;
+        if c.get("type").and_then(Value::as_str) != Some("x") || c.get("ext_id").and_then(Value::as_u64) != Some(68) {
+            continue;
+        }
+        if found.is_some() { return Err(()); }
+        let hex = text(key(c, "data")?, "$hex")?;
+        charge(hex.len())?;
+        let (pairs, remainder) = hex.as_bytes().as_chunks::<2>();
+        if !remainder.is_empty() { return Err(()); }
+        let body = pairs.iter().map(|pair| {
+            let s = std::str::from_utf8(pair).map_err(|_| ())?;
+            u8::from_str_radix(s, 16).map_err(|_| ())
+        }).collect::<Result<Vec<_>>>()?;
+        let record = decode(&body)?;
+        if record.code != "ICS 213" { return Err(()); }
+        let mut values = serde_json::Map::new();
+        let fields = ics213_fields()?;
+        for (label, field) in record.fields {
+            charge(fields.len())?;
+            let entry = fields.iter().find(|item| text(item,"label")==Ok(label)).ok_or(())?;
+            let Field::Text(value) = field else { return Err(()); };
+            charge(value.len())?;
+            values.insert(text(entry,"key")?.into(), Value::String(value));
+        }
+        found = Some(Value::Object(values));
+    }
+    let values = found.ok_or(())?;
+    let refs = receipt.to_json();
+    if fuel::denied() { return Err(()); }
+    Ok(serde_json::json!({"fields": values, "reply4": refs.get("reply4"), "references": refs.get("entries")}))
+}

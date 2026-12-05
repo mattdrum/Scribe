@@ -18,6 +18,8 @@
   <nav>
     <button id="mode" type="button">Edit</button>
     <button id="newdoc" type="button">New</button>
+    <button id="fill-form" type="button" disabled>Fill a form</button>
+    <button id="open-form-fields" type="button" disabled>Read form fields</button>
     <label class="file">Open<input id="file" type="file" accept=".sbrd,.scribe-asm,application/vnd.scribe"></label>
     <button id="paste" type="button">Paste base64</button>
     <button id="scan" type="button">Scan QR</button>
@@ -193,5 +195,18 @@
 </div>
 <script src="vendor/jsQR.js"></script>
 <script src="app.js" type="module"></script>
+<dialog id="form-editor" aria-labelledby="form-title">
+  <div class="ics-toolbar"><h2 id="form-title">ICS-213</h2><button id="form-close" type="button">Close</button></div>
+  <button id="form-collapse" type="button" hidden>Back to form</button>
+  <p id="form-hint"></p><p id="form-original" hidden></p>
+  <form id="form-inputs"><div id="form-fields"></div><button type="submit">Preview filled fields</button></form>
+  <section id="form-preview" hidden>
+    <dl id="form-readback"></dl>
+    <button id="form-back" type="button" hidden>Back to fields</button>
+    <button id="form-save" type="button" hidden>Save .sbrd</button>
+    <button id="form-draft-reply" type="button" hidden>Draft linked reply</button>
+  </section>
+  <p id="form-feedback" role="status"></p><p id="form-issue" role="alert"></p>
+</dialog>
 </body>
 </html>

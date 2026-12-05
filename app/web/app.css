@@ -84,3 +84,21 @@ dd { margin: 0 0 8px; }
   main { grid-template-columns: 1fr; }
   aside { border-left: 0; border-top: 1px solid var(--line); }
 }
+
+/* Typed form entry has one scroll surface, including when text grows long. */
+#form-editor {box-sizing:border-box;width:min(100% - 16px, 42rem);max-width:none;max-height:calc(100dvh - 16px);overflow:auto;padding:1rem}
+#form-editor .ics-toolbar {display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+#form-editor .ics-toolbar h2 {margin:0;font-size:1.25rem}
+#form-editor .ics-field {display:grid;gap:.3rem;margin:.85rem 0}
+#form-editor label,#form-editor dt {font-weight:650}
+#form-editor input,#form-editor textarea {font:inherit;font-size:16px;width:100%;max-width:100%;min-height:44px;padding:.55rem;box-sizing:border-box}
+#form-editor textarea {display:block;min-height:112px;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
+#form-editor dd {margin:0 0 .7rem;white-space:pre-wrap;overflow-wrap:anywhere}
+#form-editor button {min-height:44px}
+#form-editor #form-issue:not(:empty) {border-inline-start:3px solid currentColor;padding-inline-start:.5rem}
+
+#form-editor.ics-expanded {width:100vw;max-height:100dvh;height:100dvh;margin:0;border-radius:0}
+#form-editor.ics-expanded .ics-field:not(.ics-focus),
+#form-editor.ics-expanded .ics-expand,
+#form-editor.ics-expanded button[type="submit"] {display:none}
+#form-editor .ics-expand {justify-self:start}

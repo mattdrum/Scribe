@@ -77,6 +77,8 @@ jobs:
         run: node conformance/security/check_receive_admission_wasm.mjs app/web/scribe_core.wasm
       - name: Verify the bounded browser ingress paths
         run: node conformance/security/check_host_ingress.mjs
+      - name: Python validates typed ICS-213 files authored by browser WASM
+        run: PYTHONPATH=scribe python conformance/app-completeness/check_ics213_editor.py app/web/scribe_core.wasm
       - name: Assemble the web app
         run: |
           python3 - << 'PY'

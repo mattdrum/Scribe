@@ -1,4 +1,4 @@
-; SCRIBE assembly (1022 bytes)
+; SCRIBE assembly (1034 bytes)
 .scribe {'version': 1, 'caps': 1, 'libset': 1}  ; caps: text
 .chunk H {'w': 460, 'h': 880, 'bg': 0}
 COLOR 16, 11, 17, 22  ; #0b1116
@@ -157,12 +157,15 @@ P_QUAD ((38, 26), (45, 33))
 P_LINE (74, 64)
 P_END 2
 STROKE 35
-WIDTH 12
-P_MOVE (51, 30)
-P_LINE (35, 46)
+WIDTH 8
+P_MOVE (29, 48)
+P_CUBIC ((31, 37), (42, 30), (57, 30))
+P_LINE (62, 30)
 P_END 2
-P_MOVE (44, 61)
-P_LINES [(44, 55), (54, 45), (71, 45)]
+P_MOVE (41, 64)
+P_LINE (41, 58)
+P_CUBIC ((41, 49), (47, 43), (56, 43))
+P_LINE (68, 43)
 P_END 2
 FILL 30
 STROKE 0

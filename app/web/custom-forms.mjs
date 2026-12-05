@@ -2,6 +2,7 @@ import {answerLines, removeReview, reviewedForms, stageResponse, stagedResponse}
 import {bindStation, profileAnswers} from "./station.mjs";
 import { FILE_CAP, MAX_FIELDS, answersOf, controls, demo, makeForm, readForm, schemaOf } from "./custom-form-model.mjs";
 
+import {LEGACY_KEY, responseShelf} from "./response-store.mjs";
 import {KEY, LIB_MAX, LIB_CAP, libraryEntries} from "./saved-library.mjs";
 
 const $ = id => document.getElementById(id);
@@ -12,9 +13,6 @@ if (embedded) {
   window.addEventListener("pageshow", () => embedded.addEventListener("replaceform", beforeReplace));
   window.addEventListener("pagehide", () => embedded.removeEventListener("replaceform", beforeReplace));
 }
-const SAVED_KEY = "scribe.local-custom-responses.v1";
-const SAVED_MAX = 24;
-const SAVED_CAP = 1024 * 1024;
 const nativeAndroid = Boolean(window.__TAURI_INTERNALS__) && /Android/u.test(navigator.userAgent);
 let activeResponseId = null;
 let activeReviewToken;
@@ -65,6 +63,7 @@ function button(text, action) {
 }
 function scene(name) {
   for (const id of ["home", "design", "fill", "preview", "saved"]) $(id).hidden = id !== name;
+  $("status").hidden = name === "preview";
   $("design-library").hidden = name !== "home" && name !== "design";
   $("open-saved").hidden = name === "saved";
   if (name === "home") listReviews();
@@ -451,27 +450,6 @@ function listLibrary() {
 }
 $("pinned-only").onchange = action(listLibrary);
 $("search").addEventListener("input", action(listLibrary));
-function savedResponses() {
-  const raw = localStorage.getItem(SAVED_KEY);
-  if (!raw) return [];
-  if (raw.length > SAVED_CAP) throw new Error("Saved responses exceed the storage limit.");
-  const rows = JSON.parse(raw);
-  if (!Array.isArray(rows) || rows.length > SAVED_MAX || !rows.every(row =>
-    row && typeof row.id === "string" && /^[a-f0-9-]{36}$/u.test(row.id) &&
-    typeof row.title === "string" && row.title.length <= 100 &&
-    typeof row.updated === "string" && Number.isFinite(Date.parse(row.updated)) &&
-    typeof row.data === "string" && row.data.length <= FILE_CAP)) {
-    throw new Error("SCRIBE couldn’t read the saved responses. Nothing was deleted.");
-  }
-  return rows;
-}
-function storeResponses(rows) {
-  const json = JSON.stringify(rows);
-  if (rows.length > SAVED_MAX || new TextEncoder().encode(json).length > SAVED_CAP) {
-    throw new Error("Saved responses are full. Remove one you no longer need before saving a new response.");
-  }
-  localStorage.setItem(SAVED_KEY, json);
-}
 function describeResponse(row) {
   try {
     const doc = JSON.parse(row.data);
@@ -498,8 +476,8 @@ function summary(parts, query = "") {
     return (start ? "…" : "") + text.slice(start, start + 75) + (text.length > start + 75 ? "…" : "");
   }).join(" · ");
 }
-function indexSavedResponses() {
-  const rows = savedResponses().map(describeResponse);
+function indexSavedResponses(saved) {
+  const rows = saved.map(describeResponse);
   const byTitle = new Map();
   for (const row of rows) {
     if (!byTitle.has(row.title)) byTitle.set(row.title, new Map());
@@ -559,10 +537,11 @@ function listResponses() {
       showFill(doc, null, row.id);
       status("Saved response opened. Changes won’t be saved until you tap Save in SCRIBE.");
     })));
-    buttons.append(button("Delete response", action(() => {
+    buttons.append(button("Delete response", action(async () => {
       if (!window.confirm(`Delete the saved response “${row.title}” from this device?`)) return;
-      storeResponses(savedResponses().filter(entry => entry.id !== row.id));
-      showSaved("Saved response deleted.");
+      const rows = await responseShelf(entries => entries.filter(entry => entry.id !== row.id));
+      shelfChanges?.postMessage("updated");
+      await showSaved("Saved response deleted.", rows);
     })));
     buttons.lastChild.className = "remove";
     const info = el("div");
@@ -574,20 +553,31 @@ function listResponses() {
   }
   if (!matches.length) list.append(el("li", rows.length ? "No matching responses." : "No saved responses yet."));
 }
-function showSaved(message = "") {
+let shelfRequest = 0;
+async function refreshShelf(rows) {
+  const request = ++shelfRequest;
+  const saved = rows ?? await responseShelf();
+  if (request !== shelfRequest || $("saved").hidden) return;
+  responseIndex = indexSavedResponses(saved);
+  listResponses();
+}
+async function showSaved(message = "", rows) {
   closePreview(false);
   scene("saved");
   $("response-search").value = "";
-  responseIndex = indexSavedResponses();
-  listResponses();
+  await refreshShelf(rows);
+  if ($("saved").hidden) return;
   $("saved-title").focus({ preventScroll: true });
   status(message);
 }
+const shelfChanges = typeof BroadcastChannel === "function" ? new BroadcastChannel("scribe.saved-responses") : null;
+const refreshVisibleShelf = action(() => { if (!$("saved").hidden) return refreshShelf(); });
+shelfChanges?.addEventListener("message", refreshVisibleShelf);
 window.addEventListener("storage", event => {
-  if (!$("saved").hidden && (event.key === SAVED_KEY || event.key === null)) {
-    responseIndex = indexSavedResponses();
-    listResponses();
-  }
+  if (event.key === LEGACY_KEY || event.key === null) refreshVisibleShelf();
+});
+window.addEventListener("pageshow", event => {
+  if (event.persisted) refreshVisibleShelf();
 });
 function responseJson(doc) {
   const json = JSON.stringify(doc);
@@ -595,15 +585,19 @@ function responseJson(doc) {
   return json;
 }
 const storeResponse = action(async () => {
-  const doc = await makeForm(schema, currentAnswers());
-  const id = activeResponseId ?? activeReviewToken ?? crypto.randomUUID();
-  const rows = savedResponses().filter(row => row.id !== id);
-  rows.unshift({ id, title: doc.schema.title, updated: new Date().toISOString(), data: responseJson(doc) });
-  // Confirm only after persistence; if storage fails, keep all live answers.
-  storeResponses(rows);
-  activeResponseId = id;
+  const id = activeResponseId ??= activeReviewToken ?? crypto.randomUUID();
+  const answers = currentAnswers();
+  const doc = await makeForm(schema, answers);
+  const row = {id, title: doc.schema.title, updated: new Date().toISOString(), data: responseJson(doc)};
+  const rows = await responseShelf(entries => [row, ...entries.filter(entry => entry.id !== id)]);
+  shelfChanges?.postMessage("updated");
+  if (activeResponseId !== id || ($("fill").hidden && $("preview").hidden)) return;
+  if (JSON.stringify(currentAnswers()) !== JSON.stringify(answers)) {
+    status("Earlier answers saved. Save again to keep your latest edits.");
+    return;
+  }
   dirty = false;
-  showSaved("Response saved in SCRIBE. Tap Open response to check it.");
+  await showSaved("Response saved in SCRIBE. Tap Open response to check it.", rows);
 });
 $("form-home").onclick = () => {
   if (!leave()) return;
@@ -616,7 +610,7 @@ $("response-search").oninput = action(listResponses);
 document.querySelector(".masthead").addEventListener("click", event => {
   if (event.target.closest("a") && !(event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) && !leave()) event.preventDefault();
 });
-$("open-saved").onclick = action(() => { if (leave()) showSaved(); });
+$("open-saved").onclick = action(() => { if (leave()) return showSaved(); });
 $("review-filled").onclick = $("prepare-bulletin").onclick = action(async () => {
   const doc = await makeForm(schema, currentAnswers());
   const token = stageResponse(doc, activeResponseId, activeReviewToken);

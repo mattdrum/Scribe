@@ -442,14 +442,60 @@ test("a failed local save keeps the answers on screen and never reports success"
   const notes = page.getByRole("group", { name: "Exercise notes" }).getByRole("textbox");
   await notes.fill("Keep this unsaved answer");
   await page.evaluate(() => {
-    const original = Storage.prototype.setItem;
-    Storage.prototype.setItem = function(key, value) {
-      if (key === "scribe.local-custom-responses.v1") throw new DOMException("Storage full", "QuotaExceededError");
-      return original.call(this, key, value);
+    const original = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function(...args) {
+      if (this.transaction.db.name === "scribe.saved-responses") throw new DOMException("Storage full", "QuotaExceededError");
+      return original.apply(this, args);
     };
   });
   await page.getByRole("button", { name: "Save in SCRIBE" }).tap();
   await expect(page.getByRole("status")).toContainText("Storage full");
   await expect(notes).toHaveValue("Keep this unsaved answer");
   await expect(page.getByRole("heading", { name: "Saved responses" })).toBeHidden();
+});
+
+test("legacy responses survive an aborted migration and simultaneous saves from two tabs", async ({page, context}) => {
+  await page.goto(app + "custom-forms.html");
+  await page.evaluate(async () => {
+    const {makeForm, demo} = await import("./custom-form-model.mjs");
+    const doc = await makeForm(demo, {ready:true, sector:"north", notes:"From the earlier app"});
+    localStorage.setItem("scribe.local-custom-responses.v1", JSON.stringify([{
+      id: crypto.randomUUID(), title: demo.title, updated: new Date().toISOString(), data: JSON.stringify(doc),
+    }]));
+  });
+  await page.getByRole("button", {name:"Saved responses", exact:true}).click();
+  await expect(page.locator("#saved-responses")).toContainText("From the earlier app");
+  const other = await context.newPage();
+  for (const [tab, area] of [[page, "north"], [other, "south"]]) {
+    await tab.goto(app + "custom-forms.html?start=sample");
+    await tab.getByRole("radio", {name:"Yes", exact:true}).check();
+    await tab.getByRole("group", {name:"Exercise sector (required)"}).getByRole("combobox").selectOption(area);
+    await tab.getByRole("textbox", {name:"Exercise notes"}).fill("New " + area);
+  }
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function(...args) {
+      const request = put.apply(this, args);
+      if (this.transaction.db.name === "scribe.saved-responses") {
+        window.saveDurability = this.transaction.durability;
+        request.addEventListener("success", () => this.transaction.abort());
+        IDBObjectStore.prototype.put = put;
+      }
+      return request;
+    };
+  });
+  await page.getByRole("button", {name:"Save in SCRIBE"}).tap();
+  await expect(page.getByRole("status")).toContainText("interrupted");
+  await expect(page.getByRole("textbox", {name:"Exercise notes"})).toHaveValue("New north");
+  expect(await page.evaluate(() => window.saveDurability)).toBe("strict");
+  expect(await page.evaluate(() => localStorage.getItem("scribe.local-custom-responses.v1"))).toContain("earlier app");
+  await Promise.all([page, other].map(async tab => {
+    await tab.getByRole("button", {name:"Save in SCRIBE"}).tap();
+    await expect(tab.getByRole("status")).toContainText("Response saved in SCRIBE");
+  }));
+  await page.goto(app + "custom-forms.html?start=saved");
+  const list = page.locator("#saved-responses");
+  await expect(list.getByRole("listitem")).toHaveCount(3);
+  for (const text of ["From the earlier app", "New north", "New south"]) await expect(list).toContainText(text);
+  expect(await page.evaluate(() => localStorage.getItem("scribe.local-custom-responses.v1"))).toBeNull();
 });

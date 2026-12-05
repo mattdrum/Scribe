@@ -62,6 +62,8 @@ jobs:
         run: node conformance/security/check_nested_width_wasm.mjs app/web/scribe_core.wasm
       - name: Template grid boundary cards in browser WASM
         run: node conformance/security/check_template_grid_wasm.mjs app/web/scribe_core.wasm
+      - name: Shared TABLE admission and WASM input caps
+        run: node conformance/security/check_receive_admission_wasm.mjs app/web/scribe_core.wasm
       - name: Assemble the web app
         run: |
           python3 - << 'PY'

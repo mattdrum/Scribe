@@ -32,3 +32,16 @@ def test_scene_repeat_charges_before_adding_instances():
     with pytest.raises(F.ReceiveWorkLimit):
         scene.op("M3_REPEAT", [3, 7, 1, 1, 0, 0, 0, 0, 0, 0], charge=fuel.charge)
     assert len(scene.groups[3]) == 3
+
+
+def test_shared_empty_compressed_body_is_local_and_preserves_sibling():
+    import json
+    from pathlib import Path
+
+    source = Path(__file__).resolve().parents[2] / "conformance/security/receive-admission.json"
+    for case in json.loads(source.read_text()):
+        doc = F.decode(bytes.fromhex(case["wire_hex"]))
+        assert len(doc) == 1
+        assert doc[0].ops == [("NOP",)]
+        assert len(doc.undecodable) == 1
+        assert "could not be decompressed" in doc.undecodable[0][1]

@@ -5,6 +5,15 @@ mod read;
 #[path = "../../app/core/src/fuel.rs"]
 mod fuel;
 
+// This isolated reader fixture has no compressed-text entry point. The
+// production Scope's extra STX ledger has no work to track here.
+mod stx {
+    pub(crate) struct Scope;
+    impl Scope {
+        pub(crate) fn enter() -> Self { Self }
+    }
+}
+
 static mut INPUT: [u8; 16] = [0; 16];
 static mut VALUE: u64 = 0;
 
@@ -15,6 +24,7 @@ pub extern "C" fn uleb_fixture_input() -> *mut u8 {
 
 #[no_mangle]
 pub extern "C" fn uleb_fixture_decode(n: usize) -> u32 {
+    let _scope = fuel::Scope::enter();
     if n > 16 {
         return 3;
     }
@@ -38,6 +48,7 @@ pub extern "C" fn uleb_fixture_value() -> u64 {
 
 #[no_mangle]
 pub extern "C" fn uleb_fixture_size32() -> u32 {
+    let _scope = fuel::Scope::enter();
     // This is an ordinary scalar conversion check, not an enclosing SCRIBE stream.
     let input = [0x80, 0x80, 0x80, 0x80, 0x10]; // 2^32
     u32::from(read::R::new(&input).size().is_err())

@@ -1,3 +1,5 @@
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+
 //! Byte cursor, varints and CRC-16/CCITT-FALSE. Matches `scribe/format.py`.
 
 
@@ -8,6 +10,13 @@ impl std::fmt::Display for ReadError {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         write!(f, "{}", self.0)
     }
+}
+
+/// Run one bounded receive operation, e.g. reading fields with a public
+/// byte cursor. Nesting shares the active allowance and cannot refill it.
+pub fn with_receive_scope<T>(f: impl FnOnce() -> T) -> T {
+    let _scope = crate::fuel::Scope::enter();
+    f()
 }
 
 pub struct R<'a> {
@@ -27,7 +36,7 @@ impl<'a> R<'a> {
         self.p < self.end
     }
     pub fn u8(&mut self) -> Result<u8, ReadError> {
-        if !crate::fuel::charge(1) { return Err(ReadError(crate::fuel::EXHAUSTED.into())); }
+        if !crate::fuel::charge_cursor(1) { return Err(ReadError(crate::fuel::EXHAUSTED.into())); }
         if self.p >= self.end {
             return Err(ReadError("read past end".into()));
         }
@@ -57,11 +66,11 @@ impl<'a> R<'a> {
         Ok(unzz(self.u()?))
     }
     pub fn raw(&mut self, n: usize) -> Result<&'a [u8], ReadError> {
-        if !crate::fuel::charge(1) { return Err(ReadError(crate::fuel::EXHAUSTED.into())); }
+        if !crate::fuel::charge_cursor(1) { return Err(ReadError(crate::fuel::EXHAUSTED.into())); }
         let end = self.p.checked_add(n).filter(|&end| end <= self.end)
             .ok_or_else(|| ReadError("short read".into()))?;
         let d = self.b.get(self.p..end).ok_or_else(|| ReadError("short read".into()))?;
-        if n != 0 && !crate::fuel::charge(n) { return Err(ReadError(crate::fuel::EXHAUSTED.into())); }
+        if n != 0 && !crate::fuel::charge_cursor(n) { return Err(ReadError(crate::fuel::EXHAUSTED.into())); }
         self.p = end;
         Ok(d)
     }
@@ -104,11 +113,10 @@ pub fn crc16(data: &[u8]) -> u16 {
 }
 
 pub fn hex_encode(data: &[u8]) -> String {
-    const H: &[u8; 16] = b"0123456789abcdef";
     let mut s = String::with_capacity(cap(data.len().saturating_mul(2)));
     for &b in data {
-        s.push(H[(b >> 4) as usize] as char);
-        s.push(H[(b & 0xf) as usize] as char);
+        s.push(char::from_digit(u32::from(b >> 4), 16).unwrap_or('0'));
+        s.push(char::from_digit(u32::from(b & 0xf), 16).unwrap_or('0'));
     }
     s
 }
@@ -117,7 +125,17 @@ pub fn hex_encode(data: &[u8]) -> String {
 mod tests {
     use super::*;
     #[test]
+    fn independent_cursor_requires_explicit_admission() {
+        let mut cursor = R::new(b"abc");
+        assert_eq!(cursor.u8().unwrap_err().0, crate::fuel::EXHAUSTED);
+        assert_eq!(cursor.raw(2).unwrap_err().0, crate::fuel::EXHAUSTED);
+        assert_eq!(cursor.p, 0);
+        assert_eq!(with_receive_scope(|| cursor.raw(2)).unwrap(), b"ab");
+    }
+
+    #[test]
     fn uleb64_shared_scalar_vectors() {
+        let _scope = crate::fuel::Scope::enter();
         let vectors = include_str!("../../../conformance/security/uleb64.tsv");
         for row in vectors.lines().filter(|line| !line.starts_with('#')) {
             let mut fields = row.split('\t');
@@ -142,6 +160,7 @@ mod tests {
 
     #[test]
     fn lengths_check_host_size_without_narrowing() {
+        let _scope = crate::fuel::Scope::enter();
         let value = [0x80, 0x80, 0x80, 0x80, 0x10]; // 2^32 as a standalone scalar.
         let expected = usize::try_from(1u64 << 32);
         let actual = R::new(&value).size();

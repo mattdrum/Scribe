@@ -338,6 +338,7 @@ fn moved_wires(scene: &Schematic, index: usize, updated: &Component) -> Vec<u8> 
 }
 
 pub fn change(hex: &str, change: &Value) -> Result<String, String> {
+    let _scope = crate::fuel::Scope::enter();
     let mut raw = hex_decode(hex)?;
     let scene = read(hex)?;
     let l = &scene.layout;

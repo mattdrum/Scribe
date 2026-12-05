@@ -1,0 +1,75 @@
+// Shared host ingress checks before allocation/copy into the receiver.
+export const MAX_INPUT_BYTES = 4194304; // Matches scribe_core and the desktop shell.
+export const INPUT_TOO_LARGE = "Input exceeds the SCRIBE receive limit.";
+
+export function checkInputSize(size, limit = MAX_INPUT_BYTES) {
+  if (!Number.isSafeInteger(limit) || limit < 0 || !Number.isSafeInteger(size) || size < 0 || size > limit) {
+    throw new Error(INPUT_TOO_LARGE);
+  }
+}
+
+export async function readFileBytes(file, limit = MAX_INPUT_BYTES) {
+  checkInputSize(file.size, limit);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  checkInputSize(bytes.byteLength, limit);
+  return bytes;
+}
+
+export function readBase64Bytes(text, limit = MAX_INPUT_BYTES) {
+  // Reject before trim/atob can allocate another copy of an oversized paste.
+  const maxEncoded = Math.ceil(limit / 3) * 4;
+  checkInputSize(text.length, maxEncoded + 4096); // Allow bounded line wrapping.
+  let count = 0, padding = 0;
+  for (const c of text) {
+    if (" \t\n\f\r".includes(c)) continue; // atob's ASCII whitespace.
+    count++;
+    if (c === "=") padding++;
+  }
+  checkInputSize(count, maxEncoded);
+  checkInputSize(Math.floor(count * 3 / 4) - padding, limit);
+  return Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+}
+
+export async function readResponseBytes(response, limit = MAX_INPUT_BYTES) {
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  const length = response.headers.get("Content-Length");
+  if (length !== null) {
+    try {
+      checkInputSize(Number(length), limit);
+    } catch (err) {
+      if (response.body) void response.body.cancel().catch(() => {});
+      throw err;
+    }
+  }
+  if (!response.body) throw new Error("Could not read a bounded response stream.");
+  const reader = response.body.getReader();
+  let buffer = new Uint8Array(0), used = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return buffer.subarray(0, used);
+      const next = used + value.byteLength;
+      checkInputSize(next, limit);
+      if (next > buffer.byteLength) {
+        const larger = new Uint8Array(Math.min(limit, Math.max(next, buffer.byteLength * 2, 4096)));
+        larger.set(buffer.subarray(0, used));
+        buffer = larger;
+      }
+      buffer.set(value, used);
+      used = next;
+    }
+  } catch (err) {
+    void reader.cancel().catch(() => {});
+    throw err;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+export async function fetchBytes(url, limit = MAX_INPUT_BYTES) {
+  return readResponseBytes(await fetch(url), limit);
+}
+
+export async function fetchJson(url) {
+  return JSON.parse(new TextDecoder().decode(await fetchBytes(url)));
+}

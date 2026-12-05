@@ -1003,6 +1003,8 @@ pub fn encode_doc(doc: &Value) -> Result<Vec<u8>, String> {
 /// Split a file into chunk records for the on-air byte counter.
 #[deny(clippy::arithmetic_side_effects)]
 pub fn chunk_account(bytes: &[u8]) -> Vec<(char, usize)> {
+    let _scope = crate::fuel::Scope::enter();
+    if bytes.len() > crate::fuel::MAX_INPUT_BYTES { return Vec::new(); }
     let mut r = R::new(bytes);
     if bytes.len() >= 8 && bytes.starts_with(FILE_MAGIC) {
         r.p = 8;

@@ -4,10 +4,12 @@
 use std::cell::Cell;
 
 pub(crate) const LIMIT: usize = 16_777_216;
+pub const MAX_INPUT_BYTES: usize = 4_194_304;
 pub(crate) const EXHAUSTED: &str = "receive work budget exhausted";
 
 thread_local! {
     static LEFT: Cell<Option<usize>> = const { Cell::new(None) };
+    static BUNDLED: Cell<bool> = const { Cell::new(false) };
 }
 
 /// An inner operation borrows the active budget and never replenishes it.
@@ -27,13 +29,30 @@ impl Drop for Scope {
     }
 }
 
+/// Run only compile-time bundled asset initialization without debiting a
+/// caller's receive budget. Never put runtime/caller-provided bytes here.
+pub(crate) fn with_bundled_assets<T>(f: impl FnOnce() -> T) -> T {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) { BUNDLED.with(|flag| flag.set(self.0)); }
+    }
+    let _restore = Restore(BUNDLED.with(|flag| flag.replace(true)));
+    f()
+}
+
+pub(crate) fn is_bundled_asset() -> bool {
+    BUNDLED.with(Cell::get)
+}
+
 pub(crate) fn remaining() -> usize {
+    if is_bundled_asset() { return usize::MAX; }
     LEFT.with(|left| left.get().unwrap_or(usize::MAX))
 }
 
 /// Charge before starting work. A denied charge drains the remainder: retrying
 /// a failed operation under another nested scope cannot reset the budget.
 pub(crate) fn charge(units: usize) -> bool {
+    if is_bundled_asset() { return true; }
     LEFT.with(|left| match left.get() {
         None => true, // local editing/encoding has its own admission policy
         Some(0) => false,
@@ -42,6 +61,12 @@ pub(crate) fn charge(units: usize) -> bool {
             None => { left.set(Some(0)); false }
         },
     })
+}
+
+/// Unlike local authoring work, a public byte cursor cannot spend from a
+/// missing budget. Callers must admit an explicit request or trusted bundle.
+pub(crate) fn charge_cursor(units: usize) -> bool {
+    (is_bundled_asset() || LEFT.with(|left| left.get().is_some())) && charge(units)
 }
 
 #[cfg(test)]
@@ -60,6 +85,20 @@ mod tests {
         drop(outer);
         let _next = Scope::enter();
         assert_eq!(remaining(), LIMIT);
+    }
+
+    #[test]
+    fn bundled_init_restores_exhausted_receive_ledger() {
+        use crate::read::R;
+        let _outer = Scope::enter();
+        assert!(charge(LIMIT));
+        assert!(R::new(b"a").u8().is_err());
+        with_bundled_assets(|| {
+            assert_eq!(R::new(b"a").u8().unwrap(), b'a');
+            assert!(charge(1));
+        });
+        assert_eq!(remaining(), 0);
+        assert!(R::new(b"a").u8().is_err());
     }
 
     #[test]

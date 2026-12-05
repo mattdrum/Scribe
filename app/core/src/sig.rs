@@ -11,6 +11,8 @@ const FILE_MAGIC: &[u8] = b"\x89SCRB\r\n\x1a";
 
 /// Offsets, into the stream form (no file magic), of each uncompressed `r` chunk.
 pub fn r_chunk_starts(data: &[u8]) -> Vec<usize> {
+    let _scope = crate::fuel::Scope::enter();
+    if data.len() > crate::fuel::MAX_INPUT_BYTES { return Vec::new(); }
     let body = if data.len() >= FILE_MAGIC.len() && &data[..FILE_MAGIC.len()] == FILE_MAGIC {
         &data[FILE_MAGIC.len()..]
     } else {

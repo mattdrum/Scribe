@@ -2,6 +2,7 @@
 // Save encodes it with the core so an untouched file comes back byte for byte.
 
 import * as dicts from "./dicts.js";
+import { fetchBytes, fetchJson, readFileBytes } from "./receive-input.mjs";
 
 const PALETTE = ["#000000", "#ffffff", "#808080", "#c0c0c0", "#ff0000", "#800000", "#ffff00", "#808000",
   "#00ff00", "#008000", "#00ffff", "#008080", "#0000ff", "#000080", "#ff00ff", "#800080"];
@@ -371,7 +372,9 @@ function placeImage(p) {
   input.onchange = async () => {
     const f = input.files && input.files[0];
     if (!f) return;
-    const bytes = new Uint8Array(await f.arrayBuffer());
+    let bytes;
+    try { bytes = await readFileBytes(f); }
+    catch (err) { window.alert(err.message); return; }
     const png = bytes[0] === 0x89 && bytes[1] === 0x50;
     let w = 160, h = 120;
     if (png && bytes.length > 24) {
@@ -972,7 +975,7 @@ function makeCard() {
 }
 
 async function dropBlock(name) {
-  const bytes = new Uint8Array(await fetch("starter/blocks/" + name + ".sbrd").then((r) => r.arrayBuffer()));
+  const bytes = await fetchBytes("starter/blocks/" + name + ".sbrd");
   const src = api.docOf(bytes);
   ensureDoc();
   touch();
@@ -986,7 +989,7 @@ async function loadTemplates() {
   const box = $("templates");
   if (!box) return;
   let catalog = [];
-  try { catalog = await fetch("examples/catalog.json").then((r) => r.json()); } catch (_) { return; }
+  try { catalog = await fetchJson("examples/catalog.json"); } catch (_) { return; }
   const items = catalog.filter((c) => /template/i.test(c.id) || c.category === "Forms" || c.category === "QSL and templates");
   for (const item of items) {
     const b = document.createElement("button");
@@ -998,7 +1001,7 @@ async function loadTemplates() {
 }
 
 async function insertTemplate(item) {
-  const bytes = new Uint8Array(await fetch("examples/" + item.file).then((r) => r.arrayBuffer()));
+  const bytes = await fetchBytes("examples/" + item.file);
   const src = api.docOf(bytes);
   ensureDoc();
   touch();

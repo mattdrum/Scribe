@@ -132,6 +132,10 @@ fn read_entries(data: &[u8], entries: &mut Vec<Reference>) -> bool {
 /// Present entries already decoded from a CRC-valid chunk. This preview-only
 /// path does not inspect the enclosing transfer and cannot grant identity.
 pub(crate) fn reference_notices_hex(encoded: &str) -> Vec<String> {
+    let _scope = crate::fuel::Scope::enter();
+    if encoded.len() > crate::fuel::MAX_INPUT_BYTES.saturating_mul(2) {
+        return vec!["A REF chunk could not be shown.".into()];
+    }
     let mut pairs = encoded.as_bytes().chunks_exact(2);
     let data: Option<Vec<_>> = pairs.by_ref().map(|pair| {
         u8::from_str_radix(std::str::from_utf8(pair).ok()?, 16).ok()
@@ -166,6 +170,9 @@ fn inflate_ref(data: &[u8], budget: usize) -> Option<Vec<u8>> {
 /// capability bits are still read afresh; this API never grants interpretation.
 pub fn inspect(bytes: &[u8], complete: bool) -> Result<ReceiptReferences, ReadError> {
     let _fuel = crate::fuel::Scope::enter();
+    if bytes.len() > crate::fuel::MAX_INPUT_BYTES {
+        return Err(ReadError("input exceeds the SCRIBE receive limit".into()));
+    }
     if !complete {
         return Err(ReadError("partial transfer has no complete-object identity".into()));
     }

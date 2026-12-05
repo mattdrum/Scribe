@@ -3,6 +3,7 @@ import { mapDetail } from "./basemap.js";
 import { playClip } from "./audio.js";
 import * as editor from "./editor.js";
 import * as fm from "./fm.js";
+import { checkInputSize, fetchBytes, fetchJson, MAX_INPUT_BYTES, readBase64Bytes, readFileBytes } from "./receive-input.mjs";
 
 const $ = (id) => document.getElementById(id);
 let core = null;
@@ -15,10 +16,8 @@ let camTimer = null;
 function mem() { return new Uint8Array(memory.buffer); }
 
 async function loadCore() {
-  const buf = await fetch("scribe_core.wasm").then((r) => {
-    if (!r.ok) throw new Error("scribe_core.wasm missing");
-    return r.arrayBuffer();
-  });
+  // A separate bound for the bundled runtime, not received SCRIBE data.
+  const buf = await fetchBytes("scribe_core.wasm", 16 * 1024 * 1024);
   const { instance } = await WebAssembly.instantiate(buf, {});
   core = instance.exports;
   memory = core.memory;
@@ -30,13 +29,11 @@ function pull(ptr) {
   return m.slice(ptr + 4, ptr + 4 + len);
 }
 function inputLimit() {
-  return typeof core?.scribe_input_max === "function" ? core.scribe_input_max() : 4194304;
-}
-function checkInputSize(size) {
-  if (size > inputLimit()) throw new Error("Input exceeds the SCRIBE receive limit.");
+  const exported = typeof core?.scribe_input_max === "function" ? core.scribe_input_max() : MAX_INPUT_BYTES;
+  return Math.min(exported, MAX_INPUT_BYTES);
 }
 function copyInput(reserve, bytes) {
-  checkInputSize(bytes.length);
+  checkInputSize(bytes.length, inputLimit());
   const ptr = reserve(bytes.length);
   if (!ptr && bytes.length) throw new Error("Could not reserve SCRIBE input.");
   if (bytes.length) mem().set(bytes, ptr);
@@ -155,6 +152,8 @@ function fit() {
 }
 
 async function openBytes(bytes, name, extra, { transferComplete = false } = {}) {
+  checkInputSize(bytes.byteLength, inputLimit());
+  if (extra) checkInputSize(extra.byteLength, inputLimit());
   stopPlay();
   const view = viewOf(bytes, 0, 0, extra);
   current = { bytes, extra: extra || null, name, view, transferComplete };
@@ -171,8 +170,7 @@ function download(name, blob) {
 }
 
 async function loadCatalog() {
-  const res = await fetch("examples/catalog.json");
-  catalog = await res.json();
+  catalog = await fetchJson("examples/catalog.json");
   const cats = [...new Set(catalog.map((c) => c.category))];
   const sel = $("ex-filter");
   for (const c of cats) {
@@ -193,16 +191,16 @@ function paintGrid(cat) {
     b.type = "button";
     b.className = "card" + (current && current.name === item.id ? " on" : "");
     b.innerHTML = `${item.thumb ? `<img alt="" src="examples/${item.thumb}">` : "<span></span>"}<span><b>${item.name}</b><small>${item.category} · ${item.bytes} B</small><small>${item.description}</small></span>`;
-    b.onclick = () => openExample(item);
+    b.onclick = () => openExample(item).catch(showOpenError);
     grid.appendChild(b);
   }
 }
 
 async function openExample(item) {
-  const bytes = new Uint8Array(await fetch("examples/" + item.file).then((r) => r.arrayBuffer()));
+  const bytes = await fetchBytes("examples/" + item.file, inputLimit());
   let extra = null;
   if (item.template) {
-    extra = new Uint8Array(await fetch("examples/" + item.template).then((r) => r.arrayBuffer()));
+    extra = await fetchBytes("examples/" + item.template, inputLimit());
   }
   await openBytes(bytes, item.id, extra, { transferComplete: true });
   paintGrid($("ex-filter").value);
@@ -258,7 +256,10 @@ async function scan() {
     const code = window.jsQR(img.data, img.width, img.height);
     if (code && code.binaryData && code.binaryData.length) {
       closeCam();
-      openBytes(Uint8Array.from(code.binaryData), "qr", null, { transferComplete: true });
+      try {
+        checkInputSize(code.binaryData.length, inputLimit());
+        openBytes(Uint8Array.from(code.binaryData), "qr", null, { transferComplete: true }).catch(showOpenError);
+      } catch (err) { showOpenError(err); }
     }
   }, 250);
 }
@@ -272,16 +273,17 @@ function closeCam() {
 
 function svgEl() { return $("viewport").querySelector("svg"); }
 
+function showOpenError(err) {
+  const notice = document.createElement("li");
+  notice.textContent = err?.message || String(err);
+  $("notices").replaceChildren(notice);
+}
+
 async function openLocalFile(f) {
   if (!f) return;
   try {
-    checkInputSize(f.size);
-    await openBytes(new Uint8Array(await f.arrayBuffer()), f.name, null, { transferComplete: true });
-  } catch (err) {
-    const notice = document.createElement("li");
-    notice.textContent = err.message;
-    $("notices").replaceChildren(notice);
-  }
+    await openBytes(await readFileBytes(f, inputLimit()), f.name, null, { transferComplete: true });
+  } catch (err) { showOpenError(err); }
 }
 $("file").onchange = (e) => openLocalFile(e.target.files[0]);
 $("stage").addEventListener("dragover", (e) => e.preventDefault());
@@ -293,8 +295,9 @@ $("stage").addEventListener("drop", async (e) => {
 $("paste").onclick = async () => {
   const text = prompt("Paste base64 of a .sbrd file");
   if (!text) return;
-  const bin = Uint8Array.from(atob(text.trim()), (c) => c.charCodeAt(0));
-  openBytes(bin, "pasted", null, { transferComplete: true });
+  try {
+    await openBytes(readBase64Bytes(text, inputLimit()), "pasted", null, { transferComplete: true });
+  } catch (err) { showOpenError(err); }
 };
 $("scan").onclick = () => scan().catch((e) => alert(e.message));
 $("camclose").onclick = closeCam;
@@ -387,8 +390,8 @@ loadCore().then(loadCatalog).then(async () => {
   if (tauri && tauri.invoke) {
     try {
       const b64 = await tauri.invoke("opened_file");
-      if (b64) openBytes(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), "opened", null, { transferComplete: true });
-    } catch (_) { /* desktop shell without a launch file */ }
+      if (b64) await openBytes(readBase64Bytes(b64, inputLimit()), "opened", null, { transferComplete: true });
+    } catch (err) { showOpenError(err); }
   }
   if (nativeRadio) fm.afterLoad();
 }).catch((e) => {

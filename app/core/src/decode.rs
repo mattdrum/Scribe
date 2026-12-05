@@ -1256,6 +1256,9 @@ const ALL_CAPS: u64 = (1 << 15) - 1;
 const IGNORABLE_CLASS: u64 = ((1 << 30) - 1) & !((1 << 14) - 1);
 
 pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
+    if data.len() > fuel::MAX_INPUT_BYTES {
+        return Err(DecErr::Damaged("input exceeds the SCRIBE receive limit".into()));
+    }
     let _fuel = fuel::Scope::enter();
     let (form, body) = if data.first() == Some(&0x89) {
         let Some(stream) = data.strip_prefix(FILE_MAGIC) else {

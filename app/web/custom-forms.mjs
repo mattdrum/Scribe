@@ -183,12 +183,17 @@ function drawAnswer(field, value) {
       const widget = field.type === "long" ? el("textarea") : input("text");
       widget.maxLength = field.type === "long" ? 2048 : 240;
       widget.value = value ?? "";
-      if (field.type === "long") {
-        widget.dataset.growing = "";
-        widget.addEventListener("input", () => grow(widget));
-      }
+      if (field.type === "long") widget.dataset.growing = "";
+      let edited = false;
+      widget.addEventListener("input", () => {
+        edited = true;
+        if (field.type === "long") grow(widget);
+      });
       put("Answer", widget);
-      read = () => widget.value.trim() ? widget.value : undefined;
+      // A textarea displays CR and CRLF as LF. Only use that display value
+      // after an explicit edit to this field; other field edits do not count.
+      read = () => !edited && value !== undefined ? value :
+        widget.value.trim() ? widget.value : undefined;
     }
   }
   $("answer-fields").append(box);

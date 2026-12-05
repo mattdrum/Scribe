@@ -198,3 +198,23 @@ test("near-cap responses reopen and download as compact JSON without losing answ
   const saved = await downloaded(page, "Download response");
   expect(saved.bytes.equals(bytes)).toBe(true);
 });
+
+test("untouched imported multiline answers retain their original line endings", async ({ page }) => {
+  await page.goto(app + "custom-forms.html");
+  const schema = { title: "Fictional line endings", fields: [
+    { id: "notes", label: "Notes", type: "long", required: true },
+    { id: "crew", label: "Crew", type: "text", required: false },
+  ] };
+  const raw = "first\r\nsecond\rthird";
+  const schemaHash = createHash("sha256").update(JSON.stringify(schema)).digest("hex");
+  const doc = { format: "scribe-local-form", version: 1, kind: "response", schemaHash,
+    schema, answers: { notes: raw, crew: "Team Paper" } };
+  await open(page, Buffer.from(JSON.stringify(doc)));
+  const notes = page.getByRole("group", { name: "Notes (required)" }).getByRole("textbox");
+  await expect(notes).toHaveValue("first\nsecond\nthird");
+  expect((await downloaded(page, "Download response")).doc.answers.notes).toBe(raw);
+  await page.getByRole("group", { name: "Crew" }).getByRole("textbox").fill("Team Birch");
+  expect((await downloaded(page, "Download response")).doc.answers).toEqual({ notes: raw, crew: "Team Birch" });
+  await notes.fill("edited\nanswer");
+  expect((await downloaded(page, "Download response")).doc.answers.notes).toBe("edited\nanswer");
+});

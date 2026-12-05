@@ -16,6 +16,8 @@ pub(crate) const EXHAUSTED: &str = "receive work budget exhausted";
 thread_local! {
     static LEFT: Cell<Option<usize>> = const { Cell::new(None) };
     static AUTHOR_LEFT: Cell<Option<usize>> = const { Cell::new(None) };
+    static DENIED: Cell<bool> = const { Cell::new(false) };
+    static AUTHOR_DENIED: Cell<bool> = const { Cell::new(false) };
     static AUTHORING: Cell<bool> = const { Cell::new(false) };
     static BUNDLED: Cell<bool> = const { Cell::new(false) };
 }
@@ -26,14 +28,14 @@ impl Scope {
     pub(crate) fn enter() -> Self {
         LEFT.with(|left| {
             let outer = left.get().is_none();
-            if outer { left.set(Some(LIMIT)); }
+            if outer { left.set(Some(LIMIT)); DENIED.with(|denied| denied.set(false)); }
             Self(outer, AUTHORING.with(|mode| mode.replace(false)), crate::stx::Scope::enter())
         })
     }
 }
 impl Drop for Scope {
     fn drop(&mut self) {
-        if self.0 { LEFT.with(|left| left.set(None)); }
+        if self.0 { LEFT.with(|left| left.set(None)); DENIED.with(|denied| denied.set(false)); }
         AUTHORING.with(|mode| mode.set(self.1));
     }
 }
@@ -46,7 +48,7 @@ impl AuthorScope {
     pub(crate) fn enter() -> Self {
         let outer = AUTHOR_LEFT.with(|left| {
             let outer = left.get().is_none();
-            if outer { left.set(Some(AUTHOR_LIMIT)); }
+            if outer { left.set(Some(AUTHOR_LIMIT)); AUTHOR_DENIED.with(|denied| denied.set(false)); }
             outer
         });
         Self(outer, AUTHORING.with(|mode| mode.replace(true)))
@@ -54,7 +56,7 @@ impl AuthorScope {
 }
 impl Drop for AuthorScope {
     fn drop(&mut self) {
-        if self.0 { AUTHOR_LEFT.with(|left| left.set(None)); }
+        if self.0 { AUTHOR_LEFT.with(|left| left.set(None)); AUTHOR_DENIED.with(|denied| denied.set(false)); }
         AUTHORING.with(|mode| mode.set(self.1));
     }
 }
@@ -89,18 +91,30 @@ pub(crate) fn remaining() -> usize {
     with_active(|left| left.get().unwrap_or(usize::MAX))
 }
 
+/// Unlike a balance of exactly zero after a successful charge, denial means
+/// the active object could not finish and must roll back.
+pub(crate) fn denied() -> bool {
+    if is_bundled_asset() { return false; }
+    if authoring() { AUTHOR_DENIED.with(Cell::get) } else { DENIED.with(Cell::get) }
+}
+
 /// Charge before starting work. A denied charge drains the remainder: retrying
 /// a failed operation under another nested scope cannot reset the budget.
 pub(crate) fn charge(units: usize) -> bool {
     if is_bundled_asset() { return true; }
-    with_active(|left| match left.get() {
+    let admitted = with_active(|left| match left.get() {
         None => true, // local editing/encoding has its own admission policy
         Some(0) => false,
         Some(n) => match n.checked_sub(units) {
             Some(rem) => { left.set(Some(rem)); true }
             None => { left.set(Some(0)); false }
         },
-    })
+    });
+    if !admitted {
+        if authoring() { AUTHOR_DENIED.with(|denied| denied.set(true)); }
+        else { DENIED.with(|denied| denied.set(true)); }
+    }
+    admitted
 }
 
 /// A byte cursor must have an admitted receive request, admitted authoring

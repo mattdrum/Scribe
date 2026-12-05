@@ -887,7 +887,7 @@ fn xml(s: &str) -> String {
 
 impl Interp {
     pub(crate) fn slots_color(&mut self, slot: u64, c: (u8, u8, u8, u8)) {
-        self.slots.insert(slot, Slot::C(c.0, c.1, c.2, c.3));
+        self.set_slot(slot, Slot::C(c.0, c.1, c.2, c.3));
     }
 }
 

@@ -295,8 +295,33 @@ struct DimCache {
     key_bytes: usize,
 }
 
+// Output uses append-only staging except for reference-label suppression,
+// which saves the old segment vector by move, not by a deep copy.
+type MapLabels = Vec<(f64, f64, f64, f64)>;
+type ReferenceText = Vec<([f64; 4], std::ops::Range<usize>)>;
+enum ObjectUndo {
+    Slot(u64, Option<Slot>),
+    Symbol(u64, Option<Arc<[Value]>>),
+    Pattern(u64),
+    MapLabels(MapLabels, Vec<(String, Pt)>, ReferenceText),
+    Suppressed(usize, Vec<Seg>),
+}
+
+struct ObjectCheckpoint {
+    st: St,
+    mark: Option<String>,
+    d3: Option<((f64, f64, f64), f64, f64, f64)>,
+    // commands, rasters, tags, links, components, tile plans, attributions,
+    // collision boxes, city labels and reference labels.
+    lengths: [usize; 10],
+    undo: usize,
+}
+
 pub(crate) struct Interp {
     dimension_cache: Rc<RefCell<DimCache>>,
+    object_depth: usize,
+    object_failed: bool,
+    object_undo: Vec<ObjectUndo>,
     pub(crate) st: St,
     pub(crate) slots: HashMap<u64, Slot>,
     cmds: Vec<Cmd>,
@@ -370,6 +395,9 @@ impl Interp {
         }
         Self {
             dimension_cache: Rc::default(),
+            object_depth: 0,
+            object_failed: false,
+            object_undo: Vec::new(),
             st: St::fresh(),
             slots,
             cmds: vec![],
@@ -414,6 +442,86 @@ impl Interp {
             depth: 0,
             extra_cmds: 0,
         }
+    }
+
+    fn begin_object(&mut self) -> ObjectCheckpoint {
+        self.object_depth = self.object_depth.saturating_add(1);
+        ObjectCheckpoint {
+            st: self.st.clone(), mark: self.mark.clone(), d3: self.d3,
+            lengths: [self.cmds.len(), self.rasters.len(), self.tags.len(),
+                      self.links.len(), self.components.len(), self.tile_plans.len(),
+                      self.attributions.len(), self.labels.len(), self.reference_cities.len(),
+                      self.reference_text.len()],
+            undo: self.object_undo.len(),
+        }
+    }
+
+    fn finish_object(&mut self, checkpoint: ObjectCheckpoint, commit: bool) {
+        self.object_depth = self.object_depth.saturating_sub(1);
+        if !commit {
+            while self.object_undo.len() > checkpoint.undo {
+                match self.object_undo.pop() {
+                    Some(ObjectUndo::Slot(id, old)) => match old {
+                        Some(slot) => { self.slots.insert(id, slot); }
+                        None => { self.slots.remove(&id); }
+                    },
+                    Some(ObjectUndo::Symbol(id, old)) => match old {
+                        Some(body) => { self.syms.insert(id, body); }
+                        None => { self.syms.remove(&id); }
+                    },
+                    Some(ObjectUndo::Pattern(slot)) => { self.patterns.remove(&slot); }
+                    Some(ObjectUndo::MapLabels(labels, cities, refs)) => {
+                        self.labels = labels;
+                        self.reference_cities = cities;
+                        self.reference_text = refs;
+                    }
+                    Some(ObjectUndo::Suppressed(index, segments)) => {
+                        if let Some(cmd) = self.cmds.get_mut(index) { cmd.segs = segments; }
+                    }
+                    None => break,
+                }
+            }
+            self.st = checkpoint.st;
+            self.mark = checkpoint.mark;
+            self.d3 = checkpoint.d3;
+            let [cmds, rasters, tags, links, components, plans, credits, labels, cities, refs] = checkpoint.lengths;
+            self.cmds.truncate(cmds);
+            self.rasters.truncate(rasters);
+            self.tags.truncate(tags);
+            self.links.truncate(links);
+            self.components.truncate(components);
+            self.tile_plans.truncate(plans);
+            self.attributions.truncate(credits);
+            self.labels.truncate(labels);
+            self.reference_cities.truncate(cities);
+            self.reference_text.truncate(refs);
+        }
+        // Nested success records are owned by the enclosing transaction.
+        if self.object_depth == 0 { self.object_undo.clear(); }
+    }
+
+    fn fail_object(&mut self, note: &str) {
+        self.object_failed = true;
+        self.note_once(note);
+    }
+
+    pub(crate) fn set_slot(&mut self, id: u64, value: Slot) {
+        if self.object_depth != 0 && !self.spend(8) { return; }
+        let old = self.slots.insert(id, value);
+        if self.object_depth != 0 { self.object_undo.push(ObjectUndo::Slot(id, old)); }
+    }
+
+    fn set_symbol(&mut self, id: u64, value: Arc<[Value]>) {
+        if self.object_depth != 0 && !self.spend(8) { return; }
+        let old = self.syms.insert(id, value);
+        if self.object_depth != 0 { self.object_undo.push(ObjectUndo::Symbol(id, old)); }
+    }
+
+    fn reset_map_labels(&mut self) {
+        if self.object_depth != 0 && !self.spend(8) { return; }
+        let previous = ObjectUndo::MapLabels(std::mem::take(&mut self.labels),
+            std::mem::take(&mut self.reference_cities), std::mem::take(&mut self.reference_text));
+        if self.object_depth != 0 { self.object_undo.push(previous); }
     }
 
     pub(crate) fn note_once(&mut self, s: &str) {
@@ -486,6 +594,11 @@ impl Interp {
         for n in sub.incomplete.drain(..) {
             self.note_once(&n);
         }
+        if fuel::denied() { return; }
+        if self.object_depth != 0 {
+            if !self.spend(8) { return; }
+            self.object_undo.push(ObjectUndo::Pattern(slot));
+        }
         self.patterns.insert(slot, (tw, th, sub.cmds));
     }
 
@@ -529,7 +642,7 @@ impl Interp {
         let dsegs = tf_segs(m, &segs);
         let width = self.st.width / 2.0 * mscale(m);
         if !finite_path(&dsegs) || !width.is_finite() || !finite_paint(&fp) || !finite_paint(&sp) {
-            self.note_once(BAD_GEOMETRY);
+            self.fail_object(BAD_GEOMETRY);
             return;
         }
         let has_stroke = sp.is_some();
@@ -561,7 +674,7 @@ impl Interp {
         let segs = tf_segs(self.st.m, segs);
         if !finite_path(&segs) {
             self.st.hidden = true; // do not draw dependents outside a rejected clip
-            self.note_once(BAD_GEOMETRY);
+            self.fail_object(BAD_GEOMETRY);
             return;
         }
         self.st.clips = Some(Arc::new(Clip {
@@ -769,7 +882,14 @@ impl Interp {
             let bounds = self.text_bounds((x-2., y-size-2., width+4., size+5.));
             for (r, cmds) in &self.reference_text {
                 if r[0] < bounds[2] && r[2] > bounds[0] && r[1] < bounds[3] && r[3] > bounds[1] {
-                    for cmd in self.cmds.get_mut(cmds.clone()).into_iter().flatten() { cmd.segs.clear(); }
+                    for index in cmds.clone() {
+                        if let Some(cmd) = self.cmds.get_mut(index) {
+                            let old = std::mem::take(&mut cmd.segs);
+                            if !old.is_empty() && self.object_depth != 0 {
+                                self.object_undo.push(ObjectUndo::Suppressed(index, old));
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -918,21 +1038,21 @@ impl Interp {
         let n = a.first().and_then(Value::as_str).unwrap_or("");
         match n {
             "COLOR" => {
-                self.slots.insert(nu(a.get(1).unwrap_or(&Value::Null)), Slot::C(nbyte(a.get(2).unwrap_or(&Value::Null)), nbyte(a.get(3).unwrap_or(&Value::Null)), nbyte(a.get(4).unwrap_or(&Value::Null)), 255));
+                self.set_slot(nu(a.get(1).unwrap_or(&Value::Null)), Slot::C(nbyte(a.get(2).unwrap_or(&Value::Null)), nbyte(a.get(3).unwrap_or(&Value::Null)), nbyte(a.get(4).unwrap_or(&Value::Null)), 255));
             }
             "COLORA" => {
-                self.slots.insert(nu(a.get(1).unwrap_or(&Value::Null)), Slot::C(nbyte(a.get(2).unwrap_or(&Value::Null)), nbyte(a.get(3).unwrap_or(&Value::Null)), nbyte(a.get(4).unwrap_or(&Value::Null)), nbyte(a.get(5).unwrap_or(&Value::Null))));
+                self.set_slot(nu(a.get(1).unwrap_or(&Value::Null)), Slot::C(nbyte(a.get(2).unwrap_or(&Value::Null)), nbyte(a.get(3).unwrap_or(&Value::Null)), nbyte(a.get(4).unwrap_or(&Value::Null)), nbyte(a.get(5).unwrap_or(&Value::Null))));
             }
             "LINGRAD" => {
                 let Some(stops) = self.gradient_stops(a.get(6).unwrap_or(&Value::Null)) else { return };
-                self.slots.insert(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Lin { x1: nf(a.get(2).unwrap_or(&Value::Null)), y1: nf(a.get(3).unwrap_or(&Value::Null)), x2: nf(a.get(4).unwrap_or(&Value::Null)), y2: nf(a.get(5).unwrap_or(&Value::Null)), stops });
+                self.set_slot(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Lin { x1: nf(a.get(2).unwrap_or(&Value::Null)), y1: nf(a.get(3).unwrap_or(&Value::Null)), x2: nf(a.get(4).unwrap_or(&Value::Null)), y2: nf(a.get(5).unwrap_or(&Value::Null)), stops });
             }
             "RADGRAD" => {
                 let Some(stops) = self.gradient_stops(a.get(5).unwrap_or(&Value::Null)) else { return };
-                self.slots.insert(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Rad { cx: nf(a.get(2).unwrap_or(&Value::Null)), cy: nf(a.get(3).unwrap_or(&Value::Null)), r: nf(a.get(4).unwrap_or(&Value::Null)), stops });
+                self.set_slot(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Rad { cx: nf(a.get(2).unwrap_or(&Value::Null)), cy: nf(a.get(3).unwrap_or(&Value::Null)), r: nf(a.get(4).unwrap_or(&Value::Null)), stops });
             }
             "HATCH" => {
-                self.slots.insert(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Hatch {
+                self.set_slot(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Hatch {
                     style: nbyte(a.get(2).unwrap_or(&Value::Null)), spacing: nf(a.get(3).unwrap_or(&Value::Null)), width: nf(a.get(4).unwrap_or(&Value::Null)), fg: nu(a.get(5).unwrap_or(&Value::Null)), bg: nu(a.get(6).unwrap_or(&Value::Null)),
                 });
             }
@@ -940,7 +1060,7 @@ impl Interp {
                 let body = a.get(4).unwrap_or(&Value::Null);
                 if !admit_copy(body, 128) { self.note_once(fuel::EXHAUSTED); return; }
                 let ops = body.as_array().map(|ops| Arc::from(ops.as_slice())).unwrap_or_default();
-                self.slots.insert(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Pat { tw: nf(a.get(2).unwrap_or(&Value::Null)), th: nf(a.get(3).unwrap_or(&Value::Null)), ops });
+                self.set_slot(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Pat { tw: nf(a.get(2).unwrap_or(&Value::Null)), th: nf(a.get(3).unwrap_or(&Value::Null)), ops });
             }
             _ => {}
         }
@@ -1034,6 +1154,9 @@ impl Interp {
             };
             // The Result boundary is local to one object, including objects
             // visited inside symbols, patterns and repeats. No panic recovery.
+            let checkpoint = self.begin_object();
+            let previous_failure = std::mem::replace(&mut self.object_failed, false);
+            let previous_pen = cp;
             let mut render_object = || -> ObjectResult {
             match name {
                 "NOP" | "END" | "OBJ_END" | "TIMELINE" | "TRACK" => {
@@ -1202,7 +1325,7 @@ impl Interp {
                     let body = a.get(2).unwrap_or(&Value::Null);
                     if !admit_copy(body, 128) { return Err(fuel::EXHAUSTED.into()); }
                     if let Some(body) = body.as_array() {
-                        self.syms.insert(nu(a.get(1).unwrap_or(&Value::Null)), Arc::from(body.as_slice()));
+                        self.set_symbol(nu(a.get(1).unwrap_or(&Value::Null)), Arc::from(body.as_slice()));
                     }
                 }
                 "USE" => {
@@ -1327,8 +1450,21 @@ impl Interp {
             }
             Ok(())
             };
-            if let Err(notice) = render_object() {
-                self.note_once(&notice);
+            let outcome = render_object();
+            if let Err(notice) = &outcome {
+                self.note_once(notice);
+            }
+            if !self.st.m.into_iter().all(f64::is_finite) {
+                self.fail_object(BAD_GEOMETRY);
+            }
+            let commit = outcome.is_ok() && !self.object_failed && !fuel::denied();
+            self.object_failed = previous_failure;
+            self.finish_object(checkpoint, commit);
+            if !commit {
+                cp = previous_pen;
+                if name.starts_with("P_") || matches!(name, "CLIP" | "TEXTPATH") {
+                    path = None;
+                }
             }
         }
     }
@@ -1597,7 +1733,7 @@ impl Interp {
         self.st.fill = 0;
         self.st.stroke = 0;
         // orange via a temporary slot
-        self.slots.insert(250, Slot::C(200, 80, 0, 255));
+        self.set_slot(250, Slot::C(200, 80, 0, 255));
         self.st.stroke = 251;
         self.st.width = 3.0;
         let bx = vec![
@@ -1746,7 +1882,7 @@ impl Interp {
         for ((si, (name, s)), col) in parsed.iter().enumerate().zip(colors.iter().copied().cycle()) {
             let Ok(series) = u64::try_from(si) else { break };
             let (Some(slot), Some(paint)) = (220u64.checked_add(series), 221u64.checked_add(series)) else { break };
-            self.slots.insert(slot, Slot::C(col.0, col.1, col.2, 255));
+            self.set_slot(slot, Slot::C(col.0, col.1, col.2, 255));
             if style & 15 == 1 {
                 let bw = w / n as f64 / (parsed.len() as f64 + 1.0);
                 self.st.fill = paint;
@@ -1907,13 +2043,11 @@ impl Interp {
             _ => false,
         };
         if !(mv.w > 0.0 && mv.h > 0.0 && valid_extent) {
-            self.st.map = None;
-            self.note_once("Map with an invalid extent is not drawn.");
+            self.fail_object("Map with an invalid extent is not drawn.");
             return;
         }
-        self.labels.clear();
-        self.reference_cities.clear();
-        self.reference_text.clear();
+        self.reset_map_labels();
+        if fuel::denied() { return; }
         self.st.map = Some(mv.clone());
         self.st.map_outer = self.st.clips.clone();
         let frame = if mv.proj == 2 {
@@ -1922,6 +2056,7 @@ impl Interp {
             rrect_segs(p.0, p.1, w, h, 0.0)
         };
         self.push_clip(&frame, false);
+        if self.object_failed || fuel::denied() { return; }
         let bm = basemap & 15;
         let interactive = self.local_maps && !self.st.hidden;
         if interactive && !self.spend(self.slots.len()) { return; }
@@ -1932,7 +2067,7 @@ impl Interp {
         if interactive || bm == 2 || (mv.proj == 2 && bm == 0) {
             let saved_f = self.st.fill;
             let saved_s = self.st.stroke;
-            self.slots.insert(248, Slot::C(if interactive || bm == 2 { 214 } else { 246 }, if interactive || bm == 2 { 232 } else { 244 }, if interactive || bm == 2 { 246 } else { 236 }, 255));
+            self.set_slot(248, Slot::C(if interactive || bm == 2 { 214 } else { 246 }, if interactive || bm == 2 { 232 } else { 244 }, if interactive || bm == 2 { 246 } else { 236 }, 255));
             self.st.fill = 249;
             self.st.stroke = 0;
             self.shape(frame.clone(), true, false, false, false);
@@ -1982,8 +2117,8 @@ impl Interp {
         let saved_f = self.st.fill;
         let saved_s = self.st.stroke;
         let saved_w = self.st.width;
-        self.slots.insert(246, Slot::C(221, 234, 200, 255));
-        self.slots.insert(247, Slot::C(150, 160, 140, 255));
+        self.set_slot(246, Slot::C(221, 234, 200, 255));
+        self.set_slot(247, Slot::C(150, 160, 140, 255));
         self.st.fill = 247;
         self.st.stroke = 248;
         self.st.width = 1.0;
@@ -2160,7 +2295,7 @@ impl Interp {
             let saved = self.st.clone();
             self.st.m = m;
             self.st.clips = clips;
-            self.slots.insert(241, Slot::C(255, 255, 255, 215));
+            self.set_slot(241, Slot::C(255, 255, 255, 215));
             self.st.fill = 242;
             self.st.stroke = 0;
             let mark = self.mark.replace(ATTRIBUTION_CLASS.into());
@@ -2176,8 +2311,8 @@ impl Interp {
         let Some(ok) = self.badge else { return };
         let label = if ok { "verified" } else { "unverified" };
         let (r, g, b) = if ok { (20u8, 110, 50) } else { (140, 40, 20) };
-        self.slots.insert(239, Slot::C(255, 255, 255, 230));
-        self.slots.insert(240, Slot::C(r, g, b, 255));
+        self.set_slot(239, Slot::C(255, 255, 255, 230));
+        self.set_slot(240, Slot::C(r, g, b, 255));
         let saved = self.st.clone();
         self.st.m = IDENT;
         self.st.clips = None;
@@ -2292,8 +2427,8 @@ impl Interp {
                 self.st.m = IDENT;
                 self.st.capjoin = 5;
                 self.st.dash = Arc::from([]);
-                self.slots.insert(240, Slot::C(fc.0, fc.1, fc.2, fc.3));
-                self.slots.insert(241, Slot::C(ec.0, ec.1, ec.2, ec.3));
+                self.set_slot(240, Slot::C(fc.0, fc.1, fc.2, fc.3));
+                self.set_slot(241, Slot::C(ec.0, ec.1, ec.2, ec.3));
                 if mode & 1 != 0 {
                     self.st.fill = 241;
                     self.st.stroke = if mode & 2 != 0 { 242 } else { 241 };
@@ -2311,7 +2446,7 @@ impl Interp {
                 self.st.m = IDENT;
                 self.st.capjoin = 5;
                 self.st.dash = Arc::from([]);
-                self.slots.insert(240, Slot::C(col.0, col.1, col.2, f64_u8(f64::from(col.3) * alpha)));
+                self.set_slot(240, Slot::C(col.0, col.1, col.2, f64_u8(f64::from(col.3) * alpha)));
                 self.st.fill = 0;
                 self.st.stroke = 241;
                 self.st.width = (extra).max(1.0);
@@ -2360,12 +2495,12 @@ impl Interp {
             return;
         }
         let bar_h = pad * 2.0 + wrapped.len() as f64 * tsize + (wrapped.len().saturating_sub(1) as f64) * gap;
-        self.slots.insert(242, Slot::C(140, 28, 8, 230));
+        self.set_slot(242, Slot::C(140, 28, 8, 230));
         self.st.fill = 243;
         self.st.stroke = 0;
         self.shape(rrect_segs(0.0, 0.0, self.w, bar_h, 0.0), true, false, false, false);
         self.st.tcolor = 0;
-        self.slots.insert(243, Slot::C(255, 245, 230, 255));
+        self.set_slot(243, Slot::C(255, 245, 230, 255));
         self.st.tcolor = 244;
         self.st.width = 1.5;
         let mut y = pad + tsize;
@@ -3064,6 +3199,28 @@ mod numeric_render_tests {
         assert_eq!(decode::timeline_ms(125), Some(1250));
         assert_eq!(decode::timeline_ms(last), Some(last * 10));
         assert_eq!(decode::timeline_ms(last + 1), None);
+    }
+
+    #[test]
+    fn object_checkpoint_restores_map_style_palette_and_staged_output() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        i.exec(&[json!(["MAPVIEW", [0, 0], 40, 25, 2000000, 0, 1000000, 900000, 0, 32])]);
+        let previous = i.st.map.as_ref().map(|map| map.la0);
+        let previous_clip = i.st.clips.clone();
+        let checkpoint = i.begin_object();
+        i.st.fill = 2;
+        i.st.m = [1.0, 0.0, 0.0, 1.0, 20.0, 20.0];
+        i.set_slot(77, Slot::C(1, 2, 3, 255));
+        i.exec(&[json!(["RECT", [0, 0], 5, 5])]);
+        assert!(!i.cmds.is_empty());
+        i.finish_object(checkpoint, false);
+        assert_eq!(i.st.map.as_ref().map(|map| map.la0), previous);
+        assert!(Arc::ptr_eq(i.st.clips.as_ref().unwrap(), previous_clip.as_ref().unwrap()));
+        assert_eq!(i.st.fill, 0);
+        assert_eq!(i.st.m, IDENT);
+        assert!(!i.slots.contains_key(&77));
+        assert!(i.cmds.is_empty());
     }
 
     #[test]

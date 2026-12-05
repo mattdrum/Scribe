@@ -32,17 +32,18 @@ def _svg_element(method):
     """Commit one element and its definitions, or emit a local omission notice."""
     @wraps(method)
     def run(self, *args, **kwargs):
-        out, defs, gradients = len(self.out), len(self.defs), len(self.grads)
+        checkpoint = self._checkpoint()
         try:
             return method(self, *args, **kwargs)
         except MemoryError:
+            self._restore(checkpoint)
             raise
         except Exception:
-            del self.out[out:]
-            del self.defs[defs:]
-            # _paint only adds entries, in insertion order.
-            while len(self.grads) > gradients:
-                self.grads.popitem()
+            self._restore(checkpoint)
+            if self._object_depth:
+                # An earlier element in this object may have succeeded. Let
+                # the interpreter abort the whole object, not just this element.
+                raise
             self.out.append("<desc>Invalid drawing element omitted.</desc>")
     return run
 
@@ -60,8 +61,34 @@ class SvgBackend:
         self.grads = {}
         self.hp = hershey_paths
         self.w = self.h = 0
+        self._object_depth = 0
 
     clips = ()
+
+    def _checkpoint(self):
+        # Output and definitions are append-only. A checkpoint need not copy
+        # any generated SVG or walk the existing gradient table.
+        return (len(self.out), len(self.defs), len(self.grads), self.clips, self.w, self.h)
+
+    def _restore(self, checkpoint):
+        out, defs, gradients, self.clips, self.w, self.h = checkpoint
+        del self.out[out:]
+        del self.defs[defs:]
+        # _paint only adds entries, in insertion order.
+        while len(self.grads) > gradients:
+            self.grads.popitem()
+
+    def begin_object(self):
+        checkpoint = self._checkpoint()
+        self._object_depth += 1
+        return checkpoint
+
+    def commit_object(self, _checkpoint):
+        self._object_depth -= 1
+
+    def abort_object(self, checkpoint):
+        self._restore(checkpoint)
+        self._object_depth -= 1
 
     def begin(self, w, h, transparent=False):
         self.w, self.h = w, h

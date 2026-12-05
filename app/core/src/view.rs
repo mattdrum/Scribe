@@ -8,7 +8,9 @@ use crate::fuel;
 use crate::hershey;
 use crate::r3d::Scene;
 use serde_json::{json, Value};
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 use std::sync::Arc;
 
 pub(crate) type ClipStack = Option<Arc<Clip>>;
@@ -240,7 +242,20 @@ const MAX_STEPS: u64 = 5_000_000;
 /// uses itself overflows the stack long before the step budget runs out.
 const MAX_CALL_DEPTH: u32 = 32;
 
+// Scoped to one render, shared by pattern tile interpreters. Use immutable
+// operand content rather than an address: symbol slots can be replaced.
+const MAX_DIM_PROGRAMS: usize = 4096;
+const DIM_CACHE_LIMIT: &str = "dimension cache capacity reached; additional dimensions are not drawn";
+type DimProgram = Arc<Vec<crate::dims::Item>>;
+
+#[derive(Default)]
+struct DimCache {
+    entries: HashMap<String, DimProgram>,
+    key_bytes: usize,
+}
+
 pub(crate) struct Interp {
+    dimension_cache: Rc<RefCell<DimCache>>,
     pub(crate) st: St,
     pub(crate) slots: HashMap<u64, Slot>,
     cmds: Vec<Cmd>,
@@ -313,6 +328,7 @@ impl Interp {
             slots.insert(i as u64, Slot::C(c[0], c[1], c[2], 255));
         }
         Self {
+            dimension_cache: Rc::default(),
             st: St::fresh(),
             slots,
             cmds: vec![],
@@ -410,6 +426,7 @@ impl Interp {
         let Some(Slot::Pat { tw, th, ops }) = self.slots.get(&slot).cloned() else { return };
         let mut sub = Interp::new(0.0);
         if !self.spend(self.slots.len().saturating_add(self.syms.len())) { return; }
+        sub.dimension_cache = Rc::clone(&self.dimension_cache);
         sub.slots.clone_from(&self.slots);
         sub.syms.clone_from(&self.syms);
         sub.w = tw;
@@ -909,6 +926,35 @@ impl Interp {
         true
     }
 
+    fn dimension_program(&mut self, value: &Value) -> Option<DimProgram> {
+        if self.st.hidden { return None; }
+        let s = value.get("$hex").and_then(Value::as_str).or_else(|| value.as_str())?;
+        if s.len() > fuel::MAX_INPUT_BYTES.saturating_mul(2) {
+            self.note_once(DIM_CACHE_LIMIT);
+            return None;
+        }
+        // Prepay the borrowed lookup (hash and possible equality scan).
+        if !self.spend(s.len().saturating_mul(2).saturating_add(1)) { return None; }
+        let cache = Rc::clone(&self.dimension_cache);
+        let mut cache = cache.borrow_mut();
+        if let Some(program) = cache.entries.get(s) {
+            return Some(Arc::clone(program));
+        }
+        let bytes = cache.key_bytes.saturating_add(s.len());
+        if cache.entries.len() >= MAX_DIM_PROGRAMS || bytes > fuel::MAX_INPUT_BYTES.saturating_mul(2) {
+            self.note_once(DIM_CACHE_LIMIT);
+            return None;
+        }
+        // Prepay the entire conversion, retained key and cache-entry storage
+        // before converting or copying, even if the decoder stops early.
+        let staging = s.len().saturating_mul(3).saturating_add(64);
+        if !self.spend(staging) { return None; }
+        let program = Arc::new(crate::dims::decode(&hex_of(s)));
+        cache.key_bytes = bytes;
+        cache.entries.insert(s.to_owned(), Arc::clone(&program));
+        Some(program)
+    }
+
     fn exec_body(&mut self, ops: &[Value]) {
         let mut path: Option<PathState> = None;
         let mut cp = Pt(0.0, 0.0);
@@ -1174,8 +1220,10 @@ impl Interp {
                 }
                 "XOPM" => self.note_once(&format!("must-understand extension op {}", nu(a.get(1).unwrap_or(&Value::Null)))),
                 "XOP" => {
-                    if nu(a.get(1).unwrap_or(&Value::Null)) == 64 {
-                        crate::dimdraw::draw(self, &hex_of(a.get(2).unwrap_or(&Value::Null)));
+                    if !self.st.hidden && nu(a.get(1).unwrap_or(&Value::Null)) == 64 {
+                        if let Some(program) = self.dimension_program(a.get(2).unwrap_or(&Value::Null)) {
+                            crate::dimdraw::draw(self, &program);
+                        }
                     }
                 }
                 n if n.starts_with("PRIV_") => {}
@@ -2436,8 +2484,7 @@ fn b64(data: &[u8]) -> String {
 }
 
 #[deny(clippy::arithmetic_side_effects)]
-fn hex_of(v: &Value) -> Vec<u8> {
-    let s = v.get("$hex").and_then(|x| x.as_str()).or_else(|| v.as_str()).unwrap_or("");
+fn hex_of(s: &str) -> Vec<u8> {
     let nibble = |byte| char::from(byte).to_digit(16)
         .and_then(|v| u8::try_from(v).ok()).unwrap_or_default();
     let (pairs, _) = s.as_bytes().as_chunks::<2>();
@@ -2825,6 +2872,37 @@ impl Interp {
 #[cfg(test)]
 mod numeric_render_tests {
     use super::*;
+
+    #[test]
+    fn dimension_program_is_lazy_and_reuses_parsed_items() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        let value = json!({"$hex":"000000"}); // ordinary dimension SETUP
+        let op = json!(["XOP", 64, value.clone()]);
+        i.st.hidden = true;
+        i.exec(std::slice::from_ref(&op));
+        assert!(i.dimension_cache.borrow().entries.is_empty());
+
+        i.st.hidden = false;
+        i.exec(std::slice::from_ref(&op));
+        let first = i.dimension_program(&value).unwrap();
+        let before = fuel::remaining();
+        let second = i.dimension_program(&value).unwrap();
+        assert!(Arc::ptr_eq(&first, &second));
+        assert_eq!(before.saturating_sub(fuel::remaining()), 13);
+        assert_eq!(i.dimension_cache.borrow().entries.len(), 1);
+    }
+
+    #[test]
+    fn dimension_program_refused_before_conversion_if_staging_unfunded() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        assert!(fuel::charge(fuel::LIMIT.saturating_sub(20)));
+        i.exec(&[json!(["XOP", 64, {"$hex":"000000"}])]);
+        assert_eq!(fuel::remaining(), 0);
+        assert!(i.dimension_cache.borrow().entries.is_empty());
+        assert!(i.incomplete.iter().any(|s| s == fuel::EXHAUSTED));
+    }
 
     #[test]
     fn field_render_shares_storage_and_refuses_unfunded_text() {

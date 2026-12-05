@@ -7,39 +7,48 @@ use crate::geom::{Pt, Seg};
 use crate::hershey;
 use crate::view::Interp;
 
-pub fn draw(it: &mut Interp, data: &[u8]) {
-    if it.st.hidden {
-        return;
-    }
+pub(crate) fn draw(it: &mut Interp, items: &[Item]) {
+    if it.st.hidden { return; }
     let mut setup = Setup::new();
-    for item in dims::decode(data) {
+    for item in items {
+        if !it.spend(1) { break; }
         match item {
             Item::Setup { model, disp, prec, tsize, mult, freq, nosuffix } => {
-                setup = Setup { model, disp, prec, tsize, mult, freq, nosuffix };
+                setup = Setup { model: *model, disp: *disp, prec: *prec, tsize: *tsize,
+                    mult: *mult, freq: *freq, nosuffix: *nosuffix };
             }
             Item::Stop(_) => {
                 it.note_once("A dimension block has an item this receiver does not know; the rest of it is skipped. Upgrade recommended.");
                 break;
             }
-            Item::Param { title, x, y, right, rows } => param(it, &setup, title.as_deref(), x, y, right, &rows),
-            Item::Ext(_) => {}
-            other => {
-                match other {
-                    Item::Lin { a, b, off, opts } => {
-                        let label = dims::value_text(len3(sub(b, a)), setup, opts.as_ref(), "len");
-                        linear(it, &setup, p3(a), p3(b), off.as_ref(), &label);
-                    }
-                    Item::Chain { axis, base, oaxis, d, gaps, overall, opts } => {
-                        chain(it, &setup, axis, base, oaxis, d, &gaps, overall, opts.as_ref());
-                    }
-                    Item::Rad { diam, axis, c, r, ang, opts } => radial(it, &setup, diam, axis, c, r, ang, opts.as_ref()),
-                    Item::Ang { v, p1, p2, arc, opts } => angular(it, &setup, v, p1, p2, arc, opts.as_ref()),
-                    Item::Note { anchor, dx, dy, text, flags } => note(it, &setup, anchor, dx, dy, &text, flags),
-                    _ => {}
-                }
+            Item::Param { title, x, y, right, rows } => param(it, &setup, title.as_deref(), *x, *y, *right, rows),
+            Item::Lin { a, b, off, opts } => {
+                if !it.spend(label_cost(opts.as_ref())) { break; }
+                let label = dims::value_text(len3(sub(*b, *a)), setup, opts.as_ref(), "len");
+                linear(it, &setup, p3(*a), p3(*b), off.as_ref(), &label);
             }
+            Item::Chain { axis, base, oaxis, d, gaps, overall, opts } => {
+                chain(it, &setup, *axis, *base, *oaxis, *d, gaps, *overall, opts.as_ref());
+            }
+            Item::Rad { diam, axis, c, r, ang, opts } => {
+                if !it.spend(label_cost(opts.as_ref())) { break; }
+                radial(it, &setup, *diam, *axis, *c, *r, *ang, opts.as_ref());
+            }
+            Item::Ang { v, p1, p2, arc, opts } => {
+                if !it.spend(label_cost(opts.as_ref())) { break; }
+                angular(it, &setup, *v, *p1, *p2, *arc, opts.as_ref());
+            }
+            Item::Note { anchor, dx, dy, text, flags } => {
+                if !it.spend(text.len()) { break; }
+                note(it, &setup, *anchor, *dx, *dy, text, *flags);
+            }
+            Item::Ext(_) => {}
         }
     }
+}
+
+fn label_cost(opts: Option<&Opts>) -> usize {
+    opts.and_then(|o| o.text.as_deref()).map_or(1, |text| text.len().saturating_add(1))
 }
 
 fn p3(p: (i64, i64, i64)) -> (f64, f64, f64) {
@@ -245,6 +254,8 @@ fn axis_vec(a: u8) -> (f64, f64, f64) {
 }
 
 fn chain(it: &mut Interp, setup: &Setup, axis: u8, base: (i64, i64, i64), oaxis: u8, d: i64, gaps: &[i64], overall: bool, opts: Option<&Opts>) {
+    let span_count = gaps.len().saturating_add(usize::from(overall));
+    if !it.spend(gaps.len().saturating_add(span_count.saturating_mul(label_cost(opts)))) { return; }
     let mut pts = vec![p3(base)];
     for g in gaps {
         let last = *pts.last().unwrap();
@@ -375,6 +386,13 @@ fn note(it: &mut Interp, setup: &Setup, anchor: (i64, i64, i64), dx: i64, dy: i6
 
 fn param(it: &mut Interp, setup: &Setup, title: Option<&str>, x: u64, y: u64, right: bool, rows: &[(crate::dims::ParamKey, crate::dims::ParamVal)]) {
     let ts = setup.text_size() * 0.9;
+    if !it.spend(rows.len().saturating_add(title.map_or(0, str::len))) { return; }
+    let bytes = rows.iter().fold(0usize, |bytes, (k, v)| {
+        let key = match k { dims::ParamKey::Custom(s) => s.len(), dims::ParamKey::Id(_) => 0 };
+        let value = match v { dims::ParamVal::Text(s) => s.len(), dims::ParamVal::Num(_) => 0 };
+        bytes.saturating_add(key).saturating_add(value)
+    });
+    if !it.spend(bytes) { return; }
     let rows: Vec<(String, String)> = rows.iter().map(|(k, v)| match k {
         crate::dims::ParamKey::Custom(s) => (s.clone(), match v { crate::dims::ParamVal::Text(t) => t.clone(), crate::dims::ParamVal::Num(n) => n.to_string() }),
         crate::dims::ParamKey::Id(id) => dims::param_text(*id, v),

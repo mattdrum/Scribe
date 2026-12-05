@@ -82,6 +82,14 @@ impl Setup {
     }
 }
 
+// Fixed estimates so native and WASM debit the same number of work units.
+const ITEM_BYTES: usize = 192;
+const PARAM_ROW_BYTES: usize = 64;
+const _: () = {
+    assert!(std::mem::size_of::<Item>() <= ITEM_BYTES);
+    assert!(std::mem::size_of::<(ParamKey, ParamVal)>() <= PARAM_ROW_BYTES);
+};
+
 pub fn decode(data: &[u8]) -> Vec<Item> {
     let _fuel = crate::fuel::Scope::enter();
     if data.len() > crate::fuel::MAX_INPUT_BYTES {
@@ -92,6 +100,9 @@ pub fn decode(data: &[u8]) -> Vec<Item> {
     let mut pen = (0i64, 0i64, 0i64);
     while r.more() {
         let Ok(head) = r.u8() else { break };
+        // Retained item storage must be admitted before decoding/staging it.
+        // Double the inline size to account for geometric Vec capacity growth.
+        if !crate::fuel::charge(ITEM_BYTES.saturating_mul(2)) { break; }
         let (k, fl) = (head & 15, head >> 4);
         let item = (|| -> Result<Item, ReadError> {
             match k {
@@ -123,7 +134,11 @@ pub fn decode(data: &[u8]) -> Vec<Item> {
                     let d = r.s()?;
                     let mut gaps = Vec::new();
                     for _ in 0..(v >> 2) {
-                        gaps.push(r.s()?);
+                        let gap = r.s()?;
+                        if !crate::fuel::charge(16) {
+                            return Err(ReadError(crate::fuel::EXHAUSTED.into()));
+                        }
+                        gaps.push(gap);
                     }
                     let opts = if fl & 8 != 0 { Some(opts(&mut r)?) } else { None };
                     pen = base;
@@ -162,6 +177,9 @@ pub fn decode(data: &[u8]) -> Vec<Item> {
                     let mut rows = Vec::new();
                     for _ in 0..n {
                         let key = r.u8()?;
+                        if !crate::fuel::charge(PARAM_ROW_BYTES.saturating_mul(2)) {
+                            return Err(ReadError(crate::fuel::EXHAUSTED.into()));
+                        }
                         if key == 0 {
                             rows.push((ParamKey::Custom(tstr(&mut r)?), ParamVal::Text(tstr(&mut r)?)));
                         } else {

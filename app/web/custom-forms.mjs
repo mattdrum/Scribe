@@ -2,7 +2,7 @@ import {answerLines, removeReview, reviewedForms, stageResponse, stagedResponse}
 import {bindStation, profileAnswers} from "./station.mjs";
 import { FILE_CAP, MAX_FIELDS, answersOf, controls, demo, makeForm, readForm, schemaOf } from "./custom-form-model.mjs";
 
-import {LEGACY_KEY, SAVED_CAP, responseShelf} from "./response-store.mjs";
+import {LEGACY_KEY, SAVED_CAP, responseShelfWithWarning} from "./response-store.mjs";
 import {KEY, LIB_MAX, LIB_CAP, libraryEntries} from "./saved-library.mjs";
 
 const $ = id => document.getElementById(id);
@@ -539,9 +539,9 @@ function listResponses() {
     })));
     buttons.append(button("Delete response", action(async () => {
       if (!window.confirm(`Delete “${row.title}” from this app’s saved responses?`)) return;
-      const rows = await responseShelf(entries => entries.filter(entry => entry.id !== row.id));
+      const shelf = await responseShelfWithWarning(entries => entries.filter(entry => entry.id !== row.id));
       shelfChanges?.postMessage("updated");
-      await showSaved("Saved response deleted.", rows);
+      await showSaved("Saved response deleted.", shelf);
     })));
     buttons.lastChild.className = "remove";
     const info = el("div");
@@ -556,18 +556,20 @@ function listResponses() {
   if (!matches.length) list.append(el("li", rows.length ? "No matching responses." : "No saved responses yet."));
 }
 let shelfRequest = 0;
-async function refreshShelf(rows) {
+async function refreshShelf(shelf) {
   const request = ++shelfRequest;
-  const saved = rows ?? await responseShelf();
+  const {rows, warning} = shelf ?? await responseShelfWithWarning();
   if (request !== shelfRequest || $("saved").hidden) return;
-  responseIndex = indexSavedResponses(saved);
+  $("recovery-warning").textContent = warning;
+  $("recovery-warning").hidden = !warning;
+  responseIndex = indexSavedResponses(rows);
   listResponses();
 }
-async function showSaved(message = "", rows) {
+async function showSaved(message = "", shelf) {
   closePreview(false);
   scene("saved");
   $("response-search").value = "";
-  await refreshShelf(rows);
+  await refreshShelf(shelf);
   if ($("saved").hidden) return;
   $("saved-title").focus({ preventScroll: true });
   status(message);
@@ -591,7 +593,7 @@ const storeResponse = action(async () => {
   const answers = currentAnswers();
   const doc = await makeForm(schema, answers);
   const row = {id, title: doc.schema.title, updated: new Date().toISOString(), data: responseJson(doc)};
-  const rows = await responseShelf(entries => [row, ...entries.filter(entry => entry.id !== id)]);
+  const shelf = await responseShelfWithWarning(entries => [row, ...entries.filter(entry => entry.id !== id)]);
   shelfChanges?.postMessage("updated");
   if (activeResponseId !== id || ($("fill").hidden && $("preview").hidden)) return;
   if (JSON.stringify(currentAnswers()) !== JSON.stringify(answers)) {
@@ -599,7 +601,7 @@ const storeResponse = action(async () => {
     return;
   }
   dirty = false;
-  await showSaved("Response saved in SCRIBE. Tap Open response to check it.", rows);
+  await showSaved("Response saved in SCRIBE. Tap Open response to check it.", shelf);
 });
 $("form-home").onclick = () => {
   if (!leave()) return;

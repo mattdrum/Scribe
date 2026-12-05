@@ -48,7 +48,16 @@ The exported .sbrd contains a drawing a recipient can read.
    saved under the same ID appear as a separate **Recovered copy from the earlier app**.
    Deleting an imported copy here removes it from this list. The earlier app keeps its
    own shelf. If the new shelf is full, the response remains available from the earlier
-   shelf until space opens for the import.
+   shelf until space opens for the import. If that shelf is unreadable, SCRIBE shows a
+   recovery warning. Current responses remain available in IndexedDB, and the earlier
+   app’s stored bytes remain available for recovery.
+
+   SCRIBE remembers previously handled revisions when the earlier shelf changes or
+   empties. Its history retains up to 256 exact SHA-256 fingerprints. Older fingerprints
+   go into a fixed 8 KiB Bloom filter with the latest date among those entries. An exact
+   replay of a deleted revision stays deleted. If an older save only matches the filter,
+   SCRIBE prompts the operator to review or export it in the earlier app. Saves dated
+   after the filter’s cutoff remain eligible for automatic recovery.
 5. In supported browsers, **Download response** is a separate portable export.
    Android hides it until a native export flow is qualified. In-app save
    and reopening do not rely on Downloads. Portable files carry the

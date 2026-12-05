@@ -126,3 +126,106 @@ test("a full migrated shelf exposes a late #72 save and imports it when space op
   await expect(page.locator("#saved-responses li")).toHaveCount(24);
   await findSaved(page, "Willow from the old tab");
 });
+
+const legacyKey = "scribe.local-custom-responses.v1";
+
+test("a deleted import stays deleted when #72 omits and then replays its original shelf", async ({page, context}) => {
+  const old = await oldForm(context);
+  await save(old, "Birch to remove");
+  const original = await old.evaluate(key => localStorage.getItem(key), legacyKey);
+  await page.goto(forms + "?start=saved");
+  const row = await findSaved(page, "Birch to remove");
+  page.once("dialog", dialog => dialog.accept());
+  await row.getByRole("button", {name: "Delete response"}).click();
+  await expect(page.getByRole("status")).toContainText("deleted");
+
+  await old.evaluate(key => localStorage.setItem(key, "[]"), legacyKey);
+  // A fresh open completes a shelf transaction against the empty old snapshot.
+  await page.reload();
+  await expect(page.getByText("No saved responses yet.")).toBeVisible();
+  await old.evaluate(([key, raw]) => localStorage.setItem(key, raw), [legacyKey, original]);
+  await page.reload();
+  await expect(page.getByText("No saved responses yet.")).toBeVisible();
+  await expect(page.getByRole("button", {name: "Open response"})).toHaveCount(0);
+
+  await old.getByRole("button", {name: "Open response"}).click();
+  await save(old, "Birch with new answers");
+  await findSaved(page, "Birch with new answers");
+});
+
+test("unreadable old saves leave current responses usable and the original bytes intact", async ({page, context}) => {
+  const old = await oldForm(context);
+  await save(old, "Later recoverable old response");
+  const original = await old.evaluate(key => localStorage.getItem(key), legacyKey);
+  await old.evaluate(key => localStorage.removeItem(key), legacyKey);
+  await page.goto(forms + "?start=sample");
+  await save(page, "Intact IndexedDB response");
+
+  const broken = original.slice(0, -3);
+  await old.evaluate(([key, raw]) => localStorage.setItem(key, raw), [legacyKey, broken]);
+  await page.goto(forms + "?start=saved");
+  await expect(page.getByText(/couldn’t recover saved responses from the earlier app/i)).toBeVisible();
+  await (await findSaved(page, "Intact IndexedDB response")).getByRole("button", {name: "Open response"}).click();
+  await expect(page.getByRole("textbox", {name: "Exercise notes"})).toHaveValue("Intact IndexedDB response");
+  await save(page, "Edited while old saves were unreadable");
+  await expect(page.getByText(/couldn’t recover saved responses from the earlier app/i)).toBeVisible();
+  await page.goto(forms + "?start=sample");
+  await save(page, "New response while old saves were unreadable");
+  await page.goto(forms + "?start=saved");
+  await findSaved(page, "Edited while old saves were unreadable");
+  await findSaved(page, "New response while old saves were unreadable");
+  expect(await old.evaluate(key => localStorage.getItem(key), legacyKey)).toBe(broken);
+
+  await old.evaluate(([key, raw]) => localStorage.setItem(key, raw), [legacyKey, original]);
+  await findSaved(page, "Later recoverable old response");
+  await expect(page.getByText(/couldn’t recover saved responses from the earlier app/i)).toBeHidden();
+});
+
+test("replay history stays bounded across more deletions than it can fingerprint individually", async ({page}) => {
+  await page.goto(forms);
+  const results = await page.evaluate(async key => {
+    const {responseShelf, responseShelfWithWarning} = await import("./response-store.mjs");
+    const {demo, makeForm} = await import("./custom-form-model.mjs");
+    const data = JSON.stringify(await makeForm(demo, {ready: true, sector: "north", notes: "Churn sentinel"}));
+    const rows = Array.from({length: 288}, (_, i) => ({
+      id: "00000000-0000-4000-8000-" + i.toString(16).padStart(12, "0"),
+      updated: new Date(Date.UTC(2020, 1, 1) + i).toISOString(), title: demo.title, data,
+    }));
+    for (let i = 0; i < rows.length; i += 24) {
+      localStorage.setItem(key, JSON.stringify(rows.slice(i, i + 24)));
+      await responseShelf(() => []); // Delete this batch, including any pending imports.
+    }
+    localStorage.removeItem(key);
+    await responseShelf();
+    const history = await new Promise((resolve, reject) => {
+      const open = indexedDB.open("scribe.saved-responses");
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const db = open.result;
+        const get = db.transaction("shelf").objectStore("shelf").get("legacy-history");
+        get.onsuccess = () => { db.close(); resolve(get.result); };
+        get.onerror = () => { db.close(); reject(get.error); };
+      };
+    });
+    // Replay both an evicted fingerprint and a recent one alongside a new save.
+    const newer = {...rows[0], id: "bead0000-0000-4000-8000-00000000cafe", updated: "2026-01-01T00:00:00.000Z"};
+    const unseen = {...rows[7], id: "bead0000-0000-4000-8000-00000000bead", updated: "2019-01-01T00:00:00.000Z"};
+    localStorage.setItem(key, JSON.stringify([rows[0], rows.at(-1), newer, unseen]));
+    const {rows: recovered, warning} = await responseShelfWithWarning();
+    return {
+      timestamps: recovered.map(row => row.updated),
+      warning,
+      fingerprints: history.entries.length,
+      filterBytes: history.bits.byteLength,
+      through: history.through,
+      serialized: JSON.stringify(history.entries),
+    };
+  }, legacyKey);
+  expect(results.timestamps).toEqual(["2026-01-01T00:00:00.000Z", "2019-01-01T00:00:00.000Z"]);
+  expect(results.warning).toContain("Open them in the earlier app");
+  expect(results.fingerprints).toBe(256);
+  expect(results.filterBytes).toBe(8192);
+  expect(results.through).toBe(Date.UTC(2020, 1, 1) + 31);
+  expect(results.serialized.length + results.filterBytes).toBeLessThan(32 * 1024);
+  expect(results.serialized).not.toContain("Churn sentinel");
+});

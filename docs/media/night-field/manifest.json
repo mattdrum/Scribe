@@ -30,6 +30,11 @@
     "sha256": "b4e4df7f574fd3be6e4b6dd87b94529641664602e9d920da687c5d58f22668ae"
   },
   {
+    "file": "examples/sar-satellite-preview.sbrd",
+    "bytes": 47483,
+    "sha256": "882f3e18db83a35c9022a6ba256fdc8f7d22ca45da43db81cb05afbbceec8c63"
+  },
+  {
     "file": "examples/schematic.sbrd",
     "bytes": 345,
     "sha256": "f6776a389f2b90d2a90f963284b51dcf694cd2d5f728dcdcc045090e370d8e35"
@@ -73,6 +78,21 @@
     "file": "identity/scribe-quill-lockup/scribe-quill-lockup.sbrd",
     "bytes": 1449,
     "sha256": "6a1b22dedca60f6a12cc53292972d5102b7be674b3a16eaf2e3bc1174f74a0af"
+  },
+  {
+    "file": "showcase/scribe-readme.sbrd",
+    "bytes": 118920,
+    "sha256": "a22668204dce38d0d855ee71a5461974380cf9fe1dca62530bbc5387e7f72793"
+  },
+  {
+    "file": "showcase/scribe-social-portrait.sbrd",
+    "bytes": 112314,
+    "sha256": "dfaec0fce09da684df528ae7bcd09c1301534f1b4de1cd08356cbb108c9d3927"
+  },
+  {
+    "file": "showcase/scribe-social-wide.sbrd",
+    "bytes": 118958,
+    "sha256": "18293d5f2a6f718aab9e280e963d641b3e14d4f0fd841d3ef0a3e28ccb25daa9"
   },
   {
     "file": "splash/quill-startup-desktop/quill-startup-desktop.sbrd",

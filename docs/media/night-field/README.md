@@ -4,8 +4,9 @@ Project artwork and editable documents. These assets are not wired into the apps
 
 | Surface | Files |
 | --- | --- |
-| README / website | [Full-resolution showcase PNG (4640 × 3040)](showcase/scribe-showcase-4x.png) · [README preview](showcase/scribe-readme.png) · [Composite SVG](showcase/scribe-readme.svg) |
-| Social posts | [Wide PNG (1200 × 630)](showcase/scribe-social-wide.png) · [Portrait PNG](showcase/scribe-social-portrait.png) · [Portrait SVG](showcase/scribe-social-portrait.svg) |
+| README / website | [Full-resolution showcase PNG (4640 × 3040)](showcase/scribe-showcase-4x.png) · [README preview](showcase/scribe-readme.png) · [SVG render](showcase/scribe-readme.svg) · [Download SCRIBE source](showcase/scribe-readme.sbrd?raw=1) |
+| Social, wide | [PNG (1200 × 630)](showcase/scribe-social-wide.png) · [SVG render](showcase/scribe-social-wide.svg) · [Download SCRIBE source](showcase/scribe-social-wide.sbrd?raw=1) |
+| Social, portrait | [PNG](showcase/scribe-social-portrait.png) · [SVG render](showcase/scribe-social-portrait.svg) · [Download SCRIBE source](showcase/scribe-social-portrait.sbrd?raw=1) |
 | SCRIBE identity | [Mark](identity/scribe-mark/) · [Icon sizes](identity/scribe-icon/) |
 | QUILL identity | [Mark](identity/quill-mark/) · [Icon sizes](identity/quill-icon/) |
 | Joint identity | [SCRIBE + QUILL lockup](identity/scribe-quill-lockup/) |
@@ -13,9 +14,9 @@ Project artwork and editable documents. These assets are not wired into the apps
 
 There is one approved mark per project: mint SCRIBE and amber QUILL with the muted fountain pen. The icon exports differ in size, not design. Use the supplied dark tile: the crossing clearances use that background color. Verify platform crops before installation. The quiet startup artwork has no demos, animation, audio, network dependency, or intended wait. Use exported artwork for startup rather than adding a runtime decode step.
 
-The detailed showcase is rendered directly from the vector composition. Vector text and lines sharpen at high resolution; the embedded Landsat raster does not gain new detail.
+**The entire showcase is a SCRIBE drawing.** Each layout is one editable .sbrd; the PNG and SVG exports come from that file. The layout, lettering, and exhibit drawings are vectors. The poster embeds one raster, the Landsat backdrop. It is not part of the separate 287-byte search overlay. Vector lines sharpen at high resolution; the embedded photograph does not gain new detail.
 
-Native .sbrd documents and editable .scribe-asm sources sit alongside the PNG and SVG exports. The showcase itself is a composite rather than a single .sbrd; each example is included separately.
+Native .sbrd documents and editable .scribe-asm sources sit alongside the PNG and SVG exports. Download a full poster or any individual example. The poster draws the exhibits as vectors; the individual examples also retain their own native records, animation or drawing structure. See the [render-to-source index](RENDERS.md) for a matching download beside every export.
 
 ## Open the examples in SCRIBE
 
@@ -38,6 +39,6 @@ Native .sbrd documents and editable .scribe-asm sources sit alongside the PNG an
 
 ## Sources and verification
 
-Example operator and exercise data are fictional. The map is an illustration, not operational guidance. Its satellite underlay uses the [Landsat WELD annual true-color layer via NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/access-basics/), from USGS Landsat data. Crop: Web Mercator z12, 2000-12-01 imagery, extent 105.68° W to 105.52° W and 38.84° N to 38.94° N. See [USGS citation guidance](https://www.usgs.gov/centers/eros/data-citation). The underlay is embedded for offline display in the showcase SVG, not in the 287-byte map document.
+Example operator and exercise data are fictional. The map is an illustration, not operational guidance. Its satellite underlay uses the [Landsat WELD annual true-color layer via NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/access-basics/), from USGS Landsat data. Crop: Web Mercator z12, 2000-12-01 imagery, extent 105.68° W to 105.52° W and 38.84° N to 38.94° N. See [USGS citation guidance](https://www.usgs.gov/centers/eros/data-citation). The photo is embedded in the native poster files and in the isolated illustrated map preview, not in the 287-byte map document.
 
 The [native file manifest](manifest.json) lists exact sizes and SHA-256 hashes. The design.svg files preserve the authored identity/startup vectors; .scribe-asm is the editable native source.

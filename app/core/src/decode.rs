@@ -1182,6 +1182,14 @@ pub(crate) fn zstd_decode(data: &[u8], dict: Option<&[u8]>, budget: usize) -> Re
     if !fuel::charge(data.len().saturating_add(read_cap)) {
         return Err(fuel::EXHAUSTED.into());
     }
+    // Do not initialize an inflater with an unbounded frame window. Known
+    // content lengths must also fit before the decoder does any block work.
+    let (header, _) = ruzstd::frame::read_frame_header(data).map_err(|e| format!("{e:?}"))?;
+    let cap64 = u64::try_from(cap).map_err(|_| "inflate cap does not fit".to_string())?;
+    let window = header.header.window_size().map_err(|e| format!("{e:?}"))?;
+    if window > 1_048_576 || header.header.frame_content_size() > cap64 {
+        return Err("zstd window or content size exceeds receive limit".into());
+    }
     let mut frame = ruzstd::FrameDecoder::new();
     if let Some(d) = dict {
         let dictionary = ruzstd::decoding::dictionary::Dictionary::decode_dict(d)

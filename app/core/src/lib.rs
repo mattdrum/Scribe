@@ -44,18 +44,34 @@ static EXTRA: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 static OUTPUT: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 static REGION: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 
+/// Hard cap per input buffer (document, supplemental template, or region).
+const MAX_WASM_INPUT: usize = 4_194_304;
+
+#[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+fn prepare_input(buffer: &mut Vec<u8>, n: usize) -> *mut u8 {
+    buffer.clear();
+    if n > MAX_WASM_INPUT || buffer.try_reserve_exact(n).is_err() {
+        return std::ptr::null_mut();
+    }
+    buffer.resize(n, 0);
+    buffer.as_mut_ptr()
+}
+
+/// Host callers can screen lengths before copying or allocating.
+#[no_mangle]
+pub extern "C" fn scribe_input_max() -> usize {
+    MAX_WASM_INPUT
+}
+
 /// Reserve `n` bytes for an optional REB1 regional pack. `n == 0` clears it.
 /// Write the bytes, then call `scribe_region_commit`.
 #[deny(clippy::arithmetic_side_effects)]
 #[no_mangle]
 pub extern "C" fn scribe_region(n: usize) -> *mut u8 {
     let mut buf = REGION.lock().unwrap();
-    buf.clear();
-    buf.resize(n, 0);
-    if n == 0 {
-        region::clear_pack();
-    }
-    buf.as_mut_ptr()
+    let ptr = prepare_input(&mut buf, n);
+    if n == 0 { region::clear_pack(); }
+    ptr
 }
 
 #[deny(clippy::arithmetic_side_effects)]
@@ -69,9 +85,7 @@ pub extern "C" fn scribe_region_commit(n: usize) {
 #[no_mangle]
 pub extern "C" fn scribe_extra(n: usize) -> *mut u8 {
     let mut buf = EXTRA.lock().unwrap();
-    buf.clear();
-    buf.resize(n, 0);
-    buf.as_mut_ptr()
+    prepare_input(&mut buf, n)
 }
 
 /// Reserve `n` bytes in the input buffer. The pointer stays valid until the next `scribe_in`.
@@ -79,9 +93,7 @@ pub extern "C" fn scribe_extra(n: usize) -> *mut u8 {
 #[no_mangle]
 pub extern "C" fn scribe_in(n: usize) -> *mut u8 {
     let mut buf = INPUT.lock().unwrap();
-    buf.clear();
-    buf.resize(n, 0);
-    buf.as_mut_ptr()
+    prepare_input(&mut buf, n)
 }
 
 /// Decode and render the bytes previously written to `scribe_in`. Returns a pointer to

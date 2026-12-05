@@ -1105,8 +1105,14 @@ def _zstd_decomp(data: bytes, dict_bytes=None, budget=None, fuel=None) -> bytes:
         # Charge the attempted input and maximum output before entering native code;
         # failures cannot refund it or make a retry free.
         fuel.charge(len(data) + cap + 1)
+    params = zstd.get_frame_parameters(data)
+    if (params.window_size > CHUNK_INFLATE_MAX or
+            params.content_size not in (zstd.CONTENTSIZE_UNKNOWN, zstd.CONTENTSIZE_ERROR)
+            and params.content_size > cap):
+        raise ValueError("zstd window or content size exceeds receive limit")
     import io
-    with zstd.ZstdDecompressor(dict_data=d).stream_reader(io.BytesIO(data)) as reader:
+    with zstd.ZstdDecompressor(dict_data=d, max_window_size=CHUNK_INFLATE_MAX).stream_reader(
+            io.BytesIO(data), read_across_frames=False) as reader:
         out = reader.read(cap + 1)
     if len(out) > cap:
         if stream_limited:

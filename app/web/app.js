@@ -29,9 +29,20 @@ function pull(ptr) {
   const len = new DataView(m.buffer).getUint32(ptr, true);
   return m.slice(ptr + 4, ptr + 4 + len);
 }
+function inputLimit() {
+  return typeof core?.scribe_input_max === "function" ? core.scribe_input_max() : 4194304;
+}
+function checkInputSize(size) {
+  if (size > inputLimit()) throw new Error("Input exceeds the SCRIBE receive limit.");
+}
+function copyInput(reserve, bytes) {
+  checkInputSize(bytes.length);
+  const ptr = reserve(bytes.length);
+  if (!ptr && bytes.length) throw new Error("Could not reserve SCRIBE input.");
+  if (bytes.length) mem().set(bytes, ptr);
+}
 function push(bytes) {
-  const ip = core.scribe_in(bytes.length);
-  mem().set(bytes, ip);
+  copyInput(core.scribe_in, bytes);
   return bytes.length;
 }
 function docOf(bytes) {
@@ -56,8 +67,7 @@ function dimMove(payload, dx, dy) {
 function installRegion(bytes) {
   if (!core.scribe_region) return;
   if (!bytes || !bytes.length) { core.scribe_region(0); return; }
-  const p = core.scribe_region(bytes.length);
-  mem().set(bytes, p);
+  copyInput(core.scribe_region, bytes);
   core.scribe_region_commit(bytes.length);
 }
 function cardOf(spec) {
@@ -70,14 +80,11 @@ function cardOf(spec) {
 
 function viewOf(bytes, t, page, extra) {
   if (extra && extra.length) {
-    const p = core.scribe_extra(extra.length);
-    mem().set(extra, p);
+    copyInput(core.scribe_extra, extra);
   } else {
     core.scribe_extra(0);
   }
-  const ip = core.scribe_in(bytes.length);
-  mem().set(bytes, ip);
-  const out = core.scribe_app_view(bytes.length, t, page);
+  const out = core.scribe_app_view(push(bytes), t, page);
   const m = mem();
   const len = new DataView(m.buffer).getUint32(out, true);
   const json = new TextDecoder().decode(m.subarray(out + 4, out + 4 + len));
@@ -265,16 +272,23 @@ function closeCam() {
 
 function svgEl() { return $("viewport").querySelector("svg"); }
 
-$("file").onchange = async (e) => {
-  const f = e.target.files[0];
+async function openLocalFile(f) {
   if (!f) return;
-  openBytes(new Uint8Array(await f.arrayBuffer()), f.name, null, { transferComplete: true });
-};
+  try {
+    checkInputSize(f.size);
+    await openBytes(new Uint8Array(await f.arrayBuffer()), f.name, null, { transferComplete: true });
+  } catch (err) {
+    const notice = document.createElement("li");
+    notice.textContent = err.message;
+    $("notices").replaceChildren(notice);
+  }
+}
+$("file").onchange = (e) => openLocalFile(e.target.files[0]);
 $("stage").addEventListener("dragover", (e) => e.preventDefault());
 $("stage").addEventListener("drop", async (e) => {
   e.preventDefault();
   const f = e.dataTransfer.files[0];
-  if (f) openBytes(new Uint8Array(await f.arrayBuffer()), f.name, null, { transferComplete: true });
+  await openLocalFile(f);
 });
 $("paste").onclick = async () => {
   const text = prompt("Paste base64 of a .sbrd file");

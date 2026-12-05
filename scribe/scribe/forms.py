@@ -237,8 +237,8 @@ def encode(rec: Record) -> bytes:
     return bytes(w.b)
 
 
-def decode(b: bytes) -> Record:
-    r = F.R(b)
+def decode(b: bytes, *, fuel=None) -> Record:
+    r = F.R(b, fuel=fuel)
     if r.u8() != VERSION:
         raise ValueError("form record version not supported")
     fl = r.u8()
@@ -274,10 +274,12 @@ def chunk(rec: Record) -> F.Chunk:
     return c
 
 
-def from_chunk(c):
+def from_chunk(c, *, fuel=None):
     if c.type == "x" and getattr(c, "ext_id", None) == EXT_ID:
         try:
-            return decode(c.data)
+            return decode(c.data, fuel=fuel)
+        except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic):
+            raise
         except Exception:
             return None
     return None

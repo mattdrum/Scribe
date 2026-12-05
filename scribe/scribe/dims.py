@@ -249,9 +249,9 @@ def _off_mode(off):
     return 4, tuple(off)
 
 
-def decode_items(data: bytes):
+def decode_items(data: bytes, *, fuel=None):
     """XOP 64 payload -> list of item tuples (absolute coordinates). Stops at an unknown kind."""
-    r = F.R(data)
+    r = F.R(data, fuel=fuel)
     out = []
     pen = (0, 0, 0)
     while r.more():
@@ -318,6 +318,8 @@ def decode_items(data: bytes):
             else:
                 out.append(("STOP", k))
                 break
+        except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic):
+            raise
         except ValueError:
             out.append(("STOP", k))
             break
@@ -792,7 +794,7 @@ def render(it, st, data: bytes):
     if st["hidden"]:
         return
     ctx = _Ctx(it, st, getattr(it, "_d3", None))
-    for item in decode_items(data):
+    for item in decode_items(data, fuel=it.budget.fuel):
         k = item[0]
         if k == "SETUP":
             ctx.setup = Setup(item)

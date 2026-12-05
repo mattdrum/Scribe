@@ -185,8 +185,8 @@ def encode(t: Text) -> bytes:
     return bytes(w.b)
 
 
-def decode(b: bytes) -> Text:
-    r = F.R(b)
+def decode(b: bytes, *, fuel=None) -> Text:
+    r = F.R(b, fuel=fuel)
     ver = r.u8()
     if ver != 1:
         raise ValueError(f"lexicon text version {ver} not supported")
@@ -495,10 +495,12 @@ def chunk(t: Text) -> F.Chunk:
     return c
 
 
-def from_chunk(c):
+def from_chunk(c, *, fuel=None):
     if c.type == "x" and getattr(c, "ext_id", None) == EXT_ID:
         try:
-            return decode(c.data)
+            return decode(c.data, fuel=fuel)
+        except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic):
+            raise
         except Exception:
             return None
     return None

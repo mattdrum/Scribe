@@ -182,6 +182,7 @@ impl Drop for Scope {
 }
 
 fn output() -> bool {
+    if fuel::is_bundled_asset() { return true; }
     LEFT.with(|left| match left.get().and_then(|n| n.checked_sub(1)) {
         Some(next) => { left.set(Some(next)); true }
         None => false,

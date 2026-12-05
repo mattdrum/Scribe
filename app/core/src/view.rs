@@ -8,7 +8,21 @@ use crate::fuel;
 use crate::hershey;
 use crate::r3d::Scene;
 use serde_json::{json, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+
+pub(crate) type ClipStack = Option<Arc<Clip>>;
+
+/// Shared immutable clip state. A push adds one node, while commands and
+/// saved states retain the same geometry without copying it.
+pub(crate) struct Clip {
+    parent: ClipStack,
+    segs: Vec<Seg>,
+    evenodd: bool,
+    depth: usize,
+}
+
+const MAX_CLIP_DEPTH: usize = 128;
 
 #[deny(clippy::arithmetic_side_effects)]
 fn groundtrack_timing(op: &[Value]) -> Option<(i64, i64, i64)> {
@@ -24,11 +38,34 @@ fn chart_scale(exponent: i64) -> Option<f64> {
     (-308..=308).contains(&exponent).then(|| 10f64.powi(exponent))
 }
 
+/// A finite increasing float grid. At large magnitudes addition can round
+/// back to the current value; reject that step rather than spinning.
+pub(crate) fn map_steps(start: f64, end: f64, step: f64) -> impl Iterator<Item = f64> {
+    std::iter::successors((start.is_finite() && end.is_finite()
+        && step.is_finite() && step > 0.0).then_some(start), move |&value| {
+        let next = value + step;
+        (next.is_finite() && next > value).then_some(next)
+    }).take_while(move |&value| value <= end)
+}
+
 const PAL: [[u8; 3]; 16] = [
     [0, 0, 0], [255, 255, 255], [128, 128, 128], [192, 192, 192], [255, 0, 0], [128, 0, 0],
     [255, 255, 0], [128, 128, 0], [0, 255, 0], [0, 128, 0], [0, 255, 255], [0, 128, 128],
     [0, 0, 255], [0, 0, 128], [255, 0, 255], [128, 0, 128],
 ];
+
+/// Pre-admit walks used to copy decoded trees into the renderer's indexes.
+fn admit_copy(value: &Value, depth: u32) -> bool {
+    if depth == 0 || !fuel::charge(1) { return false; }
+    match value {
+        Value::String(text) => fuel::charge(text.len()),
+        Value::Array(values) => values.iter().all(|v| admit_copy(v, depth.saturating_sub(1))),
+        Value::Object(values) => values.iter().all(|(k, v)| {
+            fuel::charge(k.len()) && admit_copy(v, depth.saturating_sub(1))
+        }),
+        _ => true,
+    }
+}
 
 fn nf(v: &Value) -> f64 {
     v.as_f64().unwrap_or(0.0)
@@ -52,10 +89,10 @@ fn pts_of(v: &Value) -> Vec<Pt> {
 #[derive(Clone)]
 pub(crate) enum Slot {
     C(u8, u8, u8, u8),
-    Lin { x1: f64, y1: f64, x2: f64, y2: f64, stops: Vec<(u8, u64)> },
-    Rad { cx: f64, cy: f64, r: f64, stops: Vec<(u8, u64)> },
+    Lin { x1: f64, y1: f64, x2: f64, y2: f64, stops: Arc<[(u8, u64)]> },
+    Rad { cx: f64, cy: f64, r: f64, stops: Arc<[(u8, u64)]> },
     Hatch { style: u8, spacing: f64, width: f64, fg: u64, bg: u64 },
-    Pat { tw: f64, th: f64, ops: Vec<Value> },
+    Pat { tw: f64, th: f64, ops: Arc<[Value]> },
 }
 
 #[derive(Clone)]
@@ -101,16 +138,16 @@ pub(crate) struct St {
     pub talign: u8,
     pub tcolor: u64,
     pub capjoin: u8,
-    pub dash: Vec<f64>,
+    pub dash: Arc<[f64]>,
     pub alpha: f64, // effective paint opacity
     local_alpha: f64,
     object_opacity: f64,
     pub m: Mat,
     pub dashoff: f64,
     pub markers: (u8, u8, f64),
-    pub clips: Vec<(Vec<Seg>, bool)>,
+    pub clips: ClipStack,
     pub map: Option<Mv>,
-    pub map_outer: Vec<(Vec<Seg>, bool)>,
+    pub map_outer: ClipStack,
     pub hidden: bool,
     pub rot3: (f64, f64, f64),
     pub mapopt: MapOpt,
@@ -120,8 +157,8 @@ impl St {
     fn fresh() -> Self {
         Self {
             fill: 0, stroke: 1, width: 2.0, font: 0, tsize: 20.0, talign: 0, tcolor: 1,
-            capjoin: 0, dash: vec![], alpha: 255.0, local_alpha: 255.0, object_opacity: 1.0, m: IDENT, dashoff: 0.0, markers: (0, 0, 0.0),
-            clips: vec![], map: None, map_outer: vec![], hidden: false, rot3: (0.0, 0.0, 0.0),
+            capjoin: 0, dash: Arc::from([]), alpha: 255.0, local_alpha: 255.0, object_opacity: 1.0, m: IDENT, dashoff: 0.0, markers: (0, 0, 0.0),
+            clips: None, map: None, map_outer: None, hidden: false, rot3: (0.0, 0.0, 0.0),
             mapopt: MapOpt::default(),
         }
     }
@@ -133,10 +170,10 @@ struct Cmd {
     stroke: Option<Paint>,
     width: f64,
     capjoin: u8,
-    dash: Vec<f64>,
+    dash: Arc<[f64]>,
     dashoff: f64,
     evenodd: bool,
-    clips: Vec<(Vec<Seg>, bool)>,
+    clips: ClipStack,
     cls: Option<String>,
 }
 
@@ -148,7 +185,7 @@ struct Raster {
     h: f64,
     mime: String,
     data: Vec<u8>,
-    clips: Vec<(Vec<Seg>, bool)>,
+    clips: ClipStack,
 }
 
 struct Tag {
@@ -211,31 +248,32 @@ pub(crate) struct Interp {
     pub(crate) st: St,
     pub(crate) slots: HashMap<u64, Slot>,
     cmds: Vec<Cmd>,
-    pub(crate) syms: HashMap<u64, Vec<Value>>,
+    pub(crate) syms: HashMap<u64, Arc<[Value]>>,
     pub(crate) w: f64,
     pub(crate) h: f64,
     tracks: HashMap<u64, HashMap<u64, (u8, Vec<(f64, f64)>)>>,
     t: f64,
-    pub(crate) wpt: HashMap<u64, Value>,
-    pub(crate) route: HashMap<u64, Value>,
-    pub(crate) track: HashMap<u64, Value>,
-    pub(crate) area: HashMap<u64, Value>,
+    pub(crate) wpt: HashMap<u64, Arc<Value>>,
+    pub(crate) route: HashMap<u64, Arc<Value>>,
+    pub(crate) track: HashMap<u64, Arc<Value>>,
+    pub(crate) area: HashMap<u64, Arc<Value>>,
     pub(crate) scene: Scene,
     fields: Vec<String>,
     pub(crate) notices: Vec<String>,
     incomplete: Vec<String>,
+    incomplete_seen: HashSet<String>,
     links: Vec<Value>,
     components: Vec<Value>,
     page: u32,
-    templates: HashMap<u64, Value>,
+    templates: HashMap<u64, Arc<Value>>,
     layer_flags: HashMap<u64, u64>,
     pub(crate) labels: Vec<(f64, f64, f64, f64)>,
     pub(crate) reference_cities: Vec<(String, Pt)>,
     reference_text: Vec<([f64; 4], std::ops::Range<usize>)>,
-    pub(crate) datasets: HashMap<u64, Value>,
-    pub(crate) orbits: HashMap<u64, Value>,
+    pub(crate) datasets: HashMap<u64, Arc<Value>>,
+    pub(crate) orbits: HashMap<u64, Arc<Value>>,
     pub(crate) tile_plans: Vec<Value>,
-    pub(crate) attributions: Vec<(Mat, Mv, String, Vec<(Vec<Seg>, bool)>)>,
+    pub(crate) attributions: Vec<(Mat, Mv, String, ClipStack)>,
     rasters: Vec<Raster>,
     tags: Vec<Tag>,
     mark: Option<String>,
@@ -255,16 +293,16 @@ pub(crate) struct Interp {
     extra_cmds: usize,
 }
 
-fn std_syms() -> &'static HashMap<u64, Vec<Value>> {
+fn std_syms() -> &'static HashMap<u64, Arc<[Value]>> {
     use std::sync::OnceLock;
-    static S: OnceLock<HashMap<u64, Vec<Value>>> = OnceLock::new();
+    static S: OnceLock<HashMap<u64, Arc<[Value]>>> = OnceLock::new();
     S.get_or_init(|| {
         let v: Value = serde_json::from_str(include_str!("../assets/symbols.json")).unwrap_or(json!({}));
         let mut m = HashMap::new();
         if let Some(o) = v.as_object() {
             for (k, ops) in o {
                 if let (Ok(id), Some(arr)) = (k.parse::<u64>(), ops.as_array()) {
-                    m.insert(id, arr.clone());
+                    m.insert(id, Arc::from(arr.as_slice()));
                 }
             }
         }
@@ -295,6 +333,7 @@ impl Interp {
             fields: vec![],
             notices: vec![],
             incomplete: vec![],
+            incomplete_seen: HashSet::new(),
             links: vec![],
             components: vec![],
             page: 0,
@@ -325,7 +364,8 @@ impl Interp {
     }
 
     pub(crate) fn note_once(&mut self, s: &str) {
-        if !self.incomplete.iter().any(|x| x == s) {
+        if !self.incomplete_seen.contains(s) {
+            self.incomplete_seen.insert(s.into());
             self.incomplete.push(s.into());
         }
     }
@@ -373,6 +413,7 @@ impl Interp {
         }
         let Some(Slot::Pat { tw, th, ops }) = self.slots.get(&slot).cloned() else { return };
         let mut sub = Interp::new(0.0);
+        if !self.spend(self.slots.len().saturating_add(self.syms.len())) { return; }
         sub.slots.clone_from(&self.slots);
         sub.syms.clone_from(&self.syms);
         sub.w = tw;
@@ -417,12 +458,20 @@ impl Interp {
                 self.realize_pattern(slot);
             }
         }
+        let paint_work = |refer: u64| match refer.checked_sub(1).and_then(|slot| self.slots.get(&slot)) {
+            Some(Slot::Lin { stops, .. } | Slot::Rad { stops, .. }) => stops.len(),
+            _ => 0,
+        };
+        let work = segs.len()
+            .saturating_add(if do_fill { paint_work(self.st.fill) } else { 0 })
+            .saturating_add(if do_stroke { paint_work(self.st.stroke) } else { 0 })
+            .saturating_add(self.st.dash.len());
+        if !self.spend(work) { return; }
         let fp = if do_fill { self.paint(self.st.fill, m, self.st.alpha) } else { None };
         let sp = if do_stroke { self.paint(self.st.stroke, m, self.st.alpha) } else { None };
         if fp.is_none() && sp.is_none() {
             return;
         }
-        if !fuel::charge(segs.len()) { self.note_once(fuel::EXHAUSTED); return; }
         let dsegs = tf_segs(m, &segs);
         let width = self.st.width / 2.0 * mscale(m);
         self.cmds.push(Cmd {
@@ -440,6 +489,22 @@ impl Interp {
         if sp.is_some() && open && (self.st.markers.0 != 0 || self.st.markers.1 != 0) {
             self.markers(&segs);
         }
+    }
+
+    pub(crate) fn push_clip(&mut self, segs: &[Seg], evenodd: bool) {
+        let depth = self.st.clips.as_ref().map_or(1, |clip| clip.depth.saturating_add(1));
+        if depth > MAX_CLIP_DEPTH || !self.spend(segs.len().saturating_add(1)) {
+            // Do not present dependent geometry with a less restrictive clip.
+            self.st.hidden = true;
+            self.note_once("the clip exceeds the viewer's render limit; its contents are not drawn");
+            return;
+        }
+        self.st.clips = Some(Arc::new(Clip {
+            parent: self.st.clips.clone(),
+            segs: tf_segs(self.st.m, segs),
+            evenodd,
+            depth,
+        }));
     }
 
     fn markers(&mut self, segs: &[Seg]) {
@@ -466,7 +531,7 @@ impl Interp {
         let saved_cap = self.st.capjoin;
         let saved_markers = self.st.markers;
         self.st.markers = (0, 0, 0.0);
-        self.st.dash.clear();
+        self.st.dash = Arc::from([]);
         self.st.capjoin = 5;
         for (style, tip, frm) in ends {
             let (dx, dy) = (tip.0 - frm.0, tip.1 - frm.1);
@@ -515,6 +580,7 @@ impl Interp {
         if self.st.hidden || s.is_empty() || self.over_budget() {
             return;
         }
+        if !self.spend(s.len().saturating_mul(8)) { return; }
         let ta = talign.unwrap_or(self.st.talign);
         let drafted = |ch: char| matches!(ch, '°' | '±' | '⌀' | 'Ω' | 'λ');
         if s.chars().any(|ch| !drafted(ch) && !hershey::has_char(self.st.font.min(19), ch)) {
@@ -545,7 +611,7 @@ impl Interp {
         self.st.fill = 0;
         self.st.stroke = self.st.tcolor;
         self.st.capjoin = 5;
-        self.st.dash.clear();
+        self.st.dash = Arc::from([]);
         self.st.width = (self.st.width * width_mul).max(1.0);
         // text width uses max(width/2, 0.5) * mul in the reference AFTER dividing by 2 in shape.
         // shape does width/2, so to get max(orig/2, 0.5)*mul we set width so that width/2 = max(orig/2, 0.5)*mul
@@ -571,6 +637,7 @@ impl Interp {
             self.sender_map_text(px, py, text);
             return;
         }
+        if !self.spend(text.len().saturating_mul(8)) { return; }
         let size = self.st.tsize.max(6.0);
         let tw = hershey::place(self.st.font.min(19), text, 0.0, 0.0, size, 0).1.max(8.0);
         let th = size;
@@ -587,6 +654,7 @@ impl Interp {
                 None => true,
             };
             // Charge the occupied rectangles examined against the shared renderer budget.
+            if !self.spend(self.labels.len().saturating_add(1)) { return; }
             self.steps = self.steps.saturating_add(self.labels.len() as u64);
             if self.steps > MAX_STEPS {
                 self.note_once("this picture is larger than the viewer's safety limit; the rest is not drawn");
@@ -745,7 +813,7 @@ impl Interp {
         self.st.fill = 0;
         self.st.stroke = self.st.tcolor;
         self.st.capjoin = 5;
-        self.st.dash.clear();
+        self.st.dash = Arc::from([]);
         let target = (saved_w / 2.0).max(0.5) * width_mul;
         self.st.width = target * 2.0;
         self.shape(segs, false, true, false, true);
@@ -779,11 +847,11 @@ impl Interp {
                 self.slots.insert(nu(a.get(1).unwrap_or(&Value::Null)), Slot::C(nbyte(a.get(2).unwrap_or(&Value::Null)), nbyte(a.get(3).unwrap_or(&Value::Null)), nbyte(a.get(4).unwrap_or(&Value::Null)), nbyte(a.get(5).unwrap_or(&Value::Null))));
             }
             "LINGRAD" => {
-                let stops = a.get(6).unwrap_or(&Value::Null).as_array().map(|s| s.iter().map(|p| (nbyte(&p[0]), nu(&p[1]))).collect()).unwrap_or_default();
+                let stops = a.get(6).unwrap_or(&Value::Null).as_array().map(|s| s.iter().map(|p| (nbyte(&p[0]), nu(&p[1]))).collect::<Arc<[_]>>()).unwrap_or_default();
                 self.slots.insert(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Lin { x1: nf(a.get(2).unwrap_or(&Value::Null)), y1: nf(a.get(3).unwrap_or(&Value::Null)), x2: nf(a.get(4).unwrap_or(&Value::Null)), y2: nf(a.get(5).unwrap_or(&Value::Null)), stops });
             }
             "RADGRAD" => {
-                let stops = a.get(5).unwrap_or(&Value::Null).as_array().map(|s| s.iter().map(|p| (nbyte(&p[0]), nu(&p[1]))).collect()).unwrap_or_default();
+                let stops = a.get(5).unwrap_or(&Value::Null).as_array().map(|s| s.iter().map(|p| (nbyte(&p[0]), nu(&p[1]))).collect::<Arc<[_]>>()).unwrap_or_default();
                 self.slots.insert(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Rad { cx: nf(a.get(2).unwrap_or(&Value::Null)), cy: nf(a.get(3).unwrap_or(&Value::Null)), r: nf(a.get(4).unwrap_or(&Value::Null)), stops });
             }
             "HATCH" => {
@@ -792,7 +860,9 @@ impl Interp {
                 });
             }
             "PATTERN" => {
-                let ops = a.get(4).and_then(|v| v.as_array()).cloned().unwrap_or_default();
+                let body = a.get(4).unwrap_or(&Value::Null);
+                if !admit_copy(body, 128) { self.note_once(fuel::EXHAUSTED); return; }
+                let ops = body.as_array().map(|ops| Arc::from(ops.as_slice())).unwrap_or_default();
                 self.slots.insert(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Pat { tw: nf(a.get(2).unwrap_or(&Value::Null)), th: nf(a.get(3).unwrap_or(&Value::Null)), ops });
             }
             _ => {}
@@ -812,11 +882,16 @@ impl Interp {
     }
 
     #[deny(clippy::arithmetic_side_effects)]
-    fn admit_op(&mut self) -> bool {
-        if !fuel::charge(1) {
+    pub(crate) fn spend(&mut self, units: usize) -> bool {
+        if !fuel::charge(units) {
             self.note_once(fuel::EXHAUSTED);
             return false;
         }
+        true
+    }
+
+    fn admit_op(&mut self) -> bool {
+        if !self.spend(1) { return false; }
         self.steps = self.steps.saturating_add(1);
         if self.steps > MAX_STEPS {
             self.note_once("this picture is larger than the viewer's safety limit; the rest is not drawn");
@@ -936,14 +1011,14 @@ impl Interp {
                 "CLIP" => {
                     if let Some(path) = path.take() {
                         let eo = nu(a.get(1).unwrap_or(&Value::Null)) & 1 != 0;
-                        self.st.clips.push((tf_segs(self.st.m, &path.segs), eo));
+                        self.push_clip(&path.segs, eo);
                         cp = path.cp;
                     }
                 }
                 "CLIPRECT" => {
                     let p = npt(a.get(1).unwrap_or(&Value::Null));
                     let segs = rrect_segs(p.0, p.1, nf(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null)), 0.0);
-                    self.st.clips.push((tf_segs(self.st.m, &segs), false));
+                    self.push_clip(&segs, false);
                     cp = p;
                 }
                 "TEXT" => {
@@ -1007,8 +1082,10 @@ impl Interp {
                     ]);
                 }
                 "SYMDEF" => {
-                    if let Some(body) = a.get(2).unwrap_or(&Value::Null).as_array() {
-                        self.syms.insert(nu(a.get(1).unwrap_or(&Value::Null)), body.clone());
+                    let body = a.get(2).unwrap_or(&Value::Null);
+                    if !admit_copy(body, 128) { self.note_once(fuel::EXHAUSTED); break; }
+                    if let Some(body) = body.as_array() {
+                        self.syms.insert(nu(a.get(1).unwrap_or(&Value::Null)), Arc::from(body.as_slice()));
                     }
                 }
                 "USE" => {
@@ -1028,20 +1105,24 @@ impl Interp {
                 "REPEAT" => {
                     let cnt = nu(a.get(1).unwrap_or(&Value::Null)).min(100_000);
                     let (dx, dy, dr) = (nf(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null)), nf(a.get(4).unwrap_or(&Value::Null)));
-                    let body = a.get(5).unwrap_or(&Value::Null).as_array().cloned().unwrap_or_default();
+                    let body = a.get(5).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
                     for i in 0..cnt {
                         if !self.admit_op() || self.depth >= MAX_CALL_DEPTH { break; }
                         let t = dr * i as f64 / 1024.0 * std::f64::consts::TAU;
                         let (c, s) = (t.cos(), t.sin());
                         let saved = self.st.clone();
                         self.st.m = mul(saved.m, [c, s, -s, c, dx * i as f64, dy * i as f64]);
-                        self.exec(&body);
+                        self.exec(body);
                         self.st = saved;
                     }
                 }
                 "OBJ" => {
                     let oid = nu(a.get(1).unwrap_or(&Value::Null));
                     let p = npt(a.get(2).unwrap_or(&Value::Null));
+                    let key_work = self.tracks.get(&oid).map_or(0, |props| {
+                        (0..=8).filter_map(|n| props.get(&n)).fold(0usize, |n, (_, keys)| n.saturating_add(keys.len()))
+                    });
+                    if !self.spend(key_work) { break; }
                     let tick = self.t * 100.0;
                     let val = |prop: u64, d: f64| -> f64 {
                         self.tracks.get(&oid).and_then(|m| m.get(&prop)).map(|(e, k)| crate::maps::ease(*e, k, tick)).unwrap_or(d)
@@ -1219,7 +1300,8 @@ impl Interp {
         let flags = nu(&body[0]);
         let colw: Vec<f64> = body[1].as_array().map(|c| c.iter().map(nf).collect()).unwrap_or_default();
         let rowh = nf(&body[2]);
-        let cells = body[3].as_array().cloned().unwrap_or_default();
+        let cells = body[3].as_array().map(Vec::as_slice).unwrap_or_default();
+        if !self.spend(cells.len().saturating_add(colw.len())) { return; }
         let w: f64 = colw.iter().sum();
         let nrows = cells.len() as f64;
         if flags & 1 != 0 && self.st.fill != 0 {
@@ -1258,6 +1340,7 @@ impl Interp {
             let mut x = pos.0;
             let Some(row) = row.as_array() else { continue };
             for (c, cellv) in colw.iter().zip(row.iter()) {
+                if !self.spend(1) { return; }
                 let cell = if cellv.as_array().and_then(|t| t.first()).and_then(|s| s.as_str()) == Some("F") {
                     let id = usize::try_from(cellv.as_array().and_then(|t| t.get(1)).map(nu).unwrap_or(0)).unwrap_or(usize::MAX);
                     self.fields.get(id).cloned().unwrap_or_default()
@@ -1276,8 +1359,10 @@ impl Interp {
         if s.is_empty() {
             return;
         }
+        if !self.spend(segs.len().saturating_mul(24)) { return; }
         let lines = flatten(segs, 24);
         let pts: Vec<Pt> = lines.into_iter().flatten().collect();
+        if !self.spend(s.len().saturating_mul(pts.len())) { return; }
         let [first, second, ..] = pts.as_slice() else { return };
         let [.., before_last, last] = pts.as_slice() else { return };
         let mut cum = vec![0.0];
@@ -1340,7 +1425,7 @@ impl Interp {
         let saved_stroke = self.st.stroke;
         let saved_w = self.st.width;
         self.st.capjoin = 5;
-        self.st.dash.clear();
+        self.st.dash = Arc::from([]);
         self.st.fill = 0;
         self.st.stroke = self.st.tcolor;
         let target = (saved_w / 2.0).max(0.5);
@@ -1357,7 +1442,7 @@ impl Interp {
         let saved = self.st.clone();
         self.st.m = mul(self.st.m, [sc / 16.0, 0.0, 0.0, sc / 16.0, x, y]);
         self.st.capjoin = 5;
-        self.st.dash.clear();
+        self.st.dash = Arc::from([]);
         self.st.fill = 0;
         self.st.stroke = 0;
         // orange via a temporary slot
@@ -1373,9 +1458,7 @@ impl Interp {
         self.st.tcolor = 251;
         self.st.width = 1.0;
         self.text_at(0.0, 14.0, &sid.to_string(), Some(1), 1.0);
-        let slots_keep = self.slots.clone();
         self.st = saved;
-        self.slots = slots_keep;
     }
 
     fn qr(&mut self, p: Pt, module: f64, ecc: u8, data: &str) {
@@ -1386,11 +1469,13 @@ impl Interp {
             2 => EcLevel::Q,
             _ => EcLevel::H,
         };
+        if data.len() > 7089 || !self.spend(data.len().saturating_mul(16)) { return; }
         let Ok(code) = QrCode::with_error_correction_level(data.as_bytes(), level) else {
             self.note_once("QR data could not be encoded");
             return;
         };
         let n = code.width();
+        if !self.spend(n.saturating_mul(n)) { return; }
         let dark = if self.st.fill == 0 { 1 } else { self.st.fill };
         let saved = self.st.fill;
         self.st.fill = 2;
@@ -1422,8 +1507,9 @@ impl Interp {
 
     fn chart(&mut self, pos: Pt, w: f64, h: f64, did: u64, style: u8) {
         let Some(ds) = self.datasets.get(&did).cloned() else { return };
-        let attrs = ds.get(2).and_then(|v| v.as_array()).cloned().unwrap_or_default();
-        let series = ds.get(3).and_then(|v| v.as_array()).cloned().unwrap_or_default();
+        let attrs = ds.get(2).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+        let series = ds.get(3).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+        if !self.spend(attrs.len().saturating_mul(12).saturating_add(series.len())) { return; }
         let attr = |key: u64| attrs.iter().find(|p| nu(&p[0]) == key);
         const SCALE_NOTE: &str = "a chart has an out-of-range numeric scale; it is not drawn";
         let Some(yexp) = chart_scale(attr(10).map(|p| ni(&p[1])).unwrap_or_default()) else {
@@ -1432,9 +1518,12 @@ impl Interp {
         };
         let mut vals = Vec::new();
         let mut parsed: Vec<(String, Vec<f64>)> = Vec::new();
-        for s in &series {
-            let name = s.get(0).and_then(|v| v.as_str()).unwrap_or("").to_string();
-            let vs: Vec<f64> = s.get(1).and_then(|v| v.as_array()).map(|a| a.iter().map(nf).collect()).unwrap_or_default();
+        for s in series {
+            let name = s.get(0).and_then(Value::as_str).unwrap_or("");
+            let values = s.get(1).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+            if !self.spend(values.len().saturating_mul(3).saturating_add(name.len())) { return; }
+            let name = name.to_string();
+            let vs: Vec<f64> = values.iter().map(nf).collect();
             for v in &vs {
                 let scaled = *v * yexp;
                 if !scaled.is_finite() {
@@ -1532,7 +1621,7 @@ impl Interp {
                     self.st.stroke = paint;
                     self.st.width = 2.4;
                     self.st.capjoin = 5;
-                    self.st.dash.clear();
+                    self.st.dash = Arc::from([]);
                     self.shape(segs, false, true, false, true);
                 }
             }
@@ -1544,9 +1633,7 @@ impl Interp {
             self.st.tcolor = 1;
             self.text_at(x + 15.0, y + 2.0 + (si as f64 + 1.0) * (tsize + 3.0) - 3.0, name, Some(0), 1.0);
         }
-        let slots = self.slots.clone();
         self.st = saved;
-        self.slots = slots;
     }
 
     #[deny(clippy::arithmetic_side_effects)]
@@ -1639,8 +1726,7 @@ impl Interp {
         } else {
             rrect_segs(p.0, p.1, w, h, 0.0)
         };
-        let clip = (tf_segs(self.st.m, &frame), false);
-        self.st.clips.push(clip);
+        self.push_clip(&frame, false);
         let bm = basemap & 15;
         let valid_extent = match mv.proj {
             0 | 1 => mv.la0 != mv.la1 && mv.lo0 != mv.lo1,
@@ -1648,6 +1734,7 @@ impl Interp {
             _ => false,
         };
         let interactive = self.local_maps && !self.st.hidden && mv.w > 0. && mv.h > 0. && valid_extent;
+        if interactive && !self.spend(self.slots.len()) { return; }
         let saved = interactive.then(|| (self.mark.clone(), self.st.clone(), self.slots.clone()));
         if interactive {
             self.mark = Some(format!("map-base-{}", self.tile_plans.len()));
@@ -1719,7 +1806,8 @@ impl Interp {
 
     pub(crate) fn geopath(&mut self, flags: u8, gl: &Value, paint: Option<(u64, u64)>) {
         let Some(mv) = self.st.map.clone() else { return };
-        let pts = gl.get(1).and_then(|v| v.as_array()).cloned().unwrap_or_default();
+        let pts = gl.get(1).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+        if !self.spend(pts.len()) { return; }
         let dp: Vec<Pt> = pts.iter().map(|p| self.project(&mv, nf(&p[0]) / 1e5, nf(&p[1]) / 1e5)).collect();
         if dp.len() < 2 {
             return;
@@ -1788,21 +1876,21 @@ impl Interp {
             return;
         }
         if mv.proj != 2 && span.is_finite() {
-            let mut lon = (mv.lo0.min(mv.lo1) / step).ceil() * step;
+            let lon = (mv.lo0.min(mv.lo1) / step).ceil() * step;
             let hi = mv.lo0.max(mv.lo1);
-            while lon <= hi + 1e-6 {
+            for lon in map_steps(lon, hi + 1e-6, step) {
+                if !self.spend(2) { break; }
                 let a = self.project(mv, mv.la0, lon);
                 let b = self.project(mv, mv.la1, lon);
                 self.shape(vec![Seg::M(a), Seg::L(b)], false, true, false, true);
-                lon += step;
             }
-            let mut lat = (mv.la1.min(mv.la0) / step).ceil() * step;
+            let lat = (mv.la1.min(mv.la0) / step).ceil() * step;
             let top = mv.la0.max(mv.la1);
-            while lat <= top + 1e-6 {
+            for lat in map_steps(lat, top + 1e-6, step) {
+                if !self.spend(2) { break; }
                 let a = self.project(mv, lat, mv.lo0);
                 let b = self.project(mv, lat, mv.lo1);
                 self.shape(vec![Seg::M(a), Seg::L(b)], false, true, false, true);
-                lat += step;
             }
         }
         self.st = saved;
@@ -1815,7 +1903,7 @@ impl Interp {
         self.slots.insert(244, Slot::C(236, 236, 232, 255));
         self.st.fill = 245;
         self.st.stroke = 0;
-        self.st.dash.clear();
+        self.st.dash = Arc::from([]);
         self.shape(rrect_segs(mv.x, mv.y, mv.w, mv.h, 0.0), true, false, false, false);
         let span = (mv.lo1 - mv.lo0).abs().max(1e-6);
         let z = f64_i32((360.0 * mv.w / (span * 128.0)).log2().round().clamp(0.0, 18.0));
@@ -1828,7 +1916,7 @@ impl Interp {
         self.st.fill = 0;
         self.st.stroke = 4;
         self.st.width = 1.0;
-        self.st.dash = vec![3.0, 3.0];
+        self.st.dash = Arc::from([3.0, 3.0]);
         self.st.tsize = 7.0;
         self.st.tcolor = 3;
         let i0 = f64_i32(tx(mv.lo0.min(mv.lo1).clamp(-180.0, 180.0)).floor());
@@ -1863,7 +1951,7 @@ impl Interp {
     /// omit them and list the credits on their About screen (ADR 0006, ADR 0012). Every element drawn
     /// here carries the class `scribe-attribution`, so a caller can also find and drop it structurally.
     fn paint_attributions(&mut self) {
-        let attrs = self.attributions.clone();
+        let attrs = std::mem::take(&mut self.attributions);
         let mut seen = std::collections::HashSet::new();
         for (m, mv, text, clips) in attrs {
             if !seen.insert(text.clone()) {
@@ -1882,9 +1970,7 @@ impl Interp {
             self.mark = mark;
             let origin = apply(m, Pt(mv.x + mv.w - tw + 2.0, mv.y + mv.h - 4.0));
             self.tags.push(Tag { x: origin.0, y: origin.1, size, text, fill: "#333".into(), anchor: "start".into(), cls: Some(ATTRIBUTION_CLASS.into()) });
-            let slots = self.slots.clone();
             self.st = saved;
-            self.slots = slots;
         }
     }
 
@@ -1896,7 +1982,7 @@ impl Interp {
         self.slots.insert(240, Slot::C(r, g, b, 255));
         let saved = self.st.clone();
         self.st.m = IDENT;
-        self.st.clips.clear();
+        self.st.clips = None;
         self.st.fill = 241;
         self.st.stroke = 0;
         self.st.width = 1.0;
@@ -1906,9 +1992,7 @@ impl Interp {
         self.st.tsize = 8.0;
         self.st.width = 1.2;
         self.text_at(self.w - w / 2.0 - 8.0, self.h - 10.0, label, Some(1), 1.0);
-        let slots = self.slots.clone();
         self.st = saved;
-        self.slots = slots;
     }
 
     fn m3(&mut self, name: &str, a: &[Value]) {
@@ -1999,7 +2083,7 @@ impl Interp {
                 let saved = self.st.clone();
                 self.st.m = IDENT;
                 self.st.capjoin = 5;
-                self.st.dash.clear();
+                self.st.dash = Arc::from([]);
                 self.slots.insert(240, Slot::C(fc.0, fc.1, fc.2, fc.3));
                 self.slots.insert(241, Slot::C(ec.0, ec.1, ec.2, ec.3));
                 if mode & 1 != 0 {
@@ -2013,22 +2097,18 @@ impl Interp {
                     self.st.width = 1.2;
                     self.shape(segs, false, true, false, true);
                 }
-                let slots = self.slots.clone();
                 self.st = saved;
-                self.slots = slots;
             } else {
                 let saved = self.st.clone();
                 self.st.m = IDENT;
                 self.st.capjoin = 5;
-                self.st.dash.clear();
+                self.st.dash = Arc::from([]);
                 self.slots.insert(240, Slot::C(col.0, col.1, col.2, f64_u8(f64::from(col.3) * alpha)));
                 self.st.fill = 0;
                 self.st.stroke = 241;
                 self.st.width = (extra).max(1.0);
                 self.shape(segs, false, true, false, true);
-                let slots = self.slots.clone();
                 self.st = saved;
-                self.slots = slots;
             }
         }
     }
@@ -2039,7 +2119,7 @@ impl Interp {
         }
         let saved = self.st.clone();
         self.st = St::fresh();
-        self.st.clips.clear();
+        self.st.clips = None;
         let tsize = 9.0;
         let pad = 6.0;
         let gap = 4.0;
@@ -2080,9 +2160,7 @@ impl Interp {
             self.text_at(pad, y, msg, Some(0), 1.0);
             y += tsize + gap;
         }
-        let slots = self.slots.clone();
         self.st = saved;
-        self.slots = slots;
     }
 }
 
@@ -2108,6 +2186,22 @@ pub(crate) fn land_ops() -> &'static Vec<Value> {
     })
 }
 
+/// Emit a clip node only once. All pointers stay valid until serialization ends:
+/// the display list owns every referenced node and each node owns its parents.
+fn clip_def(clip: &Clip, ids: &mut HashMap<*const Clip, usize>, defs: &mut String) -> usize {
+    let key = std::ptr::from_ref(clip);
+    if let Some(&id) = ids.get(&key) { return id; }
+    let extra = clip.parent.as_deref().map_or_else(String::new, |parent| {
+        let id = clip_def(parent, ids, defs);
+        format!(" clip-path=\"url(#c{id})\"")
+    });
+    let id = ids.len();
+    let rule = if clip.evenodd { "evenodd" } else { "nonzero" };
+    defs.push_str(&format!("<clipPath id=\"c{id}\"{extra}><path d=\"{}\" clip-rule=\"{rule}\"/></clipPath>", path_d(&clip.segs)));
+    ids.insert(key, id);
+    id
+}
+
 fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<Cmd>)>, rasters: &[Raster], tags: &[Tag]) -> String {
     let mut defs = String::new();
     let mut body = String::new();
@@ -2126,24 +2220,13 @@ fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<C
             fmt(*tw), fmt(*th)
         ));
     }
-    let mut cid = 0u32;
+    let mut clip_ids = HashMap::new();
     for c in cmds {
         if c.segs.is_empty() { continue; }
-        let mut clip_attr = String::new();
-        if !c.clips.is_empty() {
-            // one clip path per stacked clip, nested via clip-path
-            let mut prev = String::new();
-            for (segs, eo) in &c.clips {
-                let id = format!("c{cid}");
-                let Some(next) = cid.checked_add(1) else { break };
-                cid = next;
-                let rule = if *eo { "evenodd" } else { "nonzero" };
-                let extra = if prev.is_empty() { String::new() } else { format!(" clip-path=\"url(#{prev})\"") };
-                defs.push_str(&format!("<clipPath id=\"{id}\"{extra}><path d=\"{}\" clip-rule=\"{rule}\"/></clipPath>", path_d(segs)));
-                prev = id;
-            }
-            clip_attr = format!(" clip-path=\"url(#{prev})\"");
-        }
+        let clip_attr = c.clips.as_deref().map_or_else(String::new, |clip| {
+            let id = clip_def(clip, &mut clip_ids, &mut defs);
+            format!(" clip-path=\"url(#c{id})\"")
+        });
         let fill = paint_attr(&c.fill, &mut defs, &mut gid, true, patterns);
         let stroke = paint_attr(&c.stroke, &mut defs, &mut gid, false, patterns);
         let (cap, join) = capjoin(c.capjoin);
@@ -2319,6 +2402,7 @@ pub fn render_with(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32) -> Rendere
 #[deny(clippy::arithmetic_side_effects)]
 fn tag_schematics(ops: &mut [Value], chunk: usize, ordinal: &mut usize) {
     for op in ops {
+        if !fuel::charge(1) { return; }
         match op[0].as_str() {
             Some("SCHEM") => {
                 if let Some(obj) = op.get_mut(1).and_then(Value::as_object_mut) {
@@ -2362,7 +2446,7 @@ fn signature_badge(bytes: &[u8], chunks: &[Value]) -> Option<bool> {
 #[deny(clippy::arithmetic_side_effects)]
 pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts: RenderOpts) -> Rendered {
     let _fuel = fuel::Scope::enter();
-    let doc = match decode::decode(bytes, Policy::BestEffort) {
+    let mut doc = match decode::decode(bytes, Policy::BestEffort) {
         Ok(d) => d.value,
         Err(e) => {
             return Rendered {
@@ -2383,7 +2467,10 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     let mut audio = Vec::new();
     let mut timeline = Value::Null;
     let mut pages = vec![json!({"page": 0, "title": ""})];
-    let mut chunks = doc.get("chunks").and_then(Value::as_array).cloned().unwrap_or_default();
+    let mut chunks = doc.get_mut("chunks").map(Value::take).and_then(|value| match value {
+        Value::Array(chunks) => Some(chunks),
+        _ => None,
+    }).unwrap_or_default();
     // Attach source addresses to the renderer's private copy before templates
     // expand. Symbol calls and repeats carry these addresses into each placement.
     for (ci, chunk) in chunks.iter_mut().enumerate() {
@@ -2394,12 +2481,20 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     let mut extra_notices = Vec::new();
     crate::starter::expand(&mut chunks, &mut extra_notices);
     if !extra.is_empty() {
-        if let Ok(ex) = decode::decode(extra, Policy::BestEffort) {
+        if let Ok(mut ex) = decode::decode(extra, Policy::BestEffort) {
             let have: std::collections::HashSet<u64> = chunks.iter().filter(|c| c["type"].as_str() == Some("T")).map(|c| nu(&c["tid"])).collect();
-            if let Some(more) = ex.value.get("chunks").and_then(Value::as_array) {
-                for c in more.iter().filter(|c| c["type"].as_str() == Some("T") && !have.contains(&nu(&c["tid"]))) {
-                    chunks.insert(0, c.clone());
+            if let Some(Value::Array(more)) = ex.value.get_mut("chunks").map(Value::take) {
+                let mut templates = Vec::new();
+                for c in more {
+                    if !fuel::charge(1) { break; }
+                    if c.get("type").and_then(Value::as_str) == Some("T")
+                        && !have.contains(&nu(c.get("tid").unwrap_or(&Value::Null))) {
+                        templates.push(c);
+                    }
                 }
+                templates.reverse(); // Same precedence as prepending each entry.
+                templates.append(&mut chunks);
+                chunks = templates;
             }
         }
     }
@@ -2407,7 +2502,8 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         if !fuel::charge(1) { break; }
         match c["type"].as_str().unwrap_or("") {
             "A" => {
-                for op in c["ops"].as_array().unwrap_or(&vec![]) {
+                for op in c["ops"].as_array().map(Vec::as_slice).unwrap_or_default() {
+                    if !fuel::charge(1) { break; }
                     match op[0].as_str().unwrap_or("") {
                         "TIMELINE" => {
                             if let Some(ms) = decode::timeline_ms(nu(&op[1])) {
@@ -2415,6 +2511,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
                             }
                         }
                         "TRACK" => {
+                            if !fuel::charge(op[4].as_array().map_or(0, Vec::len)) { break; }
                             let keys = op[4].as_array().map(|k| k.iter().map(|p| (nf(&p[0]), nf(&p[1]))).collect()).unwrap_or_default();
                             it.tracks.entry(nu(&op[1])).or_default().insert(nu(&op[2]), (nbyte(&op[3]), keys));
                         }
@@ -2427,19 +2524,25 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
                     let n = op[0].as_str().unwrap_or("");
                     let id = nu(&op[1]);
                     match n {
-                        "WPT" => { it.wpt.insert(id, op.clone()); }
-                        "ROUTE" => { it.route.insert(id, op.clone()); }
-                        "GTRACK" => { it.track.insert(id, op.clone()); }
-                        "AREA" => { it.area.insert(id, op.clone()); }
-                        "DATASET" => { it.datasets.insert(id, op.clone()); }
-                        "ORBIT" => { it.orbits.insert(id, op.clone()); }
+                        "WPT" => { it.wpt.insert(id, Arc::new(op.clone())); }
+                        "ROUTE" => { it.route.insert(id, Arc::new(op.clone())); }
+                        "GTRACK" => { it.track.insert(id, Arc::new(op.clone())); }
+                        "AREA" => { it.area.insert(id, Arc::new(op.clone())); }
+                        "DATASET" => { it.datasets.insert(id, Arc::new(op.clone())); }
+                        "ORBIT" => { it.orbits.insert(id, Arc::new(op.clone())); }
                         _ => {}
                     }
                 }
             }
-            "u" => audio.push(c["ops"].clone()),
+            "u" => {
+                if !admit_copy(&c["ops"], 128) { break; }
+                audio.push(c["ops"].clone());
+            }
             "G" => pages.push(json!({"page": nu(&c["page"]), "title": c["title"].as_str().unwrap_or("")})),
-            "T" => { it.templates.insert(nu(&c["tid"]), c.clone()); }
+            "T" => {
+                if !admit_copy(c, 128) { break; }
+                it.templates.insert(nu(&c["tid"]), Arc::new(c.clone()));
+            }
             "H" => {
                 for op in c["ops"].as_array().unwrap_or(&vec![]) {
                     if op[0].as_str() == Some("LAYER") {
@@ -2520,6 +2623,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
                 it.note_once(&format!("template {tid} is not in this message"));
                 continue;
             };
+            if !admit_copy(&c["values"], 128) { break; }
             it.fields = c["values"].as_array().map(|v| v.iter().map(|s| s.as_str().unwrap_or("").to_string()).collect()).unwrap_or_default();
             let field = |name| tmpl.get(name).unwrap_or(&Value::Null);
             let ops = field("ops").as_array().map(Vec::as_slice).unwrap_or_default();
@@ -2534,8 +2638,9 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     it.badge = signature_badge(bytes, &chunks);
     // ADR 0006 / 0012: credits are listed by the app, not painted on the card.
     let mut credits: Vec<String> = Vec::new();
+    let mut credited = HashSet::new();
     for (_, _, text, _) in &it.attributions {
-        if !credits.contains(text) {
+        if credited.insert(text) {
             credits.push(text.clone());
         }
     }
@@ -2571,13 +2676,18 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     for c in &chunks {
         if let Some(ops) = c["ops"].as_array() {
             for op in ops {
+                if !fuel::charge(1) { break; }
                 if op.get(0).and_then(|v| v.as_str()) == Some("SCHEM") {
                     if let Some(hex) = op.get(1).and_then(|v| v.get("$hex")).and_then(|v| v.as_str()) {
+                        if !fuel::charge(hex.len()) { break; }
                         spice.push_str(&crate::schem::spice(hex));
                     }
                 }
             }
         }
+    }
+    if fuel::remaining() == 0 && !notices.iter().any(|n| n.contains(fuel::EXHAUSTED)) {
+        notices.push(fuel::EXHAUSTED.into());
     }
     Rendered {
         svg, width: w, height: h, notices, audio: Value::Array(audio), gpx, spice,
@@ -2592,6 +2702,7 @@ impl Interp {
         self.w = w;
         self.h = h;
         for op in ops {
+            if !self.spend(1) { break; }
             let n = op[0].as_str().unwrap_or("");
             if matches!(n, "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN") {
                 self.palette(op);
@@ -2634,6 +2745,35 @@ mod numeric_render_tests {
         assert_eq!(chart_scale(2), Some(100.0));
         assert!(chart_scale(308).is_some_and(f64::is_finite));
         assert_eq!(chart_scale(309), None);
+    }
+
+    #[test]
+    fn svg_reuses_nested_clips_across_shapes() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        let outline = rrect_segs(0.0, 0.0, 40.0, 40.0, 0.0);
+        i.push_clip(&outline, false);
+        let outer = i.st.clips.clone();
+        i.push_clip(&rrect_segs(5.0, 5.0, 35.0, 35.0, 0.0), true);
+        let inner = i.st.clips.clone();
+        for x in [7.0, 17.0] {
+            i.shape(rrect_segs(x, 7.0, 5.0, 5.0, 0.0), false, true, false, false);
+        }
+        i.st.clips = outer;
+        i.shape(outline, false, true, false, false);
+        assert!(Arc::ptr_eq(
+            inner.as_ref().unwrap(),
+            i.cmds.first().unwrap().clips.as_ref().unwrap(),
+        ));
+        let svg = to_svg(40, 40, &i.cmds, &i.patterns, &i.rasters, &i.tags);
+        assert_eq!(svg.matches("<clipPath ").count(), 2);
+        assert_eq!(svg.matches("clip-path=\"url(#c1)\"").count(), 2);
+    }
+
+    #[test]
+    fn finite_map_steps_preserve_increasing_positions() {
+        assert_eq!(map_steps(-2.0, 2.0, 1.0).collect::<Vec<_>>(), [-2.0, -1.0, 0.0, 1.0, 2.0]);
+        assert_eq!(map_steps(10.0, 11.0, 0.5).count(), 3);
     }
 
     #[test]

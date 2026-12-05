@@ -71,8 +71,8 @@ def encode(ref: TplRef) -> bytes:
     return bytes(w.b)
 
 
-def decode(data: bytes) -> TplRef:
-    r = R(data)
+def decode(data: bytes, *, fuel=None) -> TplRef:
+    r = R(data, fuel=fuel)
     flags = r.u8()
     if flags & ~15:
         raise ValueError("reserved TPLREF flag bits set")
@@ -87,7 +87,7 @@ def decode(data: bytes) -> TplRef:
             if role < len(TH.ROLES):
                 ov[TH.ROLES[role]] = "#%02x%02x%02x" % tuple(rgb)
     if flags & 8:
-        slots, unknown = SL.decode_fields(compact_slots.decode_list(r.raw(r.end - r.p)))
+        slots, unknown = SL.decode_fields(compact_slots.decode_list(r.raw(r.end - r.p), fuel=fuel))
     else:
         slots, unknown = SL.decode_alpha_slots(r)
     return TplRef(tid, theme, ov, slots, pack_id, unknown)
@@ -100,10 +100,12 @@ def chunk(ref: TplRef) -> F.Chunk:
     return c
 
 
-def from_chunk(c):
+def from_chunk(c, *, fuel=None):
     if c.type == "x" and getattr(c, "ext_id", None) == EXT_ID:
         try:
-            return decode(c.data)
+            return decode(c.data, fuel=fuel)
+        except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic):
+            raise
         except Exception:
             return None
     return None

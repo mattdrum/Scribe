@@ -341,6 +341,16 @@ class Interpreter:
         self.notices = notices
         self.be.finish()
 
+    def _decode_extension(self, read, chunk, invalid_note):
+        try:
+            value = read(chunk, fuel=self.budget.fuel)
+        except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic) as exc:
+            self.warnings.append(str(exc))
+            return None
+        if value is None:
+            self.warnings.append(invalid_note)
+        return value
+
     def draw_lexicon_chunks(self, doc):
         """Lexicon-coded text (x chunk, ext 66, SPEC 30): expanded with the receiver's lexicon. With a box the text is
         drawn there; the exact text is always exposed as self.lexicon_texts."""
@@ -349,9 +359,9 @@ class Interpreter:
         for c in doc:
             if c.type != "x" or getattr(c, "ext_id", None) != LX.EXT_ID:
                 continue
-            t = LX.from_chunk(c)
+            t = self._decode_extension(LX.from_chunk, c,
+                                       "Lexicon text damaged or from a newer format: skipped. Upgrade recommended.")
             if t is None:
-                self.warnings.append("Lexicon text damaged or from a newer format: skipped. Upgrade recommended.")
                 continue
             unknown = []
             s = LX.render(t, LX.load(), unknown)
@@ -379,9 +389,9 @@ class Interpreter:
         """Template-by-reference chunk (x, ext 67, SPEC 31). With the starter pack: the pack's compiled T chunk, palette
         overrides applied, drawn with the field strings the slots give. Without it: a plain list of the slot values."""
         from . import tplref as TR
-        ref = TR.from_chunk(c)
+        ref = self._decode_extension(TR.from_chunk, c,
+                                     "Template reference damaged or from a newer format: skipped. Upgrade recommended.")
         if ref is None:
-            self.warnings.append("Template reference damaged or from a newer format: skipped. Upgrade recommended.")
             return
         pack = TR.get_pack(ref.pack_id)
         try:
@@ -419,10 +429,10 @@ class Interpreter:
         for c in doc:
             if c.type != "x" or getattr(c, "ext_id", None) != FM.EXT_ID:
                 continue
-            rec = FM.from_chunk(c)
+            rec = self._decode_extension(FM.from_chunk, c,
+                                         "Form record uses a form, field or code newer than this receiver's dictionaries: "
+                                         "skipped. Upgrade recommended.")
             if rec is None:
-                self.warnings.append("Form record uses a form, field or code newer than this receiver's dictionaries: "
-                                     "skipped. Upgrade recommended.")
                 continue
             self.form_records.append(rec)
             self.form_lines += FM.lines(rec)
@@ -437,9 +447,9 @@ class Interpreter:
         for c in doc:
             if c.type != "x" or getattr(c, "ext_id", None) != E.EXT_ID:
                 continue
-            eq = E.from_chunk(c)
+            eq = self._decode_extension(E.from_chunk, c,
+                                        "Equipment list damaged or from a newer format: skipped. Upgrade recommended.")
             if eq is None:
-                self.warnings.append("Equipment list damaged or from a newer format: skipped. Upgrade recommended.")
                 continue
             d = E.load()
             lines = E.lines(eq, d)
@@ -602,11 +612,33 @@ class Interpreter:
             self._limit()
             return False
 
+    def add_clip(self, st, segs, evenodd=False):
+        clips = st["clips"]
+        if len(clips) >= 128 or not self.spend(len(clips) + len(segs) + 1):
+            # Never draw dependents outside a clip we could not admit.
+            st["hidden"] = True
+            self._limit()
+            return False
+        st["clips"] = (*clips, (tf_segs(st["m"], segs), evenodd))
+        return True
+
+    def draw_work(self, st, segments, copies=1):
+        # The backend walks every active clip again on each path.
+        clip_work = sum(len(segs) + 1 for segs, _ in st["clips"])
+        return (not st["hidden"] and
+                self.spend(copies * (segments + clip_work + len(st["dash"]) + 1)))
+
     def shape(self, st, segs, fill=True, stroke=True, evenodd=False, kind=None, open_=False):
-        if st["hidden"] or self.over_budget() or not self.spend(len(segs)):
+        if st["hidden"] or self.over_budget() or not self.draw_work(st, len(segs)):
             return
         self.budget.cmds += 1
         m = st["m"]
+        def stops(ref):
+            slot = self.slots.get(ref - 1)
+            return len(slot[-1]) if slot and slot[0] in ("lin", "rad") else 0
+        if not self.spend((stops(st["fill"]) if fill else 0) +
+                          (stops(st["stroke"]) if stroke else 0)):
+            return
         fp = self.paint(st["fill"], m, st["alpha"]) if fill else None
         sp = self.paint(st["stroke"], m, st["alpha"]) if stroke else None
         if not fp and not sp:
@@ -631,6 +663,8 @@ class Interpreter:
             ends.append((me, pts[-1], next((p for p in reversed(pts[:-1]) if p != pts[-1]), pts[-2])))
         mst = dict(st); mst["dash"] = (); mst["capjoin"] = 5
         for style, tip, frm in ends:
+            if not self.draw_work(mst, 6):
+                return
             dx, dy = tip[0] - frm[0], tip[1] - frm[1]
             L = math.hypot(dx, dy) or 1
             ux, uy = dx / L, dy / L
@@ -655,7 +689,7 @@ class Interpreter:
                              sp, None, 1, mst, False)
 
     def text(self, st, x, y, s, width_mul=1.0, talign=None, size=None):
-        if st["hidden"] or not s or self.over_budget() or not self.spend(len(s)):
+        if st["hidden"] or not s or self.over_budget() or not self.draw_work(st, len(s) * 8):
             return
         self.budget.cmds += 1
         size = size or st["tsize"]
@@ -788,12 +822,12 @@ class Interpreter:
                         pass
             elif n == "CLIP":
                 if path:
-                    st["clips"] = tuple(st["clips"]) + ((tf_segs(st["m"], path.segs), bool(a[0] & 1)),)
+                    self.add_clip(st, path.segs, bool(a[0] & 1))
                     cp = path.cp
                 path = None
             elif n == "CLIPRECT":
                 (x, y), w, h = a
-                st["clips"] = tuple(st["clips"]) + ((tf_segs(st["m"], rrect_segs(x, y, w, h, 0)), False),)
+                self.add_clip(st, rrect_segs(x, y, w, h, 0))
                 cp = a[0]
             elif n == "TEXTPATH":
                 if path:
@@ -845,7 +879,10 @@ class Interpreter:
             elif n == "XOP":
                 from . import dims as _dims
                 if a[0] == _dims.EXT_ID and not self.unsupported & _dims.CAP_DIMS:
-                    _dims.render(self, st, a[1])
+                    try:
+                        _dims.render(self, st, a[1])
+                    except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic) as exc:
+                        self.warnings.append(str(exc))
             elif n in _MAP_OPS:
                 from .mapdraw import exec_op as _map_op
                 _map_op(self, st, n, a)
@@ -892,6 +929,8 @@ class Interpreter:
                 oid, (px, py) = a
                 tr = self.tracks.get(oid, {})
                 tick = self.t * 100
+                if not self.spend(sum(len(tr[k][1]) for k in range(9) if k in tr)):
+                    break
 
                 def val(p, d):
                     if p in tr:
@@ -921,9 +960,11 @@ class Interpreter:
 
     # ------------------------------------------------------------ text on path
     def text_on_path(self, st, segs, align, offset, s):
-        if st["hidden"] or not s:
+        if st["hidden"] or not s or not self.spend(len(segs) * 24):
             return
         pts = [p for ln in flatten_segs(segs, 24) for p in ln]
+        if len(pts) < 2 or not self.draw_work(st, len(s) * (len(pts) + 8)):
+            return
         cum = [0.0]
         for p, q in zip(pts, pts[1:]):
             cum.append(cum[-1] + math.hypot(q[0] - p[0], q[1] - p[1]))
@@ -970,9 +1011,17 @@ class Interpreter:
     # ------------------------------------------------------------ QR
     def qr(self, st, pos, mod, ecc, data):
         import segno
-        q = segno.make_qr(data, error="lmqh"[ecc & 3], mode="byte", boost_error=False)
+        if len(data) > 7089 or not self.spend(len(data) * 16):
+            return
+        try:
+            q = segno.make_qr(data, error="lmqh"[ecc & 3], mode="byte", boost_error=False)
+        except segno.DataOverflowError:
+            self.warnings.append("QR data could not be encoded")
+            return
         mat = q.matrix
         n = len(mat)
+        if not self.spend(n * n):
+            return
         x0, y0 = pos
         qs = dict(st); qs["stroke"] = 0
         dark = st["fill"] or 1
@@ -1000,6 +1049,8 @@ class Interpreter:
             return
         from .records import DATA, unkv
         attrs, series = ds
+        if not self.spend(len(attrs) + len(series) + 3 * sum(len(v) for _, v in series)):
+            return
         A = unkv(DATA, attrs)
         x, y = pos
         scale_note = "a chart has an out-of-range numeric scale; it is not drawn"
@@ -1045,18 +1096,26 @@ class Interpreter:
             if style & 15 == 1:
                 bw = w / n / (len(series) + 1)
                 for i, v in enumerate(s):
+                    if not self.draw_work(st, 5):
+                        return
                     bx = X(i) - w / n / 2 + bw * (si + 0.5)
                     self.be.draw(tf_segs(m, rrect_segs(bx, Y(v * yexp), bw, Y(lo) - Y(v * yexp), 0)), paint, None, 1, st, False)
             else:
                 pts = [(X(i), Y(v * yexp)) for i, v in enumerate(s)]
                 if style & 15 == 2:
                     for p in pts:
+                        if not self.draw_work(st, 6):
+                            return
                         self.be.draw(tf_segs(m, ellipse_segs(p[0], p[1], 1.6, 1.6)), paint, None, 1, st, False)
                 elif pts:
+                    if not self.draw_work(st, len(pts)):
+                        return
                     ls = dict(st); ls["capjoin"] = 5; ls["dash"] = ()
                     self.be.draw(tf_segs(m, [("M", pts[0])] + [("L", p) for p in pts[1:]]), None, paint,
                                  1.2 * mscale(m), ls, False)
             lt = dict(ts); lt["tcolor"] = 0
+            if not self.draw_work(st, 5):
+                return
             self.be.draw(tf_segs(m, rrect_segs(x + 4, y + 4 + si * (ts["tsize"] + 3), 8, ts["tsize"] - 2, 0)), paint, None, 1, st, False)
             self.text(dict(ts), x + 15, y + 2 + (si + 1) * (ts["tsize"] + 3) - 3, name, talign=0)
 
@@ -1067,8 +1126,10 @@ class Interpreter:
         st["map"] = mv
         fsegs = ellipse_segs(x + w / 2, y + h / 2, min(w, h) / 2, min(w, h) / 2) if proj == 2 else rrect_segs(x, y, w, h, 0)
         st["map_outer"] = tuple(st["clips"])
-        clip = (tf_segs(st["m"], fsegs), False)
-        ms = dict(st); ms["clips"] = tuple(st["clips"]) + (clip,)
+        ms = dict(st)
+        if not self.add_clip(ms, fsegs):
+            st["hidden"] = True
+            return
         bm = basemap & 15
         m = st["m"]
         if bm == 2 or (proj == 2 and bm == 0):

@@ -345,8 +345,8 @@ def encode(eq: Equip) -> bytes:
     return bytes(w.b)
 
 
-def decode(b: bytes) -> Equip:
-    r = F.R(b)
+def decode(b: bytes, *, fuel=None) -> Equip:
+    r = F.R(b, fuel=fuel)
     ver = r.u8()
     flags = r.u8()
     eq = Equip(dict_version=ver)
@@ -392,10 +392,12 @@ def chunk(eq: Equip) -> F.Chunk:
     return c
 
 
-def from_chunk(c) -> Equip | None:
+def from_chunk(c, *, fuel=None) -> Equip | None:
     if c.type == "x" and getattr(c, "ext_id", None) == EXT_ID:
         try:
-            return decode(c.data)
+            return decode(c.data, fuel=fuel)
+        except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic):
+            raise
         except Exception:                      # a damaged or newer payload: ignorable, the picture still draws
             return None
     return None

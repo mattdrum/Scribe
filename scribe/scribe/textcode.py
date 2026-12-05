@@ -159,6 +159,11 @@ class DecodeTextArithmetic(ValueError):
 
 
 def decode(data: bytes, max_len=MAX_STRING, *, fuel=None) -> str:
+    if fuel is None:
+        from .format import ReceiveFuel
+        fuel = ReceiveFuel()
+    max_len = min(max_len, MAX_STRING)
+
     def bit_iter():
         for by in data:
             for k in range(7, -1, -1):
@@ -166,8 +171,7 @@ def decode(data: bytes, max_len=MAX_STRING, *, fuel=None) -> str:
         while True:
             yield 0
     it = bit_iter()
-    if fuel is not None:
-        fuel.charge(32)
+    fuel.charge(32)
     v = 0
     for _ in range(32):
         v = v << 1 | next(it)
@@ -175,8 +179,7 @@ def decode(data: bytes, max_len=MAX_STRING, *, fuel=None) -> str:
     a = b = SPACE
     out = []
     while True:
-        if fuel is not None:
-            fuel.charge(1)
+        fuel.charge(1)
         if not lo <= v <= hi <= TOP:
             raise DecodeTextArithmetic("invalid STX1 arithmetic state")
         cum = _cum(a, b)
@@ -205,14 +208,12 @@ def decode(data: bytes, max_len=MAX_STRING, *, fuel=None) -> str:
                 lo -= QTR; hi -= QTR; v -= QTR
             else:
                 break
-            if fuel is not None:
-                fuel.charge(1)
+            fuel.charge(1)
             lo = lo * 2; hi = hi * 2 + 1; v = v * 2 + next(it)
         if x == EOS:
             return "".join(out)
-        if len(out) >= max_len or (fuel is not None and not fuel.stx_remaining):
+        if len(out) >= max_len or not fuel.stx_remaining:
             raise DecodeTextLimit(OUTPUT_ERR)
-        if fuel is not None:
-            fuel.stx_remaining -= 1
+        fuel.stx_remaining -= 1
         out.append(ALPHA[x])
         a, b = b, x

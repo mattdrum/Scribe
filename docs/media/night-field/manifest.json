@@ -1,0 +1,97 @@
+[
+  {
+    "file": "examples/antenna.sbrd",
+    "bytes": 556,
+    "sha256": "ef0cd4515824da12a34007d35f6d997c08128cc4aab3ec35da0af1a9fddc1b09"
+  },
+  {
+    "file": "examples/custom-design.sbrd",
+    "bytes": 630,
+    "sha256": "896d070507f0b26dd43a3bceab62ab17207e6f21f77f74d4dad06d1c57471787"
+  },
+  {
+    "file": "examples/faint-card.sbrd",
+    "bytes": 192,
+    "sha256": "927b8bceece18ac909115577266138f32fee284fe4cc18c55b7b998be9bf6602"
+  },
+  {
+    "file": "examples/ics213.sbrd",
+    "bytes": 646,
+    "sha256": "4454a5a41991ffd7512333e6c0fa2d96a6819e38a698ad21887dbd2f2c23202a"
+  },
+  {
+    "file": "examples/model.sbrd",
+    "bytes": 202,
+    "sha256": "0312766451d9ed37443f8bd73e3b4154356d4f681b0324aa6e93addeadc781fa"
+  },
+  {
+    "file": "examples/qsl.sbrd",
+    "bytes": 781,
+    "sha256": "b4e4df7f574fd3be6e4b6dd87b94529641664602e9d920da687c5d58f22668ae"
+  },
+  {
+    "file": "examples/schematic.sbrd",
+    "bytes": 345,
+    "sha256": "f6776a389f2b90d2a90f963284b51dcf694cd2d5f728dcdcc045090e370d8e35"
+  },
+  {
+    "file": "examples/search-sector.sbrd",
+    "bytes": 287,
+    "sha256": "cf93b1575d6b7feab38711f601d24645db510dd3e90dab24b7758ae4d8bd9f5e"
+  },
+  {
+    "file": "examples/sparkline.sbrd",
+    "bytes": 125,
+    "sha256": "50119b5ec5c4fbef7d1097f344b9f7bdc22f30d561c2eba2459d0e00ab44d001"
+  },
+  {
+    "file": "examples/training-log.sbrd",
+    "bytes": 447,
+    "sha256": "8a95ccf6494c65700362784ec0eb848947058254db5f7cc7ceaaf601fd1dd7c8"
+  },
+  {
+    "file": "identity/quill-icon/quill-icon.sbrd",
+    "bytes": 367,
+    "sha256": "5751672cfe51f9e4bff62463bae72e9ce0abd7862bb078f1651b2b6f67d54ffe"
+  },
+  {
+    "file": "identity/quill-mark/quill-mark.sbrd",
+    "bytes": 358,
+    "sha256": "7a31616627d9307d5410a8183a33481069aa9f9a0776269effc7f9d933388a38"
+  },
+  {
+    "file": "identity/scribe-icon/scribe-icon.sbrd",
+    "bytes": 397,
+    "sha256": "3e146941f9bf56dea07aee596b685df6e1ca9c992d350bdbb0438ab30ef81a09"
+  },
+  {
+    "file": "identity/scribe-mark/scribe-mark.sbrd",
+    "bytes": 388,
+    "sha256": "b1e03b22afffb554a9c55ac1401fecac1202fd7bfed87b5c3c8dc38f834273f2"
+  },
+  {
+    "file": "identity/scribe-quill-lockup/scribe-quill-lockup.sbrd",
+    "bytes": 1449,
+    "sha256": "6a1b22dedca60f6a12cc53292972d5102b7be674b3a16eaf2e3bc1174f74a0af"
+  },
+  {
+    "file": "splash/quill-startup-desktop/quill-startup-desktop.sbrd",
+    "bytes": 926,
+    "sha256": "aec2cd2420d5af1d0fade9c2a244f3ef01f0ca9609dfab99cd1176815c209636"
+  },
+  {
+    "file": "splash/quill-startup-phone/quill-startup-phone.sbrd",
+    "bytes": 926,
+    "sha256": "965b3c92853661cbe7753bcd1a4b57a457e2f1d05bc617b8b4d00c52891d1a41"
+  },
+  {
+    "file": "splash/scribe-startup-desktop/scribe-startup-desktop.sbrd",
+    "bytes": 1045,
+    "sha256": "cca24558eb71cf9305a51cff6d32de74401a270bbe024d3552a0e6d912762d86"
+  },
+  {
+    "file": "splash/scribe-startup-phone/scribe-startup-phone.sbrd",
+    "bytes": 1045,
+    "sha256": "3c2261a5a2f00e1fb387a447864b7941cd89f29f8f79c00bd8f89679f4070ad3"
+  }
+]

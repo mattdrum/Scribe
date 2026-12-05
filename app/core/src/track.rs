@@ -1,3 +1,5 @@
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+
 //! SGP4 ground track. Propagation is the `sgp4` crate; the TEME to geodetic step
 //! matches `records.ground_track` (IAU-82 GMST, WGS84 iteration).
 
@@ -31,24 +33,24 @@ pub fn tle_lines(op: &Value) -> Option<(String, String, String)> {
     if a.len() < 19 {
         return None;
     }
-    let satnum = a[1].as_u64()?;
-    let yy = a[2].as_u64()?;
-    let day = a[3].as_u64()? as f64 / 1e8;
-    let inc = a[4].as_u64()? as f64 / 1e4;
-    let raan = a[5].as_u64()? as f64 / 1e4;
-    let ecc = a[6].as_u64()?;
-    let argp = a[7].as_u64()? as f64 / 1e4;
-    let ma = a[8].as_u64()? as f64 / 1e4;
-    let mm = a[9].as_u64()? as f64 / 1e8;
-    let rev = a[10].as_u64()?;
-    let ndot = a[11].as_i64()?;
-    let ndm = a[12].as_i64()?;
-    let nde = a[13].as_i64()?;
-    let bm = a[14].as_i64()?;
-    let be = a[15].as_i64()?;
-    let elset = a[16].as_u64()?;
-    let intl = a[17].as_str().unwrap_or("");
-    let name = a[18].as_str().unwrap_or("");
+    let satnum = a.get(1)?.as_u64()?;
+    let yy = a.get(2)?.as_u64()?;
+    let day = a.get(3)?.as_u64()? as f64 / 1e8;
+    let inc = a.get(4)?.as_u64()? as f64 / 1e4;
+    let raan = a.get(5)?.as_u64()? as f64 / 1e4;
+    let ecc = a.get(6)?.as_u64()?;
+    let argp = a.get(7)?.as_u64()? as f64 / 1e4;
+    let ma = a.get(8)?.as_u64()? as f64 / 1e4;
+    let mm = a.get(9)?.as_u64()? as f64 / 1e8;
+    let rev = a.get(10)?.as_u64()?;
+    let ndot = a.get(11)?.as_i64()?;
+    let ndm = a.get(12)?.as_i64()?;
+    let nde = a.get(13)?.as_i64()?;
+    let bm = a.get(14)?.as_i64()?;
+    let be = a.get(15)?.as_i64()?;
+    let elset = a.get(16)?.as_u64()?;
+    let intl = a.get(17).and_then(Value::as_str).unwrap_or("");
+    let name = a.get(18).and_then(Value::as_str).unwrap_or("");
     if !intl.is_ascii() || intl.len() > 8 || ndot.unsigned_abs() > 99_999_999 {
         return None;
     }

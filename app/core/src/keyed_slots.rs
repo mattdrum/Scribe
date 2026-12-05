@@ -1,3 +1,5 @@
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+
 //! Self-delimiting TPLREF fields (ADR 0013 §4). Values borrow the message bytes.
 
 use crate::encode::W;

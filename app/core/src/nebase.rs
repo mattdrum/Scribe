@@ -1,5 +1,7 @@
 //! Bundled Natural Earth basemap (NEB1). Public domain. The stream does not carry it.
 
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+
 use crate::casts::{f64_i32};
 use crate::geom::Pt;
 use crate::view::Interp;
@@ -51,7 +53,6 @@ const MAX_FEATS: usize = 200_000;
 
 /// Install a Natural Earth `NEB1` pack, or clear it when `bytes` is empty.
 /// A bad pack leaves the previous one in place and does not panic.
-#[deny(clippy::arithmetic_side_effects)]
 pub fn set_basemap(bytes: &[u8]) -> Result<(), String> {
     if bytes.is_empty() {
         *LOADED.lock().unwrap_or_else(|e| e.into_inner()) = None;
@@ -74,14 +75,12 @@ struct Cur<'a> {
     p: usize,
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 impl<'a> Cur<'a> {
     fn rest(&self) -> usize {
         self.b.len().saturating_sub(self.p)
     }
     fn u8(&mut self) -> Result<u8, String> {
-        let s = self.take(1)?;
-        Ok(s[0])
+        self.array().map(u8::from_le_bytes)
     }
     fn take(&mut self, n: usize) -> Result<&'a [u8], String> {
         let end = self.p.checked_add(n).ok_or("truncated basemap")?;
@@ -89,25 +88,23 @@ impl<'a> Cur<'a> {
         self.p = end;
         Ok(s)
     }
+    fn array<const N: usize>(&mut self) -> Result<[u8; N], String> {
+        self.take(N)?.try_into().map_err(|_| "truncated basemap".into())
+    }
     fn i32(&mut self) -> Result<i32, String> {
-        let s = self.take(4)?;
-        Ok(i32::from_le_bytes([s[0], s[1], s[2], s[3]]))
+        self.array().map(i32::from_le_bytes)
     }
     fn u16(&mut self) -> Result<u16, String> {
-        let s = self.take(2)?;
-        Ok(u16::from_le_bytes([s[0], s[1]]))
+        self.array().map(u16::from_le_bytes)
     }
     fn u32(&mut self) -> Result<u32, String> {
-        let s = self.take(4)?;
-        Ok(u32::from_le_bytes([s[0], s[1], s[2], s[3]]))
+        self.array().map(u32::from_le_bytes)
     }
     fn f32(&mut self) -> Result<f32, String> {
-        let s = self.take(4)?;
-        Ok(f32::from_le_bytes([s[0], s[1], s[2], s[3]]))
+        self.array().map(f32::from_le_bytes)
     }
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 fn parse(b: &[u8]) -> Result<Vec<Scale>, String> {
     if b.len() > MAX_PACK_BYTES {
         return Err("basemap is larger than the 8 MB limit".into());
@@ -217,7 +214,7 @@ fn paint(it: &mut Interp, scales: &[Scale]) {
     let lo0 = f64_i32((west - 0.5) * 1e5);
     let lo1 = f64_i32((east + 0.5) * 1e5);
     for layer in &scale.layers {
-        if it.local_maps && !it.reference_work(layer.lines.len() + layer.places.len()) { return; }
+        if it.local_maps && !it.reference_work(layer.lines.len().saturating_add(layer.places.len())) { return; }
         if layer.kind == 7 {
             if !it.local_maps && span > 8.0 {
                 continue;

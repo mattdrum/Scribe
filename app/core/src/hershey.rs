@@ -1,5 +1,6 @@
 //! Hershey stroke fonts exported from the public-domain set the reference uses.
 //! Coordinates are already shifted so the baseline is y = 0 (Python subtracts 9).
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 
 use std::sync::OnceLock;
 
@@ -16,51 +17,46 @@ pub struct Font {
 
 fn fonts() -> &'static [Font] {
     static F: OnceLock<Vec<Font>> = OnceLock::new();
-    F.get_or_init(|| {
-        let b = include_bytes!("../assets/hershey.bin");
-        let mut p = 4usize; // HRS1
-        let nfonts = u16::from_le_bytes([b[p], b[p + 1]]) as usize;
-        p += 2;
-        let mut fonts = Vec::with_capacity(crate::read::cap(nfonts));
-        for _ in 0..nfonts {
-            let ng = u16::from_le_bytes([b[p], b[p + 1]]) as usize;
-            p += 2;
-            let mut tmp: Vec<Option<Glyph>> = Vec::new();
-            for _ in 0..ng {
-                let code = u16::from_le_bytes([b[p], b[p + 1]]) as usize;
-                p += 2;
-                let width = i16::from_le_bytes([b[p], b[p + 1]]) as i32;
-                p += 2;
-                let ns = u16::from_le_bytes([b[p], b[p + 1]]) as usize;
-                p += 2;
-                let mut strokes = Vec::with_capacity(crate::read::cap(ns));
-                for _ in 0..ns {
-                    let np = u16::from_le_bytes([b[p], b[p + 1]]) as usize;
-                    p += 2;
-                    let mut st = Vec::with_capacity(crate::read::cap(np));
-                    for _ in 0..np {
-                        let x = i16::from_le_bytes([b[p], b[p + 1]]);
-                        p += 2;
-                        let y = i16::from_le_bytes([b[p], b[p + 1]]);
-                        p += 2;
-                        st.push((x, y));
-                    }
-                    strokes.push(st);
+    F.get_or_init(|| decode_fonts(include_bytes!("../assets/hershey.bin")).unwrap_or_default())
+}
+
+fn decode_fonts(bytes: &[u8]) -> Option<Vec<Font>> {
+    let mut words = bytes.strip_prefix(b"HRS1")?.chunks_exact(2);
+    let mut read = || Some(u16::from_le_bytes(words.next()?.try_into().ok()?));
+    let nfonts = usize::from(read()?);
+    let mut fonts = Vec::with_capacity(crate::read::cap(nfonts));
+    for _ in 0..nfonts {
+        let ng = usize::from(read()?);
+        let mut glyphs = Vec::new();
+        for _ in 0..ng {
+            let code = usize::from(read()?);
+            let width = i32::from(i16::from_le_bytes(read()?.to_le_bytes()));
+            let ns = usize::from(read()?);
+            let mut strokes = Vec::with_capacity(crate::read::cap(ns));
+            for _ in 0..ns {
+                let np = usize::from(read()?);
+                let mut stroke = Vec::with_capacity(crate::read::cap(np));
+                for _ in 0..np {
+                    let x = i16::from_le_bytes(read()?.to_le_bytes());
+                    let y = i16::from_le_bytes(read()?.to_le_bytes());
+                    stroke.push((x, y));
                 }
-                if tmp.len() <= code {
-                    tmp.resize_with(code + 1, || None);
-                }
-                tmp[code] = Some(Glyph { width, strokes });
+                strokes.push(stroke);
             }
-            fonts.push(Font { glyphs: tmp });
+            if glyphs.len() <= code {
+                glyphs.resize_with(code.checked_add(1)?, || None);
+            }
+            *glyphs.get_mut(code)? = Some(Glyph { width, strokes });
         }
-        fonts
-    })
+        fonts.push(Font { glyphs });
+    }
+    Some(fonts)
 }
 
 pub fn font(id: usize) -> &'static Font {
+    static EMPTY: Font = Font { glyphs: Vec::new() };
     let f = fonts();
-    &f[id.min(f.len().saturating_sub(1))]
+    f.get(id).or_else(|| f.last()).unwrap_or(&EMPTY)
 }
 
 pub fn has_char(fid: usize, ch: char) -> bool {
@@ -129,8 +125,9 @@ mod tests {
             assert_eq!(width, advance);
             let mut stroke = 0;
             for (ch, x) in "RIG".chars().zip(starts) {
-                assert_eq!(strokes[stroke][0].0, x);
-                stroke += text_layout(font, &ch.to_string()).1.len();
+                let start = strokes.get(stroke).and_then(|line| line.first());
+                assert_eq!(start.map(|point| point.0), Some(x));
+                stroke = stroke.checked_add(text_layout(font, &ch.to_string()).1.len()).unwrap();
             }
         }
     }

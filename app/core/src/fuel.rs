@@ -1,3 +1,5 @@
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+
 //! Monotonic work budget for one synchronous receive operation.
 //! Nested decode, expansion and render calls share the outer request's fuel.
 

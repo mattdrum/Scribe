@@ -36,11 +36,11 @@ jobs:
           python -m pip install --upgrade pip
           grep -vi '^pycairo' scribe/requirements.txt | python -m pip install -c scribe/constraints-alpha.txt -r /dev/stdin
           python -m pip install -c scribe/constraints-alpha.txt pycairo cairosvg
-      - name: Deny truncating, sign-losing and wrapping casts in the core crate
+      - name: Deny unchecked receive arithmetic, indexing and casts in the core crate
         working-directory: app/core
         run: |
-          cargo clippy --locked --lib -- -D clippy::cast_possible_truncation -D clippy::cast_sign_loss -D clippy::cast_possible_wrap
-          cargo clippy --locked --lib --target wasm32-unknown-unknown -- -D clippy::cast_possible_truncation -D clippy::cast_sign_loss -D clippy::cast_possible_wrap
+          cargo clippy --locked --lib -- -D clippy::cast_possible_truncation -D clippy::cast_sign_loss -D clippy::cast_possible_wrap -D clippy::arithmetic_side_effects -D clippy::indexing_slicing
+          cargo clippy --locked --lib --target wasm32-unknown-unknown -- -D clippy::cast_possible_truncation -D clippy::cast_sign_loss -D clippy::cast_possible_wrap -D clippy::arithmetic_side_effects -D clippy::indexing_slicing
       - name: Decoder, renderer, and gallery tests
         working-directory: app/core
         env:

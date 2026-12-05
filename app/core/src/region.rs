@@ -1,5 +1,6 @@
 //! Optional emergency-ops packs (REB1). Not compiled into the app.
 //! `set_pack` / `scribe_region` installs bytes the dictionary update downloaded.
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 
 use crate::read::R;
 use crate::view::Interp;
@@ -7,14 +8,14 @@ use std::sync::Mutex;
 
 static PACK: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 
-#[deny(clippy::arithmetic_side_effects)]
 pub fn set_pack(bytes: Vec<u8>) {
-    *PACK.lock().unwrap() = bytes;
+    if let Ok(mut installed) = PACK.lock() {
+        *installed = if bytes.len() <= crate::fuel::MAX_INPUT_BYTES { bytes } else { Vec::new() };
+    }
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 pub fn clear_pack() {
-    PACK.lock().unwrap().clear();
+    if let Ok(mut installed) = PACK.lock() { installed.clear(); }
 }
 
 struct Road(Vec<(i32, i32)>);
@@ -28,31 +29,26 @@ struct Region {
     fac: Vec<Fac>,
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 fn little_u16(r: &mut R) -> Option<u16> {
     Some(u16::from_le_bytes(r.raw(2).ok()?.try_into().ok()?))
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 fn little_count(r: &mut R) -> Option<usize> {
     usize::try_from(u32::from_le_bytes(r.raw(4).ok()?.try_into().ok()?)).ok()
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 fn lat_lon(r: &mut R) -> Option<(i32, i32)> {
     let lat = i32::from_le_bytes(r.raw(4).ok()?.try_into().ok()?);
     let lon = i32::from_le_bytes(r.raw(4).ok()?.try_into().ok()?);
     Some((lat, lon))
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 fn skip_name(r: &mut R) -> Option<()> {
     let length = usize::from(r.u8().ok()?);
     r.raw(length).ok()?;
     Some(())
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 fn parse(b: &[u8]) -> Option<Region> {
     let raw = b.strip_prefix(b"REB1")?;
     let mut r = R::new(raw);
@@ -96,7 +92,12 @@ pub fn notice(fips: u64) -> String {
 
 /// Draw the installed pack. False when this receiver does not have that state.
 pub fn draw(it: &mut Interp, fips: u64) -> bool {
-    let bytes = PACK.lock().unwrap().clone();
+    let _fuel = crate::fuel::Scope::enter();
+    let bytes = {
+        let Ok(installed) = PACK.lock() else { return false };
+        if !crate::fuel::charge(installed.len()) { return false; }
+        installed.clone()
+    };
     let Some(reg) = parse(&bytes) else { return false };
     if reg.fips as u64 != fips {
         return false;

@@ -1,3 +1,5 @@
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+
 //! TPLREF list selection and the frozen one-byte tags from ADR 0013 §4.5.
 use crate::compact_slots;
 use crate::encode::W;
@@ -14,12 +16,11 @@ fn selector(byte: u8) -> bool {
 }
 
 fn keyed_count(block: Vec<u8>) -> Vec<u8> {
-    if !selector(block[0]) {
-        return block;
-    }
-    let mut escaped = Vec::with_capacity(block.len() + 1);
-    escaped.extend_from_slice(&[block[0] | 0x80, 0]);
-    escaped.extend_from_slice(&block[1..]);
+    let Some((&first, rest)) = block.split_first() else { return block };
+    if !selector(first) { return block; }
+    let mut escaped = Vec::with_capacity(block.len().saturating_add(1));
+    escaped.extend_from_slice(&[first | 0x80, 0]);
+    escaped.extend_from_slice(rest);
     escaped
 }
 
@@ -83,7 +84,9 @@ pub(crate) fn short_tags(fields: &[Field]) -> Result<Option<Vec<u8>>, ReadError>
         return Ok(None);
     }
     let mut w = W::new();
-    w.u8(BASE + u8::try_from(fields.len()).map_err(|_| ReadError("short slot count out of range".into()))?);
+    let count = u8::try_from(fields.len()).ok().and_then(|n| BASE.checked_add(n))
+        .ok_or_else(|| ReadError("short slot count out of range".into()))?;
+    w.u8(count);
     for f in fields {
         let Some(wc) = class(f.slot_id) else {
             return Ok(None);
@@ -195,6 +198,7 @@ mod tests {
 
     #[test]
     fn keyed_count_borders_short_selectors() {
+        let _request = crate::fuel::Scope::enter();
         for (n, prefix) in [
             (0, &[0][..]),
             (64, &[0x40]),
@@ -218,6 +222,7 @@ mod tests {
 
     #[test]
     fn highest_alpha_slot_in_short_and_compact_lists() {
+        let _request = crate::fuel::Scope::enter();
         let expected = wire::encode(&[Field {
             slot_id: 48,
             value: Value::Unsigned(127),
@@ -239,6 +244,7 @@ mod tests {
 
     #[test]
     fn invalid_short_lists() {
+        let _request = crate::fuel::Scope::enter();
         for bytes in [
             &[0x41, 0][..],
             &[0x41, 49],

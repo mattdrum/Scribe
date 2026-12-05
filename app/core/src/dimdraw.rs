@@ -1,4 +1,5 @@
 //! Draw XOP 64 dimension items on the most recent 3D view. Geometry follows `scribe.dims`.
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 
 use crate::casts::{f64_usize};
 use crate::dims::{self, Item, Off, Opts, Setup};
@@ -80,7 +81,7 @@ fn stroke(it: &mut Interp, pts: &[(f64, f64)], width: f64) {
     let saved_f = it.st.fill;
     it.st.fill = 0;
     it.st.width = (width * 2.0).max(0.5);
-    let mut segs = vec![Seg::M(Pt(pts[0].0, pts[0].1))];
+    let mut segs = pts.first().map(|&(x, y)| Seg::M(Pt(x, y))).into_iter().collect::<Vec<_>>();
     for p in pts.iter().skip(1) {
         segs.push(Seg::L(Pt(p.0, p.1)));
     }
@@ -97,7 +98,7 @@ fn fill_poly(it: &mut Interp, pts: &[(f64, f64)]) {
     let saved_s = it.st.stroke;
     it.st.fill = it.st.stroke;
     it.st.stroke = 0;
-    let mut segs = vec![Seg::M(Pt(pts[0].0, pts[0].1))];
+    let mut segs = pts.first().map(|&(x, y)| Seg::M(Pt(x, y))).into_iter().collect::<Vec<_>>();
     for p in pts.iter().skip(1) {
         segs.push(Seg::L(Pt(p.0, p.1)));
     }
@@ -240,7 +241,7 @@ fn linear(it: &mut Interp, setup: &Setup, a: (f64, f64, f64), b: (f64, f64, f64)
 
 /// An axis code outside 0..=2 (damaged stream) reads as the x axis rather than panicking.
 fn axis_vec(a: u8) -> (f64, f64, f64) {
-    if a < 3 { AXES[a as usize] } else { AXES[0] }
+    AXES.get(usize::from(a)).copied().unwrap_or((1., 0., 0.))
 }
 
 fn chain(it: &mut Interp, setup: &Setup, axis: u8, base: (i64, i64, i64), oaxis: u8, d: i64, gaps: &[i64], overall: bool, opts: Option<&Opts>) {
@@ -250,15 +251,16 @@ fn chain(it: &mut Interp, setup: &Setup, axis: u8, base: (i64, i64, i64), oaxis:
         pts.push(add(last, mul(axis_vec(axis), *g as f64)));
     }
     let off = Off::Axis(oaxis, d);
-    for w in pts.windows(2) {
-        let label = dims::value_text(len3(sub_f(w[1], w[0])), *setup, opts, "len");
-        linear(it, setup, w[0], w[1], Some(&off), &label);
+    for &[a, b] in pts.array_windows::<2>() {
+        let label = dims::value_text(len3(sub_f(b, a)), *setup, opts, "len");
+        linear(it, setup, a, b, Some(&off), &label);
     }
     if overall && pts.len() > 2 {
         let Some(offset) = d.checked_mul(2) else { return; };
         let off2 = Off::Axis(oaxis, offset);
-        let label = dims::value_text(len3(sub_f(*pts.last().unwrap(), pts[0])), *setup, opts, "len");
-        linear(it, setup, pts[0], *pts.last().unwrap(), Some(&off2), &label);
+        let (Some(&first), Some(&last)) = (pts.first(), pts.last()) else { return };
+        let label = dims::value_text(len3(sub_f(last, first)), *setup, opts, "len");
+        linear(it, setup, first, last, Some(&off2), &label);
     }
 }
 
@@ -267,9 +269,13 @@ fn sub_f(a: (f64, f64, f64), b: (f64, f64, f64)) -> (f64, f64, f64) {
 }
 
 fn radial(it: &mut Interp, setup: &Setup, diam: bool, axis: u8, c: (i64, i64, i64), r: u64, ang: u8, opts: Option<&Opts>) {
-    let plane = [(1usize, 2usize), (2, 0), (0, 1)][(axis % 3) as usize];
+    let plane = match axis.checked_rem(3) {
+        Some(1) => (2, 0),
+        Some(2) => (0, 1),
+        _ => (1, 2),
+    };
     let th = ang as f64 / 256.0 * std::f64::consts::TAU;
-    let dirv = add(mul(AXES[plane.0 % 3], th.cos()), mul(AXES[plane.1 % 3], th.sin()));
+    let dirv = add(mul(axis_vec(plane.0), th.cos()), mul(axis_vec(plane.1), th.sin()));
     let c = p3(c);
     let p1 = add(c, mul(dirv, r as f64));
     let p2 = add(c, mul(dirv, -(r as f64)));
@@ -338,9 +344,13 @@ fn angular(it: &mut Interp, setup: &Setup, v: (i64, i64, i64), p1: (i64, i64, i6
     }
     stroke(it, &arcp, 0.55);
     let l = setup.text_size() * 0.75;
-    arrow(it, arcp[0], arcp[1], l);
-    arrow(it, *arcp.last().unwrap(), arcp[arcp.len().saturating_sub(2)], l);
-    let mid = arcp[arcp.len() / 2];
+    if let [first, second, ..] = arcp.as_slice() {
+        arrow(it, *first, *second, l);
+    }
+    if let [.., penultimate, last] = arcp.as_slice() {
+        arrow(it, *last, *penultimate, l);
+    }
+    let Some(&mid) = arcp.get(arcp.len() >> 1) else { return };
     let (dx, dy) = (mid.0 - vs.0, mid.1 - vs.1);
     let nrm = (dx * dx + dy * dy).sqrt().max(1e-9);
     let label = dims::value_text(theta.to_degrees(), *setup, opts, "ang");

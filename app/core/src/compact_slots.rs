@@ -1,3 +1,5 @@
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+
 //! Compact groups use only the frozen alpha slot layout. Everything else stays keyed.
 use crate::encode::W;
 use crate::keyed_slots::{self as wire, Field, Value};
@@ -25,7 +27,12 @@ fn group(out: &mut W, run: &[Field]) -> Result<u64, ReadError> {
         return Ok(0);
     }
     let mut body = W::new();
-    let mask = run.iter().fold(0, |m, f| m | (1 << (f.slot_id - 1)));
+    let mask = run.iter().try_fold(0u64, |mask, f| {
+        let bit = f.slot_id.checked_sub(1).and_then(|n| u32::try_from(n).ok())
+            .and_then(|n| 1u64.checked_shl(n))
+            .ok_or_else(|| ReadError("slot out of compact mask range".into()))?;
+        Ok::<_, ReadError>(mask | bit)
+    })?;
     body.u(mask);
     let mut ordinary = W::new();
     for f in run {
@@ -62,19 +69,24 @@ fn group(out: &mut W, run: &[Field]) -> Result<u64, ReadError> {
 
 pub(crate) fn group_candidate(fields: &[Field]) -> Result<Vec<u8>, ReadError> {
     let mut body = W::new();
-    let (mut start, mut count) = (0, 0);
+    let (mut start, mut count) = (0usize, 0u64);
     for (i, f) in fields.iter().enumerate() {
         if f.slot_id == 0 {
             return Err(ReadError("reserved compact key".into()));
         }
-        if !eligible(f) || (i > start && fields[i - 1].slot_id >= f.slot_id) {
-            count += group(&mut body, &fields[start..i])?;
+        let previous = i.checked_sub(1).and_then(|n| fields.get(n));
+        if !eligible(f) || (i > start && previous.is_some_and(|p| p.slot_id >= f.slot_id)) {
+            let before = fields.get(start..i).ok_or_else(|| ReadError("invalid compact group".into()))?;
+            count = count.checked_add(group(&mut body, before)?)
+                .and_then(|n| n.checked_add(1))
+                .ok_or_else(|| ReadError("too many compact groups".into()))?;
             wire::write_field(&mut body, f)?;
-            count += 1;
-            start = i + 1;
+            start = i.saturating_add(1);
         }
     }
-    count += group(&mut body, &fields[start..])?;
+    let after = fields.get(start..).ok_or_else(|| ReadError("invalid compact group".into()))?;
+    count = count.checked_add(group(&mut body, after)?)
+        .ok_or_else(|| ReadError("too many compact groups".into()))?;
     let mut result = W::new();
     result.u(count);
     result.raw(&body.b);

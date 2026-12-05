@@ -1,4 +1,5 @@
 //! Census cartographic boundaries and Gazetteer places, supplied by the receiver.
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 use crate::geom::{ellipse_segs, Pt};
 use crate::view::{Interp, Mv};
 use std::{io::Read, sync::OnceLock};
@@ -8,26 +9,26 @@ type Region = (String, [i32; 4], XY, Vec<Vec<XY>>);
 type Pack = (Vec<Region>, Vec<Region>, Vec<(String, i32, i32)>);
 
 fn pack() -> &'static Pack {
-    static PACK: OnceLock<Pack> = OnceLock::new();
+    static PACK: OnceLock<Option<Pack>> = OnceLock::new();
+    static EMPTY: Pack = (Vec::new(), Vec::new(), Vec::new());
     PACK.get_or_init(|| {
         let bytes = include_bytes!("../assets/us-context.json.br");
         let mut raw = Vec::new();
-        brotli::Decompressor::new(&bytes[..], 16384)
-            .read_to_end(&mut raw)
-            .expect("Census pack decompression");
-        let mut data: Pack = serde_json::from_slice(&raw).expect("bundled Census reference map");
+        brotli::Decompressor::new(bytes.as_slice(), 16384).read_to_end(&mut raw).ok()?;
+        let mut data: Pack = serde_json::from_slice(&raw).ok()?;
         for region in data.0.iter_mut().chain(&mut data.1) {
             for ring in &mut region.3 {
-                let mut last = [0, 0];
-                for point in ring {
-                    point[0] += last[0];
-                    point[1] += last[1];
-                    last = *point;
+                let (mut last_x, mut last_y) = (0i32, 0i32);
+                for [x, y] in ring {
+                    last_x = last_x.checked_add(*x)?;
+                    last_y = last_y.checked_add(*y)?;
+                    *x = last_x;
+                    *y = last_y;
                 }
             }
         }
-        data
-    })
+        Some(data)
+    }).as_ref().unwrap_or(&EMPTY)
 }
 
 struct Visible<'a> {
@@ -62,9 +63,9 @@ fn contains(region: &Region, lon: f64, lat: f64) -> bool {
     let (x, y) = (lon * 1e4, lat * 1e4);
     let mut inside = false;
     for ring in &region.3 {
-        for pair in ring.windows(2) {
-            let [ax, ay] = pair[0].map(f64::from);
-            let [bx, by] = pair[1].map(f64::from);
+        for &[a, b] in ring.array_windows::<2>() {
+            let [ax, ay] = a.map(f64::from);
+            let [bx, by] = b.map(f64::from);
             if (ay > y) != (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax {
                 inside = !inside;
             }
@@ -82,9 +83,7 @@ fn outlines(it: &mut Interp, mv: &Mv, regions: &[Visible], bbox: [f64; 4], state
                 return;
             }
             let mut path = Vec::new();
-            for pair in ring.windows(2) {
-                let a = pair[0];
-                let b = pair[1];
+            for &[a, b] in ring.array_windows::<2>() {
                 let x0 = f64::from(a[0]) / 1e4 + region.shift;
                 let y0 = f64::from(a[1]) / 1e4;
                 let x1 = f64::from(b[0]) / 1e4 + region.shift;
@@ -181,7 +180,7 @@ fn region_labels(
 ) {
     let area = |v: &Visible| (v.bounds[2] - v.bounds[0]) * (v.bounds[3] - v.bounds[1]);
     regions.sort_by(|a, b| area(b).total_cmp(&area(a)));
-    let mut count = 0;
+    let mut count = 0usize;
     for region in regions {
         let [w, s, e, n] = region.bounds;
         let [ax, ay] = region.feature.2;
@@ -204,13 +203,13 @@ fn region_labels(
             if x < w || x > e || y < s || y > n {
                 continue;
             }
-            if !it.reference_work(region.feature.3.iter().map(Vec::len).sum()) {
+            if !it.reference_work(region.feature.3.iter().map(Vec::len).fold(0usize, usize::saturating_add)) {
                 return;
             }
             if contains(region.feature, x - region.shift, y)
                 && label(it, frame, it.project(mv, y, x), &name, kind)
             {
-                count += 1;
+                count = count.saturating_add(1);
                 break;
             }
         }
@@ -225,7 +224,7 @@ pub(crate) fn draw(it: &mut Interp, mv: &Mv, bbox: [f64; 4]) {
         return;
     }
     let data = pack();
-    if !it.reference_work(data.0.len() + data.1.len() + data.2.len()) {
+    if !it.reference_work(data.0.len().saturating_add(data.1.len()).saturating_add(data.2.len())) {
         return;
     }
     let mut states = visible(&data.0, bbox);
@@ -245,11 +244,9 @@ pub(crate) fn draw(it: &mut Interp, mv: &Mv, bbox: [f64; 4]) {
         frame[3] - frame[1],
         0.,
     );
-    it.st
-        .clips
-        .push((crate::geom::tf_segs(it.st.m, &clip), false));
+    it.push_clip(&clip, false);
     it.st.fill = 0;
-    it.st.dash.clear();
+    it.st.dash = [].into();
     it.slots_color(210, (130, 137, 136, 155));
     it.slots_color(211, (72, 78, 102, 255));
     it.slots_color(212, (255, 255, 248, 235));
@@ -272,7 +269,7 @@ pub(crate) fn draw(it: &mut Interp, mv: &Mv, bbox: [f64; 4]) {
             towns.push((name, it.project(mv, lat, lon)));
         }
     }
-    let mut count = 0;
+    let mut count = 0usize;
     let mut placed = Vec::new();
     for (index, (name, p)) in towns.iter().enumerate() {
         if index == 4 && show_counties {
@@ -290,7 +287,7 @@ pub(crate) fn draw(it: &mut Interp, mv: &Mv, bbox: [f64; 4]) {
             continue;
         }
         if label(it, frame, *p, name, Kind::City) {
-            count += 1;
+            count = count.saturating_add(1);
             placed.push(*p);
         }
     }

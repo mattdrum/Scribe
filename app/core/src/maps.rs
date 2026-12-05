@@ -1,6 +1,8 @@
 //! Map projections and the map drawing ops used by the ham and SAR samples.
 //! Geodesics are Karney / WGS84 via geographiclib (the same library the reference uses).
 
+#![deny(clippy::indexing_slicing, clippy::arithmetic_side_effects)]
+
 use crate::casts::{f64_i64, f64_u8, f64_usize};
 use crate::geom::{Pt, Seg};
 use crate::hershey;
@@ -16,22 +18,20 @@ pub fn is_map(name: &str) -> bool {
 }
 
 pub fn ease(ease: u8, keys: &[(f64, f64)], mut t: f64) -> f64 {
-    if keys.is_empty() {
-        return 0.0;
-    }
+    let (Some(&first), Some(&last)) = (keys.first(), keys.last()) else { return 0.0 };
     let cyc = ease & 0x80 != 0;
     let ease = ease & 0x7f;
-    if cyc && keys.len() > 1 && t > keys.last().unwrap().0 {
-        let span = keys.last().unwrap().0 - keys[0].0;
+    if cyc && keys.len() > 1 && t > last.0 {
+        let span = last.0 - first.0;
         if span > 0.0 {
-            t = keys[0].0 + (t - keys[0].0) % span;
+            t = first.0 + (t - first.0) % span;
         }
     }
-    if t <= keys[0].0 {
-        return keys[0].1;
+    if t <= first.0 {
+        return first.1;
     }
     for w in keys.windows(2) {
-        let ((t0, v0), (t1, v1)) = (w[0], w[1]);
+        let &[(t0, v0), (t1, v1)] = w else { continue };
         if t <= t1 {
             if ease == 1 || t1 == t0 {
                 return v0;
@@ -43,7 +43,7 @@ pub fn ease(ease: u8, keys: &[(f64, f64)], mut t: f64) -> f64 {
             return v0 + (v1 - v0) * u;
         }
     }
-    keys.last().unwrap().1
+    last.1
 }
 
 fn g84() -> Geodesic {
@@ -177,7 +177,7 @@ fn h_wpt(it: &mut Interp, wid: u64, flags: u64, size: f64) {
         }
         let sym = w.get(6).and_then(|v| v.as_u64()).unwrap_or(0);
         // map symbols live at 512 + index
-        let sid = if sym < 512 { 512 + sym } else { sym };
+        let sid = if sym < 512 { sym.checked_add(512).unwrap_or(sym) } else { sym };
         if it.syms.contains_key(&sid) {
             let body = it.syms.get(&sid).cloned().unwrap_or_default();
             let saved = it.st.clone();
@@ -228,14 +228,15 @@ fn h_route(it: &mut Interp, rid: u64, flags: u64) {
     }
     let mut line = Vec::new();
     for w in llpts.windows(2) {
+        let &[a, b] = w else { continue };
         let seg = if flags & 32 != 0 {
-            let n = f64_usize(dist_km(w[0], w[1]) / 60.0).saturating_add(2);
+            let n = f64_usize(dist_km(a, b) / 60.0).saturating_add(2);
             let n = n.clamp(2, 96);
             if !it.spend(n) { return; }
-            gc(w[0], w[1], n)
+            gc(a, b, n)
         } else {
             if !it.spend(2) { return; }
-            vec![w[0], w[1]]
+            vec![a, b]
         };
         for (i, q) in seg.into_iter().enumerate() {
             if i == 0 && !line.is_empty() {
@@ -247,11 +248,12 @@ fn h_route(it: &mut Interp, rid: u64, flags: u64) {
     it.shape(it.poly(&line, false), false, true, false, true);
     if flags & 1 != 0 || flags & 2 != 0 {
         for w in llpts.windows(2) {
+            let &[a, z] = w else { continue };
             if !it.spend(1) { break; }
-            let d = dist_km(w[0], w[1]);
-            let b = bearing(w[0], w[1]);
-            let pa = it.project(&mv, w[0].0, w[0].1);
-            let pb = it.project(&mv, w[1].0, w[1].1);
+            let d = dist_km(a, z);
+            let b = bearing(a, z);
+            let pa = it.project(&mv, a.0, a.1);
+            let pb = it.project(&mv, z.0, z.1);
             let mut parts = Vec::new();
             if flags & 1 != 0 { parts.push(format!("{d:.1} km")); }
             if flags & 2 != 0 { parts.push(format!("{b:03.0}°")); }
@@ -285,14 +287,15 @@ fn h_track(it: &mut Interp, tid: u64, flags: u64) {
         if !it.spend(sg.len()) { break; }
         if flags & 2 != 0 && has_e && hi_e > lo_e {
             for w in sg.windows(2) {
-                let e = (w[0].get(2).and_then(|v| v.as_f64()).unwrap_or(lo_e) + w[1].get(2).and_then(|v| v.as_f64()).unwrap_or(lo_e)) / 2.0;
+                let [a, b] = w else { continue };
+                let e = (a.get(2).and_then(|v| v.as_f64()).unwrap_or(lo_e) + b.get(2).and_then(|v| v.as_f64()).unwrap_or(lo_e)) / 2.0;
                 let t = ((e - lo_e) / (hi_e - lo_e)).clamp(0.0, 1.0);
                 let col = ramp(t);
                 it.slots_color(239, col);
                 let saved = it.st.stroke;
                 it.st.stroke = 240;
-                let p0 = it.project(&mv, ll(&w[0], 0), ll(&w[0], 1));
-                let p1 = it.project(&mv, ll(&w[1], 0), ll(&w[1], 1));
+                let p0 = it.project(&mv, ll(a, 0), ll(a, 1));
+                let p1 = it.project(&mv, ll(b, 0), ll(b, 1));
                 it.shape(vec![Seg::M(p0), Seg::L(p1)], false, true, false, true);
                 it.st.stroke = saved;
             }
@@ -323,10 +326,11 @@ fn h_track(it: &mut Interp, tid: u64, flags: u64) {
 fn ramp(t: f64) -> (u8, u8, u8, u8) {
     let stops: [(f64, [u8; 3]); 5] = [(0.0, [40, 70, 170]), (0.35, [40, 160, 150]), (0.6, [150, 200, 60]), (0.8, [240, 170, 40]), (1.0, [215, 40, 40])];
     for w in stops.windows(2) {
-        if t <= w[1].0 {
-            let f = (t - w[0].0) / (w[1].0 - w[0].0);
-            let mix = |i: usize| f64_u8(f64::from(w[0].1[i]) + (f64::from(w[1].1[i]) - f64::from(w[0].1[i])) * f);
-            return (mix(0), mix(1), mix(2), 255);
+        let &[(start, [r0, g0, b0]), (end, [r1, g1, b1])] = w else { continue };
+        if t <= end {
+            let f = (t - start) / (end - start);
+            let mix = |a: u8, b: u8| f64_u8(f64::from(a) + (f64::from(b) - f64::from(a)) * f);
+            return (mix(r0, r1), mix(g0, g1), mix(b0, b1), 255);
         }
     }
     (215, 40, 40, 255)
@@ -362,8 +366,8 @@ fn h_rings(it: &mut Interp, a: &[Value]) {
     let step = a.get(3).map(|v| v.as_f64().unwrap_or(0.0)).unwrap_or(0.0) / 10.0;
     let count = a.get(4).and_then(|v| v.as_u64()).unwrap_or(0);
     let unit = a.get(5).and_then(|v| v.as_u64()).unwrap_or(0);
-    let uk = [1.0, 1.609344, 1.852][unit.min(2) as usize];
-    let name = ["km", "mi", "nm"][unit.min(2) as usize];
+    let uk = match unit { 0 => 1.0, 1 => 1.609344, _ => 1.852 };
+    let name = match unit { 0 => "km", 1 => "mi", _ => "nm" };
     // Rings past the half-circumference are skipped; a zero step never reaches that, so the count
     // (a stream value) is bounded as well.
     for k in 1..=count.min(1000) {
@@ -418,7 +422,7 @@ fn h_ray(it: &mut Interp, a: &[Value]) {
     let length = a.get(4).map(|v| v.as_f64().unwrap_or(0.0)).unwrap_or(0.0);
     let unit = a.get(5).and_then(|v| v.as_u64()).unwrap_or(0);
     let label = a.last().and_then(|v| v.as_str()).unwrap_or("");
-    let uk = [1.0, 1.609344, 1.852][unit.min(2) as usize];
+    let uk = match unit { 0 => 1.0, 1 => 1.609344, _ => 1.852 };
     let l = if length == 0.0 { HALF_KM - 5.0 } else { length * uk };
     let n = f64_usize(l / 60.0);
     let n = n.clamp(16, 240);
@@ -507,18 +511,18 @@ fn maidenhead(lat: f64, lon: f64, n: usize) -> String {
     let mut la = lat + 90.0;
     let mut lo = lon + 180.0;
     let mut s = String::new();
-    s.push((b'A' + f64_u8(lo / 20.0)) as char);
-    s.push((b'A' + f64_u8(la / 10.0)) as char);
+    s.push(char::from(b'A'.checked_add(f64_u8(lo / 20.0)).unwrap_or(b'?')));
+    s.push(char::from(b'A'.checked_add(f64_u8(la / 10.0)).unwrap_or(b'?')));
     if n <= 2 { return s; }
     lo = lo % 20.0;
     la = la % 10.0;
-    s.push((b'0' + f64_u8(lo / 2.0)) as char);
-    s.push((b'0' + f64_u8(la)) as char);
+    s.push(char::from(b'0'.checked_add(f64_u8(lo / 2.0)).unwrap_or(b'?')));
+    s.push(char::from(b'0'.checked_add(f64_u8(la)).unwrap_or(b'?')));
     if n <= 4 { return s; }
     lo = (lo % 2.0) * 12.0;
     la = (la % 1.0) * 24.0;
-    s.push((b'a' + f64_u8(lo)) as char);
-    s.push((b'a' + f64_u8(la)) as char);
+    s.push(char::from(b'a'.checked_add(f64_u8(lo)).unwrap_or(b'?')));
+    s.push(char::from(b'a'.checked_add(f64_u8(la)).unwrap_or(b'?')));
     s
 }
 
@@ -582,7 +586,7 @@ pub(crate) fn gpx(it: &Interp) -> String {
     };
     ids.sort();
     for id in ids {
-        let w = &it.wpt[&id];
+        let Some(w) = it.wpt.get(&id) else { continue };
         let name = w.get(7).and_then(|v| v.as_str()).unwrap_or("");
         if !crate::fuel::charge(name.len().saturating_add(1)) { break; }
         s.push_str(&format!("<wpt lat=\"{:.5}\" lon=\"{:.5}\"><name>{}</name></wpt>\n", ll(w, 2), ll(w, 3), xml(name)));
@@ -794,7 +798,9 @@ fn h_layer(it: &mut Interp, a: &[Value]) {
                             let k = px.len() / 2;
                             it.st.tsize = 7.0;
                             it.st.tcolor = 232;
-                            it.text_at(px[k].0, px[k].1, &format!("{level:.0}"), Some(1), 1.0);
+                            if let Some(p) = px.get(k) {
+                                it.text_at(p.0, p.1, &format!("{level:.0}"), Some(1), 1.0);
+                            }
                         }
                     }
                 }

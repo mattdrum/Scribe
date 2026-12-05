@@ -20,56 +20,59 @@ struct Model {
     cum2: Vec<Vec<u32>>,
 }
 
-fn model() -> &'static Model {
-    static M: OnceLock<Model> = OnceLock::new();
-    M.get_or_init(|| {
-        let raw_z = include_bytes!("../../../scribe/lib/stx1.bin");
-        let mut z = ZlibDecoder::new(&raw_z[..]);
-        let mut raw = Vec::new();
-        z.read_to_end(&mut raw).expect("stx1 dictionary");
-        assert!(raw.starts_with(b"STX1"), "stx1 magic");
-        let nsym = u16::from_le_bytes([raw[4], raw[5]]) as usize;
-        let k2 = u16::from_le_bytes([raw[6], raw[7]]) as usize;
-        assert_eq!(nsym, NSYM);
-        let mut off = 8;
-        let mut keys = Vec::with_capacity(crate::read::cap(k2));
-        for _ in 0..k2 {
-            keys.push(u16::from_le_bytes([raw[off], raw[off + 1]]));
-            off += 2;
-        }
-        let mut t1 = vec![0u16; nsym * nsym];
-        for i in 0..t1.len() {
-            t1[i] = u16::from_le_bytes([raw[off], raw[off + 1]]);
-            off += 2;
-        }
-        let mut t2 = vec![0u16; k2 * nsym];
-        for i in 0..t2.len() {
-            t2[i] = u16::from_le_bytes([raw[off], raw[off + 1]]);
-            off += 2;
-        }
-        let mut ctx2 = vec![None; nsym * nsym];
-        for (i, k) in keys.iter().enumerate() {
-            ctx2[*k as usize] = Some(u16::try_from(i).expect("the bundled table count is u16"));
-        }
-        let cum = |row: &[u16]| -> Vec<u32> {
-            let mut c = Vec::with_capacity(crate::read::cap(row.len() + 1));
-            c.push(0);
-            let mut s = 0u32;
-            for &v in row {
-                s += v as u32;
-                c.push(s);
+#[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+fn load_model() -> Option<Model> {
+    let raw_z = include_bytes!("../../../scribe/lib/stx1.bin");
+    let mut z = ZlibDecoder::new(raw_z.as_slice());
+    let mut raw = Vec::new();
+    // This is an immutable bundled dictionary, not caller-provided zlib.
+    z.read_to_end(&mut raw).ok()?;
+    let mut rest = raw.strip_prefix(b"STX1")?;
+    fn take_u16(bytes: &mut &[u8]) -> Option<u16> {
+        let (first, rest) = bytes.split_at_checked(2)?;
+        *bytes = rest;
+        Some(u16::from_le_bytes(first.try_into().ok()?))
+    }
+    let nsym = usize::from(take_u16(&mut rest)?);
+    let k2 = usize::from(take_u16(&mut rest)?);
+    if nsym != NSYM { return None; }
+    let square = nsym.checked_mul(nsym)?;
+    let expected = k2.checked_mul(nsym)?.checked_add(square)?
+        .checked_add(k2)?.checked_mul(2)?;
+    if rest.len() != expected { return None; }
+    let mut ctx2 = vec![None; square];
+    for idx in 0..k2 {
+        let key = usize::from(take_u16(&mut rest)?);
+        *ctx2.get_mut(key)? = Some(u16::try_from(idx).ok()?);
+    }
+    fn take_rows(count: usize, nsym: usize, rest: &mut &[u8]) -> Option<Vec<Vec<u32>>> {
+        let mut rows = Vec::with_capacity(count);
+        for _ in 0..count {
+            let mut row = Vec::with_capacity(nsym.checked_add(1)?);
+            row.push(0);
+            let mut sum = 0u32;
+            for _ in 0..nsym {
+                sum = sum.checked_add(u32::from(take_u16(rest)?))?;
+                row.push(sum);
             }
-            c
-        };
-        let cum1 = (0..nsym).map(|b| cum(&t1[b * nsym..(b + 1) * nsym])).collect();
-        let cum2 = (0..k2).map(|i| cum(&t2[i * nsym..(i + 1) * nsym])).collect();
-        Model { ctx2, cum1, cum2 }
-    })
+            if sum == 0 { return None; }
+            rows.push(row);
+        }
+        Some(rows)
+    }
+    let cum1 = take_rows(nsym, nsym, &mut rest)?;
+    let cum2 = take_rows(k2, nsym, &mut rest)?;
+    Some(Model { ctx2, cum1, cum2 })
 }
 
-#[deny(clippy::arithmetic_side_effects)]
+fn model() -> Option<&'static Model> {
+    static M: OnceLock<Option<Model>> = OnceLock::new();
+    M.get_or_init(load_model).as_ref()
+}
+
+#[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 fn cum_of(a: usize, b: usize) -> Option<&'static [u32]> {
-    let m = model();
+    let m = model()?;
     let context = a.checked_mul(NSYM)?.checked_add(b)?;
     match *m.ctx2.get(context)? {
         Some(i) => m.cum2.get(usize::from(i)).map(Vec::as_slice),
@@ -84,6 +87,7 @@ pub fn codable(s: &str) -> bool {
 }
 
 /// STX1 encode. Trailing zero bytes are dropped, matching `textcode.encode`.
+#[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 pub fn encode(s: &str) -> Option<Vec<u8>> {
     if s.is_empty() || !codable(s) {
         return None;
@@ -93,7 +97,7 @@ pub fn encode(s: &str) -> Option<Vec<u8>> {
         let i = ALPHA.iter().position(|&a| a == b)?;
         syms.push(i);
     }
-    syms.push(NSYM - 1);
+    syms.push(ALPHA.len());
     let mut lo = 0u64;
     let mut hi = TOP;
     let mut pending = 0usize;
@@ -101,7 +105,7 @@ pub fn encode(s: &str) -> Option<Vec<u8>> {
     let out_bit = |bit: u8, pending: &mut usize, bits: &mut Vec<u8>| {
         bits.push(bit);
         for _ in 0..*pending {
-            bits.push(1 - bit);
+            bits.push(1 ^ bit);
         }
         *pending = 0;
     };
@@ -109,40 +113,42 @@ pub fn encode(s: &str) -> Option<Vec<u8>> {
     let mut b = 0usize;
     for &x in &syms {
         let cum = cum_of(a, b)?;
-        let tot = *cum.last().unwrap() as u64;
-        let rng = hi - lo + 1;
-        hi = lo + rng * cum[x + 1] as u64 / tot - 1;
-        lo += rng * cum[x] as u64 / tot;
+        let tot = u64::from(*cum.last()?);
+        let rng = hi.checked_sub(lo)?.checked_add(1)?;
+        let upper = u64::from(*cum.get(x.checked_add(1)?)?);
+        let lower = u64::from(*cum.get(x)?);
+        hi = lo.checked_add(rng.checked_mul(upper)?.checked_div(tot)?)?.checked_sub(1)?;
+        lo = lo.checked_add(rng.checked_mul(lower)?.checked_div(tot)?)?;
         loop {
             if hi < HALF {
                 out_bit(0, &mut pending, &mut bits);
             } else if lo >= HALF {
                 out_bit(1, &mut pending, &mut bits);
-                lo -= HALF;
-                hi -= HALF;
-            } else if lo >= QTR && hi < HALF + QTR {
-                pending += 1;
-                lo -= QTR;
-                hi -= QTR;
+                lo = lo.checked_sub(HALF)?;
+                hi = hi.checked_sub(HALF)?;
+            } else if lo >= QTR && hi < THREE_QTR {
+                pending = pending.checked_add(1)?;
+                lo = lo.checked_sub(QTR)?;
+                hi = hi.checked_sub(QTR)?;
             } else {
                 break;
             }
-            lo *= 2;
-            hi = hi * 2 + 1;
+            lo = lo.checked_mul(2)?;
+            hi = hi.checked_mul(2)?.checked_add(1)?;
         }
         a = b;
         b = x;
     }
-    pending += 1;
+    pending = pending.checked_add(1)?;
     out_bit(if lo < QTR { 0 } else { 1 }, &mut pending, &mut bits);
-    while bits.len() % 8 != 0 {
+    while !bits.len().is_multiple_of(8) {
         bits.push(0);
     }
     let mut by = Vec::new();
     for chunk in bits.chunks(8) {
         let mut v = 0u8;
         for bt in chunk {
-            v = (v << 1) | bt;
+            v = v.checked_shl(1)? | bt;
         }
         by.push(v);
     }
@@ -198,12 +204,12 @@ fn require(ok: bool, reason: &'static str, error: &mut &'static str) -> Option<(
 }
 
 pub fn decode(data: &[u8]) -> Result<String, ReadError> {
-    let _scope = Scope::enter();
+    let _scope = fuel::Scope::enter();
     let mut error = ARITH_ERR;
     decode_checked(data, &mut error).ok_or_else(|| ReadError(error.into()))
 }
 
-#[deny(clippy::arithmetic_side_effects)]
+#[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 fn decode_checked(data: &[u8], error: &mut &'static str) -> Option<String> {
     require(fuel::charge(32), fuel::EXHAUSTED, error)?;
     let mut bits = data.iter().copied().flat_map(|by| (0..8).rev().map(move |k| {

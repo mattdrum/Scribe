@@ -1,3 +1,5 @@
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+
 //! Ed25519 signatures over the bytes that precede the `r` chunk holding the SIG record.
 //! A 32-byte key in the record is checked directly. An 8-byte key id cannot be checked
 //! without the signer's key, so that record stays unverified.
@@ -13,11 +15,7 @@ const FILE_MAGIC: &[u8] = b"\x89SCRB\r\n\x1a";
 pub fn r_chunk_starts(data: &[u8]) -> Vec<usize> {
     let _scope = crate::fuel::Scope::enter();
     if data.len() > crate::fuel::MAX_INPUT_BYTES { return Vec::new(); }
-    let body = if data.len() >= FILE_MAGIC.len() && &data[..FILE_MAGIC.len()] == FILE_MAGIC {
-        &data[FILE_MAGIC.len()..]
-    } else {
-        data
-    };
+    let body = data.strip_prefix(FILE_MAGIC).unwrap_or(data);
     let mut r = R::new(body);
     if r.u8().is_err() || r.u().is_err() {
         return vec![];
@@ -49,7 +47,7 @@ pub fn r_chunk_starts(data: &[u8]) -> Vec<usize> {
 pub fn key_id(pub_key: &[u8]) -> [u8; 8] {
     let d = Sha256::digest(pub_key);
     let mut id = [0u8; 8];
-    id.copy_from_slice(&d[..8]);
+    for (byte, hash) in id.iter_mut().zip(d.iter()) { *byte = *hash; }
     id
 }
 

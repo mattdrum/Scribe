@@ -1,3 +1,5 @@
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+
 //! Receiver-side Web Mercator tile plan for MAPVIEW basemap 1.
 //! The stream never carries imagery. This names the tiles a receiver may fetch;
 //! the web shell fetches them, caches them, and paints them under the vectors.
@@ -71,19 +73,19 @@ fn choose_zoom(src: &Source, w_px: f64, lon_span: f64, bounds: (f64, f64, f64, f
         let (x0, y0) = world_xy(la0, lo0, z);
         let (x1, y1) = world_xy(la1, lo1, z);
         let idx = |v: f64| i64::from(f64_i32(v.div_euclid(256.0)));
-        let n = (idx(x1) - idx(x0) + 1).unsigned_abs()
-            .saturating_mul((idx(y1) - idx(y0) + 1).unsigned_abs());
+        let n = idx(x1).saturating_sub(idx(x0)).saturating_add(1).unsigned_abs()
+            .saturating_mul(idx(y1).saturating_sub(idx(y0)).saturating_add(1).unsigned_abs());
         if usize::try_from(n).is_ok_and(|n| n <= MAX_TILES) {
             break;
         }
-        z -= 1;
+        z = z.saturating_sub(1);
     }
     z
 }
 
 /// Tile rectangles in canvas space, plus the credit the renderer paints last.
 pub fn plan(mv: &Mv, source: &str) -> Value {
-    let src = SOURCES.iter().find(|s| s.name == source).unwrap_or(&SOURCES[0]);
+    let Some(src) = SOURCES.iter().find(|s| s.name == source).or_else(|| SOURCES.first()) else { return Value::Null };
     if mv.proj > 1 {
         return json!({"source": src.name, "credit": src.credit, "license": src.license, "tiles": []});
     }
@@ -102,7 +104,7 @@ pub fn plan(mv: &Mv, source: &str) -> Value {
             if tiles.len() >= MAX_TILES {
                 break 'outer;
             }
-            let x = ((tx % n) + n) % n;
+            let x = tx.checked_rem_euclid(n).unwrap_or_default();
             let url = src.url.replace("{z}", &z.to_string()).replace("{x}", &x.to_string()).replace("{y}", &ty.to_string());
             let lon_a = tx as f64 / n as f64 * 360.0 - 180.0;
             let lon_b = (f64::from(tx) + 1.0) / n as f64 * 360.0 - 180.0;

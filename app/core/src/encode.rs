@@ -1,3 +1,5 @@
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+
 //! SCRIBE encoder. Field layout follows `scribe/scribe/format.py` so a decoded
 //! document re-encodes to the same bytes as the Python reference.
 
@@ -120,9 +122,26 @@ fn unsigned(n: i64) -> Result<u64, String> {
     u64::try_from(n).map_err(|_| format!("cannot encode negative unsigned field: {n}"))
 }
 
+fn delta(a: i64, b: i64) -> Result<i64, String> {
+    a.checked_sub(b).ok_or_else(|| "encoded delta does not fit".into())
+}
+
+fn quantize(value: i64, quantum: i64) -> Result<i64, String> {
+    if value.checked_rem(quantum) != Some(0) {
+        return Err(format!("point not on quantum {quantum}"));
+    }
+    value.checked_div(quantum).ok_or_else(|| "invalid coordinate quantum".into())
+}
+
+fn relative_time(value: i64, precision: u8) -> Result<i64, String> {
+    let epoch = 10i64.checked_pow(u32::from(precision))
+        .and_then(|scale| TIME_EPOCH.checked_mul(scale)).ok_or("timestamp epoch out of range")?;
+    delta(value, epoch)
+}
+
 fn xy(v: &Value) -> Result<(i64, i64), String> {
     let a = v.as_array().ok_or("point")?;
-    Ok((i_of(&a[0])?, i_of(&a[1])?))
+    Ok((i_of(a.get(0).ok_or("missing encoding operand")?)?, i_of(a.get(1).ok_or("missing encoding operand")?)?))
 }
 
 fn hex_bytes(v: &Value) -> Result<Vec<u8>, String> {
@@ -134,10 +153,10 @@ fn parse_hex(s: &str) -> Result<Vec<u8>, String> {
     if s.len() % 2 != 0 {
         return Err("odd hex".into());
     }
-    (0..s.len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(&s[i..i + 2], 16).map_err(|e| e.to_string()))
-        .collect()
+    s.as_bytes().chunks_exact(2).map(|pair| {
+        let digits = std::str::from_utf8(pair).map_err(|e| e.to_string())?;
+        u8::from_str_radix(digits, 16).map_err(|e| e.to_string())
+    }).collect()
 }
 
 fn nib_ok(vals: &[i64]) -> bool {
@@ -152,8 +171,8 @@ fn enc_deltas(w: &mut W, vals: &[i64]) {
         if v.len() % 2 != 0 {
             v.push(0);
         }
-        for i in (0..v.len()).step_by(2) {
-            w.u8(pack_delta_nibbles(v[i], v[i + 1]));
+        for pair in v.chunks_exact(2) {
+            if let [a, b] = pair { w.u8(pack_delta_nibbles(*a, *b)); }
         }
     } else {
         for d in vals {
@@ -166,13 +185,8 @@ fn pts_to_deltas(pts: &[(i64, i64)], q: i64) -> Result<Vec<i64>, String> {
     let mut prev = (0i64, 0i64);
     let mut out = Vec::new();
     for &(x, y) in pts {
-        let dx = x - prev.0;
-        let dy = y - prev.1;
-        if dx % q != 0 || dy % q != 0 {
-            return Err(format!("point not on quantum {q}"));
-        }
-        out.push(dx / q);
-        out.push(dy / q);
+        out.push(quantize(delta(x, prev.0)?, q)?);
+        out.push(quantize(delta(y, prev.1)?, q)?);
         prev = (x, y);
     }
     Ok(out)
@@ -182,11 +196,7 @@ fn pts1_to_deltas(pts: &[i64], q: i64) -> Result<Vec<i64>, String> {
     let mut prev = 0i64;
     let mut out = Vec::new();
     for &x in pts {
-        let d = x - prev;
-        if d % q != 0 {
-            return Err("slist quantum".into());
-        }
-        out.push(d / q);
+        out.push(quantize(delta(x, prev)?, q)?);
         prev = x;
     }
     Ok(out)
@@ -203,17 +213,13 @@ fn enc_chain(w: &mut W, pen: &mut Pen, groups: &[Vec<(i64, i64)>], lay: Layout) 
         for &(pref, idx) in lay.steps {
             let rf = match pref {
                 Pref::Cur => cur,
-                Pref::At(i) => g[i],
+                Pref::At(i) => *g.get(i).ok_or("missing curve reference")?,
             };
-            let dx = g[idx].0 - rf.0;
-            let dy = g[idx].1 - rf.1;
-            if dx % q != 0 || dy % q != 0 {
-                return Err("chain quantum".into());
-            }
-            deltas.push(dx / q);
-            deltas.push(dy / q);
+            let (x, y) = *g.get(idx).ok_or("missing curve point")?;
+            deltas.push(quantize(delta(x, rf.0)?, q)?);
+            deltas.push(quantize(delta(y, rf.1)?, q)?);
         }
-        cur = g[lay.end];
+        cur = *g.get(lay.end).ok_or("missing curve end")?;
     }
     let nib = nib_ok(&deltas);
     w.u(((groups.len() as u64) << 1) | u64::from(nib));
@@ -222,8 +228,8 @@ fn enc_chain(w: &mut W, pen: &mut Pen, groups: &[Vec<(i64, i64)>], lay: Layout) 
         if v.len() % 2 != 0 {
             v.push(0);
         }
-        for i in (0..v.len()).step_by(2) {
-            w.u8(pack_delta_nibbles(v[i], v[i + 1]));
+        for pair in v.chunks_exact(2) {
+            if let [a, b] = pair { w.u8(pack_delta_nibbles(*a, *b)); }
         }
     } else {
         for d in deltas {
@@ -255,13 +261,15 @@ fn single(w: &mut W, pen: &mut Pen, pts: &[(i64, i64)], lay: Layout) -> Result<(
     for &(pref, idx) in lay.steps {
         let rf = match pref {
             Pref::Cur => cur,
-            Pref::At(i) => pts[i],
+            Pref::At(i) => *pts.get(i).ok_or("missing curve reference")?,
         };
-        w.s(pts[idx].0 - rf.0);
-        w.s(pts[idx].1 - rf.1);
+        let (x, y) = *pts.get(idx).ok_or("missing curve point")?;
+        w.s(delta(x, rf.0)?);
+        w.s(delta(y, rf.1)?);
     }
-    pen.x = pts[lay.end].0;
-    pen.y = pts[lay.end].1;
+    let (x, y) = *pts.get(lay.end).ok_or("missing curve end")?;
+    pen.x = x;
+    pen.y = y;
     Ok(())
 }
 
@@ -284,12 +292,12 @@ fn enc_field(w: &mut W, f: &str, a: &Value) -> Result<(), String> {
             w.u(rows.len() as u64);
             for row in rows {
                 let row = row.as_array().ok_or("kv row")?;
-                let k = u_of(&row[0])?;
+                let k = u_of(row.get(0).ok_or("missing encoding operand")?)?;
                 w.u(k);
                 if k & 1 == 1 {
-                    w.tstr(row[1].as_str().unwrap_or(""));
+                    w.tstr(row.get(1).ok_or("missing encoding operand")?.as_str().unwrap_or(""));
                 } else {
-                    w.s(i_of(&row[1])?);
+                    w.s(i_of(row.get(1).ok_or("missing encoding operand")?)?);
                 }
             }
         }
@@ -310,8 +318,8 @@ fn enc_field(w: &mut W, f: &str, a: &Value) -> Result<(), String> {
             w.u(a.len() as u64);
             for row in a {
                 let row = row.as_array().ok_or("ser")?;
-                w.tstr(row[0].as_str().unwrap_or(""));
-                enc_field(w, "slist", &row[1])?;
+                w.tstr(row.get(0).ok_or("missing encoding operand")?.as_str().unwrap_or(""));
+                enc_field(w, "slist", row.get(1).ok_or("missing encoding operand")?)?;
             }
         }
         "PL" => {
@@ -331,10 +339,13 @@ fn enc_field(w: &mut W, f: &str, a: &Value) -> Result<(), String> {
                 let mut deltas = Vec::new();
                 for p in a {
                     let p = p.as_array().ok_or("p3")?;
-                    for i in 0..3 {
-                        let x = i_of(&p[i])?;
-                        deltas.push(x - prev[i]);
-                        prev[i] = x;
+                    let [x, y, z] = p.get(..3).ok_or("short 3D point")? else {
+                        return Err("short 3D point".into());
+                    };
+                    for (operand, prior) in [x, y, z].into_iter().zip(&mut prev) {
+                        let value = i_of(operand)?;
+                        deltas.push(delta(value, *prior)?);
+                        *prior = value;
                     }
                 }
                 enc_deltas(w, &deltas);
@@ -356,15 +367,15 @@ fn enc_field(w: &mut W, f: &str, a: &Value) -> Result<(), String> {
                 w.u(face.len() as u64);
                 for i in face {
                     let i = i_of(i)?;
-                    w.s(i - prev);
+                    w.s(delta(i, prev)?);
                     prev = i;
                 }
             }
         }
         "GL" => {
             let a = a.as_array().ok_or("GL")?;
-            let q = byte_of(&a[0])?;
-            let pts = points_of(&a[1])?;
+            let q = byte_of(a.get(0).ok_or("missing encoding operand")?)?;
+            let pts = points_of(a.get(1).ok_or("missing encoding operand")?)?;
             w.u8(q);
             let scale = 1i64.checked_shl(u32::from(q)).filter(|v| *v > 0).ok_or("coordinate shift out of range")?;
             enc_deltas(w, &pts_to_deltas(&pts, scale)?);
@@ -382,8 +393,8 @@ fn enc_one(w: &mut W, pen: &mut Pen, f: &str, a: &Value) -> Result<(), String> {
         "str" => w.tstr(a.as_str().unwrap_or("")),
         "P" => {
             let (x, y) = xy(a)?;
-            w.s(x - pen.x);
-            w.s(y - pen.y);
+            w.s(delta(x, pen.x)?);
+            w.s(delta(y, pen.y)?);
             pen.x = x;
             pen.y = y;
         }
@@ -410,8 +421,8 @@ fn enc_one(w: &mut W, pen: &mut Pen, f: &str, a: &Value) -> Result<(), String> {
             w.u(a.len() as u64);
             for s in a {
                 let s = s.as_array().ok_or("stop")?;
-                w.u8(byte_of(&s[0])?);
-                w.u(u_of(&s[1])?);
+                w.u8(byte_of(s.get(0).ok_or("missing encoding operand")?)?);
+                w.u(u_of(s.get(1).ok_or("missing encoding operand")?)?);
             }
         }
         "TBL" => enc_table(w, a)?,
@@ -432,10 +443,10 @@ fn enc_one(w: &mut W, pen: &mut Pen, f: &str, a: &Value) -> Result<(), String> {
 
 fn enc_table(w: &mut W, a: &Value) -> Result<(), String> {
     let a = a.as_array().ok_or("TBL")?;
-    let flags = byte_of(&a[0])?;
-    let colw = a[1].as_array().ok_or("colw")?;
-    let rowh = u_of(&a[2])?;
-    let cells = a[3].as_array().ok_or("cells")?;
+    let flags = byte_of(a.get(0).ok_or("missing encoding operand")?)?;
+    let colw = a.get(1).ok_or("missing encoding operand")?.as_array().ok_or("colw")?;
+    let rowh = u_of(a.get(2).ok_or("missing encoding operand")?)?;
+    let cells = a.get(3).ok_or("missing encoding operand")?.as_array().ok_or("cells")?;
     w.u8(flags);
     w.u(colw.len() as u64);
     w.u(cells.len() as u64);
@@ -451,7 +462,7 @@ fn enc_table(w: &mut W, a: &Value) -> Result<(), String> {
                 w.raw(d);
             } else if let Some(arr) = cell.as_array() {
                 if arr.first().and_then(|v| v.as_str()) == Some("F") {
-                    w.u((u_of(&arr[1])?) << 1 | 1);
+                    w.u((u_of(arr.get(1).ok_or("missing encoding operand")?)?) << 1 | 1);
                 } else {
                     return Err("table cell".into());
                 }
@@ -469,9 +480,9 @@ fn enc_notes(w: &mut W, a: &Value) -> Result<(), String> {
     let mut pv = 100i64;
     for n in a {
         let n = n.as_array().ok_or("note")?;
-        w.u(u_of(&n[0])?);
-        let nb = byte_of(&n[1])?;
-        let v = i_of(&n[2])?;
+        w.u(u_of(n.get(0).ok_or("missing encoding operand")?)?);
+        let nb = byte_of(n.get(1).ok_or("missing encoding operand")?)?;
+        let v = i_of(n.get(2).ok_or("missing encoding operand")?)?;
         if v != pv {
             w.u8(nb | 0x80);
             w.u8(u8::try_from(v).map_err(|_| "note volume out of range")?);
@@ -479,7 +490,7 @@ fn enc_notes(w: &mut W, a: &Value) -> Result<(), String> {
         } else {
             w.u8(nb & 0x7f);
         }
-        w.u(u_of(&n[3])?);
+        w.u(u_of(n.get(3).ok_or("missing encoding operand")?)?);
     }
     Ok(())
 }
@@ -491,10 +502,10 @@ fn enc_keys(w: &mut W, a: &Value) -> Result<(), String> {
     let mut pv = 0i64;
     for k in a {
         let k = k.as_array().ok_or("key")?;
-        let t = i_of(&k[0])?;
-        let v = i_of(&k[1])?;
+        let t = i_of(k.get(0).ok_or("missing encoding operand")?)?;
+        let v = i_of(k.get(1).ok_or("missing encoding operand")?)?;
         w.u(unsigned(t.checked_sub(pt).ok_or("key time difference out of range")?)?);
-        w.s(v - pv);
+        w.s(delta(v, pv)?);
         pt = t;
         pv = v;
     }
@@ -506,10 +517,10 @@ const SERIES_BLOCK: usize = 32;
 
 fn prec_of(v: &Value) -> Option<(u8, u8, u8, u64)> {
     let a = v.get("$prec")?.as_array()?;
-    let c = byte_of(&a[0]).ok()?;
-    let e = byte_of(&a[1]).ok()?;
-    let t = byte_of(&a[2]).ok()?;
-    let d = u_of(&a[3]).ok()?;
+    let c = byte_of(a.get(0)?).ok()?;
+    let e = byte_of(a.get(1)?).ok()?;
+    let t = byte_of(a.get(2)?).ok()?;
+    let d = u_of(a.get(3)?).ok()?;
     if c == 0 && e == 0 && t == 0 && d == 0 {
         None
     } else {
@@ -518,12 +529,8 @@ fn prec_of(v: &Value) -> Option<(u8, u8, u8, u64)> {
 }
 
 fn split_prec<'a>(args: &'a [Value], n: usize) -> (&'a [Value], Option<(u8, u8, u8, u64)>) {
-    if args.len() > n {
-        if let Some(pr) = prec_of(&args[n]) {
-            return (&args[..n], Some(pr));
-        }
-    }
-    (&args[..n.min(args.len())], None)
+    let prefix = args.get(..n.min(args.len())).unwrap_or(args);
+    (prefix, args.get(n).and_then(prec_of))
 }
 
 fn write_prec(w: &mut W, pr: (u8, u8, u8, u64)) {
@@ -582,29 +589,29 @@ fn enc_simple_p(w: &mut W, kinds: &[&str], flag_idx: usize, args: &[Value]) -> R
 
 fn enc_wpt(w: &mut W, args: &[Value]) -> Result<(), String> {
     let (a, pr) = split_prec(args, 8);
-    let ele = &a[3];
-    let tm = &a[4];
-    let cmt = a[7].as_str().unwrap_or("");
+    let ele = a.get(3).ok_or("missing encoding operand")?;
+    let tm = a.get(4).ok_or("missing encoding operand")?;
+    let cmt = a.get(7).ok_or("missing encoding operand")?.as_str().unwrap_or("");
     let fl = u8::from(!ele.is_null())
         | (u8::from(!tm.is_null()) << 1)
         | (u8::from(!cmt.is_empty()) << 2)
         | (u8::from(pr.is_some()) << 7);
-    w.u(u_of(&a[0])?);
+    w.u(u_of(a.get(0).ok_or("missing encoding operand")?)?);
     w.u8(fl);
     if let Some(pr) = pr {
         write_prec(w, pr);
     }
-    w.s(i_of(&a[1])?);
-    w.s(i_of(&a[2])?);
+    w.s(i_of(a.get(1).ok_or("missing encoding operand")?)?);
+    w.s(i_of(a.get(2).ok_or("missing encoding operand")?)?);
     if !ele.is_null() {
         w.s(i_of(ele)?);
     }
     if !tm.is_null() {
         let tl = pr.map(|p| p.2).unwrap_or(0);
-        w.s(i_of(tm)? - TIME_EPOCH * 10i64.pow(tl as u32));
+        w.s(relative_time(i_of(tm)?, tl)?);
     }
-    w.u(u_of(&a[5])?);
-    w.tstr(a[6].as_str().unwrap_or(""));
+    w.u(u_of(a.get(5).ok_or("missing encoding operand")?)?);
+    w.tstr(a.get(6).ok_or("missing encoding operand")?.as_str().unwrap_or(""));
     if !cmt.is_empty() {
         w.tstr(cmt);
     }
@@ -613,26 +620,26 @@ fn enc_wpt(w: &mut W, args: &[Value]) -> Result<(), String> {
 
 fn enc_route(w: &mut W, args: &[Value]) -> Result<(), String> {
     let (a, pr) = split_prec(args, 4);
-    w.u(u_of(&a[0])?);
-    w.tstr(a[1].as_str().unwrap_or(""));
-    w.u8(byte_of(&a[2])? | if pr.is_some() { 128 } else { 0 });
+    w.u(u_of(a.get(0).ok_or("missing encoding operand")?)?);
+    w.tstr(a.get(1).ok_or("missing encoding operand")?.as_str().unwrap_or(""));
+    w.u8(byte_of(a.get(2).ok_or("missing encoding operand")?)? | if pr.is_some() { 128 } else { 0 });
     if let Some(pr) = pr {
         write_prec(w, pr);
     }
-    let items = a[3].as_array().ok_or("route")?;
+    let items = a.get(3).ok_or("missing encoding operand")?.as_array().ok_or("route")?;
     w.u(items.len() as u64);
     let mut pla = 0i64;
     let mut plo = 0i64;
     for it in items {
         let it = it.as_array().ok_or("route item")?;
-        if it[0].as_str() == Some("w") {
-            w.u((u_of(&it[1])?) << 1 | 1);
+        if it.get(0).ok_or("missing encoding operand")?.as_str() == Some("w") {
+            w.u((u_of(it.get(1).ok_or("missing encoding operand")?)?) << 1 | 1);
         } else {
-            let la = i_of(&it[1])?;
-            let lo = i_of(&it[2])?;
+            let la = i_of(it.get(1).ok_or("missing encoding operand")?)?;
+            let lo = i_of(it.get(2).ok_or("missing encoding operand")?)?;
             w.u(0);
-            w.s(la - pla);
-            w.s(lo - plo);
+            w.s(delta(la, pla)?);
+            w.s(delta(lo, plo)?);
             pla = la;
             plo = lo;
         }
@@ -645,13 +652,13 @@ fn point_i(p: &Value, k: usize) -> Result<i64, String> {
     if a.get(k).map(|v| v.is_null()).unwrap_or(true) {
         return Ok(0);
     }
-    i_of(&a[k])
+    i_of(a.get(k).ok_or("missing encoding operand")?)
 }
 
 fn enc_track(w: &mut W, args: &[Value]) -> Result<(), String> {
     let (a, pr) = split_prec(args, 4);
-    let flags = byte_of(&a[2])?;
-    let segs = a[3].as_array().ok_or("segs")?;
+    let flags = byte_of(a.get(2).ok_or("missing encoding operand")?)?;
+    let segs = a.get(3).ok_or("missing encoding operand")?.as_array().ok_or("segs")?;
     let has_e = flags & 1 != 0;
     let has_t = flags & 2 != 0;
     let tl = pr.map(|p| p.2).unwrap_or(0);
@@ -660,19 +667,21 @@ fn enc_track(w: &mut W, args: &[Value]) -> Result<(), String> {
         for sg in segs {
             let sg = sg.as_array().ok_or("seg")?;
             for w in sg.windows(2) {
-                dts.push(point_i(&w[1], 3)? - point_i(&w[0], 3)?);
+                let [previous, next] = w else { continue };
+                dts.push(delta(point_i(next, 3)?, point_i(previous, 3)?)?);
             }
         }
     }
-    let regular = has_t && !dts.is_empty() && dts.iter().all(|d| *d == dts[0]);
-    w.u(u_of(&a[0])?);
-    w.tstr(a[1].as_str().unwrap_or(""));
+    let interval = dts.first().copied().filter(|first| has_t && dts.iter().all(|d| d == first));
+    let regular = interval.is_some();
+    w.u(u_of(a.get(0).ok_or("missing encoding operand")?)?);
+    w.tstr(a.get(1).ok_or("missing encoding operand")?.as_str().unwrap_or(""));
     w.u8(flags | if regular { 4 } else { 0 } | if pr.is_some() { 128 } else { 0 });
     if let Some(pr) = pr {
         write_prec(w, pr);
     }
-    if regular {
-        w.u(unsigned(dts[0])?);
+    if let Some(interval) = interval {
+        w.u(unsigned(interval)?);
     }
     w.u(segs.len() as u64);
     for sg in segs {
@@ -681,16 +690,19 @@ fn enc_track(w: &mut W, args: &[Value]) -> Result<(), String> {
         if sg.is_empty() {
             continue;
         }
-        w.s(point_i(&sg[0], 0)?);
-        w.s(point_i(&sg[0], 1)?);
+        w.s(point_i(sg.get(0).ok_or("missing encoding operand")?, 0)?);
+        w.s(point_i(sg.get(0).ok_or("missing encoding operand")?, 1)?);
         if has_e {
-            w.s(point_i(&sg[0], 2)?);
+            w.s(point_i(sg.get(0).ok_or("missing encoding operand")?, 2)?);
         }
         if has_t {
-            w.s(point_i(&sg[0], 3)? - TIME_EPOCH * 10i64.pow(tl as u32));
+            w.s(relative_time(point_i(sg.first().ok_or("missing track point")?, 3)?, tl)?);
         }
         let diff = |k: usize| -> Result<Vec<i64>, String> {
-            (1..sg.len()).map(|i| Ok(point_i(&sg[i], k)? - point_i(&sg[i - 1], k)?)).collect()
+            sg.windows(2).map(|pair| {
+                let [a,b] = pair else { return Err("missing track pair".into()) };
+                delta(point_i(b,k)?, point_i(a,k)?)
+            }).collect()
         };
         enc_series(w, &diff(0)?);
         enc_series(w, &diff(1)?);
@@ -706,13 +718,13 @@ fn enc_track(w: &mut W, args: &[Value]) -> Result<(), String> {
 
 fn enc_area(w: &mut W, args: &[Value]) -> Result<(), String> {
     let (a, pr) = split_prec(args, 4);
-    w.u(u_of(&a[0])?);
-    w.tstr(a[1].as_str().unwrap_or(""));
-    w.u8(byte_of(&a[2])? | if pr.is_some() { 128 } else { 0 });
+    w.u(u_of(a.get(0).ok_or("missing encoding operand")?)?);
+    w.tstr(a.get(1).ok_or("missing encoding operand")?.as_str().unwrap_or(""));
+    w.u8(byte_of(a.get(2).ok_or("missing encoding operand")?)? | if pr.is_some() { 128 } else { 0 });
     if let Some(pr) = pr {
         write_prec(w, pr);
     }
-    let rings = a[3].as_array().ok_or("rings")?;
+    let rings = a.get(3).ok_or("missing encoding operand")?.as_array().ok_or("rings")?;
     w.u(rings.len() as u64);
     for ring in rings {
         let ring = ring.as_array().ok_or("ring")?;
@@ -720,13 +732,14 @@ fn enc_area(w: &mut W, args: &[Value]) -> Result<(), String> {
         if ring.is_empty() {
             continue;
         }
-        w.s(point_i(&ring[0], 0)?);
-        w.s(point_i(&ring[0], 1)?);
+        w.s(point_i(ring.get(0).ok_or("missing encoding operand")?, 0)?);
+        w.s(point_i(ring.get(0).ok_or("missing encoding operand")?, 1)?);
         let mut d0 = Vec::new();
         let mut d1 = Vec::new();
-        for i in 1..ring.len() {
-            d0.push(point_i(&ring[i], 0)? - point_i(&ring[i - 1], 0)?);
-            d1.push(point_i(&ring[i], 1)? - point_i(&ring[i - 1], 1)?);
+        for pair in ring.windows(2) {
+            let [a, b] = pair else { continue };
+            d0.push(delta(point_i(b, 0)?, point_i(a, 0)?)?);
+            d1.push(delta(point_i(b, 1)?, point_i(a, 1)?)?);
         }
         enc_series(w, &d0);
         enc_series(w, &d1);
@@ -735,12 +748,12 @@ fn enc_area(w: &mut W, args: &[Value]) -> Result<(), String> {
 }
 
 fn enc_mopt(w: &mut W, args: &[Value]) -> Result<(), String> {
-    let flags = byte_of(&args[0])?;
-    let units = byte_of(&args[1])?;
-    let fmt = byte_of(&args[2])?;
-    let mut ext = if args.len() > 3 && !args[3].is_null() { byte_of(&args[3])? } else { 0 };
+    let flags = byte_of(args.get(0).ok_or("missing encoding operand")?)?;
+    let units = byte_of(args.get(1).ok_or("missing encoding operand")?)?;
+    let fmt = byte_of(args.get(2).ok_or("missing encoding operand")?)?;
+    let mut ext = if args.len() > 3 && !args.get(3).ok_or("missing encoding operand")?.is_null() { byte_of(args.get(3).ok_or("missing encoding operand")?)? } else { 0 };
     let date = args.get(4).filter(|v| !v.is_null());
-    let datum = if args.len() > 5 && !args[5].is_null() { u_of(&args[5])? } else { 0 };
+    let datum = if args.len() > 5 && !args.get(5).ok_or("missing encoding operand")?.is_null() { u_of(args.get(5).ok_or("missing encoding operand")?)? } else { 0 };
     if date.is_some() {
         ext |= 4;
     }
@@ -764,9 +777,9 @@ fn enc_mopt(w: &mut W, args: &[Value]) -> Result<(), String> {
 
 fn enc_mdecl(w: &mut W, args: &[Value]) -> Result<(), String> {
     let date = args.get(3).filter(|v| !v.is_null());
-    w.u8(byte_of(&args[0])?);
-    w.u(u_of(&args[1])?);
-    w.u8(byte_of(&args[2])? | if date.is_some() { 2 } else { 0 });
+    w.u8(byte_of(args.get(0).ok_or("missing encoding operand")?)?);
+    w.u(u_of(args.get(1).ok_or("missing encoding operand")?)?);
+    w.u8(byte_of(args.get(2).ok_or("missing encoding operand")?)? | if date.is_some() { 2 } else { 0 });
     if let Some(d) = date {
         w.u(u_of(d)?);
     }
@@ -775,9 +788,9 @@ fn enc_mdecl(w: &mut W, args: &[Value]) -> Result<(), String> {
 
 fn enc_mlayer(w: &mut W, args: &[Value]) -> Result<(), String> {
     let area = args.get(3).filter(|v| v.is_array());
-    w.u8(byte_of(&args[0])?);
-    w.u8(byte_of(&args[1])? | if area.is_some() { 1 } else { 0 });
-    w.u(u_of(&args[2])?);
+    w.u8(byte_of(args.get(0).ok_or("missing encoding operand")?)?);
+    w.u8(byte_of(args.get(1).ok_or("missing encoding operand")?)? | if area.is_some() { 1 } else { 0 });
+    w.u(u_of(args.get(2).ok_or("missing encoding operand")?)?);
     if let Some(area) = area {
         for v in area.as_array().unwrap() {
             w.s(i_of(v)?);
@@ -787,14 +800,14 @@ fn enc_mlayer(w: &mut W, args: &[Value]) -> Result<(), String> {
 }
 
 fn enc_legend(w: &mut W, args: &[Value]) -> Result<(), String> {
-    w.u8(byte_of(&args[0])?);
-    let entries = args[1].as_array().ok_or("legend")?;
+    w.u8(byte_of(args.get(0).ok_or("missing encoding operand")?)?);
+    let entries = args.get(1).ok_or("missing encoding operand")?.as_array().ok_or("legend")?;
     w.u(entries.len() as u64);
     for e in entries {
         let e = e.as_array().ok_or("entry")?;
-        w.u8(byte_of(&e[0])?);
-        w.u(u_of(&e[1])?);
-        w.tstr(e[2].as_str().unwrap_or(""));
+        w.u8(byte_of(e.get(0).ok_or("missing encoding operand")?)?);
+        w.u(u_of(e.get(1).ok_or("missing encoding operand")?)?);
+        w.tstr(e.get(2).ok_or("missing encoding operand")?.as_str().unwrap_or(""));
     }
     Ok(())
 }
@@ -802,7 +815,7 @@ fn enc_legend(w: &mut W, args: &[Value]) -> Result<(), String> {
 fn enc_codec(w: &mut W, name: &str, args: &[Value]) -> Result<(), String> {
     match name {
         "SCHEM" => {
-            let b = hex_bytes(&args[0])?;
+            let b = hex_bytes(args.get(0).ok_or("missing encoding operand")?)?;
             w.raw(&b);
         }
         "WPT" => enc_wpt(w, args)?,
@@ -862,10 +875,10 @@ pub fn command_sizes(ops: &Value) -> Result<Vec<u32>, String> {
 
 fn enc_op(w: &mut W, pen: &mut Pen, op: &Value) -> Result<(), String> {
     let op = op.as_array().ok_or("op")?;
-    let name = op[0].as_str().ok_or("op name")?;
+    let name = op.get(0).ok_or("missing encoding operand")?.as_str().ok_or("op name")?;
     let (code, fields) = code_of(name).ok_or_else(|| format!("unknown op {name}"))?;
     w.u8(code);
-    let args = &op[1..];
+    let args = op.get(1..).ok_or("missing op arguments")?;
     if fields == ["!"] {
         let mut sub = W::new();
         enc_codec(&mut sub, name, args)?;
@@ -887,7 +900,7 @@ fn enc_op(w: &mut W, pen: &mut Pen, op: &Value) -> Result<(), String> {
         }
     }
     if name == "SHIFT" {
-        pen.shift = u32::try_from(u_of(&args[0])?).map_err(|_| "shift out of range")?;
+        pen.shift = u32::try_from(u_of(args.get(0).ok_or("missing encoding operand")?)?).map_err(|_| "shift out of range")?;
     }
     Ok(())
 }
@@ -978,13 +991,13 @@ pub fn encode_doc(doc: &Value) -> Result<Vec<u8>, String> {
         w.u(libs.len() as u64);
         for lib in libs {
             let lib = lib.as_array().ok_or("lib")?;
-            w.u(u_of(&lib[0])?);
-            w.u(u_of(&lib[1])?);
-            let h = hex_bytes(&lib[2])?;
+            w.u(u_of(lib.get(0).ok_or("missing encoding operand")?)?);
+            w.u(u_of(lib.get(1).ok_or("missing encoding operand")?)?);
+            let h = hex_bytes(lib.get(2).ok_or("missing encoding operand")?)?;
             if h.len() < 2 {
                 return Err("lib hash".into());
             }
-            w.raw(&h[..2]);
+            w.raw(h.get(..2).ok_or("lib hash")?);
         }
     }
     for c in doc["chunks"].as_array().ok_or("chunks")? {

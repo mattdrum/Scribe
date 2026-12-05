@@ -1,3 +1,5 @@
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+
 //! Explicit quantization at renderer and authored numeric boundaries.
 //! Raw wire integers use checked conversions. Renderer floats derived from
 //! decoded values stay in a bounded domain before any quantization.

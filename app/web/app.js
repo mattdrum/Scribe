@@ -162,7 +162,7 @@ function show(view, renderedBytes = null) {
   const spiceReady = Boolean(spiceAdmission?.value);
   $("spice").disabled = !spiceReady;
   $("spice").title = spiceReady ? "Download the decoded SPICE netlist" :
-    "Requires one complete supported schematic with an explicit netlist and numeric component values";
+    "Requires one standalone schematic with an explicit netlist and numeric values; nested or multiple schematics are not exported";
   pageNav.show(view, current.page ?? 0);
   const ul = $("notices");
   ul.innerHTML = "";

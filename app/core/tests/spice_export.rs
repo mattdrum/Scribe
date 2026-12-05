@@ -33,6 +33,11 @@ fn decoded_schematic_spice_export_keeps_electrical_topology() {
             *damaged.last_mut().unwrap() ^= 1;
             assert!(scribe_core::view::render_with_opts(&damaged, &[], 0.0, 0, Default::default()).spice.is_empty());
         } else {
+            if let Some(paths) = row["rendered_paths"].as_array() {
+                for path in paths {
+                    assert!(result.svg.contains(&format!(r#"d="{}""#, path.as_str().unwrap())), "{name}: missing schematic path");
+                }
+            }
             assert!(result.spice.is_empty(), "{name}: {}", result.spice);
         }
     }

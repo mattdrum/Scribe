@@ -16,9 +16,28 @@ test("packaged SPICE downloads preserve decoded nets and disable unsupported top
       name: fixture.name + ".sbrd", mimeType: "application/vnd.scribe",
       buffer: Buffer.from(fixture.hex, "hex"),
     });
+    await expect(page.locator("#meta")).toContainText(fixture.name + ".sbrd");
     await expect(page.locator("#viewport svg")).toBeVisible();
+    for (const d of fixture.rendered_paths || []) {
+      await expect(page.locator(`#viewport svg path[d="${d}"]`).first()).toHaveAttribute("stroke", "#000000");
+    }
     if (!fixture.rows) {
       await expect(control).toBeDisabled();
+      if (fixture.rendered_paths) {
+        // The download handler itself must also fail closed, not just the control.
+        const attempted = await control.evaluate(button => {
+          const click = HTMLAnchorElement.prototype.click;
+          let attempts = 0;
+          HTMLAnchorElement.prototype.click = function () { attempts++; };
+          try {
+            button.onclick();
+            return attempts;
+          } finally {
+            HTMLAnchorElement.prototype.click = click;
+          }
+        });
+        expect(attempted).toBe(0);
+      }
       continue;
     }
     await expect(control).toBeEnabled();

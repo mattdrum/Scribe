@@ -2807,6 +2807,41 @@ fn tag_schematics(ops: &mut [Value], chunk: usize, ordinal: &mut usize) {
     }
 }
 
+// SPICE supports one standalone SCHEM in a drawing chunk. Containers can
+// place a body zero, one, or multiple times; do not export a guessed subset.
+// Scan the admitted document, not the selected page or the rendered scene.
+fn scan_spice<'a>(ops: &'a [Value], standalone: bool, depth: u32, found: &mut Option<&'a str>) -> Option<()> {
+    if depth >= decode::MAX_NEST_DEPTH { return None; }
+    for op in ops {
+        if !fuel::charge(1) { return None; }
+        let body_at = match op.get(0).and_then(Value::as_str) {
+            Some("SCHEM") => {
+                if !standalone || found.is_some() { return None; }
+                *found = Some(op.get(1)?.get("$hex")?.as_str()?);
+                continue;
+            }
+            // The current decoder's three length-delimited drawing-op operands.
+            Some("SYMDEF") => 2,
+            Some("REPEAT") => 5,
+            Some("PATTERN") => 4,
+            _ => continue,
+        };
+        scan_spice(op.get(body_at)?.as_array()?, false, depth.saturating_add(1), found)?;
+    }
+    Some(())
+}
+
+fn standalone_spice(chunks: &[Value]) -> Option<&str> {
+    let mut found = None;
+    for c in chunks {
+        if !fuel::charge(1) { return None; }
+        if let Some(ops) = c.get("ops").and_then(Value::as_array) {
+            scan_spice(ops, c.get("type").and_then(Value::as_str) == Some("D"), 0, &mut found)?;
+        }
+    }
+    found
+}
+
 // Signatures cover the original stream bytes before the record chunk holding SIG.
 fn signature_badge(bytes: &[u8], chunks: &[Value]) -> Option<bool> {
     let record_chunks = || chunks.iter().filter(|c| c.get("type").and_then(Value::as_str) == Some("r"));
@@ -3155,23 +3190,8 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     } else {
         crate::maps::gpx(&it).unwrap_or_default()
     };
-    let mut schematic = None;
-    let mut ambiguous = false;
-    'chunks: for c in &chunks {
-        if !fuel::charge(1) { break; }
-        if let Some(ops) = c["ops"].as_array() {
-            for op in ops {
-                if !fuel::charge(1) { break 'chunks; }
-                if op.get(0).and_then(|v| v.as_str()) == Some("SCHEM") {
-                    if schematic.is_some() { ambiguous = true; break 'chunks; }
-                    schematic = op.get(1).and_then(|v| v.get("$hex")).and_then(Value::as_str);
-                    if schematic.is_none() { ambiguous = true; break 'chunks; }
-                }
-            }
-        }
-    }
-    let spice = if !ambiguous && !fuel::denied() && notices.is_empty() {
-        schematic.and_then(|hex| {
+    let spice = if complete_parse && !fuel::denied() && notices.is_empty() {
+        standalone_spice(&chunks).and_then(|hex| {
             if crate::refs::inspect(bytes, true).is_err() || !fuel::charge(hex.len()) {
                 None
             } else {

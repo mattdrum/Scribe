@@ -26,6 +26,21 @@ def fixture(variant):
         doc = builder.build()
         doc.append(F.Chunk("D", pass_=1, ops=[schem_op(circuit, nets=True, wires=False)]))
         return {"name": variant, "hex": encode(doc).hex(), "rows": None}
+    if variant in ("nested_symbol", "nested_repeat"):
+        from scribe import format as F
+        schematic = schem_op(circuit, nets=True, wires=False)
+        doc = builder.build()
+        draw = next(c for c in doc if c.type == "D")
+        if variant == "nested_symbol":
+            doc.insert(1, F.Chunk("S", ops=[("SYMDEF", 1, [schematic])]))
+            draw.ops.append(("USE", 1, (168, 0), 16))
+        else:
+            draw.ops.extend([
+                ("PUSH",), ("TRANSLATE", 168, 0),
+                ("REPEAT", 1, 0, 0, 0, [schematic]), ("POP",),
+            ])
+        return {"name": variant, "hex": encode(doc).hex(), "rows": None,
+                "rendered_paths": ["M56 64L68 64", "M224 64L236 64"]}
     rows = [["R1", "IN", "OUT", 1000], ["C1", "OUT", "0", 1e-7]]
     if variant == "branched":
         rows += [["R2", "OUT", "0", 2000], ["C2", "OUT", None, 1e-8]]
@@ -33,4 +48,4 @@ def fixture(variant):
 
 
 if __name__ == "__main__":
-    print(json.dumps([fixture(v) for v in ("rc-filter", "branched", "wires_only", "two_schematics")], indent=2))
+    print(json.dumps([fixture(v) for v in ("rc-filter", "branched", "wires_only", "two_schematics", "nested_symbol", "nested_repeat")], indent=2))

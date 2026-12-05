@@ -23,6 +23,6 @@ two-terminal elements with numeric values (R, C, L and supported DC sources).
 It preserves explicit names and electrical ground, assigns stable identifiers
 to anonymous nets and distinct nodes to unconnected terminals, and ignores
 drawing-only choices such as rotation and hidden labels. No nets are inferred
-from geometric crossings or wires. A wires-only scene, unsupported device/model
-or ambiguous/invalid netlist disables download instead of returning a partial
-deck. The downloaded file represents the circuit, not a simulation testbench.
+from geometric crossings or wires. A wires-only scene, unsupported device/model,
+nested schematic, or ambiguous/invalid netlist disables download instead of
+returning a partial deck. The downloaded file represents the circuit, not a simulation testbench.

@@ -10,6 +10,7 @@ import struct
 from pathlib import Path
 
 from . import dicts as D
+from .receive_io import read_file
 
 FIPS_FILE = {47: "tn-emops-v1.reb"}
 
@@ -31,7 +32,10 @@ def _candidates(fips: int):
 def load(fips: int):
     for p in _candidates(fips):
         if p.exists():
-            return _parse(p.read_bytes()), p
+            try:
+                return _parse(read_file(p)), p
+            except (ValueError, IndexError, OSError, struct.error):
+                continue
     return None, None
 
 

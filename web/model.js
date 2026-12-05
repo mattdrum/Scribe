@@ -1,3 +1,5 @@
+import { drawingPages, drawInsertionIndex } from "../app/web/pages.mjs";
+export { drawingPages };
 // Document editing on the decoded SCRIBE op list. The file on disk is whatever encode() emits.
 
 const TAU = Math.PI * 2;
@@ -56,11 +58,12 @@ export function clone(doc) {
   return JSON.parse(JSON.stringify(doc));
 }
 
-function drawIndex(doc) {
-  let i = doc.chunks.findIndex((c) => c.type === "D");
+function drawIndex(doc, page) {
+  const pages = drawingPages(doc);
+  let i = doc.chunks.findIndex((c, ci) => c.type === "D" && pages[ci] === page);
   if (i < 0) {
-    doc.chunks.push({ type: "D", pass: 0, ops: [], cmode: 0 });
-    i = doc.chunks.length - 1;
+    i = drawInsertionIndex(doc, page);
+    doc.chunks.splice(i, 0, { type: "D", pass: 0, ops: [], cmode: 0 });
   }
   return i;
 }
@@ -84,9 +87,9 @@ export function declareSymbolLibrary(doc, id) {
   if (!doc.libs.some(([number]) => number === library)) doc.libs.push([library, 1, { $hex: hashes[library] }]);
 }
 
-export function appendOps(doc, ops) {
+export function appendOps(doc, ops, page = 0) {
   for (const op of ops) if (op[0] === "USE") declareSymbolLibrary(doc, op[1]);
-  const ci = drawIndex(doc);
+  const ci = drawIndex(doc, page);
   const list = doc.chunks[ci].ops;
   const start = list.length;
   list.push(...ops);
@@ -572,7 +575,7 @@ export function nextUserId(doc) {
 
 function symbolDefinitions(doc) {
   // A decoder resolves each USE with the definitions it has already read.
-  const firstDraw = drawIndex(doc);
+  const firstDraw = doc.chunks.findIndex(chunk => chunk.type === "D");
   const existing = doc.chunks.slice(0, firstDraw).find(chunk => chunk.type === "S");
   if (existing) return existing.ops;
   const chunk = { type: "S", ops: [], cmode: 0 };
@@ -797,8 +800,10 @@ export function symbolsInUse(doc) {
   return used;
 }
 
-export function findMap(doc) {
-  for (const chunk of doc.chunks || []) {
+export function findMap(doc, page = 0) {
+  const pages = drawingPages(doc);
+  for (const [i, chunk] of (doc.chunks || []).entries()) {
+    if (chunk.type === "D" && pages[i] !== page) continue;
     for (const op of chunk.ops || []) if (op[0] === "MAPVIEW") return op;
   }
   return null;

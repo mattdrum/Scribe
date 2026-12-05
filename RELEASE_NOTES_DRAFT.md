@@ -21,6 +21,12 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## Safer by default
 
+- Boxed forms visibly mark answers cut short by the 64-line display cap. The decoded answer remains intact.
+
+- QR and packet reassembly reject over-limit part counts or reconstructed sizes before staging. The browser checks the size of offline examples before caching them.
+
+- Receivers validate timeline and schematic data before rendering, share a work budget across receive stages, and cap allocations at browser and compressed-frame boundaries. No wire-format changes.
+
 Both decoders enforce resource limits and have regression tests for issues found by fuzzing. The limits (per-chunk and per-stream decompression,
 chunk count, nesting depth, allocation, render steps, drawing commands and call depth) are part of the
 spec, enforced in both implementations, and tested by vectors. What is not bounded yet (input length,
@@ -28,6 +34,8 @@ wall-clock time, embedded raster size) is listed in `docs/adr/0009-decoder-resou
 Fuzzing is evidence of resilience, not proof of security.
 
 ## Changes visible to implementers
+
+- Decoded template JSON and conformance references include `tcrc`, the CRC of the received T payload. A form renders only when both its template ID and CRC match. No wire-format change.
 
 - Pre-alpha correction to opcode 1A (ALPHA). Each value sets the opacity in its scope and POP restores the parent value. Cards authored for the earlier multiplicative rule can render differently.
 

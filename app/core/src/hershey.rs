@@ -1,5 +1,6 @@
 //! Hershey stroke fonts exported from the public-domain set the reference uses.
 //! Coordinates are already shifted so the baseline is y = 0 (Python subtracts 9).
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 
 use std::sync::OnceLock;
 
@@ -7,6 +8,7 @@ pub const CAP: f64 = 21.0;
 
 pub struct Glyph {
     pub width: i32,
+    draw_work: usize,
     pub strokes: Vec<Vec<(i16, i16)>>,
 }
 
@@ -16,57 +18,108 @@ pub struct Font {
 
 fn fonts() -> &'static [Font] {
     static F: OnceLock<Vec<Font>> = OnceLock::new();
-    F.get_or_init(|| {
-        let b = include_bytes!("../assets/hershey.bin");
-        let mut p = 4usize; // HRS1
-        let nfonts = u16::from_le_bytes([b[p], b[p + 1]]) as usize;
-        p += 2;
-        let mut fonts = Vec::with_capacity(crate::read::cap(nfonts));
-        for _ in 0..nfonts {
-            let ng = u16::from_le_bytes([b[p], b[p + 1]]) as usize;
-            p += 2;
-            let mut tmp: Vec<Option<Glyph>> = Vec::new();
-            for _ in 0..ng {
-                let code = u16::from_le_bytes([b[p], b[p + 1]]) as usize;
-                p += 2;
-                let width = i16::from_le_bytes([b[p], b[p + 1]]) as i32;
-                p += 2;
-                let ns = u16::from_le_bytes([b[p], b[p + 1]]) as usize;
-                p += 2;
-                let mut strokes = Vec::with_capacity(crate::read::cap(ns));
-                for _ in 0..ns {
-                    let np = u16::from_le_bytes([b[p], b[p + 1]]) as usize;
-                    p += 2;
-                    let mut st = Vec::with_capacity(crate::read::cap(np));
-                    for _ in 0..np {
-                        let x = i16::from_le_bytes([b[p], b[p + 1]]);
-                        p += 2;
-                        let y = i16::from_le_bytes([b[p], b[p + 1]]);
-                        p += 2;
-                        st.push((x, y));
-                    }
-                    strokes.push(st);
+    F.get_or_init(|| decode_fonts(include_bytes!("../assets/hershey.bin")).unwrap_or_default())
+}
+
+fn decode_fonts(bytes: &[u8]) -> Option<Vec<Font>> {
+    let mut words = bytes.strip_prefix(b"HRS1")?.chunks_exact(2);
+    let mut read = || Some(u16::from_le_bytes(words.next()?.try_into().ok()?));
+    let nfonts = usize::from(read()?);
+    let mut fonts = Vec::with_capacity(crate::read::cap(nfonts));
+    for _ in 0..nfonts {
+        let ng = usize::from(read()?);
+        let mut glyphs = Vec::new();
+        for _ in 0..ng {
+            let code = usize::from(read()?);
+            let width = i32::from(i16::from_le_bytes(read()?.to_le_bytes()));
+            let ns = usize::from(read()?);
+            let mut strokes = Vec::with_capacity(crate::read::cap(ns));
+            let mut draw_work = ns;
+            for _ in 0..ns {
+                let np = usize::from(read()?);
+                draw_work = draw_work.saturating_add(np);
+                let mut stroke = Vec::with_capacity(crate::read::cap(np));
+                for _ in 0..np {
+                    let x = i16::from_le_bytes(read()?.to_le_bytes());
+                    let y = i16::from_le_bytes(read()?.to_le_bytes());
+                    stroke.push((x, y));
                 }
-                if tmp.len() <= code {
-                    tmp.resize_with(code + 1, || None);
-                }
-                tmp[code] = Some(Glyph { width, strokes });
+                strokes.push(stroke);
             }
-            fonts.push(Font { glyphs: tmp });
+            if glyphs.len() <= code {
+                glyphs.resize_with(code.checked_add(1)?, || None);
+            }
+            *glyphs.get_mut(code)? = Some(Glyph { width, draw_work, strokes });
         }
-        fonts
-    })
+        fonts.push(Font { glyphs });
+    }
+    Some(fonts)
 }
 
 pub fn font(id: usize) -> &'static Font {
+    static EMPTY: Font = Font { glyphs: Vec::new() };
     let f = fonts();
-    &f[id.min(f.len().saturating_sub(1))]
+    f.get(id).or_else(|| f.last()).unwrap_or(&EMPTY)
 }
 
 pub fn has_char(fid: usize, ch: char) -> bool {
     let f = font(fid);
     let c = ch as usize;
     f.glyphs.get(c).and_then(|g| g.as_ref()).is_some()
+}
+
+/// Count the retained shape data without materializing stroke vectors.
+pub(crate) fn glyph_work(fid: usize, ch: char) -> usize {
+    if ch == '°' { return 10; } // The synthesized stroke has nine points.
+    font(fid).glyphs.get(ch as usize).and_then(Option::as_ref)
+        .map_or(0, |g| g.draw_work)
+}
+
+/// Advance in canvas units; does not build or traverse stroke arrays.
+pub(crate) fn advance_width(fid: usize, s: &str, size: f64) -> f64 {
+    let f = font(fid);
+    let width = s.chars().fold(0.0, |width, ch| {
+        width + if ch == '°' { 12.0 } else {
+            f.glyphs.get(ch as usize).and_then(Option::as_ref)
+                .map_or(0.0, |g| f64::from(g.width))
+        }
+    });
+    width * (size / CAP)
+}
+
+/// Debit character scans and the geometry to be staged before building paths.
+pub(crate) fn admit_strokes(fid: usize, s: &str, mut charge: impl FnMut(usize) -> bool) -> bool {
+    if !charge(s.len()) { return false; }
+    charge(s.chars().fold(0usize, |n, ch|
+        n.saturating_add(glyph_work(fid, ch).saturating_mul(4))))
+}
+
+/// Wrap one paragraph using borrowed words, measuring each once. The return
+/// flag is set only when another line would have been emitted.
+pub(crate) fn wrap_lines(s: &str, max_width: f64, max_lines: usize, space: f64,
+    mut width: impl FnMut(&str) -> f64, mut charge: impl FnMut(usize) -> bool,
+) -> Option<(Vec<String>, bool)> {
+    if !charge(s.len().saturating_add(1)) { return None; }
+    let mut out = Vec::new();
+    let mut line = String::new();
+    let mut used = 0.0;
+    for word in s.split_whitespace() {
+        if out.len() == max_lines { return Some((out, true)); }
+        let w = width(word);
+        if !line.is_empty() && used + space + w > max_width {
+            out.push(std::mem::take(&mut line));
+            if out.len() == max_lines { return Some((out, true)); }
+            used = 0.0;
+        }
+        if !line.is_empty() {
+            line.push(' ');
+            used += space;
+        }
+        line.push_str(word);
+        used += w;
+    }
+    if !line.is_empty() { out.push(line); }
+    Some((out, false))
 }
 
 pub fn text_layout(fid: usize, s: &str) -> (f64, Vec<Vec<(f64, f64)>>) {
@@ -119,6 +172,30 @@ mod tests {
     use super::*;
 
     #[test]
+    fn wrapping_measures_words_once_and_bounds_lines() {
+        let mut seen = Vec::new();
+        let mut charged = 0;
+        let (lines, omitted) = wrap_lines("one two three four", 7.0, 2, 1.0, |word| {
+            seen.push(word.to_owned());
+            super::advance_width(0, word, 4.0)
+        }, |n| { charged = n; true }).unwrap();
+        assert_eq!(lines, ["one", "two"]);
+        assert!(omitted);
+        assert_eq!(seen, ["one", "two", "three"]);
+        assert_eq!(charged, 19);
+    }
+
+    #[test]
+    fn glyph_admission_metadata_matches_ordinary_layout() {
+        let s = "QSL 73°";
+        let (strokes, width) = place(0, s, 0.0, 0.0, 7.0, 0);
+        assert_eq!(advance_width(0, s, 7.0), width);
+        let staged = strokes.iter().fold(strokes.len(), |n, stroke| n.saturating_add(stroke.len()));
+        let measured = s.chars().fold(0usize, |n, ch| n.saturating_add(glyph_work(0, ch)));
+        assert_eq!(measured, staged);
+    }
+
+    #[test]
     fn narrow_i_keeps_its_bearings_in_diagram_labels() {
         // First points and total advances from the Python reference at native cap height.
         for (font, starts, advance) in [
@@ -129,8 +206,9 @@ mod tests {
             assert_eq!(width, advance);
             let mut stroke = 0;
             for (ch, x) in "RIG".chars().zip(starts) {
-                assert_eq!(strokes[stroke][0].0, x);
-                stroke += text_layout(font, &ch.to_string()).1.len();
+                let start = strokes.get(stroke).and_then(|line| line.first());
+                assert_eq!(start.map(|point| point.0), Some(x));
+                stroke = stroke.checked_add(text_layout(font, &ch.to_string()).1.len()).unwrap();
             }
         }
     }

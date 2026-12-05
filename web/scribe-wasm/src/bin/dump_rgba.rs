@@ -4,7 +4,22 @@
 use scribe_preview::{render_rgba, render_svg};
 use std::env;
 use std::fs;
+use std::io::{self, Read};
 use std::process::ExitCode;
+
+fn read_input(path: &str) -> io::Result<Vec<u8>> {
+    let limit = scribe_core::MAX_INPUT_BYTES;
+    let file = fs::File::open(path)?;
+    if file.metadata()?.len() > limit as u64 {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "preview input exceeds the receive limit"));
+    }
+    let mut bytes = Vec::new();
+    file.take((limit as u64).saturating_add(1)).read_to_end(&mut bytes)?;
+    if bytes.len() > limit {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "preview input exceeds the receive limit"));
+    }
+    Ok(bytes)
+}
 
 fn main() -> ExitCode {
     let mut args: Vec<String> = env::args().skip(1).collect();
@@ -16,7 +31,7 @@ fn main() -> ExitCode {
         eprintln!("usage: dump_rgba [--svg] <in.sbrd> <out>");
         return ExitCode::from(2);
     }
-    let bytes = match fs::read(&args[0]) {
+    let bytes = match read_input(&args[0]) {
         Ok(b) => b,
         Err(e) => {
             eprintln!("{}: {e}", args[0]);

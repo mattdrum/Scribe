@@ -1,6 +1,8 @@
 # SCRIBE project guide
 
-<img src="https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/identity/scribe-icon/icon-192.png" alt="SCRIBE logo" width="72" height="72">
+<img src="https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/identity/scribe-icon/icon-192.png" alt="SCRIBE logo" width="72" height="72">
+
+[Download the SCRIBE logo source](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/identity/scribe-icon/scribe-icon.sbrd).
 
 SCRIBE packs drawings and structured messages into small files. Start with a document you can open. You don't need radio equipment.
 
@@ -9,6 +11,6 @@ SCRIBE packs drawings and structured messages into small files. Start with a doc
 - **Build on it:** [Format reference](Format-Reference.md), [QUILL](QUILL.md), and [contributing](Contributing.md).
 - **Look it up:** [FAQ](FAQ.md), [glossary](Glossary.md), [about and credits](About.md), and [project media](Brand-and-Media.md).
 
-[Full-resolution showcase](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/showcase/scribe-showcase-4x.png) · [Project roadmap](../../ROADMAP.md)
+[Full-resolution showcase](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/showcase/scribe-showcase-4x.png) · [Project roadmap](../../ROADMAP.md)
 
 **Status:** Pre-alpha. The permanent V1 freeze has not been declared.

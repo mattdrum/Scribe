@@ -1,6 +1,8 @@
 # SCRIBE viewer and editor
 
-<img src="https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/identity/scribe-icon/icon-192.png" alt="SCRIBE logo" width="72" height="72">
+<img src="https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/identity/scribe-icon/icon-192.png" alt="SCRIBE logo" width="72" height="72">
+
+[Download the SCRIBE logo source](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/identity/scribe-icon/scribe-icon.sbrd).
 
 [Project guide](../docs/wiki/Home.md) · [Quick start](../docs/wiki/Getting-Started.md) · [Editor and export scope](../docs/wiki/Editor.md)
 

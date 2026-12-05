@@ -1,6 +1,8 @@
 # QUILL
 
-<img src="https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/identity/quill-icon/icon-192.png" alt="QUILL logo" width="80" height="80">
+<img src="https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/identity/quill-icon/icon-192.png" alt="QUILL logo" width="80" height="80">
+
+[Download the QUILL logo source](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/identity/quill-icon/quill-icon.sbrd).
 
 **Weak-signal modem and net control.** QUILL carries opaque application bytes. It is the waveform, modem, and traffic controller; SCRIBE is one document format it can carry.
 

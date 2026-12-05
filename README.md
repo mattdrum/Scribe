@@ -1,14 +1,18 @@
 # SCRIBE
 
-<img src="https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/identity/scribe-icon/icon-192.png" alt="SCRIBE mint S and fountain pen" width="84" height="84">
+<img src="https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/identity/scribe-icon/icon-192.png" alt="SCRIBE mint S and fountain pen" width="84" height="84">
+
+[Download the SCRIBE logo source](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/identity/scribe-icon/scribe-icon.sbrd).
 
 **Rich documents. Hundreds of bytes.** SCRIBE is an open file format for exchanging maps, forms, drawings, and other structured documents over slow links. It started with amateur radio: when airtime is scarce, a screenshot of a search map or circuit diagram can cost far more than the information that makes it useful.
 
 **Send the instructions, not the image.** A 287-byte search overlay tells a receiver where to draw the sector, markers, range rings, and scale. The receiver draws those elements at its own resolution. A satellite basemap, if available, adds context but is not in the 287-byte file. The overlay still draws without it.
 
-[![SCRIBE Night Field showcase: exercise map, form, custom art, 3D still, schematic, dimensional drawing, chart and QSL](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/showcase/scribe-readme.png)](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/showcase/scribe-showcase-4x.png)
+[![SCRIBE Night Field showcase: exercise map, form, custom art, 3D still, schematic, dimensional drawing, chart and QSL](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/showcase/scribe-readme.png)](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/showcase/scribe-showcase-4x.png)
 
-[Zoom into the full-resolution showcase](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/showcase/scribe-showcase-4x.png) · [Artwork and editable sources](https://github.com/mattdrum/Scribe/blob/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/README.md)
+**The entire showcase is a SCRIBE drawing.** The layout, lettering, and panels are vectors; the poster embeds the Landsat backdrop as its one raster. The separate 287-byte map overlay does not include that image.
+
+[Download the full showcase .sbrd](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/showcase/scribe-readme.sbrd) · [Zoom into the 4× render](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/showcase/scribe-showcase-4x.png) · [Every render and its source](https://github.com/mattdrum/Scribe/blob/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/RENDERS.md)
 
 ## What is a SCRIBE document?
 
@@ -22,15 +26,15 @@ Download any .sbrd below and open it in the SCRIBE viewer. These are the actual 
 
 | Example | What it shows | File |
 | --- | --- | ---: |
-| Search map | Search sector, markers, range rings, and scale; imagery is separate. | [287 B](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/search-sector.sbrd) |
-| General message form | A practice ICS-213 message and its reply. | [646 B](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/ics213.sbrd) |
-| Custom design | A frog calling into the Lunar Net, drawn in editable vectors. | [630 B](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/custom-design.sbrd) |
-| 3D study | A low-poly model and its animation; the showcase shows a still. | [202 B](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/model.sbrd) |
-| Circuit schematic | A CW audio-filter circuit with component references and values. | [345 B](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/schematic.sbrd) |
-| Dimensional drawing | A three-element Yagi plan with measurements. | [556 B](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/antenna.sbrd) |
-| Graph | A compact SWR sparkline. | [125 B](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/sparkline.sbrd) |
-| QSL card | A contact confirmation with a callsign, band, mode, and reports. | [781 B](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/qsl.sbrd) |
-| Contact log | Fictional structured QSO entries. | [447 B](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/training-log.sbrd) |
+| Search map | Search sector, markers, range rings, and scale; imagery is separate. | [287 B](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/search-sector.sbrd) |
+| General message form | A practice ICS-213 message and its reply. | [646 B](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/ics213.sbrd) |
+| Custom design | A frog calling into the Lunar Net, drawn in editable vectors. | [630 B](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/custom-design.sbrd) |
+| 3D study | A low-poly model and its animation; the showcase shows a still. | [202 B](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/model.sbrd) |
+| Circuit schematic | A CW audio-filter circuit with component references and values. | [345 B](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/schematic.sbrd) |
+| Dimensional drawing | A three-element Yagi plan with measurements. | [556 B](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/antenna.sbrd) |
+| Graph | A compact SWR sparkline. | [125 B](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/sparkline.sbrd) |
+| QSL card | A contact confirmation with a callsign, band, mode, and reports. | [781 B](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/qsl.sbrd) |
+| Contact log | Fictional structured QSO entries. | [447 B](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/training-log.sbrd) |
 | Radar sweep | A separate example you can play in the viewer. | [163 B](samples/gallery/anim_radar/anim_radar.sbrd) |
 
 These are complete encoded file sizes, not raster export sizes or airtime. A radio link adds its own setup, framing, error correction, and retries. The 3D file doesn't carry MIDI audio.

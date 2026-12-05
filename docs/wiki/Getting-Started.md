@@ -2,7 +2,7 @@
 
 ## Open a SCRIBE file
 
-1. Download the [646-byte practice form](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/ics213.sbrd) or the [556-byte antenna drawing](https://raw.githubusercontent.com/mattdrum/Scribe/f7cd078401c9cc46a5484fb607f38d3c476b2f09/docs/media/night-field/examples/antenna.sbrd). Both files contain demonstration data.
+1. Download the [646-byte practice form](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/ics213.sbrd) or the [556-byte antenna drawing](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/antenna.sbrd). Both files contain demonstration data.
 2. From the repository root, run:
 
    ```sh

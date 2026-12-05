@@ -119,3 +119,29 @@ test("opens the custom form designer offline after the app caches it", async ({ 
     expect(file.doc.schema.title).toBe("Lantern Ridge exercise survey");
   } finally { await context.setOffline(false); }
 });
+
+test("cancelling Custom forms navigation keeps a drawing and its unsaved layer", async ({ page }) => {
+  await page.goto(app);
+  await expect(page.locator("#mode-label")).toHaveText("viewer");
+  await page.locator("#newdoc").tap();
+  await expect(page.locator("#mode-label")).toHaveText("editor");
+  await page.locator("#add-layer").tap();
+  await expect(page.locator("#viewport svg")).toBeVisible();
+  // Leaving edit mode must not make unsaved content expendable.
+  await page.locator("#mode").tap();
+  await expect(page.locator("#mode-label")).toHaveText("viewer");
+  const link = page.getByRole("link", { name: "Custom forms", exact: true });
+  let message;
+  page.once("dialog", async dialog => { message = dialog.message(); await dialog.dismiss(); });
+  await link.tap();
+  expect(message).toContain("drawing has edits in memory");
+  await expect(page).toHaveURL(app);
+  await expect(page.locator("#viewport svg")).toBeVisible();
+  await page.locator("#mode").tap();
+  await expect(page.locator("#layers button")).toHaveCount(2);
+  page.once("dialog", dialog => dialog.accept());
+  await link.tap();
+  await expect(page).toHaveURL(app + "custom-forms.html");
+  await page.getByRole("link", { name: "Back to SCRIBE" }).tap();
+  await expect(page).toHaveURL(app + "index.html");
+});

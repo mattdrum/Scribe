@@ -410,6 +410,15 @@ $("save").onclick = () => {
   download(name + ".sbrd", new Blob([bytes], { type: "application/vnd.scribe" }));
 };
 
+$("custom-forms").addEventListener("click", event => {
+  // Modified clicks open another tab and do not discard the live drawing.
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  if (editor.hasDrawingEdits() &&
+      !window.confirm("This drawing has edits in memory. Open Custom forms only if you have saved a copy or want to discard those edits. Leave SCRIBE?")) {
+    event.preventDefault();
+  }
+});
+
 editor.bind({
   get current() { return current; },
   set current(v) { current = v; },

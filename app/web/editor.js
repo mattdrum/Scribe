@@ -96,6 +96,8 @@ export function onPageChanged() {
   paintLayers();
 }
 
+// The viewer keeps unsaved edits in RAM, even when switched back to view mode.
+export function hasDrawingEdits() { return Boolean(editor.doc && editor.dirty); }
 export function editing() { return editor.mode === "edit"; }
 export function toolIsPan() { return editor.tool === "pan"; }
 

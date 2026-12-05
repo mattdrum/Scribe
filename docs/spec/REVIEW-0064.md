@@ -42,3 +42,5 @@
 - **R64-07**: Approved reserved-only HF, inert VHF, disabled echo and whole-object ACK; no PHY, timing, expiry or binding qualified.
 
 - **R64-08**: Approved 0 B static fallback and local tally only; preserve both replies. Encoding, event bounds and restart rules wait.
+
+- **R64-09**: Approved legacy values, signed 2025 UTC seconds for new absolute times, exact preserve and explicit-only float.

@@ -1593,7 +1593,7 @@ class Interpreter:
             if self.over_budget() or not self.spend(1):
                 return
             for j in range(top, bottom + 1):
-                if self.budget.fuel.remaining == 0 or self.over_budget():
+                if self.over_budget() or not self.spend(1):
                     return
                 lon_a = i / n * 360 - 180
                 lon_b = (i + 1) / n * 360 - 180

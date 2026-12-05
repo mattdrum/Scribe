@@ -390,7 +390,7 @@ def _interpret(raw, digest, caps, origin, policy, supported, fuel):
     if origin is None:
         origin = originator_of(doc)
     refs = refs_of(doc, fuel=fuel)
-    if not fuel.remaining and F.RECEIVE_WORK_NOTE not in doc.warnings:
+    if fuel.exhausted and F.RECEIVE_WORK_NOTE not in doc.warnings:
         doc.warnings += (F.RECEIVE_WORK_NOTE,)
     doc.receive_work_left = fuel.remaining
     return Message(raw, digest, doc, origin, refs, carried_caps=caps)

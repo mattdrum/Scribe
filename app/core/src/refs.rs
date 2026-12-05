@@ -182,7 +182,7 @@ pub(crate) fn reference_notices_hex(encoded: &str) -> Vec<String> {
         notices.push(format!("{} #{}", entry.label(), hex_encode(&entry.target)));
     }
     if !complete {
-        let notice = if fuel::remaining() == 0 { fuel::EXHAUSTED }
+        let notice = if fuel::denied() { fuel::EXHAUSTED }
             else { "An incomplete REF entry was ignored." };
         if !notices.iter().any(|item| item == notice) {
             notices.push(notice.into());
@@ -296,7 +296,7 @@ pub fn inspect(bytes: &[u8], complete: bool) -> Result<ReceiptReferences, ReadEr
             read_entries(data, &mut entries)
         };
         if !ok {
-            if fuel::remaining() == 0 {
+            if fuel::denied() {
                 notices.push(fuel::EXHAUSTED);
                 break;
             }

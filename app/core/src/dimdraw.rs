@@ -49,7 +49,7 @@ fn label(it: &mut Interp, measure: f64, setup: Setup, opts: Option<&Opts>, kind:
     match dims::value_text_admitted(measure, setup, opts, kind, prefix, |n| it.spend(n)) {
         Some(text) => text,
         None => {
-            if crate::fuel::remaining() != 0 { it.note_once(LABEL_NOTICE); }
+            if !crate::fuel::denied() { it.note_once(LABEL_NOTICE); }
             String::new()
         }
     }

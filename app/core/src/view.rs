@@ -1623,7 +1623,7 @@ impl Interp {
             self.st.stroke = 0;
             let mut r = if flags & 1 == 0 { 1usize } else { 2 };
             while r < cells.len() {
-                if fuel::remaining() == 0 { break; }
+                if !self.spend(1) { break; }
                 self.shape(rrect_segs(pos.0, pos.1 + r as f64 * rowh, w, rowh, 0.0), true, false, false, false);
                 let Some(next) = r.checked_add(2) else { break };
                 r = next;
@@ -1634,13 +1634,13 @@ impl Interp {
         let hh = rowh * nrows;
         self.shape(rrect_segs(pos.0, pos.1, w, hh, 0.0), false, true, false, false);
         for r in 1..cells.len() {
-            if fuel::remaining() == 0 { return; }
+            if !self.spend(1) { return; }
             let y = pos.1 + r as f64 * rowh;
             self.shape(vec![Seg::M(Pt(pos.0, y)), Seg::L(Pt(pos.0 + w, y))], false, true, false, true);
         }
         let mut x = pos.0;
         for c in colw.iter().take(colw.len().saturating_sub(1)) {
-            if fuel::remaining() == 0 { return; }
+            if !self.spend(1) { return; }
             x += nf(c);
             self.shape(vec![Seg::M(Pt(x, pos.1)), Seg::L(Pt(x, pos.1 + hh))], false, true, false, true);
         }
@@ -1660,7 +1660,7 @@ impl Interp {
                 let by = pos.1 + r as f64 * rowh + rowh / 2.0 + self.st.tsize / 2.0;
                 let mul = if r == 0 && flags & 1 != 0 { 1.6 } else { 1.0 };
                 self.text_at(x + pad, by, cell, Some(0), mul);
-                if fuel::remaining() == 0 { return; }
+                if fuel::denied() { return; }
                 x += nf(c);
             }
         }
@@ -2907,7 +2907,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         }
     }
     let mut extra_notices = Vec::new();
-    if fuel::remaining() != 0 {
+    if !fuel::denied() {
         crate::starter::expand(&mut chunks, &mut extra_notices);
     }
     if !extra.is_empty() && fuel::charge(chunks.len()) {
@@ -3077,7 +3077,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         it.w = 640.0;
         it.h = 96.0;
     }
-    if fuel::remaining() != 0 { it.badge = signature_badge(bytes, &chunks); }
+    if !fuel::denied() { it.badge = signature_badge(bytes, &chunks); }
     // ADR 0006 / 0012: credits are listed by the app, not painted on the card.
     let mut credits: Vec<String> = Vec::new();
     let mut credited = HashSet::new();
@@ -3087,10 +3087,10 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             credits.push(text.clone());
         }
     }
-    if opts.attributions && fuel::remaining() != 0 {
+    if opts.attributions && !fuel::denied() {
         it.paint_attributions();
     }
-    if !opts.hide_badge && fuel::remaining() != 0 {
+    if !opts.hide_badge && !fuel::denied() {
         let checkpoint = it.begin_object();
         it.mark = Some("scribe-verification".into());
         it.paint_badge();
@@ -3122,7 +3122,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         let text = notice_text(text);
         if !notices.contains(&text) { notices.push(text); }
     }
-    if !notices.is_empty() && fuel::remaining() != 0 {
+    if !notices.is_empty() && !fuel::denied() {
         let checkpoint = it.begin_object();
         it.mark = Some("scribe-notice".into());
         it.banner(&notices);
@@ -3133,10 +3133,10 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     let h = crate::casts::viewport_pixels(it.h);
     // Preserve every reference entry already admitted, in order.
     notices.extend(reference_notices);
-    let gpx = if fuel::remaining() == 0 { String::new() } else { crate::maps::gpx(&it) };
+    let gpx = if fuel::denied() { String::new() } else { crate::maps::gpx(&it) };
     let mut spice = String::new();
     'chunks: for c in &chunks {
-        if fuel::remaining() == 0 { break; }
+        if !fuel::charge(1) { break; }
         if let Some(ops) = c["ops"].as_array() {
             for op in ops {
                 if !fuel::charge(1) { break 'chunks; }
@@ -3171,7 +3171,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
 
 impl Interp {
     fn begin_canvas(&mut self, w: f64, h: f64, bg: u64, ops: &[Value]) {
-        if fuel::remaining() == 0 { return; }
+        if !self.spend(1) { return; }
         let checkpoint = self.begin_object();
         let previous_failure = std::mem::replace(&mut self.object_failed, false);
         let old_dimensions = (self.w, self.h, self.bg);
@@ -3191,7 +3191,7 @@ impl Interp {
         self.st = St::fresh();
         // Probe the slot map without materializing a second gradient. shape()
         // charges and resolves the background paint only when it is emitted.
-        if fuel::remaining() != 0 && bg.checked_sub(1).is_some_and(|slot| self.slots.contains_key(&slot)) {
+        if !fuel::denied() && bg.checked_sub(1).is_some_and(|slot| self.slots.contains_key(&slot)) {
             let saved = self.st.fill;
             self.st.fill = bg;
             self.st.stroke = 0;
@@ -3250,6 +3250,21 @@ mod numeric_render_tests {
         assert!(fuel::charge(fuel::LIMIT.saturating_sub(4)));
         i.exec(&[json!(["FIELD", [10, 10], 0])]);
         assert_eq!(fuel::remaining(), 0);
+        assert!(i.cmds.is_empty());
+        assert!(i.incomplete.iter().any(|s| s == fuel::EXHAUSTED));
+    }
+
+    #[test]
+    fn remaining_table_visits_refuse_and_roll_back_at_exact_zero() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        i.st.stroke = 0; // Grid geometry itself emits no shape.
+        i.st.fill = 0;
+        let table = json!(["TABLE", [10, 10], [0, [12], 10, [[""], [""]]]]);
+        assert!(fuel::charge(fuel::LIMIT.saturating_sub(9))); // one dispatch, 8 table preflight
+        i.exec(&[table]);
+        assert_eq!(fuel::remaining(), 0);
+        assert!(fuel::denied());
         assert!(i.cmds.is_empty());
         assert!(i.incomplete.iter().any(|s| s == fuel::EXHAUSTED));
     }

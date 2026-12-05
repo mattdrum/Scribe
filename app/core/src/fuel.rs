@@ -102,9 +102,9 @@ pub(crate) fn denied() -> bool {
 /// a failed operation under another nested scope cannot reset the budget.
 pub(crate) fn charge(units: usize) -> bool {
     if is_bundled_asset() { return true; }
+    if denied() { return false; }
     let admitted = with_active(|left| match left.get() {
         None => true, // local editing/encoding has its own admission policy
-        Some(0) => false,
         Some(n) => match n.checked_sub(units) {
             Some(rem) => { left.set(Some(rem)); true }
             None => { left.set(Some(0)); false }
@@ -126,6 +126,18 @@ pub(crate) fn charge_cursor(units: usize) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn exact_balance_is_not_a_refusal_until_work_remains() {
+        let _outer = Scope::enter();
+        assert!(charge(LIMIT));
+        assert_eq!(remaining(), 0);
+        assert!(charge(0));
+        assert!(!denied());
+        assert!(!charge(1));
+        assert!(denied());
+        assert!(!charge(0));
+    }
+
     #[test]
     fn nested_scopes_do_not_reset_and_failed_work_drains_balance() {
         let outer = Scope::enter();

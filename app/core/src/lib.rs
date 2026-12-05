@@ -11,6 +11,7 @@ pub mod decode;
 pub mod encode;
 pub mod geom;
 mod fuel;
+mod forms;
 pub mod hershey;
 pub mod keyed_slots;
 mod compact_slots;

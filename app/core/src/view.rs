@@ -215,6 +215,7 @@ impl St {
 }
 
 struct Cmd {
+    form_title: Option<String>,
     segs: Vec<Seg>,
     fill: Option<Paint>,
     stroke: Option<Paint>,
@@ -659,6 +660,7 @@ impl Interp {
         }
         let has_stroke = sp.is_some();
         self.cmds.push(Cmd {
+            form_title: None,
             segs: dsegs,
             fill: fp,
             stroke: sp,
@@ -2012,6 +2014,7 @@ impl Interp {
                 segs.extend([Seg::M(p), Seg::L(Pt(p.0 + w, p.1 + h)),
                     Seg::M(Pt(p.0 + w, p.1)), Seg::L(Pt(p.0, p.1 + h))]);
                 self.cmds.push(Cmd {
+                    form_title: None,
                     segs: tf_segs(self.st.m, &segs),
                     fill: None,
                     stroke: Some(Paint::Solid(88, 88, 88, 255)),
@@ -2610,7 +2613,9 @@ fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<C
         let rule = if c.evenodd { " fill-rule=\"evenodd\"" } else { "" };
         let sw = if c.stroke.is_some() { format!(" stroke-width=\"{}\"", fmt(c.width.max(0.5))) } else { String::new() };
         let class = c.cls.as_ref().map(|s| format!(" class=\"{s}\"")).unwrap_or_default();
-        body.push_str(&format!("<path d=\"{}\"{fill}{stroke}{sw} stroke-linecap=\"{cap}\" stroke-linejoin=\"{join}\"{dash}{rule}{clip_attr}{class}/>", path_d(&c.segs)));
+        let end = c.form_title.as_ref().map_or_else(|| "/>".to_owned(), |text|
+            format!("><title class=\"scribe-form-text\">{}</title></path>", xml_escape(text)));
+        body.push_str(&format!("<path d=\"{}\"{fill}{stroke}{sw} stroke-linecap=\"{cap}\" stroke-linejoin=\"{join}\"{dash}{rule}{clip_attr}{class}{end}", path_d(&c.segs)));
     }
     let mut under = String::new();
     for (i, im) in rasters.iter().enumerate() {
@@ -2992,6 +2997,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     }
     let mut cur_page = 0u64;
     let mut reference_notices = Vec::new();
+    let mut boxed_forms = Vec::new();
     for c in &chunks {
         if !fuel::charge(1) { break; }
         let t = c["type"].as_str().unwrap_or("");
@@ -3008,12 +3014,14 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             continue;
         }
         if t == "x" {
-            // Data extensions. 65 (equipment), 66 (lexicon) and 67 (template reference) are used by
-            // the slot and template machinery. Form records (68) are drawn by the Python reference
-            // only for now: say so instead of showing a silently blank page.
+            // Form records render after the draw chunks, like the Python interpreter.
+            // Their opaque data remains untouched for preserve and editing paths.
             match nu(&c["ext_id"]) {
                 65..=67 => {}
-                68 => it.note_once("this message carries a form record (ext 68) that this viewer cannot draw yet. Upgrade recommended"),
+                68 => {
+                    if !fuel::charge(1) { break; }
+                    boxed_forms.push(c);
+                }
                 n => it.note_once(&format!("this message carries data extension {n} that this viewer does not know. Upgrade recommended")),
             }
             continue;
@@ -3066,6 +3074,25 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     if it.w == 0.0 {
         it.w = 640.0;
         it.h = 96.0;
+    }
+    for c in boxed_forms {
+        if !fuel::charge(1) { break; }
+        let data = c.get("data").and_then(|v| v.get("$hex")).and_then(Value::as_str).unwrap_or_default();
+        if !fuel::charge(data.len()) { break; }
+        let checkpoint = it.begin_object();
+        let old = std::mem::replace(&mut it.object_failed, false);
+        match crate::forms::decode(&hex_of(data)) {
+            Ok(form) => {
+                if it.draw_boxed_form(&form).is_err() && !fuel::denied() {
+                    it.fail_object(crate::forms::UNAVAILABLE);
+                }
+            }
+            Err(()) if !fuel::denied() => it.fail_object(crate::forms::UNAVAILABLE),
+            Err(()) => {}
+        }
+        let commit = !fuel::denied() && !it.object_failed;
+        it.finish_object(checkpoint, commit);
+        it.object_failed = old;
     }
     if !fuel::denied() { it.badge = signature_badge(bytes, &chunks); }
     // ADR 0006 / 0012: credits are listed by the app, not painted on the card.
@@ -3481,4 +3508,177 @@ mod raster_receive_tests {
 
 fn template_binding(chunk: &Value) -> Option<(u64, u64)> {
     Some((chunk.get("tid")?.as_u64()?, chunk.get("tcrc")?.as_u64()?))
+}
+
+impl Interp {
+    fn form_rect(&mut self, x: f64, y: f64, w: f64, h: f64, background: Option<(u8, u8, u8)>, rule: bool) {
+        if !self.spend(8) { return; }
+        self.cmds.push(Cmd {
+            form_title: None,
+            segs: rrect_segs(x, y, w, h, 0.0),
+            fill: background.map(|(r, g, b)| Paint::Solid(r, g, b, 255)),
+            stroke: rule.then_some(Paint::Solid(29, 53, 87, 255)),
+            width: 0.6, capjoin: 0, dash: Arc::from([]), dashoff: 0.0,
+            evenodd: false, clips: None, cls: Some("scribe-form-grid".into()),
+        });
+    }
+
+    fn form_text(&mut self, x: f64, y: f64, s: &str, size: f64, color: (u8, u8, u8), max: f64, width: Option<f64>) {
+        if s.is_empty() || !self.spend(s.len().saturating_mul(16).saturating_add(20)) { return; }
+        let missing = |ch| ch != '°' && !hershey::has_char(0, ch);
+        let has_missing = s.chars().any(missing);
+        let fallback;
+        let displayed = if has_missing {
+            self.note_once("A form field contains unsupported glyphs shown as question marks; original form bytes retained.");
+            fallback = s.chars().map(|ch| if missing(ch) { '?' } else { ch }).collect::<String>();
+            &fallback
+        } else { s };
+        let measured = if has_missing { None } else { width };
+        let measured = measured.unwrap_or_else(|| hershey::advance_width(0, displayed, size));
+        // Both viewers (including fontless resvg) get genuine stroke paths.
+        // The title carries the exact line content for accessibility and fixtures.
+        let size = if measured > max.max(1.0) { (size * max.max(1.0) / measured).max(3.0) } else { size };
+        if !hershey::admit_strokes(0, displayed, |units| self.spend(units)) { return; }
+        let (lines, _) = hershey::place(0, displayed, x, y, size, 0);
+        let mut segs = Vec::new();
+        for ln in lines {
+            let Some((&(x0, y0), rest)) = ln.split_first() else { continue };
+            segs.push(Seg::M(Pt(x0, y0)));
+            if rest.is_empty() { segs.push(Seg::L(Pt(x0, y0))); }
+            for &(x, y) in rest { segs.push(Seg::L(Pt(x, y))); }
+        }
+        if segs.is_empty() { return; }
+        // XML-forbidden controls must not escape the renderer boundary.
+        let legal = |ch| matches!(ch, '\u{9}' | '\u{a}' | '\u{d}' | '\u{20}'..='\u{d7ff}' |
+            '\u{e000}'..='\u{fffd}' | '\u{10000}'..='\u{10ffff}');
+        let form_title = Some(if s.chars().all(legal) { s.to_owned() } else { displayed.to_owned() });
+        let (r, g, b) = color;
+        self.cmds.push(Cmd {
+            form_title, segs, fill: None, stroke: Some(Paint::Solid(r, g, b, 255)),
+            width: 0.5, capjoin: 5, dash: Arc::from([]), dashoff: 0.0,
+            evenodd: false, clips: None, cls: Some("scribe-form-strokes".into()),
+        });
+    }
+
+    fn draw_boxed_form(&mut self, form: &crate::forms::Record) -> Result<(), ()> {
+        use crate::forms::{Field, Words, OMITTED, UNBOXED};
+        let Some(bounds) = form.bounds else { self.note_once(UNBOXED); return Ok(()); };
+        let [x, top, w, h] = bounds.map(f64::from);
+        let w = w.min(self.w - x);
+        let h = h.min(self.h - top);
+        if w < 24.0 || h < 16.0 {
+            self.note_once("Form body not shown: its display box is outside the visible page; original form bytes retained.");
+            return Ok(());
+        }
+        if !self.spend(form.fields.len().saturating_mul(64)) { return Err(()); }
+        let prepared = form.fields.iter().map(|(label, value)| match value {
+            Field::Text(v) => Ok((hershey::advance_width(0, label, 0.9), Some(Words::new(v)?))),
+            Field::Table(_, _) => Ok((0.0, None)),
+        }).collect::<Result<Vec<_>, ()>>()?;
+        let unit = prepared.iter().map(|(w, _)| *w).fold(0.0, f64::max);
+        let label_w = |s: f64| (unit * s + 14.0).min(w * 0.34);
+        let height = |size: f64| -> Result<f64, ()> {
+            let col = (w - label_w(size) - 12.0) / (size * 1.1);
+            let mut total = size * 2.4;
+            for ((_, field), (_, words)) in form.fields.iter().zip(&prepared) {
+                if !fuel::charge(1) { return Err(()); }
+                match (field, words) {
+                    (Field::Text(_), Some(words)) => {
+                        let (lines, _) = words.walk(col, |_, _| {})?;
+                        total += size * (1.8 * f64::from(u32::try_from(lines.max(1)).map_err(|_| ())?) + 0.6);
+                    }
+                    (Field::Table(_, rows), _) =>
+                        total += size * 1.9 * f64::from(u32::try_from(rows.len().saturating_add(2)).map_err(|_| ())?),
+                    _ => return Err(()),
+                }
+            }
+            Ok(total)
+        };
+        let mut sizes = vec![12.0];
+        while let Some(&last) = sizes.last().filter(|v| **v > 4.0) { sizes.push(last * 0.94); }
+        let (mut low, mut high) = (0usize, sizes.len().saturating_sub(1));
+        while low < high {
+            let m = low.saturating_add(high.saturating_sub(low) / 2);
+            if height(*sizes.get(m).ok_or(())?)? <= h { high = m; }
+            else { low = m.saturating_add(1); }
+        }
+        let size = *sizes.get(low).ok_or(())?;
+        let lw = label_w(size);
+        if !self.spend(form.title.len().saturating_mul(3).saturating_add(form.code.len())) { return Err(()); }
+        let title = form.title.to_uppercase();
+        let head = if title.contains(&form.code.to_uppercase()) { title } else { format!("{}  {title}", form.code) };
+        self.form_rect(x, top, w, size * 2.2, Some((29, 53, 87)), false);
+        self.form_text(x + 8.0, top + size * 1.55, &head, size * 1.25, (255, 255, 255), w - 16.0, None);
+        let mut y = top + size * 2.4;
+        let bottom = top + h;
+        for (i, ((label, field), (label_width, words))) in form.fields.iter().zip(&prepared).enumerate() {
+            if !self.spend(1) { return Err(()); }
+            if y + size * 1.55 > bottom {
+                self.note_once("Some form fields are outside the display box; original form bytes retained.");
+                break;
+            }
+            match (field, words) {
+                (Field::Text(_), Some(words)) => {
+                    let mut lines = Vec::new();
+                    let (count, omitted) = words.walk((w - lw - 12.0) / (size * 1.1), |s, width| lines.push((s, Some(width))))?;
+                    let rows = f64::from(u32::try_from(count.max(1)).map_err(|_| ())?);
+                    let rh = size * (1.8 * rows + 0.6);
+                    let color = if i.is_multiple_of(2) { (247, 241, 227) } else { (255, 255, 255) };
+                    self.form_rect(x, y, w, rh.min(bottom - y), Some(color), true);
+                    self.form_text(x + 6.0, y + size * 1.45, label, size * 0.9, (122, 46, 14), lw - 10.0, Some(label_width * size));
+                    let yy = y + size * 1.55;
+                    let visible = lines.iter().enumerate().take_while(|(j, _)| {
+                        u32::try_from(*j).is_ok_and(|j| yy + f64::from(j) * size * 1.8 <= bottom)
+                    }).count();
+                    if omitted || visible < count {
+                        self.note_once(OMITTED);
+                        if let Some(line) = lines.get_mut(visible.saturating_sub(1)) {
+                            *line = (OMITTED, None);
+                        }
+                    }
+                    for (j, (line, width)) in lines.into_iter().take(visible).enumerate() {
+                        if !self.spend(1) { return Err(()); }
+                        let yline = yy + f64::from(u32::try_from(j).map_err(|_| ())?) * size * 1.8;
+                        self.form_text(x + lw, yline, line, size * 1.1,
+                            if width.is_some() { (26, 26, 26) } else { (122, 46, 14) }, w - lw - 8.0,
+                            width.map(|v| v * size * 1.1));
+                    }
+                    y += rh;
+                }
+                (Field::Table(cols, rows), _) => {
+                    if !self.spend(cols.len().saturating_mul(rows.len()).saturating_add(cols.len())) { return Err(()); }
+                    let selected: Vec<_> = cols.iter().enumerate().filter_map(|(i, title)| {
+                        let len = rows.iter().filter_map(|r| r.get(i)?.as_ref()).map(|c| c.len().min(60)).max()?;
+                        Some((i, *title, len.max(title.len().min(12))))
+                    }).collect();
+                    let sum = selected.iter().fold(0usize, |n, (_, _, len)| n.saturating_add(*len)).max(1);
+                    let sum = f64::from(u32::try_from(sum).map_err(|_| ())?);
+                    self.form_text(x + 6.0, y + size * 1.3, label, size, (122, 46, 14), w - 12.0, None);
+                    y += size * 1.9;
+                    for row in std::iter::once(None).chain(rows.iter().map(Some)) {
+                        if !self.spend(1) { return Err(()); }
+                        if y + size * 1.35 > bottom {
+                            self.note_once("Some form table rows are outside the display box; original form bytes retained.");
+                            break;
+                        }
+                        let mut xx = x;
+                        for &(i, title, len) in &selected {
+                            if !self.spend(1) { return Err(()); }
+                            let wc = w * f64::from(u32::try_from(len).map_err(|_| ())?) / sum;
+                            let bg = row.is_none().then_some((247, 241, 227));
+                            let value = row.map(|r| r.get(i).and_then(Option::as_deref).unwrap_or_default()).unwrap_or(title);
+                            self.form_rect(xx, y, wc, (size * 1.9).min(bottom - y), bg, true);
+                            self.form_text(xx + 3.0, y + size * 1.35, value,
+                                if row.is_none() { size * 0.85 } else { size }, if row.is_none() { (122, 46, 14) } else { (26, 26, 26) },
+                                wc - 6.0, None);
+                            xx += wc;
+                        }
+                        y += size * 1.9;
+                    }
+                }
+                _ => return Err(()),
+            }
+        }
+        Ok(())
+    }
 }

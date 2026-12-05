@@ -140,7 +140,7 @@ fn charge_table_work(left: &mut usize, cols: usize, rows: usize) -> Result<(), R
 }
 
 fn local_payload_error(err: &ReadError) -> bool {
-    err.0.starts_with(NEST_ERR) || err.0 == TABLE_ERR || err.0 == TABLE_SHAPE_ERR || err.0 == ARITH_ERR || err.0 == stx::ARITH_ERR || err.0.starts_with(SCHEM_ERR) || err.0 == fuel::EXHAUSTED
+    err.0.starts_with(NEST_ERR) || err.0 == TABLE_ERR || err.0 == TABLE_SHAPE_ERR || err.0 == ARITH_ERR || err.0 == stx::ARITH_ERR || err.0 == stx::OUTPUT_ERR || err.0.starts_with(SCHEM_ERR) || err.0 == fuel::EXHAUSTED
 }
 
 fn required_index<T>(items: &[T], index: usize) -> Result<&T, ReadError> {

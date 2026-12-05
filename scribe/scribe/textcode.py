@@ -145,7 +145,20 @@ def encode(s: str) -> bytes:
     return bytes(by)
 
 
-def decode(data: bytes, max_len=100000) -> str:
+MAX_OUTPUT = 1_048_576
+MAX_STRING = 100_000
+OUTPUT_ERR = "STX1 expanded text exceeds receive limit"
+
+
+class DecodeTextLimit(ValueError):
+    pass
+
+
+class DecodeTextArithmetic(ValueError):
+    pass
+
+
+def decode(data: bytes, max_len=MAX_STRING, *, fuel=None) -> str:
     def bit_iter():
         for by in data:
             for k in range(7, -1, -1):
@@ -153,13 +166,19 @@ def decode(data: bytes, max_len=100000) -> str:
         while True:
             yield 0
     it = bit_iter()
+    if fuel is not None:
+        fuel.charge(32)
     v = 0
     for _ in range(32):
         v = v << 1 | next(it)
     lo, hi = 0, TOP
     a = b = SPACE
     out = []
-    while len(out) < max_len:
+    while True:
+        if fuel is not None:
+            fuel.charge(1)
+        if not lo <= v <= hi <= TOP:
+            raise DecodeTextArithmetic("invalid STX1 arithmetic state")
         cum = _cum(a, b)
         tot = cum[-1]
         rng = hi - lo + 1
@@ -175,6 +194,8 @@ def decode(data: bytes, max_len=100000) -> str:
         x = l
         hi = lo + rng * cum[x + 1] // tot - 1
         lo = lo + rng * cum[x] // tot
+        if not lo <= v <= hi <= TOP:
+            raise DecodeTextArithmetic("invalid STX1 arithmetic state")
         while True:
             if hi < HALF:
                 pass
@@ -184,9 +205,14 @@ def decode(data: bytes, max_len=100000) -> str:
                 lo -= QTR; hi -= QTR; v -= QTR
             else:
                 break
+            if fuel is not None:
+                fuel.charge(1)
             lo = lo * 2; hi = hi * 2 + 1; v = v * 2 + next(it)
         if x == EOS:
-            break
+            return "".join(out)
+        if len(out) >= max_len or (fuel is not None and not fuel.stx_remaining):
+            raise DecodeTextLimit(OUTPUT_ERR)
+        if fuel is not None:
+            fuel.stx_remaining -= 1
         out.append(ALPHA[x])
         a, b = b, x
-    return "".join(out)

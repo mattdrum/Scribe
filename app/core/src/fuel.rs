@@ -11,13 +11,13 @@ thread_local! {
 }
 
 /// An inner operation borrows the active budget and never replenishes it.
-pub(crate) struct Scope(bool);
+pub(crate) struct Scope(bool, #[allow(dead_code)] crate::stx::Scope);
 impl Scope {
     pub(crate) fn enter() -> Self {
         LEFT.with(|left| {
             let outer = left.get().is_none();
             if outer { left.set(Some(LIMIT)); }
-            Self(outer)
+            Self(outer, crate::stx::Scope::enter())
         })
     }
 }
@@ -80,7 +80,7 @@ mod tests {
 
         let cap = normal_spend.checked_sub(1).unwrap();
         LEFT.with(|left| left.set(Some(cap))); // unit-test limit only
-        let low_scope = Scope(true);
+        let low_scope = Scope(true, crate::stx::Scope::enter());
         let partial = decode(&wire, Policy::Reject).expect("bounded, scoped outcome");
         assert_eq!(remaining(), 0);
         let charged = cap.checked_sub(remaining()).expect("no increase");

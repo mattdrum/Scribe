@@ -1,7 +1,8 @@
 //! STX1 short-text decoder (library 6). Tables live in `scribe/lib/stx1.bin`.
 //! The coder is the 32-bit Witten–Neal–Cleary arithmetic coder, MSB first.
 
-use crate::read::ReadError;
+use crate::{fuel, read::ReadError};
+use std::cell::Cell;
 use flate2::read::ZlibDecoder;
 use std::io::Read;
 use std::sync::OnceLock;
@@ -152,14 +153,58 @@ pub fn encode(s: &str) -> Option<Vec<u8>> {
 }
 
 pub(crate) const ARITH_ERR: &str = "invalid STX1 arithmetic state";
+pub(crate) const OUTPUT_ERR: &str = "STX1 expanded text exceeds receive limit";
+pub(crate) const MAX_OUTPUT: usize = 1_048_576;
+const MAX_STRING: usize = 100_000;
 
-#[deny(clippy::arithmetic_side_effects)]
+thread_local! {
+    static LEFT: Cell<Option<usize>> = const { Cell::new(None) };
+}
+
+/// An aggregate, independent of general receive fuel. Nested SCHEM and
+/// extension decoding share it; abandoned text does not refund prior output.
+pub(crate) struct Scope(bool);
+
+impl Scope {
+    pub(crate) fn enter() -> Self {
+        LEFT.with(|left| {
+            let outer = left.get().is_none();
+            if outer { left.set(Some(MAX_OUTPUT)); }
+            Self(outer)
+        })
+    }
+}
+
+impl Drop for Scope {
+    fn drop(&mut self) {
+        if self.0 { LEFT.with(|left| left.set(None)); }
+    }
+}
+
+fn output() -> bool {
+    LEFT.with(|left| match left.get().and_then(|n| n.checked_sub(1)) {
+        Some(next) => { left.set(Some(next)); true }
+        None => false,
+    })
+}
+
+fn require(ok: bool, reason: &'static str, error: &mut &'static str) -> Option<()> {
+    if !ok {
+        *error = reason;
+        return None;
+    }
+    Some(())
+}
+
 pub fn decode(data: &[u8]) -> Result<String, ReadError> {
-    decode_checked(data).ok_or_else(|| ReadError(ARITH_ERR.into()))
+    let _scope = Scope::enter();
+    let mut error = ARITH_ERR;
+    decode_checked(data, &mut error).ok_or_else(|| ReadError(error.into()))
 }
 
 #[deny(clippy::arithmetic_side_effects)]
-fn decode_checked(data: &[u8]) -> Option<String> {
+fn decode_checked(data: &[u8], error: &mut &'static str) -> Option<String> {
+    require(fuel::charge(32), fuel::EXHAUSTED, error)?;
     let mut bits = data.iter().copied().flat_map(|by| (0..8).rev().map(move |k| {
         by.checked_shr(k).map(|shifted| shifted & 1)
     }));
@@ -174,7 +219,8 @@ fn decode_checked(data: &[u8]) -> Option<String> {
     let mut a = 0usize;
     let mut b = 0usize;
     let mut out = String::new();
-    for _ in 0..100_000 {
+    loop {
+        require(fuel::charge(1), fuel::EXHAUSTED, error)?;
         if lo > v || v > hi || hi > TOP {
             return None;
         }
@@ -211,18 +257,19 @@ fn decode_checked(data: &[u8]) -> Option<String> {
             } else {
                 break;
             };
+            require(fuel::charge(1), fuel::EXHAUSTED, error)?;
             lo = lo.checked_sub(offset)?.checked_mul(2)?;
             hi = hi.checked_sub(offset)?.checked_mul(2)?.checked_add(1)?;
             v = v.checked_sub(offset)?.checked_mul(2)?.checked_add(take()?)?;
         }
         if x == ALPHA.len() {
-            break;
+            return Some(out);
         }
+        require(out.len() < MAX_STRING && output(), OUTPUT_ERR, error)?;
         out.push(char::from(*ALPHA.get(x)?));
         a = b;
         b = x;
     }
-    Some(out)
 }
 
 #[cfg(test)]
@@ -235,6 +282,29 @@ mod tests {
             let encoded = encode(message).unwrap();
             assert_eq!(decode(&encoded).unwrap(), message);
         }
+    }
+
+    #[test]
+    fn aggregate_output_limit_from_full_stream_preserves_raw_sibling() {
+        use crate::decode::{decode as receive, Policy};
+        use serde_json::json;
+        let message = "Generator fuel and cots".to_owned();
+        let document = json!({"form":"stream", "version":1, "libset":1, "chunks":[
+            {"type":"D", "pass":0, "ops":[["TEXT",[0,0],message]]},
+            {"type":"D", "pass":1, "ops":[["TEXT",[0,0],message]]},
+            {"type":"D", "pass":2, "ops":[["NOP"]]}
+        ]});
+        let wire = crate::encode_doc(&document).unwrap();
+        assert_eq!(receive(&wire, Policy::Reject).unwrap().value["chunks"].as_array().unwrap().len(), 3);
+        LEFT.with(|left| left.set(Some(message.len())));
+        let _isolated = Scope(true);
+        let got = receive(&wire, Policy::Reject).unwrap();
+        let chunks = got.value["chunks"].as_array().unwrap();
+        assert_eq!(chunks.len(), 2);
+        assert_eq!(chunks[0]["pass"], 0);
+        assert_eq!(chunks[1]["pass"], 2);
+        assert!(got.value["warnings"].as_array().unwrap().iter()
+            .any(|warning| warning.as_str().is_some_and(|text| text.contains(OUTPUT_ERR))));
     }
 
     #[test]

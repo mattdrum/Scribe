@@ -91,6 +91,8 @@ class W:
         self.b += d
 
 
+from .textcode import DecodeTextArithmetic, DecodeTextLimit, MAX_OUTPUT as MAX_STX_OUTPUT
+
 MAX_RECEIVE_WORK = 1 << 24
 RECEIVE_WORK_NOTE = "receive work exceeds the per-stream limit"
 
@@ -100,8 +102,9 @@ class ReceiveWorkLimit(ValueError):
 
 
 class ReceiveFuel:
-    def __init__(self, remaining=MAX_RECEIVE_WORK):
+    def __init__(self, remaining=MAX_RECEIVE_WORK, stx_remaining=MAX_STX_OUTPUT):
         self.remaining = remaining
+        self.stx_remaining = stx_remaining
 
     def charge(self, amount):
         if amount > self.remaining:
@@ -155,7 +158,7 @@ class R:
         d = self.raw(n)
         if h & 1:
             from . import textcode
-            return textcode.decode(d)
+            return textcode.decode(d, fuel=self.fuel)
         s = d.decode("utf-8")
         from . import textcode
         if TEXT_CODING and s and textcode.codable(s) and len(textcode.encode(s)) < n:
@@ -741,7 +744,7 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
                     args = CODEC[name][1](R(body, fuel=r.fuel), table_work=table_work)
                 else:
                     args = CODEC[name][1](R(body, fuel=r.fuel))
-            except (DecodeSchematicLimit, ReceiveWorkLimit):
+            except (DecodeSchematicLimit, ReceiveWorkLimit, DecodeTextLimit, DecodeTextArithmetic):
                 raise
             except Exception as e:             # a body we cannot parse: skip it by length
                 if skipped is not None:
@@ -1497,7 +1500,8 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
             if report is not None:
                 report.append(("?", "work-limit"))
             break
-        except (NestingTooDeep, DecodeArithmeticLimit, DecodeTableLimit, DecodeSchematicLimit) as e:
+        except (NestingTooDeep, DecodeArithmeticLimit, DecodeTableLimit, DecodeSchematicLimit,
+                DecodeTextLimit, DecodeTextArithmetic) as e:
             # The chunk is framed correctly, so only it is lost.
             reason = f"Chunk '{t}' could not be decoded: {e}"
             undec.append((t, reason))
@@ -1513,6 +1517,7 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
         codes = ", ".join(f"0x{c:02x}" for c in skipped_ops)
         warn.append(f"Skipped {len(skipped_ops)} unknown op(s) ({codes}) from a newer core version.")
     doc.receive_work_left = fuel.remaining
+    doc.receive_stx_left = fuel.stx_remaining
     doc.warnings = tuple(warn)
     doc.undecodable = tuple(undec)
     return doc

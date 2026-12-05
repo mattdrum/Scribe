@@ -251,6 +251,8 @@ class Interpreter:
         # A separate preview/frame starts from the same decode remainder.
         self.budget.fuel.remaining = min(self.budget.fuel.remaining,
                                          getattr(doc, "receive_work_left", F.MAX_RECEIVE_WORK))
+        self.budget.fuel.stx_remaining = min(self.budget.fuel.stx_remaining,
+                                             getattr(doc, "receive_stx_left", F.MAX_STX_OUTPUT))
         page = 0
         self.unsupported = getattr(doc, "unsupported", 0)
         for c in doc:

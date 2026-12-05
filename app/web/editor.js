@@ -96,8 +96,15 @@ export function onPageChanged() {
   paintLayers();
 }
 
-// The viewer keeps unsaved edits in RAM, even when switched back to view mode.
-export function hasDrawingEdits() { return Boolean(editor.doc && editor.dirty); }
+// A drawing may have new work before its operation list is dirty.
+export function hasDrawingEdits() {
+  const { doc, dirty, draft } = editor;
+  if (!doc) return false;
+  if (dirty || draft?.pts?.length) return true;
+  // A click to select an object is not an edit; a live drag can be.
+  return Boolean(draft?.a && draft.b && (draft.kind !== "move" || draft.sel) &&
+    (draft.a[0] !== draft.b[0] || draft.a[1] !== draft.b[1]));
+}
 export function editing() { return editor.mode === "edit"; }
 export function toolIsPan() { return editor.tool === "pan"; }
 

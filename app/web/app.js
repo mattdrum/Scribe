@@ -414,7 +414,7 @@ $("custom-forms").addEventListener("click", event => {
   // Modified clicks open another tab and do not discard the live drawing.
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   if (editor.hasDrawingEdits() &&
-      !window.confirm("This drawing has edits in memory. Open Custom forms only if you have saved a copy or want to discard those edits. Leave SCRIBE?")) {
+      !window.confirm("This drawing has edits in memory, possibly including an unfinished gesture. Finish it and save a copy before leaving to keep your work. Leave SCRIBE?")) {
     event.preventDefault();
   }
 });

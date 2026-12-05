@@ -218,3 +218,28 @@ test("untouched imported multiline answers retain their original line endings", 
   await notes.fill("edited\nanswer");
   expect((await downloaded(page, "Download response")).doc.answers.notes).toBe("edited\nanswer");
 });
+
+test("an unfinished polyline in an existing saved drawing warns before leaving", async ({ page }) => {
+  await page.goto(app + "?example=chart_bars");
+  const drawing = page.locator("#viewport svg");
+  await expect(drawing).toBeVisible();
+  await page.locator("#mode").tap();
+  await page.locator('#tool-row button[data-tool="polyline"]').tap();
+  await drawing.tap({ position: { x: 30, y: 30 } });
+  await drawing.tap({ position: { x: 75, y: 55 } });
+  const points = page.locator("#overlay circle");
+  await expect(points).toHaveCount(2);
+
+  const link = page.getByRole("link", { name: "Custom forms", exact: true });
+  let warning;
+  page.once("dialog", async dialog => { warning = dialog.message(); await dialog.dismiss(); });
+  await link.tap();
+  expect(warning).toContain("unfinished gesture");
+  await expect(page).toHaveURL(app + "?example=chart_bars");
+  await expect(points).toHaveCount(2);
+  // Cancelling the actual tool gesture now makes the drawing safe to leave.
+  await page.keyboard.press("Escape");
+  await expect(points).toHaveCount(0);
+  await link.tap();
+  await expect(page).toHaveURL(app + "custom-forms.html");
+});

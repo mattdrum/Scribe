@@ -575,7 +575,7 @@ export function nextUserId(doc) {
 
 function symbolDefinitions(doc) {
   // A decoder resolves each USE with the definitions it has already read.
-  const firstDraw = drawIndex(doc);
+  const firstDraw = doc.chunks.findIndex(chunk => chunk.type === "D");
   const existing = doc.chunks.slice(0, firstDraw).find(chunk => chunk.type === "S");
   if (existing) return existing.ops;
   const chunk = { type: "S", ops: [], cmode: 0 };

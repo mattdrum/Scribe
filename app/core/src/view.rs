@@ -1,5 +1,6 @@
 //! Interpreter: SCRIBE ops to an SVG display list. Geometry follows `scribe/render.py`.
 
+#![deny(clippy::indexing_slicing, clippy::arithmetic_side_effects)]
 use crate::casts::{f64_i32, f64_u8};
 use crate::decode::{self, Policy};
 use crate::geom::*;
@@ -450,18 +451,16 @@ impl Interp {
             Seg::C(_, _, p) | Seg::Q(_, p) => Some(p),
             Seg::Z => None,
         }).collect();
-        if pts.len() < 2 {
-            return;
-        }
+        let [first, second, ..] = pts.as_slice() else { return };
         let mut ends = vec![];
         if ms != 0 {
-            let frm = pts.iter().skip(1).find(|p| p.0 != pts[0].0 || p.1 != pts[0].1).copied().unwrap_or(pts[1]);
-            ends.push((ms, pts[0], frm));
+            let frm = pts.iter().skip(1).find(|p| p.0 != first.0 || p.1 != first.1).copied().unwrap_or(*second);
+            ends.push((ms, *first, frm));
         }
         if me != 0 {
-            let last = *pts.last().unwrap();
-            let frm = pts.iter().rev().skip(1).find(|p| p.0 != last.0 || p.1 != last.1).copied().unwrap_or(pts[pts.len() - 2]);
-            ends.push((me, last, frm));
+            let [.., before_last, last] = pts.as_slice() else { return };
+            let frm = pts.iter().rev().skip(1).find(|p| p.0 != last.0 || p.1 != last.1).copied().unwrap_or(*before_last);
+            ends.push((me, *last, frm));
         }
         let saved_dash = self.st.dash.clone();
         let saved_cap = self.st.capjoin;
@@ -528,15 +527,13 @@ impl Interp {
         let (lines, _) = hershey::place(self.st.font.min(19), s, x, y, self.st.tsize, ta);
         let mut segs = Vec::new();
         for ln in lines {
-            if ln.is_empty() {
-                continue;
-            }
-            segs.push(Seg::M(Pt(ln[0].0, ln[0].1)));
-            if ln.len() == 1 {
-                segs.push(Seg::L(Pt(ln[0].0, ln[0].1)));
+            let Some((&(x0, y0), rest)) = ln.split_first() else { continue };
+            segs.push(Seg::M(Pt(x0, y0)));
+            if rest.is_empty() {
+                segs.push(Seg::L(Pt(x0, y0)));
             } else {
-                for p in ln.iter().skip(1) {
-                    segs.push(Seg::L(Pt(p.0, p.1)));
+                for &(x, y) in rest {
+                    segs.push(Seg::L(Pt(x, y)));
                 }
             }
         }
@@ -637,7 +634,7 @@ impl Interp {
             let bounds = self.text_bounds((x-2., y-size-2., width+4., size+5.));
             for (r, cmds) in &self.reference_text {
                 if r[0] < bounds[2] && r[2] > bounds[0] && r[1] < bounds[3] && r[3] > bounds[1] {
-                    for index in cmds.clone() { self.cmds[index].segs.clear(); }
+                    for cmd in self.cmds.get_mut(cmds.clone()).into_iter().flatten() { cmd.segs.clear(); }
                 }
             }
         }
@@ -735,10 +732,10 @@ impl Interp {
         let (lines, _) = hershey::place(self.st.font.min(19), s, x, y, self.st.tsize, ta);
         let mut segs = Vec::new();
         for ln in lines {
-            if ln.is_empty() { continue; }
-            segs.push(Seg::M(Pt(ln[0].0, ln[0].1)));
-            for p in ln.iter().skip(1) { segs.push(Seg::L(Pt(p.0, p.1))); }
-            if ln.len() == 1 { segs.push(Seg::L(Pt(ln[0].0, ln[0].1))); }
+            let Some((&(x0, y0), rest)) = ln.split_first() else { continue };
+            segs.push(Seg::M(Pt(x0, y0)));
+            for &(x, y) in rest { segs.push(Seg::L(Pt(x, y))); }
+            if rest.is_empty() { segs.push(Seg::L(Pt(x0, y0))); }
         }
         let saved_fill = self.st.fill;
         let saved_stroke = self.st.stroke;
@@ -760,11 +757,9 @@ impl Interp {
     }
 
     pub(crate) fn poly(&self, pts: &[Pt], closed: bool) -> Vec<Seg> {
-        if pts.is_empty() {
-            return vec![];
-        }
-        let mut s = vec![Seg::M(pts[0])];
-        for p in pts.iter().skip(1) {
+        let Some((&first, rest)) = pts.split_first() else { return vec![] };
+        let mut s = vec![Seg::M(first)];
+        for p in rest {
             s.push(Seg::L(*p));
         }
         if closed {
@@ -778,27 +773,27 @@ impl Interp {
         let a = op.as_array().unwrap();
         match n {
             "COLOR" => {
-                self.slots.insert(nu(&a[1]), Slot::C(nbyte(&a[2]), nbyte(&a[3]), nbyte(&a[4]), 255));
+                self.slots.insert(nu(a.get(1).unwrap_or(&Value::Null)), Slot::C(nbyte(a.get(2).unwrap_or(&Value::Null)), nbyte(a.get(3).unwrap_or(&Value::Null)), nbyte(a.get(4).unwrap_or(&Value::Null)), 255));
             }
             "COLORA" => {
-                self.slots.insert(nu(&a[1]), Slot::C(nbyte(&a[2]), nbyte(&a[3]), nbyte(&a[4]), nbyte(&a[5])));
+                self.slots.insert(nu(a.get(1).unwrap_or(&Value::Null)), Slot::C(nbyte(a.get(2).unwrap_or(&Value::Null)), nbyte(a.get(3).unwrap_or(&Value::Null)), nbyte(a.get(4).unwrap_or(&Value::Null)), nbyte(a.get(5).unwrap_or(&Value::Null))));
             }
             "LINGRAD" => {
-                let stops = a[6].as_array().map(|s| s.iter().map(|p| (nbyte(&p[0]), nu(&p[1]))).collect()).unwrap_or_default();
-                self.slots.insert(nu(&a[1]), Slot::Lin { x1: nf(&a[2]), y1: nf(&a[3]), x2: nf(&a[4]), y2: nf(&a[5]), stops });
+                let stops = a.get(6).unwrap_or(&Value::Null).as_array().map(|s| s.iter().map(|p| (nbyte(&p[0]), nu(&p[1]))).collect()).unwrap_or_default();
+                self.slots.insert(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Lin { x1: nf(a.get(2).unwrap_or(&Value::Null)), y1: nf(a.get(3).unwrap_or(&Value::Null)), x2: nf(a.get(4).unwrap_or(&Value::Null)), y2: nf(a.get(5).unwrap_or(&Value::Null)), stops });
             }
             "RADGRAD" => {
-                let stops = a[5].as_array().map(|s| s.iter().map(|p| (nbyte(&p[0]), nu(&p[1]))).collect()).unwrap_or_default();
-                self.slots.insert(nu(&a[1]), Slot::Rad { cx: nf(&a[2]), cy: nf(&a[3]), r: nf(&a[4]), stops });
+                let stops = a.get(5).unwrap_or(&Value::Null).as_array().map(|s| s.iter().map(|p| (nbyte(&p[0]), nu(&p[1]))).collect()).unwrap_or_default();
+                self.slots.insert(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Rad { cx: nf(a.get(2).unwrap_or(&Value::Null)), cy: nf(a.get(3).unwrap_or(&Value::Null)), r: nf(a.get(4).unwrap_or(&Value::Null)), stops });
             }
             "HATCH" => {
-                self.slots.insert(nu(&a[1]), Slot::Hatch {
-                    style: nbyte(&a[2]), spacing: nf(&a[3]), width: nf(&a[4]), fg: nu(&a[5]), bg: nu(&a[6]),
+                self.slots.insert(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Hatch {
+                    style: nbyte(a.get(2).unwrap_or(&Value::Null)), spacing: nf(a.get(3).unwrap_or(&Value::Null)), width: nf(a.get(4).unwrap_or(&Value::Null)), fg: nu(a.get(5).unwrap_or(&Value::Null)), bg: nu(a.get(6).unwrap_or(&Value::Null)),
                 });
             }
             "PATTERN" => {
                 let ops = a.get(4).and_then(|v| v.as_array()).cloned().unwrap_or_default();
-                self.slots.insert(nu(&a[1]), Slot::Pat { tw: nf(&a[2]), th: nf(&a[3]), ops });
+                self.slots.insert(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Pat { tw: nf(a.get(2).unwrap_or(&Value::Null)), th: nf(a.get(3).unwrap_or(&Value::Null)), ops });
             }
             _ => {}
         }
@@ -849,39 +844,39 @@ impl Interp {
                 self.note_once(fuel::EXHAUSTED);
                 break;
             }
-            let name = a[0].as_str().unwrap_or("");
+            let name = a.get(0).unwrap_or(&Value::Null).as_str().unwrap_or("");
             match name {
                 "NOP" | "END" | "OBJ_END" | "TIMELINE" | "TRACK" => {
                     if name == "TIMELINE" || name == "TRACK" {
                         // recorded in the first pass
                     }
                 }
-                "FILL" => self.st.fill = nu(&a[1]),
-                "STROKE" => self.st.stroke = nu(&a[1]),
-                "WIDTH" => self.st.width = nf(&a[1]),
-                "FONT" => self.st.font = usize::try_from(nu(&a[1])).unwrap_or(usize::MAX),
-                "TSIZE" => self.st.tsize = nf(&a[1]),
-                "TALIGN" => self.st.talign = nbyte(&a[1]),
-                "TCOLOR" => self.st.tcolor = nu(&a[1]),
-                "CAPJOIN" => self.st.capjoin = nbyte(&a[1]),
-                "DASH" => self.st.dash = a[1].as_array().map(|d| d.iter().map(nf).collect()).unwrap_or_default(),
+                "FILL" => self.st.fill = nu(a.get(1).unwrap_or(&Value::Null)),
+                "STROKE" => self.st.stroke = nu(a.get(1).unwrap_or(&Value::Null)),
+                "WIDTH" => self.st.width = nf(a.get(1).unwrap_or(&Value::Null)),
+                "FONT" => self.st.font = usize::try_from(nu(a.get(1).unwrap_or(&Value::Null))).unwrap_or(usize::MAX),
+                "TSIZE" => self.st.tsize = nf(a.get(1).unwrap_or(&Value::Null)),
+                "TALIGN" => self.st.talign = nbyte(a.get(1).unwrap_or(&Value::Null)),
+                "TCOLOR" => self.st.tcolor = nu(a.get(1).unwrap_or(&Value::Null)),
+                "CAPJOIN" => self.st.capjoin = nbyte(a.get(1).unwrap_or(&Value::Null)),
+                "DASH" => self.st.dash = a.get(1).unwrap_or(&Value::Null).as_array().map(|d| d.iter().map(nf).collect()).unwrap_or_default(),
                 "SHIFT" => {}
                 "ALPHA" => {
-                    self.st.local_alpha = nf(&a[1]);
+                    self.st.local_alpha = nf(a.get(1).unwrap_or(&Value::Null));
                     self.st.alpha = (self.st.local_alpha * self.st.object_opacity).floor();
                 }
-                "DASHOFF" => self.st.dashoff = nf(&a[1]),
-                "MARKERS" => self.st.markers = (nbyte(&a[1]), nbyte(&a[2]), nf(&a[3])),
+                "DASHOFF" => self.st.dashoff = nf(a.get(1).unwrap_or(&Value::Null)),
+                "MARKERS" => self.st.markers = (nbyte(a.get(1).unwrap_or(&Value::Null)), nbyte(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null))),
                 "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN" => self.palette(op),
-                "MOVE" => cp = npt(&a[1]),
+                "MOVE" => cp = npt(a.get(1).unwrap_or(&Value::Null)),
                 "LINE" => {
-                    let p = npt(&a[1]);
+                    let p = npt(a.get(1).unwrap_or(&Value::Null));
                     self.shape(vec![Seg::M(cp), Seg::L(p)], false, true, false, true);
                     cp = p;
                 }
                 "POLYLINE" | "POLYGON" => {
                     let mut pts = vec![cp];
-                    pts.extend(pts_of(&a[1]));
+                    pts.extend(pts_of(a.get(1).unwrap_or(&Value::Null)));
                     let closed = name == "POLYGON";
                     self.shape(self.poly(&pts, closed), closed, true, false, !closed);
                     if let Some(p) = pts.last() {
@@ -889,28 +884,28 @@ impl Interp {
                     }
                 }
                 "RECT" | "RRECT" => {
-                    let p = npt(&a[1]);
-                    let (w, h) = (nf(&a[2]), nf(&a[3]));
-                    let r = if name == "RRECT" { nf(&a[4]) } else { 0.0 };
+                    let p = npt(a.get(1).unwrap_or(&Value::Null));
+                    let (w, h) = (nf(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null)));
+                    let r = if name == "RRECT" { nf(a.get(4).unwrap_or(&Value::Null)) } else { 0.0 };
                     self.shape(rrect_segs(p.0, p.1, w, h, r), true, true, false, false);
                     cp = p;
                 }
                 "CIRCLE" => {
-                    let p = npt(&a[1]);
-                    let r = nf(&a[2]);
+                    let p = npt(a.get(1).unwrap_or(&Value::Null));
+                    let r = nf(a.get(2).unwrap_or(&Value::Null));
                     self.shape(ellipse_segs(p.0, p.1, r, r), true, true, false, false);
                     cp = p;
                 }
                 "ELLIPSE" => {
-                    let p = npt(&a[1]);
-                    self.shape(ellipse_segs(p.0, p.1, nf(&a[2]), nf(&a[3])), true, true, false, false);
+                    let p = npt(a.get(1).unwrap_or(&Value::Null));
+                    self.shape(ellipse_segs(p.0, p.1, nf(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null))), true, true, false, false);
                     cp = p;
                 }
                 "ARC" | "PIE" => {
-                    let p = npt(&a[1]);
-                    let r = nf(&a[2]);
-                    let a0 = nf(&a[3]) / 1024.0 * std::f64::consts::TAU;
-                    let a1 = (nf(&a[3]) + nf(&a[4])) / 1024.0 * std::f64::consts::TAU;
+                    let p = npt(a.get(1).unwrap_or(&Value::Null));
+                    let r = nf(a.get(2).unwrap_or(&Value::Null));
+                    let a0 = nf(a.get(3).unwrap_or(&Value::Null)) / 1024.0 * std::f64::consts::TAU;
+                    let a1 = (nf(a.get(3).unwrap_or(&Value::Null)) + nf(a.get(4).unwrap_or(&Value::Null))) / 1024.0 * std::f64::consts::TAU;
                     if name == "ARC" {
                         self.shape(arc_segs(p.0, p.1, r, a0, a1, true), false, true, false, true);
                     } else {
@@ -924,7 +919,7 @@ impl Interp {
                 n if n.starts_with("P_") => {
                     if n == "P_END" {
                         if let Some(path) = path.take() {
-                            let fl = nu(&a[1]);
+                            let fl = nu(a.get(1).unwrap_or(&Value::Null));
                             let open = !path.segs.iter().any(|s| matches!(s, Seg::Z));
                             self.shape(path.segs, fl & 1 != 0, fl & 2 != 0, fl & 4 != 0, open);
                             cp = path.cp;
@@ -940,57 +935,57 @@ impl Interp {
                 }
                 "CLIP" => {
                     if let Some(path) = path.take() {
-                        let eo = nu(&a[1]) & 1 != 0;
+                        let eo = nu(a.get(1).unwrap_or(&Value::Null)) & 1 != 0;
                         self.st.clips.push((tf_segs(self.st.m, &path.segs), eo));
                         cp = path.cp;
                     }
                 }
                 "CLIPRECT" => {
-                    let p = npt(&a[1]);
-                    let segs = rrect_segs(p.0, p.1, nf(&a[2]), nf(&a[3]), 0.0);
+                    let p = npt(a.get(1).unwrap_or(&Value::Null));
+                    let segs = rrect_segs(p.0, p.1, nf(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null)), 0.0);
                     self.st.clips.push((tf_segs(self.st.m, &segs), false));
                     cp = p;
                 }
                 "TEXT" => {
-                    let p = npt(&a[1]);
-                    let s = a[2].as_str().unwrap_or("");
+                    let p = npt(a.get(1).unwrap_or(&Value::Null));
+                    let s = a.get(2).unwrap_or(&Value::Null).as_str().unwrap_or("");
                     self.text_at(p.0, p.1, s, None, 1.0);
                     cp = p;
                 }
                 "FIELD" => {
-                    let p = npt(&a[1]);
-                    let id = usize::try_from(nu(&a[2])).unwrap_or(usize::MAX);
+                    let p = npt(a.get(1).unwrap_or(&Value::Null));
+                    let id = usize::try_from(nu(a.get(2).unwrap_or(&Value::Null))).unwrap_or(usize::MAX);
                     let s = self.fields.get(id).cloned().unwrap_or_default();
                     self.text_at(p.0, p.1, &s, None, 1.0);
                     cp = p;
                 }
                 "TABLE" => {
-                    self.table(npt(&a[1]), &a[2]);
-                    cp = npt(&a[1]);
+                    self.table(npt(a.get(1).unwrap_or(&Value::Null)), a.get(2).unwrap_or(&Value::Null));
+                    cp = npt(a.get(1).unwrap_or(&Value::Null));
                 }
                 "TEXTPATH" => {
                     if let Some(path) = path.take() {
-                        self.text_on_path(&path.segs, nbyte(&a[1]), nf(&a[2]), a[3].as_str().unwrap_or(""));
+                        self.text_on_path(&path.segs, nbyte(a.get(1).unwrap_or(&Value::Null)), nf(a.get(2).unwrap_or(&Value::Null)), a.get(3).unwrap_or(&Value::Null).as_str().unwrap_or(""));
                         cp = path.cp;
                     }
                 }
                 "QR" => {
-                    self.qr(npt(&a[1]), nf(&a[2]).max(1.0), nbyte(&a[3]), a.get(4).and_then(|v| v.as_str()).unwrap_or(""));
-                    cp = npt(&a[1]);
+                    self.qr(npt(a.get(1).unwrap_or(&Value::Null)), nf(a.get(2).unwrap_or(&Value::Null)).max(1.0), nbyte(a.get(3).unwrap_or(&Value::Null)), a.get(4).and_then(|v| v.as_str()).unwrap_or(""));
+                    cp = npt(a.get(1).unwrap_or(&Value::Null));
                 }
                 "CHART" => {
-                    self.chart(npt(&a[1]), nf(&a[2]), nf(&a[3]), nu(&a[4]), nbyte(&a[5]));
-                    cp = npt(&a[1]);
+                    self.chart(npt(a.get(1).unwrap_or(&Value::Null)), nf(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null)), nu(a.get(4).unwrap_or(&Value::Null)), nbyte(a.get(5).unwrap_or(&Value::Null)));
+                    cp = npt(a.get(1).unwrap_or(&Value::Null));
                 }
                 "MAPVIEW" => self.mapview(a),
-                "GEOPATH" => self.geopath(nbyte(&a[1]), &a[2], None),
-                "GEOMARK" => self.geomark(nf(&a[1]), nf(&a[2]), nu(&a[3]), a[4].as_str().unwrap_or("")),
+                "GEOPATH" => self.geopath(nbyte(a.get(1).unwrap_or(&Value::Null)), a.get(2).unwrap_or(&Value::Null), None),
+                "GEOMARK" => self.geomark(nf(a.get(1).unwrap_or(&Value::Null)), nf(a.get(2).unwrap_or(&Value::Null)), nu(a.get(3).unwrap_or(&Value::Null)), a.get(4).unwrap_or(&Value::Null).as_str().unwrap_or("")),
                 "GROUNDTRACK" => {
                     let Some((start, dur, step)) = groundtrack_timing(a) else {
                         self.note_once("a satellite ground track has out-of-range timing; it is not drawn");
                         continue;
                     };
-                    self.groundtrack(nu(&a[1]), start, dur, step);
+                    self.groundtrack(nu(a.get(1).unwrap_or(&Value::Null)), start, dur, step);
                 }
                 "PUSH" => stack.push((self.st.clone(), cp)),
                 "POP" => {
@@ -999,27 +994,27 @@ impl Interp {
                         cp = p;
                     }
                 }
-                "TRANSLATE" => self.st.m = mul(self.st.m, [1.0, 0.0, 0.0, 1.0, nf(&a[1]), nf(&a[2])]),
-                "SCALE" => self.st.m = mul(self.st.m, [nf(&a[1]) / 256.0, 0.0, 0.0, nf(&a[2]) / 256.0, 0.0, 0.0]),
+                "TRANSLATE" => self.st.m = mul(self.st.m, [1.0, 0.0, 0.0, 1.0, nf(a.get(1).unwrap_or(&Value::Null)), nf(a.get(2).unwrap_or(&Value::Null))]),
+                "SCALE" => self.st.m = mul(self.st.m, [nf(a.get(1).unwrap_or(&Value::Null)) / 256.0, 0.0, 0.0, nf(a.get(2).unwrap_or(&Value::Null)) / 256.0, 0.0, 0.0]),
                 "ROTATE" => {
-                    let t = nf(&a[1]) / 1024.0 * std::f64::consts::TAU;
+                    let t = nf(a.get(1).unwrap_or(&Value::Null)) / 1024.0 * std::f64::consts::TAU;
                     let (c, s) = (t.cos(), t.sin());
                     self.st.m = mul(self.st.m, [c, s, -s, c, 0.0, 0.0]);
                 }
                 "MATRIX" => {
                     self.st.m = mul(self.st.m, [
-                        nf(&a[1]) / 1024.0, nf(&a[2]) / 1024.0, nf(&a[3]) / 1024.0, nf(&a[4]) / 1024.0, nf(&a[5]), nf(&a[6]),
+                        nf(a.get(1).unwrap_or(&Value::Null)) / 1024.0, nf(a.get(2).unwrap_or(&Value::Null)) / 1024.0, nf(a.get(3).unwrap_or(&Value::Null)) / 1024.0, nf(a.get(4).unwrap_or(&Value::Null)) / 1024.0, nf(a.get(5).unwrap_or(&Value::Null)), nf(a.get(6).unwrap_or(&Value::Null)),
                     ]);
                 }
                 "SYMDEF" => {
-                    if let Some(body) = a[2].as_array() {
-                        self.syms.insert(nu(&a[1]), body.clone());
+                    if let Some(body) = a.get(2).unwrap_or(&Value::Null).as_array() {
+                        self.syms.insert(nu(a.get(1).unwrap_or(&Value::Null)), body.clone());
                     }
                 }
                 "USE" => {
-                    let sid = nu(&a[1]);
-                    let p = npt(&a[2]);
-                    let sc = nf(&a[3]);
+                    let sid = nu(a.get(1).unwrap_or(&Value::Null));
+                    let p = npt(a.get(2).unwrap_or(&Value::Null));
+                    let sc = nf(a.get(3).unwrap_or(&Value::Null));
                     if let Some(body) = self.syms.get(&sid).cloned() {
                         let saved = self.st.clone();
                         self.st.m = mul(self.st.m, [sc / 16.0, 0.0, 0.0, sc / 16.0, p.0, p.1]);
@@ -1031,9 +1026,9 @@ impl Interp {
                     cp = p;
                 }
                 "REPEAT" => {
-                    let cnt = nu(&a[1]).min(100_000);
-                    let (dx, dy, dr) = (nf(&a[2]), nf(&a[3]), nf(&a[4]));
-                    let body = a[5].as_array().cloned().unwrap_or_default();
+                    let cnt = nu(a.get(1).unwrap_or(&Value::Null)).min(100_000);
+                    let (dx, dy, dr) = (nf(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null)), nf(a.get(4).unwrap_or(&Value::Null)));
+                    let body = a.get(5).unwrap_or(&Value::Null).as_array().cloned().unwrap_or_default();
                     for i in 0..cnt {
                         if !self.admit_op() || self.depth >= MAX_CALL_DEPTH { break; }
                         let t = dr * i as f64 / 1024.0 * std::f64::consts::TAU;
@@ -1045,8 +1040,8 @@ impl Interp {
                     }
                 }
                 "OBJ" => {
-                    let oid = nu(&a[1]);
-                    let p = npt(&a[2]);
+                    let oid = nu(a.get(1).unwrap_or(&Value::Null));
+                    let p = npt(a.get(2).unwrap_or(&Value::Null));
                     let tick = self.t * 100.0;
                     let val = |prop: u64, d: f64| -> f64 {
                         self.tracks.get(&oid).and_then(|m| m.get(&prop)).map(|(e, k)| crate::maps::ease(*e, k, tick)).unwrap_or(d)
@@ -1074,20 +1069,20 @@ impl Interp {
                 }
                 n if n.starts_with("M3_") => self.m3(n, a),
                 "LINK" => {
-                    let p = npt(&a[1]);
-                    let p1 = apply(self.st.m, Pt(p.0 + nf(&a[2]), p.1 + nf(&a[3])));
+                    let p = npt(a.get(1).unwrap_or(&Value::Null));
+                    let p1 = apply(self.st.m, Pt(p.0 + nf(a.get(2).unwrap_or(&Value::Null)), p.1 + nf(a.get(3).unwrap_or(&Value::Null))));
                     let p0 = apply(self.st.m, p);
-                    self.links.push(json!({"x0": p0.0, "y0": p0.1, "x1": p1.0, "y1": p1.1, "action": nu(&a[4]), "target": a[5].as_str().unwrap_or("")}));
+                    self.links.push(json!({"x0": p0.0, "y0": p0.1, "x1": p1.0, "y1": p1.1, "action": nu(a.get(4).unwrap_or(&Value::Null)), "target": a.get(5).unwrap_or(&Value::Null).as_str().unwrap_or("")}));
                     cp = p;
                 }
                 "IMAGE" => {
-                    let p = npt(&a[1]);
-                    self.image(p, nf(&a[2]), nf(&a[3]), nbyte(&a[4]), a.get(5).unwrap_or(&Value::Null));
+                    let p = npt(a.get(1).unwrap_or(&Value::Null));
+                    self.image(p, nf(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null)), nbyte(a.get(4).unwrap_or(&Value::Null)), a.get(5).unwrap_or(&Value::Null));
                     cp = p;
                 }
-                "XOPM" => self.note_once(&format!("must-understand extension op {}", nu(&a[1]))),
+                "XOPM" => self.note_once(&format!("must-understand extension op {}", nu(a.get(1).unwrap_or(&Value::Null)))),
                 "XOP" => {
-                    if nu(&a[1]) == 64 {
+                    if nu(a.get(1).unwrap_or(&Value::Null)) == 64 {
                         crate::dimdraw::draw(self, &hex_of(a.get(2).unwrap_or(&Value::Null)));
                     }
                 }
@@ -1109,7 +1104,7 @@ impl Interp {
                                     ]
                                 };
                                 for (i, part) in scene.components.into_iter().take(remaining).enumerate() {
-                                    self.components.push(json!({"source": a[1].get("source"), "matrix": self.st.m, "index": i, "reference": part.reference, "kind": part.kind,
+                                    self.components.push(json!({"source": a.get(1).unwrap_or(&Value::Null).get("source"), "matrix": self.st.m, "index": i, "reference": part.reference, "kind": part.kind,
                                         "grid": part.grid, "rotation": part.rotation, "mirror": part.mirror,
                                         "value": part.value, "bounds": transform_box(part.bounds),
                                         "labels": part.labels.into_iter().map(transform_box).collect::<Vec<_>>()}));
@@ -1131,7 +1126,7 @@ impl Interp {
     fn path_op(&mut self, path: &mut PathState, name: &str, a: &[Value]) {
         match name {
             "P_MOVE" => {
-                let p = npt(&a[1]);
+                let p = npt(a.get(1).unwrap_or(&Value::Null));
                 if matches!(path.segs.last(), Some(Seg::M(_))) {
                     path.segs.pop();
                 }
@@ -1141,20 +1136,20 @@ impl Interp {
                 path.last_c = None;
                 path.last_q = None;
             }
-            "P_LINE" => path.line_to(npt(&a[1])),
+            "P_LINE" => path.line_to(npt(a.get(1).unwrap_or(&Value::Null))),
             "P_LINES" => {
-                for p in pts_of(&a[1]) {
+                for p in pts_of(a.get(1).unwrap_or(&Value::Null)) {
                     path.line_to(p);
                 }
             }
             "P_CUBIC" | "P_CUBICS" => {
-                let groups: Vec<&Value> = if name == "P_CUBIC" { vec![&a[1]] } else { a[1].as_array().map(|g| g.iter().collect()).unwrap_or_default() };
+                let groups: Vec<&Value> = if name == "P_CUBIC" { vec![a.get(1).unwrap_or(&Value::Null)] } else { a.get(1).unwrap_or(&Value::Null).as_array().map(|g| g.iter().collect()).unwrap_or_default() };
                 for g in groups {
                     path.cubic(npt(&g[0]), npt(&g[1]), npt(&g[2]));
                 }
             }
             "P_SCUBIC" | "P_SCUBICS" => {
-                let groups: Vec<&Value> = if name == "P_SCUBIC" { vec![&a[1]] } else { a[1].as_array().map(|g| g.iter().collect()).unwrap_or_default() };
+                let groups: Vec<&Value> = if name == "P_SCUBIC" { vec![a.get(1).unwrap_or(&Value::Null)] } else { a.get(1).unwrap_or(&Value::Null).as_array().map(|g| g.iter().collect()).unwrap_or_default() };
                 for g in groups {
                     let cp = path.cp;
                     let c1 = if let Some(lc) = path.last_c { Pt(2.0 * cp.0 - lc.0, 2.0 * cp.1 - lc.1) } else { cp };
@@ -1162,13 +1157,13 @@ impl Interp {
                 }
             }
             "P_QUAD" | "P_QUADS" => {
-                let groups: Vec<&Value> = if name == "P_QUAD" { vec![&a[1]] } else { a[1].as_array().map(|g| g.iter().collect()).unwrap_or_default() };
+                let groups: Vec<&Value> = if name == "P_QUAD" { vec![a.get(1).unwrap_or(&Value::Null)] } else { a.get(1).unwrap_or(&Value::Null).as_array().map(|g| g.iter().collect()).unwrap_or_default() };
                 for g in groups {
                     path.quad(npt(&g[0]), npt(&g[1]));
                 }
             }
             "P_TQUAD" | "P_TQUADS" => {
-                let ends: Vec<Pt> = if name == "P_TQUAD" { vec![npt(&a[1])] } else { pts_of(&a[1]) };
+                let ends: Vec<Pt> = if name == "P_TQUAD" { vec![npt(a.get(1).unwrap_or(&Value::Null))] } else { pts_of(a.get(1).unwrap_or(&Value::Null)) };
                 for e in ends {
                     let cp = path.cp;
                     let c = if let Some(lq) = path.last_q { Pt(2.0 * cp.0 - lq.0, 2.0 * cp.1 - lq.1) } else { cp };
@@ -1178,20 +1173,20 @@ impl Interp {
             "P_CATMULL" | "P_CATMULL_CL" => {
                 let closed = name.ends_with("_CL");
                 let mut pts = vec![path.cp];
-                pts.extend(pts_of(&a[1]));
+                pts.extend(pts_of(a.get(1).unwrap_or(&Value::Null)));
                 let cubs = catmull_to_cubics(&pts, closed);
                 for (_, c1, c2, p3) in &cubs {
                     path.cubic(*c1, *c2, *p3);
                 }
                 if closed {
                     path.segs.push(Seg::Z);
-                    path.cp = pts[0];
+                    if let Some(&first) = pts.first() { path.cp = first; }
                 }
             }
             "P_BSPLINE" | "P_BSPLINE_CL" => {
                 let closed = name.ends_with("_CL");
                 let mut pts = vec![path.cp];
-                pts.extend(pts_of(&a[1]));
+                pts.extend(pts_of(a.get(1).unwrap_or(&Value::Null)));
                 let cubs = bspline_to_cubics(&pts, closed);
                 if closed {
                     if matches!(path.segs.last(), Some(Seg::M(_))) {
@@ -1241,7 +1236,8 @@ impl Interp {
             let mut r = if flags & 1 == 0 { 1usize } else { 2 };
             while r < cells.len() {
                 self.shape(rrect_segs(pos.0, pos.1 + r as f64 * rowh, w, rowh, 0.0), true, false, false, false);
-                r += 2;
+                let Some(next) = r.checked_add(2) else { break };
+                r = next;
             }
             self.st.alpha = saved_a;
             self.st.stroke = saved_s;
@@ -1282,9 +1278,8 @@ impl Interp {
         }
         let lines = flatten(segs, 24);
         let pts: Vec<Pt> = lines.into_iter().flatten().collect();
-        if pts.len() < 2 {
-            return;
-        }
+        let [first, second, ..] = pts.as_slice() else { return };
+        let [.., before_last, last] = pts.as_slice() else { return };
         let mut cum = vec![0.0];
         for (p, q) in pts.iter().zip(pts.iter().skip(1)) {
             cum.push(cum.last().unwrap() + ((q.0 - p.0).powi(2) + (q.1 - p.1).powi(2)).sqrt());
@@ -1296,20 +1291,25 @@ impl Interp {
         let s0 = offset + if align == 0 { 0.0 } else if align == 1 { (ltot - wt) / 2.0 } else { ltot - wt };
         let at = |d: f64| -> (Pt, f64) {
             if d < 0.0 || d > ltot {
-                let (p, q, base, e) = if d < 0.0 { (pts[0], pts[1], pts[0], d) } else { (pts[pts.len() - 2], pts[pts.len() - 1], pts[pts.len() - 1], d - ltot) };
+                let (p, q, base, e) = if d < 0.0 {
+                    (first, second, first, d)
+                } else {
+                    (before_last, last, last, d - ltot)
+                };
                 let ang = (q.1 - p.1).atan2(q.0 - p.0);
                 return (Pt(base.0 + e * ang.cos(), base.1 + e * ang.sin()), ang);
             }
-            for i in 1..cum.len() {
-                if cum[i] >= d {
-                    let (p, q) = (pts[i - 1], pts[i]);
-                    let seg = (cum[i] - cum[i - 1]).max(1e-9);
-                    let u = (d - cum[i - 1]) / seg;
+            for ((p, q), (start, end)) in pts.iter().zip(pts.iter().skip(1))
+                .zip(cum.iter().zip(cum.iter().skip(1)))
+            {
+                if *end >= d {
+                    let seg = (end - start).max(1e-9);
+                    let u = (d - start) / seg;
                     let ang = (q.1 - p.1).atan2(q.0 - p.0);
                     return (Pt(p.0 + (q.0 - p.0) * u, p.1 + (q.1 - p.1) * u), ang);
                 }
             }
-            (*pts.last().unwrap(), 0.0)
+            (*last, 0.0)
         };
         let mut out = Vec::new();
         let mut pos = s0;
@@ -1326,8 +1326,9 @@ impl Interp {
                     let (lx, ly) = (px * k - wch / 2.0, py * k);
                     seg.push(Pt(cx + lx * ca - ly * sa, cy + lx * sa + ly * ca));
                 }
-                out.push(Seg::M(seg[0]));
-                for p in seg.iter().skip(1) {
+                let Some((&first, rest)) = seg.split_first() else { continue };
+                out.push(Seg::M(first));
+                for p in rest {
                     out.push(Seg::L(*p));
                 }
             }
@@ -1403,12 +1404,15 @@ impl Interp {
                 if code[(c, r)] == Color::Dark {
                     let mut c1 = c;
                     while c1 < n && code[(c1, r)] == Color::Dark {
-                        c1 += 1;
+                        let Some(next) = c1.checked_add(1) else { break };
+                        c1 = next;
                     }
-                    segs.extend(rrect_segs(p.0 + c as f64 * module, p.1 + r as f64 * module, (c1 - c) as f64 * module, module, 0.0));
+                    let Some(count) = c1.checked_sub(c).filter(|&count| count > 0) else { break };
+                    segs.extend(rrect_segs(p.0 + c as f64 * module, p.1 + r as f64 * module, count as f64 * module, module, 0.0));
                     c = c1;
                 } else {
-                    c += 1;
+                    let Some(next) = c.checked_add(1) else { break };
+                    c = next;
                 }
             }
         }
@@ -1499,10 +1503,10 @@ impl Interp {
             }
         };
         let y_of = |v: f64| y + h - (v - lo) / (hi - lo) * h;
-        for (si, (name, s)) in parsed.iter().enumerate() {
-            let col = colors[si % colors.len()];
-            self.slots.insert(220 + si as u64, Slot::C(col.0, col.1, col.2, 255));
-            let paint = 221 + si as u64;
+        for ((si, (name, s)), col) in parsed.iter().enumerate().zip(colors.iter().copied().cycle()) {
+            let Ok(series) = u64::try_from(si) else { break };
+            let (Some(slot), Some(paint)) = (220u64.checked_add(series), 221u64.checked_add(series)) else { break };
+            self.slots.insert(slot, Slot::C(col.0, col.1, col.2, 255));
             if style & 15 == 1 {
                 let bw = w / n as f64 / (parsed.len() as f64 + 1.0);
                 self.st.fill = paint;
@@ -1521,9 +1525,9 @@ impl Interp {
                 }
             } else {
                 let pts: Vec<Pt> = s.iter().enumerate().map(|(i, v)| Pt(x_of(i), y_of(v * yexp))).collect();
-                if pts.len() >= 2 {
-                    let mut segs = vec![Seg::M(pts[0])];
-                    segs.extend(pts.iter().skip(1).map(|p| Seg::L(*p)));
+                if let [first, second, rest @ ..] = pts.as_slice() {
+                    let mut segs = vec![Seg::M(*first), Seg::L(*second)];
+                    segs.extend(rest.iter().copied().map(Seg::L));
                     self.st.fill = 0;
                     self.st.stroke = paint;
                     self.st.width = 2.4;
@@ -1617,14 +1621,14 @@ impl Interp {
     }
 
     fn mapview(&mut self, a: &[Value]) {
-        let p = npt(&a[1]);
-        let (w, h) = (nf(&a[2]), nf(&a[3]));
+        let p = npt(a.get(1).unwrap_or(&Value::Null));
+        let (w, h) = (nf(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null)));
         let mv = Mv {
             x: p.0, y: p.1, w, h,
-            la0: nf(&a[4]) / 1e5, lo0: nf(&a[5]) / 1e5, la1: nf(&a[6]) / 1e5, lo1: nf(&a[7]) / 1e5,
-            proj: nbyte(&a[8]),
+            la0: nf(a.get(4).unwrap_or(&Value::Null)) / 1e5, lo0: nf(a.get(5).unwrap_or(&Value::Null)) / 1e5, la1: nf(a.get(6).unwrap_or(&Value::Null)) / 1e5, lo1: nf(a.get(7).unwrap_or(&Value::Null)) / 1e5,
+            proj: nbyte(a.get(8).unwrap_or(&Value::Null)),
         };
-        let basemap = nu(&a[9]);
+        let basemap = nu(a.get(9).unwrap_or(&Value::Null));
         self.labels.clear();
         self.reference_cities.clear();
         self.reference_text.clear();
@@ -1664,7 +1668,7 @@ impl Interp {
             self.mark = Some(format!("map-guides-{}", self.tile_plans.len()));
             crate::map_context::draw(self, &mv, bbox);
             let mut plan = crate::tiles::plan(&mv, "usgs-topo");
-            plan["matrix"] = json!(self.st.m);
+            if let Some(plan) = plan.as_object_mut() { plan.insert("matrix".into(), json!(self.st.m)); }
             self.tile_plans.push(plan);
             self.mark = mark;
             self.st = state;
@@ -1837,9 +1841,11 @@ impl Interp {
         for i in i0..=i1 {
             for j in j0..=j1 {
                 let lon_a = i as f64 / n * 360.0 - 180.0;
-                let lon_b = (i + 1) as f64 / n * 360.0 - 180.0;
+                let Some(next_i) = i.checked_add(1) else { continue };
+                let lon_b = f64::from(next_i) / n * 360.0 - 180.0;
                 let lat_a = (std::f64::consts::PI * (1.0 - 2.0 * j as f64 / n)).sinh().atan().to_degrees();
-                let lat_b = (std::f64::consts::PI * (1.0 - 2.0 * (j + 1) as f64 / n)).sinh().atan().to_degrees();
+                let Some(next_j) = j.checked_add(1) else { continue };
+                let lat_b = (std::f64::consts::PI * (1.0 - 2.0 * f64::from(next_j) / n)).sinh().atan().to_degrees();
                 let p = self.project(mv, lat_a, lon_a);
                 let q = self.project(mv, lat_b, lon_b);
                 self.shape(rrect_segs(p.0.min(q.0), p.1.min(q.1), (q.0 - p.0).abs(), (q.1 - p.1).abs(), 0.0), false, true, false, false);
@@ -1908,46 +1914,46 @@ impl Interp {
     fn m3(&mut self, name: &str, a: &[Value]) {
         match name {
             "M3_LATHE" | "M3_EXTRUDE" => {
-                let id = nu(&a[1]);
-                let flags = nu(&a[3]);
-                let paint = nu(&a[4]);
-                let prof = pts_of(&a[5]);
+                let id = nu(a.get(1).unwrap_or(&Value::Null));
+                let flags = nu(a.get(3).unwrap_or(&Value::Null));
+                let paint = nu(a.get(4).unwrap_or(&Value::Null));
+                let prof = pts_of(a.get(5).unwrap_or(&Value::Null));
                 if name == "M3_LATHE" {
                     let p: Vec<(f64, f64)> = prof.iter().map(|p| (p.0, p.1)).collect();
-                    self.scene.lathe(id, &p, usize::try_from(nu(&a[2])).unwrap_or(usize::MAX), flags, paint);
+                    self.scene.lathe(id, &p, usize::try_from(nu(a.get(2).unwrap_or(&Value::Null))).unwrap_or(usize::MAX), flags, paint);
                 } else {
                     let p: Vec<(f64, f64)> = prof.iter().map(|p| (p.0, p.1)).collect();
-                    self.scene.extrude(id, &p, nf(&a[2]), paint);
+                    self.scene.extrude(id, &p, nf(a.get(2).unwrap_or(&Value::Null)), paint);
                 }
             }
             "M3_MESH" => self.note_once("M3_MESH is accepted; complex meshes draw when vertices parse"),
             "M3_WIRE" => {
-                let id = nu(&a[1]);
-                let paint = nu(&a[2]);
-                let width = nf(&a[3]);
-                let lines = a[4].as_array().cloned().unwrap_or_default();
+                let id = nu(a.get(1).unwrap_or(&Value::Null));
+                let paint = nu(a.get(2).unwrap_or(&Value::Null));
+                let width = nf(a.get(3).unwrap_or(&Value::Null));
+                let lines = a.get(4).unwrap_or(&Value::Null).as_array().cloned().unwrap_or_default();
                 let lines: Vec<Vec<(f64, f64, f64)>> = lines.iter().map(|ln| {
                     ln.as_array().unwrap_or(&vec![]).iter().map(|p| (nf(&p[0]), nf(&p[1]), nf(&p[2]))).collect()
                 }).collect();
                 self.scene.wire(id, paint, width, &lines);
             }
             "M3_PLACE" => {
-                let gid = nu(&a[1]);
-                let child = nu(&a[2]);
-                let pos = (nf(&a[3]), nf(&a[4]), nf(&a[5]));
-                let rot = (nf(&a[6]), nf(&a[7]), nf(&a[8]));
-                let sc = nf(&a[9]) / 256.0;
-                let paint = nu(&a[10]);
-                let anim = nu(&a[11]);
+                let gid = nu(a.get(1).unwrap_or(&Value::Null));
+                let child = nu(a.get(2).unwrap_or(&Value::Null));
+                let pos = (nf(a.get(3).unwrap_or(&Value::Null)), nf(a.get(4).unwrap_or(&Value::Null)), nf(a.get(5).unwrap_or(&Value::Null)));
+                let rot = (nf(a.get(6).unwrap_or(&Value::Null)), nf(a.get(7).unwrap_or(&Value::Null)), nf(a.get(8).unwrap_or(&Value::Null)));
+                let sc = nf(a.get(9).unwrap_or(&Value::Null)) / 256.0;
+                let paint = nu(a.get(10).unwrap_or(&Value::Null));
+                let anim = nu(a.get(11).unwrap_or(&Value::Null));
                 self.scene.place(gid, child, rot, pos, sc, paint, anim);
             }
             "M3_REPEAT" => {
-                let gid = nu(&a[1]);
-                let child = nu(&a[2]);
-                let cnt = nu(&a[3]).min(10_000);
-                let (tx, ty, tz) = (nf(&a[4]), nf(&a[5]), nf(&a[6]));
-                let (rx, ry, rz) = (nf(&a[7]), nf(&a[8]), nf(&a[9]));
-                let paint = nu(&a[10]);
+                let gid = nu(a.get(1).unwrap_or(&Value::Null));
+                let child = nu(a.get(2).unwrap_or(&Value::Null));
+                let cnt = nu(a.get(3).unwrap_or(&Value::Null)).min(10_000);
+                let (tx, ty, tz) = (nf(a.get(4).unwrap_or(&Value::Null)), nf(a.get(5).unwrap_or(&Value::Null)), nf(a.get(6).unwrap_or(&Value::Null)));
+                let (rx, ry, rz) = (nf(a.get(7).unwrap_or(&Value::Null)), nf(a.get(8).unwrap_or(&Value::Null)), nf(a.get(9).unwrap_or(&Value::Null)));
+                let paint = nu(a.get(10).unwrap_or(&Value::Null));
                 for i in 0..cnt {
                     if !self.admit_op() { break; }
                     let i = i as f64;
@@ -1956,12 +1962,12 @@ impl Interp {
                 }
             }
             "M3_CAMERA" => {
-                let dist = nf(&a[3]);
+                let dist = nf(a.get(3).unwrap_or(&Value::Null));
                 let dist = if self.view_dist_mul > 0.0 { dist * self.view_dist_mul } else { dist };
-                self.scene.camera = (nf(&a[1]) + self.view_yaw, nf(&a[2]) + self.view_pitch, dist);
+                self.scene.camera = (nf(a.get(1).unwrap_or(&Value::Null)) + self.view_yaw, nf(a.get(2).unwrap_or(&Value::Null)) + self.view_pitch, dist);
             }
-            "M3_LIGHT" => self.scene.light = (nf(&a[1]), nf(&a[2]), nf(&a[3])),
-            "M3_DRAW" => self.draw3d(nu(&a[1]), npt(&a[2]), nf(&a[3]), nu(&a[4])),
+            "M3_LIGHT" => self.scene.light = (nf(a.get(1).unwrap_or(&Value::Null)), nf(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null))),
+            "M3_DRAW" => self.draw3d(nu(a.get(1).unwrap_or(&Value::Null)), npt(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null)), nu(a.get(4).unwrap_or(&Value::Null))),
             _ => self.note_once(&format!("{name} is not drawn in this build")),
         }
     }
@@ -1982,13 +1988,9 @@ impl Interp {
         let alpha = self.st.alpha / 255.0;
         for (face, pts, paint, extra, _) in prims {
             let col = self.color_of(paint);
-            if pts.len() < 2 {
-                continue;
-            }
-            let mut segs = vec![Seg::M(pts[0])];
-            for p in pts.iter().skip(1) {
-                segs.push(Seg::L(*p));
-            }
+            let [first, second, rest @ ..] = pts.as_slice() else { continue };
+            let mut segs = vec![Seg::M(*first), Seg::L(*second)];
+            segs.extend(rest.iter().copied().map(Seg::L));
             if face {
                 segs.push(Seg::Z);
                 let sh = if mode & 1 != 0 { extra } else { 1.0 };
@@ -2091,7 +2093,7 @@ pub(crate) fn land_ops() -> &'static Vec<Value> {
         let bytes = include_bytes!("../../../scribe/lib/ne110_land.sbrd");
         let doc = decode::decode(bytes, Policy::BestEffort).map(|d| d.value).unwrap_or(json!({}));
         let mut ops = Vec::new();
-        if let Some(chunks) = doc["chunks"].as_array() {
+        if let Some(chunks) = doc.get("chunks").and_then(Value::as_array) {
             for c in chunks {
                 if let Some(o) = c["ops"].as_array() {
                     for op in o {
@@ -2133,7 +2135,8 @@ fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<C
             let mut prev = String::new();
             for (segs, eo) in &c.clips {
                 let id = format!("c{cid}");
-                cid += 1;
+                let Some(next) = cid.checked_add(1) else { break };
+                cid = next;
                 let rule = if *eo { "evenodd" } else { "nonzero" };
                 let extra = if prev.is_empty() { String::new() } else { format!(" clip-path=\"url(#{prev})\"") };
                 defs.push_str(&format!("<clipPath id=\"{id}\"{extra}><path d=\"{}\" clip-rule=\"{rule}\"/></clipPath>", path_d(segs)));
@@ -2214,7 +2217,8 @@ fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool, p
         Some(Paint::Solid(r, g, b, a)) => format!(" {attr}=\"{}\"", rgba((*r, *g, *b, *a))),
         Some(Paint::Lin { a, b, stops }) => {
             let id = format!("g{gid}");
-            *gid += 1;
+            let Some(next) = gid.checked_add(1) else { return format!(" {attr}=\"none\"") };
+            *gid = next;
             let mut st = String::new();
             for (o, c) in stops {
                 st.push_str(&format!("<stop offset=\"{}\" stop-color=\"{}\"/>", fmt(*o), rgba(*c)));
@@ -2227,7 +2231,8 @@ fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool, p
         }
         Some(Paint::Rad { c, r, stops }) => {
             let id = format!("g{gid}");
-            *gid += 1;
+            let Some(next) = gid.checked_add(1) else { return format!(" {attr}=\"none\"") };
+            *gid = next;
             let mut st = String::new();
             for (o, col) in stops {
                 st.push_str(&format!("<stop offset=\"{}\" stop-color=\"{}\"/>", fmt(*o), rgba(*col)));
@@ -2240,7 +2245,8 @@ fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool, p
         }
         Some(Paint::Hatch { style, spacing, width, fg, bg }) => {
             let id = format!("g{gid}");
-            *gid += 1;
+            let Some(next) = gid.checked_add(1) else { return format!(" {attr}=\"none\"") };
+            *gid = next;
             let sp = spacing.max(2.0);
             let sw = (width / 2.0).max(0.4);
             let bg = bg.map(rgba).unwrap_or_else(|| "none".into());
@@ -2269,13 +2275,16 @@ fn b64(data: &[u8]) -> String {
     const T: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::new();
     for chunk in data.chunks(3) {
-        let mut n = (chunk[0] as u32) << 16;
-        if chunk.len() > 1 { n |= (chunk[1] as u32) << 8; }
-        if chunk.len() > 2 { n |= chunk[2] as u32; }
-        out.push(T[((n >> 18) & 63) as usize] as char);
-        out.push(T[((n >> 12) & 63) as usize] as char);
-        out.push(if chunk.len() > 1 { T[((n >> 6) & 63) as usize] as char } else { '=' });
-        out.push(if chunk.len() > 2 { T[(n & 63) as usize] as char } else { '=' });
+        let Some((&first, rest)) = chunk.split_first() else { continue };
+        let second = rest.first().copied();
+        let third = rest.get(1).copied();
+        let n = u32::from_be_bytes([0, first, second.unwrap_or_default(), third.unwrap_or_default()]);
+        let symbol = |value| usize::try_from(value).ok()
+            .and_then(|i| T.get(i)).copied().map(char::from).unwrap_or('=');
+        out.push(symbol((n >> 18) & 63));
+        out.push(symbol((n >> 12) & 63));
+        out.push(if second.is_some() { symbol((n >> 6) & 63) } else { '=' });
+        out.push(if third.is_some() { symbol(n & 63) } else { '=' });
     }
     out
 }
@@ -2285,7 +2294,8 @@ fn hex_of(v: &Value) -> Vec<u8> {
     let s = v.get("$hex").and_then(|x| x.as_str()).or_else(|| v.as_str()).unwrap_or("");
     let nibble = |byte| char::from(byte).to_digit(16)
         .and_then(|v| u8::try_from(v).ok()).unwrap_or_default();
-    s.as_bytes().chunks_exact(2).map(|pair| (nibble(pair[0]) << 4) | nibble(pair[1])).collect()
+    let (pairs, _) = s.as_bytes().as_chunks::<2>();
+    pairs.iter().map(|&[a, b]| (nibble(a) << 4) | nibble(b)).collect()
 }
 
 fn format_g(v: f64) -> String {
@@ -2311,7 +2321,9 @@ fn tag_schematics(ops: &mut [Value], chunk: usize, ordinal: &mut usize) {
     for op in ops {
         match op[0].as_str() {
             Some("SCHEM") => {
-                if op[1].is_object() { op[1]["source"] = json!([chunk, *ordinal]); }
+                if let Some(obj) = op.get_mut(1).and_then(Value::as_object_mut) {
+                    obj.insert("source".into(), json!([chunk, *ordinal]));
+                }
                 *ordinal = ordinal.saturating_add(1);
             }
             Some(kind @ ("SYMDEF" | "REPEAT")) => {
@@ -2371,7 +2383,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     let mut audio = Vec::new();
     let mut timeline = Value::Null;
     let mut pages = vec![json!({"page": 0, "title": ""})];
-    let mut chunks = doc["chunks"].as_array().cloned().unwrap_or_default();
+    let mut chunks = doc.get("chunks").and_then(Value::as_array).cloned().unwrap_or_default();
     // Attach source addresses to the renderer's private copy before templates
     // expand. Symbol calls and repeats carry these addresses into each placement.
     for (ci, chunk) in chunks.iter_mut().enumerate() {
@@ -2384,7 +2396,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     if !extra.is_empty() {
         if let Ok(ex) = decode::decode(extra, Policy::BestEffort) {
             let have: std::collections::HashSet<u64> = chunks.iter().filter(|c| c["type"].as_str() == Some("T")).map(|c| nu(&c["tid"])).collect();
-            if let Some(more) = ex.value["chunks"].as_array() {
+            if let Some(more) = ex.value.get("chunks").and_then(Value::as_array) {
                 for c in more.iter().filter(|c| c["type"].as_str() == Some("T") && !have.contains(&nu(&c["tid"]))) {
                     chunks.insert(0, c.clone());
                 }
@@ -2438,7 +2450,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             _ => {}
         }
     }
-    if let Some(ws) = doc["warnings"].as_array() {
+    if let Some(ws) = doc.get("warnings").and_then(Value::as_array) {
         for w in ws {
             if let Some(s) = w.as_str() {
                 it.notices.push(s.to_string());
@@ -2457,7 +2469,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         if t == "p" {
             // Preview labels are inert. The independent validated REF API gates
             // authoring targets; this view neither applies edits nor grants IDs.
-            if let Some(encoded) = c["data"]["$hex"].as_str() {
+            if let Some(encoded) = c.get("data").and_then(|d| d.get("$hex")).and_then(Value::as_str) {
                 reference_notices.extend(crate::refs::reference_notices_hex(encoded));
             }
             continue;
@@ -2509,8 +2521,10 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
                 continue;
             };
             it.fields = c["values"].as_array().map(|v| v.iter().map(|s| s.as_str().unwrap_or("").to_string()).collect()).unwrap_or_default();
-            it.begin_canvas(nf(&tmpl["w"]), nf(&tmpl["h"]), nu(&tmpl["bg"]), tmpl["ops"].as_array().unwrap_or(&vec![]));
-            it.exec(tmpl["ops"].as_array().unwrap_or(&vec![]));
+            let field = |name| tmpl.get(name).unwrap_or(&Value::Null);
+            let ops = field("ops").as_array().map(Vec::as_slice).unwrap_or_default();
+            it.begin_canvas(nf(field("w")), nf(field("h")), nu(field("bg")), ops);
+            it.exec(ops);
         }
     }
     if it.w == 0.0 {

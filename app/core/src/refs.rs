@@ -93,7 +93,8 @@ fn read_entry(r: &mut R<'_>, prev_origin: Option<&str>) -> Result<Reference, Rea
     } else {
         u128::from(rel)
     };
-    let target = r.raw(ID_LENS[usize::from((flags >> 3) & 3)])?.to_vec();
+    let len = ID_LENS.get(usize::from((flags >> 3) & 3)).copied().ok_or_else(|| ReadError("invalid reference ID length".into()))?;
+    let target = r.raw(len)?.to_vec();
     let origin = if flags & 4 != 0 {
         let n = r.size()?;
         match r.raw(n)? {
@@ -196,7 +197,7 @@ pub fn inspect(bytes: &[u8], complete: bool) -> Result<ReceiptReferences, ReadEr
     let mut hash = Sha256::new();
     hash.update(ID_DOMAIN);
     hash.update([version]);
-    hash.update(&raw[library_start..r.p]);
+    hash.update(raw.get(library_start..r.p).ok_or_else(|| ReadError("invalid library frame".into()))?);
     let mut framed_refs = Vec::new();
     let mut seen = 0usize;
     while r.more() {
@@ -211,12 +212,12 @@ pub fn inspect(bytes: &[u8], complete: bool) -> Result<ReceiptReferences, ReadEr
         }
         let len = r.size()?;
         let data = r.raw(len)?;
-        let carried = &raw[start..r.p];
-        let checksum = r.raw(2)?;
+        let carried = raw.get(start..r.p).ok_or_else(|| ReadError("invalid chunk frame".into()))?;
+        let checksum: [u8; 2] = r.raw(2)?.try_into().map_err(|_| ReadError("short checksum".into()))?;
         if !crate::fuel::charge(carried.len().saturating_add(carried.len())) {
             return Err(ReadError(crate::fuel::EXHAUSTED.into()));
         }
-        if crc16(carried) != u16::from_be_bytes([checksum[0], checksum[1]]) {
+        if crc16(carried) != u16::from_be_bytes(checksum) {
             return Err(ReadError("chunk CRC failed".into()));
         }
         if typ & 0x7f == b'q' {

@@ -143,6 +143,23 @@ fn local_payload_error(err: &ReadError) -> bool {
     err.0.starts_with(NEST_ERR) || err.0 == TABLE_ERR || err.0 == TABLE_SHAPE_ERR || err.0 == ARITH_ERR || err.0 == stx::ARITH_ERR || err.0.starts_with(SCHEM_ERR) || err.0 == fuel::EXHAUSTED
 }
 
+fn required_index<T>(items: &[T], index: usize) -> Result<&T, ReadError> {
+    items.get(index).ok_or_else(|| ReadError("missing decoded operand".into()))
+}
+
+fn required_index_mut<T>(items: &mut [T], index: usize) -> Result<&mut T, ReadError> {
+    items.get_mut(index).ok_or_else(|| ReadError("missing decoded operand".into()))
+}
+
+fn points_value(points: Vec<Vec<i64>>, dims: usize) -> Result<Value, ReadError> {
+    points.into_iter().map(|p| match (dims, p.as_slice()) {
+        (1, [x]) => Ok(jn(*x)),
+        (2, [x, y]) => Ok(json!([x, y])),
+        (3, [x, y, z]) => Ok(json!([x, y, z])),
+        _ => Err(ReadError("invalid decoded coordinate dimension".into())),
+    }).collect::<Result<Vec<_>, _>>().map(Value::Array)
+}
+
 fn dec_chain(r: &mut R, pen: &mut Pen, lay: Layout) -> Result<Vec<Vec<(i64, i64)>>, ReadError> {
     let hdr = r.u()?;
     let n = usize::try_from(hdr >> 1).map_err(|_| ReadError("length or count does not fit".into()))?;
@@ -165,17 +182,17 @@ fn dec_chain(r: &mut R, pen: &mut Pen, lay: Layout) -> Result<Vec<Vec<(i64, i64)
         for &(pref, idx) in lay.steps {
             let rf = match pref {
                 Pref::Cur => cur,
-                Pref::At(i) => recon[i],
+                Pref::At(i) => *required_index(&recon, i)?,
             };
             let (dx, dy) = nxt(r)?;
-            recon[idx] = (add_i64(rf.0, scale_i64(dx, q)?)?, add_i64(rf.1, scale_i64(dy, q)?)?);
-            got[idx] = true;
+            *required_index_mut(&mut recon, idx)? = (add_i64(rf.0, scale_i64(dx, q)?)?, add_i64(rf.1, scale_i64(dy, q)?)?);
+            *required_index_mut(&mut got, idx)? = true;
         }
         if got.iter().any(|g| !g) {
             return Err(ReadError("incomplete curve group".into()));
         }
         out.push(recon.clone());
-        cur = recon[lay.end];
+        cur = *required_index(&recon, lay.end)?;
     }
     pen.x = cur.0;
     pen.y = cur.1;
@@ -192,17 +209,18 @@ fn single_dec(r: &mut R, pen: &mut Pen, lay: Layout) -> Result<Value, ReadError>
     for &(pref, idx) in lay.steps {
         let rf = match pref {
             Pref::Cur => cur,
-            Pref::At(i) => recon[i],
+            Pref::At(i) => *required_index(&recon, i)?,
         };
-        recon[idx] = (add_i64(rf.0, r.s()?)?, add_i64(rf.1, r.s()?)?);
+        *required_index_mut(&mut recon, idx)? = (add_i64(rf.0, r.s()?)?, add_i64(rf.1, r.s()?)?);
         // references to earlier points use recon; "cur" stays the original pen
         // until we only update cur when pref is Cur? Python keeps `cur` as the
         // starting pen for ref_key == "cur", and recon for numeric refs. It does
         // NOT move `cur` inside the group. Good: I don't update `cur`.
         let _ = rf;
     }
-    pen.x = recon[lay.end].0;
-    pen.y = recon[lay.end].1;
+    let &(x, y) = required_index(&recon, lay.end)?;
+    pen.x = x;
+    pen.y = y;
     Ok(Value::Array(recon.iter().map(|&(x, y)| pt(x, y)).collect()))
 }
 
@@ -275,7 +293,7 @@ fn dec_field(r: &mut R, f: &str) -> Result<Value, ReadError> {
         }
         "slist" => {
             let vals = dec_deltas(r)?;
-            Ok(Value::Array(deltas_to_pts(&vals, 1, 1)?.into_iter().map(|p| jn(p[0])).collect()))
+            points_value(deltas_to_pts(&vals, 1, 1)?, 1)
         }
         "SER" => {
             let n = r.size()?;
@@ -296,7 +314,7 @@ fn dec_field(r: &mut R, f: &str) -> Result<Value, ReadError> {
             }
             let mut pen = Pen::new();
             let g = dec_chain(r, &mut pen, L_PT)?;
-            Ok(Value::Array(g.into_iter().map(|grp| pt(grp[0].0, grp[0].1)).collect()))
+            g.iter().map(|grp| required_index(grp, 0).map(|&(x, y)| pt(x, y))).collect::<Result<Vec<_>, _>>().map(Value::Array)
         }
         "P3L" => {
             let n = r.u()?;
@@ -304,9 +322,7 @@ fn dec_field(r: &mut R, f: &str) -> Result<Value, ReadError> {
                 return Ok(json!([]));
             }
             let vals = dec_deltas(r)?;
-            Ok(Value::Array(
-                deltas_to_pts(&vals, 3, 1)?.into_iter().map(|p| json!([p[0], p[1], p[2]])).collect(),
-            ))
+            points_value(deltas_to_pts(&vals, 3, 1)?, 3)
         }
         "P3LL" => {
             let n = r.size()?;
@@ -338,7 +354,7 @@ fn dec_field(r: &mut R, f: &str) -> Result<Value, ReadError> {
             let pts = deltas_to_pts(&vals, 2, scale)?;
             Ok(json!([
                 q,
-                pts.into_iter().map(|p| json!([p[0], p[1]])).collect::<Vec<_>>()
+                points_value(pts, 2)?
             ]))
         }
         _ => Err(ReadError(format!("bad field {f}"))),
@@ -363,7 +379,7 @@ fn field_one(r: &mut R, pen: &mut Pen, f: &str, version: u8, skipped: &mut Vec<u
         "S2" => single_dec(r, pen, L_S2),
         "L" => {
             let g = dec_chain(r, pen, L_PT)?;
-            Ok(Value::Array(g.into_iter().map(|grp| pt(grp[0].0, grp[0].1)).collect()))
+            g.iter().map(|grp| required_index(grp, 0).map(|&(x, y)| pt(x, y))).collect::<Result<Vec<_>, _>>().map(Value::Array)
         }
         "LC3" => Ok(groups_to_pts(&dec_chain(r, pen, L_C3)?)),
         "LQ2" => Ok(groups_to_pts(&dec_chain(r, pen, L_Q2)?)),
@@ -691,7 +707,7 @@ fn dec_wpt(r: &mut R) -> Result<Vec<Value>, ReadError> {
     let wid = nu(r.u()?);
     let fl = r.u8()?;
     let pr = if fl & 128 != 0 { Some(rprec(r)?) } else { None };
-    let tl = pr.as_ref().and_then(|p| p["$prec"][2].as_u64()).unwrap_or(0);
+    let tl = pr.as_ref().and_then(|p| p.get("$prec")?.get(2)?.as_u64()).unwrap_or(0);
     let tl = u32::try_from(tl).map_err(|_| ReadError("time precision does not fit".into()))?;
     let lat = jn(r.s()?);
     let lon = jn(r.s()?);
@@ -748,7 +764,7 @@ fn dec_track(r: &mut R) -> Result<Vec<Value>, ReadError> {
     let name = Value::String(tstr(r)?);
     let fl = r.u8()?;
     let pr = if fl & 128 != 0 { Some(rprec(r)?) } else { None };
-    let tl = pr.as_ref().and_then(|p| p["$prec"][2].as_u64()).unwrap_or(0);
+    let tl = pr.as_ref().and_then(|p| p.get("$prec")?.get(2)?.as_u64()).unwrap_or(0);
     let tl = u32::try_from(tl).map_err(|_| ReadError("time precision does not fit".into()))?;
     let has_e = fl & 1 != 0;
     let has_t = fl & 2 != 0;
@@ -782,13 +798,13 @@ fn dec_track(r: &mut R) -> Result<Vec<Value>, ReadError> {
             tm.map(jn).unwrap_or(Value::Null)
         ]));
         for i in 0..n.saturating_sub(1) {
-            la = add_i64(la, dla[i])?;
-            lo = add_i64(lo, dlo[i])?;
+            la = add_i64(la, *required_index(&dla, i)?)?;
+            lo = add_i64(lo, *required_index(&dlo, i)?)?;
             if let Some(ref d) = dele {
-                ele = Some(add_i64(ele.unwrap_or(0), d[i])?);
+                ele = Some(add_i64(ele.unwrap_or(0), *required_index(d, i)?)?);
             }
             if let Some(ref d) = dtm {
-                tm = Some(add_i64(tm.unwrap_or(0), d[i])?);
+                tm = Some(add_i64(tm.unwrap_or(0), *required_index(d, i)?)?);
             } else if has_t {
                 tm = Some(add_i64(tm.unwrap_or(0), dt0)?);
             }
@@ -828,8 +844,8 @@ fn dec_area(r: &mut R) -> Result<Vec<Value>, ReadError> {
         let dlo = dec_series(r, npts.saturating_sub(1))?;
         let mut ring = vec![json!([la, lo])];
         for i in 0..npts.saturating_sub(1) {
-            la = add_i64(la, dla[i])?;
-            lo = add_i64(lo, dlo[i])?;
+            la = add_i64(la, *required_index(&dla, i)?)?;
+            lo = add_i64(lo, *required_index(&dlo, i)?)?;
             ring.push(json!([la, lo]));
         }
         rings.push(Value::Array(ring));
@@ -1018,13 +1034,13 @@ fn parse_payload(t: &str, p: &[u8], version: u8, skipped: &mut Vec<u8>, table_wo
         }
         "X" | "x" => {
             m.insert("ext_id".into(), nu(r.u()?));
-            m.insert("data".into(), hexv(&p[r.p..]));
+            m.insert("data".into(), hexv(p.get(r.p..).ok_or_else(|| ReadError("invalid chunk payload".into()))?));
             vec![]
         }
         "F" => {
             m.insert("tid".into(), nu(r.u()?));
-            let crc = r.raw(2)?;
-            m.insert("tcrc".into(), jn(u16::from_be_bytes([crc[0], crc[1]]) as i64));
+            let crc: [u8; 2] = r.raw(2)?.try_into().map_err(|_| ReadError("short checksum".into()))?;
+            m.insert("tcrc".into(), jn(u16::from_be_bytes(crc) as i64));
             let n = r.size()?;
             let mut vals = Vec::with_capacity(crate::read::cap(n));
             for _ in 0..n {
@@ -1085,10 +1101,10 @@ fn check_libs(libset: u64, libs: &Value) -> Vec<String> {
     if libset == 0 {
         let arr = libs.as_array().cloned().unwrap_or_default();
         for ent in arr {
-            let a = ent.as_array().unwrap();
-            let id = a[0].as_u64().unwrap_or(0);
-            let ver = a[1].as_u64().unwrap_or(0);
-            let h = a[2]["$hex"].as_str().unwrap_or("");
+            let Some([id, ver, hash]) = ent.as_array().map(Vec::as_slice) else { continue };
+            let id = id.as_u64().unwrap_or(0);
+            let ver = ver.as_u64().unwrap_or(0);
+            let h = hash.get("$hex").and_then(Value::as_str).unwrap_or("");
             match lib_info(id) {
                 None => out.push(mismatch(id, ver, None)),
                 Some((name, local, hash2)) => {
@@ -1188,7 +1204,7 @@ pub(crate) fn zstd_decode(data: &[u8], dict: Option<&[u8]>, budget: usize) -> Re
     let cap64 = u64::try_from(cap).map_err(|_| "inflate cap does not fit".to_string())?;
     let window = header.header.window_size().map_err(|e| format!("{e:?}"))?;
     if window > 1_048_576 || header.header.frame_content_size() > cap64 {
-        return Err("zstd window or content size exceeds receive limit".into());
+        return Err("zstd expands past the receive limit (declared window or content size)".into());
     }
     let mut frame = ruzstd::FrameDecoder::new();
     if let Some(d) = dict {
@@ -1242,12 +1258,12 @@ const IGNORABLE_CLASS: u64 = ((1 << 30) - 1) & !((1 << 14) - 1);
 pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
     let _fuel = fuel::Scope::enter();
     let (form, body) = if data.first() == Some(&0x89) {
-        if data.len() < FILE_MAGIC.len() || &data[..FILE_MAGIC.len()] != FILE_MAGIC {
+        let Some(stream) = data.strip_prefix(FILE_MAGIC) else {
             return Err(DecErr::Damaged(
                 "damaged SCRIBE file magic (line endings or the high bit changed in transfer; send it as binary)".into(),
             ));
-        }
-        ("file", &data[FILE_MAGIC.len()..])
+        };
+        ("file", stream)
     } else {
         ("stream", data)
     };
@@ -1332,7 +1348,7 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
             let nlen = r.size().map_err(|e| DecErr::Damaged(e.0))?;
             let mut payload = r.raw(nlen).map_err(|e| DecErr::Damaged(e.0))?.to_vec();
             let crc_b = r.raw(2).map_err(|e| DecErr::Damaged(e.0))?;
-            let got = u16::from_be_bytes([crc_b[0], crc_b[1]]);
+            let got = u16::from_be_bytes(crc_b.try_into().map_err(|_| DecErr::Damaged("short checksum".into()))?);
             let covered = body.get(start..r.p.saturating_sub(2))
                 .ok_or_else(|| DecErr::Damaged("invalid frame boundary".into()))?;
             if !fuel::charge(covered.len()) {
@@ -1349,7 +1365,7 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
                 if cmode == 2 {
                     dver = pr.u().map_err(|e| DecErr::Damaged(e.0))?;
                 }
-                let frame = payload[pr.p..].to_vec();
+                let frame = payload.get(pr.p..).ok_or_else(|| DecErr::Damaged("invalid compressed body".into()))?.to_vec();
                 match cmode {
                     1 => match zstd_decode(&frame, None, inflate_left) {
                         Ok(p) => {
@@ -1436,11 +1452,11 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
                 Err(e) => return Err(DecErr::Damaged(e.0)),
             };
             if effective == Policy::Reject {
-                if let Some(xm) = find_xopm(&c["ops"]) {
+                if let Some(xm) = c.get("ops").and_then(find_xopm) {
                     return Err(DecErr::Reject(format!("unknown must-understand extension op {xm}")));
                 }
                 if t == "X" {
-                    let id = c["ext_id"].as_u64().unwrap_or(0);
+                    let id = c.get("ext_id").and_then(Value::as_u64).unwrap_or(0);
                     return Err(DecErr::Reject(format!("unknown must-understand extension chunk {id}")));
                 }
             }

@@ -1,4 +1,5 @@
 //! Simple 3D (lathe, extrude, Lambert). Matches `scribe/r3d.py`.
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 
 use crate::{fuel::{charge, Scope}, geom::Pt};
 
@@ -16,21 +17,26 @@ type V3 = (f64, f64, f64);
 type M3 = [[f64; 3]; 3];
 
 fn mm(a: M3, b: M3) -> M3 {
-    let mut o = [[0.0; 3]; 3];
-    for i in 0..3 {
-        for j in 0..3 {
-            o[i][j] = a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j];
-        }
-    }
-    o
+    let [b0, b1, b2] = b;
+    a.map(|[x, y, z]| {
+        let row = |u, v, w| x * u + y * v + z * w;
+        let [u0, u1, u2] = b0;
+        let [v0, v1, v2] = b1;
+        let [w0, w1, w2] = b2;
+        [row(u0, v0, w0), row(u1, v1, w1), row(u2, v2, w2)]
+    })
 }
 fn mv(a: M3, v: V3) -> V3 {
-    (
-        a[0][0] * v.0 + a[0][1] * v.1 + a[0][2] * v.2,
-        a[1][0] * v.0 + a[1][1] * v.1 + a[1][2] * v.2,
-        a[2][0] * v.0 + a[2][1] * v.1 + a[2][2] * v.2,
-    )
+    let [x, y, z] = a.map(|[a, b, c]| a * v.0 + b * v.1 + c * v.2);
+    (x, y, z)
 }
+
+// One ordered edge per input vertex, including the closing edge. The first
+// iterator makes this finite; an empty ring produces no edges.
+fn cyclic_edges<T>(points: &[T]) -> impl Iterator<Item = (&T, &T)> {
+    points.iter().zip(points.iter().cycle().skip(1))
+}
+
 fn rotm(rx: f64, ry: f64, rz: f64) -> M3 {
     let (ax, ay, az) = (rx / 1024.0 * TAU, ry / 1024.0 * TAU, rz / 1024.0 * TAU);
     let (cx, sx, cy, sy, cz, sz) = (ax.cos(), ax.sin(), ay.cos(), ay.sin(), az.cos(), az.sin());
@@ -86,7 +92,7 @@ impl Scene {
         // Prepay generated ring vertices, each candidate quad's four vertices,
         // and possible cap copies before allocating a mesh.
         let quads = prof.len().saturating_sub(1).saturating_mul(seg);
-        let caps = usize::from(flags & 1 != 0) + usize::from(flags & 2 != 0);
+        let caps = match flags & 3 { 0 => 0, 3 => 2, _ => 1 };
         let vertices = prof.len().saturating_mul(seg)
             .saturating_add(quads.saturating_mul(4))
             .saturating_add(seg.saturating_mul(caps));
@@ -99,36 +105,33 @@ impl Scene {
         let rings: Vec<Vec<V3>> = prof.iter().map(|&(r, y)| ring(r, y)).collect();
         let mut prims = Vec::new();
         for (a, b) in rings.iter().zip(rings.iter().skip(1)) {
-            for k in 0..seg {
-                let k2 = (k + 1) % seg;
-                let quad = [a[k], a[k2], b[k2], b[k]];
+            for ((&a0, &a1), (&b0, &b1)) in cyclic_edges(a).zip(cyclic_edges(b)) {
+                let quad = [a0, a1, b1, b0];
                 let mut uniq: Vec<V3> = Vec::new();
                 for q in quad {
-                    if uniq.is_empty() || (0..3).any(|i| {
-                        let (p, c) = (uniq[uniq.len() - 1], q);
-                        let d = [c.0 - p.0, c.1 - p.1, c.2 - p.2][i];
-                        d.abs() > 1e-9
+                    if uniq.last().is_none_or(|p| {
+                        (q.0 - p.0).abs() > 1e-9
+                            || (q.1 - p.1).abs() > 1e-9
+                            || (q.2 - p.2).abs() > 1e-9
                     }) {
                         uniq.push(q);
                     }
                 }
-                if uniq.len() > 1 {
-                    let a0 = uniq[0];
-                    let b0 = *uniq.last().unwrap();
-                    if (a0.0 - b0.0).abs() < 1e-9 && (a0.1 - b0.1).abs() < 1e-9 && (a0.2 - b0.2).abs() < 1e-9 {
-                        uniq.pop();
-                    }
+                if uniq.len() > 1 && uniq.first().zip(uniq.last()).is_some_and(|(a, b)| {
+                    (a.0 - b.0).abs() < 1e-9 && (a.1 - b.1).abs() < 1e-9 && (a.2 - b.2).abs() < 1e-9
+                }) {
+                    uniq.pop();
                 }
                 if uniq.len() >= 3 {
                     prims.push(Prim::Face(uniq, paint));
                 }
             }
         }
-        if flags & 1 != 0 && prof.first().map(|p| p.0 > 0.0).unwrap_or(false) {
-            prims.push(Prim::Face(rings[0].clone(), paint));
+        if let Some((_, ring)) = prof.first().zip(rings.first()).filter(|(p, _)| flags & 1 != 0 && p.0 > 0.0) {
+            prims.push(Prim::Face(ring.clone(), paint));
         }
-        if flags & 2 != 0 && prof.last().map(|p| p.0 > 0.0).unwrap_or(false) {
-            prims.push(Prim::Face(rings.last().unwrap().clone(), paint));
+        if let Some((_, ring)) = prof.last().zip(rings.last()).filter(|(p, _)| flags & 2 != 0 && p.0 > 0.0) {
+            prims.push(Prim::Face(ring.clone(), paint));
         }
         self.meshes.insert(id, prims);
     }
@@ -142,10 +145,8 @@ impl Scene {
         let front: Vec<V3> = poly.iter().map(|&(x, y)| (x, y, z1)).collect();
         let back: Vec<V3> = poly.iter().map(|&(x, y)| (x, y, z0)).collect();
         let mut prims = vec![Prim::Face(front.clone(), paint), Prim::Face(back.clone(), paint)];
-        let n = poly.len();
-        for i in 0..n {
-            let j = (i + 1) % n;
-            prims.push(Prim::Face(vec![front[i], front[j], back[j], back[i]], paint));
+        for ((&a0, &a1), (&b0, &b1)) in cyclic_edges(&front).zip(cyclic_edges(&back)) {
+            prims.push(Prim::Face(vec![a0, a1, b1, b0], paint));
         }
         self.meshes.insert(id, prims);
     }
@@ -254,7 +255,7 @@ impl Scene {
         }
         // Account for the sort and its temporary allocation, not just writes
         // to the output. The logarithm comes from the bit length.
-        let levels = usize::try_from(usize::BITS - out.len().leading_zeros())
+        let levels = usize::try_from(usize::BITS.saturating_sub(out.len().leading_zeros()))
             .expect("pointer bit width fits usize");
         if !charge(out.len().saturating_mul(levels)) {
             return Vec::new();
@@ -307,7 +308,7 @@ impl Scene {
                 }
                 let local = Xf { r: rotm(r.0, r.1, r.2), s: *sc, t: *pos };
                 if !self.flatten(*child, &local.then(xf),
-                    if *paint != 0 { *paint } else { paint_ovr }, anim, depth + 1, out) {
+                    if *paint != 0 { *paint } else { paint_ovr }, anim, depth.saturating_add(1), out) {
                     return false;
                 }
             }
@@ -318,9 +319,7 @@ impl Scene {
 
 fn normal(pts: &[V3]) -> V3 {
     let mut n = (0.0, 0.0, 0.0);
-    for i in 0..pts.len() {
-        let (x0, y0, z0) = pts[i];
-        let (x1, y1, z1) = pts[(i + 1) % pts.len()];
+    for (&(x0, y0, z0), &(x1, y1, z1)) in cyclic_edges(pts) {
         n.0 += (y0 - y1) * (z0 + z1);
         n.1 += (z0 - z1) * (x0 + x1);
         n.2 += (x0 - x1) * (y0 + y1);
@@ -335,6 +334,20 @@ mod tests {
     use crate::fuel::{remaining, LIMIT};
 
     #[test]
+    fn closed_edges_keep_winding_and_close_the_ring() {
+        let empty: [i32; 0] = [];
+        assert_eq!(cyclic_edges(&empty).count(), 0);
+        let edges: Vec<_> = cyclic_edges(&[1, 2, 3]).map(|(&a, &b)| (a, b)).collect();
+        assert_eq!(edges, [(1, 2), (2, 3), (3, 1)]);
+        let mut scene = Scene::new();
+        let rot = (0.0, 0.0, 0.0);
+        scene.extrude(1, &[(0.0, 0.0), (8.0, 0.0), (0.0, 8.0)], 2.0, 7);
+        assert_eq!(scene.project(1, rot, |_| rot, 0.0, 0.0, 1.0).len(), 5);
+        scene.lathe(2, &[(1.0, 0.0), (1.0, 8.0)], 4, 3, 7);
+        assert_eq!(scene.project(2, rot, |_| rot, 0.0, 0.0, 1.0).len(), 6);
+    }
+
+    #[test]
     fn typed_triangle_and_empty_visit_consume_request_fuel() {
         let mut scene = Scene::new();
         let zero = (0.0, 0.0, 0.0);
@@ -343,15 +356,17 @@ mod tests {
         {
             let _scope = Scope::enter();
             assert!(scene.project(3, zero, |_| zero, 0.0, 0.0, 1.0).is_empty());
-            assert_eq!(remaining(), LIMIT - 1);
+            assert_eq!(remaining(), LIMIT.saturating_sub(1));
             let points = scene.project(2, zero, |_| zero, 0.0, 0.0, 1.0);
-            assert_eq!(points.len(), 1);
-            assert_eq!(points[0].1.len(), 3);
-            assert_eq!(points[0].2, 7);
+            let [(_, vertices, paint, _, _)] = points.as_slice() else {
+                panic!("one projected face expected");
+            };
+            assert_eq!(vertices.len(), 3);
+            assert_eq!(*paint, 7);
         }
         {
             let _scope = Scope::enter();
-            assert!(charge(LIMIT - 1));
+            assert!(charge(LIMIT.saturating_sub(1)));
             assert!(scene.project(2, zero, |_| zero, 0.0, 0.0, 1.0).is_empty());
             assert!(!scene.place(2, 1, zero, zero, 1.0, 0, 0));
         }

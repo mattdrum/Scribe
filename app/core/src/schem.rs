@@ -12,6 +12,9 @@ fn spend(n: usize) -> Result<(), ReadError> {
     if crate::fuel::charge(n) { Ok(()) } else { Err(ReadError(crate::fuel::EXHAUSTED.into())) }
 }
 
+// Local editor operations are tracked separately in #68. The editor calls
+// into the linted receiver, never the other way around.
+#[allow(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 pub mod editor;
 mod labels;
 
@@ -467,7 +470,8 @@ fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
             Ok(pt(checked_render_int(ox as f64 + *x as f64 * step)?,
                   checked_render_int(oy as f64 + *y as f64 * step)?))
         }).collect::<Result<Vec<Value>, ReadError>>()?;
-        let p0 = (checked_render_int(ox as f64 + w[0].0 as f64 * step)?, checked_render_int(oy as f64 + w[0].1 as f64 * step)?);
+        let Some(&(x, y)) = w.first() else { continue };
+        let p0 = (checked_render_int(ox as f64 + x as f64 * step)?, checked_render_int(oy as f64 + y as f64 * step)?);
         ops.push(op("MOVE", vec![pt(p0.0, p0.1)]));
         ops.push(op("POLYLINE", vec![Value::Array(pts)]));
     }
@@ -486,8 +490,9 @@ fn expand_mode(r: &mut R, autoroute: bool) -> Result<Schematic, ReadError> {
     let nets = net_names.into_iter().zip(nets).map(|(name, members)| {
         spend(members.len().saturating_add(name.len()).saturating_add(1))?;
         let pins = members.into_iter().map(|(i, j)| {
-            spend(parts[i].pins[j].name.len())?;
-            Ok(json!({"part": i, "index":j, "pin": parts[i].pins[j].name}))
+            let pin = parts.get(i).and_then(|part| part.pins.get(j)).ok_or_else(|| ReadError("invalid schematic net pin".into()))?;
+            spend(pin.name.len())?;
+            Ok(json!({"part": i, "index":j, "pin": pin.name}))
         }).collect::<Result<Vec<_>, ReadError>>()?;
         Ok(json!({"name": name, "pins": pins}))
     }).collect::<Result<Vec<_>, ReadError>>()?;
@@ -627,7 +632,8 @@ fn fmt_me(m: i64, e: i64, unit: &str) -> String {
     if digits.contains('.') {
         digits.truncate(digits.trim_end_matches('0').trim_end_matches('.').len());
     }
-    let prefix = ["f", "p", "n", "u", "m", "", "k", "M", "G", "T"][usize::try_from(exponent.saturating_add(15).div_euclid(3)).expect("clamped SI prefix index")];
+    let index = usize::try_from(exponent.saturating_add(15).div_euclid(3)).ok();
+    let prefix = index.and_then(|i| ["f", "p", "n", "u", "m", "", "k", "M", "G", "T"].get(i)).copied().unwrap_or("");
     format!("{}{digits}{prefix}{suffix}", if m < 0 { "-" } else { "" })
 }
 

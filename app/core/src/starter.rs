@@ -2,6 +2,8 @@
 //! A receiver with the pack expands the reference into the compiled template and its
 //! field values. Without the pack the slot values are listed as text.
 
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+
 use crate::keyed_slots::{self, Field, Value as WireValue};
 use crate::encode::W;
 use crate::decode::{self, tstr, Policy};
@@ -87,7 +89,6 @@ const SLOTS: &[Slot] = &[
     Slot { id: 48, name: "pass_utc", typ: "utc", label: "Pass UTC" },
 ];
 
-#[deny(clippy::arithmetic_side_effects)]
 fn slot_of(id: u8) -> Option<&'static Slot> {
     SLOTS.iter().find(|s| s.id == id)
 }
@@ -98,12 +99,10 @@ fn registry() -> &'static Value {
         .expect("slot registry v1"))
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 fn registry_slots() -> &'static [Value] {
     registry()["slots"].as_array().expect("slot list")
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 fn enum_type(typ: &str) -> Option<u64> {
     match typ {
         "band" => Some(5),
@@ -115,19 +114,16 @@ fn enum_type(typ: &str) -> Option<u64> {
     }
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 fn valid_call(s: &str) -> bool {
     !s.is_empty() && s.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'/')
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 fn read_text(r: &mut R, keyed: bool) -> Result<String, ReadError> {
     if !keyed { return tstr(r); }
     let size = usize::try_from(r.u()?).map_err(|_| ReadError("string length".into()))?;
     utf8(r.raw(size)?)
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 fn utf8(data: &[u8]) -> Result<String, ReadError> {
     std::str::from_utf8(data).map(str::to_owned).map_err(|_| ReadError("invalid UTF-8 slot".into()))
 }
@@ -179,11 +175,11 @@ fn pack() -> &'static Pack {
 
 fn load_pack() -> Pack {
     let raw = include_bytes!("../../../spec/starter/starter-pack-v1.sbtp");
-    assert!(raw.starts_with(b"SBTP") && raw[4] == 1, "starter pack magic");
+    assert!(raw.starts_with(b"SBTP\x01"), "starter pack magic");
     let mut r = R::new(raw);
     r.p = 5;
     let _pack_id = r.u().expect("pack id");
-    let mut dec = brotli::Decompressor::new(&raw[r.p..], 4096);
+    let mut dec = brotli::Decompressor::new(raw.get(r.p..).expect("starter pack offset"), 4096);
     let mut body = Vec::new();
     dec.read_to_end(&mut body).expect("starter pack brotli");
     let mut r = R::new(&body);
@@ -197,7 +193,8 @@ fn load_pack() -> Pack {
         let mut wrapped = vec![1, 0, 1];
         wrapped.extend_from_slice(chunk);
         if let Ok(doc) = decode::decode(&wrapped, Policy::BestEffort) {
-            if let Some(t) = doc.value["chunks"].as_array().and_then(|cs| cs.iter().find(|c| c["type"] == "T")) {
+            if let Some(t) = doc.value.get("chunks").and_then(Value::as_array)
+                    .and_then(|cs| cs.iter().find(|c| c.get("type").and_then(Value::as_str) == Some("T"))) {
                 compiled.insert((tid, thid), t.clone());
             }
         }
@@ -212,7 +209,6 @@ fn load_pack() -> Pack {
     Pack { compiled, templates }
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 fn dec_rst(n: u64) -> Result<String, ReadError> {
     if n >= 2000 {
         let v = i128::from(n).checked_sub(2099).ok_or_else(|| ReadError("RST outside range".into()))?;
@@ -224,7 +220,6 @@ fn dec_rst(n: u64) -> Result<String, ReadError> {
     }
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 fn date_from_days(mut days: i64) -> Result<String, ReadError> {
     let bad = || ReadError("template date outside range".into());
     let mut y = days.div_euclid(146097).checked_mul(400)
@@ -248,25 +243,35 @@ fn date_from_days(mut days: i64) -> Result<String, ReadError> {
     Ok(format!("{y:04}-{m:02}-{d:02}"))
 }
 
-fn grid_to_int(g: &str) -> u64 {
-    let b = g.as_bytes();
-    if b.len() != 4 && b.len() != 6 { return 0; }
-    let f1 = (b[0].to_ascii_uppercase() - b'A') as u64;
-    let f2 = (b[1].to_ascii_uppercase() - b'A') as u64;
-    let s1 = (b[2] - b'0') as u64;
-    let s2 = (b[3] - b'0') as u64;
-    let n4 = ((f1 * 18 + f2) * 10 + s1) * 10 + s2;
-    if b.len() == 4 { return n4; }
-    let e1 = (b[4].to_ascii_lowercase() - b'a') as u64;
-    let e2 = (b[5].to_ascii_lowercase() - b'a') as u64;
-    32400 + n4 * 576 + e1 * 24 + e2
+fn grid_to_int(g: &str) -> Option<u64> {
+    fn digit(byte: u8, base: u8, limit: u8) -> Option<u64> {
+        let n = byte.to_ascii_uppercase().checked_sub(base)?;
+        (n < limit).then_some(u64::from(n))
+    }
+    fn append(n: u64, base: u64, v: u64) -> Option<u64> {
+        n.checked_mul(base)?.checked_add(v)
+    }
+    let ([a, b, c, d], sub) = match g.as_bytes() {
+        [a, b, c, d] => ([*a, *b, *c, *d], None),
+        [a, b, c, d, e, f] => ([*a, *b, *c, *d], Some((*e, *f))),
+        _ => return None,
+    };
+    let n = append(digit(a, b'A', 18)?, 18, digit(b, b'A', 18)?)?;
+    let n = append(n, 10, digit(c, b'0', 10)?)?;
+    let n = append(n, 10, digit(d, b'0', 10)?)?;
+    match sub {
+        None => Some(n),
+        Some((e, f)) => {
+            let sub = append(digit(e, b'A', 24)?, 24, digit(f, b'A', 24)?)?;
+            append(n, GRID_SUB_COUNT, sub)?.checked_add(GRID4_COUNT)
+        }
+    }
 }
 
 const GRID4_COUNT: u64 = 18 * 18 * 10 * 10;
 const GRID_SUB_COUNT: u64 = 24 * 24;
 const GRID_COUNT: u64 = GRID4_COUNT + GRID4_COUNT * GRID_SUB_COUNT;
 
-#[deny(clippy::arithmetic_side_effects)]
 fn int_to_grid(n: u64) -> Result<String, ReadError> {
     if n >= GRID_COUNT {
         return Err(ReadError("template grid is outside its defined range".into()));
@@ -295,7 +300,6 @@ fn int_to_grid(n: u64) -> Result<String, ReadError> {
     Ok(out)
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 fn freq_text(n: u64) -> String {
     let mut s = format!("{:.4}", n as f64 / 10000.0);
     if s.ends_with('0') { s.pop(); }
@@ -304,7 +308,6 @@ fn freq_text(n: u64) -> String {
 
 const BAND_OTHER: usize = BANDS.len() - 1;
 
-#[deny(clippy::arithmetic_side_effects)]
 fn dec_value(r: &mut R, typ: &str, keyed: bool) -> Result<SlotVal, ReadError> {
     Ok(match typ {
         "str" => SlotVal::Text(read_text(r, keyed)?),
@@ -346,7 +349,6 @@ fn dec_value(r: &mut R, typ: &str, keyed: bool) -> Result<SlotVal, ReadError> {
     })
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 fn decode_keyed_value(slot: &Value, value: WireValue) -> Result<Option<SlotVal>, ReadError> {
     let typ = slot["type"].as_str().unwrap();
     let out = match (typ, value) {
@@ -386,7 +388,6 @@ fn decode_keyed_value(slot: &Value, value: WireValue) -> Result<Option<SlotVal>,
     Ok(Some(out))
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
     let mut r = R::new(data);
     let flags = r.u8()?;
@@ -428,7 +429,6 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
     Ok(TplRef { template, theme, overrides, slots, pack_id })
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 fn flat_slots(slots: &HashMap<String, SlotVal>) -> HashMap<String, String> {
     let mut out = HashMap::new();
     for (k, v) in slots {
@@ -452,14 +452,13 @@ fn flat_slots(slots: &HashMap<String, SlotVal>) -> HashMap<String, String> {
     out
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 fn expand_one(fmt: &str, flat: &HashMap<String, String>) -> (String, bool) {
     let mut miss = false;
     let mut out = String::new();
     let b = fmt.as_bytes();
     let mut i = 0usize;
-    while i < b.len() {
-        if b[i] == b'{' {
+    while let Some(&byte) = b.get(i) {
+        if byte == b'{' {
             let rest_at = i.saturating_add(1);
             if let Some(rest) = fmt.get(rest_at..) {
                 if let Some(end) = rest.find('}') {
@@ -482,19 +481,18 @@ fn expand_one(fmt: &str, flat: &HashMap<String, String>) -> (String, bool) {
                 }
             }
         }
-        out.push(b[i] as char);
+        out.push(char::from(byte));
         i = i.saturating_add(1);
     }
     (out, miss)
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 fn expand_field(fmt: &str, flat: &HashMap<String, String>) -> String {
     let mut out = String::new();
     let b = fmt.as_bytes();
     let mut i = 0usize;
-    while i < b.len() {
-        if b[i..].starts_with(b"{?") {
+    while let Some(&byte) = b.get(i) {
+        if b.get(i..).is_some_and(|tail| tail.starts_with(b"{?")) {
             let start = i.saturating_add(2);
             if let Some((inner, _)) = fmt.get(start..).and_then(|rest| rest.split_once("?}")) {
                 let (s, miss) = expand_one(inner, flat);
@@ -503,28 +501,27 @@ fn expand_field(fmt: &str, flat: &HashMap<String, String>) -> String {
                 continue;
             }
         }
-        out.push(b[i] as char);
+        out.push(char::from(byte));
         i = i.saturating_add(1);
     }
     let (s, miss) = expand_one(&out, flat);
     if miss { String::new() } else { s }
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 fn apply_overrides(t: &Value, overrides: &[(usize, u8, u8, u8)]) -> Value {
     let mut t = t.clone();
     if overrides.is_empty() { return t; }
-    if let Some(ops) = t["ops"].as_array_mut() {
+    if let Some(ops) = t.get_mut("ops").and_then(Value::as_array_mut) {
         for op in ops {
             let name = op[0].as_str().unwrap_or("");
             if name != "COLOR" && name != "COLORA" { continue; }
             let Some(role) = op[1].as_u64().and_then(|slot| slot.checked_sub(ROLE_SLOT0))
                 .and_then(|role| usize::try_from(role).ok()).filter(|&role| role < ROLES.len()) else { continue };
             if let Some((_, r, g, b)) = overrides.iter().find(|(rr, ..)| *rr == role) {
-                if let Some(arr) = op.as_array_mut() {
-                    arr[2] = json!(r);
-                    arr[3] = json!(g);
-                    arr[4] = json!(b);
+                if let Some([red, green, blue, ..]) = op.as_array_mut().and_then(|arr| arr.get_mut(2..)) {
+                    *red = json!(r);
+                    *green = json!(g);
+                    *blue = json!(b);
                 }
             }
         }
@@ -532,7 +529,6 @@ fn apply_overrides(t: &Value, overrides: &[(usize, u8, u8, u8)]) -> Value {
     t
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 fn fallback_chunk(r: &TplRef) -> (Value, String) {
     let mut lines = Vec::new();
     for def in registry_slots() {
@@ -565,7 +561,6 @@ fn fallback_chunk(r: &TplRef) -> (Value, String) {
 }
 
 /// Replace ext-67 chunks with the expanded template, or with a text list when the pack is absent.
-#[deny(clippy::arithmetic_side_effects)]
 pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
     let pk = pack();
     let mut out = Vec::with_capacity(crate::read::cap(chunks.len().saturating_add(2)));
@@ -574,11 +569,11 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
             notices.push(crate::fuel::EXHAUSTED.into());
             break;
         }
-        if c["type"].as_str() != Some("x") || c["ext_id"].as_u64() != Some(67) {
+        if c.get("type").and_then(Value::as_str) != Some("x") || c.get("ext_id").and_then(Value::as_u64) != Some(67) {
             out.push(c);
             continue;
         }
-        let hex = c["data"]["$hex"].as_str().unwrap_or("");
+        let hex = c.get("data").and_then(|data| data.get("$hex")).and_then(Value::as_str).unwrap_or("");
         let raw = match decode_hex(hex) {
             Some(b) => b,
             None => { out.push(c); continue; }
@@ -619,7 +614,7 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
         let t = apply_overrides(compiled, &r.overrides);
         let flat = flat_slots(&r.slots);
         let values: Vec<Value> = tm.fields.iter().map(|f| Value::String(expand_field(f, &flat))).collect();
-        let tid = t["tid"].clone();
+        let tid = t.get("tid").cloned().unwrap_or(Value::Null);
         let payload = encode_t_payload(&t);
         let tcrc = crc16(&payload);
         out.push(t);
@@ -628,7 +623,6 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
     *chunks = out;
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 fn encode_t_payload(t: &Value) -> Vec<u8> {
     // CRC covers the same bytes the encoder writes for a T chunk.
     let doc = json!({
@@ -650,7 +644,6 @@ fn encode_t_payload(t: &Value) -> Vec<u8> {
     }
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 fn decode_hex(s: &str) -> Option<Vec<u8>> {
     if !s.is_ascii() || s.len() % 2 != 0 { return None; }
     s.as_bytes().chunks_exact(2).map(|pair| {
@@ -659,16 +652,15 @@ fn decode_hex(s: &str) -> Option<Vec<u8>> {
 }
 
 /// Return editable fields for a losslessly round-trippable reference to the deployed pack.
-#[deny(clippy::arithmetic_side_effects)]
 pub fn read_card(payload: &str) -> Result<Value, String> {
     let raw = decode_hex(payload).ok_or("invalid template reference")?;
     let r = decode_ref(&raw).map_err(|e| e.to_string())?;
     if r.pack_id != 1 {
         return Err("unknown template pack".into());
     }
-    let mut slots = json!({});
+    let mut slots = serde_json::Map::new();
     for (key, value) in &r.slots {
-        slots[key] = match value {
+        let value = match value {
             SlotVal::Text(text) => json!(text),
             SlotVal::Index(n) => json!(n),
             SlotVal::Qsos(rows) => json!(rows
@@ -676,10 +668,12 @@ pub fn read_card(payload: &str) -> Result<Value, String> {
                 .map(|q| [&q.call, &q.utc, &q.band, &q.mode, &q.rst_s, &q.rst_r])
                 .collect::<Vec<_>>()),
         };
+        slots.insert(key.clone(), value);
     }
-    let mut overrides = json!({});
+    let mut overrides = serde_json::Map::new();
     for (role, red, green, blue) in r.overrides {
-        overrides[ROLES[role]] = json!(format!("#{red:02x}{green:02x}{blue:02x}"));
+        let name = ROLES.get(role).ok_or("role index outside starter palette")?;
+        overrides.insert((*name).into(), json!(format!("#{red:02x}{green:02x}{blue:02x}")));
     }
     let spec =
         json!({"template": r.template, "theme": r.theme, "overrides": overrides, "slots": slots});
@@ -721,16 +715,21 @@ pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
     };
     let mut header = Vec::new();
     let mut ops = Vec::new();
-    for mut op in t["ops"].as_array().cloned().unwrap_or_default() {
-        if op[0].as_str() == Some("FIELD") {
-            ops.push(json!(["TEXT", op[1], field(&op[2])]));
-        } else if matches!(op[0].as_str(), Some("COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN")) {
+    for mut op in t.get("ops").and_then(Value::as_array).cloned().unwrap_or_default() {
+        let name = op.get(0).and_then(Value::as_str);
+        if name == Some("FIELD") {
+            let pos = op.get(1).ok_or("missing field position")?;
+            let index = op.get(2).ok_or("missing field index")?;
+            ops.push(json!(["TEXT", pos, field(index)]));
+        } else if matches!(name, Some("COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN")) {
             header.push(op);
         } else {
-            if op[0] == "TABLE" {
-                if let Some(rows) = op[2][3].as_array_mut() {
+            if name == Some("TABLE") {
+                if let Some(rows) = op.get_mut(2).and_then(|data| data.get_mut(3)).and_then(Value::as_array_mut) {
                     for cell in rows.iter_mut().filter_map(Value::as_array_mut).flatten() {
-                        if cell.get(0).and_then(Value::as_str) == Some("F") { *cell = json!(field(&cell[1])); }
+                        if cell.get(0).and_then(Value::as_str) == Some("F") {
+                            *cell = json!(field(cell.get(1).ok_or("missing table field index")?));
+                        }
                     }
                 }
             }
@@ -815,18 +814,18 @@ fn write_keyed_slot(w: &mut W, slot: &Value, value: &Value) -> Result<(), String
         t if enum_type(t).is_some() => {
             let index = if let Some(n) = value.as_u64() {
                 if (t == "mode" && (n == 0 || n >= MODES.len() as u64))
-                    || (t == "band" && n >= (BANDS.len()-1) as u64) {
+                    || (t == "band" && n >= BAND_OTHER as u64) {
                     return Err("custom enum values require a label".into());
                 }
                 Some(n)
             } else {
                 let s = value.as_str().ok_or("expected enum index or string")?;
                 match t {
-                    "band" => BANDS[..BANDS.len()-1].iter().position(|v|
+                    "band" => BANDS.iter().take(BAND_OTHER).position(|v|
                         v.replace(' ', "").eq_ignore_ascii_case(&s.trim().replace(' ', ""))).map(|i| i as u64),
-                    "mode" => MODES[1..].iter().position(|v| v.eq_ignore_ascii_case(s.trim())).map(|i| i as u64 + 1),
+                    "mode" => MODES.iter().enumerate().skip(1).find_map(|(i, v)| v.eq_ignore_ascii_case(s.trim()).then_some(i as u64)),
                     _ => slot["enum"].as_array().and_then(|items|
-                        items.iter().position(|v| v.as_str() == Some(s))).map(|i| i as u64 + 1),
+                        items.iter().position(|v| v.as_str() == Some(s))).and_then(|i| (i as u64).checked_add(1)),
                 }
             };
             if let Some(n) = index {
@@ -868,25 +867,7 @@ fn encode_slot(w: &mut Vec<u8>, typ: &str, value: &Value) -> Result<(), String> 
             let n = i64::from(s.parse::<i32>().map_err(|_| bad())?);
             crate::encode::zz(n)
         }
-        "grid" => {
-            let upper = s.to_ascii_uppercase();
-            let b = upper.as_bytes();
-            if !matches!(
-                b,
-                [b'A'..=b'R', b'A'..=b'R', b'0'..=b'9', b'0'..=b'9']
-                    | [
-                        b'A'..=b'R',
-                        b'A'..=b'R',
-                        b'0'..=b'9',
-                        b'0'..=b'9',
-                        b'A'..=b'X',
-                        b'A'..=b'X'
-                    ]
-            ) {
-                return Err("enter a grid such as FM18ab".into());
-            }
-            grid_to_int(&upper)
-        }
+        "grid" => grid_to_int(s).ok_or("enter a grid such as FM18ab")?,
         "utc" => {
             let t = s.trim_end_matches(['Z', 'z']).replace(':', "");
             if t.len() > 4 || !t.bytes().all(|b| b.is_ascii_digit()) {
@@ -896,7 +877,7 @@ fn encode_slot(w: &mut Vec<u8>, typ: &str, value: &Value) -> Result<(), String> 
             if t / 100 > 23 || t % 100 > 59 {
                 return Err("enter a UTC time such as 1432".into());
             }
-            t / 100 * 60 + t % 100
+            (t / 100).checked_mul(60).and_then(|h| h.checked_add(t % 100)).ok_or_else(bad)?
         }
         "date" => {
             let parts: Vec<u64> = s
@@ -913,7 +894,7 @@ fn encode_slot(w: &mut Vec<u8>, typ: &str, value: &Value) -> Result<(), String> 
             let leap = |y: u64| y % 4 == 0 && (y % 100 != 0 || y % 400 == 0);
             let months = [
                 31,
-                28 + u64::from(leap(y)),
+                if leap(y) { 29 } else { 28 },
                 31,
                 30,
                 31,
@@ -925,14 +906,13 @@ fn encode_slot(w: &mut Vec<u8>, typ: &str, value: &Value) -> Result<(), String> 
                 30,
                 31,
             ];
-            let month_idx = usize::try_from(m).map_err(|_| bad())? - 1;
-            if d == 0 || d > months[month_idx] {
+            let month_idx = m.checked_sub(1).and_then(|m| usize::try_from(m).ok()).ok_or_else(bad)?;
+            if d == 0 || months.get(month_idx).is_none_or(|&max| d > max) {
                 return Err(bad());
             }
-            (2020..y).map(|v| 365 + u64::from(leap(v))).sum::<u64>()
-                + months[..month_idx].iter().sum::<u64>()
-                + d
-                - 1
+            let whole_years = (2020..y).try_fold(0u64, |days, year| days.checked_add(if leap(year) { 366 } else { 365 })).ok_or_else(bad)?;
+            months.iter().take(month_idx).try_fold(whole_years, |days, month| days.checked_add(*month))
+                .and_then(|days| days.checked_add(d)).and_then(|days| days.checked_sub(1)).ok_or_else(bad)?
         }
         "freq" => {
             let n = s.parse::<f64>().map_err(|_| bad())? * 10000.0;
@@ -947,19 +927,19 @@ fn encode_slot(w: &mut Vec<u8>, typ: &str, value: &Value) -> Result<(), String> 
                 if !(-99..=99).contains(&n) {
                     return Err(bad());
                 }
-                u64::try_from(2099 + n).map_err(|_| bad())?
+                n.checked_add(2099).and_then(|n| u64::try_from(n).ok()).ok_or_else(bad)?
             } else {
                 if !(2..=3).contains(&s.len()) || !s.bytes().all(|b| b.is_ascii_digit()) {
                     return Err(bad());
                 }
-                s.parse::<u64>().map_err(|_| bad())? + if s.len() == 2 { 1000 } else { 0 }
+                s.parse::<u64>().map_err(|_| bad())?.checked_add(if s.len() == 2 { 1000 } else { 0 }).ok_or_else(bad)?
             }
         }
         "band" | "mode" => {
             let (names, fallback): (&[&str], usize) = if typ == "mode" {
                 (&MODES, 0)
             } else {
-                (&BANDS, BANDS.len() - 1)
+                (&BANDS, BAND_OTHER)
             };
             let i = names
                 .iter()
@@ -1014,7 +994,7 @@ pub fn palette() -> Value {
         arr.iter().map(|t| json!({
             "id": t["id"].as_u64().unwrap_or(0),
             "key": t["key"].as_str().unwrap_or(""),
-            "accent": t["colors"]["accent"].clone(),
+            "accent": t.get("colors").and_then(|colors| colors.get("accent")).cloned().unwrap_or(Value::Null),
             "label": t["label"].as_str().unwrap_or(""),
         })).collect::<Vec<_>>()
     }).unwrap_or_default();
@@ -1049,11 +1029,11 @@ pub fn palette() -> Value {
 }
 
 fn hex(b: &[u8]) -> String {
-    const H: &[u8; 16] = b"0123456789abcdef";
-    let mut s = String::with_capacity(b.len() * 2);
+    use std::fmt::Write;
+    let mut s = String::with_capacity(b.len().saturating_mul(2));
     for x in b {
-        s.push(H[(x >> 4) as usize] as char);
-        s.push(H[(x & 15) as usize] as char);
+        // Formatting into a String cannot return an I/O error.
+        write!(&mut s, "{x:02x}").expect("hex digit formatting");
     }
     s
 }
@@ -1073,11 +1053,21 @@ mod receiver_tests {
             match row["grid"].as_str() {
                 Some(grid) => {
                     assert!(matches!(result, Ok(SlotVal::Text(ref got)) if got == grid), "{code}");
-                    assert_eq!(grid_to_int(grid), code);
+                    assert_eq!(grid_to_int(grid), Some(code));
                 }
                 None => assert!(result.is_err(), "{code}"),
             }
         }
+    }
+
+    #[test]
+    fn palette_override_updates_checked_channels() {
+        let chunk = json!({"ops": [
+            ["COLOR", ROLE_SLOT0, 0, 0, 0], ["COLOR", ROLE_SLOT0, 9]
+        ]});
+        assert_eq!(apply_overrides(&chunk, &[(0, 10, 20, 30)]), json!({"ops": [
+            ["COLOR", ROLE_SLOT0, 10, 20, 30], ["COLOR", ROLE_SLOT0, 9]
+        ]}));
     }
 
     #[test]
@@ -1103,7 +1093,7 @@ mod receiver_tests {
         expand(&mut chunks, &mut notices);
         assert_eq!(chunks.last(), Some(&good));
         assert_eq!(notices.len(), 1);
-        assert!(notices[0].starts_with("A template reference could not be read"));
+        assert!(notices.first().unwrap().starts_with("A template reference could not be read"));
     }
 
     #[test]
@@ -1124,7 +1114,7 @@ mod receiver_tests {
         assert!(matches!(reference.slots.get("message"), Some(SlotVal::Text(s)) if s == "Riverbend radio club"));
         let spec = json!({"template": 5, "slots": {"message": "Riverbend radio club"}});
         let keyed = encode_ref(&spec, 5, None).unwrap();
-        assert_ne!(keyed[0] & 8, 0);
+        assert_ne!(keyed.first().unwrap() & 8, 0);
         let restored = decode_ref(&keyed).unwrap();
         assert!(matches!(restored.slots.get("message"), Some(SlotVal::Text(s)) if s == "Riverbend radio club"));
     }
@@ -1149,10 +1139,11 @@ mod receiver_tests {
         assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
         let cases: Vec<Value> = serde_json::from_slice(&run.stdout).unwrap();
         for case in cases {
-            if let Some(raw) = case["keyed_hex"].as_str() {
-                assert_eq!(hex(&keyed_slot_block(&case).unwrap()), raw, "{}", case["name"]);
+            let name = case.get("name").and_then(Value::as_str).unwrap_or("(unnamed)");
+            if let Some(raw) = case.get("keyed_hex").and_then(Value::as_str) {
+                assert_eq!(hex(&keyed_slot_block(&case).unwrap()), raw, "{name}");
             }
-            if let Some(forms) = case["candidates"].as_object() {
+            if let Some(forms) = case.get("candidates").and_then(Value::as_object) {
                 let ordinary = keyed_slot_block(&case).unwrap();
                 let fields = keyed_slots::decode(&mut R::new(&ordinary)).unwrap();
                 let short = crate::short_slots::short_tags(&fields).unwrap();
@@ -1160,14 +1151,15 @@ mod receiver_tests {
                 for (form, value) in forms {
                     let bytes = decode_hex(value.as_str().unwrap()).unwrap();
                     assert_eq!(crate::short_slots::decode_list(&mut R::new(&bytes)).unwrap(),
-                               ordinary, "{} {form}", case["name"]);
+                               ordinary, "{name} {form}");
                 }
             }
-            let tid = case["template"].as_u64().unwrap();
-            let bytes = encode_ref(&case, tid, case["theme"].as_u64()).unwrap();
-            assert_eq!(hex(&bytes), case["hex"].as_str().unwrap(), "{}", case["name"]);
-            let restored = read_card(case["hex"].as_str().unwrap()).unwrap();
-            assert_eq!(restored["template"], tid);
+            let tid = case.get("template").and_then(Value::as_u64).unwrap();
+            let raw = case.get("hex").and_then(Value::as_str).unwrap();
+            let bytes = encode_ref(&case, tid, case.get("theme").and_then(Value::as_u64)).unwrap();
+            assert_eq!(hex(&bytes), raw, "{name}");
+            let restored = read_card(raw).unwrap();
+            assert_eq!(restored.get("template").and_then(Value::as_u64), Some(tid));
         }
     }
 

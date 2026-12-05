@@ -6,7 +6,7 @@ mod casts;
 pub mod contour;
 pub mod dimdraw;
 pub mod dims;
-#[deny(clippy::arithmetic_side_effects)]
+#[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 pub mod decode;
 pub mod encode;
 pub mod geom;
@@ -21,10 +21,11 @@ pub mod nebase;
 pub mod r3d;
 #[deny(clippy::arithmetic_side_effects)]
 pub mod read;
-#[deny(clippy::arithmetic_side_effects)]
+#[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 pub mod refs;
 pub mod region;
 pub mod route;
+#[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 pub mod schem;
 #[deny(clippy::arithmetic_side_effects)]
 pub mod sig;
@@ -37,6 +38,9 @@ pub mod wmm;
 
 pub use view::{render_doc, render_with, render_with_opts, RenderOpts, ATTRIBUTION_CLASS};
 
+#[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+mod wasm_glue {
+use super::*;
 use std::sync::Mutex;
 
 static INPUT: Mutex<Vec<u8>> = Mutex::new(Vec::new());
@@ -79,7 +83,7 @@ pub extern "C" fn scribe_region(n: usize) -> *mut u8 {
 pub extern "C" fn scribe_region_commit(n: usize) {
     let buf = REGION.lock().unwrap();
     let n = n.min(buf.len());
-    region::set_pack(buf[..n].to_vec());
+    region::set_pack(buf.get(..n).unwrap_or(&[]).to_vec());
 }
 #[deny(clippy::arithmetic_side_effects)]
 #[no_mangle]
@@ -117,7 +121,7 @@ fn app_view(n: usize, t_sec: f64, page: u32, local_maps: bool) -> *const u8 {
     let bytes = INPUT.lock().unwrap();
     let extra = EXTRA.lock().unwrap();
     let n = n.min(bytes.len());
-    let view = render_with_opts(&bytes[..n], &extra, t_sec, page, RenderOpts { local_maps, ..Default::default() });
+    let view = render_with_opts(bytes.get(..n).unwrap_or(&[]), &extra, t_sec, page, RenderOpts { local_maps, ..Default::default() });
     drop(extra);
     drop(bytes);
     let body = serde_json::json!({
@@ -147,7 +151,7 @@ pub use encode::encode_doc;
 pub extern "C" fn scribe_doc(n: usize) -> *const u8 {
     let bytes = INPUT.lock().unwrap();
     let n = n.min(bytes.len());
-    let body = match decode(&bytes[..n], Policy::BestEffort) {
+    let body = match decode(bytes.get(..n).unwrap_or(&[]), Policy::BestEffort) {
         Ok(doc) => doc.value,
         Err(e) => serde_json::json!({"reject": e.to_string(), "chunks": []}),
     };
@@ -176,7 +180,7 @@ pub extern "C" fn scribe_refs(n: usize, complete: u32) -> *const u8 {
 pub extern "C" fn scribe_dim_move(n: usize, dx: i32, dy: i32) -> *const u8 {
     let bytes = INPUT.lock().unwrap();
     let n = n.min(bytes.len());
-    let out = dims::translate(&bytes[..n], dx as i64, dy as i64);
+    let out = dims::translate(bytes.get(..n).unwrap_or(&[]), dx as i64, dy as i64);
     drop(bytes);
     finish_out(&out)
 }
@@ -186,7 +190,7 @@ pub extern "C" fn scribe_dim_move(n: usize, dx: i32, dy: i32) -> *const u8 {
 pub extern "C" fn scribe_encode(n: usize) -> *const u8 {
     let bytes = INPUT.lock().unwrap();
     let n = n.min(bytes.len());
-    let out = match serde_json::from_slice::<serde_json::Value>(&bytes[..n]) {
+    let out = match serde_json::from_slice::<serde_json::Value>(bytes.get(..n).unwrap_or(&[])) {
         Ok(doc) => match encode_doc(&doc) {
             Ok(b) => b,
             Err(e) => format!("ERR:{e}").into_bytes(),
@@ -202,7 +206,7 @@ pub extern "C" fn scribe_encode(n: usize) -> *const u8 {
 pub extern "C" fn scribe_card(n: usize) -> *const u8 {
     let bytes = INPUT.lock().unwrap();
     let n = n.min(bytes.len());
-    let out = match serde_json::from_slice::<serde_json::Value>(&bytes[..n]) {
+    let out = match serde_json::from_slice::<serde_json::Value>(bytes.get(..n).unwrap_or(&[])) {
         Ok(spec) => match starter::card(&spec) {
             Ok(b) => b,
             Err(e) => format!("ERR:{e}").into_bytes(),
@@ -226,6 +230,9 @@ fn finish_out(payload: &[u8]) -> *const u8 {
     }
     out.as_ptr()
 }
+
+}
+pub use wasm_glue::*;
 
 #[cfg(test)]
 mod qr_ref {

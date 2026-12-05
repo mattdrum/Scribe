@@ -36,3 +36,22 @@ def test_failed_object_discards_prior_elements_definitions_and_view_state(monkey
     backend.commit_object(sibling)
     assert len(backend.out) == 2
     assert 'id="g0"' in backend.svg()
+
+
+def test_svg_element_propagates_receive_work_exhaustion(monkeypatch):
+    from scribe.format import ReceiveWorkLimit
+
+    backend = SvgBackend()
+    backend.begin(40, 40)
+    brush = ("lin", (0, 0), (5, 5), [(0, (0, 0, 0, 255))])
+
+    def no_more_fuel(*_args):
+        raise ReceiveWorkLimit("synthetic budget refusal")
+
+    monkeypatch.setattr(backend, "d", no_more_fuel)
+    with pytest.raises(ReceiveWorkLimit, match="synthetic budget refusal"):
+        backend.draw([], brush, None, 1, {}, False)
+    assert backend.out == []
+    assert backend.defs == []
+    assert backend.grads == {}
+    assert "omitted" not in backend.svg()

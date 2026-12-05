@@ -506,19 +506,19 @@ impl Interp {
     }
 
     pub(crate) fn set_slot(&mut self, id: u64, value: Slot) {
-        if self.object_depth != 0 && !self.spend(8) { return; }
+        if self.object_depth != 0 && !self.spend(64) { return; }
         let old = self.slots.insert(id, value);
         if self.object_depth != 0 { self.object_undo.push(ObjectUndo::Slot(id, old)); }
     }
 
     fn set_symbol(&mut self, id: u64, value: Arc<[Value]>) {
-        if self.object_depth != 0 && !self.spend(8) { return; }
+        if self.object_depth != 0 && !self.spend(64) { return; }
         let old = self.syms.insert(id, value);
         if self.object_depth != 0 { self.object_undo.push(ObjectUndo::Symbol(id, old)); }
     }
 
     fn reset_map_labels(&mut self) {
-        if self.object_depth != 0 && !self.spend(8) { return; }
+        if self.object_depth != 0 && !self.spend(64) { return; }
         let previous = ObjectUndo::MapLabels(std::mem::take(&mut self.labels),
             std::mem::take(&mut self.reference_cities), std::mem::take(&mut self.reference_text));
         if self.object_depth != 0 { self.object_undo.push(previous); }
@@ -629,7 +629,8 @@ impl Interp {
             Some(Slot::Lin { stops, .. } | Slot::Rad { stops, .. }) => stops.len(),
             _ => 0,
         };
-        let work = segs.len()
+        // Admit both staging and final serialization of each committed path.
+        let work = segs.len().saturating_mul(2)
             .saturating_add(if do_fill { paint_work(self.st.fill) } else { 0 })
             .saturating_add(if do_stroke { paint_work(self.st.stroke) } else { 0 })
             .saturating_add(self.st.dash.len());
@@ -665,7 +666,7 @@ impl Interp {
 
     pub(crate) fn push_clip(&mut self, segs: &[Seg], evenodd: bool) {
         let depth = self.st.clips.as_ref().map_or(1, |clip| clip.depth.saturating_add(1));
-        if depth > MAX_CLIP_DEPTH || !self.spend(segs.len().saturating_add(1)) {
+        if depth > MAX_CLIP_DEPTH || !self.spend(segs.len().saturating_mul(2).saturating_add(1)) {
             // Do not present dependent geometry with a less restrictive clip.
             self.st.hidden = true;
             self.note_once("the clip exceeds the viewer's render limit; its contents are not drawn");
@@ -1451,13 +1452,20 @@ impl Interp {
             Ok(())
             };
             let outcome = render_object();
+            if fuel::denied() {
+                // Exhaustion is render-wide; never turn it into an object omission.
+                self.object_failed = previous_failure;
+                self.finish_object(checkpoint, false);
+                self.note_once(fuel::EXHAUSTED);
+                break;
+            }
             if let Err(notice) = &outcome {
                 self.note_once(notice);
             }
             if !self.st.m.into_iter().all(f64::is_finite) {
                 self.fail_object(BAD_GEOMETRY);
             }
-            let commit = outcome.is_ok() && !self.object_failed && !fuel::denied();
+            let commit = outcome.is_ok() && !self.object_failed;
             self.object_failed = previous_failure;
             self.finish_object(checkpoint, commit);
             if !commit {
@@ -2287,11 +2295,14 @@ impl Interp {
         let attrs = std::mem::take(&mut self.attributions);
         let mut seen = std::collections::HashSet::new();
         for (m, mv, text, clips) in attrs {
+            if !self.spend(text.len().saturating_add(1)) { break; }
             if !seen.insert(text.clone()) {
                 continue;
             }
             let size = 6.5;
             let tw = (text.chars().count() as f64 * size * 0.46 + 8.0).min(mv.w - 6.0).max(12.0);
+            let checkpoint = self.begin_object();
+            let previous_failure = std::mem::replace(&mut self.object_failed, false);
             let saved = self.st.clone();
             self.st.m = m;
             self.st.clips = clips;
@@ -2304,6 +2315,10 @@ impl Interp {
             let origin = apply(m, Pt(mv.x + mv.w - tw + 2.0, mv.y + mv.h - 4.0));
             self.tags.push(Tag { x: origin.0, y: origin.1, size, text, fill: "#333".into(), anchor: "start".into(), cls: Some(ATTRIBUTION_CLASS.into()) });
             self.st = saved;
+            let commit = !fuel::denied() && !self.object_failed;
+            self.object_failed = previous_failure;
+            self.finish_object(checkpoint, commit);
+            if fuel::denied() { break; }
         }
     }
 
@@ -2376,12 +2391,16 @@ impl Interp {
                 let (tx, ty, tz) = (nf(a.get(4).unwrap_or(&Value::Null)), nf(a.get(5).unwrap_or(&Value::Null)), nf(a.get(6).unwrap_or(&Value::Null)));
                 let (rx, ry, rz) = (nf(a.get(7).unwrap_or(&Value::Null)), nf(a.get(8).unwrap_or(&Value::Null)), nf(a.get(9).unwrap_or(&Value::Null)));
                 let paint = nu(a.get(10).unwrap_or(&Value::Null));
-                for i in 0..cnt {
-                    if !self.admit_op() { break; }
-                    let i = i as f64;
-                    if !self.scene.place(gid, child, (rx * i, ry * i, rz * i),
-                        (tx * i, ty * i, tz * i), 1.0, paint, 0) { break; }
+                let next_steps = self.steps.saturating_add(cnt);
+                if next_steps > MAX_STEPS {
+                    return Err("this picture is larger than the viewer's safety limit; the rest is not drawn".into());
                 }
+                if !self.spend(usize::try_from(cnt).unwrap_or(usize::MAX))
+                    || !self.scene.place_repeat(gid, child, cnt, (rx, ry, rz), (tx, ty, tz), paint)
+                {
+                    return Err(fuel::EXHAUSTED.into());
+                }
+                self.steps = next_steps;
             }
             "M3_CAMERA" => {
                 let dist = nf(a.get(3).unwrap_or(&Value::Null));
@@ -2854,7 +2873,9 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         }
     }
     let mut extra_notices = Vec::new();
-    crate::starter::expand(&mut chunks, &mut extra_notices);
+    if fuel::remaining() != 0 {
+        crate::starter::expand(&mut chunks, &mut extra_notices);
+    }
     if !extra.is_empty() && fuel::charge(chunks.len()) {
         if let Ok(mut ex) = decode::decode(extra, Policy::BestEffort) {
             let have: std::collections::HashSet<u64> = chunks.iter().filter(|c| c["type"].as_str() == Some("T")).map(|c| nu(&c["tid"])).collect();
@@ -3015,22 +3036,25 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         it.w = 640.0;
         it.h = 96.0;
     }
-    it.badge = signature_badge(bytes, &chunks);
+    if fuel::remaining() != 0 { it.badge = signature_badge(bytes, &chunks); }
     // ADR 0006 / 0012: credits are listed by the app, not painted on the card.
     let mut credits: Vec<String> = Vec::new();
     let mut credited = HashSet::new();
     for (_, _, text, _) in &it.attributions {
+        if !fuel::charge(text.len().saturating_add(1)) { break; }
         if credited.insert(text) {
             credits.push(text.clone());
         }
     }
-    if opts.attributions {
+    if opts.attributions && fuel::remaining() != 0 {
         it.paint_attributions();
     }
-    if !opts.hide_badge {
+    if !opts.hide_badge && fuel::remaining() != 0 {
+        let checkpoint = it.begin_object();
         it.mark = Some("scribe-verification".into());
         it.paint_badge();
         it.mark = None;
+        it.finish_object(checkpoint, !fuel::denied() && !it.object_failed);
     }
     if fuel::remaining() == 0 { it.note_once(fuel::EXHAUSTED); }
     let mut notices = it.notices.clone();
@@ -3041,34 +3065,44 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     // dedup
     let mut seen = std::collections::HashSet::new();
     notices.retain(|n| seen.insert(n.clone()));
-    if !notices.is_empty() {
+    if !notices.is_empty() && fuel::remaining() != 0 {
+        let checkpoint = it.begin_object();
         it.mark = Some("scribe-notice".into());
         it.banner(&notices);
         it.mark = None;
+        it.finish_object(checkpoint, !fuel::denied() && !it.object_failed);
     }
     let w = crate::casts::viewport_pixels(it.w);
     let h = crate::casts::viewport_pixels(it.h);
-    let (svg, svg_notice) = to_svg(w, h, &it.cmds, &it.patterns, &it.rasters, &it.tags);
-    notices.extend(svg_notice.map(str::to_owned));
-    // Preserve every reference entry in order, without painting labels into the artwork.
+    // Preserve every reference entry already admitted, in order.
     notices.extend(reference_notices);
-    let gpx = crate::maps::gpx(&it);
+    let gpx = if fuel::remaining() == 0 { String::new() } else { crate::maps::gpx(&it) };
     let mut spice = String::new();
-    for c in &chunks {
+    'chunks: for c in &chunks {
+        if fuel::remaining() == 0 { break; }
         if let Some(ops) = c["ops"].as_array() {
             for op in ops {
-                if !fuel::charge(1) { break; }
+                if !fuel::charge(1) { break 'chunks; }
                 if op.get(0).and_then(|v| v.as_str()) == Some("SCHEM") {
                     if let Some(hex) = op.get(1).and_then(|v| v.get("$hex")).and_then(|v| v.as_str()) {
-                        if !fuel::charge(hex.len()) { break; }
+                        if !fuel::charge(hex.len()) { break 'chunks; }
                         spice.push_str(&crate::schem::spice(hex));
                     }
                 }
             }
         }
     }
-    if fuel::remaining() == 0 && !notices.iter().any(|n| n.contains(fuel::EXHAUSTED)) {
-        notices.push(fuel::EXHAUSTED.into());
+    // Flush committed elements only. Finalization cannot run any more draw
+    // opcodes. The fixed-size notice is intentionally available with zero fuel.
+    let (mut svg, svg_notice) = to_svg(w, h, &it.cmds, &it.patterns, &it.rasters, &it.tags);
+    notices.extend(svg_notice.map(str::to_owned));
+    if fuel::remaining() == 0 {
+        if !notices.iter().any(|n| n.contains(fuel::EXHAUSTED)) {
+            notices.push(fuel::EXHAUSTED.into());
+        }
+        if let Some(end) = svg.rfind("</svg>") {
+            svg.insert_str(end, r##"<text class="scribe-notice" x="6" y="14" font-family="sans-serif" font-size="12" fill="#8c1c08">INCOMPLETE: receive work budget exhausted</text>"##);
+        }
     }
     Rendered {
         svg, width: w, height: h, notices, audio: Value::Array(audio), gpx, spice,
@@ -3080,6 +3114,10 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
 
 impl Interp {
     fn begin_canvas(&mut self, w: f64, h: f64, bg: u64, ops: &[Value]) {
+        if fuel::remaining() == 0 { return; }
+        let checkpoint = self.begin_object();
+        let previous_failure = std::mem::replace(&mut self.object_failed, false);
+        let old_dimensions = (self.w, self.h, self.bg);
         self.w = w;
         self.h = h;
         for op in ops {
@@ -3096,13 +3134,17 @@ impl Interp {
         self.st = St::fresh();
         // Probe the slot map without materializing a second gradient. shape()
         // charges and resolves the background paint only when it is emitted.
-        if bg.checked_sub(1).is_some_and(|slot| self.slots.contains_key(&slot)) {
+        if fuel::remaining() != 0 && bg.checked_sub(1).is_some_and(|slot| self.slots.contains_key(&slot)) {
             let saved = self.st.fill;
             self.st.fill = bg;
             self.st.stroke = 0;
             self.shape(rrect_segs(0.0, 0.0, w, h, 0.0), true, false, false, false);
             self.st.fill = saved;
         }
+        let commit = !fuel::denied() && !self.object_failed;
+        self.object_failed = previous_failure;
+        self.finish_object(checkpoint, commit);
+        if !commit { (self.w, self.h, self.bg) = old_dimensions; }
     }
 }
 
@@ -3221,6 +3263,22 @@ mod numeric_render_tests {
         assert_eq!(i.st.m, IDENT);
         assert!(!i.slots.contains_key(&77));
         assert!(i.cmds.is_empty());
+    }
+
+    #[test]
+    fn denied_object_does_not_commit_or_dispatch_later_styles() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        i.exec(&[json!(["LINE", [5, 5]])]);
+        assert_eq!(i.cmds.len(), 1);
+        assert!(fuel::charge(fuel::remaining().saturating_sub(100)));
+        i.exec(&[json!(["MAPVIEW", [0, 0], 20, 20, 2000000, 0, 1000000, 900000, 0, 2]),
+                 json!(["FILL", 4]), json!(["LINE", [8, 8]])]);
+        assert!(fuel::denied());
+        assert!(i.st.map.is_none() && i.st.clips.is_none());
+        assert_eq!(i.st.fill, 0);
+        assert_eq!(i.cmds.len(), 1);
+        assert!(i.incomplete.iter().any(|text| text == fuel::EXHAUSTED));
     }
 
     #[test]

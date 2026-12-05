@@ -221,6 +221,24 @@ impl Scene {
         true
     }
 
+    // One received repeat is one atomic placement batch. Reserve every
+    // placement before publishing any of them.
+    pub(crate) fn place_repeat(&mut self, gid: u64, child: u64, count: u64,
+        step_rot: V3, step_pos: V3, paint: u64,
+    ) -> bool {
+        let Ok(count_usize) = usize::try_from(count) else { return false; };
+        if !charge(count_usize.saturating_mul(PRIM_COST)) { return false; }
+        if count != 0 {
+            self.groups.entry(gid).or_default().extend((0..count).map(|index| {
+                let i = index as f64;
+                (child,
+                 (step_rot.0 * i, step_rot.1 * i, step_rot.2 * i),
+                 (step_pos.0 * i, step_pos.1 * i, step_pos.2 * i), 1.0, paint, 0)
+            }));
+        }
+        true
+    }
+
     /// Model point to screen, using the same camera as `project`. `root` is the draw's rotation.
     pub fn project_point(&self, root: V3, p: V3, cx: f64, cy: f64, scale: f64) -> (f64, f64) {
         let (yaw, pitch, dist) = self.camera;

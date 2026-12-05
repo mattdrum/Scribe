@@ -12,7 +12,7 @@ from lxml import etree
 from .builder import Builder, parse_color, ipt
 from .render import Interpreter, IDENT
 from .geom import catmull_to_cubics
-from .format import FONTS
+from .format import FONTS, ReceiveWorkLimit
 
 
 def fmt(v):
@@ -35,7 +35,7 @@ def _svg_element(method):
         checkpoint = self._checkpoint()
         try:
             return method(self, *args, **kwargs)
-        except MemoryError:
+        except (MemoryError, ReceiveWorkLimit):
             self._restore(checkpoint)
             raise
         except Exception:

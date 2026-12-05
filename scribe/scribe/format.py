@@ -127,10 +127,12 @@ class ReceiveFuel:
     def __init__(self, remaining=MAX_RECEIVE_WORK, stx_remaining=MAX_STX_OUTPUT):
         self.remaining = remaining
         self.stx_remaining = stx_remaining
+        self.exhausted = False
 
     def charge(self, amount):
-        if amount > self.remaining:
+        if self.exhausted or amount > self.remaining:
             self.remaining = 0
+            self.exhausted = True
             raise ReceiveWorkLimit(RECEIVE_WORK_NOTE)
         self.remaining -= amount
 

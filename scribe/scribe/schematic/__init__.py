@@ -78,6 +78,8 @@ def render_op(interp, st, payload):
     if getattr(interp, "unsupported", 0) & CAP_SCHEMATIC:
         try:
             interp.exec_ops(placeholder_ops(payload), dict(st))
+        except F.ReceiveWorkLimit:
+            raise
         except Exception as e:
             interp.incomplete.append(f"SCHEM placeholder: {e}")
         return
@@ -88,8 +90,7 @@ def render_op(interp, st, payload):
         ex = Expander(s, charge=interp.budget.fuel.charge)
         ops = ex.ops()
     except F.ReceiveWorkLimit:
-        interp._limit()
-        return
+        raise
     except Exception as e:                      # malformed body: note it, draw nothing
         interp.incomplete.append(f"SCHEM: {e}")
         return

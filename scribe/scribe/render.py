@@ -204,6 +204,7 @@ class Interpreter:
         self.incomplete = []
         self._object_failures = set()
         self._journals = []
+        self._render_active = False
         if hasattr(self.be, "set_offscreen_admission"):
             self.be.set_offscreen_admission(self.admit_offscreen)
         if hasattr(self.be, "set_transaction_admission"):
@@ -341,6 +342,8 @@ class Interpreter:
             if paint and begin is not None:
                 token = begin()
             yield
+            if self.budget.fuel.exhausted:
+                raise F.ReceiveWorkLimit(F.RECEIVE_WORK_NOTE)
             if len(self._journals) > 1:
                 self.budget.fuel.charge(len(changes))
             if token is not None and be.commit_object(token) is False:
@@ -373,10 +376,7 @@ class Interpreter:
         try:
             with self._object_transaction(paint=paint and bool(self.w)):
                 yield
-        except F.ReceiveWorkLimit:
-            self._limit()
-        except MemoryError:
-            # Do not promise recovery from allocator/host failure.
+        except (F.ReceiveWorkLimit, MemoryError):
             raise
         except Exception as error:
             self._handle_object_error(kind, error)
@@ -398,6 +398,17 @@ class Interpreter:
 
     # document --------------------------------------------------------------
     def run(self, doc):
+        self._render_active = True
+        try:
+            self._run_document(doc)
+        except F.ReceiveWorkLimit:
+            self.budget.fuel.exhausted = True
+            self._limit()
+        finally:
+            self._render_active = False
+        self._finish_document(doc)
+
+    def _run_document(self, doc):
         self._render_template_crcs = {}
         self._track3d_cache.clear()
         # A separate preview/frame starts from the same decode remainder.
@@ -408,8 +419,10 @@ class Interpreter:
         page = 0
         self.unsupported = getattr(doc, "unsupported", 0)
         for c in doc:
+            self.budget.fuel.charge(1)
             if c.type == "A":
                 for op in c.ops:
+                    self.budget.fuel.charge(1)
                     with self._object_boundary("animation record"):
                         if op[0] == "TIMELINE":
                             if _timeline_ms(op[1]) is not None:
@@ -423,6 +436,7 @@ class Interpreter:
                             self.tracks.setdefault(oid, {})[prop] = (ease, keys)
             elif c.type == "r":
                 for op in c.ops:
+                    self.budget.fuel.charge(1)
                     with self._object_boundary("data record"):
                         from .mapdraw import collect as _collect_geo
                         _collect_geo(self, op)
@@ -433,6 +447,7 @@ class Interpreter:
             elif c.type == "G":
                 self.pages[c.page] = c.title
         for c in doc:
+            self.budget.fuel.charge(1)
             if c.type == "H" and not self.w:
                 # The initial canvas is a document resource, not a drawing
                 # object: preserve its hard failure and original diagnostic.
@@ -470,7 +485,9 @@ class Interpreter:
                     self._ctx = {**getattr(self, "_ctx", {}), **{k: st0[k] for k in ("map", "mapopt") if st0.get(k) is not None}}
                 elif c.type == "F":
                     t = self.templates.get(c.tid)
-                    if t is None or not self.spend(1) or self._form_template_crc(c.tid, t) != c.tcrc:
+                    if t is not None:
+                        self.budget.fuel.charge(1)
+                    if t is None or self._form_template_crc(c.tid, t) != c.tcrc:
                         note = "Form template is missing or does not match; this form is not drawn."
                         if note not in self.incomplete:
                             self.incomplete.append(note)
@@ -481,6 +498,10 @@ class Interpreter:
         self.draw_lexicon_chunks(doc)
         self.draw_form_chunks(doc)
         self.paint_attributions()
+
+    def _finish_document(self, doc):
+        # Committed output and the fixed truncation diagnostic are presentation,
+        # not additional dispatch of sender objects.
         notices = []
         for w in list(getattr(doc, "warnings", ()) or ()) + list(self.warnings):
             if w and w not in notices:
@@ -488,7 +509,9 @@ class Interpreter:
         for t, reason in getattr(doc, "undecodable", ()) or ():
             if reason not in notices:
                 notices.append(reason)
-        if self.incomplete and not notices:
+        if self.budget.fuel.exhausted:
+            notices = [LIMIT_NOTE]
+        elif self.incomplete and not notices:
             self.badge("INCOMPLETE: " + ", ".join(sorted(set(self.incomplete)))[:60])
         elif self.incomplete:
             notices.append("INCOMPLETE: " + ", ".join(sorted(set(self.incomplete)))[:80])
@@ -505,7 +528,9 @@ class Interpreter:
     def _decode_extension(self, read, chunk, invalid_note):
         try:
             value = read(chunk, fuel=self.budget.fuel)
-        except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic) as exc:
+        except F.ReceiveWorkLimit:
+            raise
+        except (F.DecodeTextLimit, F.DecodeTextArithmetic) as exc:
             self.warnings.append(str(exc))
             return None
         if value is None:
@@ -779,6 +804,8 @@ class Interpreter:
             self.budget.fuel.charge(amount)
             return True
         except F.ReceiveWorkLimit:
+            if self._render_active or self._journals or self.budget.depth:
+                raise
             self._limit()
             return False
 
@@ -909,9 +936,14 @@ class Interpreter:
         if b.depth >= MAX_CALL_DEPTH:
             self._limit()
             return
+        stand_alone = b.depth == 0 and not self._render_active and not self._journals
         b.depth += 1
         try:
             self._exec_ops(ops, st, fields)
+        except F.ReceiveWorkLimit:
+            if not stand_alone:
+                raise
+            self._limit()
         finally:
             b.depth -= 1
 
@@ -1092,7 +1124,9 @@ class Interpreter:
                         if a[0] == _dims.EXT_ID and not self.unsupported & _dims.CAP_DIMS:
                             try:
                                 _dims.render(self, st, a[1])
-                            except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic) as exc:
+                            except F.ReceiveWorkLimit:
+                                raise
+                            except (F.DecodeTextLimit, F.DecodeTextArithmetic) as exc:
                                 self.warnings.append(str(exc))
                     elif n in _MAP_OPS:
                         from .mapdraw import exec_op as _map_op
@@ -1172,8 +1206,7 @@ class Interpreter:
                 st = prior
             except F.ReceiveWorkLimit:
                 st, cp, path = restore()
-                self._limit()
-                break
+                raise
             except MemoryError:
                 st, cp, path = restore()
                 raise
@@ -1429,25 +1462,27 @@ class Interpreter:
     def paint_attributions(self):
         seen = set()
         for m, mv, text, clips in self.attributions:
-            x, y, w, h = mv[:4]
-            size = 6.5
-            try:
-                tw_text = hershey.place(0, text, 0, 0, size, 0)[1]
-            except Exception:
-                tw_text = len(text) * size * 0.62
-            if any(ch not in hershey.font(0).all_glyphs for ch in text):
-                tw_text = len(text) * size * 0.62      # unicode fallback font
-            tw = min(w - 6, tw_text + 8)
-            st = self.fresh_state()
-            st["m"] = m
-            st["clips"] = clips
-            self.be.clips = clips
-            self.be.draw(rrect_segs(x + w - tw - 2, y + h - size - 6, tw, size + 5, 0),
-                         ("solid", (255, 255, 255, 215)), None, 0, st, False)
-            ts = dict(st)
-            ts["tsize"] = size
-            ts["tcolor"] = 3
-            self.text(ts, x + w - tw + 2, y + h - 5, text, talign=0)
+            self.budget.fuel.charge(1)
+            with self._object_boundary("map attribution", paint=True):
+                x, y, w, h = mv[:4]
+                size = 6.5
+                try:
+                    tw_text = hershey.place(0, text, 0, 0, size, 0)[1]
+                except Exception:
+                    tw_text = len(text) * size * 0.62
+                if any(ch not in hershey.font(0).all_glyphs for ch in text):
+                    tw_text = len(text) * size * 0.62      # unicode fallback font
+                tw = min(w - 6, tw_text + 8)
+                st = self.fresh_state()
+                st["m"] = m
+                st["clips"] = clips
+                self.be.clips = clips
+                self.be.draw(rrect_segs(x + w - tw - 2, y + h - size - 6, tw, size + 5, 0),
+                             ("solid", (255, 255, 255, 215)), None, 0, st, False)
+                ts = dict(st)
+                ts["tsize"] = size
+                ts["tcolor"] = 3
+                self.text(ts, x + w - tw + 2, y + h - 5, text, talign=0)
 
     @staticmethod
     def _merc(lat):
@@ -1630,12 +1665,8 @@ class Interpreter:
         self._d3 = None
         if st["hidden"]:
             return
-        try:
-            prims = self.scene.project(gid, st["rot3"], self._animation_3d, pos[0], pos[1], sc16 / 16,
-                                       charge=self.budget.fuel.charge)
-        except F.ReceiveWorkLimit:
-            self._limit()
-            return
+        prims = self.scene.project(gid, st["rot3"], self._animation_3d, pos[0], pos[1], sc16 / 16,
+                                   charge=self.budget.fuel.charge)
         self._d3 = {"gid": gid, "pos": pos, "sc16": sc16, "rot3": tuple(st["rot3"]), "mode": mode}
         m = st["m"]
         a = st["alpha"] / 255

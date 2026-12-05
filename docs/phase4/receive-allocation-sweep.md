@@ -176,3 +176,31 @@ SCRIBE document ledger by these guards.
   before scanning. Memoize per installed template identity in the current
   render, including local CRC computation refusal. Reinstalling an ID
   with a different template cannot reuse the old checksum.
+
+### Transactional dispatch and terminal fuel
+
+- **OSM and animation:** return before either tile loop on an empty range,
+  debit each visited column, and stop on budget refusal. 3D interpolation
+  borrows the decoded tracks (no key-list slice); charge the complete
+  potential scan before reading keys. Cache sampled rotations (up to
+  4,096 objects) for the current render so instances do not repeat work.
+- **Object transactions:** stage graphics state and append-only output
+  before committing. Roll back the map, clipping, transform and style
+  state, pen/path checkpoint, and affected style/symbol entries when an
+  object fails. Rust stages commands and metadata in memory. Python SVG
+  rolls back appended nodes, definitions and gradient memo entries;
+  element failure within an object aborts that object's transaction.
+  Python Cairo records drawing without touching the live pixels; a
+  successful outer recording is composited through a clipped
+  push_group/pop_group. The group is bounded and admitted before
+  allocating. Nested Cairo work remains staged in its parent recording.
+- **Terminal exhaustion:** denied fuel is sticky, distinct from exactly
+  spending the last unit. It unwinds the failed transaction and stops
+  subsequent object and structural dispatch instead of becoming a
+  local omission. The renderer presents committed output with a
+  truncation notice. Budget counters are never rewound on rollback.
+  Canvas initialization and this controlled final presentation are
+  separate from sender drawing transactions.
+- **Limits:** these checks do not promise recovery from allocation
+  failure, a broken output device, or resource failure inside third-party
+  libraries. No wire changes or RF/hardware tests in this pass.

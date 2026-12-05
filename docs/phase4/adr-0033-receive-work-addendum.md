@@ -136,3 +136,18 @@ are checked before staging or iteration. Font IDs are normalized before
 the bounded Python caches. Form CRCs charge serialization work and the
 actual CRC span on first use and are memoized within a render. None of
 these implementation guardrails changes the wire layout.
+
+### Transaction and terminal-exhaustion rule
+
+Within a render, a drawing object publishes graphics state and output
+only after successful admission and dispatch. On ordinary failure,
+discard staged changes and present a scoped omission instead. Cairo
+records into a temporary target and composites an admitted bounded
+group only on success; SVG discards the failed object's appended
+elements and definitions. Rust rolls back pending commands and
+interpreter state through a fallible object boundary. Committed
+siblings stay visible. An actual fuel refusal is terminal and is
+never treated as an ordinary omission: discard the in-flight object,
+stop further sender-object dispatch, and present committed output
+with a fixed truncation notice. Exactly reaching zero on a successful
+debit is not itself a refusal, and rollback never restores spent work.

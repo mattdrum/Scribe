@@ -3119,21 +3119,32 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     // Preserve every reference entry already admitted, in order.
     notices.extend(reference_notices);
     let gpx = if fuel::denied() { String::new() } else { crate::maps::gpx(&it) };
-    let mut spice = String::new();
+    let mut schematic = None;
+    let mut ambiguous = false;
     'chunks: for c in &chunks {
         if !fuel::charge(1) { break; }
         if let Some(ops) = c["ops"].as_array() {
             for op in ops {
                 if !fuel::charge(1) { break 'chunks; }
                 if op.get(0).and_then(|v| v.as_str()) == Some("SCHEM") {
-                    if let Some(hex) = op.get(1).and_then(|v| v.get("$hex")).and_then(|v| v.as_str()) {
-                        if !fuel::charge(hex.len()) { break 'chunks; }
-                        spice.push_str(&crate::schem::spice(hex));
-                    }
+                    if schematic.is_some() { ambiguous = true; break 'chunks; }
+                    schematic = op.get(1).and_then(|v| v.get("$hex")).and_then(Value::as_str);
+                    if schematic.is_none() { ambiguous = true; break 'chunks; }
                 }
             }
         }
     }
+    let spice = if !ambiguous && !fuel::denied() && notices.is_empty() {
+        schematic.and_then(|hex| {
+            if crate::refs::inspect(bytes, true).is_err() || !fuel::charge(hex.len()) {
+                None
+            } else {
+                crate::schem::spice(hex)
+            }
+        }).unwrap_or_default()
+    } else {
+        String::new()
+    };
     // Flush committed elements only. Finalization cannot run any more draw
     // opcodes. The fixed-size notice is intentionally available with zero fuel.
     let (mut svg, svg_notice) = to_svg(w, h, &it.cmds, &it.patterns, &it.rasters, &it.tags);

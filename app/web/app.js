@@ -128,6 +128,10 @@ function show(view) {
   $("viewport").innerHTML = view.svg;
   applyPan();
   showMapDetail($("viewport").querySelector("svg"), view.tiles);
+  const spiceReady = Boolean(view.spice && current?.transferComplete);
+  $("spice").disabled = !spiceReady;
+  $("spice").title = spiceReady ? "Download the decoded SPICE netlist" :
+    "Requires one complete supported schematic with an explicit netlist and numeric component values";
   const ul = $("notices");
   ul.innerHTML = "";
   for (const n of view.notices || []) {
@@ -362,8 +366,8 @@ $("gpx").onclick = () => {
   download((current.name || "scribe") + ".gpx", new Blob([current.view.gpx || ""], { type: "application/gpx+xml" }));
 };
 $("spice").onclick = () => {
-  if (!current) return;
-  download((current.name || "scribe") + ".cir", new Blob([current.view.spice || "* no schematic\n"], { type: "text/plain" }));
+  if (!current?.transferComplete || !current.view?.spice) return;
+  download((current.name || "scribe") + ".cir", new Blob([current.view.spice], { type: "text/plain" }));
 };
 $("save").onclick = () => {
   const bytes = editor.fileBytes();

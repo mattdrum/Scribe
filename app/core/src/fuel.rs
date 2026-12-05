@@ -2,33 +2,71 @@
 
 //! Monotonic work budget for one synchronous receive operation.
 //! Nested decode, expansion and render calls share the outer request's fuel.
+//! Local authoring uses an independent budget, even when called from a
+//! thread with an active receive request.
 
 use std::cell::Cell;
 
 pub(crate) const LIMIT: usize = 16_777_216;
 pub const MAX_INPUT_BYTES: usize = 4_194_304;
+pub(crate) const AUTHOR_LIMIT: usize = 33_554_432;
+pub(crate) const AUTHOR_EXHAUSTED: &str = "authoring work budget exhausted";
 pub(crate) const EXHAUSTED: &str = "receive work budget exhausted";
 
 thread_local! {
     static LEFT: Cell<Option<usize>> = const { Cell::new(None) };
+    static AUTHOR_LEFT: Cell<Option<usize>> = const { Cell::new(None) };
+    static AUTHORING: Cell<bool> = const { Cell::new(false) };
     static BUNDLED: Cell<bool> = const { Cell::new(false) };
 }
 
 /// An inner operation borrows the active budget and never replenishes it.
-pub(crate) struct Scope(bool, #[allow(dead_code)] crate::stx::Scope);
+pub(crate) struct Scope(bool, bool, #[allow(dead_code)] crate::stx::Scope);
 impl Scope {
     pub(crate) fn enter() -> Self {
         LEFT.with(|left| {
             let outer = left.get().is_none();
             if outer { left.set(Some(LIMIT)); }
-            Self(outer, crate::stx::Scope::enter())
+            Self(outer, AUTHORING.with(|mode| mode.replace(false)), crate::stx::Scope::enter())
         })
     }
 }
 impl Drop for Scope {
     fn drop(&mut self) {
         if self.0 { LEFT.with(|left| left.set(None)); }
+        AUTHORING.with(|mode| mode.set(self.1));
     }
+}
+
+/// Local authoring has an independent, nested ledger. It cannot reset, spend
+/// or borrow any active receive balance. A separately entered receive scope
+/// still picks its own ledger and restores this mode when it returns.
+pub(crate) struct AuthorScope(bool, bool);
+impl AuthorScope {
+    pub(crate) fn enter() -> Self {
+        let outer = AUTHOR_LEFT.with(|left| {
+            let outer = left.get().is_none();
+            if outer { left.set(Some(AUTHOR_LIMIT)); }
+            outer
+        });
+        Self(outer, AUTHORING.with(|mode| mode.replace(true)))
+    }
+}
+impl Drop for AuthorScope {
+    fn drop(&mut self) {
+        if self.0 { AUTHOR_LEFT.with(|left| left.set(None)); }
+        AUTHORING.with(|mode| mode.set(self.1));
+    }
+}
+
+pub(crate) fn authoring() -> bool { AUTHORING.with(Cell::get) }
+
+pub(crate) fn active_exhausted() -> &'static str {
+    if authoring() { AUTHOR_EXHAUSTED } else { EXHAUSTED }
+}
+
+fn with_active<T>(f: impl FnOnce(&Cell<Option<usize>>) -> T) -> T {
+    if authoring() { AUTHOR_LEFT.with(f) } else { LEFT.with(f) }
 }
 
 /// Run only compile-time bundled asset initialization without debiting a
@@ -48,14 +86,14 @@ pub(crate) fn is_bundled_asset() -> bool {
 
 pub(crate) fn remaining() -> usize {
     if is_bundled_asset() { return usize::MAX; }
-    LEFT.with(|left| left.get().unwrap_or(usize::MAX))
+    with_active(|left| left.get().unwrap_or(usize::MAX))
 }
 
 /// Charge before starting work. A denied charge drains the remainder: retrying
 /// a failed operation under another nested scope cannot reset the budget.
 pub(crate) fn charge(units: usize) -> bool {
     if is_bundled_asset() { return true; }
-    LEFT.with(|left| match left.get() {
+    with_active(|left| match left.get() {
         None => true, // local editing/encoding has its own admission policy
         Some(0) => false,
         Some(n) => match n.checked_sub(units) {
@@ -65,10 +103,10 @@ pub(crate) fn charge(units: usize) -> bool {
     })
 }
 
-/// Unlike local authoring work, a public byte cursor cannot spend from a
-/// missing budget. Callers must admit an explicit request or trusted bundle.
+/// A byte cursor must have an admitted receive request, admitted authoring
+/// request (e.g. validating generated slot bytes), or a trusted bundle.
 pub(crate) fn charge_cursor(units: usize) -> bool {
-    (is_bundled_asset() || LEFT.with(|left| left.get().is_some())) && charge(units)
+    (is_bundled_asset() || with_active(|left| left.get().is_some())) && charge(units)
 }
 
 #[cfg(test)]
@@ -87,6 +125,42 @@ mod tests {
         drop(outer);
         let _next = Scope::enter();
         assert_eq!(remaining(), LIMIT);
+    }
+
+    #[test]
+    fn authoring_is_bounded_and_does_not_spend_exhausted_receive_fuel() {
+        use serde_json::json;
+        let _receive = Scope::enter();
+        assert!(charge(LIMIT));
+        let _author = AuthorScope::enter();
+        let start = remaining();
+        let doc = json!({"form":"stream", "version":1, "libset":1, "chunks":[
+            {"type":"D", "pass":0, "ops":[["NOP"]]}
+        ]});
+        let output = crate::encode_doc(&doc).unwrap();
+        assert!(!output.is_empty());
+        let after_encode = remaining();
+        assert!(after_encode < start);
+        let text = "Riverbend radio club";
+        let packed = crate::stx::encode(text).unwrap();
+        assert_eq!(crate::stx::decode(&packed).unwrap(), text);
+        assert!(remaining() < after_encode);
+        let card = crate::starter::card(&json!({"template": 4, "slots":{"grid": "AA00"}})).unwrap();
+        assert!(!card.is_empty());
+        let filled_card = crate::starter::card(&json!({"template": 4, "by_ref":false, "slots":{"grid": "AA00"}})).unwrap();
+        assert!(!filled_card.is_empty());
+        let after_card = remaining();
+        assert!(after_card < after_encode);
+        {
+            let _nested_receive = Scope::enter();
+            assert_eq!(remaining(), 0);
+            assert!(!charge(1));
+        }
+        assert_eq!(remaining(), after_card);
+        assert!(charge(after_card));
+        assert_eq!(crate::encode_doc(&doc).unwrap_err(), "authoring value exceeds work or nesting limit");
+        drop(_author);
+        assert_eq!(remaining(), 0);
     }
 
     #[test]
@@ -121,7 +195,7 @@ mod tests {
 
         let cap = normal_spend.checked_sub(1).unwrap();
         LEFT.with(|left| left.set(Some(cap))); // unit-test limit only
-        let low_scope = Scope(true, crate::stx::Scope::enter());
+        let low_scope = Scope(true, false, crate::stx::Scope::enter());
         let partial = decode(&wire, Policy::Reject).expect("bounded, scoped outcome");
         assert_eq!(remaining(), 0);
         let charged = cap.checked_sub(remaining()).expect("no increase");

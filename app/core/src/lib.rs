@@ -205,6 +205,10 @@ pub extern "C" fn scribe_encode(n: usize) -> *const u8 {
     let Some(data) = input_buffer(&bytes, n) else {
         return finish_out(format!("ERR:{INPUT_MISMATCH}").as_bytes());
     };
+    let _author = fuel::AuthorScope::enter();
+    if !fuel::charge(n) {
+        return finish_out(format!("ERR:{}", fuel::AUTHOR_EXHAUSTED).as_bytes());
+    }
     let out = match serde_json::from_slice::<serde_json::Value>(data) {
         Ok(doc) => match encode_doc(&doc) {
             Ok(b) => b,
@@ -223,6 +227,10 @@ pub extern "C" fn scribe_card(n: usize) -> *const u8 {
     let Some(data) = input_buffer(&bytes, n) else {
         return finish_out(format!("ERR:{INPUT_MISMATCH}").as_bytes());
     };
+    let _author = fuel::AuthorScope::enter();
+    if !fuel::charge(n) {
+        return finish_out(format!("ERR:{}", fuel::AUTHOR_EXHAUSTED).as_bytes());
+    }
     let out = match serde_json::from_slice::<serde_json::Value>(data) {
         Ok(spec) => match starter::card(&spec) {
             Ok(b) => b,

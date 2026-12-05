@@ -1,5 +1,9 @@
 //! Edit the fields in an existing SCHEM payload. Unknown extension bytes,
 //! component parameters and untouched value encodings pass through verbatim.
+//!
+//! This module builds or edits schematics in the local authoring UI. The
+//! receive dispatcher does not call it; it validates payloads using the
+//! separate metered schematic reader. Do not route received bytes here.
 use super::*;
 use crate::encode::{zz, W};
 use std::collections::BTreeSet;
@@ -337,6 +341,8 @@ fn moved_wires(scene: &Schematic, index: usize, updated: &Component) -> Vec<u8> 
     encode_wires(&paths)
 }
 
+/// Apply a local edit. Parse the existing payload under the receive budget;
+/// the edit is an authoring operation, not a receive-decoder entry point.
 pub fn change(hex: &str, change: &Value) -> Result<String, String> {
     let _scope = crate::fuel::Scope::enter();
     let mut raw = hex_decode(hex)?;

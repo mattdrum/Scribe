@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
-import { readBase64Bytes, readFileBytes, readResponseBytes } from "../../app/web/receive-input.mjs";
+import { checkBase64Size, readBase64Bytes, readFileBytes, readResponseBytes } from "../../app/web/receive-input.mjs";
 
 const value = Uint8Array.of(1, 2, 3);
 assert.deepEqual(readBase64Bytes("AQID", 3), value);
 assert.deepEqual(readBase64Bytes("AQID\n", 3), value);
 assert.throws(() => readBase64Bytes("AQID", 2), /receive limit/);
+// FM adds the eight-byte SCRB file prefix after opening a bare stream.
+assert.doesNotThrow(() => checkBase64Size("AQID", 11 - 8));
+assert.throws(() => checkBase64Size("AQID", 10 - 8), /receive limit/);
 
 let opened = false;
 await assert.rejects(readFileBytes({ size: 4, arrayBuffer() { opened = true; } }, 3), /receive limit/);

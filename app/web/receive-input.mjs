@@ -15,7 +15,8 @@ export async function readFileBytes(file, limit = MAX_INPUT_BYTES) {
   return bytes;
 }
 
-export function readBase64Bytes(text, limit = MAX_INPUT_BYTES) {
+export function checkBase64Size(text, limit = MAX_INPUT_BYTES) {
+  if (typeof text !== "string") throw new Error("Expected a base64 input string.");
   // Reject before trim/atob can allocate another copy of an oversized paste.
   const maxEncoded = Math.ceil(limit / 3) * 4;
   checkInputSize(text.length, maxEncoded + 4096); // Allow bounded line wrapping.
@@ -27,6 +28,10 @@ export function readBase64Bytes(text, limit = MAX_INPUT_BYTES) {
   }
   checkInputSize(count, maxEncoded);
   checkInputSize(Math.floor(count * 3 / 4) - padding, limit);
+}
+
+export function readBase64Bytes(text, limit = MAX_INPUT_BYTES) {
+  checkBase64Size(text, limit);
   return Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 }
 

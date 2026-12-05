@@ -188,7 +188,10 @@ impl Drop for Scope {
 }
 
 fn output() -> bool {
-    if fuel::is_bundled_asset() { return true; }
+    // Generated compact-slot bytes may be read back by the local card author.
+    // The author is charged for each output symbol below, and must not debit
+    // or initialize a receiver's independent expanded-text counter.
+    if fuel::is_bundled_asset() || fuel::authoring() { return true; }
     LEFT.with(|left| match left.get().and_then(|n| n.checked_sub(1)) {
         Some(next) => { left.set(Some(next)); true }
         None => false,
@@ -204,14 +207,14 @@ fn require(ok: bool, reason: &'static str, error: &mut &'static str) -> Option<(
 }
 
 pub fn decode(data: &[u8]) -> Result<String, ReadError> {
-    let _scope = fuel::Scope::enter();
+    let _scope = (!fuel::authoring()).then(fuel::Scope::enter);
     let mut error = ARITH_ERR;
     decode_checked(data, &mut error).ok_or_else(|| ReadError(error.into()))
 }
 
 #[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 fn decode_checked(data: &[u8], error: &mut &'static str) -> Option<String> {
-    require(fuel::charge(32), fuel::EXHAUSTED, error)?;
+    require(fuel::charge(32), fuel::active_exhausted(), error)?;
     let mut bits = data.iter().copied().flat_map(|by| (0..8).rev().map(move |k| {
         by.checked_shr(k).map(|shifted| shifted & 1)
     }));
@@ -227,7 +230,7 @@ fn decode_checked(data: &[u8], error: &mut &'static str) -> Option<String> {
     let mut b = 0usize;
     let mut out = String::new();
     loop {
-        require(fuel::charge(1), fuel::EXHAUSTED, error)?;
+        require(fuel::charge(1), fuel::active_exhausted(), error)?;
         if lo > v || v > hi || hi > TOP {
             return None;
         }
@@ -264,7 +267,7 @@ fn decode_checked(data: &[u8], error: &mut &'static str) -> Option<String> {
             } else {
                 break;
             };
-            require(fuel::charge(1), fuel::EXHAUSTED, error)?;
+            require(fuel::charge(1), fuel::active_exhausted(), error)?;
             lo = lo.checked_sub(offset)?.checked_mul(2)?;
             hi = hi.checked_sub(offset)?.checked_mul(2)?.checked_add(1)?;
             v = v.checked_sub(offset)?.checked_mul(2)?.checked_add(take()?)?;

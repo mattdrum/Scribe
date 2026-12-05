@@ -10,25 +10,54 @@ use serde_json::Value;
 
 const FILE_MAGIC: &[u8] = b"\x89SCRB\r\n\x1a";
 
+/// Bound JSON traversals and copies, including native callers which already
+/// hold a parsed value. Check depth before descending, without cloning.
+#[deny(clippy::arithmetic_side_effects)]
+pub(crate) fn admit_author_value(value: &Value) -> Result<(), String> {
+    fn visit(value: &Value, depth: usize) -> bool {
+        if !crate::fuel::charge(1) { return false; }
+        match value {
+            Value::String(text) => crate::fuel::charge(text.len()),
+            Value::Array(items) => depth.checked_sub(1)
+                .is_some_and(|d| items.iter().all(|item| visit(item, d))),
+            Value::Object(items) => depth.checked_sub(1)
+                .is_some_and(|d| items.iter().all(|(key, item)| crate::fuel::charge(key.len()) && visit(item, d))),
+            _ => true,
+        }
+    }
+    if visit(value, 128) { Ok(()) } else { Err("authoring value exceeds work or nesting limit".into()) }
+}
+
 pub(crate) struct W {
     pub(crate) b: Vec<u8>,
+    metered: bool,
 }
 
 impl W {
     pub(crate) fn new() -> Self {
-        Self { b: Vec::new() }
+        Self { b: Vec::new(), metered: crate::fuel::authoring() }
+    }
+    fn metered() -> Self { Self { b: Vec::new(), metered: true } }
+    fn charge(&self, units: usize) -> bool { !self.metered || crate::fuel::charge(units) }
+    fn admit_write(&self, bytes: usize) -> bool {
+        if self.metered && self.b.len().saturating_add(bytes) > crate::fuel::MAX_INPUT_BYTES {
+            // Latch failure for callers that use W's infallible write helpers.
+            let _ = crate::fuel::charge(usize::MAX);
+            return false;
+        }
+        self.charge(bytes)
     }
     pub(crate) fn u8(&mut self, v: u8) {
-        self.b.push(v);
+        if self.admit_write(1) { self.b.push(v); }
     }
     pub(crate) fn u(&mut self, mut v: u64) {
         loop {
             let x = u8::try_from(v & 0x7f).expect("masked seven-bit varint payload");
             v >>= 7;
             if v != 0 {
-                self.b.push(x | 0x80);
+                self.u8(x | 0x80);
             } else {
-                self.b.push(x);
+                self.u8(x);
                 return;
             }
         }
@@ -37,9 +66,11 @@ impl W {
         self.u(zz(v));
     }
     pub(crate) fn raw(&mut self, d: &[u8]) {
-        self.b.extend_from_slice(d);
+        if self.admit_write(d.len()) { self.b.extend_from_slice(d); }
     }
     pub(crate) fn tstr(&mut self, t: &str) {
+        // STX scans the alphabet/contexts and stages bits before emitting output.
+        if !self.charge(t.len().saturating_mul(16)) { return; }
         let d = t.as_bytes();
         if !t.is_empty() {
             if let Some(z) = stx::encode(t) {
@@ -150,6 +181,7 @@ fn hex_bytes(v: &Value) -> Result<Vec<u8>, String> {
 }
 
 fn parse_hex(s: &str) -> Result<Vec<u8>, String> {
+    if !crate::fuel::charge(s.len()) { return Err(encoder_work_error()); }
     if s.len() % 2 != 0 {
         return Err("odd hex".into());
     }
@@ -427,7 +459,7 @@ fn enc_one(w: &mut W, pen: &mut Pen, f: &str, a: &Value) -> Result<(), String> {
         }
         "TBL" => enc_table(w, a)?,
         "ops" => {
-            let inner = W::new();
+            let inner = W::metered();
             let mut iw = inner;
             let mut ip = Pen { x: 0, y: 0, shift: 0 };
             enc_ops(&mut iw, &mut ip, a)?;
@@ -864,11 +896,14 @@ fn enc_ops(w: &mut W, pen: &mut Pen, ops: &Value) -> Result<(), String> {
 
 /// Per-command payload sizes with the same coordinate history as the encoder.
 pub fn command_sizes(ops: &Value) -> Result<Vec<u32>, String> {
-    let mut w = W::new();
+    let _author = crate::fuel::AuthorScope::enter();
+    admit_author_value(ops)?;
+    let mut w = W::metered();
     let mut pen = Pen { x: 0, y: 0, shift: 0 };
     ops.as_array().ok_or("ops")?.iter().map(|op| {
         w.b.clear();
         enc_op(&mut w, &mut pen, op)?;
+        check_encoder_work(1)?;
         u32::try_from(w.b.len()).map_err(|_| "command size exceeds u32".into())
     }).collect()
 }
@@ -876,11 +911,12 @@ pub fn command_sizes(ops: &Value) -> Result<Vec<u32>, String> {
 fn enc_op(w: &mut W, pen: &mut Pen, op: &Value) -> Result<(), String> {
     let op = op.as_array().ok_or("op")?;
     let name = op.get(0).ok_or("missing encoding operand")?.as_str().ok_or("op name")?;
+    check_encoder_work(32)?; // Bounded opcode table scan.
     let (code, fields) = code_of(name).ok_or_else(|| format!("unknown op {name}"))?;
     w.u8(code);
     let args = op.get(1..).ok_or("missing op arguments")?;
     if fields == ["!"] {
-        let mut sub = W::new();
+        let mut sub = W::metered();
         enc_codec(&mut sub, name, args)?;
         w.u(sub.b.len() as u64);
         w.raw(&sub.b);
@@ -912,7 +948,7 @@ fn write_ops(w: &mut W, c: &Value) -> Result<(), String> {
 
 fn chunk_payload(c: &Value) -> Result<Vec<u8>, String> {
     let typ = c["type"].as_str().unwrap_or("");
-    let mut w = W::new();
+    let mut w = W::metered();
     match typ {
         "H" => {
             w.u(u_of(&c["w"])?);
@@ -965,19 +1001,33 @@ fn chunk_payload(c: &Value) -> Result<Vec<u8>, String> {
     Ok(w.b)
 }
 
-fn frame(typ: u8, payload: &[u8]) -> Vec<u8> {
-    let mut w = W::new();
+fn frame(typ: u8, payload: &[u8]) -> Result<Vec<u8>, String> {
+    let mut w = W::metered();
     w.u8(typ);
     w.u(payload.len() as u64);
     w.raw(payload);
+    check_encoder_work(w.b.len())?;
     let crc = crc16(&w.b);
     w.raw(&crc.to_be_bytes());
-    w.b
+    Ok(w.b)
+}
+
+fn encoder_work_error() -> String { crate::fuel::active_exhausted().into() }
+
+fn check_encoder_work(units: usize) -> Result<(), String> {
+    if crate::fuel::charge(units) { Ok(()) } else { Err(encoder_work_error()) }
 }
 
 /// Encode a decoded document JSON object to file-form `.sbrd` bytes.
 pub fn encode_doc(doc: &Value) -> Result<Vec<u8>, String> {
-    let mut w = W::new();
+    let _author = crate::fuel::AuthorScope::enter();
+    admit_author_value(doc)?;
+    encode_doc_in_scope(doc)
+}
+
+/// Serialize already-admitted, bounded expansion data using the caller's ledger.
+pub(crate) fn encode_doc_in_scope(doc: &Value) -> Result<Vec<u8>, String> {
+    let mut w = W::metered();
     let form = doc["form"].as_str().unwrap_or("file");
     if form == "file" {
         w.raw(FILE_MAGIC);
@@ -987,9 +1037,10 @@ pub fn encode_doc(doc: &Value) -> Result<Vec<u8>, String> {
     let libset = if doc["libset"].is_null() { 0 } else { u_of(&doc["libset"])? };
     w.u(libset);
     if libset == 0 {
-        let libs = doc["libs"].as_array().cloned().unwrap_or_default();
+        let libs = doc["libs"].as_array().map(Vec::as_slice).unwrap_or_default();
         w.u(libs.len() as u64);
         for lib in libs {
+            check_encoder_work(1)?;
             let lib = lib.as_array().ok_or("lib")?;
             w.u(u_of(lib.get(0).ok_or("missing encoding operand")?)?);
             w.u(u_of(lib.get(1).ok_or("missing encoding operand")?)?);
@@ -1008,8 +1059,10 @@ pub fn encode_doc(doc: &Value) -> Result<Vec<u8>, String> {
             return Err(format!("compressed chunk {typ} is not re-encoded (cmode {cmode})"));
         }
         let payload = chunk_payload(c)?;
-        w.raw(&frame(tb, &payload));
+        check_encoder_work(1)?;
+        w.raw(&frame(tb, &payload)?);
     }
+    check_encoder_work(1)?;
     Ok(w.b)
 }
 

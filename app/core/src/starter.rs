@@ -488,16 +488,26 @@ fn flat_slots(slots: &HashMap<String, SlotVal>) -> HashMap<String, String> {
     out
 }
 
-fn expand_one(fmt: &str, flat: &HashMap<String, String>) -> (String, bool) {
+fn expand_one(fmt: &str, flat: &HashMap<String, String>) -> Result<(String, bool), String> {
+    // Charge scans and every substituted copy before growing the output.
+    expansion_charge(fmt.len())?;
     let mut miss = false;
     let mut out = String::new();
     let b = fmt.as_bytes();
     let mut i = 0usize;
+    let mut next_close = None;
+    let mut no_closing_brace = false;
     while let Some(&byte) = b.get(i) {
         if byte == b'{' {
             let rest_at = i.saturating_add(1);
             if let Some(rest) = fmt.get(rest_at..) {
-                if let Some(end) = rest.find('}') {
+                if !no_closing_brace && next_close.is_none_or(|close| close < rest_at) {
+                    // Searches never overlap: cache the closest closing brace.
+                    next_close = rest.bytes().position(|b| b == b'}')
+                        .and_then(|end| rest_at.checked_add(end));
+                    no_closing_brace = next_close.is_none();
+                }
+                if let Some(end) = next_close.and_then(|close| close.checked_sub(rest_at)) {
                     let body = &rest[..end];
                     let (name, default) = match body.split_once('|') {
                         Some((n, d)) => (n, Some(d)),
@@ -505,8 +515,10 @@ fn expand_one(fmt: &str, flat: &HashMap<String, String>) -> (String, bool) {
                     };
                     if name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.') {
                         if let Some(v) = flat.get(name) {
+                            expansion_charge(v.len())?;
                             out.push_str(v);
                         } else if let Some(d) = default {
+                            expansion_charge(d.len())?;
                             out.push_str(d);
                         } else {
                             miss = true;
@@ -520,10 +532,15 @@ fn expand_one(fmt: &str, flat: &HashMap<String, String>) -> (String, bool) {
         out.push(char::from(byte));
         i = i.saturating_add(1);
     }
-    (out, miss)
+    Ok((out, miss))
 }
 
-fn expand_field(fmt: &str, flat: &HashMap<String, String>) -> String {
+fn expansion_charge(units: usize) -> Result<(), String> {
+    if crate::fuel::charge(units) { Ok(()) } else { Err(crate::fuel::active_exhausted().into()) }
+}
+
+fn expand_field(fmt: &str, flat: &HashMap<String, String>) -> Result<String, String> {
+    expansion_charge(fmt.len())?;
     let mut out = String::new();
     let b = fmt.as_bytes();
     let mut i = 0usize;
@@ -531,8 +548,8 @@ fn expand_field(fmt: &str, flat: &HashMap<String, String>) -> String {
         if b.get(i..).is_some_and(|tail| tail.starts_with(b"{?")) {
             let start = i.saturating_add(2);
             if let Some((inner, _)) = fmt.get(start..).and_then(|rest| rest.split_once("?}")) {
-                let (s, miss) = expand_one(inner, flat);
-                if !miss { out.push_str(&s); }
+                let (s, miss) = expand_one(inner, flat)?;
+                if !miss { expansion_charge(s.len())?; out.push_str(&s); }
                 i = start.saturating_add(inner.len()).saturating_add(2);
                 continue;
             }
@@ -540,8 +557,8 @@ fn expand_field(fmt: &str, flat: &HashMap<String, String>) -> String {
         out.push(char::from(byte));
         i = i.saturating_add(1);
     }
-    let (s, miss) = expand_one(&out, flat);
-    if miss { String::new() } else { s }
+    let (s, miss) = expand_one(&out, flat)?;
+    Ok(if miss { String::new() } else { s })
 }
 
 fn apply_overrides(t: &Value, overrides: &[(usize, u8, u8, u8)]) -> Value {
@@ -658,7 +675,10 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
         }
         let t = apply_overrides(compiled, &r.overrides);
         let flat = flat_slots(&r.slots);
-        let values: Vec<Value> = tm.fields.iter().map(|f| Value::String(expand_field(f, &flat))).collect();
+        let values = match tm.fields.iter().map(|f| expand_field(f, &flat).map(Value::String)).collect::<Result<Vec<_>, _>>() {
+            Ok(values) => values,
+            Err(err) => { notices.push(err); break; }
+        };
         let tid = t.get("tid").cloned().unwrap_or(Value::Null);
         let payload = match encode_t_payload(&t) {
             Ok(payload) => payload,
@@ -685,7 +705,7 @@ fn encode_t_payload(t: &Value) -> Result<Vec<u8>, String> {
         "form": "stream", "version": 1, "caps": 0, "libset": 1, "libs": [],
         "chunks": [t]
     });
-    let bytes = crate::encode::encode_doc(&doc)?;
+    let bytes = crate::encode::encode_doc_in_scope(&doc)?;
     // Stream is version, caps, libset, then the framed chunk; CRC covers its body.
     let mut r = R::new(&bytes);
     r.u8().map_err(|e| e.0)?;
@@ -738,7 +758,8 @@ pub fn read_card(payload: &str) -> Result<Value, String> {
 
 /// Build a small card: by reference, or filled in so a receiver without the pack still draws it.
 pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
-    let _request = crate::fuel::Scope::enter();
+    let _request = crate::fuel::AuthorScope::enter();
+    crate::encode::admit_author_value(spec)?;
     let template = spec["template"].as_u64().ok_or("template")?;
     let theme = spec.get("theme").and_then(|v| v.as_u64());
     let by_ref = spec["by_ref"].as_bool().unwrap_or(true);
@@ -763,9 +784,12 @@ pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
     let r = decode_ref(&encode_ref(spec, template, theme)?).map_err(|e|e.to_string())?;
     let t = apply_overrides(compiled, &r.overrides);
     let flat = flat_slots(&r.slots);
-    let values: Vec<_> = tm.fields.iter().map(|f| expand_field(f, &flat)).collect();
-    let field = |index: &Value| -> String {
-        index.as_u64().and_then(|id| usize::try_from(id).ok()).and_then(|id| values.get(id)).cloned().unwrap_or_default()
+    let values = tm.fields.iter().map(|f| expand_field(f, &flat)).collect::<Result<Vec<_>, _>>()?;
+    let field = |index: &Value| -> Result<String, String> {
+        let text = index.as_u64().and_then(|id| usize::try_from(id).ok())
+            .and_then(|id| values.get(id)).map(String::as_str).unwrap_or_default();
+        expansion_charge(text.len())?;
+        Ok(text.to_owned())
     };
     let mut header = Vec::new();
     let mut ops = Vec::new();
@@ -774,7 +798,7 @@ pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
         if name == Some("FIELD") {
             let pos = op.get(1).ok_or("missing field position")?;
             let index = op.get(2).ok_or("missing field index")?;
-            ops.push(json!(["TEXT", pos, field(index)]));
+            ops.push(json!(["TEXT", pos, field(index)?]));
         } else if matches!(name, Some("COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN")) {
             header.push(op);
         } else {
@@ -782,7 +806,7 @@ pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
                 if let Some(rows) = op.get_mut(2).and_then(|data| data.get_mut(3)).and_then(Value::as_array_mut) {
                     for cell in rows.iter_mut().filter_map(Value::as_array_mut).flatten() {
                         if cell.get(0).and_then(Value::as_str) == Some("F") {
-                            *cell = json!(field(cell.get(1).ok_or("missing table field index")?));
+                            *cell = json!(field(cell.get(1).ok_or("missing table field index")?)?);
                         }
                     }
                 }
@@ -807,9 +831,8 @@ fn overrides_of(spec: &Value) -> Vec<(usize, u8, u8, u8)> {
             let Some(role) = ROLES.iter().position(|r| *r == name) else { continue };
             let s = col.as_str().unwrap_or("#000000");
             if s.len() == 7 {
-                let r = u8::from_str_radix(&s[1..3], 16).unwrap_or(0);
-                let g = u8::from_str_radix(&s[3..5], 16).unwrap_or(0);
-                let b = u8::from_str_radix(&s[5..7], 16).unwrap_or(0);
+                let component = |start, end| s.get(start..end).and_then(|s| u8::from_str_radix(s, 16).ok()).unwrap_or(0);
+                let (r, g, b) = (component(1, 3), component(3, 5), component(5, 7));
                 out.push((role, r, g, b));
             }
         }
@@ -1147,7 +1170,7 @@ mod receiver_tests {
         assert_eq!(dec_rst(2096).unwrap(), "-03");
         assert_eq!(freq_text(140740), "14.074");
         let flat = HashMap::from([("grid".into(), "AA00".into())]);
-        assert_eq!(expand_field("Locator{? [{grid}]?}{? {name}?}", &flat), "Locator [AA00]");
+        assert_eq!(expand_field("Locator{? [{grid}]?}{? {name}?}", &flat).unwrap(), "Locator [AA00]");
         assert_eq!(decode_hex("A100").unwrap(), [0xA1, 0]);
         assert!(decode_hex("A").is_none());
     }

@@ -23,11 +23,16 @@ opcode, field encoding, or preserve-mode object identity.
   limit and a 1,048,576-expanded-symbol receive allowance; initialization,
   symbol lookup, output, and renormalization spend work. The renderer shares
   persistent clip chains and budgets the named expansion and serialization
-  paths, but not all library-internal work.
+  paths, but not all library-internal work. FIELD and TABLE resolve shared
+  field strings; scans charge before traversal and OSM placeholders restore
+  a single temporary palette entry. Canvas gradient resolution checks and
+  charges the stop count before expansion.
 - **Bundled cache initialization.** Cold initialization of the starter template
-  archive and the Natural Earth fallback parse uses only immutable compiled-in
-  assets, outside the caller ledger. This scope is temporary and does not
-  grant fuel to received data. Both caches publish a complete parse or an
+  archive, the Natural Earth fallback parse, and the land operation cache
+  use only immutable compiled-in assets, outside the caller ledger. The land
+  cache admits only the exact fully framed asset under strict decode, with
+  its CRC and complete operation inventory checked before publication. This scope is temporary and does not
+  grant fuel to received data. These caches publish a complete parse or an
   error, never a partially decoded asset. The starter archive has a separate
   512 KiB decoded-body cap and 512-entry cap; the Natural Earth parser retains
   its 8 MiB input and scale, layer and feature limits. Runtime basemap
@@ -46,6 +51,19 @@ opcode, field encoding, or preserve-mode object identity.
   window must not exceed 1 MiB before opening the decoder. See
   [raster admission](adr-0033-raster-admission.md) for the separate pixel,
   compressed-image, and ledger limits enforced before browser URLs or Pillow.
+- **Signature badges.** Before each distinct Ed25519 call, debit the exact
+  signed prefix length plus 4,096 work units. Attempt at most 16 distinct
+  verifications per rendered stream. Memoize exact outcomes by public key
+  and prefix position within that immutable stream; conflicting signature
+  bytes for the same pair do not inherit success. An unverified or unbound
+  signature never confers replacement authority.
+- **Authoring boundary.** The WASM encode and card APIs admit 4 MiB input
+  and output with a separate 33,554,432-unit authoring ledger, capping JSON
+  at 128 containers of depth and charging parsing, traversal, operations
+  and output work. It does not reset or consume a caller's receive ledger.
+  Serialization which is part of expanding received templates remains in
+  the receive ledger. `schem::editor` is a trusted, local authoring API;
+  do not route unattended received bytes into its edit operations.
 - **Degradation.** Schematic and timeline admission runs at decode rather than
   relying on renderer error recovery. A correctly framed chunk that fails
   these checks is omitted and the independent siblings can survive. A global
@@ -64,8 +82,8 @@ opcode, field encoding, or preserve-mode object identity.
 The native and WASM builds deny arithmetic side effects and unchecked indexing
 across receiver modules, including the wire cursor, signature and text
 codecs, dimensions, maps, geometry, encoder, and WASM entry modules.
-Schematic local editing is explicitly outside that enforcement; it calls the
-checked receive code, not the reverse. Third-party code has its own boundaries.
+Trusted schematic editing is explicitly outside that enforcement; it calls
+the checked receive code, not the reverse. Third-party code has its own boundaries.
 
 The Rust, Python and packaged WASM suites share bounded TABLE rejection cases and
 an empty compressed body with a valid sibling. The WASM suite also checks all

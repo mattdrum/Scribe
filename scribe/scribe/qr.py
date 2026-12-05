@@ -17,7 +17,7 @@ from __future__ import annotations
 import io
 import struct
 
-from . import format as F, reassembly as guard
+from . import format as F, raster, reassembly as guard
 
 ECC_LEVELS = ("L", "M", "Q", "H")
 # data capacity in bytes of a version-40 symbol in byte mode (ISO/IEC 18004), per error-correction level
@@ -320,15 +320,30 @@ def _decode_zbar(img):
 BACKENDS = (("zxing-cpp", _decode_zxing), ("opencv", _decode_cv), ("pyzbar", _decode_zbar))
 
 
+def _scan_size_allowed(w, h):
+    return 0 < w <= raster.MAX_SIDE and 0 < h <= raster.MAX_SIDE and w * h <= raster.MAX_PIXELS
+
+
 def decode_image(img):
     """-> (list of payload bytes found in the image, backend name). Tries each installed backend; also retries with the
     image scaled up and with a quiet-zone border, which helps tight crops."""
+    # Pillow exposes dimensions without loading the pixels of a lazy image.
+    # Admit the source and each optional retry before conversion or copying.
+    w, h = img.size
+    if not _scan_size_allowed(w, h):
+        raise ValueError("QR scan image dimensions exceed the pixel or side limit")
     from PIL import Image, ImageOps
     errors = []
-    variants = [img, ImageOps.expand(img.convert("RGB"), border=40, fill="white")]
-    w, h = img.size
-    if max(w, h) < 400:
-        variants.append(img.convert("RGB").resize((w * 4, h * 4), Image.NEAREST))
+    variants = [img]
+    border = 40
+    pad_ok = _scan_size_allowed(w + 2 * border, h + 2 * border)
+    zoom_ok = max(w, h) < 400 and _scan_size_allowed(w * 4, h * 4)
+    if pad_ok or zoom_ok:
+        rgb = img.convert("RGB")
+        if pad_ok:
+            variants.append(ImageOps.expand(rgb, border=border, fill="white"))
+        if zoom_ok:
+            variants.append(rgb.resize((w * 4, h * 4), Image.Resampling.NEAREST))
     for name, fn in BACKENDS:
         for v in variants:
             try:

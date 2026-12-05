@@ -130,6 +130,41 @@ def test_garbage_image_is_reported_not_crashed():
         Q.decode_images([Image.new("RGB", (200, 200), "white")])
 
 
+@pytest.mark.parametrize("entry", [Q.decode_image, lambda img: Q.decode_images([img])])
+@pytest.mark.parametrize("size", [(11, 10), (0, 1)])
+def test_public_scan_checks_dimensions_before_copy(monkeypatch, entry, size):
+    monkeypatch.setattr(Q.raster, "MAX_PIXELS", 100)
+
+    class HeaderOnly:
+        def convert(self, _mode):
+            pytest.fail("image pixels were accessed before checking header dimensions")
+
+    img = HeaderOnly()
+    img.size = size
+    with pytest.raises(ValueError, match="pixel or side limit"):
+        entry(img)
+
+
+def test_scan_admits_exact_limit_without_allocating_oversize_retries(monkeypatch):
+    monkeypatch.setattr(Q.raster, "MAX_PIXELS", 100)
+    seen = []
+
+    class HeaderOnly:
+        size = (10, 10)
+
+        def convert(self, _mode):
+            pytest.fail("retry variants would exceed the pixel limit")
+
+    def accept(img):
+        seen.append(img)
+        return [b"read"]
+
+    monkeypatch.setattr(Q, "BACKENDS", (("test", accept),))
+    img = HeaderOnly()
+    assert Q.decode_image(img) == ([b"read"], "test")
+    assert seen == [img]
+
+
 def run(*args, cwd=ROOT):
     return subprocess.run([sys.executable, "scribe.py", *args], cwd=cwd, capture_output=True, text=True)
 

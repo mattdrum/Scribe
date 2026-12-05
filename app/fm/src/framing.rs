@@ -5,12 +5,15 @@
 //! bulletin is not an obscured code.
 
 use reed_solomon_erasure::galois_8::ReedSolomon;
+#[path = "reassembly.rs"]
+mod reassembly;
 
 pub const DATA_HEADER: usize = 5;
 pub const MODE_85: u8 = 16;
 pub const MODE_FAST: u8 = 15;
 pub const MODE_170: u8 = 14;
 const MAGIC: u8 = 0xA0;
+const MAX_OPEN_BULLETINS: usize = 8;
 const FILE_MAGIC: &[u8] = b"\x89SCRB\r\n\x1a";
 
 pub fn mode_capacity(mode: u8) -> Option<usize> {
@@ -189,7 +192,7 @@ pub fn parse_header(payload: &[u8], mode: u8) -> Option<FrameHeader> {
         return None;
     }
     let total = h.count as usize + h.parity as usize;
-    if total == 0 || total > 255 || h.index as usize >= total {
+    if reassembly::validate_part(total, usize::from(h.index)).is_err() {
         return None;
     }
     if h.last_len == 0 || h.last_len as usize > cap {
@@ -215,6 +218,7 @@ struct Partial {
     mode: u8,
     base_call: String,
     bodies: Vec<Option<Vec<u8>>>,
+    received_bytes: usize,
 }
 
 #[derive(Default)]
@@ -234,44 +238,48 @@ impl Assembler {
         let Some(h) = parse_header(payload, mode) else {
             return Ok(None);
         };
-        let cap = data_capacity(mode).unwrap();
-        let body = payload[DATA_HEADER..DATA_HEADER + cap].to_vec();
-        let call = base_call.trim().to_string();
+        let cap = data_capacity(mode).ok_or("invalid bulletin mode")?;
+        let total = usize::from(h.count) + usize::from(h.parity);
+        // Bound reconstruction (including parity) even when only one frame arrived.
+        reassembly::padded_size(total, cap)?;
+        let call = base_call.trim();
         let slot = self.open.iter().position(|p| {
-            p.mode == mode
-                && p.base_call == call
-                && p.header.msg_id == h.msg_id
-                && p.header.count == h.count
-                && p.header.parity == h.parity
+            p.base_call == call && p.header.msg_id == h.msg_id
         });
-        let partial = if let Some(i) = slot {
-            &mut self.open[i]
+        let pos = if let Some(i) = slot {
+            let current = self.open.get(i).ok_or("missing bulletin slot")?;
+            if current.mode != mode || current.header.count != h.count || current.header.parity != h.parity {
+                return Err("conflicting bulletin frame geometry".into());
+            }
+            if current.header.last_len != h.last_len {
+                return Err("conflicting bulletin last frame length".into());
+            }
+            i
         } else {
-            if self.open.len() >= 8 {
+            if self.open.len() >= MAX_OPEN_BULLETINS {
                 self.open.remove(0);
             }
-            let total = h.count as usize + h.parity as usize;
+            let pos = self.open.len();
             self.open.push(Partial {
                 header: h.clone(),
                 mode,
-                base_call: call.clone(),
+                base_call: call.to_string(),
                 bodies: vec![None; total],
+                received_bytes: 0,
             });
-            self.open.last_mut().unwrap()
+            pos
         };
-        let idx = h.index as usize;
-        if partial.bodies[idx].is_none() {
-            partial.bodies[idx] = Some(body);
+        let partial = self.open.get_mut(pos).ok_or("missing bulletin slot")?;
+        let dst = partial.bodies.get_mut(usize::from(h.index)).ok_or("invalid bulletin index")?;
+        if dst.is_none() {
+            partial.received_bytes = reassembly::add_bytes(partial.received_bytes, cap)?;
+            let body = payload.get(DATA_HEADER..DATA_HEADER + cap).ok_or("short bulletin frame")?;
+            *dst = Some(body.to_vec());
         }
-        partial.header.last_len = h.last_len;
         if !recoverable(partial) {
             return Ok(None);
         }
-        let done = partial.clone();
-        self.open.retain(|p| {
-            !(p.mode == done.mode && p.base_call == done.base_call && p.header.msg_id == done.header.msg_id)
-        });
-        Ok(Some(finish(done)?))
+        Ok(Some(finish(self.open.remove(pos))?))
     }
 }
 
@@ -287,32 +295,27 @@ fn recoverable(p: &Partial) -> bool {
     p.bodies.iter().filter(|b| b.is_some()).count() >= k
 }
 
-fn finish(p: Partial) -> Result<Assembled, String> {
-    let k = p.header.count as usize;
-    let m = p.header.parity as usize;
-    let cap = data_capacity(p.mode).unwrap();
-    let mut data: Vec<Vec<u8>> = Vec::with_capacity(k);
-    if p.bodies[..k].iter().all(|b| b.is_some()) {
-        data.extend(p.bodies[..k].iter().map(|b| b.clone().unwrap()));
-    } else {
+fn finish(mut p: Partial) -> Result<Assembled, String> {
+    let k = usize::from(p.header.count);
+    let m = usize::from(p.header.parity);
+    let cap = data_capacity(p.mode).ok_or("invalid bulletin mode")?;
+    reassembly::padded_size(p.bodies.len(), cap)?;
+    let padded_data = reassembly::padded_size(k, cap)?;
+    let last = usize::from(p.header.last_len);
+    let expected = reassembly::add_bytes(
+        padded_data.checked_sub(cap).ok_or("invalid bulletin geometry")?, last,
+    )?;
+    if p.bodies.iter().take(k).any(Option::is_none) {
         let rs = ReedSolomon::new(k, m).map_err(|e| e.to_string())?;
-        let mut shards: Vec<Option<Vec<u8>>> = p.bodies.into_iter().collect();
-        rs.reconstruct(&mut shards).map_err(|e| e.to_string())?;
-        data.extend(shards.into_iter().take(k).map(|s| s.unwrap()));
+        rs.reconstruct(&mut p.bodies).map_err(|e| e.to_string())?;
     }
-    let mut app = Vec::new();
-    for (i, body) in data.iter().enumerate() {
-        if i + 1 == k {
-            let n = p.header.last_len as usize;
-            if n > body.len() {
-                return Err("last frame length past the frame".into());
-            }
-            app.extend_from_slice(&body[..n]);
-        } else {
-            app.extend_from_slice(body);
-        }
+    let mut app = Vec::with_capacity(expected);
+    for (i, body) in p.bodies.into_iter().take(k).enumerate() {
+        let body = body.ok_or("unrecovered bulletin frame")?;
+        let n = if i + 1 == k { last } else { cap };
+        reassembly::add_bytes(app.len(), n)?;
+        app.extend_from_slice(body.get(..n).ok_or("short bulletin frame")?);
     }
-    let _ = cap;
     if app.is_empty() {
         return Err("empty application".into());
     }
@@ -381,6 +384,46 @@ mod tests {
         assert_eq!(msg.document, on_air_document(&big));
         assert_eq!(msg.suffix, "/P");
         assert_eq!(msg.callsign, "K4MBD/P");
+    }
+
+    #[test]
+    fn repeated_part_does_not_consume_budget_or_complete_bulletin() {
+        let input = [42; 90];
+        let bulletin = build_bulletin(&input, "N0SIM", MODE_85, 0, 7).unwrap();
+        let mut receiver = Assembler::new();
+        for _ in 0..3 {
+            assert!(receiver.push("N0SIM", MODE_85, &bulletin.frames[0]).unwrap().is_none());
+        }
+        let result = receiver.push("N0SIM", MODE_85, &bulletin.frames[1]).unwrap().unwrap();
+        assert_eq!(result.document, input);
+    }
+
+    #[test]
+    fn one_geometry_per_sender_and_message_id() {
+        let document = [42; 90];
+        let first = build_bulletin(&document, "N0SIM", MODE_85, 0, 7).unwrap();
+        let other = build_bulletin(&[17; 170], "N0SIM", MODE_85, 0, 7).unwrap();
+        let other_parity = build_bulletin(&document, "N0SIM", MODE_85, 1, 7).unwrap();
+        let other_mode = build_bulletin(&document, "N0SIM", MODE_170, 0, 7).unwrap();
+        let mut receiver = Assembler::new();
+        assert!(receiver.push("N0SIM", MODE_85, &first.frames[0]).unwrap().is_none());
+        for (mode, bulletin) in [(MODE_85, other), (MODE_85, other_parity), (MODE_170, other_mode)] {
+            assert!(receiver.push("N0SIM", mode, &bulletin.frames[0]).is_err());
+            assert_eq!(receiver.open.len(), 1);
+        }
+        assert_eq!(receiver.push("N0SIM", MODE_85, &first.frames[1]).unwrap().unwrap().document, document);
+    }
+
+    #[test]
+    fn receiver_keeps_at_most_eight_open_streams() {
+        let mut receiver = Assembler::new();
+        for id in 0..9 {
+            let bulletin = build_bulletin(&[42; 90], "N0SIM", MODE_85, 0, id).unwrap();
+            assert!(receiver.push("N0SIM", MODE_85, &bulletin.frames[0]).unwrap().is_none());
+            assert!(receiver.open.len() <= MAX_OPEN_BULLETINS);
+        }
+        assert_eq!(receiver.open.len(), 8);
+        assert_eq!(receiver.open[0].header.msg_id, 1);
     }
 
     #[test]

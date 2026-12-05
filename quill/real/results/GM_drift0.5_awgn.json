@@ -1,1 +1,0 @@
-{"mode": "GM", "scen": "drift0.5_awgn", "sc": {"f0": "rand", "drift": 0.5, "pn": true, "ppm": 50}, "res": [{"snr": -7.0, "mer": 0.0, "acq_fail": 0.0, "n": 4}]}

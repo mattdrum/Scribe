@@ -46,7 +46,7 @@ CAP = hershey.CAP
 
 
 def text_width(font: int, s: str, size: float) -> float:
-    return hershey.text_layout(font, s)[0] * size / CAP
+    return hershey.advance_width(font, s, CAP) * size / CAP
 
 
 class Ctx:

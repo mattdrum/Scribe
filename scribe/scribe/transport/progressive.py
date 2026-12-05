@@ -9,7 +9,8 @@ message outright.
 from __future__ import annotations
 from dataclasses import dataclass, field
 
-from ..format import CORE_VERSION, DEFAULT_LIBSET, decode
+from .. import reassembly as guard
+from ..format import CORE_VERSION, DEFAULT_LIBSET, ReceiveFuel, ReceiveWorkLimit, decode
 from . import chunkmap
 
 
@@ -34,12 +35,28 @@ class Salvage:
         return d
 
 
-def salvage(shards: dict, k: int, s: int | None, tail: int | None, ptrs: dict | None = None) -> Salvage:
+def salvage(shards: dict, k: int, s: int | None, tail: int | None, ptrs: dict | None = None, *, fuel: ReceiveFuel | None = None) -> Salvage:
+    guard.check_count(k, 255)
     ptrs = ptrs or {}
-    data = {i: v for i, v in shards.items() if i < k}
+    if len(shards) > 256 or len(ptrs) > 255:
+        raise guard.ReassemblyError("too many PARTS fragments or pointers")
+    data = {}
+    used = 0
+    for i, v in shards.items():
+        # k is the data count, not the parity namespace; parity is still valid through 255.
+        guard.check_index(i, 256)
+        used = guard.add_bytes(used, len(v))
+        if i < k:
+            data[i] = v
     if s is None:
         s = max((len(v) for i, v in data.items() if i < k - 1), default=None) or (len(data[k - 1]) if (k - 1) in data else 0)
-    total = (k - 1) * s + tail if tail is not None else k * s
+    total = guard.reconstruction_size(k, s, tail)
+    for i, v in data.items():
+        width = tail if i == k - 1 and tail is not None else s
+        if len(v) != width:
+            raise guard.ReassemblyError("fragment does not match reconstruction geometry")
+    for i in ptrs:
+        guard.check_index(i, k)
     buf = bytearray(total)
     have = bytearray(total)
     for i, v in data.items():
@@ -48,37 +65,47 @@ def salvage(shards: dict, k: int, s: int | None, tail: int | None, ptrs: dict | 
     missing = [i for i in range(k) if i not in data]
     missing_bytes = sum((tail if (i == k - 1 and tail is not None) else s) for i in missing)
     avail = have.__getitem__
-    # contiguous prefix available
+    fuel = ReceiveFuel() if fuel is None else fuel
+    # Geometry checks guarantee whole, contiguous shards; locate the prefix
+    # with one lookup per shard rather than scanning its bytes again.
     pre = 0
-    while pre < total and have[pre]:
-        pre += 1
-    hl = chunkmap.header_len(buf, pre) if pre else None
-    starts = set()
-    if hl is not None:
-        starts.add(hl)
-    for i, p in ptrs.items():
-        if i in data and p < len(data[i]):
-            starts.add(i * s + p)
+    for i in range(k):
+        shard = data.get(i)
+        if shard is None:
+            break
+        pre += len(shard)
+    hl = None
     found = {}
-    for st in sorted(starts):
-        p = st
-        while p < total and p not in found:
-            status, typ, stop = chunkmap.chunk_at(buf, p, total, avail)
-            if status == "ok":
-                found[p] = (stop - p, typ, "ok")
-                p = stop
-            else:
-                found[p] = (max(stop - p, 0), typ or "?", "incomplete" if status == "short" else "corrupt")
-                break
+    limited = False
+    try:
+        hl = chunkmap.header_len(buf, pre, fuel=fuel) if pre else None
+        starts = {hl} if hl is not None else set()
+        for i, p in ptrs.items():
+            if i in data and 0 <= p < len(data[i]):
+                starts.add(i * s + p)
+        used = hl if hl is not None else 3
+        for st in sorted(starts):
+            p = st
+            while p < total and p not in found:
+                status, typ, stop = chunkmap.chunk_at(buf, p, total, avail, fuel=fuel)
+                if status == "ok":
+                    # Independent resyncs can overlap; count even the overlap in the output.
+                    used = guard.add_bytes(used, stop - p)
+                    found[p] = (stop - p, typ, "ok")
+                    p = stop
+                else:
+                    found[p] = (max(stop - p, 0), typ or "?", "incomplete" if status == "short" else "corrupt")
+                    break
+    except ReceiveWorkLimit:
+        # Preserve previously verified siblings; no further candidate is examined.
+        limited = True
     # an 'incomplete' entry may be superseded by an 'ok' discovered from another start; keep best per start
     chunks = [(a, n, t, st) for a, (n, t, st) in sorted(found.items())]
     ok = [(a, n) for a, n, t, st in chunks if st == "ok"]
-    if hl is not None:
-        header = bytes(buf[:hl])
-    else:
-        header = bytes([CORE_VERSION, 0, DEFAULT_LIBSET])
-    stream = header + b"".join(bytes(buf[a:a + n]) for a, n in ok)
-    complete = not missing
+    view = memoryview(buf)
+    header = view[:hl] if hl is not None else bytes([CORE_VERSION, 0, DEFAULT_LIBSET])
+    stream = b"".join([header, *(view[a:a + n] for a, n in ok)])
+    complete = not missing and not limited
     sv = Salvage(stream, k, len(data), missing, missing_bytes, total, chunks, hl is not None, complete)
     if not complete or any(st != "ok" for *_, st in chunks):
         parts = [f"PARTIAL: {len(data)} of {k} fragments received"]
@@ -90,6 +117,8 @@ def salvage(shards: dict, k: int, s: int | None, tail: int | None, ptrs: dict | 
         parts.append(f"{len(ok)} chunk(s) arrived whole" + (f", {nin} cut by a gap" if nin else ""))
         if not sv.header_known:
             parts.append("stream header not received, defaults assumed")
+        if limited:
+            parts.append("receive work budget reached; stopped checking further chunks")
         parts.append("Rendering available data. Repair requested or more packets needed.")
         sv.notice = ". ".join(parts)
     return sv

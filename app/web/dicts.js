@@ -2,6 +2,7 @@
 // Bundled files work offline. An update keeps every verified version.
 
 import { decide, norm, score } from "./matcher.js";
+import { MAX_INPUT_BYTES, readResponseBytes } from "./receive-input.mjs";
 
 const CAT = { rig: 1, computer: 2, antenna: 3, tower: 4, rotator: 5, software: 6, amplifier: 7, tuner: 8, feedline: 9, power: 10, interface: 11, accessory: 12, mode: 13 };
 const CAT_NAME = Object.fromEntries(Object.entries(CAT).map(([k, v]) => [v, k]));
@@ -80,7 +81,7 @@ async function bundled(name) {
   const file = name === "equipment" ? "equipment-dict-v1.json" : name === "lexicon" ? "lexicon-v1.json" : "manifest.json";
   const res = await fetch("dictionaries/" + file);
   if (!res.ok) throw new Error(file);
-  return new Uint8Array(await res.arrayBuffer());
+  return await readResponseBytes(res);
 }
 
 export async function load() {
@@ -103,7 +104,7 @@ export async function load() {
         keys.sort();
         if (keys.length) {
           const rec = await idbGet(db, "files", keys[keys.length - 1]);
-          if (rec && rec.bytes) return JSON.parse(new TextDecoder().decode(rec.bytes));
+          if (rec?.bytes && rec.bytes.byteLength <= MAX_INPUT_BYTES) return JSON.parse(new TextDecoder().decode(rec.bytes));
         }
       }
       return JSON.parse(new TextDecoder().decode(await fallback()));
@@ -172,7 +173,7 @@ export async function regionBytes() {
   const db = await idb().catch(() => null);
   if (!db) return null;
   const rec = await idbGet(db, "files", "regions/v1/tn-emops-v1.reb");
-  return rec && rec.bytes ? rec.bytes : null;
+  return rec?.bytes && rec.bytes.byteLength <= MAX_INPUT_BYTES ? rec.bytes : null;
 }
 
 export async function checkUpdates(opts) {
@@ -187,7 +188,7 @@ export async function checkUpdates(opts) {
     const res = await fetch(BASE + "spec/dictionaries/manifest.json", { headers });
     if (res.status === 304) report.manifest = "not-modified";
     else if (res.ok) {
-      const bytes = new Uint8Array(await res.arrayBuffer());
+      const bytes = await readResponseBytes(res);
       JSON.parse(new TextDecoder().decode(bytes));
       await idbPut(db, "files", "manifest/v1/manifest.json", { bytes, sha256: await sha256(bytes) });
       await idbPut(db, "meta", "manifest", { etag: res.headers.get("etag"), lastModified: res.headers.get("last-modified") });
@@ -203,7 +204,7 @@ export async function checkUpdates(opts) {
   }
   if (!body) {
     const cached = await idbGet(db, "files", "manifest/v1/manifest.json");
-    if (cached && cached.bytes) {
+    if (cached?.bytes && cached.bytes.byteLength <= MAX_INPUT_BYTES) {
       body = cached.bytes;
       if (!report.manifest) report.manifest = "cached (offline)";
     } else {
@@ -224,7 +225,7 @@ export async function checkUpdates(opts) {
       try {
         const res = await fetch(v.url);
         if (!res.ok) throw new Error("http " + res.status);
-        const bytes = new Uint8Array(await res.arrayBuffer());
+        const bytes = await readResponseBytes(res);
         const sum = await sha256(bytes);
         if (bytes.length !== v.size || sum !== v.sha256) {
           report.failed.push(`${dict.name} v${v.version}: size or SHA-256 mismatch`);
@@ -247,7 +248,7 @@ export async function checkUpdates(opts) {
         try {
           const res = await fetch(comp.url);
           if (!res.ok) throw new Error("http " + res.status);
-          const bytes = new Uint8Array(await res.arrayBuffer());
+          const bytes = await readResponseBytes(res);
           const sum = await sha256(bytes);
           if (bytes.length !== comp.size || sum !== comp.sha256) {
             report.failed.push(`${comp.path}: size or SHA-256 mismatch`);

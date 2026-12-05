@@ -1,8 +1,11 @@
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+
 //! Compact groups use only the frozen alpha slot layout. Everything else stays keyed.
 use crate::encode::W;
 use crate::keyed_slots::{self as wire, Field, Value};
 use crate::read::{ReadError, R};
 
+#[deny(clippy::arithmetic_side_effects)]
 pub(crate) fn class(id: u64) -> Option<u8> {
     match id {
         2 | 3 | 12 | 14..=18 | 21..=30 | 32..=34 | 36 | 41 | 45..=47 => Some(2),
@@ -24,7 +27,12 @@ fn group(out: &mut W, run: &[Field]) -> Result<u64, ReadError> {
         return Ok(0);
     }
     let mut body = W::new();
-    let mask = run.iter().fold(0, |m, f| m | (1 << (f.slot_id - 1)));
+    let mask = run.iter().try_fold(0u64, |mask, f| {
+        let bit = f.slot_id.checked_sub(1).and_then(|n| u32::try_from(n).ok())
+            .and_then(|n| 1u64.checked_shl(n))
+            .ok_or_else(|| ReadError("slot out of compact mask range".into()))?;
+        Ok::<_, ReadError>(mask | bit)
+    })?;
     body.u(mask);
     let mut ordinary = W::new();
     for f in run {
@@ -61,28 +69,34 @@ fn group(out: &mut W, run: &[Field]) -> Result<u64, ReadError> {
 
 pub(crate) fn group_candidate(fields: &[Field]) -> Result<Vec<u8>, ReadError> {
     let mut body = W::new();
-    let (mut start, mut count) = (0, 0);
+    let (mut start, mut count) = (0usize, 0u64);
     for (i, f) in fields.iter().enumerate() {
         if f.slot_id == 0 {
             return Err(ReadError("reserved compact key".into()));
         }
-        if !eligible(f) || (i > start && fields[i - 1].slot_id >= f.slot_id) {
-            count += group(&mut body, &fields[start..i])?;
+        let previous = i.checked_sub(1).and_then(|n| fields.get(n));
+        if !eligible(f) || (i > start && previous.is_some_and(|p| p.slot_id >= f.slot_id)) {
+            let before = fields.get(start..i).ok_or_else(|| ReadError("invalid compact group".into()))?;
+            count = count.checked_add(group(&mut body, before)?)
+                .and_then(|n| n.checked_add(1))
+                .ok_or_else(|| ReadError("too many compact groups".into()))?;
             wire::write_field(&mut body, f)?;
-            count += 1;
-            start = i + 1;
+            start = i.saturating_add(1);
         }
     }
-    count += group(&mut body, &fields[start..])?;
+    let after = fields.get(start..).ok_or_else(|| ReadError("invalid compact group".into()))?;
+    count = count.checked_add(group(&mut body, after)?)
+        .ok_or_else(|| ReadError("too many compact groups".into()))?;
     let mut result = W::new();
     result.u(count);
     result.raw(&body.b);
     Ok(result.b)
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 pub(crate) fn unpack(r: &mut R) -> Result<Vec<u8>, ReadError> {
     let mut body = W::new();
-    let mut count = 0;
+    let mut count = 0u64;
     for f in wire::decode(r)? {
         if let (0, Value::Bytes(d)) = (f.slot_id, &f.value) {
             let mut inner = R::new(d);
@@ -90,8 +104,9 @@ pub(crate) fn unpack(r: &mut R) -> Result<Vec<u8>, ReadError> {
             if mask == 0 || mask & 1 != 0 || mask >> 48 != 0 {
                 return Err(ReadError("invalid compact presence map".into()));
             }
-            for id in 2..=48 {
-                if mask & (1 << (id - 1)) == 0 {
+            // Alpha IDs 2 through 48 correspond to presence bits 1 through 47.
+            for (id, bit) in (2..=48).zip(1..=47) {
+                if mask & (1u64 << bit) == 0 {
                     continue;
                 }
                 let text;
@@ -109,25 +124,30 @@ pub(crate) fn unpack(r: &mut R) -> Result<Vec<u8>, ReadError> {
                     }
                     _ => return Err(ReadError("undefined compact field".into())),
                 };
-                wire::write_field(
+                wire::write_received_field(
                     &mut body,
                     &Field {
                         slot_id: id,
                         value: v,
                     },
                 )?;
-                count += 1;
+                count = count.checked_add(1)
+                    .ok_or_else(|| ReadError("compact field count out of range".into()))?;
             }
             if inner.more() {
                 return Err(ReadError("trailing compact data".into()));
             }
         } else {
-            wire::write_field(&mut body, &f)?;
-            count += 1;
+            wire::write_received_field(&mut body, &f)?;
+            count = count.checked_add(1)
+                .ok_or_else(|| ReadError("compact field count out of range".into()))?;
         }
+    }
+    if !crate::fuel::charge(body.b.len().saturating_add(10)) {
+        return Err(ReadError(crate::fuel::EXHAUSTED.into()));
     }
     let mut out = W::new();
     out.u(count);
-    out.raw(&body.b);
+    out.b.append(&mut body.b);
     Ok(out.b)
 }

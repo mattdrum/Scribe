@@ -58,14 +58,16 @@ from scribe.schematic import schem, siteparts
 drawing = Builder(320, 240)
 drawing.cur.add("WIDTH", 1)
 chart = MapBuilder(drawing)
-chart.view(0, 0, 320, 240, bounds=(36.28, -82.80, 36.12, -82.60))
-chart.waypoint(36.2, -82.7, sym="yagi", marker_theme="dark", marker_size=13)
+chart.view(0, 0, 320, 240, bounds=(41.78, -72.83, 41.62, -72.63))
+chart.waypoint(41.70, -72.73, sym="yagi", marker_theme="dark", marker_size=13)
 mapmarkers.place(drawing, siteicons.marker(72), 28, 28, 13, theme="dark", boxed=True)
 
 circuit = schem.Schematic()
 duplexer = siteparts.install(circuit, 1030)
 circuit.add(duplexer, 0, 0, key="DUP")
 ~~~
+
+The coordinates are a fictional exercise around Newington, Connecticut (grid FN31), not a navigational chart.
 
 The optional theme on `MapBuilder.waypoint` emits a geographic placement along with the ordinary WPT record. Use that placement once. Existing MWPT continues to render the stock library from the waypoint index. Lower-level callers can use `Builder.geomark` with a permanent USE ID or `mapmarkers.place` with canvas coordinates. The optional `underlay` argument describes local map colour, and `role` and paint overrides apply to one placement. V1 inherits one fill and one stroke. The author binds the other paints into an ordinary, scoped compound definition. [SYMDEF, USE and GEOMARK](../../../spec/scribe-1.0.md) · [Authoring code](../../../scribe/scribe/mapmarkers.py)
 

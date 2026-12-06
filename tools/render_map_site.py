@@ -647,14 +647,16 @@ def examples():
         b.use(p.id, 44 + (i % 5) * 85, 34 + (i // 5) * 58)
     (OUT / "equipment.sbrd").write_bytes(docbytes(b))
     b = Builder(400, 300, bg=themes.get("modern")["colors"]["paper"])
-    b.mapview(0, 0, 400, 300, 36.28, -82.80, 36.12, -82.60, basemap="none", frame=False)
+    # Fictional exercise around Newington, CT (grid FN31). Same relative
+    # layout as the earlier review sample, shifted off the denied home square.
+    b.mapview(0, 0, 400, 300, 41.78, -72.83, 41.62, -72.63, basemap="none", frame=False)
     from scribe.maps import MapBuilder
 
     chart = MapBuilder(b)
     for i, sid in enumerate(mm.MARKERS):
         chart.waypoint(
-            36.262 - (i // 7) * 0.021,
-            -82.780 + (i % 7) * 0.027,
+            41.762 - (i // 7) * 0.021,
+            -72.810 + (i % 7) * 0.027,
             sym=sid - 512,
             marker_theme="modern",
             marker_size=20,

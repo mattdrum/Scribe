@@ -5,6 +5,8 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## What you get
 
+- Style library: ported the ADR 0013 library implementation onto main under the #67 limits (draft, WP0).
+
 - Template-card writers measure plain keyed fields, compact groups and short tags and send the smallest encoding. All 26 starter references are smaller than alpha, and CI checks sparse cards against the same-input alpha size. Python, native Rust and the browser still read historical alpha cards.
 
 - The web editor can fill, theme, save, and reopen QSO cards from the deployed starter pack. Operators can place library symbols over the locked layout or open the artwork in the editor.

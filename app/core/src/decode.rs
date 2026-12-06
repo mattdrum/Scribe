@@ -1030,6 +1030,14 @@ fn decode_ops(r: &mut R, end: usize, version: u8, skipped: &mut SkippedOps, tabl
     Ok(ops)
 }
 
+pub(crate) fn parse_bundled_template(p: &[u8]) -> Result<Value, ReadError> {
+    let mut skipped = SkippedOps::default();
+    let mut table_work = MAX_TABLE_WORK;
+    let result = parse_payload("T", p, 1, &mut skipped, &mut table_work)?;
+    if skipped.count != 0 { return Err(ReadError("unknown artwork opcode".into())); }
+    Ok(result)
+}
+
 fn parse_payload(t: &str, p: &[u8], version: u8, skipped: &mut SkippedOps, table_work: &mut usize) -> Result<Value, ReadError> {
     let mut r = R::new(p);
     let mut m = Map::new();

@@ -332,3 +332,24 @@ test("click, shift and box selection agree with the command tree", async ({page}
   await expect(second).toHaveAttribute("aria-selected","false");
   await shot(page, info, "selection");
 });
+
+test("both receivers show extra fields in wire order and preserve the opened card", async ({ page }, info) => {
+  const vectors = JSON.parse(readFileSync(file("../../spec/library/fallback-vectors.json"), "utf8"));
+  const example = vectors.find(v => v.name === "extra_fields_received_order");
+  const doc = blankDoc(640, 408);
+  doc.chunks.push({type: "x", ext_id: 67, data: {$hex: example.payload_hex}});
+  const bytes = encode(doc);
+  for (const [app, url] of [["web", "/"], ["desktop", "http://127.0.0.1:4187"]]) {
+    await page.goto(url);
+    if (app === "desktop") await expect(page.locator("#ex-grid button").first()).toBeAttached();
+    else await expect(page.locator("#bytes")).toContainText("bytes");
+    await page.locator("#file").setInputFiles({
+      name: "Riverbend-contact.sbrd", mimeType: "application/octet-stream", buffer: bytes,
+    });
+    const panel = page.locator("#extra-fields");
+    await panel.locator("summary").click();
+    await expect(panel.locator("dd")).toHaveText(example.extras.map(([, value]) => value));
+    await panel.screenshot({path: info.outputPath(app + "-extra-fields.png")});
+    expect(await download(page, "#save")).toEqual(bytes);
+  }
+});

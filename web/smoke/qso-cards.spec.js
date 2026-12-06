@@ -9,13 +9,37 @@ async function save(page) {
   return readFileSync(await (await next).path());
 }
 
+test("QSO palette supplies the fields needed to author a card", async ({page}) => {
+  await page.goto("/");
+  const palette = await page.evaluate(async () => {
+    const api = await (await import("/core.js")).loadCore();
+    return JSON.parse(api.starter_palette());
+  });
+  expect(palette.slots).toEqual(expect.arrayContaining([
+    expect.objectContaining({id: 1, name: "call", type: "str"}),
+    expect.objectContaining({id: 5, name: "date", type: "date"}),
+    expect.objectContaining({id: 9, name: "rst_s", type: "rst"}),
+    expect.objectContaining({id: 10, name: "rst_r", type: "rst"}),
+    expect.objectContaining({id: 12, name: "their_call", type: "str"}),
+    expect.objectContaining({id: 34, name: "qsos", type: "qsos"}),
+  ]));
+  const picker = page.getByLabel("Card design");
+  await picker.selectOption("5");
+  await expect(page.getByLabel("Your callsign", {exact: true})).toBeVisible();
+  await expect(page.getByLabel("Contact callsign", {exact: true})).toBeVisible();
+  const multi = palette.templates.find(t => t.slots.includes("qsos"));
+  expect(multi).toBeDefined();
+  await picker.selectOption(String(multi.id));
+  await expect(page.getByRole("button", {name: "Add contact", exact: true})).toBeVisible();
+});
+
 test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({page}, info) => {
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes");
   await page.getByLabel("Card design").selectOption("5");
   await expect(page.locator("#tools")).toBeHidden();
   const call = page.getByLabel("Your callsign", {exact:true});
-  await call.fill("N0SIM");
+  await call.fill("W4XAB");
   await page.getByLabel("Contact callsign").fill("W1AW");
   const report = page.getByLabel("Signal report sent");
   await report.fill("5X");
@@ -51,7 +75,7 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
   expect(compact.chunks[2].ops).toContainEqual(["USE",132,[0,0],16]);
   await page.locator("#new").tap();
   await page.locator("#file").setInputFiles({name:"contact.sbrd",mimeType:"application/octet-stream",buffer:original});
-  await expect(call).toHaveValue("N0SIM");
+  await expect(call).toHaveValue("W4XAB");
   await expect(report).toHaveValue("599");
   expect(await save(page)).toEqual(original);
   await expect(page.getByLabel("Theme",{exact:true})).toHaveValue("13");
@@ -61,7 +85,7 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
   await expect(page.locator("#tools")).toBeVisible();
   const expanded = await describe(await save(page));
   expect(expanded.chunks.some(c=>c.ext_id===67)).toBe(false);
-  expect(expanded.chunks.flatMap(c=>c.ops).some(op=>op[0]==="TEXT" && String(op[2]).includes("N0SIM"))).toBe(true);
+  expect(expanded.chunks.flatMap(c=>c.ops).some(op=>op[0]==="TEXT" && String(op[2]).includes("W4XAB"))).toBe(true);
   expect(await svg.innerHTML()).toBe(artwork);
 });
 
@@ -125,12 +149,12 @@ test("search the library and save user-entered multi-contact rows", async ({page
   await expect(page.locator("#template-cost")).toContainText("Expanded");
   await page.getByRole("button",{name:"Add contact"}).click();
   const row = page.getByRole("group",{name:"Contact 1"});
-  for (const [i,value] of ["W1AW","1430","20 m","CW","579","599"].entries())
+  for (const [i,value] of ["KA0XTT","1430","20 m","CW","579","599"].entries())
     await row.locator("input").nth(i).fill(value);
   const bytes = await save(page);
   await page.locator("#new").click();
   await page.locator("#file").setInputFiles({name:"multi.sbrd",mimeType:"application/octet-stream",buffer:bytes});
-  await expect(row.getByLabel("Callsign")).toHaveValue("W1AW");
+  await expect(row.getByLabel("Callsign")).toHaveValue("KA0XTT");
   await expect(page.getByLabel("Your callsign",{exact:true})).toBeEmpty();
   expect(await save(page)).toEqual(bytes);
 });

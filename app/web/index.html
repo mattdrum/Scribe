@@ -125,10 +125,10 @@
     <label>Theme <select id="theme"></select></label>
     <label>Accent <input id="accent" type="color" value="#c45c26"></label>
     <label class="chk"><input id="byref" type="checkbox" checked> Send by reference</label>
-    <input id="slot-call" placeholder="Call" value="N0SIM">
+    <input id="slot-call" placeholder="Call" value="W4XAB">
     <input id="slot-name" placeholder="Name" value="Cameron">
-    <input id="slot-qth" placeholder="QTH" value="Redford, TN">
-    <input id="slot-grid" placeholder="Grid" value="FN42">
+    <input id="slot-qth" placeholder="QTH" value="Riverbend">
+    <input id="slot-grid" placeholder="Grid" value="AA00">
     <button id="make-card" type="button">Make card</button>
     <h2>Blocks</h2>
     <div id="blocks"></div>
@@ -150,7 +150,7 @@
     <div id="native-radio">
     <h2>FM bulletin</h2>
     <p id="fm-coach">Hold the phone speaker against the radio microphone, and the radio speaker against the phone microphone. Keep them close and still, volume up. A cable or Digirig works the same way: that USB device is the sound card, and the radio keys by VOX. This is a one-way bulletin to other stations, not a broadcast.</p>
-    <label>Callsign <input id="fm-call" placeholder="N0SIM" autocomplete="off"></label>
+    <label>Callsign <input id="fm-call" placeholder="W1QTH" autocomplete="off"></label>
     <label>Mode <select id="fm-mode">
       <option value="16" selected>85 B robust (mode 16)</option>
       <option value="15">128 B (mode 15)</option>
@@ -181,6 +181,7 @@
       <ul id="fm-rx-log"></ul>
     </div></div>
     <h2>Notices</h2>
+    <details id="extra-fields" hidden><summary>Extra fields</summary><dl></dl></details>
     <ul id="notices"></ul>
     <h2>Document</h2>
     <dl id="meta"></dl>

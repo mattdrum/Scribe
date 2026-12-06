@@ -85,6 +85,12 @@ jobs:
         run: python tools/check_shared_board_vectors.py
       - name: X2 forwarding, owner tiers, relay controls and catch-up replay
         run: python tools/check_exchange_history.py
+      - name: Reserved animation tracks in Python, native Rust and browser WASM
+        env:
+          PYTHONPATH: scribe:/usr/lib/python3/dist-packages
+        run: |
+          cargo build --locked --manifest-path app/core/Cargo.toml --example render_cli
+          python conformance/freeze/check_animation_tracks.py app/core/target/debug/examples/render_cli app/web/scribe_core.wasm
       - name: Template cards stay within their alpha slots-only budgets
         run: python tools/check_slot_budgets.py
       - name: Exchange fixture bytes, references and channel timelines

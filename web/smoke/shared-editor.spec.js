@@ -1,3 +1,4 @@
+import {checkFormPaper} from "./form-readability.mjs";
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import * as core from "../dist/pkg/scribe_preview.js";
@@ -205,6 +206,17 @@ for (const host of ["Pages", "Web", "Desktop", "Android"]) {
           .innerHTML(),
       ).toEqual(before);
     });
+    test("form fields and actions stay readable in both appearance modes", async ({page}) => {
+      for (const mode of ["dark", "light"]) {
+        await page.evaluate(mode => {
+          const key = "scribe.appearance.v1";
+          localStorage.setItem(key, JSON.stringify({mode}));
+          window.dispatchEvent(new StorageEvent("storage", {key}));
+        }, mode);
+        await expect(page.locator("html")).toHaveAttribute("data-mode", mode);
+        await checkFormPaper(page);
+      }
+    });
     test("fills and reopens versioned fields separately from the layout", async ({
       page,
     }) => {
@@ -232,7 +244,14 @@ for (const host of ["Pages", "Web", "Desktop", "Android"]) {
       await expect(dialog.getByLabel(/Incident Name/)).toHaveValue(
         "Paper lantern exercise",
       );
-      await dialog.getByRole("button", { name: "Apply form data" }).click();
+      const apply = dialog.getByRole("button", { name: "Apply form data" });
+      await expect(apply).toBeDisabled();
+      const incident = dialog.getByLabel(/Incident Name/);
+      await incident.fill("");
+      await expect(apply).toBeEnabled();
+      await incident.fill("Paper lantern exercise");
+      await expect(apply).toBeDisabled();
+      await dialog.getByRole("button", { name: "Close" }).click();
       expect(await saved(page)).toEqual(data);
     });
     test("opens a newer form read-only and retains it across an unrelated edit", async ({

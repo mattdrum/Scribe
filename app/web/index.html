@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="quill-monitor.css">
   <link rel="stylesheet" href="appearance.css">
   <script src="appearance.js"></script>
+<link rel="stylesheet" href="freehand/study.css">
 </head>
 <body>
 <header class="masthead">
@@ -122,6 +123,9 @@
         <section id="tools" aria-label="Drawing tools" hidden>
           <label class="tool-picker">Tool<select id="tool-choice" aria-label="Drawing tool"></select></label>
           <div id="tool-row" aria-label="Drawing tools"></div>
+          <div id="arrow-options" hidden><label>Arrowheads <select id="arrow-head"><option value="single">Single</option><option value="double">Double</option><option value="none">None</option></select></label> <label><input type="checkbox" id="arrow-curved"> Curved shaft</label> <span id="arrow-guide" role="status"></span></div>
+          <div id="symbol-options" hidden><label>Symbol <select id="symbol-pick"></select></label> <label>Size (sixteenths) <input id="symbol-size" type="number" value="16" min="1" max="1024"></label> <label>Rotation (degrees) <input id="symbol-angle" type="number" value="0" min="-360" max="360"></label></div>
+          <button id="freehand-study" type="button">Freehand study</button>
           <div class="edit-actions"><button type="button" id="undo">Undo</button><button type="button" id="redo">Redo</button><button type="button" id="del">Delete</button><button type="button" id="style-open">Style &amp; grid</button></div>
         </section>
         <div id="stage" tabindex="0" role="region" aria-label="Document canvas">

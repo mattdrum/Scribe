@@ -43,3 +43,23 @@ def test_persistent_clock(size):
             if clock.done is not None:
                 break
         assert clock.done == reference(size, data, feedback)
+
+
+def test_reverse_offset_and_measured_pair():
+    from profiles import errors
+    from persistent import channel
+    rig = np.random.SeedSequence(71356)
+    times = np.linspace(0, 1, 30)
+    def offset(reverse):
+        return errors(times, "digital_path", np.random.default_rng(rig), reverse, 28,
+                      rf_hz=28e6, reverse_total=True)
+    np.testing.assert_allclose(offset(False), -offset(True))
+
+    trace_t = np.arange(100, dtype=float)
+    tx, rx = (trace_t, trace_t * 0 + 17), (trace_t, trace_t * 0 + 4)
+    for reverse in (False, True):
+        sig, _ = channel(np.ones(2000), "measured", rig, 7, reverse, 19.116,
+                         traces=(tx, rx, 40))
+        nonzero = sig[sig != 0]
+        hz = np.angle(nonzero[1:] / nonzero[:-1]) * 2000 / (2*np.pi)
+        np.testing.assert_allclose(hz, -13 if reverse else 13)

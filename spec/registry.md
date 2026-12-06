@@ -159,7 +159,7 @@ Independent dictionaries with an append-only version each. Files, sizes and hash
 | 7 | starter | `spec/starter/starter-pack-v1.json` (+ companion `.sbtp`) | ext 67 |
 
 Ext 66 lexicon extension subs: 0 equipment name, 1 equipment model, 2 park reference (§30.3); 3 place, 4 phrase,
-5 weather, 6 other dictionary (§32.4); 7 and up unassigned.
+5 weather, 6 other dictionary (§32.4); 7 and up unassigned, each framed by a ULEB128 byte count.
 
 ## REF relations and selector kinds (SPEC §28.3)
 

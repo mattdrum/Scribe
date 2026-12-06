@@ -697,10 +697,10 @@ varints. `3s` is three `s` values (x, y, z in model units). Each item is `b head
 | 4 | ANG | `3s vertex` (from the pen), `3s arm1`, `3s arm2` (both from the vertex), `u arc radius` (0 = 60 % of the shorter arm), `[opts]` | 8 opts |
 | 5 | NOTE | `3s anchor` (from the pen), `s dx`, `s dy` (canvas units), `str text` | 1 arrowhead, 2 no leader line |
 | 6 | PARAM | `[str title]`, `u x`, `u y`, `u n`, `n × entry` | 1 title, 2 x is the right edge |
+| 7–14 | reserved | `u byte_count`, then exactly that many opaque bytes | all flags covered by this framing |
 | 15 | EXT | `u len`, bytes (skipped by length) | |
 
-Kinds 7-14 are reserved. A receiver that meets a kind (or a PARAM key) it does not know stops
-reading that payload, keeps what it has drawn, and adds a notice. **The pen:** every `3s` marked
+Skip kinds 7–15 by their byte count, leave the pen and setup state intact, and continue. A future kind in 7–14 MUST preserve this envelope and MUST NOT affect the pen or setup state seen by a subsequent item. Check lengths against the enclosing XOP before advancing. **The pen:** every `3s` marked
 "from the pen" is relative to the last point of the previous item (start: 0,0,0); LIN leaves the
 pen at `b`, CHAIN at `base`, RAD at the centre, ANG at the vertex, NOTE at the anchor.
 
@@ -742,7 +742,7 @@ halo in the page background colour so that labels stay legible over the model.
 *PARAM table.* A compact two-column table at canvas position (x, y), drawn after the other items.
 Entry: `b key`. Key 0 is custom: `str label`, `str value`. Keys 1-127 are registered (below);
 bit 7 set means the value is a `str` (overriding the number). Otherwise the value is `u` or
-`s` as listed. An unregistered key stops reading.
+`s` as listed for keys 1–26. Freeze that unframed set. Keys 27–127 with bit 7 clear always carry `u byte_count, bytes`, even after assignment. With bit 7 set, the historical §2 tagged string frames the override (including unknown keys). Skip an unrecognized entry and continue at the next key. Raw key 0 retains its two strings.
 
 | key | label | value | shown as |
 |---:|---|---|---|
@@ -1675,13 +1675,16 @@ count x item
 Item:
 
 ```
-u8  header      bits 0-3 category | 16 has attributes | 32 has note | form << 6   (form 3 reserved: reject)
+u8  header      bits 0-3 category | 16 has attributes | 32 has note | form << 6   (form 3 is the length-delimited escape)
 form 0 (dictionary)  u index
 form 1 (free text)   str text
 form 2 (user table)  u user_index
-[attrs]  when 16
-[str note]  when 32
+form 3 (escape)      u byte_count, byte_count bytes (u form_id, then form-specific bytes)
+[attrs]  when 16 and form 0–2
+[str note]  when 32 and form 0–2
 ```
+
+For form 3 the byte count covers the entire item after the length, including any attributes or note. A reader skips the whole slice, including future flag meanings, then resumes with the next counted item. The form ID is a positive ULEB128. IDs are unassigned in v1. An identified form must fit completely inside this slice.
 
 User item: `u8 (category | 16 if attrs)`, `str text`, `[attrs]`. Attributes: `u n`, then `n` times `u key` and a value.
 `key = id << 2 | class`; class 0 `u`, 1 `s` (zigzag), 2 `str`, 3 list (`u count`, count x `u`). A reader
@@ -1730,7 +1733,8 @@ the type size fitted to the box and never above 9 units.
 | `dict_version` newer than the receiver's | resolve the codes it has; for a code it lacks show *unknown model #N (dict vV): upgrade the equipment dictionary*; notice *Upgrade recommended* (the mismatch policy of §19) |
 | `dict_version` older | resolve normally (ids are never reused) |
 | attribute id unknown, class known | parse and ignore |
-| reserved flag bit or reserved item form | skip the whole list with a notice |
+| unknown form inside item form 3 | skip the bounded item and continue |
+| reserved list flag bit | skip the whole list with a notice |
 | payload truncated or malformed | skip the list with a notice |
 
 The receiver MAY show the entry's own facts from its dictionary (`spec_summary`) and, for a coax item with a length, the loss at
@@ -1824,6 +1828,7 @@ nseg x segment:  u v, then
                     sub 1  equipment, model only     u code
                     sub 2  park / award reference    u (prefix << 1 | five_digits), u number
                     sub 3-6  place, phrase, weather, other dictionary (§32.4)
+                    sub 7+   u byte_count, byte_count bytes (also within a phrase argument)
 ```
 
 A term or name index below 16 costs one byte with its space; below 2,048 two bytes. The park reference
@@ -1837,7 +1842,8 @@ a term exactly as listed, a name in Title case (or all upper case with flag bit 
 |---|---|
 | no lexicon extension | skip the chunk (ancillary) |
 | index beyond the receiver's table | show `[term #N]` / `[name #N]` / `[equipment #N]` in place; notice *Upgrade recommended* |
-| unknown extension sub, reserved flag, truncated payload | skip the text with a notice |
+| unknown sub ≥7 | consume one bounded segment, show `[lex #N]` with its space bit, continue with the next segment |
+| reserved flag, truncated length or body | skip the text with a notice |
 | a park reference | show it as sent; a receiver MAY add name, location and grid from a park table it imported itself (30.7) |
 | a term | MAY offer its meaning (tap to explain); MUST show the text as decoded |
 

@@ -6,10 +6,10 @@
    and If-Modified-Since with the cached Last-Modified. 304 means the cached manifest is current.
 2. If trusted Ed25519 public keys are configured, fetch manifest.json.sig and verify it over the exact manifest
    bytes; a manifest that does not verify is rejected and the cached one is kept.
-3. The alpha template library (dictionary 7) updates only with the app. For other dictionaries, for every version that is not yet in the cache, fetch its raw URL and check the size and
+3. For every version of every dictionary that is not yet in the cache, fetch its raw URL and check the size and
    SHA-256 against the manifest before it is stored. A file that does not match is discarded.
-4. Cached dictionary versions are kept at cache/<file>/v<version>/<name> so older messages still decode.
-   The alpha starter library always uses its bundled version.
+4. Every version is kept (cache/<file>/v<version>/<name>), never deleted or replaced, so a message that names an
+   older version still decodes. scribe.dicts.path() prefers the newest cached version over the bundled copy.
 5. Offline (no network, or --offline), the cache and then the bundled files are used; nothing fails.
 
 Only https:// URLs are fetched (or file:// and http://127.0.0.1 for tests); certificate checks are never disabled.
@@ -28,7 +28,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import dicts as D
-from .starter_bundle import BUNDLE_ONLY
 from .receive_io import InputLimit, MAX_FILE_BYTES, read_bounded, read_file
 
 MAX_MANIFEST_BYTES = 256 * 1024
@@ -93,19 +92,9 @@ class Report:
     offline: bool = False
 
 
-def _is_dictionary_catalog(value):
-    return (isinstance(value, dict) and isinstance(value.get("dictionaries"), list)
-            and value.get("format") not in ("scribe-template-library", "scribe-starter-pack"))
-
-
 def update(base: str = BASE, cache: Path | None = None, keys=(), fetch=http_fetch, offline=False, names=None) -> Report:
     cache = Path(cache or D.cache_dir())
     rep = Report(offline=offline)
-    refusal = ("starter", 1, BUNDLE_ONLY)
-    if names and set(names) == {"starter"}:
-        return Report(manifest="rejected: " + BUNDLE_ONLY, failed=[refusal], offline=offline)
-    if names and "starter" in names:
-        rep.failed.append(refusal)
     mpath, meta_p = cache / "manifest.json", cache / "manifest.meta.json"
     try:
         meta = json.loads(read_file(meta_p, MAX_MANIFEST_BYTES)) if meta_p.exists() else {}
@@ -125,8 +114,6 @@ def update(base: str = BASE, cache: Path | None = None, keys=(), fetch=http_fetc
             elif r.status == 200:
                 if len(r.body) > MAX_MANIFEST_BYTES:
                     raise InputLimit("dictionary manifest exceeds its receive limit")
-                if not _is_dictionary_catalog(json.loads(r.body)):
-                    return Report(manifest="rejected: " + BUNDLE_ONLY, failed=[refusal])
                 ok = True
                 if keys:
                     try:
@@ -136,6 +123,7 @@ def update(base: str = BASE, cache: Path | None = None, keys=(), fetch=http_fetc
                         ok = False
                         rep.manifest = f"rejected: signature not available ({e})"
                 if ok:
+                    json.loads(r.body)
                     _atomic(mpath, r.body)
                     _atomic(meta_p, json.dumps({"etag": r.headers.get("etag"), "last_modified": r.headers.get("last-modified"),
                                                 "url": base + MANIFEST}).encode())
@@ -156,18 +144,14 @@ def update(base: str = BASE, cache: Path | None = None, keys=(), fetch=http_fetc
         body = read_file(D.ROOT / MANIFEST, MAX_MANIFEST_BYTES)
         rep.manifest = rep.manifest or "bundled (offline)"
     m = json.loads(body)
-    if not _is_dictionary_catalog(m):
-        return Report(manifest="rejected: " + BUNDLE_ONLY, failed=[refusal], offline=rep.offline)
     for d in m["dictionaries"]:
-        if d["name"] == "starter" or 7 in d.get("dict_ids", []):
-            continue
         if names and d["name"] not in names:
             continue
         # Regional packs are optional downloads. A plain update leaves them until asked for by name.
         if d.get("optional") and not names:
             continue
         for v0 in d["versions"]:
-            # A version's own file followed by its companion files.
+            # a version's own file, then any companion files that travel with it (the starter pack's compiled .sbtp)
             for v in [v0, *({**c, "version": v0["version"]} for c in v0.get("companions", []))]:
                 dest = cache / d["name"] / f"v{v['version']}" / Path(v["path"]).name
                 try:

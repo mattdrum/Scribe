@@ -58,7 +58,9 @@ send the filled-in card.
 
 ## Dictionary framework
 
-The starter pack is dictionary 7. The dictionary catalog lists its palette and compiled companion.
-In the alpha the Python updater skips dictionary 7. The reader verifies both installed files against
-`spec/library/manifest-v1.json`. A matching copy in the update cache cannot supply a template.
-Ext 67 uses capability 131072 (SPEC §31). Ext 68 uses capability 262144 (SPEC §32).
+The starter pack is **dictionary id 7** (`starter`) in the dictionary registry (SPEC section 32.1). It uses the same
+update path as the others: `spec/dictionaries/manifest.json` lists `starter-pack-v1.json` with its size, SHA-256 and raw
+URL, and the compiled `starter-pack-v1.sbtp` as a *companion* file of that version (same fields; the update client fetches
+and verifies both, into `~/.cache/scribe/dictionaries/starter/v1/`). `scribe.tplref.load_pack()` prefers the newest cached
+version over the copy in the repository. Allocation, checked against the dictionary framework: ext 67 / capability bit
+131072 / SPEC section 31 here; ext 68 / 262144 / section 32 there.

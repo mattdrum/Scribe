@@ -560,9 +560,10 @@ def build_pack():
 
 
 def manifest() -> dict:
-    """Read the palette supplied with the installed alpha library."""
-    from . import starter_bundle
-    return json.loads(starter_bundle.read_resource(starter_bundle.PALETTE))
+    """The palette manifest the viewer/editor loads (templates, themes, blocks, slot registry): the committed
+    ``spec/starter/starter-pack-v1.json`` when present, else built from the code."""
+    mfs = sorted(TR._find_dir().glob("starter-pack-v*.json"))
+    return json.loads(mfs[-1].read_text()) if mfs else build_pack()[0]
 
 
 def _main(argv):

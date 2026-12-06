@@ -25,7 +25,7 @@ from pathlib import Path
 from .resources import RESOURCE_ROOT
 
 import brotli
-from . import starter_bundle as bundle
+from .receive_io import read_file
 
 from . import format as F
 from . import slots as SL
@@ -223,8 +223,8 @@ def _doc(chunks):
     return d
 
 
-MAX_PACK_BODY = 4 * 1024 * 1024
-MAX_PACK_ENTRIES = 4096
+MAX_PACK_BODY = 512 * 1024
+MAX_PACK_ENTRIES = 512
 BUNDLED_PACK_SHA256 = "d945863311d490ae0ab368ef3e4c2011076b561a211f709f5fa2b3df701901f1"
 
 
@@ -232,14 +232,13 @@ def _load_sbtp_bytes(raw: bytes) -> dict:
     if not raw.startswith(PACK_MAGIC + b"\x01"):
         raise ValueError("not a version-1 starter pack file")
     r = R(raw, 5)
-    if r.u() != 1:
-        raise ValueError("unexpected bundled starter pack id")
+    r.u()  # pack id
     decoder = brotli.Decompressor()
     try:
         body = decoder.process(memoryview(raw)[r.p:], MAX_PACK_BODY + 1)
     except TypeError as exc:
         # Older Brotli bindings may decode only the exact pinned bundled
-        # bytes. Updated bundles require the bounded decoder.
+        # bytes. An OTA or custom pack must have a bounded decoder.
         if hashlib.sha256(raw).hexdigest() != BUNDLED_PACK_SHA256:
             raise ValueError("bounded starter pack decompression unavailable") from exc
         body = brotli.decompress(raw[r.p:])
@@ -268,18 +267,33 @@ def _load_sbtp_bytes(raw: bytes) -> dict:
 
 
 def load_sbtp(path) -> dict:
-    bundle.require_bundle_path(path, bundle.COMPILED)
-    return _load_sbtp_bytes(bundle.read_resource(bundle.COMPILED))
+    return _load_sbtp_bytes(read_file(path, MAX_PACK_BODY))
 
 
-def load_pack(directory=None) -> Pack:
-    """Read the alpha library from this installation. External packs cannot be installed."""
-    if directory is not None:
-        bundle.require_bundle_path(directory, "spec/starter")
-    palette, raw, _ = bundle.read_resources(bundle.PALETTE, bundle.COMPILED, bundle.SLOTS)
-    manifest = json.loads(palette)
-    if manifest["pack_id"] != 1 or manifest["sbtp"]["sha256"] != hashlib.sha256(raw).hexdigest():
-        raise ValueError("Compiled starter pack does not match its bundled palette")
+def _find_dir():
+    """The newest starter pack the dictionary updater (dictupdate.py) has cached, else the copy in the repository."""
+    try:
+        from . import dicts as D
+        for v in reversed(D.installed_versions(7)):
+            d = D.cache_dir() / D.file_name(7) / f"v{v}"
+            if any(d.glob("starter-pack-v*.json")) and any(d.glob("starter-pack-v*.sbtp")):
+                return d
+    except Exception:
+        pass
+    return PACK_DIR
+
+
+def load_pack(directory=None) -> Pack | None:
+    d = Path(directory) if directory else _find_dir()
+    mfs, sbs = sorted(d.glob("starter-pack-v*.json")), sorted(d.glob("starter-pack-v*.sbtp"))
+    if not (mfs and sbs):
+        return None
+    mf, sb = mfs[-1], sbs[-1]
+    manifest = json.loads(read_file(mf, MAX_PACK_BODY))
+    raw = read_file(sb, MAX_PACK_BODY)
+    meta = manifest.get("sbtp", {})
+    if meta.get("sha256") and hashlib.sha256(raw).hexdigest() != meta["sha256"]:
+        raise ValueError("starter pack data does not match its manifest (stale download?)")
     return Pack(manifest, _load_sbtp_bytes(raw))
 
 
@@ -287,14 +301,14 @@ _INSTALLED: dict = {}
 
 
 def install(pack: Pack):
-    raise ValueError(bundle.BUNDLE_ONLY)
+    _INSTALLED[pack.pack_id] = pack
 
 
 def get_pack(pack_id=1) -> Pack | None:
     if pack_id not in _INSTALLED:
         try:
             p = load_pack() if pack_id == 1 else None
-        except (OSError, ValueError, KeyError, TypeError):
+        except (OSError, ValueError):
             return None
         if p is None:
             return None
@@ -320,5 +334,5 @@ def fallback_lines(ref: TplRef, pack: Pack | None = None):
     theme = TH.THEMES.get(ref.theme)
     title = f"Template #{ref.template}" + (f", theme {theme['label']}" if theme else (f", theme #{ref.theme}" if ref.theme else ""))
     notice = (f"This message uses template #{ref.template} of starter pack {ref.pack_id}, which this receiver does not "
-              f"have. Showing the contents as a list. Update the app to get newer bundled templates.")
+              f"have. Showing the contents as a list. Install or update the starter pack to see the card.")
     return title, lines, notice

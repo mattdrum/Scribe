@@ -25,7 +25,10 @@ OUT = ROOT / "samples" / "starter"
 
 @pytest.fixture(scope="module")
 def pack():
-    yield TR.get_pack()
+    manifest, compiled = T.build_pack()
+    p = TR.Pack(manifest, compiled)
+    TR.install(p)
+    yield p
     TR.uninstall(1)
 
 
@@ -353,23 +356,15 @@ def test_manifest_is_a_palette_the_editor_can_load():
     assert hashlib.sha256(sb).hexdigest() == mf["sbtp"]["sha256"] and len(sb) == mf["sbtp"]["bytes"]
 
 
-@pytest.mark.parametrize("relative", ["spec/starter/" + TR.MANIFEST_NAME,
-                                      "spec/starter/" + TR.SBTP_NAME, "spec/library/slot-registry-v1.json"])
-def test_pack_checksum_mismatch_is_refused(tmp_path, monkeypatch, relative):
+def test_pack_checksum_mismatch_is_refused(tmp_path):
     import shutil
-    from scribe import starter_bundle as bundle
-
-    for name in (bundle.INVENTORY, bundle.PALETTE, bundle.COMPILED, bundle.SLOTS):
-        dest = tmp_path / name
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(ROOT / name, dest)
-    resource = tmp_path / relative
-    data = bytearray(resource.read_bytes())
+    for n in (TR.MANIFEST_NAME, TR.SBTP_NAME):
+        shutil.copy(SPEC / n, tmp_path / n)
+    data = bytearray((tmp_path / TR.SBTP_NAME).read_bytes())
     data[-3] ^= 0xFF
-    resource.write_bytes(data)
-    monkeypatch.setattr(bundle, "RESOURCE_ROOT", tmp_path)
-    with pytest.raises(ValueError, match="SHA-256"):
-        TR.load_pack()
+    (tmp_path / TR.SBTP_NAME).write_bytes(bytes(data))
+    with pytest.raises(ValueError):
+        TR.load_pack(tmp_path)
 
 
 def test_vectors_match():

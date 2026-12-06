@@ -66,14 +66,17 @@ PYTHONPATH=scribe python tools/build_readme_templates.py
 PYTHONPATH=scribe python tools/build_readme_templates.py --check
 ```
 
-The generator encodes the built-in Minimal QSL as an actual Starter Pack
-reference, renders the decoded file, and derives an ASCII transcription from
-the same contact. The PNG and JPEG depict the same 640×408 pixels
-(JPEG quality 82 with 4:4:4 sampling). The baseline size is the length of
-each committed file. The custom examples use existing layout and field chunks;
-the filled files contain both chunks and render without a separately installed
-layout. The values-only size counts the SCRIBE stream without its eight-byte
-file signature. No modem overhead or airtime is estimated here.
+The generator fills eight shipped landscape templates with a separate set of
+training slots. It measures the actual values-by-reference stream and the
+self-contained filled file, then renders the received reference in the
+reference viewer. The README numbers differ from the Starter Pack guide where
+the values differ. For the six Classic QSL swatches, the fields stay fixed and
+the generator checks the exact cost of changing a theme or one accent role.
+
+A reference download includes the eight-byte file signature to open as
+`.sbrd`; the stream count omits it and does not estimate radio overhead.
+The custom examples use existing layout and field chunks. Their filled
+files contain both chunks and render without a separately installed layout.
 
 [Vectors](vectors.json) pin the custom layouts, exact values streams,
 self-contained files, expected fields and template CRCs. CI verifies the

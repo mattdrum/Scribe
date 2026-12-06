@@ -12,7 +12,7 @@ Project artwork and editable documents. The SCRIBE apps install the exported ico
 | Joint identity | [SCRIBE + QUILL lockup](identity/scribe-quill-lockup/) |
 | Startup artwork | SCRIBE: [desktop](splash/scribe-startup-desktop/), [phone](splash/scribe-startup-phone/). QUILL: [desktop](splash/quill-startup-desktop/), [phone](splash/quill-startup-phone/). |
 
-There is one approved mark per project: mint SCRIBE and amber QUILL with the muted fountain pen. The icon exports differ in size, not design. Use the supplied dark tile: the crossing clearances use that background color. Verify platform crops before installation. The quiet startup artwork has no demos, animation, audio, network dependency, or intended wait. Use exported artwork for startup rather than adding a runtime decode step.
+There is one approved mark per project: mint SCRIBE and a dusty-coral QUILL ring, with matching fountain pens and amber nibs. The icon exports differ in size, not design. Use the supplied dark tile: the crossing clearances use that background color. Verify platform crops before installation. The quiet startup artwork has no demos, animation, audio, network dependency, or intended wait. Use exported artwork for startup rather than adding a runtime decode step.
 
 **The entire showcase is a SCRIBE drawing.** Each layout is one editable .sbrd; the PNG and SVG exports come from that file. The layout, lettering, and exhibit drawings are vectors. The poster embeds one raster, the Landsat backdrop. It is not part of the separate 287-byte search overlay. Vector lines sharpen at high resolution; the embedded photograph does not gain new detail.
 

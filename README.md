@@ -4,7 +4,7 @@
 
 ![SCRIBE showcase: mapping, forms, custom art, multimedia, schematics, dimensional drawings, charts, and QSL cards](docs/media/readme-v2/front-art/showcase.png)
 
-**The entire showcase is a SCRIBE drawing.** [Download the editable showcase (.sbrd, 109,503 B)](docs/media/readme-v2/front-art/showcase.sbrd?raw=1) · [Full-resolution PNG (4640 × 3040)](docs/media/readme-v2/front-art/showcase-4x.png). The tile labels show the sizes of the individual example documents, not the size of this poster. The poster embeds the satellite photo for illustration; the 287 B map overlay does not carry that imagery. [Imagery credits](docs/wiki/About.md).
+**The entire showcase is a SCRIBE drawing.** [Download the editable showcase (.sbrd, 109,511 B)](docs/media/readme-v2/front-art/showcase.sbrd?raw=1) · [Full-resolution PNG (4640 × 3040)](docs/media/readme-v2/front-art/showcase-4x.png). The tile labels show the sizes of the individual example documents, not the size of this poster. The poster embeds the satellite photo for illustration; the 287 B map overlay does not carry that imagery. [Imagery credits](docs/wiki/About.md).
 
 SCRIBE is an open, compact document format for links where bytes matter. Instead of sending every pixel, it can send the instructions to draw a map, recover the values in a form, render a schematic, or replay an animation. QUILL is the companion weak-signal modem, radio mode, and traffic controller. It carries bytes without needing to know what those bytes represent. You can open, edit, save, or pass a `.sbrd` file around without QUILL or a radio.
 
@@ -12,9 +12,9 @@ SCRIBE is an open, compact document format for links where bytes matter. Instead
 
 ### One card, many kinds of data
 
-![SCRIBE hero QSL card with a contour route, crystal-radio schematic, chart, and contact table](samples/hero/hero.png)
+![SCRIBE hero QSL card with an exercise route, crystal-radio schematic, chart, and contact table](samples/hero/hero.png)
 
-**971 bytes** for the [editable hero card (.sbrd)](samples/hero/hero.sbrd?raw=1). The card carries the route, schematic, chart, and contact table. The contour underlay comes from the renderer’s local elevation data, not the file. [Assembly source](samples/hero/hero.asm) · [Imagery credits](docs/wiki/About.md).
+**1,179 bytes** for the [editable hero card (.sbrd)](samples/hero/hero.sbrd?raw=1). The card carries the route, schematic, chart, and contact table. The backdrop is an illustrative exercise map drawn from the file, not a navigational chart. [Assembly source](samples/hero/hero.asm) · [Imagery credits](docs/wiki/About.md).
 
 ## How much data?
 
@@ -25,6 +25,10 @@ SCRIBE is an open, compact document format for links where bytes matter. Instead
 | [ICS 213 / structured form](#ics213) | 205 B | 516 B (Winlink ICS-213 (Pat gzip)) | 2.52× smaller | 32.1 s slower |
 | [Map / route and markers](#route) | 304 B | 45,527 B (PNG screenshot) | 150× smaller | 6.7 min saved |
 | [Schematic / reusable symbols](#schematic) | 370 B | 24,495 B (PNG) | 66× smaller | 2.8 min saved |
+| [Dimensioned Yagi drawing](#dimensions) | 571 B | 31,679 B (PNG) | 55× smaller | 3.4 min saved |
+| [3D satellite model](#model-3d) | 175 B | 9,886 B (PNG) | 56× smaller | 61.6 s saved |
+| [Chart / check-ins by hour](#chart) | 212 B | 11,030 B (PNG) | 52× smaller | 73.1 s saved |
+| [Audio / receiver-synthesized cue](#audio) | 278 B | 96 B (Standard MIDI file) | 2.9× larger | 54.9 s slower |
 | [Chat / plain text](#chat) | 134 B | 42 B (Plain ASCII) | 3.19× larger | 36.8 s slower |
 | [Signed receipt / demonstration key](#signed) | 294 B | 17,643 B (PNG + Ed25519) | 60× smaller | 2.0 min saved |
 | [Animated radar / keyframes](#animation) | 261 B | 34,062 B (MP4) | 131× smaller | 4.7 min saved |
@@ -38,7 +42,7 @@ SCRIBE byte counts are on disk; airtime excludes the 8-byte file marker per obje
 
 The figures compare actual generated files, not theoretical compression ratios. Airtime is a model, not a field result. The smallest comparable baseline is not necessarily the one that airs fastest. [Settings, rates, and exclusions](docs/review/README_COSTS.md).
 
-## <img src="docs/media/readme-v2/branding/scribe.png" width="30" height="30" alt=""> SCRIBE
+## <img src="docs/media/readme-v2/branding/scribe.png" width="30" height="30" alt="SCRIBE"> SCRIBE
 
 **The document format and the apps.** A SCRIBE file can combine editable text, shapes, typed records, vector symbols, map features, charts, diagrams, 3D objects, or animation and audio instructions. It suits a pocket-size contact card or a composite report with a route, a table, and a schematic. The ham-radio use case drove the size constraints, but the file does not assume an amateur band, a specific radio, or even an RF link.
 
@@ -58,7 +62,7 @@ The figures compare actual generated files, not theoretical compression ratios. 
 
 The [format reference](docs/wiki/Format-Reference.md) points to the [baseline wire spec](spec/scribe-1.0.md), [allocation registry](spec/registry.md), and [ADRs](docs/adr/README.md). The 8-byte file magic is included in displayed file sizes but is not sent in the modeled QUILL stream. [Download the SCRIBE icon source](docs/media/readme-v2/branding/scribe.sbrd?raw=1).
 
-## <img src="docs/media/readme-v2/branding/quill.png" width="30" height="30" alt=""> QUILL
+## <img src="docs/media/readme-v2/branding/quill.png" width="30" height="30" alt="QUILL"> QUILL
 
 **The modem, mode, and traffic controller.** QUILL moves application bytes and handles link concerns: turning bits into a waveform, acquiring and recovering a frame, sharing the channel, and deciding whose turn comes next. It does not render SCRIBE or choose which form fields to send.
 
@@ -145,9 +149,82 @@ Drawn from reusable circuit symbols and wire geometry, with component labels.
 
 | Alternate | Bytes | Modeled airtime | Size vs. SCRIBE | Match and settings |
 |---|---:|---:|---:|---|
-| PNG | 24,495 B | 4.1 min (VARA HF model); 5.1 min (PACTOR 3 model) | 66× smaller | Same 715×349 drawing; no editable netlist in PNG. |
-| SVG | 54,083 B | 9.0 min (VARA HF model); 11.3 min (PACTOR 3 model) | 146× smaller | Same vector rendering; no editable circuit semantics assumed. |
+| PNG | 24,495 B | 4.1 min (VARA HF model); 5.1 min (PACTOR 3 model) | 66× smaller | Same 715×349 drawing. No editable circuit semantics assumed. |
+| SVG | 54,083 B | 9.0 min (VARA HF model); 11.3 min (PACTOR 3 model) | 146× smaller | Same vector view. No editable circuit semantics assumed. |
 <!-- readme-cost-detail-schematic:end -->
+
+<a name="dimensions"></a>
+### Dimensioned drawing
+
+A Yagi plan with dimensions calculated from its geometry rather than carried as a screenshot.
+
+<img src="docs/media/readme-v2/dimensions.png" alt="Dimensioned drawing" width="550">
+
+[Download `.sbrd`](docs/media/readme-v2/dimensions.sbrd?raw=1) · [Full-size render](docs/media/readme-v2/dimensions.png?raw=1)
+
+<!-- readme-cost-detail-dimensions:start -->
+**571 B SCRIBE on disk (563 B stream) · ≈111.7 s QUILL HF DATA.**
+
+| Alternate | Bytes | Modeled airtime | Size vs. SCRIBE | Match and settings |
+|---|---:|---:|---:|---|
+| PNG | 31,679 B | 5.3 min (VARA HF model); 6.6 min (PACTOR 3 model) | 55× smaller | Same 860×640 drawing. Dimensions are baked labels, not recomputed from geometry. |
+| SVG | 79,176 B | 13.2 min (VARA HF model); 16.5 min (PACTOR 3 model) | 139× smaller | Same vector view. Dimensions are baked labels, not recomputed from geometry. |
+<!-- readme-cost-detail-dimensions:end -->
+
+<a name="model-3d"></a>
+### 3D satellite model
+
+SCRIBE carries the model and camera settings. The viewer renders the shaded projection shown here.
+
+<img src="docs/media/readme-v2/model-3d.png" alt="3D satellite model" width="550">
+
+[Download `.sbrd`](docs/media/readme-v2/model-3d.sbrd?raw=1) · [Full-size render](docs/media/readme-v2/model-3d.png?raw=1)
+
+<!-- readme-cost-detail-model-3d:start -->
+**175 B SCRIBE on disk (167 B stream) · ≈37.2 s QUILL HF DATA.**
+
+| Alternate | Bytes | Modeled airtime | Size vs. SCRIBE | Match and settings |
+|---|---:|---:|---:|---|
+| PNG | 9,886 B | 98.9 s (VARA HF model); 2.1 min (PACTOR 3 model) | 56× smaller | Same 320×280 drawing. The same camera view, not editable 3D geometry. |
+| SVG | 10,103 B | 101.0 s (VARA HF model); 2.1 min (PACTOR 3 model) | 58× smaller | Same vector view. The same camera view, not editable 3D geometry. |
+<!-- readme-cost-detail-model-3d:end -->
+
+<a name="chart"></a>
+### Chart / net check-ins
+
+Check-ins by hour plotted from a dataset carried inside the card. A receiver can recover the underlying values.
+
+<img src="docs/media/readme-v2/chart.png" alt="Chart / net check-ins" width="550">
+
+[Download `.sbrd`](docs/media/readme-v2/chart.sbrd?raw=1) · [Full-size render](docs/media/readme-v2/chart.png?raw=1)
+
+<!-- readme-cost-detail-chart:start -->
+**212 B SCRIBE on disk (204 B stream) · ≈37.2 s QUILL HF DATA.**
+
+| Alternate | Bytes | Modeled airtime | Size vs. SCRIBE | Match and settings |
+|---|---:|---:|---:|---|
+| PNG | 11,030 B | 110.3 s (VARA HF model); 2.3 min (PACTOR 3 model) | 52× smaller | Same 560×320 drawing. The same chart view, not the underlying structured dataset. |
+| SVG | 13,364 B | 2.2 min (VARA HF model); 2.8 min (PACTOR 3 model) | 63× smaller | Same vector view. The same chart view, not the underlying structured dataset. |
+| CSV values only | 49 B | 0.5 s (VARA HF model); 0.6 s (PACTOR 3 model) | different capability | Same numbers and labels; requires a separate chart tool and style. |
+<!-- readme-cost-detail-chart:end -->
+
+<a name="audio"></a>
+### Audio / receiver-synthesized cue
+
+Six note events and an instrument number describe the cue. The receiver synthesizes the audio; there are no audio samples in the SCRIBE file.
+
+<img src="docs/media/readme-v2/audio.png" alt="Audio / receiver-synthesized cue" width="550">
+
+[Download `.sbrd`](docs/media/readme-v2/audio.sbrd?raw=1) · [Full-size render](docs/media/readme-v2/audio.png?raw=1) · [Listen to the rendered WAV](docs/media/readme-v2/audio.wav?raw=1) · [Download the MIDI score](docs/media/readme-v2/audio.mid?raw=1)
+
+<!-- readme-cost-detail-audio:start -->
+**278 B SCRIBE on disk (270 B stream) · ≈55.8 s QUILL HF DATA.**
+
+| Alternate | Bytes | Modeled airtime | Size vs. SCRIBE | Match and settings |
+|---|---:|---:|---:|---|
+| WAV audio | 119,116 B | 19.9 min (VARA HF model); 24.8 min (PACTOR 3 model) | 428× smaller | Exact receiver-synthesized cue (2.70 s, 22050 Hz, mono 16-bit PCM); no accompanying card art. |
+| Standard MIDI file | 96 B | 1.0 s (VARA HF model); 1.2 s (PACTOR 3 model) | 2.9× larger | Same score and program; sound depends on synth and there is no card art. |
+<!-- readme-cost-detail-audio:end -->
 
 <a name="chat"></a>
 ### Chat / plain text
@@ -199,7 +276,7 @@ Each frame is generated from the original SCRIBE timeline, not from a pre-render
 
 | Alternate | Bytes | Modeled airtime | Size vs. SCRIBE | Match and settings |
 |---|---:|---:|---:|---|
-| GIF | 522,286 B | 87.0 min (VARA HF model); 108.8 min (PACTOR 3 model) | 2,001× smaller | Same 640×360 native frames, 8 fps nominal, 4 s; GIF palette, no audio. |
+| GIF | 52,477 B | 8.7 min (VARA HF model); 10.9 min (PACTOR 3 model) | 201× smaller | Same 640×360 native frames, 8 fps nominal, 4 s; Shared 48-color palette, frame deltas, no audio. |
 | MP4 | 34,062 B | 5.7 min (VARA HF model); 7.1 min (PACTOR 3 model) | 131× smaller | Same 640×360, 8 fps, 4 s; H.264 CRF 23, 4:2:0, no audio. |
 <!-- readme-cost-detail-animation:end -->
 

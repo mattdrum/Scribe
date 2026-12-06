@@ -173,6 +173,71 @@ def animation():
     return b.build()
 
 
+def gallery_source(file, *, static=False):
+    data = (ROOT / "samples/gallery" / (file + ".sbrd")).read_bytes()
+    doc = decode(data)
+    if static:
+        doc[:] = [chunk for chunk in doc if chunk.type != "A"]
+    if file == "model_yagi/model_yagi_drawing":
+        # The design's attribution remains on About; no credit on the drawing.
+        from scribe import dims
+        drawing = next(chunk for chunk in doc if chunk.type == "D")
+        replacements = {
+            "DK7ZB design, 6 mm elements, plan view, mm": "6 mm elements, plan view, mm",
+            "N0SIM  elements insulated above the boom": "Elements insulated above the boom",
+        }
+        for i, op in enumerate(drawing.ops):
+            if op[0] == "TEXT" and op[-1] in replacements:
+                drawing.ops[i] = (*op[:-1], replacements[op[-1]])
+            elif op[:2] == ("XOP", 64):
+                items = dims.decode_items(op[2])
+                for j, item in enumerate(items):
+                    if item[0] == "PARAM":
+                        items[j] = (*item[:-1], [(key, val) for key, val in item[-1] if val != "DK7ZB"])
+                drawing.ops[i] = (*op[:2], dims.encode_items(items))
+    if file == "model_satellite/model_satellite":
+        # Reframe the static render so the solar panel and shaded body read at
+        # gallery size; the 3D scene itself remains the original.
+        drawing = next(chunk for chunk in doc if chunk.type == "D")
+        for i, op in enumerate(drawing.ops):
+            if op[0] == "M3_DRAW":
+                drawing.ops[i] = (*op[:3], 86, op[4])
+            elif op[0] == "M3_CAMERA":
+                drawing.ops[i] = (op[0], 145, *op[2:])
+    if file == "chart_bars/chart_bars":
+        # Label every bar from the carried dataset's start and spacing.
+        from scribe.records import DATA, unkv
+        (_, _, attributes, series), = (op for c in doc for op in c.ops if op[0] == "DATASET")
+        xdata = unkv(DATA, attributes)
+        (_, values), = series
+        drawing = next(chunk for chunk in doc if chunk.type == "D")
+        drawing.ops.extend([("FONT", 0), ("TALIGN", 1), ("TSIZE", 9), ("WIDTH", 2), ("TCOLOR", 1)])
+        for i in range(len(values)):
+            x = round(60 + 460*(i+0.5)/len(values))
+            hour = xdata["X0"] + i*xdata["DX"]
+            drawing.ops.append(("TEXT", (x, 304), f"{hour:02d}"))
+    doc.caps = compute_caps(doc)
+    return doc
+
+
+def audio_cue():
+    from scribe.audio import AudioBuilder
+
+    b = heading("Exercise arrival cue", "MIDI  /  SYNTH", h=245)
+    notes = [60, 64, 67, 72, 67, 76]
+    b.rect(22, 70, 596, 119, r=8, fill=DARK, stroke=None)
+    for row in range(5):
+        b.line(44, 89 + row*17, 593, 89 + row*17, stroke="#46636b", width=1)
+    audio = AudioBuilder(tempo=100).program(0, 9)
+    for i, note in enumerate(notes):
+        b.rect(63+i*84, 169-(note-60)*4, 70, 8, r=4, fill=AMBER if i==5 else MINT, stroke=None)
+        audio.note(0, 2*i, note, vel=98, dur=2)
+    b.text(23, 221, "SIX NOTE EVENTS  /  RECEIVER SYNTHESIS", align="l", size=14, width=1, tcolor=TEAL)
+    doc = b.build()
+    doc.append(Chunk("u", ops=audio.ops()))
+    return doc
+
+
 def storyboard(title, turns):
     heights = [max(53, 22 + 18*len(wrap(row, 510, 13))) for row in turns]
     b = heading(title, "EXCHANGE  /  DRILL", h=75+sum(h+8 for h in heights))
@@ -212,6 +277,14 @@ def produce(stage, make_mp4=False):
     sample("ics213","ICS 213 / structured form","form",form(FORM),{"fields":FORM,"text":"\n".join(f"{k}: {v}" for k,v in FORM.items())})
     sample("route","Map / route and markers","map",position(),{"text":MAP_TEXT,"aprs":"WA4XAB>APRS:!4110.20N/07054.00W>Training Gate A"})
     sample("schematic","Schematic / reusable symbols","schematic",schematic(),{"svg":(REL/"schematic.svg").as_posix(),"text":"Two-stage 700 Hz audio band-pass filter with component labels."})
+    sample("dimensions","Dimensioned Yagi drawing","dimensions",gallery_source("model_yagi/model_yagi_drawing"),{
+        "svg":(REL/"dimensions.svg").as_posix()})
+    sample("model-3d","3D satellite model","model-3d",gallery_source("model_satellite/model_satellite",static=True),{
+        "svg":(REL/"model-3d.svg").as_posix()})
+    sample("chart","Chart / check-ins by hour","chart",gallery_source("chart_bars/chart_bars"),{
+        "svg":(REL/"chart.svg").as_posix()})
+    sample("audio","Audio / receiver-synthesized cue","audio",audio_cue(),{
+        "wav":(REL/"audio.wav").as_posix(), "midi":(REL/"audio.mid").as_posix()})
     sample("chat","Chat / plain text","chat",message(CHAT),{"text":CHAT})
     sample("signed","Signed receipt / demonstration key","signed",signed(),{"text":SIGNED})
     sample("animation","Animated radar / keyframes","animation",animation(),{
@@ -256,14 +329,24 @@ def produce(stage, make_mp4=False):
             img.save(stage/entry["png"],optimize=True)
             if "svg" in entry:
                 (stage/entry["svg"]).write_text(to_svg(doc,hershey_paths=True))
+            if "wav" in entry:
+                from scribe.audio import render_audio, write_wav
+                from scribe.midi import export_mid_expanded
+                ops = [op for chunk in doc if chunk.type == "u" for op in chunk.ops]
+                write_wav(stage/entry["wav"], render_audio(doc))
+                (stage/entry["midi"]).write_bytes(export_mid_expanded(ops))
             if "gif" in entry:
                 frames=[render.surface_to_pil(render.render_png(doc,t=n/FPS)) for n in range(FPS*SECONDS)]
                 # Millisecond error is spread across frames; total exactly four seconds.
                 # GIF timing is centiseconds; consistent 120/130 ms gives 4 s.
                 durations=[120 if n%2==0 else 130 for n in range(FPS*SECONDS)]
-                frames[0].save(stage/entry["gif"],save_all=True,append_images=frames[1:],duration=durations,loop=0,
-                               optimize=True,disposal=2)
-                assert (stage/entry["gif"]).stat().st_size < 1_000_000
+                # Use one palette and retain unchanged pixels instead of disposing
+                # each frame to the tile color. Clear and restaged deltas stay tiny.
+                palette = frames[0].quantize(colors=48, dither=Image.Dither.NONE)
+                indexed = [f.quantize(palette=palette, dither=Image.Dither.NONE) for f in frames]
+                indexed[0].save(stage/entry["gif"],save_all=True,append_images=indexed[1:],duration=durations,loop=0,
+                                optimize=True,disposal=1)
+                assert (stage/entry["gif"]).stat().st_size <= 200_000
                 if not make_mp4:
                     continue
                 ffmpeg=shutil.which("ffmpeg")

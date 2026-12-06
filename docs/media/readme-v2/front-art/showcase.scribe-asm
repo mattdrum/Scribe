@@ -1,5 +1,5 @@
-; SCRIBE assembly (109503 bytes)
-.scribe {'version': 1, 'caps': 128, 'libset': 1}  ; caps: raster
+; SCRIBE assembly (109511 bytes)
+.scribe {'version': 1, 'caps': 128, 'libset': 1, 'form': 'file'}  ; caps: raster
 .chunk H {'w': 3480, 'h': 2280, 'bg': 0}
 COLOR 16, 11, 20, 28  ; #0b141c
 COLOR 17, 21, 59, 50  ; #153b32

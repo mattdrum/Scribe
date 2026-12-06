@@ -56,6 +56,51 @@
       "text": "Two-stage 700 Hz audio band-pass filter with component labels."
     },
     {
+      "id": "dimensions",
+      "title": "Dimensioned Yagi drawing",
+      "category": "dimensions",
+      "source": [
+        "docs/media/readme-v2/dimensions.sbrd"
+      ],
+      "art": "docs/media/readme-v2/dimensions.sbrd",
+      "png": "docs/media/readme-v2/dimensions.png",
+      "svg": "docs/media/readme-v2/dimensions.svg"
+    },
+    {
+      "id": "model-3d",
+      "title": "3D satellite model",
+      "category": "model-3d",
+      "source": [
+        "docs/media/readme-v2/model-3d.sbrd"
+      ],
+      "art": "docs/media/readme-v2/model-3d.sbrd",
+      "png": "docs/media/readme-v2/model-3d.png",
+      "svg": "docs/media/readme-v2/model-3d.svg"
+    },
+    {
+      "id": "chart",
+      "title": "Chart / check-ins by hour",
+      "category": "chart",
+      "source": [
+        "docs/media/readme-v2/chart.sbrd"
+      ],
+      "art": "docs/media/readme-v2/chart.sbrd",
+      "png": "docs/media/readme-v2/chart.png",
+      "svg": "docs/media/readme-v2/chart.svg"
+    },
+    {
+      "id": "audio",
+      "title": "Audio / receiver-synthesized cue",
+      "category": "audio",
+      "source": [
+        "docs/media/readme-v2/audio.sbrd"
+      ],
+      "art": "docs/media/readme-v2/audio.sbrd",
+      "png": "docs/media/readme-v2/audio.png",
+      "wav": "docs/media/readme-v2/audio.wav",
+      "midi": "docs/media/readme-v2/audio.mid"
+    },
+    {
       "id": "chat",
       "title": "Chat / plain text",
       "category": "chat",

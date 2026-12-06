@@ -391,12 +391,46 @@ def measurements(example: dict, baseline_root: Path | None, lzhuf: str | None) -
             write("position.ax25", packet)
             out.append(Baseline("APRS position", len(packet), "1200 bit/s AX.25 FM", seconds, False,
                                 "One point only, no route, drawing or map framing; two flags and a 0.30 s key-up assumption."))
-    elif kind == "schematic":
-        file("PNG", "schematic.png", png, note=f"Same {width}×{height} drawing; no editable netlist in PNG.")
+    elif kind in {"schematic", "dimensions", "model-3d", "chart"}:
+        notes = {
+            "schematic": "No editable circuit semantics assumed.",
+            "dimensions": "Dimensions are baked labels, not recomputed from geometry.",
+            "model-3d": "The same camera view, not editable 3D geometry.",
+            "chart": "The same chart view, not the underlying structured dataset.",
+        }
+        file("PNG", f"{name}.png", png, note=f"Same {width}×{height} drawing. {notes[kind]}")
         if "svg" not in example:
-            raise ValueError(f"{name}: schematic comparison requires a same-source SVG")
+            raise ValueError(f"{name}: comparison requires a same-source SVG")
         svg = read_asset(example["svg"])
-        file("SVG", "schematic.svg", svg, note="Same vector rendering; no editable circuit semantics assumed.")
+        file("SVG", f"{name}.svg", svg, note=f"Same vector view. {notes[kind]}")
+        if kind == "chart":
+            import csv
+            from io import StringIO
+            from scribe.format import decode
+            from scribe.records import DATA, unkv
+
+            (_, _, attrs, series), = (op for chunk in decode(documents[0]) for op in chunk.ops if op[0] == "DATASET")
+            meta = unkv(DATA, attrs)
+            (label, values), = series
+            if meta.get("XEXP", 0) or meta.get("YEXP", 0):
+                raise ValueError(f"{name}: update CSV baseline for scaled values")
+            dest = StringIO(newline="")
+            writer = csv.writer(dest, lineterminator="\n")
+            writer.writerow((meta["XLABEL"], label))
+            writer.writerows((meta["X0"] + i * meta["DX"], value) for i, value in enumerate(values))
+            file("CSV values only", "chart.csv", dest.getvalue().encode("ascii"), equivalent=False,
+                 note="Same numbers and labels; requires a separate chart tool and style.")
+    elif kind == "audio":
+        import wave
+
+        wav = read_asset(example["wav"])
+        with wave.open(BytesIO(wav)) as clip:
+            seconds = clip.getnframes() / clip.getframerate()
+            details = f"{seconds:.2f} s, {clip.getframerate()} Hz, mono {clip.getsampwidth()*8}-bit PCM"
+        file("WAV audio", "audio.wav", wav,
+             note=f"Exact receiver-synthesized cue ({details}); no accompanying card art.")
+        file("Standard MIDI file", "audio.mid", read_asset(example["midi"]),
+             note="Same score and program; sound depends on synth and there is no card art.")
     elif kind == "chat":
         data = example["text"].encode("ascii")
         file("Plain ASCII", "chat.txt", data, note="Same message text; no card layout or message structure.")
@@ -417,15 +451,15 @@ def measurements(example: dict, baseline_root: Path | None, lzhuf: str | None) -
     elif kind == "animation":
         gif = read_asset(example["gif"])
         mp4 = read_asset(example["mp4"])
-        if len(gif) >= 1_000_000:
-            raise ValueError(f"{name}: rendered GIF must be smaller than 1 MB")
+        if len(gif) > 200_000:
+            raise ValueError(f"{name}: rendered GIF exceeds the 200 KB embed limit")
         fps = example["fps"]
         duration = example["seconds"]
         with Image.open(BytesIO(gif)) as animation:
             if animation.size != (width, height) or animation.n_frames != round(fps * duration):
                 raise ValueError(f"{name}: GIF dimensions or frames do not match native generation settings")
         file("GIF", "animation.gif", gif,
-             note=f"Same {width}×{height} native frames, {fps} fps nominal, {duration} s; GIF palette, no audio.")
+             note=f"Same {width}×{height} native frames, {fps} fps nominal, {duration} s; Shared 48-color palette, frame deltas, no audio.")
         file("MP4", "animation.mp4", mp4,
              note=f"Same {width}×{height}, {fps} fps, {duration} s; H.264 CRF 23, 4:2:0, no audio.")
     elif kind == "exchange":

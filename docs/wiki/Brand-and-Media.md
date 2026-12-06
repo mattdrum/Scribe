@@ -1,15 +1,11 @@
 # Brand and media
 
-The Night Field identity has **one mark per project**. Use the mint SCRIBE mark for documents and the viewer, and the amber QUILL mark for the modem and net controller. The shared muted fountain pen connects the projects without making them look like one app.
+Night Field is the shared visual identity for SCRIBE and QUILL. Use the SCRIBE mark for the document format and viewer, the QUILL mark for the radio mode and modem, and the joint lockup only when both projects are represented. Use supplied size exports rather than alternate designs. Startup art is distinct from the demonstration showcase: one product name and a short description, without a gallery or forced wait.
 
-| Render | Download the source drawing |
-|---|---|
-| [Full-resolution showcase](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/showcase/scribe-showcase-4x.png) | [Landscape .sbrd](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/showcase/scribe-readme.sbrd) |
-| [Social wide](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/showcase/scribe-social-wide.png) | [Wide .sbrd](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/showcase/scribe-social-wide.sbrd) |
-| [Social portrait](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/showcase/scribe-social-portrait.png) | [Portrait .sbrd](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/showcase/scribe-social-portrait.sbrd) |
+The full showcase is a SCRIBE drawing. Its embedded satellite image is distinct from the map overlay carried by the standalone map example. See [examples](Samples-Gallery) for practice files and [About and credits](About) for attribution.
 
-The entire poster is a SCRIBE drawing with one embedded satellite raster. The separate map example carries only the overlay. The [render and source index](https://github.com/mattdrum/Scribe/blob/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/RENDERS.md) pairs every logo size and startup render with its native file.
+![SCRIBE and QUILL design showcase](https://raw.githubusercontent.com/mattdrum/Scribe/main/docs/media/readme-v2/front-art/showcase.png)
 
-The showcase is not a startup screen. Startup artwork uses one name and one short description, not a gallery, advertising, or a forced wait. Logos are exported in multiple sizes, not alternate designs. The joint lockup belongs on material about both projects.
+[Download the editable showcase (.sbrd, 109,511 B)](https://github.com/mattdrum/Scribe/blob/main/docs/media/readme-v2/front-art/showcase.sbrd?raw=1) · [Full-resolution PNG](https://github.com/mattdrum/Scribe/blob/main/docs/media/readme-v2/front-art/showcase-4x.png). The entire poster, including its artwork and layout, renders from that source. Its satellite photo is embedded for illustration; the separate map overlay does not carry the photo.
 
-The asset links are pinned to the reviewed media draft during this documentation pass. Don't wire them into an app, replace live wiki pages, or publish a new release from this page. See [About and credits](About.md) for attributions.
+The full [Night Field media pack](https://github.com/mattdrum/Scribe/pull/75) is still a draft. The showcase above and the README’s icons have already landed in the repository; this page does not link to the draft’s unreconciled samples.

@@ -1,16 +1,16 @@
 # SCRIBE project guide
 
-<img src="../media/readme-v2/branding/scribe.png" alt="SCRIBE logo" width="48" height="48">
+SCRIBE packs drawings and structured messages into small, editable files. QUILL is the experimental radio mode that can carry those files and other bytes; no radio is needed to open a document.
 
-[Download the SCRIBE logo source](../media/readme-v2/branding/scribe.sbrd?raw=1).
+![SCRIBE hero card with an exercise route, schematic, chart and contact table](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/hero/hero.png)
 
-SCRIBE packs drawings and structured messages into small files. Start with a document you can open. You don't need radio equipment.
+[Download the editable hero card (.sbrd, 1,179 B)](https://github.com/mattdrum/Scribe/blob/main/samples/hero/hero.sbrd?raw=1). This is a fictional exercise, not a navigational chart.
 
-- **Try it:** [Getting started](Getting-Started.md), [examples with actual .sbrd files](Samples-Gallery.md), [hands-on walkthroughs](Hands-On.md), and [the viewer and editor](Editor.md).
-- **Understand it:** [Concepts](Concepts.md) explains where the bytes go; [profiles and compatibility](Profiles-and-Compatibility.md) explains what a receiver can do with them.
-- **Build on it:** [Format reference](Format-Reference.md), [QUILL](QUILL.md), and [contributing](Contributing.md).
-- **Look it up:** [FAQ](FAQ.md), [glossary](Glossary.md), [about and credits](About.md), and [project media](Brand-and-Media.md).
+- **Try it:** [Getting started](Getting-Started), [examples](Samples-Gallery), [hands-on walkthroughs](Hands-On), and [the viewer and editor](Editor).
+- **Find a use:** [Card types](Card-Types), [exchanges](Exchanges), and [receiver-rendered maps](Maps).
+- **Understand it:** [Concepts](Concepts), [profiles and compatibility](Profiles-and-Compatibility), and [licensing and amateur rules](Licensing-and-Amateur-Rules).
+- **Build on it:** [Format reference](Format-Reference), [QUILL](QUILL), and [contributing](Contributing).
 
-[Full-resolution showcase](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/showcase/scribe-showcase-4x.png) · [Project roadmap](../../ROADMAP.md)
+[Project roadmap](https://github.com/mattdrum/Scribe/blob/main/ROADMAP.md) · [About and credits](About) · [Brand and media](Brand-and-Media)
 
 **Status:** Pre-alpha. The permanent V1 freeze has not been declared.

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Check branch-local links and image sources in README.md and docs/wiki.
+"""Check README links and verify the publication-safe repository wiki draft.
 
 Install the parser with python -m pip install markdown-it-py==3.0.0 mdurl==0.1.2.
-Remote URLs are not fetched. A pinned URL on another commit is not branch-local.
+Third-party URLs are not fetched. Main-tree wiki links are verified with Git.
 """
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import argparse
 from dataclasses import dataclass
 from functools import cache
 from html.parser import HTMLParser
+import json
 import mimetypes
 from pathlib import Path, PurePosixPath
 import posixpath
@@ -207,19 +208,242 @@ def check(paths, include_untracked=False):
     return local_count, remote_count, problems
 
 
+
+WIKI = ROOT / "docs/wiki"
+PROJECT = "/mattdrum/Scribe/"
+REPO_URL = "https://github.com" + PROJECT
+BLOB_MAIN = REPO_URL + "blob/main/"
+RAW_MAIN = "https://raw.githubusercontent.com" + PROJECT + "main/"
+FILE_MAGIC = b"\x89SCRB\r\n\x1a"
+SLUG = re.compile(r"[\w-]+\Z")
+OID = re.compile(r"[0-9a-f]{7,40}\Z", re.I)
+CALLSIGN = re.compile(r"(?<![A-Za-z0-9])(?:[AKNW][A-Z]?|[A-Z][A-Z0-9])\d[A-Z]{2,3}(?![A-Za-z0-9])")
+ABOUT_CREDITS = {"K4" + "MBD", "DK7ZB"}
+ALLOWED_CALLS = set("W1AW K2XYZ WA4XAB KA0XTT W1QTH K4XYZ N4XYZ".split())
+SIZE_LABEL = re.compile(r"\[([^\]\n]+?)\]\(([^\s)]+\.sbrd(?:\?[^\s)]*)?)\)")
+SIZE = re.compile(r"\b(\d[\d,]*)\s*(?:B|bytes?)\b", re.I)
+GALLERY_ASSET = re.compile(r'(src="|\]\()(docs/media/readme-v2/[^)"\s]+|docs/review/README_COSTS\.md)')
+WIKI_NAV = (
+    "Home", "Getting-Started", "Samples-Gallery", "Hands-On", "Editor",
+    "Card-Types", "Exchanges", "Maps", "QUILL", "Licensing-and-Amateur-Rules",
+    "Profiles-and-Compatibility", "Concepts", "Format-Reference", "FAQ",
+    "Glossary", "Contributing", "Brand-and-Media", "About",
+)
+LEGACY_PAGES = (
+    "3D", "Animation", "Audio", "Dictionaries", "Equipment-Dictionary",
+    "FM-Bulletin", "File-Format", "Lexicon", "Libraries", "Mismatch-Policy",
+    "Opcodes", "QUILL-HF", "QUILL-V", "Records", "References-and-Threads",
+    "Registry", "Schematics", "Scribe", "Security", "Starter-Pack", "Transport",
+)
+
+
+def git(*args):
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True)
+
+
+@cache
+def tree_entry(base, path):
+    result = git("cat-file", "-t", f"{base}:{path}")
+    return result.stdout.decode().strip() if result.returncode == 0 else None
+
+
+@cache
+def tree_blob(base, path):
+    result = git("show", f"{base}:{path}")
+    if result.returncode:
+        raise ValueError(f"unreadable main asset: {path}")
+    return result.stdout
+
+
+@cache
+def on_main(oid, base):
+    commit = git("rev-parse", "--verify", oid + "^{commit}")
+    return commit.returncode == 0 and git(
+        "merge-base", "--is-ancestor", commit.stdout.decode().strip(), base
+    ).returncode == 0
+
+
+@cache
+def main_anchor(base, path, fragment):
+    import tempfile
+    with tempfile.TemporaryDirectory() as folder:
+        file = Path(folder) / PurePosixPath(path).name
+        file.write_bytes(tree_blob(base, path))
+        return fragment_exists(file, fragment)
+
+
+def readme_block(readme, marker):
+    start, end = (f"<!-- {marker}:{side} -->" for side in ("start", "end"))
+    if readme.count(start) != 1 or readme.count(end) != 1:
+        raise ValueError(f"missing or duplicated README marker {marker!r}")
+    before_end = readme.split(start, 1)[1].split(end, 1)
+    if len(before_end) != 2:
+        raise ValueError(f"misordered README marker {marker!r}")
+    return before_end[0].strip()
+
+
+def wiki_gallery(readme):
+    """Mirror the generated README rows; change only the URL form and headings."""
+    summary = readme_block(readme, "readme-cost-summary")
+    gallery = readme_block(readme, "readme-v2:gallery")
+
+    def absolute(match):
+        prefix, path = match.groups()
+        return prefix + (RAW_MAIN if prefix == 'src="' else BLOB_MAIN) + path
+
+    def convert(text):
+        return GALLERY_ASSET.sub(absolute, text)
+
+    return (
+        "# Examples\n\n"
+        "These are the same renders, native files, and measured comparisons as the "
+        f"[repository README]({BLOB_MAIN}README.md#gallery). Exchange illustrations "
+        "show the sequence; the airtime estimate counts its individual messages. "
+        "The examples are for offline practice.\n\n"
+        "[Hands-on exercises](Hands-On) · [Card types](Card-Types) · [Exchanges](Exchanges)\n\n"
+        "## Summary\n\n" + convert(summary) + "\n\n"
+        "## Rendered examples and downloads\n\n" + convert(gallery) + "\n"
+    )
+
+
+def wiki_target(parsed, ref, base, slugs, doc, source_line):
+    path, fragment = unquote(parsed.path), unquote(parsed.fragment)
+    if not parsed.scheme and not parsed.netloc:
+        target = doc if not path else slugs.get(path) if SLUG.fullmatch(path) else None
+        if target is None or target.stem == "Page-Map" or ref.image:
+            return True, "expected a wiki slug or explicit HTTPS repository URL"
+        if fragment and fragment not in scan_markdown(target)[1]:
+            return True, f"missing wiki anchor {fragment!r}"
+        return True, ""
+
+    host = parsed.netloc.lower()
+    if host not in {"github.com", "raw.githubusercontent.com"} or not path.lower().startswith(PROJECT.lower()):
+        return False, ""
+    if parsed.scheme != "https":
+        return True, "repository links must use HTTPS"
+    route = path[len(PROJECT):].strip("/")
+    parts = route.split("/") if route else []
+    if host == "raw.githubusercontent.com":
+        if len(parts) < 2:
+            return True, "malformed raw asset URL"
+        mode, revision, *rest = "blob", *parts
+        if revision != "main" and not (OID.fullmatch(revision) and on_main(revision, base)):
+            return True, "raw asset pin is not reachable from main"
+    elif parts and parts[0] in {"blob", "tree"}:
+        if len(parts) < 3 or parts[1] != "main":
+            return True, "repository files must use an explicit main URL"
+        mode, revision, *rest = parts
+        if ref.image:
+            return True, "embed a raw main-tree image, not a GitHub HTML page"
+    elif parts and parts[0] == "wiki":
+        return True, "use wiki slugs for internal navigation"
+    else:
+        return False, ""
+
+    commit = base if revision == "main" else revision
+    file = "/".join(rest)
+    if not file or tree_entry(commit, file) != mode:
+        return True, f"missing {mode} target on main: {file}"
+    if ref.image and (not (mimetypes.guess_type(file)[0] or "").startswith("image/") or not tree_blob(commit, file)):
+        return True, f"source is empty or not an image: {file}"
+    if fragment and (mode != "blob" or not main_anchor(commit, file, fragment)):
+        return True, f"missing repository anchor {fragment!r}"
+    if file.endswith(".sbrd"):
+        for label, url in SIZE_LABEL.findall(source_line):
+            if url == ref.url and (match := SIZE.search(label)):
+                claimed, actual = int(match[1].replace(",", "")), len(tree_blob(commit, file))
+                if claimed != actual:
+                    return True, f"declared {claimed} B; main has {actual} B"
+    return True, ""
+
+
+def wiki_gallery_sizes(base, gallery):
+    """Check the mirrored totals against actual landed objects, including exchanges."""
+    manifest = json.loads(tree_blob(base, "docs/media/readme-v2/examples.json"))
+    summary = dict(re.findall(r"(?m)^\| \[[^]\n]+\]\(#([\w-]+)\) \| ([\d,]+) B \|", gallery))
+    problems = []
+    for row in manifest["examples"]:
+        slug = row["id"]
+        payloads = [tree_blob(base, path) for path in row["source"]]
+        if not payloads or any(not data.startswith(FILE_MAGIC) for data in payloads):
+            problems.append(f"{slug}: source is not a native SCRIBE file")
+            continue
+        disk = sum(map(len, payloads))
+        carried = disk - len(payloads) * len(FILE_MAGIC)
+        detail = readme_block(gallery, f"readme-cost-detail-{slug}")
+        figures = re.search(r"\*\*([\d,]+) B SCRIBE on disk \(([\d,]+) B stream\)", detail)
+        if (not figures or tuple(int(x.replace(",", "")) for x in figures.groups()) != (disk, carried)
+                or int(summary.get(slug, "0").replace(",", "")) != disk):
+            problems.append(f"{slug}: byte claims do not match the landed files")
+    return problems
+
+
+def check_wiki(base, expected_gallery):
+    checked = external = 0
+    problems = []
+    paths = sorted(WIKI.glob("*.md"))
+    slugs = {p.stem: p for p in paths}
+    if "Page-Map" in slugs:
+        problems.append("docs/wiki/Page-Map.md is repository-only migration history")
+    for slug in (*WIKI_NAV, *LEGACY_PAGES, "_Sidebar"):
+        if slug not in slugs:
+            problems.append(f"missing wiki page {slug}")
+    if "_Sidebar" in slugs:
+        nav = tuple(urlsplit(link.url).path for link in scan_markdown(slugs["_Sidebar"])[0])
+        if nav != WIKI_NAV:
+            problems.append("docs/wiki/_Sidebar.md: navigation order or membership changed")
+    if (gallery := slugs.get("Samples-Gallery")) and gallery.read_text(encoding="utf-8") != expected_gallery:
+        problems.append("docs/wiki/Samples-Gallery.md: out of sync (run tools/check_readme_links.py --sync-wiki-gallery)")
+    if gallery:
+        try:
+            problems.extend(wiki_gallery_sizes(base, gallery.read_text(encoding="utf-8")))
+        except (KeyError, ValueError) as exc:
+            problems.append(f"docs/wiki/Samples-Gallery.md: {exc}")
+    for doc in paths:
+        lines = doc.read_text(encoding="utf-8").splitlines()
+        for number, line in enumerate(lines, 1):
+            prose = re.sub(r"https?://[^\s)>]+", "", line)
+            for m in CALLSIGN.finditer(prose):
+                call = m[0]
+                synthetic = re.fullmatch(r"[AKNW][A-Z][0-9]X[A-Z]{2}", call)
+                credit = call in ABOUT_CREDITS and doc.stem == "About"
+                if call not in ALLOWED_CALLS and not (synthetic or credit):
+                    problems.append(f"{doc.name}:{number}: unapproved example callsign {call}")
+        for ref in scan_markdown(doc)[0]:
+            try:
+                parsed = urlsplit(ref.url)
+                local, reason = wiki_target(parsed, ref, base, slugs, doc, lines[ref.line-1])
+            except (ValueError, IndexError) as exc:
+                local, reason = True, f"invalid link: {exc}"
+            checked += int(local)
+            external += int(not local)
+            if reason:
+                problems.append(f"{doc.name}:{ref.line}: {reason} ({ref.url!r})")
+    return len(paths), checked, external, problems
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--wiki-only", action="store_true", help="skip the root README")
-    cli.add_argument("--include-untracked", action="store_true", help="include new local files before staging")
+    cli.add_argument("--wiki-only", action="store_true", help="skip root README link checks")
+    cli.add_argument("--include-untracked", action="store_true", help="include unstaged new files")
+    cli.add_argument("--base", default="origin/main", help="main ref used by published wiki links")
+    cli.add_argument("--sync-wiki-gallery", action="store_true", help="refresh Examples from generated README blocks")
     args = cli.parse_args()
-    paths = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "docs/wiki").rglob("*.md"))
-    if not args.wiki_only:
-        paths.insert(0, "README.md")
+    resolved = git("rev-parse", "--verify", args.base + "^{commit}")
+    if resolved.returncode:
+        cli.error(f"cannot resolve {args.base!r}; fetch main first")
+    base = resolved.stdout.decode().strip()
+    expected_gallery = wiki_gallery((ROOT / "README.md").read_text(encoding="utf-8"))
+    if args.sync_wiki_gallery:
+        (WIKI / "Samples-Gallery.md").write_text(expected_gallery, encoding="utf-8")
+    paths = [] if args.wiki_only else ["README.md"]
     local, remote, problems = check(paths, args.include_untracked)
+    n, wiki_local, wiki_remote, wiki_problems = check_wiki(base, expected_gallery)
+    problems.extend(wiki_problems)
     for problem in problems:
         print(problem)
-    print(f"{len(paths)} documents, {local} repository-local URLs, {remote} external URLs not fetched; "
-          f"{len(problems)} broken links or images")
+    print(f"{n} wiki pages, {wiki_local} wiki/main URLs, {local} branch-local README URLs, "
+          f"{wiki_remote + remote} external URLs not fetched; {len(problems)} failures")
     return bool(problems)
 
 

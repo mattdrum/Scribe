@@ -10,9 +10,10 @@
 | Filled template | A document carrying the rendered layout's instructions rather than relying on a shared template reference. |
 | Must-understand | A feature the receiver cannot safely interpret by guessing; use the defined incomplete, fallback or strict-reject behavior. |
 | Object ID | A content-derived identifier for a complete SCRIBE object; not the ID used to repair a radio transfer. |
-| Profile | A defined link configuration and framing contract; a research configuration need not be standardized. |
+| SCRIBE presentation level | Core, Standard, or Full describes presentation capabilities; not a wire version, and no guarantee of complete edit/export/transmit support. |
+| QUILL profile | A radio link configuration and framing contract; a research configuration need not be standardized or hardware-qualified. |
 | Stream | SCRIBE bytes without the file signature and before transport framing. |
 | Template reference | Shared template identity plus slot values, with fallback where supported. |
 | Transfer ID | Transport/session bookkeeping; not the content ID. |
 
-[Return to the wiki](Home.md).
+[Return to the wiki](Home).

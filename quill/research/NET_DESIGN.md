@@ -125,7 +125,7 @@ Full station ID on RF is separately required.
 |---|---|---|
 | 0–3 | 32 | Callsign routing hash |
 | 4 | 8 | Request sequence; unchanged on retry |
-| 5 | 2+2+4 | Version, intent (join/chat/bulk/recovery), reserved zero |
+| 5 | 2+2+4 | Version, intent (join/chat/bulk/recovery), reserved nibble (send zero, ignore on receive) |
 | 6 | 8 | `ceil(target_payload_bytes/16)`, 255 means >= 4065; zero permitted for join |
 | 7 | 8 | CRC-8/ATM, polynomial 0x07, init 0, no XOR-out |
 

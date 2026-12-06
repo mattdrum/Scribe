@@ -77,3 +77,5 @@ Across e76ca54 and 648aa33, the **multiset of SHA-256 hashes of the original dec
 | 12 | 8 | 14 → 15 | +270 |
 
 Elapsed time changed in **11 of 12** sessions. CI compares raw SHA-256 at every `filename#step` with the reviewed 648aa33 order. These hashes include the actual serialized stream bytes, independently of SCRIBE-ID1 canonicalization. Review any intentional new order as a manifest change. [Pinned stream/order manifest](stream-order.sha256) · [Counterfactual outside the twelve](../exchange-design/priority-counterfactual.json)
+
+**Same order, later grants.** In session 02 the chair needed the hand-raise evidence in open cycle 33 before granting step 14 in cycle 34. One extra 90 s cycle shifts the end. Sessions 03 and 08 wait through cycles 22–24 for the advertised request window before step 14 takes cycle 25. Each finishes three cycles (270 s) later. The ledgers insert waiting before the same selected senders. A silent cycle occupies elapsed time without adding a public step.

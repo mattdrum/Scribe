@@ -61,6 +61,8 @@ jobs:
       - name: Template cards stay within their alpha slots-only budgets
         run: python tools/check_slot_budgets.py
       - name: Exchange fixture bytes, references and channel timelines
-        run: python tools/check_exchange_fixtures.py
+        run: |
+          python tools/check_exchange_fixtures.py
+          python tools/check_exchange_priority.py
       - name: Samples and previews do not name a real station
         run: python tools/check_preview_privacy.py

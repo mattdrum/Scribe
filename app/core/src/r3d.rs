@@ -171,20 +171,24 @@ impl Scene {
     }
 
     pub fn mesh(&mut self, id: u64, paint: u64, verts: &[V3], faces: &[Vec<usize>]) {
-        if !charge(geometry_cost(faces.len(), 0)) {
-            return;
-        }
+        let _ = self.mesh_from(id, paint, verts, faces, |v| Some(*v), |f| Some(f.as_slice()), |i| Some(*i));
+    }
+
+    pub(crate) fn mesh_from<V, F, I>(&mut self, id: u64, paint: u64, verts: &[V], faces: &[F],
+        vertex: impl Fn(&V) -> Option<V3>, indices: impl Fn(&F) -> Option<&[I]>,
+        index: impl Fn(&I) -> Option<usize>) -> Result<(), String> {
+        if !charge(geometry_cost(faces.len(), verts.len())) { return Err(crate::fuel::EXHAUSTED.into()); }
         let mut prims = Vec::new();
         for face in faces {
-            if !charge(geometry_cost(0, face.len())) {
-                return;
-            }
-            let Some(points) = face.iter().map(|&i| verts.get(i).copied()).collect::<Option<Vec<_>>>() else {
-                return;
-            };
+            let face = indices(face).ok_or("invalid mesh face")?;
+            if !charge(geometry_cost(0, face.len())) { return Err(crate::fuel::EXHAUSTED.into()); }
+            if face.len() < 3 { return Err("mesh face needs three vertices".into()); }
+            let points = face.iter().map(|i| index(i).and_then(|i| verts.get(i)).and_then(&vertex))
+                .collect::<Option<Vec<_>>>().ok_or("invalid mesh vertex reference")?;
             prims.push(Prim::Face(points, paint));
         }
         self.meshes.insert(id, prims);
+        Ok(())
     }
 
     pub fn wire(&mut self, id: u64, paint: u64, width: f64, lines: &[Vec<V3>]) {

@@ -1,0 +1,757 @@
+{
+  "id": "X1-38",
+  "title": "Three cards arrive together",
+  "profile": "Group",
+  "setting": "An album keeper asks for three fictional display cards. Three peers start on distinct lanes at the same model time and cannot hear one another while sending.",
+  "band_m": 20,
+  "station_roles": {
+    "KA0XTT": "Club album keeper",
+    "WA4XAB": "Map-card sender",
+    "KC2XDE": "Bench-card sender",
+    "KB7XFG": "Trail-card sender"
+  },
+  "conditions": {
+    "snr_db": 2,
+    "snr_reference": "2500 Hz",
+    "drift_hz_per_min": 0.0,
+    "fading": "Three separated lanes fit a simulated wideband receive window"
+  },
+  "mode": "HF250 normal",
+  "friction": "Arrival order is no clue to parentage. Each card answers the same album request and keeps its own sender.",
+  "log": [
+    {
+      "after": 7,
+      "stations": [
+        "KA0XTT"
+      ],
+      "record": "attachment",
+      "entry": "File three independent cards against one album request and keep the three receipt times.",
+      "utc": "2026-06-27T16:02:09.180Z"
+    }
+  ],
+  "private_notes": [
+    {
+      "owner": "KA0XTT",
+      "text": "Pick the trail card for the club noticeboard.",
+      "after_step": 7,
+      "visibility": "owner only"
+    }
+  ],
+  "sources": [
+    {
+      "label": "SCRIBE QUILL M2 file replay, incomplete transfers and lost ACKs",
+      "url": "../../../quill/modem/M2.md"
+    },
+    {
+      "label": "JS8Call User Guide, directed messages, free text, acknowledgments and logging",
+      "url": "https://js8call.com/JS8Call-improved/d6/d14/md_docs_2user__guide_2JS8Call__User__Guide.html"
+    },
+    {
+      "label": "47 CFR Part 97, §§97.113(a)(4), 97.119(a)–(b), 97.309",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97"
+    }
+  ],
+  "initial_state": "Album keeper monitors three agreed lanes. The three other stations each have a copy of the album request before their card burst.",
+  "events": [
+    {
+      "step": 1,
+      "start_utc": "2026-06-27T16:00:00.000Z",
+      "end_utc": "2026-06-27T16:00:22.516Z",
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "CQ",
+      "template": "cq (40)",
+      "body": "Album check. Please send your cards on your agreed lanes.",
+      "comment": null,
+      "content": {
+        "template_id": 40,
+        "slots": {
+          "call": "KA0XTT",
+          "message": "Album check. Please send your cards on your agreed lanes."
+        }
+      },
+      "refs": [],
+      "bytes": 46,
+      "logical_link_bytes": 58,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the CQ favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "copied",
+        "KB7XFG": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Shared session",
+          "step": "Invitation",
+          "next": "Listen for a full call"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Shared session",
+          "step": "Invitation",
+          "next": "Prepare own card on agreed lane"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Shared session",
+          "step": "Invitation",
+          "next": "Prepare own card on agreed lane"
+        },
+        "KB7XFG": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Shared session",
+          "step": "Invitation",
+          "next": "Prepare own card on agreed lane"
+        }
+      },
+      "scribe_id": "343df6d1",
+      "scribe_digest": "343df6d146fb2e823ea01712b4099076c7c0e4242015582c9922ba25b4028278",
+      "stream_b64": "AQABeCdDCChCAQxLQTBYVFQXMzcrmfX2KDoOnmxK101oeBeGkzqbrgW1wpDpQA==",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 38,
+        "source": 1,
+        "object_id": 1,
+        "original_event": 1,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 2,
+      "start_utc": "2026-06-27T16:00:26.516Z",
+      "end_utc": "2026-06-27T16:00:49.032Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "card",
+      "template": "classic-l (1)",
+      "body": "Reed Gate map",
+      "comment": "River bend at the footbridge.",
+      "content": {
+        "template_id": 1,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "greeting": "Reed Gate map",
+          "band": "20 m",
+          "mode": "QUILL",
+          "message": "River bend at the footbridge."
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "343df6d1"
+        }
+      ],
+      "bytes": 69,
+      "logical_link_bytes": 81,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Choose the card and verify both station fields before sending. Add the public comment as written.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent",
+        "KC2XDE": "half-duplex",
+        "KB7XFG": "half-duplex"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · KB7XFG → KA0XTT · 900 Hz",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "Shared session",
+          "step": "Card exchanged",
+          "next": "Open card or acknowledge it"
+        },
+        "WA4XAB": {
+          "band_activity": "Own simultaneous card · -900 Hz · receiver muted",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "Shared session",
+          "step": "Card exchanged",
+          "next": "Wait for own card receipt"
+        },
+        "KC2XDE": {
+          "band_activity": "Own simultaneous card · 0 Hz · receiver muted",
+          "thread": [
+            1,
+            3
+          ],
+          "focus": "Shared session",
+          "step": "Card exchanged",
+          "next": "Wait for own card receipt"
+        },
+        "KB7XFG": {
+          "band_activity": "Own simultaneous card · 900 Hz · receiver muted",
+          "thread": [
+            1,
+            4
+          ],
+          "focus": "Shared session",
+          "step": "Card exchanged",
+          "next": "Wait for own card receipt"
+        }
+      },
+      "scribe_id": "af545b5b",
+      "scribe_digest": "af545b5b4c8514da0c868a331789d5a5c9ab0242cbe34b5b102b0372a3ecae02",
+      "stream_b64": "AQABcAUAND320TV5eDVDCAFGAQxXQTRYQUIHBwgAB1ldqAwMS0EwWFRUFhNagYDSopNXkkcXGVsMIWUbAVrRP/SNVneR",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 38,
+        "source": 2,
+        "object_id": 2,
+        "original_event": 2,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "simultaneous_group": "album",
+      "offset_hz": -900,
+      "snapshot_utc": "2026-06-27T16:00:49.632Z"
+    },
+    {
+      "step": 3,
+      "start_utc": "2026-06-27T16:00:26.516Z",
+      "end_utc": "2026-06-27T16:00:49.272Z",
+      "sender": "KC2XDE",
+      "to": "KA0XTT",
+      "kind": "card",
+      "template": "classic-l (1)",
+      "body": "Bench night",
+      "comment": "New tuning dial.",
+      "content": {
+        "template_id": 1,
+        "slots": {
+          "call": "KC2XDE",
+          "their_call": "KA0XTT",
+          "greeting": "Bench night",
+          "band": "20 m",
+          "mode": "QUILL",
+          "message": "New tuning dial."
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "343df6d1"
+        }
+      ],
+      "bytes": 61,
+      "logical_link_bytes": 73,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 4.14,
+      "operator": "Choose the card and verify both station fields before sending. Add the public comment as written.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "half-duplex",
+        "KC2XDE": "sent",
+        "KB7XFG": "half-duplex"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · KB7XFG → KA0XTT · 900 Hz",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "Shared session",
+          "step": "Card exchanged",
+          "next": "Open card or acknowledge it"
+        },
+        "WA4XAB": {
+          "band_activity": "Own simultaneous card · -900 Hz · receiver muted",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "Shared session",
+          "step": "Card exchanged",
+          "next": "Wait for own card receipt"
+        },
+        "KC2XDE": {
+          "band_activity": "Own simultaneous card · 0 Hz · receiver muted",
+          "thread": [
+            1,
+            3
+          ],
+          "focus": "Shared session",
+          "step": "Card exchanged",
+          "next": "Wait for own card receipt"
+        },
+        "KB7XFG": {
+          "band_activity": "Own simultaneous card · 900 Hz · receiver muted",
+          "thread": [
+            1,
+            4
+          ],
+          "focus": "Shared session",
+          "step": "Card exchanged",
+          "next": "Wait for own card receipt"
+        }
+      },
+      "scribe_id": "44b7385f",
+      "scribe_digest": "44b7385f2b13d2317e7ef39f53595f89eef11e6047abbcda229f19a069ad05b4",
+      "stream_b64": "AQABcAUAND320TV5eC1DCAFGAQxLQzJYREUHBwgAB1ldqAwMS0EwWFRUFg061yi3tmAXD1L5rVFZTGAwBw==",
+      "id_tail_call": "KC2XDE",
+      "transfer": {
+        "session": 38,
+        "source": 3,
+        "object_id": 3,
+        "original_event": 3,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "simultaneous_group": "album",
+      "offset_hz": 0,
+      "snapshot_utc": "2026-06-27T16:00:49.632Z"
+    },
+    {
+      "step": 4,
+      "start_utc": "2026-06-27T16:00:26.516Z",
+      "end_utc": "2026-06-27T16:00:49.632Z",
+      "sender": "KB7XFG",
+      "to": "KA0XTT",
+      "kind": "card",
+      "template": "classic-l (1)",
+      "body": "Trail day",
+      "comment": "Last marker on the ridge.",
+      "content": {
+        "template_id": 1,
+        "slots": {
+          "call": "KB7XFG",
+          "their_call": "KA0XTT",
+          "greeting": "Trail day",
+          "band": "20 m",
+          "mode": "QUILL",
+          "message": "Last marker on the ridge."
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "343df6d1"
+        }
+      ],
+      "bytes": 64,
+      "logical_link_bytes": 76,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 4.5,
+      "operator": "Choose the card and verify both station fields before sending. Add the public comment as written.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "half-duplex",
+        "KC2XDE": "half-duplex",
+        "KB7XFG": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · KB7XFG → KA0XTT · 900 Hz",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "Shared session",
+          "step": "Card exchanged",
+          "next": "Open card or acknowledge it"
+        },
+        "WA4XAB": {
+          "band_activity": "Own simultaneous card · -900 Hz · receiver muted",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "Shared session",
+          "step": "Card exchanged",
+          "next": "Wait for own card receipt"
+        },
+        "KC2XDE": {
+          "band_activity": "Own simultaneous card · 0 Hz · receiver muted",
+          "thread": [
+            1,
+            3
+          ],
+          "focus": "Shared session",
+          "step": "Card exchanged",
+          "next": "Wait for own card receipt"
+        },
+        "KB7XFG": {
+          "band_activity": "Own simultaneous card · 900 Hz · receiver muted",
+          "thread": [
+            1,
+            4
+          ],
+          "focus": "Shared session",
+          "step": "Card exchanged",
+          "next": "Wait for own card receipt"
+        }
+      },
+      "scribe_id": "8265ac51",
+      "scribe_digest": "8265ac51d9e8c137b0fe3f4815136a4a87e28d19cea9d82a4a3251590fc16d07",
+      "stream_b64": "AQABcAUAND320TV5eDBDCAFGAQxLQjdYRkcHBwgAB1ldqAwMS0EwWFRUFgtmO8Iw8RcXTmSJq0HuJd8K2KDRng==",
+      "id_tail_call": "KB7XFG",
+      "transfer": {
+        "session": 38,
+        "source": 4,
+        "object_id": 4,
+        "original_event": 4,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "simultaneous_group": "album",
+      "offset_hz": 900,
+      "snapshot_utc": "2026-06-27T16:00:49.632Z"
+    },
+    {
+      "step": 5,
+      "start_utc": "2026-06-27T16:00:53.632Z",
+      "end_utc": "2026-06-27T16:01:16.148Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "Map card copied",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 2,
+          "id": "af545b5b"
+        }
+      ],
+      "bytes": 55,
+      "logical_link_bytes": 67,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "copied",
+        "KB7XFG": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            5
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "File map-card receipt"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            3,
+            5
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged · original unavailable",
+          "next": "Read standalone and ask for context"
+        },
+        "KB7XFG": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            4,
+            5
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged · original unavailable",
+          "next": "Read standalone and ask for context"
+        }
+      },
+      "scribe_id": "45986d20",
+      "scribe_digest": "45986d20889a407d85ed8b046f6c62078b5a3ad227b04d620c95f37bdd3c6f98",
+      "stream_b64": "AQEBSASQAyQBpYhwBYCvVFtbkTNEHwBgDCA1aNw78Kr0u9aHN0wMAYlu4F1sNtKFHhHrTxC68w==",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 38,
+        "source": 1,
+        "object_id": 5,
+        "original_event": 5,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 6,
+      "start_utc": "2026-06-27T16:01:20.148Z",
+      "end_utc": "2026-06-27T16:01:42.664Z",
+      "sender": "KA0XTT",
+      "to": "KC2XDE",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "Bench card copied",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 3,
+          "id": "44b7385f"
+        }
+      ],
+      "bytes": 58,
+      "logical_link_bytes": 70,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "copied",
+        "KB7XFG": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → KC2XDE",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → KC2XDE",
+          "thread": [
+            1,
+            2,
+            5,
+            6
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged · original unavailable",
+          "next": "Read standalone and ask for context"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → KC2XDE",
+          "thread": [
+            1,
+            3,
+            5,
+            6
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "File bench-card receipt"
+        },
+        "KB7XFG": {
+          "band_activity": "In · KA0XTT → KC2XDE",
+          "thread": [
+            1,
+            4,
+            5,
+            6
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged · original unavailable",
+          "next": "Read standalone and ask for context"
+        }
+      },
+      "scribe_id": "33918d65",
+      "scribe_digest": "33918d656ec88c29c1fe742bede05ba278e36d5f273677adda4589ff73b4cdbe",
+      "stream_b64": "AQEBSASQAyQBpYhwBYBEtzhf7FpEIgBgDCA7TI2R58RS16dJQv6Z+ufdr5K57rp+iSkfN+WgyWCARw==",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 38,
+        "source": 1,
+        "object_id": 6,
+        "original_event": 6,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 7,
+      "start_utc": "2026-06-27T16:01:46.664Z",
+      "end_utc": "2026-06-27T16:02:09.180Z",
+      "sender": "KA0XTT",
+      "to": "KB7XFG",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "Trail card copied",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 4,
+          "id": "8265ac51"
+        }
+      ],
+      "bytes": 59,
+      "logical_link_bytes": 71,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "copied",
+        "KB7XFG": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → KB7XFG",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → KB7XFG",
+          "thread": [
+            1,
+            2,
+            5,
+            6,
+            7
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged · original unavailable",
+          "next": "Read standalone and ask for context"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → KB7XFG",
+          "thread": [
+            1,
+            3,
+            5,
+            6,
+            7
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged · original unavailable",
+          "next": "Read standalone and ask for context"
+        },
+        "KB7XFG": {
+          "band_activity": "In · KA0XTT → KB7XFG",
+          "thread": [
+            1,
+            4,
+            5,
+            6,
+            7
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "File trail-card receipt"
+        }
+      },
+      "scribe_id": "cdda38f5",
+      "scribe_digest": "cdda38f5b086eb6a2a3e7ca57f3e398d25d1593b6195cfb15950dd6d1d89e5f8",
+      "stream_b64": "AQEBSASQAyQBpYhwBYCCZaxRRnJEIwBgDCA9TI2OTJy5mC0aPacfHLO2OvkPZ9VishcJLpAoKUug6tU=",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 38,
+        "source": 1,
+        "object_id": 7,
+        "original_event": 7,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    }
+  ],
+  "log_context": {
+    "date_utc": "2026-06-27",
+    "band_m": 20,
+    "mode": "QUILL",
+    "profile": "HF250 normal"
+  }
+}

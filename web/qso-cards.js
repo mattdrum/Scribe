@@ -13,13 +13,13 @@ const contactFields = ["Callsign", "UTC", "Band", "Mode", "Sent", "Received"];
 
 // These layouts already ship in starter pack 1. A card carries its reference,
 // field values, and any ordinary drawing chunks the operator adds above it.
-export function qsoCards(api, { display, unlock, blank }) {
+export function qsoCards(api, { display, unlock, blank, openSession, currentSession }) {
   const palette = JSON.parse(api.starter_palette());
   const layouts = palette.templates;
   const picker = document.getElementById("qso-layout");
   const form = document.getElementById("qso-form");
   const fields = new Map();
-  let layout, spec, additions, libraryHeader, pending, message, unlockButton, placeButton, removeButton;
+  let session, layout, spec, additions, libraryHeader, pending, message, unlockButton, placeButton, removeButton;
 
   const search = document.getElementById("template-search");
   let cost;
@@ -94,14 +94,14 @@ export function qsoCards(api, { display, unlock, blank }) {
   }
   function close() {
     pending = null;
-    spec = null;
+    spec = session = null;
     picker.value = "";
     form.replaceChildren();
     fields.clear();
     document.body.classList.remove("qso-mode");
     valid(true);
   }
-  function make(expanded) {
+  function make(expanded,apply=false) {
     const bytes = api.starter_card(JSON.stringify({...spec, by_ref: !expanded}));
     const doc = JSON.parse(api.decode_json(bytes));
     if (libraryHeader) Object.assign(doc, structuredClone(libraryHeader));
@@ -109,7 +109,10 @@ export function qsoCards(api, { display, unlock, blank }) {
       for (const op of chunk.ops) if (op[0] === "USE") declareSymbolLibrary(doc, op[1]);
       doc.chunks.push(chunk);
     }
-    return api.encode(JSON.stringify(doc));
+    const target = session ??= openSession(bytes);
+    if(!apply)return target.preview(doc);
+    target.update(doc);
+    return target.encode();
   }
   function update() {
     try {
@@ -118,9 +121,9 @@ export function qsoCards(api, { display, unlock, blank }) {
         if (input.value.trim()) spec.slots[name] = input.value.trim();
         else delete spec.slots[name];
       }
-      const compact = make(false);
+      const compact = make(false,true);
       costs(compact);
-      display(compact);
+      display(compact,session);
       message.textContent = "";
       valid(true);
       return true;
@@ -134,6 +137,7 @@ export function qsoCards(api, { display, unlock, blank }) {
   function choose(design, restored, doc) {
     close();
     layout = design;
+    session = restored ? currentSession() : null;
 
     document.body.classList.add("qso-mode");
     spec = restored || { template: layout.id, slots: {}, overrides: {} };
@@ -199,7 +203,7 @@ export function qsoCards(api, { display, unlock, blank }) {
       if (update()) unlock(make(true), layout.label);
     });
     removeButton.disabled = !additions.length;
-    if (restored) costs(make(false));
+    if (restored) costs(session.encode());
     if (!restored) {
       document.getElementById("filename").value = layout.label;
       update();

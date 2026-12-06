@@ -1,0 +1,563 @@
+{
+  "id": "X1-27",
+  "title": "A radiogram goes to the delivery station",
+  "profile": "Nets",
+  "setting": "A practice radiogram is going to a fictional club desk. The receiving operator reads the check before accepting custody.",
+  "band_m": 80,
+  "station_roles": {
+    "KA0XTT": "Originating operator",
+    "WA4XAB": "Local delivery operator"
+  },
+  "conditions": {
+    "snr_db": -2,
+    "snr_reference": "2500 Hz",
+    "drift_hz_per_min": 0.1,
+    "fading": "Stable regional night path"
+  },
+  "mode": "HF250 normal",
+  "friction": "The radiogram number is scoped to its originating station. The check counts text groups and excludes the signature.",
+  "log": [
+    {
+      "after": 6,
+      "stations": [
+        "KA0XTT",
+        "WA4XAB"
+      ],
+      "record": "custody",
+      "entry": "Keep preamble, address, text and signature intact. Delivery station accepts number 14.",
+      "utc": "2026-06-27T16:02:53.712Z"
+    },
+    {
+      "after": 7,
+      "stations": [
+        "WA4XAB"
+      ],
+      "record": "delivery",
+      "entry": "Record simulated hand delivery and time separately from the radio receipt.",
+      "utc": "2026-06-27T16:02:57.712Z"
+    }
+  ],
+  "private_notes": [
+    {
+      "owner": "KA0XTT",
+      "text": "Retain the filed copy with the originating station number.",
+      "after_step": 7,
+      "visibility": "owner only"
+    }
+  ],
+  "sources": [
+    {
+      "label": "ARRL Traffic Handling 101, preamble, check, text, signature and handling record",
+      "url": "https://nts2.arrl.org/wp-content/uploads/2024/03/ARRL-TrafficHandling101-Radiograms.pdf"
+    },
+    {
+      "label": "ARRL NTS standard net procedures, directed traffic",
+      "url": "https://www.arrl.org/chapter-five-nts-standard-net-procedures"
+    },
+    {
+      "label": "47 CFR Part 97, §§97.113(a)(4), 97.119(a)–(b), 97.309",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97"
+    }
+  ],
+  "initial_state": "Fresh scenario with no earlier contact in the local session.",
+  "events": [
+    {
+      "step": 1,
+      "start_utc": "2026-06-27T16:00:00.000Z",
+      "end_utc": "2026-06-27T16:00:22.516Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "chat line",
+      "template": "directed text",
+      "body": "One TEST ROUTINE for the Willow Desk, ready to copy?",
+      "comment": null,
+      "content": {},
+      "refs": [],
+      "bytes": 66,
+      "logical_link_bytes": 78,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Type the displayed line and select its intended audience.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for the answer"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Reply to this line"
+        }
+      },
+      "scribe_id": "3ab9612d",
+      "scribe_digest": "3ab9612d9c7a87b8bb079cbc44f1a6606045f2dcccbe75470000eb5655cc5741",
+      "stream_b64": "AQEBSASQAzQBpvtEMwBgDCA7aNw78Kr0u9aHN0wMAYlu4F12YaXWBzGqzCleRaBgACAba9Hgjq10HZv9oPanOPym",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 27,
+        "source": 1,
+        "object_id": 1,
+        "original_event": 1,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 2,
+      "start_utc": "2026-06-27T16:00:26.516Z",
+      "end_utc": "2026-06-27T16:00:49.032Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "reply",
+      "template": "qso-exchange (46)",
+      "body": "Ready, go with traffic",
+      "comment": null,
+      "content": {
+        "template_id": 46,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "Ready, go with traffic"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "3ab9612d"
+        }
+      ],
+      "bytes": 48,
+      "logical_link_bytes": 60,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the reply favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "Shared session",
+          "step": "Caller selected",
+          "next": "Prepare preamble, check, address, text and signature"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "Shared session",
+          "step": "Caller selected",
+          "next": "Listen for the called station"
+        }
+      },
+      "scribe_id": "1cf5a888",
+      "scribe_digest": "1cf5a888072328b854735016f0162173fda5ae9b7f2440464c6e37a6c06879b3",
+      "stream_b64": "AQABcAUAOrlhLd9WeCBDCC5DAQxXQTRYQUIMDEtBMFhUVBcVWmSmRotWmhcGgF1a",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 27,
+        "source": 2,
+        "object_id": 2,
+        "original_event": 2,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 3,
+      "start_utc": "2026-06-27T16:00:53.032Z",
+      "end_utc": "2026-06-27T16:01:34.164Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "form",
+      "template": "ext 68 · RADIOGRAM",
+      "body": "NR 14 TEST ROUTINE. Check 8. MEET AT WILLOW DESK AT NINE LOCAL SATURDAY",
+      "comment": null,
+      "content": {
+        "form_id": 9,
+        "fields": {
+          "number": "14",
+          "precedence": "TEST ROUTINE",
+          "station": "KA0XTT",
+          "check": "8",
+          "place": "Willow Hollow TN",
+          "time_filed": "1545Z",
+          "date": "JUN 27",
+          "to": "EXERCISE Willow Desk",
+          "address": "West table, model club hall",
+          "city": "Willow Hollow TN",
+          "text": "MEET AT WILLOW DESK AT NINE LOCAL SATURDAY",
+          "signature": "Kit Reed"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 2,
+          "id": "1cf5a888"
+        }
+      ],
+      "bytes": 155,
+      "logical_link_bytes": 179,
+      "airtime_s": {
+        "HF250 normal": 37.232,
+        "HF250 flutter": 101.248
+      },
+      "id_tail_s": 3.9,
+      "operator": "Fill the listed form fields, check the exercise wording and review the recipient.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "Shared session",
+          "step": "Radiogram offered",
+          "next": "Listen for fills or acceptance"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "Shared session",
+          "step": "Radiogram offered",
+          "next": "Check eight groups or request a fill"
+        }
+      },
+      "scribe_id": "33da2d01",
+      "scribe_digest": "33da2d015ce3126767c9698a381af8be9fad38d4f24d4b8f2e70e33061d92494",
+      "stream_b64": "ASABcAUAHPWoiO7OcgqgAQMMS0EwWFRUuZ14fUQBAAkMARwCDgQADEtBMFhUVAUAAjgGBAANa9Hgqt1yzSEHAAoxNTQ1WggAC0uRbR1zCQAZQfBvBZL6WIkN3YlACgAbaujkDxgLf673OmcATAsEAA1r0eCq3XLNIQ4ALU8OLfey+yKb09JJeWPaw18rZ5mWjg0PBKKTBo4S0H4=",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 27,
+        "source": 1,
+        "object_id": 3,
+        "original_event": 3,
+        "fragments_total": 2,
+        "fragment_indices_sent": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "step": 4,
+      "start_utc": "2026-06-27T16:01:38.164Z",
+      "end_utc": "2026-06-27T16:02:00.680Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "chat line",
+      "template": "directed text",
+      "body": "Confirm word after NINE",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 3,
+          "id": "33da2d015ce31267"
+        }
+      ],
+      "bytes": 61,
+      "logical_link_bytes": 73,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Type the displayed line and select its intended audience.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Send only the requested group"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for the answer"
+        }
+      },
+      "scribe_id": "44277ec2",
+      "scribe_digest": "44277ec204361c1bc4920521c407cef4dace854817de62c239ea3d070f62c312",
+      "stream_b64": "AQEBSASQAyQBpYhwCRgz2i0BXOMSZ2c5RCEAYAwgOUyNDOkox1TdirlaGci3NWN7Oii/G+26o0XyoE0W+g==",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 27,
+        "source": 2,
+        "object_id": 4,
+        "original_event": 4,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 5,
+      "start_utc": "2026-06-27T16:02:04.680Z",
+      "end_utc": "2026-06-27T16:02:27.196Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "chat line",
+      "template": "directed text",
+      "body": "LOCAL",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 4,
+          "id": "44277ec2"
+        }
+      ],
+      "bytes": 50,
+      "logical_link_bytes": 62,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Type the displayed line and select its intended audience.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for the answer"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Reply to this line"
+        }
+      },
+      "scribe_id": "938c93f9",
+      "scribe_digest": "938c93f90ab03c183ac17aa31975cbee4f7b0b17eb05f2ebfd08ca931f11c963",
+      "stream_b64": "AQEBSASQAyQBpYhwBQBEJ37CQ81EGgBgDCAraNw78Kr0u9aHN0wMAYlu4F1oR4SA0Dg=",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 27,
+        "source": 1,
+        "object_id": 5,
+        "original_event": 5,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 6,
+      "start_utc": "2026-06-27T16:02:31.196Z",
+      "end_utc": "2026-06-27T16:02:53.712Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "Number 14, check eight, copied for delivery",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 5,
+          "id": "938c93f9"
+        }
+      ],
+      "bytes": 71,
+      "logical_link_bytes": 83,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Record custody"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        }
+      },
+      "scribe_id": "c6662ac1",
+      "scribe_digest": "c6662ac1d68a913f2c41f92ff0a6cb2cdf68fd4224b3887f3549f101fa9fb990",
+      "stream_b64": "AQEBSASQAzQBpvtwBYCTjJP5NIhELwBgDCA9TI0M6SjHVN2KuVoZyLc1Y3s6Sa/UI4j5whCXX31QYAAgEYryHEKbQ4VutWQ=",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 27,
+        "source": 2,
+        "object_id": 6,
+        "original_event": 6,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 7,
+      "start_utc": "2026-06-27T16:02:57.712Z",
+      "end_utc": "2026-06-27T16:02:57.712Z",
+      "sender": "WA4XAB",
+      "to": "LOCAL",
+      "kind": "deliver",
+      "template": "Local observation",
+      "body": "Exercise hand delivery to the named desk completed. Record time and method locally.",
+      "comment": null,
+      "content": {},
+      "refs": [],
+      "bytes": 0,
+      "logical_link_bytes": 0,
+      "airtime_s": {
+        "HF250 normal": 0
+      },
+      "id_tail_s": 0,
+      "operator": "Exercise hand delivery to the named desk completed. Record time and method locally.",
+      "reception": {
+        "KA0XTT": "no event",
+        "WA4XAB": "local"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Record custody"
+        },
+        "WA4XAB": {
+          "band_activity": "Local action · no burst",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "Shared session",
+          "step": "Delivered in exercise",
+          "next": "Record the local delivery time"
+        }
+      }
+    }
+  ],
+  "log_context": {
+    "date_utc": "2026-06-27",
+    "band_m": 80,
+    "mode": "QUILL",
+    "profile": "HF250 normal"
+  }
+}

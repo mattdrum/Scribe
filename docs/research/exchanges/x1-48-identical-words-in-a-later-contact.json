@@ -1,0 +1,460 @@
+{
+  "id": "X1-48",
+  "title": "Identical words in a later contact",
+  "profile": "Failures",
+  "setting": "A second invitation genuinely uses the same words and identical application bytes, after the first session has closed.",
+  "band_m": 2,
+  "station_roles": {
+    "KA0XTT": "Twice-heard caller",
+    "WA4XAB": "Station on listening watch"
+  },
+  "conditions": {
+    "snr_db": 23,
+    "snr_reference": "demodulated FM audio",
+    "drift_hz_per_min": 0.0,
+    "fading": "Two clear sessions minutes apart"
+  },
+  "mode": "A1 QPSK",
+  "friction": "Content identity can repeat across sessions. Two independently timed receptions can represent two distinct operator intents.",
+  "log": [
+    {
+      "after": 3,
+      "stations": [
+        "KA0XTT",
+        "WA4XAB"
+      ],
+      "record": "qso",
+      "entry": "One short two-way check, first session.",
+      "utc": "2026-06-27T16:00:23.282Z"
+    },
+    {
+      "after": 6,
+      "stations": [
+        "KA0XTT",
+        "WA4XAB"
+      ],
+      "record": "qso",
+      "entry": "Second check, fresh transfer context and time. Same root bytes need a separate local occurrence.",
+      "utc": "2026-06-27T16:02:55.564Z"
+    }
+  ],
+  "private_notes": [
+    {
+      "owner": "WA4XAB",
+      "text": "Second shift used the replacement lead.",
+      "after_step": 6,
+      "visibility": "owner only"
+    }
+  ],
+  "sources": [
+    {
+      "label": "SCRIBE QUILL M2 file replay, incomplete transfers and lost ACKs",
+      "url": "../../../quill/modem/M2.md"
+    },
+    {
+      "label": "JS8Call User Guide, directed messages, free text, acknowledgments and logging",
+      "url": "https://js8call.com/JS8Call-improved/d6/d14/md_docs_2user__guide_2JS8Call__User__Guide.html"
+    },
+    {
+      "label": "47 CFR Part 97, §§97.113(a)(4), 97.119(a)–(b), 97.309",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97"
+    }
+  ],
+  "initial_state": "Both shifts use the same station identities and wording. Closing the first check ends its local session.",
+  "events": [
+    {
+      "step": 1,
+      "start_utc": "2026-06-27T16:00:00.000Z",
+      "end_utc": "2026-06-27T16:00:05.094Z",
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "CQ",
+      "template": "cq (40)",
+      "body": "CQ from the practice desk",
+      "comment": null,
+      "content": {
+        "template_id": 40,
+        "slots": {
+          "call": "KA0XTT",
+          "message": "CQ from the practice desk"
+        }
+      },
+      "refs": [],
+      "bytes": 34,
+      "logical_link_bytes": 46,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the CQ favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Listen for a full call"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Answer for the first shift"
+        }
+      },
+      "scribe_id": "8f8a89eb",
+      "scribe_digest": "8f8a89eb8ee177025a71c26c564326c9b186c1ea3b3c44c4b2f8e003d1346279",
+      "stream_b64": "AQABeBtDCChCAQxLQTBYVFQXGzzsXAsBKEN4sMgJQyEifw==",
+      "id_tail_call": "KA0XTT"
+    },
+    {
+      "step": 2,
+      "start_utc": "2026-06-27T16:00:09.094Z",
+      "end_utc": "2026-06-27T16:00:14.188Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "reply",
+      "template": "qso-exchange (46)",
+      "body": "First shift checking the audio",
+      "comment": null,
+      "content": {
+        "template_id": 46,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "First shift checking the audio"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "8f8a89eb"
+        }
+      ],
+      "bytes": 53,
+      "logical_link_bytes": 99,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the reply favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Caller selected",
+          "next": "Send the requested exchange or a report"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Caller selected",
+          "next": "Listen for the called station"
+        }
+      },
+      "scribe_id": "0f1ccb6d",
+      "scribe_digest": "0f1ccb6da17929282f2548b8c9e5ce94408795ba9303ff50710895b005e3339b",
+      "stream_b64": "AQABcAUAj4qJ6y6meCVDCC5DAQxXQTRYQUIMDEtBMFhUVBcfQ7aNdB4jm+5my81DIK8g5us=",
+      "id_tail_call": "WA4XAB",
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 48002,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 3,
+      "start_utc": "2026-06-27T16:00:18.188Z",
+      "end_utc": "2026-06-27T16:00:23.282Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "QSL",
+      "template": "directed text",
+      "body": "Good copy, ending shift one",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 2,
+          "id": "0f1ccb6d"
+        }
+      ],
+      "bytes": 59,
+      "logical_link_bytes": 105,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the QSL favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Confirmed",
+          "next": "Listen for 73 or another caller"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Confirmed",
+          "next": "Review log and offer 73"
+        }
+      },
+      "scribe_id": "83648b18",
+      "scribe_digest": "83648b18814fd6faad76087f73538111e6e1a5b9e777e97dc9aad00343288665",
+      "stream_b64": "AQEBSASQAyQBpYhwBYAPHMttgTdEIwBgDCA9aNw78Kr0u9aHN0wMAYlu4F1V8/6L2LZtBoGJixyAIDk=",
+      "id_tail_call": "KA0XTT",
+      "envelope": {
+        "kind": "REPLY",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 48002,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 4,
+      "start_utc": "2026-06-27T16:02:32.282Z",
+      "end_utc": "2026-06-27T16:02:37.376Z",
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "CQ",
+      "template": "cq (40)",
+      "body": "CQ from the practice desk",
+      "comment": null,
+      "content": {
+        "template_id": 40,
+        "slots": {
+          "call": "KA0XTT",
+          "message": "CQ from the practice desk"
+        }
+      },
+      "refs": [],
+      "bytes": 34,
+      "logical_link_bytes": 46,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the CQ favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [
+            4
+          ],
+          "focus": "Band invitation 4",
+          "step": "Invitation",
+          "next": "Listen for a fresh second-shift reply"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            4
+          ],
+          "focus": "Band invitation 4",
+          "step": "Invitation",
+          "next": "Open a fresh local occurrence"
+        }
+      },
+      "scribe_id": "8f8a89eb",
+      "scribe_digest": "8f8a89eb8ee177025a71c26c564326c9b186c1ea3b3c44c4b2f8e003d1346279",
+      "stream_b64": "AQABeBtDCChCAQxLQTBYVFQXGzzsXAsBKEN4sMgJQyEifw==",
+      "id_tail_call": "KA0XTT"
+    },
+    {
+      "step": 5,
+      "start_utc": "2026-06-27T16:02:41.376Z",
+      "end_utc": "2026-06-27T16:02:46.470Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "reply",
+      "template": "qso-exchange (46)",
+      "body": "Second shift, checking after changing the lead",
+      "comment": null,
+      "content": {
+        "template_id": 46,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "Second shift, checking after changing the lead"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 4,
+          "id": "8f8a89eb"
+        }
+      ],
+      "bytes": 57,
+      "logical_link_bytes": 103,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the reply favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            4,
+            5
+          ],
+          "focus": "KA0XTT/WA4XAB · second shift",
+          "step": "Caller selected",
+          "next": "Confirm the check on the replacement lead"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            4,
+            5
+          ],
+          "focus": "KA0XTT/WA4XAB · second shift",
+          "step": "Caller selected",
+          "next": "Listen for the called station"
+        }
+      },
+      "scribe_id": "bd46b867",
+      "scribe_digest": "bd46b8674a1deb252e6a4e981da85a2c322714dc3d2ea9926e4ad85520de3c55",
+      "stream_b64": "AQABcAUAj4qJ6y6meClDCC5DAQxXQTRYQUIMDEtBMFhUVBcnXYAST3EpsnH9CT63k1GfRIityBI5",
+      "id_tail_call": "WA4XAB",
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 48005,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 6,
+      "start_utc": "2026-06-27T16:02:50.470Z",
+      "end_utc": "2026-06-27T16:02:55.564Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "QSL",
+      "template": "directed text",
+      "body": "Good copy, ending shift two",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 5,
+          "id": "bd46b867"
+        }
+      ],
+      "bytes": 59,
+      "logical_link_bytes": 105,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the QSL favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            4,
+            5,
+            6
+          ],
+          "focus": "KA0XTT/WA4XAB · second shift",
+          "step": "Confirmed",
+          "next": "Listen for 73 or another caller"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            4,
+            5,
+            6
+          ],
+          "focus": "KA0XTT/WA4XAB · second shift",
+          "step": "Confirmed",
+          "next": "Review log and offer 73"
+        }
+      },
+      "scribe_id": "37b4393c",
+      "scribe_digest": "37b4393cb08d44c6c92fb1f17e1d83cf6fd3f0a00bdd8a3778e07eada88f256e",
+      "stream_b64": "AQEBSASQAyQBpYhwBYC9Rrhn+MFEIwBgDCA9aNw78Kr0u9aHN0wMAYlu4F1V8/6L2LZtBoGJle1oJI0=",
+      "id_tail_call": "KA0XTT",
+      "envelope": {
+        "kind": "REPLY",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 48005,
+        "hops": 0,
+        "bytes": 34
+      }
+    }
+  ],
+  "log_context": {
+    "date_utc": "2026-06-27",
+    "band_m": 2,
+    "mode": "QUILL",
+    "profile": "A1 QPSK"
+  }
+}

@@ -1,0 +1,450 @@
+{
+  "id": "X1-23",
+  "title": "A visitor asks for the park again",
+  "profile": "Activations",
+  "setting": "The hunter tuned in too late for the initial announcement. Only the next invitation and its answers appear here.",
+  "band_m": 17,
+  "station_roles": {
+    "KA0XTT": "Picnic-shelter activator",
+    "WA4XAB": "Late hunter"
+  },
+  "conditions": {
+    "snr_db": -4,
+    "snr_reference": "2500 Hz",
+    "drift_hz_per_min": 0.2,
+    "fading": "Shallow fades at the ends of turns"
+  },
+  "mode": "HF250 normal",
+  "friction": "A park reference inferred from an old spot needs confirmation from the activator.",
+  "log": [
+    {
+      "after": 5,
+      "stations": [
+        "KA0XTT",
+        "WA4XAB"
+      ],
+      "record": "activation",
+      "entry": "Record today's reference as copied directly. The old spot supplies no log field.",
+      "utc": "2026-06-27T16:02:08.580Z"
+    }
+  ],
+  "private_notes": [
+    {
+      "owner": "WA4XAB",
+      "text": "Filter the spots by age next time.",
+      "after_step": 5,
+      "visibility": "owner only"
+    }
+  ],
+  "sources": [
+    {
+      "label": "POTA activator guide, calls, logs and spotting",
+      "url": "https://docs.pota.app/docs/activator_reference/activator_guide-english.html"
+    },
+    {
+      "label": "47 CFR Part 97, §§97.113(a)(4), 97.119(a)–(b), 97.309",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97"
+    }
+  ],
+  "initial_state": "Fresh scenario with no earlier contact in the local session.",
+  "events": [
+    {
+      "step": 1,
+      "start_utc": "2026-06-27T16:00:00.000Z",
+      "end_utc": "2026-06-27T16:00:22.516Z",
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "CQ",
+      "template": "cq-pota (42)",
+      "body": "QRZ? Any more hunters?",
+      "comment": null,
+      "content": {
+        "template_id": 42,
+        "slots": {
+          "call": "KA0XTT",
+          "message": "QRZ? Any more hunters?"
+        }
+      },
+      "refs": [],
+      "bytes": 32,
+      "logical_link_bytes": 44,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the CQ favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Listen for a full call"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Select the invitation and reply"
+        }
+      },
+      "scribe_id": "5178df7e",
+      "scribe_digest": "5178df7e9937d64fe25fcd832c5cd8e51568ec1940f7de1539bdb18a7b8f1768",
+      "stream_b64": "AQABeBlDCCpCAQxLQTBYVFQXF1j6b/sZDc12/LlTwd4=",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 23,
+        "source": 1,
+        "object_id": 1,
+        "original_event": 1,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 2,
+      "start_utc": "2026-06-27T16:00:26.516Z",
+      "end_utc": "2026-06-27T16:00:49.032Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "reply",
+      "template": "qso-exchange (46)",
+      "body": "What park today? The spot I saw was yesterday.",
+      "comment": null,
+      "content": {
+        "template_id": 46,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "What park today? The spot I saw was yesterday."
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "5178df7e"
+        }
+      ],
+      "bytes": 58,
+      "logical_link_bytes": 104,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the reply favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Caller selected",
+          "next": "Give current park and report"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Caller selected",
+          "next": "Listen for the called station"
+        }
+      },
+      "scribe_id": "1f7652ec",
+      "scribe_digest": "1f7652ec73b6df30ccfa4ad12fd6210711d10634543fb206392b44bc410acc52",
+      "stream_b64": "AQABcAUAUXjfft7IeCpDCC5DAQxXQTRYQUIMDEtBMFhUVBcpaxnPBYOKcXRuo1TZuHi4EIjK5yD4Ng==",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 23,
+        "source": 2,
+        "object_id": 2,
+        "original_event": 2,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 23002,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 3,
+      "start_utc": "2026-06-27T16:00:53.032Z",
+      "end_utc": "2026-06-27T16:01:15.548Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "report",
+      "template": "signal-report (47)",
+      "body": "-04 dB. Today is US-0000, Pine Ledger Reserve.",
+      "comment": null,
+      "content": {
+        "template_id": 47,
+        "slots": {
+          "call": "KA0XTT",
+          "their_call": "WA4XAB",
+          "message": "-04 dB. Today is US-0000, Pine Ledger Reserve.",
+          "snr": -4
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 2,
+          "id": "1f7652ec"
+        }
+      ],
+      "bytes": 70,
+      "logical_link_bytes": 116,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Check the local reading and enter the displayed report with its units.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Report",
+          "next": "Listen for the return report"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Report",
+          "next": "Acknowledge the value and send your report"
+        }
+      },
+      "scribe_id": "49a53f0e",
+      "scribe_digest": "49a53f0ec1e8aad8e377c188428bf7ff0b797f6b386f11f1371421e4db73055b",
+      "stream_b64": "AQABcAUAH3ZS7McweDZDCC9EAQxLQTBYVFQMDFdBNFhBQhQHFz0lJAOGOvtn5LWq7ipUybWaaKPfs9is1oWNGWVqUQyw2A==",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 23,
+        "source": 1,
+        "object_id": 3,
+        "original_event": 3,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "REPLY",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 23002,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 4,
+      "start_utc": "2026-06-27T16:01:19.548Z",
+      "end_utc": "2026-06-27T16:01:42.064Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "R -03 dB. Today's reference copied.",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 3,
+          "id": "49a53f0e"
+        }
+      ],
+      "bytes": 74,
+      "logical_link_bytes": 120,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Copy acknowledged",
+          "next": "File directly confirmed reference"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        }
+      },
+      "scribe_id": "ed194dd6",
+      "scribe_digest": "ed194dd6cae36b23d7fceec2037559212aa3c4f849e8e98abb0d7b3ca09e1f70",
+      "stream_b64": "AQEBSASQAzQBpvtwBYBJpT8OK5xEMgBgDCBLTI0M6SjHVN2KuVoZyLc1Y3s6Us2WTRH+Sq8pP59rCkkeZw/GBmAAIAmK8iAQbAQ=",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 23,
+        "source": 2,
+        "object_id": 4,
+        "original_event": 4,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 23004,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 5,
+      "start_utc": "2026-06-27T16:01:46.064Z",
+      "end_utc": "2026-06-27T16:02:08.580Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "QSL",
+      "template": "directed text",
+      "body": "73 from the reserve",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 4,
+          "id": "ed194dd6"
+        }
+      ],
+      "bytes": 54,
+      "logical_link_bytes": 100,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the QSL favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Confirmed",
+          "next": "Listen for 73 or another caller"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Confirmed",
+          "next": "Review log and offer 73"
+        }
+      },
+      "scribe_id": "c0274257",
+      "scribe_digest": "c027425709f06b9523008ecfcf6faca9bf66de47573be73758cf4d2b4ad4ad11",
+      "stream_b64": "AQEBSASQAyQBpYhwBYDtGU3WpMtEHgBgDCAzaNw78Kr0u9aHN0wMAYlu4F0rZzvI8aIH2BxI",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 23,
+        "source": 1,
+        "object_id": 5,
+        "original_event": 5,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "REPLY",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 23004,
+        "hops": 0,
+        "bytes": 34
+      }
+    }
+  ],
+  "log_context": {
+    "date_utc": "2026-06-27",
+    "band_m": 17,
+    "mode": "QUILL",
+    "profile": "HF250 normal"
+  }
+}

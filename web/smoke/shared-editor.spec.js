@@ -1,0 +1,296 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import * as core from "../dist/pkg/scribe_preview.js";
+import {
+  mesh,
+  signed,
+  symbol,
+  received,
+  newerForm,
+  decode,
+  frame,
+} from "./shared-editor-fixtures.js";
+
+for (const host of ["Pages", "Web", "Desktop", "Android"]) {
+  const bundled = host !== "Pages",
+    mobile = host === "Android";
+  test.describe(host, () => {
+    test.use({
+      viewport: mobile
+        ? { width: 390, height: 844 }
+        : { width: 1440, height: 900 },
+      ...(mobile
+        ? {
+            userAgent:
+              "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36",
+          }
+        : {}),
+    });
+    test.beforeEach(async ({ page }) => {
+      if (host === "Desktop" || mobile)
+        await page.addInitScript(
+          ({ desktop }) => {
+            window.__TAURI_INTERNALS__ = {
+              invoke: async (name, args) => {
+                if (name === "desktop_workspace") return desktop;
+                if (name === "save_android_document") {
+                  window.savedFile = args.bytes;
+                  return true;
+                }
+                return null;
+              },
+            };
+          },
+          { desktop: host === "Desktop" },
+        );
+      await page.goto(
+        bundled ? "http://127.0.0.1:4187/?example=chart_bars" : "/",
+      );
+      await expect(
+        page.locator(bundled ? "#viewport svg" : "#picture svg.recv"),
+      ).toBeVisible();
+    });
+    async function open(page, bytes, name) {
+      await page.locator("#file").setInputFiles({
+        name,
+        mimeType: "application/vnd.scribe",
+        buffer: bytes,
+      });
+      await expect(
+        page.locator(bundled ? "#document-title" : "#name"),
+      ).toContainText(name);
+    }
+    async function saved(page, id = "#save") {
+      if (mobile) {
+        await page.evaluate(() => {
+          window.savedFile = null;
+        });
+        await page.locator(id).click();
+        await expect
+          .poll(() => page.evaluate(() => Boolean(window.savedFile)))
+          .toBe(true);
+        return Buffer.from(
+          await page.evaluate(() => window.savedFile),
+          "base64",
+        );
+      }
+      const pending = page.waitForEvent("download");
+      await page.locator(id).click();
+      return readFileSync(await (await pending).path());
+    }
+    async function editMode(page) {
+      if (bundled) await page.locator("#mode").click();
+      else await page.locator("#viewonly").uncheck();
+    }
+    async function point(page, x, y) {
+      const svg = page.locator(bundled ? "#viewport svg" : "#picture svg.recv");
+      await svg.scrollIntoViewIfNeeded();
+      const b = await svg.boundingBox();
+      return { x: b.x + (x * b.width) / 480, y: b.y + (y * b.height) / 300 };
+    }
+    async function tap(page, x, y) {
+      const p = await point(page, x, y);
+      await page.mouse.click(p.x, p.y);
+    }
+    async function set(page, label, value) {
+      const box = page.getByLabel(label, { exact: true });
+      await box.fill(String(value));
+      await box.press("Tab");
+    }
+    test("saves untouched noncanonical and signed receipts, confirms once, retains and restores verified bytes", async ({
+      page,
+    }) => {
+      await open(page, received, "Form binding.sbrd");
+      expect(await saved(page)).toEqual(received);
+      if (!bundled) {
+        expect(await saved(page, "#export")).toEqual(received);
+        expect(await saved(page, "#save-new")).toEqual(received);
+      } else {
+        // Capture the File handed to the OS, without launching a real share.
+        await page.evaluate(() => {
+          Object.defineProperties(navigator, {
+            canShare: { configurable: true, value: () => true },
+            share: {
+              configurable: true,
+              value: async ({ files }) => {
+                window.sharedReceipt = Array.from(
+                  new Uint8Array(await files[0].arrayBuffer()),
+                );
+              },
+            },
+          });
+        });
+        await page.locator("#share").click();
+        await expect
+          .poll(() => page.evaluate(() => window.sharedReceipt))
+          .toEqual([...received]);
+      }
+      await open(page, signed, "W1QTH.sbrd");
+      expect(frame(signed).verified).toBe(true);
+      expect(await saved(page)).toEqual(signed);
+      await editMode(page);
+      await tap(page, 240, 150);
+      for (const accepted of [false, true]) {
+        await set(page, "Centre X", 260);
+        const dialog = page.getByRole("dialog", {
+          name: "Edit a signed document?",
+        });
+        await expect(dialog).toContainText(
+          /invalidates.*signature.*original.*unsigned/i,
+        );
+        await dialog
+          .getByRole("button", {
+            name: accepted ? "Confirm unsigned edit" : "Cancel",
+            exact: true,
+          })
+          .click();
+        if (!accepted) {
+          expect(await saved(page)).toEqual(signed);
+          await tap(page, 240, 150);
+        }
+      }
+      const edit = await saved(page);
+      expect(frame(edit).verified).toBeNull();
+      expect(
+        decode(edit)
+          .chunks.flatMap((c) => c.ops)
+          .some((o) => o[0] === "SIG"),
+      ).toBe(false);
+      const original = await saved(page, "#save-original");
+      expect(original).toEqual(signed);
+      expect(frame(original).verified).toBe(true);
+      await page.locator("#undo").click();
+      expect(await saved(page)).toEqual(signed);
+    });
+    test("moves, edits and deletes visible mesh geometry and undoes to the received bytes", async ({
+      page,
+    }) => {
+      await open(page, mesh, "Mesh study.sbrd");
+      await editMode(page);
+      expect(
+        frame(mesh).projections[0].bounds[2] -
+          frame(mesh).projections[0].bounds[0],
+      ).toBeGreaterThan(50);
+      const before = await page
+        .locator(bundled ? "#viewport svg" : "#picture svg.recv")
+        .innerHTML();
+      const a = await point(page, 240, 150),
+        b = await point(page, 272, 166);
+      await page.mouse.move(a.x, a.y);
+      await page.mouse.down();
+      await page.mouse.move(b.x, b.y, { steps: 5 });
+      await page.mouse.up();
+      const moved = await saved(page);
+      const projection = decode(moved).chunks[1].ops.find(
+        (o) => o[0] === "M3_DRAW",
+      );
+      expect(projection[2][0]).toBeGreaterThan(240);
+      expect(core.svg(moved)).not.toEqual(core.svg(mesh));
+      await tap(page, ...projection[2]);
+      await set(page, "Vertex X", -80);
+      const reshaped = await saved(page);
+      expect(
+        decode(reshaped).chunks[1].ops.find((o) => o[0] === "M3_MESH")[3][0][0],
+      ).toBe(-80);
+      expect(core.svg(reshaped)).not.toBe(core.svg(moved));
+      await page.locator(bundled ? "#del" : "#delete").click();
+      expect(frame(await saved(page)).projections).toHaveLength(0);
+      for (const expected of [reshaped, moved, mesh]) {
+        await page.locator("#undo").click();
+        expect(await saved(page)).toEqual(expected);
+      }
+      expect(
+        await page
+          .locator(bundled ? "#viewport svg" : "#picture svg.recv")
+          .innerHTML(),
+      ).toEqual(before);
+    });
+    test("fills and reopens versioned fields separately from the layout", async ({
+      page,
+    }) => {
+      await open(page, mesh, "Form exercise.sbrd");
+      await page
+        .getByRole("button", { name: "Fill form data", exact: true })
+        .click();
+      const dialog = page.getByRole("dialog", { name: "Form data entry" });
+      await dialog.getByLabel("Form record").selectOption("new-1");
+      await dialog.getByLabel(/Incident Name/).fill("Paper lantern exercise");
+      await dialog.getByRole("button", { name: "Apply form data" }).click();
+      await expect(dialog).not.toBeVisible();
+      const data = await saved(page),
+        d = decode(data);
+      expect(d.chunks.slice(0, 2)).toEqual(decode(mesh).chunks);
+      const record = d.chunks.find((c) => c.ext_id === 68);
+      expect(record.data.$hex.slice(0, 2)).toBe("01");
+      expect(
+        JSON.parse(core.form_info(Buffer.from(record.data.$hex, "hex")))
+          .fields[0].value,
+      ).toBe("Paper lantern exercise");
+      if (bundled) page.once("dialog", (d) => d.accept());
+      await open(page, data, "Filled.sbrd");
+      await page.locator("#fill-form").click();
+      await expect(dialog.getByLabel(/Incident Name/)).toHaveValue(
+        "Paper lantern exercise",
+      );
+      await dialog.getByRole("button", { name: "Apply form data" }).click();
+      expect(await saved(page)).toEqual(data);
+    });
+    test("opens a newer form read-only and retains it across an unrelated edit", async ({
+      page,
+    }) => {
+      await open(page, newerForm, "Newer form.sbrd");
+      await expect(page.locator("#form-version")).toContainText(
+        /revision 2.*newer version.*read-only/i,
+      );
+      await page.locator("#fill-form").click();
+      const dialog = page.getByRole("dialog", { name: "Form data entry" });
+      await expect(dialog).toContainText(
+        /revision 2.*newer version.*read-only/i,
+      );
+      await expect(
+        dialog.getByRole("button", { name: "Apply form data" }),
+      ).toHaveCount(0);
+      await dialog.getByRole("button", { name: "Close" }).click();
+      expect(await saved(page)).toEqual(newerForm);
+      await editMode(page);
+      await tap(page, 240, 150);
+      await set(page, "Centre X", 260);
+      const edit = await saved(page);
+      const formFrame = (bytes) => {
+        const table = JSON.parse(core.inspect(bytes));
+        let offset = table.header_bytes;
+        for (const c of table.chunks) {
+          if (c.type === "x") return bytes.subarray(offset, offset + c.bytes);
+          offset += c.bytes;
+        }
+      };
+      expect(formFrame(edit)).toEqual(formFrame(newerForm));
+      expect(frame(edit).projections[0].bounds).not.toEqual(
+        frame(newerForm).projections[0].bounds,
+      );
+    });
+    test("edits symbol stroke weight and size independently without changing the definition", async ({
+      page,
+    }) => {
+      await open(page, symbol, "Symbol study.sbrd");
+      await editMode(page);
+      await tap(page, 240, 150);
+      await set(page, "Stroke weight (grid units)", 3);
+      const thick = await saved(page),
+        styled = decode(thick);
+      expect(styled.chunks[1]).toEqual(decode(symbol).chunks[1]);
+      expect(styled.chunks[2].ops.find((o) => o[0] === "USE")[3]).toBe(16);
+      expect(core.svg(symbol)).toContain(
+        'd="M205 150L275 150" fill="none" stroke="#000000" stroke-width="0.5"',
+      );
+      expect(core.svg(thick)).toContain(
+        'd="M205 150L275 150" fill="none" stroke="#000000" stroke-width="3"',
+      );
+      await set(page, "Symbol size (%)", 150);
+      const large = decode(await saved(page));
+      expect(large.chunks[2].ops.find((o) => o[0] === "USE")[3]).toBe(24);
+      expect(large.chunks[2].ops.find((o) => o[0] === "WIDTH")[1]).toBe(6);
+      expect(large.chunks[1]).toEqual(styled.chunks[1]);
+    });
+  });
+}

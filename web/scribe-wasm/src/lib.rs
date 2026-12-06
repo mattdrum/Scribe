@@ -355,6 +355,7 @@ fn view_json(bytes: &[u8], t_sec: f64, page: u32, opts: RenderOpts) -> String {
         "pages": view.pages,
         "links": view.links,
         "components": view.components,
+        "projections": view.projections,
         "tiles": view.tiles,
         "spice": view.spice,
         "verified": view.verified,
@@ -704,4 +705,20 @@ mod tests {
         assert!(!as_text.contains("USGS"));
         assert!(!as_text.contains("Natural Earth"));
     }
+}
+
+
+#[wasm_bindgen]
+pub fn edit_frame(frame: &[u8], chunk: &str) -> Result<Vec<u8>, JsValue> {
+    scribe_core::encode::edit_frame(frame,chunk).map_err(err)
+}
+
+#[wasm_bindgen]
+pub fn edit_admitted(bytes: &[u8]) -> bool {
+    scribe_core::decode::editable_receipt(bytes)
+}
+
+#[wasm_bindgen]
+pub fn form_info(bytes: &[u8]) -> String {
+    scribe_core::form_editor_info(bytes).to_string()
 }

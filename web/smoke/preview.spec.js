@@ -9,9 +9,12 @@ async function drawn(page) {
 
 test("loads a bundled document", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("#bytes")).toContainText("496 bytes");
+  const bytes = readFileSync(new URL("../samples/landing-qsl.sbrd", import.meta.url)).length;
+  await expect(page.locator("#bytes")).toHaveText(`${bytes} bytes`);
   await expect(page.locator("#chunks")).toContainText("D");
   expect(await drawn(page)).toBeGreaterThan(5);
+  await expect(page.locator("#tree")).toContainText("W1AW");
+  await expect(page.locator("#tree")).toContainText("Newington, CT FN31");
   await expect(page.locator("#credit")).toHaveCount(0);
   await expect(page.locator("#picture svg")).toBeVisible();
 });

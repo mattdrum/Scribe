@@ -7,6 +7,9 @@
   <meta name="description" content="Open a SCRIBE file and edit the picture the receiver draws.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%23101410' width='32' height='32'/%3E%3Cpath d='M6 22 L16 6 L26 22' fill='none' stroke='%23e6b15a' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="appearance.css">
+  <link rel="stylesheet" href="quill-monitor.css">
+  <script src="appearance.js"></script>
 </head>
 <body class="app">
   <header class="top">
@@ -24,6 +27,7 @@
     <button id="play" type="button">Play</button>
     <details class="menu">
       <summary>Menu</summary>
+      <button type="button" data-appearance aria-label="Appearance" title="Appearance">Appearance</button>
       <a href="licenses.html">About and licenses</a>
       <a href="https://github.com/mattdrum/Scribe">Project</a>
       <a href="https://github.com/mattdrum/Scribe/blob/main/spec/scribe-1.0.md">Specification</a>
@@ -40,15 +44,17 @@
         <input id="template-search" type="search" placeholder="POTA, contest, portrait…">
         <label for="qso-layout">Card design</label>
         <select id="qso-layout"><option value="">Choose a design…</option></select>
-        <div id="qso-form"></div>
+        <p id="form-version" role="status" hidden></p><button id="fill-form" type="button">Fill form data</button>
+          <div id="qso-form"></div>
       </section>
       <section class="panel">
         <h2>Samples</h2>
         <div class="samples" id="samples"></div>
         <p class="note">Drop a .sbrd file on the picture. Maps include offline boundaries and place names. With a connection, local and regional maps load online detail.</p>
       </section>
+      <details class="panel" id="quill-chat-panel"><summary>QUILL chat and monitor</summary></details>
       <section class="panel" id="browser-radio">
-        <h2>Handheld radio</h2>
+        <h2>FM / Rattlegram radio</h2>
         <p>On the receiving device, choose Listen and allow microphone access. On the sending device, enter your callsign, hold the radio’s push-to-talk button, then play the bulletin. Release PTT when playback finishes.</p>
         <label for="radio-call">Transmitting callsign</label>
         <input id="radio-call" placeholder="Your callsign" autocomplete="off">
@@ -68,7 +74,7 @@
         <label for="label">Text, QR, or pin label</label>
         <input id="label" type="text" value="73" maxlength="80">
         <label for="width">Stroke width</label>
-        <input id="width" type="number" min="1" max="24" value="2">
+        <input id="width" type="number" min="1" max="24" value="1">
         <label for="image-file">Image</label>
         <input id="image-file" type="file" accept="image/png,image/jpeg">
         <label class="check"><input id="snap" type="checkbox" checked> Snap to grid</label>
@@ -132,6 +138,7 @@
         <div id="popover" hidden></div>
       </div>
       <div class="meta panel">
+      <div id="document-text" class="text-copy" hidden><details><summary>Read document text</summary><pre dir="auto"></pre></details></div>
       <nav id="page-nav" aria-label="Document pages" hidden>
         <button id="page-prev" type="button" disabled>Previous page</button>
         <span id="page-count" role="status"></span>
@@ -154,7 +161,7 @@
         <input id="filename" type="text" placeholder="message" maxlength="100">
         <p class="status" id="status"></p>
         <div class="row">
-          <button id="save-new" type="button">Save as new .sbrd</button>
+          <button id="save-original" hidden>Save received original</button><button id="save-new" type="button">Save as new .sbrd</button>
           <button id="save-view" type="button">Save view sidecar</button>
         </div>
         <p>Graphics exports are for the current page only. Save keeps the whole drawing.</p>
@@ -205,6 +212,14 @@
       </section>
     </aside>
   </main>
+  <section id="send-review" aria-labelledby="send-review-title" hidden>
+  <h2 id="send-review-title" tabindex="-1">Review before sending</h2>
+  <p id="review-source"></p><p id="review-info"></p>
+  <div id="review-font-note" class="text-copy" hidden><p>Some characters may be missing from a reader’s display font. The document includes the original text.</p>
+    <details><summary>Read document text</summary><pre dir="auto"></pre></details></div>
+  <select id="review-pages" aria-label="Page to review" hidden></select><div id="review-picture"></div><p id="review-text" dir="auto"></p>
+  <div class="actions"><button type="button" id="review-back">Back</button><button class="primary" type="button" id="review-confirm">Confirm send</button></div>
+</section>
   <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -1,0 +1,630 @@
+{
+  "id": "X1-34",
+  "title": "The missing monitor audio",
+  "profile": "Technical",
+  "setting": "A receiver works on its speaker but its receive-only monitor jack is silent. A diagram shows where two patch cables actually go.",
+  "band_m": 2,
+  "station_roles": {
+    "KA0XTT": "Receiver owner",
+    "WA4XAB": "Club bench helper"
+  },
+  "conditions": {
+    "snr_db": 21,
+    "snr_reference": "demodulated FM audio",
+    "drift_hz_per_min": 0.0,
+    "fading": "Quiet simplex with plenty of headroom"
+  },
+  "mode": "A1 QPSK",
+  "friction": "Reply to the wiring diagram itself so that swapping left and right later does not lose the diagnosis.",
+  "log": [
+    {
+      "after": 7,
+      "stations": [
+        "KA0XTT",
+        "WA4XAB"
+      ],
+      "record": "qso",
+      "entry": "Save one troubleshooting contact and the referenced diagram.",
+      "utc": "2026-06-27T16:01:01.954Z"
+    }
+  ],
+  "private_notes": [
+    {
+      "owner": "KA0XTT",
+      "text": "Label recorder LINE IN with a white dot.",
+      "after_step": 8,
+      "visibility": "owner only"
+    }
+  ],
+  "sources": [
+    {
+      "label": "JS8Call User Guide, directed messages, free text, acknowledgments and logging",
+      "url": "https://js8call.com/JS8Call-improved/d6/d14/md_docs_2user__guide_2JS8Call__User__Guide.html"
+    },
+    {
+      "label": "SCRIBE QUILL receiver assumptions, gain, passband, drift and reference units",
+      "url": "../../../quill/RECEIVER.md"
+    },
+    {
+      "label": "47 CFR Part 97, §§97.113(a)(4), 97.119(a)–(b), 97.309",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97"
+    }
+  ],
+  "initial_state": "Fresh scenario with no earlier contact in the local session.",
+  "events": [
+    {
+      "step": 1,
+      "start_utc": "2026-06-27T16:00:00.000Z",
+      "end_utc": "2026-06-27T16:00:05.094Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "chat line",
+      "template": "directed text",
+      "body": "Speaker plays. The recorder input is flat. Can I show the patch leads?",
+      "comment": null,
+      "content": {},
+      "refs": [],
+      "bytes": 71,
+      "logical_link_bytes": 117,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Type the displayed line and select its intended audience.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Conversation",
+          "next": "Listen for the answer"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Conversation",
+          "next": "Reply to this line"
+        }
+      },
+      "scribe_id": "7d8b2e7c",
+      "scribe_digest": "7d8b2e7c21978f0476eae8c2576edae5096331549f2085c2a9205bcc4669ae82",
+      "stream_b64": "AQEBSASQAzQBpvtEOABgDCA5aNw78Kr0u9aHN0wMAYlu4F2MAV4JUBsK2/dqsGAAICeuJ6Zb9dhuU6G+lApHQbWS2iqxM0k=",
+      "id_tail_call": "KA0XTT",
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 34001,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 2,
+      "start_utc": "2026-06-27T16:00:09.094Z",
+      "end_utc": "2026-06-27T16:00:14.188Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "reply",
+      "template": "qso-exchange (46)",
+      "body": "Yes, send the receive chain with the two sockets marked.",
+      "comment": null,
+      "content": {
+        "template_id": 46,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "Yes, send the receive chain with the two sockets marked."
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "7d8b2e7c"
+        }
+      ],
+      "bytes": 59,
+      "logical_link_bytes": 105,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the reply favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Caller selected",
+          "next": "Choose the receive-chain sketch"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Caller selected",
+          "next": "Listen for the called station"
+        }
+      },
+      "scribe_id": "c60064bb",
+      "scribe_digest": "c60064bb6a782b2f8cd8bbc8d66ad0398b3e5d3ea6ff01cd8ef1f49a798e5246",
+      "stream_b64": "AQABcAUAfYsufBwEeCtDCC5DAQxXQTRYQUIMDEtBMFhUVBcrbEzm5Ip0k/tJhDrCVFkkUN06kimAgng=",
+      "id_tail_call": "WA4XAB",
+      "envelope": {
+        "kind": "REPLY",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 34001,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 3,
+      "start_utc": "2026-06-27T16:00:18.188Z",
+      "end_utc": "2026-06-27T16:00:23.856Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "image",
+      "template": "by-value wiring diagram",
+      "body": "Receiver LINE OUT patched to recorder MIC. Speaker jack to dummy plug.",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 2,
+          "id": "c60064bb"
+        }
+      ],
+      "bytes": 148,
+      "logical_link_bytes": 194,
+      "airtime_s": {
+        "A1 QPSK": 1.768,
+        "A1 8PSK": 1.385
+      },
+      "id_tail_s": 3.9,
+      "operator": "Choose the attachment, check its caption and airtime, then address it.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Diagram shared",
+          "next": "Listen for the diagnosis"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Diagram shared",
+          "next": "Inspect the two recorder socket labels"
+        }
+      },
+      "scribe_id": "d10d859e",
+      "scribe_digest": "d10d859e7ced46bb0da517d6872ff6076ce2ba0d7adf5a313bdbb70f674801e5",
+      "stream_b64": "AQEBSASQA38Bd81wBQDGAGS7c81EfABgDCA9aNw78Kr0u9aHN0wMAYlu4F2Ch3xUnbCn3yTubwGAYAAgLe/ZVV9GgvyIAqTZMeBIT2GMOa+BP8BgA2oRWkMQ98UmkekwmAEDMbQBAGAQBA9acS07kVY2YNsCLA9e1I3MoXmAMKwBAzGgAQBgEAQRQY8BGSo4XERKmg==",
+      "id_tail_call": "KA0XTT",
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 34003,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 4,
+      "start_utc": "2026-06-27T16:00:27.856Z",
+      "end_utc": "2026-06-27T16:00:33.524Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "chat line",
+      "template": "directed text",
+      "body": "Is the recorder on LINE IN? The sketch labels its socket MIC.",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "quote",
+          "event": 3,
+          "id": "d10d859e"
+        }
+      ],
+      "bytes": 80,
+      "logical_link_bytes": 126,
+      "airtime_s": {
+        "A1 QPSK": 1.768,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Type the displayed line and select its intended audience.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Conversation",
+          "next": "Check the local cable before changing it"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Conversation",
+          "next": "Listen for the answer"
+        }
+      },
+      "scribe_id": "81e21927",
+      "scribe_digest": "81e219272d9dfaea2a440faa05132d2e05f3535a04b2635b74449dd30e9a8e28",
+      "stream_b64": "AQEBSASQAzQBpvtwBSDRDYWeJOZEOABgDCA/TI0M6SjHVN2KuVoZyLc1Y3s6O3SZHK4fOTHj/PUlgGAAICFj0N0F+E7zTDbAF5ZwNBHYcR0=",
+      "id_tail_call": "WA4XAB",
+      "envelope": {
+        "kind": "REPLY",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 34003,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 5,
+      "start_utc": "2026-06-27T16:00:37.524Z",
+      "end_utc": "2026-06-27T16:00:43.192Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "chat line",
+      "template": "directed text",
+      "body": "You're right. The other socket is the line input. I'll move the patch cord.",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 4,
+          "id": "81e21927"
+        }
+      ],
+      "bytes": 84,
+      "logical_link_bytes": 130,
+      "airtime_s": {
+        "A1 QPSK": 1.768,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Type the displayed line and select its intended audience.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Conversation",
+          "next": "Listen for the answer"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Conversation",
+          "next": "Reply to this line"
+        }
+      },
+      "scribe_id": "a98e5e28",
+      "scribe_digest": "a98e5e28fc30b397a1bfbeb6384fbac73cd0854128d23fb02950f80298df4e6c",
+      "stream_b64": "AQEBSASQA0QBrqJwBQCB4hknvh1EPABgDCA1aNw78Kr0u9aHN0wMAYlu4F2pF50ce29a00BgACAl2/Y0oUPQ/jGGuOJlYHl1SOvgYAAgB4sdJLbz",
+      "id_tail_call": "KA0XTT",
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 34005,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 6,
+      "start_utc": "2026-06-27T16:00:47.192Z",
+      "end_utc": "2026-06-27T16:00:52.860Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "chat line",
+      "template": "directed text",
+      "body": "Playback now has clean audio with the same receiver settings.",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 5,
+          "id": "a98e5e28"
+        }
+      ],
+      "bytes": 76,
+      "logical_link_bytes": 122,
+      "airtime_s": {
+        "A1 QPSK": 1.768,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Type the displayed line and select its intended audience.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Conversation",
+          "next": "Listen for the answer"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Conversation",
+          "next": "Acknowledge the observed result"
+        }
+      },
+      "scribe_id": "6ececca8",
+      "scribe_digest": "6ececca8de46e8db0e945f59132af6c34b1812c13d13edbbd76aa700952833d6",
+      "stream_b64": "AQEBSASQAzQBpvtwBQCpjl4ohy5ENABgDCA5aNw78Kr0u9aHN0wMAYlu4F17ezk1tGw4CqmHtGAAIB98WpX/ZFm7FghOzDVe5vg6PA==",
+      "id_tail_call": "KA0XTT",
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 34006,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 7,
+      "start_utc": "2026-06-27T16:00:56.860Z",
+      "end_utc": "2026-06-27T16:01:01.954Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "Good copy. The wiring was the change.",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 6,
+          "id": "6ececca8"
+        }
+      ],
+      "bytes": 66,
+      "logical_link_bytes": 112,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Copy acknowledged",
+          "next": "Confirm the exchange or continue the topic"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        }
+      },
+      "scribe_id": "c8e621a9",
+      "scribe_digest": "c8e621a939a6c4dfc0bb1a5c8c7d843eef45250d9ada0267a0308e109a5cc88b",
+      "stream_b64": "AQEBSASQAzQBpvtwBYBuzsyotdtEKgBgDCA5TI0M6SjHVN2KuVoZyLc1Y3s6M/CUUkKUZ21mQGAAIAvlzqC5EFyx",
+      "id_tail_call": "WA4XAB",
+      "envelope": {
+        "kind": "REPLY",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 34006,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 8,
+      "start_utc": "2026-06-27T16:01:05.954Z",
+      "end_utc": "2026-06-27T16:01:11.048Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "73",
+      "template": "73-closing (51)",
+      "body": "Thanks for reading the sketch, 73",
+      "comment": null,
+      "content": {
+        "template_id": 51,
+        "slots": {
+          "call": "KA0XTT",
+          "their_call": "WA4XAB",
+          "message": "Thanks for reading the sketch, 73"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 7,
+          "id": "c8e621a9"
+        }
+      ],
+      "bytes": 50,
+      "logical_link_bytes": 96,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the 73 favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Closed",
+          "next": "Return to band activity"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Closed",
+          "next": "Close this conversation"
+        }
+      },
+      "scribe_id": "ee4aa574",
+      "scribe_digest": "ee4aa574877e1f8583bedcb66eeb6783e6d53579d1808ac772621212195e89f5",
+      "stream_b64": "AQABcAUAyOYhqQNMeCJDCDNDAQxLQTBYVFQMDFdBNFhBQhcZYkw7spEf+6oBt98S+mQ=",
+      "id_tail_call": "KA0XTT",
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 34008,
+        "hops": 0,
+        "bytes": 34
+      }
+    }
+  ],
+  "log_context": {
+    "date_utc": "2026-06-27",
+    "band_m": 2,
+    "mode": "QUILL",
+    "profile": "A1 QPSK"
+  }
+}

@@ -50,7 +50,8 @@ def draw_qsl(c, b, vals, use_fields=False, rng=None, call="N0SIM", name="Cameron
     # callsign with shadow
     c.text(324, 196, call, size=100, align="c", font=1, tcolor="#00000080", width=14)
     c.text(320, 192, call, size=100, align="c", font=1, tcolor=callg, width=12)
-    c.text(320, 240, f"{name}  *  {qth}", size=20, align="c", font=0, tcolor="white", width=2.5)
+    location = f"{name}  *  {qth}" if name else qth
+    c.text(320, 240, location, size=20, align="c", font=0, tcolor="white", width=2.5)
     # info table
     hdr = ["TO RADIO", "DATE", "UTC", "MHz", "MODE", "RST"]
     row = [("F", i) for i in range(6)] if use_fields else vals

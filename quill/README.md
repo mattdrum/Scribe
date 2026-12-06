@@ -29,3 +29,5 @@ report describes the original single-codeword experiment.
 | `real/` | sample-level fast-level PHY and receivers (Costas acquisition, Kalman/RTS tracking, GMSK BCJR), realism/drift/PA runs (`sim_real.py`, `acq_curve.py`, `pa_spectrum.py`, `run_jobs.py` + `jobs_*.txt`), results in `real/results/`, tables via `analyze_real.py` -> `real/results_tables.md` |
 
 Re-run: `python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt`, then the commands in the first section of `REPORT.md` (the fast simulations take about 15 minutes on 8 cores).
+
+The [locally controlled HF station draft](onair/ONAIR.md) documents operator actions, the public test technique, rig profiles, the software spectrum and the conducted bench.

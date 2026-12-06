@@ -1,0 +1,668 @@
+{
+  "schema_version": 1,
+  "sources": {
+    "hamlib": "https://github.com/Hamlib/Hamlib/blob/4.6.5/include/hamlib/riglist.h (4.6.5 backend/model registry)",
+    "station": "ONAIR.md, Stage 1 station settings and local control policy, 2026-12-06",
+    "7300": "https://www.icomfrance.com/uploads/files/produit/not-IC-7300_ENG_FM_12-en.pdf (SET > Function > Time-Out Timer (CI-V), SET > Connectors > DATA MOD / USB SEND, CI-V command table 1A 05 00 29)",
+    "7300spec": "https://www.icomjapan.com/lineup/products/IC-7300EUR/ (specifications, frequency stability)",
+    "718": "https://www.icomjapan.com/lineup/products/IC-718/ (specifications, optional CR-338; rear ACC interface)",
+    "7610": "https://icomuk.co.uk/files/icom/PDF/productManual/IC-7610_ENG_BM_8.pdf#page=58 (SET > Connectors)",
+    "705": "https://www.icomjapan.com/lineup/products/IC-705/ (USB connectivity and digital modes)",
+    "yaesu": "https://www.yaesu.com/Files/4CB893D7-1018-01AF-FA97E9E9AD48B50C/SCU-LAN10_Installation_Manual_ENG_2503-E.pdf#page=37 (FTDX10 and FT-710 transceiver USB connection)",
+    "590": "https://www.kenwood.com/i/products/info/amateur/pdf/TS-590SG_IDM.pdf#page=43 (USB audio, Menu 69)",
+    "890": "https://www.kenwood.com/i/products/info/amateur/ts_890/pdf/ts890_usb_audio_manual_e.pdf (USB audio setup)",
+    "elecraft": "https://ftp.elecraft.com/K3S/Manuals%20Downloads/archive/K3S%26K3%26KX3%26KX2%20Pgmrs%20Ref%2C%20G4.pdf#page=16 (MD command and DATA A submode)",
+    "g90": "https://xiegu.eu/wp-content/uploads/sites/4/2024/08/XIEGU-G90-Cheat-Sheet-V1.79b03-102622.pdf#page=8 (rear ACC, AUX and CAT)",
+    "x6100": "https://radioddity.s3.amazonaws.com/2024-01-19_Extended_manual_for_Xiegu_X6100_v1.0.pdf#page=105 (USB audio port, data setup)",
+    "flex": "https://www.flexradio.com/documentation/ (SmartSDR CAT and Digital Audio eXchange user guides)"
+  },
+  "profiles": {
+    "ic-7300": {
+      "rig": "Icom IC-7300",
+      "firmware": null,
+      "hamlib_model": 3073,
+      "cat_defaults": {
+        "address": "0x94",
+        "baud": "auto"
+      },
+      "ptt_methods": [
+        "cat",
+        "rts",
+        "dtr",
+        "vox"
+      ],
+      "default_ptt": "cat",
+      "data_mode": "USB-D",
+      "hamlib_mode": "PKTUSB",
+      "audio_route": "DATA MOD = USB; internal USB codec",
+      "filter_hz": 2400,
+      "timeout_min_s": 180,
+      "timeout_available": true,
+      "timeout_methods": [
+        "cat"
+      ],
+      "stability": "digital",
+      "quirks": [
+        "CI-V timer covers CI-V and front-panel TRANSMIT. USB SEND or VOX needs an independent backstop."
+      ],
+      "status": "defaults, unqualified",
+      "capture_sha256": [],
+      "sources": {
+        "rig": "hamlib",
+        "hamlib_model": "hamlib",
+        "cat_defaults": "7300",
+        "ptt_methods": "7300",
+        "data_mode": "7300",
+        "audio_route": "7300",
+        "timeout_min_s": "7300",
+        "timeout_available": "7300",
+        "timeout_methods": "7300",
+        "quirks": "7300",
+        "default_ptt": "station",
+        "hamlib_mode": "station",
+        "filter_hz": "station",
+        "stability": "7300spec"
+      }
+    },
+    "ic-705": {
+      "rig": "Icom IC-705",
+      "firmware": null,
+      "hamlib_model": 3085,
+      "cat_defaults": null,
+      "ptt_methods": [
+        "cat"
+      ],
+      "default_ptt": "cat",
+      "data_mode": null,
+      "hamlib_mode": null,
+      "audio_route": "USB audio",
+      "filter_hz": null,
+      "timeout_min_s": null,
+      "timeout_available": null,
+      "timeout_methods": [],
+      "stability": null,
+      "quirks": [],
+      "status": "defaults, unqualified",
+      "capture_sha256": [],
+      "sources": {
+        "rig": "hamlib",
+        "hamlib_model": "hamlib",
+        "audio_route": "705",
+        "ptt_methods": "https://github.com/Hamlib/Hamlib/blob/4.6.5/rigs/icom/ic7300.c#L1356",
+        "default_ptt": "station"
+      }
+    },
+    "ic-7610": {
+      "rig": "Icom IC-7610",
+      "firmware": null,
+      "hamlib_model": 3078,
+      "cat_defaults": null,
+      "ptt_methods": [
+        "cat"
+      ],
+      "default_ptt": "cat",
+      "data_mode": null,
+      "hamlib_mode": null,
+      "audio_route": "USB audio",
+      "filter_hz": null,
+      "timeout_min_s": null,
+      "timeout_available": null,
+      "timeout_methods": [],
+      "stability": null,
+      "quirks": [],
+      "status": "defaults, unqualified",
+      "capture_sha256": [],
+      "sources": {
+        "rig": "hamlib",
+        "hamlib_model": "hamlib",
+        "audio_route": "7610",
+        "ptt_methods": "https://github.com/Hamlib/Hamlib/blob/4.6.5/rigs/icom/ic7610.c#L369",
+        "default_ptt": "station"
+      }
+    },
+    "ic-718": {
+      "rig": "Icom IC-718",
+      "firmware": null,
+      "hamlib_model": 3013,
+      "cat_defaults": null,
+      "ptt_methods": [],
+      "default_ptt": null,
+      "data_mode": null,
+      "hamlib_mode": null,
+      "audio_route": "external ACC interface",
+      "filter_hz": null,
+      "timeout_min_s": null,
+      "timeout_available": null,
+      "timeout_methods": [],
+      "stability": "cold718",
+      "quirks": [],
+      "status": "defaults, unqualified",
+      "capture_sha256": [],
+      "sources": {
+        "rig": "hamlib",
+        "hamlib_model": "hamlib",
+        "audio_route": "718",
+        "stability": "718"
+      }
+    },
+    "ft-991a": {
+      "rig": "Yaesu FT-991A",
+      "firmware": null,
+      "hamlib_model": 1035,
+      "cat_defaults": null,
+      "ptt_methods": [
+        "cat"
+      ],
+      "default_ptt": "cat",
+      "data_mode": null,
+      "hamlib_mode": null,
+      "audio_route": null,
+      "filter_hz": null,
+      "timeout_min_s": null,
+      "timeout_available": null,
+      "timeout_methods": [],
+      "stability": null,
+      "quirks": [],
+      "status": "defaults, unqualified",
+      "capture_sha256": [],
+      "sources": {
+        "rig": "hamlib",
+        "ptt_methods": "https://github.com/Hamlib/Hamlib/blob/4.6.5/rigs/yaesu/ft991.c#L175",
+        "default_ptt": "station",
+        "hamlib_model": "https://github.com/Hamlib/Hamlib/blob/4.6.5/rigs/yaesu/newcat.c#L614 (FT991 backend detects FT991A)"
+      }
+    },
+    "ft-710": {
+      "rig": "Yaesu FT-710",
+      "firmware": null,
+      "hamlib_model": 1049,
+      "cat_defaults": null,
+      "ptt_methods": [
+        "cat"
+      ],
+      "default_ptt": "cat",
+      "data_mode": null,
+      "hamlib_mode": null,
+      "audio_route": "USB audio",
+      "filter_hz": null,
+      "timeout_min_s": null,
+      "timeout_available": null,
+      "timeout_methods": [],
+      "stability": null,
+      "quirks": [],
+      "status": "defaults, unqualified",
+      "capture_sha256": [],
+      "sources": {
+        "rig": "hamlib",
+        "hamlib_model": "hamlib",
+        "audio_route": "yaesu",
+        "ptt_methods": "https://github.com/Hamlib/Hamlib/blob/4.6.5/rigs/yaesu/ft710.c#L119",
+        "default_ptt": "station"
+      }
+    },
+    "ftdx10": {
+      "rig": "Yaesu FTDX10",
+      "firmware": null,
+      "hamlib_model": 1042,
+      "cat_defaults": null,
+      "ptt_methods": [
+        "cat"
+      ],
+      "default_ptt": "cat",
+      "data_mode": null,
+      "hamlib_mode": null,
+      "audio_route": "USB audio",
+      "filter_hz": null,
+      "timeout_min_s": null,
+      "timeout_available": null,
+      "timeout_methods": [],
+      "stability": null,
+      "quirks": [],
+      "status": "defaults, unqualified",
+      "capture_sha256": [],
+      "sources": {
+        "rig": "hamlib",
+        "hamlib_model": "hamlib",
+        "audio_route": "yaesu",
+        "ptt_methods": "https://github.com/Hamlib/Hamlib/blob/4.6.5/rigs/yaesu/ftdx10.c#L135",
+        "default_ptt": "station"
+      }
+    },
+    "ft-891": {
+      "rig": "Yaesu FT-891",
+      "firmware": null,
+      "hamlib_model": 1036,
+      "cat_defaults": null,
+      "ptt_methods": [
+        "cat"
+      ],
+      "default_ptt": "cat",
+      "data_mode": null,
+      "hamlib_mode": null,
+      "audio_route": null,
+      "filter_hz": null,
+      "timeout_min_s": null,
+      "timeout_available": null,
+      "timeout_methods": [],
+      "stability": null,
+      "quirks": [],
+      "status": "defaults, unqualified",
+      "capture_sha256": [],
+      "sources": {
+        "rig": "hamlib",
+        "hamlib_model": "hamlib",
+        "ptt_methods": "https://github.com/Hamlib/Hamlib/blob/4.6.5/rigs/yaesu/ft891.c#L130",
+        "default_ptt": "station"
+      }
+    },
+    "ft-817": {
+      "rig": "Yaesu FT-817",
+      "firmware": null,
+      "hamlib_model": 1020,
+      "cat_defaults": null,
+      "ptt_methods": [
+        "cat"
+      ],
+      "default_ptt": "cat",
+      "data_mode": null,
+      "hamlib_mode": null,
+      "audio_route": null,
+      "filter_hz": null,
+      "timeout_min_s": null,
+      "timeout_available": null,
+      "timeout_methods": [],
+      "stability": null,
+      "quirks": [],
+      "status": "defaults, unqualified",
+      "capture_sha256": [],
+      "sources": {
+        "rig": "hamlib",
+        "hamlib_model": "hamlib",
+        "ptt_methods": "https://github.com/Hamlib/Hamlib/blob/4.6.5/rigs/yaesu/ft817.c#L310",
+        "default_ptt": "station"
+      }
+    },
+    "ft-818": {
+      "rig": "Yaesu FT-818",
+      "firmware": null,
+      "hamlib_model": 1041,
+      "cat_defaults": null,
+      "ptt_methods": [
+        "cat"
+      ],
+      "default_ptt": "cat",
+      "data_mode": null,
+      "hamlib_mode": null,
+      "audio_route": null,
+      "filter_hz": null,
+      "timeout_min_s": null,
+      "timeout_available": null,
+      "timeout_methods": [],
+      "stability": null,
+      "quirks": [],
+      "status": "defaults, unqualified",
+      "capture_sha256": [],
+      "sources": {
+        "rig": "hamlib",
+        "hamlib_model": "hamlib",
+        "ptt_methods": "https://github.com/Hamlib/Hamlib/blob/4.6.5/rigs/yaesu/ft817.c#L610",
+        "default_ptt": "station"
+      }
+    },
+    "ts-590sg": {
+      "rig": "Kenwood TS-590SG",
+      "firmware": null,
+      "hamlib_model": 2037,
+      "cat_defaults": null,
+      "ptt_methods": [],
+      "default_ptt": null,
+      "data_mode": null,
+      "hamlib_mode": null,
+      "audio_route": "USB audio",
+      "filter_hz": null,
+      "timeout_min_s": null,
+      "timeout_available": null,
+      "timeout_methods": [],
+      "stability": null,
+      "quirks": [],
+      "status": "defaults, unqualified",
+      "capture_sha256": [],
+      "sources": {
+        "rig": "hamlib",
+        "hamlib_model": "hamlib",
+        "audio_route": "590"
+      }
+    },
+    "ts-890s": {
+      "rig": "Kenwood TS-890S",
+      "firmware": null,
+      "hamlib_model": 2041,
+      "cat_defaults": null,
+      "ptt_methods": [],
+      "default_ptt": null,
+      "data_mode": null,
+      "hamlib_mode": null,
+      "audio_route": "USB audio",
+      "filter_hz": null,
+      "timeout_min_s": null,
+      "timeout_available": null,
+      "timeout_methods": [],
+      "stability": null,
+      "quirks": [],
+      "status": "defaults, unqualified",
+      "capture_sha256": [],
+      "sources": {
+        "rig": "hamlib",
+        "hamlib_model": "hamlib",
+        "audio_route": "890"
+      }
+    },
+    "k3": {
+      "rig": "Elecraft K3",
+      "firmware": null,
+      "hamlib_model": 2029,
+      "cat_defaults": null,
+      "ptt_methods": [
+        "cat"
+      ],
+      "default_ptt": "cat",
+      "data_mode": "DATA A",
+      "hamlib_mode": null,
+      "audio_route": null,
+      "filter_hz": null,
+      "timeout_min_s": null,
+      "timeout_available": null,
+      "timeout_methods": [],
+      "stability": null,
+      "quirks": [],
+      "status": "defaults, unqualified",
+      "capture_sha256": [],
+      "sources": {
+        "rig": "hamlib",
+        "hamlib_model": "hamlib",
+        "data_mode": "elecraft",
+        "ptt_methods": "https://github.com/Hamlib/Hamlib/blob/4.6.5/rigs/kenwood/k3.c#L221",
+        "default_ptt": "station"
+      }
+    },
+    "k3s": {
+      "rig": "Elecraft K3S",
+      "firmware": null,
+      "hamlib_model": 2043,
+      "cat_defaults": null,
+      "ptt_methods": [
+        "cat"
+      ],
+      "default_ptt": "cat",
+      "data_mode": "DATA A",
+      "hamlib_mode": null,
+      "audio_route": null,
+      "filter_hz": null,
+      "timeout_min_s": null,
+      "timeout_available": null,
+      "timeout_methods": [],
+      "stability": null,
+      "quirks": [],
+      "status": "defaults, unqualified",
+      "capture_sha256": [],
+      "sources": {
+        "rig": "hamlib",
+        "hamlib_model": "hamlib",
+        "data_mode": "elecraft",
+        "ptt_methods": "https://github.com/Hamlib/Hamlib/blob/4.6.5/rigs/kenwood/k3.c#L381",
+        "default_ptt": "station"
+      }
+    },
+    "k4": {
+      "rig": "Elecraft K4",
+      "firmware": null,
+      "hamlib_model": 2047,
+      "cat_defaults": null,
+      "ptt_methods": [
+        "cat"
+      ],
+      "default_ptt": "cat",
+      "data_mode": null,
+      "hamlib_mode": null,
+      "audio_route": null,
+      "filter_hz": null,
+      "timeout_min_s": null,
+      "timeout_available": null,
+      "timeout_methods": [],
+      "stability": null,
+      "quirks": [],
+      "status": "defaults, unqualified",
+      "capture_sha256": [],
+      "sources": {
+        "rig": "hamlib",
+        "hamlib_model": "hamlib",
+        "ptt_methods": "https://github.com/Hamlib/Hamlib/blob/4.6.5/rigs/kenwood/k3.c#L544",
+        "default_ptt": "station"
+      }
+    },
+    "kx2": {
+      "rig": "Elecraft KX2",
+      "firmware": null,
+      "hamlib_model": 2044,
+      "cat_defaults": null,
+      "ptt_methods": [
+        "cat"
+      ],
+      "default_ptt": "cat",
+      "data_mode": "DATA A",
+      "hamlib_mode": null,
+      "audio_route": null,
+      "filter_hz": null,
+      "timeout_min_s": null,
+      "timeout_available": null,
+      "timeout_methods": [],
+      "stability": null,
+      "quirks": [],
+      "status": "defaults, unqualified",
+      "capture_sha256": [],
+      "sources": {
+        "rig": "hamlib",
+        "hamlib_model": "hamlib",
+        "data_mode": "elecraft",
+        "ptt_methods": "https://github.com/Hamlib/Hamlib/blob/4.6.5/rigs/kenwood/k3.c#L876",
+        "default_ptt": "station"
+      }
+    },
+    "kx3": {
+      "rig": "Elecraft KX3",
+      "firmware": null,
+      "hamlib_model": 2045,
+      "cat_defaults": null,
+      "ptt_methods": [
+        "cat"
+      ],
+      "default_ptt": "cat",
+      "data_mode": "DATA A",
+      "hamlib_mode": null,
+      "audio_route": null,
+      "filter_hz": null,
+      "timeout_min_s": null,
+      "timeout_available": null,
+      "timeout_methods": [],
+      "stability": null,
+      "quirks": [],
+      "status": "defaults, unqualified",
+      "capture_sha256": [],
+      "sources": {
+        "rig": "hamlib",
+        "hamlib_model": "hamlib",
+        "data_mode": "elecraft",
+        "ptt_methods": "https://github.com/Hamlib/Hamlib/blob/4.6.5/rigs/kenwood/k3.c#L717",
+        "default_ptt": "station"
+      }
+    },
+    "g90": {
+      "rig": "Xiegu G90",
+      "firmware": null,
+      "hamlib_model": 3088,
+      "cat_defaults": {
+        "baud": 19200
+      },
+      "ptt_methods": [
+        "cat"
+      ],
+      "default_ptt": "cat",
+      "data_mode": null,
+      "hamlib_mode": null,
+      "audio_route": "external ACC / AUX",
+      "filter_hz": null,
+      "timeout_min_s": null,
+      "timeout_available": null,
+      "timeout_methods": [],
+      "stability": null,
+      "quirks": [],
+      "status": "defaults, unqualified",
+      "capture_sha256": [],
+      "sources": {
+        "rig": "hamlib",
+        "hamlib_model": "hamlib",
+        "audio_route": "g90",
+        "ptt_methods": "g90",
+        "cat_defaults": "g90",
+        "default_ptt": "station"
+      }
+    },
+    "x6100": {
+      "rig": "Xiegu X6100",
+      "firmware": null,
+      "hamlib_model": 3087,
+      "cat_defaults": null,
+      "ptt_methods": [
+        "cat"
+      ],
+      "default_ptt": "cat",
+      "data_mode": null,
+      "hamlib_mode": null,
+      "audio_route": "USB audio",
+      "filter_hz": null,
+      "timeout_min_s": null,
+      "timeout_available": null,
+      "timeout_methods": [],
+      "stability": null,
+      "quirks": [],
+      "status": "defaults, unqualified",
+      "capture_sha256": [],
+      "sources": {
+        "rig": "hamlib",
+        "hamlib_model": "hamlib",
+        "audio_route": "x6100",
+        "ptt_methods": "https://github.com/Hamlib/Hamlib/blob/4.6.5/rigs/icom/xiegu.c#L391",
+        "default_ptt": "station"
+      }
+    },
+    "flex-6000": {
+      "rig": "FlexRadio 6000 series",
+      "firmware": null,
+      "hamlib_model": 23005,
+      "cat_defaults": null,
+      "ptt_methods": [],
+      "default_ptt": null,
+      "data_mode": null,
+      "hamlib_mode": null,
+      "audio_route": "local SmartSDR DAX; CAT on the local SmartSDR station",
+      "filter_hz": null,
+      "timeout_min_s": null,
+      "timeout_available": null,
+      "timeout_methods": [],
+      "stability": null,
+      "quirks": [
+        "Confirm the selected slice and DAX channel. Model 23005 denotes slice A."
+      ],
+      "status": "defaults, unqualified",
+      "capture_sha256": [],
+      "sources": {
+        "rig": "hamlib",
+        "hamlib_model": "hamlib",
+        "audio_route": "flex",
+        "quirks": "flex"
+      }
+    },
+    "generic-cat": {
+      "rig": "Generic local Hamlib CAT",
+      "firmware": null,
+      "hamlib_model": null,
+      "cat_defaults": null,
+      "ptt_methods": [
+        "cat"
+      ],
+      "default_ptt": "cat",
+      "data_mode": null,
+      "hamlib_mode": null,
+      "audio_route": "operator-selected external interface",
+      "filter_hz": null,
+      "timeout_min_s": null,
+      "timeout_available": null,
+      "timeout_methods": [],
+      "stability": null,
+      "quirks": [],
+      "status": "defaults, unqualified",
+      "capture_sha256": [],
+      "sources": {
+        "rig": "station",
+        "ptt_methods": "station",
+        "default_ptt": "station",
+        "audio_route": "station"
+      }
+    },
+    "generic-serial": {
+      "rig": "Generic serial RTS/DTR",
+      "firmware": null,
+      "hamlib_model": null,
+      "cat_defaults": null,
+      "ptt_methods": [
+        "rts",
+        "dtr"
+      ],
+      "default_ptt": "rts",
+      "data_mode": null,
+      "hamlib_mode": null,
+      "audio_route": "operator-selected external interface",
+      "filter_hz": null,
+      "timeout_min_s": null,
+      "timeout_available": null,
+      "timeout_methods": [],
+      "stability": null,
+      "quirks": [],
+      "status": "defaults, unqualified",
+      "capture_sha256": [],
+      "sources": {
+        "rig": "station",
+        "ptt_methods": "station",
+        "default_ptt": "station",
+        "audio_route": "station"
+      }
+    },
+    "generic-vox": {
+      "rig": "Generic VOX external interface",
+      "firmware": null,
+      "hamlib_model": null,
+      "cat_defaults": null,
+      "ptt_methods": [
+        "vox"
+      ],
+      "default_ptt": "vox",
+      "data_mode": null,
+      "hamlib_mode": null,
+      "audio_route": "operator-selected external interface",
+      "filter_hz": null,
+      "timeout_min_s": null,
+      "timeout_available": null,
+      "timeout_methods": [],
+      "stability": null,
+      "quirks": [],
+      "status": "defaults, unqualified",
+      "capture_sha256": [],
+      "sources": {
+        "rig": "station",
+        "ptt_methods": "station",
+        "default_ptt": "station",
+        "audio_route": "station"
+      }
+    }
+  }
+}

@@ -1,12 +1,13 @@
 """Append-only local observations. Field test exports mirror fixed-pair trials."""
 
 import csv
+import fcntl
 from datetime import datetime, timezone
 import os
 from pathlib import Path
 
 FIELDS = (
-    "utc session exchange event burst mode lane dial_hz watts duration_s id_sent "
+    "utc session exchange net source event burst mode lane dial_hz watts duration_s id_sent "
     "state result offset_hz override snr_db bytes elapsed_s"
 ).split()
 PAIR = (
@@ -18,10 +19,15 @@ PAIR = (
 def append(path, **row):
     path = Path(path)
     with os.fdopen(
-        os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600), "a", newline=""
+        os.open(path, os.O_RDWR | os.O_APPEND | os.O_CREAT, 0o600), "a+", newline=""
     ) as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        f.seek(0)
+        header = next(csv.reader(f), None)
+        if header is not None and header != FIELDS:
+            raise ValueError("burst-log schema differs; start a fresh station log")
         writer = csv.DictWriter(f, FIELDS)
-        if not f.tell():
+        if header is None:
             writer.writeheader()
         writer.writerow(dict(utc=datetime.now(timezone.utc).isoformat(), **row))
         f.flush()

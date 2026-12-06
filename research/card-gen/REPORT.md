@@ -56,10 +56,11 @@ Adversarial budget check: b7 (≤150 B) = **75 B** ✓. Range 75–1426 B across
 
 ## Budget gate
 
-Final run of `tools/check_slot_budgets.py` on HEAD 94b7ab5: **1283/1283 template and input budgets passed**
-(run twice, deterministic). Note: earlier session notes recorded "1281/1281"; re-running the identical command
-on this identical checkout yields 1283/1283, and no files outside research/card-gen were ever modified here —
-the earlier figure was a transcription error in my own notes, not a tree change.
+Final run of `tools/check_slot_budgets.py` on the merged tree (local branch research/card-gen,
+forward-merged with origin/main at e17876b): **1285/1285 template and input budgets passed**
+(run twice, deterministic). History: 1283/1283 measured earlier on work base 94b7ab5 (upstream added two
+cases between that base and e17876b); an even earlier session note said "1281/1281", which was a
+transcription error — the identical command never produced that count on this checkout.
 
 ## Worst remaining failures
 

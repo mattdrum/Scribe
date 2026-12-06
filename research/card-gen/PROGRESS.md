@@ -47,5 +47,6 @@ Live log for fresh-session pickup. Newest entries at the bottom. All numbers fro
   GENERATION_GUIDE.md, GAPS.md, REPORT.md. Final budget gate: **1283/1283 passed** on HEAD 94b7ab5.
 
 ## Next steps
-- None required for the brief. Optional (needs Matthew's go-ahead): open a DRAFT PR after forward-merging
-  main once #101's privacy-check fix lands; include research/card-gen/ as-is.
+- Draft PR: branch `research/card-gen` created, origin/main (e17876b) forward-merged (merge commit 7fceb5e),
+  generator re-run on merged tree (24/24 valid, bytes unchanged), budget gate **1285/1285** ×2, final contact
+  sheets committed. Push + DRAFT PR pending GitHub auth on this host (no gh CLI / no credentials found).

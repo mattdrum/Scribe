@@ -24,7 +24,7 @@ The −26 dB width spans the outermost PSD bins at or above the in-band mean min
 Use an analytic representation of positive-frequency USB audio. Mix the lane center to zero, low-pass and decimate to complex 2,000 samples/s. The draft granted-lane receiver in `quill/modem/lanes.py` uses a 321-tap FIR low-pass filter (670 Hz cutoff, Kaiser window with β = 8, 8 ksample/s input) before 4:1 decimation to retain cold-station offsets. This receiver choice leaves the transmitted waveform unchanged. Files use signed little-endian interleaved I,Q PCM16. Network fields use big-endian integers and bits most significant first. The following rates are **physical time**. In the prototype a 500-baud generator runs at an effective half-speed to produce HF250. Using the generator’s nominal numbers directly doubles the symbol rate.
 
 ```text
-2.240 s  preamble    | 1.760 s protected length | pilot/data body | 0.280 s postamble
+2.240 s  preamble    | 1.760 s protected header | pilot/data body | 0.280 s postamble
 56 × 40 ms tones       10 × 44 GMSK symbols       64 symbols/block   7 × 40 ms tones
 
 DATA body, one block       8 known pilots | up to 56 interleaved coded bits | +1 fill
@@ -35,7 +35,11 @@ compact DATA information   8-byte header | actual fragment | CRC32 | zero paddin
 
 **GMSK signs and pilots.** Map a bit 0 to +1 and 1 to −1. The pilot signs are [−1,−1,−1,−1,+1,−1,−1,−1]. Concatenate all header and body signs. Differentially precode each sign with the preceding sign, using +1 before the first header symbol. Each product contributes π/2 radians. BT is 0.25. For a sample-identical source use four samples/symbol on the internal 1 ksample/s physical grid. For j = −12…12, t = (j+0.5)/4, k = 2πBT/√ln2, g[j] = Q(k(t−0.5)) − Q(k(t+0.5)), where Q is the Gaussian upper tail. Normalize g to sum to 1. Insert three zeros between precoded signs, convolve with g, retain the centered input-length samples, cumulatively sum and take exp(iπ sum/2). Interpolate the joined burst to 2 ksample/s as above. These constants also define the waveform for a matched-filter or sequence detector.
 
-**Protected length.** Two bytes give the number of information octets after the header. Append CRC-16/CCITT-FALSE of those two bytes (poly 0x1021, init 0xFFFF, no reflection, no final XOR). Encode the 32 bits followed by six zero tail bits with a 64-state rate-1/2 convolutional code. Start at state zero. For each input b take register (state << 1) | b, output the parity of register AND octal 171 followed by parity with octal 133, then keep the low six bits. This yields 76 bits. Repeat indices 0…75 cyclically until there are 360, then permute their **positions** with NumPy PCG64 default_rng(8121).permutation(360). Form ten blocks of eight pilots followed by 36 selected bits. A receiver can sum the 360 soft observations by code-bit index, Viterbi-decode with zero termination and verify the CRC. A scheduled grant supplies an expected length, never permission to release unverified bytes.
+**Legacy capture header (revision 0, profile 0).** The file modem used for the worked example records a big-endian 16-bit information-block length. Its high byte is zero for all five legacy sizes below. Capture metadata or an explicitly agreed legacy session/grant supplies the frame kind. Require the expected padded length, binding where applicable, and the selected body checks. A length alone leaves the kind unclassified.
+
+**Proposed revision-1 header (#135).** The same 16-bit word carries the revision in bits 15–12, the profile in bits 11–8 and the padded information length in bits 7–0. The length counts octets including the body CRC. After verifying the header CRC, dispatch by revision and profile, then check the declared length and any grant against that profile. An unknown revision/profile, a mismatched kind or length, or a failed CRC yields no admission, ACK, delivery or peer-history update. A receiver never retries those bytes as another kind. Use revision 1 only with a peer known to support it. The five profiles below are the complete allocation in the draft, documented in `docs/adr/hf250-protected-profile.md` with known answers in `conformance/freeze/hf250-header.json`.
+
+**Header coding shared by both formats.** Append the big-endian CRC-16/CCITT-FALSE of the two word bytes (poly 0x1021, init 0xFFFF, no reflection, no final XOR). Encode the 32 bits followed by six zero tail bits with a 64-state rate-1/2 convolutional code. Start at state zero. For each input b take register (state << 1) | b, output the parity of register AND octal 171 followed by parity with octal 133, then keep the low six bits. This yields 76 bits. Repeat indices 0…75 cyclically until there are 360, then permute their **positions** with NumPy PCG64 default_rng(8121).permutation(360). Form ten blocks of eight pilots followed by 36 selected bits. A receiver can sum the 360 soft observations by code-bit index, Viterbi-decode with zero termination and verify the CRC. A scheduled grant supplies an expected length, never permission to release unverified bytes.
 
 **Payload FEC.** For wire length W octets set K = 8W and N = round(K/0.32) with ties to even. The systematic codeword consists of K payload bits followed by N−K accumulator bits. The following self-contained NumPy algorithm generates the parity rows and interleaver. A row is a list of codeword indices whose XOR must equal zero. Keep the check-node degree tie-breaker and RNG draw order for bit compatibility. Each new W resets both generators.
 
@@ -70,13 +74,15 @@ def tables(W):
 
 To encode, XOR the systematic bits in each row, then cumulatively XOR these row sums to obtain the parity bits. Given `checks, perm` above, transmit `codeword[perm]`. To invert, set `soft[perm] = received_soft`. Send ceil(N/56) body blocks of 8 pilots and 56 symbols. Fill trailing unoccupied symbol positions with +1. The reference receiver uses pilot-assisted channel estimates, soft sequence detection and layered LDPC belief propagation, clipped soft input and a 60-iteration cap. Require zero syndrome, canonical padding, a valid CRC and correct binding. A particular demodulator or iteration count is not required for interoperability.
 
-| W | Meaning | K / N | Body blocks | Full waveform, s | Length CRC16 |
-|---:|---|---:|---:|---:|---:|
-| 15 | Bitmap ACK | 120 / 375 | 7 | 6.072 | ECE0 |
-| 16 | Compact discovery identity | 128 / 400 | 8 | 6.328 | 0F3E |
-| 28 | Full discovery identity | 224 / 700 | 13 | 7.608 | CEB2 |
-| 124 | Bound compact DATA | 992 / 3,100 | 56 | 18.616 | A214 |
-| 134 | Explicit file modem DATA | 1,072 / 3,350 | 60 | 19.640 | EC41 |
+Each hex entry below is the complete four-byte header input before convolutional coding, in transmission order (16-bit word, then CRC-16). Both formats use the same 440 header symbols and the same body coding for a given W.
+
+| W (octets) | Frame kind | K / N | Body blocks | Full waveform, s | Legacy capture word + CRC | Proposed rev-1 word + CRC |
+|---:|---|---:|---:|---:|---|---|
+| 15 | Bitmap ACK | 120 / 375 | 7 | 6.072 | `000F ECE0` | `120F 89F1` |
+| 16 | Compact discovery heartbeat | 128 / 400 | 8 | 6.328 | `0010 0F3E` | `1410 C089` |
+| 28 | Full discovery heartbeat | 224 / 700 | 13 | 7.608 | `001C CEB2` | `151C 3234` |
+| 124 | Bound compact DATA | 992 / 3,100 | 56 | 18.616 | `007C A214` | `117C 9256` |
+| 134 | Explicit DATA | 1,072 / 3,350 | 60 | 19.640 | `0086 EC41` | `1386 BA61` |
 
 The draft Python recovery receiver in `quill/modem/hf250.py` searches ±400 physical Hz until correctly bound, then ±30/60/120/400 Hz according to misses and elapsed-time uncertainty. Mask guarded coarse onsets through hop 40. Thresholds are 2.25 at ±30 and 2.35 wider. Try up to two distinct wide candidates under a shared three-attempt budget. Marker drift correction and decision-directed recovery reuse the existing burst. Both endpoints retain independent carrier histories. The paired results are recorded in `docs/research/HF250_RECOVERY.md`. The baseline file replay below also decodes the clean worked frame. [File modem source](https://github.com/mattdrum/Scribe/tree/main/quill/modem)
 
@@ -99,7 +105,7 @@ The compact session and source are agreed out of band. Prepend those two u16s **
 
 ### Worked single-fragment message
 
-W1AW sends `HI` to W1QTH. Binding is session `1234` and source `4567` hexadecimal, object 7. All bytes below are hex. This is the **entire compact frame before PHY zero fill**, 48 bytes.
+**Legacy capture.** W1AW sends `HI` to W1QTH. Binding is session `1234` and source `4567` hexadecimal, object 7. The capture uses the legacy DATA header `007C A214` and ACK header `000F ECE0`. The hex dumps below begin at the transport layer, after the protected PHY header. This is the **entire compact frame before PHY zero fill**, 48 bytes.
 
 ```text
 00 07 00 24 6d 2a 9e e3
@@ -119,7 +125,7 @@ It confirms bit 0 of object 7. Altering the binding or message byte while retain
 
 ### How to receive a recorded burst
 
-Start with the worked frame above. From the repository root, use a Python environment with `quill/requirements.txt` installed. This example creates a local stereo I/Q WAV recording and its index using the file modem’s simulated radio, then passes only the capture, agreed binding and destination to the receiver. The decimal session and source below are hex `1234` and `4567`.
+Start with the legacy capture above. The following file replay uses the length-only header. For revision-1 header conformance use the protected-word vectors from #135. From the repository root, use a Python environment with `quill/requirements.txt` installed. This example creates a local stereo I/Q WAV recording and its index using the file modem’s simulated radio, then passes only the capture, agreed binding and destination to the receiver. The decimal session and source below are hex `1234` and `4567`.
 
 ```sh
 run_dir=$(mktemp -d)
@@ -152,7 +158,7 @@ The file reference allows four sends per missing fragment and chooses the least-
 
 ### Optional announcement in Testing mode
 
-The draft announcement rides on **standalone IDs only**, at the end of a contact or when the ten-minute ID is due during an exchange. Normal mode hides and disables the option. The operator must select Testing mode in each session and then enable the announcement. Settings show the added airtime and complete standalone duration for the local call, text and CW speed. The ordinary call comes first. The full default Morse text is `DE <CALL> QUILL INFO GITHUB.COM/MATTDRUM/SCRIBE` so a CW listener can copy the address. The same text follows in a public ASCII identity record, all in one key-down. DATA, ACK and other bursts keep their ordinary IDs and skip the announcement silently. If a standalone announcement cannot fit, the station sends the ordinary ID byte-for-byte and logs “announcement did not fit.” At 20 WPM the W1AW addition is 39.024 s and the standalone total is 42.290 s. The WA4XAB figures are 39.984 s and 44.316 s. The option never initiates a transmission. The proposed record is described in `docs/adr/proposed-quill-id-announcement.md`.
+The draft announcement rides on **standalone IDs only**, at the end of a contact or when the ten-minute ID is due during an exchange. Normal mode hides and disables the option. The operator must select Testing mode in each session and then enable the announcement. Settings show the added airtime and complete standalone duration for the local call, text and CW speed. The ordinary call comes first. The full default Morse text is `DE <CALL> QUILL INFO GITHUB.COM/MATTDRUM/SCRIBE` so a CW listener can copy the address. The same text follows in a public ASCII identity record, all in one key-down. DATA, ACK and other bursts keep their ordinary IDs and skip the announcement silently. If a standalone announcement cannot fit, the station sends the ordinary ID byte-for-byte and logs “announcement did not fit.” At 20 WPM the W1AW addition is 39.024 s and the standalone total is 42.290 s. The WA4XAB figures are 39.984 s and 44.316 s. The option never initiates a transmission. The proposed record is described in `docs/adr/proposed-quill-id-announcement.md`. Its experimental 64- and 80-octet lengths have no assigned revision-1 profile in #135.
 
 ## U.S. operating basis
 
@@ -161,7 +167,7 @@ QUILL is a publicly documented data technique under 47 CFR §97.309(a)(4) for th
 ## Versions, vectors and reporting
 
 - **2026-12-06, HF250 reference.** The proposed receiver recovery uses the existing markers and waveform. The field station and its controls are draft. Package I proposes P2P levels and feedback in `docs/adr/proposed-quill-p2p-session.md`. SMPL remains first post-alpha.
-- **Decoder checks.** Begin with the worked frame, explicit clean/bad-CRC M1 WAVs and the HF250 cascade IQ16 fixtures. Their manifest lists expected raw hex, input onset, attempt count and stage. Test wrong binding, nonzero padding, corrupt payload, duplicates and an unknown length. The draft cascade vector manifest is `quill/modem/fixtures/hf250-cascade/index.json`. [File modem fixtures](https://github.com/mattdrum/Scribe/tree/main/quill/modem/fixtures) · [Framing reference](https://github.com/mattdrum/Scribe/blob/main/quill/research/drift/framing.py) · [Transport](https://github.com/mattdrum/Scribe/blob/main/quill/research/net/transport.py)
+- **Decoder checks.** For legacy replay, begin with the worked frame, explicit clean/bad-CRC M1 WAVs and the HF250 cascade IQ16 fixtures. Their manifest lists expected raw hex, input onset, attempt count and stage. Test wrong binding, nonzero padding, corrupt payload, duplicates and an unknown length. The draft cascade vector manifest is `quill/modem/fixtures/hf250-cascade/index.json`. [File modem fixtures](https://github.com/mattdrum/Scribe/tree/main/quill/modem/fixtures) · [Framing reference](https://github.com/mattdrum/Scribe/blob/main/quill/research/drift/framing.py) · [Transport](https://github.com/mattdrum/Scribe/blob/main/quill/research/net/transport.py)
 - **Interop reports.** Include source SHA, sample rate, IQ ordering, station binding, expected and recovered payload hex or digest, header length, onset, carrier estimate, FEC/CRC outcome and the smallest reproducible fictional or synthetic capture. Identify the first stage at which the outputs disagree. [Report an interoperability issue](https://github.com/mattdrum/Scribe/issues)
 
 For the wider project context see the [net research](https://github.com/mattdrum/Scribe/blob/main/quill/research/NET_DESIGN.md), [flutter measurements](https://github.com/mattdrum/Scribe/blob/main/quill/research/channel/FLUTTER.md), and [QUILL icon source](https://github.com/mattdrum/Scribe/blob/main/docs/media/readme-v2/branding/quill.sbrd?raw=1).

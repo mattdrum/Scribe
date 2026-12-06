@@ -21,9 +21,7 @@ doc = templates.fill("classic-l", theme="dark", accent="#e63946", call="N0SIM", 
 ref = templates.fill_ref("classic-l", theme="dark", call="N0SIM", their_call="W1AW")   # by reference
 ```
 
-Loading: a receiver loads the manifest and `.sbtp` from this directory, or from a directory it chooses
-(`scribe.tplref.load_pack(dir)`; the sha256 is verified). The manifest has the same shape as the other versioned
-dictionaries (manifest + data file + hash, append-only ids) so a common GitHub updater can fetch them together.
+Alpha apps load the manifest and `.sbtp` from the installed release and verify the compiled file’s SHA-256. Only an app update can replace the library. The alpha must refuse separately downloaded, imported or cached starter packs and OTA library objects.
 
 ## Manifest format (`starter-pack-v1.json`)
 
@@ -60,9 +58,7 @@ send the filled-in card.
 
 ## Dictionary framework
 
-The starter pack is **dictionary id 7** (`starter`) in the dictionary registry (SPEC section 32.1). It uses the same
-update path as the others: `spec/dictionaries/manifest.json` lists `starter-pack-v1.json` with its size, SHA-256 and raw
-URL, and the compiled `starter-pack-v1.sbtp` as a *companion* file of that version (same fields; the update client fetches
-and verifies both, into `~/.cache/scribe/dictionaries/starter/v1/`). `scribe.tplref.load_pack()` prefers the newest cached
-version over the copy in the repository. Allocation, checked against the dictionary framework: ext 67 / capability bit
-131072 / SPEC section 31 here; ext 68 / 262144 / section 32 there.
+The starter pack is dictionary 7. The dictionary catalog lists its palette and compiled companion.
+In the alpha the Python updater skips dictionary 7. The reader verifies both installed files against
+`spec/library/manifest-v1.json`. A matching copy in the update cache cannot supply a template.
+Ext 67 uses capability 131072 (SPEC §31). Ext 68 uses capability 262144 (SPEC §32).

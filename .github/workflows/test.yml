@@ -74,7 +74,10 @@ jobs:
           node research/shared-board/model.test.mjs
       - name: Install the reference CLI and render outside the checkout
         run: |
-          python -m pip install --no-deps .
+          python -m pip install build
+          python -m build --outdir "$RUNNER_TEMP/dist"
+          python tools/check_packaged_library.py "$RUNNER_TEMP"/dist/*.whl "$RUNNER_TEMP"/dist/*.tar.gz
+          python -m pip install --no-deps "$RUNNER_TEMP"/dist/*.whl
           cd "$RUNNER_TEMP"
           scribe render "$GITHUB_WORKSPACE/samples/starter/templates/minimal-l/minimal-l.ref.sbrd" wheel-qsl.png
           python - <<'PY'

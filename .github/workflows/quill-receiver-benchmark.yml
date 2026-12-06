@@ -1,0 +1,32 @@
+name: QUILL research receiver cost
+on:
+  push:
+    branches: [side-r1/hf250-stress]
+    paths:
+      - tools/sim/quill/hardening/benchmark.py
+      - tools/sim/quill/hardening/experiment.py
+      - .github/workflows/quill-receiver-benchmark.yml
+permissions:
+  contents: read
+jobs:
+  native-arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy==2.5.5 scipy==1.18.1 numba==0.68.1
+      - name: Measure file-only HF250 receiver on native ARM64
+        run: |
+          set -euo pipefail
+          uname -m
+          lscpu | head -25
+          script=tools/sim/quill/hardening/benchmark.py
+          python "$script" prepare "$RUNNER_TEMP/iq"
+          for policy in stock marker; do
+            python "$script" run "$RUNNER_TEMP/iq" --platform native-arm64 --policy "$policy" | tee "$RUNNER_TEMP/$policy.csv"
+          done

@@ -1,13 +1,13 @@
-import {prepareScore, previewDuration, previewFps, scheduleScore} from "./audio.js";
+import {prepareScore, previewDuration, scheduleScore} from "./audio.js";
 
 // Each card surface owns its clock. Only one preview can play audio at a time.
 let foreground;
 export function cardPlayback(controls, paint, onError) {
   const play = controls.querySelector("[data-play]");
   const stop = controls.querySelector("[data-stop]");
-  let frame, audio, time = 0, duration = 0, visual = 0, fps = 12, loop = false, score;
+  let frame, audio, time = 0, duration = 0, visual = 0, loop = false, score, finishPreview, editing = false;
   function buttons() {
-    controls.hidden = !duration;
+    controls.hidden = editing || !duration;
     play.textContent = frame == null ? "Play" : "Pause";
     stop.hidden = frame == null && !time;
   }
@@ -17,16 +17,20 @@ export function cardPlayback(controls, paint, onError) {
     if (foreground === pause) foreground = null;
     if (audio) { audio.close().catch(() => {}); audio = null; }
     buttons();
+    const done = finishPreview;
+    finishPreview = null;
+    done?.();
   }
   function seek(seconds) {
     time = Math.min(duration, Math.max(0, seconds));
     paint(time);
     buttons();
   }
-  function start() {
+  function start(previewFinished) {
     if (!duration || frame != null) return;
     foreground?.();
-    if (time >= duration) seek(0);
+    finishPreview = previewFinished;
+    if (time >= duration && !previewFinished) seek(0);
     const offset = time;
     const origin = performance.now() - offset * 1000;
     if (score.events.length) {
@@ -46,11 +50,11 @@ export function cardPlayback(controls, paint, onError) {
     function tick(now) {
       try {
         const elapsed = Math.max(0, (now - origin) / 1000);
-        const sample = elapsed >= duration ? duration : Math.max(offset, Math.floor(elapsed * fps) / fps);
+        const sample = Math.min(elapsed, duration);
         if (sample !== time) { time = sample; paint(time); }
         if (elapsed >= duration) {
           pause();
-          if (loop) start();
+          if (loop && !previewFinished) start();
         } else frame = requestAnimationFrame(tick);
       } catch (error) { pause(); onError(error); }
     }
@@ -62,7 +66,6 @@ export function cardPlayback(controls, paint, onError) {
     visual = previewDuration(raw);
     score = prepareScore(view.audio, doc);
     duration = Math.max(visual, score.duration);
-    fps = previewFps(view.timeline?.fps);
     loop = Boolean(view.timeline?.loop);
     if (!duration) { pause(); time = 0; }
     buttons();
@@ -75,7 +78,15 @@ export function cardPlayback(controls, paint, onError) {
   buttons();
   return {
     configure, reset, pause,
-    autoplay() { if (document.documentElement.dataset.autoplay !== "off") start(); },
+    setEditing(value) { editing = value; reset(); },
+    preview(seconds, done) {
+      if (!duration || !editing) return false;
+      pause();
+      seek(seconds);
+      start(done);
+      return true;
+    },
+    autoplay() { if (!editing && document.documentElement.dataset.autoplay !== "off") start(); },
     seek(seconds) {
       const resume = frame != null;
       pause();

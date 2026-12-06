@@ -1,3 +1,4 @@
+import {animationPane, hiddenObject, highlightObject} from "./animation-pane.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
 import { measureProjections } from "./model.js";
@@ -25,7 +26,7 @@ import {
 
 const showMapDetail = mapDetail();
 let exporting = false;
-let cardForm, updateRadio;
+let cardForm, updateRadio, animation;
 let admitted = false, fieldsValid = true;
 const $ = (id) => document.getElementById(id);
 const pageNav = createPageNav(showPage);
@@ -99,6 +100,7 @@ const state = {
   points: [],
   drag: null,
   clipboard: null,
+  editing: false,
   viewOnly: false,
   nudges: new Map(),
   orbit: { yaw: 0, pitch: 0, zoom: 0 },
@@ -293,7 +295,7 @@ function showBytes(bytes) {
   formRecordStatus($("form-version"),state.doc);
   const info = receiver(bytes, state.time || 0);
   state.view = info;
-  measureProjections(state.doc,info);
+  measureProjections(state.doc,info,state.time);
   const account = JSON.parse(state.api.inspect(state.bytes));
   indexCommands(account);
   if (bytes === state.received && !state.receipt) {
@@ -341,7 +343,6 @@ function showBytes(bytes) {
       notes.append(p);
     }
   }
-  const timeline = info.timeline?.duration_ms || 0;
   const media = player.configure(info, state.doc);
   state.duration = media.duration;
   if (media.limited) {
@@ -350,8 +351,9 @@ function showBytes(bytes) {
     warning.textContent = "Playback stops at the receiver’s preview limit.";
     notes.append(warning);
   }
-  $("scrub").hidden = document.querySelector('label[for="scrub"]').hidden = !state.duration;
+  $("scrub").hidden = document.querySelector('label[for="scrub"]').hidden = !state.duration || state.editing;
   $("scrub").max = String(Math.round(state.duration * 1000));
+  animation?.sync();
   updateFileActions();
   const verify = $("verify");
   const verified = state.session.changed ? info.verified : (state.receipt?.verified ?? info.verified);
@@ -374,6 +376,7 @@ function updateFileActions() {
   updateRadio?.();
 }
 function updateCommands() {
+  $("mode").disabled = !admitted;
   const hits = state.selected.map(id => resolve(state.doc, id)).filter(hit => hit?.op);
   const first = hits[0];
   const sameDrawing = admitted && first?.chunk.type === "D" && hits.every(hit => hit.list === first.chunk.ops);
@@ -386,16 +389,21 @@ function updateCommands() {
   $("symbol").disabled = !sameDrawing || nextUserId(state.doc) == null;
   $("undo").disabled = !state.session?.canUndo;
   $("redo").disabled = !state.session?.canRedo;
-  for (const tool of $("tools").children) tool.disabled = !admitted;
-  const viewChanged = state.nudges.size || state.hidden.size || state.mapZoom !== 1 ||
+  for (const tool of $("tools").children) {
+    tool.disabled = !state.editing || !admitted;
+    if (!state.editing) tool.dataset.reason = "Choose Edit to use the drawing tools";
+    else delete tool.dataset.reason;
+  }
+  const viewChanged = state.nudges.size || state.mapZoom !== 1 ||
     state.mapPan.x || state.mapPan.y || Object.values(state.orbit).some(Boolean);
-  $("reset-view").hidden = !state.received || !(state.session?.changed || viewChanged);
+  $("clear-adjustments").disabled = !viewChanged;
+  $("reset-view").hidden = !state.received || !state.session?.changed;
 }
 function drawOverlay() {
   updateCommands();
   const svg = $("picture").querySelector("svg");
   const overlay = $("overlay");
-  if (!svg) { overlay.innerHTML = ""; return; }
+  if (!svg || !state.editing) { overlay.replaceChildren(); return; }
   const w = Number(svg.getAttribute("width")) || 1;
   const h = Number(svg.getAttribute("height")) || 1;
   overlay.setAttribute("viewBox", `0 0 ${w} ${h}`);
@@ -512,10 +520,14 @@ function finishDraw(ops) {
 }
 
 function onDown(ev) {
-  if (!admitted || ev.button !== 0 || ev.target.closest("button, input, select")) return;
-  if (state.viewOnly && !ev.altKey && pageNav.activateAt(state.view?.links, ...point(ev, false))) return;
+  if (animation?.locked || !admitted || ev.button !== 0 || ev.target.closest("button, input, select")) return;
+  if ((!state.editing || state.viewOnly) && !ev.altKey && pageNav.activateAt(state.view?.links, ...point(ev, false))) return;
   if (!state.doc) return;
-  if (cardForm.active) { cardForm.place(point(ev, false)); return; }
+  if (cardForm.active) { if (state.editing) cardForm.place(point(ev, false)); return; }
+  if (!state.editing) {
+    if (ev.altKey && overMap(point(ev,false))) state.drag = {kind:"pan",cx:ev.clientX,cy:ev.clientY,pan:{...state.mapPan}};
+    return;
+  }
   const p = point(ev);
   if (state.tool === "part" || state.tool === "wire") {
     circuit.canvasClick(point(ev, false));
@@ -1451,6 +1463,31 @@ function applyMapView() {
   drawOverlay();
 }
 
+function setEditMode(editing) {
+  state.editing = editing;
+  $("qso-form").inert = !editing;
+  state.drag = state.draft = null;
+  state.points = [];
+  state.selected = [];
+  state.inspected = null;
+  state.tool = "select";
+  state.viewOnly = false;
+  $("viewonly").checked = false;
+  $("popover").hidden = true;
+  document.body.classList.toggle("card-edit", editing);
+  $("mode").textContent = editing ? "Done" : "Edit";
+  $("mode").title = editing ? "Keep changes and return to view mode" : "Edit this card";
+  $("editing-banner").hidden = !editing;
+  for (const node of document.querySelectorAll("#draw-panel, #libraries-panel, .tree-panel, #props-panel")) node.hidden = !editing;
+  if (editing) $("draw-panel").open = true;
+  animation?.mode(editing);
+  if (state.view && state.session) seek(0);
+  $("scrub").hidden = document.querySelector('label[for="scrub"]').hidden = editing || !state.duration;
+  updateGuide();
+  markTool();
+  drawOverlay();
+  animation?.mark();
+}
 function clearView() {
   state.cycle = null;
   circuit?.reset();
@@ -1641,6 +1678,7 @@ async function exportAnimation(kind) {
 async function openBytes(bytes, name, {autoplay = true} = {}) {
   checkInputSize(bytes.byteLength);
   cardForm.close();
+  setEditMode(false);
   clearView();
   state.receipt = null;
   state.loadNotice = "";
@@ -1696,6 +1734,7 @@ function newDrawing() {
   state.session=openSession(state.api.encode(JSON.stringify(state.doc)));state.doc=state.session.model;state.doc.names={};
   state.received = null;
   admitted = true;
+  setEditMode(true);
   $("save-original").disabled = true;
   state.originalContent = null;
   state.dirty = true;
@@ -1763,13 +1802,16 @@ function seek(time) {
   state.time = time;
   $("scrub").value = String(Math.round(time * 1000));
   if (state.view?.timeline?.duration_ms) {
-    paintFrame(receiver(state.displayBytes || state.bytes, time));
+    const info = receiver(state.displayBytes || state.bytes, time);
+    state.view = info;
+    if (state.editing && !animation?.locked) measureProjections(state.doc, info, time);
+    paintFrame(info);
     if (state.inspected || state.selected.length) drawOverlay();
   }
 }
 
 function onKey(ev) {
-  if(document.querySelector("dialog[open]") || document.body.classList.contains("reviewing-send"))return;
+  if(!state.editing || animation?.locked || document.querySelector("dialog[open]") || document.body.classList.contains("reviewing-send"))return;
   if (!cardForm || cardForm.active) return;
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName);
   if (typing) return;
@@ -1821,7 +1863,10 @@ function layoutControls() {
   if (narrow.matches) $("mobile-actions").append($("document-actions"));
   else $("bytes").before($("document-actions"));
 }
-function showTools() {
+function showTools(enterEditor) {
+  if (enterEditor) setEditMode(true);
+  $("draw-panel").hidden = false;
+  if (!state.editing) $("tool-hint").textContent = "Choose Edit to use the drawing tools.";
   $("draw-panel").open = true;
   if (narrow.matches) $("view").scrollIntoView({block: "start"});
   else $("draw-panel").scrollIntoView({block: "start"});
@@ -1832,7 +1877,9 @@ async function main() {
   updateCommands();
   updateFileActions();
   narrow.addEventListener("change", layoutControls);
+  $("mode").onclick = () => setEditMode(!state.editing);
   $("jump-draw").onclick = () => {
+    setEditMode(true);
     $("draw-panel").open = true;
     $("draw-panel").querySelector("summary").focus();
     $("draw-panel").scrollIntoView({block: "start"});
@@ -1840,12 +1887,24 @@ async function main() {
   $("open").addEventListener("click", () => $("file").click());
   setStatus("Loading the preview engine…");
   state.api = await loadCore();
+  animation = animationPane($("animation-pane"), {
+    model: () => state.doc, player, paint:seek, canvas:$("view"),
+    change(edit) {
+      const draft = clone(state.doc);
+      edit(draft); snapshot(); state.doc = draft;
+      return refresh("Updated animation.");
+    },
+    highlight(id, time) {
+      const bytes = state.session.preview(hiddenObject(clone(state.doc), id));
+      highlightObject($("picture").querySelector("svg"), receiver(bytes, time).svg);
+    },
+  });
   bindFormEntry($("fill-form"),{
     model:()=>state.doc,info:raw=>JSON.parse(state.api.form_info(raw)),
     onClose() {
       // Leave compact template editing without expanding or replacing the card.
       if (cardForm.active) { cardForm.close(); refresh(); }
-      showTools();
+      showTools(false);
     },
     async commit(index,chunk){
       snapshot();
@@ -1857,9 +1916,10 @@ async function main() {
     snapshot, refresh, inspectDetail, markTool, drawOverlay, setStatus,
   });
   cardForm = qsoCards(state.api, {
-    availability(ok) { fieldsValid = ok; updateFileActions(); }, blank: newDrawing, async unlock(bytes, name) { await openBytes(bytes, name); showTools(); }, openSession, currentSession:()=>state.session,
+    availability(ok) { fieldsValid = ok; updateFileActions(); }, blank: newDrawing, async unlock(bytes, name) { await openBytes(bytes, name); showTools(true); }, openSession, currentSession:()=>state.session,
     display(bytes,session) {
       clearView();
+      setEditMode(true);
       if(state.session!==session){state.received=state.receipt=null;}
       state.pending=null;state.selected=[];state.hidden.clear();
       state.bytes = state.displayBytes = bytes;
@@ -1927,6 +1987,16 @@ async function main() {
   $("reset-view").addEventListener("click", resetView);
   $("save-original").onclick=()=>downloadBytes(drawingFilename("-original.sbrd"),state.session.original());
   $("save-new").addEventListener("click", saveNewFile);
+  $("clear-adjustments").onclick = () => {
+    state.selected = [];
+    state.cycle = state.inspected = null;
+    $("popover").hidden = true;
+    state.nudges.clear();
+    state.orbit = {yaw:0, pitch:0, zoom:0};
+    state.mapPan = {x:0, y:0};
+    state.mapZoom = 1;
+    refresh("View adjustments cleared.");
+  };
   $("save-view").addEventListener("click", saveSidecar);
   $("export-png").addEventListener("click", () => exportFrame("png").catch(err => setStatus(err.message)));
   $("export-jpeg").addEventListener("click", () => exportFrame("jpeg").catch(err => setStatus(err.message)));

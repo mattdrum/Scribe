@@ -19,6 +19,9 @@ test("first phone screen shows the entire QSL and its byte count before either l
   await expect(card).toBeInViewport({ratio: 1});
   await expect(page.locator("#bytes")).toBeInViewport({ratio: 1});
   const {y, height} = await card.boundingBox();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  expect(y).toBeGreaterThanOrEqual(0);
+  expect(y + height).toBeLessThanOrEqual(844);
   expect(y).toBeLessThan(100);
   for (const id of ["qso-library", "sample-library"]) {
     const panel = page.locator("#" + id);
@@ -120,6 +123,8 @@ for (const mobile of [false,true]) {
     await expect(page.locator("#view")).toBeFocused();
     await expect(page.locator("#picture svg.recv")).toBeInViewport();
     await expect(page.locator('#tools [data-tool="select"]')).toBeInViewport();
+    await expect(page.locator("#mode")).toHaveText("Edit");
+    await expect(page.locator('#tools [data-tool="select"]')).toBeDisabled();
     expect(await saved(page)).toEqual(hero);
     await page.getByLabel("Card design").selectOption("5");
     const compact = await saved(page);
@@ -133,6 +138,7 @@ for (const mobile of [false,true]) {
 }
 test("selection, history and reset share their command and shortcut state", async ({page}) => {
   await visit(page, 1366, 850);
+  await page.getByRole("button", {name:"Edit",exact:true}).click();
   const group = page.locator("#group"), undo = page.locator("#undo"), reset = page.locator("#reset-view");
   await expect(group).toBeDisabled();
   await expect(group).toHaveAttribute("aria-description", /two or more/);

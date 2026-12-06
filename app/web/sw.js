@@ -1,10 +1,10 @@
 import { cacheExampleCatalog } from "./receive-input.mjs";
 
 const CACHE_PREFIX = "scribe-viewer-v";
-const CACHE = CACHE_PREFIX + "26-form-readability";
+const CACHE = CACHE_PREFIX + "27-animation-pane";
 const CORE = ["./radio/receiver.js", "./radio/rx-worker.js", "./radio/rx-worklet.js", "./radio/bulletin.js", "./radio/fm.wasm", "./radio/bulletin_bg.wasm", "./", "./index.html", "./starter-library.mjs", "./station.mjs", "./saved-library.mjs", "./shell.css", "./terrain.webp", "./app.css", "./app.js", "./receive-input.mjs", "./pages.mjs", "./basemap.js", "./editor.js", "./editor-model.mjs", "./document-session.mjs", "./form-entry.mjs", "./form-record.mjs", "./signature-dialog.mjs", "./placement-properties.mjs", "./fm.js", "./dicts.js", "./matcher.js", "./audio.js", "./manifest.webmanifest", "./icon.svg", "./vendor/jsQR.js", "./scribe_core.wasm", "./dictionaries/manifest.json", "./dictionaries/equipment-dict-v1.json", "./dictionaries/lexicon-v1.json", "./dictionaries/starter-pack-v1.json", "./dictionaries/starter-pack-v1.sbtp"];
 
-CORE.push("./form-entry.css", "./button-help.mjs", "./card-playback.mjs", "./send-review.mjs", "./quill-monitor.css", "./desktop.css", "./desktop.mjs", "./quill-monitor.mjs", "./quill-replay.mjs", "./appearance.css", "./appearance.js");
+CORE.push("./animation-pane.mjs", "./animation-pane.css", "./form-entry.css", "./button-help.mjs", "./card-playback.mjs", "./send-review.mjs", "./quill-monitor.css", "./desktop.css", "./desktop.mjs", "./quill-monitor.mjs", "./quill-replay.mjs", "./appearance.css", "./appearance.js");
 CORE.push("./custom-forms.html", "./custom-forms.css", "./custom-forms.mjs", "./custom-form-model.mjs", "./form-bulletin.mjs", "./response-store.mjs");
 
 self.addEventListener("install", (event) => {

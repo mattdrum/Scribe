@@ -427,3 +427,12 @@ body.app.qso-mode main.app-shell { grid-template-columns: minmax(250px,330px) mi
 #review-picture svg { max-width: 100%; height: auto; max-height: 50vh; }
 .text-copy pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
 #review-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.receipt-action { align-self: start; }
+.receipt-action:has([hidden]) { display: none; }
+body.app:not(.card-edit) main.app-shell > aside:last-child { display: none; }
+@media (min-width: 861px) {
+  body.app:not(.card-edit) main.app-shell { grid-template-columns: 280px minmax(0,1fr); }
+}
+
+body.app:not(.card-edit) #draw-panel > :not(summary, #tools, #tool-hint) { display: none; }

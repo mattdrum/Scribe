@@ -15,6 +15,7 @@ async function open(page, bytes = qrp) {
   await page.goto("/");
   await page.locator("#file").setInputFiles({name:"circuit.sbrd",mimeType:"application/octet-stream",buffer:bytes});
   await expect(page.locator("#name")).toHaveText("circuit.sbrd");
+  await page.getByRole("button", {name:"Edit",exact:true}).click();
 }
 async function point(page, x, y) {
   const pos = await page.locator("#picture svg").evaluate((svg, [x,y]) => {

@@ -15,6 +15,8 @@ const commands = {
   "finish-points": ["Finish this path", "Place at least two points", "Enter"],
   "finish-path": ["Finish this path", "Place at least two points", "Enter"],
   "cancel-points": ["Discard unfinished points", "Start a path or arc", "Escape"],
+  "clear-adjustments": ["Restore the original map, camera and local object positions", "The view is already at its original position"],
+  fit: ["Fit the card to the viewing area", "The card already fits the view"],
   "reset-view": ["Restore the card as opened"],
   "export-gif": ["Export the animation as GIF", "Open a card with a timeline and finish any current export"],
   "export-webm": ["Export the animation as WebM", "Requires a timeline, WebM recording support and an idle exporter"],

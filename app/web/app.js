@@ -23,14 +23,16 @@ let preparedCard = null;
 const sendable = () => Boolean(preparedCard || (current?.transferComplete && editor.hasValidCard()));
 const sendingBytes = () => preparedCard?.bytes ?? editor.fileBytes();
 let catalog = [];
-const player = cardPlayback($("playback"), seconds => {
-  if (!current?.view.timeline?.duration_ms) return;
-  const bytes = editor.editing() ? editor.previewBytes() : current.bytes;
+let renderedFrameBytes;
+function paintAnimationFrame(seconds) {
+  if (!current?.view?.timeline?.duration_ms) return;
+  const bytes = renderedFrameBytes ?? current.bytes;
   current.view = viewOf(bytes, seconds, current.page ?? 0, current.extra);
   $("viewport").innerHTML = current.view.svg;
   showMapDetail(svgEl(), current.view.tiles);
   applyPan();
-}, showOpenError);
+}
+const player = cardPlayback($("playback"), paintAnimationFrame, showOpenError);
 let camTimer = null;
 let desktop = null, updateRadio;
 const replay = replaySession();
@@ -324,8 +326,8 @@ function applyPan() {
   $("zoom-in").disabled = pan.z >= 8;
   $("zoom-out").disabled = pan.z <= 0.15;
   const fitted = current?.fitPan;
-  $("reset-view").hidden = !current || !(editor.differsFromReceipt() || (fitted &&
-    (pan.x !== fitted.x || pan.y !== fitted.y || pan.z !== fitted.z)));
+  $("fit").disabled = !fitted || (pan.x === fitted.x && pan.y === fitted.y && pan.z === fitted.z);
+  $("reset-view").hidden = !current || !editor.differsFromReceipt();
   const t = `translate(${pan.x}px, ${pan.y}px) scale(${pan.z})`;
   for (const id of ["viewport", "underlay", "overlay"]) {
     const n = $(id);
@@ -376,6 +378,7 @@ function fullSpice() {
 }
 
 function show(view, renderedBytes = null) {
+  renderedFrameBytes = renderedBytes ?? current.bytes;
   $("document-title").textContent = catalog.find(item => item.id === current.name)?.name || current.name || "Document";
   $("app-error").hidden = true;
   $("empty").hidden = true;
@@ -760,6 +763,7 @@ async function detectDesktop() {
 }
 
 editor.bind({
+  player, paintAnimationFrame,
   get current() { return current; },
   set current(v) { current = v; },
   reviewCard(bytes, name) {
@@ -775,6 +779,7 @@ let drag = null;
 let drawing = false;
 $("stage").addEventListener("pointerdown", (e) => {
   const svg = svgEl();
+  if (editor.previewing()) return;
   if (e.button === 0 && !e.altKey && !editor.editing() && current && svg) {
     const box = svg.getBoundingClientRect();
     const x = (e.clientX - box.left) * current.view.width / box.width;

@@ -57,6 +57,7 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
   await expect(page.getByLabel("Theme",{exact:true})).toHaveValue("13");
   await expect(svg).toBeVisible();
   expect(await svg.innerHTML()).toBe(artwork);
+  await page.getByRole("button", {name:"Edit", exact:true}).tap();
   await page.getByRole("button",{name:"Open template in editor"}).tap();
   await expect(page.locator("#tools")).toBeVisible();
   const expanded = await describe(await save(page));

@@ -296,9 +296,36 @@ function apply(m, x, y) {
   return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 }
 
+// Evaluate V1 §5 TRACK keys at the displayed time, in 10 ms ticks.
+export function sampleTrack(op, tick) {
+  const keys = op[4], first = keys[0], last = keys.at(-1);
+  if ((op[3] & 128) && tick > last[0] && last[0] > first[0])
+    tick = first[0] + (tick-first[0]) % (last[0]-first[0]);
+  if (tick <= first[0]) return first[1];
+  const i = keys.findIndex(([t]) => t >= tick);
+  if (i < 0) return last[1];
+  const [a,x] = keys[i-1], [b,y] = keys[i];
+  const ease = op[3] & 127;
+  if (ease === 1 || a === b) return x;
+  const u = (tick-a)/(b-a);
+  return x + (y-x)*(ease === 2 ? u*u*(3-2*u) : u);
+}
+
 const projectionBoxes=new WeakMap();
-export function measureProjections(doc,receiver){
+const animatedPoses = new WeakMap();
+export function measureProjections(doc,receiver,seconds=0){
   if(!doc)return;
+  if (receiver?.timeline?.duration_ms) {
+    const poses = new Map();
+    for (const chunk of doc.chunks) if (chunk.type === "A") {
+      for (const op of chunk.ops) if (op[0] === "TRACK" && op[4]?.length) {
+        const values = poses.get(op[1]) ?? [];
+        if (op[2] <= 5) values[op[2]] = sampleTrack(op, seconds * 100);
+        poses.set(op[1], values);
+      }
+    }
+    animatedPoses.set(doc, poses);
+  } else animatedPoses.delete(doc);
   const measured=new Map();
   for(const {source,bounds:[x,y,r,b]} of receiver?.projections??[]){
     const op=resolve(doc,source)?.op;
@@ -397,12 +424,12 @@ function linPoints(hex) {
 export function boxes(doc) {
   const map = new Map();
   (doc.chunks || []).forEach((chunk, ci) => {
-    measure(chunk.ops || [], [1, 0, 0, 1, 0, 0], `c${ci}.o`, map);
+    measure(chunk.ops || [], [1, 0, 0, 1, 0, 0], `c${ci}.o`, map, animatedPoses.get(doc));
   });
   return map;
 }
 
-function measure(ops, m, idBase, map) {
+function measure(ops, m, idBase, map, poses) {
   const stack = [];
   for (let i = 0; i < ops.length; i++) {
     const op = ops[i];
@@ -412,7 +439,7 @@ function measure(ops, m, idBase, map) {
       stack.push(m.slice());
       const [a, b] = span(ops, i);
       const child = new Map();
-      measure(ops.slice(a + 1, b - 1), m.slice(), `${id}.b`, child);
+      measure(ops.slice(a + 1, b - 1), m.slice(), `${id}.b`, child, poses);
       let box = null;
       for (const value of child.values()) box = union(box, value);
       if (box) map.set(id, box);
@@ -422,7 +449,14 @@ function measure(ops, m, idBase, map) {
       continue;
     }
     if (n === "POP") continue;
-    if (n === "TRANSLATE") m = mul(m, [1, 0, 0, 1, op[1], op[2]]);
+    if (n === "OBJ" && poses?.has(op[1])) {
+      const [tx=0, ty=0, turn=0, scale=256, opacity=255, visible=1] = poses.get(op[1]);
+      // PUSH/POP scopes the object's transform and visibility in the receiver.
+      if (visible < 0.5 || opacity <= 0) return;
+      const [x,y] = op[2], radians = turn * TAU / 1024;
+      const c = scale * Math.cos(radians) / 256, s = scale * Math.sin(radians) / 256;
+      m = mul(m, [c,s,-s,c,x+tx-c*x+s*y,y+ty-s*x-c*y]);
+    } else if (n === "TRANSLATE") m = mul(m, [1, 0, 0, 1, op[1], op[2]]);
     else if (n === "ROTATE") {
       const t = (op[1] || 0) / 1024 * TAU;
       const c = Math.cos(t), s = Math.sin(t);
@@ -430,7 +464,7 @@ function measure(ops, m, idBase, map) {
     } else if (n === "SCALE") m = mul(m, [(op[1] || 256) / 256, 0, 0, (op[2] || 256) / 256, 0, 0]);
     else if (n === "SYMDEF" || n === "REPEAT") {
       const body = bodyOf(op);
-      if (body) measure(body, m.slice(), `${id}.b`, map);
+      if (body) measure(body, m.slice(), `${id}.b`, map, poses);
     } else {
       const box = cornersOf(op, m);
       if (box) map.set(id, box);

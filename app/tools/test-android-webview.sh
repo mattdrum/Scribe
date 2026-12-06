@@ -11,13 +11,4 @@ fi
 test -f "$apk"
 adb install -r "$apk"
 adb shell monkey -p org.scribe.viewer -c android.intent.category.LAUNCHER 1
-for attempt in {1..60}; do
-  pid=$(adb shell pidof -s org.scribe.viewer 2>/dev/null || true)
-  pid=$(echo "$pid" | tr -d '\r')
-  if [[ -n "$pid" ]] && adb shell cat /proc/net/unix | grep -F "webview_devtools_remote_${pid}" >/dev/null; then break; fi
-  sleep 1
-done
-test -n "$pid"
-adb forward tcp:9222 "localabstract:webview_devtools_remote_${pid}"
-trap 'adb forward --remove tcp:9222' EXIT
 node web/smoke/android-card-controls.mjs

@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="quill-monitor.css">
   <link rel="stylesheet" href="appearance.css">
   <link rel="stylesheet" href="form-entry.css">
+  <link rel="stylesheet" href="animation-pane.css">
   <script src="appearance.js"></script>
   <script type="module" src="button-help.mjs"></script>
 </head>
@@ -117,7 +118,7 @@
   </section>
   <section id="document" aria-labelledby="document-title" hidden>
     <div class="page-heading document-heading"><div><span class="mode" id="mode-label">viewer</span><h1 id="document-title" tabindex="-1">Document</h1></div>
-      <div class="actions"><button id="mode" type="button">Edit</button><button id="save" class="primary" type="button">Save .sbrd</button><span id="signature-status" role="status" hidden></span><button id="save-original" type="button" disabled>Save received original</button><button id="share" type="button">Share</button><a id="send-current" class="button" href="#send">Send</a></div>
+      <div class="actions"><button id="mode" type="button" title="Edit this card">Edit</button><span id="editing-banner" hidden>Editing</span><button id="save" class="primary" type="button">Save .sbrd</button><span id="signature-status" role="status" hidden></span><button id="save-original" type="button" disabled>Save received original</button><button id="share" type="button">Share</button><a id="send-current" class="button" href="#send">Send</a></div>
     </div>
     <div class="studio">
       <div class="canvas-column">
@@ -153,6 +154,7 @@
     </div>
       </div>
       <aside class="inspector">
+        <section id="animation-pane" hidden></section>
         <nav class="section-switch" aria-label="Document tools">
           <button type="button" data-panel="details" aria-current="true">Details</button>
           <button type="button" data-panel="insert">Insert</button>

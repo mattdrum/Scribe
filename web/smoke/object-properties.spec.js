@@ -16,6 +16,7 @@ async function openDiagram(page) {
   await page.goto("/");
   await page.locator('#samples [data-id="diagram"]').click();
   await expect(rows(page, "RRECT")).toHaveCount(4);
+  await page.locator("#mode").click();
 }
 
 test("edit a selected station box, change one text colour, export and reopen", async ({ page }) => {
@@ -48,6 +49,7 @@ test("edit a selected station box, change one text colour, export and reopen", a
   await page.locator("#save").click();
   const bytes = readFileSync(await (await event).path());
   await page.locator("#file").setInputFiles({ name: "edited.sbrd", mimeType: "application/octet-stream", buffer: bytes });
+  await page.getByRole("button", {name:"Edit",exact:true}).click();
   await boxes.first().click();
   await expect(property(page, "Shape width")).toHaveValue("112");
   await expect(property(page, "Corner radius")).toHaveValue("4");

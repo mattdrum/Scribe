@@ -12,13 +12,17 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       CI: 'true'
+      PYTHONPATH: scribe
       OPENBLAS_NUM_THREADS: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install numpy==2.5.5 scipy==1.18.1 numba==0.68.1 pytest
+      - name: Install public SCRIBE parser dependencies and modem tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y libcairo2-dev pkg-config python3-dev
+          python -m pip install -c scribe/constraints-alpha.txt . numpy==2.5.5 scipy==1.18.1 numba==0.68.1 pytest
       - run: python -m pytest -q quill/onair
       - run: python -m quill.onair.measure > "$RUNNER_TEMP/spectrum.csv"
       - name: Check every mode and lane against the measured software envelope

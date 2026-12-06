@@ -36,6 +36,31 @@ def data_frames(call, destination, first_object, binding, text):
     payload = text.encode("ascii")
     if not payload or any(b not in (9, 10, 13) and not 32 <= b <= 126 for b in payload):
         raise ValueError("the test profile accepts readable ASCII text")
+    return message_frames(call, destination, first_object, binding, payload)
+
+
+def scribe_frames(call, destination, first_object, binding, document):
+    from scribe import format as fmt
+
+    payload = fmt.as_stream(document)
+    if len(payload) > (256 - first_object) * TEXT_BLOCK:
+        raise ValueError("document exceeds this session")
+    validate_scribe(payload)
+    return message_frames(call, destination, first_object, binding, payload)
+
+
+def validate_scribe(payload):
+    from scribe import format as fmt
+
+    observations = []
+    doc = fmt.decode(payload, report=observations)
+    if doc.version != fmt.CORE_VERSION or any(
+        status != "ok" for _, status in observations
+    ):
+        raise ValueError("SCRIBE stream has damaged or unsupported content")
+
+
+def message_frames(call, destination, first_object, binding, payload):
     blocks = ceil(len(payload) / TEXT_BLOCK)
     if not 0 <= first_object <= 256 - blocks:
         raise ValueError("message would exhaust this session's object identifiers")
@@ -80,7 +105,7 @@ def cw_id(call, freq):
     return np.concatenate(chunks)
 
 
-def pcm(mode, lane, call, packet=None, *, id_at="end"):
+def pcm(mode, lane, call, packet=None, *, id_at="end", trailer=None):
     if lane not in range(len(CENTERS)):
         raise ValueError("lane must be 0 through 8")
     freq = 1500 + CENTERS[lane]
@@ -88,6 +113,8 @@ def pcm(mode, lane, call, packet=None, *, id_at="end"):
     if id_at not in ("none", "start", "end", "both"):
         raise ValueError("unknown ID placement")
     if mode == "id":
+        if trailer is not None:
+            identifier = np.concatenate((identifier, trailer))
         return np.round(identifier * 32767 * 10 ** (-18 / 20)).astype("<i2")
     if mode == "tone":
         base = tone(freq, 2)

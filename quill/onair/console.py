@@ -1,4 +1,4 @@
-"""A human at a local Linux console owns each test burst, including every ACK."""
+"""A human at a local Linux console owns each test burst, with optional locally armed narrow ACK replies."""
 
 import argparse
 import contextlib
@@ -23,19 +23,23 @@ import uuid
 
 import numpy as np
 
-from . import audio, guard, logbook, profiles
+from . import announcement, audio, guard, logbook, profiles
 from quill.modem.lanes import scan, COMPACT_WIRE
 from quill.modem.station import Receiver
-from no_net import Heartbeat, Message
-from transport import ACK, CRC
+from no_net import ADDRESS, DIRECT, REPLY, Heartbeat, Message, read_call
+from transport import ACK, COMPACT, CRC
 
-COMMANDS = """arm | disarm | quit
+COMMANDS = """settings | testing on|off | arm | disarm | quit
 peer NET SOURCE                     select a locally agreed station binding
 load DEST FIRST_OBJECT TEXT_FILE    prepare a readable directed message
-listen LANE data|ack              receive one 26-second scheduled grant
+load-scribe DEST FIRST_OBJECT FILE   prepare a validated binary SCRIBE stream
+save-scribe SOURCE FIRST COUNT FILE  save completed directed SCRIBE as a local file
+auto-ack CALL LANE | auto-ack off    authorize a locally controlled interrogator
+listen LANE data|ack|id [final]         receive one 26-second grant, final closes an auto reply
 send BURST_ID LANE data INDEX [final]   one prepared fragment
 send BURST_ID LANE ack|identity|tone|two-tone [final]
 send BURST_ID LANE id              identify and close the local communication
+send BURST_ID LANE id periodic     send a due standalone ID and continue the exchange
 far BURST_ID ok|miss [OFFSET_HZ]  record a confirmed far-end observation
 object ok|miss BYTES SECONDS SNR  record the far-end complete-object result
 Press Escape while keyed to abort and disarm."""
@@ -197,6 +201,8 @@ class Console:
         self.ack = None
         self.used = set()
         self.armed = False
+        self.auto_peer = None
+        self.id_options = announcement.Settings()
         self.lockout = False
         self.used_s = 0.0
         self.start = time.monotonic()
@@ -217,20 +223,70 @@ class Console:
             **fields,
         )
 
-    def listen(self, lane, mode):
-        wire = {"data": COMPACT_WIRE, "ack": ACK.size + CRC.size}[mode]
+    def disarm(self):
+        self.armed = False
+        self.auto_peer = None
+
+    def eligible_reply(self, event, lane):
+        if not self.armed or self.auto_peer is None or self.auto_peer[1] != lane:
+            return False
+        # Fragment zero carries the directed envelope. Until it arrives, a compact
+        # binding alone cannot distinguish the addressed interrogator and recipient.
+        assembly = self.rx.inbox.objects[event["key"]]
+        first = assembly.parts.get(0, b"")
+        if len(first) < ADDRESS.size:
+            return False
+        kind, src, dst, number, hops = ADDRESS.unpack_from(first)
+        return (
+            kind in (DIRECT, REPLY)
+            and hops == 0
+            and number == event["key"][2]
+            and read_call(src) == self.auto_peer[0]
+            and read_call(dst) == self.cfg["call"]
+        )
+
+    def listen(self, lane, mode, final=False):
+        reply = None
+        wire = {"data": COMPACT_WIRE, "ack": ACK.size + CRC.size, "id": None}[mode]
         if mode == "data":
             self.ack = None
         first = round(time.monotonic() * audio.RATE)
-        iq = audio.to_iq(record(self.cfg, 26))
+        iq = audio.to_iq(record(self.cfg, 48 if mode == "id" else 26))
         for received in scan(
-            iq, first, self.binding, scheduled_lanes={lane: wire}, peer=self.rx.carrier
+            iq,
+            first,
+            self.binding,
+            scheduled_lanes={lane: wire} if wire else None,
+            peer=self.rx.carrier if wire else None,
         ):
-            if received.lane != lane or len(received.raw) != wire:
+            if received.lane != lane or (wire and len(received.raw) != wire):
+                continue
+            if mode == "id" and len(received.raw) not in (
+                *announcement.announce.LENGTHS,
+                16,
+                28,
+            ):
                 continue
             event = self.rx.accept(received)
+            if event["kind"] == "announcement":
+                print(
+                    announcement.display(event["text"])
+                    if sys.stdout.isatty()
+                    else event["text"]
+                )
+                self.log(
+                    "rx-announcement",
+                    lane=lane,
+                    mode="id",
+                    burst=f"rx-{received.tick}",
+                    result="decoded",
+                    state=event["text"],
+                    snr_db=received.snr_db,
+                )
             if event["kind"] == "data":
                 self.ack = event["ack"]
+                if self.eligible_reply(event, lane):
+                    reply = self.ack
                 if event.get("body") is not None:
                     message = Message.unpack(event["body"])
                     print(
@@ -249,30 +305,46 @@ class Console:
                 snr_db=received.snr_db,
             )
 
-    def send(self, burst, lane, mode, index=None, final=False):
+        if reply is not None:
+            self.send("auto-" + uuid.uuid4().hex, lane, "ack", final=final, reply=reply)
+
+    def send(
+        self, burst, lane, mode, index=None, final=False, *, reply=None, periodic=False
+    ):
         if self.lockout or not self.armed or not local_console():
             raise ValueError("TX requires the armed active local console")
         profiles.confirm(self.cfg["rig"], self.cfg, self.args.dial_hz)
         if burst in self.used or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", burst):
             raise ValueError("choose a unique burst ID for this exchange")
+        automatic = reply is not None
+        if automatic and (
+            mode != "ack" or self.auto_peer is None or lane != self.auto_peer[1]
+        ):
+            raise ValueError(
+                "only locally authorized ACK replies can use automatic control"
+            )
         packet = None
         if mode == "ack":
             if self.ack is None:
                 raise ValueError("no bound incoming DATA available to acknowledge")
-            packet = self.ack
+            packet = reply if automatic else self.ack
         elif mode == "identity":
             packet = Heartbeat(self.cfg["call"], self.cfg["grid"], 0).pack()
         elif mode == "data":
             if index is None or not 0 <= index < len(self.frames):
                 raise ValueError("select a loaded fragment")
             packet = self.frames[index][2]
-        final = final or mode == "id"
+        if periodic and (mode != "id" or final or not self.open_exchange):
+            raise ValueError("periodic ID requires an ongoing communication")
+        final = final or (mode == "id" and not periodic)
         common = dict(burst=burst, lane=lane, mode=mode)
         # Confirm before listening so a slow prompt cannot stale the clear-channel check.
-        if input(f"{mode} on lane {lane}. Type SEND: ") != "SEND":
+        if not automatic and input(f"{mode} on lane {lane}. Type SEND: ") != "SEND":
             return
         now = time.monotonic()
         placement = id_placement(now, self.id_epoch, final, self.cfg["burst_limit_s"])
+        if periodic and placement != "start":
+            raise ValueError("the periodic ID is not yet due")
         samples = audio.pcm(mode, lane, self.cfg["call"], packet, id_at=placement)
         spec = audio.spectrum(samples)
         if (
@@ -281,9 +353,22 @@ class Console:
             or self.args.dial_hz + spec.high > self.args.segment_high
         ):
             raise ValueError("emission exceeds approved edges or 2.8 kHz")
+        if automatic and (
+            not spec.width <= 500
+            or not any(
+                lo <= self.args.segment_low < self.args.segment_high <= hi
+                for lo, hi in profiles.BANDS
+            )
+        ):
+            raise ValueError(
+                "automatic ACK requires at most 500 Hz in the selected US data segment"
+            )
         duration = len(samples) / audio.RATE
         busy, ratio = audio.busy(record(self.cfg, 2), self.cfg["quiet_band_rms"], lane)
         override = ""
+        if busy and automatic:
+            self.log("busy-block", state="automatic", **common)
+            return
         if busy:
             reason = input(
                 f"Busy ({ratio:.1f}x quiet RMS). Type OVERRIDE and a reason or return: "
@@ -293,6 +378,44 @@ class Console:
                 return
             override = reason[9:].strip()
             self.log("busy-override", override=override, **common)
+        if mode == "id" and self.cfg.get("ptt") != "vox":
+            trailer = self.id_options.trailer(self.cfg["call"], lane)
+            if trailer is not None:
+                extra_samples = audio.pcm(
+                    mode,
+                    lane,
+                    self.cfg["call"],
+                    trailer=trailer,
+                )
+                seconds = len(extra_samples) / audio.RATE
+                remaining = min(
+                    self.cfg["burst_limit_s"],
+                    guard.BURST_CAP,
+                    self.cfg["session_limit_s"] - self.used_s,
+                    self.start + self.cfg["wall_limit_s"] - time.monotonic(),
+                )
+                fits = seconds + 0.25 <= remaining
+                if (
+                    fits
+                    and self.id_epoch is not None
+                    and placement not in ("start", "both")
+                ):
+                    fits = time.monotonic() - self.id_epoch + seconds < 600
+                if fits:
+                    edges = audio.spectrum(extra_samples)
+                    fits = (
+                        max(edges.width, edges.obw99) <= 2800
+                        and self.args.segment_low <= self.args.dial_hz + edges.low
+                        and self.args.dial_hz + edges.high <= self.args.segment_high
+                    )
+                if fits:
+                    samples, duration = extra_samples, seconds
+                else:
+                    self.log(
+                        "announcement-skipped",
+                        state="announcement did not fit",
+                        **common,
+                    )
         limit = min(
             self.cfg["burst_limit_s"],
             self.cfg["session_limit_s"] - self.used_s,
@@ -310,7 +433,12 @@ class Console:
                 "ID came due while waiting. Repeat the grant for an identified burst"
             )
         self.used.add(burst)
-        self.log("start", state="requested", override=override, **common)
+        self.log(
+            "start",
+            state="automatic" if automatic else "requested",
+            override=override,
+            **common,
+        )
         self.used_s += limit  # Reserve before starting. Failures cannot restore unobserved airtime.
         self.armed = False
         self.open_exchange = True
@@ -322,10 +450,13 @@ class Console:
             self.used_s -= max(0.0, limit - elapsed)
             self.armed = True
             if final:
+                self.auto_peer = None
                 self.open_exchange = False
                 self.id_epoch = None
             elif placement == "start":
                 self.id_epoch = now
+        if status != "sent":
+            self.disarm()
         if "unconfirmed" in status.lower():
             self.lockout = True
         self.log(
@@ -340,9 +471,81 @@ class Console:
             **common,
         )
 
+    def show_settings(self):
+        if not self.id_options.testing:
+            print("Normal station mode. Testing mode is off.")
+            return
+        option = self.id_options
+        call = self.cfg["call"]
+        trailer = announcement.render(call, 4, option.text, option.wpm)
+        total = len(audio.pcm("id", 4, call, trailer=trailer)) / audio.RATE
+        print(
+            f"TESTING MODE · Announce with station ID {'on' if option.enabled else 'off'}"
+            f" · {option.wpm} WPM · adds {len(trailer)/audio.RATE:.3f} s"
+            f" · {call} standalone total {total:.3f} s with announcement"
+        )
+        print('announce on|off [WPM ["SHORT TEXT"]] · testing off')
+
+    def save_scribe(self, source, first, count, path):
+        from scribe import format as fmt
+
+        if not 0 <= first < 256 or not 1 <= count <= 256 - first:
+            raise ValueError("invalid agreed object range")
+        source = audio.validate_call(source)
+        parts = []
+        for obj in range(first, first + count):
+            state = self.rx.inbox.objects.get((*self.binding, obj))
+            if state is None or not state.complete:
+                raise ValueError("receive all agreed objects first")
+            msg = Message.unpack(
+                b"".join(state.parts[i] for i in range(len(state.parts)))
+            )
+            if (msg.source, msg.destination, msg.number) != (
+                source,
+                self.cfg["call"],
+                obj,
+            ):
+                raise ValueError(
+                    "received envelope differs from the agreed endpoints or number"
+                )
+            parts.append(msg.body)
+        payload = b"".join(parts)
+        audio.validate_scribe(payload)
+        # Stage the private file first. An existing destination is never replaced.
+        with tempfile.NamedTemporaryFile(dir=path.parent) as out:
+            out.write(fmt.as_file(payload))
+            out.flush()
+            os.link(out.name, path)
+
     def command(self, words):
         cmd, *a = words
-        if cmd == "arm" and not a:
+        if cmd == "settings" and not a:
+            self.show_settings()
+        elif cmd == "testing" and a in (["on"], ["off"]):
+            self.id_options = announcement.Settings()
+            if (
+                a == ["on"]
+                and local_console()
+                and input("Experimental Testing mode. Type TESTING: ") == "TESTING"
+            ):
+                self.id_options.testing = True
+            self.show_settings()
+        elif cmd == "announce" and self.id_options.testing:
+            if not a or a[0] not in ("on", "off") or len(a) > 3:
+                raise ValueError('announce on|off [WPM ["SHORT TEXT"]]')
+            preferences = self.cfg.get("id_preferences", {})
+            speed = (
+                int(a[1])
+                if len(a) >= 2
+                else preferences.get("wpm", self.id_options.wpm)
+            )
+            text = (
+                a[2] if len(a) == 3 else preferences.get("text", self.id_options.text)
+            )
+            self.id_options.configure(a[0] == "on", text, speed, self.cfg["call"])
+            self.show_settings()
+        elif cmd == "arm" and not a:
+            self.disarm()
             if self.lockout or not local_console():
                 raise ValueError(
                     "arming requires the active physical terminal and a healthy keyer"
@@ -355,7 +558,26 @@ class Console:
                 == "ARM"
             )
         elif cmd == "disarm":
-            self.armed = False
+            self.disarm()
+        elif cmd == "auto-ack":
+            self.auto_peer = None
+            if a == ["off"]:
+                return
+            if len(a) != 2 or not self.armed or not local_console():
+                raise ValueError(
+                    "arm locally and specify the interrogating call and lane"
+                )
+            call, lane = audio.validate_call(a[0]), int(a[1])
+            if lane not in range(9) or call == self.cfg["call"]:
+                raise ValueError("select a distinct local-control peer and valid lane")
+            if (
+                input(
+                    f"Confirm {call} operates under LOCAL CONTROL on lane {lane}. Type LOCAL CONTROL: "
+                )
+                == "LOCAL CONTROL"
+            ):
+                self.auto_peer = (call, lane)
+                self.log("auto-ack-enabled", lane=lane, state=call)
         elif cmd == "peer":
             net, source = map(int, a)
             if self.open_exchange:
@@ -364,6 +586,7 @@ class Console:
                 )
             if not all(0 <= n <= 65535 for n in (net, source)):
                 raise ValueError("invalid peer binding")
+            self.auto_peer = None
             self.binding = (net, source)
             if self.binding not in self.peers:
                 self.peers[self.binding] = Receiver(self.binding, self.cfg["call"])
@@ -371,19 +594,39 @@ class Console:
             self.frames = []
             self.ack = None
             self.log("peer-selected")
-        elif cmd == "load":
+        elif cmd in ("load", "load-scribe"):
             dest, obj, file = a
-            self.frames = audio.data_frames(
-                self.cfg["call"], dest, int(obj), self.binding, Path(file).read_text()
-            )
+            self.frames = []
+            if cmd == "load-scribe":
+                with Path(file).open("rb") as src:
+                    document = src.read(256 * audio.TEXT_BLOCK + 9)
+                self.frames = audio.scribe_frames(
+                    self.cfg["call"], dest, int(obj), self.binding, document
+                )
+            else:
+                self.frames = audio.data_frames(
+                    self.cfg["call"],
+                    dest,
+                    int(obj),
+                    self.binding,
+                    Path(file).read_text(),
+                )
             print(len(self.frames), "fragments indexed from zero")
+        elif cmd == "save-scribe":
+            source, first, count, file = a
+            self.save_scribe(source, int(first), int(count), Path(file))
         elif cmd == "listen":
-            lane, mode = a
+            if len(a) not in (2, 3) or (len(a) == 3 and a[1:] != ["data", "final"]):
+                raise ValueError("listen LANE data|ack|id [final]")
+            lane, mode = a[:2]
             if not 0 <= int(lane) < 9:
                 raise ValueError("invalid lane")
-            self.listen(int(lane), mode)
+            self.listen(int(lane), mode, final=len(a) == 3)
         elif cmd == "send":
             burst, lane, mode, *index = a
+            if mode == "id" and index == ["periodic"]:
+                self.send(burst, int(lane), mode, periodic=True)
+                return
             final = bool(index and index[-1] == "final")
             if final:
                 index.pop()
@@ -421,6 +664,10 @@ def main():
     drift = sub.add_parser("drift-model")
     drift.add_argument("config", type=Path)
     drift.add_argument("--path", action="store_true")
+    notices = sub.add_parser(
+        "announcements", help="read a local receive CSV as linked HTML"
+    )
+    notices.add_argument("log", type=Path)
     exp = sub.add_parser("export")
     exp.add_argument("logs", type=Path, nargs="+")
     st = sub.add_parser(
@@ -439,6 +686,8 @@ def main():
                 profiles.resolve(json.loads(args.config.read_text())), args.path
             )
         )
+    if args.command == "announcements":
+        return announcement.read_log(args.log, sys.stdout)
     if args.command == "export":
         return logbook.export(args.logs, sys.stdout)
     if args.command != "station":
@@ -469,7 +718,8 @@ def main():
     print("RX · DISARMED\n" + COMMANDS)
     while True:
         try:
-            line = shlex.split(input("ARMED> " if c.armed else "RX> "))
+            banner = "TESTING MODE · " if c.id_options.testing else ""
+            line = shlex.split(input(banner + ("ARMED> " if c.armed else "RX> ")))
             if line == ["quit"]:
                 if c.open_exchange:
                     print(
@@ -482,10 +732,10 @@ def main():
         except EOFError:
             return
         except KeyboardInterrupt:
-            c.armed = False
+            c.disarm()
             print("Disarmed")
         except (ValueError, OSError, KeyError, subprocess.SubprocessError) as error:
-            c.armed = False
+            c.disarm()
             print(error, file=sys.stderr)
 
 

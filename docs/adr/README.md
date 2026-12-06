@@ -40,3 +40,4 @@ These notes address the independent review before further manifest execution. Th
 
 - [ADR 0014 amendment](0014-log-database-amendment.md) adds the private-note companion table and the duplicate filing rule.
 - [Hand-raise priority proposal](proposed-hand-raise-priority.md) asks Matthew to decide how an unpolled station could signal urgency before a grant.
+- [Forwarding and history proposal](proposed-forwarding-history.md) prices a named relay wrapper and proposes one REF convention for conversations, marker and track updates, and compiled positions. Matthew's V1 decision and Symbols review are pending.

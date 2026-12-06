@@ -1,0 +1,1462 @@
+{
+  "ics213": {
+    "catalog": "\u00a72.1 form 1, ICS 213 General Message; \u00a72.7 form-thread",
+    "variants": {
+      "dark": {
+        "source": "ics213-dark.sbrd",
+        "file_bytes": 565,
+        "application_bytes": 558,
+        "data_frames": 7,
+        "seconds": 9.18,
+        "sha256": "ab0ac614dad44ee29c72808fe59e737c90163f13b1d6f858c80bfcca03acd490",
+        "contrast": {
+          "accent on header": {
+            "ink": [
+              146,
+              222,
+              229
+            ],
+            "rendered_background": [
+              23,
+              45,
+              55
+            ],
+            "sample_xy": [
+              410,
+              30
+            ],
+            "contrast": 9.409
+          },
+          "ink on header": {
+            "ink": [
+              243,
+              248,
+              248
+            ],
+            "rendered_background": [
+              23,
+              45,
+              55
+            ],
+            "sample_xy": [
+              410,
+              30
+            ],
+            "contrast": 13.356
+          },
+          "alert on rail": {
+            "ink": [
+              36,
+              21,
+              6
+            ],
+            "rendered_background": [
+              250,
+              214,
+              145
+            ],
+            "sample_xy": [
+              306,
+              136
+            ],
+            "contrast": 12.737
+          },
+          "accent on panel": {
+            "ink": [
+              146,
+              222,
+              229
+            ],
+            "rendered_background": [
+              38,
+              60,
+              69
+            ],
+            "sample_xy": [
+              198,
+              178
+            ],
+            "contrast": 7.606
+          },
+          "ink on panel": {
+            "ink": [
+              243,
+              248,
+              248
+            ],
+            "rendered_background": [
+              38,
+              60,
+              69
+            ],
+            "sample_xy": [
+              198,
+              178
+            ],
+            "contrast": 10.797
+          },
+          "accent on body": {
+            "ink": [
+              146,
+              222,
+              229
+            ],
+            "rendered_background": [
+              38,
+              60,
+              69
+            ],
+            "sample_xy": [
+              350,
+              270
+            ],
+            "contrast": 7.606
+          },
+          "muted on body": {
+            "ink": [
+              189,
+              207,
+              211
+            ],
+            "rendered_background": [
+              38,
+              60,
+              69
+            ],
+            "sample_xy": [
+              350,
+              270
+            ],
+            "contrast": 7.18
+          },
+          "ink on body": {
+            "ink": [
+              243,
+              248,
+              248
+            ],
+            "rendered_background": [
+              38,
+              60,
+              69
+            ],
+            "sample_xy": [
+              350,
+              270
+            ],
+            "contrast": 10.797
+          },
+          "accent on paper": {
+            "ink": [
+              146,
+              222,
+              229
+            ],
+            "rendered_background": [
+              16,
+              29,
+              36
+            ],
+            "sample_xy": [
+              609,
+              400
+            ],
+            "contrast": 11.283
+          },
+          "muted on paper": {
+            "ink": [
+              189,
+              207,
+              211
+            ],
+            "rendered_background": [
+              16,
+              29,
+              36
+            ],
+            "sample_xy": [
+              609,
+              400
+            ],
+            "contrast": 10.652
+          }
+        }
+      },
+      "light": {
+        "source": "ics213-light.sbrd",
+        "file_bytes": 565,
+        "application_bytes": 558,
+        "data_frames": 7,
+        "seconds": 9.18,
+        "sha256": "a75211cd4c3421486447952f00580f6dc7a3a3cbb8e315f7176512da98d8b71f",
+        "contrast": {
+          "accent on header": {
+            "ink": [
+              21,
+              88,
+              101
+            ],
+            "rendered_background": [
+              219,
+              232,
+              235
+            ],
+            "sample_xy": [
+              410,
+              30
+            ],
+            "contrast": 6.405
+          },
+          "ink on header": {
+            "ink": [
+              19,
+              44,
+              54
+            ],
+            "rendered_background": [
+              219,
+              232,
+              235
+            ],
+            "sample_xy": [
+              410,
+              30
+            ],
+            "contrast": 11.625
+          },
+          "alert on rail": {
+            "ink": [
+              36,
+              21,
+              6
+            ],
+            "rendered_background": [
+              250,
+              214,
+              145
+            ],
+            "sample_xy": [
+              306,
+              136
+            ],
+            "contrast": 12.737
+          },
+          "accent on panel": {
+            "ink": [
+              21,
+              88,
+              101
+            ],
+            "rendered_background": [
+              251,
+              252,
+              252
+            ],
+            "sample_xy": [
+              198,
+              178
+            ],
+            "contrast": 7.811
+          },
+          "ink on panel": {
+            "ink": [
+              19,
+              44,
+              54
+            ],
+            "rendered_background": [
+              251,
+              252,
+              252
+            ],
+            "sample_xy": [
+              198,
+              178
+            ],
+            "contrast": 14.177
+          },
+          "accent on body": {
+            "ink": [
+              21,
+              88,
+              101
+            ],
+            "rendered_background": [
+              251,
+              252,
+              252
+            ],
+            "sample_xy": [
+              350,
+              270
+            ],
+            "contrast": 7.811
+          },
+          "muted on body": {
+            "ink": [
+              66,
+              92,
+              102
+            ],
+            "rendered_background": [
+              251,
+              252,
+              252
+            ],
+            "sample_xy": [
+              350,
+              270
+            ],
+            "contrast": 6.916
+          },
+          "ink on body": {
+            "ink": [
+              19,
+              44,
+              54
+            ],
+            "rendered_background": [
+              251,
+              252,
+              252
+            ],
+            "sample_xy": [
+              350,
+              270
+            ],
+            "contrast": 14.177
+          },
+          "accent on paper": {
+            "ink": [
+              21,
+              88,
+              101
+            ],
+            "rendered_background": [
+              241,
+              245,
+              245
+            ],
+            "sample_xy": [
+              609,
+              400
+            ],
+            "contrast": 7.31
+          },
+          "muted on paper": {
+            "ink": [
+              66,
+              92,
+              102
+            ],
+            "rendered_background": [
+              241,
+              245,
+              245
+            ],
+            "sample_xy": [
+              609,
+              400
+            ],
+            "contrast": 6.472
+          }
+        }
+      }
+    }
+  },
+  "damage": {
+    "catalog": "\u00a72.3 form 19, Damage Survey; \u00a72.7 form-summary-card",
+    "variants": {
+      "dark": {
+        "source": "damage-dark.sbrd",
+        "file_bytes": 569,
+        "application_bytes": 562,
+        "data_frames": 8,
+        "seconds": 10.44,
+        "sha256": "2e4b0206488368bb79b1554c1dd2a8eeb2d09c1626eb4906dc28909af394bf70",
+        "contrast": {
+          "accent on header": {
+            "ink": [
+              255,
+              215,
+              162
+            ],
+            "rendered_background": [
+              23,
+              45,
+              55
+            ],
+            "sample_xy": [
+              410,
+              30
+            ],
+            "contrast": 10.562
+          },
+          "ink on header": {
+            "ink": [
+              243,
+              248,
+              248
+            ],
+            "rendered_background": [
+              23,
+              45,
+              55
+            ],
+            "sample_xy": [
+              410,
+              30
+            ],
+            "contrast": 13.356
+          },
+          "alert on rail": {
+            "ink": [
+              36,
+              21,
+              6
+            ],
+            "rendered_background": [
+              250,
+              214,
+              145
+            ],
+            "sample_xy": [
+              306,
+              136
+            ],
+            "contrast": 12.737
+          },
+          "accent on panel": {
+            "ink": [
+              255,
+              215,
+              162
+            ],
+            "rendered_background": [
+              38,
+              60,
+              69
+            ],
+            "sample_xy": [
+              198,
+              178
+            ],
+            "contrast": 8.538
+          },
+          "ink on panel": {
+            "ink": [
+              243,
+              248,
+              248
+            ],
+            "rendered_background": [
+              38,
+              60,
+              69
+            ],
+            "sample_xy": [
+              198,
+              178
+            ],
+            "contrast": 10.797
+          },
+          "accent on body": {
+            "ink": [
+              255,
+              215,
+              162
+            ],
+            "rendered_background": [
+              38,
+              60,
+              69
+            ],
+            "sample_xy": [
+              350,
+              270
+            ],
+            "contrast": 8.538
+          },
+          "muted on body": {
+            "ink": [
+              189,
+              207,
+              211
+            ],
+            "rendered_background": [
+              38,
+              60,
+              69
+            ],
+            "sample_xy": [
+              350,
+              270
+            ],
+            "contrast": 7.18
+          },
+          "ink on body": {
+            "ink": [
+              243,
+              248,
+              248
+            ],
+            "rendered_background": [
+              38,
+              60,
+              69
+            ],
+            "sample_xy": [
+              350,
+              270
+            ],
+            "contrast": 10.797
+          },
+          "accent on paper": {
+            "ink": [
+              255,
+              215,
+              162
+            ],
+            "rendered_background": [
+              16,
+              29,
+              36
+            ],
+            "sample_xy": [
+              609,
+              400
+            ],
+            "contrast": 12.666
+          },
+          "muted on paper": {
+            "ink": [
+              189,
+              207,
+              211
+            ],
+            "rendered_background": [
+              16,
+              29,
+              36
+            ],
+            "sample_xy": [
+              609,
+              400
+            ],
+            "contrast": 10.652
+          }
+        }
+      },
+      "light": {
+        "source": "damage-light.sbrd",
+        "file_bytes": 569,
+        "application_bytes": 562,
+        "data_frames": 8,
+        "seconds": 10.44,
+        "sha256": "b8b635d77190f37b0b991c1ad8b0aa77d64119df8bf7fa80cfc05dfdedd9ae05",
+        "contrast": {
+          "accent on header": {
+            "ink": [
+              118,
+              71,
+              6
+            ],
+            "rendered_background": [
+              219,
+              232,
+              235
+            ],
+            "sample_xy": [
+              410,
+              30
+            ],
+            "contrast": 6.265
+          },
+          "ink on header": {
+            "ink": [
+              19,
+              44,
+              54
+            ],
+            "rendered_background": [
+              219,
+              232,
+              235
+            ],
+            "sample_xy": [
+              410,
+              30
+            ],
+            "contrast": 11.625
+          },
+          "alert on rail": {
+            "ink": [
+              36,
+              21,
+              6
+            ],
+            "rendered_background": [
+              250,
+              214,
+              145
+            ],
+            "sample_xy": [
+              306,
+              136
+            ],
+            "contrast": 12.737
+          },
+          "accent on panel": {
+            "ink": [
+              118,
+              71,
+              6
+            ],
+            "rendered_background": [
+              251,
+              252,
+              252
+            ],
+            "sample_xy": [
+              198,
+              178
+            ],
+            "contrast": 7.64
+          },
+          "ink on panel": {
+            "ink": [
+              19,
+              44,
+              54
+            ],
+            "rendered_background": [
+              251,
+              252,
+              252
+            ],
+            "sample_xy": [
+              198,
+              178
+            ],
+            "contrast": 14.177
+          },
+          "accent on body": {
+            "ink": [
+              118,
+              71,
+              6
+            ],
+            "rendered_background": [
+              251,
+              252,
+              252
+            ],
+            "sample_xy": [
+              350,
+              270
+            ],
+            "contrast": 7.64
+          },
+          "muted on body": {
+            "ink": [
+              66,
+              92,
+              102
+            ],
+            "rendered_background": [
+              251,
+              252,
+              252
+            ],
+            "sample_xy": [
+              350,
+              270
+            ],
+            "contrast": 6.916
+          },
+          "ink on body": {
+            "ink": [
+              19,
+              44,
+              54
+            ],
+            "rendered_background": [
+              251,
+              252,
+              252
+            ],
+            "sample_xy": [
+              350,
+              270
+            ],
+            "contrast": 14.177
+          },
+          "accent on paper": {
+            "ink": [
+              118,
+              71,
+              6
+            ],
+            "rendered_background": [
+              241,
+              245,
+              245
+            ],
+            "sample_xy": [
+              609,
+              400
+            ],
+            "contrast": 7.15
+          },
+          "muted on paper": {
+            "ink": [
+              66,
+              92,
+              102
+            ],
+            "rendered_background": [
+              241,
+              245,
+              245
+            ],
+            "sample_xy": [
+              609,
+              400
+            ],
+            "contrast": 6.472
+          }
+        }
+      }
+    }
+  },
+  "checkin": {
+    "catalog": "\u00a72.6 template 107, net-checkin-full; \u00a72.7 NET compact path",
+    "variants": {
+      "dark": {
+        "source": "checkin-dark.sbrd",
+        "file_bytes": 555,
+        "application_bytes": 548,
+        "data_frames": 7,
+        "seconds": 9.18,
+        "sha256": "eeb8977c2cf7a95d40bcc502cfa3ebd86995ee19e2ec5d55019cfbda57e062ff",
+        "contrast": {
+          "accent on header": {
+            "ink": [
+              169,
+              231,
+              185
+            ],
+            "rendered_background": [
+              23,
+              45,
+              55
+            ],
+            "sample_xy": [
+              410,
+              30
+            ],
+            "contrast": 10.101
+          },
+          "ink on header": {
+            "ink": [
+              243,
+              248,
+              248
+            ],
+            "rendered_background": [
+              23,
+              45,
+              55
+            ],
+            "sample_xy": [
+              410,
+              30
+            ],
+            "contrast": 13.356
+          },
+          "alert on rail": {
+            "ink": [
+              36,
+              21,
+              6
+            ],
+            "rendered_background": [
+              250,
+              214,
+              145
+            ],
+            "sample_xy": [
+              306,
+              136
+            ],
+            "contrast": 12.737
+          },
+          "accent on panel": {
+            "ink": [
+              169,
+              231,
+              185
+            ],
+            "rendered_background": [
+              38,
+              60,
+              69
+            ],
+            "sample_xy": [
+              198,
+              178
+            ],
+            "contrast": 8.166
+          },
+          "ink on panel": {
+            "ink": [
+              243,
+              248,
+              248
+            ],
+            "rendered_background": [
+              38,
+              60,
+              69
+            ],
+            "sample_xy": [
+              198,
+              178
+            ],
+            "contrast": 10.797
+          },
+          "accent on body": {
+            "ink": [
+              169,
+              231,
+              185
+            ],
+            "rendered_background": [
+              38,
+              60,
+              69
+            ],
+            "sample_xy": [
+              350,
+              270
+            ],
+            "contrast": 8.166
+          },
+          "muted on body": {
+            "ink": [
+              189,
+              207,
+              211
+            ],
+            "rendered_background": [
+              38,
+              60,
+              69
+            ],
+            "sample_xy": [
+              350,
+              270
+            ],
+            "contrast": 7.18
+          },
+          "ink on body": {
+            "ink": [
+              243,
+              248,
+              248
+            ],
+            "rendered_background": [
+              38,
+              60,
+              69
+            ],
+            "sample_xy": [
+              350,
+              270
+            ],
+            "contrast": 10.797
+          },
+          "accent on paper": {
+            "ink": [
+              169,
+              231,
+              185
+            ],
+            "rendered_background": [
+              16,
+              29,
+              36
+            ],
+            "sample_xy": [
+              609,
+              400
+            ],
+            "contrast": 12.114
+          },
+          "muted on paper": {
+            "ink": [
+              189,
+              207,
+              211
+            ],
+            "rendered_background": [
+              16,
+              29,
+              36
+            ],
+            "sample_xy": [
+              609,
+              400
+            ],
+            "contrast": 10.652
+          }
+        }
+      },
+      "light": {
+        "source": "checkin-light.sbrd",
+        "file_bytes": 555,
+        "application_bytes": 548,
+        "data_frames": 7,
+        "seconds": 9.18,
+        "sha256": "38c2c59e8d4ba59a24cb6342b85c8e0977df612f1b5cf08e03236725fcf708a9",
+        "contrast": {
+          "accent on header": {
+            "ink": [
+              27,
+              92,
+              57
+            ],
+            "rendered_background": [
+              219,
+              232,
+              235
+            ],
+            "sample_xy": [
+              410,
+              30
+            ],
+            "contrast": 6.355
+          },
+          "ink on header": {
+            "ink": [
+              19,
+              44,
+              54
+            ],
+            "rendered_background": [
+              219,
+              232,
+              235
+            ],
+            "sample_xy": [
+              410,
+              30
+            ],
+            "contrast": 11.625
+          },
+          "alert on rail": {
+            "ink": [
+              36,
+              21,
+              6
+            ],
+            "rendered_background": [
+              250,
+              214,
+              145
+            ],
+            "sample_xy": [
+              306,
+              136
+            ],
+            "contrast": 12.737
+          },
+          "accent on panel": {
+            "ink": [
+              27,
+              92,
+              57
+            ],
+            "rendered_background": [
+              251,
+              252,
+              252
+            ],
+            "sample_xy": [
+              198,
+              178
+            ],
+            "contrast": 7.749
+          },
+          "ink on panel": {
+            "ink": [
+              19,
+              44,
+              54
+            ],
+            "rendered_background": [
+              251,
+              252,
+              252
+            ],
+            "sample_xy": [
+              198,
+              178
+            ],
+            "contrast": 14.177
+          },
+          "accent on body": {
+            "ink": [
+              27,
+              92,
+              57
+            ],
+            "rendered_background": [
+              251,
+              252,
+              252
+            ],
+            "sample_xy": [
+              350,
+              270
+            ],
+            "contrast": 7.749
+          },
+          "muted on body": {
+            "ink": [
+              66,
+              92,
+              102
+            ],
+            "rendered_background": [
+              251,
+              252,
+              252
+            ],
+            "sample_xy": [
+              350,
+              270
+            ],
+            "contrast": 6.916
+          },
+          "ink on body": {
+            "ink": [
+              19,
+              44,
+              54
+            ],
+            "rendered_background": [
+              251,
+              252,
+              252
+            ],
+            "sample_xy": [
+              350,
+              270
+            ],
+            "contrast": 14.177
+          },
+          "accent on paper": {
+            "ink": [
+              27,
+              92,
+              57
+            ],
+            "rendered_background": [
+              241,
+              245,
+              245
+            ],
+            "sample_xy": [
+              609,
+              400
+            ],
+            "contrast": 7.252
+          },
+          "muted on paper": {
+            "ink": [
+              66,
+              92,
+              102
+            ],
+            "rendered_background": [
+              241,
+              245,
+              245
+            ],
+            "sample_xy": [
+              609,
+              400
+            ],
+            "contrast": 6.472
+          }
+        }
+      }
+    }
+  },
+  "skywarn": {
+    "catalog": "\u00a72.1 form 10, SKYWARN Spotter Report; G35/G44",
+    "variants": {
+      "dark": {
+        "source": "skywarn-dark.sbrd",
+        "file_bytes": 543,
+        "application_bytes": 536,
+        "data_frames": 7,
+        "seconds": 9.18,
+        "sha256": "d6ef582618c145cb84648fd85ef5f9b77bef315c90f01b45b2640043d9dbdf2d",
+        "contrast": {
+          "accent on header": {
+            "ink": [
+              214,
+              206,
+              255
+            ],
+            "rendered_background": [
+              23,
+              45,
+              55
+            ],
+            "sample_xy": [
+              410,
+              30
+            ],
+            "contrast": 9.633
+          },
+          "ink on header": {
+            "ink": [
+              243,
+              248,
+              248
+            ],
+            "rendered_background": [
+              23,
+              45,
+              55
+            ],
+            "sample_xy": [
+              410,
+              30
+            ],
+            "contrast": 13.356
+          },
+          "alert on rail": {
+            "ink": [
+              36,
+              21,
+              6
+            ],
+            "rendered_background": [
+              250,
+              214,
+              145
+            ],
+            "sample_xy": [
+              306,
+              136
+            ],
+            "contrast": 12.737
+          },
+          "accent on panel": {
+            "ink": [
+              214,
+              206,
+              255
+            ],
+            "rendered_background": [
+              38,
+              60,
+              69
+            ],
+            "sample_xy": [
+              198,
+              178
+            ],
+            "contrast": 7.787
+          },
+          "ink on panel": {
+            "ink": [
+              243,
+              248,
+              248
+            ],
+            "rendered_background": [
+              38,
+              60,
+              69
+            ],
+            "sample_xy": [
+              198,
+              178
+            ],
+            "contrast": 10.797
+          },
+          "accent on body": {
+            "ink": [
+              214,
+              206,
+              255
+            ],
+            "rendered_background": [
+              38,
+              60,
+              69
+            ],
+            "sample_xy": [
+              350,
+              270
+            ],
+            "contrast": 7.787
+          },
+          "muted on body": {
+            "ink": [
+              189,
+              207,
+              211
+            ],
+            "rendered_background": [
+              38,
+              60,
+              69
+            ],
+            "sample_xy": [
+              350,
+              270
+            ],
+            "contrast": 7.18
+          },
+          "ink on body": {
+            "ink": [
+              243,
+              248,
+              248
+            ],
+            "rendered_background": [
+              38,
+              60,
+              69
+            ],
+            "sample_xy": [
+              350,
+              270
+            ],
+            "contrast": 10.797
+          },
+          "accent on paper": {
+            "ink": [
+              214,
+              206,
+              255
+            ],
+            "rendered_background": [
+              16,
+              29,
+              36
+            ],
+            "sample_xy": [
+              609,
+              400
+            ],
+            "contrast": 11.553
+          },
+          "muted on paper": {
+            "ink": [
+              189,
+              207,
+              211
+            ],
+            "rendered_background": [
+              16,
+              29,
+              36
+            ],
+            "sample_xy": [
+              609,
+              400
+            ],
+            "contrast": 10.652
+          }
+        }
+      },
+      "light": {
+        "source": "skywarn-light.sbrd",
+        "file_bytes": 543,
+        "application_bytes": 536,
+        "data_frames": 7,
+        "seconds": 9.18,
+        "sha256": "cde8374c17d0a4e17617c1475395df011cd0943890be9dd4b32db8e2db059b9f",
+        "contrast": {
+          "accent on header": {
+            "ink": [
+              76,
+              56,
+              132
+            ],
+            "rendered_background": [
+              219,
+              232,
+              235
+            ],
+            "sample_xy": [
+              410,
+              30
+            ],
+            "contrast": 7.594
+          },
+          "ink on header": {
+            "ink": [
+              19,
+              44,
+              54
+            ],
+            "rendered_background": [
+              219,
+              232,
+              235
+            ],
+            "sample_xy": [
+              410,
+              30
+            ],
+            "contrast": 11.625
+          },
+          "alert on rail": {
+            "ink": [
+              36,
+              21,
+              6
+            ],
+            "rendered_background": [
+              250,
+              214,
+              145
+            ],
+            "sample_xy": [
+              306,
+              136
+            ],
+            "contrast": 12.737
+          },
+          "accent on panel": {
+            "ink": [
+              76,
+              56,
+              132
+            ],
+            "rendered_background": [
+              251,
+              252,
+              252
+            ],
+            "sample_xy": [
+              198,
+              178
+            ],
+            "contrast": 9.261
+          },
+          "ink on panel": {
+            "ink": [
+              19,
+              44,
+              54
+            ],
+            "rendered_background": [
+              251,
+              252,
+              252
+            ],
+            "sample_xy": [
+              198,
+              178
+            ],
+            "contrast": 14.177
+          },
+          "accent on body": {
+            "ink": [
+              76,
+              56,
+              132
+            ],
+            "rendered_background": [
+              251,
+              252,
+              252
+            ],
+            "sample_xy": [
+              350,
+              270
+            ],
+            "contrast": 9.261
+          },
+          "muted on body": {
+            "ink": [
+              66,
+              92,
+              102
+            ],
+            "rendered_background": [
+              251,
+              252,
+              252
+            ],
+            "sample_xy": [
+              350,
+              270
+            ],
+            "contrast": 6.916
+          },
+          "ink on body": {
+            "ink": [
+              19,
+              44,
+              54
+            ],
+            "rendered_background": [
+              251,
+              252,
+              252
+            ],
+            "sample_xy": [
+              350,
+              270
+            ],
+            "contrast": 14.177
+          },
+          "accent on paper": {
+            "ink": [
+              76,
+              56,
+              132
+            ],
+            "rendered_background": [
+              241,
+              245,
+              245
+            ],
+            "sample_xy": [
+              609,
+              400
+            ],
+            "contrast": 8.666
+          },
+          "muted on paper": {
+            "ink": [
+              66,
+              92,
+              102
+            ],
+            "rendered_background": [
+              241,
+              245,
+              245
+            ],
+            "sample_xy": [
+              609,
+              400
+            ],
+            "contrast": 6.472
+          }
+        }
+      }
+    }
+  }
+}

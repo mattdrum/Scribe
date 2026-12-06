@@ -1,0 +1,284 @@
+"""WP2 offline reference for a proposal, never imported by app code."""
+from datetime import date
+import json
+from math import gcd
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+
+def need(ok):
+    if not ok:
+        raise ValueError("provisional form admission")
+
+
+def u(n):
+    need(type(n) is int and 0 <= n < 2**64)
+    out = bytearray()
+    while n >= 128:
+        out.append(n % 128 + 128)
+        n //= 128
+    return bytes(out + bytes((n,)))
+
+
+def s(n):
+    return u(2*n if n >= 0 else -2*n-1)
+
+
+def counted(b):
+    return u(len(b)) + b
+
+
+def txt(v):
+    b = v.encode("utf-8")
+    need(len(b) <= 16384)
+    return b
+
+
+class R:
+    def __init__(self, b):
+        self.b = b
+        self.i = 0
+
+    def take(self, n):
+        need(0 <= n <= len(self.b)-self.i)
+        start = self.i
+        self.i += n
+        return self.b[start:self.i]
+
+    def byte(self):
+        return self.take(1)[0]
+
+    def uint(self):
+        start = self.i
+        v = 0
+        for i in range(10):
+            b = self.byte()
+            v |= (b & 127) << (7*i)
+            if b < 128:
+                need(u(v) == self.b[start:self.i])
+                return v
+        raise ValueError("bad varint")
+
+    def sint(self):
+        v = self.uint()
+        return -(v//2)-1 if v & 1 else v//2
+
+    def str(self):
+        n = self.uint()
+        need(n <= 16384)
+        return self.take(n).decode("utf-8")
+
+    def end(self):
+        need(self.i == len(self.b))
+
+
+def pack_type(t, v, nested=False):
+    if t == 1:
+        return txt(v)
+    if t in (2,3,5):
+        return s(v)
+    if t == 4:
+        need(0 <= v[0] <= 1439 and v[1] in (0,1,2))
+        return u(v[0]) + bytes([v[1]])
+    if t == 6:
+        code, day = v
+        need(10000101 <= day <= 99991231)
+        date(day//10000, day//100%100, day%100)
+        return u(code) + u(day)
+    if t == 7:
+        need(abs(v[0]) <= 9_000_000 and abs(v[1]) <= 18_000_000)
+        return s(v[0])+s(v[1])
+    if t == 8:
+        need(not nested and len(v) <= 256 and sum(len(row) for row in v) <= 4096)
+        return u(len(v))+b"".join(pack_fields(row,32,True) for row in v)
+    if t == 9:
+        need(v in (0,1))
+        return bytes([v])
+    if t == 10:
+        need(len(v) <= 64 and all(i > 0 for i in v) and sorted(set(v)) == v)
+        return u(len(v))+b"".join(u(i) for i in v)
+    if t == 11:
+        name, position, stamp = v
+        need(bool(name) and len(txt(name)) <= 128 and len(txt(position)) <= 128)
+        return counted(txt(name))+counted(txt(position))+s(stamp)
+    if t == 12:
+        need(v[0] in (1,2,3))
+        return bytes([v[0]])+u(v[1])+counted(txt(v[2]))
+    if t == 13:
+        return u(v)
+    if t == 14:
+        unit,num,den,raw=v
+        need(unit > 0 and den > 0 and gcd(num,den)==1)
+        return u(unit)+s(num)+u(den)+counted(txt(raw))
+    need(15 <= t <= 255)
+    return bytes.fromhex(v)
+
+
+def pack_fields(items, limit, nested=False):
+    need(len(items)<=limit)
+    prev=0
+    out=bytearray(u(len(items)))
+    for f,t,v in items:
+        need(f > prev)
+        prev=f
+        out.extend(u(f)+bytes([t])+counted(pack_type(t,v,nested)))
+    return bytes(out)
+
+
+def unpack_type(t,b,nested=False):
+    r=R(b)
+    if t==1:
+        need(len(b)<=16384)
+        return b.decode("utf-8")
+    if t in (2,3,5):
+        v=r.sint()
+    elif t==4:
+        v=[r.uint(), r.byte()]
+    elif t==6:
+        v=[r.uint(),r.uint()]
+    elif t==7:
+        v=[r.sint(),r.sint()]
+    elif t==8:
+        need(not nested)
+        n=r.uint()
+        need(n<=256 and n<=len(b)-r.i)
+        v=[unpack_fields(r,32,True) for _ in range(n)]
+        need(sum(len(row) for row in v)<=4096)
+    elif t==9:
+        v=r.byte()
+    elif t==10:
+        n=r.uint()
+        need(n<=64 and n<=len(b)-r.i)
+        v=[r.uint() for _ in range(n)]
+    elif t==11:
+        v=[r.str(),r.str(),r.sint()]
+    elif t==12:
+        v=[r.byte(),r.uint(),r.str()]
+    elif t==13:
+        v=r.uint()
+    elif t==14:
+        v=[r.uint(),r.sint(),r.uint(),r.str()]
+    elif 15<=t<=255:
+        return b.hex()
+    else:
+        raise ValueError("invalid type")
+    r.end()
+    pack_type(t,v,nested)
+    return v
+
+
+def unpack_fields(r,limit,nested=False):
+    n=r.uint()
+    need(n<=limit and n<=(len(r.b)-r.i)//3)
+    prev=0
+    result=[]
+    for _ in range(n):
+        f,t,ln=r.uint(),r.byte(),r.uint()
+        need(f>prev)
+        prev=f
+        raw=r.take(ln)
+        try:
+            v=unpack_type(t,raw,nested)
+        except ValueError:
+            v={"malformed":raw.hex()}
+        result.append([f,t,v])
+    return result
+
+
+def pack_record(rec):
+    d=rec.get("dictionary")
+    marker=rec.get("drill")
+    out=bytearray([2, int(d is not None) | (2 if marker is not None else 0)])
+    f=rec["form"]
+    if d is None:
+        need(1<=f<=255)
+    else:
+        need(d[0]>=256 and d[1]>0 and len(bytes.fromhex(d[2]))==32 and f>=256)
+        out.extend(u(d[0])+u(d[1])+bytes.fromhex(d[2]))
+    need(rec["edition"]>0)
+    out.extend(u(f)+u(rec["edition"]))
+    if marker is not None:
+        need(marker in (1,2,3))
+        out.append(marker)
+    out.extend(pack_fields(rec["fields"],256))
+    need(len(out)<=131072)
+    return bytes(out)
+
+
+def unpack_record(b):
+    need(len(b)<=131072)
+    r=R(b)
+    need(r.byte()==2)
+    flags=r.byte()
+    d=[r.uint(),r.uint(),r.take(32).hex()] if flags&1 else None
+    f,e=r.uint(),r.uint()
+    need(e>0 and (1<=f<=255 if d is None else f>=256 and d[0]>=256 and d[1]>0))
+    rec={"form":f,"edition":e}
+    if d is not None:
+        rec["dictionary"]=d
+    if flags&2:
+        rec["drill"]=r.byte()
+    rec["fields"]=unpack_fields(r,256)
+    r.end()
+    return rec
+
+
+def header_state(rec):
+    """Check the fixture's tiny installed dictionary, not any registry policy."""
+    if rec.get("dictionary") or rec["form"]!=1:
+        return "unknown form"
+    if rec["edition"]!=1:
+        return "unknown edition"
+    return "known layout"
+
+
+def ref(rel, identity, selector=None):
+    n=len(identity)
+    need(rel>=0 and n in (4,5,6,8))
+    if rel in (7,8) or selector is not None:
+        need(n==8)
+    b=(min(rel,7)<<5)|({4:0,5:1,6:2,8:3}[n]<<3)|(2 if selector else 0)
+    out=bytes([b])+(u(rel-7) if rel>=7 else b"")+identity
+    if selector is not None:
+        need(min(selector)>0)
+        out+=counted(b"\x07"+u(selector[0])+u(selector[1]))
+    return out
+
+
+def main():
+    v=json.loads((HERE/"vectors.json").read_text())
+    assert v["provisional"] is True
+    for row in v["records"]:
+        raw=bytes.fromhex(row["hex"])
+        rec=row["record"]
+        assert pack_record(rec)==raw,(row["name"],pack_record(rec).hex())
+        assert unpack_record(raw)==rec,row["name"]
+        assert header_state(rec)==row["view"],row["name"]
+        for n in range(len(raw)):
+            try:
+                unpack_record(raw[:n])
+            except ValueError:
+                continue
+            raise AssertionError((row["name"],n))
+    for row in v["degraded"]:
+        assert unpack_record(bytes.fromhex(row["hex"]))==row["expected"],row["name"]
+    for raw in v["reject"]:
+        try:
+            unpack_record(bytes.fromhex(raw))
+        except ValueError:
+            continue
+        raise AssertionError(raw)
+    for row in v["refs"]:
+        raw=ref(row["relation"],bytes.fromhex(row["id"]),row.get("selector"))
+        assert raw.hex()==row["hex"],(row["name"],raw.hex())
+    # No header or selector growth for an ordinary legacy 4-byte ACK.
+    assert 3+1+1+len(ref(4,bytes(4)))+2==12
+    base=pack_record({"form":1,"edition":1,"fields":[]})
+    assert unpack_record(bytes([2,0xfc])+base[2:])==unpack_record(base)
+    print(f"WP2 provisional: {len(v['records'])} exact record vectors and all prefix truncations; "
+          f"{len(v['degraded'])} local degradations; {len(v['reject'])} record rejections; {len(v['refs'])} REF entries.")
+
+
+if __name__=="__main__":
+    main()

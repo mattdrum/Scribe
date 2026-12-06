@@ -1,0 +1,29 @@
+{
+  "provisional": true,
+  "records": [
+    {"name":"core header, absent checkbox","record":{"form":1,"edition":1,"fields":[]},"view":"known layout","hex":"0200010100"},
+    {"name":"explicit unchecked and checked","record":{"form":1,"edition":1,"fields":[[1,9,0],[2,9,1]]},"view":"known layout","hex":"02000101020109010002090101"},
+    {"name":"empty checks differs from unset","record":{"form":1,"edition":1,"fields":[[1,10,[]],[2,10,[1,4]]]},"view":"known layout","hex":"0200010102010a0100020a03020104"},
+    {"name":"typed declarant and figure","record":{"form":1,"edition":1,"fields":[[1,11,["WA4XAB","Lead",0]],[2,12,[1,7,"Map"]]]},"view":"known layout","hex":"0200010102010b0d06574134584142044c65616400020c060107034d6170"},
+    {"name":"typed table and exercise","record":{"form":1,"edition":1,"drill":2,"fields":[[7,8,[[[1,1,"A"],[2,9,1]],[[2,9,0]]]]]},"view":"known layout","hex":"02020101020107080f020201010141020901010102090100"},
+    {"name":"dated enum","record":{"form":1,"edition":1,"fields":[[2,6,[7,20251116]]]},"view":"known layout","hex":"020001010102060507ec83d409"},
+    {"name":"exact sender units 64 and 65","record":{"form":1,"edition":1,"fields":[[1,14,[1,64,1,"64"]],[2,14,[1,65,1,"65"]]]},"view":"known layout","hex":"0200010102010e0701800101023634020e0701820101023635"},
+    {"name":"unknown field type and literal sibling","record":{"form":1,"edition":1,"fields":[[10,240,"fefe"],[11,1,"OK"]]},"view":"known layout","hex":"02000101020af002fefe0b01024f4b"},
+    {"name":"unknown core edition preserves value","record":{"form":1,"edition":3,"fields":[[7,1,"A"]]},"view":"unknown edition","hex":"020001030107010141"},
+    {"name":"uninstalled noncore exact hash retained","record":{"dictionary":[256,1,"000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"],"form":256,"edition":1,"fields":[[7,9,1]]},"view":"unknown form","hex":"0201800201000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f8002010107090101"}
+  ],
+  "degraded": [
+    {"name":"bad checkbox, keep valid sibling","hex":"02000101020109010302010141","expected":{"form":1,"edition":1,"fields":[[1,9,{"malformed":"03"}],[2,1,"A"]]}},
+    {"name":"late declarant truncation isolated by field length","hex":"0200010102010b0304414202010141","expected":{"form":1,"edition":1,"fields":[[1,11,{"malformed":"044142"}],[2,1,"A"]]}},
+    {"name":"oversized rows rejected before walking table","hex":"0200010102010802810202010141","expected":{"form":1,"edition":1,"fields":[[1,8,{"malformed":"8102"}],[2,1,"A"]]}},
+    {"name":"duplicate check ID and keep valid sibling","hex":"0200010102010a0302010102010141","expected":{"form":1,"edition":1,"fields":[[1,10,{"malformed":"020101"}],[2,1,"A"]]}}
+  ],
+  "reject":["0200010000","020001018102","02000101020101014101010142","020001010107010541","020001010000"],
+  "refs":[
+    {"name":"ordinary ACK","relation":4,"id":"01020304","hex":"8001020304"},
+    {"name":"reply to form field","relation":0,"id":"0102030405060708","selector":[1,7],"hex":"1a010203040506070803070107"},
+    {"name":"approval relation no authority granted","relation":7,"id":"0102030405060708","selector":[1,7],"hex":"fa00010203040506070803070107"},
+    {"name":"delivery report","relation":8,"id":"0102030405060708","hex":"f8010102030405060708"},
+    {"name":"unknown relation stays unknown","relation":9,"id":"0102030405060708","hex":"f8020102030405060708"}
+  ]
+}

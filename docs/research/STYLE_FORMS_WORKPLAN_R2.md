@@ -178,15 +178,17 @@ For each WP: PR link; files changed; vectors added; gate case count before/after
 ## 9. Matthew's Dec 5 additions (ratified direction; no numeric approval)
 
 - Replace the retired default QSL sample call across sources, derived
-  artifacts, conformance fixtures and expectations. The proposed replacement
-  has an issued license record; wait for Matthew to confirm a fictional call.
+  artifacts, conformance fixtures and expectations. K2XYZ is the explicitly
+  reconfirmed exception for that existing family, not new fictional examples.
   Treat regenerated sample bytes/sizes, not a wire change, as a separate
   forward-only sample maintenance draft off main; retain all 1,281 budget cases.
 - WP1: propose any, curated or fixed style palette policy in ADR 0013a
-  with fallback, canonical hash inputs and vectors. Styles own layout,
-  art, symbols and typography; themes only supply colors. Propose future
+  with fallback, canonical hash inputs and vectors. Extend the one existing
+  starter theme model (12 roles and append-only IDs). Styles own layout and
+  artwork; existing themes retain fonts, frames, ornaments and treatment.
+  A local dark/light variant changes role colors only. Propose future
   reservations by family and style set; do not assign IDs.
-- WP3: include all QSL-R2-01 through QSL-R2-11 families from the supplemental
+- WP3: include all QSL-R2-01 through QSL-R2-13 families from the supplemental
   catalog. Verify every candidate palette in dark and light; for each actual
   text/background pair require 4.5:1 and check essential nontext cues at
   3:1. Test artwork on its actual backing surface. Report failed pair and
@@ -195,3 +197,26 @@ For each WP: PR link; files changed; vectors added; gate case count before/after
   both appearances with source `.sbrd`, file bytes, transport and airtime
   assumptions, contrast evidence, and catalog mapping. Do not present
   offline sample airtime as a qualified QUILL result.
+
+## 10. S1 resubmission visual direction
+
+Use the existing classic-l Parchment card as the benchmark, not a flat
+style mock. Use curves, gradients, hatches and repeating patterns, stroke
+caps/joins/dashes, layered texture and reusable SYMDEF/USE motifs while
+keeping margins, one strong callsign line and clear QSO fields. Summit:
+shaded layered ridges, snowcap and a reusable radio mast with concentric
+arcs. Island: a palm, level horizon, reef line and waves (not peaks).
+Vintage inherits starter parchment fibers, double frame and flourishes.
+The PCB studies add trace-only and populated boards (angled traces,
+mounting holes, vias/pads and silk; populated version adds SMD,
+IC, crystal, connector and RF hardware). Both use the same starter
+role map and board-themed colors. The catalog now tracks the PCB variants.
+Every later family needs recognizability and composited contrast in both
+appearances, plus full file and by-reference cost measured separately.
+The S1 sheet uses existing drawing ops; full generator/pool/gallery remains WP3.
+
+S1 polish is limited to **Summit, Island, Vintage, PCB Traces and PCB
+Assembly**. Keep the Parchment control and native exploratory files for
+comparison; all remaining families are stubs, not S1 implementation.
+The four board treatments not shown on this sheet are role-map candidates,
+not new authored card layouts. Stop for written S1 review before WP2.

@@ -20,5 +20,9 @@ budgets. S1 approves a proposed allocation, not a release.
 
 Palette addendum: `python conformance/wp1-provisional/check_palette.py`
 checks the isolated policy-selection cases, independent contrast anchors
-and all 13 sample pairs. It does not qualify a real palette renderer,
+and all 19 candidate theme pairs using the twelve starter roles. It does not qualify a real palette renderer,
 unbounded image backing, exact pin verification, or older app UI behavior.
+
+`node conformance/wp1-provisional/check_sample_wasm.mjs` checks that the
+current packaged browser core draws all 16 review files with no notice.
+It does not claim pixel parity or ship any theme change.

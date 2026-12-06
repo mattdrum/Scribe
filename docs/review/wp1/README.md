@@ -1,4 +1,6 @@
-# WP1 sample sheet
+# WP1 sample sheets
+
+**Current S1 review:** [five starter-theme studies and palette evidence](resubmit/README.md). The early studies below are retained as parked visual references, not separate themes or approval candidates.
 
 ![Four WP1 styles in dark and light](sample-sheet.png)
 

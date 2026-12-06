@@ -64,3 +64,4 @@ jobs:
         run: |
           python conformance/wp1-provisional/check.py
           python conformance/wp1-provisional/check_palette.py
+          node conformance/wp1-provisional/check_sample_wasm.mjs

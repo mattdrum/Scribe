@@ -1,4 +1,6 @@
-# WP1 palette checkpoint
+# Parked early WP1 studies
+
+Historical sketches only. The [S1 resubmission](../resubmit/README.md) supersedes this layout test and its exploratory swatches. Do not use this page as a shipped theme definition.
 
 ![Four native palette-policy examples](sample-sheet.png)
 

@@ -638,8 +638,10 @@ U is the unsigned encoded byte count; S is its existing signed analogue; L is UT
 | QSL §7 | QSL-R2-09 / Satellite / Space | WP1 palette policy and unassigned ranges; WP3 curation and both appearance gates |
 | QSL §7 | QSL-R2-10 / Vintage QSL | WP1 palette policy and unassigned ranges; WP3 curation and both appearance gates |
 | QSL §7 | QSL-R2-11 / Minimal / Modern | WP1 palette policy and unassigned ranges; WP3 curation and both appearance gates |
+| QSL §7 | QSL-R2-12 / Circuit Board / PCB Traces | WP1 palette policy and unassigned ranges; WP3 curation and both appearance gates |
+| QSL §7 | QSL-R2-13 / Circuit Board / PCB Assembly | WP1 palette policy and unassigned ranges; WP3 curation and both appearance gates |
 
-Enumerated rows: QSL §2: 130, Templates §2.1: 20, Templates §2.2: 11, Templates §2.3: 60, Templates §2.4: 23, Templates §2.5: 13, Templates §2.6: 114, Templates §2.7: 112, QSL §7: 11.
+Enumerated rows: QSL §2: 130, Templates §2.1: 20, Templates §2.2: 11, Templates §2.3: 60, Templates §2.4: 23, Templates §2.5: 13, Templates §2.6: 114, Templates §2.7: 112, QSL §7: 13.
 
 ### Source checks and outstanding proof
 

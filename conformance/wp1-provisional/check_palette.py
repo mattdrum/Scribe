@@ -39,29 +39,86 @@ def select(policy, default, request, known):
     return [None,True]
 
 
+PAIRS=(("ink","paper",7),("headink","head",4.5),("accent","panel",4.5),
+       ("muted","paper",4.5),("ink","panel",4.5),("muted","panel",4.5),
+       ("accent","paper",4.5))
+
+
+def colors(roles, data):
+    if not isinstance(data,dict) or set(data)!=set(roles):
+        raise ValueError("expected the twelve starter roles")
+    if not all(isinstance(x,str) and re.fullmatch(r"#[0-9a-f]{6}",x) for x in data.values()):
+        raise ValueError("not canonical opaque #rrggbb")
+    return data
+
+
+def resolve_appearance(roles, theme, request):
+    canonical=colors(roles,theme["colors"])
+    ap=theme.get("appearances",{})
+    if not isinstance(ap,dict) or set(ap)-{"dark","light"}:
+        raise ValueError("unsupported appearance map")
+    for item in ap.values():
+        colors(roles,item)
+    return (ap[request],False) if request in ap else (canonical,request is not None)
+
+
 def run():
+    import hashlib
     v=json.loads((HERE/"palette-vectors.json").read_text())
-    p=json.loads((ROOT/"docs/review/wp1/palettes.json").read_text())
+    legacy=json.loads((ROOT/"spec/starter/starter-pack-v1.json").read_text())
+    p=json.loads((ROOT/"docs/review/wp1/resubmit/theme-candidates.json").read_text())
     assert v["provisional"] and p["provisional"]
-    assert p["roles"]==["canvas","surface","text","accent","secondary"]
+    roles=legacy["roles"]
+    assert p["roles"]==roles
+    legacy_by_id={t["id"]: t for t in legacy["themes"]}
+    assert list(legacy_by_id)==list(range(1,15))
+    assert legacy_by_id[1]["key"]=="parchment"
+    bases={theme["key"]:theme for theme in legacy["themes"]}
+    assert not (set(bases)&set(p["candidates"]))
     for c in v["cases"]:
         assert select(c["policy"],c["default"],c["request"],v["known"])==c["expected"],c["name"]
     for c in v["contrast"]:
         assert abs(ratio(c["a"],c["b"])-c["ratio"])<1e-10,c
+    for c in v["appearance"]:
+        theme={**legacy_by_id[1]}
+        base=theme["colors"]
+        if c["map"]=="full":
+            theme["appearances"]={"dark":{**base,"bg":"#101820"}}
+        elif c["map"]=="partial":
+            theme["appearances"]={"dark":{"bg":"#101820"}}
+        elif c["map"]=="extra":
+            theme["appearances"]={"dark":{**base,"brand":"#101820"}}
+        elif c["map"]=="unknown":
+            theme["appearances"]={"sepia":base}
+        try:
+            resolved,notice=resolve_appearance(roles,theme,c["request"])
+        except ValueError:
+            assert c["expected"] is None,c
+        else:
+            assert [resolved["bg"],notice]==c["expected"],c
+    keys=v["hash_object"]
+    canonical=json.dumps(keys,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()
+    assert hashlib.sha256(canonical).hexdigest()==v["sha256"]
     table=[]
-    for name, variants in p["palettes"].items():
-        assert set(variants)=={"dark","light"}
-        row=[name]
+    for name, candidate in p["candidates"].items():
+        base=bases[candidate["extends"]]
+        variants=candidate["appearances"]
+        assert set(variants)=={"dark","light"} and candidate["canonical"] in variants
+        assert "id" not in candidate and set(candidate)=={"extends","canonical","appearances"}
+        original={k:base[k] for k in ("fonts","weights","bg","frame","ornament","accent")}
+        theme={**base,"colors":variants[candidate["canonical"]],"appearances":variants}
+        assert {k:theme[k] for k in original}==original
+        row=[name,base["key"]]
         for appearance in ("dark","light"):
-            colors=variants[appearance]
-            assert len(colors)==5
-            scores=[ratio(bg,fg) for bg in colors[:2] for fg in colors[2:]]
-            assert min(scores)>=4.5,(name,appearance,scores)
+            palette,notice=resolve_appearance(roles,theme,appearance)
+            assert not notice
+            scores=[ratio(palette[f],palette[b]) for f,b,_ in PAIRS]
+            assert all(x>=definition[2] for x,definition in zip(scores,PAIRS)),(name,appearance,scores)
             row.append(f"{min(scores):.2f}:1")
         table.append(row)
-    assert len(table)==13
-    print(f"{len(v['cases'])} palette selection cases; {len(table)} pair palettes "
-          f"× 2 appearances × 6 foreground/background combinations passed.")
+    assert len(table)==19
+    print(f"{len(v['cases'])} theme-policy, {len(v['appearance'])} appearance cases; {len(table)} candidate themes "
+          f"× 2 appearances × {len(PAIRS)} role/background combinations passed.")
     return table
 
 

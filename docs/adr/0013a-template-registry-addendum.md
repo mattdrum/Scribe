@@ -200,72 +200,104 @@ P1 slots; select old-reader policy for drill and extended net/exchange
 fields; confirm artwork bounds, switch 15 and proposed style conflicts;
 approve no emission pending actual table reconciliation and bound ALT.
 
-## Matthew's Dec 5 addition: palette policy (provisional)
+## S1 resubmission: one starter-pack theme system
 
-A **style** chooses geometry, layout, artwork, symbol treatment and
-typography. A **theme** supplies palette role colors only; it does not
-reflow fields, swap art, change a font, or reinterpret data. Printed marks
-and color-coded items must also have text, shape or another non-color cue.
-Keep the existing style/theme selects and pin keys; no extra on-air key,
-opcode, header, charge or default byte. The change is to hash-pinned
-library definitions. An older reader may still display an allowed theme
-normally; it is not entitled to claim the appearance is exact for an
-invalid combination. Preserve the authored request and show a notice
-when presentation falls back.
+**No separate palette registry, new theme selector, wire bit, or renderer.**
+The existing [starter-pack theme model](../wiki/Starter-Pack.md#313-themes)
+is the one source: `scribe/scribe/themes.py`, `spec/starter/starter-pack-v1.json`,
+and ADR 0013 §7. IDs 1–14 retain all original bytes, light/dark defaults,
+colors, fonts and weights, background, frame, ornaments and header shape.
+The names and order of all 12 roles are fixed:
+`bg paper ink muted accent accent2 head headink line panel hilite shade`.
+Existing inline color overrides and hash pins keep their meanings.
 
-Proposed canonical, sorted-key JSON inside the style definition:
+A **style** owns layout, artwork/symbol placement and typographic hierarchy.
+When it asks for a text style role (title/head/body/mono/script), the
+existing theme supplies its font and weight; the style can explicitly
+carry its own font draw ops if it needs a specific mark. Themes continue
+to supply the existing frame, background, ornament and header treatments
+without changing field semantics or layout. The new appearance variant
+described below supplies *only role colors*, never a second theme,
+different font, treatment or style, or a modification to the starter pack.
+
+### Proposed descriptor and compatibility
+
+Extend only the versioned starter-theme descriptor. The existing
+`colors` object is the **canonical** appearance, with all 12 roles.
+An optional `appearances` object can map `dark` and/or `light` to full
+12-role color objects with canonical `#rrggbb` values. They share the
+same exact theme ID, version, fonts, weights, frame, ornaments,
+background and header shape. No partial variants or extra roles.
+New and changed theme definitions follow ADR 0013 version/hash rules:
+canonical sorted-key compact UTF-8 JSON, appearance keys included when
+present; the existing theme hash remains the proof of the descriptor,
+not a per-appearance hash. Old objects are immutable. Adding variants
+to a legacy theme would require a new version **retaining its previous
+version and stored pins**, or an approved new appended ID. This PR does
+neither. Keep `colors` as the default when no override is explicitly
+chosen, independent of OS light/dark; require explicit appearance in
+pixel goldens and exports. An unavailable requested appearance falls
+back to canonical colors with an appearance notice; never infer colors
+or mutate a pin. An old viewer may draw canonical colors but must not
+claim it honored an unsupported appearance.
+
+Proposed style key in the existing compiled style object:
 `"palette_policy":{"kind":"any"}`,
-`{"kind":"curated","ids":[...]}`, or
-`{"kind":"fixed","ids":[...]}`. `ids` is absent for any, 2–8 unique
-ascending global theme IDs for curated, and exactly one for fixed. The
-existing `default_theme` is mandatory for new styles and must be in the
-allowed set; absence of the policy on an old style means any. A color
-theme's role mapping includes both dark and light appearances with
-identical role names; a legacy single palette remains usable only as
-its declared appearance. A single fixed palette identity can carry
-both appearances without turning into two theme IDs. Resolve explicit
-appearance for previews and export; record which appearance produced
-a golden. Never resolve a bad pin by changing the pinned object.
+`{"kind":"curated","ids":[...]}`, or `{"kind":"fixed","ids":[...]}`.
+These IDs are **starter-pack global theme IDs**, not palette IDs.
+`any` omits `ids`; `curated` has 2–8 unique ascending IDs; `fixed`
+has exactly one. `default_theme` on a new style must be valid and
+included when restricted. No new bytes for this policy or for local
+appearance; the existing explicit theme selector costs what it did before.
+A missing policy on a legacy style means any. Unknown policy kind, bad
+list, or multiple/incomplete role maps give a notice and existing
+style/theme fallback; do not claim exact appearance. Validate the
+style, pins, policy, allowed verified theme and appearance in that order.
+If otherwise valid but out-of-policy/unavailable, preserve the request,
+render the verified default with notice, and keep independent data.
+If the default is unavailable, use the existing independent fallback
+and report it. `fixed` has one theme; explicit legacy requests for that
+same ID remain valid. Existing overrides still decode. A future picker
+may allow authoring overrides only when they respect its style policy
+and composited gate, never silently recolor a received override.
 
-| Policy | Writer and picker | Receiver |
-|---|---|---|
-| any | Offer every qualified palette; omit explicit default | Apply verified request or verified default, with notice on bad/unavailable explicit request |
-| curated | Offer only listed palettes; omit first-choice default | Disallowed request renders with verified default and notice; preserve the request |
-| fixed | Do not expose a palette override; omit the field | Same, but use the single verified palette; equivalent legacy explicit selection is valid and preserved |
+### Native twelve-role study mapping and quality bar
 
-Order: validate style hash/version → admit its policy → check availability
-and pin of requested theme → allowed/default resolution → select appearance.
-A malformed or unknown policy invalidates the style descriptor and uses the
-existing fallback style, with notice. A missing or invalid allowed default
-uses the existing safe independent style/theme fallback with notice, not a
-different palette silently advertised as the chosen theme. If the chosen
-palette lacks requested dark/light appearance, use its available qualified
-variant with an appearance notice; never recolor on the fly. Handmade
-overrides remain subject to the same contrast/role gate; WP3 must define
-how unqualified overrides are identified without claiming readable output.
-Any/curated/fixed, ordered list, and both appearances are hash inputs;
-changing these creates a version, retaining the old object. Reject
-unbounded list sizes, unrecognized role sets and unvalidated RGB before
-hashing/rendering remote definitions; use pre-debit and existing ledger.
-Signature/authorization behavior is unchanged.
+The [candidate role maps](../review/wp1/resubmit/theme-candidates.json)
+are review data only; each extends a named **existing starter theme** so
+its treatment and font/weight roles are inherited, with no new IDs.
+All 13 earlier experiments map into the starter vocabulary; the draft
+island sunset name is `island-sunset` so it cannot shadow legacy
+`sunset` (13). Letterpress inherits Parchment's fibers, double frame,
+flourish and ribbon; the canonical Parchment control remains unchanged.
+Summit and nearby variations use Park's contours; Island can inherit
+Nautical's waves/rope or the existing sunset treatment; PCB builds on
+Blueprint’s grid, corner frame, ticks and bar behind board-specific
+vector decorations. The six proposed PCB treatments are green ENIG,
+purple ENIG, matte-black ENIG, blue HASL, red and white/black silk.
+These describe appearance, never metallurgy or manufacture. Only the
+sample authoring tool materializes the selected colors into native
+filled-in cards; it does not alter the themes shipped in an app.
 
-**Contrast gate.** Convert sRGB channels (c\in[0,1]) to linear using
-(c/12.92) when (c\le0.04045), otherwise
-(((c+0.055)/1.055)^{2.4}). Relative luminance is
-(0.2126R+0.7152G+0.0722B); contrast is
-((L_\mathrm{lighter}+0.05)/(L_\mathrm{darker}+0.05)).
-Every actual text/accent/secondary text pair must reach 4.5:1 in **both**
-appearances; essential graphics and boundaries require at least 3:1
-against adjacent colors. If foreground is over art, test the composited
-worst-case background or require a qualified opaque text backing surface.
-Do not test only the best-looking or default theme. See [WCAG
-contrast minimum](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)
-and [non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html).
-A failure disqualifies the palette/appearance or the style that misuses
-the roles; never silently remove a palette from an any-policy picker.
-The [review palette vectors](../../conformance/wp1-provisional/palette-vectors.json)
-exercise policy, default, unknown/disallowed request and contrast logic
-offline; no production behavior is implemented.
+Retain starter's ≥7:1 ink on paper and ≥4.5:1 header, muted and accent
+pairs. Test actual composite backgrounds under placed text in both
+appearances (including worst pixels of bounded text rectangles), not
+just hex pairs. Essential nontext cues need ≥3:1 or equivalent accessible
+labels/shapes. Separate decorative colors from text placement. Use
+an opaque data backing where overlapping artwork could undermine
+contrast; the style must not let color carry the only message. Require
+bounded min/typical/max field layout sweeps and Python/WASM visual
+parity before shipping. [WCAG contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)
+and [nontext contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
+give the test definitions, while starter keeps its stricter body target.
+[Provisional vectors](../../conformance/wp1-provisional/palette-vectors.json)
+cover both the descriptor and policy. The [native sample sheet](../review/wp1/resubmit/README.md)
+is the S1 design comparison, not a production gallery or runtime dependency.
+
+Reject parallel registries (divergent pins and duplicate IDs), theme
+replacements (would change legacy cards), local assumption of font/frame
+changes (would change layout), and unbounded per-style color tables
+(would undermine by-reference costs and contrast qualification).
 
 **Reserved family ranges.** See the [catalog](../research/QSL_STYLE_CATALOG_V1.md)
 for proposed two-byte ranges. Reserve ranges in the style set, not a global

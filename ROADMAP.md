@@ -66,19 +66,19 @@ Resolve the old SMPL/architectural-freeze sequencing against the new V1 alpha lo
 | Status | Owner | Item |
 |---|---|---|
 | [ ] Not started | Maintainer | Rule on the audit before ADR work. |
-| [ ] Not started | Codex | Short ADRs for each gap Matthew approves. |
-| [ ] Not started | Codex | Consolidate into normative SPEC_V1.md and QUILL_SPEC_V1.md: every byte layout, default, error rule, reserved range. Vectors are the test suite; the spec wins disagreements. |
+| [ ] Not started | Engineering | Short ADRs for each gap Matthew approves. |
+| [ ] Not started | Engineering | Consolidate into normative SPEC_V1.md and QUILL_SPEC_V1.md: every byte layout, default, error rule, reserved range. Vectors are the test suite; the spec wins disagreements. |
 | [ ] Not started | Niko | Review both normative specs against the decisions and vectors; the specs win disagreements. |
 
 ## Phase 3: Efficiency pass
 
 | Status | Owner | Item |
 |---|---|---|
-| [ ] Not started | Codex | Corpus of fictional-data cards: QSL, net/ICS forms, wx and station plots, maps, schematics, charts, math, diagrams, text bulletins. |
-| [ ] Not started | Codex | Measure op, slot and value frequencies. |
-| [ ] Not started | Codex | Format-level tuning (locks V1): shortest codes for the most common ops; defaults equal to the most common values (0 B unused); check varint, delta and quantization widths; evaluate a static text dictionary (ham terms, callsign patterns, common words) and optional whole-stream entropy coding (e.g. range coder) as a flagged container option. Each change gets an ADR with before/after bytes, a green budget gate, and Matthew's approval. |
-| [ ] Not started | Codex | Encoder-level (non-locking): Builder optimizer for op merging, symbol reuse and default elision. Report its gains separately. |
-| [ ] Not started | Codex | Report corpus bytes before/after, savings per category, and rejections with reasons. |
+| [ ] Not started | Engineering | Corpus of fictional-data cards: QSL, net/ICS forms, wx and station plots, maps, schematics, charts, math, diagrams, text bulletins. |
+| [ ] Not started | Engineering | Measure op, slot and value frequencies. |
+| [ ] Not started | Engineering | Format-level tuning (locks V1): shortest codes for the most common ops; defaults equal to the most common values (0 B unused); check varint, delta and quantization widths; evaluate a static text dictionary (ham terms, callsign patterns, common words) and optional whole-stream entropy coding (e.g. range coder) as a flagged container option. Each change gets an ADR with before/after bytes, a green budget gate, and Matthew's approval. |
+| [ ] Not started | Engineering | Encoder-level (non-locking): Builder optimizer for op merging, symbol reuse and default elision. Report its gains separately. |
+| [ ] Not started | Engineering | Report corpus bytes before/after, savings per category, and rejections with reasons. |
 | [ ] Not started | Maintainer | Approve each proposed wire-level efficiency change before it locks V1. |
 
 ## Phase 4: Quality gate
@@ -86,15 +86,15 @@ Resolve the old SMPL/architectural-freeze sequencing against the new V1 alpha lo
 | Status | Owner | Item |
 |---|---|---|
 | [ ] Not started | Niko | Clean-room decoder built from the spec alone decodes every vector byte-for-byte. |
-| [ ] Not started | Codex | Python, Rust and WASM byte-identical, plus round-trip property tests. |
-| [ ] Not started | Codex | Fuzz all decoders: no crashes, hangs or unbounded memory; defined errors. |
-| [ ] Not started | Codex | Golden-image render tests per op (desktop, Android, web). |
-| [ ] Not started | Codex | Budget gate green. |
-| [ ] Not started | Codex | Synthetic V2 streams skipped cleanly by V1 decoders. |
-| [ ] Not started | Codex | Partial-reception tests (dropped and reordered fragments render as defined). |
-| [ ] Not started | Codex | Device-profile tests against the limits. |
-| [ ] Not started | Codex | Fallback: every object yields a plain-text summary (from ALT) and renders to PNG/SVG. |
-| [ ] Not started | Codex | Source↔wire round-trip tests (no flattening). |
+| [ ] Not started | Engineering | Python, Rust and WASM byte-identical, plus round-trip property tests. |
+| [ ] Not started | Engineering | Fuzz all decoders: no crashes, hangs or unbounded memory; defined errors. |
+| [ ] Not started | Engineering | Golden-image render tests per op (desktop, Android, web). |
+| [ ] Not started | Engineering | Budget gate green. |
+| [ ] Not started | Engineering | Synthetic V2 streams skipped cleanly by V1 decoders. |
+| [ ] Not started | Engineering | Partial-reception tests (dropped and reordered fragments render as defined). |
+| [ ] Not started | Engineering | Device-profile tests against the limits. |
+| [ ] Not started | Engineering | Fallback: every object yields a plain-text summary (from ALT) and renders to PNG/SVG. |
+| [ ] Not started | Engineering | Source↔wire round-trip tests (no flattening). |
 | [ ] Not started | Niko | QUILL: channel-sim FER regression vs baselines, real-time timing tests, transmitter safety (max TX per slot, duty-cycle limits, fail-safe PTT release on crash or timeout), conducted bench qualification once the alpha modem is ready, pending separate authorization. |
 
 ## Phase 5: Internal alpha freeze
@@ -126,7 +126,7 @@ Resolve the old SMPL/architectural-freeze sequencing against the new V1 alpha lo
 |---|---|---|
 | [ ] In progress | Niko | Track one owner per item here. Update the roadmap at checkpoints; mirror to milestones only after maintainer approval. |
 | [ ] Not started | Niko | Draft CONTRIBUTING.md (ADR, vectors and registry), SECURITY.md (private decoder vulnerability reporting), and issue/PR templates. |
-| [ ] Not started | Codex | Prioritize EmComm (ARES/RACES): ICS-213 and ICS-205 style reference templates and corpus cases. |
+| [ ] Not started | Engineering | Prioritize EmComm (ARES/RACES): ICS-213 and ICS-205 style reference templates and corpus cases. |
 | [ ] Not started | Niko | Separate docs draft: concise README explaining SCRIBE and QUILL, one measured showcase (bytes and modeled airtime), status, quick start and links. |
 | [ ] Not started | Niko | Restructure wiki: Getting started, Concepts, Format reference (ADR index until normative spec), QUILL, Editor, Contributing and FAQ. Reconcile terminology, links and duplicate pages. |
 | [ ] Not started | Niko | Give the maintainer the old-to-new and deleted page map; publish only fictional examples. |
@@ -135,10 +135,10 @@ Resolve the old SMPL/architectural-freeze sequencing against the new V1 alpha lo
 
 | Status | Owner | Item |
 |---|---|---|
-| [ ] Not started | Codex | docs/EDITOR_DESIGN.md (Matthew reviews before implementation): template-first forms; three synced views (canvas, properties, source text); schema-driven inspectors generated from op specs so new encodings get an editor almost free; one searchable insert palette with live previews and byte cost; sub-editors for charts, math, diagrams, animation/tone timeline, symbol libraries; live byte and air-time meter with savings suggestions; receiver previews (mono, e-ink, high contrast, colorblind, partial reception); undo/redo, layers, snapping. |
-| [ ] Not started | Codex | AGENTS.md plus a source-format JSON schema so agents generate source that humans then tweak. |
-| [ ] Not started | Codex | Usability tests with real hams (e.g. new user makes a QSL card in under 2 minutes). |
-| [ ] Not started | Codex | Public release also needs: a showcase gallery, a no-install browser demo, short demo videos, a public alpha group of hams (collect design misses, not just bugs), and a V2 change-proposal process. |
+| [ ] Not started | Engineering | docs/EDITOR_DESIGN.md (Matthew reviews before implementation): template-first forms; three synced views (canvas, properties, source text); schema-driven inspectors generated from op specs so new encodings get an editor almost free; one searchable insert palette with live previews and byte cost; sub-editors for charts, math, diagrams, animation/tone timeline, symbol libraries; live byte and air-time meter with savings suggestions; receiver previews (mono, e-ink, high contrast, colorblind, partial reception); undo/redo, layers, snapping. |
+| [ ] Not started | Engineering | AGENTS.md plus a source-format JSON schema so agents generate source that humans then tweak. |
+| [ ] Not started | Engineering | Usability tests with real hams (e.g. new user makes a QSL card in under 2 minutes). |
+| [ ] Not started | Engineering | Public release also needs: a showcase gallery, a no-install browser demo, short demo videos, a public alpha group of hams (collect design misses, not just bugs), and a V2 change-proposal process. |
 | [ ] Not started | Maintainer | Review the editor design before implementation and approve the public release separately. |
 
 This draft proposes process and ownership; it changes no bytes, test vectors, firmware or transmission behavior.

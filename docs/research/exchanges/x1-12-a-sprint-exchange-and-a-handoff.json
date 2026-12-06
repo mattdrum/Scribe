@@ -1,0 +1,523 @@
+{
+  "id": "X1-12",
+  "title": "A sprint exchange and a handoff",
+  "profile": "Contests",
+  "setting": "Use the North American Sprint exchange and QSY practice in a fictional digital drill.",
+  "band_m": 40,
+  "station_roles": {
+    "KA0XTT": "Soliciting sprinter",
+    "WA4XAB": "Answering sprinter"
+  },
+  "conditions": {
+    "snr_db": -2,
+    "snr_reference": "2500 Hz",
+    "drift_hz_per_min": 0.2,
+    "fading": "Short skip with a quiet noise floor"
+  },
+  "mode": "HF250 normal",
+  "friction": "Reserve the serial for this contact. Repeating a field must keep its original number.",
+  "log": [
+    {
+      "after": 5,
+      "stations": [
+        "KA0XTT",
+        "WA4XAB"
+      ],
+      "record": "contest",
+      "entry": "Log 017 KIT TN against 042 RUE VA with both calls. The solicitor moves and the answering station may solicit here.",
+      "utc": "2026-06-27T16:02:08.580Z"
+    }
+  ],
+  "private_notes": [
+    {
+      "owner": "KA0XTT",
+      "text": "Next serial is 018 after the move.",
+      "after_step": 6,
+      "visibility": "owner only"
+    }
+  ],
+  "sources": [
+    {
+      "label": "NCJ North American Sprint rules, exchange and QSY",
+      "url": "https://ncjweb.com/Sprint-Rules.pdf"
+    },
+    {
+      "label": "47 CFR Part 97, §§97.113(a)(4), 97.119(a)–(b), 97.309",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97"
+    }
+  ],
+  "initial_state": "Fresh scenario with no earlier contact in the local session.",
+  "events": [
+    {
+      "step": 1,
+      "start_utc": "2026-06-27T16:00:00.000Z",
+      "end_utc": "2026-06-27T16:00:22.516Z",
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "CQ",
+      "template": "cq-contest (44)",
+      "body": "CQ sprint",
+      "comment": null,
+      "content": {
+        "template_id": 44,
+        "slots": {
+          "call": "KA0XTT",
+          "message": "CQ sprint"
+        }
+      },
+      "refs": [],
+      "bytes": 29,
+      "logical_link_bytes": 41,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the CQ favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Listen for a full call"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Select the invitation and reply"
+        }
+      },
+      "scribe_id": "0ed4e04b",
+      "scribe_digest": "0ed4e04b58b0794e709e3c0216c0655a235ffb14d5ee001bb02adf125d54dd8c",
+      "stream_b64": "AQABeBZDCCxCAQxLQTBYVFQXETzsXAsiJvhQfmw=",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 12,
+        "source": 1,
+        "object_id": 1,
+        "original_event": 1,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 2,
+      "start_utc": "2026-06-27T16:00:26.516Z",
+      "end_utc": "2026-06-27T16:00:49.032Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "reply",
+      "template": "qso-exchange (46)",
+      "body": "Ready for your number",
+      "comment": null,
+      "content": {
+        "template_id": 46,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "Ready for your number"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "0ed4e04b"
+        }
+      ],
+      "bytes": 47,
+      "logical_link_bytes": 93,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the reply favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Caller selected",
+          "next": "Verify pending serial, name and state"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Caller selected",
+          "next": "Listen for the called station"
+        }
+      },
+      "scribe_id": "8c0f74b3",
+      "scribe_digest": "8c0f74b33139a3a80e0fde7a7cddbc22ccdfb5b47feacb627ed49b1ba84fc379",
+      "stream_b64": "AQABcAUADtTgS8S9eB9DCC5DAQxXQTRYQUIMDEtBMFhUVBcTWmShSv7iiWvgHBc=",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 12,
+        "source": 2,
+        "object_id": 2,
+        "original_event": 2,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 12002,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 3,
+      "start_utc": "2026-06-27T16:00:53.032Z",
+      "end_utc": "2026-06-27T16:01:15.548Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "report",
+      "template": "contest-l (7)",
+      "body": "017 KIT TN",
+      "comment": null,
+      "content": {
+        "template_id": 7,
+        "slots": {
+          "call": "KA0XTT",
+          "their_call": "WA4XAB",
+          "exch_s": "017 KIT TN",
+          "contest": "Sprint practice"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 2,
+          "id": "8c0f74b3"
+        }
+      ],
+      "bytes": 57,
+      "logical_link_bytes": 103,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Read back the copied exchange and check the outgoing event fields.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Contest exchange",
+          "next": "Listen for the other exchange or a fill"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Contest exchange",
+          "next": "Give your own serial, name and state"
+        }
+      },
+      "scribe_id": "4b5db8c1",
+      "scribe_digest": "4b5db8c1c21a27ab19d38531bd1cf6549d6e0f3d4cdc2ec41bf62413dc8b20c6",
+      "stream_b64": "AQABcAUAjA90s9uweClDCAdEAQxLQTBYVFQMDFdBNFhBQhoRXuIM6+B3xIAbEyWjwkJ78pf8QIsd",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 12,
+        "source": 1,
+        "object_id": 3,
+        "original_event": 3,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "REPLY",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 12002,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 4,
+      "start_utc": "2026-06-27T16:01:19.548Z",
+      "end_utc": "2026-06-27T16:01:42.064Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "report",
+      "template": "contest-l (7)",
+      "body": "R 042 RUE VA",
+      "comment": null,
+      "content": {
+        "template_id": 7,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "exch_s": "R 042 RUE VA",
+          "contest": "Sprint practice"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 3,
+          "id": "4b5db8c1"
+        }
+      ],
+      "bytes": 60,
+      "logical_link_bytes": 106,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Read back the copied exchange and check the outgoing event fields.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Contest exchange",
+          "next": "Copy 042 and release the frequency"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Contest exchange",
+          "next": "Listen for the other exchange or a fill"
+        }
+      },
+      "scribe_id": "bb209111",
+      "scribe_digest": "bb2091115a2854d4ddca216f62992ae7ceb8262f012cf5b0100171d84c09a200",
+      "stream_b64": "AQABcAUAS124wQR7eCxDCAdEAQxXQTRYQUIMDEtBMFhUVBoRXuIM6+B3xIAbGFIgMDQyIFJVRSBWQRdV",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 12,
+        "source": 2,
+        "object_id": 4,
+        "original_event": 4,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 12004,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 5,
+      "start_utc": "2026-06-27T16:01:46.064Z",
+      "end_utc": "2026-06-27T16:02:08.580Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "QSL",
+      "template": "directed text",
+      "body": "TU, frequency yours",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 4,
+          "id": "bb209111"
+        }
+      ],
+      "bytes": 55,
+      "logical_link_bytes": 101,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the QSL favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Confirmed",
+          "next": "Listen for 73 or another caller"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Confirmed",
+          "next": "Review log and offer 73"
+        }
+      },
+      "scribe_id": "b90c5bad",
+      "scribe_digest": "b90c5bad1324d25b1a25ab7175be5507600318d018b4f7838c3eb711b23d6e2f",
+      "stream_b64": "AQEBSASQAyQBpYhwBYC7IJERVLxEHwBgDCA1aNw78Kr0u9aHN0wMAYlu4F2SuRt8F6HtJfouoQ==",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 12,
+        "source": 1,
+        "object_id": 5,
+        "original_event": 5,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "REPLY",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 12004,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 6,
+      "start_utc": "2026-06-27T16:02:12.580Z",
+      "end_utc": "2026-06-27T16:02:35.096Z",
+      "sender": "WA4XAB",
+      "to": "ALL",
+      "kind": "CQ",
+      "template": "cq-contest (44)",
+      "body": "CQ sprint, looking for the next station",
+      "comment": null,
+      "content": {
+        "template_id": 44,
+        "slots": {
+          "call": "WA4XAB",
+          "message": "CQ sprint, looking for the next station"
+        }
+      },
+      "refs": [],
+      "bytes": 37,
+      "logical_link_bytes": 49,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the CQ favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → ALL",
+          "thread": [
+            6
+          ],
+          "focus": "Band invitation 6",
+          "step": "Invitation",
+          "next": "Select the invitation and reply"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → ALL",
+          "thread": [
+            6
+          ],
+          "focus": "Band invitation 6",
+          "step": "Invitation",
+          "next": "Listen for a full call"
+        }
+      },
+      "scribe_id": "65aba71b",
+      "scribe_digest": "65aba71b32863ddba38a7ea9c2352ddcf9813b3373680b73187a9b8b07960de3",
+      "stream_b64": "AQABeB5DCCxCAQxXQTRYQUIXITzsXAsiJvUal0qy7i54Mrk38A==",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 12,
+        "source": 2,
+        "object_id": 6,
+        "original_event": 6,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    }
+  ],
+  "log_context": {
+    "date_utc": "2026-06-27",
+    "band_m": 40,
+    "mode": "QUILL",
+    "profile": "HF250 normal"
+  }
+}

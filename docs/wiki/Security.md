@@ -1,3 +1,3 @@
 # Security
 
-This page has moved. See [Contributing](Contributing.md) for responsible reporting.
+See [Licensing and amateur rules](Licensing-and-Amateur-Rules) for radio rules and [Contributing](Contributing) for vulnerability reporting.

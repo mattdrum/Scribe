@@ -1,0 +1,135 @@
+{
+  "status": "draft research vectors only",
+  "setup_seconds": 40.28,
+  "setup": [
+    {
+      "offer": "QP? 1 compact112 FEED0001 7 2800",
+      "receive_version": 1,
+      "local_mask": 7,
+      "accept": "QP! 1 compact112 FEED0001 7 2800"
+    },
+    {
+      "offer": "QP? 1 compact112 FEED0001 7 2800",
+      "receive_version": 1,
+      "local_mask": 1,
+      "accept": "QP! 1 compact112 FEED0001 1 2800"
+    },
+    {
+      "offer": "QP? 1 compact112 FEED0001 7 2800",
+      "receive_version": 0,
+      "local_mask": 7,
+      "accept": null
+    },
+    {
+      "offer": "QP? 2 compact112 FEED0001 7 2800",
+      "receive_version": 1,
+      "local_mask": 7,
+      "accept": null
+    },
+    {
+      "offer": "QP? 1 unknown FEED0001 7 2800",
+      "receive_version": 1,
+      "local_mask": 7,
+      "accept": null
+    },
+    {
+      "offer": "QP? 1 compact112 FEED0001 7 300",
+      "receive_version": 1,
+      "local_mask": 7,
+      "accept": "QP! 1 compact112 FEED0001 1 300"
+    }
+  ],
+  "replies": [
+    {
+      "offer": "QP? 1 compact112 FEED0001 7 2800",
+      "reply": "QP! 1 compact112 FEED0001 7 2800",
+      "establish": true
+    },
+    {
+      "offer": "QP? 1 compact112 FEED0001 7 2800",
+      "reply": "QP! 1 compact112 BEEF0001 7 2800",
+      "establish": false
+    },
+    {
+      "offer": "QP? 1 compact112 FEED0001 1 2800",
+      "reply": "QP! 1 compact112 FEED0001 7 2800",
+      "establish": false
+    }
+  ],
+  "rates": [
+    {
+      "reports": [
+        10,
+        10,
+        14,
+        14,
+        null,
+        null,
+        9
+      ],
+      "levels": [
+        0,
+        1,
+        1,
+        2,
+        2,
+        0,
+        0
+      ]
+    },
+    {
+      "reports": [
+        10,
+        9,
+        10,
+        10,
+        14,
+        14,
+        10,
+        7
+      ],
+      "levels": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        2,
+        1,
+        0
+      ]
+    }
+  ],
+  "timing": [
+    {
+      "bytes": 99,
+      "level": 0,
+      "seconds": 25.944
+    },
+    {
+      "bytes": 337,
+      "level": 0,
+      "seconds": 103.776
+    },
+    {
+      "bytes": 99,
+      "level": 1,
+      "seconds": 11.28
+    },
+    {
+      "bytes": 337,
+      "level": 1,
+      "seconds": 18.196
+    },
+    {
+      "bytes": 99,
+      "level": 2,
+      "seconds": 9.304
+    },
+    {
+      "bytes": 337,
+      "level": 2,
+      "seconds": 12.762
+    }
+  ]
+}

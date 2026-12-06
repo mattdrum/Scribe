@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - main
+      # Remove this temporary PR base when the exchange stack is retargeted.
       - research/x1-exchange-corpus
     types: [opened, synchronize, reopened]
 

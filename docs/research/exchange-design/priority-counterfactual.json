@@ -1,0 +1,16 @@
+{
+  "status": "Authored pre-freeze counterfactual, separate from the 12 X1b fixtures",
+  "basis": "Lantern broad window 33 with the two bound chat arrivals reversed. Both desks have budget; exactly two pending. Commitments remain fixed. Open DATA rows are at 90*34+22 and 90*35+22 seconds.",
+  "arrivals": [
+    {"station":"KB7XFG","decoded_s":2993.950,"intent":"chat","units":5,"ordinary_hex":"b7a6d3851410053b","marked_hex":"b7a6d3851411052e"},
+    {"station":"KE3XKL","decoded_s":3001.950,"intent":"chat","units":6,"ordinary_hex":"a8983f070e100691","marked_hex":"a8983f070e110684"}
+  ],
+  "urgent_station":"KE3XKL",
+  "row_starts_s":[3082.000,3172.000],
+  "rule":"Among pending eligible requests, honor eligible hints with budget first, then FIFO by decode time. A row is fixed once committed. Marked-class ties remain FIFO.",
+  "runs":[
+    {"case":"reserved nibble or no hints","marks":[],"grant_order":["KB7XFG","KE3XKL"],"urgent_wait_from_decode_s":170.050,"saved_s":0},
+    {"case":"second arrival alone marked","marks":["KE3XKL"],"grant_order":["KE3XKL","KB7XFG"],"urgent_wait_from_decode_s":80.050,"saved_s":90.000},
+    {"case":"everyone marks","marks":["KB7XFG","KE3XKL"],"grant_order":["KB7XFG","KE3XKL"],"urgent_wait_from_decode_s":170.050,"saved_s":0}
+  ]
+}

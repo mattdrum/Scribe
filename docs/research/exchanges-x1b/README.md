@@ -4,7 +4,7 @@
 
 Twelve independent simulated sessions contain 267 authored turns, 5–10 fictional stations per session and 1,760 end-of-turn station views. Operators exchange 29 synthetic photographs, 10 labeled diagrams, eight exercise grid maps, 29 cards and eight structured forms. The SCRIBE payload for each can be decoded offline. Public comments are shown on their associated turns. Each station sheet includes its operator decisions, local filing and an owner-only note. None of these exercises used a radio, a wired transmitter, a live incident or real station data.
 
-Open the HTML from a checkout, select Day (default) or Night Field, and expand any turn table or two-station screen replay. All timeline graphics are embedded.
+Open the HTML from a checkout, use the system theme or select Day or Night Field, and expand any turn table or two-station screen replay. All timeline graphics are embedded.
 
 ## Session index
 
@@ -56,3 +56,24 @@ The chair's authored service rule takes one chat request before bulk at the firs
 **At V1 a non-polled station cannot signal priority before DATA without a hand-raise priority bit. This is a format decision for Matthew.** The sender can request ordinary service, wait for a poll or coordinate an alternative. The following proposal prices the bit and sets out the legacy fallback separately. [Short ADR for Matthew](../../adr/proposed-hand-raise-priority.md)
 
 **Gaps.** The research scheduler supplies cycles, admission, grants and selective ACKs. It does not advertise private queue depth, exact future position, draft changes, human priority class, field-level authorization, guaranteed audience delivery, or a retroactive recall of an already-keyed grant. Use local controls and ordinary public coordination for those needs. These authored listening and service choices permit deterministic replay. Their utilization figures describe these sessions, with full-call IDs and a deliberately conservative row allocation. They do not measure RF coverage or interoperability.
+
+## Which bytes and which order are pinned?
+
+Across e76ca54 and 648aa33, the **multiset of SHA-256 hashes of the original decoded stream bytes matches within each file** for all 267 turns. At 53 step positions in eight sessions a different stream now occupies the slot. The four simplex reorders vary where a short-time caller enters a voluntary conversation and exercise waiting and yielding independently of a chair. They are authored order changes; they provide no evidence for grant scheduling. The public turn count, embedded content and participant roster stayed fixed. The elapsed-time comparison below uses each revision's `channel.metrics.elapsed_s`; the final UTCs independently give the same deltas.
+
+| X1b | Changed step positions | Priority step before → after | Elapsed delta (s) |
+|---|---:|---:|---:|
+| 01 | 5 | 14 → 13 | +90 |
+| 02 | 0 | 14 → 14 | +90 |
+| 03 | 0 | 14 → 14 | +270 |
+| 04 · simplex | 8 | 14 → 12 | +2 |
+| 05 | 7 | 14 → 15 | +270 |
+| 06 · simplex | 0 | 14 → 14 | 0 |
+| 07 · simplex | 6 | 14 → 13 | +1 |
+| 08 | 0 | 14 → 14 | +270 |
+| 09 | 5 | 14 → 13 | +110 |
+| 10 · simplex | 8 | 14 → 12 | +2 |
+| 11 · simplex | 6 | 14 → 13 | +1 |
+| 12 | 8 | 14 → 15 | +270 |
+
+Elapsed time changed in **11 of 12** sessions. CI compares raw SHA-256 at every `filename#step` with the reviewed 648aa33 order. These hashes include the actual serialized stream bytes, independently of SCRIBE-ID1 canonicalization. Review any intentional new order as a manifest change. [Pinned stream/order manifest](stream-order.sha256) · [Counterfactual outside the twelve](../exchange-design/priority-counterfactual.json)

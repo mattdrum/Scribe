@@ -11,7 +11,7 @@
 | Thread | Show call, time, direction, public comment, media and typed links. Jump to the original and return to the prior scroll anchor. Missing parents retain readable content and Ask for context. Ambiguous ones offer inspection. Show corrections alongside originals. Filter media by author, day, type and caption. Quote pins the selected original; a root groups subjects. |
 | Step and next action | Derive the local step from evidence. Everyday progression is Invitation → Selected → Report → Copy acknowledged → Confirmed/Closed. For other profiles use the actual outstanding question, field, receipt or grant. Show one primary action labeled with its peer or target. One tap prepares a draft, opens review or continues listening. Transmit evidence begins only on an actual simulated send. |
 | Composer and comment | Keep target, occurrence, relation and mode in the header. Shortcuts insert a template into a draft. Place Public comment beside the outgoing preview. Revalidate recipient, parent, cost and grant before releasing a previewed turn. On change, retain the draft and explain what needs review. |
-| Log and private notes | Offer the eligible record class, including Log QSO, Record custody or Save attempt. Show the reason if disabled. Review the local perspective and original fields; Update opens the linked row. A separate pane labeled **🔒 Private note · saved on this device** saves directly to local storage. Public comments have their own input. |
+| Log and private notes | Offer the eligible record class, including Log QSO, Record custody or Save attempt. Show the reason if disabled. Review the local perspective and original fields; Update opens the linked row. A separate pane labeled **Private note · saved on this device** saves directly to local storage. Public comments have their own input. |
 | Outbox and chair | Show own position, age, target, revision, priority reason, mode, outstanding fragments and basis of ETA. Edit/cancel before release. A current decoded grant shows lane, expiry and countdown. An expired grant returns to waiting. Chair can poll/grant, defer, recall for a fresh grant, hand off the human list or close intake. On an open frequency operators listen, yield, retry or clear their own draft. |
 
 ## Desktop · the old 73 arrives
@@ -43,15 +43,16 @@ Its REF points to `f6442119`; the transport response echoes 50007. The late 73's
 
 ## Local log review and locked note pane
 
-At X1-50 step 5 KA0XTT reviews the first contact from its own perspective. Log review is a local action. Opening the separate locked pane retains the current occurrence; the public composer has its own comment input. The lock label remains available to assistive technology.
+At X1-50 step 5 KA0XTT reviews the first contact from its own perspective. Log review is a local action. Opening the separate locked pane retains the current occurrence; the public composer has its own comment input. The accessible label is plain text (“Private note · only on this device”). Render the adjacent lock as a decorative icon with aria-hidden=true or a null native content description.
 
 ```text
 Log review · KA0XTT                          🔒 Private note · only on this device
 Peer     WA4XAB       20 m / QUILL           Owner         KA0XTT
 Filed at 16:02:08Z    Confirmed #5           Contact       WA4XAB · first occurrence
-Sent     -03 dB       Copied -04 dB          [First hunter closed during the next QSO.]
+Sent     -03 dB       Copied -04 dB          [First hunter's closing arrived between the
+                                              next caller and its report.]
 [Confirm log]  [Back]                        [Save private note]  [Back to local log]
-[🔒 Open private note]
+[Open private note]
 ```
 
 On a matching §3.5 key, replace Confirm log with **Already logged · compare fields** and **Update existing row**. Keep both occurrences accessible in history. The note shown is a later local edit. [X1-50 filings](../research/exchanges/x1-50-a-delayed-close-after-a-fresh-cq.md)
@@ -96,7 +97,7 @@ Base reads back the report on step 15. The priority banner preserves keyboard fo
 KA0XTT · Lantern chair           Decoded requests           Heard intent
 Broad window 33                  KE3XKL  seq 14  +2993.950   chat · 6 units
                                  KB7XFG  seq 20  +3001.950   chat · 5 units
-Cycle 34 · KE3XKL assigned       DATA opens +3082.000 s · row ends +3102.000 s
+Cycle 34 · KE3XKL assigned       DATA +3082.000–3100.616 s · ID ends +3104.636 s
 Beacon decoded +3072.472 s       Starts in 9.528 s           Urgency unknown
 [Defer next routine row]  [Review pending KB7XFG]  [Close intake]
 ```

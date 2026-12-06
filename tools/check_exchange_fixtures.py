@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify the checked-in X1 and X1b fixtures offline, using the reference codecs."""
 import base64
+import hashlib
 import json
 import math
 import re
@@ -252,6 +253,7 @@ def check_comment_boundary(event, comment, expected_sizes):
 
 def main():
     totals = [0, 0, 0]
+    ordered_streams = []
     for directory, prefix, count, turns, views in CORPORA:
         files = sorted((RESEARCH / directory).glob("*.json"))
         require(len(files) == count, f"{directory}: expected {count} JSONs, found {len(files)}")
@@ -285,11 +287,16 @@ def main():
                                            (112, 113))
                 if directory == "exchanges-x1b":
                     check_channel(data)
+                    for event in data["events"]:
+                        raw = base64.b64decode(event["stream_b64"], validate=True)
+                        ordered_streams.append(f"{hashlib.sha256(raw).hexdigest()}  {path.name}#{event['step']}")
             except (ValueError, TypeError, KeyError, IndexError) as exc:
                 raise ValueError(f"{path.name}: {exc}") from exc
         require((actual_turns, actual_views) == (turns, views), f"{directory}: got {actual_turns} turns and {actual_views} observations")
         for i, n in enumerate((count, actual_turns, actual_views)):
             totals[i] += n
+    manifest = RESEARCH / "exchanges-x1b" / "stream-order.sha256"
+    require(ordered_streams == manifest.read_text().splitlines(), "X1b stream bytes or step order differ from reviewed manifest")
     require(totals == [62, 631, 2612], f"corpus totals {totals}")
     print("62 scenarios / 631 turns / 2,612 station observations passed.")
 

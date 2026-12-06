@@ -300,7 +300,7 @@ Example values are fictional.
 | 4096–8191 | local and experimental, wc 3 only |
 | 8192 and up | reserved |
 
-**ICS, radiogram and SKYWARN fields** are not given slot ids. Slot 141 `form` embeds the ext 68 form body, so the field ids, enums and the 612-entry NIMS RTLT list stay in dictionary 4 alone. Templates in the EmComm and weather families bind **form fields** as well as slots, using the binding name `form:<form_id>.<field_id>`.
+**ICS, radiogram and SKYWARN fields** are not given slot ids. Slot 141 `form` embeds the ext 68 form body, so the field ids, enums and the 612-entry NIMS RTLT list stay in dictionary 4 alone. Templates in the EmComm and weather families bind **form fields** as well as slots, using the binding name `form:<form_id>.<field_id>`. The hash-free binding is frozen to the existing core forms dictionary (4 v1). A later core version explicitly binds the full dictionary-file SHA-256 in both carriers. Reject a mismatch before selecting any labels. [Form binding and field grammar](../../spec/scribe-1.0.md#3261-revision-2-and-embedded-forms)
 
 ---
 

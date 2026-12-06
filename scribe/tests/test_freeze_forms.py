@@ -72,3 +72,39 @@ def test_form_vector(v):
         assert entries(table) == {1: (1, b"CT"), 70: (200, bytes.fromhex("ffee"))}
         assert entries(table) == {1: (1, b"CT")}
         assert table.p == table.end
+
+
+BINDINGS = json.loads((Path(__file__).resolve().parents[2] /
+                       "conformance/freeze/form-dictionary-bindings.json").read_bytes())
+
+
+@pytest.mark.parametrize("case", BINDINGS["cases"], ids=lambda c: c["name"])
+def test_core_dictionary_binding(case):
+    body = bytes.fromhex(case["body_hex"])
+    assert bytes.fromhex(case["ext68_payload_hex"]) == b"\x44" + body
+    slot, sibling = keyed_slots.decode(R(bytes.fromhex(case["slot141_and_sibling_hex"])))
+    assert slot == keyed_slots.Field(141, 2, body) and sibling == keyed_slots.Field(19, 0, 5)
+    if body[0] == 1:
+        existing = next(v for v in VECTORS if v["name"] == "v1_ics213")
+        assert body.hex() == existing["body_hex"]
+        assert forms.decode(body).values == {"message": "W1AW"}
+        root = Path(__file__).resolve().parents[2]
+        dictionary = json.loads((root / "spec/forms/forms-v1.json").read_bytes())
+        form_id, field_id = 1, 7
+    else:
+        r = R(body)
+        assert (r.u8(), r.u8(), r.u(), r.u()) == (2, 1, 4, 2)
+        pin = r.raw(32)
+        form_id, edition = r.u(), r.u()
+        values = entries(r)
+        assert r.p == r.end and (form_id, edition, values) == (1, 2, {7: (1, b"W1AW")})
+        field_id, = values
+        raw = BINDINGS["dictionary_files"][case["installed"]].encode()
+        dictionary = json.loads(raw)
+        assert (dictionary["id"], dictionary["version"]) == (4, 2)
+        if hashlib.sha256(raw).digest() != pin:
+            assert (case["expected"], case["label"]) == ("rejected", None)
+            return
+    form, = (f for f in dictionary["forms"] if f["id"] == form_id)
+    field, = (f for f in form["fields"] if f["id"] == field_id)
+    assert (case["expected"], case["label"]) == ("accepted", field["label"])

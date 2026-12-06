@@ -75,6 +75,28 @@ def _(b):
     b.dims(D.setup(), ("LIN", (0, 0, 0), (60, 0, 0), (10, -20), None))
 
 
+@probe("group transform: canvas-fine content not flagged despite local coords near origin", None)
+def _(b):
+    # raw-coordinate audit (pre-transform-tracking) flagged the rect at local (-4,-4) as off-canvas;
+    # after translate=(300,200) it sits at (296,196)-(376,246), fully inside the canvas.
+    b.rect(20, 20, 100, 60, fill="#3a5f4b")
+    with b.group(translate=(300, 200)):
+        b.rect(-4, -4, 80, 50, r=6, fill="#e9d8a6", stroke="#8a5a2b")
+        b.style(width=1, size=10, tcolor="#3a2c1e", align="c")
+        b.text(36, 27, "chip label")
+
+
+@probe("group transform: collision only visible in canvas space", "partially overlaps")
+def _(b):
+    # table at local (120,40) is clear of the panel in raw coords; after translate=(150,80) it sits
+    # at canvas (270,120)-(350,168), straddling the panel's right edge — only detectable with the
+    # transform applied (the blind-test b4 grind-note/chip class).
+    b.rect(100, 100, 200, 150, fill="#2e7d4f")
+    with b.group(translate=(150, 80)):
+        b.style(width=1)
+        b.table(120, 40, [80], 24, [["A"], ["c"]], size=9)
+
+
 @probe("clean card: no failures expected", None)
 def _(b):
     g = b.lingrad(0, 0, 0, 520, [(0.0, "#0b1026"), (1.0, "#3d5afe")])

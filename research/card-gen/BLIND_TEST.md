@@ -56,10 +56,21 @@ canvas space after the transform is applied. Consequences observed:
 - **Hidden true defect:** b4's grind note ran under the rotated chip's corner — undetectable in raw coords
   because the two ops never intersect locally; they only collide after the group transform is applied.
 
-Fix (separate commit, per plan): track the PUSH/POP + TRANSLATE/ROTATE/SCALE stack while walking the
-decoded stream and transform shape/text bboxes into canvas space before edge and overlap checks. Gradient-
-filled shapes are also excluded from overlap checking today (b8 legend/glow was never machine-flagged — it
-turned out to be a false positive anyway, but the gap is noted).
+**Fix (implemented in this commit):** `gen/checks.py` now tracks PUSH/POP + TRANSLATE/SCALE/ROTATE/MATRIX
+state while walking the decoded stream — importing the same `mul`/`apply` helpers from `scribe.render` so
+checker and renderer cannot drift — and audits every shape/text/table bbox in canvas space. Verified:
+
+- selftest extended to 9 probes (exit 0): a group-translated rect at local (-4,-4) is no longer falsely
+  flagged, and a table that only collides *after* its translate is now caught; all original probes still fire.
+- Blind-test finals re-audited: **8/8 clean** (b4's title-vs-chip false positive gone).
+- Old 36-card corpus re-audited: failures dropped **19 → 10**; every remaining failure is a real, documented
+  defect class (off-canvas text/shapes, cell overflow — and the n7 WIDTH=24 smear is still caught), i.e. the
+  fix removed false positives without losing any true detection.
+
+Known conservative residual: axis-aligned bboxes of *rotated* rects overestimate their footprint — b4's final
+grind note (verified collision-free by vision) still raises a WARN-level graze with the chip's rotated corner.
+Warn tier, errs toward flagging; acceptable for a single-frame static audit. OBJ/OBJ_END animation pivots are
+out of scope (static frame only). Gradient-filled shapes remain excluded from overlap checking as before.
 
 ## 5. Verdict
 

@@ -32,10 +32,35 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
 from scribe.format import DEFAULT_STATE, decode
 from scribe import hershey
+# Affine helpers MUST match scribe/render.py (mul/apply/IDENT at L18-28): column vectors,
+# M = a*b applies b first. Importing keeps checks and renderer from drifting apart.
+from scribe.render import mul as _mmul, apply as _mapply, IDENT as _MIDENT
 
 STATE_OPS = {"FILL": "fill", "STROKE": "stroke", "WIDTH": "width", "FONT": "font",
              "TSIZE": "tsize", "TALIGN": "talign", "TCOLOR": "tcolor", "DASH": "dash",
              "CAPJOIN": "capjoin", "SHIFT": "shift", "ALPHA": "alpha"}
+
+# Transform ops (render.py L1195-1205). Content inside group(translate/rotate/scale) only has
+# meaning in canvas space after the transform is applied — auditing raw coordinates both produced
+# false edge flags and hid real collisions (blind-test b4/b6/b8; see BLIND_TEST.md §4).
+XFORM_OPS = {"TRANSLATE", "SCALE", "ROTATE", "MATRIX"}
+
+
+def _tbb(m, pts):
+    """Axis-aligned canvas-space bbox of local points under matrix m."""
+    tp = [_mapply(m, p) for p in pts]
+    xs = [p[0] for p in tp]; ys = [p[1] for p in tp]
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
+def _circle_pts(cx, cy, r, n=16):
+    import math as _m
+    return [(cx + r * _m.cos(2 * _m.pi * i / n), cy + r * _m.sin(2 * _m.pi * i / n)) for i in range(n)]
+
+
+def _ellipse_pts(cx, cy, rx, ry, n=16):
+    import math as _m
+    return [(cx + rx * _m.cos(2 * _m.pi * i / n), cy + ry * _m.sin(2 * _m.pi * i / n)) for i in range(n)]
 
 MARGIN = 8          # required px from every canvas edge
 TEXT_WIDTH_FAIL = 10   # stream WIDTH units (half-px): >=5px glyph stroke = motif-level smear
@@ -73,11 +98,13 @@ def audit_doc(data):
         return {"failures": ["cannot determine canvas size from doc"], "warnings": []}
 
     st = dict(DEFAULT_STATE)
-    shapes = []   # (kind, bbox, filled?) for panel/shape ops
+    shapes = []   # (kind, bbox, filled?) for panel/shape ops — bboxes in CANVAS space
     tables = []   # (bbox, op_index)
     texts = []    # (bbox, center, op_index)
     m3_draw_seen = False
     op_i = 0
+    m = _MIDENT       # cumulative group transform (render.py st["m"])
+    mt_stack = []     # PUSH/POP stack
 
     for c in d:
         if getattr(c, "type", None) not in ("D",):
@@ -86,6 +113,26 @@ def audit_doc(data):
             name = op[0]
             if name in STATE_OPS:
                 st[STATE_OPS[name]] = op[1]
+            elif name == "PUSH":
+                mt_stack.append(m)
+            elif name == "POP":
+                if mt_stack:
+                    m = mt_stack.pop()
+            elif name == "TRANSLATE":
+                # render.py L1027-1028 (a = op[1:]) + L1195-1205, same composition order
+                m = _mmul(m, (1, 0, 0, 1, op[1], op[2]))
+            elif name == "SCALE":
+                m = _mmul(m, (op[1] / 256, 0, 0, op[2] / 256, 0, 0))
+            elif name == "ROTATE":
+                import math as _math
+                t = op[1] / 1024 * 2 * _math.pi
+                cc, ss = _math.cos(t), _math.sin(t)
+                m = _mmul(m, (cc, ss, -ss, cc, 0, 0))
+            elif name == "MATRIX":
+                a = op[1:]
+                m = _mmul(m, (a[0] / 1024, a[1] / 1024, a[2] / 1024, a[3] / 1024, a[4], a[5]))
+            # OBJ/OBJ_END: animation-driven pivot transform (render.py L1216-1237); static audit
+            # uses base position — positional tracks are out of scope for a single-frame check.
             elif name == "M3_DRAW":
                 m3_draw_seen = True
             elif name == "XOP" and len(op) > 1 and op[1] == 64:
@@ -102,28 +149,31 @@ def audit_doc(data):
             elif name == "RECT":
                 _n, (x, y), w, h = op
                 filled = st["fill"] != 0
-                shapes.append(("rect", (x, y, x + w, y + h), filled))
+                bb = _tbb(m, [(x, y), (x + w, y), (x, y + h), (x + w, y + h)])
+                shapes.append(("rect", bb, filled))
             elif name == "RRECT":
                 _n, (x, y), w, h, _r = op
                 filled = st["fill"] != 0
-                shapes.append(("rrect", (x, y, x + w, y + h), filled))
+                bb = _tbb(m, [(x, y), (x + w, y), (x, y + h), (x + w, y + h)])
+                shapes.append(("rrect", bb, filled))
             elif name == "CIRCLE":
                 _n, (cx, cy), r = op
                 filled = st["fill"] != 0
-                shapes.append(("circle", (cx - r, cy - r, cx + r, cy + r), filled))
+                shapes.append(("circle", _tbb(m, _circle_pts(cx, cy, r)), filled))
             elif name == "ELLIPSE":
                 _n, (cx, cy), rx, ry = op
                 filled = st["fill"] != 0
-                shapes.append(("ellipse", (cx - rx, cy - ry, cx + rx, cy + ry), filled))
+                shapes.append(("ellipse", _tbb(m, _ellipse_pts(cx, cy, rx, ry)), filled))
             elif name in ("POLYLINE", "POLYGON"):
                 pts = [p for p in op[1] if isinstance(p, (tuple, list))]
-                xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
-                if xs:
-                    shapes.append((name.lower(), (min(xs), min(ys), max(xs), max(ys)), st["fill"] != 0))
+                if pts:
+                    shapes.append((name.lower(), _tbb(m, [(p[0], p[1]) for p in pts]), st["fill"] != 0))
             elif name == "TABLE":
                 (x, y), (flags, colw, rowh, cells) = op[1], op[2]
                 tw, th = sum(colw), rowh * len(cells)
-                tables.append(((x, y, x + tw, y + th), op_i))
+                # NOTE: cell-fit below measures at unit scale — a scaled group would need the
+                # effective tsize multiplied by mscale(m); no such card exists in the corpus yet.
+                tables.append((_tbb(m, [(x, y), (x + tw, y), (x, y + th), (x + tw, y + th)]), op_i))
                 # state hygiene at the table: glyph/grid stroke width and tsize
                 if st["width"] >= TEXT_WIDTH_FAIL:
                     fails.append(f"TABLE at ({x},{y}) inherits WIDTH={st['width']} (stream) — "
@@ -162,10 +212,14 @@ def audit_doc(data):
                     lx, rx = x - tw, x
                 else:
                     lx, rx = x, x + tw
-                texts.append(((lx, y - th * 0.8, rx, y + th * 0.2), ((lx + rx) / 2, y), op_i))
+                # canvas-space bbox via the group transform (corner transform is conservative for
+                # rotated text — slightly overestimates, which errs toward flagging)
+                bb = _tbb(m, [(lx, y - th * 0.8), (rx, y - th * 0.8), (lx, y + th * 0.2), (rx, y + th * 0.2)])
+                ctr = _mapply(m, ((lx + rx) / 2, y))
+                texts.append((bb, ctr, op_i))
             elif name == "ARC":
                 _n, (cx, cy), r = op[0], op[1], op[2]
-                shapes.append(("arc", (cx - r, cy - r, cx + r, cy + r), st["fill"] != 0))
+                shapes.append(("arc", _tbb(m, _circle_pts(cx, cy, r)), st["fill"] != 0))
             op_i += 1
 
     # edges: content (tables/texts) must sit >=MARGIN px inside; shapes may bleed along an axis only

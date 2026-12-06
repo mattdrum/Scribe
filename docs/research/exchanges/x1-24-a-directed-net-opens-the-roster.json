@@ -1,0 +1,689 @@
+{
+  "id": "X1-24",
+  "title": "A directed net opens the roster",
+  "profile": "Nets",
+  "setting": "The weekly Mill Wheel net asks for stations with traffic first. One member can stay for only a minute.",
+  "band_m": 2,
+  "station_roles": {
+    "KA0XTT": "Net control",
+    "WA4XAB": "Member with traffic",
+    "KC2XDE": "Short-time check-in"
+  },
+  "conditions": {
+    "snr_db": 21,
+    "snr_reference": "demodulated FM audio",
+    "drift_hz_per_min": 0.0,
+    "fading": "Both remote stations are full quieting"
+  },
+  "mode": "A1 QPSK",
+  "friction": "A check-in enters the roster. A listed item is still waiting for assignment.",
+  "log": [
+    {
+      "after": 3,
+      "stations": [
+        "KA0XTT"
+      ],
+      "record": "roster",
+      "entry": "Record WA4XAB present with one routine item pending.",
+      "utc": "2026-06-27T16:00:23.282Z"
+    },
+    {
+      "after": 6,
+      "stations": [
+        "KA0XTT"
+      ],
+      "record": "roster",
+      "entry": "Mark KC2XDE present, short time, released. Two distinct check-ins.",
+      "utc": "2026-06-27T16:00:50.804Z"
+    }
+  ],
+  "private_notes": [
+    {
+      "owner": "KA0XTT",
+      "text": "Assign the desk item after roll call.",
+      "after_step": 8,
+      "visibility": "owner only"
+    }
+  ],
+  "sources": [
+    {
+      "label": "ARRL NTS standard net procedures, directed traffic",
+      "url": "https://www.arrl.org/chapter-five-nts-standard-net-procedures"
+    },
+    {
+      "label": "ARRL ARES Field Resources Manual, control, traffic logs and messages",
+      "url": "https://arrl.org/files/file/Public%20Service/ARES/ARESFieldResourcesManual_rev10-2019.pdf"
+    },
+    {
+      "label": "47 CFR Part 97, §§97.113(a)(4), 97.119(a)–(b), 97.309",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97"
+    }
+  ],
+  "initial_state": "Fresh scenario with no earlier contact in the local session.",
+  "events": [
+    {
+      "step": 1,
+      "start_utc": "2026-06-27T16:00:00.000Z",
+      "end_utc": "2026-06-27T16:00:05.094Z",
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "CQ",
+      "template": "cq-net (45)",
+      "body": "Mill Wheel practice net. Stations with traffic first.",
+      "comment": null,
+      "content": {
+        "template_id": 45,
+        "slots": {
+          "call": "KA0XTT",
+          "message": "Mill Wheel practice net. Stations with traffic first."
+        }
+      },
+      "refs": [],
+      "bytes": 42,
+      "logical_link_bytes": 54,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the CQ favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Shared session",
+          "step": "Invitation",
+          "next": "Listen for a full call"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Shared session",
+          "step": "Invitation",
+          "next": "Select the invitation and reply"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Shared session",
+          "step": "Invitation",
+          "next": "Select the invitation and reply"
+        }
+      },
+      "scribe_id": "5c98b473",
+      "scribe_digest": "5c98b473f99fd202f6fceb45f4e297ca5d3b1255a2c673cf444e115abbcb9f7d",
+      "stream_b64": "AQABeCNDCC1CAQxLQTBYVFQXK1CIPDd1jU22zbbepbZy5UaIJu9d8IuQ",
+      "id_tail_call": "KA0XTT"
+    },
+    {
+      "step": 2,
+      "start_utc": "2026-06-27T16:00:09.094Z",
+      "end_utc": "2026-06-27T16:00:14.188Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "reply",
+      "template": "net-checkin (100)",
+      "body": "One routine message for the desk",
+      "comment": null,
+      "content": {
+        "template_id": 100,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "One routine message for the desk"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "5c98b473"
+        }
+      ],
+      "bytes": 52,
+      "logical_link_bytes": 64,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Choose the check-in favorite and enter traffic or availability.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "Shared session",
+          "step": "Check-in offered",
+          "next": "Enter one pending traffic item"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "Shared session",
+          "step": "Check-in offered",
+          "next": "Stand by for traffic assignment"
+        },
+        "KC2XDE": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "Shared session",
+          "step": "Check-in offered",
+          "next": "Listen while KA0XTT has the turn"
+        }
+      },
+      "scribe_id": "82fe1998",
+      "scribe_digest": "82fe1998e4dc9b7f74eaa692c0b6f0e5cc781dea68087ec735b72d1cc66853b2",
+      "stream_b64": "AQABcAUAXJi0c0ECeCRDCGRDAQxXQTRYQUIMDEtBMFhUVBcdVMmhzgVjLsS+dqFcnoC9aw==",
+      "id_tail_call": "WA4XAB"
+    },
+    {
+      "step": 3,
+      "start_utc": "2026-06-27T16:00:18.188Z",
+      "end_utc": "2026-06-27T16:00:23.282Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "Listed. Stand by for assignment.",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 2,
+          "id": "82fe1998"
+        }
+      ],
+      "bytes": 64,
+      "logical_link_bytes": 76,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Stand by for traffic assignment"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen while WA4XAB has the turn"
+        }
+      },
+      "scribe_id": "c3621a57",
+      "scribe_digest": "c3621a573781a52064b2c2b281d6ef4aeb97c7dd1be665a2252134f08d511455",
+      "stream_b64": "AQEBSASQAzQBpvtwBYCC/hmYZydEKABgDCAzaNw78Kr0u9aHN0wMAYlu4F1pMAnociGo4GAAIA17RjXyoMAyvQ==",
+      "id_tail_call": "KA0XTT"
+    },
+    {
+      "step": 4,
+      "start_utc": "2026-06-27T16:00:27.282Z",
+      "end_utc": "2026-06-27T16:00:32.376Z",
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "chat line",
+      "template": "directed text",
+      "body": "Short-time check-ins now please",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "5c98b473"
+        }
+      ],
+      "bytes": 62,
+      "logical_link_bytes": 74,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Type the displayed line and select its intended audience.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for the answer"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Reply to this line"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Reply to this line"
+        }
+      },
+      "scribe_id": "4c87b4ba",
+      "scribe_digest": "4c87b4bafcffaa9a818e84aa7ce41ffee521700e79b3e7ab889eb54e5814ba92",
+      "stream_b64": "AQEBSASQAzQBpvtwBQBcmLRzQQJEJgBgDCA1NUKzKcRbYUPKcIxZs7EO4SkwIU9XQXX1a4BgACAHyY9mO6k=",
+      "id_tail_call": "KA0XTT"
+    },
+    {
+      "step": 5,
+      "start_utc": "2026-06-27T16:00:36.376Z",
+      "end_utc": "2026-06-27T16:00:41.710Z",
+      "sender": "KC2XDE",
+      "to": "KA0XTT",
+      "kind": "reply",
+      "template": "net-checkin (100)",
+      "body": "Short time, no traffic",
+      "comment": null,
+      "content": {
+        "template_id": 100,
+        "slots": {
+          "call": "KC2XDE",
+          "their_call": "KA0XTT",
+          "message": "Short time, no traffic"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 4,
+          "id": "4c87b4ba"
+        }
+      ],
+      "bytes": 48,
+      "logical_link_bytes": 60,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 4.14,
+      "operator": "Choose the check-in favorite and enter traffic or availability.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "copied",
+        "KC2XDE": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · KC2XDE → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "Shared session",
+          "step": "Check-in offered",
+          "next": "Mark short time and release"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KC2XDE → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "Shared session",
+          "step": "Check-in offered",
+          "next": "Listen while KA0XTT has the turn"
+        },
+        "KC2XDE": {
+          "band_activity": "Out · KC2XDE → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "Shared session",
+          "step": "Check-in offered",
+          "next": "Wait for net control"
+        }
+      },
+      "scribe_id": "03e3e6b4",
+      "scribe_digest": "03e3e6b431c5e89a24ef94952d4587aab8546db823f8fe0d527307249c68d358",
+      "stream_b64": "AQABcAUATIe0un2SeCBDCGRDAQxLQzJYREUMDEtBMFhUVBcVXhMTbHSzPepTBPCw",
+      "id_tail_call": "KC2XDE"
+    },
+    {
+      "step": 6,
+      "start_utc": "2026-06-27T16:00:45.710Z",
+      "end_utc": "2026-06-27T16:00:50.804Z",
+      "sender": "KA0XTT",
+      "to": "KC2XDE",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "Checked in. You may secure.",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 5,
+          "id": "03e3e6b4"
+        }
+      ],
+      "bytes": 61,
+      "logical_link_bytes": 73,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → KC2XDE",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → KC2XDE",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen while KC2XDE has the turn"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → KC2XDE",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Confirm the exchange or continue the topic"
+        }
+      },
+      "scribe_id": "71e4df74",
+      "scribe_digest": "71e4df74b5e1de9b86e442a5ed48ca6d5194eb81a4a5cb830f9cd55cd80e3ee1",
+      "stream_b64": "AQEBSASQAyQBpYhwBYAD4+a0K4hEJQBgDCBBTI2R58RS16dJQv6Z+ufdr5K57rp+phiZCgXJuTO/gS9WoQ==",
+      "id_tail_call": "KA0XTT"
+    },
+    {
+      "step": 7,
+      "start_utc": "2026-06-27T16:00:54.804Z",
+      "end_utc": "2026-06-27T16:00:59.898Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "chat line",
+      "template": "directed text",
+      "body": "Desk will take your item after the roster.",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 2,
+          "id": "82fe1998"
+        }
+      ],
+      "bytes": 68,
+      "logical_link_bytes": 80,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Type the displayed line and select its intended audience.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for the answer"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Hold the listed traffic for assignment"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen while WA4XAB has the turn"
+        }
+      },
+      "scribe_id": "aaafe9f2",
+      "scribe_digest": "aaafe9f227ab5c3e0eb4fa00eb639b81312db6acc318762976eeb68df80a9e4a",
+      "stream_b64": "AQEBSASQAzQBpvtwBQCC/hmYRfdELABgDCA7aNw78Kr0u9aHN0wMAYlu4F1Lk1A7BafiUr2ooUBgACANclk+O9/Ulqo=",
+      "id_tail_call": "KA0XTT"
+    },
+    {
+      "step": 8,
+      "start_utc": "2026-06-27T16:01:03.898Z",
+      "end_utc": "2026-06-27T16:01:08.992Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "Standing by",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 7,
+          "id": "aaafe9f2"
+        }
+      ],
+      "bytes": 51,
+      "logical_link_bytes": 63,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Confirm the exchange or continue the topic"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        },
+        "KC2XDE": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen while KA0XTT has the turn"
+        }
+      },
+      "scribe_id": "02fd54ef",
+      "scribe_digest": "02fd54ef0e43bd800941ce773bc6597c255c708c32867ef5304b33b616e556a3",
+      "stream_b64": "AQEBSASQAyQBpYhwBYCqr+nyYnlEGwBgDCAtTI0M6SjHVN2KuVoZyLc1Y3s6W052G4TN",
+      "id_tail_call": "WA4XAB"
+    }
+  ],
+  "log_context": {
+    "date_utc": "2026-06-27",
+    "band_m": 2,
+    "mode": "QUILL",
+    "profile": "A1 QPSK"
+  }
+}

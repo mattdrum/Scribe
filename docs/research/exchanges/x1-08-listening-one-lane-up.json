@@ -1,0 +1,459 @@
+{
+  "id": "X1-08",
+  "title": "Listening one lane up",
+  "profile": "DX",
+  "setting": "The expedition advertises relative listening offset in plain language. Its own signal stays on the original lane.",
+  "band_m": 17,
+  "station_roles": {
+    "KA0XTT": "Expedition operator",
+    "WA4XAB": "Split hunter"
+  },
+  "conditions": {
+    "snr_db": -4,
+    "snr_reference": "2500 Hz",
+    "drift_hz_per_min": 0.2,
+    "fading": "Steady carrier offset with little fading"
+  },
+  "mode": "HF250 normal",
+  "friction": "A reply composer can accidentally mirror receive instead of the announced transmit lane.",
+  "log": [
+    {
+      "after": 5,
+      "stations": [
+        "KA0XTT",
+        "WA4XAB"
+      ],
+      "record": "qso",
+      "entry": "Record split offset and both reports with the two distinct directions.",
+      "utc": "2026-06-27T16:02:08.580Z"
+    }
+  ],
+  "private_notes": [
+    {
+      "owner": "WA4XAB",
+      "text": "Left receive on center throughout.",
+      "after_step": 5,
+      "visibility": "owner only"
+    }
+  ],
+  "sources": [
+    {
+      "label": "DX Code of Conduct, listening and calling discipline",
+      "url": "https://dx-code.com/"
+    },
+    {
+      "label": "WSJT-X User Guide, standard messages and DXpedition operation",
+      "url": "https://wsjt.sourceforge.io/wsjtx-doc/wsjtx-main-2.7.0.html"
+    },
+    {
+      "label": "47 CFR Part 97, §§97.113(a)(4), 97.119(a)–(b), 97.309",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97"
+    }
+  ],
+  "initial_state": "Fresh scenario with no earlier contact in the local session.",
+  "events": [
+    {
+      "step": 1,
+      "start_utc": "2026-06-27T16:00:00.000Z",
+      "end_utc": "2026-06-27T16:00:22.516Z",
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "CQ",
+      "template": "cq-dx (41)",
+      "body": "CQ DX. I send on center, listening 300 Hz up.",
+      "comment": null,
+      "content": {
+        "template_id": 41,
+        "slots": {
+          "call": "KA0XTT",
+          "message": "CQ DX. I send on center, listening 300 Hz up."
+        }
+      },
+      "refs": [],
+      "bytes": 49,
+      "logical_link_bytes": 61,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the CQ favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL · 0 Hz",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Listen for a full call"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL · 0 Hz",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Keep RX on center and set reply lane +300 Hz"
+        }
+      },
+      "scribe_id": "75f9454a",
+      "scribe_digest": "75f9454ab517e73a69468820ea8a606f4c6afb9fb8c455bfab1cda955989b333",
+      "stream_b64": "AQABeCpDCClCAQxLQTBYVFQXOTzsXArfbuGsF+Ozrmyo2IKaMwojeTkuUcfQO0AZXQ==",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 8,
+        "source": 1,
+        "object_id": 1,
+        "original_event": 1,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "offset_hz": 0
+    },
+    {
+      "step": 2,
+      "start_utc": "2026-06-27T16:00:26.516Z",
+      "end_utc": "2026-06-27T16:00:49.032Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "reply",
+      "template": "qso-exchange (46)",
+      "body": "EM17, calling up 300 Hz",
+      "comment": null,
+      "content": {
+        "template_id": 46,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "EM17, calling up 300 Hz",
+          "grid": "EM17"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "75f9454a"
+        }
+      ],
+      "bytes": 56,
+      "logical_link_bytes": 102,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the reply favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT · 300 Hz",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Caller selected",
+          "next": "Report back on center"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT · 300 Hz",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Caller selected",
+          "next": "Listen for the called station"
+        }
+      },
+      "scribe_id": "72d01477",
+      "scribe_digest": "72d014775153c9c5d19e8140b3e023457db1aaee3eaf46cd36ae564a7d52f8c3",
+      "stream_b64": "AQABcAUAdflFSq7qeChDCC5EAQxXQTRYQUIE4UEMDEtBMFhUVBcfQb32MFNInZknOz0MctMMdTA=",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 8,
+        "source": 2,
+        "object_id": 2,
+        "original_event": 2,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 8002,
+        "hops": 0,
+        "bytes": 34
+      },
+      "offset_hz": 300
+    },
+    {
+      "step": 3,
+      "start_utc": "2026-06-27T16:00:53.032Z",
+      "end_utc": "2026-06-27T16:01:15.548Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "report",
+      "template": "signal-report (47)",
+      "body": "Back on center. -04 dB",
+      "comment": null,
+      "content": {
+        "template_id": 47,
+        "slots": {
+          "call": "KA0XTT",
+          "their_call": "WA4XAB",
+          "message": "Back on center. -04 dB"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 2,
+          "id": "72d01477"
+        }
+      ],
+      "bytes": 53,
+      "logical_link_bytes": 99,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Check the local reading and enter the displayed report with its units.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB · 0 Hz",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Report",
+          "next": "Listen for the return report"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB · 0 Hz",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Report",
+          "next": "Return R plus report on the upper lane"
+        }
+      },
+      "scribe_id": "1606a247",
+      "scribe_digest": "1606a247890838b84b069456941c35b63a5fa263f3975b0567a68e41231a2780",
+      "stream_b64": "AQABcAUActAUdz3geCVDCC9DAQxLQTBYVFQMDFdBNFhBQhcfOobJy6r2YE8Z8gMB1fWg0+U=",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 8,
+        "source": 1,
+        "object_id": 3,
+        "original_event": 3,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "REPLY",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 8002,
+        "hops": 0,
+        "bytes": 34
+      },
+      "offset_hz": 0
+    },
+    {
+      "step": 4,
+      "start_utc": "2026-06-27T16:01:19.548Z",
+      "end_utc": "2026-06-27T16:01:42.064Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "R -03 dB from the up lane",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 3,
+          "id": "1606a247"
+        }
+      ],
+      "bytes": 64,
+      "logical_link_bytes": 110,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT · 300 Hz",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Copy acknowledged",
+          "next": "Confirm the exchange or continue the topic"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT · 300 Hz",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        }
+      },
+      "scribe_id": "b9673b78",
+      "scribe_digest": "b9673b78b08231b04e10da2367158fb34334228dd5251b30c700d320329f7075",
+      "stream_b64": "AQEBSASQAyQBpYhwBYAWBqJH2d9EKABgDCBHTI0M6SjHVN2KuVoZyLc1Y3s6Us2WTRH+Sq8pP2wB8TgpZuz+GA==",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 8,
+        "source": 2,
+        "object_id": 4,
+        "original_event": 4,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 8004,
+        "hops": 0,
+        "bytes": 34
+      },
+      "offset_hz": 300
+    },
+    {
+      "step": 5,
+      "start_utc": "2026-06-27T16:01:46.064Z",
+      "end_utc": "2026-06-27T16:02:08.580Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "QSL",
+      "template": "directed text",
+      "body": "RR73 on center",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 4,
+          "id": "b9673b78"
+        }
+      ],
+      "bytes": 56,
+      "logical_link_bytes": 102,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the QSL favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB · 0 Hz",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Confirmed",
+          "next": "Return to band activity"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB · 0 Hz",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Confirmed",
+          "next": "Return to band activity"
+        }
+      },
+      "scribe_id": "6fa3cbcf",
+      "scribe_digest": "6fa3cbcfda7b4a54a5f364fa43159127b6138dc87cb9d21fa669737ab17b7a0c",
+      "stream_b64": "AQEBSASQAyQBpYhwBYC5Zzt4LtNEIABgDCA3aNw78Kr0u9aHN0wMAYlu4F2B6B7yyuRQGozA5uU=",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 8,
+        "source": 1,
+        "object_id": 5,
+        "original_event": 5,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "REPLY",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 8004,
+        "hops": 0,
+        "bytes": 34
+      },
+      "offset_hz": 0
+    }
+  ],
+  "log_context": {
+    "date_utc": "2026-06-27",
+    "band_m": 17,
+    "mode": "QUILL",
+    "profile": "HF250 normal"
+  }
+}

@@ -348,7 +348,8 @@ fn edit_delimited(w: &mut W, original: &[u8], op: &Value, name: &str) -> Result<
     w.u8(r.u8().map_err(|e| e.0)?);
     let len = r.size().map_err(|e| e.0)?;
     let mut body = R::new(r.raw(len).map_err(|e| e.0)?);
-    crate::decode::dec_codec(name, &mut body).map_err(|e| e.0)?;
+    let mut table = crate::decode::MAX_TABLE_WORK;
+    crate::decode::dec_codec(name, &mut body, &mut table).map_err(|e| e.0)?;
     let mut changed = W::metered();
     enc_codec(
         &mut changed,

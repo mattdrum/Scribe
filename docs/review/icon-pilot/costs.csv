@@ -1,0 +1,339 @@
+subject,before_13,before_26,before_44,after_13,after_26,after_44,delta_13,delta_26,delta_44,sheet
+USE 128 · Self-supporting lattice,6,6,6,45,45,45,39,39,39,ham-radio-01.png
+USE 129 · Yagi 5-element,6,6,6,71,71,73,65,65,67,ham-radio-01.png
+USE 130 · Centre-fed dipole,6,6,6,54,54,57,48,48,51,ham-radio-01.png
+USE 131 · Station radio,6,6,6,65,64,59,59,58,53,ham-radio-01.png
+USE 143 · Microphone,6,6,6,62,62,62,56,56,56,ham-radio-01.png
+USE 538 · Radio beacon antenna,6,6,6,39,41,41,33,35,35,ham-radio-01.png
+USE 539 · Yagi 5-element,6,6,6,71,71,73,65,65,67,ham-radio-01.png
+USE 540 · Digipeater,6,6,6,45,45,51,39,39,45,ham-radio-01.png
+USE 541 · Repeater,6,6,6,46,48,51,40,42,45,ham-radio-01.png
+USE 544 · Dish,6,6,6,46,48,50,40,42,44,ham-radio-02.png
+USE 560 · Amateur television,6,6,6,47,47,49,41,41,43,ham-radio-02.png
+USE 527 · Helicopter,6,6,6,109,109,111,103,103,105,sar-and-ics-01.png
+USE 528 · Hospital,6,6,6,64,64,64,58,58,58,sar-and-ics-01.png
+USE 529 · First aid cross,6,6,6,27,38,38,21,32,32,sar-and-ics-01.png
+USE 530 · Fire,6,6,6,39,42,56,33,36,50,sar-and-ics-01.png
+USE 531 · Police station,6,6,6,73,73,80,67,67,74,sar-and-ics-01.png
+USE 534 · Shelter,6,6,6,70,75,78,64,69,72,sar-and-ics-01.png
+USE 536 · Incident command post,6,6,6,29,29,29,23,23,23,sar-and-ics-01.png
+USE 537 · Emergency operations centre,6,6,6,57,67,67,51,61,61,sar-and-ics-01.png
+USE 545 · Person,6,6,6,48,59,50,42,53,44,sar-and-ics-01.png
+USE 546 · Ambulance,6,6,6,125,131,131,119,125,125,sar-and-ics-02.png
+USE 547 · Fire engine,6,6,6,130,140,140,124,134,134,sar-and-ics-02.png
+USE 549 · Aid station,6,6,6,49,57,57,43,51,51,sar-and-ics-02.png
+USE 553 · Danger area,6,6,6,31,34,34,25,28,28,sar-and-ics-02.png
+USE 557 · Eyewitness,6,6,6,43,43,43,37,37,37,sar-and-ics-02.png
+Badge · POTA,98,98,98,66,66,66,-32,-32,-32,starter-badges-01.png
+Badge · SOTA,90,90,90,58,58,58,-32,-32,-32,starter-badges-01.png
+Badge · IOTA,134,134,134,104,104,104,-30,-30,-30,starter-badges-01.png
+Badge · SAT,96,96,96,66,66,66,-30,-30,-30,starter-badges-01.png
+Badge · CONTEST,113,113,113,81,81,81,-32,-32,-32,starter-badges-01.png
+Badge · DX,95,95,95,60,60,60,-35,-35,-35,starter-badges-01.png
+Badge · MEET,91,91,91,59,59,59,-32,-32,-32,starter-badges-01.png
+Badge · SWL,88,88,88,55,55,55,-33,-33,-33,starter-badges-01.png
+Badge · XMAS,99,99,99,69,69,69,-30,-30,-30,starter-badges-01.png
+SCHEM 0 IEEE · resistor,13,13,13,13,13,13,0,0,0,schematic-01.png
+SCHEM 0 IEC · resistor,13,13,13,13,13,13,0,0,0,schematic-01.png
+SCHEM 1 IEEE · capacitor,13,13,13,13,13,13,0,0,0,schematic-01.png
+SCHEM 2 IEEE · capacitor_pol,13,13,13,13,13,13,0,0,0,schematic-01.png
+SCHEM 2 IEC · capacitor_pol,13,13,13,13,13,13,0,0,0,schematic-01.png
+SCHEM 3 IEEE · inductor,13,13,13,13,13,13,0,0,0,schematic-01.png
+SCHEM 4 IEEE · diode,13,13,13,13,13,13,0,0,0,schematic-01.png
+SCHEM 4 IEC · diode,13,13,13,13,13,13,0,0,0,schematic-01.png
+SCHEM 5 IEEE · led,13,13,13,13,13,13,0,0,0,schematic-01.png
+SCHEM 5 IEC · led,13,13,13,13,13,13,0,0,0,schematic-02.png
+SCHEM 6 IEEE · npn,13,13,13,13,13,13,0,0,0,schematic-02.png
+SCHEM 6 IEC · npn,13,13,13,13,13,13,0,0,0,schematic-02.png
+SCHEM 7 IEEE · pnp,13,13,13,13,13,13,0,0,0,schematic-02.png
+SCHEM 7 IEC · pnp,13,13,13,13,13,13,0,0,0,schematic-02.png
+SCHEM 8 IEEE · ground,13,13,13,13,13,13,0,0,0,schematic-02.png
+SCHEM 9 IEEE · antenna,13,13,13,13,13,13,0,0,0,schematic-02.png
+SCHEM 10 IEEE · battery,13,13,13,13,13,13,0,0,0,schematic-02.png
+SCHEM 11 IEEE · switch,13,13,13,13,13,13,0,0,0,schematic-02.png
+SCHEM 12 IEEE · opamp,13,13,13,13,13,13,0,0,0,schematic-03.png
+SCHEM 12 IEC · opamp,13,13,13,13,13,13,0,0,0,schematic-03.png
+SCHEM 13 IEEE · crystal,13,13,13,13,13,13,0,0,0,schematic-03.png
+SCHEM 14 IEEE · transformer,13,13,13,13,13,13,0,0,0,schematic-03.png
+SCHEM 15 IEEE · fuse,13,13,13,13,13,13,0,0,0,schematic-03.png
+SCHEM 15 IEC · fuse,13,13,13,13,13,13,0,0,0,schematic-03.png
+SCHEM 16 IEEE · speaker,13,13,13,13,13,13,0,0,0,schematic-03.png
+SCHEM 17 IEEE · coax,13,13,13,13,13,13,0,0,0,schematic-03.png
+SCHEM 18 IEEE · lamp,13,13,13,13,13,13,0,0,0,schematic-03.png
+SCHEM 19 IEEE · potentiometer,13,13,13,13,13,13,0,0,0,schematic-04.png
+SCHEM 19 IEC · potentiometer,13,13,13,13,13,13,0,0,0,schematic-04.png
+SCHEM 20 IEEE · varcap,13,13,13,13,13,13,0,0,0,schematic-04.png
+SCHEM 21 IEEE · junction,13,13,13,13,13,13,0,0,0,schematic-04.png
+SCHEM 22 IEEE · mic,13,13,13,13,13,13,0,0,0,schematic-04.png
+SCHEM 23 IEEE · rx_tx,13,13,13,13,13,13,0,0,0,schematic-04.png
+SCHEM 24 IEEE · resistor_var,13,13,13,13,13,13,0,0,0,schematic-04.png
+SCHEM 24 IEC · resistor_var,13,13,13,13,13,13,0,0,0,schematic-04.png
+SCHEM 25 IEEE · trimpot,13,13,13,13,13,13,0,0,0,schematic-04.png
+SCHEM 25 IEC · trimpot,13,13,13,13,13,13,0,0,0,schematic-05.png
+SCHEM 26 IEEE · thermistor,13,13,13,13,13,13,0,0,0,schematic-05.png
+SCHEM 26 IEC · thermistor,13,13,13,13,13,13,0,0,0,schematic-05.png
+SCHEM 27 IEEE · ldr,13,13,13,13,13,13,0,0,0,schematic-05.png
+SCHEM 27 IEC · ldr,13,13,13,13,13,13,0,0,0,schematic-05.png
+SCHEM 28 IEEE · cap_trim,13,13,13,13,13,13,0,0,0,schematic-05.png
+SCHEM 29 IEEE · cap_feedthru,13,13,13,13,13,13,0,0,0,schematic-05.png
+SCHEM 30 IEEE · inductor_iron,13,13,13,13,13,13,0,0,0,schematic-05.png
+SCHEM 31 IEEE · inductor_ferrite,13,13,13,13,13,13,0,0,0,schematic-05.png
+SCHEM 32 IEEE · inductor_tapped,13,13,13,13,13,13,0,0,0,schematic-06.png
+SCHEM 33 IEEE · inductor_var,13,13,13,13,13,13,0,0,0,schematic-06.png
+SCHEM 34 IEEE · inductor_toroid,13,13,13,13,13,13,0,0,0,schematic-06.png
+SCHEM 35 IEEE · transformer_air,13,13,13,13,13,13,0,0,0,schematic-06.png
+SCHEM 36 IEEE · transformer_ferrite,13,13,13,13,13,13,0,0,0,schematic-06.png
+SCHEM 37 IEEE · transformer_ct,13,13,13,13,13,13,0,0,0,schematic-06.png
+SCHEM 38 IEEE · transformer_multi,13,13,13,13,13,13,0,0,0,schematic-06.png
+SCHEM 39 IEEE · balun,13,13,13,13,13,13,0,0,0,schematic-06.png
+SCHEM 40 IEEE · ferrite_bead,13,13,13,13,13,13,0,0,0,schematic-06.png
+SCHEM 41 IEEE · resonator,13,13,13,13,13,13,0,0,0,schematic-07.png
+SCHEM 42 IEEE · breaker,13,13,13,13,13,13,0,0,0,schematic-07.png
+SCHEM 43 IEEE · switch_spdt,13,13,13,13,13,13,0,0,0,schematic-07.png
+SCHEM 44 IEEE · switch_dpdt,13,13,13,13,13,13,0,0,0,schematic-07.png
+SCHEM 45 IEEE · push_no,13,13,13,13,13,13,0,0,0,schematic-07.png
+SCHEM 46 IEEE · push_nc,13,13,13,13,13,13,0,0,0,schematic-07.png
+SCHEM 47 IEEE · switch_rotary,13,13,13,13,13,13,0,0,0,schematic-07.png
+SCHEM 48 IEEE · relay_coil,13,13,13,13,13,13,0,0,0,schematic-07.png
+SCHEM 48 IEC · relay_coil,13,13,13,13,13,13,0,0,0,schematic-07.png
+SCHEM 49 IEEE · relay_spst,13,13,13,13,13,13,0,0,0,schematic-08.png
+SCHEM 49 IEC · relay_spst,13,13,13,13,13,13,0,0,0,schematic-08.png
+SCHEM 50 IEEE · relay_spdt,13,13,13,13,13,13,0,0,0,schematic-08.png
+SCHEM 50 IEC · relay_spdt,13,13,13,13,13,13,0,0,0,schematic-08.png
+SCHEM 51 IEEE · zener,13,13,13,13,13,13,0,0,0,schematic-08.png
+SCHEM 51 IEC · zener,13,13,13,13,13,13,0,0,0,schematic-08.png
+SCHEM 52 IEEE · schottky,13,13,13,13,13,13,0,0,0,schematic-08.png
+SCHEM 52 IEC · schottky,13,13,13,13,13,13,0,0,0,schematic-08.png
+SCHEM 53 IEEE · photodiode,13,13,13,13,13,13,0,0,0,schematic-08.png
+SCHEM 53 IEC · photodiode,13,13,13,13,13,13,0,0,0,schematic-09.png
+SCHEM 54 IEEE · varactor,13,13,13,13,13,13,0,0,0,schematic-09.png
+SCHEM 54 IEC · varactor,13,13,13,13,13,13,0,0,0,schematic-09.png
+SCHEM 55 IEEE · tvs,13,13,13,13,13,13,0,0,0,schematic-09.png
+SCHEM 55 IEC · tvs,13,13,13,13,13,13,0,0,0,schematic-09.png
+SCHEM 56 IEEE · bridge,13,13,13,13,13,13,0,0,0,schematic-09.png
+SCHEM 56 IEC · bridge,13,13,13,13,13,13,0,0,0,schematic-09.png
+SCHEM 57 IEEE · scr,13,13,13,13,13,13,0,0,0,schematic-09.png
+SCHEM 57 IEC · scr,13,13,13,13,13,13,0,0,0,schematic-09.png
+SCHEM 58 IEEE · njfet,13,13,13,13,13,13,0,0,0,schematic-10.png
+SCHEM 58 IEC · njfet,13,13,13,13,13,13,0,0,0,schematic-10.png
+SCHEM 59 IEEE · pjfet,13,13,13,13,13,13,0,0,0,schematic-10.png
+SCHEM 59 IEC · pjfet,13,13,13,13,13,13,0,0,0,schematic-10.png
+SCHEM 60 IEEE · nmos,13,13,13,13,13,13,0,0,0,schematic-10.png
+SCHEM 60 IEC · nmos,13,13,13,13,13,13,0,0,0,schematic-10.png
+SCHEM 61 IEEE · pmos,13,13,13,13,13,13,0,0,0,schematic-10.png
+SCHEM 61 IEC · pmos,13,13,13,13,13,13,0,0,0,schematic-10.png
+SCHEM 62 IEEE · nmos_depl,13,13,13,13,13,13,0,0,0,schematic-10.png
+SCHEM 62 IEC · nmos_depl,13,13,13,13,13,13,0,0,0,schematic-11.png
+SCHEM 63 IEEE · pmos_depl,13,13,13,13,13,13,0,0,0,schematic-11.png
+SCHEM 63 IEC · pmos_depl,13,13,13,13,13,13,0,0,0,schematic-11.png
+SCHEM 64 IEEE · no_connect,13,13,13,13,13,13,0,0,0,schematic-11.png
+SCHEM 65 IEEE · nmos_power,13,13,13,13,13,13,0,0,0,schematic-11.png
+SCHEM 65 IEC · nmos_power,13,13,13,13,13,13,0,0,0,schematic-11.png
+SCHEM 66 IEEE · tube_diode,13,13,13,13,13,13,0,0,0,schematic-11.png
+SCHEM 67 IEEE · triode,13,13,13,13,13,13,0,0,0,schematic-11.png
+SCHEM 68 IEEE · tetrode,13,13,13,13,13,13,0,0,0,schematic-11.png
+SCHEM 69 IEEE · pentode,13,13,13,13,13,13,0,0,0,schematic-12.png
+SCHEM 70 IEEE · beam_tetrode,13,13,13,13,13,13,0,0,0,schematic-12.png
+SCHEM 71 IEEE · heater,13,13,13,13,13,13,0,0,0,schematic-12.png
+SCHEM 72 IEEE · triode_dh,13,13,13,13,13,13,0,0,0,schematic-12.png
+SCHEM 73 IEEE · test_point,13,13,13,13,13,13,0,0,0,schematic-12.png
+SCHEM 74 IEEE · neon,13,13,13,13,13,13,0,0,0,schematic-12.png
+SCHEM 75 IEEE · comparator,13,13,13,13,13,13,0,0,0,schematic-12.png
+SCHEM 75 IEC · comparator,13,13,13,13,13,13,0,0,0,schematic-12.png
+SCHEM 76 IEEE · opamp_pwr,13,13,13,13,13,13,0,0,0,schematic-12.png
+SCHEM 76 IEC · opamp_pwr,13,13,13,13,13,13,0,0,0,schematic-13.png
+SCHEM 77 IEEE · gate_and,13,13,13,13,13,13,0,0,0,schematic-13.png
+SCHEM 77 IEC · gate_and,13,13,13,13,13,13,0,0,0,schematic-13.png
+SCHEM 78 IEEE · gate_nand,13,13,13,13,13,13,0,0,0,schematic-13.png
+SCHEM 78 IEC · gate_nand,13,13,13,13,13,13,0,0,0,schematic-13.png
+SCHEM 79 IEEE · gate_or,13,13,13,13,13,13,0,0,0,schematic-13.png
+SCHEM 79 IEC · gate_or,13,13,13,13,13,13,0,0,0,schematic-13.png
+SCHEM 80 IEEE · gate_nor,13,13,13,13,13,13,0,0,0,schematic-13.png
+SCHEM 80 IEC · gate_nor,13,13,13,13,13,13,0,0,0,schematic-13.png
+SCHEM 81 IEEE · gate_xor,13,13,13,13,13,13,0,0,0,schematic-14.png
+SCHEM 81 IEC · gate_xor,13,13,13,13,13,13,0,0,0,schematic-14.png
+SCHEM 82 IEEE · gate_xnor,13,13,13,13,13,13,0,0,0,schematic-14.png
+SCHEM 82 IEC · gate_xnor,13,13,13,13,13,13,0,0,0,schematic-14.png
+SCHEM 83 IEEE · gate_not,13,13,13,13,13,13,0,0,0,schematic-14.png
+SCHEM 83 IEC · gate_not,13,13,13,13,13,13,0,0,0,schematic-14.png
+SCHEM 84 IEEE · gate_buf,13,13,13,13,13,13,0,0,0,schematic-14.png
+SCHEM 84 IEC · gate_buf,13,13,13,13,13,13,0,0,0,schematic-14.png
+SCHEM 85 IEEE · ic,29,29,29,29,29,29,0,0,0,schematic-14.png
+SCHEM 86 IEEE · reg_fixed,13,13,13,13,13,13,0,0,0,schematic-15.png
+SCHEM 87 IEEE · reg_adj,13,13,13,13,13,13,0,0,0,schematic-15.png
+SCHEM 88 IEEE · vsrc_dc,13,13,13,13,13,13,0,0,0,schematic-15.png
+SCHEM 88 IEC · vsrc_dc,13,13,13,13,13,13,0,0,0,schematic-15.png
+SCHEM 89 IEEE · vsrc_ac,13,13,13,13,13,13,0,0,0,schematic-15.png
+SCHEM 90 IEEE · isrc,13,13,13,13,13,13,0,0,0,schematic-15.png
+SCHEM 90 IEC · isrc,13,13,13,13,13,13,0,0,0,schematic-15.png
+SCHEM 91 IEEE · battery_multi,13,13,13,13,13,13,0,0,0,schematic-15.png
+SCHEM 92 IEEE · ground_chassis,13,13,13,13,13,13,0,0,0,schematic-15.png
+SCHEM 93 IEEE · ground_signal,13,13,13,13,13,13,0,0,0,schematic-16.png
+SCHEM 93 IEC · ground_signal,13,13,13,13,13,13,0,0,0,schematic-16.png
+SCHEM 94 IEEE · rail_up,16,16,16,16,16,16,0,0,0,schematic-16.png
+SCHEM 95 IEEE · rail_down,16,16,16,16,16,16,0,0,0,schematic-16.png
+SCHEM 96 IEEE · net_label,16,16,16,16,16,16,0,0,0,schematic-16.png
+SCHEM 97 IEEE · port,16,16,16,16,16,16,0,0,0,schematic-16.png
+SCHEM 98 IEEE · offpage,16,16,16,16,16,16,0,0,0,schematic-16.png
+SCHEM 99 IEEE · meter_v,13,13,13,13,13,13,0,0,0,schematic-16.png
+SCHEM 100 IEEE · meter_a,13,13,13,13,13,13,0,0,0,schematic-16.png
+SCHEM 101 IEEE · meter_ma,13,13,13,13,13,13,0,0,0,schematic-17.png
+SCHEM 102 IEEE · meter,13,13,13,13,13,13,0,0,0,schematic-17.png
+SCHEM 103 IEEE · headphones,13,13,13,13,13,13,0,0,0,schematic-17.png
+SCHEM 104 IEEE · key,13,13,13,13,13,13,0,0,0,schematic-17.png
+SCHEM 105 IEEE · paddle,13,13,13,13,13,13,0,0,0,schematic-17.png
+SCHEM 106 IEEE · motor,13,13,13,13,13,13,0,0,0,schematic-17.png
+SCHEM 107 IEEE · buzzer,13,13,13,13,13,13,0,0,0,schematic-17.png
+SCHEM 108 IEEE · antenna_dipole,13,13,13,13,13,13,0,0,0,schematic-17.png
+SCHEM 109 IEEE · antenna_loop,13,13,13,13,13,13,0,0,0,schematic-17.png
+SCHEM 110 IEEE · antenna_yagi,13,13,13,13,13,13,0,0,0,schematic-18.png
+SCHEM 111 IEEE · antenna_vertical,13,13,13,13,13,13,0,0,0,schematic-18.png
+SCHEM 112 IEEE · antenna_gp,13,13,13,13,13,13,0,0,0,schematic-18.png
+SCHEM 113 IEEE · antenna_loopstick,13,13,13,13,13,13,0,0,0,schematic-18.png
+SCHEM 114 IEEE · coax_cable,13,13,13,13,13,13,0,0,0,schematic-18.png
+SCHEM 115 IEEE · conn_bnc,13,13,13,13,13,13,0,0,0,schematic-18.png
+SCHEM 116 IEEE · conn_so239,13,13,13,13,13,13,0,0,0,schematic-18.png
+SCHEM 117 IEEE · conn_sma,13,13,13,13,13,13,0,0,0,schematic-18.png
+SCHEM 118 IEEE · jack_mono,13,13,13,13,13,13,0,0,0,schematic-18.png
+SCHEM 119 IEEE · jack_stereo,13,13,13,13,13,13,0,0,0,schematic-19.png
+SCHEM 120 IEEE · header,13,13,13,13,13,13,0,0,0,schematic-19.png
+SCHEM 121 IEEE · terminal,13,13,13,13,13,13,0,0,0,schematic-19.png
+SCHEM 122 IEEE · rf_amp,13,13,13,13,13,13,0,0,0,schematic-19.png
+SCHEM 123 IEEE · mixer,13,13,13,13,13,13,0,0,0,schematic-19.png
+SCHEM 124 IEEE · oscillator,13,13,13,13,13,13,0,0,0,schematic-19.png
+SCHEM 125 IEEE · filter_lp,13,13,13,13,13,13,0,0,0,schematic-19.png
+SCHEM 126 IEEE · filter_hp,13,13,13,13,13,13,0,0,0,schematic-19.png
+SCHEM 127 IEEE · filter_bp,13,13,13,13,13,13,0,0,0,schematic-19.png
+SCHEM 128 IEEE · tube_rect_fw,14,14,14,14,14,14,0,0,0,schematic-20.png
+SCHEM 129 IEEE · nmos_dualgate,14,14,14,14,14,14,0,0,0,schematic-20.png
+SCHEM 129 IEC · nmos_dualgate,14,14,14,14,14,14,0,0,0,schematic-20.png
+SCHEM 130 IEEE · block,17,17,17,17,17,17,0,0,0,schematic-20.png
+SCHEM 131 IEEE · dummy_load,14,14,14,14,14,14,0,0,0,schematic-20.png
+SCHEM 132 IEEE · filter_bs,14,14,14,14,14,14,0,0,0,schematic-20.png
+SCHEM 133 IEEE · attenuator,14,14,14,14,14,14,0,0,0,schematic-20.png
+SCHEM 134 IEEE · coupler,14,14,14,14,14,14,0,0,0,schematic-20.png
+SCHEM 135 IEEE · circulator,14,14,14,14,14,14,0,0,0,schematic-20.png
+SCHEM 136 IEEE · spark_gap,14,14,14,14,14,14,0,0,0,schematic-21.png
+SCHEM 137 IEEE · optocoupler,14,14,14,14,14,14,0,0,0,schematic-21.png
+SCHEM 138 IEEE · lamp_incand,14,14,14,14,14,14,0,0,0,schematic-21.png
+SCHEM 139 IEEE · triac,14,14,14,14,14,14,0,0,0,schematic-21.png
+SCHEM 140 IEEE · phototransistor,14,14,14,14,14,14,0,0,0,schematic-21.png
+SCHEM 140 IEC · phototransistor,14,14,14,14,14,14,0,0,0,schematic-21.png
+SCHEM 141 IEEE · dc_jack,14,14,14,14,14,14,0,0,0,schematic-21.png
+SCHEM 142 IEEE · crystal_filter,14,14,14,14,14,14,0,0,0,schematic-21.png
+SCHEM 143 IEEE · vsrc_pulse,14,14,14,14,14,14,0,0,0,schematic-21.png
+SCHEM 144 IEEE · earphone,14,14,14,14,14,14,0,0,0,schematic-22.png
+Self-supporting lattice · symbolic,,,,31,31,31,,,,ham-sweep-01.png
+Self-supporting lattice · stylized,,,,45,45,45,,,,ham-sweep-01.png
+Guyed lattice · symbolic,,,,39,39,39,,,,ham-sweep-01.png
+Guyed lattice · stylized,,,,42,46,48,,,,ham-sweep-01.png
+Crank-up tower · symbolic,,,,34,37,43,,,,ham-sweep-01.png
+Crank-up tower · stylized,,,,45,48,51,,,,ham-sweep-01.png
+Tilt-over tower · symbolic,,,,33,33,33,,,,ham-sweep-02.png
+Tilt-over tower · stylized,,,,38,41,44,,,,ham-sweep-02.png
+Monopole mast · symbolic,,,,22,22,22,,,,ham-sweep-02.png
+Monopole mast · stylized,,,,27,27,27,,,,ham-sweep-02.png
+Roof tripod · symbolic,,,,41,43,43,,,,ham-sweep-02.png
+Roof tripod · stylized,,,,41,43,43,,,,ham-sweep-02.png
+Yagi 3-element · symbolic,,,,46,46,46,,,,ham-sweep-03.png
+Yagi 3-element · stylized,,,,59,59,61,,,,ham-sweep-03.png
+Yagi 5-element · symbolic,,,,58,58,58,,,,ham-sweep-03.png
+Yagi 5-element · stylized,,,,71,71,73,,,,ham-sweep-03.png
+Yagi 7-element · symbolic,,,,70,70,70,,,,ham-sweep-03.png
+Yagi 7-element · stylized,,,,83,83,85,,,,ham-sweep-03.png
+Centre-fed dipole · symbolic,,,,42,46,46,,,,ham-sweep-04.png
+Centre-fed dipole · stylized,,,,54,54,57,,,,ham-sweep-04.png
+Inverted-V · symbolic,,,,52,52,52,,,,ham-sweep-04.png
+Inverted-V · stylized,,,,46,46,46,,,,ham-sweep-04.png
+Folded dipole · symbolic,,,,46,50,46,,,,ham-sweep-04.png
+Folded dipole · stylized,,,,46,50,46,,,,ham-sweep-04.png
+OCF dipole · symbolic,,,,42,46,46,,,,ham-sweep-05.png
+OCF dipole · stylized,,,,49,54,57,,,,ham-sweep-05.png
+Original Windom · symbolic,,,,40,40,40,,,,ham-sweep-05.png
+Original Windom · stylized,,,,39,39,39,,,,ham-sweep-05.png
+Fan dipole · symbolic,,,,58,58,58,,,,ham-sweep-05.png
+Fan dipole · stylized,,,,60,60,63,,,,ham-sweep-05.png
+End-fed half-wave · symbolic,,,,37,37,40,,,,ham-sweep-06.png
+End-fed half-wave · stylized,,,,40,47,47,,,,ham-sweep-06.png
+Quarter-wave vertical · symbolic,,,,34,34,34,,,,ham-sweep-06.png
+Quarter-wave vertical · stylized,,,,40,40,40,,,,ham-sweep-06.png
+J-pole · symbolic,,,,39,39,41,,,,ham-sweep-06.png
+J-pole · stylized,,,,40,42,44,,,,ham-sweep-06.png
+Discone · symbolic,,,,34,34,34,,,,ham-sweep-07.png
+Discone · stylized,,,,40,44,44,,,,ham-sweep-07.png
+Log-periodic · symbolic,,,,76,76,76,,,,ham-sweep-07.png
+Log-periodic · stylized,,,,52,52,52,,,,ham-sweep-07.png
+Hex beam · symbolic,,,,33,38,38,,,,ham-sweep-07.png
+Hex beam · stylized,,,,51,56,56,,,,ham-sweep-07.png
+Moxon · symbolic,,,,47,51,51,,,,ham-sweep-08.png
+Moxon · stylized,,,,41,45,45,,,,ham-sweep-08.png
+Cubical quad · symbolic,,,,34,40,40,,,,ham-sweep-08.png
+Cubical quad · stylized,,,,40,46,46,,,,ham-sweep-08.png
+Delta loop · symbolic,,,,35,35,35,,,,ham-sweep-08.png
+Delta loop · stylized,,,,43,43,46,,,,ham-sweep-08.png
+Magnetic loop · symbolic,,,,58,67,58,,,,ham-sweep-09.png
+Magnetic loop · stylized,,,,59,70,64,,,,ham-sweep-09.png
+Collinear · symbolic,,,,23,23,31,,,,ham-sweep-09.png
+Collinear · stylized,,,,46,46,52,,,,ham-sweep-09.png
+Dish · symbolic,,,,45,47,49,,,,ham-sweep-09.png
+Dish · stylized,,,,46,48,50,,,,ham-sweep-09.png
+Random wire · symbolic,,,,24,27,27,,,,ham-sweep-10.png
+Random wire · stylized,,,,33,36,36,,,,ham-sweep-10.png
+HF transceiver · symbolic,,,,30,40,40,,,,ham-sweep-10.png
+HF transceiver · stylized,,,,65,64,59,,,,ham-sweep-10.png
+Station radio · symbolic,,,,42,42,45,,,,ham-sweep-10.png
+Station radio · stylized,,,,65,64,59,,,,ham-sweep-10.png
+VHF UHF mobile · symbolic,,,,31,35,35,,,,ham-sweep-11.png
+VHF UHF mobile · stylized,,,,75,76,78,,,,ham-sweep-11.png
+Handheld HT · symbolic,,,,37,40,40,,,,ham-sweep-11.png
+Handheld HT · stylized,,,,46,52,52,,,,ham-sweep-11.png
+SDR receiver · symbolic,,,,44,44,44,,,,ham-sweep-11.png
+SDR receiver · stylized,,,,51,51,57,,,,ham-sweep-11.png
+Linear amplifier · symbolic,,,,31,31,31,,,,ham-sweep-12.png
+Linear amplifier · stylized,,,,66,73,67,,,,ham-sweep-12.png
+Manual antenna tuner · symbolic,,,,57,55,57,,,,ham-sweep-12.png
+Manual antenna tuner · stylized,,,,97,89,98,,,,ham-sweep-12.png
+Automatic antenna tuner · symbolic,,,,61,61,63,,,,ham-sweep-12.png
+Automatic antenna tuner · stylized,,,,46,49,52,,,,ham-sweep-12.png
+SWR power meter · symbolic,,,,53,62,59,,,,ham-sweep-13.png
+SWR power meter · stylized,,,,42,42,42,,,,ham-sweep-13.png
+Dummy load · symbolic,,,,40,47,47,,,,ham-sweep-13.png
+Dummy load · stylized,,,,49,49,52,,,,ham-sweep-13.png
+Power supply · symbolic,,,,54,54,54,,,,ham-sweep-13.png
+Power supply · stylized,,,,82,91,85,,,,ham-sweep-13.png
+Battery · symbolic,,,,46,46,46,,,,ham-sweep-14.png
+Battery · stylized,,,,56,56,56,,,,ham-sweep-14.png
+Antenna rotator · symbolic,,,,56,56,64,,,,ham-sweep-14.png
+Antenna rotator · stylized,,,,41,46,49,,,,ham-sweep-14.png
+Rotator controller · symbolic,,,,47,53,53,,,,ham-sweep-14.png
+Rotator controller · stylized,,,,50,50,50,,,,ham-sweep-14.png
+Balun · symbolic,,,,49,49,57,,,,ham-sweep-15.png
+Balun · stylized,,,,43,46,46,,,,ham-sweep-15.png
+Unun · symbolic,,,,43,41,47,,,,ham-sweep-15.png
+Unun · stylized,,,,50,53,55,,,,ham-sweep-15.png
+Coax feedline · symbolic,,,,34,34,34,,,,ham-sweep-15.png
+Coax feedline · stylized,,,,44,44,47,,,,ham-sweep-15.png
+Ladder line · symbolic,,,,40,40,40,,,,ham-sweep-16.png
+Ladder line · stylized,,,,40,40,40,,,,ham-sweep-16.png
+Lightning arrestor · symbolic,,,,42,42,42,,,,ham-sweep-16.png
+Lightning arrestor · stylized,,,,45,51,51,,,,ham-sweep-16.png
+Ground rod · symbolic,,,,34,34,34,,,,ham-sweep-16.png
+Ground rod · stylized,,,,45,45,45,,,,ham-sweep-16.png
+Straight key · symbolic,,,,34,34,34,,,,ham-sweep-17.png
+Straight key · stylized,,,,38,40,43,,,,ham-sweep-17.png
+Iambic paddle · symbolic,,,,28,28,36,,,,ham-sweep-17.png
+Iambic paddle · stylized,,,,34,42,42,,,,ham-sweep-17.png
+Microphone · symbolic,,,,46,56,56,,,,ham-sweep-17.png
+Microphone · stylized,,,,62,62,62,,,,ham-sweep-17.png
+Headphones · symbolic,,,,45,51,51,,,,ham-sweep-18.png
+Headphones · stylized,,,,39,45,45,,,,ham-sweep-18.png
+Computer audio interface · symbolic,,,,42,42,45,,,,ham-sweep-18.png
+Computer audio interface · stylized,,,,49,56,56,,,,ham-sweep-18.png
+Digipeater · symbolic,,,,44,44,49,,,,ham-sweep-18.png
+Digipeater · stylized,,,,45,45,51,,,,ham-sweep-18.png
+Repeater · symbolic,,,,38,38,45,,,,ham-sweep-19.png
+Repeater · stylized,,,,46,48,51,,,,ham-sweep-19.png
+Amateur television · symbolic,,,,46,46,46,,,,ham-sweep-19.png
+Amateur television · stylized,,,,47,47,49,,,,ham-sweep-19.png
+Radio beacon antenna · symbolic,,,,39,41,41,,,,ham-sweep-19.png
+Radio beacon antenna · stylized,,,,39,41,41,,,,ham-sweep-19.png

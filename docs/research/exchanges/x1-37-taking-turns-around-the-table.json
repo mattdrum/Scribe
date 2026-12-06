@@ -1,0 +1,685 @@
+{
+  "id": "X1-37",
+  "title": "Taking turns around the table",
+  "profile": "Group",
+  "setting": "The first operator names the order. Each participant passes the turn explicitly so silence is unambiguous.",
+  "band_m": 80,
+  "station_roles": {
+    "KA0XTT": "Round-table opener",
+    "WA4XAB": "Garden portable",
+    "KC2XDE": "Workshop station"
+  },
+  "conditions": {
+    "snr_db": -2,
+    "snr_reference": "2500 Hz",
+    "drift_hz_per_min": 0.1,
+    "fading": "Three regional stations hear one another"
+  },
+  "mode": "HF250 normal",
+  "friction": "An addressed reply can still belong to the shared round table. Show whose turn it is.",
+  "log": [
+    {
+      "after": 7,
+      "stations": [
+        "KA0XTT",
+        "WA4XAB",
+        "KC2XDE"
+      ],
+      "record": "session",
+      "entry": "Save the round-table roster and turn history. No inferred pairwise QSO rows.",
+      "utc": "2026-06-27T16:03:02.092Z"
+    }
+  ],
+  "private_notes": [
+    {
+      "owner": "KC2XDE",
+      "text": "Put the call after the handoff in my round-table favorite.",
+      "after_step": 7,
+      "visibility": "owner only"
+    }
+  ],
+  "sources": [
+    {
+      "label": "JS8Call User Guide, directed messages, free text, acknowledgments and logging",
+      "url": "https://js8call.com/JS8Call-improved/d6/d14/md_docs_2user__guide_2JS8Call__User__Guide.html"
+    },
+    {
+      "label": "ARRL NTS standard net procedures, directed traffic",
+      "url": "https://www.arrl.org/chapter-five-nts-standard-net-procedures"
+    },
+    {
+      "label": "47 CFR Part 97, §§97.113(a)(4), 97.119(a)–(b), 97.309",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97"
+    }
+  ],
+  "initial_state": "Fresh scenario with no earlier contact in the local session.",
+  "events": [
+    {
+      "step": 1,
+      "start_utc": "2026-06-27T16:00:00.000Z",
+      "end_utc": "2026-06-27T16:00:22.516Z",
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "CQ",
+      "template": "cq (40)",
+      "body": "Evening table, garden then workshop, back to me.",
+      "comment": null,
+      "content": {
+        "template_id": 40,
+        "slots": {
+          "call": "KA0XTT",
+          "message": "Evening table, garden then workshop, back to me."
+        }
+      },
+      "refs": [],
+      "bytes": 40,
+      "logical_link_bytes": 52,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the CQ favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Shared session",
+          "step": "Invitation",
+          "next": "Listen for WA4XAB"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Shared session",
+          "step": "Invitation",
+          "next": "Take the named turn"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Shared session",
+          "step": "Invitation",
+          "next": "Listen for WA4XAB"
+        }
+      },
+      "scribe_id": "cbfbca4b",
+      "scribe_digest": "cbfbca4ba5450fc1343674be1e053484cff794885e9842e3573b8cde9e661815",
+      "stream_b64": "AQABeCFDCChCAQxLQTBYVFQXJ0LRTpH0+C3RPkrlpHYUbMY+4ry1og==",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 37,
+        "source": 1,
+        "object_id": 1,
+        "original_event": 1,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 2,
+      "start_utc": "2026-06-27T16:00:26.516Z",
+      "end_utc": "2026-06-27T16:00:49.032Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "reply",
+      "template": "qso-exchange (46)",
+      "body": "Garden in. First peas came up today. Over to workshop.",
+      "comment": null,
+      "content": {
+        "template_id": 46,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "Garden in. First peas came up today. Over to workshop."
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "cbfbca4b"
+        }
+      ],
+      "bytes": 62,
+      "logical_link_bytes": 74,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the reply favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "Shared session",
+          "step": "Caller selected",
+          "next": "Listen for KC2XDE"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "Shared session",
+          "step": "Caller selected",
+          "next": "Listen for KC2XDE"
+        },
+        "KC2XDE": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "Shared session",
+          "step": "Caller selected",
+          "next": "Take the named turn"
+        }
+      },
+      "scribe_id": "176b137a",
+      "scribe_digest": "176b137ab0f9dbb3f6552fa5781736325947694fcc13642284a65cc6eaf6b0d1",
+      "stream_b64": "AQABcAUAy/vKS4iGeC5DCC5DAQxXQTRYQUIMDEtBMFhUVBcxRSqdlb1D5oBj3vgSL55VANLjJzWpSkTudDk=",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 37,
+        "source": 2,
+        "object_id": 2,
+        "original_event": 2,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 3,
+      "start_utc": "2026-06-27T16:00:53.032Z",
+      "end_utc": "2026-06-27T16:01:15.788Z",
+      "sender": "KC2XDE",
+      "to": "WA4XAB",
+      "kind": "chat line",
+      "template": "directed text",
+      "body": "Workshop here. The light timer worked. Back to the opener.",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 2,
+          "id": "176b137a"
+        }
+      ],
+      "bytes": 75,
+      "logical_link_bytes": 87,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 4.14,
+      "operator": "Type the displayed line and select its intended audience.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "copied",
+        "KC2XDE": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · KC2XDE → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Take the named turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KC2XDE → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for KA0XTT"
+        },
+        "KC2XDE": {
+          "band_activity": "Out · KC2XDE → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for KA0XTT"
+        }
+      },
+      "scribe_id": "963a413f",
+      "scribe_digest": "963a413f365e8a9319061554076da4315fa128f8302fd78065173dc22a23e81f",
+      "stream_b64": "AQEBSASQAzQBpvtwBQAXaxN6nkNEMwBgDCA7aNw78Kr0u9aHOl+u6CNfhC6w9IDmL7lsLeNhdiBgACAb7iFHvlpcMa9gcoboINIB",
+      "id_tail_call": "KC2XDE",
+      "transfer": {
+        "session": 37,
+        "source": 3,
+        "object_id": 3,
+        "original_event": 3,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 4,
+      "start_utc": "2026-06-27T16:01:19.788Z",
+      "end_utc": "2026-06-27T16:01:42.304Z",
+      "sender": "KA0XTT",
+      "to": "KC2XDE",
+      "kind": "chat line",
+      "template": "directed text",
+      "body": "Thanks both. One more round? Garden take it.",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 3,
+          "id": "963a413f"
+        },
+        {
+          "relation": "root",
+          "event": 1,
+          "id": "cbfbca4b"
+        }
+      ],
+      "bytes": 79,
+      "logical_link_bytes": 91,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Type the displayed line and select its intended audience.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → KC2XDE",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for WA4XAB"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → KC2XDE",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Take the named turn"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → KC2XDE",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for WA4XAB"
+        }
+      },
+      "scribe_id": "f8182cf6",
+      "scribe_digest": "f8182cf696e2ddc88345707ff83eda397b5d60f3b01e46755d95f34305bada75",
+      "stream_b64": "AQEBSASQAzQBpvtwCgCWOkE/wMv7ykthgkQyAGAMID9MjZHnxFLXp0lC/pn6592vkrnuuoA8efK17BNMBP+AYAAgFdPv4w4ZMgoiRrBLRQ==",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 37,
+        "source": 1,
+        "object_id": 4,
+        "original_event": 4,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 5,
+      "start_utc": "2026-06-27T16:01:46.304Z",
+      "end_utc": "2026-06-27T16:02:08.820Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "chat line",
+      "template": "directed text",
+      "body": "Just planted the second row. Workshop, any more?",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 4,
+          "id": "f8182cf6"
+        },
+        {
+          "relation": "root",
+          "event": 1,
+          "id": "cbfbca4b"
+        }
+      ],
+      "bytes": 77,
+      "logical_link_bytes": 89,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Type the displayed line and select its intended audience.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for KC2XDE"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for KC2XDE"
+        },
+        "KC2XDE": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Take the named turn"
+        }
+      },
+      "scribe_id": "53ae5d93",
+      "scribe_digest": "53ae5d930e27bbb2b3b61667ef13d5aa34fcb619610be7c173e3274e8f1f9c76",
+      "stream_b64": "AQEBSASQAzQBpvtwCgD4GCz2wMv7ykux3EQwAGAMIDdMjQzpKMdU3Yq5WhnItzVjezo97ANf2B0N8thgACAZ1BCqgiEkDVLUs/sg78E=",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 37,
+        "source": 2,
+        "object_id": 5,
+        "original_event": 5,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 6,
+      "start_utc": "2026-06-27T16:02:12.820Z",
+      "end_utc": "2026-06-27T16:02:35.576Z",
+      "sender": "KC2XDE",
+      "to": "WA4XAB",
+      "kind": "chat line",
+      "template": "directed text",
+      "body": "Nothing further. Back to opener.",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 5,
+          "id": "53ae5d93"
+        },
+        {
+          "relation": "root",
+          "event": 1,
+          "id": "cbfbca4b"
+        }
+      ],
+      "bytes": 70,
+      "logical_link_bytes": 82,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 4.14,
+      "operator": "Type the displayed line and select its intended audience.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "copied",
+        "KC2XDE": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · KC2XDE → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Take the named turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KC2XDE → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for KA0XTT"
+        },
+        "KC2XDE": {
+          "band_activity": "Out · KC2XDE → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for KA0XTT"
+        }
+      },
+      "scribe_id": "5b8f3f5c",
+      "scribe_digest": "5b8f3f5c245c6249d1964ac695eb7b549831bb35b3866b7094f0113bb52452e9",
+      "stream_b64": "AQEBSASQAzQBpvtwCgBTrl2TwMv7yku2pkQpAGAMIDlo3DvwqvS71oc6X67oI1+ELrDqLmmZ87WEkK/jYAAgCcSWnGRfPw==",
+      "id_tail_call": "KC2XDE",
+      "transfer": {
+        "session": 37,
+        "source": 3,
+        "object_id": 6,
+        "original_event": 6,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 7,
+      "start_utc": "2026-06-27T16:02:39.576Z",
+      "end_utc": "2026-06-27T16:03:02.092Z",
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "73",
+      "template": "73-closing (51)",
+      "body": "Closing the table. 73 everyone.",
+      "comment": null,
+      "content": {
+        "template_id": 51,
+        "slots": {
+          "call": "KA0XTT",
+          "message": "Closing the table. 73 everyone."
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 6,
+          "id": "5b8f3f5c"
+        },
+        {
+          "relation": "root",
+          "event": 1,
+          "id": "cbfbca4b"
+        }
+      ],
+      "bytes": 48,
+      "logical_link_bytes": 60,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the 73 favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "focus": "Shared session",
+          "step": "Closed",
+          "next": "Return to band activity"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "focus": "Shared session",
+          "step": "Closed",
+          "next": "Close this conversation"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "focus": "Shared session",
+          "step": "Closed",
+          "next": "Close this conversation"
+        }
+      },
+      "scribe_id": "671b6cb4",
+      "scribe_digest": "671b6cb4ac58d108b4a1a28123b34494afd5524fa329efadc1ea855cd8ecadeb",
+      "stream_b64": "AQABcAoAW48/XMDL+8pLCyh4G0MIM0IBDEtBMFhUVBcbPdGw3+53JWN3xf3O4Djz",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 37,
+        "source": 1,
+        "object_id": 7,
+        "original_event": 7,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    }
+  ],
+  "log_context": {
+    "date_utc": "2026-06-27",
+    "band_m": 80,
+    "mode": "QUILL",
+    "profile": "HF250 normal"
+  }
+}

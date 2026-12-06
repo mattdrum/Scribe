@@ -109,7 +109,7 @@ def station_records(b):
                            LICENSE="CC0", SOFTWARE="scribe 0.2"))
     b.record("GEO", 1, RC.e5(QTH[0]), RC.e5(QTH[1]), RC.kv(RC.GEOX, NAME="Home QTH", ALT=12))
     b.record("GRID", *RC.grid_pack("FN42li"))
-    b.record("VCARD", RC.kv(RC.VCARD, FN="Matthew", CALL="N1VEC", EMAIL="n1vec@example.org",
+    b.record("VCARD", RC.kv(RC.VCARD, FN="Cameron", CALL="N1VEC", EMAIL="n1vec@example.org",
                             GRID=RC.grid_int("FN42li"), NOTE="EE, SDR, SCRIBE"))
     b.record("APRS", RC.e5(QTH[0]), RC.e5(QTH[1]), ord("/"), ord("_"),
              RC.kv(RC.APRSX, WIND_DIR=220, WIND=4, GUST=5, TEMP=41, RAIN_1H=0, RAIN_24H=12, RAIN_MID=8,
@@ -164,10 +164,10 @@ def chart_page():
 
 def qr_card():
     b = Builder(320, 200, bg="white")
-    b.record("VCARD", RC.kv(RC.VCARD, FN="Matthew", CALL="N1VEC", URL="https://qrz.com/db/N1VEC"))
+    b.record("VCARD", RC.kv(RC.VCARD, FN="Cameron", CALL="N1VEC", URL="https://qrz.com/db/N1VEC"))
     b.rect(4, 4, 312, 192, r=8, fill="#f1faee", stroke="#1d3557", width=1.5)
     b.text(20, 46, "N1VEC", size=30, font=1, tcolor="#1d3557", width=3)
-    b.text(20, 70, "Matthew - Boston FN42li", size=10, width=1)
+    b.text(20, 70, "Cameron - Boston FN42li", size=10, width=1)
     b.text(20, 92, "Scan or click for QRZ page", size=8, tcolor="#457b9d", width=1)
     b.qr(214, 78, 3, "https://qrz.com/db/N1VEC", ecc="M", fill="#1d3557")
     b.link(214, 78, 75, 75, "https://qrz.com/db/N1VEC")

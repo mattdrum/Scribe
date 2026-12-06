@@ -1,4 +1,4 @@
-; SCRIBE assembly (489 bytes)
+; SCRIBE assembly (488 bytes)
 .scribe {'version': 1, 'caps': 1, 'libset': 1}  ; caps: text
 .chunk H {'w': 640, 'h': 512, 'bg': 0}
 COLOR 16, 11, 29, 81  ; #0b1d51
@@ -47,15 +47,15 @@ FONT 1
 TSIZE 100
 TALIGN 1
 TCOLOR 28
-TEXT (324, 196), 'K4MBD'
+TEXT (324, 196), 'N0SIM'
 WIDTH 24
 TCOLOR 25
-TEXT (320, 192), 'K4MBD'
+TEXT (320, 192), 'N0SIM'
 WIDTH 5
 FONT 0
 TSIZE 20
 TCOLOR 2
-TEXT (320, 240), 'Matthew  *  Chuckey, TN  EM86'
+TEXT (320, 240), 'Cameron  *  Redford, TN  FN42'
 FILL 29
 STROKE 2
 WIDTH 3

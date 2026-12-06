@@ -356,10 +356,10 @@ mod tests {
 
     #[test]
     fn suffix_stays_out_of_the_preamble() {
-        let (base, suffix) = split_callsign("k4mbd/p").unwrap();
-        assert_eq!(base, "K4MBD");
+        let (base, suffix) = split_callsign("n0sim/p").unwrap();
+        assert_eq!(base, "N0SIM");
         assert_eq!(suffix, "/P");
-        assert!(split_callsign("K4MBD/PORTABLE-EXTRA").is_err() || split_callsign("K4MBD/THIS-IS-WAY-TOO-LONG").is_err());
+        assert!(split_callsign("N0SIM/PORTABLE-EXTRA").is_err() || split_callsign("N0SIM/THIS-IS-WAY-TOO-LONG").is_err());
     }
 
     #[test]
@@ -369,21 +369,21 @@ mod tests {
         let mut big = doc.to_vec();
         big.extend(std::iter::repeat(0u8).take(40));
         big.extend(b"tail");
-        let b = build_bulletin(&big, "K4MBD/P", MODE_85, 1, 0x3C).unwrap();
+        let b = build_bulletin(&big, "N0SIM/P", MODE_85, 1, 0x3C).unwrap();
         assert!(b.frames.len() >= 2);
-        assert_eq!(b.base_call, "K4MBD");
+        assert_eq!(b.base_call, "N0SIM");
         let mut asm = Assembler::new();
         let mut got = None;
         for (i, frame) in b.frames.iter().enumerate() {
             if i == 0 {
                 continue; // lose the first data frame; parity must cover it
             }
-            got = asm.push("K4MBD", MODE_85, frame).unwrap();
+            got = asm.push("N0SIM", MODE_85, frame).unwrap();
         }
         let msg = got.expect("parity frame recovers the missing data frame");
         assert_eq!(msg.document, on_air_document(&big));
         assert_eq!(msg.suffix, "/P");
-        assert_eq!(msg.callsign, "K4MBD/P");
+        assert_eq!(msg.callsign, "N0SIM/P");
     }
 
     #[test]

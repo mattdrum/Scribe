@@ -1,4 +1,4 @@
-; SCRIBE assembly (223 bytes)
+; SCRIBE assembly (224 bytes)
 .scribe {'version': 1, 'caps': 33, 'libset': 1, 'form': 'file'}  ; caps: text records
 .chunk H {'w': 640, 'h': 360, 'bg': 17}
 COLOR 16, 255, 253, 248  ; #fffdf8
@@ -16,7 +16,7 @@ WIDTH 4
 FONT 1
 TSIZE 13
 TCOLOR 2
-TEXT (10, 20), '20 m MUF SKETCH  EM86 to Europe'
+TEXT (10, 20), '20 m MUF SKETCH  FN42 to Europe'
 WIDTH 2
 TSIZE 9
 TALIGN 2

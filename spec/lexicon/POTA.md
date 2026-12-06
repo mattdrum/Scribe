@@ -19,4 +19,4 @@ to copy. If the POTA terms (or written permission from Parks on the Air) allow i
 the table format a bundle would use; adding it is a data change only (a new lexicon table, appended).
 
 The gallery sample `pota_spot` quotes the public facts of one park (US-2942, Davy Crockett Birthplace State Park,
-US-TN, 36.2069 N 82.6564 W, EM86qe) as an example.
+US-TN, 36.2069 N 82.6564 W, FN42cd) as an example.

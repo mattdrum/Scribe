@@ -25,7 +25,7 @@
   "bytes": 293,
   "chunks": 1,
   "reject": null,
-  "png": false
+  "png": true
  },
  {
   "file": "ics213_template.sbrd",
@@ -99,7 +99,7 @@
  },
  {
   "file": "p2/qsl_signed.sbrd",
-  "bytes": 583,
+  "bytes": 582,
   "chunks": 3,
   "reject": null,
   "png": true
@@ -127,21 +127,21 @@
  },
  {
   "file": "p3/ham.sbrd",
-  "bytes": 458,
+  "bytes": 456,
   "chunks": 2,
   "reject": null,
   "png": true
  },
  {
   "file": "p3/sar.sbrd",
-  "bytes": 2386,
+  "bytes": 2420,
   "chunks": 3,
   "reject": null,
   "png": true
  },
  {
   "file": "qsl.sbrd",
-  "bytes": 497,
+  "bytes": 496,
   "chunks": 2,
   "reject": null,
   "png": true
@@ -151,11 +151,11 @@
   "bytes": 51,
   "chunks": 1,
   "reject": null,
-  "png": false
+  "png": true
  },
  {
   "file": "qsl_template.sbrd",
-  "bytes": 462,
+  "bytes": 461,
   "chunks": 1,
   "reject": null,
   "png": false

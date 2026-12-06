@@ -18,11 +18,11 @@ FONT 1
 TSIZE 40
 TALIGN 1
 TCOLOR 2
-TEXT (320, 50), 'K4MBD'
+TEXT (320, 50), 'N0SIM'
 WIDTH 4
 TSIZE 16
 TCOLOR 17
-TEXT (320, 110), 'Matthew   Chuckey, Tennessee   EM86pe'
+TEXT (320, 110), 'Cameron   Redford, Tennessee   FN42ab'
 FILL 18
 STROKE 17
 TSIZE 12

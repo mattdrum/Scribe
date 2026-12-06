@@ -41,11 +41,11 @@ test("native desktop keeps monitoring through form composition, docking, resizin
   await expect(monitor.getByRole("table")).toContainText("FN32");
   await expect(monitor).toContainText("2 observed lanes");
   await monitor.getByRole("button", {name:"Conversations"}).click();
-  await monitor.getByRole("combobox",{name:"Station",exact:true}).selectOption("N2SIM");
+  await monitor.getByRole("combobox",{name:"Station",exact:true}).selectOption("WA4XAB");
   await monitor.getByLabel("Chat message").fill("Copy the station card.");
   await monitor.getByRole("button",{name:"Review simulated message"}).click();
   const review = page.getByRole("region",{name:"Review before sending"});
-  await expect(review).toContainText("To N2SIM");
+  await expect(review).toContainText("To WA4XAB");
   await review.getByRole("button",{name:"Back"}).click();
   await expect(monitor.getByLabel("Chat message")).toHaveValue("Copy the station card.");
   await monitor.getByRole("button",{name:"Review simulated message"}).click();
@@ -96,7 +96,7 @@ test("a simulated card receipt survives later recorded traffic and disconnection
   await page.getByRole("button", {name:"Review simulated card"}).click();
   await page.getByRole("button", {name:"Confirm simulated send", exact:true}).click();
   const result = page.locator("#quill-send-result");
-  await expect(result).toContainText("Simulated card sent to N1SIM");
+  await expect(result).toContainText("Simulated card sent to KA0XTT");
   const receipt = await result.textContent();
   await expect(monitor.locator(".event-list")).not.toContainText("Incomplete transfer");
   await page.clock.runFor(2500);

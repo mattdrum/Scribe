@@ -1,0 +1,46 @@
+name: QUILL fixed-pair object experiment
+on:
+  push:
+    branches: [side-r1/hf250-stress]
+    paths:
+      - tools/sim/quill/cascade/persistent.py
+      - .github/workflows/quill-rig-transfer-study.yml
+permissions:
+  contents: read
+jobs:
+  transfer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [digital, digital_path, cold718, cold718_path, cold718_blind, cold718_blind_path]
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy==2.5.5 scipy==1.18.1 numba==0.68.1
+      - name: Simulate one station pair per object, including the ACK clock
+        env:
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          set -euo pipefail
+          python tools/sim/quill/cascade/persistent.py "$PROFILE" > "$RUNNER_TEMP/$PROFILE.csv"
+          python - "$RUNNER_TEMP/$PROFILE.csv" <<'PY'
+          import collections, csv, hashlib, pathlib, sys
+          path=pathlib.Path(sys.argv[1])
+          grouped=collections.defaultdict(list)
+          for row in csv.DictReader(path.open()):
+              grouped[(row["profile"],row["db"],row["policy"],row["bytes"])].append(int(row["delivered"]))
+          assert len(grouped)==24 and all(len(x)==256 for x in grouped.values())
+          for key,values in sorted(grouped.items()):
+              print("OBJECT,"+",".join(key)+f",{sum(values)},256")
+          print("SHA256",hashlib.sha256(path.read_bytes()).hexdigest())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fixed-pair-${{ matrix.profile }}
+          path: ${{ runner.temp }}/${{ matrix.profile }}.csv

@@ -29,7 +29,7 @@ import re
 from . import equip as E
 from . import maps as M
 from . import keyed_slots as wire
-from .resources import RESOURCE_ROOT
+from . import starter_bundle
 from .format import R, W
 
 EPOCH = dt.date(2020, 1, 1)
@@ -91,7 +91,7 @@ SLOTS = {
     48: ("pass_utc", "utc", "Pass UTC", "1844"),
 }
 BY_NAME = {v[0]: (k, v[1], v[2], v[3]) for k, v in SLOTS.items()}
-REGISTRY = json.loads((RESOURCE_ROOT / "spec/library/slot-registry-v1.json").read_text())
+REGISTRY = json.loads(starter_bundle.read_resource(starter_bundle.SLOTS))
 KEYED_SLOTS = {s["id"]: s for s in REGISTRY["slots"]}
 KEYED_NAMES = {s["name"]: s for s in REGISTRY["slots"]}
 TYPES = {t["name"]: t for t in REGISTRY["types"]}

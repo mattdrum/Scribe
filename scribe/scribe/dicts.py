@@ -26,6 +26,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 from .resources import RESOURCE_ROOT
+from . import starter_bundle
 
 ROOT = RESOURCE_ROOT
 
@@ -69,7 +70,9 @@ def file_name(dict_id: int) -> str:
 
 
 def installed_versions(dict_id: int) -> list:
-    """Versions in the update cache (dictupdate) for this dictionary's file, ascending."""
+    """Usable versions in the update cache, ascending. The alpha starter library is bundled."""
+    if dict_id == 7:
+        return []
     d = cache_dir() / file_name(dict_id)
     if not d.is_dir():
         return []
@@ -79,6 +82,8 @@ def installed_versions(dict_id: int) -> list:
 def path(dict_id: int, version: int | None = None) -> Path:
     """The newest installed file for a dictionary (or a given version): the update cache first, then the bundled copy."""
     info = REGISTRY[dict_id]
+    if dict_id == 7 and version not in (None, 1):
+        raise ValueError(starter_bundle.BUNDLE_ONLY)
     vs = installed_versions(dict_id)
     if version is not None:
         vs = [v for v in vs if v == version]
@@ -95,7 +100,8 @@ _CACHE = {}
 def data(dict_id: int) -> dict:
     p = path(dict_id)
     if p not in _CACHE:
-        _CACHE[p] = json.loads(read_file(p))
+        raw = starter_bundle.read_resource(starter_bundle.PALETTE) if dict_id == 7 else read_file(p)
+        _CACHE[p] = json.loads(raw)
     return _CACHE[p]
 
 

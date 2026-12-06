@@ -304,7 +304,7 @@ def costs(rows):
 def main():
     if "--check" in sys.argv:
         sys.exit(check())
-    manifest, compiled, data, _ = build_pack()
+    _, compiled, data, _ = build_pack()
     vectors()
     print(f"pack: {len(compiled)} compiled templates, {len(data)} B; manifest {len((SPEC / TR.MANIFEST_NAME).read_bytes())} B")
     import subprocess
@@ -313,7 +313,6 @@ def main():
     if "--pack" in sys.argv:
         return
     TR.uninstall(1)
-    TR.install(TR.Pack(manifest, compiled))
     rows = previews()
     af, ar = costs(rows)
     starter_cost_docs.sync()

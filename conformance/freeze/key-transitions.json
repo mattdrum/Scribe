@@ -1,0 +1,341 @@
+{
+  "purpose": "Public conformance keys only",
+  "anchors": [
+    {
+      "alg": 1,
+      "id": "8c8f6bfeca3c9ae8",
+      "public_key": "2af2e589a6e4fe552067e7908ff956e1fe076f212d3f6edb330413d7b05bf762"
+    },
+    {
+      "alg": 1,
+      "id": "ec8549b956627018",
+      "public_key": "57f12bd4b15bb9d61dee66b8647ccbf51964230140ee818dcf43724afe94dfe2"
+    }
+  ],
+  "cases": [
+    {
+      "name": "initial_release",
+      "previous": null,
+      "manifest_utf8": "{\"dictionary_id\":7,\"dictionary_version\":1,\"files\":[],\"format\":\"scribe-template-library\",\"keys\":{\"backup\":{\"alg\":1,\"id\":\"ec8549b956627018\",\"public_key\":\"57f12bd4b15bb9d61dee66b8647ccbf51964230140ee818dcf43724afe94dfe2\"},\"endorsements\":[{\"key\":{\"alg\":1,\"id\":\"d9d3177a1d5f1960\",\"public_key\":\"dc1c4b4d652c4bff3f337c6ef9c23a4d36a899765fb4ceee0bade0f5ca0c068d\"},\"pack_id\":64}],\"primary\":{\"alg\":1,\"id\":\"8c8f6bfeca3c9ae8\",\"public_key\":\"2af2e589a6e4fe552067e7908ff956e1fe076f212d3f6edb330413d7b05bf762\"},\"revocations\":[],\"rollovers\":[],\"sequence\":1},\"lib_version\":1,\"manifest_version\":1,\"objects\":[],\"pack_id\":1}\n",
+      "signature_b64": "4KcTfP2QW4fPICOIR0uVCiNLk99pJLo1Fekl57fvV3xbgO5zx98Mjb+eP4pnQUJK9ainBJPoMdtfUT6yAy3DCA==",
+      "accept": true
+    },
+    {
+      "name": "rollover_signed_by_old",
+      "previous": {
+        "format": "scribe-template-library",
+        "manifest_version": 1,
+        "pack_id": 1,
+        "lib_version": 1,
+        "dictionary_id": 7,
+        "dictionary_version": 1,
+        "files": [],
+        "objects": [],
+        "keys": {
+          "sequence": 1,
+          "primary": {
+            "alg": 1,
+            "id": "8c8f6bfeca3c9ae8",
+            "public_key": "2af2e589a6e4fe552067e7908ff956e1fe076f212d3f6edb330413d7b05bf762"
+          },
+          "backup": {
+            "alg": 1,
+            "id": "ec8549b956627018",
+            "public_key": "57f12bd4b15bb9d61dee66b8647ccbf51964230140ee818dcf43724afe94dfe2"
+          },
+          "rollovers": [],
+          "revocations": [],
+          "endorsements": [
+            {
+              "pack_id": 64,
+              "key": {
+                "alg": 1,
+                "id": "d9d3177a1d5f1960",
+                "public_key": "dc1c4b4d652c4bff3f337c6ef9c23a4d36a899765fb4ceee0bade0f5ca0c068d"
+              }
+            }
+          ]
+        }
+      },
+      "manifest_utf8": "{\"dictionary_id\":7,\"dictionary_version\":1,\"files\":[],\"format\":\"scribe-template-library\",\"keys\":{\"backup\":{\"alg\":1,\"id\":\"ec8549b956627018\",\"public_key\":\"57f12bd4b15bb9d61dee66b8647ccbf51964230140ee818dcf43724afe94dfe2\"},\"endorsements\":[{\"key\":{\"alg\":1,\"id\":\"d9d3177a1d5f1960\",\"public_key\":\"dc1c4b4d652c4bff3f337c6ef9c23a4d36a899765fb4ceee0bade0f5ca0c068d\"},\"pack_id\":64}],\"primary\":{\"alg\":1,\"id\":\"016fd40f02c11615\",\"public_key\":\"a4f7e88b832c75afa4840d01ac39c7d773a993940750a9362274fecc26eaf3a6\"},\"revocations\":[],\"rollovers\":[{\"from\":\"8c8f6bfeca3c9ae8\",\"role\":\"primary\",\"to\":\"016fd40f02c11615\"}],\"sequence\":2},\"lib_version\":1,\"manifest_version\":1,\"objects\":[],\"pack_id\":1}\n",
+      "signature_b64": "S7G3YrlSXXX6khMpg5FCZv67CykmKXeF8Q4S2LRDbqHhG1/Vt91Y1OEeLF43p+WFcZpJfr6dmfp0WsHU7XLhBw==",
+      "accept": true
+    },
+    {
+      "name": "new_key_self_sign",
+      "previous": {
+        "format": "scribe-template-library",
+        "manifest_version": 1,
+        "pack_id": 1,
+        "lib_version": 1,
+        "dictionary_id": 7,
+        "dictionary_version": 1,
+        "files": [],
+        "objects": [],
+        "keys": {
+          "sequence": 1,
+          "primary": {
+            "alg": 1,
+            "id": "8c8f6bfeca3c9ae8",
+            "public_key": "2af2e589a6e4fe552067e7908ff956e1fe076f212d3f6edb330413d7b05bf762"
+          },
+          "backup": {
+            "alg": 1,
+            "id": "ec8549b956627018",
+            "public_key": "57f12bd4b15bb9d61dee66b8647ccbf51964230140ee818dcf43724afe94dfe2"
+          },
+          "rollovers": [],
+          "revocations": [],
+          "endorsements": [
+            {
+              "pack_id": 64,
+              "key": {
+                "alg": 1,
+                "id": "d9d3177a1d5f1960",
+                "public_key": "dc1c4b4d652c4bff3f337c6ef9c23a4d36a899765fb4ceee0bade0f5ca0c068d"
+              }
+            }
+          ]
+        }
+      },
+      "manifest_utf8": "{\"dictionary_id\":7,\"dictionary_version\":1,\"files\":[],\"format\":\"scribe-template-library\",\"keys\":{\"backup\":{\"alg\":1,\"id\":\"ec8549b956627018\",\"public_key\":\"57f12bd4b15bb9d61dee66b8647ccbf51964230140ee818dcf43724afe94dfe2\"},\"endorsements\":[{\"key\":{\"alg\":1,\"id\":\"d9d3177a1d5f1960\",\"public_key\":\"dc1c4b4d652c4bff3f337c6ef9c23a4d36a899765fb4ceee0bade0f5ca0c068d\"},\"pack_id\":64}],\"primary\":{\"alg\":1,\"id\":\"016fd40f02c11615\",\"public_key\":\"a4f7e88b832c75afa4840d01ac39c7d773a993940750a9362274fecc26eaf3a6\"},\"revocations\":[],\"rollovers\":[{\"from\":\"8c8f6bfeca3c9ae8\",\"role\":\"primary\",\"to\":\"016fd40f02c11615\"}],\"sequence\":2},\"lib_version\":1,\"manifest_version\":1,\"objects\":[],\"pack_id\":1}\n",
+      "signature_b64": "E+p4NULSeM4lyShhYZaJNmL+KlI2fadHe3vXhKfgm47JCTENGyrypqr+mbj9pzE+9T62HFuXy8NEjM2aQXBaCA==",
+      "accept": false
+    },
+    {
+      "name": "backup_revokes_lost_primary",
+      "previous": {
+        "format": "scribe-template-library",
+        "manifest_version": 1,
+        "pack_id": 1,
+        "lib_version": 1,
+        "dictionary_id": 7,
+        "dictionary_version": 1,
+        "files": [],
+        "objects": [],
+        "keys": {
+          "sequence": 1,
+          "primary": {
+            "alg": 1,
+            "id": "8c8f6bfeca3c9ae8",
+            "public_key": "2af2e589a6e4fe552067e7908ff956e1fe076f212d3f6edb330413d7b05bf762"
+          },
+          "backup": {
+            "alg": 1,
+            "id": "ec8549b956627018",
+            "public_key": "57f12bd4b15bb9d61dee66b8647ccbf51964230140ee818dcf43724afe94dfe2"
+          },
+          "rollovers": [],
+          "revocations": [],
+          "endorsements": [
+            {
+              "pack_id": 64,
+              "key": {
+                "alg": 1,
+                "id": "d9d3177a1d5f1960",
+                "public_key": "dc1c4b4d652c4bff3f337c6ef9c23a4d36a899765fb4ceee0bade0f5ca0c068d"
+              }
+            }
+          ]
+        }
+      },
+      "manifest_utf8": "{\"dictionary_id\":7,\"dictionary_version\":1,\"files\":[],\"format\":\"scribe-template-library\",\"keys\":{\"backup\":{\"alg\":1,\"id\":\"ec8549b956627018\",\"public_key\":\"57f12bd4b15bb9d61dee66b8647ccbf51964230140ee818dcf43724afe94dfe2\"},\"endorsements\":[{\"key\":{\"alg\":1,\"id\":\"d9d3177a1d5f1960\",\"public_key\":\"dc1c4b4d652c4bff3f337c6ef9c23a4d36a899765fb4ceee0bade0f5ca0c068d\"},\"pack_id\":64}],\"primary\":{\"alg\":1,\"id\":\"016fd40f02c11615\",\"public_key\":\"a4f7e88b832c75afa4840d01ac39c7d773a993940750a9362274fecc26eaf3a6\"},\"revocations\":[{\"date\":\"2026-12-06\",\"id\":\"8c8f6bfeca3c9ae8\",\"reason\":\"retired credential revoked\"}],\"rollovers\":[{\"from\":\"8c8f6bfeca3c9ae8\",\"role\":\"primary\",\"to\":\"016fd40f02c11615\"}],\"sequence\":2},\"lib_version\":1,\"manifest_version\":1,\"objects\":[],\"pack_id\":1}\n",
+      "signature_b64": "4AR4bCOsGjBGL6nIiluEqhpFBXVrIjnSaElcixa5N6hvW+rA3OtUhPPVfH23kjTh8aPC0jx2rcgD6z4OaoGuAA==",
+      "accept": true
+    },
+    {
+      "name": "replay",
+      "previous": {
+        "format": "scribe-template-library",
+        "manifest_version": 1,
+        "pack_id": 1,
+        "lib_version": 1,
+        "dictionary_id": 7,
+        "dictionary_version": 1,
+        "files": [],
+        "objects": [],
+        "keys": {
+          "sequence": 2,
+          "primary": {
+            "alg": 1,
+            "id": "016fd40f02c11615",
+            "public_key": "a4f7e88b832c75afa4840d01ac39c7d773a993940750a9362274fecc26eaf3a6"
+          },
+          "backup": {
+            "alg": 1,
+            "id": "ec8549b956627018",
+            "public_key": "57f12bd4b15bb9d61dee66b8647ccbf51964230140ee818dcf43724afe94dfe2"
+          },
+          "rollovers": [
+            {
+              "role": "primary",
+              "from": "8c8f6bfeca3c9ae8",
+              "to": "016fd40f02c11615"
+            }
+          ],
+          "revocations": [],
+          "endorsements": [
+            {
+              "pack_id": 64,
+              "key": {
+                "alg": 1,
+                "id": "d9d3177a1d5f1960",
+                "public_key": "dc1c4b4d652c4bff3f337c6ef9c23a4d36a899765fb4ceee0bade0f5ca0c068d"
+              }
+            }
+          ]
+        }
+      },
+      "manifest_utf8": "{\"dictionary_id\":7,\"dictionary_version\":1,\"files\":[],\"format\":\"scribe-template-library\",\"keys\":{\"backup\":{\"alg\":1,\"id\":\"ec8549b956627018\",\"public_key\":\"57f12bd4b15bb9d61dee66b8647ccbf51964230140ee818dcf43724afe94dfe2\"},\"endorsements\":[{\"key\":{\"alg\":1,\"id\":\"d9d3177a1d5f1960\",\"public_key\":\"dc1c4b4d652c4bff3f337c6ef9c23a4d36a899765fb4ceee0bade0f5ca0c068d\"},\"pack_id\":64}],\"primary\":{\"alg\":1,\"id\":\"8c8f6bfeca3c9ae8\",\"public_key\":\"2af2e589a6e4fe552067e7908ff956e1fe076f212d3f6edb330413d7b05bf762\"},\"revocations\":[],\"rollovers\":[],\"sequence\":1},\"lib_version\":1,\"manifest_version\":1,\"objects\":[],\"pack_id\":1}\n",
+      "signature_b64": "4KcTfP2QW4fPICOIR0uVCiNLk99pJLo1Fekl57fvV3xbgO5zx98Mjb+eP4pnQUJK9ainBJPoMdtfUT6yAy3DCA==",
+      "accept": false
+    },
+    {
+      "name": "backup_changes_catalog",
+      "previous": {
+        "format": "scribe-template-library",
+        "manifest_version": 1,
+        "pack_id": 1,
+        "lib_version": 1,
+        "dictionary_id": 7,
+        "dictionary_version": 1,
+        "files": [],
+        "objects": [],
+        "keys": {
+          "sequence": 1,
+          "primary": {
+            "alg": 1,
+            "id": "8c8f6bfeca3c9ae8",
+            "public_key": "2af2e589a6e4fe552067e7908ff956e1fe076f212d3f6edb330413d7b05bf762"
+          },
+          "backup": {
+            "alg": 1,
+            "id": "ec8549b956627018",
+            "public_key": "57f12bd4b15bb9d61dee66b8647ccbf51964230140ee818dcf43724afe94dfe2"
+          },
+          "rollovers": [],
+          "revocations": [],
+          "endorsements": [
+            {
+              "pack_id": 64,
+              "key": {
+                "alg": 1,
+                "id": "d9d3177a1d5f1960",
+                "public_key": "dc1c4b4d652c4bff3f337c6ef9c23a4d36a899765fb4ceee0bade0f5ca0c068d"
+              }
+            }
+          ]
+        }
+      },
+      "manifest_utf8": "{\"dictionary_id\":7,\"dictionary_version\":1,\"files\":[],\"format\":\"scribe-template-library\",\"keys\":{\"backup\":{\"alg\":1,\"id\":\"ec8549b956627018\",\"public_key\":\"57f12bd4b15bb9d61dee66b8647ccbf51964230140ee818dcf43724afe94dfe2\"},\"endorsements\":[{\"key\":{\"alg\":1,\"id\":\"d9d3177a1d5f1960\",\"public_key\":\"dc1c4b4d652c4bff3f337c6ef9c23a4d36a899765fb4ceee0bade0f5ca0c068d\"},\"pack_id\":64}],\"primary\":{\"alg\":1,\"id\":\"016fd40f02c11615\",\"public_key\":\"a4f7e88b832c75afa4840d01ac39c7d773a993940750a9362274fecc26eaf3a6\"},\"revocations\":[],\"rollovers\":[{\"from\":\"8c8f6bfeca3c9ae8\",\"role\":\"primary\",\"to\":\"016fd40f02c11615\"}],\"sequence\":2},\"lib_version\":2,\"manifest_version\":1,\"objects\":[],\"pack_id\":1}\n",
+      "signature_b64": "Ny3lNySuiJSETfMYWgyH3THHQwGLX71aLYOSB+oA30tf5G4Vi5sv/FxrSrj6rvB5cmC3rO2hU9jJDzsIyl6uDg==",
+      "accept": false
+    },
+    {
+      "name": "revoked_signer",
+      "previous": {
+        "format": "scribe-template-library",
+        "manifest_version": 1,
+        "pack_id": 1,
+        "lib_version": 1,
+        "dictionary_id": 7,
+        "dictionary_version": 1,
+        "files": [],
+        "objects": [],
+        "keys": {
+          "sequence": 2,
+          "primary": {
+            "alg": 1,
+            "id": "016fd40f02c11615",
+            "public_key": "a4f7e88b832c75afa4840d01ac39c7d773a993940750a9362274fecc26eaf3a6"
+          },
+          "backup": {
+            "alg": 1,
+            "id": "ec8549b956627018",
+            "public_key": "57f12bd4b15bb9d61dee66b8647ccbf51964230140ee818dcf43724afe94dfe2"
+          },
+          "rollovers": [
+            {
+              "role": "primary",
+              "from": "8c8f6bfeca3c9ae8",
+              "to": "016fd40f02c11615"
+            }
+          ],
+          "revocations": [
+            {
+              "id": "8c8f6bfeca3c9ae8",
+              "date": "2026-12-06",
+              "reason": "retired credential revoked"
+            }
+          ],
+          "endorsements": [
+            {
+              "pack_id": 64,
+              "key": {
+                "alg": 1,
+                "id": "d9d3177a1d5f1960",
+                "public_key": "dc1c4b4d652c4bff3f337c6ef9c23a4d36a899765fb4ceee0bade0f5ca0c068d"
+              }
+            }
+          ]
+        }
+      },
+      "manifest_utf8": "{\"dictionary_id\":7,\"dictionary_version\":1,\"files\":[],\"format\":\"scribe-template-library\",\"keys\":{\"backup\":{\"alg\":1,\"id\":\"ec8549b956627018\",\"public_key\":\"57f12bd4b15bb9d61dee66b8647ccbf51964230140ee818dcf43724afe94dfe2\"},\"endorsements\":[{\"key\":{\"alg\":1,\"id\":\"d9d3177a1d5f1960\",\"public_key\":\"dc1c4b4d652c4bff3f337c6ef9c23a4d36a899765fb4ceee0bade0f5ca0c068d\"},\"pack_id\":64}],\"primary\":{\"alg\":1,\"id\":\"016fd40f02c11615\",\"public_key\":\"a4f7e88b832c75afa4840d01ac39c7d773a993940750a9362274fecc26eaf3a6\"},\"revocations\":[{\"date\":\"2026-12-06\",\"id\":\"8c8f6bfeca3c9ae8\",\"reason\":\"retired credential revoked\"}],\"rollovers\":[],\"sequence\":3},\"lib_version\":1,\"manifest_version\":1,\"objects\":[],\"pack_id\":1}\n",
+      "signature_b64": "JtxCf9PWHmtXdXgElk4qXs7+burYVHmHdHFAnDcBIoFprjKkjngCYNS0p1cBx0enLUk7Xbyc3iZuXFvI7Y1nDQ==",
+      "accept": false
+    },
+    {
+      "name": "new_primary_after_rollover",
+      "previous": {
+        "format": "scribe-template-library",
+        "manifest_version": 1,
+        "pack_id": 1,
+        "lib_version": 1,
+        "dictionary_id": 7,
+        "dictionary_version": 1,
+        "files": [],
+        "objects": [],
+        "keys": {
+          "sequence": 2,
+          "primary": {
+            "alg": 1,
+            "id": "016fd40f02c11615",
+            "public_key": "a4f7e88b832c75afa4840d01ac39c7d773a993940750a9362274fecc26eaf3a6"
+          },
+          "backup": {
+            "alg": 1,
+            "id": "ec8549b956627018",
+            "public_key": "57f12bd4b15bb9d61dee66b8647ccbf51964230140ee818dcf43724afe94dfe2"
+          },
+          "rollovers": [
+            {
+              "role": "primary",
+              "from": "8c8f6bfeca3c9ae8",
+              "to": "016fd40f02c11615"
+            }
+          ],
+          "revocations": [
+            {
+              "id": "8c8f6bfeca3c9ae8",
+              "date": "2026-12-06",
+              "reason": "retired credential revoked"
+            }
+          ],
+          "endorsements": [
+            {
+              "pack_id": 64,
+              "key": {
+                "alg": 1,
+                "id": "d9d3177a1d5f1960",
+                "public_key": "dc1c4b4d652c4bff3f337c6ef9c23a4d36a899765fb4ceee0bade0f5ca0c068d"
+              }
+            }
+          ]
+        }
+      },
+      "manifest_utf8": "{\"dictionary_id\":7,\"dictionary_version\":1,\"files\":[],\"format\":\"scribe-template-library\",\"keys\":{\"backup\":{\"alg\":1,\"id\":\"ec8549b956627018\",\"public_key\":\"57f12bd4b15bb9d61dee66b8647ccbf51964230140ee818dcf43724afe94dfe2\"},\"endorsements\":[{\"key\":{\"alg\":1,\"id\":\"d9d3177a1d5f1960\",\"public_key\":\"dc1c4b4d652c4bff3f337c6ef9c23a4d36a899765fb4ceee0bade0f5ca0c068d\"},\"pack_id\":64}],\"primary\":{\"alg\":1,\"id\":\"016fd40f02c11615\",\"public_key\":\"a4f7e88b832c75afa4840d01ac39c7d773a993940750a9362274fecc26eaf3a6\"},\"revocations\":[{\"date\":\"2026-12-06\",\"id\":\"8c8f6bfeca3c9ae8\",\"reason\":\"retired credential revoked\"}],\"rollovers\":[],\"sequence\":3},\"lib_version\":1,\"manifest_version\":1,\"objects\":[],\"pack_id\":1}\n",
+      "signature_b64": "vJdkZJKzE/xB8KWEbVDRuJl1M9P1CBy1cz+IQtiCrAZ5uvd00nXg9u2hdFMMOrYX3pHrpDM9X9vAoJIg+y9YCQ==",
+      "accept": true
+    }
+  ]
+}

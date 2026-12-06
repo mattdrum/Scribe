@@ -112,7 +112,7 @@ fn autorouter_matches_the_qrp_netlist() {
 
 #[test]
 fn contour_levels_match_the_dem_crop() {
-    let lines = contour::lines(36.18, 36.22, -82.74, -82.68, 20.0).expect("the EM86 crop covers this box");
+    let lines = contour::lines(36.18, 36.22, -82.74, -82.68, 20.0).expect("the FN42 crop covers this box");
     let levels: Vec<i64> = lines.iter().map(|(lv, _)| *lv as i64).collect();
     assert_eq!(levels, vec![400, 420, 440, 460, 480, 500, 520, 540, 560]);
     assert!(lines.iter().all(|(_, polys)| !polys.is_empty()));

@@ -19,7 +19,7 @@ fn try_doc(pcm: &[i16]) -> Option<Vec<u8>> {
 }
 
 fn bulletin(doc: &[u8]) -> (Bulletin, Vec<i16>) {
-    let b = build_bulletin(doc, "K4MBD/P", MODE_85, 0, 7).unwrap();
+    let b = build_bulletin(doc, "N0SIM/P", MODE_85, 0, 7).unwrap();
     let pcm = encode_frames(&b.frames, &b.base_call, 2).unwrap();
     (b, pcm)
 }

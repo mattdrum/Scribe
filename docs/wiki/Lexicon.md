@@ -83,7 +83,7 @@ not compute. `lexicon.holiday_date(name, year)` returns the date or `None`.
 Greetings are terms: *Merry Christmas, Happy New Year, Happy holidays, Happy birthday, Congratulations, Get well soon,
 Condolences, Best wishes, Season's greetings* and others, in Title and upper case, plus ham variants such as `73 and
 Merry Christmas`, `73 ES HNY` and `Happy New Year de`. A greeting with a **slot** (`call`, `name`, `year`) is followed by
-ordinary text, so `Happy New Year 2027 de K4MBD` is one token and a literal, losslessly.
+ordinary text, so `Happy New Year 2027 de N0SIM` is one token and a literal, losslessly.
 
 ### 30.6 Smallest on air (encoder rule)
 
@@ -96,10 +96,10 @@ lossless the choice never changes what is shown. Measured (`spec/lexicon/SAVINGS
 | text | plain | chosen |
 |---|---:|---:|
 | `John Smith` | 25 | 20 (lexicon) |
-| `Matthew Drummond` | 30 | 23 (lexicon) |
+| `Cameron Callahan` | 30 | 23 (lexicon) |
 | CW exchange (85 characters) | 80 | 74 (lexicon) |
 | net check-in (67 characters) | 60 | 46 (lexicon) |
-| `73 and Merry Christmas de K4MBD` | 40 | 30 (lexicon) |
+| `73 and Merry Christmas de N0SIM` | 40 | 30 (lexicon) |
 | FT8 QSO log (6 lines) | 116 | 84 (lexicon + robust) |
 | `TEST` × 60 | 160 | 41 (lexicon + robust) |
 
@@ -150,19 +150,19 @@ Bytes on air. *UTF-8* is the raw text; *str* the existing string coding (raw or 
 |---|---|---:|---:|---:|---|---|---|
 | name | `John Smith` | 10 | 7 | 5 | 25/25/25 | 20/20/20 | lexicon 20 |
 | name | `Mary Johnson` | 12 | 8 | 5 | 26/26/26 | 20/20/20 | lexicon 20 |
-| name | `Matthew Drummond` | 16 | 12 | 8 | 30/30/30 | 23/23/23 | lexicon 23 |
-| name | `MATTHEW DRUMMOND` | 16 | 11 | 8 | 29/29/29 | 23/23/23 | lexicon 23 |
-| name (surname not in top 10k) | `Matthew Drummonds` | 17 | 12 | 13 | 30/30/30 | 28/28/28 | lexicon 28 |
-| CW exchange | `W1AW DE K4MBD TNX FER CALL UR RST 599 599 NAME HR MATTHEW...` | 85 | 62 | 59 | 80/80/80 | 74/74/74 | lexicon 74 |
-| CW contest | `TU K4MBD 5NN TN` | 15 | 16 | 15 | 34/34/34 | 30/30/30 | lexicon 30 |
-| FT8 QSO log | `CQ K4MBD EM86 / K4MBD W1AW FN31 / W1AW K4MBD -10 / K4MBD W1AW R...` | 90 | 92 | 92 | 120/118/116 | 107/84/84 | lexicon+robust 84 |
-| net check-in | `NET CONTROL THIS IS K4MBD CHECKING IN NO TRAFFIC MATTHEW ...` | 67 | 42 | 31 | 60/60/60 | 46/46/46 | lexicon 46 |
-| net check-in (QN) | `QNI K4MBD NO TRAFFIC` | 20 | 19 | 15 | 37/37/37 | 30/30/30 | lexicon 30 |
+| name | `Cameron Callahan` | 16 | 12 | 8 | 30/30/30 | 23/23/23 | lexicon 23 |
+| name | `CAMERON CALLAHAN` | 16 | 11 | 8 | 29/29/29 | 23/23/23 | lexicon 23 |
+| name (surname not in top 10k) | `Cameron Notlisted` | 17 | 12 | 13 | 30/30/30 | 28/28/28 | lexicon 28 |
+| CW exchange | `W1AW DE N0SIM TNX FER CALL UR RST 599 599 NAME HR CAMERON...` | 85 | 62 | 59 | 80/80/80 | 74/74/74 | lexicon 74 |
+| CW contest | `TU N0SIM 5NN TN` | 15 | 16 | 15 | 34/34/34 | 30/30/30 | lexicon 30 |
+| FT8 QSO log | `CQ N0SIM FN42 / N0SIM W1AW FN31 / W1AW N0SIM -10 / N0SIM W1AW R...` | 90 | 92 | 92 | 120/118/116 | 107/84/84 | lexicon+robust 84 |
+| net check-in | `NET CONTROL THIS IS N0SIM CHECKING IN NO TRAFFIC CAMERON ...` | 67 | 42 | 31 | 60/60/60 | 46/46/46 | lexicon 46 |
+| net check-in (QN) | `QNI N0SIM NO TRAFFIC` | 20 | 19 | 15 | 37/37/37 | 30/30/30 | lexicon 30 |
 | radiogram text | `ARL FIFTY ARL SIXTY TWO` | 23 | 16 | 7 | 34/34/34 | 22/22/22 | lexicon 22 |
-| greeting | `73 and Merry Christmas de K4MBD` | 31 | 22 | 15 | 40/40/40 | 30/30/30 | lexicon 30 |
-| greeting | `Happy New Year 2027 de K4MBD` | 28 | 21 | 20 | 39/39/39 | 35/35/35 | lexicon 35 |
+| greeting | `73 and Merry Christmas de N0SIM` | 31 | 22 | 15 | 40/40/40 | 30/30/30 | lexicon 30 |
+| greeting | `Happy New Year 2027 de N0SIM` | 28 | 21 | 20 | 39/39/39 | 35/35/35 | lexicon 35 |
 | greeting | `Happy Birthday, John` | 20 | 13 | 6 | 31/31/31 | 21/21/21 | lexicon 21 |
-| POTA spot | `K4MBD 14.074 FT8 US-2942 Davy Crockett Birthplace State P...` | 87 | 71 | 63 | 89/89/89 | 78/78/78 | lexicon 78 |
+| POTA spot | `N0SIM 14.074 FT8 US-2942 Davy Crockett Birthplace State P...` | 87 | 71 | 63 | 89/89/89 | 78/78/78 | lexicon 78 |
 | POTA reference only | `US-2942` | 7 | 8 | 8 | 26/26/26 | 23/23/23 | lexicon 23 |
 | equipment in text | `Rig here is an Icom IC-7300 at 100 W into a dipole` | 50 | 30 | 30 | 48/48/48 | 45/45/45 | lexicon 45 |
 | too short to gain | `OK` | 2 | 3 | 5 | 21/21/21 | 20/20/20 | lexicon 20 |

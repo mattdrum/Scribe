@@ -9,7 +9,7 @@ async function drawn(page) {
 
 test("loads a bundled document", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("#bytes")).toContainText("497 bytes");
+  await expect(page.locator("#bytes")).toContainText("496 bytes");
   await expect(page.locator("#chunks")).toContainText("D");
   expect(await drawn(page)).toBeGreaterThan(5);
   await expect(page.locator("#credit")).toHaveCount(0);
@@ -52,7 +52,7 @@ test("the bundled basemap opens without a basemap server", async ({ page }) => {
   await page.goto("/");
   await page.locator('#samples button[data-id="ham"]').click();
   await expect(page.locator("#picture .map-base-0").first()).toBeAttached();
-  await expect(page.locator("#bytes")).toContainText("458 bytes");
+  await expect(page.locator("#bytes")).toContainText("456 bytes");
   expect(await drawn(page)).toBeGreaterThan(5);
 });
 

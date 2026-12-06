@@ -39,8 +39,8 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
   await page.getByLabel("Card design").selectOption("5");
   await expect(page.locator("#tools")).toBeHidden();
   const call = page.getByLabel("Your callsign", {exact:true});
-  await call.fill("DEMO1");
-  await page.getByLabel("Contact callsign").fill("DEMO2");
+  await call.fill("W4XAB");
+  await page.getByLabel("Contact callsign").fill("W1AW");
   const report = page.getByLabel("Signal report sent");
   await report.fill("5X");
   await expect(page.locator("#save")).toBeDisabled();
@@ -75,7 +75,7 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
   expect(compact.chunks[2].ops).toContainEqual(["USE",132,[0,0],16]);
   await page.locator("#new").tap();
   await page.locator("#file").setInputFiles({name:"contact.sbrd",mimeType:"application/octet-stream",buffer:original});
-  await expect(call).toHaveValue("DEMO1");
+  await expect(call).toHaveValue("W4XAB");
   await expect(report).toHaveValue("599");
   expect(await save(page)).toEqual(original);
   await expect(page.getByLabel("Theme",{exact:true})).toHaveValue("13");
@@ -85,7 +85,7 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
   await expect(page.locator("#tools")).toBeVisible();
   const expanded = await describe(await save(page));
   expect(expanded.chunks.some(c=>c.ext_id===67)).toBe(false);
-  expect(expanded.chunks.flatMap(c=>c.ops).some(op=>op[0]==="TEXT" && String(op[2]).includes("DEMO1"))).toBe(true);
+  expect(expanded.chunks.flatMap(c=>c.ops).some(op=>op[0]==="TEXT" && String(op[2]).includes("W4XAB"))).toBe(true);
   expect(await svg.innerHTML()).toBe(artwork);
 });
 
@@ -149,12 +149,12 @@ test("search the library and save user-entered multi-contact rows", async ({page
   await expect(page.locator("#template-cost")).toContainText("Expanded");
   await page.getByRole("button",{name:"Add contact"}).click();
   const row = page.getByRole("group",{name:"Contact 1"});
-  for (const [i,value] of ["DEMO2","1430","20 m","CW","579","599"].entries())
+  for (const [i,value] of ["KA0XTT","1430","20 m","CW","579","599"].entries())
     await row.locator("input").nth(i).fill(value);
   const bytes = await save(page);
   await page.locator("#new").click();
   await page.locator("#file").setInputFiles({name:"multi.sbrd",mimeType:"application/octet-stream",buffer:bytes});
-  await expect(row.getByLabel("Callsign")).toHaveValue("DEMO2");
+  await expect(row.getByLabel("Callsign")).toHaveValue("KA0XTT");
   await expect(page.getByLabel("Your callsign",{exact:true})).toBeEmpty();
   expect(await save(page)).toEqual(bytes);
 });

@@ -130,9 +130,9 @@ def test_asm_roundtrip(name):
 
 
 def test_asm_named_keys():
-    t = ".scribe\n.chunk r {}\nGRID 5957207, 6\nVCARD [('CALL', 'N1VEC'), ('FN', 'Matthew')]\n"
+    t = ".scribe\n.chunk r {}\nGRID 5957207, 6\nVCARD [('CALL', 'N1VEC'), ('FN', 'Cameron')]\n"
     d = decode(asm.assemble(t))
-    assert RC.unkv(RC.VCARD, d[0].ops[1][1]) == {"CALL": "N1VEC", "FN": "Matthew"}
+    assert RC.unkv(RC.VCARD, d[0].ops[1][1]) == {"CALL": "N1VEC", "FN": "Cameron"}
 
 
 # ------------------------------------------------------------- records

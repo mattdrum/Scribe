@@ -44,7 +44,7 @@ SLOTS = {
     1: ("call", "str", "Call", "N0OUR"),
     2: ("name", "str", "Name", "Alex"),
     3: ("qth", "str", "QTH", "Skybend, TN"),
-    4: ("grid", "grid", "Grid", "EM86qe"),
+    4: ("grid", "grid", "Grid", "FN42cd"),
     5: ("date", "date", "Date", "2026-12-02"),
     6: ("utc", "utc", "UTC", "1432"),
     7: ("band", "band", "Band", "20 m"),

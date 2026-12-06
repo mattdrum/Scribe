@@ -548,7 +548,7 @@ mod tests {
 
     #[test]
     fn starter_card_draws() {
-        let spec = r#"{"template":1,"theme":2,"by_ref":false,"slots":{"call":"N0SIM","name":"Riley","grid":"AA00aa","their_call":"N0CALL"}}"#;
+        let spec = r#"{"template":1,"theme":2,"by_ref":false,"slots":{"call":"N0SIM","name":"Cameron","grid":"FN42ab","their_call":"W1AW"}}"#;
         let bytes = card_bytes(spec).unwrap();
         let pic = render_rgba(&bytes).unwrap();
         assert!(pic.width >= 320, "{}", pic.width);

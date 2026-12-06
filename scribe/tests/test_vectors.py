@@ -28,12 +28,12 @@ def test_vector(case):
 
 def test_signed_vector_verifies():
     case = next(c for c in VECTORS if c["name"] == "signed")
-    assert RC.verify_stream(bytes.fromhex(case["hex"]), {}) == [("K4MBD", True)]
+    assert RC.verify_stream(bytes.fromhex(case["hex"]), {}) == [("N0SIM", True)]
 
 
-def test_grid_vector_is_em86():
-    case = next(c for c in VECTORS if c["name"] == "grid_em86")
+def test_grid_vector_is_fn42():
+    case = next(c for c in VECTORS if c["name"] == "grid_fn42")
     doc = decode(bytes.fromhex(case["hex"]))
     op = next(op for c in doc if c.type == "r" for op in c.ops)
     assert op[0] == "GRID"
-    assert RC.grid_unpack(op[1], op[2]) == "EM86"
+    assert RC.grid_unpack(op[1], op[2]) == "FN42"

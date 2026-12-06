@@ -38,7 +38,7 @@ OBJ_END
 POP
 TSIZE 9
 TCOLOR 24
-TEXT (12, 406), 'K4MBD  DK7ZB 3-el 50 Ω Yagi, 145 MHz'
+TEXT (12, 406), 'N0SIM  DK7ZB 3-el 50 Ω Yagi, 145 MHz'
 .chunk A {}
 TRACK 1, 7, 128, [(0, -57), (400, 967)]
 TIMELINE 400, 8, 1

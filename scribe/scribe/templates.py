@@ -5,7 +5,7 @@ RST, park ref ...). A *theme* (``themes.py``) is a separate layer: any template 
 
     from scribe import templates
     templates.list()                                         # the palette
-    doc = templates.fill("classic-l", theme="nautical", call="K4XYZ", name="Alex", qth="Riverbend, TN", grid="EM86qe",
+    doc = templates.fill("classic-l", theme="nautical", call="K4XYZ", name="Alex", qth="Riverbend, TN", grid="FN42cd",
                          their_call="W1AW", their_grid="FN31pr", date="2026-12-02", utc="1432", band="20 m", mode="FT8",
                          rst_s="-06", equip=[...])           # a plain filled-in message: any receiver draws it
     ref = templates.fill_ref("classic-l", theme="nautical", ...)   # by reference: only the slot values travel (ext 67)
@@ -484,7 +484,7 @@ EX_QSOS = [
     dict(call="PY2XB", utc="1602", band="10 m", mode="SSB", rst_s="59", rst_r="59"),
     dict(call="ZL1BYZ", utc="1700", band="20 m", mode="FT8", rst_s="-15", rst_r="-09"),
 ]
-EX_BASE = dict(call="K4XYZ", name="Alex", qth="Riverbend, TN", grid="EM86qe", their_call="W1AW", their_name="Hiram",
+EX_BASE = dict(call="K4XYZ", name="Alex", qth="Riverbend, TN", grid="FN42cd", their_call="W1AW", their_name="Hiram",
                their_grid="FN31pr", date="2026-12-02", utc="1432", band="20 m", mode="FT8", rst_s="599", rst_r="579",
                power_w=100, greeting="73 and thanks")
 EX_FAMILY = {

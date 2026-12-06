@@ -1,4 +1,4 @@
-; SCRIBE assembly (317 bytes)
+; SCRIBE assembly (311 bytes)
 .scribe {'version': 1, 'caps': 0, 'libset': 1, 'form': 'file'}  ; caps: none
 .chunk H {'w': 420, 'h': 260, 'bg': 17}
 COLOR 16, 251, 247, 239  ; #fbf7ef
@@ -32,4 +32,4 @@ MOVE (330, 30)
 POLYGON [(334, 40), (344, 40), (336, 46), (339, 56), (330, 50), (321, 56), (324, 46), (316, 40), (326, 40)]
 MOVE (378, 30)
 POLYGON [(382, 40), (392, 40), (384, 46), (387, 56), (378, 50), (369, 56), (372, 46), (364, 40), (374, 40)]
-.chunk x {'ext_id': 66, 'data': hex'01011e50e8028c0109001768b55ed78f99b3b55d7e3525dd03a50300020af12d00020af12b001b039ae99aff386a76f9bce70724'}
+.chunk x {'ext_id': 66, 'data': hex'01011e50e8028c0109001168b55f02f9eea3fb25dd03a50300020ab12d00020ab12b0015039ae99aff7029d4f554'}

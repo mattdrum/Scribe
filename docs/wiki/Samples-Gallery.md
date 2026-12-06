@@ -2,7 +2,7 @@
 
 Part of the [[Home|SCRIBE 1.0 draft]]. 
 
-Each sample is reproduced from `samples/gallery/build.py`. QSL cards use K4MBD, Matthew, Chuckey, Tennessee, EM86.
+Each sample is reproduced from `samples/gallery/build.py`. QSL cards use N0SIM, Cameron, Redford, Tennessee, FN42.
 
 # SCRIBE sample gallery
 
@@ -12,7 +12,7 @@ a looping `.gif` (what the wiki and README show) and an `.mp4`. Audio samples al
 `.wav`, an `.mp3`, a piano-roll or waveform `_roll.png`, and a `.mid` when the clip has notes.
 GIFs need nothing beyond the renderer. MP3s need `ffmpeg` with libmp3lame.
 
-QSL cards use callsign **K4MBD**, name **Matthew**, Chuckey, Tennessee, grid **EM86**.
+QSL cards use callsign **N0SIM**, name **Cameron**, Redford, Tennessee, grid **FN42**.
 Charts and the weather front are illustrations. The pie is drawn with `PIE` because
 the `CHART` opcode is line, bar or scatter. `winlink_fields` and `qsl_fields` are
 field-only messages; the PNG is what a receiver renders once it has cached the matching template.
@@ -71,7 +71,7 @@ does not include audio.
 | ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/winlink_template/thumb.png) [winlink_template](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/winlink_template/winlink_template.png) | 254 | 1499 | 100 | — | Cached Winlink-style ICS-213 template |
 | ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/qsl_fields/thumb.png) [qsl_fields](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/qsl_fields/qsl_fields.png) | 51 | 98020 | — | fields | Field-only QSL, 6 values |
 | ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/winlink_fields/thumb.png) [winlink_fields](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/winlink_fields/winlink_fields.png) | 128 | 34927 | — | fields | Field-only form message |
-| ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/qsl_card/thumb.png) [qsl_card](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/qsl_card/qsl_card.png) | 532 | 97174 | 1003 | — | QSL card, K4MBD, Matthew, Chuckey, EM86 |
+| ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/qsl_card/thumb.png) [qsl_card](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/qsl_card/qsl_card.png) | 532 | 97174 | 1003 | — | QSL card, N0SIM, Cameron, Redford, FN42 |
 | ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/qsl_plain/thumb.png) [qsl_plain](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/qsl_plain/qsl_plain.png) | 271 | 30853 | 498 | — | Print-friendly QSL variant |
 | ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/ics213/thumb.png) [ics213](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/ics213/ics213.png) | 709 | 61091 | 639 | — | ICS-213 general message |
 | ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/ics205/thumb.png) [ics205](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/ics205/ics205.png) | 541 | 66319 | 759 | — | ICS-205 radio plan |
@@ -113,7 +113,7 @@ does not include audio.
 | ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/map_rover/thumb.png) [map_rover](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/map_rover/map_rover.png) | 279 | 522653 | — | — | Rover route with geodesic legs |
 | ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/map_hike/thumb.png) [map_hike](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/map_hike/map_hike.png) | 477 | 354972 | — | — | Track plus an elevation chart |
 | ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/map_fieldday/thumb.png) [map_fieldday](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/map_fieldday/map_fieldday.png) | 276 | 448893 | — | — | Field Day site and a declination diagram |
-| ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/map_aeqd/thumb.png) [map_aeqd](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/map_aeqd/map_aeqd.png) | 273 | 104506 | — | — | Azimuthal equidistant centred on EM86 |
+| ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/map_aeqd/thumb.png) [map_aeqd](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/map_aeqd/map_aeqd.png) | 273 | 104506 | — | — | Azimuthal equidistant centred on FN42 |
 | ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tree/thumb.png) [model_tree](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tree/model_tree.png) | 271 | 17283 | 1570 | [gif](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tree/model_tree.gif), [mp4](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tree/model_tree.mp4) | Rotating lathed tree |
 | ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower/thumb.png) [model_tower](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower/model_tower.png) | 734 | 52279 | 8368 | [gif](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower/model_tower.gif), [mp4](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower/model_tower.mp4), [drawing](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower/model_tower_drawing.png) | ROHN 25G tower, 4 x 10 ft, dimensioned |
 | ![](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower_equip/thumb.png) [model_tower_equip](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower_equip/model_tower_equip.png) | 736 | 53637 | 8840 | [gif](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower_equip/model_tower_equip.gif), [mp4](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/model_tower_equip/model_tower_equip.mp4) | ROHN 25G tower whose Model row is an equipment-dictionary code (PARAM 26) |
@@ -173,7 +173,7 @@ A message names an earlier one by a truncated hash of its bytes (4 to 8 bytes, n
 
 ![SAR markup](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/refs/sar_markup/sar_markup.png)
 
-K4MBD sends the sector map (278 B). KN4ABC marks it up with a circle, a note with a leader and a new waypoint, and sends **141 bytes**: the REF chunk (15 B, with a callsign origin) and the new `D` chunk, which inherits the parent's map frame. Re-sending the whole map with the additions would be 385 B, so the annotation is **63% smaller (2.7 times)**.
+N0SIM sends the sector map (278 B). KN4ABC marks it up with a circle, a note with a leader and a new waypoint, and sends **141 bytes**: the REF chunk (15 B, with a callsign origin) and the new `D` chunk, which inherits the parent's map frame. Re-sending the whole map with the additions would be 385 B, so the annotation is **63% smaller (2.7 times)**.
 
 | file | bytes |
 |---|---:|

@@ -27,11 +27,11 @@ TCOLOR 20
 WIDTH 8
 TSIZE 42
 TCOLOR 18
-TEXT (24, 80), 'K4MBD'
+TEXT (24, 80), 'N0SIM'
 WIDTH 2
 TSIZE 12
 TEXT (24, 120), 'The clip is the identification. Nothing but the text is sent.'
 .chunk A {}
 TIMELINE 400, 8, 0
 .chunk u {}
-CW 0, 18, 700, 180, 'K4MBD'
+CW 0, 18, 700, 180, 'N0SIM'

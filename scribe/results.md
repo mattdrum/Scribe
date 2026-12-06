@@ -355,7 +355,7 @@ On the QSL, `--robust` is 437 B against 488 B raw (51 B saved) and 198 B for who
 
 New records (WPT, ROUTE, GTRACK, AREA) and 14 drawing ops (waypoint/route/track/area drawing, range rings, great-circle / rhumb lines, bearing rays, lat-lon and Maidenhead grids, scale bar, north arrow, legend, coordinate labels in DD/DDM/DMS/UTM/MGRS/Maidenhead, text, optional label collision avoidance), Web Mercator and azimuthal equidistant projections, a 49-symbol waypoint library (APRS-style codes and GPX names), and GPX/KML import and export. All are length-prefixed, so an older decoder skips them.
 
-Demos (fictional scenario, offline: no basemap tiles for the local map): [`samples/p3/sar.png`](samples/p3/sar.png) (SAR/ARES: 9 waypoints, a 3-leg route with distance/bearing labels, a 90-minute 540-fix track coloured by elevation, a hatched search area with a 3x3 sector grid, range rings from a repeater, MGRS coordinate, scale bar, north arrow, legend) and [`samples/p3/ham.png`](samples/p3/ham.png) (azimuthal equidistant centred on EM86pe, whole globe, Maidenhead field grid, 5000 km rings, great-circle lines with distance and bearing to JN58, PM95, QF56, JF96, GG87, BL11 and RE78, beam heading ray).
+Demos (fictional scenario, offline: no basemap tiles for the local map): [`samples/p3/sar.png`](samples/p3/sar.png) (SAR/ARES: 9 waypoints, a 3-leg route with distance/bearing labels, a 90-minute 540-fix track coloured by elevation, a hatched search area with a 3x3 sector grid, range rings from a repeater, MGRS coordinate, scale bar, north arrow, legend) and [`samples/p3/ham.png`](samples/p3/ham.png) (azimuthal equidistant centred on FN42ab, whole globe, Maidenhead field grid, 5000 km rings, great-circle lines with distance and bearing to JN58, PM95, QF56, JF96, GG87, BL11 and RE78, beam heading ray).
 
 **Bytes** (a `.sbrd` stream including header; *records only* = just the data, no picture; GPX written with 6-decimal coordinates from the unquantised source, minified):
 
@@ -426,7 +426,7 @@ A QR code holds the **file form** (magic included) in byte mode; the encoder pic
 | QSL card (full) | 496 B | v15 | v17 | v21 | v24 | all OK |
 | QRP TX schematic (netlist) | 313 B | v11 | v13 | v16 | v19 | all OK |
 | QRP TX schematic (with wires) | 343 B | v12 | v14 | v17 | v20 | all OK |
-| Ham map (AEQD, EM86pe) | 458 B | v14 | v17 | v20 | v23 | all OK |
+| Ham map (AEQD, FN42ab) | 458 B | v14 | v17 | v20 | v23 | all OK |
 | 3D tree animation | 772 B | v19 | v22 | v27 | v31 | all OK |
 | Tree + Jingle Bells (picture, animation, audio) | 1462 B | v27 | v32 | v38 | 2 codes (v29, v34) | all OK |
 | SAR map with 540-fix track | 2386 B | v36 | 2 codes (v15, v38) | does not fit (one record is bigger than a code) | does not fit (one record is bigger than a code) | all OK |

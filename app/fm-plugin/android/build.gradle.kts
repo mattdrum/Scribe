@@ -24,4 +24,5 @@ android {
 
 dependencies {
     implementation(project(":tauri-android"))
+    implementation("androidx.activity:activity:1.9.3")
 }

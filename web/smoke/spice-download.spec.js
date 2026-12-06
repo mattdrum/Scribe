@@ -10,7 +10,8 @@ test("packaged SPICE downloads preserve decoded nets and disable unsupported top
   await page.goto("http://127.0.0.1:4187/");
   await expect(page.locator("#ex-grid button").first()).toBeAttached();
   const control = page.getByRole("button", { name: "SPICE", exact: true });
-  await expect(control).toBeDisabled();
+  await expect(control).toBeHidden();
+  await expect(page.locator("#spice")).toBeDisabled();
   for (const fixture of fixtures) {
     await page.locator("#file").setInputFiles({
       name: fixture.name + ".sbrd", mimeType: "application/vnd.scribe",

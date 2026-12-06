@@ -94,6 +94,28 @@ entries and the form-width entry; this table is the full list.
 | T9 | **State is global and leaky by design** — there is no per-op "reset" flag; the only scoping primitive is `group()` for transforms. Stroke width/fill/tcolor persist across ops until changed. | render.py state machine (st dict carried through all D-chunk ops); round-2 n7/n8 smears are the consequence | Explicit `b.style(width=1, …)` at every boundary; now enforced by gen/checks.py `state_hygiene` |
 | T10 | **Canvas size is not re-checked anywhere.** Text/shapes past W/H clip silently with no warning. | render clips at canvas edge (no error path); round-2 n3/n6 off-canvas elements were caught only post-hoc | gen/checks.py `edges` now reads W/H from the decoded doc and fails on violations |
 
+## Post-alpha proposals — ranked (no wire-format changes)
+
+Ranked by (a) severity of the failure mode when unaddressed — silent corruption first — then (b) how
+many benchmark rounds/agent iterations each gap burned. All items are builder/encoder/renderer-side;
+V1 stays frozen. Costs are line-count estimates from reading the cited code, not effort quotes.
+
+| Rank | Proposal | Evidence / why it ranks here | Est. cost |
+|---|---|---|---|
+| 1 | **Validate dims LIN offset in `dims.encode_items()`** (reject anything but `None`, `("x"\|"y"\|"z", d)`, or a 3-tuple with `ValueError`) — GAPS P1 | The only verified path that silently *corrupts* an otherwise valid card: round-1 a5 scored 0/5, every dimension gone, no diagnostic anywhere. Worst severity-per-line in the list. | ~10 lines |
+| 2 | **`maps.legend()` auto-resolves paints** (hex str → `b.color()` slot) — T4 | Crashes at encode (`u8` on str); burned a probe iteration and will burn every agent that reads the spec's example literally. Same shape as ranks 5–7 but crashes, not just surprises. | ~10 lines |
+| 3 | **Warn when dims items are skipped for lack of M3_DRAW** (renderer notice / INCOMPLETE) — GAPS P2 | Silent blank render: card encodes + validates fine, dimensions simply don't exist on screen. A one-line warning in the renderer closes it. | ~5 lines |
+| 4 | **Off-canvas diagnostics**: `render`/`scribe info` reports ops whose footprint leaves W/H — T10 | Round-2 n3/n6 off-canvas elements were caught only post-hoc by vision; the format clips silently. Warning-only, zero behavior change for correct cards. (gen/checks.py covers it out-of-band today.) | ~15 lines |
+| 5 | **`b.text_width(s, font=, size=)` measurement helper** wrapping `hershey.place()` — T8 | Root cause of the round-2 table-overflow epidemic (0/12 clean): agents cannot measure text without reaching into `scribe.hershey`. Also enables builder-side cell-fit warnings. Biggest first-pass-quality lever in the list. | ~5 lines + docs |
+| 6 | **Name-string resolution for bare-int ids**: symbols, fonts, field fids — T5/T6/T7 | Three separate encode-time crash sites with one shape (`u` on str); each cost a probe iteration. A small name→int resolver in the builder (FONTS table already exists) removes the whole class; keep int passthrough for back-compat. | ~20 lines |
+| 7 | **Direct `b.hatch()` / `b.pattern()` helpers** as thin wrappers over `b.pal` — T3 | Two-step palette-slot API surprises agents (first-pass error expected without a guide note). Wrapper is trivial; keeps the slot-reuse economics unchanged. | ~10 lines |
+| 8 | **`b.orbit(...)` builder method for the ORBIT opcode** — T1 | Spec-defined, zero builder exposure; satellite/orbital cards (round-2 n2) must hand-draw ellipse+body or emit raw ops. Format already supports it — pure builder gap. | ~15 lines |
+| 9 | **`b.chart(...)` high-level DATASET/CHART helper** — T2 | Round-1 a4 drew its 30-point curve as path segments (~12 B/seg) because no chart helper exists; a dataset-based chart is both cheaper and semantically correct. Larger build, so ranked below the cheap wins. | ~60–80 lines |
+| 10 | **Scoped-style context manager** (`with b.style(width=1):` auto-restores on exit) — T9 | State leaks are by-design (global st dict); round-2 n7/n8 smears followed. A builder-side save/restore makes hygiene structural instead of disciplinary; gen/checks.py's `state_hygiene` remains the backstop. | ~15 lines |
+
+Suggested order: 1–4 in one small "silent-failure" patch (all diagnostics/validation, no behavior
+change for correct cards), then 5+6 as an agent-ergonomics pass, 7–10 whenever a card need surfaces.
+
 ## What is NOT in V1 (do not attempt)
 
 - No bitmap filters (blur/gradient-maps), no per-pixel effects — gradients/hatch/pattern are the full

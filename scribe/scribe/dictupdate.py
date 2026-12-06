@@ -16,10 +16,12 @@ Only https:// URLs are fetched (or file:// and http://127.0.0.1 for tests); cert
 """
 from __future__ import annotations
 
+import argparse
 import base64
 import hashlib
 import json
 import os
+import re
 import sys
 import tempfile
 import urllib.error
@@ -60,9 +62,12 @@ def http_fetch(url: str, headers: dict, timeout=20) -> Response:
 def _atomic(p: Path, b: bytes):
     p.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=p.parent, prefix=".part-")
-    with os.fdopen(fd, "wb") as f:
-        f.write(b)
-    os.replace(tmp, p)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(b)
+        os.replace(tmp, p)
+    finally:
+        Path(tmp).unlink(missing_ok=True)
 
 
 def verify_signature(manifest: bytes, sig_b64: bytes, keys) -> bool:
@@ -83,6 +88,73 @@ def verify_signature(manifest: bytes, sig_b64: bytes, keys) -> bool:
     return False
 
 
+def _items(manifest):
+    for group in manifest["dictionaries"]:
+        name = group["name"]
+        if not name or name.startswith(".") or Path(name).name != name:
+            raise ValueError("invalid dictionary cache namespace")
+        for version in group["versions"]:
+            number = version["version"]
+            if type(number) is not int or number < 0:
+                raise ValueError("invalid dictionary version")
+            for item in [version, *version.get("companions", [])]:
+                filename = Path(item["path"]).name
+                if not filename or filename in {".", ".."}:
+                    raise ValueError("invalid dictionary filename")
+                yield group, number, item, Path(name) / f"v{number}" / filename
+
+
+def _matches(data, item):
+    return len(data) == item["size"] and hashlib.sha256(data).hexdigest() == item["sha256"]
+
+
+def _matching_file(path, item):
+    try:
+        data = read_file(path, item["size"])
+    except (OSError, ValueError):
+        return None
+    return data if _matches(data, item) else None
+
+
+def _cached_manifest(cache, keys):
+    try:
+        body = read_file(cache / "manifest.json", MAX_MANIFEST_BYTES)
+        if keys:
+            sig = read_file(cache / "manifest.json.sig", 256)
+            if not verify_signature(body, sig, keys):
+                return None
+        return body
+    except (OSError, ValueError):
+        return None
+
+
+def import_file(path, cache=None, keys=()):
+    """Classify local bytes by a station-held manifest. Ignore the carrier's filename."""
+    cache = Path(cache or D.cache_dir())
+    data = read_file(path)
+    digest = hashlib.sha256(data).hexdigest()
+    held = cache / ".quarantine" / digest
+    bundled = read_file(D.ROOT / MANIFEST, MAX_MANIFEST_BYTES)
+    manifests = [bundled]
+    cached = _cached_manifest(cache, keys)
+    if cached is not None and cached != bundled:
+        manifests.append(cached)
+    identities = {}
+    for body in manifests:
+        for _, _, item, dest in _items(json.loads(body)):
+            identities.setdefault(dest, set()).add((item["size"], item["sha256"]))
+    # A conflicting assignment needs registry resolution before a file import
+    # can replace either copy at the shared canonical destination.
+    matches = [dest for dest, pins in identities.items() if pins == {(len(data), digest)}]
+    if matches:
+        for dest in matches:
+            _atomic(cache / dest, data)
+        held.unlink(missing_ok=True)
+        return "canonical", digest
+    _atomic(held, data)
+    return "quarantined", digest
+
+
 @dataclass
 class Report:
     manifest: str = ""                 # "fetched" | "not-modified" | "cached (offline)" | "bundled (offline)" | "rejected: ..."
@@ -100,12 +172,12 @@ def update(base: str = BASE, cache: Path | None = None, keys=(), fetch=http_fetc
         meta = json.loads(read_file(meta_p, MAX_MANIFEST_BYTES)) if meta_p.exists() else {}
     except (OSError, ValueError):
         meta = {}
-    body = None
+    body = _cached_manifest(cache, keys)
     if not offline:
         h = {}
-        if mpath.exists() and meta.get("etag"):
+        if body is not None and meta.get("etag"):
             h["If-None-Match"] = meta["etag"]
-        if mpath.exists() and meta.get("last_modified"):
+        if body is not None and meta.get("last_modified"):
             h["If-Modified-Since"] = meta["last_modified"]
         try:
             r = fetch(base + MANIFEST, h)
@@ -124,7 +196,12 @@ def update(base: str = BASE, cache: Path | None = None, keys=(), fetch=http_fetc
                         rep.manifest = f"rejected: signature not available ({e})"
                 if ok:
                     json.loads(r.body)
+                    if keys:
+                        _atomic(cache / "manifest.json.sig", s.body)
+                    else:
+                        (cache / "manifest.json.sig").unlink(missing_ok=True)
                     _atomic(mpath, r.body)
+                    body = r.body
                     _atomic(meta_p, json.dumps({"etag": r.headers.get("etag"), "last_modified": r.headers.get("last-modified"),
                                                 "url": base + MANIFEST}).encode())
                     rep.manifest = "fetched"
@@ -133,59 +210,68 @@ def update(base: str = BASE, cache: Path | None = None, keys=(), fetch=http_fetc
         except Exception as e:                      # network down: fall back
             rep.offline = True
             rep.manifest = f"unreachable ({type(e).__name__})"
-    if mpath.exists():
-        try:
-            body = read_file(mpath, MAX_MANIFEST_BYTES)
-        except (OSError, ValueError):
-            body = None
-        if body is not None and not rep.manifest:
-            rep.manifest = "cached (offline)"
+    if body is not None and not rep.manifest:
+        rep.manifest = "cached (offline)"
     if body is None:
         body = read_file(D.ROOT / MANIFEST, MAX_MANIFEST_BYTES)
         rep.manifest = rep.manifest or "bundled (offline)"
-    m = json.loads(body)
-    for d in m["dictionaries"]:
-        if names and d["name"] not in names:
+    promoted = set()
+    for group, number, item, relative in _items(json.loads(body)):
+        name = group["name"]
+        if names and name not in names:
             continue
-        # Regional packs are optional downloads. A plain update leaves them until asked for by name.
-        if d.get("optional") and not names:
+        dest = cache / relative
+        digest = item["sha256"]
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            rep.failed.append((name, number, "invalid SHA-256"))
             continue
-        for v0 in d["versions"]:
-            # a version's own file, then any companion files that travel with it (the starter pack's compiled .sbtp)
-            for v in [v0, *({**c, "version": v0["version"]} for c in v0.get("companions", []))]:
-                dest = cache / d["name"] / f"v{v['version']}" / Path(v["path"]).name
-                try:
-                    cached = dest.exists() and hashlib.sha256(read_file(dest)).hexdigest() == v["sha256"]
-                except (OSError, ValueError):
-                    cached = False
-                if cached:
-                    if v is v0:
-                        rep.present.append((d["name"], v["version"]))
+        held = cache / ".quarantine" / digest
+        # Optional files already acquired locally can be promoted without a download.
+        if group.get("optional") and not names and not held.is_file():
+            continue
+        try:
+            if not isinstance(item["size"], int) or not 0 <= item["size"] <= MAX_FILE_BYTES:
+                raise InputLimit("dictionary exceeds its receive limit")
+            if _matching_file(dest, item) is not None:
+                if "version" in item:
+                    rep.present.append((name, number))
+                if held.is_file():
+                    promoted.add(held)
+                continue
+            data = _matching_file(held, item)
+            if data is None:
+                if offline or rep.offline or (group.get("optional") and not names):
                     continue
-                if offline or rep.offline:
+                url = item["url"] if base == BASE else base + item["path"]
+                data = fetch(url, {}).body
+                if not _matches(data, item):
+                    rep.failed.append((name, number, "size or SHA-256 mismatch"))
                     continue
-                try:
-                    if not isinstance(v["size"], int) or not 0 <= v["size"] <= MAX_FILE_BYTES:
-                        raise InputLimit("dictionary exceeds its receive limit")
-                    url = v["url"] if base == BASE else base + v["path"]
-                    r = fetch(url, {})
-                    b = r.body
-                    if len(b) != v["size"] or hashlib.sha256(b).hexdigest() != v["sha256"]:
-                        rep.failed.append((d["name"], v["version"], "size or SHA-256 mismatch"))
-                        continue
-                    _atomic(dest, b)
-                    rep.fetched.append((d["name"], v["version"], len(b)))
-                except Exception as e:
-                    rep.failed.append((d["name"], v["version"], f"{type(e).__name__}: {e}"))
+            _atomic(dest, data)
+            if held.is_file():
+                promoted.add(held)
+            rep.fetched.append((name, number, len(data)))
+        except Exception as e:
+            rep.failed.append((name, number, f"{type(e).__name__}: {e}"))
+    if not rep.failed:
+        for held in promoted:
+            held.unlink(missing_ok=True)
     return rep
 
 
 def main(argv=None):
-    a = list(argv if argv is not None else sys.argv[1:])
-    keys = [a[i + 1] for i, x in enumerate(a) if x == "--key"]
-    base = a[a.index("--base") + 1] if "--base" in a else BASE
-    cache = a[a.index("--cache") + 1] if "--cache" in a else None
-    r = update(base, cache, keys, offline="--offline" in a)
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--key", action="append", default=[], help="trusted Ed25519 public key (hex)")
+    parser.add_argument("--cache", type=Path)
+    parser.add_argument("--base", default=BASE)
+    parser.add_argument("--offline", action="store_true")
+    parser.add_argument("--import-file", type=Path, help="classify one local resource without network access")
+    args = parser.parse_args(argv)
+    if args.import_file is not None:
+        status, digest = import_file(args.import_file, args.cache, args.key)
+        print(status, digest)
+        return 0
+    r = update(args.base, args.cache, args.key, offline=args.offline)
     print("manifest:", r.manifest)
     for n, v, b in r.fetched:
         print(f"fetched  {n} v{v} ({b:,} B)")

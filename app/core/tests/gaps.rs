@@ -130,3 +130,14 @@ fn ed25519_badge_verifies_a_real_signature() {
 fn hex_bytes(s: &str) -> Vec<u8> {
     (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap()).collect()
 }
+
+#[test]
+fn signed_symbol_resource_flags_changed_geometry() {
+    let original = include_bytes!("../../../conformance/security/signed-symbol/original.sbrd");
+    let altered = include_bytes!("../../../conformance/security/signed-symbol/altered.sbrd");
+    for (wire, verified) in [(original, true), (altered, false)] {
+        let decoded = scribe_core::decode::decode(wire, scribe_core::decode::Policy::Reject).unwrap();
+        assert_eq!(decoded.value["undecodable"], serde_json::json!([]));
+        assert_eq!(scribe_core::render_doc(wire, 0.0, 0).verified, Some(verified));
+    }
+}

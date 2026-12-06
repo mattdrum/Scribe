@@ -1,0 +1,50 @@
+name: Python distribution
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  installed:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y libcairo2-dev pkg-config python3-dev
+      - name: Build sdist and build the wheel from that sdist
+        run: |
+          python -m pip install build
+          python -m build
+      - name: Install the wheel and test dependencies
+        run: python -m pip install -c scribe/constraints-alpha.txt -r scribe/requirements.txt dist/*.whl
+      - name: Exercise installed package with the repository fixtures
+        working-directory: ${{ runner.temp }}
+        run: |
+          scribe --help
+          python -I - <<'PY'
+          import os
+          import sysconfig
+          from importlib.metadata import version
+          from pathlib import Path
+          import pytest
+          import scribe
+
+          # The suite adds checkout paths for gallery generators and fixtures.
+          # Bind the installed package before collection can resolve that name.
+          assert Path(scribe.__file__).is_relative_to(sysconfig.get_path("purelib"))
+          assert version("scribe-radio") == "0.1.0a0"
+          root = Path(os.environ["GITHUB_WORKSPACE"])
+          raise SystemExit(pytest.main(["-q", "--import-mode=importlib", str(root / "scribe/tests"),
+                                       str(root / "scribe/scribe/transport/tests")]))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scribe-radio-distributions
+          path: dist/

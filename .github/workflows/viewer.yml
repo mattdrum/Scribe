@@ -73,6 +73,8 @@ jobs:
         run: node conformance/security/check_nested_width_wasm.mjs app/web/scribe_core.wasm
       - name: Template library aliases and postcard in browser WASM
         run: node conformance/security/check-style-library-wasm.mjs app/web/scribe_core.wasm
+      - name: Provisional QUILL references retain fallback in production WASM
+        run: node conformance/security/check-provisional-quill-wasm.mjs app/web/scribe_core.wasm
       - name: Template grid boundary cards in browser WASM
         run: node conformance/security/check_template_grid_wasm.mjs app/web/scribe_core.wasm
       - name: Typed form content and dictionary fallback in browser WASM

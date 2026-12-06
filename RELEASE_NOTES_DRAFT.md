@@ -6,6 +6,7 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 ## What you get
 
 - Style library: ported the ADR 0013 library implementation onto main under the #67 limits (draft, WP0).
+- Style library: reproduce the draft QUILL HF and FM QSL art and byte measurements without allocating registry IDs (draft, WP0b).
 
 - Template-card writers measure plain keyed fields, compact groups and short tags and send the smallest encoding. All 26 starter references are smaller than alpha, and CI checks sparse cards against the same-input alpha size. Python, native Rust and the browser still read historical alpha cards.
 

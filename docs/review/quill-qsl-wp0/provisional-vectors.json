@@ -1,0 +1,48 @@
+[
+  {
+    "name": "quill-landscape",
+    "status": "provisional-not-a-registry",
+    "fictional": {
+      "call": "W1QTH",
+      "their_call": "N0CALL",
+      "date": "2026-12-04",
+      "mode": "QUILL",
+      "band": "20 m",
+      "freq": "14.090",
+      "quill_variant": "HF",
+      "quill_bps": 250,
+      "quill_lane": 0,
+      "quill_net": "no-net",
+      "snr": -6,
+      "utc_s": 52335
+    },
+    "reference_hex": "181d1a07060557315154480211d09920e1130724e4cc080b511813e9160ba003ef9803c00601c406fa01c80600cc0601",
+    "slots_only": 48,
+    "comparator": "ft8-l",
+    "ceiling": 147,
+    "by_value_document": 587
+  },
+  {
+    "name": "quill-portrait",
+    "status": "provisional-not-a-registry",
+    "fictional": {
+      "call": "W1QTH",
+      "their_call": "N0CALL",
+      "date": "2026-12-04",
+      "mode": "QUILL",
+      "band": "2 m",
+      "freq": "145.500",
+      "quill_variant": "FM",
+      "quill_bps": 250,
+      "quill_lane": 8,
+      "quill_net": "net",
+      "snr": -6,
+      "utc_s": 52335
+    },
+    "reference_hex": "181d1b07060557315154480211d09920e1130e2498e7580b511813e9160ba003ef9803c00602c406fa01c80608cc0602",
+    "slots_only": 48,
+    "comparator": "ft8-p",
+    "ceiling": 161,
+    "by_value_document": 597
+  }
+]

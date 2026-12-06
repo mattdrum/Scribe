@@ -36,6 +36,8 @@ jobs:
           python conformance/security/check_uleb64.py
           python conformance/security/check_nested_width.py
           python conformance/security/check_template_grid.py
+      - name: Provisional QUILL artwork and budget check (no registry)
+        run: python tools/check_quill_card_research.py --check
       - name: pytest
         run: python -m pytest -q scribe/tests scribe/scribe/transport/tests
       - name: Install the reference CLI and render outside the checkout

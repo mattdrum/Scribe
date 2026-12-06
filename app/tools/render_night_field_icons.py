@@ -191,6 +191,12 @@ def save_png(image: Image.Image, path: Path, opaque: bool) -> None:
     target.save(path, "PNG", optimize=True)
 
 
+def save_rgba(image: Image.Image, path: Path) -> None:
+    """Opaque RGBA. Tauri's context macro rejects PNGs that are not RGBA."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    flatten(image).convert("RGBA").save(path, "PNG", optimize=True)
+
+
 def write_ico(master: Image.Image, path: Path) -> None:
     # PNG frames inside an ICO. Width byte 0 means 256.
     sizes = [16, 24, 32, 48, 64, 256]
@@ -372,7 +378,7 @@ def main() -> None:
         "StoreLogo.png": 50,
     }
     for name, size in desktop.items():
-        save_png(downscale(master, size), ICONS / name, opaque=True)
+        save_rgba(downscale(master, size), ICONS / name)
     write_ico(master, ICONS / "icon.ico")
     write_icns(master, ICONS / "icon.icns")
 

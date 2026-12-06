@@ -74,16 +74,24 @@ def png_header(path: Path) -> tuple[int, int, int]:
     return width, height, color
 
 
-def expect_png(path: Path, size: int, opaque: bool) -> None:
+def expect_png(path: Path, size: int, color_type: int) -> None:
     if not path.is_file():
         raise SystemExit(f"missing {path.relative_to(ROOT)}")
     width, height, color = png_header(path)
     if (width, height) != (size, size):
         raise SystemExit(f"{path.relative_to(ROOT)} is {width}x{height}, expected {size}x{size}")
-    if opaque and color != 2:
-        raise SystemExit(f"{path.relative_to(ROOT)} must be opaque RGB (color type 2), found {color}")
-    if not opaque and color not in (2, 6):
-        raise SystemExit(f"{path.relative_to(ROOT)} has unexpected color type {color}")
+    if color != color_type:
+        raise SystemExit(f"{path.relative_to(ROOT)} has color type {color}, expected {color_type}")
+
+
+def expect_opaque_rgba(path: Path, size: int) -> None:
+    expect_png(path, size, 6)
+    width, height, rgba = decode_rgba(path)
+    if (width, height) != (size, size):
+        raise SystemExit(f"{path.relative_to(ROOT)} decoded as {width}x{height}")
+    for index in range(3, len(rgba), 4):
+        if rgba[index] != 255:
+            raise SystemExit(f"{path.relative_to(ROOT)} has a transparent pixel")
 
 
 def paeth(a: int, b: int, c: int) -> int:
@@ -176,14 +184,14 @@ def math_hypot(dx: float, dy: float) -> float:
 
 def main() -> None:
     for name, size in DESKTOP.items():
-        expect_png(ICONS / name, size, opaque=True)
+        expect_opaque_rgba(ICONS / name, size)
     for name, size in IOS.items():
-        expect_png(ICONS / "ios" / name, size, opaque=True)
+        expect_png(ICONS / "ios" / name, size, 2)
     for folder, (launcher, foreground) in ANDROID.items():
         base = ICONS / "android" / folder
-        expect_png(base / "ic_launcher.png", launcher, opaque=True)
-        expect_png(base / "ic_launcher_round.png", launcher, opaque=False)
-        expect_png(base / "ic_launcher_foreground.png", foreground, opaque=True)
+        expect_png(base / "ic_launcher.png", launcher, 2)
+        expect_png(base / "ic_launcher_round.png", launcher, 6)
+        expect_png(base / "ic_launcher_foreground.png", foreground, 2)
     for name, needle in (
         ("mipmap-anydpi-v26/ic_launcher.xml", "@mipmap/ic_launcher_foreground"),
         ("mipmap-anydpi-v26/ic_launcher_round.xml", "@mipmap/ic_launcher_foreground"),
@@ -209,11 +217,11 @@ def main() -> None:
     if clipped:
         raise SystemExit(f"adaptive foreground still has {clipped} ink pixels outside the 66/108 circle")
     for root in (ROOT / "app/web", ROOT / "web"):
-        expect_png(root / "icons/icon-192.png", 192, opaque=True)
-        expect_png(root / "icons/icon-512.png", 512, opaque=True)
-        expect_png(root / "icons/icon-maskable-192.png", 192, opaque=True)
-        expect_png(root / "icons/icon-maskable-512.png", 512, opaque=True)
-        expect_png(root / "apple-touch-icon.png", 180, opaque=True)
+        expect_png(root / "icons/icon-192.png", 192, 2)
+        expect_png(root / "icons/icon-512.png", 512, 2)
+        expect_png(root / "icons/icon-maskable-192.png", 192, 2)
+        expect_png(root / "icons/icon-maskable-512.png", 512, 2)
+        expect_png(root / "apple-touch-icon.png", 180, 2)
         if not (root / "icon.svg").is_file():
             raise SystemExit(f"missing {root.relative_to(ROOT)}/icon.svg")
         if not (root / "favicon.ico").read_bytes().startswith(b"\x00\x00\x01\x00"):

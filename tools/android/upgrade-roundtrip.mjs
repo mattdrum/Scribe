@@ -86,8 +86,12 @@ async function until(description, body) {
 }
 async function fill(ready, sector, notes) {
   await run(`location.assign(new URL("custom-forms.html", location.href).href); return true;`);
-  await until("sample", `return !!button("Fill sample survey");`);
-  await run(`button("Fill sample survey").click(); return true;`);
+  await until("sample", `
+    const el = button("Fill sample survey");
+    if (!el || !el.onclick) return false;
+    el.click();
+    return true;
+  `);
   await until("form", `return !!group("Ready to relay? (required)");`);
   await run(`
     const choose = (name, value) => {
@@ -119,7 +123,6 @@ try { adb("install", "-r", apkA); } catch (error) {
 session.ws.close();
 session = await connect();
 await fill("No", "south", first);
-await run(`button("Forms home").click(); return true;`);
 await fill("Yes", "north", second);
 console.log("install B over A");
 const installed = adb("install", "-r", apkB);
@@ -146,8 +149,8 @@ async function openAnswer(snippet, ready, sector, notes) {
     notes: group("Exercise notes").querySelector("textarea").value,
   };`);
   if (!got.ready || got.sector !== sector || got.notes !== notes) throw new Error(JSON.stringify(got));
-  await run(`button("Forms home").click(); return true;`);
-  await run(`button("Saved responses").click(); return true;`);
+  await run(`document.querySelector("#form-home").click(); return true;`);
+  await run(`document.querySelector("#open-saved").click(); return true;`);
   await until("list", `return !!document.querySelector("#saved-responses li");`);
 }
 await openAnswer("Cedar line", "No", "south", first);

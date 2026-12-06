@@ -69,6 +69,7 @@ for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html",
 }
 cpSync(join(web, "icons"), join(dist, "icons"), {recursive: true});
 cpSync(join(web, "startup"), join(dist, "startup"), {recursive: true});
+cpSync(join(web, "media"), join(dist, "media"), {recursive: true});
 
 copyFileSync(join(root, "app/web/audio.js"), join(dist, "audio.js"));
 copyFileSync(join(root, "app/web/pages.mjs"), join(dist, "pages.mjs"));

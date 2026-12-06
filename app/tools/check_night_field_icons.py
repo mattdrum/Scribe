@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
-"""Confirm Night Field icon files exist at the sizes the apps install.
+"""Confirm Night Field icon files match the 36bf942 masters.
 
-Stdlib only. Run from anywhere:
+Stdlib only. Checks sizes, color type, the adaptive safe zone, and that every
+output hash in crop-report.json still matches the file on disk. Master hashes
+are pinned to that media-pack commit, so a stale render or a swapped source
+fails. Run from anywhere:
 
     python3 app/tools/check_night_field_icons.py
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
 import struct
 import zlib
 from pathlib import Path
@@ -44,11 +49,32 @@ ANDROID = {
     "mipmap-xxxhdpi": (192, 432),
 }
 
+# SHA-256 of the artwork files at 36bf942ecf377ff64f1ac9b9f1b8ad861fbeefcc.
+MASTERS_COMMIT = "36bf942ecf377ff64f1ac9b9f1b8ad861fbeefcc"
+MASTERS = {
+    "docs/media/night-field/identity/scribe-icon/design.svg": "b6485079bffe7b8b07228178dbd641ebeb19189b7e6a6d22aad56bae312a96e9",
+    "docs/media/night-field/splash/scribe-startup-desktop/scribe-startup-desktop.png": "8bebfbcb83b175813d451365e96f330d6d760de30328a925e042774f6c37f043",
+    "docs/media/night-field/splash/scribe-startup-phone/scribe-startup-phone.png": "29a29645da6aaea4caded6e755dbb4bec9355638d78045a35a3e219eaa99a8be",
+    "docs/media/night-field/identity/scribe-quill-lockup/scribe-quill-lockup.png": "7caee6f9a0b1216bffecde0833847349013986e3244a819ceaa41f12c19a5ead",
+    "docs/media/night-field/showcase/scribe-social-wide.png": "b073d12e56725ff766a8864fddddf27e0bfc7654ef2c252f420ec738e8f3e842",
+}
+COPIES = {
+    "app/web/icon.svg": "docs/media/night-field/identity/scribe-icon/design.svg",
+    "web/icon.svg": "docs/media/night-field/identity/scribe-icon/design.svg",
+    "app/web/startup/scribe-startup-desktop.png": "docs/media/night-field/splash/scribe-startup-desktop/scribe-startup-desktop.png",
+    "web/startup/scribe-startup-desktop.png": "docs/media/night-field/splash/scribe-startup-desktop/scribe-startup-desktop.png",
+    "app/web/startup/scribe-startup-phone.png": "docs/media/night-field/splash/scribe-startup-phone/scribe-startup-phone.png",
+    "web/startup/scribe-startup-phone.png": "docs/media/night-field/splash/scribe-startup-phone/scribe-startup-phone.png",
+    "web/media/scribe-quill-lockup.png": "docs/media/night-field/identity/scribe-quill-lockup/scribe-quill-lockup.png",
+    "web/media/scribe-social-wide.png": "docs/media/night-field/showcase/scribe-social-wide.png",
+}
+
 DESKTOP = {
     "32x32.png": 32,
     "64x64.png": 64,
     "128x128.png": 128,
     "128x128@2x.png": 256,
+    "256x256.png": 256,
     "icon.png": 512,
     "Square30x30Logo.png": 30,
     "Square44x44Logo.png": 44,
@@ -182,6 +208,101 @@ def math_hypot(dx: float, dy: float) -> float:
     return (dx * dx + dy * dy) ** 0.5
 
 
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def required_outputs() -> list[str]:
+    paths = [f"app/src-tauri/icons/{name}" for name in DESKTOP]
+    paths += ["app/src-tauri/icons/icon.ico", "app/src-tauri/icons/icon.icns"]
+    paths += [f"app/src-tauri/icons/ios/{name}" for name in IOS]
+    for folder in ANDROID:
+        for name in (
+            "ic_launcher.png",
+            "ic_launcher_round.png",
+            "ic_launcher_foreground.png",
+            "ic_launcher_monochrome.png",
+        ):
+            paths.append(f"app/src-tauri/icons/android/{folder}/{name}")
+    for name in (
+        "android/mipmap-anydpi-v26/ic_launcher.xml",
+        "android/mipmap-anydpi-v26/ic_launcher_round.xml",
+        "android/values/ic_launcher_background.xml",
+    ):
+        paths.append(f"app/src-tauri/icons/{name}")
+    for root in ("app/web", "web"):
+        for name in (
+            "icon.svg",
+            "favicon.ico",
+            "apple-touch-icon.png",
+            "icons/icon-192.png",
+            "icons/icon-512.png",
+            "icons/icon-maskable-192.png",
+            "icons/icon-maskable-512.png",
+            "startup/scribe-startup-desktop.png",
+            "startup/scribe-startup-phone.png",
+        ):
+            paths.append(f"{root}/{name}")
+    paths += ["web/media/scribe-quill-lockup.png", "web/media/scribe-social-wide.png"]
+    return paths
+
+
+def check_provenance() -> None:
+    for rel, digest in MASTERS.items():
+        path = ROOT / rel
+        if not path.is_file():
+            raise SystemExit(f"missing master {rel}")
+        actual = sha256(path)
+        if actual != digest:
+            raise SystemExit(f"{rel} is not the {MASTERS_COMMIT[:7]} master")
+    report_path = ICONS / "crop-report.json"
+    if not report_path.is_file():
+        raise SystemExit("missing app/src-tauri/icons/crop-report.json")
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    if report.get("masters_commit") != MASTERS_COMMIT:
+        raise SystemExit(f"crop-report.json masters_commit is {report.get('masters_commit')}, expected {MASTERS_COMMIT}")
+    if report.get("masters") != MASTERS:
+        raise SystemExit("crop-report.json master hashes do not match the 36bf942 pins")
+    outputs = report.get("outputs")
+    if not isinstance(outputs, dict) or not outputs:
+        raise SystemExit("crop-report.json has no output hashes")
+    for rel in required_outputs():
+        if rel not in outputs:
+            raise SystemExit(f"crop-report.json does not trace {rel}")
+    for rel, digest in outputs.items():
+        path = ROOT / rel
+        if not path.is_file():
+            raise SystemExit(f"missing output {rel}")
+        actual = sha256(path)
+        if actual != digest:
+            raise SystemExit(f"{rel} is stale")
+    for dest, src in COPIES.items():
+        if sha256(ROOT / dest) != MASTERS[src]:
+            raise SystemExit(f"{dest} is not a byte copy of {src}")
+
+
+def monochrome_outside(path: Path) -> int:
+    width, height, rgba = decode_rgba(path)
+    outside = 0
+    colored = 0
+    cx = (width - 1) / 2
+    cy = (height - 1) / 2
+    limit = (66 / 108) * width / 2
+    for y in range(height):
+        for x in range(width):
+            i = (y * width + x) * 4
+            r, g, b, a = rgba[i : i + 4]
+            if a < 16:
+                continue
+            if r < 250 or g < 250 or b < 250:
+                colored += 1
+            if math_hypot(x - cx, y - cy) > limit + 0.5:
+                outside += 1
+    if colored:
+        raise SystemExit(f"{path.relative_to(ROOT)} monochrome layer has {colored} non-white pixels")
+    return outside
+
+
 def main() -> None:
     for name, size in DESKTOP.items():
         expect_opaque_rgba(ICONS / name, size)
@@ -192,9 +313,10 @@ def main() -> None:
         expect_png(base / "ic_launcher.png", launcher, 2)
         expect_png(base / "ic_launcher_round.png", launcher, 6)
         expect_png(base / "ic_launcher_foreground.png", foreground, 2)
+        expect_png(base / "ic_launcher_monochrome.png", foreground, 6)
     for name, needle in (
-        ("mipmap-anydpi-v26/ic_launcher.xml", "@mipmap/ic_launcher_foreground"),
-        ("mipmap-anydpi-v26/ic_launcher_round.xml", "@mipmap/ic_launcher_foreground"),
+        ("mipmap-anydpi-v26/ic_launcher.xml", "@mipmap/ic_launcher_monochrome"),
+        ("mipmap-anydpi-v26/ic_launcher_round.xml", "@mipmap/ic_launcher_monochrome"),
         ("values/ic_launcher_background.xml", "#19262B"),
     ):
         path = ICONS / "android" / name
@@ -216,6 +338,10 @@ def main() -> None:
     clipped = ink_outside_safe_circle(foreground)
     if clipped:
         raise SystemExit(f"adaptive foreground still has {clipped} ink pixels outside the 66/108 circle")
+    mono = ICONS / "android/mipmap-xxxhdpi/ic_launcher_monochrome.png"
+    clipped = monochrome_outside(mono)
+    if clipped:
+        raise SystemExit(f"themed icon still has {clipped} ink pixels outside the 66/108 circle")
     for root in (ROOT / "app/web", ROOT / "web"):
         expect_png(root / "icons/icon-192.png", 192, 2)
         expect_png(root / "icons/icon-512.png", 512, 2)
@@ -231,8 +357,18 @@ def main() -> None:
             width, height, _ = png_header(path)
             if (width, height) != size:
                 raise SystemExit(f"{path.relative_to(ROOT)} is {width}x{height}, expected {size[0]}x{size[1]}")
-    if maskable_outside(ROOT / "app/web/icons/icon-maskable-512.png"):
-        raise SystemExit("maskable icon still has ink outside the 80% safe circle")
+    for root in (ROOT / "app/web", ROOT / "web"):
+        if maskable_outside(root / "icons/icon-maskable-512.png"):
+            raise SystemExit(f"{root.relative_to(ROOT)} maskable icon still has ink outside the 80% safe circle")
+    for name, size in (
+        ("scribe-quill-lockup.png", (1080, 500)),
+        ("scribe-social-wide.png", (1200, 630)),
+    ):
+        path = ROOT / "web/media" / name
+        width, height, color = png_header(path)
+        if (width, height) != size or color != 2:
+            raise SystemExit(f"{path.relative_to(ROOT)} is {width}x{height} color {color}, expected {size[0]}x{size[1]} RGB")
+    check_provenance()
     print("Night Field icon sizes ok")
 
 

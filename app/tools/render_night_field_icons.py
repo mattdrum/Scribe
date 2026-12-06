@@ -1,21 +1,27 @@
 #!/usr/bin/env python3
 """Rasterize the Night Field SCRIBE mark into the app icon sets.
 
-The only artwork input is docs/media/night-field/identity/scribe-icon/design.svg.
-Every export is that tile scaled. Nothing in the mark is redrawn.
+The icon input is docs/media/night-field/identity/scribe-icon/design.svg from
+the Night Field pack at 36bf942. DESIGN-NOTES.txt does not name a separate
+crop, hinted small size, or startup-art variant, so every icon is that tile
+scaled. Startup screens, the lockup, and the social card are byte copies of
+the exported PNGs. Nothing in the mark is redrawn.
 
 Requires rsvg-convert (librsvg) and Pillow:
 
     python3 app/tools/render_night_field_icons.py
 
-Android adaptive foreground and maskable icons place the same tile inside the
-platform safe zone on #19262B, because the unscaled pen crosses that circle.
-Square, round, iOS, Windows, and macOS icons use the full tile.
+Android adaptive foreground, monochrome (themed) icon, and maskable icons
+place the same tile inside the platform safe zone on #19262B, because the
+unscaled pen crosses that circle. Square, round, iOS, Windows, and macOS
+icons use the full tile. Tauri bundle PNGs are opaque RGBA. iOS PNGs are
+opaque RGB with no alpha channel.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -40,6 +46,17 @@ TILE_TOLERANCE = 18
 ADAPTIVE_SAFE = 66 / 108  # diameter, in units of the canvas half-width
 MASKABLE_SAFE = 0.80
 MASTER = 1024
+# Media-pack commit whose design.svg, startup PNGs, lockup, and social card
+# these outputs are built from. check_night_field_icons.py pins the same hashes.
+MASTERS_COMMIT = "36bf942ecf377ff64f1ac9b9f1b8ad861fbeefcc"
+MASTER_PATHS = [
+    "docs/media/night-field/identity/scribe-icon/design.svg",
+    "docs/media/night-field/splash/scribe-startup-desktop/scribe-startup-desktop.png",
+    "docs/media/night-field/splash/scribe-startup-phone/scribe-startup-phone.png",
+    "docs/media/night-field/identity/scribe-quill-lockup/scribe-quill-lockup.png",
+    "docs/media/night-field/showcase/scribe-social-wide.png",
+]
+WRITTEN: list[Path] = []
 
 IOS = [
     ("AppIcon-20x20@1x.png", 20),
@@ -197,6 +214,39 @@ def save_rgba(image: Image.Image, path: Path) -> None:
     flatten(image).convert("RGBA").save(path, "PNG", optimize=True)
 
 
+def store_png(image: Image.Image, path: Path, mode: str) -> None:
+    """Write a PNG and record it. mode is rgba (opaque), rgb (no alpha), or mask."""
+    if mode == "rgba":
+        save_rgba(image, path)
+    elif mode == "rgb":
+        save_png(image, path, opaque=True)
+    elif mode == "mask":
+        save_png(image, path, opaque=False)
+    else:
+        raise ValueError(mode)
+    WRITTEN.append(path)
+
+
+def to_monochrome(image: Image.Image) -> Image.Image:
+    """White ink on transparency for the Android 13+ themed-icon layer."""
+    source = image.convert("RGBA")
+    out = Image.new("RGBA", source.size, (0, 0, 0, 0))
+    src_px = source.load()
+    dst_px = out.load()
+    width, height = source.size
+    for y in range(height):
+        for x in range(width):
+            pixel = src_px[x, y]
+            if pixel[3] < 16 or is_tile(pixel):
+                continue
+            dst_px[x, y] = (255, 255, 255, 255)
+    return out
+
+
+def file_sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def write_ico(master: Image.Image, path: Path) -> None:
     # PNG frames inside an ICO. Width byte 0 means 256.
     sizes = [16, 24, 32, 48, 64, 256]
@@ -220,6 +270,7 @@ def write_ico(master: Image.Image, path: Path) -> None:
         images += blob
         offset += len(blob)
     path.write_bytes(header + entries + images)
+    WRITTEN.append(path)
 
 
 def write_icns(master: Image.Image, path: Path) -> None:
@@ -236,6 +287,7 @@ def write_icns(master: Image.Image, path: Path) -> None:
         chunks.append(ostype + struct.pack(">I", 8 + len(data)) + data)
     body = b"".join(chunks)
     path.write_bytes(b"icns" + struct.pack(">I", 8 + len(body)) + body)
+    WRITTEN.append(path)
 
 
 def write_android_xml() -> None:
@@ -253,12 +305,17 @@ def write_android_xml() -> None:
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background"/>
     <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+    <monochrome android:drawable="@mipmap/ic_launcher_monochrome"/>
 </adaptive-icon>
 """
     folder = ICONS / "android/mipmap-anydpi-v26"
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "ic_launcher.xml").write_text(adaptive, encoding="utf-8")
-    (folder / "ic_launcher_round.xml").write_text(adaptive, encoding="utf-8")
+    for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+        path = folder / name
+        path.write_text(adaptive, encoding="utf-8")
+        WRITTEN.append(path)
+    background = values / "ic_launcher_background.xml"
+    WRITTEN.append(background)
 
 
 def reference_delta(master: Image.Image) -> dict | None:
@@ -298,6 +355,19 @@ def copy_startup() -> None:
             dest = dest_root / "startup" / name
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, dest)
+            WRITTEN.append(dest)
+
+
+def copy_pages_art() -> None:
+    """Byte-copy the revised lockup and social card onto the Pages site."""
+    pairs = [
+        (ROOT / "docs/media/night-field/identity/scribe-quill-lockup/scribe-quill-lockup.png", PAGES / "media/scribe-quill-lockup.png"),
+        (ROOT / "docs/media/night-field/showcase/scribe-social-wide.png", PAGES / "media/scribe-social-wide.png"),
+    ]
+    for source, dest in pairs:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, dest)
+        WRITTEN.append(dest)
 
 
 def save_previews(master: Image.Image, foreground: Image.Image, dest: Path) -> None:
@@ -378,37 +448,46 @@ def main() -> None:
         "StoreLogo.png": 50,
     }
     for name, size in desktop.items():
-        save_rgba(downscale(master, size), ICONS / name)
+        store_png(downscale(master, size), ICONS / name, "rgba")
     write_ico(master, ICONS / "icon.ico")
     write_icns(master, ICONS / "icon.icns")
 
     ios_dir = ICONS / "ios"
     for name, size in IOS:
-        save_png(downscale(master, size), ios_dir / name, opaque=True)
+        store_png(downscale(master, size), ios_dir / name, "rgb")
 
     for folder, launcher, foreground_size in ANDROID:
-        save_png(downscale(master, launcher), ICONS / "android" / folder / "ic_launcher.png", opaque=True)
-        save_png(circle_mask(downscale(master, launcher)), ICONS / "android" / folder / "ic_launcher_round.png", opaque=False)
+        base = ICONS / "android" / folder
+        store_png(downscale(master, launcher), base / "ic_launcher.png", "rgb")
+        store_png(circle_mask(downscale(master, launcher)), base / "ic_launcher_round.png", "mask")
         framed, _ = within_safe(master, foreground_size, ADAPTIVE_SAFE)
-        save_png(framed, ICONS / "android" / folder / "ic_launcher_foreground.png", opaque=True)
+        store_png(framed, base / "ic_launcher_foreground.png", "rgb")
+        store_png(to_monochrome(framed), base / "ic_launcher_monochrome.png", "mask")
     write_android_xml()
 
-    shutil.copyfile(DESIGN, WEB / "icon.svg")
-    shutil.copyfile(DESIGN, PAGES / "icon.svg")
+    for dest in (WEB / "icon.svg", PAGES / "icon.svg"):
+        shutil.copyfile(DESIGN, dest)
+        WRITTEN.append(dest)
     for root in (WEB, PAGES):
         icons = root / "icons"
-        save_png(downscale(master, 192), icons / "icon-192.png", opaque=True)
-        save_png(downscale(master, 512), icons / "icon-512.png", opaque=True)
+        store_png(downscale(master, 192), icons / "icon-192.png", "rgb")
+        store_png(downscale(master, 512), icons / "icon-512.png", "rgb")
         framed, _ = within_safe(master, 192, MASKABLE_SAFE)
-        save_png(framed, icons / "icon-maskable-192.png", opaque=True)
+        store_png(framed, icons / "icon-maskable-192.png", "rgb")
         framed, _ = within_safe(master, 512, MASKABLE_SAFE)
-        save_png(framed, icons / "icon-maskable-512.png", opaque=True)
-        save_png(downscale(master, 180), root / "apple-touch-icon.png", opaque=True)
+        store_png(framed, icons / "icon-maskable-512.png", "rgb")
+        store_png(downscale(master, 180), root / "apple-touch-icon.png", "rgb")
         write_ico(master, root / "favicon.ico")
     copy_startup()
+    copy_pages_art()
 
+    masters = {rel: file_sha256(ROOT / rel) for rel in MASTER_PATHS}
+    outputs = {path.relative_to(ROOT).as_posix(): file_sha256(path) for path in WRITTEN}
     report = {
         "source": str(DESIGN.relative_to(ROOT)),
+        "masters_commit": MASTERS_COMMIT,
+        "masters": masters,
+        "outputs": outputs,
         "renderer": "rsvg-convert",
         "tile": "#19262B",
         "master_px": MASTER,
@@ -421,10 +500,13 @@ def main() -> None:
         "maskable_scale": round(maskable_scale, 4),
         "reference_png_delta": reference_delta(master),
         "notes": [
-            "Square, iOS, Windows, and macOS icons are the full design.svg tile.",
+            "Square, Windows, and macOS icons are the full design.svg tile.",
+            "Tauri bundle PNGs are opaque RGBA (color type 6, alpha 255). iOS PNGs are opaque RGB with no alpha.",
             "The round launcher is that tile inside an inscribed circle. Ink outside that circle is counted above.",
-            "Adaptive foreground and maskable icons scale the same tile onto #19262B until the ink fits the safe circle.",
-            "iOS PNGs are opaque RGB. The squircle count uses a superellipse of order 5.",
+            "Adaptive foreground, monochrome themed icon, and maskable icons scale the same tile onto #19262B until the ink fits the safe circle.",
+            "The monochrome layer is white ink on transparency, from that same inset.",
+            "Startup PNGs, the lockup, and the social card are byte copies of the exported masters.",
+            "iOS squircle count uses a superellipse of order 5.",
         ],
     }
     (ICONS / "crop-report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

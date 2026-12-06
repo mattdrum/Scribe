@@ -1416,7 +1416,7 @@ fn push_rawstr(w: &mut Vec<u8>, s: &str) {
     w.extend_from_slice(d);
 }
 
-/// Template and theme names for an editor palette. The compiled cards stay in the pack.
+/// Template, theme and field metadata for the editor. The compiled cards stay in the pack.
 pub fn palette() -> Value {
     let mf = manifest();
     let themes = mf["themes"].as_array().map(|arr| {
@@ -1439,21 +1439,16 @@ pub fn palette() -> Value {
             "slots": t["slots"].clone(),
         })).collect::<Vec<_>>()
     }).unwrap_or_default();
-    let mut slots = Vec::new();
-    if let Some(obj) = mf["slots"].as_object() {
-        let mut ids: Vec<u64> = obj.keys().filter_map(|k| k.parse().ok()).collect();
-        ids.sort_unstable();
-        for id in ids {
-            let s = &obj[&id.to_string()];
-            slots.push(json!({
-                "id": id,
-                "name": s["name"].as_str().unwrap_or(""),
-                "type": s["type"].as_str().unwrap_or("str"),
-                "label": s["label"].as_str().unwrap_or(""),
-                "example": s["example"].as_str().unwrap_or(""),
-            }));
-        }
-    }
+    // The render-only index intentionally has no authoring fields or examples.
+    // Use the existing legacy slot table; keyed registry entries have a different
+    // type space and must not replace these IDs in the historical editor palette.
+    let slots: Vec<Value> = SLOTS.iter().map(|slot| json!({
+        "id": slot.id,
+        "name": slot.name,
+        "type": slot.typ,
+        "label": slot.label,
+        "example": "",
+    })).collect();
     json!({ "ext_id": 67, "themes": themes, "templates": templates, "slots": slots })
 }
 
@@ -1470,6 +1465,29 @@ fn hex(b: &[u8]) -> String {
 #[cfg(test)]
 mod receiver_tests {
     use super::*;
+
+    #[test]
+    fn palette_supplies_legacy_qso_field_metadata() {
+        let palette = palette();
+        let slots = palette["slots"].as_array().expect("authoring slots");
+        assert_eq!(slots.len(), 48, "all legacy starter fields remain available");
+        for (id, name, typ, label) in [
+            (1, "call", "str", "Call"),
+            (5, "date", "date", "Date"),
+            (9, "rst_s", "rst", "RST sent"),
+            (10, "rst_r", "rst", "RST rcvd"),
+            (12, "their_call", "str", "To radio"),
+            (34, "qsos", "qsos", "QSOs"),
+        ] {
+            assert!(slots.iter().any(|slot| *slot == json!({
+                "id": id, "name": name, "type": typ, "label": label, "example": ""
+            })), "missing authoring definition for {name}");
+        }
+        assert!(slots.windows(2).all(|pair| match pair {
+            [a, b] => a["id"].as_u64() < b["id"].as_u64(),
+            _ => false,
+        }), "palette slot IDs must remain ordered and unique");
+    }
 
     #[test]
     fn cold_bundled_pack_ignores_caller_fuel_but_preserves_it() {

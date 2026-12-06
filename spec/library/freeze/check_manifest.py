@@ -77,15 +77,16 @@ if __name__ == "__main__":
     parser.add_argument("--successor", type=Path, help="verify a proposed append against the v1 manifest")
     args = parser.parse_args()
     baseline = inventory()
+    if MANIFEST.with_suffix(".json.sig").exists():
+        raise SystemExit("the unsigned alpha inventory must omit its detached signature")
+    if MANIFEST.exists() and "keys" in json.loads(MANIFEST.read_bytes()):
+        raise SystemExit("the unsigned alpha inventory must omit the keys member")
     if args.successor:
         check_successor(json.loads(MANIFEST.read_bytes()), json.loads(args.successor.read_bytes()))
     elif args.write:
-        # Trust metadata is supplied by the publisher independently of the inventory.
-        prior = json.loads(MANIFEST.read_bytes()) if MANIFEST.exists() else {}
-        MANIFEST.write_text(json.dumps({**prior, **baseline}, indent=1) + "\n")
+        MANIFEST.write_text(json.dumps(baseline, indent=1) + "\n")
     else:
         actual = json.loads(MANIFEST.read_bytes())
-        for key, expected in baseline.items():
-            if actual.get(key) != expected:
-                raise SystemExit(f"v1 inventory differs at {key}")
+        if actual != baseline:
+            raise SystemExit("alpha inventory differs from its bundled resources")
         print(f"{len(baseline['objects'])} object hashes and {len(baseline['files'])} files match")

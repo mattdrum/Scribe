@@ -2,7 +2,7 @@
 
 Assignments live here until a separate registry exists. Local and experimental ranges need no entry; third-party ranges need a row (see "Authority and reserved namespaces"). See section 24 of the core specification.
 
-The unsigned alpha inventory in [manifest-v1.json](library/manifest-v1.json) has SHA-256 `de5d17ee38dcc91804d33ad26fc0a8abedae43a0fc85338b78c08c21ce55e63d`. It indexes the baseline bundled files and canonical object bodies. The release signature supplies publishing authority.
+The unsigned alpha inventory in [manifest-v1.json](library/manifest-v1.json) has SHA-256 `de5d17ee38dcc91804d33ad26fc0a8abedae43a0fc85338b78c08c21ce55e63d`. It indexes the baseline bundled files and canonical object bodies. The alpha accepts this inventory only as part of the installed app release. An app update supplies any library changes.
 
 The ext 67 template namespace defaults to pack 1. Its registry is dictionary 7. A REQLIB for library 1 selects Hershey fonts.
 

@@ -40,7 +40,7 @@ Fuzzing is evidence of resilience, not proof of security.
 ## Changes visible to implementers
 
 - Template IDs 27–255 accept v1.x additions. Frozen block generics also cover unknown one-byte IDs.
-- Ext 67 carries the minimum template library version only above v1. Dictionary 7 retains the starter lineage.
+- Ext 67 carries the minimum template library version only above v1. Dictionary 7 retains the starter lineage. Alpha app updates deliver its unsigned inventory and bundled resources together.
 - Cached images identify their digest algorithm. New slot type variants use versioned class 3 until their ordinary encoding has a reviewed vector.
 
 - Decoded template JSON and conformance references include `tcrc`, the CRC of the received T payload. A form renders only when both its template ID and CRC match. No wire-format change.

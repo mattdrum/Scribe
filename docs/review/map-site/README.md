@@ -13,7 +13,7 @@ The map layer uses a semantic face, a two-tone casing and an inner line glyph. A
 We compared each rendered marker to the exact underlying pixels. The measured area is the number of pixels with WCAG relative luminance contrast of at least 3:1 against that same point on the map. Each candidate must match or exceed **both** baselines for every background, theme, size and stroke. Candidate faces use named light/dark semantic values chosen against a sample of the underlying terrain. Glyph and casing roles provide a second contrast boundary. The imagery-like treatment is hillshade computed from actual elevations. [NASA/NGA source crop](../../../scribe/layers/dem/README.md)
 
 - All **3,528** nominal-size comparisons passed. Map size follows the issued library’s 32-unit design envelope. As with an outlined road or a map label, exterior casing can extend past the nominal size.
-- All **1,176** fixed-box comparisons passed. Here the entire coloured footprint, including antialiasing, fits in 13 × 13 device pixels. The key uses an opaque knockout behind the class frame. A coarse grid and simplified vehicle details keep the tiny interiors distinct. The closest result is the heavy fire engine on shaded terrain in the light theme.
+- All **1,176** fixed-box comparisons passed. Here the entire coloured footprint, including antialiasing, fits in 13 × 13 device pixels. The key uses an opaque knockout behind the class frame. A coarse grid and simplified vehicle details simplify the tiny interiors.
 - The 3/8-grid row records below-floor behaviour at 13 px. The supported default is half a grid unit. Pixel area measures detection against the map. The sheets let a reviewer judge feature identification, including whether the aid station reads differently from a hospital. [Nominal measurements](visibility.csv) · [Fixed-box measurements](boxed-visibility.csv)
 
 ### Recognition at 13 device pixels
@@ -25,15 +25,15 @@ Read the eight numbered keys before opening the answer. Each has the native 13-p
 <details><summary>Answer key and visual findings</summary>
 
 1. Hotel. Both uprights and the H crossbar survive.
-2. Yagi. The crossing elements read as a directional antenna. Element count is unreliable at this size.
-3. APRS digipeater. The solid five-point star separates it from the two antenna silhouettes.
-4. Repeater. Paired lobes flank an upright mast.
+2. Yagi. At true 13 px, the elements merge into the radio disc. Use 26 px or a label to distinguish the Yagi from the repeater.
+3. APRS digipeater. The solid five-point APRS star is visible inside its frame.
+4. Repeater. The nominal 13 px lobes and mast are too noisy for reliable identification. Use 26 px or a label.
 5. Fire engine. The face is red on both papers. The cab and wheels read more readily than the ladder rungs.
 6. Aid station. The peaked tent is the strongest cue. Its small medical cross loses definition first.
 7. Hospital. The roof and central medical mark separate the building from the hotel's H.
 8. First aid / red cross. The isolated cross has neither tent nor roof.
 
-This is a visual inspection of the rendered keys. Independent operator identification remains a review question. The closest boxed fire engine still measures 80 qualifying pixels versus 78 for C2 and 56 for the issued artwork.
+This is a visual inspection of the rendered keys. Independent operator identification remains a review question.
 
 </details>
 
@@ -44,6 +44,8 @@ The pack adds **20 electrical parts**, **37 site-equipment drawings**, **five RF
 ![Rack and enclosure drawings on both papers](sheets/new-64.png)
 
 Open the [geographic waypoint drawing](waypoints.sbrd), the [electrically connectable SCHEM drawing](parts.sbrd) or the [site and RF equipment drawing](equipment.sbrd) in SCRIBE. The geographic example includes all 49 WPT data records. The electrical parts use §16.4 tag-2 types 1024–1043, declared inside their document. The equipment example assigns local S IDs 64–106. Code that places an equipment icon in another document reuses the body or returns an available local ID. No new permanent format allocation is needed.
+
+The packaged SPICE download test now expects the Modern-ink viewer behavior introduced in #97. This changes the test expectation only.
 
 ### Authoring
 

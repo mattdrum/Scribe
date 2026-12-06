@@ -181,7 +181,7 @@ boxed waypoint,543,weather,13,11,205,194,13
 boxed waypoint,544,dish,13,11,178,167,13
 boxed waypoint,545,person,13,11,189,178,13
 boxed waypoint,546,ambulance,13,11,248,237,13
-boxed waypoint,547,fire_truck,13,11,243,232,13
+boxed waypoint,547,fire_truck,13,11,238,227,13
 boxed waypoint,548,hotel,13,11,195,184,13
 boxed waypoint,549,aid_station,13,11,161,150,13
 boxed waypoint,550,summit,13,11,194,183,13
@@ -366,9 +366,9 @@ site pack,99,Cable ladder,44,0,55,55,5
 site pack,100,Tower base,13,0,67,67,5
 site pack,100,Tower base,26,0,67,67,5
 site pack,100,Tower base,44,0,67,67,5
-site pack,101,Transmitting triode,13,0,127,127,5
-site pack,101,Transmitting triode,26,0,130,130,5
-site pack,101,Transmitting triode,44,0,133,133,5
+site pack,101,Transmitting triode,13,0,178,178,5
+site pack,101,Transmitting triode,26,0,184,184,5
+site pack,101,Transmitting triode,44,0,184,184,5
 site pack,102,Coax gas arrestor,13,0,61,61,5
 site pack,102,Coax gas arrestor,26,0,64,64,5
 site pack,102,Coax gas arrestor,44,0,75,75,5

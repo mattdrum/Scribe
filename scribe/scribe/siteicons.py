@@ -335,10 +335,14 @@ item(
     101,
     "Transmitting triode",
     "Ham equipment",
-    "M11 0h2v3q4 0 6 2v11q0 1-2 2l-1 2H8l-1-2q-2-1-2-2V5q2-2 6-2Z"
-    + "M12 3v3m-2 0h4v9h-4ZM8 7h8m-8 3h8m-8 3h8M12 15v3"
-    + "M8 20v3m2-3v4m2-4v3m2-3v4m2-4v3",
-    "3-500Z side elevation: top plate cap, shouldered glass envelope, transverse plate fins and five jumbo base contacts. The data sheet connects grid to pins 2, 3 and 4, filament to 1 and 5.",
+    # Side elevation and separate terminal diagram (datasheet p. 4). P exits
+    # through the top seal. The grid group is bracketed and lettered G.
+    "M6 0h2v3q4 1 5 3v9q0 2-2 3v2H3v-2q-2-1-2-3V6q1-2 5-3Z"
+    + "M7 3v3m-2 0h4v8H5ZM3 7h8m-8 3h8m-8 3h8"
+    + "M3 20v3m2-3v4m2-4v3m2-3v4m2-4v3"
+    + "M16 11V9l3-3 3 3v2M16 9v2m3-5v2m3 1v2"
+    + "M16 15v3m6-3v3M19 6V4m3-3h-3v3h3V2h-1",
+    "3-500Z side elevation and terminal diagram. The finned anode connects only to the top cap. The G leader joins the three grid terminals (2, 3, 4); the two separate lower contacts are filament (1, 5).",
     "3500z",
 )
 

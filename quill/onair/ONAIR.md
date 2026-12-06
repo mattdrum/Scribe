@@ -16,7 +16,7 @@ Each operator identifies at the end of **their communication** and during a cont
 
 ### Testing-mode station ID announcement
 
-The normal station hides the announcement option. To test it locally, select `testing on` and confirm `TESTING`, then `announce on`. `settings` displays additional CW and digital airtime. The optional announcement shares an already due ID and watchdog. A full burst keeps the ordinary call and logs a skipped announcement. Use `listen LANE id` to receive and log the public announcement and `testing off` to return to normal operation. [Wire proposal, settings and examples](../../docs/adr/proposed-quill-id-announcement.md)
+The normal station hides the option. Select `testing on`, confirm `TESTING`, then select `announce on`. The announcement rides on **standalone IDs only**. Use `send BURST_ID LANE id` to close a contact or `send BURST_ID LANE id periodic` for the due ten-minute ID in an ongoing contact. Both use the existing SEND confirmation and watchdog. The ordinary call comes first, followed by the full default CW text `DE <CALL> QUILL INFO GITHUB.COM/MATTDRUM/SCRIBE` and its ASCII record. `settings` shows the added time and complete standalone duration for the configured call. At 20 WPM the W1AW total is 42.290 s. If a standalone addition cannot fit, the ordinary ID goes out byte-for-byte and the log records `announcement did not fit`. IDs accompanying DATA, ACK or other traffic skip the addition silently. Use `listen LANE id` to receive and log the text and `testing off` to return to normal operation. [Wire proposal, settings and examples](../../docs/adr/proposed-quill-id-announcement.md)
 
 ## Stage 1 rig and pre-flight
 

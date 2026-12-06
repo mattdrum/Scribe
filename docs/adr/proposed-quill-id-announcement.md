@@ -4,16 +4,19 @@
 
 ## Operation
 
-The station starts each process in normal mode. On the active terminal select `testing on` and confirm `TESTING`, then use `announce on [WPM ["SHORT TEXT"]]`. The prompt displays TESTING MODE. `settings` reports the complete additional airtime per ID. `testing off` clears the selection. A private station file may provide `id_preferences` with `text` and `wpm`. It cannot enable the mode or the announcement. Outside Testing mode its setting is hidden. The legal call is read from the station’s private configuration.
+The station starts each process in normal mode. On the active terminal select `testing on` and confirm `TESTING`, then use `announce on [WPM ["SHORT TEXT"]]`. The prompt displays TESTING MODE. For the configured call, text and speed, `settings` shows the added airtime and the complete standalone ID duration. `testing off` clears the selection. A private station file may provide `id_preferences` with `text` and `wpm`. It cannot enable the mode or the announcement. Outside Testing mode its setting is hidden. The legal call is read from the station’s private configuration.
 
-A closing or due periodic ID keeps its original CW call. A selected announcement adds seven Morse units of silence, the Morse line `DE <CALL> QUILL INFO GITHUB.COM/MATTDRUM/SCRIBE` by default, 0.2 s silence and the ASCII identity record described below. These samples share the ordinary keyed buffer, PTT owner and deadline. No additional grant, trigger or PTT request exists. The option applies to each existing ID placement, including both if two are due. Custom text replaces the portion after the call. Use 1–48 uppercase printable Morse-compatible characters, single internal spaces, at 12–35 WPM (default 20). CW identification itself remains at its ordinary speed and level. A peer may receive the public information field even while operating in normal mode.
+The announcement rides on **standalone IDs only**. The operator can send the closing ID with `send BURST_ID LANE id`, or a due ten-minute ID during an open exchange with `send BURST_ID LANE id periodic`. Both require local SEND. The periodic form keeps the contact open and resets the ID clock on success. The timer never keys the station. IDs attached to DATA, ACK or any other emission carry just the ordinary call. These bursts skip the announcement silently.
 
-The station prefers opportunities with sufficient room, usually the already scheduled standalone/closing ID. The full emission must meet the −26 dB limit for its control mode, RF segment edges, configured burst limit (maximum 45 s), remaining session budget and ID deadline. On overflow, transmit the ordinary buffer unchanged and record `announcement did not fit` on the same burst ID. The VOX path uses the ordinary buffer because unmeasured VOX hang could rekey across silence in the extension. A busy channel, disarming or hardware fault still blocks the ordinary emission.
+The ordinary CW call goes first at its usual speed and level. The addition is seven Morse units of silence, the full default Morse text `DE <CALL> QUILL INFO GITHUB.COM/MATTDRUM/SCRIBE`, 0.2 s silence and the same text in the ASCII identity record. A listener with a CW receiver can copy the project address. Both forms share the original keyed buffer, PTT owner and deadline. Custom text replaces the portion after the call. Use 1–48 uppercase printable Morse-compatible characters, single internal spaces, at 12–35 WPM (default 20). A peer may receive the public information field even in normal mode.
 
-| Default message at 20 WPM | Added duration | Total standalone duration |
-|---|---:|---:|
-| W1AW | 39.024 s | 42.290 s |
-| WA4XAB | 39.984 s | 44.316 s |
+A standalone ID must fit the RF edges, bandwidth, burst limit (maximum 45 s), session budget and ID deadline. An addition that exceeds a limit falls back to the byte-for-byte ordinary ID and logs `announcement did not fit` once for that burst. VOX uses the ordinary ID because unmeasured hang could rekey across the silence. A busy channel, disarming or hardware fault still blocks the ordinary emission.
+
+| Example call, full default at 20 WPM | Ordinary standalone ID | Addition | Standalone total in settings | Outcome at the 45 s cap |
+|---|---:|---:|---:|---|
+| W1AW | 3.266 s | 39.024 s | 42.290 s | Fits in one key-down |
+| WA4XAB | 4.332 s | 39.984 s | 44.316 s | Fits in one key-down |
+| WA4XAB/P | 6.332 s | 41.784 s | 48.116 s | Send 6.332 s ordinary ID and log the skip |
 
 These are generated audio measurements. The default 99%-power and −26 dB spectrum for a normal ID is in H’s bandwidth table. With the default announcement the standalone −26 dB width reached 298.83 Hz over the two example calls and nine lanes. The implementation also checks the actual PCM when considering each announcement. Radio-chain timing, VOX hang and spectral purity require conducted qualification.
 

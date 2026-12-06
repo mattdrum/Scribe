@@ -39,6 +39,7 @@ listen LANE data|ack|id [final]         receive one 26-second grant, final close
 send BURST_ID LANE data INDEX [final]   one prepared fragment
 send BURST_ID LANE ack|identity|tone|two-tone [final]
 send BURST_ID LANE id              identify and close the local communication
+send BURST_ID LANE id periodic     send a due standalone ID and continue the exchange
 far BURST_ID ok|miss [OFFSET_HZ]  record a confirmed far-end observation
 object ok|miss BYTES SECONDS SNR  record the far-end complete-object result
 Press Escape while keyed to abort and disarm."""
@@ -307,7 +308,9 @@ class Console:
         if reply is not None:
             self.send("auto-" + uuid.uuid4().hex, lane, "ack", final=final, reply=reply)
 
-    def send(self, burst, lane, mode, index=None, final=False, *, reply=None):
+    def send(
+        self, burst, lane, mode, index=None, final=False, *, reply=None, periodic=False
+    ):
         if self.lockout or not self.armed or not local_console():
             raise ValueError("TX requires the armed active local console")
         profiles.confirm(self.cfg["rig"], self.cfg, self.args.dial_hz)
@@ -331,13 +334,17 @@ class Console:
             if index is None or not 0 <= index < len(self.frames):
                 raise ValueError("select a loaded fragment")
             packet = self.frames[index][2]
-        final = final or mode == "id"
+        if periodic and (mode != "id" or final or not self.open_exchange):
+            raise ValueError("periodic ID requires an ongoing communication")
+        final = final or (mode == "id" and not periodic)
         common = dict(burst=burst, lane=lane, mode=mode)
         # Confirm before listening so a slow prompt cannot stale the clear-channel check.
         if not automatic and input(f"{mode} on lane {lane}. Type SEND: ") != "SEND":
             return
         now = time.monotonic()
         placement = id_placement(now, self.id_epoch, final, self.cfg["burst_limit_s"])
+        if periodic and placement != "start":
+            raise ValueError("the periodic ID is not yet due")
         samples = audio.pcm(mode, lane, self.cfg["call"], packet, id_at=placement)
         spec = audio.spectrum(samples)
         if (
@@ -371,15 +378,13 @@ class Console:
                 return
             override = reason[9:].strip()
             self.log("busy-override", override=override, **common)
-        if mode == "id" or placement != "none":
+        if mode == "id" and self.cfg.get("ptt") != "vox":
             trailer = self.id_options.trailer(self.cfg["call"], lane)
             if trailer is not None:
                 extra_samples = audio.pcm(
                     mode,
                     lane,
                     self.cfg["call"],
-                    packet,
-                    id_at=placement,
                     trailer=trailer,
                 )
                 seconds = len(extra_samples) / audio.RATE
@@ -389,7 +394,7 @@ class Console:
                     self.cfg["session_limit_s"] - self.used_s,
                     self.start + self.cfg["wall_limit_s"] - time.monotonic(),
                 )
-                fits = seconds + 0.25 <= remaining and self.cfg.get("ptt") != "vox"
+                fits = seconds + 0.25 <= remaining
                 if (
                     fits
                     and self.id_epoch is not None
@@ -400,7 +405,6 @@ class Console:
                     edges = audio.spectrum(extra_samples)
                     fits = (
                         max(edges.width, edges.obw99) <= 2800
-                        and (not automatic or edges.width <= 500)
                         and self.args.segment_low <= self.args.dial_hz + edges.low
                         and self.args.dial_hz + edges.high <= self.args.segment_high
                     )
@@ -472,10 +476,13 @@ class Console:
             print("Normal station mode. Testing mode is off.")
             return
         option = self.id_options
-        sample = announcement.render(self.cfg["call"], 4, option.text, option.wpm)
+        call = self.cfg["call"]
+        trailer = announcement.render(call, 4, option.text, option.wpm)
+        total = len(audio.pcm("id", 4, call, trailer=trailer)) / audio.RATE
         print(
             f"TESTING MODE · Announce with station ID {'on' if option.enabled else 'off'}"
-            f" · {option.wpm} WPM · adds {len(sample)/audio.RATE:.2f} s per ID"
+            f" · {option.wpm} WPM · adds {len(trailer)/audio.RATE:.3f} s"
+            f" · {call} standalone total {total:.3f} s with announcement"
         )
         print('announce on|off [WPM ["SHORT TEXT"]] · testing off')
 
@@ -617,6 +624,9 @@ class Console:
             self.listen(int(lane), mode, final=len(a) == 3)
         elif cmd == "send":
             burst, lane, mode, *index = a
+            if mode == "id" and index == ["periodic"]:
+                self.send(burst, int(lane), mode, periodic=True)
+                return
             final = bool(index and index[-1] == "final")
             if final:
                 index.pop()

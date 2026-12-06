@@ -64,7 +64,7 @@ Fuzzing is evidence of resilience, not proof of security.
   renderer still paints them.
 - Docs: `ROADMAP.md`, `BASELINE.md`, `docs/adr/` (0001-0012), `conformance/README.md`.
 
-- Proposed QUILL Testing-mode station ID announcement, with a locally enabled CW trailer and matching public ASCII ID record. Ordinary due IDs retain priority under the existing limits. [Draft ADR](docs/adr/proposed-quill-id-announcement.md)
+- Proposed QUILL Testing-mode announcement for standalone IDs only, at contact end or the ten-minute interval. Settings show the complete duration for the local call, including the default Morse project address and matching ASCII record. Traffic bursts skip it silently. An over-budget standalone ID sends its ordinary call and logs the skip. [Draft ADR](docs/adr/proposed-quill-id-announcement.md)
 
 ## Alpha caveats
 

@@ -11,6 +11,7 @@ import pytest
 from . import announcement, audio, console, guard
 from .test_station import station
 from quill.modem import announce
+from transport import Inbox
 
 
 def simulate(station, monkeypatch):
@@ -60,10 +61,19 @@ def test_normal_mode_cannot_announce(station, monkeypatch, capsys):
     )
 
 
-def test_due_trailer_over_budget_uses_ordinary_id(station, monkeypatch):
+def test_data_and_automatic_ack_never_attempt_or_log_an_announcement(
+    station, monkeypatch
+):
     keyed = simulate(station, monkeypatch)
     station.command(["testing", "on"])
     station.command(["announce", "on"])
+    monkeypatch.setattr(
+        station.id_options,
+        "trailer",
+        lambda *args: pytest.fail(
+            "a traffic burst attempted to render an announcement"
+        ),
+    )
     station.frames = audio.data_frames(
         station.cfg["call"], "W1QTH", 7, station.binding, "A"
     )
@@ -76,10 +86,53 @@ def test_due_trailer_over_budget_uses_ordinary_id(station, monkeypatch):
     np.testing.assert_array_equal(
         keyed[-1], audio.pcm("data", 4, station.cfg["call"], packet, id_at="end")
     )
-    assert (
-        "announcement did not fit" in station.args.log.read_text() and len(keyed) == 2
+    station.ack, _ = Inbox().accept(packet, binding=station.binding)
+    station.auto_peer = ("W1QTH", 4)
+    station.send("closing-ack", 4, "ack", final=True, reply=station.ack)
+    np.testing.assert_array_equal(
+        keyed[-1], audio.pcm("ack", 4, station.cfg["call"], station.ack, id_at="end")
     )
+    assert len(keyed) == 3 and "announcement" not in station.args.log.read_text()
     assert not station.open_exchange
+
+
+def test_long_standalone_id_falls_back_once(station, monkeypatch, capsys):
+    keyed = simulate(station, monkeypatch)
+    station.cfg["call"] = "WA4XAB/P"
+    station.command(["testing", "on"])
+    station.command(["announce", "on"])
+    assert "WA4XAB/P standalone total 48.116 s" in capsys.readouterr().out
+    station.command(["send", "close", "4", "id"])
+    assert len(keyed) == 1
+    np.testing.assert_array_equal(keyed[0], audio.pcm("id", 4, "WA4XAB/P"))
+    rows = list(csv.DictReader(station.args.log.open()))
+    assert [
+        (r["burst"], r["state"]) for r in rows if r["event"] == "announcement-skipped"
+    ] == [("close", "announcement did not fit")]
+
+
+def test_periodic_standalone_id_requires_due_exchange_and_keeps_it_open(
+    station, monkeypatch, capsys
+):
+    keyed = simulate(station, monkeypatch)
+    station.cfg["call"] = "W1AW"
+    station.command(["testing", "on"])
+    station.command(["announce", "on"])
+    assert "W1AW standalone total 42.290 s" in capsys.readouterr().out
+    send = ["send", "interval", "4", "id", "periodic"]
+    with pytest.raises(ValueError, match="ongoing"):
+        station.command(send)
+    station.open_exchange = True
+    station.id_epoch = console.time.monotonic()
+    with pytest.raises(ValueError, match="not yet due"):
+        station.command(send)
+    assert not keyed
+    station.id_epoch -= 570
+    station.auto_peer = ("W1QTH", 4)
+    station.command(send)
+    assert len(keyed) == 1 and round(len(keyed[0]) / audio.RATE, 3) == 42.290
+    assert station.open_exchange and station.id_epoch >= station.start
+    assert station.auto_peer == ("W1QTH", 4)
 
 
 def test_standalone_id_decodes_logs_and_links_without_a_second_key(
@@ -88,6 +141,7 @@ def test_standalone_id_decodes_logs_and_links_without_a_second_key(
     keyed = simulate(station, monkeypatch)
     station.command(["testing", "on"])
     station.command(["announce", "on"])
+    assert "WA4XAB standalone total 44.316 s" in capsys.readouterr().out
     station.send("close", 4, "id")
     assert len(keyed) == 1 and len(keyed[0]) <= 45 * audio.RATE
     plain = audio.pcm("id", 4, station.cfg["call"])

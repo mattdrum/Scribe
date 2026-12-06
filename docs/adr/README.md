@@ -45,3 +45,7 @@ These notes address the independent review before further manifest execution. Th
 - [ADR 0014 amendment](0014-log-database-amendment.md) adds the private-note companion table and the duplicate filing rule.
 - [Hand-raise priority decision](proposed-hand-raise-priority.md) records Matthew’s December 6 adoption of Choice A for a short version-0 request.
 - [Forwarding and history proposal](proposed-forwarding-history.md) prices a named relay wrapper and proposes one REF convention for conversations, marker and track updates, and compiled positions. Matthew decided on eight bytes for all new REF entries on December 6. That day he also adopted an optional wrapper origin, omitted by default and included when an owner must be shown.
+
+## Geographic marker proposal
+
+[Marker objects and source-preserving summaries](proposed-map-marker-objects.md) is a draft for a format decision. The offline registry and vectors carry proposal values only.

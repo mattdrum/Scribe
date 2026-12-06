@@ -37,6 +37,7 @@ def check_catalog(data):
         message = check_identity(obj)
         assert message.origin == obj["author"]
         assert len(message.refs) == len(obj["refs"])
+        assert all(len(r.id) == 8 for r in message.refs), obj["key"]
         for actual, expected in zip(message.refs, obj["refs"]):
             assert actual.rel_name == expected["relation"]
             assert actual.id.hex() == expected["id8"] == catalog[expected["parent"]]["id8"]
@@ -102,6 +103,32 @@ def anchored(raw, anchors):
             and records.verify_stream(raw, {}) == [(message.origin, True)])
 
 
+def check_ref_widths(catalog):
+    vectors = json.loads((CORPUS / "ref-widths.json").read_text())
+    original = catalog[vectors["target_key"]]
+    store = refs.Store()
+    target = store.add(stream(original))
+    assert target.digest.hex() == vectors["target_digest"]
+    assert [v["width_B"] for v in vectors["legacy_reads"]] == [4, 5, 6]
+    assert vectors["new_write"]["width_B"] == 8
+    for v in [*vectors["legacy_reads"], vectors["new_write"]]:
+        width = v["width_B"]
+        raw = bytes.fromhex(v["stream_hex"])
+        assert hashlib.sha256(raw).hexdigest() == v["stream_sha256"]
+        links = refs.parse_message(raw).refs
+        assert len(links) == 1 and links[0].rel_name == "quote"
+        link = links[0]
+        assert link.id == target.digest[:width] and link.id.hex() == v["parent_prefix"]
+        assert store.find(link).digest == target.digest
+        assert refs.encode_entries(links).hex() == v["entry_hex"]
+        frame = F.frame_chunk(refs.ref_chunk(links))
+        assert frame.hex() == v["chunk_hex"]
+        assert (len(link.id)+1, len(frame), len(raw)) == (v["entry_B"], v["chunk_B"], v["stream_B"])
+        assert len(F.frame_chunk(refs.ref_chunk(links*20))) == v["twenty_unscoped_quotes_chunk_B"]
+    new_link = refs.Ref("quote", target.digest[:8])
+    assert F.encode(F.Doc([refs.ref_chunk([new_link])])).hex() == vectors["new_write"]["stream_hex"]
+
+
 def forwarding(data, catalog):
     for leg in data["outbound"] + data["receipt_return"] + [data["alternate"]]:
         obj = catalog[leg["object"]]
@@ -156,7 +183,7 @@ def compilation(data, catalog):
     assert catalog["track"]["refs"][0]["parent"] == sources[16]["key"]
     for name, choice in data["summary_choices"].items():
         m = check_identity(choice)
-        assert m.origin == summary["author"]
+        assert m.origin == summary["author"] and all(len(r.id) == 8 for r in m.refs)
         labels = [op[-1] for chunk in m.doc for op in chunk.ops if op[0] == "TEXT"]
         assert labels == [f"{r['row']} {r['call']} {r['observed_utc']}" for r in data["summary_rows"]]
         expected = [] if name == "attributed" else [(o["author"], o["id8"]) for o in sources]
@@ -214,8 +241,9 @@ if __name__ == "__main__":
     first, second, third, fourth = (load(f"x2-{i:02d}") for i in range(1, 5))
     catalogs = [check_catalog(d) for d in (first, second, third)]
     assert sum(map(len, catalogs)) == 39
+    check_ref_widths(catalogs[0])
     forwarding(first, catalogs[0])
     compilation(second, catalogs[1])
     history(third, catalogs[2])
     storm(fourth, catalogs[2])
-    print("4 X2 traces, 39 baseline objects, 2 attributed variants and relay negative controls passed.")
+    print("4 X2 traces, 39 baseline objects, 2 attributed variants and relay negative controls passed. New REF width and 4/5/6-byte legacy reads passed.")

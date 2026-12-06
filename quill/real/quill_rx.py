@@ -220,6 +220,10 @@ def rx_gmsk(y, gm, layout, tau, fhat, n_lead_noise, data_off, nhdr, track=True, 
     h = rrc(0.5, sps, 6); L = len(h)
     z = np.convolve(y, h)[L // 2: L // 2 + len(y)]
     s2 = noise_var(z[200: n_lead_noise - 200])
+    if s2 == 0:
+        # A file can contain exact digital silence ahead of a noiseless burst.
+        # Give the soft decoder a finite high-SNR reference in that case.
+        s2 = max(float(np.max(abs(z)) ** 2) * 1e-6, np.finfo(float).tiny)
     if up > 1:   # band-limited interpolation: upsample the MF output, then linear interpolation is accurate
         from scipy.signal import resample_poly
         zu = resample_poly(z, up, 1)

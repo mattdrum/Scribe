@@ -158,6 +158,7 @@ class Result(NamedTuple):
 class PeerCarrier:
     """Local receiver history for one peer and RF channel, in physical Hz and seconds."""
     first_scan_used: bool = False
+    binding: tuple | None = None
     time_s: float | None = None
     frequency_hz: float = 0.0
     rate_hz_s: float = 0.0
@@ -248,6 +249,10 @@ def receive(samples, wire=None, binding=(1, 1), *, policy="cascade", peer=None, 
 
     if wire is None or not np.isfinite(time_s):
         raise ValueError("peer tracking needs a scheduled frame and a finite capture time")
+    if peer.binding is None:
+        peer.binding = tuple(binding)
+    elif peer.binding != tuple(binding):
+        raise ValueError("carrier history belongs to another peer binding")
     center = peer.predict(time_s)
     wide = not peer.first_scan_used
     peer.first_scan_used = True
@@ -264,7 +269,9 @@ def receive(samples, wire=None, binding=(1, 1), *, policy="cascade", peer=None, 
         y = resample_poly(shifted(samples, frequency), 1, 2, window=("kaiser", 9))
         carrier = 0.0
     result = decode_acquired(y, start, carrier, wire, binding, policy)
-    if result.raw is not None and (wire == COMPACT_WIRE or read_ack(result.raw)[0][:2] == tuple(binding)):
+    if result.raw is not None:
+        if wire != COMPACT_WIRE and read_ack(result.raw)[0][:2] != tuple(binding):
+            return Result(None, result.onset, "binding", result.attempts)
         rate = estimate_slope(y, start, carrier, wire) if peer.time_s is None else 0.0
         peer.observe(time_s + (start + PRE_LEN / 2) * 2 / FS, frequency, rate)
     return result

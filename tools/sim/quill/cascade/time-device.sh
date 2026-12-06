@@ -12,6 +12,10 @@ export OPENBLAS_NUM_THREADS=1
 script=tools/sim/quill/cascade/cost.py
 python3 "$script" prepare "$out/iq" --platform "$platform"
 for run in 1 2 3; do
+    for action in first predicted idle idle-grant; do
+        /usr/bin/time -v -o "$out/$run-peer-$action.time" python3 tools/sim/quill/cascade/peer_benchmark.py \
+            "$action" --platform "$platform" > "$out/$run-peer-$action.csv"
+    done
     for policy in stock marker dd cascade; do
         /usr/bin/time -v -o "$out/$run-$policy.time" python3 "$script" python "$out/iq" \
             --platform "$platform" --policy "$policy" > "$out/$run-$policy.csv"

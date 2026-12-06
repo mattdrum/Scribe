@@ -17,6 +17,8 @@ import posixpath
 import re
 import subprocess
 import unicodedata
+import wiki_legacy_anchors as legacy
+
 from urllib.parse import unquote, urlsplit
 
 from markdown_it import MarkdownIt
@@ -210,6 +212,7 @@ def check(paths, include_untracked=False):
 
 
 WIKI = ROOT / "docs/wiki"
+WIKI_READINESS = ROOT / "docs/review/LIVE_WIKI_PUBLISH_READINESS.md"
 PROJECT = "/mattdrum/Scribe/"
 REPO_URL = "https://github.com" + PROJECT
 BLOB_MAIN = REPO_URL + "blob/main/"
@@ -392,15 +395,24 @@ def check_wiki(base, expected_gallery):
         nav = tuple(urlsplit(link.url).path for link in scan_markdown(slugs["_Sidebar"])[0])
         if nav != WIKI_NAV:
             problems.append("docs/wiki/_Sidebar.md: navigation order or membership changed")
-    if (gallery := slugs.get("Samples-Gallery")) and gallery.read_text(encoding="utf-8") != expected_gallery:
+    if (gallery := slugs.get("Samples-Gallery")) and legacy.strip_generated(gallery.read_text(encoding="utf-8")) != expected_gallery:
         problems.append("docs/wiki/Samples-Gallery.md: out of sync (run tools/check_readme_links.py --sync-wiki-gallery)")
     if gallery:
         try:
             problems.extend(wiki_gallery_sizes(base, gallery.read_text(encoding="utf-8")))
         except (KeyError, ValueError) as exc:
             problems.append(f"docs/wiki/Samples-Gallery.md: {exc}")
+    home = slugs.get("Home")
+    if home and not any(
+        url.startswith(BLOB_MAIN + "samples/hero/hero.sbrd") and SIZE.search(label)
+        for label, url in SIZE_LABEL.findall(home.read_text(encoding="utf-8"))
+    ):
+        problems.append("Home.md: missing measured hero file size by its native download")
     for doc in paths:
         lines = doc.read_text(encoding="utf-8").splitlines()
+        for number, line in enumerate(lines, 1):
+            if "SCRIBE-1.0-draft" in line or "federalregister.gov/documents/2026/08/14/2026-16615/" in line:
+                problems.append(f"{doc.name}:{number}: obsolete live-wiki link")
         for number, line in enumerate(lines, 1):
             prose = re.sub(r"https?://[^\s)>]+", "", line)
             for m in CALLSIGN.finditer(prose):
@@ -422,26 +434,57 @@ def check_wiki(base, expected_gallery):
     return len(paths), checked, external, problems
 
 
+def check_legacy_wiki_anchors(slugs, rows, expected):
+    resolved, problems = 0, []
+    for (page, frag), (target, anchor) in rows.items():
+        if page not in slugs or frag not in scan_markdown(slugs[page])[1]:
+            problems.append(f"missing legacy wiki bookmark {page}#{frag}")
+        elif target not in slugs or anchor not in scan_markdown(slugs[target])[1]:
+            problems.append(f"missing replacement for {page}#{frag}: {target}#{anchor}")
+        else:
+            resolved += 1
+    for page, path in slugs.items():
+        if path.read_text(encoding="utf-8") != expected[page]:
+            problems.append(f"{path.name}: out-of-date bookmark anchors or pointers")
+    return resolved, problems
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--wiki-only", action="store_true", help="skip root README link checks")
     cli.add_argument("--include-untracked", action="store_true", help="include unstaged new files")
     cli.add_argument("--base", default="origin/main", help="main ref used by published wiki links")
     cli.add_argument("--sync-wiki-gallery", action="store_true", help="refresh Examples from generated README blocks")
+    cli.add_argument("--sync-wiki-anchors", action="store_true", help="refresh legacy bookmark aliases and pointers")
     args = cli.parse_args()
     resolved = git("rev-parse", "--verify", args.base + "^{commit}")
     if resolved.returncode:
         cli.error(f"cannot resolve {args.base!r}; fetch main first")
     base = resolved.stdout.decode().strip()
     expected_gallery = wiki_gallery((ROOT / "README.md").read_text(encoding="utf-8"))
+    slugs = {p.stem: p for p in WIKI.glob("*.md")}
+    texts = {page: path.read_text(encoding="utf-8") for page, path in slugs.items()}
     if args.sync_wiki_gallery:
-        (WIKI / "Samples-Gallery.md").write_text(expected_gallery, encoding="utf-8")
+        texts["Samples-Gallery"] = expected_gallery
+    try:
+        rows = legacy.read_rows(WIKI_READINESS.read_text(encoding="utf-8"))
+        expected = legacy.add_aliases(texts, rows, github_slug)
+    except ValueError as error:
+        cli.error(str(error))
+    if args.sync_wiki_gallery or args.sync_wiki_anchors:
+        for page, body in expected.items():
+            p = slugs[page]
+            if p.read_text(encoding="utf-8") != body:
+                p.write_text(body, encoding="utf-8")
+    bookmarks, bookmark_problems = check_legacy_wiki_anchors(slugs, rows, expected)
     paths = [] if args.wiki_only else ["README.md"]
     local, remote, problems = check(paths, args.include_untracked)
     n, wiki_local, wiki_remote, wiki_problems = check_wiki(base, expected_gallery)
     problems.extend(wiki_problems)
+    problems.extend(bookmark_problems)
     for problem in problems:
         print(problem)
+    print(f"{bookmarks}/{len(rows)} legacy wiki bookmarks resolve")
     print(f"{n} wiki pages, {wiki_local} wiki/main URLs, {local} branch-local README URLs, "
           f"{wiki_remote + remote} external URLs not fetched; {len(problems)} failures")
     return bool(problems)

@@ -2,6 +2,10 @@
 
 ## A document, not a screenshot
 
+<!-- wiki-legacy-generated:start -->
+<a name="1-design-principles"></a>
+<!-- wiki-legacy-generated:end -->
+
 A SCRIBE object can contain vector drawing instructions and structured records. The receiver supplies drawing code, fonts and other assets. A map may carry waypoints and routes but not the background imagery. A schematic may send components and connections for the renderer to lay out. Animation uses timed instructions; synthesized audio is not the same as a recording or a radio waveform. See the [draft format](https://github.com/mattdrum/Scribe/blob/main/spec/scribe-1.0.md) for the exact behavior of each feature.
 
 ## A file, a stream, and a transport

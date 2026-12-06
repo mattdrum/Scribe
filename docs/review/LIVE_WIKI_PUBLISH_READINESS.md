@@ -2,7 +2,7 @@
 
 **Reviewed December 6, 2026.** [Repository candidate](https://github.com/mattdrum/Scribe/tree/9ef4413bca808c34c389fc3c4f336c56b3a37be5/docs/wiki) at `9ef4413bca808c34c389fc3c4f336c56b3a37be5`; [live wiki](https://github.com/mattdrum/Scribe/wiki) Git HEAD `9d570f381f8af4af7df0fa432b7c2bfffa33e31d`. Report only; nothing was published.
 
-**Recommendation: hold for a bookmark decision, not for the board or compression drafts.** The candidate replaces legacy examples and stale claims, preserves every page path, and passes its link and byte checks. It drops **201 legacy section anchors across 24 pages**. Preserve important external bookmarks such as Home imagery credits, Starter Pack layers, Opcodes and Maps, or explicitly accept that old fragment links will open without an exact scroll target.
+**Ready for Matthew’s separate publication decision after review and green CI.** The original audit found 201 missing legacy fragments across 24 pages. This draft restores all 201 at their original URLs, with links to the corresponding current topics. The rewritten candidate already removes the 25 wrong Home links, legacy external 404 and stale labels; the updated checker guards those fixes. The live wiki has not been changed. The reopened checklist now resolves **201/201** recorded fragments in the proposed pages.
 
 ## Every changed page and navigation file
 
@@ -36,12 +36,12 @@ The proposal does not republish old sample station data or present the legacy QU
 
 ### What waits on #110 or #121
 
-- [#110](https://github.com/mattdrum/Scribe/pull/110) is open at `89d3233` and absent from this candidate. The board figures are not asserted here. A separate artwork draft may start after #110 reaches main. Wait only if the board exhibit is required in the very first wiki sync.
+- [#110](https://github.com/mattdrum/Scribe/pull/110) was open at the audited snapshot and subsequently merged as [`520e19a`](https://github.com/mattdrum/Scribe/commit/520e19af8b92cfc9af0e9ab1161722cbccbc3d1e). A separate artwork draft is the place for the board figures. They are not asserted here. Wait only if the board exhibit must be in the first wiki sync.
 - [#121](https://github.com/mattdrum/Scribe/pull/121) is still draft at `022bef5`. Its 19,748 B file and byte-identical renders are not on the audited main. As the README and wiki point to the same asset and the wiki caption has no duplicated total, #121 need not block publishing this text. If it lands first, recheck main and the native download; do not fork the artwork.
 
 ## Publication checklist, not authorized by this report
 
-1. Decide whether to retain legacy fragments. At minimum consider Home `#imagery-credits` → About/Maps, Starter Pack `#311-layers` → the editor workflow, Opcodes `#5-opcodes` → Format Reference, and Maps `#1510-layers-basemap-data-stays-at-the-receiver` → the receiver-side basemap explanation.
+1. Run `python tools/check_readme_links.py` and confirm 201/201 bookmarks resolve in the proposed wiki. Smoke-test Home `#imagery-credits`, Starter Pack `#311-layers`, Opcodes `#5-opcodes`, and Maps `#1510-layers-basemap-data-stays-at-the-receiver` during the rendered publish review.
 2. Re-pin main and the live wiki immediately before any approved sync. Compare the staged tree, keep the previous live wiki revision as the rollback point and retain the old page slugs.
 3. Only on separate approval: smoke-test actual rendered pages, the sidebar, native downloads, embedded images/GIF, credits and sampled old fragments. GitHub Pages deployment is not GitHub wiki publication.
 
@@ -51,6 +51,8 @@ The proposal does not republish old sample station data or present the legacy QU
 git -C /path/to/readonly-wiki-clone rev-parse HEAD
 git diff --no-index /path/to/live-wiki-pages docs/wiki
 python tools/check_readme_links.py --base HEAD
+# To regenerate the compatibility blocks after a reviewed mapping edit:
+python tools/check_readme_links.py --sync-wiki-anchors
 wc -c samples/hero/hero.{sbrd,png} docs/media/readme-v2/front-art/showcase.sbrd
 ```
 
@@ -167,36 +169,215 @@ The inventory compares Markdown bytes by slug. Anchor risk compares parsed headi
 
 </details>
 
-<details><summary>All 201 absent legacy fragment IDs</summary>
+## Legacy bookmark map (201 paths)
 
-These are possible incoming bookmark regressions, not failures of the proposed internal link graph.
+Every original page and fragment is retained. If the topic moved, the old bookmark scrolls to a brief pointer on that page; the pointer links to the destination below. Where an old fragment can be reused unambiguously, it also appears as an invisible alias by the destination. When two different topics once used the same generic fragment, the original page disambiguates them.
 
-- **3D** (4): `#13-simple-3d-for-animation`, `#131-dimension-annotations-xop-64-capability-bit-8192`, `#dimensioned-models-real-designs`, `#examples-looping-gifs`.
-- **Animation** (2): `#animation-a-chunk-ancillary`, `#examples-looping-gifs`.
-- **Audio** (7): `#10-audio-u-chunk-ancillary`, `#101-opcodes`, `#102-timing-normative`, `#103-synthesis`, `#104-standard-midi-files`, `#examples-looping-gifs`, `#listen-click-a-picture-to-play-the-mp3`.
-- **Dictionaries** (17): `#32-dictionaries-registry-manifest-and-updates-places-forms-weather-phrase-book-x-chunk-ext-id-68-capability-bit-262144`, `#321-registry`, `#322-dictionary-versions-in-a-payload`, `#323-manifest-and-update-protocol`, `#324-new-lexicon-segments-ext-66-subs-36`, `#325-places-dictionary-3`, `#326-forms-dictionary-4-and-form-records-ext-68`, `#327-weather-dictionary-5`, `#328-phrase-book-dictionary-6`, `#329-measured-specdictionariessavingsmd`, `#byte-savings`, `#examples`, `#field-level`, `#ics-forms-the-drawn-gallery-sample-vs-the-same-content-as-a-form-record-ext-68`, `#text`, `#the-data`, `#updates-viewer-summary`.
-- **Equipment-Dictionary** (11): `#29-equipment-dictionary-x-chunk-ext-id-65-capability-bit-32768`, `#291-carriage`, `#292-the-dictionary`, `#293-payload`, `#294-receiver-behaviour-normative`, `#295-custom-entries`, `#296-integration-with-other-features`, `#297-size`, `#byte-savings`, `#examples`, `#the-data`.
-- **FM-Bulletin** (6): `#airtime`, `#identification`, `#in-the-app`, `#still-for-a-real-radio`, `#the-five-bytes-at-the-front-of-each-payload`, `#what-goes-on-the-air`.
-- **File-Format** (13): `#11-assembly-language-scribe-asm`, `#17-scribe-in-qr-codes-nfc-tags-and-on-paper`, `#2-primitive-encodings`, `#20-assembly-grammar`, `#25-media-type`, `#3-stream-and-chunks`, `#31-stream-header-versions-and-capabilities`, `#311-capability-classes-the-position-of-a-bit-decides`, `#32-standard-libraries-versioned-separately-from-the-core`, `#33-compression-per-chunk-and-whole-stream`, `#34-short-text-stx1`, `#35-opcode-space-and-registry`, `#4-default-state-and-coordinate-model`.
-- **Getting-Started** (3): `#1-design-principles`, `#14-conformance`, `#18-conformance-profiles`.
-- **Home** (2): `#imagery-credits`, `#scribe`.
-- **Lexicon** (13): `#30-lexicon-text-ham-terms-names-park-references-greetings-x-chunk-ext-id-66-capability-bit-65536`, `#301-carriage`, `#302-tables-lexicon-version-1-speclexiconlexicon-v1json`, `#303-payload`, `#304-receiver-behaviour-normative`, `#305-holidays-and-greetings`, `#306-smallest-on-air-encoder-rule`, `#307-optional-receiver-side-lookups-not-bundled`, `#308-suggest-or-replace-non-normative-encoder-guidance`, `#byte-savings`, `#examples`, `#gallery-samples-whole-stream-every-option`, `#the-data`.
-- **Libraries** (9): `#6-standard-tables-pre-installed`, `#b1-registry`, `#b2-palette-library-3`, `#b3-hershey-fonts-library-1`, `#b4-general-symbols-library-2-use-ids`, `#b5-schematic-use-symbols-library-5`, `#b6-map-symbols-library-10`, `#b7-part-number-table-library-9-text-values`, `#b8-ic-pin-name-table`.
-- **Maps** (13): `#15-maps-waypoints-routes-tracks-areas-and-map-tools`, `#151-records`, `#1510-layers-basemap-data-stays-at-the-receiver`, `#1511-declination-true-grid-and-magnetic-north`, `#152-projections-mapview-proj`, `#153-drawing-ops`, `#154-symbol-library-10-map-symbols-v1`, `#155-gpx-and-kml`, `#156-conformance-for-maps`, `#157-geodesy`, `#158-precision-selector`, `#159-datums`, `#imagery-credits`.
-- **Mismatch-Policy** (3): `#19-mismatch-algorithm`, `#23-versioning-and-extension-policy`, `#capability-bits-the-position-decides-the-class`.
-- **Opcodes** (4): `#5-opcodes`, `#7-curve-definitions-normative`, `#8-choosing-a-curve-form-encoder-guidance-from-measurements`, `#9-other-commands-and-what-is-core-vs-extension`.
-- **QUILL-HF** (10): `#0-summary`, `#1-conventions-shared-by-hf-and-vhfuhf`, `#2-link-budget`, `#3-fec-for-single-blocks-of-50-1000-b`, `#4-hf-candidate-designs`, `#5-simulation-simpy-200-messages-per-point-the-k--8192-run-used-66`, `#6-practical-design`, `#7-recommendation-and-alternates`, `#8-quill-hf-fast-level-1-kb-per-minute-inside-500-hz`, `#scribe-radio-modes-quill-hf-robust-and-fast-levels-and-quill-v`.
-- **QUILL-V** (8): `#caveats`, `#open-questions`, `#quill-v-vhfuhf-variants-merged-same-12-b-overhead-and-airtime-conventions`, `#v1-part-97-rules-that-bind-the-vhfuhf-designs-verified-text-ecfr-current-to-2026-11-30`, `#v2-variant-a-fm-compatible-stock-fm-transceiver-or-repeater`, `#v3-variant-b-ssb-weak-signal-tropo-meteoraircraft-scatter-eme`, `#v4-variant-c-native-digital-wide-channel-local-high-rate`, `#v5-per-design-table`.
-- **Records** (1): `#12-typed-data-records-r-chunk-ancillary`.
-- **References-and-Threads** (17): `#1-a-field-team-marks-up-a-sar-map`, `#2-a-three-message-reply-thread`, `#28-references-threads-and-store-and-forward`, `#281-overhead-at-a-glance`, `#2810-compatibility-and-the-mismatch-policy`, `#282-message-id`, `#283-ref-chunk-p`, `#284-relations`, `#285-overlay-annotate`, `#286-corrections-supersede`, `#287-missing-parents-orphans`, `#288-relation-between-parts-and-scribe-ids`, `#289-store-and-forward`, `#3-a-correction-supersedes-a-typod-net-report`, `#4-orphans-the-parent-never-arrived`, `#5-store-and-forward-over-a-lossy-multi-hop-mesh`, `#samples`.
-- **Registry** (11): `#24-registry-procedure`, `#26-test-vectors`, `#capability-bits`, `#chunk-types`, `#dictionary-ids-spec-321`, `#extension-ids`, `#libraries`, `#opcode-blocks`, `#parts-packet-kinds-and-control-subtypes`, `#record-kv-indexes`, `#ref-relations-and-selector-kinds-spec-283`.
-- **Samples-Gallery** (13): `#1-a-field-team-marks-up-a-sar-map`, `#2-a-three-message-reply-thread`, `#3-a-correction-supersedes-a-typod-net-report`, `#4-orphans-the-parent-never-arrived`, `#5-store-and-forward-over-a-lossy-multi-hop-mesh`, `#all-samples`, `#animation-looping-gifs-rendered-frame-by-frame-by-the-scribe-renderer`, `#audio-click-the-picture-to-play-the-mp3`, `#dimensioned-models-real-designs-real-sizes`, `#imagery-credits`, `#references-threads-and-store-and-forward`, `#samples-gallery`, `#scribe-sample-gallery`.
-- **Schematics** (7): `#16-schematics-schem-op-library-9`, `#161-payload`, `#162-connectivity-normative`, `#163-autorouting-informative`, `#164-extensibility`, `#165-library-9-symbols-schematic-std-v1`, `#166-receivers-without-schem-normative`.
-- **Security** (2): `#21-security-considerations`, `#22-part-97`.
-- **Starter-Pack** (17): `#31-starter-pack-templates-themes-blocks-and-template-by-reference-x-chunk-ext-id-67-capability-bit-131072`, `#311-layers`, `#312-slots`, `#313-themes`, `#314-the-pack-and-its-manifest`, `#315-template-reference-payload`, `#316-capability-bit-and-receiver-behaviour-normative`, `#317-filled-in-cards`, `#318-byte-cost`, `#319-not-in-version-1`, `#byte-cost-per-theme`, `#drop-in-blocks`, `#every-template`, `#every-template-with-every-theme`, `#every-theme`, `#the-data`, `#using-it`.
-- **Transport** (8): `#1-links-and-mtu`, `#2-packet-format`, `#3-erasure-code`, `#4-repair-requests-feedback`, `#5-reassembly-rules`, `#6-progressive-render`, `#7-limits-and-non-goals-v0`, `#8-store-and-forward-additions-relay-fetch-have`.
-
-</details>
+<!-- wiki-legacy-anchors:start -->
+| Existing wiki bookmark | Current destination |
+|---|---|
+| `3D#13-simple-3d-for-animation` | [`Format-Reference#wire-structure-and-drawing-operations`](../wiki/Format-Reference.md#wire-structure-and-drawing-operations) |
+| `3D#131-dimension-annotations-xop-64-capability-bit-8192` | [`Samples-Gallery#dimensions`](../wiki/Samples-Gallery.md#dimensions) |
+| `3D#dimensioned-models-real-designs` | [`Samples-Gallery#dimensions`](../wiki/Samples-Gallery.md#dimensions) |
+| `3D#examples-looping-gifs` | [`Samples-Gallery#model-3d`](../wiki/Samples-Gallery.md#model-3d) |
+| `Animation#animation-a-chunk-ancillary` | [`Format-Reference#wire-structure-and-drawing-operations`](../wiki/Format-Reference.md#wire-structure-and-drawing-operations) |
+| `Animation#examples-looping-gifs` | [`Samples-Gallery#animation`](../wiki/Samples-Gallery.md#animation) |
+| `Audio#10-audio-u-chunk-ancillary` | [`Format-Reference#wire-structure-and-drawing-operations`](../wiki/Format-Reference.md#wire-structure-and-drawing-operations) |
+| `Audio#101-opcodes` | [`Format-Reference#wire-structure-and-drawing-operations`](../wiki/Format-Reference.md#wire-structure-and-drawing-operations) |
+| `Audio#102-timing-normative` | [`Format-Reference#wire-structure-and-drawing-operations`](../wiki/Format-Reference.md#wire-structure-and-drawing-operations) |
+| `Audio#103-synthesis` | [`Samples-Gallery#audio`](../wiki/Samples-Gallery.md#audio) |
+| `Audio#104-standard-midi-files` | [`Samples-Gallery#audio`](../wiki/Samples-Gallery.md#audio) |
+| `Audio#examples-looping-gifs` | [`Samples-Gallery#audio`](../wiki/Samples-Gallery.md#audio) |
+| `Audio#listen-click-a-picture-to-play-the-mp3` | [`Samples-Gallery#audio`](../wiki/Samples-Gallery.md#audio) |
+| `Dictionaries#32-dictionaries-registry-manifest-and-updates-places-forms-weather-phrase-book-x-chunk-ext-id-68-capability-bit-262144` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Dictionaries#321-registry` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Dictionaries#322-dictionary-versions-in-a-payload` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Dictionaries#323-manifest-and-update-protocol` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Dictionaries#324-new-lexicon-segments-ext-66-subs-36` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Dictionaries#325-places-dictionary-3` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Dictionaries#326-forms-dictionary-4-and-form-records-ext-68` | [`Samples-Gallery#ics213`](../wiki/Samples-Gallery.md#ics213) |
+| `Dictionaries#327-weather-dictionary-5` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Dictionaries#328-phrase-book-dictionary-6` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Dictionaries#329-measured-specdictionariessavingsmd` | [`Format-Reference#measured-behavior-and-vectors`](../wiki/Format-Reference.md#measured-behavior-and-vectors) |
+| `Dictionaries#byte-savings` | [`Format-Reference#measured-behavior-and-vectors`](../wiki/Format-Reference.md#measured-behavior-and-vectors) |
+| `Dictionaries#examples` | [`Samples-Gallery#form-reply`](../wiki/Samples-Gallery.md#form-reply) |
+| `Dictionaries#field-level` | [`Samples-Gallery#ics213`](../wiki/Samples-Gallery.md#ics213) |
+| `Dictionaries#ics-forms-the-drawn-gallery-sample-vs-the-same-content-as-a-form-record-ext-68` | [`Samples-Gallery#ics213`](../wiki/Samples-Gallery.md#ics213) |
+| `Dictionaries#text` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Dictionaries#the-data` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Dictionaries#updates-viewer-summary` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Equipment-Dictionary#29-equipment-dictionary-x-chunk-ext-id-65-capability-bit-32768` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Equipment-Dictionary#291-carriage` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Equipment-Dictionary#292-the-dictionary` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Equipment-Dictionary#293-payload` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Equipment-Dictionary#294-receiver-behaviour-normative` | [`Profiles-and-Compatibility#profiles-and-compatibility`](../wiki/Profiles-and-Compatibility.md#profiles-and-compatibility) |
+| `Equipment-Dictionary#295-custom-entries` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Equipment-Dictionary#296-integration-with-other-features` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Equipment-Dictionary#297-size` | [`Format-Reference#measured-behavior-and-vectors`](../wiki/Format-Reference.md#measured-behavior-and-vectors) |
+| `Equipment-Dictionary#byte-savings` | [`Format-Reference#measured-behavior-and-vectors`](../wiki/Format-Reference.md#measured-behavior-and-vectors) |
+| `Equipment-Dictionary#examples` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Equipment-Dictionary#the-data` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `FM-Bulletin#airtime` | [`QUILL#operating-limits-and-separate-fm-tools`](../wiki/QUILL.md#operating-limits-and-separate-fm-tools) |
+| `FM-Bulletin#identification` | [`QUILL#operating-limits-and-separate-fm-tools`](../wiki/QUILL.md#operating-limits-and-separate-fm-tools) |
+| `FM-Bulletin#in-the-app` | [`Editor#editor`](../wiki/Editor.md#editor) |
+| `FM-Bulletin#still-for-a-real-radio` | [`QUILL#operating-limits-and-separate-fm-tools`](../wiki/QUILL.md#operating-limits-and-separate-fm-tools) |
+| `FM-Bulletin#the-five-bytes-at-the-front-of-each-payload` | [`QUILL#operating-limits-and-separate-fm-tools`](../wiki/QUILL.md#operating-limits-and-separate-fm-tools) |
+| `FM-Bulletin#what-goes-on-the-air` | [`QUILL#operating-limits-and-separate-fm-tools`](../wiki/QUILL.md#operating-limits-and-separate-fm-tools) |
+| `File-Format#11-assembly-language-scribe-asm` | [`Getting-Started#render-from-the-command-line`](../wiki/Getting-Started.md#render-from-the-command-line) |
+| `File-Format#17-scribe-in-qr-codes-nfc-tags-and-on-paper` | [`Format-Reference#wire-structure-and-drawing-operations`](../wiki/Format-Reference.md#wire-structure-and-drawing-operations) |
+| `File-Format#2-primitive-encodings` | [`Format-Reference#wire-structure-and-drawing-operations`](../wiki/Format-Reference.md#wire-structure-and-drawing-operations) |
+| `File-Format#20-assembly-grammar` | [`Getting-Started#render-from-the-command-line`](../wiki/Getting-Started.md#render-from-the-command-line) |
+| `File-Format#25-media-type` | [`Format-Reference#wire-structure-and-drawing-operations`](../wiki/Format-Reference.md#wire-structure-and-drawing-operations) |
+| `File-Format#3-stream-and-chunks` | [`Format-Reference#wire-structure-and-drawing-operations`](../wiki/Format-Reference.md#wire-structure-and-drawing-operations) |
+| `File-Format#31-stream-header-versions-and-capabilities` | [`Profiles-and-Compatibility#profiles-and-compatibility`](../wiki/Profiles-and-Compatibility.md#profiles-and-compatibility) |
+| `File-Format#311-capability-classes-the-position-of-a-bit-decides` | [`Profiles-and-Compatibility#profiles-and-compatibility`](../wiki/Profiles-and-Compatibility.md#profiles-and-compatibility) |
+| `File-Format#32-standard-libraries-versioned-separately-from-the-core` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `File-Format#33-compression-per-chunk-and-whole-stream` | [`Format-Reference#wire-structure-and-drawing-operations`](../wiki/Format-Reference.md#wire-structure-and-drawing-operations) |
+| `File-Format#34-short-text-stx1` | [`Format-Reference#wire-structure-and-drawing-operations`](../wiki/Format-Reference.md#wire-structure-and-drawing-operations) |
+| `File-Format#35-opcode-space-and-registry` | [`Format-Reference#wire-structure-and-drawing-operations`](../wiki/Format-Reference.md#wire-structure-and-drawing-operations) |
+| `File-Format#4-default-state-and-coordinate-model` | [`Format-Reference#wire-structure-and-drawing-operations`](../wiki/Format-Reference.md#wire-structure-and-drawing-operations) |
+| `Getting-Started#1-design-principles` | [`Concepts#a-document-not-a-screenshot`](../wiki/Concepts.md#a-document-not-a-screenshot) |
+| `Getting-Started#14-conformance` | [`Format-Reference#measured-behavior-and-vectors`](../wiki/Format-Reference.md#measured-behavior-and-vectors) |
+| `Getting-Started#18-conformance-profiles` | [`Profiles-and-Compatibility#profiles-and-compatibility`](../wiki/Profiles-and-Compatibility.md#profiles-and-compatibility) |
+| `Home#imagery-credits` | [`About#credits`](../wiki/About.md#credits) |
+| `Home#scribe` | [`Home#scribe-project-guide`](../wiki/Home.md#scribe-project-guide) |
+| `Lexicon#30-lexicon-text-ham-terms-names-park-references-greetings-x-chunk-ext-id-66-capability-bit-65536` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Lexicon#301-carriage` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Lexicon#302-tables-lexicon-version-1-speclexiconlexicon-v1json` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Lexicon#303-payload` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Lexicon#304-receiver-behaviour-normative` | [`Profiles-and-Compatibility#profiles-and-compatibility`](../wiki/Profiles-and-Compatibility.md#profiles-and-compatibility) |
+| `Lexicon#305-holidays-and-greetings` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Lexicon#306-smallest-on-air-encoder-rule` | [`Format-Reference#measured-behavior-and-vectors`](../wiki/Format-Reference.md#measured-behavior-and-vectors) |
+| `Lexicon#307-optional-receiver-side-lookups-not-bundled` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Lexicon#308-suggest-or-replace-non-normative-encoder-guidance` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Lexicon#byte-savings` | [`Format-Reference#measured-behavior-and-vectors`](../wiki/Format-Reference.md#measured-behavior-and-vectors) |
+| `Lexicon#examples` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Lexicon#gallery-samples-whole-stream-every-option` | [`Format-Reference#measured-behavior-and-vectors`](../wiki/Format-Reference.md#measured-behavior-and-vectors) |
+| `Lexicon#the-data` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Libraries#6-standard-tables-pre-installed` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Libraries#b1-registry` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Libraries#b2-palette-library-3` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Libraries#b3-hershey-fonts-library-1` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Libraries#b4-general-symbols-library-2-use-ids` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Libraries#b5-schematic-use-symbols-library-5` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Libraries#b6-map-symbols-library-10` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Libraries#b7-part-number-table-library-9-text-values` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Libraries#b8-ic-pin-name-table` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Maps#15-maps-waypoints-routes-tracks-areas-and-map-tools` | [`Maps#map-objects-and-route-overlays`](../wiki/Maps.md#map-objects-and-route-overlays) |
+| `Maps#151-records` | [`Maps#map-objects-and-route-overlays`](../wiki/Maps.md#map-objects-and-route-overlays) |
+| `Maps#1510-layers-basemap-data-stays-at-the-receiver` | [`Maps#receiver-side-basemaps-and-credits`](../wiki/Maps.md#receiver-side-basemaps-and-credits) |
+| `Maps#1511-declination-true-grid-and-magnetic-north` | [`Maps#map-objects-and-route-overlays`](../wiki/Maps.md#map-objects-and-route-overlays) |
+| `Maps#152-projections-mapview-proj` | [`Maps#map-objects-and-route-overlays`](../wiki/Maps.md#map-objects-and-route-overlays) |
+| `Maps#153-drawing-ops` | [`Maps#map-objects-and-route-overlays`](../wiki/Maps.md#map-objects-and-route-overlays) |
+| `Maps#154-symbol-library-10-map-symbols-v1` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Maps#155-gpx-and-kml` | [`Editor#saving-and-exporting`](../wiki/Editor.md#saving-and-exporting) |
+| `Maps#156-conformance-for-maps` | [`Format-Reference#measured-behavior-and-vectors`](../wiki/Format-Reference.md#measured-behavior-and-vectors) |
+| `Maps#157-geodesy` | [`Maps#map-objects-and-route-overlays`](../wiki/Maps.md#map-objects-and-route-overlays) |
+| `Maps#158-precision-selector` | [`Maps#map-objects-and-route-overlays`](../wiki/Maps.md#map-objects-and-route-overlays) |
+| `Maps#159-datums` | [`Maps#map-objects-and-route-overlays`](../wiki/Maps.md#map-objects-and-route-overlays) |
+| `Maps#imagery-credits` | [`Maps#receiver-side-basemaps-and-credits`](../wiki/Maps.md#receiver-side-basemaps-and-credits) |
+| `Mismatch-Policy#19-mismatch-algorithm` | [`Profiles-and-Compatibility#profiles-and-compatibility`](../wiki/Profiles-and-Compatibility.md#profiles-and-compatibility) |
+| `Mismatch-Policy#23-versioning-and-extension-policy` | [`Profiles-and-Compatibility#profiles-and-compatibility`](../wiki/Profiles-and-Compatibility.md#profiles-and-compatibility) |
+| `Mismatch-Policy#capability-bits-the-position-decides-the-class` | [`Profiles-and-Compatibility#profiles-and-compatibility`](../wiki/Profiles-and-Compatibility.md#profiles-and-compatibility) |
+| `Opcodes#5-opcodes` | [`Format-Reference#wire-structure-and-drawing-operations`](../wiki/Format-Reference.md#wire-structure-and-drawing-operations) |
+| `Opcodes#7-curve-definitions-normative` | [`Format-Reference#wire-structure-and-drawing-operations`](../wiki/Format-Reference.md#wire-structure-and-drawing-operations) |
+| `Opcodes#8-choosing-a-curve-form-encoder-guidance-from-measurements` | [`Format-Reference#wire-structure-and-drawing-operations`](../wiki/Format-Reference.md#wire-structure-and-drawing-operations) |
+| `Opcodes#9-other-commands-and-what-is-core-vs-extension` | [`Profiles-and-Compatibility#profiles-and-compatibility`](../wiki/Profiles-and-Compatibility.md#profiles-and-compatibility) |
+| `QUILL-HF#0-summary` | [`QUILL#offline-modem-evidence`](../wiki/QUILL.md#offline-modem-evidence) |
+| `QUILL-HF#1-conventions-shared-by-hf-and-vhfuhf` | [`QUILL#offline-modem-evidence`](../wiki/QUILL.md#offline-modem-evidence) |
+| `QUILL-HF#2-link-budget` | [`QUILL#offline-modem-evidence`](../wiki/QUILL.md#offline-modem-evidence) |
+| `QUILL-HF#3-fec-for-single-blocks-of-50-1000-b` | [`QUILL#offline-modem-evidence`](../wiki/QUILL.md#offline-modem-evidence) |
+| `QUILL-HF#4-hf-candidate-designs` | [`QUILL#offline-modem-evidence`](../wiki/QUILL.md#offline-modem-evidence) |
+| `QUILL-HF#5-simulation-simpy-200-messages-per-point-the-k--8192-run-used-66` | [`QUILL#offline-modem-evidence`](../wiki/QUILL.md#offline-modem-evidence) |
+| `QUILL-HF#6-practical-design` | [`QUILL#offline-modem-evidence`](../wiki/QUILL.md#offline-modem-evidence) |
+| `QUILL-HF#7-recommendation-and-alternates` | [`QUILL#offline-modem-evidence`](../wiki/QUILL.md#offline-modem-evidence) |
+| `QUILL-HF#8-quill-hf-fast-level-1-kb-per-minute-inside-500-hz` | [`QUILL#offline-modem-evidence`](../wiki/QUILL.md#offline-modem-evidence) |
+| `QUILL-HF#scribe-radio-modes-quill-hf-robust-and-fast-levels-and-quill-v` | [`QUILL#offline-modem-evidence`](../wiki/QUILL.md#offline-modem-evidence) |
+| `QUILL-V#caveats` | [`QUILL#offline-modem-evidence`](../wiki/QUILL.md#offline-modem-evidence) |
+| `QUILL-V#open-questions` | [`QUILL#offline-modem-evidence`](../wiki/QUILL.md#offline-modem-evidence) |
+| `QUILL-V#quill-v-vhfuhf-variants-merged-same-12-b-overhead-and-airtime-conventions` | [`QUILL#offline-modem-evidence`](../wiki/QUILL.md#offline-modem-evidence) |
+| `QUILL-V#v1-part-97-rules-that-bind-the-vhfuhf-designs-verified-text-ecfr-current-to-2026-11-30` | [`Licensing-and-Amateur-Rules#united-states-amateur-service`](../wiki/Licensing-and-Amateur-Rules.md#united-states-amateur-service) |
+| `QUILL-V#v2-variant-a-fm-compatible-stock-fm-transceiver-or-repeater` | [`QUILL#operating-limits-and-separate-fm-tools`](../wiki/QUILL.md#operating-limits-and-separate-fm-tools) |
+| `QUILL-V#v3-variant-b-ssb-weak-signal-tropo-meteoraircraft-scatter-eme` | [`QUILL#offline-modem-evidence`](../wiki/QUILL.md#offline-modem-evidence) |
+| `QUILL-V#v4-variant-c-native-digital-wide-channel-local-high-rate` | [`QUILL#offline-modem-evidence`](../wiki/QUILL.md#offline-modem-evidence) |
+| `QUILL-V#v5-per-design-table` | [`QUILL#offline-modem-evidence`](../wiki/QUILL.md#offline-modem-evidence) |
+| `Records#12-typed-data-records-r-chunk-ancillary` | [`Format-Reference#wire-structure-and-drawing-operations`](../wiki/Format-Reference.md#wire-structure-and-drawing-operations) |
+| `References-and-Threads#1-a-field-team-marks-up-a-sar-map` | [`Samples-Gallery#position-report`](../wiki/Samples-Gallery.md#position-report) |
+| `References-and-Threads#2-a-three-message-reply-thread` | [`Exchanges#offline-exchange-examples`](../wiki/Exchanges.md#offline-exchange-examples) |
+| `References-and-Threads#28-references-threads-and-store-and-forward` | [`Exchanges#references-and-delivery`](../wiki/Exchanges.md#references-and-delivery) |
+| `References-and-Threads#281-overhead-at-a-glance` | [`Samples-Gallery#summary`](../wiki/Samples-Gallery.md#summary) |
+| `References-and-Threads#2810-compatibility-and-the-mismatch-policy` | [`Profiles-and-Compatibility#profiles-and-compatibility`](../wiki/Profiles-and-Compatibility.md#profiles-and-compatibility) |
+| `References-and-Threads#282-message-id` | [`Exchanges#references-and-delivery`](../wiki/Exchanges.md#references-and-delivery) |
+| `References-and-Threads#283-ref-chunk-p` | [`Format-Reference#wire-structure-and-drawing-operations`](../wiki/Format-Reference.md#wire-structure-and-drawing-operations) |
+| `References-and-Threads#284-relations` | [`Exchanges#references-and-delivery`](../wiki/Exchanges.md#references-and-delivery) |
+| `References-and-Threads#285-overlay-annotate` | [`Samples-Gallery#position-report`](../wiki/Samples-Gallery.md#position-report) |
+| `References-and-Threads#286-corrections-supersede` | [`Exchanges#references-and-delivery`](../wiki/Exchanges.md#references-and-delivery) |
+| `References-and-Threads#287-missing-parents-orphans` | [`Exchanges#references-and-delivery`](../wiki/Exchanges.md#references-and-delivery) |
+| `References-and-Threads#288-relation-between-parts-and-scribe-ids` | [`Exchanges#references-and-delivery`](../wiki/Exchanges.md#references-and-delivery) |
+| `References-and-Threads#289-store-and-forward` | [`Exchanges#references-and-delivery`](../wiki/Exchanges.md#references-and-delivery) |
+| `References-and-Threads#3-a-correction-supersedes-a-typod-net-report` | [`Exchanges#references-and-delivery`](../wiki/Exchanges.md#references-and-delivery) |
+| `References-and-Threads#4-orphans-the-parent-never-arrived` | [`Exchanges#references-and-delivery`](../wiki/Exchanges.md#references-and-delivery) |
+| `References-and-Threads#5-store-and-forward-over-a-lossy-multi-hop-mesh` | [`Exchanges#references-and-delivery`](../wiki/Exchanges.md#references-and-delivery) |
+| `References-and-Threads#samples` | [`Exchanges#offline-exchange-examples`](../wiki/Exchanges.md#offline-exchange-examples) |
+| `Registry#24-registry-procedure` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Registry#26-test-vectors` | [`Format-Reference#measured-behavior-and-vectors`](../wiki/Format-Reference.md#measured-behavior-and-vectors) |
+| `Registry#capability-bits` | [`Profiles-and-Compatibility#profiles-and-compatibility`](../wiki/Profiles-and-Compatibility.md#profiles-and-compatibility) |
+| `Registry#chunk-types` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Registry#dictionary-ids-spec-321` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Registry#extension-ids` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Registry#libraries` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Registry#opcode-blocks` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Registry#parts-packet-kinds-and-control-subtypes` | [`Format-Reference#link-and-transport-framing`](../wiki/Format-Reference.md#link-and-transport-framing) |
+| `Registry#record-kv-indexes` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Registry#ref-relations-and-selector-kinds-spec-283` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Samples-Gallery#1-a-field-team-marks-up-a-sar-map` | [`Samples-Gallery#position-report`](../wiki/Samples-Gallery.md#position-report) |
+| `Samples-Gallery#2-a-three-message-reply-thread` | [`Exchanges#references-and-delivery`](../wiki/Exchanges.md#references-and-delivery) |
+| `Samples-Gallery#3-a-correction-supersedes-a-typod-net-report` | [`Exchanges#references-and-delivery`](../wiki/Exchanges.md#references-and-delivery) |
+| `Samples-Gallery#4-orphans-the-parent-never-arrived` | [`Exchanges#references-and-delivery`](../wiki/Exchanges.md#references-and-delivery) |
+| `Samples-Gallery#5-store-and-forward-over-a-lossy-multi-hop-mesh` | [`Exchanges#references-and-delivery`](../wiki/Exchanges.md#references-and-delivery) |
+| `Samples-Gallery#all-samples` | [`Samples-Gallery#rendered-examples-and-downloads`](../wiki/Samples-Gallery.md#rendered-examples-and-downloads) |
+| `Samples-Gallery#animation-looping-gifs-rendered-frame-by-frame-by-the-scribe-renderer` | [`Samples-Gallery#animation`](../wiki/Samples-Gallery.md#animation) |
+| `Samples-Gallery#audio-click-the-picture-to-play-the-mp3` | [`Samples-Gallery#audio`](../wiki/Samples-Gallery.md#audio) |
+| `Samples-Gallery#dimensioned-models-real-designs-real-sizes` | [`Samples-Gallery#dimensions`](../wiki/Samples-Gallery.md#dimensions) |
+| `Samples-Gallery#imagery-credits` | [`About#credits`](../wiki/About.md#credits) |
+| `Samples-Gallery#references-threads-and-store-and-forward` | [`Exchanges#references-and-delivery`](../wiki/Exchanges.md#references-and-delivery) |
+| `Samples-Gallery#samples-gallery` | [`Samples-Gallery#rendered-examples-and-downloads`](../wiki/Samples-Gallery.md#rendered-examples-and-downloads) |
+| `Samples-Gallery#scribe-sample-gallery` | [`Samples-Gallery#rendered-examples-and-downloads`](../wiki/Samples-Gallery.md#rendered-examples-and-downloads) |
+| `Schematics#16-schematics-schem-op-library-9` | [`Samples-Gallery#schematic`](../wiki/Samples-Gallery.md#schematic) |
+| `Schematics#161-payload` | [`Format-Reference#wire-structure-and-drawing-operations`](../wiki/Format-Reference.md#wire-structure-and-drawing-operations) |
+| `Schematics#162-connectivity-normative` | [`Format-Reference#wire-structure-and-drawing-operations`](../wiki/Format-Reference.md#wire-structure-and-drawing-operations) |
+| `Schematics#163-autorouting-informative` | [`Format-Reference#wire-structure-and-drawing-operations`](../wiki/Format-Reference.md#wire-structure-and-drawing-operations) |
+| `Schematics#164-extensibility` | [`Format-Reference#wire-structure-and-drawing-operations`](../wiki/Format-Reference.md#wire-structure-and-drawing-operations) |
+| `Schematics#165-library-9-symbols-schematic-std-v1` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Schematics#166-receivers-without-schem-normative` | [`Profiles-and-Compatibility#profiles-and-compatibility`](../wiki/Profiles-and-Compatibility.md#profiles-and-compatibility) |
+| `Security#21-security-considerations` | [`Contributing#contributing`](../wiki/Contributing.md#contributing) |
+| `Security#22-part-97` | [`Licensing-and-Amateur-Rules#united-states-amateur-service`](../wiki/Licensing-and-Amateur-Rules.md#united-states-amateur-service) |
+| `Starter-Pack#31-starter-pack-templates-themes-blocks-and-template-by-reference-x-chunk-ext-id-67-capability-bit-131072` | [`Editor#templates-styles-and-themes`](../wiki/Editor.md#templates-styles-and-themes) |
+| `Starter-Pack#311-layers` | [`Editor#templates-styles-and-themes`](../wiki/Editor.md#templates-styles-and-themes) |
+| `Starter-Pack#312-slots` | [`Editor#templates-styles-and-themes`](../wiki/Editor.md#templates-styles-and-themes) |
+| `Starter-Pack#313-themes` | [`Editor#templates-styles-and-themes`](../wiki/Editor.md#templates-styles-and-themes) |
+| `Starter-Pack#314-the-pack-and-its-manifest` | [`Format-Reference#shared-resources-and-registries`](../wiki/Format-Reference.md#shared-resources-and-registries) |
+| `Starter-Pack#315-template-reference-payload` | [`Format-Reference#wire-structure-and-drawing-operations`](../wiki/Format-Reference.md#wire-structure-and-drawing-operations) |
+| `Starter-Pack#316-capability-bit-and-receiver-behaviour-normative` | [`Profiles-and-Compatibility#profiles-and-compatibility`](../wiki/Profiles-and-Compatibility.md#profiles-and-compatibility) |
+| `Starter-Pack#317-filled-in-cards` | [`Samples-Gallery#qsl`](../wiki/Samples-Gallery.md#qsl) |
+| `Starter-Pack#318-byte-cost` | [`Format-Reference#measured-behavior-and-vectors`](../wiki/Format-Reference.md#measured-behavior-and-vectors) |
+| `Starter-Pack#319-not-in-version-1` | [`Editor#templates-styles-and-themes`](../wiki/Editor.md#templates-styles-and-themes) |
+| `Starter-Pack#byte-cost-per-theme` | [`Format-Reference#measured-behavior-and-vectors`](../wiki/Format-Reference.md#measured-behavior-and-vectors) |
+| `Starter-Pack#drop-in-blocks` | [`Editor#templates-styles-and-themes`](../wiki/Editor.md#templates-styles-and-themes) |
+| `Starter-Pack#every-template` | [`Samples-Gallery#qsl`](../wiki/Samples-Gallery.md#qsl) |
+| `Starter-Pack#every-template-with-every-theme` | [`Samples-Gallery#qsl`](../wiki/Samples-Gallery.md#qsl) |
+| `Starter-Pack#every-theme` | [`Samples-Gallery#qsl`](../wiki/Samples-Gallery.md#qsl) |
+| `Starter-Pack#the-data` | [`Editor#templates-styles-and-themes`](../wiki/Editor.md#templates-styles-and-themes) |
+| `Starter-Pack#using-it` | [`Editor#templates-styles-and-themes`](../wiki/Editor.md#templates-styles-and-themes) |
+| `Transport#1-links-and-mtu` | [`Format-Reference#link-and-transport-framing`](../wiki/Format-Reference.md#link-and-transport-framing) |
+| `Transport#2-packet-format` | [`Format-Reference#link-and-transport-framing`](../wiki/Format-Reference.md#link-and-transport-framing) |
+| `Transport#3-erasure-code` | [`Format-Reference#link-and-transport-framing`](../wiki/Format-Reference.md#link-and-transport-framing) |
+| `Transport#4-repair-requests-feedback` | [`Format-Reference#link-and-transport-framing`](../wiki/Format-Reference.md#link-and-transport-framing) |
+| `Transport#5-reassembly-rules` | [`Format-Reference#link-and-transport-framing`](../wiki/Format-Reference.md#link-and-transport-framing) |
+| `Transport#6-progressive-render` | [`Profiles-and-Compatibility#profiles-and-compatibility`](../wiki/Profiles-and-Compatibility.md#profiles-and-compatibility) |
+| `Transport#7-limits-and-non-goals-v0` | [`Format-Reference#link-and-transport-framing`](../wiki/Format-Reference.md#link-and-transport-framing) |
+| `Transport#8-store-and-forward-additions-relay-fetch-have` | [`Exchanges#references-and-delivery`](../wiki/Exchanges.md#references-and-delivery) |
+<!-- wiki-legacy-anchors:end -->
 <details><summary>Repeated animation, audio and model captions</summary>
 
 These captions do not consistently specify file versus stream form, so both comparators are shown. They refer to the older assets, not the new gallery.

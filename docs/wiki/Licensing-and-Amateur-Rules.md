@@ -4,6 +4,11 @@ The [project license](https://github.com/mattdrum/Scribe/blob/main/LICENSE) cove
 
 ## United States amateur service
 
+<!-- wiki-legacy-generated:start -->
+<a name="22-part-97"></a>
+<a name="v1-part-97-rules-that-bind-the-vhfuhf-designs-verified-text-ecfr-current-to-2026-11-30"></a>
+<!-- wiki-legacy-generated:end -->
+
 This is a project guide, not legal advice or an operating authorization. QUILL's published results are simulations or offline file tests. You can use SCRIBE files locally and exchange them by non-radio means without using QUILL. For any amateur operation, read the current FCC rules and verify the band, operator privileges, station-control method and type of traffic. Other jurisdictions have their own rules.
 
 | Topic | Check before use |

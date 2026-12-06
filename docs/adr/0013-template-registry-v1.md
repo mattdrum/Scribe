@@ -490,7 +490,8 @@ render(card):
            else family_generic[T >> 8] if 256 <= T < 12288 and family known
            else MINIMAL                                  # 27 + style kv for non-QSL slots
       warn("library vN or newer"); fallback = true
-  S = style_id in style_set(T)  (or T' default style if T was replaced)
+  S = style_id in style_set(T)
+  if T was replaced: use known hint style (key 2) only with the selected hint template, else its default style
   if S unknown or S does not fit T: S = default_style(T); warn
   H = theme_id; if H unknown: H = default_theme(S) or library default (2 modern); warn (quiet)
   unknown switch keys: ignore (quiet)
@@ -513,7 +514,7 @@ An unknown style or theme on its own gives a shorter note: "Shown with the defau
 
 ### 5.3 Mapping the 26 alpha "templates"
 
-The alpha ids become aliases. Encoders MAY keep sending alias ids, because they are the cheapest way to express those exact (template, style) pairs.
+The alpha ids are frozen aliases. The style index in each row belongs to the shared set in §7.1. Encoders MAY keep sending alias ids, because they are the cheapest way to express those exact (template, style) pairs.
 
 | alias | alpha name | → template | → style (in that template's set) |
 |---:|---|---|---|
@@ -527,9 +528,9 @@ The alpha ids become aliases. Encoders MAY keep sending alias ids, because they 
 | 8 | contest-p | 80 contest-qso | 2 contest-portrait |
 | 9 | pota-l | 61 pota-qso | 1 pota-landscape |
 | 10 | pota-p | 61 pota-qso | 2 pota-portrait |
-| 11 | pota-l-multi | 62 pota-log | 1 pota-log-landscape |
-| 12 | sota-l | 63 sota-qso | 1 sota-landscape |
-| 13 | sota-p | 63 sota-qso | 2 sota-portrait |
+| 11 | pota-l-multi | 62 pota-log | 3 pota-log-landscape |
+| 12 | sota-l | 63 sota-qso | 3 sota-landscape |
+| 13 | sota-p | 63 sota-qso | 4 sota-portrait |
 | 14 | dx-l | 27 qsl | 5 dx-landscape |
 | 15 | dx-p | 27 qsl | 6 dx-portrait |
 | 16 | dx-l-multi | 28 qsl-log | 2 dx-log-landscape |
@@ -537,10 +538,10 @@ The alpha ids become aliases. Encoders MAY keep sending alias ids, because they 
 | 18 | sat-p | 230 sat-qso | 2 sat-portrait |
 | 19 | holiday-l | 27 qsl | 7 holiday-landscape (default theme 8 christmas) |
 | 20 | holiday-p | 27 qsl | 8 holiday-portrait |
-| 21 | swl-l | 30 swl-report | 1 swl-landscape |
-| 22 | swl-p | 30 swl-report | 2 swl-portrait |
-| 23 | ft8-l | 29 qsl-digital (snr fields, FT slot time) | 1 ft8-landscape |
-| 24 | ft8-p | 29 qsl-digital | 2 ft8-portrait |
+| 21 | swl-l | 30 swl-report | 11 swl-landscape |
+| 22 | swl-p | 30 swl-report | 12 swl-portrait |
+| 23 | ft8-l | 29 qsl-digital (snr fields, FT slot time) | 9 ft8-landscape |
+| 24 | ft8-p | 29 qsl-digital | 10 ft8-portrait |
 | 25 | eyeball-l | 181 eyeball | 1 eyeball-landscape |
 | 26 | eyeball-p | 181 eyeball | 2 eyeball-portrait |
 
@@ -779,7 +780,7 @@ The **palette override** keeps the alpha form (bit 1): the first override costs 
 
 ### 7.4 On-air cost: template + style + theme + switches + fields
 
-**Example card:** a fictional QSL from K4XYZ to N0CALL, 2026-11-28 1432Z, 20m SSB, 59/57, FM18.
+**Example card:** a QSL from W1QTH to WA4XAB, 2026-11-28 1432Z, 20m SSB, 59/57, FN31.
 
 | part | bytes |
 |---|---:|
@@ -817,7 +818,7 @@ All of these fit in a single Rattlegram FM frame group well under the 77 B / 1.6
 - The v1 baseline manifest indexes the objects actually shipped on main. Legacy aliases refer to the compiled SBTP file as one distribution asset. Independent composed styles enter the next published distribution. For baseline JSON objects, canonical bytes are UTF-8, keys sorted by Unicode scalar, no whitespace, standard JSON string escapes (non-ASCII literal), finite decimal numbers in plain notation without insignificant fractional zeroes, and zero rendered as 0. The file digest covers exact repository bytes. The inventory checker recomputes each object and file hash. A draft inventory confers no signing authority.
 - **Master reference.** The GitHub repository **`mattdrum/Scribe`** is the master (ADR 0008 publishing authority). The signed library manifest is published from that repo. **Matthew holds the project signing key.** Apps treat only a manifest signed by that key as master. A third-party or unsigned manifest is never master.
 - **Object hash:** digest of the canonical compiled object, prefixed by an **algorithm id** (§14.1). Algorithm 1 is SHA-256 (the same id as HASH op 0xA9 / ADR 0004). Canonical means sorted-key JSON (UTF-8, no whitespace) for definitions, plus the compiled `T` bytes for styles.
-  - The manifest lists `alg` and the full digest per object.
+  - The manifest lists `alg` and the full digest per object. For the bundled enum tables the object IDs are 1 bands, 2 modes, 3 qsl_req. Their canonical definitions include the numeric id, name and ordered values.
   - On air, and in OTA, algorithm 1 uses the first **8 B** of the SHA-256 digest after the `b alg` byte.
 - **Manifest:** `spec/library/manifest-v{n}.json`. It lists every object with id, version, hash, family/set and fallback. It is signed `manifest.json.sig` (Ed25519, ADR 0004), and the manifest hash is listed in `spec/registry.md`.
 - **Compiled library:** `library-v{n}.sbtl`, containing one record per template, style and theme (composed at render time), together with dictionary 4 (forms).

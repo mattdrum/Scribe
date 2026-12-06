@@ -3001,6 +3001,36 @@
     "alg": 1,
     "digest": "2923045a0101d425ebf85fe4538992f44f00282c082d51d555c3daf3a34412f7"
    }
+  },
+  {
+   "kind": "enum",
+   "id": 1,
+   "version": 1,
+   "size": 210,
+   "hash": {
+    "alg": 1,
+    "digest": "4b3c61b4473f08c9b501a2ac95919770b0003e2d5da92e102d2c13c2fbc9864c"
+   }
+  },
+  {
+   "kind": "enum",
+   "id": 2,
+   "version": 1,
+   "size": 312,
+   "hash": {
+    "alg": 1,
+    "digest": "d147d528bb895ec2663a7a4caef97728462dcf3ee770588e3013014f72cc2113"
+   }
+  },
+  {
+   "kind": "enum",
+   "id": 3,
+   "version": 1,
+   "size": 127,
+   "hash": {
+    "alg": 1,
+    "digest": "8d3d57d71e69aa5bd97641cc80565118da110b1cdd3abe28e4e0bd7378c48af2"
+   }
   }
  ]
 }

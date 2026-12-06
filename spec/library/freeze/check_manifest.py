@@ -1,7 +1,7 @@
 """Reproduce the baseline inventory from the exact resources in this checkout."""
+import argparse
 import hashlib
 import json
-import sys
 from decimal import Decimal
 from pathlib import Path
 
@@ -34,15 +34,44 @@ def inventory():
         for obj in rows:
             body = canonical(obj).encode()
             objects.append(dict(kind=kind, id=obj["id"], version=1, size=len(body), hash=digest(body)))
+    for index, name in enumerate(("bands", "modes", "qsl_req"), 1):
+        body = canonical(dict(id=index, name=name, values=pack["enums"][name])).encode()
+        objects.append(dict(kind="enum", id=index, version=1, size=len(body), hash=digest(body)))
     return dict(format="scribe-template-library", manifest_version=1, pack_id=1, lib_version=1,
                 dictionary_id=7, dictionary_version=1,
                 files=[dict(path=p, size=len(b), hash=digest(b)) for p, b in zip(paths, assets)],
                 objects=objects)
 
 
+def check_successor(previous, candidate):
+    """Every published identity and digest survives a registry append."""
+    if previous["pack_id"] != candidate["pack_id"] or candidate["lib_version"] < previous["lib_version"]:
+        raise ValueError("wrong namespace or rollback")
+    snapshots = []
+    for manifest in (previous, candidate):
+        index = {}
+        for obj in manifest["objects"]:
+            key = (obj["kind"], obj.get("scope"), obj["id"], obj["version"])
+            if key in index:
+                raise ValueError("duplicate published identity")
+            index[key] = (obj["size"], obj["hash"])
+        snapshots.append(index)
+    old, new = snapshots
+    if any(new.get(key) != value for key, value in old.items()):
+        raise ValueError("published identity removed, renumbered or changed")
+    if new != old and previous["lib_version"] == candidate["lib_version"]:
+        raise ValueError("library additions require a new version")
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--write", action="store_true")
+    parser.add_argument("--successor", type=Path, help="verify a proposed append against the v1 manifest")
+    args = parser.parse_args()
     baseline = inventory()
-    if sys.argv[1:] == ["--write"]:
+    if args.successor:
+        check_successor(json.loads(MANIFEST.read_bytes()), json.loads(args.successor.read_bytes()))
+    elif args.write:
         # Trust metadata is supplied by the publisher independently of the inventory.
         prior = json.loads(MANIFEST.read_bytes()) if MANIFEST.exists() else {}
         MANIFEST.write_text(json.dumps({**prior, **baseline}, indent=1) + "\n")

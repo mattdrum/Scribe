@@ -86,7 +86,12 @@ def encode_summary(rows, *, attributed=False):
 def verify(data, rows, attributed):
     rows = number_rows(rows)
     doc = F.decode(data)
-    table = [entry for entry in refs.refs_of(doc) if entry.rel_name == "quote"]
+    table = []
+    for chunk in doc:
+        if chunk.type == refs.CHUNK:
+            entries, complete = refs.decode_entries(chunk.data)
+            assert complete, "partial source list"
+            table.extend(entry for entry in entries if entry.rel_name == "quote")
     ops = [op for c in doc if c.type == "D" for op in c.ops]
     mark = next(o for o in ops if o[0] == "GEOMARK")
     assert (
@@ -100,7 +105,6 @@ def verify(data, rows, attributed):
     assert n == len(rows) and r.u() == 0
     t = r.s()
     y, x = mark[1:3]
-    owner = None
     owners = [r.raw(r.u()).decode() for _ in range(r.u())] if attributed else []
     assert len(table) == (0 if attributed else n)
     for i, row in enumerate(rows):
@@ -113,7 +117,7 @@ def verify(data, rows, attributed):
         else:
             entry = table[i]
             assert entry.rel_name == "quote" and entry.id == refs.message_id(row[3], 8)
-            owner = owner if entry.same_origin else entry.origin
+            owner = entry.origin  # §28 resolves inheritance before relation filtering.
         obs = [op for c in F.decode(row[3]) if c.type == "r" for op in c.ops]
         assert (owner, t, (y, x)) == (
             records.unkv(records.META, obs[0][1])["AUTHOR"],
@@ -132,6 +136,16 @@ def main():
     attributed = encode_summary(rows, attributed=True)
     verify(summary, rows, False)
     verify(attributed, rows, True)
+    # An intervening non-quote can provide origin scope without consuming a row.
+    scoped = F.decode(summary)
+    source_chunk = next(c for c in scoped if c.type == refs.CHUNK)
+    entries, complete = refs.decode_entries(source_chunk.data)
+    assert complete
+    scope = refs.Ref("annotate", entries[0].id, origin=entries[0].origin)
+    entries[0].origin = None
+    entries[0].same_origin = True
+    source_chunk.data = refs.encode_entries([scope, *entries])
+    verify(F.encode(scoped), rows, False)
     # Public deterministic fixture key. Verify the compiler's signature over the entire unsigned prefix.
     key = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))
     sig = records.sign_stream(summary, key, "W1AW")

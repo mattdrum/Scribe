@@ -7,6 +7,10 @@ In a net the ACK endpoint is the receiving controller. In a directed
 no-net QSO the addressed station serves as the ACK endpoint. Discovery
 heartbeats request no broadcast ACK. [No-net use](NO_NET.md)
 
+## HF250 frame identification
+
+The V1 protected header declares the frame profile before body decoding. Compact DATA and ACK use words `117c` and `120f` (hex). A sender MUST use revision 1 only when the peer is known to support it. Historical length-only captures remain playable using their recorded frame kind or session/grant context and the original length and integrity checks. [Header word and compatibility rules](../docs/adr/hf250-protected-profile.md)
+
 ## Compact DATA for a bound transfer
 
 The proposed compact profile uses an **8 B header** and the existing 4 B

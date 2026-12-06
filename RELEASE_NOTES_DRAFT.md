@@ -81,6 +81,8 @@ Fuzzing is evidence of resilience, not proof of security.
 
 ## Alpha caveats
 
+- HF250 V1 identifies DATA, ACK and heartbeat profiles in the protected 16-bit PHY word. The coded header stays at 440 symbols. Senders use revision 1 only for peers known to support it. Historical length-only captures remain playable using their recorded profile context.
+
 Experimental sections may change between alphas (see `ROADMAP.md`). The FM bulletin is tested on
 simulated FM and acoustic channels, not yet on a real radio. QUILL and dictionary/regional-pack
 expansion are not in this release. The SCRIBE viewer workflow produces checksummed test installers for Windows, Linux, Apple silicon and arm64 Android. Android test builds use a new signing key per workflow run.

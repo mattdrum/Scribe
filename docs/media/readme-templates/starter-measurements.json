@@ -39,8 +39,8 @@
       "key": "contest-l",
       "label": "Contest",
       "caption": "An exchange and a compact contact table.",
-      "stream_bytes": 222,
-      "filled_file_bytes": 807
+      "stream_bytes": 250,
+      "filled_file_bytes": 843
     },
     {
       "key": "eyeball-l",
@@ -53,8 +53,8 @@
       "key": "ft8-l",
       "label": "FT8",
       "caption": "A digital contact log with frequency and reports.",
-      "stream_bytes": 198,
-      "filled_file_bytes": 833
+      "stream_bytes": 212,
+      "filled_file_bytes": 851
     }
   ],
   "themes": [

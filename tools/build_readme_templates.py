@@ -176,10 +176,27 @@ def starter_slots(key):
                         tagline="Good signals, better company", message="Great to meet in person!"),
         "ft8": dict(freq="14.074"),
     }.get(family, {}))
-    if family in ("contest", "ft8"):
-        slots["qsos"] = [dict(call=call, utc=f"15{i:02d}", band="20 m",
-                             mode=slots["mode"], rst_s=slots["rst_s"], rst_r=slots["rst_r"])
-                         for i, call in enumerate(("W1AW", "WA4XAB", "KA0XTT", "W1QTH"), 1)]
+    contacts = {
+        "contest": (
+            ("W1AW", "1501", "20 m", "599", "579"),
+            ("WA4XAB", "1502", "20 m", "599", "559"),
+            ("KA0XTT", "1503", "40 m", "579", "559"),
+            ("W1QTH", "1504", "40 m", "589", "579"),
+            ("W1AW", "1511", "80 m", "599", "589"),
+            ("WA4XAB", "1522", "15 m", "579", "559"),
+        ),
+        "ft8": (
+            ("W1AW", "1501", "20 m", "-06", "-11"),
+            ("WA4XAB", "1502", "20 m", "+02", "-03"),
+            ("KA0XTT", "1503", "20 m", "-15", "-10"),
+            ("W1QTH", "1504", "20 m", "-09", "-07"),
+            ("W1AW", "1506", "20 m", "-03", "+01"),
+        ),
+    }
+    if family in contacts:
+        slots["qsos"] = [dict(call=call, utc=utc, band=band, mode=slots["mode"],
+                             rst_s=sent, rst_r=received)
+                         for call, utc, band, sent, received in contacts[family]]
     return slots
 
 

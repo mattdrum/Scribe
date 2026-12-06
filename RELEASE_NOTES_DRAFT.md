@@ -42,6 +42,8 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 - Receivers validate timeline and schematic data before rendering, share a work budget across receive stages, and cap allocations at browser and compressed-frame boundaries. No wire-format changes.
 
+- V1 readers must mark malformed fields in place and show “some fields could not be read”. Broken framing ends the card at its readable prefix with “damaged card”. Unknown framed fields skip silently. A malformed protected card is shown as unverified. [ADR 0052](docs/adr/0052-malformed-card-fields.md)
+
 Both decoders enforce resource limits and have regression tests for issues found by fuzzing. The limits (per-chunk and per-stream decompression,
 chunk count, nesting depth, allocation, render steps, drawing commands and call depth) are part of the
 spec, enforced in both implementations, and tested by vectors. What is not bounded yet (input length,

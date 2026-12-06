@@ -1,0 +1,447 @@
+{
+  "trusted_fixture_public_key_hex": "79882424110e2a2623ba742464c0b31b638e3755fec5aaf19d5ce8d215caf33e",
+  "cases": [
+    {
+      "name": "valid_control",
+      "stream_hex": "01000148058005980300e6d0781a430801030604573141570e0c4e6577696e67746f6e2043544c05f40e",
+      "protection": "none",
+      "expected": {
+        "rendered": [
+          {
+            "ordinal": 0,
+            "slot": 1,
+            "value": "W1AW"
+          },
+          {
+            "ordinal": 1,
+            "slot": 3,
+            "value": "Newington CT"
+          },
+          {
+            "ordinal": 2,
+            "slot": 19,
+            "value": 5
+          }
+        ],
+        "stopped_at": null,
+        "notices": [],
+        "verification": "unchecked"
+      }
+    },
+    {
+      "name": "callsign_invalid_first",
+      "stream_hex": "01000148058005980300e6d0781d43080103be030657efbc9141570e0c4e6577696e67746f6e2043544c059c6c",
+      "protection": "none",
+      "expected": {
+        "rendered": [
+          {
+            "ordinal": 0,
+            "slot": 111,
+            "error": "unreadable field"
+          },
+          {
+            "ordinal": 1,
+            "slot": 3,
+            "value": "Newington CT"
+          },
+          {
+            "ordinal": 2,
+            "slot": 19,
+            "value": 5
+          }
+        ],
+        "stopped_at": null,
+        "notices": [
+          "some fields could not be read"
+        ],
+        "verification": "unverified"
+      }
+    },
+    {
+      "name": "out_of_range_middle",
+      "stream_hex": "01000148058005980300e6d0781b430801030604573141579c05650e0c4e6577696e67746f6e204354747e",
+      "protection": "none",
+      "expected": {
+        "rendered": [
+          {
+            "ordinal": 0,
+            "slot": 1,
+            "value": "W1AW"
+          },
+          {
+            "ordinal": 1,
+            "slot": 167,
+            "error": "unreadable field"
+          },
+          {
+            "ordinal": 2,
+            "slot": 3,
+            "value": "Newington CT"
+          }
+        ],
+        "stopped_at": null,
+        "notices": [
+          "some fields could not be read"
+        ],
+        "verification": "unverified"
+      }
+    },
+    {
+      "name": "image_sha256_prefix_short_last",
+      "stream_hex": "01000148058005980300e6d07824430801030604573141570e0c4e6577696e67746f6e204354ae0509040100010203040506d9e5",
+      "protection": "none",
+      "expected": {
+        "rendered": [
+          {
+            "ordinal": 0,
+            "slot": 1,
+            "value": "W1AW"
+          },
+          {
+            "ordinal": 1,
+            "slot": 3,
+            "value": "Newington CT"
+          },
+          {
+            "ordinal": 2,
+            "slot": 171,
+            "error": "unreadable field"
+          }
+        ],
+        "stopped_at": null,
+        "notices": [
+          "some fields could not be read"
+        ],
+        "verification": "unverified"
+      }
+    },
+    {
+      "name": "image_sha256_prefix_long_middle",
+      "stream_hex": "01000148058005980300e6d0781a43080103060457314157ae050b04010001020304050607084c057cb3",
+      "protection": "none",
+      "expected": {
+        "rendered": [
+          {
+            "ordinal": 0,
+            "slot": 1,
+            "value": "W1AW"
+          },
+          {
+            "ordinal": 1,
+            "slot": 171,
+            "error": "unreadable field"
+          },
+          {
+            "ordinal": 2,
+            "slot": 19,
+            "value": 5
+          }
+        ],
+        "stopped_at": null,
+        "notices": [
+          "some fields could not be read"
+        ],
+        "verification": "unverified"
+      }
+    },
+    {
+      "name": "future_field_type_and_semver",
+      "stream_hex": "01000148058005980300e6d0781c43080104ae0602ffee9b063c0300ff009b05330201aa06045731415755ab",
+      "protection": "none",
+      "expected": {
+        "rendered": [
+          {
+            "ordinal": 3,
+            "slot": 1,
+            "value": "W1AW"
+          }
+        ],
+        "stopped_at": null,
+        "notices": [],
+        "verification": "unchecked"
+      }
+    },
+    {
+      "name": "unknown_mixed_with_malformed",
+      "stream_hex": "01000148058005980300e6d0782443080106ae0602ffeebe030657efbc9141570604573141579b063c0300ff009c05654c055588",
+      "protection": "none",
+      "expected": {
+        "rendered": [
+          {
+            "ordinal": 1,
+            "slot": 111,
+            "error": "unreadable field"
+          },
+          {
+            "ordinal": 2,
+            "slot": 1,
+            "value": "W1AW"
+          },
+          {
+            "ordinal": 4,
+            "slot": 167,
+            "error": "unreadable field"
+          },
+          {
+            "ordinal": 5,
+            "slot": 19,
+            "value": 5
+          }
+        ],
+        "stopped_at": null,
+        "notices": [
+          "some fields could not be read"
+        ],
+        "verification": "unverified"
+      }
+    },
+    {
+      "name": "missing_typed_version",
+      "stream_hex": "01000148058005980300e6d0780e430801029b063c000604573141572d59",
+      "protection": "none",
+      "expected": {
+        "rendered": [
+          {
+            "ordinal": 0,
+            "slot": 198,
+            "error": "unreadable field"
+          },
+          {
+            "ordinal": 1,
+            "slot": 1,
+            "value": "W1AW"
+          }
+        ],
+        "stopped_at": null,
+        "notices": [
+          "some fields could not be read"
+        ],
+        "verification": "unverified"
+      }
+    },
+    {
+      "name": "incomplete_typed_field",
+      "stream_hex": "01000148058005980300e6d0780f430801029b063c1000060457314157cd5e",
+      "protection": "none",
+      "expected": {
+        "rendered": [],
+        "stopped_at": {
+          "ordinal": 0,
+          "slot": 198
+        },
+        "notices": [
+          "damaged card"
+        ],
+        "verification": "unverified"
+      }
+    },
+    {
+      "name": "overrun_after_valid_field",
+      "stream_hex": "01000148058005980300e6d07811430801034c059b063c10000604573141575e0d",
+      "protection": "none",
+      "expected": {
+        "rendered": [
+          {
+            "ordinal": 0,
+            "slot": 19,
+            "value": 5
+          }
+        ],
+        "stopped_at": {
+          "ordinal": 1,
+          "slot": 198
+        },
+        "notices": [
+          "damaged card"
+        ],
+        "verification": "unverified"
+      }
+    },
+    {
+      "name": "unterminated_length",
+      "stream_hex": "01000148058005980300e6d07809430801024c05ae0580599d",
+      "protection": "none",
+      "expected": {
+        "rendered": [
+          {
+            "ordinal": 0,
+            "slot": 19,
+            "value": 5
+          }
+        ],
+        "stopped_at": {
+          "ordinal": 1,
+          "slot": 171
+        },
+        "notices": [
+          "damaged card"
+        ],
+        "verification": "unverified"
+      }
+    },
+    {
+      "name": "field_error_before_unrecoverable_break",
+      "stream_hex": "01000148058005980300e6d0781a43080104be030657efbc9141574c059b063c10000604573141572145",
+      "protection": "none",
+      "expected": {
+        "rendered": [
+          {
+            "ordinal": 0,
+            "slot": 111,
+            "error": "unreadable field"
+          },
+          {
+            "ordinal": 1,
+            "slot": 19,
+            "value": 5
+          }
+        ],
+        "stopped_at": {
+          "ordinal": 2,
+          "slot": 198
+        },
+        "notices": [
+          "some fields could not be read",
+          "damaged card"
+        ],
+        "verification": "unverified"
+      }
+    },
+    {
+      "name": "signature_valid_control",
+      "stream_hex": "0180080148058005980300e6d07818430801020604573141570e0c4e6577696e67746f6e204354b59c7268aa010768db102079882424110e2a2623ba742464c0b31b638e3755fec5aaf19d5ce8d215caf33e40754acaf0565f83b4e895a3b81f82d59595a472f936c7817980b06bf30952b21df899e89a804dcca56d23b419bf5079a2cae0b1781db90d4ab4334447cb58f709d7aa",
+      "protection": "SIG",
+      "expected": {
+        "rendered": [
+          {
+            "ordinal": 0,
+            "slot": 1,
+            "value": "W1AW"
+          },
+          {
+            "ordinal": 1,
+            "slot": 3,
+            "value": "Newington CT"
+          }
+        ],
+        "stopped_at": null,
+        "notices": [],
+        "verification": "verified"
+      }
+    },
+    {
+      "name": "signature_matches_malformed_card",
+      "stream_hex": "0180080148058005980300e6d0781b43080102be030657efbc9141570e0c4e6577696e67746f6e204354c7807268aa010768db102079882424110e2a2623ba742464c0b31b638e3755fec5aaf19d5ce8d215caf33e4065c45b57999fdd893e48dda3177b7dfb1ba21c56383a9c5137a867f32209fd010b3e47b498afec7ef2b439b3394ca84cea2850f38d77281f289cf9194be92c015cb0",
+      "protection": "SIG",
+      "expected": {
+        "rendered": [
+          {
+            "ordinal": 0,
+            "slot": 111,
+            "error": "unreadable field"
+          },
+          {
+            "ordinal": 1,
+            "slot": 3,
+            "value": "Newington CT"
+          }
+        ],
+        "stopped_at": null,
+        "notices": [
+          "some fields could not be read"
+        ],
+        "verification": "unverified"
+      }
+    },
+    {
+      "name": "digest_valid_with_unknown_field",
+      "stream_hex": "0180080148058005980300e6d07811430801029b063c0300ff0006045731415733cb7224a9010020e31fd132cf9d8462fab18506fe54bf80cf968fd30ab22b0170965eca5b29e23633ab",
+      "protection": "HASH",
+      "expected": {
+        "rendered": [
+          {
+            "ordinal": 1,
+            "slot": 1,
+            "value": "W1AW"
+          }
+        ],
+        "stopped_at": null,
+        "notices": [],
+        "verification": "verified"
+      }
+    },
+    {
+      "name": "digest_matches_malformed_card",
+      "stream_hex": "0180080148058005980300e6d0780f430801030604573141579c05654c05453b7224a901002021b2d14a2e0f91f979c8f9f7f38f6c098371c46291992283711a4bee186738ea122c",
+      "protection": "HASH",
+      "expected": {
+        "rendered": [
+          {
+            "ordinal": 0,
+            "slot": 1,
+            "value": "W1AW"
+          },
+          {
+            "ordinal": 1,
+            "slot": 167,
+            "error": "unreadable field"
+          },
+          {
+            "ordinal": 2,
+            "slot": 19,
+            "value": 5
+          }
+        ],
+        "stopped_at": null,
+        "notices": [
+          "some fields could not be read"
+        ],
+        "verification": "unverified"
+      }
+    },
+    {
+      "name": "digest_matches_broken_card",
+      "stream_hex": "0180080148058005980300e6d07811430801034c059b063c10000604573141575e0d7224a9010020553f85fa8ba54853566de25f2a17f8fb8781bc6f205b8bc250d01644ab17eb60bca8",
+      "protection": "HASH",
+      "expected": {
+        "rendered": [
+          {
+            "ordinal": 0,
+            "slot": 19,
+            "value": 5
+          }
+        ],
+        "stopped_at": {
+          "ordinal": 1,
+          "slot": 198
+        },
+        "notices": [
+          "damaged card"
+        ],
+        "verification": "unverified"
+      }
+    },
+    {
+      "name": "valid_image_prefix",
+      "stream_hex": "01000148058005980300e6d0781343080102ae050a040100010203040506074c058ea8",
+      "protection": "none",
+      "expected": {
+        "rendered": [
+          {
+            "ordinal": 0,
+            "slot": 171,
+            "value": "0001020304050607"
+          },
+          {
+            "ordinal": 1,
+            "slot": 19,
+            "value": 5
+          }
+        ],
+        "stopped_at": null,
+        "notices": [],
+        "verification": "unchecked"
+      }
+    }
+  ]
+}

@@ -181,5 +181,9 @@ def test_showcase_labels_regenerate_from_the_deck():
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert result.stdout.count(" B (docs/media/readme-v2/") == 8
+    assert [line for line in result.stdout.splitlines() if line.startswith("board ")] == [
+        "board ten_turns: 536 B", "board snapshot: 337 B", "board late_join: 364 B",
+        "board hide_ref: 14 B", "board hide_object: 39 B", "board join_assignment: 28 B",
+    ]
     edit = (root / "docs/wiki/Brand-and-Media.md").read_text()
     assert "/main/docs/media/readme-v2/front-art/showcase.png)" in edit

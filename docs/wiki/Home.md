@@ -4,7 +4,7 @@ SCRIBE packs drawings and structured messages into small, editable files. QUILL 
 
 ![SCRIBE hero card with an exercise route, schematic, chart and contact table](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/hero/hero.png)
 
-[Download the editable hero card (.sbrd, 1,179 B)](https://github.com/mattdrum/Scribe/blob/main/samples/hero/hero.sbrd?raw=1). This is a fictional exercise, not a navigational chart.
+[Download the editable hero card (.sbrd, 1,014 B)](https://github.com/mattdrum/Scribe/blob/main/samples/hero/hero.sbrd?raw=1). This is a fictional exercise, not a navigational chart.
 
 - **Try it:** [Getting started](Getting-Started), [examples](Samples-Gallery), [hands-on walkthroughs](Hands-On), and [the viewer and editor](Editor).
 - **Find a use:** [Card types](Card-Types), [exchanges](Exchanges), and [receiver-rendered maps](Maps).

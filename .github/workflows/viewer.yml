@@ -170,6 +170,9 @@ jobs:
             echo "NDK_HOME=$ndk"
             echo "JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64"
           } >> "$GITHUB_ENV"
+      - name: Set a strictly increasing Android versionCode
+        run: python3 .github/scripts/android_version_code.py "${{ github.run_number }}"
+
       - name: Android debug APK
         working-directory: app
         run: |
@@ -188,22 +191,24 @@ jobs:
           path: app/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
 
-      - name: Build and sign the pre-alpha release APK with a disposable test key
+      - name: Build the pre-alpha release APK
         working-directory: app
         run: |
           set -euo pipefail
           cargo tauri android build --apk --target aarch64
-          outputs=src-tauri/gen/android/app/build/outputs/apk
+      - name: Sign the pre-alpha APK with the reusable test key
+        env:
+          ANDROID_TEST_KEYSTORE_B64: ${{ secrets.ANDROID_TEST_KEYSTORE_B64 }}
+          ANDROID_TEST_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_TEST_KEYSTORE_PASSWORD }}
+          ANDROID_TEST_KEY_ALIAS: ${{ secrets.ANDROID_TEST_KEY_ALIAS }}
+          ANDROID_TEST_KEY_PASSWORD: ${{ secrets.ANDROID_TEST_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          outputs=app/src-tauri/gen/android/app/build/outputs/apk
           mapfile -t apks < <(find "$outputs" -type f -iname '*release*.apk')
           test "${#apks[@]}" -eq 1
-          tools="$ANDROID_HOME/build-tools/36.0.0"
-          key="$RUNNER_TEMP/scribe-test.p12"
-          keytool -genkeypair -keystore "$key" -storepass android -keypass android -alias prealpha -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=SCRIBE pre-alpha CI'
           mkdir -p "$RUNNER_TEMP/prealpha-apk"
-          "$tools/zipalign" -P 16 -f 4 "${apks[0]}" "$RUNNER_TEMP/aligned.apk"
-          apk="$RUNNER_TEMP/prealpha-apk/scribe-prealpha-arm64.apk"
-          "$tools/apksigner" sign --ks "$key" --ks-pass pass:android --out "$apk" "$RUNNER_TEMP/aligned.apk"
-          "$tools/apksigner" verify --verbose "$apk"
+          bash .github/scripts/android_test_sign.sh "${apks[0]}" "$RUNNER_TEMP/prealpha-apk/scribe-prealpha-arm64.apk"
       - name: Collect Android installer and checksum
         run: python3 .github/scripts/collect_installers.py "$RUNNER_TEMP/prealpha-apk" packages .apk
       - uses: actions/upload-artifact@v4

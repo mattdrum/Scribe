@@ -1,0 +1,382 @@
+{
+  "id": "X1-47",
+  "title": "The CQ caller never answers",
+  "profile": "Failures",
+  "setting": "A searcher answers twice. The listening record ends with no sign that the original caller copied either reply.",
+  "band_m": 17,
+  "station_roles": {
+    "KA0XTT": "CQ caller",
+    "WA4XAB": "Hopeful searcher"
+  },
+  "conditions": {
+    "snr_db": -6,
+    "snr_reference": "2500 Hz",
+    "drift_hz_per_min": -0.2,
+    "fading": "Caller audible once, return path unknown"
+  },
+  "mode": "HF250 normal",
+  "friction": "A timeout cannot distinguish a closed station from a blocked return path.",
+  "log": [
+    {
+      "after": 5,
+      "stations": [
+        "WA4XAB"
+      ],
+      "record": "attempt",
+      "entry": "Keep CQ and both calls with UTC. No report, contact credit or QSL.",
+      "utc": "2026-06-27T16:02:23.548Z"
+    }
+  ],
+  "private_notes": [
+    {
+      "owner": "WA4XAB",
+      "text": "Try another opening tomorrow.",
+      "after_step": 5,
+      "visibility": "owner only"
+    }
+  ],
+  "sources": [
+    {
+      "label": "SCRIBE QUILL M2 file replay, incomplete transfers and lost ACKs",
+      "url": "../../../quill/modem/M2.md"
+    },
+    {
+      "label": "JS8Call User Guide, directed messages, free text, acknowledgments and logging",
+      "url": "https://js8call.com/JS8Call-improved/d6/d14/md_docs_2user__guide_2JS8Call__User__Guide.html"
+    },
+    {
+      "label": "47 CFR Part 97, §§97.113(a)(4), 97.119(a)–(b), 97.309",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97"
+    }
+  ],
+  "initial_state": "Fresh scenario with no earlier contact in the local session.",
+  "events": [
+    {
+      "step": 1,
+      "start_utc": "2026-06-27T16:00:00.000Z",
+      "end_utc": "2026-06-27T16:00:22.516Z",
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "CQ",
+      "template": "cq (40)",
+      "body": "CQ any station",
+      "comment": null,
+      "content": {
+        "template_id": 40,
+        "slots": {
+          "call": "KA0XTT",
+          "message": "CQ any station"
+        }
+      },
+      "refs": [],
+      "bytes": 29,
+      "logical_link_bytes": 41,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the CQ favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Listen for a full call"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Select the CQ and call once"
+        }
+      },
+      "scribe_id": "b16dcbe8",
+      "scribe_digest": "b16dcbe8cd64dfd385172bf7db5897bb3b06d3f8714e494d277c7b0e82e3d361",
+      "stream_b64": "AQABeBZDCChCAQxLQTBYVFQXETzsXArweuvfWnI=",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 47,
+        "source": 1,
+        "object_id": 1,
+        "original_event": 1,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 2,
+      "start_utc": "2026-06-27T16:00:26.516Z",
+      "end_utc": "2026-06-27T16:00:49.032Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "reply",
+      "template": "qso-exchange (46)",
+      "body": "FN31",
+      "comment": null,
+      "content": {
+        "template_id": 46,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "FN31",
+          "grid": "FN31"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "b16dcbe8"
+        }
+      ],
+      "bytes": 45,
+      "logical_link_bytes": 91,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the reply favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "undecoded",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Energy detected · no valid decode",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Listen for a full call"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Caller selected",
+          "next": "Listen for the called station"
+        }
+      },
+      "scribe_id": "27ff0ab0",
+      "scribe_digest": "27ff0ab075e0695f499119767745eecd64b0ae4d14f3a02c4ee2ca0d6c10bca9",
+      "stream_b64": "AQABcAUAsW3L6N55eB1DCC4EBgZXQTRYQUIQ21AyBktBMFhUVF4ERk4zMbWV",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 47,
+        "source": 2,
+        "object_id": 2,
+        "original_event": 2,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 47002,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 3,
+      "start_utc": "2026-06-27T16:01:23.032Z",
+      "end_utc": "2026-06-27T16:01:23.032Z",
+      "sender": "WA4XAB",
+      "to": "LOCAL",
+      "kind": "wait",
+      "template": "Local observation",
+      "body": "One quiet listening window. Choose a single manual repeat.",
+      "comment": null,
+      "content": {},
+      "refs": [],
+      "bytes": 0,
+      "logical_link_bytes": 0,
+      "airtime_s": {
+        "HF250 normal": 0
+      },
+      "id_tail_s": 0,
+      "operator": "One quiet listening window. Choose a single manual repeat.",
+      "reception": {
+        "KA0XTT": "no event",
+        "WA4XAB": "local"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Energy detected · no valid decode",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Listen for a full call"
+        },
+        "WA4XAB": {
+          "band_activity": "Local action · no burst",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Listening",
+          "next": "Choose one manual repeat or stop"
+        }
+      }
+    },
+    {
+      "step": 4,
+      "start_utc": "2026-06-27T16:01:27.032Z",
+      "end_utc": "2026-06-27T16:01:49.548Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "reply",
+      "template": "qso-exchange (46)",
+      "body": "FN31, still listening",
+      "comment": null,
+      "content": {
+        "template_id": 46,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "FN31, still listening",
+          "grid": "FN31"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "b16dcbe8"
+        }
+      ],
+      "bytes": 54,
+      "logical_link_bytes": 100,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the reply favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "undecoded",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Energy detected · no valid decode",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Listen for a full call"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            4
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Caller selected",
+          "next": "Listen for the called station"
+        }
+      },
+      "scribe_id": "f3b79fa6",
+      "scribe_digest": "f3b79fa6f175559b989303441d507a616b6a3bf041eef43e876c251ad3f80afa",
+      "stream_b64": "AQABcAUAsW3L6N55eCZDCC5EAQxXQTRYQUIE21AMDEtBMFhUVBcbQy8CnYcwWtb/ouetIIN3",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 47,
+        "source": 2,
+        "object_id": 4,
+        "original_event": 4,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 47004,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 5,
+      "start_utc": "2026-06-27T16:02:23.548Z",
+      "end_utc": "2026-06-27T16:02:23.548Z",
+      "sender": "WA4XAB",
+      "to": "LOCAL",
+      "kind": "timeout",
+      "template": "Local observation",
+      "body": "End attempt after the second quiet window.",
+      "comment": null,
+      "content": {},
+      "refs": [],
+      "bytes": 0,
+      "logical_link_bytes": 0,
+      "airtime_s": {
+        "HF250 normal": 0
+      },
+      "id_tail_s": 0,
+      "operator": "End attempt after the second quiet window.",
+      "reception": {
+        "KA0XTT": "no event",
+        "WA4XAB": "local"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Energy detected · no valid decode",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Listen for a full call"
+        },
+        "WA4XAB": {
+          "band_activity": "Local action · no burst",
+          "thread": [
+            1,
+            2,
+            4
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Timed out",
+          "next": "Archive the incomplete attempt"
+        }
+      }
+    }
+  ],
+  "log_context": {
+    "date_utc": "2026-06-27",
+    "band_m": 17,
+    "mode": "QUILL",
+    "profile": "HF250 normal"
+  }
+}

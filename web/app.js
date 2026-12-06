@@ -1,5 +1,4 @@
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
-import { renderHistory } from "./history-panel.mjs";
 import { placementInspector } from "./placement-properties.mjs";
 import { measureProjections } from "./model.js";
 import { bindFormEntry, formRecordStatus } from "./form-entry.mjs";
@@ -140,9 +139,6 @@ function openSession(bytes) {
     account:b=>JSON.parse(core.inspect(b)),patch:(raw,c)=>core.edit_frame(raw,JSON.stringify(c)),complete:b=>core.edit_admitted(b)
   },bytes);
 }
-function paintHistory(){
-  renderHistory($("edit-history"),state.session,index=>restoreHistory("jump",index));
-}
 function historyEntry(doc = state.doc) {
   return {
     doc:state.hidden.size?clone(doc):null,names:{...doc.names},selected:[...state.selected],
@@ -162,12 +158,6 @@ function snapshot(doc=state.doc) {
   state.pending=historyEntry(doc);
   state.session.remember(state.pending);
   state.dirty=true;
-}
-function editLabel(){
-  const focused=document.activeElement;
-  if(focused?.tagName==="BUTTON" && focused.textContent.trim())return focused.textContent.trim().slice(0,60);
-  if(focused?.labels?.[0])return "Edit "+focused.labels[0].textContent.trim().slice(0,54);
-  return state.tool==="select"?"Edit selection":"Draw "+state.tool;
 }
 function storedDoc() {
   return filterHidden(state.doc, state.hidden);
@@ -203,7 +193,7 @@ function refresh(message, { updateProperties = true, confirmed=false } = {}) {
         });
       }
       const names=state.doc.names;
-      const applied=state.session.update(draft,{confirmEdit:()=>confirmed,selection:state.selected[0]??null,label:editLabel()});
+      const applied=state.session.update(draft,{confirmEdit:()=>confirmed,selection:state.selected[0]??null});
       if(!applied){
         restoreEntry(state.pending);updateProperties=true;
         message="Edit cancelled. The received original is unchanged.";
@@ -226,7 +216,6 @@ function refresh(message, { updateProperties = true, confirmed=false } = {}) {
     return;
   }
   if (message) setStatus(message);
-  paintHistory();
   drawOverlay();
   renderTree();
   if (updateProperties) renderProps();
@@ -303,7 +292,6 @@ function showBytes(bytes) {
   formRecordStatus($("form-version"),state.doc);
   const info = receiver(bytes, state.time || 0);
   state.view = info;
-  paintHistory();
   measureProjections(state.doc,info);
   const account = JSON.parse(state.api.inspect(state.bytes));
   indexCommands(account);
@@ -1320,12 +1308,12 @@ function buildTools() {
   swatches($("fill"), () => state.fill, (n) => { state.fill = n; }, true);
 }
 
-function restoreHistory(action,index){
+function restoreHistory(action){
   if(!state.session)return;
   state.session.remember(historyEntry());
-  if(!state.session[action](index))return;
+  if(!state.session[action]())return;
   restoreEntry(state.session.context);
-  refresh(action==="undo"?"Undone.":action==="redo"?"Redone.":"History restored.");
+  refresh(action==="undo"?"Undone.":"Redone.");
 }
 const undo=()=>restoreHistory("undo");
 const redo=()=>restoreHistory("redo");
@@ -1846,8 +1834,7 @@ async function main() {
     async commit(index,chunk){
       snapshot();
       if(index===null)state.doc.chunks.push(chunk);else state.doc.chunks[index]=chunk;
-      await refresh("Applied form data.");
-      return state.session.model.chunks.some(c=>c.ext_id===68 && c.data.$hex===chunk.data.$hex);
+      return refresh("Applied form data.");
     }
   });
   circuit = circuitEditor(state, {

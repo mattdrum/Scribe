@@ -28,10 +28,9 @@ function setWidth(node, width) {
   const { list, index } = node;
   if (list[index - 1]?.[0] === "WIDTH" && list[index + 1]?.[0] === "POP") {
     list[index - 1][1] = width;
-    return 0;
+    return;
   }
   list.splice(index, 1, ["PUSH"], ["WIDTH", width], node.op, ["POP"]);
-  return 2;
 }
 export function placementInspector(host, doc, id, apply) {
   const target = placement(doc, id);

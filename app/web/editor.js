@@ -1,5 +1,4 @@
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
-import {renderHistory} from "./history-panel.mjs";
 import { placementInspector } from "./placement-properties.mjs";
 import { bindFormEntry, formRecordStatus } from "./form-entry.mjs";
 import { DocumentSession } from "./document-session.mjs";
@@ -51,11 +50,9 @@ export function bind(coreApi) {
   bindFormEntry($("fill-form"),{
     model:()=>editor.doc, info:api.formInfo,
     async commit(index,chunk){
-      const prior=editor.session.encode();
       if(index===null)editor.doc.chunks.push(chunk);else editor.doc.chunks[index]=chunk;
-      touch();await refresh();
-      const next=editor.session.encode();
-      return next.length!==prior.length || next.some((v,i)=>v!==prior[i]);
+      touch();
+      return refresh();
     }
   });
   buildTools();
@@ -343,8 +340,8 @@ function paint() {
 }
 
 function touch(){ editor.dirty=true; }
-function restore(action,index){
-  if(!editor.session?.[action](index))return;
+function restore(action){
+  if(!editor.session?.[action]())return;
   editor.doc=editor.session.model;
   editor.dirty=editor.session.changed;
   onPageChanged();editor.selected=editor.session.selection;refresh();
@@ -571,7 +568,7 @@ function refresh(confirmed=false){
         if (!Number.isSafeInteger(editor.doc.caps)) throw Error("The capability header cannot be changed exactly.");
         editor.doc.caps = Number(BigInt(editor.doc.caps) | BigInt(added));
       }
-      const ok=editor.session.update(editor.doc,{confirmEdit:()=>confirmed,selection:editor.selected,label:editor.tool==="select"?"Edit selection":"Draw "+editor.tool});
+      const ok=editor.session.update(editor.doc,{confirmEdit:()=>confirmed,selection:editor.selected});
       if(!ok)failure="Edit cancelled. The original is unchanged.";
     }catch(e){failure=e.message;}
     editor.doc=editor.session.model;
@@ -593,6 +590,7 @@ function refresh(confirmed=false){
   paintOverlay();
   if (editor.underBytes) paintUnder();
   if(failure)$("file-save-result").textContent=failure;
+  return !failure;
 }
 
 function paintUnder() {
@@ -747,13 +745,11 @@ function paintPlacement(){
   root.replaceChildren();
   const id=editor.selected;
   root.hidden=!editor.doc || !id || !placementInspector(root,editor.doc,id,change=>{
-    touch();const offset=change();
-    if(offset)editor.selected=id.replace(/([ob])(\d+)$/,(m,k,i)=>k+(Number(i)+offset));
+    touch();change();
     refresh();paintPlacement();
   });
 }
 function paintOverlay() {
-  renderHistory($("edit-history"),editor.session,index=>restore("jump",index));
   $("undo").disabled = !editor.session?.canUndo;
   $("redo").disabled = !editor.session?.canRedo;
   $("del").disabled = !editor.selected;

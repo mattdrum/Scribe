@@ -93,7 +93,11 @@ function fromHex(data) {
   if (typeof data !== "string" || data.length % 2)
     throw Error("Invalid form data.");
   checkInputSize(data.length / 2);
-  return Uint8Array.from(data.match(/../g) ?? [], (v) => parseInt(v, 16));
+  if (!/^[0-9a-f]*$/i.test(data)) throw Error("Invalid form data.");
+  const bytes = new Uint8Array(data.length / 2);
+  for (let i = 0; i < bytes.length; i++)
+    bytes[i] = parseInt(data.slice(i * 2, i * 2 + 2), 16);
+  return bytes;
 }
 const hex = (bytes) =>
   Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");

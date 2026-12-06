@@ -241,7 +241,6 @@ export class DocumentSession {
       bytes: this.#original,
       doc: this.#originalDoc,
       selection: null,
-      label: "Opened document",
     };
   }
 
@@ -269,27 +268,6 @@ export class DocumentSession {
   }
   get context() {
     return this.#entry.context;
-  }
-  get history() {
-    return {
-      current: this.#past.length,
-      labels: [
-        ...this.#past,
-        this.#entry,
-        ...this.#future.slice().reverse(),
-      ].map((e) => e.label),
-    };
-  }
-  jump(index) {
-    if (
-      !Number.isInteger(index) ||
-      index < 0 ||
-      index > this.#past.length + this.#future.length
-    )
-      return false;
-    while (this.#past.length > index) this.undo();
-    while (this.#past.length < index) this.redo();
-    return true;
   }
   matches(doc) {
     return same(content(this.#entry.doc), content(doc));
@@ -338,7 +316,6 @@ export class DocumentSession {
       confirmEdit = (message) => globalThis.confirm(message),
       prepare,
       selection = this.selection,
-      label = "Edit drawing",
     } = {},
   ) {
     const old = this.#entry;
@@ -390,7 +367,7 @@ export class DocumentSession {
     this.#past.push(old);
     if (this.#past.length > 80) this.#past.shift();
     this.#future = [];
-    this.#entry = { bytes, doc, selection, label };
+    this.#entry = { bytes, doc, selection };
     if (same(content(proposed), content(doc)))
       bindReadback(proposed.chunks, doc.chunks);
     return true;

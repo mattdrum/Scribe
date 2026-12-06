@@ -2,12 +2,20 @@
 
 The README and the repository wiki's Brand and Media page use one shared poster.
 The Night Field backdrop and unpriced Lunar Net illustration are kept as native drawing
-instructions. Every priced tile depicts the corresponding committed gallery source from
+instructions. Each gallery tile with a price depicts the corresponding committed gallery source from
 [the manifest](../examples.json). The generator measures the complete standalone
 `.sbrd` including its file signature. It preserves native MAPVIEW and its route records,
 and renders and recompiles vector paths for the other gallery tiles. No imagery or
 map credit is painted into either front-art image. Natural Earth is credited on
 [About](../../../wiki/About.md).
+
+The shared board inset measures the [offline replay fixture](../../../research/shared-board/session.json),
+the [hide REF vector](../../../research/shared-board/ref_hide.json), and the
+[reference replay checks](../../../../tools/check_shared_board_vectors.py).
+It reports ten turn streams excluding the 12 B root, the standalone snapshot
+stream, the 11 B FETCH plus the snapshot and optional 16 B human receipt for
+late join (the 27 B announcement is already known), a bare hide REF entry,
+and the full author-hide stream. These are not airtime or RF qualification claims.
 
 The [hero assembly](../../../../samples/hero/hero.asm) carries the three fictional points
 from the standalone route. The hero's overlay count is the sum of the framed map-only

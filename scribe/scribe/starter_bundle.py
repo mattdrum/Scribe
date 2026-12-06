@@ -31,15 +31,25 @@ def inventory():
     return json.loads(raw)
 
 
+def read_resources(*paths):
+    """Read the requested files against a single snapshot of the installed inventory."""
+    entries = {entry["path"]: entry for entry in inventory()["files"]}
+    resources = []
+    for relative in paths:
+        if relative not in entries:
+            raise ValueError(BUNDLE_ONLY)
+        entry = entries[relative]
+        raw = read_file(_bundle_path(relative), entry["size"])
+        digest = {"alg": 1, "digest": hashlib.sha256(raw).hexdigest()}
+        if len(raw) != entry["size"] or digest != entry["hash"]:
+            raise ValueError(f"Installed template library resource fails size or SHA-256 check: {relative}")
+        resources.append(raw)
+    return resources
+
+
 def read_resource(relative):
-    """Read only the files identified by this release's installed inventory."""
-    entry = next((item for item in inventory()["files"] if item["path"] == relative), None)
-    if entry is None:
-        raise ValueError(BUNDLE_ONLY)
-    raw = read_file(_bundle_path(relative), entry["size"])
-    if len(raw) != entry["size"] or entry["hash"] != {"alg": 1, "digest": hashlib.sha256(raw).hexdigest()}:
-        raise ValueError(f"Installed template library resource fails size or SHA-256 check: {relative}")
-    return raw
+    resource, = read_resources(relative)
+    return resource
 
 
 def require_bundle_path(candidate, expected):

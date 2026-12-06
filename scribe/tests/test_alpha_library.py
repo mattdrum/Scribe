@@ -92,6 +92,7 @@ def test_alpha_admission(case, tmp_path, monkeypatch):
         # A newer cached palette must never shadow the installed one on implicit lookup.
         (directory / "starter-pack-v2.json").write_bytes(theme)
         assert dicts.data(7) == installed.manifest
+        assert dicts.installed_versions(7) == []
         assert dicts.path(7) == tplref.PACK_DIR / tplref.MANIFEST_NAME
         assert templates.manifest() == installed.manifest
         assert tplref.load_pack().compiled == installed.compiled

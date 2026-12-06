@@ -183,8 +183,8 @@ def _doc(chunks):
     return d
 
 
-MAX_PACK_BODY = 512 * 1024
-MAX_PACK_ENTRIES = 512
+MAX_PACK_BODY = 4 * 1024 * 1024
+MAX_PACK_ENTRIES = 4096
 BUNDLED_PACK_SHA256 = "d945863311d490ae0ab368ef3e4c2011076b561a211f709f5fa2b3df701901f1"
 
 
@@ -192,13 +192,14 @@ def _load_sbtp_bytes(raw: bytes) -> dict:
     if not raw.startswith(PACK_MAGIC + b"\x01"):
         raise ValueError("not a version-1 starter pack file")
     r = R(raw, 5)
-    r.u()  # pack id
+    if r.u() != 1:
+        raise ValueError("unexpected bundled starter pack id")
     decoder = brotli.Decompressor()
     try:
         body = decoder.process(memoryview(raw)[r.p:], MAX_PACK_BODY + 1)
     except TypeError as exc:
         # Older Brotli bindings may decode only the exact pinned bundled
-        # bytes. An OTA or custom pack must have a bounded decoder.
+        # bytes. Updated bundles require the bounded decoder.
         if hashlib.sha256(raw).hexdigest() != BUNDLED_PACK_SHA256:
             raise ValueError("bounded starter pack decompression unavailable") from exc
         body = brotli.decompress(raw[r.p:])
@@ -235,9 +236,11 @@ def load_pack(directory=None) -> Pack:
     """Read the alpha library from this installation. External packs cannot be installed."""
     if directory is not None:
         bundle.require_bundle_path(directory, "spec/starter")
-    manifest = json.loads(bundle.read_resource(bundle.PALETTE))
-    compiled = _load_sbtp_bytes(bundle.read_resource(bundle.COMPILED))
-    return Pack(manifest, compiled)
+    palette, raw, _ = bundle.read_resources(bundle.PALETTE, bundle.COMPILED, bundle.SLOTS)
+    manifest = json.loads(palette)
+    if manifest["pack_id"] != 1 or manifest["sbtp"]["sha256"] != hashlib.sha256(raw).hexdigest():
+        raise ValueError("Compiled starter pack does not match its bundled palette")
+    return Pack(manifest, _load_sbtp_bytes(raw))
 
 
 _INSTALLED: dict = {}
@@ -251,7 +254,7 @@ def get_pack(pack_id=1) -> Pack | None:
     if pack_id not in _INSTALLED:
         try:
             p = load_pack() if pack_id == 1 else None
-        except (OSError, ValueError):
+        except (OSError, ValueError, KeyError, TypeError):
             return None
         if p is None:
             return None

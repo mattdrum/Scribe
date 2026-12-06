@@ -353,18 +353,20 @@ def test_manifest_is_a_palette_the_editor_can_load():
     assert hashlib.sha256(sb).hexdigest() == mf["sbtp"]["sha256"] and len(sb) == mf["sbtp"]["bytes"]
 
 
-def test_pack_checksum_mismatch_is_refused(tmp_path, monkeypatch):
+@pytest.mark.parametrize("relative", ["spec/starter/" + TR.MANIFEST_NAME,
+                                      "spec/starter/" + TR.SBTP_NAME, "spec/library/slot-registry-v1.json"])
+def test_pack_checksum_mismatch_is_refused(tmp_path, monkeypatch, relative):
     import shutil
     from scribe import starter_bundle as bundle
 
-    for relative in (bundle.INVENTORY, bundle.PALETTE, bundle.COMPILED):
-        dest = tmp_path / relative
+    for name in (bundle.INVENTORY, bundle.PALETTE, bundle.COMPILED, bundle.SLOTS):
+        dest = tmp_path / name
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(ROOT / relative, dest)
-    compiled = tmp_path / bundle.COMPILED
-    data = bytearray(compiled.read_bytes())
+        shutil.copy(ROOT / name, dest)
+    resource = tmp_path / relative
+    data = bytearray(resource.read_bytes())
     data[-3] ^= 0xFF
-    compiled.write_bytes(data)
+    resource.write_bytes(data)
     monkeypatch.setattr(bundle, "RESOURCE_ROOT", tmp_path)
     with pytest.raises(ValueError, match="SHA-256"):
         TR.load_pack()

@@ -65,6 +65,34 @@
       "template": 27,
       "payload_hex": "8d80201b0701030901959c59cf037e499f00",
       "expect": "template hit, theme fallback"
+    },
+    {
+      "name": "local_style_without_pin",
+      "pack": 1,
+      "template": 27,
+      "payload_hex": "181b806000",
+      "expect": "style fallback"
+    },
+    {
+      "name": "local_style_pinned",
+      "pack": 1,
+      "template": 27,
+      "payload_hex": "981b806001040901959c59cf037e499f00",
+      "expect": "match only pinned style"
+    },
+    {
+      "name": "local_theme_without_pin",
+      "pack": 1,
+      "template": 27,
+      "payload_hex": "091bff7f00",
+      "expect": "theme fallback"
+    },
+    {
+      "name": "local_theme_pinned",
+      "pack": 1,
+      "template": 27,
+      "payload_hex": "891bff7f01050901959c59cf037e499f00",
+      "expect": "match only pinned theme"
     }
   ],
   "cache_cases": [

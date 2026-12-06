@@ -703,7 +703,7 @@ Layouts paint only with **theme role slots** (palette 16–27) and template shad
 - 0 (or absent): the template's default style, 0 B.
 - 1–127: 1 B.
 - 128–16383: 2 B. This gives personal sets hundreds of styles.
-- 12288–16383: local and experimental.
+- 12288–16383: local and experimental, requiring hash key 4 (§14.3).
 
 **v1 style sets** (indices 1–n). L and P are separate styles.
 
@@ -740,7 +740,7 @@ Layouts paint only with **theme role slots** (palette 16–27) and template shad
 | 1–14 | alpha themes, kept: 1 parchment, 2 modern, 3 dark, 4 contrast, 5 retro, 6 tactical, 7 nautical, 8 christmas, 9 winter, 10 mono, 11 print, 12 blueprint, 13 sunset, 14 park |
 | 15–127 | v1 and v1.x themes (1 B). Proposed v1 additions: 15 forest, 16 desert, 17 ocean, 18 alpine, 19 night-ops (red-on-black, dark-adapted), 20 high-vis (EmComm), 21 grayscale-eink, 22 newsprint, 23 neon, 24 pastel, 25 halloween, 26 independence, 27 spring, 28 autumn, 29 field-day, 30 club-classic, 31 sat-space, 32 weather-alert |
 | 128–12287 | future core (2 B) |
-| 12288–16383 | local and experimental |
+| 12288–16383 | local and experimental, requiring hash key 5 (§14.3) |
 
 A theme defines:
 
@@ -1020,7 +1020,7 @@ Clubs, ARES groups and contest sponsors can ship templates, styles and themes wi
 
 - **Library / namespace id** (`pack_id`, flag bit 2). 1 is the master (omitted = 1, 0 B). 2–63 are reserved official. **64–4095** are registered namespaces, listed append-only in the master manifest (id, owner, optional call, optional endorsed key). **4096 and up** are unregistered local / experimental and SHOULD carry the owner's callsign.
 - Object ids are **scoped to the namespace**. Namespace 64, style 1 is not master style 1. Third-party writers MUST NOT use master id ranges as if they were global.
-- A template ID from 12288 through 16383 in any pack, or any template in pack 4096 and above, MUST carry header key 3. In a local pack every explicitly selected non-default style and theme MUST also carry keys 4 and 5 respectively. Implicit defaults must be resolved through immutable dependencies of the pinned definition or fall back. A hash prefix resolves only when exactly one full digest matches. An absent, duplicate, unsupported, wrong-sized, ambiguous or unmatched required pin leaves the object unresolved. Preserve the card and apply §5.2 without looking up an unpinned local object by ID. This covers historical unpinned local references on receipt.
+- A template ID from 12288 through 16383 in any pack, or any template in pack 4096 and above, MUST carry header key 3. A style or theme ID in 12288–16383 requires key 4 or 5 respectively, in any pack. In a local pack every explicitly selected non-default style and theme MUST also carry its corresponding pin. Implicit defaults must be resolved through immutable dependencies of the pinned definition or fall back. A hash prefix resolves only when exactly one full digest matches. An absent, duplicate, unsupported, wrong-sized, ambiguous or unmatched required pin leaves the object unresolved. Preserve the card and apply §5.2 without looking up an unpinned local object by ID. This covers historical unpinned local references on receipt.
 - Key cached objects by (namespace, id, hash), where id includes the object kind and the style set for styles, and hash includes the algorithm and full verified content digest. Keep multiple hashes side by side. A local hit never satisfies a master lookup, even for identical bytes. A pin selects content and does not grant publishing authority.
 - **Local-only by default.** An unregistered or unsigned namespace object is cached as *unverified, local only*, like an unsigned OTA object, and is never forwarded as authoritative.
 - **Endorsed delegated key.** The master manifest may endorse a signing key for a registered namespace. An object signed by that key is *namespace-verified* (shown as signed by that club, ARES group or sponsor, endorsed by SCRIBE). It is not master library content. It may be forwarded as content of that namespace.

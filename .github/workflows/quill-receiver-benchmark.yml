@@ -3,16 +3,18 @@ on:
   push:
     branches: [side-r1/hf250-stress]
     paths:
-      - quill/modem/hf250.py
+      - quill/hf250-rx/**
+      - quill/modem/hf250*.py
+      - quill/modem/test_hf250.py
+      - tools/sim/quill/cascade/*.py
       - tools/sim/quill/hardening/benchmark.py
-      - tools/sim/quill/hardening/experiment.py
       - .github/workflows/quill-receiver-benchmark.yml
 permissions:
   contents: read
 jobs:
   native-arm:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       OPENBLAS_NUM_THREADS: "1"
     steps:
@@ -20,14 +22,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install numpy==2.5.5 scipy==1.18.1 numba==0.68.1
-      - name: Measure file-only HF250 receiver on native ARM64
+      - run: python -m pip install numpy==2.5.5 scipy==1.18.1 numba==0.68.1 pytest
+      - name: Compile the native receive-only decoder
+        run: cargo build --locked --release --manifest-path quill/hf250-rx/Cargo.toml
+      - name: Check the shared IQ vectors in Python
+        run: python -m pytest -q quill/modem/test_hf250.py
+      - name: Measure both native ARM64 receiver implementations
         run: |
           set -euo pipefail
           uname -m
-          lscpu | head -25
-          script=tools/sim/quill/hardening/benchmark.py
-          python "$script" prepare "$RUNNER_TEMP/iq"
-          for policy in stock marker dd cascade; do
-            python "$script" run "$RUNNER_TEMP/iq" --platform native-arm64 --policy "$policy" | tee "$RUNNER_TEMP/$policy.csv"
+          lscpu
+          script=tools/sim/quill/cascade/cost.py
+          native=quill/hf250-rx/target/release/hf250-replay
+          python "$script" prepare "$RUNNER_TEMP/iq" --platform native-arm64
+          for backend in python rust; do
+            for policy in stock marker dd cascade; do
+              python "$script" "$backend" "$RUNNER_TEMP/iq" --platform native-arm64 --policy "$policy" --binary "$native"
+            done
           done

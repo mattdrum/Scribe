@@ -1,4 +1,5 @@
 """Receive scheduled HF250 compact DATA and ACK from bounded 2 kHz complex IQ windows."""
+
 from functools import lru_cache
 from typing import NamedTuple
 
@@ -8,14 +9,18 @@ from scipy.ndimage import median_filter
 from scipy.signal import resample_poly
 
 from .phy import RATE as FS
-from flutter import COMPACT_WIRE, PRE_LEN, decode, modem
+from .hf250_ldpc import information
+from flutter import COMPACT_WIRE, PRE_LEN, modem
 from framing import BLOCK, GM, hdr_decode, header_symbols, post, pre, rx
+from no_net import COMPACT_HEART_BYTES, HEART
 from quill_phy import rrc
 from transport import ACK, BINDING, CHUNK, COMPACT, CRC, checked, read_ack
 
 MAX_SAMPLES = 26 * FS
 MAX_ATTEMPTS = 3
 SUPPORTED = (COMPACT_WIRE, ACK.size + CRC.size)
+HEARTBEATS = (COMPACT_HEART_BYTES, HEART.size + CRC.size)
+
 
 def valid(raw, wire, binding):
     if raw is None or len(raw) != wire:
@@ -28,7 +33,10 @@ def valid(raw, wire, binding):
             used = COMPACT.size + CRC.size + (last if seq >> 4 == seq & 15 else CHUNK)
             checked(BINDING.pack(*binding) + raw[:used])
             return not any(raw[used:])
-        read_ack(raw)
+        if wire in HEARTBEATS:
+            checked(raw)
+        else:
+            read_ack(raw)
         return True
     except ValueError:
         return False
@@ -76,7 +84,7 @@ def body(y, start, carrier, wire, binding):
     soft, _ = rx.rx_gmsk(y, m.gm, m.lay, start, carrier, 600, PRE_LEN, m.nhdr, track=False)
     llr = np.empty_like(soft)
     llr[m.perm] = soft
-    bits, _, ok = decode(m.code.H, np.clip(llr, -30, 30), 60)
+    bits, ok = information(m.code.H, llr)
     if not ok:
         return None, "fec"
     raw = np.packbits(bits[: m.code.k]).tobytes()
@@ -139,7 +147,6 @@ def track_baseband(y, wire, tau, carrier, binding):
     return attempt(corrected, tau, 2 * carrier, wire, binding)[0]
 
 
-
 class Result(NamedTuple):
     raw: bytes | None
     onset: int | None
@@ -147,9 +154,14 @@ class Result(NamedTuple):
     attempts: int
 
 
-def receive(samples, wire, binding=(1, 1), *, policy="cascade"):
-    """Try at most three demodulations after one acquisition on a scheduled wire length."""
-    if wire not in SUPPORTED or policy not in ("stock", "marker", "dd", "cascade"):
+def receive(samples, wire=None, binding=(1, 1), *, policy="cascade"):
+    """Share one acquisition across at most three attempts. A grant may supply the wire length."""
+    if (wire is not None and wire not in SUPPORTED) or policy not in (
+        "stock",
+        "marker",
+        "dd",
+        "cascade",
+    ):
         raise ValueError("unsupported HF250 frame or receiver policy")
     if len(binding) != 2 or any(not 0 <= x <= 65535 for x in binding):
         raise ValueError("invalid compact binding")
@@ -159,11 +171,22 @@ def receive(samples, wire, binding=(1, 1), *, policy="cascade"):
         return Result(None, None, "window", 0)
     y = resample_poly(samples, 1, 2, window=("kaiser", 9))
     search = min(3.0, (len(y) - PRE_LEN - 100) / FS)
-    metric, start, carrier = rx.acquire(y, template=markers(wire)[0], search_s=search)
+    metric, start, carrier = rx.acquire(y, template=pre(True), search_s=search)
     if metric < 2.15 or start <= 400:
         return Result(None, None, "acquisition", 0)
     onset = 2 * start
-    raw, status = attempt(y, start, carrier, wire, binding)
+    if wire is None:
+        # Unscheduled discovery has no trusted length. Only a valid header
+        # releases a wire length; keep the known-length retries for DATA/ACK.
+        word, ok = hdr_decode(y, start, carrier, True)
+        if not ok or word not in (*SUPPORTED, *HEARTBEATS):
+            return Result(None, onset, "header", 1)
+        wire = word
+        raw, status = body(y, start, carrier, wire, binding)
+        if wire in HEARTBEATS:
+            return Result(raw, onset, "stock" if raw is not None else status, 1)
+    else:
+        raw, status = attempt(y, start, carrier, wire, binding)
     if raw is not None or policy == "stock":
         return Result(raw, onset, "stock" if raw is not None else status, 1)
     attempts = 1
@@ -175,5 +198,6 @@ def receive(samples, wire, binding=(1, 1), *, policy="cascade"):
         attempts += 1
         if raw is not None or policy == "marker":
             return Result(raw, onset, "marker" if raw is not None else status, attempts)
+    assert attempts < MAX_ATTEMPTS
     raw = track_baseband(y, wire, start, carrier / 2, binding)
     return Result(raw, onset, "dd" if raw is not None else "rejected", attempts + 1)

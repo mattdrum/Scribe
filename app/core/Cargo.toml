@@ -30,3 +30,6 @@ bundled-basemap = []
 [profile.release]
 lto = false
 codegen-units = 16
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+quill-hf250-rx = { path = "../../quill/hf250-rx" }

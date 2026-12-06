@@ -1,4 +1,4 @@
-; SCRIBE assembly (383 bytes)
+; SCRIBE assembly (384 bytes)
 .scribe {'version': 1, 'caps': 33, 'libset': 1, 'form': 'file'}  ; caps: text records
 .chunk H {'w': 560, 'h': 300, 'bg': 17}
 COLOR 16, 255, 253, 248  ; #fffdf8
@@ -23,12 +23,12 @@ WIDTH 2
 TSIZE 9
 TALIGN 2
 TCOLOR 19
-TEXT (552, 20), 'K4MBD'
+TEXT (552, 20), 'N0SIM'
 TALIGN 0
 TCOLOR 20
 FILL 21
 STROKE 22
 TSIZE 12
-TABLE (16, 48), (1, [120, 400], 26, [['Field', 'Report'], ['Call', 'K4MBD'], ['Spotter', 'Matthew, Chuckey TN'], ['Grid', 'EM86pe'], ['Time', '2026-12-02 1710 local'], ['Event', 'Hail, pea size (about 6 mm)'], ['Wind', 'NW 25 mph, gust 35'], ['Remarks', 'Brief. No damage seen. Relayed to NWS.']])
+TABLE (16, 48), (1, [120, 400], 26, [['Field', 'Report'], ['Call', 'N0SIM'], ['Spotter', 'Cameron, Redford TN'], ['Grid', 'FN42ab'], ['Time', '2026-12-02 1710 local'], ['Event', 'Hail, pea size (about 6 mm)'], ['Wind', 'NW 25 mph, gust 35'], ['Remarks', 'Brief. No damage seen. Relayed to NWS.']])
 .chunk r {}
-APRS 3619170, -8270000, 47, 95, [('COMMENT', 'HAIL PEA EM86'), ('WIND_DIR', 315), ('WIND', 25), ('GUST', 35), ('TEMP', 44), ('SRC', 'K4MBD')]
+APRS 4206250, -7195830, 47, 95, [('COMMENT', 'HAIL PEA FN42'), ('WIND_DIR', 315), ('WIND', 25), ('GUST', 35), ('TEMP', 44), ('SRC', 'N0SIM')]

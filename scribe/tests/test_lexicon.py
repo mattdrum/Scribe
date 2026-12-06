@@ -23,13 +23,13 @@ LX = L.load()
 LEXDIR = ROOT / "spec" / "lexicon"
 
 TEXTS = [
-    "CQ CQ DE K4MBD K",
-    "W1AW DE K4MBD TNX FER CALL UR RST 599 599 NAME HR MATTHEW QTH TN HW? W1AW DE K4MBD KN",
-    "CQ K4MBD EM86\nK4MBD W1AW FN31\nW1AW K4MBD RR73",
-    "NET CONTROL THIS IS K4MBD CHECKING IN NO TRAFFIC",
-    "John Smith", "Matthew Drummond", "Matthew Drummonds", "MATTHEW DRUMMOND", "mary smith",
-    "73 and Merry Christmas de K4MBD", "Happy New Year 2027 de K4MBD",
-    "K4MBD 14.074 FT8 US-2942 Davy Crockett Birthplace State Park TN EM86qe",
+    "CQ CQ DE N0SIM K",
+    "W1AW DE N0SIM TNX FER CALL UR RST 599 599 NAME HR CAMERON QTH TN HW? W1AW DE N0SIM KN",
+    "CQ N0SIM FN42\nN0SIM W1AW FN31\nW1AW N0SIM RR73",
+    "NET CONTROL THIS IS N0SIM CHECKING IN NO TRAFFIC",
+    "John Smith", "Cameron Callahan", "Cameron Notlisted", "CAMERON CALLAHAN", "mary smith",
+    "73 and Merry Christmas de N0SIM", "Happy New Year 2027 de N0SIM",
+    "N0SIM 14.074 FT8 US-2942 Davy Crockett Birthplace State Park TN FN42cd",
     "Rig: Icom IC-7300 into a Rohn 25G tower, 73 W out", 'He said "QRZ? CQ" twice', "café QSL ✓", "", " ", "a  b",
     "US-02942 US-1234 XX-12345", "QRZ?QRZ?",
 ]
@@ -67,7 +67,7 @@ def test_committed_lexicon_is_current():
 
 def test_no_uls_or_pota_data_bundled():
     blob = "".join(p.read_text(encoding="utf-8", errors="ignore") for p in LEXDIR.glob("*.*") if p.suffix in (".json", ".csv"))
-    assert "Davy Crockett" not in blob and "EM86qe" not in blob       # no park list
+    assert "Davy Crockett" not in blob and "FN42cd" not in blob       # no park list
     assert "|EN|" not in blob                                        # no ULS records
 
 
@@ -83,25 +83,25 @@ def test_tokens_used_and_canonical_case_only():
     seg = L.code_text("John Smith").segments
     assert [s.kind for s in seg] == ["name", "name"] and seg[1].space
     assert all(s.kind == "lit" for s in L.code_text("jOHN").segments)
-    t = L.code_text("MATTHEW DRUMMOND")
+    t = L.code_text("CAMERON CALLAHAN")
     assert t.upper_names and [s.kind for s in t.segments] == ["name", "name"]
 
 
 def test_first_last_savings():
-    for s in ("John Smith", "Matthew Drummond"):
+    for s in ("John Smith", "Cameron Callahan"):
         w = F.W()
         w.str(s)
         assert len(L.encode(L.code_text(s))) - 3 < len(w.b) - 1          # segments beat the str body
-    assert any(s.kind == "lit" for s in L.code_text("Matthew Drummonds").segments)   # falls back to text
+    assert any(s.kind == "lit" for s in L.code_text("Cameron Notlisted").segments)   # falls back to text
 
 
 def test_park_reference_codec():
     for ref in ("US-2942", "US-12345", "VE-0001", "K-0001"):
         t = L.code_text(ref)
         assert [s.kind for s in t.segments] == ["ref"] and L.render(L.decode(L.encode(t))) == ref
-    table = {"parks": {"US-2942": ["Davy Crockett Birthplace State Park", "US-TN", 36.2069, -82.6564, "EM86qe"]}}
+    table = {"parks": {"US-2942": ["Davy Crockett Birthplace State Park", "US-TN", 36.2069, -82.6564, "FN42cd"]}}
     t = L.code_text("POTA US-2942")
-    assert L.park_refs(t) == ["US-2942"] and L.park_info("US-2942", table)[4] == "EM86qe"
+    assert L.park_refs(t) == ["US-2942"] and L.park_info("US-2942", table)[4] == "FN42cd"
     assert L.park_info("US-2942", None) is None
 
 
@@ -111,7 +111,7 @@ def test_equipment_names_in_text():
 
 
 def test_protected_spans_are_not_coded():
-    t = L.code_text('"CQ DX" 73 W K4MBD')
+    t = L.code_text('"CQ DX" 73 W N0SIM')
     assert [s.kind for s in t.segments] == ["lit"]
     assert any(s.kind == "term" for s in L.code_text("73 ES GL").segments)
 
@@ -142,7 +142,7 @@ def test_reserved_flags_and_damage_are_ignorable():
 
 def test_advisory_cap_follows_spec_3_1_1():
     doc = Builder(200, 100).build()
-    doc.append(L.chunk(L.code_text("CQ DE K4MBD")))
+    doc.append(L.chunk(L.code_text("CQ DE N0SIM")))
     assert L.CAP == 65536 and F.ADVISORY_CAPS & 65536 and F.OPTIONAL_CAP_MASK & 65536
     assert F.compute_caps(doc) & 65536 == 0
     doc.advisory_caps = True
@@ -154,7 +154,7 @@ def test_advisory_cap_follows_spec_3_1_1():
 
 # ------------------------------------------------------------------ smallest on air (rule E)
 def test_smallest_on_air_picks_the_minimum_of_every_option():
-    for s in ("CQ CQ DE K4MBD K", "OK", "TEST " * 60, "NET CONTROL THIS IS K4MBD CHECKING IN NO TRAFFIC"):
+    for s in ("CQ CQ DE N0SIM K", "OK", "TEST " * 60, "NET CONTROL THIS IS N0SIM CHECKING IN NO TRAFFIC"):
         ch = L.smallest(s)
         assert {f for f, _, _ in ch.table} == {"plain", "lexicon"} and len(ch.table) == 6
         assert ch.size == min(n for _, _, n in ch.table)
@@ -194,8 +194,8 @@ def test_observed_and_lunar():
 
 
 def test_greeting_slots_code_losslessly():
-    s = L.greeting_text("Happy New Year", year=2027, call="K4MBD")
-    assert s == "Happy New Year 2027 de K4MBD"
+    s = L.greeting_text("Happy New Year", year=2027, call="N0SIM")
+    assert s == "Happy New Year 2027 de N0SIM"
     t = L.code_text(s)
     assert t.segments[0].kind == "term" and L.render(t) == s
     assert L.greeting_text("Happy Birthday,", name="John") == "Happy Birthday, John"
@@ -233,7 +233,7 @@ def test_thresholds_are_configurable():
 
 
 def test_protected_spans():
-    kinds = {k for _, _, k in M.protected_spans('"Rohn 25" K4MBD 73 W 14.074 MHz')}
+    kinds = {k for _, _, k in M.protected_spans('"Rohn 25" N0SIM 73 W 14.074 MHz')}
     assert kinds == {"quote", "callsign", "number+unit"}
     txt = 'tower is "Rohn 25"'
     i = txt.index("Rohn")
@@ -241,7 +241,7 @@ def test_protected_spans():
     assert not any(k == "callsign" for _, _, k in M.protected_spans("FT8 PSK31 5NN QRZ IC7300 M17"))
 
 
-PLACES = [M.Entry("Mobile", common_word=True, key=3), M.Entry("Chuckey", key=1), M.Entry("Knoxville", key=2)]
+PLACES = [M.Entry("Mobile", common_word=True, key=3), M.Entry("Redford", key=1), M.Entry("Knoxville", key=2)]
 PHRASES = [M.Entry("Happy New Year", key=5), M.Entry("Merry Christmas", key=6), M.Entry("Thank you", key=7),
            M.Entry("Happy Birthday", key=8)]
 
@@ -293,8 +293,8 @@ def test_pota_import_tool(tmp_path):
     import pota_import
     p = tmp_path / "parks.csv"
     p.write_text('"reference","name","active","entityId","locationDesc","latitude","longitude","grid"\n'
-                 '"US-9999","Test Park","1","291","US-TN","36.1","-82.6","EM86"\n'
-                 '"US-9998","Old Park","0","291","US-TN","36.1","-82.6","EM86"\n')
+                 '"US-9999","Test Park","1","291","US-TN","36.1","-82.6","FN42"\n'
+                 '"US-9998","Old Park","0","291","US-TN","36.1","-82.6","FN42"\n')
     out = tmp_path / "t.json"
     assert pota_import.main([str(p), str(out)]) == 0
     t = json.loads(out.read_text())

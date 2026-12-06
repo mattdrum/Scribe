@@ -60,3 +60,5 @@ jobs:
         run: python tools/inventory_tplref.py --require-keyed
       - name: Template cards stay within their alpha slots-only budgets
         run: python tools/check_slot_budgets.py
+      - name: Samples and previews do not name a real station
+        run: python tools/check_preview_privacy.py

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="144" viewBox="0 0 880 144">
+<rect width="100%" height="100%" fill="white"/>
+<g font-family="monospace" font-size="13">
+<text x="8" y="18">Rung 3: Unknown object 200</text>
+<text x="8" y="36">Row 1, field 1: 21.3 °C</text>
+<text x="8" y="54">Row 1, field 2: 101220 Pa</text>
+<text x="8" y="72">Row 1, field 3: 3.7 m/s</text>
+<text x="8" y="90">Row 1, field 4: 2027-01-15T08:00:00+00:00</text>
+<text x="8" y="108">Row 1, field 5: N0SIM</text>
+<text x="8" y="126">Row 1, field 6: enum code 14</text>
+</g>
+</svg>

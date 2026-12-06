@@ -1,0 +1,134 @@
+opcode,name,fields_as_listed,audit_class,source,existing_spec_listings,positive_case,edge_case,phase4_status
+00,NOP,,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L10,,OP-00-POSITIVE,OP-00-EDGE,planned
+01,END,,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L11,,OP-01-POSITIVE,OP-01-EDGE,planned
+03,REQLIB,u u h4,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L12,,OP-03-POSITIVE,OP-03-EDGE,planned
+04,LAYER,b b str,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L13,,OP-04-POSITIVE,OP-04-EDGE,planned
+0E,XOP,u bytes,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L14,vectors.json#dims_all;vectors.json#dims_linear,OP-0E-POSITIVE,OP-0E-EDGE,oracle_review
+0F,XOPM,u bytes,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L15,,OP-0F-POSITIVE,OP-0F-EDGE,planned
+10,FILL,u,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L16,alpha-scopes.json#nested-group-alpha;alpha-scopes.json#pop-restores-alpha;alpha-scopes.json#repeated-alpha;vectors.json#id_kat;vectors.json#qr_part_marker;vectors.json#rect;vectors.json#signed;vectors.json#table,OP-10-POSITIVE,OP-10-EDGE,oracle_review
+11,STROKE,u,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L17,alpha-scopes.json#nested-group-alpha;alpha-scopes.json#pop-restores-alpha;alpha-scopes.json#repeated-alpha;vectors.json#id_kat;vectors.json#qr_part_marker;vectors.json#rect;vectors.json#ref_annotate;vectors.json#signed,OP-11-POSITIVE,OP-11-EDGE,oracle_review
+12,WIDTH,u,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L18,vectors.json#nibble_polyline;vectors.json#ref_annotate,OP-12-POSITIVE,OP-12-EDGE,oracle_review
+13,FONT,u,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L19,,OP-13-POSITIVE,OP-13-EDGE,planned
+14,TSIZE,u,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L20,vectors.json#caps_advisory;vectors.json#caps_unknown_optional;vectors.json#equipment_list;vectors.json#ref_multi;vectors.json#ref_reply;vectors.json#robust;vectors.json#table;vectors.json#text,OP-14-POSITIVE,OP-14-EDGE,oracle_review
+15,TALIGN,b,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L21,,OP-15-POSITIVE,OP-15-EDGE,planned
+16,TCOLOR,u,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L22,,OP-16-POSITIVE,OP-16-EDGE,planned
+17,CAPJOIN,b,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L23,,OP-17-POSITIVE,OP-17-EDGE,planned
+18,DASH,ulist,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L24,,OP-18-POSITIVE,OP-18-EDGE,planned
+19,SHIFT,u,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L25,,OP-19-POSITIVE,OP-19-EDGE,planned
+1A,ALPHA,b,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L26,alpha-scopes.json#nested-group-alpha;alpha-scopes.json#pop-restores-alpha;alpha-scopes.json#repeated-alpha,OP-1A-POSITIVE,OP-1A-EDGE,oracle_review
+1B,MARKERS,b b u,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L27,,OP-1B-POSITIVE,OP-1B-EDGE,planned
+1C,DASHOFF,u,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L28,,OP-1C-POSITIVE,OP-1C-EDGE,planned
+20,COLOR,u b b b,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L29,,OP-20-POSITIVE,OP-20-EDGE,planned
+21,COLORA,u b b b b,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L30,,OP-21-POSITIVE,OP-21-EDGE,planned
+22,LINGRAD,u s s s s stops,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L31,,OP-22-POSITIVE,OP-22-EDGE,planned
+23,RADGRAD,u s s u stops,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L32,,OP-23-POSITIVE,OP-23-EDGE,planned
+24,HATCH,u b u u u u,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L33,,OP-24-POSITIVE,OP-24-EDGE,planned
+25,PATTERN,u u u ops,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L34,,OP-25-POSITIVE,OP-25-EDGE,planned
+30,MOVE,P,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L35,vectors.json#nibble_polyline,OP-30-POSITIVE,OP-30-EDGE,oracle_review
+31,LINE,P,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L36,,OP-31-POSITIVE,OP-31-EDGE,planned
+32,POLYLINE,L,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L37,vectors.json#nibble_polyline,OP-32-POSITIVE,OP-32-EDGE,oracle_review
+33,POLYGON,L,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L38,,OP-33-POSITIVE,OP-33-EDGE,planned
+34,RECT,P u u,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L39,alpha-scopes.json#nested-group-alpha;alpha-scopes.json#pop-restores-alpha;alpha-scopes.json#repeated-alpha;vectors.json#id_kat;vectors.json#qr_part_marker;vectors.json#rect;vectors.json#signed,OP-34-POSITIVE,OP-34-EDGE,oracle_review
+35,RRECT,P u u u,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L40,,OP-35-POSITIVE,OP-35-EDGE,planned
+36,CIRCLE,P u,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L41,vectors.json#ref_annotate,OP-36-POSITIVE,OP-36-EDGE,oracle_review
+37,ELLIPSE,P u u,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L42,,OP-37-POSITIVE,OP-37-EDGE,planned
+38,ARC,P u s s,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L43,,OP-38-POSITIVE,OP-38-EDGE,planned
+39,PIE,P u s s,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L44,,OP-39-POSITIVE,OP-39-EDGE,planned
+3A,CLIP,b,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L45,,OP-3A-POSITIVE,OP-3A-EDGE,planned
+3B,CLIPRECT,P u u,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L46,,OP-3B-POSITIVE,OP-3B-EDGE,planned
+40,P_MOVE,P,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L47,,OP-40-POSITIVE,OP-40-EDGE,planned
+41,P_LINE,P,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L48,,OP-41-POSITIVE,OP-41-EDGE,planned
+42,P_LINES,L,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L49,,OP-42-POSITIVE,OP-42-EDGE,planned
+43,P_CUBIC,C3,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L50,,OP-43-POSITIVE,OP-43-EDGE,planned
+44,P_CUBICS,LC3,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L51,,OP-44-POSITIVE,OP-44-EDGE,planned
+45,P_SCUBIC,S2,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L52,,OP-45-POSITIVE,OP-45-EDGE,planned
+46,P_SCUBICS,LS2,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L53,,OP-46-POSITIVE,OP-46-EDGE,planned
+47,P_QUAD,Q2,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L54,,OP-47-POSITIVE,OP-47-EDGE,planned
+48,P_QUADS,LQ2,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L55,,OP-48-POSITIVE,OP-48-EDGE,planned
+49,P_TQUAD,P,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L56,,OP-49-POSITIVE,OP-49-EDGE,planned
+4A,P_TQUADS,L,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L57,,OP-4A-POSITIVE,OP-4A-EDGE,planned
+4B,P_CATMULL,L,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L58,,OP-4B-POSITIVE,OP-4B-EDGE,planned
+4C,P_CATMULL_CL,L,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L59,,OP-4C-POSITIVE,OP-4C-EDGE,planned
+4D,P_BSPLINE,L,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L60,,OP-4D-POSITIVE,OP-4D-EDGE,planned
+4E,P_BSPLINE_CL,L,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L61,,OP-4E-POSITIVE,OP-4E-EDGE,planned
+4F,P_CLOSE,,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L62,,OP-4F-POSITIVE,OP-4F-EDGE,planned
+50,P_END,b,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L63,,OP-50-POSITIVE,OP-50-EDGE,planned
+60,TEXT,P str,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L64,vectors.json#caps_advisory;vectors.json#caps_unknown_optional;vectors.json#equipment_list;vectors.json#ref_multi;vectors.json#ref_reply;vectors.json#robust;vectors.json#text,OP-60-POSITIVE,OP-60-EDGE,oracle_review
+61,FIELD,P u,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L65,,OP-61-POSITIVE,OP-61-EDGE,planned
+62,TABLE,P TBL,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L66,vectors.json#table,OP-62-POSITIVE,OP-62-EDGE,oracle_review
+63,TEXTPATH,b s str,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L67,,OP-63-POSITIVE,OP-63-EDGE,planned
+64,QR,P u b str,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L68,,OP-64-POSITIVE,OP-64-EDGE,planned
+65,CHART,P u u u b,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L69,vectors.json#chart_bar,OP-65-POSITIVE,OP-65-EDGE,oracle_review
+66,MAPVIEW,P u u s s s s b b,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L70,,OP-66-POSITIVE,OP-66-EDGE,planned
+67,GEOPATH,b GL,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L71,,OP-67-POSITIVE,OP-67-EDGE,planned
+68,GEOMARK,s s u str,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L72,,OP-68-POSITIVE,OP-68-EDGE,planned
+69,GROUNDTRACK,u u u u,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L73,,OP-69-POSITIVE,OP-69-EDGE,planned
+6A,SCHEM,!,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L158,vectors.json#schem_resistor,OP-6A-POSITIVE,OP-6A-EDGE,oracle_review
+70,PUSH,,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L74,alpha-scopes.json#nested-group-alpha;alpha-scopes.json#pop-restores-alpha,OP-70-POSITIVE,OP-70-EDGE,oracle_review
+71,POP,,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L75,alpha-scopes.json#nested-group-alpha;alpha-scopes.json#pop-restores-alpha,OP-71-POSITIVE,OP-71-EDGE,oracle_review
+72,TRANSLATE,s s,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L76,,OP-72-POSITIVE,OP-72-EDGE,planned
+73,SCALE,s s,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L77,,OP-73-POSITIVE,OP-73-EDGE,planned
+74,ROTATE,s,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L78,,OP-74-POSITIVE,OP-74-EDGE,planned
+75,MATRIX,s s s s s s,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L79,,OP-75-POSITIVE,OP-75-EDGE,planned
+78,SYMDEF,u ops,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L80,,OP-78-POSITIVE,OP-78-EDGE,planned
+79,USE,u P u,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L81,,OP-79-POSITIVE,OP-79-EDGE,planned
+7A,REPEAT,u s s s ops,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L82,,OP-7A-POSITIVE,OP-7A-EDGE,planned
+80,OBJ,u P,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L83,,OP-80-POSITIVE,OP-80-EDGE,planned
+81,OBJ_END,,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L84,,OP-81-POSITIVE,OP-81-EDGE,planned
+82,TIMELINE,u b b,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L85,,OP-82-POSITIVE,OP-82-EDGE,planned
+83,TRACK,u b b keys,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L86,,OP-83-POSITIVE,OP-83-EDGE,planned
+90,TEMPO,u,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L87,,OP-90-POSITIVE,OP-90-EDGE,planned
+91,TPQ,u,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L88,,OP-91-POSITIVE,OP-91-EDGE,planned
+92,PROGRAM,b u,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L89,,OP-92-POSITIVE,OP-92-EDGE,planned
+93,NOTES,b NOTES,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L90,,OP-93-POSITIVE,OP-93-EDGE,planned
+94,CW,u u u b str,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L91,vectors.json#cw,OP-94-POSITIVE,OP-94-EDGE,oracle_review
+95,TONE,u u u b b,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L92,,OP-95-POSITIVE,OP-95-EDGE,planned
+96,CHIRP,u u u u b,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L93,,OP-96-POSITIVE,OP-96-EDGE,planned
+97,WAIT,u,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L94,,OP-97-POSITIVE,OP-97-EDGE,planned
+98,START,u,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L95,,OP-98-POSITIVE,OP-98-EDGE,planned
+99,START_KEY,u b u,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L96,,OP-99-POSITIVE,OP-99-EDGE,planned
+9A,VOLUME,b,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L97,,OP-9A-POSITIVE,OP-9A-EDGE,planned
+9B,PATDEF,u b NOTES,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L98,,OP-9B-POSITIVE,OP-9B-EDGE,planned
+9C,PLAY,u u u u,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L99,,OP-9C-POSITIVE,OP-9C-EDGE,planned
+A0,META,kv,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L100,,OP-A0-POSITIVE,OP-A0-EDGE,planned
+A1,GEO,u s s kv,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L101,,OP-A1-POSITIVE,OP-A1-EDGE,planned
+A2,GRID,u b,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L102,vectors.json#grid_fn42,OP-A2-POSITIVE,OP-A2-EDGE,oracle_review
+A3,APRS,s s b b kv,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L103,,OP-A3-POSITIVE,OP-A3-EDGE,planned
+A4,VCARD,kv,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L104,,OP-A4-POSITIVE,OP-A4-EDGE,planned
+A5,QSO,kv,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L105,,OP-A5-POSITIVE,OP-A5-EDGE,planned
+A6,SCHED,u u rows,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L106,,OP-A6-POSITIVE,OP-A6-EDGE,planned
+A7,DATASET,u kv SER,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L107,vectors.json#chart_bar,OP-A7-POSITIVE,OP-A7-EDGE,oracle_review
+A8,ORBIT,u u u u u u u u u u s s s s s u str str,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L108,,OP-A8-POSITIVE,OP-A8-EDGE,planned
+A9,HASH,b u bytes,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L109,,OP-A9-POSITIVE,OP-A9-EDGE,planned
+AA,SIG,b str bytes bytes,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L110,vectors.json#signed,OP-AA-POSITIVE,OP-AA-EDGE,oracle_review
+AB,WPT,!,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L138,vectors.json#waypoint,OP-AB-POSITIVE,OP-AB-EDGE,oracle_review
+AC,ROUTE,!,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L139,,OP-AC-POSITIVE,OP-AC-EDGE,planned
+AD,GTRACK,!,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L140,,OP-AD-POSITIVE,OP-AD-EDGE,planned
+AE,AREA,!,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L141,,OP-AE-POSITIVE,OP-AE-EDGE,planned
+B0,MOPT,!,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L142,,OP-B0-POSITIVE,OP-B0-EDGE,planned
+B1,MWPT,!,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L143,,OP-B1-POSITIVE,OP-B1-EDGE,planned
+B2,MROUTE,!,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L144,,OP-B2-POSITIVE,OP-B2-EDGE,planned
+B3,MTRACK,!,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L145,,OP-B3-POSITIVE,OP-B3-EDGE,planned
+B4,MAREA,!,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L146,,OP-B4-POSITIVE,OP-B4-EDGE,planned
+B5,MRINGS,!,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L147,,OP-B5-POSITIVE,OP-B5-EDGE,planned
+B6,MLINE,!,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L148,,OP-B6-POSITIVE,OP-B6-EDGE,planned
+B7,MRAY,!,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L149,,OP-B7-POSITIVE,OP-B7-EDGE,planned
+B8,MGRID,!,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L150,,OP-B8-POSITIVE,OP-B8-EDGE,planned
+B9,MSCALE,!,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L151,,OP-B9-POSITIVE,OP-B9-EDGE,planned
+BA,MNORTH,!,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L152,,OP-BA-POSITIVE,OP-BA-EDGE,planned
+BB,MLEGEND,!,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L153,,OP-BB-POSITIVE,OP-BB-EDGE,planned
+BC,MCOORD,!,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L154,,OP-BC-POSITIVE,OP-BC-EDGE,planned
+BD,MTEXT,!,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L157,,OP-BD-POSITIVE,OP-BD-EDGE,planned
+BE,MDECL,!,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L155,,OP-BE-POSITIVE,OP-BE-EDGE,planned
+BF,MLAYER,!,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L156,,OP-BF-POSITIVE,OP-BF-EDGE,planned
+C0,M3_LATHE,u u b u PL,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L111,,OP-C0-POSITIVE,OP-C0-EDGE,planned
+C1,M3_EXTRUDE,u u b u PL,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L112,,OP-C1-POSITIVE,OP-C1-EDGE,planned
+C2,M3_MESH,u u P3L FL,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L113,,OP-C2-POSITIVE,OP-C2-EDGE,planned
+C3,M3_WIRE,u u u P3LL,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L114,vectors.json#dims_all;vectors.json#dims_linear,OP-C3-POSITIVE,OP-C3-EDGE,oracle_review
+C4,M3_PLACE,u u s s s s s s u u u,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L115,vectors.json#dims_all;vectors.json#dims_linear,OP-C4-POSITIVE,OP-C4-EDGE,oracle_review
+C5,M3_REPEAT,u u u s s s s s s u,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L116,,OP-C5-POSITIVE,OP-C5-EDGE,planned
+C6,M3_CAMERA,s s u b,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L117,vectors.json#dims_all;vectors.json#dims_linear,OP-C6-POSITIVE,OP-C6-EDGE,oracle_review
+C7,M3_LIGHT,s s b,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L118,,OP-C7-POSITIVE,OP-C7-EDGE,planned
+C8,M3_DRAW,u P u b,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L119,vectors.json#dims_all;vectors.json#dims_linear,OP-C8-POSITIVE,OP-C8-EDGE,oracle_review
+D0,LINK,P u u b str,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L120,,OP-D0-POSITIVE,OP-D0-EDGE,planned
+D1,IMAGE,P u u b bytes,unattested,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L121,,OP-D1-POSITIVE,OP-D1-EDGE,planned

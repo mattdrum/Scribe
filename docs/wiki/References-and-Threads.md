@@ -14,7 +14,7 @@ The reference code is `scribe/refs.py` (IDs, REF codec, store, patching), `scrib
 |---|---:|
 | REF chunk, one reply, 4-byte parent ID, no origin (`70 05` + 5 + CRC) | **9** |
 | the same with a 16-bit origin hash | 12 |
-| the same with a callsign origin (`K4MBD`) | 15 |
+| the same with a callsign origin (`N0SIM`) | 15 |
 | 6-byte instead of 4-byte ID | +2 |
 | a selector (field range 3, 1) | +4 |
 | an acknowledgement and nothing else (3-byte header + REF chunk) | **12** |
@@ -200,7 +200,7 @@ A message names an earlier one by a truncated hash of its bytes (4 to 8 bytes, n
 
 ![SAR markup](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/refs/sar_markup/sar_markup.png)
 
-K4MBD sends the sector map (278 B). KN4ABC marks it up with a circle, a note with a leader and a new waypoint, and sends **141 bytes**: the REF chunk (15 B, with a callsign origin) and the new `D` chunk, which inherits the parent's map frame. Re-sending the whole map with the additions would be 385 B, so the annotation is **63% smaller (2.7 times)**.
+N0SIM sends the sector map (278 B). KN4ABC marks it up with a circle, a note with a leader and a new waypoint, and sends **141 bytes**: the REF chunk (15 B, with a callsign origin) and the new `D` chunk, which inherits the parent's map frame. Re-sending the whole map with the additions would be 385 B, so the annotation is **63% smaller (2.7 times)**.
 
 | file | bytes |
 |---|---:|

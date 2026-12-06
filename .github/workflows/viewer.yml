@@ -48,6 +48,8 @@ jobs:
         run: |
           cargo clippy --locked --lib -- -D clippy::cast_possible_truncation -D clippy::cast_sign_loss -D clippy::cast_possible_wrap -D clippy::arithmetic_side_effects -D clippy::indexing_slicing
           cargo clippy --locked --lib --target wasm32-unknown-unknown -- -D clippy::cast_possible_truncation -D clippy::cast_sign_loss -D clippy::cast_possible_wrap -D clippy::arithmetic_side_effects -D clippy::indexing_slicing
+      - name: Check independent identity oracle before decoder comparison
+        run: python3 conformance/security/identity_oracle.py
       - name: Decoder, renderer, and gallery tests
         working-directory: app/core
         env:
@@ -63,7 +65,7 @@ jobs:
           out="$RUNNER_TEMP/scribe-uleb64-vectors.wasm"
           rustc --edition 2021 --target wasm32-unknown-unknown --crate-type cdylib conformance/security/uleb64_wasm.rs -o "$out"
           node conformance/security/check_uleb64_wasm.mjs "$out"
-      - name: Fresh WASM viewer identity-input smoke check
+      - name: Independent identity known answers in browser WASM
         run: node conformance/security/check_wasm_identity_inputs.mjs app/web/scribe_core.wasm
       - name: Shared receipt reference and proposal vectors in browser WASM
         run: node conformance/security/check_reference_wasm.mjs app/web/scribe_core.wasm
@@ -137,6 +139,11 @@ jobs:
 
   android:
     needs: core
+    # Push and pull_request both run this workflow for an open PR, so the APK
+    # job used to hit Maven Central twice for one commit. Keep the pull_request
+    # run (and pushes to main). The other jobs stay on every push: a path filter
+    # is dropped when a push touches too many files, and the PR then shows no checks.
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -181,7 +188,30 @@ jobs:
           install -m 755 "$(find "$RUNNER_TEMP/tauri-cli" -type f -name cargo-tauri)" "$HOME/.cargo/bin/cargo-tauri"
           cargo tauri android init --ci
           python3 tools/apply_android_night_field.py
-          cargo tauri android build --debug --apk --target aarch64
+          # The Rust library links before this. The red runs on docs-only PRs
+          # (#64, #65) and on main (job 145686993311) die in Gradle, not in the
+          # Android sources: repo.maven.apache.org returns 429 for Kotlin 2.4.21,
+          # and Gradle then disables the plugin repository for that process.
+          # The same commit's other run succeeds. Retry the assemble in a new process.
+          retry() {
+            local attempt=1
+            local max=4
+            local status=0
+            while true; do
+              if "$@"; then
+                return 0
+              fi
+              status=$?
+              if [ "$attempt" -ge "$max" ]; then
+                return "$status"
+              fi
+              local wait=$((attempt * 30))
+              echo "Gradle assemble failed (attempt ${attempt}/${max}, exit ${status}). Waiting ${wait}s after Maven Central 429."
+              attempt=$((attempt + 1))
+              sleep "$wait"
+            done
+          }
+          retry cargo tauri android build --debug --apk --target aarch64
       - uses: actions/upload-artifact@v4
         with:
           name: scribe-viewer-android-debug
@@ -192,7 +222,25 @@ jobs:
         working-directory: app
         run: |
           set -euo pipefail
-          cargo tauri android build --apk --target aarch64
+          retry() {
+            local attempt=1
+            local max=4
+            local status=0
+            while true; do
+              if "$@"; then
+                return 0
+              fi
+              status=$?
+              if [ "$attempt" -ge "$max" ]; then
+                return "$status"
+              fi
+              local wait=$((attempt * 30))
+              echo "Gradle assemble failed (attempt ${attempt}/${max}, exit ${status}). Waiting ${wait}s after Maven Central 429."
+              attempt=$((attempt + 1))
+              sleep "$wait"
+            done
+          }
+          retry cargo tauri android build --apk --target aarch64
           outputs=src-tauri/gen/android/app/build/outputs/apk
           mapfile -t apks < <(find "$outputs" -type f -iname '*release*.apk')
           test "${#apks[@]}" -eq 1

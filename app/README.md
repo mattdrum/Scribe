@@ -78,10 +78,10 @@ The core decodes every v1 opcode, both header forms, CRC-16, plain zstd, and dic
 | Audio | The chunk is handed to WebAudio (sine, square, saw, triangle, noise-like drums, CW, chirp). It is not a full General MIDI sample set. |
 | QR opcode | A real QR symbol (ISO byte mode, the error level in the opcode), with the quiet zone. Camera scan of a QR that contains a `.sbrd` uses jsQR. |
 | CHART opcode | Line, bar, and scatter, including the grid bit. Pie samples are `PIE` primitives. A sparkline is a short line chart. |
-| SGP4 ground track | Propagated with the `sgp4` crate and drawn on the map. The `sat_pass` sample starts at the pass over EM86; the old start sat on the TLE epoch, when the ISS is outside that map. |
+| SGP4 ground track | Propagated with the `sgp4` crate and drawn on the map. The `sat_pass` sample starts at the pass over FN42; the old start sat on the TLE epoch, when the ISS is outside that map. |
 | WMM2025 declination diagram | Computed at the map centre and date. Checked against all 100 NOAA WMM2025 test rows, within 0.01°. |
 | Basemaps | Natural Earth land, boundaries and places ship with the app. Regional U.S. views also include state and county outlines and place labels. On rectangular map views the app adds online USGS topo detail when available. The source selector also offers USGS imagery, OpenStreetMap, OpenTopoMap, and the built-in map alone. **Save this area’s detail offline** saves up to 40 USGS tiles per map view. Source credits appear on the About screen (ADR 0012). |
-| SRTM contours | MLAYER contours use the EM86 1-arcsecond crop, 3×3 smoothed, at the interval in the opcode. Levels match the reference crop. |
+| SRTM contours | MLAYER contours use the FN42 1-arcsecond crop, 3×3 smoothed, at the interval in the opcode. Levels match the reference crop. |
 | IMAGE and PATTERN | IMAGE is embedded (PNG, JPEG, WebP, AVIF bytes). PATTERN repeats its tile from the canvas origin. |
 | Ed25519 verify | A signature that carries the 32-byte public key is checked. The picture gets a verified or unverified badge. An 8-byte key id, with no key to look up, stays unverified. |
 | Dictionary chunks (`x` ext 65 equipment, 66 lexicon, 68 form records) | Not decoded yet: skipped by length like any ancillary chunk, so the rest of the picture draws. The Python reference (`scribe/scribe/equip.py`, `lexicon.py`, `forms.py`) is the model for a port. |
@@ -103,7 +103,7 @@ A viewer that decodes the dictionary chunks keeps its dictionaries current like 
 
 The bundled copies under `spec/` are version 1 of each dictionary and are always available.
 
-QSL cards in the gallery and in `scribe/samples` use callsign K4MBD, name Matthew, Chuckey, Tennessee, grid EM86.
+QSL cards in the gallery and in `scribe/samples` use callsign N0SIM, name Cameron, Redford, Tennessee, grid FN42.
 
 ### Installing the pre-alpha test builds
 

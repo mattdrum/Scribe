@@ -4,7 +4,7 @@
 COLOR 16, 255, 253, 248  ; #fffdf8
 COLOR 17, 13, 110, 130  ; #0d6e82
 COLOR 18, 26, 26, 26  ; #1a1a1a
-.chunk p {'data': hex'043d8f653f054b344d4244'}  ; REF: reply K4MBD #3d8f653f
+.chunk p {'data': hex'0437e2a012054e3053494d'}  ; REF: reply N0SIM #37e2a012
 .chunk D {'pass_': 0}
 FILL 18
 STROKE 0

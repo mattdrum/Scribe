@@ -69,3 +69,5 @@ expansion are not in this release. The SCRIBE viewer workflow produces checksumm
 ## Under review for V1
 
 - Matthew adopted hand-raise Choice A on December 6, 2026. Version-0 byte 5 b0 is an advisory hint for short chat or recovery requests. The request still costs 8 B. [Decision and compatibility vectors](docs/adr/proposed-hand-raise-priority.md)
+
+**Draft for review.** A shared-board ADR and offline vectors demonstrate bundled marks, deterministic forks, reversible display-only hides and epoch repair. Board hide is allocated extension relation 10 (offset 3). The 14 B entry and 39 B erase-only turn retain their original prices. Matthew’s December 6 rules allow the item author or board host to hide it and log rejected hides. Operators join with their full callsign. The host assigns a short board number and a never-reused join sequence in a 28 B quote+TEXT object; later board turns use the short number, alongside regular station ID. After ten minutes unheard the board number is freed. When the host goes, the live member with the lowest join sequence takes over and designates the late-join snapshot sender. [Board proposal](docs/adr/proposed-shared-board.md)

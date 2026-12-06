@@ -62,6 +62,37 @@ The figures compare actual generated files, not theoretical compression ratios. 
 
 The [format reference](docs/wiki/Format-Reference.md) points to the [baseline wire spec](spec/scribe-1.0.md), [allocation registry](spec/registry.md), and [ADRs](docs/adr/README.md). The 8-byte file magic is included in displayed file sizes but is not sent in the modeled QUILL stream. [Download the SCRIBE icon source](docs/media/readme-v2/branding/scribe.sbrd?raw=1).
 
+<!-- readme-templates:start -->
+## Templates
+
+A template is a reusable blank card: it holds the layout, labels and artwork. When both stations already have the matching layout, you send its reference and the filled-in values, not the layout or its pixels. If they don’t share that layout, send a filled card that includes it instead. Anyone can make a template.
+
+### Built-in example: Minimal QSL
+
+<img src="docs/media/readme-templates/qsl.png" width="520" alt="Filled Minimal QSL from K2XYZ to W1AW">
+
+| Same contact, four representations | Measured bytes |
+|---|---:|
+| [SCRIBE by reference](docs/media/readme-templates/qsl.sbrd?raw=1), same installed Starter Pack | **56 B stream** (64 B file) |
+| [PNG](docs/media/readme-templates/qsl.png), lossless, same 640×408 render | 24,934 B |
+| [JPEG](docs/media/readme-templates/qsl.jpg), quality 82, 4:4:4, same 640×408 render | 36,181 B |
+| [Plain ASCII](docs/media/readme-templates/qsl.txt), same contact fields and note, no layout | 88 B |
+
+The stream size is the exact SCRIBE payload handed to a radio transport. It includes SCRIBE framing and checksums but excludes the eight-byte file signature, radio framing, error correction and retries. Plain text is a good alternative when the recipient doesn’t need the layout.
+
+### Make your own
+
+Draw the static labels and shapes, place numbered fields where answers should go, and give both stations the exact same layout. Fill the fields in order and check the recipient’s preview. The [step-by-step guide](docs/media/readme-templates/README.md) shows how to build, share and fill a custom layout using the current reference tools.
+
+| Custom template | Filled file | Stream with shared layout |
+|---|---:|---:|
+| <img src="docs/media/readme-templates/field-day-log.png" width="288" alt="Field Day contact log"><br>[Field Day contact log](docs/media/readme-templates/field-day-log.sbrd?raw=1) · [Layout](docs/media/readme-templates/field-day-log.template.sbrd?raw=1) · [Values](docs/media/readme-templates/field-day-log.values.sbrd?raw=1) | 373 B | 44 B |
+| <img src="docs/media/readme-templates/weather-report.png" width="288" alt="Weather spotter report"><br>[Weather spotter report](docs/media/readme-templates/weather-report.sbrd?raw=1) · [Layout](docs/media/readme-templates/weather-report.template.sbrd?raw=1) · [Values](docs/media/readme-templates/weather-report.values.sbrd?raw=1) | 369 B | 48 B |
+| <img src="docs/media/readme-templates/net-check-in.png" width="288" alt="Net check-in sheet"><br>[Net check-in sheet](docs/media/readme-templates/net-check-in.sbrd?raw=1) · [Layout](docs/media/readme-templates/net-check-in.template.sbrd?raw=1) · [Values](docs/media/readme-templates/net-check-in.values.sbrd?raw=1) | 373 B | 41 B |
+
+The custom layouts use local IDs, not new built-in template IDs. The stream figures omit the one-time layout delivery.
+<!-- readme-templates:end -->
+
 ## <img src="docs/media/readme-v2/branding/quill.png" width="30" height="30" alt="QUILL"> QUILL
 
 **The modem, mode, and traffic controller.** QUILL moves application bytes and handles link concerns: turning bits into a waveform, acquiring and recovering a frame, sharing the channel, and deciding whose turn comes next. It does not render SCRIBE or choose which form fields to send.

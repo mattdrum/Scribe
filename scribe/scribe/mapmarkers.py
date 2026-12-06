@@ -40,7 +40,8 @@ ROLES = {
     "medical": ("#521023", "#ffafbc"),
     "hazard": ("#4a3000", "#ffda70"),
     "fire": ("#501207", "#ffb49a"),
-    "fire-apparatus": ("#740012", "#ff6271"),
+    "fire-apparatus": ("#bf2919", "#ff6271"),
+    "fire-apparatus-shadow": ("#740012", "#ff6271"),
     "command": ("#301c54", "#d9bdff"),
 }
 SHAPES = {
@@ -176,6 +177,10 @@ def paints(theme, role, overrides=None, underlay=None, *, boxed=False):
     paper = theme["colors"]["paper"]
     ink = theme["colors"]["ink"]
     face = max(ROLES[role], key=lambda c: themes.contrast(underlay or paper, c))
+    # Use the vermilion face on light paper. The deep pair protects its casing on
+    # midtone terrain where a saturated red cannot clear the contrast floor.
+    if role == "fire-apparatus" and themes.contrast(underlay or paper, face) < 4.5:
+        face = max(ROLES["fire-apparatus-shadow"], key=lambda c: themes.contrast(underlay or paper, c))
     opposite = max((paper, ink), key=lambda c: themes.contrast(face, c))
     # Where the display gives the *whole* symbol 13 pixels, a midtone can
     # distinguish the glyph from both its coloured face and its surroundings.

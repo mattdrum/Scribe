@@ -176,7 +176,7 @@ Each row shows the same centreline at 13, 26 and 44 px. Thin, Spec and Heavy are
 
 ![Transmitting triode, all sizes and weights on both papers](sheets/new-101.png)
 
-**101 · Transmitting triode.** 3-500Z side elevation: top plate cap, shouldered glass envelope, transverse plate fins and five jumbo base contacts. The data sheet connects grid to pins 2, 3 and 4, filament to 1 and 5. First placement +127/+130/+133 B. [3-500Z envelope and base drawing](https://frank.pocnet.net/sheets/088/3/3-500Z.pdf)
+**101 · Transmitting triode.** 3-500Z side elevation and terminal diagram. The finned anode connects only to the top cap. The G leader joins the three grid terminals (2, 3, 4); the two separate lower contacts are filament (1, 5). First placement +178/+184/+184 B. [3-500Z envelope and base drawing](https://frank.pocnet.net/sheets/088/3/3-500Z.pdf)
 
 ## RF hardware
 

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 630 192" role="img" font-family="sans-serif" stroke="#39546b" stroke-width="1">
+<title>Track and waypoint</title>
+<rect width="630" height="192" fill="#ffffff" />
+<text x="16" y="24" font-size="19" fill="#101820">Track and waypoint</text>
+<rect x="16" y="36" width="320" height="109" fill="#eaf1f6" />
+<polyline points="32,126 92,87 183,111 244,52 314,72" fill="none" />
+<polygon points="147,96 153,90 159,96 153,102" fill="#83aac0" />
+<text x="352" y="55" font-size="14" fill="#101820">Waypoint: 37.57°, -112.38°</text>
+<text x="16" y="166" font-size="14" fill="#101820">Fictional track · local axes, no basemap</text>
+</svg>

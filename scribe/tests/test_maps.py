@@ -26,9 +26,9 @@ def test_geodesy_known_values():
     # JFK -> LHR: ~5554 km on the WGS84 ellipsoid (a sphere gives 5540)
     d = maps.dist_km(40.6413, -73.7781, 51.4700, -0.4543)
     assert 5520 < d < 5570
-    # EM86pe -> JN58 (Munich)
+    # Sample station -> JN58 (Munich). The bearing is pinned for this fictional centre.
     la, lo, _, _ = maps.from_maidenhead("JN58")
-    assert abs(maps.bearing(*HOME, la, lo) - 46) < 1.0
+    assert abs(maps.bearing(*HOME, la, lo) - 52.7) < 1.0
     # dest() inverts dist/bearing
     for brg, dk in ((0, 100), (90, 2500), (237, 9000), (310, 15000)):
         la2, lo2 = maps.dest(*HOME, brg, dk)
@@ -43,8 +43,8 @@ def test_geodesy_known_values():
 
 
 def test_maidenhead():
-    assert maps.to_maidenhead(*HOME, 4) == "EM86"
-    assert maps.to_maidenhead(*HOME, 6) == "EM86pe"
+    assert maps.to_maidenhead(*HOME, 4) == "FN42"
+    assert maps.to_maidenhead(*HOME, 6) == "FN42ab"
     assert maps.to_maidenhead(41.714, -72.727, 6) == "FN31pr"        # ARRL HQ
     for g in ("FN31pr", "JN58td", "PM95", "QF56oc"):
         la, lo, dla, dlo = maps.from_maidenhead(g)
@@ -94,8 +94,8 @@ def test_fmt_coord_all_formats():
     for f in ("DD", "DDM", "DMS", "UTM", "MGRS", "MAIDENHEAD"):
         s = maps.fmt_coord(*HOME, f)
         assert s and "\n" not in s
-    assert maps.fmt_coord(*HOME, "MAIDENHEAD") == "EM86pe"
-    assert maps.fmt_coord(*HOME, "DMS").startswith("36")
+    assert maps.fmt_coord(*HOME, "MAIDENHEAD") == "FN42ab"
+    assert maps.fmt_coord(*HOME, "DMS").startswith("42")
     assert "N" in maps.fmt_coord(*HOME, "DD") and "W" in maps.fmt_coord(*HOME, "DD")
 
 

@@ -1,0 +1,317 @@
+{
+  "P3-LOGBOOK": {
+    "lab_batch_body": 257,
+    "lab_framed_known_unknown_known_hex": "012809a508010a53494d303102f4b902047806a0c3df0608100d062b30300f062b30311b0a4e3053494d0307756e6b6e6f776e012809a508010a53494d303202f4b902047a06a0c3df0608100d062b30300f062b30311b0a4e3053494d",
+    "lab_opaque_x70_transport_not_layout": {
+      "file": 66,
+      "hex": "010001782b46010009a508010a53494d303102f4b902047806a0c3df0608100d062b30300f062b30311b0a4e3053494d05c244040030020408e4",
+      "stream": 58
+    },
+    "lab_single_body": 42,
+    "lab_single_with_exact_residual_body": 185,
+    "legacy_a5_batch": {
+      "file": 252,
+      "hex": "01200172ec01a508010a53494d303102f4b902047806a0c3df0608100d062b30300f062b30311b0a4e3053494da508010a53494d303202f4b902047a06a0c3df0608100d062b30300f062b30311b0a4e3053494da508010a53494d303302f4b902047c06a0c3df0608100d062b30300f062b30311b0a4e3053494da508010a53494d303402f4b902047e06a0c3df0608100d062b30300f062b30311b0a4e3053494da508010a53494d303502f4b90204800106a0c3df0608100d062b30300f062b30311b0a4e3053494da508010a53494d303602f4b90204820106a0c3df0608100d062b30300f062b30311b0a4e3053494d0a9f",
+      "stream": 244
+    },
+    "legacy_a5_individual_bare_chunk_sum": 260,
+    "legacy_a5_single": {
+      "file": 54,
+      "hex": "0120017227a508010a53494d303102f4b902047806a0c3df0608100d062b30300f062b30311b0a4e3053494dd768",
+      "stream": 46
+    },
+    "source_adif_bytes_batch": 846,
+    "source_adif_bytes_single": 141,
+    "source_exact_residual_increment": 143
+  },
+  "P3-TELEM-SERIES": {
+    "HAB": {
+      "dropped_middle": "later observations complete",
+      "lab_all_key_body_sum": 211,
+      "lab_batch_7_of_8_body": 142,
+      "lab_batch_matched_7_unbatched_body": 132,
+      "lab_cold_schema_bytes_plus_32B_pin": 82,
+      "lab_independent_batch_hex": "080afb1b0003010553494d30310100880e1fa08d06a08d06e0d403bf02e839110103010553494d303101019c0e001f0102140103010553494d30310103c40e001f03069f8d06110103010553494d30310104d80e001f0108110103010553494d30310105ec0e001f010a110103010553494d30310106800f001f010c110103010553494d30310107940f001f010e",
+      "lab_key_bytes": 27,
+      "lab_key_delta_body_sum": 149,
+      "lab_key_hex": "0003010553494d30310100880e1fa08d06a08d06e0d403bf02e839",
+      "lab_key_ieee_f32_body_same_exact_integer_values": 34,
+      "lab_missing_field_hex": "0103010553494d30310102b00e001d0104",
+      "lab_other_boot_delta_hex": "0103010553494d30310207940f001f010e",
+      "lab_zero_field_hex": "0103010553494d30310103c40e001f03069f8d06",
+      "late_join_before_next_base": "incomplete",
+      "legacy_a7_one_scalar_chart": {
+        "file": 47,
+        "hex": "0120017220a70303010648414206880e0814010c6c61745f653510a08d0602020202020202a730",
+        "stream": 39
+      }
+    },
+    "heartbeat": {
+      "dropped_middle": "later observations complete",
+      "lab_all_key_body_sum": 143,
+      "lab_batch_7_of_8_body": 130,
+      "lab_batch_matched_7_unbatched_body": 120,
+      "lab_cold_schema_bytes_plus_32B_pin": 66,
+      "lab_independent_batch_hex": "080afb120005010553494d30310100880e07b0090002110105010553494d303101019c0e00070102110105010553494d30310103c40e00070106110105010553494d30310104d80e00070108110105010553494d30310105ec0e0007010a110105010553494d30310106800f0007010c110105010553494d30310107940f0007010e",
+      "lab_key_bytes": 18,
+      "lab_key_delta_body_sum": 137,
+      "lab_key_hex": "0005010553494d30310100880e07b0090002",
+      "lab_key_ieee_f32_body_same_exact_integer_values": 26,
+      "lab_missing_field_hex": "0105010553494d30310102b00e00050104",
+      "lab_other_boot_delta_hex": "0105010553494d30310207940f0007010e",
+      "lab_zero_field_hex": "0105010553494d30310103c40e00070106",
+      "late_join_before_next_base": "incomplete",
+      "legacy_a7_one_scalar_chart": {
+        "file": 51,
+        "hex": "0120017224a70503010fa6356c41963a4006880e0814010ff474ba2f89ae6010b009020202020202023486",
+        "stream": 43
+      }
+    },
+    "power": {
+      "dropped_middle": "later observations complete",
+      "lab_all_key_body_sum": 181,
+      "lab_batch_7_of_8_body": 137,
+      "lab_batch_matched_7_unbatched_body": 127,
+      "lab_cold_schema_bytes_plus_32B_pin": 79,
+      "lab_independent_batch_hex": "080afb170004010553494d30310100880e0fa8c301e012f02ed028110104010553494d303101019c0e000f0102130104010553494d30310103c40e000f0306df12110104010553494d30310104d80e000f0108110104010553494d30310105ec0e000f010a110104010553494d30310106800f000f010c110104010553494d30310107940f000f010e",
+      "lab_key_bytes": 23,
+      "lab_key_delta_body_sum": 144,
+      "lab_key_hex": "0004010553494d30310100880e0fa8c301e012f02ed028",
+      "lab_key_ieee_f32_body_same_exact_integer_values": 30,
+      "lab_missing_field_hex": "0104010553494d30310102b00e000d0104",
+      "lab_other_boot_delta_hex": "0104010553494d30310207940f000f010e",
+      "lab_zero_field_hex": "0104010553494d30310103c40e000f0306df12",
+      "late_join_before_next_base": "incomplete",
+      "legacy_a7_one_scalar_chart": {
+        "file": 49,
+        "hex": "0120017222a704030105cb4a06880e08140113f657f0bc962c7223ab10a8c30102020202020202cc55",
+        "stream": 41
+      }
+    },
+    "station-status": {
+      "dropped_middle": "later observations complete",
+      "lab_all_key_body_sum": 151,
+      "lab_batch_7_of_8_body": 131,
+      "lab_batch_matched_7_unbatched_body": 121,
+      "lab_cold_schema_bytes_plus_32B_pin": 79,
+      "lab_independent_batch_hex": "080afb130006010553494d30310100880e0f0200d80408110106010553494d303101019c0e000f0102110106010553494d30310103c40e000f0106110106010553494d30310104d80e000f0108110106010553494d30310105ec0e000f010a110106010553494d30310106800f000f010c110106010553494d30310107940f000f010e",
+      "lab_key_bytes": 19,
+      "lab_key_delta_body_sum": 138,
+      "lab_key_hex": "0006010553494d30310100880e0f0200d80408",
+      "lab_key_ieee_f32_body_same_exact_integer_values": 30,
+      "lab_missing_field_hex": "0106010553494d30310102b00e000d0104",
+      "lab_other_boot_delta_hex": "0106010553494d30310207940f000f010e",
+      "lab_zero_field_hex": "0106010553494d30310103c40e000f0106",
+      "late_join_before_next_base": "incomplete",
+      "legacy_a7_one_scalar_chart": {
+        "file": 42,
+        "hex": "012001721ba70603010fdebb2d1683072006880e08140107deb80c11111111111032",
+        "stream": 34
+      }
+    },
+    "station215_keyed_slot_controls": {
+      "legacy_ext67_explicit_fictional_grid": {
+        "file": 33,
+        "hex": "01000178124308d7010306054e3053494d1090fd014c0fd1ac",
+        "stream": 25
+      },
+      "legacy_ext67_location_omitted": {
+        "file": 29,
+        "hex": "010001780e4308d7010206054e3053494d4c0fd28f",
+        "stream": 21
+      },
+      "main_pack_compiled": false
+    },
+    "wx-basic": {
+      "dropped_middle": "later observations complete",
+      "lab_all_key_body_sum": 175,
+      "lab_batch_7_of_8_body": 135,
+      "lab_batch_matched_7_unbatched_body": 125,
+      "lab_cold_schema_bytes_plus_32B_pin": 80,
+      "lab_independent_batch_hex": "080afb160001010553494d30310100880e0ff0010cf001a49e01110101010553494d303101019c0e000f0102120101010553494d30310103c40e000f03060b110101010553494d30310104d80e000f0108110101010553494d30310105ec0e000f010a110101010553494d30310106800f000f010c110101010553494d30310107940f000f010e",
+      "lab_key_bytes": 22,
+      "lab_key_delta_body_sum": 142,
+      "lab_key_hex": "0001010553494d30310100880e0ff0010cf001a49e01",
+      "lab_key_ieee_f32_body_same_exact_integer_values": 30,
+      "lab_missing_field_hex": "0101010553494d30310102b00e000d0104",
+      "lab_other_boot_delta_hex": "0101010553494d30310207940f000f010e",
+      "lab_zero_field_hex": "0101010553494d30310103c40e000f03060b",
+      "late_join_before_next_base": "incomplete",
+      "legacy_a7_one_scalar_chart": {
+        "file": 52,
+        "hex": "0120017225a70103011077782d626173696306880e0814010ffc1da1d014ad0410f00102020202020202cc6c",
+        "stream": 44
+      }
+    },
+    "wx-full": {
+      "dropped_middle": "later observations complete",
+      "lab_all_key_body_sum": 223,
+      "lab_batch_7_of_8_body": 147,
+      "lab_batch_matched_7_unbatched_body": 137,
+      "lab_cold_schema_bytes_plus_32B_pin": 126,
+      "lab_independent_batch_hex": "080afb1c0002010553494d30310100880eff01f0010c12f001a49e0190010000120102010553494d303101019c0e00ff010102130102010553494d30310103c40e00ff0103060b120102010553494d30310104d80e00ff010108120102010553494d30310105ec0e00ff01010a120102010553494d30310106800f00ff01010c120102010553494d30310107940f00ff01010e",
+      "lab_key_bytes": 28,
+      "lab_key_delta_body_sum": 155,
+      "lab_key_hex": "0002010553494d30310100880eff01f0010c12f001a49e0190010000",
+      "lab_key_ieee_f32_body_same_exact_integer_values": 47,
+      "lab_missing_field_hex": "0102010553494d30310102b00e00fd010104",
+      "lab_other_boot_delta_hex": "0102010553494d30310207940f00ff01010e",
+      "lab_zero_field_hex": "0102010553494d30310103c40e00ff0103060b",
+      "late_join_before_next_base": "incomplete",
+      "legacy_a7_one_scalar_chart": {
+        "file": 50,
+        "hex": "0120017223a70203010dfe78fdd7cb3a06880e0814010ffc1da1d014ad0410f00102020202020202ff36",
+        "stream": 42
+      }
+    }
+  },
+  "P3-TIER2": {
+    "axes_precision": {
+      "16": {
+        "lab_axes_hex": "c1e47109c3f77476c5b37813c7127bdcc80c7fc8",
+        "max_abs_quantization_deg_same_python_model": 0.002629982,
+        "sampled_axes_body": 20
+      },
+      "24": {
+        "lab_axes_hex": "c1e4be7109bbc3f748747696c5b3f97813f2c712ca7bdc9ac80cb77fc86c",
+        "max_abs_quantization_deg_same_python_model": 8.394e-06,
+        "sampled_axes_body": 30
+      }
+    },
+    "lab_spacewx_scalar_body": 16,
+    "lab_spot_batch_hex": "0c53494d2d5245504f525445520c53494d2d52454345495645527803465438060c0553494d3031d0e1af03133c0c0553494d303298e3af03113d0c0553494d3033e0e4af030f3e0c0553494d3034a8e6af030d3f0c0553494d3035f0e7af030b400c0553494d3036b8e9af030941",
+    "lab_spot_single_min_max_body": [
+      43,
+      43
+    ],
+    "lab_spot_six_individual_body_sum": 258,
+    "lab_spot_six_shared_batch_body": 110,
+    "legacy_ext67_empty_template69_placeholder_only": {
+      "file": 19,
+      "hex": "0100017804430845006110",
+      "stream": 11
+    },
+    "legacy_orbit": {
+      "file": 68,
+      "hex": "0120017235a89b86061980a3c347b0901fc09a0cdc0be0a712c0a3860180dea0cb0501f601000006090a0c323530303141115c8371f380374320c68e",
+      "stream": 60
+    },
+    "legacy_orbit_groundtrack": {
+      "file": 81,
+      "hex": "0160017235a89b86061980a3c347b0901fc09a0cdc0be0a712c0a3860180dea0cb0501f601000006090a0c323530303141115c8371f380374320c68e4409006900a0d1e50d043c0d5c",
+      "stream": 73
+    },
+    "legacy_spacewx_inert_text": {
+      "file": 68,
+      "hex": "010001783542010001005f5c8371f544cdf6f0338e902fe9ca99785b20ac0a7a24d033bd339dfd1877d560bfe01b33e4bba70ba6907f0afe5db4076d",
+      "stream": 60
+    },
+    "main_pack_has_compiled_template69": false,
+    "matrix": "not encoded or measured; defer pending data/rights/scope",
+    "orbit_compare": "one native SGP4 implementation; no independent propagation/rights qualification",
+    "synthetic_tle_lines_bytes": 138,
+    "track_samples": 5
+  },
+  "P3-WEATHER-APRS": {
+    "aprs_a3_weather": {
+      "file": 60,
+      "hex": "012001722da3a08d06a08d062f5f0b1b0a53494d30311d084150525308f0010a0c0c120e6c100012001400168c0118a49e011165",
+      "stream": 52
+    },
+    "aprs_lexical_records": {
+      "bulletin": {
+        "lab_body_hex": "030553494d303104424c4e310d6578657263697365206f6e6c79",
+        "lab_typed_body_bytes": 26,
+        "lab_typed_plus_verified_literal_residual_bytes": 62,
+        "legacy_ext66_exact": {
+          "file": 53,
+          "hex": "01000178264201000100415c8380936ebeabbe6025646e05dc26e57fcfa26b2ee81c3eedaab6249702f3b093a9",
+          "stream": 45
+        },
+        "literal_source_bytes": 35
+      },
+      "item": {
+        "lab_body_hex": "020553494d303105412d53494da08d06a08d06056669656c64",
+        "lab_typed_body_bytes": 25,
+        "lab_typed_plus_verified_literal_residual_bytes": 68,
+        "legacy_ext66_exact": {
+          "file": 60,
+          "hex": "010001782d42010402001c53494d30313e415052533a29412d002f5c836641479a7a2d221170dc8bd79e3a79cc6afb56739c019e",
+          "stream": 52
+        },
+        "literal_source_bytes": 42
+      },
+      "object": {
+        "lab_body_hex": "010553494d303105412d53494da08d06a08d06056669656c64073031313235307a",
+        "lab_typed_body_bytes": 33,
+        "lab_typed_plus_verified_literal_residual_bytes": 87,
+        "legacy_ext66_exact": {
+          "file": 69,
+          "hex": "01000178364201000100615c8380936ebeabbe6025646e05ee69123d7cd38d9283981332d51cdf660b18c013a5c96eac383fcf32fd5117d9227c3570c1",
+          "stream": 61
+        },
+        "literal_source_bytes": 53
+      },
+      "tombstone": {
+        "lab_body_hex": "040553494d303105412d53494da08d06a08d06056669656c64073031313235307a",
+        "lab_typed_body_bytes": 33,
+        "lab_typed_plus_verified_literal_residual_bytes": 87,
+        "legacy_ext66_exact": {
+          "file": 68,
+          "hex": "010001783542010402001c53494d30313e415052533a3b412d003f5c83352268efbe130ba1de37b7e2302719972faf3c5220f20645cccde49d1b779d",
+          "stream": 60
+        },
+        "literal_source_bytes": 53
+      }
+    },
+    "source_aprs_a3_weather_text_bytes": 67,
+    "weather_source": {
+      "forecast_period": {
+        "lab_body_hex": "0453494d41e0cb06b054180d7261696e20706f737369626c65",
+        "lab_typed_body": 25,
+        "lab_with_exact_source_residual": 25,
+        "legacy_ext66_exact": {
+          "file": 62,
+          "hex": "010001782f4201000100535c83838eba2ce4e3854612f83f434c4ed21537db846bd98467988e07f16234fc1ece25a18b9518a7417c7b",
+          "stream": 54
+        },
+        "text_bytes": 53
+      },
+      "metar": {
+        "lab_body_hex": "0453494d4101820678068f4e14f5071810",
+        "lab_typed_body": 17,
+        "lab_with_exact_source_residual": 17,
+        "legacy_ext66_exact": {
+          "file": 60,
+          "hex": "010001782d42010001004f4f17561e655c26eb33e5ec3170edf7cf52f35164a1133cedcf609e68ce4517acb94d9fcef2a6a067a8",
+          "stream": 52
+        },
+        "text_bytes": 50
+      },
+      "metar_punctuation_residual": {
+        "lab_body_hex": "0453494d4101820678068f4e14f5071810",
+        "lab_typed_body": 17,
+        "lab_with_exact_source_residual": 69,
+        "legacy_ext66_exact": {
+          "file": 61,
+          "hex": "010001782e4201000100514f17561e655c26eb33e5ec3170edf7cf52f35164a1133cedcf609e68ce4517acb94d9fcef2a62caef27a",
+          "stream": 53
+        },
+        "text_bytes": 51
+      },
+      "taf_ordered_overrides": {
+        "lab_body_hex": "0453494d4101d00501d00502d00578068f4e030c01840700038c010a8f4e00000e02c007b808040000a01f000252410e03b808b009040000d00f1e025241",
+        "lab_typed_body": 62,
+        "lab_with_exact_source_residual": 62,
+        "legacy_ext66_exact": {
+          "file": 104,
+          "hex": "01000178594201000100a5015fa335d7010e051c8309dffc710dd6f5bd97765b31c45592e0d297908d53198457542ed0ed4e380e32db05432b72487e107fd78a72f2d78303eb5dc99275300d2b231f33410ecd721aa5d5916cfdb26dad0862ec",
+          "stream": 96
+        },
+        "text_bytes": 105
+      }
+    }
+  },
+  "declared_baseline": "8f76abfec1c27b409e74d3259644c4fde3b1384c",
+  "note": "Legacy_* values use stock main codecs; lab_* are isolated, not V1 allocations; no RF bytes measured."
+}

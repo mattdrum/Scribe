@@ -1,1 +1,1 @@
-SCRIBE 1.0 draft. Open specification. The reference decoder prints a disassembly of any stream.
+[Project guide](Home.md) · [Format reference](Format-Reference.md) · [About and credits](About.md)

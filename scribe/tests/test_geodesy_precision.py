@@ -249,7 +249,7 @@ def test_wmm2025_official_test_values():
 
 def test_declination_sign_and_conversions():
     d = MAG.declination(*HOME, datetime.date(2026, 9, 1))
-    assert -8.0 < d < -6.0                               # about 7 degrees WEST in east Tennessee
+    assert -14.5 < d < -12.5                             # west at the fictional FN42ab sample station
     assert MAG.fmt_decl(d).endswith("W") and MAG.fmt_decl(2.1) == "2.1\u00b0 E"
     assert MAG.true_to_magnetic(10, d) == pytest.approx(10 - d)
     assert MAG.magnetic_to_true(MAG.true_to_magnetic(123.4, d), d) == pytest.approx(123.4)
@@ -265,13 +265,16 @@ def _render(doc, **kw):
     return img, info
 
 
+# The bundled elevation tile. The sample station in samples3 is a different point.
+_TILE = (36.1917, -82.7000)
+
 def _decl_doc(declination, magnetic=False):
     b = Builder(420, 300, bg="white")
     m = MapBuilder(b)
-    m.waypoint(*HOME, "H", time=1788256800)
+    m.waypoint(*_TILE, "H", time=1788256800)
     m.view(10, 10, 400, 280, bounds=(36.25, -82.76, 36.13, -82.64), proj="mercator")
     m.opt(coord="MGRS", date="2026-09-01")
-    m.ray(*HOME, 0, 5, "km", label="N", brg=True, arrow=True, magnetic=magnetic)
+    m.ray(*_TILE, 0, 5, "km", label="N", brg=True, arrow=True, magnetic=magnetic)
     if declination:
         m.declination("tr", 60)
     return decode(encode(b.build()))
@@ -300,7 +303,7 @@ def test_magnetic_ray_is_rotated_by_the_declination():
         pts = pts[(pts[:, 0] < 150)]
         top = pts[pts[:, 0] < pts[:, 0].min() + 6]
         return top[:, 1].mean()
-    d = abs(MAG.declination(*HOME, datetime.date(2026, 9, 1)))
+    d = abs(MAG.declination(*_TILE, datetime.date(2026, 9, 1)))
     assert lean(am) < lean(at) - 5 * math.tan(math.radians(d)) * 20 / 3          # leans toward the west
     assert F.decode(encode(m)) is not None
 

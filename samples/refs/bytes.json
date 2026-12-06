@@ -2,19 +2,19 @@
  "sar_markup/parent": {
   "on_air": 278,
   "file": 286,
-  "id": "b9c29a10e3727b0d",
+  "id": "feec1fcfc66ec806",
   "note": "the SAR map the incident command sent (gallery map_sar)"
  },
  "sar_markup/annotation": {
   "on_air": 141,
   "file": 149,
-  "id": "3706d2c6205b4c79",
+  "id": "053e9da03b67e039",
   "note": "KN4ABC's mark-up: a circle, a note with a leader, a new waypoint"
  },
  "sar_markup/resend_whole_map": {
   "on_air": 385,
   "file": 393,
-  "id": "95598859144edd11",
+  "id": "256e3c02cd577251",
   "note": "the same picture sent again as one message, no reference"
  },
  "sar_markup/summary": {
@@ -26,27 +26,27 @@
   "ratio": 2.73
  },
  "thread3/msg1": {
-  "on_air": 113,
-  "file": 121,
-  "id": "3d8f653f2c01904e",
+  "on_air": 112,
+  "file": 120,
+  "id": "37e2a012816889c6",
   "note": "root"
  },
  "thread3/msg2": {
   "on_air": 118,
   "file": 126,
-  "id": "dfe550d534df9047",
+  "id": "892f2aa333a37d75",
   "note": "reply to msg1 (4-byte id, callsign origin)"
  },
  "thread3/msg3": {
-  "on_air": 124,
-  "file": 132,
-  "id": "ec55697ffafcb480",
+  "on_air": 123,
+  "file": 131,
+  "id": "26aff16c1691b8c8",
   "note": "reply to msg2 (16-bit origin hash) with the thread root named"
  },
  "thread3/summary": {
-  "msg1": 113,
+  "msg1": 112,
   "msg2": 118,
-  "msg3": 124,
+  "msg3": 123,
   "ref2": 15,
   "ref3": 17
  },
@@ -57,43 +57,43 @@
   "note": "the cached form; sent once, or built into the receiver"
  },
  "correction/report": {
-  "on_air": 59,
-  "file": 67,
-  "id": "fd4cb6d18fd4d22a",
+  "on_air": 60,
+  "file": 68,
+  "id": "309de7056b808817",
   "note": "net report with a typo: 71 check-ins"
  },
  "correction/correction": {
   "on_air": 27,
   "file": 35,
-  "id": "d4c98b305c18541c",
+  "id": "09997903efb202f3",
   "note": "replaces field 3 only"
  },
  "correction/resend_whole_report": {
-  "on_air": 59,
-  "file": 67,
-  "id": "112a64bbc36933fc",
+  "on_air": 60,
+  "file": 68,
+  "id": "371b03cfceef0e27",
   "note": "the report sent again, corrected, with no reference"
  },
  "correction/summary": {
-  "report": 59,
+  "report": 60,
   "correction": 27,
-  "resend": 59,
+  "resend": 60,
   "ref_chunk": 13,
-  "saving": "54%"
+  "saving": "55%"
  },
  "correction/stranger": {
   "status": "reply",
   "banner": [
-   "supersede  re: K4MBD #fd4c",
-   "correction not from the original sender; shown as a reply"
+   "PROPOSED CORRECTION to N0SIM #309d   [fields[3:4]]",
+   "Proposed correction only; original unchanged"
   ]
  },
  "orphan/summary": {
   "fetch_one": 12,
   "fetch_with_src": 7,
-  "fetch_hex": "c820054b344d4244b9c29a10",
+  "fetch_hex": "c820054e3053494dfeec1fcf",
   "missing": [
-   "annotate K4MBD #b9c29a10"
+   "annotate N0SIM #feec1fcf"
   ]
  }
 }

@@ -2058,7 +2058,8 @@ may let the receiver generate them from the slots (§31.9).
 One lower-case **`x` chunk**, extension id **67**, ancillary. Payload after the `u ext_id`:
 
 ```
-TPLREF  = b flags  [u pack_id]  u template_id  [u theme_id]  [overrides]  slots
+TPLREF  = b flags [u pack_id] [u lib_version] u template_id [u style_id] [u theme_id]
+          [overrides] [switches] [header extensions] slots
 flags   = bit 0 theme id present (else the template's default theme)
           bit 1 palette overrides present
           bit 2 pack id present (else pack 1)
@@ -2070,6 +2071,8 @@ slots   = keyed_count n, n * ( u key, value )                      key = slot_id
           or: b (0x40 + n), n * ( b frozen_slot_id, value_by_tag ), n = 1..48
           historical bit 3 clear = u n, n * ( b slot_id, alpha value )
 ```
+
+Set bit 6 and include the minimum library version only when a selected feature requires version 2 or later. An omitted version costs zero bytes and means 1. Pack namespace 1, stream library 1 (Hershey) and dictionary 7 (starter) use independent numbering. ADR 0013 §§3–5 and 14.6 define the frozen fallback blocks, length-delimited typed escapes and image digest algorithm byte.
 
 With bit 3 set, a first list octet of `0x41`–`0x70` selects short tags for the frozen slots 1–48. Keyed counts 65–112 use two octets, `(n | 0x80), 0x00`. Ordinary keys and length-delimited compact groups carry future fields. Writers encode each valid candidate and emit the smallest. Ties prefer plain keyed fields, then groups, then short tags. ADR 0013 §§4.4–4.5 defines the value layouts and grouping rules.
 

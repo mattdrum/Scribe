@@ -1,8 +1,10 @@
 # Three weak-signal PHY options for QUILL
 
-**Research recommendation.** Compare 4-FSK and differential OFDM against the existing 250-baud HF candidate in the next *offline* experiment. At −12 dB in a moderate HF fade, narrow 4-FSK delivered 8 of 32 fragments, chirp delivered 3 and OFDM delivered none. At 0 dB on a flat channel, wide OFDM delivered all 32 at 259 payload bit/s. A single choice for both links would sacrifice either weak-HF delivery or bulk speed.
+**Initial screening.** The fragment results advanced 4-FSK and differential OFDM to a file-only comparison against the existing 250-baud HF candidate. At −12 dB in a moderate HF fade, narrow 4-FSK delivered 8 of 32 fragments, chirp delivered 3 and OFDM delivered none. At 0 dB on a flat channel, wide OFDM delivered all 32 at 259 payload bit/s. A single choice for both links would sacrifice either weak-HF delivery or bulk speed.
 
 Main already contains an HF candidate, a file modem and calibrated channel research. The M2 file modem carries objects up to 1,792 B. The 2,048 B case below is an extrapolation for the three experimental profiles. SMPL retains first post-alpha priority. These profiles are simulation inputs and propose no QUILL encoding, app integration or operating frequency. [QUILL status](../../quill/README.md) · [M2](../../quill/modem/M2.md) · [Candidate bandwidth measurements](../../quill/research/bandwidth/README.md)
+
+The complete-object follow-up found that HF250 led in weak HF fading and that fixed differential OFDM was fastest on strong links. Switching between 4-FSK and OFDM cost 0.256 s per feedback slot. [Matched-peak object experiment](QUILL_OBJECT_DELIVERY.md)
 
 ## Experiment
 

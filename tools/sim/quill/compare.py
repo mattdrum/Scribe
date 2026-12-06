@@ -25,15 +25,16 @@ MODES = ("4FSK", "OFDM", "CSS")
 
 
 class Profile:
-    def __init__(self, mode, slot):
+    def __init__(self, mode, slot, *, sample_rate=FS, symbol_samples=None, cutoff=None):
+        self.fs = sample_rate
         self.mode = mode
-        self.n = 256 if slot == 500 else 64
-        self.spacing = FS / self.n
+        self.n = symbol_samples or (256 if slot == 500 else 64)
+        self.spacing = self.fs / self.n
         self.bps = {"4FSK": 2, "OFDM": 8, "CSS": 3}[mode]
         self.period = self.n + (self.n // 4 if mode == "OFDM" else 0)
         self.carriers = np.array([-4, -3, -2, -1, 1, 2, 3, 4])
         # A fixed linear-phase channel-shaping FIR. Retain its complete transient.
-        self.fir = signal.firwin(self.n + 1, .42 * slot, fs=FS, window=("kaiser", 7))
+        self.fir = signal.firwin(self.n + 1, cutoff or .42 * slot, fs=self.fs, window=("kaiser", 7))
 
     @cached_property
     def alphabet(self):
@@ -53,7 +54,7 @@ class Profile:
             bins = np.zeros((len(phase), self.n), complex)
             bins[:, self.carriers] = phase
             data = np.fft.ifft(bins, axis=1) * self.n / np.sqrt(8)
-            return np.column_stack([data[:, -self.n // 4:], data]).ravel()
+            return np.column_stack([data[:, -(self.n // 4):], data]).ravel()
         index = rows @ (2 ** np.arange(self.bps - 1, -1, -1))
         return self.alphabet[index].ravel()
 
@@ -73,9 +74,9 @@ class Profile:
         template = signal.fftconvolve(self.preamble, self.fir)[:len(self.preamble)]
         # Coherent search out to half a subcarrier spacing, with at most 1/4
         # cycle between adjacent hypotheses across the integration interval.
-        steps = ceil(2 * self.spacing * len(template) / FS)
+        steps = ceil(2 * self.spacing * len(template) / self.fs)
         offsets = np.linspace(-self.spacing / 2, self.spacing / 2, 2 * steps + 1)
-        t = np.arange(len(template)) / FS
+        t = np.arange(len(template)) / self.fs
         refs = template * np.exp(2j * np.pi * offsets[:, None] * t)
         return offsets, refs / np.linalg.norm(template)
 

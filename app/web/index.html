@@ -115,7 +115,7 @@
   </section>
   <section id="document" aria-labelledby="document-title" hidden>
     <div class="page-heading document-heading"><div><span class="mode" id="mode-label">viewer</span><h1 id="document-title" tabindex="-1">Document</h1></div>
-      <div class="actions"><button id="mode" type="button">Edit</button><button id="save" class="primary" type="button">Save .sbrd</button><button id="share" type="button">Share</button><a id="send-current" class="button" href="#send">Send</a></div>
+      <div class="actions"><button id="mode" type="button">Edit</button><button id="save" class="primary" type="button">Save .sbrd</button><span id="signature-status" role="status" hidden></span><button id="save-original" type="button" hidden>Save received original</button><button id="share" type="button">Share</button><a id="send-current" class="button" href="#send">Send</a></div>
     </div>
     <div class="studio">
       <div class="canvas-column">
@@ -157,6 +157,8 @@
           <button type="button" data-panel="dictionary">Dictionary</button>
         </nav>
         <div id="details" class="inspect-body">
+          <p id="form-version" role="status" hidden></p><button id="fill-form" type="button">Fill form data</button>
+          <section id="placement" hidden></section>
           <section id="layer-panel" hidden><div class="section-heading"><h2>Layers</h2><button id="add-layer" type="button">Add layer</button></div><ul id="layers"></ul></section>
           <section><h2>Document</h2><dl id="meta"></dl><p id="bytes"></p>
             <details><summary>On-air breakdown</summary><ul id="chunks"></ul></details></section>

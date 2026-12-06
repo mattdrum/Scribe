@@ -11,6 +11,7 @@ import numpy as np
 
 from experiment import Draw, FS, REFERENCE, decision_receiver, packet_for, synthesize, trial
 from object_phy import decode_information
+from quill.modem.hf250 import receive
 
 
 def prepare(directory):
@@ -53,6 +54,8 @@ def run(directory, policy, platform):
                 start = time.perf_counter()
                 if policy == "stock":
                     raw, _, _ = decode_information(samples, (len(packet),))
+                elif policy == "cascade":
+                    raw = receive(samples, len(packet)).raw
                 elif policy == "dd":
                     raw = decision_receiver(samples, len(packet))
                 else:
@@ -80,7 +83,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("action", choices=("prepare", "run"))
     p.add_argument("directory", type=Path)
-    p.add_argument("--policy", choices=("stock", "marker", "dd"), default="stock")
+    p.add_argument("--policy", choices=("stock", "marker", "dd", "cascade"), default="stock")
     p.add_argument("--platform", default="local")
     args = p.parse_args()
     if args.action == "prepare":

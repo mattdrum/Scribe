@@ -88,14 +88,41 @@ def render_op(interp, st, payload):
     try:
         s = decode(payload, fuel=interp.budget.fuel)
         ex = Expander(s, charge=interp.budget.fuel.charge)
-        ops = ex.ops()
+        custom_slot_zero = interp.slots.get(0) != ("c", (*F.STD_PALETTE[0], 255))
+        stroke = st["stroke"]
+        ink = stroke if stroke > 1 or (stroke == 1 and custom_slot_zero) else st["tcolor"]
+        # Slot IDs are unsigned on the wire. A negative key is renderer-local.
+        use_theme = ink == 0 or (ink == 1 and not custom_slot_zero)
+        if use_theme:
+            ink = -1
+        ops = ex.ops(ink)
     except F.ReceiveWorkLimit:
         raise
     except Exception as e:                      # malformed body: note it, draw nothing
         interp.incomplete.append(f"SCHEM: {e}")
         return
     interp.warnings.extend(f"SCHEM: {w}" for w in getattr(ex, "warnings", []))
-    interp.exec_ops(ops, dict(st))
+    state = dict(st)
+    if state["tcolor"] == 1 and not custom_slot_zero:
+        state["tcolor"] = ink
+    if not use_theme:
+        interp.exec_ops(ops, state)
+        return
+    from .. import themes
+    bg = getattr(interp, "bg_rgba", None) or (255, 255, 255, 255)
+    paper = "#" + bytes(bg[:3]).hex()
+    colors = [themes.get(name)["colors"]["ink"] for name in ("modern", "dark")]
+    color = max(colors, key=lambda c: themes.contrast(c, paper))
+    slot = ink - 1
+    previous = interp.slots.get(slot)
+    interp.slots[slot] = ("c", (*bytes.fromhex(color[1:]), 255))
+    try:
+        interp.exec_ops(ops, state)
+    finally:
+        if previous is None:
+            interp.slots.pop(slot, None)
+        else:
+            interp.slots[slot] = previous
 
 
 def schem_op(s, nets=True, wires=None):

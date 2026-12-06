@@ -112,12 +112,13 @@ test("chart", async ({ page }) => {
   await placed(page, "CHART");
 });
 
-test("qr", async ({ page }) => {
+test("empty QR label uses K2XYZ", async ({ page }) => {
   await blank(page);
   await page.locator("#tools button", { hasText: "QR" }).click();
-  await page.locator("#label").fill("N0SIM");
+  await page.locator("#label").fill("");
   await page.locator("#view").click({ position: { x: 120, y: 90 } });
   await placed(page, "QR");
+  await expect(page.locator("#tree")).toContainText("K2XYZ");
 });
 
 test("image", async ({ page }) => {

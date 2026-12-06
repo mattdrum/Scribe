@@ -356,7 +356,7 @@ def _regions_and_fields(t):
 
 def Ctx_compile(t, th):
     W, H = t["size"]
-    cx = BL.Ctx(W, H, th, "compile", {})
+    cx = BL.Ctx(W, H, th, "compile", {}, pack_version=1)
     cx.place("page", (0, 0, W, H))
     lay(cx, t["layout"], cx.body)
     return cx
@@ -419,7 +419,7 @@ def fill(template, /, theme=None, overrides=None, accent=None, **slots) -> Doc:
     `accent` / `overrides` replace palette roles. The returned Doc has `.starter_warnings` (text that did not fit)."""
     t, th = _resolve(template, theme, overrides, accent)
     W, H = t["size"]
-    cx = BL.Ctx(W, H, th, "fill", _prep_slots(slots))
+    cx = BL.Ctx(W, H, th, "fill", _prep_slots(slots), pack_version=1)
     cx.place("page", (0, 0, W, H))
     lay(cx, t["layout"], cx.body)
     doc = cx.b.build()
@@ -435,7 +435,7 @@ def fill_ref(template, /, theme=None, overrides=None, accent=None, pack_id=PACK_
     t, th = _resolve(template, theme, overrides, accent)
     W, H = t["size"]
     sl = _prep_slots(slots)
-    cx = BL.Ctx(W, H, th, "overlay", sl)
+    cx = BL.Ctx(W, H, th, "overlay", sl, pack_version=1)
     lay(cx, t["layout"], cx.body)
     doc = cx.b.build()
     ov = dict(overrides or {})

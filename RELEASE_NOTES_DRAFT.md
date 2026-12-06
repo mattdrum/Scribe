@@ -21,6 +21,10 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## Safer by default
 
+- ADR 0008A records V1 per-item provisional consent, configurable quarantine limits and explicit user resolution of conflicting trusted resource identities.
+
+- The Python reference package builds as 0.1.0a0. Its local resource importer quarantines unknown files by hash and installs matches from a trusted dictionary manifest.
+
 - Boxed forms visibly mark answers cut short by the 64-line display cap. The decoded answer remains intact.
 
 - QR and packet reassembly reject over-limit part counts or reconstructed sizes before staging. The browser checks the size of offline examples before caching them.

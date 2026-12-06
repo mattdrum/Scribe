@@ -322,5 +322,77 @@ def test_cache_preferred_over_bundled(tmp_path, monkeypatch):
     p = tmp_path / "phrases" / "v2"
     p.mkdir(parents=True)
     (p / "phrases-v2.json").write_text('{"version": 2}')
-    assert D.path(6) == p / "phrases-v2.json" and D.path(6, 1) == ROOT / "spec/phrases/phrases-v1.json"
-    assert D.path(3) == ROOT / "spec/places/places-v1.json"
+    assert D.path(6) == p / "phrases-v2.json" and D.path(6, 1) == D.ROOT / "spec/phrases/phrases-v1.json"
+    assert D.path(3) == D.ROOT / "spec/places/places-v1.json"
+
+
+def test_signed_symbol_resource_flags_changed_geometry():
+    from scribe.records import verify_stream
+    from scribe.refs import full_digest
+    vectors = ROOT / "conformance/security/signed-symbol"
+    for filename, expected in [("original.sbrd", True), ("altered.sbrd", False)]:
+        wire = (vectors / filename).read_bytes()
+        full_digest(wire)  # complete framing and valid CRCs for both inputs
+        assert verify_stream(wire, {}) == [("W4XAB", expected)]
+
+
+def test_file_quarantine_and_signed_promotion(server, tmp_path, monkeypatch):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    _, base = server
+    cache = tmp_path / "cache"
+    monkeypatch.setenv("SCRIBE_DICT_CACHE", str(cache))
+    source = tmp_path / "phrases-v2.json"
+    original = b'{"version":2,"phrases":["oak"]}'
+    altered = original.replace(b"oak", b"elm")
+    key = Ed25519PrivateKey.generate()
+    keys = [key.public_key().public_bytes_raw()]
+    manifest = _small_manifest([(2, original)])
+    signature = base64.b64encode(key.sign(manifest))
+    _Srv.files = {U.MANIFEST: manifest, U.MANIFEST + ".sig": signature}
+    _Srv.log = []
+    for data in [original, altered, original]:
+        source.write_bytes(data)
+        status, digest = U.import_file(source, cache, keys)
+        assert status == "quarantined"
+        assert (cache / ".quarantine" / digest).read_bytes() == data
+        assert D.installed_versions(6) == []
+    report = U.update(base, cache, keys=keys)
+    assert report.fetched == [("phrases", 2, len(original))] and not report.failed
+    assert D.path(6, 2).read_bytes() == original
+    assert [path for path, _ in _Srv.log] == [U.MANIFEST, U.MANIFEST + ".sig"]
+    held = list((cache / ".quarantine").iterdir())
+    assert len(held) == 1 and held[0].read_bytes() == altered
+    source.write_bytes(altered)
+    assert U.import_file(source, cache, keys)[0] == "quarantined"
+    assert D.path(6, 2).read_bytes() == original
+    source.write_bytes(original)
+    assert U.import_file(source, cache, keys)[0] == "canonical"
+    # A cached manifest must still verify when a station configures a different key.
+    other = Ed25519PrivateKey.generate().public_key().public_bytes_raw()
+    assert U.import_file(source, cache, [other])[0] == "quarantined"
+    assert U.update(base, cache, keys=[other], offline=True).manifest == "bundled (offline)"
+
+
+def test_file_import_uses_bundled_companion_identity(tmp_path):
+    manifest = json.loads((D.ROOT / U.MANIFEST).read_bytes())
+    region = next(d for d in manifest["dictionaries"] if d["name"] == "regions")
+    item = region["versions"][0]["companions"][0]
+    source = tmp_path / "unrelated-name"
+    source.write_bytes((D.ROOT / item["path"]).read_bytes())
+    cache = tmp_path / "cache"
+    assert U.main(["--import-file", str(source), "--cache", str(cache)]) == 0
+    assert (cache / "regions/v1" / Path(item["path"]).name).read_bytes() == source.read_bytes()
+
+
+def test_signed_manifest_rejects_altered_download(server, tmp_path):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    _, base = server
+    key = Ed25519PrivateKey.generate()
+    original = b'{"version":1,"phrases":["oak"]}'
+    manifest = _small_manifest([(1, original)])
+    _Srv.files = {U.MANIFEST: manifest, U.MANIFEST + ".sig": base64.b64encode(key.sign(manifest)),
+                  "spec/phrases/phrases-v1.json": original.replace(b"oak", b"elm")}
+    report = U.update(base, tmp_path, keys=[key.public_key().public_bytes_raw()])
+    assert report.manifest == "fetched"
+    assert report.failed == [("phrases", 1, "size or SHA-256 mismatch")]
+    assert not (tmp_path / "phrases").exists()

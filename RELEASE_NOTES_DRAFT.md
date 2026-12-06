@@ -65,3 +65,7 @@ Fuzzing is evidence of resilience, not proof of security.
 Experimental sections may change between alphas (see `ROADMAP.md`). The FM bulletin is tested on
 simulated FM and acoustic channels, not yet on a real radio. QUILL and dictionary/regional-pack
 expansion are not in this release. The SCRIBE viewer workflow produces checksummed test installers for Windows, Linux, Apple silicon and arm64 Android. Android test builds use a new signing key per workflow run.
+
+## Under review for V1
+
+- Matthew adopted hand-raise Choice A on December 6, 2026. Version-0 byte 5 b0 is an advisory hint for short chat or recovery requests. The request still costs 8 B. [Decision and compatibility vectors](docs/adr/proposed-hand-raise-priority.md)

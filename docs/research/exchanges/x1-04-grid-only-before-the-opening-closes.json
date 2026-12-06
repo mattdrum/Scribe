@@ -1,0 +1,405 @@
+{
+  "id": "X1-04",
+  "title": "Grid only before the opening closes",
+  "profile": "Normal QSOs",
+  "setting": "A rover has stopped just inside a new square. Both parties choose a minimal locator exchange.",
+  "band_m": 6,
+  "station_roles": {
+    "KA0XTT": "Ridge station",
+    "WA4XAB": "Rover on a grid boundary"
+  },
+  "conditions": {
+    "snr_db": 16,
+    "snr_reference": "demodulated FM audio",
+    "drift_hz_per_min": 0.6,
+    "fading": "Brief opening with sharp dips"
+  },
+  "mode": "A1 QPSK",
+  "friction": "The previous square is still in the rover favorite. Replace it before sending.",
+  "log": [
+    {
+      "after": 5,
+      "stations": [
+        "KA0XTT",
+        "WA4XAB"
+      ],
+      "record": "qso",
+      "entry": "Exchange EL88 and EM79 with the current rover location. Combined close ends the contact.",
+      "utc": "2026-06-27T16:00:41.470Z"
+    }
+  ],
+  "private_notes": [
+    {
+      "owner": "WA4XAB",
+      "text": "Old square stayed in the draft until I checked it.",
+      "after_step": 5,
+      "visibility": "owner only"
+    }
+  ],
+  "sources": [
+    {
+      "label": "WSJT-X User Guide, standard messages and DXpedition operation",
+      "url": "https://wsjt.sourceforge.io/wsjtx-doc/wsjtx-main-2.7.0.html"
+    },
+    {
+      "label": "JS8Call User Guide, directed messages, free text, acknowledgments and logging",
+      "url": "https://js8call.com/JS8Call-improved/d6/d14/md_docs_2user__guide_2JS8Call__User__Guide.html"
+    },
+    {
+      "label": "47 CFR Part 97, §§97.113(a)(4), 97.119(a)–(b), 97.309",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97"
+    }
+  ],
+  "initial_state": "Fresh scenario with no earlier contact in the local session.",
+  "events": [
+    {
+      "step": 1,
+      "start_utc": "2026-06-27T16:00:00.000Z",
+      "end_utc": "2026-06-27T16:00:05.094Z",
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "CQ",
+      "template": "cq (40)",
+      "body": "CQ grid EL88",
+      "comment": null,
+      "content": {
+        "template_id": 40,
+        "slots": {
+          "call": "KA0XTT",
+          "message": "CQ grid EL88",
+          "grid": "EL88"
+        }
+      },
+      "refs": [],
+      "bytes": 36,
+      "logical_link_bytes": 48,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the CQ favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Listen for a full call"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Verify current rover square"
+        }
+      },
+      "scribe_id": "abe4ecbb",
+      "scribe_digest": "abe4ecbb47d6230d3902e058eaa0b515df0743ca3bc7e9b1f865153914b48f9d",
+      "stream_b64": "AQABeB1DCCgDBgZLQTBYVFQQxEFeDENRIGdyaWQgRUw4ONVe",
+      "id_tail_call": "KA0XTT"
+    },
+    {
+      "step": 2,
+      "start_utc": "2026-06-27T16:00:09.094Z",
+      "end_utc": "2026-06-27T16:00:14.188Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "reply",
+      "template": "qso-exchange (46)",
+      "body": "EM79, just crossed the line",
+      "comment": null,
+      "content": {
+        "template_id": 46,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "EM79, just crossed the line",
+          "grid": "EM79"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "abe4ecbb"
+        }
+      ],
+      "bytes": 54,
+      "logical_link_bytes": 100,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the reply favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Caller selected",
+          "next": "Send the requested exchange or a report"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Caller selected",
+          "next": "Listen for the called station"
+        }
+      },
+      "scribe_id": "9a5ec489",
+      "scribe_digest": "9a5ec489dc8ea88e11116e0716db15cfcf4171d0f8e53c2342ed6be1a57bc1e7",
+      "stream_b64": "AQABcAUAq+Tsu/1ZeCZDCC5EAQxXQTRYQUIEn0IMDEtBMFhUVBcbQb32lc7jsTlbBysG3MuY",
+      "id_tail_call": "WA4XAB",
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 4002,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 3,
+      "start_utc": "2026-06-27T16:00:18.188Z",
+      "end_utc": "2026-06-27T16:00:23.282Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "report",
+      "template": "signal-report (47)",
+      "body": "EL88, copying you in EM79",
+      "comment": null,
+      "content": {
+        "template_id": 47,
+        "slots": {
+          "call": "KA0XTT",
+          "their_call": "WA4XAB",
+          "message": "EL88, copying you in EM79"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 2,
+          "id": "9a5ec489"
+        }
+      ],
+      "bytes": 54,
+      "logical_link_bytes": 100,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Check the local reading and enter the displayed report with its units.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Report",
+          "next": "Listen for the return report"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Report",
+          "next": "Read back EL88"
+        }
+      },
+      "scribe_id": "bdab7758",
+      "scribe_digest": "bdab7758a4fa61042722403e7f5f786296526618a8a85f1942969f4253fda7fd",
+      "stream_b64": "AQABcAUAml7EiQdkeCZDCC9DAQxLQTBYVFQMDFdBNFhBQhchQblawkQovHYhuT00woRFgPjH",
+      "id_tail_call": "KA0XTT",
+      "envelope": {
+        "kind": "REPLY",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 4002,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 4,
+      "start_utc": "2026-06-27T16:00:27.282Z",
+      "end_utc": "2026-06-27T16:00:32.376Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "R EL88",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 3,
+          "id": "bdab7758"
+        }
+      ],
+      "bytes": 54,
+      "logical_link_bytes": 100,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Copy acknowledged",
+          "next": "Use combined RR73"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        }
+      },
+      "scribe_id": "a98d3634",
+      "scribe_digest": "a98d3634acfc94c1aa15934c8207ac8094dd969d45afd25f52fbb85fc18e67a6",
+      "stream_b64": "AQEBSASQAyQBpYhwBYC9q3dY23dEHgBgDCAyS0EwWFRUIGRlIFdBNFhBQiAgIFIgRUw4OKkw",
+      "id_tail_call": "WA4XAB",
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 4004,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 5,
+      "start_utc": "2026-06-27T16:00:36.376Z",
+      "end_utc": "2026-06-27T16:00:41.470Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "QSL",
+      "template": "directed text",
+      "body": "RR73",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 4,
+          "id": "a98d3634"
+        }
+      ],
+      "bytes": 51,
+      "logical_link_bytes": 97,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the QSL favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Confirmed",
+          "next": "Return to band activity"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Confirmed",
+          "next": "Return to band activity"
+        }
+      },
+      "scribe_id": "08d9b0d9",
+      "scribe_digest": "08d9b0d9b5697e7a77eba81eea812596feeba668c54debcd6e01d833c5c9e5b0",
+      "stream_b64": "AQEBSASQAyQBpYhwBYCpjTY0rZBEGwBgDCAtaNw78Kr0u9aHN0wMAYlu4F2B6B7yzP0Z",
+      "id_tail_call": "KA0XTT",
+      "envelope": {
+        "kind": "REPLY",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 4004,
+        "hops": 0,
+        "bytes": 34
+      }
+    }
+  ],
+  "log_context": {
+    "date_utc": "2026-06-27",
+    "band_m": 6,
+    "mode": "QUILL",
+    "profile": "A1 QPSK"
+  }
+}

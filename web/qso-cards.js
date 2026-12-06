@@ -3,12 +3,12 @@ import { airtime, LIB2, declareSymbolLibrary, objectOps } from "./model.js";
 const families = {classic:"Classic QSL", minimal:"Minimal QSL", contest:"Contest", pota:"Parks on the Air",
   sota:"Summits on the Air", dx:"DX", sat:"Satellite", holiday:"Holiday", swl:"Shortwave listener",
   ft8:"FT8", eyeball:"In-person contact"};
-const demo = {call:"DEMO1", their_call:"DEMO2", name:"Alex", their_name:"Sam", grid:"FN31", their_grid:"EM85",
-  date:"2026-06-13", utc:"1430", band:"20 m", mode:"SSB", rst_s:"59", rst_r:"57", qth:"Sample Ridge",
-  park_ref:"EX-0001", summit_ref:"EX/AA-001", event:"Field meetup", venue:"Example Hall", satellite:"DemoSat",
+const demo = {call:"W1AW", their_call:"K2XYZ", name:"Training Station", their_name:"Field Station", grid:"FN31pr", their_grid:"FN31pr",
+  date:"2026-06-13", utc:"1430", band:"20 m", mode:"SSB", rst_s:"59", rst_r:"57", qth:"Newington, CT",
+  park_ref:"K-0000", summit_ref:"W1/XX-001", exch_s:"001 A 72 CT", event:"Field meetup", venue:"Convention Hall, Newington", satellite:"DemoSat",
   greeting:"Thanks for the contact", contest:"Summer Sprint", freq:"14.230", power_w:"5", year:"2026",
-  rig_text:"Field radio", ant_text:"Dipole", heard:"DEMO2", pass_utc:"1430", score:"120", message:"Hello from the field",
-  qsos:[["DEMO2","1430","20 m","SSB","59","57"],["DEMO3","1505","40 m","CW","579","599"]]};
+  rig_text:"Field radio", ant_text:"Dipole", heard:"K2XYZ", pass_utc:"1430", score:"120", message:"Hello from the field",
+  qsos:[["K2XYZ","1430","20 m","SSB","59","57"],["WA4XAB","1505","40 m","CW","579","599"]]};
 const contactFields = ["Callsign", "UTC", "Band", "Mode", "Sent", "Received"];
 
 // These layouts already ship in starter pack 1. A card carries its reference,

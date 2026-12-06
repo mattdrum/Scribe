@@ -93,9 +93,9 @@ Draw a layout, add numbered fields and share the exact layout with the other sta
 
 | Custom template | Filled file | Stream with shared layout |
 |---|---:|---:|
-| <img src="docs/media/readme-templates/field-day-log.png" width="288" alt="Field Day contact log"><br>[Field Day contact log](docs/media/readme-templates/field-day-log.sbrd?raw=1) · [Layout](docs/media/readme-templates/field-day-log.template.sbrd?raw=1) · [Values](docs/media/readme-templates/field-day-log.values.sbrd?raw=1) | 373 B | 44 B |
-| <img src="docs/media/readme-templates/weather-report.png" width="288" alt="Weather spotter report"><br>[Weather spotter report](docs/media/readme-templates/weather-report.sbrd?raw=1) · [Layout](docs/media/readme-templates/weather-report.template.sbrd?raw=1) · [Values](docs/media/readme-templates/weather-report.values.sbrd?raw=1) | 369 B | 48 B |
-| <img src="docs/media/readme-templates/net-check-in.png" width="288" alt="Net check-in sheet"><br>[Net check-in sheet](docs/media/readme-templates/net-check-in.sbrd?raw=1) · [Layout](docs/media/readme-templates/net-check-in.template.sbrd?raw=1) · [Values](docs/media/readme-templates/net-check-in.values.sbrd?raw=1) | 373 B | 41 B |
+| <img src="docs/media/readme-templates/field-day-log.png" width="288" alt="Field Day contact log"><br>[Field Day contact log](docs/media/readme-templates/field-day-log.sbrd?raw=1) · [Layout](docs/media/readme-templates/field-day-log.template.sbrd?raw=1) · [Values](docs/media/readme-templates/field-day-log.values.sbrd?raw=1) | 417 B | 42 B |
+| <img src="docs/media/readme-templates/weather-report.png" width="288" alt="Weather spotter report"><br>[Weather spotter report](docs/media/readme-templates/weather-report.sbrd?raw=1) · [Layout](docs/media/readme-templates/weather-report.template.sbrd?raw=1) · [Values](docs/media/readme-templates/weather-report.values.sbrd?raw=1) | 374 B | 48 B |
+| <img src="docs/media/readme-templates/net-check-in.png" width="288" alt="Net check-in sheet"><br>[Net check-in sheet](docs/media/readme-templates/net-check-in.sbrd?raw=1) · [Layout](docs/media/readme-templates/net-check-in.template.sbrd?raw=1) · [Values](docs/media/readme-templates/net-check-in.values.sbrd?raw=1) | 444 B | 41 B |
 
 The custom layouts use local IDs, not new built-in template IDs. The stream figures omit the one-time layout delivery.
 <!-- readme-templates:end -->

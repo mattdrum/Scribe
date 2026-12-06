@@ -59,7 +59,7 @@ def tree3d(audio=True):
     with b.obj(1, (160, 220)):
         b.draw3d(1, 160, 222, 1.65)
     b.track(1, "ry", [(0.5, 0), (6.5, 360)], "linear", cycle=True)
-    b.text(160, 250, "DE N1VEC  73", size=8, align="c", tcolor="#9fb3ff", width=1)
+    b.text(160, 250, "DE K2XYZ  73", size=8, align="c", tcolor="#9fb3ff", width=1)
     b.timeline(20.5, fps=20)
     if audio:
         S.jingle(b.audio(), (1, "ry", 0), patterns=True)
@@ -97,7 +97,7 @@ def tower3d():
         b.draw3d(50, 160, 228, 1.0, edges=True)
     b.track(1, "ry", [(0, 0), (12, 360)], "linear", cycle=True)
     b.track(2, "ry", [(0, 0), (2, 90), (5, -60), (8, 0)], "smooth", cycle=True)
-    b.text(12, 20, "N1VEC  Rohn-25 + 5-el 20m yagi", size=9, tcolor="#1d3557", width=1)
+    b.text(12, 20, "K2XYZ  Rohn-25 + 5-el 20m yagi", size=9, tcolor="#1d3557", width=1)
     b.timeline(12, fps=20)
     return b
 
@@ -105,11 +105,11 @@ def tower3d():
 # ===================================================================== records / geo
 def station_records(b):
     """Adds one of every record type to the builder (r chunk)."""
-    b.record("META", RC.kv(RC.META, TITLE="N1VEC station pack", AUTHOR="N1VEC", CREATED=EPOCH_MIN,
+    b.record("META", RC.kv(RC.META, TITLE="K2XYZ station pack", AUTHOR="K2XYZ", CREATED=EPOCH_MIN,
                            LICENSE="CC0", SOFTWARE="scribe 0.2"))
     b.record("GEO", 1, RC.e5(QTH[0]), RC.e5(QTH[1]), RC.kv(RC.GEOX, NAME="Home QTH", ALT=12))
     b.record("GRID", *RC.grid_pack("FN42li"))
-    b.record("VCARD", RC.kv(RC.VCARD, FN="Cameron", CALL="N1VEC", EMAIL="n1vec@example.org",
+    b.record("VCARD", RC.kv(RC.VCARD, FN="Op A", CALL="K2XYZ", EMAIL="demo-operator@example.org",
                             GRID=RC.grid_int("FN42li"), NOTE="EE, SDR, SCRIBE"))
     b.record("APRS", RC.e5(QTH[0]), RC.e5(QTH[1]), ord("/"), ord("_"),
              RC.kv(RC.APRSX, WIND_DIR=220, WIND=4, GUST=5, TEMP=41, RAIN_1H=0, RAIN_24H=12, RAIN_MID=8,
@@ -147,9 +147,9 @@ def map_overlay():
 def orbit_page():
     b = Builder(320, 192, bg="white")
     b.record(*RC.tle_pack(*TLE))
-    b.mapview(6, 18, 308, 154, 90, -180, -90, 180, basemap="land", graticule=True)
+    b.mapview(6, 18, 308, 154, 76, -80, -60, 140, basemap="land", graticule=True)
     b.groundtrack(25544, EPOCH_MIN, 140, 60, stroke="#d62828", width=1.5, size=8, tcolor="#d62828")
-    b.geomark(*QTH, "N1VEC", size=7, tcolor="#1d3557", stroke="#1d3557")
+    b.geomark(*QTH, "K2XYZ", size=7, tcolor="#1d3557", stroke="#1d3557")
     b.text(6, 12, "ISS ground track, 140 min from 2026-12-01 12:00Z (SGP4 at receiver)", size=8, width=1)
     b.text(6, 186, "elements: illustrative ISS-like TLE", size=6, tcolor="#666666", width=1)
     return b
@@ -164,14 +164,14 @@ def chart_page():
 
 def qr_card():
     b = Builder(320, 200, bg="white")
-    b.record("VCARD", RC.kv(RC.VCARD, FN="Cameron", CALL="N1VEC", URL="https://qrz.com/db/N1VEC"))
+    b.record("VCARD", RC.kv(RC.VCARD, FN="Op A", CALL="K2XYZ", URL="https://example.org/station/K2XYZ"))
     b.rect(4, 4, 312, 192, r=8, fill="#f1faee", stroke="#1d3557", width=1.5)
-    b.text(20, 46, "N1VEC", size=30, font=1, tcolor="#1d3557", width=3)
-    b.text(20, 70, "Cameron - Boston FN42li", size=10, width=1)
+    b.text(20, 46, "K2XYZ", size=30, font=1, tcolor="#1d3557", width=3)
+    b.text(20, 70, "Op A - Demo Cay FN42li", size=10, width=1)
     b.text(20, 92, "Scan or click for QRZ page", size=8, tcolor="#457b9d", width=1)
-    b.qr(214, 78, 3, "https://qrz.com/db/N1VEC", ecc="M", fill="#1d3557")
-    b.link(214, 78, 75, 75, "https://qrz.com/db/N1VEC")
-    b.link(20, 80, 150, 16, "https://qrz.com/db/N1VEC")
+    b.qr(214, 78, 3, "https://example.org/station/K2XYZ", ecc="M", fill="#1d3557")
+    b.link(214, 78, 75, 75, "https://example.org/station/K2XYZ")
+    b.link(20, 80, 150, 16, "https://example.org/station/K2XYZ")
     return b
 
 
@@ -217,7 +217,7 @@ def features():
     b.path(20, 150).move(20, 150).cubic((60, 90), (120, 170), (160, 110)).end(False, True)
     b.style(dash=())
     b.path(20, 150, size=9, tcolor="#9d0208", width=1.2).move(20, 150).cubic((60, 90), (120, 170), (160, 110))\
-        .text("CQ CQ de N1VEC", "mid", -2)
+        .text("CQ CQ de K2XYZ", "mid", -2)
     # 5 repeat / instancing (dial ticks + fence)
     T(170, 90, "REPEAT (instancing)")
     with b.group(translate=(225, 135)):
@@ -237,7 +237,7 @@ def features():
             b.circle(350 + i * 26, 108, 13, fill="#7209b7", stroke=None)
     # 6 unicode text
     T(10, 190, "Unicode: Hershey, else receiver font")
-    b.text(10, 210, "Hershey: 73 de N1VEC", size=12, width=1, tcolor="#000000")
+    b.text(10, 210, "Hershey: 73 de K2XYZ", size=12, width=1, tcolor="#000000")
     b.text(10, 230, "Grüße · Привет · こんにちは · 73!", size=12, width=1, tcolor="#000000")
     b.style(font=0)
     # 7 raster escape hatch
@@ -316,8 +316,8 @@ def multipage():
             if i != cur:
                 b.link(x, 172, 92, 20, i, action="page")
     b.text(10, 24, "ARES net report - page 1/3", size=12, width=1.5)
-    b.table(10, 36, [100, 60, 140], 18, [["Station", "Time", "Status"], ["N1VEC", "1500", "NCS"],
-                                          ["W1AW", "1502", "Shelter 3 OK"], ["KD8ABC", "1504", "Fuel request"]],
+    b.table(10, 36, [100, 60, 140], 18, [["Station", "Time", "Status"], ["K2XYZ", "1500", "NCS"],
+                                          ["W1AW", "1502", "Shelter 3 OK"], ["WA4XAB", "1504", "Fuel request"]],
             size=8, fill="#dfe7fd", stroke="#555555", width=0.5)
     nav(0)
     b.new_page(pages[1])
@@ -326,7 +326,7 @@ def multipage():
     nav(1)
     b.new_page(pages[2])
     b.text(10, 24, "Contacts", size=12, width=1.5)
-    for i, (c, u) in enumerate((("N1VEC", "https://qrz.com/db/N1VEC"), ("W1AW", "https://qrz.com/db/W1AW"))):
+    for i, (c, u) in enumerate((("K2XYZ", "https://example.org/station/K2XYZ"), ("W1AW", "https://qrz.com/db/W1AW"))):
         b.text(20, 50 + i * 20, c + "  (QRZ)", size=10, width=1, tcolor="#1d4ed8")
         b.link(20, 38 + i * 20, 120, 16, u)
     nav(2)

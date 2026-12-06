@@ -1,4 +1,4 @@
-; SCRIBE assembly (528 bytes)
+; SCRIBE assembly (524 bytes)
 .scribe {'version': 1, 'caps': 33, 'libset': 1, 'form': 'file'}  ; caps: text records
 .chunk H {'w': 640, 'h': 400, 'bg': 0}
 COLOR 16, 11, 29, 81  ; #0b1d51
@@ -34,19 +34,19 @@ FONT 1
 TSIZE 72
 TALIGN 1
 TCOLOR 27
-TEXT (322, 128), 'N0SIM'
+TEXT (322, 128), 'W1AW'
 WIDTH 16
 TCOLOR 25
-TEXT (318, 124), 'N0SIM'
+TEXT (318, 124), 'W1AW'
 WIDTH 4
 TSIZE 16
 TCOLOR 2
-TEXT (320, 168), 'Cameron  *  Redford, TN  *  FN42'
+TEXT (320, 168), 'Op A  *  Newington, CT  *  FN31pr'
 FILL 28
 STROKE 2
 WIDTH 2
 TSIZE 11
-TABLE (36, 268), (1, [100, 120, 60, 80, 70, 50], 28, [['TO RADIO', 'DATE', 'UTC', 'MHz', 'MODE', 'RST'], ['W1AW', '2026-12-02', '1432', '14.074', 'FT8', '-06']])
+TABLE (36, 268), (1, [100, 120, 60, 80, 70, 50], 28, [['TO RADIO', 'DATE', 'UTC', 'MHz', 'MODE', 'RST'], ['K2XYZ', '2026-12-02', '1432', '14.074', 'FT8', '-06']])
 WIDTH 4
 FONT 9
 TSIZE 20
@@ -58,6 +58,6 @@ TALIGN 2
 TCOLOR 29
 TEXT (620, 386), 'SCRIBE'
 .chunk r {}
-META [('TITLE', 'QSL N0SIM'), ('AUTHOR', 'N0SIM'), ('CREATED', 29409120), ('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'Confirming QSO. Redford, Tennessee, grid FN42.')]
-GRID 5956993, 6
-VCARD [('FN', 'Cameron'), ('CALL', 'N0SIM'), ('ADR', 'Redford, TN'), ('GRID', 47655950), ('NOTE', 'QRZ')]
+META [('TITLE', 'QSL W1AW'), ('AUTHOR', 'K2XYZ'), ('CREATED', 29409120), ('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'Confirming QSO. Newington, CT, grid FN31pr.')]
+GRID 5951033, 6
+VCARD [('FN', 'Op A'), ('CALL', 'W1AW'), ('ADR', 'Newington, CT'), ('GRID', 47608270), ('NOTE', 'QRZ')]

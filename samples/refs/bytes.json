@@ -1,52 +1,52 @@
 {
  "sar_markup/parent": {
-  "on_air": 278,
-  "file": 286,
-  "id": "feec1fcfc66ec806",
+  "on_air": 280,
+  "file": 288,
+  "id": "8afd910caea659e1",
   "note": "the SAR map the incident command sent (gallery map_sar)"
  },
  "sar_markup/annotation": {
   "on_air": 141,
   "file": 149,
-  "id": "053e9da03b67e039",
-  "note": "KN4ABC's mark-up: a circle, a note with a leader, a new waypoint"
+  "id": "8578b820ef90017d",
+  "note": "WA4XAB's mark-up: a circle, a note with a leader, a new waypoint"
  },
  "sar_markup/resend_whole_map": {
-  "on_air": 385,
-  "file": 393,
-  "id": "256e3c02cd577251",
+  "on_air": 387,
+  "file": 395,
+  "id": "d63c3a68241d5ffc",
   "note": "the same picture sent again as one message, no reference"
  },
  "sar_markup/summary": {
-  "parent": 278,
+  "parent": 280,
   "annotation": 141,
-  "resend": 385,
+  "resend": 387,
   "ref_chunk": 15,
-  "saving": "63%",
-  "ratio": 2.73
+  "saving": "64%",
+  "ratio": 2.74
  },
  "thread3/msg1": {
-  "on_air": 112,
-  "file": 120,
-  "id": "37e2a012816889c6",
+  "on_air": 114,
+  "file": 122,
+  "id": "a8d1eba0f694933b",
   "note": "root"
  },
  "thread3/msg2": {
   "on_air": 118,
   "file": 126,
-  "id": "892f2aa333a37d75",
+  "id": "5ad07e370142c286",
   "note": "reply to msg1 (4-byte id, callsign origin)"
  },
  "thread3/msg3": {
-  "on_air": 123,
-  "file": 131,
-  "id": "26aff16c1691b8c8",
+  "on_air": 125,
+  "file": 133,
+  "id": "210f3dddb7e59bcb",
   "note": "reply to msg2 (16-bit origin hash) with the thread root named"
  },
  "thread3/summary": {
-  "msg1": 112,
+  "msg1": 114,
   "msg2": 118,
-  "msg3": 123,
+  "msg3": 125,
   "ref2": 15,
   "ref3": 17
  },
@@ -59,19 +59,19 @@
  "correction/report": {
   "on_air": 60,
   "file": 68,
-  "id": "309de7056b808817",
+  "id": "6abdcc7a7905fe8e",
   "note": "net report with a typo: 71 check-ins"
  },
  "correction/correction": {
   "on_air": 27,
   "file": 35,
-  "id": "09997903efb202f3",
+  "id": "bfa274c64667e106",
   "note": "replaces field 3 only"
  },
  "correction/resend_whole_report": {
   "on_air": 60,
   "file": 68,
-  "id": "371b03cfceef0e27",
+  "id": "30fe0505e597c1d4",
   "note": "the report sent again, corrected, with no reference"
  },
  "correction/summary": {
@@ -84,16 +84,16 @@
  "correction/stranger": {
   "status": "reply",
   "banner": [
-   "PROPOSED CORRECTION to N0SIM #309d   [fields[3:4]]",
+   "PROPOSED CORRECTION to K2XYZ #6abd   [fields[3:4]]",
    "Proposed correction only; original unchanged"
   ]
  },
  "orphan/summary": {
   "fetch_one": 12,
   "fetch_with_src": 7,
-  "fetch_hex": "c820054e3053494dfeec1fcf",
+  "fetch_hex": "c820054b3258595a8afd910c",
   "missing": [
-   "annotate N0SIM #feec1fcf"
+   "annotate K2XYZ #8afd910c"
   ]
  }
 }

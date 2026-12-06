@@ -8,13 +8,13 @@ A message names an earlier one by a truncated hash of its bytes (4 to 8 bytes, n
 
 ![SAR markup](sar_markup/sar_markup.png)
 
-N0SIM sends the sector map (278 B). KN4ABC marks it up with a circle, a note with a leader and a new waypoint, and sends **141 bytes**: the REF chunk (15 B, with a callsign origin) and the new `D` chunk, which inherits the parent's map frame. Re-sending the whole map with the additions would be 385 B, so the annotation is **63% smaller (2.7 times)**.
+K2XYZ sends the fictional sector map (280 B). WA4XAB marks it up with a circle, a note with a leader and a new waypoint, and sends **141 bytes**: the REF chunk (15 B, with a callsign origin) and the new `D` chunk, which inherits the parent's map frame. Re-sending the whole map with the additions would be 387 B, so the annotation is **64% smaller (2.74 times)**.
 
 | file | bytes |
 |---|---:|
-| `sar_markup/parent.sbrd` | 278 |
+| `sar_markup/parent.sbrd` | 280 |
 | `sar_markup/annotation.sbrd` | 141 |
-| `sar_markup/resend_whole_map.sbrd` | 385 |
+| `sar_markup/resend_whole_map.sbrd` | 387 |
 
 Also in the directory: `parent.png`, `annotation_overlay.png` (the annotation with its parent present), `annotation_orphan.png` (without it).
 
@@ -24,15 +24,15 @@ Also in the directory: `parent.png`, `annotation_overlay.png` (the annotation wi
 
 | message | bytes | REF chunk |
 |---|---:|---|
-| `msg1` (root) | 113 | none |
+| `msg1` (root) | 114 | none |
 | `msg2` reply to msg1 | 118 | 15 B: 4-byte id, callsign origin |
-| `msg3` reply to msg2 | 124 | 17 B: 4-byte id, 16-bit origin hash, plus a thread-root entry that inherits the origin |
+| `msg3` reply to msg2 | 125 | 17 B: 4-byte id, 16-bit origin hash, plus a thread-root entry that inherits the origin |
 
 `msg3_alone.png` is msg3 when neither parent has arrived.
 
 ## 3. A compact proposed correction to a net report
 
-The net report (59 B on top of the cached 230 B template) says 71 check-ins; the proposal carries 17. It is **27 bytes**: a `p` chunk of 13 B (relation `supersede`, field selector `fields[3:4]`) and an `F` chunk with one value. Re-sending the whole report would be 59 B, so the proposal costs 54% less.
+The net report (60 B on top of the cached 230 B template) says 71 check-ins; the proposal carries 17. It is **27 bytes**: a `p` chunk of 13 B (relation `supersede`, field selector `fields[3:4]`) and an `F` chunk with one value. Re-sending the whole report would be 60 B, so the proposal costs 55% less.
 
 The current viewer shows it separately as a proposed change, without replacing the original, regardless of the claimed sender or signature. The PNGs labeled “corrected” or “superseded” are historical examples from before this policy and do not depict current receiver behavior. See [ADR 0040](../../docs/adr/0040-untrusted-corrections.md).
 

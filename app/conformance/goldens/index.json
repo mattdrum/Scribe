@@ -43,7 +43,7 @@
  },
  {
   "file": "p2/chart.sbrd",
-  "bytes": 459,
+  "bytes": 453,
   "chunks": 3,
   "reject": null,
   "png": true
@@ -57,14 +57,14 @@
  },
  {
   "file": "p2/features.sbrd",
-  "bytes": 1417,
+  "bytes": 1414,
   "chunks": 3,
   "reject": null,
   "png": true
  },
  {
   "file": "p2/lib_mismatch.sbrd",
-  "bytes": 541,
+  "bytes": 544,
   "chunks": 2,
   "reject": null,
   "png": true
@@ -78,7 +78,7 @@
  },
  {
   "file": "p2/multipage.sbrd",
-  "bytes": 588,
+  "bytes": 589,
   "chunks": 6,
   "reject": null,
   "png": true
@@ -92,14 +92,14 @@
  },
  {
   "file": "p2/qr_card.sbrd",
-  "bytes": 265,
+  "bytes": 273,
   "chunks": 3,
   "reject": null,
   "png": true
  },
  {
   "file": "p2/qsl_signed.sbrd",
-  "bytes": 582,
+  "bytes": 585,
   "chunks": 3,
   "reject": null,
   "png": true
@@ -113,49 +113,49 @@
  },
  {
   "file": "p2/tower3d.sbrd",
-  "bytes": 499,
+  "bytes": 497,
   "chunks": 3,
   "reject": null,
   "png": true
  },
  {
   "file": "p2/tree3d.sbrd",
-  "bytes": 772,
+  "bytes": 768,
   "chunks": 4,
   "reject": null,
   "png": true
  },
  {
   "file": "p3/ham.sbrd",
-  "bytes": 456,
+  "bytes": 458,
   "chunks": 2,
   "reject": null,
   "png": true
  },
  {
   "file": "p3/sar.sbrd",
-  "bytes": 2420,
+  "bytes": 2409,
   "chunks": 3,
   "reject": null,
   "png": true
  },
  {
   "file": "qsl.sbrd",
-  "bytes": 496,
+  "bytes": 499,
   "chunks": 2,
   "reject": null,
   "png": true
  },
  {
   "file": "qsl_fields.sbrd",
-  "bytes": 51,
+  "bytes": 49,
   "chunks": 1,
   "reject": null,
   "png": true
  },
  {
   "file": "qsl_template.sbrd",
-  "bytes": 461,
+  "bytes": 465,
   "chunks": 1,
   "reject": null,
   "png": false

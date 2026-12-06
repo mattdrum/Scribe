@@ -50,7 +50,7 @@ SAR_WAYPOINTS = WAYPOINTS = [   # name, symbol, north m, east m, elevation m, co
     ("TRAILHEAD", "trailhead", 1250, -300, 560, "Team 3 start"),
     ("LKP", "x_mark", 2600, 750, 640, "Last known point"),
     ("RPT", "repeater", 900, 2300, 790, "146.835 -  PL 100.0"),
-    ("HOSP", "hospital", -2100, -1500, 470, "Greene Valley Med (illustr.)"),
+    ("HOSP", "hospital", -2100, -1500, 470, "Training Clinic"),
     ("LZ", "helicopter", 400, -1900, 520, "Helicopter LZ"),
     ("WATER", "water", 1900, -900, 575, "Spring"),
     ("CP-2", "flag_blue", 2000, 100, 600, "Checkpoint 2"),
@@ -73,7 +73,7 @@ def sar_map(simplify_m=None, elev_res_m=None, with_track=True, w=800, h=600, con
     tid = m.track(synth_track(), "Team 2 GPS", simplify_m=simplify_m, elev_res_m=elev_res_m) if with_track else None
 
     # title bar
-    b.text(12, 24, "ARES SAR EXERCISE  -  GREENE CO TN  -  FN42ab", size=15, tcolor=1, width=3)
+    b.text(12, 24, "ARES SAR EXERCISE  -  DEMO CAY  -  FN42ab", size=15, tcolor=1, width=3)
     b.text(12, 40, "scenario is fictional; positions approximate; no basemap tiles (offline)", size=8, tcolor=3, width=1)
     # map
     m.view(10, 50, w - 20, h - 74, bounds=(la0, lo0, la1, lo1), proj="mercator", basemap="none")
@@ -122,23 +122,23 @@ def ham_map(w=760, h=640):
     m = MapBuilder(b)
     b.text(644, 30, "AEQD", size=13, tcolor=1, width=2)
     b.text(644, 46, "centre " + maps.to_maidenhead(*HOME, 6), size=8, tcolor=3, width=1)
-    b.text(644, 60, "(Redford)", size=8, tcolor=3, width=1)
-    m.view(8, 8, 624, 624, proj="aeqd", center=HOME, radius_deg=180, basemap="land")
+    b.text(644, 60, "(Demo Cay)", size=8, tcolor=3, width=1)
+    m.view(8, 8, 624, 624, proj="aeqd", center=HOME, radius_deg=6, basemap="land")
     m.opt(avoid_collisions=True, units="km", coord="MAIDENHEAD")
     b.style(stroke=4, width=1, size=8, tcolor=3)
     m.grid("maidenhead", 1, labels=False)                      # grid lines first, their names last
     # DX lines go on before the ring labels and grid names so those can keep out of the way
     b.style(dash=(), stroke="#c01818", width=2, size=10, tcolor="#7a0000")
-    for g in ("JN58", "PM95", "QF56", "JF96", "GG87", "BL11", "RE78"):
+    for g in ("FN31", "FN32", "FN43", "FN44", "FN52", "FN53", "FN54"):
         la, lo, _, _ = maps.from_maidenhead(g)
         m.line(HOME, (la, lo), "gc", label=g, dist=True, brg=True)
     b.style(stroke="#1c4fd0", width=2, dash=(7, 3), size=9, tcolor="#1c4fd0")
     m.ray(*HOME, 90, 0, label="beam 090", brg=False, arrow=True)
     b.style(stroke=3, width=1, dash=(4, 4), size=8, tcolor=3)
-    m.rings(*HOME, 5000, 3, "km")
+    m.rings(*HOME, 200, 3, "km")
     b.style(size=10, tcolor=1, dash=())
     m.draw_waypoints(0, name=True, size=20)
-    m.coord(*HOME, fmt="MAIDENHEAD", label="Redford", dot=False)
+    m.coord(*HOME, fmt="MAIDENHEAD", label="Demo Cay", dot=False)
     b.style(stroke=4, width=1, size=8, tcolor=3)
     m.grid("maidenhead", 1, labels_only=True)                  # field letters: only where nothing else is
     m.scale("bl"); m.north("tr", 30)

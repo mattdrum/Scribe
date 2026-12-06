@@ -177,10 +177,10 @@ def main():
     texts = {
         "GEO": f"{qth[0]:.5f},{qth[1]:.5f} Home QTH alt 12 m",
         "GRID": "FN42li",
-        "META": json.dumps({"title": "N1VEC station pack", "author": "N1VEC", "created": "2026-12-01T12:00Z",
+        "META": json.dumps({"title": "K2XYZ station pack", "author": "K2XYZ", "created": "2026-12-01T12:00Z",
                             "license": "CC0", "software": "scribe 0.2"}, separators=(",", ":")),
         "VCARD": RC.vcard_text(RC.unkv(RC.VCARD, rec["VCARD"][1])),
-        "APRS": RC.aprs_text("N1VEC", *qth, "/", "_", wx=RC.unkv(RC.APRSX, rec["APRS"][5])).split(":", 1)[1],
+        "APRS": RC.aprs_text("K2XYZ", *qth, "/", "_", wx=RC.unkv(RC.APRSX, rec["APRS"][5])).split(":", 1)[1],
         "QSO": RC.adif_text(RC.unkv(RC.QSO, rec["QSO"][1])),
         "SCHED": "start_utc,dur_min,freq_hz,mode,label,every_days\n2026-12-01 12:00,60,3940000,LSB,ARES net,7\n"
                  "2026-12-01 14:30,30,146520000,FM,Simplex check,\n2026-12-02 12:00,120,14100000,SCRIBE,SCRIBE test,\n",
@@ -199,7 +199,7 @@ def main():
     assert RC.tle_unpack(rec["ORBIT"])[1:] == S2.TLE[1:]
     # QR: op vs raster
     import segno
-    url = "https://qrz.com/db/N1VEC"
+    url = "https://example.org/station/K2XYZ"
     q = segno.make_qr(url, error="m", mode="byte", boost_error=False)
     bio = io.BytesIO(); q.save(bio, kind="png", scale=1, border=4); png1 = len(bio.getvalue())
     res["qr"] = {"scribe_op": opbytes(("QR", (0, 0), 3, 1, url)), "png_1px_module": png1, "data_len": len(url),
@@ -210,7 +210,7 @@ def main():
     priv = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))      # demo key (public!)
     pub = priv.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
     qsl = encode(S.qsl().build(include=("H", "S", "D")))
-    sig_op = RC.sign_stream(qsl, priv, "N1VEC")
+    sig_op = RC.sign_stream(qsl, priv, "K2XYZ")
     signed = qsl + frame_chunk(Chunk("r", ops=[sig_op]))
     (OUT / "qsl_signed.sbrd").write_bytes(F.as_file(signed))
     ok = RC.verify_stream(signed, {RC.key_id(pub): pub})

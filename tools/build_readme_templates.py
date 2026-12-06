@@ -41,7 +41,7 @@ THEMES = (
 STYLES = (
     ("field-day-log", "Field Day contact log", "01 / CONTACTS", "#173950", "#8cdaeb",
      ("Operator", "Station heard", "UTC", "Band / mode", "Exchange"),
-     ("K2XYZ", "W1AW", "1500", "20 m / FT8", "2A TEST")),
+     ("K2XYZ", "W1AW", "1500", "20 m / FT8", "2A CT")),
     ("weather-report", "Weather spotter report", "02 / OBSERVATION", "#19443d", "#abdfb2",
      ("Observer", "Site", "UTC", "Rain", "Conditions"),
      ("WA4XAB", "Training Site A", "1510", "12 mm", "Drill: ponding")),
@@ -74,20 +74,88 @@ def artwork(blob, cache=None, *, allow_notices=False):
     return surface, info
 
 
+def draw_form_motif(t, kind, color):
+    """Native decoration in the open right half of the title band."""
+    if kind == "01 / CONTACTS":
+        # Field Day: a pitched tent, guy lines and a small mast.
+        t.polyline([(432, 66), (472, 31), (509, 66)], stroke=color, width=1.5)
+        t.polyline([(467, 66), (472, 31), (487, 66)], stroke=color, width=1)
+        t.line(422, 66, 526, 66, stroke=color, width=1)
+        t.line(513, 60, 513, 36, stroke=color, width=1)
+        t.arc(513, 37, 13, -70, 110, stroke=color, width=1)
+        t.arc(513, 37, 19, -70, 110, stroke=color, width=1)
+    elif kind == "02 / OBSERVATION":
+        # Spotter form: radar rings, sweep and a three-drop echo.
+        for radius in (10, 18, 26):
+            t.circle(482, 48, radius, fill=None, stroke=color, width=1)
+        t.line(482, 48, 500, 29, stroke=color, width=1.5)
+        for x, y in ((462, 36), (472, 39), (468, 49)):
+            t.circle(x, y, 2, fill=color, stroke=None)
+    else:
+        # Net roster: three check-ins meeting at the control station.
+        hub = (485, 48)
+        for x, y in ((449, 29), (440, 54), (514, 65)):
+            t.line(*hub, x, y, stroke=color, width=1)
+            t.circle(x, y, 3, fill=color, stroke=None)
+        t.circle(*hub, 10, fill=None, stroke=color, width=1.5)
+        t.circle(*hub, 3, fill=color, stroke=None)
+
+
 def custom(tid, title, tag, dark, tint, labels, values):
     b = Builder(640, 360, bg="#f9faf7")
     t = b.template(tid)
     t.rect(0, 0, 640, 79, fill=dark, stroke=None)
     t.rect(0, 76, 640, 3, fill=tint, stroke=None)
+    draw_form_motif(t, tag, tint)
     t.text(26, 51, title, font=1, size=22, width=2, tcolor="white")
-    t.text(614, 30, tag, align="r", size=12, width=1, tcolor=tint)
-    for i, (label, value) in enumerate(zip(labels, values, strict=True)):
-        x, y = (26 if i % 2 == 0 else 329), 101 + i // 2 * 74
-        w = 588 if i == 4 else 285
-        assert hershey.advance_width(1, value, 17) <= w - 36
-        t.rect(x, y, w, 60, r=7, fill="white", stroke="#c9d4d2", width=1)
-        t.text(x + 14, y + 19, label.upper(), align="l", font=0, size=11, width=1, tcolor="#415a60")
-        t.field(x + 14, y + 46, i, align="l", font=1, size=17, width=2, tcolor=dark)
+    t.text(614, 17, tag, align="r", size=12, width=1, tcolor=tint)
+    edge = "#c9d4d2"
+    muted = "#415a60"
+
+    def field(i, x, y, w, size=17, color=dark):
+        while size > 10 and hershey.advance_width(1, values[i], size) > w:
+            size -= 1
+        assert hershey.advance_width(1, values[i], size) <= w, (labels[i], values[i])
+        t.field(x, y, i, align="l", font=1, size=size, width=2, tcolor=color)
+
+    def label(i, x, y):
+        t.text(x, y, labels[i].upper(), align="l", size=11, width=1, tcolor=muted)
+
+    if tag == "01 / CONTACTS":
+        # Logbook: contact columns, with operator separated from the contact.
+        label(0, 40, 127)
+        field(0, 134, 127, 340)
+        t.rect(26, 153, 588, 106, r=7, fill="white", stroke=edge, width=1)
+        t.line(26, 187, 614, 187, stroke=edge, width=1)
+        for i, x, w in ((1, 42, 163), (2, 218, 79), (3, 309, 130), (4, 463, 131)):
+            if i != 1:
+                t.line(x - 12, 153, x - 12, 259, stroke=edge, width=1)
+            label(i, x, 176)
+            field(i, x, 228, w)
+    elif tag == "02 / OBSERVATION":
+        # The measured value takes priority over station metadata.
+        t.rect(26, 104, 174, 207, r=7, fill=dark, stroke=None)
+        t.text(43, 137, labels[3].upper(), align="l", size=12, width=1, tcolor=tint)
+        field(3, 43, 203, 138, size=29, color="white")
+        for i, x, w in ((0, 222, 128), (1, 365, 155), (2, 535, 76)):
+            label(i, x, 123)
+            field(i, x, 151, w, size=14)
+        t.rect(220, 178, 394, 133, r=7, fill="white", stroke=edge, width=1)
+        label(4, 237, 206)
+        field(4, 237, 251, 352)
+    else:
+        # Numbered roster, with net control above and open traffic below.
+        for i, x, w in ((0, 40, 330), (3, 461, 133)):
+            label(i, x, 117)
+            field(i, x, 143, w, size=16)
+        for i, y in ((1, 163), (2, 214)):
+            t.rect(26, y, 588, 45, r=5, fill="white", stroke=edge, width=1)
+            t.circle(51, y + 22, 12, fill=dark, stroke=None)
+            t.text(51, y + 26, str(i), align="c", size=10, width=1, tcolor="white")
+            label(i, 73, y + 26)
+            field(i, 217, y + 28, 370)
+        label(4, 40, 296)
+        field(4, 156, 298, 425, size=15)
     t.text(28, 340, "EXERCISE ONLY  /  FICTIONAL DATA", align="l", size=11, width=1, tcolor="#415a60")
     layout = b.build(include=("T",))
     f = b.fields_chunk(tid, values)

@@ -27,7 +27,7 @@ OBJ_END
 POP
 TSIZE 12
 TCOLOR 23
-TEXT (12, 18), 'N0SIM  shack'
+TEXT (12, 18), 'K2XYZ  shack'
 .chunk A {}
 TRACK 1, 7, 128, [(0, -57), (400, 967)]
 TIMELINE 400, 8, 1

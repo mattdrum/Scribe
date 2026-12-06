@@ -1,4 +1,4 @@
-; SCRIBE assembly (216 bytes)
+; SCRIBE assembly (217 bytes)
 .scribe {'version': 1, 'caps': 97, 'libset': 1, 'form': 'file'}  ; caps: text records geo
 .chunk H {'w': 640, 'h': 460, 'bg': 17}
 COLOR 16, 255, 253, 248  ; #fffdf8
@@ -24,13 +24,13 @@ TCOLOR 19
 TEXT (632, 20), 'FN42'
 TALIGN 0
 TCOLOR 20
-MAPVIEW (16, 44), 608, 360, 3670000, -8320000, 3600000, -8210000, 1, 17
+MAPVIEW (16, 44), 608, 360, 4256250, -7245830, 4186250, -7135830, 1, 17
 MOPT 1, 0, 1
 MWPT 0, 1, 16
-MRINGS 3635000, -8255000, 100, 3, 0, 1
-MRAY 3635000, -8255000, 2200, 25, 0, 21, 'favored'
+MRINGS 4221250, -7180830, 100, 3, 0, 1
+MRAY 4221250, -7180830, 2200, 25, 0, 21, 'favored'
 MSCALE 0, 0
 MNORTH 3, 26
 MGRID 1, 2, 5
 .chunk r {}
-WPT 1, 3635000, -8255000, None, None, 29, 'W4ABC', ''
+WPT 1, 4221250, -7180830, None, None, 29, 'WA4XAB', ''

@@ -108,7 +108,7 @@
         "Status"
        ],
        [
-        "N1VEC",
+        "K2XYZ",
         "1500",
         "NCS"
        ],
@@ -118,7 +118,7 @@
         "Shelter 3 OK"
        ],
        [
-        "KD8ABC",
+        "WA4XAB",
         "1504",
         "Fuel request"
        ]
@@ -425,7 +425,7 @@
       20,
       50
      ],
-     "N1VEC  (QRZ)"
+     "K2XYZ  (QRZ)"
     ],
     [
      "LINK",
@@ -436,7 +436,7 @@
      120,
      16,
      0,
-     "https://qrz.com/db/N1VEC"
+     "https://example.org/station/K2XYZ"
     ],
     [
      "TEXT",

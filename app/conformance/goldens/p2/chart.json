@@ -46,11 +46,11 @@
      [
       [
        1,
-       "N1VEC station pack"
+       "K2XYZ station pack"
       ],
       [
        3,
-       "N1VEC"
+       "K2XYZ"
       ],
       [
        4,
@@ -92,15 +92,15 @@
      [
       [
        1,
-       "Matthew"
+       "Op A"
       ],
       [
        19,
-       "N1VEC"
+       "K2XYZ"
       ],
       [
        11,
-       "n1vec@example.org"
+       "demo-operator@example.org"
       ],
       [
        20,

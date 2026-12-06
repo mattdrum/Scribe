@@ -545,14 +545,14 @@ def test_sample_files_are_consistent():
     ann = (REFS / "sar_markup" / "annotation.sbrd").read_bytes()
     doc = F.decode(ann)
     (r,) = RF.refs_of(doc)
-    assert r.rel_name == "annotate" and r.id == RF.message_id(gal.read_bytes()) and r.origin == "N0SIM"
+    assert r.rel_name == "annotate" and r.id == RF.message_id(gal.read_bytes()) and r.origin == "K2XYZ"
     assert (REFS / "sar_markup" / "parent.sbrd").read_bytes() == gal.read_bytes()
     t = REFS / "thread3"
     m1, m2, m3 = (RF.message_id((t / f"msg{i}.sbrd").read_bytes()) for i in (1, 2, 3))
     r2 = RF.refs_of(F.decode((t / "msg2.sbrd").read_bytes()))
     r3 = RF.refs_of(F.decode((t / "msg3.sbrd").read_bytes()))
     assert [(x.rel_name, x.id) for x in r2] == [("reply", m1)]
-    assert [(x.rel_name, x.id) for x in r3] == [("reply", m2), ("root", m1)] and r3[0].origin == RF.callsign_hash("KN4ABC")
+    assert [(x.rel_name, x.id) for x in r3] == [("reply", m2), ("root", m1)] and r3[0].origin == RF.callsign_hash("WA4XAB")
     c = REFS / "correction"
     (rc,) = RF.refs_of(F.decode((c / "correction.sbrd").read_bytes()))
     assert rc.rel_name == "supersede" and rc.id == RF.message_id((c / "report.sbrd").read_bytes())
@@ -581,7 +581,7 @@ def test_cli_id_matches_bytes_json(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["scribe", "id", str(d / "thread3" / "msg2.sbrd")])
     main()
     out = capsys.readouterr().out
-    assert out.startswith("id " + want) and "reply N0SIM #" in out
+    assert out.startswith("id " + want) and "reply K2XYZ #" in out
 
 
 def test_cli_thread_writes_png(monkeypatch, capsys, tmp_path):

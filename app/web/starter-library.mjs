@@ -4,6 +4,20 @@ import { station } from "./station.mjs";
 const $ = id => document.getElementById(id);
 let api;
 let pendingPreset;
+// The manifest is the issued library. Override examples only at presentation.
+const placeholderExamples = {
+  their_name: "Field Station",
+  park_ref: "K-0000",
+  summit_ref: "W1/XX-001",
+  iota_ref: "",
+  event: "Field meetup",
+  venue: "Convention Hall, Newington",
+  exch_s: "001 A 72 CT",
+  exch_r: "001 A 72 CT",
+  operator: "K2XYZ",
+  url: "",
+  club: "Training Radio Club",
+};
 export function chooseSavedSetup(id) {
   const picker = $("preset-choice");
   if (!picker.onchange) { pendingPreset = id; return; }
@@ -79,7 +93,7 @@ export function bindStarterLibrary(manifest, coreApi) {
       const label = document.createElement("label"), input = document.createElement("input");
       label.textContent = titles[name] || slot.label;
       input.dataset.slot = name; input.maxLength = 240; input.value = values[name] || "";
-      input.placeholder = slot.example || "";
+      input.placeholder = placeholderExamples[name] ?? slot.example ?? "";
       if (slot.type === "date") input.type = "date";
       if (["uint", "utc"].includes(slot.type)) input.inputMode = "numeric";
       if (slot.type === "freq") input.inputMode = "decimal";

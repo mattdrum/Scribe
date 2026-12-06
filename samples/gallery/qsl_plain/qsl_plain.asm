@@ -1,4 +1,4 @@
-; SCRIBE assembly (271 bytes)
+; SCRIBE assembly (268 bytes)
 .scribe {'version': 1, 'caps': 1, 'libset': 1, 'form': 'file'}  ; caps: text
 .chunk H {'w': 640, 'h': 360, 'bg': 2}
 COLOR 16, 29, 53, 87  ; #1d3557
@@ -18,15 +18,15 @@ FONT 1
 TSIZE 40
 TALIGN 1
 TCOLOR 2
-TEXT (320, 50), 'N0SIM'
+TEXT (320, 50), 'W1AW'
 WIDTH 4
 TSIZE 16
 TCOLOR 17
-TEXT (320, 110), 'Cameron   Redford, Tennessee   FN42ab'
+TEXT (320, 110), 'Op A   Newington, CT   FN31pr'
 FILL 18
 STROKE 17
 TSIZE 12
-TABLE (40, 150), (1, [110, 130, 70, 90, 80, 60], 32, [['TO', 'DATE', 'UTC', 'MHz', 'MODE', 'RST'], ['K2QRP', '2026-11-18', '0214', '7.074', 'FT8', '-11']])
+TABLE (40, 150), (1, [110, 130, 70, 90, 80, 60], 32, [['TO', 'DATE', 'UTC', 'MHz', 'MODE', 'RST'], ['K2XYZ', '2026-11-18', '0214', '7.074', 'FT8', '-11']])
 WIDTH 2
 TSIZE 14
 TCOLOR 19

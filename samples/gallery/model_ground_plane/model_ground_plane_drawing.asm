@@ -43,7 +43,7 @@ TCOLOR 18
 TEXT (354, 429), '2 m GROUND-PLANE VERTICAL'
 TSIZE 7
 TEXT (354, 449), '145 MHz, 4 mm rods, 4 radials at 45°, mm'
-TEXT (354, 460), 'N0SIM  front elevation'
+TEXT (354, 460), 'K2XYZ  front elevation'
 TSIZE 6
 TALIGN 2
 TCOLOR 19

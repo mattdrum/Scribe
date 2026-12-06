@@ -5,13 +5,12 @@ import random
 from scribe import Builder
 from scribe.stdlib import STDLIB_IDS as SYM
 
-CALLS = ["N1VEC", "K2QRP", "W3DX", "KD8ABC", "VE3XYZ", "G4ABC", "DL1XX", "JA1ZZ", "VK2AB",
-         "KB1XYZ", "W9EM", "N7QQ", "AA4ZZ", "K0ABC", "WB6PDQ", "F5XYZ", "EA5HV", "PY2AA"]
+CALLS = ["K2XYZ", "W1AW", "WA4XAB", "KA0XTT", "W1QTH"]
 MODES = ["SSB", "CW", "FT8", "VARA", "SSTV", "FM", "JS8", "RTTY", "PSK31"]
 BANDS = ["3.573", "7.074", "14.230", "14.074", "21.340", "28.680", "50.313", "144.200", "10.136"]
-PLACES = ["Boston, MA", "Denver, CO", "Austin, TX", "Ottawa, ON", "Leeds, UK", "Kyoto, JP",
-          "Perth, WA", "Lyon, FR", "Seattle, WA"]
-NAMES = ["Cameron", "Alice", "Bob", "Carol", "Dave", "Erin", "Frank", "Grace", "Heidi"]
+PLACES = ["Demo Cay", "Training A", "Exercise B", "Drill North", "Demo Ridge", "Training C",
+          "Drill West", "Demo Harbor", "Exercise South"]
+NAMES = ["Op A", "Op B", "Op C", "Op D", "Op E", "Op F", "Op G", "Op H", "Op I"]
 
 
 def _r(rng):
@@ -20,15 +19,15 @@ def _r(rng):
 
 def qsl_fields(rng=None, canonical=True):
     if canonical:
-        return ["K2QRP", "2026-12-02", "1432", "14.230", "SSTV", "59"]
+        return ["W1AW", "2026-12-02", "1432", "14.230", "SSTV", "59"]
     rng = _r(rng)
     return [rng.choice(CALLS), f"2026-{rng.randint(1, 12):02d}-{rng.randint(1, 28):02d}",
             f"{rng.randint(0, 23):02d}{rng.randint(0, 59):02d}", rng.choice(BANDS),
             rng.choice(MODES), rng.choice(["59", "57", "599", "-12", "+03", "55", "449"])]
 
 
-def draw_qsl(c, b, vals, use_fields=False, rng=None, call="N0SIM", name="Cameron",
-             qth="Redford, TN  FN42", palette=None):
+def draw_qsl(c, b, vals, use_fields=False, rng=None, call="K2XYZ", name="Op A",
+             qth="Newington, CT  FN31pr", palette=None):
     """c: canvas (Builder or template); b: owning Builder (for gradients)."""
     rng = rng
     hue = palette or ("#0b1d51", "#5b2a86", "#ffd23f", "#ff6b35", "#3ec1d3")
@@ -86,15 +85,15 @@ ICS_LABELS = ["TO (Name/Position)", "FROM (Name/Position)", "SUBJECT", "DATE", "
 
 def ics_values(rng=None, canonical=True):
     if canonical:
-        return ["EOC Logistics / Section Chief", "Shelter 3 Manager / J. Ortiz",
+        return ["EOC Logistics / Section Chief", "Shelter 3 Manager / Op A",
                 "Generator fuel and cots", "2026-12-02", "1515L",
-                "Shelter 3 at Lincoln HS running on generator since 0900.",
+                "Shelter 3 at Training Site A running on generator since 0900.",
                 "Fuel remaining approx 6 hours. Request 50 gal diesel",
                 "delivered before 2100. Also need 40 additional cots",
                 "and 2 cases of bottled water. Current census 112,",
                 "expected 150 by nightfall. Contact on 146.520 simplex",
-                "or Winlink KD8ABC. All volunteers OK.",
-                "J. Ortiz", "Shelter Manager", "Logistics accepts - ETA 1900", "M. Chen / Logistics"]
+                "or Winlink WA4XAB. All volunteers OK.",
+                "Op A", "Shelter Manager", "Logistics accepts - ETA 1900", "Op B / Logistics"]
     rng = _r(rng)
     words = ("shelter fuel water cots generator request deliver ETA hours census road closed "
              "medical supplies volunteers net control relay status repeater power outage "
@@ -242,7 +241,7 @@ def animation(rng=None):
     rng = _r(rng)
     b = Builder(320, 256)
     c1, c2, ring, pkt = ("#0b132b", "#3a506b", "#ffd166", "#ef476f")
-    call, tx_x, rx_x, period = "N1VEC", 50, 270, 0.4
+    call, tx_x, rx_x, period = "K2XYZ", 50, 270, 0.4
     if not canonical:
         c1, c2 = rng.choice([("#0b132b", "#3a506b"), ("#1a1a2e", "#16213e"), ("#002b36", "#586e75"),
                              ("#240046", "#5a189a")])
@@ -390,7 +389,7 @@ def xmas(rng=None):
         b.text(160, 30, "MERRY XMAS", size=20, align="c-mid", font=1, tcolor="#ffd166", width=3)
     b.track(60, "visible", [(0, 0), (cw_t, 1)], "step")
     b.track(60, "scale", [(cw_t, 0.2), (cw_t + 0.4, 1.15), (cw_t + 0.6, 1.0)], "smooth")
-    b.text(160, 248, "DE N1VEC  73", size=9, align="c", font=0, tcolor="#9fb3ff", width=1)
+    b.text(160, 248, "DE K2XYZ  73", size=9, align="c", font=0, tcolor="#9fb3ff", width=1)
     b.timeline(total, fps=20, loop=True)
 
     # ---------------------------------------------------------------- audio

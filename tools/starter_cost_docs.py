@@ -54,9 +54,13 @@ def sync(check=False):
         publish(path, old[:a] + section + old[b:])
 
     wiki = "Starter-Pack"
-    sections = [build_wiki._take(path, prefix).strip() for path, prefix in build_wiki.PAGES[wiki]]
-    sections.append(build_wiki._starter_examples().strip())
-    publish(build_wiki.WIKI / f"{wiki}.md", build_wiki._page(wiki, "\n\n".join(sections)))
+    wiki_path = build_wiki.WIKI / f"{wiki}.md"
+    # The repository wiki can replace this generated page with a redirect.
+    # Only refresh the legacy article if it still owns a byte-cost section.
+    if wiki_path.exists() and "### 31.8 Byte cost" in wiki_path.read_text():
+        sections = [build_wiki._take(path, prefix).strip() for path, prefix in build_wiki.PAGES[wiki]]
+        sections.append(build_wiki._starter_examples().strip())
+        publish(wiki_path, build_wiki._page(wiki, "\n\n".join(sections)))
 
     path = ROOT / "docs/review/first-library.md"
     old = path.read_text()

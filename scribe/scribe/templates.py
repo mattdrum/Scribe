@@ -5,7 +5,7 @@ RST, park ref ...). A *theme* (``themes.py``) is a separate layer: any template 
 
     from scribe import templates
     templates.list()                                         # the palette
-    doc = templates.fill("classic-l", theme="nautical", call="K4XYZ", name="Alex", qth="Riverbend, TN", grid="FN42cd",
+    doc = templates.fill("classic-l", theme="nautical", call="K2XYZ", name="Op A", qth="Newington, CT", grid="FN31pr",
                          their_call="W1AW", their_grid="FN31pr", date="2026-12-02", utc="1432", band="20 m", mode="FT8",
                          rst_s="-06", equip=[...])           # a plain filled-in message: any receiver draws it
     ref = templates.fill_ref("classic-l", theme="nautical", ...)   # by reference: only the slot values travel (ext 67)
@@ -464,7 +464,7 @@ def layout_json(name):
     return get(name)["layout"]
 
 
-# ------------------------------------------------------------------ example data (the gallery's K4XYZ stand-in)
+# ------------------------------------------------------------------ example data (the gallery's K2XYZ stand-in)
 def _example_equip():
     from . import equip as E
     d = E.load()
@@ -477,36 +477,36 @@ def _example_equip():
 
 EX_QSOS = [
     dict(call="W1AW", utc="1432", band="20 m", mode="FT8", rst_s="-06", rst_r="-11"),
-    dict(call="K2QRP", utc="1440", band="40 m", mode="CW", rst_s="599", rst_r="579"),
-    dict(call="VE3XYZ", utc="1502", band="20 m", mode="SSB", rst_s="59", rst_r="57"),
-    dict(call="DL1ABC", utc="1511", band="17 m", mode="FT8", rst_s="-12", rst_r="-04"),
-    dict(call="JA1YXP", utc="1540", band="15 m", mode="CW", rst_s="599", rst_r="559"),
-    dict(call="PY2XB", utc="1602", band="10 m", mode="SSB", rst_s="59", rst_r="59"),
-    dict(call="ZL1BYZ", utc="1700", band="20 m", mode="FT8", rst_s="-15", rst_r="-09"),
+    dict(call="WA4XAB", utc="1440", band="40 m", mode="CW", rst_s="599", rst_r="579"),
+    dict(call="KA0XTT", utc="1502", band="20 m", mode="SSB", rst_s="59", rst_r="57"),
+    dict(call="W1QTH", utc="1511", band="17 m", mode="FT8", rst_s="-12", rst_r="-04"),
+    dict(call="W1AW", utc="1540", band="15 m", mode="CW", rst_s="599", rst_r="559"),
+    dict(call="KA0XTT", utc="1602", band="10 m", mode="SSB", rst_s="59", rst_r="59"),
+    dict(call="WA4XAB", utc="1700", band="20 m", mode="FT8", rst_s="-15", rst_r="-09"),
 ]
-EX_BASE = dict(call="K4XYZ", name="Alex", qth="Riverbend, TN", grid="FN42cd", their_call="W1AW", their_name="Hiram",
-               their_grid="FN31pr", date="2026-12-02", utc="1432", band="20 m", mode="FT8", rst_s="599", rst_r="579",
+EX_BASE = dict(call="K2XYZ", name="Op A", qth="Newington, CT", grid="FN31pr", their_call="W1AW", their_name="Op B",
+               their_grid="FN31", date="2026-12-02", utc="1432", band="20 m", mode="FT8", rst_s="599", rst_r="579",
                power_w=100, greeting="73 and thanks")
 EX_FAMILY = {
     "classic": {},
     "minimal": {},
-    "contest": dict(contest="ARRL SS CW", exch_s="001 A 72 TN", score=184200, mode="CW"),
-    "pota": dict(park_ref="K-4571", venue="Great Smoky Mountains NP", their_grid="EM85", mode="SSB", band="40 m"),
-    "sota": dict(summit_ref="W4T/SU-001", elev_m=1830, sota_pts=10, their_grid="EM75", band="2 m", mode="FM"),
-    "dx": dict(their_call="VP9KF", their_name="Phil", their_grid="FM72", dxcc="Bermuda", iota_ref="NA-005", qsl_req="TNX QSL",
+    "contest": dict(contest="ARRL SS CW", exch_s="001 A 72 CT", score=184200, mode="CW"),
+    "pota": dict(park_ref="K-0000", venue="Training Park, CT", their_grid=None, mode="SSB", band="40 m"),
+    "sota": dict(summit_ref="W1/XX-001", elev_m=245, sota_pts=1, their_grid="FN31", band="2 m", mode="FM"),
+    "dx": dict(their_call="WA4XAB", their_name="Op C", their_grid=None, dxcc="Demo DX", qsl_req="TNX QSL",
                qsl_via="LoTW", mode="CW", rst_s="599", rst_r="599"),
     "sat": dict(satellite="AO-91", sat_mode="V/U FM", uplink="145.960", downlink="435.250", max_el=62, pass_utc="1844",
-                their_grid="EM73", band="70 cm", mode="FM"),
+                their_grid="FN31", band="70 cm", mode="FM"),
     "holiday": dict(greeting="Merry Christmas and 73", message="Wishing you and yours a joyful season", year=2026),
     "swl": dict(heard="Radio Romania", freq="9.7", mode="AM", rst_s="55", qsl_req="PSE QSL"),
     "ft8": dict(freq="14.074", mode="FT8"),
-    "eyeball": dict(event="Hamvention 2027", venue="Greene Co. Fairgrounds", their_name="Hiram", tagline="Chasing photons since 1999",
+    "eyeball": dict(event="Exercise Expo 2027", venue="Convention Hall, CT", their_name="Op B", tagline="Chasing photons since 1999",
                     message="Great to finally meet in person!"),
 }
 
 
 def example(key, **over):
-    """The example slot values the gallery uses for a template (K4XYZ stand-in, illustrative data)."""
+    """The example slot values the gallery uses for a template (K2XYZ stand-in, illustrative data)."""
     t = get(key)
     fam = t["key"].split("-")[0]
     s = {**EX_BASE, **EX_FAMILY.get(fam, {}), "equip": _example_equip()}

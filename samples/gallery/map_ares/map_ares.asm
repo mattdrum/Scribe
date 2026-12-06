@@ -24,7 +24,7 @@ TCOLOR 19
 TEXT (632, 20), 'FN42'
 TALIGN 0
 TCOLOR 20
-MAPVIEW (16, 44), 608, 360, 3636000, -8290000, 3610000, -8245000, 1, 17
+MAPVIEW (16, 44), 608, 360, 4222250, -7215830, 4196250, -7170830, 1, 17
 MOPT 1, 0, 1
 MWPT 0, 1, 16
 MLEGEND 0, [(3, 25, 'EOC'), (3, 16, 'Hospital'), (3, 22, 'Shelter'), (3, 18, 'Fire')]
@@ -32,7 +32,7 @@ MSCALE 0, 0
 MNORTH 3, 26
 MGRID 1, 2, 5
 .chunk r {}
-WPT 1, 3620000, -8272000, None, None, 25, 'EOC', ''
-WPT 2, 3630000, -8255000, None, None, 16, 'hospital', ''
-WPT 3, 3616000, -8255000, None, None, 22, 'shelter', ''
-WPT 4, 3625000, -8280000, None, None, 18, 'fire', ''
+WPT 1, 4206250, -7197830, None, None, 25, 'EOC', ''
+WPT 2, 4216250, -7180830, None, None, 16, 'hospital', ''
+WPT 3, 4202250, -7180830, None, None, 22, 'shelter', ''
+WPT 4, 4211250, -7205830, None, None, 18, 'fire', ''

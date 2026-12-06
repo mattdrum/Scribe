@@ -48,7 +48,7 @@ OBJ_END
 POP
 TSIZE 9
 TCOLOR 23
-TEXT (12, 626), 'N0SIM  ROHN 25G tower, 4 sections'
+TEXT (12, 626), 'K2XYZ  ROHN 25G tower, 4 sections'
 .chunk A {}
 TRACK 1, 7, 128, [(0, -57), (400, 967)]
 TIMELINE 400, 8, 1

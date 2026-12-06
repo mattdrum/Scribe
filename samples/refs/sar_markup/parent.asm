@@ -1,4 +1,4 @@
-; SCRIBE assembly (286 bytes)
+; SCRIBE assembly (288 bytes)
 .scribe {'version': 1, 'caps': 97, 'libset': 1, 'form': 'file'}  ; caps: text records geo
 .chunk H {'w': 640, 'h': 460, 'bg': 17}
 COLOR 16, 255, 253, 248  ; #fffdf8
@@ -18,7 +18,7 @@ WIDTH 4
 FONT 1
 TSIZE 13
 TCOLOR 2
-TEXT (10, 20), 'SAR sector  Redford'
+TEXT (10, 20), 'SAR sector  Demo Cay'
 WIDTH 2
 TSIZE 9
 TALIGN 2
@@ -26,7 +26,7 @@ TCOLOR 19
 TEXT (632, 20), 'FN42'
 TALIGN 0
 TCOLOR 20
-MAPVIEW (16, 44), 608, 360, 3624000, -8278000, 3614000, -8262000, 1, 17
+MAPVIEW (16, 44), 608, 360, 4210250, -7203830, 4200250, -7187830, 1, 17
 MOPT 1, 0, 1
 FILL 21
 STROKE 22
@@ -38,7 +38,7 @@ MSCALE 0, 0
 MNORTH 3, 26
 MGRID 1, 2, 5
 .chunk r {}
-AREA 1, 'sector', 0, [[(3622000, -8275000), (3622000, -8265000), (3616000, -8265000), (3616000, -8275000)]]
-WPT 1, 3620000, -8272000, None, None, 24, 'ICP', ''
-WPT 2, 3618500, -8268000, None, None, 33, 'team', ''
-WPT 3, 3620500, -8266000, None, None, 1, 'clue', ''
+AREA 1, 'sector', 0, [[(4208250, -7200830), (4208250, -7190830), (4202250, -7190830), (4202250, -7200830)]]
+WPT 1, 4206250, -7197830, None, None, 24, 'ICP', ''
+WPT 2, 4204750, -7193830, None, None, 33, 'team', ''
+WPT 3, 4206750, -7191830, None, None, 1, 'clue', ''

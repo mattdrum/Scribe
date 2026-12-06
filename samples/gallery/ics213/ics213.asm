@@ -1,4 +1,4 @@
-; SCRIBE assembly (702 bytes)
+; SCRIBE assembly (699 bytes)
 .scribe {'version': 1, 'caps': 33, 'libset': 1, 'form': 'file'}  ; caps: text records
 .chunk H {'w': 640, 'h': 520, 'bg': 17}
 COLOR 16, 255, 253, 248  ; #fffdf8
@@ -24,7 +24,7 @@ WIDTH 2
 TSIZE 9
 TALIGN 2
 TCOLOR 19
-TEXT (632, 20), 'N0SIM'
+TEXT (632, 20), 'K2XYZ'
 TALIGN 0
 TCOLOR 20
 FILL 21
@@ -35,7 +35,7 @@ TCOLOR 22
 TEXT (24, 66), '1. Incident'
 TSIZE 12
 TCOLOR 20
-TEXT (200, 66), 'Greene Co. ARES exercise'
+TEXT (200, 66), 'Exercise Lantern'
 FILL 2
 RECT (16, 78), 608, 32
 TSIZE 10
@@ -51,7 +51,7 @@ TCOLOR 22
 TEXT (24, 130), '3. From'
 TSIZE 12
 TCOLOR 20
-TEXT (200, 130), 'Shelter 3 / Cameron'
+TEXT (200, 130), 'Shelter 3 / Op A'
 FILL 2
 RECT (16, 142), 608, 32
 TSIZE 10
@@ -83,8 +83,8 @@ TCOLOR 22
 TEXT (24, 258), '7. Message'
 TSIZE 11
 TCOLOR 20
-TEXT (24, 274), 'Shelter 3 at the Redford site is on generator. Fuel remaining about 6 hours. R'
-TEXT (24, 288), 'equest 50 gal diesel before 2100. Census 40.'
+TEXT (24, 274), 'Shelter 3 at the Demo Cay site is on generator. Fuel remaining about 6 hours. '
+TEXT (24, 288), 'Request 50 gal diesel before 2100. Census 40.'
 FILL 2
 RECT (16, 294), 608, 32
 TSIZE 10
@@ -92,7 +92,7 @@ TCOLOR 22
 TEXT (24, 314), '8. Approved by'
 TSIZE 12
 TCOLOR 20
-TEXT (200, 314), 'Cameron, N0SIM, FN42'
+TEXT (200, 314), 'Op A, K2XYZ, FN42'
 FILL 21
 RECT (16, 326), 608, 32
 TSIZE 10
@@ -112,6 +112,6 @@ TEXT (200, 378), 'Net Control'
 TSIZE 8
 TALIGN 2
 TCOLOR 23
-TEXT (632, 512), 'N0SIM  Redford TN  FN42'
+TEXT (632, 512), 'K2XYZ  Demo Cay  FN42'
 .chunk r {}
-META [('TITLE', 'ICS-213'), ('AUTHOR', 'N0SIM'), ('CREATED', 29409120), ('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'General message, Greene County exercise.')]
+META [('TITLE', 'ICS-213'), ('AUTHOR', 'K2XYZ'), ('CREATED', 29409120), ('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'General message, Exercise Lantern.')]

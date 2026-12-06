@@ -591,7 +591,7 @@ USE 128, (600, 395), 18
 FONT 1
 TSIZE 100
 TALIGN 1
-TEXT (320, 192), 'N1VEC'
+TEXT (320, 192), 'K2XYZ'
 ```
 The full QSL listing is `samples/p2/qsl.scribe-asm`. It is about 3.9× the binary size, but it is
 what an editor, a diff tool or a human on the air reads.
@@ -839,7 +839,7 @@ coordinate display (0 DD, 1 DDM, 2 DMS, 3 UTM, 4 MGRS, 5 Maidenhead).
 | BF MLAYER | b layer, b flags, u param, [area] | receiver-side basemap layer reference (§15.10) |
 
 Corner codes: 0 bottom-left, 1 bottom-right, 2 top-left, 3 top-right. All furniture is inset 18 px.
-Coordinate display formats: DD `36.19170°N 82.70000°W`; DDM `36°11.502'N 082°42.000'W`; DMS `36°11'30.1"N 082°42'00.0"W`; UTM `17S 347148E 4006550N`; MGRS `18S UJ 23394 07395`
+Coordinate display formats: DD `42.19170°N 71.70000°W`; DDM `42°11.502'N 071°42.000'W`; DMS `42°11'30.1"N 071°42'00.0"W`; UTM `19T 277057E 4674590N`; MGRS `19T BG 77056 74590`
 (1 m, truncated); Maidenhead 6 characters.
 
 **Label collision avoidance** (`MOPT` b0) is a *rendering* rule. Labels are placed in order of drawing, trying the positions
@@ -1440,7 +1440,7 @@ nseg x segment:  u v, then
 
 A term or name index below 16 costs one byte with its space; below 2,048 two bytes. The park reference
 `PP-NNNN` / `PP-NNNNN` (POTA, WWFF style) writes the 1–3 letter prefix in base 27 (`A` = 1) and the number, with the
-digit count in the low bit, so `US-2942` is 5 bytes **and needs no park table**. Only canonical spellings are tokens:
+digit count in the low bit, so `US-4321` is 5 bytes **and needs no park table**. Only canonical spellings are tokens:
 a term exactly as listed, a name in Title case (or all upper case with flag bit 2). `jOHN` stays literal.
 
 ### 30.4 Receiver behaviour (normative)
@@ -1465,7 +1465,7 @@ not compute. `lexicon.holiday_date(name, year)` returns the date or `None`.
 Greetings are terms: *Merry Christmas, Happy New Year, Happy holidays, Happy birthday, Congratulations, Get well soon,
 Condolences, Best wishes, Season's greetings* and others, in Title and upper case, plus ham variants such as `73 and
 Merry Christmas`, `73 ES HNY` and `Happy New Year de`. A greeting with a **slot** (`call`, `name`, `year`) is followed by
-ordinary text, so `Happy New Year 2027 de N0SIM` is one token and a literal, losslessly.
+ordinary text, so `Happy New Year 2027 de K2XYZ` is one token and a literal, losslessly.
 
 ### 30.6 Smallest on air (encoder rule)
 
@@ -1478,11 +1478,11 @@ lossless the choice never changes what is shown. Measured (`spec/lexicon/SAVINGS
 | text | plain | chosen |
 |---|---:|---:|
 | `John Smith` | 25 | 20 (lexicon) |
-| `Cameron Callahan` | 30 | 23 (lexicon) |
-| CW exchange (85 characters) | 80 | 74 (lexicon) |
-| net check-in (67 characters) | 60 | 46 (lexicon) |
-| `73 and Merry Christmas de N0SIM` | 40 | 30 (lexicon) |
-| FT8 QSO log (6 lines) | 116 | 84 (lexicon + robust) |
+| `Casey Callahan` | 29 | 22 (lexicon) |
+| CW exchange (88 characters) | 77 | 77 (plain) |
+| net check-in (66 characters) | 55 | 49 (lexicon) |
+| `73 and Merry Christmas de K2XYZ` | 37 | 29 (lexicon) |
+| FT8 QSO log (6 lines) | 99 | 87 (lexicon) |
 | `TEST` × 60 | 160 | 41 (lexicon + robust) |
 
 ### 30.7 Optional receiver-side lookups (not bundled)
@@ -1725,36 +1725,36 @@ File-form sizes for the fictional starter examples are generated from the shippe
 
 | id | template | size | filled-in (B) | by reference (B) | slots only (B) |
 |---:|---|---|---:|---:|---:|
-| 1 | `classic-l` | 640×408 | 855 | 282 | 68 |
-| 2 | `classic-p` | 408×640 | 975 | 282 | 68 |
-| 3 | `classic-l-multi` | 640×408 | 958 | 342 | 128 |
-| 4 | `classic-l-nomap` | 640×408 | 815 | 164 | 68 |
-| 5 | `minimal-l` | 640×408 | 466 | 93 | 68 |
-| 6 | `minimal-p` | 408×640 | 501 | 93 | 68 |
-| 7 | `contest-l` | 640×408 | 838 | 281 | 184 |
-| 8 | `contest-p` | 408×640 | 728 | 254 | 199 |
-| 9 | `pota-l` | 640×408 | 1352 | 308 | 90 |
-| 10 | `pota-p` | 408×640 | 1139 | 268 | 90 |
-| 11 | `pota-l-multi` | 640×408 | 1455 | 369 | 151 |
-| 12 | `sota-l` | 640×408 | 1389 | 300 | 83 |
-| 13 | `sota-p` | 408×640 | 1179 | 261 | 83 |
-| 14 | `dx-l` | 640×408 | 1422 | 281 | 90 |
-| 15 | `dx-p` | 408×640 | 1201 | 242 | 90 |
-| 16 | `dx-l-multi` | 640×408 | 1491 | 326 | 134 |
-| 17 | `sat-l` | 640×408 | 979 | 188 | 92 |
-| 18 | `sat-p` | 408×640 | 913 | 145 | 92 |
-| 19 | `holiday-l` | 640×408 | 1045 | 117 | 92 |
-| 20 | `holiday-p` | 408×640 | 1016 | 117 | 92 |
-| 21 | `swl-l` | 640×408 | 603 | 168 | 72 |
-| 22 | `swl-p` | 408×640 | 563 | 125 | 72 |
-| 23 | `ft8-l` | 640×408 | 849 | 244 | 147 |
-| 24 | `ft8-p` | 408×640 | 944 | 258 | 161 |
-| 25 | `eyeball-l` | 640×408 | 875 | 191 | 123 |
-| 26 | `eyeball-p` | 408×640 | 771 | 191 | 123 |
+| 1 | `classic-l` | 640×408 | 851 | 276 | 63 |
+| 2 | `classic-p` | 408×640 | 971 | 276 | 63 |
+| 3 | `classic-l-multi` | 640×408 | 954 | 335 | 123 |
+| 4 | `classic-l-nomap` | 640×408 | 811 | 158 | 63 |
+| 5 | `minimal-l` | 640×408 | 465 | 88 | 63 |
+| 6 | `minimal-p` | 408×640 | 499 | 88 | 63 |
+| 7 | `contest-l` | 640×408 | 834 | 274 | 178 |
+| 8 | `contest-p` | 408×640 | 727 | 248 | 193 |
+| 9 | `pota-l` | 640×408 | 1284 | 237 | 79 |
+| 10 | `pota-p` | 408×640 | 1074 | 199 | 79 |
+| 11 | `pota-l-multi` | 640×408 | 1387 | 297 | 139 |
+| 12 | `sota-l` | 640×408 | 1380 | 292 | 79 |
+| 13 | `sota-p` | 408×640 | 1173 | 254 | 79 |
+| 14 | `dx-l` | 640×408 | 1349 | 210 | 81 |
+| 15 | `dx-p` | 408×640 | 1137 | 173 | 81 |
+| 16 | `dx-l-multi` | 640×408 | 1418 | 255 | 126 |
+| 17 | `sat-l` | 640×408 | 975 | 184 | 89 |
+| 18 | `sat-p` | 408×640 | 912 | 142 | 89 |
+| 19 | `holiday-l` | 640×408 | 1045 | 112 | 87 |
+| 20 | `holiday-p` | 408×640 | 1016 | 112 | 87 |
+| 21 | `swl-l` | 640×408 | 600 | 163 | 68 |
+| 22 | `swl-p` | 408×640 | 563 | 121 | 68 |
+| 23 | `ft8-l` | 640×408 | 844 | 235 | 139 |
+| 24 | `ft8-p` | 408×640 | 940 | 251 | 155 |
+| 25 | `eyeball-l` | 640×408 | 872 | 186 | 119 |
+| 26 | `eyeball-p` | 408×640 | 770 | 186 | 119 |
 
-The 26 default-theme examples average **973 B filled-in and 226 B by reference**.
+The 26 default-theme examples average **955 B filled-in and 205 B by reference**.
 The reference file includes the canvas and any map, QR or equipment chunks. The slots-only column counts the extension-67 payload. A non-default theme adds its varint ID.
-The filled-in examples average 672 B in Minimal mono and 1,307 B in Nautical.
+The filled-in examples average 653 B in Minimal mono and 1,290 B in Nautical.
 
 ### 31.9 Not in version 1
 
@@ -1839,8 +1839,8 @@ v & 3 == 3, sub = v >> 3, bit 2 = one space before:
 ```
 
 A text that uses only subs 0–2 is byte-for-byte what §30 produced. The encoder's dynamic program (§30.6) simply has
-more edges: `Washington County, TN` is one place token (form 2), `TORNADO WARNING` one weather token, and
-`Am in Johnson City Medical Center hospital. Receiving excellent care and recovering fine.` one phrase (ARL THREE) with
+more edges: `Worcester County, MA` is one place token (form 2), `TORNADO WARNING` one weather token, and
+`Am in Demo Cay Drill Center hospital. Receiving excellent care and recovering fine.` one phrase (ARL THREE) with
 a slot of name tokens. The free-text encoder codes a place's bare name only for countries, subdivisions, airports and
 `… County` names; NWS zone names (`Central`, `Sullivan`) and FIPS numbers are coded only in their qualified or code
 form, so a receiver's hints never attach a zone to an ordinary word. A phrase may contain protected spans (§30.8) only
@@ -1922,7 +1922,7 @@ the ACP 125(F) set). Greetings stay lexicon terms (§30.5); the phrase book list
 | ICS 214, six log rows | 538 | 240 |
 | `Everyone safe here. Please don't worry.` (§30 lexicon → §32) | 22 | 5 |
 | welfare radiogram text, 181 characters | 80 | 29 |
-| `TORNADO WARNING for Washington County, TN. …` (82 characters) | 49 | 35 |
+| `TORNADO WARNING for Worcester County, MA. …` (81 characters) | 47 | 35 |
 | date / time / frequency field, as text → typed | 10 / 7 / 7 | 2 / 2 / 4 |
 
 ## 33. FM bulletin

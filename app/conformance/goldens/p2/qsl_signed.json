@@ -459,7 +459,7 @@
       324,
       196
      ],
-     "N0SIM"
+     "K2XYZ"
     ],
     [
      "WIDTH",
@@ -475,7 +475,7 @@
       320,
       192
      ],
-     "N0SIM"
+     "K2XYZ"
     ],
     [
      "WIDTH",
@@ -499,7 +499,7 @@
       320,
       240
      ],
-     "Cameron  *  Redford, TN  FN42"
+     "Op A  *  Newington, CT  FN31pr"
     ],
     [
      "FILL",
@@ -544,7 +544,7 @@
         "RST"
        ],
        [
-        "K2QRP",
+        "W1AW",
         "2026-12-02",
         "1432",
         "14.230",
@@ -621,7 +621,7 @@
       "$hex": "56475aa75463474c"
      },
      {
-      "$hex": "c1fc25f24fbfc445539462c1c91ee572337678e7b8bf9318d4bc4c7c3eadcbbf6ce376b1a6c5566ce6e9f9b17baa727e8c1da64f2a3e544424fbf6ae6b762105"
+      "$hex": "66218b9cd029af2bb6eae7d8df7dd282617c0ab30f3e90c87a5cebcf6a91cf301f5428a8e6a50f496c966b19a5d0733c797b041cf017b1bc54dbf38b9b2e0d07"
      }
     ]
    ],

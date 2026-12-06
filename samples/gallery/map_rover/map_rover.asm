@@ -25,7 +25,7 @@ TCOLOR 19
 TEXT (632, 20), 'FN42'
 TALIGN 0
 TCOLOR 20
-MAPVIEW (16, 44), 608, 360, 3685000, -8450000, 3605000, -8250000, 1, 17
+MAPVIEW (16, 44), 608, 360, 4271250, -7375830, 4191250, -7175830, 1, 17
 MOPT 1, 0, 1
 FILL 0
 STROKE 21
@@ -36,9 +36,9 @@ MSCALE 0, 0
 MNORTH 3, 26
 MGRID 1, 2, 5
 .chunk r {}
-WPT 1, 3619000, -8270000, None, None, 1, 'start', ''
-WPT 2, 3630000, -8300000, None, None, 10, 'stop2', ''
-WPT 3, 3655000, -8340000, None, None, 10, 'stop3', ''
-WPT 4, 3670000, -8390000, None, None, 10, 'stop4', ''
-WPT 5, 3640000, -8420000, None, None, 10, 'finish', ''
+WPT 1, 4205250, -7195830, None, None, 1, 'start', ''
+WPT 2, 4216250, -7225830, None, None, 10, 'stop2', ''
+WPT 3, 4241250, -7265830, None, None, 10, 'stop3', ''
+WPT 4, 4256250, -7315830, None, None, 10, 'stop4', ''
+WPT 5, 4226250, -7345830, None, None, 10, 'finish', ''
 ROUTE 1, 'rover', 0, [('w', 1), ('w', 2), ('w', 3), ('w', 4), ('w', 5)]

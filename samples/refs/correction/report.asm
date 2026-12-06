@@ -1,3 +1,3 @@
 ; SCRIBE assembly (68 bytes)
 .scribe {'version': 1, 'caps': 3, 'libset': 1, 'form': 'file'}  ; caps: text template
-.chunk F {'tid': 5, 'tcrc': 24190, 'values': ['Redford 2 m net', 'N0SIM', '2026-12-02', '71', '2 relays', 'Closed 2100Z. 73']}
+.chunk F {'tid': 5, 'tcrc': 24190, 'values': ['Exercise 2 m net', 'K2XYZ', '2026-12-02', '71', '2 relays', 'Closed 2100Z. 73']}

@@ -1,4 +1,4 @@
-; SCRIBE assembly (191 bytes)
+; SCRIBE assembly (189 bytes)
 .scribe {'version': 1, 'caps': 4097, 'libset': 1, 'form': 'file'}  ; caps: text schematic
 .chunk H {'w': 420, 'h': 220, 'bg': 17}
 COLOR 16, 255, 253, 248  ; #fffdf8
@@ -29,4 +29,4 @@ SCHEM hex'106006861913036c10200c000448461111000c6108000f080200041e100d03000c1007
 TSIZE 8
 TALIGN 2
 TCOLOR 21
-TEXT (412, 212), 'N0SIM  Redford TN  FN42'
+TEXT (412, 212), 'K2XYZ  Demo Cay  FN42'

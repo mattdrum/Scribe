@@ -1,7 +1,6 @@
 """Gallery samples for lexicon-coded text (SPEC section 30): a POTA spot and a holiday QSL greeting.
 
-Callsigns are the gallery's usual stand-ins. The park (US-2942, Davy Crockett Birthplace State Park, Tennessee,
-36.2069 N 82.6564 W, FN42cd) is one public fact quoted for the sample; SCRIBE does not bundle the POTA park list.
+Callsigns and the park site are fictional exercise data. The spot tests common radio lexicon terms, not park lookup.
 """
 from __future__ import annotations
 
@@ -14,9 +13,10 @@ sys.path.insert(0, str(ROOT / "scribe"))
 from scribe import lexicon as L  # noqa: E402
 from scribe.builder import Builder  # noqa: E402
 
-PARK = ("US-2942", "Davy Crockett Birthplace State Park", "US-TN", 36.2069, -82.6564, "FN42cd")
-SPOT = "N0SIM 14.074 FT8 US-2942 Davy Crockett Birthplace State Park TN FN42cd -10 dB TNX ES 73"
-GREETING = "W1AW DE N0SIM TNX FER QSO\n73 and Merry Christmas\nHappy New Year 2027 de N0SIM"
+PARK = ("DRILL-A", 42.0625, -71.9583)
+SPOT = ("K2XYZ 14.074 FT8 DRILL-A Demo Cay Park FN42ab -10 dB\n"
+        "CQ CQ POTA DE K2XYZ\nTNX FER QSO ES 73")
+GREETING = "W1AW DE K2XYZ TNX FER QSO\n73 and Merry Christmas\nHappy New Year 2027 de K2XYZ"
 
 
 def _text(doc, s, box):
@@ -26,8 +26,8 @@ def _text(doc, s, box):
 
 def pota_spot():
     b = Builder(480, 300, bg="#eef3ea")
-    b.mapview(10, 10, 460, 220, 40.5, -92.0, 29.5, -73.0, basemap="land", graticule=True)
-    b.geomark(PARK[3], PARK[4], PARK[0], sym=0, stroke="#c1121f", fill="#c1121f", size=11, tcolor="#c1121f")
+    b.mapview(10, 10, 460, 220, 44.0, -75.0, 40.0, -69.0, basemap="land", graticule=True)
+    b.geomark(PARK[1], PARK[2], PARK[0], sym=0, stroke="#c1121f", fill="#c1121f", size=11, tcolor="#c1121f")
     return _text(b.build(), SPOT, (12, 240, 456, 50))
 
 

@@ -19,18 +19,18 @@ OUT = ROOT / "spec" / "dictionaries" / "SAVINGS.md"
 GAL = ROOT / "samples" / "gallery"
 CASES = [
     ("ARL welfare", "Everyone safe here. Please don't worry."),
-    ("ARL with a slot", "Am in Johnson City Medical Center hospital. Receiving excellent care and recovering fine."),
-    ("ARL, radiogram caps", "AM IN JOHNSON CITY MEDICAL CENTER HOSPITAL. RECEIVING EXCELLENT CARE AND RECOVERING FINE."),
+    ("ARL with a slot", "Am in Demo Cay Drill Center hospital. Receiving excellent care and recovering fine."),
+    ("ARL, radiogram caps", "AM IN DEMO CAY DRILL CENTER HOSPITAL. RECEIVING EXCELLENT CARE AND RECOVERING FINE."),
     ("Safe and Well", "I am safe and well."),
     ("welfare radiogram text", None),
-    ("logistics", "Shelter 3 at the Redford site is on generator. Fuel remaining about 6 hours. Request 50 gal diesel before 2100. Census 40."),
-    ("logistics", "Need 20 cots and 40 blankets at Redford Elementary School."),
+    ("logistics", "Shelter 3 at the Demo Cay site is on generator. Fuel remaining about 6 hours. Request 50 gal diesel before 2100. Census 40."),
+    ("logistics", "Need 20 cots and 40 blankets at Demo Cay drill shelter."),
     ("status", "Net opened on 146.520. 12 stations checked in."),
-    ("emergency", "Need medical assistance at 1200 Main St, Greeneville. Ambulance needed at 1200 Main St."),
-    ("proword", "THIS IS N0SIM OVER"),
-    ("weather headline", "TORNADO WARNING for Washington County, TN. Golf ball size hail reported near KTRI."),
+    ("emergency", "Need medical assistance at the Demo Cay drill shelter. Ambulance needed at the drill shelter."),
+    ("proword", "THIS IS K2XYZ OVER"),
+    ("weather headline", "TORNADO WARNING for Worcester County, MA. Golf ball size hail reported near KORH."),
     ("weather", "Cumulonimbus to the west, Beaufort 7 at the ridge. Flash Flood Warning in effect."),
-    ("places", "Greene County, TN to Knox County, TN via KTRI and KTYS"),
+    ("places", "Worcester County, MA to Hartford County, CT via KORH and KBDL"),
     ("place, country", "Operating from Canada and Mexico this summer"),
     ("forms text", "ICS 213 General Message to Net Control"),
 ]
@@ -64,8 +64,8 @@ def table():
         pay = next(len(c.data) for c in F.decode((GAL / form / f"{form}.sbrd").read_bytes())
                    if c.type == "x" and getattr(c, "ext_id", 0) == FM.EXT_ID)
         rows.append(f"| {drawn} → {form} | {a} | {b} | {pay} | {100 * (a - b) // a}% |")
-    rows += ["", "`skywarn_report` is larger than the old `skywarn` card on purpose: it adds a map, the NWS zone outline "
-             "(28 points) and three markers, and its form carries 17 fields against the card's 7 rows. Its form payload "
+    rows += ["", "`skywarn_report` is larger than the old `skywarn` card on purpose: it adds a map, a training-zone outline "
+             "and three markers, and its form carries 17 fields against the card's 7 rows. Its form payload "
              "alone is the column to compare.", "",
              "## Field-level", "", "| value | as text | typed |", "|---|---:|---:|"]
     for typ, v in (("date", "2026-12-02"), ("time", "1515L"), ("datetime", "2026-12-02 1600"), ("freq", "146.520"),

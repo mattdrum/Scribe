@@ -1,4 +1,4 @@
-; SCRIBE assembly (548 bytes)
+; SCRIBE assembly (544 bytes)
 .scribe {'version': 1, 'caps': 1, 'libset': 1, 'form': 'file'}  ; caps: text
 .chunk H {'w': 640, 'h': 420, 'bg': 17}
 COLOR 16, 246, 241, 231  ; #f6f1e7
@@ -21,7 +21,7 @@ WIDTH 8
 FONT 1
 TSIZE 44
 TCOLOR 2
-TEXT (24, 58), 'N0SIM'
+TEXT (24, 58), 'K2XYZ'
 WIDTH 4
 TSIZE 14
 TALIGN 2
@@ -30,7 +30,7 @@ TEXT (616, 40), 'STATION CARD'
 WIDTH 2
 TSIZE 11
 TCOLOR 2
-TEXT (616, 62), 'Redford, Tennessee  FN42ab'
+TEXT (616, 62), 'Demo Cay  FN42ab'
 WIDTH 4
 TALIGN 0
 TCOLOR 21
@@ -40,7 +40,7 @@ FILL 22
 STROKE 19
 TSIZE 10
 TCOLOR 19
-TABLE (344, 116), (1, [74, 84, 60, 54], 24, [['CALL', 'MHz', 'MODE', 'RST'], ['W1AW', '14.074', 'FT8', '-06'], ['K2QRP', '7.074', 'FT8', '-11'], ['VE3XYZ', '3.573', 'CW', '599'], ['DL1ABC', '14.020', 'CW', '579']])
+TABLE (344, 116), (1, [74, 84, 60, 54], 24, [['CALL', 'MHz', 'MODE', 'RST'], ['W1AW', '14.074', 'FT8', '-06'], ['WA4XAB', '7.074', 'FT8', '-11'], ['KA0XTT', '3.573', 'CW', '599'], ['W1QTH', '14.020', 'CW', '579']])
 WIDTH 2
 TSIZE 6
 TCOLOR 23

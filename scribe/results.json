@@ -690,12 +690,12 @@
  "phase2": {
   "samples": {
    "tree3d": {
-    "raw": 764,
-    "zstd": 603,
-    "zstd_dict": 570,
+    "raw": 760,
+    "zstd": 599,
+    "zstd_dict": 569,
     "chunks": {
      "H": 91,
-     "D": 448,
+     "D": 444,
      "A": 20,
      "u": 202
     },
@@ -703,12 +703,12 @@
     "caps": 29
    },
    "tower3d": {
-    "raw": 491,
-    "zstd": 413,
-    "zstd_dict": 375,
+    "raw": 489,
+    "zstd": 415,
+    "zstd_dict": 382,
     "chunks": {
      "H": 71,
-     "D": 378,
+     "D": 376,
      "A": 39
     },
     "header": 3,
@@ -738,36 +738,36 @@
     "caps": 97
    },
    "chart": {
-    "raw": 451,
-    "zstd": 460,
-    "zstd_dict": 437,
+    "raw": 445,
+    "zstd": 454,
+    "zstd_dict": 432,
     "chunks": {
      "H": 9,
      "D": 16,
-     "r": 423
+     "r": 417
     },
     "header": 3,
     "caps": 33
    },
    "qr_card": {
-    "raw": 257,
-    "zstd": 194,
-    "zstd_dict": 182,
+    "raw": 265,
+    "zstd": 199,
+    "zstd_dict": 189,
     "chunks": {
      "H": 24,
-     "D": 182,
+     "D": 190,
      "r": 47
     },
     "header": 4,
     "caps": 289
    },
    "features": {
-    "raw": 1409,
-    "zstd": 1177,
-    "zstd_dict": 1155,
+    "raw": 1406,
+    "zstd": 1174,
+    "zstd_dict": 1153,
     "chunks": {
      "H": 150,
-     "D": 1255
+     "D": 1252
     },
     "header": 4,
     "caps": 129
@@ -784,12 +784,12 @@
     "caps": 1
    },
    "multipage": {
-    "raw": 580,
-    "zstd": 453,
-    "zstd_dict": 424,
+    "raw": 581,
+    "zstd": 455,
+    "zstd_dict": 430,
     "chunks": {
      "H": 34,
-     "D": 522,
+     "D": 523,
      "G": 20
     },
     "header": 4,
@@ -811,14 +811,14 @@
    },
    {
     "type": "META",
-    "scribe_op": 44,
+    "scribe_op": 39,
     "text": 117,
     "text_kind": "JSON"
    },
    {
     "type": "VCARD",
-    "scribe_op": 54,
-    "text": 135,
+    "scribe_op": 53,
+    "text": 140,
     "text_kind": "vCard 4.0"
    },
    {
@@ -854,19 +854,19 @@
   ],
   "anim3d": {
    "tree3d": {
-    "scribe_total": 764,
-    "scribe_no_audio": 562,
+    "scribe_total": 760,
+    "scribe_no_audio": 558,
     "u_chunk": 202,
-    "gif_6s_320x256_15fps": 476103,
-    "mp4_6s_320x256_crf28": 42934,
-    "mp4_20s_640x512_with_audio": 817761,
-    "avif_one_frame": 3122
+    "gif_6s_320x256_15fps": 477614,
+    "mp4_6s_320x256_crf28": 43002,
+    "mp4_20s_640x512_with_audio": 818498,
+    "avif_one_frame": 3095
    },
    "tower3d": {
-    "scribe_total": 491,
-    "gif_12s_320x256_15fps": 751661,
-    "mp4_12s_320x256_crf28": 96120,
-    "avif_one_frame": 1888
+    "scribe_total": 489,
+    "gif_12s_320x256_15fps": 753727,
+    "mp4_12s_320x256_crf28": 95576,
+    "avif_one_frame": 1871
    }
   },
   "ext_demo": {
@@ -878,24 +878,24 @@
    "patdef_play": 202
   },
   "qr": {
-   "scribe_op": 30,
-   "png_1px_module": 205,
-   "data_len": 24,
-   "version": 2
+   "scribe_op": 32,
+   "png_1px_module": 238,
+   "data_len": 33,
+   "version": 3
   },
   "signature": {
-   "qsl": 488,
-   "signed": 574,
+   "qsl": 491,
+   "signed": 577,
    "overhead": 86,
    "verify": [
     [
-     "N1VEC",
+     "K2XYZ",
      true
     ]
    ],
    "tampered_verify": [
     [
-     "N1VEC",
+     "K2XYZ",
      false
     ]
    ],
@@ -904,27 +904,27 @@
   "textcode": {
    "ics213": {
     "strings": 15,
-    "utf8_bytes": 463,
-    "F_raw": 487,
-    "F_stx": 282,
-    "F_raw_zstd": 368,
-    "F_raw_zstd_dict": 350,
-    "F_stx_zstd": 291,
-    "joined_zstd": 336
+    "utf8_bytes": 457,
+    "F_raw": 481,
+    "F_stx": 281,
+    "F_raw_zstd": 360,
+    "F_raw_zstd_dict": 346,
+    "F_stx_zstd": 290,
+    "joined_zstd": 328
    },
    "qsl": {
     "strings": 6,
-    "utf8_bytes": 31,
-    "F_raw": 45,
-    "F_stx": 40,
-    "F_raw_zstd": 54,
-    "F_raw_zstd_dict": 54,
-    "F_stx_zstd": 49,
-    "joined_zstd": 45
+    "utf8_bytes": 30,
+    "F_raw": 44,
+    "F_stx": 38,
+    "F_raw_zstd": 53,
+    "F_raw_zstd_dict": 53,
+    "F_stx_zstd": 47,
+    "joined_zstd": 44
    },
    "ics213_random_variants_20": {
-    "utf8": 7958,
-    "stx": 4036
+    "utf8": 7887,
+    "stx": 4086
    }
   },
   "header": {
@@ -941,11 +941,11 @@
   },
   "robust": {
    "qsl": {
-    "raw": 488,
-    "robust": 437,
-    "per_chunk_dict": 223,
-    "whole_zstd_dict": 198,
-    "whole_zstd": 431,
+    "raw": 491,
+    "robust": 440,
+    "per_chunk_dict": 233,
+    "whole_zstd_dict": 207,
+    "whole_zstd": 434,
     "robust_cmodes": {
      "H": 0,
      "D": 1
@@ -963,11 +963,11 @@
     }
    },
    "qsl_fields": {
-    "raw": 43,
-    "robust": 43,
-    "per_chunk_dict": 43,
-    "whole_zstd_dict": 52,
-    "whole_zstd": 52,
+    "raw": 41,
+    "robust": 41,
+    "per_chunk_dict": 41,
+    "whole_zstd_dict": 50,
+    "whole_zstd": 50,
     "robust_cmodes": {
      "F": 0
     }
@@ -983,11 +983,11 @@
     }
    },
    "qsl_template": {
-    "raw": 453,
-    "robust": 397,
-    "per_chunk_dict": 177,
-    "whole_zstd_dict": 173,
-    "whole_zstd": 396,
+    "raw": 457,
+    "robust": 400,
+    "per_chunk_dict": 188,
+    "whole_zstd_dict": 184,
+    "whole_zstd": 400,
     "robust_cmodes": {
      "T": 1
     }
@@ -1004,14 +1004,14 @@
    }
   },
   "lib_mismatch_demo": {
-   "bytes": 533,
+   "bytes": 536,
    "notice": "Library mismatch: symbols v2 required, v1 installed. Upgrade recommended.",
    "png": "samples/p2/lib_mismatch.png"
   },
   "asm": {
-   "qsl_binary": 488,
-   "qsl_asm_text": 1900,
-   "qsl_asm_zstd": 790,
+   "qsl_binary": 491,
+   "qsl_asm_text": 1901,
+   "qsl_asm_zstd": 793,
    "roundtrip_all": true
   }
  },
@@ -1039,35 +1039,35 @@
  "maps": {
   "sar": {
    "full": {
-    "raw": 2378,
-    "robust": 1957,
-    "dict": 1956
+    "raw": 2401,
+    "robust": 1951,
+    "dict": 1951
    },
    "records_only": {
-    "raw": 2061,
-    "robust": 1640,
-    "dict": 1640
+    "raw": 2084,
+    "robust": 1634,
+    "dict": 1634
    },
    "png": "samples/p3/sar.png",
    "gpx": {
-    "pretty": 58192,
-    "minified": 54345,
-    "gzip": 7211,
-    "zstd19": 4546,
-    "pretty_gzip": 7297,
-    "pretty_zstd19": 4558
+    "pretty": 58179,
+    "minified": 54332,
+    "gzip": 7225,
+    "zstd19": 4499,
+    "pretty_gzip": 7303,
+    "pretty_zstd19": 4540
    },
    "kml": {
-    "pretty": 15451,
-    "zstd19": 3161
+    "pretty": 15438,
+    "zstd19": 3145
    },
-   "ratio_vs_gpx_zstd": 2.77
+   "ratio_vs_gpx_zstd": 2.75
   },
   "ham": {
    "full": {
     "raw": 450,
-    "robust": 376,
-    "dict": 369
+    "robust": 335,
+    "dict": 325
    },
    "records_only": {
     "raw": 27,
@@ -1078,68 +1078,68 @@
   },
   "sar_dp5": {
    "records_only": {
-    "raw": 1115,
-    "robust": 995,
-    "dict": 990
+    "raw": 1108,
+    "robust": 992,
+    "dict": 987
    },
    "full": {
-    "raw": 1432,
-    "robust": 1312,
-    "dict": 1306
+    "raw": 1425,
+    "robust": 1309,
+    "dict": 1304
    }
   },
   "track": {
    "full (1e-5 deg, 0.1 m ele)": {
     "points": 540,
-    "scribe_raw": 1644,
+    "scribe_raw": 1676,
     "scribe_robust": 1203,
     "gpx_min": 52544,
-    "gpx_gzip": 6674,
-    "gpx_zstd19": 3995
+    "gpx_gzip": 6717,
+    "gpx_zstd19": 3963
    },
    "ele 1 m": {
     "points": 540,
-    "scribe_raw": 1644,
-    "scribe_robust": 1036,
+    "scribe_raw": 1676,
+    "scribe_robust": 1033,
     "gpx_min": 52544,
-    "gpx_gzip": 6674,
-    "gpx_zstd19": 3995
+    "gpx_gzip": 6717,
+    "gpx_zstd19": 3963
    },
    "DP 2 m": {
-    "points": 303,
-    "scribe_raw": 1287,
-    "scribe_robust": 855,
-    "gpx_min": 29555,
-    "gpx_gzip": 3999,
-    "gpx_zstd19": 2524,
+    "points": 305,
+    "scribe_raw": 1295,
+    "scribe_robust": 887,
+    "gpx_min": 29749,
+    "gpx_gzip": 4050,
+    "gpx_zstd19": 2488,
     "max_dev_m": 1.99
    },
    "DP 5 m": {
     "points": 151,
-    "scribe_raw": 698,
-    "scribe_robust": 602,
+    "scribe_raw": 700,
+    "scribe_robust": 607,
     "gpx_min": 14811,
-    "gpx_gzip": 2199,
-    "gpx_zstd19": 1509,
-    "max_dev_m": 4.94
+    "gpx_gzip": 2201,
+    "gpx_zstd19": 1491,
+    "max_dev_m": 4.98
    },
    "DP 10 m": {
     "points": 46,
-    "scribe_raw": 315,
+    "scribe_raw": 316,
     "scribe_robust": 315,
     "gpx_min": 4626,
-    "gpx_gzip": 895,
-    "gpx_zstd19": 720,
-    "max_dev_m": 9.93
+    "gpx_gzip": 901,
+    "gpx_zstd19": 716,
+    "max_dev_m": 9.95
    },
    "DP 25 m": {
     "points": 11,
     "scribe_raw": 117,
     "scribe_robust": 117,
     "gpx_min": 1231,
-    "gpx_gzip": 395,
+    "gpx_gzip": 396,
     "gpx_zstd19": 371,
-    "max_dev_m": 21.87
+    "max_dev_m": 21.98
    }
   },
   "precision": {
@@ -1150,16 +1150,16 @@
      "ele_unit_m": 0.1,
      "time_unit_s": 1.0,
      "sar_records": {
-      "raw": 2038,
-      "robust": 1600,
-      "dict": 1600
+      "raw": 2045,
+      "robust": 1594,
+      "dict": 1594
      },
      "track_only": {
-      "raw": 1660,
-      "robust": 1194,
-      "dict": 1194
+      "raw": 1676,
+      "robust": 1200,
+      "dict": 1200
      },
-     "track_bytes_per_point": 2.21,
+     "track_bytes_per_point": 2.22,
      "track_vs_standard_pct": 0.0
     },
     "fine": {
@@ -1167,53 +1167,53 @@
      "ele_unit_m": 0.01,
      "time_unit_s": 0.1,
      "sar_records": {
-      "raw": 2876,
-      "robust": 2483,
-      "dict": 2483
+      "raw": 2879,
+      "robust": 2480,
+      "dict": 2480
      },
      "track_only": {
-      "raw": 2465,
-      "robust": 2094,
-      "dict": 2094
+      "raw": 2477,
+      "robust": 2098,
+      "dict": 2098
      },
-     "track_bytes_per_point": 3.88,
-     "track_vs_standard_pct": 48.5
+     "track_bytes_per_point": 3.89,
+     "track_vs_standard_pct": 47.8
     },
     "survey": {
      "coord_unit_m": 0.0111,
      "ele_unit_m": 0.001,
      "time_unit_s": 0.001,
      "sar_records": {
-      "raw": 3684,
-      "robust": 3338,
-      "dict": 3338
+      "raw": 3679,
+      "robust": 3335,
+      "dict": 3335
      },
      "track_only": {
-      "raw": 3240,
-      "robust": 2925,
-      "dict": 2925
+      "raw": 3244,
+      "robust": 2933,
+      "dict": 2933
      },
-     "track_bytes_per_point": 5.42,
-     "track_vs_standard_pct": 95.2
+     "track_bytes_per_point": 5.43,
+     "track_vs_standard_pct": 93.6
     }
    },
    "coordinate_only": {
-    "1e-05 deg (1.11 m)": 1660,
-    "1e-06 deg (0.111 m)": 2187,
-    "1e-07 deg (0.0111 m)": 2725,
-    "1e-08 deg (0.00111 m)": 3071
+    "1e-05 deg (1.11 m)": 1676,
+    "1e-06 deg (0.111 m)": 2199,
+    "1e-07 deg (0.0111 m)": 2729,
+    "1e-08 deg (0.00111 m)": 3112
    },
    "elevation_only": {
-    "0.1 m": 1660,
-    "0.01 m": 1938,
-    "1 m": 1392,
-    "0.001 m": 2173
+    "0.1 m": 1676,
+    "0.01 m": 1954,
+    "1 m": 1408,
+    "0.001 m": 2189
    },
    "time_only": {
-    "1 s": 1660,
-    "0.1 s": 1662,
-    "0.01 s": 1663,
-    "0.001 s": 1664
+    "1 s": 1676,
+    "0.1 s": 1678,
+    "0.01 s": 1679,
+    "0.001 s": 1680
    },
    "one_waypoint": {
     "standard": 35,
@@ -1224,40 +1224,40 @@
   },
   "airtime": {
    "payload_B": {
-    "SCRIBE SAR map (full, robust)": 1957,
-    "SCRIBE SAR records only": 1640,
-    "GPX+zstd (SAR data)": 4546,
-    "GPX (min)": 54345,
-    "SCRIBE ham map (full, robust)": 376
+    "SCRIBE SAR map (full, robust)": 1951,
+    "SCRIBE SAR records only": 1634,
+    "GPX+zstd (SAR data)": 4499,
+    "GPX (min)": 54332,
+    "SCRIBE ham map (full, robust)": 335
    },
    "links": {
     "JS8Call Normal (text, base64 payload)": {
-     "SCRIBE SAR map (full, robust)": "40.8m / 29.7m",
-     "SCRIBE SAR records only": "34.2m / 24.8m",
-     "GPX+zstd (SAR data)": "94.7m / 68.9m",
+     "SCRIBE SAR map (full, robust)": "40.6m / 29.6m",
+     "SCRIBE SAR records only": "34.0m / 24.8m",
+     "GPX+zstd (SAR data)": "93.7m / 68.2m",
      "GPX (min)": "18.9h / 13.7h",
-     "SCRIBE ham map (full, robust)": "7.8m / 5.7m"
+     "SCRIBE ham map (full, robust)": "7.0m / 5.1m"
     },
     "FSQ 3 / 6 baud (base64 payload)": {
      "SCRIBE SAR map (full, robust)": "14.5m / 7.2m",
      "SCRIBE SAR records only": "12.1m / 6.1m",
-     "GPX+zstd (SAR data)": "33.7m / 16.8m",
+     "GPX+zstd (SAR data)": "33.3m / 16.7m",
      "GPX (min)": "6.7h / 3.4h",
-     "SCRIBE ham map (full, robust)": "2.8m / 84s"
+     "SCRIBE ham map (full, robust)": "2.5m / 74s"
     },
     "AX.25 1200 AFSK (connected)": {
      "SCRIBE SAR map (full, robust)": "34s / 24s",
      "SCRIBE SAR records only": "29s / 20s",
-     "GPX+zstd (SAR data)": "80s / 55s",
+     "GPX+zstd (SAR data)": "79s / 54s",
      "GPX (min)": "15.9m / 10.9m",
-     "SCRIBE ham map (full, robust)": "7s / 5s"
+     "SCRIBE ham map (full, robust)": "6s / 4s"
     },
     "KG-STV MSK 1200 (FEC / no FEC)": {
      "SCRIBE SAR map (full, robust)": "26s / 13s",
      "SCRIBE SAR records only": "22s / 11s",
-     "GPX+zstd (SAR data)": "61s / 30s",
+     "GPX+zstd (SAR data)": "60s / 30s",
      "GPX (min)": "12.1m / 6.0m",
-     "SCRIBE ham map (full, robust)": "5s / 3s"
+     "SCRIBE ham map (full, robust)": "4s / 2s"
     },
     "VARA HF 500": {
      "SCRIBE SAR map (full, robust)": "18s / 11s",
@@ -1271,21 +1271,21 @@
      "SCRIBE SAR records only": "13s / 2s",
      "GPX+zstd (SAR data)": "36s / 4s",
      "GPX (min)": "7.2m / 54s",
-     "SCRIBE ham map (full, robust)": "3s / 0.4s"
+     "SCRIBE ham map (full, robust)": "3s / 0.3s"
     },
     "VARA HF 2300": {
      "SCRIBE SAR map (full, robust)": "10s / 3s",
      "SCRIBE SAR records only": "8s / 2s",
-     "GPX+zstd (SAR data)": "23s / 7s",
+     "GPX+zstd (SAR data)": "22s / 7s",
      "GPX (min)": "4.5m / 80s",
-     "SCRIBE ham map (full, robust)": "2s / 0.6s"
+     "SCRIBE ham map (full, robust)": "2s / 0.5s"
     },
     "VARA FM wide": {
      "SCRIBE SAR map (full, robust)": "2s / 0.7s",
      "SCRIBE SAR records only": "2s / 0.6s",
-     "GPX+zstd (SAR data)": "5s / 2s",
+     "GPX+zstd (SAR data)": "4s / 2s",
      "GPX (min)": "54s / 20s",
-     "SCRIBE ham map (full, robust)": "0.4s / 0.1s"
+     "SCRIBE ham map (full, robust)": "0.3s / 0.1s"
     }
    }
   }

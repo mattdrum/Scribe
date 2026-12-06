@@ -1,4 +1,4 @@
-; SCRIBE assembly (354 bytes)
+; SCRIBE assembly (355 bytes)
 .scribe {'version': 1, 'caps': 1, 'libset': 1, 'form': 'file'}  ; caps: text
 .chunk H {'w': 640, 'h': 380, 'bg': 17}
 COLOR 16, 255, 253, 248  ; #fffdf8
@@ -28,5 +28,5 @@ TCOLOR 20
 FILL 21
 STROKE 18
 TSIZE 12
-TABLE (16, 48), (3, [36, 90, 100, 70, 80, 200], 32, [['#', 'Call', 'Name', 'Grid', 'Traffic', 'Status'], ['1', 'N0SIM', 'Cameron', 'FN42', '1', 'NCS'], ['2', 'W4ABC', 'Ann', 'EM85', '0', 'in'], ['3', 'N4XYZ', 'Luis', 'FN42', '2', 'relay'], ['4', 'K4QRP', 'Sam', 'EM75', '0', 'mobile'], ['5', 'KN4EM', 'Priya', 'EM96', '1', 'in'], ['6', 'W4EOC', 'EOC', 'FN42', '0', 'monitoring']])
+TABLE (16, 48), (3, [36, 90, 100, 70, 80, 200], 32, [['#', 'Call', 'Name', 'Grid', 'Traffic', 'Status'], ['1', 'K2XYZ', 'Op A', 'FN42', '1', 'NCS'], ['2', 'WA4XAB', 'Op B', 'FN31', '0', 'in'], ['3', 'KA0XTT', 'Op C', 'FN42', '2', 'relay'], ['4', 'W1QTH', 'Op D', 'FN33', '0', 'mobile'], ['5', 'W1QTH', 'Op E', 'FN44', '1', 'in'], ['6', 'WA4XAB', 'EOC', 'FN42', '0', 'monitoring']])
 TEXT (16, 350), 'Net opened 1500 local. Directed net. Close with your call.'

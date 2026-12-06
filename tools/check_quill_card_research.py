@@ -68,7 +68,7 @@ def artifacts():
         layout = "portrait" if portrait else "landscape"
         counter = "ft8-p" if portrait else "ft8-l"
         # Fictional calls and contact. Frequency is illustrative only, never a default.
-        new = dict(call="N0SIM", their_call="N0CALL", date="2026-12-04", mode="QUILL",
+        new = dict(call="W1QTH", their_call="N0CALL", date="2026-12-04", mode="QUILL",
                    band="2 m" if portrait else "20 m", freq="145.500" if portrait else "14.090",
                    quill_variant=variant, quill_bps=250, quill_lane=lane, quill_net=net, snr=-6)
         values = {**new, "utc_s": TIME}

@@ -21,6 +21,8 @@ pub struct Doc {
     pub value: Value,
     /// True when every carried chunk was parsed without loss. Not a delivery guarantee.
     pub(crate) complete_parse: bool,
+    // Outer framing is intact. Individually bounded, skippable bytes may be opaque.
+    editor_framed: bool,
 }
 
 #[derive(Debug)]
@@ -53,10 +55,11 @@ fn pt(x: i64, y: i64) -> Value {
     json!([x, y])
 }
 
-struct Pen {
-    x: i64,
-    y: i64,
-    shift: u32,
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct Pen {
+    pub x: i64,
+    pub y: i64,
+    pub shift: u32,
 }
 
 impl Pen {
@@ -935,7 +938,7 @@ fn dec_legend(r: &mut R) -> Result<Vec<Value>, ReadError> {
     Ok(vec![corner, Value::Array(entries)])
 }
 
-fn dec_codec(name: &str, r: &mut R) -> Result<Vec<Value>, ReadError> {
+pub(crate) fn dec_codec(name: &str, r: &mut R) -> Result<Vec<Value>, ReadError> {
     Ok(match name {
         "SCHEM" => {
             let rest = r.raw(r.end.saturating_sub(r.p))?;
@@ -977,6 +980,14 @@ fn decode_ops(r: &mut R, end: usize, version: u8, skipped: &mut SkippedOps, tabl
     let mut pen = Pen::new();
     let mut ops = Vec::new();
     while r.p < end {
+        if let Some(value) = decode_step(r, end, version, &mut pen, skipped, table_work)? {
+            ops.push(value);
+        }
+    }
+    Ok(ops)
+}
+
+fn decode_step(r: &mut R, end: usize, version: u8, pen: &mut Pen, skipped: &mut SkippedOps, table_work: &mut usize) -> Result<Option<Value>, ReadError> {
         let code = r.u8()?;
         let Some((name, fields)) = known_code(code) else {
             if version > CORE_VERSION {
@@ -984,12 +995,12 @@ fn decode_ops(r: &mut R, end: usize, version: u8, skipped: &mut SkippedOps, tabl
                     Ok(nn) if nn <= end.saturating_sub(r.p) => {
                         let _ = r.raw(nn)?;
                         skipped.push(code);
-                        continue;
+                        return Ok(None);
                     }
                     _ => {
                         r.p = end;
                         skipped.push(code);
-                        break;
+                        return Ok(None);
                     }
                 }
             }
@@ -1002,18 +1013,17 @@ fn decode_ops(r: &mut R, end: usize, version: u8, skipped: &mut SkippedOps, tabl
             }
             let body = r.raw(nlen)?;
             match dec_codec(name, &mut R::new(body)) {
-                Ok(args) => ops.push(op(name, args)),
+                Ok(args) => return Ok(Some(op(name,args))),
                 Err(e) if local_payload_error(&e) => return Err(e),
                 Err(_) => {
                     skipped.push(code);
-                    continue;
+                    return Ok(None);
                 }
             }
-            continue;
         }
         let mut args = Vec::with_capacity(crate::read::cap(fields.len()));
         for f in fields {
-            args.push(field_one(r, &mut pen, f, version, skipped, table_work)?);
+            args.push(field_one(r, pen, f, version, skipped, table_work)?);
         }
         if name == "TIMELINE"
             && args.first().and_then(Value::as_u64).and_then(timeline_ms).is_none()
@@ -1025,9 +1035,16 @@ fn decode_ops(r: &mut R, end: usize, version: u8, skipped: &mut SkippedOps, tabl
                 pen.shift = u32::try_from(s).map_err(|_| ReadError(ARITH_ERR.into()))?;
             }
         }
-        ops.push(op(name, args));
+        Ok(Some(op(name, args)))
+}
+
+/// Re-read a single operation under the new coordinate context before reusing its exact spelling.
+pub(crate) struct EditorReader { skipped: SkippedOps, table: usize }
+impl EditorReader {
+    pub fn new() -> Self { Self { skipped: SkippedOps::default(), table: MAX_TABLE_WORK } }
+    pub fn next(&mut self, r: &mut R, pen: &mut Pen) -> Result<Option<Value>, String> {
+        decode_step(r,r.end,CORE_VERSION,pen,&mut self.skipped,&mut self.table).map_err(|e|e.0)
     }
-    Ok(ops)
 }
 
 fn parse_payload(t: &str, p: &[u8], version: u8, skipped: &mut SkippedOps, table_work: &mut usize) -> Result<Value, ReadError> {
@@ -1370,6 +1387,7 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
     let mut chunks = Vec::new();
     let mut seen = 0usize;
     let mut complete_parse = version == CORE_VERSION;
+    let mut editor_framed = complete_parse;
     let mut inflate_left = stream_inflate_budget(body.len());
     while r.more() {
         if !fuel::charge(1) {
@@ -1514,14 +1532,16 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
             Err(DecErr::Reject(s)) => return Err(DecErr::Reject(s)),
             Err(DecErr::Damaged(s)) if s == fuel::EXHAUSTED => {
                 warn.push(s);
+                editor_framed = false;
                 complete_parse = false;
                 break;
             }
-            Err(_) => { complete_parse = false; break; }
+            Err(_) => { editor_framed = false; complete_parse = false; break; }
             Ok(Some(c)) => chunks.push(c),
             Ok(None) => complete_parse = false,
         }
     }
+    editor_framed &= !r.more() && undec.is_empty();
     complete_parse &= !r.more() && unknown == 0 && optional == 0 && skipped_ops.count == 0;
     if skipped_ops.count != 0 {
         let mut codes = skipped_ops.sample.iter().map(|c| format!("0x{c:02x}")).collect::<Vec<_>>().join(", ");
@@ -1542,7 +1562,7 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
         "reject": Value::Null,
         "chunks": chunks,
     });
-    Ok(Doc { value, complete_parse })
+    Ok(Doc { value, complete_parse, editor_framed })
 }
 
 /// What `decode(..., policy="reject")` would raise, or null. Best-effort doc is separate.
@@ -1599,4 +1619,11 @@ mod arithmetic_tests {
         assert_eq!(charge_table_work(&mut left, 1, 1).unwrap_err().0, TABLE_ERR);
         assert_eq!(left, 0);
     }
+}
+
+
+/// A complete transfer can have an identity while a reader lacks a chunk codec.
+pub fn editable_receipt(bytes: &[u8]) -> bool {
+    decode(bytes,Policy::Reject).is_ok_and(|d|d.editor_framed && d.value.get("reject").is_some_and(Value::is_null))
+        && crate::refs::inspection_json(bytes,true).get("id4").is_some_and(Value::is_string)
 }

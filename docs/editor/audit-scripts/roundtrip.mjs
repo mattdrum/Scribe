@@ -15,7 +15,8 @@ for (const [host, codec] of Object.entries(codecs)) {
     plainCodecRejected: 0,
   };
   for (const { path, bytes } of corpus()) {
-    const session = new DocumentSession(codec, bytes);
+    const forbidden=()=>assert.fail(host+" plain authoring path called on an untouched receipt: "+path);
+    const session = new DocumentSession({...codec, encode:forbidden, patch:forbidden}, bytes);
     const model = session.model;
     if (model.reject || model.version === undefined) count.opaque++;
     else count.models++;

@@ -36,7 +36,7 @@ def native(name, palette, appearance):
                    (307,239)],fill=accent,stroke=None)
         b.line(300,251,585,251,stroke=accent,width=4)
         b.line(347,267,562,267,stroke=secondary,width=3)
-        lab(46,152,"W4XAB",50)
+        lab(46,152,"WA4XAB",50)
         lab(46,204,"CRESCENT CAY",24,secondary)
         lab(46,240,"IOTA STUDY",14)
     elif name=="summit":
@@ -52,7 +52,7 @@ def native(name, palette, appearance):
         lab(72,239,"W1QTH",63)
         lab(389,227,"TNX QSO",19,accent)
     else:
-        lab(46,162,"W4XAB",53)
+        lab(46,162,"WA4XAB",53)
         lab(46,221,"TO KA0XTT",31,accent)
         lab(46,260,"QSO CONFIRMED",19,secondary)
     b.line(46,290,594,290,stroke=accent,width=4)

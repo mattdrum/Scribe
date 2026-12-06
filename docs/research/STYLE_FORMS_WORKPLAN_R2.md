@@ -177,8 +177,9 @@ For each WP: PR link; files changed; vectors added; gate case count before/after
 
 ## 9. Matthew's Dec 5 additions (ratified direction; no numeric approval)
 
-- Replace the retired default QSL sample call with explicitly approved K2XYZ
-  across sources, derived artifacts, conformance fixtures and expectations.
+- Replace the retired default QSL sample call across sources, derived
+  artifacts, conformance fixtures and expectations. The proposed replacement
+  has an issued license record; wait for Matthew to confirm a fictional call.
   Treat regenerated sample bytes/sizes, not a wire change, as a separate
   forward-only sample maintenance draft off main; retain all 1,281 budget cases.
 - WP1: propose any, curated or fixed style palette policy in ADR 0013a

@@ -8,10 +8,10 @@ Airtime is the §33 FM mode 16 estimate (80 bytes/frame, two lead symbols, no pa
 
 | Family / policy / palette | Dark source · file · FM | Light source · file · FM |
 |---|---|---|
-| QSL-R2-01 Tropical / Island / curated / lagoon | [dark](island-dark.sbrd) · 265 B · 5.40 s | [light](island-light.sbrd) · 265 B · 5.40 s |
+| QSL-R2-01 Tropical / Island / curated / lagoon | [dark](island-dark.sbrd) · 266 B · 5.40 s | [light](island-light.sbrd) · 266 B · 5.40 s |
 | QSL-R2-02 Mountains / Summit / curated / summit | [dark](summit-dark.sbrd) · 241 B · 4.14 s | [light](summit-light.sbrd) · 241 B · 4.14 s |
 | QSL-R2-10 Vintage QSL / fixed / letterpress | [dark](vintage-dark.sbrd) · 219 B · 4.14 s | [light](vintage-light.sbrd) · 219 B · 4.14 s |
-| QSL-R2-11 Minimal / Modern / any / clean | [dark](modern-dark.sbrd) · 210 B · 4.14 s | [light](modern-light.sbrd) · 210 B · 4.14 s |
+| QSL-R2-11 Minimal / Modern / any / clean | [dark](modern-dark.sbrd) · 211 B · 4.14 s | [light](modern-light.sbrd) · 211 B · 4.14 s |
 
 ## Contrast evidence
 

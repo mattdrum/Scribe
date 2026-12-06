@@ -35,7 +35,7 @@ def make(which, palette):
     label(36, 111, titles[which][0], 36)
     if which == "bureau":
         label(430, 105, "TO KA0XTT", 21, accent)
-        label(36, 158, "W4XAB", 43)
+        label(36, 158, "WA4XAB", 43)
         label(40, 190, "RIVERBEND CLUB  /  TWO-WAY CONTACT", 16, muted)
         b.rect(36, 222, 568, 85, r=10, fill=panel, stroke=None)
         label(52, 250, "06 DEC 2026    14:30 UTC    20 M / CW", 17)
@@ -48,7 +48,7 @@ def make(which, palette):
                    (482, 319), (535, 255), (592, 344)], fill=accent, stroke=None)
         b.polygon([(48, 355), (192, 323), (310, 353), (440, 299),
                    (592, 350), (592, 361), (48, 361)], fill=bg, stroke=None)
-        label(36, 414, "W4XAB  >  KA0XTT", 26)
+        label(36, 414, "WA4XAB  >  KA0XTT", 26)
         label(36, 447, "ROBOT 36 / RSV 545 SENT / 545 RCVD", 17, accent)
         label(36, 478, "06 DEC 2026 / 14:30 UTC / 14.230 MHz", 17, muted)
     elif which == "station":
@@ -73,7 +73,7 @@ def make(which, palette):
             label(125, y + 32, zulu, 17)
             label(235, y + 32, band, 17)
             label(328, y + 32, name, 19)
-        label(36, 385, "FICTIONAL SCHEDULE / W4XAB", 15, muted)
+        label(36, 385, "FICTIONAL SCHEDULE / WA4XAB", 15, muted)
     return fmt.encode(b.build())
 
 

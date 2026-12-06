@@ -52,7 +52,8 @@ async function interpolates(page, surface) {
       el.dispatchEvent(new Event("input", {bubbles: true}));
     }, restoreMs);
   }
-  if (wasPlaying && (await play.textContent()) !== "Pause") await play.click();
+  // Preview hides the player controls; only resume where the player is shown.
+  if (wasPlaying && await play.isVisible() && (await play.textContent()) !== "Pause") await play.click();
 }
 
 export async function exerciseYagi(page, {surface, bytes, save}) {

@@ -1,10 +1,13 @@
 """Local board research objects. All framing, IDs, selectors and FETCH use V1 writers."""
+import json
+from pathlib import Path
+
 from scribe import format as F, refs as R
 from scribe.transport.wire import Fetch, encode_fetch
 
 ROSTER = ["W1AW", "K2XYZ", "WA4XAB", "KA0XTT", "W1QTH"]
 LIMIT = 1792
-HIDE = 7  # experiment only, never registered with the production reader/writer
+HIDE = json.loads(Path(__file__).with_name("relations.json").read_text(encoding="utf-8"))["hide"]
 DRAW = {"POLYLINE", "CIRCLE", "TEXT", "RECT"}
 STYLE = {"MOVE", "WIDTH", "STROKE", "TSIZE", "TCOLOR", "FILL", "DASH"}
 

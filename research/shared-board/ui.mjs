@@ -1,7 +1,15 @@
 import { openEngine, unhex } from "./core.mjs";
-import { project, drawingOps, roster, drawTypes, estimate } from "./model.mjs";
+import {
+  project,
+  drawingOps,
+  roster,
+  drawTypes,
+  estimate,
+  HIDE,
+} from "./model.mjs";
 
 const $ = (id) => document.getElementById(id);
+$("hide-relation").textContent = "(relation " + HIDE + ")";
 const engine = await openEngine();
 const samples = await (await fetch("./samples")).json();
 const cache = new Map(),
@@ -260,6 +268,17 @@ function inspect(row) {
   $("originalHex").value = row.hex;
   $("inspect").showModal();
 }
+const relationNames = [
+  "reply",
+  "quote",
+  "annotate",
+  "supersede",
+  "ack",
+  "forward",
+  "root",
+];
+relationNames[HIDE] = "hide (proposed)";
+
 function history() {
   const list = $("rows");
   list.replaceChildren();
@@ -282,19 +301,10 @@ function history() {
           " B",
       ),
     );
-    const kinds = [
-      "reply",
-      "quote",
-      "annotate",
-      "supersede",
-      "ack",
-      "forward",
-      "root",
-      "hide (proposed)",
-    ];
     info.textContent =
-      row.refs.map((r) => kinds[r.rel] || "unknown").join(" / ") ||
-      "Board root";
+      row.refs
+        .map((r) => relationNames[r.rel] ?? `unknown relation ${r.rel}`)
+        .join(" / ") || "Board root";
     info.append(safeText("small", row.id));
     const actions = document.createElement("div");
     actions.className = "actions";
@@ -303,7 +313,8 @@ function history() {
       const indices = drawingOps(row).flatMap((op, i) =>
         drawTypes.has(op[0]) ? [i] : [],
       );
-      const controlOnly = !indices.length && row.refs.some((r) => r.rel === 7);
+      const controlOnly =
+        !indices.length && row.refs.some((r) => r.rel === HIDE);
       for (const i of controlOnly ? [0] : indices) {
         const name = controlOnly
           ? "Un-hide"

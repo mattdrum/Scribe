@@ -25,6 +25,16 @@ def test_reference_receipts_and_costs():
     assert len(build(dict(kind="clear",board=root))["hex"]) // 2 == 25
 
 
+def test_hide_wire_allocation():
+    # Target ID and ops[2,1] from #110's ref_hide vector, using the Dec 6 allocation.
+    target = "b29fa9a968e185aa"
+    turn = build(dict(kind="turn", board=target, prev=target, experimental=True,
+                      hides=[dict(id=target, range=[2, 1])]))
+    hide = R.refs_of(F.decode(bytes.fromhex(turn["hex"])))[-1]
+    assert R.encode_entries([hide]).hex() == "fa03b29fa9a968e185aa03000201"
+    assert F.frame_chunk(R.ref_chunk([hide])).hex() == "700efa03b29fa9a968e185aa0300020122c9"
+
+
 def test_experimental_write_and_snapshot_quotes():
     root = scenario(False)[0]["id"]
     hidden = dict(kind="turn", board=root, prev=root, hides=[dict(id=root, range=[0,1])])

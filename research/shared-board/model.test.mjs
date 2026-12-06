@@ -35,7 +35,12 @@ function read(fn, bytes, ...args) {
 }
 const rows = records.map((r) => {
   const raw = Buffer.from(r.hex, "hex");
-  assert.equal(read(core.scribe_refs, raw, 1).digest.slice(0, 16), r.id);
+  const info = read(core.scribe_refs, raw, 1);
+  assert.equal(info.digest.slice(0, 16), r.id);
+  assert.deepEqual(
+    info.entries.map((e) => [e.relation, e.target]),
+    r.refs.map((e) => [e.rel, e.id]),
+  );
   return { ...r, doc: read(core.scribe_doc, raw) };
 });
 const rootId = rows[0].id,
@@ -51,6 +56,37 @@ assert.equal(
 );
 assert.equal(full.status.get(rows[7].id), "Hide withdrawn");
 assert.equal(full.status.get(rows[9].id), "Un-hide applied · claimed");
+// Frozen author-hide receipt from the original relation-7 replay. Its author and
+// selector would otherwise authorize hiding the circle when the experiment is on.
+const oldHex =
+  "01000170205877a12ca7d9061a391848937d7c7d3277b9fa00193670ece5a36c9b030000014333";
+const oldBytes = Buffer.from(oldHex, "hex");
+const oldInfo = read(core.scribe_refs, oldBytes, 1);
+const current = rows[6];
+assert.deepEqual(
+  oldInfo.entries.map((e) => e.target),
+  current.refs.map((e) => e.id),
+);
+assert.equal(oldInfo.entries.at(-1).relation, 7);
+assert.equal(current.refs.at(-1).rel, 10);
+const oldRow = {
+  ...current,
+  id: oldInfo.digest.slice(0, 16),
+  hex: oldHex,
+  doc: read(core.scribe_doc, oldBytes),
+  refs: current.refs.map((r, i) => ({
+    ...r,
+    rel: oldInfo.entries[i].relation,
+  })),
+};
+const beforeHide = rows.slice(0, 6);
+const legacy = render([...beforeHide, oldRow]);
+assert.equal(legacy.status.get(oldRow.id), "Frozen");
+assert.deepEqual(view(legacy), view(render(beforeHide)));
+assert.equal(
+  render([...beforeHide, current]).marks.filter((m) => m.hidden).length,
+  1,
+);
 const visibleBeforeUndo = render(rows.slice(0, 9));
 assert.equal(visibleBeforeUndo.marks.filter((m) => m.hidden).length, 2);
 assert.equal(

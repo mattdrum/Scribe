@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8797
 STATIC = {"": ("index.html", "text/html"), "index.html": ("index.html", "text/html"),
-          "board.css": ("board.css", "text/css")}
+          "board.css": ("board.css", "text/css"), "relations.json": ("relations.json", "application/json")}
 for name in ("ui.mjs", "model.mjs", "core.mjs"):
     STATIC[name] = (name, "text/javascript")
 for name in ("document-session.mjs", "editor-model.mjs", "pages.mjs", "form-record.mjs", "receive-input.mjs",

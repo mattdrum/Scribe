@@ -1,4 +1,7 @@
 // Receiver projection. Immutable input receipts may arrive in any order.
+import relations from "./relations.json" with { type: "json" };
+
+export const HIDE = relations.hide;
 export const roster = ["W1AW", "K2XYZ", "WA4XAB", "KA0XTT", "W1QTH"];
 export const drawTypes = new Set(["POLYLINE", "CIRCLE", "TEXT", "RECT"]);
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
@@ -60,7 +63,7 @@ export function project(
         : Math.max(
             1,
             drawingOps(row).filter((op) => drawTypes.has(op[0])).length +
-              row.refs.filter((r) => r.rel === 7).length,
+              row.refs.filter((r) => r.rel === HIDE).length,
           );
     if (overLimit.size || opCount + cost > 256) {
       overLimit.add(row.id);
@@ -75,7 +78,7 @@ export function project(
   const controls = new Map(),
     hidden = new Map();
   for (const r of ordered) {
-    const targets = r.refs.filter((e) => e.rel === 7);
+    const targets = r.refs.filter((e) => e.rel === HIDE);
     if (!targets.length) continue;
     const edges = [];
     controls.set(r.id, edges);
@@ -100,7 +103,8 @@ export function project(
       }
       const [first, count] = t.range || [];
       const ops = drawingOps(target);
-      const controlOnly = !ops.length && target.refs.some((e) => e.rel === 7);
+      const controlOnly =
+        !ops.length && target.refs.some((e) => e.rel === HIDE);
       if (
         !Number.isInteger(first) ||
         first < 0 ||

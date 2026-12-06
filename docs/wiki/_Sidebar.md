@@ -6,7 +6,7 @@
 - [Card types](Card-Types)
 - [Exchanges](Exchanges)
 - [Maps](Maps)
-- [QUILL](QUILL)
+- [QUILL HF250 receiver and station guide](QUILL)
 - [Licensing and amateur rules](Licensing-and-Amateur-Rules)
 - [Profiles and compatibility](Profiles-and-Compatibility)
 - [Concepts](Concepts)

@@ -128,8 +128,17 @@ def _write(ref, slot_block):
     return bytes(w.b)
 
 
+def _header_count(r):
+    count = r.u()
+    if count > (r.end - r.p) // 2:
+        raise ValueError("truncated TPLREF header list")
+    r.charge(32 * count)  # retained keys, values and list entries
+    return count
+
+
 def decode(data: bytes, *, fuel=None) -> TplRef:
     data = F.receive_bytes(data)
+    fuel = fuel if fuel is not None else F.ReceiveFuel()
     r = R(data, fuel=fuel)
     flags = r.u8()
     if flags & 0xf0 and not flags & 8:
@@ -146,8 +155,8 @@ def decode(data: bytes, *, fuel=None) -> TplRef:
             rgb = [r.u8() for _ in range(3)]
             if role < len(TH.ROLES):
                 ov[TH.ROLES[role]] = "#%02x%02x%02x" % tuple(rgb)
-    switches = [(r.u(), r.u()) for _ in range(r.u())] if flags & 32 else []
-    header_ext = [(r.u(), wire._blob(r)) for _ in range(r.u())] if flags & 128 else []
+    switches = [(r.u(), r.u()) for _ in range(_header_count(r))] if flags & 32 else []
+    header_ext = [(r.u(), wire._blob(r)) for _ in range(_header_count(r))] if flags & 128 else []
     if flags & 8:
         fields = tuple(compact_slots.decode_list(r.raw(r.end - r.p), fuel=fuel))
         slots, unknown = SL.decode_fields(fields)

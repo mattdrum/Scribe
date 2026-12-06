@@ -206,7 +206,7 @@
      "version": 1,
      "path": "spec/starter/starter-pack-v1.json",
      "size": 132318,
-     "sha256": "d4445e37967d1e27d692acfa7c97a7bc5dc2db0f68c473dc08f17d7049f761f8",
+     "sha256": "f585b955fa433c47bbdbd1438923240ca0223126e1396a166da6c37536ab7f05",
      "url": "https://raw.githubusercontent.com/mattdrum/Scribe/main/spec/starter/starter-pack-v1.json",
      "companions": [
       {

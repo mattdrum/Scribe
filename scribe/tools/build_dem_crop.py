@@ -1,6 +1,6 @@
 """Crop a small DEM layer pack from an SRTM 1-arcsecond .hgt tile (public domain, NASA/NGA).
 
-  python tools/build_dem_crop.py refs/dem/N36W083.hgt  layers/dem/srtm1_em86pe.npz  36.12 36.28 -82.80 -82.60
+  python tools/build_dem_crop.py refs/dem/N36W083.hgt  layers/dem/srtm1_crop.npz  36.12 36.28 -82.80 -82.60
 
 The result is a *receiver-side layer pack*: SCRIBE streams only ever reference the layer ("contours,
 20 m"); the receiver draws it from data like this (SPEC 15.10). int16 metres, rows north to south."""

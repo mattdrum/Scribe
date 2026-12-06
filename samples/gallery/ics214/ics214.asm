@@ -1,4 +1,4 @@
-; SCRIBE assembly (538 bytes)
+; SCRIBE assembly (533 bytes)
 .scribe {'version': 1, 'caps': 1, 'libset': 1, 'form': 'file'}  ; caps: text
 .chunk H {'w': 680, 'h': 440, 'bg': 17}
 COLOR 16, 255, 253, 248  ; #fffdf8
@@ -22,12 +22,12 @@ WIDTH 2
 TSIZE 9
 TALIGN 2
 TCOLOR 19
-TEXT (672, 20), 'K4MBD'
+TEXT (672, 20), 'N0SIM'
 TALIGN 0
 TCOLOR 20
 TSIZE 11
-TEXT (16, 50), 'Name: Matthew K4MBD    Station: Chuckey    ICS position: net control    Date: 2026-12-02'
+TEXT (16, 50), 'Name: Cameron N0SIM    Station: Redford    ICS position: net control    Date: 2026-12-02'
 FILL 21
 STROKE 18
 TSIZE 12
-TABLE (16, 68), (3, [70, 570], 36, [['Time', 'Notable activities'], ['1500', 'Net opened on 146.520. 12 stations checked in.'], ['1530', 'Shelter 3 reports generator online. ICS-213 sent.'], ['1600', 'Repeater W4ABC linked. Tactical moved to ch 2.'], ['1710', 'SKYWARN spot: pea-size hail EM86. Relayed to NWS.'], ['1830', 'Logistics diesel delivered. Shelter 3 fuel 18 hours.'], ['2000', 'Net closed. Log filed. Operator K4MBD.']])
+TABLE (16, 68), (3, [70, 570], 36, [['Time', 'Notable activities'], ['1500', 'Net opened on 146.520. 12 stations checked in.'], ['1530', 'Shelter 3 reports generator online. ICS-213 sent.'], ['1600', 'Repeater W4ABC linked. Tactical moved to ch 2.'], ['1710', 'SKYWARN spot: pea-size hail FN42. Relayed to NWS.'], ['1830', 'Logistics diesel delivered. Shelter 3 fuel 18 hours.'], ['2000', 'Net closed. Log filed. Operator N0SIM.']])

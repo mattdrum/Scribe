@@ -180,7 +180,7 @@ The reference code is `scribe/refs.py` (IDs, REF codec, store, patching), `scrib
 |---|---:|
 | REF chunk, one reply, 4-byte parent ID, no origin (`70 05` + 5 + CRC) | **9** |
 | the same with a 16-bit origin hash | 12 |
-| the same with a callsign origin (`K4MBD`) | 15 |
+| the same with a callsign origin (`N0SIM`) | 15 |
 | 6-byte instead of 4-byte ID | +2 |
 | a selector (field range 3, 1) | +4 |
 | an acknowledgement and nothing else (3-byte header + REF chunk) | **12** |

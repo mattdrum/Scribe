@@ -19,38 +19,38 @@ from scribe import lexicon as L  # noqa: E402
 from scribe import records as RC  # noqa: E402
 from scribe.builder import Builder  # noqa: E402
 
-CALL = "K4MBD"
-HOME = (36.1917, -82.7000)
+CALL = "N0SIM"
+HOME = (42.0625, -71.9583)  # fictional sample station, grid FN42ab
 
-ICS213 = {"incident_name": "Greene Co. ARES exercise", "to": "Net Control", "from": "Shelter 3 / Matthew",
+ICS213 = {"incident_name": "Greene Co. ARES exercise", "to": "Net Control", "from": "Shelter 3 / Cameron",
           "subject": "Generator fuel", "date": "2026-12-02", "time": "1515L",
-          "message": "Shelter 3 at the Chuckey site is on generator. Fuel remaining about 6 hours. Request 50 gal diesel "
+          "message": "Shelter 3 at the Redford site is on generator. Fuel remaining about 6 hours. Request 50 gal diesel "
                      "before 2100. Census 40.",
-          "approved_name": "Matthew, K4MBD, EM86", "reply": "Logistics copies. ETA 1900.", "replied_name": "Net Control"}
-ICS205 = {"incident_name": "Greene Co. ARES", "prepared_name": "K4MBD", "date_prepared": "2026-12-02", "time_prepared": "1600",
+          "approved_name": "Cameron, N0SIM, FN42", "reply": "Logistics copies. ETA 1900.", "replied_name": "Net Control"}
+ICS205 = {"incident_name": "Greene Co. ARES", "prepared_name": "N0SIM", "date_prepared": "2026-12-02", "time_prepared": "1600",
           "channels": [{"ch": "1", "function": "Command", "rx": "146.520", "tx": "146.520", "mode": "FM", "remarks": "Simplex NCS"},
                        {"ch": "2", "function": "Tactical", "rx": "146.940", "tx": "146.340", "mode": "FM", "remarks": "W4ABC -0.6 100.0"},
                        {"ch": "3", "function": "Logistics", "rx": "147.300", "tx": "147.900", "mode": "FM", "remarks": "County machine"},
                        {"ch": "4", "function": "Digital", "rx": "145.070", "tx": "145.070", "mode": "VARA", "remarks": "Winlink RMS"},
                        {"ch": "5", "function": "HF", "rx": "3.925", "tx": "3.925", "mode": "LSB", "remarks": "ARES net 1930 local"},
                        {"ch": "6", "function": "Air", "rx": "123.100", "tx": "123.100", "mode": "AM", "remarks": "SAR coordination"}],
-          "special_instructions": "ID with tactical call and K4MBD. Keep transmissions under 30 seconds."}
-ICS214 = {"name": "Matthew K4MBD", "station": "Chuckey", "position": "net control", "date": "2026-12-02",
+          "special_instructions": "ID with tactical call and N0SIM. Keep transmissions under 30 seconds."}
+ICS214 = {"name": "Cameron N0SIM", "station": "Redford", "position": "net control", "date": "2026-12-02",
           "log": [{"time": "1500", "activity": "Net opened on 146.520. 12 stations checked in."},
                   {"time": "1530", "activity": "Shelter 3 reports generator online. ICS-213 sent."},
                   {"time": "1600", "activity": "Repeater W4ABC linked. Tactical moved to ch 2."},
-                  {"time": "1710", "activity": "SKYWARN spot: pea-size hail EM86. Relayed to NWS."},
+                  {"time": "1710", "activity": "SKYWARN spot: pea-size hail FN42. Relayed to NWS."},
                   {"time": "1830", "activity": "Logistics diesel delivered. Shelter 3 fuel 18 hours."},
-                  {"time": "2000", "activity": "Net closed. Log filed. Operator K4MBD."}]}
-SKYWARN = {"who": "Matthew, trained spotter", "call": CALL, "event": "Hail", "date": "2026-12-02", "time": "1710L",
-           "where": "Chuckey, 1 mi W of Chuckey Pike and TN 351", "latlon": "36.19170, -82.70000", "zone": "TNZ042",
+                  {"time": "2000", "activity": "Net closed. Log filed. Operator N0SIM."}]}
+SKYWARN = {"who": "Cameron, trained spotter", "call": CALL, "event": "Hail", "date": "2026-12-02", "time": "1710L",
+           "where": "Redford, 1 mi W of the sample crossroads", "latlon": "42.06250, -71.95830", "zone": "TNZ042",
            "county": "47059", "hail": "Pea", "hail_in": "1/4", "wind_mph": "25", "wind_basis": "estimated", "gust_mph": "35",
            "wind_dir": "NW", "damage": "No damage seen.", "relayed": "NWS Morristown (MRX) via SKYWARN net"}
-WELFARE = {"number": "12", "precedence": "WELFARE", "station": CALL, "check": "32", "place": "Chuckey TN",
+WELFARE = {"number": "12", "precedence": "WELFARE", "station": CALL, "check": "32", "place": "Redford TN",
            "time_filed": "1745L", "date": "DEC 2", "to": "Mary Smith", "city": "Knoxville TN 37902",
-           "text": "I am safe and well. I am at a shelter: Chuckey Elementary School. Only slight property damage here. "
+           "text": "I am safe and well. I am at a shelter: Redford Elementary School. Only slight property damage here. "
                    "Do not be concerned about disaster reports. Will contact you as soon as possible.",
-           "signature": "Matthew"}
+           "signature": "Cameron"}
 # TNZ042 Northwest Greene (NWS public forecast zone, z_16ap26 shapefile, simplified to 28 points)
 TNZ042 = [(36.096, -82.595), (36.026, -82.926), (36.002, -82.959), (36.09, -83.057), (36.094, -83.073), (36.119, -83.099),
           (36.112, -83.118), (36.123, -83.118), (36.124, -83.131), (36.159, -83.172), (36.181, -83.166), (36.188, -83.141),

@@ -166,3 +166,20 @@ def test_readme_showcase_hero_and_branding_keep_native_downloads():
     assert showcase_size and _int(showcase_size[1]) == _size("docs/media/readme-v2/front-art/showcase.sbrd")
     hero_size = re.search(rf"\*\*({NUMBER}) bytes\*\* for the \[editable hero card", intro)
     assert hero_size and _int(hero_size[1]) == _size("samples/hero/hero.sbrd")
+
+
+def test_showcase_labels_regenerate_from_the_deck():
+    import os
+    import subprocess
+    import sys
+
+    root = Path(__file__).resolve().parents[2]
+    result = subprocess.run(
+        [sys.executable, "tools/refresh_showcase_source.py", "--check"],
+        cwd=root, capture_output=True, text=True,
+        env=dict(os.environ, PYTHONPATH=str(root / "scribe")),
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.count(" B (docs/media/readme-v2/") == 8
+    edit = (root / "docs/wiki/Brand-and-Media.md").read_text()
+    assert "/main/docs/media/readme-v2/front-art/showcase.png)" in edit

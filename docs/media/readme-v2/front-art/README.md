@@ -1,19 +1,26 @@
 # README artwork sources
 
-The README poster adapts the locked Night Field artwork from draft #75 at
-`cea8145`. It uses the same backdrop, layout, and mark. The map provider line
-was removed from the drawing, with the credit kept on [About](../../../wiki/About.md).
-The QSL tile is now the same 331-byte example used in the README gallery.
-The tile's stated size is the size of that example, not its allocation in the poster.
-The 287-byte search-sector example is the vector overlay alone; the poster
-includes a Landsat photo for illustration.
+The README and the repository wiki's Brand and Media page use one shared poster.
+The Night Field backdrop and unpriced Lunar Net illustration are kept as native drawing
+instructions. Every priced tile depicts the corresponding committed gallery source from
+[the manifest](../examples.json). The generator measures the complete standalone
+`.sbrd` including its file signature. It preserves native MAPVIEW and its route records,
+and renders and recompiles vector paths for the other gallery tiles. No imagery or
+map credit is painted into either front-art image. Natural Earth is credited on
+[About](../../../wiki/About.md).
 
-The hero source is [hero.asm](../../../../samples/hero/hero.asm).
-It uses fictional calls except W1AW, and the fictional FN42 route uses an illustrative vector backdrop without downloaded tiles. From the repository root, with the Python
-renderer dependencies installed, regenerate both native files and all PNGs:
+The [hero assembly](../../../../samples/hero/hero.asm) carries the three fictional points
+from the standalone route. The hero's overlay count is the sum of the framed map-only
+drawing chunk and waypoint/route-only record chunk in the hero, excluding the shared
+file/header and other contents. It is not the poster's 304 B standalone card number.
+The build uses the receiver renderer offline and never contacts a tile provider.
+
+From the repository root with the Python renderer dependencies installed:
 
 ```sh
+PYTHONPATH=scribe python tools/refresh_showcase_source.py
 PYTHONPATH=scribe python tools/build_readme_front_art.py
+PYTHONPATH=scribe python tools/refresh_showcase_source.py --check
 PYTHONPATH=scribe python tools/build_readme_front_art.py --check
 ```
 

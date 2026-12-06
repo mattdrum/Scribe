@@ -1,0 +1,29 @@
+{
+  "source": "docs/media/night-field/identity/scribe-icon/design.svg",
+  "renderer": "rsvg-convert",
+  "tile": "#19262B",
+  "master_px": 1024,
+  "ink_pixels": 185023,
+  "ink_radius_nx": 0.9258,
+  "full_bleed_ink_outside": {
+    "adaptive": 20375,
+    "round": 0,
+    "maskable": 2258,
+    "ios_squircle": 0
+  },
+  "adaptive_safe_diameter": "66/108",
+  "adaptive_foreground_scale": 0.6601,
+  "maskable_safe_diameter": "80%",
+  "maskable_scale": 0.8641,
+  "reference_png_delta": {
+    "mean_channel": 0.7727,
+    "pixels_over_40": 1415,
+    "worst_channel": 239
+  },
+  "notes": [
+    "Square, iOS, Windows, and macOS icons are the full design.svg tile.",
+    "The round launcher is that tile inside an inscribed circle. Ink outside that circle is counted above.",
+    "Adaptive foreground and maskable icons scale the same tile onto #19262B until the ink fits the safe circle.",
+    "iOS PNGs are opaque RGB. The squircle count uses a superellipse of order 5."
+  ]
+}

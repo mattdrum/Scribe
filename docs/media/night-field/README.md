@@ -1,6 +1,6 @@
 # Night Field media pack
 
-Project artwork and editable documents. These assets are not wired into the apps.
+Project artwork and editable documents. The SCRIBE apps install the exported icon tile and show the exported startup PNG while they load. They do not decode these .sbrd files at startup. QUILL has no separate app surface in this tree, so its mark stays in this pack.
 
 | Surface | Files |
 | --- | --- |

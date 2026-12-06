@@ -64,9 +64,11 @@ for (const name of readdirSync(join(dist, "pkg"))) {
   if (name.endsWith(".d.ts") || name === "package.json") rmSync(join(dist, "pkg", name));
 }
 
-for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "basemap.json", "site.css", "app.js", "qso-cards.js", "schematic-inspector.js", "circuit-editor.js", "animation.js", "core.js"]) {
+for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "basemap.json", "site.css", "app.js", "qso-cards.js", "schematic-inspector.js", "circuit-editor.js", "animation.js", "core.js", "icon.svg", "favicon.ico", "apple-touch-icon.png"]) {
   copyFileSync(join(web, name), join(dist, name));
 }
+cpSync(join(web, "icons"), join(dist, "icons"), {recursive: true});
+cpSync(join(web, "startup"), join(dist, "startup"), {recursive: true});
 
 copyFileSync(join(root, "app/web/audio.js"), join(dist, "audio.js"));
 copyFileSync(join(root, "app/web/pages.mjs"), join(dist, "pages.mjs"));

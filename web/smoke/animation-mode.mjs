@@ -7,22 +7,33 @@ async function interpolates(page, surface) {
   const play = page.locator("#play");
   const wasPlaying = (await play.textContent()) === "Pause";
   const paneScrub = page.getByLabel("Animation time");
-  const restoreMs = await paneScrub.isVisible().then(
-    visible => visible ? paneScrub.inputValue() : Promise.resolve(null),
-    () => null,
-  );
-  const poses = await page.evaluate(async selector => {
+  const viewScrub = page.locator("#scrub");
+  const usePane = await paneScrub.isVisible().catch(() => false);
+  const useViewScrub = !usePane && await viewScrub.count() > 0;
+  const restoreMs = usePane ? await paneScrub.inputValue()
+    : useViewScrub ? await viewScrub.inputValue()
+    : null;
+  const poses = await page.evaluate(async ({selector, usePane, useViewScrub}) => {
     const times = [1.0, 1.04, 1.08];
     const paint = async seconds => {
-      const editor = await import("./editor.js").catch(() => null);
-      if (editor?.seekPlayback) {
-        editor.seekPlayback(seconds);
+      const ms = String(Math.round(seconds * 1000));
+      const fire = el => { el.value = ms; el.dispatchEvent(new Event("input", {bubbles: true})); };
+      if (usePane) {
+        const pane = document.getElementById("anim-time");
+        if (!pane) return false;
+        fire(pane);
         return true;
       }
-      const scrub = document.getElementById("scrub");
-      if (!scrub) return false;
-      scrub.value = String(Math.round(seconds * 1000));
-      scrub.dispatchEvent(new Event("input", {bubbles: true}));
+      if (useViewScrub) {
+        const scrub = document.getElementById("scrub");
+        if (!scrub) return false;
+        fire(scrub);
+        return true;
+      }
+      // Bundled app/web View has no #scrub; import only when that hook is needed.
+      const editor = await import("./editor.js").catch(() => null);
+      if (!editor?.seekPlayback) return false;
+      editor.seekPlayback(seconds);
       return true;
     };
     const out = [];
@@ -31,11 +42,12 @@ async function interpolates(page, surface) {
       out.push(document.querySelector(selector)?.innerHTML ?? "");
     }
     return out;
-  }, surface);
+  }, {selector: surface, usePane, useViewScrub});
   expect(poses, "Playback seek is available for interpolation sampling").not.toBeNull();
   expect(new Set(poses).size, "Three distinct projected poses inside one authored 125 ms frame interval").toBe(3);
   if (restoreMs != null) {
-    await paneScrub.evaluate((el, value) => {
+    const control = usePane ? paneScrub : viewScrub;
+    await control.evaluate((el, value) => {
       el.value = value;
       el.dispatchEvent(new Event("input", {bubbles: true}));
     }, restoreMs);

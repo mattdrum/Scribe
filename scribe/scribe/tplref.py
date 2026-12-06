@@ -160,7 +160,42 @@ def decode(data: bytes, *, fuel=None) -> TplRef:
         if ref.notices or ref.unknown_slots:
             ref.received_payload = data
     else:
-        ref.slots, ref.unknown_slots = SL.decode_alpha_slots(r)
+        ordinal, sid = 0, None
+        try:
+            for ordinal in range(r.u()):
+                r.charge(128)
+                sid = None
+                sid = r.u8()
+                if sid not in SL.SLOTS:
+                    ref.unknown_slots.append(sid)
+                    break
+                name, typ, _, _ = SL.SLOTS[sid]
+                if typ == "str":
+                    raw = compact_slots._text_value(r, True)
+                    if raw is None:
+                        ref.field_error(ordinal, sid)
+                        continue
+                    value = raw.decode("utf-8")
+                elif typ not in ("qsos", "mode", "band"):
+                    start = r.p
+                    r.u()
+                    try:
+                        value = SL._dec_value(R(r.b, start, r.p, fuel=r.fuel), typ)
+                    except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic):
+                        raise
+                    except (ValueError, OverflowError, IndexError):
+                        ref.field_error(ordinal, sid)
+                        continue
+                else:
+                    value = SL._dec_value(r, typ)
+                ref.slots[name] = value
+                ref.rendered.append(dict(ordinal=ordinal, slot=sid, value=value))
+        except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic):
+            raise
+        except (ValueError, OverflowError, IndexError):
+            ref.damaged(ordinal, sid)
+        if ref.notices or ref.unknown_slots:
+            ref.received_payload = data
     return ref
 
 
@@ -171,6 +206,8 @@ def _read_keyed(r, ref):
         nonlocal ordinal
         r.charge(128)
         try:
+            if f.value is None:
+                raise ValueError("invalid bounded field")
             known, unknown = SL.decode_fields([f])
         except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic):
             raise
@@ -197,7 +234,7 @@ def _read_keyed(r, ref):
             sid = None
             if short:
                 sid = r.u8()
-                receive(compact_slots.short_field(r, sid))
+                receive(compact_slots.short_field(r, sid, recover=True))
                 continue
             key = r.u()
             sid, wc = divmod(key, 4)
@@ -208,7 +245,7 @@ def _read_keyed(r, ref):
                 ordinal += 1
             elif (sid, wc) == (0, 2):
                 try:
-                    for f in compact_slots.group_fields(R(value, fuel=r.fuel)):
+                    for f in compact_slots.group_fields(R(value, fuel=r.fuel), recover=True):
                         receive(f)
                 except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic):
                     raise

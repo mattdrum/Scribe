@@ -246,6 +246,7 @@ class Equip:
         self.box = box
         self.user_table = list(user_table)       # [Item(cat, text, attrs)]
         self.unknown_attrs = []
+        self.damaged = False
 
     def __eq__(self, o):
         return isinstance(o, Equip) and encode(self) == encode(o)
@@ -365,24 +366,31 @@ def decode(b: bytes, *, fuel=None) -> Equip:
             name = r.str()
             attrs = _attrs_dec(r, eq.unknown_attrs) if h & 16 else {}
             eq.user_table.append(Item(cat=h & 15, form=FORM_TEXT, text=name, attrs=attrs))
-    for _ in range(r.u()):
-        h = r.u8()
-        form = h >> 6
-        it = Item(cat=h & 15, form=form, attrs={}, note=None)
-        if form == FORM_DICT:
-            it["index"] = r.u()
-        elif form == FORM_TEXT:
-            it["text"] = r.str()
-        elif form == FORM_USER:
-            it["user"] = r.u()
-        else:
-            r.raw(r.u())
-            continue
-        if h & 16:
-            it["attrs"] = _attrs_dec(r, eq.unknown_attrs)
-        if h & 32:
-            it["note"] = r.str()
-        eq.items.append(it)
+    try:
+        for _ in range(r.u()):
+            h = r.u8()
+            form = h >> 6
+            it = Item(cat=h & 15, form=form, attrs={}, note=None)
+            if form == FORM_DICT:
+                it["index"] = r.u()
+            elif form == FORM_TEXT:
+                it["text"] = r.str()
+            elif form == FORM_USER:
+                it["user"] = r.u()
+            else:
+                r.raw(r.u())
+                continue
+            if h & 16:
+                it["attrs"] = _attrs_dec(r, eq.unknown_attrs)
+            if h & 32:
+                it["note"] = r.str()
+            eq.items.append(it)
+    except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic):
+        raise
+    except ValueError:
+        if not eq.items:
+            raise
+        eq.damaged = True
     return eq
 
 

@@ -178,14 +178,15 @@ class R:
 
     def str(self):
         h = self.u()
-        n = h >> 1
-        d = self.raw(n)
+        return self.string_body(h, self.raw(h >> 1))
+
+    def string_body(self, h, d):
         if h & 1:
             from . import textcode
             return textcode.decode(d, fuel=self.fuel)
         s = d.decode("utf-8")
         from . import textcode
-        if TEXT_CODING and s and textcode.codable(s) and len(textcode.encode(s)) < n:
+        if TEXT_CODING and s and textcode.codable(s) and len(textcode.encode(s)) < len(d):
             return RawStr(s)       # remember that the sender chose raw
         return s
 

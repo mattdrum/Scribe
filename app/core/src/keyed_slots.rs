@@ -52,6 +52,18 @@ pub fn decode<'a>(r: &mut R<'a>) -> Result<Vec<Field<'a>>, ReadError> {
     Ok(fields)
 }
 
+/// Separate a tagged string's outer length from errors inside its body.
+pub(crate) fn text_value(r: &mut R) -> Result<Option<String>, ReadError> {
+    let tag = r.u()?;
+    let n = usize::try_from(tag >> 1).map_err(|_| ReadError("string length out of range".into()))?;
+    let bytes = r.raw(n)?;
+    match crate::decode::tagged_string(tag, bytes) {
+        Ok(text) => Ok(Some(text)),
+        Err(e) if crate::fuel::denied() => Err(e),
+        Err(_) => Ok(None),
+    }
+}
+
 /// None identifies an invalid version inside an independently bounded field.
 pub(crate) fn read_value<'a>(r: &mut R<'a>, key: u64) -> Result<Option<Value<'a>>, ReadError> {
     let value = match key & 3 {

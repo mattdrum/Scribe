@@ -258,6 +258,7 @@ def decode_items(data: bytes, *, fuel=None):
     while r.more():
         head = r.u8()
         k, fl = head & 15, head >> 4
+        partial = None
         try:
             if k == K_SETUP:
                 a = r.u8()
@@ -301,6 +302,7 @@ def decode_items(data: bytes, *, fuel=None):
                 title = r.str() if fl & 1 else None
                 x, y, n = r.u(), r.u(), r.u()
                 ents = []
+                partial = ("PARAM", title, x, y, bool(fl & 2), ents)
                 for _ in range(n):
                     key = r.u8()
                     if key == 0:
@@ -313,7 +315,7 @@ def decode_items(data: bytes, *, fuel=None):
                             r.raw(r.u())
                         else:
                             ents.append((key, r.s() if meta[1] == "s" else r.u()))
-                out.append(("PARAM", title, x, y, bool(fl & 2), ents))
+                out.append(partial)
             elif k == K_EXT:
                 out.append(("EXT", r.raw(r.u())))
             else:
@@ -321,6 +323,8 @@ def decode_items(data: bytes, *, fuel=None):
         except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic):
             raise
         except ValueError:
+            if partial and partial[-1]:
+                out.append(partial)
             out.append(("STOP", k))
             break
     return out

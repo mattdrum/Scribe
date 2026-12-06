@@ -528,12 +528,53 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
     if flags & 8 != 0 {
         read_keyed(&mut r, &mut recovery, &mut slots)?;
     } else {
-        for _ in 0..r.u()? {
-            let Some(slot) = slot_of(r.u8()?) else { break };
-            slots.insert(slot.name.into(), dec_value(&mut r, slot.typ, false)?);
+        let mut sid = None;
+        let result = (|| {
+            for ordinal in 0..r.u()? {
+                if !crate::fuel::charge(128) { return Err(ReadError(crate::fuel::EXHAUSTED.into())); }
+                recovery.ordinal = usize::try_from(ordinal).map_err(|_| ReadError("slot count out of range".into()))?;
+                sid = None;
+                let id = r.u8()?;
+                sid = Some(u64::from(id));
+                let Some(slot) = slot_of(id) else { break };
+                let value = match slot.typ {
+                    "str" => keyed_slots::text_value(&mut r)?.map(SlotVal::Text),
+                    "qsos" | "band" | "mode" => Some(dec_value(&mut r, slot.typ, false)?),
+                    _ => {
+                        let start = r.p;
+                        r.u()?;
+                        let bytes = r.b.get(start..r.p).ok_or_else(|| ReadError("invalid scalar extent".into()))?;
+                        dec_value(&mut R::new(bytes), slot.typ, false).ok()
+                    }
+                };
+                if let Some(v) = value {
+                    let shown = projection_value(&v, slot.typ);
+                    recovery.rendered.push(json!({"ordinal":ordinal,"slot":id,"value":shown}));
+                    slots.insert(slot.name.into(), v);
+                } else {
+                    recovery.error(u64::from(id));
+                    slots.remove(slot.name);
+                }
+            }
+            Ok(())
+        })();
+        if let Err(e) = result {
+            if crate::fuel::denied() { return Err(e); }
+            recovery.stop(sid);
         }
     }
     Ok(TplRef { recovery, template, style, theme, overrides, slots, pack_id, switches, lib_version, header_ext })
+}
+
+fn projection_value(v: &SlotVal, typ: &str) -> Value {
+    match v {
+        SlotVal::Text(s) if typ == "image" => json!(s.strip_prefix("hash ").unwrap_or(s)),
+        SlotVal::Text(s) if typ == "uint" => s.parse::<u64>().map_or_else(|_| json!(s), |n| json!(n)),
+        SlotVal::Text(s) if typ == "snr" => s.parse::<i64>().map_or_else(|_| json!(s), |n| json!(n)),
+        SlotVal::Text(s) => json!(s),
+        SlotVal::Index(n) => json!(n),
+        SlotVal::Qsos(rows) => json!(rows.iter().map(|q| json!({"call":q.call,"utc":q.utc,"band":q.band,"mode":q.mode,"rst_s":q.rst_s,"rst_r":q.rst_r})).collect::<Vec<_>>()),
+    }
 }
 
 fn receive_field(recovery: &mut Recovery, slots: &mut HashMap<String, SlotVal>, id: u64, value: Option<WireValue>) -> Result<(), ReadError> {
@@ -557,12 +598,7 @@ fn receive_field(recovery: &mut Recovery, slots: &mut HashMap<String, SlotVal>, 
             };
             match decode_keyed_value(slot, value) {
                 Ok(Some(v)) => {
-                    let shown = number.unwrap_or_else(|| match &v {
-                        SlotVal::Text(s) if slot["type"] == "image" => json!(s.strip_prefix("hash ").unwrap_or(s)),
-                        SlotVal::Text(s) => json!(s),
-                        SlotVal::Index(n) => json!(n),
-                        SlotVal::Qsos(rows) => json!(rows.iter().map(|q| json!({"call":q.call,"utc":q.utc,"band":q.band,"mode":q.mode,"rst_s":q.rst_s,"rst_r":q.rst_r})).collect::<Vec<_>>()),
-                    });
+                    let shown = number.unwrap_or_else(|| projection_value(&v, slot["type"].as_str().unwrap_or("")));
                     recovery.rendered.push(json!({"ordinal":recovery.ordinal,"slot":id,"value":shown}));
                     slots.insert(name.into(), v);
                 }
@@ -589,14 +625,14 @@ fn read_keyed(r: &mut R, recovery: &mut Recovery, slots: &mut HashMap<String, Sl
             if short {
                 let id = u64::from(r.u8()?);
                 slot = Some(id);
-                crate::short_slots::visit_short_field(r, id, |f| receive_field(recovery, slots, id, Some(f.value)))?;
+                crate::short_slots::visit_short_field(r, id, |value| receive_field(recovery, slots, id, value))?;
             } else {
                 let key = r.u()?;
                 let id = key >> 2;
                 slot = Some(id);
                 let value = keyed_slots::read_value(r, key)?;
                 if let (0, Some(WireValue::Bytes(group))) = (id, &value) {
-                    if let Err(e) = crate::compact_slots::visit_group(group, |f| receive_field(recovery, slots, f.slot_id, Some(f.value))) {
+                    if let Err(e) = crate::compact_slots::visit_group(group, |id, value| receive_field(recovery, slots, id, value)) {
                         if crate::fuel::denied() { return Err(e); }
                         receive_field(recovery, slots, id, None)?;
                     }
@@ -938,7 +974,7 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) -> Vec<(usize,
         if let Some(fields) = t.as_object_mut() {
             fields.insert("tcrc".into(), json!(tcrc));
         }
-        let height = t["h"].as_i64().unwrap_or(400);
+        let height = t.get("h").and_then(Value::as_i64).unwrap_or(400);
         out.push(t);
         out.push(json!({"type": "F", "tid": tid, "tcrc": tcrc, "values": values, "ops": [], "cmode": 0}));
         if !unbound.is_empty() {

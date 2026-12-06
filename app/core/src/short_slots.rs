@@ -163,7 +163,10 @@ pub(crate) fn decode_list(r: &mut R) -> Result<Vec<u8>, ReadError> {
     w.u(u64::from(count));
     for _ in 0..count {
         let id = u64::from(r.u8()?);
-        visit_short_field(r, id, |f| wire::write_received_field(&mut w, &f))?;
+        visit_short_field(r, id, |value| {
+            let value = value.ok_or_else(|| ReadError("invalid short string".into()))?;
+            wire::write_received_field(&mut w, &Field {slot_id:id, value})
+        })?;
     }
     if r.more() {
         return Err(ReadError("trailing short-tag data".into()));
@@ -171,14 +174,15 @@ pub(crate) fn decode_list(r: &mut R) -> Result<Vec<u8>, ReadError> {
     Ok(w.b)
 }
 
-pub(crate) fn visit_short_field(r: &mut R, id: u64, visit: impl FnOnce(Field) -> Result<(), ReadError>) -> Result<(), ReadError> {
+pub(crate) fn visit_short_field(r: &mut R, id: u64, visit: impl FnOnce(Option<Value>) -> Result<(), ReadError>) -> Result<(), ReadError> {
     let mut body = W::new();
     let s;
     let value = match class(id) {
         Some(0) => {
             let n = wire::uint(r)?;
             if let Some((type_id, _)) = enum_other(id).filter(|(_, other)| *other == n) {
-                s = crate::decode::tstr(r)?;
+                let Some(text) = wire::text_value(r)? else { return visit(None) };
+                s = text;
                 Value::Typed {
                     type_id,
                     version: 0,
@@ -194,12 +198,13 @@ pub(crate) fn visit_short_field(r: &mut R, id: u64, visit: impl FnOnce(Field) ->
             Value::Bytes(&body.b)
         }
         Some(2) => {
-            s = crate::decode::tstr(r)?;
+            let Some(text) = wire::text_value(r)? else { return visit(None) };
+                s = text;
             Value::Bytes(s.as_bytes())
         }
         _ => return Err(ReadError("undefined short slot tag".into())),
     };
-    visit(Field { slot_id: id, value })
+    visit(Some(value))
 }
 
 #[cfg(test)]

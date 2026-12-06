@@ -3018,11 +3018,11 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     for (i, c) in chunks.iter().enumerate() {
         if !fuel::charge(1) { break; }
         if c["type"] != "x" || c["ext_id"] != 68 { continue; }
-        let data = c["data"]["$hex"].as_str().unwrap_or_default();
+        let data = c.get("data").and_then(|v| v.get("$hex")).and_then(Value::as_str).unwrap_or_default();
         if !fuel::charge(data.len()) { break; }
         let mut form = crate::forms::decode(&hex_of(data));
         if let Ok(f) = &mut form {
-            if let Some(notes) = f.recovery["notices"].as_array() {
+            if let Some(notes) = f.recovery.get("notices").and_then(Value::as_array) {
                 extra_notices.extend(notes.iter().filter_map(|n| n.as_str().map(str::to_owned)));
             }
             cards.push((i, f.recovery.take()));

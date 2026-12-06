@@ -162,7 +162,22 @@ for case in SKIPS:
         RECORDS[name] = (boxed(ext, raw), BLANK, boxed(ext, positive))
 
 
+OCCURRENCES = [
+    # A bounded bad string in the short-tag form leaves the following call readable.
+    (bytes.fromhex("0801420202ff010857314157"),
+     [(0, 2, "unreadable field"), (1, 1, "W1AW")]),
+    # A compact group's malformed text is bounded too.
+    (bytes.fromhex("08010202030202ff060457314157"),
+     [(0, 2, "unreadable field"), (1, 1, "W1AW")]),
+    # A later valid duplicate takes its binding but cannot erase the error.
+    (bytes.fromhex("08010306045731415706012e060457314157"),
+     [(0, 1, "W1AW"), (1, 1, "unreadable field"), (2, 1, "W1AW")]),
+]
+
+
 def all_probes():
+    for payload, _ in OCCURRENCES:
+        yield "recovery", document(67, payload)
     yield "view", BLANK
     yield "view", CONTROL
     for case in RECOVERY:
@@ -330,3 +345,20 @@ def test_dimension_boundary(decoder, name):
         setup, note = dims.decode_items(moved)
         assert setup == dims.decode_items(bytes.fromhex("000000"))[0]
         assert note == ("NOTE", (1, 1, 0), 0, 0, "W1AW", 0)
+
+
+@pytest.mark.parametrize("raw, expected", OCCURRENCES)
+def test_field_occurrences(decoder, raw, expected):
+    _, probe = decoder
+    card, = probe("recovery", document(67, raw))
+    assert [(r["ordinal"], r["slot"], r.get("value", r.get("error"))) for r in card["rendered"]] == expected
+    assert card["notices"] == ["some fields could not be read"]
+    assert card["stopped_at"] is None
+
+
+def test_truncated_standalone_carriers_keep_the_prefix():
+    # A complete known entry, then a reserved entry whose length runs past its carrier.
+    eq = equip.decode(bytes.fromhex("010002400857314157c00201"))
+    assert eq.damaged and [item["text"] for item in eq.items] == ["W1AW"]
+    text = lexicon.decode(bytes.fromhex("010002013b02aa"))
+    assert text.damaged and lexicon.render(text) == "CQ"

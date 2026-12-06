@@ -592,6 +592,8 @@ class Interpreter:
                                            "Lexicon text damaged or from a newer format: skipped. Upgrade recommended.")
                 if t is None:
                     continue
+                if t.damaged:
+                    self.warnings.append("damaged card")
                 unknown = []
                 s = LX.render(t, LX.load(), unknown)
                 self.lexicon_texts.append(s)
@@ -711,6 +713,8 @@ class Interpreter:
                                             "Equipment list damaged or from a newer format: skipped. Upgrade recommended.")
                 if eq is None:
                     continue
+                if eq.damaged:
+                    self.warnings.append("damaged card")
                 d = E.load()
                 lines = E.lines(eq, d)
                 self.equipment_lines += lines

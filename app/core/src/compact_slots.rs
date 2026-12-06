@@ -99,8 +99,9 @@ pub(crate) fn unpack(r: &mut R) -> Result<Vec<u8>, ReadError> {
     let mut count = 0u64;
     for f in wire::decode(r)? {
         if let (0, Value::Bytes(d)) = (f.slot_id, &f.value) {
-            visit_group(d, |field| {
-                wire::write_received_field(&mut body, &field)?;
+            visit_group(d, |id, value| {
+                let value = value.ok_or_else(|| ReadError("invalid compact string".into()))?;
+                wire::write_received_field(&mut body, &Field {slot_id:id, value})?;
                 count = count.checked_add(1).ok_or_else(|| ReadError("compact field count out of range".into()))?;
                 Ok(())
             })?;
@@ -119,7 +120,7 @@ pub(crate) fn unpack(r: &mut R) -> Result<Vec<u8>, ReadError> {
     Ok(out.b)
 }
 
-pub(crate) fn visit_group(d: &[u8], mut visit: impl FnMut(Field) -> Result<(), ReadError>) -> Result<(), ReadError> {
+pub(crate) fn visit_group(d: &[u8], mut visit: impl FnMut(u64, Option<Value>) -> Result<(), ReadError>) -> Result<(), ReadError> {
     let mut inner = R::new(d);
     let mask = inner.u()?;
     if mask == 0 || mask & 1 != 0 || mask >> 48 != 0 {
@@ -140,12 +141,13 @@ pub(crate) fn visit_group(d: &[u8], mut visit: impl FnMut(Field) -> Result<(), R
                 Value::Bytes(inner.raw(n)?)
             }
             Some(2) => {
-                text = crate::decode::tstr(&mut inner)?;
+                let Some(s) = wire::text_value(&mut inner)? else { visit(id, None)?; continue };
+                text = s;
                 Value::Bytes(text.as_bytes())
             }
             _ => return Err(ReadError("undefined compact field".into())),
         };
-        visit(Field { slot_id: id, value: v })?;
+        visit(id, Some(v))?;
     }
     if inner.more() {
         return Err(ReadError("trailing compact data".into()));

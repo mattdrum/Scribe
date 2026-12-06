@@ -275,7 +275,7 @@ def sign_stream(stream: bytes, priv, signer: str, full_key=False):
 
 def verify_stream(stream: bytes, pubkeys):
     """Find SIG records and verify them. pubkeys: {key_id or pub: pub}. -> list of (signer, ok)."""
-    from . import format as F, tplref
+    from . import format as F, tplref, forms
     doc = F.decode(stream, policy="best-effort")
     fuel = F.ReceiveFuel()
     damaged = False
@@ -284,6 +284,9 @@ def verify_stream(stream: bytes, pubkeys):
         if c.type == "x" and c.ext_id == tplref.EXT_ID:
             ref = tplref.from_chunk(c, fuel=fuel)
             damaged |= ref is None or bool(ref.notices)
+        if c.type == "x" and c.ext_id == forms.EXT_ID:
+            form = forms.from_chunk(c, fuel=fuel)
+            damaged |= form is None or bool(form.recovery["notices"])
         if c.type == "r":
             for op in c.ops:
                 if op[0] == "SIG":

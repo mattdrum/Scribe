@@ -18,12 +18,17 @@ viewer/editor app (Android APK, desktop, web). See `ROADMAP.md` for what is stab
 - The FM audio bulletin (SPEC §33, ADR 0007, `app/fm/`), merged in PR #15: tested on simulated FM and
   acoustic channels. Start with the [2.88-second receiver test](samples/fm/README.md), then run the [two-handheld test](app/fm-browser/README.md) for physical verification.
 
+- The Python update client can classify a file against the bundled or locally cached
+  dictionary manifest. Run `python -m scribe.dictupdate --import-file FILE` with the same
+  `--cache` and trusted `--key` options used for updates. Unknown bytes are held by SHA-256.
+  A later trusted update can install a matching file directly from quarantine.
+
 ## Not in the alpha
 
 - Dictionary and regional-pack expansion, and new specialized native instructions: frozen until the
   SMPL research has been evaluated (ADR 0010, 0011).
 - SMPL: research only (ADR 0011, ROADMAP step 3).
-- Retrieving dictionaries or packs over RF, quarantine and provisional installs: specified
+- Retrieving dictionaries or packs over RF and provisional installs: specified
   (SPEC §32.3.1, ADR 0008), not implemented (ROADMAP step 4).
 - QUILL: paused.
 - A bundled POTA park list: fetched on the device instead, pending a read of the POTA terms.

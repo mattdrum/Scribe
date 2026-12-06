@@ -1129,7 +1129,7 @@ def circulator(d, p):
     d.pin("1", -32, 0, "L"); d.pin("2", 32, 0, "R"); d.pin("3", 0, 32, "D")
 
 
-@sym("spark_gap", "protection", "E", None, desc="spark gap / gas discharge tube")
+@sym("spark_gap", "protection", "E", None, desc="spark gap")
 def spark_gap(d, p):
     d.two_pin(-4, 4); d.pg([(-4, 0), (-12, -6), (-12, 6)]); d.pg([(4, 0), (12, -6), (12, 6)])
     d.line(-32, 0, -12, 0); d.line(12, 0, 32, 0)

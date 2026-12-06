@@ -23,6 +23,7 @@ pub mod editor;
 mod labels;
 
 struct LibSym {
+    encoded_len: usize,
     default_param: Option<u64>,
     category: String,
     label_side: String,
@@ -74,6 +75,7 @@ fn lib() -> &'static Vec<LibSym> {
                 }
             }
             out.push(LibSym {
+                encoded_len: 0,
                 default_param: s["param"].as_u64(),
                 label_side: s["label"].as_str().unwrap_or("").into(),
                 category: s["category"].as_str().unwrap_or("Parts").into(),
@@ -168,9 +170,9 @@ pub(crate) fn read_with_ink(hex: &str, ink: u64) -> Result<Schematic, String> {
 /// Validate the received body without autorouting. Keep the original bytes in
 /// the decoded document for preserve mode and the local editor.
 #[deny(clippy::arithmetic_side_effects)]
-pub(crate) fn validate(raw: &[u8]) -> Result<(), ReadError> {
+pub(crate) fn validate(raw: &[u8], table_work: &mut usize) -> Result<(), ReadError> {
     let _scope = crate::fuel::Scope::enter();
-    expand_mode(&mut R::new(raw), false, false, 1).map(|_| ())
+    expand_with_budget(&mut R::new(raw), false, false, 1, table_work).map(|_| ())
 }
 
 #[deny(clippy::arithmetic_side_effects)]
@@ -189,8 +191,52 @@ fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
     expand_mode(r, true, false, 1)
 }
 
+fn local_definition(bytes: &[u8], table_work: &mut usize) -> Result<(u64, LibSym), ReadError> {
+    let mut r = R::new(bytes);
+    let idx = r.u()?;
+    let name = tstr(&mut r)?;
+    let prefix = tstr(&mut r)?;
+    let side = ["n","e","s","w"].get(usize::from(r.u8()? & 3)).copied().unwrap_or("n");
+    let bbox = (r.s()? as f64, r.s()? as f64, r.s()? as f64, r.s()? as f64);
+    let mut pins = Vec::new();
+    let mut stubs = Vec::new();
+    for _ in 0..r.size()? {
+        spend(1)?;
+        let pname = tstr(&mut r)?;
+        let x = r.s()?.checked_mul(8).ok_or_else(|| ReadError("pin coordinate out of range".into()))?;
+        let y = r.s()?.checked_mul(8).ok_or_else(|| ReadError("pin coordinate out of range".into()))?;
+        let dir = ["L","R","U","D"].get(usize::from(r.u8()? & 3)).copied().unwrap_or("R");
+        let ex = (x as f64).max(bbox.0).min(bbox.2);
+        let ey = (y as f64).max(bbox.1).min(bbox.3);
+        if ex != x as f64 || ey != y as f64 {
+            stubs.push(json!(["MOVE",[ex,ey]]));
+            stubs.push(json!(["LINE",[x,y]]));
+        }
+        pins.push(Pin { name:pname, x:x as f64, y:y as f64, dir:dir.into() });
+    }
+    let len = r.size()?;
+    let mut ops = vec![json!(["FILL",0])];
+    if len > 0 {
+        ops.extend(crate::decode::schematic_body(r.raw(len)?, table_work)?);
+    } else {
+        ops.push(json!(["RECT",[bbox.0,bbox.1],bbox.2-bbox.0,bbox.3-bbox.1]));
+        ops.extend([json!(["TALIGN",5]),json!(["TSIZE",6]),
+            json!(["TEXT",[0,(bbox.1+bbox.3)/2.0],name.chars().take(8).collect::<String>()])]);
+    }
+    ops.extend(stubs);
+    let bodies = HashMap::from([(("local".into(),"null".into()),(ops,pins,bbox))]);
+    Ok((idx,LibSym { encoded_len: bytes.len(), name,prefix,bodies,label_side:side.into(),default_param:None,
+        category:"user".into(),klass:"part".into(),unit:String::new() }))
+}
+
 #[deny(clippy::arithmetic_side_effects)]
 fn expand_mode(r: &mut R, autoroute: bool, export_spice: bool, ink: u64) -> Result<Schematic, ReadError> {
+    let mut table_work = crate::decode::MAX_TABLE_WORK;
+    expand_with_budget(r, autoroute, export_spice, ink, &mut table_work)
+}
+
+#[deny(clippy::arithmetic_side_effects)]
+fn expand_with_budget(r: &mut R, autoroute: bool, export_spice: bool, ink: u64, table_work: &mut usize) -> Result<Schematic, ReadError> {
     let ox = r.s()?;
     let oy = r.s()?;
     let step = r.u()? as f64;
@@ -211,9 +257,10 @@ fn expand_mode(r: &mut R, autoroute: bool, export_spice: bool, ink: u64) -> Resu
             let body = r.raw(ln)?;
             if tag == 1 {
                 if let Ok(n) = R::new(body).u() { if n>0 { label_size=n as f64; } }
+            } else if tag == 2 {
+                let (id, sym) = local_definition(body, table_work)?;
+                symdefs.insert(id, sym);
             }
-            let _ = body;
-            let _ = &mut symdefs;
         }
     }
     let count_at = r.p;
@@ -222,6 +269,7 @@ fn expand_mode(r: &mut R, autoroute: bool, export_spice: bool, ink: u64) -> Resu
     let lib = lib();
     struct Part {
         kind: String,
+        local: bool,
         explicit_ref: Option<u64>,
         idx: usize,
         x: i64,
@@ -251,10 +299,12 @@ fn expand_mode(r: &mut R, autoroute: bool, export_spice: bool, ink: u64) -> Resu
         py = grid_add(py, r.s()?)?;
         let xy_end = r.p;
         let param = if o & 128 != 0 { Some(r.u()?) } else { None };
-        let sym = usize::try_from(ty).ok().and_then(|i| lib.get(i));
+        let local = symdefs.get(&ty);
+        let sym = local.or_else(|| usize::try_from(ty).ok().and_then(|i| lib.get(i)));
         let sym_name = sym.map(|s| s.name.clone()).unwrap_or_default();
         let (mut ops, mut pins, prefix, klass, unit, mut bbox) = if let Some(sym) = sym {
-            let b = body(sym, style, param);
+            spend(sym.encoded_len)?;
+            let b = body(sym, if local.is_some() { "local" } else { style }, param);
             if let Some(b) = b { spend(b.0.len().saturating_add(b.1.len()))?; }
             let (ops, pins, bbox) = b.map(|b| (b.0.clone(), b.1.clone(), b.2)).unwrap_or((vec![], vec![], (-16.0, -12.0, 16.0, 12.0)));
             (ops, pins, sym.prefix.clone(), sym.klass.clone(), sym.unit.clone(), bbox)
@@ -296,7 +346,7 @@ fn expand_mode(r: &mut R, autoroute: bool, export_spice: bool, ink: u64) -> Resu
         let value_end = r.p;
         let explicit_ref = if o & 32 != 0 { Some(r.u()?) } else { None };
         records.push(editor::Record { orientation, xy_end, value_at, value_end });
-        parts.push(Part { kind: sym_name, explicit_ref, idx: i, x: px, y: py, rot: o & 3, mirror: o & 4 != 0, flip:o & 64 != 0, label_side:sym.map(|s|s.label_side.clone()).unwrap_or_default(), param, value, electrical_value, prefix, klass, pins, ops, bbox });
+        parts.push(Part { kind: sym_name, local: local.is_some(), explicit_ref, idx: i, x: px, y: py, rot: o & 3, mirror: o & 4 != 0, flip:o & 64 != 0, label_side:sym.map(|s|s.label_side.clone()).unwrap_or_default(), param, value, electrical_value, prefix, klass, pins, ops, bbox });
     }
     let nets_at = r.p;
     // nets
@@ -437,7 +487,7 @@ fn expand_mode(r: &mut R, autoroute: bool, export_spice: bool, ink: u64) -> Resu
             ops.push(op("RECT", vec![pt(-16, -12), num(32), num(24)]));
         } else {
             for command in &p.ops {
-                if ink != 1 && command[0] == "FILL" && command[1] == 1 {
+                if !p.local && ink != 1 && command[0] == "FILL" && command[1] == 1 {
                     ops.push(op("FILL", vec![json!(ink)]));
                 } else {
                     ops.push(command.clone());

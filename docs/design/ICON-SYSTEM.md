@@ -2,6 +2,31 @@
 
 A field icon must identify its subject in a 13 px map legend. Design and inspect its centreline first. A radio operator should be able to count elements, find a feedpoint or identify a control without reading a caption. These are authoring conventions for the pilot. The wire contract is in [§3, §4 and §5](../../spec/scribe-1.0.md), [Appendix B](../../spec/appendix-libraries.md) and [Appendix C](../../spec/appendix-schematics.md).
 
+## Line glyphs and map markers
+
+Schematics, equipment diagrams, inline symbols and UI use the layer-1 centreline. On a map the feature occupies a second layer. A layer-2 marker carries its semantic frame, an opaque colour face, contrasting casing, the layer-1 glyph and its anchor. Use a diamond for a hazard, a rounded rectangle for infrastructure or a deployable resource, and a circle for a fixed incident resource. A geometric waypoint keeps its named shape. Preserve the flag colour when red or blue is part of its identity. The pin registers at the tip including its casing. Other waypoints register at the centre. This borrows the frame/fill/icon division from MIL-STD-2525 without assigning military affiliation, readiness or hostility to a civil feature. [NAPSG incident guideline](https://www.napsgfoundation.org/wp-content/uploads/2015/10/IncidentSymbol_Guideline_20160830_v2.0_PDF.pdf) · [MIL-STD-2525](https://quicksearch.dla.mil/qsDocDetails.aspx?ident_number=114934)
+
+V1 already carries both layers. A compound SYMDEF scopes its casing with PUSH/POP and calls its line glyph through USE. At placement the author resolves a named face, glyph, halo and edge from the theme and optional underlying map colour. FILL and STROKE pass to USE; the two casing paints bind to palette references when the compound is defined. Casing changes can reuse the same inner geometry. GEOMARK accepts the resulting nonzero local ID and projects the anchor. Use the original library-10 index in the WPT data record so its GPX and APRS identity survives. MWPT looks up the issued library by index. The authoring helper can emit the record and a compound GEOMARK together. [V1 §§4–5 and §15](../../spec/scribe-1.0.md) · [Map authoring and proofs](../review/map-site/README.md)
+
+### Map face roles
+
+The following pairs belong to the marker face. They are separate from the line-glyph ink roles below. The ratios compare each face with the reference light or dark paper. Over a mixed map, supply a local underlay colour at placement. The keyline, exterior casing and on-face ink are independent paints. In a boxed legend the additional neutral on-face inks must reach 3.5:1 against the selected face. [Resolution code](../../scribe/scribe/mapmarkers.py)
+
+| Marker face role | Light face on light paper | Dark face on dark paper |
+|---|---:|---:|
+| waypoint | #252746 · 14.41:1 | #d9d8fd · 12.92:1 |
+| flag-red | #79132e · 10.79:1 | #ffb3bf · 10.59:1 |
+| flag-blue | #153977 · 11.15:1 | #a9cbff · 10.78:1 |
+| terrain | #163a1d · 12.67:1 | #a9df99 · 11.66:1 |
+| transport | #203853 · 11.99:1 | #b2d4ea · 11.48:1 |
+| water | #084361 · 10.58:1 | #8ee3ef · 12.24:1 |
+| service | #101e40 · 16.38:1 | #b8d6ff · 12.00:1 |
+| radio | #461853 · 13.85:1 | #edb7fd · 10.88:1 |
+| medical | #521023 · 14.41:1 | #ffafbc · 10.30:1 |
+| hazard | #4a3000 · 12.25:1 | #ffda70 · 13.20:1 |
+| fire | #501207 · 14.68:1 | #ffb49a · 10.42:1 |
+| command | #301c54 · 14.79:1 | #d9bdff · 10.78:1 |
+
 ## Size, stroke and registration
 
 | Decision | Convention |
@@ -11,7 +36,7 @@ A field icon must identify its subject in a 13 px map legend. Design and inspect
 | Anchor | General and service icons register at their centre. The stock map pin registers at its tip. Circuit pins remain on the library 9 eight-unit grid. Layout badges occupy a box and align their caption to its centre. Preserve facility coordinates and circuit pin positions across revisions. |
 | Curves and corners | Use a round caller cap and join for field pictograms (CAPJOIN 5). Leave true electrical corners, frames and antenna bends in the centreline. A pictorial housing may use a 1–2-unit corner radius. Keep curves tangent across joins. |
 | Negative space | At 13 px, reserve a pixel of open paper between adjacent strokes in the heavy proof except at real junctions. Seven elements require the full horizontal keyline. Remove decorative detail before moving or hiding functional nodes. |
-| Proof sizes | Always inspect at 13, 26 and 44 device pixels on light and dark paper. Judge identification at native display size. Zoom to diagnose the failure. Thin 0.375, default 0.5 and heavy 1 grid unit are inspection settings at 1:1. They are independent of the selected body. |
+| Proof sizes | Always inspect at 13, 26 and 44 device pixels on light and dark paper. Judge identification at native display size. Zoom to diagnose the failure. At 1:1, 0.5 grid is the supported 13 px minimum and 1 grid is the heavy proof. The 0.375-grid row is a below-floor diagnostic. They are independent of the selected body. |
 | Use-time state | The caller selects STROKE, WIDTH and CAPJOIN. Pure field bodies contain centreline path operations ending in stroke-only P_END. Genuine solid regions, such as a junction or an active status dot, may use the same ink as the line plus a separate shape cue. Keep substitute double contours out of stroke geometry. |
 
 The specified fresh D width is operand **1** (0.5 grid unit). Explicit operand **2** is one grid unit. ADR 0047 approves the half-grid default and leaves receiver migration pending. On the pilot base, Python `DEFAULT_STATE` and Rust `St::fresh` both still use 2. A proof emits `WIDTH 1` so it can be reproduced on either receiver. The default-width cells on every sheet use the specification value. Legacy symbol bodies, badge drawers and circuit expansion can override it. [ADR 0047 at its decision commit](https://github.com/mattdrum/Scribe/blob/1e2b4accf9cc8b011d291c6f93190ae5f9991d33/docs/adr/0047-v1-default-stroke-width.md) · [Python initial state](../../scribe/scribe/format.py) · [Rust initial state](../../app/core/src/view.rs)

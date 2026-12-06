@@ -100,6 +100,8 @@ def _write(ref, slot_block):
     if flags & 4:
         w.u(ref.pack_id)
     if flags & 64:
+        if ref.lib_version == 0:
+            raise ValueError("invalid library version zero")
         wire._uint(w, ref.lib_version)
     w.u(ref.template)
     if flags & 16:
@@ -145,6 +147,8 @@ def decode(data: bytes, *, fuel=None) -> TplRef:
         raise ValueError("reserved TPLREF flag bits set")
     pack_id = r.u() if flags & 4 else 1
     lib_version = r.u() if flags & 64 else None
+    if lib_version == 0:
+        raise ValueError("invalid library version zero")
     tid = r.u()
     style = r.u() if flags & 16 else None
     theme = r.u() if flags & 1 else None
@@ -262,7 +266,10 @@ def extra_fields(ref, places=(), *, fuel=None):
             continue
         label = SL.SLOTS[f.slot_id][2] if f.slot_id in SL.SLOTS else name or f"slot #{f.slot_id}"
         if not values:
-            value = _field_display(f)
+            if definition.get("type") == "image" and isinstance(f.value, bytes):
+                value = "Unsupported image reference"
+            else:
+                value = _field_display(f)
         elif name == "qsos":
             value = "\n".join(f"{q['call']} {q['utc']}Z {q['band']} {q['mode']} {q['rst_s']}/{q['rst_r']}" for q in values[name])
         else:
@@ -303,14 +310,19 @@ class Pack:
             return n in self.templates or n in self.schemas
 
         fallback = not known(tid)
+        style = ref.style
         if fallback:
             hinted = hint(1)
-            tid = hinted if known(hinted) else next(
-                (k for k, row in self.schemas.items() if row.get("family") == tid >> 8), None)
+            if known(hinted):
+                tid, style = hinted, hint(2)
+            else:
+                style = None
+                tid = next((generic for generic, row in self.schemas.items()
+                            if "family" in row and (generic <= tid <= row["last_v1_id"]
+                                                   or tid >> 8 == row["family"])), None)
         row = self.schemas.get(tid) or next(
             (row for row in self.schemas.values() if tid in row.get("aliases", ())), {})
         alias = tid if tid in self.templates else row.get("default")
-        style = hint(2) if fallback else ref.style
         styles = self.style_sets.get(row.get("set"), {})
         if style:
             alias = styles.get(str(style), alias)

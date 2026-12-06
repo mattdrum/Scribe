@@ -30,6 +30,23 @@ def test_keyed_wire_vectors():
         assert not r.more()
 
 
+@pytest.mark.parametrize("case", json.loads((ROOT / "spec/library/family-fallback-vectors.json").read_text()),
+                         ids=lambda case: case["name"])
+def test_frozen_family_fallback(case):
+    pack = tplref.get_pack()
+    raw = bytes.fromhex(case["hex"])
+    ref = tplref.decode(raw)
+    assert ref.slots == {"power_w": 5}
+    assert tplref.encode(ref) == raw
+    alias, theme, title, notice = pack.resolve(ref)
+    if case["template"] is None:
+        assert (alias, theme, title) == (None, 2, "Extra fields")
+    else:
+        direct = tplref.TplRef(case["template"], style=case.get("style"), slots=ref.slots)
+        assert (alias, theme, title) == pack.resolve(direct)[:3]
+    assert "default layout" in notice
+
+
 @pytest.mark.parametrize("case", json.loads((ROOT / "spec/library/receiver-fallback-vectors.json").read_text()),
                          ids=lambda case: case["name"])
 def test_render_fallbacks_preserve_fields_and_original_wire(case):
@@ -59,6 +76,24 @@ def test_keyed_headers(case):
     raw = bytes.fromhex(case["hex"])
     assert tplref.decode(raw) == expected
     assert tplref.encode(expected) == raw
+
+
+def test_version_zero_and_cached_image_boundaries():
+    with pytest.raises(ValueError, match="version zero"):
+        tplref.decode(bytes.fromhex("48001b00"))
+    with pytest.raises(ValueError, match="version zero"):
+        tplref.encode(tplref.TplRef(27, lib_version=0))
+    for body in ("04", "040100010203040506", "0401000102030405060708"):
+        raw = bytes.fromhex(body)
+        with pytest.raises(ValueError):
+            tplref.decode(bytes.fromhex("080101ae05") + bytes([len(raw)]) + raw)
+    # An unknown algorithm is opaque within its field, even before a known slot.
+    raw = bytes.fromhex("080102ae050304feaa4c05")
+    ref = tplref.decode(raw)
+    assert ref.unknown_slots == [171]
+    assert ref.slots == {"power_w": 5}
+    message = encode(Doc([Chunk("x", ext_id=67, data=raw)]))
+    assert encode(decode(message)) == message
 
 
 def test_alpha_alias_roundtrip():

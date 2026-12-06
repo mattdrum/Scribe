@@ -68,7 +68,11 @@ for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html",
   copyFileSync(join(web, name), join(dist, name));
 }
 
-copyFileSync(join(root, "app/web/audio.js"), join(dist, "audio.js"));
+for (const asset of ["appearance.css", "appearance.js", "quill-monitor.css", "quill-monitor.mjs", "quill-replay.mjs", "send-review.mjs", "station.mjs", "audio.js"]) {
+  copyFileSync(join(root, "app/web", asset), join(dist, asset));
+}
+mkdirSync(join(dist, "examples/qsl_card"), {recursive:true});
+copyFileSync(join(root, "app/web/examples/qsl_card/qsl_card.sbrd"), join(dist, "examples/qsl_card/qsl_card.sbrd"));
 copyFileSync(join(root, "app/web/pages.mjs"), join(dist, "pages.mjs"));
 // model.js is also imported directly by Node-based tooling; use the bundled
 // helper path for browsers that serve the static site out of dist.

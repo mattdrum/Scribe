@@ -1,0 +1,35 @@
+{
+  "dictionary_files": {
+    "v2": "{\"id\":4,\"version\":2,\"forms\":[{\"id\":1,\"edition\":2,\"fields\":[{\"id\":7,\"type\":\"text\",\"label\":\"Message text\"}]}]}\n",
+    "same-id-version-other-bytes": "{\"id\":4,\"version\":2,\"forms\":[{\"id\":1,\"edition\":2,\"fields\":[{\"id\":7,\"type\":\"text\",\"label\":\"Message summary\"}]}]}\n"
+  },
+  "cases": [
+    {
+      "name": "existing_core_form",
+      "body_hex": "0100010107000857314157",
+      "ext68_payload_hex": "440100010107000857314157",
+      "slot141_and_sibling_hex": "02b6040b01000101070008573141574c05",
+      "installed": "bundled-v1",
+      "expected": "accepted",
+      "label": "7. Message"
+    },
+    {
+      "name": "later_core_form",
+      "body_hex": "02010402688134e6cd96d3d4d5df5dcc306a284d4cd6ac150aef74d1399b1d8dbb011e3e01020107010457314157",
+      "ext68_payload_hex": "4402010402688134e6cd96d3d4d5df5dcc306a284d4cd6ac150aef74d1399b1d8dbb011e3e01020107010457314157",
+      "slot141_and_sibling_hex": "02b6042e02010402688134e6cd96d3d4d5df5dcc306a284d4cd6ac150aef74d1399b1d8dbb011e3e010201070104573141574c05",
+      "installed": "v2",
+      "expected": "accepted",
+      "label": "Message text"
+    },
+    {
+      "name": "later_core_hash_mismatch",
+      "body_hex": "02010402688134e6cd96d3d4d5df5dcc306a284d4cd6ac150aef74d1399b1d8dbb011e3e01020107010457314157",
+      "ext68_payload_hex": "4402010402688134e6cd96d3d4d5df5dcc306a284d4cd6ac150aef74d1399b1d8dbb011e3e01020107010457314157",
+      "slot141_and_sibling_hex": "02b6042e02010402688134e6cd96d3d4d5df5dcc306a284d4cd6ac150aef74d1399b1d8dbb011e3e010201070104573141574c05",
+      "installed": "same-id-version-other-bytes",
+      "expected": "rejected",
+      "label": null
+    }
+  ]
+}

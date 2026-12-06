@@ -1,0 +1,79 @@
+[
+  {
+    "name": "v1_ics213",
+    "body_hex": "0100010107000857314157",
+    "ext68_payload_hex": "440100010107000857314157",
+    "slot141_and_sibling_hex": "02b6040b01000101070008573141574c05",
+    "expect": "ICS 213 message W1AW"
+  },
+  {
+    "name": "v2_ics213",
+    "body_hex": "020001010107010457314157",
+    "ext68_payload_hex": "44020001010107010457314157",
+    "slot141_and_sibling_hex": "02b6040c0200010101070104573141574c05",
+    "expect": "ICS 213 edition 1 message W1AW"
+  },
+  {
+    "name": "unknown_column",
+    "body_hex": "02000301020608120202010102435446c802ffee01010102435407010457314157",
+    "ext68_payload_hex": "4402000301020608120202010102435446c802ffee01010102435407010457314157",
+    "slot141_and_sibling_hex": "02b6042102000301020608120202010102435446c802ffee010101024354070104573141574c05",
+    "expect": "two rows retain CT, extra column 70, then instructions W1AW"
+  },
+  {
+    "name": "unknown_field_type",
+    "body_hex": "020001010204fa01aa07010457314157",
+    "ext68_payload_hex": "44020001010204fa01aa07010457314157",
+    "slot141_and_sibling_hex": "02b60410020001010204fa01aa070104573141574c05",
+    "expect": "opaque field 4 then known field 7 W1AW"
+  },
+  {
+    "name": "unknown_form",
+    "body_hex": "0200de0101010101055731515448",
+    "ext68_payload_hex": "440200de0101010101055731515448",
+    "slot141_and_sibling_hex": "02b6040e0200de01010101010557315154484c05",
+    "expect": "generic field 1 W1QTH"
+  },
+  {
+    "name": "unknown_revision",
+    "body_hex": "03ffff",
+    "ext68_payload_hex": "4403ffff",
+    "slot141_and_sibling_hex": "02b6040303ffff4c05",
+    "expect": "opaque, keep sibling slot 19=5"
+  },
+  {
+    "name": "crossing_length",
+    "body_hex": "020001010107010557",
+    "ext68_payload_hex": "44020001010107010557",
+    "slot141_and_sibling_hex": "02b604090200010101070105574c05",
+    "expect": "record unavailable, keep sibling slot 19=5"
+  },
+  {
+    "name": "third_party_binding",
+    "body_hex": "0201800202111111111111111111111111111111111111111111111111111111111111111180020100",
+    "ext68_payload_hex": "440201800202111111111111111111111111111111111111111111111111111111111111111180020100",
+    "slot141_and_sibling_hex": "02b6042902018002021111111111111111111111111111111111111111111111111111111111111111800201004c05",
+    "expect": "unknown pinned dictionary 256 v2, form 256 edition 1"
+  },
+  {
+    "name": "later_core_binding",
+    "body_hex": "020104022222222222222222222222222222222222222222222222222222222222222222010200",
+    "ext68_payload_hex": "44020104022222222222222222222222222222222222222222222222222222222222222222010200",
+    "slot141_and_sibling_hex": "02b604270201040222222222222222222222222222222222222222222222222222222222222222220102004c05",
+    "expect": "unknown pinned dictionary 4 v2, form 1 edition 2"
+  },
+  {
+    "name": "duplicate_field",
+    "body_hex": "0200010102070100070100",
+    "ext68_payload_hex": "440200010102070100070100",
+    "slot141_and_sibling_hex": "02b6040b02000101020701000701004c05",
+    "expect": "record unavailable"
+  },
+  {
+    "name": "drill",
+    "body_hex": "020201010200",
+    "ext68_payload_hex": "44020201010200",
+    "slot141_and_sibling_hex": "02b604060202010102004c05",
+    "expect": "ICS 213 exercise"
+  }
+]

@@ -15,6 +15,8 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## What you get
 
+- Form revision 2 uses a dictionary binding and length-delimited keyed fields and columns. The same bytes fit ext 68 and type 41. Existing core forms retain their exact hash-free bytes. Later core dictionaries require their version and full SHA-256. A mismatched dictionary is rejected before its labels are used.
+
 - Template-card writers measure plain keyed fields, compact groups and short tags and send the smallest encoding. All 26 starter references are smaller than alpha, and CI checks sparse cards against the same-input alpha size. Python, native Rust and the browser still read historical alpha cards.
 
 - The web editor can fill, theme, save, and reopen QSO cards from the deployed starter pack. Operators can place library symbols over the locked layout or open the artwork in the editor.

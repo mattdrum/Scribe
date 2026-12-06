@@ -136,6 +136,8 @@ checks of SPEC §32.3). RF retrieval and the quarantine store are ROADMAP step 4
 
 ## Extension ids
 
+Ext 68 has two record revisions. Revision 1 stays positional. Revision 2 frames each field and table cell by ID, type and byte length (§32.6.1).
+
 1–63 reserved for the core editors. 64 is assigned (below). 65–4095 are assigned by adding a row to the table below. 4096 and up follow the reserved namespaces above.
 
 | id | name | class | owner | semantics |

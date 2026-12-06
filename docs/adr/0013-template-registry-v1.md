@@ -154,7 +154,7 @@ All of these are defined now, including types no v1 template uses yet.
 | 38 | `prec` | 0 | radiogram precedence R / W / P / E, plus TEST variants (forms enum) | 1 B | `P` |
 | 39 | `hx` | 0 | HX handling bitmask A–G (forms enum) | 1 B | `HXG` |
 | 40 | `arl` | 0 | ARL numbered-message index (phrases dictionary) | 1 B | `ARL FIFTY` |
-| 41 | `form` | 2 | **an ext 68 form record body** (`u form_id`, `u nfields`, (field, value)…; §32.6), with no x chunk header | form size + 1 | an ICS 213 with 6 fields |
+| 41 | `form` | 2 | **the complete ext 68 record body**, beginning with its revision byte (1 or 2), with no chunk header, ext_id or CRC. §32.6.1 defines revision 2. The outer wc 2 byte length covers the revision and all record bytes | form size + 1 | an ICS 213 with 6 fields |
 | 42 | `temp` | 1 | °C × 10 | 1–2 B | −4.5 °C |
 | 43 | `wind` | 2 | u speed (kt), u dir (0–359, or 360 + 16-point), [u gust] | 3–4 B | 25 kt from 270, gust 40 |
 | 44 | `pressure` | 0 | hPa × 10 | 2 B | 1013.2 |
@@ -302,7 +302,7 @@ Example values are fictional.
 | 4096–8191 | local and experimental, wc 3 only |
 | 8192 and up | reserved |
 
-**ICS, radiogram and SKYWARN fields** are not given slot ids. Slot 141 `form` embeds the ext 68 form body, so the field ids, enums and the 612-entry NIMS RTLT list stay in dictionary 4 alone. Templates in the EmComm and weather families bind **form fields** as well as slots, using the binding name `form:<form_id>.<field_id>`.
+**ICS, radiogram and SKYWARN fields** are not given slot ids. Slot 141 `form` embeds the ext 68 form body, so the field ids, enums and the 612-entry NIMS RTLT list stay in dictionary 4 alone. Templates in the EmComm and weather families bind **form fields** as well as slots, using the binding name `form:<form_id>.<field_id>`. The hash-free binding is frozen to the existing core forms dictionary (4 v1). A later core version explicitly binds the full dictionary-file SHA-256 in both carriers. Reject a mismatch before selecting any labels. [Form binding and field grammar](../../spec/scribe-1.0.md#3261-revision-2-and-embedded-forms)
 
 ---
 
@@ -357,6 +357,8 @@ slots (bit3 = 1, keyed)  = keyed_count n, n × (u key, value)   or short_list (�
   - Slots 32–48: +1 B.
   - `str` values: one byte-count prefix plus the UTF-8 bytes. The difference from alpha depends on its tagged length and STX1 savings.
   - `qsos`: +1–2 B for the length.
+
+For slot 141 (type 41), an unknown record revision is an opaque slot. A known revision consumes its bounded slot body exactly. Preserve subsequent slots. For a wc 3 escape, the type semantic version precedes the same revision-prefixed record.
 
 ### 4.1 Unknown-slot display
 

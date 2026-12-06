@@ -1,5 +1,7 @@
 # SCRIBE
 
+**Project status:** See the [SCRIBE and QUILL V1 roadmap](ROADMAP.md) for owners, checkpoints and freeze gates.
+
 <img src="https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/identity/scribe-icon/icon-192.png" alt="SCRIBE mint S and fountain pen" width="84" height="84">
 
 [Download the SCRIBE logo source](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/identity/scribe-icon/scribe-icon.sbrd).
@@ -10,7 +12,7 @@
 
 [![SCRIBE Night Field showcase: exercise map, form, custom art, 3D still, schematic, dimensional drawing, chart and QSL](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/showcase/scribe-readme.png)](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/showcase/scribe-showcase-4x.png)
 
-**The entire showcase is a SCRIBE drawing.** The layout, lettering, and panels are vectors; the poster embeds the Landsat backdrop as its one raster. The separate 287-byte map overlay does not include that image.
+**The entire showcase is a SCRIBE drawing.** The layout, lettering, and panels are vectors; the poster embeds one backdrop raster. The separate 287-byte map overlay does not include that image.
 
 [Download the full showcase .sbrd](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/showcase/scribe-readme.sbrd) · [Zoom into the 4× render](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/showcase/scribe-showcase-4x.png) · [Every render and its source](https://github.com/mattdrum/Scribe/blob/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/RENDERS.md)
 

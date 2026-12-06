@@ -1,0 +1,770 @@
+{
+  "id": "X1-28",
+  "title": "The alternate takes the roster",
+  "profile": "Nets",
+  "setting": "The first controller can still send a final over. It hands the existing roster to a named alternate.",
+  "band_m": 40,
+  "station_roles": {
+    "KA0XTT": "First net control",
+    "WA4XAB": "Alternate net control",
+    "KC2XDE": "Waiting member"
+  },
+  "conditions": {
+    "snr_db": -2,
+    "snr_reference": "2500 Hz",
+    "drift_hz_per_min": -0.1,
+    "fading": "Net control's local noise increases"
+  },
+  "mode": "HF250 normal",
+  "friction": "The new controller needs an explicit handoff and a copy of the waiting entry. A new CQ would split the roster.",
+  "log": [
+    {
+      "after": 5,
+      "stations": [
+        "KA0XTT",
+        "WA4XAB"
+      ],
+      "record": "roster",
+      "entry": "Save time of explicit handoff. Preserve the two original arrivals.",
+      "utc": "2026-06-27T16:02:08.820Z"
+    },
+    {
+      "after": 8,
+      "stations": [
+        "WA4XAB"
+      ],
+      "record": "traffic",
+      "entry": "Mark the bulletin passed under the same net session.",
+      "utc": "2026-06-27T16:03:28.608Z"
+    }
+  ],
+  "private_notes": [
+    {
+      "owner": "WA4XAB",
+      "text": "Read back the pending item before calling the member.",
+      "after_step": 8,
+      "visibility": "owner only"
+    }
+  ],
+  "sources": [
+    {
+      "label": "ARRL NTS standard net procedures, directed traffic",
+      "url": "https://www.arrl.org/chapter-five-nts-standard-net-procedures"
+    },
+    {
+      "label": "ARRL ARES Field Resources Manual, control, traffic logs and messages",
+      "url": "https://arrl.org/files/file/Public%20Service/ARES/ARESFieldResourcesManual_rev10-2019.pdf"
+    },
+    {
+      "label": "47 CFR Part 97, §§97.113(a)(4), 97.119(a)–(b), 97.309",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97"
+    }
+  ],
+  "initial_state": "Fresh scenario with no earlier contact in the local session.",
+  "events": [
+    {
+      "step": 1,
+      "start_utc": "2026-06-27T16:00:00.000Z",
+      "end_utc": "2026-06-27T16:00:22.516Z",
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "CQ",
+      "template": "cq-net (45)",
+      "body": "Mill Wheel net, alternate please check in",
+      "comment": null,
+      "content": {
+        "template_id": 45,
+        "slots": {
+          "call": "KA0XTT",
+          "message": "Mill Wheel net, alternate please check in"
+        }
+      },
+      "refs": [],
+      "bytes": 40,
+      "logical_link_bytes": 52,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the CQ favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Shared session",
+          "step": "Invitation",
+          "next": "Listen for a full call"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Shared session",
+          "step": "Invitation",
+          "next": "Select the invitation and reply"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Shared session",
+          "step": "Invitation",
+          "next": "Select the invitation and reply"
+        }
+      },
+      "scribe_id": "821e9b53",
+      "scribe_digest": "821e9b5398c430aee6e772e5cac03da764210d72edb1ea78d96a52f9c2c6d946",
+      "stream_b64": "AQABeCFDCC1CAQxLQTBYVFQXJ1CIPDd1jGvGpTCrdPnPZBiNd7yGSw==",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 28,
+        "source": 1,
+        "object_id": 1,
+        "original_event": 1,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 2,
+      "start_utc": "2026-06-27T16:00:26.516Z",
+      "end_utc": "2026-06-27T16:00:49.032Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "reply",
+      "template": "net-checkin (100)",
+      "body": "Available as alternate at Slate Gate",
+      "comment": null,
+      "content": {
+        "template_id": 100,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "Available as alternate at Slate Gate"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "821e9b53"
+        }
+      ],
+      "bytes": 55,
+      "logical_link_bytes": 67,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Choose the check-in favorite and enter traffic or availability.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "Shared session",
+          "step": "Check-in offered",
+          "next": "Enter the check-in and read it back"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "Shared session",
+          "step": "Check-in offered",
+          "next": "Wait for net control"
+        },
+        "KC2XDE": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "Shared session",
+          "step": "Check-in offered",
+          "next": "Listen while KA0XTT has the turn"
+        }
+      },
+      "scribe_id": "7ba8bb8d",
+      "scribe_digest": "7ba8bb8d08918590e5ff741de6755e576cf5ccacf6dab603c3f6f91837ff1c35",
+      "stream_b64": "AQABcAUAgh6bU/AbeCdDCGRDAQxXQTRYQUIMDEtBMFhUVBcjObkvpMYEdRHuXv3Rb6max7DUSQ==",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 28,
+        "source": 2,
+        "object_id": 2,
+        "original_event": 2,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 3,
+      "start_utc": "2026-06-27T16:00:53.032Z",
+      "end_utc": "2026-06-27T16:01:15.788Z",
+      "sender": "KC2XDE",
+      "to": "KA0XTT",
+      "kind": "reply",
+      "template": "net-checkin (100)",
+      "body": "One item for the bulletin",
+      "comment": null,
+      "content": {
+        "template_id": 100,
+        "slots": {
+          "call": "KC2XDE",
+          "their_call": "KA0XTT",
+          "message": "One item for the bulletin"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "821e9b53"
+        }
+      ],
+      "bytes": 49,
+      "logical_link_bytes": 61,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 4.14,
+      "operator": "Choose the check-in favorite and enter traffic or availability.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "copied",
+        "KC2XDE": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · KC2XDE → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "Shared session",
+          "step": "Check-in offered",
+          "next": "Queue bulletin under the existing session"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KC2XDE → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "Shared session",
+          "step": "Check-in offered",
+          "next": "Listen while KA0XTT has the turn"
+        },
+        "KC2XDE": {
+          "band_activity": "Out · KC2XDE → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "Shared session",
+          "step": "Check-in offered",
+          "next": "Wait for net control"
+        }
+      },
+      "scribe_id": "ff8ecd1b",
+      "scribe_digest": "ff8ecd1ba933dc0fad367c816b3322ad92d0367538a84328a677fae1f3034934",
+      "stream_b64": "AQABcAUAgh6bU/AbeCFDCGRDAQxLQzJYREUMDEtBMFhUVBcXVMi6dO9vCtHAnyAnAQ==",
+      "id_tail_call": "KC2XDE",
+      "transfer": {
+        "session": 28,
+        "source": 3,
+        "object_id": 3,
+        "original_event": 3,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 4,
+      "start_utc": "2026-06-27T16:01:19.788Z",
+      "end_utc": "2026-06-27T16:01:42.304Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "chat line",
+      "template": "directed text",
+      "body": "Take control. You and the bulletin station are checked in. One bulletin pending.",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 2,
+          "id": "7ba8bb8d"
+        }
+      ],
+      "bytes": 86,
+      "logical_link_bytes": 98,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Type the displayed line and select its intended audience.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for the answer"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Read back the roster and assume control"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen while WA4XAB has the turn"
+        }
+      },
+      "scribe_id": "66a18f4f",
+      "scribe_digest": "66a18f4fa309114b487ad5dcabe1bff5772e0a955442ea5839a0d3aed27ed529",
+      "stream_b64": "AQEBSASQA0QBrqJwBQB7qLuN/CtEPgBgDCA1aNw78Kr0u9aHN0wMAYlu4F2S3tV3aeHpzoRgACAngYzTOd8OPHiUus14WtYfqPKm6GAAIAnIP7yQuRs=",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 28,
+        "source": 1,
+        "object_id": 4,
+        "original_event": 4,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 5,
+      "start_utc": "2026-06-27T16:01:46.304Z",
+      "end_utc": "2026-06-27T16:02:08.820Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "I have control and the two entries.",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 4,
+          "id": "66a18f4f"
+        }
+      ],
+      "bytes": 65,
+      "logical_link_bytes": 77,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen for the alternate to take the next turn"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        },
+        "KC2XDE": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen while KA0XTT has the turn"
+        }
+      },
+      "scribe_id": "d401d762",
+      "scribe_digest": "d401d762813620e8fadd33b0ad27934cb1af63f3c288129cacf5ee7c755c1b9b",
+      "stream_b64": "AQEBSASQAzQBpvtwBYBmoY9PUhREKQBgDCA5TI0M6SjHVN2KuVoZyLc1Y3s6OGhkmfPwYVnKwGAAIAmV4nJg6Ys=",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 28,
+        "source": 2,
+        "object_id": 5,
+        "original_event": 5,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 6,
+      "start_utc": "2026-06-27T16:02:12.820Z",
+      "end_utc": "2026-06-27T16:02:35.336Z",
+      "sender": "WA4XAB",
+      "to": "KC2XDE",
+      "kind": "chat line",
+      "template": "directed text",
+      "body": "Go with your bulletin",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 3,
+          "id": "ff8ecd1b"
+        }
+      ],
+      "bytes": 59,
+      "logical_link_bytes": 71,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Type the displayed line and select its intended audience.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KC2XDE",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen while KC2XDE has the turn"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KC2XDE",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for the answer"
+        },
+        "KC2XDE": {
+          "band_activity": "In · WA4XAB → KC2XDE",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Reply to this line"
+        }
+      },
+      "scribe_id": "054b42a5",
+      "scribe_digest": "054b42a598b5d568df2752080888f7c583bbfc7d22917e72df5c4ce55de24e7b",
+      "stream_b64": "AQEBSASQAyQBpYhwBQD/js0bngREIwBgDCA9TI2R58RS16dJQv6bYr3oIMDmU/AQK/POJ5VTGMJAg4o=",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 28,
+        "source": 2,
+        "object_id": 6,
+        "original_event": 6,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 7,
+      "start_utc": "2026-06-27T16:02:39.336Z",
+      "end_utc": "2026-06-27T16:03:02.092Z",
+      "sender": "KC2XDE",
+      "to": "WA4XAB",
+      "kind": "chat line",
+      "template": "directed text",
+      "body": "EXERCISE. Next practice roll call Saturday at 1600Z.",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 6,
+          "id": "054b42a5"
+        }
+      ],
+      "bytes": 78,
+      "logical_link_bytes": 90,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 4.14,
+      "operator": "Type the displayed line and select its intended audience.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "copied",
+        "KC2XDE": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · KC2XDE → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen while WA4XAB has the turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KC2XDE → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Acknowledge bulletin and update pending list"
+        },
+        "KC2XDE": {
+          "band_activity": "Out · KC2XDE → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for the answer"
+        }
+      },
+      "scribe_id": "7e2fac33",
+      "scribe_digest": "7e2fac33c92cb43d6b35178de086f111dbe965fe03a76e67893e369c9be12285",
+      "stream_b64": "AQEBSASQAzQBpvtwBQAFS0Kl6VZENgBgDCA9aNw78Kr0u9aHOl+u6CNfhC6w4rOTvI58cDaxyibwYAAgH9N7+1j/Anhc8ZxECG4j0AvT",
+      "id_tail_call": "KC2XDE",
+      "transfer": {
+        "session": 28,
+        "source": 3,
+        "object_id": 7,
+        "original_event": 7,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 8,
+      "start_utc": "2026-06-27T16:03:06.092Z",
+      "end_utc": "2026-06-27T16:03:28.608Z",
+      "sender": "WA4XAB",
+      "to": "KC2XDE",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "Bulletin copied",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 7,
+          "id": "7e2fac33"
+        }
+      ],
+      "bytes": 57,
+      "logical_link_bytes": 69,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KC2XDE",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen while KC2XDE has the turn"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KC2XDE",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        },
+        "KC2XDE": {
+          "band_activity": "In · WA4XAB → KC2XDE",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Confirm the exchange or continue the topic"
+        }
+      },
+      "scribe_id": "ec45446b",
+      "scribe_digest": "ec45446ba904c38950f9728c843c63f648bea6839128ae2f39b9f81879f646be",
+      "stream_b64": "AQEBSASQAyQBpYhwBYB+L6wzAIVEIQBgDCA5TI2R58RS16dJQv6bYr3oIMDmU+/rIMrFiDLnKBaB",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 28,
+        "source": 2,
+        "object_id": 8,
+        "original_event": 8,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    }
+  ],
+  "log_context": {
+    "date_utc": "2026-06-27",
+    "band_m": 40,
+    "mode": "QUILL",
+    "profile": "HF250 normal"
+  }
+}

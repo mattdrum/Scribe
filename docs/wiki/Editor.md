@@ -1,0 +1,11 @@
+# Editor
+
+The [viewer and editor](https://github.com/mattdrum/Scribe/blob/main/app/README.md) share the same document. Use **View** to open a file and inspect notices. Use **Edit** for supported drawing and template operations. For a clean example, open a [practice document](Samples-Gallery) without connecting a radio.
+
+- **Save .sbrd** to keep the document. PNG or SVG is a rendered view, not an editable source project or a byte-identical copy.
+- **Pick the send form intentionally.** By reference can save bytes if the recipient has the required pack; a filled card carries the drawing. Inspect the preview and note whether a size counts file bytes or stream bytes.
+- **Review before sharing.** Use fictional operator and incident data in public examples. Open any exported sample in a fresh viewer and verify the text, layout, links and missing-resource notices without depending on your local cache.
+
+The editing surface is a prototype. Do not assume a complete rich source/wire round trip, universal platform parity, or readiness for real incident traffic. See the [roadmap](https://github.com/mattdrum/Scribe/blob/main/ROADMAP.md) for future work and the [application build guide](https://github.com/mattdrum/Scribe/blob/main/app/README.md) for platform status.
+
+Treat preserve, display, edit, export, and transmit as separate capabilities. For status and evidence, see [profiles and compatibility](Profiles-and-Compatibility) and the [application completeness checks](https://github.com/mattdrum/Scribe/blob/main/docs/spec/APP-COMPLETENESS.md). A test-branch screenshot or installer is not a released capability.

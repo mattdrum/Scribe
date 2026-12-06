@@ -46,7 +46,7 @@ CAP = hershey.CAP
 
 
 def text_width(font: int, s: str, size: float) -> float:
-    return hershey.text_layout(font, s)[0] * size / CAP
+    return hershey.advance_width(font, s, CAP) * size / CAP
 
 
 class Ctx:
@@ -108,19 +108,14 @@ class Ctx:
             return self.b.lingrad(*geom, st)
         return self.b.radgrad(*geom, st)
 
-    # ---- shapes (roles in). ALPHA in SCRIBE is a relative group opacity, so translucency is a PUSH / ALPHA / POP group.
+    # ---- shapes (roles in)
     @contextlib.contextmanager
     def group(self, alpha=255):
         if alpha >= 255 or self.mode == "overlay":
             yield
             return
-        cur = self.b.cur
-        cur.add("PUSH")
-        saved = dict(cur.state)
-        cur.add("ALPHA", int(alpha))
-        yield
-        cur.add("POP")
-        cur.state = saved
+        with self.b.group(alpha=int(alpha)):
+            yield
 
     def rect(self, x, y, w, h, r=0, fill=None, stroke=None, width=1, alpha=255, dash=()):
         with self.group(alpha):

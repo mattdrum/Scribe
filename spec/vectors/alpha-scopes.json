@@ -1,0 +1,32 @@
+[
+  {
+    "name": "repeated-alpha",
+    "asm": "; SCRIBE assembly (48 bytes)\n.scribe {'version': 1, 'caps': 0, 'libset': 1, 'form': 'file'}  ; caps: none\n.chunk H {'w': 24, 'h': 8, 'bg': 2}\n.chunk D {'pass_': 0}\nALPHA 128\nFILL 1\nSTROKE 0\nRECT (0, 0), 8, 8\nALPHA 128\nRECT (8, 0), 8, 8\nALPHA 255\nRECT (16, 0), 8, 8\n",
+    "hex": "89534352420d0a1a0100014803180802dabc441a001a801001110034000008081a8034100008081aff341000080884c4",
+    "expected_alpha": [
+      128,
+      128,
+      255
+    ]
+  },
+  {
+    "name": "nested-group-alpha",
+    "asm": "; SCRIBE assembly (52 bytes)\n.scribe {'version': 1, 'caps': 0, 'libset': 1, 'form': 'file'}  ; caps: none\n.chunk H {'w': 24, 'h': 8, 'bg': 2}\n.chunk D {'pass_': 0}\nALPHA 128\nPUSH\nFILL 1\nSTROKE 0\nRECT (0, 0), 8, 8\nALPHA 64\nRECT (8, 0), 8, 8\nPUSH\nALPHA 192\nRECT (16, 0), 8, 8\nPOP\nPOP\n",
+    "hex": "89534352420d0a1a0100014803180802dabc441e001a80701001110034000008081a403410000808701ac0341000080871717763",
+    "expected_alpha": [
+      128,
+      64,
+      192
+    ]
+  },
+  {
+    "name": "pop-restores-alpha",
+    "asm": "; SCRIBE assembly (58 bytes)\n.scribe {'version': 1, 'caps': 0, 'libset': 1, 'form': 'file'}  ; caps: none\n.chunk H {'w': 24, 'h': 8, 'bg': 2}\n.chunk D {'pass_': 0}\nPUSH\nALPHA 96\nPUSH\nALPHA 0\nFILL 1\nSTROKE 0\nRECT (0, 0), 8, 8\nPOP\nFILL 1\nSTROKE 0\nRECT (8, 0), 8, 8\nPOP\nFILL 1\nSTROKE 0\nRECT (16, 0), 8, 8\n",
+    "hex": "89534352420d0a1a0100014803180802dabc442400701a60701a001001110034000008087110011100341000080871100111003410000808eed9",
+    "expected_alpha": [
+      0,
+      96,
+      255
+    ]
+  }
+]

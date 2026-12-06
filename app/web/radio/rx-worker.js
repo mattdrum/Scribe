@@ -1,13 +1,14 @@
 // Each audio block is one modem symbol at 8 kHz. Only decoded frames leave the worker.
+import { fetchBytes } from "../receive-input.mjs";
+
 let rx;
 self.onmessage = async ({ data }) => {
   try {
     if (data === "start" || data.frames) {
-      const response = await fetch(new URL("fm.wasm", self.location.href));
-      if (!response.ok) throw Error("Could not load the FM receiver.");
+      const bytes = await fetchBytes(new URL("fm.wasm", self.location.href), 1 << 20);
       const wasi = { fd_close: () => 8, fd_seek: () => 8, fd_write: () => 8 };
       const { instance } = await WebAssembly.instantiate(
-        await response.arrayBuffer(),
+        bytes,
         { wasi_snapshot_preview1: wasi },
       );
       const api = instance.exports;

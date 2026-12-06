@@ -2,6 +2,7 @@
 // Airtime here matches app/fm/src/airtime.rs (SPEC §33).
 
 import * as editor from "./editor.js";
+import { MAX_INPUT_BYTES, checkBase64Size, readBase64Bytes } from "./receive-input.mjs";
 
 const $ = (id) => document.getElementById(id);
 const SYMBOL = 0.18;
@@ -101,13 +102,6 @@ function b64(bytes) {
   return btoa(s);
 }
 
-function fromB64(s) {
-  const bin = atob(s);
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
-}
-
 function opts() {
   return {
     callsign: callsign(),
@@ -200,17 +194,24 @@ async function poll() {
     else if (ev.kind === "bulletin") {
       if (!ev.b64) continue;
       const list = $("fm-rx-log");
-      const key = ev.call + ":" + ev.msgId + ":" + ev.b64;
-      if (Array.from(list.children).some(item => item.bulletinKey === key)) continue;
+      if (Array.from(list.children).some(item => item.bulletinKey?.call === ev.call &&
+          item.bulletinKey?.msgId === ev.msgId && item.bulletinKey?.encoded === ev.b64)) continue;
+      try {
+        // Reserve room for the file prefix even though this event carries a bare stream.
+        checkBase64Size(ev.b64, MAX_INPUT_BYTES - MAGIC.length);
+      } catch (error) {
+        status(error.message || String(error));
+        continue;
+      }
       const item = push(list, ev.call + " bulletin " + ev.frames + " ");
-      item.bulletinKey = key;
+      item.bulletinKey = { call: ev.call, msgId: ev.msgId, encoded: ev.b64 };
       const open = document.createElement("button");
       open.type = "button";
       open.textContent = "Open received bulletin";
       open.onclick = async () => {
         try {
-          const stream = fromB64(ev.b64);
-          const file = new Uint8Array(MAGIC.length + stream.length);
+          const stream = readBase64Bytes(ev.b64, MAX_INPUT_BYTES - MAGIC.length);
+          const file = new Uint8Array(MAGIC.length + stream.byteLength);
           file.set(MAGIC);
           file.set(stream, MAGIC.length);
           await openBytes(file, ev.call.replace(/[^\w.-]+/g, "") + ".sbrd");

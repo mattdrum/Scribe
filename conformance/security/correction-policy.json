@@ -1,0 +1,10 @@
+{
+  "status": "V1 policy cases using fictional authors; no exploit streams",
+  "vectors": [
+    {"name": "claimed_origin_match", "parent_origin": "SIM01", "reply_origin": "SIM01", "signature": "none", "authoritative": false},
+    {"name": "unknown_origins", "parent_origin": null, "reply_origin": null, "signature": "none", "authoritative": false},
+    {"name": "different_claims", "parent_origin": "SIM01", "reply_origin": "SIM02", "signature": "none", "authoritative": false},
+    {"name": "signed_but_not_verified_by_viewer", "parent_origin": "SIM01", "reply_origin": "SIM01", "signature": "present", "authoritative": false},
+    {"name": "verified_authorship_not_authority", "parent_origin": "SIM01", "reply_origin": "SIM01", "signature": "verified", "authoritative": false}
+  ]
+}

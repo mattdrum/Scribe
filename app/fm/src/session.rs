@@ -1,5 +1,6 @@
 //! One radio session: bulletin audio, listen, CW ID, level and waterfall.
 
+use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
 use crate::airtime::{estimate, lead_symbols, Airtime, LEAD_DEFAULT_S};
@@ -10,6 +11,7 @@ use crate::resample::Decimator;
 
 pub const BULLETIN_NAME: &str = "bulletin";
 const ID_INTERVAL: Duration = Duration::from_secs(10 * 60);
+const MAX_PENDING_EVENTS: usize = 40; // Same ceiling as the desktop viewer log.
 
 #[derive(Clone, Debug)]
 pub enum Event {
@@ -28,7 +30,7 @@ pub struct Radio {
     session: bool,
     started: Option<Instant>,
     last_id: Option<Instant>,
-    pending: Vec<Event>,
+    pending: VecDeque<Event>,
     level: f32,
     row: Vec<u8>,
     hist: Vec<f32>,
@@ -48,7 +50,7 @@ impl Radio {
             session: false,
             started: None,
             last_id: None,
-            pending: Vec::new(),
+            pending: VecDeque::new(),
             level: 0.0,
             row: vec![0; 96],
             hist: Vec::new(),
@@ -85,7 +87,7 @@ impl Radio {
         let pcm = modem::encode_frames(&b.frames, &b.base_call, noise)?;
         self.note_session();
         let air = estimate(framing::application_len(document, &b.suffix), mode, parity, lead_s.max(0.0))?;
-        self.pending.push(Event::Status {
+        self.queue_event(Event::Status {
             text: format!(
                 "Bulletin queued, {:.2} s, {} data frame{} + {} parity, mode {mode}.",
                 air.seconds,
@@ -109,7 +111,7 @@ impl Radio {
         let mut modem = Modem::new()?;
         let pcm = modem.encode(text.as_bytes(), text.len(), &base, noise, true)?;
         self.note_session();
-        self.pending.push(Event::Status { text: "Rattlegram text queued.".into() });
+        self.queue_event(Event::Status { text: "Rattlegram text queued.".into() });
         Ok(pcm)
     }
 
@@ -125,7 +127,7 @@ impl Radio {
         self.listening = true;
         self.note_session();
         self.frame_line = "listening".into();
-        self.pending.push(Event::Status { text: "Listening. Hold the phone against the radio speaker.".into() });
+        self.queue_event(Event::Status { text: "Listening. Hold the phone against the radio speaker.".into() });
         Ok(())
     }
 
@@ -185,11 +187,19 @@ impl Radio {
     }
 
     pub fn take_events(&mut self) -> Vec<Event> {
-        std::mem::take(&mut self.pending)
+        self.pending.drain(..).collect()
+    }
+
+    fn queue_event(&mut self, event: Event) {
+        // A stalled UI cannot allow capture callbacks to grow the queue.
+        if self.pending.len() >= MAX_PENDING_EVENTS {
+            self.pending.pop_front();
+        }
+        self.pending.push_back(event);
     }
 
     pub fn note(&mut self, text: impl Into<String>) {
-        self.pending.push(Event::Status { text: text.into() });
+        self.queue_event(Event::Status { text: text.into() });
     }
 
     fn note_session(&mut self) {
@@ -207,21 +217,21 @@ impl Radio {
                     if framing::parse_header(&fr.payload, fr.mode).is_some() {
                         self.frame_line = format!("frame from {} (collecting)", fr.call);
                     } else if let Some(text) = framing::rattlegram_text(&fr.payload) {
-                        self.pending.push(Event::Text { call: fr.call, text });
+                        self.queue_event(Event::Text { call: fr.call, text });
                     } else if !fr.payload.is_empty() {
-                        self.pending.push(Event::Status {
+                        self.queue_event(Event::Status {
                             text: format!("Frame from {} did not decode as text or a bulletin.", fr.call),
                         });
                     }
                 }
-                Err(e) => self.pending.push(Event::Status { text: e }),
+                Err(e) => self.queue_event(Event::Status { text: e }),
             }
         }
     }
 
     fn got_bulletin(&mut self, msg: Assembled) {
         self.frame_line = format!("bulletin {}/{} complete", msg.data_frames, msg.data_frames);
-        self.pending.push(Event::Bulletin {
+        self.queue_event(Event::Bulletin {
             call: msg.callsign,
             msg_id: msg.msg_id,
             document: msg.document,
@@ -316,5 +326,23 @@ fn fft(re: &mut [f32], im: &mut [f32]) {
             i += len;
         }
         len <<= 1;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pending_queue_keeps_only_latest_events_until_polled() {
+        let mut radio = Radio::new().unwrap();
+        for i in 0..MAX_PENDING_EVENTS + 2 {
+            radio.note(i.to_string());
+        }
+        let entries = radio.take_events();
+        assert_eq!(entries.len(), MAX_PENDING_EVENTS);
+        assert!(matches!(entries.first(), Some(Event::Status { text }) if text == "2"));
+        assert!(matches!(entries.last(), Some(Event::Status { text }) if text == "41"));
+        assert!(radio.take_events().is_empty());
     }
 }

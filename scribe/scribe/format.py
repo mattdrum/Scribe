@@ -91,12 +91,63 @@ class W:
         self.b += d
 
 
+from .textcode import DecodeTextArithmetic, DecodeTextLimit, MAX_OUTPUT as MAX_STX_OUTPUT
+
+MAX_INPUT_BYTES = 4 * 1024 * 1024
+INPUT_LIMIT_NOTE = "input exceeds the SCRIBE receive limit"
+
+
+class ReceiveInputLimit(ValueError):
+    """The untrusted byte buffer is too large to admit before copying."""
+
+
+def receive_bytes(data) -> bytes:
+    """Check the actual buffer byte size before copying, including wide views."""
+    if type(data) is bytes:
+        if len(data) > MAX_INPUT_BYTES:
+            raise ReceiveInputLimit(INPUT_LIMIT_NOTE)
+        return data
+    # A memoryview acquires the buffer without coercing it or copying bytes.
+    # nbytes measures storage, not the first dimension or element count.
+    with memoryview(data) as view:
+        if view.nbytes > MAX_INPUT_BYTES:
+            raise ReceiveInputLimit(INPUT_LIMIT_NOTE)
+        return view.tobytes()
+
+
+MAX_RECEIVE_WORK = 1 << 24
+RECEIVE_WORK_NOTE = "receive work exceeds the per-stream limit"
+
+
+class ReceiveWorkLimit(ValueError):
+    pass
+
+
+class ReceiveFuel:
+    def __init__(self, remaining=MAX_RECEIVE_WORK, stx_remaining=MAX_STX_OUTPUT):
+        self.remaining = remaining
+        self.stx_remaining = stx_remaining
+        self.exhausted = False
+
+    def charge(self, amount):
+        if self.exhausted or amount > self.remaining:
+            self.remaining = 0
+            self.exhausted = True
+            raise ReceiveWorkLimit(RECEIVE_WORK_NOTE)
+        self.remaining -= amount
+
+
 class R:
     """Byte reader."""
-    def __init__(self, b: bytes, pos=0, end=None):
+    def __init__(self, b: bytes, pos=0, end=None, *, fuel=None):
         self.b = b
+        self.fuel = fuel
         self.p = pos
         self.end = len(b) if end is None else end
+
+    def charge(self, amount):
+        if self.fuel is not None:
+            self.fuel.charge(amount)
 
     def more(self):
         return self.p < self.end
@@ -104,19 +155,23 @@ class R:
     def u8(self):
         if self.p >= self.end:
             raise ValueError("read past end")
+        self.charge(1)
         v = self.b[self.p]
         self.p += 1
         return v
 
     def u(self):
         v = 0
-        sh = 0
-        while True:
+        for sh in range(0, 64, 7):
             x = self.u8()
+            # Match the portable u64 primitive. Non-minimal encodings within
+            # this bound still decode without rewriting the carried bytes.
+            if sh == 63 and x & 0xFE:
+                raise ValueError("varint overflow")
             v |= (x & 0x7F) << sh
-            sh += 7
             if not x & 0x80:
                 return v
+        raise ValueError("varint overflow")
 
     def s(self):
         return unzz(self.u())
@@ -124,13 +179,10 @@ class R:
     def str(self):
         h = self.u()
         n = h >> 1
-        d = bytes(self.b[self.p:self.p + n])
-        if len(d) != n:
-            raise ValueError("short string")
-        self.p += n
+        d = self.raw(n)
         if h & 1:
             from . import textcode
-            return textcode.decode(d)
+            return textcode.decode(d, fuel=self.fuel)
         s = d.decode("utf-8")
         from . import textcode
         if TEXT_CODING and s and textcode.codable(s) and len(textcode.encode(s)) < n:
@@ -138,12 +190,12 @@ class R:
         return s
 
     def rawstr(self):
-        n = self.u()
-        d = bytes(self.b[self.p:self.p + n])
-        self.p += n
-        return d.decode("utf-8")
+        return self.raw(self.u()).decode("utf-8")
 
     def raw(self, n):
+        if n < 0 or n > min(self.end, len(self.b)) - self.p:
+            raise ValueError("short read")
+        self.charge(n)
         d = bytes(self.b[self.p:self.p + n])
         self.p += n
         return d
@@ -179,7 +231,7 @@ OPS = [
     (0x17, "CAPJOIN", "b"),       # bits0-1 cap (butt,round,square) bits2-3 join (miter,round,bevel)
     (0x18, "DASH", "ulist"),      # dash lengths in grid units, empty = solid
     (0x19, "SHIFT", "u"),         # chain deltas are multiplied by 2**SHIFT (coarse mode)
-    (0x1A, "ALPHA", "b"),         # group opacity 0..255
+    (0x1A, "ALPHA", "b"),         # absolute scope opacity 0..255
     (0x1B, "MARKERS", "b b u"),   # start marker, end marker (0 none 1 arrow 2 open arrow 3 dot 4 bar 5 diamond), size
     (0x1C, "DASHOFF", "u"),       # dash phase in grid units
     # --- palette (normally in H chunk)
@@ -407,6 +459,8 @@ class Chunk:
     # compression (0 raw, 1 zstd, 2 zstd + standard dictionary)
     cmode: int = 0
     dict_version: int = 0
+    # Local decode metadata, absent on a template constructed by the editor.
+    received_tcrc: int | None = None
 
     def _key(self):
         return (self.type, self.ops, self.w, self.h, self.bg, self.pass_, self.tid, self.tcrc,
@@ -464,10 +518,53 @@ def layout_end(layout):
     return LAYOUT_END[id(layout)]
 
 
+class DecodeArithmeticLimit(ValueError):
+    """A framed payload reconstructs a value outside the shared i64 domain."""
+
+
+class DecodeSchematicLimit(ValueError):
+    """A framed SCHEM body cannot be admitted."""
+
+
+def _timeline_ms(ticks):
+    """Convert 10 ms ticks within the shared exact JavaScript integer range."""
+    ms = ticks * 10
+    return ms if 0 <= ms <= (1 << 53) - 1 else None
+
+
+class DecodeTableLimit(ValueError):
+    """A framed payload exceeds the stream's remaining table work."""
+
+
+# Implementation guard, not a normative value; the ADR 0033 target remains TBD.
+MAX_TABLE_WORK = 1 << 20
+
+
+def _checked_i64(value):
+    if not -(1 << 63) <= value < (1 << 63):
+        raise DecodeArithmeticLimit("decoded arithmetic is outside supported bounds")
+    return value
+
+
+def _coordinate_scale(shift):
+    if not 0 <= shift < 63:
+        raise DecodeArithmeticLimit("decoded arithmetic is outside supported bounds")
+    return 1 << shift
+
+
+def _charge_table_work(left, cols, rows):
+    if rows and not cols:
+        raise DecodeTableLimit("table rows require at least one column")
+    work = cols * rows + cols + rows
+    if work > left[0]:
+        raise DecodeTableLimit("table work exceeds the per-stream limit")
+    left[0] -= work
+
+
 def _dec_chain(r: R, pen: Pen, layout, npts):
     hdr = r.u()
     n, nib = hdr >> 1, hdr & 1
-    q = 1 << pen.shift
+    q = _coordinate_scale(pen.shift)
     out = []
     cur = (pen.x, pen.y)
 
@@ -482,7 +579,10 @@ def _dec_chain(r: R, pen: Pen, layout, npts):
         for ref_key, pt_idx in layout:
             ref = cur if ref_key == "cur" else recon[ref_key]
             dx, dy = nxt()
-            recon[pt_idx] = (ref[0] + dx * q, ref[1] + dy * q)
+            recon[pt_idx] = (
+                _checked_i64(ref[0] + _checked_i64(dx * q)),
+                _checked_i64(ref[1] + _checked_i64(dy * q)),
+            )
         g = tuple(recon[i] for i in range(npts))
         out.append(g)
         cur = recon[layout_end(layout)]
@@ -517,7 +617,7 @@ def _single_dec(layout, n, r, pen):
     recon = {}
     for ref_key, i in layout:
         ref = cur if ref_key == "cur" else recon[ref_key]
-        recon[i] = (ref[0] + r.s(), ref[1] + r.s())
+        recon[i] = (_checked_i64(ref[0] + r.s()), _checked_i64(ref[1] + r.s()))
     pen.x, pen.y = recon[layout_end(layout)]
     return tuple(recon[i] for i in range(n))
 
@@ -617,7 +717,7 @@ def encode_ops(ops, w: W, pen: Pen = None):
 _NEST = threading.local()
 
 
-def decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=None):
+def decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=None, *, table_work=None):
     # SPEC 21: the depth counts every nested op body, also one reached through an op codec (a SCHEM
     # custom symbol), so no path can recurse without bound.
     depth = getattr(_NEST, "depth", 0)
@@ -625,12 +725,15 @@ def decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=No
         raise NestingTooDeep(f"op bodies nest deeper than {MAX_NEST_DEPTH} levels")
     _NEST.depth = depth + 1
     try:
-        return _decode_ops(r, end, pen, version, skipped)
+        return _decode_ops(r, end, pen, version, skipped, table_work)
     finally:
         _NEST.depth = depth
 
 
-def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=None):
+def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=None,
+                table_work=None):
+    if table_work is None:
+        table_work = [MAX_TABLE_WORK]
     pen = pen or Pen()
     ops = []
     while r.p < end:
@@ -647,6 +750,8 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
                     if skipped is not None:
                         skipped.append(code)
                     continue
+                except ReceiveWorkLimit:
+                    raise
                 except Exception:
                     r.p = end
                     if skipped is not None:
@@ -661,7 +766,12 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
                 raise ValueError("op length overruns its chunk")
             body = r.raw(n)
             try:
-                args = CODEC[name][1](R(body))
+                if name == "SCHEM":
+                    args = CODEC[name][1](R(body, fuel=r.fuel), table_work=table_work)
+                else:
+                    args = CODEC[name][1](R(body, fuel=r.fuel))
+            except (DecodeSchematicLimit, ReceiveWorkLimit, DecodeTextLimit, DecodeTextArithmetic):
+                raise
             except Exception as e:             # a body we cannot parse: skip it by length
                 if skipped is not None:
                     skipped.append(code)
@@ -678,8 +788,8 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
             elif f == "str":
                 args.append(r.str())
             elif f == "P":
-                x = pen.x + r.s()
-                y = pen.y + r.s()
+                x = _checked_i64(pen.x + r.s())
+                y = _checked_i64(pen.y + r.s())
                 pen.x, pen.y = x, y
                 args.append((x, y))
             elif f in ("C3", "Q2", "S2"):
@@ -697,6 +807,8 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
             elif f == "TBL":
                 flags = r.u8()
                 ncols, nrows, rowh = r.u(), r.u(), r.u()
+                _charge_table_work(table_work, ncols, nrows)
+                r.charge(ncols * nrows + ncols + nrows)
                 colw = [r.u() for _ in range(ncols)]
                 cells = []
                 for _ in range(nrows):
@@ -710,10 +822,8 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
                     cells.append(row)
                 args.append((flags, colw, rowh, cells))
             elif f == "ops":
-                n = r.u()
-                e = r.p + n
-                args.append(decode_ops(r, e, Pen()))
-                r.p = e
+                body = r.raw(r.u())
+                args.append(decode_ops(R(body, fuel=r.fuel), len(body), Pen(), version, skipped, table_work=table_work))
             elif f == "NOTES":
                 ns = []
                 pv = 100
@@ -728,13 +838,17 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
                 ks = []
                 pt = pv = 0
                 for _ in range(r.u()):
-                    pt += r.u()
-                    pv += r.s()
+                    pt = _checked_i64(pt + _checked_i64(r.u()))
+                    pv = _checked_i64(pv + r.s())
                     ks.append((pt, pv))
                 args.append(ks)
             else:
                 args.append(dec_field(r, f))
+        if name == "TIMELINE" and _timeline_ms(args[0]) is None:
+            raise DecodeArithmeticLimit("decoded arithmetic is outside supported bounds")
         if name == "SHIFT":
+            if args[0] >= 1 << 32:
+                raise DecodeArithmeticLimit("decoded arithmetic is outside supported bounds")
             pen.shift = args[0]
         ops.append((name, *args))
     return ops
@@ -783,7 +897,7 @@ def _deltas_to_pts(vals, dim, q=1):
     prev = [0] * dim
     out = []
     for i in range(0, len(vals), dim):
-        prev = [prev[k] + vals[i + k] * q for k in range(dim)]
+        prev = [_checked_i64(prev[k] + _checked_i64(vals[i + k] * q)) for k in range(dim)]
         out.append(tuple(prev))
     return out
 
@@ -879,12 +993,12 @@ def dec_field(r, f):
         for _ in range(r.u()):
             face = []
             for _ in range(r.u()):
-                prev += r.s(); face.append(prev)
+                prev = _checked_i64(prev + r.s()); face.append(prev)
             out.append(face)
         return out
     if f == "GL":
         q = r.u8()
-        return (q, _deltas_to_pts(_dec_deltas(r), 2, 1 << q))
+        return (q, _deltas_to_pts(_dec_deltas(r), 2, _coordinate_scale(q)))
     raise ValueError(f)
 
 
@@ -920,20 +1034,24 @@ def chunk_payload(c: Chunk) -> bytes:
     return bytes(w.b)
 
 
-def parse_payload(t: str, p: bytes, version=CORE_VERSION, skipped=None) -> Chunk:
-    r = R(p)
+def parse_payload(t: str, p: bytes, version=CORE_VERSION, skipped=None, *, table_work=None, fuel=None) -> Chunk:
+    r = R(receive_bytes(p), fuel=fuel)
+    p = r.b
     c = Chunk(t)
     if t == "H":
         c.w, c.h, c.bg = r.u(), r.u(), r.u()
-        c.ops = decode_ops(r, len(p), version=version, skipped=skipped)
+        c.ops = decode_ops(r, len(p), version=version, skipped=skipped, table_work=table_work)
     elif t == "D":
         c.pass_ = r.u8()
-        c.ops = decode_ops(r, len(p), version=version, skipped=skipped)
+        c.ops = decode_ops(r, len(p), version=version, skipped=skipped, table_work=table_work)
     elif t == "T":
+        # Compute from the received logical payload, not normalized operations.
+        r.charge(len(p))
+        c.received_tcrc = crc16(p)
         c.tid, c.w, c.h, c.bg = r.u(), r.u(), r.u(), r.u()
-        c.ops = decode_ops(r, len(p), version=version, skipped=skipped)
+        c.ops = decode_ops(r, len(p), version=version, skipped=skipped, table_work=table_work)
     elif t in ("S", "A", "u", "r"):
-        c.ops = decode_ops(r, len(p), version=version, skipped=skipped)
+        c.ops = decode_ops(r, len(p), version=version, skipped=skipped, table_work=table_work)
     elif t == "G":
         c.page, c.title = r.u(), r.str()
     elif t in ("X", "x"):
@@ -1007,7 +1125,7 @@ def stream_inflate_budget(stream_len: int) -> int:
     return max(STREAM_INFLATE_FLOOR, STREAM_INFLATE_RATIO * stream_len)
 
 
-def _zstd_decomp(data: bytes, dict_bytes=None, budget=None) -> bytes:
+def _zstd_decomp(data: bytes, dict_bytes=None, budget=None, fuel=None) -> bytes:
     import zstandard as zstd
     d = zstd.ZstdCompressionDict(dict_bytes) if dict_bytes else None
     # Reading one byte past the cap tells "too big" from "exactly the cap" without ever holding the
@@ -1016,8 +1134,19 @@ def _zstd_decomp(data: bytes, dict_bytes=None, budget=None) -> bytes:
     stream_limited = budget is not None and budget < cap
     if stream_limited:
         cap = budget
+    if fuel is not None:
+        # Charge the attempted input and maximum output before entering native code;
+        # failures cannot refund it or make a retry free.
+        fuel.charge(len(data) + cap + 1)
+    params = zstd.get_frame_parameters(data)
+    if (params.window_size > CHUNK_INFLATE_MAX or
+            params.content_size not in (zstd.CONTENTSIZE_UNKNOWN, zstd.CONTENTSIZE_ERROR)
+            and params.content_size > cap):
+        raise ValueError("zstd expands past the receive limit (declared window or content size)")
     import io
-    out = zstd.ZstdDecompressor(dict_data=d).stream_reader(io.BytesIO(data)).read(cap + 1)
+    with zstd.ZstdDecompressor(dict_data=d, max_window_size=CHUNK_INFLATE_MAX).stream_reader(
+            io.BytesIO(data), read_across_frames=False) as reader:
+        out = reader.read(cap + 1)
     if len(out) > cap:
         if stream_limited:
             raise ValueError(f"the stream's decompression budget has {cap // 1024} KiB left and this chunk needs more")
@@ -1049,8 +1178,31 @@ def as_stream(b: bytes) -> bytes:
     return b
 
 
-def template_crc(c: Chunk) -> int:
-    return crc16(chunk_payload(c))
+def _template_encode_work(v, fuel, depth=0):
+    """Pre-admit canonical serialization without building a shadow operand tree."""
+    if depth > 4 * MAX_NEST_DEPTH:
+        raise ValueError("template nesting exceeds the render limit")
+    # Cover the header/operand visit and bounded varint/point staging.
+    fuel.charge(24)
+    if isinstance(v, str):
+        # UTF-8 (up to four bytes per scalar), text-code trial, and copying.
+        fuel.charge(16 * len(v))
+    elif isinstance(v, (bytes, bytearray)):
+        fuel.charge(4 * len(v))
+    elif isinstance(v, (tuple, list)):
+        for item in v:
+            _template_encode_work(item, fuel, depth + 1)
+    elif not isinstance(v, (int, float, type(None))):
+        raise ValueError("unsupported template operand")
+
+
+def template_crc(c: Chunk, *, fuel=None) -> int:
+    if fuel is not None:
+        _template_encode_work((c.tid, c.w, c.h, c.bg, c.ops), fuel)
+    payload = chunk_payload(c)
+    if fuel is not None:
+        fuel.charge(len(payload))
+    return crc16(payload)
 
 
 def _frame(typ: str, payload: bytes, cmode=0, dict_bytes=None, dict_version=1, with_crc=True) -> bytes:
@@ -1194,7 +1346,11 @@ def read_header(r, doc, supported=ALL_CAPS, policy="reject", caps_rule="classed"
     doc.caps = r.u()
     doc.libset = r.u()
     if doc.libset == 0:
-        doc.libs = tuple((r.u(), r.u(), r.raw(2)) for _ in range(r.u()))
+        count = r.u()
+        # Every explicit library entry needs two varints and a two-byte hash.
+        if count > (min(r.end, len(r.b)) - r.p) // 4:
+            raise ValueError("short read")
+        doc.libs = tuple((r.u(), r.u(), r.raw(2)) for _ in range(count))
     missing = doc.caps & ~supported
     doc.unsupported = missing           # capabilities the sender used and this decoder lacks
     for name, (bit, must) in CAPS.items():
@@ -1221,20 +1377,51 @@ def read_header(r, doc, supported=ALL_CAPS, policy="reject", caps_rule="classed"
 
 
 def set_caps(b: bytes, remove: int = ADVISORY_CAPS, add: int = 0) -> bytes:
-    """Rewrite only the `caps` field of a stream or file (SPEC 3.1.1). Chunks and their CRCs are untouched.
-    The default removes the advisory bits, which makes a message acceptable to a receiver that predates them.
-    A signature that covers the stream prefix (SIG) no longer verifies after this, so sign the compat form."""
-    magic = b""
-    if b[:1] == b"\x89":
-        magic, b = b[:len(FILE_MAGIC)], b[len(FILE_MAGIC):]
-    r = R(b)
+    """Rewrite only established advisory advertisements on a verified unsigned V1 stream.
+
+    Other bits are not safe to edit merely because SCRIBE-ID1 excludes the field.
+    Keep exact bytes for a no-op, including an accepted non-minimal representation.
+    """
+    b = receive_bytes(b)
+    raw = as_stream(b)
+    r = R(raw)
     ver = r.u8()
-    caps_start = r.p
     caps = r.u()
-    rest = b[r.p:]
+    target = (caps & ~remove) | add
+    if target == caps:
+        return b
+    if (caps ^ target) & ~ADVISORY_CAPS:
+        raise ValueError("only established advisory capability bits may be rewritten")
+    if ver != CORE_VERSION:
+        raise ValueError("cannot rewrite capability bits for an unfamiliar version")
+
+    # Validate outer framing before inspecting recorded ops. A signed prefix
+    # must stay byte-for-byte intact, even when the sender's SIG cap is absent
+    # or the verifier does not know the key. Fail closed when records cannot be
+    # inspected, rather than rewriting a possibly protected prefix.
+    from .refs import full_digest
+    full_digest(raw)
+    report = []
+    doc = decode(raw, report=report, policy="reject")
+    if (doc.undecodable or any(state.startswith("error") for _, state in report)
+            or any(w.startswith("Skipped ") for w in doc.warnings)):
+        raise ValueError("cannot safely inspect signed-prefix status")
+
+    def has_sig(ops):
+        for name, *args in ops:
+            if name == "SIG":
+                return True
+            for arg in args:
+                if isinstance(arg, list) and arg and isinstance(arg[0], tuple) and isinstance(arg[0][0], str):
+                    if has_sig(arg):
+                        return True
+        return False
+
+    if any(has_sig(c.ops) for c in doc):
+        raise ValueError("cannot rewrite a stream that carries a signed prefix")
     w = W()
-    w.u((caps & ~remove) | add)
-    return bytes(magic) + bytes([ver]) + bytes(w.b) + rest
+    w.u(target)
+    return b[:len(b) - len(raw)] + bytes([ver]) + bytes(w.b) + raw[r.p:]
 
 
 def encode(doc, with_crc=True, header=True, compress=None, dict_bytes=None, dict_version=1, file=None) -> bytes:
@@ -1257,7 +1444,7 @@ def encode(doc, with_crc=True, header=True, compress=None, dict_bytes=None, dict
 
 
 def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
-           supported=ALL_CAPS, dicts=None, caps_rule="classed"):
+           supported=ALL_CAPS, dicts=None, caps_rule="classed", *, _fuel=None):
     """Decode a stream. Chunks failing CRC or a missing zstd dictionary are skipped.
     report (list) receives (chunk_type, status) tuples.
     policy "reject": raise ScribeReject for unknown must-understand content (caps,
@@ -1267,6 +1454,7 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
     "best-effort": also keep going past unknown extensions and cap bits.
     Both forms are accepted and auto-detected: a file starts with FILE_MAGIC, a stream starts with the
     version byte (< 0x80). header=False reads bare chunks (no header at all)."""
+    b = receive_bytes(b)
     if dicts is None:
         dicts = standard_dicts()
     form = "stream"
@@ -1276,7 +1464,8 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
                              "send it as binary)")
         b = b[len(FILE_MAGIC):]
         form = "file"
-    r = R(b)
+    fuel = ReceiveFuel() if _fuel is None else _fuel
+    r = R(b, fuel=fuel)
     doc = Doc()
     doc.form = form
     effective = policy
@@ -1284,9 +1473,11 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
         effective = read_header(r, doc, supported, policy, caps_rule)
     warn = list(doc.warnings)
     undec = []
-    skipped_ops = []
+    from .notice import SkippedOps
+    skipped_ops = SkippedOps()
     seen = 0
     inflate_left = stream_inflate_budget(len(b))
+    table_work = [MAX_TABLE_WORK]
     while r.more():
         seen += 1
         if seen > MAX_CHUNKS:
@@ -1294,6 +1485,7 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
             break
         start = r.p
         try:
+            fuel.charge(1)
             typ_b = r.u8()
             compressed = typ_b & CHUNK_COMP_FLAG
             t = chr(typ_b & 0x7F)
@@ -1301,19 +1493,20 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
             p = r.raw(n)
             if with_crc:
                 crc = struct.unpack(">H", r.raw(2))[0]
+                fuel.charge(r.p - start - 2)
                 if crc != crc16(b[start:start + (r.p - start - 2)]):
                     if report is not None:
                         report.append((t, "crc-fail"))
                     continue
             cmode = dver = 0
             if compressed:
-                pr = R(p)
+                pr = R(p, fuel=fuel)
                 cmode = pr.u()
                 if cmode == COMP_ZSTD_DICT:
                     dver = pr.u()
                 try:
                     if cmode == COMP_ZSTD:
-                        p = _zstd_decomp(p[pr.p:], None, inflate_left)
+                        p = _zstd_decomp(p[pr.p:], None, inflate_left, fuel)
                     elif cmode == COMP_ZSTD_DICT:
                         if dver not in dicts:
                             from .libs import mismatch_notice
@@ -1325,10 +1518,10 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
                             if report is not None:
                                 report.append((t, "undecodable"))
                             continue
-                        p = _zstd_decomp(p[pr.p:], dicts[dver], inflate_left)
+                        p = _zstd_decomp(p[pr.p:], dicts[dver], inflate_left, fuel)
                     else:
                         raise ValueError(f"unknown cmode {cmode}")
-                except ScribeUndecodable:
+                except (ScribeUndecodable, ReceiveWorkLimit):
                     raise
                 except Exception as e:
                     reason = f"Chunk '{t}' could not be decompressed (cmode {cmode}): {e}"
@@ -1343,13 +1536,13 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
                     raise ScribeReject(f"unknown must-understand chunk type {t!r}")
                 if is_critical(t):
                     # keep a placeholder so the renderer can flag the picture as incomplete
-                    c = parse_payload(t, p, version=doc.version, skipped=skipped_ops)
+                    c = parse_payload(t, p, version=doc.version, skipped=skipped_ops, table_work=table_work, fuel=fuel)
                     c.cmode, c.dict_version = cmode, dver
                     doc.append(c)
                 if report is not None:
                     report.append((t, "unknown-critical" if is_critical(t) else "unknown-skipped"))
                 continue
-            c = parse_payload(t, p, version=doc.version, skipped=skipped_ops)
+            c = parse_payload(t, p, version=doc.version, skipped=skipped_ops, table_work=table_work, fuel=fuel)
             c.cmode, c.dict_version = cmode, dver
             if effective == "reject":
                 xm = _find_xopm(c.ops)
@@ -1362,7 +1555,14 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
                 report.append((t, "ok"))
         except ScribeReject:
             raise
-        except NestingTooDeep as e:     # SPEC 21: the chunk is framed correctly, so only it is lost
+        except ReceiveWorkLimit as e:
+            warn.append(str(e))
+            if report is not None:
+                report.append(("?", "work-limit"))
+            break
+        except (NestingTooDeep, DecodeArithmeticLimit, DecodeTableLimit, DecodeSchematicLimit,
+                DecodeTextLimit, DecodeTextArithmetic) as e:
+            # The chunk is framed correctly, so only it is lost.
             reason = f"Chunk '{t}' could not be decoded: {e}"
             undec.append((t, reason))
             warn.append(reason)
@@ -1373,9 +1573,10 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
             if report is not None:
                 report.append(("?", f"error {e}"))
             break
-    if skipped_ops:
-        codes = ", ".join(f"0x{c:02x}" for c in skipped_ops)
-        warn.append(f"Skipped {len(skipped_ops)} unknown op(s) ({codes}) from a newer core version.")
+    if skipped_ops.count:
+        warn.append(skipped_ops.message())
+    doc.receive_work_left = fuel.remaining
+    doc.receive_stx_left = fuel.stx_remaining
     doc.warnings = tuple(warn)
     doc.undecodable = tuple(undec)
     return doc

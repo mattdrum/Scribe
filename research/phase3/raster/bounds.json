@@ -1,0 +1,68 @@
+{
+  "workloads": {
+    "normal": {
+      "file_bytes": 827,
+      "decode": {
+        "p50_ms": 0.864,
+        "p95_ms": 1.1934,
+        "max_ms": 1.3058
+      },
+      "render_800x480": {
+        "p50_ms": 1.9874,
+        "p95_ms": 2.5295,
+        "max_ms": 6.2104
+      },
+      "warm_trials": 100,
+      "peak_rss_KiB": 37808,
+      "peak_increment_over_predecode_KiB": 2176,
+      "raw_ceiling_candidate_B": 262144,
+      "cairo": "1.18.4"
+    },
+    "near_raw": {
+      "file_bytes": 261829,
+      "decode": {
+        "p50_ms": 195.4407,
+        "p95_ms": 238.6243,
+        "max_ms": 284.3814
+      },
+      "render_800x480": {
+        "p50_ms": 3.1176,
+        "p95_ms": 10.2484,
+        "max_ms": 16.2122
+      },
+      "warm_trials": 100,
+      "peak_rss_KiB": 44176,
+      "peak_increment_over_predecode_KiB": 6708,
+      "raw_ceiling_candidate_B": 262144,
+      "cairo": "1.18.4"
+    },
+    "near_pixel": {
+      "file_bytes": 3646,
+      "decode": {
+        "p50_ms": 2.8834,
+        "p95_ms": 3.4203,
+        "max_ms": 4.199
+      },
+      "render_800x480": {
+        "p50_ms": 19.8523,
+        "p95_ms": 22.4648,
+        "max_ms": 36.383
+      },
+      "warm_trials": 100,
+      "peak_rss_KiB": 77524,
+      "peak_increment_over_predecode_KiB": 39220,
+      "raw_ceiling_candidate_B": 262144,
+      "cairo": "1.18.4"
+    }
+  },
+  "supervisor_test_double": {
+    "250ms_deadline_killed_deliberately_idle_child": true,
+    "Linux_64MiB_AS_limit_refused_96MiB_test_allocation": true
+  },
+  "not_measured": [
+    "device cold measurements",
+    "WASM linear/host memory",
+    "production worker limits",
+    "unified deterministic work or amplification counters"
+  ]
+}

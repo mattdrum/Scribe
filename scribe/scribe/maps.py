@@ -461,7 +461,7 @@ def _tm(t, tl=0):    # time in the record's own units -> stream (signed units si
 
 
 def _utm(v, tl=0):
-    return v + TIME_EPOCH * 10 ** tl
+    return F._checked_i64(v + TIME_EPOCH * 10 ** tl)
 
 
 LAYERS = {"land": 1, "coast": 2, "water": 3, "roads": 4, "contours": 5, "hillshade": 6, "relief": 7,
@@ -548,7 +548,7 @@ def dec_route(r):
         if v & 1:
             items.append(("w", v >> 1))
         else:
-            pla += r.s(); plo += r.s()
+            pla = F._checked_i64(pla + r.s()); plo = F._checked_i64(plo + r.s())
             items.append(("p", pla, plo))
     return [rid, name, flags, items] + ([pr] if pr else [])
 
@@ -610,7 +610,7 @@ def dec_track(r):
     pr = _rprec(r) if fl & 128 else None
     tl = pr.time if pr else 0
     has_e, has_t, regular = fl & 1, fl & 2, fl & 4
-    dt0 = r.u() if regular else 0
+    dt0 = F._checked_i64(r.u()) if regular else 0
     segs = []
     for _ in range(r.u()):
         n = r.u()
@@ -621,14 +621,14 @@ def dec_track(r):
         tm = _utm(r.s(), tl) if has_t else None
         dla, dlo = _dec_series(r, n - 1), _dec_series(r, n - 1)
         dele = _dec_series(r, n - 1) if has_e else None
-        dtm = ([dt0] * (n - 1) if regular else _dec_series(r, n - 1)) if has_t else None
+        dtm = _dec_series(r, n - 1) if has_t and not regular else None
         sg = [(la, lo, ele, tm)]
         for i in range(n - 1):
-            la += dla[i]; lo += dlo[i]
+            la = F._checked_i64(la + dla[i]); lo = F._checked_i64(lo + dlo[i])
             if has_e:
-                ele += dele[i]
+                ele = F._checked_i64(ele + dele[i])
             if has_t:
-                tm += dtm[i]
+                tm = F._checked_i64(tm + (dt0 if regular else dtm[i]))
             sg.append((la, lo, ele, tm))
         segs.append(sg)
     return [tid, name, fl & 3, segs] + ([pr] if pr else [])
@@ -663,7 +663,7 @@ def dec_area(r):
         dla, dlo = _dec_series(r, n - 1), _dec_series(r, n - 1)
         ring = [(la, lo)]
         for i in range(n - 1):
-            la += dla[i]; lo += dlo[i]
+            la = F._checked_i64(la + dla[i]); lo = F._checked_i64(lo + dlo[i])
             ring.append((la, lo))
         rings.append(ring)
     return [aid, name, flags, rings] + ([pr] if pr else [])

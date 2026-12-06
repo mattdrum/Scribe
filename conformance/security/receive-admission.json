@@ -1,0 +1,6 @@
+[
+  {
+    "name": "empty compressed body preserves an independent drawing",
+    "wire_hex": "89534352420d0a1a010001c4010115bb440201007dfc"
+  }
+]

@@ -1,0 +1,54 @@
+{
+  "provenance": "Literal SPEC_V1 section 6 framing assembled by hand; SHA-256 via OpenSSL before using either implementation. Library hint values are synthetic; no installed table is needed to hash the bytes.",
+  "domain_prefix_ascii": "SCRIBE-ID1",
+  "vectors": [
+    {
+      "name": "default_minimal",
+      "stream_hex": "0100014803201802b5cb440a00100111003402040a0817e4",
+      "preimage_suffix_hex": "01014803201802440a00100111003402040a08",
+      "sha256": "1e47b3b2b95ee1beaa565456fbe6ffc1f616e84ccc91e27efaf157d6b072017f"
+    },
+    {
+      "name": "default_nonminimal_libset",
+      "stream_hex": "010081004803201802b5cb440a00100111003402040a0817e4",
+      "preimage_suffix_hex": "0181004803201802440a00100111003402040a08",
+      "sha256": "5ca9a4396753e999b3c792e2102d34ab531b879b7c95e98d02eced203adc4a29"
+    },
+    {
+      "name": "default_nonminimal_caps",
+      "stream_hex": "018000014803201802b5cb440a00100111003402040a0817e4",
+      "preimage_suffix_hex": "01014803201802440a00100111003402040a08",
+      "sha256": "1e47b3b2b95ee1beaa565456fbe6ffc1f616e84ccc91e27efaf157d6b072017f"
+    },
+    {
+      "name": "explicit_minimal",
+      "stream_hex": "01000001010112344803201802b5cb440a00100111003402040a0817e4",
+      "preimage_suffix_hex": "010001010112344803201802440a00100111003402040a08",
+      "sha256": "4870153887f6c2f4e8133560487918418e80b3f2ddf070aeab93bc98c7c40df7"
+    },
+    {
+      "name": "explicit_nonminimal_libset",
+      "stream_hex": "0100800001010112344803201802b5cb440a00100111003402040a0817e4",
+      "preimage_suffix_hex": "01800001010112344803201802440a00100111003402040a08",
+      "sha256": "e32be9cdaeb42f6d60b66a0077f6983b0045ad792b08d490708a309e57eb21ba"
+    },
+    {
+      "name": "explicit_nonminimal_fields",
+      "stream_hex": "01000081008100810012344803201802b5cb440a00100111003402040a0817e4",
+      "preimage_suffix_hex": "010081008100810012344803201802440a00100111003402040a08",
+      "sha256": "5cc43821eea6b1718f9a11400947d087a9fcc1cbe075883c5e9c6064910909f8"
+    },
+    {
+      "name": "explicit_two_entries",
+      "stream_hex": "0100000201011234040256784803201802b5cb440a00100111003402040a0817e4",
+      "preimage_suffix_hex": "01000201011234040256784803201802440a00100111003402040a08",
+      "sha256": "4f7fe0050253ad21acb5565190775217531ba97aa101bb12d369e2b9ae15b85c"
+    },
+    {
+      "name": "explicit_two_entries_changed_hint",
+      "stream_hex": "0100000201011234040256794803201802b5cb440a00100111003402040a0817e4",
+      "preimage_suffix_hex": "01000201011234040256794803201802440a00100111003402040a08",
+      "sha256": "fd57c1fe71309e4f380a5d59b71d48e9158c7e70e42c9d6c2d3bcd5da1b338a5"
+    }
+  ]
+}

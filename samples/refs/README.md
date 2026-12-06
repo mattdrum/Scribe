@@ -30,13 +30,11 @@ Also in the directory: `parent.png`, `annotation_overlay.png` (the annotation wi
 
 `msg3_alone.png` is msg3 when neither parent has arrived.
 
-## 3. A correction supersedes a typo'd net report
+## 3. A compact proposed correction to a net report
 
-![correction](correction/correction.png)
+The net report (59 B on top of the cached 230 B template) says 71 check-ins; the proposal carries 17. It is **27 bytes**: a `p` chunk of 13 B (relation `supersede`, field selector `fields[3:4]`) and an `F` chunk with one value. Re-sending the whole report would be 59 B, so the proposal costs 54% less.
 
-The net report (59 B on top of the cached 230 B template) says 71 check-ins; the correct count is 17. The correction is **27 bytes**: a `p` chunk of 13 B (supersede, field selector `fields[3:4]`) and an `F` chunk with one value. Re-sending the whole report would be 59 B, so the correction is 54% smaller, and the receiver shows the corrected report with the original stamped SUPERSEDED. A correction from a different callsign is not honoured: `correction_from_stranger.png` shows it as a reply with the note "correction not from the original sender".
-
-Images: `report_as_first_received.png`, `corrected.png`, `report_superseded.png`, `correction.png`, `correction_from_stranger.png`.
+The current viewer shows it separately as a proposed change, without replacing the original, regardless of the claimed sender or signature. The PNGs labeled “corrected” or “superseded” are historical examples from before this policy and do not depict current receiver behavior. See [ADR 0040](../../docs/adr/0040-untrusted-corrections.md).
 
 ## 4. Orphans: the parent never arrived
 

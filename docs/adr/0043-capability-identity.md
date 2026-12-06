@@ -1,0 +1,11 @@
+# ADR 0043: Content identity does not authorize interpretation reuse
+
+**Status:** Phase 4 defensive implementation note; draft. No new assignments or freeze.
+
+The SCRIBE-ID1 hash domain stays unchanged: the entire caps field is excluded. The only bits legitimately editable as a forwarding rewrite are the already-established advisory meanings for dimensions, refs, equipment, lexicon, template references and forms (indices 13–18). These features identify themselves in framed content. The rewrite is restricted to a validated byte-01 stream whose signed-prefix status can be established. Keep signed, unfamiliar or uninspectable bytes unchanged. Ignore-only and unknown optional flags are not permission to edit them. A no-op preserves exact serialization.
+
+Independently interpret each receipt under the receiver's active capability policy. A content-cache match does not carry a semantic verdict, requisite support, conformance, operator confirmation or authority from a different receipt. Keep the original carried cap snapshot. On a completely framed, CRC-valid same-ID receipt with conflicting non-advisory caps, mark the content ID ambiguous for context-free resolution; do not prefer a less restrictive declaration. Record this conflict even if strict interpretation rejects one copy. Keep only a bounded recent set of rejected declarations and no rejected payload; eviction never implies that an unseen future receipt meets all requirements. An invalid or partial receipt cannot create a conflict. The first copy remains recoverable for inspection, but the conflicting ID is not offered as a context-free reference target. Do not mistake rejection of presentation for failed frame validation.
+
+**Vectors:** `scribe/tests/test_identity_admission.py` verifies unchanged ID and valid reference resolution after an allowed advisory edit, received verdict and reference isolation with mandatory caps in either order, strict-reject precedence, unknown/non-advisory rewrite refusal, and a synthetic verified signed-prefix rewrite refusal. No trust policy or key authority is granted by these tests.
+
+**Wire/compatibility impact:** 0 bytes; valid carried IDs are preserved. Older viewers can still be supported by removal of the known advisory bits where safe. A future content-ID version would require its own explicit decision.

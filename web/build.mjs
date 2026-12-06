@@ -64,11 +64,17 @@ for (const name of readdirSync(join(dist, "pkg"))) {
   if (name.endsWith(".d.ts") || name === "package.json") rmSync(join(dist, "pkg", name));
 }
 
-for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "basemap.json", "site.css", "app.js", "qso-cards.js", "schematic-inspector.js", "circuit-editor.js", "model.js", "animation.js", "core.js"]) {
+for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "basemap.json", "site.css", "app.js", "qso-cards.js", "schematic-inspector.js", "circuit-editor.js", "animation.js", "core.js"]) {
   copyFileSync(join(web, name), join(dist, name));
 }
 
 copyFileSync(join(root, "app/web/audio.js"), join(dist, "audio.js"));
+copyFileSync(join(root, "app/web/pages.mjs"), join(dist, "pages.mjs"));
+// model.js is also imported directly by Node-based tooling; use the bundled
+// helper path for browsers that serve the static site out of dist.
+writeFileSync(join(dist, "model.js"), readFileSync(join(web, "model.js"), "utf8")
+  .replace('"../app/web/pages.mjs"', '"./pages.mjs"'));
+copyFileSync(join(root, "app/web/receive-input.mjs"), join(dist, "receive-input.mjs"));
 copyFileSync(join(root, "app/web/basemap.js"), join(dist, "basemap.js"));
 
 cpSync(join(root, "app/web/radio"), join(dist, "radio"), {recursive: true});

@@ -3,10 +3,11 @@
 import argparse
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 from scribe.asm import assemble
 from scribe.format import FILE_MAGIC, decode, as_file
-from scribe.render import render_png
+from scribe import render
 from scribe.tiles import configure
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,8 +22,24 @@ def build(dest, stem, asm, renders):
         raise ValueError(f"{asm} must declare file form")
     doc = decode(raw, policy="reject")
     (dest / stem.with_suffix(".sbrd")).write_bytes(raw)
-    for path, size in renders:
-        render_png(doc, str(dest / path), size=size)
+    # These offline arts use only the bundled public-domain Natural Earth layer.
+    # Its acknowledgement lives in About. Never suppress third-party tile credits.
+    views = [op for chunk in doc for op in chunk.ops if op[0] == "MAPVIEW"]
+    if any((op[-1] & 15) not in (0, 2) for op in views):
+        raise ValueError(f"{asm}: third-party tiles are not allowed in front art")
+    with patch.object(render.Interpreter, "paint_attributions", lambda self: None, create=True):
+        for path, size in renders:
+            pixels = size[0] * size[1]
+            if pixels > 4640 * 3040:
+                raise ValueError(f"{path}: exceeds the offline artwork export limit")
+            info = {}
+            # The 4x export is a fixed-size, trusted offline authoring job. Its
+            # largest background shape can cover the canvas in one transaction.
+            # Do not change the lower receiver-side bound used by applications.
+            with patch.object(render, "OFFSCREEN_PIXEL_LIMIT", max(render.OFFSCREEN_PIXEL_LIMIT, pixels)):
+                render.render_png(doc, str(dest / path), size=size, info=info)
+            if any(info[k] for k in ("warnings", "incomplete", "notices")):
+                raise ValueError(f"{asm}: incomplete render: {info}")
     return raw
 
 

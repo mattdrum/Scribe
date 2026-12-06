@@ -300,7 +300,13 @@ def _enc_value(w: W, t: str, v):
 
 
 def _dec_value(r: R, t: str, keyed=False):
-    read_string = r.rawstr if keyed else r.str
+    def read_string():
+        if keyed:
+            return r.rawstr()
+        try:
+            return r.str()
+        except UnicodeDecodeError as error:
+            return error.object.hex()
     if t == "str":
         return read_string()
     if t == "grid":
@@ -415,12 +421,20 @@ def decode_fields(fields):
         typ = TYPES[t]
         v = field.value
         if t in CUSTOM_ENUMS and isinstance(v, wire.TypedValue) and (v.type_id, v.version) == (typ["id"], 0):
-            value = v.payload.decode("utf-8")
+            try:
+                value = v.payload.decode("utf-8")
+            except UnicodeDecodeError:
+                unknown.append(field.slot_id)
+                continue
         elif field.wire_class != slot.get("wire_class", typ["wire_class"]):
             unknown.append(field.slot_id)
             continue
         elif t in ("str", "call"):
-            value = norm(name, v.decode("utf-8"))
+            try:
+                value = norm(name, v.decode("utf-8"))
+            except UnicodeDecodeError:
+                unknown.append(field.slot_id)
+                continue
         elif t == "image":
             body = R(v)
             kind = body.u()
@@ -450,7 +464,11 @@ def decode_fields(fields):
             value = v
         elif t == "qsos":
             body = R(v)
-            value = _dec_value(body, t, keyed=True)
+            try:
+                value = _dec_value(body, t, keyed=True)
+            except UnicodeDecodeError:
+                unknown.append(field.slot_id)
+                continue
             if body.p != body.end:
                 raise ValueError("invalid QSO rows length")
         elif name in BY_NAME or t in {"grid", "date", "utc", "rst", "freq", "uint", "qslreq"}:

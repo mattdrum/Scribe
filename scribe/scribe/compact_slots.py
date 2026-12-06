@@ -83,7 +83,7 @@ def unpack(block, *, fuel=None):
                     raise ValueError("short QSO block")
                 value = r.raw(size)
             else:
-                value = r.str().encode("utf-8")
+                value = _tagged_bytes(r)
             fields.append(wire.Field(sid, wc, value))
         if r.more():
             raise ValueError("trailing compact data")
@@ -97,11 +97,22 @@ SHORT_LAST = SHORT_BASE + 48
 ENUM_OTHER = {7: (5, 23), 8: (6, 0)}  # frozen slot: (type ID, other index)
 
 
+def _tagged_bytes(r):
+    tag = r.u()
+    data = r.raw(tag >> 1)
+    if tag & 1:
+        from . import textcode
+        return textcode.decode(data, fuel=r.fuel).encode("utf-8")
+    return data
+
+
 def _copy_row_text(r, w, to_short):
     if to_short:
         w.str(wire._blob(r).decode("utf-8"), coding=True)
     else:
-        w.rawstr(r.str())
+        data = _tagged_bytes(r)
+        w.u(len(data))
+        w.raw(data)
 
 
 def _qso_rows(r, w, to_short):
@@ -186,7 +197,7 @@ def _read_short(r, count):
             v = wire._read_uint(r)
             if sid in ENUM_OTHER and v == ENUM_OTHER[sid][1]:
                 wc = 3
-                v = wire.TypedValue(ENUM_OTHER[sid][0], 0, r.str().encode("utf-8"))
+                v = wire.TypedValue(ENUM_OTHER[sid][0], 0, _tagged_bytes(r))
         elif wc == 1:
             n = wire._read_uint(r)
             v = (n >> 1) ^ -(n & 1)
@@ -195,7 +206,7 @@ def _read_short(r, count):
             _qso_rows(r, body, to_short=False)
             v = bytes(body.b)
         else:
-            v = r.str().encode("utf-8")
+            v = _tagged_bytes(r)
         fields.append(wire.Field(sid, wc, v))
     if r.more():
         raise ValueError("trailing short-tag data")

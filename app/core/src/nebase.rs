@@ -253,7 +253,7 @@ fn paint(it: &mut Interp, scales: &[Scale]) {
                     if it.local_maps {
                         let size = it.st.tsize;
                         if !it.spend(pl.name.len()) { return; }
-                        let width = crate::hershey::advance_width(it.st.font.min(19), &pl.name, size);
+                        let width = crate::hershey::advance_width(it.st.font, &pl.name, size);
                         it.remember_reference_text(start, (x-2., y-size-2., width+4., size+5.));
                         it.reference_cities.push((pl.name.clone(), p));
                     }

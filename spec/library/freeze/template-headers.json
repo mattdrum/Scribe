@@ -760,5 +760,10 @@
     "t_sha256": "63ff7e45eaa1e69f004dc293b8dde016bc70b30a13c5a04f566e574baa5d4f6e",
     "png_sha256": "9729eeaa97056460e4f382f93a44c0765cecd1bc1c77b0e5cc76fc375d066849",
     "rgba_sha256": "650815984751ea1e230fd9d88bd9059e932cd2ab0ad5b8f3da74fafdf70afcac"
+  },
+  {
+    "name": "wide_capability_header",
+    "payload_hex": "881b01070b028080808080808080800100",
+    "expect": "capability peer version 2, unknown bit 63 ignored; card minimum 1"
   }
 ]

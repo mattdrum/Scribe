@@ -40,7 +40,9 @@
    "hash": {
     "alg": 1,
     "digest": "534c3fd9b9af7f1f3bd874d5316628e8496ceda0b58c320eb394f4b3cf85233a"
-   }
+   },
+   "family": 1,
+   "fallback": 27
   },
   {
    "kind": "template-alias",
@@ -50,7 +52,9 @@
    "hash": {
     "alg": 1,
     "digest": "feb47569c0302cd9129fe7dc5b4b8f27e2a927f34e5ba36944be1ed8eb52fdb8"
-   }
+   },
+   "family": 1,
+   "fallback": 27
   },
   {
    "kind": "template-alias",
@@ -60,7 +64,9 @@
    "hash": {
     "alg": 1,
     "digest": "918cbd42f0816d7fa853c003fd07dec0c90f37dd4a7255e67af093aa9e0cbe52"
-   }
+   },
+   "family": 1,
+   "fallback": 27
   },
   {
    "kind": "template-alias",
@@ -70,7 +76,9 @@
    "hash": {
     "alg": 1,
     "digest": "9d6a0a5be0014e9478b3ed1514b41f816494594842960b11f6c920372f65c8ea"
-   }
+   },
+   "family": 1,
+   "fallback": 27
   },
   {
    "kind": "template-alias",
@@ -80,7 +88,9 @@
    "hash": {
     "alg": 1,
     "digest": "396a2e8f2d9a15196e737bf407a1c6f2a02cfbbb77601b314783f4fd2c709ae8"
-   }
+   },
+   "family": 1,
+   "fallback": 27
   },
   {
    "kind": "template-alias",
@@ -90,7 +100,9 @@
    "hash": {
     "alg": 1,
     "digest": "ed0cac6a67cfc96e51358e7566502fb07886e7212976d11df7dcc0cd2de23d07"
-   }
+   },
+   "family": 1,
+   "fallback": 27
   },
   {
    "kind": "template-alias",
@@ -100,7 +112,9 @@
    "hash": {
     "alg": 1,
     "digest": "00e312afc4306e6e49e88123feee62a7a70d42c0404a3887d5d1cc5a21fe45fb"
-   }
+   },
+   "family": 4,
+   "fallback": 80
   },
   {
    "kind": "template-alias",
@@ -110,7 +124,9 @@
    "hash": {
     "alg": 1,
     "digest": "89ef8965676299cceb7d76d7f08d264fda74eb371c16505a02505b192afdbd0c"
-   }
+   },
+   "family": 4,
+   "fallback": 80
   },
   {
    "kind": "template-alias",
@@ -120,7 +136,9 @@
    "hash": {
     "alg": 1,
     "digest": "c2756414c26b991030d3cf086227b5f3ab6ffa7637b4f99348d96dcdf5bcbb5c"
-   }
+   },
+   "family": 3,
+   "fallback": 60
   },
   {
    "kind": "template-alias",
@@ -130,7 +148,9 @@
    "hash": {
     "alg": 1,
     "digest": "164b3cca183a1408a24227b62794934c1efd0262cc746df37f8d07c0e8211a24"
-   }
+   },
+   "family": 3,
+   "fallback": 60
   },
   {
    "kind": "template-alias",
@@ -140,7 +160,9 @@
    "hash": {
     "alg": 1,
     "digest": "3fc80130f8d12030c2e2b1907c6c111d55013e8234d8ea13d41f0504f6ed18ef"
-   }
+   },
+   "family": 3,
+   "fallback": 60
   },
   {
    "kind": "template-alias",
@@ -150,7 +172,9 @@
    "hash": {
     "alg": 1,
     "digest": "223e1f49a344e4cc84f8c1831325b4c243a4ee394f50c64356314c31e5b246eb"
-   }
+   },
+   "family": 3,
+   "fallback": 60
   },
   {
    "kind": "template-alias",
@@ -160,7 +184,9 @@
    "hash": {
     "alg": 1,
     "digest": "9623cb8b108ad09bbcc5349ba2672277563abfb1f00b9049009f4f977cb18c87"
-   }
+   },
+   "family": 3,
+   "fallback": 60
   },
   {
    "kind": "template-alias",
@@ -170,7 +196,9 @@
    "hash": {
     "alg": 1,
     "digest": "7336a7eba783594ea0a423e8a4d18fad3da6d29578109fe96ca18711dc9362b8"
-   }
+   },
+   "family": 1,
+   "fallback": 27
   },
   {
    "kind": "template-alias",
@@ -180,7 +208,9 @@
    "hash": {
     "alg": 1,
     "digest": "f5cd1b609011c7eadc3b9504f90be465d901e1a1f9f4f01cea1a9e9c4e82672e"
-   }
+   },
+   "family": 1,
+   "fallback": 27
   },
   {
    "kind": "template-alias",
@@ -190,7 +220,9 @@
    "hash": {
     "alg": 1,
     "digest": "33eb8944f31465bde75d0f15c925fcd1f74d86b61dc78669a351d503c221787e"
-   }
+   },
+   "family": 1,
+   "fallback": 27
   },
   {
    "kind": "template-alias",
@@ -200,7 +232,9 @@
    "hash": {
     "alg": 1,
     "digest": "0059c821be8491d6d693602381696f2d727a56506922e84e38e06f0b3852ffd2"
-   }
+   },
+   "family": 11,
+   "fallback": 230
   },
   {
    "kind": "template-alias",
@@ -210,7 +244,9 @@
    "hash": {
     "alg": 1,
     "digest": "65896ea179741fc7055927e8c4051abb9dcc8f5aa4853b7ff7804da7a6a10624"
-   }
+   },
+   "family": 11,
+   "fallback": 230
   },
   {
    "kind": "template-alias",
@@ -220,7 +256,9 @@
    "hash": {
     "alg": 1,
     "digest": "2bef2629c3a41926b3487e4fff96f6d3212edeccdc1875a5b2eafcc083a36262"
-   }
+   },
+   "family": 1,
+   "fallback": 27
   },
   {
    "kind": "template-alias",
@@ -230,7 +268,9 @@
    "hash": {
     "alg": 1,
     "digest": "2ae0d3172ce00bb827cea2e3c9108ba21b0c9ed37b29cef5a1acdd1efc09285a"
-   }
+   },
+   "family": 1,
+   "fallback": 27
   },
   {
    "kind": "template-alias",
@@ -240,7 +280,9 @@
    "hash": {
     "alg": 1,
     "digest": "118c1af3e549211ff5914f79566a22be273ecacd8524e2100ef61c8bccf131c0"
-   }
+   },
+   "family": 1,
+   "fallback": 27
   },
   {
    "kind": "template-alias",
@@ -250,7 +292,9 @@
    "hash": {
     "alg": 1,
     "digest": "379c33244a47c570668ceabab8fb8ca533d33b80ef5b2f8c0aeea2763f64bf4c"
-   }
+   },
+   "family": 1,
+   "fallback": 27
   },
   {
    "kind": "template-alias",
@@ -260,7 +304,9 @@
    "hash": {
     "alg": 1,
     "digest": "90d3f5f7852706c21565f53d984f7e2690b42908af619f18d87d38bbaa2cba54"
-   }
+   },
+   "family": 1,
+   "fallback": 27
   },
   {
    "kind": "template-alias",
@@ -270,7 +316,9 @@
    "hash": {
     "alg": 1,
     "digest": "b996c8a1ae7be2c624e057b1e6571151d2f686892d55fa571445c78465352c76"
-   }
+   },
+   "family": 1,
+   "fallback": 27
   },
   {
    "kind": "template-alias",
@@ -280,7 +328,9 @@
    "hash": {
     "alg": 1,
     "digest": "02712bc5fa67239329a77c72f975dd3c492a195c5d9599e534b91bf2d13fc29d"
-   }
+   },
+   "family": 8,
+   "fallback": 180
   },
   {
    "kind": "template-alias",
@@ -290,7 +340,9 @@
    "hash": {
     "alg": 1,
     "digest": "f9e4f0a52a3d08402a2a4755bb46176af671d480fae2c69fadd441ed55e43f3c"
-   }
+   },
+   "family": 8,
+   "fallback": 180
   },
   {
    "kind": "theme",

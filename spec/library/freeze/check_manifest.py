@@ -29,11 +29,19 @@ def inventory():
     assets = [(ROOT / path).read_bytes() for path in paths]
     pack, registry = [json.loads(assets[i], parse_float=Decimal) for i in (0, 2)]
     objects = []
+    # Keyed by the immutable starter template family name. Aliases with QSL
+    # artwork include the DX, SWL and FT8 layouts in the QSL family.
+    generics = {name: (1, 27) for name in ("classic", "minimal", "holiday", "dx", "swl", "ft8")}
+    generics.update({"contest": (4, 80), "pota": (3, 60), "sota": (3, 60),
+                "sat": (11, 230), "eyeball": (8, 180)})
     for kind, rows in [("template-alias", pack["templates"]), ("theme", pack["themes"]),
                        ("slot", registry["slots"]), ("type", registry["types"])]:
         for obj in rows:
             body = canonical(obj).encode()
-            objects.append(dict(kind=kind, id=obj["id"], version=1, size=len(body), hash=digest(body)))
+            entry = dict(kind=kind, id=obj["id"], version=1, size=len(body), hash=digest(body))
+            if kind == "template-alias":
+                entry["family"], entry["fallback"] = generics[obj["family"]]
+            objects.append(entry)
     for index, name in enumerate(("bands", "modes", "qsl_req"), 1):
         body = canonical(dict(id=index, name=name, values=pack["enums"][name])).encode()
         objects.append(dict(kind="enum", id=index, version=1, size=len(body), hash=digest(body)))
@@ -54,7 +62,7 @@ def check_successor(previous, candidate):
             key = (obj["kind"], obj.get("scope"), obj["id"], obj["version"])
             if key in index:
                 raise ValueError("duplicate published identity")
-            index[key] = (obj["size"], obj["hash"])
+            index[key] = (obj["size"], obj["hash"], obj.get("family"), obj.get("fallback"))
         snapshots.append(index)
     old, new = snapshots
     if any(new.get(key) != value for key, value in old.items()):

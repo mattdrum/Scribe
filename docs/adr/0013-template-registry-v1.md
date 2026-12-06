@@ -189,7 +189,7 @@ In §3.1, embedded `str` is the §2 tagged string except for calls and custom la
 
 Ids 1–48 are **kept exactly**: same id, name and meaning. The keyed wire rules in §3.1 apply.
 
-A value written in the keyed form (§4) costs **1 B of key** for slot ids 1–31 and **2 B** for 32–8191.
+A value written in the keyed form (§4) costs **1 B of key** for slot ids 1–31 and **2 B** for 32–4095 and **3 B** for 4096–8191.
 
 #### Existing slots 1–48
 
@@ -376,7 +376,7 @@ The extra-fields panel shows:
 | 4 | 9 | style object hash (same form) |
 | 5 | 9 | theme object hash (same form) |
 | 6 | u | minimum library version needed to render as designed |
-| 7 | 2–4 | **capability summary:** `u lib_version`, `u lib_caps` (§14.7). Omit for 0 B |
+| 7 | 2–20 | **capability summary:** `u lib_version`, `u lib_caps` (§14.7). Omit for 0 B |
 | 8–63 | | reserved core |
 | 64–127 | | third party |
 | 128+ | | local |
@@ -815,7 +815,7 @@ All of these fit in a single Rattlegram FM frame group well under the 77 B / 1.6
   - Template namespace `pack_id = 1` is the master. Stream library id 1 continues to select Hershey fonts. These registries are independent. The pack carries `lib_version` (u, starting at 1 for registry v1) and is **append-only**.
   - New ids get a new version. Nothing is ever renumbered or removed, and `tools/build_starter.py --check` is extended to cover templates, styles and themes.
   - A changed design of an existing style or theme is a **new object version**. Same id, new hash. The old version stays in the library so stored cards re-render the same way. Cards may pin it by sending hash key 4/5 (§4.2).
-- The v1 baseline manifest indexes the objects actually shipped on main. Legacy aliases refer to the compiled SBTP file as one distribution asset. Independent composed styles enter the next published distribution. For baseline JSON objects, canonical bytes are UTF-8, keys sorted by Unicode scalar, no whitespace, standard JSON string escapes (non-ASCII literal), finite decimal numbers in plain notation without insignificant fractional zeroes, and zero rendered as 0. The file digest covers exact repository bytes. The inventory checker recomputes each object and file hash. A draft inventory confers no signing authority. For the bundled enum tables the object IDs are 1 bands, 2 modes, 3 qsl_req. Their canonical definitions include the numeric id, name and ordered values.
+- The v1 baseline manifest indexes the objects actually shipped on main. Legacy aliases refer to the compiled SBTP file as one distribution asset. Independent composed styles enter the next published distribution. For baseline JSON objects, canonical bytes are UTF-8, keys sorted by Unicode scalar, no whitespace, standard JSON string escapes (non-ASCII literal), finite decimal numbers in plain notation without insignificant fractional zeroes, and zero rendered as 0. The file digest covers exact repository bytes. Each baseline template alias records its frozen family and corresponding generic fallback. The inventory checker recomputes each object and file hash. A draft inventory confers no signing authority. For the bundled enum tables the object IDs are 1 bands, 2 modes, 3 qsl_req. Their canonical definitions include the numeric id, name and ordered values.
 - **Master reference.** The GitHub repository **`mattdrum/Scribe`** is the master (ADR 0008 publishing authority). The signed library manifest is published from that repo. **Matthew holds the project signing key.** Apps treat only a manifest signed by that key as master. A third-party or unsigned manifest is never master.
 - **Object hash:** digest of the canonical compiled object, prefixed by an **algorithm id** (§14.1). Algorithm 1 is SHA-256 (the same id as HASH op 0xA9 / ADR 0004). Canonical means sorted-key JSON (UTF-8, no whitespace) for definitions, plus the compiled `T` bytes for styles.
   - The manifest lists `alg` and the full digest per object.

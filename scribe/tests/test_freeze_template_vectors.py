@@ -106,6 +106,11 @@ def test_header(v):
         assert hint == (4999 if name == "unknown_hint" else 61)
         if name == "future_style_hint":
             assert R(dict(headers)[2]).u() == 2
+    elif name in ("capability_header", "wide_capability_header"):
+        summary = R(dict(headers)[7])
+        assert minimum == 1 and summary.u() == 2
+        assert summary.u() == (63 if name == "capability_header" else 1 << 63)
+        assert summary.p == summary.end
     elif name == "unknown_switch_ignore":
         assert switches == [(99, 1), (11, 1)]
     elif name == "keyed_slots_basic":

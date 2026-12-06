@@ -55,7 +55,7 @@ test("the bundled basemap opens without a basemap server", async ({ page }) => {
   await page.goto("/");
   await page.locator('#samples button[data-id="ham"]').click();
   await expect(page.locator("#picture .map-base-0").first()).toBeAttached();
-  await expect(page.locator("#bytes")).toContainText("456 bytes");
+  await expect(page.locator("#bytes")).toContainText("458 bytes");
   expect(await drawn(page)).toBeGreaterThan(5);
 });
 

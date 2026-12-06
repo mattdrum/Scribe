@@ -310,6 +310,8 @@ export class DocumentSession {
     return rewrite(this.#codec, this.#entry, draft);
   }
 
+  // confirmEdit must return a boolean synchronously. Await confirmUnsignedEdit()
+  // in the shell first, then pass () => approved. A Promise counts as Cancel.
   update(
     proposed,
     {

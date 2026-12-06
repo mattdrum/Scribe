@@ -64,6 +64,8 @@ jobs:
           PY
       - name: Shipped template references use the keyed encoding
         run: python tools/inventory_tplref.py --require-keyed
+      - name: X2 forwarding, owner tiers, relay controls and catch-up replay
+        run: python tools/check_exchange_history.py
       - name: Template cards stay within their alpha slots-only budgets
         run: python tools/check_slot_budgets.py
       - name: Exchange fixture bytes, references and channel timelines

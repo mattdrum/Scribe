@@ -5,8 +5,7 @@ SCRIBE and QUILL are open projects maintained by Matthew Drummonds (K4MBD). SCRI
 ## Credits
 
 - [Project license](https://github.com/mattdrum/Scribe/blob/main/LICENSE), [contributor history](https://github.com/mattdrum/Scribe/graphs/contributors), and [architecture decision records](https://github.com/mattdrum/Scribe/blob/main/docs/adr/README.md).
-- The route card uses public-domain Natural Earth land data (library 8) as a receiver-side basemap.
-- The showcase satellite image uses USGS Landsat imagery through NASA GIBS. The image is separate from the standalone route card’s encoded overlay.
+- The hero, route card and showcase map use public-domain Natural Earth land data (library 8) as a receiver-side basemap.
 - The [renderer and application guide](https://github.com/mattdrum/Scribe/blob/main/app/README.md) and versioned [dictionaries](https://github.com/mattdrum/Scribe/blob/main/spec/dictionaries/README.md) document dependencies and data. Resource credits belong here or in the app's About view, not in transmitted examples.
 
 ### Yagi design credit

@@ -16,20 +16,12 @@ test("a signed candidate edit opens a confirmation and keeps the verified origin
   page,
 }) => {
   const signed = JSON.parse(read("spec/vectors/vectors.json")).find((v) => v.name === "signed").hex;
-  // Serve the audit candidate only within this test's page.
-  const source = read("docs/editor/audit-scripts/document-session.mjs")
-    .toString()
-    .replace("../../../web/model.js", "/model.js")
-    .replace("../../../app/web/receive-input.mjs", "/receive-input.mjs");
-  await page.route("**/audit-session.mjs", (route) =>
-    route.fulfill({ contentType: "text/javascript", body: source }),
-  );
   await page.route("**/audit-admission.wasm", (route) =>
     route.fulfill({ contentType: "application/wasm", body: read("app/web/scribe_core.wasm") }),
   );
   await page.goto("/");
   const original = await page.evaluate(async (hex) => {
-    const { DocumentSession, transform } = await import("/audit-session.mjs");
+    const { DocumentSession, transform } = await import("/document-session.mjs");
     const core = await (await import("/core.js")).loadCore();
     const { instance } = await WebAssembly.instantiateStreaming(fetch("/audit-admission.wasm"));
     const app = instance.exports;
@@ -37,6 +29,7 @@ test("a signed candidate edit opens a confirmation and keeps the verified origin
     const codec = {
       decode: (raw) => JSON.parse(core.decode_json(raw)),
       encode: (doc) => core.encode(JSON.stringify(doc)),
+      patch: (raw,doc)=>core.edit_frame(raw,JSON.stringify(doc)),
       account: (raw) => JSON.parse(core.inspect(raw)),
       complete(raw) {
         const p = app.scribe_in(raw.length);

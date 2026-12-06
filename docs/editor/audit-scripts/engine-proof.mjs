@@ -46,7 +46,7 @@ function scopedCase(name) {
   const ops = chunk.ops.slice(start, end);
   chunk.ops.splice(start, end - start, ["PUSH"], ...ops, ["POP"]);
   if (chunk.type === "T") {
-    const updated = codecs.Pages.decode(codecs.Pages.encode(doc)).chunks[ci].tcrc;
+    const updated = codecs.Pages.decode(codecs.Pages.encode({...doc,chunks:[chunk]})).chunks[0].tcrc;
     for (const f of doc.chunks)
       if (f.type === "F" && f.tid === chunk.tid && f.tcrc === chunk.tcrc) f.tcrc = updated;
   }
@@ -284,9 +284,7 @@ for (const [host, codec] of Object.entries(codecs)) {
         assert.equal(other.decode(wire.encode()).chunks[1].ops[0][3], 9);
         assert.notEqual(pages.svg(wire.encode()), initial);
       }
-      if (prim[0] === "M3_MESH")
-        assert.ok(JSON.parse(pages.receiver(saved, 0)).notices.some((n) => String(n).includes("M3_MESH")));
-      else if (kind !== "restyle" || prim[0] !== "M3_WIRE")
+      if (kind !== "restyle" || prim[0] !== "M3_WIRE")
         assert.notEqual(pages.svg(saved), initial, prim[0] + " " + kind);
     }
   }

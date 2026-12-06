@@ -272,6 +272,35 @@ fn value(r: &mut R<'_>, typ: &str, forms: &'static Value) -> Result<String> {
 }
 
 pub(crate) fn decode(bytes: &[u8]) -> Result<Record> {
+    read_record(bytes, None)
+}
+
+#[derive(Default)]
+struct FieldSpans {
+    count_at: usize,
+    end: usize,
+    rows: Vec<Value>,
+}
+
+/// Data-entry clients use the receiver's values and exact field extents so an
+/// edit can copy every other value, dictionary declaration and layout byte.
+pub fn editor_info(bytes: &[u8]) -> Value {
+    let _scope = fuel::Scope::enter();
+    if bytes.is_empty() {
+        return dictionary(4).map(|schema| serde_json::json!({
+            "forms":schema.get("forms"), "enums":schema.get("enums")
+        })).unwrap_or(Value::Null);
+    }
+    let mut spans = FieldSpans::default();
+    if bytes.len() > crate::MAX_INPUT_BYTES { return Value::Null; }
+    match read_record(bytes, Some(&mut spans)) {
+        Ok(record) => serde_json::json!({"code":record.code,"fields":spans.rows,
+            "countAt":spans.count_at,"end":spans.end}),
+        Err(_) => Value::Null,
+    }
+}
+
+fn read_record(bytes: &[u8], mut spans: Option<&mut FieldSpans>) -> Result<Record> {
     let mut r = R::new(bytes);
     if r.u8().map_err(|_| ())? != 1 { return Err(()); }
     let flags = r.u8().map_err(|_| ())?;
@@ -298,10 +327,12 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<Record> {
     let id = num(&mut r)?;
     let schema = sc.iter().find(|f| get_id(f) == Some(id)).ok_or(())?;
     let fields = rows(key(schema, "fields")?)?;
+    if let Some(inspect) = spans.as_deref_mut() { inspect.count_at = r.p; }
     let n = r.size().map_err(|_| ())?;
     if n > r.end.saturating_sub(r.p) / 2 { return Err(()); }
     let mut out = BTreeMap::new();
     for _ in 0..n {
+        let start = r.p;
         let id = num(&mut r)?;
         charge(fields.len())?;
         let (order, f) = fields.iter().enumerate().find(|(_, f)| get_id(f) == Some(id)).ok_or(())?;
@@ -324,15 +355,25 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<Record> {
                 if mask != 0 { return Err(()); }
                 values.push(cells);
             }
-            if values.is_empty() { continue; }
             Field::Table(headers, values)
         } else {
             let val = value(&mut r, typ, forms)?;
-            if val.is_empty() { continue; }
             Field::Text(val)
         };
-        out.insert(order, (label, value));
+        if let Some(inspect) = spans.as_deref_mut() {
+            let display = match &value {
+                Field::Table(_,rows) => serde_json::json!(rows),
+                Field::Text(s) => serde_json::json!(s),
+            };
+            inspect.rows.push(serde_json::json!({"id":id,"from":start,"to":r.p,"value":display}));
+        }
+        match &value {
+            Field::Text(text) if text.is_empty() => continue,
+            Field::Table(_, rows) if rows.is_empty() => continue,
+            _ => { out.insert(order, (label,value)); }
+        }
     }
+    if let Some(inspect) = spans { inspect.end = r.p; }
     Ok(Record { code: text(schema, "code")?, title: text(schema, "title")?, bounds, fields: out.into_values().collect() })
 }
 

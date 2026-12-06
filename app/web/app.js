@@ -263,6 +263,19 @@ function encode(doc) {
   if (head.startsWith("ERR:")) throw new Error(new TextDecoder().decode(raw));
   return raw;
 }
+function frameTable(bytes){
+  const rows=JSON.parse(new TextDecoder().decode(pull(core.scribe_frame_table(push(bytes)))));
+  return {header_bytes:bytes.length-rows.reduce((n,row)=>n+row[1],0),chunks:rows.map(([type,bytes])=>({type,bytes}))};
+}
+function patchFrame(raw,chunk){
+  const text=JSON.stringify(chunk);
+  checkUtf8Size(text,inputLimit()-raw.length);
+  const json=new TextEncoder().encode(text),input=new Uint8Array(raw.length+json.length);
+  input.set(raw);input.set(json,raw.length);
+  const result=pull(core.scribe_edit_frame(push(input),raw.length));
+  if(new TextDecoder().decode(result.subarray(0,4))==="ERR:")throw Error(new TextDecoder().decode(result));
+  return result;
+}
 function dimMove(payload, dx, dy) {
   return pull(core.scribe_dim_move(push(payload), dx | 0, dy | 0));
 }
@@ -674,13 +687,13 @@ $("spice").onclick = () => {
   if (!netlist) return;
   download((current.name || "scribe") + ".cir", new Blob([netlist], { type: "text/plain" }));
 };
-$("save").onclick = async () => {
+async function saveDocument(original=false) {
   const button = $("save"), result = $("file-save-result");
   if (button.disabled) return;
   try {
-    const bytes = editor.fileBytes();
+    const bytes = original ? editor.originalBytes() : editor.fileBytes();
     if (!bytes?.length) return;
-    const name = ((current && current.name) || "scribe").replace(/\.sbrd$/i, "") + ".sbrd";
+    const name = (original ? "original-" : "") + ((current && current.name) || "scribe").replace(/\.sbrd$/i, "") + ".sbrd";
     if (window.__TAURI_INTERNALS__?.invoke && /Android/i.test(navigator.userAgent)) {
       button.disabled = true;
       let binary = "";
@@ -690,7 +703,9 @@ $("save").onclick = async () => {
     } else download(name, new Blob([bytes], {type:"application/vnd.scribe"}));
   } catch (error) { result.textContent = error.message || String(error); }
   finally { button.disabled = false; }
-};
+}
+$("save").onclick=()=>saveDocument();
+$("save-original").onclick=()=>saveDocument(true);
 
 function canLeaveDrawing() {
   return !editor.hasDrawingEdits() || window.confirm("This drawing has edits in memory, possibly including an unfinished gesture. Finish it and save a copy before leaving to keep your work. Leave SCRIBE?");
@@ -781,7 +796,7 @@ editor.bind({
     showDestination("radio");
     startDocumentReview();
   },
-  ready: () => Boolean(core), docOf, refsOf, encode, dimMove, cardOf, installRegion, viewOf, show, applyPan, download, enterDocument, canReplace,
+  ready: () => Boolean(core), docOf, refsOf, encode, frameTable, patchFrame, formInfo:raw=>JSON.parse(new TextDecoder().decode(pull(core.scribe_form_info(push(raw))))), editAdmitted:bytes=>Boolean(core.scribe_edit_admitted(push(bytes))), dimMove, cardOf, installRegion, viewOf, show, applyPan, download, enterDocument, canReplace,
 });
 
 let drag = null;

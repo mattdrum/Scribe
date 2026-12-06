@@ -1,3 +1,7 @@
+import { placementInspector } from "./placement-properties.mjs";
+import { measureProjections } from "./model.js";
+import { bindFormEntry } from "./form-entry.mjs";
+import { DocumentSession } from "./document-session.mjs";
 import {drawingText, reviewTransmission, showDrawingText} from "./send-review.mjs";
 import {createMonitor} from "./quill-monitor.mjs";
 import {replaySession} from "./quill-replay.mjs";
@@ -82,7 +86,7 @@ const state = {
   tool: "select",
   stroke: 1,
   fill: 0,
-  width: 2,
+  width: 1,
   textSize: 18,
   snap: true,
   grid: 8,
@@ -128,8 +132,15 @@ function point(ev, snap = true) {
 
 let circuit;
 
+function openSession(bytes) {
+  const core=state.api;
+  return new DocumentSession({
+    decode:b=>JSON.parse(core.decode_json(b)),encode:d=>core.encode(JSON.stringify(d)),
+    account:b=>JSON.parse(core.inspect(b)),patch:(raw,c)=>core.edit_frame(raw,JSON.stringify(c)),complete:b=>core.edit_admitted(b)
+  },bytes);
+}
 function historyEntry(doc = clone(state.doc)) {
-  return { doc, dirty: state.dirty, hidden: new Set(state.hidden), nudges: new Map(state.nudges) };
+  return { doc, revision:state.session?.checkpoint(), dirty: state.dirty, hidden: new Set(state.hidden), nudges: new Map(state.nudges) };
 }
 
 function snapshot() {
@@ -156,24 +167,35 @@ function wireContent(doc) {
   return JSON.stringify(content);
 }
 
-function editedBytes(doc) {
-  const copy = clone(doc);
-  stripSignatures(copy);
-  markLocallyEdited(copy);
-  return state.api.encode(JSON.stringify(copy));
-}
-
 function refresh(message, { updateProperties = true } = {}) {
-  if (!state.doc) return;
+  if (!state.doc || !state.session) return;
   try {
-    if (state.dirty && state.received && !state.hidden.size && wireContent(state.doc) === state.originalContent) {
-      state.dirty = false;
+    const drag=state.drag && state.drag.kind !== "pan";
+    const draft=storedDoc();
+    if(!drag && state.dirty && !state.session.matches(draft)){
+      const names=state.doc.names;
+      const applied=state.session.update(draft);
+      if(!applied){
+        const previous=state.undo.pop();
+        if(previous)Object.assign(state,previous);
+        else state.doc=state.session.model;
+        message="Edit cancelled. The received original is unchanged.";
+      }else if(!state.hidden.size){
+        if(!state.session.matches(state.doc)){state.doc=state.session.model;state.doc.names=names||{};updateProperties=true;}
+      }else{
+        stripSignatures(state.doc);
+      }
     }
-    state.bytes = state.dirty ? editedBytes(storedDoc()) : state.received;
-    const local = state.nudges.size > 0;
-    state.displayBytes = local ? editedBytes(previewDoc()) : state.bytes;
+    state.dirty=state.session.changed;
+    state.bytes=state.session.encode();
+    state.displayBytes=state.nudges.size || drag ? state.session.preview(previewDoc()) : state.bytes;
+    $("save-original").hidden=!state.received || !state.session.changed;
     showBytes(state.displayBytes);
   } catch (err) {
+    const previous=state.undo.pop();
+    if(previous){previous.revision?.(); Object.assign(state,previous);}
+    else state.doc=state.session.model;
+    state.bytes=state.displayBytes=state.session.encode();
     setStatus(String(err.message || err));
     return;
   }
@@ -196,7 +218,7 @@ function paintFrame(info) {
   const svg = $("picture").querySelector("svg");
   if (!svg) return;
   svg.classList.add("recv");
-  if (state.receipt?.badge.length && !svg.querySelector(".scribe-verification")) {
+  if (!state.session.changed && state.receipt?.badge.length && !svg.querySelector(".scribe-verification")) {
     for (const path of state.receipt.badge) svg.append(path.cloneNode(true));
   }
   placeSchematics(state.schematics, info.components || []);
@@ -252,6 +274,7 @@ function onPage(id) {
 function showBytes(bytes) {
   const info = receiver(bytes, state.time || 0);
   state.view = info;
+  measureProjections(state.doc,info);
   const account = JSON.parse(state.api.inspect(state.bytes));
   indexCommands(account);
   if (bytes === state.received && !state.receipt) {
@@ -315,10 +338,10 @@ function showBytes(bytes) {
   $("export-gif").disabled = !timeline || exporting;
   $("export-webm").disabled = !timeline || exporting || !webmType();
   const verify = $("verify");
-  const verified = state.receipt?.verified ?? info.verified;
+  const verified = state.session.changed ? info.verified : (state.receipt?.verified ?? info.verified);
   verify.hidden = typeof verified !== "boolean";
   const status = verified ? "verified" : "unverified";
-  verify.textContent = state.dirty || state.nudges.size ? `Received file ${status} · adjusted view` : status;
+  verify.textContent = state.nudges.size ? `Received file ${status} · adjusted view` : status;
   verify.classList.toggle("bad", verified === false);
   $("orbit").hidden = !JSON.stringify(state.doc || {}).includes("M3_DRAW");
   if (state.selected.length === 1) showPopover(state.selected[0]);
@@ -695,7 +718,7 @@ function lineOps(a, b, arrow) {
   const rot = Math.round(Math.atan2(b[1] - a[1], b[0] - a[0]) / (Math.PI * 2) * 1024);
   const inner = [["STROKE", state.stroke], ["FILL", 0], ["WIDTH", state.width]];
   if (arrow) inner.push(["MARKERS", 0, 1, 14]);
-  inner.push(["MOVE", [-len / 2, 0]], ["LINE", [len / 2, 0]]);
+  inner.push(["MOVE", [Math.trunc(-len / 2), 0]], ["LINE", [Math.trunc(len / 2), 0]]);
   if (arrow) inner.push(["MARKERS", 0, 0, 0]);
   return objectOps(cx, cy, rot, inner);
 }
@@ -704,8 +727,8 @@ function boxOps(a, b, kind) {
   const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
   const w = Math.max(1, Math.abs(b[0] - a[0])), h = Math.max(1, Math.abs(b[1] - a[1]));
   const inner = [["STROKE", state.stroke], ["FILL", state.fill], ["WIDTH", state.width]];
-  if (kind === "ellipse") inner.push(["ELLIPSE", [0, 0], Math.max(1, w / 2), Math.max(1, h / 2)]);
-  else inner.push(["RECT", [-w / 2, -h / 2], w, h]);
+  if (kind === "ellipse") inner.push(["ELLIPSE", [0, 0], Math.max(1, Math.trunc(w / 2)), Math.max(1, Math.trunc(h / 2))]);
+  else inner.push(["RECT", [Math.trunc(-w / 2), Math.trunc(-h / 2)], w, h]);
   return objectOps(x + w / 2, y + h / 2, 0, inner);
 }
 
@@ -719,7 +742,7 @@ function placeClick(p) {
     return;
   }
   if (state.tool === "icon") {
-    finishDraw(objectOps(p[0], p[1], 0, [["USE", state.icon, [0, 0], 16]]));
+    finishDraw(objectOps(p[0], p[1], 0, [["WIDTH", state.width],["USE", state.icon, [0, 0], 16]]));
     return;
   }
   if (state.tool === "pin") {
@@ -769,7 +792,7 @@ async function placeImage(p) {
   const dw = Math.max(1, Math.round(w * scale));
   const dh = Math.max(1, Math.round(h * scale));
   const codec = bytes[0] === 0x89 ? 1 : 2;
-  finishDraw(objectOps(p[0], p[1], 0, [["IMAGE", [-dw / 2, -dh / 2], dw, dh, codec, { $hex: toHex(bytes) }]]));
+  finishDraw(objectOps(p[0], p[1], 0, [["IMAGE", [Math.trunc(-dw / 2), Math.trunc(-dh / 2)], dw, dh, codec, { $hex: toHex(bytes) }]]));
 }
 
 function placeArc(pts) {
@@ -923,7 +946,7 @@ const propertyLabels = {
   FONT: ["Font"], TALIGN: ["Text alignment"], ALPHA: ["Opacity (0–255)"],
 };
 
-const initialPaint = { STROKE: 1, FILL: 0, WIDTH: 2, TSIZE: 20, TCOLOR: 1, FONT: 0, TALIGN: 0 };
+const initialPaint = { STROKE: 1, FILL: 0, WIDTH: 1, TSIZE: 20, TCOLOR: 1, FONT: 0, TALIGN: 0 };
 
 // D chunks start with a fresh drawing state. PUSH/POP also scope colours and fonts.
 function paintBefore(list, index) {
@@ -966,6 +989,9 @@ function renderProps() {
   const id = state.selected[0];
   const node = resolve(state.doc, id);
   if (!node) return;
+  placementInspector(host,state.doc,id,change=>{
+    snapshot();editAndRemap(change);refresh("Edited.");
+  });
   function field(label, value, write, { key, min, max, session = false } = {}) {
     const row = document.createElement("label");
     row.textContent = label;
@@ -1072,7 +1098,7 @@ function renderProps() {
   }
   const shape = grouped ? drawings.filter(op => op[0] !== "MOVE")[0] : node.op;
   const kind = shape?.[0];
-  const styleKeys = ["TEXT", "FIELD"].includes(kind) ? ["TCOLOR", "TSIZE", "FONT", "TALIGN"] :
+  const styleKeys = kind==="USE" ? ["STROKE","FILL"] : ["TEXT", "FIELD"].includes(kind) ? ["TCOLOR", "TSIZE", "FONT", "TALIGN"] :
     ["RECT", "RRECT", "CIRCLE", "ELLIPSE", "PIE", "POLYGON", "USE"].includes(kind) ? ["STROKE", "FILL", "WIDTH"] :
     ["LINE", "POLYLINE", "ARC"].includes(kind) ? ["STROKE", "WIDTH"] : [];
   if (!composite && styleKeys.length && node.list === node.chunk.ops && node.chunk.type === "D") {
@@ -1109,19 +1135,7 @@ function renderProps() {
       declareSymbolLibrary(state.doc, use[1]);
       refresh("Edited.");
     };
-    const scale = document.createElement("label");
-    const field = document.createElement("input");
-    field.type = "number";
-    field.min = "1";
-    field.value = use[3];
-    scale.append("Symbol scale (16 = 1×)", field);
-    host.append(scale);
-    field.onchange = () => {
-      if (!Number.isSafeInteger(field.valueAsNumber) || !field.checkValidity()) return;
-      snapshot();
-      use[3] = field.valueAsNumber;
-      refresh("Edited.");
-    };
+
   }
   const note = document.createElement("p");
   note.className = "muted";
@@ -1279,7 +1293,7 @@ function buildTools() {
 function undo() {
   if (!state.undo.length) return;
   state.redo.push(historyEntry());
-  Object.assign(state, state.undo.pop());
+  const prior=state.undo.pop();prior.revision?.();Object.assign(state,prior);
   state.selected = [];
   refresh("Undone.");
 }
@@ -1287,7 +1301,7 @@ function undo() {
 function redo() {
   if (!state.redo.length) return;
   state.undo.push(historyEntry());
-  Object.assign(state, state.redo.pop());
+  const next=state.redo.pop();next.revision?.();Object.assign(state,next);
   state.selected = [];
   refresh("Redone.");
 }
@@ -1449,15 +1463,10 @@ function markLocallyEdited(doc) {
 
 function saveNewFile() {
   if (!state.doc) return;
-  let bytes;
-  try {
-    bytes = editedBytes(storedDoc());
-  } catch (err) {
-    setStatus(String(err.message || err));
-    return;
-  }
-  downloadBytes(drawingFilename("-edited.sbrd"), bytes);
-  setStatus("Saved a new message. The received file is unchanged. The new file is locally edited and unsigned.");
+  let bytes=state.session.encode();
+  if(state.session.changed){const copy=state.session.model;markLocallyEdited(copy);bytes=state.session.preview(copy);}
+  downloadBytes(drawingFilename(state.session.changed ? "-edited.sbrd" : "-copy.sbrd"),bytes);
+  setStatus(state.session.changed ? "Saved the edited copy. The received file is unchanged." : "Saved the original bytes.");
 }
 
 function saveSidecar() {
@@ -1597,7 +1606,9 @@ async function openBytes(bytes, name) {
   clearView();
   state.receipt = null;
   state.loadNotice = "";
-  state.received = bytes.slice();
+  state.session=openSession(bytes);
+  state.received = state.session.original();
+  $("save-original").hidden=true;
   state.displayBytes = state.received;
   state.bytes = state.received;
   state.dirty = false;
@@ -1607,7 +1618,8 @@ async function openBytes(bytes, name) {
   state.redo = [];
   let decodeError = "";
   try {
-    state.doc = JSON.parse(state.api.decode_json(bytes));
+    state.doc = state.session.model;
+    if(state.doc.reject || state.doc.version===undefined)throw Error(state.doc.reject || "Damaged SCRIBE document");
     state.doc.names = state.doc.names || {};
     state.originalContent = wireContent(state.doc);
   } catch (err) {
@@ -1641,6 +1653,7 @@ function newDrawing() {
   state.receipt = null;
   state.loadNotice = "";
   state.doc = blankDoc(800, 500);
+  state.session=openSession(state.api.encode(JSON.stringify(state.doc)));state.doc=state.session.model;state.doc.names={};
   state.received = null;
   state.originalContent = null;
   state.dirty = true;
@@ -1805,6 +1818,15 @@ async function main() {
   $("open").addEventListener("click", () => $("file").click());
   setStatus("Loading the preview engine…");
   state.api = await loadCore();
+  bindFormEntry($("fill-form"),{
+    model:()=>state.doc,info:raw=>JSON.parse(state.api.form_info(raw)),
+    commit(index,chunk){
+      snapshot();
+      if(index===null)state.doc.chunks.push(chunk);else state.doc.chunks[index]=chunk;
+      refresh("Applied form data.");
+      return state.session.model.chunks.some(c=>c.ext_id===68 && c.data.$hex===chunk.data.$hex);
+    }
+  });
   circuit = circuitEditor(state, {
     snapshot, refresh, inspectDetail, markTool, drawOverlay, setStatus,
   });
@@ -1815,7 +1837,7 @@ async function main() {
       state.received = state.receipt = null;
       state.undo = []; state.redo = []; state.selected = []; state.hidden.clear();
       state.bytes = state.displayBytes = bytes;
-      state.doc = JSON.parse(state.api.decode_json(bytes));
+      state.session=openSession(bytes);state.doc=state.session.model;
       state.dirty = true;
       state.loadNotice = "";
       $("name").textContent = $("qso-layout").selectedOptions[0].textContent;
@@ -1864,6 +1886,7 @@ async function main() {
     $("export-" + kind).addEventListener("click", () => exportAnimation(kind));
   }
   $("reset-view").addEventListener("click", resetView);
+  $("save-original").onclick=()=>downloadBytes(drawingFilename("-original.sbrd"),state.session.original());
   $("save-new").addEventListener("click", saveNewFile);
   $("save-view").addEventListener("click", saveSidecar);
   $("export-png").addEventListener("click", () => exportFrame("png").catch(err => setStatus(err.message)));

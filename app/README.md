@@ -108,7 +108,7 @@ A viewer that decodes the dictionary chunks keeps its dictionaries current like 
 
 The bundled copies under `spec/` are version 1 of each dictionary and are always available.
 
-QSL cards in the gallery and in `scribe/samples` use callsign N0SIM, name Cameron, Redford, Tennessee, grid FN42.
+For new QSL examples, use an approved fictional station call such as **W1QTH**. Older gallery files are kept as published until their source and previews can be regenerated together.
 
 ### Installing the pre-alpha test builds
 

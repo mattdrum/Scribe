@@ -21,7 +21,7 @@ The lockup is `docs/media/night-field/identity/scribe-quill-lockup/scribe-quill-
 
 [Media pack, logos, startup artwork, and original SCRIBE documents](docs/media/night-field/README.md).
 
-Examples in this repository are fictional. Sample station cards use the call **N0SIM**, the name Cameron, Redford, and grid **FN42**. **W1AW** is a reference station in examples. A generic second call in a new example is **K2XYZ**. The Night Field card also uses **N1SIM**.
+New station examples use approved fictional calls such as **W1QTH** and **WA4XAB**. **W1AW** is used as a reference station. Some older gallery and media assets still carry legacy sample calls and are pending regeneration.
 
 ## Quick start
 

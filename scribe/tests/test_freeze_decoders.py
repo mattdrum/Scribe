@@ -19,6 +19,9 @@ SKIPS = json.loads((FIX / "skip.json").read_bytes())
 STREAMS = json.loads((FIX / "streams.json").read_bytes())
 
 
+RECOVERY = json.loads((FIX / "field-recovery.json").read_bytes())["cases"]
+
+
 def uint(n):
     value = bytearray()
     while n >= 128:
@@ -52,16 +55,20 @@ def add_slot(name, field, verdict="keep"):
 # Positive encodings come from #129. Add a visible known field after every sample.
 # A future semantic version on the registered slot must also skip its opaque body.
 for case in SLOTS:
-    if 13 <= case["type"] <= 59 and case["name"] != "callsign_invalid":
+    if 13 <= case["type"] <= 59:
         block = bytes.fromhex(case["slots_hex"])
         assert block[0] == 1
-        add_slot(case["name"], block[1:])
+        add_slot(case["name"], block[1:], "field_error" if case["name"] == "callsign_invalid" else "keep")
         tag = uint(case["slot"] << 2 | 3)
         add_slot(f"future_semver_{case['type']}", tag + uint(case["type"]) + b"\x03\x01\xff\x00")
 
 # Enumerate all one-byte namespaces and exercise wider integer boundaries.
 for type_id in [*range(60, 257), 16383, 16384, (1 << 64) - 1]:
     add_slot(f"unknown_type_{type_id}", uint(199 << 2 | 3) + uint(type_id) + b"\x03\x00\xff\x00")
+
+for size in (7, 9):
+    digest = bytes(range(size))
+    add_slot(f"image_sha256_width_{size}", uint(171 << 2 | 2) + uint(2 + size) + b"\x04\x01" + digest, "field_error")
 
 for case in json.loads((FIX / "reserved-card-values.json").read_bytes()):
     CARD_CASES[case["name"]] = (document(67, bytes.fromhex(case["hex"])), case["expect"])
@@ -72,9 +79,11 @@ def test_slot_type_coverage():
     assert all(f"future_semver_{i}" in CARD_CASES for i in range(13, 60))
 
 
-def python_view(raw):
+def python_view(op, raw):
     info = {}
     surface = render_png(F.decode(raw), info=info)
+    if op == "recovery":
+        return info["card_recovery"]
     return hashlib.sha256(surface.get_data()).hexdigest(), info["notices"]
 
 
@@ -101,7 +110,7 @@ def native_probe():
         ctypes.memmove(lib.scribe_in(n), raw, n)
         if op == "admit":
             return bool(lib.scribe_edit_admitted(n))
-        if op == "view":
+        if op in ("view", "recovery"):
             out = lib.scribe_view(n, 0, 0)
         elif op == "dim":
             out = lib.scribe_dim_move(n, 1, 1)
@@ -112,6 +121,8 @@ def native_probe():
         if op == "dim":
             return data.hex()
         value = json.loads(data)
+        if op == "recovery":
+            return value["card_recovery"]
         return (hashlib.sha256(value["svg"].encode()).hexdigest(), value["notices"]) if op == "view" else value
 
     return probe
@@ -154,7 +165,11 @@ for case in SKIPS:
 def all_probes():
     yield "view", BLANK
     yield "view", CONTROL
-    for raw, _ in CARD_CASES.values():
+    for case in RECOVERY:
+        yield "recovery", bytes.fromhex(case["stream_hex"])
+    for raw, verdict in CARD_CASES.values():
+        if verdict in ("field_error", "damaged", "drop"):
+            yield "recovery", raw
         yield "view", raw
         yield "doc", raw
     for test, expected, positive in RECORDS.values():
@@ -172,7 +187,7 @@ def all_probes():
 @pytest.fixture(scope="module", params=["python", "rust", "wasm"])
 def decoder(request):
     if request.param == "python":
-        return "python", lru_cache(maxsize=None)(lambda op, raw: python_view(raw))
+        return "python", lru_cache(maxsize=None)(python_view)
     if request.param == "rust":
         return "rust", lru_cache(maxsize=None)(native_probe())
     jobs = list(dict.fromkeys(all_probes()))
@@ -193,11 +208,19 @@ def test_slot_boundary(decoder, name):
     if backend != "python":
         chunk_data = probe("doc", raw)["chunks"][1]["data"]["$hex"]
         assert bytes.fromhex(chunk_data) == doc[1].data
-    if expected == "drop":
-        if backend == "python":
-            assert tplref.from_chunk(F.decode(raw)[1]) is None
+    if expected in ("drop", "damaged", "field_error"):
+        card, = probe("recovery", raw)
+        notices = probe("view", raw)[1]
+        if expected == "field_error":
+            sid = 111 if name == "callsign_invalid" else 198 if name == "missing_typed_version" else 171
+            assert card["rendered"] == [{"slot": sid, "ordinal": 0, "error": "unreadable field"},
+                                        {"slot": 1, "ordinal": 1, "value": "W1AW"}]
+            assert card["notices"] == ["some fields could not be read"]
         else:
-            assert any("could not be read" in s for s in probe("view", raw)[1])
+            assert not card["rendered"] and card["stopped_at"]["ordinal"] == 0
+            assert card["notices"] == ["damaged card"]
+        assert card["notices"] == notices
+        assert card["verification"] == "unverified"
         return
     assert probe("view", CONTROL)[0] != probe("view", BLANK)[0]
     assert probe("view", raw)[0] == probe("view", CONTROL)[0]
@@ -206,6 +229,13 @@ def test_slot_boundary(decoder, name):
         assert ref.slots["call"] == "W1AW"
         if name.startswith(("future_semver_", "unknown_type_")):
             assert len(ref.unknown_slots) == 1
+
+
+@pytest.mark.parametrize("case", RECOVERY, ids=lambda case: case["name"])
+def test_field_recovery(decoder, case):
+    _, probe = decoder
+    actual, = probe("recovery", bytes.fromhex(case["stream_hex"]))
+    assert actual == case["expected"]
 
 
 @pytest.mark.parametrize("case", STREAMS, ids=lambda c: c["name"])

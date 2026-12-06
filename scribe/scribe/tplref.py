@@ -55,8 +55,35 @@ class TplRef:
     lib_version: int | None = None
     header_ext: list[tuple[int, bytes]] = field(default_factory=list)
 
+    received_payload: bytes | None = field(default=None, repr=False, compare=False, kw_only=True)
+    rendered: list = field(default_factory=list, compare=False)
+    stopped_at: dict | None = field(default=None, compare=False)
+    notices: list = field(default_factory=list, compare=False)
+
+    def field_error(self, ordinal, sid):
+        self.rendered.append(dict(ordinal=ordinal, slot=sid, error="unreadable field"))
+        definition = SL.KEYED_SLOTS.get(sid)
+        if definition:
+            self.slots.pop(definition["name"], None)
+        if "some fields could not be read" not in self.notices:
+            self.notices.append("some fields could not be read")
+
+    def damaged(self, ordinal, sid):
+        self.stopped_at = dict(ordinal=ordinal, slot=sid)
+        self.notices.append("damaged card")
+
+    def projection(self):
+        return dict(rendered=self.rendered, stopped_at=self.stopped_at, notices=self.notices,
+                    verification="unverified" if self.notices else "unchecked")
+
 
 def encode(ref: TplRef) -> bytes:
+    if ref.received_payload is not None:
+        original = decode(ref.received_payload)
+        if ref == original:
+            return ref.received_payload
+        if original.notices or original.unknown_slots:
+            raise ValueError("cannot edit this reference losslessly")
     w = W()
     flags = (1 if ref.theme is not None else 0) | (2 if ref.overrides else 0) | (4 if ref.pack_id != 1 else 0)
     flags |= (16 if ref.style is not None else 0) | (32 if ref.switches else 0)
@@ -127,11 +154,75 @@ def decode(data: bytes, *, fuel=None) -> TplRef:
                 ov[TH.ROLES[role]] = "#%02x%02x%02x" % tuple(rgb)
     switches = [(r.u(), r.u()) for _ in range(_header_count(r))] if flags & 32 else []
     header_ext = [(r.u(), wire._blob(r)) for _ in range(_header_count(r))] if flags & 128 else []
+    ref = TplRef(tid, theme, ov, {}, pack_id, [], style, switches, lib_version, header_ext)
     if flags & 8:
-        slots, unknown = SL.decode_fields(compact_slots.decode_list(r.raw(r.end - r.p), fuel=fuel))
+        _read_keyed(r, ref)
+        if ref.notices or ref.unknown_slots:
+            ref.received_payload = data
     else:
-        slots, unknown = SL.decode_alpha_slots(r)
-    return TplRef(tid, theme, ov, slots, pack_id, unknown, style, switches, lib_version, header_ext)
+        ref.slots, ref.unknown_slots = SL.decode_alpha_slots(r)
+    return ref
+
+
+def _read_keyed(r, ref):
+    ordinal, sid = 0, None
+
+    def receive(f):
+        nonlocal ordinal
+        r.charge(128)
+        try:
+            known, unknown = SL.decode_fields([f])
+        except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic):
+            raise
+        except (ValueError, OverflowError):
+            ref.field_error(ordinal, f.slot_id)
+        else:
+            ref.unknown_slots.extend(unknown)
+            for name, value in known.items():
+                ref.slots[name] = value
+                shown = value.removeprefix("hash ") if SL.KEYED_NAMES[name]["type"] == "image" else value
+                ref.rendered.append(dict(ordinal=ordinal, slot=f.slot_id, value=shown))
+        ordinal += 1
+
+    try:
+        start = r.p
+        lead = r.u8()
+        short = compact_slots.SHORT_BASE < lead <= compact_slots.SHORT_LAST
+        if short:
+            count = lead - compact_slots.SHORT_BASE
+        else:
+            r.p = start
+            count = r.u()
+        for _ in range(count):
+            sid = None
+            if short:
+                sid = r.u8()
+                receive(compact_slots.short_field(r, sid))
+                continue
+            key = r.u()
+            sid, wc = divmod(key, 4)
+            value = wire.read_value(r, key)
+            if value is None:
+                r.charge(128)
+                ref.field_error(ordinal, sid)
+                ordinal += 1
+            elif (sid, wc) == (0, 2):
+                try:
+                    for f in compact_slots.group_fields(R(value, fuel=r.fuel)):
+                        receive(f)
+                except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic):
+                    raise
+                except ValueError:
+                    ref.field_error(ordinal, sid)
+                    ordinal += 1
+            else:
+                receive(wire.Field(sid, wc, value))
+        if r.more():
+            ref.damaged(ordinal, None)
+    except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic):
+        raise
+    except ValueError:
+        ref.damaged(ordinal, sid)
 
 
 def chunk(ref: TplRef) -> F.Chunk:
@@ -191,6 +282,11 @@ class Pack:
         t0 = self.compiled[(ref.template, theme)]
         t = F.Chunk("T", ops=_apply_overrides(t0.ops, ref.overrides), tid=t0.tid, w=t0.w, h=t0.h, bg=t0.bg)
         flat = SL.flat(ref.slots)
+        for row in ref.rendered:
+            if "error" in row:
+                slot = SL.KEYED_SLOTS.get(row["slot"])
+                if slot and slot["name"] not in ref.slots:
+                    flat[slot["name"]] = "[unreadable field]"
         values = [SL.expand_field(f, flat) for f in tm["fields"]]
         return t, F.Chunk("F", tid=t.tid, tcrc=F.template_crc(t), values=values)
 

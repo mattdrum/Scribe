@@ -1550,6 +1550,10 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
                     raise ScribeReject(f"unknown must-understand extension op {xm}")
                 if t == "X":
                     raise ScribeReject(f"unknown must-understand extension chunk {c.ext_id}")
+            if t == "r" and any(op[0] in ("HASH", "SIG") for op in c.ops):
+                c._proof_offset = start
+                c._complete_prefix = seen == len(doc) + 1 and not undec
+                doc._integrity_source = b
             doc.append(c)
             if report is not None:
                 report.append((t, "ok"))

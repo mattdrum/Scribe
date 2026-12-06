@@ -99,44 +99,11 @@ pub(crate) fn unpack(r: &mut R) -> Result<Vec<u8>, ReadError> {
     let mut count = 0u64;
     for f in wire::decode(r)? {
         if let (0, Value::Bytes(d)) = (f.slot_id, &f.value) {
-            let mut inner = R::new(d);
-            let mask = inner.u()?;
-            if mask == 0 || mask & 1 != 0 || mask >> 48 != 0 {
-                return Err(ReadError("invalid compact presence map".into()));
-            }
-            // Alpha IDs 2 through 48 correspond to presence bits 1 through 47.
-            for (id, bit) in (2..=48).zip(1..=47) {
-                if mask & (1u64 << bit) == 0 {
-                    continue;
-                }
-                let text;
-                let v = match class(id) {
-                    Some(0) => Value::Unsigned(inner.u()?),
-                    Some(1) => Value::Signed(inner.s()?),
-                    Some(2) if id == 34 => {
-                        let n = usize::try_from(inner.u()?)
-                            .map_err(|_| ReadError("QSO length".into()))?;
-                        Value::Bytes(inner.raw(n)?)
-                    }
-                    Some(2) => {
-                        text = crate::decode::tstr(&mut inner)?;
-                        Value::Bytes(text.as_bytes())
-                    }
-                    _ => return Err(ReadError("undefined compact field".into())),
-                };
-                wire::write_received_field(
-                    &mut body,
-                    &Field {
-                        slot_id: id,
-                        value: v,
-                    },
-                )?;
-                count = count.checked_add(1)
-                    .ok_or_else(|| ReadError("compact field count out of range".into()))?;
-            }
-            if inner.more() {
-                return Err(ReadError("trailing compact data".into()));
-            }
+            visit_group(d, |field| {
+                wire::write_received_field(&mut body, &field)?;
+                count = count.checked_add(1).ok_or_else(|| ReadError("compact field count out of range".into()))?;
+                Ok(())
+            })?;
         } else {
             wire::write_received_field(&mut body, &f)?;
             count = count.checked_add(1)
@@ -150,4 +117,38 @@ pub(crate) fn unpack(r: &mut R) -> Result<Vec<u8>, ReadError> {
     out.u(count);
     out.b.append(&mut body.b);
     Ok(out.b)
+}
+
+pub(crate) fn visit_group(d: &[u8], mut visit: impl FnMut(Field) -> Result<(), ReadError>) -> Result<(), ReadError> {
+    let mut inner = R::new(d);
+    let mask = inner.u()?;
+    if mask == 0 || mask & 1 != 0 || mask >> 48 != 0 {
+        return Err(ReadError("invalid compact presence map".into()));
+    }
+    // Alpha IDs 2 through 48 correspond to presence bits 1 through 47.
+    for (id, bit) in (2..=48).zip(1..=47) {
+        if mask & (1u64 << bit) == 0 {
+            continue;
+        }
+        let text;
+        let v = match class(id) {
+            Some(0) => Value::Unsigned(inner.u()?),
+            Some(1) => Value::Signed(inner.s()?),
+            Some(2) if id == 34 => {
+                let n = usize::try_from(inner.u()?)
+                    .map_err(|_| ReadError("QSO length".into()))?;
+                Value::Bytes(inner.raw(n)?)
+            }
+            Some(2) => {
+                text = crate::decode::tstr(&mut inner)?;
+                Value::Bytes(text.as_bytes())
+            }
+            _ => return Err(ReadError("undefined compact field".into())),
+        };
+        visit(Field { slot_id: id, value: v })?;
+    }
+    if inner.more() {
+        return Err(ReadError("trailing compact data".into()));
+    }
+    Ok(())
 }

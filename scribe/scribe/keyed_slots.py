@@ -1,7 +1,7 @@
 """Self-delimiting TPLREF fields, independent of the receiver's slot registry (ADR 0013 §4)."""
 from dataclasses import dataclass
 
-from .format import R, W
+from .format import R, W, ReceiveWorkLimit
 
 
 @dataclass(frozen=True)
@@ -71,23 +71,34 @@ def encode(fields):
     return bytes(w.b)
 
 
+def read_value(r, key):
+    """Read one envelope. None means its bounded typed header was malformed."""
+    wc = key & 3
+    if wc == 0:
+        return _read_uint(r)
+    if wc == 1:
+        n = _read_uint(r)
+        return (n >> 1) ^ -(n & 1)
+    if wc == 2:
+        return _blob(r)
+    type_id = _read_uint(r)
+    body = R(_blob(r), fuel=r.fuel)
+    try:
+        version = _read_uint(body)
+    except ReceiveWorkLimit:
+        raise
+    except ValueError:
+        return None
+    return TypedValue(type_id, version, body.raw(body.end - body.p))
+
+
 def decode(r):
-    """Read a counted slot block without consulting a type or field dictionary."""
+    """Strict reader for callers that require a complete list."""
     fields = []
     for _ in range(_read_uint(r)):
         key = _read_uint(r)
-        wc = key & 3
-        if wc == 0:
-            value = _read_uint(r)
-        elif wc == 1:
-            n = _read_uint(r)
-            value = (n >> 1) ^ -(n & 1)
-        elif wc == 2:
-            value = _blob(r)
-        else:
-            type_id = _read_uint(r)
-            body = R(_blob(r))
-            version = _read_uint(body)
-            value = TypedValue(type_id, version, body.raw(body.end - body.p))
-        fields.append(Field(key >> 2, wc, value))
+        value = read_value(r, key)
+        if value is None:
+            raise ValueError("invalid typed field version")
+        fields.append(Field(key >> 2, key & 3, value))
     return fields

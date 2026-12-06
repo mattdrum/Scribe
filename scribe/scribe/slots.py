@@ -429,6 +429,12 @@ def decode_fields(fields):
             continue
         elif t in ("str", "call"):
             value = norm(name, v.decode("utf-8"))
+            if field.slot_id == 1 and not re.fullmatch(r"[A-Z0-9/]+", value):
+                raise ValueError("invalid callsign")
+        elif t == "percent":
+            if v > 100:
+                raise ValueError("percent out of range")
+            value = v
         elif t == "image":
             body = R(v)
             kind = body.u()

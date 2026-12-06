@@ -303,6 +303,7 @@ pub struct Rendered {
     pub credits: Vec<String>,
     /// Signature check over record chunks. None when the file has no signature.
     pub verified: Option<bool>,
+    pub card_recovery: Vec<Value>,
 }
 
 const MAX_CMDS: usize = 100_000;
@@ -2898,44 +2899,66 @@ fn standalone_spice(chunks: &[Value]) -> Option<&str> {
 }
 
 // Signatures cover the original stream bytes before the record chunk holding SIG.
-fn signature_badge(bytes: &[u8], chunks: &[Value]) -> Option<bool> {
-    let record_chunks = || chunks.iter().filter(|c| c.get("type").and_then(Value::as_str) == Some("r"));
-    let has_sig = |op: &Value| op.get(0).and_then(Value::as_str) == Some("SIG");
-    let mut saw_sig = false;
-    let mut parsed_count = 0usize;
-    for c in record_chunks() {
-        parsed_count = parsed_count.saturating_add(1);
-        if let Some(ops) = c.get("ops").and_then(Value::as_array) {
-            for op in ops {
-                if !fuel::charge(1) { return saw_sig.then_some(false); }
-                saw_sig |= has_sig(op);
-            }
-        }
+fn integrity_checks(bytes: &[u8], chunks: &[Value]) -> Vec<(usize, bool)> {
+    use sha2::{Digest, Sha256};
+    let mut checks = Vec::new();
+    let mut records = Vec::new();
+    for (i, chunk) in chunks.iter().enumerate() {
+        if !fuel::charge(1) { return checks; }
+        if chunk["type"] == "r" { records.push((i, chunk)); }
     }
-    if !saw_sig { return None; }
-
-    // Losing/skipping a record chunk must not shift later signatures onto a
-    // different signed prefix. An incomplete scan cannot authorize a badge.
-    let Some(starts) = crate::sig::scan_record_starts(bytes, true) else { return Some(false) };
-    if parsed_count != starts.len() { return Some(false); }
+    let proof = |op: &Value| matches!(op.get(0).and_then(Value::as_str), Some("SIG" | "HASH"));
+    if !records.iter().any(|(_, c)| c["ops"].as_array().is_some_and(|ops| ops.iter().any(proof))) { return checks; }
+    let starts = crate::sig::scan_record_starts(bytes, true);
+    let starts = starts.as_ref().filter(|v| v.len() == records.len());
     let mut verifier = crate::sig::StreamVerifier::new(bytes);
-    for (c, start) in record_chunks().zip(starts) {
-        let Some(ops) = c.get("ops").and_then(Value::as_array) else { continue };
-        for op in ops {
-            if !fuel::charge(1) { return Some(false); }
-            if !has_sig(op) { continue; }
-            let parse = |index, hex_len| {
-                op.get(index).and_then(|v: &Value| v.get("$hex").or(Some(v)))
-                    .and_then(Value::as_str).filter(|hex| hex.len() == hex_len)
-            };
-            let Some(key) = parse(3, 64).and_then(|s| fixed_hex::<32>(s)) else { return Some(false) };
-            let Some(sig) = parse(4, 128).and_then(|s| fixed_hex::<64>(s)) else { return Some(false) };
-            if op.get(1).and_then(Value::as_u64) != Some(1) || !verifier.verify(start, key, sig) {
-                return Some(false);
+    for (ordinal, (i, c)) in records.into_iter().enumerate() {
+        let Some(ops) = c["ops"].as_array() else { continue };
+        for op in ops.iter().filter(|v| proof(v)) {
+            let valid = (|| {
+                let start = *starts?.get(ordinal)?;
+                if !fuel::charge(1) || op.get(1)?.as_u64()? != 1 { return None; }
+                let hex = |idx| op.get(idx).and_then(|v: &Value| v.get("$hex").unwrap_or(v).as_str());
+                if op.get(0)?.as_str()? == "HASH" {
+                    if op.get(2)?.as_u64()? != 0 { return None; }
+                    let digest = hex(3)?;
+                    if digest.is_empty() || digest.len() > 64 || digest.len() % 2 != 0 { return None; }
+                    let prefix = crate::sig::stream_bytes(bytes).get(..start)?;
+                    if !fuel::charge(prefix.len()) { return None; }
+                    let hash = Sha256::digest(prefix);
+                    return Some(digest.as_bytes().chunks_exact(2).zip(hash).all(|(pair, byte)|
+                        std::str::from_utf8(pair).ok().and_then(|s| u8::from_str_radix(s,16).ok()) == Some(byte)));
+                }
+                Some(verifier.verify(start, fixed_hex::<32>(hex(3)?)?, fixed_hex::<64>(hex(4)?)?))
+            })().unwrap_or(false);
+            checks.push((i, valid));
+        }
+    }
+    checks
+}
+
+/// A proof covers only earlier chunks. Damage in its prefix defeats even a matching proof.
+fn card_verification(mut cards: Vec<(usize, Value)>, checks: &mut [(usize, bool)]) -> (Vec<Value>, Option<bool>) {
+    let first_error = cards.iter().find(|(_, c)| c["verification"] == "unverified").map(|(i, _)| *i);
+    for (index, ok) in checks.iter_mut() {
+        if first_error.is_some_and(|bad| bad < *index) { *ok = false; }
+    }
+    let mut proofs = checks.iter().rev().peekable();
+    let mut covered = None;
+    for (i, card) in cards.iter_mut().rev() {
+        while proofs.peek().is_some_and(|(index, _)| index > i) {
+            if let Some((_, ok)) = proofs.next() { covered = Some(covered != Some(false) && *ok); }
+        }
+        if let Some(ok) = covered {
+            if card["verification"] == "unchecked" {
+                card["verification"] = json!(if ok { "verified" } else { "unverified" });
             }
         }
     }
-    Some(true)
+    let badge = if first_error.is_some() || checks.iter().any(|(_, ok)| !ok) { Some(false) }
+        else if !checks.is_empty() && cards.iter().all(|(_, c)| c["verification"] == "verified") { Some(true) }
+        else { None };
+    (cards.into_iter().map(|(_, c)| c).collect(), badge)
 }
 
 fn fixed_hex<const N: usize>(s: &str) -> Option<[u8; N]> {
@@ -2959,7 +2982,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
                 svg: format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"420\" height=\"80\"><text x=\"8\" y=\"28\" font-family=\"sans-serif\" font-size=\"14\">{e}</text></svg>"),
                 width: 420, height: 80, notices: vec![e.to_string()], audio: json!([]), gpx: String::new(),
                 spice: String::new(), pages: vec![], timeline: Value::Null, links: json!([]), components: vec![], projections: vec![], tiles: json!([]),                 credits: vec![],
-                verified: None,
+                verified: None, card_recovery: Vec::new(),
             };
         }
     };
@@ -2989,9 +3012,26 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         }
     }
     let mut extra_notices = Vec::new();
-    if !fuel::denied() {
-        crate::starter::expand(&mut chunks, &mut extra_notices);
+    let mut checks = integrity_checks(bytes, &chunks);
+    let mut boxed_forms = Vec::new();
+    let mut cards = Vec::new();
+    for (i, c) in chunks.iter().enumerate() {
+        if !fuel::charge(1) { break; }
+        if c["type"] != "x" || c["ext_id"] != 68 { continue; }
+        let data = c["data"]["$hex"].as_str().unwrap_or_default();
+        if !fuel::charge(data.len()) { break; }
+        let mut form = crate::forms::decode(&hex_of(data));
+        if let Ok(f) = &mut form {
+            if let Some(notes) = f.recovery["notices"].as_array() {
+                extra_notices.extend(notes.iter().filter_map(|n| n.as_str().map(str::to_owned)));
+            }
+            cards.push((i, f.recovery.take()));
+        }
+        boxed_forms.push(form);
     }
+    if !fuel::denied() { cards.extend(crate::starter::expand(&mut chunks, &mut extra_notices)); }
+    cards.sort_unstable_by_key(|(i, _)| *i);
+    let (card_recovery, verified) = card_verification(cards, &mut checks);
     if !extra.is_empty() && fuel::charge(chunks.len()) {
         if let Ok(mut ex) = decode::decode(extra, Policy::BestEffort) {
             let have: HashSet<(u64, u64)> = chunks.iter()
@@ -3087,7 +3127,6 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     }
     let mut cur_page = 0u64;
     let mut reference_notices = Vec::new();
-    let mut boxed_forms = Vec::new();
     for c in &chunks {
         if !fuel::charge(1) { break; }
         let t = c["type"].as_str().unwrap_or("");
@@ -3107,11 +3146,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             // Form records render after the draw chunks, like the Python interpreter.
             // Their opaque data remains untouched for preserve and editing paths.
             match nu(&c["ext_id"]) {
-                65..=67 => {}
-                68 => {
-                    if !fuel::charge(1) { break; }
-                    boxed_forms.push(c);
-                }
+                65..=68 => {}
                 n => it.note_once(&format!("this message carries data extension {n} that this viewer does not know. Upgrade recommended")),
             }
             continue;
@@ -3165,13 +3200,11 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         it.w = 640.0;
         it.h = 96.0;
     }
-    for c in boxed_forms {
+    for form in boxed_forms {
         if !fuel::charge(1) { break; }
-        let data = c.get("data").and_then(|v| v.get("$hex")).and_then(Value::as_str).unwrap_or_default();
-        if !fuel::charge(data.len()) { break; }
         let checkpoint = it.begin_object();
         let old = std::mem::replace(&mut it.object_failed, false);
-        match crate::forms::decode(&hex_of(data)) {
+        match form {
             Ok(form) => {
                 if it.draw_boxed_form(&form).is_err() && !fuel::denied() {
                     it.fail_object(crate::forms::UNAVAILABLE);
@@ -3184,7 +3217,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         it.finish_object(checkpoint, commit);
         it.object_failed = old;
     }
-    if !fuel::denied() { it.badge = signature_badge(bytes, &chunks); }
+    if !fuel::denied() { it.badge = if complete_parse { verified } else { verified.map(|_| false) }; }
     // ADR 0006 / 0012: credits are listed by the app, not painted on the card.
     let mut credits: Vec<String> = Vec::new();
     let mut credited = HashSet::new();
@@ -3272,7 +3305,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         svg, width: w, height: h, notices, audio: Value::Array(audio), gpx, spice,
         pages, timeline, links: Value::Array(it.links), components: it.components, projections: it.projections, tiles: Value::Array(it.tile_plans),
         credits,
-        verified: it.badge,
+        verified: it.badge, card_recovery,
     }
 }
 

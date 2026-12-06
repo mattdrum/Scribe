@@ -88,7 +88,10 @@ const L_S2: Layout = Layout { steps: &[(Pref::Cur, 1), (Pref::At(1), 0)], npts: 
 pub(crate) fn tstr(r: &mut R) -> Result<String, ReadError> {
     let h = r.u()?;
     let n = usize::try_from(h >> 1).map_err(|_| ReadError("length or count does not fit".into()))?;
-    let d = r.raw(n)?;
+    tagged_string(h, r.raw(n)?)
+}
+
+pub(crate) fn tagged_string(h: u64, d: &[u8]) -> Result<String, ReadError> {
     if h & 1 == 1 {
         stx::decode(d)
     } else {

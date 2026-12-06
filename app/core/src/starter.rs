@@ -148,7 +148,28 @@ struct Qso {
     rst_r: String,
 }
 
+#[derive(Default)]
+struct Recovery {
+    rendered: Vec<Value>,
+    stopped_at: Option<Value>,
+    notices: Vec<&'static str>,
+    ordinal: usize,
+}
+
+impl Recovery {
+    fn error(&mut self, id: u64) {
+        self.rendered.push(json!({"ordinal":self.ordinal, "slot":id, "error":"unreadable field"}));
+        if !self.notices.contains(&"some fields could not be read") { self.notices.push("some fields could not be read"); }
+    }
+
+    fn stop(&mut self, slot: Option<u64>) {
+        self.stopped_at = Some(json!({"ordinal":self.ordinal, "slot":slot}));
+        self.notices.push("damaged card");
+    }
+}
+
 struct TplRef {
+    recovery: Recovery,
     template: u64,
     style: Option<u64>,
     switches: Vec<(u64, u64)>,
@@ -401,8 +422,12 @@ fn decode_keyed_value(slot: &Value, value: WireValue) -> Result<Option<SlotVal>,
             SlotVal::Text(utf8(payload)?),
         ("str" | "call", WireValue::Bytes(bytes)) => {
             let s = utf8(bytes)?;
-            if typ == "call" && !valid_call(&s) { return Err(ReadError("invalid callsign".into())); }
+            if (typ == "call" || slot["id"] == 1) && !valid_call(&s) { return Err(ReadError("invalid callsign".into())); }
             SlotVal::Text(s)
+        }
+        ("percent", WireValue::Unsigned(n)) => {
+            if n > 100 { return Err(ReadError("percent out of range".into())); }
+            SlotVal::Index(n)
         }
         ("image", WireValue::Bytes(bytes)) => {
             let mut body = R::new(bytes);
@@ -499,24 +524,95 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
         }
     }
     let mut slots = HashMap::new();
+    let mut recovery = Recovery::default();
     if flags & 8 != 0 {
-        let expanded = crate::short_slots::decode_list(&mut r)?;
-        for field in keyed_slots::decode(&mut R::new(&expanded))? {
-            let Some(slot) = registry_slots().iter().find(|s| s["id"].as_u64() == Some(field.slot_id)) else {
-                continue;
-            };
-            if let Some(v) = decode_keyed_value(slot, field.value)? {
-                slots.insert(slot["name"].as_str().unwrap().into(), v);
-            }
-        }
-        if r.more() { return Err(ReadError("trailing keyed slot data".into())); }
+        read_keyed(&mut r, &mut recovery, &mut slots)?;
     } else {
         for _ in 0..r.u()? {
             let Some(slot) = slot_of(r.u8()?) else { break };
             slots.insert(slot.name.into(), dec_value(&mut r, slot.typ, false)?);
         }
     }
-    Ok(TplRef { template, style, theme, overrides, slots, pack_id, switches, lib_version, header_ext })
+    Ok(TplRef { recovery, template, style, theme, overrides, slots, pack_id, switches, lib_version, header_ext })
+}
+
+fn receive_field(recovery: &mut Recovery, slots: &mut HashMap<String, SlotVal>, id: u64, value: Option<WireValue>) -> Result<(), ReadError> {
+    let work = match &value {
+        Some(WireValue::Bytes(data) | WireValue::Typed {payload: data, ..}) => data.len(),
+        _ => 0,
+    };
+    if !crate::fuel::charge(work.saturating_mul(2).saturating_add(128)) { return Err(ReadError(crate::fuel::EXHAUSTED.into())); }
+    let def = registry_slots().iter().find(|s| s["id"].as_u64() == Some(id));
+    match (def, value) {
+        (_, None) => {
+            recovery.error(id);
+            if let Some(name) = def.and_then(|s| s["name"].as_str()) { slots.remove(name); }
+        }
+        (Some(slot), Some(value)) => {
+            let name = slot["name"].as_str().unwrap();
+            let number = match value {
+                WireValue::Unsigned(n) if slot["type"] == "uint" => Some(json!(n)),
+                WireValue::Signed(n) if slot["wire_class"] == 1 => Some(json!(n)),
+                _ => None,
+            };
+            match decode_keyed_value(slot, value) {
+                Ok(Some(v)) => {
+                    let shown = number.unwrap_or_else(|| match &v {
+                        SlotVal::Text(s) if slot["type"] == "image" => json!(s.strip_prefix("hash ").unwrap_or(s)),
+                        SlotVal::Text(s) => json!(s),
+                        SlotVal::Index(n) => json!(n),
+                        SlotVal::Qsos(rows) => json!(rows.iter().map(|q| json!({"call":q.call,"utc":q.utc,"band":q.band,"mode":q.mode,"rst_s":q.rst_s,"rst_r":q.rst_r})).collect::<Vec<_>>()),
+                    });
+                    recovery.rendered.push(json!({"ordinal":recovery.ordinal,"slot":id,"value":shown}));
+                    slots.insert(name.into(), v);
+                }
+                Ok(None) => {}
+                Err(err) if crate::fuel::denied() => return Err(err),
+                Err(_) => { recovery.error(id); slots.remove(name); }
+            }
+        }
+        (None, Some(_)) => {}
+    }
+    recovery.ordinal = recovery.ordinal.saturating_add(1);
+    Ok(())
+}
+
+fn read_keyed(r: &mut R, recovery: &mut Recovery, slots: &mut HashMap<String, SlotVal>) -> Result<(), ReadError> {
+    let mut slot = None;
+    let result = (|| {
+        let start = r.p;
+        let lead = r.u8()?;
+        let short = crate::short_slots::selector(lead);
+        let count = if short { u64::from(lead.saturating_sub(0x40)) } else { r.p = start; r.u()? };
+        for _ in 0..count {
+            slot = None;
+            if short {
+                let id = u64::from(r.u8()?);
+                slot = Some(id);
+                crate::short_slots::visit_short_field(r, id, |f| receive_field(recovery, slots, id, Some(f.value)))?;
+            } else {
+                let key = r.u()?;
+                let id = key >> 2;
+                slot = Some(id);
+                let value = keyed_slots::read_value(r, key)?;
+                if let (0, Some(WireValue::Bytes(group))) = (id, &value) {
+                    if let Err(e) = crate::compact_slots::visit_group(group, |f| receive_field(recovery, slots, f.slot_id, Some(f.value))) {
+                        if crate::fuel::denied() { return Err(e); }
+                        receive_field(recovery, slots, id, None)?;
+                    }
+                } else {
+                    receive_field(recovery, slots, id, value)?;
+                }
+            }
+        }
+        if r.more() { recovery.stop(None); }
+        Ok(())
+    })();
+    if let Err(e) = result {
+        if crate::fuel::denied() { return Err(e); }
+        recovery.stop(slot);
+    }
+    Ok(())
 }
 
 fn qso_text_bytes(q: &Qso) -> usize {
@@ -706,10 +802,11 @@ fn fallback_chunk(r: &TplRef) -> Result<(Value, String), String> {
 }
 
 /// Replace ext-67 chunks with the expanded template, or with a text list when the pack is absent.
-pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
+pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) -> Vec<(usize, Value)> {
+    let mut cards = Vec::new();
     let _request = crate::fuel::Scope::enter();
     let mut out = Vec::with_capacity(crate::read::cap(chunks.len().saturating_add(2)));
-    for c in chunks.drain(..) {
+    for (index, c) in chunks.drain(..).enumerate() {
         if !crate::fuel::charge(1) {
             notices.push(crate::fuel::EXHAUSTED.into());
             break;
@@ -730,11 +827,28 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
         let r = match decode_ref(&raw) {
             Ok(r) => r,
             Err(e) => {
-                notices.push(format!("A template reference could not be read ({e})."));
+                if crate::fuel::denied() { notices.push(e.to_string()); break; }
+                notices.push("damaged card".into());
+                cards.push((index, json!({"rendered":[],"stopped_at":{"ordinal":0,"slot":null},
+                    "notices":["damaged card"],"verification":"unverified"})));
                 out.push(c);
                 continue;
             }
         };
+        let mut r = r;
+        notices.extend(r.recovery.notices.iter().map(|n| n.to_string()));
+        let damaged = !r.recovery.notices.is_empty();
+        let rendered = std::mem::take(&mut r.recovery.rendered);
+        let mut error_rows = Vec::new();
+        let mut last = HashMap::new();
+        for row in &rendered {
+            if let Some(id) = row["slot"].as_u64() {
+                last.insert(id, row["ordinal"].as_u64());
+                if row.get("error").is_some() { error_rows.push((id, row["ordinal"].as_u64())); }
+            }
+        }
+        cards.push((index, json!({"rendered":rendered, "stopped_at":r.recovery.stopped_at,
+            "notices":r.recovery.notices, "verification":if damaged { "unverified" } else { "unchecked" }})));
         if r.pack_id != 1 {
             let (d, note) = match fallback_chunk(&r) {
                 Ok(fallback) => fallback,
@@ -786,7 +900,18 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
             break;
         }
         let mut t = apply_overrides(compiled, &r.overrides);
-        let flat = flat_slots(&r.slots);
+        let mut flat = flat_slots(&r.slots);
+        let mut unbound = Vec::new();
+        for (id, ordinal) in error_rows {
+            let name = registry_slots().iter().find(|s| s["id"] == id).and_then(|s| s["name"].as_str());
+            if let Some(name) = name.filter(|name| !r.slots.contains_key(*name) && last.get(&id) == Some(&ordinal)) {
+                flat.insert(name.into(), "[unreadable field]".into());
+                let binding = format!("{{{name}}}");
+                let formatted = format!("{{{name}|");
+                if tm.fields.iter().any(|f| f.contains(&binding) || f.contains(&formatted)) { continue; }
+            }
+            unbound.push(id);
+        }
         let values = match tm.fields.iter().map(|f| expand_field(f, &flat).map(Value::String)).collect::<Result<Vec<_>, _>>() {
             Ok(values) => values,
             Err(err) => { notices.push(err); break; }
@@ -813,10 +938,22 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
         if let Some(fields) = t.as_object_mut() {
             fields.insert("tcrc".into(), json!(tcrc));
         }
+        let height = t["h"].as_i64().unwrap_or(400);
         out.push(t);
         out.push(json!({"type": "F", "tid": tid, "tcrc": tcrc, "values": values, "ops": [], "cmode": 0}));
+        if !unbound.is_empty() {
+            let mut ops = vec![json!(["TSIZE",9]), json!(["TCOLOR",1])];
+            let mut y = height.saturating_sub(12);
+            for id in unbound.into_iter().rev() {
+                ops.push(json!(["TEXT",[12,y],format!("Slot {id}: [unreadable field]")]));
+                y = y.saturating_sub(12);
+                if y < 12 { break; }
+            }
+            out.push(json!({"type":"D","pass":0,"ops":ops,"cmode":0}));
+        }
     }
     *chunks = out;
+    cards
 }
 
 fn encode_t_payload(t: &Value) -> Result<Vec<u8>, String> {
@@ -857,6 +994,7 @@ pub fn read_card(payload: &str) -> Result<Value, String> {
     let _request = crate::fuel::Scope::enter();
     let raw = decode_received_hex(payload)?;
     let r = decode_ref(&raw).map_err(|e| e.to_string())?;
+    if !r.recovery.notices.is_empty() { return Err("damaged card cannot be edited losslessly".into()); }
     if r.pack_id != 1 {
         return Err("unknown template pack".into());
     }
@@ -1361,7 +1499,7 @@ mod receiver_tests {
         expand(&mut chunks, &mut notices);
         assert_eq!(chunks.last(), Some(&good));
         assert_eq!(notices.len(), 1);
-        assert!(notices.first().unwrap().starts_with("A template reference could not be read"));
+        assert_eq!(notices, ["damaged card"]);
     }
 
     #[test]
@@ -1398,7 +1536,7 @@ mod receiver_tests {
         assert!(encode_ref(&json!({"lib_version": 0}), 27, None).is_err());
         for body in ["04", "040100010203040506", "0401000102030405060708"] {
             let raw = format!("080101ae05{:02x}{body}", body.len() / 2);
-            assert!(decode_ref(&decode_hex(&raw).unwrap()).is_err(), "{body}");
+            assert_eq!(decode_ref(&decode_hex(&raw).unwrap()).unwrap().recovery.notices, ["some fields could not be read"], "{body}");
         }
         let r = decode_ref(&decode_hex("080102ae050304feaa4c05").unwrap()).unwrap();
         assert!(!r.slots.contains_key("logo"));

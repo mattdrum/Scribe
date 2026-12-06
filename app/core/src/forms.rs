@@ -16,6 +16,7 @@ pub(crate) struct Record {
     pub code: &'static str,
     pub title: &'static str,
     pub bounds: Option<[u32; 4]>,
+    pub recovery: Value,
     pub fields: Vec<(&'static str, Field)>,
 }
 
@@ -181,11 +182,20 @@ fn segments(r: &mut R<'_>, n: u64, upper_names: bool, phrases: bool, out: &mut S
     Ok(())
 }
 
-fn lex_text(r: &mut R<'_>) -> Result<String> {
+fn lex_text(r: &mut R<'_>, invalid: &mut bool) -> Result<String> {
     let head = num(r)?;
     let mut s = String::new();
     match head {
-        0 => literal(r, &mut s)?,
+        0 => {
+            let tag = num(r)?;
+            let n = usize::try_from(tag >> 1).map_err(|_| ())?;
+            let bytes = r.raw(n).map_err(|_| ())?;
+            match crate::decode::tagged_string(tag, bytes) {
+                Ok(value) => append(&mut s, &value)?,
+                Err(_) if !fuel::denied() => { *invalid = true; return Ok("[unreadable field]".into()); }
+                Err(_) => return Err(()),
+            }
+        }
         1 => return Err(()),
         _ => segments(r, head >> 1, head & 1 != 0, true, &mut s)?,
     }
@@ -243,12 +253,15 @@ fn enum_value(name: &str, n: u64, forms: &'static Value) -> Result<&'static str>
     row.as_str().map(Ok).unwrap_or_else(|| cell(row, if path == "beaufort" { 2 } else { 0 }))
 }
 
-fn value(r: &mut R<'_>, typ: &str, forms: &'static Value) -> Result<String> {
-    if typ == "text" { return lex_text(r); }
+fn value(r: &mut R<'_>, typ: &str, forms: &'static Value, invalid: &mut bool) -> Result<String> {
+    if typ == "text" { return lex_text(r, invalid); }
     let tag = num(r)?;
-    if tag & 1 != 0 { return lex_text(r); }
+    if tag & 1 != 0 { return lex_text(r, invalid); }
     let n = tag >> 1;
-    match typ {
+    if typ == "latlon" {
+        return Ok(format!("{}, {}", number(r.s().map_err(|_| ())?), number(r.s().map_err(|_| ())?)));
+    }
+    let scalar = (|| match typ {
         "date" => date(n),
         "time" => clock(n >> 2, n & 3),
         "datetime" => {
@@ -266,13 +279,16 @@ fn value(r: &mut R<'_>, typ: &str, forms: &'static Value) -> Result<String> {
                 Ok(format!("{code}  ({name}, {qual})"))
             } else { Ok(format!("{code}  ({name})")) }
         }
-        "latlon" => Ok(format!("{}, {}", number(r.s().map_err(|_| ())?), number(r.s().map_err(|_| ())?))),
         s if s.starts_with("enum:") => {
             let v = enum_value(s.strip_prefix("enum:").ok_or(())?, n, forms)?;
             charge(v.len())?;
             Ok(v.to_owned())
         }
         _ => Err(()),
+    })();
+    match scalar {
+        Err(()) if !fuel::denied() => { *invalid = true; Ok("[unreadable field]".into()) }
+        result => result,
     }
 }
 
@@ -333,53 +349,93 @@ fn read_record(bytes: &[u8], mut spans: Option<&mut FieldSpans>) -> Result<Recor
     let schema = sc.iter().find(|f| get_id(f) == Some(id)).ok_or(())?;
     let fields = rows(key(schema, "fields")?)?;
     if let Some(inspect) = spans.as_deref_mut() { inspect.count_at = r.p; }
-    let n = r.size().map_err(|_| ())?;
-    if n > r.end.saturating_sub(r.p) / 2 { return Err(()); }
     let mut out = BTreeMap::new();
-    for _ in 0..n {
-        let start = r.p;
-        let id = num(&mut r)?;
-        charge(fields.len())?;
-        let (order, f) = fields.iter().enumerate().find(|(_, f)| get_id(f) == Some(id)).ok_or(())?;
-        let typ = text(f, "type")?;
-        let label = text(f, "label")?;
-        let value = if typ == "table" {
-            let cols = rows(key(f, "cols")?)?;
-            let count = r.size().map_err(|_| ())?;
-            if count > r.end.saturating_sub(r.p) { return Err(()); }
-            charge(count.saturating_mul(cols.len()).saturating_add(cols.len()))?;
-            let headers = cols.iter().map(|c| text(c, "label")).collect::<Result<_>>()?;
-            let mut values = Vec::new();
-            for _ in 0..count {
-                let mut mask = num(&mut r)?;
-                let mut cells = Vec::new();
-                for col in cols {
-                    cells.push(if mask & 1 != 0 { Some(value(&mut r, text(col, "type")?, forms)?) } else { None });
-                    mask >>= 1;
+    let mut rendered = Vec::new();
+    let mut notices = Vec::new();
+    let mut slot = None;
+    let mut stopped = Value::Null;
+    let result = (|| {
+        let n = r.size().map_err(|_| ())?;
+        for ordinal in 0..n {
+            slot = None;
+            let start = r.p;
+            let id = num(&mut r)?;
+            slot = Some(id);
+            charge(fields.len().saturating_add(128))?;
+            let (order, f) = fields.iter().enumerate().find(|(_, f)| get_id(f) == Some(id)).ok_or(())?;
+            let label = text(f, "label")?;
+            let typ = text(f, "type")?;
+            let mut invalid = false;
+            let (field, display) = if typ == "table" {
+                let cols = rows(key(f, "cols")?)?;
+                let count = r.size().map_err(|_| ())?;
+                let headers = cols.iter().map(|c| text(c, "label")).collect::<Result<_>>()?;
+                let mut values = Vec::new();
+                let mut json_rows = Vec::new();
+                for _ in 0..count {
+                    let row = (|| {
+                        charge(cols.len().saturating_add(1))?;
+                        let mut mask = num(&mut r)?;
+                        let mut cells = Vec::new();
+                        let mut object = serde_json::Map::new();
+                        for col in cols {
+                            let cell = if mask & 1 != 0 {
+                                let v = value(&mut r, text(col, "type")?, forms, &mut invalid)?;
+                                object.insert(text(col, "key")?.to_owned(), Value::String(v.clone()));
+                                Some(v)
+                            } else { None };
+                            cells.push(cell);
+                            mask >>= 1;
+                        }
+                        if mask != 0 { return Err(()); }
+                        Ok((cells, Value::Object(object)))
+                    })();
+                    match row {
+                        Ok((cells, object)) => { values.push(cells); json_rows.push(object); }
+                        Err(()) => {
+                            out.insert(order, (label, Field::Table(headers, values)));
+                            return Err(());
+                        }
+                    }
                 }
-                if mask != 0 { return Err(()); }
-                values.push(cells);
-            }
-            Field::Table(headers, values)
-        } else {
-            let val = value(&mut r, typ, forms)?;
-            Field::Text(val)
-        };
-        if let Some(inspect) = spans.as_deref_mut() {
-            let display = match &value {
-                Field::Table(_,rows) => serde_json::json!(rows),
-                Field::Text(s) => serde_json::json!(s),
+                (Field::Table(headers, values), Value::Array(json_rows))
+            } else {
+                let v = value(&mut r, typ, forms, &mut invalid)?;
+                (Field::Text(v.clone()), Value::String(v))
             };
-            inspect.rows.push(serde_json::json!({"id":id,"from":start,"to":r.p,"value":display}));
+            if let Some(inspect) = spans.as_deref_mut() {
+                if invalid { return Err(()); }
+                let editor = match &field {
+                    Field::Table(_, rows) => serde_json::json!(rows),
+                    Field::Text(_) => display.clone(),
+                };
+                inspect.rows.push(serde_json::json!({"id":id,"from":start,"to":r.p,"value":editor}));
+            }
+            if invalid {
+                if !notices.contains(&"some fields could not be read") { notices.push("some fields could not be read"); }
+                rendered.push(serde_json::json!({"ordinal":ordinal,"slot":id,"error":"unreadable field"}));
+            } else {
+                rendered.push(serde_json::json!({"ordinal":ordinal,"slot":id,"value":display}));
+            }
+            match &field {
+                Field::Text(text) if text.is_empty() => { out.remove(&order); }
+                Field::Table(_, rows) if rows.is_empty() => { out.remove(&order); }
+                _ => { out.insert(order, (label, field)); }
+            }
         }
-        match &value {
-            Field::Text(text) if text.is_empty() => continue,
-            Field::Table(_, rows) if rows.is_empty() => continue,
-            _ => { out.insert(order, (label,value)); }
-        }
+        slot = None;
+        if r.more() { return Err(()); }
+        Ok(())
+    })();
+    if result.is_err() {
+        if spans.is_some() || fuel::denied() { return Err(()); }
+        stopped = serde_json::json!({"ordinal":rendered.len(), "slot":slot});
+        notices.push("damaged card");
     }
     if let Some(inspect) = spans { inspect.end = r.p; }
-    Ok(Record { code: text(schema, "code")?, title: text(schema, "title")?, bounds, fields: out.into_values().collect() })
+    let recovery = serde_json::json!({"rendered":rendered, "stopped_at":stopped, "notices":notices,
+        "verification": if notices.is_empty() { "unchecked" } else { "unverified" }});
+    Ok(Record { code: text(schema, "code")?, title: text(schema, "title")?, bounds, fields: out.into_values().collect(), recovery })
 }
 
 use crate::hershey;

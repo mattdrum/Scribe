@@ -151,6 +151,7 @@ fn app_view(n: usize, t_sec: f64, page: u32, local_maps: bool) -> *const u8 {
         "links": view.links,
         "projections": view.projections,
         "verified":view.verified,
+        "card_recovery":view.card_recovery,
         "tiles": view.tiles,
         "credits": view.credits,
     });

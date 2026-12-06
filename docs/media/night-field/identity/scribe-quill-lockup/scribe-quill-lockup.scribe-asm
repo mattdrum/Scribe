@@ -1,4 +1,4 @@
-; SCRIBE assembly (1557 bytes)
+; SCRIBE assembly (1630 bytes)
 .scribe {'version': 1, 'caps': 1, 'libset': 1}  ; caps: text
 .chunk H {'w': 1080, 'h': 500, 'bg': 0}
 COLOR 16, 13, 23, 29  ; #0d171d
@@ -12,8 +12,10 @@ COLOR 23, 147, 143, 117  ; #938f75
 COLOR 24, 159, 138, 97  ; #9f8a61
 COLOR 25, 85, 117, 106  ; #55756a
 COLOR 26, 237, 246, 240  ; #edf6f0
-COLOR 27, 100, 140, 124  ; #648c7c
-COLOR 28, 158, 241, 205  ; #9ef1cd
+COLOR 27, 232, 173, 105  ; #e8ad69
+COLOR 28, 199, 149, 92  ; #c7955c
+COLOR 29, 100, 140, 124  ; #648c7c
+COLOR 30, 158, 241, 205  ; #9ef1cd
 .chunk D {'pass_': 0}
 FILL 17
 STROKE 0
@@ -351,6 +353,27 @@ P_LINES [(41, 69), (28, 69), (28, 57)]
 P_CUBIC ((28, 41), (40, 30), (57, 30))
 P_CLOSE
 P_END 1
+FILL 0
+STROKE 22
+WIDTH 8
+P_MOVE (96, 27)
+P_CUBIC ((101, 27), (105, 31), (105, 36))
+P_END 2
+STROKE 28
+WIDTH 7
+P_MOVE (96, 19)
+P_CUBIC ((105, 19), (113, 27), (113, 36))
+P_END 2
+STROKE 29
+WIDTH 6
+P_MOVE (96, 11)
+P_CUBIC ((110, 11), (121, 22), (121, 36))
+P_END 2
+FILL 22
+STROKE 0
+WIDTH 2
+CAPJOIN 0
+CIRCLE (96, 36), 2
 POP
 POP
 PUSH
@@ -443,7 +466,7 @@ POP
 POP
 POP
 FILL 0
-STROKE 28
+STROKE 30
 WIDTH 6
 CAPJOIN 5
 P_MOVE (488, 184)
@@ -454,7 +477,7 @@ P_END 2
 WIDTH 2
 TSIZE 15
 TALIGN 1
-TCOLOR 29
+TCOLOR 31
 TEXT (330, 377), 'Make the document'
 TCOLOR 22
 TEXT (750, 377), 'Carry it over radio'

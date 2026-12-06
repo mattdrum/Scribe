@@ -41,20 +41,20 @@ def ratio(y, at, n, noise, fs, backoff):
     )
 
 
-def wide_trial(level, ch, dbs, seed, rigseed, slot):
+def wide_trial(level, ch, dbs, seed, rigseed, slot, *, clock_scale=1.0):
     p, code, perm = modem(level)
     rng = np.random.default_rng(seed)
     bits = compare.make_bits(rng)
     wave = p.frame(code.encode(bits)[perm])
     wave /= np.max(abs(wave))
-    fs = compare.FS
+    fs = round(compare.FS * clock_scale)
     lead = fs // 2 + int(rng.integers(0, 2 * p.n + 1))
     x = np.pad(wave, (lead, fs // 5))
     n = len(x)
     if ch.endswith("_path"):
         x = (
             x * fading(n, fs, 0.5, rng)
-            + np.r_[np.zeros(8), x[:-8]] * fading(n, fs, 0.5, rng)
+            + np.r_[np.zeros(round(fs/1000)), x[:-round(fs/1000)]] * fading(n, fs, 0.5, rng)
         ) / np.sqrt(2)
     t = (np.arange(n) - lead) / fs
     freq = profiles.errors(
@@ -72,7 +72,7 @@ def wide_trial(level, ch, dbs, seed, rigseed, slot):
         margin = -32
         if trigger:
             start = at + len(p.preamble) + len(p.fir) // 2
-            body = y[start:] * np.exp(-2j * np.pi * hz * np.arange(len(y) - start) / fs)
+            body = y[start:] * np.exp(-2j * np.pi * hz * np.arange(len(y) - start) / compare.FS)
             llr = np.empty(code.n)
             llr[perm] = p.soft_bits(body, noise, code.n)
             hard, _, syndrome = compare.decode(code.H, np.clip(llr, -25, 25), maxit=40)

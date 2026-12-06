@@ -3,31 +3,31 @@
   "setup_seconds": 40.28,
   "setup": [
     {
-      "offer": "QP? 1 compact112 FEED0001 7 2800",
+      "offer": "QP? 1 compact112 FEED0001 7 2500",
       "receive_version": 1,
       "local_mask": 7,
-      "accept": "QP! 1 compact112 FEED0001 7 2800"
+      "accept": "QP! 1 compact112 FEED0001 7 2500"
     },
     {
-      "offer": "QP? 1 compact112 FEED0001 7 2800",
+      "offer": "QP? 1 compact112 FEED0001 7 2500",
       "receive_version": 1,
       "local_mask": 1,
-      "accept": "QP! 1 compact112 FEED0001 1 2800"
+      "accept": "QP! 1 compact112 FEED0001 1 2500"
     },
     {
-      "offer": "QP? 1 compact112 FEED0001 7 2800",
+      "offer": "QP? 1 compact112 FEED0001 7 2500",
       "receive_version": 0,
       "local_mask": 7,
       "accept": null
     },
     {
-      "offer": "QP? 2 compact112 FEED0001 7 2800",
+      "offer": "QP? 2 compact112 FEED0001 7 2500",
       "receive_version": 1,
       "local_mask": 7,
       "accept": null
     },
     {
-      "offer": "QP? 1 unknown FEED0001 7 2800",
+      "offer": "QP? 1 unknown FEED0001 7 2500",
       "receive_version": 1,
       "local_mask": 7,
       "accept": null
@@ -37,22 +37,28 @@
       "receive_version": 1,
       "local_mask": 7,
       "accept": "QP! 1 compact112 FEED0001 1 300"
+    },
+    {
+      "offer": "QP? 1 compact112 FEED0001 7 2800",
+      "receive_version": 1,
+      "local_mask": 7,
+      "accept": null
     }
   ],
   "replies": [
     {
-      "offer": "QP? 1 compact112 FEED0001 7 2800",
-      "reply": "QP! 1 compact112 FEED0001 7 2800",
+      "offer": "QP? 1 compact112 FEED0001 7 2500",
+      "reply": "QP! 1 compact112 FEED0001 7 2500",
       "establish": true
     },
     {
-      "offer": "QP? 1 compact112 FEED0001 7 2800",
-      "reply": "QP! 1 compact112 BEEF0001 7 2800",
+      "offer": "QP? 1 compact112 FEED0001 7 2500",
+      "reply": "QP! 1 compact112 BEEF0001 7 2500",
       "establish": false
     },
     {
-      "offer": "QP? 1 compact112 FEED0001 1 2800",
-      "reply": "QP! 1 compact112 FEED0001 7 2800",
+      "offer": "QP? 1 compact112 FEED0001 1 2500",
+      "reply": "QP! 1 compact112 FEED0001 7 2500",
       "establish": false
     }
   ],
@@ -124,12 +130,75 @@
     {
       "bytes": 99,
       "level": 2,
-      "seconds": 9.304
+      "seconds": 9.586
     },
     {
       "bytes": 337,
       "level": 2,
-      "seconds": 12.762
+      "seconds": 13.538
+    }
+  ],
+  "return_options": {
+    "feedback_bytes": 4,
+    "double_waveform_s": 37.232,
+    "fast_ack_s": 3.955,
+    "wide_limit_hz": 2500
+  },
+  "return_replay": [
+    {
+      "bytes": 99,
+      "policy": "robust",
+      "human_s": 2,
+      "standalone": 8,
+      "seconds": 247.352
+    },
+    {
+      "bytes": 99,
+      "policy": "auto",
+      "human_s": 2,
+      "standalone": 8,
+      "seconds": 231.352
+    },
+    {
+      "bytes": 99,
+      "policy": "piggy",
+      "human_s": 0,
+      "standalone": 1,
+      "piggy": 7,
+      "seconds": 169.556
+    },
+    {
+      "bytes": 337,
+      "policy": "double",
+      "human_s": 0,
+      "standalone": 16,
+      "seconds": 728.56,
+      "periodic_ids": 2
+    },
+    {
+      "bytes": 99,
+      "policy": "short",
+      "human_s": 0,
+      "standalone": 8,
+      "fast": 6,
+      "seconds": 201.114
+    },
+    {
+      "bytes": 99,
+      "policy": "short",
+      "human_s": 0,
+      "standalone": 8,
+      "width_hz": 501,
+      "seconds": 215.352
+    },
+    {
+      "bytes": 99,
+      "policy": "short500_manual",
+      "human_s": 2,
+      "standalone": 8,
+      "fast": 6,
+      "width_hz": 590,
+      "seconds": 228.368
     }
   ]
 }

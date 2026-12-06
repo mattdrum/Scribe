@@ -1,8 +1,10 @@
 """Verify proposal-only setup, downgrade and timing examples without a transmitter."""
 
 import json
+from collections import defaultdict
 from math import ceil
 from pathlib import Path
+from return_options import replay
 from turns import DURATION, FEEDBACK, GUARD, Ladder, SETUP, SIZE
 
 PATH = (
@@ -22,7 +24,7 @@ def offer(text):
     _, _, _, nonce, mask, ceiling = fields
     if len(nonce) != 8 or any(c not in "0123456789ABCDEF" for c in nonce):
         return None
-    if mask not in ("1", "3", "7") or ceiling not in ("300", "2200", "2800"):
+    if mask not in ("1", "3", "7") or ceiling not in ("300", "2200", "2500"):
         return None
     return nonce, int(mask), int(ceiling)
 
@@ -34,7 +36,7 @@ def verify(v):
         if parsed and r["receive_version"] == 1:
             nonce, mask, ceiling = parsed
             shared = mask & r["local_mask"]
-            allowed = 1 if ceiling < 2200 else (3 if ceiling < 2800 else 7)
+            allowed = 1 if ceiling < 2200 else (3 if ceiling < 2500 else 7)
             shared &= allowed
             if shared & 1:
                 expected = f"QP! 1 compact112 {nonce} {shared} {ceiling}"
@@ -59,13 +61,34 @@ def verify(v):
             ladder.observe(report)
             seen.append(ladder.level)
         assert seen == r["levels"]
+    assert v["return_options"] == {
+        "feedback_bytes": 4,
+        "double_waveform_s": 2 * DURATION[0],
+        "fast_ack_s": 6.328 / 1.6,
+        "wide_limit_hz": 2500,
+    }
     assert SETUP == v["setup_seconds"]
+    for case in v["return_replay"]:
+        iq = defaultdict(lambda: (True, 15.0))
+        widths = defaultdict(lambda: case.get("width_hz", 470))
+        confirmed, seconds, counts = replay(
+            iq, widths, "digital", 15, 0, case["bytes"], case["policy"], case["human_s"]
+        )
+        assert confirmed == 8 and counts["standalone"] == case["standalone"]
+        assert counts["piggy"] == case.get("piggy", 0) and counts[
+            "fast_ack"
+        ] == case.get("fast", 0)
+        assert abs(seconds - case["seconds"]) < 1e-6
     for r in v["timing"]:
         level = r["level"]
         n = ceil(r["bytes"] / SIZE[level])
         grants = n if level == 0 else ceil(n / 16)
         assert (
-            round(n * DURATION[level] + grants * (2 * GUARD + FEEDBACK), 3)
+            round(
+                n * (DURATION[level] / 0.875 if level == 2 else DURATION[level])
+                + grants * (2 * GUARD + FEEDBACK),
+                3,
+            )
             == r["seconds"]
         )
 

@@ -13,9 +13,9 @@ The F1–F4 feasibility alternatives target similar fast payload rates: F1 17.1 
 1. An operator opens a clear frequency and addresses an **OFFER** using a universally decodable explicit HF250 DATA frame. Use ordinary directed origin/destination calls, a fresh session token, supported version and compact profile, offered level mask and maximum occupied width. The draft vector uses readable ASCII in the existing envelope; it fits in the 112-byte explicit payload. No compact frame assumes its own prior agreement.
 2. The other operator returns **ACCEPT** on the same explicit profile with the same token, the exact chosen version/profile and intersection of supported levels and bandwidth. A new transmitter enters the session only on that addressed match. The first bound DATA confirms receipt to the responder. Duplicated OFFER/ACCEPT is idempotent. A fresh exchange invalidates old tokens. Refuse unknown versions, invalid width, unsupported additions, stale tokens or a mismatching peer. The token correlates state; it does not authenticate an operator. Conditional transport binding continues to cover session/source/object IDs. The parties must also agree the object sequence locally pending final byte-layout review.
 3. Each full explicit DATA waveform takes 19.640 s. Two waveforms plus two modeled 0.5 s direction-change guards cost **40.280 s** before the first interactive turn. Assume both received first try. A missed ACCEPT adds a timeout and explicit operator retry. Cap setup at two offers. Then close or let the operators select an ordinary fixed legacy exchange. A cached, versioned prearrangement could avoid setup but has stale-state and downgrade risks; do not assume it on first contact.
-4. A fixed or old receiver can expose the initial offer as ordinary application data, ignore it, or select only its supported fixed profile. It cannot authenticate support, change mode or key a reply merely by hearing it. An unknown higher-level preamble, unexpected frame or unnegotiated feedback length yields no delivered payload, ACK or trained state. A fixed-only peer continues using legacy 15-byte feedback. The proposed 16-byte feedback shares a length with a compact discovery heartbeat. Only an established, correctly typed return grant, correct binding/CRC and session state can identify it; length alone is insufficient. Every TX opportunity still requires the local operator under H.
+4. A fixed or old receiver can expose the initial offer as ordinary application data, ignore it, or select only its supported fixed profile. It cannot authenticate support, change mode or key a reply merely by hearing it. An unknown higher-level preamble, unexpected frame or unnegotiated feedback length yields no delivered payload, ACK or trained state. A fixed-only peer continues using legacy 15-byte feedback. The proposed 16-byte feedback shares a length with a compact discovery heartbeat. Only an established, correctly typed return grant, correct binding/CRC and session state can identify it; length alone is insufficient. DATA, setup and retries require local SEND. H also supports a separately armed, addressed ACK to a locally controlled interrogator under §97.221(c).
 
-## Candidate levels and ACK price
+## Original comparison at 20404d6
 
 | Proposed level | Payload per physical block | Waveform time | Largest measured OBW99 / mean −26 dB width | Peak to average |
 |---|---:|---:|---:|---:|
@@ -23,7 +23,7 @@ The F1–F4 feasibility alternatives target similar fast payload rates: F1 17.1 
 | Middle | 32 B | 0.988 s | 1,403.37 / 2,117.19 Hz | 9.03–9.19 dB |
 | Wide | 32 B | 0.494 s | 2,225.23 / 2,748.05 Hz | 9.13–9.25 dB |
 
-Middle/wide are contiguous eight-carrier differential OFDM, IRA rate 1/2 and a 25% cyclic prefix, with modeled eight-byte headers and four-byte CRCs. At 8 ksample/s the useful symbols have 64 and 32 samples. The widest tested burst leaves **51.95 Hz** below the 2.8 kHz ceiling. This is a small ideal-baseband margin. Fixed-peak OFDM sacrifices about 9 dB mean power. The ADR proposes investigating a wider contiguous waveform without lane bonding. Nine independently acquired lanes would need power sharing, extra synchronization, a fragment/lane map and a reservation against other stations. Nine times a single-lane goodput is not a defensible estimate at fixed peak power. [32-packet spectra](../../tools/sim/quill/p2p/spectrum.csv) · [Physical draws](../../tools/sim/quill/p2p/physical.csv.gz)
+Middle/wide are contiguous eight-carrier differential OFDM, IRA rate 1/2 and a 25% cyclic prefix, with modeled eight-byte headers and four-byte CRCs. At 8 ksample/s the useful symbols have 64 and 32 samples. The original widest tested burst left **51.95 Hz** below the 2.8 kHz ceiling. This is a small ideal-baseband margin. Fixed-peak OFDM sacrifices about 9 dB mean power. The ADR proposes investigating a wider contiguous waveform without lane bonding. Nine independently acquired lanes would need power sharing, extra synchronization, a fragment/lane map and a reservation against other stations. Nine times a single-lane goodput is not a defensible estimate at fixed peak power. [32-packet spectra](../../tools/sim/quill/p2p/spectrum.csv) · [Physical draws](../../tools/sim/quill/p2p/physical.csv.gz)
 
 Price one signed, quantized dB report in one additional octet before the return CRC. The proposed ACK takes **6.328 s**, 0.256 s more than the legacy 6.072 s. Two 0.5 s modeled guards make the return cost **7.328 s per grant** (legacy 7.072 s). These guards are allowances for PTT release/attack and receiver recovery. Physical PTT and operator reaction time are unmeasured and are not included. A robust grant contains one DATA frame. A wide or middle grant can send up to 16 sequential blocks then receive one bitmap, with at most four transmissions per outstanding byte range. After a level change resegment only outstanding ranges. Exact range/bitmap identification, preamble signaling, duplicate lifetime and the common short header need a separate validated wire design. The existing bitmap has 16 bits; it does not implement this cross-level mapping today.
 
@@ -65,7 +65,7 @@ The airtime floors on an isolated error-free grant, excluding setup, periodic/cl
 | Middle | 11.280 / 5.32 | 18.196 / 3.30 |
 | Wide | 9.304 / 6.45 | 12.762 / 4.70 |
 
-A 99 B turn pads four 32-byte blocks, a snapshot pads 11. On HF250 they take one and four 112-byte blocks with an ACK per block. The 6.328 s feedback dominates the strong-link small turn. A long unbroken 337 B stream cannot be priced at the raw subcarrier bitrate. A field trial must add manual release/response and listen-before-transmit time. Faster or piggybacked feedback is a separate candidate. [All levels, failure counts, seconds per confirmed turn, turns/minute, median and p95](../../tools/sim/quill/p2p/results.csv)
+A 99 B turn pads four 32-byte blocks, a snapshot pads 11. On HF250 they take one and four 112-byte blocks with an ACK per block. The 6.328 s feedback dominates the strong-link small turn. A long unbroken 337 B stream cannot be priced at the raw subcarrier bitrate. A field trial must account for local DATA decisions, clear-channel checks and rig turnaround. The next section separately measures the return-path alternatives. [All levels, failure counts, seconds per confirmed turn, turns/minute, median and p95](../../tools/sim/quill/p2p/results.csv)
 
 ## Evidence, limits and decision
 
@@ -80,3 +80,54 @@ At +15 dB with the digital-ready fading pair, fixed middle confirmed 252/256 boa
 **Decision requested.** Keep HF250 as the common setup and recovery candidate. Evaluate fixed wide versus adaptive middle/wide on persistent, bidirectional traces at matched peak power, then measure a shorter explicitly negotiated return opportunity. Before allocating any V1 field, settle the range/bitmap mapping and replay behavior, characterize clock error and PTT, and demonstrate spectral margin through a real radio. Only consider on-air evaluation under a separately authorized profile. SMPL keeps its post-alpha priority.
 
 Reproduce using `study.py` for random-age draws and `study.py --draws 32 --ages` for station histories. Save each CSV with `gzip -n`. Run `turns.py physical.csv.gz histories.csv.gz --out results.csv`, `spectrum.py` and `vectors.py` from the repository root using their paths below. [Study and replay](../../tools/sim/quill/p2p/) · [Executable draft vectors](../../tools/sim/quill/p2p/vectors.py)
+
+
+## Return-path comparison before field allocation
+
+The Dec 6 proposal limits the wide level to **2,500 Hz mean-referenced −26 dB**. The original 2,748.05 Hz result above is the archived comparison. Evaluate ACK and envelope alternatives first. The proposal reserves no V1 field. QUILL is a publicly documented HF data technique under §97.309(a)(4) used in the 40 m and 20 m RTTY/data segments, as are other HF data modes such as VARA, JS8 and FT8. The §97.307(f)(3) operating ceiling is 2.8 kHz at −26 dB here. Only the addressed narrow automatic response has the separate ≤500 Hz ceiling. The trial carries public ASCII and binary SCRIBE with published framing and FEC. [§97.307](https://www.law.cornell.edu/cfr/text/47/97.307) · [§97.309](https://www.law.cornell.edu/cfr/text/47/97.309) · [§97.221(c)](https://www.law.cornell.edu/cfr/text/47/97.221)
+
+The fixed-station comparison reuses the original 32 station pairs × eight ages, four peak SNRs and three channel profiles. Each session has eight alternating 99 B or 337 B turns. The receiver physically decodes faster GMSK with scaled marker, header and symbol clocks, fresh direction-specific fading/noise at the same seeded ages, actual physical oscillator offsets and the same peak/noise reference. Both directions have physical DATA and feedback observations. The same radio pair supplies opposite-sign oscillator differences for the return. Previously accepted margins are quantized to integer dB. A missed interrogation or return clears a fast-return choice. The scheduler uses the nearest recorded age. This discretizes the fade trajectory. Payload and waveform outcomes are modeled, while timing and human choices on a real station remain unmeasured. Four attempts per outstanding block, two closing IDs and periodic IDs are charged. The published units count all failed airtime, exclude the one-time 40.28 s setup, and divide total session elapsed by confirmed turns. Piggyback overlaps turns, so this metric describes user-paced session throughput with queued replies. A sender can wait longer for its own confirmation.
+
+| Alternative | Assumption charged to the clock |
+|---|---|
+| Manual HF250 reference | 18.616 s DATA, 6.328 s proposal feedback, two 0.5 s guards. Separately model 0 or 2 s of human reaction per manually initiated emission. |
+| Piggyback | Reserve four bytes of 112 for bound object ID, cumulative bitmap and margin. The next queued reverse DATA can confirm the previous completed turn while carrying up to 108 B of its own. The peer’s ACK is accepted only on exact reverse DATA. On no eligible reverse turn, incomplete data, or a lost piggyback, wait 2 s then reserve a standalone feedback opportunity. A missing interrogation never emits an automatic packet. Charge the final flush and do not count reply DATA twice. |
+| GMSK500 | Clock the same coded DATA structure at 500 symbols/s, constant-envelope single carrier, 9.308 s per 112 B. The full-burst ideal −26 dB width reached 600.586 Hz. This is a manually initiated DATA candidate. |
+| Double HF250 grant | Up to two 112 B frames share one cumulative return. Occupied DATA time 37.232 s, or 41.132 s with a modeled 3.9 s due ID. Use one frame when the actual complete grant or ID cannot fit the local 45 s cap. |
+| Short 500-baud manual feedback | Use the faster GMSK level after a ≥10 dB report. Its 16 B return takes 3.164 s. Both-direction widths were 576.17–589.84 Hz, so it requires a local manual SEND. It is never used under automatic control. |
+| Short automatic feedback | After a previously received ≥10 dB report, price constant-envelope 400-baud feedback at 3.955 s. On a missed response revert to robust feedback. Admit a fast automatic waveform only below 500 Hz. Maximum ideal −26 dB width was 471.875 Hz on this bank. Any actual ID-combined emission also needs its own width check. |
+| Automatic HF250 return | Remove human reaction for returns only. The original zero-human scheduler gets no free speedup. A separate bench row prices H’s full 26 s capture and 2 s clear-channel observation. Guards model, but do not measure, switching and receiver recovery. |
+
+**Digital-ready station pair with fading and drift.** Each entry is seconds per confirmed turn / turns per minute / payload B/s. These rows use zero human reaction. The full CSV includes the cold IC-718, digital without fading, counts of confirmations and scheduled returns, and a 2 s human sensitivity run.
+
+| Policy | Bytes | −6 dB | 0 dB | +6 dB | +15 dB |
+|---|---:|---:|---:|---:|---:|
+| Manual reference | 99 | 32.8 / 1.83 / 3.02 | 26.9 / 2.23 / 3.68 | 26.9 / 2.23 / 3.68 | 26.9 / 2.23 / 3.68 |
+| Manual reference | 337 | 128.1 / 0.47 / 2.63 | 105.7 / 0.57 / 3.19 | 105.7 / 0.57 / 3.19 | 105.7 / 0.57 / 3.19 |
+| Piggyback | 99 | 22.7 / 2.65 / 4.37 | 21.2 / 2.83 / 4.67 | 21.2 / 2.83 / 4.67 | 21.2 / 2.83 / 4.67 |
+| Piggyback | 337 | 114.9 / 0.52 / 2.93 | 106.0 / 0.57 / 3.18 | 106.0 / 0.57 / 3.18 | 106.0 / 0.57 / 3.18 |
+| GMSK500 | 99 | 28.0 / 2.15 / 3.54 | 17.7 / 3.39 / 5.60 | 17.6 / 3.41 / 5.62 | 17.6 / 3.41 / 5.62 |
+| GMSK500 | 337 | 104.2 / 0.58 / 3.23 | 68.6 / 0.87 / 4.91 | 68.5 / 0.88 / 4.92 | 68.5 / 0.88 / 4.92 |
+| Two frames | 99 | 32.8 / 1.83 / 3.02 | 26.9 / 2.23 / 3.68 | 26.9 / 2.23 / 3.68 | 26.9 / 2.23 / 3.68 |
+| Two frames | 337 | 110.6 / 0.54 / 3.05 | 91.1 / 0.66 / 3.70 | 91.1 / 0.66 / 3.70 | 91.1 / 0.66 / 3.70 |
+| 500-baud manual ACK | 99 | 32.8 / 1.83 / 3.02 | 26.9 / 2.23 / 3.68 | 26.9 / 2.23 / 3.68 | 24.6 / 2.43 / 4.02 |
+| 500-baud manual ACK | 337 | 128.1 / 0.47 / 2.63 | 105.7 / 0.57 / 3.19 | 105.7 / 0.57 / 3.19 | 93.9 / 0.64 / 3.59 |
+| 400-baud auto ACK | 99 | 32.8 / 1.83 / 3.02 | 26.9 / 2.23 / 3.68 | 26.9 / 2.23 / 3.68 | 25.1 / 2.39 / 3.94 |
+| 400-baud auto ACK | 337 | 128.1 / 0.47 / 2.63 | 105.7 / 0.57 / 3.19 | 105.7 / 0.57 / 3.19 | 96.9 / 0.62 / 3.48 |
+| Automatic ACK | 99 | 32.8 / 1.83 / 3.02 | 26.9 / 2.23 / 3.68 | 26.9 / 2.23 / 3.68 | 26.9 / 2.23 / 3.68 |
+| Automatic ACK | 337 | 128.1 / 0.47 / 2.63 | 105.7 / 0.57 / 3.19 | 105.7 / 0.57 / 3.19 | 105.7 / 0.57 / 3.19 |
+| H capture + auto ACK | 99 | 41.8 / 1.43 / 2.37 | 35.8 / 1.68 / 2.77 | 35.8 / 1.68 / 2.77 | 35.8 / 1.68 / 2.77 |
+| H capture + auto ACK | 337 | 174.7 / 0.34 / 1.93 | 142.2 / 0.42 / 2.37 | 142.2 / 0.42 / 2.37 | 142.2 / 0.42 / 2.37 |
+
+At +15 dB with 2 s human reaction per manual emission, manual versus automatic ACK for 99 B costs **30.919/28.919 s** per confirmed turn. With no human delay in the baseline, the two policies have identical clocks. Piggyback benefits depend on an actual queued reply. At 108 B per fragment a 337 B snapshot still needs four frames. Partial-object and final flush timeouts erode the savings. GMSK500 improved interactive goodput in these cells. It merits independent fading and physical spectrum checks before selecting a level.
+
+**Wide level after pricing (a)–(c).** Evaluate one clock reduction to 7/8 of the original OFDM rate, holding eight carriers, coding, power normalization and payload fixed. Each 32 B physical block takes 0.56457 s. The model rejects blocks above 2,500 Hz. Across all 768 station/channel/age records (256 independently seeded DATA sequences, reused across channels), the maximum −26 dB width was **2,448.975 Hz**. No generated block exceeded the cap. Each SNR reuses that block. RF-chain width remains unmeasured. The capped comparison retains the originally published alternating-direction scheduler, so compare it to the archived OFDM rows. No further OFDM search was run.
+
+| Capped wide policy, digital + fading | Bytes | −6 dB | 0 dB | +6 dB | +15 dB |
+|---|---:|---:|---:|---:|---:|
+| wide | 99 | — / 0 / 0 | — / 0 / 0 | 454.2 / 0.13 / 0.22 | 15.2 / 3.95 / 6.51 |
+| wide | 337 | — / 0 / 0 | — / 0 / 0 | 669.4 / 0.09 / 0.50 | 20.3 / 2.95 / 16.58 |
+| adaptive | 99 | 30.3 / 1.98 / 3.27 | 26.9 / 2.23 / 3.68 | 26.9 / 2.23 / 3.68 | 20.1 / 2.99 / 4.93 |
+| adaptive | 337 | 121.5 / 0.49 / 2.77 | 105.7 / 0.57 / 3.19 | 105.7 / 0.57 / 3.19 | 33.4 / 1.79 / 10.08 |
+
+Run `return_waveforms.py`, compress stdout with `gzip -n` and pass `histories.csv.gz return_physical.csv.gz return_results.csv` to `return_options.py`. After producing those prices, run `capped_wide.py`. All scripts use Python and generated arrays without hardware. [Waveforms, replayers and paired results](../../tools/sim/quill/p2p/) · [Draft conformance vectors](../../conformance/proposals/quill-p2p-session.json)

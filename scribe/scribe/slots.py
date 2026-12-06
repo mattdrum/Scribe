@@ -205,7 +205,7 @@ def norm(slot: str, v):
         return v
     if t in ("enum", "section", "equip"):
         return v
-    if t == "str":
+    if t in ("str", "image"):
         return str(v)
     if t == "grid":
         g = str(v).strip()
@@ -349,6 +349,9 @@ def _dec_value(r: R, t: str, keyed=False):
     raise KeyError(t)
 
 
+IMAGE_KINDS = ("symbol", "SYMDEF", "IMAGE", "hash")
+
+
 def encode_field(slot, value):
     """Map a semantic value to its canonical registry-v1 wire field."""
     name, sid, t = slot["name"], slot["id"], slot["type"]
@@ -361,6 +364,19 @@ def encode_field(slot, value):
         return wire.Field(sid, 1, int(value))
     if t in ("str", "call"):
         return wire.Field(sid, 2, value.encode("utf-8"))
+    if t == "image":
+        label, _, arg = value.partition(" ")
+        kind = IMAGE_KINDS.index(label) + 1
+        w = W()
+        w.u(kind)
+        if kind == 4:
+            digest = bytes.fromhex(arg)
+            if len(digest) != 8:
+                raise ValueError("expected 8-byte cached image hash")
+            w.raw(digest)
+        else:
+            wire._uint(w, int(arg))
+        return wire.Field(sid, 2, bytes(w.b))
     if t in CUSTOM_ENUMS:
         if t == "band":
             index = band_index(value)
@@ -412,6 +428,16 @@ def decode_fields(fields):
             continue
         elif t in ("str", "call"):
             value = norm(name, v.decode("utf-8"))
+        elif t == "image":
+            body = R(v)
+            kind = body.u()
+            if not 1 <= kind <= len(IMAGE_KINDS):
+                unknown.append(field.slot_id)
+                continue
+            arg = body.raw(8).hex() if kind == 4 else body.u()
+            if body.more():
+                raise ValueError("trailing image reference bytes")
+            value = f"{IMAGE_KINDS[kind - 1]} {arg}"
         elif t in ("section", "equip", "enum"):
             choices = slot.get("enum", [])
             value = choices[v - 1] if 0 < v <= len(choices) else v

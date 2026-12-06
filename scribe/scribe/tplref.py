@@ -59,10 +59,16 @@ class TplRef:
 def encode(ref: TplRef) -> bytes:
     w = W()
     flags = (1 if ref.theme is not None else 0) | (2 if ref.overrides else 0) | (4 if ref.pack_id != 1 else 0)
+    flags |= (16 if ref.style is not None else 0) | (32 if ref.switches else 0)
+    flags |= (64 if ref.lib_version is not None else 0) | (128 if ref.header_ext else 0)
     w.u8(flags | 8)
     if flags & 4:
         w.u(ref.pack_id)
+    if flags & 64:
+        wire._uint(w, ref.lib_version)
     w.u(ref.template)
+    if flags & 16:
+        wire._uint(w, ref.style)
     if flags & 1:
         w.u(ref.theme)
     if flags & 2:
@@ -72,6 +78,17 @@ def encode(ref: TplRef) -> bytes:
             w.u8(r)
             for i in (1, 3, 5):
                 w.u8(int(col[i:i + 2], 16))
+    if flags & 32:
+        w.u(len(ref.switches))
+        for key, value in ref.switches:
+            wire._uint(w, key)
+            wire._uint(w, value)
+    if flags & 128:
+        w.u(len(ref.header_ext))
+        for key, body in ref.header_ext:
+            wire._uint(w, key)
+            w.u(len(body))
+            w.raw(body)
     fields = compact_slots.read_fields(SL.encode_slots(ref.slots))
     w.b += compact_slots.smallest(fields)
     return bytes(w.b)

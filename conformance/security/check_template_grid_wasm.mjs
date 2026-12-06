@@ -30,3 +30,14 @@ for (const {grid} of valid) {
   outputs.add(svg);
 }
 console.log(`Production WASM template grid boundary cards: ${valid.length} passed.`);
+
+const headers = JSON.parse(readFileSync(new URL("../../spec/library/tplref-header-vectors.json", import.meta.url)));
+for (const {name, spec, hex} of headers) {
+  const card = exchange(Buffer.from(JSON.stringify(spec)), wasm.scribe_card);
+  const doc = JSON.parse(exchange(card, wasm.scribe_doc));
+  assert.equal(doc.chunks[1].data.$hex, hex, name);
+  const view = JSON.parse(exchange(card, n => wasm.scribe_view(n, 0, 0)));
+  assert.ok(view.svg.includes("<path"), name);
+  assert.ok(view.notices.every(note => !note.includes("could not be read")), name);
+}
+console.log(`Production WASM optional TPLREF headers: ${headers.length} passed.`);

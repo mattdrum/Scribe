@@ -1,4 +1,4 @@
-; SCRIBE assembly (1095 bytes)
+; SCRIBE assembly (1120 bytes)
 .scribe {'version': 1, 'caps': 1, 'libset': 1}  ; caps: text
 .chunk H {'w': 460, 'h': 880, 'bg': 0}
 COLOR 16, 11, 17, 22  ; #0b1116
@@ -130,19 +130,25 @@ P_END 1
 FILL 35
 STROKE 35
 WIDTH 11
-P_MOVE (21, 16)
-P_CUBIC ((29, 16), (34, 18), (40, 23))
-P_LINES [(84, 69), (85, 73), (78, 80), (74, 79), (28, 35)]
-P_CUBIC ((23, 29), (21, 24), (21, 16))
+P_MOVE (21, 22)
+P_QUAD ((19, 20), (21, 18))
+P_LINE (23, 16)
+P_QUAD ((25, 14), (27, 16))
+P_CUBIC ((32, 19), (36, 22), (40, 26))
+P_LINES [(84, 69), (85, 73), (78, 80), (74, 79), (30, 35)]
+P_CUBIC ((26, 31), (23, 26), (21, 22))
 P_CLOSE
 P_END 3
 FILL 36
 STROKE 37
 WIDTH 3
-P_MOVE (21, 16)
-P_CUBIC ((29, 16), (34, 18), (40, 23))
-P_LINES [(84, 69), (85, 73), (78, 80), (74, 79), (28, 35)]
-P_CUBIC ((23, 29), (21, 24), (21, 16))
+P_MOVE (21, 22)
+P_QUAD ((19, 20), (21, 18))
+P_LINE (23, 16)
+P_QUAD ((25, 14), (27, 16))
+P_CUBIC ((32, 19), (36, 22), (40, 26))
+P_LINES [(84, 69), (85, 73), (78, 80), (74, 79), (30, 35)]
+P_CUBIC ((26, 31), (23, 26), (21, 22))
 P_CLOSE
 P_END 3
 FILL 38
@@ -154,8 +160,8 @@ P_CLOSE
 P_END 1
 FILL 0
 STROKE 39
-P_MOVE (33, 23)
-P_QUAD ((38, 26), (45, 33))
+P_MOVE (26, 20)
+P_QUAD ((35, 26), (45, 34))
 P_LINE (74, 64)
 P_END 2
 STROKE 35

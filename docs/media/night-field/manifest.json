@@ -56,28 +56,28 @@
   },
   {
     "file": "identity/quill-icon/quill-icon.sbrd",
-    "bytes": 535,
-    "sha256": "a2a07b33a2d1896c8ff216cdb9c6afa517a4d3597488cbfb83fc5fd4733baafb"
+    "bytes": 560,
+    "sha256": "8723bde2a68e00918d63ad7e75389840297e9fbb6b545608b3cd372067c132a4"
   },
   {
     "file": "identity/quill-mark/quill-mark.sbrd",
-    "bytes": 526,
-    "sha256": "15b58095589cce76d2ab330f9a4ff3c58dd825ea1944a46ace04e421ab3f09d6"
+    "bytes": 551,
+    "sha256": "da2bd4d55ec7fdcebb56c3ad969a34f029ae02ed64dd2567b4b978d500bf14c1"
   },
   {
     "file": "identity/scribe-icon/scribe-icon.sbrd",
-    "bytes": 397,
-    "sha256": "3e146941f9bf56dea07aee596b685df6e1ca9c992d350bdbb0438ab30ef81a09"
+    "bytes": 423,
+    "sha256": "b57d3e81c12e7beaabfd54fa3143fb5a83df854f243a1ca873befcec74f613b2"
   },
   {
     "file": "identity/scribe-mark/scribe-mark.sbrd",
-    "bytes": 388,
-    "sha256": "b1e03b22afffb554a9c55ac1401fecac1202fd7bfed87b5c3c8dc38f834273f2"
+    "bytes": 414,
+    "sha256": "e7da9c7c6e3cff818c63ce9e0697bec95af9d73e5e47b5fc7c7c76e4d6827b9b"
   },
   {
     "file": "identity/scribe-quill-lockup/scribe-quill-lockup.sbrd",
-    "bytes": 1618,
-    "sha256": "f4877473a99a66a5ce27a5e5f7b8ba601d0a971c6e29a9fe9ff1edd72566d830"
+    "bytes": 1669,
+    "sha256": "c1f2e89b1095035fab3c68aff4ebaabe1236383769aef3dd22084c091b9ecb18"
   },
   {
     "file": "showcase/scribe-readme.sbrd",
@@ -96,22 +96,22 @@
   },
   {
     "file": "splash/quill-startup-desktop/quill-startup-desktop.sbrd",
-    "bytes": 1095,
-    "sha256": "bfb6cbbb43d1d9c11d73b8b32d1999db41c40adb338edf27e9390cf67b337872"
+    "bytes": 1120,
+    "sha256": "4e18cf02d8b0682782c79ff4799a2153115d43d3737f98bf33b2c03f68e54d57"
   },
   {
     "file": "splash/quill-startup-phone/quill-startup-phone.sbrd",
-    "bytes": 1095,
-    "sha256": "b9785f9175302289af8e738aef4c0ecac61d45d25af4f26ce8f1e83b44fdf52a"
+    "bytes": 1120,
+    "sha256": "8e7ff53e17fe1068b9b3cbc5b5da6897913e18d8bb70123011474c454afc3ad1"
   },
   {
     "file": "splash/scribe-startup-desktop/scribe-startup-desktop.sbrd",
-    "bytes": 1045,
-    "sha256": "cca24558eb71cf9305a51cff6d32de74401a270bbe024d3552a0e6d912762d86"
+    "bytes": 1071,
+    "sha256": "ea7185554abf993f39baa5be93dae1d14ae6e18a2290a82f78d1e657312b5d06"
   },
   {
     "file": "splash/scribe-startup-phone/scribe-startup-phone.sbrd",
-    "bytes": 1045,
-    "sha256": "3c2261a5a2f00e1fb387a447864b7941cd89f29f8f79c00bd8f89679f4070ad3"
+    "bytes": 1071,
+    "sha256": "cef764df210d1b4f4f56f33cc374f53404862a2d374fe958b1a94ee4384a1a1b"
   }
 ]

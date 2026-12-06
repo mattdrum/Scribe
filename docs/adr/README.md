@@ -205,3 +205,17 @@ All rows below are **open** unless the source ADR explicitly states the underlyi
 ### ADR 0034: [composition and local editor library](0034-template-composition-and-local-library.md) (new proposal)
 
 Added after Matthew’s review of the 72 prior decisions; the proposal does not reopen their accepted outcomes or approve a carrier. **TBD**: nested hash/path binding and block fallback, meter limits and boundary, retention and cold/warm cost. Prefer exact scoped pins, bounded path/DAG expansion and independently recoverable blocks *if* the same-content full-form and fictional spotter benchmark justifies the wire overhead; alternative is local authoring composition and flat wire. Local editor features add 0 wire bytes. Legacy main and #44 do not decode nested child templates. See the Phase 3 composition/survey gate in ADR 0034; the fictional exercise adds no registry assignment.
+
+## Phase 4 defensive review (draft)
+
+These notes address the independent review before further manifest execution. They do not freeze V1 or allocate wire values.
+
+| Note | Scope |
+|---|---|
+| [0040](0040-untrusted-corrections.md) | Treat all received corrections as proposals until an authority model exists. |
+| [0041](0041-identity-admission.md) | Validate framing and chunk CRCs before complete-object identity admission. |
+| [0042](0042-checked-uleb128.md) | Check ULEB128 overflow before shifts and host-width conversions. |
+| [0043](0043-capability-identity.md) | A content ID never substitutes for the received capability interpretation. |
+| [0044](0044-shared-reference-receipt.md) | Use validated Rust/WASM receipt identity and proposal classification in the browser. |
+| [0045](0045-grid-and-core-casts.md) | Bound template grid decoding and deny unchecked cast hazards throughout the core crate. |
+| [0046](0046-decoder-arithmetic-and-table-work.md) | Check decoder arithmetic and bound cumulative TABLE work. |

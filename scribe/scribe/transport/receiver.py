@@ -7,9 +7,53 @@ from __future__ import annotations
 import math
 import random
 import zlib
+from collections import OrderedDict
 from dataclasses import dataclass, field
 
+from .. import reassembly as guard
 from . import rs, wire
+
+
+MAX_DEDUP_ENTRIES = 1024  # Per history; no payload bytes are retained.
+
+
+class _DedupHistory:
+    """Bounded LRU plus delivery-time expiry; a duplicate cannot extend its TTL."""
+
+    def __init__(self, capacity: int):
+        self._capacity = capacity
+        self._by_age = OrderedDict()
+        self._lru = OrderedDict()
+        self._now = -math.inf
+
+    def __len__(self):
+        return len(self._by_age)
+
+    def expire(self, now: float, ttl: float):
+        # A caller's backwards timestamp must not corrupt expiry ordering.
+        self._now = max(self._now, now)
+        while self._by_age:
+            key = next(iter(self._by_age))
+            if self._now - self._by_age[key] < ttl:
+                break
+            del self._by_age[key]
+            del self._lru[key]
+
+    def touch(self, key) -> bool:
+        if key not in self._lru:
+            return False
+        self._lru.move_to_end(key)
+        return True
+
+    def remember(self, key):
+        # A new delivery goes on both queues; capacity and expiry delete from both.
+        if key not in self._lru and len(self._lru) == self._capacity:
+            old, _ = self._lru.popitem(last=False)
+            del self._by_age[old]
+        self._by_age[key] = self._now
+        self._by_age.move_to_end(key)
+        self._lru[key] = None
+        self._lru.move_to_end(key)
 
 
 @dataclass
@@ -31,6 +75,7 @@ class Slot:
     tail: int | None = None
     shards: dict = field(default_factory=dict)       # idx -> bytes
     ptrs: dict = field(default_factory=dict)         # data idx -> chunk-boundary pointer
+    buffered_bytes: int = 0
     hi: int = -1
     gap_ewma: float | None = None
     nacks: int = 0
@@ -45,6 +90,8 @@ class Slot:
 class Receiver:
     """
     max_msgs / max_bytes: memory caps (oldest incomplete message is evicted first).
+    dedup_ttl: age since delivery at which a recent reception stops suppressing duplicates.
+    dedup_max_entries: LRU cap per history (SINGLEs and completed PARTS), at most 1,024 each.
     ttl: seconds after the last packet before an incomplete message is dropped (a final 'expired' event reports
          what was salvaged).
     nack: 'off' | 'direct' | 'broadcast'.  'direct': the message arrived unicast from a known sender, so a NACK
@@ -62,7 +109,10 @@ class Receiver:
                  idle_min: float = 8.0, idle_max: float = 90.0, idle_factor: float = 3.0, idle_initial: float = 20.0,
                  backoff: float = 2.0, max_nacks: int = 4, nack_min_interval: float = 10.0,
                  bcast_jitter: float = 30.0, margin: bool = True, seed: int | None = None, send_done: bool = True,
-                 dedup_ttl: float = 300.0, assume_src: int | None = None):
+                 dedup_ttl: float = 300.0, assume_src: int | None = None,
+                 dedup_max_entries: int = MAX_DEDUP_ENTRIES):
+        if not isinstance(dedup_max_entries, int) or not 1 <= dedup_max_entries <= MAX_DEDUP_ENTRIES:
+            raise ValueError(f"dedup_max_entries must be in 1..{MAX_DEDUP_ENTRIES}")
         self.max_msgs, self.max_bytes, self.ttl = max_msgs, max_bytes, ttl
         self.nack_mode = nack
         self.idle_min, self.idle_max, self.idle_factor, self.idle_initial = idle_min, idle_max, idle_factor, idle_initial
@@ -70,8 +120,8 @@ class Receiver:
         self.bcast_jitter, self.margin, self.send_done, self.dedup_ttl = bcast_jitter, margin, send_done, dedup_ttl
         self.rng = random.Random(seed)
         self.slots: dict[tuple, Slot] = {}
-        self.done: dict[tuple, float] = {}           # recently completed keys (late duplicates are ignored)
-        self.singles: dict[int, float] = {}          # crc32 of recently delivered single-packet messages
+        self.done = _DedupHistory(dedup_max_entries)       # recently completed keys (late duplicates are ignored)
+        self.singles = _DedupHistory(dedup_max_entries)    # crc32 of recently delivered single-packet messages
         self.last_nack_t = -1e18
         self.stats = dict(packets=0, bad=0, dup=0, unknown=0, evicted=0, nacks=0, conflicts=0, singles=0,
                           completed=0, expired=0)
@@ -92,20 +142,19 @@ class Receiver:
             return [Event("notice", text=p.reason)]
         self._expire(now, ev)
         if isinstance(p, wire.Single):
-            return ev + self._single(p, pkt, now)
+            return ev + self._single(p, pkt)
         if isinstance(p, wire.Part):
             return ev + self._part(p, now, direct)
         if isinstance(p, wire.Nack):
             return ev + self._overheard_nack(p)
         return ev     # DONE from someone else: nothing to do
 
-    def _single(self, p: wire.Single, pkt: bytes, now: float) -> list[Event]:
+    def _single(self, p: wire.Single, pkt: bytes) -> list[Event]:
         h = zlib.crc32(pkt)
-        self.singles = {k: t for k, t in self.singles.items() if now - t < self.dedup_ttl}
-        if h in self.singles:
+        if self.singles.touch(h):
             self.stats["dup"] += 1
             return []
-        self.singles[h] = now
+        self.singles.remember(h)
         self.stats["singles"] += 1
         self.stats["completed"] += 1
         return [Event("complete", key=(p.src, None, 1), data=p.data, info=dict(via="single", fragments=1))]
@@ -113,36 +162,30 @@ class Receiver:
     def _part(self, p: wire.Part, now: float, direct) -> list[Event]:
         key = (p.src, p.msgid, p.k)
         ev: list[Event] = []
-        if key in self.done:
+        if self.done.touch(key):
             self.stats["dup"] += 1      # late repair for a message we already delivered
             return ev
         slot = self.slots.get(key)
-        if slot is None:
+        new_slot = slot is None
+        if new_slot:
+            # The sender and message ID identify one transmission.  Keep k
+            # in the public event key, but never open another active geometry.
+            if any(active[:2] == key[:2] for active in self.slots):
+                self.stats["conflicts"] += 1
+                return [Event("notice", key, text="part count conflicts with the open message id; ignored")]
             slot = Slot(key, p.k, now, now, direct=self._is_direct(direct))
-            self.slots[key] = slot
-            self._enforce_caps(ev, keep=key)
-            slot = self.slots.get(key)
-            if slot is None:
-                return ev
         slen = len(p.payload)
+        shard_len, tail = slot.shard_len, slot.tail
         if p.is_parity:
-            ok = slot.shard_len in (None, slen) and 0 <= p.pad < slen
-            if ok:
-                slot.shard_len = slen
-                tail = slen - p.pad
-                if slot.tail not in (None, tail):
-                    ok = False
-                slot.tail = tail
+            next_width, next_tail = slen, slen - p.pad
+        elif p.idx == p.k - 1:
+            next_width, next_tail = shard_len, slen
         else:
-            if p.idx == p.k - 1:
-                ok = slot.tail in (None, slen)
-                slot.tail = slen
-            else:
-                ok = slot.shard_len in (None, slen)
-                if ok:
-                    slot.shard_len = slen
-        if p.idx == p.k - 1 and slot.shard_len is not None and slen > slot.shard_len:
-            ok = False
+            next_width, next_tail = slen, tail
+        ok = (slen > 0 and (shard_len is None or next_width == shard_len)
+              and (tail is None or next_tail == tail)
+              and (next_tail is None or next_tail > 0)
+              and (next_width is None or next_tail is None or next_tail <= next_width))
         if not ok:
             self.stats["conflicts"] += 1
             ev.append(Event("notice", key, text="fragment geometry conflicts with earlier fragments of this message id; ignored"))
@@ -150,6 +193,20 @@ class Receiver:
         if p.idx in slot.shards:
             self.stats["dup"] += 1
             return ev
+        try:
+            guard.reconstruction_size(slot.k, next_width if next_width is not None else next_tail,
+                                      next_tail, self.max_bytes)
+            # The FEC solver works with padded shards including the final shard.
+            if next_width is not None:
+                guard.reconstruction_size(slot.k, next_width, limit=self.max_bytes)
+            buffered = guard.add_bytes(slot.buffered_bytes, slen, self.max_bytes)
+        except guard.ReassemblyError as exc:
+            self.slots.pop(key, None)
+            ev.append(Event("notice", key, text=str(exc)))
+            return ev
+        if new_slot:
+            self.slots[key] = slot
+        slot.shard_len, slot.tail, slot.buffered_bytes = next_width, next_tail, buffered
         if slot.last is not None and slot.shards:
             gap = now - slot.last
             slot.gap_ewma = gap if slot.gap_ewma is None else 0.7 * slot.gap_ewma + 0.3 * gap
@@ -165,12 +222,13 @@ class Receiver:
             return ev
         # complete?
         if len(slot.shards) >= slot.k and slot.shard_len is not None and slot.tail is not None:
-            data = rs.solve(slot.k, {i: self._pad(v, slot.shard_len) for i, v in slot.shards.items()})
+            chosen = sorted(slot.shards)[:slot.k]  # any k suffice; prefer data over parity
+            data = rs.solve(slot.k, {i: self._pad(slot.shards[i], slot.shard_len) for i in chosen})
             if data is not None:
                 msg = b"".join(data[:-1]) + data[-1][:slot.tail]
                 via = "data" if all(i in slot.shards for i in range(slot.k)) else "fec"
                 del self.slots[key]
-                self.done[key] = now
+                self.done.remember(key)
                 self.stats["completed"] += 1
                 ev.append(Event("complete", key=key, data=msg,
                                 info=dict(via=via, fragments=slot.k, received=len(slot.shards), nacks=slot.nacks,
@@ -257,7 +315,8 @@ class Receiver:
             self.stats["expired"] += 1
             ev.append(Event("expired", key=key, info=dict(received=len(slot.shards), k=slot.k, slot=slot),
                             text=f"message expired with {len(slot.shards)}/{slot.k} fragments"))
-        self.done = {k: t for k, t in self.done.items() if now - t < self.dedup_ttl}
+        self.done.expire(now, self.dedup_ttl)
+        self.singles.expire(now, self.dedup_ttl)
 
     def _enforce_caps(self, ev: list, keep=None):
         def total():

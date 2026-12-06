@@ -1,11 +1,106 @@
 //! Interpreter: SCRIBE ops to an SVG display list. Geometry follows `scribe/render.py`.
 
+#![deny(clippy::indexing_slicing, clippy::arithmetic_side_effects)]
+use crate::casts::{f64_i32, f64_u8};
 use crate::decode::{self, Policy};
 use crate::geom::*;
+use crate::fuel;
 use crate::hershey;
 use crate::r3d::Scene;
 use serde_json::{json, Value};
-use std::collections::HashMap;
+use std::borrow::Cow;
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+use std::sync::Arc;
+
+pub(crate) type ClipStack = Option<Arc<Clip>>;
+
+/// Shared immutable clip state. A push adds one node, while commands and
+/// saved states retain the same geometry without copying it.
+pub(crate) struct Clip {
+    parent: ClipStack,
+    segs: Vec<Seg>,
+    evenodd: bool,
+    depth: usize,
+}
+
+const MAX_CLIP_DEPTH: usize = 128;
+type ObjectResult = Result<(), Cow<'static, str>>;
+const BAD_GEOMETRY: &str = "an object has invalid drawing geometry; it is not drawn";
+const BAD_SVG_ELEMENT: &str = "an invalid SVG element was omitted; other elements were exported";
+const FORM_TEMPLATE_MISMATCH: &str = "Form template is missing or does not match; this form is not drawn.";
+
+fn notice_text(s: &str) -> String {
+    if let Some((end, _)) = s.char_indices().nth(256) {
+        let mut text = s.get(..end).unwrap_or_default().to_owned();
+        text.push('…');
+        text
+    } else {
+        s.to_owned()
+    }
+}
+
+fn finite_path(segs: &[Seg]) -> bool {
+    let point = |p: Pt| p.0.is_finite() && p.1.is_finite();
+    segs.iter().all(|seg| match *seg {
+        Seg::M(p) | Seg::L(p) => point(p),
+        Seg::Q(a, b) => point(a) && point(b),
+        Seg::C(a, b, c) => point(a) && point(b) && point(c),
+        Seg::Z => true,
+    })
+}
+
+fn finite_paint(paint: &Option<Paint>) -> bool {
+    let point = |p: &Pt| p.0.is_finite() && p.1.is_finite();
+    match paint {
+        Some(Paint::Lin { a, b, stops }) => point(a) && point(b) && stops.iter().all(|(o, _)| o.is_finite()),
+        Some(Paint::Rad { c, r, stops }) => point(c) && r.is_finite() && stops.iter().all(|(o, _)| o.is_finite()),
+        Some(Paint::Hatch { spacing, width, .. }) => spacing.is_finite() && width.is_finite(),
+        _ => true,
+    }
+}
+
+fn validate_svg_path(c: &Cmd) -> Result<(), &'static str> {
+    if finite_path(&c.segs) && c.width.is_finite() && c.dashoff.is_finite()
+        && c.dash.iter().all(|d| d.is_finite() && *d >= 0.0)
+        && finite_paint(&c.fill) && finite_paint(&c.stroke) { Ok(()) } else { Err(BAD_SVG_ELEMENT) }
+}
+
+fn validate_svg_raster(im: &Raster) -> Result<(), &'static str> {
+    if [im.x, im.y, im.w, im.h].into_iter().chain(im.m).all(f64::is_finite)
+        && im.w > 0.0 && im.h > 0.0 { Ok(()) } else { Err(BAD_SVG_ELEMENT) }
+}
+
+fn validate_svg_text(t: &Tag) -> Result<(), &'static str> {
+    if [t.x, t.y, t.size].into_iter().all(f64::is_finite) && t.size > 0.0
+        && t.text.chars().all(|ch| matches!(ch, '\u{9}' | '\u{a}' | '\u{d}' | '\u{20}'..='\u{d7ff}' | '\u{e000}'..='\u{fffd}' | '\u{10000}'..='\u{10ffff}'))
+        { Ok(()) } else { Err(BAD_SVG_ELEMENT) }
+}
+
+#[deny(clippy::arithmetic_side_effects)]
+fn groundtrack_timing(op: &[Value]) -> Option<(i64, i64, i64)> {
+    let timing = |i: usize| i64::try_from(nu(op.get(i)?)).ok();
+    Some((timing(2)?, timing(3)?, timing(4)?))
+}
+
+// Derive a finite, non-zero renderer scale without applying arbitrary powers
+// to wire-controlled exponents. This is a display bound, not a parser rule.
+#[deny(clippy::arithmetic_side_effects)]
+fn chart_scale(exponent: i64) -> Option<f64> {
+    let exponent = i32::try_from(exponent).ok()?;
+    (-308..=308).contains(&exponent).then(|| 10f64.powi(exponent))
+}
+
+/// A finite increasing float grid. At large magnitudes addition can round
+/// back to the current value; reject that step rather than spinning.
+pub(crate) fn map_steps(start: f64, end: f64, step: f64) -> impl Iterator<Item = f64> {
+    std::iter::successors((start.is_finite() && end.is_finite()
+        && step.is_finite() && step > 0.0).then_some(start), move |&value| {
+        let next = value + step;
+        (next.is_finite() && next > value).then_some(next)
+    }).take_while(move |&value| value <= end)
+}
 
 const PAL: [[u8; 3]; 16] = [
     [0, 0, 0], [255, 255, 255], [128, 128, 128], [192, 192, 192], [255, 0, 0], [128, 0, 0],
@@ -13,29 +108,41 @@ const PAL: [[u8; 3]; 16] = [
     [0, 0, 255], [0, 0, 128], [255, 0, 255], [128, 0, 128],
 ];
 
+/// Pre-admit walks used to copy decoded trees into the renderer's indexes.
+fn admit_copy(value: &Value, depth: u32) -> bool {
+    if depth == 0 || !fuel::charge(1) { return false; }
+    match value {
+        Value::String(text) => fuel::charge(text.len()),
+        Value::Array(values) => values.iter().all(|v| admit_copy(v, depth.saturating_sub(1))),
+        Value::Object(values) => values.iter().all(|(k, v)| {
+            fuel::charge(k.len()) && admit_copy(v, depth.saturating_sub(1))
+        }),
+        _ => true,
+    }
+}
+
 fn nf(v: &Value) -> f64 {
     v.as_f64().unwrap_or(0.0)
 }
 fn ni(v: &Value) -> i64 {
-    v.as_i64().unwrap_or(nf(v) as i64)
+    v.as_i64().unwrap_or_default()
 }
 fn nu(v: &Value) -> u64 {
-    v.as_u64().unwrap_or(ni(v) as u64)
+    v.as_u64().unwrap_or_default()
+}
+fn nbyte(v: &Value) -> u8 {
+    u8::try_from(nu(v)).unwrap_or_default()
 }
 fn npt(v: &Value) -> Pt {
     Pt(nf(&v[0]), nf(&v[1]))
 }
-fn pts_of(v: &Value) -> Vec<Pt> {
-    v.as_array().map(|a| a.iter().map(npt).collect()).unwrap_or_default()
-}
-
 #[derive(Clone)]
 pub(crate) enum Slot {
     C(u8, u8, u8, u8),
-    Lin { x1: f64, y1: f64, x2: f64, y2: f64, stops: Vec<(u8, u64)> },
-    Rad { cx: f64, cy: f64, r: f64, stops: Vec<(u8, u64)> },
+    Lin { x1: f64, y1: f64, x2: f64, y2: f64, stops: Arc<[(u8, u64)]> },
+    Rad { cx: f64, cy: f64, r: f64, stops: Arc<[(u8, u64)]> },
     Hatch { style: u8, spacing: f64, width: f64, fg: u64, bg: u64 },
-    Pat { tw: f64, th: f64, ops: Vec<Value> },
+    Pat { tw: f64, th: f64, ops: Arc<[Value]> },
 }
 
 #[derive(Clone)]
@@ -81,16 +188,16 @@ pub(crate) struct St {
     pub talign: u8,
     pub tcolor: u64,
     pub capjoin: u8,
-    pub dash: Vec<f64>,
+    pub dash: Arc<[f64]>,
     pub alpha: f64, // effective paint opacity
     local_alpha: f64,
     object_opacity: f64,
     pub m: Mat,
     pub dashoff: f64,
     pub markers: (u8, u8, f64),
-    pub clips: Vec<(Vec<Seg>, bool)>,
+    pub clips: ClipStack,
     pub map: Option<Mv>,
-    pub map_outer: Vec<(Vec<Seg>, bool)>,
+    pub map_outer: ClipStack,
     pub hidden: bool,
     pub rot3: (f64, f64, f64),
     pub mapopt: MapOpt,
@@ -100,23 +207,24 @@ impl St {
     fn fresh() -> Self {
         Self {
             fill: 0, stroke: 1, width: 2.0, font: 0, tsize: 20.0, talign: 0, tcolor: 1,
-            capjoin: 0, dash: vec![], alpha: 255.0, local_alpha: 255.0, object_opacity: 1.0, m: IDENT, dashoff: 0.0, markers: (0, 0, 0.0),
-            clips: vec![], map: None, map_outer: vec![], hidden: false, rot3: (0.0, 0.0, 0.0),
+            capjoin: 0, dash: Arc::from([]), alpha: 255.0, local_alpha: 255.0, object_opacity: 1.0, m: IDENT, dashoff: 0.0, markers: (0, 0, 0.0),
+            clips: None, map: None, map_outer: None, hidden: false, rot3: (0.0, 0.0, 0.0),
             mapopt: MapOpt::default(),
         }
     }
 }
 
 struct Cmd {
+    form_title: Option<String>,
     segs: Vec<Seg>,
     fill: Option<Paint>,
     stroke: Option<Paint>,
     width: f64,
     capjoin: u8,
-    dash: Vec<f64>,
+    dash: Arc<[f64]>,
     dashoff: f64,
     evenodd: bool,
-    clips: Vec<(Vec<Seg>, bool)>,
+    clips: ClipStack,
     cls: Option<String>,
 }
 
@@ -128,7 +236,7 @@ struct Raster {
     h: f64,
     mime: String,
     data: Vec<u8>,
-    clips: Vec<(Vec<Seg>, bool)>,
+    clips: ClipStack,
 }
 
 struct Tag {
@@ -187,35 +295,74 @@ const MAX_STEPS: u64 = 5_000_000;
 /// uses itself overflows the stack long before the step budget runs out.
 const MAX_CALL_DEPTH: u32 = 32;
 
+// Scoped to one render, shared by pattern tile interpreters. Use immutable
+// operand content rather than an address: symbol slots can be replaced.
+const MAX_DIM_PROGRAMS: usize = 4096;
+const DIM_CACHE_LIMIT: &str = "dimension cache capacity reached; additional dimensions are not drawn";
+type DimProgram = Arc<Vec<crate::dims::Item>>;
+
+#[derive(Default)]
+struct DimCache {
+    entries: HashMap<String, DimProgram>,
+    key_bytes: usize,
+}
+
+// Output uses append-only staging except for reference-label suppression,
+// which saves the old segment vector by move, not by a deep copy.
+type MapLabels = Vec<(f64, f64, f64, f64)>;
+type ReferenceText = Vec<([f64; 4], std::ops::Range<usize>)>;
+enum ObjectUndo {
+    Slot(u64, Option<Slot>),
+    Symbol(u64, Option<Arc<[Value]>>),
+    Pattern(u64),
+    MapLabels(MapLabels, Vec<(String, Pt)>, ReferenceText),
+    Suppressed(usize, Vec<Seg>),
+}
+
+struct ObjectCheckpoint {
+    st: St,
+    mark: Option<String>,
+    d3: Option<((f64, f64, f64), f64, f64, f64)>,
+    // commands, rasters, tags, links, components, tile plans, attributions,
+    // collision boxes, city labels and reference labels.
+    lengths: [usize; 10],
+    undo: usize,
+}
+
 pub(crate) struct Interp {
+    dimension_cache: Rc<RefCell<DimCache>>,
+    object_depth: usize,
+    object_failed: bool,
+    object_undo: Vec<ObjectUndo>,
     pub(crate) st: St,
     pub(crate) slots: HashMap<u64, Slot>,
     cmds: Vec<Cmd>,
-    pub(crate) syms: HashMap<u64, Vec<Value>>,
+    pub(crate) syms: HashMap<u64, Arc<[Value]>>,
     pub(crate) w: f64,
     pub(crate) h: f64,
     tracks: HashMap<u64, HashMap<u64, (u8, Vec<(f64, f64)>)>>,
     t: f64,
-    pub(crate) wpt: HashMap<u64, Value>,
-    pub(crate) route: HashMap<u64, Value>,
-    pub(crate) track: HashMap<u64, Value>,
-    pub(crate) area: HashMap<u64, Value>,
+    pub(crate) wpt: HashMap<u64, Arc<Value>>,
+    pub(crate) route: HashMap<u64, Arc<Value>>,
+    pub(crate) track: HashMap<u64, Arc<Value>>,
+    pub(crate) area: HashMap<u64, Arc<Value>>,
     pub(crate) scene: Scene,
-    fields: Vec<String>,
+    fields: Option<Vec<Arc<str>>>,
     pub(crate) notices: Vec<String>,
     incomplete: Vec<String>,
+    incomplete_seen: HashSet<String>,
     links: Vec<Value>,
     components: Vec<Value>,
     page: u32,
-    templates: HashMap<u64, Value>,
+    templates: HashMap<(u64, u64), Arc<Value>>,
     layer_flags: HashMap<u64, u64>,
     pub(crate) labels: Vec<(f64, f64, f64, f64)>,
     pub(crate) reference_cities: Vec<(String, Pt)>,
     reference_text: Vec<([f64; 4], std::ops::Range<usize>)>,
-    pub(crate) datasets: HashMap<u64, Value>,
-    pub(crate) orbits: HashMap<u64, Value>,
+    pub(crate) datasets: HashMap<u64, Arc<Value>>,
+    pub(crate) orbits: HashMap<u64, Arc<Value>>,
     pub(crate) tile_plans: Vec<Value>,
-    pub(crate) attributions: Vec<(Mat, Mv, String, Vec<(Vec<Seg>, bool)>)>,
+    pub(crate) attributions: Vec<(Mat, Mv, String, ClipStack)>,
     rasters: Vec<Raster>,
     tags: Vec<Tag>,
     mark: Option<String>,
@@ -229,21 +376,22 @@ pub(crate) struct Interp {
     view_pitch: f64,
     view_dist_mul: f64,
     track_points_left: u64,
+    resonance_work_left: u64,
     depth: u32,
     /// Drawing commands already spent by the parent of a pattern-tile interpreter.
     extra_cmds: usize,
 }
 
-fn std_syms() -> &'static HashMap<u64, Vec<Value>> {
+fn std_syms() -> &'static HashMap<u64, Arc<[Value]>> {
     use std::sync::OnceLock;
-    static S: OnceLock<HashMap<u64, Vec<Value>>> = OnceLock::new();
+    static S: OnceLock<HashMap<u64, Arc<[Value]>>> = OnceLock::new();
     S.get_or_init(|| {
         let v: Value = serde_json::from_str(include_str!("../assets/symbols.json")).unwrap_or(json!({}));
         let mut m = HashMap::new();
         if let Some(o) = v.as_object() {
             for (k, ops) in o {
                 if let (Ok(id), Some(arr)) = (k.parse::<u64>(), ops.as_array()) {
-                    m.insert(id, arr.clone());
+                    m.insert(id, Arc::from(arr.as_slice()));
                 }
             }
         }
@@ -258,6 +406,10 @@ impl Interp {
             slots.insert(i as u64, Slot::C(c[0], c[1], c[2], 255));
         }
         Self {
+            dimension_cache: Rc::default(),
+            object_depth: 0,
+            object_failed: false,
+            object_undo: Vec::new(),
             st: St::fresh(),
             slots,
             cmds: vec![],
@@ -271,9 +423,10 @@ impl Interp {
             track: HashMap::new(),
             area: HashMap::new(),
             scene: Scene::new(),
-            fields: vec![],
+            fields: None,
             notices: vec![],
             incomplete: vec![],
+            incomplete_seen: HashSet::new(),
             links: vec![],
             components: vec![],
             page: 0,
@@ -297,34 +450,114 @@ impl Interp {
             view_pitch: 0.0,
             view_dist_mul: 0.0,
             track_points_left: 50_000,
+            resonance_work_left: crate::track::MAX_RESONANCE_WORK,
             depth: 0,
             extra_cmds: 0,
         }
     }
 
+    fn begin_object(&mut self) -> ObjectCheckpoint {
+        self.object_depth = self.object_depth.saturating_add(1);
+        ObjectCheckpoint {
+            st: self.st.clone(), mark: self.mark.clone(), d3: self.d3,
+            lengths: [self.cmds.len(), self.rasters.len(), self.tags.len(),
+                      self.links.len(), self.components.len(), self.tile_plans.len(),
+                      self.attributions.len(), self.labels.len(), self.reference_cities.len(),
+                      self.reference_text.len()],
+            undo: self.object_undo.len(),
+        }
+    }
+
+    fn finish_object(&mut self, checkpoint: ObjectCheckpoint, commit: bool) {
+        self.object_depth = self.object_depth.saturating_sub(1);
+        if !commit {
+            while self.object_undo.len() > checkpoint.undo {
+                match self.object_undo.pop() {
+                    Some(ObjectUndo::Slot(id, old)) => match old {
+                        Some(slot) => { self.slots.insert(id, slot); }
+                        None => { self.slots.remove(&id); }
+                    },
+                    Some(ObjectUndo::Symbol(id, old)) => match old {
+                        Some(body) => { self.syms.insert(id, body); }
+                        None => { self.syms.remove(&id); }
+                    },
+                    Some(ObjectUndo::Pattern(slot)) => { self.patterns.remove(&slot); }
+                    Some(ObjectUndo::MapLabels(labels, cities, refs)) => {
+                        self.labels = labels;
+                        self.reference_cities = cities;
+                        self.reference_text = refs;
+                    }
+                    Some(ObjectUndo::Suppressed(index, segments)) => {
+                        if let Some(cmd) = self.cmds.get_mut(index) { cmd.segs = segments; }
+                    }
+                    None => break,
+                }
+            }
+            self.st = checkpoint.st;
+            self.mark = checkpoint.mark;
+            self.d3 = checkpoint.d3;
+            let [cmds, rasters, tags, links, components, plans, credits, labels, cities, refs] = checkpoint.lengths;
+            self.cmds.truncate(cmds);
+            self.rasters.truncate(rasters);
+            self.tags.truncate(tags);
+            self.links.truncate(links);
+            self.components.truncate(components);
+            self.tile_plans.truncate(plans);
+            self.attributions.truncate(credits);
+            self.labels.truncate(labels);
+            self.reference_cities.truncate(cities);
+            self.reference_text.truncate(refs);
+        }
+        // Nested success records are owned by the enclosing transaction.
+        if self.object_depth == 0 { self.object_undo.clear(); }
+    }
+
+    fn fail_object(&mut self, note: &str) {
+        self.object_failed = true;
+        self.note_once(note);
+    }
+
+    pub(crate) fn set_slot(&mut self, id: u64, value: Slot) {
+        if self.object_depth != 0 && !self.spend(64) { return; }
+        let old = self.slots.insert(id, value);
+        if self.object_depth != 0 { self.object_undo.push(ObjectUndo::Slot(id, old)); }
+    }
+
+    fn set_symbol(&mut self, id: u64, value: Arc<[Value]>) {
+        if self.object_depth != 0 && !self.spend(64) { return; }
+        let old = self.syms.insert(id, value);
+        if self.object_depth != 0 { self.object_undo.push(ObjectUndo::Symbol(id, old)); }
+    }
+
+    fn reset_map_labels(&mut self) {
+        if self.object_depth != 0 && !self.spend(64) { return; }
+        let previous = ObjectUndo::MapLabels(std::mem::take(&mut self.labels),
+            std::mem::take(&mut self.reference_cities), std::mem::take(&mut self.reference_text));
+        if self.object_depth != 0 { self.object_undo.push(previous); }
+    }
+
     pub(crate) fn note_once(&mut self, s: &str) {
-        if !self.incomplete.iter().any(|x| x == s) {
+        if !self.incomplete_seen.contains(s) {
+            self.incomplete_seen.insert(s.into());
             self.incomplete.push(s.into());
         }
     }
 
+    #[deny(clippy::arithmetic_side_effects)]
     fn color_of(&self, refer: u64) -> (u8, u8, u8, u8) {
-        if refer == 0 {
-            return (0, 0, 0, 255);
-        }
-        match self.slots.get(&(refer - 1)) {
+        let Some(slot) = refer.checked_sub(1) else { return (0, 0, 0, 255) };
+        match self.slots.get(&slot) {
             Some(Slot::C(r, g, b, a)) => (*r, *g, *b, *a),
             _ => (0, 0, 0, 255),
         }
     }
 
+    #[deny(clippy::arithmetic_side_effects)]
     fn paint(&self, refer: u64, m: Mat, alpha: f64) -> Option<Paint> {
-        if refer == 0 {
-            return None;
-        }
-        let s = self.slots.get(&(refer - 1))?;
+        let slot = refer.checked_sub(1)?;
+        let s = self.slots.get(&slot)?;
         let a = alpha / 255.0;
-        let ca = |c: (u8, u8, u8, u8)| (c.0, c.1, c.2, (c.3 as f64 * a).round() as u8);
+        let ca = |c: (u8, u8, u8, u8)| (c.0, c.1, c.2, f64_u8((f64::from(c.3) * a).round()));
         match s {
             Slot::C(r, g, b, al) => Some(Paint::Solid(ca((*r, *g, *b, *al)).0, ca((*r, *g, *b, *al)).1, ca((*r, *g, *b, *al)).2, ca((*r, *g, *b, *al)).3)),
             Slot::Lin { x1, y1, x2, y2, stops } => {
@@ -342,31 +575,41 @@ impl Interp {
                 fg: ca(self.color_of(*fg)),
                 bg: if *bg == 0 { None } else { Some(ca(self.color_of(*bg))) },
             }),
-            Slot::Pat { .. } => Some(Paint::Pat(refer - 1)),
+            Slot::Pat { .. } => Some(Paint::Pat(slot)),
         }
     }
 
+    #[deny(clippy::arithmetic_side_effects)]
     fn realize_pattern(&mut self, slot: u64) {
         if self.patterns.contains_key(&slot) {
             return;
         }
         let Some(Slot::Pat { tw, th, ops }) = self.slots.get(&slot).cloned() else { return };
         let mut sub = Interp::new(0.0);
+        if !self.spend(self.slots.len().saturating_add(self.syms.len())) { return; }
+        sub.dimension_cache = Rc::clone(&self.dimension_cache);
         sub.slots.clone_from(&self.slots);
         sub.syms.clone_from(&self.syms);
         sub.w = tw;
         sub.h = th;
         // SPEC 21: a tile shares the render's budgets, so patterns cannot multiply them.
-        sub.depth = self.depth + 1;
+        sub.depth = self.depth.saturating_add(1);
         sub.steps = self.steps;
-        sub.extra_cmds = self.cmds.len() + self.extra_cmds;
+        sub.extra_cmds = self.cmds.len().saturating_add(self.extra_cmds);
         sub.track_points_left = self.track_points_left;
+        sub.resonance_work_left = self.resonance_work_left;
         sub.exec(&ops);
         self.steps = sub.steps;
         self.track_points_left = sub.track_points_left;
-        self.extra_cmds += sub.cmds.len();
+        self.resonance_work_left = sub.resonance_work_left;
+        self.extra_cmds = self.extra_cmds.saturating_add(sub.cmds.len());
         for n in sub.incomplete.drain(..) {
             self.note_once(&n);
+        }
+        if fuel::denied() { return; }
+        if self.object_depth != 0 {
+            if !self.spend(8) { return; }
+            self.object_undo.push(ObjectUndo::Pattern(slot));
         }
         self.patterns.insert(slot, (tw, th, sub.cmds));
     }
@@ -374,24 +617,36 @@ impl Interp {
     /// True once the picture holds more drawing commands than any real card does (the
     /// largest bundled example has under a thousand). Past this, drawing stops and a notice
     /// says so, so a hostile or damaged stream cannot make the viewer run out of memory or time.
+    #[deny(clippy::arithmetic_side_effects)]
     pub(crate) fn over_budget(&mut self) -> bool {
-        if self.cmds.len() + self.extra_cmds >= MAX_CMDS {
+        if self.cmds.len().saturating_add(self.extra_cmds) >= MAX_CMDS {
             self.note_once("this picture is larger than the viewer's safety limit; the rest is not drawn");
             return true;
         }
         false
     }
 
+    #[deny(clippy::arithmetic_side_effects)]
     pub(crate) fn shape(&mut self, segs: Vec<Seg>, do_fill: bool, do_stroke: bool, evenodd: bool, open: bool) {
         if self.st.hidden || segs.is_empty() || self.over_budget() {
             return;
         }
         let m = self.st.m;
-        if do_fill {
-            if let Some(Slot::Pat { .. }) = self.slots.get(&self.st.fill.saturating_sub(1)) {
-                self.realize_pattern(self.st.fill - 1);
+        if let Some(slot) = do_fill.then(|| self.st.fill.checked_sub(1)).flatten() {
+            if matches!(self.slots.get(&slot), Some(Slot::Pat { .. })) {
+                self.realize_pattern(slot);
             }
         }
+        let paint_work = |refer: u64| match refer.checked_sub(1).and_then(|slot| self.slots.get(&slot)) {
+            Some(Slot::Lin { stops, .. } | Slot::Rad { stops, .. }) => stops.len(),
+            _ => 0,
+        };
+        // Admit both staging and final serialization of each committed path.
+        let work = segs.len().saturating_mul(2)
+            .saturating_add(if do_fill { paint_work(self.st.fill) } else { 0 })
+            .saturating_add(if do_stroke { paint_work(self.st.stroke) } else { 0 })
+            .saturating_add(self.st.dash.len());
+        if !self.spend(work) { return; }
         let fp = if do_fill { self.paint(self.st.fill, m, self.st.alpha) } else { None };
         let sp = if do_stroke { self.paint(self.st.stroke, m, self.st.alpha) } else { None };
         if fp.is_none() && sp.is_none() {
@@ -399,10 +654,16 @@ impl Interp {
         }
         let dsegs = tf_segs(m, &segs);
         let width = self.st.width / 2.0 * mscale(m);
+        if !finite_path(&dsegs) || !width.is_finite() || !finite_paint(&fp) || !finite_paint(&sp) {
+            self.fail_object(BAD_GEOMETRY);
+            return;
+        }
+        let has_stroke = sp.is_some();
         self.cmds.push(Cmd {
+            form_title: None,
             segs: dsegs,
             fill: fp,
-            stroke: sp.clone(),
+            stroke: sp,
             width,
             capjoin: self.st.capjoin,
             dash: self.st.dash.clone(),
@@ -411,40 +672,62 @@ impl Interp {
             clips: self.st.clips.clone(),
             cls: self.mark.clone(),
         });
-        if sp.is_some() && open && (self.st.markers.0 != 0 || self.st.markers.1 != 0) {
+        if has_stroke && open && (self.st.markers.0 != 0 || self.st.markers.1 != 0) {
             self.markers(&segs);
         }
+    }
+
+    pub(crate) fn push_clip(&mut self, segs: &[Seg], evenodd: bool) {
+        let depth = self.st.clips.as_ref().map_or(1, |clip| clip.depth.saturating_add(1));
+        if depth > MAX_CLIP_DEPTH || !self.spend(segs.len().saturating_mul(2).saturating_add(1)) {
+            // Do not present dependent geometry with a less restrictive clip.
+            self.st.hidden = true;
+            self.note_once("the clip exceeds the viewer's render limit; its contents are not drawn");
+            return;
+        }
+        let segs = tf_segs(self.st.m, segs);
+        if !finite_path(&segs) {
+            self.st.hidden = true; // do not draw dependents outside a rejected clip
+            self.fail_object(BAD_GEOMETRY);
+            return;
+        }
+        self.st.clips = Some(Arc::new(Clip {
+            parent: self.st.clips.clone(),
+            segs,
+            evenodd,
+            depth,
+        }));
     }
 
     fn markers(&mut self, segs: &[Seg]) {
         let (ms, me, size0) = self.st.markers;
         let sc = mscale(self.st.m);
         let size = size0 * sc;
-        let pts: Vec<Pt> = tf_segs(self.st.m, segs).into_iter().filter_map(|s| match s {
-            Seg::M(p) | Seg::L(p) => Some(p),
-            Seg::C(_, _, p) | Seg::Q(_, p) => Some(p),
+        let scans = usize::from(ms != 0).saturating_add(usize::from(me != 0));
+        if !self.spend(segs.len().saturating_mul(scans)) { return; }
+        let m = self.st.m;
+        let endpoint = |s: &Seg| match *s {
+            Seg::M(p) | Seg::L(p) | Seg::C(_, _, p) | Seg::Q(_, p) => Some(apply(m, p)),
             Seg::Z => None,
-        }).collect();
-        if pts.len() < 2 {
-            return;
-        }
-        let mut ends = vec![];
-        if ms != 0 {
-            let frm = pts.iter().skip(1).find(|p| p.0 != pts[0].0 || p.1 != pts[0].1).copied().unwrap_or(pts[1]);
-            ends.push((ms, pts[0], frm));
-        }
-        if me != 0 {
-            let last = *pts.last().unwrap();
-            let frm = pts.iter().rev().skip(1).find(|p| p.0 != last.0 || p.1 != last.1).copied().unwrap_or(pts[pts.len() - 2]);
-            ends.push((me, last, frm));
-        }
+        };
+        let find_end = |style, pts: &mut dyn Iterator<Item = Pt>| {
+            let first = pts.next()?;
+            let second = pts.next()?;
+            let frm = std::iter::once(second).chain(pts)
+                .find(|p| p.0 != first.0 || p.1 != first.1).unwrap_or(second);
+            Some((style, first, frm))
+        };
+        let ends = [
+            (ms != 0).then(|| find_end(ms, &mut segs.iter().filter_map(endpoint))).flatten(),
+            (me != 0).then(|| find_end(me, &mut segs.iter().rev().filter_map(endpoint))).flatten(),
+        ];
         let saved_dash = self.st.dash.clone();
         let saved_cap = self.st.capjoin;
         let saved_markers = self.st.markers;
         self.st.markers = (0, 0, 0.0);
-        self.st.dash.clear();
+        self.st.dash = Arc::from([]);
         self.st.capjoin = 5;
-        for (style, tip, frm) in ends {
+        for (style, tip, frm) in ends.into_iter().flatten() {
             let (dx, dy) = (tip.0 - frm.0, tip.1 - frm.1);
             let l = (dx * dx + dy * dy).sqrt().max(1.0);
             let (ux, uy) = (dx / l, dy / l);
@@ -491,6 +774,7 @@ impl Interp {
         if self.st.hidden || s.is_empty() || self.over_budget() {
             return;
         }
+        if !self.spend(s.len().saturating_mul(8)) { return; }
         let ta = talign.unwrap_or(self.st.talign);
         let drafted = |ch: char| matches!(ch, '°' | '±' | '⌀' | 'Ω' | 'λ');
         if s.chars().any(|ch| !drafted(ch) && !hershey::has_char(self.st.font.min(19), ch)) {
@@ -500,18 +784,18 @@ impl Interp {
             self.mixed_text(x, y, s, ta, width_mul);
             return;
         }
-        let (lines, _) = hershey::place(self.st.font.min(19), s, x, y, self.st.tsize, ta);
+        let fid = self.st.font.min(19);
+        if !hershey::admit_strokes(fid, s, |units| self.spend(units)) { return; }
+        let (lines, _) = hershey::place(fid, s, x, y, self.st.tsize, ta);
         let mut segs = Vec::new();
         for ln in lines {
-            if ln.is_empty() {
-                continue;
-            }
-            segs.push(Seg::M(Pt(ln[0].0, ln[0].1)));
-            if ln.len() == 1 {
-                segs.push(Seg::L(Pt(ln[0].0, ln[0].1)));
+            let Some((&(x0, y0), rest)) = ln.split_first() else { continue };
+            segs.push(Seg::M(Pt(x0, y0)));
+            if rest.is_empty() {
+                segs.push(Seg::L(Pt(x0, y0)));
             } else {
-                for p in ln.iter().skip(1) {
-                    segs.push(Seg::L(Pt(p.0, p.1)));
+                for &(x, y) in rest {
+                    segs.push(Seg::L(Pt(x, y)));
                 }
             }
         }
@@ -523,7 +807,7 @@ impl Interp {
         self.st.fill = 0;
         self.st.stroke = self.st.tcolor;
         self.st.capjoin = 5;
-        self.st.dash.clear();
+        self.st.dash = Arc::from([]);
         self.st.width = (self.st.width * width_mul).max(1.0);
         // text width uses max(width/2, 0.5) * mul in the reference AFTER dividing by 2 in shape.
         // shape does width/2, so to get max(orig/2, 0.5)*mul we set width so that width/2 = max(orig/2, 0.5)*mul
@@ -549,8 +833,9 @@ impl Interp {
             self.sender_map_text(px, py, text);
             return;
         }
+        if !self.spend(text.len().saturating_mul(8)) { return; }
         let size = self.st.tsize.max(6.0);
-        let tw = hershey::place(self.st.font.min(19), text, 0.0, 0.0, size, 0).1.max(8.0);
+        let tw = hershey::advance_width(self.st.font.min(19), text, size).max(8.0);
         let th = size;
         let gap = th * 0.8;
         let frame = self.st.map.clone();
@@ -565,6 +850,7 @@ impl Interp {
                 None => true,
             };
             // Charge the occupied rectangles examined against the shared renderer budget.
+            if !self.spend(self.labels.len().saturating_add(1)) { return; }
             self.steps = self.steps.saturating_add(self.labels.len() as u64);
             if self.steps > MAX_STEPS {
                 self.note_once("this picture is larger than the viewer's safety limit; the rest is not drawn");
@@ -606,13 +892,20 @@ impl Interp {
     }
 
     fn sender_map_text(&mut self, x: f64, y: f64, text: &str) {
-        if !self.reference_text.is_empty() && self.reference_work(self.reference_text.len()) {
+        if !self.reference_text.is_empty() && self.reference_work(self.reference_text.len()) && self.spend(text.len()) {
             let size = self.st.tsize;
-            let width = hershey::place(self.st.font.min(19), text, 0., 0., size, 0).1;
+            let width = hershey::advance_width(self.st.font.min(19), text, size);
             let bounds = self.text_bounds((x-2., y-size-2., width+4., size+5.));
             for (r, cmds) in &self.reference_text {
                 if r[0] < bounds[2] && r[2] > bounds[0] && r[1] < bounds[3] && r[3] > bounds[1] {
-                    for index in cmds.clone() { self.cmds[index].segs.clear(); }
+                    for index in cmds.clone() {
+                        if let Some(cmd) = self.cmds.get_mut(index) {
+                            let old = std::mem::take(&mut cmd.segs);
+                            if !old.is_empty() && self.object_depth != 0 {
+                                self.object_undo.push(ObjectUndo::Suppressed(index, old));
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -668,13 +961,14 @@ impl Interp {
                 parts.push((d, ch.to_string()));
             }
         }
-        let width_of = |d: bool, t: &str| -> f64 {
-            if d { t.chars().count() as f64 * size * 0.7 } else { hershey::place(self.st.font.min(19), t, 0.0, 0.0, size, 0).1 }
-        };
-        let total: f64 = parts.iter().map(|(d, t)| width_of(*d, t)).sum();
+        let measured: Vec<_> = parts.iter().map(|(drafted, run)| {
+            if *drafted { run.chars().count() as f64 * size * 0.7 }
+            else { hershey::advance_width(self.st.font.min(19), run, size) }
+        }).collect();
+        let total: f64 = measured.iter().sum();
         let ha = ta & 3;
         let mut x = x - if ha == 1 { total / 2.0 } else if ha == 2 { total } else { 0.0 };
-        for (d, t) in &parts {
+        for ((d, t), width) in parts.iter().zip(measured) {
             if *d {
                 for ch in t.chars() {
                     let saved_f = self.st.fill;
@@ -701,19 +995,21 @@ impl Interp {
                 }
             } else {
                 self.text_plain(x, y, t, 0, width_mul);
-                x += hershey::place(self.st.font.min(19), t, 0.0, 0.0, size, 0).1;
+                x += width;
             }
         }
     }
 
     fn text_plain(&mut self, x: f64, y: f64, s: &str, ta: u8, width_mul: f64) {
-        let (lines, _) = hershey::place(self.st.font.min(19), s, x, y, self.st.tsize, ta);
+        let fid = self.st.font.min(19);
+        if !hershey::admit_strokes(fid, s, |units| self.spend(units)) { return; }
+        let (lines, _) = hershey::place(fid, s, x, y, self.st.tsize, ta);
         let mut segs = Vec::new();
         for ln in lines {
-            if ln.is_empty() { continue; }
-            segs.push(Seg::M(Pt(ln[0].0, ln[0].1)));
-            for p in ln.iter().skip(1) { segs.push(Seg::L(Pt(p.0, p.1))); }
-            if ln.len() == 1 { segs.push(Seg::L(Pt(ln[0].0, ln[0].1))); }
+            let Some((&(x0, y0), rest)) = ln.split_first() else { continue };
+            segs.push(Seg::M(Pt(x0, y0)));
+            for &(x, y) in rest { segs.push(Seg::L(Pt(x, y))); }
+            if rest.is_empty() { segs.push(Seg::L(Pt(x0, y0))); }
         }
         let saved_fill = self.st.fill;
         let saved_stroke = self.st.stroke;
@@ -723,7 +1019,7 @@ impl Interp {
         self.st.fill = 0;
         self.st.stroke = self.st.tcolor;
         self.st.capjoin = 5;
-        self.st.dash.clear();
+        self.st.dash = Arc::from([]);
         let target = (saved_w / 2.0).max(0.5) * width_mul;
         self.st.width = target * 2.0;
         self.shape(segs, false, true, false, true);
@@ -735,11 +1031,9 @@ impl Interp {
     }
 
     pub(crate) fn poly(&self, pts: &[Pt], closed: bool) -> Vec<Seg> {
-        if pts.is_empty() {
-            return vec![];
-        }
-        let mut s = vec![Seg::M(pts[0])];
-        for p in pts.iter().skip(1) {
+        let Some((&first, rest)) = pts.split_first() else { return vec![] };
+        let mut s = vec![Seg::M(first)];
+        for p in rest {
             s.push(Seg::L(*p));
         }
         if closed {
@@ -748,45 +1042,107 @@ impl Interp {
         s
     }
 
+    fn field_text(&self, id: u64) -> Option<Arc<str>> {
+        self.fields.as_ref()?.get(usize::try_from(id).ok()?).cloned()
+    }
+
+    fn gradient_stops(&mut self, value: &Value) -> Option<Arc<[(u8, u64)]>> {
+        let stops = value.as_array().map(Vec::as_slice).unwrap_or_default();
+        if !stops.is_empty() && !self.spend(stops.len()) { return None; }
+        Some(stops.iter().map(|p| (nbyte(&p[0]), nu(&p[1]))).collect())
+    }
+
     fn palette(&mut self, op: &Value) {
-        let n = op[0].as_str().unwrap_or("");
-        let a = op.as_array().unwrap();
+        let Some(a) = op.as_array() else { return };
+        let n = a.first().and_then(Value::as_str).unwrap_or("");
         match n {
             "COLOR" => {
-                self.slots.insert(nu(&a[1]), Slot::C(nu(&a[2]) as u8, nu(&a[3]) as u8, nu(&a[4]) as u8, 255));
+                self.set_slot(nu(a.get(1).unwrap_or(&Value::Null)), Slot::C(nbyte(a.get(2).unwrap_or(&Value::Null)), nbyte(a.get(3).unwrap_or(&Value::Null)), nbyte(a.get(4).unwrap_or(&Value::Null)), 255));
             }
             "COLORA" => {
-                self.slots.insert(nu(&a[1]), Slot::C(nu(&a[2]) as u8, nu(&a[3]) as u8, nu(&a[4]) as u8, nu(&a[5]) as u8));
+                self.set_slot(nu(a.get(1).unwrap_or(&Value::Null)), Slot::C(nbyte(a.get(2).unwrap_or(&Value::Null)), nbyte(a.get(3).unwrap_or(&Value::Null)), nbyte(a.get(4).unwrap_or(&Value::Null)), nbyte(a.get(5).unwrap_or(&Value::Null))));
             }
             "LINGRAD" => {
-                let stops = a[6].as_array().map(|s| s.iter().map(|p| (nu(&p[0]) as u8, nu(&p[1]))).collect()).unwrap_or_default();
-                self.slots.insert(nu(&a[1]), Slot::Lin { x1: nf(&a[2]), y1: nf(&a[3]), x2: nf(&a[4]), y2: nf(&a[5]), stops });
+                let Some(stops) = self.gradient_stops(a.get(6).unwrap_or(&Value::Null)) else { return };
+                self.set_slot(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Lin { x1: nf(a.get(2).unwrap_or(&Value::Null)), y1: nf(a.get(3).unwrap_or(&Value::Null)), x2: nf(a.get(4).unwrap_or(&Value::Null)), y2: nf(a.get(5).unwrap_or(&Value::Null)), stops });
             }
             "RADGRAD" => {
-                let stops = a[5].as_array().map(|s| s.iter().map(|p| (nu(&p[0]) as u8, nu(&p[1]))).collect()).unwrap_or_default();
-                self.slots.insert(nu(&a[1]), Slot::Rad { cx: nf(&a[2]), cy: nf(&a[3]), r: nf(&a[4]), stops });
+                let Some(stops) = self.gradient_stops(a.get(5).unwrap_or(&Value::Null)) else { return };
+                self.set_slot(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Rad { cx: nf(a.get(2).unwrap_or(&Value::Null)), cy: nf(a.get(3).unwrap_or(&Value::Null)), r: nf(a.get(4).unwrap_or(&Value::Null)), stops });
             }
             "HATCH" => {
-                self.slots.insert(nu(&a[1]), Slot::Hatch {
-                    style: nu(&a[2]) as u8, spacing: nf(&a[3]), width: nf(&a[4]), fg: nu(&a[5]), bg: nu(&a[6]),
+                self.set_slot(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Hatch {
+                    style: nbyte(a.get(2).unwrap_or(&Value::Null)), spacing: nf(a.get(3).unwrap_or(&Value::Null)), width: nf(a.get(4).unwrap_or(&Value::Null)), fg: nu(a.get(5).unwrap_or(&Value::Null)), bg: nu(a.get(6).unwrap_or(&Value::Null)),
                 });
             }
             "PATTERN" => {
-                let ops = a.get(4).and_then(|v| v.as_array()).cloned().unwrap_or_default();
-                self.slots.insert(nu(&a[1]), Slot::Pat { tw: nf(&a[2]), th: nf(&a[3]), ops });
+                let body = a.get(4).unwrap_or(&Value::Null);
+                if !admit_copy(body, 128) { self.note_once(fuel::EXHAUSTED); return; }
+                let ops = body.as_array().map(|ops| Arc::from(ops.as_slice())).unwrap_or_default();
+                self.set_slot(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Pat { tw: nf(a.get(2).unwrap_or(&Value::Null)), th: nf(a.get(3).unwrap_or(&Value::Null)), ops });
             }
             _ => {}
         }
     }
 
+    #[deny(clippy::arithmetic_side_effects)]
     pub(crate) fn exec(&mut self, ops: &[Value]) {
         if self.depth >= MAX_CALL_DEPTH {
             self.note_once("this picture is larger than the viewer's safety limit; the rest is not drawn");
             return;
         }
-        self.depth += 1;
+        let depth = self.depth;
+        self.depth = depth.saturating_add(1);
         self.exec_body(ops);
-        self.depth -= 1;
+        self.depth = depth;
+    }
+
+    #[deny(clippy::arithmetic_side_effects)]
+    pub(crate) fn spend(&mut self, units: usize) -> bool {
+        if !fuel::charge(units) {
+            self.note_once(fuel::EXHAUSTED);
+            return false;
+        }
+        true
+    }
+
+    fn admit_op(&mut self) -> bool {
+        if !self.spend(1) { return false; }
+        self.steps = self.steps.saturating_add(1);
+        if self.steps > MAX_STEPS {
+            self.note_once("this picture is larger than the viewer's safety limit; the rest is not drawn");
+            return false;
+        }
+        true
+    }
+
+    fn dimension_program(&mut self, value: &Value) -> Option<DimProgram> {
+        if self.st.hidden { return None; }
+        let s = value.get("$hex").and_then(Value::as_str).or_else(|| value.as_str())?;
+        if s.len() > fuel::MAX_INPUT_BYTES.saturating_mul(2) {
+            self.note_once(DIM_CACHE_LIMIT);
+            return None;
+        }
+        // Prepay the borrowed lookup (hash and possible equality scan).
+        if !self.spend(s.len().saturating_mul(2).saturating_add(1)) { return None; }
+        let cache = Rc::clone(&self.dimension_cache);
+        let mut cache = cache.borrow_mut();
+        if let Some(program) = cache.entries.get(s) {
+            return Some(Arc::clone(program));
+        }
+        let bytes = cache.key_bytes.saturating_add(s.len());
+        if cache.entries.len() >= MAX_DIM_PROGRAMS || bytes > fuel::MAX_INPUT_BYTES.saturating_mul(2) {
+            self.note_once(DIM_CACHE_LIMIT);
+            return None;
+        }
+        // Prepay the entire conversion, retained key and cache-entry storage
+        // before converting or copying, even if the decoder stops early.
+        let staging = s.len().saturating_mul(3).saturating_add(64);
+        if !self.spend(staging) { return None; }
+        let program = Arc::new(crate::dims::decode(&hex_of(s)));
+        cache.key_bytes = bytes;
+        cache.entries.insert(s.to_owned(), Arc::clone(&program));
+        Some(program)
     }
 
     fn exec_body(&mut self, ops: &[Value]) {
@@ -796,74 +1152,99 @@ impl Interp {
         for op in ops {
             // Nested REPEATs and symbol calls can multiply into billions of steps without
             // drawing anything. A fixed step budget keeps the viewer responsive.
-            self.steps += 1;
-            if self.steps > MAX_STEPS {
-                self.note_once("this picture is larger than the viewer's safety limit; the rest is not drawn");
+            if !self.admit_op() {
                 break;
             }
-            let Some(a) = op.as_array() else { continue };
-            let name = a[0].as_str().unwrap_or("");
+            let Some(a) = op.as_array() else {
+                self.note_once("an invalid drawing object was omitted");
+                continue;
+            };
+            let operands = a.iter().skip(1).fold(0usize, |n, value| {
+                n.saturating_add(value.as_array().map(Vec::len)
+                    .or_else(|| value.as_str().map(str::len)).unwrap_or(0))
+            });
+            if operands != 0 && !fuel::charge(operands) {
+                self.note_once(fuel::EXHAUSTED);
+                break;
+            }
+            let Some(name) = a.first().and_then(Value::as_str) else {
+                self.note_once("an invalid drawing object was omitted");
+                continue;
+            };
+            // The Result boundary is local to one object, including objects
+            // visited inside symbols, patterns and repeats. No panic recovery.
+            let checkpoint = self.begin_object();
+            let previous_failure = std::mem::replace(&mut self.object_failed, false);
+            let previous_pen = cp;
+            let mut render_object = || -> ObjectResult {
             match name {
                 "NOP" | "END" | "OBJ_END" | "TIMELINE" | "TRACK" => {
                     if name == "TIMELINE" || name == "TRACK" {
                         // recorded in the first pass
                     }
                 }
-                "FILL" => self.st.fill = nu(&a[1]),
-                "STROKE" => self.st.stroke = nu(&a[1]),
-                "WIDTH" => self.st.width = nf(&a[1]),
-                "FONT" => self.st.font = nu(&a[1]) as usize,
-                "TSIZE" => self.st.tsize = nf(&a[1]),
-                "TALIGN" => self.st.talign = nu(&a[1]) as u8,
-                "TCOLOR" => self.st.tcolor = nu(&a[1]),
-                "CAPJOIN" => self.st.capjoin = nu(&a[1]) as u8,
-                "DASH" => self.st.dash = a[1].as_array().map(|d| d.iter().map(nf).collect()).unwrap_or_default(),
+                "FILL" => self.st.fill = nu(a.get(1).unwrap_or(&Value::Null)),
+                "STROKE" => self.st.stroke = nu(a.get(1).unwrap_or(&Value::Null)),
+                "WIDTH" => self.st.width = nf(a.get(1).unwrap_or(&Value::Null)),
+                "FONT" => self.st.font = usize::try_from(nu(a.get(1).unwrap_or(&Value::Null))).unwrap_or(usize::MAX),
+                "TSIZE" => self.st.tsize = nf(a.get(1).unwrap_or(&Value::Null)),
+                "TALIGN" => self.st.talign = nbyte(a.get(1).unwrap_or(&Value::Null)),
+                "TCOLOR" => self.st.tcolor = nu(a.get(1).unwrap_or(&Value::Null)),
+                "CAPJOIN" => self.st.capjoin = nbyte(a.get(1).unwrap_or(&Value::Null)),
+                "DASH" => self.st.dash = a.get(1).unwrap_or(&Value::Null).as_array().map(|d| d.iter().map(nf).collect()).unwrap_or_default(),
                 "SHIFT" => {}
                 "ALPHA" => {
-                    self.st.local_alpha = nf(&a[1]);
+                    self.st.local_alpha = nf(a.get(1).unwrap_or(&Value::Null));
                     self.st.alpha = (self.st.local_alpha * self.st.object_opacity).floor();
                 }
-                "DASHOFF" => self.st.dashoff = nf(&a[1]),
-                "MARKERS" => self.st.markers = (nu(&a[1]) as u8, nu(&a[2]) as u8, nf(&a[3])),
+                "DASHOFF" => self.st.dashoff = nf(a.get(1).unwrap_or(&Value::Null)),
+                "MARKERS" => self.st.markers = (nbyte(a.get(1).unwrap_or(&Value::Null)), nbyte(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null))),
                 "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN" => self.palette(op),
-                "MOVE" => cp = npt(&a[1]),
+                "MOVE" => cp = npt(a.get(1).unwrap_or(&Value::Null)),
                 "LINE" => {
-                    let p = npt(&a[1]);
+                    let p = npt(a.get(1).unwrap_or(&Value::Null));
                     self.shape(vec![Seg::M(cp), Seg::L(p)], false, true, false, true);
                     cp = p;
                 }
                 "POLYLINE" | "POLYGON" => {
-                    let mut pts = vec![cp];
-                    pts.extend(pts_of(&a[1]));
+                    // exec_body has already debited the input point count.
+                    let points = a.get(1).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+                    let mut segments = vec![Seg::M(cp)];
+                    segments.extend(points.iter().map(|point| {
+                        cp = npt(point);
+                        Seg::L(cp)
+                    }));
                     let closed = name == "POLYGON";
-                    self.shape(self.poly(&pts, closed), closed, true, false, !closed);
-                    if let Some(p) = pts.last() {
-                        cp = *p;
-                    }
+                    if closed { segments.push(Seg::Z); }
+                    self.shape(segments, closed, true, false, !closed);
                 }
                 "RECT" | "RRECT" => {
-                    let p = npt(&a[1]);
-                    let (w, h) = (nf(&a[2]), nf(&a[3]));
-                    let r = if name == "RRECT" { nf(&a[4]) } else { 0.0 };
+                    let p = npt(a.get(1).unwrap_or(&Value::Null));
+                    let (w, h) = (nf(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null)));
+                    let r = if name == "RRECT" { nf(a.get(4).unwrap_or(&Value::Null)) } else { 0.0 };
                     self.shape(rrect_segs(p.0, p.1, w, h, r), true, true, false, false);
                     cp = p;
                 }
                 "CIRCLE" => {
-                    let p = npt(&a[1]);
-                    let r = nf(&a[2]);
+                    let p = npt(a.get(1).unwrap_or(&Value::Null));
+                    let r = nf(a.get(2).unwrap_or(&Value::Null));
                     self.shape(ellipse_segs(p.0, p.1, r, r), true, true, false, false);
                     cp = p;
                 }
                 "ELLIPSE" => {
-                    let p = npt(&a[1]);
-                    self.shape(ellipse_segs(p.0, p.1, nf(&a[2]), nf(&a[3])), true, true, false, false);
+                    let p = npt(a.get(1).unwrap_or(&Value::Null));
+                    self.shape(ellipse_segs(p.0, p.1, nf(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null))), true, true, false, false);
                     cp = p;
                 }
                 "ARC" | "PIE" => {
-                    let p = npt(&a[1]);
-                    let r = nf(&a[2]);
-                    let a0 = nf(&a[3]) / 1024.0 * std::f64::consts::TAU;
-                    let a1 = (nf(&a[3]) + nf(&a[4])) / 1024.0 * std::f64::consts::TAU;
+                    let p = npt(a.get(1).unwrap_or(&Value::Null));
+                    let r = nf(a.get(2).unwrap_or(&Value::Null));
+                    let a0 = nf(a.get(3).unwrap_or(&Value::Null)) / 1024.0 * std::f64::consts::TAU;
+                    let a1 = (nf(a.get(3).unwrap_or(&Value::Null)) + nf(a.get(4).unwrap_or(&Value::Null))) / 1024.0 * std::f64::consts::TAU;
+                    let arcs = f64_i32(((a1 - a0).abs() / std::f64::consts::FRAC_PI_2).ceil().clamp(1.0, 64.0));
+                    let generated = usize::try_from(arcs).unwrap_or_default()
+                        .saturating_add(if name == "ARC" { 1 } else { 3 });
+                    if !self.spend(generated) { return Err(fuel::EXHAUSTED.into()); }
                     if name == "ARC" {
                         self.shape(arc_segs(p.0, p.1, r, a0, a1, true), false, true, false, true);
                     } else {
@@ -877,68 +1258,72 @@ impl Interp {
                 n if n.starts_with("P_") => {
                     if n == "P_END" {
                         if let Some(path) = path.take() {
-                            let fl = nu(&a[1]);
+                            let fl = nu(a.get(1).unwrap_or(&Value::Null));
                             let open = !path.segs.iter().any(|s| matches!(s, Seg::Z));
                             self.shape(path.segs, fl & 1 != 0, fl & 2 != 0, fl & 4 != 0, open);
                             cp = path.cp;
                         }
                     } else {
-                        if path.is_none() {
-                            path = Some(PathState::new(cp));
-                        }
-                        let path = path.as_mut().unwrap();
-                        self.path_op(path, n, a);
+                        let path = path.get_or_insert_with(|| PathState::new(cp));
+                        self.path_op(path, n, a)?;
                         cp = path.cp;
                     }
                 }
                 "CLIP" => {
                     if let Some(path) = path.take() {
-                        let eo = nu(&a[1]) & 1 != 0;
-                        self.st.clips.push((tf_segs(self.st.m, &path.segs), eo));
+                        let eo = nu(a.get(1).unwrap_or(&Value::Null)) & 1 != 0;
+                        self.push_clip(&path.segs, eo);
                         cp = path.cp;
                     }
                 }
                 "CLIPRECT" => {
-                    let p = npt(&a[1]);
-                    let segs = rrect_segs(p.0, p.1, nf(&a[2]), nf(&a[3]), 0.0);
-                    self.st.clips.push((tf_segs(self.st.m, &segs), false));
+                    let p = npt(a.get(1).unwrap_or(&Value::Null));
+                    let segs = rrect_segs(p.0, p.1, nf(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null)), 0.0);
+                    self.push_clip(&segs, false);
                     cp = p;
                 }
                 "TEXT" => {
-                    let p = npt(&a[1]);
-                    let s = a[2].as_str().unwrap_or("");
+                    let p = npt(a.get(1).unwrap_or(&Value::Null));
+                    let s = a.get(2).unwrap_or(&Value::Null).as_str().unwrap_or("");
                     self.text_at(p.0, p.1, s, None, 1.0);
                     cp = p;
                 }
                 "FIELD" => {
-                    let p = npt(&a[1]);
-                    let id = nu(&a[2]) as usize;
-                    let s = self.fields.get(id).cloned().unwrap_or_default();
-                    self.text_at(p.0, p.1, &s, None, 1.0);
+                    let p = npt(a.get(1).unwrap_or(&Value::Null));
+                    if self.fields.is_none() {
+                        self.note_once("Form field outside a matched template; field not drawn.");
+                    } else if let Some(text) = self.field_text(nu(a.get(2).unwrap_or(&Value::Null))) {
+                        self.text_at(p.0, p.1, &text, None, 1.0);
+                    }
                     cp = p;
                 }
                 "TABLE" => {
-                    self.table(npt(&a[1]), &a[2]);
-                    cp = npt(&a[1]);
+                    self.table(npt(a.get(1).unwrap_or(&Value::Null)), a.get(2).unwrap_or(&Value::Null));
+                    cp = npt(a.get(1).unwrap_or(&Value::Null));
                 }
                 "TEXTPATH" => {
                     if let Some(path) = path.take() {
-                        self.text_on_path(&path.segs, nu(&a[1]) as u8, nf(&a[2]), a[3].as_str().unwrap_or(""));
+                        self.text_on_path(&path.segs, nbyte(a.get(1).unwrap_or(&Value::Null)), nf(a.get(2).unwrap_or(&Value::Null)), a.get(3).unwrap_or(&Value::Null).as_str().unwrap_or(""));
                         cp = path.cp;
                     }
                 }
                 "QR" => {
-                    self.qr(npt(&a[1]), nf(&a[2]).max(1.0), nu(&a[3]) as u8, a.get(4).and_then(|v| v.as_str()).unwrap_or(""));
-                    cp = npt(&a[1]);
+                    self.qr(npt(a.get(1).unwrap_or(&Value::Null)), nf(a.get(2).unwrap_or(&Value::Null)).max(1.0), nbyte(a.get(3).unwrap_or(&Value::Null)), a.get(4).and_then(|v| v.as_str()).unwrap_or(""));
+                    cp = npt(a.get(1).unwrap_or(&Value::Null));
                 }
                 "CHART" => {
-                    self.chart(npt(&a[1]), nf(&a[2]), nf(&a[3]), nu(&a[4]), nu(&a[5]) as u8);
-                    cp = npt(&a[1]);
+                    self.chart(npt(a.get(1).unwrap_or(&Value::Null)), nf(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null)), nu(a.get(4).unwrap_or(&Value::Null)), nbyte(a.get(5).unwrap_or(&Value::Null)));
+                    cp = npt(a.get(1).unwrap_or(&Value::Null));
                 }
                 "MAPVIEW" => self.mapview(a),
-                "GEOPATH" => self.geopath(nu(&a[1]) as u8, &a[2], None),
-                "GEOMARK" => self.geomark(nf(&a[1]), nf(&a[2]), nu(&a[3]), a[4].as_str().unwrap_or("")),
-                "GROUNDTRACK" => self.groundtrack(nu(&a[1]), ni(&a[2]), ni(&a[3]), ni(&a[4])),
+                "GEOPATH" => self.geopath(nbyte(a.get(1).unwrap_or(&Value::Null)), a.get(2).unwrap_or(&Value::Null), None),
+                "GEOMARK" => self.geomark(nf(a.get(1).unwrap_or(&Value::Null)), nf(a.get(2).unwrap_or(&Value::Null)), nu(a.get(3).unwrap_or(&Value::Null)), a.get(4).unwrap_or(&Value::Null).as_str().unwrap_or("")),
+                "GROUNDTRACK" => {
+                    let Some((start, dur, step)) = groundtrack_timing(a) else {
+                        return Err("a satellite ground track has out-of-range timing; it is not drawn".into());
+                    };
+                    self.groundtrack(nu(a.get(1).unwrap_or(&Value::Null)), start, dur, step);
+                }
                 "PUSH" => stack.push((self.st.clone(), cp)),
                 "POP" => {
                     if let Some((st, p)) = stack.pop() {
@@ -946,27 +1331,29 @@ impl Interp {
                         cp = p;
                     }
                 }
-                "TRANSLATE" => self.st.m = mul(self.st.m, [1.0, 0.0, 0.0, 1.0, nf(&a[1]), nf(&a[2])]),
-                "SCALE" => self.st.m = mul(self.st.m, [nf(&a[1]) / 256.0, 0.0, 0.0, nf(&a[2]) / 256.0, 0.0, 0.0]),
+                "TRANSLATE" => self.st.m = mul(self.st.m, [1.0, 0.0, 0.0, 1.0, nf(a.get(1).unwrap_or(&Value::Null)), nf(a.get(2).unwrap_or(&Value::Null))]),
+                "SCALE" => self.st.m = mul(self.st.m, [nf(a.get(1).unwrap_or(&Value::Null)) / 256.0, 0.0, 0.0, nf(a.get(2).unwrap_or(&Value::Null)) / 256.0, 0.0, 0.0]),
                 "ROTATE" => {
-                    let t = nf(&a[1]) / 1024.0 * std::f64::consts::TAU;
+                    let t = nf(a.get(1).unwrap_or(&Value::Null)) / 1024.0 * std::f64::consts::TAU;
                     let (c, s) = (t.cos(), t.sin());
                     self.st.m = mul(self.st.m, [c, s, -s, c, 0.0, 0.0]);
                 }
                 "MATRIX" => {
                     self.st.m = mul(self.st.m, [
-                        nf(&a[1]) / 1024.0, nf(&a[2]) / 1024.0, nf(&a[3]) / 1024.0, nf(&a[4]) / 1024.0, nf(&a[5]), nf(&a[6]),
+                        nf(a.get(1).unwrap_or(&Value::Null)) / 1024.0, nf(a.get(2).unwrap_or(&Value::Null)) / 1024.0, nf(a.get(3).unwrap_or(&Value::Null)) / 1024.0, nf(a.get(4).unwrap_or(&Value::Null)) / 1024.0, nf(a.get(5).unwrap_or(&Value::Null)), nf(a.get(6).unwrap_or(&Value::Null)),
                     ]);
                 }
                 "SYMDEF" => {
-                    if let Some(body) = a[2].as_array() {
-                        self.syms.insert(nu(&a[1]), body.clone());
+                    let body = a.get(2).unwrap_or(&Value::Null);
+                    if !admit_copy(body, 128) { return Err(fuel::EXHAUSTED.into()); }
+                    if let Some(body) = body.as_array() {
+                        self.set_symbol(nu(a.get(1).unwrap_or(&Value::Null)), Arc::from(body.as_slice()));
                     }
                 }
                 "USE" => {
-                    let sid = nu(&a[1]);
-                    let p = npt(&a[2]);
-                    let sc = nf(&a[3]);
+                    let sid = nu(a.get(1).unwrap_or(&Value::Null));
+                    let p = npt(a.get(2).unwrap_or(&Value::Null));
+                    let sc = nf(a.get(3).unwrap_or(&Value::Null));
                     if let Some(body) = self.syms.get(&sid).cloned() {
                         let saved = self.st.clone();
                         self.st.m = mul(self.st.m, [sc / 16.0, 0.0, 0.0, sc / 16.0, p.0, p.1]);
@@ -978,21 +1365,26 @@ impl Interp {
                     cp = p;
                 }
                 "REPEAT" => {
-                    let cnt = nu(&a[1]).min(100_000);
-                    let (dx, dy, dr) = (nf(&a[2]), nf(&a[3]), nf(&a[4]));
-                    let body = a[5].as_array().cloned().unwrap_or_default();
+                    let cnt = nu(a.get(1).unwrap_or(&Value::Null)).min(100_000);
+                    let (dx, dy, dr) = (nf(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null)), nf(a.get(4).unwrap_or(&Value::Null)));
+                    let body = a.get(5).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
                     for i in 0..cnt {
+                        if !self.admit_op() || self.depth >= MAX_CALL_DEPTH { break; }
                         let t = dr * i as f64 / 1024.0 * std::f64::consts::TAU;
                         let (c, s) = (t.cos(), t.sin());
                         let saved = self.st.clone();
                         self.st.m = mul(saved.m, [c, s, -s, c, dx * i as f64, dy * i as f64]);
-                        self.exec(&body);
+                        self.exec(body);
                         self.st = saved;
                     }
                 }
                 "OBJ" => {
-                    let oid = nu(&a[1]);
-                    let p = npt(&a[2]);
+                    let oid = nu(a.get(1).unwrap_or(&Value::Null));
+                    let p = npt(a.get(2).unwrap_or(&Value::Null));
+                    let key_work = self.tracks.get(&oid).map_or(0, |props| {
+                        (0..=8).filter_map(|n| props.get(&n)).fold(0usize, |n, (_, keys)| n.saturating_add(keys.len()))
+                    });
+                    if !self.spend(key_work) { return Err(fuel::EXHAUSTED.into()); }
                     let tick = self.t * 100.0;
                     let val = |prop: u64, d: f64| -> f64 {
                         self.tracks.get(&oid).and_then(|m| m.get(&prop)).map(|(e, k)| crate::maps::ease(*e, k, tick)).unwrap_or(d)
@@ -1018,23 +1410,25 @@ impl Interp {
                     }
                     cp = p;
                 }
-                n if n.starts_with("M3_") => self.m3(n, a),
+                n if n.starts_with("M3_") => self.m3(n, a)?,
                 "LINK" => {
-                    let p = npt(&a[1]);
-                    let p1 = apply(self.st.m, Pt(p.0 + nf(&a[2]), p.1 + nf(&a[3])));
+                    let p = npt(a.get(1).unwrap_or(&Value::Null));
+                    let p1 = apply(self.st.m, Pt(p.0 + nf(a.get(2).unwrap_or(&Value::Null)), p.1 + nf(a.get(3).unwrap_or(&Value::Null))));
                     let p0 = apply(self.st.m, p);
-                    self.links.push(json!({"x0": p0.0, "y0": p0.1, "x1": p1.0, "y1": p1.1, "action": nu(&a[4]), "target": a[5].as_str().unwrap_or("")}));
+                    self.links.push(json!({"x0": p0.0, "y0": p0.1, "x1": p1.0, "y1": p1.1, "action": nu(a.get(4).unwrap_or(&Value::Null)), "target": a.get(5).unwrap_or(&Value::Null).as_str().unwrap_or("")}));
                     cp = p;
                 }
                 "IMAGE" => {
-                    let p = npt(&a[1]);
-                    self.image(p, nf(&a[2]), nf(&a[3]), nu(&a[4]) as u8, a.get(5).unwrap_or(&Value::Null));
+                    let p = npt(a.get(1).unwrap_or(&Value::Null));
+                    self.image(p, nf(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null)), nbyte(a.get(4).unwrap_or(&Value::Null)), a.get(5).unwrap_or(&Value::Null));
                     cp = p;
                 }
-                "XOPM" => self.note_once(&format!("must-understand extension op {}", nu(&a[1]))),
+                "XOPM" => self.note_once(&format!("must-understand extension op {}", nu(a.get(1).unwrap_or(&Value::Null)))),
                 "XOP" => {
-                    if nu(&a[1]) == 64 {
-                        crate::dimdraw::draw(self, &hex_of(a.get(2).unwrap_or(&Value::Null)));
+                    if !self.st.hidden && nu(a.get(1).unwrap_or(&Value::Null)) == 64 {
+                        if let Some(program) = self.dimension_program(a.get(2).unwrap_or(&Value::Null)) {
+                            crate::dimdraw::draw(self, &program);
+                        }
                     }
                 }
                 n if n.starts_with("PRIV_") => {}
@@ -1044,9 +1438,10 @@ impl Interp {
                         Ok(scene) => {
                             if !self.st.hidden {
                                 let remaining = MAX_CMDS.saturating_sub(self.components.len());
+                                let matrix = self.st.m;
                                 let transform_box = |[x0, y0, x1, y1]: [f64; 4]| {
                                     let corners = [Pt(x0,y0), Pt(x1,y0), Pt(x1,y1), Pt(x0,y1)]
-                                        .map(|p| apply(self.st.m, p));
+                                        .map(|p| apply(matrix, p));
                                     [
                                         corners.iter().map(|p| p.0).fold(f64::INFINITY, f64::min),
                                         corners.iter().map(|p| p.1).fold(f64::INFINITY, f64::min),
@@ -1055,7 +1450,11 @@ impl Interp {
                                     ]
                                 };
                                 for (i, part) in scene.components.into_iter().take(remaining).enumerate() {
-                                    self.components.push(json!({"source": a[1].get("source"), "matrix": self.st.m, "index": i, "reference": part.reference, "kind": part.kind,
+                                    let work = part.labels.len().saturating_add(1)
+                                        .saturating_add(part.reference.len()).saturating_add(part.kind.len())
+                                        .saturating_add(part.value.len());
+                                    if !self.spend(work) { break; }
+                                    self.components.push(json!({"source": a.get(1).unwrap_or(&Value::Null).get("source"), "matrix": self.st.m, "index": i, "reference": part.reference, "kind": part.kind,
                                         "grid": part.grid, "rotation": part.rotation, "mirror": part.mirror,
                                         "value": part.value, "bounds": transform_box(part.bounds),
                                         "labels": part.labels.into_iter().map(transform_box).collect::<Vec<_>>()}));
@@ -1065,19 +1464,44 @@ impl Interp {
                             self.exec(&scene.ops);
                             self.st = saved;
                         }
-                        Err(e) => self.note_once(&format!("SCHEM: {e}")),
+                        Err(e) => return Err(format!("SCHEM: {e}").into()),
                     }
                 }
                 n if crate::maps::is_map(n) => crate::maps::map_op(self, n, a),
-                other => self.note_once(&format!("op {other} is not drawn in this build")),
+                other => return Err(format!("op {other} is not drawn in this build").into()),
+            }
+            Ok(())
+            };
+            let outcome = render_object();
+            if fuel::denied() {
+                // Exhaustion is render-wide; never turn it into an object omission.
+                self.object_failed = previous_failure;
+                self.finish_object(checkpoint, false);
+                self.note_once(fuel::EXHAUSTED);
+                break;
+            }
+            if let Err(notice) = &outcome {
+                self.note_once(notice);
+            }
+            if !self.st.m.into_iter().all(f64::is_finite) {
+                self.fail_object(BAD_GEOMETRY);
+            }
+            let commit = outcome.is_ok() && !self.object_failed;
+            self.object_failed = previous_failure;
+            self.finish_object(checkpoint, commit);
+            if !commit {
+                cp = previous_pen;
+                if name.starts_with("P_") || matches!(name, "CLIP" | "TEXTPATH") {
+                    path = None;
+                }
             }
         }
     }
 
-    fn path_op(&mut self, path: &mut PathState, name: &str, a: &[Value]) {
+    fn path_op(&mut self, path: &mut PathState, name: &str, a: &[Value]) -> ObjectResult {
         match name {
             "P_MOVE" => {
-                let p = npt(&a[1]);
+                let p = npt(a.get(1).unwrap_or(&Value::Null));
                 if matches!(path.segs.last(), Some(Seg::M(_))) {
                     path.segs.pop();
                 }
@@ -1087,20 +1511,25 @@ impl Interp {
                 path.last_c = None;
                 path.last_q = None;
             }
-            "P_LINE" => path.line_to(npt(&a[1])),
+            "P_LINE" => path.line_to(npt(a.get(1).unwrap_or(&Value::Null))),
             "P_LINES" => {
-                for p in pts_of(&a[1]) {
+                let points = a.get(1).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+                for p in points.iter().map(npt) {
                     path.line_to(p);
                 }
             }
             "P_CUBIC" | "P_CUBICS" => {
-                let groups: Vec<&Value> = if name == "P_CUBIC" { vec![&a[1]] } else { a[1].as_array().map(|g| g.iter().collect()).unwrap_or_default() };
+                let value = a.get(1).unwrap_or(&Value::Null);
+                let groups = if name == "P_CUBIC" { std::slice::from_ref(value) }
+                    else { value.as_array().map(Vec::as_slice).unwrap_or_default() };
                 for g in groups {
                     path.cubic(npt(&g[0]), npt(&g[1]), npt(&g[2]));
                 }
             }
             "P_SCUBIC" | "P_SCUBICS" => {
-                let groups: Vec<&Value> = if name == "P_SCUBIC" { vec![&a[1]] } else { a[1].as_array().map(|g| g.iter().collect()).unwrap_or_default() };
+                let value = a.get(1).unwrap_or(&Value::Null);
+                let groups = if name == "P_SCUBIC" { std::slice::from_ref(value) }
+                    else { value.as_array().map(Vec::as_slice).unwrap_or_default() };
                 for g in groups {
                     let cp = path.cp;
                     let c1 = if let Some(lc) = path.last_c { Pt(2.0 * cp.0 - lc.0, 2.0 * cp.1 - lc.1) } else { cp };
@@ -1108,14 +1537,18 @@ impl Interp {
                 }
             }
             "P_QUAD" | "P_QUADS" => {
-                let groups: Vec<&Value> = if name == "P_QUAD" { vec![&a[1]] } else { a[1].as_array().map(|g| g.iter().collect()).unwrap_or_default() };
+                let value = a.get(1).unwrap_or(&Value::Null);
+                let groups = if name == "P_QUAD" { std::slice::from_ref(value) }
+                    else { value.as_array().map(Vec::as_slice).unwrap_or_default() };
                 for g in groups {
                     path.quad(npt(&g[0]), npt(&g[1]));
                 }
             }
             "P_TQUAD" | "P_TQUADS" => {
-                let ends: Vec<Pt> = if name == "P_TQUAD" { vec![npt(&a[1])] } else { pts_of(&a[1]) };
-                for e in ends {
+                let value = a.get(1).unwrap_or(&Value::Null);
+                let ends = if name == "P_TQUAD" { std::slice::from_ref(value) }
+                    else { value.as_array().map(Vec::as_slice).unwrap_or_default() };
+                for e in ends.iter().map(npt) {
                     let cp = path.cp;
                     let c = if let Some(lq) = path.last_q { Pt(2.0 * cp.0 - lq.0, 2.0 * cp.1 - lq.1) } else { cp };
                     path.quad(c, e);
@@ -1123,22 +1556,29 @@ impl Interp {
             }
             "P_CATMULL" | "P_CATMULL_CL" => {
                 let closed = name.ends_with("_CL");
-                let mut pts = vec![path.cp];
-                pts.extend(pts_of(&a[1]));
+                let points = a.get(1).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+                // Prepay the source point staging and spline/path expansion.
+                if !self.spend(points.len().saturating_add(1).saturating_mul(4)) { return Err(fuel::EXHAUSTED.into()); }
+                let pts: Vec<_> = std::iter::once(path.cp).chain(points.iter().map(npt)).collect();
                 let cubs = catmull_to_cubics(&pts, closed);
                 for (_, c1, c2, p3) in &cubs {
                     path.cubic(*c1, *c2, *p3);
                 }
                 if closed {
                     path.segs.push(Seg::Z);
-                    path.cp = pts[0];
+                    if let Some(&first) = pts.first() { path.cp = first; }
                 }
             }
             "P_BSPLINE" | "P_BSPLINE_CL" => {
                 let closed = name.ends_with("_CL");
-                let mut pts = vec![path.cp];
-                pts.extend(pts_of(&a[1]));
+                let points = a.get(1).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+                // Prepay the source point staging and spline/path expansion.
+                if !self.spend(points.len().saturating_add(1).saturating_mul(4)) { return Err(fuel::EXHAUSTED.into()); }
+                let pts: Vec<_> = std::iter::once(path.cp).chain(points.iter().map(npt)).collect();
                 let cubs = bspline_to_cubics(&pts, closed);
+                if cubs.is_empty() {
+                    return Err("a B-spline has too few control points; it is not drawn".into());
+                }
                 if closed {
                     if matches!(path.segs.last(), Some(Seg::M(_))) {
                         path.segs.pop();
@@ -1164,14 +1604,18 @@ impl Interp {
             "P_CLOSE" => path.close(),
             _ => {}
         }
+        Ok(())
     }
 
     fn table(&mut self, pos: Pt, body: &Value) {
         let flags = nu(&body[0]);
-        let colw: Vec<f64> = body[1].as_array().map(|c| c.iter().map(nf).collect()).unwrap_or_default();
+        let colw = body[1].as_array().map(Vec::as_slice).unwrap_or_default();
         let rowh = nf(&body[2]);
-        let cells = body[3].as_array().cloned().unwrap_or_default();
-        let w: f64 = colw.iter().sum();
+        let cells = body[3].as_array().map(Vec::as_slice).unwrap_or_default();
+        // Pay before the width sum and grid/stripe scans. Individual cell
+        // visits and the eventual text/geometry expansions charge separately.
+        if !self.spend(cells.len().saturating_mul(3).saturating_add(colw.len().saturating_mul(2))) { return; }
+        let w: f64 = colw.iter().map(nf).sum();
         let nrows = cells.len() as f64;
         if flags & 1 != 0 && self.st.fill != 0 {
             let saved = self.st.stroke;
@@ -1184,10 +1628,12 @@ impl Interp {
             let saved_s = self.st.stroke;
             self.st.alpha = (self.st.alpha * 70.0 / 255.0).round();
             self.st.stroke = 0;
-            let mut r = 1 + (flags & 1);
-            while (r as usize) < cells.len() {
+            let mut r = if flags & 1 == 0 { 1usize } else { 2 };
+            while r < cells.len() {
+                if !self.spend(1) { break; }
                 self.shape(rrect_segs(pos.0, pos.1 + r as f64 * rowh, w, rowh, 0.0), true, false, false, false);
-                r += 2;
+                let Some(next) = r.checked_add(2) else { break };
+                r = next;
             }
             self.st.alpha = saved_a;
             self.st.stroke = saved_s;
@@ -1195,12 +1641,14 @@ impl Interp {
         let hh = rowh * nrows;
         self.shape(rrect_segs(pos.0, pos.1, w, hh, 0.0), false, true, false, false);
         for r in 1..cells.len() {
+            if !self.spend(1) { return; }
             let y = pos.1 + r as f64 * rowh;
             self.shape(vec![Seg::M(Pt(pos.0, y)), Seg::L(Pt(pos.0 + w, y))], false, true, false, true);
         }
         let mut x = pos.0;
         for c in colw.iter().take(colw.len().saturating_sub(1)) {
-            x += c;
+            if !self.spend(1) { return; }
+            x += nf(c);
             self.shape(vec![Seg::M(Pt(x, pos.1)), Seg::L(Pt(x, pos.1 + hh))], false, true, false, true);
         }
         let pad = (self.st.tsize * 0.4).max(2.0);
@@ -1208,16 +1656,19 @@ impl Interp {
             let mut x = pos.0;
             let Some(row) = row.as_array() else { continue };
             for (c, cellv) in colw.iter().zip(row.iter()) {
-                let cell = if cellv.as_array().and_then(|t| t.first()).and_then(|s| s.as_str()) == Some("F") {
-                    let id = cellv.as_array().and_then(|t| t.get(1)).map(nu).unwrap_or(0) as usize;
-                    self.fields.get(id).cloned().unwrap_or_default()
-                } else {
-                    cellv.as_str().unwrap_or("").to_string()
-                };
+                if !self.spend(1) { return; }
+                let is_field = cellv.get(0).and_then(Value::as_str) == Some("F");
+                if is_field && self.fields.is_none() {
+                    self.fail_object("Form field outside a matched template; field not drawn.");
+                    return;
+                }
+                let field = is_field.then(|| self.field_text(nu(&cellv[1]))).flatten();
+                let cell = if is_field { field.as_deref().unwrap_or("") } else { cellv.as_str().unwrap_or("") };
                 let by = pos.1 + r as f64 * rowh + rowh / 2.0 + self.st.tsize / 2.0;
                 let mul = if r == 0 && flags & 1 != 0 { 1.6 } else { 1.0 };
-                self.text_at(x + pad, by, &cell, Some(0), mul);
-                x += c;
+                self.text_at(x + pad, by, cell, Some(0), mul);
+                if fuel::denied() { return; }
+                x += nf(c);
             }
         }
     }
@@ -1226,43 +1677,53 @@ impl Interp {
         if s.is_empty() {
             return;
         }
+        if !self.spend(segs.len().saturating_mul(24)) { return; }
         let lines = flatten(segs, 24);
+        let point_count = lines.iter().fold(0usize, |n, line| n.saturating_add(line.len()));
+        // Flattened-point staging, the arc-length array, and glyph searches.
+        if !self.spend(point_count.saturating_mul(s.len().saturating_add(2))) { return; }
         let pts: Vec<Pt> = lines.into_iter().flatten().collect();
-        if pts.len() < 2 {
-            return;
-        }
+        let [first, second, ..] = pts.as_slice() else { return };
+        let [.., before_last, last] = pts.as_slice() else { return };
         let mut cum = vec![0.0];
         for (p, q) in pts.iter().zip(pts.iter().skip(1)) {
             cum.push(cum.last().unwrap() + ((q.0 - p.0).powi(2) + (q.1 - p.1).powi(2)).sqrt());
         }
         let ltot = *cum.last().unwrap();
         let k = self.st.tsize / hershey::CAP;
-        let widths: Vec<f64> = s.chars().map(|ch| hershey::text_layout(self.st.font.min(19), &ch.to_string()).0 * k).collect();
+        let widths: Vec<f64> = s.chars().map(|ch| hershey::advance_width(self.st.font.min(19), &ch.to_string(), self.st.tsize)).collect();
         let wt: f64 = widths.iter().sum();
         let s0 = offset + if align == 0 { 0.0 } else if align == 1 { (ltot - wt) / 2.0 } else { ltot - wt };
         let at = |d: f64| -> (Pt, f64) {
             if d < 0.0 || d > ltot {
-                let (p, q, base, e) = if d < 0.0 { (pts[0], pts[1], pts[0], d) } else { (pts[pts.len() - 2], pts[pts.len() - 1], pts[pts.len() - 1], d - ltot) };
+                let (p, q, base, e) = if d < 0.0 {
+                    (first, second, first, d)
+                } else {
+                    (before_last, last, last, d - ltot)
+                };
                 let ang = (q.1 - p.1).atan2(q.0 - p.0);
                 return (Pt(base.0 + e * ang.cos(), base.1 + e * ang.sin()), ang);
             }
-            for i in 1..cum.len() {
-                if cum[i] >= d {
-                    let (p, q) = (pts[i - 1], pts[i]);
-                    let seg = (cum[i] - cum[i - 1]).max(1e-9);
-                    let u = (d - cum[i - 1]) / seg;
+            for ((p, q), (start, end)) in pts.iter().zip(pts.iter().skip(1))
+                .zip(cum.iter().zip(cum.iter().skip(1)))
+            {
+                if *end >= d {
+                    let seg = (end - start).max(1e-9);
+                    let u = (d - start) / seg;
                     let ang = (q.1 - p.1).atan2(q.0 - p.0);
                     return (Pt(p.0 + (q.0 - p.0) * u, p.1 + (q.1 - p.1) * u), ang);
                 }
             }
-            (*pts.last().unwrap(), 0.0)
+            (*last, 0.0)
         };
         let mut out = Vec::new();
         let mut pos = s0;
         for (ch, wch) in s.chars().zip(widths.iter()) {
             let ((cx, cy), ang) = { let (p, a) = at(pos + wch / 2.0); ((p.0, p.1), a) };
             let (ca, sa) = (ang.cos(), ang.sin());
-            let (_, strokes) = hershey::text_layout(self.st.font.min(19), &ch.to_string());
+            let fid = self.st.font.min(19);
+            if !self.spend(hershey::glyph_work(fid, ch).saturating_mul(4)) { return; }
+            let (_, strokes) = hershey::text_layout(fid, &ch.to_string());
             for stroke in strokes {
                 if stroke.is_empty() {
                     continue;
@@ -1272,8 +1733,9 @@ impl Interp {
                     let (lx, ly) = (px * k - wch / 2.0, py * k);
                     seg.push(Pt(cx + lx * ca - ly * sa, cy + lx * sa + ly * ca));
                 }
-                out.push(Seg::M(seg[0]));
-                for p in seg.iter().skip(1) {
+                let Some((&first, rest)) = seg.split_first() else { continue };
+                out.push(Seg::M(first));
+                for p in rest {
                     out.push(Seg::L(*p));
                 }
             }
@@ -1285,7 +1747,7 @@ impl Interp {
         let saved_stroke = self.st.stroke;
         let saved_w = self.st.width;
         self.st.capjoin = 5;
-        self.st.dash.clear();
+        self.st.dash = Arc::from([]);
         self.st.fill = 0;
         self.st.stroke = self.st.tcolor;
         let target = (saved_w / 2.0).max(0.5);
@@ -1302,11 +1764,11 @@ impl Interp {
         let saved = self.st.clone();
         self.st.m = mul(self.st.m, [sc / 16.0, 0.0, 0.0, sc / 16.0, x, y]);
         self.st.capjoin = 5;
-        self.st.dash.clear();
+        self.st.dash = Arc::from([]);
         self.st.fill = 0;
         self.st.stroke = 0;
         // orange via a temporary slot
-        self.slots.insert(250, Slot::C(200, 80, 0, 255));
+        self.set_slot(250, Slot::C(200, 80, 0, 255));
         self.st.stroke = 251;
         self.st.width = 3.0;
         let bx = vec![
@@ -1318,9 +1780,7 @@ impl Interp {
         self.st.tcolor = 251;
         self.st.width = 1.0;
         self.text_at(0.0, 14.0, &sid.to_string(), Some(1), 1.0);
-        let slots_keep = self.slots.clone();
         self.st = saved;
-        self.slots = slots_keep;
     }
 
     fn qr(&mut self, p: Pt, module: f64, ecc: u8, data: &str) {
@@ -1331,11 +1791,13 @@ impl Interp {
             2 => EcLevel::Q,
             _ => EcLevel::H,
         };
+        if data.len() > 7089 || !self.spend(data.len().saturating_mul(16)) { return; }
         let Ok(code) = QrCode::with_error_correction_level(data.as_bytes(), level) else {
             self.note_once("QR data could not be encoded");
             return;
         };
         let n = code.width();
+        if !self.spend(n.saturating_mul(n)) { return; }
         let dark = if self.st.fill == 0 { 1 } else { self.st.fill };
         let saved = self.st.fill;
         self.st.fill = 2;
@@ -1349,12 +1811,15 @@ impl Interp {
                 if code[(c, r)] == Color::Dark {
                     let mut c1 = c;
                     while c1 < n && code[(c1, r)] == Color::Dark {
-                        c1 += 1;
+                        let Some(next) = c1.checked_add(1) else { break };
+                        c1 = next;
                     }
-                    segs.extend(rrect_segs(p.0 + c as f64 * module, p.1 + r as f64 * module, (c1 - c) as f64 * module, module, 0.0));
+                    let Some(count) = c1.checked_sub(c).filter(|&count| count > 0) else { break };
+                    segs.extend(rrect_segs(p.0 + c as f64 * module, p.1 + r as f64 * module, count as f64 * module, module, 0.0));
                     c = c1;
                 } else {
-                    c += 1;
+                    let Some(next) = c.checked_add(1) else { break };
+                    c = next;
                 }
             }
         }
@@ -1364,17 +1829,30 @@ impl Interp {
 
     fn chart(&mut self, pos: Pt, w: f64, h: f64, did: u64, style: u8) {
         let Some(ds) = self.datasets.get(&did).cloned() else { return };
-        let attrs = ds.get(2).and_then(|v| v.as_array()).cloned().unwrap_or_default();
-        let series = ds.get(3).and_then(|v| v.as_array()).cloned().unwrap_or_default();
+        let attrs = ds.get(2).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+        let series = ds.get(3).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+        if !self.spend(attrs.len().saturating_mul(12).saturating_add(series.len())) { return; }
         let attr = |key: u64| attrs.iter().find(|p| nu(&p[0]) == key);
-        let yexp = 10f64.powi(attr(10).map(|p| ni(&p[1]) as i32).unwrap_or(0));
+        const SCALE_NOTE: &str = "a chart has an out-of-range numeric scale; it is not drawn";
+        let Some(yexp) = chart_scale(attr(10).map(|p| ni(&p[1])).unwrap_or_default()) else {
+            self.note_once(SCALE_NOTE);
+            return;
+        };
         let mut vals = Vec::new();
         let mut parsed: Vec<(String, Vec<f64>)> = Vec::new();
-        for s in &series {
-            let name = s.get(0).and_then(|v| v.as_str()).unwrap_or("").to_string();
-            let vs: Vec<f64> = s.get(1).and_then(|v| v.as_array()).map(|a| a.iter().map(nf).collect()).unwrap_or_default();
+        for s in series {
+            let name = s.get(0).and_then(Value::as_str).unwrap_or("");
+            let values = s.get(1).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+            if !self.spend(values.len().saturating_mul(3).saturating_add(name.len())) { return; }
+            let name = name.to_string();
+            let vs: Vec<f64> = values.iter().map(nf).collect();
             for v in &vs {
-                vals.push(*v * yexp);
+                let scaled = *v * yexp;
+                if !scaled.is_finite() {
+                    self.note_once(SCALE_NOTE);
+                    return;
+                }
+                vals.push(scaled);
             }
             parsed.push((name, vs));
         }
@@ -1387,7 +1865,11 @@ impl Interp {
             lo = lo.min(0.0);
         }
         if hi == lo {
-            hi = lo + 1.0;
+            hi = lo + 1.0_f64.max(lo.abs() * f64::EPSILON);
+        }
+        if !(hi - lo).is_finite() || hi <= lo {
+            self.note_once(SCALE_NOTE);
+            return;
         }
         let n = parsed.iter().map(|(_, s)| s.len()).max().unwrap_or(1).max(1);
         let (x, y) = (pos.0, pos.1);
@@ -1432,10 +1914,10 @@ impl Interp {
             }
         };
         let y_of = |v: f64| y + h - (v - lo) / (hi - lo) * h;
-        for (si, (name, s)) in parsed.iter().enumerate() {
-            let col = colors[si % colors.len()];
-            self.slots.insert(220 + si as u64, Slot::C(col.0, col.1, col.2, 255));
-            let paint = 221 + si as u64;
+        for ((si, (name, s)), col) in parsed.iter().enumerate().zip(colors.iter().copied().cycle()) {
+            let Ok(series) = u64::try_from(si) else { break };
+            let (Some(slot), Some(paint)) = (220u64.checked_add(series), 221u64.checked_add(series)) else { break };
+            self.set_slot(slot, Slot::C(col.0, col.1, col.2, 255));
             if style & 15 == 1 {
                 let bw = w / n as f64 / (parsed.len() as f64 + 1.0);
                 self.st.fill = paint;
@@ -1454,14 +1936,14 @@ impl Interp {
                 }
             } else {
                 let pts: Vec<Pt> = s.iter().enumerate().map(|(i, v)| Pt(x_of(i), y_of(v * yexp))).collect();
-                if pts.len() >= 2 {
-                    let mut segs = vec![Seg::M(pts[0])];
-                    segs.extend(pts.iter().skip(1).map(|p| Seg::L(*p)));
+                if let [first, second, rest @ ..] = pts.as_slice() {
+                    let mut segs = vec![Seg::M(*first), Seg::L(*second)];
+                    segs.extend(rest.iter().copied().map(Seg::L));
                     self.st.fill = 0;
                     self.st.stroke = paint;
                     self.st.width = 2.4;
                     self.st.capjoin = 5;
-                    self.st.dash.clear();
+                    self.st.dash = Arc::from([]);
                     self.shape(segs, false, true, false, true);
                 }
             }
@@ -1473,21 +1955,28 @@ impl Interp {
             self.st.tcolor = 1;
             self.text_at(x + 15.0, y + 2.0 + (si as f64 + 1.0) * (tsize + 3.0) - 3.0, name, Some(0), 1.0);
         }
-        let slots = self.slots.clone();
         self.st = saved;
-        self.slots = slots;
+    }
+
+    #[deny(clippy::arithmetic_side_effects)]
+    fn admit_groundtrack(&mut self, orb: &Value, start: i64, dur: i64, step: i64) -> Option<Vec<(f64, f64)>> {
+        // SGP4 is slow. A real pass is a few hundred points; cap the points one picture may ask for.
+        let want = crate::track::point_count(dur, step);
+        let Some(left) = self.track_points_left.checked_sub(want).filter(|_| want <= 20_000) else {
+            self.note_once("a satellite ground track asks for more points than the viewer computes; it is not drawn");
+            return None;
+        };
+        let Some(tr) = crate::track::ground_track_metered(orb, start, dur, step, &mut self.resonance_work_left) else {
+            self.note_once("a satellite ground track exceeds the viewer's resonance work limit; it is not drawn");
+            return None;
+        };
+        self.track_points_left = left;
+        Some(tr)
     }
 
     fn groundtrack(&mut self, oid: u64, start: i64, dur: i64, step: i64) {
         let Some(orb) = self.orbits.get(&oid).cloned() else { return };
-        // SGP4 is slow. A real pass is a few hundred points; cap the points one picture may ask for.
-        let want = (dur.max(0) as f64 * 60.0 / step.max(1) as f64) as u64 + 1;
-        if want > self.track_points_left || want > 20_000 {
-            self.note_once("a satellite ground track asks for more points than the viewer computes; it is not drawn");
-            return;
-        }
-        self.track_points_left -= want;
-        let tr = crate::track::ground_track(&orb, start, dur, step);
+        let Some(tr) = self.admit_groundtrack(&orb, start, dur, step) else { return };
         let Some(mv) = self.st.map.clone() else { return };
         let mut segs = Vec::new();
         let mut prev: Option<f64> = None;
@@ -1518,15 +2007,27 @@ impl Interp {
         if self.st.hidden || w <= 0.0 || h <= 0.0 {
             return;
         }
-        let bytes = hex_of(data);
-        if bytes.is_empty() {
+        let Some((mime, bytes)) = self.raster_admit(codec, data) else {
+            self.note_once(crate::raster::NOTICE);
+            if !self.over_budget() && self.spend(16) {
+                let mut segs = rrect_segs(p.0, p.1, w, h, 0.0);
+                segs.extend([Seg::M(p), Seg::L(Pt(p.0 + w, p.1 + h)),
+                    Seg::M(Pt(p.0 + w, p.1)), Seg::L(Pt(p.0, p.1 + h))]);
+                self.cmds.push(Cmd {
+                    form_title: None,
+                    segs: tf_segs(self.st.m, &segs),
+                    fill: None,
+                    stroke: Some(Paint::Solid(88, 88, 88, 255)),
+                    width: 1.0,
+                    capjoin: 0,
+                    dash: Arc::new([]),
+                    dashoff: 0.0,
+                    evenodd: false,
+                    clips: self.st.clips.clone(),
+                    cls: None,
+                });
+            }
             return;
-        }
-        let mime = match codec {
-            2 => "image/jpeg",
-            3 => "image/webp",
-            4 => "image/avif",
-            _ => "image/png",
         };
         self.rasters.push(Raster {
             m: self.st.m,
@@ -1540,18 +2041,49 @@ impl Interp {
         });
     }
 
+    #[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+    fn raster_admit(&mut self, codec: u8, data: &Value) -> Option<(&'static str, Vec<u8>)> {
+        use crate::raster;
+        let mime = raster::mime(codec)?;
+        let raw = data.get("$hex").and_then(Value::as_str).or_else(|| data.as_str())?;
+        let count = raw.len().checked_div(2)?;
+        if !raw.len().is_multiple_of(2) || count == 0 || count > raster::MAX_BYTES ||
+            raw.len().checked_add(raster::FALLBACK_RESERVE)? > crate::fuel::remaining() ||
+            !self.spend(raw.len()) {
+            return None;
+        }
+        let (pairs, _) = raw.as_bytes().as_chunks::<2>();
+        let nibble = |b| u8::try_from(char::from(b).to_digit(16)?).ok();
+        let bytes = pairs.iter().map(|&[a,b]| Some((nibble(a)? << 4) | nibble(b)?))
+            .collect::<Option<Vec<_>>>()?;
+        let pixels = crate::fuel::remaining().saturating_sub(raster::FALLBACK_RESERVE);
+        let limit = u32::try_from(pixels).unwrap_or(u32::MAX);
+        let (w,h) = raster::dimensions(codec, &bytes, limit)?;
+        self.spend(usize::try_from(w.checked_mul(h)?).ok()?).then_some((mime, bytes))
+    }
+
     fn mapview(&mut self, a: &[Value]) {
-        let p = npt(&a[1]);
-        let (w, h) = (nf(&a[2]), nf(&a[3]));
+        let p = npt(a.get(1).unwrap_or(&Value::Null));
+        let (w, h) = (nf(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null)));
         let mv = Mv {
             x: p.0, y: p.1, w, h,
-            la0: nf(&a[4]) / 1e5, lo0: nf(&a[5]) / 1e5, la1: nf(&a[6]) / 1e5, lo1: nf(&a[7]) / 1e5,
-            proj: nu(&a[8]) as u8,
+            la0: nf(a.get(4).unwrap_or(&Value::Null)) / 1e5, lo0: nf(a.get(5).unwrap_or(&Value::Null)) / 1e5, la1: nf(a.get(6).unwrap_or(&Value::Null)) / 1e5, lo1: nf(a.get(7).unwrap_or(&Value::Null)) / 1e5,
+            proj: nbyte(a.get(8).unwrap_or(&Value::Null)),
         };
-        let basemap = nu(&a[9]);
-        self.labels.clear();
-        self.reference_cities.clear();
-        self.reference_text.clear();
+        let basemap = nu(a.get(9).unwrap_or(&Value::Null));
+        let merc_lat = |lat: f64| lat.clamp(-85.05, 85.05);
+        let valid_extent = match mv.proj {
+            0 => mv.la0 != mv.la1 && mv.lo0 != mv.lo1,
+            1 => merc_lat(mv.la0) != merc_lat(mv.la1) && mv.lo0 != mv.lo1,
+            2 => mv.la1 > 0.,
+            _ => false,
+        };
+        if !(mv.w > 0.0 && mv.h > 0.0 && valid_extent) {
+            self.fail_object("Map with an invalid extent is not drawn.");
+            return;
+        }
+        self.reset_map_labels();
+        if fuel::denied() { return; }
         self.st.map = Some(mv.clone());
         self.st.map_outer = self.st.clips.clone();
         let frame = if mv.proj == 2 {
@@ -1559,15 +2091,11 @@ impl Interp {
         } else {
             rrect_segs(p.0, p.1, w, h, 0.0)
         };
-        let clip = (tf_segs(self.st.m, &frame), false);
-        self.st.clips.push(clip);
+        self.push_clip(&frame, false);
+        if self.object_failed || fuel::denied() { return; }
         let bm = basemap & 15;
-        let valid_extent = match mv.proj {
-            0 | 1 => mv.la0 != mv.la1 && mv.lo0 != mv.lo1,
-            2 => mv.la1 > 0.,
-            _ => false,
-        };
-        let interactive = self.local_maps && !self.st.hidden && mv.w > 0. && mv.h > 0. && valid_extent;
+        let interactive = self.local_maps && !self.st.hidden;
+        if interactive && !self.spend(self.slots.len()) { return; }
         let saved = interactive.then(|| (self.mark.clone(), self.st.clone(), self.slots.clone()));
         if interactive {
             self.mark = Some(format!("map-base-{}", self.tile_plans.len()));
@@ -1575,7 +2103,7 @@ impl Interp {
         if interactive || bm == 2 || (mv.proj == 2 && bm == 0) {
             let saved_f = self.st.fill;
             let saved_s = self.st.stroke;
-            self.slots.insert(248, Slot::C(if interactive || bm == 2 { 214 } else { 246 }, if interactive || bm == 2 { 232 } else { 244 }, if interactive || bm == 2 { 246 } else { 236 }, 255));
+            self.set_slot(248, Slot::C(if interactive || bm == 2 { 214 } else { 246 }, if interactive || bm == 2 { 232 } else { 244 }, if interactive || bm == 2 { 246 } else { 236 }, 255));
             self.st.fill = 249;
             self.st.stroke = 0;
             self.shape(frame.clone(), true, false, false, false);
@@ -1588,7 +2116,7 @@ impl Interp {
             self.mark = Some(format!("map-guides-{}", self.tile_plans.len()));
             crate::map_context::draw(self, &mv, bbox);
             let mut plan = crate::tiles::plan(&mv, "usgs-topo");
-            plan["matrix"] = json!(self.st.m);
+            if let Some(plan) = plan.as_object_mut() { plan.insert("matrix".into(), json!(self.st.m)); }
             self.tile_plans.push(plan);
             self.mark = mark;
             self.st = state;
@@ -1618,18 +2146,21 @@ impl Interp {
     }
 
     fn land(&mut self) {
-        let ops = land_ops();
+        let Ok(ops) = crate::maps::land_ops() else {
+            self.note_once(crate::maps::LAND_UNAVAILABLE);
+            return;
+        };
         let saved_f = self.st.fill;
         let saved_s = self.st.stroke;
         let saved_w = self.st.width;
-        self.slots.insert(246, Slot::C(221, 234, 200, 255));
-        self.slots.insert(247, Slot::C(150, 160, 140, 255));
+        self.set_slot(246, Slot::C(221, 234, 200, 255));
+        self.set_slot(247, Slot::C(150, 160, 140, 255));
         self.st.fill = 247;
         self.st.stroke = 248;
         self.st.width = 1.0;
         for op in ops {
             if op[0].as_str() == Some("GEOPATH") {
-                self.geopath(nu(&op[1]) as u8, &op[2], Some((247, 248)));
+                self.geopath(nbyte(&op[1]), &op[2], Some((247, 248)));
             }
         }
         self.st.fill = saved_f;
@@ -1639,7 +2170,8 @@ impl Interp {
 
     pub(crate) fn geopath(&mut self, flags: u8, gl: &Value, paint: Option<(u64, u64)>) {
         let Some(mv) = self.st.map.clone() else { return };
-        let pts = gl.get(1).and_then(|v| v.as_array()).cloned().unwrap_or_default();
+        let pts = gl.get(1).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+        if !self.spend(pts.len()) { return; }
         let dp: Vec<Pt> = pts.iter().map(|p| self.project(&mv, nf(&p[0]) / 1e5, nf(&p[1]) / 1e5)).collect();
         if dp.len() < 2 {
             return;
@@ -1708,37 +2240,37 @@ impl Interp {
             return;
         }
         if mv.proj != 2 && span.is_finite() {
-            let mut lon = (mv.lo0.min(mv.lo1) / step).ceil() * step;
+            let lon = (mv.lo0.min(mv.lo1) / step).ceil() * step;
             let hi = mv.lo0.max(mv.lo1);
-            while lon <= hi + 1e-6 {
+            for lon in map_steps(lon, hi + 1e-6, step) {
+                if !self.spend(2) { break; }
                 let a = self.project(mv, mv.la0, lon);
                 let b = self.project(mv, mv.la1, lon);
                 self.shape(vec![Seg::M(a), Seg::L(b)], false, true, false, true);
-                lon += step;
             }
-            let mut lat = (mv.la1.min(mv.la0) / step).ceil() * step;
+            let lat = (mv.la1.min(mv.la0) / step).ceil() * step;
             let top = mv.la0.max(mv.la1);
-            while lat <= top + 1e-6 {
+            for lat in map_steps(lat, top + 1e-6, step) {
+                if !self.spend(2) { break; }
                 let a = self.project(mv, lat, mv.lo0);
                 let b = self.project(mv, lat, mv.lo1);
                 self.shape(vec![Seg::M(a), Seg::L(b)], false, true, false, true);
-                lat += step;
             }
         }
         self.st = saved;
     }
 
     fn osm_placeholders(&mut self, mv: &Mv) {
+        if !self.spend(1) { return; }
         let saved = self.st.clone();
-        let slots = self.slots.clone();
-        self.mark = Some("tileph".into());
-        self.slots.insert(244, Slot::C(236, 236, 232, 255));
+        let saved_mark = self.mark.replace("tileph".into());
+        let saved_slot = self.slots.insert(244, Slot::C(236, 236, 232, 255));
         self.st.fill = 245;
         self.st.stroke = 0;
-        self.st.dash.clear();
+        self.st.dash = Arc::from([]);
         self.shape(rrect_segs(mv.x, mv.y, mv.w, mv.h, 0.0), true, false, false, false);
         let span = (mv.lo1 - mv.lo0).abs().max(1e-6);
-        let z = (360.0 * mv.w / (span * 128.0)).log2().round().clamp(0.0, 18.0) as i32;
+        let z = f64_i32((360.0 * mv.w / (span * 128.0)).log2().round().clamp(0.0, 18.0));
         let n = 2f64.powi(z);
         let tx = |lon: f64| (lon + 180.0) / 360.0 * n;
         let ty = |lat: f64| {
@@ -1748,22 +2280,25 @@ impl Interp {
         self.st.fill = 0;
         self.st.stroke = 4;
         self.st.width = 1.0;
-        self.st.dash = vec![3.0, 3.0];
+        self.st.dash = Arc::from([3.0, 3.0]);
         self.st.tsize = 7.0;
         self.st.tcolor = 3;
-        let i0 = tx(mv.lo0.min(mv.lo1).clamp(-180.0, 180.0)).floor() as i32;
-        let i1 = tx(mv.lo0.max(mv.lo1).clamp(-180.0, 180.0)).floor() as i32;
-        let j0 = ty(mv.la0.max(mv.la1)).floor() as i32;
-        let j1 = ty(mv.la0.min(mv.la1)).floor() as i32;
+        let i0 = f64_i32(tx(mv.lo0.min(mv.lo1).clamp(-180.0, 180.0)).floor());
+        let i1 = f64_i32(tx(mv.lo0.max(mv.lo1).clamp(-180.0, 180.0)).floor());
+        let j0 = f64_i32(ty(mv.la0.max(mv.la1)).floor());
+        let j1 = f64_i32(ty(mv.la0.min(mv.la1)).floor());
         // placeholders for at most a 12 x 12 block of tiles; a plan never names more than 40
         let i1 = i1.min(i0.saturating_add(11));
         let (j0, j1) = (j0.min(j1), j0.max(j1).min(j0.min(j1).saturating_add(11)));
-        for i in i0..=i1 {
+        'tiles: for i in i0..=i1 {
             for j in j0..=j1 {
+                if !self.spend(1) { break 'tiles; }
                 let lon_a = i as f64 / n * 360.0 - 180.0;
-                let lon_b = (i + 1) as f64 / n * 360.0 - 180.0;
+                let Some(next_i) = i.checked_add(1) else { continue };
+                let lon_b = f64::from(next_i) / n * 360.0 - 180.0;
                 let lat_a = (std::f64::consts::PI * (1.0 - 2.0 * j as f64 / n)).sinh().atan().to_degrees();
-                let lat_b = (std::f64::consts::PI * (1.0 - 2.0 * (j + 1) as f64 / n)).sinh().atan().to_degrees();
+                let Some(next_j) = j.checked_add(1) else { continue };
+                let lat_b = (std::f64::consts::PI * (1.0 - 2.0 * f64::from(next_j) / n)).sinh().atan().to_degrees();
                 let p = self.project(mv, lat_a, lon_a);
                 let q = self.project(mv, lat_b, lon_b);
                 self.shape(rrect_segs(p.0.min(q.0), p.1.min(q.1), (q.0 - p.0).abs(), (q.1 - p.1).abs(), 0.0), false, true, false, false);
@@ -1772,27 +2307,34 @@ impl Interp {
                 self.text_at(cx, cy + 8.0, "placeholder: tile not cached", Some(1), 1.0);
             }
         }
-        self.mark = None;
+        self.mark = saved_mark;
         self.st = saved;
-        self.slots = slots;
+        if let Some(slot) = saved_slot {
+            self.slots.insert(244, slot);
+        } else {
+            self.slots.remove(&244);
+        }
     }
 
     /// Paints the credit plates. Only when `RenderOpts::attributions` asks for it: by default the apps
     /// omit them and list the credits on their About screen (ADR 0006, ADR 0012). Every element drawn
     /// here carries the class `scribe-attribution`, so a caller can also find and drop it structurally.
     fn paint_attributions(&mut self) {
-        let attrs = self.attributions.clone();
+        let attrs = std::mem::take(&mut self.attributions);
         let mut seen = std::collections::HashSet::new();
         for (m, mv, text, clips) in attrs {
+            if !self.spend(text.len().saturating_add(1)) { break; }
             if !seen.insert(text.clone()) {
                 continue;
             }
             let size = 6.5;
             let tw = (text.chars().count() as f64 * size * 0.46 + 8.0).min(mv.w - 6.0).max(12.0);
+            let checkpoint = self.begin_object();
+            let previous_failure = std::mem::replace(&mut self.object_failed, false);
             let saved = self.st.clone();
             self.st.m = m;
             self.st.clips = clips;
-            self.slots.insert(241, Slot::C(255, 255, 255, 215));
+            self.set_slot(241, Slot::C(255, 255, 255, 215));
             self.st.fill = 242;
             self.st.stroke = 0;
             let mark = self.mark.replace(ATTRIBUTION_CLASS.into());
@@ -1800,9 +2342,11 @@ impl Interp {
             self.mark = mark;
             let origin = apply(m, Pt(mv.x + mv.w - tw + 2.0, mv.y + mv.h - 4.0));
             self.tags.push(Tag { x: origin.0, y: origin.1, size, text, fill: "#333".into(), anchor: "start".into(), cls: Some(ATTRIBUTION_CLASS.into()) });
-            let slots = self.slots.clone();
             self.st = saved;
-            self.slots = slots;
+            let commit = !fuel::denied() && !self.object_failed;
+            self.object_failed = previous_failure;
+            self.finish_object(checkpoint, commit);
+            if fuel::denied() { break; }
         }
     }
 
@@ -1810,11 +2354,11 @@ impl Interp {
         let Some(ok) = self.badge else { return };
         let label = if ok { "verified" } else { "unverified" };
         let (r, g, b) = if ok { (20u8, 110, 50) } else { (140, 40, 20) };
-        self.slots.insert(239, Slot::C(255, 255, 255, 230));
-        self.slots.insert(240, Slot::C(r, g, b, 255));
+        self.set_slot(239, Slot::C(255, 255, 255, 230));
+        self.set_slot(240, Slot::C(r, g, b, 255));
         let saved = self.st.clone();
         self.st.m = IDENT;
-        self.st.clips.clear();
+        self.st.clips = None;
         self.st.fill = 241;
         self.st.stroke = 0;
         self.st.width = 1.0;
@@ -1824,69 +2368,78 @@ impl Interp {
         self.st.tsize = 8.0;
         self.st.width = 1.2;
         self.text_at(self.w - w / 2.0 - 8.0, self.h - 10.0, label, Some(1), 1.0);
-        let slots = self.slots.clone();
         self.st = saved;
-        self.slots = slots;
     }
 
-    fn m3(&mut self, name: &str, a: &[Value]) {
+    fn m3(&mut self, name: &str, a: &[Value]) -> ObjectResult {
         match name {
             "M3_LATHE" | "M3_EXTRUDE" => {
-                let id = nu(&a[1]);
-                let seg_or_depth = nf(&a[2]);
-                let flags = nu(&a[3]);
-                let paint = nu(&a[4]);
-                let prof = pts_of(&a[5]);
-                if name == "M3_LATHE" {
-                    let p: Vec<(f64, f64)> = prof.iter().map(|p| (p.0, p.1)).collect();
-                    self.scene.lathe(id, &p, seg_or_depth as usize, flags, paint);
-                } else {
-                    let p: Vec<(f64, f64)> = prof.iter().map(|p| (p.0, p.1)).collect();
-                    self.scene.extrude(id, &p, seg_or_depth, paint);
+                let id = nu(a.get(1).unwrap_or(&Value::Null));
+                let flags = nu(a.get(3).unwrap_or(&Value::Null));
+                let paint = nu(a.get(4).unwrap_or(&Value::Null));
+                let profile = a.get(5).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+                if name == "M3_LATHE" && profile.is_empty() {
+                    return Err("a lathe profile has no points; it is not drawn".into());
                 }
+                let xy = |point: &Value| { let Pt(x, y) = npt(point); (x, y) };
+                let admitted = if name == "M3_LATHE" {
+                    self.scene.lathe_from(id, profile, usize::try_from(nu(a.get(2).unwrap_or(&Value::Null))).unwrap_or(usize::MAX), flags, paint, xy)
+                } else {
+                    self.scene.extrude_from(id, profile, nf(a.get(2).unwrap_or(&Value::Null)), paint, xy)
+                };
+                if !admitted { return Err(fuel::EXHAUSTED.into()); }
             }
             "M3_MESH" => self.note_once("M3_MESH is accepted; complex meshes draw when vertices parse"),
             "M3_WIRE" => {
-                let id = nu(&a[1]);
-                let paint = nu(&a[2]);
-                let width = nf(&a[3]);
-                let lines = a[4].as_array().cloned().unwrap_or_default();
-                let lines: Vec<Vec<(f64, f64, f64)>> = lines.iter().map(|ln| {
-                    ln.as_array().unwrap_or(&vec![]).iter().map(|p| (nf(&p[0]), nf(&p[1]), nf(&p[2]))).collect()
-                }).collect();
-                self.scene.wire(id, paint, width, &lines);
+                let id = nu(a.get(1).unwrap_or(&Value::Null));
+                let paint = nu(a.get(2).unwrap_or(&Value::Null));
+                let width = nf(a.get(3).unwrap_or(&Value::Null));
+                let lines = a.get(4).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+                if !self.scene.wire_from(id, paint, width, lines,
+                    |line| line.as_array().map(Vec::as_slice).unwrap_or_default(),
+                    |p| (nf(&p[0]), nf(&p[1]), nf(&p[2])),
+                ) {
+                    self.note_once(fuel::EXHAUSTED);
+                }
             }
             "M3_PLACE" => {
-                let gid = nu(&a[1]);
-                let child = nu(&a[2]);
-                let pos = (nf(&a[3]), nf(&a[4]), nf(&a[5]));
-                let rot = (nf(&a[6]), nf(&a[7]), nf(&a[8]));
-                let sc = nf(&a[9]) / 256.0;
-                let paint = nu(&a[10]);
-                let anim = nu(&a[11]);
+                let gid = nu(a.get(1).unwrap_or(&Value::Null));
+                let child = nu(a.get(2).unwrap_or(&Value::Null));
+                let pos = (nf(a.get(3).unwrap_or(&Value::Null)), nf(a.get(4).unwrap_or(&Value::Null)), nf(a.get(5).unwrap_or(&Value::Null)));
+                let rot = (nf(a.get(6).unwrap_or(&Value::Null)), nf(a.get(7).unwrap_or(&Value::Null)), nf(a.get(8).unwrap_or(&Value::Null)));
+                let sc = nf(a.get(9).unwrap_or(&Value::Null)) / 256.0;
+                let paint = nu(a.get(10).unwrap_or(&Value::Null));
+                let anim = nu(a.get(11).unwrap_or(&Value::Null));
                 self.scene.place(gid, child, rot, pos, sc, paint, anim);
             }
             "M3_REPEAT" => {
-                let gid = nu(&a[1]);
-                let child = nu(&a[2]);
-                let cnt = nu(&a[3]).min(10_000);
-                let (tx, ty, tz) = (nf(&a[4]), nf(&a[5]), nf(&a[6]));
-                let (rx, ry, rz) = (nf(&a[7]), nf(&a[8]), nf(&a[9]));
-                let paint = nu(&a[10]);
-                for i in 0..cnt {
-                    let i = i as f64;
-                    self.scene.place(gid, child, (rx * i, ry * i, rz * i), (tx * i, ty * i, tz * i), 1.0, paint, 0);
+                let gid = nu(a.get(1).unwrap_or(&Value::Null));
+                let child = nu(a.get(2).unwrap_or(&Value::Null));
+                let cnt = nu(a.get(3).unwrap_or(&Value::Null)).min(10_000);
+                let (tx, ty, tz) = (nf(a.get(4).unwrap_or(&Value::Null)), nf(a.get(5).unwrap_or(&Value::Null)), nf(a.get(6).unwrap_or(&Value::Null)));
+                let (rx, ry, rz) = (nf(a.get(7).unwrap_or(&Value::Null)), nf(a.get(8).unwrap_or(&Value::Null)), nf(a.get(9).unwrap_or(&Value::Null)));
+                let paint = nu(a.get(10).unwrap_or(&Value::Null));
+                let next_steps = self.steps.saturating_add(cnt);
+                if next_steps > MAX_STEPS {
+                    return Err("this picture is larger than the viewer's safety limit; the rest is not drawn".into());
                 }
+                if !self.spend(usize::try_from(cnt).unwrap_or(usize::MAX))
+                    || !self.scene.place_repeat(gid, child, cnt, (rx, ry, rz), (tx, ty, tz), paint)
+                {
+                    return Err(fuel::EXHAUSTED.into());
+                }
+                self.steps = next_steps;
             }
             "M3_CAMERA" => {
-                let dist = nf(&a[3]);
+                let dist = nf(a.get(3).unwrap_or(&Value::Null));
                 let dist = if self.view_dist_mul > 0.0 { dist * self.view_dist_mul } else { dist };
-                self.scene.camera = (nf(&a[1]) + self.view_yaw, nf(&a[2]) + self.view_pitch, dist);
+                self.scene.camera = (nf(a.get(1).unwrap_or(&Value::Null)) + self.view_yaw, nf(a.get(2).unwrap_or(&Value::Null)) + self.view_pitch, dist);
             }
-            "M3_LIGHT" => self.scene.light = (nf(&a[1]), nf(&a[2]), nf(&a[3])),
-            "M3_DRAW" => self.draw3d(nu(&a[1]), npt(&a[2]), nf(&a[3]), nu(&a[4])),
-            _ => self.note_once(&format!("{name} is not drawn in this build")),
+            "M3_LIGHT" => self.scene.light = (nf(a.get(1).unwrap_or(&Value::Null)), nf(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null))),
+            "M3_DRAW" => self.draw3d(nu(a.get(1).unwrap_or(&Value::Null)), npt(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null)), nu(a.get(4).unwrap_or(&Value::Null))),
+            _ => return Err(format!("{name} is not drawn in this build").into()),
         }
+        Ok(())
     }
 
     fn draw3d(&mut self, gid: u64, pos: Pt, sc16: f64, mode: u64) {
@@ -1899,30 +2452,30 @@ impl Interp {
         let tick = self.t * 100.0;
         let tracks = &self.tracks;
         let prims = self.scene.project(gid, self.st.rot3, |oid| {
-            let val = |p: u64| tracks.get(&oid).and_then(|m| m.get(&p)).map(|(e, k)| crate::maps::ease(*e, k, tick)).unwrap_or(0.0);
+            let val = |p: u64| tracks.get(&oid).and_then(|m| m.get(&p)).map(|(e, keys)| {
+                if fuel::charge(keys.len()) { crate::maps::ease(*e, keys, tick) } else { 0.0 }
+            }).unwrap_or(0.0);
             (val(6), val(7), val(8))
         }, pos.0, pos.1, sc16 / 16.0);
         let alpha = self.st.alpha / 255.0;
         for (face, pts, paint, extra, _) in prims {
             let col = self.color_of(paint);
-            if pts.len() < 2 {
-                continue;
-            }
-            let mut segs = vec![Seg::M(pts[0])];
-            for p in pts.iter().skip(1) {
-                segs.push(Seg::L(*p));
-            }
+            let [first, second, rest @ ..] = pts.as_slice() else { continue };
+            // This is segment construction; shape() independently debits its transform.
+            if !self.spend(pts.len().saturating_add(usize::from(face))) { break; }
+            let mut segs = vec![Seg::M(*first), Seg::L(*second)];
+            segs.extend(rest.iter().copied().map(Seg::L));
             if face {
                 segs.push(Seg::Z);
                 let sh = if mode & 1 != 0 { extra } else { 1.0 };
-                let fc = ( (col.0 as f64 * sh) as u8, (col.1 as f64 * sh) as u8, (col.2 as f64 * sh) as u8, (col.3 as f64 * alpha) as u8 );
-                let ec = ( (col.0 as f64 * sh * 0.55) as u8, (col.1 as f64 * sh * 0.55) as u8, (col.2 as f64 * sh * 0.55) as u8, (255.0 * alpha) as u8 );
+                let fc = (f64_u8(f64::from(col.0) * sh), f64_u8(f64::from(col.1) * sh), f64_u8(f64::from(col.2) * sh), f64_u8(f64::from(col.3) * alpha));
+                let ec = (f64_u8(f64::from(col.0) * sh * 0.55), f64_u8(f64::from(col.1) * sh * 0.55), f64_u8(f64::from(col.2) * sh * 0.55), f64_u8(255.0 * alpha));
                 let saved = self.st.clone();
                 self.st.m = IDENT;
                 self.st.capjoin = 5;
-                self.st.dash.clear();
-                self.slots.insert(240, Slot::C(fc.0, fc.1, fc.2, fc.3));
-                self.slots.insert(241, Slot::C(ec.0, ec.1, ec.2, ec.3));
+                self.st.dash = Arc::from([]);
+                self.set_slot(240, Slot::C(fc.0, fc.1, fc.2, fc.3));
+                self.set_slot(241, Slot::C(ec.0, ec.1, ec.2, ec.3));
                 if mode & 1 != 0 {
                     self.st.fill = 241;
                     self.st.stroke = if mode & 2 != 0 { 242 } else { 241 };
@@ -1934,22 +2487,18 @@ impl Interp {
                     self.st.width = 1.2;
                     self.shape(segs, false, true, false, true);
                 }
-                let slots = self.slots.clone();
                 self.st = saved;
-                self.slots = slots;
             } else {
                 let saved = self.st.clone();
                 self.st.m = IDENT;
                 self.st.capjoin = 5;
-                self.st.dash.clear();
-                self.slots.insert(240, Slot::C(col.0, col.1, col.2, (col.3 as f64 * alpha) as u8));
+                self.st.dash = Arc::from([]);
+                self.set_slot(240, Slot::C(col.0, col.1, col.2, f64_u8(f64::from(col.3) * alpha)));
                 self.st.fill = 0;
                 self.st.stroke = 241;
                 self.st.width = (extra).max(1.0);
                 self.shape(segs, false, true, false, true);
-                let slots = self.slots.clone();
                 self.st = saved;
-                self.slots = slots;
             }
         }
     }
@@ -1960,27 +2509,25 @@ impl Interp {
         }
         let saved = self.st.clone();
         self.st = St::fresh();
-        self.st.clips.clear();
+        self.st.clips = None;
         let tsize = 9.0;
         let pad = 6.0;
         let gap = 4.0;
         self.st.tsize = tsize;
         let max_w = (self.w - pad * 2.0).max(40.0);
         let mut wrapped = Vec::new();
-        for msg in lines {
-            let mut cur = String::new();
-            for w in msg.split_whitespace() {
-                let trial = if cur.is_empty() { w.to_string() } else { format!("{cur} {w}") };
-                let (_, tw) = hershey::place(0, &trial, 0.0, 0.0, tsize, 0);
-                if tw > max_w && !cur.is_empty() {
-                    wrapped.push(std::mem::take(&mut cur));
-                    cur = w.to_string();
-                } else {
-                    cur = trial;
-                }
-            }
-            if !cur.is_empty() {
-                wrapped.push(cur);
+        let space = hershey::advance_width(0, " ", tsize);
+        for msg in lines.iter().take(16) {
+            let end = msg.char_indices().nth(256).map_or(msg.len(), |(byte, _)| byte);
+            let msg = msg.get(..end).unwrap_or_default();
+            let Some((mut rows, omitted)) = hershey::wrap_lines(
+                msg, max_w, 8usize.saturating_sub(wrapped.len()), space,
+                |word| hershey::advance_width(0, word, tsize), |units| self.spend(units),
+            ) else { self.st = saved; return; };
+            wrapped.append(&mut rows);
+            if omitted {
+                if let Some(line) = wrapped.last_mut() { *line = "Additional warnings omitted.".into(); }
+                break;
             }
         }
         if wrapped.is_empty() {
@@ -1988,12 +2535,12 @@ impl Interp {
             return;
         }
         let bar_h = pad * 2.0 + wrapped.len() as f64 * tsize + (wrapped.len().saturating_sub(1) as f64) * gap;
-        self.slots.insert(242, Slot::C(140, 28, 8, 230));
+        self.set_slot(242, Slot::C(140, 28, 8, 230));
         self.st.fill = 243;
         self.st.stroke = 0;
         self.shape(rrect_segs(0.0, 0.0, self.w, bar_h, 0.0), true, false, false, false);
         self.st.tcolor = 0;
-        self.slots.insert(243, Slot::C(255, 245, 230, 255));
+        self.set_slot(243, Slot::C(255, 245, 230, 255));
         self.st.tcolor = 244;
         self.st.width = 1.5;
         let mut y = pad + tsize;
@@ -2001,41 +2548,42 @@ impl Interp {
             self.text_at(pad, y, msg, Some(0), 1.0);
             y += tsize + gap;
         }
-        let slots = self.slots.clone();
         self.st = saved;
-        self.slots = slots;
     }
 }
 
-pub(crate) fn land_ops() -> &'static Vec<Value> {
-    use std::sync::OnceLock;
-    static L: OnceLock<Vec<Value>> = OnceLock::new();
-    L.get_or_init(|| {
-        let bytes = include_bytes!("../../../scribe/lib/ne110_land.sbrd");
-        let doc = decode::decode(bytes, Policy::BestEffort).map(|d| d.value).unwrap_or(json!({}));
-        let mut ops = Vec::new();
-        if let Some(chunks) = doc["chunks"].as_array() {
-            for c in chunks {
-                if let Some(o) = c["ops"].as_array() {
-                    for op in o {
-                        if op[0].as_str() == Some("GEOPATH") {
-                            ops.push(op.clone());
-                        }
-                    }
-                }
-            }
-        }
-        ops
-    })
+/// Emit a clip node only once. All pointers stay valid until serialization ends:
+/// the display list owns every referenced node and each node owns its parents.
+fn clip_def(clip: &Clip, ids: &mut HashMap<*const Clip, usize>, defs: &mut String) -> usize {
+    let key = std::ptr::from_ref(clip);
+    if let Some(&id) = ids.get(&key) { return id; }
+    let extra = clip.parent.as_deref().map_or_else(String::new, |parent| {
+        let id = clip_def(parent, ids, defs);
+        format!(" clip-path=\"url(#c{id})\"")
+    });
+    let id = ids.len();
+    let rule = if clip.evenodd { "evenodd" } else { "nonzero" };
+    defs.push_str(&format!("<clipPath id=\"c{id}\"{extra}><path d=\"{}\" clip-rule=\"{rule}\"/></clipPath>", path_d(&clip.segs)));
+    ids.insert(key, id);
+    id
 }
 
-fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<Cmd>)>, rasters: &[Raster], tags: &[Tag]) -> String {
+fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<Cmd>)>, rasters: &[Raster], tags: &[Tag]) -> (String, Option<&'static str>) {
+    let mut notice = None;
     let mut defs = String::new();
     let mut body = String::new();
     let mut gid = 0u32;
     for (slot, (tw, th, cmds)) in patterns {
+        if ![*tw, *th].into_iter().all(|d| d.is_finite() && d > 0.0) {
+            notice = Some(BAD_SVG_ELEMENT);
+            continue;
+        }
         let mut inner = String::new();
         for c in cmds {
+            if let Err(reason) = validate_svg_path(c) {
+                notice = Some(reason);
+                continue;
+            }
             let fill = paint_attr(&c.fill, &mut defs, &mut gid, true, patterns);
             let stroke = paint_attr(&c.stroke, &mut defs, &mut gid, false, patterns);
             let (cap, join) = capjoin(c.capjoin);
@@ -2047,23 +2595,17 @@ fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<C
             fmt(*tw), fmt(*th)
         ));
     }
-    let mut cid = 0u32;
+    let mut clip_ids = HashMap::new();
     for c in cmds {
         if c.segs.is_empty() { continue; }
-        let mut clip_attr = String::new();
-        if !c.clips.is_empty() {
-            // one clip path per stacked clip, nested via clip-path
-            let mut prev = String::new();
-            for (segs, eo) in &c.clips {
-                let id = format!("c{cid}");
-                cid += 1;
-                let rule = if *eo { "evenodd" } else { "nonzero" };
-                let extra = if prev.is_empty() { String::new() } else { format!(" clip-path=\"url(#{prev})\"") };
-                defs.push_str(&format!("<clipPath id=\"{id}\"{extra}><path d=\"{}\" clip-rule=\"{rule}\"/></clipPath>", path_d(segs)));
-                prev = id;
-            }
-            clip_attr = format!(" clip-path=\"url(#{prev})\"");
+        if let Err(reason) = validate_svg_path(c) {
+            notice = Some(reason);
+            continue;
         }
+        let clip_attr = c.clips.as_deref().map_or_else(String::new, |clip| {
+            let id = clip_def(clip, &mut clip_ids, &mut defs);
+            format!(" clip-path=\"url(#c{id})\"")
+        });
         let fill = paint_attr(&c.fill, &mut defs, &mut gid, true, patterns);
         let stroke = paint_attr(&c.stroke, &mut defs, &mut gid, false, patterns);
         let (cap, join) = capjoin(c.capjoin);
@@ -2071,10 +2613,16 @@ fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<C
         let rule = if c.evenodd { " fill-rule=\"evenodd\"" } else { "" };
         let sw = if c.stroke.is_some() { format!(" stroke-width=\"{}\"", fmt(c.width.max(0.5))) } else { String::new() };
         let class = c.cls.as_ref().map(|s| format!(" class=\"{s}\"")).unwrap_or_default();
-        body.push_str(&format!("<path d=\"{}\"{fill}{stroke}{sw} stroke-linecap=\"{cap}\" stroke-linejoin=\"{join}\"{dash}{rule}{clip_attr}{class}/>", path_d(&c.segs)));
+        let end = c.form_title.as_ref().map_or_else(|| "/>".to_owned(), |text|
+            format!("><title class=\"scribe-form-text\">{}</title></path>", xml_escape(text)));
+        body.push_str(&format!("<path d=\"{}\"{fill}{stroke}{sw} stroke-linecap=\"{cap}\" stroke-linejoin=\"{join}\"{dash}{rule}{clip_attr}{class}{end}", path_d(&c.segs)));
     }
     let mut under = String::new();
     for (i, im) in rasters.iter().enumerate() {
+        if let Err(reason) = validate_svg_raster(im) {
+            notice = Some(reason);
+            continue;
+        }
         let b64 = b64(&im.data);
         let (a, b, c, d, e, f) = (im.m[0], im.m[1], im.m[2], im.m[3], im.m[4], im.m[5]);
         under.push_str(&format!(
@@ -2085,15 +2633,19 @@ fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<C
     }
     let mut over = String::new();
     for t in tags {
+        if let Err(reason) = validate_svg_text(t) {
+            notice = Some(reason);
+            continue;
+        }
         let class = t.cls.as_ref().map(|s| format!(" class=\"{s}\"")).unwrap_or_default();
         over.push_str(&format!(
             "<text x=\"{}\" y=\"{}\" font-family=\"sans-serif\" font-size=\"{}\" fill=\"{}\" text-anchor=\"{}\"{class}>{}</text>",
             fmt(t.x), fmt(t.y), fmt(t.size), t.fill, t.anchor, xml_escape(&t.text)
         ));
     }
-    format!(
+    (format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}\" height=\"{h}\" viewBox=\"0 0 {w} {h}\"><rect width=\"100%\" height=\"100%\" fill=\"#fff\"/><defs>{defs}</defs>{under}{body}{over}</svg>"
-    )
+    ), notice)
 }
 
 fn fmt(v: f64) -> String {
@@ -2137,7 +2689,8 @@ fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool, p
         Some(Paint::Solid(r, g, b, a)) => format!(" {attr}=\"{}\"", rgba((*r, *g, *b, *a))),
         Some(Paint::Lin { a, b, stops }) => {
             let id = format!("g{gid}");
-            *gid += 1;
+            let Some(next) = gid.checked_add(1) else { return format!(" {attr}=\"none\"") };
+            *gid = next;
             let mut st = String::new();
             for (o, c) in stops {
                 st.push_str(&format!("<stop offset=\"{}\" stop-color=\"{}\"/>", fmt(*o), rgba(*c)));
@@ -2150,7 +2703,8 @@ fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool, p
         }
         Some(Paint::Rad { c, r, stops }) => {
             let id = format!("g{gid}");
-            *gid += 1;
+            let Some(next) = gid.checked_add(1) else { return format!(" {attr}=\"none\"") };
+            *gid = next;
             let mut st = String::new();
             for (o, col) in stops {
                 st.push_str(&format!("<stop offset=\"{}\" stop-color=\"{}\"/>", fmt(*o), rgba(*col)));
@@ -2163,7 +2717,8 @@ fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool, p
         }
         Some(Paint::Hatch { style, spacing, width, fg, bg }) => {
             let id = format!("g{gid}");
-            *gid += 1;
+            let Some(next) = gid.checked_add(1) else { return format!(" {attr}=\"none\"") };
+            *gid = next;
             let sp = spacing.max(2.0);
             let sw = (width / 2.0).max(0.4);
             let bg = bg.map(rgba).unwrap_or_else(|| "none".into());
@@ -2192,33 +2747,26 @@ fn b64(data: &[u8]) -> String {
     const T: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::new();
     for chunk in data.chunks(3) {
-        let mut n = (chunk[0] as u32) << 16;
-        if chunk.len() > 1 { n |= (chunk[1] as u32) << 8; }
-        if chunk.len() > 2 { n |= chunk[2] as u32; }
-        out.push(T[((n >> 18) & 63) as usize] as char);
-        out.push(T[((n >> 12) & 63) as usize] as char);
-        out.push(if chunk.len() > 1 { T[((n >> 6) & 63) as usize] as char } else { '=' });
-        out.push(if chunk.len() > 2 { T[(n & 63) as usize] as char } else { '=' });
+        let Some((&first, rest)) = chunk.split_first() else { continue };
+        let second = rest.first().copied();
+        let third = rest.get(1).copied();
+        let n = u32::from_be_bytes([0, first, second.unwrap_or_default(), third.unwrap_or_default()]);
+        let symbol = |value| usize::try_from(value).ok()
+            .and_then(|i| T.get(i)).copied().map(char::from).unwrap_or('=');
+        out.push(symbol((n >> 18) & 63));
+        out.push(symbol((n >> 12) & 63));
+        out.push(if second.is_some() { symbol((n >> 6) & 63) } else { '=' });
+        out.push(if third.is_some() { symbol(n & 63) } else { '=' });
     }
     out
 }
 
-fn hex_of(v: &Value) -> Vec<u8> {
-    let s = v.get("$hex").and_then(|x| x.as_str()).or_else(|| v.as_str()).unwrap_or("");
-    let bytes = s.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len() / 2);
-    let mut i = 0;
-    while i + 1 < bytes.len() {
-        let h = |c: u8| match c {
-            b'0'..=b'9' => c - b'0',
-            b'a'..=b'f' => c - b'a' + 10,
-            b'A'..=b'F' => c - b'A' + 10,
-            _ => 0,
-        };
-        out.push((h(bytes[i]) << 4) | h(bytes[i + 1]));
-        i += 2;
-    }
-    out
+#[deny(clippy::arithmetic_side_effects)]
+fn hex_of(s: &str) -> Vec<u8> {
+    let nibble = |byte| char::from(byte).to_digit(16)
+        .and_then(|v| u8::try_from(v).ok()).unwrap_or_default();
+    let (pairs, _) = s.as_bytes().as_chunks::<2>();
+    pairs.iter().map(|&[a, b]| (nibble(a) << 4) | nibble(b)).collect()
 }
 
 fn format_g(v: f64) -> String {
@@ -2227,22 +2775,28 @@ fn format_g(v: f64) -> String {
     if s.is_empty() { "0".into() } else { s.into() }
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 pub fn render_doc(bytes: &[u8], t_sec: f64, page: u32) -> Rendered {
     render_with(bytes, &[], t_sec, page)
 }
 
 /// `extra` is another SCRIBE document whose template (`T`) chunks are used when this
 /// message only carries field values. A receiver caches templates; the viewer does too.
+#[deny(clippy::arithmetic_side_effects)]
 pub fn render_with(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32) -> Rendered {
     render_with_opts(bytes, extra, t_sec, page, RenderOpts::default())
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn tag_schematics(ops: &mut [Value], chunk: usize, ordinal: &mut usize) {
     for op in ops {
+        if !fuel::charge(1) { return; }
         match op[0].as_str() {
             Some("SCHEM") => {
-                if op[1].is_object() { op[1]["source"] = json!([chunk, *ordinal]); }
-                *ordinal += 1;
+                if let Some(obj) = op.get_mut(1).and_then(Value::as_object_mut) {
+                    obj.insert("source".into(), json!([chunk, *ordinal]));
+                }
+                *ordinal = ordinal.saturating_add(1);
             }
             Some(kind @ ("SYMDEF" | "REPEAT")) => {
                 let index = if kind == "SYMDEF" { 2 } else { 5 };
@@ -2253,9 +2807,98 @@ fn tag_schematics(ops: &mut [Value], chunk: usize, ordinal: &mut usize) {
     }
 }
 
+// SPICE supports one standalone SCHEM in a drawing chunk. Containers can
+// place a body zero, one, or multiple times; do not export a guessed subset.
+// Scan the admitted document, not the selected page or the rendered scene.
+fn scan_spice<'a>(ops: &'a [Value], standalone: bool, depth: u32, found: &mut Option<&'a str>) -> Option<()> {
+    if depth >= decode::MAX_NEST_DEPTH { return None; }
+    for op in ops {
+        if !fuel::charge(1) { return None; }
+        let body_at = match op.get(0).and_then(Value::as_str) {
+            Some("SCHEM") => {
+                if !standalone || found.is_some() { return None; }
+                *found = Some(op.get(1)?.get("$hex")?.as_str()?);
+                continue;
+            }
+            // The current decoder's three length-delimited drawing-op operands.
+            Some("SYMDEF") => 2,
+            Some("REPEAT") => 5,
+            Some("PATTERN") => 4,
+            _ => continue,
+        };
+        scan_spice(op.get(body_at)?.as_array()?, false, depth.saturating_add(1), found)?;
+    }
+    Some(())
+}
+
+fn standalone_spice(chunks: &[Value]) -> Option<&str> {
+    let mut found = None;
+    for c in chunks {
+        if !fuel::charge(1) { return None; }
+        if let Some(ops) = c.get("ops").and_then(Value::as_array) {
+            scan_spice(ops, c.get("type").and_then(Value::as_str) == Some("D"), 0, &mut found)?;
+        }
+    }
+    found
+}
+
+// Signatures cover the original stream bytes before the record chunk holding SIG.
+fn signature_badge(bytes: &[u8], chunks: &[Value]) -> Option<bool> {
+    let record_chunks = || chunks.iter().filter(|c| c.get("type").and_then(Value::as_str) == Some("r"));
+    let has_sig = |op: &Value| op.get(0).and_then(Value::as_str) == Some("SIG");
+    let mut saw_sig = false;
+    let mut parsed_count = 0usize;
+    for c in record_chunks() {
+        parsed_count = parsed_count.saturating_add(1);
+        if let Some(ops) = c.get("ops").and_then(Value::as_array) {
+            for op in ops {
+                if !fuel::charge(1) { return saw_sig.then_some(false); }
+                saw_sig |= has_sig(op);
+            }
+        }
+    }
+    if !saw_sig { return None; }
+
+    // Losing/skipping a record chunk must not shift later signatures onto a
+    // different signed prefix. An incomplete scan cannot authorize a badge.
+    let Some(starts) = crate::sig::scan_record_starts(bytes, true) else { return Some(false) };
+    if parsed_count != starts.len() { return Some(false); }
+    let mut verifier = crate::sig::StreamVerifier::new(bytes);
+    for (c, start) in record_chunks().zip(starts) {
+        let Some(ops) = c.get("ops").and_then(Value::as_array) else { continue };
+        for op in ops {
+            if !fuel::charge(1) { return Some(false); }
+            if !has_sig(op) { continue; }
+            let parse = |index, hex_len| {
+                op.get(index).and_then(|v: &Value| v.get("$hex").or(Some(v)))
+                    .and_then(Value::as_str).filter(|hex| hex.len() == hex_len)
+            };
+            let Some(key) = parse(3, 64).and_then(|s| fixed_hex::<32>(s)) else { return Some(false) };
+            let Some(sig) = parse(4, 128).and_then(|s| fixed_hex::<64>(s)) else { return Some(false) };
+            if op.get(1).and_then(Value::as_u64) != Some(1) || !verifier.verify(start, key, sig) {
+                return Some(false);
+            }
+        }
+    }
+    Some(true)
+}
+
+fn fixed_hex<const N: usize>(s: &str) -> Option<[u8; N]> {
+    let (pairs, remainder) = s.as_bytes().as_chunks::<2>();
+    if !remainder.is_empty() || pairs.len() != N { return None; }
+    let nibble = |byte| u8::try_from(char::from(byte).to_digit(16)?).ok();
+    let mut out = [0; N];
+    for (byte, &[a, b]) in out.iter_mut().zip(pairs) {
+        *byte = (nibble(a)? << 4) | nibble(b)?;
+    }
+    Some(out)
+}
+
+#[deny(clippy::arithmetic_side_effects)]
 pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts: RenderOpts) -> Rendered {
-    let doc = match decode::decode(bytes, Policy::BestEffort) {
-        Ok(d) => d.value,
+    let _fuel = fuel::Scope::enter();
+    let (mut doc, complete_parse) = match decode::decode(bytes, Policy::BestEffort) {
+        Ok(d) => (d.value, d.complete_parse),
         Err(e) => {
             return Rendered {
                 svg: format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"420\" height=\"80\"><text x=\"8\" y=\"28\" font-family=\"sans-serif\" font-size=\"14\">{e}</text></svg>"),
@@ -2265,6 +2908,8 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             };
         }
     };
+    // Never advertise complete geometry from records skipped during decoding.
+    let mut complete_geography = complete_parse;
     let mut it = Interp::new(t_sec);
     it.scene.camera.0 += opts.yaw_add;
     it.scene.camera.1 += opts.pitch_add;
@@ -2274,61 +2919,102 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     it.view_dist_mul = opts.distance_mul;
     let mut audio = Vec::new();
     let mut timeline = Value::Null;
+    let mut form_template_mismatch = false;
     let mut pages = vec![json!({"page": 0, "title": ""})];
-    let mut chunks = doc["chunks"].as_array().cloned().unwrap_or_default();
+    let mut chunks = doc.get_mut("chunks").map(Value::take).and_then(|value| match value {
+        Value::Array(chunks) => Some(chunks),
+        _ => None,
+    }).unwrap_or_default();
     // Attach source addresses to the renderer's private copy before templates
     // expand. Symbol calls and repeats carry these addresses into each placement.
     for (ci, chunk) in chunks.iter_mut().enumerate() {
+        if !fuel::charge(1) { break; }
         if let Some(ops) = chunk.get_mut("ops").and_then(Value::as_array_mut) {
             tag_schematics(ops, ci, &mut 0);
         }
     }
     let mut extra_notices = Vec::new();
-    crate::starter::expand(&mut chunks, &mut extra_notices);
-    if !extra.is_empty() {
-        if let Ok(ex) = decode::decode(extra, Policy::BestEffort) {
-            let have: std::collections::HashSet<u64> = chunks.iter().filter(|c| c["type"].as_str() == Some("T")).map(|c| nu(&c["tid"])).collect();
-            if let Some(more) = ex.value["chunks"].as_array() {
-                for c in more.iter().filter(|c| c["type"].as_str() == Some("T") && !have.contains(&nu(&c["tid"]))) {
-                    chunks.insert(0, c.clone());
+    if !fuel::denied() {
+        crate::starter::expand(&mut chunks, &mut extra_notices);
+    }
+    if !extra.is_empty() && fuel::charge(chunks.len()) {
+        if let Ok(mut ex) = decode::decode(extra, Policy::BestEffort) {
+            let have: HashSet<(u64, u64)> = chunks.iter()
+                .filter(|c| c["type"].as_str() == Some("T"))
+                .filter_map(template_binding)
+                .collect();
+            if let Some(Value::Array(more)) = ex.value.get_mut("chunks").map(Value::take) {
+                let mut templates = Vec::new();
+                for c in more {
+                    if !fuel::charge(1) { break; }
+                    if c.get("type").and_then(Value::as_str) == Some("T")
+                        && template_binding(&c).is_some_and(|binding| !have.contains(&binding)) {
+                        templates.push(c);
+                    }
+                }
+                if fuel::charge(templates.len().saturating_add(chunks.len())) {
+                    templates.reverse(); // Same precedence as prepending each entry.
+                    templates.append(&mut chunks);
+                    chunks = templates;
                 }
             }
         }
     }
     for c in &chunks {
+        if !fuel::charge(1) { break; }
         match c["type"].as_str().unwrap_or("") {
             "A" => {
-                for op in c["ops"].as_array().unwrap_or(&vec![]) {
+                for op in c["ops"].as_array().map(Vec::as_slice).unwrap_or_default() {
+                    if !fuel::charge(1) { break; }
                     match op[0].as_str().unwrap_or("") {
-                        "TIMELINE" => timeline = json!({"duration_ms": nu(&op[1]) * 10, "fps": nu(&op[2]), "loop": nu(&op[3]) != 0}),
+                        "TIMELINE" => {
+                            if let Some(ms) = decode::timeline_ms(nu(&op[1])) {
+                                timeline = json!({"duration_ms": ms, "fps": nu(&op[2]), "loop": nu(&op[3]) != 0});
+                            }
+                        }
                         "TRACK" => {
+                            if !fuel::charge(op[4].as_array().map_or(0, Vec::len)) { break; }
                             let keys = op[4].as_array().map(|k| k.iter().map(|p| (nf(&p[0]), nf(&p[1]))).collect()).unwrap_or_default();
-                            it.tracks.entry(nu(&op[1])).or_default().insert(nu(&op[2]), (nu(&op[3]) as u8, keys));
+                            it.tracks.entry(nu(&op[1])).or_default().insert(nu(&op[2]), (nbyte(&op[3]), keys));
                         }
                         _ => {}
                     }
                 }
             }
             "r" => {
-                for op in c["ops"].as_array().unwrap_or(&vec![]) {
-                    let n = op[0].as_str().unwrap_or("");
-                    let id = nu(&op[1]);
-                    match n {
-                        "WPT" => { it.wpt.insert(id, op.clone()); }
-                        "ROUTE" => { it.route.insert(id, op.clone()); }
-                        "GTRACK" => { it.track.insert(id, op.clone()); }
-                        "AREA" => { it.area.insert(id, op.clone()); }
-                        "DATASET" => { it.datasets.insert(id, op.clone()); }
-                        "ORBIT" => { it.orbits.insert(id, op.clone()); }
-                        _ => {}
+                for op in c["ops"].as_array().map(Vec::as_slice).unwrap_or_default() {
+                    if !fuel::charge(1) { break; }
+                    let kind = op[0].as_str().unwrap_or("");
+                    let target = match kind {
+                        "WPT" => &mut it.wpt,
+                        "ROUTE" => &mut it.route,
+                        "GTRACK" => &mut it.track,
+                        "AREA" => &mut it.area,
+                        "DATASET" => &mut it.datasets,
+                        "ORBIT" => &mut it.orbits,
+                        _ => continue,
+                    };
+                    if !admit_copy(op, 128) { break; }
+                    if target.insert(nu(&op[1]), Arc::new(op.clone())).is_some()
+                        && matches!(kind, "WPT" | "ROUTE" | "GTRACK") {
+                        complete_geography = false;
                     }
                 }
             }
-            "u" => audio.push(c["ops"].clone()),
+            "u" => {
+                if !admit_copy(&c["ops"], 128) { break; }
+                audio.push(c["ops"].clone());
+            }
             "G" => pages.push(json!({"page": nu(&c["page"]), "title": c["title"].as_str().unwrap_or("")})),
-            "T" => { it.templates.insert(nu(&c["tid"]), c.clone()); }
+            "T" => {
+                if let Some(binding) = template_binding(c) {
+                    if !admit_copy(c, 128) { break; }
+                    it.templates.insert(binding, Arc::new(c.clone()));
+                }
+            }
             "H" => {
-                for op in c["ops"].as_array().unwrap_or(&vec![]) {
+                for op in c["ops"].as_array().map(Vec::as_slice).unwrap_or_default() {
+                    if !fuel::charge(1) { break; }
                     if op[0].as_str() == Some("LAYER") {
                         it.layer_flags.insert(nu(&op[1]), nu(&op[2]));
                     }
@@ -2337,33 +3023,40 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             _ => {}
         }
     }
-    if let Some(ws) = doc["warnings"].as_array() {
+    if let Some(ws) = doc.get("warnings").and_then(Value::as_array) {
         for w in ws {
             if let Some(s) = w.as_str() {
                 it.notices.push(s.to_string());
             }
         }
     }
-    let mut cur_page = 0u32;
+    let mut cur_page = 0u64;
+    let mut reference_notices = Vec::new();
+    let mut boxed_forms = Vec::new();
     for c in &chunks {
+        if !fuel::charge(1) { break; }
         let t = c["type"].as_str().unwrap_or("");
         if t == "G" {
-            cur_page = nu(&c["page"]) as u32;
+            cur_page = nu(&c["page"]);
             continue;
         }
         if t == "p" {
-            // REF (SPEC 28): this message points at another one. Threads, quotes and the parent's
-            // map under an annotation are drawn by the Python reference only for now.
-            it.note_once("this message refers to another message (reply, annotation or similar). This viewer shows it on its own, without the thread or the parent's map");
+            // Preview labels are inert. The independent validated REF API gates
+            // authoring targets; this view neither applies edits nor grants IDs.
+            if let Some(encoded) = c.get("data").and_then(|d| d.get("$hex")).and_then(Value::as_str) {
+                reference_notices.extend(crate::refs::reference_notices_hex(encoded));
+            }
             continue;
         }
         if t == "x" {
-            // Data extensions. 65 (equipment), 66 (lexicon) and 67 (template reference) are used by
-            // the slot and template machinery. Form records (68) are drawn by the Python reference
-            // only for now: say so instead of showing a silently blank page.
+            // Form records render after the draw chunks, like the Python interpreter.
+            // Their opaque data remains untouched for preserve and editing paths.
             match nu(&c["ext_id"]) {
                 65..=67 => {}
-                68 => it.note_once("this message carries a form record (ext 68) that this viewer cannot draw yet. Upgrade recommended"),
+                68 => {
+                    if !fuel::charge(1) { break; }
+                    boxed_forms.push(c);
+                }
                 n => it.note_once(&format!("this message carries data extension {n} that this viewer does not know. Upgrade recommended")),
             }
             continue;
@@ -2375,7 +3068,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             it.note_once(&format!("chunk 'X' ext {}", nu(&c["ext_id"])));
             continue;
         }
-        if t == "D" && cur_page != page {
+        if t == "D" && cur_page != u64::from(page) {
             continue;
         }
         if t == "D" {
@@ -2398,92 +3091,126 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             if let Some(mv) = it.st.map.clone() { let _ = mv; }
             it.exec(c["ops"].as_array().unwrap_or(&vec![]));
         } else if t == "F" {
-            let tid = nu(&c["tid"]);
-            let Some(tmpl) = it.templates.get(&tid).cloned() else {
-                it.note_once(&format!("template {tid} is not in this message"));
+            let Some(tmpl) = template_binding(c).and_then(|binding| it.templates.get(&binding)).cloned() else {
+                form_template_mismatch = true;
                 continue;
             };
-            it.fields = c["values"].as_array().map(|v| v.iter().map(|s| s.as_str().unwrap_or("").to_string()).collect()).unwrap_or_default();
-            it.begin_canvas(nf(&tmpl["w"]), nf(&tmpl["h"]), nu(&tmpl["bg"]), tmpl["ops"].as_array().unwrap_or(&vec![]));
-            it.exec(tmpl["ops"].as_array().unwrap_or(&vec![]));
+            if !admit_copy(&c["values"], 128) { break; }
+            it.fields = Some(c["values"].as_array().map(|v| v.iter().map(|s| Arc::from(s.as_str().unwrap_or(""))).collect()).unwrap_or_default());
+            let field = |name| tmpl.get(name).unwrap_or(&Value::Null);
+            let ops = field("ops").as_array().map(Vec::as_slice).unwrap_or_default();
+            it.begin_canvas(nf(field("w")), nf(field("h")), nu(field("bg")), ops);
+            it.exec(ops);
+            // The template owns these values, even when an object rolled back
+            // or work was refused. No subsequent chunk can read them.
+            it.fields = None;
         }
     }
     if it.w == 0.0 {
         it.w = 640.0;
         it.h = 96.0;
     }
-    // Signatures cover the stream bytes before the r chunk that holds them.
-    {
-        let starts = crate::sig::r_chunk_starts(bytes);
-        let stream = if bytes.len() >= 8 && &bytes[..8] == b"\x89SCRB\r\n\x1a" { &bytes[8..] } else { bytes };
-        let mut ri = 0usize;
-        let mut any = false;
-        let mut ok_all = true;
-        for c in &chunks {
-            if c["type"].as_str() != Some("r") {
-                continue;
-            }
-            let start = starts.get(ri).copied();
-            ri += 1;
-            let Some(start) = start else { continue };
-            for op in c["ops"].as_array().unwrap_or(&vec![]) {
-                if op.get(0).and_then(|v| v.as_str()) != Some("SIG") {
-                    continue;
-                }
-                any = true;
-                let key = hex_of(op.get(3).unwrap_or(&Value::Null));
-                let sigb = hex_of(op.get(4).unwrap_or(&Value::Null));
-                if !crate::sig::verify(&stream[..start], &key, &sigb) {
-                    ok_all = false;
+    for c in boxed_forms {
+        if !fuel::charge(1) { break; }
+        let data = c.get("data").and_then(|v| v.get("$hex")).and_then(Value::as_str).unwrap_or_default();
+        if !fuel::charge(data.len()) { break; }
+        let checkpoint = it.begin_object();
+        let old = std::mem::replace(&mut it.object_failed, false);
+        match crate::forms::decode(&hex_of(data)) {
+            Ok(form) => {
+                if it.draw_boxed_form(&form).is_err() && !fuel::denied() {
+                    it.fail_object(crate::forms::UNAVAILABLE);
                 }
             }
+            Err(()) if !fuel::denied() => it.fail_object(crate::forms::UNAVAILABLE),
+            Err(()) => {}
         }
-        if any {
-            it.badge = Some(ok_all);
-        }
+        let commit = !fuel::denied() && !it.object_failed;
+        it.finish_object(checkpoint, commit);
+        it.object_failed = old;
     }
+    if !fuel::denied() { it.badge = signature_badge(bytes, &chunks); }
     // ADR 0006 / 0012: credits are listed by the app, not painted on the card.
     let mut credits: Vec<String> = Vec::new();
+    let mut credited = HashSet::new();
     for (_, _, text, _) in &it.attributions {
-        if !credits.contains(text) {
+        if !fuel::charge(text.len().saturating_add(1)) { break; }
+        if credited.insert(text) {
             credits.push(text.clone());
         }
     }
-    if opts.attributions {
+    if opts.attributions && !fuel::denied() {
         it.paint_attributions();
     }
-    if !opts.hide_badge {
+    if !opts.hide_badge && !fuel::denied() {
+        let checkpoint = it.begin_object();
         it.mark = Some("scribe-verification".into());
         it.paint_badge();
         it.mark = None;
+        it.finish_object(checkpoint, !fuel::denied() && !it.object_failed);
     }
-    let mut notices = it.notices.clone();
-    notices.extend(extra_notices);
+    if fuel::denied() { it.note_once(fuel::EXHAUSTED); }
+    let mut notices = Vec::new();
+    if form_template_mismatch {
+        notices.push(FORM_TEMPLATE_MISMATCH.into());
+    }
     if !it.incomplete.is_empty() {
-        notices.push(format!("INCOMPLETE: {}", it.incomplete.join(", ")));
+        let mut summary = String::from("INCOMPLETE: ");
+        for (idx, text) in it.incomplete.iter().take(8).enumerate() {
+            if idx != 0 { summary.push_str(", "); }
+            summary.push_str(&notice_text(text));
+        }
+        let more = it.incomplete.len().saturating_sub(8);
+        if more != 0 { summary.push_str(&format!(", and {more} more")); }
+        notices.push(notice_text(&summary));
     }
-    // dedup
-    let mut seen = std::collections::HashSet::new();
-    notices.retain(|n| seen.insert(n.clone()));
-    if !notices.is_empty() {
+    // Cap ordinary banner input before cloning and deduplicating. Verified
+    // reference entries remain a separate list, appended after the banner.
+    for text in it.notices.iter().chain(extra_notices.iter()).take(17) {
+        if notices.len() >= 16 {
+            if let Some(last) = notices.last_mut() { *last = "Additional warnings omitted.".into(); }
+            break;
+        }
+        let text = notice_text(text);
+        if !notices.contains(&text) { notices.push(text); }
+    }
+    if !notices.is_empty() && !fuel::denied() {
+        let checkpoint = it.begin_object();
         it.mark = Some("scribe-notice".into());
         it.banner(&notices);
         it.mark = None;
+        it.finish_object(checkpoint, !fuel::denied() && !it.object_failed);
     }
-    let w = it.w.round().max(1.0) as i32;
-    let h = it.h.round().max(1.0) as i32;
-    let svg = to_svg(w, h, &it.cmds, &it.patterns, &it.rasters, &it.tags);
-    let gpx = crate::maps::gpx(&it);
-    let mut spice = String::new();
-    for c in &chunks {
-        if let Some(ops) = c["ops"].as_array() {
-            for op in ops {
-                if op.get(0).and_then(|v| v.as_str()) == Some("SCHEM") {
-                    if let Some(hex) = op.get(1).and_then(|v| v.get("$hex")).and_then(|v| v.as_str()) {
-                        spice.push_str(&crate::schem::spice(hex));
-                    }
-                }
+    let w = crate::casts::viewport_pixels(it.w);
+    let h = crate::casts::viewport_pixels(it.h);
+    // Preserve every reference entry already admitted, in order.
+    notices.extend(reference_notices);
+    let gpx = if fuel::denied() || !complete_geography {
+        String::new()
+    } else {
+        crate::maps::gpx(&it).unwrap_or_default()
+    };
+    let spice = if complete_parse && !fuel::denied() && notices.is_empty() {
+        standalone_spice(&chunks).and_then(|hex| {
+            if crate::refs::inspect(bytes, true).is_err() || !fuel::charge(hex.len()) {
+                None
+            } else {
+                crate::schem::spice(hex)
             }
+        }).unwrap_or_default()
+    } else {
+        String::new()
+    };
+    // Flush committed elements only. Finalization cannot run any more draw
+    // opcodes. The fixed-size notice is intentionally available with zero fuel.
+    let (mut svg, svg_notice) = to_svg(w, h, &it.cmds, &it.patterns, &it.rasters, &it.tags);
+    notices.extend(svg_notice.map(str::to_owned));
+    if fuel::denied() {
+        if !notices.iter().any(|n| n.contains(fuel::EXHAUSTED)) {
+            notices.push(fuel::EXHAUSTED.into());
+        }
+        if let Some(end) = svg.rfind("</svg>") {
+            svg.insert_str(end, r##"<text class="scribe-notice" x="6" y="14" font-family="sans-serif" font-size="12" fill="#8c1c08">INCOMPLETE: receive work budget exhausted</text>"##);
         }
     }
     Rendered {
@@ -2496,9 +3223,14 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
 
 impl Interp {
     fn begin_canvas(&mut self, w: f64, h: f64, bg: u64, ops: &[Value]) {
+        if !self.spend(1) { return; }
+        let checkpoint = self.begin_object();
+        let previous_failure = std::mem::replace(&mut self.object_failed, false);
+        let old_dimensions = (self.w, self.h, self.bg);
         self.w = w;
         self.h = h;
         for op in ops {
+            if !self.spend(1) { break; }
             let n = op[0].as_str().unwrap_or("");
             if matches!(n, "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN") {
                 self.palette(op);
@@ -2509,16 +3241,481 @@ impl Interp {
             (r, g, b)
         };
         self.st = St::fresh();
-        if let Some(p) = self.paint(bg, IDENT, 255.0) {
-            // draw background through a temporary fill
+        // Probe the slot map without materializing a second gradient. shape()
+        // charges and resolves the background paint only when it is emitted.
+        if !fuel::denied() && bg.checked_sub(1).is_some_and(|slot| self.slots.contains_key(&slot)) {
             let saved = self.st.fill;
-            // paint() needs a slot; bg is a paint ref. Put the resolved paint by drawing a rect
-            // using the bg ref directly.
             self.st.fill = bg;
             self.st.stroke = 0;
-            let _ = p;
             self.shape(rrect_segs(0.0, 0.0, w, h, 0.0), true, false, false, false);
             self.st.fill = saved;
         }
+        let commit = !fuel::denied() && !self.object_failed;
+        self.object_failed = previous_failure;
+        self.finish_object(checkpoint, commit);
+        if !commit { (self.w, self.h, self.bg) = old_dimensions; }
+    }
+}
+
+#[cfg(test)]
+mod numeric_render_tests {
+    use super::*;
+
+    #[test]
+    fn dimension_program_is_lazy_and_reuses_parsed_items() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        let value = json!({"$hex":"000000"}); // ordinary dimension SETUP
+        let op = json!(["XOP", 64, value.clone()]);
+        i.st.hidden = true;
+        i.exec(std::slice::from_ref(&op));
+        assert!(i.dimension_cache.borrow().entries.is_empty());
+
+        i.st.hidden = false;
+        i.exec(std::slice::from_ref(&op));
+        let first = i.dimension_program(&value).unwrap();
+        let before = fuel::remaining();
+        let second = i.dimension_program(&value).unwrap();
+        assert!(Arc::ptr_eq(&first, &second));
+        assert_eq!(before.saturating_sub(fuel::remaining()), 13);
+        assert_eq!(i.dimension_cache.borrow().entries.len(), 1);
+    }
+
+    #[test]
+    fn dimension_program_refused_before_conversion_if_staging_unfunded() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        assert!(fuel::charge(fuel::LIMIT.saturating_sub(20)));
+        i.exec(&[json!(["XOP", 64, {"$hex":"000000"}])]);
+        assert_eq!(fuel::remaining(), 0);
+        assert!(i.dimension_cache.borrow().entries.is_empty());
+        assert!(i.incomplete.iter().any(|s| s == fuel::EXHAUSTED));
+    }
+
+    #[test]
+    fn field_render_shares_storage_and_refuses_unfunded_text() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        i.fields = Some(vec![Arc::from("ordinary field text")]);
+        let same_text = i.field_text(0).unwrap();
+        assert!(Arc::ptr_eq(i.fields.as_ref().unwrap().first().unwrap(), &same_text));
+        assert!(fuel::charge(fuel::LIMIT.saturating_sub(4)));
+        i.exec(&[json!(["FIELD", [10, 10], 0])]);
+        assert_eq!(fuel::remaining(), 0);
+        assert!(i.cmds.is_empty());
+        assert!(i.incomplete.iter().any(|s| s == fuel::EXHAUSTED));
+    }
+
+    #[test]
+    fn remaining_table_visits_refuse_and_roll_back_at_exact_zero() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        i.st.stroke = 0; // Grid geometry itself emits no shape.
+        i.st.fill = 0;
+        let table = json!(["TABLE", [10, 10], [0, [12], 10, [[""], [""]]]]);
+        assert!(fuel::charge(fuel::LIMIT.saturating_sub(9))); // one dispatch, 8 table preflight
+        i.exec(&[table]);
+        assert_eq!(fuel::remaining(), 0);
+        assert!(fuel::denied());
+        assert!(i.cmds.is_empty());
+        assert!(i.incomplete.iter().any(|s| s == fuel::EXHAUSTED));
+    }
+
+    #[test]
+    fn table_refuses_unfunded_grid_before_emitting_shapes() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        assert!(fuel::charge(fuel::LIMIT.saturating_sub(3)));
+        i.table(Pt(10.0, 10.0), &json!([0, [12, 12], 10, [["a", "b"]]]));
+        assert_eq!(fuel::remaining(), 0);
+        assert!(i.cmds.is_empty());
+    }
+
+    #[test]
+    fn canvas_refuses_unfunded_gradient_before_palette_insert() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        assert!(fuel::charge(fuel::LIMIT.saturating_sub(2)));
+        i.begin_canvas(30.0, 20.0, 101, &[json!(["LINGRAD", 100, 0, 0, 10, 10, [[0, 1], [255, 2]]])]);
+        assert_eq!(fuel::remaining(), 0);
+        assert!(!i.slots.contains_key(&100));
+        assert!(i.cmds.is_empty());
+    }
+
+    #[test]
+    fn osm_restores_only_temporary_slot_and_marker_on_fuel_exhaustion() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        i.slots.insert(244, Slot::C(1, 2, 3, 255));
+        i.mark = Some("kept".into());
+        let slots = i.slots.len();
+        assert!(fuel::charge(fuel::LIMIT.saturating_sub(1)));
+        let mv = Mv { x: 0.0, y: 0.0, w: 40.0, h: 30.0, la0: 5.0, lo0: 0.0, la1: 0.0, lo1: 5.0, proj: 0 };
+        i.osm_placeholders(&mv);
+        assert_eq!(fuel::remaining(), 0);
+        assert_eq!(i.slots.len(), slots);
+        assert!(matches!(i.slots.get(&244), Some(Slot::C(1, 2, 3, 255))));
+        assert_eq!(i.mark.as_deref(), Some("kept"));
+        assert!(i.cmds.is_empty());
+    }
+
+    #[test]
+    fn timeline_milliseconds_stay_exact_in_browser_metadata() {
+        let last = ((1u64 << 53) - 1) / 10;
+        assert_eq!(decode::timeline_ms(125), Some(1250));
+        assert_eq!(decode::timeline_ms(last), Some(last * 10));
+        assert_eq!(decode::timeline_ms(last + 1), None);
+    }
+
+    #[test]
+    fn object_checkpoint_restores_map_style_palette_and_staged_output() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        i.exec(&[json!(["MAPVIEW", [0, 0], 40, 25, 2000000, 0, 1000000, 900000, 0, 32])]);
+        let previous = i.st.map.as_ref().map(|map| map.la0);
+        let previous_clip = i.st.clips.clone();
+        let checkpoint = i.begin_object();
+        i.st.fill = 2;
+        i.st.m = [1.0, 0.0, 0.0, 1.0, 20.0, 20.0];
+        i.set_slot(77, Slot::C(1, 2, 3, 255));
+        i.exec(&[json!(["RECT", [0, 0], 5, 5])]);
+        assert!(!i.cmds.is_empty());
+        i.finish_object(checkpoint, false);
+        assert_eq!(i.st.map.as_ref().map(|map| map.la0), previous);
+        assert!(Arc::ptr_eq(i.st.clips.as_ref().unwrap(), previous_clip.as_ref().unwrap()));
+        assert_eq!(i.st.fill, 0);
+        assert_eq!(i.st.m, IDENT);
+        assert!(!i.slots.contains_key(&77));
+        assert!(i.cmds.is_empty());
+    }
+
+    #[test]
+    fn denied_object_does_not_commit_or_dispatch_later_styles() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        i.exec(&[json!(["LINE", [5, 5]])]);
+        assert_eq!(i.cmds.len(), 1);
+        assert!(fuel::charge(fuel::remaining().saturating_sub(100)));
+        i.exec(&[json!(["MAPVIEW", [0, 0], 20, 20, 2000000, 0, 1000000, 900000, 0, 2]),
+                 json!(["FILL", 4]), json!(["LINE", [8, 8]])]);
+        assert!(fuel::denied());
+        assert!(i.st.map.is_none() && i.st.clips.is_none());
+        assert_eq!(i.st.fill, 0);
+        assert_eq!(i.cmds.len(), 1);
+        assert!(i.incomplete.iter().any(|text| text == fuel::EXHAUSTED));
+    }
+
+    #[test]
+    fn degenerate_map_does_not_install_a_clip_or_block_a_sibling() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        i.exec(&[
+            json!(["MAPVIEW", [0, 0], 40, 25, 2000000, 0, 2000000, 900000, 0, 17]),
+            json!(["STROKE", 1]),
+            json!(["LINE", [28, 50]]),
+        ]);
+        assert!(i.st.map.is_none());
+        assert!(i.st.clips.is_none());
+        assert_eq!(i.cmds.len(), 1);
+        assert!(i.incomplete.iter().any(|note| note == "Map with an invalid extent is not drawn."));
+    }
+
+    #[test]
+    fn chart_scale_preserves_normal_telemetry_exponents() {
+        assert_eq!(chart_scale(-2), Some(0.01));
+        assert_eq!(chart_scale(2), Some(100.0));
+        assert!(chart_scale(308).is_some_and(f64::is_finite));
+        assert_eq!(chart_scale(309), None);
+    }
+
+    #[test]
+    fn no_op_spline_and_empty_lathe_do_not_block_sibling_geometry() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        i.exec(&[
+            json!(["P_BSPLINE_CL", []]),
+            json!(["P_END", 2]),
+            json!(["M3_LATHE", 1, 12, 1, 0, []]),
+            json!(["MOVE", [1, 2]]),
+            json!(["LINE", [3, 4]]),
+        ]);
+        assert!(i.incomplete.iter().any(|n| n.contains("B-spline")));
+        assert!(i.incomplete.iter().any(|n| n.contains("lathe profile")));
+        let (svg, notice) = to_svg(40, 40, &i.cmds, &i.patterns, &i.rasters, &i.tags);
+        assert!(svg.contains("M1 2L3 4"));
+        assert_eq!(notice, None);
+    }
+
+    #[test]
+    fn svg_element_error_keeps_following_elements() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        i.exec(&[json!(["MOVE", [1, 2]]), json!(["LINE", [3, 4]])]);
+        let invalid = Tag { x: 0.0, y: 3.0, size: 0.0, text: "zero size".into(),
+            fill: "#333".into(), anchor: "start".into(), cls: None };
+        let valid = Tag { x: 1.0, y: 2.0, size: 6.0, text: "sibling".into(),
+            fill: "#333".into(), anchor: "start".into(), cls: None };
+        let (svg, notice) = to_svg(40, 40, &i.cmds, &i.patterns, &i.rasters, &[invalid, valid]);
+        assert_eq!(notice, Some(BAD_SVG_ELEMENT));
+        assert!(svg.contains("M1 2L3 4") && svg.contains("sibling") && !svg.contains("zero size"));
+    }
+
+    #[test]
+    fn svg_reuses_nested_clips_across_shapes() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        let outline = rrect_segs(0.0, 0.0, 40.0, 40.0, 0.0);
+        i.push_clip(&outline, false);
+        let outer = i.st.clips.clone();
+        i.push_clip(&rrect_segs(5.0, 5.0, 35.0, 35.0, 0.0), true);
+        let inner = i.st.clips.clone();
+        for x in [7.0, 17.0] {
+            i.shape(rrect_segs(x, 7.0, 5.0, 5.0, 0.0), false, true, false, false);
+        }
+        i.st.clips = outer;
+        i.shape(outline, false, true, false, false);
+        assert!(Arc::ptr_eq(
+            inner.as_ref().unwrap(),
+            i.cmds.first().unwrap().clips.as_ref().unwrap(),
+        ));
+        let (svg, notice) = to_svg(40, 40, &i.cmds, &i.patterns, &i.rasters, &i.tags);
+        assert_eq!(notice, None);
+        assert_eq!(svg.matches("<clipPath ").count(), 2);
+        assert_eq!(svg.matches("clip-path=\"url(#c1)\"").count(), 2);
+    }
+
+    #[test]
+    fn finite_map_steps_preserve_increasing_positions() {
+        assert_eq!(map_steps(-2.0, 2.0, 1.0).collect::<Vec<_>>(), [-2.0, -1.0, 0.0, 1.0, 2.0]);
+        assert_eq!(map_steps(10.0, 11.0, 0.5).count(), 3);
+    }
+
+    #[test]
+    fn numeric_view_operands_keep_wire_integer_domains() {
+        assert_eq!(nu(&json!(u64::MAX)), u64::MAX);
+        assert_eq!(ni(&json!(i64::MIN)), i64::MIN);
+        assert_eq!(nu(&json!(-1)), 0);
+        assert_eq!(ni(&json!(u64::MAX)), 0);
+        assert_eq!(nbyte(&json!(u8::MAX)), u8::MAX);
+        assert_eq!(nbyte(&json!(u16::from(u8::MAX) + 1)), 0);
+    }
+}
+
+
+#[cfg(test)]
+mod raster_receive_tests {
+    use super::*;
+
+    #[test]
+    fn exact_source_pixels_admit_and_one_less_omits_with_placeholder() {
+        let image = include_bytes!("../../../conformance/security/raster/tiny.png");
+        let raw: String = image.iter().map(|b| format!("{b:02x}")).collect();
+        let raw_bytes = raw.len();
+        let value = json!({"$hex": raw});
+        for (pixels, accepted) in [(6_usize, true), (5, false)] {
+            let _scope = crate::fuel::Scope::enter();
+            let work = raw_bytes.saturating_add(crate::raster::FALLBACK_RESERVE).saturating_add(pixels);
+            assert!(crate::fuel::charge(crate::fuel::LIMIT.saturating_sub(work)));
+            let mut it = Interp::new(0.0);
+            it.image(Pt(1.0, 1.0), 10.0, 10.0, 1, &value);
+            assert_eq!(!it.rasters.is_empty(), accepted);
+            assert_eq!(it.cmds.is_empty(), accepted);
+            assert_eq!(it.incomplete.is_empty(), accepted);
+        }
+    }
+}
+
+
+fn template_binding(chunk: &Value) -> Option<(u64, u64)> {
+    Some((chunk.get("tid")?.as_u64()?, chunk.get("tcrc")?.as_u64()?))
+}
+
+impl Interp {
+    fn form_rect(&mut self, x: f64, y: f64, w: f64, h: f64, background: Option<(u8, u8, u8)>, rule: bool) {
+        if !self.spend(8) { return; }
+        self.cmds.push(Cmd {
+            form_title: None,
+            segs: rrect_segs(x, y, w, h, 0.0),
+            fill: background.map(|(r, g, b)| Paint::Solid(r, g, b, 255)),
+            stroke: rule.then_some(Paint::Solid(29, 53, 87, 255)),
+            width: 0.6, capjoin: 0, dash: Arc::from([]), dashoff: 0.0,
+            evenodd: false, clips: None, cls: Some("scribe-form-grid".into()),
+        });
+    }
+
+    fn form_text(&mut self, x: f64, y: f64, s: &str, size: f64, color: (u8, u8, u8), max: f64, width: Option<f64>) {
+        if s.is_empty() || !self.spend(s.len().saturating_mul(16).saturating_add(20)) { return; }
+        let missing = |ch| ch != '°' && !hershey::has_char(0, ch);
+        let has_missing = s.chars().any(missing);
+        let fallback;
+        let displayed = if has_missing {
+            self.note_once("A form field contains unsupported glyphs shown as question marks; original form bytes retained.");
+            fallback = s.chars().map(|ch| if missing(ch) { '?' } else { ch }).collect::<String>();
+            &fallback
+        } else { s };
+        let measured = if has_missing { None } else { width };
+        let measured = measured.unwrap_or_else(|| hershey::advance_width(0, displayed, size));
+        // Both viewers (including fontless resvg) get genuine stroke paths.
+        // The title carries the exact line content for accessibility and fixtures.
+        const WIDTH_NOTE: &str = "Form text omitted: too wide to fit; original form bytes retained.";
+        let fit = max - 0.5; // Leave room for the form's half-unit stroke.
+        let size = if fit <= 0.0 {
+            self.note_once(WIDTH_NOTE);
+            return;
+        } else if measured > fit {
+            let scaled = size * fit / measured;
+            if scaled < 3.0 {
+                self.note_once(WIDTH_NOTE);
+                return;
+            }
+            scaled
+        } else { size };
+        if !hershey::admit_strokes(0, displayed, |units| self.spend(units)) { return; }
+        let (lines, _) = hershey::place(0, displayed, x, y, size, 0);
+        let mut segs = Vec::new();
+        for ln in lines {
+            // Some glyph ink can extend beyond its nominal advance.
+            if ln.iter().any(|&(px, _)| px > x + fit) {
+                self.note_once(WIDTH_NOTE);
+                return;
+            }
+            let Some((&(x0, y0), rest)) = ln.split_first() else { continue };
+            segs.push(Seg::M(Pt(x0, y0)));
+            if rest.is_empty() { segs.push(Seg::L(Pt(x0, y0))); }
+            for &(x, y) in rest { segs.push(Seg::L(Pt(x, y))); }
+        }
+        if segs.is_empty() { return; }
+        // XML-forbidden controls must not escape the renderer boundary.
+        let legal = |ch| matches!(ch, '\u{9}' | '\u{a}' | '\u{d}' | '\u{20}'..='\u{d7ff}' |
+            '\u{e000}'..='\u{fffd}' | '\u{10000}'..='\u{10ffff}');
+        let form_title = Some(if s.chars().all(legal) { s.to_owned() } else { displayed.to_owned() });
+        let (r, g, b) = color;
+        self.cmds.push(Cmd {
+            form_title, segs, fill: None, stroke: Some(Paint::Solid(r, g, b, 255)),
+            width: 0.5, capjoin: 5, dash: Arc::from([]), dashoff: 0.0,
+            evenodd: false, clips: None, cls: Some("scribe-form-strokes".into()),
+        });
+    }
+
+    fn draw_boxed_form(&mut self, form: &crate::forms::Record) -> Result<(), ()> {
+        use crate::forms::{Field, Words, OMITTED, UNBOXED};
+        let Some(bounds) = form.bounds else { self.note_once(UNBOXED); return Ok(()); };
+        let [x, top, w, h] = bounds.map(f64::from);
+        let w = w.min(self.w - x);
+        let h = h.min(self.h - top);
+        if w < 24.0 || h < 16.0 {
+            self.note_once("Form body not shown: its display box is outside the visible page; original form bytes retained.");
+            return Ok(());
+        }
+        if !self.spend(form.fields.len().saturating_mul(64)) { return Err(()); }
+        let prepared = form.fields.iter().map(|(label, value)| match value {
+            Field::Text(v) => Ok((hershey::advance_width(0, label, 0.9), Some(Words::new(v)?))),
+            Field::Table(_, _) => Ok((0.0, None)),
+        }).collect::<Result<Vec<_>, ()>>()?;
+        let unit = prepared.iter().map(|(w, _)| *w).fold(0.0, f64::max);
+        let label_w = |s: f64| (unit * s + 14.0).min(w * 0.34);
+        let height = |size: f64| -> Result<f64, ()> {
+            let col = (w - label_w(size) - 12.0) / (size * 1.1);
+            let mut total = size * 2.4;
+            for ((_, field), (_, words)) in form.fields.iter().zip(&prepared) {
+                if !fuel::charge(1) { return Err(()); }
+                match (field, words) {
+                    (Field::Text(_), Some(words)) => {
+                        let (lines, _) = words.walk(col, |_, _| {})?;
+                        total += size * (1.8 * f64::from(u32::try_from(lines.max(1)).map_err(|_| ())?) + 0.6);
+                    }
+                    (Field::Table(_, rows), _) =>
+                        total += size * 1.9 * f64::from(u32::try_from(rows.len().saturating_add(2)).map_err(|_| ())?),
+                    _ => return Err(()),
+                }
+            }
+            Ok(total)
+        };
+        let mut sizes = vec![12.0];
+        while let Some(&last) = sizes.last().filter(|v| **v > 4.0) { sizes.push(last * 0.94); }
+        let (mut low, mut high) = (0usize, sizes.len().saturating_sub(1));
+        while low < high {
+            let m = low.saturating_add(high.saturating_sub(low) / 2);
+            if height(*sizes.get(m).ok_or(())?)? <= h { high = m; }
+            else { low = m.saturating_add(1); }
+        }
+        let size = *sizes.get(low).ok_or(())?;
+        let lw = label_w(size);
+        if !self.spend(form.title.len().saturating_mul(3).saturating_add(form.code.len())) { return Err(()); }
+        let title = form.title.to_uppercase();
+        let head = if title.contains(&form.code.to_uppercase()) { title } else { format!("{}  {title}", form.code) };
+        self.form_rect(x, top, w, size * 2.2, Some((29, 53, 87)), false);
+        self.form_text(x + 8.0, top + size * 1.55, &head, size * 1.25, (255, 255, 255), w - 16.0, None);
+        let mut y = top + size * 2.4;
+        let bottom = top + h;
+        for (i, ((label, field), (label_width, words))) in form.fields.iter().zip(&prepared).enumerate() {
+            if !self.spend(1) { return Err(()); }
+            if y + size * 1.55 > bottom {
+                self.note_once("Some form fields are outside the display box; original form bytes retained.");
+                break;
+            }
+            match (field, words) {
+                (Field::Text(_), Some(words)) => {
+                    let mut lines = Vec::new();
+                    let (count, omitted) = words.walk((w - lw - 12.0) / (size * 1.1), |s, width| lines.push((s, Some(width))))?;
+                    let rows = f64::from(u32::try_from(count.max(1)).map_err(|_| ())?);
+                    let rh = size * (1.8 * rows + 0.6);
+                    let color = if i.is_multiple_of(2) { (247, 241, 227) } else { (255, 255, 255) };
+                    self.form_rect(x, y, w, rh.min(bottom - y), Some(color), true);
+                    self.form_text(x + 6.0, y + size * 1.45, label, size * 0.9, (122, 46, 14), lw - 10.0, Some(label_width * size));
+                    let yy = y + size * 1.55;
+                    let visible = lines.iter().enumerate().take_while(|(j, _)| {
+                        u32::try_from(*j).is_ok_and(|j| yy + f64::from(j) * size * 1.8 <= bottom)
+                    }).count();
+                    if omitted || visible < count {
+                        self.note_once(OMITTED);
+                        if let Some(line) = lines.get_mut(visible.saturating_sub(1)) {
+                            *line = (OMITTED, None);
+                        }
+                    }
+                    for (j, (line, width)) in lines.into_iter().take(visible).enumerate() {
+                        if !self.spend(1) { return Err(()); }
+                        let yline = yy + f64::from(u32::try_from(j).map_err(|_| ())?) * size * 1.8;
+                        self.form_text(x + lw, yline, line, size * 1.1,
+                            if width.is_some() { (26, 26, 26) } else { (122, 46, 14) }, w - lw - 8.0,
+                            width.map(|v| v * size * 1.1));
+                    }
+                    y += rh;
+                }
+                (Field::Table(cols, rows), _) => {
+                    if !self.spend(cols.len().saturating_mul(rows.len()).saturating_add(cols.len())) { return Err(()); }
+                    let selected: Vec<_> = cols.iter().enumerate().filter_map(|(i, title)| {
+                        let len = rows.iter().filter_map(|r| r.get(i)?.as_ref()).map(|c| c.len().min(60)).max()?;
+                        Some((i, *title, len.max(title.len().min(12))))
+                    }).collect();
+                    let sum = selected.iter().fold(0usize, |n, (_, _, len)| n.saturating_add(*len)).max(1);
+                    let sum = f64::from(u32::try_from(sum).map_err(|_| ())?);
+                    self.form_text(x + 6.0, y + size * 1.3, label, size, (122, 46, 14), w - 12.0, None);
+                    y += size * 1.9;
+                    for row in std::iter::once(None).chain(rows.iter().map(Some)) {
+                        if !self.spend(1) { return Err(()); }
+                        if y + size * 1.35 > bottom {
+                            self.note_once("Some form table rows are outside the display box; original form bytes retained.");
+                            break;
+                        }
+                        let mut xx = x;
+                        for &(i, title, len) in &selected {
+                            if !self.spend(1) { return Err(()); }
+                            let wc = w * f64::from(u32::try_from(len).map_err(|_| ())?) / sum;
+                            let bg = row.is_none().then_some((247, 241, 227));
+                            let value = row.map(|r| r.get(i).and_then(Option::as_deref).unwrap_or_default()).unwrap_or(title);
+                            self.form_rect(xx, y, wc, (size * 1.9).min(bottom - y), bg, true);
+                            self.form_text(xx + 3.0, y + size * 1.35, value,
+                                if row.is_none() { size * 0.85 } else { size }, if row.is_none() { (122, 46, 14) } else { (26, 26, 26) },
+                                wc - 6.0, None);
+                            xx += wc;
+                        }
+                        y += size * 1.9;
+                    }
+                }
+                _ => return Err(()),
+            }
+        }
+        Ok(())
     }
 }

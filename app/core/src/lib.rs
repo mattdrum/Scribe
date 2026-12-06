@@ -1,11 +1,17 @@
 //! SCRIBE core: decoder (and, in later modules, the renderer) shared by the
 //! native conformance tests and the WASM viewer.
+#![deny(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_possible_wrap)]
+
+mod casts;
 pub mod contour;
 pub mod dimdraw;
 pub mod dims;
+#[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 pub mod decode;
 pub mod encode;
 pub mod geom;
+mod fuel;
+mod forms;
 pub mod hershey;
 pub mod keyed_slots;
 mod compact_slots;
@@ -14,10 +20,16 @@ pub mod maps;
 mod map_context;
 pub mod nebase;
 pub mod r3d;
+mod raster;
+#[deny(clippy::arithmetic_side_effects)]
 pub mod read;
+#[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+pub mod refs;
 pub mod region;
 pub mod route;
+#[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 pub mod schem;
+#[deny(clippy::arithmetic_side_effects)]
 pub mod sig;
 pub mod starter;
 pub mod stx;
@@ -26,8 +38,13 @@ pub mod track;
 pub mod view;
 pub mod wmm;
 
+pub use fuel::MAX_INPUT_BYTES;
+pub use encode::with_authoring_json;
 pub use view::{render_doc, render_with, render_with_opts, RenderOpts, ATTRIBUTION_CLASS};
 
+#[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+mod wasm_glue {
+use super::*;
 use std::sync::Mutex;
 
 static INPUT: Mutex<Vec<u8>> = Mutex::new(Vec::new());
@@ -35,44 +52,67 @@ static EXTRA: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 static OUTPUT: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 static REGION: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 
+/// Hard cap per input buffer (document, supplemental template, or region).
+const MAX_WASM_INPUT: usize = MAX_INPUT_BYTES;
+const INPUT_MISMATCH: &str = "SCRIBE input length does not match its reservation";
+
+fn input_buffer(buf: &[u8], n: usize) -> Option<&[u8]> {
+    (n == buf.len() && n <= MAX_WASM_INPUT).then_some(buf)
+}
+
+#[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+fn prepare_input(buffer: &mut Vec<u8>, n: usize) -> *mut u8 {
+    buffer.clear();
+    if n > MAX_WASM_INPUT || buffer.try_reserve_exact(n).is_err() {
+        return std::ptr::null_mut();
+    }
+    buffer.resize(n, 0);
+    buffer.as_mut_ptr()
+}
+
+/// Host callers can screen lengths before copying or allocating.
+#[no_mangle]
+pub extern "C" fn scribe_input_max() -> usize {
+    MAX_WASM_INPUT
+}
+
 /// Reserve `n` bytes for an optional REB1 regional pack. `n == 0` clears it.
 /// Write the bytes, then call `scribe_region_commit`.
+#[deny(clippy::arithmetic_side_effects)]
 #[no_mangle]
 pub extern "C" fn scribe_region(n: usize) -> *mut u8 {
     let mut buf = REGION.lock().unwrap();
-    buf.clear();
-    buf.resize(n, 0);
-    if n == 0 {
-        region::clear_pack();
-    }
-    buf.as_mut_ptr()
+    let ptr = prepare_input(&mut buf, n);
+    if n == 0 { region::clear_pack(); }
+    ptr
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 #[no_mangle]
 pub extern "C" fn scribe_region_commit(n: usize) {
     let buf = REGION.lock().unwrap();
-    let n = n.min(buf.len());
-    region::set_pack(buf[..n].to_vec());
+    if let Some(data) = input_buffer(&buf, n) {
+        region::set_pack(data.to_vec());
+    }
 }
+#[deny(clippy::arithmetic_side_effects)]
 #[no_mangle]
 pub extern "C" fn scribe_extra(n: usize) -> *mut u8 {
     let mut buf = EXTRA.lock().unwrap();
-    buf.clear();
-    buf.resize(n, 0);
-    buf.as_mut_ptr()
+    prepare_input(&mut buf, n)
 }
 
 /// Reserve `n` bytes in the input buffer. The pointer stays valid until the next `scribe_in`.
+#[deny(clippy::arithmetic_side_effects)]
 #[no_mangle]
 pub extern "C" fn scribe_in(n: usize) -> *mut u8 {
     let mut buf = INPUT.lock().unwrap();
-    buf.clear();
-    buf.resize(n, 0);
-    buf.as_mut_ptr()
+    prepare_input(&mut buf, n)
 }
 
 /// Decode and render the bytes previously written to `scribe_in`. Returns a pointer to
 /// `u32` little-endian length followed by a UTF-8 JSON document. Valid until the next call.
+#[deny(clippy::arithmetic_side_effects)]
 #[no_mangle]
 pub extern "C" fn scribe_view(n: usize, t_sec: f64, page: u32) -> *const u8 {
     app_view(n, t_sec, page, false)
@@ -80,16 +120,21 @@ pub extern "C" fn scribe_view(n: usize, t_sec: f64, page: u32) -> *const u8 {
 
 /// Local map presentation for the interactive apps. The canonical renderer is
 /// also used for exports and conformance, independently of network access.
+#[deny(clippy::arithmetic_side_effects)]
 #[no_mangle]
 pub extern "C" fn scribe_app_view(n: usize, t_sec: f64, page: u32) -> *const u8 {
     app_view(n, t_sec, page, true)
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn app_view(n: usize, t_sec: f64, page: u32, local_maps: bool) -> *const u8 {
     let bytes = INPUT.lock().unwrap();
     let extra = EXTRA.lock().unwrap();
-    let n = n.min(bytes.len());
-    let view = render_with_opts(&bytes[..n], &extra, t_sec, page, RenderOpts { local_maps, ..Default::default() });
+    let Some(data) = input_buffer(&bytes, n) else {
+        let response = serde_json::json!({"svg": "", "notices": [INPUT_MISMATCH]});
+        return finish_out(response.to_string().as_bytes());
+    };
+    let view = render_with_opts(data, &extra, t_sec, page, RenderOpts { local_maps, ..Default::default() });
     drop(extra);
     drop(bytes);
     let body = serde_json::json!({
@@ -107,24 +152,39 @@ fn app_view(n: usize, t_sec: f64, page: u32, local_maps: bool) -> *const u8 {
         "credits": view.credits,
     });
     let json = serde_json::to_vec(&body).unwrap_or_else(|_| b"{}".to_vec());
-    let mut out = OUTPUT.lock().unwrap();
-    out.clear();
-    out.extend_from_slice(&(json.len() as u32).to_le_bytes());
-    out.extend_from_slice(&json);
-    out.as_ptr()
+    finish_out(&json)
 }
 
 pub use decode::{decode, reject_reason, DecErr, Doc, Policy};
 pub use encode::encode_doc;
 
 /// Decode the bytes in `scribe_in` and return the document JSON (length-prefixed).
+#[deny(clippy::arithmetic_side_effects)]
 #[no_mangle]
 pub extern "C" fn scribe_doc(n: usize) -> *const u8 {
     let bytes = INPUT.lock().unwrap();
-    let n = n.min(bytes.len());
-    let body = match decode(&bytes[..n], Policy::BestEffort) {
-        Ok(doc) => doc.value,
-        Err(e) => serde_json::json!({"reject": e.to_string(), "chunks": []}),
+    let body = match input_buffer(&bytes, n) {
+        Some(data) => match decode(data, Policy::BestEffort) {
+            Ok(doc) => doc.value,
+            Err(e) => serde_json::json!({"reject": e.to_string(), "chunks": []}),
+        },
+        None => serde_json::json!({"reject": INPUT_MISMATCH, "chunks": []}),
+    };
+    drop(bytes);
+    finish_out(&serde_json::to_vec(&body).unwrap_or_else(|_| b"{}".to_vec()))
+}
+
+/// Inspect a fully received object for its exact SCRIBE-ID1 and inert reference labels.
+/// Uses the same length-prefixed JSON output as `scribe_doc`; a partial or invalid
+/// input produces no digest, so it cannot be used as an authoring reference target.
+#[deny(clippy::arithmetic_side_effects)]
+#[no_mangle]
+pub extern "C" fn scribe_refs(n: usize, complete: u32) -> *const u8 {
+    let bytes = INPUT.lock().unwrap();
+    let body = if let Some(data) = input_buffer(&bytes, n) {
+        refs::inspection_json(data, complete == 1)
+    } else {
+        refs::inspection_json(&[], false)
     };
     drop(bytes);
     finish_out(&serde_json::to_vec(&body).unwrap_or_else(|_| b"{}".to_vec()))
@@ -134,8 +194,8 @@ pub extern "C" fn scribe_doc(n: usize) -> *const u8 {
 #[no_mangle]
 pub extern "C" fn scribe_dim_move(n: usize, dx: i32, dy: i32) -> *const u8 {
     let bytes = INPUT.lock().unwrap();
-    let n = n.min(bytes.len());
-    let out = dims::translate(&bytes[..n], dx as i64, dy as i64);
+    let out = input_buffer(&bytes, n)
+        .map(|data| dims::translate(data, i64::from(dx), i64::from(dy))).unwrap_or_default();
     drop(bytes);
     finish_out(&out)
 }
@@ -144,8 +204,14 @@ pub extern "C" fn scribe_dim_move(n: usize, dx: i32, dy: i32) -> *const u8 {
 #[no_mangle]
 pub extern "C" fn scribe_encode(n: usize) -> *const u8 {
     let bytes = INPUT.lock().unwrap();
-    let n = n.min(bytes.len());
-    let out = match serde_json::from_slice::<serde_json::Value>(&bytes[..n]) {
+    let Some(data) = input_buffer(&bytes, n) else {
+        return finish_out(format!("ERR:{INPUT_MISMATCH}").as_bytes());
+    };
+    let _author = fuel::AuthorScope::enter();
+    if !fuel::charge(n) {
+        return finish_out(format!("ERR:{}", fuel::AUTHOR_EXHAUSTED).as_bytes());
+    }
+    let out = match serde_json::from_slice::<serde_json::Value>(data) {
         Ok(doc) => match encode_doc(&doc) {
             Ok(b) => b,
             Err(e) => format!("ERR:{e}").into_bytes(),
@@ -160,8 +226,14 @@ pub extern "C" fn scribe_encode(n: usize) -> *const u8 {
 #[no_mangle]
 pub extern "C" fn scribe_card(n: usize) -> *const u8 {
     let bytes = INPUT.lock().unwrap();
-    let n = n.min(bytes.len());
-    let out = match serde_json::from_slice::<serde_json::Value>(&bytes[..n]) {
+    let Some(data) = input_buffer(&bytes, n) else {
+        return finish_out(format!("ERR:{INPUT_MISMATCH}").as_bytes());
+    };
+    let _author = fuel::AuthorScope::enter();
+    if !fuel::charge(n) {
+        return finish_out(format!("ERR:{}", fuel::AUTHOR_EXHAUSTED).as_bytes());
+    }
+    let out = match serde_json::from_slice::<serde_json::Value>(data) {
         Ok(spec) => match starter::card(&spec) {
             Ok(b) => b,
             Err(e) => format!("ERR:{e}").into_bytes(),
@@ -172,13 +244,38 @@ pub extern "C" fn scribe_card(n: usize) -> *const u8 {
     finish_out(&out)
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn finish_out(payload: &[u8]) -> *const u8 {
     let mut out = OUTPUT.lock().unwrap();
     out.clear();
-    out.extend_from_slice(&(payload.len() as u32).to_le_bytes());
-    out.extend_from_slice(payload);
+    // The ABI has a fixed u32 length prefix. Do not publish a wrapped size.
+    if let Ok(len) = u32::try_from(payload.len()) {
+        out.extend_from_slice(&len.to_le_bytes());
+        out.extend_from_slice(payload);
+    } else {
+        out.extend_from_slice(&0u32.to_le_bytes());
+    }
     out.as_ptr()
 }
+
+#[cfg(test)]
+mod input_tests {
+    use super::*;
+
+    #[test]
+    fn reserved_input_matches_exact_length_and_rejects_before_reserve() {
+        let mut buffer = Vec::new();
+        assert!(!prepare_input(&mut buffer, 3).is_null());
+        assert!(input_buffer(&buffer, 2).is_none());
+        assert_eq!(input_buffer(&buffer, 3), Some(&[0u8; 3][..]));
+        assert!(prepare_input(&mut buffer, MAX_WASM_INPUT.saturating_add(1)).is_null());
+        assert!(buffer.is_empty());
+        assert!(buffer.capacity() < MAX_WASM_INPUT);
+    }
+}
+
+}
+pub use wasm_glue::*;
 
 #[cfg(test)]
 mod qr_ref {

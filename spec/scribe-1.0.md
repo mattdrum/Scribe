@@ -239,10 +239,12 @@ receivers follow this section and it wants them to *name* what they skip.
 
 A rule cannot change a decoder that is already deployed. The fix for that population is on
 the sending side: new encoders omit the advisory bits, and a **gateway** that forwards a file
-to an older receiver rewrites only the `caps` field with `set_caps(data, remove=ADVISORY_CAPS)`.
-The `caps` field is not covered by chunk CRCs, and is not part of the message ID (§28.2). It
-**is** covered by a signature over the stream prefix, so a gateway cannot strip bits from a
-signed stream. Sign a stream only after deciding its `caps`. The reference decoder takes
+to an older receiver may remove established advisory advertisements with
+`set_caps(data, remove=ADVISORY_CAPS)`. Only the six explicitly listed advisory bits may
+differ as a forwarding rewrite; unknown ignorable positions and all other declarations MUST
+be preserved. The full `caps` field is not covered by chunk CRCs or message ID (§28.2);
+it **is** covered by a signature over the stream prefix. A gateway MUST NOT rewrite a
+signed or uninspectable stream. Sign only after deciding its `caps`. The reference decoder takes
 `caps_rule="classed"` (this section, the default) or `caps_rule="legacy"` (the old behaviour,
 kept so that tests can show what an old receiver does). `samples/gallery/model_*` were
 re-issued without bit 8192 for this reason; each file is one byte shorter.
@@ -1219,7 +1221,8 @@ rig schematic, a paper archive of a field log, a trail-head sign with the local 
 * **More than version 40: a sequence.** The exporter warns and deals the stream's **chunks** (§3) out to several codes; the chunks are self-delimiting and CRC-checked,
   so nothing is re-encoded. Each code is itself a complete SCRIBE file: magic, header, a `q` chunk `u index, u total, u2 set id` (the CRC-16 of the original
   stream, used to keep two sets apart), the canvas `H` chunk repeated, and its share of the other chunks. So any one code renders alone as a partial picture (a lost chunk loses
-  only its own drawing, as in §3), and `qr-decode` merges a complete set, scanned in any order and with repeats, back into the **original stream byte for byte**.
+  only its own drawing, as in §3). `qr-decode` checks every part chunk CRC before trusting the marker, requires matching count, set ID, stream header and repeated canvas,
+  and merges a complete set scanned in any order with each index present exactly once.
   A records chunk (`r`) that is too large is cut at record boundaries. A single chunk or record that cannot fit one code is reported (rebuild the picture with a
   smaller `--chunk`, or simplify the track); a part may be limited to a smaller symbol with `--max-version`, which is easier to scan from a screen.
 * **Scanning.** `qr-decode` reads PNG files with zxing-cpp, falling back to OpenCV and then pyzbar, all of which can return the raw bytes.
@@ -1314,13 +1317,13 @@ SCRIBE is a drawing program that arrives from a radio, a QR symbol, or a file. A
 
 **Rendering.** A renderer MUST bound its work per render, shared by every symbol call and pattern tile: the reference renderers stop at 5 000 000 executed ops, 100 000 drawn shapes and text runs, and 32 nested op bodies in execution (USE, REPEAT, PATTERN), and cap REPEAT at 100 000 turns. Past a limit they stop drawing and show a notice; they never reject. Further caps (3D, maps, ground tracks, autorouting, canvas size) are listed in `docs/adr/0009-decoder-resource-limits.md`.
 
-Both reference implementations enforce every number above, and the vectors in `conformance/invalid/` test them (`zstd_bomb_64mib`, `zstd_stream_budget`, `too_many_chunks`, `nesting_at_limit`, `nesting_too_deep`, `oversize_count_in_payload`, `render_repeat_fanout`, `render_symbol_recursion`, `render_pattern_self_reference`). They do not bound the length of the input they are handed, wall-clock time, or the pixel count of an embedded raster beyond what Pillow or the webview enforce; ADR 0009 lists these gaps. Passing the fuzzers and the vectors is evidence of resilience, not a proof of security.
+Both reference implementations enforce every number above, and the vectors in `conformance/invalid/` test them (`zstd_bomb_64mib`, `zstd_stream_budget`, `too_many_chunks`, `nesting_at_limit`, `nesting_too_deep`, `oversize_count_in_payload`, `render_repeat_fanout`, `render_symbol_recursion`, `render_pattern_self_reference`). They do not bound the length of the input they are handed or wall-clock time under all public host entry points; the current receive notes in `docs/phase4/` track coverage and remaining limits. Passing the fuzzers and the vectors is evidence of resilience, not a proof of security.
 
 **Text.** The STX1 decoder refuses an output longer than 100 000 symbols. Strings that are not in its alphabet are raw UTF-8. Table cells are raw UTF-8 with the length in the high bits of the cell header, not STX1.
 
 **XML.** GPX and KML import MUST refuse a buffer whose text matches a `<!DOCTYPE` or `<!ENTITY` declaration, before the XML parser runs. The reference importer does this and does not resolve external entities. A receiver MUST NOT pass GPX or KML to a parser that honours DTDs.
 
-**Pictures.** `IMAGE` carries a PNG, JPEG, WebP or AVIF blob. A receiver SHOULD bound the decoded pixel count. Map layers and the basemap are local data; a stream only names them. Schematic expansion and 3D projection are bounded by the render limits above; a receiver SHOULD also cap the input length it accepts and the canvas area, so a hostile file cannot ask for a billion-unit canvas.
+**Pictures.** `IMAGE` carries a PNG, JPEG, WebP or AVIF blob. Before a receiver hands the blob to an image decoder or constructs a browser image URL, it MUST establish unambiguous dimensions for a supported static image and enforce finite encoded-size, side-length, cumulative work and decoded-pixel limits. Layout width and height are not source-pixel dimensions. The reference policy admits at most 2 MiB encoded bytes, 4,096 source pixels per side and 4,194,304 source pixels total. It charges two work units per encoded byte before header admission and one work unit per decoded source pixel before passing the image downstream. Unsupported variants, invalid headers and over-limit images draw a crossed-box placeholder and a notice when budget allows; independent vector/text content is not suppressed merely because the image is omitted. The legacy `IMAGE` op has no ALT operand: a sender can supply its description as a normal adjacent `TEXT` op. These are receive limits, not new wire fields or a freeze decision for photo codecs; see the [raster receive addendum](../docs/phase4/adr-0033-raster-admission.md). Map layers and the basemap are local data; a stream only names them.
 
 **Transport.** PARTS keeps at most 4 incomplete messages and 32 KiB of shard bytes in the reference receiver, and drops the least recently updated message past that. It is not an authenticated channel. Use the link's own protection, or a SCRIBE signature, when the sender matters.
 
@@ -1446,7 +1449,8 @@ canonical  = version(1 byte)
 ```
 
 * `typ` is the chunk type byte **including the compression flag** (bit 7). `u len` and `payload` are exactly as they were framed. The payload is **not decompressed**, so no dictionary is needed to compute an ID, and the same drawing compressed two ways is two different messages.
-* Left out: the file magic (so a file and its stream form share an ID), the `caps` field (a gateway may rewrite it, §3.1.1), and the 2-byte chunk CRCs (they depend only on the bytes above). A message that arrives with a chunk missing or a CRC failure has **no** ID (a receiver can still show what it has, but cannot be referenced by or answer a FETCH for it until it holds the whole message).
+* Left out: file magic (file and stream forms share the ID), `caps`, and the 2-byte chunk CRCs. Outer framing and every carried chunk CRC MUST be verified before admitting a received complete-object ID. The delivery layer must confirm transfer completeness: if a whole chunk is absent there may be no way to infer the loss from the surviving frames alone. Partial salvage has no complete-object ID and cannot answer a reference or FETCH. Unsupported presentation can still have a complete ID if the delivered framing and CRCs validate; identity does not certify that the receiver supports it.
+* **Per-copy requirements.** Only the established advisory bits are safe forwarding differences on unsigned streams (§3.1.1). Although all caps are excluded from the hash, every receipt applies its own capability requirements. A receiver MUST NOT reuse a cache's semantic acceptance, conformance or authority verdict solely because an ID matches. Observed conflicting non-advisory declarations on otherwise completely framed copies are unresolved for lookup by ID alone, even if a strict decoder rejected a copy. Receivers may bound retention of rejected declarations; they must still validate each future receipt independently. Never choose the more permissive declaration. Keep exact carried bytes when preserving a copy.
 * The REF chunk is a chunk like any other, so it is hashed: a child's ID depends on its parent's ID, and two replies to different parents never collide.
 * A message has no mutable fields. Time-to-live and hop count live in the RELAY envelope (§28.9), outside the stream.
 * Lengths: 4 bytes costs nothing and suffices in a small scope. The probability that two of *N* messages in one scope share a 4-byte ID is about *N*²/2³³: 1 in 8,000 at N = 1,000, 1 in 80 at N = 10,000. At 6 bytes the figure is *N*²/2⁹⁷ (about 1 in 5.6 million at N = 10,000), at 8 bytes 1 in 3·10¹¹. A sender picks the length per reference. A receiver resolves a reference by **prefix**: if the reference matches two or more different messages it is *ambiguous* and counts as not found.
@@ -1496,7 +1500,7 @@ Byte layout of the smallest message: `70` (type `p`) `05` (length) `00` (reply, 
 | 0 | reply | a message that answers the parent | own content under a header line "reply  re: CALL #id" and the parent's title, if it has one |
 | 1 | quote | the same, and the selected part of the parent is quoted | as reply, with the quoted part (or the parent's first text) under the header |
 | 2 | annotate | the child's drawing is an **overlay** on the parent's | §28.5 |
-| 3 | supersede | the child replaces the parent (or the selected part of it) | §28.6 |
+| 3 | supersede | the child proposes a replacement of the parent or a selected part | separate proposed reply, never applied (§28.6) |
 | 4 | ack | "received" | a small card "ack: re: CALL #id"; **no other content is needed** |
 | 5 | forward | the child carries a copy of the parent's content (the parent is not required), so a node can pass it on or move it to another channel | as reply; the carried copy is rendered |
 | 6 | root | names the thread's first message | not drawn; lets a receiver group the thread |
@@ -1511,13 +1515,22 @@ When the parent is present, the receiver draws **the parent's chunks, then a tra
 3. A header line "re: CALL #id   annotation by CALL2" is drawn at the top in a distinct colour (teal), and with the selector, if any, in brackets.
 4. Several annotations of one parent are drawn in the order of arrival; an annotation of an annotation is drawn over the annotated overlay.
 
-### 28.6 Corrections (supersede)
+### 28.6 Proposed corrections (supersede)
 
-* **With a selector** the child is a patch. `ops`: the parent's operators in that range are replaced by the operators of the child's `D` chunks. `records`: the same for `r` records. `fields`: the values of the child's first `F` chunk replace that range of the parent's first `F` chunk (so a typo in one field costs an `F` chunk with one value). Any other selector kind is not usable for a correction: the child is shown as a reply with that note. A range beyond the end of the parent is not applied, and a note says so.
-* **Without a selector** the child replaces the whole parent.
-* The corrected message is rendered as the **head** of the chain: its banner reads "correction of CALL #id" in green. The *original*, if the user opens it, is stamped **SUPERSEDED by #id** in red.
-* **Who may correct.** A correction is honoured only if its originator equals the parent's originator, or the child carries a SIG whose signature the receiver has verified (the reference code only checks that a SIG is present; a deployment SHOULD verify it). Otherwise the child is shown as a reply with the note "correction not from the original sender". The originator comes from `META AUTHOR` or, if there is none, from the transport.
-* **Chains and forks.** A correction may itself be corrected; the receiver follows valid supersede links to the newest version. If two valid corrections name one parent, that is a **conflict**: the receiver picks the one with the greater digest (so every receiver picks the same one), shows it, and flags "[conflicting corrections]".
+Relation code 3 and its fields are unchanged. A received proposal MUST be
+presented as a separate reply or standalone proposal, and MUST NOT modify the
+parent or change its authority. A selector identifies the intended change only:
+`ops` and `records` name ranges; `fields` names the intended fields and the
+proposal's `F` chunk carries suggested values. An absent selector proposes
+replacing the whole message but does not perform a replacement. Unsupported or
+unresolved selectors remain part of the received proposal.
+
+`META AUTHOR`, transport identity claims, a signature record, successful
+signature verification, arrival order and digest ordering cannot authorize a
+correction. V1 defines no trusted, object-specific correction authority. A
+receiver MUST NOT mark a parent superseded, follow a proposed correction as a
+new head, or prioritize the parent for eviction merely because a proposal
+exists. See [ADR 0040](../docs/adr/0040-untrusted-corrections.md).
 
 ### 28.7 Missing parents (orphans)
 
@@ -1527,7 +1540,7 @@ If the parent is not held (or the reference is ambiguous), the receiver:
 2. shows an amber banner **"ORIGINAL NOT RECEIVED: showing this message on its own"** under the header "re: CALL #id (relation)", and for a bbox selector, a line with the box in degrees;
 3. MAY send a **FETCH** (§28.9) for the parent, subject to the back-off rules there, and re-render when the parent arrives.
 
-A correction whose original is missing is shown as "correction of CALL #id (original not received)" with its own content. An ack whose original is missing says so on its card.
+A proposed correction whose original is missing is shown on its own, identified as a proposal that was not applied. An ack whose original is missing says so on its card.
 
 ### 28.8 Relation between PARTS and SCRIBE IDs
 
@@ -1575,10 +1588,10 @@ A node sends HAVE at most every 6 minutes and **only if its cache or its neighbo
 | store | size | rule |
 |---|---|---|
 | seen set | 4 bytes per ID, 4,096 IDs = **16 KiB** (1,024 IDs = 4 KiB on a small node) | oldest out |
-| payload cache | the node's budget, **16 KiB** default | policy `thread` (default): evict superseded originals first, then the oldest message of the least recently active thread. Policy `fifo`: oldest arrival first |
+| payload cache | the node's budget, **16 KiB** default | policy `thread` (default): evict the oldest message of the least recently active thread. A proposed correction does not mark its parent for eviction (§28.6). Policy `fifo`: oldest arrival first |
 | orphan holds | inside the payload cache | 1 hour, then dropped |
 
-In the simulation (40 messages, about 16 KiB in all, per-packet loss 5% to 60%) a cache of 1 KiB per node held 10% of the messages, 4 KiB 45%, 8 KiB 89% and 16 KiB 97%, with the orphan share falling from 90% to 5%. The two policies differ by a few percent and neither wins everywhere in this workload (at 4 KiB `thread` leaves 43% orphans against 51% for `fifo`; at 8 KiB `fifo` leaves 10% against 19%), so `fifo` is acceptable on a node that cannot track threads. A node with less than 4 KiB should keep only the seen set and relay without storing.
+In the historical simulation (before the correction eviction rule changed; 40 messages, about 16 KiB in all, per-packet loss 5% to 60%) a cache of 1 KiB per node held 10% of the messages, 4 KiB 45%, 8 KiB 89% and 16 KiB 97%, with the orphan share falling from 90% to 5%. The two policies differ by a few percent and neither wins everywhere in this workload (at 4 KiB `thread` leaves 43% orphans against 51% for `fifo`; at 8 KiB `fifo` leaves 10% against 19%), so `fifo` is acceptable on a node that cannot track threads. A node with less than 4 KiB should keep only the seen set and relay without storing.
 
 **Gateways.** A gateway to a text link (APRS) sends FETCH and HAVE as ASCII85 like any PARTS packet. A Winlink or e-mail gateway needs none of this: it carries the file form and the receiver computes the ID (the IDs of a stream and of its file form are equal). An email subject MAY carry the 8-byte ID in hex, so a mail client can thread messages.
 
@@ -1597,7 +1610,7 @@ Deduping by ID alone cuts the traffic by a factor of 68 but delivers fewer messa
 * **Nothing in this section breaks a v1 stream or packet.** `p` is lower case, so every v1 decoder skips it. A decoder that does not know it draws the message as a plain message; the reference to the parent is lost, nothing else. The default encoder does not set capability bit 16384 (§3.1.1); the capability class of 16384 is *ignorable*, so a decoder built to §3.1.1 accepts it whether or not it knows it.
 * **PARTS.** Kind 2 was reserved and *ignored*; control subtypes 2 and 3 were unassigned. A receiver built before this section ignores RELAY, FETCH and HAVE (it returns "unknown", at most a notice). A RELAY envelope that fails to parse is ignored, never forwarded.
 * **Mismatch policy.** An unknown relation, selector kind or ID length is *kept and shown*, not rejected. A parent that is missing, ambiguous, or in a different library version is rendered standalone, with the notice, as in §3.1. An overlay of a parent whose map the receiver cannot draw (no MAPVIEW) lists the map items as text. Nothing here makes a message *must-understand*: a stream whose renderer does not understand the reference is still a complete picture.
-* **Security.** An ID is not secret and proves nothing; a correction that matters is signed. A forwarded or fetched message is the original bytes, so a SIG on it still verifies (SIG covers the stream prefix, so do not rewrite `caps` on a signed message). A FETCH that cannot be answered costs the asker 7 bytes; nodes SHOULD rate-limit answers (at most 4 messages per FETCH, one answer per ID per 10 s). A node MUST NOT follow a reference automatically to a *remote* resource; every reference is to a message the node already holds or fetches over the same link. FETCH and HAVE move **messages**; a message obtained this way has exactly the authority of the same bytes received directly, which is none beyond its own signature. Dictionaries, packs and other canonical resources follow §32.3.1 whatever link carries them.
+* **Security.** An ID is not secret and does not prove authorship, conformance or correction authority. Even a verified signature does not authorize V1 replacement (§28.6). A forwarded or fetched message is the original bytes, so a SIG on it still verifies (SIG covers the stream prefix, so do not rewrite `caps` on a signed message). A FETCH that cannot be answered costs the asker 7 bytes; nodes SHOULD rate-limit answers (at most 4 messages per FETCH, one answer per ID per 10 s). A node MUST NOT follow a reference automatically to a *remote* resource; every reference is to a message the node already holds or fetches over the same link. FETCH and HAVE move **messages**; a message obtained this way has the same interpretation and authority requirements as a direct receipt. Neither the carrier, content ID nor a signature grants automatic authority. Dictionaries, packs and other canonical resources follow §32.3.1 whatever link carries them.
 
 ## 29. Equipment dictionary (x chunk, ext id 65, capability bit 32768)
 
@@ -2293,7 +2306,8 @@ value by the field's type:
 Only filled fields are sent (an empty ICS 213 is 4 bytes). A typed value is used **only** when it renders back to
 exactly the characters typed; anything else (`5:10 pm`, `pea`, `TNZ999`) is sent as text, so a form record is
 lossless. The receiver draws the form in the box from its schema (title band, labelled rows, wrapped long text, a grid
-per table with only the columns that have values) and exposes the values as lines. A form, field or code newer than
+per table with only the columns that have values) and exposes the values as lines. A viewer that caps the visible
+wrapped lines of a field marks the omission in the form without truncating the decoded value. A form, field or code newer than
 the receiver's dictionary skips the record with a notice. A sender that cannot assume ext 68 sends the drawn form
 (§30.6's rule applies: send whichever form the receivers can show).
 

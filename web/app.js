@@ -3,12 +3,14 @@ import { schematicRows, placeSchematics, partAt, describePart } from "./schemati
 import { radioControls } from "./radio/receiver.js";
 import { qsoCards } from "./qso-cards.js";
 import { mapDetail } from "./basemap.js";
+import { createPageNav } from "./pages.mjs";
 import { downloadBytes, formatBytes, loadCore } from "./core.js";
-import { animatedGif, recordWebm, webmType } from "./animation.js";
-import { playClip } from "./audio.js";
+import { MAX_INPUT_BYTES, checkInputSize, fetchBytes, fetchJson, readFileBytes } from "./receive-input.mjs";
+import { animatedGif, checkRasterSize, recordWebm, webmType } from "./animation.js";
+import { prepareScore, previewDuration, previewFps, scheduleScore } from "./audio.js";
 import {
   LIB2, LIB5, LIB10, airtime, appendOps, blankDoc, boxes, buildTree, clone, convertRepeats,
-  declareSymbolLibrary, defaultMap, dimHex, duplicateIds, filterHidden, findMap, groupIds, hitStack, hitsIn, lonLat,
+  declareSymbolLibrary, defaultMap, dimHex, drawingPages, duplicateIds, filterHidden, findMap, groupIds, hitStack, hitsIn, lonLat,
   makeSymbol, nextUserId, nudge, objectOps, pageSize, pngSize, removeIds, reorder, repeatedKeys,
   resolve, scaleSelection, setRotate, setTranslate, summary, symbolsInUse, toHex, ungroup, userSymbolIds,
 } from "./model.js";
@@ -17,6 +19,7 @@ const showMapDetail = mapDetail();
 let exporting = false;
 let cardForm;
 const $ = (id) => document.getElementById(id);
+const pageNav = createPageNav(showPage);
 const TOOLS = [
   ["select", "Select"], ["line", "Line"], ["polyline", "Polyline"], ["rect", "Rect"],
   ["ellipse", "Ellipse"], ["arc", "Arc"], ["text", "Text"], ["arrow", "Arrow"],
@@ -62,6 +65,8 @@ const state = {
   receipt: null,
   displayBytes: null,
   time: 0,
+  page: 0,
+  chunkPages: [],
   dirty: false,
   undo: [],
   redo: [],
@@ -180,7 +185,7 @@ function refresh(message, { updateProperties = true } = {}) {
 
 function receiver(bytes, time) {
   const { yaw, pitch, zoom } = state.orbit;
-  return JSON.parse(state.api.receiver_view(bytes, time, yaw, pitch, zoom));
+  return JSON.parse(state.api.receiver_view(bytes, time, yaw, pitch, zoom, state.page));
 }
 
 function paintFrame(info) {
@@ -213,9 +218,32 @@ function indexCommands(account) {
   for (const [i, chunk] of (state.doc?.chunks || []).entries()) {
     if (account.chunks?.[i]?.type === chunk.type) state.costs.set(chunk, account.chunks[i].bytes);
   }
-  state.treeRoots = state.doc ? buildTree(state.doc, state.costs) : [];
+  state.chunkPages = drawingPages(state.doc);
+  state.treeRoots = state.doc ? buildTree(state.doc, state.costs).filter(root =>
+    state.doc.chunks[root.chunk].type !== "D" || state.chunkPages[root.chunk] === state.page) : [];
   state.schematics = schematicRows(state.treeRoots, state.api, state.hidden);
   state.inspected = null;
+}
+
+function showPage(page) {
+  if (!state.bytes || state.page === page) return;
+  stopPlay();
+  state.page = page;
+  state.time = 0;
+  $("scrub").value = "0";
+  cancelPoints();
+  state.drag = null;
+  state.cycle = null;
+  state.nudges.clear();
+  state.selected = [];
+  $("popover").hidden = true;
+  if (state.doc) refresh();
+  else showBytes(state.bytes);
+}
+
+function onPage(id) {
+  const hit = resolve(state.doc, id);
+  return hit?.chunk.type === "D" && state.chunkPages[Number(/^c(\d+)/.exec(id)?.[1])] === state.page;
 }
 
 function showBytes(bytes) {
@@ -232,6 +260,7 @@ function showBytes(bytes) {
     };
   }
   paintFrame(info);
+  pageNav.show(info, state.page);
   $("bytes").textContent = formatBytes(state.bytes.length);
   const air = airtime(state.bytes.length);
   $("airtime").textContent = `${air.seconds.toFixed(2)} s on the air · ${air.data} frame${air.data === 1 ? "" : "s"} · mode ${air.mode}`;
@@ -266,8 +295,15 @@ function showBytes(bytes) {
     }
   }
   const timeline = info.timeline?.duration_ms || 0;
-  const audioTime = (info.audio || []).reduce((end, clip) => Math.max(end, playClip(clip, null, 0, 0, state.doc)), 0);
-  state.duration = Math.max(timeline / 1000, audioTime);
+  state.score = prepareScore(info.audio, state.doc);
+  const visual = previewDuration(timeline / 1000);
+  state.duration = Math.max(visual, state.score.duration);
+  if (state.score.limited || visual < timeline / 1000) {
+    const warning = document.createElement("p");
+    warning.className = "warn";
+    warning.textContent = "Playback stops at the receiver’s preview limit.";
+    notes.append(warning);
+  }
   $("play").disabled = !state.duration;
   $("scrub").disabled = !state.duration;
   $("scrub").max = String(Math.round(state.duration * 1000));
@@ -394,7 +430,7 @@ function toggleSelect(id) {
 
 function finishDraw(ops) {
   snapshot();
-  const id = appendOps(state.doc, ops);
+  const id = editAndRemap(() => appendOps(state.doc, ops, state.page));
   state.selected = [id];
   state.draft = null;
   state.points = [];
@@ -403,7 +439,9 @@ function finishDraw(ops) {
 }
 
 function onDown(ev) {
-  if (ev.button !== 0 || !state.doc) return;
+  if (ev.button !== 0) return;
+  if (state.viewOnly && !ev.altKey && pageNav.activateAt(state.view?.links, ...point(ev, false))) return;
+  if (!state.doc) return;
   if (cardForm.active) { cardForm.place(point(ev, false)); return; }
   const p = point(ev);
   if (state.tool === "part" || state.tool === "wire") {
@@ -416,7 +454,7 @@ function onDown(ev) {
       return;
     }
     const [hitX, hitY] = point(ev, false);
-    const ids = hitStack(state.nudges.size ? previewDoc(false) : state.doc, hitX, hitY, state.hidden);
+    const ids = hitStack(state.nudges.size ? previewDoc(false) : state.doc, hitX, hitY, state.hidden).filter(onPage);
     const previous = state.cycle;
     const repeat = previous && Math.hypot(ev.clientX - previous.x, ev.clientY - previous.y) < 5 &&
       previous.ids === ids.join() && ids.includes(state.selected[0]);
@@ -512,7 +550,7 @@ function spanEnd(ops, i) {
 }
 
 function overMap(p) {
-  const map = findMap(state.doc);
+  const map = findMap(state.doc, state.page);
   if (!map) return false;
   const x = map[1][0], y = map[1][1];
   return p[0] >= x && p[1] >= y && p[0] <= x + map[2] && p[1] <= y + map[3];
@@ -628,7 +666,7 @@ function onUp(ev) {
   if (state.draft.kind === "marquee") {
     const a = state.draft.a, b = state.draft.b;
     const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
-    state.selected = hitsIn(state.doc, x, y, Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
+    state.selected = hitsIn(state.doc, x, y, Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])).filter(onPage);
     state.draft = null;
     renderTree();
     renderProps();
@@ -680,7 +718,7 @@ function placeClick(p) {
     return;
   }
   if (state.tool === "pin") {
-    let map = findMap(state.doc);
+    let map = findMap(state.doc, state.page);
     const extra = [];
     if (!map) {
       map = defaultMap([40, 40]);
@@ -713,7 +751,14 @@ function placeClick(p) {
 async function placeImage(p) {
   const file = $("image-file").files && $("image-file").files[0];
   if (!file) { setStatus("Choose an image file, then click the page."); return; }
-  const bytes = new Uint8Array(await file.arrayBuffer());
+  let bytes;
+  try {
+    // Hex costs two UTF-8 bytes per image byte, before editor JSON overhead.
+    bytes = await readFileBytes(file, Math.floor(MAX_INPUT_BYTES / 2) - 4096);
+  } catch (err) {
+    setStatus(String(err.message || err));
+    return;
+  }
   const [w, h] = pngSize(bytes);
   const scale = Math.min(1, 180 / Math.max(w, h, 1));
   const dw = Math.max(1, Math.round(w * scale));
@@ -744,7 +789,7 @@ function finishPoly() {
   const cx = sx / pts.length, cy = sy / pts.length;
   const local = pts.map((p) => [Math.round(p[0] - cx), Math.round(p[1] - cy)]);
   if (state.tool === "path") {
-    let map = findMap(state.doc);
+    let map = findMap(state.doc, state.page);
     const head = [];
     if (!map) {
       map = defaultMap([40, 40]);
@@ -1356,6 +1401,7 @@ function clearView() {
   state.mapZoom = 1;
   state.mapPan = { x: 0, y: 0 };
   state.time = 0;
+  state.page = 0;
   state.viewOnly = false;
   state.points = [];
   state.draft = state.drag = null;
@@ -1425,14 +1471,17 @@ function exportSource() {
   const bytes = state.bytes;
   const { yaw, pitch, zoom } = state.orbit;
   const hide = !$("include-verify").checked;
+  const page = state.page;
   const transform = mapTransform();
   const mapAdjusted = state.mapZoom !== 1 || state.mapPan.x !== 0 || state.mapPan.y !== 0;
   return (time) => {
-    const info = JSON.parse(state.api.receiver_export(bytes, time, hide, yaw, pitch, zoom));
-    if (!mapAdjusted) return info.svg;
-    const svg = new DOMParser().parseFromString(info.svg, "image/svg+xml").documentElement;
-    groupDrawing(svg, transform);
-    return new XMLSerializer().serializeToString(svg);
+    const info = JSON.parse(state.api.receiver_export(bytes, time, hide, yaw, pitch, zoom, page));
+    if (mapAdjusted) {
+      const svg = new DOMParser().parseFromString(info.svg, "image/svg+xml").documentElement;
+      groupDrawing(svg, transform);
+      info.svg = new XMLSerializer().serializeToString(svg);
+    }
+    return info;
   };
 }
 
@@ -1447,13 +1496,14 @@ function loadSvg(svg) {
   });
 }
 
-async function rasterFrame(svg) {
+async function rasterFrame({ svg, width, height }) {
+  checkRasterSize(width, height);
   const img = await loadSvg(svg);
-  if (img.naturalWidth > 4096 || img.naturalHeight > 4096) throw new Error("Frame exceeds the 4096-pixel preview limit.");
+  checkRasterSize(img.naturalWidth, img.naturalHeight);
   const canvas = document.createElement("canvas");
-  canvas.width = img.naturalWidth || 800;
-  canvas.height = img.naturalHeight || 500;
-  canvas.getContext("2d").drawImage(img, 0, 0);
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext("2d").drawImage(img, 0, 0, width, height);
   return canvas;
 }
 
@@ -1497,19 +1547,19 @@ function pdfFromJpeg(jpeg, w, h) {
 }
 
 async function exportFrame(kind) {
-  const svg = exportSource()(state.time || 0);
-  if (!svg) return;
+  const frame = exportSource()(state.time || 0);
+  if (!frame.svg) return;
   if (kind === "svg") {
-    downloadBytes(drawingFilename(".svg", "frame"), new TextEncoder().encode(svg), "image/svg+xml");
+    downloadBytes(drawingFilename(".svg", "frame"), new TextEncoder().encode(frame.svg), "image/svg+xml");
   } else {
-    const canvas = await rasterFrame(svg);
+    const canvas = await rasterFrame(frame);
     const type = kind === "jpeg" || kind === "pdf" ? "image/jpeg" : "image/png";
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, 0.92));
     const bytes = new Uint8Array(await blob.arrayBuffer());
     if (kind === "pdf") downloadBytes(drawingFilename(".pdf", "frame"), pdfFromJpeg(bytes, canvas.width, canvas.height), "application/pdf");
     else downloadBytes(drawingFilename(kind === "jpeg" ? ".jpg" : ".png", "frame"), bytes, type);
   }
-  setStatus("Exported the current frame.");
+  setStatus("Exported the current page and frame, not the whole document.");
 }
 
 async function exportAnimation(kind) {
@@ -1537,6 +1587,7 @@ async function exportAnimation(kind) {
 }
 
 async function openBytes(bytes, name) {
+  checkInputSize(bytes.byteLength);
   cardForm.close();
   clearView();
   state.receipt = null;
@@ -1601,7 +1652,7 @@ function stopPlay() {
   $("play").textContent = "Play";
   if (state.raf) cancelAnimationFrame(state.raf);
   state.raf = 0;
-  if (state.actx) { state.actx.close(); state.actx = null; }
+  if (state.actx) { state.actx.close().catch(() => {}); state.actx = null; }
 }
 
 function showPopover(id) {
@@ -1669,17 +1720,30 @@ function play() {
   if (state.raf) { stopPlay(); return; }
   if (!state.duration) return;
   if (state.time >= state.duration) seek(0);
-  if (state.view.audio?.length) {
+  if (state.score?.events.length) {
     const ctx = new AudioContext();
     state.actx = ctx;
-    for (const clip of state.view.audio) playClip(clip, ctx, ctx.currentTime, state.time, state.doc);
+    scheduleScore(state.score, ctx, ctx.currentTime, state.time);
   }
   $("play").textContent = "Pause";
   const start = performance.now() - state.time * 1000;
-  const frame = () => {
-    const time = (performance.now() - start) / 1000;
-    seek(Math.min(time, state.duration));
-    if (time >= state.duration) {
+  const fps = previewFps(state.view.timeline?.fps);
+  let lastSample = -1;
+  const frame = now => {
+    const time = Math.max(0, (now - start) / 1000);
+    const complete = time >= state.duration;
+    const sample = complete ? state.duration : Math.floor(time * fps) / fps;
+    if (sample !== lastSample) {
+      try {
+        seek(sample);
+        lastSample = sample;
+      } catch (err) {
+        stopPlay();
+        setStatus(String(err.message || err));
+        return;
+      }
+    }
+    if (complete) {
       stopPlay();
       if (state.view.timeline?.loop) play();
     } else state.raf = requestAnimationFrame(frame);
@@ -1717,11 +1781,17 @@ function onKey(ev) {
 }
 
 async function openSample(item, { onlyIfEmpty = false } = {}) {
-  const res = await fetch(item.file);
-  const body = res.ok ? await res.arrayBuffer() : null;
   if (onlyIfEmpty && state.doc) return;
-  if (!body) { setStatus("Could not fetch " + item.file); return; }
-  const bytes = new Uint8Array(body);
+  let bytes;
+  try {
+    // The Pages catalog points to bundled files, not inline data/base64 URLs.
+    if (!/^samples\/[a-zA-Z0-9_-]+\.sbrd$/.test(item.file)) throw Error("Invalid sample file path");
+    bytes = await fetchBytes(item.file);
+  } catch (err) {
+    setStatus("Could not fetch " + item.file + ": " + String(err.message || err));
+    return;
+  }
+  if (onlyIfEmpty && state.doc) return;
   document.querySelectorAll("#samples button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === item.id ? "true" : "false"));
   await openBytes(bytes, item.title);
 }
@@ -1762,11 +1832,15 @@ async function main() {
   $("symbol-search").addEventListener("input", renderLibraries);
   renderLibraries();
   $("new").addEventListener("click", newDrawing);
+  async function openFile(file) {
+    try { await openBytes(await readFileBytes(file), file.name); }
+    catch (err) { setStatus(String(err.message || err)); }
+  }
   async function openSelectedFile() {
     const file = $("file").files[0];
     if (!file) return;
     $("file").value = "";
-    await openBytes(new Uint8Array(await file.arrayBuffer()), file.name);
+    await openFile(file);
   }
   $("file").addEventListener("change", openSelectedFile);
   // A file selected while WASM was starting is already in the input.
@@ -1825,7 +1899,7 @@ async function main() {
   $("orbit-reset").addEventListener("click", () => { state.orbit = { yaw: 0, pitch: 0, zoom: 0 }; refresh(""); });
   $("view").addEventListener("wheel", (ev) => {
     if (!state.doc) return;
-    const map = findMap(state.doc);
+    const map = findMap(state.doc, state.page);
     if (!map) return;
     const p = point(ev);
     const x = map[1][0], y = map[1][1];
@@ -1847,15 +1921,17 @@ async function main() {
   view.addEventListener("drop", async (ev) => {
     ev.preventDefault();
     const file = ev.dataTransfer.files && ev.dataTransfer.files[0];
-    if (file) await openBytes(new Uint8Array(await file.arrayBuffer()), file.name);
+    if (file) await openFile(file);
   });
-  const catalog = await fetch("samples/catalog.json").then((r) => r.json());
+  const catalog = await fetchJson("samples/catalog.json");
   const samples = $("samples");
   for (const item of catalog) {
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.id = item.id;
-    button.innerHTML = `${item.title}<small>${item.about}</small>`;
+    const about = document.createElement("small");
+    about.textContent = item.about;
+    button.append(document.createTextNode(item.title), about);
     button.addEventListener("click", () => openSample(item));
     samples.append(button);
   }

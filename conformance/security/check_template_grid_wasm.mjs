@@ -42,13 +42,46 @@ for (const {name, spec, hex} of headers) {
 }
 console.log(`Production WASM optional TPLREF headers: ${headers.length} passed.`);
 
-for (const [hex, damaged] of [["48001b00", true], ["080102ae050304feaa4c05", false]]) {
+function viewReference(hex) {
   const doc = {version: 1, caps: 0, libset: 1, form: "file", chunks: [
     {type: "H", w: 640, h: 408, bg: 0, ops: []},
     {type: "x", ext_id: 67, cmode: 0, data: {$hex: hex}, ops: []},
   ]};
   const card = exchange(Buffer.from(JSON.stringify(doc)), wasm.scribe_encode);
   assert.equal(JSON.parse(exchange(card, wasm.scribe_doc)).chunks[1].data.$hex, hex);
-  const view = JSON.parse(exchange(card, n => wasm.scribe_view(n, 0, 0)));
+  return JSON.parse(exchange(card, n => wasm.scribe_view(n, 0, 0)));
+}
+
+for (const [hex, damaged] of [["48001b00", true], ["080102ae050304feaa4c05", false]]) {
+  const view = viewReference(hex);
   assert.equal(view.notices.some(message => message.includes("could not be read")), damaged, hex);
 }
+
+const fallbacks = JSON.parse(readFileSync(new URL("../../spec/library/receiver-fallback-vectors.json", import.meta.url)));
+for (const {name, hex, extras, note} of fallbacks) {
+  const view = viewReference(hex);
+  assert.ok(view.svg.includes("<path"), name);
+  assert.deepEqual(view.extra_fields.map(({id, label, value}) => [id, label, value]), extras, name);
+  if (note) assert.ok(view.notices.some(message => message.includes(note)), name);
+  else assert.deepEqual(view.notices, [], name);
+}
+console.log(`Production WASM receiver fallbacks: ${fallbacks.length} passed.`);
+
+// Unknown templates add a marked warning banner over the selected drawing.
+function artwork(svg) {
+  return svg.replace(/<path\b[^>]* class="scribe-notice"[^>]*\/>/g, "");
+}
+
+const families = JSON.parse(readFileSync(new URL("../../spec/library/family-fallback-vectors.json", import.meta.url)));
+for (const {name, hex, template, style} of families) {
+  const actual = viewReference(hex);
+  // A global spare with non-QSL slots uses the generic label/value drawing.
+  const id = template ?? 240;
+  const idBytes = id < 128 ? [id] : [(id & 127) | 128, id >> 7];
+  const header = style ? [0x18, ...idBytes, style] : [0x08, ...idBytes];
+  const direct = viewReference(Buffer.from([...header, 1, 0x4c, 5]).toString("hex"));
+  assert.ok(actual.notices.some(message => message.includes("default layout")), name);
+  assert.equal(artwork(actual.svg), artwork(direct.svg), name);
+  assert.deepEqual(actual.extra_fields, direct.extra_fields, name);
+}
+console.log(`Production WASM family fallback vectors: ${families.length} passed.`);

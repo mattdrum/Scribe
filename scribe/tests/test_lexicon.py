@@ -128,6 +128,15 @@ def test_newer_codes_render_as_unknown_and_warn():
     assert any("Upgrade recommended" in w for w in info["warnings"])
 
 
+def test_future_phrase_shows_prefix_and_preserves_opaque_suffix():
+    unknown = L.Seg("phrase", (99999, False, [[L.Seg("lit", "W1AW")]]), True)
+    text = L.Text([L.Seg("lit", "CQ"), unknown, L.Seg("term", 0)])
+    raw = L.encode(text)
+    received = L.decode(raw)
+    assert L.render(received, LX) == "CQ [phrase #99999]"
+    assert L.encode(received) == raw
+
+
 def test_reserved_flags_and_damage_are_ignorable():
     with pytest.raises(ValueError):
         L.decode(bytes([1, 0x80, 0]))

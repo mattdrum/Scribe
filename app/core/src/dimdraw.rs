@@ -146,7 +146,7 @@ fn text(it: &mut Interp, s: &str, x: f64, y: f64, size: f64, align: u8) {
     if s.is_empty() || !label_size_ok(it, s) || !it.spend(s.len()) {
         return;
     }
-    let fid = it.st.font.min(19);
+    let fid = it.st.font;
     // Compute work without constructing glyph or stroke vectors. Allocation
     // can proceed only after all of this label's geometry has been admitted.
     let work = s.chars().fold(0usize, |n, ch| {

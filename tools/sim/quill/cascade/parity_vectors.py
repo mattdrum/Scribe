@@ -42,6 +42,8 @@ def main():
                 profile=name,
                 db=int(db),
                 draw=i,
+                header_format="legacy-length-only",
+                legacy_context={"HF250": "compact DATA", "ack15": "ACK"}[mode],
             )
         if len(fixtures) == len(WANTED):
             break

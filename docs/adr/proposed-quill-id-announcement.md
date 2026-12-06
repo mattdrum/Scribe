@@ -22,7 +22,9 @@ These are generated audio measurements. The default 99%-power and −26 dB spect
 
 ## Proposed ID record and compatibility
 
-Ordinary identity, ACK and DATA framing stay byte-identical. A supporting receiver recognizes a supplementary identity record in the same keyed emission. Legacy receivers can still decode the preceding baseline frame and CW. They ignore the unknown protected information length. Reusing the legacy 28-byte identity would change its CRC or field meaning for old receivers. Encoding the URI as a normal directed DATA message could trigger an ACK. A distinct identity record avoids training the peer or eliciting a response.
+The embedded DATA and ACK audio fixtures in the mocked station tests use the **legacy length-only HF250 header**. Compact DATA has protected word + CRC `007C A214` and a locally supplied session/source binding. ACK uses `000F ECE0`. The [cascade IQ fixture manifest](../../quill/modem/fixtures/hf250-cascade/index.json) records the legacy kind for each file. These recordings test historical replay. The revision-1 proposal (#135) assigns `117C 9256` and `120F 89F1` to the corresponding DATA and ACK headers.
+
+Ordinary identity, ACK and DATA bodies stay byte-identical. A supporting receiver recognizes a supplementary identity record in the same keyed emission. Legacy receivers can still decode the preceding baseline frame and CW. They ignore the unknown protected information length. Reusing the legacy 28-byte identity would change its CRC or field meaning for old receivers. Encoding the URI as a normal directed DATA message could trigger an ACK. A distinct identity record avoids training the peer or eliciting a response.
 
 | Field | Encoding |
 |---|---|
@@ -30,6 +32,6 @@ Ordinary identity, ACK and DATA framing stay byte-identical. A supporting receiv
 | Text length | One unsigned octet, exact number of following ASCII octets |
 | Information | Literal `DE `, valid local call, one space, text. No terminator |
 | Integrity | Big-endian CRC-32/ISO-HDLC over type, length and information |
-| Padding and PHY | Zero-fill to the smallest sufficient information length in {64,80}. Existing protected length, FEC, pilots and HF250 modulation. Reject other tags, malformed text, CRC failure, noncanonical length and nonzero fill |
+| Padding and PHY | Zero-fill to the smallest sufficient information length in {64,80}. The experimental capture uses the legacy length-only encoder, FEC, pilots and HF250 modulation. Revision 1 in #135 assigns no profile to these lengths. Reject other tags, malformed text, CRC failure, noncanonical length and nonzero fill |
 
 The field receiver uses `listen LANE id` for a 48 s observation, enough for one complete 45 s closing burst with a short noise prefix. The file receiver recognizes the same record on the normal discovery path. The console logs canonical ASCII in the per-burst CSV under `event=rx-announcement` and `state`. Supporting terminals render a clickable HTTPS link. For a physical console without clickable links, run `python -m quill.onair.console announcements BURST_LOG.csv > received-ids.html` and open the local file. It contains visible anchor text and has no script or radio access. Review the field allocation and demonstration code together. [Vectors](../../conformance/proposals/quill-id-info.json) · [Wire parser](../../quill/modem/announce.py) · [Mocked bench and receiver replay](../../quill/onair/test_announcement.py)

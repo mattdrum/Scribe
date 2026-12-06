@@ -64,6 +64,7 @@ def test_normal_mode_cannot_announce(station, monkeypatch, capsys):
 def test_data_and_automatic_ack_never_attempt_or_log_an_announcement(
     station, monkeypatch
 ):
+    """Embedded DATA and ACK fixtures use legacy length-only PHY headers (007C and 000F)."""
     keyed = simulate(station, monkeypatch)
     station.command(["testing", "on"])
     station.command(["announce", "on"])

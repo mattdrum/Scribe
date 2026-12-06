@@ -1,5 +1,6 @@
 {
   "status": "proposed",
+  "scope": "Announcement body octets only. The mocked DATA and ACK waveforms use legacy length-only headers.",
   "records": [
     {
       "valid": true,

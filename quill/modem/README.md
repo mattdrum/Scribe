@@ -27,6 +27,8 @@ python -m unittest -q quill.modem.test_m1
 
 ### Frozen replay checks
 
+The two M1 WAVs below carry legacy explicit DATA (protected word `0086`). The [cascade IQ captures](fixtures/hf250-cascade/index.json) also use the legacy length-only header. Their manifest supplies the frame kind for replay: compact DATA (`007C`) or bitmap ACK (`000F`).
+
 | Capture | Expected RX outcome |
 |---|---|
 | [Positive WAV](fixtures/m1-seed8101/samples.wav), seed 8101 | 11 exact bytes (`51 55 49 4c 4c 20 4d 31 00 ff 0a`), onset tick 3000. Virtual PTT on at 2000, release at 42280 and RX-ready at 43280. |

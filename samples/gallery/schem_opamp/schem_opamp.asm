@@ -1,4 +1,4 @@
-; SCRIBE assembly (358 bytes)
+; SCRIBE assembly (356 bytes)
 .scribe {'version': 1, 'caps': 4097, 'libset': 1, 'form': 'file'}  ; caps: text schematic
 .chunk H {'w': 860, 'h': 274, 'bg': 17}
 COLOR 16, 255, 253, 248  ; #fffdf8
@@ -23,4 +23,4 @@ WIDTH 2
 TSIZE 8
 TALIGN 2
 TCOLOR 20
-TEXT (852, 266), 'K4MBD  Chuckey TN  EM86'
+TEXT (852, 266), 'N0SIM  Redford TN  FN42'

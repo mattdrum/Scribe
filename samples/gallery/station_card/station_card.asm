@@ -1,4 +1,4 @@
-; SCRIBE assembly (546 bytes)
+; SCRIBE assembly (548 bytes)
 .scribe {'version': 1, 'caps': 1, 'libset': 1, 'form': 'file'}  ; caps: text
 .chunk H {'w': 640, 'h': 420, 'bg': 17}
 COLOR 16, 246, 241, 231  ; #f6f1e7
@@ -21,7 +21,7 @@ WIDTH 8
 FONT 1
 TSIZE 44
 TCOLOR 2
-TEXT (24, 58), 'K4MBD'
+TEXT (24, 58), 'N0SIM'
 WIDTH 4
 TSIZE 14
 TALIGN 2
@@ -30,7 +30,7 @@ TEXT (616, 40), 'STATION CARD'
 WIDTH 2
 TSIZE 11
 TCOLOR 2
-TEXT (616, 62), 'Chuckey, Tennessee  EM86pe'
+TEXT (616, 62), 'Redford, Tennessee  FN42ab'
 WIDTH 4
 TALIGN 0
 TCOLOR 21

@@ -6,19 +6,19 @@ Bytes on air. *UTF-8* is the raw text; *str* the existing string coding (raw or 
 |---|---|---:|---:|---:|---|---|---|
 | name | `John Smith` | 10 | 7 | 5 | 25/25/25 | 20/20/20 | lexicon 20 |
 | name | `Mary Johnson` | 12 | 8 | 5 | 26/26/26 | 20/20/20 | lexicon 20 |
-| name | `Matthew Drummond` | 16 | 12 | 8 | 30/30/30 | 23/23/23 | lexicon 23 |
-| name | `MATTHEW DRUMMOND` | 16 | 11 | 8 | 29/29/29 | 23/23/23 | lexicon 23 |
-| name (surname not in top 10k) | `Matthew Drummonds` | 17 | 12 | 13 | 30/30/30 | 28/28/28 | lexicon 28 |
-| CW exchange | `W1AW DE K4MBD TNX FER CALL UR RST 599 599 NAME HR MATTHEW...` | 85 | 62 | 59 | 80/80/80 | 74/74/74 | lexicon 74 |
-| CW contest | `TU K4MBD 5NN TN` | 15 | 16 | 15 | 34/34/34 | 30/30/30 | lexicon 30 |
-| FT8 QSO log | `CQ K4MBD EM86 / K4MBD W1AW FN31 / W1AW K4MBD -10 / K4MBD W1AW R...` | 90 | 92 | 92 | 120/118/116 | 107/84/84 | lexicon+robust 84 |
-| net check-in | `NET CONTROL THIS IS K4MBD CHECKING IN NO TRAFFIC MATTHEW ...` | 67 | 42 | 31 | 60/60/60 | 46/46/46 | lexicon 46 |
-| net check-in (QN) | `QNI K4MBD NO TRAFFIC` | 20 | 19 | 15 | 37/37/37 | 30/30/30 | lexicon 30 |
+| name | `Cameron Callahan` | 16 | 11 | 7 | 29/29/29 | 22/22/22 | lexicon 22 |
+| name | `CAMERON CALLAHAN` | 16 | 10 | 7 | 28/28/28 | 22/22/22 | lexicon 22 |
+| name (surname not in top 10k) | `Cameron Notlisted` | 17 | 11 | 13 | 29/29/29 | 28/28/28 | lexicon 28 |
+| CW exchange | `W1AW DE N0SIM TNX FER CALL UR RST 599 599 NAME HR CAMERON...` | 85 | 55 | 53 | 73/73/73 | 68/68/68 | lexicon 68 |
+| CW contest | `TU N0SIM 5NN TN` | 15 | 16 | 15 | 34/34/34 | 30/30/30 | lexicon 30 |
+| FT8 QSO log | `CQ N0SIM FN42 / N0SIM W1AW FN31 / W1AW N0SIM -10 / N0SIM W1AW R...` | 90 | 76 | 76 | 104/104/104 | 91/91/91 | lexicon 91 |
+| net check-in | `NET CONTROL THIS IS N0SIM CHECKING IN NO TRAFFIC CAMERON ...` | 67 | 36 | 31 | 54/54/54 | 46/46/46 | lexicon 46 |
+| net check-in (QN) | `QNI N0SIM NO TRAFFIC` | 20 | 16 | 15 | 34/34/34 | 30/30/30 | lexicon 30 |
 | radiogram text | `ARL FIFTY ARL SIXTY TWO` | 23 | 16 | 7 | 34/34/34 | 22/22/22 | lexicon 22 |
-| greeting | `73 and Merry Christmas de K4MBD` | 31 | 22 | 15 | 40/40/40 | 30/30/30 | lexicon 30 |
-| greeting | `Happy New Year 2027 de K4MBD` | 28 | 21 | 20 | 39/39/39 | 35/35/35 | lexicon 35 |
+| greeting | `73 and Merry Christmas de N0SIM` | 31 | 19 | 14 | 37/37/37 | 29/29/29 | lexicon 29 |
+| greeting | `Happy New Year 2027 de N0SIM` | 28 | 18 | 17 | 36/36/36 | 32/32/32 | lexicon 32 |
 | greeting | `Happy Birthday, John` | 20 | 13 | 6 | 31/31/31 | 21/21/21 | lexicon 21 |
-| POTA spot | `K4MBD 14.074 FT8 US-2942 Davy Crockett Birthplace State P...` | 87 | 71 | 63 | 89/89/89 | 78/78/78 | lexicon 78 |
+| POTA spot | `N0SIM 14.074 FT8 US-2942 Davy Crockett Birthplace State P...` | 87 | 69 | 59 | 87/87/87 | 74/74/74 | lexicon 74 |
 | POTA reference only | `US-2942` | 7 | 8 | 8 | 26/26/26 | 23/23/23 | lexicon 23 |
 | equipment in text | `Rig here is an Icom IC-7300 at 100 W into a dipole` | 50 | 30 | 30 | 48/48/48 | 45/45/45 | lexicon 45 |
 | too short to gain | `OK` | 2 | 3 | 5 | 21/21/21 | 20/20/20 | lexicon 20 |
@@ -28,5 +28,5 @@ Bytes on air. *UTF-8* is the raw text; *str* the existing string coding (raw or 
 
 | sample | plain TEXT stream (raw/robust/dict) | lexicon stream (raw/robust/dict) | chosen |
 |---|---|---|---|
-| pota_spot | 153/153/153 | 152/152/152 | lexicon + raw = 152 B |
-| holiday_qsl | 320/180/180 | 309/166/166 | lexicon + robust = 166 B |
+| pota_spot | 151/151/151 | 148/148/148 | lexicon + raw = 148 B |
+| holiday_qsl | 313/173/173 | 303/160/160 | lexicon + robust = 160 B |

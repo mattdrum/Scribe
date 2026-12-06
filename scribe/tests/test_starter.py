@@ -39,7 +39,7 @@ def pixels(doc, scale=1.0):
 
 # ------------------------------------------------------------------ slots
 @pytest.mark.parametrize("name,val", [
-    ("call", "N0SIM"), ("call", "VE3/N0SIM/P"), ("grid", "AA00aa"), ("grid", "FN31"), ("grid", "AA00aa"), ("grid", "RR99xx"),
+    ("call", "N0SIM"), ("call", "VE3/N0SIM/P"), ("grid", "FN42ab"), ("grid", "FN31"), ("grid", "AA00aa"), ("grid", "RR99xx"),
     ("date", "2026-12-02"), ("date", "2020-01-01"), ("utc", "0000"), ("utc", "2359"), ("band", "20 m"), ("band", "70 cm"),
     ("band", "other"), ("mode", "FT8"), ("mode", "SSB"), ("mode", "Weird-Mode"), ("rst_s", "599"), ("rst_s", "59"),
     ("rst_s", "-06"), ("rst_s", "+05"), ("freq", "14.074"), ("freq", "7.0745"), ("freq", "144.39"), ("snr", -12),
@@ -82,12 +82,12 @@ def test_bad_slot_values_raise():
 
 
 def test_field_language():
-    flat = SL.flat({"call": "N0SIM", "qth": "Riverbend"})
+    flat = SL.flat({"call": "N0SIM", "qth": "Redford, TN"})
     f = SL.expand_field
     assert f("{call}", flat) == "N0SIM"
     assert f("{call} {name}", flat) == ""                       # an absent slot empties the field
     assert f("{name|OM}", flat) == "OM"                         # ... unless it has a default
-    assert f("{call}{? - {qth}?}{? - {grid}?}", flat) == "N0SIM - Riverbend"
+    assert f("{call}{? - {qth}?}{? - {grid}?}", flat) == "N0SIM - Redford, TN"
     assert f("73", flat) == "73"
 
 
@@ -157,7 +157,7 @@ def test_every_block_with_every_kind_of_theme(name, theme):
 
 def test_block_place_accepts_slots_as_keywords_and_rejects_typos():
     b = Builder(300, 60, bg="#ffffff")
-    BL.place(b, "header", 4, 4, 292, 52, theme="modern", call="N0SIM", name="Riley")
+    BL.place(b, "header", 4, 4, 292, 52, theme="modern", call="N0SIM", name="Cameron")
     with pytest.raises(TypeError):
         BL.place(b, "header", 4, 4, 292, 52, nope=1)
 

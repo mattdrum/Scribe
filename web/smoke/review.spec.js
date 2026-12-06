@@ -16,7 +16,7 @@ const gallery = file("../../app/web/examples/");
 
 async function opened(page) {
   await page.goto("/");
-  await expect(page.locator("#bytes")).toContainText("497 bytes");
+  await expect(page.locator("#bytes")).toContainText("496 bytes");
 }
 
 async function load(page, name, buffer) {

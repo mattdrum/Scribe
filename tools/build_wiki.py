@@ -231,7 +231,7 @@ def _starter_examples():
         "from scribe import templates, blocks",
         "templates.list()                                   # id, key, family, size, slots, example data",
         "doc = templates.fill('pota-l', theme='nautical', accent='#00a86b',",
-        "                     call='K4XYZ', name='Alex', grid='EM86qe',",
+        "                     call='K4XYZ', name='Alex', grid='FN42cd',",
         "                     their_call='W1AW', park_ref='K-4571')   # plain SCRIBE, any receiver draws it",
         "ref = templates.fill_ref('pota-l', theme='nautical', ...)   # by reference; needs the pack at the receiver",
         "blocks.place(builder, 'qso_table', 20, 200, 600, 100, theme='dark', qsos=[...])",
@@ -411,7 +411,7 @@ def _gallery():
     # The table's [name](name/name.png) also got the prefix. Good.
     body = (
         "Each sample is reproduced from `samples/gallery/build.py`. "
-        "QSL cards use K4MBD, Matthew, Chuckey, Tennessee, EM86.\n\n"
+        "QSL cards use N0SIM, Cameron, Redford, Tennessee, FN42.\n\n"
         + readme
         + "\n\n## References, threads and store-and-forward\n\n"
         + _refs_samples("###").split("\n", 2)[2].lstrip()

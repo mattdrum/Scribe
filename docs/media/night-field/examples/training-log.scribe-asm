@@ -1,0 +1,35 @@
+; SCRIBE assembly (462 bytes)
+.scribe {'version': 1, 'caps': 33, 'libset': 1, 'form': 'file'}  ; caps: text records
+.chunk H {'w': 700, 'h': 360, 'bg': 17}
+COLOR 16, 255, 253, 248  ; #fffdf8
+COLOR 17, 29, 53, 87  ; #1d3557
+COLOR 18, 255, 210, 63  ; #ffd23f
+COLOR 19, 26, 26, 26  ; #1a1a1a
+COLOR 20, 244, 241, 234  ; #f4f1ea
+.chunk D {'pass_': 0}
+FILL 17
+STROKE 18
+RECT (0, 0), 700, 360
+FILL 18
+STROKE 0
+RECT (0, 0), 700, 28
+WIDTH 4
+FONT 1
+TSIZE 13
+TCOLOR 2
+TEXT (10, 20), 'CONTEST LOG  (ADIF records in the file)'
+WIDTH 2
+TSIZE 9
+TALIGN 2
+TCOLOR 19
+TEXT (692, 20), 'FT8'
+TALIGN 0
+TCOLOR 20
+FILL 21
+STROKE 18
+TSIZE 12
+TABLE (16, 48), (1, [70, 100, 90, 80, 80, 80], 30, [['UTC', 'Call', 'MHz', 'Sent', 'Rcvd', 'Grid'], ['1432', 'N0SIM', '14.074', '-10', '-08', 'AA00'], ['1435', 'N1SIM', '14.074', '-10', '-08', 'AA00'], ['1438', 'N2SIM', '7.074', '-10', '-08', 'AA00'], ['1441', 'N3SIM', '21.074', '-10', '-08', 'AA00']])
+.chunk r {}
+QSO [('CALL', 'N1SIM'), ('QSO_DATE', 20789), ('TIME_ON', 872), ('FREQ', 14074000), ('MODE', 8), ('RST_SENT', '+00'), ('RST_RCVD', '-08'), ('STATION_CALLSIGN', 'N0SIM'), ('OPERATOR', 'N0SIM'), ('TX_PWR', 5)]
+QSO [('CALL', 'N2SIM'), ('QSO_DATE', 20789), ('TIME_ON', 876), ('FREQ', 14074000), ('MODE', 8), ('RST_SENT', '+00'), ('RST_RCVD', '-12'), ('STATION_CALLSIGN', 'N0SIM'), ('OPERATOR', 'N0SIM'), ('TX_PWR', 5)]
+QSO [('CALL', 'N3SIM'), ('QSO_DATE', 20789), ('TIME_ON', 881), ('FREQ', 7074000), ('MODE', 8), ('RST_SENT', '+00'), ('RST_RCVD', '-04'), ('STATION_CALLSIGN', 'N0SIM'), ('OPERATOR', 'N0SIM'), ('TX_PWR', 5)]

@@ -1,6 +1,6 @@
 # Shared board on a net or QSO
 
-**Draft decision for Matthew.** A public scratch pad lets operators add marks, notes and display-only erasures in their existing turns. Ten ordinary SCRIBE objects in the exercise use 536 B. A receiver can reconstruct the same drawing after losses or different arrival orders. The sole proposed wire assignment is the meaning of one extension relation, `hide`. Its numeric value competes with a reservation proposed in #93. The example bytes are for offline review. [Session and replay guide](../research/shared-board/README.md) · [Draft registry question in #93](https://github.com/mattdrum/Scribe/blob/771001a/docs/adr/0051-versioned-form-records.md)
+**Board behaviour and hide allocation remain proposed. Matthew decided the REF width on December 6, 2026.** A public scratch pad lets operators add marks, notes and display-only erasures in their existing turns. Ten ordinary SCRIBE objects in the exercise use 536 B. A receiver can reconstruct the same drawing after losses or different arrival orders. The sole proposed wire assignment is the meaning of one extension relation, `hide`. Its numeric value competes with a reservation proposed in #93. The example bytes are for offline review. [Session and replay guide](../research/shared-board/README.md) · [Draft registry question in #93](https://github.com/mattdrum/Scribe/blob/771001a/docs/adr/0051-versioned-form-records.md)
 
 ## Objects and epoch boundaries
 
@@ -11,7 +11,9 @@
 | Snapshot | Compiler renders the visible board into a new ordinary, independently readable root card. Add `root → old epoch` and one eight-byte `quote` per source-operation row. | Read the new drawing immediately. Number source rows in order across all `p` chunks, skipping non-quotes. Include considered hides, undone hides and unapplied requests in the audit rows. Open a source on demand. |
 | Clear | Start another blank root. The standalone 400 × 240 canvas here costs 12 B. | Close the former epoch locally and show a fresh canvas. Keep the old history and its late arrivals. |
 
-The snapshot lists “Sources 1 through 10.” Its source drawer shows one numbered row per quote, in deterministic operation order. Repeat a source ID if it intentionally occupies two source rows. Carry origin whenever the compiler displays a source owner. Same-origin elision is available within a REF chunk and resets at a chunk boundary. This vector omits owners from its snapshot, so an unfetched row shows an ID and unknown author. A claimed compiler, an independently verified source and a reported relay are separate facts. A snapshot does not inherit signatures. It travels as its own original. The `root` names the previous epoch root, which was the root of that epoch’s conversation. A board-aware client may traverse those epoch links for older history without changing the root used by ordinary in-epoch replies. [#107 forwarding and source-list convention](proposed-forwarding-history.md) · [#106 marker convention](https://github.com/mattdrum/Scribe/blob/cecb37f/docs/adr/proposed-map-marker-objects.md)
+The snapshot lists “Sources 1 through 10.” Its source drawer shows one numbered row per quote, in deterministic operation order. Repeat a source ID if it intentionally occupies two source rows. Carry origin whenever the compiler displays a source owner. Same-origin elision is available within a REF chunk and resets at a chunk boundary. Every newly authored board REF uses eight bytes. Existing four-, five- and six-byte REF entries remain readable at their original width. The width decision also covers an eight-byte reply to a target recovered from a shorter legacy reference. [December 6 decision on #107](https://github.com/mattdrum/Scribe/blob/e9c45a1/docs/adr/proposed-forwarding-history.md#identity-duplicates-and-queue-entries)
+
+This vector omits owners from its snapshot, so an unfetched row shows an ID and unknown author. A claimed compiler, an independently verified source and a reported relay are separate facts. A snapshot does not inherit signatures. It travels as its own original. The `root` names the previous epoch root, which was the root of that epoch’s conversation. A board-aware client may traverse those epoch links for older history without changing the root used by ordinary in-epoch replies. [#107 forwarding and source-list convention](proposed-forwarding-history.md) · [#106 marker convention](https://github.com/mattdrum/Scribe/blob/cecb37f/docs/adr/proposed-map-marker-objects.md)
 
 Identical blank cards have identical IDs. A 12 B blank clear works as a local, explicitly opened occurrence. If a session needs two remotely distinguishable blank epochs, issue a **linked clear** with the prior root REF (25 B here), or author a distinguishable root. Never silently attach a late op to a newer occurrence solely because identical blank bytes were reused. Park it as ambiguous until resolved. The 12 B price excludes lineage. [X1 occurrence baseline](../research/exchanges/README.md) · [#102 exchange client](proposed-exchange-client.md)
 
@@ -49,20 +51,20 @@ The late desk learns the **current epoch root ID** from an ordinary NCS chat lin
 
 ## Byte and time budget
 
-All object prices below include the ordinary stream header and chunk CRCs. Byte fixtures use the reference writer, existing encodings and eight-byte IDs except where indicated. The HF fragment allows 112 B of opaque payload. A shared turn has no 34 B peer envelope. On a no-net QSO add 34 B before fragmenting (the 99 B bundle then occupies 133 B and two fragments). A transparent named relay requires the embedded origin specified by #107. These direct-turn prices omit that metadata and any relay wrapper. Preserve direct author evidence locally; do not forward an unqualified origin under that service.
+All object prices below include the ordinary stream header and chunk CRCs. Byte fixtures use the reference writer, existing encodings and eight-byte IDs for all new entries. The six-byte rows below are legacy-read price comparisons. The HF fragment allows 112 B of opaque payload. A shared turn has no 34 B peer envelope. On a no-net QSO add 34 B before fragmenting (the 99 B bundle then occupies 133 B and two fragments). A transparent named relay requires the embedded origin specified by #107. These direct-turn prices omit that metadata and any relay wrapper. Preserve direct author evidence locally; do not forward an unqualified origin under that service.
 
 | Operation or alternative | SCRIBE bytes | Shared HF fragments | Interpretation |
 |---|---:|---:|---|
 | Arrow / circle / 20-character note | 75 / 40 / 46 | 1 each | Three grants, 161 B total. |
 | All three marks in one D chunk | 99 | 1 | One grant, about 22.5 s with the study ID allowance. |
 | Erase alone / marginal entry in bundle | 39 / +14 | 1 alone | Same two parent refs. Erase-only has no D chunk. |
-| Bundle plus erase | 113 | 2 | One byte beyond the boundary. With all three REF IDs shortened to six bytes it is 107 B and fits. |
+| Bundle plus erase | 113 | 2 | One byte beyond the boundary. A historical encoding with three six-byte references takes 107 B. New turns use the 113 B representation. |
 | Signed erase | 126 | 2 | +87 B for the five-character signer with a key-ID signature here. A full embedded key or another call length changes that cost. |
 | Paint-over fallback / blank clear | 41 / 12 | 1 each | The linked clear additionally needs 13 B to name its old root. |
 | Ten exercise turns | 536 | 10 | Each individual turn fits. Root, scheduling, repair and signatures are separate. |
 | Snapshot drawing without provenance | 234 | 3 | Provides a new local baseline. |
 | Snapshot with old-root REF and ten ordered quotes | 337 | 4 | One byte past 336. The 99 B REF body adds 103 B framed. |
-| Six-byte quote alternative | 317 | 3 | Keep the eight-byte root and shorten ten quotes. At six bytes for root **and** quotes the price is 315 B. |
+| Six-byte legacy comparison | 317 | 3 | In this comparison the root is eight bytes and the ten quotes are six. At six bytes for root **and** quotes the price is 315 B. |
 
 For the late-join service comparison assume the root announcement or the ten requested IDs are already known. The price vector uses one 11 B tagged FETCH and one optional 16 B bare human `ack` per returned object. The snapshot costs **364 B** (11 + 337 + 16). Ten separate returns cost **806 B** (10 × 27 + 536) and need **ten response grants**, assuming one grant can carry the selected object's fragments. A 90 s schedule that grants just one fragment at a time needs four response grants for the snapshot. The actual example announcement costs another 27 B if it must also be sent. Suppressing human receipts or changing the mode changes these totals. Request/receipt grants, DATA framing, ID tails and contention are separate. [Price and late-join bytes](../research/shared-board/session.json)
 
@@ -76,13 +78,13 @@ Budget station ID on each independently transmitted turn using the transmitting 
 
 At board opening, the NCS checks third-party eligibility and any foreign-station restrictions under §97.115, and revisits them when participation changes. Unattended archives require separate review of station control and §97.221 frequency, interrogation and bandwidth limits where applicable. A successful FETCH test authorizes no RF operation. A forwarding system also has the first-station accountability duties described in #107. [§97.115](https://www.ecfr.gov/current/title-47/section-97.115) · [§97.221](https://www.ecfr.gov/current/title-47/section-97.221) · [§97.219](https://www.ecfr.gov/current/title-47/section-97.219)
 
-## Decisions reserved for Matthew
+## Decision record
 
 | Decision | Recommendation for review |
 |---|---|
 | Register `hide` | Yes to the semantics, reconcile #93 before assigning the numeric relation. Keep the overlay fallback available. |
 | Moderator authority | Author plus roster NCS, claimed and display-only. Require a separate decision for verified authority. |
 | Board view | Yes to explicit activation, flat composition, deterministic forks, a 256-op epoch and retained history. |
-| Quote ID width | Keep eight bytes by default to match #106 and #107. Six buys one fragment in this particular snapshot; show ambiguities and require scoping or a longer ID before resolution. |
+| Quote ID width · decided December 6 | Matthew adopted eight-byte IDs for every new REF, matching #106 and #107. Retain 4/5/6-byte reads. A new snapshot with ten quotes costs 337 B and takes four fragments in this example. |
 | Reserve 7+1 for `move` | Defer reservation until #93’s competing use is resolved and a move use case justifies it. Leave it undefined. |
 | Regulatory review | Require review of the actual operating mode, human control and any forwarding/archive arrangement before on-air use. |

@@ -308,5 +308,19 @@
       1,
       10
     ]
+  },
+  "ref_width_policy": {
+    "decision_date": "2026-12-06",
+    "new_REF_B": 8,
+    "legacy_read_B": [
+      4,
+      5,
+      6
+    ],
+    "legacy_price_comparisons_only": [
+      "bundle_erase_6",
+      "snapshot_quotes6",
+      "snapshot_all6"
+    ]
   }
 }

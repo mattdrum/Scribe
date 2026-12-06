@@ -65,12 +65,15 @@ def projection(board, received, moderators):
 
 def main():
     data = json.loads((VECTORS/"session.json").read_text())
+    policy = data["ref_width_policy"]
+    assert policy["new_REF_B"] == 8 and policy["legacy_read_B"] == [4, 5, 6]
     root = inspect(data["board"]).digest[:8].hex()
     catalog = {o["key"]: o for o in data["objects"]}
     ids = {key: o["id8"] for key, o in catalog.items()}
     nodes = {}
     for key, o in catalog.items():
         msg = inspect(o)
+        assert all(len(r.id) == 8 for r in msg.refs)
         assert o["claimed_author"] in CALLS and all(c.type != "H" for c in msg.doc)
         assert [r.rel_name for r in msg.refs[:2]] == ["annotate","reply"]
         parent = msg.refs[1].id.hex()
@@ -121,8 +124,11 @@ def main():
     prices = data["prices"]
     assert {k:v["bytes"] for k,v in prices.items()} == dict(bundle_erase=113,bundle_erase_6=107,paint_over=41,
         signed_hide=126,snapshot_drawing=234,snapshot=337,snapshot_quotes6=317,snapshot_all6=315)
-    for o in prices.values():
-        inspect(o)
+    assert set(policy["legacy_price_comparisons_only"]) == {"bundle_erase_6", "snapshot_quotes6", "snapshot_all6"}
+    for key, obj in prices.items():
+        msg = inspect(obj)
+        if key not in policy["legacy_price_comparisons_only"]:
+            assert all(len(r.id) == 8 for r in msg.refs)
     for k,n in (("opening-arrow",75),("circle",40),("note",46),("three-marks",99),("author-hide",39)):
         assert catalog[k]["bytes"] == n
     sig = prices["signed_hide"]

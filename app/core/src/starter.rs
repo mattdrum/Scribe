@@ -150,6 +150,10 @@ struct Qso {
 
 struct TplRef {
     template: u64,
+    style: Option<u64>,
+    switches: Vec<(u64, u64)>,
+    lib_version: Option<u64>,
+    header_ext: Vec<(u64, String)>,
     theme: Option<u64>,
     overrides: Vec<(usize, u8, u8, u8)>,
     slots: HashMap<String, SlotVal>,
@@ -430,11 +434,13 @@ fn decode_keyed_value(slot: &Value, value: WireValue) -> Result<Option<SlotVal>,
 fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
     let mut r = R::new(data);
     let flags = r.u8()?;
-    if flags & !15 != 0 {
+    if flags & 0xf0 != 0 && flags & 8 == 0 {
         return Err(ReadError("reserved TPLREF flag bits set".into()));
     }
     let pack_id = if flags & 4 != 0 { r.u()? } else { 1 };
+    let lib_version = if flags & 64 != 0 { Some(r.u()?) } else { None };
     let template = r.u()?;
+    let style = if flags & 16 != 0 { Some(r.u()?) } else { None };
     let theme = if flags & 1 != 0 { Some(r.u()?) } else { None };
     let mut overrides = Vec::new();
     if flags & 2 != 0 {
@@ -445,6 +451,24 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
             if role < ROLES.len() {
                 overrides.push((role, rr, g, b));
             }
+        }
+    }
+    let mut switches = Vec::new();
+    if flags & 32 != 0 {
+        for _ in 0..r.u()? {
+            switches.push((r.u()?, r.u()?));
+        }
+    }
+    let mut header_ext = Vec::new();
+    if flags & 128 != 0 {
+        for _ in 0..r.u()? {
+            let key = r.u()?;
+            let length = r.size()?;
+            let body = r.raw(length)?;
+            if !crate::fuel::charge(length.saturating_mul(2)) {
+                return Err(ReadError(crate::fuel::EXHAUSTED.into()));
+            }
+            header_ext.push((key, hex(body)));
         }
     }
     let mut slots = HashMap::new();
@@ -465,7 +489,7 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
             slots.insert(slot.name.into(), dec_value(&mut r, slot.typ, false)?);
         }
     }
-    Ok(TplRef { template, theme, overrides, slots, pack_id })
+    Ok(TplRef { template, style, theme, overrides, slots, pack_id, switches, lib_version, header_ext })
 }
 
 fn qso_text_bytes(q: &Qso) -> usize {

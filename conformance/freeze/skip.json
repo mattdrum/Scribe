@@ -1,0 +1,104 @@
+[
+  {
+    "name": "lex_sub_7",
+    "format": "ext66",
+    "hex": "0100023f02ffee01",
+    "expect": "space, [lex #7], then CQ"
+  },
+  {
+    "name": "lex_sub_8",
+    "format": "ext66",
+    "hex": "0100024702ffee01",
+    "expect": "space, [lex #8], then CQ"
+  },
+  {
+    "name": "lex_sub_127",
+    "format": "ext66",
+    "hex": "010002ff0702ffee01",
+    "expect": "space, [lex #127], then CQ"
+  },
+  {
+    "name": "dims_kind_7",
+    "format": "xop64",
+    "hex": "f702ffee000000",
+    "expect": "skip 2 bytes with flags 15; then SETUP mm"
+  },
+  {
+    "name": "dims_kind_8",
+    "format": "xop64",
+    "hex": "f802ffee000000",
+    "expect": "skip 2 bytes with flags 15; then SETUP mm"
+  },
+  {
+    "name": "dims_kind_9",
+    "format": "xop64",
+    "hex": "f902ffee000000",
+    "expect": "skip 2 bytes with flags 15; then SETUP mm"
+  },
+  {
+    "name": "dims_kind_10",
+    "format": "xop64",
+    "hex": "fa02ffee000000",
+    "expect": "skip 2 bytes with flags 15; then SETUP mm"
+  },
+  {
+    "name": "dims_kind_11",
+    "format": "xop64",
+    "hex": "fb02ffee000000",
+    "expect": "skip 2 bytes with flags 15; then SETUP mm"
+  },
+  {
+    "name": "dims_kind_12",
+    "format": "xop64",
+    "hex": "fc02ffee000000",
+    "expect": "skip 2 bytes with flags 15; then SETUP mm"
+  },
+  {
+    "name": "dims_kind_13",
+    "format": "xop64",
+    "hex": "fd02ffee000000",
+    "expect": "skip 2 bytes with flags 15; then SETUP mm"
+  },
+  {
+    "name": "dims_kind_14",
+    "format": "xop64",
+    "hex": "fe02ffee000000",
+    "expect": "skip 2 bytes with flags 15; then SETUP mm"
+  },
+  {
+    "name": "param_future",
+    "format": "xop64",
+    "hex": "060000031b02aaee9b0443540501",
+    "expect": "skip key 27 bytes, then tagged override CT, then SWR 0.01"
+  },
+  {
+    "name": "equipment_form_escape",
+    "format": "ext65",
+    "hex": "010002f10301aabb400857314157",
+    "expect": "skip entire escape including note/attrs flags; next free text W1AW"
+  },
+  {
+    "name": "truncated_13",
+    "format": "ext66",
+    "hex": "0100013b02aa",
+    "expect": "bounded parse fails inside this payload"
+  },
+  {
+    "name": "truncated_14",
+    "format": "xop64",
+    "hex": "0702aa",
+    "expect": "bounded parse fails inside this payload"
+  },
+  {
+    "name": "truncated_15",
+    "format": "xop64",
+    "hex": "060000011b02aa",
+    "expect": "bounded parse fails inside this payload"
+  },
+  {
+    "name": "truncated_16",
+    "format": "ext65",
+    "hex": "010001c00201",
+    "expect": "bounded parse fails inside this payload"
+  }
+]

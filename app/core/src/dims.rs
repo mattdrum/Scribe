@@ -104,6 +104,10 @@ pub fn decode(data: &[u8]) -> Vec<Item> {
         // Double the inline size to account for geometric Vec capacity growth.
         if !crate::fuel::charge(ITEM_BYTES.saturating_mul(2)) { break; }
         let (k, fl) = (head & 15, head >> 4);
+        if (7..=14).contains(&k) {
+            if r.size().and_then(|n| r.raw(n)).is_err() { out.push(Item::Stop(k)); break; }
+            continue;
+        }
         let item = (|| -> Result<Item, ReadError> {
             match k {
                 0 => {
@@ -175,26 +179,36 @@ pub fn decode(data: &[u8]) -> Vec<Item> {
                     let y = r.u()?;
                     let n = r.size()?;
                     let mut rows = Vec::new();
-                    for _ in 0..n {
-                        let key = r.u8()?;
-                        if !crate::fuel::charge(PARAM_ROW_BYTES.saturating_mul(2)) {
-                            return Err(ReadError(crate::fuel::EXHAUSTED.into()));
-                        }
-                        if key == 0 {
-                            rows.push((ParamKey::Custom(tstr(&mut r)?), ParamVal::Text(tstr(&mut r)?)));
-                        } else {
-                            let id = key & 127;
-                            let meta = param_meta(id);
-                            if key & 128 != 0 || meta.is_some_and(|m| m.1 == "str") {
-                                rows.push((ParamKey::Id(id), ParamVal::Text(tstr(&mut r)?)));
-                            } else if meta.is_none() {
-                                return Err(ReadError("unknown PARAM key".into()));
-                            } else if meta.unwrap().1 == "s" {
-                                rows.push((ParamKey::Id(key), ParamVal::Num(r.s()?)));
+                    let result = (|| -> Result<(), ReadError> {
+                        for _ in 0..n {
+                            let key = r.u8()?;
+                            if !crate::fuel::charge(PARAM_ROW_BYTES.saturating_mul(2)) {
+                                return Err(ReadError(crate::fuel::EXHAUSTED.into()));
+                            }
+                            if key == 0 {
+                                rows.push((ParamKey::Custom(tstr(&mut r)?), ParamVal::Text(tstr(&mut r)?)));
                             } else {
-                                rows.push((ParamKey::Id(key), ParamVal::Num(r.i()?)));
+                                let id = key & 127;
+                                let meta = param_meta(id);
+                                if key & 128 != 0 || meta.is_some_and(|m| m.1 == "str") {
+                                    rows.push((ParamKey::Id(id), ParamVal::Text(tstr(&mut r)?)));
+                                } else if meta.is_none() {
+                                    let len = r.size()?;
+                                    r.raw(len)?;
+                                } else if meta.unwrap().1 == "s" {
+                                    rows.push((ParamKey::Id(key), ParamVal::Num(r.s()?)));
+                                } else {
+                                    rows.push((ParamKey::Id(key), ParamVal::Num(r.i()?)));
+                                }
                             }
                         }
+                        Ok(())
+                    })();
+                    if let Err(e) = result {
+                        if !rows.is_empty() && !crate::fuel::denied() {
+                            out.push(Item::Param { title, x, y, right: fl & 2 != 0, rows });
+                        }
+                        return Err(e);
                     }
                     Ok(Item::Param { title, x, y, right: fl & 2 != 0, rows })
                 }

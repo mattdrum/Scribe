@@ -178,14 +178,15 @@ class R:
 
     def str(self):
         h = self.u()
-        n = h >> 1
-        d = self.raw(n)
+        return self.string_body(h, self.raw(h >> 1))
+
+    def string_body(self, h, d):
         if h & 1:
             from . import textcode
             return textcode.decode(d, fuel=self.fuel)
         s = d.decode("utf-8")
         from . import textcode
-        if TEXT_CODING and s and textcode.codable(s) and len(textcode.encode(s)) < n:
+        if TEXT_CODING and s and textcode.codable(s) and len(textcode.encode(s)) < len(d):
             return RawStr(s)       # remember that the sender chose raw
         return s
 
@@ -1550,6 +1551,10 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
                     raise ScribeReject(f"unknown must-understand extension op {xm}")
                 if t == "X":
                     raise ScribeReject(f"unknown must-understand extension chunk {c.ext_id}")
+            if t == "r" and any(op[0] in ("HASH", "SIG") for op in c.ops):
+                c._proof_offset = start
+                c._complete_prefix = seen == len(doc) + 1 and not undec
+                doc._integrity_source = b
             doc.append(c)
             if report is not None:
                 report.append((t, "ok"))

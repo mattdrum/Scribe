@@ -138,6 +138,11 @@ def _wseg(w: F.W, s: Seg):
     elif s.kind == "wx":
         w.u(5 << 3 | sp | 3)
         w.u(s.value)
+    elif s.kind == "extension":
+        sub, body = s.value
+        w.u(sub << 3 | sp | 3)
+        w.u(len(body))
+        w.raw(body)
     elif s.kind == "gen":
         w.u(6 << 3 | sp | 3)
         w.u(s.value[0])
@@ -161,6 +166,7 @@ class Text:
     equip_version: int = 1
     versions: bool = False
     dict_versions: tuple = ()     # ((dict_id, version), ...): flag 8, SPEC 32.2
+    damaged: bool = False
 
 
 def encode(t: Text) -> bytes:
@@ -197,12 +203,21 @@ def decode(b: bytes, *, fuel=None) -> Text:
     box = tuple(r.u() for _ in range(4)) if fl & FL_BOX else None
     lv, ev = (r.u(), r.u()) if fl & FL_VERS else (VERSION, 1)
     dv = tuple((r.u(), r.u()) for _ in range(r.u())) if fl & FL_DICTS else ()
-    segs = _rsegs(r, r.u(), True)
-    return Text(segs, box, bool(fl & FL_UPPER), lv, ev, bool(fl & FL_VERS), dv)
+    text = Text([], box, bool(fl & FL_UPPER), lv, ev, bool(fl & FL_VERS), dv)
+    try:
+        _rsegs(r, r.u(), True, text.segments)
+    except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic):
+        raise
+    except ValueError:
+        if not text.segments:
+            raise
+        text.damaged = True
+    return text
 
 
-def _rsegs(r, n, phrases):
-    segs = []
+def _rsegs(r, n, phrases, segs=None):
+    if segs is None:
+        segs = []
     for _ in range(n):
         v = r.u()
         sp = bool(v & 4)
@@ -238,6 +253,8 @@ def _rsegs(r, n, phrases):
                 segs.append(Seg("wx", r.u(), sp))
             elif sub == 6:
                 segs.append(Seg("gen", (r.u(), r.u()), sp))
+            elif sub >= 7:
+                segs.append(Seg("extension", (sub, r.raw(r.u())), sp))
             else:
                 raise ValueError(f"unknown lexicon extension {sub}")
         else:
@@ -256,7 +273,9 @@ def render(t: Text, lx: Lexicon | None = None, unknown=None) -> str:
             continue
         if s.space:
             out.append(" ")
-        if s.kind == "term":
+        if s.kind == "extension":
+            out.append(f"[lex #{s.value[0]}]")
+        elif s.kind == "term":
             out.append(lx.terms[s.value] if s.value < len(lx.terms) else _unk(unknown, f"[term #{s.value}]"))
         elif s.kind == "name":
             if s.value < len(lx.names):

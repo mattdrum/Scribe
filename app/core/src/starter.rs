@@ -148,8 +148,33 @@ struct Qso {
     rst_r: String,
 }
 
+#[derive(Default)]
+struct Recovery {
+    rendered: Vec<Value>,
+    stopped_at: Option<Value>,
+    notices: Vec<&'static str>,
+    ordinal: usize,
+}
+
+impl Recovery {
+    fn error(&mut self, id: u64) {
+        self.rendered.push(json!({"ordinal":self.ordinal, "slot":id, "error":"unreadable field"}));
+        if !self.notices.contains(&"some fields could not be read") { self.notices.push("some fields could not be read"); }
+    }
+
+    fn stop(&mut self, slot: Option<u64>) {
+        self.stopped_at = Some(json!({"ordinal":self.ordinal, "slot":slot}));
+        self.notices.push("damaged card");
+    }
+}
+
 struct TplRef {
+    recovery: Recovery,
     template: u64,
+    style: Option<u64>,
+    switches: Vec<(u64, u64)>,
+    lib_version: Option<u64>,
+    header_ext: Vec<(u64, String)>,
     theme: Option<u64>,
     overrides: Vec<(usize, u8, u8, u8)>,
     slots: HashMap<String, SlotVal>,
@@ -347,6 +372,19 @@ fn freq_text(n: u64) -> String {
 
 const BAND_OTHER: usize = BANDS.len() - 1;
 
+fn read_qso_rows(r: &mut R, keyed: bool, rows: &mut Vec<Qso>) -> Result<(), ReadError> {
+    let n = r.size()?;
+    for _ in 0..n {
+        if !crate::fuel::charge(128) { return Err(ReadError(crate::fuel::EXHAUSTED.into())); }
+        let call = read_text(r, keyed)?;
+        let utc = match dec_value(r, "utc", keyed)? { SlotVal::Text(s) => s, _ => String::new() };
+        let band = match dec_value(r, "band", keyed)? { SlotVal::Text(s) => s, _ => String::new() };
+        let mode = match dec_value(r, "mode", keyed)? { SlotVal::Text(s) => s, _ => String::new() };
+        rows.push(Qso { call, utc, band, mode, rst_s: dec_rst(r.u()?)?, rst_r: dec_rst(r.u()?)? });
+    }
+    Ok(())
+}
+
 fn dec_value(r: &mut R, typ: &str, keyed: bool) -> Result<SlotVal, ReadError> {
     Ok(match typ {
         "str" => SlotVal::Text(read_text(r, keyed)?),
@@ -373,36 +411,48 @@ fn dec_value(r: &mut R, typ: &str, keyed: bool) -> Result<SlotVal, ReadError> {
             SlotVal::Text(QSL_REQ.get(i).copied().unwrap_or("").into())
         }
         "qsos" => {
-            let n = r.size()?;
             let mut rows = Vec::new();
-            for _ in 0..n {
-                let call = read_text(r, keyed)?;
-                let utc = match dec_value(r, "utc", keyed)? { SlotVal::Text(s) => s, _ => String::new() };
-                let band = match dec_value(r, "band", keyed)? { SlotVal::Text(s) => s, _ => String::new() };
-                let mode = match dec_value(r, "mode", keyed)? { SlotVal::Text(s) => s, _ => String::new() };
-                rows.push(Qso { call, utc, band, mode, rst_s: dec_rst(r.u()?)?, rst_r: dec_rst(r.u()?)? });
-            }
+            read_qso_rows(r, keyed, &mut rows)?;
             SlotVal::Qsos(rows)
         }
         _ => return Err(ReadError(format!("slot {typ}"))),
     })
 }
 
-fn decode_keyed_value(slot: &Value, value: WireValue) -> Result<Option<SlotVal>, ReadError> {
+const IMAGE_KINDS: [&str; 4] = ["symbol", "SYMDEF", "IMAGE", "hash"];
+
+fn decode_keyed_value(slot: &Value, value: WireValue, qso_prefix: &mut Vec<Qso>) -> Result<Option<SlotVal>, ReadError> {
     let typ = slot["type"].as_str().unwrap();
     let out = match (typ, value) {
         (t, WireValue::Typed { type_id, version: 0, payload }) if enum_type(t) == Some(type_id) =>
             SlotVal::Text(utf8(payload)?),
         ("str" | "call", WireValue::Bytes(bytes)) => {
             let s = utf8(bytes)?;
-            if typ == "call" && !valid_call(&s) { return Err(ReadError("invalid callsign".into())); }
+            if (typ == "call" || slot["id"] == 1) && !valid_call(&s) { return Err(ReadError("invalid callsign".into())); }
             SlotVal::Text(s)
+        }
+        ("percent", WireValue::Unsigned(n)) => {
+            if n > 100 { return Err(ReadError("percent out of range".into())); }
+            SlotVal::Index(n)
+        }
+        ("image", WireValue::Bytes(bytes)) => {
+            let mut body = R::new(bytes);
+            let kind = body.size()?;
+            let Some(label) = kind.checked_sub(1).and_then(|i| IMAGE_KINDS.get(i)) else { return Ok(None) };
+            let arg = if kind == 4 {
+                if body.u8()? != 1 { return Ok(None); }
+                hex(body.raw(8)?)
+            } else {
+                body.u()?.to_string()
+            };
+            if body.more() { return Err(ReadError("trailing image reference bytes".into())); }
+            SlotVal::Text(format!("{label} {arg}"))
         }
         ("qsos", WireValue::Bytes(bytes)) => {
             let mut body = R::new(bytes);
-            let rows = dec_value(&mut body, typ, true)?;
+            read_qso_rows(&mut body, true, qso_prefix)?;
             if body.more() { return Err(ReadError("trailing QSO data".into())); }
-            rows
+            SlotVal::Qsos(std::mem::take(qso_prefix))
         }
         (_, WireValue::Signed(n)) if slot["wire_class"].as_u64() == Some(1) => SlotVal::Text(n.to_string()),
         ("snr", WireValue::Signed(n)) => SlotVal::Text(format!("{n:+03}")),
@@ -427,14 +477,28 @@ fn decode_keyed_value(slot: &Value, value: WireValue) -> Result<Option<SlotVal>,
     Ok(Some(out))
 }
 
+fn header_count(r: &mut R) -> Result<usize, ReadError> {
+    let count = r.size()?;
+    if count > r.end.saturating_sub(r.p) / 2 {
+        return Err(ReadError("truncated TPLREF header list".into()));
+    }
+    if !crate::fuel::charge(count.saturating_mul(32)) {
+        return Err(ReadError(crate::fuel::EXHAUSTED.into()));
+    }
+    Ok(count)
+}
+
 fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
     let mut r = R::new(data);
     let flags = r.u8()?;
-    if flags & !15 != 0 {
+    if flags & 0xf0 != 0 && flags & 8 == 0 {
         return Err(ReadError("reserved TPLREF flag bits set".into()));
     }
     let pack_id = if flags & 4 != 0 { r.u()? } else { 1 };
+    let lib_version = if flags & 64 != 0 { Some(r.u()?) } else { None };
+    if lib_version == Some(0) { return Err(ReadError("invalid library version zero".into())); }
     let template = r.u()?;
+    let style = if flags & 16 != 0 { Some(r.u()?) } else { None };
     let theme = if flags & 1 != 0 { Some(r.u()?) } else { None };
     let mut overrides = Vec::new();
     if flags & 2 != 0 {
@@ -447,25 +511,155 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
             }
         }
     }
-    let mut slots = HashMap::new();
-    if flags & 8 != 0 {
-        let expanded = crate::short_slots::decode_list(&mut r)?;
-        for field in keyed_slots::decode(&mut R::new(&expanded))? {
-            let Some(slot) = registry_slots().iter().find(|s| s["id"].as_u64() == Some(field.slot_id)) else {
-                continue;
-            };
-            if let Some(v) = decode_keyed_value(slot, field.value)? {
-                slots.insert(slot["name"].as_str().unwrap().into(), v);
-            }
-        }
-        if r.more() { return Err(ReadError("trailing keyed slot data".into())); }
-    } else {
-        for _ in 0..r.u()? {
-            let Some(slot) = slot_of(r.u8()?) else { break };
-            slots.insert(slot.name.into(), dec_value(&mut r, slot.typ, false)?);
+    let mut switches = Vec::new();
+    if flags & 32 != 0 {
+        for _ in 0..header_count(&mut r)? {
+            switches.push((r.u()?, r.u()?));
         }
     }
-    Ok(TplRef { template, theme, overrides, slots, pack_id })
+    let mut header_ext = Vec::new();
+    if flags & 128 != 0 {
+        for _ in 0..header_count(&mut r)? {
+            let key = r.u()?;
+            let length = r.size()?;
+            let body = r.raw(length)?;
+            if !crate::fuel::charge(length.saturating_mul(2)) {
+                return Err(ReadError(crate::fuel::EXHAUSTED.into()));
+            }
+            header_ext.push((key, hex(body)));
+        }
+    }
+    let mut slots = HashMap::new();
+    let mut recovery = Recovery::default();
+    if flags & 8 != 0 {
+        read_keyed(&mut r, &mut recovery, &mut slots)?;
+    } else {
+        let mut sid = None;
+        let result = (|| {
+            for ordinal in 0..r.u()? {
+                if !crate::fuel::charge(128) { return Err(ReadError(crate::fuel::EXHAUSTED.into())); }
+                recovery.ordinal = usize::try_from(ordinal).map_err(|_| ReadError("slot count out of range".into()))?;
+                sid = None;
+                let id = r.u8()?;
+                sid = Some(u64::from(id));
+                let Some(slot) = slot_of(id) else { break };
+                let value = match slot.typ {
+                    "str" => keyed_slots::text_value(&mut r)?.map(SlotVal::Text),
+                    "qsos" | "band" | "mode" => Some(dec_value(&mut r, slot.typ, false)?),
+                    _ => {
+                        let start = r.p;
+                        r.u()?;
+                        let bytes = r.b.get(start..r.p).ok_or_else(|| ReadError("invalid scalar extent".into()))?;
+                        dec_value(&mut R::new(bytes), slot.typ, false).ok()
+                    }
+                };
+                if let Some(v) = value {
+                    let shown = projection_value(&v, slot.typ);
+                    recovery.rendered.push(json!({"ordinal":ordinal,"slot":id,"value":shown}));
+                    slots.insert(slot.name.into(), v);
+                } else {
+                    recovery.error(u64::from(id));
+                    slots.remove(slot.name);
+                }
+            }
+            Ok(())
+        })();
+        if let Err(e) = result {
+            if crate::fuel::denied() { return Err(e); }
+            recovery.stop(sid);
+        }
+    }
+    Ok(TplRef { recovery, template, style, theme, overrides, slots, pack_id, switches, lib_version, header_ext })
+}
+
+fn projection_value(v: &SlotVal, typ: &str) -> Value {
+    match v {
+        SlotVal::Text(s) if typ == "image" => json!(s.strip_prefix("hash ").unwrap_or(s)),
+        SlotVal::Text(s) if typ == "uint" => s.parse::<u64>().map_or_else(|_| json!(s), |n| json!(n)),
+        SlotVal::Text(s) if typ == "snr" => s.parse::<i64>().map_or_else(|_| json!(s), |n| json!(n)),
+        SlotVal::Text(s) => json!(s),
+        SlotVal::Index(n) => json!(n),
+        SlotVal::Qsos(rows) => json!(rows.iter().map(|q| json!({"call":q.call,"utc":q.utc,"band":q.band,"mode":q.mode,"rst_s":q.rst_s,"rst_r":q.rst_r})).collect::<Vec<_>>()),
+    }
+}
+
+fn receive_field(recovery: &mut Recovery, slots: &mut HashMap<String, SlotVal>, id: u64, value: Option<WireValue>) -> Result<(), ReadError> {
+    let work = match &value {
+        Some(WireValue::Bytes(data) | WireValue::Typed {payload: data, ..}) => data.len(),
+        _ => 0,
+    };
+    if !crate::fuel::charge(work.saturating_mul(2).saturating_add(128)) { return Err(ReadError(crate::fuel::EXHAUSTED.into())); }
+    let def = registry_slots().iter().find(|s| s["id"].as_u64() == Some(id));
+    match (def, value) {
+        (_, None) => {
+            recovery.error(id);
+            if let Some(name) = def.and_then(|s| s["name"].as_str()) { slots.remove(name); }
+        }
+        (Some(slot), Some(value)) => {
+            let name = slot["name"].as_str().unwrap();
+            let number = match value {
+                WireValue::Unsigned(n) if slot["type"] == "uint" => Some(json!(n)),
+                WireValue::Signed(n) if slot["wire_class"] == 1 => Some(json!(n)),
+                _ => None,
+            };
+            let mut qso_prefix = Vec::new();
+            match decode_keyed_value(slot, value, &mut qso_prefix) {
+                Ok(Some(v)) => {
+                    let shown = number.unwrap_or_else(|| projection_value(&v, slot["type"].as_str().unwrap_or("")));
+                    recovery.rendered.push(json!({"ordinal":recovery.ordinal,"slot":id,"value":shown}));
+                    slots.insert(name.into(), v);
+                }
+                Ok(None) => {}
+                Err(err) if crate::fuel::denied() => return Err(err),
+                Err(_) => {
+                    recovery.error(id);
+                    if qso_prefix.is_empty() { slots.remove(name); }
+                    else { slots.insert(name.into(), SlotVal::Qsos(qso_prefix)); }
+                }
+            }
+        }
+        (None, Some(_)) => {}
+    }
+    recovery.ordinal = recovery.ordinal.saturating_add(1);
+    Ok(())
+}
+
+fn read_keyed(r: &mut R, recovery: &mut Recovery, slots: &mut HashMap<String, SlotVal>) -> Result<(), ReadError> {
+    let mut slot = None;
+    let result = (|| {
+        let start = r.p;
+        let lead = r.u8()?;
+        let short = crate::short_slots::selector(lead);
+        let count = if short { u64::from(lead.saturating_sub(0x40)) } else { r.p = start; r.u()? };
+        for _ in 0..count {
+            slot = None;
+            if short {
+                let id = u64::from(r.u8()?);
+                slot = Some(id);
+                crate::short_slots::visit_short_field(r, id, |value| receive_field(recovery, slots, id, value))?;
+            } else {
+                let key = r.u()?;
+                let id = key >> 2;
+                slot = Some(id);
+                let value = keyed_slots::read_value(r, key)?;
+                if let (0, Some(WireValue::Bytes(group))) = (id, &value) {
+                    if let Err(e) = crate::compact_slots::visit_group(group, |id, value| receive_field(recovery, slots, id, value)) {
+                        if crate::fuel::denied() { return Err(e); }
+                        receive_field(recovery, slots, id, None)?;
+                    }
+                } else {
+                    receive_field(recovery, slots, id, value)?;
+                }
+            }
+        }
+        if r.more() { recovery.stop(None); }
+        Ok(())
+    })();
+    if let Err(e) = result {
+        if crate::fuel::denied() { return Err(e); }
+        recovery.stop(slot);
+    }
+    Ok(())
 }
 
 fn qso_text_bytes(q: &Qso) -> usize {
@@ -622,22 +816,51 @@ fn apply_overrides(t: &Value, overrides: &[(usize, u8, u8, u8)]) -> Value {
     t
 }
 
-fn fallback_chunk(r: &TplRef) -> Result<(Value, String), String> {
+fn append_qso_line(lines: &mut Vec<String>, n: usize, call: &str, utc: &str, band: &str, mode: &str, reports: (&str, &str)) {
+    lines.push(format!("QSO {n}: {call}  {utc}z  {band}  {mode}  {}/{}", reports.0, reports.1));
+}
+
+fn append_fallback_value(lines: &mut Vec<String>, label: &str, value: &SlotVal) {
+    match value {
+        SlotVal::Qsos(rows) => {
+            for (i, q) in rows.iter().enumerate() {
+                append_qso_line(lines, i.saturating_add(1), &q.call, &q.utc, &q.band, &q.mode, (&q.rst_s, &q.rst_r));
+            }
+        }
+        SlotVal::Text(text) => lines.push(format!("{label}: {text}")),
+        SlotVal::Index(n) => lines.push(format!("{label}: {n}")),
+    }
+}
+
+fn fallback_chunk(r: &TplRef, rendered: &[Value]) -> Result<(Value, String), String> {
     charge_slots(&r.slots, 2)?;
     let mut lines = Vec::new();
-    for def in registry_slots() {
-        let name = def["name"].as_str().unwrap();
-        let label = def["id"].as_u64().and_then(|id| u8::try_from(id).ok()).and_then(slot_of).map_or(name, |s| s.label);
-        if let Some(v) = r.slots.get(name) {
-            match v {
-                SlotVal::Qsos(rows) => {
-                    for (i, q) in rows.iter().enumerate() {
-                        let Some(n) = i.checked_add(1) else { break };
-                        lines.push(format!("QSO {}: {}  {}z  {}  {}  {}/{}", n, q.call, q.utc, q.band, q.mode, q.rst_s, q.rst_r));
-                    }
+    if r.recovery.notices.is_empty() {
+        for def in registry_slots() {
+            let name = def["name"].as_str().unwrap();
+            let label = def["id"].as_u64().and_then(|id| u8::try_from(id).ok()).and_then(slot_of).map_or(name, |s| s.label);
+            if let Some(v) = r.slots.get(name) { append_fallback_value(&mut lines, label, v); }
+        }
+    } else {
+        let last_qsos = rendered.iter().rposition(|row| row["slot"] == 34);
+        for (i, row) in rendered.iter().enumerate() {
+            let Some(id) = row["slot"].as_u64() else { continue };
+            if row.get("error").is_some() {
+                if last_qsos == Some(i) {
+                    if let Some(rows) = r.slots.get("qsos") { append_fallback_value(&mut lines, "QSOs", rows); }
                 }
-                SlotVal::Text(text) => lines.push(format!("{label}: {text}")),
-                SlotVal::Index(n) => lines.push(format!("{label}: {n}")),
+                lines.push(format!("Slot {id}: [unreadable field]"));
+            } else if let Some(rows) = row["value"].as_array() {
+                for (n, q) in rows.iter().enumerate() {
+                    let field = |k: &str| q[k].as_str().unwrap_or("");
+                    append_qso_line(&mut lines, n.saturating_add(1), field("call"), field("utc"), field("band"), field("mode"), (field("rst_s"), field("rst_r")));
+                }
+            } else {
+                let label = u8::try_from(id).ok().and_then(slot_of).map(|s| s.label)
+                    .or_else(|| registry_slots().iter().find(|s| s["id"] == id).and_then(|s| s["name"].as_str())).unwrap_or("Slot");
+                let value = &row["value"];
+                if let Some(text) = value.as_str() { lines.push(format!("{label}: {text}")); }
+                else { lines.push(format!("{label}: {value}")); }
             }
         }
     }
@@ -655,10 +878,11 @@ fn fallback_chunk(r: &TplRef) -> Result<(Value, String), String> {
 }
 
 /// Replace ext-67 chunks with the expanded template, or with a text list when the pack is absent.
-pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
+pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) -> Vec<(usize, Value)> {
+    let mut cards = Vec::new();
     let _request = crate::fuel::Scope::enter();
     let mut out = Vec::with_capacity(crate::read::cap(chunks.len().saturating_add(2)));
-    for c in chunks.drain(..) {
+    for (index, c) in chunks.drain(..).enumerate() {
         if !crate::fuel::charge(1) {
             notices.push(crate::fuel::EXHAUSTED.into());
             break;
@@ -679,13 +903,31 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
         let r = match decode_ref(&raw) {
             Ok(r) => r,
             Err(e) => {
-                notices.push(format!("A template reference could not be read ({e})."));
+                if crate::fuel::denied() { notices.push(e.to_string()); break; }
+                notices.push("damaged card".into());
+                cards.push((index, json!({"rendered":[],"stopped_at":{"ordinal":0,"slot":null},
+                    "notices":["damaged card"],"verification":"unverified"})));
                 out.push(c);
                 continue;
             }
         };
+        let mut r = r;
+        notices.extend(r.recovery.notices.iter().map(|n| n.to_string()));
+        let damaged = !r.recovery.notices.is_empty();
+        let rendered = std::mem::take(&mut r.recovery.rendered);
+        let mut error_rows = Vec::new();
+        let mut last = HashMap::new();
+        for row in &rendered {
+            if let Some(id) = row["slot"].as_u64() {
+                last.insert(id, row["ordinal"].as_u64());
+                if row.get("error").is_some() { error_rows.push((id, row["ordinal"].as_u64())); }
+            }
+        }
+        cards.push((index, json!({"rendered":rendered, "stopped_at":r.recovery.stopped_at,
+            "notices":r.recovery.notices, "verification":if damaged { "unverified" } else { "unchecked" }})));
+        let ordered = cards.last().and_then(|(_, card)| card["rendered"].as_array()).map(Vec::as_slice).unwrap_or_default();
         if r.pack_id != 1 {
-            let (d, note) = match fallback_chunk(&r) {
+            let (d, note) = match fallback_chunk(&r, ordered) {
                 Ok(fallback) => fallback,
                 Err(err) => { notices.push(err); break; }
             };
@@ -696,7 +938,7 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
         let pk = match pack() {
             Ok(pack) => pack,
             Err(err) => {
-                let (d, _) = match fallback_chunk(&r) {
+                let (d, _) = match fallback_chunk(&r, ordered) {
                     Ok(fallback) => fallback,
                     Err(err) => { notices.push(err); break; }
                 };
@@ -706,7 +948,7 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
             }
         };
         let Some(tm) = pk.templates.get(&r.template) else {
-            let (d, note) = match fallback_chunk(&r) {
+            let (d, note) = match fallback_chunk(&r, ordered) {
                 Ok(fallback) => fallback,
                 Err(err) => { notices.push(err); break; }
             };
@@ -716,7 +958,7 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
         };
         let theme = r.theme.unwrap_or(tm.default_theme);
         let Some(compiled) = pk.compiled.get(&(r.template, theme)) else {
-            let (d, note) = match fallback_chunk(&r) {
+            let (d, note) = match fallback_chunk(&r, ordered) {
                 Ok(fallback) => fallback,
                 Err(err) => { notices.push(err); break; }
             };
@@ -735,7 +977,18 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
             break;
         }
         let mut t = apply_overrides(compiled, &r.overrides);
-        let flat = flat_slots(&r.slots);
+        let mut flat = flat_slots(&r.slots);
+        let mut unbound = Vec::new();
+        for (id, ordinal) in error_rows {
+            let name = registry_slots().iter().find(|s| s["id"] == id).and_then(|s| s["name"].as_str());
+            if let Some(name) = name.filter(|name| !r.slots.contains_key(*name) && last.get(&id) == Some(&ordinal)) {
+                flat.insert(name.into(), "[unreadable field]".into());
+                let binding = format!("{{{name}}}");
+                let formatted = format!("{{{name}|");
+                if tm.fields.iter().any(|f| f.contains(&binding) || f.contains(&formatted)) { continue; }
+            }
+            unbound.push(id);
+        }
         let values = match tm.fields.iter().map(|f| expand_field(f, &flat).map(Value::String)).collect::<Result<Vec<_>, _>>() {
             Ok(values) => values,
             Err(err) => { notices.push(err); break; }
@@ -762,10 +1015,22 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
         if let Some(fields) = t.as_object_mut() {
             fields.insert("tcrc".into(), json!(tcrc));
         }
+        let height = t.get("h").and_then(Value::as_i64).unwrap_or(400);
         out.push(t);
         out.push(json!({"type": "F", "tid": tid, "tcrc": tcrc, "values": values, "ops": [], "cmode": 0}));
+        if !unbound.is_empty() {
+            let mut ops = vec![json!(["TSIZE",9]), json!(["TCOLOR",1])];
+            let mut y = height.saturating_sub(12);
+            for id in unbound.into_iter().rev() {
+                ops.push(json!(["TEXT",[12,y],format!("Slot {id}: [unreadable field]")]));
+                y = y.saturating_sub(12);
+                if y < 12 { break; }
+            }
+            out.push(json!({"type":"D","pass":0,"ops":ops,"cmode":0}));
+        }
     }
     *chunks = out;
+    cards
 }
 
 fn encode_t_payload(t: &Value) -> Result<Vec<u8>, String> {
@@ -806,6 +1071,7 @@ pub fn read_card(payload: &str) -> Result<Value, String> {
     let _request = crate::fuel::Scope::enter();
     let raw = decode_received_hex(payload)?;
     let r = decode_ref(&raw).map_err(|e| e.to_string())?;
+    if !r.recovery.notices.is_empty() { return Err("damaged card cannot be edited losslessly".into()); }
     if r.pack_id != 1 {
         return Err("unknown template pack".into());
     }
@@ -829,8 +1095,12 @@ pub fn read_card(payload: &str) -> Result<Value, String> {
         let name = ROLES.get(role).ok_or("role index outside starter palette")?;
         overrides.insert((*name).into(), json!(format!("#{red:02x}{green:02x}{blue:02x}")));
     }
-    let spec =
-        json!({"template": r.template, "theme": r.theme, "overrides": overrides, "slots": slots});
+    let mut spec = json!({"template": r.template, "theme": r.theme, "overrides": overrides, "slots": slots});
+    let object = spec.as_object_mut().ok_or("invalid card specification")?;
+    if let Some(style) = r.style { object.insert("style".into(), json!(style)); }
+    if let Some(version) = r.lib_version { object.insert("lib_version".into(), json!(version)); }
+    if !r.switches.is_empty() { object.insert("switches".into(), json!(r.switches)); }
+    if !r.header_ext.is_empty() { object.insert("header_ext".into(), json!(r.header_ext)); }
     if encode_ref(&spec, r.template, r.theme)? != raw {
         return Err("reference contains fields this form cannot preserve".into());
     }
@@ -924,9 +1194,19 @@ fn overrides_of(spec: &Value) -> Vec<(usize, u8, u8, u8)> {
 fn encode_ref(spec: &Value, template: u64, theme: Option<u64>) -> Result<Vec<u8>, String> {
     let overrides = overrides_of(spec);
     let mut w = Vec::new();
-    let flags = 8 | u8::from(theme.is_some()) | (u8::from(!overrides.is_empty()) << 1);
+    let style = spec.get("style").map(|v| v.as_u64().ok_or("invalid style")).transpose()?;
+    let version = spec.get("lib_version").map(|v| v.as_u64().filter(|&n| n != 0).ok_or("invalid library version")).transpose()?;
+    let switches: Vec<(u64, u64)> = spec.get("switches").map(|v| serde_json::from_value(v.clone()))
+        .transpose().map_err(|_| "invalid switches")?.unwrap_or_default();
+    let extensions: Vec<(u64, String)> = spec.get("header_ext").map(|v| serde_json::from_value(v.clone()))
+        .transpose().map_err(|_| "invalid header extensions")?.unwrap_or_default();
+    let flags = 8 | u8::from(theme.is_some()) | (u8::from(!overrides.is_empty()) << 1)
+        | (u8::from(style.is_some()) << 4) | (u8::from(!switches.is_empty()) << 5)
+        | (u8::from(version.is_some()) << 6) | (u8::from(!extensions.is_empty()) << 7);
     w.push(flags);
+    if let Some(version) = version { push_u(&mut w, version); }
     push_u(&mut w, template);
+    if let Some(style) = style { push_u(&mut w, style); }
     if let Some(th) = theme { push_u(&mut w, th); }
     if !overrides.is_empty() {
         push_u(&mut w, overrides.len() as u64);
@@ -935,6 +1215,22 @@ fn encode_ref(spec: &Value, template: u64, theme: Option<u64>) -> Result<Vec<u8>
             w.push(*r);
             w.push(*g);
             w.push(*b);
+        }
+    }
+    if !switches.is_empty() {
+        push_u(&mut w, switches.len() as u64);
+        for (key, value) in switches {
+            push_u(&mut w, key);
+            push_u(&mut w, value);
+        }
+    }
+    if !extensions.is_empty() {
+        push_u(&mut w, extensions.len() as u64);
+        for (key, body) in extensions {
+            let bytes = decode_hex(&body).ok_or("invalid header extension bytes")?;
+            push_u(&mut w, key);
+            push_u(&mut w, bytes.len() as u64);
+            w.extend_from_slice(&bytes);
         }
     }
     let block = keyed_slot_block(spec)?;
@@ -968,6 +1264,22 @@ fn write_keyed_slot(w: &mut W, slot: &Value, value: &Value) -> Result<(), String
             let s = value.as_str().ok_or("expected string")?;
             if typ == "call" && !valid_call(s) { return Err("invalid callsign".into()); }
             WireValue::Bytes(s.as_bytes())
+        }
+        "image" => {
+            let (label, arg) = value.as_str().and_then(|s| s.split_once(' ')).ok_or("expected image reference")?;
+            let kind = IMAGE_KINDS.iter().position(|&s| s == label).and_then(|i| i.checked_add(1))
+                .ok_or("unknown image reference kind")?;
+            let mut body = W::new();
+            body.u(kind as u64);
+            if kind == 4 {
+                let digest = decode_hex(arg).filter(|v| v.len() == 8).ok_or("expected 8-byte cached image hash")?;
+                body.u8(1); // SHA-256 prefix
+                body.b.extend_from_slice(&digest);
+            } else {
+                body.u(arg.parse().map_err(|_| "invalid image reference index")?);
+            }
+            data = body.b;
+            WireValue::Bytes(&data)
         }
         t if enum_type(t).is_some() => {
             let index = if let Some(n) = value.as_u64() {
@@ -1264,7 +1576,7 @@ mod receiver_tests {
         expand(&mut chunks, &mut notices);
         assert_eq!(chunks.last(), Some(&good));
         assert_eq!(notices.len(), 1);
-        assert!(notices.first().unwrap().starts_with("A template reference could not be read"));
+        assert_eq!(notices, ["damaged card"]);
     }
 
     #[test]
@@ -1277,6 +1589,35 @@ mod receiver_tests {
             assert_eq!(crate::compact_slots::group_candidate(&keyed_slots::decode(&mut R::new(&ordinary)).unwrap()).unwrap(), compact);
             assert_eq!(crate::compact_slots::unpack(&mut R::new(&compact)).unwrap(), ordinary);
         }
+    }
+
+    #[test]
+    fn keyed_headers_in_the_editor_and_receiver() {
+        let _request = crate::fuel::Scope::enter();
+        let cases: Value = serde_json::from_str(include_str!("../../../spec/library/tplref-header-vectors.json")).unwrap();
+        for case in cases.as_array().unwrap() {
+            let raw = case["hex"].as_str().unwrap();
+            let spec = &case["spec"];
+            assert_eq!(hex(&encode_ref(spec, 1, spec["theme"].as_u64()).unwrap()), raw);
+            let restored = read_card(raw).unwrap();
+            for (key, expected) in spec.as_object().unwrap() {
+                assert_eq!(&restored[key], expected, "{}", case["name"]);
+            }
+        }
+    }
+
+    #[test]
+    fn version_zero_and_cached_image_boundaries() {
+        let _request = crate::fuel::Scope::enter();
+        assert!(decode_ref(&decode_hex("48001b00").unwrap()).is_err());
+        assert!(encode_ref(&json!({"lib_version": 0}), 27, None).is_err());
+        for body in ["04", "040100010203040506", "0401000102030405060708"] {
+            let raw = format!("080101ae05{:02x}{body}", body.len() / 2);
+            assert_eq!(decode_ref(&decode_hex(&raw).unwrap()).unwrap().recovery.notices, ["some fields could not be read"], "{body}");
+        }
+        let r = decode_ref(&decode_hex("080102ae050304feaa4c05").unwrap()).unwrap();
+        assert!(!r.slots.contains_key("logo"));
+        assert!(matches!(r.slots.get("power_w"), Some(SlotVal::Text(n)) if n == "5"));
     }
 
     #[test]

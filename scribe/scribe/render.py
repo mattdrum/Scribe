@@ -216,6 +216,7 @@ class Interpreter:
         self.warnings = []
         self.geo = {"WPT": {}, "ROUTE": {}, "GTRACK": {}, "AREA": {}}   # map records (maps.py)
         self.notices = []
+        self.card_recovery = {}
         self.attributions = []     # raster basemap credits, painted last so no overlay hides them
         self.unsupported = 0
         self.layer_flags = {}
@@ -452,7 +453,7 @@ class Interpreter:
                             self.orbits[op[1]] = op
             elif c.type == "G":
                 self.pages[c.page] = c.title
-        for c in doc:
+        for chunk_index, c in enumerate(doc):
             self.budget.fuel.charge(1)
             if c.type == "H" and not self.w:
                 # The initial canvas is a document resource, not a drawing
@@ -464,7 +465,7 @@ class Interpreter:
                     page = c.page
                     continue
                 if c.type == "x" and getattr(c, "ext_id", None) == 67:
-                    self.draw_tplref(c)         # SPEC 31: template by reference, expanded from the receiver's starter pack
+                    self.draw_tplref(c, chunk_index)         # SPEC 31: template by reference, expanded from the receiver's starter pack
                     continue
                 if not F.is_critical(c.type) or c.type in ("A",):
                     continue
@@ -512,6 +513,17 @@ class Interpreter:
     def _finish_document(self, doc):
         # Committed output and the fixed truncation diagnostic are presentation,
         # not additional dispatch of sender objects.
+        if self.card_recovery and not self.budget.fuel.exhausted:
+            from .records import card_verification
+            try:
+                card_verification(doc, self.card_recovery, self.budget.fuel)
+                states = {card["verification"] for card in self.card_recovery.values()}
+                label = "unverified" if "unverified" in states else "verified" if states == {"verified"} else None
+                if label and self.w:
+                    self.text(self.fresh_state(), self.w - 82, self.h - 10, label, size=9)
+            except F.ReceiveWorkLimit:
+                for card in self.card_recovery.values():
+                    card["verification"] = "unverified"
         if self.budget.fuel.exhausted:
             notices = [LIMIT_NOTE]
         else:
@@ -580,6 +592,8 @@ class Interpreter:
                                            "Lexicon text damaged or from a newer format: skipped. Upgrade recommended.")
                 if t is None:
                     continue
+                if t.damaged:
+                    self.warnings.append("damaged card")
                 unknown = []
                 s = LX.render(t, LX.load(), unknown)
                 self.lexicon_texts.append(s)
@@ -602,14 +616,18 @@ class Interpreter:
                     self.text(st, x, yy, ln, size=size)
                     yy += size * 1.45
 
-    def draw_tplref(self, c):
+    def draw_tplref(self, c, chunk_index):
         """Template-by-reference chunk (x, ext 67, SPEC 31). With the starter pack: the pack's compiled T chunk, palette
         overrides applied, drawn with the field strings the slots give. Without it: a plain list of the slot values."""
         from . import tplref as TR
-        ref = self._decode_extension(TR.from_chunk, c,
-                                     "Template reference damaged or from a newer format: skipped. Upgrade recommended.")
+        ref = TR.from_chunk(c, fuel=self.budget.fuel)
         if ref is None:
+            self.warnings.append("damaged card")
+            self.card_recovery[chunk_index] = dict(rendered=[], stopped_at=dict(ordinal=0, slot=None),
+                                                   notices=["damaged card"], verification="unverified")
             return
+        self.card_recovery[chunk_index] = ref.projection()
+        self.warnings.extend(ref.notices)
         pack = TR.get_pack(ref.pack_id)
         try:
             if pack is None:
@@ -638,12 +656,27 @@ class Interpreter:
             return
         self.begin(t)
         self.exec_ops(t.ops, self.fresh_state(), fields=f.values)
+        # Earlier duplicate errors and unbound fields remain individually visible.
+        if ref.notices:
+            bound = {name for fmt in pack.templates[ref.template]["fields"] for name in TR.SL.fields_of(fmt)}
+            errors = [row for row in ref.rendered if "error" in row]
+            last = {row["slot"]: row for row in ref.rendered}
+            y = self.h - 12
+            for row in reversed(errors):
+                name = TR.SL.KEYED_SLOTS.get(row["slot"], {}).get("name")
+                if name in bound and last[row["slot"]] is row:
+                    continue
+                self.text(self.fresh_state(), 12, y, f"Slot {row['slot']}: [unreadable field]", size=9)
+                y -= 12
+                if y < 12:
+                    break
+
     def draw_form_chunks(self, doc):
         """Form records (x chunk, ext 68, SPEC 32.6): the receiver draws the form from its forms dictionary. The
         filled values are always exposed as self.form_records (forms.Record) and self.form_lines."""
         from . import dicts as FD, forms as FM
         self.form_records, self.form_lines = [], []
-        for c in doc:
+        for index, c in enumerate(doc):
             if c.type != "x" or getattr(c, "ext_id", None) != FM.EXT_ID:
                 continue
             with self._object_boundary("form record", paint=True):
@@ -659,6 +692,9 @@ class Interpreter:
                     self.incomplete.append("Form body not shown: install the required dictionaries or update the viewer; "
                                            "original form bytes retained.")
                     continue
+                if rec.recovery is not None:
+                    self.card_recovery[index] = rec.recovery
+                    self.warnings.extend(rec.recovery["notices"])
                 self.form_records.append(rec)
                 self.form_lines += FM.lines(rec)
                 if rec.box and self.w:
@@ -677,6 +713,8 @@ class Interpreter:
                                             "Equipment list damaged or from a newer format: skipped. Upgrade recommended.")
                 if eq is None:
                     continue
+                if eq.damaged:
+                    self.warnings.append("damaged card")
                 d = E.load()
                 lines = E.lines(eq, d)
                 self.equipment_lines += lines
@@ -2128,7 +2166,8 @@ def render_png(doc, path=None, scale=1.0, size=None, templates=None, t=0.0, page
         raise
     if info is not None:
         info.update(links=it.links, pages=it.pages, incomplete=it.incomplete,
-                    warnings=it.warnings, notices=getattr(it, "notices", []))
+                    warnings=it.warnings, notices=getattr(it, "notices", []),
+                    card_recovery=[it.card_recovery[i] for i in sorted(it.card_recovery)])
     if path:
         if be.surface is None:
             raise ValueError("the document has no canvas (no H chunk): nothing to write")

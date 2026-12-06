@@ -134,8 +134,7 @@ def test_future_attribute_is_skipped_by_class():
 def test_reserved_bits_reject():
     with pytest.raises(ValueError):
         E.decode(bytes([1, 0x10, 0]))          # reserved flag
-    with pytest.raises(ValueError):
-        E.decode(bytes([1, 0, 1, 0xC1, 0]))    # reserved item form 3
+    assert E.decode(bytes([1, 0, 1, 0xC1, 0])).items == []  # framed future item
 
 
 def test_truncated_payload_is_not_a_crash():

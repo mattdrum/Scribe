@@ -1,0 +1,37 @@
+[
+  {
+    "name": "stream_v2",
+    "stream_hex": "0200014803080801a9bc440600e002ffee00431c440200004ecd",
+    "expect": "new core notice; skip two E0 body bytes; continue at NOP and final D"
+  },
+  {
+    "name": "libset_2",
+    "stream_hex": "0100024803080801a9bc440200004ecd",
+    "expect": "library mismatch notice; retain H and final D"
+  },
+  {
+    "name": "local_x",
+    "stream_hex": "0100014803080801a9bc78038020ffb637440200004ecd",
+    "expect": "skip ancillary extension 4096; retain final D"
+  },
+  {
+    "name": "unknown_X",
+    "stream_hex": "018010014803080801a9bc58038020ffbe83440200004ecd",
+    "expect": "same core, unknown mandatory extension 4096: reject under strict capability policy"
+  },
+  {
+    "name": "unknown_X_v2",
+    "stream_hex": "028010014803080801a9bc58038020ffbe83440200004ecd",
+    "expect": "new core, skip unknown X and continue at final D"
+  },
+  {
+    "name": "private_ops",
+    "stream_hex": "0100014803080801a9bc440800f002ffeeff0000004d440200004ecd",
+    "expect": "skip F0 and FF by length, retain following NOP and final D"
+  },
+  {
+    "name": "reserved_e0_v1",
+    "stream_hex": "0100014803080801a9bc440300e000020c440200004ecd",
+    "expect": "stop this D at E0; reference returns accepted H and a parse error, no newer-op notice; optional recovery starts only at a checked chunk boundary"
+  }
+]

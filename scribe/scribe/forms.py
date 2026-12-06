@@ -145,7 +145,10 @@ def _wtext(w, s):
 def _rtext(r):
     v = r.u()
     if v == 0:
-        return r.str()
+        try:
+            return r.str()
+        except UnicodeDecodeError as exc:
+            raise FieldValueError("invalid form string") from exc
     if v == 1:
         raise ValueError("reserved text header")
     segs = L._rsegs(r, v >> 1, True)
@@ -172,6 +175,10 @@ def _wval(w, typ, s):
     _wtext(w, s)
 
 
+class FieldValueError(ValueError):
+    """The complete scalar or string was consumed, but its value was invalid."""
+
+
 def _rval(r, typ):
     if typ == "text":
         return _rtext(r)
@@ -180,9 +187,12 @@ def _rval(r, typ):
         return _rtext(r)
     if typ == "latlon":
         return f"{r.s() / 1e5:.5f}, {r.s() / 1e5:.5f}"
-    v = _fmt(typ, tag >> 1)
+    try:
+        v = _fmt(typ, tag >> 1)
+    except (IndexError, OverflowError):
+        v = None
     if v is None:
-        raise ValueError(f"{typ} value out of range")
+        raise FieldValueError(f"{typ} value out of range")
     return v
 
 
@@ -194,6 +204,7 @@ class Record:
     box: tuple | None = None
     dict_versions: tuple = ()
     unknown: list = field(default_factory=list)
+    recovery: dict | None = field(default=None, compare=False, repr=False)
 
 
 def encode(rec: Record) -> bytes:
@@ -248,23 +259,58 @@ def decode(b: bytes, *, fuel=None) -> Record:
     dv = tuple((r.u(), r.u()) for _ in range(r.u())) if fl & FL_DICTS else ()
     sc = schema(r.u())
     by_id = {f["id"]: f for f in sc["fields"]}
-    vals = {}
-    for _ in range(r.u()):
-        fid = r.u()
-        f = by_id.get(fid)
-        if f is None:
-            raise ValueError(f"{sc['code']} field {fid} is newer than this receiver's forms dictionary")
-        if f["type"] == "table":
-            rows = []
-            for _ in range(r.u()):
-                mask = r.u()
-                if mask >> len(f["cols"]):
-                    raise ValueError("table column newer than this receiver's forms dictionary")
-                rows.append({c["key"]: _rval(r, c["type"]) for j, c in enumerate(f["cols"]) if mask >> j & 1})
-            vals[f["key"]] = rows
-        else:
-            vals[f["key"]] = _rval(r, f["type"])
-    return Record(sc["id"], vals, box, dv)
+    vals, rendered, notices = {}, [], []
+    ordinal, fid, stopped = 0, None, None
+    try:
+        for ordinal in range(r.u()):
+            r.charge(128)
+            fid = None
+            fid = r.u()
+            f = by_id.get(fid)
+            if f is None:
+                # In revision 1, an unknown field has no independent length.
+                raise ValueError("unknown unframed form field")
+            error = False
+            if f["type"] == "table":
+                rows = []
+                vals[f["key"]] = rows
+                for _ in range(r.u()):
+                    mask = r.u()
+                    if mask >> len(f["cols"]):
+                        raise ValueError("unknown unframed form column")
+                    row = {}
+                    for j, col in enumerate(f["cols"]):
+                        if mask >> j & 1:
+                            try:
+                                row[col["key"]] = _rval(r, col["type"])
+                            except FieldValueError:
+                                row[col["key"]] = "[unreadable field]"
+                                error = True
+                    rows.append(row)
+            else:
+                try:
+                    vals[f["key"]] = _rval(r, f["type"])
+                except FieldValueError:
+                    vals[f["key"]] = "[unreadable field]"
+                    error = True
+            if error:
+                rendered.append(dict(ordinal=ordinal, slot=fid, error="unreadable field"))
+                if "some fields could not be read" not in notices:
+                    notices.append("some fields could not be read")
+            else:
+                rendered.append(dict(ordinal=ordinal, slot=fid, value=vals[f["key"]]))
+        if r.more():
+            ordinal, fid = len(rendered), None
+            raise ValueError("trailing form data")
+    except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic):
+        raise
+    except ValueError:
+        stopped = dict(ordinal=ordinal, slot=fid)
+        notices.append("damaged card")
+    rec = Record(sc["id"], vals, box, dv)
+    rec.recovery = dict(rendered=rendered, stopped_at=stopped, notices=notices,
+                        verification="unverified" if notices else "unchecked")
+    return rec
 
 
 def chunk(rec: Record) -> F.Chunk:

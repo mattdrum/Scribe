@@ -1,0 +1,11 @@
+[
+  {"name":"unkeyed_style_flag","hex":"100101010857314157","expect":"drop"},
+  {"name":"unkeyed_switch_flag","hex":"200101010857314157","expect":"drop"},
+  {"name":"unkeyed_version_flag","hex":"400101010857314157","expect":"drop"},
+  {"name":"unkeyed_extension_flag","hex":"800101010857314157","expect":"drop"},
+  {"name":"explicit_library_version_one","hex":"48010101060457314157","expect":"keep"},
+  {"name":"reserved_library_version_zero","hex":"48000101060457314157","expect":"drop"},
+  {"name":"missing_typed_version","hex":"0801029b063c00060457314157","expect":"field_error"},
+  {"name":"incomplete_typed_field","hex":"0801029b063c1000060457314157","expect":"damaged"},
+  {"name":"future_multibyte_semver","hex":"080102bf030d038001ff060457314157","expect":"keep"}
+]

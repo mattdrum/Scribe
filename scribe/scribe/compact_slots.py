@@ -3,7 +3,7 @@
 All candidates share the same TPLREF header.
 """
 from . import keyed_slots as wire, slots
-from .format import R, W
+from .format import R, W, ReceiveWorkLimit, DecodeTextLimit, DecodeTextArithmetic
 
 # Only the original immutable slot/type bindings participate. Future registry entries
 # always travel under their own keys. Leave the station call accessible to keyed-only readers.
@@ -66,28 +66,45 @@ def unpack(block, *, fuel=None):
         if (field.slot_id, field.wire_class) != (BLOCK, 2):
             fields.append(field)
             continue
-        r = R(field.value, fuel=fuel)
-        mask = r.u()
-        if not mask or mask & 1 or mask >> 48:
-            raise ValueError("invalid compact-v1 presence map")
-        for sid, wc in LAYOUT.items():
-            if not mask & (1 << (sid - 1)):
-                continue
-            if wc == 0:
-                value = r.u()
-            elif wc == 1:
-                value = r.s()
-            elif sid == 34:
-                size = r.u()
-                if size > r.end - r.p:
-                    raise ValueError("short QSO block")
-                value = r.raw(size)
-            else:
-                value = r.str().encode("utf-8")
-            fields.append(wire.Field(sid, wc, value))
-        if r.more():
-            raise ValueError("trailing compact data")
+        fields.extend(group_fields(R(field.value, fuel=fuel)))
     return fields
+
+
+def _text_value(r, recover):
+    header = r.u()
+    raw = r.raw(header >> 1)
+    try:
+        return r.string_body(header, raw).encode("utf-8")
+    except (ReceiveWorkLimit, DecodeTextLimit, DecodeTextArithmetic):
+        raise
+    except ValueError:
+        if recover:
+            return None
+        raise
+
+
+def group_fields(r, *, recover=False):
+    mask = r.u()
+    if not mask or mask & 1 or mask >> 48:
+        raise ValueError("invalid compact-v1 presence map")
+    for sid, wc in LAYOUT.items():
+        if not mask & (1 << (sid - 1)):
+            continue
+        if wc == 0:
+            value = r.u()
+        elif wc == 1:
+            value = r.s()
+        elif sid == 34:
+            size = r.u()
+            if size > r.end - r.p:
+                raise ValueError("short QSO block")
+            value = r.raw(size)
+        else:
+            value = _text_value(r, recover)
+        yield wire.Field(sid, wc, value)
+    if r.more():
+        raise ValueError("trailing compact data")
+
 
 
 # One count octet covers all 48 distinct alpha slots. Ordinary field counts
@@ -179,27 +196,32 @@ def _read_short(r, count):
     fields = []
     for _ in range(count):
         sid = r.u8()
-        if not 1 <= sid <= 48:
-            raise ValueError("undefined short slot tag")
-        wc = 2 if sid == 1 else LAYOUT[sid]
-        if wc == 0:
-            v = wire._read_uint(r)
-            if sid in ENUM_OTHER and v == ENUM_OTHER[sid][1]:
-                wc = 3
-                v = wire.TypedValue(ENUM_OTHER[sid][0], 0, r.str().encode("utf-8"))
-        elif wc == 1:
-            n = wire._read_uint(r)
-            v = (n >> 1) ^ -(n & 1)
-        elif sid == 34:
-            body = W()
-            _qso_rows(r, body, to_short=False)
-            v = bytes(body.b)
-        else:
-            v = r.str().encode("utf-8")
-        fields.append(wire.Field(sid, wc, v))
+        fields.append(short_field(r, sid))
     if r.more():
         raise ValueError("trailing short-tag data")
     return fields
+
+
+def short_field(r, sid, *, recover=False):
+    if not 1 <= sid <= 48:
+        raise ValueError("undefined short slot tag")
+    wc = 2 if sid == 1 else LAYOUT[sid]
+    if wc == 0:
+        v = wire._read_uint(r)
+        if sid in ENUM_OTHER and v == ENUM_OTHER[sid][1]:
+            wc = 3
+            label = _text_value(r, recover)
+            v = None if label is None else wire.TypedValue(ENUM_OTHER[sid][0], 0, label)
+    elif wc == 1:
+        n = wire._read_uint(r)
+        v = (n >> 1) ^ -(n & 1)
+    elif sid == 34:
+        body = W()
+        _qso_rows(r, body, to_short=False)
+        v = bytes(body.b)
+    else:
+        v = _text_value(r, recover)
+    return wire.Field(sid, wc, v)
 
 
 def decode_list(block, *, fuel=None):

@@ -275,26 +275,71 @@ def sign_stream(stream: bytes, priv, signer: str, full_key=False):
 
 def verify_stream(stream: bytes, pubkeys):
     """Find SIG records and verify them. pubkeys: {key_id or pub: pub}. -> list of (signer, ok)."""
-    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-    from .format import R, Doc, read_header, parse_payload, FILE_MAGIC
-    if stream[:len(FILE_MAGIC)] == FILE_MAGIC:       # signatures cover the stream form, so either form verifies
-        stream = stream[len(FILE_MAGIC):]
-    r = R(stream)
-    read_header(r, Doc(), policy="best-effort")
-    res = []
-    while r.more():
-        start = r.p
-        t = chr(r.u8()); n = r.u(); p = r.raw(n); r.raw(2)
-        if t == "r":
-            for op in parse_payload(t, p).ops:
+    from . import format as F, tplref, forms
+    doc = F.decode(stream, policy="best-effort")
+    fuel = F.ReceiveFuel()
+    damaged = False
+    results = []
+    for c in doc:
+        if c.type == "x" and c.ext_id == tplref.EXT_ID:
+            ref = tplref.from_chunk(c, fuel=fuel)
+            damaged |= ref is None or bool(ref.notices)
+        if c.type == "x" and c.ext_id == forms.EXT_ID:
+            form = forms.from_chunk(c, fuel=fuel)
+            damaged |= form is None or bool(form.recovery["notices"])
+        if c.type == "r":
+            for op in c.ops:
                 if op[0] == "SIG":
-                    _, alg, signer, kid, sig = op
-                    pub = kid if len(kid) == 32 else pubkeys.get(bytes(kid))
-                    ok = False
-                    if pub:
-                        try:
-                            Ed25519PublicKey.from_public_bytes(pub).verify(sig, stream[:start]); ok = True
-                        except Exception:
-                            ok = False
-                    res.append((signer, ok))
-    return res
+                    ok = c._complete_prefix and not damaged and verify_proof(op, doc._integrity_source, c._proof_offset, fuel, pubkeys)
+                    results.append((op[2], ok))
+    return results
+
+
+def verify_proof(op, stream, end, fuel, pubkeys):
+    """Verify the admitted record against the received octets before its frame."""
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    if op[1] != 1:
+        return False
+    fuel.charge(end + 4096)
+    prefix = memoryview(stream)[:end]
+    if op[0] == "HASH":
+        _, _, scope, digest = op
+        return scope == 0 and 0 < len(digest) <= 32 and hashlib.sha256(prefix).digest().startswith(digest)
+    _, _, _, kid, signature = op
+    pub = kid if len(kid) == 32 else pubkeys.get(bytes(kid))
+    if pub is None:
+        return False
+    try:
+        Ed25519PublicKey.from_public_bytes(pub).verify(signature, prefix)
+        return True
+    except (InvalidSignature, ValueError):
+        return False
+
+
+def card_verification(doc, cards, fuel):
+    """Attach only proofs that cover this occurrence in the original stream."""
+    from . import format as F
+    source = getattr(doc, "_integrity_source", None)
+    if source is None or not cards:
+        return
+    original = F.decode(source, policy="best-effort", _fuel=fuel)
+    intact = (doc.version, doc.caps, doc.libset, doc.libs) == (
+        original.version, original.caps, original.libset, original.libs)
+    checks = {}
+    for i, c in enumerate(doc):
+        fuel.charge(1)
+        intact &= i < len(original) and c == original[i]
+        if i in cards and cards[i]["notices"]:
+            intact = False
+        if c.type == "r":
+            for op in c.ops:
+                if op[0] in ("HASH", "SIG"):
+                    ok = intact and original[i]._complete_prefix and verify_proof(op, source, original[i]._proof_offset, fuel, {})
+                    checks[i] = checks.get(i, True) and ok
+    covered = None
+    for i in reversed(range(len(doc))):
+        if i in checks:
+            covered = covered is not False and checks[i]
+        if i in cards and covered is not None and not cards[i]["notices"]:
+            cards[i]["verification"] = "verified" if covered else "unverified"

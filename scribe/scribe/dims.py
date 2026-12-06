@@ -22,7 +22,7 @@ Wire format (normative text: SPEC section 13.1; an XOP payload is a sequence of 
     opts   = b mask [b unit] [b precision] [u tol] [u tol+ u tol-] [str text]
              mask bit0 unit, bit1 precision, bit2 +/- tolerance, bit3 +tol/-tol, bit4 text ("<>" = measured value),
              bit5 reference (parentheses), bit6 toggle the unit suffix
-Kinds 7-14 are reserved: a receiver stops reading the payload at the first one it does not know.
+Kinds 7-14 carry a byte count followed by opaque data.
 """
 from __future__ import annotations
 
@@ -227,13 +227,12 @@ def encode_items(items) -> bytes:
                     w.str(key)
                     w.str(str(val))
                 else:
-                    meta = PARAMS[key]
-                    if meta[1] == "str" or isinstance(val, str):
+                    if isinstance(val, str) or PARAMS[key][1] == "str":
                         w.u8(key | 128)
                         w.str(str(val))
                     else:
                         w.u8(key)
-                        (w.s if meta[1] == "s" else w.u)(int(val))
+                        (w.s if PARAMS[key][1] == "s" else w.u)(int(val))
         elif k == "EXT":
             w.u8(K_EXT)
             w.u(len(it[1]))
@@ -252,13 +251,14 @@ def _off_mode(off):
 
 
 def decode_items(data: bytes, *, fuel=None):
-    """XOP 64 payload -> list of item tuples (absolute coordinates). Stops at an unknown kind."""
+    """XOP 64 payload -> list of item tuples (absolute coordinates). Stops when an item boundary cannot be established."""
     r = F.R(data, fuel=fuel)
     out = []
     pen = (0, 0, 0)
     while r.more():
         head = r.u8()
         k, fl = head & 15, head >> 4
+        partial = None
         try:
             if k == K_SETUP:
                 a = r.u8()
@@ -302,6 +302,7 @@ def decode_items(data: bytes, *, fuel=None):
                 title = r.str() if fl & 1 else None
                 x, y, n = r.u(), r.u(), r.u()
                 ents = []
+                partial = ("PARAM", title, x, y, bool(fl & 2), ents)
                 for _ in range(n):
                     key = r.u8()
                     if key == 0:
@@ -311,18 +312,19 @@ def decode_items(data: bytes, *, fuel=None):
                         if key & 128 or (meta and meta[1] == "str"):
                             ents.append((key & 127, r.str()))
                         elif meta is None:
-                            raise ValueError("unknown PARAM key")   # cannot skip: stop reading
+                            r.raw(r.u())
                         else:
                             ents.append((key, r.s() if meta[1] == "s" else r.u()))
-                out.append(("PARAM", title, x, y, bool(fl & 2), ents))
+                out.append(partial)
             elif k == K_EXT:
                 out.append(("EXT", r.raw(r.u())))
             else:
-                out.append(("STOP", k))
-                break
+                r.raw(r.u())
         except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic):
             raise
         except ValueError:
+            if partial and partial[-1]:
+                out.append(partial)
             out.append(("STOP", k))
             break
     return out

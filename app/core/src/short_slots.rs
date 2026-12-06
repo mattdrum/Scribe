@@ -11,7 +11,7 @@ const LAST: u8 = BASE + 48;
 const BAND_OTHER: u64 = 23;
 
 #[deny(clippy::arithmetic_side_effects)]
-fn selector(byte: u8) -> bool {
+pub(crate) fn selector(byte: u8) -> bool {
     (BASE + 1..=LAST).contains(&byte)
 }
 
@@ -163,39 +163,48 @@ pub(crate) fn decode_list(r: &mut R) -> Result<Vec<u8>, ReadError> {
     w.u(u64::from(count));
     for _ in 0..count {
         let id = u64::from(r.u8()?);
-        let mut body = W::new();
-        let s;
-        let value = match class(id) {
-            Some(0) => {
-                let n = wire::uint(r)?;
-                if let Some((type_id, _)) = enum_other(id).filter(|(_, other)| *other == n) {
-                    s = crate::decode::tstr(r)?;
-                    Value::Typed {
-                        type_id,
-                        version: 0,
-                        payload: s.as_bytes(),
-                    }
-                } else {
-                    Value::Unsigned(n)
-                }
-            }
-            Some(1) => Value::Signed(unzz(wire::uint(r)?)),
-            Some(2) if id == 34 => {
-                qso_rows(r, &mut body, false)?;
-                Value::Bytes(&body.b)
-            }
-            Some(2) => {
-                s = crate::decode::tstr(r)?;
-                Value::Bytes(s.as_bytes())
-            }
-            _ => return Err(ReadError("undefined short slot tag".into())),
-        };
-        wire::write_received_field(&mut w, &Field { slot_id: id, value })?;
+        visit_short_field(r, id, |value| {
+            let value = value.ok_or_else(|| ReadError("invalid short string".into()))?;
+            wire::write_received_field(&mut w, &Field {slot_id:id, value})
+        })?;
     }
     if r.more() {
         return Err(ReadError("trailing short-tag data".into()));
     }
     Ok(w.b)
+}
+
+pub(crate) fn visit_short_field(r: &mut R, id: u64, visit: impl FnOnce(Option<Value>) -> Result<(), ReadError>) -> Result<(), ReadError> {
+    let mut body = W::new();
+    let s;
+    let value = match class(id) {
+        Some(0) => {
+            let n = wire::uint(r)?;
+            if let Some((type_id, _)) = enum_other(id).filter(|(_, other)| *other == n) {
+                let Some(text) = wire::text_value(r)? else { return visit(None) };
+                s = text;
+                Value::Typed {
+                    type_id,
+                    version: 0,
+                    payload: s.as_bytes(),
+                }
+            } else {
+                Value::Unsigned(n)
+            }
+        }
+        Some(1) => Value::Signed(unzz(wire::uint(r)?)),
+        Some(2) if id == 34 => {
+            qso_rows(r, &mut body, false)?;
+            Value::Bytes(&body.b)
+        }
+        Some(2) => {
+            let Some(text) = wire::text_value(r)? else { return visit(None) };
+                s = text;
+            Value::Bytes(s.as_bytes())
+        }
+        _ => return Err(ReadError("undefined short slot tag".into())),
+    };
+    visit(Some(value))
 }
 
 #[cfg(test)]

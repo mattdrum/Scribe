@@ -1,6 +1,8 @@
 """Testing-mode settings, audible trailer and optional decoder-visible ID field."""
 
+import csv
 from dataclasses import dataclass
+from html import escape
 from functools import lru_cache
 import re
 
@@ -88,7 +90,7 @@ def render(call, lane, text, wpm):
     )
 
 
-def display(line):
+def display(line, *, html=False):
     # A terminal can only receive escape codes constructed here. Received text
     # was already checked by the wire parser. Keep URL paths unambiguous.
     def link(match):
@@ -98,10 +100,29 @@ def display(line):
         url = "https://" + host.lower() + slash + path
         if address == "GITHUB.COM/MATTDRUM/SCRIBE":
             url = "https://github.com/mattdrum/Scribe"
+        if html:
+            return f'<a href="{escape(url, quote=True)}">{escape(token)}</a>'
         return "\x1b]8;;" + url + "\x1b\\" + token + "\x1b]8;;\x1b\\"
 
     return re.sub(
         r"(?<!\S)(?:HTTPS://)?(?:[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?\.)+[A-Z]{2,}(?:/[A-Z0-9./-]*)?(?!\S)",
         link,
-        line,
+        escape(line) if html else line,
     )
+
+
+def read_log(path, out):
+    """A local, inert HTML view for a physical console without clickable links."""
+    print(
+        '<!doctype html><meta charset="utf-8"><title>QUILL received station IDs</title>',
+        file=out,
+    )
+    print("<h1>Received station IDs</h1><ul>", file=out)
+    with path.open(newline="") as f:
+        for row in csv.DictReader(f):
+            if row["event"] == "rx-announcement":
+                print(
+                    f'<li><time>{escape(row["utc"])}</time> {display(row["state"], html=True)}</li>',
+                    file=out,
+                )
+    print("</ul>", file=out)

@@ -2,6 +2,7 @@
 
 import csv
 import json
+import io
 from pathlib import Path
 
 import numpy as np
@@ -101,6 +102,13 @@ def test_standalone_id_decodes_logs_and_links_without_a_second_key(
     rows = list(csv.DictReader(station.args.log.open()))
     assert [r["state"] for r in rows if r["event"] == "rx-announcement"] == [line]
     assert "https://github.com/mattdrum/Scribe" in announcement.display(line)
+    out = io.StringIO()
+    announcement.read_log(station.args.log, out)
+    assert (
+        '<a href="https://github.com/mattdrum/Scribe">GITHUB.COM/MATTDRUM/SCRIBE</a>'
+        in out.getvalue()
+    )
+    assert "<script>" not in announcement.display("<script>", html=True)
     assert len(keyed) == 1
 
 

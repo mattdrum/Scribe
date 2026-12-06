@@ -654,6 +654,10 @@ def main():
     drift = sub.add_parser("drift-model")
     drift.add_argument("config", type=Path)
     drift.add_argument("--path", action="store_true")
+    notices = sub.add_parser(
+        "announcements", help="read a local receive CSV as linked HTML"
+    )
+    notices.add_argument("log", type=Path)
     exp = sub.add_parser("export")
     exp.add_argument("logs", type=Path, nargs="+")
     st = sub.add_parser(
@@ -672,6 +676,8 @@ def main():
                 profiles.resolve(json.loads(args.config.read_text())), args.path
             )
         )
+    if args.command == "announcements":
+        return announcement.read_log(args.log, sys.stdout)
     if args.command == "export":
         return logbook.export(args.logs, sys.stdout)
     if args.command != "station":

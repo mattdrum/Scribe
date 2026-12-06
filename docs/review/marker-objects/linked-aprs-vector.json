@@ -1,0 +1,10 @@
+{
+  "file_hex": "0161014805a001a001002ef3442e00660000a001a001e0bffe03ffdef506a081fe03bfa0f50600000e8020044100200168c0a0fe03dfbff5069a04007e537216a3c0a0fe03dfbff5064926021b0a573151544800b40176fb",
+  "record_ordinal": 0,
+  "source": "W1QTH",
+  "true_course_degrees": 90,
+  "overlay": "I",
+  "base": "alternate &",
+  "fallback_use": 538,
+  "source_symbol": "I&"
+}

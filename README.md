@@ -2,9 +2,19 @@
 
 **Send the instructions, not the image.**
 
+![SCRIBE showcase: mapping, forms, custom art, multimedia, schematics, dimensional drawings, charts, and QSL cards](docs/media/readme-v2/front-art/showcase.png)
+
+**The entire showcase is a SCRIBE drawing.** [Download the editable showcase (.sbrd, 109,503 B)](docs/media/readme-v2/front-art/showcase.sbrd?raw=1) · [Full-resolution PNG (4640 × 3040)](docs/media/readme-v2/front-art/showcase-4x.png). The tile labels show the sizes of the individual example documents, not the size of this poster. The poster embeds the satellite photo for illustration; the 287 B map overlay does not carry that imagery. [Imagery credits](docs/wiki/About.md).
+
 SCRIBE is an open, compact document format for links where bytes matter. Instead of sending every pixel, it can send the instructions to draw a map, recover the values in a form, render a schematic, or replay an animation. QUILL is the companion weak-signal modem, radio mode, and traffic controller. It carries bytes without needing to know what those bytes represent. You can open, edit, save, or pass a `.sbrd` file around without QUILL or a radio.
 
 **Pre-alpha.** The apps and file modem are for local use, replay, and interoperability testing. The V1 format is not frozen; the QUILL PHY, real-time behavior, and deployment are not qualified. See the [roadmap](ROADMAP.md) and [current protocol draft](https://github.com/mattdrum/Scribe/pull/64).
+
+### One card, many kinds of data
+
+![SCRIBE hero QSL card with a contour route, crystal-radio schematic, chart, and contact table](samples/hero/hero.png)
+
+**971 bytes** for the [editable hero card (.sbrd)](samples/hero/hero.sbrd?raw=1). The card carries the route, schematic, chart, and contact table. The contour underlay comes from the renderer’s local elevation data, not the file. [Assembly source](samples/hero/hero.asm) · [Imagery credits](docs/wiki/About.md).
 
 ## How much data?
 

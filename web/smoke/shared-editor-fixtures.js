@@ -1,4 +1,5 @@
-import { generateKeyPairSync, sign } from "node:crypto";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import * as core from "../dist/pkg/scribe_preview.js";
 import { blankDoc } from "../../app/web/editor-model.mjs";
@@ -25,25 +26,11 @@ geometry.chunks[1].ops = [
   ["M3_DRAW", 7, [240, 150], 16, 3],
 ];
 export const mesh = encode(geometry);
-const signedDoc = structuredClone(geometry);
-const { publicKey, privateKey } = generateKeyPairSync("ed25519");
-const publicBytes = publicKey
-  .export({ format: "der", type: "spki" })
-  .subarray(-32);
-signedDoc.chunks.push({
-  type: "r",
-  cmode: 0,
-  ops: [
-    [
-      "SIG",
-      1,
-      "W1QTH",
-      { $hex: publicBytes.toString("hex") },
-      { $hex: sign(null, mesh.subarray(8), privateKey).toString("hex") },
-    ],
-  ],
-});
-export const signed = encode(signedDoc);
+// Use the same signed receipt that the device tester downloads from this PR.
+export const signed = read("./fixtures/W1QTH-signed-mesh.sbrd");
+const signedChecksum = read("./fixtures/W1QTH-signed-mesh.sbrd.sha256").toString("ascii").split(/\s+/)[0];
+assert.equal(signed.length, 164);
+assert.equal(createHash("sha256").update(signed).digest("hex"), signedChecksum);
 const symbols = blankDoc(480, 300);
 symbols.chunks[0].bg = 2;
 symbols.chunks.splice(1, 0, {

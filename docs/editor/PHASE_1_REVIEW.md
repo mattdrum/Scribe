@@ -51,7 +51,7 @@ Each shipping WASM adapter passed 230 scoped edit/save/reload cases over 46 plac
 
 ## Fixture sizes and airtime
 
-These are file sizes and mode-16 estimates from the editor’s existing airtime function. Fixtures are generated for the tests with fictional data. [Fixtures](../../web/smoke/shared-editor-fixtures.js) · [Airtime calculation](../../app/web/editor-model.mjs)
+These are file sizes and mode-16 estimates from the editor’s existing airtime function. The device test and browser tests use the same checked-in [signed mesh receipt](../../web/smoke/fixtures/W1QTH-signed-mesh.sbrd). Its [SHA-256 checksum](../../web/smoke/fixtures/W1QTH-signed-mesh.sbrd.sha256) is `4af39c991ca59ff8e5f2406e594cfe557cf728dca407f8c1e02dcefcf38ee1eb`. After **Save received original**, compare the saved file with this checksum. [Fixtures](../../web/smoke/shared-editor-fixtures.js) · [Airtime calculation](../../app/web/editor-model.mjs)
 
 | Document | Bytes | Estimated airtime |
 |---|---:|---:|

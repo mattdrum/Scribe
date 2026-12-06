@@ -1,6 +1,6 @@
-//! SRTM contour lines for MLAYER id 5. The crop is the same EM86 tile the reference
-//! receiver ships, smoothed with the same 3×3 binomial kernel. Lines are marching
-//! squares at the requested interval.
+//! SRTM contour lines for MLAYER id 5. The crop is the public-domain elevation
+//! tile credited on the About page, smoothed with the same 3×3 binomial kernel.
+//! Lines are marching squares at the requested interval.
 #![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 
 use crate::casts::{f64_i64, f64_usize};
@@ -18,7 +18,7 @@ fn dem() -> Option<&'static Dem> {
     use std::sync::OnceLock;
     static D: OnceLock<Option<Dem>> = OnceLock::new();
     D.get_or_init(|| {
-        let b = include_bytes!("../assets/dem_em86.bin");
+        let b = include_bytes!("../assets/dem_crop.bin");
         let rows = usize::try_from(u32::from_le_bytes(b.get(4..8)?.try_into().ok()?)).ok()?;
         let cols = usize::try_from(u32::from_le_bytes(b.get(8..12)?.try_into().ok()?)).ok()?;
         let lat_n = f64::from_le_bytes(b.get(12..20)?.try_into().ok()?);

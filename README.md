@@ -21,7 +21,7 @@ The lockup is `docs/media/night-field/identity/scribe-quill-lockup/scribe-quill-
 
 [Media pack, logos, startup artwork, and original SCRIBE documents](docs/media/night-field/README.md).
 
-Examples in this repository are fictional. The privacy draft ([#81](https://github.com/mattdrum/Scribe/pull/81)) standardizes sample station data on the call **N0SIM** and grid **FN42** (the Night Field card also uses **N1SIM**). Do not copy a personal call, name, or grid into a sample.
+Examples in this repository are fictional. Sample station cards use the call **N0SIM**, the name Cameron, Redford, and grid **FN42**. **W1AW** is a reference station in examples. A generic second call in a new example is **K2XYZ**. The Night Field card also uses **N1SIM**.
 
 ## Quick start
 
@@ -86,24 +86,28 @@ A SCRIBE file is drawing and data instructions. The receiver renders them from r
 
 **Opcodes and registries.** Drawing opcodes, chunk classes, and extension numbers are assigned in the registry and the baseline spec. Unknown raw opcodes do not have a length an old reader can skip; the V1 draft's answer for new features is a framed carrier with a readable fallback, and several of those carriers are still **not yet specified**. Do not treat a research note as an assignment.
 
-**Templates, styles, and forms.** Template-by-reference is extension 67 (ADR 0013): a card can send the template id and the field values. Typed form records are extension 68. The starter pack on this branch has 26 templates. The QSL style catalog, the template catalog, and the style-and-forms work plan are drafts in [#84](https://github.com/mattdrum/Scribe/pull/84): `docs/research/QSL_STYLE_CATALOG_V1.md`, `docs/research/TEMPLATE_CATALOG_V1.md`, and `docs/research/STYLE_FORMS_WORKPLAN_R2.md`. They are not on this branch.
+**Templates, styles, and forms.** Template-by-reference is extension 67 (ADR 0013): a card can send the template id and the field values. Typed form records are extension 68. The starter pack has 26 templates. The merged catalogs are the [QSL style catalog](docs/research/QSL_STYLE_CATALOG_V1.md), the [template catalog](docs/research/TEMPLATE_CATALOG_V1.md), and the [style and forms work plan](docs/research/STYLE_FORMS_WORKPLAN_R2.md).
 
-**Size examples** measured on this branch (complete `.sbrd` files, not airtime and not PNG size). The 8-byte magic is included.
+**Size examples** measured on this tree (complete `.sbrd` files, not airtime and not PNG size). The 8-byte magic is included.
 
 | File | Bytes | What it is |
 |---|---:|---|
 | `scribe/samples/qsl_fields.sbrd` | 51 | Field-only QSL; the same 51 bytes are `conformance/valid/fields_only.sbrd` |
 | `samples/gallery/chart_spark/chart_spark.sbrd` | 125 | Sparkline |
 | `samples/gallery/anim_radar/anim_radar.sbrd` | 163 | Radar animation |
+| `samples/gallery/model_tree/model_tree.sbrd` | 268 | Lathed tree |
 | `scribe/samples/schematic/qrp_tx_schem_netlist.sbrd` | 313 | QRP transmitter schematic |
 | `scribe/samples/anim.sbrd` | 416 | Short animation |
-| `conformance/valid/template.sbrd` | 462 | Template document |
+| `scribe/samples/p3/ham.sbrd` | 456 | Azimuthal map centered on FN42 |
+| `conformance/valid/template.sbrd` | 461 | Template document |
+| `scribe/samples/qsl.sbrd` | 496 | QSL card; the same 496 bytes are `conformance/valid/qsl.sbrd` |
 | `samples/gallery/model_yagi/model_yagi.sbrd` | 535 | Dimensioned Yagi |
 | `scribe/samples/ics213.sbrd` | 794 | ICS-213 practice form |
+| `samples/hero/hero.sbrd` | 1,007 | Reference hero (schematic, map, chart, table) |
 | `scribe/samples/xmas.sbrd` | 1,462 | Tree animation with embedded audio |
-| `samples/hero/hero.sbrd` | 1,011 | Reference hero (schematic, map, chart, table) |
+| `scribe/samples/p3/sar.sbrd` | 2,420 | SAR map |
 
-The Night Field search overlay is **287 bytes** in the media pack, not in this commit. [#81](https://github.com/mattdrum/Scribe/pull/81) regenerates station-bearing samples; its README captions for those regenerated files are a 1,007-byte hero (999 bytes without the magic), a 496-byte QSL, a 2,420-byte SAR map, and a 456-byte ham map. Those files on this branch are still the pre-regeneration bytes, so this table does not use the new counts. The lexicon note #81 keeps, with a fictional name, is that `Cameron Callahan` is 8 bytes of payload.
+The hero file is **1,007 bytes** (999 bytes on the air, without the magic). Its PNG is 1600×960 and 1,148 KB, about 1,140× the `.sbrd`. The lexicon example name in the merged samples is Cameron Callahan. The Night Field search overlay is **287 bytes** in the media pack, which is not in this commit.
 
 ## Repository map
 
@@ -119,7 +123,7 @@ The Night Field search overlay is **287 bytes** in the media pack, not in this c
 | [samples/](samples/gallery/README.md) | Gallery and starter examples |
 | [ROADMAP.md](ROADMAP.md) | V1 status record |
 
-Drafts that are not merged: [Phase 2 decisions #63](https://github.com/mattdrum/Scribe/pull/63), [V1 spec #64](https://github.com/mattdrum/Scribe/pull/64), [style and forms catalogs #84](https://github.com/mattdrum/Scribe/pull/84), [Night Field media #75](https://github.com/mattdrum/Scribe/pull/75).
+Drafts that are not merged: [Phase 2 decisions #63](https://github.com/mattdrum/Scribe/pull/63), [V1 spec #64](https://github.com/mattdrum/Scribe/pull/64), and [Night Field media #75](https://github.com/mattdrum/Scribe/pull/75).
 
 ## Contributing
 
@@ -130,19 +134,18 @@ Branch from `main` and open a draft pull request. Update the branch by merging `
 [Apache License 2.0](LICENSE). Credits and third-party attributions are on the [About page](docs/wiki/About.md), not in this file.
 
 <!-- hero:start (generated by samples/gallery/build.py) -->
-<!-- Legacy baseline for the existing file-size check: **1,011 bytes**. #81 regenerated hero caption: **1,007 bytes**. This asset is not the public showcase. -->
+<!-- Legacy baseline for the file-size check: **1,007 bytes** (999 bytes without the magic). This asset is not the public showcase. -->
 <!-- hero:end -->
 
 <!-- sizes-pics:start (generated by samples/thumbs/build.py) -->
-<!-- Compatibility inventory for the existing gallery-size regression check (not displayed).
-src="samples/thumbs/qsl.png" render="scribe/samples/qsl_640x496.png" file="scribe/samples/qsl.sbrd" size="497 B"
+<!-- Compatibility inventory for the gallery-size regression check (not displayed).
+src="samples/thumbs/qsl.png" render="scribe/samples/qsl_640x496.png" file="scribe/samples/qsl.sbrd" size="496 B"
 src="samples/thumbs/ics213.png" render="scribe/samples/ics213_640x800.png" file="scribe/samples/ics213.sbrd" size="794 B"
 src="samples/thumbs/qsl_fields.png" render="scribe/samples/qsl_from_template.png" file="scribe/samples/qsl_fields.sbrd" size="51 B"
 src="samples/thumbs/anim.png" render="scribe/samples/anim.png" file="scribe/samples/anim.sbrd" size="416 B"
 src="samples/thumbs/qrp_tx.png" render="scribe/samples/schematic/qrp_tx_autoroute.png" file="scribe/samples/schematic/qrp_tx_schem_netlist.sbrd" size="313 B"
-src="samples/thumbs/sar.png" render="scribe/samples/p3/sar.png" file="scribe/samples/p3/sar.sbrd" size="2,386 B"
-src="samples/thumbs/ham.png" render="scribe/samples/p3/ham.png" file="scribe/samples/p3/ham.sbrd" size="458 B"
+src="samples/thumbs/sar.png" render="scribe/samples/p3/sar.png" file="scribe/samples/p3/sar.sbrd" size="2,420 B"
+src="samples/thumbs/ham.png" render="scribe/samples/p3/ham.png" file="scribe/samples/p3/ham.sbrd" size="456 B"
 src="samples/thumbs/xmas.png" render="scribe/samples/xmas.png" file="scribe/samples/xmas.sbrd" size="1,462 B"
-#81 regenerated captions for the same paths, not the bytes on this branch: qsl 496 B; sar 2,420 B; ham 456 B.
 -->
 <!-- sizes-pics:end -->

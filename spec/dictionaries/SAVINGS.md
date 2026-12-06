@@ -10,12 +10,12 @@ Bytes on air. *UTF-8* is the raw text; *SPEC 30* the ext-66 lexicon payload with
 | ARL with a slot | `Am in Johnson City Medical Center hospital. Receiving exc...` | 89 | 42 | 20 | 52% | 56 → 35 |
 | ARL, radiogram caps | `AM IN JOHNSON CITY MEDICAL CENTER HOSPITAL. RECEIVING EXC...` | 89 | 44 | 19 | 56% | 59 → 34 |
 | Safe and Well | `I am safe and well.` | 19 | 14 | 5 | 64% | 28 → 20 |
-| welfare radiogram text | `I am safe and well. I am at a shelter: Chuckey Elementary...` | 181 | 80 | 29 | 63% | 94 → 44 |
-| logistics | `Shelter 3 at the Chuckey site is on generator. Fuel remai...` | 122 | 62 | 54 | 12% | 76 → 69 |
-| logistics | `Need 20 cots and 40 blankets at Chuckey Elementary School.` | 58 | 35 | 34 | 2% | 49 → 49 |
+| welfare radiogram text | `I am safe and well. I am at a shelter: Redford Elementary...` | 181 | 80 | 29 | 63% | 94 → 44 |
+| logistics | `Shelter 3 at the Redford site is on generator. Fuel remai...` | 122 | 62 | 53 | 14% | 76 → 68 |
+| logistics | `Need 20 cots and 40 blankets at Redford Elementary School.` | 58 | 35 | 34 | 2% | 49 → 49 |
 | status | `Net opened on 146.520. 12 stations checked in.` | 46 | 25 | 21 | 16% | 39 → 36 |
 | emergency | `Need medical assistance at 1200 Main St, Greeneville. Amb...` | 87 | 45 | 35 | 22% | 59 → 50 |
-| proword | `THIS IS K4MBD OVER` | 18 | 18 | 16 | 11% | 33 → 31 |
+| proword | `THIS IS N0SIM OVER` | 18 | 15 | 15 | 0% | 29 → 29 |
 | weather headline | `TORNADO WARNING for Washington County, TN. Golf ball size...` | 82 | 49 | 35 | 28% | 63 → 50 |
 | weather | `Cumulonimbus to the west, Beaufort 7 at the ridge. Flash ...` | 81 | 45 | 34 | 24% | 59 → 49 |
 | places | `Greene County, TN to Knox County, TN via KTRI and KTYS` | 54 | 40 | 31 | 22% | 55 → 46 |
@@ -28,10 +28,10 @@ Whole `.sbrd` files. The drawn sample sends every rule, label and cell as drawin
 
 | form | drawn sample | form record sample | payload | saved |
 |---|---:|---:|---:|---:|
-| ics213 → ics213_form | 709 | 258 | 161 | 63% |
-| ics205 → ics205_form | 541 | 298 | 267 | 44% |
-| ics214 → ics214_form | 538 | 240 | 209 | 55% |
-| skywarn → skywarn_report | 383 | 446 | 144 | -17% |
+| ics213 → ics213_form | 702 | 257 | 160 | 63% |
+| ics205 → ics205_form | 535 | 294 | 263 | 45% |
+| ics214 → ics214_form | 533 | 237 | 206 | 55% |
+| skywarn → skywarn_report | 384 | 439 | 137 | -15% |
 
 `skywarn_report` is larger than the old `skywarn` card on purpose: it adds a map, the NWS zone outline (28 points) and three markers, and its form carries 17 fields against the card's 7 rows. Its form payload alone is the column to compare.
 
@@ -43,7 +43,7 @@ Whole `.sbrd` files. The drawn sample sends every rule, label and cell as drawin
 | time `1515L` | 7 | 2 |
 | datetime `2026-12-02 1600` | 13 | 4 |
 | freq `146.520` | 7 | 4 |
-| latlon `36.19170, -82.70000` | 14 | 9 |
+| latlon `42.06250, -71.95830` | 15 | 9 |
 | place `TNZ042` | 5 | 3 |
 | enum:precedence `WELFARE` | 3 | 1 |
 | enum:hail_size `Golf Ball` | 5 | 1 |

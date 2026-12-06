@@ -1,7 +1,7 @@
 """Gallery samples for lexicon-coded text (SPEC section 30): a POTA spot and a holiday QSL greeting.
 
 Callsigns are the gallery's usual stand-ins. The park (US-2942, Davy Crockett Birthplace State Park, Tennessee,
-36.2069 N 82.6564 W, EM86qe) is one public fact quoted for the sample; SCRIBE does not bundle the POTA park list.
+36.2069 N 82.6564 W, FN42cd) is one public fact quoted for the sample; SCRIBE does not bundle the POTA park list.
 """
 from __future__ import annotations
 
@@ -14,9 +14,9 @@ sys.path.insert(0, str(ROOT / "scribe"))
 from scribe import lexicon as L  # noqa: E402
 from scribe.builder import Builder  # noqa: E402
 
-PARK = ("US-2942", "Davy Crockett Birthplace State Park", "US-TN", 36.2069, -82.6564, "EM86qe")
-SPOT = "K4MBD 14.074 FT8 US-2942 Davy Crockett Birthplace State Park TN EM86qe -10 dB TNX ES 73"
-GREETING = "W1AW DE K4MBD TNX FER QSO\n73 and Merry Christmas\nHappy New Year 2027 de K4MBD"
+PARK = ("US-2942", "Davy Crockett Birthplace State Park", "US-TN", 36.2069, -82.6564, "FN42cd")
+SPOT = "N0SIM 14.074 FT8 US-2942 Davy Crockett Birthplace State Park TN FN42cd -10 dB TNX ES 73"
+GREETING = "W1AW DE N0SIM TNX FER QSO\n73 and Merry Christmas\nHappy New Year 2027 de N0SIM"
 
 
 def _text(doc, s, box):

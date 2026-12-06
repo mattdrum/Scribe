@@ -21,7 +21,7 @@ SAMPLES = [  # (name, description)
     ("qsl_template", "QSL template chunk (sent once)"),
     ("qsl_full", "QSL full picture"),
     ("qrp_schematic", "QRP transmitter schematic (netlist)"),
-    ("ham_map", "Ham map (azimuthal, EM86)"),
+    ("ham_map", "Ham map (azimuthal, FN42)"),
     ("sar_map", "SAR map (waypoints/route/track)"),
     ("tree_anim", "Tree animation (3D + audio)"),
     ("xmas_anim", "Xmas animation + Jingle Bells"),

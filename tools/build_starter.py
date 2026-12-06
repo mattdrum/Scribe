@@ -62,7 +62,7 @@ def vectors():
     from scribe import slots as SL
     from scribe.format import R
     out = {"slots": [], "fields": [], "tplref": []}
-    for name, val in (("call", "K4XYZ"), ("grid", "EM86qe"), ("grid", "FN31"), ("date", "2026-12-02"), ("utc", "1432"),
+    for name, val in (("call", "K4XYZ"), ("grid", "FN42cd"), ("grid", "FN31"), ("date", "2026-12-02"), ("utc", "1432"),
                       ("band", "20 m"), ("mode", "FT8"), ("mode", "Olivia"), ("rst_s", "599"), ("rst_s", "59"), ("rst_s", "-06"),
                       ("freq", "14.074"), ("freq", "7.0745"), ("power_w", 5), ("qsl_req", "TNX QSL")):
         raw = SL.encode_slots({name: val})
@@ -77,7 +77,7 @@ def vectors():
         out["fields"].append({"format": fmt, "slots": {"call": "K4XYZ", "qth": "Riverbend, TN"}, "expands_to": SL.expand_field(fmt, flat)})
     for name, ref in (
         ("minimal", TR.TplRef(5, None, {}, {"call": "K4XYZ"})),
-        ("theme_and_accent", TR.TplRef(1, 7, {"accent": "#e63946"}, {"call": "K4XYZ", "grid": "EM86qe"})),
+        ("theme_and_accent", TR.TplRef(1, 7, {"accent": "#e63946"}, {"call": "K4XYZ", "grid": "FN42cd"})),
         ("pota_spot", TR.TplRef(9, None, {}, {"call": "K4XYZ", "their_call": "W1AW", "park_ref": "K-4571", "band": "40 m", "mode": "SSB",
                                              "date": "2026-12-02", "utc": "1432", "rst_s": "59", "rst_r": "57"})),
     ):

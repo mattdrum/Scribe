@@ -742,7 +742,7 @@ function placeClick(p) {
     return;
   }
   if (state.tool === "qr") {
-    finishDraw(objectOps(p[0], p[1], 0, [["QR", [-36, -36], 3, 1, label || "K4MBD"]]));
+    finishDraw(objectOps(p[0], p[1], 0, [["QR", [-36, -36], 3, 1, label || "N0SIM"]]));
     return;
   }
   if (state.tool === "image") placeImage(p);

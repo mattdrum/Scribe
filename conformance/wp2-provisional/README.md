@@ -13,6 +13,7 @@ These are offline review tools for [draft ADR 0051](../../docs/adr/0051-versione
 not a production parser, emitted feature, allocated type, or acceptance of
 any new wire encoding. Relation numbers 7/8 appear only as reserved unknowns.
 
+- The shared [dictionary binding vectors](../freeze/form-dictionary-bindings.json) pin the original hash-free form and exercise a later core dictionary against matching and conflicting files with the same ID and version.
 - Literal cases cover absent/unchecked values, multi-selection, a declarant,
   table and drill values, enum version known/unknown, uninstalled/mismatched
   pins, edition mismatch, unknown types and ignored bits, shortest v2

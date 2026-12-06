@@ -9,7 +9,7 @@ dictionary, authority policy, public build, or transmitted format.
 ## Ratified S2 decisions
 
 1. Add bounded revision 2 inside ext 68. Leave revision 1 and the existing 12 B profile ACK untouched.
-2. Bind core forms by immutable dictionary/form ID and edition; third-party bindings also require the exact 32 B dictionary SHA-256.
+2. Matthew amended the binding rule on December 6, 2026. The existing core forms dictionary (4 v1) keeps its immutable, hash-free wire representation. Later core versions and third-party bindings carry a dictionary ID, explicit version and full 32-byte SHA-256.
 3. Generate a bound drawing from the record; hide only a verified match on v2 readers. Carry the drill marker in the record header; slot 199 is only for documents without ext 68.
 4. Admit at most 64 KiB per logical record and 8 KiB per UTF-8 string. These limits are raise-only; see the admission rules below.
 5. Leave REF approve and deliver relations reserved with no emission before a separate authority ADR.
@@ -58,25 +58,18 @@ and total receive caps still apply before hashing/reporting an ID.
 form = b 02, b flags, [u dictionary, u dict_version, 32B dictionary_SHA256],
        u form_id, u edition, [b drill], u nfields,
        nfields × (u field_id, b type, u length, length bytes)
-flags: bit 0 = non-core dictionary binding follows
+flags: bit 0 = explicit dictionary binding follows (later core or non-core)
        bit 1 = drill follows edition
        bit 2 = exactly one bound fallback D chunk immediately follows
        bits 3–7 sent as zero; ignored and never change revision-2 meaning
-without bit 0: dictionary_id=4, use the immutable bundled core edition table
+without bit 0: dictionary_id=4, dictionary_version=1, immutable existing core edition table
 ```
 
-Core form IDs are 1–255, with 1–10 unchanged; the proposed next 10 catalog
-IDs remain gated. For non-core require a registered dictionary namespace
-(`dictionary >= 256`), `form_id >= 256`, positive dictionary version and
-exact SHA-256 of the installed manifest entry. Identity is
-`(dictionary, dict_version, hash, form_id, edition)` for non-core. For core
-it is `(4, form_id, edition)`; the shipped immutable manifest maps that
-tuple to exactly one schema/label snapshot. An incompatible edit gets a new
-edition and does not mutate that tuple. No hash is carried for the core tuple.
+Core form IDs are 1–255. IDs 1–10 keep their shipped bytes and the proposed next 10 catalog IDs remain gated. Omit bit 0 for the existing core snapshot. Explicit 4 v1 bindings are invalid in revision 2. The tuple `(4, form_id, edition)` then selects dictionary 4 v1 permanently, including on a receiver with newer dictionaries. Every later core dictionary sets bit 0 and carries its registered dictionary ID, explicit version and SHA-256 over the exact distributed file bytes. For the current forms lineage this means ID 4 and version greater than 1. A newly assigned core forms dictionary would carry the explicit binding from its first version. Non-core dictionaries use a registered dictionary ID ≥256, a positive version, and form IDs ≥256. Both explicit forms select `(dictionary, dict_version, hash, form_id, edition)`. Check the full digest against the trusted catalog and the candidate file before looking up a label. Reject a same-ID/version candidate with a different digest and show the record as unverified. Preserve the original bytes. Substitution of labels from another snapshot is forbidden. An incompatible edit gets a new edition.
 Edition is strictly positive, append-only per form; it is
 not guessed from the display string (FEMA v3/v3.1) or date.
 
-A non-core receiver without the exact binding, or any receiver seeing an
+A receiver missing the requested dictionary snapshot, or any receiver seeing an
 unrecognized edition/form ID, displays the header, numeric field IDs and
 immediately readable Core values with a missing-edition/dictionary notice.
 If a type or label requires an unavailable dictionary, show its raw code
@@ -86,9 +79,7 @@ arrived. Optional existing ext 69 discovery cannot be the only read rung.
 
 Authors emit positive, unique field IDs in ascending order. Receiver
 admission: reject record on duplicate, zero ID, unsorted fields, inadmissible
-header, missing slice boundary, total cap or trailing bytes. An unknown
-field/type or a bad bounded known value preserves that bounded entry and
-shows a notice; independent siblings continue. If a global ledger debit is
+header, missing slice boundary, total cap or trailing bytes. Preserve the original input. When field framing cannot resume, display the validated prefix and “damaged card”. An intact bounded unknown field/type is skipped silently. A malformed known value gets a field-position indicator and the card notice “some fields could not be read”. Continue with independently bounded siblings. Malformation leaves a protected record unverified. If a global ledger debit is
 refused, stop dispatch, retain committed siblings and show truncation.
 Do not use unchecked arithmetic or allocations driven by counts. No new
 run-time cap or minimum is qualified by this ADR.
@@ -153,7 +144,7 @@ Baseline v2 drops revision 1's lexicon and phrase-book compression: type 1
 carries literal UTF-8. Propose a separate, unnumbered lexicon-text type.
 Its bounded body would reuse the revision-1 text-segment grammar and pin
 the exact segment dependencies by immutable bundled versions or a verified
-non-core manifest. No new type is assigned. Require decoded length and work
+explicitly pinned later-core or non-core dictionary. No new type is assigned. Require decoded length and work
 caps, a strict admitted-body end, and byte-exact Unicode round-trip. Use
 it only when smaller than literal text; a receiver missing the pins keeps
 raw bytes and marks the field incomplete, and any nearby fallback remains

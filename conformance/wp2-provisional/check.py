@@ -1,4 +1,5 @@
 """WP2 offline reference for a proposal, never imported by app code."""
+import hashlib
 from datetime import date
 from dataclasses import dataclass
 import json
@@ -203,15 +204,23 @@ def unpack_fields(r,limit,nested,budget):
     return result
 
 
+def check_binding(binding, form_id):
+    if binding is None:
+        need(1 <= form_id <= 255)
+        return
+    dictionary, version, digest = binding
+    core = dictionary == 4 and version > 1 and 1 <= form_id <= 255
+    third_party = dictionary >= 256 and version > 0 and form_id >= 256
+    need((core or third_party) and len(bytes.fromhex(digest)) == 32)
+
+
 def pack_record(rec):
     d=rec.get("dictionary")
     marker=rec.get("drill")
     out=bytearray([2, int(d is not None) | (2 if marker is not None else 0) | (4 if rec.get("fallback") else 0)])
     f=rec["form"]
-    if d is None:
-        need(1<=f<=255)
-    else:
-        need(d[0]>=256 and d[1]>0 and len(bytes.fromhex(d[2]))==32 and f>=256)
+    check_binding(d, f)
+    if d is not None:
         out.extend(u(d[0])+u(d[1])+bytes.fromhex(d[2]))
     need(rec["edition"]>0)
     out.extend(u(f)+u(rec["edition"]))
@@ -230,7 +239,8 @@ def unpack_record(b):
     flags=r.byte()
     d=[r.uint(),r.uint(),r.take(32).hex()] if flags&1 else None
     f,e=r.uint(),r.uint()
-    need(e>0 and (1<=f<=255 if d is None else f>=256 and d[0]>=256 and d[1]>0))
+    check_binding(d, f)
+    need(e > 0)
     rec={"form":f,"edition":e}
     if d is not None:
         rec["dictionary"]=d
@@ -255,14 +265,18 @@ def enum_state(value, known_versions):
     return "label available" if code in known_versions.get(edition, ()) else "numeric only"
 
 
-def header_state(rec, installed=None):
+def header_state(rec, installed=None, installed_forms=()):
     """Check the fixture's tiny installed dictionary, not any registry policy."""
     binding = rec.get("dictionary")
     if binding:
         ns, version, digest = binding
         installed = installed or {}
-        if (ns, version) in installed and installed[ns, version] != digest:
+        if (ns, version) not in installed:
+            return "unknown form"
+        if installed[ns, version] != digest:
             return "pin mismatch"
+        if (ns, version, rec["form"], rec["edition"]) in installed_forms:
+            return "known layout"
         return "unknown form"
     if rec["form"]!=1:
         return "unknown form"
@@ -295,7 +309,34 @@ def ref(rel, identity, selector=None):
     return out
 
 
+def check_core_bindings():
+    fixtures = json.loads((HERE.parent / "freeze/form-dictionary-bindings.json").read_bytes())
+    for case in fixtures["cases"]:
+        raw = bytes.fromhex(case["body_hex"])
+        if raw[0] == 1:
+            assert raw == bytes.fromhex("0100010107000857314157")
+            continue
+        rec = unpack_record(raw)
+        assert pack_record(rec) == raw
+        ns, version, digest = rec["dictionary"]
+        data = fixtures["dictionary_files"][case["installed"]].encode()
+        dictionary = json.loads(data)
+        assert (ns, version) == (dictionary["id"], dictionary["version"]) == (4, 2)
+        actual = hashlib.sha256(data).hexdigest()
+        layouts = [(ns, version, f["id"], f["edition"]) for f in dictionary["forms"]]
+        state = header_state(rec, {(ns, version): actual}, layouts)
+        if actual != digest:
+            assert state == "pin mismatch"
+            assert case["expected"] == "rejected" and case["label"] is None
+            continue
+        assert state == "known layout"
+        form, = (f for f in dictionary["forms"] if (f["id"], f["edition"]) == (rec["form"], rec["edition"]))
+        field, = (f for f in form["fields"] if f["id"] == rec["fields"][0][0])
+        assert (case["expected"], case["label"]) == ("accepted", field["label"])
+
+
 def main():
+    check_core_bindings()
     v=json.loads((HERE/"vectors.json").read_text())
     assert v["provisional"] is True
     for row in v["records"]:

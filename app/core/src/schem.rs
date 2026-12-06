@@ -146,7 +146,7 @@ pub fn expand(hex: &str) -> Result<Vec<Value>, String> {
 pub fn spice(hex: &str) -> Option<String> {
     let _scope = crate::fuel::Scope::enter();
     let raw = hex_decode(hex).ok()?;
-    expand_mode(&mut R::new(&raw), false, true).ok()?.spice
+    expand_mode(&mut R::new(&raw), false, true, 1).ok()?.spice
 }
 
 #[deny(clippy::arithmetic_side_effects)]
@@ -156,9 +156,13 @@ pub fn net_wires(hex: &str) -> Result<Vec<Vec<(i64, i64)>>, String> {
 
 #[deny(clippy::arithmetic_side_effects)]
 pub(crate) fn read(hex: &str) -> Result<Schematic, String> {
+    read_with_ink(hex, 1)
+}
+
+pub(crate) fn read_with_ink(hex: &str, ink: u64) -> Result<Schematic, String> {
     let _scope = crate::fuel::Scope::enter();
     let raw = hex_decode(hex).map_err(|e| e.to_string())?;
-    expand_r(&mut R::new(&raw)).map_err(|e| e.0)
+    expand_mode(&mut R::new(&raw), true, false, ink).map_err(|e| e.0)
 }
 
 /// Validate the received body without autorouting. Keep the original bytes in
@@ -166,7 +170,7 @@ pub(crate) fn read(hex: &str) -> Result<Schematic, String> {
 #[deny(clippy::arithmetic_side_effects)]
 pub(crate) fn validate(raw: &[u8]) -> Result<(), ReadError> {
     let _scope = crate::fuel::Scope::enter();
-    expand_mode(&mut R::new(raw), false, false).map(|_| ())
+    expand_mode(&mut R::new(raw), false, false, 1).map(|_| ())
 }
 
 #[deny(clippy::arithmetic_side_effects)]
@@ -182,11 +186,11 @@ fn grid_add(value: i64, delta: i64) -> Result<i64, ReadError> {
 
 #[deny(clippy::arithmetic_side_effects)]
 fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
-    expand_mode(r, true, false)
+    expand_mode(r, true, false, 1)
 }
 
 #[deny(clippy::arithmetic_side_effects)]
-fn expand_mode(r: &mut R, autoroute: bool, export_spice: bool) -> Result<Schematic, ReadError> {
+fn expand_mode(r: &mut R, autoroute: bool, export_spice: bool, ink: u64) -> Result<Schematic, ReadError> {
     let ox = r.s()?;
     let oy = r.s()?;
     let step = r.u()? as f64;
@@ -409,7 +413,7 @@ fn expand_mode(r: &mut R, autoroute: bool, export_spice: bool) -> Result<Schemat
     let mut ops = vec![
         op("PUSH", vec![]),
         op("CAPJOIN", vec![num(5)]),
-        op("STROKE", vec![num(1)]),
+        op("STROKE", vec![json!(ink)]),
         op("FILL", vec![num(0)]),
     ];
     let k = step / 8.0;
@@ -432,7 +436,13 @@ fn expand_mode(r: &mut R, autoroute: bool, export_spice: bool) -> Result<Schemat
         if p.ops.is_empty() {
             ops.push(op("RECT", vec![pt(-16, -12), num(32), num(24)]));
         } else {
-            ops.extend(p.ops.iter().cloned());
+            for command in &p.ops {
+                if ink != 1 && command[0] == "FILL" && command[1] == 1 {
+                    ops.push(op("FILL", vec![json!(ink)]));
+                } else {
+                    ops.push(command.clone());
+                }
+            }
         }
         ops.push(op("POP", vec![]));
         let mut label = String::new();
@@ -475,7 +485,7 @@ fn expand_mode(r: &mut R, autoroute: bool, export_spice: bool) -> Result<Schemat
         });
     }
     ops.push(op("WIDTH", vec![num(checked_render_int((2.0 * wc).max(1.0))?)]));
-    ops.push(op("STROKE", vec![num(1)]));
+    ops.push(op("STROKE", vec![json!(ink)]));
     ops.push(op("FILL", vec![num(0)]));
     for w in &wires {
         spend(w.len().saturating_add(1))?;

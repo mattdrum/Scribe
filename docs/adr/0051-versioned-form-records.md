@@ -1,7 +1,7 @@
 # ADR 0051 (draft): versioned form records, layouts, replies and approvals
 
 **Review checkpoint: S2. Not allocated or implemented.** This draft is
-prepared on main with the [S1-approved WP1 baseline](https://github.com/mattdrum/Scribe/tree/057203e3a845bcec56d7618af4830016a59f4d42)
+prepared on main with the [WP1 baseline approved in writing at 057203e](https://github.com/mattdrum/Scribe/tree/057203e3a845bcec56d7618af4830016a59f4d42)
 as a dependency for activation, not a dependency for reading or testing
 the proposal. Nothing in this PR changes a production encoder, decoder,
 dictionary, authority policy, public build, or transmitted format.
@@ -9,7 +9,7 @@ dictionary, authority policy, public build, or transmitted format.
 ## Context and alternatives
 
 Ext 68 record revision 1 in [§32.6](../../spec/scribe-1.0.md#326-forms-dictionary-4-and-form-records-ext-68)
-has positional, schema-directed values. Both current decoders reject a newer
+has positional, schema-directed values. Both current form readers decline to interpret a newer
 record revision; changing or inserting fields in revision 1 would let an
 old decoder misread the form ID, row mask, or subsequent values. Its receiver
 also cannot skip unknown fields within the record. Retain revision 1 exactly.
@@ -21,10 +21,14 @@ Do not add a separate format for each form or clone third-party layouts.
 The first scope is the ten currently bundled dictionary-4 forms plus the
 ten ratified Tier A forms, not all 70 catalog entries. Keep template 120 and
 the five proposed aliases from WP1. Alias binding is a check on the carried
-form ID, never a substitute for it. An ext 68 body in slot 141 uses the same
-internal revision byte, but no revised body may be authored by reference
-until legacy handling and available fallbacks are proven. This includes
-legacy §32.6 readers that skip the whole record rather than retain raw fields.
+form ID, never a substitute for it. Slot 141 is a length-delimited existing ext 68 record body: first byte
+is the record revision, then the revision-specific header, then the carried
+form ID. ADR 0013a's “first member u form_id” describes a logical field,
+not its wire offset, and would be incorrect if taken as an encoding rule.
+This draft records the required clarification without editing #91.
+Revision 1 is unchanged. Hold v2 in slot 141 until the existing readers
+are shown to preserve the sibling document and the fallback is qualified;
+the adjacency flag below applies only to a standalone x/68 chunk.
 
 ## Proposed record revision 2
 
@@ -42,7 +46,8 @@ form = b 02, b flags, [u dictionary, u dict_version, 32B dictionary_SHA256],
        nfields × (u field_id, b type, u length, length bytes)
 flags: bit 0 = non-core dictionary binding follows
        bit 1 = drill follows edition
-       bits 2–7 sent as zero; ignored and never change revision-2 meaning
+       bit 2 = exactly one bound fallback D chunk immediately follows
+       bits 3–7 sent as zero; ignored and never change revision-2 meaning
 without bit 0: dictionary_id=4, use the immutable bundled core edition table
 ```
 
@@ -75,23 +80,40 @@ refused, stop dispatch, retain committed siblings and show truncation.
 Do not use unchecked arithmetic or allocations driven by counts. No new
 run-time cap or minimum is qualified by this ADR.
 
-The receiver may optionally offer a separate schema-aware form view. The v2
-record does not paint an automatic boxed overlay. When an older/subset reader
-is possible, package a plain readable SCRIBE draw fallback in the same
-document or use revision 1 if it conveys all values without loss. The
-fall-back always includes drill state when applicable. Never flatten away
-the typed record silently. On legacy readers, only the draw fallback is
-readable; on a v2 reader, do not double-paint it and the interactive preview
-in the document view. Do not transmit any v2-only value until this path
-passes old-reader and capability tests.
+The receiver may optionally offer a separate schema-aware form view.
+The record never paints an automatic boxed overlay. When bit 2 is set,
+its sole candidate fallback is the immediately next physical chunk in the
+same page: one admitted, self-contained pass-0 D using explicit style,
+drawing all readable values including the drill banner, and not depending
+on earlier drawing state. A page change, intervening/failed chunk or a
+different chunk type breaks adjacency; never scan forward or suppress a
+later sibling. That D is generated from the record by the selected pinned
+edition's canonical fallback builder, not edited independently or used as
+the source for typed values. Editing requires rebuilding the pair.
+
+An old reader skips the ext 68 revision and draws the D plus all independent
+siblings. The fallback layout must keep the drill banner and values clear
+of legacy unsupported-form overlays; do not assume a notice is outside the
+canvas. A v2 reader verifies the association by reproducing the expected
+logical D payload byte-for-byte from the admitted record and the pinned
+fallback builder, after admitting both chunks. Only then may its structured
+view hide that one D to prevent double paint. If an adjacent candidate
+disagrees, show the record as authoritative for its fields, show a mismatch
+notice, and never use the drawing as form data. Keep the received drawing
+and record recoverable and show an unverified adjacent D as ordinary content,
+not as a verified form: adjacency alone never suppresses content. If the
+dictionary or builder is unavailable, present the readable drawing in place,
+mark the form incomplete and don't claim it was checked. A missing
+candidate gives a local notice. Exact layout, canonical comparison and
+old-reader behavior in every viewer are emission gates.
 
 ## Values and measured cost boundary
 
 | Type byte | Meaning | Exact value body, before its outer length |
 |---:|---|---|
 | 1 | text | exact UTF-8, no additional length; no silent transliteration or NFC rewrite |
-| 2 | signed scalar | `s integer`; the schema declares scale and a frozen unit ID; author must preserve exact entered value with type 1 or 14 when not representable |
-| 3 | date | `s days` since 2020-01-01 UTC, retaining existing calendar semantics |
+| 2 | signed scalar | `s integer`; the schema declares scale; this is dimensionless only. Use 13 for integer hertz, 14 for explicit units, and 1 for unrepresentable exact spelling |
+| 3 | date | `s days` since 2025-01-01 UTC; convert a v1 date from its existing 2020 epoch without reinterpreting v1 bytes |
 | 4 | wall time | `u minute, b zone`; 0–1439, zones 0 unspecified/1 explicit local/2 UTC, never infer a UTC conversion |
 | 5 | absolute time | `s seconds` from 2025-01-01T00:00:00Z per R64-09; separate local draft time remains typed text until operator confirms a zone |
 | 6 | enum | `u code, u table_version`; table_version is a positive Gregorian date code YYYYMMDD, validated; unknown codes/version remain numeric, not today's label |
@@ -101,8 +123,8 @@ passes old-reader and capability tests.
 | 10 | checks | `u n, n×u index` for strictly increasing checked IDs, each positive; explicit none is `00`; absent means unset. Schema caps ≤64 list entries. Unknown positive index has numerical view but is outside the known list and does not count as a valid checked option. |
 | 11 | declarant | `str name, str position, s seconds` as type 5; name required, each text operand ≤128 UTF-8 bytes. UI: “sender states” only. Not proof that the named person signed or authorized an action. |
 | 12 | figure | `b kind, u ref, str caption`; kind 1 existing internal draw/symbol reference, 2 existing internal map record index, 3 existing internal raster/IMAGE index; no URL. The named parent document and referenced object must be admitted and complete. Selector namespace for each kind is to be pinned by vectors before use. |
-| 13 | frequency | `u hertz`; exact integer, no raw tuning command. Type 1 for exact display spelling that numeric encoding cannot restore. |
-| 14 | quantity | `u unit, s numerator, u denominator, str original`; positive denominator, minimum terms, scale and unit from the frozen registry. Original optional spelling is an empty string only when the exact intended textual representation is recoverable. Store sender's units; conversion switch 11 is display only. |
+| 13 | frequency | `u hertz`; exact integer, no raw tuning command. V1 stores units of 100 Hz for an exact typed frequency; convert by checked multiplication by 100, never copying its numeric operand. Use 1 if exact spelling cannot be retained. |
+| 14 | quantity | `u unit, s numerator, u denominator, str original`; positive denominator, minimum terms, unit from the frozen registry. For a frequency use 13 when exactly representable as integer hertz and spelling can be retained; 14 is for fractional/sender-unit quantities. Original optional spelling is an empty string only when the exact intended textual representation is recoverable. Store sender's units; conversion switch 11 is display only. |
 
 Type 12 is held if any drawing/map reference kind is ambiguous: a
 reader must not guess the same numeric ID means the same object across
@@ -112,8 +134,18 @@ Missing/mismatched references keep the caption and show a local notice.
 Never fetch external imagery automatically. All other type bytes unassigned;
 old v2 readers can skip by length even when unsupported.
 
-Typical field overhead = 1 B ID + 1 B type + 1 B length = 3 B for small
-values. Relative to v1 there is one additional core header byte for edition,
+Baseline v2 drops revision 1's lexicon and phrase-book compression: type 1
+carries literal UTF-8. Propose a separate, unnumbered lexicon-text type.
+Its bounded body would reuse the revision-1 text-segment grammar and pin
+the exact segment dependencies by immutable bundled versions or a verified
+non-core manifest. No new type is assigned. Require decoded length and work
+caps, a strict admitted-body end, and byte-exact Unicode round-trip. Use
+it only when smaller than literal text; a receiver missing the pins keeps
+raw bytes and marks the field incomplete, and any nearby fallback remains
+readable. Measure with the real forms corpus before assigning a type.
+
+Typical field overhead = 1 B ID + 1 B type + 1 B length = 3 B per field for small
+values, plus 4 B per typical dated enum version. Relative to v1 there is one additional core header byte for edition,
 plus optional 1 B drill. A small checkbox field costs 4 B; absent 0 B.
 A two-item checks group with 1-byte indices costs 6 B including field header.
 Enum 1-byte code and 20251116 version cost 8 B total (4 B version).
@@ -123,6 +155,18 @@ Third-party pin adds at least 36 B for 2-byte dictionary ID + 1-byte version
 + 32 B digest + 1 extra B for form ID ≥256. File magic, CRC, draw fallback
 and REF framing are separate. The 9 B reply remains a warm-envelope research
 target, not the size of a v2 form record. Do not relax legacy 1,281 budgets.
+
+Independent S2 review measured one ICS 213 at **78 B** (v1), **137 B**
+(v2), and approximately **707 B** (v2 with the drawn fallback). Those
+figures are example sizes, not a general protocol constant. The committed
+[reproducible second sample](../../conformance/wp2-provisional/README.md)
+measures **85 B** v1 and **146 B** v2 as record bodies, or **90/152 B**
+including the ext chunk framing. Its small framed D adds **265 B**, so v2
+plus that fallback is **417 B** including both chunk frames, excluding the
+file header and independent sibling. Its message alone is **65 B** literal
+UTF-8 versus **30 B** in the existing v1 lexicon segment body. The compact
+text type above is a proposal only, not a promise those savings apply to
+every field or that these two fallback designs have the same size.
 
 ## Layout descriptors, validation and honest preview
 
@@ -137,11 +181,16 @@ continuations in document order, computed from the admitted row count and
 descriptor capacities, never from a sender-allocated page array.
 No overlaps except explicitly declared nested areas; right/bottom extents
 must fit the page with checked addition. Proposed ceilings: 64 pages
-total, 64 layout blocks/page, 16 repeating regions, 256 fields, 256 rows
-total, 32 cells/row, 4,096 cells per document, 16 KiB per string, 128 KiB
+total, 64 layout blocks/page, 16 repeating regions, 256 fields, 256 rows and 4,096 cells cumulatively across tables per record,
+32 cells/row, with a separate document-global production ledger, 16 KiB per string, 128 KiB
 per record plus cumulative input/work/pixel limits. Bound descriptor
 admission before compilation and ledger debit visits, lookups, row
-expansion, text measurement and staging. Values are provisional and
+expansion, text measurement and staging. A cell with a valid boundary
+but an unknown/invalid value (including nested table type) stays opaque;
+other cells in that table still display. A table whose row or cell framing
+cannot be bounded, is out of order, or exceeds a structural table budget
+degrades that whole bounded table field; independent fields survive.
+Admitted attempted row/cell charges are not refunded. Values are provisional and
 subject to P3-BOUNDS; one-past cases, sums across successive records,
 independent siblings and reset/recovery must be tested. Repeated labels
 and rows must never consume unbounded work or silently clip. Layout
@@ -169,10 +218,15 @@ issuer,edition_date` is library/local only, free of on-air bytes.
 
 ## Drill, privacy and labels
 
-Standalone v2 bit 1 carries drill 1 real, 2 exercise, 3 test; in a TPLREF
-the WP1 slot 199 is the binding instead (no extra bytes if not duplicated).
-If both are present they must agree; if mismatch, unknown or absent on a
-gated form then flag unclassified, show notice and do not queue for send.
+V2 bit 1 carries drill 1 real, 2 exercise, 3 test, whether placed in
+a standalone record or eventually in slot 141. Slot 199 is only for
+templates with no ext 68 record (including no embedded slot 141 ext 68
+body). With an ext 68 record, a supplied slot 199 is invalid even if it
+agrees; a discrepancy is unclassified, produces a notice and blocks
+send. A v1 record has no drill header and still cannot use slot 199;
+a gated form needing a drill header must use a qualified v2 path or
+an explicitly labeled standalone drawing instead. Unknown or absent
+classification on a gated form also stays unclassified.
 On a gated form operator must explicitly choose one, never default real;
 keep the choice only in the current draft/session and show text banners
 in all styles, export and fallback. Acks for a drill copy marker when
@@ -183,6 +237,8 @@ fallback or the authoring action is unavailable.
 
 Exact operator preview and confirmation for **every** outbound field
 (including location), no default transmission of personal location.
+Forms have no private or local-only fields; local log notes stay outside
+form storage and exports under [#102's private-note leak contract](https://github.com/mattdrum/Scribe/pull/102).
 `pii` is a schema hint not permission. Disclose amateur transmissions
 are public and not a way to send private data. Prevent patient/casualty/
 missing-person samples from containing personal data, keep these forms
@@ -213,14 +269,18 @@ remain distinct as recorded; WP6 covers the independent native template bug.
 
 ## REF, consent and delivery
 
-Propose REF relation 7 `approve` (extended relation offset 0), 8 `deliver`
-(offset 1), selector kind 7 `form-field` body `u form_id,u field_id`.
+Relations 7 and 8 remain reserved: no emission or effect pending a
+separate authority ADR. For review only, reserve the possible purposes
+approve and deliver (extended offsets 0 and 1). Proposed selector kind 7
+`form-field` body is `u form_id,u edition,u field_id` and targets only
+single-valued fields. Typed tables, rows, columns and multi-selection groups are not addressable
+by selector 7; an attempted table target is unresolved, not coerced.
 Relation 9 remains the current unknown test. Selector applies only if the
 exact verified target has one unambiguous matching form record/field.
 Ambiguous same-ID repetitions show document-level notice and never apply
 a targeted approval. Known target requires a complete object ID; a
-short 4–7 B prefix is only for human-scale replies; explicit structured
-form references use at least 8 B. If there is a prefix collision or
+short 4–6 B prefix is only for human-scale replies; explicit structured
+form references use exactly 8 B. If there is a prefix collision or
 edition mismatch, stop binding. Relinking based on a title or origin hash
 is forbidden.
 
@@ -249,7 +309,7 @@ not transport ACK meanings.
 - Before authoring v2: exact Python/Rust/browser parity; legacy revision 1
   byte goldens; old-reader read of drawn fallback, no duplicate rendering,
   P4 cost/limit paths (at and one-past), identity and pin mismatch guards.
-  None of those are claimed by the proposal checker.
+  The proposal checker covers the Python legacy view and reference framing only. It does not claim a production v2 implementation or Rust/WASM parity.
 - WP4 source verification: [FEMA publication index](https://training.fema.gov/emiweb/is/icsresource/icsforms/)
   lists official forms including ICS 213RR v3; geometry/AcroForm stability
   and rights still have to be measured per edition. The [California EMSA 2014 appendix](https://emsa.ca.gov/wp-content/uploads/sites/71/2017/07/All-forms_5.pdf#page=28) independently identifies HICS 213; that is not FEMA ICS 213 or permission to redistribute it. Verify ARC/Winlink editions and license export constraints, authoritative

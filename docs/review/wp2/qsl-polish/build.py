@@ -139,7 +139,14 @@ def card(slug, mode, key):
         nature.draw(b,r,family)
         plate=(42,68,406,191) if family=="summit" else (73,39,496,192)
         if family=="summit":
-            map_pin(cx,42,274,210,98)
+            # Local art-study palette: dark navy dash against the pale receiver
+            # land/sea compositing. Put locator text outside the viewport.
+            inset_roles = {**r, "accent": "#123B71", "accent2": "#9A3219"}
+            inset = Ctx(640,408,{**th,"colors":inset_roles},
+                        slots={k:v for k,v in map_slots.items() if k in ("grid","their_grid")})
+            inset.b = inset.c = b
+            map_pin(inset,42,270,210,90)
+            cx.text(46,370,"EM73 TO FN42",style="body",color="ink",size=7)
         else:
             map_pin(cx,235,247,166,85)
     elif family in ("traces","assembly"):
@@ -181,6 +188,9 @@ def main():
     md=["# WP2 polish: five starter-theme QSL studies","",
         "![Classic Parchment, Summit, Island and Vintage in dark and light](qsl-sheet.png)","",
         "![PCB Traces and PCB Assembly in two themes, dark and light](pcb-sheet.png)","",
+        "Review this sheet for WP2 polish; [#91](https://github.com/mattdrum/Scribe/pull/91) "
+        "holds the WP1 resubmission baseline and its coverage/stub inventory, not a second copy to approve. "
+        "Neither sheet is the WP3 curation gallery. The map credit still painted by this baseline renderer is being removed in a separate renderer-only review.", "",
         "Editable native SCRIBE full-art studies using existing draw ops. The Classic Parchment control "
         "refills the existing classic-l layout with fictional data. Light uses exact starter colors; dark "
         "is an explicit local comparison override, not a change to starter theme 1. The original "

@@ -16,14 +16,46 @@
     {"name":"bad checkbox, keep valid sibling","hex":"02000101020109010302010141","expected":{"form":1,"edition":1,"fields":[[1,9,{"malformed":"03"}],[2,1,"A"]]}},
     {"name":"late declarant truncation isolated by field length","hex":"0200010102010b0304414202010141","expected":{"form":1,"edition":1,"fields":[[1,11,{"malformed":"044142"}],[2,1,"A"]]}},
     {"name":"oversized rows rejected before walking table","hex":"0200010102010802810202010141","expected":{"form":1,"edition":1,"fields":[[1,8,{"malformed":"8102"}],[2,1,"A"]]}},
-    {"name":"duplicate check ID and keep valid sibling","hex":"0200010102010a0302010102010141","expected":{"form":1,"edition":1,"fields":[[1,10,{"malformed":"020101"}],[2,1,"A"]]}}
+    {"name":"duplicate check ID and keep valid sibling","hex":"0200010102010a0302010102010141","expected":{"form":1,"edition":1,"fields":[[1,10,{"malformed":"020101"}],[2,1,"A"]]}},
+    {"name":"bounded invalid cell retains valid cell and field","hex":"020001010201080a0102010901030201014102010142","expected":{"form":1,"edition":1,"fields":[[1,8,[[[1,9,{"malformed":"03"}],[2,1,"A"]]]],[2,1,"B"]]}}
   ],
-  "reject":["0200010000","020001018102","02000101020101014101010142","020001010107010541","020001010000"],
-  "refs":[
+  "reject": [
+    "0200010000",
+    "020001018102",
+    "02000101020101014101010142",
+    "020001010107010541",
+    "020001010000",
+    "020081000100"
+  ],
+  "refs": [
     {"name":"ordinary ACK","relation":4,"id":"01020304","hex":"8001020304"},
-    {"name":"reply to form field","relation":0,"id":"0102030405060708","selector":[1,7],"hex":"1a010203040506070803070107"},
-    {"name":"approval relation no authority granted","relation":7,"id":"0102030405060708","selector":[1,7],"hex":"fa00010203040506070803070107"},
+    {"name":"reply to form field","relation":0,"id":"0102030405060708","selector":[1,1,7],"hex":"1a01020304050607080407010107"},
+    {"name":"approval relation no authority granted","relation":7,"id":"0102030405060708","selector":[1,1,7],"hex":"fa0001020304050607080407010107"},
     {"name":"delivery report","relation":8,"id":"0102030405060708","hex":"f8010102030405060708"},
     {"name":"unknown relation stays unknown","relation":9,"id":"0102030405060708","hex":"f8020102030405060708"}
-  ]
+  ],
+  "views": [
+    {"name":"unknown enum table remains numeric","hex":"020001010102060507ec83d409","table_version":20251117,"expected":"numeric only"},
+    {"name":"known enum table gives label","hex":"020001010102060507ec83d409","table_version":20251116,"expected":"label available"},
+    {"name":"conflicting noncore pin","hex":"0201800201000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f8002010107090101","installed":[256,1,"8888888888888888888888888888888888888888888888888888888888888888"],"expected":"pin mismatch"},
+    {"name":"slot disagrees with ext 68 drill","hex":"02020101020107080f020201010141020901010102090100","slot":1,"expected":"unclassified"},
+    {"name":"slot equally forbidden when it matches","hex":"02020101020107080f020201010141020901010102090100","slot":2,"expected":"unclassified"}
+  ],
+  "ref_binding": [
+    {"prefix":"1234567890abcdef","suffixes":["000000000000000000000000000000000000000000000000"],"match":true,"ambiguous":false},
+    {"prefix":"1234567890abcdef","suffixes":["000000000000000000000000000000000000000000000000","010101010101010101010101010101010101010101010101"],"match":false,"ambiguous":true}
+  ],
+  "fallback": [
+    {"name":"bound drill fallback","candidate":"matching","v2":"bound fallback may hide","old_draw":true},
+    {"name":"missing builder","candidate":"matching","installed":false,"v2":"unverified fallback retained","old_draw":true},
+    {"name":"adjacency alone never hides sibling","candidate":"mismatch","v2":"mismatch; adjacent drawing retained","old_draw":false},
+    {"name":"missing immediate D","candidate":"missing","v2":"missing","old_draw":false}
+  ],
+  "ref_selection": [
+    {"name":"unique edition-bound scalar","selector":[1,1,1],"records":["02000101020109010002090101"],"expected":"single field"},
+    {"name":"different edition does not resolve","selector":[1,2,1],"records":["02000101020109010002090101"],"expected":"unresolved"},
+    {"name":"same form and edition twice is ambiguous","selector":[1,1,1],"records":["02000101020109010002090101","02000101020109010002090101"],"expected":"unresolved"},
+    {"name":"table not addressed as scalar","selector":[1,1,7],"records":["02020101020107080f020201010141020901010102090100"],"expected":"unresolved"}
+  ],
+  "measurement": {"v1_body":85,"v2_body":146,"v1_framed_ext":90,"v2_framed_ext":152,"fallback_framed_D":265,"v2_plus_fallback_framed":417,"message_literal_utf8":65,"message_legacy_lexicon_body":30}
 }

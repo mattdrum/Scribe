@@ -18,7 +18,7 @@
   {
     "catalog": "QSL-R2-02",
     "file": "summit-dark.sbrd",
-    "bytes": 1050,
+    "bytes": 1080,
     "frames": 14,
     "fm_seconds": 18.0,
     "text_boxes": [
@@ -97,7 +97,7 @@
   {
     "catalog": "QSL-R2-02",
     "file": "summit-light.sbrd",
-    "bytes": 1055,
+    "bytes": 1085,
     "frames": 14,
     "fm_seconds": 18.0,
     "text_boxes": [

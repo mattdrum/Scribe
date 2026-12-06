@@ -4,6 +4,8 @@
 
 ![PCB Traces and PCB Assembly in two themes, dark and light](pcb-sheet.png)
 
+Review this sheet for WP2 polish; [#91](https://github.com/mattdrum/Scribe/pull/91) holds the WP1 resubmission baseline and its coverage/stub inventory, not a second copy to approve. Neither sheet is the WP3 curation gallery. The map credit still painted by this baseline renderer is being removed in a separate renderer-only review.
+
 Editable native SCRIBE full-art studies using existing draw ops. The Classic Parchment control refills the existing classic-l layout with fictional data. Light uses exact starter colors; dark is an explicit local comparison override, not a change to starter theme 1. The original checked-in classic-l Parchment file is 855 B.
 
 FM estimate: mode 16, 80 application bytes/frame, two lead symbols, no suffix or parity: (2 + 7 × ceil((file bytes − 7)/80)) × 0.18 s. Excludes station ID and retries. These are filled-in files, not by-reference sizes, a QUILL estimate, or a TX test.
@@ -13,7 +15,7 @@ The Classic, Summit and Island route insets show the great-circle path between t
 | Catalog / study | Dark source · B · FM s · measured contrast | Light source · B · FM s · measured contrast |
 |---|---|---|
 | QSL-01 Classic Parchment / starter control | [dark](parchment-dark.sbrd) · 799 B · 12.96 s · legacy control | [light](parchment-light.sbrd) · 828 B · 14.22 s · legacy control |
-| QSL-R2-02 Summit / snowline and mast | [dark](summit-dark.sbrd) · 1050 B · 18.00 s · 7.89:1 | [light](summit-light.sbrd) · 1055 B · 18.00 s · 6.72:1 |
+| QSL-R2-02 Summit / snowline and mast | [dark](summit-dark.sbrd) · 1080 B · 18.00 s · 7.89:1 | [light](summit-light.sbrd) · 1085 B · 18.00 s · 6.72:1 |
 | QSL-R2-01 Island / palm and reef | [dark](island-dark.sbrd) · 1726 B · 28.08 s · 7.48:1 | [light](island-light.sbrd) · 1735 B · 28.08 s · 5.67:1 |
 | QSL-R2-10 Vintage / letterpress | [dark](vintage-dark.sbrd) · 866 B · 14.22 s · 7.18:1 | [light](vintage-light.sbrd) · 911 B · 15.48 s · 5.43:1 |
 | QSL-R2-12 PCB Traces / green ENIG | [dark](traces-green-dark.sbrd) · 1432 B · 23.04 s · 8.59:1 | [light](traces-green-light.sbrd) · 1444 B · 23.04 s · 6.24:1 |

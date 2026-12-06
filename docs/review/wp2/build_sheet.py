@@ -46,7 +46,7 @@ EXAMPLES = [
     {
         "key": "checkin", "abbr": "NET CHECK-IN", "title": "Station Arrival", "kind": "NET NOTE",
         "catalog": "§2.6 template 107, net-checkin-full; §2.7 NET compact path",
-        "marker": "N4SOS", "time": "14:32 UTC", "chip": "NO TRAFFIC",
+        "marker": "W1QTH", "time": "14:32 UTC", "chip": "NO TRAFFIC",
         "colors": {"dark": "#A9E7B9", "light": "#1B5C39"},
         "labels": [("NET", "Riverbend Drill"), ("TACTICAL", "North Gate"), ("PATH", "VHF / voice")],
         "body": ["At the sector gate on portable power.", "Ready to relay for the next 30 minutes."],

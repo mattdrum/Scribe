@@ -1,5 +1,6 @@
 """WP2 offline reference for a proposal, never imported by app code."""
 from datetime import date
+from dataclasses import dataclass
 import json
 from math import gcd
 from pathlib import Path
@@ -73,7 +74,22 @@ class R:
         need(self.i == len(self.b))
 
 
-def pack_type(t, v, nested=False):
+@dataclass
+class TableBudget:
+    """Admission counters shared by all tables in one record."""
+    rows: int = 0
+    cells: int = 0
+
+    def charge_rows(self, n):
+        self.rows += n
+        need(self.rows <= 256)
+
+    def charge_cells(self, n):
+        self.cells += n
+        need(self.cells <= 4096)
+
+
+def pack_type(t, v, nested=False, budget=None):
     if t == 1:
         return txt(v)
     if t in (2,3,5):
@@ -90,8 +106,9 @@ def pack_type(t, v, nested=False):
         need(abs(v[0]) <= 9_000_000 and abs(v[1]) <= 18_000_000)
         return s(v[0])+s(v[1])
     if t == 8:
-        need(not nested and len(v) <= 256 and sum(len(row) for row in v) <= 4096)
-        return u(len(v))+b"".join(pack_fields(row,32,True) for row in v)
+        need(not nested)
+        budget.charge_rows(len(v))
+        return u(len(v))+b"".join(pack_fields(row, 32, True, budget) for row in v)
     if t == 9:
         need(v in (0,1))
         return bytes([v])
@@ -115,18 +132,20 @@ def pack_type(t, v, nested=False):
     return bytes.fromhex(v)
 
 
-def pack_fields(items, limit, nested=False):
+def pack_fields(items, limit, nested, budget):
     need(len(items)<=limit)
+    if nested:
+        budget.charge_cells(len(items))
     prev=0
     out=bytearray(u(len(items)))
     for f,t,v in items:
         need(f > prev)
         prev=f
-        out.extend(u(f)+bytes([t])+counted(pack_type(t,v,nested)))
+        out.extend(u(f)+bytes([t])+counted(pack_type(t,v,nested,budget)))
     return bytes(out)
 
 
-def unpack_type(t,b,nested=False):
+def unpack_type(t,b,nested,budget):
     r=R(b)
     if t==1:
         need(len(b)<=16384)
@@ -143,8 +162,12 @@ def unpack_type(t,b,nested=False):
         need(not nested)
         n=r.uint()
         need(n<=256 and n<=len(b)-r.i)
-        v=[unpack_fields(r,32,True) for _ in range(n)]
-        need(sum(len(row) for row in v)<=4096)
+        budget.charge_rows(n)
+        v=[unpack_fields(r, 32, True, budget) for _ in range(n)]
+        # A cell with intact framing may deliberately be an opaque error sentinel.
+        # Validate the table structurally without re-encoding its interpreted cells.
+        r.end()
+        return v
     elif t==9:
         v=r.byte()
     elif t==10:
@@ -164,13 +187,15 @@ def unpack_type(t,b,nested=False):
     else:
         raise ValueError("invalid type")
     r.end()
-    pack_type(t,v,nested)
+    pack_type(t,v,nested,budget)
     return v
 
 
-def unpack_fields(r,limit,nested=False):
+def unpack_fields(r,limit,nested,budget):
     n=r.uint()
     need(n<=limit and n<=(len(r.b)-r.i)//3)
+    if nested:
+        budget.charge_cells(n)
     prev=0
     result=[]
     for _ in range(n):
@@ -179,7 +204,7 @@ def unpack_fields(r,limit,nested=False):
         prev=f
         raw=r.take(ln)
         try:
-            v=unpack_type(t,raw,nested)
+            v=unpack_type(t,raw,nested,budget)
         except ValueError:
             v={"malformed":raw.hex()}
         result.append([f,t,v])
@@ -189,7 +214,7 @@ def unpack_fields(r,limit,nested=False):
 def pack_record(rec):
     d=rec.get("dictionary")
     marker=rec.get("drill")
-    out=bytearray([2, int(d is not None) | (2 if marker is not None else 0)])
+    out=bytearray([2, int(d is not None) | (2 if marker is not None else 0) | (4 if rec.get("fallback") else 0)])
     f=rec["form"]
     if d is None:
         need(1<=f<=255)
@@ -201,7 +226,7 @@ def pack_record(rec):
     if marker is not None:
         need(marker in (1,2,3))
         out.append(marker)
-    out.extend(pack_fields(rec["fields"],256))
+    out.extend(pack_fields(rec["fields"],256,False,TableBudget()))
     need(len(out)<=131072)
     return bytes(out)
 
@@ -219,18 +244,48 @@ def unpack_record(b):
         rec["dictionary"]=d
     if flags&2:
         rec["drill"]=r.byte()
-    rec["fields"]=unpack_fields(r,256)
+    if flags&4:
+        rec["fallback"]=True
+    rec["fields"]=unpack_fields(r,256,False,TableBudget())
     r.end()
     return rec
 
 
-def header_state(rec):
+def drill_state(rec, slot=None):
+    marker = rec.get("drill")
+    if marker not in (1, 2, 3) or slot is not None:
+        return "unclassified"
+    return ("real", "exercise", "test")[marker-1]
+
+
+def enum_state(value, known_versions):
+    code, edition = value
+    return "label available" if code in known_versions.get(edition, ()) else "numeric only"
+
+
+def header_state(rec, installed=None):
     """Check the fixture's tiny installed dictionary, not any registry policy."""
-    if rec.get("dictionary") or rec["form"]!=1:
+    binding = rec.get("dictionary")
+    if binding:
+        ns, version, digest = binding
+        installed = installed or {}
+        if (ns, version) in installed and installed[ns, version] != digest:
+            return "pin mismatch"
+        return "unknown form"
+    if rec["form"]!=1:
         return "unknown form"
     if rec["edition"]!=1:
         return "unknown edition"
     return "known layout"
+
+
+def field_target(selector, records):
+    form, edition, field = selector
+    matched = [rec for rec in records if rec["form"] == form and rec["edition"] == edition]
+    if len(matched) != 1:
+        return "unresolved"
+    item = next((x for x in matched[0]["fields"] if x[0] == field), None)
+    return "single field" if item is not None and item[1] not in (8, 10) else "unresolved"
 
 
 def ref(rel, identity, selector=None):
@@ -241,8 +296,8 @@ def ref(rel, identity, selector=None):
     b=(min(rel,7)<<5)|({4:0,5:1,6:2,8:3}[n]<<3)|(2 if selector else 0)
     out=bytes([b])+(u(rel-7) if rel>=7 else b"")+identity
     if selector is not None:
-        need(min(selector)>0)
-        out+=counted(b"\x07"+u(selector[0])+u(selector[1]))
+        need(len(selector) == 3 and min(selector)>0)
+        out+=counted(b"\x07"+b"".join(u(v) for v in selector))
     return out
 
 
@@ -269,13 +324,26 @@ def main():
         except ValueError:
             continue
         raise AssertionError(raw)
+    for row in v.get("views", []):
+        rec=unpack_record(bytes.fromhex(row["hex"]))
+        if "installed" in row:
+            ns, version, digest = row["installed"]
+            result=header_state(rec,{(ns, version):digest})
+        elif "table_version" in row:
+            result=enum_state(rec["fields"][0][2],{row["table_version"]:{7}})
+        else:
+            result=drill_state(rec,row.get("slot"))
+        assert result==row["expected"],row["name"]
     for row in v["refs"]:
         raw=ref(row["relation"],bytes.fromhex(row["id"]),row.get("selector"))
         assert raw.hex()==row["hex"],(row["name"],raw.hex())
+    for row in v["ref_selection"]:
+        records = [unpack_record(bytes.fromhex(x)) for x in row["records"]]
+        assert field_target(row["selector"],records)==row["expected"],row["name"]
     # No header or selector growth for an ordinary legacy 4-byte ACK.
     assert 3+1+1+len(ref(4,bytes(4)))+2==12
     base=pack_record({"form":1,"edition":1,"fields":[]})
-    assert unpack_record(bytes([2,0xfc])+base[2:])==unpack_record(base)
+    assert unpack_record(bytes([2,0xf8])+base[2:])==unpack_record(base)
     print(f"WP2 provisional: {len(v['records'])} exact record vectors and all prefix truncations; "
           f"{len(v['degraded'])} local degradations; {len(v['reject'])} record rejections; {len(v['refs'])} REF entries.")
 

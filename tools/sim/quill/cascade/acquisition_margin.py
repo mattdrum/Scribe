@@ -4,12 +4,13 @@ import argparse
 from concurrent.futures import ProcessPoolExecutor
 import csv
 import sys
+import time
 
 from scipy.signal import resample_poly
 
 from persistent import channel
 from rig_trials import FS, np, packet_for, synthesize
-from quill.modem.hf250 import PeerCarrier, TRACK_THRESHOLD, WIDE_THRESHOLD, acquisition_peak, receive
+from quill.modem.hf250 import PeerCarrier, TRACK_THRESHOLD, WIDE_THRESHOLD, acquisition_peak, pre, receive, rx
 
 
 def one(task):
@@ -41,10 +42,34 @@ def one(task):
     return rows
 
 
+def search_cost():
+    """CPU for decimation, metric and fine acquisition on identical in-band signals."""
+    w = csv.writer(sys.stdout, lineterminator="\n")
+    w.writerow(("draw", "search", "cpu_ms", "metric", "onset"))
+    for i in range(-1, 32):
+        rng = np.random.default_rng([71357, i+1])
+        iq = np.pad(synthesize("ack15", packet_for("ack15", rng)), (FS, FS//2))
+        iq += np.sqrt(FS/(2*2500*10**(-0.6))) * (rng.standard_normal(len(iq))
+                                                   + 1j*rng.standard_normal(len(iq)))
+        for wide in (False, True):
+            t = time.process_time_ns()
+            y = resample_poly(iq, 1, 2, window=("kaiser", 9))
+            peak = acquisition_peak(y, wide)
+            metric, onset, _ = rx.refine_acquisition(y, pre(True), *peak)
+            elapsed = (time.process_time_ns() - t) / 1e6
+            if i >= 0:
+                w.writerow((i, "wide" if wide else "predicted", round(elapsed, 3),
+                            round(metric, 6), 2*onset))
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--jobs", default=4, type=int)
+    p.add_argument("--search-cost", action="store_true")
     a = p.parse_args()
+    if a.search_cost:
+        search_cost()
+        sys.exit(0)
     tasks = [(name, i) for name, count in (("calibration", 256), ("noise", 2048), ("signal", 256))
              for i in range(count)]
     w = csv.writer(sys.stdout, lineterminator="\n")

@@ -51,6 +51,8 @@ jobs:
           curl --retry 3 --retry-all-errors -fsSL https://www.topografix.com/GPX/1/1/gpx.xsd -o "$schema"
           echo "9e4d1988b862edbe556305b130f8f6f1b29864fefd0dc02d5dab04ccdd1f34d6  $schema" | sha256sum --check
           echo "GPX11_XSD=$schema" >> "$GITHUB_ENV"
+      - name: Fetch the pinned form page for the mixed-version migration test
+        run: git fetch --no-tags --depth=1 origin a38255b935c5fa128e5ea1fc108d40dc34bb527d
       - name: Browser smoke tests
         working-directory: web
         timeout-minutes: 12

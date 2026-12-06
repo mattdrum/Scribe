@@ -1,0 +1,898 @@
+[
+  {
+    "name": "geo-standard-49",
+    "carrier": "geo",
+    "count": 49,
+    "fallback_use": [
+      512,
+      513,
+      514,
+      515,
+      516,
+      517,
+      518,
+      519,
+      520,
+      521,
+      522,
+      523,
+      524,
+      525,
+      526,
+      527,
+      528,
+      529,
+      530,
+      531,
+      532,
+      533,
+      534,
+      535,
+      536,
+      537,
+      538,
+      539,
+      540,
+      541,
+      542,
+      543,
+      544,
+      545,
+      546,
+      547,
+      548,
+      549,
+      550,
+      551,
+      552,
+      553,
+      554,
+      555,
+      556,
+      557,
+      558,
+      559,
+      560
+    ],
+    "inputs": [
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {}
+    ],
+    "mask": 0,
+    "hint": null,
+    "position_bytes": 392,
+    "baseline_op_bytes": 588,
+    "proposal_op_bytes": 595,
+    "delta_to_baseline": 7,
+    "overhead_vs_position": 4.143,
+    "private_xop_hex": "0e802003413000",
+    "baseline_ops_hex": "68c0a0fe03dfbff50680040068d4a0fe03cbbff50681040068e8a0fe03b7bff50682040068fca0fe03a3bff5068304006890a1fe038fbff50684040068a4a1fe03fbbef50685040068b8a1fe03e7bef50686040068cca1fe03d3bef50687040068e0a1fe03bfbef50688040068f4a1fe03abbef5068904006888a2fe0397bef5068a0400689ca2fe0383bef5068b040068b0a2fe03efbdf5068c040068c4a2fe03dbbdf5068d040068d8a2fe03c7bdf5068e040068eca2fe03b3bdf5068f04006880a3fe039fbdf5069004006894a3fe038bbdf50691040068a8a3fe03f7bcf50692040068bca3fe03e3bcf50693040068d0a3fe03cfbcf50694040068e4a3fe03bbbcf50695040068f8a3fe03a7bcf506960400688ca4fe0393bcf50697040068a0a4fe03ffbbf50698040068b4a4fe03ebbbf50699040068c8a4fe03d7bbf5069a040068dca4fe03c3bbf5069b040068f0a4fe03afbbf5069c04006884a5fe039bbbf5069d04006898a5fe0387bbf5069e040068aca5fe03f3baf5069f040068c0a5fe03dfbaf506a0040068d4a5fe03cbbaf506a1040068e8a5fe03b7baf506a2040068fca5fe03a3baf506a304006890a6fe038fbaf506a4040068a4a6fe03fbb9f506a5040068b8a6fe03e7b9f506a6040068cca6fe03d3b9f506a7040068e0a6fe03bfb9f506a8040068f4a6fe03abb9f506a904006888a7fe0397b9f506aa0400689ca7fe0383b9f506ab040068b0a7fe03efb8f506ac040068c4a7fe03dbb8f506ad040068d8a7fe03c7b8f506ae040068eca7fe03b3b8f506af04006880a8fe039fb8f506b00400",
+    "proposed_ops_hex": "0e80200341300068c0a0fe03dfbff50680040068d4a0fe03cbbff50681040068e8a0fe03b7bff50682040068fca0fe03a3bff5068304006890a1fe038fbff50684040068a4a1fe03fbbef50685040068b8a1fe03e7bef50686040068cca1fe03d3bef50687040068e0a1fe03bfbef50688040068f4a1fe03abbef5068904006888a2fe0397bef5068a0400689ca2fe0383bef5068b040068b0a2fe03efbdf5068c040068c4a2fe03dbbdf5068d040068d8a2fe03c7bdf5068e040068eca2fe03b3bdf5068f04006880a3fe039fbdf5069004006894a3fe038bbdf50691040068a8a3fe03f7bcf50692040068bca3fe03e3bcf50693040068d0a3fe03cfbcf50694040068e4a3fe03bbbcf50695040068f8a3fe03a7bcf506960400688ca4fe0393bcf50697040068a0a4fe03ffbbf50698040068b4a4fe03ebbbf50699040068c8a4fe03d7bbf5069a040068dca4fe03c3bbf5069b040068f0a4fe03afbbf5069c04006884a5fe039bbbf5069d04006898a5fe0387bbf5069e040068aca5fe03f3baf5069f040068c0a5fe03dfbaf506a0040068d4a5fe03cbbaf506a1040068e8a5fe03b7baf506a2040068fca5fe03a3baf506a304006890a6fe038fbaf506a4040068a4a6fe03fbb9f506a5040068b8a6fe03e7b9f506a6040068cca6fe03d3b9f506a7040068e0a6fe03bfb9f506a8040068f4a6fe03abb9f506a904006888a7fe0397b9f506aa0400689ca7fe0383b9f506ab040068b0a7fe03efb8f506ac040068c4a7fe03dbb8f506ad040068d8a7fe03c7b8f506ae040068eca7fe03b3b8f506af04006880a8fe039fb8f506b00400",
+    "expected": "compose once per row"
+  },
+  {
+    "name": "wpt-standard-49",
+    "carrier": "wpt",
+    "count": 49,
+    "fallback_use": [
+      512,
+      513,
+      514,
+      515,
+      516,
+      517,
+      518,
+      519,
+      520,
+      521,
+      522,
+      523,
+      524,
+      525,
+      526,
+      527,
+      528,
+      529,
+      530,
+      531,
+      532,
+      533,
+      534,
+      535,
+      536,
+      537,
+      538,
+      539,
+      540,
+      541,
+      542,
+      543,
+      544,
+      545,
+      546,
+      547,
+      548,
+      549,
+      550,
+      551,
+      552,
+      553,
+      554,
+      555,
+      556,
+      557,
+      558,
+      559,
+      560
+    ],
+    "inputs": [
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {}
+    ],
+    "mask": 0,
+    "hint": null,
+    "position_bytes": 392,
+    "baseline_op_bytes": 691,
+    "proposal_op_bytes": 699,
+    "delta_to_baseline": 8,
+    "overhead_vs_position": 6.265,
+    "private_xop_hex": "0e80200401013000",
+    "baseline_ops_hex": "ab0c0100c0a0fe03dfbff5060000ab0c0200d4a0fe03cbbff5060100ab0c0300e8a0fe03b7bff5060200ab0c0400fca0fe03a3bff5060300ab0c050090a1fe038fbff5060400ab0c0600a4a1fe03fbbef5060500ab0c0700b8a1fe03e7bef5060600ab0c0800cca1fe03d3bef5060700ab0c0900e0a1fe03bfbef5060800ab0c0a00f4a1fe03abbef5060900ab0c0b0088a2fe0397bef5060a00ab0c0c009ca2fe0383bef5060b00ab0c0d00b0a2fe03efbdf5060c00ab0c0e00c4a2fe03dbbdf5060d00ab0c0f00d8a2fe03c7bdf5060e00ab0c1000eca2fe03b3bdf5060f00ab0c110080a3fe039fbdf5061000ab0c120094a3fe038bbdf5061100ab0c1300a8a3fe03f7bcf5061200ab0c1400bca3fe03e3bcf5061300ab0c1500d0a3fe03cfbcf5061400ab0c1600e4a3fe03bbbcf5061500ab0c1700f8a3fe03a7bcf5061600ab0c18008ca4fe0393bcf5061700ab0c1900a0a4fe03ffbbf5061800ab0c1a00b4a4fe03ebbbf5061900ab0c1b00c8a4fe03d7bbf5061a00ab0c1c00dca4fe03c3bbf5061b00ab0c1d00f0a4fe03afbbf5061c00ab0c1e0084a5fe039bbbf5061d00ab0c1f0098a5fe0387bbf5061e00ab0c2000aca5fe03f3baf5061f00ab0c2100c0a5fe03dfbaf5062000ab0c2200d4a5fe03cbbaf5062100ab0c2300e8a5fe03b7baf5062200ab0c2400fca5fe03a3baf5062300ab0c250090a6fe038fbaf5062400ab0c2600a4a6fe03fbb9f5062500ab0c2700b8a6fe03e7b9f5062600ab0c2800cca6fe03d3b9f5062700ab0c2900e0a6fe03bfb9f5062800ab0c2a00f4a6fe03abb9f5062900ab0c2b0088a7fe0397b9f5062a00ab0c2c009ca7fe0383b9f5062b00ab0c2d00b0a7fe03efb8f5062c00ab0c2e00c4a7fe03dbb8f5062d00ab0c2f00d8a7fe03c7b8f5062e00ab0c3000eca7fe03b3b8f5062f00ab0c310080a8fe039fb8f5063000b10300010d",
+    "proposed_ops_hex": "ab0c0100c0a0fe03dfbff5060000ab0c0200d4a0fe03cbbff5060100ab0c0300e8a0fe03b7bff5060200ab0c0400fca0fe03a3bff5060300ab0c050090a1fe038fbff5060400ab0c0600a4a1fe03fbbef5060500ab0c0700b8a1fe03e7bef5060600ab0c0800cca1fe03d3bef5060700ab0c0900e0a1fe03bfbef5060800ab0c0a00f4a1fe03abbef5060900ab0c0b0088a2fe0397bef5060a00ab0c0c009ca2fe0383bef5060b00ab0c0d00b0a2fe03efbdf5060c00ab0c0e00c4a2fe03dbbdf5060d00ab0c0f00d8a2fe03c7bdf5060e00ab0c1000eca2fe03b3bdf5060f00ab0c110080a3fe039fbdf5061000ab0c120094a3fe038bbdf5061100ab0c1300a8a3fe03f7bcf5061200ab0c1400bca3fe03e3bcf5061300ab0c1500d0a3fe03cfbcf5061400ab0c1600e4a3fe03bbbcf5061500ab0c1700f8a3fe03a7bcf5061600ab0c18008ca4fe0393bcf5061700ab0c1900a0a4fe03ffbbf5061800ab0c1a00b4a4fe03ebbbf5061900ab0c1b00c8a4fe03d7bbf5061a00ab0c1c00dca4fe03c3bbf5061b00ab0c1d00f0a4fe03afbbf5061c00ab0c1e0084a5fe039bbbf5061d00ab0c1f0098a5fe0387bbf5061e00ab0c2000aca5fe03f3baf5061f00ab0c2100c0a5fe03dfbaf5062000ab0c2200d4a5fe03cbbaf5062100ab0c2300e8a5fe03b7baf5062200ab0c2400fca5fe03a3baf5062300ab0c250090a6fe038fbaf5062400ab0c2600a4a6fe03fbb9f5062500ab0c2700b8a6fe03e7b9f5062600ab0c2800cca6fe03d3b9f5062700ab0c2900e0a6fe03bfb9f5062800ab0c2a00f4a6fe03abb9f5062900ab0c2b0088a7fe0397b9f5062a00ab0c2c009ca7fe0383b9f5062b00ab0c2d00b0a7fe03efb8f5062c00ab0c2e00c4a7fe03dbb8f5062d00ab0c2f00d8a7fe03c7b8f5062e00ab0c3000eca7fe03b3b8f5062f00ab0c310080a8fe039fb8f50630000e80200401013000b10300010d",
+    "expected": "compose once per row"
+  },
+  {
+    "name": "geo-single-default",
+    "carrier": "geo",
+    "count": 1,
+    "fallback_use": [
+      540
+    ],
+    "inputs": [
+      {}
+    ],
+    "mask": 0,
+    "hint": null,
+    "position_bytes": 8,
+    "baseline_op_bytes": 12,
+    "proposal_op_bytes": 19,
+    "delta_to_baseline": 7,
+    "overhead_vs_position": 11.0,
+    "private_xop_hex": "0e802003410000",
+    "baseline_ops_hex": "68c0a0fe03dfbff5069c0400",
+    "proposed_ops_hex": "0e80200341000068c0a0fe03dfbff5069c0400",
+    "expected": "compose once per row"
+  },
+  {
+    "name": "wpt-single-default",
+    "carrier": "wpt",
+    "count": 1,
+    "fallback_use": [
+      540
+    ],
+    "inputs": [
+      {}
+    ],
+    "mask": 0,
+    "hint": null,
+    "position_bytes": 8,
+    "baseline_op_bytes": 19,
+    "proposal_op_bytes": 27,
+    "delta_to_baseline": 8,
+    "overhead_vs_position": 19.0,
+    "private_xop_hex": "0e80200401010000",
+    "baseline_ops_hex": "ab0c0100c0a0fe03dfbff5061c00b10300010d",
+    "proposed_ops_hex": "ab0c0100c0a0fe03dfbff5061c000e80200401010000b10300010d",
+    "expected": "compose once per row"
+  },
+  {
+    "name": "geo-SAR-state",
+    "carrier": "geo",
+    "count": 1,
+    "fallback_use": [
+      536
+    ],
+    "inputs": [
+      {
+        "0": 515,
+        "2": 4
+      }
+    ],
+    "mask": 5,
+    "hint": null,
+    "position_bytes": 8,
+    "baseline_op_bytes": 12,
+    "proposal_op_bytes": 22,
+    "delta_to_baseline": 10,
+    "overhead_vs_position": 14.0,
+    "private_xop_hex": "0e802006410005830404",
+    "baseline_ops_hex": "68c0a0fe03dfbff506980400",
+    "proposed_ops_hex": "0e80200641000583040468c0a0fe03dfbff506980400",
+    "expected": "compose once per row"
+  },
+  {
+    "name": "wpt-EmComm-label-time",
+    "carrier": "wpt",
+    "count": 1,
+    "fallback_use": [
+      538
+    ],
+    "inputs": [
+      {
+        "0": 1153,
+        "4": "W1AW",
+        "5": 1
+      }
+    ],
+    "mask": 49,
+    "hint": null,
+    "position_bytes": 8,
+    "baseline_op_bytes": 24,
+    "proposal_op_bytes": 40,
+    "delta_to_baseline": 16,
+    "overhead_vs_position": 32.0,
+    "private_xop_hex": "0e80200c010100318109045731415701",
+    "baseline_ops_hex": "ab110102c0a0fe03dfbff506f0011a075757dbb10300010d",
+    "proposed_ops_hex": "ab110102c0a0fe03dfbff506f0011a075757db0e80200c010100318109045731415701b10300010d",
+    "expected": "compose once per row"
+  },
+  {
+    "name": "geo-all-fields",
+    "carrier": "geo",
+    "count": 1,
+    "fallback_use": [
+      536
+    ],
+    "inputs": [
+      {
+        "0": 515,
+        "1": 4947,
+        "2": 4,
+        "3": 64,
+        "4": "W1AW",
+        "5": 0,
+        "7": 120
+      }
+    ],
+    "mask": 191,
+    "hint": 2,
+    "position_bytes": 8,
+    "baseline_op_bytes": 15,
+    "proposal_op_bytes": 38,
+    "delta_to_baseline": 23,
+    "overhead_vs_position": 30.0,
+    "private_xop_hex": "0e802013c10200bf018304d3260440045731415700f001",
+    "baseline_ops_hex": "68c0a0fe03dfbff506980406426179",
+    "proposed_ops_hex": "0e802013c10200bf018304d3260440045731415700f00168c0a0fe03dfbff506980406426179",
+    "expected": "compose once per row"
+  },
+  {
+    "name": "geo-APRS-overlay",
+    "carrier": "geo",
+    "count": 1,
+    "fallback_use": [
+      538
+    ],
+    "inputs": [
+      {
+        "5": 1,
+        "6": 73
+      }
+    ],
+    "mask": 96,
+    "hint": null,
+    "position_bytes": 8,
+    "baseline_op_bytes": 12,
+    "proposal_op_bytes": 21,
+    "delta_to_baseline": 9,
+    "overhead_vs_position": 13.0,
+    "private_xop_hex": "0e8020054100600149",
+    "baseline_ops_hex": "68c0a0fe03dfbff5069a0400",
+    "proposed_ops_hex": "0e802005410060014968c0a0fe03dfbff5069a0400",
+    "expected": "compose once per row"
+  },
+  {
+    "name": "unknown-version",
+    "carrier": "geo",
+    "count": 1,
+    "fallback_use": [
+      541
+    ],
+    "inputs": [
+      {}
+    ],
+    "mask": 0,
+    "hint": null,
+    "position_bytes": 8,
+    "baseline_op_bytes": 12,
+    "proposal_op_bytes": 19,
+    "delta_to_baseline": 7,
+    "overhead_vs_position": 11.0,
+    "private_xop_hex": "0e802003420000",
+    "baseline_ops_hex": "68c0a0fe03dfbff5069d0400",
+    "proposed_ops_hex": "0e80200342000068c0a0fe03dfbff5069d0400",
+    "expected": "issued fallback for run"
+  },
+  {
+    "name": "truncated-style",
+    "carrier": "geo",
+    "count": 1,
+    "fallback_use": [
+      541
+    ],
+    "inputs": [
+      {}
+    ],
+    "mask": 0,
+    "hint": null,
+    "position_bytes": 8,
+    "baseline_op_bytes": 12,
+    "proposal_op_bytes": 20,
+    "delta_to_baseline": 8,
+    "overhead_vs_position": 12.0,
+    "private_xop_hex": "0e80200441000280",
+    "baseline_ops_hex": "68c0a0fe03dfbff5069d0400",
+    "proposed_ops_hex": "0e8020044100028068c0a0fe03dfbff5069d0400",
+    "expected": "issued fallback for run"
+  },
+  {
+    "name": "unknown-glyph",
+    "carrier": "geo",
+    "count": 1,
+    "fallback_use": [
+      541
+    ],
+    "inputs": [
+      {
+        "0": 65000
+      }
+    ],
+    "mask": 1,
+    "hint": null,
+    "position_bytes": 8,
+    "baseline_op_bytes": 12,
+    "proposal_op_bytes": 22,
+    "delta_to_baseline": 10,
+    "overhead_vs_position": 14.0,
+    "private_xop_hex": "0e802006410001e8fb03",
+    "baseline_ops_hex": "68c0a0fe03dfbff5069d0400",
+    "proposed_ops_hex": "0e802006410001e8fb0368c0a0fe03dfbff5069d0400",
+    "expected": "issued fallback for row"
+  },
+  {
+    "name": "oversize-count",
+    "carrier": "geo",
+    "count": 1,
+    "fallback_use": [
+      541
+    ],
+    "inputs": [
+      {}
+    ],
+    "mask": 0,
+    "hint": null,
+    "position_bytes": 8,
+    "baseline_op_bytes": 12,
+    "proposal_op_bytes": 20,
+    "delta_to_baseline": 8,
+    "overhead_vs_position": 12.0,
+    "private_xop_hex": "0e80200441800200",
+    "baseline_ops_hex": "68c0a0fe03dfbff5069d0400",
+    "proposed_ops_hex": "0e8020044180020068c0a0fe03dfbff5069d0400",
+    "expected": "issued fallback for run"
+  },
+  {
+    "name": "geo-SAR-EmComm-run",
+    "carrier": "geo",
+    "count": 80,
+    "fallback_use": [
+      536,
+      536,
+      536,
+      536,
+      536,
+      536,
+      536,
+      536,
+      536,
+      536,
+      536,
+      536,
+      536,
+      553,
+      553,
+      553,
+      536,
+      536,
+      536,
+      536,
+      536,
+      536,
+      538,
+      536,
+      536,
+      536,
+      536,
+      536,
+      536,
+      536,
+      536,
+      538,
+      538,
+      536,
+      536,
+      536,
+      536,
+      536,
+      536,
+      536,
+      536,
+      549,
+      549,
+      549,
+      536,
+      536,
+      549,
+      536,
+      536,
+      553,
+      553,
+      553,
+      553,
+      553,
+      553,
+      553,
+      553,
+      553,
+      553,
+      553,
+      553,
+      538,
+      538,
+      538,
+      538,
+      553,
+      553,
+      553,
+      553,
+      553,
+      553,
+      553,
+      553,
+      553,
+      538,
+      538,
+      533,
+      550,
+      533,
+      544
+    ],
+    "inputs": [
+      {
+        "0": 512,
+        "2": 2
+      },
+      {
+        "0": 513,
+        "2": 2
+      },
+      {
+        "0": 514,
+        "2": 2
+      },
+      {
+        "0": 515,
+        "2": 2
+      },
+      {
+        "0": 516,
+        "2": 2
+      },
+      {
+        "0": 517,
+        "2": 2
+      },
+      {
+        "0": 518,
+        "2": 2
+      },
+      {
+        "0": 519,
+        "2": 2
+      },
+      {
+        "0": 520,
+        "2": 2
+      },
+      {
+        "0": 521,
+        "2": 2
+      },
+      {
+        "0": 522,
+        "2": 2
+      },
+      {
+        "0": 523,
+        "2": 2
+      },
+      {
+        "0": 524,
+        "2": 2
+      },
+      {
+        "0": 526,
+        "2": 2
+      },
+      {
+        "0": 527,
+        "2": 2
+      },
+      {
+        "0": 528,
+        "2": 2
+      },
+      {
+        "0": 529,
+        "2": 2
+      },
+      {
+        "0": 530,
+        "2": 2
+      },
+      {
+        "0": 576,
+        "2": 2
+      },
+      {
+        "0": 577,
+        "2": 2
+      },
+      {
+        "0": 578,
+        "2": 2
+      },
+      {
+        "0": 579,
+        "2": 2
+      },
+      {
+        "0": 580,
+        "2": 2
+      },
+      {
+        "0": 581,
+        "2": 2
+      },
+      {
+        "0": 582,
+        "2": 2
+      },
+      {
+        "0": 583,
+        "2": 2
+      },
+      {
+        "0": 584,
+        "2": 2
+      },
+      {
+        "0": 640,
+        "2": 2
+      },
+      {
+        "0": 641,
+        "2": 2
+      },
+      {
+        "0": 642,
+        "2": 2
+      },
+      {
+        "0": 643,
+        "2": 2
+      },
+      {
+        "0": 644,
+        "2": 2
+      },
+      {
+        "0": 645,
+        "2": 2
+      },
+      {
+        "0": 646,
+        "2": 2
+      },
+      {
+        "0": 647,
+        "2": 2
+      },
+      {
+        "0": 704,
+        "2": 2
+      },
+      {
+        "0": 705,
+        "2": 2
+      },
+      {
+        "0": 706,
+        "2": 2
+      },
+      {
+        "0": 707,
+        "2": 2
+      },
+      {
+        "0": 708,
+        "2": 2
+      },
+      {
+        "0": 709,
+        "2": 2
+      },
+      {
+        "0": 710,
+        "2": 2
+      },
+      {
+        "0": 711,
+        "2": 2
+      },
+      {
+        "0": 712,
+        "2": 2
+      },
+      {
+        "0": 713,
+        "2": 2
+      },
+      {
+        "0": 714,
+        "2": 2
+      },
+      {
+        "0": 715,
+        "2": 2
+      },
+      {
+        "0": 716,
+        "2": 2
+      },
+      {
+        "0": 717,
+        "2": 2
+      },
+      {
+        "0": 768,
+        "2": 2
+      },
+      {
+        "0": 769,
+        "2": 2
+      },
+      {
+        "0": 770,
+        "2": 2
+      },
+      {
+        "0": 771,
+        "2": 2
+      },
+      {
+        "0": 772,
+        "2": 2
+      },
+      {
+        "0": 773,
+        "2": 2
+      },
+      {
+        "0": 774,
+        "2": 2
+      },
+      {
+        "0": 775,
+        "2": 2
+      },
+      {
+        "0": 776,
+        "2": 2
+      },
+      {
+        "0": 777,
+        "2": 2
+      },
+      {
+        "0": 778,
+        "2": 2
+      },
+      {
+        "0": 779,
+        "2": 2
+      },
+      {
+        "0": 832,
+        "2": 2
+      },
+      {
+        "0": 833,
+        "2": 2
+      },
+      {
+        "0": 834,
+        "2": 2
+      },
+      {
+        "0": 835,
+        "2": 2
+      },
+      {
+        "0": 864,
+        "2": 2
+      },
+      {
+        "0": 865,
+        "2": 2
+      },
+      {
+        "0": 866,
+        "2": 2
+      },
+      {
+        "0": 867,
+        "2": 2
+      },
+      {
+        "0": 868,
+        "2": 2
+      },
+      {
+        "0": 869,
+        "2": 2
+      },
+      {
+        "0": 870,
+        "2": 2
+      },
+      {
+        "0": 871,
+        "2": 2
+      },
+      {
+        "0": 872,
+        "2": 2
+      },
+      {
+        "0": 1152,
+        "2": 2
+      },
+      {
+        "0": 1153,
+        "2": 2
+      },
+      {
+        "0": 1154,
+        "2": 2
+      },
+      {
+        "0": 1155,
+        "2": 2
+      },
+      {
+        "0": 1156,
+        "2": 2
+      },
+      {
+        "0": 1157,
+        "2": 2
+      }
+    ],
+    "mask": 5,
+    "hint": null,
+    "position_bytes": 640,
+    "baseline_op_bytes": 960,
+    "proposal_op_bytes": 1208,
+    "delta_to_baseline": 248,
+    "overhead_vs_position": 7.1,
+    "private_xop_hex": "0e8020f301414f058004028104028204028304028404028504028604028704028804028904028a04028b04028c04028e04028f0402900402910402920402c00402c10402c20402c30402c40402c50402c60402c70402c80402800502810502820502830502840502850502860502870502c00502c10502c20502c30502c40502c50502c60502c70502c80502c90502ca0502cb0502cc0502cd05028006028106028206028306028406028506028606028706028806028906028a06028b0602c00602c10602c20602c30602e00602e10602e20602e30602e40602e50602e60602e70602e80602800902810902820902830902840902850902",
+    "baseline_ops_hex": "68c0a0fe03dfbff50698040068d4a0fe03cbbff50698040068e8a0fe03b7bff50698040068fca0fe03a3bff5069804006890a1fe038fbff50698040068a4a1fe03fbbef50698040068b8a1fe03e7bef50698040068cca1fe03d3bef50698040068e0a1fe03bfbef50698040068f4a1fe03abbef5069804006888a2fe0397bef506980400689ca2fe0383bef50698040068b0a2fe03efbdf50698040068c4a2fe03dbbdf506a9040068d8a2fe03c7bdf506a9040068eca2fe03b3bdf506a904006880a3fe039fbdf5069804006894a3fe038bbdf50698040068a8a3fe03f7bcf50698040068bca3fe03e3bcf50698040068d0a3fe03cfbcf50698040068e4a3fe03bbbcf50698040068f8a3fe03a7bcf5069a0400688ca4fe0393bcf50698040068a0a4fe03ffbbf50698040068b4a4fe03ebbbf50698040068c8a4fe03d7bbf50698040068dca4fe03c3bbf50698040068f0a4fe03afbbf5069804006884a5fe039bbbf5069804006898a5fe0387bbf50698040068aca5fe03f3baf5069a040068c0a5fe03dfbaf5069a040068d4a5fe03cbbaf50698040068e8a5fe03b7baf50698040068fca5fe03a3baf5069804006890a6fe038fbaf50698040068a4a6fe03fbb9f50698040068b8a6fe03e7b9f50698040068cca6fe03d3b9f50698040068e0a6fe03bfb9f50698040068f4a6fe03abb9f506a504006888a7fe0397b9f506a50400689ca7fe0383b9f506a5040068b0a7fe03efb8f50698040068c4a7fe03dbb8f50698040068d8a7fe03c7b8f506a5040068eca7fe03b3b8f5069804006880a8fe039fb8f5069804006894a8fe038bb8f506a9040068a8a8fe03f7b7f506a9040068bca8fe03e3b7f506a9040068d0a8fe03cfb7f506a9040068e4a8fe03bbb7f506a9040068f8a8fe03a7b7f506a90400688ca9fe0393b7f506a9040068a0a9fe03ffb6f506a9040068b4a9fe03ebb6f506a9040068c8a9fe03d7b6f506a9040068dca9fe03c3b6f506a9040068f0a9fe03afb6f506a904006884aafe039bb6f5069a04006898aafe0387b6f5069a040068acaafe03f3b5f5069a040068c0aafe03dfb5f5069a040068d4aafe03cbb5f506a9040068e8aafe03b7b5f506a9040068fcaafe03a3b5f506a904006890abfe038fb5f506a9040068a4abfe03fbb4f506a9040068b8abfe03e7b4f506a9040068ccabfe03d3b4f506a9040068e0abfe03bfb4f506a9040068f4abfe03abb4f506a904006888acfe0397b4f5069a0400689cacfe0383b4f5069a040068b0acfe03efb3f50695040068c4acfe03dbb3f506a6040068d8acfe03c7b3f50695040068ecacfe03b3b3f506a00400",
+    "proposed_ops_hex": "0e8020f301414f058004028104028204028304028404028504028604028704028804028904028a04028b04028c04028e04028f0402900402910402920402c00402c10402c20402c30402c40402c50402c60402c70402c80402800502810502820502830502840502850502860502870502c00502c10502c20502c30502c40502c50502c60502c70502c80502c90502ca0502cb0502cc0502cd05028006028106028206028306028406028506028606028706028806028906028a06028b0602c00602c10602c20602c30602e00602e10602e20602e30602e40602e50602e60602e70602e8060280090281090282090283090284090285090268c0a0fe03dfbff50698040068d4a0fe03cbbff50698040068e8a0fe03b7bff50698040068fca0fe03a3bff5069804006890a1fe038fbff50698040068a4a1fe03fbbef50698040068b8a1fe03e7bef50698040068cca1fe03d3bef50698040068e0a1fe03bfbef50698040068f4a1fe03abbef5069804006888a2fe0397bef506980400689ca2fe0383bef50698040068b0a2fe03efbdf50698040068c4a2fe03dbbdf506a9040068d8a2fe03c7bdf506a9040068eca2fe03b3bdf506a904006880a3fe039fbdf5069804006894a3fe038bbdf50698040068a8a3fe03f7bcf50698040068bca3fe03e3bcf50698040068d0a3fe03cfbcf50698040068e4a3fe03bbbcf50698040068f8a3fe03a7bcf5069a0400688ca4fe0393bcf50698040068a0a4fe03ffbbf50698040068b4a4fe03ebbbf50698040068c8a4fe03d7bbf50698040068dca4fe03c3bbf50698040068f0a4fe03afbbf5069804006884a5fe039bbbf5069804006898a5fe0387bbf50698040068aca5fe03f3baf5069a040068c0a5fe03dfbaf5069a040068d4a5fe03cbbaf50698040068e8a5fe03b7baf50698040068fca5fe03a3baf5069804006890a6fe038fbaf50698040068a4a6fe03fbb9f50698040068b8a6fe03e7b9f50698040068cca6fe03d3b9f50698040068e0a6fe03bfb9f50698040068f4a6fe03abb9f506a504006888a7fe0397b9f506a50400689ca7fe0383b9f506a5040068b0a7fe03efb8f50698040068c4a7fe03dbb8f50698040068d8a7fe03c7b8f506a5040068eca7fe03b3b8f5069804006880a8fe039fb8f5069804006894a8fe038bb8f506a9040068a8a8fe03f7b7f506a9040068bca8fe03e3b7f506a9040068d0a8fe03cfb7f506a9040068e4a8fe03bbb7f506a9040068f8a8fe03a7b7f506a90400688ca9fe0393b7f506a9040068a0a9fe03ffb6f506a9040068b4a9fe03ebb6f506a9040068c8a9fe03d7b6f506a9040068dca9fe03c3b6f506a9040068f0a9fe03afb6f506a904006884aafe039bb6f5069a04006898aafe0387b6f5069a040068acaafe03f3b5f5069a040068c0aafe03dfb5f5069a040068d4aafe03cbb5f506a9040068e8aafe03b7b5f506a9040068fcaafe03a3b5f506a904006890abfe038fb5f506a9040068a4abfe03fbb4f506a9040068b8abfe03e7b4f506a9040068ccabfe03d3b4f506a9040068e0abfe03bfb4f506a9040068f4abfe03abb4f506a904006888acfe0397b4f5069a0400689cacfe0383b4f5069a040068b0acfe03efb3f50695040068c4acfe03dbb3f506a6040068d8acfe03c7b3f50695040068ecacfe03b3b3f506a00400",
+    "expected": "compose once per row"
+  }
+]

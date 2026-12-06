@@ -127,6 +127,21 @@ fn nf(v: &Value) -> f64 {
 fn ni(v: &Value) -> i64 {
     v.as_i64().unwrap_or_default()
 }
+// Starter theme ink roles, selected by contrast against the document paper.
+fn schematic_theme_ink(paper: (u8, u8, u8)) -> (u8, u8, u8) {
+    fn lum((r, g, b): (u8, u8, u8)) -> f64 {
+        let channel = |v: u8| {
+            let c = f64::from(v) / 255.0;
+            if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+        };
+        0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+    }
+    let l = lum(paper);
+    let contrast = |rgb| (lum(rgb).max(l) + 0.05) / (lum(rgb).min(l) + 0.05);
+    let light_ink = (27, 39, 51);
+    let dark_ink = (230, 237, 243);
+    if contrast(dark_ink) > contrast(light_ink) { dark_ink } else { light_ink }
+}
 fn nu(v: &Value) -> u64 {
     v.as_u64().unwrap_or_default()
 }
@@ -281,6 +296,7 @@ pub struct Rendered {
     pub timeline: Value,
     pub links: Value,
     pub components: Vec<Value>,
+    pub projections: Vec<Value>,
     pub tiles: Value,
     /// Credits for the receiver-side data this picture used (basemap, tiles). Never drawn into the
     /// picture: the app lists them on its About / Licenses screen (ADR 0006, ADR 0012).
@@ -325,7 +341,7 @@ struct ObjectCheckpoint {
     d3: Option<((f64, f64, f64), f64, f64, f64)>,
     // commands, rasters, tags, links, components, tile plans, attributions,
     // collision boxes, city labels and reference labels.
-    lengths: [usize; 10],
+    lengths: [usize; 11],
     undo: usize,
 }
 
@@ -353,6 +369,7 @@ pub(crate) struct Interp {
     incomplete_seen: HashSet<String>,
     links: Vec<Value>,
     components: Vec<Value>,
+    projections: Vec<Value>,
     page: u32,
     templates: HashMap<(u64, u64), Arc<Value>>,
     layer_flags: HashMap<u64, u64>,
@@ -428,7 +445,7 @@ impl Interp {
             incomplete: vec![],
             incomplete_seen: HashSet::new(),
             links: vec![],
-            components: vec![],
+            components: vec![], projections: vec![],
             page: 0,
             templates: HashMap::new(),
             layer_flags: HashMap::new(),
@@ -463,7 +480,7 @@ impl Interp {
             lengths: [self.cmds.len(), self.rasters.len(), self.tags.len(),
                       self.links.len(), self.components.len(), self.tile_plans.len(),
                       self.attributions.len(), self.labels.len(), self.reference_cities.len(),
-                      self.reference_text.len()],
+                      self.reference_text.len(), self.projections.len()],
             undo: self.object_undo.len(),
         }
     }
@@ -496,12 +513,13 @@ impl Interp {
             self.st = checkpoint.st;
             self.mark = checkpoint.mark;
             self.d3 = checkpoint.d3;
-            let [cmds, rasters, tags, links, components, plans, credits, labels, cities, refs] = checkpoint.lengths;
+            let [cmds, rasters, tags, links, components, plans, credits, labels, cities, refs, projections] = checkpoint.lengths;
             self.cmds.truncate(cmds);
             self.rasters.truncate(rasters);
             self.tags.truncate(tags);
             self.links.truncate(links);
             self.components.truncate(components);
+            self.projections.truncate(projections);
             self.tile_plans.truncate(plans);
             self.attributions.truncate(credits);
             self.labels.truncate(labels);
@@ -1434,7 +1452,16 @@ impl Interp {
                 n if n.starts_with("PRIV_") => {}
                 "SCHEM" => {
                     let hex = a.get(1).and_then(|v| v.get("$hex")).and_then(|v| v.as_str()).unwrap_or("");
-                    match crate::schem::read(hex) {
+                    let custom_slot_zero = !matches!(self.slots.get(&0), Some(Slot::C(0, 0, 0, 255)));
+                    let stroke = self.st.stroke;
+                    let selected = if stroke > 1 || (stroke == 1 && custom_slot_zero) {
+                        stroke
+                    } else {
+                        self.st.tcolor
+                    };
+                    let use_theme = selected == 0 || (selected == 1 && !custom_slot_zero);
+                    let ink = if use_theme { u64::MAX } else { selected };
+                    match crate::schem::read_with_ink(hex, ink) {
                         Ok(scene) => {
                             if !self.st.hidden {
                                 let remaining = MAX_CMDS.saturating_sub(self.components.len());
@@ -1461,7 +1488,18 @@ impl Interp {
                                 }
                             }
                             let saved = self.st.clone();
+                            // Scope the fallback to this expansion, including nested schematic ops.
+                            let slot = u64::MAX - 1;
+                            let previous = if use_theme {
+                                let (r, g, b) = schematic_theme_ink(self.bg);
+                                self.slots.insert(slot, Slot::C(r, g, b, 255))
+                            } else { None };
+                            if self.st.tcolor == 1 && !custom_slot_zero { self.st.tcolor = ink; }
                             self.exec(&scene.ops);
+                            if use_theme {
+                                if let Some(original) = previous { self.slots.insert(slot, original); }
+                                else { self.slots.remove(&slot); }
+                            }
                             self.st = saved;
                         }
                         Err(e) => return Err(format!("SCHEM: {e}").into()),
@@ -2389,7 +2427,14 @@ impl Interp {
                 };
                 if !admitted { return Err(fuel::EXHAUSTED.into()); }
             }
-            "M3_MESH" => self.note_once("M3_MESH is accepted; complex meshes draw when vertices parse"),
+            "M3_MESH" => {
+                let array = |i| a.get(i).and_then(Value::as_array).map(Vec::as_slice);
+                let verts = array(3).ok_or("invalid mesh vertices")?;
+                let faces = array(4).ok_or("invalid mesh faces")?;
+                self.scene.mesh_from(nu(a.get(1).unwrap_or(&Value::Null)), nu(a.get(2).unwrap_or(&Value::Null)),
+                    verts, faces, |v| Some((v.get(0)?.as_f64()?, v.get(1)?.as_f64()?, v.get(2)?.as_f64()?)),
+                    |f| f.as_array().map(Vec::as_slice), |i| usize::try_from(i.as_u64()?).ok())?;
+            }
             "M3_WIRE" => {
                 let id = nu(a.get(1).unwrap_or(&Value::Null));
                 let paint = nu(a.get(2).unwrap_or(&Value::Null));
@@ -2436,13 +2481,13 @@ impl Interp {
                 self.scene.camera = (nf(a.get(1).unwrap_or(&Value::Null)) + self.view_yaw, nf(a.get(2).unwrap_or(&Value::Null)) + self.view_pitch, dist);
             }
             "M3_LIGHT" => self.scene.light = (nf(a.get(1).unwrap_or(&Value::Null)), nf(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null))),
-            "M3_DRAW" => self.draw3d(nu(a.get(1).unwrap_or(&Value::Null)), npt(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null)), nu(a.get(4).unwrap_or(&Value::Null))),
+            "M3_DRAW" => self.draw3d(nu(a.get(1).unwrap_or(&Value::Null)), npt(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null)), nu(a.get(4).unwrap_or(&Value::Null)), a.get(5).and_then(Value::as_str)),
             _ => return Err(format!("{name} is not drawn in this build").into()),
         }
         Ok(())
     }
 
-    fn draw3d(&mut self, gid: u64, pos: Pt, sc16: f64, mode: u64) {
+    fn draw3d(&mut self, gid: u64, pos: Pt, sc16: f64, mode: u64, source: Option<&str>) {
         self.d3 = None;
         if self.st.hidden {
             return;
@@ -2458,11 +2503,15 @@ impl Interp {
             (val(6), val(7), val(8))
         }, pos.0, pos.1, sc16 / 16.0);
         let alpha = self.st.alpha / 255.0;
+        let mut bounds = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
         for (face, pts, paint, extra, _) in prims {
             let col = self.color_of(paint);
             let [first, second, rest @ ..] = pts.as_slice() else { continue };
             // This is segment construction; shape() independently debits its transform.
             if !self.spend(pts.len().saturating_add(usize::from(face))) { break; }
+            for pt in &pts {
+                bounds = [bounds[0].min(pt.0),bounds[1].min(pt.1),bounds[2].max(pt.0),bounds[3].max(pt.1)];
+            }
             let mut segs = vec![Seg::M(*first), Seg::L(*second)];
             segs.extend(rest.iter().copied().map(Seg::L));
             if face {
@@ -2500,6 +2549,9 @@ impl Interp {
                 self.shape(segs, false, true, false, true);
                 self.st = saved;
             }
+        }
+        if let Some(source) = source.filter(|_| bounds.iter().all(|x| x.is_finite()) && self.projections.len() < MAX_CMDS) {
+            self.projections.push(json!({"source":source,"bounds":bounds}));
         }
     }
 
@@ -2788,10 +2840,13 @@ pub fn render_with(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32) -> Rendere
 }
 
 #[deny(clippy::arithmetic_side_effects)]
-fn tag_schematics(ops: &mut [Value], chunk: usize, ordinal: &mut usize) {
-    for op in ops {
+fn tag_sources(ops: &mut [Value], chunk: usize, ordinal: &mut usize, parent: &str) {
+    for (index, op) in ops.iter_mut().enumerate() {
         if !fuel::charge(1) { return; }
         match op[0].as_str() {
+            Some("M3_DRAW") => {
+                if let Some(args) = op.as_array_mut() { args.push(json!(format!("{parent}{index}"))); }
+            }
             Some("SCHEM") => {
                 if let Some(obj) = op.get_mut(1).and_then(Value::as_object_mut) {
                     obj.insert("source".into(), json!([chunk, *ordinal]));
@@ -2799,8 +2854,8 @@ fn tag_schematics(ops: &mut [Value], chunk: usize, ordinal: &mut usize) {
                 *ordinal = ordinal.saturating_add(1);
             }
             Some(kind @ ("SYMDEF" | "REPEAT")) => {
-                let index = if kind == "SYMDEF" { 2 } else { 5 };
-                if let Some(body) = op[index].as_array_mut() { tag_schematics(body, chunk, ordinal); }
+                let body_index = if kind == "SYMDEF" { 2 } else { 5 };
+                if let Some(body) = op[body_index].as_array_mut() { tag_sources(body, chunk, ordinal, &format!("{parent}{index}.b")); }
             }
             _ => {}
         }
@@ -2903,7 +2958,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             return Rendered {
                 svg: format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"420\" height=\"80\"><text x=\"8\" y=\"28\" font-family=\"sans-serif\" font-size=\"14\">{e}</text></svg>"),
                 width: 420, height: 80, notices: vec![e.to_string()], audio: json!([]), gpx: String::new(),
-                spice: String::new(), pages: vec![], timeline: Value::Null, links: json!([]), components: vec![], tiles: json!([]),                 credits: vec![],
+                spice: String::new(), pages: vec![], timeline: Value::Null, links: json!([]), components: vec![], projections: vec![], tiles: json!([]),                 credits: vec![],
                 verified: None,
             };
         }
@@ -2930,7 +2985,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     for (ci, chunk) in chunks.iter_mut().enumerate() {
         if !fuel::charge(1) { break; }
         if let Some(ops) = chunk.get_mut("ops").and_then(Value::as_array_mut) {
-            tag_schematics(ops, ci, &mut 0);
+            tag_sources(ops, ci, &mut 0, &format!("c{ci}.o"));
         }
     }
     let mut extra_notices = Vec::new();
@@ -3215,7 +3270,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     }
     Rendered {
         svg, width: w, height: h, notices, audio: Value::Array(audio), gpx, spice,
-        pages, timeline, links: Value::Array(it.links), components: it.components, tiles: Value::Array(it.tile_plans),
+        pages, timeline, links: Value::Array(it.links), components: it.components, projections: it.projections, tiles: Value::Array(it.tile_plans),
         credits,
         verified: it.badge,
     }

@@ -1,0 +1,483 @@
+{
+  "id": "X1-03",
+  "title": "Simplex across the ridge",
+  "profile": "Normal QSOs",
+  "setting": "The hilltop calls from a portable FM station. The valley station wants a readability check before packing up.",
+  "band_m": 2,
+  "station_roles": {
+    "KA0XTT": "Hilltop portable",
+    "WA4XAB": "Valley base"
+  },
+  "conditions": {
+    "snr_db": 18,
+    "snr_reference": "demodulated FM audio",
+    "drift_hz_per_min": 0.3,
+    "fading": "Short flutter when a vehicle passes"
+  },
+  "mode": "A1 QPSK",
+  "friction": "An FM audio SNR and a voice readability report describe different things. Keep the unit with each report.",
+  "log": [
+    {
+      "after": 5,
+      "stations": [
+        "KA0XTT",
+        "WA4XAB"
+      ],
+      "record": "qso",
+      "entry": "Simplex contact, locations and verbatim audio reports.",
+      "utc": "2026-06-27T16:00:41.470Z"
+    }
+  ],
+  "private_notes": [
+    {
+      "owner": "KA0XTT",
+      "text": "Best copy two steps north of the gate.",
+      "after_step": 6,
+      "visibility": "owner only"
+    }
+  ],
+  "sources": [
+    {
+      "label": "WSJT-X User Guide, standard messages and DXpedition operation",
+      "url": "https://wsjt.sourceforge.io/wsjtx-doc/wsjtx-main-2.7.0.html"
+    },
+    {
+      "label": "JS8Call User Guide, directed messages, free text, acknowledgments and logging",
+      "url": "https://js8call.com/JS8Call-improved/d6/d14/md_docs_2user__guide_2JS8Call__User__Guide.html"
+    },
+    {
+      "label": "47 CFR Part 97, §§97.113(a)(4), 97.119(a)–(b), 97.309",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97"
+    }
+  ],
+  "initial_state": "Fresh scenario with no earlier contact in the local session.",
+  "events": [
+    {
+      "step": 1,
+      "start_utc": "2026-06-27T16:00:00.000Z",
+      "end_utc": "2026-06-27T16:00:05.094Z",
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "CQ",
+      "template": "cq (40)",
+      "body": "CQ simplex, Ridge Gate listening",
+      "comment": null,
+      "content": {
+        "template_id": 40,
+        "slots": {
+          "call": "KA0XTT",
+          "message": "CQ simplex, Ridge Gate listening"
+        }
+      },
+      "refs": [],
+      "bytes": 40,
+      "logical_link_bytes": 52,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the CQ favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Listen for a full call"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Select the invitation and reply"
+        }
+      },
+      "scribe_id": "30da259a",
+      "scribe_digest": "30da259af5a6def46dcd65f825ee98b00637f291ed3e1aef99fd4ab5455c5bab",
+      "stream_b64": "AQABeCFDCChCAQxLQTBYVFQXJzzsXAsgiCqFfZ1mQytJAyPWoID9dw==",
+      "id_tail_call": "KA0XTT"
+    },
+    {
+      "step": 2,
+      "start_utc": "2026-06-27T16:00:09.094Z",
+      "end_utc": "2026-06-27T16:00:14.188Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "reply",
+      "template": "qso-exchange (46)",
+      "body": "Valley base here. Copy me on the hill?",
+      "comment": null,
+      "content": {
+        "template_id": 46,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "Valley base here. Copy me on the hill?"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "30da259a"
+        }
+      ],
+      "bytes": 53,
+      "logical_link_bytes": 99,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the reply favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Caller selected",
+          "next": "Give an audio-readability check"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Caller selected",
+          "next": "Listen for the called station"
+        }
+      },
+      "scribe_id": "52bdd56d",
+      "scribe_digest": "52bdd56d1b64a8e1cb1a20db022b9e43baed55a0e17802edc9d400e84e415c3f",
+      "stream_b64": "AQABcAUAMNolmmPyeCVDCC5DAQxXQTRYQUIMDEtBMFhUVBcfZ9jQZvBdm+FV5nbZGvhMJWQ=",
+      "id_tail_call": "WA4XAB",
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 3002,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 3,
+      "start_utc": "2026-06-27T16:00:18.188Z",
+      "end_utc": "2026-06-27T16:00:23.282Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "report",
+      "template": "signal-report (47)",
+      "body": "Clear audio, brief flutter on the tail",
+      "comment": null,
+      "content": {
+        "template_id": 47,
+        "slots": {
+          "call": "KA0XTT",
+          "their_call": "WA4XAB",
+          "message": "Clear audio, brief flutter on the tail"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 2,
+          "id": "52bdd56d"
+        }
+      ],
+      "bytes": 55,
+      "logical_link_bytes": 101,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Check the local reading and enter the displayed report with its units.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Report",
+          "next": "Listen for the return report"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Report",
+          "next": "Return the valley audio report"
+        }
+      },
+      "scribe_id": "3ac98fcb",
+      "scribe_digest": "3ac98fcb740bae46c88fbda4100f99163ee951cd9b19a2e4e76d164bdca844ec",
+      "stream_b64": "AQABcAUAUr3VbUWKeCdDCC9DAQxLQTBYVFQMDFdBNFhBQhcjPcdY8R/d7soQaDaLntRoGOrEgA==",
+      "id_tail_call": "KA0XTT",
+      "envelope": {
+        "kind": "REPLY",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 3002,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 4,
+      "start_utc": "2026-06-27T16:00:27.282Z",
+      "end_utc": "2026-06-27T16:00:32.376Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "R, solid copy down here",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 3,
+          "id": "3ac98fcb"
+        }
+      ],
+      "bytes": 58,
+      "logical_link_bytes": 104,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Copy acknowledged",
+          "next": "Confirm the exchange or continue the topic"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        }
+      },
+      "scribe_id": "436f2529",
+      "scribe_digest": "436f252993fe67be1f508318bce1f02f450f89c653ab0118956d92f0c35eece3",
+      "stream_b64": "AQEBSASQAyQBpYhwBYA6yY/Li9tEIgBgDCA7TI0M6SjHVN2KuVoZyLc1Y3s6Us4mm0Pb3hvBxl+RSg==",
+      "id_tail_call": "WA4XAB",
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 3004,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 5,
+      "start_utc": "2026-06-27T16:00:36.376Z",
+      "end_utc": "2026-06-27T16:00:41.470Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "QSL",
+      "template": "directed text",
+      "body": "QSL valley base",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 4,
+          "id": "436f2529"
+        }
+      ],
+      "bytes": 53,
+      "logical_link_bytes": 99,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the QSL favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Confirmed",
+          "next": "Listen for 73 or another caller"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Confirmed",
+          "next": "Review log and offer 73"
+        }
+      },
+      "scribe_id": "6cfc46c0",
+      "scribe_digest": "6cfc46c09a9c3e6d1492f379205dfdf3456d1cf9797d88235ea8a50e1ed914b1",
+      "stream_b64": "AQEBSASQAyQBpYhwBYBDbyUpGjxEHQBgDCAxaNw78Kr0u9aHN0wMAYlu4F1/s7pUkuG3scs=",
+      "id_tail_call": "KA0XTT",
+      "envelope": {
+        "kind": "REPLY",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 3004,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 6,
+      "start_utc": "2026-06-27T16:00:45.470Z",
+      "end_utc": "2026-06-27T16:00:50.564Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "73",
+      "template": "73-closing (51)",
+      "body": "73 from the valley",
+      "comment": null,
+      "content": {
+        "template_id": 51,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "73 from the valley"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 5,
+          "id": "6cfc46c0"
+        }
+      ],
+      "bytes": 46,
+      "logical_link_bytes": 92,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the 73 favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Closed",
+          "next": "Close this conversation"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Closed",
+          "next": "Return to band activity"
+        }
+      },
+      "scribe_id": "02c03155",
+      "scribe_digest": "02c031553ef259f6010ecbf0673a1d1cfb48aa3c01cdc4ce66967b81ac95998c",
+      "stream_b64": "AQABcAUAbPxGwMhbeB5DCDNDAQxXQTRYQUIMDEtBMFhUVBcRMezxyn/dksATbA==",
+      "id_tail_call": "WA4XAB",
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 3006,
+        "hops": 0,
+        "bytes": 34
+      }
+    }
+  ],
+  "log_context": {
+    "date_utc": "2026-06-27",
+    "band_m": 2,
+    "mode": "QUILL",
+    "profile": "A1 QPSK"
+  }
+}

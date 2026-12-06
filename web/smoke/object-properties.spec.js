@@ -69,9 +69,9 @@ test("four shipped arrow references render in both directions and can be edited 
   expect(extents.map(p => Math.sign(p.tip[0] - p.tail[0]))).toEqual([1, 1, -1, -1]);
   await arrows.first().click();
   await expect(page.locator("#props select")).toHaveValue("133");
-  await set(page, "Symbol scale (16 = 1×)", 14);
+  await set(page, "Symbol size (%)", 87.5);
   await arrows.nth(1).click();
-  await expect(property(page, "Symbol scale (16 = 1×)")).toHaveValue("16");
+  await expect(property(page, "Symbol size (%)")).toHaveValue("100");
 });
 
 test("a new ellipse exposes dimensions and rejects invalid radii from either selection route", async ({ page }) => {

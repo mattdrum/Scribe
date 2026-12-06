@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
+// Packaged schematic documents without a palette use the Modern theme ink role.
+const modernInk = "#1b2733";
 const fixtures = JSON.parse(readFileSync(new URL(
   "../../conformance/app-completeness/spice.json", import.meta.url,
 ), "utf8"));
@@ -10,7 +12,8 @@ test("packaged SPICE downloads preserve decoded nets and disable unsupported top
   await page.goto("http://127.0.0.1:4187/");
   await expect(page.locator("#ex-grid button").first()).toBeAttached();
   const control = page.getByRole("button", { name: "SPICE", exact: true });
-  await expect(control).toBeDisabled();
+  await expect(control).toBeHidden();
+  await expect(page.locator("#spice")).toBeDisabled();
   for (const fixture of fixtures) {
     await page.locator("#file").setInputFiles({
       name: fixture.name + ".sbrd", mimeType: "application/vnd.scribe",
@@ -19,7 +22,7 @@ test("packaged SPICE downloads preserve decoded nets and disable unsupported top
     await expect(page.locator("#meta")).toContainText(fixture.name + ".sbrd");
     await expect(page.locator("#viewport svg")).toBeVisible();
     for (const d of fixture.rendered_paths || []) {
-      await expect(page.locator(`#viewport svg path[d="${d}"]`).first()).toHaveAttribute("stroke", "#000000");
+      await expect(page.locator(`#viewport svg path[d="${d}"]`).first()).toHaveAttribute("stroke", modernInk);
     }
     if (!fixture.rows) {
       await expect(control).toBeDisabled();

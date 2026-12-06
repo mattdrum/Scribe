@@ -33,3 +33,7 @@ These notes address the independent review before further manifest execution. Th
 | [0044](0044-shared-reference-receipt.md) | Use validated Rust/WASM receipt identity and proposal classification in the browser. |
 | [0045](0045-grid-and-core-casts.md) | Bound template grid decoding and deny unchecked cast hazards throughout the core crate. |
 | [0046](0046-decoder-arithmetic-and-table-work.md) | Check decoder arithmetic and bound cumulative TABLE work. |
+
+## Style and forms workplan (provisional)
+
+- [0051: Versioned form records, layouts, replies and approvals](0051-versioned-form-records.md) (WP2 draft; S2 required).

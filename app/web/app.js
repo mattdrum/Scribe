@@ -164,6 +164,29 @@ function show(view, renderedBytes = null) {
   $("spice").title = spiceReady ? "Download the decoded SPICE netlist" :
     "Requires one standalone schematic with an explicit netlist and numeric values; nested or multiple schematics are not exported";
   pageNav.show(view, current.page ?? 0);
+  const extra = $("extra-fields");
+  const fields = view.extra_fields || [];
+  extra.hidden = fields.length === 0;
+  const values = extra.querySelector("dl");
+  values.replaceChildren();
+  const previewRows = 128;
+  const previewChars = 4096;
+  for (const field of fields.slice(0, previewRows)) {
+    const label = document.createElement("dt");
+    const value = document.createElement("dd");
+    label.textContent = field.label;
+    const text = String(field.value ?? "");
+    value.textContent = text.length <= previewChars ? text :
+      text.slice(0, previewChars) + " [preview shortened; source retained]";
+    values.append(label, value);
+  }
+  if (fields.length > previewRows) {
+    const label = document.createElement("dt");
+    const value = document.createElement("dd");
+    label.textContent = "Preview limit";
+    value.textContent = (fields.length - previewRows) + " more fields not shown; source retained.";
+    values.append(label, value);
+  }
   const ul = $("notices");
   ul.innerHTML = "";
   for (const n of view.notices || []) {

@@ -1,0 +1,258 @@
+[
+  {
+    "name": "future_template_family",
+    "payload_hex": "4804890641010b511813e916",
+    "schema": 60,
+    "artwork": null,
+    "theme": 2,
+    "warning": "Sent with template library v4; shown with a default layout. Update the template library to see it as designed.",
+    "extras": [
+      [
+        1,
+        "N0CALL"
+      ]
+    ],
+    "author": {
+      "template": 777,
+      "style": null,
+      "theme": null,
+      "slots": {
+        "call": "N0CALL"
+      },
+      "lib_version": 4,
+      "switches": [],
+      "header_ext": []
+    }
+  },
+  {
+    "name": "future_template_hint",
+    "payload_hex": "c80489060101013d41010b511813e916",
+    "schema": 61,
+    "artwork": "pota-l",
+    "theme": 14,
+    "warning": "Sent with template library v4; shown with a default layout. Update the template library to see it as designed.",
+    "extras": [],
+    "author": {
+      "template": 777,
+      "style": null,
+      "theme": null,
+      "slots": {
+        "call": "N0CALL"
+      },
+      "lib_version": 4,
+      "switches": [],
+      "header_ext": [
+        [
+          1,
+          "3d"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "future_template_unknown_family",
+    "payload_hex": "4804882741010b511813e916",
+    "schema": null,
+    "artwork": null,
+    "theme": 2,
+    "warning": "Sent with template library v4; shown with a default layout. Update the template library to see it as designed.",
+    "extras": [
+      [
+        1,
+        "N0CALL"
+      ]
+    ],
+    "author": {
+      "template": 5000,
+      "style": null,
+      "theme": null,
+      "slots": {
+        "call": "N0CALL"
+      },
+      "lib_version": 4,
+      "switches": [],
+      "header_ext": []
+    }
+  },
+  {
+    "name": "scoped_style_with_theme",
+    "payload_hex": "59011b030741010b511813e916",
+    "schema": 27,
+    "artwork": "minimal-l",
+    "theme": 7,
+    "warning": null,
+    "extras": [],
+    "author": {
+      "template": 27,
+      "style": 3,
+      "theme": 7,
+      "slots": {
+        "call": "N0CALL"
+      },
+      "lib_version": 1,
+      "switches": [],
+      "header_ext": []
+    }
+  },
+  {
+    "name": "fallback_style_hint",
+    "payload_hex": "d8048906ff7c0201011b02010441010b511813e916",
+    "schema": 27,
+    "artwork": "minimal-p",
+    "theme": 2,
+    "warning": "Sent with template library v4; shown with a default layout. Update the template library to see it as designed.",
+    "extras": [],
+    "author": {
+      "template": 777,
+      "style": 15999,
+      "theme": null,
+      "slots": {
+        "call": "N0CALL"
+      },
+      "lib_version": 4,
+      "switches": [],
+      "header_ext": [
+        [
+          1,
+          "1b"
+        ],
+        [
+          2,
+          "04"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "unknown_style",
+    "payload_hex": "1805807d41010b511813e916",
+    "schema": 5,
+    "artwork": "minimal-l",
+    "theme": 2,
+    "warning": "Shown with the default style.",
+    "extras": [],
+    "author": {
+      "template": 5,
+      "style": 16000,
+      "theme": null,
+      "slots": {
+        "call": "N0CALL"
+      },
+      "lib_version": null,
+      "switches": [],
+      "header_ext": []
+    }
+  },
+  {
+    "name": "unknown_theme",
+    "payload_hex": "0913fa0141010b511813e916",
+    "schema": 19,
+    "artwork": "holiday-l",
+    "theme": 8,
+    "warning": "Shown with the default theme.",
+    "extras": [],
+    "author": {
+      "template": 19,
+      "style": null,
+      "theme": 250,
+      "slots": {
+        "call": "N0CALL"
+      },
+      "lib_version": null,
+      "switches": [],
+      "header_ext": []
+    }
+  },
+  {
+    "name": "unknown_header_ext_skip",
+    "payload_hex": "8805023206667574757265320041010b511813e916",
+    "schema": 5,
+    "artwork": "minimal-l",
+    "theme": 2,
+    "warning": null,
+    "extras": [],
+    "author": {
+      "template": 5,
+      "style": null,
+      "theme": null,
+      "slots": {
+        "call": "N0CALL"
+      },
+      "lib_version": null,
+      "switches": [],
+      "header_ext": [
+        [
+          50,
+          "667574757265"
+        ],
+        [
+          50,
+          ""
+        ]
+      ]
+    }
+  },
+  {
+    "name": "unknown_switch_ignore",
+    "payload_hex": "280501637b41010b511813e916",
+    "schema": 5,
+    "artwork": "minimal-l",
+    "theme": 2,
+    "warning": null,
+    "extras": [],
+    "author": {
+      "template": 5,
+      "style": null,
+      "theme": null,
+      "slots": {
+        "call": "N0CALL"
+      },
+      "lib_version": null,
+      "switches": [
+        [
+          99,
+          123
+        ]
+      ],
+      "header_ext": []
+    }
+  },
+  {
+    "name": "extra_fields_received_order",
+    "payload_hex": "080508a4062ac00100a9060b06064e3043414c4cae0609526976657262656e64b3060a02002a0407ae0601ff",
+    "schema": 5,
+    "artwork": "minimal-l",
+    "theme": 2,
+    "warning": null,
+    "extras": [
+      [
+        201,
+        "42"
+      ],
+      [
+        48,
+        "0000"
+      ],
+      [
+        202,
+        "-6"
+      ],
+      [
+        203,
+        "Riverbend"
+      ],
+      [
+        204,
+        "42"
+      ],
+      [
+        1,
+        "7"
+      ],
+      [
+        203,
+        "ff"
+      ]
+    ]
+  }
+]

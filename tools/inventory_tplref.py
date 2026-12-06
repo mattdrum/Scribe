@@ -65,6 +65,12 @@ def inventory():
     vectors[compact] = {"compact": [v["name"] for v in json.loads((ROOT / compact).read_text())]}
     short = "spec/library/short-tag-vectors.json"
     vectors[short] = {"short_tags": [v["name"] for v in json.loads((ROOT / short).read_text())]}
+    fallback = "spec/library/fallback-vectors.json"
+    vectors[fallback] = {"fallback": [v["name"] for v in json.loads((ROOT / fallback).read_text())]}
+    aliases = "spec/library/alias-resolution-vectors.json"
+    vectors[aliases] = {"alias_resolution": [v["name"] for v in json.loads((ROOT / aliases).read_text())]}
+    postcard = "spec/library/style-theme-vector.json"
+    vectors[postcard] = {"style_theme": ["style_theme_compose"]}
     for path in DERIVED:
         if not (ROOT / path).is_file():
             raise FileNotFoundError(f"missing derived artifact: {path}")
@@ -116,6 +122,18 @@ def migration_errors(contents, messages):
     registry = json.loads((ROOT / "spec/library/slot-registry-v1.json").read_text())
     slots = {slot["name"]: slot["id"] for slot in registry["slots"]}
     for path, groups in contents["vectors"].items():
+        if "fallback" in groups:
+            for v in json.loads((ROOT / path).read_text()):
+                try:
+                    check_reference(bytes.fromhex(v["payload_hex"]))
+                except ValueError as exc:
+                    failures.append(f"{path}#{v['name']}: {exc}")
+        if "alias_resolution" in groups:
+            for row in json.loads((ROOT / path).read_text()):
+                for form in ("keyed_hex", "explicit_hex"):
+                    check_reference(bytes.fromhex(row[form]))
+        if "style_theme" in groups:
+            check_reference(bytes.fromhex(json.loads((ROOT / path).read_text())["payload_hex"]))
         if "tplref" not in groups:
             continue
         data = json.loads((ROOT / path).read_text())
@@ -187,6 +205,16 @@ def parity_cases(contents, messages):
         cases.append(dict(name=path, template=row["id"], slots=values, hex=expected.hex()))
     for path, groups in contents["vectors"].items():
         data = json.loads((ROOT / path).read_text())
+        if "fallback" in groups:
+            for v in data:
+                if "author" in v:
+                    cases.append(dict(v["author"], name=v["name"], hex=v["payload_hex"]))
+            continue
+        if "alias_resolution" in groups:
+            continue  # exercised by both receiver suites, including the historical alpha form
+        if "style_theme" in groups:
+            cases.append(dict(data, hex=data["payload_hex"]))
+            continue
         if "short_tags" in groups:
             cases.extend(dict(v, hex=v["payload_hex"]) for v in data)
             continue

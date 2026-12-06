@@ -350,6 +350,7 @@ fn view_json(bytes: &[u8], t_sec: f64, page: u32, opts: RenderOpts) -> String {
         "width": view.width,
         "height": view.height,
         "notices": view.notices,
+        "extra_fields": view.extra_fields,
         "audio": view.audio,
         "timeline": view.timeline,
         "pages": view.pages,
@@ -547,7 +548,7 @@ mod tests {
 
     #[test]
     fn starter_card_draws() {
-        let spec = r#"{"template":1,"theme":2,"by_ref":false,"slots":{"call":"K4MBD","name":"Matthew","grid":"EM86pe","their_call":"W1AW"}}"#;
+        let spec = r#"{"template":1,"theme":2,"by_ref":false,"slots":{"call":"N0SIM","name":"Riley","grid":"AA00aa","their_call":"N0CALL"}}"#;
         let bytes = card_bytes(spec).unwrap();
         let pic = render_rgba(&bytes).unwrap();
         assert!(pic.width >= 320, "{}", pic.width);
@@ -699,7 +700,7 @@ mod tests {
         assert_eq!(err_plain.svg, err_painted.svg);
         assert!(err_plain.svg.contains("<text"));
         assert!(!err_plain.svg.contains(scribe_core::ATTRIBUTION_CLASS));
-        let card = card_bytes(r#"{"template":1,"theme":1,"by_ref":false,"slots":{"call":"K4MBD"}}"#).unwrap();
+        let card = card_bytes(r#"{"template":1,"theme":1,"by_ref":false,"slots":{"call":"N0SIM"}}"#).unwrap();
         let as_text = String::from_utf8_lossy(&card);
         assert!(!as_text.contains("USGS"));
         assert!(!as_text.contains("Natural Earth"));

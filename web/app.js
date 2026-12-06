@@ -272,6 +272,29 @@ function showBytes(bytes) {
     tr.innerHTML = `<td>${row.type}</td><td>${row.bytes}</td>`;
     body.append(tr);
   }
+  const extra = $("extra-fields");
+  const fields = info.extra_fields || [];
+  extra.hidden = fields.length === 0;
+  const values = extra.querySelector("dl");
+  values.replaceChildren();
+  const previewRows = 128;
+  const previewChars = 4096;
+  for (const field of fields.slice(0, previewRows)) {
+    const label = document.createElement("dt");
+    const value = document.createElement("dd");
+    label.textContent = field.label;
+    const text = String(field.value ?? "");
+    value.textContent = text.length <= previewChars ? text :
+      text.slice(0, previewChars) + " [preview shortened; source retained]";
+    values.append(label, value);
+  }
+  if (fields.length > previewRows) {
+    const label = document.createElement("dt");
+    const value = document.createElement("dd");
+    label.textContent = "Preview limit";
+    value.textContent = (fields.length - previewRows) + " more fields not shown; source retained.";
+    values.append(label, value);
+  }
   const notes = $("warnings");
   notes.innerHTML = "";
   const list = []
@@ -742,7 +765,7 @@ function placeClick(p) {
     return;
   }
   if (state.tool === "qr") {
-    finishDraw(objectOps(p[0], p[1], 0, [["QR", [-36, -36], 3, 1, label || "K4MBD"]]));
+    finishDraw(objectOps(p[0], p[1], 0, [["QR", [-36, -36], 3, 1, label || "N0SIM"]]));
     return;
   }
   if (state.tool === "image") placeImage(p);

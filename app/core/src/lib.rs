@@ -142,6 +142,7 @@ fn app_view(n: usize, t_sec: f64, page: u32, local_maps: bool) -> *const u8 {
         "width": view.width,
         "height": view.height,
         "notices": view.notices,
+        "extra_fields": view.extra_fields,
         "audio": view.audio,
         "gpx": view.gpx,
         "spice": view.spice,
@@ -282,7 +283,7 @@ mod qr_ref {
     #[test]
     fn byte_mode_m_matches_segno() {
         use qrcode::{Color, EcLevel, QrCode};
-        let code = QrCode::with_error_correction_level(b"K4MBD EM86", EcLevel::M).unwrap();
+        let code = QrCode::with_error_correction_level(b"N0SIM AA00", EcLevel::M).unwrap();
         let n = code.width();
         assert_eq!(n, 21);
         let dark = |x, y| code[(x, y)] == Color::Dark;

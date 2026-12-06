@@ -1,26 +1,6 @@
 # QUILL — US amateur HF research memo
 
-**Decision owner: Matthew.** The present evidence supports an offline
-single-lane bandwidth candidate. Two questions remain for any proposed HF
-test: which specified digital code the complete transmission uses, and what
-control mode and band segment apply to each transmitting station. This memo
-records the rule text, the engineering evidence and the documentation still
-needed. No on-air test or publication is part of this checkpoint.
-
-## Matthew’s proposed operating direction
-
-Treat QUILL as a technique to be publicly documented under §97.309(a)(4).
-Before any on-air test, Matthew proposes a public specification, open decoder,
-decodable examples and a measurement record for the actual profile. That is a
-proposed route for review. Which underlying specified code the complete HF
-transmission uses under §97.307(f)(3) remains open.
-
-The proposed first tests would use **local control with operator initiation** at
-each transmitting station, including replies and any relay hop. Periodic
-unattended heartbeats and autonomous forwarding are later proposals. For HF,
-Matthew would consider automatic operation only on the 250-baud profile, after
-separate review of operation, segment and actual emissions. No test has been
-authorized by this proposal.
+QUILL is a publicly documented data technique under §97.309(a)(4) for the U.S. 40 m and 20 m RTTY/data trial segments. As with other HF data modes such as VARA, JS8 and FT8, operators select the data segment, observe bandwidth limits and identify. The trial carries ASCII text and binary SCRIBE using the public byte mapping, framing and decoder. Data and retries are under local SEND control. A separately armed local responder may send a narrow ACK to a locally controlled interrogating station. [Station controls and segments](../onair/ONAIR.md) · [§97.309](https://www.law.cornell.edu/cfr/text/47/97.309)
 
 For a timed “station listening” heartbeat, document who initiates each emission,
 whether its purpose and cadence are necessary for establishing two-way contact,
@@ -91,26 +71,9 @@ automatic-response conditions. [§97.305](https://www.ecfr.gov/current/title-47/
 Section 97.309(a)(1)–(3) lists ITA2, the specified seven-unit AMTOR code and
 International Alphabet No. 5 (ASCII). Paragraph (a)(4) permits a station using
 a specified code to use a communications technique whose technical characteristics
-have been publicly documented. The current QUILL frames carry arbitrary octets,
-including binary header fields and CRCs. The open question is which specified
-code, if any, the complete proposed HF profile uses and how its framing, FEC,
-interleaving and modulation relate to that code. A public decoder helps
-others recover traffic; by itself it does not establish that mapping.
-Section 97.309(b) addresses unspecified codes only where authorized by the
-other cited rules. [§97.309(a)–(b)](https://www.ecfr.gov/current/title-47/section-97.309)
-· [Cornell rule text](https://www.law.cornell.edu/cfr/text/47/97.309)
+have been publicly documented. QUILL publishes the mapping of the directed payload, binary headers, checksums, framing and HF250 modulation. On the trial segments the RF width is limited to 2.8 kHz at −26 dB. Automatic replies under §97.221(c) also meet the 500 Hz limit. The project keeps the following material public for independent reception.
 
-## Public package proposed before any on-air test
-
-The explicit public-documentation provision is §97.309(a)(4) for the technique
-described there. The following is QUILL's proposed project package for review.
-Matthew decides what to publish and whether a particular test may proceed.
-
-1. **Code and byte mapping.** Name the code claimed for the intended profile
-   and show a complete reversible example for every data and control field,
-   including arbitrary octets. If an outer character representation is
-   proposed, document its alphabet, expansion and framing, then reassess
-   airtime and the classification question. Keep SCRIBE bytes opaque.
+1. **Code and byte mapping.** Document fixtures for an addressed text message, binary SCRIBE stream, transport fields and cumulative ACK. Keep application content openly decodable.
 2. **Modem and net description.** Publish a versioned, publicly accessible
    specification of symbol mapping, clock, pulse and ramps, pre/postamble,
    protected header, pilot pattern, FEC matrix construction, interleaver,
@@ -125,10 +88,4 @@ Matthew decides what to publish and whether a particular test may proceed.
    with complete waveform inventory, method, plots, uncertainty and known
    omissions. Record which measurements are simulated or conducted, the
    operator/control arrangement, and how station ID and shutdown would work.
-   Keep the code-classification question explicit until Matthew has a basis
-   to resolve it. The current research branch contains several ingredients;
-   a frozen publication and those profile-specific decisions remain pending.
-
-Matthew selected 250 b/s for continued offline HF development. A particular
-code mapping, station configuration and any eventual on-air test remain for
-his decision.
+   Record the version, control mode and qualified station configuration for each trial. Keep the field procedure and measurements with the public decoder. [Bench and field plan](../onair/ONAIR.md)

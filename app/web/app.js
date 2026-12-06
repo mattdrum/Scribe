@@ -1,10 +1,11 @@
 import { radioControls } from "./radio/receiver.js";
 import { mapDetail } from "./basemap.js";
+import { mapExport, pngCreditMetadata } from "./map-credit.mjs";
 import { createPageNav } from "./pages.mjs";
 import { prepareScore, previewDuration, previewFps, scheduleScore } from "./audio.js";
 import * as editor from "./editor.js";
 import * as fm from "./fm.js";
-import { boundedCaptureSize, checkInputSize, checkUtf8Size, fetchBytes, fetchJson, MAX_INPUT_BYTES, readBase64Bytes, readFileBytes } from "./receive-input.mjs";
+import { boundedCaptureSize, checkInputSize, checkUtf8Size, fetchBytes, fetchJson, isHeldMapThumbnail, MAX_INPUT_BYTES, readBase64Bytes, readFileBytes } from "./receive-input.mjs";
 
 const $ = (id) => document.getElementById(id);
 let core = null;
@@ -95,6 +96,24 @@ function viewOf(bytes, t, page, extra) {
   return JSON.parse(json);
 }
 
+function installMapExportControls() {
+  // The credit is receiver chrome, not a child of the scrolling artwork stage.
+  const liveCredit = document.createElement("a");
+  liveCredit.id = "live-map-credit";
+  liveCredit.className = "live-map-credit";
+  liveCredit.target = "_blank";
+  liveCredit.rel = "noopener";
+  liveCredit.hidden = true;
+  document.body.append(liveCredit);
+  const setting = document.createElement("label");
+  const check = document.createElement("input");
+  check.id = "credit-free";
+  check.type = "checkbox";
+  setting.append(check, " Credit-free export");
+  $("svg").after(setting);
+}
+
+installMapExportControls();
 const showMapDetail = mapDetail();
 
 function applyPan() {
@@ -232,7 +251,9 @@ function paintGrid(cat) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "card" + (current && current.name === item.id ? " on" : "");
-    b.innerHTML = `${item.thumb ? `<img alt="" src="examples/${item.thumb}">` : "<span></span>"}<span><b>${item.name}</b><small>${item.category} · ${item.bytes} B</small><small>${item.description}</small></span>`;
+    const preview = isHeldMapThumbnail(item.thumb) ? '<span class="preview-held">Preview held</span>'
+      : item.thumb ? `<img alt="" src="examples/${item.thumb}">` : "<span></span>";
+    b.innerHTML = `${preview}<span><b>${item.name}</b><small>${item.category} · ${item.bytes} B</small><small>${item.description}</small></span>`;
     b.onclick = () => openExample(item).catch(showOpenError);
     grid.appendChild(b);
   }
@@ -376,24 +397,29 @@ $("paste").onclick = async () => {
 $("scan").onclick = () => scan().catch((e) => alert(e.message));
 $("camclose").onclick = closeCam;
 $("play").onclick = play;
-$("png").onclick = () => {
-  const svg = svgEl(); if (!svg || !current) return;
-  const blob = new Blob([svg.outerHTML], { type: "image/svg+xml" });
+async function exportMapPage(kind) {
+  const active = svgEl();
+  const name = current?.name || "scribe";
+  if (!active) return;
+  const { svg, width, height, metadata } = mapExport(active, { creditFree: $("credit-free").checked });
+  const blob = new Blob([svg], { type: "image/svg+xml" });
+  if (kind === "svg") { download(name + ".svg", blob); return; }
+  if (width > 8192 || height > 8192 || width * height > 16_777_216) throw Error("Export page is too large");
   const url = URL.createObjectURL(blob);
-  const img = new Image();
-  img.onload = () => {
-    const c = document.createElement("canvas");
-    c.width = current.view.width; c.height = current.view.height;
-    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-    c.toBlob((b) => download((current.name || "scribe") + ".png", b));
-    URL.revokeObjectURL(url);
-  };
-  img.src = url;
-};
-$("svg").onclick = () => {
-  const svg = svgEl(); if (!svg) return;
-  download((current.name || "scribe") + ".svg", new Blob([svg.outerHTML], { type: "image/svg+xml" }));
-};
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext("2d").drawImage(img, 0, 0);
+    const png = await new Promise(resolve => canvas.toBlob(resolve));
+    download(name + ".png", await pngCreditMetadata(png, metadata));
+  } finally { URL.revokeObjectURL(url); }
+}
+$("png").onclick = () => exportMapPage("png").catch(showOpenError);
+$("svg").onclick = () => exportMapPage("svg").catch(showOpenError);
 $("gpx").onclick = () => {
   if (!current?.transferComplete || !current.view.gpx) return;
   download((current.name || "scribe") + ".gpx", new Blob([current.view.gpx], { type: "application/gpx+xml" }));

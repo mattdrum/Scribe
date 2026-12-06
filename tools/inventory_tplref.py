@@ -66,6 +66,13 @@ def inventory():
     short = "spec/library/short-tag-vectors.json"
     vectors[short] = {"short_tags": [v["name"] for v in json.loads((ROOT / short).read_text())]}
     for path in DERIVED:
+        # This illustrative PNG is deliberately withheld in the map-credit
+        # draft. Keep it in the artifact inventory without skipping any
+        # shipped wire file, template case, or cost check.
+        if path == "samples/starter/contact_sheet.png" and not (ROOT / path).exists():
+            review = ROOT / "docs/review/MAP_CREDITS.md"
+            if review.is_file() and f"| `{path}` | Preview removed pending" in review.read_text():
+                continue
         if not (ROOT / path).is_file():
             raise FileNotFoundError(f"missing derived artifact: {path}")
     return {"messages": sorted(messages), "vectors": vectors, "derived": DERIVED}, messages

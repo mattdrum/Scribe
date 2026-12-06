@@ -257,8 +257,8 @@ pub const ATTRIBUTION_CLASS: &str = "scribe-attribution";
 pub struct RenderOpts {
     /// Draw the installed reference map and report tile placements for the app UI.
     pub local_maps: bool,
-    /// Paint the basemap and tile credit plates into the picture. Default false: credits are listed
-    /// on the app's About screen instead, and returned in `Rendered::credits` either way.
+    /// Retained for source compatibility. Map credits are never drawn into the picture.
+    /// They are returned in `Rendered::credits` for About screens.
     pub attributions: bool,
     /// Local orbit added to `M3_CAMERA`. Not written into the file.
     pub yaw_add: f64,
@@ -362,7 +362,7 @@ pub(crate) struct Interp {
     pub(crate) datasets: HashMap<u64, Arc<Value>>,
     pub(crate) orbits: HashMap<u64, Arc<Value>>,
     pub(crate) tile_plans: Vec<Value>,
-    pub(crate) attributions: Vec<(Mat, Mv, String, ClipStack)>,
+    pub(crate) attributions: Vec<String>,
     rasters: Vec<Raster>,
     tags: Vec<Tag>,
     mark: Option<String>,
@@ -2129,7 +2129,7 @@ impl Interp {
             // placeholders; the web shell fetches `tiles` and covers those placeholders.
             let plan = crate::tiles::plan(&mv, "usgs-topo");
             if let Some(credit) = plan.get("credit").and_then(|v| v.as_str()) {
-                self.attributions.push((self.st.m, mv.clone(), credit.to_string(), self.st.clips.clone()));
+                self.attributions.push(credit.to_string());
             }
             self.tile_plans.push(plan);
             self.osm_placeholders(&mv);
@@ -2316,39 +2316,6 @@ impl Interp {
         }
     }
 
-    /// Paints the credit plates. Only when `RenderOpts::attributions` asks for it: by default the apps
-    /// omit them and list the credits on their About screen (ADR 0006, ADR 0012). Every element drawn
-    /// here carries the class `scribe-attribution`, so a caller can also find and drop it structurally.
-    fn paint_attributions(&mut self) {
-        let attrs = std::mem::take(&mut self.attributions);
-        let mut seen = std::collections::HashSet::new();
-        for (m, mv, text, clips) in attrs {
-            if !self.spend(text.len().saturating_add(1)) { break; }
-            if !seen.insert(text.clone()) {
-                continue;
-            }
-            let size = 6.5;
-            let tw = (text.chars().count() as f64 * size * 0.46 + 8.0).min(mv.w - 6.0).max(12.0);
-            let checkpoint = self.begin_object();
-            let previous_failure = std::mem::replace(&mut self.object_failed, false);
-            let saved = self.st.clone();
-            self.st.m = m;
-            self.st.clips = clips;
-            self.set_slot(241, Slot::C(255, 255, 255, 215));
-            self.st.fill = 242;
-            self.st.stroke = 0;
-            let mark = self.mark.replace(ATTRIBUTION_CLASS.into());
-            self.shape(rrect_segs(mv.x + mv.w - tw - 2.0, mv.y + mv.h - size - 6.0, tw, size + 5.0, 0.0), true, false, false, false);
-            self.mark = mark;
-            let origin = apply(m, Pt(mv.x + mv.w - tw + 2.0, mv.y + mv.h - 4.0));
-            self.tags.push(Tag { x: origin.0, y: origin.1, size, text, fill: "#333".into(), anchor: "start".into(), cls: Some(ATTRIBUTION_CLASS.into()) });
-            self.st = saved;
-            let commit = !fuel::denied() && !self.object_failed;
-            self.object_failed = previous_failure;
-            self.finish_object(checkpoint, commit);
-            if fuel::denied() { break; }
-        }
-    }
 
     fn paint_badge(&mut self) {
         let Some(ok) = self.badge else { return };
@@ -3133,14 +3100,11 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     // ADR 0006 / 0012: credits are listed by the app, not painted on the card.
     let mut credits: Vec<String> = Vec::new();
     let mut credited = HashSet::new();
-    for (_, _, text, _) in &it.attributions {
+    for text in &it.attributions {
         if !fuel::charge(text.len().saturating_add(1)) { break; }
         if credited.insert(text) {
             credits.push(text.clone());
         }
-    }
-    if opts.attributions && !fuel::denied() {
-        it.paint_attributions();
     }
     if !opts.hide_badge && !fuel::denied() {
         let checkpoint = it.begin_object();

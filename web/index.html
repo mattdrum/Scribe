@@ -166,6 +166,8 @@
           <button id="export-gif" type="button" disabled>Animated GIF</button>
           <button id="export-webm" type="button" title="Export animation with its audio as WebM video" disabled>WebM</button>
         </div>
+        <label class="check"><input id="credit-free" type="checkbox"> Credit-free export</label>
+        <p>PNG and SVG can include live tiles. Other formats use the built-in map.</p>
         <label class="check"><input id="include-verify" type="checkbox"> Include verification on export</label>
         <label for="scrub">Time</label>
         <input id="scrub" type="range" min="0" max="1000" value="0">
@@ -206,5 +208,6 @@
     </aside>
   </main>
   <script type="module" src="app.js"></script>
+  <a id="live-map-credit" class="live-map-credit" target="_blank" rel="noopener" hidden></a>
 </body>
 </html>

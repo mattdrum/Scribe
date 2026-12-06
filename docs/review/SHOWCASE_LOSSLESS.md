@@ -1,16 +1,16 @@
 # Lossless compression of the shared showcase
 
-Baseline: [#118 at `03d4776`](https://github.com/mattdrum/Scribe/pull/118). Package C2 (#97) re-renders the schematic tile with Modern ink, so the poster PNGs differ from that baseline in the schematic tile only. The packing itself is still lossless against this updated source. The native download is **19,747 B**, down from 60,014 B (67.1%, with 253 B left under the 20,000 B cap). Both README and repository wiki still use the one shared source. The board figures are not included.
+Baseline: [#118 at `03d4776`](https://github.com/mattdrum/Scribe/pull/118). #97 re-rendered the schematic tile with Modern ink and packed the board-free version to 19,747 B. This update keeps that artwork and adds the six-label shared-board inset from the merged replay fixtures. The native download is **19,948 B**, down from 60,325 B (66.9%, with 52 B left under the 20,000 B cap). Both PNGs are byte-identical to freshly rendered uncompressed exports of this same six-label source. The README and repository wiki use one shared poster.
 
 ## Exact bytes on disk, including framing and CRCs
 
 | Chunk | Before | After |
 |---|---:|---:|
 | File magic and version/header prelude | 11 | 11 |
-| H: canvas dimensions and palette | 1,240 | 749 |
-| D: the composed drawing | 58,681 | 18,905 |
+| H: canvas dimensions and palette | 1,240 | 748 |
+| D: the composed drawing | 58,992 | 19,107 |
 | r: waypoint and route records | 82 | 82 |
-| **Total** | **60,014** | **19,747** |
+| **Total** | **60,325** | **19,948** |
 
 H and D use existing independent plain-zstd chunks (mode 1). The four geographic records stay raw. No external dictionary, viewer change, operator permission, wire addition, gallery edits or changed map credit is needed.
 
@@ -22,7 +22,7 @@ These are continuous-pen encoder charges in the logical D payload, not estimates
 |---|---:|---:|
 | Backdrop, accent linework and mark | 10,458 | 1,088 |
 | Title and outlined lettering | 3,919 | 5,148 |
-| Tile frames, titles, prices and footer | 454 | 434 |
+| Tile frames, titles, prices, footer and board inset | 765 | 732 |
 | Map route tile | 223 | 205 |
 | ICS-213 form tile | 8,060 | 11,128 |
 | 3D model tile | 1,469 | 1,560 |
@@ -32,7 +32,7 @@ These are continuous-pen encoder charges in the logical D payload, not estimates
 | QSL tile | 4,979 | 6,089 |
 | Audio tile | 3,281 | 3,852 |
 | Custom Designs / Lunar Net | 1,452 | 1,484 |
-| **D ops (excludes pass and framing)** | **58,674** | **64,973** |
+| **D ops (excludes pass and framing)** | **58,985** | **65,271** |
 | Hero in the showcase | 0 | 0 |
 
 The separate hero stays at 1,014 B. The eight standalone gallery files total 2,446 B; they are not the encoded size of their visual treatment on the poster. Their on-image labels did not change.
@@ -56,7 +56,7 @@ PYTHONPATH=scribe python -m pytest -q scribe/tests/test_showcase_lossless.py
 node app/tools/wasm_smoke.mjs app/web/scribe_core.wasm docs/media/readme-v2/front-art/showcase.sbrd
 ```
 
-The test renders raw and packed inputs at both sizes and compares the entire PNG byte strings. After the #97 schematic-ink update the poster hashes are:
+The test renders raw and packed inputs at both sizes and compares the entire PNG byte strings. With the #97 schematic ink and six-label board inset, the poster hashes are:
 
-- `showcase.png`: SHA-256 `fd60991e5f5cdf72e9af9b43c43f25f1a8125cc368ae5d015fdbaefe86e6debd`
-- `showcase-4x.png`: SHA-256 `28ee541abfe3cfe1419027d18c35e11567c65407e0733f5533581a55220de7ed`
+- `showcase.png`: SHA-256 `751e07fcea9cba13c08214ca32787a6c0ab7c3b3a9fba06fbb7a432de932edda`
+- `showcase-4x.png`: SHA-256 `1a3eac804190f88946b2cdf9c3892d9fb427ef7408f2c8c055fec7f4d1aaf1a7`

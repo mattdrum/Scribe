@@ -794,7 +794,7 @@ function placeClick(p) {
     return;
   }
   if (state.tool === "qr") {
-    finishDraw(objectOps(p[0], p[1], 0, [["QR", [-36, -36], 3, 1, label || "N0SIM"]]));
+    finishDraw(objectOps(p[0], p[1], 0, [["QR", [-36, -36], 3, 1, label || "K2XYZ"]]));
     return;
   }
   if (state.tool === "image") placeImage(p);

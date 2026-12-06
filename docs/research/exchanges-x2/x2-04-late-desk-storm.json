@@ -1,0 +1,107 @@
+{
+  "id": "X2-04",
+  "archive": "WA4XAB",
+  "late": [
+    "W1AW",
+    "KA0XTT",
+    "W1QTH"
+  ],
+  "source_fixture": "x2-03-history.json",
+  "tips": [
+    "chat-10",
+    "form-5"
+  ],
+  "archive_holds": [
+    "chat-9"
+  ],
+  "listen_s": [
+    4,
+    13,
+    28
+  ],
+  "cycle_s": 90,
+  "deadline_s": 3600,
+  "steps": [
+    {
+      "cycle": 0,
+      "action": "listen",
+      "pending": [
+        "chat-9",
+        "form-4"
+      ]
+    },
+    {
+      "cycle": 1,
+      "action": "FETCH",
+      "sender": "W1AW",
+      "target": "chat-9",
+      "hex": "c901c0ef4d0c6167e2af44",
+      "suppressed_at": [
+        "KA0XTT",
+        "W1QTH"
+      ]
+    },
+    {
+      "cycle": 2,
+      "action": "answer",
+      "sender": "WA4XAB",
+      "target": "chat-9",
+      "heard_by": [
+        "W1AW",
+        "KA0XTT",
+        "W1QTH"
+      ],
+      "bytes": 78
+    },
+    {
+      "cycle": 3,
+      "action": "FETCH",
+      "sender": "W1AW",
+      "target": "form-4",
+      "hex": "c901c0203baf1669e00db0",
+      "suppressed_at": [
+        "KA0XTT",
+        "W1QTH"
+      ]
+    },
+    {
+      "cycle": 4,
+      "action": "no answer",
+      "archive_missing": "form-4",
+      "bytes": 0
+    },
+    {
+      "cycle": 5,
+      "action": "FETCH",
+      "sender": "W1AW",
+      "target": "form-4",
+      "hex": "c901c0203baf1669e00db0",
+      "suppressed_at": [
+        "KA0XTT",
+        "W1QTH"
+      ]
+    },
+    {
+      "cycle": 6,
+      "action": "no answer",
+      "archive_missing": "form-4",
+      "bytes": 0
+    },
+    {
+      "cycle": 7,
+      "action": "defer",
+      "reason": "Operator stops the walk. Next eligible retry after six minutes and a new grant."
+    },
+    {
+      "cycle": 40,
+      "action": "expire",
+      "unresolved": "form-4",
+      "bytes": 0
+    }
+  ],
+  "expected": {
+    "control_B": 33,
+    "answer_B": 78,
+    "retained_gap": "form-4"
+  }
+}

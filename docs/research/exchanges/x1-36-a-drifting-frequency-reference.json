@@ -1,0 +1,545 @@
+{
+  "id": "X1-36",
+  "title": "A drifting frequency reference",
+  "profile": "Technical",
+  "setting": "The observer records the direction of drift during warm-up, then repeats the reading after it slows.",
+  "band_m": 17,
+  "station_roles": {
+    "KA0XTT": "Warm-up test station",
+    "WA4XAB": "Observer with stable reference"
+  },
+  "conditions": {
+    "snr_db": -3,
+    "snr_reference": "2500 Hz",
+    "drift_hz_per_min": 1.2,
+    "fading": "Continuous drift with little amplitude change"
+  },
+  "mode": "HF250 normal",
+  "friction": "A frequency offset in hertz and a drift rate in hertz per minute need different labels.",
+  "log": [
+    {
+      "after": 5,
+      "stations": [
+        "KA0XTT",
+        "WA4XAB"
+      ],
+      "record": "qso",
+      "entry": "Store both offset/rate pairs in order with their UTCs.",
+      "utc": "2026-06-27T16:03:08.580Z"
+    }
+  ],
+  "private_notes": [
+    {
+      "owner": "KA0XTT",
+      "text": "Room was cool at startup. Allow a longer warm-up next time.",
+      "after_step": 6,
+      "visibility": "owner only"
+    }
+  ],
+  "sources": [
+    {
+      "label": "JS8Call User Guide, directed messages, free text, acknowledgments and logging",
+      "url": "https://js8call.com/JS8Call-improved/d6/d14/md_docs_2user__guide_2JS8Call__User__Guide.html"
+    },
+    {
+      "label": "SCRIBE QUILL receiver assumptions, gain, passband, drift and reference units",
+      "url": "../../../quill/RECEIVER.md"
+    },
+    {
+      "label": "47 CFR Part 97, §§97.113(a)(4), 97.119(a)–(b), 97.309",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97"
+    }
+  ],
+  "initial_state": "Fresh scenario with no earlier contact in the local session.",
+  "events": [
+    {
+      "step": 1,
+      "start_utc": "2026-06-27T16:00:00.000Z",
+      "end_utc": "2026-06-27T16:00:22.516Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "chat line",
+      "template": "directed text",
+      "body": "Watching my carrier while the box warms up?",
+      "comment": null,
+      "content": {},
+      "refs": [],
+      "bytes": 59,
+      "logical_link_bytes": 105,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Type the displayed line and select its intended audience.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Conversation",
+          "next": "Listen for the answer"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Conversation",
+          "next": "Reply to this line"
+        }
+      },
+      "scribe_id": "42a5c121",
+      "scribe_digest": "42a5c121d1f0e1a40297f248bd554463952b9fa76cee222589700f9a8ff7b533",
+      "stream_b64": "AQEBSASQAzQBpvtELABgDCA3aNw78Kr0u9aHN0wMAYlu4F2lExNy/u9rfgX7YAAgEeWsimdFOxrrbBE=",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 36,
+        "source": 1,
+        "object_id": 1,
+        "original_event": 1,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 36001,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 2,
+      "start_utc": "2026-06-27T16:00:26.516Z",
+      "end_utc": "2026-06-27T16:00:49.032Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "report",
+      "template": "signal-report (47)",
+      "body": "Offset plus 12 Hz now, drift about plus 1.2 Hz per minute",
+      "comment": null,
+      "content": {
+        "template_id": 47,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "Offset plus 12 Hz now, drift about plus 1.2 Hz per minute"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "42a5c121"
+        }
+      ],
+      "bytes": 74,
+      "logical_link_bytes": 120,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Check the local reading and enter the displayed report with its units.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Report",
+          "next": "Keep offset and drift in separate fields"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Report",
+          "next": "Listen for the return report"
+        }
+      },
+      "scribe_id": "9726e66f",
+      "scribe_digest": "9726e66fc639c576ac5d25157982d357d355ac5580a0110a43e5051280a162a2",
+      "stream_b64": "AQABcAUAQqXBIfIQeDpDCC9DAQxXQTRYQUIMDEtBMFhUVBdJVI8emcT5i18sQZJgJ49/L/15itDVJCdWoHKVKYyJ1uxz6YlAJ1w=",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 36,
+        "source": 2,
+        "object_id": 2,
+        "original_event": 2,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "REPLY",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 36001,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 3,
+      "start_utc": "2026-06-27T16:00:53.032Z",
+      "end_utc": "2026-06-27T16:01:15.548Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "chat line",
+      "template": "directed text",
+      "body": "Give it another minute. I'll leave the dial alone.",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 2,
+          "id": "9726e66f"
+        }
+      ],
+      "bytes": 70,
+      "logical_link_bytes": 116,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Type the displayed line and select its intended audience.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Conversation",
+          "next": "Listen for the answer"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Conversation",
+          "next": "Measure after another minute"
+        }
+      },
+      "scribe_id": "b2a7ca1e",
+      "scribe_digest": "b2a7ca1e166da7c26b9a1da2bd52e5a0cc49e19a1237fae0dc13e2eb487af023",
+      "stream_b64": "AQEBSASQAzQBpvtwBQCXJuZvsidELgBgDCA3aNw78Kr0u9aHN0wMAYlu4F1Vish8A1aGpMDAYAAgFUlIK2ALiCufitHbIg==",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 36,
+        "source": 1,
+        "object_id": 3,
+        "original_event": 3,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 36003,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 4,
+      "start_utc": "2026-06-27T16:02:19.548Z",
+      "end_utc": "2026-06-27T16:02:42.064Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "report",
+      "template": "signal-report (47)",
+      "body": "Offset plus 13 Hz now, rate under half a hertz per minute",
+      "comment": null,
+      "content": {
+        "template_id": 47,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "Offset plus 13 Hz now, rate under half a hertz per minute"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 3,
+          "id": "b2a7ca1e"
+        }
+      ],
+      "bytes": 69,
+      "logical_link_bytes": 115,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Check the local reading and enter the displayed report with its units.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Report",
+          "next": "Read back both units"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Report",
+          "next": "Listen for the return report"
+        }
+      },
+      "scribe_id": "1322a0d0",
+      "scribe_digest": "1322a0d024c513fe60ce03e575e9bdfa040ab226cf5553feccb18bb6e5ea7ea9",
+      "stream_b64": "AQABcAUAsqfKHhh7eDVDCC9DAQxXQTRYQUIMDEtBMFhUVBc/VI8emcT5i19LrzhH4j8lpOezEn3C5xTHOfWx6kKbimuc",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 36,
+        "source": 2,
+        "object_id": 4,
+        "original_event": 4,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "REPLY",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 36003,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 5,
+      "start_utc": "2026-06-27T16:02:46.064Z",
+      "end_utc": "2026-06-27T16:03:08.580Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "Copied both readings. I'll log the room temperature locally.",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 4,
+          "id": "1322a0d0"
+        }
+      ],
+      "bytes": 73,
+      "logical_link_bytes": 119,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Copy acknowledged",
+          "next": "Confirm the exchange or continue the topic"
+        }
+      },
+      "scribe_id": "d65f81ea",
+      "scribe_digest": "d65f81eae358d2bd636af10a6769d06b485b9d661a791841cf02ab4655a15e25",
+      "stream_b64": "AQEBSASQAzQBpvtwBYATIqDQqqBEMQBgDCA3aNw78Kr0u9aHN0wMAYlu4F1G5/B7blnEaD20YAAgG7WYOdooBKVBoGbVjvTCLg==",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 36,
+        "source": 1,
+        "object_id": 5,
+        "original_event": 5,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 36005,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 6,
+      "start_utc": "2026-06-27T16:03:12.580Z",
+      "end_utc": "2026-06-27T16:03:35.096Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "73",
+      "template": "73-closing (51)",
+      "body": "73",
+      "comment": null,
+      "content": {
+        "template_id": 51,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "73"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 5,
+          "id": "d65f81ea"
+        }
+      ],
+      "bytes": 39,
+      "logical_link_bytes": 85,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the 73 favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Closed",
+          "next": "Close this conversation"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Closed",
+          "next": "Return to band activity"
+        }
+      },
+      "scribe_id": "fc9386c0",
+      "scribe_digest": "fc9386c0841d1ceb66881f8fd627c9c7ddfa8de85d88835001cabfa3ad9c5432",
+      "stream_b64": "AQABcAUA1l+B6r8GeBdDCDNDAQxXQTRYQUIMDEtBMFhUVBcDMioS",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 36,
+        "source": 2,
+        "object_id": 6,
+        "original_event": 6,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "REPLY",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 36005,
+        "hops": 0,
+        "bytes": 34
+      }
+    }
+  ],
+  "log_context": {
+    "date_utc": "2026-06-27",
+    "band_m": 17,
+    "mode": "QUILL",
+    "profile": "HF250 normal"
+  }
+}

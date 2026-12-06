@@ -1,6 +1,13 @@
 name: QUILL fixed-pair object experiment
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - quill/modem/hf250.py
+      - quill/real/quill_rx.py
+      - tools/sim/quill/cascade/persistent.py
+      - tools/sim/quill/cascade/profiles.py
+      - .github/workflows/quill-rig-transfer-study.yml
 permissions:
   contents: read
 jobs:

@@ -162,17 +162,24 @@ class PeerCarrier:
     time_s: float | None = None
     frequency_hz: float = 0.0
     rate_hz_s: float = 0.0
+    confirmed_rate: bool = False
 
     def predict(self, time_s):
         if self.time_s is None:
             return 0.0
-        return self.frequency_hz + self.rate_hz_s * max(0.0, time_s - self.time_s)
+        displacement = self.rate_hz_s * max(0.0, time_s - self.time_s)
+        # A single faded postamble can saturate the slope fit. Keep the first
+        # accepted carrier in the ±30 Hz window until a second frame confirms motion.
+        if not self.confirmed_rate:
+            displacement = np.clip(displacement, -15.0, 15.0)
+        return self.frequency_hz + displacement
 
     def observe(self, time_s, frequency_hz, marker_rate):
         if self.time_s is not None:
             if time_s <= self.time_s:
                 return
             rate = (frequency_hz - self.frequency_hz) / (time_s - self.time_s)
+            self.confirmed_rate = True
         else:
             rate = marker_rate
         self.time_s, self.frequency_hz = time_s, frequency_hz

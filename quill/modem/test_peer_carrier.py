@@ -39,8 +39,10 @@ def test_forecast_uses_received_times():
     peer = hf250.PeerCarrier()
     peer.observe(1, -180, 0.4)
     assert peer.predict(31) == -168
+    assert peer.predict(180) == -165
     peer.observe(31, -174, 0)
     assert peer.predict(61) == -168
+    assert peer.predict(180) == pytest.approx(-144.2)
     peer.observe(21, 99, 0)
     assert peer.predict(61) == -168
 

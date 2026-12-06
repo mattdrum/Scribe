@@ -807,11 +807,13 @@ All of these fit in a single Rattlegram FM frame group well under the 77 B / 1.6
 
 ## 8. Library versioning and hashing
 
-- **Library** = templates, styles, themes, slot and type registry, and enum tables. Every alpha app ships its complete library. Independent library updates require a later app release with pinned keys (§8.1).
+Every alpha app ships its complete library and unsigned inventory. References in this section to a signed master or hot-loading apply only to later app releases with pinned keys (§8.1).
+
+- **Library** = templates, styles, themes, slot and type registry, and enum tables. A complete copy is bundled with every app, and later versions can be hot-loaded without an app upgrade (§8.1).
   - Library id 1. It carries `lib_version` (u, starting at 1 for registry v1) and is **append-only**.
   - New ids get a new version. Nothing is ever renumbered or removed, and `tools/build_starter.py --check` is extended to cover templates, styles and themes.
   - A changed design of an existing style or theme is a **new object version**. Same id, new hash. The old version stays in the library so stored cards re-render the same way. Cards may pin it by sending hash key 4/5 (§4.2).
-- **Master reference.** The GitHub repository **`mattdrum/Scribe`** is the master (ADR 0008 publishing authority). The alpha uses the inventory and resources supplied by its installed app release. Independent master publication starts when a later app release provisions Matthew’s public keys (§14.2).
+- **Master reference.** The GitHub repository **`mattdrum/Scribe`** is the master (ADR 0008 publishing authority). The signed library manifest is published from that repo. **Matthew holds the project signing key.** Apps treat only a manifest signed by that key as master. A third-party or unsigned manifest is never master.
 - **Object hash:** digest of the canonical compiled object, prefixed by an **algorithm id** (§14.1). Algorithm 1 is SHA-256 (the same id as HASH op 0xA9 / ADR 0004). Canonical means sorted-key JSON (UTF-8, no whitespace) for definitions, plus the compiled `T` bytes for styles.
   - The manifest lists `alg` and the full digest per object.
   - In header pins and OTA REQUEST/OFFER, algorithm 1 uses the first **8 B** of the SHA-256 digest after the `b alg` byte.
@@ -987,11 +989,11 @@ The [manifest schema](../../spec/library/manifest-v1.schema.json) supports the u
 
 ### 14.3 Third-party namespace
 
-Clubs, ARES groups and contest sponsors can ship templates, styles and themes without colliding with the master library.
+Clubs, ARES groups and contest sponsors can ship templates, styles and themes without colliding with the master library. The caching and endorsement rules below apply only after a keyed app release enables independent library updates. Alpha readers use §8.1 for every namespace.
 
 - **Library / namespace id** (`pack_id`, flag bit 2). 1 is the master (omitted = 1, 0 B). 2–63 are reserved official. **64–4095** are registered namespaces, listed append-only in the master manifest (id, owner, optional call, optional endorsed key). **4096 and up** are unregistered local / experimental and SHOULD carry the owner's callsign.
 - Object ids are **scoped to the namespace**. Namespace 64, style 1 is not master style 1. Third-party writers MUST NOT use master id ranges as if they were global.
-- **In a later keyed release**, an unregistered or unsigned namespace object is cached as *unverified, local only*, like an unsigned OTA object, and is never forwarded as authoritative.
+- **Local-only by default.** An unregistered or unsigned namespace object is cached as *unverified, local only*, like an unsigned OTA object, and is never forwarded as authoritative.
 - **Endorsed delegated key.** The master manifest may endorse a signing key for a registered namespace. An object signed by that key is *namespace-verified* (shown as signed by that club, ARES group or sponsor, endorsed by SCRIBE). It is not master library content. It may be forwarded as content of that namespace.
 - **Fallback.** An unknown namespace, or an unknown object in a known namespace, follows §5.2 (family generic, default style, theme 2 `modern`, extra fields, byte-exact keep).
 

@@ -5,6 +5,8 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## Proposed for review
 
+- Draft P2P session ADR compares an explicitly negotiated, wider HF profile and SNR feedback for interactive turns. All wire examples and rates are research proposals pending a V1 decision.
+
 - HF station draft adds a versioned local rig library and an operator-armed Python console for conducted qualification.
 
 ## What you get

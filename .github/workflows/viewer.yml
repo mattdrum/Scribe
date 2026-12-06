@@ -184,7 +184,28 @@ jobs:
           tar -xzf "$archive" -C "$RUNNER_TEMP/tauri-cli"
           install -m 755 "$(find "$RUNNER_TEMP/tauri-cli" -type f -name cargo-tauri)" "$HOME/.cargo/bin/cargo-tauri"
           cargo tauri android init --ci
-          cargo tauri android build --debug --apk --target aarch64
+          # The Rust library links before this. Gradle dies when repo.maven.apache.org
+          # returns 429 for Kotlin 2.4.21 and then disables the plugin repository
+          # for that process. Retry the assemble in a new process. Same retry as #77.
+          retry() {
+            local attempt=1
+            local max=4
+            local status=0
+            while true; do
+              if "$@"; then
+                return 0
+              fi
+              status=$?
+              if [ "$attempt" -ge "$max" ]; then
+                return "$status"
+              fi
+              local wait=$((attempt * 30))
+              echo "Gradle assemble failed (attempt ${attempt}/${max}, exit ${status}). Waiting ${wait}s after Maven Central 429."
+              attempt=$((attempt + 1))
+              sleep "$wait"
+            done
+          }
+          retry cargo tauri android build --debug --apk --target aarch64
       - uses: actions/upload-artifact@v4
         with:
           name: scribe-viewer-android-debug
@@ -195,7 +216,25 @@ jobs:
         working-directory: app
         run: |
           set -euo pipefail
-          cargo tauri android build --apk --target aarch64
+          retry() {
+            local attempt=1
+            local max=4
+            local status=0
+            while true; do
+              if "$@"; then
+                return 0
+              fi
+              status=$?
+              if [ "$attempt" -ge "$max" ]; then
+                return "$status"
+              fi
+              local wait=$((attempt * 30))
+              echo "Gradle assemble failed (attempt ${attempt}/${max}, exit ${status}). Waiting ${wait}s after Maven Central 429."
+              attempt=$((attempt + 1))
+              sleep "$wait"
+            done
+          }
+          retry cargo tauri android build --apk --target aarch64
       - name: Sign the pre-alpha APK with the reusable test key
         env:
           ANDROID_TEST_KEYSTORE_B64: ${{ secrets.ANDROID_TEST_KEYSTORE_B64 }}

@@ -1,5 +1,7 @@
 # SCRIBE symbol audit
 
+The [C2 re-grade](../icon-pilot/REGRADE.md) supersedes the original verdicts for all 49 waypoint symbols and nine starter badges. The sheets below preserve the first review.
+
 **2,386 entries on 139 contact sheets.** Start with the [radio](#ham-radio), [incident](#sar-and-ics) and [map](#topo-and-map) sheets to see the three redraws. The [ranked gaps](#ranked-coverage-gaps) are at the end. Each sheet links to a text version with the reason for every verdict. The [inventory CSV](inventory.csv) also gives sources, byte costs, anchors, contrast measurements and duplicates.
 
 **How to read a sheet.** Every labelled row shows three independent renders on each paper. Read small, normal and large from left to right. Icons use 13, 26 and 44 px. Wider decorations and map furniture use 36, 80 and 160 px, with dark paper below light. The stock map legend itself draws markers at 13 px. **Good** means the design serves its role at the tested sizes. **Fix** identifies a specific problem with detail, contrast, placement, naming or the picker. **Redraw** means the geometry needs a different silhouette to communicate the intended subject.

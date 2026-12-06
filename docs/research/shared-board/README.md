@@ -34,15 +34,16 @@ Matthew decided on December 6 that all new REF entries use eight-byte IDs. The C
 
 ## Timed roster replay
 
-The join messages carry full callsigns. Subsequent event inputs use only the board-assigned number and its original grant binding. Names shown as expected results come from the receiver’s retained roster. [Events, exact join bytes and log oracle](roster.json)
+The join messages carry full callsigns. The host answers each join with a 28 B assignment that quotes the join and carries the short board number and a never-reused join sequence in one TEXT field (`N S`). Subsequent event inputs use only the board-assigned number and its original grant binding. Host succession uses the lowest live join sequence, so two desks that hear the same assignments in different orders elect the same successor. Names shown as expected results come from the receiver’s retained roster. [Events, exact join bytes, assignments and log oracle](roster.json)
 
 | Time after opening | Expected receiver state |
 |---|---|
-| 0–40 s | W1AW opens as host #1. K2XYZ joins as #2, KA0XTT as #3, WA4XAB as #4, and W1QTH as #5. |
+| 0–40 s | W1AW opens as host #1 and assigns itself join sequence 1. K2XYZ, KA0XTT, WA4XAB and W1QTH join and receive numbers 2–5 with sequences 2–5. Each assignment is 28 B. |
 | 120 and 130 s | Two non-author, non-host hides are rejected. The log records each issuer, object, target and reason. |
 | 160–180 s | Host #1 designates #4. A snapshot from #3 does not satisfy the request; #4’s does. |
 | 750 and 759 s | Silent member #5 expires. The host, last heard at 160 s, remains active at 759 s. |
-| 760–763 s | Host #1 expires exactly at ten minutes. Longest-present #2 takes over and can send the snapshot. The old designation lapses. #4 cannot designate itself; #2 designates #3, whose snapshot is accepted. |
-| 764–767 s | W1QTH rejoins with a full callsign and receives freed number #1 under a fresh binding. An old #1 grant is stale. The new #1 cannot hide W1AW’s old arrow; the rejection is logged. Host #2 can hide it. |
+| 760–763 s | Host #1 expires exactly at ten minutes. The lowest live join sequence is #2 (sequence 2), who takes over and can send the snapshot. The old designation lapses. #4 cannot designate itself; #2 designates #3, whose snapshot is accepted. |
+| 764–767 s | W1QTH sends a fresh 33 B join (it annotates the board so the ID is new) and receives freed number #1 with join sequence 6. An old #1 grant is stale. The new #1 cannot hide W1AW’s old arrow; the rejection is logged. Host #2 can hide it. |
 | 1360 s | Member #4, at 599 s after its last hearing, hides its own marks. The hide is admitted and later keeps that authority. |
 | 1960 s | Member #4 expires at 600 s. A hide from its former binding is not admitted, has no effect and is not logged as a rejected hide. |
+| Agreement | Two desks admit the same five opening assignments in different orders. After W1AW expires, both elect K2XYZ, the lowest remaining join sequence, even though K2XYZ arrived first on one desk and last on the other. |

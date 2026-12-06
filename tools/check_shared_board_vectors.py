@@ -65,6 +65,36 @@ def projection(board, received):
     return order, paint, gaps, rejected, active
 
 
+def agree_successors(trace):
+    """Two desks that hear the same assignments in different orders elect the same host."""
+    by_call = {}
+    for event in trace["events"]:
+        if event["kind"] != "assign" or event.get("sequence", 0) > 5:
+            continue
+        message = inspect(event["message"])
+        (line,) = [op[-1] for c in message.doc for op in c.ops if op[0] == "TEXT"]
+        assigned, sequence = map(int, line.split())
+        (quoted,) = [ref for ref in message.refs if ref.rel_name == "quote"]
+        join = next(e for e in trace["events"] if e["kind"] == "join" and e["message"]["id8"] == quoted.id.hex())
+        (join_line,) = [op[-1] for c in inspect(join["message"]).doc for op in c.ops if op[0] == "TEXT"]
+        call = join_line.split()[1]
+        by_call[call] = dict(call=call, number=assigned, sequence=sequence)
+    agreement = trace["successor_agreement"]
+    hosts = []
+    for order in agreement["desk_orders"].values():
+        assert set(order) == set(by_call)
+        members = {by_call[call]["number"]: dict(by_call[call], join_order=i) for i, call in enumerate(order)}
+        live = {n: m for n, m in members.items() if m["call"] not in agreement["expire"]}
+        host = min(live, key=lambda n: live[n]["sequence"])
+        hosts.append(live[host]["call"])
+    assert hosts == [agreement["expected_host"]] * len(hosts)
+    # Distinct local admission ranks, same successor.
+    orders = list(agreement["desk_orders"].values())
+    assert orders[0] != orders[1]
+    rank = lambda order, call: order.index(call)
+    assert rank(orders[0], agreement["expected_host"]) != rank(orders[1], agreement["expected_host"])
+
+
 def replay_roster(session, catalog):
     """Resolve numbered turns from their original grant binding and host at admission."""
     trace = json.loads((VECTORS/session["authority_roster"]).read_text())
@@ -73,6 +103,7 @@ def replay_roster(session, catalog):
     all_objects.update((obj["key"], obj) for obj in trace["objects"])
     bindings = {}
     archive = {}
+    pending = {}
     issuers = {}
     host = sender = None
     rejected_log = []
@@ -86,7 +117,7 @@ def replay_roster(session, catalog):
         for n in expired:
             del bindings[n]
         if host in expired:
-            host = min(bindings, key=lambda n: (bindings[n]["joined"], bindings[n]["join_order"]), default=None)
+            host = min(bindings, key=lambda n: bindings[n]["sequence"], default=None)
             sender = host
         if sender in expired:
             sender = None
@@ -100,13 +131,37 @@ def replay_roster(session, catalog):
             (line,) = [op[-1] for c in message.doc for op in c.ops if op[0] == "TEXT"]
             verb, call = line.split()
             assert verb == "Join" and call in CALLS and all(m["call"] != call for m in bindings.values())
-            num = next(n for n in range(1, len(bindings)+2) if n not in bindings)
-            assert num == event["assigned"] and event["binding"] not in archive
-            member = dict(call=call, number=num, binding=event["binding"], joined=now, heard=now, join_order=len(archive))
-            bindings[num] = member
-            archive[event["binding"]] = member
+            assert all(p["call"] != call for p in pending.values())
+            assert event["binding"] not in archive and message.digest[:8].hex() not in pending
+            pending[message.digest[:8].hex()] = dict(call=call, binding=event["binding"], joined=now, heard=now)
+            continue
+        if kind == "assign":
+            message = inspect(event["message"])
+            (line,) = [op[-1] for c in message.doc for op in c.ops if op[0] == "TEXT"]
+            number_text, sequence_text = line.split()
+            assigned, sequence = int(number_text), int(sequence_text)
+            assert str(assigned) == number_text and str(sequence) == sequence_text
+            assert assigned == event["assigned"] and sequence == event["sequence"]
+            (quoted,) = [ref for ref in message.refs if ref.rel_name == "quote"]
+            assert len(quoted.id) == 8 and all(ref.rel != HIDE_RELATION for ref in message.refs)
+            join = pending.pop(quoted.id.hex())
+            assert join["binding"] == event["binding"]
+            assert assigned not in bindings and assigned == next(n for n in range(1, len(bindings)+2) if n not in bindings)
+            used = {m["sequence"] for m in archive.values()}
+            assert sequence not in used and sequence == (max(used) + 1 if used else 1)
+            if event.get("opener"):
+                assert host is None
+            else:
+                sender_member = bindings.get(event["number"])
+                assert sender_member is not None and sender_member["binding"] == event["sender_binding"]
+                assert event["number"] == host
+                sender_member["heard"] = now
+            member = dict(call=join["call"], number=assigned, binding=join["binding"],
+                          joined=join["joined"], heard=join["heard"], sequence=sequence)
+            bindings[assigned] = member
+            archive[join["binding"]] = member
             if host is None:
-                host = sender = num
+                host = sender = assigned
             continue
 
         number = event["number"]
@@ -154,11 +209,18 @@ def replay_roster(session, catalog):
                                          target_id=target["id8"], reason="sender was neither author nor board host"))
 
     assert rejected_log == trace["expected_log"] and host_hides == trace["expected_host_hides"]
+    assert not pending
     assert {str(n): m["call"] for n, m in bindings.items()} == trace["final_bindings"]
+    assert {str(n): m["sequence"] for n, m in bindings.items()} == trace["final_sequences"]
     for expected in [trace["former_binding"], trace["new_binding"]]:
         member = archive[expected["binding"]]
-        assert (member["number"], member["call"], member["heard"]) == (expected["number"], expected["call"], expected["last_heard"])
+        assert (member["number"], member["call"], member["heard"], member["sequence"]) == (
+            expected["number"], expected["call"], expected["last_heard"], expected["sequence"])
     assert trace["former_binding"]["number"] == trace["new_binding"]["number"]
+    assert trace["former_binding"]["sequence"] != trace["new_binding"]["sequence"]
+    assert all(obj["bytes"] == trace["assignment_bytes"] == 28 for obj in trace["assignments"])
+    assert trace["assignment_total_B"] == sum(obj["bytes"] for obj in trace["assignments"]) == 168
+    agree_successors(trace)
     assert issuers["opening-arrow"][0] == "W1AW" and issuers["reused-number-hide"][0] == "W1QTH"
     for item in trace["expected_kept_hides"]:
         assert issuers[item["key"]] == (item["issuer"], item["host_at_turn"])
@@ -259,7 +321,7 @@ def main():
     assert [(r.rel_name,r.id) for r in inspect(late["receipt"]).refs] == [("ack",tip)]
     assert late["snapshot_service_B"] == 11+prices["snapshot"]["bytes"]+late["receipt"]["bytes"] == 364
     assert late["ten_individual_service_B"] == sum(o["bytes"]+27 for o in catalog.values()) == 806
-    print("10 board turns, 500 distinct shuffles, two-parent repair, relation-10 hide (14 B entry, 39 B object) and price vectors passed. Roster handoff, snapshot designation, rejected-hide log, number reuse and hide/timeout race passed.")
+    print("10 board turns, 500 distinct shuffles, two-parent repair, relation-10 hide (14 B entry, 39 B object) and price vectors passed. Roster handoff, snapshot designation, rejected-hide log, number reuse, hide/timeout race and host-assigned join numbers passed.")
 
 
 if __name__ == "__main__":

@@ -78,8 +78,22 @@
         "sha256": "3ce5fc8ee546d8818e372366cc74eff69985ea3e226b0abe6ffd60c9c789ffbc",
         "digest": "a25fd7088c85f5391d2f9d7586cf1c0b989b08f5750b8010257b7a060eab9954"
       },
-      "assigned": 1,
       "binding": 100
+    },
+    {
+      "at": 0,
+      "kind": "assign",
+      "assigned": 1,
+      "sequence": 1,
+      "binding": 100,
+      "message": {
+        "stream_hex": "0101014408006004080631203155e7700938a25fd7088c85f5399969",
+        "bytes": 28,
+        "id8": "1b9a431d7ef04be6",
+        "sha256": "7049cfad65a772ed6ac46ca7475320322f107f6e60cc141aee630f9377f97aab",
+        "digest": "1b9a431d7ef04be678039a6da01a3d0507b71179455375c648e8e1a55f276e57"
+      },
+      "opener": true
     },
     {
       "at": 10,
@@ -91,8 +105,23 @@
         "sha256": "cd0c3bb881de324d5a66c3b4e91c3158ef09e30b9c291dc702a7f9dce658e22c",
         "digest": "5436ebb0024ea4d3fe3c09defaed9c29ba9668ddc0a046f861ce70e5b4793fc1"
       },
-      "assigned": 2,
       "binding": 101
+    },
+    {
+      "at": 10,
+      "kind": "assign",
+      "assigned": 2,
+      "sequence": 2,
+      "binding": 101,
+      "message": {
+        "stream_hex": "010101440800600408063220323cd47009385436ebb0024ea4d30c0b",
+        "bytes": 28,
+        "id8": "7a4ebf18fcadde70",
+        "sha256": "edc50b153e5b824b04cca7eed4648a6f41b134cdc28b422464717a8327599323",
+        "digest": "7a4ebf18fcadde7043e5beb6c17c56c08109bbfa9603f5258e6ac9e2010598a6"
+      },
+      "number": 1,
+      "sender_binding": 100
     },
     {
       "at": 20,
@@ -104,8 +133,23 @@
         "sha256": "a0d26253ea4970bd9f32c3ac58840efbde5901ef1ba8aaf2f12dd6a35e1ee21f",
         "digest": "795235c1d1421bc12f715af3820f7911be4ab835bc672d35b0d6a45e69c7b419"
       },
-      "assigned": 3,
       "binding": 102
+    },
+    {
+      "at": 20,
+      "kind": "assign",
+      "assigned": 3,
+      "sequence": 3,
+      "binding": 102,
+      "message": {
+        "stream_hex": "010101440800600408063320331bc5700938795235c1d1421bc1bae5",
+        "bytes": 28,
+        "id8": "c814d6e5b396532c",
+        "sha256": "d169764a76485b2cdc136e22b32b6faacb6a52230474334c36e232bf1a0c8ad9",
+        "digest": "c814d6e5b396532ceb765c573f6458869a49fb2327146f8030036ad0ec92e565"
+      },
+      "number": 1,
+      "sender_binding": 100
     },
     {
       "at": 30,
@@ -117,8 +161,23 @@
         "sha256": "c95bd2fea872812f8f08f137f1af28c6060291689f108c76c7e5e1802ccfbd4a",
         "digest": "09073c9b44d1f0c0c3fb7130146dc20d15953d9e2379b228e25953046dc33408"
       },
-      "assigned": 4,
       "binding": 103
+    },
+    {
+      "at": 30,
+      "kind": "assign",
+      "assigned": 4,
+      "sequence": 4,
+      "binding": 103,
+      "message": {
+        "stream_hex": "01010144080060040806342034eeb270093809073c9b44d1f0c0057d",
+        "bytes": 28,
+        "id8": "ac0092ef4dc66bd6",
+        "sha256": "3d65e7926cd21337088af683e55bc7f5032f5f404cea3faa02124170784f9457",
+        "digest": "ac0092ef4dc66bd65f5cfcf3d5ad55f14ff9a25cc23ed1c6026360cc4d98ac02"
+      },
+      "number": 1,
+      "sender_binding": 100
     },
     {
       "at": 40,
@@ -130,8 +189,23 @@
         "sha256": "5c0a4907b7864358e351253e0b4b0c2cc5b04b985c93eb03aaa2a8f301eeeff8",
         "digest": "e529b3361d0cc28e2ee52cd82386e93fcf1937296cb064d949b5939f5ebff274"
       },
-      "assigned": 5,
       "binding": 104
+    },
+    {
+      "at": 40,
+      "kind": "assign",
+      "assigned": 5,
+      "sequence": 5,
+      "binding": 104,
+      "message": {
+        "stream_hex": "01010144080060040806352035c9a3700938e529b3361d0cc28e49c4",
+        "bytes": 28,
+        "id8": "332d71cac833ec88",
+        "sha256": "3521178acb54beb50c5e218a500f3cdab96345da6b1e0d76939820ff962d2f49",
+        "digest": "332d71cac833ec889dd33ac3d50651f7827c38d468638320ac3c3f204763044d"
+      },
+      "number": 1,
+      "sender_binding": 100
     },
     {
       "at": 60,
@@ -304,14 +378,29 @@
       "at": 764,
       "kind": "join",
       "message": {
-        "stream_hex": "010101440d00600408114bf59bdd9af9a080b039",
-        "bytes": 20,
-        "id8": "e529b3361d0cc28e",
-        "sha256": "5c0a4907b7864358e351253e0b4b0c2cc5b04b985c93eb03aaa2a8f301eeeff8",
-        "digest": "e529b3361d0cc28e2ee52cd82386e93fcf1937296cb064d949b5939f5ebff274"
+        "stream_hex": "010101440d00600408114bf59bdd9af9a080b039700958b03ced00b1a0dd9d111d",
+        "bytes": 33,
+        "id8": "181ef5025bb74877",
+        "sha256": "e55c97ec3ccdd4644a96aab5813ff376e0b66252e2fd022d3df5f06f1ff6cc4b",
+        "digest": "181ef5025bb7487759afc0df3fdbf8ce9e9823c242fdff1cc9418f4893c8574d"
       },
-      "assigned": 1,
       "binding": 105
+    },
+    {
+      "at": 764,
+      "kind": "assign",
+      "assigned": 1,
+      "sequence": 6,
+      "binding": 105,
+      "message": {
+        "stream_hex": "010101440800600408063120362500700938181ef5025bb74877bd93",
+        "bytes": 28,
+        "id8": "6b8bb3c7957fed82",
+        "sha256": "dd0ae79aa9e72626836bb0ecfcc08ccbb3f7cba69474bbf426a5e8a94e87f2e1",
+        "digest": "6b8bb3c7957fed828b3408d17579c1c830fb403ffd3103d7bb532ed3429eb8c9"
+      },
+      "number": 2,
+      "sender_binding": 101
     },
     {
       "at": 765,
@@ -461,13 +550,15 @@
     "number": 1,
     "binding": 100,
     "call": "W1AW",
-    "last_heard": 160
+    "last_heard": 160,
+    "sequence": 1
   },
   "new_binding": {
     "number": 1,
     "binding": 105,
     "call": "W1QTH",
-    "last_heard": 1958
+    "last_heard": 1958,
+    "sequence": 6
   },
   "expected_kept_hides": [
     {
@@ -479,5 +570,102 @@
   ],
   "expected_stale_hides": [
     "stale-binding-hide"
-  ]
+  ],
+  "assignments": [
+    {
+      "stream_hex": "0101014408006004080631203155e7700938a25fd7088c85f5399969",
+      "bytes": 28,
+      "id8": "1b9a431d7ef04be6",
+      "sha256": "7049cfad65a772ed6ac46ca7475320322f107f6e60cc141aee630f9377f97aab",
+      "digest": "1b9a431d7ef04be678039a6da01a3d0507b71179455375c648e8e1a55f276e57",
+      "key": "assign-w1aw",
+      "assigned": 1,
+      "sequence": 1,
+      "join_id8": "a25fd7088c85f539"
+    },
+    {
+      "stream_hex": "010101440800600408063220323cd47009385436ebb0024ea4d30c0b",
+      "bytes": 28,
+      "id8": "7a4ebf18fcadde70",
+      "sha256": "edc50b153e5b824b04cca7eed4648a6f41b134cdc28b422464717a8327599323",
+      "digest": "7a4ebf18fcadde7043e5beb6c17c56c08109bbfa9603f5258e6ac9e2010598a6",
+      "key": "assign-k2xyz",
+      "assigned": 2,
+      "sequence": 2,
+      "join_id8": "5436ebb0024ea4d3"
+    },
+    {
+      "stream_hex": "010101440800600408063320331bc5700938795235c1d1421bc1bae5",
+      "bytes": 28,
+      "id8": "c814d6e5b396532c",
+      "sha256": "d169764a76485b2cdc136e22b32b6faacb6a52230474334c36e232bf1a0c8ad9",
+      "digest": "c814d6e5b396532ceb765c573f6458869a49fb2327146f8030036ad0ec92e565",
+      "key": "assign-ka0xtt",
+      "assigned": 3,
+      "sequence": 3,
+      "join_id8": "795235c1d1421bc1"
+    },
+    {
+      "stream_hex": "01010144080060040806342034eeb270093809073c9b44d1f0c0057d",
+      "bytes": 28,
+      "id8": "ac0092ef4dc66bd6",
+      "sha256": "3d65e7926cd21337088af683e55bc7f5032f5f404cea3faa02124170784f9457",
+      "digest": "ac0092ef4dc66bd65f5cfcf3d5ad55f14ff9a25cc23ed1c6026360cc4d98ac02",
+      "key": "assign-wa4xab",
+      "assigned": 4,
+      "sequence": 4,
+      "join_id8": "09073c9b44d1f0c0"
+    },
+    {
+      "stream_hex": "01010144080060040806352035c9a3700938e529b3361d0cc28e49c4",
+      "bytes": 28,
+      "id8": "332d71cac833ec88",
+      "sha256": "3521178acb54beb50c5e218a500f3cdab96345da6b1e0d76939820ff962d2f49",
+      "digest": "332d71cac833ec889dd33ac3d50651f7827c38d468638320ac3c3f204763044d",
+      "key": "assign-w1qth",
+      "assigned": 5,
+      "sequence": 5,
+      "join_id8": "e529b3361d0cc28e"
+    },
+    {
+      "stream_hex": "010101440800600408063120362500700938181ef5025bb74877bd93",
+      "bytes": 28,
+      "id8": "6b8bb3c7957fed82",
+      "sha256": "dd0ae79aa9e72626836bb0ecfcc08ccbb3f7cba69474bbf426a5e8a94e87f2e1",
+      "digest": "6b8bb3c7957fed828b3408d17579c1c830fb403ffd3103d7bb532ed3429eb8c9",
+      "key": "assign-w1qth-rejoin",
+      "assigned": 1,
+      "sequence": 6,
+      "join_id8": "181ef5025bb74877"
+    }
+  ],
+  "final_sequences": {
+    "1": 6,
+    "2": 2,
+    "3": 3
+  },
+  "assignment_bytes": 28,
+  "assignment_total_B": 168,
+  "successor_agreement": {
+    "desk_orders": {
+      "desk_a": [
+        "W1AW",
+        "K2XYZ",
+        "KA0XTT",
+        "WA4XAB",
+        "W1QTH"
+      ],
+      "desk_b": [
+        "W1AW",
+        "W1QTH",
+        "WA4XAB",
+        "KA0XTT",
+        "K2XYZ"
+      ]
+    },
+    "expire": [
+      "W1AW"
+    ],
+    "expected_host": "K2XYZ"
+  }
 }

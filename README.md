@@ -4,7 +4,7 @@
 
 ![SCRIBE showcase: mapping, forms, custom art, multimedia, schematics, dimensional drawings, charts, QSL cards, and shared board replay costs](docs/media/readme-v2/front-art/showcase.png)
 
-**The entire showcase is a SCRIBE drawing.** [Download the editable showcase (.sbrd, 60,326 B)](docs/media/readme-v2/front-art/showcase.sbrd?raw=1) · [Full-resolution PNG (4640 × 3040)](docs/media/readme-v2/front-art/showcase-4x.png). The gallery tile labels show the native file sizes of the example documents. The shared board inset counts stream and request bytes in an [offline replay](docs/research/shared-board/README.md), not airtime or on-air performance. The 304 B map tile shows the standalone route card. Its Natural Earth basemap is supplied by the viewer, not included in those bytes. [Map credits](docs/wiki/About.md).
+**The entire showcase is a SCRIBE drawing.** [Download the editable showcase (.sbrd, 19,948 B)](docs/media/readme-v2/front-art/showcase.sbrd?raw=1) · [Full-resolution PNG (4640 × 3040)](docs/media/readme-v2/front-art/showcase-4x.png). The gallery tile labels show the native file sizes of the example documents. The shared board inset counts stream and request bytes in an [offline replay](docs/research/shared-board/README.md), not airtime or on-air performance. The 304 B map tile shows the standalone route card. Its Natural Earth basemap is supplied by the viewer, not included in those bytes. [Map credits](docs/wiki/About.md).
 
 SCRIBE is an open, compact document format for links where bytes matter. Instead of sending every pixel, it can send the instructions to draw a map, recover the values in a form, render a schematic, or replay an animation. QUILL is the companion weak-signal modem, radio mode, and traffic controller. It carries bytes without needing to know what those bytes represent. You can open, edit, save, or pass a `.sbrd` file around without QUILL or a radio.
 
@@ -61,6 +61,37 @@ The figures compare actual generated files, not theoretical compression ratios. 
 4. **Keep the format separate from app conveniences.** Saving a wire document does not send local notes, download map tiles, or key a radio. Operations still under review are marked as such.
 
 The [format reference](docs/wiki/Format-Reference.md) points to the [baseline wire spec](spec/scribe-1.0.md), [allocation registry](spec/registry.md), and [ADRs](docs/adr/README.md). The 8-byte file magic is included in displayed file sizes but is not sent in the modeled QUILL stream. [Download the SCRIBE icon source](docs/media/readme-v2/branding/scribe.sbrd?raw=1).
+
+<!-- readme-templates:start -->
+## Templates
+
+A template is a reusable blank card: it holds the layout, labels and artwork. When both stations already have the matching layout, you send its reference and the filled-in values, not the layout or its pixels. If they don’t share that layout, send a filled card that includes it instead. Anyone can make a template.
+
+### Built-in example: Minimal QSL
+
+<img src="docs/media/readme-templates/qsl.png" width="520" alt="Filled Minimal QSL from K2XYZ to W1AW">
+
+| Same contact, four representations | Measured bytes |
+|---|---:|
+| [SCRIBE by reference](docs/media/readme-templates/qsl.sbrd?raw=1), same installed Starter Pack | **56 B stream** (64 B file) |
+| [PNG](docs/media/readme-templates/qsl.png), lossless, same 640×408 render | 24,934 B |
+| [JPEG](docs/media/readme-templates/qsl.jpg), quality 82, 4:4:4, same 640×408 render | 36,181 B |
+| [Plain ASCII](docs/media/readme-templates/qsl.txt), same contact fields and note, no layout | 88 B |
+
+The stream size is the exact SCRIBE payload handed to a radio transport. It includes SCRIBE framing and checksums but excludes the eight-byte file signature, radio framing, error correction and retries. Plain text is a good alternative when the recipient doesn’t need the layout.
+
+### Make your own
+
+Draw the static labels and shapes, place numbered fields where answers should go, and give both stations the exact same layout. Fill the fields in order and check the recipient’s preview. The [step-by-step guide](docs/media/readme-templates/README.md) shows how to build, share and fill a custom layout using the current reference tools.
+
+| Custom template | Filled file | Stream with shared layout |
+|---|---:|---:|
+| <img src="docs/media/readme-templates/field-day-log.png" width="288" alt="Field Day contact log"><br>[Field Day contact log](docs/media/readme-templates/field-day-log.sbrd?raw=1) · [Layout](docs/media/readme-templates/field-day-log.template.sbrd?raw=1) · [Values](docs/media/readme-templates/field-day-log.values.sbrd?raw=1) | 373 B | 44 B |
+| <img src="docs/media/readme-templates/weather-report.png" width="288" alt="Weather spotter report"><br>[Weather spotter report](docs/media/readme-templates/weather-report.sbrd?raw=1) · [Layout](docs/media/readme-templates/weather-report.template.sbrd?raw=1) · [Values](docs/media/readme-templates/weather-report.values.sbrd?raw=1) | 369 B | 48 B |
+| <img src="docs/media/readme-templates/net-check-in.png" width="288" alt="Net check-in sheet"><br>[Net check-in sheet](docs/media/readme-templates/net-check-in.sbrd?raw=1) · [Layout](docs/media/readme-templates/net-check-in.template.sbrd?raw=1) · [Values](docs/media/readme-templates/net-check-in.values.sbrd?raw=1) | 373 B | 41 B |
+
+The custom layouts use local IDs, not new built-in template IDs. The stream figures omit the one-time layout delivery.
+<!-- readme-templates:end -->
 
 ## <img src="docs/media/readme-v2/branding/quill.png" width="30" height="30" alt="QUILL"> QUILL
 

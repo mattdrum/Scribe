@@ -36,6 +36,15 @@ PYTHONPATH=scribe python tools/refresh_showcase_source.py --check
 PYTHONPATH=scribe python tools/build_readme_front_art.py --check
 ```
 
+The published showcase uses existing plain-zstd chunks and lossless op packing.
+With the six-label board inset, the native file packs from 60,326 B to 19,948 B
+(52 B below the 20,000 B cap). The 11 B file/version header and 82 B route chunk
+are unchanged; the canvas/header chunk goes from 1,240 B to 748 B and the drawing
+chunk from 58,993 B to 19,107 B. The raw and packed PNGs compare byte-for-byte
+at both 1160 × 760 and 4640 × 3040. Run `PYTHONPATH=scribe python tools/slim_readme_showcase.py --measure`
+to reproduce the breakdown. See the [original lossless packing review](../../../review/SHOWCASE_LOSSLESS.md)
+for the earlier poster without the board inset.
+
 The coordinate privacy gate checks the hero's map bounds and both route pins,
 in addition to the other authored assets. It reports older sample exceptions
 separately by exact file hash; none cover the hero or README artwork.

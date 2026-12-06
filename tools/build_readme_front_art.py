@@ -10,6 +10,8 @@ from scribe.format import FILE_MAGIC, decode, as_file
 from scribe import render
 from scribe.tiles import configure
 
+from slim_readme_showcase import pack as pack_showcase
+
 ROOT = Path(__file__).resolve().parents[1]
 HERO = Path("samples/hero")
 ART = Path("docs/media/readme-v2/front-art")
@@ -17,30 +19,32 @@ BRANDING = ART.parent / "branding"
 
 
 def build(dest, stem, asm, renders):
-    raw = assemble((ROOT / asm).read_text())
+    source = (ROOT / asm).read_text()
+    raw = pack_showcase(source)[1] if stem == ART / "showcase" else assemble(source)
     if not raw.startswith(FILE_MAGIC):
         raise ValueError(f"{asm} must declare file form")
     doc = decode(raw, policy="reject")
     (dest / stem.with_suffix(".sbrd")).write_bytes(raw)
-    # These offline arts use only the bundled public-domain Natural Earth layer.
-    # Its acknowledgement lives in About. Never suppress third-party tile credits.
-    views = [op for chunk in doc for op in chunk.ops if op[0] == "MAPVIEW"]
-    if any((op[-1] & 15) not in (0, 2) for op in views):
-        raise ValueError(f"{asm}: third-party tiles are not allowed in front art")
-    with patch.object(render.Interpreter, "paint_attributions", lambda self: None, create=True):
-        for path, size in renders:
-            pixels = size[0] * size[1]
-            if pixels > 4640 * 3040:
-                raise ValueError(f"{path}: exceeds the offline artwork export limit")
-            info = {}
-            # The 4x export is a fixed-size, trusted offline authoring job. Its
-            # largest background shape can cover the canvas in one transaction.
-            # Do not change the lower receiver-side bound used by applications.
-            with patch.object(render, "OFFSCREEN_PIXEL_LIMIT", max(render.OFFSCREEN_PIXEL_LIMIT, pixels)):
-                render.render_png(doc, str(dest / path), size=size, info=info)
-            if any(info[k] for k in ("warnings", "incomplete", "notices")):
-                raise ValueError(f"{asm}: incomplete render: {info}")
+    for path, size in renders:
+        render_art(doc, dest / path, size)
     return raw
+
+
+def render_art(doc, path, size):
+    # These offline arts use only bundled public-domain Natural Earth.
+    # Keep the acknowledgement in About and never suppress third-party credits.
+    if any((op[-1] & 15) not in (0, 2) for c in doc for op in c.ops if op[0] == "MAPVIEW"):
+        raise ValueError(f"{path}: third-party tiles are not allowed in front art")
+    pixels = size[0] * size[1]
+    if pixels > 4640 * 3040:
+        raise ValueError(f"{path}: exceeds the offline artwork export limit")
+    info = {}
+    # Fixed-size trusted offline authoring, without changing app receiver limits.
+    with patch.object(render.Interpreter, "paint_attributions", lambda self: None, create=True), \
+         patch.object(render, "OFFSCREEN_PIXEL_LIMIT", max(render.OFFSCREEN_PIXEL_LIMIT, pixels)):
+        render.render_png(doc, str(path), size=size, info=info)
+    if any(info[k] for k in ("warnings", "incomplete", "notices")):
+        raise ValueError(f"{path}: incomplete render: {info}")
 
 
 def main():

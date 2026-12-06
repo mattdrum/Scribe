@@ -22,11 +22,15 @@ pub fn stop<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
     with_handle(app, |h| h.run_mobile_plugin::<serde_json::Value>("stopListen", ()).map(|_| ()).map_err(|e| e.to_string()))
 }
 
-pub fn export_document<R: Runtime>(app: &AppHandle<R>, name: String, bytes: String) -> Result<bool, String> {
+pub fn export_document<R: Runtime>(app: &AppHandle<R>, name: String, bytes: String, mime: Option<String>) -> Result<bool, String> {
     #[derive(serde::Deserialize)]
     struct ExportResult { saved: bool }
+    let mut payload = serde_json::json!({ "name": name, "bytes": bytes });
+    if let Some(mime) = mime {
+        payload["mime"] = serde_json::Value::String(mime);
+    }
     with_handle(app, |h| {
-        h.run_mobile_plugin::<ExportResult>("exportDocument", serde_json::json!({ "name": name, "bytes": bytes }))
+        h.run_mobile_plugin::<ExportResult>("exportDocument", payload)
             .map(|result| result.saved).map_err(|e| e.to_string())
     })
 }

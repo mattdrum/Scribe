@@ -1,6 +1,6 @@
 import {answerLines, removeReview, reviewedForms, stageResponse, stagedResponse} from "./form-bulletin.mjs";
 import {bindStation, profileAnswers} from "./station.mjs";
-import { FILE_CAP, MAX_FIELDS, answersOf, controls, demo, makeForm, readForm, schemaOf } from "./custom-form-model.mjs";
+import { FILE_CAP, MAX_FIELDS, PENDING_FORM_KEY, answersOf, controls, demo, makeForm, readForm, schemaOf } from "./custom-form-model.mjs";
 
 import {LEGACY_KEY, SAVED_CAP, responseShelfWithWarning} from "./response-store.mjs";
 import {KEY, LIB_MAX, LIB_CAP, libraryEntries} from "./saved-library.mjs";
@@ -303,6 +303,7 @@ function showFill(doc, metadata = null, savedId = null, reviewToken = undefined)
   schema = doc.schema;
   activeResponseId = savedId;
   activeReviewToken = reviewToken;
+  // Version identity is the saved schema hash. Another form with the same title is a different version.
   responseVersion = doc.schemaHash;
   draftMetadata = metadata;
   scene("fill");
@@ -340,7 +341,7 @@ function showPreview(value, answers, opener) {
   $("preview-note").textContent = filled ? "Check your answers before saving or preparing a radio document." :
     "This is a blank form. Nothing has been saved or submitted.";
   $("preview-status").textContent = "";
-  $("save-preview-response").hidden = !filled || nativeAndroid;
+  $("save-preview-response").hidden = !filled;
   $("store-preview-response").hidden = $("prepare-bulletin").hidden = !filled;
   $("close-preview").textContent = filled ? "Back to answers" : "Back to designer";
   const fields = $("preview-fields");
@@ -380,11 +381,16 @@ function showPreview(value, answers, opener) {
   $("preview-title").focus({ preventScroll: true });
 }
 
+function formFileBody(doc) {
+  const pretty = JSON.stringify(doc, null, 2) + "\n";
+  const compact = JSON.stringify(doc);
+  const size = text => new TextEncoder().encode(text).length;
+  const body = size(pretty) <= FILE_CAP ? pretty : compact;
+  if (size(body) > FILE_CAP) throw new Error("Local file is too large. Shorten some responses or labels.");
+  return body;
+}
 function download(doc) {
-  const type = "application/json";
-  let data = new Blob([JSON.stringify(doc, null, 2) + "\n"], { type });
-  if (data.size > FILE_CAP) data = new Blob([JSON.stringify(doc)], { type });
-  if (data.size > FILE_CAP) throw new Error("Local file is too large. Shorten some responses or labels.");
+  const data = new Blob([formFileBody(doc)], { type: "application/json" });
   const url = URL.createObjectURL(data);
   const link = el("a");
   link.download = `scribe-${doc.kind}-${doc.schemaHash.slice(0, 12)}.json`;
@@ -629,8 +635,22 @@ $("review-filled").onclick = $("prepare-bulletin").onclick = action(async () => 
 });
 $("store-response").onclick = storeResponse;
 $("store-preview-response").onclick = storeResponse;
-$("save-response").hidden = nativeAndroid;
 $("export-design").hidden = nativeAndroid;
+if (nativeAndroid) {
+  for (const id of ["save-response", "save-preview-response"]) $(id).textContent = "Save editable response";
+  $("store-response").after($("save-response"));
+  $("store-preview-response").after($("save-preview-response"));
+  $("open-form").removeAttribute("accept");
+}
+async function saveEditableResponse(doc) {
+  const bytes = new TextEncoder().encode(formFileBody(doc));
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  const name = `scribe-${doc.kind}-${doc.schemaHash.slice(0, 12)}.json`;
+  return await window.__TAURI_INTERNALS__.invoke("save_android_document", {
+    name, bytes: btoa(binary), mime: "application/json",
+  });
+}
 
 const fillSample = action(async () => {
   if (!leave()) return;
@@ -680,7 +700,18 @@ $("export-design").onclick = action(async () => {
   status("Local design download requested.");
 });
 const saveResponse = action(async () => {
-  download(await makeForm(schema, currentAnswers()));
+  const doc = await makeForm(schema, currentAnswers());
+  if (nativeAndroid) {
+    const saved = await saveEditableResponse(doc);
+    if (!saved) {
+      status("Save cancelled.");
+      return;
+    }
+    dirty = false;
+    status("Editable response saved. Open that file from Workspace to restore this form.");
+    return;
+  }
+  download(doc);
   dirty = false;
   status("Local response download requested. Nothing was transmitted.");
 });
@@ -712,4 +743,14 @@ if (version) action(async () => {
   const row = libraryEntries().find(entry => entry.hash === version);
   if (!row) throw Error("This saved form version is no longer on this device.");
   showFill(await readForm(row.data), row);
+})();
+if (new URLSearchParams(location.search).get("open") === "device") action(async () => {
+  const text = sessionStorage.getItem(PENDING_FORM_KEY);
+  sessionStorage.removeItem(PENDING_FORM_KEY);
+  if (typeof text !== "string" || !text) throw new Error("Open the editable response again. The selected file was not available.");
+  const doc = await readForm(text);
+  if (!leave()) return;
+  if (doc.kind === "design") showDesign(doc.schema, matchingMetadata(doc.schemaHash));
+  else showFill(doc);
+  status("Local file opened. It wasn’t added to the library.");
 })();

@@ -20,6 +20,7 @@ app/fm/target/
 app/fm-plugin/target/
 app/src-tauri/target/
 app/src-tauri/gen/
+app/fm-plugin/android/.tauri/
 web/dist/
 web/scribe-wasm/target/
 web/node_modules/

@@ -68,6 +68,14 @@ mod handoff_tests {
         assert_eq!(read_limited(&b"abc"[..], 3).unwrap(), b"abc");
         assert_eq!(read_limited(&b"abcd"[..], 3).unwrap_err().kind(), io::ErrorKind::InvalidData);
     }
+
+    #[test]
+    fn android_export_keeps_scribe_documents_and_allows_local_form_json() {
+        assert_eq!(android_export_mime(None).unwrap(), None);
+        assert_eq!(android_export_mime(Some("application/vnd.scribe".into())).unwrap().as_deref(), Some("application/vnd.scribe"));
+        assert_eq!(android_export_mime(Some("application/json".into())).unwrap().as_deref(), Some("application/json"));
+        assert!(android_export_mime(Some("text/html".into())).is_err());
+    }
 }
 
 fn base64_encode(bytes: Vec<u8>) -> String {
@@ -75,20 +83,30 @@ fn base64_encode(bytes: Vec<u8>) -> String {
     base64::engine::general_purpose::STANDARD.encode(bytes)
 }
 
+fn android_export_mime(mime: Option<String>) -> Result<Option<String>, String> {
+    match mime.as_deref() {
+        None => Ok(None),
+        Some("application/vnd.scribe") => Ok(Some("application/vnd.scribe".into())),
+        Some("application/json") => Ok(Some("application/json".into())),
+        Some(_) => Err("Unsupported document type.".into()),
+    }
+}
+
 #[tauri::command]
-async fn save_android_document(app: tauri::AppHandle, name: String, bytes: String) -> Result<bool, String> {
+async fn save_android_document(app: tauri::AppHandle, name: String, bytes: String, mime: Option<String>) -> Result<bool, String> {
+    let mime = android_export_mime(mime)?;
     #[cfg(target_os = "android")]
     {
         const MAX_FILE: usize = 4_194_304;
         if bytes.is_empty() || bytes.len() > 4 * MAX_FILE.div_ceil(3) {
             return Err("Document exceeds the export size limit.".into());
         }
-        tauri::async_runtime::spawn_blocking(move || tauri_plugin_scribefm::export_document(&app, name, bytes))
+        tauri::async_runtime::spawn_blocking(move || tauri_plugin_scribefm::export_document(&app, name, bytes, mime))
             .await.map_err(|e| e.to_string())?
     }
     #[cfg(not(target_os = "android"))]
     {
-        let _ = (app, name, bytes);
+        let _ = (app, name, bytes, mime);
         Err("The Android document provider is only available on Android.".into())
     }
 }

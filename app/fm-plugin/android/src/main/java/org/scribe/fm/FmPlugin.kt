@@ -21,6 +21,13 @@ import app.tauri.PermissionState
 class ExportDocumentArgs {
     lateinit var name: String
     lateinit var bytes: String
+    var mime: String? = null
+}
+
+fun exportDocumentType(mime: String?): String = when (mime) {
+    null, "", "application/vnd.scribe" -> "application/vnd.scribe"
+    "application/json" -> "application/json"
+    else -> throw IllegalArgumentException("Unsupported document type.")
 }
 
 @TauriPlugin(
@@ -34,9 +41,10 @@ class FmPlugin(private val activity: Activity) : Plugin(activity) {
     fun exportDocument(invoke: Invoke) {
         try {
             val args = invoke.parseArgs(ExportDocumentArgs::class.java)
+            val type = exportDocumentType(args.mime)
             val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
-                type = "application/vnd.scribe"
+                this.type = type
                 putExtra(Intent.EXTRA_TITLE, args.name)
             }
             startActivityForResult(invoke, intent, "exportDocumentResult")
@@ -60,7 +68,10 @@ class FmPlugin(private val activity: Activity) : Plugin(activity) {
             try {
                 val args = invoke.parseArgs(ExportDocumentArgs::class.java)
                 val document = Base64.decode(args.bytes, Base64.NO_WRAP)
-                val stream = activity.contentResolver.openOutputStream(uri, "wt")
+                // Save .sbrd keeps the text mode the provider already accepts.
+                // The editable form file is exact UTF-8 JSON.
+                val mode = if (exportDocumentType(args.mime) == "application/json") "w" else "wt"
+                val stream = activity.contentResolver.openOutputStream(uri, mode)
                     ?: throw java.io.IOException("Document provider could not open the file")
                 stream.use { it.write(document); it.flush() }
                 invoke.resolve(JSObject().apply { put("saved", true) })

@@ -49,3 +49,5 @@ These notes address the independent review before further manifest execution. Th
 ## Geographic marker proposal
 
 [Marker objects and source-preserving summaries](proposed-map-marker-objects.md) is a draft for a format decision. The offline registry and vectors carry proposal values only.
+
+[Draft QUILL object-integrity options and current cumulative ACK semantics](proposed-quill-object-integrity.md)

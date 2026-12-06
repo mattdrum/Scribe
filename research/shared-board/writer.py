@@ -31,6 +31,23 @@ def receipt(chunks):
 
 def build(req):
     kind = req["kind"]
+    if kind == "join":
+        call = req["call"]
+        if call not in ROSTER:
+            raise ValueError("Unknown replay station")
+        chunks = [F.Chunk("D", ops=[("TEXT", (2, 4), "Join " + call)])]
+        if "board" in req:
+            refs = [R.Ref("annotate", wire_id(req["board"]))]
+            if "previous" in req:
+                refs.append(R.Ref("reply", wire_id(req["previous"])))
+            chunks.append(R.ref_chunk(refs))
+        return receipt(chunks)
+    if kind == "assign":
+        number, sequence = req["number"], req["sequence"]
+        if type(number) is not int or not 1 <= number <= 255 or type(sequence) is not int or not 1 <= sequence < 2**53:
+            raise ValueError("Invalid board assignment")
+        return receipt([F.Chunk("D", ops=[("TEXT", (2, 4), f"{number} {sequence}")]),
+                        R.ref_chunk([R.Ref("quote", wire_id(req["join"]))])])
     if kind == "fetch":
         src = req["src"]
         if type(src) is not int or not 1 <= src <= 255:
@@ -83,7 +100,12 @@ def mark(kind, x, y, note="Crossing open"):
 
 def joins(net):
     calls = ROSTER if net else ROSTER[1:3]
-    return [receipt([F.Chunk("D", ops=[("TEXT", (2, 4), "Join " + call)])]) for call in calls]
+    rows = []
+    for n, call in enumerate(calls, 1):
+        join = build(dict(kind="join", call=call))
+        assignment = build(dict(kind="assign", join=join["id"], number=n, sequence=n))
+        rows.append(dict(join, assignment=assignment, binding=n))
+    return rows
 
 
 def scenario(net):

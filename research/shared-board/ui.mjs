@@ -4,6 +4,7 @@ import {
   project,
   boardOps,
   chunkMarks,
+  drawingOps,
   snapshotBody,
   mayHide,
   estimate,
@@ -14,7 +15,12 @@ import {
   newSession,
   presentStations,
   station,
-  joinStation,
+  receiveClock,
+  receiveJoin,
+  receiveAssignment,
+  nextAssignment,
+  admitTurn,
+  hostStation,
   hearStation,
   expireStations,
   joinCall,
@@ -28,6 +34,7 @@ const $ = (id) => document.getElementById(id);
 $("hide-relation").textContent = "(relation " + HIDE + ")";
 const engine = await openEngine();
 const samples = await (await fetch("./samples")).json();
+const deskTime = receiveClock(samples.monotonicMs);
 const cache = new Map(),
   fixtures = {},
   key = "scribe.board.replay.1";
@@ -35,20 +42,24 @@ for (const events of Object.values(samples.joins))
   for (const event of events) event.call = joinCall(engine.admit(event).doc);
 function joinedRoster(mode, at) {
   const session = newSession();
-  for (const j of samples.joins[mode]) joinStation(session, j.call, at);
+  for (const j of samples.joins[mode]) {
+    receiveJoin(session, engine.admit(j), j.binding, at);
+    const issuer = hostStation(session) ?? { number: 1, binding: j.binding };
+    if (!receiveAssignment(session, engine.admit(j.assignment), issuer, at))
+      throw Error("Invalid host assignment in the board fixture.");
+  }
   return session;
 }
 for (const m of ["p2p", "net"]) {
-  const roster = joinedRoster(m, samples[m][0].received);
+  const roster = joinedRoster(m, 0);
   for (const row of samples[m]) {
-    const source = hearStation(
+    const evidence = admitTurn(
       roster,
       { number: row.src, binding: row.binding },
-      row.received,
+      row.received - samples[m][0].received,
     );
-    if (!source) throw Error("Unknown station binding in the board fixture.");
-    row.author = source.call;
-    row.hostCall = station(roster, roster.host)?.call;
+    if (!evidence) throw Error("Unknown station binding in the board fixture.");
+    Object.assign(row, evidence);
   }
 }
 const calls = samples.joins.net.map((j) => j.call);
@@ -68,6 +79,9 @@ const sourceFile = (row) =>
       "hostCall",
       "src",
       "binding",
+      "sequence",
+      "admittedAt",
+      "rosterIncomplete",
       "label",
       "received",
       "originObserved",
@@ -117,14 +131,40 @@ let mode = saved?.mode === "net" ? "net" : "p2p",
 // Upgrade the original callsign-only replay in place. Older controls keep the
 // authority available at receipt (only the net had a moderator).
 for (const [m, state] of Object.entries(states)) {
-  if (state.session) continue;
-  const now = Date.now();
-  state.session = joinedRoster(m, now);
+  const at = deskTime();
+  if (state.session) {
+    if (state.clockId === samples.clockId) continue;
+    // A former clock domain cannot establish a live lease on this desk.
+    const actor = station(state.session, state.actor);
+    state.drafts ??= {};
+    if (actor) state.drafts[actor.call] = state.edits;
+    state.edits = [];
+    state.actor = state.peerHolder = null;
+    state.heard = false;
+    state.airUntil = 0;
+    if (state.session.highestSequence == null) {
+      // Pre-assignment rosters had no host-issued sequences. Preserve their
+      // receipts and drafts; require fresh joins before granting board roles.
+      state.legacyRoster = state.session.stations;
+      state.session = newSession();
+    } else {
+      for (const p of presentStations(state.session)) p.goneAt = p.lastHeard;
+      state.session.pending = [];
+      state.session.host = state.session.designated = null;
+    }
+    state.clockId = samples.clockId;
+    state.clockOffset = 0;
+    state.lastTick = at;
+    continue;
+  }
+  state.clockId = samples.clockId;
+  state.session = joinedRoster(m, at);
   const original = new Map(samples[m].map((r) => [r.id, r]));
   for (const row of [...state.rows, ...(state.archive || [])]) {
     const fixture = original.get(row.id);
     row.src ??= fixture?.src;
     row.binding ??= fixture?.binding;
+    row.sequence ??= fixture?.sequence;
     row.hostCall ??=
       fixture?.hostCall ?? (m === "net" ? samples.joins.net[0].call : null);
   }
@@ -190,7 +230,8 @@ for (const m of ["p2p", "net"]) {
   fixtures[m].snapshot = snap.id;
 }
 function now() {
-  return Date.now() + s.clockOffset;
+  s.lastTick = Math.max(s.lastTick ?? 0, deskTime() + s.clockOffset);
+  return s.lastTick;
 }
 function member(number) {
   return station(s.session, number);
@@ -218,7 +259,7 @@ function refreshPresence() {
   }
 }
 function eligibleHide(target) {
-  return mayHide(author(), target?.author, member(s.session.host)?.call);
+  return mayHide(author(), target?.author, hostStation(s.session)?.call);
 }
 function draftAllowed() {
   return s.edits.every(
@@ -455,14 +496,19 @@ function history() {
       const indices = projection.marks
         .filter((m) => m.row.id === row.id)
         .map((m) => m.index);
-      const controlOnly =
-        !indices.length && row.refs.some((r) => r.rel === HIDE);
-      for (const i of controlOnly ? [0] : indices) {
-        const name = controlOnly
-          ? "Un-hide"
-          : indices.length > 1
-            ? `Hide #${i + 1}`
-            : "Hide";
+      const drawCount = drawingOps(row).length;
+      const controlSlots = row.refs
+        .filter((r) => r.rel === HIDE)
+        .map((_, j) => drawCount + j);
+      for (const i of [...indices, ...controlSlots]) {
+        const name =
+          i >= drawCount
+            ? controlSlots.length === 1
+              ? "Un-hide"
+              : "Un-hide #" + (i - drawCount + 1)
+            : indices.length > 1
+              ? "Hide #" + (i + 1)
+              : "Hide";
         actions.append(
           button(
             name,
@@ -508,15 +554,27 @@ function redraw() {
     new Option("Longest present", ""),
     ...active.map((p) => new Option(p.call, p.number)),
   );
-  $("sender").value = s.session.designated?.number ?? "";
-  $("sender").disabled = !author() || s.actor !== s.session.host;
+  if (s.session.needsDesignation) {
+    const prompt = new Option("Choose a sender", "pending");
+    prompt.disabled = true;
+    $("sender").add(prompt, 0);
+    $("sender").value = "pending";
+  } else $("sender").value = s.session.designated?.number ?? "";
+  $("sender").disabled =
+    !author() || s.actor !== hostStation(s.session)?.number;
   const sender = snapshotSender(s.session);
   $("senderStatus").textContent = sender
     ? sender.call +
       (s.session.designated == null
         ? " · longest present"
         : " · designated by host")
-    : "No station present";
+    : !active.length
+      ? "No station present"
+      : s.session.needsDesignation
+        ? "Sender has gone · host may confirm " +
+          active[0].call +
+          " or designate another station"
+        : "Waiting for roster evidence";
   $("joinSender").textContent = sender
     ? "· from " + sender.call
     : "· sender unavailable";
@@ -525,7 +583,7 @@ function redraw() {
   $("responder").replaceChildren(
     ...active.map((p) => new Option(p.call, p.binding)),
   );
-  $("responder").value = sender?.binding ?? "";
+  $("responder").value = s.responseBinding ?? sender?.binding ?? "";
   $("snapshotTurn").disabled = !sender;
   const selectedJoin = $("joinCall").value;
   $("joinCall").replaceChildren(
@@ -533,9 +591,12 @@ function redraw() {
   );
   if (samples.joins[mode].some((j) => j.call === selectedJoin))
     $("joinCall").value = selectedJoin;
+  const present = active.find((p) => p.call === $("joinCall").value);
+  $("rejoin").textContent = present
+    ? "Replay station ID"
+    : "Replay join and host assignment";
   $("presenceTime").textContent =
-    new Date(now()).toISOString().slice(11, 19) +
-    " UTC · gone after 10 minutes of silence";
+    "Gone after 10 minutes on this desk’s receive clock";
   $("rateLabel").hidden = mode !== "p2p";
   $("actor").value = s.actor ?? "";
   $("rateBytes").value = s.rateBytes || "";
@@ -574,7 +635,7 @@ function redraw() {
         " · on air unknown";
   $("observe").disabled = !s.heard || !(mode === "net" ? author() : holder);
   $("signal").disabled = !author();
-  if (s.heard && s.airUntil > Date.now()) {
+  if (s.heard && s.airUntil > now()) {
     $("floor").textContent =
       "On air · " + s.airAuthor + " (DATA heard in replay)";
     $("next").textContent =
@@ -593,9 +654,11 @@ function redraw() {
   $("experiment").checked = s.experiment;
   $("ghost").checked = s.ghost;
   $("boardId").textContent = "Board " + s.board;
-  $("state").textContent = projection.partial
-    ? "Partial board"
-    : "Current epoch";
+  $("state").textContent = projection.overflow
+    ? "Epoch limit exceeded · showing root"
+    : projection.partial
+      ? "Partial board"
+      : "Current epoch";
   const visible = projection.marks.filter((m) => !m.hidden);
   $("count").textContent =
     visible.length + " visible · " + projection.opCount + "/256 ops";
@@ -628,7 +691,7 @@ function redraw() {
         who +
           (p.goneAt != null
             ? " · gone"
-            : p.number === s.session.host
+            : p.number === hostStation(s.session)?.number
               ? " · host (claimed)"
               : ""),
       ),
@@ -678,16 +741,13 @@ async function act(fn) {
   }
 }
 function add(obj, source, label) {
-  const participant = hearStation(s.session, source, now());
-  if (!participant) throw Error("Replay a join before sending a turn.");
+  const evidence = admitTurn(s.session, source, now());
+  if (!evidence) throw Error("Replay a join before sending a turn.");
   const row = {
     ...obj,
-    author: participant.call,
-    src: participant.number,
-    binding: participant.binding,
-    hostCall: member(s.session.host)?.call,
+    ...evidence,
     label,
-    received: now(),
+    received: Date.now(),
   };
   admit(row);
   s.rows.push(sourceFile(row));
@@ -701,6 +761,7 @@ async function request(id) {
   s.requested.push({ id, hex: packet.hex, at: now(), from: sender?.call });
   if (sender) {
     s.awaiting = id;
+    s.responseBinding = sender.binding;
     message("11 B request recorded · waiting for the snapshot sender’s turn.");
   } else {
     message(
@@ -720,7 +781,7 @@ function recover(id) {
     sourceFile({
       ...from,
       originObserved: from.originObserved ?? from.received,
-      received: now(),
+      received: Date.now(),
     }),
   );
   return true;
@@ -901,7 +962,7 @@ $("observe").onclick = () =>
     );
     if (!heard) return;
     s.airAuthor = heard.call;
-    s.airUntil = Date.now() + 3000;
+    s.airUntil = now() + 3000;
     setTimeout(redraw, 3100);
   });
 $("signal").onclick = () =>
@@ -928,10 +989,62 @@ $("advance").onclick = () =>
   act(() => {
     s.clockOffset += 60_000;
   });
+$("joinCall").onchange = redraw;
+$("responder").onchange = () => {
+  s.responseBinding = Number($("responder").value);
+  persist();
+};
 $("rejoin").onclick = () =>
-  act(() => {
-    const number = joinStation(s.session, $("joinCall").value, now());
-    if (!author()) selectActor(number);
+  act(async () => {
+    const call = $("joinCall").value;
+    const current = presentStations(s.session).find((p) => p.call === call);
+    if (current) {
+      hearStation(s.session, current, now());
+      message("Station ID heard · " + call);
+      return;
+    }
+    const session = s.session;
+    const previous = session.stations.filter((p) => p.call === call);
+    const repeated =
+      previous.length || s.legacyRoster?.some((p) => p.call === call);
+    const join = await write({
+      kind: "join",
+      call,
+      ...(repeated ? { board: samples[mode][0].id } : {}),
+      ...(previous.length &&
+      previous.at(-1).joinId !==
+        samples.joins[mode].find((j) => j.call === call).id
+        ? { previous: previous.at(-1).joinId }
+        : {}),
+    });
+    const binding =
+      Math.max(
+        0,
+        ...session.stations.map((p) => p.binding),
+        ...session.pending.map((p) => p.binding),
+      ) + 1;
+    if (!receiveJoin(session, engine.admit(join), binding, now()))
+      throw Error("A fresh join is required.");
+    const spec = nextAssignment(session);
+    const issuer = hostStation(session) ?? { number: spec.number, binding };
+    const assignment = await write({ kind: "assign", join: join.id, ...spec });
+    const participant = receiveAssignment(
+      session,
+      engine.admit(assignment),
+      issuer,
+      now(),
+    );
+    if (!participant) throw Error("Waiting for a current host assignment.");
+    if (!author()) selectActor(participant.number);
+    message(
+      call +
+        " joined · " +
+        join.hex.length / 2 +
+        " B join · " +
+        assignment.hex.length / 2 +
+        " B assignment · sequence " +
+        participant.sequence,
+    );
   });
 $("sender").onchange = () =>
   act(() => {
@@ -972,6 +1085,10 @@ $("snapshotTurn").onclick = () =>
       (p) => p.binding === Number($("responder").value),
     );
     if (!acceptSnapshotTurn(s.session, source, now())) {
+      const copy = fixtures[mode].get(s.awaiting);
+      s.archive ??= [];
+      if (copy && !s.archive.some((r) => r.id === copy.id))
+        s.archive.push(sourceFile(copy));
       message(
         "Snapshot sender not designated · still waiting for the current sender.",
       );

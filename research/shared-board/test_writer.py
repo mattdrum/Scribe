@@ -1,5 +1,11 @@
+import json
+from pathlib import Path
+
 from writer import build, scenario, study_bundle
 from scribe import format as F, refs as R
+
+
+VECTORS = Path(__file__).resolve().parents[2] / "docs/research/shared-board"
 
 
 def test_reference_receipts_and_costs():
@@ -29,13 +35,44 @@ def test_reference_receipts_and_costs():
 
 
 def test_hide_wire_allocation():
-    # Target ID and ops[2,1] from #110's ref_hide vector, using the Dec 6 allocation.
-    target = "b29fa9a968e185aa"
-    turn = build(dict(kind="turn", board=target, prev=target, experimental=True,
-                      hides=[dict(id=target, range=[2, 1])]))
-    hide = R.refs_of(F.decode(bytes.fromhex(turn["hex"])))[-1]
-    assert R.encode_entries([hide]).hex() == "fa03b29fa9a968e185aa03000201"
-    assert F.frame_chunk(R.ref_chunk([hide])).hex() == "700efa03b29fa9a968e185aa0300020122c9"
+    vector = json.loads((VECTORS / "ref_hide.json").read_bytes())
+    session = json.loads((VECTORS / "session.json").read_bytes())
+    example = next(obj for obj in session["objects"] if obj["key"] == "author-hide")
+    parent = next(obj for obj in session["objects"] if obj["key"] == example["reply"])
+    selector = vector["selector"]
+    turn = build(dict(kind="turn", board=session["board"]["id8"], prev=parent["id8"],
+                      experimental=True, hides=[dict(id=vector["id8"], range=[selector["first"], selector["count"]])]))
+    data = bytes.fromhex(turn["hex"])
+    assert data.hex() == example["stream_hex"] and len(data) == example["bytes"] == 39
+    hide = R.refs_of(F.decode(data))[-1]
+    entry = R.encode_entries([hide])
+    assert hide.rel == vector["relation"] == 10 and entry[1] == vector["extended_offset"] == 3
+    assert entry.hex() == vector["entry_hex"] and len(entry) == vector["entry_bytes"] == 14
+    assert F.frame_chunk(R.ref_chunk([hide])).hex() == vector["chunk_hex"]
+
+
+def test_host_assignments_and_rejoins():
+    trace = json.loads((VECTORS / "roster.json").read_bytes())
+    seen = {}
+    for event in trace["events"]:
+        if event["kind"] == "join":
+            msg = event["message"]
+            doc = F.decode(bytes.fromhex(msg["stream_hex"]))
+            call = next(op[-1].split()[1] for c in doc for op in c.ops if op[0] == "TEXT")
+            req = dict(kind="join", call=call)
+            if call in seen:
+                req["board"] = trace["board"]
+                assert msg["bytes"] == 33 and msg["id8"] != seen[call]
+            join = build(req)
+            assert (join["hex"], join["id"]) == (msg["stream_hex"], msg["id8"])
+            seen[call] = join["id"]
+        elif event["kind"] == "assign":
+            msg = event["message"]
+            assignment = build(dict(kind="assign", join=join["id"], number=event["assigned"], sequence=event["sequence"]))
+            assert assignment["hex"] == msg["stream_hex"]
+            assert len(bytes.fromhex(assignment["hex"])) == trace["assignment_bytes"] == 28
+    third = build(dict(kind="join", call=call, board=trace["board"], previous=join["id"]))
+    assert third["id"] != join["id"]
 
 
 def test_experimental_write_and_snapshot_quotes():

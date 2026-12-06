@@ -24,6 +24,25 @@ html[data-mode=light] {
   --line: #8aa0a6;
 }
 html[data-mode=light] button, html[data-mode=light] .file { background: #fff; }
+html[data-mode=light] .card,
+html[data-mode=light] #tools,
+html[data-mode=light] #lookup,
+html[data-mode=light] #tpl,
+html[data-mode=light] #theme,
+html[data-mode=light] #slot-call,
+html[data-mode=light] #slot-name,
+html[data-mode=light] #slot-qth,
+html[data-mode=light] #slot-grid,
+html[data-mode=light] #accent,
+html[data-mode=light] #fm-call,
+html[data-mode=light] #fm-mode,
+html[data-mode=light] #fm-parity,
+html[data-mode=light] #fm-lead,
+html[data-mode=light] #fm-path,
+html[data-mode=light] #fm-text,
+html[data-mode=light] #fm-meter { background: #fff; }
+html[data-mode=light] #stage,
+html[data-mode=light] #fm-waterfall { background: #d5dee2; }
 #startup, html[data-mode=light] #startup { background: #19262B; }
 label.appearance { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
 label.appearance select { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 7px; }

@@ -19,6 +19,7 @@ consequences. Once merged, a record is never edited to change the decision; a la
 | [0011](0011-smpl-foundational-research.md) | SMPL: composable protocol definitions, investigated as a foundation | proposed (research) | none yet |
 | [0012](0012-acknowledgements-outside-cards.md) | Credits and licences live in the app, not in cards or transmissions | accepted (Python renderer follow-up) | §15.10 |
 | [0013](0013-template-registry-v1.md) | Template, style and theme registry v1 | Accepted | §31, §32.6, §30, §3.1.1 (proposed §31.10–§31.16) |
+| [0013a](0013a-template-registry-addendum.md) | Provisional style and form registry additions (WP1) | draft, S1 | none |
 
 ## Shared board under review
 

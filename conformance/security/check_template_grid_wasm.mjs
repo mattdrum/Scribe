@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 
-const rows = JSON.parse(readFileSync(new URL("./template-grid.json", import.meta.url), "utf8"));
+const {wire, invalid_text} = JSON.parse(readFileSync(new URL("./template-grid.json", import.meta.url), "utf8"));
 const {instance: {exports: wasm}} = await WebAssembly.instantiate(readFileSync(process.argv[2]));
 
 function exchange(bytes, operation) {
@@ -12,24 +12,37 @@ function exchange(bytes, operation) {
   return Buffer.from(new Uint8Array(wasm.memory.buffer, output + 4, n));
 }
 
-// Ordinary by-reference cards exercise the shipped authoring and viewer ABIs.
-const valid = rows.filter(row => row.grid !== null);
-const outputs = new Set();
-function render(grid) {
-  const spec = {template: 1, by_ref: true, slots: grid ? {grid} : {}};
-  const card = exchange(Buffer.from(JSON.stringify(spec)), wasm.scribe_card);
-  const view = JSON.parse(exchange(card, n => wasm.scribe_view(n, 0, 0)).toString());
-  assert.deepEqual(view.notices, [], grid);
-  assert.ok(view.svg.startsWith("<svg"), grid);
-  return view.svg;
+function card(slots) {
+  const spec = {template: 1, by_ref: true, slots};
+  return exchange(Buffer.from(JSON.stringify(spec)), wasm.scribe_card);
 }
-outputs.add(render(null));
-for (const {grid} of valid) {
-  const svg = render(grid);
-  assert.ok(!outputs.has(svg), `grid did not render distinctly: ${grid}`);
-  outputs.add(svg);
+
+function view(bytes) {
+  return JSON.parse(exchange(bytes, n => wasm.scribe_view(n, 0, 0)));
 }
-console.log(`Production WASM template grid boundary cards: ${valid.length} passed.`);
+
+const empty = card({});
+const doc = JSON.parse(exchange(empty, wasm.scribe_doc));
+const reference = doc.chunks.find(chunk => chunk.type === "x" && chunk.ext_id === 67);
+const drawings = new Set([view(empty).svg]);
+for (const {grid, input = grid, slots_hex} of wire) {
+  const hex = "0801" + slots_hex;
+  reference.data.$hex = hex;
+  const received = view(exchange(Buffer.from(JSON.stringify(doc)), wasm.scribe_encode));
+  if (grid === null) {
+    assert.ok(received.notices.some(note => note.includes("template grid is outside its defined range")), hex);
+    continue;
+  }
+  assert.deepEqual(received.notices, [], grid);
+  assert.ok(received.svg.startsWith("<svg") && !drawings.has(received.svg), grid);
+  drawings.add(received.svg);
+  const authored = JSON.parse(exchange(card({grid: input}), wasm.scribe_doc));
+  assert.equal(authored.chunks.find(c => c.type === "x" && c.ext_id === 67).data.$hex, hex, grid);
+}
+for (const grid of invalid_text) {
+  assert.match(card({grid}).toString(), /^ERR:.*grid/, grid);
+}
+console.log(`Production WASM template grids: ${wire.length} wire vectors and ${invalid_text.length} malformed inputs passed.`);
 
 const headers = JSON.parse(readFileSync(new URL("../../spec/library/tplref-header-vectors.json", import.meta.url)));
 for (const {name, spec, hex} of headers) {

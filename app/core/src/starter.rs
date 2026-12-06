@@ -286,44 +286,42 @@ fn date_from_days(mut days: i64) -> Result<String, ReadError> {
     Ok(format!("{y:04}-{m:02}-{d:02}"))
 }
 
-fn grid_to_int(g: &str) -> Option<u64> {
-    fn digit(byte: u8, base: u8, limit: u8) -> Option<u64> {
-        let n = byte.to_ascii_uppercase().checked_sub(base)?;
-        (n < limit).then_some(u64::from(n))
-    }
-    fn append(n: u64, base: u64, v: u64) -> Option<u64> {
-        n.checked_mul(base)?.checked_add(v)
-    }
-    let ([a, b, c, d], sub) = match g.as_bytes() {
-        [a, b, c, d] => ([*a, *b, *c, *d], None),
-        [a, b, c, d, e, f] => ([*a, *b, *c, *d], Some((*e, *f))),
-        _ => return None,
-    };
-    let n = append(digit(a, b'A', 18)?, 18, digit(b, b'A', 18)?)?;
-    let n = append(n, 10, digit(c, b'0', 10)?)?;
-    let n = append(n, 10, digit(d, b'0', 10)?)?;
-    match sub {
-        None => Some(n),
-        Some((e, f)) => {
-            let sub = append(digit(e, b'A', 24)?, 24, digit(f, b'A', 24)?)?;
-            append(n, GRID_SUB_COUNT, sub)?.checked_add(GRID4_COUNT)
-        }
-    }
-}
-
 const GRID4_COUNT: u64 = 18 * 18 * 10 * 10;
 const GRID_SUB_COUNT: u64 = 24 * 24;
-const GRID_COUNT: u64 = GRID4_COUNT + GRID4_COUNT * GRID_SUB_COUNT;
+const GRID6_COUNT: u64 = GRID4_COUNT * GRID_SUB_COUNT;
+const GRID8_START: u64 = GRID4_COUNT + GRID6_COUNT;
+const GRID_LIMIT: u64 = GRID8_START + GRID6_COUNT * 100;
+
+fn grid_to_int(g: &str) -> Option<u64> {
+    let offset = match g.len() {
+        4 => 0,
+        6 => GRID4_COUNT,
+        8 => GRID8_START,
+        _ => return None,
+    };
+    let digits = [(b'A', 18), (b'A', 18), (b'0', 10), (b'0', 10),
+                  (b'A', 24), (b'A', 24), (b'0', 10), (b'0', 10)];
+    let mut n = 0u64;
+    for (byte, (base, radix)) in g.bytes().zip(digits) {
+        let digit = byte.to_ascii_uppercase().checked_sub(base)?;
+        if digit >= radix { return None; }
+        n = n.checked_mul(u64::from(radix))?.checked_add(u64::from(digit))?;
+    }
+    offset.checked_add(n)
+}
 
 fn int_to_grid(n: u64) -> Result<String, ReadError> {
-    if n >= GRID_COUNT {
+    if n >= GRID_LIMIT {
         return Err(ReadError("template grid is outside its defined range".into()));
     }
-    let (n4, sub) = if n < GRID4_COUNT {
-        (n, None)
+    let (g6, fine) = if let Some(g8) = n.checked_sub(GRID8_START) {
+        (Some(g8 / 100), Some(g8 % 100))
     } else {
-        let x = n.checked_sub(GRID4_COUNT).ok_or_else(|| ReadError("template grid is outside its defined range".into()))?;
-        (x / GRID_SUB_COUNT, Some(x % GRID_SUB_COUNT))
+        (n.checked_sub(GRID4_COUNT), None)
+    };
+    let (n4, sub) = match g6 {
+        Some(g6) => (g6 / GRID_SUB_COUNT, Some(g6 % GRID_SUB_COUNT)),
+        None => (n, None),
     };
     let letter = |base: u8, n: u64| {
         u8::try_from(n).ok().and_then(|n| base.checked_add(n))
@@ -339,6 +337,9 @@ fn int_to_grid(n: u64) -> Result<String, ReadError> {
     if let Some(sub) = sub {
         out.push(letter(b'a', sub / 24)?);
         out.push(letter(b'a', sub % 24)?);
+    }
+    if let Some(fine) = fine {
+        out.push_str(&format!("{fine:02}"));
     }
     Ok(out)
 }
@@ -1312,19 +1313,22 @@ mod receiver_tests {
     #[test]
     fn template_grid_bounds() {
         let _request = crate::fuel::Scope::enter();
-        let rows: Value = serde_json::from_str(include_str!("../../../conformance/security/template-grid.json")).unwrap();
-        for row in rows.as_array().unwrap() {
-            let code = row["code"].as_u64().unwrap();
-            let mut raw = Vec::new();
-            push_u(&mut raw, code);
-            let result = dec_value(&mut R::new(&raw), "grid", false);
-            match row["grid"].as_str() {
-                Some(grid) => {
-                    assert!(matches!(result, Ok(SlotVal::Text(ref got)) if got == grid), "{code}");
-                    assert_eq!(grid_to_int(grid), Some(code));
-                }
-                None => assert!(result.is_err(), "{code}"),
+        let cases: Value = serde_json::from_str(include_str!("../../../conformance/security/template-grid.json")).unwrap();
+        for row in cases["wire"].as_array().unwrap() {
+            let raw = decode_hex(&format!("0801{}", row["slots_hex"].as_str().unwrap())).unwrap();
+            let r = decode_ref(&raw);
+            if let Some(grid) = row["grid"].as_str() {
+                assert!(matches!(r.unwrap().slots.get("grid"), Some(SlotVal::Text(got)) if got == grid));
+                let input = row["input"].as_str().unwrap_or(grid);
+                assert_eq!(grid_to_int(input), row["code"].as_u64());
+                let spec = json!({"slots": {"grid": input}});
+                assert_eq!(encode_ref(&spec, 1, None).unwrap(), raw, "{input}");
+            } else {
+                assert!(r.is_err(), "{row}");
             }
+        }
+        for grid in cases["invalid_text"].as_array().unwrap() {
+            assert!(encode_ref(&json!({"slots": {"grid": grid}}), 1, None).is_err(), "{grid}");
         }
     }
 

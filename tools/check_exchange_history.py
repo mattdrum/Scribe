@@ -64,6 +64,36 @@ def route_result(leg, obj, declared_count, seen, *, destination=False):
     return "hold" if declared_count == leg["limit"] and not destination else "admit"
 
 
+def check_wrapper_controls(data, obj):
+    """Read the proposed field layout inside an already-selected fixture service."""
+    raw = stream(obj)
+    for case in data["cases"]:
+        packet = bytes.fromhex(case["fields_hex"]) + raw
+        limit, count = divmod(packet[0], 16)
+        offset = 1
+        names = []
+        try:
+            for _ in range(1 + count):
+                size = packet[offset]
+                offset += 1
+                if not 1 <= size <= 15 or size > len(packet)-offset:
+                    raise ValueError("invalid station length")
+                names.append(packet[offset:offset+size].decode("ascii"))
+                offset += size
+            if packet[offset:] != raw:
+                raise ValueError("incorrect stream boundary")
+            wrapper = 1 + offset
+            leg = dict(limit=limit, origin=names[0], path=names[1:], sender=data["observed_sender"],
+                       receiver=data["receiver"], wrapper_B=wrapper, wrapped_B=wrapper+len(raw),
+                       payload_sha256=obj["sha256"])
+            seen = {obj["digest"]} if case.get("already_held") else set()
+            result = route_result(leg, obj, count, seen, destination=case.get("receiver_is_destination", True))
+        except (ValueError, IndexError):
+            result = "invalid"
+        expected = case["expected"]
+        assert result == ("admit" if expected == "admit as claimed" else expected), case["case"]
+
+
 def anchored(raw, anchors):
     """Check local fixture key binding independently of self-contained verification."""
     message = refs.parse_message(raw)
@@ -82,6 +112,7 @@ def forwarding(data, catalog):
     assert [sum(r["wrapped_B"] for r in data[k]) for k in ("outbound", "receipt_return")] == [738, 806]
     leg = data["outbound"][-1]
     card = catalog["message"]
+    check_wrapper_controls(data["wrapper_controls"], card)
     seen = set()
     assert route_result(leg, card, 3, seen, destination=True) == "admit"
     assert route_result(data["alternate"], card, 1, seen) == "duplicate" and len(seen) == 1

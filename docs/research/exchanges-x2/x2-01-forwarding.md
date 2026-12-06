@@ -20,3 +20,5 @@ The original card is 165 B, signed by KA0XTT, with ID `cf09a4d5fa1d135d`. The re
 At the originating desk, steps 1–7 leave the card awaiting a human receipt. Only step 8 supplies it. An upstream path claim can be inspected separately from the immediately received transmitter. Replaying step 9 first at KD5XHJ changes which path was seen first. The card, identifier and signature remain the same. The chair grants only an eligible queued leg. Lost link ACKs affect that leg’s delivery status.
 
 [Exact streams, path observations and expected receiver views](x2-01-forwarding.json) · [Wrapper and loop rules](../../adr/proposed-forwarding-history.md)
+
+The JSON’s `wrapper_controls` include exact candidate field bytes after service selection. The checker rejects malformed length/count, a repeated path and a false last-hop claim, holds an exhausted route and coalesces a duplicate. A plausible invented upstream call remains an unverified route claim.

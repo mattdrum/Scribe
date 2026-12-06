@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SCRIBE</title>
+  <meta name="theme-color" content="#173d33">
+  <title>SCRIBE · Editor</title>
   <meta name="description" content="Open a SCRIBE file and edit the picture the receiver draws.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%23101410' width='32' height='32'/%3E%3Cpath d='M6 22 L16 6 L26 22' fill='none' stroke='%23e6b15a' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" sizes="48x48" href="branding/scribe.png">
   <link rel="stylesheet" href="site.css">
   <link rel="stylesheet" href="appearance.css">
   <link rel="stylesheet" href="quill-monitor.css">
@@ -14,7 +15,7 @@
 </head>
 <body class="app">
   <header class="top">
-    <a class="brand" href="./">SCRIBE<small>alpha</small></a>
+    <a class="brand" href="./"><img src="branding/scribe.png" width="32" height="32" alt="">SCRIBE<small>pre-alpha</small></a>
     <div id="document-actions">
     <div class="row file-row">
       <button id="new" type="button">New</button>
@@ -42,7 +43,7 @@
   <main class="app-shell">
     <aside class="side pane editor-side" aria-label="Editor tools" tabindex="0">
       <div class="row tool-shortcuts">
-        <button type="button" id="try-quill" aria-controls="quill-chat-panel">Try QUILL</button>
+        <button type="button" id="try-quill" aria-controls="quill-chat-panel"><img src="branding/quill.png" width="22" height="22" alt="">Try QUILL</button>
         <button type="button" id="jump-draw" aria-controls="draw-panel">Draw tools ↓</button>
       </div>
       <details class="panel" id="qso-library">

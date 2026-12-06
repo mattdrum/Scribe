@@ -28,6 +28,21 @@ test("first phone screen shows the entire QSL and its byte count before either l
     await expect(panel).toHaveJSProperty("open", true);
   }
 });
+test("Pages ships the README marks for the masthead, browser tab and QUILL replay", async ({page}) => {
+  await visit(page, 390, 844);
+  const favicon = page.locator('link[rel="icon"]');
+  for (const [name, icon] of [["scribe", page.locator(".brand img")], ["quill", page.locator("#try-quill img")]]) {
+    await expect(icon).toBeVisible();
+    await expect(icon).toHaveJSProperty("naturalWidth", 48);
+    const path = await icon.getAttribute("src");
+    if (name === "scribe") await expect(favicon).toHaveAttribute("href", path);
+    const response = await page.request.get(path);
+    expect(await response.body()).toEqual(readFileSync(new URL("../../docs/media/readme-v2/branding/" + name + ".png", import.meta.url)));
+  }
+  await page.goto("/licenses.html");
+  await expect(page.locator(".brand img")).toHaveAttribute("src", "branding/scribe.png");
+});
+
 test("desktop replay starts from above the fold and bulletin always gets its own review", async ({page}) => {
   await visit(page, 1366, 850);
   const start = page.getByRole("button", {name:"Try QUILL"});

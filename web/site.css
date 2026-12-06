@@ -30,25 +30,33 @@ button { cursor: pointer; }
   gap: 1.25rem;
   padding: 0.85rem 1.25rem;
   border-bottom: 1px solid var(--line);
-  background: var(--bar);
+  background: var(--brand-bg);
   position: sticky;
   top: 0;
   z-index: 5;
 }
 .brand {
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
   letter-spacing: 0.16em;
   text-decoration: none;
-  color: var(--ink);
-  font-size: 0.95rem;
+  color: white;
+  font-size: 1.04rem;
 }
 .brand small {
   letter-spacing: 0.08em;
-  color: var(--amber);
+  color: var(--brand-highlight);
   font-size: 0.65rem;
-  margin-left: 0.4rem;
+  margin-left: 0;
   font-family: ui-monospace, "Cascadia Code", monospace;
 }
+.top .brand:hover, .top nav a, .top nav a[aria-current], .top .menu summary, .top .menu a,
+.top .bytes, .top .airtime { color: white; }
+.top :focus-visible { outline-color: var(--brand-highlight); }
+#try-quill { display: inline-flex; align-items: center; gap: .45rem; }
 nav { display: flex; gap: 0.9rem; margin-left: auto; }
 nav a {
   color: var(--muted);
@@ -358,6 +366,7 @@ body.app .meta { margin: 0; overflow: auto; max-height: 34%; }
   body.app .stage { flex: none; scroll-margin-top: 4rem; }
   body.app .top { gap: .6rem; padding: .5rem .75rem; }
   .top .bytes { font-size: 1.1rem; }
+  .brand img { width: 27px; height: 27px; }
   #mobile-actions { padding: .4rem .6rem; }
   #mobile-actions .airtime { margin: .3rem 0; }
   .editor-side .tool-shortcuts { order: -2; }

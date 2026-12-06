@@ -459,7 +459,7 @@
       324,
       196
      ],
-     "N0SIM"
+     "W1QTH"
     ],
     [
      "WIDTH",
@@ -475,7 +475,7 @@
       320,
       192
      ],
-     "N0SIM"
+     "W1QTH"
     ],
     [
      "WIDTH",
@@ -499,7 +499,7 @@
       320,
       240
      ],
-     "Cameron  *  Redford, TN  FN42"
+     "Demo Ops  *  Demo Cay    AA00"
     ],
     [
      "FILL",
@@ -544,7 +544,7 @@
         "RST"
        ],
        [
-        "K2QRP",
+        "K2XYZ",
         "2026-12-02",
         "1432",
         "14.230",
@@ -616,12 +616,12 @@
     [
      "SIG",
      1,
-     "N1VEC",
+     "W1QTH",
      {
       "$hex": "56475aa75463474c"
      },
      {
-      "$hex": "c1fc25f24fbfc445539462c1c91ee572337678e7b8bf9318d4bc4c7c3eadcbbf6ce376b1a6c5566ce6e9f9b17baa727e8c1da64f2a3e544424fbf6ae6b762105"
+      "$hex": "3ccbfde923273aabca06d0ca8dfbf2834dbea8b1d8837fa91670ca78e562ab0c889317b5d04e5365bf14a900deb49e2d31838bb167e2a983fc0746869caeb008"
      }
     ]
    ],

@@ -80,7 +80,8 @@ def robust_costs_and_demo(res):
     res["robust"] = out
 
     b = Builder(640, 512)
-    S.draw_qsl(b, b, S.qsl_fields())
+    S.draw_qsl(b, b, S.qsl_fields(), call="N4SOS", name="Demo Radio Team",
+               qth="Fictional Island  AA00")
     b.use(199, 70, 78, 3.0)
     doc = b.build(include=("H", "S", "D"))
     doc.libset = 0
@@ -210,7 +211,7 @@ def main():
     priv = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))      # demo key (public!)
     pub = priv.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
     qsl = encode(S.qsl().build(include=("H", "S", "D")))
-    sig_op = RC.sign_stream(qsl, priv, "N1VEC")
+    sig_op = RC.sign_stream(qsl, priv, "W1QTH")
     signed = qsl + frame_chunk(Chunk("r", ops=[sig_op]))
     (OUT / "qsl_signed.sbrd").write_bytes(F.as_file(signed))
     ok = RC.verify_stream(signed, {RC.key_id(pub): pub})

@@ -125,7 +125,7 @@ M17, D-STAR slow data, KG-STV, HamDRM/EasyPal, Winlink attachments, even base64 
   and a fuzzy-match helper for editors (`spec/equipment/`, SPEC section 29).
 * **Lexicon text**: ham terms (Q codes, prosigns, abbreviations, sections, phonetics, ARL texts, net phrases, greetings,
   holiday names; 807 terms citing ITU and ARRL), 13,897 names (SSA given names and 2010 Census surnames) and park references
-  coded losslessly in an `x` chunk (ext 66). `Cameron Callahan` is 8 bytes of payload, a net check-in 46 B against 60 B.
+  coded losslessly in an `x` chunk (ext 66). In the measured benchmark, one two-token name takes 8 bytes of payload, and a net check-in takes 46 B instead of 60 B.
   The encoder keeps whichever of plain text, lexicon coding and chunk compression is smallest; a shared matcher decides
   when an editor may replace wording and when it only suggests (`spec/lexicon/`, SPEC section 30).
 * **Starter pack**: 26 ready-made QSL templates (classic, minimal, contest, POTA, SOTA, DX/IOTA, satellite, holiday, SWL report, FT8, eyeball; landscape and portrait,
@@ -177,6 +177,8 @@ produces. The `.mid` files are standard MIDI exports of the same notes.
 <!-- showcase:end -->
 
 ## Sizes (measured, `scribe/results.md`)
+
+The table preserves the original comparison benchmark. Current sample-file byte counts are measured separately in the captions below.
 
 | Item | SCRIBE | Alternatives |
 |---|---|---|

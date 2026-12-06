@@ -7,8 +7,7 @@ Run from anywhere:
 
     python samples/gallery/build.py
 
-QSL cards in this gallery use N0SIM, Cameron, Redford TN, FN42. This script
-does not modify the historical sample generators.
+This script builds the gallery without modifying the historical sample generators.
 """
 from __future__ import annotations
 
@@ -141,11 +140,11 @@ def qsl_plain():
     b = Builder(640, 360, bg="white")
     b.rect(8, 8, 624, 344, stroke="#1d3557", width=2, fill="white")
     b.rect(8, 8, 624, 64, fill="#1d3557", stroke=None)
-    b.text(320, 50, CALL, size=40, align="c", font=1, tcolor="white", width=4)
-    b.text(320, 110, "Cameron   Redford, Tennessee   FN42ab", size=16, align="c", tcolor="#1d3557", width=2)
+    b.text(320, 50, "W1QTH", size=40, align="c", font=1, tcolor="white", width=4)
+    b.text(320, 110, "Demo HQ   Demo Isle   AA00aa", size=16, align="c", tcolor="#1d3557", width=2)
     b.table(40, 150, [110, 130, 70, 90, 80, 60], 32,
             [["TO", "DATE", "UTC", "MHz", "MODE", "RST"],
-             ["K2QRP", "2026-11-18", "0214", "7.074", "FT8", "-11"]],
+             ["K2XYZ", "2026-11-18", "0214", "7.074", "FT8", "-11"]],
             fill="#f4f1ea", stroke="#1d3557", tcolor="#1d3557", size=12)
     b.text(320, 280, "Rig: QRP CW/FT8    Ant: EFHW    Pwr: 5 W", size=14, align="c", tcolor="#333", width=1)
     b.text(320, 320, "73", size=28, align="c", font=9, tcolor="#b45309", width=2)
@@ -303,19 +302,19 @@ def net_roster():
 def contest_log():
     b = _paper(700, 360, "CONTEST LOG  (ADIF records in the file)", "FT8")
     rows = [["UTC", "Call", "MHz", "Sent", "Rcvd", "Grid"],
-            ["1432", "W1AW", "14.074", "FN42", "FN31", "-08"],
-            ["1436", "VE3XYZ", "14.074", "FN42", "FN03", "-12"],
-            ["1441", "K2QRP", "7.074", "FN42", "FN20", "-04"],
-            ["1502", "G4ABC", "21.074", "FN42", "IO91", "+02"]]
+            ["1432", "W1AW", "14.074", "-06", "AA01", "-08"],
+            ["1436", "WA4XAB", "14.074", "-06", "AA02", "-12"],
+            ["1441", "K2XYZ", "7.074", "-06", "AA03", "-04"],
+            ["1502", "N4SOS", "21.074", "-06", "AA04", "+02"]]
     b.table(16, 48, [70, 100, 90, 80, 80, 80], 30, rows, header=True,
             fill="#f4f1ea", stroke="#1d3557", size=12, tcolor="#1a1a1a")
     for call, mhz, sent, rcvd, grid, minute in (
-            ("W1AW", 14074000, "FN42", "-08", "FN31pr", 14 * 60 + 32),
-            ("VE3XYZ", 14074000, "FN42", "-12", "FN03", 14 * 60 + 36),
-            ("K2QRP", 7074000, "FN42", "-04", "FN20", 14 * 60 + 41)):
+            ("W1AW", 14074000, "-06", "-08", "AA01aa", 14 * 60 + 32),
+            ("WA4XAB", 14074000, "-06", "-12", "AA02", 14 * 60 + 36),
+            ("K2XYZ", 7074000, "-06", "-04", "AA03", 14 * 60 + 41)):
         b.record("QSO", RC.kv(RC.QSO, CALL=call, QSO_DATE=_days(2026, 12, 2), TIME_ON=minute,
                              FREQ=mhz, MODE=RC.MODES.index("FT8"), RST_SENT=sent, RST_RCVD=rcvd,
-                             GRIDSQUARE=RC.grid_int(grid), STATION_CALLSIGN=CALL, OPERATOR=CALL, TX_PWR=5))
+                             GRIDSQUARE=RC.grid_int(grid), STATION_CALLSIGN="W1QTH", OPERATOR="W1QTH", TX_PWR=5))
     return b
 
 
@@ -1185,7 +1184,7 @@ def hexdump(data, width=16):
 # ---------------------------------------------------------------- catalogue
 # name, factory, kind (still|anim|audio|both), blurb
 CATALOG = [
-    ("qsl_card", qsl_card, "still", "QSL card, N0SIM, Cameron, Redford, FN42"),
+    ("qsl_card", qsl_card, "still", "Illustrative QSL card"),
     ("qsl_plain", qsl_plain, "still", "Print-friendly QSL variant"),
     ("ics213", ics213, "still", "ICS-213 general message"),
     ("ics205", ics205, "still", "ICS-205 radio plan"),
@@ -1565,7 +1564,7 @@ def write_readme(rows, blurbs):
         "`.wav`, an `.mp3`, a piano-roll or waveform `_roll.png`, and a `.mid` when the clip has notes.",
         "GIFs need nothing beyond the renderer. MP3s need `ffmpeg` with libmp3lame.",
         "",
-        "QSL cards use callsign **N0SIM**, name **Cameron**, Redford, Tennessee, grid **FN42**.",
+        "The QSL cards illustrate different artwork and contact layouts.",
         "Charts and the weather front are illustrations. The pie is drawn with `PIE` because",
         "the `CHART` opcode is line, bar or scatter. `winlink_fields` and `qsl_fields` are",
         "field-only messages; the PNG is what a receiver renders once it has cached the matching template.",

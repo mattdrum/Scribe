@@ -889,13 +889,13 @@
    "overhead": 86,
    "verify": [
     [
-     "N1VEC",
+     "W1QTH",
      true
     ]
    ],
    "tampered_verify": [
     [
-     "N1VEC",
+     "W1QTH",
      false
     ]
    ],
@@ -1004,7 +1004,7 @@
    }
   },
   "lib_mismatch_demo": {
-   "bytes": 533,
+   "bytes": 537,
    "notice": "Library mismatch: symbols v2 required, v1 installed. Upgrade recommended.",
    "png": "samples/p2/lib_mismatch.png"
   },

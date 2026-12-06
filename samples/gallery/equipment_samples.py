@@ -56,14 +56,14 @@ def station_card():
     b = Builder(640, 420, bg="#f6f1e7")
     b.rect(8, 8, 624, 404, stroke="#1d3557", width=2, fill="#fbf8f1")
     b.rect(8, 8, 624, 70, fill="#1d3557", stroke=None)
-    b.text(24, 58, CALL, size=44, font=1, tcolor="white", width=4)
+    b.text(24, 58, "W1QTH", size=44, font=1, tcolor="white", width=4)
     b.text(616, 40, "STATION CARD", size=14, align="r", font=1, tcolor="#ffd23f", width=2)
-    b.text(616, 62, "Redford, Tennessee  FN42ab", size=11, align="r", tcolor="white", width=1)
+    b.text(616, 62, "Demo Isle  AA00aa", size=11, align="r", tcolor="white", width=1)
     b.text(24, 104, "EQUIPMENT", size=11, align="l", font=1, tcolor="#7a2e0e", width=2)
     b.text(344, 104, "RECENT QSOs", size=11, align="l", font=1, tcolor="#7a2e0e", width=2)
     b.table(344, 116, [74, 84, 60, 54], 24,
-            [["CALL", "MHz", "MODE", "RST"], ["W1AW", "14.074", "FT8", "-06"], ["K2QRP", "7.074", "FT8", "-11"],
-             ["VE3XYZ", "3.573", "CW", "599"], ["DL1ABC", "14.020", "CW", "579"]],
+            [["CALL", "MHz", "MODE", "RST"], ["W1AW", "14.074", "FT8", "-06"], ["K2XYZ", "7.074", "FT8", "-11"],
+             ["WA4XAB", "3.573", "CW", "599"], ["KA0XTT", "14.020", "CW", "579"]],
             fill="#f4f1ea", stroke="#1d3557", tcolor="#1d3557", size=10)
     for k, t in enumerate(("Names and specs at left are not stored as text.",
                            "Each line is a dictionary code (1-2 bytes) plus",

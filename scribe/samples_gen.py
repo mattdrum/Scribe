@@ -5,13 +5,13 @@ import random
 from scribe import Builder
 from scribe.stdlib import STDLIB_IDS as SYM
 
-CALLS = ["N1VEC", "K2QRP", "W3DX", "KD8ABC", "VE3XYZ", "G4ABC", "DL1XX", "JA1ZZ", "VK2AB",
-         "KB1XYZ", "W9EM", "N7QQ", "AA4ZZ", "K0ABC", "WB6PDQ", "F5XYZ", "EA5HV", "PY2AA"]
+CALLS = ["W1QTH", "K2XYZ", "WA4XAB", "KA0XTT", "N4SOS", "W1AW", "WB5XAB", "KC6XAA",
+         "WD4XBB", "KB0XAB", "KE4XCC", "K2QSO", "WA8XDD", "W2QTH", "W3QTH", "W4QTH", "W5QTH", "W6QTH"]
 MODES = ["SSB", "CW", "FT8", "VARA", "SSTV", "FM", "JS8", "RTTY", "PSK31"]
 BANDS = ["3.573", "7.074", "14.230", "14.074", "21.340", "28.680", "50.313", "144.200", "10.136"]
-PLACES = ["Boston, MA", "Denver, CO", "Austin, TX", "Ottawa, ON", "Leeds, UK", "Kyoto, JP",
-          "Perth, WA", "Lyon, FR", "Seattle, WA"]
-NAMES = ["Cameron", "Alice", "Bob", "Carol", "Dave", "Erin", "Frank", "Grace", "Heidi"]
+PLACES = ["Demo Isle", "Quartz Cay", "Sample Cove", "Paper Bay", "Mock Harbor", "Test Reef",
+          "Imaginary Lake", "Vector Key", "Example Ridge"]
+NAMES = ["Demo HQ", "Test Team", "Demo Ops", "Training Net", "Fixture Crew", "Example Club", "Sample Team"]
 
 
 def _r(rng):
@@ -20,15 +20,15 @@ def _r(rng):
 
 def qsl_fields(rng=None, canonical=True):
     if canonical:
-        return ["K2QRP", "2026-12-02", "1432", "14.230", "SSTV", "59"]
+        return ["K2XYZ", "2026-12-02", "1432", "14.230", "SSTV", "59"]
     rng = _r(rng)
     return [rng.choice(CALLS), f"2026-{rng.randint(1, 12):02d}-{rng.randint(1, 28):02d}",
             f"{rng.randint(0, 23):02d}{rng.randint(0, 59):02d}", rng.choice(BANDS),
             rng.choice(MODES), rng.choice(["59", "57", "599", "-12", "+03", "55", "449"])]
 
 
-def draw_qsl(c, b, vals, use_fields=False, rng=None, call="N0SIM", name="Cameron",
-             qth="Redford, TN  FN42", palette=None):
+def draw_qsl(c, b, vals, use_fields=False, rng=None, call="W1QTH", name="Demo Ops",
+             qth="Demo Cay    AA00", palette=None):
     """c: canvas (Builder or template); b: owning Builder (for gradients)."""
     rng = rng
     hue = palette or ("#0b1d51", "#5b2a86", "#ffd23f", "#ff6b35", "#3ec1d3")
@@ -74,7 +74,7 @@ def qsl(rng=None):
             ("#3e0000", "#b71c1c", "#ffffff", "#ffcc80", "#ffab91"),
             ("#102030", "#2050a0", "#e0f0ff", "#80c0ff", "#ffe080")]
     draw_qsl(b, b, qsl_fields(rng, False), call=rng.choice(CALLS), name=rng.choice(NAMES),
-             qth=rng.choice(PLACES) + "  " + rng.choice(["FN42", "DM79", "EM10", "FN25", "IO93"]),
+             qth=rng.choice(PLACES) + "  " + rng.choice(["AA00", "AA01", "AA02", "AA03", "AA04"]),
              palette=rng.choice(hues))
     return b
 

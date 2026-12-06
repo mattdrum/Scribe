@@ -2,6 +2,8 @@
 
 Assignments live here until a separate registry exists. Local and experimental ranges need no entry; third-party ranges need a row (see "Authority and reserved namespaces"). See section 24 of the core specification.
 
+The ext 67 template namespace defaults to pack 1. Its registry is dictionary 7. A REQLIB for library 1 selects Hershey fonts.
+
 ## Libraries
 
 | id | name | version | set 1 |

@@ -1,0 +1,407 @@
+[
+  {
+    "name": "alias_alpha_1",
+    "payload_hex": "000100",
+    "expect": "legacy alias 1 per §5.3"
+  },
+  {
+    "name": "alias_keyed_1",
+    "payload_hex": "080100",
+    "expect": "same alias 1 per §5.3"
+  },
+  {
+    "name": "alias_alpha_2",
+    "payload_hex": "000200",
+    "expect": "legacy alias 2 per §5.3"
+  },
+  {
+    "name": "alias_keyed_2",
+    "payload_hex": "080200",
+    "expect": "same alias 2 per §5.3"
+  },
+  {
+    "name": "alias_alpha_3",
+    "payload_hex": "000300",
+    "expect": "legacy alias 3 per §5.3"
+  },
+  {
+    "name": "alias_keyed_3",
+    "payload_hex": "080300",
+    "expect": "same alias 3 per §5.3"
+  },
+  {
+    "name": "alias_alpha_4",
+    "payload_hex": "000400",
+    "expect": "legacy alias 4 per §5.3"
+  },
+  {
+    "name": "alias_keyed_4",
+    "payload_hex": "080400",
+    "expect": "same alias 4 per §5.3"
+  },
+  {
+    "name": "alias_alpha_5",
+    "payload_hex": "000500",
+    "expect": "legacy alias 5 per §5.3"
+  },
+  {
+    "name": "alias_keyed_5",
+    "payload_hex": "080500",
+    "expect": "same alias 5 per §5.3"
+  },
+  {
+    "name": "alias_alpha_6",
+    "payload_hex": "000600",
+    "expect": "legacy alias 6 per §5.3"
+  },
+  {
+    "name": "alias_keyed_6",
+    "payload_hex": "080600",
+    "expect": "same alias 6 per §5.3"
+  },
+  {
+    "name": "alias_alpha_7",
+    "payload_hex": "000700",
+    "expect": "legacy alias 7 per §5.3"
+  },
+  {
+    "name": "alias_keyed_7",
+    "payload_hex": "080700",
+    "expect": "same alias 7 per §5.3"
+  },
+  {
+    "name": "alias_alpha_8",
+    "payload_hex": "000800",
+    "expect": "legacy alias 8 per §5.3"
+  },
+  {
+    "name": "alias_keyed_8",
+    "payload_hex": "080800",
+    "expect": "same alias 8 per §5.3"
+  },
+  {
+    "name": "alias_alpha_9",
+    "payload_hex": "000900",
+    "expect": "legacy alias 9 per §5.3"
+  },
+  {
+    "name": "alias_keyed_9",
+    "payload_hex": "080900",
+    "expect": "same alias 9 per §5.3"
+  },
+  {
+    "name": "alias_alpha_10",
+    "payload_hex": "000a00",
+    "expect": "legacy alias 10 per §5.3"
+  },
+  {
+    "name": "alias_keyed_10",
+    "payload_hex": "080a00",
+    "expect": "same alias 10 per §5.3"
+  },
+  {
+    "name": "alias_alpha_11",
+    "payload_hex": "000b00",
+    "expect": "legacy alias 11 per §5.3"
+  },
+  {
+    "name": "alias_keyed_11",
+    "payload_hex": "080b00",
+    "expect": "same alias 11 per §5.3"
+  },
+  {
+    "name": "alias_alpha_12",
+    "payload_hex": "000c00",
+    "expect": "legacy alias 12 per §5.3"
+  },
+  {
+    "name": "alias_keyed_12",
+    "payload_hex": "080c00",
+    "expect": "same alias 12 per §5.3"
+  },
+  {
+    "name": "alias_alpha_13",
+    "payload_hex": "000d00",
+    "expect": "legacy alias 13 per §5.3"
+  },
+  {
+    "name": "alias_keyed_13",
+    "payload_hex": "080d00",
+    "expect": "same alias 13 per §5.3"
+  },
+  {
+    "name": "alias_alpha_14",
+    "payload_hex": "000e00",
+    "expect": "legacy alias 14 per §5.3"
+  },
+  {
+    "name": "alias_keyed_14",
+    "payload_hex": "080e00",
+    "expect": "same alias 14 per §5.3"
+  },
+  {
+    "name": "alias_alpha_15",
+    "payload_hex": "000f00",
+    "expect": "legacy alias 15 per §5.3"
+  },
+  {
+    "name": "alias_keyed_15",
+    "payload_hex": "080f00",
+    "expect": "same alias 15 per §5.3"
+  },
+  {
+    "name": "alias_alpha_16",
+    "payload_hex": "001000",
+    "expect": "legacy alias 16 per §5.3"
+  },
+  {
+    "name": "alias_keyed_16",
+    "payload_hex": "081000",
+    "expect": "same alias 16 per §5.3"
+  },
+  {
+    "name": "alias_alpha_17",
+    "payload_hex": "001100",
+    "expect": "legacy alias 17 per §5.3"
+  },
+  {
+    "name": "alias_keyed_17",
+    "payload_hex": "081100",
+    "expect": "same alias 17 per §5.3"
+  },
+  {
+    "name": "alias_alpha_18",
+    "payload_hex": "001200",
+    "expect": "legacy alias 18 per §5.3"
+  },
+  {
+    "name": "alias_keyed_18",
+    "payload_hex": "081200",
+    "expect": "same alias 18 per §5.3"
+  },
+  {
+    "name": "alias_alpha_19",
+    "payload_hex": "001300",
+    "expect": "legacy alias 19 per §5.3"
+  },
+  {
+    "name": "alias_keyed_19",
+    "payload_hex": "081300",
+    "expect": "same alias 19 per §5.3"
+  },
+  {
+    "name": "alias_alpha_20",
+    "payload_hex": "001400",
+    "expect": "legacy alias 20 per §5.3"
+  },
+  {
+    "name": "alias_keyed_20",
+    "payload_hex": "081400",
+    "expect": "same alias 20 per §5.3"
+  },
+  {
+    "name": "alias_alpha_21",
+    "payload_hex": "001500",
+    "expect": "legacy alias 21 per §5.3"
+  },
+  {
+    "name": "alias_keyed_21",
+    "payload_hex": "081500",
+    "expect": "same alias 21 per §5.3"
+  },
+  {
+    "name": "alias_alpha_22",
+    "payload_hex": "001600",
+    "expect": "legacy alias 22 per §5.3"
+  },
+  {
+    "name": "alias_keyed_22",
+    "payload_hex": "081600",
+    "expect": "same alias 22 per §5.3"
+  },
+  {
+    "name": "alias_alpha_23",
+    "payload_hex": "001700",
+    "expect": "legacy alias 23 per §5.3"
+  },
+  {
+    "name": "alias_keyed_23",
+    "payload_hex": "081700",
+    "expect": "same alias 23 per §5.3"
+  },
+  {
+    "name": "alias_alpha_24",
+    "payload_hex": "001800",
+    "expect": "legacy alias 24 per §5.3"
+  },
+  {
+    "name": "alias_keyed_24",
+    "payload_hex": "081800",
+    "expect": "same alias 24 per §5.3"
+  },
+  {
+    "name": "alias_alpha_25",
+    "payload_hex": "001900",
+    "expect": "legacy alias 25 per §5.3"
+  },
+  {
+    "name": "alias_keyed_25",
+    "payload_hex": "081900",
+    "expect": "same alias 25 per §5.3"
+  },
+  {
+    "name": "alias_alpha_26",
+    "payload_hex": "001a00",
+    "expect": "legacy alias 26 per §5.3"
+  },
+  {
+    "name": "alias_keyed_26",
+    "payload_hex": "081a00",
+    "expect": "same alias 26 per §5.3"
+  },
+  {
+    "name": "unknown_template_39",
+    "payload_hex": "0827014c05",
+    "expect": "generic 27, retain slot 19=5"
+  },
+  {
+    "name": "unknown_template_59",
+    "payload_hex": "083b014c05",
+    "expect": "generic 40, retain slot 19=5"
+  },
+  {
+    "name": "unknown_template_79",
+    "payload_hex": "084f014c05",
+    "expect": "generic 60, retain slot 19=5"
+  },
+  {
+    "name": "unknown_template_99",
+    "payload_hex": "0863014c05",
+    "expect": "generic 80, retain slot 19=5"
+  },
+  {
+    "name": "unknown_template_119",
+    "payload_hex": "0877014c05",
+    "expect": "generic 100, retain slot 19=5"
+  },
+  {
+    "name": "unknown_template_159",
+    "payload_hex": "089f01014c05",
+    "expect": "generic 120, retain slot 19=5"
+  },
+  {
+    "name": "unknown_template_179",
+    "payload_hex": "08b301014c05",
+    "expect": "generic 160, retain slot 19=5"
+  },
+  {
+    "name": "unknown_template_199",
+    "payload_hex": "08c701014c05",
+    "expect": "generic 180, retain slot 19=5"
+  },
+  {
+    "name": "unknown_template_214",
+    "payload_hex": "08d601014c05",
+    "expect": "generic 200, retain slot 19=5"
+  },
+  {
+    "name": "unknown_template_229",
+    "payload_hex": "08e501014c05",
+    "expect": "generic 215, retain slot 19=5"
+  },
+  {
+    "name": "unknown_template_239",
+    "payload_hex": "08ef01014c05",
+    "expect": "generic 230, retain slot 19=5"
+  },
+  {
+    "name": "unknown_template_240",
+    "payload_hex": "08f001014c05",
+    "expect": "minimal/kv, retain slot 19=5"
+  },
+  {
+    "name": "unknown_template_255",
+    "payload_hex": "08ff01014c05",
+    "expect": "minimal/kv, retain slot 19=5"
+  },
+  {
+    "name": "unknown_template_777",
+    "payload_hex": "088906014c05",
+    "expect": "generic 60, retain slot 19=5"
+  },
+  {
+    "name": "unknown_template_5000",
+    "payload_hex": "088827014c05",
+    "expect": "minimal/kv, retain slot 19=5"
+  },
+  {
+    "name": "future_template_hint",
+    "payload_hex": "8889060101013d014c05",
+    "expect": "hint 61 overrides family 60"
+  },
+  {
+    "name": "unknown_style",
+    "payload_hex": "181be70700",
+    "expect": "template 27 default style"
+  },
+  {
+    "name": "unknown_theme",
+    "payload_hex": "091be70700",
+    "expect": "style default, then theme 2"
+  },
+  {
+    "name": "library_v1_default",
+    "payload_hex": "081b00",
+    "expect": "minimum 1 even if author has 2"
+  },
+  {
+    "name": "library_v2_required",
+    "payload_hex": "4802890600",
+    "expect": "minimum 2; template 777"
+  },
+  {
+    "name": "lib_version_zero",
+    "payload_hex": "48001b00",
+    "expect": "damaged"
+  },
+  {
+    "name": "unknown_header_ext_skip",
+    "payload_hex": "881b013202ffff014c05",
+    "expect": "skip key 50; slot 19=5"
+  },
+  {
+    "name": "capability_header",
+    "payload_hex": "881b010702023f00",
+    "expect": "peer version 2, caps 63; card minimum 1"
+  },
+  {
+    "name": "hash_alg_unknown",
+    "payload_hex": "881b010303fe0001014c05",
+    "expect": "unknown pin algorithm; slot 19=5"
+  },
+  {
+    "name": "bits_4_7_without_bit3",
+    "payload_hex": "101b0100",
+    "expect": "damaged"
+  },
+  {
+    "name": "unknown_switch_ignore",
+    "payload_hex": "281b0263010b01014c05",
+    "expect": "ignore switch 99, use units switch 11=1, keep slot 19=5"
+  },
+  {
+    "name": "switch_units_date_default_0B",
+    "payload_hex": "081b011401",
+    "expect": "day 1; local units and date format"
+  },
+  {
+    "name": "switch_units_date_render",
+    "payload_hex": "281b020b010c01011401",
+    "expect": "same day 1; units 1 and date format 1"
+  },
+  {
+    "name": "slot_typed_twin",
+    "payload_hex": "081b023e0755532d30303031fa01050004555302",
+    "expect": "both park fields resolve to US-0001"
+  }
+]

@@ -53,7 +53,7 @@ The alpha starter pack (dictionary 7, ext 67) has 26 "templates", 14 themes, 48 
    - v1 encoders MUST set bit 3. Receivers still accept historical alpha payloads (bits 3–7 = 0). Every shipped card, sample, gallery file, vector and cost table is rebuilt in the keyed form (§4.3).
 3. **Template ids are field schemas, grouped by family.**
    - 1–26 are **frozen legacy aliases**. Each one names a (template, style) pair. Receivers still map historical alias bytes to the same pair; v1 encoders send those aliases in the keyed form.
-   - 27–255 are the v1 schemas (1 B on air).
+   - 27–255 are append-only schema slots in the frozen §5.1 blocks (1–2 B in ULEB128).
    - 256–12287 are future schemas in **family blocks of 256**, so `family = id >> 8` and an old receiver knows the family without a table.
 4. **Styles** are numbered within the template's **style set**. Templates that share a field schema share a style set. Style 0 or absent is the template default (0 B); 1–127 cost 1 B; up to 16383 cost 2 B.
 5. **Themes** come from one **global registry**. Ids 1–14 are kept. Absent means the style's default theme (0 B). 1–127 cost 1 B and up to 16383 cost 2 B.
@@ -167,13 +167,15 @@ All of these are defined now, including types no v1 template uses yet.
 | 51 | `alt` | 1 | metres | 1–2 B | 1234 m |
 | 52 | `url` | 2 | u prefix (0 none, 1 `https://`, 2 `http://`, 3 `https://www.qrz.com/db/`, 4 `https://pota.app/#/park/`, 5 `https://sotl.as/summits/`, 6 project site, …), str rest | rest + 2 | `https://www.qrz.com/db/K4XYZ` → 8 B |
 | 53 | `qr` | 2 | QR payload source. u kind (0 = encode the slot named next, 1 = literal str). Receiver-generated region, ~0 extra B | 2 B + | QR of the url slot |
-| 54 | `image` | 2 | u kind (1 library symbol id, 2 SYMDEF id in this message, 3 IMAGE chunk index in this message, 4 cached-object hash, 8 B), u/bytes value | 2–9 B | logo = IMAGE chunk 0 |
+| 54 | `image` | 2 | u kind, then u id/index for kinds 1–3 (library symbol, SYMDEF, IMAGE). Kind 4 carries b alg and a digest prefix (alg 1: first 8 SHA-256 bytes). Unknown alg: skip the bounded value, keep its bytes and render a placeholder. Wrong size for alg 1 is malformed | 2–10 B | logo = IMAGE chunk 0 |
 | 55 | `bool` | 0 | 0 / 1 | 1 B | QRP yes |
 | 56 | `count` | 0 | non-negative count (QNI, traffic, persons) | 1–2 B | QNI 17 |
 | 57 | `percent` | 0 | 0–100 | 1 B | battery 80 |
 | 58 | `volt` | 0 | volts × 10 | 1–2 B | 13.8 V |
 | 59 | `bytes` | 2 | opaque bytes, shown as hex | len+1 | — |
 | 60–63 | reserved core | | | | |
+
+In §3.1, embedded `str` is the §2 tagged string except for calls and custom labels in keyed QSO rows, which use an unsigned byte count and raw UTF-8. In qsos2, mask bits follow the listed column order from bit 0. A call column is a byte-counted ASCII callsign. Unknown mask bits make the bounded slot opaque. NETCI carries a name only if bytes remain after flags. APRS overlays encode the ASCII overlay byte plus 2 as the table number. The six-character grid ordinal used in the eight-character formula excludes the offset 32400 (g6 = g·576 + sub).
 
 **Type id ranges:**
 
@@ -310,8 +312,8 @@ This is a versioned successor in the **same** extension id 67. The flag bits sel
 
 ```
 TPLREF = b flags
-         [u pack_id]          bit2  library id (1 = master/bundled, default when omitted; ≥ 64 = namespace, §14.3)
-         [u lib_version]      bit6  library version the sender used (§8)
+         [u pack_id]          bit2  template pack namespace (1 = master/bundled, default when omitted; ≥ 64 = namespace, §14.3)
+         [u lib_version]      bit6  minimum required pack library version (§8), omitted for v1
          u template_id                (§5)
          [u style_id]         bit4  index in the template's style set; absent = default style
          [u theme_id]         bit0  global theme id; absent = the style's default theme
@@ -329,7 +331,7 @@ slots (bit3 = 1, keyed)  = keyed_count n, n × (u key, value)   or short_list (�
 **Encoder rules:**
 
 - Registry-v1 encoders MUST set bit 3 on every payload they write. They MUST NOT emit the alpha (bit 3 = 0) slot form for any new or shipped card.
-- They SHOULD omit style, theme, switches and lib_version when these are the defaults.
+- They SHOULD omit default presentation options. Bit 6 MUST be clear for a card using only library-v1 objects. Otherwise set it and send the least library version containing every selected object/version, including fields, style, theme, switches and enum values. This is independent of the sender’s installed version. A reader accepts redundant explicit 1, treats zero as damaged, and applies §5.2 for a newer version. Key 6, if present, must agree with that minimum. Capability key 7 describes the station independently.
 - Slot order is free. If a slot is duplicated, the last one wins (unchanged).
 - A slot that repeats a typed value (for example `park2`) uses its own id.
 
@@ -341,7 +343,7 @@ slots (bit3 = 1, keyed)  = keyed_count n, n × (u key, value)   or short_list (�
    - wc 2: skip `len`.
    - wc 3: skip `len`.
 
-   A known slot whose wc matches neither its registered class nor its §3.1 custom-enum escape is treated as an unknown slot (display only), not as damage.
+   A known slot whose wc matches neither its registered class nor an allowed §3.1/§14.6 typed escape is treated as an unknown slot (display only), not as damage.
 3. If bit 7 is set, unknown header keys are skipped by length.
 4. A bit-3 = 0 payload with any of bits 4–7 set is damaged. Today's MUST-be-0 rule stays in force for unkeyed slots.
 
@@ -451,7 +453,7 @@ Templates whose field sets are compatible share a style set. A style declares th
 |---|---|---|
 | 0 | invalid | |
 | **1–26** | **legacy aliases**, frozen. Each one = (template, style), shown in §5.3 | 1 B |
-| 27–255 | v1 schemas (the catalog in §6), grouped by family block below. Unassigned ids are closed: never assigned, so an unknown id below 256 never occurs | 1 B |
+| 27–255 | v1.x may append within the frozen family blocks below. Spare ids keep their block’s generic through every later assignment | 1 B to 127, then 2 B |
 | 256–3071 | future schemas, **family f = id >> 8**, f = 1..11 | 2 B |
 | 3072–12287 | future families 12–47 (reserved) | 2 B |
 | 12288–16383 | local and experimental (family 48–63; family id taken from the hint) | 2 B |
@@ -472,7 +474,7 @@ Templates whose field sets are compatible share a style set. A style declares th
 | 9 | APRS / status | 200–214 | 2304–2559 | 200 `status` |
 | 10 | Station | 215–229 | 2560–2815 | 215 `station` |
 | 11 | Satellite | 230–239 | 2816–3071 | 230 `sat-qso` |
-| — | reserved v1 spares | 240–255 | — | `minimal` |
+| — | global spares (open for append, frozen minimal fallback) | 240–255 | — | `minimal` |
 | 0 | global minimal | — | — | 27 `qsl` with style `minimal` (the alpha `minimal-l`). For non-QSL data: a generic label/value card (style `kv`) |
 
 ### 5.2 Fallback algorithm (receiver)
@@ -484,7 +486,8 @@ render(card):
   T = template_id
   if T unknown:
       T' = hdr hint(1) if present and known
-           else family_generic[T >> 8] if T >= 256 and family known
+           else generic of the frozen §5.1 block for 27 <= T <= 255
+           else family_generic[T >> 8] if 256 <= T < 12288 and family known
            else MINIMAL                                  # 27 + style kv for non-QSL slots
       warn("library vN or newer"); fallback = true
   S = style_id in style_set(T)  (or T' default style if T was replaced)
@@ -808,9 +811,10 @@ All of these fit in a single Rattlegram FM frame group well under the 77 B / 1.6
 ## 8. Library versioning and hashing
 
 - **Library** = templates, styles, themes, slot and type registry, and enum tables. A complete copy is bundled with every app, and later versions can be hot-loaded without an app upgrade (§8.1).
-  - Library id 1. It carries `lib_version` (u, starting at 1 for registry v1) and is **append-only**.
+  - Template namespace `pack_id = 1` is the master. Stream library id 1 continues to select Hershey fonts. These registries are independent. The pack carries `lib_version` (u, starting at 1 for registry v1) and is **append-only**.
   - New ids get a new version. Nothing is ever renumbered or removed, and `tools/build_starter.py --check` is extended to cover templates, styles and themes.
   - A changed design of an existing style or theme is a **new object version**. Same id, new hash. The old version stays in the library so stored cards re-render the same way. Cards may pin it by sending hash key 4/5 (§4.2).
+- The v1 baseline manifest indexes the objects actually shipped on main. Legacy aliases refer to the compiled SBTP file as one distribution asset. Independent composed styles enter the next published distribution. For baseline JSON objects, canonical bytes are UTF-8, keys sorted by Unicode scalar, no whitespace, standard JSON string escapes (non-ASCII literal), finite decimal numbers in plain notation without insignificant fractional zeroes, and zero rendered as 0. The file digest covers exact repository bytes. The inventory checker recomputes each object and file hash. A draft inventory confers no signing authority.
 - **Master reference.** The GitHub repository **`mattdrum/Scribe`** is the master (ADR 0008 publishing authority). The signed library manifest is published from that repo. **Matthew holds the project signing key.** Apps treat only a manifest signed by that key as master. A third-party or unsigned manifest is never master.
 - **Object hash:** digest of the canonical compiled object, prefixed by an **algorithm id** (§14.1). Algorithm 1 is SHA-256 (the same id as HASH op 0xA9 / ADR 0004). Canonical means sorted-key JSON (UTF-8, no whitespace) for definitions, plus the compiled `T` bytes for styles.
   - The manifest lists `alg` and the full digest per object.
@@ -818,7 +822,7 @@ All of these fit in a single Rattlegram FM frame group well under the 77 B / 1.6
 - **Manifest:** `spec/library/manifest-v{n}.json`. It lists every object with id, version, hash, family/set and fallback. It is signed `manifest.json.sig` (Ed25519, ADR 0004), and the manifest hash is listed in `spec/registry.md`.
 - **Compiled library:** `library-v{n}.sbtl`, containing one record per template, style and theme (composed at render time), together with dictionary 4 (forms).
   - Size: alpha 364 baked chunks (about 17.8 KB) → roughly 26 styles + 14 themes. The estimate is under 8 KB for the alpha content; **TODO: measure and report during implementation**.
-  - **TODO:** decide whether the library keeps dictionary id 7 or gets a new one. The proposal is to keep 7, version 2.
+  - Dictionary id 7 remains starter. Version 1 names the published JSON/SBTP pair. The first composed distribution takes dictionary version 2 when its bytes are published. Dictionary distribution version and the template library version on a card advance independently.
 
 ### 8.1 Library updates without a software upgrade
 
@@ -893,7 +897,7 @@ The receiver requests each layer **separately**. Typically it asks for the theme
 
 ## 10. Conformance vectors
 
-Vectors live in `spec/starter/vectors.json`, renamed to `spec/library/vectors.json`, with known-answer bytes from the reference encoder. Rust and Python must match.
+Historical vectors stay at their published paths. The freeze fixtures in `spec/library/freeze/` give literal bytes and expected interpretations for independent readers. Rust and Python must match.
 
 | vector | proves |
 |---|---|
@@ -1047,6 +1051,7 @@ Every template, style, theme, slot, type and namespace id is append-only.
 Each field type has a **semantic version** (`sem_ver`), starting at 0 for the encodings in §3.1. Meaning can evolve (for example a contest exchange layout) without burning a type id.
 
 - `sem_ver` 0 is implicit on wc 0, 1 and 2: **0 extra bytes**, encodings unchanged.
+- For types 13–59 a writer MUST use wc 3 until a reviewed conformance vector binds the exact semantic encoding and registered class for the variant being emitted. A typed-only fixture qualifies only that escape. In wc 3, use the registered value body without an enclosing wc 2 length. Unassigned semantics stay opaque. Types 15, 26 and 32 reserve wc 3 / version 0 for their existing custom UTF-8 label. Use the standard index in wc 0 only with its vector.
 - A non-zero `sem_ver` MUST use wc 3: `u type_id`, `u len`, bytes = `u sem_ver` + payload. wc 3 with `sem_ver` 0 is also valid and decodes as the v1 type.
 - An unknown `sem_ver` is **skippable**: the receiver skips `len`, lists the slot in extras as "newer variant of type T", and keeps the bytes for a byte-exact round trip. It MUST NOT parse the payload as version 0.
 

@@ -1,7 +1,9 @@
 // Local application files only. These are not SCRIBE wire records.
 export const FILE_CAP = 131072;
 export const MAX_FIELDS = 24;
+export const PENDING_FORM_KEY = "scribe.pending-local-form";
 const FORMAT = "scribe-local-form";
+const SCRIBE_MAGIC = [0x89, 0x53, 0x43, 0x52, 0x42, 0x0d, 0x0a, 0x1a];
 const idPattern = /^[a-z][a-z0-9_-]{0,31}$/;
 const controls = Object.freeze({
   text: "Text", long: "Long text", boolean: "Yes / No",
@@ -109,6 +111,19 @@ export async function makeForm(schema, answers) {
     schemaHash, schema: canonical };
   if (answers !== undefined) doc.answers = answersOf(canonical, answers);
   return doc;
+}
+// A local form file carries its own definition. Null means this is not one:
+// a SCRIBE drawing stays a drawing, and its text is never turned back into controls.
+export function localFormText(bytes) {
+  if (!(bytes instanceof Uint8Array)) return null;
+  if (bytes.length >= SCRIBE_MAGIC.length && SCRIBE_MAGIC.every((byte, index) => bytes[index] === byte)) return null;
+  let text;
+  try { text = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+  catch { return null; }
+  const start = text.trimStart();
+  if (!start.startsWith("{")) return null;
+  if (!/"format"\s*:\s*"scribe-local-form"/.test(start.slice(0, 512))) return null;
+  return text;
 }
 export async function readForm(text) {
   requireThat(typeof text === "string" && text.length <= FILE_CAP &&

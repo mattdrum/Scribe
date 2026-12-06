@@ -59,8 +59,14 @@ The exported .sbrd contains a drawing a recipient can read.
    SCRIBE prompts the operator to review or export it in the earlier app. Saves dated
    after the filter’s cutoff remain eligible for automatic recovery.
 5. In supported browsers, **Download response** is a separate portable export.
-   Android hides it until a native export flow is qualified. In-app save
-   and reopening do not rely on Downloads. Portable files carry the
+   On Android, **Save editable response** is in the form actions and writes
+   that same file through the system document picker. **Save .sbrd** stays
+   the readable drawing and does not restore form controls. Opening the
+   editable file from Workspace restores that saved schema hash and its
+   answers in the form editor. The hash identifies the version; the title
+   does not. A file whose version is unknown or does not match its
+   definition is reported and is not opened as a different form.
+   In-app save and reopening do not rely on Downloads. Portable files carry the
    exact definition and full SHA-256 version so a cold device needs no
    library. A hash binds a response to a definition, not to a trusted source.
 
@@ -91,7 +97,8 @@ drawing. Tabs and empty paragraphs survive in its TEXT operations. Each
 line break in this transcript follows the page layout, including word wrap.
 The editable response JSON retains the answer as entered. On desktop,
 **View document** opens the prepared response for export. On Android,
-**Save .sbrd** passes its bytes to the system document picker.
+**Save .sbrd** passes its bytes to the system document picker. **Save
+editable response** passes the local form file to that same picker.
 
 Real Android/iOS keyboard, file picker, native save, and offline mobile testing
 are not qualified by Chromium touch-viewport tests. No survey tally,

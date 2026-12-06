@@ -348,6 +348,7 @@ test("a phone saves in SCRIBE and reopens after reload without using Downloads",
     await page.getByRole("group", { name: "Exercise notes" }).getByRole("textbox").fill(note);
     await page.getByRole("button", { name: "Preview answers" }).tap();
     await expect(page.getByRole("button", { name: "Download response" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Save editable response" })).toBeVisible();
     await page.getByRole("button", { name: "Save in SCRIBE" }).tap();
     await expect(page.getByRole("status")).toContainText("Response saved in SCRIBE");
     await expect(page.getByRole("heading", { name: "Saved responses", exact: true })).toBeVisible();

@@ -15,6 +15,7 @@ import { prepareScore, previewDuration, previewFps, scheduleScore } from "./audi
 import * as editor from "./editor.js";
 import * as fm from "./fm.js";
 import { boundedCaptureSize, checkInputSize, checkUtf8Size, fetchBytes, fetchJson, MAX_INPUT_BYTES, readBase64Bytes, readFileBytes } from "./receive-input.mjs";
+import { PENDING_FORM_KEY, localFormText, readForm } from "./custom-form-model.mjs";
 
 const $ = (id) => document.getElementById(id);
 let core = null;
@@ -671,7 +672,19 @@ async function openLocalFile(f) {
   const fromSend = location.hash === "#send";
   if (!f || !canReplace()) return;
   try {
-    await openBytes(await readFileBytes(f, inputLimit()), f.name, null, { transferComplete: true, navigate: !fromSend });
+    const bytes = await readFileBytes(f, inputLimit());
+    const formText = localFormText(bytes);
+    if (formText !== null) {
+      try { await readForm(formText); }
+      catch (error) {
+        if (error instanceof SyntaxError) throw new Error("Unsupported local form file.");
+        throw error;
+      }
+      sessionStorage.setItem(PENDING_FORM_KEY, formText);
+      location.assign("custom-forms.html?open=device");
+      return;
+    }
+    await openBytes(bytes, f.name, null, { transferComplete: true, navigate: !fromSend });
     if (fromSend) {
       const url = new URL(location.href);
       url.searchParams.delete("example");
@@ -679,7 +692,10 @@ async function openLocalFile(f) {
       history.replaceState(null, "", url);
       route(true);
     }
-  } catch (err) { showOpenError(err); }
+  } catch (err) {
+    sessionStorage.removeItem(PENDING_FORM_KEY);
+    showOpenError(err);
+  }
 }
 // Android document providers can label .sbrd as application/octet-stream.
 // Let the native picker show it; openLocalFile still enforces the input cap and decodes the bytes.

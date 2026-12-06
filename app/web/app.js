@@ -403,10 +403,6 @@ function show(view, renderedBytes = null) {
   player.reset();
   const media = player.configure(view, view.audio?.length ? docOf(renderedBytes ?? current.bytes) : null);
   document.title = "SCRIBE · " + $("document-title").textContent;
-  const extra = $("extra-fields");
-  const rowsToShow = view.extra_fields || [];
-  extra.hidden = !rowsToShow.length;
-  extra.querySelector("pre").textContent = rowsToShow.map(row => `${row.label}: ${row.value}`).join("\n");
   const ul = $("notices");
   ul.innerHTML = "";
   const notices = [...(view.notices || [])];

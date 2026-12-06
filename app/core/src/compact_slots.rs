@@ -6,17 +6,6 @@ use crate::keyed_slots::{self as wire, Field, Value};
 use crate::read::{ReadError, R};
 
 #[deny(clippy::arithmetic_side_effects)]
-pub(crate) fn tagged_bytes<'a>(r: &mut R<'a>) -> Result<std::borrow::Cow<'a, [u8]>, ReadError> {
-    let tag = r.u()?;
-    let len = usize::try_from(tag >> 1).map_err(|_| ReadError("slot text length".into()))?;
-    let bytes = r.raw(len)?;
-    if tag & 1 == 0 {
-        Ok(std::borrow::Cow::Borrowed(bytes))
-    } else {
-        Ok(std::borrow::Cow::Owned(crate::stx::decode(bytes)?.into_bytes()))
-    }
-}
-
 pub(crate) fn class(id: u64) -> Option<u8> {
     match id {
         2 | 3 | 12 | 14..=18 | 21..=30 | 32..=34 | 36 | 41 | 45..=47 => Some(2),
@@ -130,8 +119,8 @@ pub(crate) fn unpack(r: &mut R) -> Result<Vec<u8>, ReadError> {
                         Value::Bytes(inner.raw(n)?)
                     }
                     Some(2) => {
-                        text = tagged_bytes(&mut inner)?;
-                        Value::Bytes(&text)
+                        text = crate::decode::tstr(&mut inner)?;
+                        Value::Bytes(text.as_bytes())
                     }
                     _ => return Err(ReadError("undefined compact field".into())),
                 };

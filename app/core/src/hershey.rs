@@ -59,7 +59,7 @@ fn decode_fonts(bytes: &[u8]) -> Option<Vec<Font>> {
 pub fn font(id: usize) -> &'static Font {
     static EMPTY: Font = Font { glyphs: Vec::new() };
     let f = fonts();
-    f.get(id).or_else(|| f.first()).unwrap_or(&EMPTY)
+    f.get(id).or_else(|| f.last()).unwrap_or(&EMPTY)
 }
 
 pub fn has_char(fid: usize, ch: char) -> bool {
@@ -169,13 +169,6 @@ pub fn place(fid: usize, s: &str, x: f64, y: f64, size: f64, talign: u8) -> (Vec
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn unknown_ids_use_font_zero() {
-        for id in [super::fonts().len(), usize::MAX] {
-            assert!(std::ptr::eq(super::font(id), super::font(0)));
-        }
-    }
-
     use super::*;
 
     #[test]

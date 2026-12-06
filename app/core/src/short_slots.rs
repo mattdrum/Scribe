@@ -52,12 +52,12 @@ fn row_text(r: &mut R, w: &mut W, to_short: bool) -> Result<(), ReadError> {
     if to_short {
         w.tstr(text(wire::blob(r)?)?);
     } else {
-        let s = compact_slots::tagged_bytes(r)?;
+        let s = crate::decode::tstr(r)?;
         if !crate::fuel::charge(s.len().saturating_add(10)) {
             return Err(ReadError(crate::fuel::EXHAUSTED.into()));
         }
         w.u(s.len() as u64);
-        w.raw(&s);
+        w.raw(s.as_bytes());
     }
     Ok(())
 }
@@ -169,11 +169,11 @@ pub(crate) fn decode_list(r: &mut R) -> Result<Vec<u8>, ReadError> {
             Some(0) => {
                 let n = wire::uint(r)?;
                 if let Some((type_id, _)) = enum_other(id).filter(|(_, other)| *other == n) {
-                    s = compact_slots::tagged_bytes(r)?;
+                    s = crate::decode::tstr(r)?;
                     Value::Typed {
                         type_id,
                         version: 0,
-                        payload: &s,
+                        payload: s.as_bytes(),
                     }
                 } else {
                     Value::Unsigned(n)
@@ -185,8 +185,8 @@ pub(crate) fn decode_list(r: &mut R) -> Result<Vec<u8>, ReadError> {
                 Value::Bytes(&body.b)
             }
             Some(2) => {
-                s = compact_slots::tagged_bytes(r)?;
-                Value::Bytes(&s)
+                s = crate::decode::tstr(r)?;
+                Value::Bytes(s.as_bytes())
             }
             _ => return Err(ReadError("undefined short slot tag".into())),
         };

@@ -161,9 +161,6 @@ class Text:
     equip_version: int = 1
     versions: bool = False
     dict_versions: tuple = ()     # ((dict_id, version), ...): flag 8, SPEC 32.2
-    # A future phrase has dictionary-defined arity. Preserve the unparseable suffix of ext 66.
-    trailing_segments: int = 0
-    opaque_tail: bytes = b""
 
 
 def encode(t: Text) -> bytes:
@@ -183,10 +180,9 @@ def encode(t: Text) -> bytes:
         for i, v in t.dict_versions:
             w.u(i)
             w.u(v)
-    w.u(len(t.segments) + t.trailing_segments)
+    w.u(len(t.segments))
     for s in t.segments:
         _wseg(w, s)
-    w.raw(t.opaque_tail)
     return bytes(w.b)
 
 
@@ -201,15 +197,13 @@ def decode(b: bytes, *, fuel=None) -> Text:
     box = tuple(r.u() for _ in range(4)) if fl & FL_BOX else None
     lv, ev = (r.u(), r.u()) if fl & FL_VERS else (VERSION, 1)
     dv = tuple((r.u(), r.u()) for _ in range(r.u())) if fl & FL_DICTS else ()
-    remainder = []
-    segs = _rsegs(r, r.u(), True, remainder=remainder)
-    return Text(segs, box, bool(fl & FL_UPPER), lv, ev, bool(fl & FL_VERS), dv,
-                *(remainder or (0, b"")))
+    segs = _rsegs(r, r.u(), True)
+    return Text(segs, box, bool(fl & FL_UPPER), lv, ev, bool(fl & FL_VERS), dv)
 
 
-def _rsegs(r, n, phrases, *, remainder=None):
+def _rsegs(r, n, phrases):
     segs = []
-    for i in range(n):
+    for _ in range(n):
         v = r.u()
         sp = bool(v & 4)
         k = v & 3
@@ -236,10 +230,6 @@ def _rsegs(r, n, phrases, *, remainder=None):
                 pv = r.u()
                 from . import dicts as D
                 tpl = D.phrase(pv >> 1)
-                if tpl is None and remainder is not None:
-                    segs.append(Seg("phrase", (pv >> 1, bool(pv & 1), []), sp))
-                    remainder.extend((n - i - 1, r.raw(r.end - r.p)))
-                    break
                 if tpl is None:
                     raise ValueError(f"phrase {pv >> 1} is newer than this receiver's phrase book")
                 slots = [_rsegs(r, r.u(), False) for _ in range(tpl.count("{}"))]

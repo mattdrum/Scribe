@@ -214,7 +214,6 @@ class Interpreter:
         if hasattr(self.be, "set_object_failure"):
             self.be.set_object_failure(self._object_failure)
         self.warnings = []
-        self.extra_fields = []
         self.geo = {"WPT": {}, "ROUTE": {}, "GTRACK": {}, "AREA": {}}   # map records (maps.py)
         self.notices = []
         self.attributions = []     # raster basemap credits, painted last so no overlay hides them
@@ -612,25 +611,13 @@ class Interpreter:
         if ref is None:
             return
         pack = TR.get_pack(ref.pack_id)
-        resolved = pack.resolve(ref) if pack else None
-        alias = resolved[0] if resolved else None
-        places = pack.templates.get(alias, {}).get("slots", ()) if pack else ()
-        rows = TR.extra_fields(ref, places, fuel=self.budget.fuel)
-        self.extra_fields.extend(rows)
-        if resolved and resolved[3]:
-            self.warnings.append(resolved[3])
         try:
-            if alias is None:
+            if pack is None:
                 raise KeyError(ref.template)
-            t, f = pack.expand(ref, resolved)
+            t, f = pack.expand(ref)
         except KeyError:
             title, lines, notice = TR.fallback_lines(ref, pack)
-            if resolved:
-                title = resolved[2]
-            else:
-                self.warnings.append(notice)
-            if rows:
-                lines = [f"{row['label']}: {row['value']}" for row in rows]
+            self.warnings.append(notice)
             if not self.w:
                 self.w, self.h = 640, 400
                 self.be.begin(self.w, self.h)
@@ -2144,7 +2131,7 @@ def render_png(doc, path=None, scale=1.0, size=None, templates=None, t=0.0, page
         raise
     if info is not None:
         info.update(links=it.links, pages=it.pages, incomplete=it.incomplete,
-                    warnings=it.warnings, notices=getattr(it, "notices", []), extra_fields=it.extra_fields)
+                    warnings=it.warnings, notices=getattr(it, "notices", []))
     if path:
         if be.surface is None:
             raise ValueError("the document has no canvas (no H chunk): nothing to write")

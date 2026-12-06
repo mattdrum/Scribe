@@ -17,3 +17,8 @@ frame, incomplete form dictionary, drill omission versus valid explicit
 choice, display-only date, every empty art behavior and Core raster
 fallback. Verify original alpha behavior and the same complete TPLREF
 budgets. S1 approves a proposed allocation, not a release.
+
+Palette addendum: `python conformance/wp1-provisional/check_palette.py`
+checks the isolated policy-selection cases, independent contrast anchors
+and all 13 sample pairs. It does not qualify a real palette renderer,
+unbounded image backing, exact pin verification, or older app UI behavior.

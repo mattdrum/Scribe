@@ -112,6 +112,11 @@ for label,data,sec_rx in (("QSL",Q,r"^## (\d+)\."),("Templates",T,r"^### (2\.\d+
         else: continue
         out.append(f"| {label} §{sec} | {item} | {gate} |")
         seen.append((label,sec))
+for line in Q.splitlines():
+    if line.startswith("| QSL-R2-"):
+        _, key, family, *_ = (v.strip() for v in line.split("|"))
+        out.append(f"| QSL §7 | {key} / {family} | WP1 palette policy and unassigned ranges; WP3 curation and both appearance gates |")
+        seen.append(("QSL","7"))
 out += ["", "Enumerated rows: " + ", ".join(f"{a} §{b}: {seen.count((a,b))}"
                                          for a,b in dict.fromkeys(seen)) + ".", "",
  "### Source checks and outstanding proof", "",

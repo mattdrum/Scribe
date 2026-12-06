@@ -199,3 +199,80 @@ to ship. No case or limit is removed from the alpha budget gate.
 P1 slots; select old-reader policy for drill and extended net/exchange
 fields; confirm artwork bounds, switch 15 and proposed style conflicts;
 approve no emission pending actual table reconciliation and bound ALT.
+
+## Matthew's Dec 5 addition: palette policy (provisional)
+
+A **style** chooses geometry, layout, artwork, symbol treatment and
+typography. A **theme** supplies palette role colors only; it does not
+reflow fields, swap art, change a font, or reinterpret data. Printed marks
+and color-coded items must also have text, shape or another non-color cue.
+Keep the existing style/theme selects and pin keys; no extra on-air key,
+opcode, header, charge or default byte. The change is to hash-pinned
+library definitions. An older reader may still display an allowed theme
+normally; it is not entitled to claim the appearance is exact for an
+invalid combination. Preserve the authored request and show a notice
+when presentation falls back.
+
+Proposed canonical, sorted-key JSON inside the style definition:
+`"palette_policy":{"kind":"any"}`,
+`{"kind":"curated","ids":[...]}`, or
+`{"kind":"fixed","ids":[...]}`. `ids` is absent for any, 2–8 unique
+ascending global theme IDs for curated, and exactly one for fixed. The
+existing `default_theme` is mandatory for new styles and must be in the
+allowed set; absence of the policy on an old style means any. A color
+theme's role mapping includes both dark and light appearances with
+identical role names; a legacy single palette remains usable only as
+its declared appearance. A single fixed palette identity can carry
+both appearances without turning into two theme IDs. Resolve explicit
+appearance for previews and export; record which appearance produced
+a golden. Never resolve a bad pin by changing the pinned object.
+
+| Policy | Writer and picker | Receiver |
+|---|---|---|
+| any | Offer every qualified palette; omit explicit default | Apply verified request or verified default, with notice on bad/unavailable explicit request |
+| curated | Offer only listed palettes; omit first-choice default | Disallowed request renders with verified default and notice; preserve the request |
+| fixed | Do not expose a palette override; omit the field | Same, but use the single verified palette; equivalent legacy explicit selection is valid and preserved |
+
+Order: validate style hash/version → admit its policy → check availability
+and pin of requested theme → allowed/default resolution → select appearance.
+A malformed or unknown policy invalidates the style descriptor and uses the
+existing fallback style, with notice. A missing or invalid allowed default
+uses the existing safe independent style/theme fallback with notice, not a
+different palette silently advertised as the chosen theme. If the chosen
+palette lacks requested dark/light appearance, use its available qualified
+variant with an appearance notice; never recolor on the fly. Handmade
+overrides remain subject to the same contrast/role gate; WP3 must define
+how unqualified overrides are identified without claiming readable output.
+Any/curated/fixed, ordered list, and both appearances are hash inputs;
+changing these creates a version, retaining the old object. Reject
+unbounded list sizes, unrecognized role sets and unvalidated RGB before
+hashing/rendering remote definitions; use pre-debit and existing ledger.
+Signature/authorization behavior is unchanged.
+
+**Contrast gate.** Convert sRGB channels (c\in[0,1]) to linear using
+(c/12.92) when (c\le0.04045), otherwise
+(((c+0.055)/1.055)^{2.4}). Relative luminance is
+(0.2126R+0.7152G+0.0722B); contrast is
+((L_\mathrm{lighter}+0.05)/(L_\mathrm{darker}+0.05)).
+Every actual text/accent/secondary text pair must reach 4.5:1 in **both**
+appearances; essential graphics and boundaries require at least 3:1
+against adjacent colors. If foreground is over art, test the composited
+worst-case background or require a qualified opaque text backing surface.
+Do not test only the best-looking or default theme. See [WCAG
+contrast minimum](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)
+and [non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html).
+A failure disqualifies the palette/appearance or the style that misuses
+the roles; never silently remove a palette from an any-policy picker.
+The [review palette vectors](../../conformance/wp1-provisional/palette-vectors.json)
+exercise policy, default, unknown/disallowed request and contrast logic
+offline; no production behavior is implemented.
+
+**Reserved family ranges.** See the [catalog](../research/QSL_STYLE_CATALOG_V1.md)
+for proposed two-byte ranges. Reserve ranges in the style set, not a global
+registry; no assignments now, keep the entire reserved block outside
+ordinary append allocation. First curated styles still append from each
+set's next ID (e.g. QSL 26), prioritizing 1–127. Future family variants can
+consume a reserved range only by append in that block plus registry
+versioning, conformance and approval. Do not backfill, shift existing IDs
+or change the 26 legacy aliases. Verify actual occupied ranges across
+drafts before reservation is ratified.

@@ -1,0 +1,27 @@
+{
+  "provisional": true,
+  "known": [20, 21, 22, 23],
+  "cases": [
+    {"name":"legacy accepts any", "policy":null, "default":20, "request":22, "expected":[22,false]},
+    {"name":"any omitted default", "policy":{"kind":"any"}, "default":20, "request":null, "expected":[20,false]},
+    {"name":"any explicit known", "policy":{"kind":"any"}, "default":20, "request":23, "expected":[23,false]},
+    {"name":"any explicit unavailable", "policy":{"kind":"any"}, "default":20, "request":25, "expected":[20,true]},
+    {"name":"curated allowed", "policy":{"kind":"curated","ids":[20,22]}, "default":20, "request":22, "expected":[22,false]},
+    {"name":"curated outside set", "policy":{"kind":"curated","ids":[20,22]}, "default":20, "request":21, "expected":[20,true]},
+    {"name":"fixed omitted", "policy":{"kind":"fixed","ids":[21]}, "default":21, "request":null, "expected":[21,false]},
+    {"name":"fixed equivalent explicit", "policy":{"kind":"fixed","ids":[21]}, "default":21, "request":21, "expected":[21,false]},
+    {"name":"fixed outside set", "policy":{"kind":"fixed","ids":[21]}, "default":21, "request":20, "expected":[21,true]},
+    {"name":"curated duplicate", "policy":{"kind":"curated","ids":[20,20]}, "default":20, "request":null, "expected":[null,true]},
+    {"name":"curated descending", "policy":{"kind":"curated","ids":[22,20]}, "default":20, "request":null, "expected":[null,true]},
+    {"name":"curated oversized", "policy":{"kind":"curated","ids":[20,21,22,23,24,25,26,27,28]}, "default":20, "request":null, "expected":[null,true]},
+    {"name":"any carrying ids", "policy":{"kind":"any","ids":[20]}, "default":20, "request":null, "expected":[null,true]},
+    {"name":"fixed wrong default", "policy":{"kind":"fixed","ids":[21]}, "default":20, "request":null, "expected":[null,true]},
+    {"name":"unknown policy", "policy":{"kind":"later"}, "default":20, "request":22, "expected":[null,true]},
+    {"name":"default palette unavailable", "policy":{"kind":"curated","ids":[25,26]}, "default":25, "request":null, "expected":[null,true]}
+  ],
+  "contrast": [
+    {"a":"#000000","b":"#ffffff","ratio":21},
+    {"a":"#777777","b":"#ffffff","ratio":4.478089453577214},
+    {"a":"#757575","b":"#ffffff","ratio":4.607518093747377}
+  ]
+}

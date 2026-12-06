@@ -525,3 +525,31 @@ Retrieved 2026-12-05 unless noted. Items marked (snippet) were seen only as sear
 - [S20] EME signal reports (T M O R) (snippet): https://pa0ehg.com/procedur.htm ; EME report and QSL guide (snippet): https://qsl.net/bandasaltas/files/EME%20Reporte%20de%20Senales%20y%20QSLs.pdf
 
 **Not verified / judgment calls (flagged in the text):** the SSTV legibility numbers in §3.5 and the 16-line header treatment on 320×256 frames; the QRP and MARS rows (no authoritative source fetched); the eQSL sizes come from a third-party summary of eQSL's own page; the Japanese card guide and EME pages were seen as excerpts only.
+
+## 7. Matthew's Dec 5 addition: art-led families and palette policies
+
+These eleven rows supplement the earlier coverage table; keep every
+original row. They name style families, not new template schemas or IDs.
+The scope in the right-hand column is also the initial **proposed** reservation
+for future variants only (per style set). Assignment and reservation both
+wait for review. The normal curated first wave uses unreserved append IDs.
+
+| Catalog key | Family | Use or existing coverage relationship | Proposed palette policy | Proposed reservable block (inclusive) |
+|---|---|---|---|---|
+| QSL-R2-01 | Tropical / Island | IOTA reference and island name; photo or relief silhouette | curated: lagoon, sunset, palm | QSL, PORTABLE 256–271 |
+| QSL-R2-02 | Mountains / Summit | SOTA activation, summit label, elevation profile | curated: summit, clean | QSL, PORTABLE 272–287 |
+| QSL-R2-03 | Parks / Forest | POTA activation, park name and locator | curated: forest, camp | QSL, PORTABLE 288–303 |
+| QSL-R2-04 | Lighthouse / Coastal | visible lighthouse name/reference, landmark hero | curated: beacon, lagoon | QSL, PORTABLE 304–319 |
+| QSL-R2-05 | Aurora / Polar | auroral/remote operation, stylized aurora band | curated: polar, observatory | QSL 320–335 |
+| QSL-R2-06 | Night Sky | EME/meteor scatter, night illustration (not a propagation claim) | curated: observatory, polar | QSL 336–351 |
+| QSL-R2-07 | Field Day / Tent | portable QSL or contest card, equipment and site illustration | curated: camp, forest | QSL, CONTEST 352–367 |
+| QSL-R2-08 | Desert / Canyon | portable/county route or landscape artwork | curated: canyon, sunset | QSL, PORTABLE 368–383 |
+| QSL-R2-09 | Satellite / Space | pass or satellite QSO, named satellite and optional orbital motif | curated: orbital, observatory | QSL, SAT 384–399 |
+| QSL-R2-10 | Vintage QSL | heritage type and rules, not simulated damage to the text | fixed: letterpress | QSL 400–415 |
+| QSL-R2-11 | Minimal / Modern | generic compact QSL, any qualified theme | any | QSL 416–431 |
+
+All eleven target WP3 curation and the coverage gate; WP1 proposes
+[palette policy and reservations](../adr/0013a-template-registry-addendum.md).
+Original taxonomy and 130-row count describe the source catalog; the eleven
+supplemental keys bring the QSL coverage checklist to 141 rows, without
+pretending that overlapping designs have already been qualified.

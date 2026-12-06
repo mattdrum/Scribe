@@ -35,7 +35,7 @@ Fuzzing is evidence of resilience, not proof of security.
 
 ## Changes visible to implementers
 
-- ADR 0013 addendum proposes registry gaps, alias corrections, types and slots, a drill marker, and art regions (draft, WP1).
+- ADR 0013 addendum proposes registry gaps, alias corrections, types and slots, a drill marker, art regions, and palette policy (draft, WP1).
 
 - Decoded template JSON and conformance references include `tcrc`, the CRC of the received T payload. A form renders only when both its template ID and CRC match. No wire-format change.
 

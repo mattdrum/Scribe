@@ -61,4 +61,6 @@ jobs:
       - name: Samples and previews do not name a real station
         run: python tools/check_preview_privacy.py
       - name: WP1 provisional registry vectors (offline; no production allocation)
-        run: python conformance/wp1-provisional/check.py
+        run: |
+          python conformance/wp1-provisional/check.py
+          python conformance/wp1-provisional/check_palette.py

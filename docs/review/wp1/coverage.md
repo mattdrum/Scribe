@@ -627,8 +627,19 @@ U is the unsigned encoded byte count; S is its existing signed analogue; L is UT
 | Templates §2.7 | QSO 3 / compact | WP3 curation / coverage |
 | Templates §2.7 | QSO 4 / report-card | WP3 curation / coverage |
 | Templates §2.7 | QSO 8 / **sked-card-L** | WP3 curation / coverage |
+| QSL §7 | QSL-R2-01 / Tropical / Island | WP1 palette policy and unassigned ranges; WP3 curation and both appearance gates |
+| QSL §7 | QSL-R2-02 / Mountains / Summit | WP1 palette policy and unassigned ranges; WP3 curation and both appearance gates |
+| QSL §7 | QSL-R2-03 / Parks / Forest | WP1 palette policy and unassigned ranges; WP3 curation and both appearance gates |
+| QSL §7 | QSL-R2-04 / Lighthouse / Coastal | WP1 palette policy and unassigned ranges; WP3 curation and both appearance gates |
+| QSL §7 | QSL-R2-05 / Aurora / Polar | WP1 palette policy and unassigned ranges; WP3 curation and both appearance gates |
+| QSL §7 | QSL-R2-06 / Night Sky | WP1 palette policy and unassigned ranges; WP3 curation and both appearance gates |
+| QSL §7 | QSL-R2-07 / Field Day / Tent | WP1 palette policy and unassigned ranges; WP3 curation and both appearance gates |
+| QSL §7 | QSL-R2-08 / Desert / Canyon | WP1 palette policy and unassigned ranges; WP3 curation and both appearance gates |
+| QSL §7 | QSL-R2-09 / Satellite / Space | WP1 palette policy and unassigned ranges; WP3 curation and both appearance gates |
+| QSL §7 | QSL-R2-10 / Vintage QSL | WP1 palette policy and unassigned ranges; WP3 curation and both appearance gates |
+| QSL §7 | QSL-R2-11 / Minimal / Modern | WP1 palette policy and unassigned ranges; WP3 curation and both appearance gates |
 
-Enumerated rows: QSL §2: 130, Templates §2.1: 20, Templates §2.2: 11, Templates §2.3: 60, Templates §2.4: 23, Templates §2.5: 13, Templates §2.6: 114, Templates §2.7: 112.
+Enumerated rows: QSL §2: 130, Templates §2.1: 20, Templates §2.2: 11, Templates §2.3: 60, Templates §2.4: 23, Templates §2.5: 13, Templates §2.6: 114, Templates §2.7: 112, QSL §7: 11.
 
 ### Source checks and outstanding proof
 

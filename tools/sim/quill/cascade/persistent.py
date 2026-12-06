@@ -63,13 +63,13 @@ def bank(iq, packet):
     )
 
 
-def channel(wave, profile, rig, seed, reverse, slot, rf_hz=RF_HZ, traces=None):
+def channel(wave, profile, rig, seed, reverse, slot, rf_hz=RF_HZ, traces=None, *, reverse_total=False):
     rng = np.random.default_rng(seed)
     lead = int(rng.integers(1600, 2401))
     n = lead + len(wave) + FS // 2
     t = (np.arange(n) - lead) / FS
     if traces is None:
-        f = errors(t, profile, np.random.default_rng(rig), reverse, slot, rf_hz)
+        f = errors(t, profile, np.random.default_rng(rig), reverse, slot, rf_hz, reverse_total=reverse_total)
     else:
         tx, rx, origin = traces
         times = origin + slot + t
@@ -150,7 +150,7 @@ def compare_pairs(name, draw, rf_hz, traces, rig, link, packets, waves):
         if not live:
             break
         start = tick * SLOT
-        signals = [channel(waves[k], name, rig, sub, bool(k), start + 19.116*k, rf_hz, traces)
+        signals = [channel(waves[k], name, rig, sub, bool(k), start + 19.116*k, rf_hz, traces, reverse_total=True)
                    for k, sub in enumerate(seed.spawn(2))]
         for db in (-6, 6):
             iq = [sig + noise * np.sqrt(FS / (2500 * 10 ** (db / 10))) for sig, noise in signals]

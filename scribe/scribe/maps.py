@@ -897,11 +897,17 @@ class MapBuilder:
         self.add("MLAYER", *args)
 
     # -- records
-    def waypoint(self, lat, lon, name="", sym="pin", ele_m=None, time=None, comment="", wid=None):
+    def waypoint(self, lat, lon, name="", sym="pin", ele_m=None, time=None, comment="", wid=None,
+                 *, marker_theme=None, marker_size=13, marker_role=None, underlay=None, boxed=False):
+        """Record the feature; an optional theme also places its compound in the current map view."""
         wid = self._id("WPT", wid)
         pr = self.prec
         self.b.record("WPT", wid, pr.q_deg(lat), pr.q_deg(lon), None if ele_m is None else pr.q_ele(ele_m),
                       None if time is None else pr.q_time(time), mapsyms.sym_index(sym), name, comment, *self._p())
+        if marker_theme is not None:
+            self.b.geomark(lat, lon, name, mapsyms.SYM_BASE + mapsyms.sym_index(sym),
+                           marker_theme=marker_theme, marker_size=marker_size, marker_role=marker_role,
+                           underlay=underlay, boxed=boxed)
         return wid
 
     def route(self, items, name="", closed=False, rid=None):

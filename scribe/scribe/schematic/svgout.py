@@ -1,6 +1,7 @@
 """Compact hand-optimised SVG of a schematic (fair baseline: <defs> symbols + <use>,
 integer coordinates, one CSS rule, <text> labels). Brotli is applied by the caller."""
 import math
+from .. import themes
 from .expand import Expander
 from .schem import junctions
 
@@ -53,7 +54,7 @@ def body_svg(ops):
     return "".join(out)
 
 
-def schematic_svg(s, w, h, extra_texts=()):
+def schematic_svg(s, w, h, extra_texts=(), *, theme=None):
     e = Expander(s)
     ops = e.ops()                      # also routes wires / dots
     k = e.k
@@ -71,9 +72,14 @@ def schematic_svg(s, w, h, extra_texts=()):
         tf += f"scale({'-' if p.mirror else ''}{_n(k)}{(' ' + _n(k)) if p.mirror else ''})"
         uses.append(f'<use href="#{sid}" transform="{tf}"/>')
     sw = round(0.11 * s.step, 2)
+    ink = themes.get(theme or "modern")["colors"]["ink"]
+    scheme = f":root{{color:{ink}}}"
+    if theme is None:
+        dark = themes.get("dark")["colors"]["ink"]
+        scheme += f"@media(prefers-color-scheme:dark){{:root{{color:{dark}}}}}"
     parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}">',
-             f"<style>*{{fill:none;stroke:#000;stroke-width:{sw}px;stroke-linecap:round;stroke-linejoin:round}}"
-             f".f{{fill:#000}}text{{fill:#000;stroke:none;font:{e.ts * 1.4:.0f}px sans-serif}}</style><defs>"]
+             f"<style>{scheme}*{{fill:none;stroke:currentColor;stroke-width:{sw}px;stroke-linecap:round;stroke-linejoin:round}}"
+             f".f{{fill:currentColor}}text{{fill:currentColor;stroke:none;font:{e.ts * 1.4:.0f}px sans-serif}}</style><defs>"]
     for sid, body in defs.values():
         # bodies are in symbol units; stroke width is compensated with vector-effect
         parts.append(f'<g id="{sid}" style="stroke-width:{_n(sw / k)}px">{body}</g>')

@@ -127,10 +127,10 @@ class Expander:
         return wires, warn
 
     # ------------------------------------------------------------------ ops
-    def ops(self):
+    def ops(self, ink=1):
         s, k = self.s, self.k
         wc = WIRE_W * s.step
-        ops = [("PUSH",), ("CAPJOIN", 5), ("STROKE", 1), ("FILL", 0)]
+        ops = [("PUSH",), ("CAPJOIN", 5), ("STROKE", ink), ("FILL", 0)]
         ops.append(("WIDTH", max(1, round(2 * wc / k))))
         texts = []
         for p in s.parts:
@@ -144,7 +144,11 @@ class Expander:
             sc = round(k * 256)
             ops.append(("SCALE", -sc if p.mirror else sc, sc))
             self.charge(len(d.ops) + len(d.utext))
-            ops += d.ops
+            if ink != 1 and p.sym.idx not in s.symdefs:
+                # Stock filled arrowheads and dots carry the same ink as the centreline.
+                ops.extend(("FILL", ink) if op == ("FILL", 1) else op for op in d.ops)
+            else:
+                ops.extend(d.ops)
             ops.append(("POP",))
             for x, y, t, size, al in d.utext:
                 X, Y = self.part_xy(p, x, y)
@@ -180,7 +184,7 @@ class Expander:
             ops.append(("MOVE", _ip(pts[0])))
             ops.append(("POLYLINE", [_ip(q) for q in pts[1:]]))
         if dots:
-            ops.append(("FILL", 1))
+            ops.append(("FILL", ink))
             r = max(1, round(0.3 * s.step))
             for q in dots:
                 ops.append(("CIRCLE", _ip(self.c(*q)), r))
@@ -220,7 +224,7 @@ def _ip(p):
     return (int(round(p[0])), int(round(p[1])))
 
 
-def expand(s: Schematic):
+def expand(s: Schematic, *, ink=1):
     e = Expander(s)
-    ops = e.ops()
+    ops = e.ops(ink)
     return ops, e

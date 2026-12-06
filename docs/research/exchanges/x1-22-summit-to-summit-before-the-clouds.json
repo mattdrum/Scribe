@@ -1,0 +1,491 @@
+{
+  "id": "X1-22",
+  "title": "Summit to summit before the clouds",
+  "profile": "Activations",
+  "setting": "Two summit stations can hear one another directly. The second operator has only a few minutes before descending.",
+  "band_m": 2,
+  "station_roles": {
+    "KA0XTT": "First summit",
+    "WA4XAB": "Second summit"
+  },
+  "conditions": {
+    "snr_db": 17,
+    "snr_reference": "demodulated FM audio",
+    "drift_hz_per_min": -0.3,
+    "fading": "Clear ridge-to-ridge audio with wind noise"
+  },
+  "mode": "A1 QPSK",
+  "friction": "The chaser and activator are both on summits. Copy both references before closing.",
+  "log": [
+    {
+      "after": 5,
+      "stations": [
+        "KA0XTT",
+        "WA4XAB"
+      ],
+      "record": "activation",
+      "entry": "Each logs both fictional summit references, direct contact and reports.",
+      "utc": "2026-06-27T16:00:42.044Z"
+    }
+  ],
+  "private_notes": [
+    {
+      "owner": "WA4XAB",
+      "text": "Wrote the other summit down before packing the radio.",
+      "after_step": 6,
+      "visibility": "owner only"
+    }
+  ],
+  "sources": [
+    {
+      "label": "SOTA activator guidelines, summit exchange and operation",
+      "url": "https://storage.sota.org.uk/docs/SOTA%20Activator%20guidelines.pdf"
+    },
+    {
+      "label": "47 CFR Part 97, §§97.113(a)(4), 97.119(a)–(b), 97.309",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97"
+    }
+  ],
+  "initial_state": "Fresh scenario with no earlier contact in the local session.",
+  "events": [
+    {
+      "step": 1,
+      "start_utc": "2026-06-27T16:00:00.000Z",
+      "end_utc": "2026-06-27T16:00:05.094Z",
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "CQ",
+      "template": "cq-sota (43)",
+      "body": "CQ summit W4X/XX-001",
+      "comment": null,
+      "content": {
+        "template_id": 43,
+        "slots": {
+          "call": "KA0XTT",
+          "message": "CQ summit W4X/XX-001",
+          "summit_ref": "W4X/XX-001"
+        }
+      },
+      "refs": [],
+      "bytes": 53,
+      "logical_link_bytes": 65,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the CQ favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Listen for a full call"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Select the invitation and reply"
+        }
+      },
+      "scribe_id": "b551b80e",
+      "scribe_digest": "b551b80e532d6b5d58ee68e8b9fac62f5f3f3bdc4c73aae46ace0afa9398369c",
+      "stream_b64": "AQABeC5DCCsDBgZLQTBYVFRCClc0WC9YWC0wMDFeFENRIHN1bW1pdCBXNFgvWFgtMDAx1vQ=",
+      "id_tail_call": "KA0XTT"
+    },
+    {
+      "step": 2,
+      "start_utc": "2026-06-27T16:00:09.094Z",
+      "end_utc": "2026-06-27T16:00:14.188Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "reply",
+      "template": "qso-exchange (46)",
+      "body": "Summit to summit W4X/XX-002",
+      "comment": null,
+      "content": {
+        "template_id": 46,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "Summit to summit W4X/XX-002"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "b551b80e"
+        }
+      ],
+      "bytes": 58,
+      "logical_link_bytes": 104,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the reply favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Caller selected",
+          "next": "Copy second summit and return report"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Caller selected",
+          "next": "Listen for the called station"
+        }
+      },
+      "scribe_id": "17448c6c",
+      "scribe_digest": "17448c6cd0855276720eb8ecd82177121e4d35d8332f6266a488cee0b23780c8",
+      "stream_b64": "AQABcAUAtVG4DmSueCpDCC5DAQxXQTRYQUIMDEtBMFhUVBcpX3xv8P/FtRJSNKKJwzSTYbHhBGDJNw==",
+      "id_tail_call": "WA4XAB",
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 22002,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 3,
+      "start_utc": "2026-06-27T16:00:18.188Z",
+      "end_utc": "2026-06-27T16:00:23.282Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "report",
+      "template": "signal-report (47)",
+      "body": "Strong readable signal, copied XX-002",
+      "comment": null,
+      "content": {
+        "template_id": 47,
+        "slots": {
+          "call": "KA0XTT",
+          "their_call": "WA4XAB",
+          "message": "Strong readable signal, copied XX-002"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 2,
+          "id": "17448c6c"
+        }
+      ],
+      "bytes": 57,
+      "logical_link_bytes": 103,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Check the local reading and enter the displayed report with its units.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Report",
+          "next": "Listen for the return report"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Report",
+          "next": "Acknowledge the value and send your report"
+        }
+      },
+      "scribe_id": "cb20b999",
+      "scribe_digest": "cb20b999ef713fe2d369d38966bfbfc046bcbcebe44850da90f10f7c21958898",
+      "stream_b64": "AQABcAUAF0SMbE6WeClDCC9DAQxLQTBYVFQMDFdBNFhBQhcnX2Ejj/wbWyv3pzCu1GRq5wifvIhg",
+      "id_tail_call": "KA0XTT",
+      "envelope": {
+        "kind": "REPLY",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 22002,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 4,
+      "start_utc": "2026-06-27T16:00:27.282Z",
+      "end_utc": "2026-06-27T16:00:32.376Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "R, clear. Your W4X/XX-001 copied.",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 3,
+          "id": "cb20b999"
+        }
+      ],
+      "bytes": 75,
+      "logical_link_bytes": 121,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Copy acknowledged",
+          "next": "Prepare a card with both summit references"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        }
+      },
+      "scribe_id": "1f12ff94",
+      "scribe_digest": "1f12ff940d5d1adc1a956cbd34414e7f520590915e176affd148419dee473295",
+      "stream_b64": "AQEBSASQAzQBpvtwBYDLILmZiQZEMwBgDCBNTI0M6SjHVN2KuVoZyLc1Y3s6Us4kbqGUQhWpYv+vs4AQ9gWnduxgACAJivIgEHdo",
+      "id_tail_call": "WA4XAB",
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 22004,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 5,
+      "start_utc": "2026-06-27T16:00:36.376Z",
+      "end_utc": "2026-06-27T16:00:42.044Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "card",
+      "template": "sota-l (12)",
+      "body": "Summit to summit",
+      "comment": "Safe descent.",
+      "content": {
+        "template_id": 12,
+        "slots": {
+          "call": "KA0XTT",
+          "their_call": "WA4XAB",
+          "greeting": "Summit to summit",
+          "band": "2 m",
+          "mode": "QUILL",
+          "summit_ref": "W4X/XX-001",
+          "message": "Other summit W4X/XX-002 Safe descent."
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 4,
+          "id": "1f12ff94"
+        }
+      ],
+      "bytes": 94,
+      "logical_link_bytes": 140,
+      "airtime_s": {
+        "A1 QPSK": 1.768,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Choose the card and verify both station fields before sending. Add the public comment as written.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "S2S card",
+          "next": "Listen for close"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "S2S card",
+          "next": "Check both summit references"
+        }
+      },
+      "scribe_id": "9c035bd6",
+      "scribe_digest": "9c035bd6c2830244948b7fd85d43dc186950ea61a65200c6b15e4a4a6815e4dc",
+      "stream_b64": "AQABcAUAHxL/lBQmeE5DCAxHAQxLQTBYVFQHDggAB1ldqAwMV0E0WEFCEBRXNFgvWFgtMDAxFhFffG/w/8W3KBc1VQPhdxZoioYmSwY27WOv1iSy1T6gA3xG6YD9GA==",
+      "id_tail_call": "KA0XTT",
+      "envelope": {
+        "kind": "REPLY",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 22004,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 6,
+      "start_utc": "2026-06-27T16:00:46.044Z",
+      "end_utc": "2026-06-27T16:00:51.138Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "73",
+      "template": "73-closing (51)",
+      "body": "Thanks, packing now. 73",
+      "comment": null,
+      "content": {
+        "template_id": 51,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "Thanks, packing now. 73"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 5,
+          "id": "9c035bd6"
+        }
+      ],
+      "bytes": 48,
+      "logical_link_bytes": 94,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the 73 favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Closed",
+          "next": "Close this conversation"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Closed",
+          "next": "Return to band activity"
+        }
+      },
+      "scribe_id": "c61e6de6",
+      "scribe_digest": "c61e6de611a6031999c113b9707fedd64cf15c4f0cf67cc38d9a0bcc6ab93549",
+      "stream_b64": "AQABcAUAnANb1p+teCBDCDNDAQxXQTRYQUIMDEtBMFhUVBcVYkw8tZXs9tMlQPIo",
+      "id_tail_call": "WA4XAB",
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 22006,
+        "hops": 0,
+        "bytes": 34
+      }
+    }
+  ],
+  "log_context": {
+    "date_utc": "2026-06-27",
+    "band_m": 2,
+    "mode": "QUILL",
+    "profile": "A1 QPSK"
+  }
+}

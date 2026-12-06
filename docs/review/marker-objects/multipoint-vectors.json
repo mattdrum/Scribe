@@ -1,0 +1,241 @@
+[
+  {
+    "name": "scatter-1",
+    "mode": "scatter",
+    "n": 1,
+    "anchor_e5": [
+      4180000,
+      -7254000
+    ],
+    "label": "",
+    "legacy_records_hex": "",
+    "draw_hex": "0e80200be10100001402045731415768c0a0fe03dfbff5069d0400",
+    "expected": "compose"
+  },
+  {
+    "name": "scatter-5",
+    "mode": "scatter",
+    "n": 5,
+    "anchor_e5": [
+      4166291,
+      -7260965
+    ],
+    "label": "+4",
+    "legacy_records_hex": "",
+    "draw_hex": "0e802021e10100041402045731415788ee02eca103f9850195cf01f9850195cf018674aa6968a6cafc03c9acf6069d04042b34",
+    "expected": "compose"
+  },
+  {
+    "name": "scatter-20",
+    "mode": "scatter",
+    "n": 20,
+    "anchor_e5": [
+      4166882,
+      -7262085
+    ],
+    "label": "+19",
+    "legacy_records_hex": "",
+    "draw_hex": "0e80207be10100131402045731415788ee02eca103f9850195cf01f9850195cf01f98501eca10388ee0295cf01f9850195cf01f98501eca10388ee0295cf01f9850195cf01f98501eca103f9850195cf0188ee0295cf01f98501eca103f9850195cf01f9850195cf0188ee02eca103f9850195cf01f9850195cf018674aa6968c4d3fc0389bef6069d04062b3139",
+    "expected": "compose"
+  },
+  {
+    "name": "scatter-100",
+    "mode": "scatter",
+    "n": 100,
+    "anchor_e5": [
+      4180701,
+      -7241391
+    ],
+    "label": "+99",
+    "legacy_records_hex": "",
+    "draw_hex": "0e8020db04e101006314020457314157f9850195cf0188ee0295cf01f98501eca103f9850195cf01f9850195cf0188ee02eca103f9850195cf01f9850195cf01f98501eca10388ee0295cf01f9850195cf01f98501eca103f9850195cf0188ee0295cf01f98501eca103f9850195cf0188ee0295cf01f98501eca103f9850195cf01f9850195cf0188ee02eca103f9850195cf01f9850195cf01f98501eca10388ee0295cf01f9850195cf01f98501eca103f9850195cf0188ee0295cf01f98501eca103f9850195cf0188ee0295cf01f98501eca103f9850195cf01f9850195cf0188ee02eca103f9850195cf01f9850195cf01f98501eca10388ee0295cf01f9850195cf01f98501eca103f9850195cf0188ee0295cf01f98501eca103f9850195cf0188ee0295cf01f98501eca103f9850195cf01f9850195cf0188ee02eca103f9850195cf01f9850195cf01f98501eca10388ee0295cf01f9850195cf01f98501eca10388ee0295cf01f9850195cf01f98501eca103f9850195cf0188ee0295cf01f98501eca103f9850195cf01f9850195cf0188ee02eca103f9850195cf01f9850195cf01f98501eca10388ee0295cf01f9850195cf01f98501eca10388ee0295cf01f9850195cf01f98501eca103f9850195cf0188ee0295cf01f98501eca103f9850195cf01f9850195cf0188ee02eca103f9850195cf01f9850195cf01f98501eca10388ee0295cf01f9850195cf01f98501eca10388ee0295cf01f9850195cf01f98501eca103f9850195cf0188ee0295cf01f98501eca103f9850195cf01f9850195cf0188ee02eca103f9850195cf01f9850195cf018674aa6968baabfe03ddfaf3069d04062b3939",
+    "expected": "compose"
+  },
+  {
+    "name": "track-1",
+    "mode": "track",
+    "n": 1,
+    "anchor_e5": [
+      4180000,
+      -7254000
+    ],
+    "label": "",
+    "legacy_records_hex": "ad0f0100020101c0a0fe03dfbff506f001",
+    "draw_hex": "0e80200ce1018100140204573141570068c0a0fe03dfbff5069d0400b3020101",
+    "expected": "compose"
+  },
+  {
+    "name": "track-5",
+    "mode": "track",
+    "n": 5,
+    "anchor_e5": [
+      4180012,
+      -7253991
+    ],
+    "label": "+4",
+    "legacy_records_hex": "ad180100020105c0a0fe03dfbff506f001093333093303095645",
+    "draw_hex": "0e80200ce1018104140204573141570068d8a0fe03cdbff5069d04042b34b3020101",
+    "expected": "compose"
+  },
+  {
+    "name": "track-20",
+    "mode": "track",
+    "n": 20,
+    "anchor_e5": [
+      4180057,
+      -7253961
+    ],
+    "label": "+19",
+    "legacy_records_hex": "ad300100020114c0a0fe03dfbff506f001273333333333333333333027330330330330330330302756456456456456456450",
+    "draw_hex": "0e80200ce1018113140204573141570068b2a1fe0391bff5069d04062b3139b3020101",
+    "expected": "compose"
+  },
+  {
+    "name": "track-100",
+    "mode": "track",
+    "n": 100,
+    "anchor_e5": [
+      4180297,
+      -7253802
+    ],
+    "label": "+99",
+    "legacy_records_hex": "adb1010100020164c0a0fe03dfbff506f001413333333333333333333333333333333341333333333333333333333333333333334133333333333333333333333333333333073330413303303303303303303303303303303341033033033033033033033033033033034130330330330330330330330330330330073300415645645645645645645645645645645641456456456456456456456456456456454164564564564564564564564564564564075640",
+    "draw_hex": "0e80200ce101816314020457314157006892a5fe03d3bcf5069d04062b3939b3020101",
+    "expected": "compose"
+  },
+  {
+    "name": "area-5",
+    "mode": "area",
+    "n": 5,
+    "anchor_e5": [
+      4179144,
+      -7253722
+    ],
+    "label": "+4",
+    "legacy_records_hex": "ae1e0100000105c0a0fe03d7b1f50608b00d8d05c3108d0508db09db0f00dc0f",
+    "draw_hex": "0e80200ce10182041402045731415700689093fe03b3bbf5069d04042b34b40401000000",
+    "expected": "compose"
+  },
+  {
+    "name": "area-20",
+    "mode": "area",
+    "n": 20,
+    "anchor_e5": [
+      4179722,
+      -7253144
+    ],
+    "label": "+19",
+    "legacy_records_hex": "ae540100000114c0a0fe03d7b1f50626ac04f6038e0380025857ff018d03f503ab04ab04f5038d03ff01575880028e03f6032657ff018d03f503ab04ab04f5038d03ff01575880028e03f603ac04ac04f6038e038002",
+    "draw_hex": "0e80200ce1018213140204573141570068949cfe03afb2f5069d04062b3139b40401000000",
+    "expected": "compose"
+  },
+  {
+    "name": "area-100",
+    "mode": "area",
+    "n": 100,
+    "anchor_e5": [
+      4179943,
+      -7253102
+    ],
+    "label": "+99",
+    "legacy_records_hex": "aedb010100000164c0a0fe03d7b1f506407270706e6c6a6866605e5a54504a46403a322e262018120a04030911171f252d4031393f45494f53595d5f6567696b6d6f6f71716f6f6d6b6967655f5d59534f4940453f39312d251f17110903040a121820262e323a40464a50545a5e6066686a6c066e707040030911171f252d31393f45494f53595d5f6567696b6d6f6f71716f6f6d6b696740655f5d59534f49453f39312d251f17110903040a121820262e323a40464a5054405a5e6066686a6c6e7070727270706e6c6a6866605e5a54504a46403a322e26200618120a",
+    "draw_hex": "0e80200ce1018263140204573141570068ce9ffe03dbb1f5069d04062b3939b40401000000",
+    "expected": "compose"
+  },
+  {
+    "name": "retired-inline-track",
+    "private_body_hex": "e10101041402045731415700",
+    "expected": "reject binding without native geometry flag; draw V1 carrier"
+  },
+  {
+    "name": "retired-inline-area",
+    "private_body_hex": "e10102041402045731415700",
+    "expected": "reject binding without native geometry flag; draw V1 carrier"
+  },
+  {
+    "name": "grid-6",
+    "mode": "scatter",
+    "n": 2,
+    "anchor_e5": [
+      4181250,
+      -7254167
+    ],
+    "label": "+1",
+    "legacy_records_hex": "",
+    "draw_hex": "0e802012e101080114020457314157eb9ceb020604066884b4fe03adc2f5069d04042b31",
+    "expected": "compose"
+  },
+  {
+    "name": "cross-antimeridian",
+    "mode": "scatter",
+    "n": 2,
+    "anchor_e5": [
+      101,
+      -17999999
+    ],
+    "label": "+1",
+    "legacy_records_hex": "",
+    "draw_hex": "0e80200de101000114020457314157010568ca01fda195119d04042b31",
+    "expected": "compose"
+  },
+  {
+    "name": "shared-with-one-priority",
+    "mode": "scatter",
+    "n": 5,
+    "anchor_e5": [
+      4166291,
+      -7260965
+    ],
+    "label": "+4",
+    "legacy_records_hex": "",
+    "draw_hex": "0e802025e10110041402045731415788ee02eca103f9850195cf01f9850195cf018674aa690104040568a6cafc03c9acf6069d04042b34",
+    "expected": "compose"
+  },
+  {
+    "name": "parent",
+    "mode": "track",
+    "n": 5,
+    "anchor_e5": [
+      4180012,
+      -7253991
+    ],
+    "label": "+4",
+    "legacy_records_hex": "ad180100020105c0a0fe03dfbff506f001093333093303095645",
+    "draw_hex": "0e80200ce1018104140204573141570068d8a0fe03cdbff5069d04042b34b3020101",
+    "expected": "compose"
+  },
+  {
+    "name": "append",
+    "mode": "track",
+    "n": 2,
+    "anchor_e5": [
+      4180018,
+      -7253988
+    ],
+    "label": "+1",
+    "legacy_records_hex": "ad14010006050102dea0fe03c7bff506f00103300300",
+    "draw_hex": "0e80200ce1018101140204573141570068e4a0fe03c7bff5069d04042b31b3020101",
+    "expected": "compose",
+    "parent_stream_hex": "0161014805a001a001002ef3443c00660000a001a001e0bffe03ffdef506a081fe03bfa0f50600000e80200ce1018104140204573141570068d8a0fe03cdbff5069d04042b34b302010147fd7221ad180100020105c0a0fe03dfbff506f001093333093303095645a001030768db106206",
+    "child_stream_hex": "0161014805a001a001002ef370125e4a2069995673b3030457314157030100015876443c00660000a001a001e0bffe03ffdef506a081fe03bfa0f50600000e80200ce1018101140204573141570068e4a0fe03c7bff5069d04042b31b30201014353721dad14010006050102dea0fe03c7bff506f00103300300a001030768db105c47",
+    "relation": "annotate",
+    "ref_entry_hex": "5e4a2069995673b303045731415703010001"
+  },
+  {
+    "name": "patch",
+    "mode": "track",
+    "n": 1,
+    "anchor_e5": [
+      4180004,
+      -7253995
+    ],
+    "label": "",
+    "legacy_records_hex": "ad0f0100020101c8a0fe03d5bff506f001",
+    "draw_hex": "0e80200ce1018100140204573141570068c8a0fe03d5bff5069d0400b3020101",
+    "expected": "compose",
+    "parent_stream_hex": "0161014805a001a001002ef3443c00660000a001a001e0bffe03ffdef506a081fe03bfa0f50600000e80200ce1018104140204573141570068d8a0fe03cdbff5069d04042b34b302010147fd7221ad180100020105c0a0fe03dfbff506f001093333093303095645a001030768db106206",
+    "child_stream_hex": "0161014805a001a001002ef370127e4a2069995673b303045731415703010001ada9443a00660000a001a001e0bffe03ffdef506a081fe03bfa0f50600000e80200ce1018100140204573141570068c8a0fe03d5bff5069d0400b3020101b9a67218ad0f0100020101c8a0fe03d5bff506f001a001030768db103451",
+    "relation": "supersede",
+    "ref_entry_hex": "7e4a2069995673b303045731415703010001"
+  }
+]

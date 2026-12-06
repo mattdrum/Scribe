@@ -20,6 +20,10 @@ consequences. Once merged, a record is never edited to change the decision; a la
 | [0012](0012-acknowledgements-outside-cards.md) | Credits and licences live in the app, not in cards or transmissions | accepted (Python renderer follow-up) | §15.10 |
 | [0013](0013-template-registry-v1.md) | Template, style and theme registry v1 | Accepted | §31, §32.6, §30, §3.1.1 (proposed §31.10–§31.16) |
 
+## Shared board under review
+
+The [shared board proposal](proposed-shared-board.md) applies the decided eight-byte REF width to new turns and snapshots. Sparky assigned hide relation 10 under Matthew’s delegation on December 6. Matthew decided author-or-host hide authority, host-designated snapshots, numbered membership with a host-assigned join sequence (lowest live join number succeeds the host) and the ten-minute timeout.
+
 ## Phase 4 defensive review (draft)
 
 These notes address the independent review before further manifest execution. They do not freeze V1 or allocate wire values.
@@ -33,5 +37,17 @@ These notes address the independent review before further manifest execution. Th
 | [0044](0044-shared-reference-receipt.md) | Use validated Rust/WASM receipt identity and proposal classification in the browser. |
 | [0045](0045-grid-and-core-casts.md) | Bound template grid decoding and deny unchecked cast hazards throughout the core crate. |
 | [0046](0046-decoder-arithmetic-and-table-work.md) | Check decoder arithmetic and bound cumulative TABLE work. |
+
+## Client behaviour under review
+
+[Local exchange state and reply selection](proposed-exchange-client.md) covers occurrence identity, reply targeting, local progress, logging and queued or parked conversations in the exchange editor.
+
+- [ADR 0014 amendment](0014-log-database-amendment.md) adds the private-note companion table and the duplicate filing rule.
+- [Hand-raise priority decision](proposed-hand-raise-priority.md) records Matthew’s December 6 adoption of Choice A for a short version-0 request.
+- [Forwarding and history proposal](proposed-forwarding-history.md) prices a named relay wrapper and proposes one REF convention for conversations, marker and track updates, and compiled positions. Matthew decided on eight bytes for all new REF entries on December 6. That day he also adopted an optional wrapper origin, omitted by default and included when an owner must be shown.
+
+## Geographic marker proposal
+
+[Marker objects and source-preserving summaries](proposed-map-marker-objects.md) is a draft for a format decision. The offline registry and vectors carry proposal values only.
 
 [Draft QUILL object-integrity options and current cumulative ACK semantics](proposed-quill-object-integrity.md)

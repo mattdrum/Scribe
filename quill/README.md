@@ -1,23 +1,22 @@
-# QUILL: Quiet Universal Instruction Link Layer (design and feasibility study)
+# QUILL
 
-QUILL carries opaque application bytes over HF or VHF. This branch studies two
-equal-priority uses:
+<img src="https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/identity/quill-icon/icon-192.png" alt="QUILL logo" width="80" height="80">
 
-- **No net.** Discover listening stations, answer a heartbeat, exchange
-  directed messages, optionally forward a stored message, or form a net.
-  [No-net protocol and discovery results](NO_NET.md)
-- **Scheduled net.** Join a controller-led round robin, send fragments in
-  designated turns and recover missing fragments with selective ACKs.
-  [Net protocol](research/NET_DESIGN.md) · [Traffic results](research/net/TRAFFIC.md)
+[Download the QUILL logo source](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/identity/quill-icon/quill-icon.sbrd).
 
-The [alpha modem architecture and milestone plan](ALPHA_MODEM.md) defines the offline implementation path, integrated radio control and diagnostics, and the later conducted-only bench mode. The default two-lane HF profile includes the timing-qualified reservation echo.
+**Weak-signal modem and net control.** QUILL carries opaque application bytes. It is the waveform, modem, and traffic controller; SCRIBE is one document format it can carry.
 
-The [M2 file modem](modem/M2.md) decodes nine HF lanes, exchanges heartbeats and carries bound objects up to 1,792 B with selective ACKs. The [echo comparison](research/net/ECHO_OPTIONS.md) records the approved 11 B encoding and its 256 ms timing gain.
+| Start here | What it covers |
+|---|---|
+| [Project guide](../docs/wiki/QUILL.md) | Scope, evidence, and known limits |
+| [File modem](modem/README.md) and [M2 evidence](modem/M2.md) | Offline I/Q WAV replay, acquisition, multi-lane reception, fragmentation, and selective ACKs |
+| [No-net design](NO_NET.md) and [net research](research/NET_DESIGN.md) | Directed operation and scheduled operation |
+| [Payload](PAYLOAD.md) and [receiver requirements](RECEIVER.md) | Link framing and receiver behavior |
+| [Alpha modem plan](ALPHA_MODEM.md) and [V1 structural review](https://github.com/mattdrum/Scribe/pull/64) | Planned milestones and draft decisions |
 
-The selected HF research candidate uses a 250-baud waveform and carries one
-fragment per burst. The HF net reserves two of nine lanes by default, including the beacon lane, with a selectable three-lane option. VHF simplex uses 4 s join slots in an 18 s cycle. Modeled keyed durations are assumptions pending rig measurements. All measurements here are offline. The earlier feasibility
-report describes the original single-codeword experiment.
-[Normative receiver requirements](RECEIVER.md) · [Payload framing](PAYLOAD.md) · [HF fragment and flutter checkpoint](research/channel/FLUTTER.md)
+**Research status:** Published results here are from simulation and offline file replay. Hardware timing, continuous real-time reception, and profile qualification are not established by those results. Candidate echo and lane plans in research notes are not final V1 allocations; the spec review tracks what is provisional. The SCRIBE FM/Rattlegram path is separate. No on-air workflow is documented here.
+
+## Historical simulation and research index
 
 | file | what |
 |---|---|

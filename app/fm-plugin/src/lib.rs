@@ -17,6 +17,8 @@ use tauri::Manager;
 mod desktop;
 #[cfg(target_os = "android")]
 mod mobile;
+#[cfg(target_os = "android")]
+pub use mobile::export_document;
 
 fn radio() -> &'static Mutex<Radio> {
     static R: OnceLock<Mutex<Radio>> = OnceLock::new();

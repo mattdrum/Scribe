@@ -20,6 +20,7 @@ scribe = "scribe.cli:main"
 
 [tool.hatch.build.targets.sdist]
 include = [
+  "/spec/library/manifest-v1.json",
   "/pyproject.toml", "/LICENSE", "/scribe/README.md", "/scribe/scribe",
   "/scribe/lib", "/scribe/dict", "/scribe/layers/dem",
   "/spec/dictionaries", "/spec/equipment", "/spec/lexicon", "/spec/places",
@@ -32,6 +33,7 @@ sources = { "scribe/scribe" = "scribe" }
 exclude = ["**/tests/**", "**/transport/results/**"]
 
 [tool.hatch.build.targets.wheel.force-include]
+"spec/library/manifest-v1.json" = "scribe/_data/spec/library/manifest-v1.json"
 "scribe/lib" = "scribe/_data/scribe/lib"
 "scribe/dict" = "scribe/_data/scribe/dict"
 "scribe/layers/dem" = "scribe/_data/scribe/layers/dem"

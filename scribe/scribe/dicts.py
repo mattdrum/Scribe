@@ -70,6 +70,8 @@ def file_name(dict_id: int) -> str:
 
 def installed_versions(dict_id: int) -> list:
     """Versions in the update cache (dictupdate) for this dictionary's file, ascending."""
+    if dict_id == 7:  # The alpha starter library ships with the app.
+        return []
     d = cache_dir() / file_name(dict_id)
     if not d.is_dir():
         return []

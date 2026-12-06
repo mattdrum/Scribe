@@ -313,7 +313,6 @@ def main():
     if "--pack" in sys.argv:
         return
     TR.uninstall(1)
-    TR.install(TR.Pack(manifest, compiled))
     rows = previews()
     af, ar = costs(rows)
     starter_cost_docs.sync()

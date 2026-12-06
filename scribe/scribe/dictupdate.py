@@ -145,6 +145,8 @@ def update(base: str = BASE, cache: Path | None = None, keys=(), fetch=http_fetc
         rep.manifest = rep.manifest or "bundled (offline)"
     m = json.loads(body)
     for d in m["dictionaries"]:
+        if d["name"] == "starter" or 7 in d.get("dict_ids", ()):
+            continue  # The unsigned alpha starter library updates with the app.
         if names and d["name"] not in names:
             continue
         # Regional packs are optional downloads. A plain update leaves them until asked for by name.

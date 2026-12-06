@@ -25,10 +25,7 @@ OUT = ROOT / "samples" / "starter"
 
 @pytest.fixture(scope="module")
 def pack():
-    manifest, compiled = T.build_pack()
-    p = TR.Pack(manifest, compiled)
-    TR.install(p)
-    yield p
+    yield TR.get_pack()
     TR.uninstall(1)
 
 
@@ -356,15 +353,49 @@ def test_manifest_is_a_palette_the_editor_can_load():
     assert hashlib.sha256(sb).hexdigest() == mf["sbtp"]["sha256"] and len(sb) == mf["sbtp"]["bytes"]
 
 
-def test_pack_checksum_mismatch_is_refused(tmp_path):
+def test_alpha_pack_ignores_cache_and_refuses_import(tmp_path, monkeypatch):
     import shutil
-    for n in (TR.MANIFEST_NAME, TR.SBTP_NAME):
-        shutil.copy(SPEC / n, tmp_path / n)
-    data = bytearray((tmp_path / TR.SBTP_NAME).read_bytes())
-    data[-3] ^= 0xFF
-    (tmp_path / TR.SBTP_NAME).write_bytes(bytes(data))
-    with pytest.raises(ValueError):
-        TR.load_pack(tmp_path)
+    from scribe import dicts, dictupdate
+
+    monkeypatch.setenv("SCRIBE_DICT_CACHE", str(tmp_path))
+    cached = tmp_path / "starter/v2"
+    cached.mkdir(parents=True)
+    for name in (TR.MANIFEST_NAME, TR.SBTP_NAME):
+        shutil.copyfile(SPEC / name, cached / name.replace("-v1", "-v2"))
+    assert dicts.installed_versions(7) == []
+    assert dicts.path(7) == SPEC / TR.MANIFEST_NAME
+    assert TR.load_pack().has(1, 1)
+    with pytest.raises(ValueError, match="installed bundle"):
+        TR.load_pack(cached)
+    with pytest.raises(ValueError, match="installed bundle"):
+        TR.load_sbtp(cached / "starter-pack-v2.sbtp")
+    with pytest.raises(ValueError, match="installed bundle"):
+        TR.install(TR.Pack({"pack_id": 1, "templates": [], "themes": []}, {}))
+    assert TR.get_pack().has(1, 1)
+
+    def fetch(url, headers):
+        assert url == dictupdate.BASE + dictupdate.MANIFEST
+        return dictupdate.Response(200, (ROOT / dictupdate.MANIFEST).read_bytes())
+
+    fresh_cache = tmp_path / "fresh"
+    report = dictupdate.update(cache=fresh_cache, fetch=fetch, names=["starter"])
+    assert not (report.fetched or report.failed or (fresh_cache / "starter").exists())
+
+
+@pytest.mark.parametrize("relative", ["spec/starter/" + TR.SBTP_NAME, "spec/starter/" + TR.MANIFEST_NAME,
+                                      "spec/library/slot-registry-v1.json"])
+def test_bundled_inventory_checks_each_installed_file(tmp_path, monkeypatch, relative):
+    import shutil
+    for name in ("spec/library/manifest-v1.json", "spec/library/slot-registry-v1.json",
+                 "spec/starter/" + TR.MANIFEST_NAME, "spec/starter/" + TR.SBTP_NAME):
+        dest = tmp_path / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / name, dest)
+    monkeypatch.setattr(TR, "ROOT", tmp_path)
+    path = tmp_path / relative
+    path.write_bytes(path.read_bytes() + b" ")
+    with pytest.raises(ValueError, match="inventory mismatch"):
+        TR.load_pack()
 
 
 def test_vectors_match():

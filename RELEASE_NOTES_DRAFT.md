@@ -5,6 +5,8 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## Under review
 
+- Lexicon subs 7+, reserved dimension kinds and PARAM keys, and equipment form 3 carry skippable lengths. Receivers can resume at the next segment, dimension or item.
+
 - A [draft geographic marker object](docs/adr/proposed-map-marker-objects.md) prices scattered points, native track/area bindings, and both attributed and source-linked summaries using the Exchanges REF proposal. The four receiver styles have offline review sheets. Wire adoption awaits an approved ADR.
 
 ## Proposed for review

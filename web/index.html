@@ -44,7 +44,8 @@
         <input id="template-search" type="search" placeholder="POTA, contest, portrait…">
         <label for="qso-layout">Card design</label>
         <select id="qso-layout"><option value="">Choose a design…</option></select>
-        <div id="qso-form"></div>
+        <p id="form-version" role="status" hidden></p><button id="fill-form" type="button">Fill form data</button>
+          <div id="qso-form"></div>
       </section>
       <section class="panel">
         <h2>Samples</h2>
@@ -73,7 +74,7 @@
         <label for="label">Text, QR, or pin label</label>
         <input id="label" type="text" value="73" maxlength="80">
         <label for="width">Stroke width</label>
-        <input id="width" type="number" min="1" max="24" value="2">
+        <input id="width" type="number" min="1" max="24" value="1">
         <label for="image-file">Image</label>
         <input id="image-file" type="file" accept="image/png,image/jpeg">
         <label class="check"><input id="snap" type="checkbox" checked> Snap to grid</label>
@@ -160,7 +161,7 @@
         <input id="filename" type="text" placeholder="message" maxlength="100">
         <p class="status" id="status"></p>
         <div class="row">
-          <button id="save-new" type="button">Save as new .sbrd</button>
+          <button id="save-original" hidden>Save received original</button><button id="save-new" type="button">Save as new .sbrd</button>
           <button id="save-view" type="button">Save view sidecar</button>
         </div>
         <p>Graphics exports are for the current page only. Save keeps the whole drawing.</p>

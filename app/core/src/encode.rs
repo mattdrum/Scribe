@@ -3,7 +3,7 @@
 //! SCRIBE encoder. Field layout follows `scribe/scribe/format.py` so a decoded
 //! document re-encodes to the same bytes as the Python reference.
 
-use crate::decode::known_code;
+use crate::decode::{known_code, EditorReader, Pen};
 use crate::read::{crc16, R};
 use crate::stx;
 use serde_json::Value;
@@ -127,12 +127,6 @@ pub(crate) fn zz(v: i64) -> u64 {
 fn pack_delta_nibbles(a: i64, b: i64) -> u8 {
     let nibble = |v| u8::try_from(v & 0xf).expect("masked four-bit delta");
     nibble(a) << 4 | nibble(b)
-}
-
-struct Pen {
-    x: i64,
-    y: i64,
-    shift: u32,
 }
 
 #[derive(Clone, Copy)]
@@ -1084,7 +1078,13 @@ pub(crate) fn encode_doc_in_scope(doc: &Value) -> Result<Vec<u8>, String> {
             w.raw(h.get(..2).ok_or("lib hash")?);
         }
     }
-    for c in doc["chunks"].as_array().ok_or("chunks")? {
+    let chunks = doc["chunks"].as_array().ok_or("chunks")?;
+    // A decoded T carries the checksum of its received payload. Canonical
+    // spelling must never change which F records are admitted by the receiver.
+    let bindings: std::collections::HashSet<_> = chunks.iter()
+        .filter(|c| c["type"] == "F")
+        .filter_map(|c| Some((c["tid"].as_u64()?,c["tcrc"].as_u64()?))).collect();
+    for c in chunks {
         let typ = c["type"].as_str().unwrap_or("?");
         let tb = typ.as_bytes().first().copied().unwrap_or(b'?');
         let cmode = c.get("cmode").and_then(|v| v.as_u64()).unwrap_or(0);
@@ -1092,12 +1092,23 @@ pub(crate) fn encode_doc_in_scope(doc: &Value) -> Result<Vec<u8>, String> {
             return Err(format!("compressed chunk {typ} is not re-encoded (cmode {cmode})"));
         }
         let payload = chunk_payload(c)?;
+        if typ == "T" {
+            if let (Some(tid),Some(original)) = (c["tid"].as_u64(),c["tcrc"].as_u64()) {
+                let canonical = u64::from(crc16(&payload));
+                if original != canonical && (bindings.contains(&(tid,original)) || bindings.contains(&(tid,canonical))) {
+                    return Err("canonical encoding would change a form binding; edit the received template with its receipt".into());
+                }
+            }
+        }
         check_encoder_work(1)?;
         w.raw(&frame(tb, &payload)?);
     }
     check_encoder_work(1)?;
     Ok(w.b)
 }
+
+mod editor;
+pub use editor::edit_frame;
 
 /// Split a file into chunk records for the on-air byte counter.
 #[deny(clippy::arithmetic_side_effects)]

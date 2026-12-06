@@ -66,9 +66,9 @@ The alpha starter pack (dictionary 7, ext 67) has 26 "templates", 14 themes, 48 
 8. **Versioning and hashing.**
    - A library version (u) and a per-object SHA-256 hash for every template, style and theme.
    - **GitHub (`mattdrum/Scribe`) is the master reference.** The signed library manifest is published from that repo. Matthew holds the project signing key (ADR 0004, ADR 0008).
-9. **OTA request and reply ship in v1** (EmComm is a primary tester).
+9. **OTA request and reply bytes are assigned in v1** (EmComm is a primary tester).
    - **ext 69** (`library object`) is in v1 scope, not merely reserved. A receiver can fetch a template, style, theme or slot type **separately**.
-   - Required in v1: the ops, the vectors, and the UI (operator-confirmed request and reply, cache, re-render).
+   - Required at the alpha freeze: the bytes and vectors. Later implementation includes the UI (operator-confirmed request and reply, cache, re-render).
    - Operator-confirmed only, never auto-transmitted. Hash-checked, with a project-key signature when the object comes from the master. Station ID and licensing rules apply (§9).
 10. **Library composition.**
     - The compiled library stores each style once and each theme once, and composes them at render time.
@@ -814,8 +814,8 @@ All of these fit in a single Rattlegram FM frame group well under the 77 B / 1.6
 - **Master reference.** The GitHub repository **`mattdrum/Scribe`** is the master (ADR 0008 publishing authority). The signed library manifest is published from that repo. **Matthew holds the project signing key.** Apps treat only a manifest signed by that key as master. A third-party or unsigned manifest is never master.
 - **Object hash:** digest of the canonical compiled object, prefixed by an **algorithm id** (§14.1). Algorithm 1 is SHA-256 (the same id as HASH op 0xA9 / ADR 0004). Canonical means sorted-key JSON (UTF-8, no whitespace) for definitions, plus the compiled `T` bytes for styles.
   - The manifest lists `alg` and the full digest per object.
-  - On air, and in OTA, algorithm 1 uses the first **8 B** of the SHA-256 digest after the `b alg` byte.
-- **Manifest:** `spec/library/manifest-v{n}.json`. It lists every object with id, version, hash, family/set and fallback. It is signed `manifest.json.sig` (Ed25519, ADR 0004), and the manifest hash is listed in `spec/registry.md`.
+  - In header pins and OTA REQUEST/OFFER, algorithm 1 uses the first **8 B** of the SHA-256 digest after the `b alg` byte.
+- **Manifest:** `spec/library/manifest-v{n}.json`. It lists every object with id, version, hash, family/set and fallback. It is signed by a detached `manifest-v{n}.json.sig` (Ed25519, ADR 0004), and the manifest hash is listed in `spec/registry.md`.
 - **Compiled library:** `library-v{n}.sbtl`, containing one record per template, style and theme (composed at render time), together with dictionary 4 (forms).
   - Size: alpha 364 baked chunks (about 17.8 KB) → roughly 26 styles + 14 themes. The estimate is under 8 KB for the alpha content; **TODO: measure and report during implementation**.
   - **TODO:** decide whether the library keeps dictionary id 7 or gets a new one. The proposal is to keep 7, version 2.
@@ -851,43 +851,9 @@ The library update path is separate from the app release path. Templates, styles
 
 ---
 
-## 9. OTA template request and reply (ships in v1)
+## 9. OTA template request and reply
 
-**v1 scope:** **ext id 69**, `library object` (ignorable `x` chunk), is assigned and implemented in v1, not merely reserved. EmComm is a primary tester of this path. Capability bit 524288 (bit index 19, advisory). Payload:
-
-```
-u8 version (1)   u8 kind   ...
-kind 0 REQUEST : u lib_have, u n, n × (u obj_type, u obj_id, [u scope], [b alg, 8B digest_have])
-kind 1 REPLY   : u lib_version, u obj_type, u obj_id, [u scope], u obj_version,
-                 b alg, 32B digest (alg 1 = SHA-256), u len, len bytes (compiled object),
-                 [SIG follows as op 0xAA: b alg (1 = Ed25519), …]
-kind 2 NOTHAVE : u n, n × (u obj_type, u obj_id, [u scope])          (polite negative)
-kind 3 OFFER   : u lib_version, u n, n × (u obj_type, u obj_id, b alg, 8B digest)
-kind 4 CAPABILITY : u lib_version, u lib_caps                        (§14.7, a few bytes)
-kind 5–15 reserved
-obj_type: 1 template, 2 style (scope = style set), 3 theme, 4 slot/type def, 5 enum table,
-          6 manifest delta (lib version range), 7–63 reserved
-```
-
-The receiver requests each layer **separately**. Typically it asks for the theme only (small), or the style only, and the field data is already complete.
-
-**Required in v1:** the four ops (REQUEST, REPLY, NOTHAVE, OFFER), the vectors in §10, and the UI: an operator-confirmed request, an operator-confirmed reply, a cache that distinguishes *verified* from *unverified, local only*, and a re-render of the stored card after a verified object is cached.
-
-**Rules:**
-
-- **Operator-confirmed only.** The app proposes "Request template X from K4XYZ?" and transmits only after the operator presses send. Replies are also confirmed by the replying operator. Nothing auto-transmits, including relays and digipeaters. A PARTS `FETCH` must not trigger a reply on its own.
-- **Hash check:** the receiver caches the object only if the digest of the bytes, under the named algorithm id, equals the digest in the reply, and that digest matches the manifest or the card's pinned hash when either is known. An unknown algorithm id is treated as not verified, not as success.
-- **Signature:**
-  - If the reply carries a SIG (op 0xAA) by the **project library key** (Matthew holds this key; the public key is in the signed manifest published from `mattdrum/Scribe`), the object is marked *verified*.
-  - An unsigned object is cached as *unverified, local only*. It is shown with a banner and is never forwarded as authoritative library content.
-  - A signed object with a bad signature is discarded.
-- **Safety:** objects are data (layout, colours, field bindings) and never executable. Decoders apply the ADR 0009 resource limits to OTA objects, with a proposed size cap of 4 KB per object.
-- **Station ID and licensing:**
-  - Requests and replies are ordinary transmissions. Station identification rules apply (the payload carries the call of the requester and the replier; the operator still IDs per the local rules).
-  - Under the FCC Part 97 no-obscured-meaning rules, the formats are published openly in the spec, and the signature is authentication, not encryption.
-  - When online, fetching from the GitHub master (§8.1) is the normal path, with a nag alert if the master is newer. OTA is the off-grid path. Both ship in v1.
-
-**Acceptance (OTA, v1).** These flows pass in both apps: operator-confirmed request and operator-confirmed reply; nothing is transmitted without that confirmation (including after a PARTS `FETCH`); a verified reply is cached and the stored card re-renders; an unsigned reply is cached only as local and is never forwarded as authoritative; a bad hash or a bad signature is rejected; NOTHAVE and OFFER decode as specified.
+The [normative ext 69 revision 1 grammar](../../spec/library/ota-v1.md) freezes all five kinds, per-selector presence flags, digest lengths, signed bytes and unknown handling. An ancillary reader can skip the entire chunk. The wire and known-answer vectors are alpha requirements. The handling, cache, UI and operator-confirmed exchanges may ship after alpha. No library or key can acquire authority from receipt alone.
 
 ---
 
@@ -953,7 +919,7 @@ Vectors live in `spec/starter/vectors.json`, renamed to `spec/library/vectors.js
 - Hundreds of styles and themes are possible at 0–2 B each. The library grows additively instead of multiplicatively.
 - An unknown slot, template, style or switch always degrades gracefully. Round trips are byte-exact.
 - The v1 registry covers QSL, contest, portable, nets, EmComm, weather, APRS, station and satellite traffic up front. ICS and radiogram reuse ext 68 with no duplication.
-- An OTA path ships in v1 for off-grid and EmComm use, with operator confirmation and no auto-transmit.
+- The OTA wire grammar is part of v1 for off-grid and EmComm use, with operator confirmation and no auto-transmit.
 - Templates, styles and themes can be updated from the master without a software upgrade. Stored cards re-render after a verified hot-load.
 
 **Negative:**
@@ -970,7 +936,7 @@ Vectors live in `spec/starter/vectors.json`, renamed to `spec/library/vectors.js
 3. **Always send the type id with every slot (full TLV).** Rejected: it costs +1–2 B per slot on every card. Using the wire class plus a typed escape only for future slots gives the same skippability for almost nothing.
 4. **A global style id space** (styles not scoped to sets). Rejected: popular sets would need 2-byte ids sooner. Scoping keeps the hot styles at 1 B, and shared sets avoid duplicating layouts.
 5. **Optional template packs.** Rejected by Matthew (T.3.3): the library is always bundled.
-6. **Receiver fetches over the internet only.** Rejected for EmComm and field use. OTA ships in v1, opt-in and operator-confirmed, alongside the GitHub master path when online.
+6. **Receiver fetches over the internet only.** Rejected for EmComm and field use. The wire format is assigned in v1, opt-in and operator-confirmed, alongside the GitHub master path when online.
 7. **Duplicating ICS and radiogram fields as slots.** Rejected: the forms dictionary (ext 68) is already the source of truth.
 8. **New templates only in an app-store release.** Rejected: Matthew requires library updates without a full software upgrade, provided the objects come from the master and verify against the project key.
 9. **Keep sending alpha-form payloads until the first release.** Rejected: encoders break now, and every shipped artifact is rebuilt in the keyed form (§4.3, §13 decision 1).
@@ -982,7 +948,7 @@ Recorded 3 December 2026, America/New_York. These close the open questions in th
 1. **Break alpha decoders now.** Yes. v1 encoders always set bit 3. This **must** trigger rebuilding every shipped card, sample, gallery file, vector and cost table in the keyed encoding. Required migration and acceptance (inventory, regenerate, verify) are in §4.3.
 2. **Multi-QSO cards stay separate templates.** Yes. `qsl-log`, `pota-log`, `contest-log` and the other log templates remain their own field schemas with a required table, not an optional `qsos` field on the single-QSO template.
 3. **Unsigned OTA objects, master, and key.** Yes: unsigned objects are kept as *unverified, local only* and are never forwarded as authoritative library content. GitHub (`mattdrum/Scribe`) is the **master reference**. The signed library manifest is published from that repo, and Matthew holds the project signing key. When online, apps check the master and show a nag alert if newer templates, styles or themes exist.
-4. **OTA ships in v1.** Yes, not merely reserved. EmComm will be a major tester. ext 69 is in v1 scope: required ops, vectors, UI (operator-confirmed request and reply, cache, re-render) and acceptance (§9). The no-auto-transmit rule and the station ID / licensing rules stay as drafted.
+4. **OTA ships in v1.** Original December 3 disposition, amended by §9 for the alpha implementation schedule. EmComm will be a major tester. ext 69 is in v1 scope: required ops, vectors, UI (operator-confirmed request and reply, cache, re-render) and acceptance (§9). The no-auto-transmit rule and the station ID / licensing rules stay as drafted.
 5. **Unknown-theme fallback is theme 2, `modern`.** There is no theme named "simple" in the v1 catalog (the nearest plain looks are 10 `mono` and 11 `print`). Those are not the fallback.
 6. **Library updates without a full software upgrade.** Yes, as long as the templates, styles or themes come from the master and the signature verifies against the project key. The library update path is separate from the app release path: fetch from GitHub when online, OTA when off-grid, verify, then hot-load. Version pinning and rollback are in §8.1.
 
@@ -1009,6 +975,10 @@ v1 writers MUST use alg 1. A verifier MUST treat an unknown alg as "not verified
 ### 14.2 Key rotation and revocation
 
 The project has a **primary** signing key and an **offline backup** key. Matthew holds both. The app and the master manifest ship the two public keys. The backup key is kept offline and signs only a rollover or a revocation when the primary cannot.
+
+The [published manifest schema](../../spec/library/manifest-v1.schema.json) requires a `keys` object, including for the first signed release. The app bundles the same two distinct raw public keys, authenticated by its release. Their lowercase-hex IDs derive from §14.1. A received manifest cannot bootstrap either anchor. The detached `manifest-vN.json.sig` is base64 of 64 Ed25519 signature octets over the exact UTF-8 manifest file, including its final newline. Verify against the previous trusted keys before decoding trust changes. Reject duplicate JSON members and key-ID collisions.
+
+`keys.sequence` is a strictly increasing positive integer across published master manifests. Equal sequence is idempotent only for identical manifest bytes. Remember the greatest accepted sequence across app restarts and content rollback. A rollover lists each changed role exactly once with the previous and new key IDs. The previous primary authorizes ordinary updates and key changes. The previous backup may authorize a key-only recovery while the primary is lost or revoked. For recovery all non-key members and namespace endorsements must equal the last accepted manifest; new primary and backup must be distinct, unrevoked and previously unrevoked by history. Reject removals of historical revocations, reactivation of retired keys, and a changed key without its rollover. Persist keys, sequence, revocations and catalog atomically. The validated previous keys authenticate retirement; a retired key remains valid only for previously accepted historical signatures. Apply revocations before authorizing any new object. Missing trust metadata in a draft inventory prevents release or master installation.
 
 - **Rollover.** A key-rollover manifest (or a `keys` section of the master manifest) lists the new primary public key and is **signed by the old primary**. After it verifies, the app trusts the new primary for new signatures. If the primary is lost or revoked, the backup key may sign the rollover instead. Historical signatures from a retired-but-not-revoked key remain valid.
 - **Revocation list.** The master manifest carries a list of revoked key ids (id, date, reason). Apps refresh this list when they check the master online. A signature from a revoked key is rejected. Already-cached objects that verified under that key still render stored and pinned cards, but they are not forwarded as authoritative until they are re-signed by a current key.
@@ -1059,18 +1029,18 @@ A few bytes tell a correspondent which library version and library features the 
 
 `lib_caps` bits (not the message capability bits of §3.1.1): bit 0 keyed slots; bit 1 style/theme layers; bit 2 ext 69 OTA; bit 3 forms ext 68; bit 4 endorsed namespaces; bit 5 slot semantic versions; bits 6–63 reserved, MUST be ignored when unknown.
 
-A sender that has a recent beacon or header from the peer SHOULD prefer a template, style and theme the peer's `lib_version` / `lib_caps` can render as designed, especially on slow paths. Encode and decode of key 7 and kind 4 are required in v1; using them in the picker is SHOULD.
+A sender that has a recent beacon or header from the peer SHOULD prefer a template, style and theme the peer's `lib_version` / `lib_caps` can render as designed, especially on slow paths. Key 7 and kind 4 bytes are frozen in v1; the kind 4 handler may follow the alpha; using them in the picker is SHOULD.
 
 **Acceptance (§14).** The vectors listed in §10 for algorithm ids, unknown alg, rollover, revocation, withdrawn and deprecated states, local and endorsed namespaces, locale switches (including the 0 B default), UTF-8 Cyrillic round-trip, callsign charset, `sem_ver` 0 and unknown, capability header and capability beacon all pass. A withdrawn object never causes stored cards to be deleted.
 
 ---
 
-**Release notes line (for the PR):** "Template library v1: templates (field schemas), styles and themes are now separate, so any style can be combined with any theme. The registry covers about 105 templates and 59 field types. Unknown templates, styles and fields fall back without losing data. All shipped cards are rebuilt in the keyed encoding. The template library can update from the GitHub master, or over the air, without a software upgrade. OTA template exchange ships in v1 (ext 69). v1 freezes crypto agility (alg ids, key rollover), third-party namespaces, deprecation, locale switches, field-type semantic versions, and a short library capability summary."
+**Release notes line (for the PR):** "Template library v1: templates (field schemas), styles and themes are now separate, so any style can be combined with any theme. The registry covers about 105 templates and 59 field types. Unknown templates, styles and fields fall back without losing data. All shipped cards are rebuilt in the keyed encoding. The template library can update from the GitHub master, or over the air, without a software upgrade. OTA template exchange uses the v1 ext 69 grammar. v1 freezes crypto agility (alg ids, key rollover), third-party namespaces, deprecation, locale switches, field-type semantic versions, and a short library capability summary."
 
 **Implementation TODO:**
 
 - `spec/library/templates-v1.json`, `styles-v1.json`, `themes-v1.json`, `slots-v1.json`, `types-v1.json`;
-- the SPEC §31.10–§31.16 text, and a registry row for ext 69;
+- the remaining SPEC §31.10–§31.16 text;
 - the vectors in §10, including OTA, hot-load, pin, rollback, nag, migration and the §14 future-proofing set;
 - the §4.3 migration: inventory, regenerate and verify every shipped TPLREF artifact and cost table;
 - OTA UI (operator-confirmed request and reply, cache, re-render) and the online library-update nag;

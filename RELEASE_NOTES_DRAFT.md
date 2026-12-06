@@ -5,6 +5,9 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## Under review
 
+- Ext 69 freezes OTA library message bytes and advisory capability 524288. Alpha readers may skip the chunk.
+- The release manifest requires primary and offline backup Ed25519 public keys and authenticated rollover and revocation records.
+
 - A [draft geographic marker object](docs/adr/proposed-map-marker-objects.md) prices scattered points, native track/area bindings, and both attributed and source-linked summaries using the Exchanges REF proposal. The four receiver styles have offline review sheets. Wire adoption awaits an approved ADR.
 
 ## What you get

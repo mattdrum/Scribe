@@ -40,8 +40,9 @@ Assignments live here until a separate registry exists. Local and experimental r
 | 65536 | lexicon | no (advisory: not set by default) |
 | 131072 | starter-pack reference | no (advisory: not set by default) |
 | 262144 | forms | no (advisory: not set by default) |
+| 524288 | library object (ext 69) | no (advisory, omitted by default) |
 
-Class by position (SPEC §3.1.1): bits 0–13 as in this table; **bits 14–29 (16384 to 2^29) are ignorable** even when unassigned: a receiver that does not know one notes it and never rejects. Bits 30–62 are must-understand when unknown. Bit 63 and up are reserved. A feature that a v1 decoder can skip by length takes the next free bit from 14 upward; bits are never reused. *Advisory* bits (8192, 16384, 32768, 65536, 131072, 262144) name content that announces itself, and an encoder SHOULD leave them unset.
+Class by position (SPEC §3.1.1): bits 0–13 as in this table; **bits 14–29 (16384 to 2^29) are ignorable** even when unassigned: a receiver that does not know one notes it and never rejects. Bits 30–62 are must-understand when unknown. Bit 63 and up are reserved. A feature that a v1 decoder can skip by length takes the next free bit from 14 upward; bits are never reused. *Advisory* bits (8192, 16384, 32768, 65536, 131072, 262144, 524288) name content that announces itself, and an encoder SHOULD leave them unset.
 
 ## Chunk types
 
@@ -141,6 +142,7 @@ checks of SPEC §32.3). RF retrieval and the quarantine store are ROADMAP step 4
 | 66 | lexicon | ignorable (`x` chunk) | SCRIBE editors | Lexicon text: literal and token segments (ham terms, names, equipment names, park references) that decode to exactly the text sent; tables in `spec/lexicon/`. Payload, receiver rules and the suggest-or-replace guidance in SPEC §30. Capability bit 65536 (advisory). Vector: `lexicon_text`. |
 | 67 | starter-pack reference | ignorable (`x` chunk) | SCRIBE editors | Template-by-reference: a template id (and optional theme id, colour overrides) in the versioned starter pack (`spec/starter/`) plus typed slot values; the receiver expands it from its copy of the pack. Payload and receiver rules in SPEC §31. Capability bit 131072 (advisory). Vectors: `spec/starter/vectors.json`. |
 | 68 | forms | ignorable (`x` chunk) | SCRIBE editors | Form record: a filled form as (field id, value) pairs against the forms dictionary (dictionary 4: ICS 201/205/205A/206/211/213/214/309, ARRL Radiogram, SKYWARN report); typed values only when exact, otherwise lexicon text; the receiver draws the form. Payload and receiver rules in SPEC §32.6. Capability bit 262144 (advisory). Samples: `ics213_form`, `ics205_form`, `ics214_form`, `skywarn_report`, `welfare_message`. |
+| 69 | library object | ignorable (`x` chunk) | SCRIBE editors | REQUEST, REPLY, NOTHAVE, OFFER and CAPABILITY. Advisory bit 524288. [Wire grammar](library/ota-v1.md) · [Vectors](../conformance/freeze/ota.json) |
 
 ## Dictionary ids (SPEC §32.1)
 

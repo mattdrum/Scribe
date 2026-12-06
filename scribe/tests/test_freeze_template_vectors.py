@@ -1,6 +1,7 @@
 """Check the ADR 0013 wire fixtures against the common framed-field reader."""
 import hashlib
 import json
+import re
 import runpy
 from copy import deepcopy
 import subprocess
@@ -65,8 +66,34 @@ GENERIC = [(39, 27), (59, 40), (79, 60), (99, 80), (119, 100), (159, 120),
            (179, 160), (199, 180), (214, 200), (229, 215), (239, 230), (255, 0)]
 
 
+@pytest.fixture(scope="module")
+def alias_registry():
+    """Join the frozen §5.3 alias table to the §6 template/style-set registry."""
+    adr = (FIXTURES.parents[2] / "docs/adr/0013-template-registry-v1.md").read_text()
+    alias_table = adr.split('### 5.3 Mapping', 1)[1].split('**How the split was decided', 1)[0]
+    template_table = adr.split('## 6.', 1)[1].split('## 7.', 1)[0]
+    sets = {}
+    for row in template_table.splitlines():
+        cells = [cell.strip() for cell in row.strip("|").split("|")]
+        if len(cells) == 5 and cells[0].isdigit():
+            sets[int(cells[0])] = cells[-1]
+    aliases = {}
+    for alias, template, style, description in re.findall(
+            r"^\| (\d+) \| [^|]+ \| (\d+) [^|]+ \| (\d+) ([^|]+) \|$", alias_table, re.M):
+        aliases[int(alias)] = dict(template=int(template), set=sets[int(template)], style=int(style),
+                                   switches=[[6, 1]] if "switch map=off" in description else [])
+    assert set(aliases) == set(range(1, 27))
+    return aliases
+
+
+def test_complete_alias_vector_pairs():
+    names = [v["name"] for v in cases("template-headers.json") if v["name"].startswith("alias_")]
+    assert sorted(names) == sorted(f"alias_{encoding}_{n}"
+                                   for n in range(1, 27) for encoding in ("alpha", "keyed"))
+
+
 @pytest.mark.parametrize("v", cases("template-headers.json"), ids=lambda v: v["name"])
-def test_header(v):
+def test_header(v, alias_registry):
     raw = bytes.fromhex(v["payload_hex"])
     r = R(raw)
     flags = r.u8()
@@ -86,8 +113,10 @@ def test_header(v):
         r.raw(4 * r.u())
     switches = [(r.u(), r.u()) for _ in range(r.u())] if flags & 32 else []
     headers = [(r.u(), r.raw(r.u())) for _ in range(r.u())] if flags & 128 else []
-    if "expected_alias" in v:
-        assert 1 <= template <= 26 and v["name"].endswith("_" + str(template))
+    if v["name"].startswith("alias_"):
+        _, encoding, number = v["name"].split("_")
+        assert template == int(number) and flags == {"alpha": 0, "keyed": 8}[encoding]
+        assert alias_registry[template] == v["expected_alias"]
         assert r.u() == 0 and r.p == r.end
         return
     tail = r.raw(r.end - r.p)

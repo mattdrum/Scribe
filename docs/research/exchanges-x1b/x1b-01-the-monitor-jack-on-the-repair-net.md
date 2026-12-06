@@ -14,11 +14,11 @@ Known fictional identities, common group receive context. KE3XKL starts monitori
 
 An admitted member may send DATA only in a current generation’s named row. The controller polls, defers routine traffic, recalls it for a fresh grant, and closes intake. Broad-window hand-raises request admission. A decoded beacon makes the next assigned row count down locally.
 
-Time-sensitive turn **#14** from KB7XFG overtakes the routine draft for **#16**. The held author keeps its text and reference while waiting. The new listener KE3XKL begins at #7. Separating sleeve continuity from the battery noise baseline while the battery station has little time.
+Time-sensitive turn **#13** from KB7XFG overtakes the routine draft for **#16**. The held author keeps its text and reference while waiting. The new listener KE3XKL begins at #7. Separating sleeve continuity from the battery noise baseline while the battery station has little time.
 
 | Active time | Channel occupied | Utilization | Median / p95 to first attempt | Collision episodes / failed attempts | Retried joins / documents |
 |---:|---:|---:|---:|---:|---:|
-| 3,914.516 s | 1,634.902 s | 41.8% | 67.234 / 316.634 s | 1 / 2 | 2 / 0 |
+| 4,004.516 s | 1,661.014 s | 41.5% | 67.234 / 381.75 s | 1 / 2 | 2 / 0 |
 
 The largest photo, #6, is 1,334 SCRIBE B. It occupies 270.192 lane-seconds including IDs on the successful pass. The longest continuous block is 22.516 s. First DATA to final ID spans 992.516 s. Failed attempts, if present, are itemized in the channel ledger.
 
@@ -29,13 +29,30 @@ Times in these tables are seconds from 2026-06-27 16:00:00Z. The JSON includes e
 | Time (s) | Station | Action | Draft or observation |
 |---:|---|---|---|
 | 1,932 | KE3XKL | join | Start receiving with an empty local history. |
-| 3,035.366 | WA4XAB | hold | New lead in, hum drops below the recorder meter. (working copy) |
-| 3,104.516 | KA0XTT | defer routine | Leave a clear opportunity before the held routine entry. |
-| 3,104.616 | KC2XDE | queue secondary draft | Second copy of Saved your earlier test at the same gain. |
-| 3,105.716 | KC2XDE | cancel secondary draft | Remove duplicate from local outbox; retain the first copy. |
-| 3,193.683 | WA4XAB | edit queued draft | New lead in, hum drops below the recorder meter. |
-| 3,195.116 | KA0XTT | recall deferred draft | Return the held entry to consideration; it still needs a new turn. |
-| 3,914.516 | KA0XTT | close intake | End local traffic handling after the public close. |
+| 2,295.366 | WA4XAB | hold | New lead in, hum drops below the recorder meter. (working copy) |
+| 2,384.516 | KA0XTT | defer routine | Open the advertised request window; keep routine turns pending. |
+| 2,384.616 | KC2XDE | queue secondary draft | Second copy of Saved your earlier test at the same gain. |
+| 2,385.716 | KC2XDE | cancel secondary draft | Remove duplicate from local outbox; retain the first copy. |
+| 2,453.95 | KA0XTT | decode traffic request | KB7XFG requested chat service. Urgency unknown. |
+| 2,461.95 | KA0XTT | decode traffic request | WA4XAB requested chat service. Urgency unknown. |
+| 2,520 | KA0XTT | assign open row | KB7XFG selected: chat then FIFO at open floor. |
+| 2,565.116 | KA0XTT | recall deferred draft | Keep the decoded request pending for the first open row after the response polls. |
+| 2,868.683 | WA4XAB | edit queued draft | New lead in, hum drops below the recorder meter. |
+| 3,420 | KA0XTT | assign open row | WA4XAB selected: aged pending request at return to floor. |
+| 4,004.516 | KA0XTT | close intake | End local traffic handling after the public close. |
+
+### What the chair heard
+
+Two bound stations use the advertised broad window. Each request carries 8 bytes plus 4 assumed framing bytes. The chair learns urgency only after it receives the selected public text.
+
+| Request decoded (+s) | Bound station | Sequence | Heard intent / demand (16 B units) |
+|---:|---|---:|---|
+| 2,453.95 | KB7XFG | 13 | chat / 5 |
+| 2,461.95 | WA4XAB | 16 | chat / 4 |
+
+Cycle 28 (+2,520 s) grants KB7XFG request 13. Eligible requests in service order: [13, 16]. Rule: chat then FIFO at open floor.
+
+Cycle 38 (+3,420 s) grants WA4XAB request 16. Eligible requests in service order: [16]. Rule: aged pending request at return to floor.
 
 ## Traffic in order
 
@@ -251,28 +268,7 @@ At submit: own position 1, shared position and ETA unknown. At +2,172.472 s: Cur
 | KD5XHJ | In · WA4XAB → ALL | Shared session / 1–10 | Conversation → Hold a reply for a grant | No queued turn |
 | KE3XKL | In · WA4XAB → ALL | Shared session / 7–10 | Conversation → Hold a reply for a grant | No queued turn |
 
-### 11. KD5XHJ → ALL · image
-
-Substitute lead with the shield landed at the plug, shown before fitting.
-
-**by-value PNG study image** · 886 SCRIBE B · 982 logical link B · HF250 normal 148.928 s / HF250 flutter 404.992 s · ID 34.08 s.
-
-Public comment · none. References · reply #5 (70b7a321). Choose the pictured detail and review its channel cost. Select #5 (reply), by KA0XTT.
-
-Queued +2,224.766 s. First attempt after **47.234 s**; successful start after 47.234 s. 2026-06-27T16:37:52.000Z to 2026-06-27T16:48:44.876Z. Retries 0.
-
-At submit: own position 1, shared position and ETA unknown. At +2,262.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
-
-| Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
-|---|---|---|---|---|
-| KA0XTT | In · KD5XHJ → ALL | Shared session / 1–11 | Photo received → Hold a reply for a grant | No queued turn |
-| WA4XAB | In · KD5XHJ → ALL | Shared session / 1–11 | Photo received → Hold a reply for a grant | No queued turn |
-| KC2XDE | In · KD5XHJ → ALL | Shared session / 1–11 | Photo received → Hold a reply for a grant | No queued turn |
-| KB7XFG | In · KD5XHJ → ALL | Shared session / 1–11 | Photo received → Hold a reply for a grant | No queued turn |
-| KD5XHJ | Out · KD5XHJ → ALL | Shared session / 1–11 | Photo sent → Listen for the next turn | No queued turn |
-| KE3XKL | In · KD5XHJ → ALL | Shared session / 7–11 | Original unavailable → Read standalone or ask for context | No queued turn |
-
-### 12. KB7XFG → ALL · chat line
+### 11. KB7XFG → ALL · chat line
 
 The saved run used batteries; repeat it with the same supply.
 
@@ -280,81 +276,102 @@ The saved run used batteries; repeat it with the same supply.
 
 Public comment · none. References · quote #4 (08f0cedc). Compose the stated turn and verify its addressee and cited evidence. Select #4 (quote), by KB7XFG.
 
-Queued +2,925.126 s. First attempt after **86.874 s**; successful start after 86.874 s. 2026-06-27T16:50:12.000Z to 2026-06-27T16:50:35.116Z. Retries 0.
+Queued +2,224.766 s. First attempt after **47.234 s**; successful start after 47.234 s. 2026-06-27T16:37:52.000Z to 2026-06-27T16:38:15.116Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +2,982.472 s: Current decoded grant; next grants unknown. ETA 29.528 s.
+At submit: own position 1, shared position and ETA unknown. At +2,262.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
-| KA0XTT | In · KB7XFG → ALL | Shared session / 1–12 | Conversation → Inspect the cited item | No queued turn |
-| WA4XAB | In · KB7XFG → ALL | Shared session / 1–12 | Conversation → Inspect the cited item | No queued turn |
-| KC2XDE | In · KB7XFG → ALL | Shared session / 1–12 | Conversation → Inspect the cited item | No queued turn |
-| KB7XFG | Out · KB7XFG → ALL | Shared session / 1–12 | Conversation → Listen for the next turn | No queued turn |
-| KD5XHJ | In · KB7XFG → ALL | Shared session / 1–12 | Conversation → Inspect the cited item | No queued turn |
-| KE3XKL | In · KB7XFG → ALL | Shared session / 7–12 | Original unavailable → Read standalone or ask for context | No queued turn |
+| KA0XTT | In · KB7XFG → ALL | Shared session / 1–11 | Conversation → Inspect the cited item | No queued turn |
+| WA4XAB | In · KB7XFG → ALL | Shared session / 1–11 | Conversation → Inspect the cited item | No queued turn |
+| KC2XDE | In · KB7XFG → ALL | Shared session / 1–11 | Conversation → Inspect the cited item | No queued turn |
+| KB7XFG | Out · KB7XFG → ALL | Shared session / 1–11 | Conversation → Listen for the next turn | No queued turn |
+| KD5XHJ | In · KB7XFG → ALL | Shared session / 1–11 | Conversation → Inspect the cited item | No queued turn |
+| KE3XKL | In · KB7XFG → ALL | Shared session / 7–11 | Original unavailable → Read standalone or ask for context | No queued turn |
 
-### 13. KA0XTT → ALL · chat line
+### 12. KA0XTT → ALL · chat line
 
 Short time for the battery station. Hold the album pictures for one turn.
 
 **directed text** · 73 SCRIBE B · 85 logical link B · HF250 normal 18.616 s / HF250 flutter 50.624 s · ID 3.9 s.
 
-Public comment · none. References · reply #12 (3a12b3a2). Compose the stated turn and verify its addressee and cited evidence. Select #12 (reply), by KB7XFG.
+Public comment · none. References · reply #11 (3a12b3a2). Compose the stated turn and verify its addressee and cited evidence. Select #11 (reply), by KB7XFG.
 
-Queued +3,035.366 s. First attempt after **46.634 s**; successful start after 46.634 s. 2026-06-27T16:51:22.000Z to 2026-06-27T16:51:44.516Z. Retries 0.
+Queued +2,295.366 s. First attempt after **66.634 s**; successful start after 66.634 s. 2026-06-27T16:39:22.000Z to 2026-06-27T16:39:44.516Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +3,072.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
+At submit: own position 1, shared position and ETA unknown. At +2,352.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
-| KA0XTT | Out · KA0XTT → ALL | Shared session / 1–13 | Conversation → Listen for the next turn | No queued turn |
-| WA4XAB | In · KA0XTT → ALL | Shared session / 1–13 | Conversation → Hold a reply for a grant | Local draft 16 first in own outbox; await grant, ETA unknown |
-| KC2XDE | In · KA0XTT → ALL | Shared session / 1–13 | Conversation → Hold a reply for a grant | No queued turn |
-| KB7XFG | In · KA0XTT → ALL | Shared session / 1–13 | Conversation → Hold a reply for a grant | No queued turn |
-| KD5XHJ | In · KA0XTT → ALL | Shared session / 1–13 | Conversation → Hold a reply for a grant | No queued turn |
-| KE3XKL | In · KA0XTT → ALL | Shared session / 7–13 | Conversation → Hold a reply for a grant | No queued turn |
+| KA0XTT | Out · KA0XTT → ALL | Shared session / 1–12 | Conversation → Listen for the next turn | No queued turn |
+| WA4XAB | In · KA0XTT → ALL | Shared session / 1–12 | Conversation → Hold a reply for a grant | Local draft 16 first in own outbox; await grant, ETA unknown |
+| KC2XDE | In · KA0XTT → ALL | Shared session / 1–12 | Conversation → Hold a reply for a grant | No queued turn |
+| KB7XFG | In · KA0XTT → ALL | Shared session / 1–12 | Conversation → Hold a reply for a grant | No queued turn |
+| KD5XHJ | In · KA0XTT → ALL | Shared session / 1–12 | Conversation → Hold a reply for a grant | No queued turn |
+| KE3XKL | In · KA0XTT → ALL | Shared session / 7–12 | Conversation → Hold a reply for a grant | No queued turn |
 
-### 14. KB7XFG → ALL · chat line
+### 13. KB7XFG → ALL · chat line
 
 Battery nearly flat. My baseline was minus 48 dB with no cable.
 
 **directed text** · 78 SCRIBE B · 90 logical link B · HF250 normal 18.616 s / HF250 flutter 50.624 s · ID 4.5 s.
 
-Public comment · none. References · reply #13 (76d7ec34). State the time-sensitive fact in plain text at the first available turn. Select #13 (reply), by KA0XTT. Leave time for the named desk to read it back.
+Public comment · none. References · reply #12 (76d7ec34). State the time-sensitive fact in plain text at the first available turn. Select #12 (reply), by KA0XTT. Leave time for the named desk to read it back.
 
-Queued +3,104.766 s. First attempt after **67.234 s**; successful start after 67.234 s. 2026-06-27T16:52:52.000Z to 2026-06-27T16:53:15.116Z. Retries 0.
+Queued +2,384.766 s. First attempt after **157.234 s**; successful start after 157.234 s. 2026-06-27T16:42:22.000Z to 2026-06-27T16:42:45.116Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +3,162.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
+At submit: own position 1, shared position and ETA unknown. At +2,532.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
-| KA0XTT | In · KB7XFG → ALL | Shared session / 1–14 | Priority traffic → Hold routine traffic for a read-back | No queued turn |
-| WA4XAB | In · KB7XFG → ALL | Shared session / 1–14 | Priority traffic → Hold routine traffic for a read-back | Local draft 16 first in own outbox; await grant, ETA unknown |
-| KC2XDE | In · KB7XFG → ALL | Shared session / 1–14 | Priority traffic → Hold routine traffic for a read-back | No queued turn |
-| KB7XFG | Out · KB7XFG → ALL | Shared session / 1–14 | Priority traffic → Hold routine traffic for a read-back | No queued turn |
-| KD5XHJ | In · KB7XFG → ALL | Shared session / 1–14 | Priority traffic → Hold routine traffic for a read-back | No queued turn |
-| KE3XKL | In · KB7XFG → ALL | Shared session / 7–14 | Priority traffic → Hold routine traffic for a read-back | No queued turn |
+| KA0XTT | In · KB7XFG → ALL | Shared session / 1–13 | Priority traffic → Hold routine traffic for a read-back | No queued turn |
+| WA4XAB | In · KB7XFG → ALL | Shared session / 1–13 | Priority traffic → Hold routine traffic for a read-back | Local draft 16 first in own outbox; await grant, ETA unknown |
+| KC2XDE | In · KB7XFG → ALL | Shared session / 1–13 | Priority traffic → Hold routine traffic for a read-back | No queued turn |
+| KB7XFG | Out · KB7XFG → ALL | Shared session / 1–13 | Priority traffic → Hold routine traffic for a read-back | No queued turn |
+| KD5XHJ | In · KB7XFG → ALL | Shared session / 1–13 | Priority traffic → Hold routine traffic for a read-back | No queued turn |
+| KE3XKL | In · KB7XFG → ALL | Shared session / 7–13 | Priority traffic → Hold routine traffic for a read-back | No queued turn |
 
-### 15. KA0XTT → ALL · roger
+### 14. KA0XTT → ALL · roger
 
 Copied minus 48. Bench can take its turn.
 
 **directed text** · 65 SCRIBE B · 77 logical link B · HF250 normal 18.616 s / HF250 flutter 50.624 s · ID 3.9 s.
 
-Public comment · none. References · ack #14 (808ead13). Read back only the fact actually copied. Select #14 (ack), by KB7XFG.
+Public comment · none. References · ack #13 (808ead13). Read back only the fact actually copied. Select #13 (ack), by KB7XFG.
 
-Queued +3,195.366 s. First attempt after **86.634 s**; successful start after 86.634 s. 2026-06-27T16:54:42.000Z to 2026-06-27T16:55:04.516Z. Retries 0.
+Queued +2,565.366 s. First attempt after **66.634 s**; successful start after 66.634 s. 2026-06-27T16:43:52.000Z to 2026-06-27T16:44:14.516Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +3,252.472 s: Current decoded grant; next grants unknown. ETA 29.528 s.
+At submit: own position 1, shared position and ETA unknown. At +2,622.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
-| KA0XTT | Out · KA0XTT → ALL | Shared session / 1–15 | Copy acknowledged → Listen for the next turn | No queued turn |
-| WA4XAB | In · KA0XTT → ALL | Shared session / 1–15 | Copy acknowledged → Hold a reply for a grant | Local draft 16 first in own outbox; await grant, ETA unknown |
-| KC2XDE | In · KA0XTT → ALL | Shared session / 1–15 | Copy acknowledged → Hold a reply for a grant | No queued turn |
-| KB7XFG | In · KA0XTT → ALL | Shared session / 1–15 | Copy acknowledged → Hold a reply for a grant | No queued turn |
-| KD5XHJ | In · KA0XTT → ALL | Shared session / 1–15 | Copy acknowledged → Hold a reply for a grant | No queued turn |
-| KE3XKL | In · KA0XTT → ALL | Shared session / 7–15 | Copy acknowledged → Hold a reply for a grant | No queued turn |
+| KA0XTT | Out · KA0XTT → ALL | Shared session / 1–14 | Copy acknowledged → Listen for the next turn | No queued turn |
+| WA4XAB | In · KA0XTT → ALL | Shared session / 1–14 | Copy acknowledged → Hold a reply for a grant | Local draft 16 first in own outbox; await grant, ETA unknown |
+| KC2XDE | In · KA0XTT → ALL | Shared session / 1–14 | Copy acknowledged → Hold a reply for a grant | No queued turn |
+| KB7XFG | In · KA0XTT → ALL | Shared session / 1–14 | Copy acknowledged → Hold a reply for a grant | No queued turn |
+| KD5XHJ | In · KA0XTT → ALL | Shared session / 1–14 | Copy acknowledged → Hold a reply for a grant | No queued turn |
+| KE3XKL | In · KA0XTT → ALL | Shared session / 7–14 | Copy acknowledged → Hold a reply for a grant | No queued turn |
+
+### 15. KD5XHJ → ALL · image
+
+Substitute lead with the shield landed at the plug, shown before fitting.
+
+**by-value PNG study image** · 886 SCRIBE B · 982 logical link B · HF250 normal 148.928 s / HF250 flutter 404.992 s · ID 34.08 s.
+
+Public comment · none. References · reply #5 (70b7a321). Choose the pictured detail and review its channel cost. Select #5 (reply), by KA0XTT.
+
+Queued +2,654.766 s. First attempt after **87.234 s**; successful start after 87.234 s. 2026-06-27T16:45:42.000Z to 2026-06-27T16:56:14.876Z. Retries 0.
+
+At submit: own position 1, shared position and ETA unknown. At +2,712.472 s: Current decoded grant; next grants unknown. ETA 29.528 s.
+
+| Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
+|---|---|---|---|---|
+| KA0XTT | In · KD5XHJ → ALL | Shared session / 1–15 | Photo received → Hold a reply for a grant | No queued turn |
+| WA4XAB | In · KD5XHJ → ALL | Shared session / 1–15 | Photo received → Hold a reply for a grant | Local draft 16 first in own outbox; await grant, ETA unknown |
+| KC2XDE | In · KD5XHJ → ALL | Shared session / 1–15 | Photo received → Hold a reply for a grant | No queued turn |
+| KB7XFG | In · KD5XHJ → ALL | Shared session / 1–15 | Photo received → Hold a reply for a grant | No queued turn |
+| KD5XHJ | Out · KD5XHJ → ALL | Shared session / 1–15 | Photo sent → Listen for the next turn | No queued turn |
+| KE3XKL | In · KD5XHJ → ALL | Shared session / 7–15 | Original unavailable → Read standalone or ask for context | No queued turn |
 
 ### 16. WA4XAB → ALL · report
 
@@ -364,9 +381,9 @@ New lead in, hum drops below the recorder meter.
 
 Public comment · none. References · reply #10 (2013a743). Compose the stated turn and verify its addressee and cited evidence. Select #10 (reply), by WA4XAB. Keep this draft queued while the short-time turn goes first; release the edited copy.
 
-Queued +3,035.366 s. First attempt after **316.634 s**; successful start after 316.634 s. 2026-06-27T16:55:52.000Z to 2026-06-27T16:56:14.516Z. Retries 0.
+Queued +2,295.366 s. First attempt after **1,146.634 s**; successful start after 1,146.634 s. 2026-06-27T16:57:22.000Z to 2026-06-27T16:57:44.516Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +3,342.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
+At submit: own position 1, shared position and ETA unknown. At +3,432.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
@@ -385,11 +402,11 @@ Revised drawing shows an isolated case and a separate sleeve.
 
 Public comment · none. References · quote #3 (3c8e3406). Check labels and viewing direction before releasing the drawing. Select #3 (quote), by KC2XDE.
 
-Queued +3,374.766 s. First attempt after **67.234 s**; successful start after 67.234 s. 2026-06-27T16:57:22.000Z to 2026-06-27T16:57:44.756Z. Retries 0.
+Queued +3,464.766 s. First attempt after **87.234 s**; successful start after 87.234 s. 2026-06-27T16:59:12.000Z to 2026-06-27T16:59:34.756Z. Retries 0.
 
 Drawing labels · Sleeve → Cable return
 
-At submit: own position 1, shared position and ETA unknown. At +3,432.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
+At submit: own position 1, shared position and ETA unknown. At +3,522.472 s: Current decoded grant; next grants unknown. ETA 29.528 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
@@ -406,11 +423,11 @@ Mine matches the revised drawing. Want a close-up of the plug?
 
 **directed text** · 75 SCRIBE B · 87 logical link B · HF250 normal 18.616 s / HF250 flutter 50.624 s · ID 4.26 s.
 
-Public comment · none. References · quote #11 (b10fd5ff). Compose the stated turn and verify its addressee and cited evidence. Select #11 (quote), by KD5XHJ.
+Public comment · none. References · quote #15 (b10fd5ff). Compose the stated turn and verify its addressee and cited evidence. Select #15 (quote), by KD5XHJ.
 
-Queued +3,465.006 s. First attempt after **86.994 s**; successful start after 86.994 s. 2026-06-27T16:59:12.000Z to 2026-06-27T16:59:34.876Z. Retries 0.
+Queued +3,575.006 s. First attempt after **46.994 s**; successful start after 46.994 s. 2026-06-27T17:00:22.000Z to 2026-06-27T17:00:44.876Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +3,522.472 s: Current decoded grant; next grants unknown. ETA 29.528 s.
+At submit: own position 1, shared position and ETA unknown. At +3,612.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
@@ -429,9 +446,9 @@ The first photo is enough. I can read the ring now.
 
 Public comment · none. References · reply #18 (f6f16606). Compose the stated turn and verify its addressee and cited evidence. Select #18 (reply), by KD5XHJ.
 
-Queued +3,575.126 s. First attempt after **46.874 s**; successful start after 46.874 s. 2026-06-27T17:00:22.000Z to 2026-06-27T17:00:44.516Z. Retries 0.
+Queued +3,645.126 s. First attempt after **66.874 s**; successful start after 66.874 s. 2026-06-27T17:01:52.000Z to 2026-06-27T17:02:14.516Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +3,612.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
+At submit: own position 1, shared position and ETA unknown. At +3,702.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
@@ -450,9 +467,9 @@ Filed the revised sleeve sketch with its measurement.
 
 Public comment · none. References · quote #17 (4772b582). Choose the card and its cited item. Select #17 (quote), by KC2XDE.
 
-Queued +3,644.766 s. First attempt after **67.234 s**; successful start after 67.234 s. 2026-06-27T17:01:52.000Z to 2026-06-27T17:02:14.636Z. Retries 0.
+Queued +3,734.766 s. First attempt after **87.234 s**; successful start after 87.234 s. 2026-06-27T17:03:42.000Z to 2026-06-27T17:04:04.636Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +3,702.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
+At submit: own position 1, shared position and ETA unknown. At +3,792.472 s: Current decoded grant; next grants unknown. ETA 29.528 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
@@ -471,9 +488,9 @@ Read back: battery test first, shield termination second, hum gone.
 
 Public comment · none. References · reply #16 (caad0b58). Compose the stated turn and verify its addressee and cited evidence. Select #16 (reply), by WA4XAB.
 
-Queued +3,734.886 s. First attempt after **87.114 s**; successful start after 87.114 s. 2026-06-27T17:03:42.000Z to 2026-06-27T17:04:04.516Z. Retries 0.
+Queued +3,844.886 s. First attempt after **47.114 s**; successful start after 47.114 s. 2026-06-27T17:04:52.000Z to 2026-06-27T17:05:14.516Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +3,792.472 s: Current decoded grant; next grants unknown. ETA 29.528 s.
+At submit: own position 1, shared position and ETA unknown. At +3,882.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
@@ -492,9 +509,9 @@ Correct. Thanks for keeping the two tests apart.
 
 Public comment · none. References · reply #21 (2d812bda). Compose the stated turn and verify its addressee and cited evidence. Select #21 (reply), by KA0XTT.
 
-Queued +3,844.766 s. First attempt after **47.234 s**; successful start after 47.234 s. 2026-06-27T17:04:52.000Z to 2026-06-27T17:05:14.516Z. Retries 0.
+Queued +3,914.766 s. First attempt after **67.234 s**; successful start after 67.234 s. 2026-06-27T17:06:22.000Z to 2026-06-27T17:06:44.516Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +3,882.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
+At submit: own position 1, shared position and ETA unknown. At +3,972.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
@@ -511,20 +528,20 @@ Exact ordered intervals and local outbox overlays are in the JSON under `channel
 
 | Station | Queued | Waiting | Transmitting | Receiving | Idle |
 |---|---:|---:|---:|---:|---:|
-| KA0XTT | 4 | 510.134 | 822.452 | 812.45 | 1,765.48 |
-| WA4XAB | 6 | 972.94 | 394.472 | 1,240.43 | 1,300.674 |
-| KC2XDE | 3 | 169.466 | 80.448 | 1,554.454 | 2,107.148 |
-| KB7XFG | 3 | 148.986 | 69.348 | 1,565.554 | 2,127.628 |
-| KD5XHJ | 3 | 524.61 | 228.76 | 1,406.142 | 1,752.004 |
-| KE3XKL | 2 | 79.364 | 45.272 | 838.3 | 2,949.58 |
+| KA0XTT | 4 | 470.134 | 836.264 | 824.75 | 1,869.368 |
+| WA4XAB | 6 | 1,502.844 | 400.322 | 1,260.692 | 834.658 |
+| KC2XDE | 3 | 189.466 | 80.448 | 1,580.566 | 2,151.036 |
+| KB7XFG | 3 | 173.234 | 75.798 | 1,585.216 | 2,167.268 |
+| KD5XHJ | 3 | 504.61 | 228.76 | 1,432.254 | 1,835.892 |
+| KE3XKL | 2 | 99.364 | 45.272 | 864.412 | 2,993.468 |
 
 ## Local record
 
 - After #6, WA4XAB records attachment at 2026-06-27T16:30:44.516Z. Keep the original rear-panel view with this repair.
-- After #14, KA0XTT records observation at 2026-06-27T16:53:15.116Z. Battery nearly flat. My baseline was minus 48 dB with no cable.
-- After #14, KB7XFG records measurement at 2026-06-27T16:53:15.116Z. File the battery baseline as minus 48 dB with no lead.
-- After #17, KD5XHJ, KC2XDE records drawing at 2026-06-27T16:57:44.756Z. Link the isolated-case drawing to revision one.
-- After #22, KA0XTT records session at 2026-06-27T17:05:14.516Z. Correct. Thanks for keeping the two tests apart.
+- After #13, KA0XTT records observation at 2026-06-27T16:42:45.116Z. Battery nearly flat. My baseline was minus 48 dB with no cable.
+- After #13, KB7XFG records measurement at 2026-06-27T16:42:45.116Z. File the battery baseline as minus 48 dB with no lead.
+- After #17, KD5XHJ, KC2XDE records drawing at 2026-06-27T16:59:34.756Z. Link the isolated-case drawing to revision one.
+- After #22, KA0XTT records session at 2026-06-27T17:06:44.516Z. Correct. Thanks for keeping the two tests apart.
 
 Owner-only note after #22 (KA0XTT) · Bring the isolated lead to my next bench session.
 

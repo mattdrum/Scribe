@@ -14,11 +14,11 @@ Known fictional identities, common group receive context. KE3XKL starts monitori
 
 Each sender listens, waits for a gap and voluntarily passes the turn. A named handoff invites the next caller. Each station can see only its own outbox. Backoff offers an estimate once the channel clears; no station can grant, recall or close the frequency.
 
-Time-sensitive turn **#14** from KB7XFG overtakes the routine draft for **#20**. The held author keeps its text and reference while waiting. The new listener KE3XKL begins at #5. The original crop used a disputed width. Keep both drawings and distinguish file receipt from adopting settings.
+Time-sensitive turn **#13** from KB7XFG overtakes the routine draft for **#20**. The held author keeps its text and reference while waiting. The new listener KE3XKL begins at #5. The original crop used a disputed width. Keep both drawings and distinguish file receipt from adopting settings.
 
 | Active time | Channel occupied | Utilization | Median / p95 to first attempt | Collision episodes / failed attempts | Retried joins / documents |
 |---:|---:|---:|---:|---:|---:|
-| 262.053 s | 139.053 s | 53.1% | 4.75 / 6.75 s | 1 / 2 | 0 / 2 |
+| 263.053 s | 139.053 s | 52.9% | 4.75 / 6.75 s | 1 / 2 | 0 / 2 |
 
 The largest photo, #2, is 1,316 SCRIBE B. It occupies 10.831 lane-seconds including IDs on the successful pass. The longest continuous block is 10.831 s. First DATA to final ID spans 10.831 s. Failed attempts, if present, are itemized in the channel ledger.
 
@@ -29,13 +29,13 @@ Times in these tables are seconds from 2026-06-27 16:00:00Z. The JSON includes e
 | Time (s) | Station | Action | Draft or observation |
 |---:|---|---|---|
 | 69.784 | KE3XKL | join | Start receiving with an empty local history. |
-| 157.443 | KD5XHJ | hold | Scale comparison card saved beside the original wide-pass crop. (working copy) |
-| 167.287 | KD5XHJ | yield | Leave a clear opportunity before the held routine entry. |
-| 167.387 | WA4XAB | queue secondary draft | Second copy of Filter sketch for the reference recording. |
-| 168.487 | WA4XAB | cancel secondary draft | Remove duplicate from local outbox; retain the first copy. |
-| 175.981 | KD5XHJ | resume contention | Return the held entry to consideration; it still needs a new turn. |
-| 196.427 | KD5XHJ | edit queued draft | Scale comparison card saved beside the original wide-pass crop. |
-| 262.053 | KA0XTT | clear frequency | End local traffic handling after the public close. |
+| 147.989 | KD5XHJ | hold | Scale comparison card saved beside the original wide-pass crop. (working copy) |
+| 156.833 | KD5XHJ | yield | Leave a clear opportunity before the held routine entry. |
+| 156.933 | WA4XAB | queue secondary draft | Second copy of Filter sketch for the reference recording. |
+| 158.033 | WA4XAB | cancel secondary draft | Remove duplicate from local outbox; retain the first copy. |
+| 165.527 | KD5XHJ | resume contention | Return the held entry to consideration; it still needs a new turn. |
+| 192.2 | KD5XHJ | edit queued draft | Scale comparison card saved beside the original wide-pass crop. |
+| 263.053 | KA0XTT | clear frequency | End local traffic handling after the public close. |
 
 ## Traffic in order
 
@@ -253,28 +253,7 @@ At submit: own position 1, shared position and ETA unknown. At +124.574 s: Idle 
 | KD5XHJ | In · WA4XAB → ALL | Shared session / 1–10 | Photo received → Inspect the cited item | No queued turn |
 | KE3XKL | In · WA4XAB → ALL | Shared session / 5–10 | Photo received → Inspect the cited item | No queued turn |
 
-### 11. KD5XHJ → ALL · card
-
-Two scale labels saved for manual comparison.
-
-**classic-l (1)** · 57 SCRIBE B · 69 logical link B · A1 QPSK 1.194 s / A1 8PSK 1.002 s · ID 4.26 s.
-
-Public comment · none. References · quote #10 (f38f2622). Choose the card and its cited item. Select #10 (quote), by WA4XAB.
-
-Queued +135.655 s. First attempt after **6.75 s**; successful start after 6.75 s. 2026-06-27T16:02:22.405Z to 2026-06-27T16:02:27.859Z. Retries 0.
-
-At submit: own position 1, shared position and ETA unknown. At +142.405 s: Idle check and voluntary backoff completed; no reserved turn. ETA 0 s.
-
-| Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
-|---|---|---|---|---|
-| KA0XTT | In · KD5XHJ → ALL | Shared session / 1–11 | Card exchanged → Inspect the cited item | No queued turn |
-| WA4XAB | In · KD5XHJ → ALL | Shared session / 1–11 | Card exchanged → Inspect the cited item | No queued turn |
-| KC2XDE | In · KD5XHJ → ALL | Shared session / 1–11 | Card exchanged → Inspect the cited item | No queued turn |
-| KB7XFG | In · KD5XHJ → ALL | Shared session / 1–11 | Card exchanged → Inspect the cited item | No queued turn |
-| KD5XHJ | Out · KD5XHJ → ALL | Shared session / 1–11 | Card exchanged → Listen for the next turn | No queued turn |
-| KE3XKL | In · KD5XHJ → ALL | Shared session / 5–11 | Card exchanged → Inspect the cited item | No queued turn |
-
-### 12. KC2XDE → ALL · chat line
+### 11. KC2XDE → ALL · chat line
 
 Width in my saved comparison was 800, not 900.
 
@@ -282,62 +261,62 @@ Width in my saved comparison was 800, not 900.
 
 Public comment · none. References · quote #9 (b38d1617). Compose the stated turn and verify its addressee and cited evidence. Select #9 (quote), by KB7XFG.
 
-Queued +148.109 s. First attempt after **3.75 s**; successful start after 3.75 s. 2026-06-27T16:02:31.859Z to 2026-06-27T16:02:37.193Z. Retries 0.
+Queued +135.655 s. First attempt after **6.75 s**; successful start after 6.75 s. 2026-06-27T16:02:22.405Z to 2026-06-27T16:02:27.739Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +151.859 s: Idle check and voluntary backoff completed; no reserved turn. ETA 0 s.
+At submit: own position 1, shared position and ETA unknown. At +142.405 s: Idle check and voluntary backoff completed; no reserved turn. ETA 0 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
-| KA0XTT | In · KC2XDE → ALL | Shared session / 1–12 | Conversation → Inspect the cited item | No queued turn |
-| WA4XAB | In · KC2XDE → ALL | Shared session / 1–12 | Conversation → Inspect the cited item | No queued turn |
-| KC2XDE | Out · KC2XDE → ALL | Shared session / 1–12 | Conversation → Listen for the next turn | No queued turn |
-| KB7XFG | In · KC2XDE → ALL | Shared session / 1–12 | Conversation → Inspect the cited item | No queued turn |
-| KD5XHJ | In · KC2XDE → ALL | Shared session / 1–12 | Conversation → Inspect the cited item | No queued turn |
-| KE3XKL | In · KC2XDE → ALL | Shared session / 5–12 | Conversation → Inspect the cited item | No queued turn |
+| KA0XTT | In · KC2XDE → ALL | Shared session / 1–11 | Conversation → Inspect the cited item | No queued turn |
+| WA4XAB | In · KC2XDE → ALL | Shared session / 1–11 | Conversation → Inspect the cited item | No queued turn |
+| KC2XDE | Out · KC2XDE → ALL | Shared session / 1–11 | Conversation → Listen for the next turn | No queued turn |
+| KB7XFG | In · KC2XDE → ALL | Shared session / 1–11 | Conversation → Inspect the cited item | No queued turn |
+| KD5XHJ | In · KC2XDE → ALL | Shared session / 1–11 | Conversation → Inspect the cited item | No queued turn |
+| KE3XKL | In · KC2XDE → ALL | Shared session / 5–11 | Conversation → Inspect the cited item | No queued turn |
 
-### 13. KA0XTT → ALL · chat line
+### 12. KA0XTT → ALL · chat line
 
 Pause the next capture until the width is settled.
 
 **directed text** · 67 SCRIBE B · 79 logical link B · A1 QPSK 1.194 s / A1 8PSK 1.002 s · ID 3.9 s.
 
-Public comment · none. References · reply #12 (8c01d49d). Compose the stated turn and verify its addressee and cited evidence. Select #12 (reply), by KC2XDE.
+Public comment · none. References · reply #11 (8c01d49d). Compose the stated turn and verify its addressee and cited evidence. Select #11 (reply), by KC2XDE.
 
-Queued +157.443 s. First attempt after **4.75 s**; successful start after 4.75 s. 2026-06-27T16:02:42.193Z to 2026-06-27T16:02:47.287Z. Retries 0.
+Queued +147.989 s. First attempt after **3.75 s**; successful start after 3.75 s. 2026-06-27T16:02:31.739Z to 2026-06-27T16:02:36.833Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +162.193 s: Idle check and voluntary backoff completed; no reserved turn. ETA 0 s.
+At submit: own position 1, shared position and ETA unknown. At +151.739 s: Idle check and voluntary backoff completed; no reserved turn. ETA 0 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
-| KA0XTT | Out · KA0XTT → ALL | Shared session / 1–13 | Conversation → Listen for the next turn | No queued turn |
-| WA4XAB | In · KA0XTT → ALL | Shared session / 1–13 | Conversation → Listen before answering | No queued turn |
-| KC2XDE | In · KA0XTT → ALL | Shared session / 1–13 | Conversation → Listen before answering | No queued turn |
-| KB7XFG | In · KA0XTT → ALL | Shared session / 1–13 | Conversation → Listen before answering | No queued turn |
-| KD5XHJ | In · KA0XTT → ALL | Shared session / 1–13 | Conversation → Listen before answering | Local draft 20 first in own outbox; listen/back off, ETA unknown |
-| KE3XKL | In · KA0XTT → ALL | Shared session / 5–13 | Conversation → Listen before answering | No queued turn |
+| KA0XTT | Out · KA0XTT → ALL | Shared session / 1–12 | Conversation → Listen for the next turn | No queued turn |
+| WA4XAB | In · KA0XTT → ALL | Shared session / 1–12 | Conversation → Listen before answering | No queued turn |
+| KC2XDE | In · KA0XTT → ALL | Shared session / 1–12 | Conversation → Listen before answering | No queued turn |
+| KB7XFG | In · KA0XTT → ALL | Shared session / 1–12 | Conversation → Listen before answering | No queued turn |
+| KD5XHJ | In · KA0XTT → ALL | Shared session / 1–12 | Conversation → Listen before answering | Local draft 20 first in own outbox; listen/back off, ETA unknown |
+| KE3XKL | In · KA0XTT → ALL | Shared session / 5–12 | Conversation → Listen before answering | No queued turn |
 
-### 14. KB7XFG → ALL · chat line
+### 13. KB7XFG → ALL · chat line
 
 Correction before capture: filter drawing used the wrong width.
 
 **directed text** · 73 SCRIBE B · 85 logical link B · A1 QPSK 1.194 s / A1 8PSK 1.002 s · ID 4.5 s.
 
-Public comment · none. References · reply #13 (3cd81de7). State the time-sensitive fact in plain text at the first available turn. Select #13 (reply), by KA0XTT. Leave time for the named desk to read it back.
+Public comment · none. References · reply #12 (3cd81de7). State the time-sensitive fact in plain text at the first available turn. Select #12 (reply), by KA0XTT. Leave time for the named desk to read it back.
 
-Queued +167.537 s. First attempt after **2.75 s**; successful start after 2.75 s. 2026-06-27T16:02:50.287Z to 2026-06-27T16:02:55.981Z. Retries 0.
+Queued +157.083 s. First attempt after **2.75 s**; successful start after 2.75 s. 2026-06-27T16:02:39.833Z to 2026-06-27T16:02:45.527Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +170.287 s: Idle check and voluntary backoff completed; no reserved turn. ETA 0 s.
+At submit: own position 1, shared position and ETA unknown. At +159.833 s: Idle check and voluntary backoff completed; no reserved turn. ETA 0 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
-| KA0XTT | In · KB7XFG → ALL | Shared session / 1–14 | Priority traffic → Hold routine traffic for a read-back | No queued turn |
-| WA4XAB | In · KB7XFG → ALL | Shared session / 1–14 | Priority traffic → Hold routine traffic for a read-back | No queued turn |
-| KC2XDE | In · KB7XFG → ALL | Shared session / 1–14 | Priority traffic → Hold routine traffic for a read-back | No queued turn |
-| KB7XFG | Out · KB7XFG → ALL | Shared session / 1–14 | Priority traffic → Hold routine traffic for a read-back | No queued turn |
-| KD5XHJ | In · KB7XFG → ALL | Shared session / 1–14 | Priority traffic → Hold routine traffic for a read-back | Local draft 20 first in own outbox; listen/back off, ETA unknown |
-| KE3XKL | In · KB7XFG → ALL | Shared session / 5–14 | Priority traffic → Hold routine traffic for a read-back | No queued turn |
+| KA0XTT | In · KB7XFG → ALL | Shared session / 1–13 | Priority traffic → Hold routine traffic for a read-back | No queued turn |
+| WA4XAB | In · KB7XFG → ALL | Shared session / 1–13 | Priority traffic → Hold routine traffic for a read-back | No queued turn |
+| KC2XDE | In · KB7XFG → ALL | Shared session / 1–13 | Priority traffic → Hold routine traffic for a read-back | No queued turn |
+| KB7XFG | Out · KB7XFG → ALL | Shared session / 1–13 | Priority traffic → Hold routine traffic for a read-back | No queued turn |
+| KD5XHJ | In · KB7XFG → ALL | Shared session / 1–13 | Priority traffic → Hold routine traffic for a read-back | Local draft 20 first in own outbox; listen/back off, ETA unknown |
+| KE3XKL | In · KB7XFG → ALL | Shared session / 5–13 | Priority traffic → Hold routine traffic for a read-back | No queued turn |
 
-### 15. KB7XFG → ALL · image
+### 14. KB7XFG → ALL · image
 
 Revised wide comparison, width 800 Hz.
 
@@ -345,41 +324,62 @@ Revised wide comparison, width 800 Hz.
 
 Public comment · none. References · supersede #9 (b38d161764257413). Check labels and viewing direction before releasing the drawing. Select #9 (supersede), by KB7XFG.
 
-Queued +176.231 s. First attempt after **6.75 s**; successful start after 6.75 s. 2026-06-27T16:03:02.981Z to 2026-06-27T16:03:08.675Z. Retries 0.
+Queued +165.777 s. First attempt after **5.75 s**; successful start after 5.75 s. 2026-06-27T16:02:51.527Z to 2026-06-27T16:02:57.221Z. Retries 0.
 
 Drawing labels · Input → 800 Hz filter
 
-At submit: own position 1, shared position and ETA unknown. At +182.981 s: Idle check and voluntary backoff completed; no reserved turn. ETA 0 s.
+At submit: own position 1, shared position and ETA unknown. At +171.527 s: Idle check and voluntary backoff completed; no reserved turn. ETA 0 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
-| KA0XTT | In · KB7XFG → ALL | Shared session / 1–15 | Correction proposed → Review the proposed change beside its source | No queued turn |
-| WA4XAB | In · KB7XFG → ALL | Shared session / 1–15 | Correction proposed → Review the proposed change beside its source | No queued turn |
-| KC2XDE | In · KB7XFG → ALL | Shared session / 1–15 | Correction proposed → Review the proposed change beside its source | No queued turn |
-| KB7XFG | Out · KB7XFG → ALL | Shared session / 1–15 | Correction proposed → Review the proposed change beside its source | No queued turn |
-| KD5XHJ | In · KB7XFG → ALL | Shared session / 1–15 | Correction proposed → Review the proposed change beside its source | Local draft 20 first in own outbox; listen/back off, ETA unknown |
-| KE3XKL | In · KB7XFG → ALL | Shared session / 5–15 | Correction proposed → Review the proposed change beside its source | No queued turn |
+| KA0XTT | In · KB7XFG → ALL | Shared session / 1–14 | Correction proposed → Review the proposed change beside its source | No queued turn |
+| WA4XAB | In · KB7XFG → ALL | Shared session / 1–14 | Correction proposed → Review the proposed change beside its source | No queued turn |
+| KC2XDE | In · KB7XFG → ALL | Shared session / 1–14 | Correction proposed → Review the proposed change beside its source | No queued turn |
+| KB7XFG | Out · KB7XFG → ALL | Shared session / 1–14 | Correction proposed → Review the proposed change beside its source | No queued turn |
+| KD5XHJ | In · KB7XFG → ALL | Shared session / 1–14 | Correction proposed → Review the proposed change beside its source | Local draft 20 first in own outbox; listen/back off, ETA unknown |
+| KE3XKL | In · KB7XFG → ALL | Shared session / 5–14 | Correction proposed → Review the proposed change beside its source | No queued turn |
 
-### 16. KC2XDE → ALL · roger
+### 15. KC2XDE → ALL · roger
 
 My preset matches the revised drawing.
 
 **directed text** · 63 SCRIBE B · 75 logical link B · A1 QPSK 1.194 s / A1 8PSK 1.002 s · ID 4.14 s.
 
-Public comment · none. References · ack #15 (6715dffa). Read back only the fact actually copied. Select #15 (ack), by KB7XFG.
+Public comment · none. References · ack #14 (6715dffa). Read back only the fact actually copied. Select #14 (ack), by KB7XFG.
 
-Queued +188.925 s. First attempt after **3.75 s**; successful start after 3.75 s. 2026-06-27T16:03:12.675Z to 2026-06-27T16:03:18.009Z. Retries 0.
+Queued +177.471 s. First attempt after **6.75 s**; successful start after 6.75 s. 2026-06-27T16:03:04.221Z to 2026-06-27T16:03:09.555Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +192.675 s: Idle check and voluntary backoff completed; no reserved turn. ETA 0 s.
+At submit: own position 1, shared position and ETA unknown. At +184.221 s: Idle check and voluntary backoff completed; no reserved turn. ETA 0 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
-| KA0XTT | In · KC2XDE → ALL | Shared session / 1–16 | Copy acknowledged → Listen before answering | No queued turn |
-| WA4XAB | In · KC2XDE → ALL | Shared session / 1–16 | Copy acknowledged → Listen before answering | No queued turn |
-| KC2XDE | Out · KC2XDE → ALL | Shared session / 1–16 | Copy acknowledged → Listen for the next turn | No queued turn |
-| KB7XFG | In · KC2XDE → ALL | Shared session / 1–16 | Copy acknowledged → Listen before answering | No queued turn |
-| KD5XHJ | In · KC2XDE → ALL | Shared session / 1–16 | Copy acknowledged → Listen before answering | Local draft 20 first in own outbox; listen/back off, ETA unknown |
-| KE3XKL | In · KC2XDE → ALL | Shared session / 5–16 | Copy acknowledged → Listen before answering | No queued turn |
+| KA0XTT | In · KC2XDE → ALL | Shared session / 1–15 | Copy acknowledged → Listen before answering | No queued turn |
+| WA4XAB | In · KC2XDE → ALL | Shared session / 1–15 | Copy acknowledged → Listen before answering | No queued turn |
+| KC2XDE | Out · KC2XDE → ALL | Shared session / 1–15 | Copy acknowledged → Listen for the next turn | No queued turn |
+| KB7XFG | In · KC2XDE → ALL | Shared session / 1–15 | Copy acknowledged → Listen before answering | No queued turn |
+| KD5XHJ | In · KC2XDE → ALL | Shared session / 1–15 | Copy acknowledged → Listen before answering | Local draft 20 first in own outbox; listen/back off, ETA unknown |
+| KE3XKL | In · KC2XDE → ALL | Shared session / 5–15 | Copy acknowledged → Listen before answering | No queued turn |
+
+### 16. KD5XHJ → ALL · card
+
+Two scale labels saved for manual comparison.
+
+**classic-l (1)** · 57 SCRIBE B · 69 logical link B · A1 QPSK 1.194 s / A1 8PSK 1.002 s · ID 4.26 s.
+
+Public comment · none. References · quote #10 (f38f2622). Choose the card and its cited item. Select #10 (quote), by WA4XAB.
+
+Queued +189.805 s. First attempt after **3.75 s**; successful start after 3.75 s. 2026-06-27T16:03:13.555Z to 2026-06-27T16:03:19.009Z. Retries 0.
+
+At submit: own position 1, shared position and ETA unknown. At +193.555 s: Idle check and voluntary backoff completed; no reserved turn. ETA 0 s.
+
+| Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
+|---|---|---|---|---|
+| KA0XTT | In · KD5XHJ → ALL | Shared session / 1–16 | Card exchanged → Inspect the cited item | No queued turn |
+| WA4XAB | In · KD5XHJ → ALL | Shared session / 1–16 | Card exchanged → Inspect the cited item | No queued turn |
+| KC2XDE | In · KD5XHJ → ALL | Shared session / 1–16 | Card exchanged → Inspect the cited item | No queued turn |
+| KB7XFG | In · KD5XHJ → ALL | Shared session / 1–16 | Card exchanged → Inspect the cited item | No queued turn |
+| KD5XHJ | Out · KD5XHJ → ALL | Shared session / 1–16 | Card exchanged → Listen for the next turn | Local draft 20 first in own outbox; listen/back off, ETA unknown |
+| KE3XKL | In · KD5XHJ → ALL | Shared session / 5–16 | Card exchanged → Inspect the cited item | No queued turn |
 
 ### 17. WA4XAB → ALL · report
 
@@ -389,9 +389,9 @@ Wide pass repeated at 800 Hz. Recorded tone minus nine dB.
 
 Public comment · none. References · quote #10 (f38f2622). Compose the stated turn and verify its addressee and cited evidence. Select #10 (quote), by WA4XAB.
 
-Queued +198.259 s. First attempt after **4.75 s**; successful start after 4.75 s. 2026-06-27T16:03:23.009Z to 2026-06-27T16:03:28.103Z. Retries 0.
+Queued +199.259 s. First attempt after **4.75 s**; successful start after 4.75 s. 2026-06-27T16:03:24.009Z to 2026-06-27T16:03:29.103Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +203.009 s: Idle check and voluntary backoff completed; no reserved turn. ETA 0 s.
+At submit: own position 1, shared position and ETA unknown. At +204.009 s: Idle check and voluntary backoff completed; no reserved turn. ETA 0 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
@@ -410,9 +410,9 @@ Is AGC still off in that run?
 
 Public comment · none. References · quote #7 (858a34ba). Compose the stated turn and verify its addressee and cited evidence. Select #7 (quote), by KC2XDE.
 
-Queued +208.353 s. First attempt after **5.75 s**; successful start after 5.75 s. 2026-06-27T16:03:34.103Z to 2026-06-27T16:03:39.317Z. Retries 0.
+Queued +209.353 s. First attempt after **5.75 s**; successful start after 5.75 s. 2026-06-27T16:03:35.103Z to 2026-06-27T16:03:40.317Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +214.103 s: Idle check and voluntary backoff completed; no reserved turn. ETA 0 s.
+At submit: own position 1, shared position and ETA unknown. At +215.103 s: Idle check and voluntary backoff completed; no reserved turn. ETA 0 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
@@ -431,9 +431,9 @@ Yes, AGC remained off. No retune between passes.
 
 Public comment · none. References · reply #18 (f76f38b1). Compose the stated turn and verify its addressee and cited evidence. Select #18 (reply), by KE3XKL.
 
-Queued +219.567 s. First attempt after **6.75 s**; successful start after 6.75 s. 2026-06-27T16:03:46.317Z to 2026-06-27T16:03:51.411Z. Retries 0.
+Queued +220.567 s. First attempt after **6.75 s**; successful start after 6.75 s. 2026-06-27T16:03:47.317Z to 2026-06-27T16:03:52.411Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +226.317 s: Idle check and voluntary backoff completed; no reserved turn. ETA 0 s.
+At submit: own position 1, shared position and ETA unknown. At +227.317 s: Idle check and voluntary backoff completed; no reserved turn. ETA 0 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
@@ -452,9 +452,9 @@ Scale comparison card saved beside the original wide-pass crop.
 
 Public comment · none. References · quote #10 (f38f2622). Choose the card and its cited item. Select #10 (quote), by WA4XAB. Keep this draft queued while the short-time turn goes first; release the edited copy.
 
-Queued +157.443 s. First attempt after **77.968 s**; successful start after 77.968 s. 2026-06-27T16:03:55.411Z to 2026-06-27T16:04:00.865Z. Retries 0.
+Queued +147.989 s. First attempt after **88.422 s**; successful start after 88.422 s. 2026-06-27T16:03:56.411Z to 2026-06-27T16:04:01.865Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +235.411 s: Idle check and voluntary backoff completed; no reserved turn. ETA 0 s.
+At submit: own position 1, shared position and ETA unknown. At +236.411 s: Idle check and voluntary backoff completed; no reserved turn. ETA 0 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
@@ -473,9 +473,9 @@ Keep the first crop for scale, use the later run for the comparison.
 
 Public comment · none. References · quote #2 (6057668a). Compose the stated turn and verify its addressee and cited evidence. Select #2 (quote), by WA4XAB.
 
-Queued +241.115 s. First attempt after **4.75 s**; successful start after 4.75 s. 2026-06-27T16:04:05.865Z to 2026-06-27T16:04:10.959Z. Retries 0.
+Queued +242.115 s. First attempt after **4.75 s**; successful start after 4.75 s. 2026-06-27T16:04:06.865Z to 2026-06-27T16:04:11.959Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +245.865 s: Idle check and voluntary backoff completed; no reserved turn. ETA 0 s.
+At submit: own position 1, shared position and ETA unknown. At +246.865 s: Idle check and voluntary backoff completed; no reserved turn. ETA 0 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
@@ -494,9 +494,9 @@ Receiver workshop clear, no configuration was pushed to another station.
 
 Public comment · none. References · reply #21 (0f543620). Compose the stated turn and verify its addressee and cited evidence. Select #21 (reply), by KA0XTT.
 
-Queued +251.209 s. First attempt after **5.75 s**; successful start after 5.75 s. 2026-06-27T16:04:16.959Z to 2026-06-27T16:04:22.053Z. Retries 0.
+Queued +252.209 s. First attempt after **5.75 s**; successful start after 5.75 s. 2026-06-27T16:04:17.959Z to 2026-06-27T16:04:23.053Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +256.959 s: Idle check and voluntary backoff completed; no reserved turn. ETA 0 s.
+At submit: own position 1, shared position and ETA unknown. At +257.959 s: Idle check and voluntary backoff completed; no reserved turn. ETA 0 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
@@ -513,20 +513,20 @@ Exact ordered intervals and local outbox overlays are in the JSON under `channel
 
 | Station | Queued | Waiting | Transmitting | Receiving | Idle |
 |---|---:|---:|---:|---:|---:|
-| KA0XTT | 4 | 16 | 20.376 | 118.677 | 103 |
-| WA4XAB | 5 | 26.75 | 47.775 | 91.278 | 91.25 |
-| KC2XDE | 4 | 28 | 26.67 | 112.383 | 91 |
-| KB7XFG | 4 | 14 | 22.776 | 116.277 | 105 |
-| KD5XHJ | 3 | 49.25 | 16.362 | 122.691 | 70.75 |
-| KE3XKL | 2 | 9.5 | 10.428 | 90.841 | 149.284 |
+| KA0XTT | 4 | 15 | 20.376 | 118.677 | 105 |
+| WA4XAB | 5 | 26.75 | 47.775 | 91.278 | 92.25 |
+| KC2XDE | 4 | 34 | 26.67 | 112.383 | 86 |
+| KB7XFG | 4 | 13 | 22.776 | 116.277 | 107 |
+| KD5XHJ | 2 | 48.5 | 16.362 | 122.691 | 73.5 |
+| KE3XKL | 2 | 9.5 | 10.428 | 90.841 | 150.284 |
 
 ## Local record
 
 - After #3, KC2XDE records settings at 2026-06-27T16:00:55.090Z. File the public 500 Hz receive-only preset.
-- After #14, KA0XTT records observation at 2026-06-27T16:02:55.981Z. Correction before capture: filter drawing used the wrong width.
-- After #15, KB7XFG records proposal at 2026-06-27T16:03:08.675Z. Record the 800 Hz drawing beside its predecessor.
-- After #17, WA4XAB records measurement at 2026-06-27T16:03:28.103Z. File the repeated minus-nine reading against the corrected width.
-- After #22, KA0XTT records session at 2026-06-27T16:04:22.053Z. Receiver workshop clear, no configuration was pushed to another station.
+- After #13, KA0XTT records observation at 2026-06-27T16:02:45.527Z. Correction before capture: filter drawing used the wrong width.
+- After #14, KB7XFG records proposal at 2026-06-27T16:02:57.221Z. Record the 800 Hz drawing beside its predecessor.
+- After #17, WA4XAB records measurement at 2026-06-27T16:03:29.103Z. File the repeated minus-nine reading against the corrected width.
+- After #22, KA0XTT records session at 2026-06-27T16:04:23.053Z. Receiver workshop clear, no configuration was pushed to another station.
 
 Owner-only note after #22 (KA0XTT) · Repeat the narrow pass on my second receiver.
 

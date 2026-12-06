@@ -11,7 +11,7 @@
 | Thread | Show call, time, direction, public comment, media and typed links. Jump to the original and return to the prior scroll anchor. Missing parents retain readable content and Ask for context. Ambiguous ones offer inspection. Show corrections alongside originals. Filter media by author, day, type and caption. Quote pins the selected original; a root groups subjects. |
 | Step and next action | Derive the local step from evidence. Everyday progression is Invitation → Selected → Report → Copy acknowledged → Confirmed/Closed. For other profiles use the actual outstanding question, field, receipt or grant. Show one primary action labeled with its peer or target. One tap prepares a draft, opens review or continues listening. Transmit evidence begins only on an actual simulated send. |
 | Composer and comment | Keep target, occurrence, relation and mode in the header. Shortcuts insert a template into a draft. Place Public comment beside the outgoing preview. Revalidate recipient, parent, cost and grant before releasing a previewed turn. On change, retain the draft and explain what needs review. |
-| Log and private notes | Offer the eligible record class, including Log QSO, Record custody or Save attempt. Show the reason if disabled. Review the local perspective and original fields; Update opens the linked row. A separate pane labeled **Private note · saved on this device** saves directly to local storage. Public comments have their own input. |
+| Log and private notes | Offer the eligible record class, including Log QSO, Record custody or Save attempt. Show the reason if disabled. Review the local perspective and original fields; Update opens the linked row. A separate pane labeled **🔒 Private note · saved on this device** saves directly to local storage. Public comments have their own input. |
 | Outbox and chair | Show own position, age, target, revision, priority reason, mode, outstanding fragments and basis of ETA. Edit/cancel before release. A current decoded grant shows lane, expiry and countdown. An expired grant returns to waiting. Chair can poll/grant, defer, recall for a fresh grant, hand off the human list or close intake. On an open frequency operators listen, yield, retry or clear their own draft. |
 
 ## Desktop · the old 73 arrives
@@ -36,10 +36,25 @@ To KC2XDE · Reply to #7 FN31 · HF250 normal
 Signal report   -02 dB          Public comment [                       ]
 46 B SCRIBE + 34 B REPLY = 80 B payload          92 B logical link
 1 burst · 18.616 s DATA + 3.900 s ID = 22.516 s
-[Review turn]   [Park draft]                      Private note ↗
+[Review turn]   [Park draft]
 ```
 
 Its REF points to `f6442119`; the transport response echoes 50007. The late 73's REF points to `4a28b4e6`. Opening that branch and returning restores the new caller's draft, parent and insertion point.
+
+## Local log review and locked note pane
+
+At X1-50 step 5 KA0XTT reviews the first contact from its own perspective. Log review is a local action. Opening the separate locked pane retains the current occurrence; the public composer has its own comment input. The lock label remains available to assistive technology.
+
+```text
+Log review · KA0XTT                          🔒 Private note · only on this device
+Peer     WA4XAB       20 m / QUILL           Owner         KA0XTT
+Filed at 16:02:08Z    Confirmed #5           Contact       WA4XAB · first occurrence
+Sent     -03 dB       Copied -04 dB          [First hunter closed during the next QSO.]
+[Confirm log]  [Back]                        [Save private note]  [Back to local log]
+[🔒 Open private note]
+```
+
+On a matching §3.5 key, replace Confirm log with **Already logged · compare fields** and **Update existing row**. Keep both occurrences accessible in history. The note shown is a later local edit. [X1-50 filings](../research/exchanges/x1-50-a-delayed-close-after-a-fresh-cq.md)
 
 ## Phone · the missing photo fragment
 
@@ -75,20 +90,51 @@ Routine status still held       [Edit draft]  [Cancel draft]
 
 Base reads back the report on step 15. The priority banner preserves keyboard focus. After a decoded grant show “Assigned row · starts in …” and expiry. Cancelling removes the local draft; a previously announced reservation can still go unused. After first DATA, preserve the bytes for retries. Subsequent edits create a new draft.
 
+### Chair console · Lantern cycle 34
+
+```text
+KA0XTT · Lantern chair           Decoded requests           Heard intent
+Broad window 33                  KE3XKL  seq 14  +2993.950   chat · 6 units
+                                 KB7XFG  seq 20  +3001.950   chat · 5 units
+Cycle 34 · KE3XKL assigned       DATA opens +3082.000 s · row ends +3102.000 s
+Beacon decoded +3072.472 s       Starts in 9.528 s           Urgency unknown
+[Defer next routine row]  [Review pending KB7XFG]  [Close intake]
+```
+
+Only the completed subject-found report changes the indicator to Priority. Before that, receipt order breaks the tie between two chat requests. The ridge request remains pending through the response polls. After a missed beacon the requesting desk returns to “Await grant · ETA unknown.” Defer or recall operates on future grants. [Request and grant ledger](../research/exchanges-x1b/x1b-02-lantern-search-exercise.json)
+
 **Navigation and accessibility.** Desktop can show three panes. At phone width show one active pane with labeled Back, an anchored primary action and separate Activity, Conversations, Outbox and Local log views. Restore scroll, focus and draft on return. Day and Night Field share labels and controls. Identify priority, unread, partial and failed states with text and shape as well as color. Announce state transitions and urgent reports without moving the user's selection. Avoid announcing every countdown tick. The X1b skim provides both themes and a turn table alongside the timelines.
 
 ## Composer cost and burst warning
 
 Dry-run the same public serializer and envelope choice used by the draft. Measure the SCRIBE stream with its slots, optional comment, REF widths/origins and any signature. Display SCRIBE, envelope, opaque and logical bytes; number of bursts, one-way DATA airtime and separate ID. Distinguish actual controls, retries and estimated queue/service time. A private note changes none of these figures. [X1 accounting](../research/exchanges/README.md#bytes-and-airtime)
 
-For compact HF, let L be opaque bytes, including 34 B when DIRECT/REPLY is used. For a legal object, fragments = max(1, ceil(L / 112)); logical bytes = L + 12 × fragments. DATA costs 18.616 s/fragment on normal and 50.624 s/fragment on flutter. Above 1,792 opaque B (16 fragments) show “Exceeds this transfer profile” and keep the draft held. Price H2 and A1 using their whole-message calculators over L. An unavailable mode displays measured bytes and “Airtime unavailable.” Price a repair by the indices actually sent. [QUILL payload](../../quill/PAYLOAD.md) · [Mode formulas](../research/exchanges/README.md#bytes-and-airtime)
+For compact HF, let L be opaque bytes, including the actual envelope selected for this turn. No-net DIRECT/REPLY adds 34 B on HF250, H2 or A1; a shared turn has 0 B of peer envelope even when a chair directs the net. Choose the envelope by addressing context before selecting the PHY cost formula. For a legal object, fragments = max(1, ceil(L / 112)); logical bytes = L + 12 × fragments. DATA costs 18.616 s/fragment on normal and 50.624 s/fragment on flutter. Above 1,792 opaque B (16 fragments) show “Exceeds this transfer profile” and keep the draft held. Price H2 and A1 using their whole-message calculators over L. An unavailable mode displays measured bytes and “Airtime unavailable.” Price a repair by the indices actually sent. [QUILL payload](../../quill/PAYLOAD.md) · [Mode formulas](../research/exchanges/README.md#bytes-and-airtime)
 
-**Reproducible boundary.** Take X1-50 step 9 with its slots and REF. Set the template greeting (public comment) to “Clear on the ridge with the small vertical at sunset and steady again on the loop”. The reference writer produces 78 SCRIBE B. Appending a single period produces 79 B.
+**Reproducible boundary.** Take X1-50 step 9 with its slots and REF. Set the template greeting (public comment) to “Clear on the ridge with the small vertical at sunset and steady again on the loop”. The reference writer produces 78 SCRIBE B. Appending a single period produces 79 B with the reference writer and this compressed template. The +1 B crossing depends on the actual text encoding/compression. Other comments or serializers can have a different byte delta for the same keystroke.
 
 | Directed draft | Opaque / logical B | Normal DATA + this trace's ID | Feedback |
 |---|---:|---:|---|
 | Comment through “loop” | 112 / 124 | 18.616 + 3.900 = 22.516 s | 1 burst · full |
 | Append period | 113 / 137 | 37.232 + 3.900 = 41.132 s | **Comment adds a second HF burst · +18.616 s DATA** |
+
+```text
+Review turn · KC2XDE · -02 dB
+Public comment   … steady again on the loop.
+⚠ Comment crosses 112 B · 1 → 2 bursts
+79 B SCRIBE + 34 B REPLY = 113 B · 137 B logical link
+37.232 s DATA + 3.900 s ID = 41.132 s   (+18.616 s)
+[Edit comment]  [Keep and review]
+```
+
+**X1b shared-turn comparison.** Dry-run Lantern step 1 with its original CQ slots and a public greeting of “Please keep the creek team on this net until base has copied the field report and the board marker at the north footbridge before the next roll call”. Keep shared addressing in both revisions. KA0XTT's ID is 3.900 s per DATA fragment in this profile. [Original Lantern CQ](../research/exchanges-x1b/x1b-02-lantern-search-exercise.json)
+
+| HF250 normal shared draft | SCRIBE + envelope → opaque / logical B | Grants | DATA | ID per fragment | Occupied with IDs |
+|---|---:|---:|---:|---:|---:|
+| Through “call” | 112 + 0 → 112 / 124 | 1 | 18.616 s | 1 × 3.900 s | 22.516 s |
+| Append period | 113 + 0 → 113 / 137 | 2 | 37.232 s | 2 × 3.900 s | 45.032 s |
+
+The extra grant adds 22.516 s of occupied time including its ID. Elapsed service also includes the wait for that grant. A 79 B *shared* draft by itself fits in one HF burst. H2 and A1 apply their whole-message model to the serialized opaque length. For example X1-09 #2 (H2) prices 45 + 34 B; X1-03 #2 (A1) prices 53 + 34 B. X1b A1 turns price the whole shared stream + 0 B envelope, plus their ordinary PHY framing. [X1 accounting](../research/exchanges/README.md#bytes-and-airtime)
 
 Compare with the previous revision and the same draft minus its public comment. Attribute a crossing to the comment only when the measured delta supports it. Addressing and REF width can change the cost too. Warn once on crossing each new multiple of 112, show increment and total, and clear on reversal. Reprice queued edits. The X1b directed profile adds an ID and grant for each fragment; show occupied time and earliest feasible completion separately.
 

@@ -18,7 +18,7 @@ Time-sensitive turn **#14** from KF6XMN overtakes the routine draft for **#19**.
 
 | Active time | Channel occupied | Utilization | Median / p95 to first attempt | Collision episodes / failed attempts | Retried joins / documents |
 |---:|---:|---:|---:|---:|---:|
-| 3,374.516 s | 1,464.454 s | 43.4% | 67.234 / 111.75 s | 0 / 0 | 0 / 0 |
+| 3,644.516 s | 1,517.83 s | 41.6% | 67.234 / 317.234 s | 0 / 0 | 0 / 0 |
 
 The largest photo, #19, is 836 SCRIBE B. It occupies 181.088 lane-seconds including IDs on the successful pass. The longest continuous block is 22.636 s. First DATA to final ID spans 632.636 s. Failed attempts, if present, are itemized in the channel ledger.
 
@@ -30,12 +30,29 @@ Times in these tables are seconds from 2026-06-27 16:00:00Z. The JSON includes e
 |---:|---|---|---|
 | 652 | KF6XMN | join | Start receiving with an empty local history. |
 | 1,845.126 | KE3XKL | hold | Close view of the paired lid labels at the east table. (working copy) |
-| 1,954.516 | KA0XTT | defer routine | Leave a clear opportunity before the held routine entry. |
+| 1,954.516 | KA0XTT | defer routine | Open the advertised request window; keep routine turns pending. |
 | 1,954.616 | WA4XAB | queue secondary draft | Second copy of Staging board, north pickup at A2. |
 | 1,955.716 | WA4XAB | cancel secondary draft | Remove duplicate from local outbox; retain the first copy. |
-| 2,024.636 | KA0XTT | recall deferred draft | Return the held entry to consideration; it still needs a new turn. |
-| 2,158.563 | KE3XKL | edit queued draft | Close view of the paired lid labels at the east table. |
-| 3,374.516 | KA0XTT | close intake | End local traffic handling after the public close. |
+| 2,183.95 | KA0XTT | decode traffic request | KE3XKL requested bulk service. Urgency unknown. |
+| 2,191.95 | KA0XTT | decode traffic request | KF6XMN requested chat service. Urgency unknown. |
+| 2,250 | KA0XTT | assign open row | KF6XMN selected: chat then FIFO at open floor. |
+| 2,293.563 | KE3XKL | edit queued draft | Close view of the paired lid labels at the east table. |
+| 2,294.636 | KA0XTT | recall deferred draft | Keep the decoded request pending for the first open row after the response polls. |
+| 2,700 | KA0XTT | assign open row | KE3XKL selected: aged pending request at return to floor. |
+| 3,644.516 | KA0XTT | close intake | End local traffic handling after the public close. |
+
+### What the chair heard
+
+Two bound stations use the advertised broad window. Each request carries 8 bytes plus 4 assumed framing bytes. The chair learns urgency only after it receives the selected public text.
+
+| Request decoded (+s) | Bound station | Sequence | Heard intent / demand (16 B units) |
+|---:|---|---:|---|
+| 2,183.95 | KE3XKL | 19 | bulk / 7 |
+| 2,191.95 | KF6XMN | 14 | chat / 6 |
+
+Cycle 25 (+2,250 s) grants KF6XMN request 14. Eligible requests in service order: [14, 19]. Rule: chat then FIFO at open floor.
+
+Cycle 30 (+2,700 s) grants KE3XKL request 19. Eligible requests in service order: [19]. Rule: aged pending request at return to floor.
 
 ## Traffic in order
 
@@ -337,9 +354,9 @@ EXERCISE priority pickup: runner leaving in two minutes. Which stop first?
 
 Public comment · none. References · reply #13 (5f7accb5). State the time-sensitive fact in plain text at the first available turn. Select #13 (reply), by KA0XTT. Leave time for the named desk to read it back.
 
-Queued +1,954.766 s. First attempt after **47.234 s**; successful start after 47.234 s. 2026-06-27T16:33:22.000Z to 2026-06-27T16:33:44.636Z. Retries 0.
+Queued +1,954.766 s. First attempt after **317.234 s**; successful start after 317.234 s. 2026-06-27T16:37:52.000Z to 2026-06-27T16:38:14.636Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +1,992.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
+At submit: own position 1, shared position and ETA unknown. At +2,262.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
@@ -359,9 +376,9 @@ East table first for two paired lids. North table second for empties.
 
 Public comment · none. References · reply #14 (c9458610). Compose the stated turn and verify its addressee and cited evidence. Select #14 (reply), by KF6XMN.
 
-Queued +2,024.886 s. First attempt after **67.114 s**; successful start after 67.114 s. 2026-06-27T16:34:52.000Z to 2026-06-27T16:35:14.876Z. Retries 0.
+Queued +2,294.886 s. First attempt after **67.114 s**; successful start after 67.114 s. 2026-06-27T16:39:22.000Z to 2026-06-27T16:39:44.876Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +2,082.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
+At submit: own position 1, shared position and ETA unknown. At +2,352.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
@@ -381,9 +398,9 @@ East first, north second. Two lids and four empties.
 
 Public comment · none. References · ack #15 (c0207be1). Read back only the fact actually copied. Select #15 (ack), by KD5XHJ.
 
-Queued +2,115.126 s. First attempt after **86.874 s**; successful start after 86.874 s. 2026-06-27T16:36:42.000Z to 2026-06-27T16:37:04.636Z. Retries 0.
+Queued +2,385.126 s. First attempt after **86.874 s**; successful start after 86.874 s. 2026-06-27T16:41:12.000Z to 2026-06-27T16:41:34.636Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +2,172.472 s: Current decoded grant; next grants unknown. ETA 29.528 s.
+At submit: own position 1, shared position and ETA unknown. At +2,442.472 s: Current decoded grant; next grants unknown. ETA 29.528 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
@@ -403,9 +420,9 @@ Four empties handed to the runner at the north table.
 
 Public comment · none. References · quote #2 (33fbc29d). Choose the card and its cited item. Select #2 (quote), by WA4XAB.
 
-Queued +2,224.886 s. First attempt after **47.114 s**; successful start after 47.114 s. 2026-06-27T16:37:52.000Z to 2026-06-27T16:38:14.516Z. Retries 0.
+Queued +2,494.886 s. First attempt after **47.114 s**; successful start after 47.114 s. 2026-06-27T16:42:22.000Z to 2026-06-27T16:42:44.516Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +2,262.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
+At submit: own position 1, shared position and ETA unknown. At +2,532.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
@@ -425,9 +442,9 @@ East retained the two crates until lids could be paired.
 
 Public comment · none. References · quote #3 (ef956130). Compose the stated turn and verify its addressee and cited evidence. Select #3 (quote), by KC2XDE.
 
-Queued +2,294.766 s. First attempt after **67.234 s**; successful start after 67.234 s. 2026-06-27T16:39:22.000Z to 2026-06-27T16:39:44.756Z. Retries 0.
+Queued +2,564.766 s. First attempt after **67.234 s**; successful start after 67.234 s. 2026-06-27T16:43:52.000Z to 2026-06-27T16:44:14.756Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +2,352.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
+At submit: own position 1, shared position and ETA unknown. At +2,622.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
@@ -447,9 +464,9 @@ Close view of the paired lid labels at the east table.
 
 Public comment · none. References · quote #9 (2925323d). Choose the pictured detail and review its channel cost. Select #9 (quote), by KE3XKL. Keep this draft queued while the short-time turn goes first; release the edited copy.
 
-Queued +1,845.126 s. First attempt after **626.874 s**; successful start after 626.874 s. 2026-06-27T16:41:12.000Z to 2026-06-27T16:51:44.636Z. Retries 0.
+Queued +1,845.126 s. First attempt after **896.874 s**; successful start after 896.874 s. 2026-06-27T16:45:42.000Z to 2026-06-27T16:56:14.636Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +2,442.472 s: Current decoded grant; next grants unknown. ETA 29.528 s.
+At submit: own position 1, shared position and ETA unknown. At +2,712.472 s: Current decoded grant; next grants unknown. ETA 29.528 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
@@ -469,9 +486,9 @@ Board now shows actual pickup order. Planned order kept in the log.
 
 Public comment · none. References · quote #11 (d9bc382e). Compose the stated turn and verify its addressee and cited evidence. Select #11 (quote), by KB7XFG.
 
-Queued +3,104.886 s. First attempt after **67.114 s**; successful start after 67.114 s. 2026-06-27T16:52:52.000Z to 2026-06-27T16:53:15.116Z. Retries 0.
+Queued +3,374.886 s. First attempt after **67.114 s**; successful start after 67.114 s. 2026-06-27T16:57:22.000Z to 2026-06-27T16:57:45.116Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +3,162.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
+At submit: own position 1, shared position and ETA unknown. At +3,432.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
@@ -491,9 +508,9 @@ Log copied. East has two crates and north released four empties.
 
 Public comment · none. References · ack #20 (0383b9f5). Read back only the fact actually copied. Select #20 (ack), by KB7XFG.
 
-Queued +3,195.366 s. First attempt after **86.634 s**; successful start after 86.634 s. 2026-06-27T16:54:42.000Z to 2026-06-27T16:55:04.516Z. Retries 0.
+Queued +3,465.366 s. First attempt after **86.634 s**; successful start after 86.634 s. 2026-06-27T16:59:12.000Z to 2026-06-27T16:59:34.516Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +3,252.472 s: Current decoded grant; next grants unknown. ETA 29.528 s.
+At submit: own position 1, shared position and ETA unknown. At +3,522.472 s: Current decoded grant; next grants unknown. ETA 29.528 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
@@ -513,9 +530,9 @@ EXERCISE net closed. Runner's receipt remains a local entry.
 
 Public comment · none. References · reply #21 (b8d77c87). Compose the stated turn and verify its addressee and cited evidence. Select #21 (reply), by KA0XTT.
 
-Queued +3,304.766 s. First attempt after **47.234 s**; successful start after 47.234 s. 2026-06-27T16:55:52.000Z to 2026-06-27T16:56:14.516Z. Retries 0.
+Queued +3,574.766 s. First attempt after **47.234 s**; successful start after 47.234 s. 2026-06-27T17:00:22.000Z to 2026-06-27T17:00:44.516Z. Retries 0.
 
-At submit: own position 1, shared position and ETA unknown. At +3,342.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
+At submit: own position 1, shared position and ETA unknown. At +3,612.472 s: Current decoded grant; next grants unknown. ETA 9.528 s.
 
 | Station | Band activity | Focus / visible steps | Indicator → suggested action | Outbox |
 |---|---|---|---|---|
@@ -533,23 +550,23 @@ Exact ordered intervals and local outbox overlays are in the JSON under `channel
 
 | Station | Queued | Waiting | Transmitting | Receiving | Idle |
 |---|---:|---:|---:|---:|---:|
-| KA0XTT | 4 | 315.358 | 731.132 | 733.322 | 1,590.704 |
-| WA4XAB | 3 | 109.106 | 73.398 | 1,391.056 | 1,797.956 |
-| KC2XDE | 3 | 169.466 | 68.268 | 1,396.186 | 1,737.596 |
-| KB7XFG | 3 | 230.01 | 115.58 | 1,348.874 | 1,677.052 |
-| KD5XHJ | 3 | 168.266 | 68.628 | 1,395.826 | 1,738.796 |
-| KE3XKL | 2 | 1,048.092 | 339.54 | 1,124.914 | 859.97 |
-| KF6XMN | 3 | 149.226 | 67.908 | 1,126.408 | 2,027.974 |
+| KA0XTT | 4 | 315.358 | 772.568 | 745.262 | 1,807.328 |
+| WA4XAB | 3 | 109.106 | 73.398 | 1,444.432 | 2,014.58 |
+| KC2XDE | 3 | 169.466 | 68.268 | 1,449.562 | 1,954.22 |
+| KB7XFG | 3 | 230.01 | 115.58 | 1,402.25 | 1,893.676 |
+| KD5XHJ | 3 | 168.266 | 68.628 | 1,449.202 | 1,955.42 |
+| KE3XKL | 2 | 1,264.716 | 345.51 | 1,172.32 | 859.97 |
+| KF6XMN | 3 | 365.85 | 73.878 | 1,173.814 | 2,027.974 |
 
 ## Local record
 
 - After #10, KC2XDE records inventory at 2026-06-27T16:26:14.756Z. Keep the two paired lids with the east entry.
-- After #14, KA0XTT records observation at 2026-06-27T16:33:44.636Z. EXERCISE priority pickup: runner leaving in two minutes. Which stop first?
-- After #15, KD5XHJ records assignment at 2026-06-27T16:35:14.876Z. File east-first pickup plan.
-- After #16, KF6XMN records custody at 2026-06-27T16:37:04.636Z. Acknowledge the assignment, pending actual pickups.
-- After #17, WA4XAB records custody at 2026-06-27T16:38:14.516Z. Record four empties handed to the runner.
-- After #20, KB7XFG records traffic at 2026-06-27T16:53:15.116Z. Record actual pickup order alongside the plan.
-- After #22, KA0XTT records session at 2026-06-27T16:56:14.516Z. EXERCISE net closed. Runner's receipt remains a local entry.
+- After #14, KA0XTT records observation at 2026-06-27T16:38:14.636Z. EXERCISE priority pickup: runner leaving in two minutes. Which stop first?
+- After #15, KD5XHJ records assignment at 2026-06-27T16:39:44.876Z. File east-first pickup plan.
+- After #16, KF6XMN records custody at 2026-06-27T16:41:34.636Z. Acknowledge the assignment, pending actual pickups.
+- After #17, WA4XAB records custody at 2026-06-27T16:42:44.516Z. Record four empties handed to the runner.
+- After #20, KB7XFG records traffic at 2026-06-27T16:57:45.116Z. Record actual pickup order alongside the plan.
+- After #22, KA0XTT records session at 2026-06-27T17:00:44.516Z. EXERCISE net closed. Runner's receipt remains a local entry.
 
 Owner-only note after #22 (KA0XTT) · Count the spare lids after cleanup.
 

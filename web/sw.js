@@ -2,9 +2,9 @@
 // is atomic, so an offline reload gets a matching JavaScript and WASM pair.
 // v2 drops caches from before the revised Night Field icons, lockup, and card.
 const bundled = __SCRIBE_EDITOR_ASSETS__;
-const icons = ["./icon.svg", "./favicon.ico", "./apple-touch-icon.png", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-192.png", "./icons/icon-maskable-512.png", "./startup/scribe-startup-desktop.png", "./startup/scribe-startup-phone.png", "./media/scribe-quill-lockup.png", "./media/scribe-mark.png", "./media/quill-mark.png", "./media/scribe-social-wide.png", "./overview.html", "./quill.html", "./manifest.webmanifest"];
+const icons = ["./theme-boot.js", "./icon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./media/scribe-mark.png", "./media/scribe-mark-light.png", "./media/quill-mark.png", "./media/quill-mark-light.png", "./media/scribe-quill-lockup.png", "./media/scribe-quill-lockup-light.png", "./media/scribe-showcase-4x.png", "./media/scribe-readme.sbrd", "./media/scribe-social-wide.png", "./overview.html", "./quill.html", "./manifest.webmanifest"];
 const assets = [...new Set([...bundled, ...icons])];
-const prefix = "scribe-editor-v2-" + new URL(self.registration.scope).pathname + "-";
+const prefix = "scribe-editor-v3-" + new URL(self.registration.scope).pathname + "-";
 const name = prefix + "__SCRIBE_EDITOR_DIGEST__";
 const allowed = new Set(assets.map(path => new URL(path, self.registration.scope).href));
 

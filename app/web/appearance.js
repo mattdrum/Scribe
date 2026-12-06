@@ -3,13 +3,13 @@
   const key = "scribe.appearance.v1";
   const modes = ["system", "light", "dark"], palettes = ["night", "forest", "marine", "plum", "amber"];
   const system = matchMedia("(prefers-color-scheme: dark)");
-  let mode = "system", palette = "night", dialog;
+  let mode = "dark", palette = "night", dialog;
   function load() {
     try {
       const data = JSON.parse(localStorage.getItem(key)) || {};
-      mode = modes.includes(data.mode) ? data.mode : "system";
+      mode = modes.includes(data.mode) ? data.mode : "dark";
       palette = palettes.includes(data.palette) ? data.palette : "night";
-    } catch { mode = "system"; palette = "night"; }
+    } catch { mode = "dark"; palette = "night"; }
     paint();
   }
   function paint() {
@@ -40,7 +40,7 @@
     dialog.className = "appearance-dialog";
     dialog.setAttribute("aria-labelledby", "appearance-title");
     dialog.innerHTML = `<h2 id="appearance-title">Appearance</h2><form method="dialog">
-      <label>Display mode<select name="mode"><option value="system">Use system setting</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+      <label>Display mode<select name="mode"><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label>
       <label>Color theme<select name="palette"><option value="night">Night Field</option><option value="forest">Forest</option><option value="marine">Marine</option><option value="plum">Plum</option><option value="amber">Amber</option></select></label>
       <p role="status"></p><button type="submit">Done</button></form>`;
     document.body.append(dialog);

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-mode="dark" data-palette="night">
 <head>
+  <script src="theme-boot.js"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>QUILL — SCRIBE</title>
@@ -10,9 +11,9 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://mattdrum.github.io/Scribe/media/scribe-social-wide.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="site.css">
   <link rel="stylesheet" href="appearance.css">
   <script src="appearance.js"></script>
@@ -30,7 +31,8 @@
   </header>
   <main class="prose">
     <div class="hero-mark">
-      <img src="media/quill-icon.png" alt="QUILL mark: dusty-coral ring, three amber arcs, fountain pen, dark tile." width="180" height="180">
+      <img class="only-dark" src="media/quill-mark.png" alt="QUILL mark. Dusty-coral ring, lower-right nib, transparent gaps." width="180">
+      <img class="only-light" src="media/quill-mark-light.png" alt="QUILL mark on a light surface, with a dark backing inside the nib." width="180">
       <div>
         <p class="kicker quill">Pre-alpha · design and feasibility · no on-air transmission</p>
         <h1 class="quill">QUILL</h1>

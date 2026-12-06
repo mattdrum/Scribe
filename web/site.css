@@ -410,27 +410,22 @@ html.startup-phone #startup .startup-phone { display: block; }
   --bg: #F4F7F8; --bg-2: #ffffff; --bar: #E7EEE8; --control: #ffffff; --line: #6E868E;
   --ink: #19262B; --muted: #3A5158; --amber: #0C6B48; --amber-dim: #0C6B48; --on-accent: #F4F7F8;
 }
-body.sheet { background: #19262B; color: #F4F7F8; }
-body.sheet .top { background: #142026; border-color: #4a6670; }
-body.sheet .prose, body.sheet .prose p, body.sheet li { color: #F4F7F8; }
-body.sheet a { color: #8FE8BD; }
-body.sheet a:hover { color: #FFC47B; }
-body.sheet h1, body.sheet h2 { color: #F4F7F8; }
-body.sheet .quill, body.sheet h2.quill { color: #FFC47B; }
-body.sheet .note, body.sheet .muted { color: #C5D2D6; }
+body.sheet .quill, body.sheet h2.quill { color: #E4A194; }
+html[data-mode=light] .only-dark { display: none; }
+html[data-mode=dark] .only-light { display: none; }
 body.sheet table { width: 100%; border-collapse: collapse; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.92rem; }
 body.sheet th, body.sheet td { border-bottom: 1px solid #4a6670; text-align: left; padding: 0.35rem 0.45rem; vertical-align: top; }
 body.sheet .table-wrap { overflow-x: auto; }
 body.sheet .marks { display: flex; flex-wrap: wrap; gap: 1.25rem; margin: 1rem 0; }
 body.sheet .marks figure { margin: 0; width: 180px; max-width: 46%; }
-body.sheet .marks img, body.sheet .hero-mark img { width: 180px; height: 180px; max-width: 100%; background: #19262B; border-radius: 22%; object-fit: cover; }
-body.sheet .wide { width: 100%; height: auto; background: #19262B; border-radius: 12px; }
+body.sheet .marks img, body.sheet .hero-mark img { width: 180px; height: auto; max-width: 100%; background: transparent; }
+body.sheet .wide { width: min(100%, 640px); height: auto; background: transparent; }
 body.sheet .hero-mark { display: flex; align-items: center; gap: 1rem; margin: 0.4rem 0 1rem; }
 body.sheet .hero-mark h1 { margin: 0.15rem 0 0; }
 @media (max-width: 720px) {
   body.sheet .marks img, body.sheet .hero-mark img { width: 160px; height: 160px; }
 }
-body.sheet figcaption { color: #C5D2D6; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.82rem; }
+body.sheet figcaption { color: var(--muted); font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.82rem; }
 body.sheet .callout { border: 1px solid #FFC47B; border-radius: 10px; padding: 0.8rem 1rem; margin: 1rem 0; }
 @media (max-width: 720px) {
   body.sheet .top { flex-wrap: wrap; align-items: flex-start; }

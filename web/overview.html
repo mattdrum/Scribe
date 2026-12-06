@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-mode="dark" data-palette="night">
 <head>
+  <script src="theme-boot.js"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Overview — SCRIBE</title>
@@ -10,9 +11,9 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://mattdrum.github.io/Scribe/media/scribe-social-wide.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="site.css">
   <link rel="stylesheet" href="appearance.css">
   <script src="appearance.js"></script>
@@ -34,15 +35,19 @@
     <p>SCRIBE (Symbolic Compact Radio Instruction-Based Exchange) is an open format for pictures, maps, schematics, typed records, and short audio. A message carries drawing instructions, not the pixels, fonts, or map tiles. The receiver draws them from libraries it already has. Status in the repository is a prototype draft. The viewer and Android packages are pre-alpha test builds.</p>
     <div class="marks">
       <figure>
-        <img src="icons/icon-512.png" alt="SCRIBE mark: a mint S around an amber fountain pen on a dark tile." width="180" height="180">
-        <figcaption>SCRIBE. Mint S, amber nib, tile #19262B.</figcaption>
+        <img class="only-dark" src="media/scribe-mark.png" alt="SCRIBE mark. Mint S, amber nib, transparent gaps." width="180">
+        <img class="only-light" src="media/scribe-mark-light.png" alt="SCRIBE mark on a light surface, with a dark backing inside the nib." width="180">
+        <figcaption>SCRIBE. Mint S, amber nib. <a href="media/scribe-mark.sbrd">Dark .sbrd</a> · <a href="media/scribe-mark-light.sbrd">Light .sbrd</a></figcaption>
       </figure>
       <figure>
-        <img src="media/quill-icon.png" alt="QUILL mark: a dusty-coral ring and three amber arcs around a fountain pen on a dark tile." width="180" height="180">
-        <figcaption>QUILL. Amber nib, dusty-coral ring. <a href="quill.html">Full QUILL page</a>.</figcaption>
+        <img class="only-dark" src="media/quill-mark.png" alt="QUILL mark. Dusty-coral ring, lower-right nib, transparent gaps." width="180">
+        <img class="only-light" src="media/quill-mark-light.png" alt="QUILL mark on a light surface, with a dark backing inside the nib." width="180">
+        <figcaption>QUILL. Coral ring, lower-right nib. <a href="quill.html">QUILL page</a> · <a href="media/quill-mark.sbrd">Dark .sbrd</a> · <a href="media/quill-mark-light.sbrd">Light .sbrd</a></figcaption>
       </figure>
     </div>
-    <img class="wide" src="media/scribe-quill-lockup.png" alt="SCRIBE and QUILL lockup.">
+    <img class="wide only-dark" src="media/scribe-quill-lockup.png" alt="SCRIBE and QUILL lockup, transparent gaps.">
+    <img class="wide only-light" src="media/scribe-quill-lockup-light.png" alt="SCRIBE and QUILL lockup for a light surface.">
+    <p><a href="media/scribe-quill-lockup.sbrd">Lockup .sbrd</a> · <a href="media/scribe-quill-lockup-light.sbrd">Light lockup .sbrd</a> · <a href="media/scribe-showcase-4x.png">Showcase, 4640 × 3040</a> · <a href="media/scribe-readme.sbrd">Showcase .sbrd</a></p>
     <h2>What is in the format</h2>
     <p>The draft spec covers vector drawing, templates, maps, schematics, simple 3D, receiver-side audio, dictionaries, and references between messages. A receiver that lacks a library still draws what it can and shows a notice. It does not reject the file for that.</p>
     <p>QUILL (Quiet Universal Instruction Link Layer) is the companion weak-signal study for carrying those bytes. It is not required. Any digital mode that can carry the bytes may carry a SCRIBE message. QUILL has not been built into a modem and has not been tested on the air. <a href="quill.html">QUILL: goals, waveforms, and status</a>.</p>

@@ -144,13 +144,41 @@ test("desktop divider and pane title respond to pointer resizing and docking", a
   await expect(divider).toHaveAttribute("aria-orientation","horizontal");
 });
 
-test("appearance follows the system, persists overrides and accents, and leaves the document artwork intact", async ({page}) => {
+test("site appearance is dark on first visit, then light and system follow the saved choice", async ({page}) => {
+  await page.emulateMedia({colorScheme:"light"});
+  await page.goto("/overview.html");
+  await expect(page.locator("html")).toHaveAttribute("data-mode","dark");
+  await expect(page.locator("img.only-dark").first()).toBeVisible();
+  await expect(page.locator("img.only-light").first()).toBeHidden();
+  await page.getByRole("button",{name:"Appearance"}).click();
+  const mode = page.getByLabel("Display mode");
+  await expect(mode.locator("option")).toHaveText(["Dark","Light","System"]);
+  await mode.selectOption("light");
+  await page.getByRole("button",{name:"Done"}).click();
+  await expect(page.locator("html")).toHaveAttribute("data-mode","light");
+  await expect(page.locator("img.only-light").first()).toBeVisible();
   await page.emulateMedia({colorScheme:"dark"});
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-mode","light");
+  await page.getByRole("button",{name:"Appearance"}).click();
+  await page.getByLabel("Display mode").selectOption("system");
+  await page.getByRole("button",{name:"Done"}).click();
+  await page.emulateMedia({colorScheme:"light"});
+  await expect(page.locator("html")).toHaveAttribute("data-mode","light");
+  await expect(page.locator("img.only-light").first()).toBeVisible();
+  await page.emulateMedia({colorScheme:"dark"});
+  await expect(page.locator("html")).toHaveAttribute("data-mode","dark");
+  await expect(page.locator("img.only-dark").first()).toBeVisible();
+});
+
+test("appearance defaults to dark, then light and system persist", async ({page}) => {
+  await page.emulateMedia({colorScheme:"light"});
   await page.goto(packaged+"?example=chart_bars");
   await expect(page.locator("html")).toHaveAttribute("data-mode","dark");
   await expect(page.locator("#viewport svg")).toBeVisible();
   const before = await page.locator("#viewport").innerHTML();
   await page.getByRole("button",{name:"Appearance"}).click();
+  await expect(page.getByLabel("Display mode").locator("option")).toHaveText(["Dark","Light","System"]);
   await page.getByLabel("Display mode").selectOption("light");
   await page.getByLabel("Color theme").selectOption("marine");
   await page.getByRole("button",{name:"Done"}).click();

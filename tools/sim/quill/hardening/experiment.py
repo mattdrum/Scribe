@@ -13,7 +13,7 @@ from scipy.signal import resample_poly
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "stress"))
-from receiver import PRE_LEN, attempt, trial
+from receiver import PRE_LEN, acquire, attempt, trial
 from sweep import Draw, REFERENCE, Setting
 from object_phy import FS, packet_for, synthesize
 from flutter import modem
@@ -23,7 +23,7 @@ from quill_phy import rrc
 RATES = tuple(i / 40 for i in range(21))
 # Continue beyond the requested range to distinguish a tested ceiling from a censored result.
 CASES = {
-    **{f"linear_{a:g}": a for a in (*RATES, 0.75, 1.0, 1.25, 1.5, 2.0)},
+    **{f"linear_{a:g}": a for a in (*RATES, 0.75, 1.0, 1.25, 1.30, 1.35, 1.40, 1.5, 2.0)},
     "warmup": None,
     "wander": None,
     "combined": 0.5,
@@ -50,7 +50,10 @@ def decision_loop(symbols, known):
 
 def dd_retry(samples, wire, onset, carrier):
     y = resample_poly(samples, 1, 2, window=("kaiser", 9))
-    tau = onset // 2
+    return track_baseband(y, wire, onset // 2, carrier)
+
+
+def track_baseband(y, wire, tau, carrier):
     m = modem(wire)
     count = m.nhdr + m.lay[0]
     k = np.arange(count)
@@ -79,6 +82,17 @@ def dd_retry(samples, wire, onset, carrier):
     interp = np.interp(np.arange(len(y)), pos, hz, left=0.0)
     corrected = y * np.exp(-2j * np.pi * np.cumsum(interp) * 2 / FS)
     return attempt(corrected, tau, 2 * carrier, wire)[0]
+
+
+def decision_receiver(samples, wire):
+    y = resample_poly(samples, 1, 2, window=("kaiser", 9))
+    metric, tau, carrier = acquire(y, wire)
+    if metric < 2.15 or tau <= 400:
+        return None
+    raw, _ = attempt(y, tau, carrier, wire)
+    if raw is not None:
+        return raw
+    return track_baseband(y, wire, tau, carrier / 2)
 
 
 def waveform(draw, wave, case, phase):

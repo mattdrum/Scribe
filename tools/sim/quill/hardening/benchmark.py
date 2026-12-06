@@ -9,7 +9,7 @@ import time
 
 import numpy as np
 
-from experiment import Draw, FS, REFERENCE, packet_for, synthesize, trial
+from experiment import Draw, FS, REFERENCE, decision_receiver, packet_for, synthesize, trial
 from object_phy import decode_information
 
 
@@ -41,7 +41,7 @@ def run(directory, policy, platform):
         clean_wave = synthesize(mode, clean_packet)
         rng = np.random.default_rng(9322)
         clean = np.pad(clean_wave, (FS, FS // 2))
-        clean += .01 * (rng.standard_normal(len(clean)) + 1j * rng.standard_normal(len(clean)))
+        clean += 0.01 * (rng.standard_normal(len(clean)) + 1j * rng.standard_normal(len(clean)))
         checked, _, _ = decode_information(clean, (len(clean_packet),))
         assert checked == clean_packet
         for db in (-6, 6):
@@ -53,6 +53,8 @@ def run(directory, policy, platform):
                 start = time.perf_counter()
                 if policy == "stock":
                     raw, _, _ = decode_information(samples, (len(packet),))
+                elif policy == "dd":
+                    raw = decision_receiver(samples, len(packet))
                 else:
                     raw = trial(samples, len(packet)).candidate
                 elapsed = time.perf_counter() - start
@@ -78,7 +80,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("action", choices=("prepare", "run"))
     p.add_argument("directory", type=Path)
-    p.add_argument("--policy", choices=("stock", "marker"), default="stock")
+    p.add_argument("--policy", choices=("stock", "marker", "dd"), default="stock")
     p.add_argument("--platform", default="local")
     args = p.parse_args()
     if args.action == "prepare":

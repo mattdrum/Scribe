@@ -27,6 +27,6 @@ jobs:
           lscpu | head -25
           script=tools/sim/quill/hardening/benchmark.py
           python "$script" prepare "$RUNNER_TEMP/iq"
-          for policy in stock marker; do
+          for policy in stock marker dd; do
             python "$script" run "$RUNNER_TEMP/iq" --platform native-arm64 --policy "$policy" | tee "$RUNNER_TEMP/$policy.csv"
           done

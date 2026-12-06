@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import math
 import os
@@ -34,8 +35,11 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-DESIGN = ROOT / "docs/media/night-field/identity/scribe-icon/design.svg"
-REFERENCE_512 = ROOT / "docs/media/night-field/identity/scribe-icon/icon-512.png"
+ICON_DIR = ROOT / "docs/media/night-field/identity/scribe-icon"
+DESIGN = ICON_DIR / "design.svg"
+REFERENCE_512 = ICON_DIR / "icon-512.png"
+# Size-hinted exports. Tiny icons use these files instead of a downscale.
+HINTED = {16: ICON_DIR / "icon-16.png", 24: ICON_DIR / "icon-24.png"}
 ICONS = ROOT / "app/src-tauri/icons"
 WEB = ROOT / "app/web"
 PAGES = ROOT / "web"
@@ -48,11 +52,16 @@ MASKABLE_SAFE = 0.80
 MASTER = 1024
 # Media-pack commit whose design.svg, startup PNGs, lockup, and social card
 # these outputs are built from. check_night_field_icons.py pins the same hashes.
-MASTERS_COMMIT = "36bf942ecf377ff64f1ac9b9f1b8ad861fbeefcc"
+MASTERS_COMMIT = "613a28e9d8b214a24d3efda7694671be6888eecc"
 MASTER_PATHS = [
     "docs/media/night-field/identity/scribe-icon/design.svg",
+    "docs/media/night-field/identity/scribe-icon/design-small.svg",
+    "docs/media/night-field/identity/scribe-icon/icon-16.png",
+    "docs/media/night-field/identity/scribe-icon/icon-24.png",
     "docs/media/night-field/splash/scribe-startup-desktop/scribe-startup-desktop.png",
     "docs/media/night-field/splash/scribe-startup-phone/scribe-startup-phone.png",
+    "docs/media/night-field/splash/quill-startup-desktop/quill-startup-desktop.png",
+    "docs/media/night-field/splash/quill-startup-phone/quill-startup-phone.png",
     "docs/media/night-field/identity/scribe-quill-lockup/scribe-quill-lockup.png",
     "docs/media/night-field/showcase/scribe-social-wide.png",
 ]
@@ -169,7 +178,17 @@ def within_safe(master: Image.Image, size: int, safe_nx: float) -> tuple[Image.I
     return image, scale
 
 
+def hinted_png(size: int) -> bytes | None:
+    path = HINTED.get(size)
+    if path is not None and path.is_file():
+        return path.read_bytes()
+    return None
+
+
 def downscale(master: Image.Image, size: int) -> Image.Image:
+    raw = hinted_png(size)
+    if raw is not None:
+        return Image.open(io.BytesIO(raw)).convert("RGBA")
     if master.size == (size, size):
         return master.copy()
     return master.resize((size, size), Image.Resampling.LANCZOS)
@@ -252,6 +271,10 @@ def write_ico(master: Image.Image, path: Path) -> None:
     sizes = [16, 24, 32, 48, 64, 256]
     blobs = []
     for size in sizes:
+        hinted = hinted_png(size)
+        if hinted is not None:
+            blobs.append(hinted)
+            continue
         handle, name = tempfile.mkstemp(suffix=".png")
         os.close(handle)
         buffer = Path(name)
@@ -276,14 +299,18 @@ def write_ico(master: Image.Image, path: Path) -> None:
 def write_icns(master: Image.Image, path: Path) -> None:
     chunks = []
     for ostype, size in ICNS:
-        handle, name = tempfile.mkstemp(suffix=".png")
-        os.close(handle)
-        buffer = Path(name)
-        try:
-            save_png(downscale(master, size), buffer, opaque=True)
-            data = buffer.read_bytes()
-        finally:
-            buffer.unlink(missing_ok=True)
+        hinted = hinted_png(size)
+        if hinted is not None:
+            data = hinted
+        else:
+            handle, name = tempfile.mkstemp(suffix=".png")
+            os.close(handle)
+            buffer = Path(name)
+            try:
+                save_png(downscale(master, size), buffer, opaque=True)
+                data = buffer.read_bytes()
+            finally:
+                buffer.unlink(missing_ok=True)
         chunks.append(ostype + struct.pack(">I", 8 + len(data)) + data)
     body = b"".join(chunks)
     path.write_bytes(b"icns" + struct.pack(">I", 8 + len(body)) + body)
@@ -348,6 +375,8 @@ def copy_startup() -> None:
     pairs = [
         ("scribe-startup-desktop", "scribe-startup-desktop.png"),
         ("scribe-startup-phone", "scribe-startup-phone.png"),
+        ("quill-startup-desktop", "quill-startup-desktop.png"),
+        ("quill-startup-phone", "quill-startup-phone.png"),
     ]
     for folder, name in pairs:
         source = ROOT / "docs/media/night-field/splash" / folder / name
@@ -500,7 +529,8 @@ def main() -> None:
         "maskable_scale": round(maskable_scale, 4),
         "reference_png_delta": reference_delta(master),
         "notes": [
-            "Square, Windows, and macOS icons are the full design.svg tile.",
+            "16 and 24 px frames are the hinted icon-16.png and icon-24.png exports, not a downscale.",
+            "Square, Windows, and macOS icons are otherwise the full design.svg tile.",
             "Tauri bundle PNGs are opaque RGBA (color type 6, alpha 255). iOS PNGs are opaque RGB with no alpha.",
             "The round launcher is that tile inside an inscribed circle. Ink outside that circle is counted above.",
             "Adaptive foreground, monochrome themed icon, and maskable icons scale the same tile onto #19262B until the ink fits the safe circle.",

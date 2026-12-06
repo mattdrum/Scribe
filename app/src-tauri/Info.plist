@@ -4,5 +4,10 @@
 <dict>
     <key>NSMicrophoneUsageDescription</key>
     <string>SCRIBE uses the microphone when you choose Listen to receive FM bulletins from a radio or speaker.</string>
+    <key>UILaunchScreen</key>
+    <dict>
+        <key>UIColorName</key>
+        <string>NightFieldBackground</string>
+    </dict>
 </dict>
 </plist>

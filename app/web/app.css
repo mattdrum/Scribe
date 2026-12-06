@@ -14,6 +14,19 @@ header, #samples { display: flex; gap: 12px; align-items: center; padding: 10px 
 .brand strong { letter-spacing: 0.14em; }
 .brand span { color: var(--muted); margin-left: 8px; }
 nav { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+html[data-mode=light] {
+  color-scheme: light;
+  --bg: #f4f7f8;
+  --panel: #e7eeea;
+  --ink: #19262B;
+  --muted: #3a5158;
+  --amber: #8a4e12;
+  --line: #8aa0a6;
+}
+html[data-mode=light] button, html[data-mode=light] .file { background: #fff; }
+#startup, html[data-mode=light] #startup { background: #19262B; }
+label.appearance { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+label.appearance select { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 7px; }
 button, .file {
   background: #132743; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; cursor: pointer;
 }

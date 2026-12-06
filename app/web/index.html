@@ -1,6 +1,42 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-mode="dark">
 <head>
+<script>
+(function () {
+  var key = "scribe.appearance.v1";
+  var mode = "dark";
+  try {
+    var data = JSON.parse(localStorage.getItem(key) || "{}");
+    if (data.mode === "light" || data.mode === "dark" || data.mode === "system") mode = data.mode;
+  } catch (e) {}
+  function darkNow(value) {
+    return value === "dark" || (value === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+  }
+  function paint(value) {
+    var dark = darkNow(value);
+    var root = document.documentElement;
+    root.dataset.mode = dark ? "dark" : "light";
+    root.style.colorScheme = dark ? "dark" : "light";
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", "#19262B");
+  }
+  paint(mode);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
+    try { mode = (JSON.parse(localStorage.getItem(key) || "{}").mode) || "dark"; } catch (e) { mode = "dark"; }
+    if (mode === "system") paint(mode);
+  });
+  document.addEventListener("DOMContentLoaded", function () {
+    var select = document.getElementById("appearance");
+    if (!select) return;
+    select.value = mode;
+    select.addEventListener("change", function () {
+      mode = select.value;
+      try { localStorage.setItem(key, JSON.stringify({mode: mode})); } catch (e) {}
+      paint(mode);
+    });
+  });
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#19262B">
@@ -37,6 +73,13 @@
     <button id="share" type="button">Share</button>
     <button id="reply" type="button" disabled aria-describedby="reference-status">Reply</button>
     <button id="annotate" type="button" disabled aria-describedby="reference-status">Annotate</button>
+    <label class="appearance">Appearance
+      <select id="appearance" aria-label="Appearance">
+        <option value="dark">Dark</option>
+        <option value="light">Light</option>
+        <option value="system">System</option>
+      </select>
+    </label>
     <button id="about" type="button">About</button>
   </nav>
 </header>

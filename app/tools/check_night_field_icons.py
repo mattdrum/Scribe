@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Confirm Night Field icon files match the 36bf942 masters.
+"""Confirm Night Field icon files match the 613a28e masters.
 
 Stdlib only. Checks sizes, color type, the adaptive safe zone, and that every
 output hash in crop-report.json still matches the file on disk. Master hashes
@@ -49,14 +49,19 @@ ANDROID = {
     "mipmap-xxxhdpi": (192, 432),
 }
 
-# SHA-256 of the artwork files at 36bf942ecf377ff64f1ac9b9f1b8ad861fbeefcc.
-MASTERS_COMMIT = "36bf942ecf377ff64f1ac9b9f1b8ad861fbeefcc"
+# SHA-256 of the artwork files at 613a28e9d8b214a24d3efda7694671be6888eecc.
+MASTERS_COMMIT = "613a28e9d8b214a24d3efda7694671be6888eecc"
 MASTERS = {
-    "docs/media/night-field/identity/scribe-icon/design.svg": "b6485079bffe7b8b07228178dbd641ebeb19189b7e6a6d22aad56bae312a96e9",
-    "docs/media/night-field/splash/scribe-startup-desktop/scribe-startup-desktop.png": "8bebfbcb83b175813d451365e96f330d6d760de30328a925e042774f6c37f043",
-    "docs/media/night-field/splash/scribe-startup-phone/scribe-startup-phone.png": "29a29645da6aaea4caded6e755dbb4bec9355638d78045a35a3e219eaa99a8be",
-    "docs/media/night-field/identity/scribe-quill-lockup/scribe-quill-lockup.png": "7caee6f9a0b1216bffecde0833847349013986e3244a819ceaa41f12c19a5ead",
-    "docs/media/night-field/showcase/scribe-social-wide.png": "b073d12e56725ff766a8864fddddf27e0bfc7654ef2c252f420ec738e8f3e842",
+    "docs/media/night-field/identity/scribe-icon/design.svg": "1730e4d01074493fb04ea7d62bf780d5a31debf3e8811c92e89fd4ed87c5214d",
+    "docs/media/night-field/identity/scribe-icon/design-small.svg": "471e1369e3c6a88b0b09d16da343ccbda687d3dc7c987747d04ba6ef2ad89c45",
+    "docs/media/night-field/identity/scribe-icon/icon-16.png": "90acd28d02795328e40be66be5c2ec253775b5b6309fce0af0132037fd9832f5",
+    "docs/media/night-field/identity/scribe-icon/icon-24.png": "bfed954b4677ecad4658894ebbbea244c623c6744fb8f4411c0109927d7c0a67",
+    "docs/media/night-field/splash/scribe-startup-desktop/scribe-startup-desktop.png": "bd2b6f2c6e68441f02201dd7eb2f14da13cac5d6dbf5531bf028da40a97b5672",
+    "docs/media/night-field/splash/scribe-startup-phone/scribe-startup-phone.png": "bbd8c04ffc8c9095cc7a3a0e09a7d33c325643753e327c641938571f3f81c431",
+    "docs/media/night-field/splash/quill-startup-desktop/quill-startup-desktop.png": "8984f053fdeb7ec9913a0d0bea6265c311e6a79951638d8f18434f7dfba0d252",
+    "docs/media/night-field/splash/quill-startup-phone/quill-startup-phone.png": "0806b76bc433811d0a9e5c69eeca55897b5d78ef319f4c1ccafd9a6d7ba06ac9",
+    "docs/media/night-field/identity/scribe-quill-lockup/scribe-quill-lockup.png": "2a5d4b84d711d5b54c411237dd06cfe19e03d69b45856323de498f39fd7542c8",
+    "docs/media/night-field/showcase/scribe-social-wide.png": "41aa69eab4be50986696ee66ac0564868d30c64259a2cc450b9d9db8d5077d61",
 }
 COPIES = {
     "app/web/icon.svg": "docs/media/night-field/identity/scribe-icon/design.svg",
@@ -65,6 +70,10 @@ COPIES = {
     "web/startup/scribe-startup-desktop.png": "docs/media/night-field/splash/scribe-startup-desktop/scribe-startup-desktop.png",
     "app/web/startup/scribe-startup-phone.png": "docs/media/night-field/splash/scribe-startup-phone/scribe-startup-phone.png",
     "web/startup/scribe-startup-phone.png": "docs/media/night-field/splash/scribe-startup-phone/scribe-startup-phone.png",
+    "app/web/startup/quill-startup-desktop.png": "docs/media/night-field/splash/quill-startup-desktop/quill-startup-desktop.png",
+    "web/startup/quill-startup-desktop.png": "docs/media/night-field/splash/quill-startup-desktop/quill-startup-desktop.png",
+    "app/web/startup/quill-startup-phone.png": "docs/media/night-field/splash/quill-startup-phone/quill-startup-phone.png",
+    "web/startup/quill-startup-phone.png": "docs/media/night-field/splash/quill-startup-phone/quill-startup-phone.png",
     "web/media/scribe-quill-lockup.png": "docs/media/night-field/identity/scribe-quill-lockup/scribe-quill-lockup.png",
     "web/media/scribe-social-wide.png": "docs/media/night-field/showcase/scribe-social-wide.png",
 }
@@ -241,6 +250,8 @@ def required_outputs() -> list[str]:
             "icons/icon-maskable-512.png",
             "startup/scribe-startup-desktop.png",
             "startup/scribe-startup-phone.png",
+            "startup/quill-startup-desktop.png",
+            "startup/quill-startup-phone.png",
         ):
             paths.append(f"{root}/{name}")
     paths += ["web/media/scribe-quill-lockup.png", "web/media/scribe-social-wide.png"]
@@ -262,7 +273,7 @@ def check_provenance() -> None:
     if report.get("masters_commit") != MASTERS_COMMIT:
         raise SystemExit(f"crop-report.json masters_commit is {report.get('masters_commit')}, expected {MASTERS_COMMIT}")
     if report.get("masters") != MASTERS:
-        raise SystemExit("crop-report.json master hashes do not match the 36bf942 pins")
+        raise SystemExit(f"crop-report.json master hashes do not match the {MASTERS_COMMIT[:7]} pins")
     outputs = report.get("outputs")
     if not isinstance(outputs, dict) or not outputs:
         raise SystemExit("crop-report.json has no output hashes")
@@ -325,6 +336,12 @@ def main() -> None:
     ico = (ICONS / "icon.ico").read_bytes()
     if ico[:4] != b"\x00\x00\x01\x00":
         raise SystemExit("icon.ico is not a Windows icon")
+    for hinted in ("icon-16.png", "icon-24.png"):
+        blob = (ROOT / "docs/media/night-field/identity/scribe-icon" / hinted).read_bytes()
+        if blob not in ico:
+            raise SystemExit(f"icon.ico does not embed the hinted {hinted}")
+        if blob not in (ICONS / "icon.icns").read_bytes() and hinted == "icon-16.png":
+            raise SystemExit("icon.icns does not embed the hinted icon-16.png")
     count = struct.unpack("<H", ico[4:6])[0]
     if count < 4:
         raise SystemExit(f"icon.ico has {count} images")
@@ -352,7 +369,12 @@ def main() -> None:
             raise SystemExit(f"missing {root.relative_to(ROOT)}/icon.svg")
         if not (root / "favicon.ico").read_bytes().startswith(b"\x00\x00\x01\x00"):
             raise SystemExit(f"{root.relative_to(ROOT)}/favicon.ico is not an ICO")
-        for name, size in (("scribe-startup-desktop.png", (1120, 660)), ("scribe-startup-phone.png", (460, 880))):
+        for name, size in (
+            ("scribe-startup-desktop.png", (1120, 660)),
+            ("scribe-startup-phone.png", (460, 880)),
+            ("quill-startup-desktop.png", (1120, 660)),
+            ("quill-startup-phone.png", (460, 880)),
+        ):
             path = root / "startup" / name
             width, height, _ = png_header(path)
             if (width, height) != size:
@@ -360,14 +382,14 @@ def main() -> None:
     for root in (ROOT / "app/web", ROOT / "web"):
         if maskable_outside(root / "icons/icon-maskable-512.png"):
             raise SystemExit(f"{root.relative_to(ROOT)} maskable icon still has ink outside the 80% safe circle")
-    for name, size in (
-        ("scribe-quill-lockup.png", (1080, 500)),
-        ("scribe-social-wide.png", (1200, 630)),
+    for name, size, expect in (
+        ("scribe-quill-lockup.png", (1024, 474), 6),
+        ("scribe-social-wide.png", (1200, 630), 2),
     ):
         path = ROOT / "web/media" / name
         width, height, color = png_header(path)
-        if (width, height) != size or color != 2:
-            raise SystemExit(f"{path.relative_to(ROOT)} is {width}x{height} color {color}, expected {size[0]}x{size[1]} RGB")
+        if (width, height) != size or color != expect:
+            raise SystemExit(f"{path.relative_to(ROOT)} is {width}x{height} color {color}, expected {size[0]}x{size[1]} color {expect}")
     check_provenance()
     print("Night Field icon sizes ok")
 

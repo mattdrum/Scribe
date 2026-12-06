@@ -179,7 +179,7 @@ Ext 66 lexicon extension subs: 0 equipment name, 1 equipment model, 2 park refer
 | 7 | 0 | Reserved for `approve` by #93. No emission. |
 | 8 | 1 | Reserved for `deliver` by #93. No emission. |
 | 9 | 2 | Kept for the unknown-relation test (`ref_multi`). |
-| 10 | 3 | Board `hide`. Allocated December 6, 2026. The author/moderator display policy remains under review. |
+| 10 | 3 | Board `hide`. Allocated December 6, 2026. Only the item author or board host may hide it. |
 
 There is no reservation for `move`. [Shared board ADR](../docs/adr/proposed-shared-board.md) · [Forms and authority review #93](https://github.com/mattdrum/Scribe/pull/93)
 

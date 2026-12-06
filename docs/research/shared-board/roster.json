@@ -1,0 +1,360 @@
+{
+  "board": "b03ced00b1a0dd9d",
+  "timeout_s": 600,
+  "objects": [
+    {
+      "stream_hex": "010001702058b03ced00b1a0dd9d187263bd8cd1e3f5a6fa036c24a5b1f6a95b0d030004018377",
+      "bytes": 39,
+      "id8": "5714fe2b3a2f447a",
+      "sha256": "90cefdfa0ef550116454d2720fa2b8a9d489e78fe6107c1534369642deb6c33d",
+      "digest": "5714fe2b3a2f447af1b4d544257bc1856cc1f73c036450d9917ef77d6f6b6d43",
+      "key": "reused-number-hide",
+      "claimed_author": "W1QTH",
+      "reply": "closing-arrow",
+      "drawing_ops": 0,
+      "hide": {
+        "target": "opening-arrow",
+        "first": 4,
+        "count": 1
+      }
+    },
+    {
+      "stream_hex": "010001702058b03ced00b1a0dd9d185714fe2b3a2f447afa036c24a5b1f6a95b0d0300040184ec",
+      "bytes": 39,
+      "id8": "fd0f6f1966984732",
+      "sha256": "aae457b2433929165d5d61c072a1cd3d523bfb8d504625fc1cb0e12902c39b93",
+      "digest": "fd0f6f196698473295d7b42b7c37fc0291600ba6a3e67e7d24da09f47c100f7f",
+      "key": "successor-hide",
+      "claimed_author": "K2XYZ",
+      "reply": "reused-number-hide",
+      "drawing_ops": 0,
+      "hide": {
+        "target": "opening-arrow",
+        "first": 4,
+        "count": 1
+      }
+    }
+  ],
+  "events": [
+    {
+      "at": 0,
+      "kind": "join",
+      "message": {
+        "stream_hex": "010101440b006004080d4bf59bdd98c04896",
+        "bytes": 18,
+        "id8": "a25fd7088c85f539",
+        "sha256": "3ce5fc8ee546d8818e372366cc74eff69985ea3e226b0abe6ffd60c9c789ffbc",
+        "digest": "a25fd7088c85f5391d2f9d7586cf1c0b989b08f5750b8010257b7a060eab9954"
+      },
+      "assigned": 1,
+      "binding": 100
+    },
+    {
+      "at": 10,
+      "kind": "join",
+      "message": {
+        "stream_hex": "010101440d00600408114bf599d018fdb0503e9d",
+        "bytes": 20,
+        "id8": "5436ebb0024ea4d3",
+        "sha256": "cd0c3bb881de324d5a66c3b4e91c3158ef09e30b9c291dc702a7f9dce658e22c",
+        "digest": "5436ebb0024ea4d3fe3c09defaed9c29ba9668ddc0a046f861ce70e5b4793fc1"
+      },
+      "assigned": 2,
+      "binding": 101
+    },
+    {
+      "at": 20,
+      "kind": "join",
+      "message": {
+        "stream_hex": "010101441000600408164a6f696e204b413058545420f1",
+        "bytes": 23,
+        "id8": "795235c1d1421bc1",
+        "sha256": "a0d26253ea4970bd9f32c3ac58840efbde5901ef1ba8aaf2f12dd6a35e1ee21f",
+        "digest": "795235c1d1421bc12f715af3820f7911be4ab835bc672d35b0d6a45e69c7b419"
+      },
+      "assigned": 3,
+      "binding": 102
+    },
+    {
+      "at": 30,
+      "kind": "join",
+      "message": {
+        "stream_hex": "010101441000600408164a6f696e205741345841427516",
+        "bytes": 23,
+        "id8": "09073c9b44d1f0c0",
+        "sha256": "c95bd2fea872812f8f08f137f1af28c6060291689f108c76c7e5e1802ccfbd4a",
+        "digest": "09073c9b44d1f0c0c3fb7130146dc20d15953d9e2379b228e25953046dc33408"
+      },
+      "assigned": 4,
+      "binding": 103
+    },
+    {
+      "at": 40,
+      "kind": "join",
+      "message": {
+        "stream_hex": "010101440d00600408114bf59bdd9af9a080b039",
+        "bytes": 20,
+        "id8": "e529b3361d0cc28e",
+        "sha256": "5c0a4907b7864358e351253e0b4b0c2cc5b04b985c93eb03aaa2a8f301eeeff8",
+        "digest": "e529b3361d0cc28e2ee52cd82386e93fcf1937296cb064d949b5939f5ebff274"
+      },
+      "assigned": 5,
+      "binding": 104
+    },
+    {
+      "at": 60,
+      "kind": "op",
+      "number": 1,
+      "binding": 100,
+      "object": "opening-arrow"
+    },
+    {
+      "at": 70,
+      "kind": "op",
+      "number": 2,
+      "binding": 101,
+      "object": "circle"
+    },
+    {
+      "at": 80,
+      "kind": "op",
+      "number": 3,
+      "binding": 102,
+      "object": "note"
+    },
+    {
+      "at": 90,
+      "kind": "op",
+      "number": 4,
+      "binding": 103,
+      "object": "three-marks"
+    },
+    {
+      "at": 100,
+      "kind": "op",
+      "number": 2,
+      "binding": 101,
+      "object": "author-hide"
+    },
+    {
+      "at": 110,
+      "kind": "op",
+      "number": 1,
+      "binding": 100,
+      "object": "chair-hide"
+    },
+    {
+      "at": 120,
+      "kind": "op",
+      "number": 5,
+      "binding": 104,
+      "object": "unapplied-arrow"
+    },
+    {
+      "at": 130,
+      "kind": "op",
+      "number": 4,
+      "binding": 103,
+      "object": "unapplied-circle"
+    },
+    {
+      "at": 140,
+      "kind": "op",
+      "number": 1,
+      "binding": 100,
+      "object": "restore-note"
+    },
+    {
+      "at": 150,
+      "kind": "op",
+      "number": 5,
+      "binding": 104,
+      "object": "closing-arrow"
+    },
+    {
+      "at": 160,
+      "kind": "designate",
+      "number": 1,
+      "binding": 100,
+      "delegate": 4,
+      "delegate_binding": 103
+    },
+    {
+      "at": 170,
+      "kind": "snapshot",
+      "number": 3,
+      "binding": 102,
+      "tip": "22707718bf409991",
+      "expected": "sender not designated"
+    },
+    {
+      "at": 180,
+      "kind": "snapshot",
+      "number": 4,
+      "binding": 103,
+      "tip": "22707718bf409991",
+      "expected": "accepted"
+    },
+    {
+      "at": 300,
+      "kind": "heard",
+      "number": 2,
+      "binding": 101
+    },
+    {
+      "at": 750,
+      "kind": "inspect",
+      "gone": [
+        5
+      ],
+      "host": 1,
+      "sender": 4
+    },
+    {
+      "at": 759,
+      "kind": "inspect",
+      "gone": [],
+      "host": 1,
+      "sender": 4
+    },
+    {
+      "at": 760,
+      "kind": "inspect",
+      "gone": [
+        1
+      ],
+      "host": 2,
+      "sender": 2
+    },
+    {
+      "at": 760,
+      "kind": "snapshot",
+      "number": 2,
+      "binding": 101,
+      "tip": "22707718bf409991",
+      "expected": "accepted"
+    },
+    {
+      "at": 761,
+      "kind": "snapshot",
+      "number": 4,
+      "binding": 103,
+      "tip": "22707718bf409991",
+      "expected": "sender not designated"
+    },
+    {
+      "at": 761,
+      "kind": "designate",
+      "number": 4,
+      "binding": 103,
+      "delegate": 4,
+      "delegate_binding": 103,
+      "expected": "only host may designate",
+      "sender_after": 2
+    },
+    {
+      "at": 762,
+      "kind": "designate",
+      "number": 2,
+      "binding": 101,
+      "delegate": 3,
+      "delegate_binding": 102
+    },
+    {
+      "at": 763,
+      "kind": "snapshot",
+      "number": 3,
+      "binding": 102,
+      "tip": "22707718bf409991",
+      "expected": "accepted"
+    },
+    {
+      "at": 764,
+      "kind": "join",
+      "message": {
+        "stream_hex": "010101440d00600408114bf59bdd9af9a080b039",
+        "bytes": 20,
+        "id8": "e529b3361d0cc28e",
+        "sha256": "5c0a4907b7864358e351253e0b4b0c2cc5b04b985c93eb03aaa2a8f301eeeff8",
+        "digest": "e529b3361d0cc28e2ee52cd82386e93fcf1937296cb064d949b5939f5ebff274"
+      },
+      "assigned": 1,
+      "binding": 105
+    },
+    {
+      "at": 765,
+      "kind": "heard",
+      "number": 1,
+      "binding": 100,
+      "expected": "stale binding",
+      "current_lease_last_heard": 764
+    },
+    {
+      "at": 766,
+      "kind": "op",
+      "number": 1,
+      "binding": 105,
+      "object": "reused-number-hide"
+    },
+    {
+      "at": 767,
+      "kind": "op",
+      "number": 2,
+      "binding": 101,
+      "object": "successor-hide"
+    },
+    {
+      "at": 768,
+      "kind": "inspect",
+      "gone": [],
+      "host": 2,
+      "sender": 3
+    }
+  ],
+  "expected_log": [
+    {
+      "at": 120,
+      "issuer": "W1QTH",
+      "object_id": "a786a3ad58c94445",
+      "target_id": "6c24a5b1f6a95b0d",
+      "reason": "sender was neither author nor board host"
+    },
+    {
+      "at": 130,
+      "issuer": "WA4XAB",
+      "object_id": "2a567b84b6f385d6",
+      "target_id": "b29fa9a968e185aa",
+      "reason": "sender was neither author nor board host"
+    },
+    {
+      "at": 766,
+      "issuer": "W1QTH",
+      "object_id": "5714fe2b3a2f447a",
+      "target_id": "6c24a5b1f6a95b0d",
+      "reason": "sender was neither author nor board host"
+    }
+  ],
+  "expected_host_hides": [
+    "36c3370d214e8a40",
+    "8bf9c55e3b868916",
+    "fd0f6f1966984732"
+  ],
+  "final_bindings": {
+    "1": "W1QTH",
+    "2": "K2XYZ",
+    "3": "KA0XTT",
+    "4": "WA4XAB"
+  },
+  "former_binding": {
+    "number": 1,
+    "binding": 100,
+    "call": "W1AW",
+    "last_heard": 160
+  },
+  "new_binding": {
+    "number": 1,
+    "binding": 105,
+    "call": "W1QTH",
+    "last_heard": 766
+  }
+}

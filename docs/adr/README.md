@@ -22,7 +22,7 @@ consequences. Once merged, a record is never edited to change the decision; a la
 
 ## Shared board under review
 
-The [shared board proposal](proposed-shared-board.md) applies the decided eight-byte REF width to new turns and snapshots. Sparky assigned hide relation 10 under Matthew’s delegation on December 6. The claimed moderator model remains under review.
+The [shared board proposal](proposed-shared-board.md) applies the decided eight-byte REF width to new turns and snapshots. Sparky assigned hide relation 10 under Matthew’s delegation on December 6. Matthew decided author-or-host hide authority, host-designated snapshots, numbered membership and the ten-minute timeout.
 
 ## Phase 4 defensive review (draft)
 

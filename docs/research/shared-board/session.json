@@ -6,10 +6,7 @@
     "id8": "b03ced00b1a0dd9d",
     "digest": "b03ced00b1a0dd9d04217260c0fc0e060e5eb6e1ea0d24255331509b69531a5f"
   },
-  "moderators": [
-    "W1AW"
-  ],
-  "author_basis": "Retained direct author claims from the exercise roster and grants. None of the ten operations is signed.",
+  "author_basis": "The numbered turn and grant binding in the roster replay supply the original author claim and the board host at that turn. The full call is carried in the join text; on-air station identification is separate.",
   "objects": [
     {
       "stream_hex": "010001701258b03ced00b1a0dd9d18b03ced00b1a0dd9d0539442e0010051701110112023210282808076c6c0a090e282d0d0c07696b300000318c01820132089501790807080708072946",
@@ -207,7 +204,7 @@
       "restore-note"
     ],
     "inactive_hide": "chair-hide",
-    "ignored": [
+    "rejected_logged": [
       "unapplied-arrow",
       "unapplied-circle"
     ]
@@ -322,5 +319,6 @@
       "snapshot_quotes6",
       "snapshot_all6"
     ]
-  }
+  },
+  "authority_roster": "roster.json"
 }

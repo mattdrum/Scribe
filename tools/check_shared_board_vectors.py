@@ -25,7 +25,7 @@ def inspect(obj):
     return msg
 
 
-def projection(board, received, moderators):
+def projection(board, received):
     """Rebuild using admitted bytes and locally retained authorship claims only."""
     depths = {board: 0}
     gaps = set()
@@ -45,16 +45,16 @@ def projection(board, received, moderators):
         for j, link in enumerate(node["hides"]):
             target = link.id.hex()
             slot = (key, len(node["ops"]) + j)
-            controls.add(slot)
             if target not in received:
                 gaps.add(target)
                 continue
             peer = received[target]
-            if node["author"] != peer["author"] and node["author"] not in moderators:
+            if node["author"] != peer["author"] and node["author"] != node["host_at_turn"]:
                 rejected.add(key)
                 continue
             start, count = link.target.a
             assert count and start + count <= len(peer["ops"]) + len(peer["hides"])
+            controls.add(slot)
             for i in range(start, start+count):
                 blocked_by.setdefault((target,i), []).append(slot)
     def visible(slot):
@@ -65,12 +65,106 @@ def projection(board, received, moderators):
     return order, paint, gaps, rejected, active
 
 
+def replay_roster(session, catalog):
+    """Resolve numbered turns from their original grant binding and host at admission."""
+    trace = json.loads((VECTORS/session["authority_roster"]).read_text())
+    assert trace["board"] == session["board"]["id8"] and trace["timeout_s"] == 600
+    all_objects = dict(catalog)
+    all_objects.update((obj["key"], obj) for obj in trace["objects"])
+    bindings = {}
+    archive = {}
+    issuers = {}
+    host = sender = None
+    rejected_log = []
+    host_hides = []
+    previous_time = -1
+    for event in trace["events"]:
+        now = event["at"]
+        assert now >= previous_time
+        previous_time = now
+        expired = sorted(n for n, member in bindings.items() if now - member["heard"] >= trace["timeout_s"])
+        for n in expired:
+            del bindings[n]
+        if host in expired:
+            host = min(bindings, key=lambda n: (bindings[n]["joined"], bindings[n]["join_order"]), default=None)
+            sender = host
+        if sender in expired:
+            sender = None
+
+        kind = event["kind"]
+        if kind == "inspect":
+            assert (expired, host, sender) == (event["gone"], event["host"], event["sender"])
+            continue
+        if kind == "join":
+            message = inspect(event["message"])
+            (line,) = [op[-1] for c in message.doc for op in c.ops if op[0] == "TEXT"]
+            verb, call = line.split()
+            assert verb == "Join" and call in CALLS and all(m["call"] != call for m in bindings.values())
+            num = next(n for n in range(1, len(bindings)+2) if n not in bindings)
+            assert num == event["assigned"] and event["binding"] not in archive
+            member = dict(call=call, number=num, binding=event["binding"], joined=now, heard=now, join_order=len(archive))
+            bindings[num] = member
+            archive[event["binding"]] = member
+            if host is None:
+                host = sender = num
+            continue
+
+        number = event["number"]
+        member = bindings.get(number)
+        if member is None or member["binding"] != event["binding"]:
+            assert event["expected"] == "stale binding"
+            assert member["heard"] == event["current_lease_last_heard"]
+            continue
+        assert "call" not in event
+        member["heard"] = now
+        if kind == "heard":
+            continue
+        if kind == "designate":
+            if number != host:
+                assert event["expected"] == "only host may designate" and sender == event["sender_after"]
+                continue
+            assert bindings[event["delegate"]]["binding"] == event["delegate_binding"]
+            sender = event["delegate"]
+            continue
+        if kind == "snapshot":
+            assert event["tip"] == session["prices"]["snapshot"]["id8"]
+            outcome = "accepted" if number == sender else "sender not designated"
+            assert outcome == event["expected"]
+            continue
+
+        assert kind == "op"
+        obj = all_objects[event["object"]]
+        msg = inspect(obj)
+        author = member["call"]
+        host_call = bindings[host]["call"]
+        assert author == obj["claimed_author"] and obj["key"] not in issuers
+        issuers[obj["key"]] = (author, host_call)
+        if "hide" in obj:
+            target = all_objects[obj["hide"]["target"]]
+            assert msg.refs[-1].rel == HIDE_RELATION and msg.refs[-1].id.hex() == target["id8"]
+            if author == host_call:
+                host_hides.append(obj["id8"])
+            elif author != issuers[target["key"]][0]:
+                rejected_log.append(dict(at=now, issuer=author, object_id=obj["id8"],
+                                         target_id=target["id8"], reason="sender was neither author nor board host"))
+
+    assert rejected_log == trace["expected_log"] and host_hides == trace["expected_host_hides"]
+    assert {str(n): m["call"] for n, m in bindings.items()} == trace["final_bindings"]
+    for expected in [trace["former_binding"], trace["new_binding"]]:
+        member = archive[expected["binding"]]
+        assert (member["number"], member["call"], member["heard"]) == (expected["number"], expected["call"], expected["last_heard"])
+    assert trace["former_binding"]["number"] == trace["new_binding"]["number"]
+    assert issuers["opening-arrow"][0] == "W1AW" and issuers["reused-number-hide"][0] == "W1QTH"
+    return issuers
+
+
 def main():
     data = json.loads((VECTORS/"session.json").read_text())
     policy = data["ref_width_policy"]
     assert policy["new_REF_B"] == 8 and policy["legacy_read_B"] == [4, 5, 6]
     root = inspect(data["board"]).digest[:8].hex()
     catalog = {o["key"]: o for o in data["objects"]}
+    issuers = replay_roster(data, catalog)
     ids = {key: o["id8"] for key, o in catalog.items()}
     nodes = {}
     for key, o in catalog.items():
@@ -85,7 +179,8 @@ def main():
         for r in msg.refs[2:]:
             assert r.rel == HIDE_RELATION and r.target.kind == 0 and r.id.hex() == ids[o["hide"]["target"]]
             assert r.target.a == (o["hide"]["first"],o["hide"]["count"])
-        nodes[o["id8"]] = dict(author=o["claimed_author"], previous=parent, hides=msg.refs[2:], ops=ops)
+        author, host_at_turn = issuers[key]
+        nodes[o["id8"]] = dict(author=author, host_at_turn=host_at_turn, previous=parent, hides=msg.refs[2:], ops=ops)
     assert len(nodes) == len(catalog) == 10 and sum(o["bytes"] for o in catalog.values()) == 536
     assert sum(n["previous"] == ids["opening-arrow"] for n in nodes.values()) == 3
     expected = data["expected"]
@@ -93,7 +188,7 @@ def main():
         order, paint, gaps, rejected, active = view
         assert order == [ids[k] for k in expected["order"]]
         assert not gaps and paint == expected["visible_paint"] and sorted(paint) == expected["visible_set"]
-        assert rejected == {ids[k] for k in expected["ignored"]}
+        assert rejected == {ids[k] for k in expected["rejected_logged"]}
         assert active == {ids[k] for k in expected["applied_hides"]}
         assert ids[expected["inactive_hide"]] not in active
     rng = random.Random(data["shuffles"]["seed"])
@@ -106,19 +201,19 @@ def main():
         desk = {}
         for key in order:
             desk[key] = nodes[key]
-            view = projection(root, desk, data["moderators"])
+            view = projection(root, desk)
         check_complete(view)
     assert len(permutations) == 500
     loss = data["loss"]
     missing = {ids[k] for k in loss["missing"]}
     desk = {k:v for k,v in nodes.items() if k not in missing}
-    gaps = projection(root, desk, data["moderators"])[2]
+    gaps = projection(root, desk)[2]
     reply_gaps = {v["previous"] for v in desk.values() if v["previous"] not in desk and v["previous"] != root}
     assert gaps == missing == reply_gaps and sorted(gaps) == loss["ids_to_fetch"]
     assert encode_fetch(Fetch(tuple(bytes.fromhex(i) for i in sorted(gaps)),src=1)).hex() == loss["fetch_hex"]
     for key in missing:
         desk[key] = nodes[key]
-    check_complete(projection(root, desk, data["moderators"]))
+    check_complete(projection(root, desk))
     vector = json.loads((VECTORS/"ref_hide.json").read_text())
     assert vector["relation"] == HIDE_RELATION and vector["extended_offset"] == HIDE_RELATION - 7
     entry = refs.Ref(HIDE_RELATION,bytes.fromhex(vector["id8"]),target=refs.sel_ops(2,1))
@@ -151,7 +246,7 @@ def main():
     assert [(r.rel_name,r.id) for r in inspect(late["receipt"]).refs] == [("ack",tip)]
     assert late["snapshot_service_B"] == 11+prices["snapshot"]["bytes"]+late["receipt"]["bytes"] == 364
     assert late["ten_individual_service_B"] == sum(o["bytes"]+27 for o in catalog.values()) == 806
-    print("10 board turns, 500 distinct shuffles, two-parent repair, relation-10 hide (14 B entry, 39 B object) and price vectors passed.")
+    print("10 board turns, 500 distinct shuffles, two-parent repair, relation-10 hide (14 B entry, 39 B object) and price vectors passed. Roster handoff, snapshot designation, rejected-hide log and number reuse passed.")
 
 
 if __name__ == "__main__":

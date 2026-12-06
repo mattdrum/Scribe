@@ -11,9 +11,9 @@ The standalone root is `b03ced00b1a0dd9d` (12 B). The first op’s annotate and 
 | 3 | KA0XTT | note · `2a065f32bf798872` | opening-arrow | 2 | 2 | 46 | Lane B writes “Meet at the west hut”. |
 | 4 | WA4XAB | three-marks · `fe837ef2c330d2c3` | opening-arrow | 2 | 4 | 99 | Lane C bundles an arrow, circle and note in one fragment. |
 | 5 | K2XYZ | author-hide · `7d0b973b0bf12254` | circle | 3 | 6 | 39 | The circle author hides its paint operator at index 2. |
-| 6 | W1AW | chair-hide · `36c3370d214e8a40` | note | 3 | 5 | 39 | The roster moderator hides the note at index 0. |
-| 7 | W1QTH | unapplied-arrow · `a786a3ad58c94445` | chair-hide | 4 | 8 | 39 | A third operator tries to hide another author’s arrow. Show the request as unapplied. |
-| 8 | WA4XAB | unapplied-circle · `2a567b84b6f385d6` | author-hide | 4 | 7 | 39 | Another non-owner tries to hide the circle. This request has no effect, even if the circle owner’s hide is later reversed. |
+| 6 | W1AW | chair-hide · `36c3370d214e8a40` | note | 3 | 5 | 39 | The board host hides the note at index 0. |
+| 7 | W1QTH | unapplied-arrow · `a786a3ad58c94445` | chair-hide | 4 | 8 | 39 | A third operator tries to hide another author’s arrow. Reject and log the request. |
+| 8 | WA4XAB | unapplied-circle · `2a567b84b6f385d6` | author-hide | 4 | 7 | 39 | Reject and log this non-host’s request. The circle remains hidden by its author. |
 | 9 | W1AW | restore-note · `8bf9c55e3b868916` | unapplied-arrow | 5 | 9 | 39 | The chair hides slot 0 of its own erase-only object. The original note reappears. |
 | 10 | W1QTH | closing-arrow · `7263bd8cd1e3f5a6` | restore-note | 6 | 10 | 81 | The last operator adds a marked arrow. The earlier author hide still conceals only the standalone circle. |
 
@@ -25,8 +25,22 @@ Start a second desk with all ten ops except the standalone circle and note. The 
 
 Run `python tools/check_shared_board_vectors.py` from the repository root with the reference writer dependencies. It reads the checked-in bytes, admits the IDs and REF selectors, and replays 500 distinct permutations from a fixed seed. It also checks the two unauthorized hides, the un-hide, the missing-parent request and repair, the signed price fixture, source quote order, and the fragment-boundary examples. The vectors and checker exercise a proposed interpretation only.
 
-In `session.json`, `objects` supplies the exact ten on-air-format streams and separate local issuer claims. `expected` is the final receiver oracle. `loss` is the missing-input variant. `prices` contains independent comparison objects and the compiled snapshot. `late_join` records the ordinary announcement, targeted request and optional human receipt. No transmit path is used.
+In `session.json`, `objects` supplies the exact ten on-air-format streams and separate expected local issuer claims. The roster replay derives those issuers from the original numbered turns and their join bindings. `expected` is the final receiver oracle. `loss` is the missing-input variant. `prices` contains independent comparison objects and the compiled snapshot. `late_join` records the ordinary announcement, targeted request and optional human receipt. No transmit path is used.
 
 Matthew decided on December 6 that all new REF entries use eight-byte IDs. The CI replay enforces that width for all ten turns and the new snapshot. Three explicitly labelled legacy price comparisons remain readable in the vector catalogue. [Decision and four-width reader vectors](https://github.com/mattdrum/Scribe/blob/e9c45a1/docs/research/exchanges-x2/ref-widths.json)
 
 **Hide allocation, December 6.** The five hide entries use relation 10 (extended offset 3). Each standalone hide is 39 B and its REF entry is 14 B. The old IDs for hide objects, their descendants and the signed and snapshot examples have been recomputed.
+
+
+## Timed roster replay
+
+The join messages carry full callsigns. Subsequent event inputs use only the board-assigned number and its original grant binding. Names shown as expected results come from the receiver’s retained roster. [Events, exact join bytes and log oracle](roster.json)
+
+| Time after opening | Expected receiver state |
+|---|---|
+| 0–40 s | W1AW opens as host #1. K2XYZ joins as #2, KA0XTT as #3, WA4XAB as #4, and W1QTH as #5. |
+| 120 and 130 s | Two non-author, non-host hides are rejected. The log records each issuer, object, target and reason. |
+| 160–180 s | Host #1 designates #4. A snapshot from #3 does not satisfy the request; #4’s does. |
+| 750 and 759 s | Silent member #5 expires. The host, last heard at 160 s, remains active at 759 s. |
+| 760–763 s | Host #1 expires exactly at ten minutes. Longest-present #2 takes over and can send the snapshot. The old designation lapses. #4 cannot designate itself; #2 designates #3, whose snapshot is accepted. |
+| 764–767 s | W1QTH rejoins with a full callsign and receives freed number #1 under a fresh binding. An old #1 grant is stale. The new #1 cannot hide W1AW’s old arrow; the rejection is logged. Host #2 can hide it. |

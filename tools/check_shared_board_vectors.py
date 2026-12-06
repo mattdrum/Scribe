@@ -113,7 +113,12 @@ def replay_roster(session, catalog):
         member = bindings.get(number)
         if member is None or member["binding"] != event["binding"]:
             assert event["expected"] == "stale binding"
-            assert member["heard"] == event["current_lease_last_heard"]
+            if member is None:
+                assert "current_lease_last_heard" not in event
+            else:
+                assert member["heard"] == event["current_lease_last_heard"]
+            if event.get("kind") == "op":
+                assert event["object"] not in issuers
             continue
         assert "call" not in event
         member["heard"] = now
@@ -155,6 +160,14 @@ def replay_roster(session, catalog):
         assert (member["number"], member["call"], member["heard"]) == (expected["number"], expected["call"], expected["last_heard"])
     assert trace["former_binding"]["number"] == trace["new_binding"]["number"]
     assert issuers["opening-arrow"][0] == "W1AW" and issuers["reused-number-hide"][0] == "W1QTH"
+    for item in trace["expected_kept_hides"]:
+        assert issuers[item["key"]] == (item["issuer"], item["host_at_turn"])
+        assert all(entry["object_id"] != all_objects[item["key"]]["id8"] for entry in rejected_log)
+    for key in trace["expected_stale_hides"]:
+        assert key not in issuers
+        stale_id = all_objects[key]["id8"]
+        assert all(entry["object_id"] != stale_id for entry in rejected_log)
+        assert stale_id not in host_hides
     return issuers
 
 
@@ -246,7 +259,7 @@ def main():
     assert [(r.rel_name,r.id) for r in inspect(late["receipt"]).refs] == [("ack",tip)]
     assert late["snapshot_service_B"] == 11+prices["snapshot"]["bytes"]+late["receipt"]["bytes"] == 364
     assert late["ten_individual_service_B"] == sum(o["bytes"]+27 for o in catalog.values()) == 806
-    print("10 board turns, 500 distinct shuffles, two-parent repair, relation-10 hide (14 B entry, 39 B object) and price vectors passed. Roster handoff, snapshot designation, rejected-hide log and number reuse passed.")
+    print("10 board turns, 500 distinct shuffles, two-parent repair, relation-10 hide (14 B entry, 39 B object) and price vectors passed. Roster handoff, snapshot designation, rejected-hide log, number reuse and hide/timeout race passed.")
 
 
 if __name__ == "__main__":

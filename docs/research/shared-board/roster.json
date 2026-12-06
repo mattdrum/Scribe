@@ -33,6 +33,38 @@
         "first": 4,
         "count": 1
       }
+    },
+    {
+      "stream_hex": "010001702058b03ced00b1a0dd9d18fe837ef2c330d2c3fa03fe837ef2c330d2c30300040146a9",
+      "bytes": 39,
+      "id8": "899a81de6472d94d",
+      "sha256": "ea013cc1a46d06b9b1a16dbd258c7848d54c8184a97e8db68cc172128c24ba31",
+      "digest": "899a81de6472d94d796313eeab9dac94cc32cbcbf702c303e13643ff4d2202f7",
+      "key": "pre-expiry-self-hide",
+      "claimed_author": "WA4XAB",
+      "reply": "three-marks",
+      "drawing_ops": 0,
+      "hide": {
+        "target": "three-marks",
+        "first": 4,
+        "count": 1
+      }
+    },
+    {
+      "stream_hex": "010001702058b03ced00b1a0dd9d18899a81de6472d94dfa036c24a5b1f6a95b0d03000401022c",
+      "bytes": 39,
+      "id8": "67548fb21fda2df1",
+      "sha256": "d15c3b189b0ee9d0dbafdb0d247b2f9ab261693538916a7877268485673364a1",
+      "digest": "67548fb21fda2df14a67191978d94d864582f561104bd019cc11cd652d20217e",
+      "key": "stale-binding-hide",
+      "claimed_author": "WA4XAB",
+      "reply": "pre-expiry-self-hide",
+      "drawing_ops": 0,
+      "hide": {
+        "target": "opening-arrow",
+        "first": 4,
+        "count": 1
+      }
     }
   ],
   "events": [
@@ -309,6 +341,87 @@
       "gone": [],
       "host": 2,
       "sender": 3
+    },
+    {
+      "at": 1359,
+      "kind": "heard",
+      "number": 1,
+      "binding": 105
+    },
+    {
+      "at": 1359,
+      "kind": "heard",
+      "number": 2,
+      "binding": 101
+    },
+    {
+      "at": 1359,
+      "kind": "heard",
+      "number": 3,
+      "binding": 102
+    },
+    {
+      "at": 1359,
+      "kind": "inspect",
+      "gone": [],
+      "host": 2,
+      "sender": 3
+    },
+    {
+      "at": 1360,
+      "kind": "op",
+      "number": 4,
+      "binding": 103,
+      "object": "pre-expiry-self-hide"
+    },
+    {
+      "at": 1958,
+      "kind": "heard",
+      "number": 1,
+      "binding": 105
+    },
+    {
+      "at": 1958,
+      "kind": "heard",
+      "number": 2,
+      "binding": 101
+    },
+    {
+      "at": 1958,
+      "kind": "heard",
+      "number": 3,
+      "binding": 102
+    },
+    {
+      "at": 1959,
+      "kind": "inspect",
+      "gone": [],
+      "host": 2,
+      "sender": 3
+    },
+    {
+      "at": 1960,
+      "kind": "inspect",
+      "gone": [
+        4
+      ],
+      "host": 2,
+      "sender": 3
+    },
+    {
+      "at": 1960,
+      "kind": "op",
+      "number": 4,
+      "binding": 103,
+      "object": "stale-binding-hide",
+      "expected": "stale binding"
+    },
+    {
+      "at": 1960,
+      "kind": "inspect",
+      "gone": [],
+      "host": 2,
+      "sender": 3
     }
   ],
   "expected_log": [
@@ -342,8 +455,7 @@
   "final_bindings": {
     "1": "W1QTH",
     "2": "K2XYZ",
-    "3": "KA0XTT",
-    "4": "WA4XAB"
+    "3": "KA0XTT"
   },
   "former_binding": {
     "number": 1,
@@ -355,6 +467,17 @@
     "number": 1,
     "binding": 105,
     "call": "W1QTH",
-    "last_heard": 766
-  }
+    "last_heard": 1958
+  },
+  "expected_kept_hides": [
+    {
+      "key": "pre-expiry-self-hide",
+      "issuer": "WA4XAB",
+      "host_at_turn": "K2XYZ",
+      "target": "three-marks"
+    }
+  ],
+  "expected_stale_hides": [
+    "stale-binding-hide"
+  ]
 }

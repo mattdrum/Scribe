@@ -44,3 +44,5 @@ The join messages carry full callsigns. Subsequent event inputs use only the boa
 | 750 and 759 s | Silent member #5 expires. The host, last heard at 160 s, remains active at 759 s. |
 | 760–763 s | Host #1 expires exactly at ten minutes. Longest-present #2 takes over and can send the snapshot. The old designation lapses. #4 cannot designate itself; #2 designates #3, whose snapshot is accepted. |
 | 764–767 s | W1QTH rejoins with a full callsign and receives freed number #1 under a fresh binding. An old #1 grant is stale. The new #1 cannot hide W1AW’s old arrow; the rejection is logged. Host #2 can hide it. |
+| 1360 s | Member #4, at 599 s after its last hearing, hides its own marks. The hide is admitted and later keeps that authority. |
+| 1960 s | Member #4 expires at 600 s. A hide from its former binding is not admitted, has no effect and is not logged as a rejected hide. |

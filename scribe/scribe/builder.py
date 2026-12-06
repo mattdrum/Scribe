@@ -274,9 +274,13 @@ class Canvas:
         pts = [(round(la * 1e5 / qq) * qq, round(lo * 1e5 / qq) * qq) for la, lo in latlon]
         self.cur.add("GEOPATH", (1 if closed else 0) | (2 if filled else 0), (q, pts))
 
-    def geomark(self, lat, lon, label="", sym=0, **st):
+    def geomark(self, lat, lon, label="", sym=0, *, marker_theme=None, marker_size=13, marker_role=None, underlay=None, boxed=False, **st):
         from .records import e5
         self.style(**st)
+        if marker_theme is not None:
+            from . import mapmarkers
+            return mapmarkers.place(self, sym, lat, lon, marker_size, marker_theme, marker_role,
+                                    geographic=True, label=label, width=st.get("width"), underlay=underlay, boxed=boxed)
         self.cur.add("GEOMARK", e5(lat), e5(lon), sym, label)
 
     def groundtrack(self, oid, start_unix_min, dur_min, step_s=60, **st):

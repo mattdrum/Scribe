@@ -50,19 +50,60 @@ class TplRef:
     slots: dict = field(default_factory=dict)
     pack_id: int = 1
     unknown_slots: list = field(default_factory=list)
+    received_payload: bytes | None = field(default=None, repr=False, compare=False, kw_only=True)
+    received_fields: tuple = field(default=(), repr=False, compare=False, kw_only=True)
     style: int | None = None
     switches: list[tuple[int, int]] = field(default_factory=list)
     lib_version: int | None = None
     header_ext: list[tuple[int, bytes]] = field(default_factory=list)
 
 
+def encode_new(ref: TplRef) -> bytes:
+    """Encode authoring inputs afresh, including for the encoder budget checks."""
+    fields = compact_slots.read_fields(SL.encode_slots(ref.slots))
+    return _write(ref, compact_slots.smallest(fields))
+
+
 def encode(ref: TplRef) -> bytes:
+    raw = ref.received_payload
+    if not raw or not raw[0] & 8:
+        return encode_new(ref)
+    original = decode(raw)
+    if ref == original:
+        return raw
+    # Keep opaque fields and receive order when editing a received keyed card.
+    # The plain keyed form can carry bytes that a text-specific compact group cannot.
+    if not ref.received_fields:
+        return encode_new(ref)
+    edited = {f.slot_id: f for f in compact_slots.read_fields(SL.encode_slots(ref.slots))}
+    fields, seen = [], set()
+    for f in reversed(ref.received_fields):
+        known, _ = SL.decode_fields([f])
+        if not known:
+            fields.append(f)
+        elif f.slot_id in edited:
+            name = next(iter(known))
+            changed = ref.slots[name] != original.slots[name] and f.slot_id not in seen
+            fields.append(edited[f.slot_id] if changed else f)
+            seen.add(f.slot_id)
+    fields.reverse()
+    fields.extend(f for sid, f in edited.items() if sid not in seen)
+    return _write(ref, compact_slots._keyed_count(wire.encode(fields)))
+
+
+def _write(ref, slot_block):
     w = W()
     flags = (1 if ref.theme is not None else 0) | (2 if ref.overrides else 0) | (4 if ref.pack_id != 1 else 0)
+    flags |= (16 if ref.style is not None else 0) | (32 if ref.switches else 0)
+    flags |= (64 if ref.lib_version is not None else 0) | (128 if ref.header_ext else 0)
     w.u8(flags | 8)
     if flags & 4:
         w.u(ref.pack_id)
+    if flags & 64:
+        wire._uint(w, ref.lib_version)
     w.u(ref.template)
+    if flags & 16:
+        wire._uint(w, ref.style)
     if flags & 1:
         w.u(ref.theme)
     if flags & 2:
@@ -72,12 +113,23 @@ def encode(ref: TplRef) -> bytes:
             w.u8(r)
             for i in (1, 3, 5):
                 w.u8(int(col[i:i + 2], 16))
-    fields = compact_slots.read_fields(SL.encode_slots(ref.slots))
-    w.b += compact_slots.smallest(fields)
+    if flags & 32:
+        w.u(len(ref.switches))
+        for key, value in ref.switches:
+            wire._uint(w, key)
+            wire._uint(w, value)
+    if flags & 128:
+        w.u(len(ref.header_ext))
+        for key, body in ref.header_ext:
+            wire._uint(w, key)
+            w.u(len(body))
+            w.raw(body)
+    w.raw(slot_block)
     return bytes(w.b)
 
 
 def decode(data: bytes, *, fuel=None) -> TplRef:
+    data = F.receive_bytes(data)
     r = R(data, fuel=fuel)
     flags = r.u8()
     if flags & 0xf0 and not flags & 8:
@@ -97,10 +149,13 @@ def decode(data: bytes, *, fuel=None) -> TplRef:
     switches = [(r.u(), r.u()) for _ in range(r.u())] if flags & 32 else []
     header_ext = [(r.u(), wire._blob(r)) for _ in range(r.u())] if flags & 128 else []
     if flags & 8:
-        slots, unknown = SL.decode_fields(compact_slots.decode_list(r.raw(r.end - r.p), fuel=fuel))
+        fields = tuple(compact_slots.decode_list(r.raw(r.end - r.p), fuel=fuel))
+        slots, unknown = SL.decode_fields(fields)
     else:
+        fields = ()
         slots, unknown = SL.decode_alpha_slots(r)
-    return TplRef(tid, theme, ov, slots, pack_id, unknown, style, switches, lib_version, header_ext)
+    return TplRef(tid, theme, ov, slots, pack_id, unknown, style, switches, lib_version, header_ext,
+                  received_fields=fields, received_payload=data)
 
 
 def chunk(ref: TplRef) -> F.Chunk:
@@ -140,11 +195,81 @@ def _apply_overrides(ops, overrides):
     return out
 
 
+def _blob_label(value):
+    try:
+        return value.decode("utf-8")
+    except UnicodeDecodeError:
+        pass
+    return value.hex()
+
+
+def _field_display(f):
+    v = f.value
+    if isinstance(v, wire.TypedValue):
+        payload = v.payload
+        typ = next((t for t in SL.TYPES.values() if t["id"] == v.type_id), None)
+        if v.version:
+            return f"newer variant of type {v.type_id} (v{v.version}): {_blob_label(payload)}"
+        if typ:
+            name = typ["name"]
+            if name in SL.CUSTOM_ENUMS or name in ("str", "call"):
+                return _blob_label(payload)
+            reader = R(payload)
+            try:
+                if name in ("grid", "date", "utc", "rst", "freq", "qslreq"):
+                    decoded = SL._dec_value(reader, name, keyed=True)
+                elif typ["wire_class"] in (0, 1):
+                    decoded = reader.s() if typ["wire_class"] == 1 else reader.u()
+                else:
+                    return _blob_label(payload)
+                if not reader.more():
+                    return str(decoded)
+            except (ValueError, IndexError, OverflowError):
+                pass
+        return f"{_blob_label(payload)} (type {v.type_id})"
+    return _blob_label(v) if isinstance(v, bytes) else str(v)
+
+
+def extra_fields(ref, places=(), *, fuel=None):
+    rows = []
+    if not ref.received_fields:
+        for name, value in ref.slots.items():
+            if name not in places:
+                definition = SL.KEYED_NAMES[name]
+                sid = definition["id"]
+                label = SL.BY_NAME[name][2] if name in SL.BY_NAME else name
+                rows.append(dict(id=sid, label=label, value=SL.display(name, value)))
+        for sid in ref.unknown_slots:
+            rows.append(dict(id=sid, label=f"slot #{sid}", value="unknown legacy slot"))
+        return rows
+    for f in ref.received_fields:
+        if fuel is not None:
+            raw = f.value.payload if isinstance(f.value, wire.TypedValue) else f.value
+            fuel.charge(64 + (8 * len(raw) if isinstance(raw, bytes) else 0))
+        values, _ = SL.decode_fields([f])
+        definition = SL.KEYED_SLOTS.get(f.slot_id, {})
+        name = definition.get("name")
+        if values and name in places:
+            continue
+        label = SL.SLOTS[f.slot_id][2] if f.slot_id in SL.SLOTS else name or f"slot #{f.slot_id}"
+        if not values:
+            value = _field_display(f)
+        elif name == "qsos":
+            value = "\n".join(f"{q['call']} {q['utc']}Z {q['band']} {q['mode']} {q['rst_s']}/{q['rst_r']}" for q in values[name])
+        else:
+            value = SL.display(name, values[name])
+        rows.append(dict(id=f.slot_id, label=label, value=value))
+    return rows
+
+
 class Pack:
     """A starter pack: the manifest (templates, themes, slot registry) and the compiled T chunks."""
 
     def __init__(self, manifest: dict, compiled: dict):
         self.manifest = manifest
+        layouts = json.loads((ROOT / "spec/library/starter-fallbacks.json").read_text())
+        self.schemas = {int(k): row for k, row in layouts["schemas"].items()} if manifest["pack_id"] == 1 else {}
+        self.style_sets = layouts["styles"]
         self.pack_id = manifest["pack_id"]
         self.compiled = compiled                                  # (template_id, theme_id) -> T chunk
         self.templates = {t["id"]: t for t in manifest["templates"]}
@@ -153,11 +278,59 @@ class Pack:
     def has(self, template, theme) -> bool:
         return (template, theme) in self.compiled
 
-    def expand(self, ref: TplRef):
+    def resolve(self, ref):
+        def hint(key):
+            for k, blob in reversed(ref.header_ext):
+                if key == k:
+                    try:
+                        r = R(blob)
+                        value = r.u()
+                        return value if not r.more() else None
+                    except ValueError:
+                        return None
+
+        tid = ref.template
+        def known(n):
+            return n in self.templates or n in self.schemas
+
+        fallback = not known(tid)
+        if fallback:
+            hinted = hint(1)
+            tid = hinted if known(hinted) else next(
+                (k for k, row in self.schemas.items() if row.get("family") == tid >> 8), None)
+        row = self.schemas.get(tid) or next(
+            (row for row in self.schemas.values() if tid in row.get("aliases", ())), {})
+        alias = tid if tid in self.templates else row.get("default")
+        style = hint(2) if fallback else ref.style
+        styles = self.style_sets.get(row.get("set"), {})
+        if style:
+            alias = styles.get(str(style), alias)
+        if alias in (1, 4):
+            mode = dict(ref.switches).get(6)
+            if mode in (1, 2):
+                alias = 4 if mode == 1 else 1
+        if tid is None and "their_call" in ref.slots:
+            alias = 5  # global minimal QSL artwork
+        default = self.templates.get(alias, {}).get("default_theme", 2)
+        theme = ref.theme if ref.theme is not None else default
+        note = []
+        if style and str(style) not in styles:
+            note.append("style")
+        if theme not in self.themes:
+            theme = default if default in self.themes else 2
+            note.append("theme")
+        notice = "Shown with the default " + " and ".join(note) + "." if note else None
+        if fallback:
+            version = ref.lib_version if ref.lib_version is not None else hint(6)
+            library = "template library" if version is None else f"template library v{version}"
+            notice = f"Sent with {library}; shown with a default layout. Update the template library to see it as designed."
+        return alias, theme, row.get("name", "Extra fields"), notice
+
+    def expand(self, ref: TplRef, resolved=None):
         """-> (T chunk, F chunk) ready for the renderer. KeyError if the pack lacks the template or theme."""
-        tm = self.templates[ref.template]
-        theme = ref.theme if ref.theme is not None else tm["default_theme"]
-        t0 = self.compiled[(ref.template, theme)]
+        alias, theme, _, _ = resolved or self.resolve(ref)
+        tm = self.templates[alias]
+        t0 = self.compiled[(alias, theme)]
         t = F.Chunk("T", ops=_apply_overrides(t0.ops, ref.overrides), tid=t0.tid, w=t0.w, h=t0.h, bg=t0.bg)
         flat = SL.flat(ref.slots)
         values = [SL.expand_field(f, flat) for f in tm["fields"]]

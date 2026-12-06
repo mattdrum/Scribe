@@ -318,6 +318,10 @@ function showBytes(bytes) {
     tr.innerHTML = `<td>${row.type}</td><td>${row.bytes}</td>`;
     body.append(tr);
   }
+  const extra = $("extra-fields");
+  const rowsToShow = info.extra_fields || [];
+  extra.hidden = !rowsToShow.length;
+  extra.querySelector("pre").textContent = rowsToShow.map(row => `${row.label}: ${row.value}`).join("\n");
   const notes = $("warnings");
   notes.innerHTML = "";
   const list = []

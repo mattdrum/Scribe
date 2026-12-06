@@ -30,6 +30,25 @@ def test_keyed_wire_vectors():
         assert not r.more()
 
 
+@pytest.mark.parametrize("case", json.loads((ROOT / "spec/library/receiver-fallback-vectors.json").read_text()),
+                         ids=lambda case: case["name"])
+def test_render_fallbacks_preserve_fields_and_original_wire(case):
+    from scribe.render import render_png
+    raw = bytes.fromhex(case["hex"])
+    chunk = Chunk("x", ext_id=67, data=raw)
+    source = encode(Doc([Chunk("H", w=640, h=408), chunk]))
+    document = decode(source)
+    ref = tplref.find(document)[0]
+    assert tplref.encode(ref) == raw
+    alias, theme, _, notice = tplref.get_pack().resolve(ref)
+    assert (alias, theme) == (case["alias"], case["theme"])
+    assert (case["note"] in notice) if case["note"] else notice is None
+    info = {}
+    render_png(document, info=info)
+    assert [[r["id"], r["label"], r["value"]] for r in info["extra_fields"]] == case["extras"]
+    assert encode(document) == source
+
+
 def test_alpha_alias_roundtrip():
     for alias in range(1, 27):
         # Historical literal alpha tstr for N0CALL. Independent of today's writer.
@@ -44,6 +63,14 @@ def test_alpha_alias_roundtrip():
         message = encode(doc)
         assert tplref.find(decode(message))[0].slots == ref.slots
         assert encode(decode(message)) == message
+
+
+def test_reply_keeps_opaque_slots_when_a_known_slot_changes():
+    fields = [wire.Field(1, 2, b"W1AW"), wire.Field(201, 2, b"\xff"), wire.Field(1, 2, b"K2XYZ")]
+    ref = tplref.decode(bytes((8, 1)) + wire.encode(fields))
+    ref.slots["call"] = "W1QTH"
+    edited = tplref.decode(tplref.encode(ref))
+    assert edited.received_fields == (*fields[:2], wire.Field(1, 2, b"W1QTH"))
 
 
 def test_slot_registry():

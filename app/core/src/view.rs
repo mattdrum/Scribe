@@ -285,6 +285,7 @@ pub struct RenderOpts {
 }
 
 pub struct Rendered {
+    pub extra_fields: Vec<Value>,
     pub svg: String,
     pub width: i32,
     pub height: i32,
@@ -795,14 +796,14 @@ impl Interp {
         if !self.spend(s.len().saturating_mul(8)) { return; }
         let ta = talign.unwrap_or(self.st.talign);
         let drafted = |ch: char| matches!(ch, '°' | '±' | '⌀' | 'Ω' | 'λ');
-        if s.chars().any(|ch| !drafted(ch) && !hershey::has_char(self.st.font.min(19), ch)) {
+        if s.chars().any(|ch| !drafted(ch) && !hershey::has_char(self.st.font, ch)) {
             self.note_once("a character is outside the Hershey set (drawn with the stroke font where possible)");
         }
         if s.chars().any(drafted) {
             self.mixed_text(x, y, s, ta, width_mul);
             return;
         }
-        let fid = self.st.font.min(19);
+        let fid = self.st.font;
         if !hershey::admit_strokes(fid, s, |units| self.spend(units)) { return; }
         let (lines, _) = hershey::place(fid, s, x, y, self.st.tsize, ta);
         let mut segs = Vec::new();
@@ -853,7 +854,7 @@ impl Interp {
         }
         if !self.spend(text.len().saturating_mul(8)) { return; }
         let size = self.st.tsize.max(6.0);
-        let tw = hershey::advance_width(self.st.font.min(19), text, size).max(8.0);
+        let tw = hershey::advance_width(self.st.font, text, size).max(8.0);
         let th = size;
         let gap = th * 0.8;
         let frame = self.st.map.clone();
@@ -912,7 +913,7 @@ impl Interp {
     fn sender_map_text(&mut self, x: f64, y: f64, text: &str) {
         if !self.reference_text.is_empty() && self.reference_work(self.reference_text.len()) && self.spend(text.len()) {
             let size = self.st.tsize;
-            let width = hershey::advance_width(self.st.font.min(19), text, size);
+            let width = hershey::advance_width(self.st.font, text, size);
             let bounds = self.text_bounds((x-2., y-size-2., width+4., size+5.));
             for (r, cmds) in &self.reference_text {
                 if r[0] < bounds[2] && r[2] > bounds[0] && r[1] < bounds[3] && r[3] > bounds[1] {
@@ -981,7 +982,7 @@ impl Interp {
         }
         let measured: Vec<_> = parts.iter().map(|(drafted, run)| {
             if *drafted { run.chars().count() as f64 * size * 0.7 }
-            else { hershey::advance_width(self.st.font.min(19), run, size) }
+            else { hershey::advance_width(self.st.font, run, size) }
         }).collect();
         let total: f64 = measured.iter().sum();
         let ha = ta & 3;
@@ -1019,7 +1020,7 @@ impl Interp {
     }
 
     fn text_plain(&mut self, x: f64, y: f64, s: &str, ta: u8, width_mul: f64) {
-        let fid = self.st.font.min(19);
+        let fid = self.st.font;
         if !hershey::admit_strokes(fid, s, |units| self.spend(units)) { return; }
         let (lines, _) = hershey::place(fid, s, x, y, self.st.tsize, ta);
         let mut segs = Vec::new();
@@ -1729,7 +1730,7 @@ impl Interp {
         }
         let ltot = *cum.last().unwrap();
         let k = self.st.tsize / hershey::CAP;
-        let widths: Vec<f64> = s.chars().map(|ch| hershey::advance_width(self.st.font.min(19), &ch.to_string(), self.st.tsize)).collect();
+        let widths: Vec<f64> = s.chars().map(|ch| hershey::advance_width(self.st.font, &ch.to_string(), self.st.tsize)).collect();
         let wt: f64 = widths.iter().sum();
         let s0 = offset + if align == 0 { 0.0 } else if align == 1 { (ltot - wt) / 2.0 } else { ltot - wt };
         let at = |d: f64| -> (Pt, f64) {
@@ -1759,7 +1760,7 @@ impl Interp {
         for (ch, wch) in s.chars().zip(widths.iter()) {
             let ((cx, cy), ang) = { let (p, a) = at(pos + wch / 2.0); ((p.0, p.1), a) };
             let (ca, sa) = (ang.cos(), ang.sin());
-            let fid = self.st.font.min(19);
+            let fid = self.st.font;
             if !self.spend(hershey::glyph_work(fid, ch).saturating_mul(4)) { return; }
             let (_, strokes) = hershey::text_layout(fid, &ch.to_string());
             for stroke in strokes {
@@ -2957,7 +2958,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         Err(e) => {
             return Rendered {
                 svg: format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"420\" height=\"80\"><text x=\"8\" y=\"28\" font-family=\"sans-serif\" font-size=\"14\">{e}</text></svg>"),
-                width: 420, height: 80, notices: vec![e.to_string()], audio: json!([]), gpx: String::new(),
+                extra_fields: Vec::new(), width: 420, height: 80, notices: vec![e.to_string()], audio: json!([]), gpx: String::new(),
                 spice: String::new(), pages: vec![], timeline: Value::Null, links: json!([]), components: vec![], projections: vec![], tiles: json!([]),                 credits: vec![],
                 verified: None,
             };
@@ -2989,9 +2990,9 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         }
     }
     let mut extra_notices = Vec::new();
-    if !fuel::denied() {
-        crate::starter::expand(&mut chunks, &mut extra_notices);
-    }
+    let extra_fields = if fuel::denied() { Vec::new() } else {
+        crate::starter::expand(&mut chunks, &mut extra_notices)
+    };
     if !extra.is_empty() && fuel::charge(chunks.len()) {
         if let Ok(mut ex) = decode::decode(extra, Policy::BestEffort) {
             let have: HashSet<(u64, u64)> = chunks.iter()
@@ -3269,7 +3270,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         }
     }
     Rendered {
-        svg, width: w, height: h, notices, audio: Value::Array(audio), gpx, spice,
+        svg, width: w, height: h, notices, extra_fields, audio: Value::Array(audio), gpx, spice,
         pages, timeline, links: Value::Array(it.links), components: it.components, projections: it.projections, tiles: Value::Array(it.tile_plans),
         credits,
         verified: it.badge,

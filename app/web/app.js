@@ -384,6 +384,10 @@ function show(view, renderedBytes = null) {
   if (view.pages?.length === 1 && !$("page-links").childElementCount) $("page-nav").hidden = true;
   $("play").hidden = !view.timeline?.duration_ms && !view.audio?.length;
   document.title = "SCRIBE · " + $("document-title").textContent;
+  const extra = $("extra-fields");
+  const rowsToShow = view.extra_fields || [];
+  extra.hidden = !rowsToShow.length;
+  extra.querySelector("pre").textContent = rowsToShow.map(row => `${row.label}: ${row.value}`).join("\n");
   const ul = $("notices");
   ul.innerHTML = "";
   for (const n of view.notices || []) {

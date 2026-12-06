@@ -245,3 +245,17 @@ def test_7300_readback_and_profile_qualification():
     cfg["ptt"] = "rts"
     with pytest.raises(ValueError, match="independent"):
         profiles.verify_fields(rig, cfg)
+
+
+def test_net_turns_preserve_each_peer_history(station):
+    station.rx.carrier.observe(10, 20, 0.25)
+    station.ack = b"previous peer"
+    station.command(["peer", "1", "2"])
+    assert station.rx.carrier.time_s is None and station.ack is None
+    station.command(["peer", "1", "1"])
+    assert station.rx.carrier.frequency_hz == 20
+    station.open_exchange = True
+    with pytest.raises(ValueError, match="close"):
+        station.command(["peer", "1", "2"])
+    with station.args.log.open() as f:
+        assert [r["source"] for r in csv.DictReader(f)] == ["2", "1"]

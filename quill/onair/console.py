@@ -30,6 +30,7 @@ from no_net import Heartbeat, Message
 from transport import ACK, CRC
 
 COMMANDS = """arm | disarm | quit
+peer NET SOURCE                     select a locally agreed station binding
 load DEST FIRST_OBJECT TEXT_FILE    prepare a readable directed message
 listen LANE data|ack              receive one 26-second scheduled grant
 send BURST_ID LANE data INDEX [final]   one prepared fragment
@@ -191,6 +192,7 @@ class Console:
         self.cfg["expected_frequency"] = args.dial_hz
         self.binding = (args.net, args.source)
         self.rx = Receiver(self.binding, cfg["call"])
+        self.peers = {self.binding: self.rx}
         self.frames = []
         self.ack = None
         self.used = set()
@@ -208,6 +210,8 @@ class Console:
             session=self.session,
             exchange=self.args.exchange,
             event=event,
+            net=self.binding[0],
+            source=self.binding[1],
             dial_hz=self.args.dial_hz,
             watts=self.args.watts,
             **fields,
@@ -352,6 +356,21 @@ class Console:
             )
         elif cmd == "disarm":
             self.armed = False
+        elif cmd == "peer":
+            net, source = map(int, a)
+            if self.open_exchange:
+                raise ValueError(
+                    "close the previous communication before switching peer"
+                )
+            if not all(0 <= n <= 65535 for n in (net, source)):
+                raise ValueError("invalid peer binding")
+            self.binding = (net, source)
+            if self.binding not in self.peers:
+                self.peers[self.binding] = Receiver(self.binding, self.cfg["call"])
+            self.rx = self.peers[self.binding]
+            self.frames = []
+            self.ack = None
+            self.log("peer-selected")
         elif cmd == "load":
             dest, obj, file = a
             self.frames = audio.data_frames(

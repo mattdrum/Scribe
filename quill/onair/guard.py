@@ -35,7 +35,10 @@ class Key:
                 self.sock = socket.create_connection(
                     ("127.0.0.1", self.cfg["rigctld_port"]), timeout=0.2
                 )
-            self.sock.sendall(f"T {int(enabled)}\n".encode())
+            on = (self.cfg["rig"].get("cat_defaults") or {}).get("ptt_on", 1)
+            if enabled and on not in (1, 3):
+                raise ValueError("invalid Hamlib data PTT selection")
+            self.sock.sendall(f"T {on if enabled else 0}\n".encode())
             reply = bytearray()
             while not reply.endswith(b"\n") and len(reply) < 48:
                 byte = self.sock.recv(1)

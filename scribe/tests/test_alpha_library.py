@@ -1,14 +1,18 @@
 """Run ADR 0013's alpha admission examples through the Python reader and updater."""
 import hashlib
 import json
+import sys
 from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
 
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scribe"))
+
 from scribe import dicts, dictupdate, format as F, starter_bundle as bundle, templates, tplref
 
-VECTORS = Path(__file__).resolve().parents[2] / "conformance/freeze"
+VECTORS = ROOT / "conformance/freeze"
 ALPHA = json.loads((VECTORS / "alpha-library.json").read_bytes())
 KEY_CASES = json.loads((VECTORS / "key-transitions.json").read_bytes())
 

@@ -1,6 +1,8 @@
 # SCRIBE designer audit · Phase 0 decision
 
-**Matthew’s decision is needed on the editing engine.** Keep the #78 shell and Git base. I propose using the existing Pages object model for selection, transforms and symbol instances inside that shell, with one set of schematic editing functions from the Rust core. The branch-base check in §3.1 calls for a pause here. This is an interim audit.
+Matthew approved keeping the #78 shell and evaluating the Pages object model at `d4f2d997`. **The model meets the tested V1 persistence and transaction requirements with the receipt-preserving adapter. Adopt it as the one engine for both entry points.** The shipping editors still need to be connected to it. Phase 0 ends here for Matthew’s second review.
+
+[Engine contract and proof](ENGINE_EVALUATION.md) · [186-row coverage matrix and family counts](COVERAGE_MATRIX.md) · [13 stroke groups](STROKE_INVENTORY.md)
 
 ## The file that exposes the difference
 
@@ -31,56 +33,82 @@ On #78 the phone canvas fits above the fold and the compact tool chooser is visi
 
 [Layout script](audit-scripts/layout.py) · [Pages main phone](audit-shots/pages-main-phone-dark-01-new.png) · [App main phone](audit-shots/app-main-phone-dark-01-new.png) · [#78 phone, Light](audit-shots/app-78-phone-light-01-new.png) · [#78 desktop, Dark](audit-shots/app-78-desktop-dark-01-new.png)
 
-## Findings in priority order
+## Ten issues in review order
 
-| Priority | Reproduce and observe | Suggested change |
+| Priority | Reproduce and observe | Proposed change and evidence |
 |---|---|---|
-| P0 | Open the Pages-made symbol in #78 and drag its visible centre. The saved bytes are unchanged. | Share transformed selection, object identity and mutation across both surfaces. |
-| P0 | Open New on a phone. Pages main places the canvas at y=3,279. App main puts it at y=878. | Carry forward #78’s canvas-first phone layout. |
-| P0 | On main, switch the OS scheme to Light. Both editors remain dark. Open Appearance on a clean #78 profile with a light OS. It selects System. | Retain #78’s picker and four palettes. Change the fresh default to Dark in Phase 1. |
-| P0 | Select the ellipse on Pages. Rotation is labelled “1/1024 turn” and scale “16 = 1×”. | Show degrees and percent in the main inspector. |
-| P0 | Choose Schematic on Pages. Inspect the App toolbar and the two actual WASM interfaces. The App lacks the four builder operations. | Share the Rust functions and the component-selection contract before moving the inspector. |
-| P1 | Open New on Pages desktop and look for Draw. It starts below the 900 px viewport inside the left column. | Give draw tools a visible dock. |
-| P1 | Run the merged smoke suite. The multipage form test stops while waiting for a 497-byte landing sample. The served file is 496 bytes. | Wait until the receiver has loaded a document. Check the form's bytes after opening the form. |
+| 1 · P0 | Open the signed vector on Pages main and change an object. The production writer removes SIG when constructing the edited document. There is no confirmation at that edit boundary. | Route all writers through the shared signed transaction. The candidate now verifies both answers and keeps the original. [Verification status](audit-shots/pages-main-desktop-dark-08-signature-status.png) · [Regression](../../web/smoke/phase-zero-engine.spec.js) |
+| 2 · P0 | Open the 75-byte custom symbol on #78. Drag the ellipse at its displayed centre. Save returns the exact imported bytes. | Adopt Pages selection and command resolution inside #78 and retire the flat App writer after both entry points pass. [Reopened symbol](audit-shots/app-78-desktop-light-02-reopened-symbol.png) |
+| 3 · P0 | Choose New on a 390 × 844 phone. The Pages main canvas begins at y=3,279. On desktop the tool controls begin below the initial tool-column viewport. | Keep #78’s canvas-first layout and visible tool access. [Pages phone](audit-shots/pages-main-phone-dark-01-new.png) · [#78 phone](audit-shots/app-78-phone-light-01-new.png) |
+| 4 · P0 | From New, look for path splines, audio notes, animation tracks or 3D geometry. The receiver can preview many imported examples. None of the three tool palettes offered a complete workflow for creating and explaining these families. | Retain the proposed family flyouts and dedicated editors. Give each tool a plain-language topic and a working example. [#78 workspace](audit-shots/app-78-desktop-dark-01-new.png) · [Counts by family](COVERAGE_MATRIX.md) |
+| 5 · P0 | Select a Pages-made ellipse or chart. The popover says PUSH and covers the selected object. Properties asks for rotation in units of 1/1024 turn. | Put plain names, degrees and scale percent in the docked inspector. Keep raw V1 fields in Advanced. [Symbol properties](audit-shots/pages-main-desktop-light-02-symbol-properties.png) · [Chart popover](audit-shots/pages-main-desktop-dark-03-chart.png) |
+| 6 · P1 | Draw the three MLINE modes through the same endpoints. Modes 1 and 2 follow the same curve. A synthetic PATTERN used only for a stroke is invisible and several hatch variants coincide. A mesh produces a diagnostic. | Track these as receiver correctness issues. Gate each affected swatch on a discriminating pixel or geometry test. [Map lines](audit-shots/pages-main-desktop-dark-06-map-lines.png) · [Stroke paints](audit-shots/pages-main-desktop-dark-07-stroke-paints.png) |
+| 7 · P1 | Place two resistors and connect their pins in Pages. It takes a separate circuit, part, coordinate and connection flow. In either App, the integrated Schematic tool and the four builder exports are absent. | Share the Rust circuit operations and put part selection, repeated placement and wiring together in Circuit. [Two-part circuit](audit-shots/pages-main-desktop-dark-05-circuit.png) |
+| 8 · P1 | Place a pin and path in a new map. They create the default regional frame. In both Apps, dragging either saved geographic object failed to change its target operands at the placement points. | Make region and projection the first Map choices. Pick objects and edit positions relative to that frame. [Current tool surface](audit-shots/app-78-desktop-dark-01-new.png) · [Map exercise](audit-scripts/workflows.py) |
+| 9 · P1 | Place Chart from blank. Saving yields a generated six-point series. Repeating the tool repeats the preset data. | Put a series table and data editing beside the chart preview. [Chart](audit-shots/pages-main-desktop-dark-03-chart.png) |
+| 10 · P1 | Open a fresh #78 profile on a light OS. It defaults to System. Both main editors ignore the light OS preference. | Use Dark on first load and retain #78’s explicit Light and System choices and four palettes. Keep application appearance separate from card palette policy. [#78 Light](audit-shots/app-78-desktop-light-01-new.png) · [Pages on a light OS](audit-shots/pages-main-desktop-light-01-new.png) |
 
-The remaining workflows, including map construction and the full line-and-stroke inventory, need further hands-on testing. A taxonomy proposal from the measured workflow is to keep Make symbol discoverable from the selection as well as under Symbols. Reusing a drawing starts on the canvas. The map and circuit taxonomy walks are pending.
+Lower priority, the Pages export/reset controls and several tools share crowded panels. Give Export visual priority and place reset behind an explicit destructive action when the shell is integrated. [Desktop layout](audit-shots/pages-main-desktop-dark-01-new.png)
 
-## Coverage and verification
+## Authoring exercises
 
-[Coverage matrix](COVERAGE_MATRIX.md) inventories 186 rows and distinguishes observed results from pending cells for each editor. The field grammar was compared with the local Python registry. Full family gap counts, the ten-issue checkpoint ranking and a performance budget are pending the remaining exercises.
+Starting from New, the probe drove Text, Line, Polyline, Rectangle, Ellipse, Arc, Arrow, Icon, Chart, QR, Image, Dimension, Pin and Path on each of the three editors. It decoded downloads and exercised Select on the saved App objects. The target moved and could be deleted in 12 of 14 App cases. Pin and geographic Path failed those checks. Pages changed text in Properties. All three restored text with undo/redo, reopened the downloaded text file byte-for-byte and exported a file with a PNG signature. The three complete runs reported zero uncaught page errors. [Workflow script](audit-scripts/workflows.py)
 
-| Local check on the merged revision | Result |
+| From a blank document | Pages main | App main | App #78 |
+|---|---:|---:|---:|
+| Outlined QSL card with W1QTH, W4XAB and report 599 | 148 B · 2.88 s | 89 B · 2.88 s | 89 B · 2.88 s |
+| Text only | 67 B · 1.62 s | 43 B · 1.62 s | 43 B · 1.62 s |
+| Map with pin and path | 103 B · 2.88 s | 88 B · 2.88 s | 88 B · 2.88 s |
+| Two 1 kΩ resistors with one pin-to-pin net | 67 B · 1.62 s | No Schematic tool | No Schematic tool |
+| Pages-made custom ellipse | 75 B · 1.62 s | Renders the import | Renders the import |
+| Reply to the new card | Outside the Pages drawing workflow | 37 B · 1.62 s | 37 B · 1.62 s |
+
+Airtime uses the shared mode-16 calculation. On these examples 1.62 s is one frame and 2.88 s is two. The compact card workflow also emitted extension 67 through each surface. Both Apps inserted dictionary equipment and term extensions 65 and 66, added a second D pass through Layers and inserted a block. On Pages, two taps reused symbol 128. The App Icon tool cycled 128–135 and returned to 128 only on tap nine. The App native text tool uses a placement prompt. Pages has a dedicated existing-text field. [Secondary UI checks](audit-scripts/secondary.py) · [QSL from scratch](audit-shots/pages-main-desktop-dark-04-card.png)
+
+**What works well.** #78 puts the canvas high enough on the phone, remembers the appearance selection and separates Details, Insert and Dictionary. Pages can select transformed objects and manipulate their properties in the command tree. Its circuit builder preserved actual electrical connectivity. The common receiver and byte/airtime calculation made the two editors’ outputs directly comparable.
+
+## Coverage, taxonomy and performance
+
+The matrix contains 2,232 ratings. Browser evidence includes **1,116 file opens**, one witness and one control per row per editor. Pages exposed 48 numeric property edits whose changed operands survived a download. The matrix reports partial coverage when only some fields or modes worked. In particular, “no preview” for a private opcode or isolated capability mask can be correct behavior. [Full inventory, methods and family gap counts](COVERAGE_MATRIX.md)
+
+- **QSL and symbols.** Keep Make symbol accessible from a canvas selection. Add the created definition to the same searchable picker used for subsequent placements. The operator who just drew a card should be able to choose that same symbol twice.
+- **Map.** Enter Map through frame and region selection, then choose marks, paths or labels. Keep great-circle, rhumb, route, track and range rings in that context. A navigation line needs a map-aware preview.
+- **Circuit.** Enter through part selection or connect pins. Place rail glyphs with power parts. Put junction/hop display and explicit/free wires with connections. Leave a bus out of the V1 wire picker.
+- **Common stroke controls.** Offer colour, width, dash and ends first. Leave raw lengths, cap/join, dash offset and paint type in Advanced. Acknowledge line-paint receiver gaps in the picker until the receiver implements them. Object naming, connector glue and other changes to V1 remain ADR proposals for the phases that need them.
+- **Phase order.** In Phase 1, wire the shared transaction, selection and confirmation into both entry points before porting more tools. Exercise both entry points against the same regression suite before retiring the second writer. Keep visual mesh editing contingent on a working renderer. No template, style or format change is needed for this evaluation.
+
+**Proposed interaction budget.** On the largest bundled example by byte count, target p95 under **50 ms** from an input or drag event to the second animation frame, with a saved edit at the end. In 1440 × 900 headless Chromium, Pages’ 1,007-byte hero yielded 31.5 ms for 17 input events and 16.7 ms for 22 drag events. App main and #78 used the 813-byte tower drawing and yielded 16.6 and 16.7 ms for 22 drag events each. The App text prompt accepted and saved a placement, but its native dialog does not expose per-keystroke browser events. Pages timing used the Draw label input. This is a local desktop baseline. Measure real inspector typing, low-end phone latency and large history memory in the integration. [Benchmark](audit-scripts/secondary.py)
+
+## Verification and reproduction
+
+| Local gate on the Phase 0 stack | Result |
 |---|---|
-| Pages builds, main and merged | Both completed with wasm-bindgen 0.2.100. Optional wasm-opt was absent. |
-| pytest | 1,078 passed, four warnings |
-| Rust core | 125 passed across unit and integration binaries |
-| Rust web/scribe-wasm | 6 passed |
-| Template budgets | 1,281 of 1,281 passed |
-| Chromium smoke, tracked suite | 120 passed, 1 failed |
-| Isolated smoke diagnostic | The failing test passed with its landing readiness assertion changed in a temporary copy. The tracked suite retains the failure. |
-| New audit checks | 30 viewport/scheme runs. Cross-editor selection replay on five surfaces. No new production-suite tests. |
+| Template and input budgets | 1,281/1,281 passed |
+| Python reference and transport tests | 1,078 passed, four warnings |
+| Rust core / web WASM | 125 / 6 passed |
+| Pages parity build | Completed, native and WASM pixel and SVG comparisons passed |
+| Chromium smoke | 123 passed, including the corpus/edit regression and native signature dialog |
+| Phase 0 readiness fix | Separate commit `93b271d` waits for the rendered receiver SVG. It carries no sample-size constant. |
 
-The landing sample was 497 bytes in #78 and is 496 bytes on main. The failing assertion is in [workspace.spec.js](../../web/smoke/workspace.spec.js). It runs before the generated form is loaded on Pages. The temporary diagnostic used the same form, receiver and downstream assertions. A tracked test fix needs a separate scope decision under the docs-only rule for Phase 0.
+Use main `3f04a45f1cf2e580756030aa5191664c5f8bf0ba`, #78 `1f9ccefe274fd9bc20605c7b53d590f1de3211b2` and the Phase 0 stack based on forward merge `9d3819731d3300618f461cdd4a01639e2a57c109`. Build the two Pages checkouts with `node web/build.mjs --skip-test`; use `--parity` for the native comparison. Serve merged Pages on 4173, main Pages on 4174, merged App on 4187, main App on 4188 and #78 App on 4189. The App document roots are the respective `app/web` directories. The Pages roots are `web/dist`.
 
-## Reproduce the runs
-
-Check out main at `3f04a45f1cf2e580756030aa5191664c5f8bf0ba` and #78 at `1f9ccefe274fd9bc20605c7b53d590f1de3211b2` in separate directories. The audit merge is `9d3819731d3300618f461cdd4a01639e2a57c109`. Build main and merged Pages with `node web/build.mjs --skip-test`. Serve these directories on loopback.
-
-| Port | Directory |
-|---:|---|
-| 4173 | Merged web/dist |
-| 4174 | Main web/dist |
-| 4187 | Merged app/web |
-| 4188 | Main app/web |
-| 4189 | #78 app/web |
-
-From the audit checkout, run the two scripts below with Python Playwright installed. Set `CHROME` to a Chromium executable if using a system browser. The scripts print JSON lines and write the screenshots under `docs/editor/audit-shots`. Screenshots use a blank drawing or the synthetic ellipse. Gray blocks conceal existing sample tiles and station fields while preserving their space in the layout.
+From the merged checkout, with web’s Playwright dependency, Python Playwright, Chromium and zstd installed, the audit scripts can be replayed as follows. Set `CHROME` to the system Chromium path when using a system browser. The workflows stay on loopback and use file or offline audio output. Gray blocks in the original layout screenshots mask stock sample tiles and station fields.
 
 ```sh
+mkdir -p /tmp/scribe-editor-review
+export AUDIT_OUT=/tmp/scribe-editor-review
 python -B docs/editor/audit-scripts/layout.py
 python -B docs/editor/audit-scripts/selection.py
+python -B docs/editor/audit-scripts/workflows.py > "$AUDIT_OUT/workflows.jsonl"
+python -B docs/editor/audit-scripts/secondary.py > "$AUDIT_OUT/secondary.jsonl"
+python -B docs/editor/audit-scripts/receiver-shots.py
+for editor in Pages App App-78; do
+  node docs/editor/audit-scripts/browser-matrix.mjs "$editor" "$AUDIT_OUT/$editor.json"
+done
+node docs/editor/audit-scripts/strokes.mjs > "$AUDIT_OUT/strokes.json"
+python docs/editor/audit-scripts/matrix-report.py "$AUDIT_OUT"
+node docs/editor/audit-scripts/roundtrip.mjs
+node docs/editor/audit-scripts/engine-proof.mjs
 ```
 
-The forward merge kept #78’s HTML shell byte-for-byte, including its empty station fields. The FM preview conflict retained #78 navigation and the incoming placeholder. The audit changes after the merge are confined to this documentation, its measurement scripts and screenshots.
-
-**Decision requested on the draft PR.** May Phase 0 continue on #78 with the Pages object model evaluated as the shared editing engine inside its shell? The smoke readiness assertion also needs a separate test-only correction before Checkpoint 0 can be green.
+**Checkpoint 0 is ready for review.** The draft stays stacked on #78. Phase 1 begins only after Matthew’s written approval on the PR.

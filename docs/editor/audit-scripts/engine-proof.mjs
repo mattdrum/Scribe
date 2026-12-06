@@ -396,4 +396,41 @@ for (const [host, codec] of Object.entries(codecs)) {
   results[host].visibleLinkStyle = true;
   results[host].bundledLandLayer = true;
 }
+// Edit the shared definition behind two instances. Both views must follow it.
+for (const [host, codec] of Object.entries(codecs)) {
+  const other = host === "App" ? codecs.Pages : codecs.App;
+  const doc = symbol75();
+  const ops = doc.chunks[2].ops;
+  const second = clone(ops);
+  second.find((op) => op[0] === "TRANSLATE")[1] += 180;
+  ops.push(...second);
+  const bytes = codec.encode(doc);
+  const base = pages.svg(bytes);
+  for (const [kind, state] of [...Object.entries(commands), ["delete", null]]) {
+    const session = new DocumentSession(codec, bytes);
+    session.select("c1.o0");
+    const uses = clone(session.model.chunks[2].ops);
+    session.command((target, draft) => {
+      if (kind === "delete") {
+        // The caller explicitly requests removal of this definition and both uses.
+        draft.chunks[2].ops = [];
+        return remove(target);
+      }
+      target.op[2] = [["PUSH"], state, ...target.op[2], ["POP"]];
+    });
+    const reloaded = other.decode(session.encode());
+    assert.notEqual(pages.svg(session.encode()), base);
+    if (kind === "delete") {
+      assert.deepEqual(reloaded.chunks[1].ops, []);
+      assert.deepEqual(reloaded.chunks[2].ops, []);
+    } else {
+      assert.deepEqual(reloaded.chunks[1].ops[0][2][1], state);
+      assert.deepEqual(reloaded.chunks[2].ops, uses);
+      assert.equal(uses.filter((o) => o[0] === "USE").length, 2);
+    }
+    session.undo();
+    bytesEqual(session.encode(), bytes);
+  }
+  results[host].sharedDefinitionEdits = 5;
+}
 console.log(JSON.stringify(results, null, 2));

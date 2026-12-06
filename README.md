@@ -2,9 +2,9 @@
 
 **Send the instructions, not the image.**
 
-![SCRIBE showcase: mapping, forms, custom art, multimedia, schematics, dimensional drawings, charts, and QSL cards](docs/media/readme-v2/front-art/showcase.png)
+![SCRIBE showcase: mapping, forms, custom art, multimedia, schematics, dimensional drawings, charts, QSL cards, and shared board replay costs](docs/media/readme-v2/front-art/showcase.png)
 
-**The entire showcase is a SCRIBE drawing.** [Download the editable showcase (.sbrd, 19,748 B)](docs/media/readme-v2/front-art/showcase.sbrd?raw=1) · [Full-resolution PNG (4640 × 3040)](docs/media/readme-v2/front-art/showcase-4x.png). The tile labels show the sizes of the individual example documents, not the size of this poster. The 304 B map tile shows the standalone route card. Its Natural Earth basemap is supplied by the viewer, not included in those bytes. [Map credits](docs/wiki/About.md).
+**The entire showcase is a SCRIBE drawing.** [Download the editable showcase (.sbrd, 19,948 B)](docs/media/readme-v2/front-art/showcase.sbrd?raw=1) · [Full-resolution PNG (4640 × 3040)](docs/media/readme-v2/front-art/showcase-4x.png). The gallery tile labels show the native file sizes of the example documents. The shared board inset counts stream and request bytes in an [offline replay](docs/research/shared-board/README.md), not airtime or on-air performance. The 304 B map tile shows the standalone route card. Its Natural Earth basemap is supplied by the viewer, not included in those bytes. [Map credits](docs/wiki/About.md).
 
 SCRIBE is an open, compact document format for links where bytes matter. Instead of sending every pixel, it can send the instructions to draw a map, recover the values in a form, render a schematic, or replay an animation. QUILL is the companion weak-signal modem, radio mode, and traffic controller. It carries bytes without needing to know what those bytes represent. You can open, edit, save, or pass a `.sbrd` file around without QUILL or a radio.
 

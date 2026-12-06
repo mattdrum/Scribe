@@ -83,6 +83,19 @@ Class by position (SPEC §3.1.1): bits 0–13 as in this table; **bits 14–29 (
 | 0xE0–0xEF | reserved |
 | 0xF0–0xFF | private |
 
+## Animation TRACK properties
+
+These are property bytes of opcode 0x83. Every property uses the counted §5 key grammar.
+
+| ID | Property | Value |
+|---:|---|---|
+| 0–8 | tx, ty, rotation, scale, opacity, visible, rx, ry, rz | Existing §5 units |
+| 9 | Color | §2 paint reference |
+| 10 | Progressive path reveal | 0–255 inclusive, fraction of stroked path length in units of 1/255 |
+| 11–255 | Unassigned | Silently skip the counted keys |
+
+The alpha uses the static drawing for 9 and 10. [Decision and fallback](../docs/adr/0053-animation-color-and-path-reveal.md)
+
 ## Authority and reserved namespaces
 
 No decoder behaviour depends on these ranges; they say who may use an id without asking, so that

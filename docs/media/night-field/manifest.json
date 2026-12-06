@@ -57,12 +57,12 @@
   {
     "file": "identity/quill-icon/quill-icon.sbrd",
     "bytes": 535,
-    "sha256": "2e4d1c56ebd54b65b0fb44a74c0c7b798d79e8f3d6cee9418a1614a332a46037"
+    "sha256": "a2a07b33a2d1896c8ff216cdb9c6afa517a4d3597488cbfb83fc5fd4733baafb"
   },
   {
     "file": "identity/quill-mark/quill-mark.sbrd",
     "bytes": 526,
-    "sha256": "181cb10560310e5273a3967a184336f7f0f258bd5c816e9a121dcb8078c5445d"
+    "sha256": "15b58095589cce76d2ab330f9a4ff3c58dd825ea1944a46ace04e421ab3f09d6"
   },
   {
     "file": "identity/scribe-icon/scribe-icon.sbrd",
@@ -77,7 +77,7 @@
   {
     "file": "identity/scribe-quill-lockup/scribe-quill-lockup.sbrd",
     "bytes": 1618,
-    "sha256": "3abf0eb56eab54a3681238866d5f8d7d1b50d10cf5ec3907ebfed4db593dd843"
+    "sha256": "f4877473a99a66a5ce27a5e5f7b8ba601d0a971c6e29a9fe9ff1edd72566d830"
   },
   {
     "file": "showcase/scribe-readme.sbrd",
@@ -97,12 +97,12 @@
   {
     "file": "splash/quill-startup-desktop/quill-startup-desktop.sbrd",
     "bytes": 1095,
-    "sha256": "4371da634bbe7a1a76e977f768801c2ff0887d7d99dd49f2a66535887bfb9cc7"
+    "sha256": "bfb6cbbb43d1d9c11d73b8b32d1999db41c40adb338edf27e9390cf67b337872"
   },
   {
     "file": "splash/quill-startup-phone/quill-startup-phone.sbrd",
     "bytes": 1095,
-    "sha256": "a9c13be79667828994c7dee8f15e74c08a897bcf3c30f337c92dfe621c040413"
+    "sha256": "b9785f9175302289af8e738aef4c0ecac61d45d25af4f26ce8f1e83b44fdf52a"
   },
   {
     "file": "splash/scribe-startup-desktop/scribe-startup-desktop.sbrd",

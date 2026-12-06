@@ -10,6 +10,8 @@ SCRIBE is an open, compact document format for links where bytes matter. Instead
 
 **Pre-alpha.** The apps and file modem are for local use, replay, and interoperability testing. The V1 format is not frozen; the QUILL PHY, real-time behavior, and deployment are not qualified. See the [roadmap](ROADMAP.md) and [current protocol draft](https://github.com/mattdrum/Scribe/pull/64).
 
+[QUILL HF250 receiver and station guide](docs/wiki/QUILL.md) covers the signal, worked frame, interoperability vectors and conducted bench procedure.
+
 ### One card, many kinds of data
 
 ![SCRIBE hero QSL card with an exercise route, crystal-radio schematic, chart, and contact table](samples/hero/hero.png)
@@ -362,6 +364,8 @@ The same route goes to net control, which sends an acknowledgment.
 <!-- readme-v2:gallery:end -->
 
 ## Try it
+
+- [Build or check an interoperable HF250 receiver](docs/wiki/QUILL.md).
 
 - [Open the browser viewer](https://mattdrum.github.io/Scribe/) and open one of the gallery downloads. The receiver does not need a radio to render the file.
 - [Install a pre-alpha Android or desktop test build](app/README.md#installing-the-pre-alpha-test-builds). These are not releases. Check the signer before upgrading an install that holds saved work.

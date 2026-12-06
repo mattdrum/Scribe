@@ -64,11 +64,11 @@ fn cstr(payload: &[u8]) -> String {
 
 #[test]
 fn text_vectors_match_the_harness() {
-    let vectors = ["Hello from SCRIBE", "K4MBD de test", "73"];
+    let vectors = ["Hello from SCRIBE", "N0SIM de test", "73"];
     for text in vectors {
         let mut ours = Modem::new().unwrap();
-        let pcm = ours.encode(text.as_bytes(), text.len(), "K4MBD", 2, true).unwrap();
-        let harness = rg_tx(text.as_bytes(), "K4MBD", 2);
+        let pcm = ours.encode(text.as_bytes(), text.len(), "N0SIM", 2, true).unwrap();
+        let harness = rg_tx(text.as_bytes(), "N0SIM", 2);
         let mut padded = pcm.clone();
         padded.extend(std::iter::repeat(0).take(SYMBOL_SAMPLES));
         assert_eq!(padded, harness, "stock text audio differs for {text:?}");
@@ -76,12 +76,12 @@ fn text_vectors_match_the_harness() {
         let back = rg_rx(&padded);
         assert!(!back.is_empty(), "harness did not decode our text {text:?}");
         assert_eq!(cstr(&back[0].3), text);
-        assert_eq!(back[0].0.trim(), "K4MBD");
+        assert_eq!(back[0].0.trim(), "N0SIM");
 
         let ours_rx = decode_all(&harness).unwrap();
         assert!(!ours_rx.is_empty(), "we did not decode harness text {text:?}");
         assert_eq!(cstr(&ours_rx[0].payload), text);
-        assert_eq!(ours_rx[0].call.trim(), "K4MBD");
+        assert_eq!(ours_rx[0].call.trim(), "N0SIM");
     }
 }
 
@@ -95,7 +95,7 @@ fn binary_with_zeros_decodes_in_the_harness() {
     payload[84] = 0x11;
     let mut modem = Modem::new().unwrap();
     // Explicit length: mode 16 even though the first byte is zero.
-    let pcm = modem.encode(&payload, 85, "K4MBD", 2, false).unwrap();
+    let pcm = modem.encode(&payload, 85, "N0SIM", 2, false).unwrap();
     let mut padded = pcm;
     padded.extend(std::iter::repeat(0).take(SYMBOL_SAMPLES * 4));
     let back = rg_rx(&padded);

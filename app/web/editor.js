@@ -408,7 +408,7 @@ function placeIcon(p) {
 }
 
 function placeQr(p) {
-  const t = prompt("QR text", "K4MBD");
+  const t = prompt("QR text", "N0SIM");
   if (!t) return;
   touch();
   ops().push(["QR", [p[0], p[1]], 96, 1, t]);

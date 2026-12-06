@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerate the canonical QSL samples and export receiver-side assets plus golden decodes.
 
-Assets (fonts, symbols, schematic bodies, the EM86 DEM crop) are what a SCRIBE receiver
+Assets (fonts, symbols, schematic bodies, the bundled DEM crop) are what a SCRIBE receiver
 is expected to already hold. Goldens are the reference decoder's op lists and Cairo PNGs.
 """
 from __future__ import annotations
@@ -218,7 +218,7 @@ def export_schem(path: Path):
 
 def export_dem(path: Path):
     import numpy as np
-    zpath = SCRIBE / "layers" / "dem" / "srtm1_em86pe.npz"
+    zpath = SCRIBE / "layers" / "dem" / "srtm1_crop.npz"
     if not zpath.exists():
         print("no dem")
         return
@@ -274,7 +274,7 @@ def main():
     from scribe.schematic.values import PARTS, PINNAMES
     (ASSETS / "schematic-pin-names.txt").write_text("\n".join(PINNAMES) + "\n")
     (ASSETS / "schematic-part-names.txt").write_text("\n".join(PARTS) + "\n")
-    export_dem(ASSETS / "dem_em86.bin")
+    export_dem(ASSETS / "dem_crop.bin")
     export_goldens()
 
 

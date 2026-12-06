@@ -1,0 +1,4 @@
+{
+  "paint": ["LINE", "POLYLINE", "POLYGON", "CIRCLE", "ELLIPSE", "RECT", "RRECT", "TEXT", "USE", "P_END"],
+  "state": ["MOVE", "WIDTH", "STROKE", "TSIZE", "TCOLOR", "FILL", "DASH", "MARKERS", "PUSH", "POP", "TRANSLATE", "ROTATE", "SCALE", "P_MOVE", "P_QUAD", "P_CUBICS", "P_SCUBICS", "P_BSPLINE", "P_BSPLINE_CL", "P_CLOSE"]
+}

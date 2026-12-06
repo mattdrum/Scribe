@@ -7,6 +7,8 @@ on:
   pull_request:
     branches:
       - main
+      # Remove this temporary PR base when the exchange stack is retargeted.
+      - research/x1-exchange-corpus
     types: [opened, synchronize, reopened]
 
 jobs:
@@ -15,9 +17,15 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: README and repository wiki links
+        run: |
+          python -m pip install markdown-it-py==3.0.0 mdurl==0.1.2
+          python tools/check_readme_links.py
       - name: system libraries
         run: sudo apt-get update && sudo apt-get install -y libcairo2-dev pkg-config python3-dev
       - name: Python dependencies
@@ -38,6 +46,15 @@ jobs:
           python conformance/security/check_template_grid.py
       - name: pytest
         run: python -m pytest -q scribe/tests scribe/scribe/transport/tests
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Shared board reference writer and WASM replay
+        env:
+          PYTHONPATH: scribe
+        run: |
+          python -m pytest -q research/shared-board/test_writer.py
+          node research/shared-board/model.test.mjs
       - name: Install the reference CLI and render outside the checkout
         run: |
           python -m pip install --no-deps .
@@ -56,7 +73,15 @@ jobs:
           PY
       - name: Shipped template references use the keyed encoding
         run: python tools/inventory_tplref.py --require-keyed
+      - name: Proposed shared board vectors and convergent replay
+        run: python tools/check_shared_board_vectors.py
+      - name: X2 forwarding, owner tiers, relay controls and catch-up replay
+        run: python tools/check_exchange_history.py
       - name: Template cards stay within their alpha slots-only budgets
         run: python tools/check_slot_budgets.py
+      - name: Exchange fixture bytes, references and channel timelines
+        run: |
+          python tools/check_exchange_fixtures.py
+          python tools/check_exchange_priority.py
       - name: Samples and previews do not name a real station
         run: python tools/check_preview_privacy.py

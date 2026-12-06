@@ -1,3 +1,3 @@
 # Opcodes
 
-This page has moved. See [Format Reference](Format-Reference.md) for drawing-op definitions.
+This page has moved. See [Format Reference](Format-Reference) for drawing-op definitions.

@@ -1,19 +1,17 @@
 # Hands-on examples
 
-These are short, offline exercises. Start the [local viewer](Getting-Started.md#open-a-scribe-file), and download the examples while you have a connection. You do not need a radio, a microphone, or a QUILL connection.
+These are offline exercises. [Open the viewer](Getting-Started#open-a-scribe-file) and download the examples from the [gallery](Samples-Gallery) while you have a connection. You do not need a radio, a microphone, or a QUILL connection.
 
 ## Map: see what arrived without the photo
 
-Open the [287-byte search overlay](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/search-sector.sbrd). Look for the exercise sector, markers, rings and scale. The satellite image in the showcase is not part of the file. If the app offers imagery or you saved map detail locally, compare the overlay with and without that background. The overlay is what you received; the map imagery is local context.
+Open the [map and route example](Samples-Gallery#route). Find the markers and route. If your viewer has a local or cached basemap, compare the overlay with and without it. The route and markers are the received objects; the basemap is local context.
 
 ## Form: save a copy and reopen it
 
-Open the [646-byte practice ICS-213](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/ics213.sbrd). In the document, find **Safety desk**, the check-in note, and the reply. This sample is a completed exercise document, not a blank form designer. Click **Save .sbrd**, then open the downloaded copy in a fresh viewer. Check the same fields and the reply. If you make changes of your own, keep the original as a separate file.
+Open the [practice ICS-213](Samples-Gallery#ics213). Find the message fields and any displayed reply. This is an exercise, not authorization to send incident information or a test of the form designer. Choose **Save .sbrd**, then open the downloaded copy in a fresh viewer and check that those fields still display. Keep the original when trying edits.
 
 ## Drawing: keep the measurements in the original
 
-Open the [556-byte dimensional antenna plan](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/antenna.sbrd). Choose **Page PNG** if you want a picture to paste into a report; keep the .sbrd if you need to reopen the drawing. The picture is not the editable file.
+Open the [schematic example](Samples-Gallery#schematic) or the [dimensional drawing](Samples-Gallery#dimensions). Try the PNG export if you only need a picture; keep the .sbrd to preserve the document. A visible schematic does not by itself prove the netlist can be exported. The [app completeness checks](https://github.com/mattdrum/Scribe/blob/main/docs/spec/APP-COMPLETENESS.md) document supported export cases and limits.
 
-For a schematic, open the [345-byte CW audio filter](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/schematic.sbrd). It displays as a drawing, but its **SPICE** control is disabled in the tested pre-alpha viewer. A readable drawing is not evidence of complete netlist export. The [app completeness checks](../spec/APP-COMPLETENESS.md) document the supported export cases and limits.
-
-[All examples](Samples-Gallery.md) · [Viewer and editor](Editor.md) · [Profiles and compatibility](Profiles-and-Compatibility.md)
+[All examples](Samples-Gallery) · [Viewer and editor](Editor) · [Profiles and compatibility](Profiles-and-Compatibility)

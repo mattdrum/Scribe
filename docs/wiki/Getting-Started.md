@@ -2,31 +2,28 @@
 
 ## Open a SCRIBE file
 
-1. Download the [646-byte practice form](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/ics213.sbrd) or the [556-byte antenna drawing](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/examples/antenna.sbrd). Both files contain demonstration data.
-2. From the repository root, run:
+1. Download a native .sbrd from [examples](Samples-Gallery). A safe first file is the [synthetic radar animation](https://github.com/mattdrum/Scribe/blob/main/docs/media/readme-v2/animation.sbrd?raw=1).
+2. In the [hosted browser viewer](https://mattdrum.github.io/Scribe/), select **Open** and choose the file. Read any notices before treating the display or export as complete. No account, audio input, or radio is needed to open a local file.
+3. Alternatively, start a local HTTP server from the root of a checkout. Then open [localhost:4173](http://127.0.0.1:4173) and choose the file. Use HTTP rather than opening `index.html` directly.
 
    ```sh
    python3 -m http.server 4173 -d app/web
    ```
 
-3. Open [localhost:4173](http://127.0.0.1:4173), select **Open**, and choose the downloaded file. Look at the viewer notices before treating the display as complete. You don't need an account, audio input, or a radio for this.
-
-To try animation, open the [synthetic radar sweep](../../samples/gallery/anim_radar/anim_radar.sbrd). See the [editor guide](Editor.md) for saving and exporting.
-
 ## Render from the command line
 
-Use Python 3.12+ from a checkout. The [reference implementation guide](../../scribe/README.md) lists the platform prerequisites, including Cairo.
+Use Python 3.12+ from a checkout. The [reference implementation guide](https://github.com/mattdrum/Scribe/blob/main/scribe/README.md) lists prerequisites, including Cairo.
 
 ```sh
 python -m pip install .
-scribe info samples/gallery/anim_radar/anim_radar.sbrd
-scribe render samples/gallery/anim_radar/anim_radar.sbrd radar.png
+scribe info docs/media/readme-v2/animation.sbrd
+scribe render docs/media/readme-v2/animation.sbrd radar.png
 ```
 
-The PNG is a still. The original .sbrd is the editable document.
+The PNG is a still. Keep the editable .sbrd.
 
 ## Test builds
 
-See the [application build guide](../../app/README.md) and choose a named artifact for the exact commit you mean to test. No build on a separate draft branch is the current release. On Android, compare the new build's application ID and signing certificate before attempting an in-place update. CI pre-alpha APKs can use a different test key on each run. If there's a mismatch, don't uninstall an existing copy with saved work; use a spare device or a separately identified test build.
+Use the [application build guide](https://github.com/mattdrum/Scribe/blob/main/app/README.md) to choose an artifact for an exact commit. A draft build is not a release. On Android, verify the application ID and signing certificate before attempting an in-place update. If they differ, don't uninstall a copy that contains saved work just to test another APK.
 
-[Home](Home.md) · [Examples](Samples-Gallery.md) · [Hands-on examples](Hands-On.md) · [Format reference](Format-Reference.md)
+[Hands-on examples](Hands-On) · [Viewer and editor](Editor) · [Format reference](Format-Reference)

@@ -8,4 +8,4 @@
 
 For each feature, check five things independently: **preserve**, **display**, **edit**, **export**, and **transmit**. An app can preserve content it cannot display. A screenshot can omit fields or pages that survive in the original. A visible preview is not proof the app can export complete data. Keeping the original is wise when a notice marks any part incomplete.
 
-Missing cosmetic assets and unsupported required semantics are different. Where an applicable fallback and its boundaries are known, it can render without pretending the unsupported part succeeded. Independent content can survive a localized failure. See the [format reference](Format-Reference.md) rather than treating this summary as a decoder rule.
+Missing cosmetic assets and unsupported required semantics are different. Where an applicable fallback and its boundaries are known, it can render without pretending the unsupported part succeeded. Independent content can survive a localized failure. See the [format reference](Format-Reference) rather than treating this summary as a decoder rule.

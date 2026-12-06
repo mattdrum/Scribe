@@ -38,7 +38,7 @@ def replay(path, receiver):
         if first < previous_end:
             raise ValueError("overlapping or out-of-order window timestamps")
         previous_end = first + len(iq)
-        for reception in scan(iq, first):
+        for reception in scan(iq, first, receiver.binding):
             yield receiver.accept(reception)
 
 

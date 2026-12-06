@@ -14,7 +14,7 @@ Store received originals, source IDs, geometry and receipt times on the device. 
 | **Stations** | Distinguish **Heard locally** from **Spotted by** another station. Show call, SNR, band and observation time when available. |
 | **QSOs** | Show worked contacts separately from heard-only stations. Local ADIF import/export applies to QSO records. Imported contacts use their logged contact time and position or grid when supplied. Hearing a station alone creates no QSO. |
 
-The web app and Android package both keep Natural Earth available offline by default. Opening, panning, zooming, filtering and following a stored source work offline. Users may select previously cached OpenStreetMap (OSM) or OpenTopoMap (OTM) tiles. Outside cached coverage, fall back to Natural Earth. While provider tiles are visible, show their linked attribution in the page’s bottom corner, outside the map and the card. OTM includes its map-style and underlying data credits. On Natural Earth alone the corner stays empty. [Receiver-side basemap decision](../adr/0006-receiver-side-basemap.md)
+The web app and Android package both keep Natural Earth available offline by default. Opening, panning, zooming, filtering and following a stored source work offline. Users may select previously cached OpenStreetMap (OSM) or OpenTopoMap (OTM) tiles. Outside cached coverage, fall back to Natural Earth. While provider tiles are visible, show their linked attribution in the page’s bottom corner, outside the map and the card. OTM includes its map-style and underlying data credits. On Natural Earth alone the corner stays empty. [Receiver-side basemap decision](../adr/0006-receiver-side-basemap.md) · [Attribution draft #104](https://github.com/mattdrum/Scribe/pull/104)
 
 ## Provenance and sharing
 

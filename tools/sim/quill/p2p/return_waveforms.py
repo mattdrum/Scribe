@@ -39,6 +39,8 @@ def physical(task):
         ("forward_ack400", 1.6, False, "ack16"),
         ("ack500", 2.0, True, "ack16"),
         ("forward_ack500", 2.0, False, "ack16"),
+        ("ack15", 1.0, True, "ack15"),
+        ("forward_ack15", 1.0, False, "ack15"),
     ):
         if subset and level not in subset:
             continue

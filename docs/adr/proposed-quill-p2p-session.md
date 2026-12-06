@@ -96,7 +96,7 @@ The fixed-station comparison reuses the original 32 station pairs × eight ages,
 | Double HF250 grant | Up to two 112 B frames share one cumulative return. Occupied DATA time 37.232 s, or 41.132 s with a modeled 3.9 s due ID. Use one frame when the actual complete grant or ID cannot fit the local 45 s cap. |
 | Short 500-baud manual feedback | Use the faster GMSK level after a ≥10 dB report. Its 16 B return takes 3.164 s. Both-direction widths were 576.17–589.84 Hz, so it requires a local manual SEND. It is never used under automatic control. |
 | Short automatic feedback | After a previously received ≥10 dB report, price constant-envelope 400-baud feedback at 3.955 s. On a missed response revert to robust feedback. Admit a fast automatic waveform only below 500 Hz. Maximum ideal −26 dB width was 471.875 Hz on this bank. Any actual ID-combined emission also needs its own width check. |
-| Automatic HF250 return | Remove human reaction for returns only. The original zero-human scheduler gets no free speedup. A separate bench row prices H’s full 26 s capture and 2 s clear-channel observation. Guards model, but do not measure, switching and receiver recovery. |
+| Automatic HF250 return | Remove human reaction for returns only. The original zero-human scheduler gets no free speedup. A separate bench row uses independently decoded 15 B HF250 ACKs in both directions, the actual 6.072 s ACK waveform, H’s full 26 s capture and 2 s clear-channel observation. Other rows price the proposed 16 B margin report. Guards model, but do not measure, switching and receiver recovery. |
 
 **Digital-ready station pair with fading and drift.** Each entry is seconds per confirmed turn / turns per minute / payload B/s. These rows use zero human reaction. The full CSV includes the cold IC-718, digital without fading, counts of confirmations and scheduled returns, and a 2 s human sensitivity run.
 
@@ -116,8 +116,8 @@ The fixed-station comparison reuses the original 32 station pairs × eight ages,
 | 400-baud auto ACK | 337 | 128.1 / 0.47 / 2.63 | 105.7 / 0.57 / 3.19 | 105.7 / 0.57 / 3.19 | 96.9 / 0.62 / 3.48 |
 | Automatic ACK | 99 | 32.8 / 1.83 / 3.02 | 26.9 / 2.23 / 3.68 | 26.9 / 2.23 / 3.68 | 26.9 / 2.23 / 3.68 |
 | Automatic ACK | 337 | 128.1 / 0.47 / 2.63 | 105.7 / 0.57 / 3.19 | 105.7 / 0.57 / 3.19 | 105.7 / 0.57 / 3.19 |
-| H capture + auto ACK | 99 | 41.8 / 1.43 / 2.37 | 35.8 / 1.68 / 2.77 | 35.8 / 1.68 / 2.77 | 35.8 / 1.68 / 2.77 |
-| H capture + auto ACK | 337 | 174.7 / 0.34 / 1.93 | 142.2 / 0.42 / 2.37 | 142.2 / 0.42 / 2.37 | 142.2 / 0.42 / 2.37 |
+| H capture + auto ACK | 99 | 42.3 / 1.42 / 2.34 | 35.5 / 1.69 / 2.79 | 35.5 / 1.69 / 2.79 | 35.5 / 1.69 / 2.79 |
+| H capture + auto ACK | 337 | 178.1 / 0.34 / 1.89 | 142.2 / 0.42 / 2.37 | 141.2 / 0.42 / 2.39 | 141.2 / 0.42 / 2.39 |
 
 At +15 dB with 2 s human reaction per manual emission, manual versus automatic ACK for 99 B costs **30.919/28.919 s** per confirmed turn. With no human delay in the baseline, the two policies have identical clocks. Piggyback benefits depend on an actual queued reply. At 108 B per fragment a 337 B snapshot still needs four frames. Partial-object and final flush timeouts erode the savings. GMSK500 improved interactive goodput in these cells. It merits independent fading and physical spectrum checks before selecting a level.
 

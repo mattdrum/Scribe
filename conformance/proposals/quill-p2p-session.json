@@ -199,6 +199,13 @@
       "fast": 6,
       "width_hz": 590,
       "seconds": 228.368
+    },
+    {
+      "bytes": 99,
+      "policy": "bench_auto",
+      "human_s": 0,
+      "standalone": 8,
+      "seconds": 284.376
     }
   ]
 }

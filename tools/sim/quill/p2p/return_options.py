@@ -25,6 +25,8 @@ WAVE = {
     "reverse500": 9.308,
     "forward_ack400": 3.955,
     "forward_ack250": 6.328,
+    "ack15": 6.072,
+    "forward_ack15": 6.072,
     "feedback": 6.328,
     "ack400": 3.955,
     "ack500": 3.164,
@@ -104,6 +106,7 @@ def replay(traces, widths, channel, db, pair, size, policy, manual_s):
         if not auto:
             now += manual_s
         if policy == "bench_auto":
+            level = "forward_ack15" if sender else "ack15"
             # H captures 26 s before decoding, then listens 2 s for a clear channel.
             now += max(0, 26 - count * 18.616 - GUARD) + 2
         heard, _ = hear(level)

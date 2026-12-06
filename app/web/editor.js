@@ -1,8 +1,10 @@
+import {arrowPath, circlePath} from "./shape-tools.mjs";
+import { LIB2, LIB5, LIB10, userSymbolIds } from "./editor-model.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
 import { bindFormEntry, formRecordStatus } from "./form-entry.mjs";
 import { DocumentSession } from "./document-session.mjs";
-import { blankDoc, hitStack, nudge, removeIds, resolve, measureProjections, boxes } from "./editor-model.mjs";
+import { blankDoc, declareSymbolLibrary, hitStack, nudge, removeIds, resolve, measureProjections, boxes } from "./editor-model.mjs";
 import {bindStarterLibrary, starterSpec, previewStarter} from "./starter-library.mjs";
 export {previewStarter};
 // View/Edit for the same SCRIBE document. The drawing is the decoded op list;
@@ -16,7 +18,7 @@ const PALETTE = ["#000000", "#ffffff", "#808080", "#c0c0c0", "#ff0000", "#800000
   "#00ff00", "#008000", "#00ffff", "#008080", "#0000ff", "#000080", "#ff00ff", "#800080"];
 const TOOLS = [
   ["select", "Select"], ["pan", "Pan"], ["line", "Line"], ["polyline", "Polyline"],
-  ["rect", "Rect"], ["ellipse", "Ellipse"], ["arc", "Arc"], ["text", "Text"],
+  ["rect", "Rect"], ["ellipse", "Ellipse"], ["circle","Circle"], ["arc", "Arc"], ["text", "Text"],
   ["arrow", "Arrow"], ["icon", "Icon"], ["pin", "Pin"], ["path", "Path"],
   ["chart", "Chart"], ["qr", "QR"], ["image", "Image"], ["dim", "Dim"],
 ];
@@ -39,7 +41,6 @@ const editor = {
   thread: [],
   sourceAdmitted: false,
   underBytes: null,
-  icon: 128,
 };
 
 let api = null;
@@ -55,6 +56,27 @@ export function bind(coreApi) {
       return refresh();
     }
   });
+  $("freehand-study").onclick = async () => {
+    const session = editor.session;
+    if (!session) return;
+    const {openFreehand} = await import("./freehand/dialog.mjs");
+    const header = session.model.chunks.find(c => c.type === "H");
+    if (!header || session !== editor.session) return;
+    openFreehand({
+      width: header.w, height: header.h, encode: api.encode,
+      background: () => api.viewOf(fileBytes(), 0, api.current?.page ?? 0, api.current?.extra).svg,
+      render: ops => api.viewOf(api.encode({...blankDoc(header.w,header.h),chunks:[
+        {...header,bg:2}, {type:"D",pass:0,cmode:0,ops}]}),0,0,null).svg,
+      accept: async ops => {
+        if (editor.session !== session) return false;
+        for (const op of ops) if (op[0] === "USE") declareSymbolLibrary(editor.doc,op[1]);
+        insertDraw(ops);
+        touch();
+        return await refresh();
+      },
+      undo: () => { if (session === editor.session) undo(); }
+    });
+  };
   buildTools();
   $("mode").onclick = () => setMode(editor.mode === "edit" ? "view" : "edit");
   $("newdoc").onclick = () => { if (api.canReplace()) newDocument(); };
@@ -136,6 +158,10 @@ export function pointerDown(e) {
   if (editor.mode !== "edit" || editor.tool === "pan" || e.button !== 0 || e.altKey) return false;
   if (!editor.doc) newDocument();
   const p = canvasPoint(e);
+  if (editor.tool==="arrow" && editor.draft?.kind==="bend") {
+    commitBox("arrow",editor.draft.a,editor.draft.b,p);
+    return true;
+  }
   if (editor.tool === "select") {
     editor.selected = hit(p);
     editor.session.select(editor.selected);
@@ -176,7 +202,8 @@ export function pointerDown(e) {
 
 export function pointerMove(e) {
   if (!editor.draft || !editor.draft.a) return false;
-  editor.draft.b = canvasPoint(e);
+  if(editor.draft.kind==="bend") editor.draft.control=canvasPoint(e);
+  else editor.draft.b = canvasPoint(e);
   paintOverlay();
   return true;
 }
@@ -191,7 +218,14 @@ export function pointerUp(e) {
     paintOverlay();
     return true;
   }
-  if (d.kind === "line" || d.kind === "arrow" || d.kind === "rect" || d.kind === "ellipse") {
+  if (d.kind === "bend") return true;
+  if (["line","arrow","rect","circle","ellipse"].includes(d.kind)) {
+    d.b = canvasPoint(e);
+    if (d.kind==="arrow" && $("arrow-curved").checked && (d.a[0]!==d.b[0] || d.a[1]!==d.b[1])) {
+      editor.draft={kind:"bend",a:d.a,b:d.b,control:[(d.a[0]+d.b[0])/2,(d.a[1]+d.b[1])/2]};
+      $("arrow-guide").textContent="Tap the control point.";
+      paintOverlay();return true;
+    }
     if (d.a[0] !== d.b[0] || d.a[1] !== d.b[1]) commitBox(d.kind, d.a, d.b);
     else { editor.draft = null; paintOverlay(); }
     return true;
@@ -213,6 +247,7 @@ export function finishGesture() {
 }
 
 function buildTools() {
+  $("arrow-curved").onchange=()=>{editor.draft=null;markTool();paintOverlay();};
   const row = $("tool-row");
   for (const [id, label] of TOOLS) {
     const b = document.createElement("button");
@@ -265,6 +300,21 @@ function chooseTool(id) {
   paintOverlay();
 }
 function markTool() {
+  $("arrow-options").hidden=editor.tool!=="arrow";
+  $("arrow-guide").textContent=$("arrow-curved").checked?"Drag tail to head, then tap the control point.":"Drag tail to head.";
+  $("symbol-options").hidden=editor.tool!=="icon";
+  if(editor.tool==="icon"){
+    const pick=$("symbol-pick"), previous=pick.value;
+    pick.replaceChildren();
+    const own=editor.doc ? userSymbolIds(editor.doc).map(id=>[id,"Symbol "+id]) : [];
+    for(const [label,entries] of [["Drawing",LIB2],["Map and field",LIB10],["Schematic",LIB5],["This drawing",own]]){
+      if(!entries.length)continue;
+      const group=document.createElement("optgroup");group.label=label;
+      for(const [id,name] of entries)group.append(new Option(name+" · "+id,String(id)));
+      pick.append(group);
+    }
+    if([...pick.options].some(o=>o.value===previous)) pick.value=previous;
+  }
   $("tool-choice").value = editor.tool;
   document.querySelectorAll("#tool-row button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tool === editor.tool));
   $("stage").classList.toggle("editing", editor.mode === "edit" && editor.tool !== "pan");
@@ -356,13 +406,14 @@ function addLayer() {
   refresh();
 }
 
-function commitBox(kind, a, b) {
+function commitBox(kind, a, b, control=null) {
   touch();
   const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
   const w = Math.abs(b[0] - a[0]), h = Math.abs(b[1] - a[1]);
   const list = ops();
   if (kind === "line") list.push(...paint(), ["MOVE", [a[0], a[1]]], ["LINE", [b[0], b[1]]]);
-  else if (kind === "arrow") list.push(...paint(), ["MARKERS", 0, 1, 14], ["MOVE", [a[0], a[1]]], ["LINE", [b[0], b[1]]], ["MARKERS", 0, 0, 0]);
+  else if (kind === "arrow") list.push(...paint(), ...arrowPath(a,b,$("arrow-head").value,control));
+  else if (kind === "circle") list.push(...paint(),circlePath(a,b));
   else if (kind === "rect") list.push(...paint(), ["RECT", [x, y], w, h]);
   else if (kind === "ellipse") list.push(...paint(), ["ELLIPSE", [Math.trunc(x + w / 2), Math.trunc(y + h / 2)], Math.max(Math.trunc(w / 2), 1), Math.max(Math.trunc(h / 2), 1)]);
   editor.draft = null;
@@ -402,8 +453,11 @@ function placeText(p) {
 
 function placeIcon(p) {
   touch();
-  ops().push(["PUSH"],["WIDTH",editor.width],["USE", editor.icon, [p[0], p[1]], 16],["POP"]);
-  editor.icon = editor.icon >= 135 ? 128 : editor.icon + 1;
+  const id=Number($("symbol-pick").value);
+  const size=Math.max(1,Math.min(1024,Math.round(Number($("symbol-size").value)||16)));
+  const angle=Math.round((Number($("symbol-angle").value)||0)*1024/360);
+  declareSymbolLibrary(editor.doc,id);
+  ops().push(["PUSH"],["WIDTH",editor.width],["TRANSLATE",...p],["ROTATE",angle],["USE",id,[0,0],size],["POP"]);
   refresh();
 }
 
@@ -770,6 +824,8 @@ function paintOverlay() {
   }
   const d = editor.draft;
   const line = (a, b) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#ffb703" stroke-width="1.5" fill="none"/>`;
+  if(d?.kind==="bend")body+=`<path d="M${d.a.join(" ")} Q${d.control.join(" ")} ${d.b.join(" ")}" fill="none" stroke="currentColor"/>`;
+  if(d?.kind==="circle") body+=`<circle cx="${d.a[0]}" cy="${d.a[1]}" r="${circlePath(d.a,d.b)[2]}" fill="none" stroke="currentColor"/>`;
   if (d && d.a && d.b && (d.kind === "line" || d.kind === "arrow" || d.kind === "move")) body += line(d.a, d.b);
   if (d && d.a && d.b && (d.kind === "rect" || d.kind === "ellipse")) {
     const x = Math.min(d.a[0], d.b[0]), y = Math.min(d.a[1], d.b[1]);

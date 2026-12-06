@@ -31,6 +31,9 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## Safer by default
 
+- Starter archives admit up to 4,096 entries and 4 MiB of decoded body.
+- Local template and pack references require hash pins. Caches retain distinct versions by namespace, scoped object ID and full digest.
+
 - Boxed forms visibly mark answers cut short by the 64-line display cap. The decoded answer remains intact.
 
 - QR and packet reassembly reject over-limit part counts or reconstructed sizes before staging. The browser checks the size of offline examples before caching them.

@@ -2041,6 +2041,8 @@ lists the JSON with its size, SHA-256 and URL and the `.sbtp` as a *companion* f
 client fetches and verifies both; a receiver prefers the newest cached version over its bundled copy. The manifest keys are
 documented in `spec/starter/README.md`.
 
+**Pack admission.** SBTP v1 permits 1–4,096 distinct (template, theme) entries and at most 4,194,304 bytes of decoded Brotli body, including the count and all entry framing. Both limits are inclusive. Limit the entire input archive and its JSON companion separately to 4 MiB each before staging. Bound decompression before allocation, require one complete stream and complete entries, and publish only the entire validated pack. Keep the previous pack on failure. The per-card stream and render budgets still apply.
+
 **Compiled templates.** A `T` chunk is ordinary: palette ops, then drawing ops whose text is `FIELD` (and table cells
 `("F", i)`), so the matching `F` chunk (SPEC §3.4) supplies the strings. Palette slots: 0..15 standard; **16..27 the 12
 theme roles** (paint value = slot + 1); 28..47 gradients and shades a template needs; **48 and up** are left to the
@@ -2075,6 +2077,8 @@ slots   = keyed_count n, n * ( u key, value )                      key = slot_id
 Set bit 6 and include the minimum library version only when a selected feature requires version 2 or later. An omitted version costs zero bytes and means 1. Pack namespace 1, stream library 1 (Hershey) and dictionary 7 (starter) use independent numbering. ADR 0013 §§3–5 and 14.6 define the frozen fallback blocks, length-delimited typed escapes and image digest algorithm byte.
 
 With bit 3 set, a first list octet of `0x41`–`0x70` selects short tags for the frozen slots 1–48. Keyed counts 65–112 use two octets, `(n | 0x80), 0x00`. Ordinary keys and length-delimited compact groups carry future fields. Writers encode each valid candidate and emit the smallest. Ties prefer plain keyed fields, then groups, then short tags. ADR 0013 §§4.4–4.5 defines the value layouts and grouping rules.
+
+A local template (12288–16383) or local pack (4096+) requires an object hash pin. Use ADR 0013 §§4.2 and 14.3 for the exact keys and cache scope.
 
 So a theme costs **1 byte** (its id) and **0 bytes** when the template's default theme is wanted; the first palette
 override costs 5 bytes (`u n` + 4) and every further one 4. Slots are sent in any order; a slot sent twice keeps the last

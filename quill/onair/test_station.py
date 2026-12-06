@@ -242,6 +242,14 @@ def test_7300_readback_and_profile_qualification():
         with pytest.raises(ValueError):
             profiles.confirm(rig, cfg, 7100000, query)
         replies[cmd] = old
+    # An alias and a nondefault station address still require a matching live timer.
+    cfg["profile"] = "private-rig"
+    rig["cat_defaults"] = {"address": "0x96"}
+    replies["ic7300-timer:96"] = ["0xfe 0xfe 0xe0 0x96 0x1a 0x05 0x00 0x29 0x01 0xfd"]
+    profiles.confirm(rig, cfg, 7100000, query)
+    replies["ic7300-timer:96"] = ["0xfd"]
+    with pytest.raises(ValueError, match="timeout"):
+        profiles.confirm(rig, cfg, 7100000, query)
     cfg["ptt"] = "rts"
     with pytest.raises(ValueError, match="independent"):
         profiles.verify_fields(rig, cfg)

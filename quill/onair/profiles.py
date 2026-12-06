@@ -65,12 +65,20 @@ def verify_fields(rig, cfg):
 
 
 # Read IC-7300 SET/Function/Time-Out Timer via CI-V 1A 05 00 29 (no value = GET).
-TIMER_QUERY = r"\send_raw ICOM 0xfe;0xfe;0x94;0xe0;0x1a;0x05;0x00;0x29;0xfd"
+TIMER_QUERY = "ic7300-timer:94"
 
 
 def readback(port, command, lines):
     # This path uses only GET commands. Each connection has a bounded read.
-    if command not in ("f", "m", "t", r"\dump_state", TIMER_QUERY):
+    timer = re.fullmatch(r"ic7300-timer:([0-9a-f]{2})", command)
+    if timer:
+        address = int(timer[1], 16)
+        if not 2 <= address <= 0xDF:
+            raise ValueError("invalid IC-7300 CI-V address")
+        command = (
+            rf"\send_raw ICOM 0xfe;0xfe;0x{address:02x};0xe0;0x1a;0x05;0x00;0x29;0xfd"
+        )
+    elif command not in ("f", "m", "t", r"\dump_state"):
         raise ValueError("unsupported rig readback")
     with (
         socket.create_connection(("127.0.0.1", port), timeout=0.25) as s,
@@ -106,10 +114,13 @@ def confirm(rig, cfg, dial, query=readback):
             "confirm current panel frequency, data mode and filter on this CAT-less rig"
         )
 
-    if cfg["profile"] == "ic-7300" and cfg["ptt"] == "cat":
-        fields = query(cfg["rigctld_port"], TIMER_QUERY, 1)[0].split()
+    if rig["hamlib_model"] == 3073 and cfg["ptt"] == "cat":
+        address = int((rig.get("cat_defaults") or {}).get("address", "0x94"), 0)
+        if not 2 <= address <= 0xDF:
+            raise ValueError("invalid IC-7300 CI-V address")
+        fields = query(cfg["rigctld_port"], f"ic7300-timer:{address:02x}", 1)[0].split()
         response = bytes(int(v, 16) for v in fields)
-        if response != bytes.fromhex("fe fe e0 94 1a 05 00 29 01 fd"):
+        if response != bytes.fromhex(f"fe fe e0 {address:02x} 1a 05 00 29 01 fd"):
             raise ValueError("IC-7300 CI-V timeout readback must be three minutes")
 
 

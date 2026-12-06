@@ -178,7 +178,7 @@ def test_qr_decodes():
     cv2 = pytest.importorskip("cv2")
     surf = render_png(S2.qr_card().build(), None, scale=3)
     img = np.asarray(surface_to_pil(surf))[:, :, ::-1].copy()
-    assert cv2.QRCodeDetector().detectAndDecode(img)[0] == "https://qrz.com/db/N1VEC"
+    assert cv2.QRCodeDetector().detectAndDecode(img)[0] == "https://example.org/station/K2XYZ"
 
 
 def test_pages_and_links():

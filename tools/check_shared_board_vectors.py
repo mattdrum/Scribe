@@ -1,0 +1,144 @@
+"""Replay a proposed board's offline vectors. Production relation handling is unchanged."""
+import hashlib
+import json
+import random
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scribe"))
+from scribe import format as F, records, refs
+from scribe.transport.wire import Fetch, encode_fetch
+
+VECTORS = ROOT / "docs/research/shared-board"
+CALLS = {"W1AW", "K2XYZ", "WA4XAB", "KA0XTT", "W1QTH"}
+PAINT = {"POLYLINE", "LINE", "CIRCLE", "TEXT", "RECT"}
+
+
+def inspect(obj):
+    raw = bytes.fromhex(obj["stream_hex"])
+    msg = refs.parse_message(raw)
+    assert len(raw) == obj["bytes"] and hashlib.sha256(raw).hexdigest() == obj["sha256"]
+    assert msg.digest.hex() == obj["digest"] and msg.digest[:8].hex() == obj["id8"]
+    return msg
+
+
+def projection(board, received, moderators):
+    """Rebuild using admitted bytes and locally retained authorship claims only."""
+    depths = {board: 0}
+    gaps = set()
+    def depth(key):
+        if key not in received and key != board:
+            gaps.add(key)
+            return 1
+        if key not in depths:
+            depths[key] = 1 + depth(received[key]["previous"])
+        return depths[key]
+    order = sorted(received, key=lambda key: (depth(key), key))
+    blocked_by = {}
+    rejected = set()
+    controls = set()
+    for key in order:
+        node = received[key]
+        for j, link in enumerate(node["hides"]):
+            target = link.id.hex()
+            slot = (key, len(node["ops"]) + j)
+            controls.add(slot)
+            if target not in received:
+                gaps.add(target)
+                continue
+            peer = received[target]
+            if node["author"] != peer["author"] and node["author"] not in moderators:
+                rejected.add(key)
+                continue
+            start, count = link.target.a
+            assert count and start + count <= len(peer["ops"]) + len(peer["hides"])
+            for i in range(start, start+count):
+                blocked_by.setdefault((target,i), []).append(slot)
+    def visible(slot):
+        return not any(visible(k) for k in blocked_by.get(slot, ()))
+    paint = [f"{key}:{i}" for key in order for i, op in enumerate(received[key]["ops"])
+             if op[0] in PAINT and visible((key,i))]
+    active = {key for key, index in controls if key not in rejected and visible((key,index))}
+    return order, paint, gaps, rejected, active
+
+
+def main():
+    data = json.loads((VECTORS/"session.json").read_text())
+    root = inspect(data["board"]).digest[:8].hex()
+    catalog = {o["key"]: o for o in data["objects"]}
+    ids = {key: o["id8"] for key, o in catalog.items()}
+    nodes = {}
+    for key, o in catalog.items():
+        msg = inspect(o)
+        assert o["claimed_author"] in CALLS and all(c.type != "H" for c in msg.doc)
+        assert [r.rel_name for r in msg.refs[:2]] == ["annotate","reply"]
+        parent = msg.refs[1].id.hex()
+        assert msg.refs[0].id.hex() == root and parent == (root if o["reply"] == "board" else ids[o["reply"]])
+        ops = [op for c in msg.doc if c.type == "D" for op in c.ops]
+        assert len(ops) == o["drawing_ops"]
+        for r in msg.refs[2:]:
+            assert r.rel == 7 and r.target.kind == 0 and r.id.hex() == ids[o["hide"]["target"]]
+            assert r.target.a == (o["hide"]["first"],o["hide"]["count"])
+        nodes[o["id8"]] = dict(author=o["claimed_author"], previous=parent, hides=msg.refs[2:], ops=ops)
+    assert len(nodes) == len(catalog) == 10 and sum(o["bytes"] for o in catalog.values()) == 536
+    assert sum(n["previous"] == ids["opening-arrow"] for n in nodes.values()) == 3
+    expected = data["expected"]
+    def check_complete(view):
+        order, paint, gaps, rejected, active = view
+        assert order == [ids[k] for k in expected["order"]]
+        assert not gaps and paint == expected["visible_paint"] and sorted(paint) == expected["visible_set"]
+        assert rejected == {ids[k] for k in expected["ignored"]}
+        assert active == {ids[k] for k in expected["applied_hides"]}
+        assert ids[expected["inactive_hide"]] not in active
+    rng = random.Random(data["shuffles"]["seed"])
+    permutations = set()
+    while len(permutations) < data["shuffles"]["orders"]:
+        order = tuple(rng.sample(list(nodes),len(nodes)))
+        if order in permutations:
+            continue
+        permutations.add(order)
+        desk = {}
+        for key in order:
+            desk[key] = nodes[key]
+            view = projection(root, desk, data["moderators"])
+        check_complete(view)
+    assert len(permutations) == 500
+    loss = data["loss"]
+    missing = {ids[k] for k in loss["missing"]}
+    desk = {k:v for k,v in nodes.items() if k not in missing}
+    gaps = projection(root, desk, data["moderators"])[2]
+    reply_gaps = {v["previous"] for v in desk.values() if v["previous"] not in desk and v["previous"] != root}
+    assert gaps == missing == reply_gaps and sorted(gaps) == loss["ids_to_fetch"]
+    assert encode_fetch(Fetch(tuple(bytes.fromhex(i) for i in sorted(gaps)),src=1)).hex() == loss["fetch_hex"]
+    for key in missing:
+        desk[key] = nodes[key]
+    check_complete(projection(root, desk, data["moderators"]))
+    vector = json.loads((VECTORS/"ref_hide.json").read_text())
+    entry = refs.Ref(7,bytes.fromhex(vector["id8"]),target=refs.sel_ops(2,1))
+    assert refs.encode_entries([entry]).hex() == vector["entry_hex"] and vector["entry_bytes"] == 14
+    assert F.frame_chunk(refs.ref_chunk([entry])).hex() == vector["chunk_hex"]
+    prices = data["prices"]
+    assert {k:v["bytes"] for k,v in prices.items()} == dict(bundle_erase=113,bundle_erase_6=107,paint_over=41,
+        signed_hide=126,snapshot_drawing=234,snapshot=337,snapshot_quotes6=317,snapshot_all6=315)
+    for o in prices.values():
+        inspect(o)
+    for k,n in (("opening-arrow",75),("circle",40),("note",46),("three-marks",99),("author-hide",39)):
+        assert catalog[k]["bytes"] == n
+    sig = prices["signed_hide"]
+    pub = bytes.fromhex(sig["public_key_hex"])
+    assert records.verify_stream(bytes.fromhex(sig["stream_hex"]),{records.key_id(pub):pub}) == [("K2XYZ",True)]
+    snap = inspect(prices["snapshot"])
+    assert [(r.rel_name,r.id.hex()) for r in snap.refs] == [("root",root)]+[("quote",ids[k]) for k in expected["order"]]
+    late = data["late_join"]
+    tip = snap.digest[:8]
+    assert [(r.rel_name,r.id) for r in inspect(late["announcement"]).refs] == [("quote",tip)]
+    assert encode_fetch(Fetch((tip,),src=1)).hex() == late["request_hex"]
+    assert [(r.rel_name,r.id) for r in inspect(late["receipt"]).refs] == [("ack",tip)]
+    assert late["snapshot_service_B"] == 11+prices["snapshot"]["bytes"]+late["receipt"]["bytes"] == 364
+    assert late["ten_individual_service_B"] == sum(o["bytes"]+27 for o in catalog.values()) == 806
+    print("10 board turns, 500 distinct shuffles, two-parent repair, hide REF and price vectors passed.")
+
+
+if __name__ == "__main__":
+    main()

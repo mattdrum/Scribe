@@ -1,0 +1,14 @@
+{
+  "name": "ref_hide",
+  "status": "proposed relation 7+0",
+  "entry_hex": "fa00b29fa9a968e185aa03000201",
+  "entry_bytes": 14,
+  "chunk_hex": "700efa00b29fa9a968e185aa03000201ed6c",
+  "id8": "b29fa9a968e185aa",
+  "relation": 7,
+  "selector": {
+    "kind": 0,
+    "first": 2,
+    "count": 1
+  }
+}

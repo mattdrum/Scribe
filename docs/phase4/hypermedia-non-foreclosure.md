@@ -15,3 +15,51 @@ Navigation, routing, name lookup, sessions, requests/replies, server execution, 
 **Post-alpha research only:** Build a bulletin, map, and report form over TCP/IP. Compare the same useful content against plain text and compact HTML/SVG, giving all approaches equivalent caching. Count first-visit bytes (including acquisition), repeat visits, and small update bytes. Report time to useful content, offline fallback, and interrupted-transfer recovery. QUILL is not a dependency.
 
 Sources: [pinned V1 identity, recovery and REF rules](https://github.com/mattdrum/Scribe/blob/22511c5/SPEC_V1.md#L55-L120), [legacy LINK semantics](https://github.com/mattdrum/Scribe/blob/8f76abf/spec/scribe-1.0.md#L448), [legacy REF selectors](https://github.com/mattdrum/Scribe/blob/8f76abf/spec/scribe-1.0.md#L1460-L1488), and [future compatibility inventory](https://github.com/mattdrum/Scribe/blob/0c2d49a/docs/V1_GAP_AUDIT.md#L116-L134).
+
+### Recheck against merged main (PR #66)
+
+A local, read-only receipt/cache check used the non-minimal-library [independent
+known answer](../../conformance/security/identity-kat.json). The checked path was
+stream → SCRIBE file wrapper → verified admission → exact full-digest cache.
+An existing 8-byte REF prefix with an op-range anchor was unresolved until the
+target arrived, then selected the original RECT operation. A different edition
+with an edited rectangle did not replace the original. This checks edition and
+legacy-anchor stability, not a future full-digest link format or a network
+cache. It needs no decision on a mutable-name record or reflow.
+
+Reproduce from the repository root using the stock reference package:
+
+```sh
+PYTHONPATH=scribe python - <<'PY'
+import json
+from pathlib import Path
+from scribe import format as F, refs as R
+
+rows = json.loads(Path("conformance/security/identity-kat.json").read_text())["vectors"]
+row = next(r for r in rows if r["name"] == "default_nonminimal_libset")
+parent = bytes.fromhex(row["stream_hex"])
+full_id = bytes.fromhex(row["sha256"])
+anchor = R.sel_ops(2)
+legacy = R.make_ref(parent, R.REL["annotate"], n=8, target=anchor)
+card = F.encode(F.Doc([R.ref_chunk([legacy])]), file=False)
+
+cache = R.Store()
+received = cache.add(F.as_file(card))
+(link,) = received.refs
+assert received.raw == card and link.target == anchor
+assert cache.find(link) is None
+edition = cache.add(F.as_file(parent))
+assert edition.raw == parent and edition.digest == full_id
+assert cache.msgs[full_id] is edition and cache.find(link) is edition
+assert [c.ops[2] for c in edition.doc if c.type == "D"] == [("RECT", (1, 2), 10, 8)]
+
+edited = F.decode(parent)
+edited[1].ops[2] = ("RECT", (2, 2), 10, 8)
+assert cache.add(F.encode(edited, file=False)).digest != full_id
+assert cache.find(link) is edition
+PY
+```
+
+No numeric mutable-name reservation, resolver, or optional presentation carrier
+is assigned by this check. Those layouts and any normative unknown-feature
+fallback remain for #64 review or later design.

@@ -1,0 +1,407 @@
+{
+  "baseline_preserve": {
+    "alpha_slot_gate": "1281/1281 template and input budgets passed.",
+    "canonical_reencode_bytes": 118,
+    "canonical_reencode_id": "5c02d67b8149e983c5977bb0539e2ac2ed40f5ff6ef41cce69db05c5e6b97ccc",
+    "crc_failed_id": null,
+    "file_stream_id_equal": true,
+    "published_fixture": "unknown_extension_op.sbrd",
+    "received_bytes": 144,
+    "received_id": "4ea75c66755f218ed42956cbb3160dd94451ae86ddae9e1a2dd7d03607d05e0a",
+    "recommendation": "Preserve verified carried bytes; do not relabel decode/re-encode as preserve.",
+    "truncated_id": null
+  },
+  "core_link": {
+    "candidate_e0_between_known_ops": {
+      "best_effort": {
+        "drawing_ops": [],
+        "report_classes": [
+          "ok",
+          "error"
+        ],
+        "status": "ok",
+        "types": "H"
+      },
+      "bytes": 27,
+      "complete_id": "63137ace91af7523d1c84a95c26f54a9d8e8f441482c92f12960939a8d263041",
+      "phase4_expected": "V1 candidate: skip bounded E0 exactly and keep both NOPs and independent draw",
+      "stream_hex": "010001480320200239f744070000e0026162000b2b440200004ecd",
+      "strict": {
+        "drawing_ops": [],
+        "report_classes": [
+          "ok",
+          "error"
+        ],
+        "status": "ok",
+        "types": "H"
+      }
+    },
+    "candidate_e8_between_known_ops": {
+      "best_effort": {
+        "drawing_ops": [],
+        "report_classes": [
+          "ok",
+          "error"
+        ],
+        "status": "ok",
+        "types": "H"
+      },
+      "bytes": 27,
+      "complete_id": "e180889e734c7aaaa5b888911602555dc871fd3f74e521acf397b346cefb918d",
+      "phase4_expected": "V1 candidate: mark local scope incomplete; do not execute dependent suffix",
+      "stream_hex": "010001480320200239f744070000e8026162000906440200004ecd",
+      "strict": {
+        "drawing_ops": [],
+        "report_classes": [
+          "ok",
+          "error"
+        ],
+        "status": "ok",
+        "types": "H"
+      }
+    },
+    "known_optional_xop_then_known": {
+      "best_effort": {
+        "drawing_ops": [
+          [
+            "NOP",
+            "XOP",
+            "NOP"
+          ]
+        ],
+        "report_classes": [
+          "ok",
+          "ok"
+        ],
+        "status": "ok",
+        "types": "HD"
+      },
+      "bytes": 27,
+      "complete_id": "758abea1a252c343f0a1f6852a4fa6aff0d5224a8939ea3e22dbd1cfc6f9a7e5",
+      "phase4_expected": "skip optional semantics, keep following NOP",
+      "stream_hex": "010001480320200239f7440d00000ee15d0673616d706c6500f549",
+      "strict": {
+        "drawing_ops": [
+          [
+            "NOP",
+            "XOP",
+            "NOP"
+          ]
+        ],
+        "report_classes": [
+          "ok",
+          "ok"
+        ],
+        "status": "ok",
+        "types": "HD"
+      }
+    },
+    "mandatory_cap_with_good_draw": {
+      "best_effort": {
+        "drawing_ops": [
+          [
+            "NOP"
+          ]
+        ],
+        "report_classes": [
+          "ok",
+          "ok"
+        ],
+        "status": "ok",
+        "types": "HD"
+      },
+      "bytes": 20,
+      "complete_id": "ddd5aecb4eea4cca10225d60e6f7f1a6836dcc2d634629bd2fd516f24b44a7fc",
+      "phase4_expected": "header must allow independent fallback discovery before strict whole-stream decision",
+      "stream_hex": "01808080800401480320200239f7440200004ecd",
+      "strict": {
+        "status": "reject"
+      }
+    },
+    "mandatory_x_then_good_draw": {
+      "best_effort": {
+        "drawing_ops": [
+          [
+            "NOP"
+          ]
+        ],
+        "report_classes": [
+          "ok",
+          "ok",
+          "ok"
+        ],
+        "status": "ok",
+        "types": "HXD"
+      },
+      "bytes": 28,
+      "complete_id": "92fcaea1b88aa5b4c55fe9390daafe1419628b4420ecd970958948c16ae36c4c",
+      "phase4_expected": "complete carried identity; independent draw remains; dependent section incomplete",
+      "stream_hex": "010001480320200239f75808e15d73616d706c65a19f440200004ecd",
+      "strict": {
+        "status": "reject"
+      }
+    },
+    "mandatory_xopm_then_independent_draw": {
+      "best_effort": {
+        "drawing_ops": [
+          [
+            "NOP",
+            "XOPM",
+            "NOP"
+          ],
+          [
+            "NOP"
+          ]
+        ],
+        "report_classes": [
+          "ok",
+          "ok",
+          "ok"
+        ],
+        "status": "ok",
+        "types": "HDD"
+      },
+      "bytes": 34,
+      "complete_id": "744ea3b04029beab8c86a80e2d8ea929fe33770d2e08200aed6dae84d88cfb01",
+      "phase4_expected": "V1 candidate: suppress the dependent draw suffix but keep the independent draw",
+      "stream_hex": "01801001480320200239f7440d00000fe15d0673616d706c65002d00440201007dfc",
+      "strict": {
+        "status": "reject"
+      }
+    },
+    "optional_chunk_then_good_draw": {
+      "best_effort": {
+        "drawing_ops": [
+          [
+            "NOP"
+          ]
+        ],
+        "report_classes": [
+          "ok",
+          "ok",
+          "ok"
+        ],
+        "status": "ok",
+        "types": "HxD"
+      },
+      "bytes": 28,
+      "complete_id": "bf3cc016806b0f898f8577e6cee969503cff9816e9d62c87a568f40790d07d07",
+      "phase4_expected": "skip optional semantics, keep independent draw",
+      "stream_hex": "010001480320200239f77808e15d73616d706c659892440200004ecd",
+      "strict": {
+        "drawing_ops": [
+          [
+            "NOP"
+          ]
+        ],
+        "report_classes": [
+          "ok",
+          "ok",
+          "ok"
+        ],
+        "status": "ok",
+        "types": "HxD"
+      }
+    },
+    "private_length_f0_retains_suffix": {
+      "best_effort": {
+        "drawing_ops": [
+          [
+            "NOP",
+            "PRIV_F0",
+            "NOP"
+          ]
+        ],
+        "report_classes": [
+          "ok",
+          "ok"
+        ],
+        "status": "ok",
+        "types": "HD"
+      },
+      "bytes": 21,
+      "complete_id": "380f2303428a94eeec2e3285ceffc45c698c135711aebfbf4ca58bc17204dc78",
+      "phase4_expected": "unknown private presentation semantics inert, proper byte skip",
+      "stream_hex": "010001480320200239f744070000f0026162000f71",
+      "strict": {
+        "drawing_ops": [
+          [
+            "NOP",
+            "PRIV_F0",
+            "NOP"
+          ]
+        ],
+        "report_classes": [
+          "ok",
+          "ok"
+        ],
+        "status": "ok",
+        "types": "HD"
+      }
+    }
+  },
+  "ota_tables": {
+    "cached_then_evicted_at_lab_tick": 12,
+    "hardware_rf_seconds": null,
+    "immediate_typed": "unknown object 101: field 1: 12 mm",
+    "immediate_untyped": "unknown object 101",
+    "manifest_ascii": "{\"hash\":\"bb6db07134dc684a8f6c0508e1148a7d5f7a09b1f279c81255742806725d4799\",\"length\":29,\"object\":101,\"object_type\":4,\"version\":1}",
+    "manifest_bytes": 128,
+    "no_loss_latency_lab_ticks": 2,
+    "rejected": {
+      "missing_crc_tail": "01000178464501010104650101bb6db07134dc684a8f6c0508e1148a7d5f7a09b1f279c81255742806725d47991d7b226b696e64223a226e756d626572222c22756e6974223a226d6d227d81",
+      "wrong_algorithm": "01000178464501010104650102bb6db07134dc684a8f6c0508e1148a7d5f7a09b1f279c81255742806725d47991d7b226b696e64223a226e756d626572222c22756e6974223a226d6d227db504",
+      "wrong_body_against_pin": "01000178464501010104650101bb6db07134dc684a8f6c0508e1148a7d5f7a09b1f279c81255742806725d47991d7b226b696e64223a226e756d626572222c22756e6974223a22636d227d235a",
+      "wrong_pin": "01000178464501010104650101cbdc3b56c29cf4488448cb596a0201e4b52b5abc5dbbb2898b60e30bf4193e771d7b226b696e64223a226e756d626572222c22756e6974223a22636d227d8e2e",
+      "wrong_size": "01000178474501010104650101bb6db07134dc684a8f6c0508e1148a7d5f7a09b1f279c81255742806725d47991e7b226b696e64223a226e756d626572222c22756e6974223a226d6d227d200511",
+      "wrong_type": "01000178464501010105650101bb6db07134dc684a8f6c0508e1148a7d5f7a09b1f279c81255742806725d47991d7b226b696e64223a226e756d626572222c22756e6974223a226d6d227dcd9f",
+      "wrong_version": "01000178464501010104650201bb6db07134dc684a8f6c0508e1148a7d5f7a09b1f279c81255742806725d47991d7b226b696e64223a226e756d626572222c22756e6974223a226d6d227df3d7"
+    },
+    "reply_bytes": 77,
+    "reply_hex": "01000178464501010104650101bb6db07134dc684a8f6c0508e1148a7d5f7a09b1f279c81255742806725d47991d7b226b696e64223a226e756d626572222c22756e6974223a226d6d227d8100",
+    "reply_loss_retry_at_tick": 3,
+    "reply_loss_terminal_after_tick": 6,
+    "request_bytes": 14,
+    "request_hex": "0100017807450100010104650de6",
+    "resident_schema_bytes": 29,
+    "retry_bytes": 14,
+    "schedule_latency_model_only": {
+      "assumptions": "Uniform initial wait over one schedule cycle, one turn per message, one lost reply retry case; excludes airtime, turnaround, manifest setup, other loss and scheduling contention. VHF is not actionable.",
+      "results": {
+        "HF_90s_research_cycle": {
+          "no_loss": {
+            "max_seconds": 180.0,
+            "mean_seconds": 135.0,
+            "min_seconds": 90.0
+          },
+          "one_reply_lost": {
+            "max_seconds": 360.0,
+            "mean_seconds": 315.0,
+            "min_seconds": 270.0
+          }
+        },
+        "VHF_18s_research_cycle": {
+          "no_loss": {
+            "max_seconds": 36.0,
+            "mean_seconds": 27.0,
+            "min_seconds": 18.0
+          },
+          "one_reply_lost": {
+            "max_seconds": 72.0,
+            "mean_seconds": 63.0,
+            "min_seconds": 54.0
+          }
+        }
+      }
+    },
+    "source": "research-only ADR0013 \u00a79 example in stock byte-01 outer chunks",
+    "warm": "rainfall: 12 mm"
+  },
+  "scalars": {
+    "canonical_zero": "00",
+    "exact_legacy_text": {
+      "'Caf\\xe9'": "0a436166c3a9",
+      "'Cafe\\u0301'": "0c43616665cc81",
+      "'River 12 \\u05e9\\u05dc\\u05d5\\u05dd'": "22526976657220313220d7a9d79cd795d79d"
+    },
+    "geographic_seconds": [
+      {
+        "bytes": 17,
+        "source_unix_s": 1735689599,
+        "stream_hex": "012001720aad0801000201010000017834"
+      },
+      {
+        "bytes": 17,
+        "source_unix_s": 1735689600,
+        "stream_hex": "012001720aad0801000201010000006815"
+      },
+      {
+        "bytes": 17,
+        "source_unix_s": 1735689601,
+        "stream_hex": "012001720aad0801000201010000024857"
+      }
+    ],
+    "legacy_zero": "8000",
+    "scalar_known_answers": "7f8001018001",
+    "status": "Stock primitives verified; no new normalization, rounding, or bidi implementation."
+  },
+  "typed_descriptor_lab": {
+    "layouts": {
+      "1": {
+        "per_field_types": {
+          "bytes": 19,
+          "stream_hex": "010001780ce15d016501010c020364727911a1"
+        },
+        "per_object_types": {
+          "bytes": 20,
+          "stream_hex": "010001780de15d0165010201020c03647279558f"
+        },
+        "shared_recoverable_types": {
+          "bytes": 20,
+          "stream_hex": "010001780de15d0165010201020c03647279558f"
+        },
+        "untagged": {
+          "bytes": 17,
+          "stream_hex": "010001780ae15d0165010c0364727995b9"
+        }
+      },
+      "2": {
+        "per_field_types": {
+          "bytes": 27,
+          "stream_hex": "0100017814e15d016502010c0203647279010d02047261696e3efc"
+        },
+        "per_object_types": {
+          "bytes": 29,
+          "stream_hex": "0100017816e15d0165020201020c036472790201020d047261696ec104"
+        },
+        "shared_recoverable_types": {
+          "bytes": 26,
+          "stream_hex": "0100017813e15d0165020201020c036472790d047261696e0400"
+        },
+        "untagged": {
+          "bytes": 23,
+          "stream_hex": "0100017810e15d0165020c036472790d047261696e4e74"
+        }
+      },
+      "4": {
+        "per_field_types": {
+          "bytes": 45,
+          "stream_hex": "0100017826e15d016504010c0203647279010d02047261696e010e02057472616365010f0205636c6561723d4e"
+        },
+        "per_object_types": {
+          "bytes": 49,
+          "stream_hex": "010001782ae15d0165040201020c036472790201020d047261696e0201020e0574726163650201020f05636c6561724c3a"
+        },
+        "shared_recoverable_types": {
+          "bytes": 40,
+          "stream_hex": "0100017821e15d0165040201020c036472790d047261696e0e0574726163650f05636c6561721ab2"
+        },
+        "untagged": {
+          "bytes": 37,
+          "stream_hex": "010001781ee15d0165040c036472790d047261696e0e0574726163650f05636c6561726b8f"
+        }
+      },
+      "8": {
+        "per_field_types": {
+          "bytes": 78,
+          "stream_hex": "0100017847e15d016508010c0203647279010d02047261696e010e02057472616365010f0205636c65617201100203647279011102047261696e01120205747261636501130205636c6561729d5f"
+        },
+        "per_object_types": {
+          "bytes": 86,
+          "stream_hex": "010001784fe15d0165080201020c036472790201020d047261696e0201020e0574726163650201020f05636c656172020102100364727902010211047261696e020102120574726163650201021305636c6561721f5d"
+        },
+        "shared_recoverable_types": {
+          "bytes": 65,
+          "stream_hex": "010001783ae15d0165080201020c036472790d047261696e0e0574726163650f05636c656172100364727911047261696e120574726163651305636c65617258c1"
+        },
+        "untagged": {
+          "bytes": 62,
+          "stream_hex": "0100017837e15d0165080c036472790d047261696e0e0574726163650f05636c656172100364727911047261696e120574726163651305636c6561728ad6"
+        }
+      }
+    },
+    "recommendation": "Share types once only when descriptor and data are in the same independently recoverable unit; compare per-field tags if sparse or heterogeneous.",
+    "scope": "stock outer ancillary framing; lab-only opaque payload; no assignment",
+    "scope_loss": "Without the locally recoverable descriptor or known schema, only ID notice is truthful."
+  }
+}

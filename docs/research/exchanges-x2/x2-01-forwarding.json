@@ -219,5 +219,55 @@
   "fixture_key_pins": {
     "KA0XTT": "c3438ac4d4eeb0b3625730c350a2953be9346847ee51bb24a2300d6e7a2a3231",
     "KD5XHJ": "e55a7fd9e52172f0e0bd31cf9b01ac681944e3efbd9df40f8b67bacc649b8f5e"
+  },
+  "wrapper_controls": {
+    "encoding": "Hex starts after the unassigned discriminator. Append the indicated SCRIBE stream. The quoted bytes contain the limit/count and length-prefixed calls.",
+    "object": "message",
+    "receiver": "KD5XHJ",
+    "observed_sender": "KB7XFG",
+    "cases": [
+      {
+        "case": "original final leg",
+        "fields_hex": "33064b413058545406574134584142064b4332584445064b4237584647",
+        "expected": "admit"
+      },
+      {
+        "case": "malformed origin length",
+        "fields_hex": "33ff4b4130585454",
+        "expected": "invalid"
+      },
+      {
+        "case": "declared count consumes part of payload",
+        "fields_hex": "44064b413058545406574134584142064b4332584445064b4237584647",
+        "expected": "invalid"
+      },
+      {
+        "case": "exhausted before destination",
+        "fields_hex": "33064b413058545406574134584142064b4332584445064b4237584647",
+        "expected": "hold",
+        "receiver_is_destination": false
+      },
+      {
+        "case": "forged last transmitter",
+        "fields_hex": "33064b413058545406574134584142064b4332584445064b4533584b4c",
+        "expected": "invalid"
+      },
+      {
+        "case": "upstream path repeats a station",
+        "fields_hex": "33064b41305854540657413458414206574134584142064b4237584647",
+        "expected": "invalid"
+      },
+      {
+        "case": "plausible invented upstream call",
+        "fields_hex": "33064b4130585454064b4533584b4c064b4332584445064b4237584647",
+        "expected": "admit as claimed"
+      },
+      {
+        "case": "second identical arrival",
+        "fields_hex": "33064b413058545406574134584142064b4332584445064b4237584647",
+        "expected": "duplicate",
+        "already_held": true
+      }
+    ]
   }
 }

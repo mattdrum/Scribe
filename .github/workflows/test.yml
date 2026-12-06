@@ -17,9 +17,15 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: README and repository wiki links
+        run: |
+          python -m pip install markdown-it-py==3.0.0 mdurl==0.1.2
+          python tools/check_readme_links.py
       - name: system libraries
         run: sudo apt-get update && sudo apt-get install -y libcairo2-dev pkg-config python3-dev
       - name: Python dependencies
@@ -65,6 +71,8 @@ jobs:
       - name: Template cards stay within their alpha slots-only budgets
         run: python tools/check_slot_budgets.py
       - name: Exchange fixture bytes, references and channel timelines
-        run: python tools/check_exchange_fixtures.py
+        run: |
+          python tools/check_exchange_fixtures.py
+          python tools/check_exchange_priority.py
       - name: Samples and previews do not name a real station
         run: python tools/check_preview_privacy.py

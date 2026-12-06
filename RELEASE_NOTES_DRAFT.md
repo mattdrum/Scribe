@@ -68,6 +68,6 @@ expansion are not in this release. The SCRIBE viewer workflow produces checksumm
 
 ## Under review for V1
 
-- Matthew is reviewing an advisory hand-raise priority bit before the V1 layout freezes. The candidate adds zero bytes; reserving the whole nibble now would require a version value later. [Proposal and compatibility vectors](docs/adr/proposed-hand-raise-priority.md)
+- Matthew adopted hand-raise Choice A on December 6, 2026. Version-0 byte 5 b0 is an advisory hint for short chat or recovery requests. The request still costs 8 B. [Decision and compatibility vectors](docs/adr/proposed-hand-raise-priority.md)
 
 **Draft for review.** A shared-board ADR and offline vectors demonstrate bundled marks, deterministic forks, reversible display-only hides and epoch repair. The proposed extension relation awaits Matthew’s registry and authority decisions. [Board proposal](docs/adr/proposed-shared-board.md)

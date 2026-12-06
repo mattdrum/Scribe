@@ -21,3 +21,7 @@ Four authored offline exchanges exercise the [proposed forwarding and history AD
 All calls come from the existing exchange allowlist. Marker coordinates are exercise drawing units. The ICS-213 uses fictional people and exercise offices from [X1-26](../exchanges/x1-26-general-message-across-a-ridge.md).
 
 Run `python tools/check_exchange_history.py` with repository dependencies for the four replays and negative controls, including signer pins, damaged REF, path/count inconsistencies, expired forwarding allowance and duplicate delivery.
+
+**December 6 REF decision.** All newly authored REF entries use eight-byte IDs. The [reader and writer vectors](ref-widths.json) resolve existing 4/5/6-byte entries and the eight-byte write to the same signed original. The baseline X2 byte and airtime assumptions already price eight bytes.
+
+**December 6 wrapper decision.** By default the wrapper omits the repeated origin (2/9/16/23 B for zero through three six-character relay calls). Include the origin when an owner must be shown (9/16/23/30 B). The existing trace totals use this owner-present form. [Decision and cost table](../../adr/proposed-forwarding-history.md#named-forwarding-wrapper-and-optional-origin)

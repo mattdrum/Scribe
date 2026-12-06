@@ -1,3 +1,3 @@
 # Animation
 
-This page has moved. See [Concepts](Concepts.md) for timed drawing instructions.
+This page has moved. See [Concepts](Concepts) for timed drawing instructions.

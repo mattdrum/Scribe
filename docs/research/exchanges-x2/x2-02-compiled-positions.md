@@ -37,3 +37,5 @@ Only the first source report carries an individual signature. A received unsigne
 [Exact streams, ordered rows and selective repair](x2-02-compiled-positions.json) · [Shared source-list proposal](../../adr/proposed-forwarding-history.md#a-common-parent-and-source-list-for-exchanges-and-symbols)
 
 In the 723 B summary the late desk sees no source owners until it receives individual originals. Rows above describe the compiler’s crosswalk. The JSON also contains a 427 B owner/time summary and a 757 B attributed summary with ordered origin-scoped sources across two REF chunks. Onward delivery of all twenty originals costs 2,630 B. Sending the source-linked summary directly costs 732 B.
+
+The decided eight-byte REF width is already included in the 180 B source-list body and 185 B framed chunk. An existing six-byte list of the same length would be 145 B framed on receipt. The new writer always emits the 185 B form for twenty unscoped rows in one chunk.

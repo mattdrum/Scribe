@@ -1,3 +1,3 @@
 # Libraries
 
-This page has moved. See [Concepts](Concepts.md) for versioned shared resources.
+This page has moved. See [Concepts](Concepts) for versioned shared resources.

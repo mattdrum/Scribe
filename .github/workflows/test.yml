@@ -60,3 +60,5 @@ jobs:
         run: python tools/check_slot_budgets.py
       - name: Samples and previews do not name a real station
         run: python tools/check_preview_privacy.py
+      - name: WP1 provisional registry vectors (offline; no production allocation)
+        run: python conformance/wp1-provisional/check.py

@@ -1,8 +1,8 @@
 # QUILL
 
-<img src="https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/identity/quill-icon/icon-192.png" alt="QUILL amber Q threaded by a fountain pen" width="72" height="72">
+<img src="../media/readme-v2/branding/quill.png" alt="QUILL amber Q threaded by a fountain pen" width="48" height="48">
 
-[Download the QUILL logo source](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/identity/quill-icon/quill-icon.sbrd).
+[Download the QUILL logo source](../media/readme-v2/branding/quill.sbrd?raw=1).
 
 **Weak-signal modem and net control.** QUILL takes application bytes, turns them into a waveform, and manages link behavior such as framing, error recovery, and transmission turns. It does not need to interpret a SCRIBE drawing or form.
 

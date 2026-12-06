@@ -1,8 +1,8 @@
 # SCRIBE project guide
 
-<img src="https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/identity/scribe-icon/icon-192.png" alt="SCRIBE logo" width="72" height="72">
+<img src="../media/readme-v2/branding/scribe.png" alt="SCRIBE logo" width="48" height="48">
 
-[Download the SCRIBE logo source](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/identity/scribe-icon/scribe-icon.sbrd).
+[Download the SCRIBE logo source](../media/readme-v2/branding/scribe.sbrd?raw=1).
 
 SCRIBE packs drawings and structured messages into small files. Start with a document you can open. You don't need radio equipment.
 

@@ -1,0 +1,186 @@
+{
+  "examples": [
+    {
+      "id": "qsl",
+      "title": "QSL / picture card",
+      "category": "qsl",
+      "source": [
+        "docs/media/readme-v2/qsl.sbrd"
+      ],
+      "art": "docs/media/readme-v2/qsl.sbrd",
+      "png": "docs/media/readme-v2/qsl.png",
+      "text": "QSL from K2XYZ Demo Cay FN42 to W1AW. 2026-12-06 1500Z 20 m FT8 -06 dB."
+    },
+    {
+      "id": "ics213",
+      "title": "ICS 213 / structured form",
+      "category": "form",
+      "source": [
+        "docs/media/readme-v2/ics213.sbrd"
+      ],
+      "art": "docs/media/readme-v2/ics213.sbrd",
+      "png": "docs/media/readme-v2/ics213.png",
+      "fields": {
+        "incident_name": "Exercise Lantern",
+        "to": "K2XYZ Logistics",
+        "from": "WA4XAB Field Team",
+        "subject": "Drill supply request",
+        "date": "2026-12-06",
+        "time": "1500Z",
+        "message": "Please stage two water cases at Training Site A by 1530Z."
+      },
+      "text": "incident_name: Exercise Lantern\nto: K2XYZ Logistics\nfrom: WA4XAB Field Team\nsubject: Drill supply request\ndate: 2026-12-06\ntime: 1500Z\nmessage: Please stage two water cases at Training Site A by 1530Z."
+    },
+    {
+      "id": "route",
+      "title": "Map / route and markers",
+      "category": "map",
+      "source": [
+        "docs/media/readme-v2/route.sbrd"
+      ],
+      "art": "docs/media/readme-v2/route.sbrd",
+      "png": "docs/media/readme-v2/route.png",
+      "text": "WA4XAB report: Training Gate A 41.17N 70.90W; Waypoint 2 41.38N 70.50W; Training Site B 41.63N 70.13W.",
+      "aprs": "WA4XAB>APRS:!4110.20N/07054.00W>Training Gate A"
+    },
+    {
+      "id": "schematic",
+      "title": "Schematic / reusable symbols",
+      "category": "schematic",
+      "source": [
+        "docs/media/readme-v2/schematic.sbrd"
+      ],
+      "art": "docs/media/readme-v2/schematic.sbrd",
+      "png": "docs/media/readme-v2/schematic.png",
+      "svg": "docs/media/readme-v2/schematic.svg",
+      "text": "Two-stage 700 Hz audio band-pass filter with component labels."
+    },
+    {
+      "id": "chat",
+      "title": "Chat / plain text",
+      "category": "chat",
+      "source": [
+        "docs/media/readme-v2/chat.sbrd"
+      ],
+      "art": "docs/media/readme-v2/chat.sbrd",
+      "png": "docs/media/readme-v2/chat.png",
+      "text": "K2XYZ to WA4XAB: Ready at Training Site A."
+    },
+    {
+      "id": "signed",
+      "title": "Signed receipt / demonstration key",
+      "category": "signed",
+      "source": [
+        "docs/media/readme-v2/signed.sbrd"
+      ],
+      "art": "docs/media/readme-v2/signed.sbrd",
+      "png": "docs/media/readme-v2/signed.png",
+      "text": "WA4XAB confirms receipt of drill message 17 from K2XYZ."
+    },
+    {
+      "id": "animation",
+      "title": "Animated radar / keyframes",
+      "category": "animation",
+      "source": [
+        "docs/media/readme-v2/animation.sbrd"
+      ],
+      "art": "docs/media/readme-v2/animation.sbrd",
+      "png": "docs/media/readme-v2/animation.png",
+      "text": "Four-second loop of three targets and one sweeping beam.",
+      "gif": "docs/media/readme-v2/animation.gif",
+      "mp4": "docs/media/readme-v2/animation.mp4",
+      "fps": 8,
+      "seconds": 4
+    },
+    {
+      "id": "simplex",
+      "title": "Simplex QSO",
+      "category": "exchange",
+      "source": [
+        "docs/media/readme-v2/simplex-01.sbrd",
+        "docs/media/readme-v2/simplex-02.sbrd",
+        "docs/media/readme-v2/simplex-03.sbrd",
+        "docs/media/readme-v2/simplex-04.sbrd",
+        "docs/media/readme-v2/simplex-05.sbrd"
+      ],
+      "art": "docs/media/readme-v2/simplex-view.sbrd",
+      "png": "docs/media/readme-v2/simplex.png",
+      "turns": 5,
+      "messages": [
+        "K2XYZ: CQ exercise, K2XYZ.",
+        "W1AW: K2XYZ from W1AW.",
+        "K2XYZ: W1AW report minus six on twenty meters FT8.",
+        "K2XYZ: QSL from Demo Cay, FN42, for W1AW on 06 Dec 2026 at 1500 UTC. Twenty meters FT8, minus six dB. Thanks for the contact.",
+        "W1AW: QSL received. Seventy-three."
+      ],
+      "text": "K2XYZ: CQ exercise, K2XYZ.\nW1AW: K2XYZ from W1AW.\nK2XYZ: W1AW report minus six on twenty meters FT8.\nK2XYZ: QSL from Demo Cay, FN42, for W1AW on 06 Dec 2026 at 1500 UTC. Twenty meters FT8, minus six dB. Thanks for the contact.\nW1AW: QSL received. Seventy-three."
+    },
+    {
+      "id": "net",
+      "title": "Directed net",
+      "category": "exchange",
+      "source": [
+        "docs/media/readme-v2/net-01.sbrd",
+        "docs/media/readme-v2/net-02.sbrd",
+        "docs/media/readme-v2/net-03.sbrd",
+        "docs/media/readme-v2/net-04.sbrd",
+        "docs/media/readme-v2/net-05.sbrd"
+      ],
+      "art": "docs/media/readme-v2/net-view.sbrd",
+      "png": "docs/media/readme-v2/net.png",
+      "turns": 5,
+      "messages": [
+        "W1QTH chair: Exercise net open. Call for check-ins.",
+        "WA4XAB: Hand raise, one position report.",
+        "W1QTH chair: WA4XAB, send your report.",
+        "WA4XAB: At Training Gate A. Route clear.",
+        "W1QTH chair: Received. Resume check-ins."
+      ],
+      "text": "W1QTH chair: Exercise net open. Call for check-ins.\nWA4XAB: Hand raise, one position report.\nW1QTH chair: WA4XAB, send your report.\nWA4XAB: At Training Gate A. Route clear.\nW1QTH chair: Received. Resume check-ins."
+    },
+    {
+      "id": "form-reply",
+      "title": "Form fill and reply",
+      "category": "exchange",
+      "source": [
+        "docs/media/readme-v2/form-reply-01.sbrd",
+        "docs/media/readme-v2/form-reply-02.sbrd"
+      ],
+      "art": "docs/media/readme-v2/form-reply-view.sbrd",
+      "png": "docs/media/readme-v2/form-reply.png",
+      "turns": 2,
+      "messages": [
+        "WA4XAB to K2XYZ, ICS 213. incident name: Exercise Lantern. to: K2XYZ Logistics. from: WA4XAB Field Team. subject: Drill supply request. date: 2026-12-06. time: 1500Z. message: Please stage two water cases at Training Site A by 1530Z..",
+        "K2XYZ replies to WA4XAB: Two water cases staged at Training Site A. Exercise complete."
+      ],
+      "text": "WA4XAB to K2XYZ, ICS 213. incident name: Exercise Lantern. to: K2XYZ Logistics. from: WA4XAB Field Team. subject: Drill supply request. date: 2026-12-06. time: 1500Z. message: Please stage two water cases at Training Site A by 1530Z..\nK2XYZ replies to WA4XAB: Two water cases staged at Training Site A. Exercise complete.",
+      "fields": {
+        "incident_name": "Exercise Lantern",
+        "to": "K2XYZ Logistics",
+        "from": "WA4XAB Field Team",
+        "subject": "Drill supply request",
+        "date": "2026-12-06",
+        "time": "1500Z",
+        "message": "Please stage two water cases at Training Site A by 1530Z.",
+        "reply": "Two water cases staged at Training Site A. Exercise complete."
+      }
+    },
+    {
+      "id": "position-report",
+      "title": "Map and position report",
+      "category": "exchange",
+      "source": [
+        "docs/media/readme-v2/position-report-01.sbrd",
+        "docs/media/readme-v2/position-report-02.sbrd"
+      ],
+      "art": "docs/media/readme-v2/position-report-view.sbrd",
+      "png": "docs/media/readme-v2/position-report.png",
+      "turns": 2,
+      "messages": [
+        "WA4XAB report: Training Gate A 41.17N 70.90W; Waypoint 2 41.38N 70.50W; Training Site B 41.63N 70.13W.",
+        "K2XYZ acknowledges the route and training points."
+      ],
+      "text": "WA4XAB report: Training Gate A 41.17N 70.90W; Waypoint 2 41.38N 70.50W; Training Site B 41.63N 70.13W.\nK2XYZ acknowledges the route and training points."
+    }
+  ]
+}

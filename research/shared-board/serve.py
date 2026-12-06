@@ -1,6 +1,7 @@
 """Run from the repo root with PYTHONPATH=scribe python research/shared-board/serve.py."""
 import json
 import sys
+import subprocess
 import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -10,8 +11,25 @@ from writer import build, joins, scenario, study_bundle
 
 HERE = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
-# This loopback desk supplies a monotonic origin shared by page reloads.
-CLOCK_ID = uuid.uuid4().hex
+def clock_domain():
+    # Python's monotonic clock is shared by processes on this desk. Its
+    # boot identity lets us resume the same leases when the server restarts.
+    if sys.platform.startswith("linux"):
+        boot_id = Path("/proc/sys/kernel/random/boot_id")
+        try:
+            return str(uuid.UUID(boot_id.read_text().strip()))
+        except (OSError, ValueError):
+            pass
+    if sys.platform == "darwin":
+        try:
+            value = subprocess.check_output(["sysctl", "-n", "kern.bootsessionuuid"], text=True)
+            return str(uuid.UUID(value.strip()))
+        except (OSError, ValueError, subprocess.CalledProcessError):
+            pass
+    return uuid.uuid4().hex
+
+
+CLOCK_ID = clock_domain()
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8797
 STATIC = {"": ("index.html", "text/html"), "index.html": ("index.html", "text/html"),
           "board.css": ("board.css", "text/css"), "relations.json": ("relations.json", "application/json"),

@@ -48,3 +48,6 @@ exclude = ["**/tests/**", "**/transport/results/**"]
 "spec/library/manifest-v1.json" = "scribe/_data/spec/library/manifest-v1.json"
 "spec/library/slot-registry-v1.json" = "scribe/_data/spec/library/slot-registry-v1.json"
 "spec/library/starter-fallbacks.json" = "scribe/_data/spec/library/starter-fallbacks.json"
+
+[tool.pytest.ini_options]
+pythonpath = ["scribe"]

@@ -45,7 +45,8 @@ Workarounds (repo library code):
 
 ```bash
 cd /home/mdrummonds/Scribe && .venv-scribe/bin/python tools/check_slot_budgets.py
-# verified output: "1281/1281 template and input budgets passed."  (~2.4 s)
+# verified output: "1283/1283 template and input budgets passed."  (~2.4 s)
+# (An earlier session note said 1281/1281; re-runs on this checkout deterministically report 1283/1283 — transcription error.)
 ```
 
 ## Python generation API (the workhorse)

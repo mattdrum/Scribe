@@ -60,20 +60,19 @@ def a2():
 
 @card("a3")  # antenna feedline schematic (SCHEM op, auto-routed nets)
 def a3():
-    s = schem.Schematic(origin=(8, 24), step=6)
+    s = schem.Schematic(origin=(16, 56), step=9)
     A = s.add
     A("conn_bnc", 8, 12, "J1")
-    A("capacitor", 16, 12, "C1", value="47p")
-    A("inductor", 24, 12, "L1", value="5.6u")
-    A("conn_bnc", 32, 12, "J2")
+    A("capacitor", 20, 12, "C1", value="47p")
+    A("inductor", 32, 12, "L1", value="5.6u")
+    A("conn_bnc", 44, 12, "J2")
     W = s.wire
     W("J1.S", "J2.S")
     W("J1.C", "C1.1")
     W("C1.2", "L1.1")
     W("L1.2", "J2.C")
-    b = Builder(560, 300)
-    b.text(280, 24, "Two-element Yagi feedline: coax, series C, shunt L gamma match (illustrative)",
-           size=10, align="c")
+    b = Builder(560, 380)
+    b.text(280, 24, "Yagi feedline: coax + series C / shunt L match (illustrative)", size=11, align="c")
     b.cur.add("SCHEM", schem.encode(s))
     return b.build()
 
@@ -93,23 +92,26 @@ def a4():
     return b.build()
 
 
-@card("a5")  # dimensioned part drawing: L-bracket with dims + parameter table
+@card("a5")  # dimensioned part drawing: L-bracket as a real 3D object + dims on top
 def a5():
-    b = Builder(640, 420)
-    pts = [(140, 320), (140, 120), (340, 120), (340, 190), (210, 190), (210, 320)]
-    b.polygon(pts, fill="#eef2ff", stroke="#1a1a2e", width=2)
+    from scribe import dims as D
+    b = Builder(640, 500)
+    prof = [(0, 0), (200, 0), (200, 130), (70, 130), (70, 200), (0, 200)]  # L-profile, model units mm
+    b.extrude(1, prof, 8)
+    b.camera(yaw_deg=25, pitch_deg=16)
+    b.light()
+    b.draw3d(1, 240, 300, scale=1.1, edges=True)
     b.dims(
-        ("SETUP", 0, 0, 0, 0, 0, 0, False),
-        ("LIN", (140, 320, 0), (340, 320, 0), (0, 48), None),     # overall width 200
-        ("LIN", (140, 120, 0), (140, 320, 0), (-56, 0), None),    # overall height 200
-        ("LIN", (210, 190, 0), (340, 190, 0), (0, -48), None),    # step width 130
-        ("LIN", (340, 120, 0), (340, 190, 0), (56, 0), None),     # step height 70
-        ("ANG", (210, 190, 0), (210, 260, 0), (280, 190, 0), 1, None),
-        ("NOTE", (430, 350, 0), 0, 0, "R3 ALL CORNERS", 0),
-        ("PARAM", "Bracket", 430, 120, False,
-         [("Material", "aluminium"), ("Weight g", 42), ("Finish", "anodized")]),
+        D.setup(),
+        D.lin((0, 0, 0), (200, 0, 0), offset=("y", -50)),          # overall width 200
+        D.lin((0, 0, 0), (0, 200, 0), offset=("x", -50)),          # overall height 200
+        D.lin((70, 130, 0), (200, 130, 0), offset=("y", 45)),      # notch width 130
+        D.lin((200, 130, 0), (200, 200, 0), offset=("x", 45)),     # notch height 70
+        D.angle((70, 130, 0), (70, 90, 0), (110, 130, 0)),
+        D.note((-70, -80, 0), 0, 0, "R3 ALL CORNERS", leader=False),
+        D.params([("Material", "aluminium"), ("Weight g", 42), ("Finish", "anodized")], 470, 380, title="Bracket"),
     )
-    b.text(320, 60, "L-bracket — model units mm (fictional part)", size=13, align="c")
+    b.text(320, 28, "L-bracket — model units mm (fictional part)", size=13, align="c")
     return b.build()
 
 
@@ -146,16 +148,16 @@ def a8():
     ring = [(47.585, -122.375), (47.560, -122.370), (47.530, -122.350),
             (47.505, -122.320), (47.500, -122.280), (47.530, -122.260), (47.565, -122.265)]
     aid = m.area([ring], name="Field day area")
-    m.draw_area(aid, name=True, perimeter=True, grid=(9, 7))
-    wpts = [m.waypoint(47.5400, -122.3300, name="Base camp K2XYZ", sym="house"),
-            m.waypoint(47.5560, -122.3000, name="Antenna field", sym="antenna"),
-            m.waypoint(47.5280, -122.2900, name="Ops tent", sym="tent"),
+    m.draw_area(aid, name=True, perimeter=True, grid=(5, 4))
+    wpts = [m.waypoint(47.5400, -122.3300, name="Base", sym="house"),
+            m.waypoint(47.5560, -122.3000, name="Antenna", sym="antenna"),
+            m.waypoint(47.5280, -122.2900, name="Ops", sym="tent"),
             m.waypoint(47.5600, -122.3550, name="Parking", sym="parking"),
-            m.waypoint(47.5120, -122.3100, name="Water drop", sym="water"),
+            m.waypoint(47.5120, -122.3100, name="Water", sym="water"),
             m.waypoint(47.5480, -122.2700, name="First aid", sym="medical")]
     rid = m.route([wpts[0], wpts[2], wpts[3]], name="Service loop")
-    m.draw_waypoints(name=True)
-    m.draw_route(rid, arrows=True)
+    m.draw_waypoints(name=True, size=11)
+    m.draw_route(rid, arrows=True, total=False, dist=False, brg=False)
     m.rings(47.5400, -122.3300, 1, 3, unit="km", labels=False)
     m.legend("br", [("sym", "house", "Base camp"), ("sym", "tent", "Ops"),
                     ("sym", "parking", "Parking")])
@@ -175,7 +177,8 @@ def b1():
             rows.append([r["call"], r["name"], r["grid"], r["rst"]])
     b = Builder(640, 320)
     b.text(320, 34, "PNW Check-in Net — Sat Dec 5, 2026 (auto-filled from CSV)", size=14, align="c")
-    b.table(80, 70, [120, 160, 90, 80], 34, rows, header=["Call", "Name", "Grid", "RST"])
+    b.table(80, 70, [120, 160, 90, 80], 34,
+            [["Call", "Name", "Grid", "RST"]] + rows)
     b.text(320, 292, f"{len(rows)} stations checked in — K2XYZ net control (fictional)", size=10, align="c")
     return b.build()
 
@@ -196,6 +199,7 @@ def b2():
             "prepared_name": "Alex Morgan",
             "prepared_datetime": "2026-12-05T18:30Z",
         },
+        box=(16, 16, 608, 728),
     )
     b = Builder(640, 760)
     doc = b.build()
@@ -218,6 +222,7 @@ def b3():
             "hail_in": "2 in",
             "damage": "Windshield cracks on two vehicles; no injuries.",
         },
+        box=(16, 16, 608, 788),
     )
     b = Builder(640, 820)
     doc = b.build()
@@ -235,8 +240,8 @@ def b4():
             rows.append([r["utc"], r["call"], r["name"], r["band"], r["mode"], r["rst_s"], r["rst_r"]])
     b = Builder(640, 520)
     b.text(320, 34, "K2XYZ field day QSO log — Dec 5, 2026 (auto-filled from CSV)", size=14, align="c")
-    b.table(48, 66, [70, 90, 130, 60, 70, 55, 55], 30, rows,
-            header=["UTC", "Call", "Name", "Band", "Mode", "S", "R"])
+    b.table(48, 66, [70, 90, 130, 60, 70, 55, 55], 30,
+            [["UTC", "Call", "Name", "Band", "Mode", "S", "R"]] + rows)
     b.text(320, 486, f"{len(rows)} QSOs — {n_2m} on 2 m (fictional sample data)", size=10, align="c")
     return b.build()
 
@@ -258,6 +263,7 @@ def b5():
             "approved_name": "Alex Morgan",
             "reply": "acknowledge",
         },
+        box=(16, 16, 608, 688),
     )
     b = Builder(640, 720)
     doc = b.build()
@@ -273,7 +279,7 @@ def b6():
         equip.ref("antenna", d.find("antenna", "Hy-Gain TH-3JRS"), dict(height_dm=180)),
         equip.ref("software", d.find("software", "WSJT-X")),
     ]
-    eq = equip.Equip(items=items, title="K2XYZ home station (fictional)")
+    eq = equip.Equip(items=items, title="K2XYZ home station (fictional)", box=(30, 80, 580, 360))
     b = Builder(640, 480)
     b.text(320, 34, "Station equipment — receiver draws from dictionary 5", size=14, align="c")
     doc = b.build()
@@ -286,13 +292,14 @@ def b7():
     rec = forms.Record(
         form=5,
         values={
-            "incident_name": "Winter Storm Delta",
+            "incident_name": "Storm Delta",
             "op_from": "K2XYZ NC",
-            "procedures": "Check in 146.520 hourly Z.",
-            "prepared_name": "Alex Morgan",
+            "procedures": "Check in hourly Z.",
+            "prepared_name": "A. Morgan",
         },
+        box=(8, 8, 464, 444),
     )
-    b = Builder(320, 240)
+    b = Builder(480, 460)
     doc = b.build()
     doc.append(forms.chunk(rec))
     return doc
@@ -305,7 +312,8 @@ def b8():
             ["1842", "W1QTH", "Sam Ortiz", "Quarry Ridge, WA"]]
     b = Builder(640, 340)
     b.text(320, 34, "Net log — interpretation: weekly check-in summary (fictional)", size=13, align="c")
-    b.table(80, 70, [90, 110, 150, 160], 34, rows, header=["UTC", "Call", "Name", "Location"])
+    b.table(80, 70, [90, 110, 150, 170], 34,
+            [["UTC", "Call", "Name", "Location"]] + rows)
     b.text(320, 306, "Assumptions: check-in net, Sat Dec 5 2026, K2XYZ net control.", size=9, align="c")
     return b.build()
 
@@ -354,6 +362,7 @@ def c3():
             ],
             "prepared_name": "Riley Sam",
         },
+        box=(16, 16, 608, 748),
     )
     b = Builder(640, 780)
     doc = b.build()
@@ -370,7 +379,7 @@ def c4():
     b.text(280, 56, "K2XYZ — Cedar Falls Amateur Radio Club", size=17, align="c")
     b.text(280, 92, "Meetings: first Saturday, 1900 local, club shack (fictional)", size=11, align="c")
     b.qr(430, 260, 5, url, ecc="M")
-    b.text(487, 352, "scan for club page", size=9, align="c")
+    b.text(487, 352, "scan for club page", size=10, align="c", fill="#dce6f2")
     b.link(60, 140, 300, 40, url)
     b.text(210, 166, "club website (click)", size=12, align="c")
     b.link(60, 210, 300, 40, "mailto:club@example.org")
@@ -384,8 +393,8 @@ def c5():
     # page 0: simple QSL-style summary
     b.rect(0, 0, 480, 360, fill="#f7fbff")
     b.text(240, 40, "K2XYZ / WA4XAB — 14.230 MHz FT8 (fictional)", size=14, align="c")
-    b.table(90, 90, [160, 160], 36, [["Date", "2026-12-05"], ["UTC", "1432"], ["RST", "-12 / -08"]],
-            header=["Field", "Value"])
+    b.table(90, 90, [160, 160], 36,
+            [["Field", "Value"], ["Date", "2026-12-05"], ["UTC", "1432"], ["RST", "-12 / -08"]])
     b.new_page("Map + beacon")
     # page 1: map with rotating beacon sweep around the summit
     m = maps.MapBuilder(b)
@@ -423,8 +432,8 @@ def c6():
 def c7():
     rows = [["K2XYZ", "18", "1.8"], ["WA4XAB", "15", "1.6"], ["KA0XTT", "12", "1.3"]]
     b = Builder(360, 280)
-    b.text(180, 26, "Cedar Falls Contest — scoreboard (fictional)", size=12, align="c")
-    b.table(40, 52, [90, 70, 70], 30, rows, header=["Call", "QSOs", "Score"])
+    b.text(180, 26, "Cedar Falls Contest scoreboard", size=12, align="c")
+    b.table(40, 52, [90, 70, 70], 30, [["Call", "QSOs", "Score"]] + rows)
     b.qr(268, 190, 3, "K2XYZ scoreboard 12/05/2026")
     b.link(40, 240, 200, 28, "https://example.org/k2xyz/scoreboard")
     b.text(140, 257, "full standings (click)", size=9, align="c")
@@ -435,7 +444,7 @@ def c7():
 def c8():
     b = Builder(480, 360)
     b.rect(0, 0, 480, 360, fill="#10233f")
-    b.text(240, 40, "Interpretation: stateful = animated beacon sweep (fictional)", size=12, align="c")
+    b.text(240, 40, "Stateful = animated beacon sweep", size=13, align="c")
     with b.obj(3, (240, 200)):
         b.line(240, 200, 400, 200, stroke="#ffd23f", width=4)
         b.circle(240, 200, 10, fill="#c0392b")

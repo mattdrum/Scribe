@@ -3,5 +3,6 @@
   {"name": "unknown switch", "spec": {"template": 1, "slots": {"call": "W1AW"}, "switches": [[99, 1]]}, "hex": "280101630141010768db10"},
   {"name": "library version", "spec": {"template": 1, "slots": {"call": "W1AW"}, "lib_version": 2}, "hex": "48020141010768db10"},
   {"name": "unknown header key", "spec": {"template": 1, "slots": {"call": "W1AW"}, "header_ext": [[50, "0180"]]}, "hex": "8801013202018041010768db10"},
-  {"name": "logo and combined header", "spec": {"template": 1, "slots": {"call": "W1AW", "logo": "IMAGE 0"}, "lib_version": 2, "style": 3, "theme": 2, "overrides": {"ink": "#123456"}, "switches": [[7, 3], [99, 1]], "header_ext": [[50, "ff"]]}, "hex": "fb0201030201021234560207036301013201ff02060457314157ae05020300"}
+  {"name": "logo and combined header", "spec": {"template": 1, "slots": {"call": "W1AW", "logo": "IMAGE 0"}, "lib_version": 2, "style": 3, "theme": 2, "overrides": {"ink": "#123456"}, "switches": [[7, 3], [99, 1]], "header_ext": [[50, "ff"]]}, "hex": "fb0201030201021234560207036301013201ff02060457314157ae05020300"},
+  {"name": "cached image SHA-256 prefix", "spec": {"template": 1, "slots": {"logo": "hash 0001020304050607"}}, "hex": "080101ae050a04010001020304050607"}
 ]

@@ -42,6 +42,24 @@ def test_keyed_headers(case):
     assert tplref.encode(expected) == raw
 
 
+def test_version_zero_and_cached_image_boundaries():
+    with pytest.raises(ValueError, match="version zero"):
+        tplref.decode(bytes.fromhex("48001b00"))
+    with pytest.raises(ValueError, match="version zero"):
+        tplref.encode(tplref.TplRef(27, lib_version=0))
+    for body in ("04", "040100010203040506", "0401000102030405060708"):
+        raw = bytes.fromhex(body)
+        with pytest.raises(ValueError):
+            tplref.decode(bytes.fromhex("080101ae05") + bytes([len(raw)]) + raw)
+    # An unknown algorithm is opaque within its field, even before a known slot.
+    raw = bytes.fromhex("080102ae050304feaa4c05")
+    ref = tplref.decode(raw)
+    assert ref.unknown_slots == [171]
+    assert ref.slots == {"power_w": 5}
+    message = encode(Doc([Chunk("x", ext_id=67, data=raw)]))
+    assert encode(decode(message)) == message
+
+
 def test_alpha_alias_roundtrip():
     for alias in range(1, 27):
         # Historical literal alpha tstr for N0CALL. Independent of today's writer.

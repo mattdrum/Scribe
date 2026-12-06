@@ -65,6 +65,8 @@ def encode(ref: TplRef) -> bytes:
     if flags & 4:
         w.u(ref.pack_id)
     if flags & 64:
+        if ref.lib_version == 0:
+            raise ValueError("invalid library version zero")
         wire._uint(w, ref.lib_version)
     w.u(ref.template)
     if flags & 16:
@@ -111,6 +113,8 @@ def decode(data: bytes, *, fuel=None) -> TplRef:
         raise ValueError("reserved TPLREF flag bits set")
     pack_id = r.u() if flags & 4 else 1
     lib_version = r.u() if flags & 64 else None
+    if lib_version == 0:
+        raise ValueError("invalid library version zero")
     tid = r.u()
     style = r.u() if flags & 16 else None
     theme = r.u() if flags & 1 else None

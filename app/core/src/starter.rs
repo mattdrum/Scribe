@@ -408,7 +408,12 @@ fn decode_keyed_value(slot: &Value, value: WireValue) -> Result<Option<SlotVal>,
             let mut body = R::new(bytes);
             let kind = body.size()?;
             let Some(label) = kind.checked_sub(1).and_then(|i| IMAGE_KINDS.get(i)) else { return Ok(None) };
-            let arg = if kind == 4 { hex(body.raw(8)?) } else { body.u()?.to_string() };
+            let arg = if kind == 4 {
+                if body.u8()? != 1 { return Ok(None); }
+                hex(body.raw(8)?)
+            } else {
+                body.u()?.to_string()
+            };
             if body.more() { return Err(ReadError("trailing image reference bytes".into())); }
             SlotVal::Text(format!("{label} {arg}"))
         }
@@ -460,6 +465,7 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
     }
     let pack_id = if flags & 4 != 0 { r.u()? } else { 1 };
     let lib_version = if flags & 64 != 0 { Some(r.u()?) } else { None };
+    if lib_version == Some(0) { return Err(ReadError("invalid library version zero".into())); }
     let template = r.u()?;
     let style = if flags & 16 != 0 { Some(r.u()?) } else { None };
     let theme = if flags & 1 != 0 { Some(r.u()?) } else { None };
@@ -974,7 +980,7 @@ fn encode_ref(spec: &Value, template: u64, theme: Option<u64>) -> Result<Vec<u8>
     let overrides = overrides_of(spec);
     let mut w = Vec::new();
     let style = spec.get("style").map(|v| v.as_u64().ok_or("invalid style")).transpose()?;
-    let version = spec.get("lib_version").map(|v| v.as_u64().ok_or("invalid library version")).transpose()?;
+    let version = spec.get("lib_version").map(|v| v.as_u64().filter(|&n| n != 0).ok_or("invalid library version")).transpose()?;
     let switches: Vec<(u64, u64)> = spec.get("switches").map(|v| serde_json::from_value(v.clone()))
         .transpose().map_err(|_| "invalid switches")?.unwrap_or_default();
     let extensions: Vec<(u64, String)> = spec.get("header_ext").map(|v| serde_json::from_value(v.clone()))
@@ -1052,6 +1058,7 @@ fn write_keyed_slot(w: &mut W, slot: &Value, value: &Value) -> Result<(), String
             body.u(kind as u64);
             if kind == 4 {
                 let digest = decode_hex(arg).filter(|v| v.len() == 8).ok_or("expected 8-byte cached image hash")?;
+                body.u8(1); // SHA-256 prefix
                 body.b.extend_from_slice(&digest);
             } else {
                 body.u(arg.parse().map_err(|_| "invalid image reference index")?);
@@ -1382,6 +1389,20 @@ mod receiver_tests {
                 assert_eq!(&restored[key], expected, "{}", case["name"]);
             }
         }
+    }
+
+    #[test]
+    fn version_zero_and_cached_image_boundaries() {
+        let _request = crate::fuel::Scope::enter();
+        assert!(decode_ref(&decode_hex("48001b00").unwrap()).is_err());
+        assert!(encode_ref(&json!({"lib_version": 0}), 27, None).is_err());
+        for body in ["04", "040100010203040506", "0401000102030405060708"] {
+            let raw = format!("080101ae05{:02x}{body}", body.len() / 2);
+            assert!(decode_ref(&decode_hex(&raw).unwrap()).is_err(), "{body}");
+        }
+        let r = decode_ref(&decode_hex("080102ae050304feaa4c05").unwrap()).unwrap();
+        assert!(!r.slots.contains_key("logo"));
+        assert!(matches!(r.slots.get("power_w"), Some(SlotVal::Text(n)) if n == "5"));
     }
 
     #[test]

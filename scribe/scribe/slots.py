@@ -373,6 +373,7 @@ def encode_field(slot, value):
             digest = bytes.fromhex(arg)
             if len(digest) != 8:
                 raise ValueError("expected 8-byte cached image hash")
+            w.u8(1)  # SHA-256, truncated to eight bytes for the image selector
             w.raw(digest)
         else:
             wire._uint(w, int(arg))
@@ -434,7 +435,13 @@ def decode_fields(fields):
             if not 1 <= kind <= len(IMAGE_KINDS):
                 unknown.append(field.slot_id)
                 continue
-            arg = body.raw(8).hex() if kind == 4 else body.u()
+            if kind == 4:
+                if body.u8() != 1:
+                    unknown.append(field.slot_id)
+                    continue
+                arg = body.raw(8).hex()
+            else:
+                arg = body.u()
             if body.more():
                 raise ValueError("trailing image reference bytes")
             value = f"{IMAGE_KINDS[kind - 1]} {arg}"

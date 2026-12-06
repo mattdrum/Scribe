@@ -1,13 +1,31 @@
 NIGHT FIELD DESIGN NOTES
 
-The two marks share the same dark tile, blunt tapered fountain pen, and amber nib. They should feel like a pair without looking interchangeable.
+Matthew approved this artwork for downstream integration. Keep the original
+SCRIBE mint (#8FE8BD) and QUILL dusty coral (#E4A194) on both light and dark
+surfaces. The amber nib and QUILL's three stepped signal arcs are unchanged.
+Light pages do not get a recolored mark.
 
-SCRIBE: The mint S is drawn around the pen. Use the mint mark across the editor, document materials, and the showcase.
+The pen points down-left for SCRIBE and down-right for QUILL. Keep QUILL's
+original pen paths, angle and crossing positions: the ring passes over the
+barrel at upper left; the nib comes forward at lower right. SCRIBE's pen
+sits in front of its letter. Both marks use matching charcoal outlines and
+the same clear edge-to-edge separation at the crossings. The gaps are true
+cutouts. On the 128-unit master, clearance is 2.35 units outside the outline;
+on the 16/24 px drawings it is optically widened to 3.7 master units. The
+small drawings keep the silhouette but omit details that cannot read at
+those sizes. QUILL uses two arcs at 16/24 px.
 
-QUILL: The dusty coral ring (#E4A194) distinguishes the Q from the amber nib. Three stepped amber arcs follow the upper-right radius, with no dot. The pen passes through the ring; the dark gaps keep the barrel and nib from blending into the letter.
+The light mark gives the nib slit and breather hole a dark backing. This
+fill is confined to the nib; all other clearances remain transparent. Dark
+variants leave the slit and breather open at full size. Marks and lockups
+have RGBA PNGs at 1024 px wide. Standalone icon tiles remain opaque.
 
-Startup: The desktop and phone layouts are quiet. Keep only the product name and its existing descriptive line: "Compact documents for low-bandwidth links" for SCRIBE and "Weak-signal modem and net control" for QUILL. Do not add these design notes to the visible graphics.
+Startup artwork has only the project name and short descriptor. The
+showcase is a separate editable SCRIBE drawing, not a startup screen.
+It retains the illustrated map, form, schematics, dimensional drawings,
+charts, custom art, model, and QSL examples. The satellite backdrop in
+the showcase is not part of the standalone 287-byte map payload.
 
-Showcase and social: These are separate from the startup screens. Preserve the layout, examples, and measured payload captions. The poster is an editable SCRIBE drawing; the satellite backdrop is not part of the standalone map payload. The refreshed exports use the approved SCRIBE mark.
-
-Sources: Keep the editable .scribe-asm and native .sbrd artwork beside the SVG and PNG exports. The media pack itself does not wire assets into the apps.
+Use the SVG masters and the size-hinted export sources for regeneration.
+The .scribe-asm and .sbrd files remain editable; no new wire features or
+metadata were added. No app or website is wired by this media pack.

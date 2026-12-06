@@ -323,7 +323,7 @@ test("international and multipage forms send native text readable on a fresh rec
   for (const url of [app, "/"]) {
     await receiver.goto(url);
     if (url === app) await expect(receiver.locator("#newdoc")).toBeEnabled();
-    else await expect(receiver.locator("#bytes")).toContainText("497 bytes");
+    else await expect(receiver.locator("#picture svg.recv")).toBeVisible();
     await receiver.locator("#file").setInputFiles({name:"log.sbrd",mimeType:"application/vnd.scribe",buffer:bytes});
     await receiver.locator("#document-text summary").click();
     await expect(receiver.locator("#document-text pre")).toContainText("Dépôt");

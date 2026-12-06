@@ -1,10 +1,24 @@
 # ADR 0051 (draft): versioned form records, layouts, replies and approvals
 
-**Review checkpoint: S2. Not allocated or implemented.** This draft is
+**Review checkpoint: S3 review pending (S2 decisions ratified). Not allocated or implemented.** This draft is
 prepared on main with the [WP1 baseline approved in writing at 057203e](https://github.com/mattdrum/Scribe/tree/057203e3a845bcec56d7618af4830016a59f4d42)
 as a dependency for activation, not a dependency for reading or testing
 the proposal. Nothing in this PR changes a production encoder, decoder,
 dictionary, authority policy, public build, or transmitted format.
+
+## Ratified S2 decisions
+
+1. Add bounded revision 2 inside ext 68. Leave revision 1 and the existing 12 B profile ACK untouched.
+2. Bind core forms by immutable dictionary/form ID and edition; third-party bindings also require the exact 32 B dictionary SHA-256.
+3. Generate a bound drawing from the record; hide only a verified match on v2 readers. Carry the drill marker in the record header; slot 199 is only for documents without ext 68.
+4. Admit at most 64 KiB per logical record and 8 KiB per UTF-8 string. These limits are raise-only; see the admission rules below.
+5. Leave REF approve and deliver relations reserved with no emission before a separate authority ADR.
+6. Defer figure and quantity selectors. This draft assigns neither, authorizes no emission, and keeps their research layouts non-normative.
+7. Preserve sender units using a frozen unit table. Conversion is display-only and never changes the stored value or signature preimage.
+
+Ratification does not allocate IDs, qualify new record emission, or authorize
+the WP3 gallery. WP3 may begin only after this revision passes review and
+only within the previously approved scope.
 
 ## Context and alternatives
 
@@ -58,9 +72,8 @@ exact SHA-256 of the installed manifest entry. Identity is
 `(dictionary, dict_version, hash, form_id, edition)` for non-core. For core
 it is `(4, form_id, edition)`; the shipped immutable manifest maps that
 tuple to exactly one schema/label snapshot. An incompatible edit gets a new
-edition and does not mutate that tuple. S2 must confirm whether binding all
-core editions in that table is adequate or whether core also needs an
-explicit hash. Edition is strictly positive, append-only per form; it is
+edition and does not mutate that tuple. No hash is carried for the core tuple.
+Edition is strictly positive, append-only per form; it is
 not guessed from the display string (FEMA v3/v3.1) or date.
 
 A non-core receiver without the exact binding, or any receiver seeing an
@@ -112,7 +125,7 @@ old-reader behavior in every viewer are emission gates.
 | Type byte | Meaning | Exact value body, before its outer length |
 |---:|---|---|
 | 1 | text | exact UTF-8, no additional length; no silent transliteration or NFC rewrite |
-| 2 | signed scalar | `s integer`; the schema declares scale; this is dimensionless only. Use 13 for integer hertz, 14 for explicit units, and 1 for unrepresentable exact spelling |
+| 2 | signed scalar | `s integer`; the schema declares scale; this is dimensionless only. Use 13 for integer hertz, or 1 for exact spelling not representable as 13 |
 | 3 | date | `s days` since 2025-01-01 UTC; convert a v1 date from its existing 2020 epoch without reinterpreting v1 bytes |
 | 4 | wall time | `u minute, b zone`; 0–1439, zones 0 unspecified/1 explicit local/2 UTC, never infer a UTC conversion |
 | 5 | absolute time | `s seconds` from 2025-01-01T00:00:00Z per R64-09; separate local draft time remains typed text until operator confirms a zone |
@@ -122,11 +135,13 @@ old-reader behavior in every viewer are emission gates.
 | 9 | checkbox | `b 00` explicitly unchecked or `01` checked; omitted field means unset. Three semantic states cannot fit one bit without presence. |
 | 10 | checks | `u n, n×u index` for strictly increasing checked IDs, each positive; explicit none is `00`; absent means unset. Schema caps ≤64 list entries. Unknown positive index has numerical view but is outside the known list and does not count as a valid checked option. |
 | 11 | declarant | `str name, str position, s seconds` as type 5; name required, each text operand ≤128 UTF-8 bytes. UI: “sender states” only. Not proof that the named person signed or authorized an action. |
-| 12 | figure | `b kind, u ref, str caption`; kind 1 existing internal draw/symbol reference, 2 existing internal map record index, 3 existing internal raster/IMAGE index; no URL. The named parent document and referenced object must be admitted and complete. Selector namespace for each kind is to be pinned by vectors before use. |
+| 12 | figure (held; research only) | `b kind, u ref, str caption`; kind 1 existing internal draw/symbol reference, 2 existing internal map record index, 3 existing internal raster/IMAGE index; no URL. The named parent document and referenced object must be admitted and complete. Selector namespace for each kind is to be pinned by vectors before use. |
 | 13 | frequency | `u hertz`; exact integer, no raw tuning command. V1 stores units of 100 Hz for an exact typed frequency; convert by checked multiplication by 100, never copying its numeric operand. Use 1 if exact spelling cannot be retained. |
-| 14 | quantity | `u unit, s numerator, u denominator, str original`; positive denominator, minimum terms, unit from the frozen registry. For a frequency use 13 when exactly representable as integer hertz and spelling can be retained; 14 is for fractional/sender-unit quantities. Original optional spelling is an empty string only when the exact intended textual representation is recoverable. Store sender's units; conversion switch 11 is display only. |
+| 14 | quantity (held; research only) | `u unit, s numerator, u denominator, str original`; positive denominator, minimum terms, unit from the frozen registry. For a frequency use 13 when exactly representable as integer hertz and spelling can be retained; 14 is for fractional/sender-unit quantities. Original optional spelling is an empty string only when the exact intended textual representation is recoverable. Store sender's units; conversion switch 11 is display only. |
 
-Type 12 is held if any drawing/map reference kind is ambiguous: a
+The proposed 12 and 14 layouts are cost-study sketches only. No v2
+writer may emit them and a v2 receiver skips them as opaque bounded fields.
+For future figure work, selector scope must be unambiguous: a
 reader must not guess the same numeric ID means the same object across
 contexts. Render Core vector figures when supported; Core raster is an
 inert placeholder and caption plus the separately qualified bound ALT.
@@ -182,15 +197,24 @@ descriptor capacities, never from a sender-allocated page array.
 No overlaps except explicitly declared nested areas; right/bottom extents
 must fit the page with checked addition. Proposed ceilings: 64 pages
 total, 64 layout blocks/page, 16 repeating regions, 256 fields, 256 rows and 4,096 cells cumulatively across tables per record,
-32 cells/row, with a separate document-global production ledger, 16 KiB per string, 128 KiB
-per record plus cumulative input/work/pixel limits. Bound descriptor
+32 cells/row, with a separate document-global production ledger. The
+revision-2 string limit is 8,192 UTF-8 bytes (not code points, excluding
+length prefix); the revision-2 record limit is 65,536 bytes of logical
+ext 68 body including its revision and header, excluding outer framing.
+Validate the logical size after bounded decompression if applicable and
+before parsing fields. A body exactly at the limit is admissible; one
+byte past rejects the record. A string past the cap in a bounded field
+degrades that field or cell. The two ceilings are raise-only: a later
+approved and qualified revision or profile may advertise higher capacity;
+no sender assumes it and the revision-2 contract is not lowered.
+Cumulative input/work/pixel limits still apply independently. Bound descriptor
 admission before compilation and ledger debit visits, lookups, row
 expansion, text measurement and staging. A cell with a valid boundary
 but an unknown/invalid value (including nested table type) stays opaque;
 other cells in that table still display. A table whose row or cell framing
 cannot be bounded, is out of order, or exceeds a structural table budget
 degrades that whole bounded table field; independent fields survive.
-Admitted attempted row/cell charges are not refunded. Values are provisional and
+Admitted attempted row/cell charges are not refunded. Other numerical ceilings remain provisional and
 subject to P3-BOUNDS; one-past cases, sums across successive records,
 independent siblings and reset/recovery must be tested. Repeated labels
 and rows must never consume unbounded work or silently clip. Layout
@@ -273,8 +297,9 @@ Relations 7 and 8 remain reserved: no emission or effect pending a
 separate authority ADR. For review only, reserve the possible purposes
 approve and deliver (extended offsets 0 and 1). Proposed selector kind 7
 `form-field` body is `u form_id,u edition,u field_id` and targets only
-single-valued fields. Typed tables, rows, columns and multi-selection groups are not addressable
-by selector 7; an attempted table target is unresolved, not coerced.
+admitted, understood single-valued fields. Typed tables, rows, columns,
+multi-selection groups, and opaque held/unknown fields are not addressable.
+Such targets are unresolved, not coerced.
 Relation 9 remains the current unknown test. Selector applies only if the
 exact verified target has one unambiguous matching form record/field.
 Ambiguous same-ID repetitions show document-level notice and never apply
@@ -303,8 +328,8 @@ not transport ACK meanings.
 ## Acceptance and gates
 
 - [Proposed offline vectors](../../conformance/wp2-provisional/README.md):
-  bounded fields and table rows, tri-state, checked set, typed name, figure,
-  dated enum, distinct numeric units, unknown edition/namespace/type,
+  bounded fields and table rows, tri-state, checked set, typed name,
+  dated enum, unknown edition/namespace/type (including held figure and quantity),
   malformed value/sibling, and REF layout/unknown relation/ACK.
 - Before authoring v2: exact Python/Rust/browser parity; legacy revision 1
   byte goldens; old-reader read of drawn fallback, no duplicate rendering,
@@ -316,11 +341,8 @@ not transport ACK meanings.
   NTS label tables, measured SKYWARN field list and all catalog “verify”
   claims before adoption. Winlink V1 export is text and PDF only, no XML
   or imports. 20 real encoder and annotated PDF goldens are WP4, not here.
-- **S2 decisions**: accept or revise ext 68 record revision vs new ext ID;
-  core dictionary implicit binding, local numeric ceilings, on-air fallback
-  and marker placement, REF relation/selector numbers and authority
-  hold, figure selectors, and G44 sender-unit encoding. No assignments,
-  production code, or WP3 gallery enabled by this draft.
+- **S3**: This revision awaits written review. No assignments,
+  production code or WP3 gallery are enabled by this draft.
 
 ### Hold for a later, separately approved library pass
 

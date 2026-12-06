@@ -7,7 +7,8 @@ from types import SimpleNamespace
 
 from scribe import format as F, forms, refs
 from scribe.builder import Builder
-from scribe.svgio import to_svg
+from scribe.render import Interpreter
+from scribe.svgio import SvgBackend
 
 from check import drill_state, pack_record, unpack_record
 
@@ -132,7 +133,12 @@ def main():
         prod = F.decode(carried,policy="best-effort")
         i = next(i for i,c in enumerate(prod) if c.type=="x" and c.ext_id==68 and c.data==ext.data)
         assert assess(flagged,prod[i+1],row.get("installed",True)) == row["v2"]
-        svg=to_svg(prod,hershey_paths=False)
+        backend = SvgBackend(False, False)
+        old = Interpreter(backend)
+        old.run(prod)
+        assert any("Form record uses a form" in warning for warning in old.warnings)
+        assert not old.incomplete
+        svg = backend.svg()
         assert SIBLING in svg
         assert ("GENERAL MESSAGE / EXERCISE" in svg) == row["old_draw"]
         assert ("Confirm receipt." in svg) == row["old_draw"]

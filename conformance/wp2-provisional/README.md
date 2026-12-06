@@ -19,7 +19,10 @@ any new wire encoding. Relation numbers 7/8 appear only as reserved unknowns.
   varints, and the difference between an isolated bad cell, degraded table,
   and rejected outer record. The schema-property pass exercises accepted
   combinations and complete-body consumption without assuming malformed
-  receiver input is ever passed to an encoder.
+  receiver input is ever passed to an encoder. Generated boundary tests
+  exercise 65,536/65,537 record bytes and 8,192/8,193 UTF-8 string bytes,
+  with a sibling kept on isolated string degradation. Held figure and
+  quantity values are opaque, not available to v2 authoring.
 - The production cross-check calls `forms.py` for v1 and verifies that it
   doesn't interpret the unassigned revision. Complete review envelopes
   prove the old Python renderer still shows the drill drawing and independent

@@ -2,7 +2,6 @@
 from datetime import date
 from dataclasses import dataclass
 import json
-from math import gcd
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -30,9 +29,13 @@ def counted(b):
     return u(len(b)) + b
 
 
+MAX_STRING_BYTES = 8 * 1024
+MAX_RECORD_BYTES = 64 * 1024
+
+
 def txt(v):
     b = v.encode("utf-8")
-    need(len(b) <= 16384)
+    need(len(b) <= MAX_STRING_BYTES)
     return b
 
 
@@ -67,7 +70,7 @@ class R:
 
     def str(self):
         n = self.uint()
-        need(n <= 16384)
+        need(n <= MAX_STRING_BYTES)
         return self.take(n).decode("utf-8")
 
     def end(self):
@@ -119,16 +122,9 @@ def pack_type(t, v, nested=False, budget=None):
         name, position, stamp = v
         need(bool(name) and len(txt(name)) <= 128 and len(txt(position)) <= 128)
         return counted(txt(name))+counted(txt(position))+s(stamp)
-    if t == 12:
-        need(v[0] in (1,2,3))
-        return bytes([v[0]])+u(v[1])+counted(txt(v[2]))
     if t == 13:
         return u(v)
-    if t == 14:
-        unit,num,den,raw=v
-        need(unit > 0 and den > 0 and gcd(num,den)==1)
-        return u(unit)+s(num)+u(den)+counted(txt(raw))
-    need(15 <= t <= 255)
+    need(t in (12, 14) or 15 <= t <= 255)
     return bytes.fromhex(v)
 
 
@@ -148,7 +144,7 @@ def pack_fields(items, limit, nested, budget):
 def unpack_type(t,b,nested,budget):
     r=R(b)
     if t==1:
-        need(len(b)<=16384)
+        need(len(b)<=MAX_STRING_BYTES)
         return b.decode("utf-8")
     if t in (2,3,5):
         v=r.sint()
@@ -176,13 +172,9 @@ def unpack_type(t,b,nested,budget):
         v=[r.uint() for _ in range(n)]
     elif t==11:
         v=[r.str(),r.str(),r.sint()]
-    elif t==12:
-        v=[r.byte(),r.uint(),r.str()]
     elif t==13:
         v=r.uint()
-    elif t==14:
-        v=[r.uint(),r.sint(),r.uint(),r.str()]
-    elif 15<=t<=255:
+    elif t in (12, 14) or 15<=t<=255:
         return b.hex()
     else:
         raise ValueError("invalid type")
@@ -227,12 +219,12 @@ def pack_record(rec):
         need(marker in (1,2,3))
         out.append(marker)
     out.extend(pack_fields(rec["fields"],256,False,TableBudget()))
-    need(len(out)<=131072)
+    need(len(out)<=MAX_RECORD_BYTES)
     return bytes(out)
 
 
 def unpack_record(b):
-    need(len(b)<=131072)
+    need(len(b)<=MAX_RECORD_BYTES)
     r=R(b)
     need(r.byte()==2)
     flags=r.byte()
@@ -285,7 +277,9 @@ def field_target(selector, records):
     if len(matched) != 1:
         return "unresolved"
     item = next((x for x in matched[0]["fields"] if x[0] == field), None)
-    return "single field" if item is not None and item[1] not in (8, 10) else "unresolved"
+    return ("single field" if item is not None
+            and item[1] in (1, 2, 3, 4, 5, 6, 7, 9, 11, 13)
+            and not isinstance(item[2], dict) else "unresolved")
 
 
 def ref(rel, identity, selector=None):

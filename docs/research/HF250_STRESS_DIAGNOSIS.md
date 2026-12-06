@@ -4,6 +4,8 @@
 
 **Compatibility.** The accepted change is receiver-only. Nothing on air changes. Existing transmitters send the same preamble, postamble, DATA and ACK waveforms and bytes. Old receivers stay compatible and retain their existing performance.
 
+The follow-up measures the ceiling, changing-rate oscillators, integrity, ACK delays and ARM receiver cost. [Package E hardening study](HF250_RECEIVER_HARDENING.md)
+
 ## Complete-object comparison
 
 Each cell gives **byte-exact objects delivered out of 400 / median seconds among deliveries**. The first four receivers, inputs and scoring rules come from #90. The fifth uses the same HF250 signals in both directions with the marker retry enabled. The entire 2,048 B object must survive two M2 transfers. The combined-stress rows include all three sizes at both SNRs. All sizes, p95 times and paired delivery differences are available in the result file. [Object results](../../tools/sim/quill/stress/objects.csv) · [Original four profiles](../../tools/sim/quill/object_results.csv)

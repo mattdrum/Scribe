@@ -2,6 +2,13 @@ import {expect, test} from "@playwright/test";
 import {readFile} from "node:fs/promises";
 
 const app = "http://127.0.0.1:4187/";
+// The public editor opens the catalog's qsl sample. Its size follows that file.
+async function startupSampleLabel() {
+  const samples = JSON.parse(await readFile(new URL("../samples.json", import.meta.url)));
+  const startup = samples.find(item => item.id === "qsl");
+  const bytes = await readFile(new URL("../../" + startup.path, import.meta.url));
+  return bytes.length.toLocaleString("en-US") + " bytes";
+}
 test.use({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
 async function radioStub(page) {
   await page.addInitScript(() => {
@@ -323,7 +330,7 @@ test("international and multipage forms send native text readable on a fresh rec
   for (const url of [app, "/"]) {
     await receiver.goto(url);
     if (url === app) await expect(receiver.locator("#newdoc")).toBeEnabled();
-    else await expect(receiver.locator("#bytes")).toContainText("497 bytes");
+    else await expect(receiver.locator("#bytes")).toHaveText(await startupSampleLabel());
     await receiver.locator("#file").setInputFiles({name:"log.sbrd",mimeType:"application/vnd.scribe",buffer:bytes});
     await receiver.locator("#document-text summary").click();
     await expect(receiver.locator("#document-text pre")).toContainText("Dépôt");

@@ -7,6 +7,10 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 - A [draft geographic marker object](docs/adr/proposed-map-marker-objects.md) prices scattered points, native track/area bindings, and both attributed and source-linked summaries using the Exchanges REF proposal. The four receiver styles have offline review sheets. Wire adoption awaits an approved ADR.
 
+## Proposed for review
+
+- HF station draft adds a versioned local rig library and an operator-armed Python console for conducted qualification.
+
 ## What you get
 
 - Template-card writers measure plain keyed fields, compact groups and short tags and send the smallest encoding. All 26 starter references are smaller than alpha, and CI checks sparse cards against the same-input alpha size. Python, native Rust and the browser still read historical alpha cards.

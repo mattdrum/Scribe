@@ -75,6 +75,7 @@ function showRadio() {
   $("fm-status").hidden = !nativeRadio || !fmMode;
   $("fm-send").hidden = !nativeRadio || !fmMode;
   $("rx-status").hidden = nativeRadio || !fmMode;
+  $("rx-open").hidden = nativeRadio;
   $("radio-send").hidden = $("browser-ptt").hidden = nativeRadio || !fmMode;
   updateRadio?.();
   $("send-transport-label").hidden = mode !== "send";
@@ -320,6 +321,8 @@ function viewOf(bytes, t, page, extra) {
 const showMapDetail = mapDetail();
 
 function applyPan() {
+  $("zoom-in").disabled = pan.z >= 8;
+  $("zoom-out").disabled = pan.z <= 0.15;
   const fitted = current?.fitPan;
   $("reset-view").hidden = !current || !(editor.differsFromReceipt() || (fitted &&
     (pan.x !== fitted.x || pan.y !== fitted.y || pan.z !== fitted.z)));

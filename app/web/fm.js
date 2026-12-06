@@ -91,8 +91,8 @@ function refresh() {
   localStorage.setItem("scribe-fm-call", callsign());
   let a = null;
   try { a = estimate(); } catch (e) { a = null; }
-  $("fm-send").disabled = !a || !canSend() || !callsign();
-  $("fm-send").dataset.reason = !a ? "Open a valid card" : "Enter your callsign";
+  $("fm-send").disabled = !a || !canSend() || !callsign() || a.data > 64;
+  $("fm-send").dataset.reason = !a || !canSend() ? "Open a valid card" : !callsign() ? "Enter your callsign" : "The card exceeds 64 data frames";
   $("fm-text-send").disabled = !callsign() || !$("fm-text").value.trim() || new TextEncoder().encode($("fm-text").value).length > 170;
   $("fm-listen").disabled = !listening && !callsign();
   const path = $("fm-path").value === "cable"
@@ -152,6 +152,7 @@ async function sendText() {
     status(await invoke("transmit_text", {callsign: call, text, leadS, cw}));
     chatMessage(call + " (you)", text);
     if ($("fm-text").value === text) $("fm-text").value = "";
+    refresh();
   } catch (e) { status(e.message || String(e)); }
 }
 

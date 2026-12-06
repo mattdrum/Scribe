@@ -38,6 +38,8 @@ const commands = {
   "remove-preset": ["Remove the selected setup", "Select a saved setup"],
   "lookup-custom": ["Insert your wording in the drawing", "Enter the text to insert"],
   "forget-answers": ["Forget saved defaults for this form", "This version has no remembered answers"],
+  "zoom-in": ["Zoom in", "The card is at maximum zoom"],
+  "zoom-out": ["Zoom out", "The card is at minimum zoom"],
   "orbit-reset": ["Restore the original 3D view", "The model is already in its original orientation"],
   "use-current": ["Use the open card for this send", "Open a card first"],
   "fm-listen": ["Listen for FM bulletins", "Enter your callsign"],

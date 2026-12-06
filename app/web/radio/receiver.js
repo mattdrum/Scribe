@@ -32,15 +32,23 @@ export function radioControls({ getBytes, validate, open, stopPlayback, review, 
   let active, bulletin, reviewing = false;
   function availability() {
     if (reviewing || active && !active.listening) return;
-    const missingCall = !call.value.trim();
+    const full = call.value.trim().toUpperCase();
+    const slash = full.indexOf("/");
+    const base = slash < 0 ? full : full.slice(0, slash);
+    const suffixBytes = slash < 0 ? 0 : new TextEncoder().encode(full.slice(slash)).length;
+    const callProblem = !base.trim() ? "Enter your callsign" :
+      !/^[A-Z0-9 ]+$/.test(base.slice(0, 9)) || suffixBytes > 16 ? "Check the callsign and suffix" : "";
+    const document = canSend() ? getBytes() : null;
+    const header = document && FILE_MAGIC.every((byte,i) => document[i] === byte) ? FILE_MAGIC.length : 0;
+    const fits = document && document.length - header + 1 + suffixBytes <= 64 * (85 - 5);
     const reason = active?.listening ? "Stop listening before playing a bulletin" :
-      !canSend() ? "Open a valid card and complete its fields" : missingCall ? "Enter your callsign" : "";
+      !document ? "Open a valid card and complete its fields" : callProblem || (!fits ? "The card exceeds 64 bulletin frames" : "");
     send.disabled = Boolean(reason);
     send.dataset.reason = reason;
     if (chat) {
       const raw = new TextEncoder().encode(chat.input.value);
-      chat.send.disabled = missingCall || !chat.input.value.trim() || raw.length > FM_FRAME_LIMIT;
-      chat.send.dataset.reason = missingCall ? "Enter your callsign" : "Enter a message of 1–170 bytes";
+      chat.send.disabled = Boolean(callProblem) || base.length > 9 || !chat.input.value.trim() || chat.input.value.includes("\0") || raw.length > FM_FRAME_LIMIT;
+      chat.send.dataset.reason = callProblem || (base.length > 9 ? "Use a base callsign of up to 9 characters" : "Enter a message of 1–170 bytes");
     }
   }
   call.addEventListener("input", availability);
@@ -184,7 +192,7 @@ export function radioControls({ getBytes, validate, open, stopPlayback, review, 
         packet = JSON.parse(transmit_frames(bytes, callsign, messageId++ & 255));
         details = {bytes, call: callsign, mode: `FM bulletin · ${packet.frames.length} frames`, action: "Play bulletin"};
       }
-      if (review && !await review(details)) return;
+      if (!await review(details)) return;
       if (active !== previous) return;
       if (previous) stop("Listening paused for playback.");
       session = {resume: Boolean(previous?.listening)};

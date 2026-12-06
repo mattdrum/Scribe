@@ -82,6 +82,7 @@ pub fn edit_frame(raw: &[u8], json: &str) -> Result<Vec<u8>, String> {
         ops,
         &mut EditorReader::new(),
         0,
+        draft.get("_editorSources"),
     )?;
     frame(ty, &w.b)
 }
@@ -136,12 +137,32 @@ struct Spelling<'a> {
     op: Value,
 }
 
+// JavaScript exposes decoded integers above 2^53 through IEEE doubles.
+// If that is the only difference, the received spelling is the exact value.
+fn same_model_value(received: &Value, proposed: &Value) -> bool {
+    if received == proposed {
+        return true;
+    }
+    match (received, proposed) {
+        (Value::Number(a), Value::Number(b)) => {
+            a.as_f64() == b.as_f64()
+                && a.as_f64()
+                    .is_some_and(|v| v.abs() >= 9_007_199_254_740_992.0)
+        }
+        (Value::Array(a), Value::Array(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(l, r)| same_model_value(l, r))
+        }
+        _ => false,
+    }
+}
+
 fn write_operations(
     w: &mut W,
     raw: &[u8],
     ops: &[Value],
     reader: &mut EditorReader,
     depth: u32,
+    origins: Option<&Value>,
 ) -> Result<(), String> {
     if depth > crate::decode::MAX_NEST_DEPTH {
         return Err("nested edit limit".into());
@@ -166,18 +187,43 @@ fn write_operations(
             pending = r.p;
         }
     }
+    let mut used = vec![false; source.len()];
+    let mut matches = vec![None; ops.len()];
+    if let Some(order) = origins.and_then(Value::as_array) {
+        if order.len() != ops.len() {
+            return Err("operation mapping length".into());
+        }
+        for ((op, slot), reference) in ops.iter().zip(matches.iter_mut()).zip(order) {
+            if reference.is_null() {
+                continue;
+            }
+            let pos = reference
+                .as_u64()
+                .or_else(|| reference.get(0)?.as_u64())
+                .and_then(|v| usize::try_from(v).ok())
+                .ok_or("operation source index")?;
+            let entry = source.get(pos).ok_or("operation source extent")?;
+            let taken = used.get_mut(pos).ok_or("operation source extent")?;
+            if !*taken && entry.op.get(0) == op.get(0) {
+                *taken = true;
+                *slot = Some(pos);
+            }
+        }
+    }
     let mut exact = HashMap::<&Value, VecDeque<usize>>::new();
     for (i, entry) in source.iter().enumerate() {
-        exact.entry(&entry.op).or_default().push_back(i);
+        if used.get(i) == Some(&false) {
+            exact.entry(&entry.op).or_default().push_back(i);
+        }
     }
-    let mut used = vec![false; source.len()];
-    let mut matches = Vec::with_capacity(ops.len());
-    for op in ops {
-        let i = exact.get_mut(op).and_then(VecDeque::pop_front);
-        if let Some(i) = i {
+    for (op, slot) in ops.iter().zip(matches.iter_mut()) {
+        if slot.is_some() {
+            continue;
+        }
+        *slot = exact.get_mut(op).and_then(VecDeque::pop_front);
+        if let Some(i) = *slot {
             *used.get_mut(i).ok_or("operation index")? = true;
         }
-        matches.push(i);
     }
     // Anchor opaque bytes from deleted objects to the next surviving source
     // object, retaining their order. New operations have no received spelling.
@@ -209,7 +255,7 @@ fn write_operations(
         }
     }
     pen = Pen::default();
-    for (op, index) in ops.iter().zip(matches) {
+    for (next, (op, index)) in ops.iter().zip(matches).enumerate() {
         let Some(i) = index else {
             enc_op(w, &mut pen, op)?;
             continue;
@@ -220,7 +266,7 @@ fn write_operations(
             }
         }
         let entry = source.get(i).ok_or("operation index")?;
-        if op == &entry.op {
+        if same_model_value(&entry.op, op) {
             if pen == entry.before {
                 w.raw(entry.raw);
                 pen = entry.after;
@@ -228,16 +274,21 @@ fn write_operations(
             }
             let mut probe = R::new(entry.raw);
             let mut trial = pen;
-            if reader.next(&mut probe, &mut trial)?.as_ref() == Some(op) && !probe.more() {
+            if reader.next(&mut probe, &mut trial)?.as_ref() == Some(&entry.op) && !probe.more() {
                 w.raw(entry.raw);
                 pen = trial;
                 continue;
             }
         }
         match op[0].as_str() {
-            Some("SYMDEF" | "REPEAT") => {
-                edit_scope(w, entry.raw, op, reader, depth.saturating_add(1))?
-            }
+            Some("SYMDEF" | "REPEAT") => edit_scope(
+                w,
+                entry.raw,
+                op,
+                reader,
+                depth.saturating_add(1),
+                origins.and_then(|v| v.get(next)).and_then(|v| v.get(1)),
+            )?,
             Some(name) if code_of(name).is_some_and(|(_, fields)| fields == ["!"]) => {
                 edit_delimited(w, entry.raw, op, name)?
             }
@@ -257,6 +308,7 @@ fn edit_scope(
     op: &Value,
     reader: &mut EditorReader,
     depth: u32,
+    origins: Option<&Value>,
 ) -> Result<(), String> {
     let mut r = R::new(original);
     w.u8(r.u8().map_err(|e| e.0)?);
@@ -280,6 +332,7 @@ fn edit_scope(
         body.as_array().ok_or("nested operations")?,
         reader,
         depth,
+        origins,
     )?;
     if len == changed.b.len() {
         w.raw(prefix);
@@ -329,6 +382,16 @@ mod tests {
         assert_eq!(
             edit_frame(&frame(b'S', &old).unwrap(), &proposed.to_string()).unwrap(),
             frame(b'S', &expected).unwrap()
+        );
+    }
+
+    #[test]
+    fn deleting_the_first_of_two_equal_ops_preserves_the_second_spelling() {
+        let original = [0x12, 1, 0x12, 0x81, 0];
+        let draft = json!({"type":"S","ops":[["WIDTH",1]],"_editorSources":[1]});
+        assert_eq!(
+            edit_frame(&frame(b'S', &original).unwrap(), &draft.to_string()).unwrap(),
+            frame(b'S', &[0x12, 0x81, 0]).unwrap()
         );
     }
 

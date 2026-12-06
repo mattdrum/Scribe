@@ -1,102 +1,18 @@
-// Dictionary-4 data entry. The receiver identifies each revision-1 field's
-// original extent. Editing one answer copies all other fields verbatim.
-import { checkInputSize, checkUtf8Size } from "./receive-input.mjs";
-
-const textEncoder = new TextEncoder();
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+import {
+  formRecordCodec,
+  formRevision,
+  revisionNotice,
+} from "./form-record.mjs";
+const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 const present = (value) =>
   Array.isArray(value) ? value.length > 0 : value != null && value !== "";
-
-function uint(n) {
-  let v = BigInt(n);
-  if (v < 0n || v > 0xffffffffffffffffn)
-    throw Error("Form value is out of range.");
-  const bytes = [];
-  do {
-    const low = Number(v & 127n);
-    v >>= 7n;
-    bytes.push(low + (v ? 128 : 0));
-  } while (v);
-  return Uint8Array.from(bytes);
+export function formRecordStatus(host, doc) {
+  const newer = [
+    ...new Set((doc?.chunks ?? []).map(formRevision).filter((v) => v > 1)),
+  ];
+  host.hidden = newer.length === 0;
+  host.textContent = newer.map(revisionNotice).join(" · ");
 }
-function join(parts) {
-  const size = parts.reduce((s, p) => s + p.length, 0);
-  checkInputSize(size);
-  const bytes = new Uint8Array(size);
-  let pos = 0;
-  for (const p of parts) {
-    bytes.set(p, pos);
-    pos += p.length;
-  }
-  return bytes;
-}
-function valueBytes(type, text, enums) {
-  // Exact typed values use the dictionary representation. Revision 1 also
-  // defines a literal escape for every scalar, including dates and places.
-  if (type === "int" && /^(0|[1-9]\d{0,17})$/.test(text))
-    return uint(BigInt(text) << 1n);
-  if (type.startsWith("enum:")) {
-    const i = enums[type.slice(5)]?.indexOf(text) ?? -1;
-    if (i >= 0) return uint(i * 2);
-  }
-  checkUtf8Size(text);
-  const utf8 = textEncoder.encode(text);
-  return join([type === "text" ? [0] : [1, 0], uint(utf8.length * 2), utf8]);
-}
-function fieldBytes(field, answer, enums) {
-  const parts = [uint(field.id)];
-  if (field.type !== "table")
-    return join([...parts, valueBytes(field.type, answer, enums)]);
-  parts.push(uint(answer.length));
-  for (const row of answer) {
-    let mask = 0n;
-    const cells = [];
-    field.cols.forEach((col, i) => {
-      if (!present(row[i])) return;
-      mask |= 1n << BigInt(i);
-      cells.push(valueBytes(col.type, row[i], enums));
-    });
-    parts.push(uint(mask), ...cells);
-  }
-  return join(parts);
-}
-export function recordBytes(schema, enums, answers, original, info) {
-  const fields = new Map(schema.fields.map((f) => [f.id, f]));
-  const rows = [];
-  const existing = new Set();
-  for (const row of info?.fields ?? []) {
-    if (existing.has(row.id))
-      throw Error(
-        "This form has repeated field IDs. Save the received original.",
-      );
-    existing.add(row.id);
-    const answer = answers.get(row.id);
-    if (same(answer, row.value)) rows.push(original.subarray(row.from, row.to));
-    else if (present(answer))
-      rows.push(fieldBytes(fields.get(row.id), answer, enums));
-  }
-  for (const field of schema.fields) {
-    if (!existing.has(field.id) && present(answers.get(field.id)))
-      rows.push(fieldBytes(field, answers.get(field.id), enums));
-  }
-  const prefix = info
-    ? original.subarray(0, info.countAt)
-    : join([[1, 0], uint(schema.id)]);
-  return join([
-    prefix,
-    uint(rows.length),
-    ...rows,
-    info ? original.subarray(info.end) : [],
-  ]);
-}
-function fromHex(data) {
-  if (typeof data !== "string" || data.length % 2)
-    throw Error("Invalid form data.");
-  checkInputSize(data.length / 2);
-  return Uint8Array.from(data.match(/../g) ?? [], (v) => parseInt(v, 16));
-}
-const hex = (bytes) =>
-  Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 const elem = (tag, label) =>
   Object.assign(
     document.createElement(tag),
@@ -112,6 +28,7 @@ function action(name, click) {
 // Both shells call this from their data-entry control. The caller commits the
 // resulting x chunk as one signed-aware, undoable document transaction.
 export function bindFormEntry(host, { model, info, commit }) {
+  const codec = formRecordCodec(info);
   let dictionary;
   let records = [];
   const dialog = elem("dialog");
@@ -121,7 +38,7 @@ export function bindFormEntry(host, { model, info, commit }) {
   document.body.append(dialog);
   host.onclick = () => {
     try {
-      dictionary ??= info(new Uint8Array());
+      dictionary ??= codec.dictionary();
       const doc = model();
       if (!doc) throw Error("Open a document first.");
       records = doc.chunks.flatMap((c, i) =>
@@ -149,20 +66,14 @@ export function bindFormEntry(host, { model, info, commit }) {
         const isNew = picker.value.startsWith("new-");
         const index = isNew ? null : Number(picker.value);
         const chunk = doc.chunks[index];
-        const original = isNew ? null : fromHex(chunk.data.$hex);
-        const meta = isNew ? null : info(original);
-        const schema = isNew
-          ? dictionary.forms.find((f) => f.id === Number(picker.value.slice(4)))
-          : dictionary.forms.find((f) => f.code === meta?.code);
-        if (!schema) {
-          body.append(
-            elem(
-              "p",
-              "The receiver cannot interpret this record. Its original bytes are retained.",
-            ),
-          );
+        const record = isNew
+          ? codec.create(Number(picker.value.slice(4)))
+          : codec.read(chunk);
+        if (record.readOnly) {
+          body.append(elem("p", record.message));
           return;
         }
+        const { meta, schema } = record;
         body.append(elem("h3", schema.code + " · " + schema.title));
         const answers = new Map(
           (meta?.fields ?? []).map((r) => [r.id, structuredClone(r.value)]),
@@ -199,34 +110,68 @@ export function bindFormEntry(host, { model, info, commit }) {
           group.append(elem("legend", f.label));
           let rows = answers.get(f.id) ?? [];
           const entries = elem("div");
+          let page = 0;
+          const pageSize = 10;
           const paintRows = () => {
             entries.replaceChildren();
-            rows.forEach((row, n) => {
-              const wrap = elem("fieldset");
-              wrap.append(elem("legend", "Row " + (n + 1)));
-              f.cols.forEach((c, i) =>
-                wrap.append(
-                  input(c, row[i], (v) => {
-                    row[i] = v || null;
-                    answers.set(f.id, rows);
-                  }),
+            page = Math.min(
+              page,
+              Math.max(0, Math.ceil(rows.length / pageSize) - 1),
+            );
+            if (rows.length > pageSize) {
+              const prev = action("Previous rows", () => {
+                page--;
+                paintRows();
+              });
+              const next = action("Next rows", () => {
+                page++;
+                paintRows();
+              });
+              prev.disabled = page === 0;
+              next.disabled = (page + 1) * pageSize >= rows.length;
+              entries.append(
+                prev,
+                elem(
+                  "span",
+                  " Rows " +
+                    (page * pageSize + 1) +
+                    "–" +
+                    Math.min(rows.length, (page + 1) * pageSize) +
+                    " ",
                 ),
+                next,
               );
-              wrap.append(
-                action("Remove row", () => {
-                  rows.splice(n, 1);
-                  answers.set(f.id, rows);
-                  paintRows();
-                }),
-              );
-              entries.append(wrap);
-            });
+            }
+            rows
+              .slice(page * pageSize, (page + 1) * pageSize)
+              .forEach((row, offset) => {
+                const n = page * pageSize + offset;
+                const wrap = elem("fieldset");
+                wrap.append(elem("legend", "Row " + (n + 1)));
+                f.cols.forEach((c, i) =>
+                  wrap.append(
+                    input(c, row[i], (v) => {
+                      row[i] = v || null;
+                      answers.set(f.id, rows);
+                    }),
+                  ),
+                );
+                wrap.append(
+                  action("Remove row", () => {
+                    rows.splice(n, 1);
+                    answers.set(f.id, rows);
+                    paintRows();
+                  }),
+                );
+                entries.append(wrap);
+              });
           };
           paintRows();
           group.append(
             entries,
             action("Add row", () => {
               rows.push(f.cols.map(() => null));
+              page = Math.floor((rows.length - 1) / pageSize);
               answers.set(f.id, rows);
               paintRows();
             }),
@@ -234,7 +179,7 @@ export function bindFormEntry(host, { model, info, commit }) {
           body.append(group);
         }
         body.append(
-          action("Apply form data", () => {
+          action("Apply form data", async () => {
             try {
               if (
                 !isNew &&
@@ -248,31 +193,14 @@ export function bindFormEntry(host, { model, info, commit }) {
                 dialog.close();
                 return;
               }
-              const wire = recordBytes(
-                schema,
-                dictionary.enums,
-                answers,
-                original,
-                meta,
-              );
-              const check = info(wire);
-              if (check?.code !== schema.code)
-                throw Error("The receiver could not reopen the form.");
-              const verified = new Map(
-                check.fields.map((r) => [r.id, r.value]),
-              );
-              for (const [id, v] of answers)
-                if (present(v) && !same(verified.get(id), v))
-                  throw Error("The receiver could not reopen a field.");
               if (
-                commit(index, {
-                  type: "x",
-                  ext_id: 68,
-                  ops: [],
-                  cmode: 0,
-                  data: { $hex: hex(wire) },
-                })
+                index !== null &&
+                model()?.chunks[index]?.data?.$hex !== chunk.data.$hex
               )
+                throw Error(
+                  "The open form changed. Reopen data entry to continue.",
+                );
+              if (await commit(index, codec.write(record, answers)))
                 dialog.close();
               else message.textContent = "The form has not been applied.";
             } catch (err) {

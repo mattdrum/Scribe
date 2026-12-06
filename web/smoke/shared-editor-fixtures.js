@@ -22,7 +22,7 @@ geometry.chunks[1].ops = [
     ],
     [[0, 1, 2]],
   ],
-  ["M3_DRAW", 7, [240, 150], 16, 0],
+  ["M3_DRAW", 7, [240, 150], 16, 3],
 ];
 export const mesh = encode(geometry);
 const signedDoc = structuredClone(geometry);
@@ -72,3 +72,15 @@ export const received = Buffer.from(
     .vectors[0].hex,
   "hex",
 );
+
+// WP2 provisional vector “core header, absent checkbox” at 2c7a9104.
+// This reader only inspects its revision byte.
+const nextForm = structuredClone(geometry);
+nextForm.chunks.push({
+  type: "x",
+  cmode: 0,
+  ext_id: 68,
+  data: { $hex: "0200010100" },
+  ops: [],
+});
+export const newerForm = encode(nextForm);

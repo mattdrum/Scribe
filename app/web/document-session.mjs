@@ -1,5 +1,6 @@
+import { formRevision, revisionNotice } from "./form-record.mjs";
 // Shared wire-document transaction used by Pages and the packaged browser, desktop and Android shells.
-import { clone, resolve, span } from "./editor-model.mjs";
+import { clone, resolve, span, sourceOf, linkSource } from "./editor-model.mjs";
 import { checkInputSize } from "./receive-input.mjs";
 
 const key = (value) =>
@@ -76,15 +77,56 @@ function matchChunks(old, next) {
     }
     return groups;
   };
-  const used = new Set(),
-    exact = queues(key, used);
+  const positions = new Map(old.map((c, i) => [c, i]));
+  const used = new Set();
   const ids = next.map((c) => {
-    const i = exact.get(key(c))?.pop();
-    if (i !== undefined) used.add(i);
+    const i = positions.get(sourceOf(c));
+    if (i === undefined || used.has(i) || old[i].type !== c.type)
+      return undefined;
+    used.add(i);
     return i;
+  });
+  const exact = queues(key, used);
+  next.forEach((c, j) => {
+    if (ids[j] !== undefined) return;
+    const i = exact.get(key(c))?.pop();
+    if (i !== undefined) {
+      ids[j] = i;
+      used.add(i);
+    }
   });
   const types = queues((c) => c.type, used);
   return ids.map((i, j) => i ?? types.get(next[j].type)?.pop());
+}
+
+function body(op) {
+  return op[0] === "SYMDEF" ? op[2] : op[0] === "REPEAT" ? op[5] : undefined;
+}
+
+// Retain the identity of coincident/equal siblings with different wire spellings.
+function sourceOrder(before, after) {
+  const ids = new Map(before.map((op, i) => [op, i]));
+  return after.map((op) => {
+    const index = ids.get(sourceOf(op));
+    if (index === undefined) return null;
+    const children = body(op),
+      received = body(before[index]);
+    return children && received
+      ? [index, sourceOrder(received, children)]
+      : index;
+  });
+}
+
+function bindReadback(working, received) {
+  if (
+    !working ||
+    typeof working !== "object" ||
+    !received ||
+    typeof received !== "object"
+  )
+    return;
+  linkSource(working, received);
+  for (const k of Object.keys(working)) bindReadback(working[k], received[k]);
 }
 
 function rewrite(codec, entry, draft) {
@@ -111,6 +153,12 @@ function rewrite(codec, entry, draft) {
   if (offset !== bytes.length || frames.length !== doc.chunks.length)
     throw Error("Incomplete source frame map.");
   const mapping = matchChunks(doc.chunks, draft.chunks);
+  const destinations = new Map(mapping.map((source, dest) => [source, dest]));
+  for (const [i, original] of doc.chunks.entries()) {
+    const revision = formRevision(original);
+    if (revision > 1 && !same(original, draft.chunks[destinations.get(i)]))
+      throw Error(revisionNotice(revision));
+  }
   const encodeOne = (c) =>
     codec
       .encode({
@@ -130,7 +178,12 @@ function rewrite(codec, entry, draft) {
     if (src && same(before, c)) return src;
     c.cmode = 0;
     delete c.dict_version;
-    return src ? codec.patch(src, c) : encodeOne(c);
+    if (!src) return encodeOne(c);
+    const changes =
+      c.ops && before.ops
+        ? { ...c, _editorSources: sourceOrder(before.ops, c.ops) }
+        : c;
+    return codec.patch(src, changes);
   }
   // F may precede its T. Compute changed T checksums before writing any F.
   const templates = new Map();
@@ -152,19 +205,30 @@ function rewrite(codec, entry, draft) {
         if (f.tcrc === prev) f.tcrc = c.tcrc;
       }
   }
+  const surviving = new Set(mapping);
+  let orphaned = [];
+  extras.forEach((extra, i) => {
+    if (!surviving.has(i)) {
+      orphaned.push(...extra);
+      extras[i] = [];
+    } else if (orphaned.length) {
+      extras[i] = orphaned.concat(extra);
+      orphaned = [];
+    }
+  });
   for (const [j, c] of draft.chunks.entries()) {
     const i = mapping[j];
     if (i !== undefined) parts.push(...extras[i].splice(0));
     parts.push(templates.get(j) ?? write(c, j));
   }
-  for (const extra of extras) parts.push(...extra);
-  return join([start, ...parts, ...pending]);
+  return join([start, ...parts, ...orphaned, ...pending]);
 }
 
 export class DocumentSession {
   #codec;
   #entry;
   #original;
+  #originalDoc;
   #past = [];
   #future = [];
 
@@ -172,10 +236,12 @@ export class DocumentSession {
     checkInputSize(bytes.length);
     this.#codec = codec;
     this.#original = Uint8Array.from(bytes);
+    this.#originalDoc = decode(codec, this.#original);
     this.#entry = {
       bytes: this.#original,
-      doc: decode(codec, this.#original),
+      doc: this.#originalDoc,
       selection: null,
+      label: "Opened document",
     };
   }
 
@@ -198,14 +264,41 @@ export class DocumentSession {
     this.#entry = { ...this.#entry, selection: id };
   }
 
-  checkpoint() {
-    const entry = this.#entry;
-    return () => {
-      this.#entry = entry;
+  remember(context) {
+    this.#entry = { ...this.#entry, context };
+  }
+  get context() {
+    return this.#entry.context;
+  }
+  get history() {
+    return {
+      current: this.#past.length,
+      labels: [
+        ...this.#past,
+        this.#entry,
+        ...this.#future.slice().reverse(),
+      ].map((e) => e.label),
     };
+  }
+  jump(index) {
+    if (
+      !Number.isInteger(index) ||
+      index < 0 ||
+      index > this.#past.length + this.#future.length
+    )
+      return false;
+    while (this.#past.length > index) this.undo();
+    while (this.#past.length < index) this.redo();
+    return true;
   }
   matches(doc) {
     return same(content(this.#entry.doc), content(doc));
+  }
+  get signed() {
+    return (
+      this.#entry.doc.chunks?.some((c) => c.ops?.some((o) => o[0] === "SIG")) ??
+      false
+    );
   }
   get canUndo() {
     return this.#past.length > 0;
@@ -245,6 +338,7 @@ export class DocumentSession {
       confirmEdit = (message) => globalThis.confirm(message),
       prepare,
       selection = this.selection,
+      label = "Edit drawing",
     } = {},
   ) {
     const old = this.#entry;
@@ -259,15 +353,16 @@ export class DocumentSession {
         "This receipt can be saved intact but cannot be edited safely.",
       );
     const draft = clone(proposed);
-    if (old.doc.chunks.some((c) => c.ops?.some((op) => op[0] === "SIG"))) {
+    if (this.signed) {
       if (confirmEdit(signatureWarning) !== true) return false;
       for (const c of draft.chunks)
         if (c.type === "r")
           c.ops = c.ops.filter((op) => op[0] !== "SIG" && op[0] !== "HASH");
     }
     prepare?.(draft);
-    const bytes = rewrite(this.#codec, old, draft);
-    const doc = decode(this.#codec, bytes);
+    const restored = same(content(draft), content(this.#originalDoc));
+    const bytes = restored ? this.#original : rewrite(this.#codec, old, draft);
+    const doc = restored ? this.#originalDoc : decode(this.#codec, bytes);
     if (doc.reject || !same(content(doc), content(draft))) {
       function mismatch(left, right, path) {
         if (same(left, right)) return "";
@@ -295,7 +390,9 @@ export class DocumentSession {
     this.#past.push(old);
     if (this.#past.length > 80) this.#past.shift();
     this.#future = [];
-    this.#entry = { bytes, doc, selection };
+    this.#entry = { bytes, doc, selection, label };
+    if (same(content(proposed), content(doc)))
+      bindReadback(proposed.chunks, doc.chunks);
     return true;
   }
 
@@ -365,61 +462,4 @@ export function remove(target) {
   const [first, end] = objectRange(target.list, target.index);
   target.list.splice(first, end - first);
   return null;
-}
-
-// A projected 3D drawing has its own placement in V1. 2D canvas state does
-// not position or rotate it in the receiver.
-export function editProjection(target, doc, kind) {
-  const draw = target.op;
-  if (draw[0] !== "M3_DRAW") throw Error("Select a 3D projection.");
-  if (kind === "move") {
-    draw[2][0] += 11;
-    draw[2][1] += 7;
-    return;
-  }
-  if (kind === "resize") {
-    draw[3] = Math.round(draw[3] * 1.5);
-    return;
-  }
-  if (kind === "restyle") {
-    draw[4] ^= 1;
-    return;
-  }
-  if (kind === "rotate") {
-    const ids = new Set();
-    function visit(ops) {
-      for (const op of ops || []) {
-        if (
-          op[0].startsWith("M3_") &&
-          !["M3_CAMERA", "M3_LIGHT"].includes(op[0])
-        )
-          ids.add(op[1]);
-        if (op[0] === "M3_PLACE" || op[0] === "M3_REPEAT") ids.add(op[2]);
-        if (op[0] === "SYMDEF") visit(op[2]);
-        if (op[0] === "REPEAT") visit(op[5]);
-      }
-    }
-    for (const chunk of doc.chunks) visit(chunk.ops);
-    let group = 1;
-    while (ids.has(group)) group++;
-    const placement = [
-      "M3_PLACE",
-      group,
-      draw[1],
-      0,
-      0,
-      0,
-      0,
-      0,
-      96,
-      256,
-      0,
-      0,
-    ];
-    target.list.splice(target.index, 0, placement);
-    draw[1] = group;
-    // Keep the projection selected when its private placement is inserted.
-    return targetId(target, target.index + 1);
-  }
-  throw Error("Unknown projection edit.");
 }

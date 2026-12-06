@@ -692,7 +692,7 @@ async function saveDocument(original=false) {
   if (button.disabled) return;
   try {
     const bytes = original ? editor.originalBytes() : editor.fileBytes();
-    if (!bytes?.length) return;
+    if (!bytes || !current) return;
     const name = (original ? "original-" : "") + ((current && current.name) || "scribe").replace(/\.sbrd$/i, "") + ".sbrd";
     if (window.__TAURI_INTERNALS__?.invoke && /Android/i.test(navigator.userAgent)) {
       button.disabled = true;

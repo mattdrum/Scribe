@@ -1,6 +1,8 @@
+import {confirmUnsignedEdit} from "./signature-dialog.mjs";
+import { renderHistory } from "./history-panel.mjs";
 import { placementInspector } from "./placement-properties.mjs";
 import { measureProjections } from "./model.js";
-import { bindFormEntry } from "./form-entry.mjs";
+import { bindFormEntry, formRecordStatus } from "./form-entry.mjs";
 import { DocumentSession } from "./document-session.mjs";
 import {drawingText, reviewTransmission, showDrawingText} from "./send-review.mjs";
 import {createMonitor} from "./quill-monitor.mjs";
@@ -75,8 +77,7 @@ const state = {
   page: 0,
   chunkPages: [],
   dirty: false,
-  undo: [],
-  redo: [],
+  pending: null,
   hidden: new Set(),
   selected: [],
   inspected: null,
@@ -139,17 +140,35 @@ function openSession(bytes) {
     account:b=>JSON.parse(core.inspect(b)),patch:(raw,c)=>core.edit_frame(raw,JSON.stringify(c)),complete:b=>core.edit_admitted(b)
   },bytes);
 }
-function historyEntry(doc = clone(state.doc)) {
-  return { doc, revision:state.session?.checkpoint(), dirty: state.dirty, hidden: new Set(state.hidden), nudges: new Map(state.nudges) };
+function paintHistory(){
+  renderHistory($("edit-history"),state.session,index=>restoreHistory("jump",index));
 }
-
-function snapshot() {
-  state.undo.push(historyEntry());
-  if (state.undo.length > 80) state.undo.shift();
-  state.redo = [];
-  state.dirty = true;
+function historyEntry(doc = state.doc) {
+  return {
+    doc:state.hidden.size?clone(doc):null,names:{...doc.names},selected:[...state.selected],
+    hidden:new Set(state.hidden),nudges:new Map(state.nudges),inspected:state.inspected,
+  };
 }
-
+function restoreEntry(entry){
+  state.doc=entry?.doc ? clone(entry.doc) : state.session.model;
+  state.doc.names={...entry?.names};
+  state.hidden=new Set(entry?.hidden);
+  state.nudges=new Map(entry?.nudges);
+  state.selected=[...(entry?.selected??[])];
+  state.inspected=entry?.inspected??null;
+  state.dirty=state.session.changed;
+}
+function snapshot(doc=state.doc) {
+  state.pending=historyEntry(doc);
+  state.session.remember(state.pending);
+  state.dirty=true;
+}
+function editLabel(){
+  const focused=document.activeElement;
+  if(focused?.tagName==="BUTTON" && focused.textContent.trim())return focused.textContent.trim().slice(0,60);
+  if(focused?.labels?.[0])return "Edit "+focused.labels[0].textContent.trim().slice(0,54);
+  return state.tool==="select"?"Edit selection":"Draw "+state.tool;
+}
 function storedDoc() {
   return filterHidden(state.doc, state.hidden);
 }
@@ -167,18 +186,26 @@ function wireContent(doc) {
   return JSON.stringify(content);
 }
 
-function refresh(message, { updateProperties = true } = {}) {
+function refresh(message, { updateProperties = true, confirmed=false } = {}) {
   if (!state.doc || !state.session) return;
   try {
     const drag=state.drag && state.drag.kind !== "pan";
     const draft=storedDoc();
     if(!drag && state.dirty && !state.session.matches(draft)){
+      if(!confirmed && state.session.signed){
+        const session=state.session;
+        return confirmUnsignedEdit().then(allow=>{
+          if(session!==state.session)return false;
+          if(allow)return refresh(message,{updateProperties:true,confirmed:true});
+          restoreEntry(state.pending);state.pending=null;
+          refresh("Edit cancelled. The received signature is intact.");
+          return false;
+        });
+      }
       const names=state.doc.names;
-      const applied=state.session.update(draft);
+      const applied=state.session.update(draft,{confirmEdit:()=>confirmed,selection:state.selected[0]??null,label:editLabel()});
       if(!applied){
-        const previous=state.undo.pop();
-        if(previous)Object.assign(state,previous);
-        else state.doc=state.session.model;
+        restoreEntry(state.pending);updateProperties=true;
         message="Edit cancelled. The received original is unchanged.";
       }else if(!state.hidden.size){
         if(!state.session.matches(state.doc)){state.doc=state.session.model;state.doc.names=names||{};updateProperties=true;}
@@ -186,26 +213,27 @@ function refresh(message, { updateProperties = true } = {}) {
         stripSignatures(state.doc);
       }
     }
+    if(!drag)state.pending=null;
     state.dirty=state.session.changed;
     state.bytes=state.session.encode();
     state.displayBytes=state.nudges.size || drag ? state.session.preview(previewDoc()) : state.bytes;
     $("save-original").hidden=!state.received || !state.session.changed;
     showBytes(state.displayBytes);
   } catch (err) {
-    const previous=state.undo.pop();
-    if(previous){previous.revision?.(); Object.assign(state,previous);}
-    else state.doc=state.session.model;
+    restoreEntry(state.pending);state.pending=null;
     state.bytes=state.displayBytes=state.session.encode();
     setStatus(String(err.message || err));
     return;
   }
   if (message) setStatus(message);
+  paintHistory();
   drawOverlay();
   renderTree();
   if (updateProperties) renderProps();
   renderInventory();
   renderLibraries();
   renderRepeat();
+  return true;
 }
 
 function receiver(bytes, time) {
@@ -272,8 +300,10 @@ function onPage(id) {
 }
 
 function showBytes(bytes) {
+  formRecordStatus($("form-version"),state.doc);
   const info = receiver(bytes, state.time || 0);
   state.view = info;
+  paintHistory();
   measureProjections(state.doc,info);
   const account = JSON.parse(state.api.inspect(state.bytes));
   indexCommands(account);
@@ -339,9 +369,10 @@ function showBytes(bytes) {
   $("export-webm").disabled = !timeline || exporting || !webmType();
   const verify = $("verify");
   const verified = state.session.changed ? info.verified : (state.receipt?.verified ?? info.verified);
-  verify.hidden = typeof verified !== "boolean";
+  const signedDerivative=state.session.changed && typeof state.receipt?.verified==="boolean";
+  verify.hidden = typeof verified !== "boolean" && !signedDerivative;
   const status = verified ? "verified" : "unverified";
-  verify.textContent = state.nudges.size ? `Received file ${status} · adjusted view` : status;
+  verify.textContent = signedDerivative ? "Unsigned edit · received original "+(state.receipt.verified?"verified":"unverified") : state.nudges.size ? `Received file ${status} · adjusted view` : status;
   verify.classList.toggle("bad", verified === false);
   $("orbit").hidden = !JSON.stringify(state.doc || {}).includes("M3_DRAW");
   if (state.selected.length === 1) showPopover(state.selected[0]);
@@ -680,9 +711,7 @@ function onUp(ev) {
     }
     state.cycle = null;
     if (state.drag.kind !== "move" || !state.viewOnly) {
-      state.undo.push(historyEntry(state.drag.before));
-      if (state.undo.length > 80) state.undo.shift();
-      state.redo = [];
+      snapshot(state.drag.before);
       state.dirty = state.drag.kind === "move" ? !state.viewOnly : true;
     }
     state.drag = null;
@@ -904,6 +933,7 @@ function createTreeRow(kind) {
     eye.title = "Hide or show in the receiver picture";
     eye.onclick = () => {
       const id = line.dataset.id;
+      snapshot();
       if (state.hidden.has(id)) state.hidden.delete(id);
       else state.hidden.add(id);
       state.dirty = true;
@@ -1290,21 +1320,15 @@ function buildTools() {
   swatches($("fill"), () => state.fill, (n) => { state.fill = n; }, true);
 }
 
-function undo() {
-  if (!state.undo.length) return;
-  state.redo.push(historyEntry());
-  const prior=state.undo.pop();prior.revision?.();Object.assign(state,prior);
-  state.selected = [];
-  refresh("Undone.");
+function restoreHistory(action,index){
+  if(!state.session)return;
+  state.session.remember(historyEntry());
+  if(!state.session[action](index))return;
+  restoreEntry(state.session.context);
+  refresh(action==="undo"?"Undone.":action==="redo"?"Redone.":"History restored.");
 }
-
-function redo() {
-  if (!state.redo.length) return;
-  state.undo.push(historyEntry());
-  const next=state.redo.pop();next.revision?.();Object.assign(state,next);
-  state.selected = [];
-  refresh("Redone.");
-}
+const undo=()=>restoreHistory("undo");
+const redo=()=>restoreHistory("redo");
 
 function doDelete() {
   if (!state.selected.length) return;
@@ -1446,7 +1470,7 @@ async function resetView() {
 function stripSignatures(doc) {
   for (const chunk of doc.chunks || []) {
     if (!chunk.ops) continue;
-    chunk.ops = chunk.ops.filter((op) => op[0] !== "SIG");
+    chunk.ops = chunk.ops.filter((op) => op[0] !== "SIG" && op[0]!=="HASH");
   }
 }
 
@@ -1614,8 +1638,7 @@ async function openBytes(bytes, name) {
   state.dirty = false;
   state.hidden = new Set();
   state.selected = [];
-  state.undo = [];
-  state.redo = [];
+  state.pending=null;
   let decodeError = "";
   try {
     state.doc = state.session.model;
@@ -1659,8 +1682,7 @@ function newDrawing() {
   state.dirty = true;
   state.hidden = new Set();
   state.selected = [];
-  state.undo = [];
-  state.redo = [];
+  state.pending=null;
   $("name").textContent = "new drawing";
   $("filename").value = "";
   refresh("New drawing.");
@@ -1770,6 +1792,7 @@ function play() {
 }
 
 function onKey(ev) {
+  if(document.querySelector("dialog[open]"))return;
   if (cardForm.active) return;
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName);
   if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "z") {
@@ -1820,10 +1843,10 @@ async function main() {
   state.api = await loadCore();
   bindFormEntry($("fill-form"),{
     model:()=>state.doc,info:raw=>JSON.parse(state.api.form_info(raw)),
-    commit(index,chunk){
+    async commit(index,chunk){
       snapshot();
       if(index===null)state.doc.chunks.push(chunk);else state.doc.chunks[index]=chunk;
-      refresh("Applied form data.");
+      await refresh("Applied form data.");
       return state.session.model.chunks.some(c=>c.ext_id===68 && c.data.$hex===chunk.data.$hex);
     }
   });
@@ -1831,14 +1854,15 @@ async function main() {
     snapshot, refresh, inspectDetail, markTool, drawOverlay, setStatus,
   });
   cardForm = qsoCards(state.api, {
-    blank: newDrawing, unlock: openBytes,
-    display(bytes) {
+    blank: newDrawing, unlock: openBytes, openSession, currentSession:()=>state.session,
+    display(bytes,session) {
       clearView();
-      state.received = state.receipt = null;
-      state.undo = []; state.redo = []; state.selected = []; state.hidden.clear();
+      if(state.session!==session){state.received=state.receipt=null;}
+      state.pending=null;state.selected=[];state.hidden.clear();
       state.bytes = state.displayBytes = bytes;
-      state.session=openSession(bytes);state.doc=state.session.model;
-      state.dirty = true;
+      state.session=session;state.doc=state.session.model;
+      state.dirty = session.changed;
+      $("save-original").hidden=!state.received || !session.changed;
       state.loadNotice = "";
       $("name").textContent = $("qso-layout").selectedOptions[0].textContent;
       showBytes(bytes);

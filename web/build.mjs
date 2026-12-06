@@ -74,7 +74,7 @@ for (const asset of ["appearance.css", "appearance.js", "quill-monitor.css", "qu
 mkdirSync(join(dist, "examples/qsl_card"), {recursive:true});
 copyFileSync(join(root, "app/web/examples/qsl_card/qsl_card.sbrd"), join(dist, "examples/qsl_card/qsl_card.sbrd"));
 copyFileSync(join(root, "app/web/pages.mjs"), join(dist, "pages.mjs"));
-for (const name of ["editor-model.mjs","document-session.mjs","form-entry.mjs","placement-properties.mjs"]) {
+for (const name of ["editor-model.mjs","document-session.mjs","form-entry.mjs","form-record.mjs","history-panel.mjs","signature-dialog.mjs","placement-properties.mjs"]) {
   copyFileSync(join(root,"app/web",name),join(dist,name));
 }
 writeFileSync(join(dist,"model.js"),'export * from "./editor-model.mjs";\n');

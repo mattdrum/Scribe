@@ -54,8 +54,16 @@ export function pageSize(doc) {
   return { w: (h && h.w) || 800, h: (h && h.h) || 500 };
 }
 
-export function clone(doc) {
-  return JSON.parse(JSON.stringify(doc));
+// Provenance is an editor concern. It never becomes a wire or document property.
+const sources = new WeakMap();
+export const sourceOf = object => sources.get(object);
+export function linkSource(object,source){sources.set(object,source);}
+export function clone(value) {
+  if (value===null || typeof value!=="object") return value;
+  const copy=Array.isArray(value) ? value.map(clone) :
+    Object.fromEntries(Object.entries(value).map(([k,v])=>[k,clone(v)]));
+  sources.set(copy,sources.get(value)??value);
+  return copy;
 }
 
 function drawIndex(doc, page) {
@@ -440,7 +448,9 @@ function union(a, b) {
 
 export function hitStack(doc, x, y, hidden) {
   return [...boxes(doc)].reverse().filter(([id, box]) => {
-    if (id.includes(".b") || hidden.has(id) || resolve(doc, id).chunk.type !== "D") return false;
+    const hit=resolve(doc,id);
+    if(!hit || hit.chunk.type!=="D" || hidden.has(id))return false;
+    if(id.includes(".b") && (hit.op[0]!=="M3_DRAW" || [...hidden].some(parent=>id.startsWith(parent+"."))))return false;
     return x >= box.x - 4 && y >= box.y - 4 && x <= box.x + box.w + 4 && y <= box.y + box.h + 4;
   }).map(([id]) => id);
 }

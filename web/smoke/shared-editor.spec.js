@@ -6,6 +6,7 @@ import {
   signed,
   symbol,
   received,
+  newerForm,
   decode,
   frame,
 } from "./shared-editor-fixtures.js";
@@ -50,13 +51,11 @@ for (const host of ["Pages", "Web", "Desktop", "Android"]) {
       ).toBeVisible();
     });
     async function open(page, bytes, name) {
-      await page
-        .locator("#file")
-        .setInputFiles({
-          name,
-          mimeType: "application/vnd.scribe",
-          buffer: bytes,
-        });
+      await page.locator("#file").setInputFiles({
+        name,
+        mimeType: "application/vnd.scribe",
+        buffer: bytes,
+      });
       await expect(
         page.locator(bundled ? "#document-title" : "#name"),
       ).toContainText(name);
@@ -103,21 +102,48 @@ for (const host of ["Pages", "Web", "Desktop", "Android"]) {
     }) => {
       await open(page, received, "Form binding.sbrd");
       expect(await saved(page)).toEqual(received);
-      if (!bundled) expect(await saved(page, "#save-new")).toEqual(received);
+      if (!bundled) {
+        expect(await saved(page, "#export")).toEqual(received);
+        expect(await saved(page, "#save-new")).toEqual(received);
+      } else {
+        // Capture the File handed to the OS, without launching a real share.
+        await page.evaluate(() => {
+          Object.defineProperties(navigator, {
+            canShare: { configurable: true, value: () => true },
+            share: {
+              configurable: true,
+              value: async ({ files }) => {
+                window.sharedReceipt = Array.from(
+                  new Uint8Array(await files[0].arrayBuffer()),
+                );
+              },
+            },
+          });
+        });
+        await page.locator("#share").click();
+        await expect
+          .poll(() => page.evaluate(() => window.sharedReceipt))
+          .toEqual([...received]);
+      }
       await open(page, signed, "W1QTH.sbrd");
       expect(frame(signed).verified).toBe(true);
       expect(await saved(page)).toEqual(signed);
       await editMode(page);
       await tap(page, 240, 150);
       for (const accepted of [false, true]) {
-        const dialog = page.waitForEvent("dialog").then(async (d) => {
-          expect(d.message()).toMatch(
-            /invalidates.*signature.*original.*unsigned/i,
-          );
-          if (accepted) await d.accept();
-          else await d.dismiss();
+        await set(page, "Centre X", 260);
+        const dialog = page.getByRole("dialog", {
+          name: "Edit a signed document?",
         });
-        await Promise.all([dialog, set(page, "Centre X", 260)]);
+        await expect(dialog).toContainText(
+          /invalidates.*signature.*original.*unsigned/i,
+        );
+        await dialog
+          .getByRole("button", {
+            name: accepted ? "Confirm unsigned edit" : "Cancel",
+            exact: true,
+          })
+          .click();
         if (!accepted) {
           expect(await saved(page)).toEqual(signed);
           await tap(page, 240, 150);
@@ -209,6 +235,40 @@ for (const host of ["Pages", "Web", "Desktop", "Android"]) {
       await dialog.getByRole("button", { name: "Apply form data" }).click();
       expect(await saved(page)).toEqual(data);
     });
+    test("opens a newer form read-only and retains it across an unrelated edit", async ({
+      page,
+    }) => {
+      await open(page, newerForm, "Newer form.sbrd");
+      await expect(page.locator("#form-version")).toContainText(
+        /revision 2.*newer version.*read-only/i,
+      );
+      await page.locator("#fill-form").click();
+      const dialog = page.getByRole("dialog", { name: "Form data entry" });
+      await expect(dialog).toContainText(
+        /revision 2.*newer version.*read-only/i,
+      );
+      await expect(
+        dialog.getByRole("button", { name: "Apply form data" }),
+      ).toHaveCount(0);
+      await dialog.getByRole("button", { name: "Close" }).click();
+      expect(await saved(page)).toEqual(newerForm);
+      await editMode(page);
+      await tap(page, 240, 150);
+      await set(page, "Centre X", 260);
+      const edit = await saved(page);
+      const formFrame = (bytes) => {
+        const table = JSON.parse(core.inspect(bytes));
+        let offset = table.header_bytes;
+        for (const c of table.chunks) {
+          if (c.type === "x") return bytes.subarray(offset, offset + c.bytes);
+          offset += c.bytes;
+        }
+      };
+      expect(formFrame(edit)).toEqual(formFrame(newerForm));
+      expect(frame(edit).projections[0].bounds).not.toEqual(
+        frame(newerForm).projections[0].bounds,
+      );
+    });
     test("edits symbol stroke weight and size independently without changing the definition", async ({
       page,
     }) => {
@@ -220,7 +280,12 @@ for (const host of ["Pages", "Web", "Desktop", "Android"]) {
         styled = decode(thick);
       expect(styled.chunks[1]).toEqual(decode(symbol).chunks[1]);
       expect(styled.chunks[2].ops.find((o) => o[0] === "USE")[3]).toBe(16);
-      expect(core.svg(thick)).not.toBe(core.svg(symbol));
+      expect(core.svg(symbol)).toContain(
+        'd="M205 150L275 150" fill="none" stroke="#000000" stroke-width="0.5"',
+      );
+      expect(core.svg(thick)).toContain(
+        'd="M205 150L275 150" fill="none" stroke="#000000" stroke-width="3"',
+      );
       await set(page, "Symbol size (%)", 150);
       const large = decode(await saved(page));
       expect(large.chunks[2].ops.find((o) => o[0] === "USE")[3]).toBe(24);

@@ -6,13 +6,13 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const read = (path) => readFileSync(new URL("../../" + path, import.meta.url));
 
-test("both candidate hosts preserve the receipt corpus and reopen every edit, including the 75-byte symbol", () => {
+test("both shipping codec adapters preserve the receipt corpus and reopen every edit, including the 75-byte symbol", () => {
   for (const script of ["roundtrip", "engine-proof"]) {
     execFileSync(process.execPath, ["docs/editor/audit-scripts/" + script + ".mjs"], { cwd: root });
   }
 });
 
-test("a signed candidate edit opens a confirmation and keeps the verified original on either answer", async ({
+test("a signed engine command requests a confirmation and keeps the verified original on either answer", async ({
   page,
 }) => {
   const signed = JSON.parse(read("spec/vectors/vectors.json")).find((v) => v.name === "signed").hex;

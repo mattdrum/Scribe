@@ -1,5 +1,7 @@
+import {confirmUnsignedEdit} from "./signature-dialog.mjs";
+import {renderHistory} from "./history-panel.mjs";
 import { placementInspector } from "./placement-properties.mjs";
-import { bindFormEntry } from "./form-entry.mjs";
+import { bindFormEntry, formRecordStatus } from "./form-entry.mjs";
 import { DocumentSession } from "./document-session.mjs";
 import { blankDoc, hitStack, nudge, removeIds, resolve, measureProjections, boxes } from "./editor-model.mjs";
 import {bindStarterLibrary, starterSpec, previewStarter} from "./starter-library.mjs";
@@ -48,10 +50,10 @@ export function bind(coreApi) {
   api = coreApi;
   bindFormEntry($("fill-form"),{
     model:()=>editor.doc, info:api.formInfo,
-    commit(index,chunk){
+    async commit(index,chunk){
       const prior=editor.session.encode();
       if(index===null)editor.doc.chunks.push(chunk);else editor.doc.chunks[index]=chunk;
-      touch();refresh();
+      touch();await refresh();
       const next=editor.session.encode();
       return next.length!==prior.length || next.some((v,i)=>v!==prior[i]);
     }
@@ -88,6 +90,7 @@ export function bind(coreApi) {
 export function onOpened() {
   if (!api.current) return;
   editor.session=openSession(api.current.bytes);
+  editor.originalVerified=api.current.view?.verified;
   try {
     editor.doc = editor.session.model;
     editor.dirty = false;
@@ -104,6 +107,7 @@ export function onOpened() {
   // Explicit New/Card creation starts a different, locally authored document.
   editor.sourceAdmitted = !!state?.id4;
   $("save-original").hidden=true;
+  signatureStatus();
   measureProjections(editor.doc,api.current.view);
   paintAccount(api.current.bytes, state);
   paintLayers();
@@ -137,6 +141,7 @@ export function pointerDown(e) {
   const p = canvasPoint(e);
   if (editor.tool === "select") {
     editor.selected = hit(p);
+    editor.session.select(editor.selected);
     editor.draft = { kind: "move", a: p, b: p, sel: editor.selected };
     paintOverlay();
     return true;
@@ -285,7 +290,7 @@ function openSession(bytes) {
 }
 function blank(w,h){const doc=blankDoc(w,h);delete doc.names;return doc;}
 function startDocument(doc,bytes=api.encode(doc)){
-  editor.session=openSession(bytes);editor.doc=editor.session.model;
+  editor.session=openSession(bytes);editor.doc=editor.session.model;editor.originalVerified=null;
 }
 function newDocument() {
   startDocument(blank(800,500));
@@ -338,11 +343,11 @@ function paint() {
 }
 
 function touch(){ editor.dirty=true; }
-function restore(action){
-  if(!editor.session?.[action]())return;
+function restore(action,index){
+  if(!editor.session?.[action](index))return;
   editor.doc=editor.session.model;
   editor.dirty=editor.session.changed;
-  onPageChanged();refresh();
+  onPageChanged();editor.selected=editor.session.selection;refresh();
 }
 function undo(){restore("undo");}
 function redo(){restore("redo");}
@@ -362,7 +367,7 @@ function commitBox(kind, a, b) {
   if (kind === "line") list.push(...paint(), ["MOVE", [a[0], a[1]]], ["LINE", [b[0], b[1]]]);
   else if (kind === "arrow") list.push(...paint(), ["MARKERS", 0, 1, 14], ["MOVE", [a[0], a[1]]], ["LINE", [b[0], b[1]]], ["MARKERS", 0, 0, 0]);
   else if (kind === "rect") list.push(...paint(), ["RECT", [x, y], w, h]);
-  else if (kind === "ellipse") list.push(...paint(), ["ELLIPSE", [x + w / 2, y + h / 2], Math.max(w / 2, 1), Math.max(h / 2, 1)]);
+  else if (kind === "ellipse") list.push(...paint(), ["ELLIPSE", [Math.trunc(x + w / 2), Math.trunc(y + h / 2)], Math.max(Math.trunc(w / 2), 1), Math.max(Math.trunc(h / 2), 1)]);
   editor.draft = null;
   refresh();
 }
@@ -516,7 +521,7 @@ function capsOf(doc) {
     if (c.type === "u") caps |= 8;
     if (c.type === "r") caps |= 32;
     if (c.type === "G") caps |= 512;
-    if (c.type === "X" || (c.type && c.type === c.type.toUpperCase() && !"HDSTAUG".includes(c.type))) caps |= 2048;
+    if (c.type === "X" || (c.type && c.type === c.type.toUpperCase() && !"HDSTFAUG".includes(c.type))) caps |= 2048;
     for (const op of c.ops || []) {
       const n = op[0];
       if (n === "MAPVIEW" || n === "GEOPATH" || n === "GEOMARK" || n === "GROUNDTRACK") caps |= 64;
@@ -538,19 +543,42 @@ function displayDoc() {
 export function fileBytes(){return editor.session?.encode()??api.current?.bytes??new Uint8Array();}
 export function originalBytes(){return editor.session?.original()??fileBytes();}
 export function previewBytes(){return editor.hidden.size && editor.session ? editor.session.preview(displayDoc()) : fileBytes();}
-function refresh(){
+function signatureStatus(){
+  formRecordStatus($("form-version"),editor.doc);
+  const status=$("signature-status");
+  status.hidden=typeof editor.originalVerified!=="boolean";
+  if(status.hidden)return;
+  const label=editor.originalVerified?"verified":"unverified";
+  status.textContent=editor.session.changed?"Unsigned edit · received original "+label:"Received signature "+label;
+}
+function refresh(confirmed=false){
   if(!editor.session)return;
   let failure="";
   if(editor.dirty && !editor.session.matches(editor.doc)){
+    if(!confirmed && editor.session.signed){
+      const session=editor.session;
+      return confirmUnsignedEdit().then(allow=>{
+        if(session!==editor.session)return false;
+        if(allow)return refresh(true);
+        editor.doc=session.model;editor.dirty=session.changed;
+        refresh();$("file-save-result").textContent="Edit cancelled. The received signature is intact.";
+        return false;
+      });
+    }
     try {
-      editor.doc.caps|=capsOf(editor.doc);
-      const ok=editor.session.update(editor.doc);
+      const added = capsOf(editor.doc) & ~capsOf(editor.session.model);
+      if (added) {
+        if (!Number.isSafeInteger(editor.doc.caps)) throw Error("The capability header cannot be changed exactly.");
+        editor.doc.caps = Number(BigInt(editor.doc.caps) | BigInt(added));
+      }
+      const ok=editor.session.update(editor.doc,{confirmEdit:()=>confirmed,selection:editor.selected,label:editor.tool==="select"?"Edit selection":"Draw "+editor.tool});
       if(!ok)failure="Edit cancelled. The original is unchanged.";
     }catch(e){failure=e.message;}
     editor.doc=editor.session.model;
   }
   editor.dirty=editor.session.changed;
   const saved=fileBytes(),bytes=previewBytes();
+  signatureStatus();
   $("save-original").hidden=!editor.session.changed;
   if (api.current) {
     api.current.bytes = saved;
@@ -725,6 +753,7 @@ function paintPlacement(){
   });
 }
 function paintOverlay() {
+  renderHistory($("edit-history"),editor.session,index=>restore("jump",index));
   $("undo").disabled = !editor.session?.canUndo;
   $("redo").disabled = !editor.session?.canRedo;
   $("del").disabled = !editor.selected;

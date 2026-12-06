@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { clone, hitStack, blankDoc, span } from "../../../web/model.js";
-import { DocumentSession, remove, transform, signatureWarning } from "./document-session.mjs";
+import {
+  DocumentSession,
+  remove,
+  transform,
+  signatureWarning,
+} from "./document-session.mjs";
 import { codecs, pages } from "./codecs.mjs";
 import { symbol75, witnesses } from "./witnesses.mjs";
 
@@ -31,7 +36,12 @@ function findRange(list, index) {
   }
   if (["P_END", "CLIP", "TEXTPATH"].includes(name)) {
     let first = index;
-    while (first > 0 && list[first - 1][0].startsWith("P_") && list[first - 1][0] !== "P_END") first--;
+    while (
+      first > 0 &&
+      list[first - 1][0].startsWith("P_") &&
+      list[first - 1][0] !== "P_END"
+    )
+      first--;
     return [first, name === "CLIP" ? list.length : index + 1];
   }
   if (name === "CLIPRECT") return [index, list.length];
@@ -46,9 +56,13 @@ function scopedCase(name) {
   const ops = chunk.ops.slice(start, end);
   chunk.ops.splice(start, end - start, ["PUSH"], ...ops, ["POP"]);
   if (chunk.type === "T") {
-    const updated = codecs.Pages.decode(codecs.Pages.encode({...doc,chunks:[chunk]})).chunks[0].tcrc;
+    const updated = codecs.Pages.decode(
+      codecs.Pages.encode({ ...doc, chunks: [chunk] }),
+    ).chunks[0].tcrc;
     for (const f of doc.chunks)
-      if (f.type === "F" && f.tid === chunk.tid && f.tcrc === chunk.tcrc) f.tcrc = updated;
+      if (f.type === "F" && f.tid === chunk.tid && f.tcrc === chunk.tcrc)
+        f.tcrc = updated;
+    chunk.tcrc = updated;
   }
   return { bytes: codecs.Pages.encode(doc), id: `c${ci}.o${start}`, ci, start };
 }
@@ -60,7 +74,10 @@ for (const [host, codec] of Object.entries(codecs)) {
   const visibleChanges = {};
   for (const name of names) {
     const { id, ci, start, bytes } = scopedCase(name);
-    for (const [command, param] of [...Object.entries(commands), ["delete", null]]) {
+    for (const [command, param] of [
+      ...Object.entries(commands),
+      ["delete", null],
+    ]) {
       const s = new DocumentSession(codec, bytes);
       s.select(id);
       const expected = clone(s.model);
@@ -83,21 +100,35 @@ for (const [host, codec] of Object.entries(codecs)) {
           const view = JSON.parse(pages.receiver(raw, 0));
           const frame = pages.render(raw);
           try {
-            return JSON.stringify([digest(frame.rgba), view.links, view.components]);
+            return JSON.stringify([
+              digest(frame.rgba),
+              view.links,
+              view.components,
+            ]);
           } finally {
             frame.free();
           }
         };
-        (visibleChanges[name] ??= []).push(picture(persisted) !== picture(bytes));
+        (visibleChanges[name] ??= []).push(
+          picture(persisted) !== picture(bytes),
+        );
       }
       if (ops && expected.chunks[ci].type === "T") {
         const t = expected.chunks[ci];
-        const checksum = reader.decode(reader.encode(expected)).chunks[ci].tcrc;
+        const checksum = reader.decode(
+          reader.encode({ ...expected, chunks: [t] }),
+        ).chunks[0].tcrc;
         for (const f of expected.chunks)
-          if (f.type === "F" && f.tid === t.tid && f.tcrc === t.tcrc) f.tcrc = checksum;
+          if (f.type === "F" && f.tid === t.tid && f.tcrc === t.tcrc)
+            f.tcrc = checksum;
+        t.tcrc = checksum;
       }
       const canonical = reader.decode(reader.encode(expected));
-      assert.deepEqual(reopened.model.chunks, canonical.chunks, host + " " + name + " " + command);
+      assert.deepEqual(
+        reopened.model.chunks,
+        canonical.chunks,
+        host + " " + name + " " + command,
+      );
       bytesEqual(reopened.encode(), persisted);
       assert.equal(s.undo(), true);
       bytesEqual(s.encode(), bytes);
@@ -111,12 +142,16 @@ for (const [host, codec] of Object.entries(codecs)) {
   // The exact Pages-made instance, including its local origin and S chunk.
   const original = codec.encode(symbol75());
   assert.equal(original.length, 75);
-  assert.equal(digest(original), "1caa003aefc8d7fedff57f282fdbd3825b2385e74c8a8b87fda94fd8a8fa1437");
+  assert.equal(
+    digest(original),
+    "1caa003aefc8d7fedff57f282fdbd3825b2385e74c8a8b87fda94fd8a8fa1437",
+  );
   const s = new DocumentSession(codec, original);
   const hits = hitStack(s.model, 224, 176, new Set());
   assert.ok(hits.includes("c2.o0"));
   s.select("c2.o0");
-  for (const param of Object.values(commands)) assert.ok(s.command((t) => transform(t, param)));
+  for (const param of Object.values(commands))
+    assert.ok(s.command((t) => transform(t, param)));
   const moved = s.encode();
   assert.notEqual(pages.svg(original), pages.svg(moved));
   assert.deepEqual(reader.decode(moved).chunks[1], s.model.chunks[1]);
@@ -152,7 +187,10 @@ for (const [host, codec] of Object.entries(codecs)) {
     .reduce((n, c) => n + c.bytes, 0);
   bytesEqual(keep.encode().slice(-tail), opaque.slice(-tail));
   const vectors = JSON.parse(readFileSync("spec/vectors/vectors.json", "utf8"));
-  const signed = Buffer.from(vectors.find((v) => v.name === "signed").hex, "hex");
+  const signed = Buffer.from(
+    vectors.find((v) => v.name === "signed").hex,
+    "hex",
+  );
   const signedSession = new DocumentSession(codec, signed);
   const ci = signedSession.model.chunks.findIndex((c) => c.type === "D");
   signedSession.select(`c${ci}.o0`);
@@ -171,10 +209,14 @@ for (const [host, codec] of Object.entries(codecs)) {
   );
   bytesEqual(signedSession.encode(), signed);
   assert.equal(signedSession.undo(), false);
-  assert.ok(signedSession.command((t) => transform(t, commands.move), answer(true)));
+  assert.ok(
+    signedSession.command((t) => transform(t, commands.move), answer(true)),
+  );
   assert.equal(warnings, 2);
   assert.equal(
-    reader.decode(signedSession.encode()).chunks.some((c) => c.ops?.some((o) => o[0] === "SIG")),
+    reader
+      .decode(signedSession.encode())
+      .chunks.some((c) => c.ops?.some((o) => o[0] === "SIG")),
     false,
   );
   bytesEqual(signedSession.original(), signed);
@@ -248,7 +290,66 @@ const geometries = [
     ],
   ],
 ];
-const { editProjection } = await import("./document-session.mjs");
+// A projected 3D drawing has its own placement in V1. 2D canvas state does
+// not position or rotate it in the receiver.
+function editProjection(target, doc, kind) {
+  const draw = target.op;
+  if (draw[0] !== "M3_DRAW") throw Error("Select a 3D projection.");
+  if (kind === "move") {
+    draw[2][0] += 11;
+    draw[2][1] += 7;
+    return;
+  }
+  if (kind === "resize") {
+    draw[3] = Math.round(draw[3] * 1.5);
+    return;
+  }
+  if (kind === "restyle") {
+    draw[4] ^= 1;
+    return;
+  }
+  if (kind === "rotate") {
+    const ids = new Set();
+    function visit(ops) {
+      for (const op of ops || []) {
+        if (
+          op[0].startsWith("M3_") &&
+          !["M3_CAMERA", "M3_LIGHT"].includes(op[0])
+        )
+          ids.add(op[1]);
+        if (op[0] === "M3_PLACE" || op[0] === "M3_REPEAT") ids.add(op[2]);
+        if (op[0] === "SYMDEF") visit(op[2]);
+        if (op[0] === "REPEAT") visit(op[5]);
+      }
+    }
+    for (const chunk of doc.chunks) visit(chunk.ops);
+    let group = 1;
+    while (ids.has(group)) group++;
+    const placement = [
+      "M3_PLACE",
+      group,
+      draw[1],
+      0,
+      0,
+      0,
+      0,
+      0,
+      96,
+      256,
+      0,
+      0,
+    ];
+    target.list.splice(target.index, 0, placement);
+    draw[1] = group;
+    // Keep the projection selected when its private placement is inserted.
+    return target.id.replace(
+      /([ob])(\d+)$/,
+      (_, prefix, n) => prefix + (Number(n) + 1),
+    );
+  }
+  throw Error("Unknown projection edit.");
+}
+
 for (const [host, codec] of Object.entries(codecs)) {
   const other = host === "Pages" ? codecs.App : codecs.Pages;
   for (const prim of geometries) {
@@ -265,14 +366,21 @@ for (const [host, codec] of Object.entries(codecs)) {
     for (const kind of ["move", "resize", "rotate", "restyle", "delete"]) {
       const s = new DocumentSession(codec, raw);
       s.select("c1.o3");
-      assert.ok(s.command(kind === "delete" ? remove : (t, doc) => editProjection(t, doc, kind)));
+      assert.ok(
+        s.command(
+          kind === "delete" ? remove : (t, doc) => editProjection(t, doc, kind),
+        ),
+      );
       const saved = s.encode();
       bytesEqual(new DocumentSession(other, saved).encode(), saved);
-      const draw = other.decode(saved).chunks[1].ops.find((op) => op[0] === "M3_DRAW");
+      const draw = other
+        .decode(saved)
+        .chunks[1].ops.find((op) => op[0] === "M3_DRAW");
       if (kind === "delete") assert.equal(draw, undefined);
       else if (kind === "move") assert.deepEqual(draw[2], [75, 71]);
       else if (kind === "resize") assert.equal(draw[3], 48);
-      else if (kind === "rotate") assert.equal(other.decode(saved).chunks[1].ops.at(-2)[8], 96);
+      else if (kind === "rotate")
+        assert.equal(other.decode(saved).chunks[1].ops.at(-2)[8], 96);
       else assert.equal(draw[4], 2);
       if (kind === "restyle" && prim[0] === "M3_WIRE") {
         const wire = new DocumentSession(codec, raw);
@@ -292,7 +400,10 @@ for (const [host, codec] of Object.entries(codecs)) {
 
 for (const [host, codec] of Object.entries(codecs)) {
   for (const mode of [1, 2]) {
-    const path = new URL("./fixtures/compression-" + mode + ".hex", import.meta.url);
+    const path = new URL(
+      "./fixtures/compression-" + mode + ".hex",
+      import.meta.url,
+    );
     const bytes = Buffer.from(readFileSync(path, "utf8").trim(), "hex");
     const session = new DocumentSession(codec, bytes);
     const original = session.model;
@@ -318,8 +429,12 @@ for (const [host, codec] of Object.entries(codecs)) {
 for (const [host, codec] of Object.entries(codecs)) {
   const other = host === "Pages" ? codecs.App : codecs.Pages;
   const d = blankDoc(160, 120);
-  const png = readFileSync(new URL("./fixtures/paint.png", import.meta.url)).toString("hex");
-  const bright = readFileSync(new URL("./fixtures/bright.png", import.meta.url)).toString("hex");
+  const png = readFileSync(
+    new URL("./fixtures/paint.png", import.meta.url),
+  ).toString("hex");
+  const bright = readFileSync(
+    new URL("./fixtures/bright.png", import.meta.url),
+  ).toString("hex");
   d.chunks[1].ops = [["IMAGE", [20, 20], 48, 48, 1, { $hex: png }]];
   const raw = codec.encode(d),
     s = new DocumentSession(codec, raw);
@@ -344,8 +459,15 @@ for (const [host, codec] of Object.entries(codecs)) {
     const item = new DocumentSession(codec, raw);
     item.select("c1.o0");
     item.command(param ? (t) => transform(t, param) : remove);
-    assert.notEqual(frameHash(raw), frameHash(item.encode()), "embedded IMAGE " + kind);
-    bytesEqual(new DocumentSession(other, item.encode()).encode(), item.encode());
+    assert.notEqual(
+      frameHash(raw),
+      frameHash(item.encode()),
+      "embedded IMAGE " + kind,
+    );
+    bytesEqual(
+      new DocumentSession(other, item.encode()).encode(),
+      item.encode(),
+    );
   }
   // A deliberately visible link style uses an ordinary V1 outline in the same scope.
   const hotspot = blankDoc(160, 120);
@@ -355,14 +477,27 @@ for (const [host, codec] of Object.entries(codecs)) {
   linkSession.select("c1.o0");
   linkSession.command((t) => {
     const [, p, w, h] = t.op;
-    t.list.splice(t.index, 1, ["PUSH"], ["STROKE", 5], ["WIDTH", 4], ["RECT", p, w, h], t.op, ["POP"]);
+    t.list.splice(
+      t.index,
+      1,
+      ["PUSH"],
+      ["STROKE", 5],
+      ["WIDTH", 4],
+      ["RECT", p, w, h],
+      t.op,
+      ["POP"],
+    );
   });
   assert.deepEqual(
     JSON.parse(pages.receiver(linkSession.encode(), 0)).links,
     JSON.parse(pages.receiver(baseLink, 0)).links,
   );
   assert.notEqual(frameHash(linkSession.encode()), frameHash(baseLink));
-  assert.ok(other.decode(linkSession.encode()).chunks[1].ops.some((o) => o[0] === "LINK"));
+  assert.ok(
+    other
+      .decode(linkSession.encode())
+      .chunks[1].ops.some((o) => o[0] === "LINK"),
+  );
   const layer = blankDoc(344, 256);
   layer.chunks[1].ops = [
     ["MAPVIEW", [8, 8], 300, 224, 8500000, -17000000, -8500000, 17000000, 0, 0],
@@ -373,8 +508,15 @@ for (const [host, codec] of Object.entries(codecs)) {
     const item = new DocumentSession(codec, baseLayer);
     item.select("c1.o1");
     item.command(param ? (t) => transform(t, param) : remove);
-    assert.notEqual(frameHash(baseLayer), frameHash(item.encode()), "bundled land layer " + kind);
-    bytesEqual(new DocumentSession(other, item.encode()).encode(), item.encode());
+    assert.notEqual(
+      frameHash(baseLayer),
+      frameHash(item.encode()),
+      "bundled land layer " + kind,
+    );
+    bytesEqual(
+      new DocumentSession(other, item.encode()).encode(),
+      item.encode(),
+    );
   }
   // Also select raw imported primitives directly, with no preparatory PUSH block.
   for (const name of names.filter((n) => n !== "M3_DRAW")) {
@@ -382,8 +524,14 @@ for (const [host, codec] of Object.entries(codecs)) {
       s = new DocumentSession(codec, item.bytes);
     const [ci, , oi] = item.path;
     s.select("c" + ci + ".o" + oi);
-    for (const [kind, param] of [...Object.entries(commands), ["delete", null]]) {
-      assert.ok(s.command(param ? (t) => transform(t, param) : remove), name + " " + kind);
+    for (const [kind, param] of [
+      ...Object.entries(commands),
+      ["delete", null],
+    ]) {
+      assert.ok(
+        s.command(param ? (t) => transform(t, param) : remove),
+        name + " " + kind,
+      );
       assert.deepEqual(other.decode(s.encode()).chunks, s.model.chunks);
       assert.ok(s.undo());
       bytesEqual(s.encode(), item.bytes);

@@ -225,7 +225,9 @@ export function qsoCards(api, { display, unlock, blank, openSession, currentSess
         const restored = JSON.parse(api.starter_read(ref.data.$hex));
         const layout = layouts.find(t => t.id === restored.template);
         if (!layout) return;
-        const generated = JSON.parse(api.decode_json(api.starter_card(JSON.stringify(restored)))).chunks[0];
+        const [generated, encodedRef] = JSON.parse(api.decode_json(api.starter_card(JSON.stringify(restored)))).chunks;
+        // Keep the received card in the receiver when JS numbers cannot preserve a header varint.
+        if (encodedRef.data.$hex !== ref.data.$hex) return;
         if (["w", "h", "bg"].every(key => head[key] === generated[key])) choose(layout, restored, doc);
       } catch { /* Other references open in the regular receiver. */ }
     },

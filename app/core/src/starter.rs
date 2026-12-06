@@ -402,6 +402,8 @@ fn dec_value(r: &mut R, typ: &str, keyed: bool) -> Result<SlotVal, ReadError> {
     })
 }
 
+const IMAGE_KINDS: [&str; 4] = ["symbol", "SYMDEF", "IMAGE", "hash"];
+
 fn decode_keyed_value(slot: &Value, value: WireValue) -> Result<Option<SlotVal>, ReadError> {
     let typ = slot["type"].as_str().unwrap();
     let out = match (typ, value) {
@@ -411,6 +413,14 @@ fn decode_keyed_value(slot: &Value, value: WireValue) -> Result<Option<SlotVal>,
             let s = utf8(bytes)?;
             if typ == "call" && !valid_call(&s) { return Err(ReadError("invalid callsign".into())); }
             SlotVal::Text(s)
+        }
+        ("image", WireValue::Bytes(bytes)) => {
+            let mut body = R::new(bytes);
+            let kind = body.size()?;
+            let Some(label) = kind.checked_sub(1).and_then(|i| IMAGE_KINDS.get(i)) else { return Ok(None) };
+            let arg = if kind == 4 { hex(body.raw(8)?) } else { body.u()?.to_string() };
+            if body.more() { return Err(ReadError("trailing image reference bytes".into())); }
+            SlotVal::Text(format!("{label} {arg}"))
         }
         ("qsos", WireValue::Bytes(bytes)) => {
             let mut body = R::new(bytes);
@@ -982,8 +992,12 @@ pub fn read_card(payload: &str) -> Result<Value, String> {
         let name = ROLES.get(role).ok_or("role index outside starter palette")?;
         overrides.insert((*name).into(), json!(format!("#{red:02x}{green:02x}{blue:02x}")));
     }
-    let spec =
-        json!({"template": r.template, "theme": r.theme, "overrides": overrides, "slots": slots});
+    let mut spec = json!({"template": r.template, "theme": r.theme, "overrides": overrides, "slots": slots});
+    let object = spec.as_object_mut().ok_or("invalid card specification")?;
+    if let Some(style) = r.style { object.insert("style".into(), json!(style)); }
+    if let Some(version) = r.lib_version { object.insert("lib_version".into(), json!(version)); }
+    if !r.switches.is_empty() { object.insert("switches".into(), json!(r.switches)); }
+    if !r.header_ext.is_empty() { object.insert("header_ext".into(), json!(r.header_ext)); }
     if encode_ref(&spec, r.template, r.theme)? != raw {
         return Err("reference contains fields this form cannot preserve".into());
     }
@@ -1077,9 +1091,19 @@ fn overrides_of(spec: &Value) -> Vec<(usize, u8, u8, u8)> {
 fn encode_ref(spec: &Value, template: u64, theme: Option<u64>) -> Result<Vec<u8>, String> {
     let overrides = overrides_of(spec);
     let mut w = Vec::new();
-    let flags = 8 | u8::from(theme.is_some()) | (u8::from(!overrides.is_empty()) << 1);
+    let style = spec.get("style").map(|v| v.as_u64().ok_or("invalid style")).transpose()?;
+    let version = spec.get("lib_version").map(|v| v.as_u64().ok_or("invalid library version")).transpose()?;
+    let switches: Vec<(u64, u64)> = spec.get("switches").map(|v| serde_json::from_value(v.clone()))
+        .transpose().map_err(|_| "invalid switches")?.unwrap_or_default();
+    let extensions: Vec<(u64, String)> = spec.get("header_ext").map(|v| serde_json::from_value(v.clone()))
+        .transpose().map_err(|_| "invalid header extensions")?.unwrap_or_default();
+    let flags = 8 | u8::from(theme.is_some()) | (u8::from(!overrides.is_empty()) << 1)
+        | (u8::from(style.is_some()) << 4) | (u8::from(!switches.is_empty()) << 5)
+        | (u8::from(version.is_some()) << 6) | (u8::from(!extensions.is_empty()) << 7);
     w.push(flags);
+    if let Some(version) = version { push_u(&mut w, version); }
     push_u(&mut w, template);
+    if let Some(style) = style { push_u(&mut w, style); }
     if let Some(th) = theme { push_u(&mut w, th); }
     if !overrides.is_empty() {
         push_u(&mut w, overrides.len() as u64);
@@ -1088,6 +1112,22 @@ fn encode_ref(spec: &Value, template: u64, theme: Option<u64>) -> Result<Vec<u8>
             w.push(*r);
             w.push(*g);
             w.push(*b);
+        }
+    }
+    if !switches.is_empty() {
+        push_u(&mut w, switches.len() as u64);
+        for (key, value) in switches {
+            push_u(&mut w, key);
+            push_u(&mut w, value);
+        }
+    }
+    if !extensions.is_empty() {
+        push_u(&mut w, extensions.len() as u64);
+        for (key, body) in extensions {
+            let bytes = decode_hex(&body).ok_or("invalid header extension bytes")?;
+            push_u(&mut w, key);
+            push_u(&mut w, bytes.len() as u64);
+            w.extend_from_slice(&bytes);
         }
     }
     let block = keyed_slot_block(spec)?;
@@ -1121,6 +1161,21 @@ fn write_keyed_slot(w: &mut W, slot: &Value, value: &Value) -> Result<(), String
             let s = value.as_str().ok_or("expected string")?;
             if typ == "call" && !valid_call(s) { return Err("invalid callsign".into()); }
             WireValue::Bytes(s.as_bytes())
+        }
+        "image" => {
+            let (label, arg) = value.as_str().and_then(|s| s.split_once(' ')).ok_or("expected image reference")?;
+            let kind = IMAGE_KINDS.iter().position(|&s| s == label).and_then(|i| i.checked_add(1))
+                .ok_or("unknown image reference kind")?;
+            let mut body = W::new();
+            body.u(kind as u64);
+            if kind == 4 {
+                let digest = decode_hex(arg).filter(|v| v.len() == 8).ok_or("expected 8-byte cached image hash")?;
+                body.b.extend_from_slice(&digest);
+            } else {
+                body.u(arg.parse().map_err(|_| "invalid image reference index")?);
+            }
+            data = body.b;
+            WireValue::Bytes(&data)
         }
         t if enum_type(t).is_some() => {
             let index = if let Some(n) = value.as_u64() {
@@ -1451,6 +1506,21 @@ mod receiver_tests {
             let values: Vec<_> = rows.iter().map(|row| json!([row["id"], row["label"], row["value"]])).collect();
             assert_eq!(json!(values), case["extras"], "{}", case["name"]);
             assert_eq!(chunks[0]["type"], if alias.is_some() { "T" } else { "D" });
+        }
+    }
+
+    #[test]
+    fn keyed_headers_in_the_editor_and_receiver() {
+        let _request = crate::fuel::Scope::enter();
+        let cases: Value = serde_json::from_str(include_str!("../../../spec/library/tplref-header-vectors.json")).unwrap();
+        for case in cases.as_array().unwrap() {
+            let raw = case["hex"].as_str().unwrap();
+            let spec = &case["spec"];
+            assert_eq!(hex(&encode_ref(spec, 1, spec["theme"].as_u64()).unwrap()), raw);
+            let restored = read_card(raw).unwrap();
+            for (key, expected) in spec.as_object().unwrap() {
+                assert_eq!(&restored[key], expected, "{}", case["name"]);
+            }
         }
     }
 

@@ -49,6 +49,18 @@ def test_render_fallbacks_preserve_fields_and_original_wire(case):
     assert encode(document) == source
 
 
+@pytest.mark.parametrize("case", json.loads((ROOT / "spec/library/tplref-header-vectors.json").read_text()),
+                         ids=lambda case: case["name"])
+def test_keyed_headers(case):
+    spec = dict(case["spec"])
+    spec["switches"] = [tuple(pair) for pair in spec.get("switches", [])]
+    spec["header_ext"] = [(key, bytes.fromhex(body)) for key, body in spec.get("header_ext", [])]
+    expected = tplref.TplRef(**spec)
+    raw = bytes.fromhex(case["hex"])
+    assert tplref.decode(raw) == expected
+    assert tplref.encode(expected) == raw
+
+
 def test_alpha_alias_roundtrip():
     for alias in range(1, 27):
         # Historical literal alpha tstr for N0CALL. Independent of today's writer.

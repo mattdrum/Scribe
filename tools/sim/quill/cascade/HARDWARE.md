@@ -2,6 +2,7 @@
 
 ## Receive-only setup checklist
 
+- [ ] Disable VOX and confirm the transceiver is in RX mode.
 - [ ] No CAT or USB cable connects to the transceiver.
 - [ ] No PTT or ACC line connects to the transceiver.
 - [ ] Use receive audio only, from a receive-audio output to the recorder’s audio input. The separate RX888 can use its own receive-only host interface.

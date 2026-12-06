@@ -62,7 +62,8 @@ def test_wide_grant_on_outer_lane():
 
 @pytest.mark.parametrize("wire", [15, 124])
 @pytest.mark.parametrize("neighbour_db", [-6, 6])
-def test_shared_preamble_on_adjacent_lane(wire, neighbour_db):
+@pytest.mark.parametrize("neighbour_lane", [3, 5])
+def test_shared_preamble_on_adjacent_lane(wire, neighbour_db, neighbour_lane):
     from transport import fragments
 
     def frame(peer):
@@ -72,7 +73,7 @@ def test_shared_preamble_on_adjacent_lane(wire, neighbour_db):
 
     wanted, adjacent = frame(1), frame(2)
     a, b = modulate(wanted, wire), modulate(adjacent, wire)
-    foreign = (WIDE_RATE, 5, b * 10**(neighbour_db / 20))
+    foreign = (WIDE_RATE, neighbour_lane, b * 10**(neighbour_db / 20))
     peer = hf250.PeerCarrier()
     rng = np.random.default_rng(358)
     for t, bursts, expected in [(0, [foreign], []), (30, [foreign, (WIDE_RATE, 4, a)], [wanted])]:
@@ -82,3 +83,22 @@ def test_shared_preamble_on_adjacent_lane(wire, neighbour_db):
         if not expected:
             assert peer.time_s is None
     assert abs(peer.frequency_hz) < 1
+
+
+def test_recovery_ladder_uses_elapsed_time_and_misses():
+    peer = hf250.PeerCarrier()
+    for misses in range(5):
+        peer.misses = misses
+        assert peer.search(80) == (0, 400)
+    peer.observe(10, 220, 1.1)
+    assert peer.search(30) == (242, 30)
+    assert peer.search(50) == (264, 60)
+    assert peer.search(90) == (308, 120)
+    assert peer.search(115) == (0, 400)
+    for misses, expected in enumerate(((231, 30), (220, 60), (231, 120), (0, 400))):
+        peer.misses = misses
+        assert peer.search(20) == expected
+    peer.observe(35, 247.5, -1)
+    assert peer.confirmed_rate and peer.misses == 0
+    assert peer.rate_uncertainty == pytest.approx(.15)
+    assert peer.search(60) == (275, 30)

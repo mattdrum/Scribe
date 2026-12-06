@@ -679,7 +679,7 @@ No cap: this is the floor, and more templates are appended in v1.x. "Styles" lis
 
 That is **about 105 v1 templates**, plus the 26 aliases.
 
-**TODO (Codex):** freeze the exact required and optional field list per template in `spec/library/templates-v1.json`.
+**Implementation TODO:** freeze the exact required and optional field list per template in `spec/library/templates-v1.json`.
 
 ---
 
@@ -817,7 +817,7 @@ All of these fit in a single Rattlegram FM frame group well under the 77 B / 1.6
   - On air, and in OTA, algorithm 1 uses the first **8 B** of the SHA-256 digest after the `b alg` byte.
 - **Manifest:** `spec/library/manifest-v{n}.json`. It lists every object with id, version, hash, family/set and fallback. It is signed `manifest.json.sig` (Ed25519, ADR 0004), and the manifest hash is listed in `spec/registry.md`.
 - **Compiled library:** `library-v{n}.sbtl`, containing one record per template, style and theme (composed at render time), together with dictionary 4 (forms).
-  - Size: alpha 364 baked chunks (about 17.8 KB) → roughly 26 styles + 14 themes. The estimate is under 8 KB for the alpha content; **TODO: Codex measures and reports**.
+  - Size: alpha 364 baked chunks (about 17.8 KB) → roughly 26 styles + 14 themes. The estimate is under 8 KB for the alpha content; **TODO: measure and report during implementation**.
   - **TODO:** decide whether the library keeps dictionary id 7 or gets a new one. The proposal is to keep 7, version 2.
 
 ### 8.1 Library updates without a software upgrade
@@ -960,7 +960,7 @@ Vectors live in `spec/starter/vectors.json`, renamed to `spec/library/vectors.js
 
 - Alpha decoders reject the new flag bits. That is acceptable before release, provided the §4.3 migration has rebuilt every shipped artifact. Only pre-migration builds would reject v1 cards, and those builds are not a release.
 - Slots 32–48 and all new slots cost +1 B of key. Future template ids cost +1 B.
-- The registry is large, so the editors need pickers for typed fields. Codex work includes the editor UI, the OTA UI, and the library-update nag.
+- The registry is large, so the editors need pickers for typed fields. Implementation includes the editor UI, the OTA UI, and the library-update nag.
 - There are two ways to *name* the alpha cards (alias or template + style). Encoders must prefer the cheaper one deterministically, so the vectors pin this. Both are sent in the keyed form.
 
 ## 12. Alternatives considered
@@ -1067,7 +1067,7 @@ A sender that has a recent beacon or header from the peer SHOULD prefer a templa
 
 **Release notes line (for the PR):** "Template library v1: templates (field schemas), styles and themes are now separate, so any style can be combined with any theme. The registry covers about 105 templates and 59 field types. Unknown templates, styles and fields fall back without losing data. All shipped cards are rebuilt in the keyed encoding. The template library can update from the GitHub master, or over the air, without a software upgrade. OTA template exchange ships in v1 (ext 69). v1 freezes crypto agility (alg ids, key rollover), third-party namespaces, deprecation, locale switches, field-type semantic versions, and a short library capability summary."
 
-**TODO (Codex, on implementation):**
+**Implementation TODO:**
 
 - `spec/library/templates-v1.json`, `styles-v1.json`, `themes-v1.json`, `slots-v1.json`, `types-v1.json`;
 - the SPEC §31.10–§31.16 text, and a registry row for ext 69;

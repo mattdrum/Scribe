@@ -30,7 +30,7 @@ Costs below count information bytes beyond the present format. Current M2 repeat
 
 ## Draft V1 recommendation and a future profile
 
-Sparky recommends **Option C for V1**, preserving the existing interoperable wire contract at 0 extra bytes and verifying locally trusted SHA-256 manifests on the paths that provide them. Matthew decides. Arbitrary objects still lack a guaranteed independent whole-object check, and fragment metadata consistency and duplicate checks remain part of admission.
+**Option C is the V1 choice.** This ADR stays draft until accepted. The choice preserves the existing interoperable wire contract at 0 extra bytes and verifies locally trusted SHA-256 manifests on the paths that provide them. Arbitrary objects still lack a guaranteed independent whole-object check, and fragment metadata consistency and duplicate checks remain part of admission.
 
 A future, negotiated profile could stripe one 32-byte object digest across multiple fragments. The digest material itself would cost 32 bytes once per logical object before placement metadata, padding or redundancy. A single-fragment object would carry the entire digest. A receiver would need rules for stripe order, missing stripes, duplicate/conflicting stripes, length binding and multipart transfer identity. A carried digest would check corruption; authenticated provenance would still require an independently trusted reference or signature. A legacy peer would need a negotiated fallback. Placement, erasure recovery and fragment-boundary airtime are open research questions. This proposal allocates no fields.
 

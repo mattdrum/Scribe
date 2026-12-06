@@ -30,3 +30,25 @@ for (const {grid} of valid) {
   outputs.add(svg);
 }
 console.log(`Production WASM template grid boundary cards: ${valid.length} passed.`);
+
+const headers = JSON.parse(readFileSync(new URL("../../spec/library/tplref-header-vectors.json", import.meta.url)));
+for (const {name, spec, hex} of headers) {
+  const card = exchange(Buffer.from(JSON.stringify(spec)), wasm.scribe_card);
+  const doc = JSON.parse(exchange(card, wasm.scribe_doc));
+  assert.equal(doc.chunks[1].data.$hex, hex, name);
+  const view = JSON.parse(exchange(card, n => wasm.scribe_view(n, 0, 0)));
+  assert.ok(view.svg.includes("<path"), name);
+  assert.ok(view.notices.every(note => !note.includes("could not be read")), name);
+}
+console.log(`Production WASM optional TPLREF headers: ${headers.length} passed.`);
+
+for (const [hex, damaged] of [["48001b00", true], ["080102ae050304feaa4c05", false]]) {
+  const doc = {version: 1, caps: 0, libset: 1, form: "file", chunks: [
+    {type: "H", w: 640, h: 408, bg: 0, ops: []},
+    {type: "x", ext_id: 67, cmode: 0, data: {$hex: hex}, ops: []},
+  ]};
+  const card = exchange(Buffer.from(JSON.stringify(doc)), wasm.scribe_encode);
+  assert.equal(JSON.parse(exchange(card, wasm.scribe_doc)).chunks[1].data.$hex, hex);
+  const view = JSON.parse(exchange(card, n => wasm.scribe_view(n, 0, 0)));
+  assert.equal(view.notices.some(message => message.includes("could not be read")), damaged, hex);
+}

@@ -282,7 +282,7 @@ mod qr_ref {
     #[test]
     fn byte_mode_m_matches_segno() {
         use qrcode::{Color, EcLevel, QrCode};
-        let code = QrCode::with_error_correction_level(b"K4MBD EM86", EcLevel::M).unwrap();
+        let code = QrCode::with_error_correction_level(b"N0SIM FN42", EcLevel::M).unwrap();
         let n = code.width();
         assert_eq!(n, 21);
         let dark = |x, y| code[(x, y)] == Color::Dark;

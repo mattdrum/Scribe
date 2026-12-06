@@ -1,4 +1,10 @@
-# SCRIBE: the format (reference implementation, spec, samples, measurements)
+# SCRIBE reference implementation
+
+<img src="https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/identity/scribe-icon/icon-192.png" alt="SCRIBE logo" width="72" height="72">
+
+[Download the SCRIBE logo source](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/identity/scribe-icon/scribe-icon.sbrd).
+
+[Project guide](../docs/wiki/Home.md) · [Examples](../docs/wiki/Samples-Gallery.md) · [Format reference](../docs/wiki/Format-Reference.md)
 
 SCRIBE (Symbolic Compact Radio Instruction-Based Exchange) is a general-purpose ultra-compact multimedia format; amateur radio is its flagship use,
 and QR codes, LoRa/Meshtastic, satellite/IoT links, NFC tags and paper archives are others. The sender transmits compact bytecode and the
@@ -21,7 +27,7 @@ From the repository root, activate a Python 3.12+ virtual environment and run `p
   document (`multipage_p*.png`, `multipage.html`), extension-reject demo, signed QSL, `qsl.scribe-asm`,
   library-mismatch notice (`lib_mismatch.png`)
 * `samples/p3/`: phase 3 maps: SAR/ARES map with WMM2025 declination diagram and SRTM contours (`sar.png`, `sar.sbrd`, `sar.gpx`, `sar.kml`),
-  azimuthal-equidistant ham map centred on EM86pe (`ham.png`, `ham.sbrd`, `ham_before_after.png`), `maps_results.json`
+  azimuthal-equidistant ham map centred on FN42ab (`ham.png`, `ham.sbrd`, `ham_before_after.png`), `maps_results.json`
 * `samples/qr/`: QR codes of the samples at every ECC level, a multi-QR sequence, a QSL card carrying the rig-schematic QR (`qsl_card_with_rig_qr.png`), `qr_results.md`
 * `samples/schematic/`: SCHEM netlists, wires and placeholder demos, `bench.md`
 

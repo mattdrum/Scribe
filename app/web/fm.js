@@ -272,7 +272,7 @@ function drawRow(row) {
 }
 
 function preview() {
-  if (!$("fm-call").value) $("fm-call").value = "K4MBD/P";
+  if (!$("fm-call").value) $("fm-call").value = "N0SIM/P";
   $("fm-parity").value = "1";
   try {
     const edit = $("mode");
@@ -287,8 +287,8 @@ function preview() {
     row.push(Math.round(40 + 180 * carrier + 30 * Math.sin(i / 3)));
   }
   for (let y = 0; y < 40; y++) drawRow(row.map((v, i) => Math.max(0, Math.min(255, v - y + ((i * 3 + y) % 17)))));
-  push($("fm-text-log"), "K4MBD: Hello from the Rattlegram app");
-  push($("fm-rx-log"), "K4MBD/P bulletin 7/8 (60)");
+  push($("fm-text-log"), "N0SIM: Hello from the Rattlegram app");
+  push($("fm-rx-log"), "N0SIM/P bulletin 7/8 (60)");
   status("Listening. Hold the phone against the radio speaker.");
   $("fm-listen").textContent = "Stop listening";
   if (shotView !== "listen") $("fm-coach").closest("details").open = true;

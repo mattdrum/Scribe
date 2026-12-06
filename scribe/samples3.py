@@ -5,8 +5,8 @@ import random
 from scribe import Builder, maps
 from scribe.maps import MapBuilder, e5
 
-# Chuckey, TN (Greene County), grid EM86pe - approximate position, used only as a scenario centre.
-HOME = (36.1917, -82.7000)
+# Fictional sample station, grid FN42ab. Not a real address.
+HOME = (42.0625, -71.9583)
 T0 = 1788256800           # fixed instant (2026-09-01 10:00:00 UTC) so the output is reproducible
 
 
@@ -73,7 +73,7 @@ def sar_map(simplify_m=None, elev_res_m=None, with_track=True, w=800, h=600, con
     tid = m.track(synth_track(), "Team 2 GPS", simplify_m=simplify_m, elev_res_m=elev_res_m) if with_track else None
 
     # title bar
-    b.text(12, 24, "ARES SAR EXERCISE  -  GREENE CO TN  -  EM86pe", size=15, tcolor=1, width=3)
+    b.text(12, 24, "ARES SAR EXERCISE  -  GREENE CO TN  -  FN42ab", size=15, tcolor=1, width=3)
     b.text(12, 40, "scenario is fictional; positions approximate; no basemap tiles (offline)", size=8, tcolor=3, width=1)
     # map
     m.view(10, 50, w - 20, h - 74, bounds=(la0, lo0, la1, lo1), proj="mercator", basemap="none")
@@ -121,8 +121,8 @@ def ham_map(w=760, h=640):
     b = Builder(w, h, bg=2)
     m = MapBuilder(b)
     b.text(644, 30, "AEQD", size=13, tcolor=1, width=2)
-    b.text(644, 46, "centre EM86pe", size=8, tcolor=3, width=1)
-    b.text(644, 60, "(Chuckey TN)", size=8, tcolor=3, width=1)
+    b.text(644, 46, "centre " + maps.to_maidenhead(*HOME, 6), size=8, tcolor=3, width=1)
+    b.text(644, 60, "(Redford)", size=8, tcolor=3, width=1)
     m.view(8, 8, 624, 624, proj="aeqd", center=HOME, radius_deg=180, basemap="land")
     m.opt(avoid_collisions=True, units="km", coord="MAIDENHEAD")
     b.style(stroke=4, width=1, size=8, tcolor=3)
@@ -138,7 +138,7 @@ def ham_map(w=760, h=640):
     m.rings(*HOME, 5000, 3, "km")
     b.style(size=10, tcolor=1, dash=())
     m.draw_waypoints(0, name=True, size=20)
-    m.coord(*HOME, fmt="MAIDENHEAD", label="Chuckey", dot=False)
+    m.coord(*HOME, fmt="MAIDENHEAD", label="Redford", dot=False)
     b.style(stroke=4, width=1, size=8, tcolor=3)
     m.grid("maidenhead", 1, labels_only=True)                  # field letters: only where nothing else is
     m.scale("bl"); m.north("tr", 30)

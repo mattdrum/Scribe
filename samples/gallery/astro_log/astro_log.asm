@@ -1,4 +1,4 @@
-; SCRIBE assembly (369 bytes)
+; SCRIBE assembly (368 bytes)
 .scribe {'version': 1, 'caps': 33, 'libset': 1, 'form': 'file'}  ; caps: text records
 .chunk H {'w': 560, 'h': 300, 'bg': 17}
 COLOR 16, 255, 253, 248  ; #fffdf8
@@ -34,4 +34,4 @@ TCOLOR 23
 TABLE (16, 48), (3, [70, 90, 80, 270], 32, [['UTC', 'Object', 'Inst.', 'Notes'], ['02:10', 'M42', '80 mm', 'trapezium resolved'], ['03:40', 'Jupiter', '80 mm', 'two bands, one moon'], ['05:05', 'Saturn', '80 mm', 'ring open, steady']])
 .chunk r {}
 DATASET 1, [('TITLE', 'seeing 1-5'), ('YEXP', 0), ('X0', 2), ('DX', 1)], [('see', [3, 4, 3])]
-META [('TITLE', 'Observing log'), ('AUTHOR', 'K4MBD'), ('CREATED', 29409120), ('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'Visual notes from Chuckey.')]
+META [('TITLE', 'Observing log'), ('AUTHOR', 'N0SIM'), ('CREATED', 29409120), ('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'Visual notes from Redford.')]

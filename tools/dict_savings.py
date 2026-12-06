@@ -23,11 +23,11 @@ CASES = [
     ("ARL, radiogram caps", "AM IN JOHNSON CITY MEDICAL CENTER HOSPITAL. RECEIVING EXCELLENT CARE AND RECOVERING FINE."),
     ("Safe and Well", "I am safe and well."),
     ("welfare radiogram text", None),
-    ("logistics", "Shelter 3 at the Chuckey site is on generator. Fuel remaining about 6 hours. Request 50 gal diesel before 2100. Census 40."),
-    ("logistics", "Need 20 cots and 40 blankets at Chuckey Elementary School."),
+    ("logistics", "Shelter 3 at the Redford site is on generator. Fuel remaining about 6 hours. Request 50 gal diesel before 2100. Census 40."),
+    ("logistics", "Need 20 cots and 40 blankets at Redford Elementary School."),
     ("status", "Net opened on 146.520. 12 stations checked in."),
     ("emergency", "Need medical assistance at 1200 Main St, Greeneville. Ambulance needed at 1200 Main St."),
-    ("proword", "THIS IS K4MBD OVER"),
+    ("proword", "THIS IS N0SIM OVER"),
     ("weather headline", "TORNADO WARNING for Washington County, TN. Golf ball size hail reported near KTRI."),
     ("weather", "Cumulonimbus to the west, Beaufort 7 at the ridge. Flash Flood Warning in effect."),
     ("places", "Greene County, TN to Knox County, TN via KTRI and KTYS"),
@@ -69,7 +69,7 @@ def table():
              "alone is the column to compare.", "",
              "## Field-level", "", "| value | as text | typed |", "|---|---:|---:|"]
     for typ, v in (("date", "2026-12-02"), ("time", "1515L"), ("datetime", "2026-12-02 1600"), ("freq", "146.520"),
-                   ("latlon", "36.19170, -82.70000"), ("place", "TNZ042"), ("enum:precedence", "WELFARE"),
+                   ("latlon", "42.06250, -71.95830"), ("place", "TNZ042"), ("enum:precedence", "WELFARE"),
                    ("enum:hail_size", "Golf Ball")):
         w1, w2 = F.W(), F.W()
         FM._wtext(w1, v)

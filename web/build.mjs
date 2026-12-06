@@ -68,12 +68,16 @@ for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html",
   copyFileSync(join(web, name), join(dist, name));
 }
 
-copyFileSync(join(root, "app/web/audio.js"), join(dist, "audio.js"));
+for (const asset of ["appearance.css", "appearance.js", "quill-monitor.css", "quill-monitor.mjs", "quill-replay.mjs", "send-review.mjs", "station.mjs", "audio.js"]) {
+  copyFileSync(join(root, "app/web", asset), join(dist, asset));
+}
+mkdirSync(join(dist, "examples/qsl_card"), {recursive:true});
+copyFileSync(join(root, "app/web/examples/qsl_card/qsl_card.sbrd"), join(dist, "examples/qsl_card/qsl_card.sbrd"));
 copyFileSync(join(root, "app/web/pages.mjs"), join(dist, "pages.mjs"));
-// model.js is also imported directly by Node-based tooling; use the bundled
-// helper path for browsers that serve the static site out of dist.
-writeFileSync(join(dist, "model.js"), readFileSync(join(web, "model.js"), "utf8")
-  .replace('"../app/web/pages.mjs"', '"./pages.mjs"'));
+for (const name of ["editor-model.mjs","document-session.mjs","form-entry.mjs","form-record.mjs","signature-dialog.mjs","placement-properties.mjs"]) {
+  copyFileSync(join(root,"app/web",name),join(dist,name));
+}
+writeFileSync(join(dist,"model.js"),'export * from "./editor-model.mjs";\n');
 copyFileSync(join(root, "app/web/receive-input.mjs"), join(dist, "receive-input.mjs"));
 copyFileSync(join(root, "app/web/basemap.js"), join(dist, "basemap.js"));
 

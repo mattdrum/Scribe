@@ -112,12 +112,13 @@ test("chart", async ({ page }) => {
   await placed(page, "CHART");
 });
 
-test("qr", async ({ page }) => {
+test("empty QR label uses K2XYZ", async ({ page }) => {
   await blank(page);
   await page.locator("#tools button", { hasText: "QR" }).click();
-  await page.locator("#label").fill("N0SIM");
+  await page.locator("#label").fill("");
   await page.locator("#view").click({ position: { x: 120, y: 90 } });
   await placed(page, "QR");
+  await expect(page.locator("#tree")).toContainText("K2XYZ");
 });
 
 test("image", async ({ page }) => {
@@ -144,9 +145,9 @@ test("select, resize and library symbol stay in the tree", async ({ page }) => {
   await expect(page.locator("#tree")).toContainText("USE");
   await page.locator("#tools button", { hasText: "Select" }).click();
   await page.locator("#view").click({ position: { x: 160, y: 120 } });
-  await expect(page.locator("#props")).toContainText("Symbol scale");
-  const scale = page.locator("#props input[type='number']").last();
-  await scale.fill("32");
+  await expect(page.locator("#props")).toContainText("Symbol size");
+  const scale = page.getByLabel("Symbol size (%)",{exact:true});
+  await scale.fill("200");
   await scale.dispatchEvent("change");
   await expect(page.locator("#tree")).toContainText("×32");
 });

@@ -16,7 +16,8 @@ const gallery = file("../../app/web/examples/");
 
 async function opened(page) {
   await page.goto("/");
-  await expect(page.locator("#bytes")).toContainText("496 bytes");
+  const bytes = readFileSync(new URL("../samples/landing-qsl.sbrd", import.meta.url)).length;
+  await expect(page.locator("#bytes")).toHaveText(`${bytes} bytes`);
 }
 
 async function load(page, name, buffer) {

@@ -6,6 +6,7 @@ import tempfile
 import numpy as np
 
 from .capture import WIDE_RATE, read_capture, write_capture
+from .hf250 import SUPPORTED
 from .lanes import CENTERS, COMPACT_WIRE, mix, modulate, scan
 from .radio import Grant, SimRadio
 from .station import HeartbeatClock, Receiver
@@ -27,7 +28,7 @@ def new_session(path):
         stage.rename(path)
 
 
-def replay(path, receiver):
+def replay(path, receiver, *, scheduled_lanes=None):
     path = Path(path)
     windows = [path] if (path / "index.json").is_file() else sorted(path.glob("window-*"))
     if not windows:
@@ -38,7 +39,8 @@ def replay(path, receiver):
         if first < previous_end:
             raise ValueError("overlapping or out-of-order window timestamps")
         previous_end = first + len(iq)
-        for reception in scan(iq, first):
+        for reception in scan(iq, first, receiver.binding, scheduled_lanes=scheduled_lanes,
+                              peer=receiver.carrier if scheduled_lanes else None):
             yield receiver.accept(reception)
 
 
@@ -61,7 +63,8 @@ class FileLink:
         window = self.path / f"window-{self.number:04}"
         self.number += 1
         write_capture(window, first, iq, rate=WIDE_RATE)
-        return list(replay(window, receiver))
+        schedule = {lane: wire} if wire in SUPPORTED else None
+        return list(replay(window, receiver, scheduled_lanes=schedule))
 
 
 def exchange(body, path, *, seed=8202, key=(1, 1, 1), impaired=False,

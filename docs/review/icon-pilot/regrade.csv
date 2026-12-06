@@ -1,0 +1,59 @@
+id_and_name,historical_verdict,revised_verdict,reason
+USE 512 · pin,good,redraw,The filled pin and inset dominate the page beside the lighter 1xx outline pin language.
+USE 513 · flag,fix,redraw,The pennant shares its contour with flag_blue and loses its black staff on dark paper.
+USE 514 · flag_blue,fix,redraw,The second flag relies on blue fill without a second distinguishing cue.
+USE 515 · triangle,good,fix,The simple triangle already has a legible perimeter; move its fixed green/black paints to a role.
+USE 516 · square,fix,fix,"The square keyline is sound, but its blue interior and dark rim disappear together."
+USE 517 · diamond,good,fix,The diamond geometry is clean; its fixed yellow needs a use-time paint.
+USE 518 · star,good,fix,The familiar star contour is already strong and only needs a theme-aware paint policy.
+USE 519 · dot,good,fix,The centred waypoint dot is genuinely solid and can keep its geometry with a named paint.
+USE 520 · x_mark,good,fix,The two strokes make an unambiguous X; their colour belongs to the caller.
+USE 521 · house,good,redraw,The stock building mixes an outlined roof with a filled block and a separate door colour.
+USE 522 · car,fix,redraw,The solid vehicle body and black wheels lose their separation on dark paper.
+USE 523 · truck,fix,redraw,"The cargo box, cab and black wheels depend on contrasting fills."
+USE 524 · bicycle,fix,redraw,The bicycle uses fixed black for its frame and wheels; retain the wheel centres in a new line drawing.
+USE 525 · boat,fix,redraw,The sail and hull divide the object by colour and the blue hull disappears.
+USE 526 · aircraft,fix,redraw,The navy silhouette loses the entire airframe on dark paper.
+USE 527 · helicopter,fix,redraw,"The solid rotorcraft reads as a dark blob; rotor, skids and tail need separate centrelines."
+USE 528 · hospital,fix,redraw,The square and cross duplicate the aid station; identify the hospital as a building.
+USE 529 · red_cross,fix,fix,The cross has useful geometry but its fixed contrasting rim and fill need a named medical role.
+USE 530 · fire,good,redraw,The two nested flame fills need a split-tip outline with a distinct inner turn.
+USE 531 · police,fix,redraw,The star-and-shield fill treatment leaves only a star on dark paper.
+USE 532 · school,fix,redraw,The filled roof and rectangular building repeat the house without a school-specific cue.
+USE 533 · tent,good,redraw,The filled tent and black door lose the entrance on dark paper.
+USE 534 · shelter,fix,redraw,The roof and doorway depend on separate colour regions and resemble the school.
+USE 535 · water,fix,redraw,The water drop is solid blue with a black border; a role-coloured outline should retain the tip.
+USE 536 · command_post,fix,redraw,The ICP letters crowd a dark box; a facility marker must read before its initials.
+USE 537 · eoc,fix,redraw,The EOC disc relies on three tiny letters and a fixed purple backing.
+USE 538 · antenna,fix,redraw,The mast has no caller-controlled ink; its monochrome outline disappears on dark paper.
+USE 539 · yagi,fix,redraw,The short hard-black Yagi loses all elements on dark paper; use the common fed-array body.
+USE 540 · digipeater,fix,redraw,The D on a filled star provides little packet-relay information at legend size.
+USE 541 · repeater,fix,redraw,The fixed purple wavefronts and black mast recede into dark paper.
+USE 542 · balloon,fix,redraw,The disk survives apart from the string; the balloon needs an identifiable envelope and tether.
+USE 543 · weather,good,redraw,The large W inside an aqua disk denotes a station only by text and colour.
+USE 544 · dish,redraw,redraw,The reflector and feed are missing as recognizable parts of the receiving assembly.
+USE 545 · person,fix,redraw,The head remains after the dark body disappears; the person needs one coherent silhouette.
+USE 546 · ambulance,fix,redraw,The box and cross depend on white bodywork and black wheels to read as an ambulance.
+USE 547 · fire_truck,redraw,redraw,A stripe on a rectangle cannot identify a fire engine without its ladder and cab.
+USE 548 · hotel,fix,redraw,The filled H sign shares medical and lodging interpretations; a bed conveys lodging directly.
+USE 549 · aid_station,fix,redraw,The reversed cross repeats the hospital vocabulary; the shelter outline can identify a field site.
+USE 550 · summit,good,redraw,The summit relies on coloured faces and a snow patch instead of a clear peak contour.
+USE 551 · trailhead,fix,redraw,The two small letters crowd the sign; the trail signpost should read from its shape.
+USE 552 · parking,good,fix,The P is an established identifier; retain the letter and give its keyline a role-coloured stroke.
+USE 553 · danger,good,redraw,The triangle can imply an issued warning; use the hazard diamond for the legacy Danger Area feature.
+USE 554 · fuel,fix,redraw,The fixed black hose disappears leaving an anonymous filled box.
+USE 555 · food,redraw,redraw,Three equal bars inside a plate resemble III rather than eating utensils.
+USE 556 · restroom,fix,redraw,"The small filled figures and coloured backing merge, losing the facility cue."
+USE 557 · eyeball,good,redraw,The fixed eye fill needs an open contour and clearly separated pupil.
+USE 558 · grid,fix,fix,The graticule remains a usable diagram once its hard-black strokes inherit ink.
+USE 559 · camera,fix,redraw,The solid camera rectangle and lens merge in the dark view.
+USE 560 · atv,fix,redraw,The violet television and its lettering depend on fill; scan lines and antenna can express ATV.
+pack/badge/pota,fix,redraw,"The POTA artwork uses theme roles, but inverts the motif inside a coloured disc and reserves a box for an absent reference."
+pack/badge/sota,fix,redraw,"The SOTA artwork uses theme roles, but inverts the motif inside a coloured disc and reserves a box for an absent reference."
+pack/badge/iota,fix,redraw,"The IOTA artwork uses theme roles, but inverts the motif inside a coloured disc and reserves a box for an absent reference."
+pack/badge/sat,fix,redraw,"The SAT artwork uses theme roles, but inverts the motif inside a coloured disc and reserves a box for an absent reference."
+pack/badge/contest,fix,redraw,"The CONTEST artwork uses theme roles, but inverts the motif inside a coloured disc and reserves a box for an absent reference."
+pack/badge/dx,fix,redraw,"The DX artwork uses theme roles, but inverts the motif inside a coloured disc and reserves a box for an absent reference."
+pack/badge/meet,fix,redraw,"The MEET artwork uses theme roles, but inverts the motif inside a coloured disc and reserves a box for an absent reference."
+pack/badge/swl,fix,redraw,"The SWL artwork uses theme roles, but inverts the motif inside a coloured disc and reserves a box for an absent reference."
+pack/badge/xmas,fix,redraw,"The XMAS artwork uses theme roles, but inverts the motif inside a coloured disc and reserves a box for an absent reference."

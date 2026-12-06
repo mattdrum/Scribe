@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import math
 
 from .capture import WIDE_RATE
+from .hf250 import PeerCarrier
 from .lanes import CENTERS, COMPACT_WIRE
 from discovery import keyed_seconds
 from no_net import COMPACT_HEART_BYTES, HEART, Heartbeat, LocalStation, UnknownCall
@@ -42,6 +43,7 @@ class Receiver:
         self.binding = binding
         self.station = LocalStation(call)
         self.inbox = Inbox()
+        self.carrier = PeerCarrier()
 
     def accept(self, reception):
         raw = reception.raw

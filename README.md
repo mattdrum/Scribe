@@ -2,9 +2,9 @@
 
 **Send the instructions, not the image.**
 
-![SCRIBE showcase: mapping, forms, custom art, multimedia, schematics, dimensional drawings, charts, and QSL cards](docs/media/readme-v2/front-art/showcase.png)
+![SCRIBE showcase: mapping, forms, custom art, multimedia, schematics, dimensional drawings, charts, QSL cards, and shared board replay costs](docs/media/readme-v2/front-art/showcase.png)
 
-**The entire showcase is a SCRIBE drawing.** [Download the editable showcase (.sbrd, 60,015 B)](docs/media/readme-v2/front-art/showcase.sbrd?raw=1) · [Full-resolution PNG (4640 × 3040)](docs/media/readme-v2/front-art/showcase-4x.png). The tile labels show the sizes of the individual example documents, not the size of this poster. The 304 B map tile shows the standalone route card. Its Natural Earth basemap is supplied by the viewer, not included in those bytes. [Map credits](docs/wiki/About.md).
+**The entire showcase is a SCRIBE drawing.** [Download the editable showcase (.sbrd, 19,948 B)](docs/media/readme-v2/front-art/showcase.sbrd?raw=1) · [Full-resolution PNG (4640 × 3040)](docs/media/readme-v2/front-art/showcase-4x.png). The gallery tile labels show the native file sizes of the example documents. The shared board inset counts stream and request bytes in an [offline replay](docs/research/shared-board/README.md), not airtime or on-air performance. The 304 B map tile shows the standalone route card. Its Natural Earth basemap is supplied by the viewer, not included in those bytes. [Map credits](docs/wiki/About.md).
 
 SCRIBE is an open, compact document format for links where bytes matter. Instead of sending every pixel, it can send the instructions to draw a map, recover the values in a form, render a schematic, or replay an animation. QUILL is the companion weak-signal modem, radio mode, and traffic controller. It carries bytes without needing to know what those bytes represent. You can open, edit, save, or pass a `.sbrd` file around without QUILL or a radio.
 
@@ -63,6 +63,44 @@ The figures compare actual generated files, not theoretical compression ratios. 
 4. **Keep the format separate from app conveniences.** Saving a wire document does not send local notes, download map tiles, or key a radio. Operations still under review are marked as such.
 
 The [format reference](docs/wiki/Format-Reference.md) points to the [baseline wire spec](spec/scribe-1.0.md), [allocation registry](spec/registry.md), and [ADRs](docs/adr/README.md). The 8-byte file magic is included in displayed file sizes but is not sent in the modeled QUILL stream. [Download the SCRIBE icon source](docs/media/readme-v2/branding/scribe.sbrd?raw=1).
+
+<!-- readme-templates:start -->
+## Templates
+
+A template is a reusable card layout with its own artwork, labels and space for your details. If both stations have the matching Starter Pack, you send a reference and the filled-in values, not the drawing or its pixels. Send the filled file when the other station doesn’t have the layout.
+
+| | |
+|---|---|
+| <img src="docs/media/readme-templates/holiday-l.png" width="420" alt="Holiday"><br><strong>Holiday</strong> · Seasonal artwork and a personal greeting.<br>[**118 B stream**](docs/media/readme-templates/holiday-l.ref.sbrd?raw=1) · [984 B filled file](docs/media/readme-templates/holiday-l.sbrd?raw=1) | <img src="docs/media/readme-templates/classic-l.png" width="420" alt="Classic QSL"><br><strong>Classic QSL</strong> · Parchment, a station profile and the contact details.<br>[**243 B stream**](docs/media/readme-templates/classic-l.ref.sbrd?raw=1) · [838 B filled file](docs/media/readme-templates/classic-l.sbrd?raw=1) |
+| <img src="docs/media/readme-templates/pota-l.png" width="420" alt="Parks on the Air"><br><strong>Parks on the Air</strong> · A park reference and badge frame the contact.<br>[**262 B stream**](docs/media/readme-templates/pota-l.ref.sbrd?raw=1) · [1,322 B filled file](docs/media/readme-templates/pota-l.sbrd?raw=1) | <img src="docs/media/readme-templates/dx-l.png" width="420" alt="DX contact"><br><strong>DX contact</strong> · Entity, grid and QSL route alongside the signal report.<br>[**258 B stream**](docs/media/readme-templates/dx-l.ref.sbrd?raw=1) · [1,359 B filled file](docs/media/readme-templates/dx-l.sbrd?raw=1) |
+| <img src="docs/media/readme-templates/sat-l.png" width="420" alt="Satellite"><br><strong>Satellite</strong> · Uplink, downlink and the pass details in one card.<br>[**160 B stream**](docs/media/readme-templates/sat-l.ref.sbrd?raw=1) · [964 B filled file](docs/media/readme-templates/sat-l.sbrd?raw=1) | <img src="docs/media/readme-templates/contest-l.png" width="420" alt="Contest"><br><strong>Contest</strong> · An exchange and a compact contact table.<br>[**250 B stream**](docs/media/readme-templates/contest-l.ref.sbrd?raw=1) · [843 B filled file](docs/media/readme-templates/contest-l.sbrd?raw=1) |
+| <img src="docs/media/readme-templates/eyeball-l.png" width="420" alt="Eyeball QSO"><br><strong>Eyeball QSO</strong> · A convention keepsake from Newington, CT.<br>[**185 B stream**](docs/media/readme-templates/eyeball-l.ref.sbrd?raw=1) · [831 B filled file](docs/media/readme-templates/eyeball-l.sbrd?raw=1) | <img src="docs/media/readme-templates/ft8-l.png" width="420" alt="FT8"><br><strong>FT8</strong> · A digital contact log with frequency and reports.<br>[**212 B stream**](docs/media/readme-templates/ft8-l.ref.sbrd?raw=1) · [851 B filled file](docs/media/readme-templates/ft8-l.sbrd?raw=1) |
+
+Stream sizes are measured SCRIBE payloads, excluding the eight-byte file signature and radio overhead. The reference downloads include the file signature so they open as .sbrd files.
+
+### Same template, your style
+
+All six cards below use the same Classic QSL layout and contact. Only the theme or accent changes.
+
+| | | |
+|---|---|---|
+| <img src="docs/media/readme-templates/classic-l.png" width="280" alt="Parchment"><br><strong>Parchment</strong><br>[243 B stream](docs/media/readme-templates/classic-l.ref.sbrd?raw=1) (+0 B)<br>[Filled .sbrd](docs/media/readme-templates/classic-l.sbrd?raw=1) | <img src="docs/media/readme-templates/classic-l-nautical.png" width="280" alt="Nautical"><br><strong>Nautical</strong><br>[244 B stream](docs/media/readme-templates/classic-l-nautical.ref.sbrd?raw=1) (+1 B)<br>[Filled .sbrd](docs/media/readme-templates/classic-l-nautical.sbrd?raw=1) | <img src="docs/media/readme-templates/classic-l-christmas.png" width="280" alt="Christmas"><br><strong>Christmas</strong><br>[244 B stream](docs/media/readme-templates/classic-l-christmas.ref.sbrd?raw=1) (+1 B)<br>[Filled .sbrd](docs/media/readme-templates/classic-l-christmas.sbrd?raw=1) |
+| <img src="docs/media/readme-templates/classic-l-park.png" width="280" alt="Park"><br><strong>Park</strong><br>[244 B stream](docs/media/readme-templates/classic-l-park.ref.sbrd?raw=1) (+1 B)<br>[Filled .sbrd](docs/media/readme-templates/classic-l-park.sbrd?raw=1) | <img src="docs/media/readme-templates/classic-l-dark.png" width="280" alt="Dark"><br><strong>Dark</strong><br>[244 B stream](docs/media/readme-templates/classic-l-dark.ref.sbrd?raw=1) (+1 B)<br>[Filled .sbrd](docs/media/readme-templates/classic-l-dark.sbrd?raw=1) | <img src="docs/media/readme-templates/classic-l-accent.png" width="280" alt="Parchment + accent"><br><strong>Parchment + accent</strong><br>[248 B stream](docs/media/readme-templates/classic-l-accent.ref.sbrd?raw=1) (+5 B)<br>[Filled .sbrd](docs/media/readme-templates/classic-l-accent.sbrd?raw=1) |
+
+A whole theme is +1 B today (+0 B for the default). Independent border, font and logo switches and the logo slot (ADR 0013 style ID, switch block and slot 171) aren’t on the wire yet. Night Field is the app’s look, not a card theme.
+
+### Make your own
+
+Draw a layout, add numbered fields and share the exact layout with the other station. The [step-by-step guide](docs/media/readme-templates/README.md) shows how to build, share and fill it with the current tools.
+
+| Custom template | Filled file | Stream with shared layout |
+|---|---:|---:|
+| <img src="docs/media/readme-templates/field-day-log.png" width="288" alt="Field Day contact log"><br>[Field Day contact log](docs/media/readme-templates/field-day-log.sbrd?raw=1) · [Layout](docs/media/readme-templates/field-day-log.template.sbrd?raw=1) · [Values](docs/media/readme-templates/field-day-log.values.sbrd?raw=1) | 373 B | 44 B |
+| <img src="docs/media/readme-templates/weather-report.png" width="288" alt="Weather spotter report"><br>[Weather spotter report](docs/media/readme-templates/weather-report.sbrd?raw=1) · [Layout](docs/media/readme-templates/weather-report.template.sbrd?raw=1) · [Values](docs/media/readme-templates/weather-report.values.sbrd?raw=1) | 369 B | 48 B |
+| <img src="docs/media/readme-templates/net-check-in.png" width="288" alt="Net check-in sheet"><br>[Net check-in sheet](docs/media/readme-templates/net-check-in.sbrd?raw=1) · [Layout](docs/media/readme-templates/net-check-in.template.sbrd?raw=1) · [Values](docs/media/readme-templates/net-check-in.values.sbrd?raw=1) | 373 B | 41 B |
+
+The custom layouts use local IDs, not new built-in template IDs. The stream figures omit the one-time layout delivery.
+<!-- readme-templates:end -->
 
 ## <img src="docs/media/readme-v2/branding/quill.png" width="30" height="30" alt="QUILL"> QUILL
 

@@ -2,7 +2,8 @@
 """Update the native showcase tiles from the actual committed gallery files.
 
 The Night Field backdrop and unpriced Lunar Net illustration are hand-authored.
-Only the marked blocks are generated. All measurements are .sbrd file lengths.
+Only the marked blocks are generated. Gallery prices are .sbrd file lengths;
+the shared board inset measures its offline replay fixtures.
 """
 from __future__ import annotations
 
@@ -22,6 +23,10 @@ from scribe.tiles import configure
 ROOT = Path(__file__).resolve().parents[1]
 MEDIA = ROOT / "docs/media/readme-v2"
 SOURCE = MEDIA / "front-art/showcase.scribe-asm"
+BOARD = ROOT / "docs/research/shared-board"
+
+# Reserve only the empty footer space to the right of the existing copy.
+BOARD_BOX = (1848, 1980, 1506, 255)
 
 # Panel rectangle in native coordinates; the illustration is aspect fitted inside.
 TILES = (
@@ -55,6 +60,61 @@ def vector_tile(doc, panel, slug):
     compiler.b.pal = panel.pal
     compiler.compile()
     return compiler.b.cur.ops, compiler.b.w, compiler.b.h
+
+
+def board_metrics():
+    """Measure the actual serialized replay vectors, not rounded transport estimates."""
+    session = json.loads((BOARD / "session.json").read_text())
+    hide = json.loads((BOARD / "ref_hide.json").read_text())
+    roster = json.loads((BOARD / "roster.json").read_text())
+
+    def stream_size(item):
+        size = len(bytes.fromhex(item["stream_hex"]))
+        if size != item["bytes"]:
+            raise ValueError("shared board stream length disagrees with its fixture")
+        return size
+
+    turns = session["objects"]
+    if len(turns) != 10:
+        raise ValueError("the shared board showcase describes a ten-turn fixture")
+    snapshot = stream_size(session["prices"]["snapshot"])
+    join = session["late_join"]
+    late_join = sum((snapshot, len(bytes.fromhex(join["request_hex"])),
+                     stream_size(join["receipt"])))
+    hide_ref = len(bytes.fromhex(hide["entry_hex"]))
+    if late_join != join["snapshot_service_B"] or hide_ref != hide["entry_bytes"]:
+        raise ValueError("shared board byte labels disagree with the replay fixture")
+    for entries in (roster["assignments"], [event["message"] for event in roster["events"]
+                                             if event["kind"] == "assign"]):
+        if not entries or set(map(stream_size, entries)) != {roster["assignment_bytes"]}:
+            raise ValueError("shared board join assignment price disagrees with its streams")
+    return dict(ten_turns=sum(map(stream_size, turns)), snapshot=snapshot, late_join=late_join,
+                hide_ref=hide_ref, hide_object=stream_size(next(
+                    item for item in turns if item["key"] == "author-hide")),
+                join_assignment=roster["assignment_bytes"])
+
+
+def draw_board(panel):
+    prices = board_metrics()
+    x, y, w, h = BOARD_BOX
+    panel.rect(x, y, w, h, r=22, fill="#15282f", stroke="#48786e", width=2)
+    panel.text(x+34, y+48, "SHARED BOARD", font=1, size=24,
+               align="l", tcolor="#9cbfb2", width=2)
+    panel.text(x+w-34, y+48, "OFFLINE REPLAY / STREAM BYTES", font=0, size=20,
+               align="r", tcolor="#9cbfb2", width=2)
+    labels = (
+        ("TEN TURNS", "ten_turns"), ("SNAPSHOT", "snapshot"), ("LATE JOIN", "late_join"),
+        ("HIDE REF ENTRY", "hide_ref"), ("HIDE OBJECT", "hide_object"),
+        ("JOIN ASSIGNMENT", "join_assignment"),
+    )
+    for index, (label, key) in enumerate(labels):
+        left = x+34+(index % 3)*488
+        by = y+121+(index // 3)*66
+        panel.text(left, by, label, font=0, size=21, align="l", tcolor="#edf6f0", width=2)
+        panel.text(left+427, by, f"{prices[key]} B",
+                   font=1, size=24, align="r", tcolor="#ffcb74", width=2)
+    panel.text(x+w-34, y+229, "EXCLUDES KNOWN ROOT AND ANNOUNCEMENT", font=0, size=17,
+               align="r", tcolor="#9cbfb2", width=2)
 
 
 def refresh(source):
@@ -123,6 +183,7 @@ def refresh(source):
                font=0, size=24, width=2, tcolor="#9cbfb2", align="l")
     panel.text(735, 2204, "The receiver draws the route over its own basemap.",
                font=0, size=24, width=2, tcolor="#9cbfb2", align="l")
+    draw_board(panel)
     ops.extend(dis_ops(panel.cur.ops, ""))
     palette = "\n".join(dis_ops(panel.pal.ops, "")) + "\n"
     source = replace_block(source, "gallery palette", palette)
@@ -146,6 +207,8 @@ def main():
         SOURCE.write_text(artwork)
     for slug, path, size in labels:
         print(f"{slug}: {size} B ({path})")
+    for metric, size in board_metrics().items():
+        print(f"board {metric}: {size} B")
 
 
 if __name__ == "__main__":

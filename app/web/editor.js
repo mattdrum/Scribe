@@ -1,3 +1,10 @@
+import {confirmUnsignedEdit} from "./signature-dialog.mjs";
+import { placementInspector } from "./placement-properties.mjs";
+import { bindFormEntry, formRecordStatus } from "./form-entry.mjs";
+import { DocumentSession } from "./document-session.mjs";
+import { blankDoc, hitStack, nudge, removeIds, resolve, measureProjections, boxes } from "./editor-model.mjs";
+import {bindStarterLibrary, starterSpec, previewStarter} from "./starter-library.mjs";
+export {previewStarter};
 // View/Edit for the same SCRIBE document. The drawing is the decoded op list;
 // Save encodes it with the core so an untouched file comes back byte for byte.
 
@@ -18,14 +25,13 @@ const editor = {
   mode: "view",
   doc: null,
   dirty: false,
-  undo: [],
-  redo: [],
+  session:null,
   tool: "select",
   snap: true,
   grid: 8,
   fill: 0,
   stroke: 1,
-  width: 2,
+  width: 1,
   layer: 0,
   hidden: new Set(),
   selected: null,
@@ -41,11 +47,20 @@ const $ = (id) => document.getElementById(id);
 
 export function bind(coreApi) {
   api = coreApi;
+  bindFormEntry($("fill-form"),{
+    model:()=>editor.doc, info:api.formInfo,
+    async commit(index,chunk){
+      if(index===null)editor.doc.chunks.push(chunk);else editor.doc.chunks[index]=chunk;
+      touch();
+      return refresh();
+    }
+  });
   buildTools();
   $("mode").onclick = () => setMode(editor.mode === "edit" ? "view" : "edit");
-  $("newdoc").onclick = () => newDocument();
+  $("newdoc").onclick = () => { if (api.canReplace()) newDocument(); };
   $("undo").onclick = () => undo();
   $("redo").onclick = () => redo();
+  $("finish-path").onclick = finishGesture;
   $("del").onclick = () => removeSelected();
   $("snap").onchange = () => { editor.snap = $("snap").checked; paintOverlay(); };
   $("grid").onchange = () => { editor.grid = Math.max(1, Number($("grid").value) || 8); paintOverlay(); };
@@ -60,19 +75,25 @@ export function bind(coreApi) {
   loadTemplates();
   loadStarter();
   $("make-card").onclick = () => makeCard();
+  $("template-send").onclick = () => {
+    try {
+      api.reviewCard(api.cardOf(starterSpec()), $("preset-name").value.trim() || $("tpl").selectedOptions[0].textContent);
+    } catch (error) { $("card-status").textContent = error.message; }
+  };
   dicts.load().catch(() => {});
   window.addEventListener("keydown", onKey);
 }
 
 export function onOpened() {
   if (!api.current) return;
+  editor.session=openSession(api.current.bytes);
+  editor.originalVerified=api.current.view?.verified;
   try {
-    editor.doc = api.docOf(api.current.bytes);
+    editor.doc = editor.session.model;
     editor.dirty = false;
-    editor.undo = [];
-    editor.redo = [];
+
     editor.hidden = new Set();
-    editor.selected = null;
+    editor.draft = editor.selected = null;
     editor.underBytes = null;
     editor.layer = Math.max(0, editor.doc.chunks.findIndex((c) => c.type === "D"));
   } catch (e) {
@@ -82,6 +103,9 @@ export function onOpened() {
   // Editing a salvage preview must not mint a reference to the preview.
   // Explicit New/Card creation starts a different, locally authored document.
   editor.sourceAdmitted = !!state?.id4;
+  $("save-original").hidden=true;
+  signatureStatus();
+  measureProjections(editor.doc,api.current.view);
   paintAccount(api.current.bytes, state);
   paintLayers();
   paintThread(state);
@@ -96,6 +120,15 @@ export function onPageChanged() {
   paintLayers();
 }
 
+// A drawing may have new work before its operation list is dirty.
+export function hasDrawingEdits() {
+  const { doc, dirty, draft } = editor;
+  if (!doc) return false;
+  if (dirty || draft?.pts?.length) return true;
+  // A click to select an object is not an edit; a live drag can be.
+  return Boolean(draft?.a && draft.b && (draft.kind !== "move" || draft.sel) &&
+    (draft.a[0] !== draft.b[0] || draft.a[1] !== draft.b[1]));
+}
 export function editing() { return editor.mode === "edit"; }
 export function toolIsPan() { return editor.tool === "pan"; }
 
@@ -105,6 +138,7 @@ export function pointerDown(e) {
   const p = canvasPoint(e);
   if (editor.tool === "select") {
     editor.selected = hit(p);
+    editor.session.select(editor.selected);
     editor.draft = { kind: "move", a: p, b: p, sel: editor.selected };
     paintOverlay();
     return true;
@@ -185,34 +219,60 @@ function buildTools() {
     b.type = "button";
     b.textContent = label;
     b.dataset.tool = id;
-    b.onclick = () => { editor.tool = id; markTool(); if (id !== "polyline" && id !== "path" && id !== "arc" && id !== "dim") editor.draft = null; paintOverlay(); };
+    b.onclick = () => chooseTool(id);
+    $("tool-choice").add(new Option(label, id));
     row.appendChild(b);
   }
+  $("tool-choice").onchange = e => chooseTool(e.target.value);
   const sw = $("swatches");
   const none = document.createElement("button");
-  none.type = "button"; none.textContent = "none"; none.title = "No fill";
-  none.onclick = () => { editor.fill = 0; };
+  none.type = "button"; none.title = "No fill";
+  none.textContent = "No fill";
+  none.onclick = () => { editor.fill = 0; $("color-target").value = "fill"; markColor(); };
   sw.appendChild(none);
   PALETTE.forEach((c, i) => {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "swatch";
     b.style.background = c;
-    b.title = "Stroke (shift: fill)";
-    b.onclick = (e) => { if (e.shiftKey) editor.fill = i + 1; else editor.stroke = i + 1; };
+    b.title = ["Black", "White", "Gray", "Silver", "Red", "Maroon", "Yellow", "Olive",
+      "Lime", "Green", "Aqua", "Teal", "Blue", "Navy", "Magenta", "Purple"][i];
+    b.dataset.color = i + 1;
+    b.onclick = e => {
+      const target = e.shiftKey ? "fill" : $("color-target").value;
+      editor[target] = i + 1;
+      $("color-target").value = target;
+      markColor();
+    };
     sw.appendChild(b);
   });
+  $("color-target").onchange = markColor;
+  markColor();
   markTool();
 }
 
+function markColor() {
+  const target = $("color-target").value;
+  for (const swatch of $("swatches").children) {
+    swatch.setAttribute("aria-pressed", swatch.dataset.color
+      ? Number(swatch.dataset.color) === editor[target] : target === "fill" && editor.fill === 0);
+  }
+}
+function chooseTool(id) {
+  editor.tool = id;
+  if (!["polyline", "path", "arc", "dim"].includes(id)) editor.draft = null;
+  markTool();
+  paintOverlay();
+}
 function markTool() {
-  document.querySelectorAll("#tool-row button").forEach((b) => b.classList.toggle("on", b.dataset.tool === editor.tool));
+  $("tool-choice").value = editor.tool;
+  document.querySelectorAll("#tool-row button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tool === editor.tool));
   $("stage").classList.toggle("editing", editor.mode === "edit" && editor.tool !== "pan");
 }
 
 function setMode(mode) {
   editor.mode = mode;
-  $("tools").hidden = mode !== "edit";
+  $("tools").hidden = $("layer-panel").hidden = mode !== "edit";
   $("mode").textContent = mode === "edit" ? "View" : "Edit";
   $("mode-label").textContent = mode === "edit" ? "editor" : "viewer";
   markTool();
@@ -221,30 +281,30 @@ function setMode(mode) {
   if (mode === "edit" && !editor.doc) newDocument();
 }
 
-function blank(w, h) {
-  return {
-    form: "file", version: 1, caps: 1, libset: 1, libs: [], warnings: [], undecodable: [], reject: null,
-    chunks: [
-      { type: "H", w, h, bg: 0xffffff, ops: [], cmode: 0 },
-      { type: "D", pass: 0, ops: [], cmode: 0 },
-    ],
-  };
+function openSession(bytes) {
+  return new DocumentSession({decode:api.docOf,encode:api.encode,account:api.frameTable,patch:api.patchFrame,
+    complete:raw=>editor.sourceAdmitted && api.editAdmitted(raw)},bytes);
 }
-
+function blank(w,h){const doc=blankDoc(w,h);delete doc.names;return doc;}
+function startDocument(doc,bytes=api.encode(doc)){
+  editor.session=openSession(bytes);editor.doc=editor.session.model;editor.originalVerified=null;
+}
 function newDocument() {
-  editor.doc = blank(800, 500);
+  startDocument(blank(800,500));
   editor.sourceAdmitted = true;
   editor.dirty = true;
-  editor.undo = [];
-  editor.redo = [];
+
   editor.hidden = new Set();
   editor.layer = 1;
   editor.underBytes = null;
-  editor.selected = null;
+  editor.draft = editor.selected = null;
   if (!api.current) api.current = { bytes: new Uint8Array(), extra: null, name: "drawing", view: null };
+  api.current.extra = null;
+  delete api.current.responseToken;
   api.current.name = "drawing";
   api.current.page = 0;
   api.current.transferComplete = true;
+  api.enterDocument();
   setMode("edit");
   refresh();
 }
@@ -260,7 +320,7 @@ function insertDraw(ops = []) {
   const i = drawInsertionIndex(doc, api.current?.page ?? 0);
   doc.chunks.splice(i, 0, { type: "D", pass: 0, ops, cmode: 0 });
   editor.hidden = new Set([...editor.hidden].map(n => n < i ? n : n + 1));
-  if (editor.selected?.ci >= i) editor.selected.ci++;
+  editor.selected=null;
   editor.layer = i;
   return doc.chunks[i];
 }
@@ -279,29 +339,15 @@ function paint() {
   return [["FILL", editor.fill], ["STROKE", editor.stroke], ["WIDTH", editor.width]];
 }
 
-function touch() {
-  editor.undo.push(JSON.stringify(editor.doc));
-  if (editor.undo.length > 80) editor.undo.shift();
-  editor.redo = [];
-  editor.dirty = true;
+function touch(){ editor.dirty=true; }
+function restore(action){
+  if(!editor.session?.[action]())return;
+  editor.doc=editor.session.model;
+  editor.dirty=editor.session.changed;
+  onPageChanged();editor.selected=editor.session.selection;refresh();
 }
-
-function undo() {
-  if (!editor.undo.length) return;
-  editor.redo.push(JSON.stringify(editor.doc));
-  editor.doc = JSON.parse(editor.undo.pop());
-  onPageChanged();
-  editor.dirty = true;
-  refresh();
-}
-function redo() {
-  if (!editor.redo.length) return;
-  editor.undo.push(JSON.stringify(editor.doc));
-  editor.doc = JSON.parse(editor.redo.pop());
-  onPageChanged();
-  editor.dirty = true;
-  refresh();
-}
+function undo(){restore("undo");}
+function redo(){restore("redo");}
 
 function addLayer() {
   if (!editor.doc) return;
@@ -318,7 +364,7 @@ function commitBox(kind, a, b) {
   if (kind === "line") list.push(...paint(), ["MOVE", [a[0], a[1]]], ["LINE", [b[0], b[1]]]);
   else if (kind === "arrow") list.push(...paint(), ["MARKERS", 0, 1, 14], ["MOVE", [a[0], a[1]]], ["LINE", [b[0], b[1]]], ["MARKERS", 0, 0, 0]);
   else if (kind === "rect") list.push(...paint(), ["RECT", [x, y], w, h]);
-  else if (kind === "ellipse") list.push(...paint(), ["ELLIPSE", [x + w / 2, y + h / 2], Math.max(w / 2, 1), Math.max(h / 2, 1)]);
+  else if (kind === "ellipse") list.push(...paint(), ["ELLIPSE", [Math.trunc(x + w / 2), Math.trunc(y + h / 2)], Math.max(Math.trunc(w / 2), 1), Math.max(Math.trunc(h / 2), 1)]);
   editor.draft = null;
   refresh();
 }
@@ -356,13 +402,13 @@ function placeText(p) {
 
 function placeIcon(p) {
   touch();
-  ops().push(["USE", editor.icon, [p[0], p[1]], 16]);
+  ops().push(["PUSH"],["WIDTH",editor.width],["USE", editor.icon, [p[0], p[1]], 16],["POP"]);
   editor.icon = editor.icon >= 135 ? 128 : editor.icon + 1;
   refresh();
 }
 
 function placeQr(p) {
-  const t = prompt("QR text", "N0SIM");
+  const t = prompt("QR text", "K2XYZ");
   if (!t) return;
   touch();
   ops().push(["QR", [p[0], p[1]], 96, 1, t]);
@@ -451,70 +497,17 @@ function placePath(pts) {
   refresh();
 }
 
-function hit(p) {
-  const ds = drawChunks();
-  for (let k = ds.length - 1; k >= 0; k--) {
-    const { c, i } = ds[k];
-    if (editor.hidden.has(i)) continue;
-    const ops = c.ops || [];
-    for (let oi = ops.length - 1; oi >= 0; oi--) {
-      if (bounds(ops[oi], p)) return { ci: i, oi };
-    }
-  }
-  return null;
+function hit(p){
+  const allowed=new Set(drawChunks().map(d=>d.i).filter(i=>!editor.hidden.has(i)));
+  return hitStack(editor.doc,...p,new Set()).find(id=>allowed.has(resolve(editor.doc,id).ci))??null;
 }
-
-function bounds(op, p) {
-  const n = op[0];
-  const nearP = (q, r) => q && Math.hypot(q[0] - p[0], q[1] - p[1]) <= (r || 8);
-  if (n === "RECT" || n === "CHART" || n === "IMAGE") return p[0] >= op[1][0] && p[1] >= op[1][1] && p[0] <= op[1][0] + op[2] && p[1] <= op[1][1] + op[3];
-  if (n === "QR") return p[0] >= op[1][0] && p[1] >= op[1][1] && p[0] <= op[1][0] + op[2] && p[1] <= op[1][1] + op[2];
-  if (["MOVE", "LINE", "TEXT", "CIRCLE", "ELLIPSE", "ARC"].includes(n)) {
-    if (n === "LINE" || n === "MOVE") return nearP(op[1], 10);
-    return nearP(op[1], n === "ELLIPSE" ? Math.max(op[2], op[3]) : 14);
-  }
-  if (n === "POLYLINE" || n === "POLYGON") return (op[1] || []).some((q) => nearP(q, 8));
-  if (n === "USE") return nearP(op[2], 12);
-  if (n === "XOP" && op[1] === 64) return true && nearHex(op[2], p);
-  return false;
+function moveOp(id,dx,dy){
+  if(!resolve(editor.doc,id))return;
+  touch();nudge(editor.doc,[id],dx,dy);refresh();
 }
-
-function nearHex(node, p) {
-  const raw = unhex(node && node.$hex || "");
-  if (raw.length < 8) return false;
-  // A dimension is selectable when the click is near either anchor of the first LIN.
-  const pts = linPoints(raw);
-  return pts.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 14) || (pts.length === 2 && distSeg(p, pts[0], pts[1]) < 10);
-}
-
-function moveOp(sel, dx, dy) {
-  const chunk = editor.doc.chunks[sel.ci];
-  const op = chunk.ops[sel.oi];
-  if (!op) return;
-  touch();
-  const n = op[0];
-  const sh = (q) => { if (Array.isArray(q)) { q[0] += dx; q[1] += dy; } };
-  if (["MOVE", "LINE", "RECT", "TEXT", "QR", "CHART", "IMAGE", "CIRCLE", "ELLIPSE", "ARC", "MAPVIEW"].includes(n)) sh(op[1]);
-  else if (n === "POLYLINE" || n === "POLYGON") op[1].forEach(sh);
-  else if (n === "USE") sh(op[2]);
-  else if (n === "XOP" && op[1] === 64 && op[2] && op[2].$hex) {
-    op[2].$hex = hex(api.dimMove(unhex(op[2].$hex), dx, dy));
-    const pts = linPoints(unhex(op[2].$hex));
-    if (pts.length === 2) {
-      const mm = Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]);
-      $("dim-readout").textContent = `Dimension ${mm.toFixed(0)} mm, measured from the anchors.`;
-    }
-  }
-  refresh();
-}
-
-function removeSelected() {
-  if (!editor.selected) return;
-  touch();
-  const chunk = editor.doc.chunks[editor.selected.ci];
-  chunk.ops.splice(editor.selected.oi, 1);
-  editor.selected = null;
-  refresh();
+function removeSelected(){
+  if(!editor.selected)return;
+  touch();removeIds(editor.doc,[editor.selected]);editor.selected=null;refresh();
 }
 
 function capsOf(doc) {
@@ -525,7 +518,7 @@ function capsOf(doc) {
     if (c.type === "u") caps |= 8;
     if (c.type === "r") caps |= 32;
     if (c.type === "G") caps |= 512;
-    if (c.type === "X" || (c.type && c.type === c.type.toUpperCase() && !"HDSTAUG".includes(c.type))) caps |= 2048;
+    if (c.type === "X" || (c.type && c.type === c.type.toUpperCase() && !"HDSTFAUG".includes(c.type))) caps |= 2048;
     for (const op of c.ops || []) {
       const n = op[0];
       if (n === "MAPVIEW" || n === "GEOPATH" || n === "GEOMARK" || n === "GROUNDTRACK") caps |= 64;
@@ -544,28 +537,50 @@ function displayDoc() {
   return doc;
 }
 
-function encodedFull() {
-  const doc = JSON.parse(JSON.stringify(editor.doc));
-  if (editor.dirty) doc.caps = capsOf(doc);
-  return api.encode(doc);
+export function fileBytes(){return editor.session?.encode()??api.current?.bytes??new Uint8Array();}
+export function originalBytes(){return editor.session?.original()??fileBytes();}
+export function previewBytes(){return editor.hidden.size && editor.session ? editor.session.preview(displayDoc()) : fileBytes();}
+function signatureStatus(){
+  formRecordStatus($("form-version"),editor.doc);
+  const status=$("signature-status");
+  status.hidden=typeof editor.originalVerified!=="boolean";
+  if(status.hidden)return;
+  const label=editor.originalVerified?"verified":"unverified";
+  status.textContent=editor.session.changed?"Unsigned edit · received original "+label:"Received signature "+label;
 }
-
-export function fileBytes() {
-  if (editor.doc && editor.dirty) return encodedFull();
-  return api.current ? api.current.bytes : new Uint8Array();
-}
-
-export function previewBytes() {
-  return editor.doc && (editor.dirty || editor.hidden.size) ? api.encode(displayDoc()) :
-    (api.current?.bytes ?? new Uint8Array());
-}
-
-function refresh() {
-  const bytes = previewBytes();
-  const saved = fileBytes();
+function refresh(confirmed=false){
+  if(!editor.session)return;
+  let failure="";
+  if(editor.dirty && !editor.session.matches(editor.doc)){
+    if(!confirmed && editor.session.signed){
+      const session=editor.session;
+      return confirmUnsignedEdit().then(allow=>{
+        if(session!==editor.session)return false;
+        if(allow)return refresh(true);
+        editor.doc=session.model;editor.dirty=session.changed;
+        refresh();$("file-save-result").textContent="Edit cancelled. The received signature is intact.";
+        return false;
+      });
+    }
+    try {
+      const added = capsOf(editor.doc) & ~capsOf(editor.session.model);
+      if (added) {
+        if (!Number.isSafeInteger(editor.doc.caps)) throw Error("The capability header cannot be changed exactly.");
+        editor.doc.caps = Number(BigInt(editor.doc.caps) | BigInt(added));
+      }
+      const ok=editor.session.update(editor.doc,{confirmEdit:()=>confirmed,selection:editor.selected});
+      if(!ok)failure="Edit cancelled. The original is unchanged.";
+    }catch(e){failure=e.message;}
+    editor.doc=editor.session.model;
+  }
+  editor.dirty=editor.session.changed;
+  const saved=fileBytes(),bytes=previewBytes();
+  signatureStatus();
+  $("save-original").hidden=!editor.session.changed;
   if (api.current) {
     api.current.bytes = saved;
     api.current.view = api.viewOf(bytes, 0, api.current.page ?? 0, api.current.extra);
+    measureProjections(editor.doc,api.current.view);
     api.show(api.current.view, bytes);
   }
   const state = inspectReferences(saved, editor.sourceAdmitted);
@@ -574,6 +589,8 @@ function refresh() {
   paintThread(state);
   paintOverlay();
   if (editor.underBytes) paintUnder();
+  if(failure)$("file-save-result").textContent=failure;
+  return !failure;
 }
 
 function paintUnder() {
@@ -611,8 +628,16 @@ function paintLayers() {
     b.type = "button";
     b.textContent = (editor.hidden.has(i) ? "○ " : "● ") + "Layer " + i + (i === editor.layer ? " · drawing" : "");
     b.onclick = () => { editor.layer = i; paintLayers(); };
-    b.ondblclick = () => { if (editor.hidden.has(i)) editor.hidden.delete(i); else editor.hidden.add(i); refresh(); };
-    li.appendChild(b);
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.textContent = editor.hidden.has(i) ? "Show" : "Hide";
+    toggle.setAttribute("aria-label", toggle.textContent + " layer " + i);
+    toggle.onclick = b.ondblclick = () => {
+      if (editor.hidden.has(i)) editor.hidden.delete(i);
+      else editor.hidden.add(i);
+      refresh();
+    };
+    li.append(b, toggle);
     ul.appendChild(li);
   });
 }
@@ -676,7 +701,7 @@ function spawn(rel) {
   const h = editor.doc.chunks.find((c) => c.type === "H") || { w: 800, h: 500 };
   const doc = blank(h.w, h.h);
   doc.chunks.push({ type: "p", data: { $hex: record }, ops: [], cmode: 0 });
-  editor.doc = doc;
+  startDocument(doc);
   editor.dirty = true;
   editor.layer = 1;
   editor.underBytes = rel === 2 ? bytes : null;
@@ -715,7 +740,21 @@ function paintAccount(bytes, state) {
   }
 }
 
+function paintPlacement(){
+  const root=$("placement");
+  root.replaceChildren();
+  const id=editor.selected;
+  root.hidden=!editor.doc || !id || !placementInspector(root,editor.doc,id,change=>{
+    touch();change();
+    refresh();paintPlacement();
+  });
+}
 function paintOverlay() {
+  $("undo").disabled = !editor.session?.canUndo;
+  $("redo").disabled = !editor.session?.canRedo;
+  $("del").disabled = !editor.selected;
+  if(!editor.draft || editor.draft.kind==="move")paintPlacement();
+  $("finish-path").hidden = !editing() || !["path", "polyline"].includes(editor.draft?.kind) || editor.draft.pts.length < 2;
   const svg = $("overlay");
   const view = api.current && api.current.view;
   const w = view ? view.width : 800;
@@ -761,7 +800,8 @@ function canvasPoint(e) {
 }
 
 function onKey(e) {
-  if (editor.mode !== "edit") return;
+  if (editor.mode !== "edit" || $("document").hidden || document.querySelector("dialog[open]") ||
+      e.target.matches("input, select, textarea, [contenteditable=true]")) return;
   if ((e.metaKey || e.ctrlKey) && e.key === "z") { e.preventDefault(); undo(); }
   if ((e.metaKey || e.ctrlKey) && (e.key === "y" || (e.shiftKey && e.key === "Z"))) { e.preventDefault(); redo(); }
   if (e.key === "Escape") { editor.draft = null; paintOverlay(); }
@@ -947,20 +987,15 @@ async function runUpdate() {
 async function loadStarter() {
   let mf = null;
   try { mf = await fetchJson("dictionaries/starter-pack-v1.json"); } catch (_) { return; }
-  const tpl = $("tpl");
   const theme = $("theme");
-  for (const t of mf.templates || []) {
-    const o = document.createElement("option");
-    o.value = t.id;
-    o.textContent = t.label || t.key;
-    tpl.appendChild(o);
-  }
   for (const t of mf.themes || []) {
     const o = document.createElement("option");
     o.value = t.id;
     o.textContent = t.label || t.key;
     theme.appendChild(o);
   }
+  bindStarterLibrary(mf, api);
+  previewStarter();
   const box = $("blocks");
   for (const b of mf.blocks || []) {
     const btn = document.createElement("button");
@@ -973,31 +1008,24 @@ async function loadStarter() {
 }
 
 function makeCard() {
-  const spec = {
-    template: Number($("tpl").value),
-    theme: Number($("theme").value),
-    by_ref: $("byref").checked,
-    overrides: { accent: $("accent").value },
-    slots: {
-      call: $("slot-call").value,
-      name: $("slot-name").value,
-      qth: $("slot-qth").value,
-      grid: $("slot-grid").value,
-    },
-  };
+  if (!api.canReplace()) return false;
+  const spec = starterSpec();
   let bytes;
-  try { bytes = api.cardOf(spec); } catch (e) { $("lookup-decision").textContent = e.message; return; }
+  try { bytes = api.cardOf(spec); $("card-status").textContent = ""; } catch (e) { $("card-status").textContent = e.message; return; }
   const doc = api.docOf(bytes);
-  if (!api.current) api.current = { bytes, extra: null, name: "card", view: null };
-  api.current.name = spec.by_ref ? "card-ref" : "card-filled";
-  api.current.page = 0;
-  api.current.transferComplete = true;
+  api.current = { bytes, extra: null, view: null, page: 0, transferComplete: true,
+    name: $("preset-name").value.trim() || $("tpl").selectedOptions[0].textContent };
   editor.sourceAdmitted = true;
-  editor.doc = doc;
+  startDocument(doc,bytes);
   editor.dirty = true;
-  editor.undo = [];
+
+  editor.draft = editor.selected = editor.underBytes = null;
+  editor.hidden.clear();
+  editor.layer = Math.max(0, doc.chunks.findIndex(chunk => chunk.type === "D"));
+  api.enterDocument();
   setMode("edit");
   refresh();
+  return true;
 }
 
 async function dropBlock(name) {
@@ -1011,7 +1039,7 @@ async function dropBlock(name) {
 }
 
 async function loadTemplates() {
-  const box = $("templates");
+  const box = $("gallery-templates");
   if (!box) return;
   let catalog = [];
   try { catalog = await fetchJson("examples/catalog.json"); } catch (_) { return; }

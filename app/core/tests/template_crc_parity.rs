@@ -19,6 +19,12 @@ fn received_template_crc_and_fill_binding() {
             .find(|chunk| chunk["type"] == "T").unwrap();
         assert_eq!(template["tcrc"], row["received_tcrc"], "{name}");
 
+        let authored = scribe_core::encode::encode_doc(&doc.value);
+        if name == "stale-template-with-same-tid" {
+            assert_eq!(authored.unwrap(), wire, "{name}");
+        } else {
+            assert!(authored.unwrap_err().contains("form binding"), "{name}");
+        }
         let rendered = render_doc(&wire, 0.0, 0);
         let matched = row["match"].as_bool().unwrap();
         assert_eq!(rendered.notices.iter().any(|n| n.contains(MISMATCH)), !matched, "{name}");

@@ -74,3 +74,21 @@ fn moving_a_component_in_a_fixed_wire_drawing_keeps_the_original_paths_and_joins
         assert!(wires.iter().any(|w|w.last()==Some(&end)));
     }
 }
+
+#[test]
+fn document_defined_field_parts_render_and_keep_named_ports() {
+    let bytes = include_bytes!("../../../docs/review/map-site/parts.sbrd");
+    let scene = render_doc(bytes, 0.0, 0);
+    assert!(scene.notices.is_empty(), "{:?}", scene.notices);
+    assert_eq!(scene.components.len(), 20);
+    let doc = decode(bytes, Policy::Reject).unwrap().value;
+    let command = doc["chunks"].as_array().unwrap().iter()
+        .filter_map(|chunk| chunk["ops"].as_array()).flatten().find(|op| op[0] == "SCHEM").unwrap();
+    let info = schem::inspect(command[1]["$hex"].as_str().unwrap()).unwrap();
+    let duplexer = info["parts"].as_array().unwrap().iter()
+        .find(|part| part["kind"] == "Pass/reject cavity duplexer").unwrap();
+    let pins: Vec<_> = duplexer["pins"].as_array().unwrap().iter()
+        .map(|pin| pin["name"].as_str().unwrap()).collect();
+    assert_eq!(pins, ["TX", "RX", "ANT"]);
+    assert!(scene.svg.contains("Q"), "tag-2 electrode envelopes and tuned branches were drawn");
+}

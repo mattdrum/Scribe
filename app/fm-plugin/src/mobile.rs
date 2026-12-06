@@ -21,3 +21,12 @@ pub fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
 pub fn stop<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
     with_handle(app, |h| h.run_mobile_plugin::<serde_json::Value>("stopListen", ()).map(|_| ()).map_err(|e| e.to_string()))
 }
+
+pub fn export_document<R: Runtime>(app: &AppHandle<R>, name: String, bytes: String) -> Result<bool, String> {
+    #[derive(serde::Deserialize)]
+    struct ExportResult { saved: bool }
+    with_handle(app, |h| {
+        h.run_mobile_plugin::<ExportResult>("exportDocument", serde_json::json!({ "name": name, "bytes": bytes }))
+            .map(|result| result.saved).map_err(|e| e.to_string())
+    })
+}

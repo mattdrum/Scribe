@@ -1,0 +1,98 @@
+{
+  "cards": [
+    {
+      "key": "holiday-l",
+      "label": "Holiday",
+      "caption": "Seasonal artwork and a personal greeting.",
+      "stream_bytes": 118,
+      "filled_file_bytes": 984
+    },
+    {
+      "key": "classic-l",
+      "label": "Classic QSL",
+      "caption": "Parchment, a station profile and the contact details.",
+      "stream_bytes": 243,
+      "filled_file_bytes": 838
+    },
+    {
+      "key": "pota-l",
+      "label": "Parks on the Air",
+      "caption": "A park reference and badge frame the contact.",
+      "stream_bytes": 262,
+      "filled_file_bytes": 1322
+    },
+    {
+      "key": "dx-l",
+      "label": "DX contact",
+      "caption": "Entity, grid and QSL route alongside the signal report.",
+      "stream_bytes": 258,
+      "filled_file_bytes": 1359
+    },
+    {
+      "key": "sat-l",
+      "label": "Satellite",
+      "caption": "Uplink, downlink and the pass details in one card.",
+      "stream_bytes": 160,
+      "filled_file_bytes": 964
+    },
+    {
+      "key": "contest-l",
+      "label": "Contest",
+      "caption": "An exchange and a compact contact table.",
+      "stream_bytes": 222,
+      "filled_file_bytes": 807
+    },
+    {
+      "key": "eyeball-l",
+      "label": "Eyeball QSO",
+      "caption": "A convention keepsake from Newington, CT.",
+      "stream_bytes": 185,
+      "filled_file_bytes": 831
+    },
+    {
+      "key": "ft8-l",
+      "label": "FT8",
+      "caption": "A digital contact log with frequency and reports.",
+      "stream_bytes": 198,
+      "filled_file_bytes": 833
+    }
+  ],
+  "themes": [
+    {
+      "key": "classic-l",
+      "label": "Parchment",
+      "stream_bytes": 243,
+      "delta": 0
+    },
+    {
+      "key": "classic-l-nautical",
+      "label": "Nautical",
+      "stream_bytes": 244,
+      "delta": 1
+    },
+    {
+      "key": "classic-l-christmas",
+      "label": "Christmas",
+      "stream_bytes": 244,
+      "delta": 1
+    },
+    {
+      "key": "classic-l-park",
+      "label": "Park",
+      "stream_bytes": 244,
+      "delta": 1
+    },
+    {
+      "key": "classic-l-dark",
+      "label": "Dark",
+      "stream_bytes": 244,
+      "delta": 1
+    },
+    {
+      "key": "classic-l-accent",
+      "label": "Parchment + accent",
+      "stream_bytes": 248,
+      "delta": 5
+    }
+  ]
+}

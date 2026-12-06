@@ -5,7 +5,8 @@ import numpy as np
 from scipy.signal import fftconvolve, resample_poly
 
 from .capture import WIDE_RATE
-from .phy import RATE, decode_information, encode, normal_burst
+from .phy import RATE, encode, normal_burst
+from .hf250 import receive
 from discovery import keyed_seconds
 from flutter import COMPACT_WIRE
 from lane_bank import FILTER, FRONT, isolate
@@ -44,8 +45,10 @@ def mix(bursts, count, rng):
     return iq
 
 
-def scan(iq, first):
+def scan(iq, first, binding=(1, 1), *, scheduled_lanes=None):
     """Scan overlapping acquisition windows on every lane, then release frames in decode-completion order."""
+    # A receiver-side grant can supply a known wire length per lane.
+    schedule = {} if scheduled_lanes is None else scheduled_lanes
     front = fftconvolve(iq, FRONT, mode="same")
     receptions = []
     # Input acquisition spans up to 6 s after 2x time compression. Overlap
@@ -55,7 +58,8 @@ def scan(iq, first):
         cursor = 0
         while cursor + RATE < len(base):
             chunk = base[cursor:cursor + 26 * RATE]
-            raw, onset, _ = decode_information(chunk, LENGTHS)
+            result = receive(chunk, schedule.get(lane), binding)
+            raw, onset = result.raw, result.onset
             if raw is None:
                 cursor += 4 * RATE
                 continue

@@ -46,7 +46,8 @@ def sync(check=False):
             else:
                 path.write_text(content)
 
-    for name in ("scribe/SPEC.md", "spec/scribe-1.0.md"):
+    # The versioned 1.0 reference preserves its historical comparison table.
+    for name in ("scribe/SPEC.md",):
         path = ROOT / name
         old = path.read_text()
         a = old.index("### 31.8 Byte cost")

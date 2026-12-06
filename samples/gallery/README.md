@@ -6,7 +6,7 @@ a looping `.gif` (what the wiki and README show) and an `.mp4`. Audio samples al
 `.wav`, an `.mp3`, a piano-roll or waveform `_roll.png`, and a `.mid` when the clip has notes.
 GIFs need nothing beyond the renderer. MP3s need `ffmpeg` with libmp3lame.
 
-QSL cards use callsign **N0SIM**, name **Cameron**, Redford, Tennessee, grid **FN42**.
+The QSL cards illustrate different artwork and contact layouts.
 Charts and the weather front are illustrations. The pie is drawn with `PIE` because
 the `CHART` opcode is line, bar or scatter. `winlink_fields` and `qsl_fields` are
 field-only messages; the PNG is what a receiver renders once it has cached the matching template.
@@ -64,8 +64,8 @@ does not include audio.
 | ![](winlink_template/thumb.png) [winlink_template](winlink_template/winlink_template.png) | 254 | 1499 | 100 | — | Cached Winlink-style ICS-213 template |
 | ![](qsl_fields/thumb.png) [qsl_fields](qsl_fields/qsl_fields.png) | 51 | 98686 | — | fields | Field-only QSL, 6 values |
 | ![](winlink_fields/thumb.png) [winlink_fields](winlink_fields/winlink_fields.png) | 125 | 34505 | — | fields | Field-only form message |
-| ![](qsl_card/thumb.png) [qsl_card](qsl_card/qsl_card.png) | 528 | 97801 | 1006 | — | QSL card, N0SIM, Cameron, Redford, FN42 |
-| ![](qsl_plain/thumb.png) [qsl_plain](qsl_plain/qsl_plain.png) | 271 | 30477 | 496 | — | Print-friendly QSL variant |
+| ![](qsl_card/thumb.png) [qsl_card](qsl_card/qsl_card.png) | 528 | 97801 | 1006 | — | Illustrative QSL card |
+| ![](qsl_plain/thumb.png) [qsl_plain](qsl_plain/qsl_plain.png) | 271 | 28360 | 492 | — | Print-friendly QSL variant |
 | ![](ics213/thumb.png) [ics213](ics213/ics213.png) | 702 | 60713 | 639 | — | ICS-213 general message |
 | ![](ics205/thumb.png) [ics205](ics205/ics205.png) | 535 | 66443 | 759 | — | ICS-205 radio plan |
 | ![](ics214/thumb.png) [ics214](ics214/ics214.png) | 533 | 56805 | 634 | — | ICS-214 activity log |
@@ -74,14 +74,14 @@ does not include audio.
 | ![](ics214_form/thumb.png) [ics214_form](ics214_form/ics214_form.png) | 237 | 59641 | 12045 | — | ICS-214 as a form record: six activity-log rows |
 | ![](skywarn_report/thumb.png) [skywarn_report](skywarn_report/skywarn_report.png) | 439 | 83766 | 82975 | — | SKYWARN report form on a map with NWS zone TNZ042 (places dictionary codes) |
 | ![](welfare_message/thumb.png) [welfare_message](welfare_message/welfare_message.png) | 137 | 49651 | 10182 | — | ARRL radiogram, WELFARE: Safe and Well and ARL texts from the phrase book |
-| ![](station_card/thumb.png) [station_card](station_card/station_card.png) | 548 | 71605 | 1035 | — | Station card with a 15-item equipment list (dictionary codes) and QSOs |
+| ![](station_card/thumb.png) [station_card](station_card/station_card.png) | 544 | 70105 | 1030 | — | Station card with a 15-item equipment list (dictionary codes) and QSOs |
 | ![](fieldday_setup/thumb.png) [fieldday_setup](fieldday_setup/fieldday_setup.png) | 487 | 48110 | 902 | — | Field Day plan: three stations, each an equipment list from the dictionary |
 | ![](pota_spot/thumb.png) [pota_spot](pota_spot/pota_spot.png) | 156 | 39470 | 21074 | — | POTA spot: park pin on a map plus a lexicon-coded spot line (US-2942 as a 5-byte reference) |
 | ![](holiday_qsl/thumb.png) [holiday_qsl](holiday_qsl/holiday_qsl.png) | 311 | 14415 | 465 | — | Holiday QSL greeting: '73 and Merry Christmas', 'Happy New Year 2027 de' as lexicon terms |
 | ![](weather_map/thumb.png) [weather_map](weather_map/weather_map.png) | 349 | 297325 | 2819 | — | Southeast surface sketch and an APRS weather record |
 | ![](skywarn/thumb.png) [skywarn](skywarn/skywarn.png) | 384 | 34180 | 539 | — | SKYWARN spotter card |
 | ![](net_roster/thumb.png) [net_roster](net_roster/net_roster.png) | 354 | 41938 | 681 | — | Net check-in roster |
-| ![](contest_log/thumb.png) [contest_log](contest_log/contest_log.png) | 466 | 32565 | 520 | — | Contest lines plus ADIF QSO records |
+| ![](contest_log/thumb.png) [contest_log](contest_log/contest_log.png) | 453 | 33201 | 515 | — | Contest lines plus ADIF QSO records |
 | ![](aprs_card/thumb.png) [aprs_card](aprs_card/aprs_card.png) | 296 | 29119 | 566 | — | APRS position card |
 | ![](sat_pass/thumb.png) [sat_pass](sat_pass/sat_pass.png) | 299 | 302501 | 2786 | — | ISS TLE and a receiver-computed ground track |
 | ![](band_plan/thumb.png) [band_plan](band_plan/band_plan.png) | 394 | 49397 | 634 | — | HF digital watering-hole memory aid |

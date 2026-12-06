@@ -5,8 +5,8 @@ RST, park ref ...). A *theme* (``themes.py``) is a separate layer: any template 
 
     from scribe import templates
     templates.list()                                         # the palette
-    doc = templates.fill("classic-l", theme="nautical", call="K4XYZ", name="Alex", qth="Riverbend, TN", grid="FN42cd",
-                         their_call="W1AW", their_grid="FN31pr", date="2026-12-02", utc="1432", band="20 m", mode="FT8",
+    doc = templates.fill("classic-l", theme="nautical", call="WA4XAB", name="Demo Station", qth="Demo Isle", grid="AA00aa",
+                         their_call="W1AW", their_grid="AA01aa", date="2026-12-02", utc="1432", band="20 m", mode="FT8",
                          rst_s="-06", equip=[...])           # a plain filled-in message: any receiver draws it
     ref = templates.fill_ref("classic-l", theme="nautical", ...)   # by reference: only the slot values travel (ext 67)
 
@@ -477,12 +477,12 @@ def _example_equip():
 
 EX_QSOS = [
     dict(call="W1AW", utc="1432", band="20 m", mode="FT8", rst_s="-06", rst_r="-11"),
-    dict(call="K2QRP", utc="1440", band="40 m", mode="CW", rst_s="599", rst_r="579"),
-    dict(call="VE3XYZ", utc="1502", band="20 m", mode="SSB", rst_s="59", rst_r="57"),
-    dict(call="DL1ABC", utc="1511", band="17 m", mode="FT8", rst_s="-12", rst_r="-04"),
-    dict(call="JA1YXP", utc="1540", band="15 m", mode="CW", rst_s="599", rst_r="559"),
-    dict(call="PY2XB", utc="1602", band="10 m", mode="SSB", rst_s="59", rst_r="59"),
-    dict(call="ZL1BYZ", utc="1700", band="20 m", mode="FT8", rst_s="-15", rst_r="-09"),
+    dict(call="K2XYZ", utc="1440", band="40 m", mode="CW", rst_s="599", rst_r="579"),
+    dict(call="WA4XAB", utc="1502", band="20 m", mode="SSB", rst_s="59", rst_r="57"),
+    dict(call="KA0XTT", utc="1511", band="17 m", mode="FT8", rst_s="-12", rst_r="-04"),
+    dict(call="N4SOS", utc="1540", band="15 m", mode="CW", rst_s="599", rst_r="559"),
+    dict(call="K2QSO", utc="1602", band="10 m", mode="SSB", rst_s="59", rst_r="59"),
+    dict(call="W2QTH", utc="1700", band="20 m", mode="FT8", rst_s="-15", rst_r="-09"),
 ]
 EX_BASE = dict(call="K4XYZ", name="Alex", qth="Riverbend, TN", grid="FN42cd", their_call="W1AW", their_name="Hiram",
                their_grid="FN31pr", date="2026-12-02", utc="1432", band="20 m", mode="FT8", rst_s="599", rst_r="579",
@@ -516,6 +516,7 @@ def example(key, **over):
         if n["b"] == "qso_table":
             nrows = max(nrows, n["p"].get("rows", 1))
     if nrows > 1 or fam in ("contest", "ft8"):
+        s.update(call="W1QTH",name="Demo HQ",qth="Demo Isle",grid="AA00aa",their_name="Demo Rx",their_grid="AA01aa")
         s["qsos"] = EX_QSOS[:nrows]
         if fam == "contest":
             s["qsos"] = [dict(q, mode="CW", rst_s="599") for q in EX_QSOS[:nrows]]

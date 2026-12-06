@@ -450,7 +450,7 @@
       324,
       196
      ],
-     "N0SIM"
+     "W1QTH"
     ],
     [
      "WIDTH",
@@ -466,7 +466,7 @@
       320,
       192
      ],
-     "N0SIM"
+     "W1QTH"
     ],
     [
      "WIDTH",
@@ -490,7 +490,7 @@
       320,
       240
      ],
-     "Cameron  *  Redford, TN  FN42"
+     "Demo Ops  *  Demo Cay    AA00"
     ],
     [
      "FILL",
@@ -621,7 +621,7 @@
    "h": 512,
    "bg": 0,
    "tid": 1,
-   "tcrc": 10532
+   "tcrc": 54189
   }
  ]
 }

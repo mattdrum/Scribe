@@ -1,4 +1,4 @@
-; SCRIBE assembly (466 bytes)
+; SCRIBE assembly (453 bytes)
 .scribe {'version': 1, 'caps': 33, 'libset': 1, 'form': 'file'}  ; caps: text records
 .chunk H {'w': 700, 'h': 360, 'bg': 17}
 COLOR 16, 255, 253, 248  ; #fffdf8
@@ -28,8 +28,8 @@ TCOLOR 20
 FILL 21
 STROKE 18
 TSIZE 12
-TABLE (16, 48), (1, [70, 100, 90, 80, 80, 80], 30, [['UTC', 'Call', 'MHz', 'Sent', 'Rcvd', 'Grid'], ['1432', 'W1AW', '14.074', 'FN42', 'FN31', '-08'], ['1436', 'VE3XYZ', '14.074', 'FN42', 'FN03', '-12'], ['1441', 'K2QRP', '7.074', 'FN42', 'FN20', '-04'], ['1502', 'G4ABC', '21.074', 'FN42', 'IO91', '+02']])
+TABLE (16, 48), (1, [70, 100, 90, 80, 80, 80], 30, [['UTC', 'Call', 'MHz', 'Sent', 'Rcvd', 'Grid'], ['1432', 'W1AW', '14.074', '-06', 'AA01', '-08'], ['1436', 'WA4XAB', '14.074', '-06', 'AA02', '-12'], ['1441', 'K2XYZ', '7.074', '-06', 'AA03', '-04'], ['1502', 'N4SOS', '21.074', '-06', 'AA04', '+02']])
 .chunk r {}
-QSO [('CALL', 'W1AW'), ('QSO_DATE', 20789), ('TIME_ON', 872), ('FREQ', 14074000), ('MODE', 8), ('RST_SENT', 'FN42'), ('RST_RCVD', '-08'), ('GRIDSQUARE', 47608270), ('STATION_CALLSIGN', 'N0SIM'), ('OPERATOR', 'N0SIM'), ('TX_PWR', 5)]
-QSO [('CALL', 'VE3XYZ'), ('QSO_DATE', 20789), ('TIME_ON', 876), ('FREQ', 14074000), ('MODE', 8), ('RST_SENT', 'FN42'), ('RST_RCVD', '-12'), ('GRIDSQUARE', 82428), ('STATION_CALLSIGN', 'N0SIM'), ('OPERATOR', 'N0SIM'), ('TX_PWR', 5)]
-QSO [('CALL', 'K2QRP'), ('QSO_DATE', 20789), ('TIME_ON', 881), ('FREQ', 7074000), ('MODE', 8), ('RST_SENT', 'FN42'), ('RST_RCVD', '-04'), ('GRIDSQUARE', 82564), ('STATION_CALLSIGN', 'N0SIM'), ('OPERATOR', 'N0SIM'), ('TX_PWR', 5)]
+QSO [('CALL', 'W1AW'), ('QSO_DATE', 20789), ('TIME_ON', 872), ('FREQ', 14074000), ('MODE', 8), ('RST_SENT', '-06'), ('RST_RCVD', '-08'), ('GRIDSQUARE', 4614), ('STATION_CALLSIGN', 'W1QTH'), ('OPERATOR', 'W1QTH'), ('TX_PWR', 5)]
+QSO [('CALL', 'WA4XAB'), ('QSO_DATE', 20789), ('TIME_ON', 876), ('FREQ', 14074000), ('MODE', 8), ('RST_SENT', '-06'), ('RST_RCVD', '-12'), ('GRIDSQUARE', 20), ('STATION_CALLSIGN', 'W1QTH'), ('OPERATOR', 'W1QTH'), ('TX_PWR', 5)]
+QSO [('CALL', 'K2XYZ'), ('QSO_DATE', 20789), ('TIME_ON', 881), ('FREQ', 7074000), ('MODE', 8), ('RST_SENT', '-06'), ('RST_RCVD', '-04'), ('GRIDSQUARE', 28), ('STATION_CALLSIGN', 'W1QTH'), ('OPERATOR', 'W1QTH'), ('TX_PWR', 5)]

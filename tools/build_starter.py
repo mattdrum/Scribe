@@ -217,6 +217,8 @@ def previews():
         b = Builder(w + 2 * pad, h + 2 * pad, bg=th["colors"]["paper"])
         ex = T.example("classic-l")
         ex["qsos"] = T.EX_QSOS[:3]
+        if name == "qso_table":
+            ex.update(call="W1QTH", name="Demo HQ", qth="Demo Isle", grid="AA00aa", their_name="Demo Rx", their_grid="AA01aa")
         ctx = BL.place(b, name, pad, pad, w, h, theme=1, slots=ex, **params)
         doc = b.build()
         for c in ctx.chunks:
@@ -255,7 +257,7 @@ def costs(rows):
     lines = ["# Starter pack byte costs", "",
              "Filled-in = a plain file anyone can render. By reference = H + the template reference + the map/QR/equipment chunks "
              "that travel as ordinary chunks. Slots only = the template-reference chunk alone (what remains if a receiver generates "
-             "map, QR and equipment list itself). Example data is the gallery's K4XYZ stand-in; bytes are file form, default encoder.", "",
+             "map, QR and equipment list itself). Example data consists of illustrative contacts; bytes are file form, default encoder.", "",
              "| Template | Filled-in | By reference | Slots only | Saved |", "|---|---:|---:|---:|---:|"]
     tot_f = tot_r = 0
     for r in rows:

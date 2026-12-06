@@ -125,7 +125,7 @@ def regen_qsl():
     from scribe import asm, records as RC
     priv = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))
     qsl = F.encode(S.qsl().build(include=("H", "S", "D")))
-    signed = qsl + F.frame_chunk(F.Chunk("r", ops=[RC.sign_stream(qsl, priv, "N1VEC")]))
+    signed = qsl + F.frame_chunk(F.Chunk("r", ops=[RC.sign_stream(qsl, priv, "W1QTH")]))
     p2 = SAMPLES / "p2"
     (p2 / "qsl_signed.sbrd").write_bytes(F.as_file(signed))
     (p2 / "qsl.scribe-asm").write_text(asm.disassemble(qsl))

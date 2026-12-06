@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 630 237" role="img" font-family="sans-serif" stroke="#39546b" stroke-width="1">
+<title>Triage exercise, not a real patient</title>
+<rect width="630" height="237" fill="#ffffff" />
+<text x="16" y="24" font-size="19" fill="#101820">Triage exercise, not a real patient</text>
+<text x="16" y="46" font-size="14" fill="#101820">Incomplete: semantic table unavailable</text>
+<text x="16" y="67" font-size="14" fill="#101820">Patient</text>
+<text x="175" y="67" font-size="14" fill="#101820">SIM-P07</text>
+<line x1="18" y1="75" x2="607" y2="75" />
+<text x="16" y="85" font-size="14" fill="#101820">Priority</text>
+<text x="175" y="85" font-size="14" fill="#101820">code 2</text>
+<line x1="18" y1="93" x2="607" y2="93" />
+<text x="16" y="103" font-size="14" fill="#101820">Breaths</text>
+<text x="175" y="103" font-size="14" fill="#101820">27 /min</text>
+<line x1="18" y1="111" x2="607" y2="111" />
+<text x="16" y="121" font-size="14" fill="#101820">Pulse</text>
+<text x="175" y="121" font-size="14" fill="#101820">112 /min</text>
+<line x1="18" y1="129" x2="607" y2="129" />
+<text x="16" y="139" font-size="14" fill="#101820">Capillary refill</text>
+<text x="175" y="139" font-size="14" fill="#101820">2 s</text>
+<line x1="18" y1="147" x2="607" y2="147" />
+<text x="16" y="157" font-size="14" fill="#101820">Mental status</text>
+<text x="175" y="157" font-size="14" fill="#101820">Follows prompts</text>
+<line x1="18" y1="165" x2="607" y2="165" />
+<text x="16" y="175" font-size="14" fill="#101820">Position</text>
+<text x="175" y="175" font-size="14" fill="#101820">37.5°, -112.5°</text>
+<line x1="18" y1="183" x2="607" y2="183" />
+<text x="16" y="193" font-size="14" fill="#101820">At</text>
+<text x="175" y="193" font-size="14" fill="#101820">2026-01-01 00:00:00Z</text>
+<line x1="18" y1="201" x2="607" y2="201" />
+<text x="16" y="211" font-size="14" fill="#101820">Destination</text>
+<text x="175" y="211" font-size="14" fill="#101820">Exercise tent</text>
+<line x1="18" y1="219" x2="607" y2="219" />
+</svg>

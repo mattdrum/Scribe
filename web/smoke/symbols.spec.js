@@ -128,3 +128,33 @@ test("making the first symbol preserves hidden objects through undo and redo", a
   await expect(firstObject(2)).toHaveText("show");
   expect(await picture.innerHTML()).toBe(before);
 });
+
+test("a symbol created on a later page is defined before the first drawing on any page", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async () => {
+    const m = await import("/model.js");
+    const api = await (await import("/core.js")).loadCore();
+    const doc = m.blankDoc();
+    // Page zero has no drawing; use distinct, out-of-order page IDs.
+    doc.chunks.pop();
+    doc.chunks.push({ type: "G", page: 9, title: "Inventory", cmode: 0 },
+                    { type: "G", page: 4, title: "Chart", cmode: 0 });
+    m.appendOps(doc, m.objectOps(70, 40, 0, [["RECT", [0, 0], 14, 8]]), 9);
+    const id = m.appendOps(doc, m.objectOps(32, 71, 0, [["ELLIPSE", [0, 0], 18, 11]]), 4);
+    const render = () => {
+      const bytes = api.encode(JSON.stringify(doc));
+      return [0, 9, 4].map(n => JSON.parse(api.receiver_view(bytes, 0, 0, 0, 0, n)).svg);
+    };
+    const before = render();
+    const made = m.makeSymbol(doc, [id]);
+    return {
+      made,
+      order: doc.chunks.map(chunk => chunk.type === "G" ? chunk.page : chunk.type),
+      before,
+      after: render(),
+    };
+  });
+  expect(result.made?.id).toBe(1);
+  expect(result.order).toEqual(["H", 9, "S", "D", 4, "D"]);
+  expect(result.after).toEqual(result.before);
+});

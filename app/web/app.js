@@ -1,24 +1,26 @@
 import { radioControls } from "./radio/receiver.js";
 import { mapDetail } from "./basemap.js";
-import { playClip } from "./audio.js";
+import { createPageNav } from "./pages.mjs";
+import { prepareScore, previewDuration, previewFps, scheduleScore } from "./audio.js";
 import * as editor from "./editor.js";
 import * as fm from "./fm.js";
+import { boundedCaptureSize, checkInputSize, checkUtf8Size, fetchBytes, fetchJson, MAX_INPUT_BYTES, readBase64Bytes, readFileBytes } from "./receive-input.mjs";
 
 const $ = (id) => document.getElementById(id);
 let core = null;
 let memory = null;
-let current = null; // { bytes, extra, view, name }
+let current = null; // { bytes, extra, view, name, page }
+const pageNav = createPageNav(showPage);
 let catalog = [];
 let playing = null;
+let playbackEnd = null;
 let camTimer = null;
 
 function mem() { return new Uint8Array(memory.buffer); }
 
 async function loadCore() {
-  const buf = await fetch("scribe_core.wasm").then((r) => {
-    if (!r.ok) throw new Error("scribe_core.wasm missing");
-    return r.arrayBuffer();
-  });
+  // A separate bound for the bundled runtime, not received SCRIBE data.
+  const buf = await fetchBytes("scribe_core.wasm", 16 * 1024 * 1024);
   const { instance } = await WebAssembly.instantiate(buf, {});
   core = instance.exports;
   memory = core.memory;
@@ -29,17 +31,33 @@ function pull(ptr) {
   const len = new DataView(m.buffer).getUint32(ptr, true);
   return m.slice(ptr + 4, ptr + 4 + len);
 }
+function inputLimit() {
+  const exported = typeof core?.scribe_input_max === "function" ? core.scribe_input_max() : MAX_INPUT_BYTES;
+  return Math.min(exported, MAX_INPUT_BYTES);
+}
+function copyInput(reserve, bytes) {
+  checkInputSize(bytes.length, inputLimit());
+  const ptr = reserve(bytes.length);
+  if (!ptr && bytes.length) throw new Error("Could not reserve SCRIBE input.");
+  if (bytes.length) mem().set(bytes, ptr);
+}
 function push(bytes) {
-  const ip = core.scribe_in(bytes.length);
-  mem().set(bytes, ip);
+  copyInput(core.scribe_in, bytes);
   return bytes.length;
 }
 function docOf(bytes) {
   const raw = pull(core.scribe_doc(push(bytes)));
   return JSON.parse(new TextDecoder().decode(raw));
 }
+function refsOf(bytes, transferComplete = false) {
+  // A viewer with an older cached core must fail closed; never derive a target in JS.
+  if (typeof core.scribe_refs !== "function") return null;
+  return JSON.parse(new TextDecoder().decode(pull(core.scribe_refs(push(bytes), transferComplete ? 1 : 0))));
+}
 function encode(doc) {
-  const json = new TextEncoder().encode(JSON.stringify(doc));
+  const text = JSON.stringify(doc);
+  checkUtf8Size(text, inputLimit());
+  const json = new TextEncoder().encode(text);
   const raw = pull(core.scribe_encode(push(json)));
   const head = new TextDecoder().decode(raw.subarray(0, Math.min(4, raw.length)));
   if (head.startsWith("ERR:")) throw new Error(new TextDecoder().decode(raw));
@@ -51,12 +69,13 @@ function dimMove(payload, dx, dy) {
 function installRegion(bytes) {
   if (!core.scribe_region) return;
   if (!bytes || !bytes.length) { core.scribe_region(0); return; }
-  const p = core.scribe_region(bytes.length);
-  mem().set(bytes, p);
+  copyInput(core.scribe_region, bytes);
   core.scribe_region_commit(bytes.length);
 }
 function cardOf(spec) {
-  const json = new TextEncoder().encode(JSON.stringify(spec));
+  const text = JSON.stringify(spec);
+  checkUtf8Size(text, inputLimit());
+  const json = new TextEncoder().encode(text);
   const raw = pull(core.scribe_card(push(json)));
   const head = new TextDecoder().decode(raw.subarray(0, Math.min(4, raw.length)));
   if (head.startsWith("ERR:")) throw new Error(new TextDecoder().decode(raw));
@@ -65,14 +84,11 @@ function cardOf(spec) {
 
 function viewOf(bytes, t, page, extra) {
   if (extra && extra.length) {
-    const p = core.scribe_extra(extra.length);
-    mem().set(extra, p);
+    copyInput(core.scribe_extra, extra);
   } else {
     core.scribe_extra(0);
   }
-  const ip = core.scribe_in(bytes.length);
-  mem().set(bytes, ip);
-  const out = core.scribe_app_view(bytes.length, t, page);
+  const out = core.scribe_app_view(push(bytes), t, page);
   const m = mem();
   const len = new DataView(m.buffer).getUint32(out, true);
   const json = new TextDecoder().decode(m.subarray(out + 4, out + 4 + len));
@@ -109,11 +125,45 @@ if ($("about")) {
   };
 }
 
-function show(view) {
+function showPage(page) {
+  if (!current || (current.page ?? 0) === page) return;
+  stopPlay();
+  try {
+    const bytes = editor.editing() ? editor.previewBytes() : current.bytes;
+    current.view = viewOf(bytes, 0, page, current.extra);
+    current.page = page;
+    editor.onPageChanged();
+    show(current.view, bytes);
+  } catch (err) {
+    showOpenError(err);
+  }
+}
+
+// The editor may render an incrementally edited and layer-filtered preview.
+// Export admission is against the exact unfiltered bytes used by Save.
+let spiceAdmission = null;
+function fullSpice() {
+  if (!current?.transferComplete || !current.bytes?.length) return "";
+  return viewOf(current.bytes, 0, 0, current.extra).spice || "";
+}
+
+function show(view, renderedBytes = null) {
   $("empty").hidden = true;
   $("viewport").innerHTML = view.svg;
   applyPan();
   showMapDetail($("viewport").querySelector("svg"), view.tiles);
+  if (!current?.transferComplete || !current.bytes?.length) {
+    spiceAdmission = null;
+  } else if (renderedBytes === current.bytes && (current.page ?? 0) === 0) {
+    spiceAdmission = { bytes: current.bytes, extra: current.extra, value: view.spice || "" };
+  } else if (spiceAdmission?.bytes !== current.bytes || spiceAdmission?.extra !== current.extra) {
+    spiceAdmission = { bytes: current.bytes, extra: current.extra, value: fullSpice() };
+  }
+  const spiceReady = Boolean(spiceAdmission?.value);
+  $("spice").disabled = !spiceReady;
+  $("spice").title = spiceReady ? "Download the decoded SPICE netlist" :
+    "Requires one standalone schematic with an explicit netlist and numeric values; nested or multiple schematics are not exported";
+  pageNav.show(view, current.page ?? 0);
   const ul = $("notices");
   ul.innerHTML = "";
   for (const n of view.notices || []) {
@@ -125,6 +175,7 @@ function show(view) {
   const tl = view.timeline && view.timeline.duration_ms ? `${(view.timeline.duration_ms / 1000).toFixed(1)} s` : "still";
   meta.innerHTML = `<dt>Size</dt><dd>${view.width} × ${view.height}</dd><dt>Bytes</dt><dd>${current.bytes.length}</dd><dt>Timeline</dt><dd>${tl}</dd><dt>Name</dt><dd>${current.name || "opened file"}</dd>`;
   fit();
+  $("gpx").disabled = !current.transferComplete || !view.gpx;
   editor.afterShow();
 }
 
@@ -142,11 +193,13 @@ function fit() {
   applyPan();
 }
 
-async function openBytes(bytes, name, extra) {
+async function openBytes(bytes, name, extra, { transferComplete = false } = {}) {
+  checkInputSize(bytes.byteLength, inputLimit());
+  if (extra) checkInputSize(extra.byteLength, inputLimit());
   stopPlay();
   const view = viewOf(bytes, 0, 0, extra);
-  current = { bytes, extra: extra || null, name, view };
-  show(current.view);
+  current = { bytes, extra: extra || null, name, view, page: 0, transferComplete };
+  show(current.view, bytes);
   editor.onOpened();
 }
 
@@ -159,8 +212,7 @@ function download(name, blob) {
 }
 
 async function loadCatalog() {
-  const res = await fetch("examples/catalog.json");
-  catalog = await res.json();
+  catalog = await fetchJson("examples/catalog.json");
   const cats = [...new Set(catalog.map((c) => c.category))];
   const sel = $("ex-filter");
   for (const c of cats) {
@@ -181,72 +233,107 @@ function paintGrid(cat) {
     b.type = "button";
     b.className = "card" + (current && current.name === item.id ? " on" : "");
     b.innerHTML = `${item.thumb ? `<img alt="" src="examples/${item.thumb}">` : "<span></span>"}<span><b>${item.name}</b><small>${item.category} · ${item.bytes} B</small><small>${item.description}</small></span>`;
-    b.onclick = () => openExample(item);
+    b.onclick = () => openExample(item).catch(showOpenError);
     grid.appendChild(b);
   }
 }
 
 async function openExample(item) {
-  const bytes = new Uint8Array(await fetch("examples/" + item.file).then((r) => r.arrayBuffer()));
+  const bytes = await fetchBytes("examples/" + item.file, inputLimit());
   let extra = null;
   if (item.template) {
-    extra = new Uint8Array(await fetch("examples/" + item.template).then((r) => r.arrayBuffer()));
+    extra = await fetchBytes("examples/" + item.template, inputLimit());
   }
-  await openBytes(bytes, item.id, extra);
+  await openBytes(bytes, item.id, extra, { transferComplete: true });
   paintGrid($("ex-filter").value);
   history.replaceState(null, "", "?example=" + item.id);
 }
 
 function stopPlay() {
-  if (playing) { cancelAnimationFrame(playing); playing = null; }
-  if (window.__actx) { window.__actx.close(); window.__actx = null; }
+  if (playing !== null) { cancelAnimationFrame(playing); playing = null; }
+  if (playbackEnd !== null) { clearTimeout(playbackEnd); playbackEnd = null; }
+  if (window.__actx) { window.__actx.close().catch(() => {}); window.__actx = null; }
 }
 
 function play() {
-  if (!current || !current.view) return;
+  if (!current?.view) return;
   stopPlay();
-  const tl = current.view.timeline || {};
-  const doc = docOf(current.bytes);
-  const clips = current.view.audio || [];
-  const dur = clips.reduce((end, clip) => Math.max(end, playClip(clip, null, 0, 0, doc)), (tl.duration_ms || 0) / 1000);
-  const fps = tl.fps || 12;
-  const ctx = new AudioContext();
-  window.__actx = ctx;
-  const start = ctx.currentTime + 0.05;
-  for (const clip of clips) playClip(clip, ctx, start, 0, doc);
-  if (dur <= 0) return;
+  const item = current;
+  const tl = item.view.timeline || {};
+  const clips = item.view.audio || [];
+  const score = clips.length ? prepareScore(clips, docOf(item.bytes)) : null;
+  const rawVisual = (tl.duration_ms || 0) / 1000;
+  const visual = previewDuration(rawVisual);
+  const duration = Math.max(score?.duration || 0, visual);
+  if (score?.limited || visual < rawVisual) {
+    const note = document.createElement("li");
+    note.textContent = "Playback stopped at the receiver’s preview limit.";
+    $("notices").appendChild(note);
+  }
+  if (!duration) return;
+  if (score?.events.length) {
+    const ctx = new AudioContext();
+    window.__actx = ctx;
+    scheduleScore(score, ctx, ctx.currentTime + 0.05);
+  }
+  if (!visual) {
+    // An audio-only card never needs another WASM document render.
+    playbackEnd = setTimeout(stopPlay, duration * 1000 + 60);
+    return;
+  }
+  const fps = previewFps(tl.fps);
   const t0 = performance.now();
-  const frame = () => {
-    let t = (performance.now() - t0) / 1000;
-    if (tl.loop && dur > 0) t = t % dur;
-    if (!tl.loop && t > dur + 0.05) { stopPlay(); return; }
-    current.view = viewOf(current.bytes, t, 0, current.extra);
-    $("viewport").innerHTML = current.view.svg;
-    showMapDetail(svgEl(), current.view.tiles);
-    applyPan();
-    playing = requestAnimationFrame(frame);
+  let lastSample = -1;
+  const frame = (now) => {
+    const elapsed = Math.max(0, (now - t0) / 1000);
+    const t = Math.min(visual, tl.loop ? elapsed % duration : elapsed);
+    const sample = t >= visual ? visual : Math.floor(t * fps) / fps;
+    if (sample !== lastSample) {
+      try {
+        item.view = viewOf(editor.editing() ? editor.previewBytes() : item.bytes, sample, item.page ?? 0, item.extra);
+        $("viewport").innerHTML = item.view.svg;
+        showMapDetail(svgEl(), item.view.tiles);
+        applyPan();
+        lastSample = sample;
+      } catch (err) {
+        stopPlay();
+        showOpenError(err);
+        return;
+      }
+    }
+    if (!tl.loop && elapsed >= duration + 0.05) stopPlay();
+    else playing = requestAnimationFrame(frame);
   };
   playing = requestAnimationFrame(frame);
-  void fps;
 }
 
 async function scan() {
   const video = $("video");
   const box = $("cam");
   box.hidden = false;
-  const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+  const stream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 960 } },
+  });
   video.srcObject = stream;
   const canvas = $("camc");
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   camTimer = setInterval(() => {
-    if (!video.videoWidth || !window.jsQR) return;
-    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-    ctx.drawImage(video, 0, 0);
+    const size = boundedCaptureSize(video.videoWidth, video.videoHeight);
+    if (!size || !window.jsQR) return;
+    const [width, height] = size;
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    ctx.drawImage(video, 0, 0, width, height);
     const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const code = window.jsQR(img.data, img.width, img.height);
     if (code && code.binaryData && code.binaryData.length) {
       closeCam();
-      openBytes(Uint8Array.from(code.binaryData), "qr");
+      try {
+        checkInputSize(code.binaryData.length, inputLimit());
+        openBytes(Uint8Array.from(code.binaryData), "qr", null, { transferComplete: true }).catch(showOpenError);
+      } catch (err) { showOpenError(err); }
     }
   }, 250);
 }
@@ -260,22 +347,31 @@ function closeCam() {
 
 function svgEl() { return $("viewport").querySelector("svg"); }
 
-$("file").onchange = async (e) => {
-  const f = e.target.files[0];
+function showOpenError(err) {
+  const notice = document.createElement("li");
+  notice.textContent = err?.message || String(err);
+  $("notices").replaceChildren(notice);
+}
+
+async function openLocalFile(f) {
   if (!f) return;
-  openBytes(new Uint8Array(await f.arrayBuffer()), f.name);
-};
+  try {
+    await openBytes(await readFileBytes(f, inputLimit()), f.name, null, { transferComplete: true });
+  } catch (err) { showOpenError(err); }
+}
+$("file").onchange = (e) => openLocalFile(e.target.files[0]);
 $("stage").addEventListener("dragover", (e) => e.preventDefault());
 $("stage").addEventListener("drop", async (e) => {
   e.preventDefault();
   const f = e.dataTransfer.files[0];
-  if (f) openBytes(new Uint8Array(await f.arrayBuffer()), f.name);
+  await openLocalFile(f);
 });
 $("paste").onclick = async () => {
   const text = prompt("Paste base64 of a .sbrd file");
   if (!text) return;
-  const bin = Uint8Array.from(atob(text.trim()), (c) => c.charCodeAt(0));
-  openBytes(bin, "pasted");
+  try {
+    await openBytes(readBase64Bytes(text, inputLimit()), "pasted", null, { transferComplete: true });
+  } catch (err) { showOpenError(err); }
 };
 $("scan").onclick = () => scan().catch((e) => alert(e.message));
 $("camclose").onclick = closeCam;
@@ -299,12 +395,13 @@ $("svg").onclick = () => {
   download((current.name || "scribe") + ".svg", new Blob([svg.outerHTML], { type: "image/svg+xml" }));
 };
 $("gpx").onclick = () => {
-  if (!current) return;
-  download((current.name || "scribe") + ".gpx", new Blob([current.view.gpx || ""], { type: "application/gpx+xml" }));
+  if (!current?.transferComplete || !current.view.gpx) return;
+  download((current.name || "scribe") + ".gpx", new Blob([current.view.gpx], { type: "application/gpx+xml" }));
 };
 $("spice").onclick = () => {
-  if (!current) return;
-  download((current.name || "scribe") + ".cir", new Blob([current.view.spice || "* no schematic\n"], { type: "text/plain" }));
+  const netlist = fullSpice();
+  if (!netlist) return;
+  download((current.name || "scribe") + ".cir", new Blob([netlist], { type: "text/plain" }));
 };
 $("save").onclick = () => {
   const bytes = editor.fileBytes();
@@ -316,12 +413,19 @@ $("save").onclick = () => {
 editor.bind({
   get current() { return current; },
   set current(v) { current = v; },
-  docOf, encode, dimMove, cardOf, installRegion, viewOf, show, applyPan, download,
+  docOf, refsOf, encode, dimMove, cardOf, installRegion, viewOf, show, applyPan, download,
 });
 
 let drag = null;
 let drawing = false;
 $("stage").addEventListener("pointerdown", (e) => {
+  const svg = svgEl();
+  if (e.button === 0 && !e.altKey && !editor.editing() && current && svg) {
+    const box = svg.getBoundingClientRect();
+    const x = (e.clientX - box.left) * current.view.width / box.width;
+    const y = (e.clientY - box.top) * current.view.height / box.height;
+    if (pageNav.activateAt(current.view.links, x, y)) return;
+  }
   if (editor.pointerDown(e)) { drawing = true; return; }
   drag = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
 });
@@ -343,16 +447,18 @@ $("stage").addEventListener("wheel", (e) => {
   applyPan();
 }, { passive: false });
 
+// FM receivers call this only when their bulletin assembler emits a whole document.
+const openReceivedBulletin = (bytes, name) => openBytes(bytes, name, null, { transferComplete: true });
 const nativeRadio = window.__TAURI_INTERNALS__ || new URLSearchParams(location.search).get("fmshot") === "1";
-if (nativeRadio) fm.bind(openBytes);
+if (nativeRadio) fm.bind(openReceivedBulletin);
 else {
   $("native-radio").hidden = true;
   $("browser-radio").hidden = false;
-  radioControls({getBytes: editor.fileBytes, validate: docOf, open: openBytes, stopPlayback: stopPlay});
+  radioControls({getBytes: editor.fileBytes, validate: docOf, open: openReceivedBulletin, stopPlayback: stopPlay});
 }
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
+  navigator.serviceWorker.register("sw.js", { type: "module" }).catch(() => {});
 }
 
 loadCore().then(loadCatalog).then(async () => {
@@ -366,8 +472,8 @@ loadCore().then(loadCatalog).then(async () => {
   if (tauri && tauri.invoke) {
     try {
       const b64 = await tauri.invoke("opened_file");
-      if (b64) openBytes(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), "opened");
-    } catch (_) { /* desktop shell without a launch file */ }
+      if (b64) await openBytes(readBase64Bytes(b64, inputLimit()), "opened", null, { transferComplete: true });
+    } catch (err) { showOpenError(err); }
   }
   if (nativeRadio) fm.afterLoad();
 }).catch((e) => {

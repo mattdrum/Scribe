@@ -27,8 +27,14 @@ import time
 import urllib.request
 from pathlib import Path
 
+from . import raster
+from .receive_io import read_file, read_bounded
+
 USER_AGENT = "SCRIBE-reference-receiver/1.0 (+https://github.com/mattdrum/Scribe; gallery renderer, cached, low volume)"
 MAX_TILES = 40
+MAX_TILE_BYTES = 512 * 1024
+MAX_TILE_PIXELS = 256 * 256
+MAX_MAP_OUTPUT_PIXELS = 1024 * 1024
 PAUSE_S = 0.25
 
 SOURCES = {
@@ -92,36 +98,58 @@ def world_xy(lat, lon, z):
     return (lon + 180) / 360 * n, (1 - _merc(lat) / math.pi) / 2 * n
 
 
-def get_tile(src_name, z, x, y):
+def get_tile(src_name, z, x, y, charge=None):
     """-> PIL RGB image of one tile, or None if it is neither cached nor fetchable."""
     from PIL import Image
     src = SOURCES[src_name]
     path = _cfg["cache"] / src_name / str(z) / str(x) / f"{y}.{src['ext']}"
+    def admitted(data):
+        if charge is not None and not charge(len(data)):
+            return None
+        # Providers occasionally return PNG on a .jpg URL.
+        for codec in (1, 2):
+            size = raster.dimensions(codec, data, max_pixels=MAX_TILE_PIXELS)
+            if size != (256, 256):
+                continue
+            if charge is not None and not charge(2 * MAX_TILE_PIXELS):
+                return None
+            try:
+                with Image.open(io.BytesIO(data), formats=[raster.FORMATS[codec]]) as image:
+                    if image.size != size or getattr(image, "n_frames", 1) != 1:
+                        return None
+                    return image.convert("RGB")
+            except (OSError, ValueError):
+                return None
+        return None
+
     if path.exists():
-        return Image.open(path).convert("RGB")
+        try:
+            local = admitted(read_file(path, MAX_TILE_BYTES))
+            if local is not None:
+                return local
+        except (OSError, ValueError):
+            pass
     if not _cfg["online"]:
         return None
     wait = PAUSE_S - (time.time() - _last[0])
     if wait > 0:
         time.sleep(wait)
     req = urllib.request.Request(src["url"].format(z=z, x=x, y=y), headers={"User-Agent": USER_AGENT})
-    im = None
-    for attempt in range(3):                       # polite retry with backoff on a transient failure
+    for attempt in range(3):
         try:
             with urllib.request.urlopen(req, timeout=20) as r:
-                data = r.read()
-            im = Image.open(io.BytesIO(data))
-            im.load()
-            break
-        except Exception:
+                data = read_bounded(r, MAX_TILE_BYTES)
+            im = admitted(data)
+            if im is None:
+                return None
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+            return im
+        except (OSError, ValueError):
             time.sleep(1.5 * (attempt + 1))
         finally:
             _last[0] = time.time()
-    if im is None:
-        return None
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data)
-    return im.convert("RGB")
+    return None
 
 
 def choose_zoom(src, w_px, lon_span_deg, bounds=None):
@@ -140,14 +168,18 @@ def choose_zoom(src, w_px, lon_span_deg, bounds=None):
     return z
 
 
-def basemap_png(mv, dev_w, dev_h):
+def basemap_png(mv, dev_w, dev_h, charge=None):
     """Tiles resampled to the map view `mv` (x, y, w, h, la0, lo0, la1, lo1, proj 0 equirect or 1 mercator).
 
     Returns (png_bytes, source_name, zoom, tiles) or None when any needed tile is unavailable."""
     import numpy as np
     from PIL import Image
     x, y, w, h, la0, lo0, la1, lo1, proj = mv
-    if proj not in (0, 1):
+    if proj not in (0, 1) or not all(math.isfinite(n) for n in (la0, lo0, la1, lo1)):
+        return None
+    if not (0 < dev_w <= 4096 and 0 < dev_h <= 4096 and dev_w * dev_h <= MAX_MAP_OUTPUT_PIXELS):
+        return None
+    if charge is not None and not charge(dev_w + dev_h):
         return None
     name, src = current()
     # device pixel centres -> lat/lon
@@ -166,15 +198,27 @@ def basemap_png(mv, dev_w, dev_h):
     Y = (1 - np.vectorize(_merc)(lat) / math.pi) / 2 * n
     tx0, tx1 = int(X.min() // 256), int(X.max() // 256)
     ty0, ty1 = int(Y.min() // 256), int(Y.max() // 256)
-    mosaic = Image.new("RGB", ((tx1 - tx0 + 1) * 256, (ty1 - ty0 + 1) * 256), (236, 236, 232))
+    columns, rows = tx1 - tx0 + 1, ty1 - ty0 + 1
+    if not 0 < columns * rows <= MAX_TILES:
+        return None
+    # The mosaic, float conversion and output grids/colour planes allocate
+    # separately. Charge their conservative work before each staging phase.
+    mosaic = None
     count = 0
     for tx in range(tx0, tx1 + 1):
         for ty in range(ty0, ty1 + 1):
-            t = get_tile(name, z, tx % (2 ** z), ty)
+            address = (name, z, tx % (2 ** z), ty)
+            t = get_tile(*address, charge=charge) if charge is not None else get_tile(*address)
             if t is None:
                 return None
+            if mosaic is None:
+                if charge is not None and not charge(4 * columns * rows * MAX_TILE_PIXELS):
+                    return None
+                mosaic = Image.new("RGB", (columns * 256, rows * 256), (236, 236, 232))
             mosaic.paste(t, ((tx - tx0) * 256, (ty - ty0) * 256))
             count += 1
+    if mosaic is None or (charge is not None and not charge(12 * dev_w * dev_h)):
+        return None
     arr = np.asarray(mosaic, dtype=np.float32)
     fx = X - tx0 * 256 - 0.5
     fy = Y - ty0 * 256 - 0.5

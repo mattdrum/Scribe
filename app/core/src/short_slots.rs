@@ -1,3 +1,5 @@
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+
 //! TPLREF list selection and the frozen one-byte tags from ADR 0013 §4.5.
 use crate::compact_slots;
 use crate::encode::W;
@@ -8,20 +10,21 @@ const BASE: u8 = 0x40;
 const LAST: u8 = BASE + 48;
 const BAND_OTHER: u64 = 23;
 
+#[deny(clippy::arithmetic_side_effects)]
 fn selector(byte: u8) -> bool {
     (BASE + 1..=LAST).contains(&byte)
 }
 
 fn keyed_count(block: Vec<u8>) -> Vec<u8> {
-    if !selector(block[0]) {
-        return block;
-    }
-    let mut escaped = Vec::with_capacity(block.len() + 1);
-    escaped.extend_from_slice(&[block[0] | 0x80, 0]);
-    escaped.extend_from_slice(&block[1..]);
+    let Some((&first, rest)) = block.split_first() else { return block };
+    if !selector(first) { return block; }
+    let mut escaped = Vec::with_capacity(block.len().saturating_add(1));
+    escaped.extend_from_slice(&[first | 0x80, 0]);
+    escaped.extend_from_slice(rest);
     escaped
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn class(id: u64) -> Option<u8> {
     if id == 1 {
         Some(2)
@@ -30,6 +33,7 @@ fn class(id: u64) -> Option<u8> {
     }
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn enum_other(id: u64) -> Option<(u64, u64)> {
     match id {
         7 => Some((5, BAND_OTHER)),
@@ -38,25 +42,34 @@ fn enum_other(id: u64) -> Option<(u64, u64)> {
     }
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn text(d: &[u8]) -> Result<&str, ReadError> {
     std::str::from_utf8(d).map_err(|_| ReadError("invalid UTF-8 in short slot".into()))
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn row_text(r: &mut R, w: &mut W, to_short: bool) -> Result<(), ReadError> {
     if to_short {
         w.tstr(text(wire::blob(r)?)?);
     } else {
         let s = crate::decode::tstr(r)?;
+        if !crate::fuel::charge(s.len().saturating_add(10)) {
+            return Err(ReadError(crate::fuel::EXHAUSTED.into()));
+        }
         w.u(s.len() as u64);
         w.raw(s.as_bytes());
     }
     Ok(())
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 fn qso_rows(r: &mut R, w: &mut W, to_short: bool) -> Result<(), ReadError> {
     let count = wire::uint(r)?;
     w.u(count);
     for _ in 0..count {
+        if !to_short && !crate::fuel::charge(60) {
+            return Err(ReadError(crate::fuel::EXHAUSTED.into()));
+        }
         row_text(r, w, to_short)?;
         w.u(wire::uint(r)?); // UTC
         for other in [BAND_OTHER, 0] {
@@ -77,12 +90,14 @@ pub(crate) fn short_tags(fields: &[Field]) -> Result<Option<Vec<u8>>, ReadError>
         return Ok(None);
     }
     let mut w = W::new();
-    w.u8(BASE + fields.len() as u8);
+    let count = u8::try_from(fields.len()).ok().and_then(|n| BASE.checked_add(n))
+        .ok_or_else(|| ReadError("short slot count out of range".into()))?;
+    w.u8(count);
     for f in fields {
         let Some(wc) = class(f.slot_id) else {
             return Ok(None);
         };
-        w.u8(f.slot_id as u8);
+        w.u8(u8::try_from(f.slot_id).map_err(|_| ReadError("short slot ID out of range".into()))?);
         let other = enum_other(f.slot_id);
         match (wc, &f.value) {
             (0, Value::Unsigned(n)) if other.map(|(_, v)| v) != Some(*n) => w.u(*n),
@@ -134,13 +149,16 @@ pub(crate) fn smallest(ordinary: &[u8]) -> Result<Vec<u8>, ReadError> {
     Ok(best)
 }
 
+#[deny(clippy::arithmetic_side_effects)]
 pub(crate) fn decode_list(r: &mut R) -> Result<Vec<u8>, ReadError> {
+    let start = r.p;
     let lead = r.u8()?;
     if !selector(lead) {
-        r.p -= 1;
+        r.p = start;
         return compact_slots::unpack(r);
     }
-    let count = lead - BASE;
+    let count = lead.checked_sub(BASE)
+        .ok_or_else(|| ReadError("short slot count out of range".into()))?;
     let mut w = W::new();
     w.u(u64::from(count));
     for _ in 0..count {
@@ -172,7 +190,7 @@ pub(crate) fn decode_list(r: &mut R) -> Result<Vec<u8>, ReadError> {
             }
             _ => return Err(ReadError("undefined short slot tag".into())),
         };
-        wire::write_field(&mut w, &Field { slot_id: id, value })?;
+        wire::write_received_field(&mut w, &Field { slot_id: id, value })?;
     }
     if r.more() {
         return Err(ReadError("trailing short-tag data".into()));
@@ -186,6 +204,7 @@ mod tests {
 
     #[test]
     fn keyed_count_borders_short_selectors() {
+        let _request = crate::fuel::Scope::enter();
         for (n, prefix) in [
             (0, &[0][..]),
             (64, &[0x40]),
@@ -208,7 +227,30 @@ mod tests {
     }
 
     #[test]
+    fn highest_alpha_slot_in_short_and_compact_lists() {
+        let _request = crate::fuel::Scope::enter();
+        let expected = wire::encode(&[Field {
+            slot_id: 48,
+            value: Value::Unsigned(127),
+        }])
+        .unwrap();
+        let short = [0x41, 48, 127]; // one short slot
+        assert_eq!(decode_list(&mut R::new(&short)).unwrap(), expected);
+
+        let mut group = W::new();
+        group.u(1u64 << 47); // presence bit for slot 48
+        group.u(127);
+        let compact = wire::encode(&[Field {
+            slot_id: 0,
+            value: Value::Bytes(&group.b),
+        }])
+        .unwrap();
+        assert_eq!(decode_list(&mut R::new(&compact)).unwrap(), expected);
+    }
+
+    #[test]
     fn invalid_short_lists() {
+        let _request = crate::fuel::Scope::enter();
         for bytes in [
             &[0x41, 0][..],
             &[0x41, 49],

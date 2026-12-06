@@ -10,7 +10,8 @@ import quill_rx as R
 PRE = gen_preamble()
 MODES = {"F3": dict(kind="mc", Nc=4, rs=80.0, sp=100.0, P=8, rate=0.25),
          "F2": dict(kind="mc", Nc=8, rs=40.0, sp=50.0, P=5, rate=0.275),
-         "GM": dict(kind="gm", rate=0.32)}
+         "GM": dict(kind="gm", rate=0.32, BT=0.3), "GM25": dict(kind="gm", rate=0.32, BT=0.25),
+         "GM20": dict(kind="gm", rate=0.32, BT=0.2)}
 
 class Mode:
     def __init__(s, name, seed=7):
@@ -23,13 +24,23 @@ class Mode:
             s.lay = s.mc.layout(s.ndc); s.Sh = int(round(HDR_S * p["rs"]))
             s.data_off = PRE_LEN + s.Sh * s.mc.sps
         else:
-            s.gm = GMSK(); s.nbits = n
+            s.gm = GMSK(BT=p["BT"]); s.nbits = n
             s.lay = s.gm.layout(n); s.nhdr = int(round(HDR_S * s.gm.rb))
         s.perm = rng.permutation(s.nbits)
     def tx(s, rng):
         u = rng.integers(0, 2, K).astype(np.uint8)
+        return u, s.tx_bits(u, rng)
+
+    def tx_bits(s, u, rng, *, gmsk_header=None):
+        """Modulate a caller-supplied K-bit information block."""
+        u = np.asarray(u)
+        if u.shape != (K,) or not np.all((u == 0) | (u == 1)):
+            raise ValueError(f"expected {K} binary information bits")
+        u = u.astype(np.uint8, copy=False)
         c = np.concatenate([s.code.encode(u), np.zeros(s.nbits - s.code.n, np.uint8)])[s.perm]
         if s.p["kind"] == "mc":
+            if gmsk_header is not None:
+                raise ValueError("GMSK header requires a GMSK mode")
             S, pil, dat = s.lay; Nc = s.mc.Nc
             ci = c.reshape(Nc, s.ndc, 2)
             X = np.ones((Nc, S), complex); X[:, dat] = ((1 - 2.0 * ci[..., 0]) + 1j * (1 - 2.0 * ci[..., 1])) / np.sqrt(2)
@@ -39,9 +50,16 @@ class Mode:
             N, pil, dat, nb = s.lay
             d = np.zeros(N); d[pil] = np.tile(s.gm.pilot, nb)
             d[dat] = 1 - 2.0 * c
-            d = np.concatenate([1 - 2.0 * rng.integers(0, 2, s.nhdr), d])
+            if gmsk_header is None:
+                gmsk_header = 1 - 2.0 * rng.integers(0, 2, s.nhdr)
+            else:
+                gmsk_header = np.asarray(gmsk_header)
+                if (gmsk_header.shape != (s.nhdr,) or np.iscomplexobj(gmsk_header)
+                        or not np.all((gmsk_header == 1) | (gmsk_header == -1))):
+                    raise ValueError("expected one real +/-1 symbol per header position")
+            d = np.concatenate([gmsk_header, d])
             x = s.gm.modulate(d)
-        return u, np.concatenate([PRE, x])
+        return np.concatenate([PRE, x])
     def rx(s, y, tau, f, nlead, track=True):
         if s.p["kind"] == "mc":
             llr, info = R.rx_mc(y, s.mc, s.lay, tau, f, nlead, s.data_off, track)
@@ -71,7 +89,7 @@ def one(mode, snr, rng, sc, thr=None):
         tau, fh, met, acq = n0, f0, np.inf, True
     else:
         met, tau, fh = R.acquire(y)
-        acq = abs(tau - n0) <= 8 and abs(fh - (f0 + sc.get("drift", 0.0) * 0.56)) < 2.0
+        acq = abs(tau - n0) <= 8 and abs(fh - (f0 + sc.get("drift", 0.0) * (n0 / FS + 0.56))) < 2.0
         if thr is not None and met < thr: acq = False
     if not acq: return False, met, False
     L = mode.rx(y, tau, fh, n0)
@@ -79,7 +97,7 @@ def one(mode, snr, rng, sc, thr=None):
     return bool(ok and not np.any(hard[:K] != u)), met, True
 
 SCEN = {
-    "ideal_awgn": dict(genie=True), "ideal_1Hz": dict(genie=True, fd=1.0),
+    "ideal_awgn": dict(genie=True), "ideal_1Hz": dict(genie=True, fd=1.0), "ideal_2.5Hz": dict(genie=True, fd=2.5),
     "acq_awgn": dict(), "acq_1Hz": dict(fd=1.0),
     "rig_awgn": dict(f0="rand", drift=0.1, pn=True, ppm=50),
     "rig_1Hz": dict(f0="rand", drift=0.1, pn=True, ppm=50, fd=1.0),
@@ -104,5 +122,5 @@ if __name__ == "__main__":
             d, met, a = one(mode, snr, rng, sc, thr); ok += d; acq += a; mets.append(float(met))
         out.append(dict(snr=snr, mer=1 - ok / nf, acq_fail=1 - acq / nf, n=nf))
         print(f"{mname} {tag} SNR {snr:+.1f} MER {1-ok/nf:.3f} acqfail {1-acq/nf:.3f} ({time.time()-t0:.0f}s)", flush=True)
-    os.makedirs("results", exist_ok=True)
-    json.dump(dict(mode=mname, scen=tag, sc=sc, res=out), open(f"results/{mname}_{tag}.json", "w"))
+        os.makedirs("results", exist_ok=True)   # save after every point (partial results survive)
+        json.dump(dict(mode=mname, scen=tag, sc=sc, res=out), open(f"results/{mname}_{tag}.json", "w"))

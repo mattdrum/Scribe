@@ -2,6 +2,8 @@
 //! A receiver with the pack expands the reference into the compiled template and its
 //! field values. Without the pack the slot values are listed as text.
 
+#![deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+
 use crate::keyed_slots::{self, Field, Value as WireValue};
 use crate::encode::W;
 use crate::decode::{self, tstr, Policy};
@@ -123,6 +125,9 @@ fn read_text(r: &mut R, keyed: bool) -> Result<String, ReadError> {
 }
 
 fn utf8(data: &[u8]) -> Result<String, ReadError> {
+    if !crate::fuel::charge(data.len().saturating_mul(2)) {
+        return Err(ReadError(crate::fuel::EXHAUSTED.into()));
+    }
     std::str::from_utf8(data).map(str::to_owned).map_err(|_| ReadError("invalid UTF-8 slot".into()))
 }
 
@@ -166,149 +171,216 @@ fn manifest() -> &'static Value {
     M.get_or_init(|| serde_json::from_str(include_str!("../../../spec/starter/starter-pack-v1.json")).expect("starter manifest"))
 }
 
-fn pack() -> &'static Pack {
-    static P: OnceLock<Pack> = OnceLock::new();
-    P.get_or_init(load_pack)
+fn pack() -> Result<&'static Pack, &'static str> {
+    static P: OnceLock<Result<Pack, String>> = OnceLock::new();
+    pack_cached(&P)
 }
 
-fn load_pack() -> Pack {
-    let raw = include_bytes!("../../../spec/starter/starter-pack-v1.sbtp");
-    assert!(raw.starts_with(b"SBTP") && raw[4] == 1, "starter pack magic");
+fn pack_cached(cache: &OnceLock<Result<Pack, String>>) -> Result<&Pack, &str> {
+    cache.get_or_init(|| crate::fuel::with_bundled_assets(load_bundled_pack))
+        .as_ref().map_err(String::as_str)
+}
+
+fn load_bundled_pack() -> Result<Pack, String> {
+    // This path can read only the immutable asset compiled into this executable.
+    const RAW: &[u8] = include_bytes!("../../../spec/starter/starter-pack-v1.sbtp");
+    const MAX_BODY: usize = 512 * 1024; // current body: 265,120 bytes
+    const MAX_PLUS_ONE: u64 = 512 * 1024 + 1;
+    const MAX_ENTRIES: usize = 512; // current asset: 364 entries
+    let raw = RAW.strip_prefix(b"SBTP\x01").ok_or("invalid bundled starter pack magic")?;
     let mut r = R::new(raw);
-    r.p = 5;
-    let _pack_id = r.u().expect("pack id");
-    let mut dec = brotli::Decompressor::new(&raw[r.p..], 4096);
+    if r.u().map_err(|e| e.0)? != 1 { return Err("unexpected bundled starter pack id".into()); }
+    let compressed = raw.get(r.p..).ok_or("invalid bundled starter pack offset")?;
+    let mut stream = brotli::Decompressor::new(compressed, 4096).take(MAX_PLUS_ONE);
     let mut body = Vec::new();
-    dec.read_to_end(&mut body).expect("starter pack brotli");
+    stream.read_to_end(&mut body).map_err(|e| e.to_string())?;
+    if body.len() > MAX_BODY { return Err("bundled starter pack exceeds its build asset cap".into()); }
     let mut r = R::new(&body);
-    let n = r.u().expect("count") as usize;
+    let n = r.size().map_err(|e| e.0)?;
+    if n == 0 || n > MAX_ENTRIES { return Err("invalid bundled starter pack count".into()); }
     let mut compiled = HashMap::new();
     for _ in 0..n {
-        let tid = r.u().unwrap();
-        let thid = r.u().unwrap();
-        let len = r.u().unwrap() as usize;
-        let chunk = &body[r.p..r.p + len];
-        r.p += len;
+        let tid = r.u().map_err(|e| e.0)?;
+        let thid = r.u().map_err(|e| e.0)?;
+        let len = r.size().map_err(|e| e.0)?;
+        let chunk = r.raw(len).map_err(|e| e.0)?;
+        // The generic decoder may recover a good prefix; a cached entry may not.
+        let mut frame = R::new(chunk);
+        if frame.u8().map_err(|e| e.0)? & 0x7f != b'T' {
+            return Err(format!("wrong bundled chunk for {tid} theme {thid}"));
+        }
+        let payload_len = frame.size().map_err(|e| e.0)?;
+        frame.raw(payload_len).map_err(|e| e.0)?;
+        frame.raw(2).map_err(|e| e.0)?;
+        if frame.more() { return Err(format!("trailing bundled chunk for {tid} theme {thid}")); }
         let mut wrapped = vec![1, 0, 1];
         wrapped.extend_from_slice(chunk);
-        if let Ok(doc) = decode::decode(&wrapped, Policy::BestEffort) {
-            if let Some(t) = doc.value["chunks"].as_array().and_then(|cs| cs.iter().find(|c| c["type"] == "T")) {
-                compiled.insert((tid, thid), t.clone());
-            }
+        let doc = decode::decode(&wrapped, Policy::Reject).map_err(|e| e.to_string())?.value;
+        let empty = |key| doc.get(key).and_then(Value::as_array).is_some_and(Vec::is_empty);
+        if !empty("warnings") || !empty("undecodable") {
+            return Err(format!("incomplete bundled template {tid} theme {thid}"));
+        }
+        let t = doc.get("chunks").and_then(Value::as_array).and_then(|cs| match cs.as_slice() {
+            [t] if t.get("type").and_then(Value::as_str) == Some("T") => Some(t),
+            _ => None,
+        }).ok_or_else(|| format!("missing bundled template {tid} theme {thid}"))?;
+        if compiled.insert((tid, thid), t.clone()).is_some() {
+            return Err(format!("duplicate bundled template {tid} theme {thid}"));
         }
     }
+    if r.more() { return Err("trailing data in bundled starter pack".into()); }
+
     let mf = manifest();
     let mut templates = HashMap::new();
-    for t in mf["templates"].as_array().unwrap() {
-        let id = t["id"].as_u64().unwrap();
-        let fields = t["fields"].as_array().unwrap().iter().map(|f| f.as_str().unwrap_or("").to_string()).collect();
-        templates.insert(id, Template { default_theme: t["default_theme"].as_u64().unwrap_or(1), fields });
+    for t in mf.get("templates").and_then(Value::as_array).ok_or("missing bundled templates")? {
+        let id = t.get("id").and_then(Value::as_u64).ok_or("missing bundled template id")?;
+        let fields = t.get("fields").and_then(Value::as_array).ok_or("missing bundled template fields")?
+            .iter().map(|f| f.as_str().map(str::to_owned).ok_or("invalid bundled template field"))
+            .collect::<Result<Vec<_>, _>>()?;
+        let default_theme = t.get("default_theme").and_then(Value::as_u64).unwrap_or(1);
+        if !compiled.contains_key(&(id, default_theme)) || templates.insert(id, Template { default_theme, fields }).is_some() {
+            return Err(format!("missing default theme or duplicate bundled template {id}"));
+        }
     }
-    Pack { compiled, templates }
+    if templates.is_empty() || compiled.keys().any(|(id, _)| !templates.contains_key(id)) {
+        return Err("bundled template manifest does not match pack".into());
+    }
+    Ok(Pack { compiled, templates })
 }
 
-fn dec_rst(n: u64) -> String {
+fn dec_rst(n: u64) -> Result<String, ReadError> {
     if n >= 2000 {
-        let v = n as i64 - 2099;
-        format!("{v:+03}")
+        let v = i128::from(n).checked_sub(2099).ok_or_else(|| ReadError("RST outside range".into()))?;
+        Ok(format!("{v:+03}"))
     } else if n < 1000 {
-        format!("{n:03}")
+        Ok(format!("{n:03}"))
     } else {
-        format!("{:02}", n - 1000)
+        Ok(format!("{:02}", n.checked_sub(1000).ok_or_else(|| ReadError("RST outside range".into()))?))
     }
 }
 
-fn date_from_days(mut days: i64) -> String {
-    let mut y = 2020 + days.div_euclid(146097) * 400;
+fn date_from_days(mut days: i64) -> Result<String, ReadError> {
+    let bad = || ReadError("template date outside range".into());
+    let mut y = days.div_euclid(146097).checked_mul(400)
+        .and_then(|years| years.checked_add(2020)).ok_or_else(bad)?;
     days = days.rem_euclid(146097);
     loop {
         let diy = if y % 4 == 0 && (y % 100 != 0 || y % 400 == 0) { 366 } else { 365 };
         if days < diy { break; }
-        days -= diy;
-        y += 1;
+        days = days.checked_sub(diy).ok_or_else(bad)?;
+        y = y.checked_add(1).ok_or_else(bad)?;
     }
     let leap = y % 4 == 0 && (y % 100 != 0 || y % 400 == 0);
     let md = [31, if leap { 29 } else { 28 }, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    let mut m = 1;
+    let mut m = 1u8;
     for dim in md {
         if days < dim { break; }
-        days -= dim;
-        m += 1;
+        days = days.checked_sub(dim).ok_or_else(bad)?;
+        m = m.checked_add(1).ok_or_else(bad)?;
     }
-    format!("{y:04}-{m:02}-{d:02}", d = days + 1)
+    let d = days.checked_add(1).ok_or_else(bad)?;
+    Ok(format!("{y:04}-{m:02}-{d:02}"))
 }
 
-fn grid_to_int(g: &str) -> u64 {
-    let b = g.as_bytes();
-    if b.len() != 4 && b.len() != 6 { return 0; }
-    let f1 = (b[0].to_ascii_uppercase() - b'A') as u64;
-    let f2 = (b[1].to_ascii_uppercase() - b'A') as u64;
-    let s1 = (b[2] - b'0') as u64;
-    let s2 = (b[3] - b'0') as u64;
-    let n4 = ((f1 * 18 + f2) * 10 + s1) * 10 + s2;
-    if b.len() == 4 { return n4; }
-    let e1 = (b[4].to_ascii_lowercase() - b'a') as u64;
-    let e2 = (b[5].to_ascii_lowercase() - b'a') as u64;
-    32400 + n4 * 576 + e1 * 24 + e2
+fn grid_to_int(g: &str) -> Option<u64> {
+    fn digit(byte: u8, base: u8, limit: u8) -> Option<u64> {
+        let n = byte.to_ascii_uppercase().checked_sub(base)?;
+        (n < limit).then_some(u64::from(n))
+    }
+    fn append(n: u64, base: u64, v: u64) -> Option<u64> {
+        n.checked_mul(base)?.checked_add(v)
+    }
+    let ([a, b, c, d], sub) = match g.as_bytes() {
+        [a, b, c, d] => ([*a, *b, *c, *d], None),
+        [a, b, c, d, e, f] => ([*a, *b, *c, *d], Some((*e, *f))),
+        _ => return None,
+    };
+    let n = append(digit(a, b'A', 18)?, 18, digit(b, b'A', 18)?)?;
+    let n = append(n, 10, digit(c, b'0', 10)?)?;
+    let n = append(n, 10, digit(d, b'0', 10)?)?;
+    match sub {
+        None => Some(n),
+        Some((e, f)) => {
+            let sub = append(digit(e, b'A', 24)?, 24, digit(f, b'A', 24)?)?;
+            append(n, GRID_SUB_COUNT, sub)?.checked_add(GRID4_COUNT)
+        }
+    }
 }
 
-fn int_to_grid(n: u64) -> String {
-    let (n4, sub) = if n < 32400 { (n, None) } else { let x = n - 32400; (x / 576, Some(x % 576)) };
+const GRID4_COUNT: u64 = 18 * 18 * 10 * 10;
+const GRID_SUB_COUNT: u64 = 24 * 24;
+const GRID_COUNT: u64 = GRID4_COUNT + GRID4_COUNT * GRID_SUB_COUNT;
+
+fn int_to_grid(n: u64) -> Result<String, ReadError> {
+    if n >= GRID_COUNT {
+        return Err(ReadError("template grid is outside its defined range".into()));
+    }
+    let (n4, sub) = if n < GRID4_COUNT {
+        (n, None)
+    } else {
+        let x = n.checked_sub(GRID4_COUNT).ok_or_else(|| ReadError("template grid is outside its defined range".into()))?;
+        (x / GRID_SUB_COUNT, Some(x % GRID_SUB_COUNT))
+    };
+    let letter = |base: u8, n: u64| {
+        u8::try_from(n).ok().and_then(|n| base.checked_add(n))
+            .map(char::from).ok_or_else(|| ReadError("template grid letter does not fit".into()))
+    };
     let s2 = n4 % 10;
     let n4 = n4 / 10;
     let s1 = n4 % 10;
     let n4 = n4 / 10;
     let f2 = n4 % 18;
     let f1 = n4 / 18;
-    let mut out = format!("{}{}{}{}", (65 + f1) as u8 as char, (65 + f2) as u8 as char, s1, s2);
+    let mut out = format!("{}{}{s1}{s2}", letter(b'A', f1)?, letter(b'A', f2)?);
     if let Some(sub) = sub {
-        let e2 = sub % 24;
-        let e1 = sub / 24;
-        out.push((97 + e1) as u8 as char);
-        out.push((97 + e2) as u8 as char);
+        out.push(letter(b'a', sub / 24)?);
+        out.push(letter(b'a', sub % 24)?);
     }
-    out
+    Ok(out)
 }
 
 fn freq_text(n: u64) -> String {
-    let s = format!("{:.4}", n as f64 / 10000.0);
-    if s.ends_with('0') { s[..s.len() - 1].to_string() } else { s }
+    let mut s = format!("{:.4}", n as f64 / 10000.0);
+    if s.ends_with('0') { s.pop(); }
+    s
 }
+
+const BAND_OTHER: usize = BANDS.len() - 1;
 
 fn dec_value(r: &mut R, typ: &str, keyed: bool) -> Result<SlotVal, ReadError> {
     Ok(match typ {
         "str" => SlotVal::Text(read_text(r, keyed)?),
-        "grid" => SlotVal::Text(int_to_grid(r.u()?)),
-        "date" => SlotVal::Text(date_from_days(r.u()? as i64)),
+        "grid" => SlotVal::Text(int_to_grid(r.u()?)?),
+        "date" => SlotVal::Text(date_from_days(r.i()?)?),
         "utc" => {
             let n = r.u()?;
             SlotVal::Text(format!("{:02}{:02}", n / 60, n % 60))
         }
         "band" => {
-            let i = r.u()? as usize;
-            if i == BANDS.len() - 1 { SlotVal::Text(read_text(r, keyed)?) } else { SlotVal::Text(BANDS.get(i).copied().unwrap_or("other").into()) }
+            let i = r.size()?;
+            if i == BAND_OTHER { SlotVal::Text(read_text(r, keyed)?) } else { SlotVal::Text(BANDS.get(i).copied().unwrap_or("other").into()) }
         }
         "mode" => {
-            let i = r.u()? as usize;
+            let i = r.size()?;
             if i == 0 { SlotVal::Text(read_text(r, keyed)?) } else { SlotVal::Text(MODES.get(i).copied().unwrap_or("").into()) }
         }
-        "rst" => SlotVal::Text(dec_rst(r.u()?)),
+        "rst" => SlotVal::Text(dec_rst(r.u()?)?),
         "snr" => SlotVal::Text(format!("{:+03}", r.s()?)),
         "freq" => SlotVal::Text(freq_text(r.u()?)),
         "uint" => SlotVal::Text(r.u()?.to_string()),
         "qslreq" => {
-            let i = r.u()? as usize;
+            let i = r.size()?;
             SlotVal::Text(QSL_REQ.get(i).copied().unwrap_or("").into())
         }
         "qsos" => {
-            let n = r.u()? as usize;
-            let mut rows = Vec::with_capacity(crate::read::cap(n));
+            let n = r.size()?;
+            let mut rows = Vec::new();
             for _ in 0..n {
                 let call = read_text(r, keyed)?;
                 let utc = match dec_value(r, "utc", keyed)? { SlotVal::Text(s) => s, _ => String::new() };
                 let band = match dec_value(r, "band", keyed)? { SlotVal::Text(s) => s, _ => String::new() };
                 let mode = match dec_value(r, "mode", keyed)? { SlotVal::Text(s) => s, _ => String::new() };
-                rows.push(Qso { call, utc, band, mode, rst_s: dec_rst(r.u()?), rst_r: dec_rst(r.u()?) });
+                rows.push(Qso { call, utc, band, mode, rst_s: dec_rst(r.u()?)?, rst_r: dec_rst(r.u()?)? });
             }
             SlotVal::Qsos(rows)
         }
@@ -335,7 +407,7 @@ fn decode_keyed_value(slot: &Value, value: WireValue) -> Result<Option<SlotVal>,
         (_, WireValue::Signed(n)) if slot["wire_class"].as_u64() == Some(1) => SlotVal::Text(n.to_string()),
         ("snr", WireValue::Signed(n)) => SlotVal::Text(format!("{n:+03}")),
         ("band" | "mode", WireValue::Unsigned(n)) => {
-            let (names, other): (&[&str], usize) = if typ == "band" { (&BANDS, BANDS.len()-1) } else { (&MODES, 0) };
+            let (names, other): (&[&str], usize) = if typ == "band" { (&BANDS, BAND_OTHER) } else { (&MODES, 0) };
             let Some(label) = usize::try_from(n).ok().filter(|i| *i != other).and_then(|i| names.get(i)) else {
                 return Ok(None)
             };
@@ -366,7 +438,7 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
     let theme = if flags & 1 != 0 { Some(r.u()?) } else { None };
     let mut overrides = Vec::new();
     if flags & 2 != 0 {
-        let n = r.u()? as usize;
+        let n = r.size()?;
         for _ in 0..n {
             let role = r.u8()? as usize;
             let (rr, g, b) = (r.u8()?, r.u8()?, r.u8()?);
@@ -396,6 +468,43 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
     Ok(TplRef { template, theme, overrides, slots, pack_id })
 }
 
+fn qso_text_bytes(q: &Qso) -> usize {
+    [&q.call, &q.utc, &q.band, &q.mode, &q.rst_s, &q.rst_r].into_iter()
+        .fold(0usize, |n, text| n.saturating_add(text.len()))
+}
+
+fn charge_slots(slots: &HashMap<String, SlotVal>, copies: usize) -> Result<(), String> {
+    for (key, value) in slots {
+        let work = match value {
+            SlotVal::Text(text) => text.len(),
+            SlotVal::Index(_) => 20,
+            SlotVal::Qsos(rows) => {
+                for row in rows {
+                    // Generated keys/labels and separators incur work even
+                    // when every string in the row is empty.
+                    expansion_charge(qso_text_bytes(row).saturating_add(160).saturating_mul(copies))?;
+                }
+                0
+            }
+        };
+        expansion_charge(key.len().saturating_add(32).saturating_add(work).saturating_mul(copies))?;
+    }
+    Ok(())
+}
+
+fn charge_value_copy(value: &Value) -> Result<(), String> {
+    expansion_charge(1)?;
+    match value {
+        Value::Array(values) => values.iter().try_for_each(charge_value_copy),
+        Value::Object(values) => values.iter().try_for_each(|(key, value)| {
+            expansion_charge(key.len())?;
+            charge_value_copy(value)
+        }),
+        Value::String(text) => expansion_charge(text.len()),
+        _ => Ok(()),
+    }
+}
+
 fn flat_slots(slots: &HashMap<String, SlotVal>) -> HashMap<String, String> {
     let mut out = HashMap::new();
     for (k, v) in slots {
@@ -404,7 +513,7 @@ fn flat_slots(slots: &HashMap<String, SlotVal>) -> HashMap<String, String> {
             SlotVal::Text(s) => { out.insert(k.clone(), s.clone()); }
             SlotVal::Qsos(rows) => {
                 for (i, q) in rows.iter().enumerate() {
-                    let n = i + 1;
+                    let Some(n) = i.checked_add(1) else { break };
                     out.insert(format!("q{n}.call"), q.call.clone());
                     out.insert(format!("q{n}.utc"), q.utc.clone());
                     out.insert(format!("q{n}.band"), q.band.clone());
@@ -419,75 +528,93 @@ fn flat_slots(slots: &HashMap<String, SlotVal>) -> HashMap<String, String> {
     out
 }
 
-fn expand_one(fmt: &str, flat: &HashMap<String, String>) -> (String, bool) {
+fn expand_one(fmt: &str, flat: &HashMap<String, String>) -> Result<(String, bool), String> {
+    // Charge scans and every substituted copy before growing the output.
+    expansion_charge(fmt.len())?;
     let mut miss = false;
     let mut out = String::new();
     let b = fmt.as_bytes();
-    let mut i = 0;
-    while i < b.len() {
-        if b[i] == b'{' {
-            let rest = &fmt[i + 1..];
-            if let Some(end) = rest.find('}') {
-                let body = &rest[..end];
-                let (name, default) = match body.split_once('|') {
-                    Some((n, d)) => (n, Some(d)),
-                    None => (body, None),
-                };
-                if name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.') {
-                    if let Some(v) = flat.get(name) {
-                        out.push_str(v);
-                    } else if let Some(d) = default {
-                        out.push_str(d);
-                    } else {
-                        miss = true;
+    let mut i = 0usize;
+    let mut next_close = None;
+    let mut no_closing_brace = false;
+    while let Some(&byte) = b.get(i) {
+        if byte == b'{' {
+            let rest_at = i.saturating_add(1);
+            if let Some(rest) = fmt.get(rest_at..) {
+                if !no_closing_brace && next_close.is_none_or(|close| close < rest_at) {
+                    // Searches never overlap: cache the closest closing brace.
+                    next_close = rest.bytes().position(|b| b == b'}')
+                        .and_then(|end| rest_at.checked_add(end));
+                    no_closing_brace = next_close.is_none();
+                }
+                if let Some(end) = next_close.and_then(|close| close.checked_sub(rest_at)) {
+                    let body = &rest[..end];
+                    let (name, default) = match body.split_once('|') {
+                        Some((n, d)) => (n, Some(d)),
+                        None => (body, None),
+                    };
+                    if name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.') {
+                        if let Some(v) = flat.get(name) {
+                            expansion_charge(v.len())?;
+                            out.push_str(v);
+                        } else if let Some(d) = default {
+                            expansion_charge(d.len())?;
+                            out.push_str(d);
+                        } else {
+                            miss = true;
+                        }
+                        i = rest_at.saturating_add(end).saturating_add(1);
+                        continue;
                     }
-                    i += end + 2;
-                    continue;
                 }
             }
         }
-        out.push(b[i] as char);
-        i += 1;
+        out.push(char::from(byte));
+        i = i.saturating_add(1);
     }
-    (out, miss)
+    Ok((out, miss))
 }
 
-fn expand_field(fmt: &str, flat: &HashMap<String, String>) -> String {
+fn expansion_charge(units: usize) -> Result<(), String> {
+    if crate::fuel::charge(units) { Ok(()) } else { Err(crate::fuel::active_exhausted().into()) }
+}
+
+fn expand_field(fmt: &str, flat: &HashMap<String, String>) -> Result<String, String> {
+    expansion_charge(fmt.len())?;
     let mut out = String::new();
     let b = fmt.as_bytes();
-    let mut i = 0;
-    while i < b.len() {
-        if b[i..].starts_with(b"{?") {
-            if let Some(rel) = fmt[i + 2..].find("?}") {
-                let inner = &fmt[i + 2..i + 2 + rel];
-                let (s, miss) = expand_one(inner, flat);
-                if !miss { out.push_str(&s); }
-                i += 2 + rel + 2;
+    let mut i = 0usize;
+    while let Some(&byte) = b.get(i) {
+        if b.get(i..).is_some_and(|tail| tail.starts_with(b"{?")) {
+            let start = i.saturating_add(2);
+            if let Some((inner, _)) = fmt.get(start..).and_then(|rest| rest.split_once("?}")) {
+                let (s, miss) = expand_one(inner, flat)?;
+                if !miss { expansion_charge(s.len())?; out.push_str(&s); }
+                i = start.saturating_add(inner.len()).saturating_add(2);
                 continue;
             }
         }
-        out.push(b[i] as char);
-        i += 1;
+        out.push(char::from(byte));
+        i = i.saturating_add(1);
     }
-    let (s, miss) = expand_one(&out, flat);
-    if miss { String::new() } else { s }
+    let (s, miss) = expand_one(&out, flat)?;
+    Ok(if miss { String::new() } else { s })
 }
 
 fn apply_overrides(t: &Value, overrides: &[(usize, u8, u8, u8)]) -> Value {
     let mut t = t.clone();
     if overrides.is_empty() { return t; }
-    if let Some(ops) = t["ops"].as_array_mut() {
+    if let Some(ops) = t.get_mut("ops").and_then(Value::as_array_mut) {
         for op in ops {
             let name = op[0].as_str().unwrap_or("");
             if name != "COLOR" && name != "COLORA" { continue; }
-            let slot = op[1].as_u64().unwrap_or(0);
-            if !(ROLE_SLOT0..ROLE_SLOT0 + ROLES.len() as u64).contains(&slot) { continue; }
-            let role = (slot - ROLE_SLOT0) as usize;
+            let Some(role) = op[1].as_u64().and_then(|slot| slot.checked_sub(ROLE_SLOT0))
+                .and_then(|role| usize::try_from(role).ok()).filter(|&role| role < ROLES.len()) else { continue };
             if let Some((_, r, g, b)) = overrides.iter().find(|(rr, ..)| *rr == role) {
-                if let Some(arr) = op.as_array_mut() {
-                    arr[2] = json!(r);
-                    arr[3] = json!(g);
-                    arr[4] = json!(b);
+                if let Some([red, green, blue, ..]) = op.as_array_mut().and_then(|arr| arr.get_mut(2..)) {
+                    *red = json!(r);
+                    *green = json!(g);
+                    *blue = json!(b);
                 }
             }
         }
@@ -495,16 +622,18 @@ fn apply_overrides(t: &Value, overrides: &[(usize, u8, u8, u8)]) -> Value {
     t
 }
 
-fn fallback_chunk(r: &TplRef) -> (Value, String) {
+fn fallback_chunk(r: &TplRef) -> Result<(Value, String), String> {
+    charge_slots(&r.slots, 2)?;
     let mut lines = Vec::new();
     for def in registry_slots() {
         let name = def["name"].as_str().unwrap();
-        let label = slot_of(def["id"].as_u64().unwrap() as u8).map_or(name, |s| s.label);
+        let label = def["id"].as_u64().and_then(|id| u8::try_from(id).ok()).and_then(slot_of).map_or(name, |s| s.label);
         if let Some(v) = r.slots.get(name) {
             match v {
                 SlotVal::Qsos(rows) => {
                     for (i, q) in rows.iter().enumerate() {
-                        lines.push(format!("QSO {}: {}  {}z  {}  {}  {}/{}", i + 1, q.call, q.utc, q.band, q.mode, q.rst_s, q.rst_r));
+                        let Some(n) = i.checked_add(1) else { break };
+                        lines.push(format!("QSO {}: {}  {}z  {}  {}  {}/{}", n, q.call, q.utc, q.band, q.mode, q.rst_s, q.rst_r));
                     }
                 }
                 SlotVal::Text(text) => lines.push(format!("{label}: {text}")),
@@ -516,28 +645,36 @@ fn fallback_chunk(r: &TplRef) -> (Value, String) {
     let mut y = 28i64;
     for line in &lines {
         ops.push(json!(["TEXT", [16, y], line]));
-        y += 18;
+        y = y.saturating_add(18);
     }
     let notice = format!(
         "This message uses template #{} of starter pack {}, which this receiver does not have. Showing the contents as a list. Install or update the starter pack to see the card.",
         r.template, r.pack_id
     );
-    (json!({"type": "D", "pass": 0, "ops": ops, "cmode": 0}), notice)
+    Ok((json!({"type": "D", "pass": 0, "ops": ops, "cmode": 0}), notice))
 }
 
 /// Replace ext-67 chunks with the expanded template, or with a text list when the pack is absent.
 pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
-    let pk = pack();
-    let mut out = Vec::with_capacity(crate::read::cap(chunks.len() + 2));
+    let _request = crate::fuel::Scope::enter();
+    let mut out = Vec::with_capacity(crate::read::cap(chunks.len().saturating_add(2)));
     for c in chunks.drain(..) {
-        if c["type"].as_str() != Some("x") || c["ext_id"].as_u64() != Some(67) {
+        if !crate::fuel::charge(1) {
+            notices.push(crate::fuel::EXHAUSTED.into());
+            break;
+        }
+        if c.get("type").and_then(Value::as_str) != Some("x") || c.get("ext_id").and_then(Value::as_u64) != Some(67) {
             out.push(c);
             continue;
         }
-        let hex = c["data"]["$hex"].as_str().unwrap_or("");
-        let raw = match decode_hex(hex) {
-            Some(b) => b,
-            None => { out.push(c); continue; }
+        let hex = c.get("data").and_then(|data| data.get("$hex")).and_then(Value::as_str).unwrap_or("");
+        let raw = match decode_received_hex(hex) {
+            Ok(bytes) => bytes,
+            Err(e) => {
+                notices.push(e);
+                out.push(c);
+                continue;
+            }
         };
         let r = match decode_ref(&raw) {
             Ok(r) => r,
@@ -548,72 +685,136 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) {
             }
         };
         if r.pack_id != 1 {
-            let (d, note) = fallback_chunk(&r);
+            let (d, note) = match fallback_chunk(&r) {
+                Ok(fallback) => fallback,
+                Err(err) => { notices.push(err); break; }
+            };
             notices.push(note);
             out.push(d);
             continue;
         }
+        let pk = match pack() {
+            Ok(pack) => pack,
+            Err(err) => {
+                let (d, _) = match fallback_chunk(&r) {
+                    Ok(fallback) => fallback,
+                    Err(err) => { notices.push(err); break; }
+                };
+                notices.push(format!("Bundled starter pack is unavailable ({err}). Showing the contents as a list."));
+                out.push(d);
+                continue;
+            }
+        };
         let Some(tm) = pk.templates.get(&r.template) else {
-            let (d, note) = fallback_chunk(&r);
+            let (d, note) = match fallback_chunk(&r) {
+                Ok(fallback) => fallback,
+                Err(err) => { notices.push(err); break; }
+            };
             notices.push(note);
             out.push(d);
             continue;
         };
         let theme = r.theme.unwrap_or(tm.default_theme);
         let Some(compiled) = pk.compiled.get(&(r.template, theme)) else {
-            let (d, note) = fallback_chunk(&r);
+            let (d, note) = match fallback_chunk(&r) {
+                Ok(fallback) => fallback,
+                Err(err) => { notices.push(err); break; }
+            };
             notices.push(note);
             out.push(d);
             continue;
         };
-        let t = apply_overrides(compiled, &r.overrides);
+        let units = compiled["ops"].as_array().map(Vec::len).unwrap_or(0)
+            .saturating_add(tm.fields.len()).saturating_add(r.overrides.len());
+        if units != 0 && !crate::fuel::charge(units) {
+            notices.push(crate::fuel::EXHAUSTED.into());
+            break;
+        }
+        if let Err(err) = charge_value_copy(compiled).and_then(|()| charge_slots(&r.slots, 1)) {
+            notices.push(err);
+            break;
+        }
+        let mut t = apply_overrides(compiled, &r.overrides);
         let flat = flat_slots(&r.slots);
-        let values: Vec<Value> = tm.fields.iter().map(|f| Value::String(expand_field(f, &flat))).collect();
-        let tid = t["tid"].clone();
-        let payload = encode_t_payload(&t);
+        let values = match tm.fields.iter().map(|f| expand_field(f, &flat).map(Value::String)).collect::<Result<Vec<_>, _>>() {
+            Ok(values) => values,
+            Err(err) => { notices.push(err); break; }
+        };
+        let tid = t.get("tid").cloned().unwrap_or(Value::Null);
+        let payload = match encode_t_payload(&t) {
+            Ok(payload) => payload,
+            Err(err) if err == crate::fuel::EXHAUSTED => {
+                notices.push(err);
+                break;
+            }
+            Err(err) => {
+                notices.push(format!("Template reference could not be expanded ({err})."));
+                out.push(c);
+                continue;
+            }
+        };
+        if let Err(err) = expansion_charge(payload.len()) {
+            notices.push(err);
+            break;
+        }
         let tcrc = crc16(&payload);
+        // This template was synthesized locally, not received as a T chunk.
+        if let Some(fields) = t.as_object_mut() {
+            fields.insert("tcrc".into(), json!(tcrc));
+        }
         out.push(t);
         out.push(json!({"type": "F", "tid": tid, "tcrc": tcrc, "values": values, "ops": [], "cmode": 0}));
     }
     *chunks = out;
 }
 
-fn encode_t_payload(t: &Value) -> Vec<u8> {
+fn encode_t_payload(t: &Value) -> Result<Vec<u8>, String> {
+    charge_value_copy(t)?;
     // CRC covers the same bytes the encoder writes for a T chunk.
     let doc = json!({
         "form": "stream", "version": 1, "caps": 0, "libset": 1, "libs": [],
         "chunks": [t]
     });
-    match crate::encode::encode_doc(&doc) {
-        Ok(bytes) => {
-            // stream is version, caps, libset, then the framed chunk. Payload is inside the frame.
-            let mut r = R::new(&bytes);
-            let _ = r.u8();
-            let _ = r.u();
-            let _ = r.u();
-            let _ = r.u8();
-            let n = r.u().unwrap_or(0) as usize;
-            bytes.get(r.p..r.p + n).unwrap_or(&[]).to_vec()
-        }
-        Err(_) => Vec::new(),
-    }
+    let bytes = crate::encode::encode_doc_in_scope(&doc)?;
+    // Stream is version, caps, libset, then the framed chunk; CRC covers its body.
+    let mut r = R::new(&bytes);
+    r.u8().map_err(|e| e.0)?;
+    r.u().map_err(|e| e.0)?;
+    r.u().map_err(|e| e.0)?;
+    r.u8().map_err(|e| e.0)?;
+    let n = r.size().map_err(|e| e.0)?;
+    r.raw(n).map(<[u8]>::to_vec).map_err(|e| e.0)
 }
 
 fn decode_hex(s: &str) -> Option<Vec<u8>> {
     if !s.is_ascii() || s.len() % 2 != 0 { return None; }
-    (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).ok()).collect()
+    s.as_bytes().chunks_exact(2).map(|pair| {
+        std::str::from_utf8(pair).ok().and_then(|part| u8::from_str_radix(part, 16).ok())
+    }).collect()
+}
+
+fn decode_received_hex(s: &str) -> Result<Vec<u8>, String> {
+    if s.len() > crate::fuel::MAX_INPUT_BYTES.saturating_mul(2) {
+        return Err("template reference exceeds the SCRIBE receive limit".into());
+    }
+    expansion_charge(s.len().saturating_add(s.len() / 2))?;
+    decode_hex(s).ok_or_else(|| "invalid template reference".into())
 }
 
 /// Return editable fields for a losslessly round-trippable reference to the deployed pack.
 pub fn read_card(payload: &str) -> Result<Value, String> {
-    let raw = decode_hex(payload).ok_or("invalid template reference")?;
+    let _request = crate::fuel::Scope::enter();
+    let raw = decode_received_hex(payload)?;
     let r = decode_ref(&raw).map_err(|e| e.to_string())?;
     if r.pack_id != 1 {
         return Err("unknown template pack".into());
     }
-    let mut slots = json!({});
+    // Admit the editor handoff and its lossless parity check before cloning
+    // decoded slot text into JSON and normalizing it back to the wire.
+    charge_slots(&r.slots, 4)?;
+    let mut slots = serde_json::Map::new();
     for (key, value) in &r.slots {
-        slots[key] = match value {
+        let value = match value {
             SlotVal::Text(text) => json!(text),
             SlotVal::Index(n) => json!(n),
             SlotVal::Qsos(rows) => json!(rows
@@ -621,10 +822,12 @@ pub fn read_card(payload: &str) -> Result<Value, String> {
                 .map(|q| [&q.call, &q.utc, &q.band, &q.mode, &q.rst_s, &q.rst_r])
                 .collect::<Vec<_>>()),
         };
+        slots.insert(key.clone(), value);
     }
-    let mut overrides = json!({});
+    let mut overrides = serde_json::Map::new();
     for (role, red, green, blue) in r.overrides {
-        overrides[ROLES[role]] = json!(format!("#{red:02x}{green:02x}{blue:02x}"));
+        let name = ROLES.get(role).ok_or("role index outside starter palette")?;
+        overrides.insert((*name).into(), json!(format!("#{red:02x}{green:02x}{blue:02x}")));
     }
     let spec =
         json!({"template": r.template, "theme": r.theme, "overrides": overrides, "slots": slots});
@@ -636,10 +839,12 @@ pub fn read_card(payload: &str) -> Result<Value, String> {
 
 /// Build a small card: by reference, or filled in so a receiver without the pack still draws it.
 pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
+    let _request = crate::fuel::AuthorScope::enter();
+    crate::encode::admit_author_value(spec)?;
     let template = spec["template"].as_u64().ok_or("template")?;
     let theme = spec.get("theme").and_then(|v| v.as_u64());
     let by_ref = spec["by_ref"].as_bool().unwrap_or(true);
-    let pk = pack();
+    let pk = pack()?;
     let tm = pk.templates.get(&template).ok_or("unknown template")?;
     let theme_id = theme.unwrap_or(tm.default_theme);
     let compiled = pk.compiled.get(&(template, theme_id)).ok_or("unknown theme")?;
@@ -660,22 +865,30 @@ pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
     let r = decode_ref(&encode_ref(spec, template, theme)?).map_err(|e|e.to_string())?;
     let t = apply_overrides(compiled, &r.overrides);
     let flat = flat_slots(&r.slots);
-    let values: Vec<_> = tm.fields.iter().map(|f| expand_field(f, &flat)).collect();
-    let field = |index: &Value| -> String {
-        index.as_u64().and_then(|id| values.get(id as usize)).cloned().unwrap_or_default()
+    let values = tm.fields.iter().map(|f| expand_field(f, &flat)).collect::<Result<Vec<_>, _>>()?;
+    let field = |index: &Value| -> Result<String, String> {
+        let text = index.as_u64().and_then(|id| usize::try_from(id).ok())
+            .and_then(|id| values.get(id)).map(String::as_str).unwrap_or_default();
+        expansion_charge(text.len())?;
+        Ok(text.to_owned())
     };
     let mut header = Vec::new();
     let mut ops = Vec::new();
-    for mut op in t["ops"].as_array().cloned().unwrap_or_default() {
-        if op[0].as_str() == Some("FIELD") {
-            ops.push(json!(["TEXT", op[1], field(&op[2])]));
-        } else if matches!(op[0].as_str(), Some("COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN")) {
+    for mut op in t.get("ops").and_then(Value::as_array).cloned().unwrap_or_default() {
+        let name = op.get(0).and_then(Value::as_str);
+        if name == Some("FIELD") {
+            let pos = op.get(1).ok_or("missing field position")?;
+            let index = op.get(2).ok_or("missing field index")?;
+            ops.push(json!(["TEXT", pos, field(index)?]));
+        } else if matches!(name, Some("COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN")) {
             header.push(op);
         } else {
-            if op[0] == "TABLE" {
-                if let Some(rows) = op[2][3].as_array_mut() {
+            if name == Some("TABLE") {
+                if let Some(rows) = op.get_mut(2).and_then(|data| data.get_mut(3)).and_then(Value::as_array_mut) {
                     for cell in rows.iter_mut().filter_map(Value::as_array_mut).flatten() {
-                        if cell.get(0).and_then(Value::as_str) == Some("F") { *cell = json!(field(&cell[1])); }
+                        if cell.get(0).and_then(Value::as_str) == Some("F") {
+                            *cell = json!(field(cell.get(1).ok_or("missing table field index")?)?);
+                        }
                     }
                 }
             }
@@ -699,9 +912,8 @@ fn overrides_of(spec: &Value) -> Vec<(usize, u8, u8, u8)> {
             let Some(role) = ROLES.iter().position(|r| *r == name) else { continue };
             let s = col.as_str().unwrap_or("#000000");
             if s.len() == 7 {
-                let r = u8::from_str_radix(&s[1..3], 16).unwrap_or(0);
-                let g = u8::from_str_radix(&s[3..5], 16).unwrap_or(0);
-                let b = u8::from_str_radix(&s[5..7], 16).unwrap_or(0);
+                let component = |start, end| s.get(start..end).and_then(|s| u8::from_str_radix(s, 16).ok()).unwrap_or(0);
+                let (r, g, b) = (component(1, 3), component(3, 5), component(5, 7));
                 out.push((role, r, g, b));
             }
         }
@@ -719,7 +931,7 @@ fn encode_ref(spec: &Value, template: u64, theme: Option<u64>) -> Result<Vec<u8>
     if !overrides.is_empty() {
         push_u(&mut w, overrides.len() as u64);
         for (role, r, g, b) in &overrides {
-            w.push(*role as u8);
+            w.push(u8::try_from(*role).map_err(|_| "role index out of range")?);
             w.push(*r);
             w.push(*g);
             w.push(*b);
@@ -760,18 +972,18 @@ fn write_keyed_slot(w: &mut W, slot: &Value, value: &Value) -> Result<(), String
         t if enum_type(t).is_some() => {
             let index = if let Some(n) = value.as_u64() {
                 if (t == "mode" && (n == 0 || n >= MODES.len() as u64))
-                    || (t == "band" && n >= (BANDS.len()-1) as u64) {
+                    || (t == "band" && n >= BAND_OTHER as u64) {
                     return Err("custom enum values require a label".into());
                 }
                 Some(n)
             } else {
                 let s = value.as_str().ok_or("expected enum index or string")?;
                 match t {
-                    "band" => BANDS[..BANDS.len()-1].iter().position(|v|
+                    "band" => BANDS.iter().take(BAND_OTHER).position(|v|
                         v.replace(' ', "").eq_ignore_ascii_case(&s.trim().replace(' ', ""))).map(|i| i as u64),
-                    "mode" => MODES[1..].iter().position(|v| v.eq_ignore_ascii_case(s.trim())).map(|i| i as u64 + 1),
+                    "mode" => MODES.iter().enumerate().skip(1).find_map(|(i, v)| v.eq_ignore_ascii_case(s.trim()).then_some(i as u64)),
                     _ => slot["enum"].as_array().and_then(|items|
-                        items.iter().position(|v| v.as_str() == Some(s))).map(|i| i as u64 + 1),
+                        items.iter().position(|v| v.as_str() == Some(s))).and_then(|i| (i as u64).checked_add(1)),
                 }
             };
             if let Some(n) = index {
@@ -810,28 +1022,10 @@ fn encode_slot(w: &mut Vec<u8>, typ: &str, value: &Value) -> Result<(), String> 
         }
         "uint" => s.parse::<u64>().map_err(|_| bad())?,
         "snr" => {
-            let n = s.parse::<i32>().map_err(|_| bad())? as i64;
-            ((n << 1) ^ (n >> 63)) as u64
+            let n = i64::from(s.parse::<i32>().map_err(|_| bad())?);
+            crate::encode::zz(n)
         }
-        "grid" => {
-            let upper = s.to_ascii_uppercase();
-            let b = upper.as_bytes();
-            if !matches!(
-                b,
-                [b'A'..=b'R', b'A'..=b'R', b'0'..=b'9', b'0'..=b'9']
-                    | [
-                        b'A'..=b'R',
-                        b'A'..=b'R',
-                        b'0'..=b'9',
-                        b'0'..=b'9',
-                        b'A'..=b'X',
-                        b'A'..=b'X'
-                    ]
-            ) {
-                return Err("enter a grid such as FM18ab".into());
-            }
-            grid_to_int(&upper)
-        }
+        "grid" => grid_to_int(s).ok_or("enter a grid such as FM18ab")?,
         "utc" => {
             let t = s.trim_end_matches(['Z', 'z']).replace(':', "");
             if t.len() > 4 || !t.bytes().all(|b| b.is_ascii_digit()) {
@@ -841,7 +1035,7 @@ fn encode_slot(w: &mut Vec<u8>, typ: &str, value: &Value) -> Result<(), String> 
             if t / 100 > 23 || t % 100 > 59 {
                 return Err("enter a UTC time such as 1432".into());
             }
-            t / 100 * 60 + t % 100
+            (t / 100).checked_mul(60).and_then(|h| h.checked_add(t % 100)).ok_or_else(bad)?
         }
         "date" => {
             let parts: Vec<u64> = s
@@ -858,7 +1052,7 @@ fn encode_slot(w: &mut Vec<u8>, typ: &str, value: &Value) -> Result<(), String> 
             let leap = |y: u64| y % 4 == 0 && (y % 100 != 0 || y % 400 == 0);
             let months = [
                 31,
-                28 + u64::from(leap(y)),
+                if leap(y) { 29 } else { 28 },
                 31,
                 30,
                 31,
@@ -870,20 +1064,20 @@ fn encode_slot(w: &mut Vec<u8>, typ: &str, value: &Value) -> Result<(), String> 
                 30,
                 31,
             ];
-            if d == 0 || d > months[m as usize - 1] {
+            let month_idx = m.checked_sub(1).and_then(|m| usize::try_from(m).ok()).ok_or_else(bad)?;
+            if d == 0 || months.get(month_idx).is_none_or(|&max| d > max) {
                 return Err(bad());
             }
-            (2020..y).map(|v| 365 + u64::from(leap(v))).sum::<u64>()
-                + months[..m as usize - 1].iter().sum::<u64>()
-                + d
-                - 1
+            let whole_years = (2020..y).try_fold(0u64, |days, year| days.checked_add(if leap(year) { 366 } else { 365 })).ok_or_else(bad)?;
+            months.iter().take(month_idx).try_fold(whole_years, |days, month| days.checked_add(*month))
+                .and_then(|days| days.checked_add(d)).and_then(|days| days.checked_sub(1)).ok_or_else(bad)?
         }
         "freq" => {
             let n = s.parse::<f64>().map_err(|_| bad())? * 10000.0;
             if !n.is_finite() || n < 0.0 || n >= u64::MAX as f64 {
                 return Err(bad());
             }
-            n.round() as u64
+            crate::casts::f64_u64(n.round())
         }
         "rst" => {
             if s.starts_with(['+', '-']) {
@@ -891,19 +1085,19 @@ fn encode_slot(w: &mut Vec<u8>, typ: &str, value: &Value) -> Result<(), String> 
                 if !(-99..=99).contains(&n) {
                     return Err(bad());
                 }
-                (2099 + n) as u64
+                n.checked_add(2099).and_then(|n| u64::try_from(n).ok()).ok_or_else(bad)?
             } else {
                 if !(2..=3).contains(&s.len()) || !s.bytes().all(|b| b.is_ascii_digit()) {
                     return Err(bad());
                 }
-                s.parse::<u64>().map_err(|_| bad())? + if s.len() == 2 { 1000 } else { 0 }
+                s.parse::<u64>().map_err(|_| bad())?.checked_add(if s.len() == 2 { 1000 } else { 0 }).ok_or_else(bad)?
             }
         }
         "band" | "mode" => {
             let (names, fallback): (&[&str], usize) = if typ == "mode" {
                 (&MODES, 0)
             } else {
-                (&BANDS, BANDS.len() - 1)
+                (&BANDS, BAND_OTHER)
             };
             let i = names
                 .iter()
@@ -939,7 +1133,7 @@ fn encode_slot(w: &mut Vec<u8>, typ: &str, value: &Value) -> Result<(), String> 
 
 fn push_u(w: &mut Vec<u8>, mut v: u64) {
     loop {
-        let x = (v & 0x7f) as u8;
+        let x = u8::try_from(v & 0x7f).expect("masked seven-bit ULEB payload");
         v >>= 7;
         if v != 0 { w.push(x | 0x80); } else { w.push(x); return; }
     }
@@ -958,7 +1152,7 @@ pub fn palette() -> Value {
         arr.iter().map(|t| json!({
             "id": t["id"].as_u64().unwrap_or(0),
             "key": t["key"].as_str().unwrap_or(""),
-            "accent": t["colors"]["accent"].clone(),
+            "accent": t.get("colors").and_then(|colors| colors.get("accent")).cloned().unwrap_or(Value::Null),
             "label": t["label"].as_str().unwrap_or(""),
         })).collect::<Vec<_>>()
     }).unwrap_or_default();
@@ -993,11 +1187,11 @@ pub fn palette() -> Value {
 }
 
 fn hex(b: &[u8]) -> String {
-    const H: &[u8; 16] = b"0123456789abcdef";
-    let mut s = String::with_capacity(b.len() * 2);
+    use std::fmt::Write;
+    let mut s = String::with_capacity(b.len().saturating_mul(2));
     for x in b {
-        s.push(H[(x >> 4) as usize] as char);
-        s.push(H[(x & 15) as usize] as char);
+        // Formatting into a String cannot return an I/O error.
+        write!(&mut s, "{x:02x}").expect("hex digit formatting");
     }
     s
 }
@@ -1007,7 +1201,75 @@ mod receiver_tests {
     use super::*;
 
     #[test]
+    fn cold_bundled_pack_ignores_caller_fuel_but_preserves_it() {
+        let _request = crate::fuel::Scope::enter();
+        assert!(crate::fuel::charge(crate::fuel::LIMIT));
+        let cold = OnceLock::new();
+        let pack = pack_cached(&cold).expect("complete pinned pack with empty receive budget");
+        assert_eq!(pack.compiled.len(), 364);
+        assert!(std::ptr::eq(pack, pack_cached(&cold).unwrap()));
+        assert_eq!(crate::fuel::remaining(), 0);
+        assert!(!crate::fuel::charge(1));
+    }
+
+    #[test]
+    fn template_grid_bounds() {
+        let _request = crate::fuel::Scope::enter();
+        let rows: Value = serde_json::from_str(include_str!("../../../conformance/security/template-grid.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let code = row["code"].as_u64().unwrap();
+            let mut raw = Vec::new();
+            push_u(&mut raw, code);
+            let result = dec_value(&mut R::new(&raw), "grid", false);
+            match row["grid"].as_str() {
+                Some(grid) => {
+                    assert!(matches!(result, Ok(SlotVal::Text(ref got)) if got == grid), "{code}");
+                    assert_eq!(grid_to_int(grid), Some(code));
+                }
+                None => assert!(result.is_err(), "{code}"),
+            }
+        }
+    }
+
+    #[test]
+    fn palette_override_updates_checked_channels() {
+        let chunk = json!({"ops": [
+            ["COLOR", ROLE_SLOT0, 0, 0, 0], ["COLOR", ROLE_SLOT0, 9]
+        ]});
+        assert_eq!(apply_overrides(&chunk, &[(0, 10, 20, 30)]), json!({"ops": [
+            ["COLOR", ROLE_SLOT0, 10, 20, 30], ["COLOR", ROLE_SLOT0, 9]
+        ]}));
+    }
+
+    #[test]
+    fn checked_receive_formatting_preserves_ordinary_values() {
+        assert_eq!(date_from_days(0).unwrap(), "2020-01-01");
+        assert_eq!(date_from_days(59).unwrap(), "2020-02-29");
+        assert_eq!(date_from_days(366).unwrap(), "2021-01-01");
+        assert_eq!(dec_rst(599).unwrap(), "599");
+        assert_eq!(dec_rst(1059).unwrap(), "59");
+        assert_eq!(dec_rst(2096).unwrap(), "-03");
+        assert_eq!(freq_text(140740), "14.074");
+        let flat = HashMap::from([("grid".into(), "AA00".into())]);
+        assert_eq!(expand_field("Locator{? [{grid}]?}{? {name}?}", &flat).unwrap(), "Locator [AA00]");
+        assert_eq!(decode_hex("A100").unwrap(), [0xA1, 0]);
+        assert!(decode_hex("A").is_none());
+    }
+
+    #[test]
+    fn unreadable_template_notice_keeps_the_next_chunk() {
+        let good = json!({"type": "D", "ops": [["NOP"]]});
+        let mut chunks = vec![json!({"type": "x", "ext_id": 67, "data": {"$hex": ""}}), good.clone()];
+        let mut notices = Vec::new();
+        expand(&mut chunks, &mut notices);
+        assert_eq!(chunks.last(), Some(&good));
+        assert_eq!(notices.len(), 1);
+        assert!(notices.first().unwrap().starts_with("A template reference could not be read"));
+    }
+
+    #[test]
     fn compact_vectors() {
+        let _request = crate::fuel::Scope::enter();
         let cases: Value = serde_json::from_str(include_str!("../../../spec/library/compact-vectors.json")).unwrap();
         for case in cases.as_array().unwrap() {
             let ordinary = decode_hex(case["ordinary"].as_str().unwrap()).unwrap();
@@ -1019,12 +1281,13 @@ mod receiver_tests {
 
     #[test]
     fn historical_stx1_string_is_read_only() {
+        let _request = crate::fuel::Scope::enter();
         let alpha = decode_hex("00050117195b0c7a32136447841e257ec0").unwrap();
         let reference = decode_ref(&alpha).unwrap();
         assert!(matches!(reference.slots.get("message"), Some(SlotVal::Text(s)) if s == "Riverbend radio club"));
         let spec = json!({"template": 5, "slots": {"message": "Riverbend radio club"}});
         let keyed = encode_ref(&spec, 5, None).unwrap();
-        assert_ne!(keyed[0] & 8, 0);
+        assert_ne!(keyed.first().unwrap() & 8, 0);
         let restored = decode_ref(&keyed).unwrap();
         assert!(matches!(restored.slots.get("message"), Some(SlotVal::Text(s)) if s == "Riverbend radio club"));
     }
@@ -1040,6 +1303,7 @@ mod receiver_tests {
     }
 
     fn check_writer_parity(args: &[&str]) {
+        let _request = crate::fuel::Scope::enter();
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let python = std::env::var("SCRIBE_PYTHON").unwrap_or_else(|_| "python3".into());
         let run = std::process::Command::new(python)
@@ -1049,10 +1313,11 @@ mod receiver_tests {
         assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
         let cases: Vec<Value> = serde_json::from_slice(&run.stdout).unwrap();
         for case in cases {
-            if let Some(raw) = case["keyed_hex"].as_str() {
-                assert_eq!(hex(&keyed_slot_block(&case).unwrap()), raw, "{}", case["name"]);
+            let name = case.get("name").and_then(Value::as_str).unwrap_or("(unnamed)");
+            if let Some(raw) = case.get("keyed_hex").and_then(Value::as_str) {
+                assert_eq!(hex(&keyed_slot_block(&case).unwrap()), raw, "{name}");
             }
-            if let Some(forms) = case["candidates"].as_object() {
+            if let Some(forms) = case.get("candidates").and_then(Value::as_object) {
                 let ordinary = keyed_slot_block(&case).unwrap();
                 let fields = keyed_slots::decode(&mut R::new(&ordinary)).unwrap();
                 let short = crate::short_slots::short_tags(&fields).unwrap();
@@ -1060,19 +1325,21 @@ mod receiver_tests {
                 for (form, value) in forms {
                     let bytes = decode_hex(value.as_str().unwrap()).unwrap();
                     assert_eq!(crate::short_slots::decode_list(&mut R::new(&bytes)).unwrap(),
-                               ordinary, "{} {form}", case["name"]);
+                               ordinary, "{name} {form}");
                 }
             }
-            let tid = case["template"].as_u64().unwrap();
-            let bytes = encode_ref(&case, tid, case["theme"].as_u64()).unwrap();
-            assert_eq!(hex(&bytes), case["hex"].as_str().unwrap(), "{}", case["name"]);
-            let restored = read_card(case["hex"].as_str().unwrap()).unwrap();
-            assert_eq!(restored["template"], tid);
+            let tid = case.get("template").and_then(Value::as_u64).unwrap();
+            let raw = case.get("hex").and_then(Value::as_str).unwrap();
+            let bytes = encode_ref(&case, tid, case.get("theme").and_then(Value::as_u64)).unwrap();
+            assert_eq!(hex(&bytes), raw, "{name}");
+            let restored = read_card(raw).unwrap();
+            assert_eq!(restored.get("template").and_then(Value::as_u64), Some(tid));
         }
     }
 
     #[test]
     fn alpha_alias_roundtrip() {
+        let _request = crate::fuel::Scope::enter();
         for alias in 1..=26 {
             let mut payload = vec![0, alias, 1, 1, 12];
             payload.extend_from_slice(b"N0CALL");

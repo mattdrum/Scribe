@@ -22,14 +22,14 @@
     <button id="paste" type="button">Paste base64</button>
     <button id="scan" type="button">Scan QR</button>
     <button id="play" type="button">Play</button>
-    <button id="png" type="button">PNG</button>
-    <button id="svg" type="button">SVG</button>
-    <button id="gpx" type="button">GPX</button>
-    <button id="spice" type="button">SPICE</button>
+    <button id="png" type="button">Page PNG</button>
+    <button id="svg" type="button">Page SVG</button>
+    <button id="gpx" type="button" disabled title="Exports routes, waypoints and track geometry, names, comments and elevation. Timestamps, symbols, closed-route flags and other SCRIBE objects are not exported.">GPX geometry only</button>
+    <button id="spice" type="button" disabled>SPICE</button>
     <button id="save" type="button">Save .sbrd</button>
     <button id="share" type="button">Share</button>
-    <button id="reply" type="button">Reply</button>
-    <button id="annotate" type="button">Annotate</button>
+    <button id="reply" type="button" disabled aria-describedby="reference-status">Reply</button>
+    <button id="annotate" type="button" disabled aria-describedby="reference-status">Annotate</button>
     <button id="about" type="button">About</button>
   </nav>
 </header>
@@ -84,6 +84,17 @@
     <p id="empty">Drop a .sbrd file, paste base64, or open one of the samples.</p>
   </div>
   <aside>
+    <nav id="page-nav" aria-label="Document pages" hidden>
+        <button id="page-prev" type="button" disabled>Previous page</button>
+        <span id="page-count" role="status"></span>
+        <button id="page-next" type="button" disabled>Next page</button>
+        <div id="page-links" aria-label="Links from this page"></div>
+      </nav>
+    <p id="reference-status" role="status"></p>
+    <section id="reference-panel" aria-labelledby="reference-heading" hidden>
+      <h2 id="reference-heading">Message references</h2>
+      <ul id="reference-list"></ul>
+    </section>
     <div id="map-detail" hidden>
       <label>Basemap <select id="basemap">
         <option value="usgs-topo">USGS Topo (online first)</option>

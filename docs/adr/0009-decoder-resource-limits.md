@@ -58,8 +58,10 @@ nothing is rejected.
   size; the PARTS reassembler already does (32 KiB of shard bytes).
 - **Wall-clock time.** Limits count operations, not seconds. At the 5 000 000-step limit the Rust
   viewer finishes in about a second (measured 0.5-1 s); the Python reference takes about 8 seconds.
-- **Embedded raster images.** `IMAGE` blobs are decoded by Pillow (Python, which refuses images over
-  about 179 million pixels) or by the webview (Rust viewer). SCRIBE sets no pixel limit of its own.
+- **Embedded raster images (Phase 4 update).** The reference receive gate now caps and meters
+  source pixels before passing a still `IMAGE` to Pillow or the webview. See the
+  [ADR 0033 raster admission addendum](../phase4/adr-0033-raster-admission.md).
+  Native codec isolation and wall-clock qualification remain separate work.
 - **Per-op work in charts and tables** is bounded by the data in the stream and by the drawing limit,
   not by a separate budget.
 - **Threads and references.** REF walks in `scribe.refs` detect cycles and are bounded by the messages

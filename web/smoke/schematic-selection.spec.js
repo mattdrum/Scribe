@@ -50,8 +50,8 @@ test("all 31 QRP components are individually inspectable from the canvas and tre
   await expect(page.locator("#props dd").last()).toContainText(".");
   await page.locator("#props").focus();
   await page.keyboard.press("ArrowRight");
-  await page.locator("#ungroup").click();
-  await expect(page.locator("#status")).toHaveText("Nothing to ungroup.");
+  await expect(page.locator("#ungroup")).toBeDisabled();
+  await expect(page.locator("#ungroup")).toHaveAttribute("aria-description", "Select one group");
   await page.locator("#tree .node-line").filter({has:page.locator(".op",{hasText:/^SCHEM$/})}).click();
   await expect(page.locator("#overlay .sel")).toHaveCount(1);
   await expect(page.locator("#tree [aria-selected=true] .cost")).toHaveText("211 B");

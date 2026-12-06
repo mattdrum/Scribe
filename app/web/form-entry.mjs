@@ -27,7 +27,7 @@ function action(name, click) {
 
 // Both shells call this from their data-entry control. The caller commits the
 // resulting x chunk as one signed-aware, undoable document transaction.
-export function bindFormEntry(host, { model, info, commit }) {
+export function bindFormEntry(host, { model, info, commit, onClose }) {
   const codec = formRecordCodec(info);
   let dictionary;
   let records = [];
@@ -35,6 +35,7 @@ export function bindFormEntry(host, { model, info, commit }) {
   dialog.setAttribute("aria-label", "Form data entry");
   dialog.style.cssText =
     "max-width:min(42rem,94vw);max-height:85vh;overflow:auto;color:inherit;background:var(--paper,Canvas)";
+  if (onClose) dialog.addEventListener("close", onClose);
   document.body.append(dialog);
   host.onclick = () => {
     try {

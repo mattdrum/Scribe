@@ -9,7 +9,7 @@ import { station, bindStation } from "./station.mjs";
 import { radioControls } from "./radio/receiver.js";
 import { mapDetail } from "./basemap.js";
 import { createPageNav } from "./pages.mjs";
-import { prepareScore, previewDuration, previewFps, scheduleScore } from "./audio.js";
+import {cardPlayback} from "./card-playback.mjs";
 import * as editor from "./editor.js";
 import * as fm from "./fm.js";
 import { boundedCaptureSize, checkInputSize, checkUtf8Size, fetchBytes, fetchJson, MAX_INPUT_BYTES, readBase64Bytes, readFileBytes } from "./receive-input.mjs";
@@ -20,14 +20,21 @@ let memory = null;
 let current = null; // { bytes, extra, view, name, page }
 const pageNav = createPageNav(showPage);
 let preparedCard = null;
+const sendable = () => Boolean(preparedCard || (current?.transferComplete && editor.hasValidCard()));
 const sendingBytes = () => preparedCard?.bytes ?? editor.fileBytes();
 let catalog = [];
-let playing = null;
-let playbackEnd = null;
+const player = cardPlayback($("playback"), seconds => {
+  if (!current?.view.timeline?.duration_ms) return;
+  const bytes = editor.editing() ? editor.previewBytes() : current.bytes;
+  current.view = viewOf(bytes, seconds, current.page ?? 0, current.extra);
+  $("viewport").innerHTML = current.view.svg;
+  showMapDetail(svgEl(), current.view.tiles);
+  applyPan();
+}, showOpenError);
 let camTimer = null;
-let desktop = null;
+let desktop = null, updateRadio;
 const replay = replaySession();
-const monitor = createMonitor(replay, {review: reviewSend, viewOf, readText: readDrawingText});
+const monitor = createMonitor(replay, {review: reviewSend, viewOf, decode: docOf, readText: readDrawingText});
 $("quill-mobile").append(monitor.panel);
 
 const views = ["workspace", "examples", "templates", "document", "radio"];
@@ -66,9 +73,10 @@ function showRadio() {
     "Hold push-to-talk while your text plays. Listening resumes after playback if it was active.";
   $("native-settings").hidden = $("native-signal").hidden = $("fm-airtime").hidden = !nativeRadio || !fmMode;
   $("fm-status").hidden = !nativeRadio || !fmMode;
-  $("fm-send").hidden = !nativeRadio || !fmMode || !(current || preparedCard);
+  $("fm-send").hidden = !nativeRadio || !fmMode;
   $("rx-status").hidden = nativeRadio || !fmMode;
-  $("radio-send").hidden = $("browser-ptt").hidden = nativeRadio || !fmMode || !(current || preparedCard);
+  $("radio-send").hidden = $("browser-ptt").hidden = nativeRadio || !fmMode;
+  updateRadio?.();
   $("send-transport-label").hidden = mode !== "send";
   $("quill-send").hidden = !quillSend;
   updateQuillSend();
@@ -115,6 +123,7 @@ window.addEventListener("storage", () => { if (!$("workspace").hidden) listSaved
 function showDestination(name, focus = true) {
   desktop?.showForms(false);
   if (!views.includes(name) || (name === "document" && !current)) name = "workspace";
+  if (name !== "document") player.pause();
   for (const id of views) $(id).hidden = id !== name;
   for (const link of document.querySelectorAll("[data-nav]")) {
     if (link.dataset.nav === (name === "examples" ? "workspace" : name)) link.setAttribute("aria-current", "page");
@@ -133,7 +142,7 @@ function showDestination(name, focus = true) {
   formUrl.hash = "document";
   link.href = form ? formUrl.href : "#document";
   $("prepared-actions").hidden = !preparedCard || Boolean(preparedCard.responseToken);
-  $("use-current").hidden = !current;
+  $("use-current").disabled = !current;
   $("radio-source").textContent = preparedCard ? (preparedCard.responseToken ? "Reviewed form · " : "Prepared template · ") + preparedCard.name :
     current ? "Open document · " + current.name : "Choose a document or template to send.";
   if (name === "workspace") listSavedItems();
@@ -311,6 +320,9 @@ function viewOf(bytes, t, page, extra) {
 const showMapDetail = mapDetail();
 
 function applyPan() {
+  const fitted = current?.fitPan;
+  $("reset-view").hidden = !current || !(editor.differsFromReceipt() || (fitted &&
+    (pan.x !== fitted.x || pan.y !== fitted.y || pan.z !== fitted.z)));
   const t = `translate(${pan.x}px, ${pan.y}px) scale(${pan.z})`;
   for (const id of ["viewport", "underlay", "overlay"]) {
     const n = $(id);
@@ -340,7 +352,7 @@ if ($("about")) {
 
 function showPage(page) {
   if (!current || (current.page ?? 0) === page) return;
-  stopPlay();
+  player.reset();
   try {
     const bytes = editor.editing() ? editor.previewBytes() : current.bytes;
     current.view = viewOf(bytes, 0, page, current.extra);
@@ -382,11 +394,14 @@ function show(view, renderedBytes = null) {
     "Requires one standalone schematic with an explicit netlist and numeric values; nested or multiple schematics are not exported";
   pageNav.show(view, current.page ?? 0);
   if (view.pages?.length === 1 && !$("page-links").childElementCount) $("page-nav").hidden = true;
-  $("play").hidden = !view.timeline?.duration_ms && !view.audio?.length;
+  player.reset();
+  const media = player.configure(view, view.audio?.length ? docOf(renderedBytes ?? current.bytes) : null);
   document.title = "SCRIBE · " + $("document-title").textContent;
   const ul = $("notices");
   ul.innerHTML = "";
-  for (const n of view.notices || []) {
+  const notices = [...(view.notices || [])];
+  if (media.limited) notices.push("Playback stops at the receiver’s preview limit.");
+  for (const n of notices) {
     const li = document.createElement("li");
     li.textContent = n;
     ul.appendChild(li);
@@ -418,13 +433,14 @@ function fit() {
   current.fitKey = key;
   pan.z = Math.min((box.width - 32) / w, (box.height - 32) / h, 3);
   pan.x = (box.width - w * pan.z) / 2; pan.y = (box.height - h * pan.z) / 2;
+  current.fitPan = {...pan};
   applyPan();
 }
 
-async function openBytes(bytes, name, extra, { transferComplete = false, example = null, navigate = true, responseToken = null } = {}) {
+async function openBytes(bytes, name, extra, { transferComplete = false, example = null, navigate = true, responseToken = null, autoplay = true } = {}) {
   checkInputSize(bytes.byteLength, inputLimit());
   if (extra) checkInputSize(extra.byteLength, inputLimit());
-  stopPlay();
+  player.reset();
   const view = viewOf(bytes, 0, 0, extra);
   preparedCard = null;
   current = { bytes, extra: extra || null, name, view, page: 0, transferComplete, example, responseToken };
@@ -432,6 +448,8 @@ async function openBytes(bytes, name, extra, { transferComplete = false, example
   if (navigate) enterDocument(example);
   show(current.view, bytes);
   editor.onOpened();
+  updateRadio?.();
+  if (autoplay && !$("document").hidden) player.autoplay();
 }
 
 function download(name, blob) {
@@ -512,64 +530,6 @@ async function openExample(item, navigate = true, { startup = false } = {}) {
   if (request !== openRequest || url !== location.href) return;
   await openBytes(bytes, item.id, extra, { transferComplete: true, example: item.id, navigate });
   paintGrid();
-}
-
-function stopPlay() {
-  if (playing !== null) { cancelAnimationFrame(playing); playing = null; }
-  if (playbackEnd !== null) { clearTimeout(playbackEnd); playbackEnd = null; }
-  if (window.__actx) { window.__actx.close().catch(() => {}); window.__actx = null; }
-}
-
-function play() {
-  if (!current?.view) return;
-  stopPlay();
-  const item = current;
-  const tl = item.view.timeline || {};
-  const clips = item.view.audio || [];
-  const score = clips.length ? prepareScore(clips, docOf(item.bytes)) : null;
-  const rawVisual = (tl.duration_ms || 0) / 1000;
-  const visual = previewDuration(rawVisual);
-  const duration = Math.max(score?.duration || 0, visual);
-  if (score?.limited || visual < rawVisual) {
-    const note = document.createElement("li");
-    note.textContent = "Playback stopped at the receiver’s preview limit.";
-    $("notices").appendChild(note);
-  }
-  if (!duration) return;
-  if (score?.events.length) {
-    const ctx = new AudioContext();
-    window.__actx = ctx;
-    scheduleScore(score, ctx, ctx.currentTime + 0.05);
-  }
-  if (!visual) {
-    // An audio-only card never needs another WASM document render.
-    playbackEnd = setTimeout(stopPlay, duration * 1000 + 60);
-    return;
-  }
-  const fps = previewFps(tl.fps);
-  const t0 = performance.now();
-  let lastSample = -1;
-  const frame = (now) => {
-    const elapsed = Math.max(0, (now - t0) / 1000);
-    const t = Math.min(visual, tl.loop ? elapsed % duration : elapsed);
-    const sample = t >= visual ? visual : Math.floor(t * fps) / fps;
-    if (sample !== lastSample) {
-      try {
-        item.view = viewOf(editor.editing() ? editor.previewBytes() : item.bytes, sample, item.page ?? 0, item.extra);
-        $("viewport").innerHTML = item.view.svg;
-        showMapDetail(svgEl(), item.view.tiles);
-        applyPan();
-        lastSample = sample;
-      } catch (err) {
-        stopPlay();
-        showOpenError(err);
-        return;
-      }
-    }
-    if (!tl.loop && elapsed >= duration + 0.05) stopPlay();
-    else playing = requestAnimationFrame(frame);
-  };
-  playing = requestAnimationFrame(frame);
 }
 
 async function scan() {
@@ -663,7 +623,11 @@ $("scan").onclick = () => {
   if (canReplace()) scan().catch(err => { closeCam(); showOpenError(err); });
 };
 $("camclose").onclick = closeCam;
-$("play").onclick = play;
+$("reset-view").onclick = async () => {
+  if (!current || $("reset-view").hidden) return;
+  const {name, extra, transferComplete, example, responseToken} = current;
+  await openBytes(editor.originalBytes(), name, extra, {transferComplete, example, responseToken, navigate:false, autoplay:false});
+};
 $("png").onclick = () => {
   const svg = svgEl(); if (!svg || !current) return;
   const blob = new Blob([svg.outerHTML], { type: "image/svg+xml" });
@@ -742,10 +706,11 @@ function updateQuillSend() {
   if (calls.includes(selected)) select.value = selected;
   if (!calls.length) select.add(new Option("No station heard", ""));
   const active = replay.state.active;
-  $("quill-submit").disabled = !active || !calls.length || !(current || preparedCard);
+  $("quill-submit").disabled = !active || !calls.length || !sendable();
   $("quill-submit").textContent = active ? "Review simulated card" : "QUILL send unavailable";
-  $("quill-start").hidden = active || Boolean(desktop);
-  $("quill-last").hidden = !replay.state.lastSent;
+  $("quill-start").hidden = Boolean(desktop);
+  $("quill-start").disabled = active;
+  $("quill-last").disabled = !replay.state.lastSent;
   $("quill-send-state").textContent = active ? "Replay session · Simulation only" : "QUILL disconnected. Live send unavailable.";
 }
 replay.subscribe(updateQuillSend);
@@ -859,10 +824,11 @@ function reviewSend(details) {
   const originalText = details.bytes ? readDrawingText(details.bytes, formReview) : "";
   return reviewTransmission({...details, sourceName, originalText, formReview}, (bytes, page) => viewOf(bytes, 0, page, source?.extra));
 }
-if (nativeRadio) fm.bind(openReceivedBulletin, reviewSend, sendingBytes);
+if (nativeRadio) fm.bind(openReceivedBulletin, reviewSend, sendingBytes, sendable);
 else {
-  radioControls({
-    getBytes: sendingBytes, validate: docOf, open: openReceivedBulletin, stopPlayback: stopPlay,
+  updateRadio = radioControls({
+    canSend: sendable,
+    getBytes: sendingBytes, validate: docOf, open: openReceivedBulletin, stopPlayback: player.pause,
     chat: {input: $("fm-text"), send: $("fm-text-send")},
     review: reviewSend, onText: (call, text) => fm.chatMessage(call, text),
   });
@@ -877,6 +843,8 @@ function applyStation(data) {
   for (const input of [$("radio-call"), $("fm-call")]) {
     if (!input.value || input.value === previousStation.call) input.value = data.call || "";
   }
+  updateRadio?.();
+  if (nativeRadio) fm.updateAirtime();
   previousStation = data;
   editor.previewStarter();
 }

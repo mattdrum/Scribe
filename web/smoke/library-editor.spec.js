@@ -18,7 +18,7 @@ test("find a deployed waypoint, replace it, save and reopen the named card", asy
   await page.getByLabel("Find a symbol or part").fill("parking");
   const parking = page.locator("#libraries button");
   await expect(parking).toHaveCount(1);
-  await expect(parking).toHaveAttribute("title", "parking · USE 552");
+  await expect(parking).toHaveAttribute("title", /^parking · USE 552\b/);
   await parking.click();
   await page.locator("#view").click({ position: { x: 180, y: 140 } });
   await page.locator("#props select").selectOption("531");

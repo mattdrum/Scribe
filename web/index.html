@@ -10,21 +10,24 @@
   <link rel="stylesheet" href="appearance.css">
   <link rel="stylesheet" href="quill-monitor.css">
   <script src="appearance.js"></script>
+  <script type="module" src="button-help.mjs"></script>
 </head>
 <body class="app">
   <header class="top">
     <a class="brand" href="./">SCRIBE<small>alpha</small></a>
+    <div id="document-actions">
     <div class="row file-row">
       <button id="new" type="button">New</button>
       <button id="open" type="button">Open</button>
       <input id="file" type="file" accept=".sbrd,application/octet-stream" hidden>
       <button id="save" type="button">Save</button>
       <button class="primary" id="export" type="button">Export .sbrd</button>
-      <button class="primary" id="reset-view" type="button">Reset to as-received</button>
+      <button class="primary" id="reset-view" hidden type="button">Reset to as-received</button>
+    </div>
+    <p class="airtime" id="airtime">—</p>
+    <span id="playback" hidden><button id="play" data-play type="button">Play</button> <button data-stop type="button" hidden>Stop</button></span>
     </div>
     <p class="bytes" id="bytes">—</p>
-    <p class="airtime" id="airtime">—</p>
-    <button id="play" type="button">Play</button>
     <details class="menu">
       <summary>Menu</summary>
       <button type="button" data-appearance aria-label="Appearance" title="Appearance">Appearance</button>
@@ -37,21 +40,25 @@
     </details>
   </header>
   <main class="app-shell">
-    <aside class="side pane">
-      <section class="panel" id="qso-library">
-        <h2>Template library</h2>
+    <aside class="side pane editor-side" aria-label="Editor tools" tabindex="0">
+      <div class="row tool-shortcuts">
+        <button type="button" id="try-quill" aria-controls="quill-chat-panel">Try QUILL</button>
+        <button type="button" id="jump-draw" aria-controls="draw-panel">Draw tools ↓</button>
+      </div>
+      <details class="panel" id="qso-library">
+        <summary>Template library</summary>
         <label for="template-search">Find a template</label>
         <input id="template-search" type="search" placeholder="POTA, contest, portrait…">
         <label for="qso-layout">Card design</label>
         <select id="qso-layout"><option value="">Choose a design…</option></select>
         <p id="form-version" role="status" hidden></p><button id="fill-form" type="button">Fill form data</button>
           <div id="qso-form"></div>
-      </section>
-      <section class="panel">
-        <h2>Samples</h2>
+      </details>
+      <details class="panel" id="sample-library">
+        <summary>Samples</summary>
         <div class="samples" id="samples"></div>
         <p class="note">Drop a .sbrd file on the picture. Maps include offline boundaries and place names. With a connection, local and regional maps load online detail.</p>
-      </section>
+      </details>
       <details class="panel" id="quill-chat-panel"><summary>QUILL chat and monitor</summary></details>
       <section class="panel" id="browser-radio">
         <h2>FM / Rattlegram radio</h2>
@@ -61,10 +68,10 @@
         <button id="radio-send" type="button">Play bulletin</button>
         <button id="listen" type="button" aria-pressed="false">Listen</button>
         <p id="rx-status" role="status"></p>
-        <button id="rx-open" type="button" hidden>Open received bulletin</button>
+        <button id="rx-open" type="button" disabled>Open received bulletin</button>
       </section>
-      <section class="panel">
-        <h2>Draw</h2>
+      <details class="panel" id="draw-panel">
+        <summary>Draw</summary>
         <div class="tools" id="tools"></div>
         <p id="tool-hint" class="muted" aria-live="polite"></p>
         <div class="row">
@@ -87,7 +94,7 @@
           <summary>How to edit</summary>
           <p>Click a shape to select it. Click again in the same spot to select the layer beneath it. Shift-click adds to the selection. Drag on empty paper to box-select. Handles resize and rotate. Select a command in the tree and choose Edit properties to change its dimensions, colours, or text. Press Enter or Tab to apply a value. On a schematic, select a part or its label to edit its value or placement in Properties. Select a net in the command tree to see its connected pins. Tap Finish or press Enter to complete a polyline or path.</p>
         </details>
-      </section>
+      </details>
       <section class="panel">
         <h2>Libraries</h2>
         <label for="symbol-search">Find a symbol or part</label>
@@ -124,7 +131,7 @@
       </section>
     </aside>
     <section class="stage-wrap">
-      <div class="stage" id="view">
+      <div class="stage" id="view" tabindex="-1" aria-label="Card preview">
         <p id="verify" class="verify" hidden></p>
         <div id="orbit" hidden>
           <button id="yaw-left" type="button">Orbit left</button>
@@ -137,7 +144,7 @@
         <svg id="overlay" aria-hidden="true"></svg>
         <div id="popover" hidden></div>
       </div>
-      <div class="meta panel">
+      <div id="mobile-actions"></div>
       <div id="document-text" class="text-copy" hidden><details><summary>Read document text</summary><pre dir="auto"></pre></details></div>
       <nav id="page-nav" aria-label="Document pages" hidden>
         <button id="page-prev" type="button" disabled>Previous page</button>
@@ -145,6 +152,7 @@
         <button id="page-next" type="button" disabled>Next page</button>
         <div id="page-links" aria-label="Links from this page"></div>
       </nav>
+      <details class="meta panel" id="card-details"><summary>Card details and export</summary>
         <div id="map-detail" hidden>
           <label>Basemap <select id="basemap">
             <option value="usgs-topo">USGS Topo (online first)</option>
@@ -161,7 +169,7 @@
         <input id="filename" type="text" placeholder="message" maxlength="100">
         <p class="status" id="status"></p>
         <div class="row">
-          <button id="save-original" hidden>Save received original</button><button id="save-new" type="button">Save as new .sbrd</button>
+          <button id="save-original" disabled>Save received original</button><button id="save-new" type="button">Save as new .sbrd</button>
           <button id="save-view" type="button">Save view sidecar</button>
         </div>
         <p>Graphics exports are for the current page only. Save keeps the whole drawing.</p>
@@ -174,8 +182,8 @@
           <button id="export-webm" type="button" title="Export animation with its audio as WebM video" disabled>WebM</button>
         </div>
         <label class="check"><input id="include-verify" type="checkbox"> Include verification on export</label>
-        <label for="scrub">Time</label>
-        <input id="scrub" type="range" min="0" max="1000" value="0">
+        <label for="scrub" hidden>Time</label>
+        <input id="scrub" hidden type="range" min="0" max="1000" value="0">
         <p id="repeat" class="repeat" hidden></p>
         <div id="warnings"></div>
         <h2>Chunks</h2>
@@ -183,7 +191,7 @@
           <thead><tr><th>Type</th><th>Bytes</th></tr></thead>
           <tbody id="chunks"></tbody>
         </table>
-      </div>
+      </details>
     </section>
     <aside class="side pane">
       <section class="panel tree-panel">

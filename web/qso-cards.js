@@ -13,7 +13,7 @@ const contactFields = ["Callsign", "UTC", "Band", "Mode", "Sent", "Received"];
 
 // These layouts already ship in starter pack 1. A card carries its reference,
 // field values, and any ordinary drawing chunks the operator adds above it.
-export function qsoCards(api, { display, unlock, blank, openSession, currentSession }) {
+export function qsoCards(api, { display, unlock, blank, openSession, currentSession, availability }) {
   const palette = JSON.parse(api.starter_palette());
   const layouts = palette.templates;
   const picker = document.getElementById("qso-layout");
@@ -87,10 +87,10 @@ export function qsoCards(api, { display, unlock, blank, openSession, currentSess
     return b;
   }
   function valid(ok) {
-    for (const id of ["save", "export", "save-new"]) document.getElementById(id).disabled = !ok;
     if (unlockButton) unlockButton.disabled = !ok;
     if (placeButton) placeButton.disabled = !ok;
     if (removeButton) removeButton.disabled = !ok || !additions?.length;
+    availability(ok);
   }
   function close() {
     pending = null;

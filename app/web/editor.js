@@ -69,6 +69,7 @@ export function bind(coreApi) {
   $("annotate").onclick = () => spawn(2);
   $("share").onclick = () => share();
   $("lookup").addEventListener("input", onLookup);
+  $("lookup-custom").disabled = true;
   $("lookup-custom").onclick = () => keepWording();
   $("dict-update").onclick = () => runUpdate();
   $("tn-pack").onclick = () => downloadTennessee();
@@ -103,7 +104,7 @@ export function onOpened() {
   // Editing a salvage preview must not mint a reference to the preview.
   // Explicit New/Card creation starts a different, locally authored document.
   editor.sourceAdmitted = !!state?.id4;
-  $("save-original").hidden=true;
+  $("save-original").disabled=!editor.sourceAdmitted;
   signatureStatus();
   measureProjections(editor.doc,api.current.view);
   paintAccount(api.current.bytes, state);
@@ -129,12 +130,14 @@ export function hasDrawingEdits() {
   return Boolean(draft?.a && draft.b && (draft.kind !== "move" || draft.sel) &&
     (draft.a[0] !== draft.b[0] || draft.a[1] !== draft.b[1]));
 }
+export function hasValidCard() { return editor.sourceAdmitted; }
+export function differsFromReceipt() { return Boolean(editor.session?.changed || editor.hidden.size); }
 export function editing() { return editor.mode === "edit"; }
 export function toolIsPan() { return editor.tool === "pan"; }
 
 export function pointerDown(e) {
   if (editor.mode !== "edit" || editor.tool === "pan" || e.button !== 0 || e.altKey) return false;
-  if (!editor.doc) newDocument();
+  if (!editor.sourceAdmitted) return false;
   const p = canvasPoint(e);
   if (editor.tool === "select") {
     editor.selected = hit(p);
@@ -576,7 +579,7 @@ function refresh(confirmed=false){
   editor.dirty=editor.session.changed;
   const saved=fileBytes(),bytes=previewBytes();
   signatureStatus();
-  $("save-original").hidden=!editor.session.changed;
+  $("save-original").disabled=!editor.sourceAdmitted;
   if (api.current) {
     api.current.bytes = saved;
     api.current.view = api.viewOf(bytes, 0, api.current.page ?? 0, api.current.extra);
@@ -752,9 +755,13 @@ function paintPlacement(){
 function paintOverlay() {
   $("undo").disabled = !editor.session?.canUndo;
   $("redo").disabled = !editor.session?.canRedo;
-  $("del").disabled = !editor.selected;
+  $("del").disabled = !editor.selected || !editor.sourceAdmitted;
+  for (const id of ["mode", "add-layer", "fill-form", "png", "svg", "share"]) $(id).disabled = !editor.sourceAdmitted;
+  for (const tool of $("tool-row").children) tool.disabled = !editor.sourceAdmitted;
+  $("tool-choice").disabled = !editor.sourceAdmitted;
   if(!editor.draft || editor.draft.kind==="move")paintPlacement();
-  $("finish-path").hidden = !editing() || !["path", "polyline"].includes(editor.draft?.kind) || editor.draft.pts.length < 2;
+  $("finish-path").hidden = !editing();
+  $("finish-path").disabled = !["path", "polyline"].includes(editor.draft?.kind) || editor.draft.pts.length < 2;
   const svg = $("overlay");
   const view = api.current && api.current.view;
   const w = view ? view.width : 800;
@@ -802,11 +809,11 @@ function canvasPoint(e) {
 function onKey(e) {
   if (editor.mode !== "edit" || $("document").hidden || document.querySelector("dialog[open]") ||
       e.target.matches("input, select, textarea, [contenteditable=true]")) return;
-  if ((e.metaKey || e.ctrlKey) && e.key === "z") { e.preventDefault(); undo(); }
-  if ((e.metaKey || e.ctrlKey) && (e.key === "y" || (e.shiftKey && e.key === "Z"))) { e.preventDefault(); redo(); }
+  if ((e.metaKey || e.ctrlKey) && e.key === "z") { e.preventDefault(); $("undo").click(); }
+  if ((e.metaKey || e.ctrlKey) && (e.key === "y" || (e.shiftKey && e.key === "Z"))) { e.preventDefault(); $("redo").click(); }
   if (e.key === "Escape") { editor.draft = null; paintOverlay(); }
-  if (e.key === "Enter") finishGesture();
-  if (e.key === "Delete" || e.key === "Backspace") { if (document.activeElement === $("stage") || document.activeElement === document.body) removeSelected(); }
+  if (e.key === "Enter" && e.target.tagName !== "BUTTON") $("finish-path").click();
+  if (e.key === "Delete" || e.key === "Backspace") { if (document.activeElement === $("stage") || document.activeElement === document.body) $("del").click(); }
 }
 
 function uPush(o, v) {
@@ -895,6 +902,7 @@ function account(bytes) {
 let lookupTimer = 0;
 let lookupGen = 0;
 function onLookup() {
+  $("lookup-custom").disabled = !$("lookup").value.trim();
   clearTimeout(lookupTimer);
   lookupTimer = setTimeout(async () => {
     const gen = ++lookupGen;

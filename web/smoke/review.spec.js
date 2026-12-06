@@ -204,6 +204,7 @@ test("orbit, seek and playback are local to the open file", async ({ page }, inf
   await opened(page);
   const model = readFileSync(join(gallery,"model_yagi/model_yagi.sbrd"));
   await load(page,"model",model);
+  await page.locator("#playback [data-stop]").click();
   const first = await download(page,"#export-svg");
   await page.locator("#yaw-right").click();
   expect(await download(page,"#export-svg")).not.toEqual(first);
@@ -215,7 +216,7 @@ test("orbit, seek and playback are local to the open file", async ({ page }, inf
     const input = readFileSync(join(gallery,id,id+".sbrd"));
     await load(page,id,input);
     const time = page.locator("#scrub");
-    await page.locator("#play").click();
+    await expect(page.locator("#play")).toHaveText("Pause");
     await expect.poll(() => time.inputValue().then(Number)).toBeGreaterThan(100);
     await page.locator("#play").click();
     await expect(page.locator("#play")).toHaveText("Play");
@@ -227,7 +228,8 @@ test("orbit, seek and playback are local to the open file", async ({ page }, inf
     await expect.poll(() => time.inputValue().then(Number)).toBeGreaterThan(500);
     await page.locator("#play").click();
     await shot(page, info, id);
-    await page.locator("#reset-view").click();
+    await page.getByRole("button", {name:"Stop", exact:true}).click();
+    await expect(page.locator("#reset-view")).toBeHidden();
     expect(await time.inputValue()).toBe("0");
     expect(await download(page,"#save")).toEqual(input);
   }

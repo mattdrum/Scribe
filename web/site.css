@@ -266,6 +266,12 @@ body.app .stage {
   padding: 0.6rem;
 }
 body.app .meta { margin: 0; overflow: auto; max-height: 34%; }
+#document-actions { display: contents; }
+#mobile-actions:empty { display: none; }
+.panel > summary { cursor: pointer; font-weight: 600; }
+.panel[open] > summary { margin-bottom: .4rem; }
+.editor-side { scrollbar-color: var(--muted) var(--bg-2); scrollbar-gutter: stable; overflow-y: scroll; }
+.tool-shortcuts { margin: 0; }
 .file-row { margin: 0; }
 .airtime { margin: 0; font-family: ui-monospace, monospace; color: var(--muted); font-size: 0.78rem; }
 .menu { position: relative; margin-left: auto; font-family: ui-sans-serif, system-ui, sans-serif; }
@@ -347,13 +353,24 @@ body.app .meta { margin: 0; overflow: auto; max-height: 34%; }
   body.app { overflow: auto; height: auto; }
   body.app main.app-shell { height: auto; grid-template-columns: 1fr; }
   .pane { height: auto; border: 0; }
+  .editor-side { overflow: visible; scrollbar-gutter: auto; }
+  .app-shell > .stage-wrap { grid-row: 1; height: auto; }
+  body.app .stage { flex: none; scroll-margin-top: 4rem; }
+  body.app .top { gap: .6rem; padding: .5rem .75rem; }
+  .top .bytes { font-size: 1.1rem; }
+  #mobile-actions { padding: .4rem .6rem; }
+  #mobile-actions .airtime { margin: .3rem 0; }
+  .editor-side .tool-shortcuts { order: -2; }
+  #draw-panel { order: -1; }
+  .editor-side > .panel { scroll-margin-top: 4rem; }
+  body.app .meta { max-height: none; }
 }
 
 #qso-form label { display: grid; gap: .25rem; margin: .5rem 0; }
 #qso-form button { margin: .25rem .2rem .25rem 0; }
 body.app.qso-mode main.app-shell { grid-template-columns: minmax(250px,330px) minmax(0,1fr); }
 .qso-mode .side > section:not(#qso-library):not(#browser-radio), .qso-mode .pane:last-child,
-.qso-mode #overlay, .qso-mode #reset-view, .qso-mode #save-new, .qso-mode #save-view { display: none; }
+.qso-mode #sample-library, .qso-mode #draw-panel, .qso-mode #jump-draw, .qso-mode #overlay, .qso-mode #save-new, .qso-mode #save-view { display: none; }
 @media (max-width: 860px) {
   body.app.qso-mode main.app-shell { grid-template-columns: 1fr; }
 }

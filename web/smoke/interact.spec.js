@@ -37,15 +37,15 @@ test("screen-only moves do not change the exported file", async ({ page }) => {
   await expect(page.locator("#bytes")).toHaveText(before);
 });
 
-test("a chart shows its data and the clock can pause", async ({ page }) => {
+test("a static chart shows its data without playback controls", async ({ page }) => {
   await blank(page);
   await page.locator("#tools button", { hasText: "Chart" }).click();
   await page.locator("#view").click({ position: { x: 160, y: 120 } });
   await page.locator("#tools button", { hasText: "Select" }).click();
   await page.locator("#view").click({ position: { x: 160, y: 120 } });
   await expect(page.locator("#popover")).toContainText("data");
-  await expect(page.locator("#play")).toBeVisible();
-  await expect(page.locator("#scrub")).toBeVisible();
+  await expect(page.locator("#play")).toBeHidden();
+  await expect(page.locator("#scrub")).toBeHidden();
 });
 
 test("reset clears a map zoom and keeps the received file", async ({ page }) => {

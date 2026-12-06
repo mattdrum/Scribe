@@ -11,6 +11,7 @@ async function save(page) {
 
 test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({page}, info) => {
   await page.goto("/");
+  await page.locator("#qso-library > summary").click();
   await expect(page.locator("#bytes")).toContainText("bytes");
   await page.getByLabel("Card design").selectOption("5");
   await expect(page.locator("#tools")).toBeHidden();
@@ -20,8 +21,7 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
   const report = page.getByLabel("Signal report sent");
   await report.fill("5X");
   await expect(page.locator("#save")).toBeDisabled();
-  await page.locator("#radio-send").tap();
-  await expect(page.locator("#rx-status")).toContainText("Correct the invalid card fields");
+  await expect(page.locator("#radio-send")).toBeDisabled();
   await report.fill("599");
   await page.getByLabel("Signal report received").fill("579");
   await page.getByLabel("UTC", {exact:true}).fill("1432");
@@ -67,6 +67,7 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
 
 test("every listed QSO layout can be themed, saved and reopened", async ({page}) => {
   await page.goto("/");
+  await page.locator("#qso-library > summary").click();
   const picker = page.getByLabel("Card design");
   await expect(picker.locator("option")).toHaveCount(27);
   test.setTimeout(180000);
@@ -98,6 +99,7 @@ test.describe("first visit", () => {
     const requested = page.waitForRequest("**/samples/qsl.sbrd");
     await page.goto("/", {waitUntil: "domcontentloaded"});
     await requested;
+    await page.locator("#qso-library > summary").click();
     await page.getByLabel("Card design").selectOption("4");
     const call = page.getByLabel("Your callsign", {exact:true});
     await call.fill("TEST4");
@@ -113,6 +115,7 @@ test.describe("first visit", () => {
 
 test("search the library and save user-entered multi-contact rows", async ({page}) => {
   await page.goto("/");
+  await page.locator("#qso-library > summary").click();
   const design = page.getByLabel("Card design");
   await expect(design.locator("option")).toHaveCount(27);
   const multi = await page.evaluate(async () => {

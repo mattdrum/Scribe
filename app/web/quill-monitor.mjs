@@ -1,8 +1,9 @@
 import {showDrawingText} from "./send-review.mjs";
 import {fetchBytes} from "./receive-input.mjs";
+import {cardPlayback} from "./card-playback.mjs";
 import {station} from "./station.mjs";
 
-export function createMonitor(session, {review, viewOf, readText}) {
+export function createMonitor(session, {review, viewOf, readText, decode}) {
   const panel = document.createElement("section");
   panel.className = "quill-monitor";
   panel.setAttribute("aria-label", "QUILL receive pane");
@@ -19,7 +20,7 @@ export function createMonitor(session, {review, viewOf, readText}) {
     <section data-monitor="net" hidden><h3>Net observations</h3><p class="net-summary"></p><div class="net-table"></div></section>
     <p class="monitor-status" role="status"></p>
     <dialog class="receipt-view" aria-labelledby="quill-card-title"><h2 id="quill-card-title">Received card</h2><p></p>
-      <select aria-label="Card page" hidden></select><div class="receipt-picture"></div><div class="receipt-text text-copy" hidden><details><summary>Read document text</summary><pre dir="auto"></pre></details></div>
+      <select aria-label="Card page" hidden></select><div class="receipt-picture"></div><div class="receipt-playback" hidden><button data-play type="button">Play</button> <button data-stop type="button" hidden>Stop</button></div><div class="receipt-text text-copy" hidden><details><summary>Read document text</summary><pre dir="auto"></pre></details></div>
       <form method="dialog"><button type="submit" autofocus>Close receipt</button></form></dialog>`;
   const find = selector => panel.querySelector(selector);
   const all = selector => [...panel.querySelectorAll(selector)];
@@ -37,20 +38,36 @@ export function createMonitor(session, {review, viewOf, readText}) {
   for (const button of all("[data-view]")) button.onclick = () => choose(button.dataset.view);
   find(".replay-toggle").onclick = () => session.state.active ? session.stop() : session.start();
   const shortTime = new Intl.DateTimeFormat(undefined, {hour: "2-digit", minute: "2-digit"});
+  let receiptFrame, receiptRequest = 0;
+  const receiptPlayer = cardPlayback(receiptDialog.querySelector(".receipt-playback"),
+    seconds => receiptFrame?.(seconds), error => { status.textContent = error.message; });
+  receiptDialog.addEventListener("close", () => { receiptPlayer.reset(); receiptFrame = null; });
   async function openReceipt(entry) {
+    const request = ++receiptRequest;
     try {
       const bytes = entry.bytes || await fetchBytes(entry.file);
-      const render = page => viewOf(bytes, 0, page, null);
-      const picture = render(0), display = receiptDialog.querySelector(".receipt-picture");
+      if (request !== receiptRequest) return;
+      const render = (seconds, page) => viewOf(bytes, seconds, page, null);
+      const picture = render(0, 0), display = receiptDialog.querySelector(".receipt-picture");
       receiptDialog.querySelector("h2").textContent = entry.bytes ? "Last simulated card" : "Received card";
       receiptDialog.querySelector("p").textContent = entry.station + " · " + entry.title + " · Replay";
-      display.innerHTML = picture.svg;
       showDrawingText(receiptDialog.querySelector(".receipt-text"), readText(bytes));
       const pages = receiptDialog.querySelector("select");
       pages.hidden = !(picture.pages?.length > 1);
       pages.replaceChildren(...(picture.pages || []).map((p,i) => new Option("Page " + (i + 1), p.page)));
-      pages.onchange = () => { display.innerHTML = render(Number(pages.value)).svg; };
+      const doc = picture.audio?.length ? decode(bytes) : null;
+      function showPage(view) {
+        receiptPlayer.reset();
+        display.innerHTML = view.svg;
+        receiptFrame = view.timeline?.duration_ms ? seconds => {
+          display.innerHTML = render(seconds, Number(pages.value)).svg;
+        } : null;
+        receiptPlayer.configure(view, doc);
+        receiptPlayer.autoplay();
+      }
+      pages.onchange = () => showPage(render(0, Number(pages.value)));
       receiptDialog.showModal();
+      showPage(picture);
     } catch (error) { status.textContent = error.message; }
   }
   function row(entry) {

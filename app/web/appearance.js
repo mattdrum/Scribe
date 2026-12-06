@@ -3,31 +3,35 @@
   const key = "scribe.appearance.v1";
   const modes = ["system", "light", "dark"], palettes = ["forest", "marine", "plum", "amber"];
   const system = matchMedia("(prefers-color-scheme: dark)");
-  let mode = "system", palette = "forest", dialog;
+  let mode = "system", palette = "forest", autoplay = true, dialog;
   function load() {
     try {
       const data = JSON.parse(localStorage.getItem(key)) || {};
+      autoplay = data.autoplay !== false;
       mode = modes.includes(data.mode) ? data.mode : "system";
       palette = palettes.includes(data.palette) ? data.palette : "forest";
-    } catch { mode = "system"; palette = "forest"; }
+    } catch { autoplay = true; mode = "system"; palette = "forest"; }
     paint();
   }
   function paint() {
     const dark = mode === "dark" || (mode === "system" && system.matches);
     const root = document.documentElement;
+    root.dataset.autoplay = autoplay ? "on" : "off";
     root.dataset.mode = dark ? "dark" : "light";
     root.dataset.palette = palette;
     root.style.colorScheme = dark ? "dark" : "light";
     if (dialog) {
+      dialog.querySelector('[name="autoplay"]').checked = autoplay;
       dialog.querySelector('[name="mode"]').value = mode;
       dialog.querySelector('[name="palette"]').value = palette;
     }
   }
   function save() {
+    autoplay = dialog.querySelector('[name="autoplay"]').checked;
     mode = dialog.querySelector('[name="mode"]').value;
     palette = dialog.querySelector('[name="palette"]').value;
     paint();
-    try { localStorage.setItem(key, JSON.stringify({mode,palette})); }
+    try { localStorage.setItem(key, JSON.stringify({mode,palette,autoplay})); }
     catch { dialog.querySelector('[role="status"]').textContent = "Applied for this visit. Device storage is unavailable."; }
   }
   load();
@@ -42,6 +46,7 @@
     dialog.innerHTML = `<h2 id="appearance-title">Appearance</h2><form method="dialog">
       <label>Display mode<select name="mode"><option value="system">Use system setting</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
       <label>Color theme<select name="palette"><option value="forest">Forest</option><option value="marine">Marine</option><option value="plum">Plum</option><option value="amber">Amber</option></select></label>
+      <label><span><input type="checkbox" name="autoplay"> Autoplay playable cards</span></label>
       <p role="status"></p><button type="submit">Done</button></form>`;
     document.body.append(dialog);
     dialog.addEventListener("change", save);

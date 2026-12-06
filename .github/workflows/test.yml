@@ -7,6 +7,8 @@ on:
   pull_request:
     branches:
       - main
+      # Remove this temporary PR base when the exchange stack is retargeted.
+      - research/x1-exchange-corpus
     types: [opened, synchronize, reopened]
 
 jobs:
@@ -64,5 +66,9 @@ jobs:
         run: python tools/inventory_tplref.py --require-keyed
       - name: Template cards stay within their alpha slots-only budgets
         run: python tools/check_slot_budgets.py
+      - name: Exchange fixture bytes, references and channel timelines
+        run: |
+          python tools/check_exchange_fixtures.py
+          python tools/check_exchange_priority.py
       - name: Samples and previews do not name a real station
         run: python tools/check_preview_privacy.py

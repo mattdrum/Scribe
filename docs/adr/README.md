@@ -33,3 +33,10 @@ These notes address the independent review before further manifest execution. Th
 | [0044](0044-shared-reference-receipt.md) | Use validated Rust/WASM receipt identity and proposal classification in the browser. |
 | [0045](0045-grid-and-core-casts.md) | Bound template grid decoding and deny unchecked cast hazards throughout the core crate. |
 | [0046](0046-decoder-arithmetic-and-table-work.md) | Check decoder arithmetic and bound cumulative TABLE work. |
+
+## Client behaviour under review
+
+[Local exchange state and reply selection](proposed-exchange-client.md) covers occurrence identity, reply targeting, local progress, logging and queued or parked conversations in the exchange editor.
+
+- [ADR 0014 amendment](0014-log-database-amendment.md) adds the private-note companion table and the duplicate filing rule.
+- [Hand-raise priority decision](proposed-hand-raise-priority.md) records Matthew’s December 6 adoption of Choice A for a short version-0 request.

@@ -5,7 +5,7 @@ import { createPageNav } from "./pages.mjs";
 import { prepareScore, previewDuration, previewFps, scheduleScore } from "./audio.js";
 import * as editor from "./editor.js";
 import * as fm from "./fm.js";
-import { boundedCaptureSize, checkInputSize, checkUtf8Size, fetchBytes, fetchJson, MAX_INPUT_BYTES, readBase64Bytes, readFileBytes } from "./receive-input.mjs";
+import { boundedCaptureSize, checkInputSize, checkUtf8Size, fetchBytes, fetchJson, isHeldMapThumbnail, MAX_INPUT_BYTES, readBase64Bytes, readFileBytes } from "./receive-input.mjs";
 
 const $ = (id) => document.getElementById(id);
 let core = null;
@@ -97,18 +97,14 @@ function viewOf(bytes, t, page, extra) {
 }
 
 function installMapExportControls() {
-  // Keep the stage and its receiver-only credit as siblings in the same column.
-  const stage = $("stage");
-  const column = document.createElement("div");
-  column.className = "map-stage-column";
-  stage.before(column);
+  // The credit is receiver chrome, not a child of the scrolling artwork stage.
   const liveCredit = document.createElement("a");
   liveCredit.id = "live-map-credit";
   liveCredit.className = "live-map-credit";
   liveCredit.target = "_blank";
   liveCredit.rel = "noopener";
   liveCredit.hidden = true;
-  column.append(stage, liveCredit);
+  document.body.append(liveCredit);
   const setting = document.createElement("label");
   const check = document.createElement("input");
   check.id = "credit-free";
@@ -255,7 +251,9 @@ function paintGrid(cat) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "card" + (current && current.name === item.id ? " on" : "");
-    b.innerHTML = `${item.thumb ? `<img alt="" src="examples/${item.thumb}">` : "<span></span>"}<span><b>${item.name}</b><small>${item.category} · ${item.bytes} B</small><small>${item.description}</small></span>`;
+    const preview = isHeldMapThumbnail(item.thumb) ? '<span class="preview-held">Preview held</span>'
+      : item.thumb ? `<img alt="" src="examples/${item.thumb}">` : "<span></span>";
+    b.innerHTML = `${preview}<span><b>${item.name}</b><small>${item.category} · ${item.bytes} B</small><small>${item.description}</small></span>`;
     b.onclick = () => openExample(item).catch(showOpenError);
     grid.appendChild(b);
   }

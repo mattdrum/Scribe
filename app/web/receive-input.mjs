@@ -128,6 +128,15 @@ export function prefixInputBytes(prefix, payload, limit = MAX_INPUT_BYTES) {
 export const MAX_CATALOG_CACHE_BYTES = 2 * MAX_INPUT_BYTES;
 const MAX_CATALOG_ENTRIES = 1024;
 
+// Do not attempt to cache retired previews. The catalog still describes the
+// native examples, which stay accessible without these optional thumbnails.
+const HELD_MAP_THUMBNAILS = new Set([
+  "map_repeater/thumb.png", "map_sar/thumb.png", "sat_pass/thumb.png", "weather_map/thumb.png",
+]);
+export function isHeldMapThumbnail(path) {
+  return HELD_MAP_THUMBNAILS.has(path);
+}
+
 export async function cacheExampleCatalog(cache, scope, {
   fetcher = fetch, fileLimit = MAX_INPUT_BYTES, totalLimit = MAX_CATALOG_CACHE_BYTES,
 } = {}) {
@@ -162,7 +171,7 @@ export async function cacheExampleCatalog(cache, scope, {
   for (const item of catalog) {
     for (const key of ["file", "template", "thumb"]) {
       const path = item?.[key];
-      if (key !== "file" && path == null) continue;
+      if ((key !== "file" && path == null) || (key === "thumb" && isHeldMapThumbnail(path))) continue;
       if (typeof path !== "string" || path.length > 512 ||
           path.split("/").some(part => !/^[A-Za-z0-9_.-]+$/.test(part) || part === "." || part === "..")) {
         throw new Error("Invalid example catalog path.");

@@ -90,6 +90,17 @@ test("map label leader and collision layout agree across renderers", async ({ pa
   }
 });
 
+const rasterize = (page, markup) => page.evaluate(async markup => {
+  const image = new Image();
+  image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(markup);
+  await image.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = image.width; canvas.height = image.height;
+  canvas.getContext("2d").drawImage(image, 0, 0);
+  return [canvas.toDataURL("image/png"), canvas.toDataURL("image/jpeg", 0.92)]
+    .map(url => url.split(",")[1]);
+}, markup);
+
 test("signed map navigation preserves the receipt, fixed badge, and framed export", async ({ page }, info) => {
   await opened(page);
   const bytes = signedMap();
@@ -112,6 +123,7 @@ test("signed map navigation preserves the receipt, fixed badge, and framed expor
   await expect(chip).toHaveText("verified");
   await shot(page, info, "signed-map");
   const transformed = await page.locator("#picture .map-view").getAttribute("transform");
+  await page.locator("#basemap").selectOption("bundled");
   for (const marked of [false, true]) {
     await page.locator("#include-verify").setChecked(marked);
     const svg = (await download(page, "#export-svg")).toString();
@@ -121,17 +133,8 @@ test("signed map navigation preserves the receipt, fixed badge, and framed expor
     const png = await download(page, "#export-png");
     const jpeg = await download(page, "#export-jpeg");
     const pdf = await download(page, "#export-pdf");
-    // Decode the reference SVG and compare the entire raster. PDF embeds this JPEG.
-    const expected = await page.evaluate(async markup => {
-      const image = new Image();
-      image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(markup);
-      await image.decode();
-      const canvas = document.createElement("canvas");
-      canvas.width = image.width; canvas.height = image.height;
-      canvas.getContext("2d").drawImage(image, 0, 0);
-      return [canvas.toDataURL("image/png"), canvas.toDataURL("image/jpeg", 0.92)]
-        .map(url => url.split(",")[1]);
-    }, svg);
+    // Without local detail all codecs match the exact reference raster.
+    const expected = await rasterize(page,svg);
     expect(png).toEqual(Buffer.from(expected[0],"base64"));
     expect(jpeg).toEqual(Buffer.from(expected[1],"base64"));
     expect(pdf.includes(jpeg)).toBe(true);
@@ -142,6 +145,28 @@ test("signed map navigation preserves the receipt, fixed badge, and framed expor
   await page.locator("#reset-view").click();
   await expect(page.locator("#picture .map-view")).toHaveCount(0);
   expect(sha(await download(page, "#export"))).toBe(sha(bytes));
+});
+
+test("local tiles affect SVG and PNG, not JPEG or PDF", async ({ page }) => {
+  const tile = readFileSync(file("../../app/src-tauri/icons/32x32.png"));
+  await page.route(/https:\/\/basemap\.nationalmap\.gov\//, route =>
+    route.fulfill({contentType:"image/png", body:tile, headers:{"Access-Control-Allow-Origin":"*"}}));
+  await opened(page);
+  await load(page, "signed-map", signedMap());
+  await page.locator("#basemap").selectOption("bundled");
+  // With local tiles, SVG/PNG snapshot the live layer; JPEG/PDF are fresh
+  // untiled renders, and must still match the exact untiled reference.
+  const untiled = (await download(page, "#export-svg")).toString();
+  const [,jpegUntiled] = await rasterize(page,untiled);
+  await page.locator("#basemap").selectOption("usgs-topo");
+  await expect(page.locator("#picture .basemap-detail image").first()).toBeAttached();
+  const tiled = (await download(page, "#export-svg")).toString();
+  expect(tiled).toContain("data:image/png;base64");
+  const [pngTiled] = await rasterize(page,tiled);
+  expect(await download(page,"#export-png")).toEqual(Buffer.from(pngTiled,"base64"));
+  const jpegTiled = await download(page,"#export-jpeg");
+  expect(jpegTiled).toEqual(Buffer.from(jpegUntiled,"base64"));
+  expect((await download(page,"#export-pdf")).includes(jpegTiled)).toBe(true);
 });
 
 test("inspecting a real schematic part keeps the received SHA-256", async ({ page }, info) => {

@@ -16,6 +16,17 @@ for (const [name, url, stage, svgButton, pngButton, saveButton] of [
         return route.fulfill({ contentType: "image/png", body: tile, headers: { "Access-Control-Allow-Origin": "*" } });
       });
     await page.goto(url);
+    if (name === "installed") {
+      await expect(page.locator("#ex-grid .preview-held")).toHaveCount(4);
+      await expect(page.locator("#ex-grid .preview-held").first()).toHaveText("Preview held");
+      await expect.poll(() => page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.getRegistration();
+        if (!registration?.active) return false;
+        const cache = await caches.open("scribe-viewer-v16");
+        const base = "examples/map_sar/";
+        return !!await cache.match(base + "map_sar.sbrd") && !await cache.match(base + "thumb.png");
+      })).toBe(true);
+    }
     await page.locator("#file").setInputFiles({ name: "exercise.sbrd", mimeType: "application/octet-stream", buffer: fixture });
     const footer = page.locator("#live-map-credit");
     await expect(page.locator("#basemap")).toBeVisible();
@@ -30,8 +41,26 @@ for (const [name, url, stage, svgButton, pngButton, saveButton] of [
       await page.locator("#basemap").selectOption(provider);
       await expect(card.first()).toBeAttached();
       await expect(footer).toContainText(text);
-      expect(await footer.evaluate((node, id) => !document.querySelector(id).contains(node) &&
-        node.getBoundingClientRect().top >= document.querySelector(id).getBoundingClientRect().bottom - 1, stage)).toBe(true);
+      for (const [width,height] of [[1270,780],[390,710],[320,640]]) {
+        await page.setViewportSize({width,height});
+        const box = await footer.evaluate((node, stage) => {
+          const r = node.getBoundingClientRect(), body = document.body.getBoundingClientRect();
+          const text = document.createRange();
+          text.selectNodeContents(node);
+          const lines = [...text.getClientRects()];
+          return { outside: !document.querySelector(stage)?.contains(node),
+            fixed: getComputedStyle(node).position === "fixed",
+            bodyClipped: getComputedStyle(document.body).overflowY === "auto",
+            bodyBottom: body.bottom, top: r.top, bottom: r.bottom, right: r.right,
+            oneLine: lines.length === 1 && lines[0].left >= r.left && lines[0].right <= r.right,
+            hit: document.elementFromPoint(r.right - 10, r.bottom - 10) === node };
+        }, stage);
+        expect(box).toMatchObject({outside:true,fixed:true,bodyClipped:true,oneLine:true,hit:true});
+        expect(box.bottom).toBeCloseTo(height,0);
+        expect(box.right).toBeCloseTo(width,0);
+        expect(box.bodyBottom).toBeCloseTo(box.top,0);
+      }
+      await page.setViewportSize({width:1270,height:780});
       const svg = (await get(svgButton)).toString("utf8");
       expect(svg).toContain('id="map-attribution-footer"');
       expect(svg).toContain('id="map-attribution"');
@@ -39,6 +68,7 @@ for (const [name, url, stage, svgButton, pngButton, saveButton] of [
       expect(svg).toContain("data:image/png;base64");
       const png = await get(pngButton);
       expect(png.subarray(12, 16).toString()).toBe("IHDR");
+      if (provider === "osm") expect(png.readUInt32BE(16)).toBe(320);
       expect(png.readUInt32BE(20)).toBe(284); // original 256 pixels plus a 28 px page footer
       expect(png.includes(Buffer.from("iTXtAttribution"))).toBe(true);
       expect(png.includes(Buffer.from(text))).toBe(true);
@@ -46,6 +76,10 @@ for (const [name, url, stage, svgButton, pngButton, saveButton] of [
       const noCredit = (await get(svgButton)).toString("utf8");
       expect(noCredit).not.toContain("map-attribution-footer");
       expect(noCredit).not.toContain("basemap-detail");
+      const compactPng = await get(pngButton);
+      expect(compactPng.readUInt32BE(16)).toBe(320);
+      expect(compactPng.readUInt32BE(20)).toBe(256);
+      expect(compactPng.includes(Buffer.from("iTXtAttribution"))).toBe(false);
       await expect(footer).toContainText(text); // the control only affects exports
       await page.locator("#credit-free").uncheck();
     }

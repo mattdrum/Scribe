@@ -361,4 +361,28 @@ body.app.qso-mode main.app-shell { grid-template-columns: minmax(250px,330px) mi
 #qso-form details img { display: block; width: 100%; margin: .5rem 0; }
 #template-cost { display: block; margin: .6rem 0; font-variant-numeric: tabular-nums; }
 
-.live-map-credit:not([hidden]) { display: block; text-align: right; font-size: clamp(.63rem, 2.6vw, .75rem); padding: .3rem .6rem; color: inherit; }
+/* Admitted tiles reserve a fixed viewport strip; body is a clipped scrollport
+   that ends above the credit, even when the artwork extends below its stage. */
+:root { --map-credit-height: calc(1.45rem + env(safe-area-inset-bottom, 0px)); }
+html:has(#live-map-credit:not([hidden])) { height: 100%; overflow: hidden; }
+body:has(> #live-map-credit:not([hidden])) {
+  height: calc(100dvh - var(--map-credit-height));
+  min-height: 0;
+  overflow: auto;
+}
+#live-map-credit:not([hidden]) {
+  position: fixed;
+  z-index: 20;
+  inset: auto 0 0;
+  height: var(--map-credit-height);
+  padding-inline: max(.45rem, env(safe-area-inset-left, 0px)) max(.45rem, env(safe-area-inset-right, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  white-space: nowrap;
+  font: clamp(.52rem, 2.38vw, .73rem)/1 system-ui, sans-serif;
+}

@@ -1,0 +1,50 @@
+{
+  "id": "R64-02-width-default",
+  "units": "grid units at identity transform",
+  "stream_hex": "01000148031e2002e753442f00300608312c00701201302b08312c0071302b08312c001202302b08312c00701201302b08312c0071302b08312c004c15440701300638312c005e00",
+  "sha256": "78778c4fca41daeeb113dde2f097bbe54f514a85ca5618ab4d1fb407fa6fbbc6",
+  "strokes": [
+    {
+      "y": 4,
+      "rule": "absent WIDTH, initial drawing scope",
+      "baseline": 1,
+      "candidate": 0.5
+    },
+    {
+      "y": 8,
+      "rule": "explicit WIDTH 1 inside PUSH",
+      "baseline": 0.5,
+      "candidate": 0.5
+    },
+    {
+      "y": 12,
+      "rule": "POP restores implicit parent width",
+      "baseline": 1,
+      "candidate": 0.5
+    },
+    {
+      "y": 16,
+      "rule": "explicit WIDTH 2",
+      "baseline": 1,
+      "candidate": 1
+    },
+    {
+      "y": 20,
+      "rule": "second PUSH uses explicit WIDTH 1",
+      "baseline": 0.5,
+      "candidate": 0.5
+    },
+    {
+      "y": 24,
+      "rule": "POP restores explicit WIDTH 2",
+      "baseline": 1,
+      "candidate": 1
+    },
+    {
+      "y": 28,
+      "rule": "fresh D discards the earlier explicit WIDTH",
+      "baseline": 1,
+      "candidate": 0.5
+    }
+  ]
+}

@@ -1,0 +1,2818 @@
+[
+  {
+    "catalog": "QSL-01",
+    "file": "parchment-dark.sbrd",
+    "bytes": 799,
+    "frames": 10,
+    "fm_seconds": 12.96,
+    "text_boxes": []
+  },
+  {
+    "catalog": "QSL-01",
+    "file": "parchment-light.sbrd",
+    "bytes": 828,
+    "frames": 11,
+    "fm_seconds": 14.22,
+    "text_boxes": []
+  },
+  {
+    "catalog": "QSL-R2-02",
+    "file": "summit-dark.sbrd",
+    "bytes": 1050,
+    "frames": 14,
+    "fm_seconds": 18.0,
+    "text_boxes": [
+      {
+        "text": "SUMMIT CONTACT",
+        "bounds": [
+          68,
+          80,
+          268,
+          100
+        ],
+        "contrast": 11.196
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          58,
+          129,
+          279,
+          171
+        ],
+        "contrast": 11.196
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          299,
+          122,
+          425,
+          142
+        ],
+        "contrast": 9.5
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          299,
+          141,
+          432,
+          169
+        ],
+        "contrast": 11.196
+      },
+      {
+        "text": "ALDER PEAK  /  PORTABLE HF",
+        "bounds": [
+          58,
+          176,
+          408,
+          196
+        ],
+        "contrast": 7.887
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          58,
+          207,
+          420,
+          226
+        ],
+        "contrast": 11.196
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          58,
+          231,
+          413,
+          249
+        ],
+        "contrast": 9.5
+      }
+    ]
+  },
+  {
+    "catalog": "QSL-R2-02",
+    "file": "summit-light.sbrd",
+    "bytes": 1055,
+    "frames": 14,
+    "fm_seconds": 18.0,
+    "text_boxes": [
+      {
+        "text": "SUMMIT CONTACT",
+        "bounds": [
+          68,
+          80,
+          268,
+          100
+        ],
+        "contrast": 9.938
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          58,
+          129,
+          279,
+          171
+        ],
+        "contrast": 9.938
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          299,
+          122,
+          425,
+          142
+        ],
+        "contrast": 6.723
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          299,
+          141,
+          432,
+          169
+        ],
+        "contrast": 9.938
+      },
+      {
+        "text": "ALDER PEAK  /  PORTABLE HF",
+        "bounds": [
+          58,
+          176,
+          408,
+          196
+        ],
+        "contrast": 6.967
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          58,
+          207,
+          420,
+          226
+        ],
+        "contrast": 9.938
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          58,
+          231,
+          413,
+          249
+        ],
+        "contrast": 6.723
+      }
+    ]
+  },
+  {
+    "catalog": "QSL-R2-01",
+    "file": "island-dark.sbrd",
+    "bytes": 1726,
+    "frames": 22,
+    "fm_seconds": 28.08,
+    "text_boxes": [
+      {
+        "text": "ISLAND CONTACT",
+        "bounds": [
+          99,
+          51,
+          287,
+          71
+        ],
+        "contrast": 10.782
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          89,
+          91,
+          364,
+          142
+        ],
+        "contrast": 11.821
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          388,
+          93,
+          520,
+          113
+        ],
+        "contrast": 8.923
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          388,
+          112,
+          519,
+          140
+        ],
+        "contrast": 11.821
+      },
+      {
+        "text": "CRESCENT CAY  /  ISLAND STUDY",
+        "bounds": [
+          89,
+          145,
+          527,
+          167
+        ],
+        "contrast": 7.482
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          89,
+          175,
+          531,
+          197
+        ],
+        "contrast": 11.821
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          89,
+          199,
+          536,
+          220
+        ],
+        "contrast": 8.923
+      }
+    ]
+  },
+  {
+    "catalog": "QSL-R2-01",
+    "file": "island-light.sbrd",
+    "bytes": 1735,
+    "frames": 22,
+    "fm_seconds": 28.08,
+    "text_boxes": [
+      {
+        "text": "ISLAND CONTACT",
+        "bounds": [
+          99,
+          51,
+          287,
+          71
+        ],
+        "contrast": 10.099
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          89,
+          91,
+          364,
+          142
+        ],
+        "contrast": 10.282
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          388,
+          93,
+          520,
+          113
+        ],
+        "contrast": 5.673
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          388,
+          112,
+          519,
+          140
+        ],
+        "contrast": 10.282
+      },
+      {
+        "text": "CRESCENT CAY  /  ISLAND STUDY",
+        "bounds": [
+          89,
+          145,
+          527,
+          167
+        ],
+        "contrast": 5.808
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          89,
+          175,
+          531,
+          197
+        ],
+        "contrast": 10.282
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          89,
+          199,
+          536,
+          220
+        ],
+        "contrast": 5.673
+      }
+    ]
+  },
+  {
+    "catalog": "QSL-R2-10",
+    "file": "vintage-dark.sbrd",
+    "bytes": 866,
+    "frames": 11,
+    "fm_seconds": 14.22,
+    "text_boxes": [
+      {
+        "text": "RADIO CONFIRMATION",
+        "bounds": [
+          98,
+          97,
+          338,
+          117
+        ],
+        "contrast": 10.732
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          88,
+          137,
+          363,
+          188
+        ],
+        "contrast": 10.732
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          387,
+          139,
+          519,
+          159
+        ],
+        "contrast": 7.184
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          387,
+          158,
+          518,
+          186
+        ],
+        "contrast": 10.732
+      },
+      {
+        "text": "RIVERBEND RADIO  /  TNX FOR QSO",
+        "bounds": [
+          88,
+          192,
+          525,
+          213
+        ],
+        "contrast": 8.921
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          88,
+          221,
+          530,
+          243
+        ],
+        "contrast": 10.732
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          88,
+          245,
+          535,
+          266
+        ],
+        "contrast": 7.184
+      }
+    ]
+  },
+  {
+    "catalog": "QSL-R2-10",
+    "file": "vintage-light.sbrd",
+    "bytes": 911,
+    "frames": 12,
+    "fm_seconds": 15.48,
+    "text_boxes": [
+      {
+        "text": "RADIO CONFIRMATION",
+        "bounds": [
+          98,
+          97,
+          338,
+          117
+        ],
+        "contrast": 9.885
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          88,
+          137,
+          363,
+          188
+        ],
+        "contrast": 10.424
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          387,
+          139,
+          519,
+          159
+        ],
+        "contrast": 5.43
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          387,
+          158,
+          518,
+          186
+        ],
+        "contrast": 10.424
+      },
+      {
+        "text": "RIVERBEND RADIO  /  TNX FOR QSO",
+        "bounds": [
+          88,
+          192,
+          525,
+          213
+        ],
+        "contrast": 6.334
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          88,
+          221,
+          530,
+          243
+        ],
+        "contrast": 10.424
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          88,
+          245,
+          535,
+          266
+        ],
+        "contrast": 5.43
+      }
+    ]
+  },
+  {
+    "catalog": "QSL-R2-12",
+    "file": "traces-green-dark.sbrd",
+    "bytes": 1432,
+    "frames": 18,
+    "fm_seconds": 23.04,
+    "text_boxes": [
+      {
+        "text": "QSO CONFIRMATION",
+        "bounds": [
+          137,
+          131,
+          346,
+          151
+        ],
+        "contrast": 11.787
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          127,
+          179,
+          354,
+          222
+        ],
+        "contrast": 11.787
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          376,
+          173,
+          498,
+          193
+        ],
+        "contrast": 9.595
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          376,
+          192,
+          501,
+          220
+        ],
+        "contrast": 11.787
+      },
+      {
+        "text": "RIVERBEND  /  USA",
+        "bounds": [
+          127,
+          225,
+          375,
+          247
+        ],
+        "contrast": 8.59
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          127,
+          258,
+          485,
+          277
+        ],
+        "contrast": 11.787
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          127,
+          281,
+          507,
+          300
+        ],
+        "contrast": 9.595
+      }
+    ]
+  },
+  {
+    "catalog": "QSL-R2-12",
+    "file": "traces-green-light.sbrd",
+    "bytes": 1444,
+    "frames": 18,
+    "fm_seconds": 23.04,
+    "text_boxes": [
+      {
+        "text": "QSO CONFIRMATION",
+        "bounds": [
+          137,
+          131,
+          346,
+          151
+        ],
+        "contrast": 10.751
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          127,
+          179,
+          354,
+          222
+        ],
+        "contrast": 10.751
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          376,
+          173,
+          498,
+          193
+        ],
+        "contrast": 6.243
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          376,
+          192,
+          501,
+          220
+        ],
+        "contrast": 10.751
+      },
+      {
+        "text": "RIVERBEND  /  USA",
+        "bounds": [
+          127,
+          225,
+          375,
+          247
+        ],
+        "contrast": 6.413
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          127,
+          258,
+          485,
+          277
+        ],
+        "contrast": 10.751
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          127,
+          281,
+          507,
+          300
+        ],
+        "contrast": 6.243
+      }
+    ]
+  },
+  {
+    "catalog": "QSL-R2-12",
+    "file": "traces-blue-dark.sbrd",
+    "bytes": 1432,
+    "frames": 18,
+    "fm_seconds": 23.04,
+    "text_boxes": [
+      {
+        "text": "QSO CONFIRMATION",
+        "bounds": [
+          137,
+          131,
+          346,
+          151
+        ],
+        "contrast": 12.034
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          127,
+          179,
+          354,
+          222
+        ],
+        "contrast": 12.034
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          376,
+          173,
+          498,
+          193
+        ],
+        "contrast": 8.243
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          376,
+          192,
+          501,
+          220
+        ],
+        "contrast": 12.034
+      },
+      {
+        "text": "RIVERBEND  /  USA",
+        "bounds": [
+          127,
+          225,
+          375,
+          247
+        ],
+        "contrast": 9.274
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          127,
+          258,
+          485,
+          277
+        ],
+        "contrast": 12.034
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          127,
+          281,
+          507,
+          300
+        ],
+        "contrast": 8.243
+      }
+    ]
+  },
+  {
+    "catalog": "QSL-R2-12",
+    "file": "traces-blue-light.sbrd",
+    "bytes": 1432,
+    "frames": 18,
+    "fm_seconds": 23.04,
+    "text_boxes": [
+      {
+        "text": "QSO CONFIRMATION",
+        "bounds": [
+          137,
+          131,
+          346,
+          151
+        ],
+        "contrast": 11.728
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          127,
+          179,
+          354,
+          222
+        ],
+        "contrast": 11.728
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          376,
+          173,
+          498,
+          193
+        ],
+        "contrast": 6.317
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          376,
+          192,
+          501,
+          220
+        ],
+        "contrast": 11.728
+      },
+      {
+        "text": "RIVERBEND  /  USA",
+        "bounds": [
+          127,
+          225,
+          375,
+          247
+        ],
+        "contrast": 6.403
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          127,
+          258,
+          485,
+          277
+        ],
+        "contrast": 11.728
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          127,
+          281,
+          507,
+          300
+        ],
+        "contrast": 6.317
+      }
+    ]
+  },
+  {
+    "catalog": "QSL-R2-13",
+    "file": "assembly-green-dark.sbrd",
+    "bytes": 1835,
+    "frames": 23,
+    "fm_seconds": 29.34,
+    "text_boxes": [
+      {
+        "text": "QSO CONFIRMATION",
+        "bounds": [
+          137,
+          113,
+          346,
+          133
+        ],
+        "contrast": 11.787
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          127,
+          161,
+          354,
+          204
+        ],
+        "contrast": 11.787
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          376,
+          155,
+          498,
+          175
+        ],
+        "contrast": 9.595
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          376,
+          174,
+          501,
+          202
+        ],
+        "contrast": 11.787
+      },
+      {
+        "text": "RIVERBEND  /  USA",
+        "bounds": [
+          127,
+          207,
+          375,
+          229
+        ],
+        "contrast": 8.59
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          127,
+          240,
+          485,
+          259
+        ],
+        "contrast": 11.787
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          127,
+          263,
+          507,
+          282
+        ],
+        "contrast": 9.595
+      }
+    ]
+  },
+  {
+    "catalog": "QSL-R2-13",
+    "file": "assembly-green-light.sbrd",
+    "bytes": 1863,
+    "frames": 24,
+    "fm_seconds": 30.6,
+    "text_boxes": [
+      {
+        "text": "QSO CONFIRMATION",
+        "bounds": [
+          137,
+          113,
+          346,
+          133
+        ],
+        "contrast": 10.751
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          127,
+          161,
+          354,
+          204
+        ],
+        "contrast": 10.751
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          376,
+          155,
+          498,
+          175
+        ],
+        "contrast": 6.243
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          376,
+          174,
+          501,
+          202
+        ],
+        "contrast": 10.751
+      },
+      {
+        "text": "RIVERBEND  /  USA",
+        "bounds": [
+          127,
+          207,
+          375,
+          229
+        ],
+        "contrast": 6.413
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          127,
+          240,
+          485,
+          259
+        ],
+        "contrast": 10.751
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          127,
+          263,
+          507,
+          282
+        ],
+        "contrast": 6.243
+      }
+    ]
+  },
+  {
+    "catalog": "QSL-R2-13",
+    "file": "assembly-blue-dark.sbrd",
+    "bytes": 1835,
+    "frames": 23,
+    "fm_seconds": 29.34,
+    "text_boxes": [
+      {
+        "text": "QSO CONFIRMATION",
+        "bounds": [
+          137,
+          113,
+          346,
+          133
+        ],
+        "contrast": 12.034
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          127,
+          161,
+          354,
+          204
+        ],
+        "contrast": 12.034
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          376,
+          155,
+          498,
+          175
+        ],
+        "contrast": 8.243
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          376,
+          174,
+          501,
+          202
+        ],
+        "contrast": 12.034
+      },
+      {
+        "text": "RIVERBEND  /  USA",
+        "bounds": [
+          127,
+          207,
+          375,
+          229
+        ],
+        "contrast": 9.274
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          127,
+          240,
+          485,
+          259
+        ],
+        "contrast": 12.034
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          127,
+          263,
+          507,
+          282
+        ],
+        "contrast": 8.243
+      }
+    ]
+  },
+  {
+    "catalog": "QSL-R2-13",
+    "file": "assembly-blue-light.sbrd",
+    "bytes": 1835,
+    "frames": 23,
+    "fm_seconds": 29.34,
+    "text_boxes": [
+      {
+        "text": "QSO CONFIRMATION",
+        "bounds": [
+          137,
+          113,
+          346,
+          133
+        ],
+        "contrast": 11.728
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          127,
+          161,
+          354,
+          204
+        ],
+        "contrast": 11.728
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          376,
+          155,
+          498,
+          175
+        ],
+        "contrast": 6.317
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          376,
+          174,
+          501,
+          202
+        ],
+        "contrast": 11.728
+      },
+      {
+        "text": "RIVERBEND  /  USA",
+        "bounds": [
+          127,
+          207,
+          375,
+          229
+        ],
+        "contrast": 6.403
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          127,
+          240,
+          485,
+          259
+        ],
+        "contrast": 11.728
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          127,
+          263,
+          507,
+          282
+        ],
+        "contrast": 6.317
+      }
+    ]
+  },
+  {
+    "study_only": "summit",
+    "theme": "clean",
+    "appearance": "dark",
+    "text_boxes": [
+      {
+        "text": "SUMMIT CONTACT",
+        "bounds": [
+          68,
+          80,
+          254,
+          100
+        ],
+        "contrast": 11.619
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          58,
+          129,
+          279,
+          171
+        ],
+        "contrast": 11.619
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          299,
+          122,
+          421,
+          142
+        ],
+        "contrast": 8.725
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          299,
+          141,
+          424,
+          169
+        ],
+        "contrast": 11.619
+      },
+      {
+        "text": "ALDER PEAK  /  PORTABLE HF",
+        "bounds": [
+          58,
+          175,
+          414,
+          196
+        ],
+        "contrast": 8.489
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          58,
+          207,
+          416,
+          226
+        ],
+        "contrast": 11.619
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          58,
+          231,
+          409,
+          249
+        ],
+        "contrast": 8.725
+      }
+    ]
+  },
+  {
+    "study_only": "summit",
+    "theme": "clean",
+    "appearance": "light",
+    "text_boxes": [
+      {
+        "text": "SUMMIT CONTACT",
+        "bounds": [
+          68,
+          80,
+          254,
+          100
+        ],
+        "contrast": 10.725
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          58,
+          129,
+          279,
+          171
+        ],
+        "contrast": 10.725
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          299,
+          122,
+          421,
+          142
+        ],
+        "contrast": 6.536
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          299,
+          141,
+          424,
+          169
+        ],
+        "contrast": 10.725
+      },
+      {
+        "text": "ALDER PEAK  /  PORTABLE HF",
+        "bounds": [
+          58,
+          175,
+          414,
+          196
+        ],
+        "contrast": 6.382
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          58,
+          207,
+          416,
+          226
+        ],
+        "contrast": 10.725
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          58,
+          231,
+          409,
+          249
+        ],
+        "contrast": 6.536
+      }
+    ]
+  },
+  {
+    "study_only": "island",
+    "theme": "palm",
+    "appearance": "dark",
+    "text_boxes": [
+      {
+        "text": "ISLAND CONTACT",
+        "bounds": [
+          99,
+          51,
+          291,
+          71
+        ],
+        "contrast": 11.666
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          89,
+          91,
+          364,
+          142
+        ],
+        "contrast": 11.666
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          388,
+          93,
+          514,
+          113
+        ],
+        "contrast": 9.76
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          388,
+          112,
+          521,
+          140
+        ],
+        "contrast": 11.666
+      },
+      {
+        "text": "CRESCENT CAY  /  ISLAND STUDY",
+        "bounds": [
+          89,
+          145,
+          533,
+          167
+        ],
+        "contrast": 8.579
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          89,
+          175,
+          534,
+          197
+        ],
+        "contrast": 11.666
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          89,
+          199,
+          532,
+          220
+        ],
+        "contrast": 9.76
+      }
+    ]
+  },
+  {
+    "study_only": "island",
+    "theme": "palm",
+    "appearance": "light",
+    "text_boxes": [
+      {
+        "text": "ISLAND CONTACT",
+        "bounds": [
+          99,
+          51,
+          291,
+          71
+        ],
+        "contrast": 9.769
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          89,
+          91,
+          364,
+          142
+        ],
+        "contrast": 9.769
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          388,
+          93,
+          514,
+          113
+        ],
+        "contrast": 5.945
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          388,
+          112,
+          521,
+          140
+        ],
+        "contrast": 9.769
+      },
+      {
+        "text": "CRESCENT CAY  /  ISLAND STUDY",
+        "bounds": [
+          89,
+          145,
+          533,
+          167
+        ],
+        "contrast": 6.087
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          89,
+          175,
+          534,
+          197
+        ],
+        "contrast": 9.769
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          89,
+          199,
+          532,
+          220
+        ],
+        "contrast": 5.945
+      }
+    ]
+  },
+  {
+    "study_only": "island",
+    "theme": "island-sunset",
+    "appearance": "dark",
+    "text_boxes": [
+      {
+        "text": "ISLAND CONTACT",
+        "bounds": [
+          99,
+          51,
+          281,
+          71
+        ],
+        "contrast": 12.304
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          89,
+          91,
+          364,
+          142
+        ],
+        "contrast": 12.304
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          388,
+          93,
+          510,
+          113
+        ],
+        "contrast": 9.449
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          388,
+          112,
+          513,
+          140
+        ],
+        "contrast": 12.304
+      },
+      {
+        "text": "CRESCENT CAY  /  ISLAND STUDY",
+        "bounds": [
+          89,
+          145,
+          510,
+          167
+        ],
+        "contrast": 7.506
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          89,
+          175,
+          528,
+          197
+        ],
+        "contrast": 12.304
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          89,
+          199,
+          526,
+          220
+        ],
+        "contrast": 9.449
+      }
+    ]
+  },
+  {
+    "study_only": "island",
+    "theme": "island-sunset",
+    "appearance": "light",
+    "text_boxes": [
+      {
+        "text": "ISLAND CONTACT",
+        "bounds": [
+          99,
+          51,
+          281,
+          71
+        ],
+        "contrast": 11.213
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          89,
+          91,
+          364,
+          142
+        ],
+        "contrast": 11.213
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          388,
+          93,
+          510,
+          113
+        ],
+        "contrast": 6.918
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          388,
+          112,
+          513,
+          140
+        ],
+        "contrast": 11.213
+      },
+      {
+        "text": "CRESCENT CAY  /  ISLAND STUDY",
+        "bounds": [
+          89,
+          145,
+          510,
+          167
+        ],
+        "contrast": 6.489
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          89,
+          175,
+          528,
+          197
+        ],
+        "contrast": 11.213
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          89,
+          199,
+          526,
+          220
+        ],
+        "contrast": 6.918
+      }
+    ]
+  },
+  {
+    "study_only": "traces-study",
+    "theme": "pcb-purple-enig",
+    "appearance": "dark",
+    "text_boxes": [
+      {
+        "text": "QSO CONFIRMATION",
+        "bounds": [
+          137,
+          131,
+          346,
+          151
+        ],
+        "contrast": 12.365
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          127,
+          179,
+          354,
+          222
+        ],
+        "contrast": 12.365
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          376,
+          173,
+          498,
+          193
+        ],
+        "contrast": 8.985
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          376,
+          192,
+          501,
+          220
+        ],
+        "contrast": 12.365
+      },
+      {
+        "text": "RIVERBEND  /  USA",
+        "bounds": [
+          127,
+          225,
+          375,
+          247
+        ],
+        "contrast": 8.958
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          127,
+          258,
+          485,
+          277
+        ],
+        "contrast": 12.365
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          127,
+          281,
+          507,
+          300
+        ],
+        "contrast": 8.985
+      }
+    ]
+  },
+  {
+    "study_only": "traces-study",
+    "theme": "pcb-purple-enig",
+    "appearance": "light",
+    "text_boxes": [
+      {
+        "text": "QSO CONFIRMATION",
+        "bounds": [
+          137,
+          131,
+          346,
+          151
+        ],
+        "contrast": 12.167
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          127,
+          179,
+          354,
+          222
+        ],
+        "contrast": 12.167
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          376,
+          173,
+          498,
+          193
+        ],
+        "contrast": 6.469
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          376,
+          192,
+          501,
+          220
+        ],
+        "contrast": 12.167
+      },
+      {
+        "text": "RIVERBEND  /  USA",
+        "bounds": [
+          127,
+          225,
+          375,
+          247
+        ],
+        "contrast": 6.599
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          127,
+          258,
+          485,
+          277
+        ],
+        "contrast": 12.167
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          127,
+          281,
+          507,
+          300
+        ],
+        "contrast": 6.469
+      }
+    ]
+  },
+  {
+    "study_only": "traces-study",
+    "theme": "pcb-black-enig",
+    "appearance": "dark",
+    "text_boxes": [
+      {
+        "text": "QSO CONFIRMATION",
+        "bounds": [
+          137,
+          131,
+          346,
+          151
+        ],
+        "contrast": 13.66
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          127,
+          179,
+          354,
+          222
+        ],
+        "contrast": 13.66
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          376,
+          173,
+          498,
+          193
+        ],
+        "contrast": 10.121
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          376,
+          192,
+          501,
+          220
+        ],
+        "contrast": 13.66
+      },
+      {
+        "text": "RIVERBEND  /  USA",
+        "bounds": [
+          127,
+          225,
+          375,
+          247
+        ],
+        "contrast": 9.475
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          127,
+          258,
+          485,
+          277
+        ],
+        "contrast": 13.66
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          127,
+          281,
+          507,
+          300
+        ],
+        "contrast": 10.121
+      }
+    ]
+  },
+  {
+    "study_only": "traces-study",
+    "theme": "pcb-black-enig",
+    "appearance": "light",
+    "text_boxes": [
+      {
+        "text": "QSO CONFIRMATION",
+        "bounds": [
+          137,
+          131,
+          346,
+          151
+        ],
+        "contrast": 11.433
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          127,
+          179,
+          354,
+          222
+        ],
+        "contrast": 11.433
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          376,
+          173,
+          498,
+          193
+        ],
+        "contrast": 5.775
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          376,
+          192,
+          501,
+          220
+        ],
+        "contrast": 11.433
+      },
+      {
+        "text": "RIVERBEND  /  USA",
+        "bounds": [
+          127,
+          225,
+          375,
+          247
+        ],
+        "contrast": 6.866
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          127,
+          258,
+          485,
+          277
+        ],
+        "contrast": 11.433
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          127,
+          281,
+          507,
+          300
+        ],
+        "contrast": 5.775
+      }
+    ]
+  },
+  {
+    "study_only": "traces-study",
+    "theme": "pcb-red",
+    "appearance": "dark",
+    "text_boxes": [
+      {
+        "text": "QSO CONFIRMATION",
+        "bounds": [
+          137,
+          131,
+          346,
+          151
+        ],
+        "contrast": 11.58
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          127,
+          179,
+          354,
+          222
+        ],
+        "contrast": 11.58
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          376,
+          173,
+          498,
+          193
+        ],
+        "contrast": 8.209
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          376,
+          192,
+          501,
+          220
+        ],
+        "contrast": 11.58
+      },
+      {
+        "text": "RIVERBEND  /  USA",
+        "bounds": [
+          127,
+          225,
+          375,
+          247
+        ],
+        "contrast": 8.609
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          127,
+          258,
+          485,
+          277
+        ],
+        "contrast": 11.58
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          127,
+          281,
+          507,
+          300
+        ],
+        "contrast": 8.209
+      }
+    ]
+  },
+  {
+    "study_only": "traces-study",
+    "theme": "pcb-red",
+    "appearance": "light",
+    "text_boxes": [
+      {
+        "text": "QSO CONFIRMATION",
+        "bounds": [
+          137,
+          131,
+          346,
+          151
+        ],
+        "contrast": 11.749
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          127,
+          179,
+          354,
+          222
+        ],
+        "contrast": 11.749
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          376,
+          173,
+          498,
+          193
+        ],
+        "contrast": 6.811
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          376,
+          192,
+          501,
+          220
+        ],
+        "contrast": 11.749
+      },
+      {
+        "text": "RIVERBEND  /  USA",
+        "bounds": [
+          127,
+          225,
+          375,
+          247
+        ],
+        "contrast": 7.394
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          127,
+          258,
+          485,
+          277
+        ],
+        "contrast": 11.749
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          127,
+          281,
+          507,
+          300
+        ],
+        "contrast": 6.811
+      }
+    ]
+  },
+  {
+    "study_only": "traces-study",
+    "theme": "pcb-white-silk",
+    "appearance": "dark",
+    "text_boxes": [
+      {
+        "text": "QSO CONFIRMATION",
+        "bounds": [
+          137,
+          131,
+          346,
+          151
+        ],
+        "contrast": 11.306
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          127,
+          179,
+          354,
+          222
+        ],
+        "contrast": 11.306
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          376,
+          173,
+          498,
+          193
+        ],
+        "contrast": 7.918
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          376,
+          192,
+          501,
+          220
+        ],
+        "contrast": 11.306
+      },
+      {
+        "text": "RIVERBEND  /  USA",
+        "bounds": [
+          127,
+          225,
+          375,
+          247
+        ],
+        "contrast": 9.95
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          127,
+          258,
+          485,
+          277
+        ],
+        "contrast": 11.306
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          127,
+          281,
+          507,
+          300
+        ],
+        "contrast": 7.918
+      }
+    ]
+  },
+  {
+    "study_only": "traces-study",
+    "theme": "pcb-white-silk",
+    "appearance": "light",
+    "text_boxes": [
+      {
+        "text": "QSO CONFIRMATION",
+        "bounds": [
+          137,
+          131,
+          346,
+          151
+        ],
+        "contrast": 12.056
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          127,
+          179,
+          354,
+          222
+        ],
+        "contrast": 12.056
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          376,
+          173,
+          498,
+          193
+        ],
+        "contrast": 6.296
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          376,
+          192,
+          501,
+          220
+        ],
+        "contrast": 12.056
+      },
+      {
+        "text": "RIVERBEND  /  USA",
+        "bounds": [
+          127,
+          225,
+          375,
+          247
+        ],
+        "contrast": 9.692
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          127,
+          258,
+          485,
+          277
+        ],
+        "contrast": 12.056
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          127,
+          281,
+          507,
+          300
+        ],
+        "contrast": 6.296
+      }
+    ]
+  },
+  {
+    "study_only": "assembly-study",
+    "theme": "pcb-purple-enig",
+    "appearance": "dark",
+    "text_boxes": [
+      {
+        "text": "QSO CONFIRMATION",
+        "bounds": [
+          137,
+          113,
+          346,
+          133
+        ],
+        "contrast": 12.365
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          127,
+          161,
+          354,
+          204
+        ],
+        "contrast": 12.365
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          376,
+          155,
+          498,
+          175
+        ],
+        "contrast": 8.985
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          376,
+          174,
+          501,
+          202
+        ],
+        "contrast": 12.365
+      },
+      {
+        "text": "RIVERBEND  /  USA",
+        "bounds": [
+          127,
+          207,
+          375,
+          229
+        ],
+        "contrast": 8.958
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          127,
+          240,
+          485,
+          259
+        ],
+        "contrast": 12.365
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          127,
+          263,
+          507,
+          282
+        ],
+        "contrast": 8.985
+      }
+    ]
+  },
+  {
+    "study_only": "assembly-study",
+    "theme": "pcb-purple-enig",
+    "appearance": "light",
+    "text_boxes": [
+      {
+        "text": "QSO CONFIRMATION",
+        "bounds": [
+          137,
+          113,
+          346,
+          133
+        ],
+        "contrast": 12.167
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          127,
+          161,
+          354,
+          204
+        ],
+        "contrast": 12.167
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          376,
+          155,
+          498,
+          175
+        ],
+        "contrast": 6.469
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          376,
+          174,
+          501,
+          202
+        ],
+        "contrast": 12.167
+      },
+      {
+        "text": "RIVERBEND  /  USA",
+        "bounds": [
+          127,
+          207,
+          375,
+          229
+        ],
+        "contrast": 6.599
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          127,
+          240,
+          485,
+          259
+        ],
+        "contrast": 12.167
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          127,
+          263,
+          507,
+          282
+        ],
+        "contrast": 6.469
+      }
+    ]
+  },
+  {
+    "study_only": "assembly-study",
+    "theme": "pcb-black-enig",
+    "appearance": "dark",
+    "text_boxes": [
+      {
+        "text": "QSO CONFIRMATION",
+        "bounds": [
+          137,
+          113,
+          346,
+          133
+        ],
+        "contrast": 13.66
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          127,
+          161,
+          354,
+          204
+        ],
+        "contrast": 13.66
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          376,
+          155,
+          498,
+          175
+        ],
+        "contrast": 10.121
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          376,
+          174,
+          501,
+          202
+        ],
+        "contrast": 13.66
+      },
+      {
+        "text": "RIVERBEND  /  USA",
+        "bounds": [
+          127,
+          207,
+          375,
+          229
+        ],
+        "contrast": 9.475
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          127,
+          240,
+          485,
+          259
+        ],
+        "contrast": 13.66
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          127,
+          263,
+          507,
+          282
+        ],
+        "contrast": 10.121
+      }
+    ]
+  },
+  {
+    "study_only": "assembly-study",
+    "theme": "pcb-black-enig",
+    "appearance": "light",
+    "text_boxes": [
+      {
+        "text": "QSO CONFIRMATION",
+        "bounds": [
+          137,
+          113,
+          346,
+          133
+        ],
+        "contrast": 11.433
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          127,
+          161,
+          354,
+          204
+        ],
+        "contrast": 11.433
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          376,
+          155,
+          498,
+          175
+        ],
+        "contrast": 5.775
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          376,
+          174,
+          501,
+          202
+        ],
+        "contrast": 11.433
+      },
+      {
+        "text": "RIVERBEND  /  USA",
+        "bounds": [
+          127,
+          207,
+          375,
+          229
+        ],
+        "contrast": 6.866
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          127,
+          240,
+          485,
+          259
+        ],
+        "contrast": 11.433
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          127,
+          263,
+          507,
+          282
+        ],
+        "contrast": 5.775
+      }
+    ]
+  },
+  {
+    "study_only": "assembly-study",
+    "theme": "pcb-red",
+    "appearance": "dark",
+    "text_boxes": [
+      {
+        "text": "QSO CONFIRMATION",
+        "bounds": [
+          137,
+          113,
+          346,
+          133
+        ],
+        "contrast": 11.58
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          127,
+          161,
+          354,
+          204
+        ],
+        "contrast": 11.58
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          376,
+          155,
+          498,
+          175
+        ],
+        "contrast": 8.209
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          376,
+          174,
+          501,
+          202
+        ],
+        "contrast": 11.58
+      },
+      {
+        "text": "RIVERBEND  /  USA",
+        "bounds": [
+          127,
+          207,
+          375,
+          229
+        ],
+        "contrast": 8.609
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          127,
+          240,
+          485,
+          259
+        ],
+        "contrast": 11.58
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          127,
+          263,
+          507,
+          282
+        ],
+        "contrast": 8.209
+      }
+    ]
+  },
+  {
+    "study_only": "assembly-study",
+    "theme": "pcb-red",
+    "appearance": "light",
+    "text_boxes": [
+      {
+        "text": "QSO CONFIRMATION",
+        "bounds": [
+          137,
+          113,
+          346,
+          133
+        ],
+        "contrast": 11.749
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          127,
+          161,
+          354,
+          204
+        ],
+        "contrast": 11.749
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          376,
+          155,
+          498,
+          175
+        ],
+        "contrast": 6.811
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          376,
+          174,
+          501,
+          202
+        ],
+        "contrast": 11.749
+      },
+      {
+        "text": "RIVERBEND  /  USA",
+        "bounds": [
+          127,
+          207,
+          375,
+          229
+        ],
+        "contrast": 7.394
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          127,
+          240,
+          485,
+          259
+        ],
+        "contrast": 11.749
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          127,
+          263,
+          507,
+          282
+        ],
+        "contrast": 6.811
+      }
+    ]
+  },
+  {
+    "study_only": "assembly-study",
+    "theme": "pcb-white-silk",
+    "appearance": "dark",
+    "text_boxes": [
+      {
+        "text": "QSO CONFIRMATION",
+        "bounds": [
+          137,
+          113,
+          346,
+          133
+        ],
+        "contrast": 11.306
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          127,
+          161,
+          354,
+          204
+        ],
+        "contrast": 11.306
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          376,
+          155,
+          498,
+          175
+        ],
+        "contrast": 7.918
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          376,
+          174,
+          501,
+          202
+        ],
+        "contrast": 11.306
+      },
+      {
+        "text": "RIVERBEND  /  USA",
+        "bounds": [
+          127,
+          207,
+          375,
+          229
+        ],
+        "contrast": 9.95
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          127,
+          240,
+          485,
+          259
+        ],
+        "contrast": 11.306
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          127,
+          263,
+          507,
+          282
+        ],
+        "contrast": 7.918
+      }
+    ]
+  },
+  {
+    "study_only": "assembly-study",
+    "theme": "pcb-white-silk",
+    "appearance": "light",
+    "text_boxes": [
+      {
+        "text": "QSO CONFIRMATION",
+        "bounds": [
+          137,
+          113,
+          346,
+          133
+        ],
+        "contrast": 12.056
+      },
+      {
+        "text": "WA4XAB",
+        "bounds": [
+          127,
+          161,
+          354,
+          204
+        ],
+        "contrast": 12.056
+      },
+      {
+        "text": "TO STATION",
+        "bounds": [
+          376,
+          155,
+          498,
+          175
+        ],
+        "contrast": 6.296
+      },
+      {
+        "text": "KA0XTT",
+        "bounds": [
+          376,
+          174,
+          501,
+          202
+        ],
+        "contrast": 12.056
+      },
+      {
+        "text": "RIVERBEND  /  USA",
+        "bounds": [
+          127,
+          207,
+          375,
+          229
+        ],
+        "contrast": 9.692
+      },
+      {
+        "text": "06 DEC 2026 / 14:30Z / 20 M CW",
+        "bounds": [
+          127,
+          240,
+          485,
+          259
+        ],
+        "contrast": 12.056
+      },
+      {
+        "text": "14.032 MHz / SENT 579 / RCVD 599",
+        "bounds": [
+          127,
+          263,
+          507,
+          282
+        ],
+        "contrast": 6.296
+      }
+    ]
+  }
+]

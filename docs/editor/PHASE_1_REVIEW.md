@@ -39,7 +39,7 @@ For item 1 the downloaded file’s SHA-256 is `07221c021a3ab5d741abec3ae4d047024
 | Rust, web/scribe-wasm | 6 | 0 |
 | Playwright Chromium | 143 | 20 |
 
-The 20 new browser tests cover five workflows on each of Pages, packaged web, desktop and Android. The last two use Chromium with the packaged assets and a simulated Tauri bridge, including Android’s native-save return. These tests exercise the host paths. Physical-device interaction was outside this run. The Pages build also compares native and WASM pixels and SVG, and the browser WASM passed the pinned reproducible-build check. The draft’s [Checks tab](https://github.com/mattdrum/Scribe/pull/99/checks) identifies the exact commit for the hosted jobs.
+The 20 new browser tests cover five workflows on each of Pages, packaged web, desktop and Android. The last two use Chromium with the packaged assets and a simulated Tauri bridge, including Android’s native-save return. These tests exercise the host paths. The Android file-reopen regression also delays WASM startup and selects the saved receipt while the startup example is pending. Physical-device interaction was outside this run. The Pages build also compares native and WASM pixels and SVG, and the browser WASM passed the pinned reproducible-build check. The draft’s [Checks tab](https://github.com/mattdrum/Scribe/pull/99/checks) identifies the exact commit for the hosted jobs.
 
 Each shipping WASM adapter passed 230 scoped edit/save/reload cases over 46 placed-object kinds, 225 direct object edits, 20 additional 3D projection edits and five shared-definition edits. The 75-byte custom symbol, compressed frames, unknown neighbours and signature decisions also run through both adapters. [Engine proof](audit-scripts/engine-proof.mjs)
 

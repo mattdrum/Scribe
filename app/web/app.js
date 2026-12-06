@@ -500,16 +500,16 @@ function canReplace() {
   return !editor.hasDrawingEdits() || window.confirm("Replace this drawing and discard its unsaved edits?");
 }
 
-let exampleRequest = 0;
-async function openExample(item, navigate = true) {
-  const request = ++exampleRequest;
+let openRequest = 0;
+async function openExample(item, navigate = true, { startup = false } = {}) {
+  const request = startup ? openRequest : ++openRequest;
   const url = location.href;
   const bytes = await fetchBytes("examples/" + item.file, inputLimit());
   let extra = null;
   if (item.template) {
     extra = await fetchBytes("examples/" + item.template, inputLimit());
   }
-  if (request !== exampleRequest || url !== location.href) return;
+  if (request !== openRequest || url !== location.href) return;
   await openBytes(bytes, item.id, extra, { transferComplete: true, example: item.id, navigate });
   paintGrid();
 }
@@ -623,8 +623,12 @@ function showOpenError(err) {
 async function openLocalFile(f) {
   const fromSend = location.hash === "#send";
   if (!f || !canReplace()) return;
+  const request = ++openRequest;
   try {
-    await openBytes(await readFileBytes(f, inputLimit()), f.name, null, { transferComplete: true, navigate: !fromSend });
+    await coreReady;
+    const bytes = await readFileBytes(f, inputLimit());
+    if (request !== openRequest) return;
+    await openBytes(bytes, f.name, null, { transferComplete: true, navigate: !fromSend });
     if (fromSend) {
       const url = new URL(location.href);
       url.searchParams.delete("example");
@@ -886,24 +890,27 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js", { type: "module" }).catch(() => {});
 }
 
-loadCore().then(async () => {
+const coreReady = loadCore();
+coreReady.then(async () => {
   await desktopReady;
   for (const id of ["newdoc", "file", "paste", "scan"]) $(id).disabled = false;
   for (const button of document.querySelectorAll("[data-open-file]")) button.disabled = false;
   await loadCatalog();
   const responseToken = new URLSearchParams(location.search).get("response");
-  if (responseToken) {
+  if (responseToken && !openRequest) {
     const card = await reviewedCard(responseToken);
-    const {bytes} = card;
-    const view = viewOf(bytes, 0, 0, null);
-    current = {...card, view, extra: null, page: 0, transferComplete: true};
-    show(view, bytes);
-    editor.onOpened();
+    if (!openRequest) {
+      const {bytes} = card;
+      const view = viewOf(bytes, 0, 0, null);
+      current = {...card, view, extra: null, page: 0, transferComplete: true};
+      show(view, bytes);
+      editor.onOpened();
+    }
   }
   const id = new URLSearchParams(location.search).get("example");
-  if (!responseToken && id) {
+  if (!responseToken && id && !openRequest) {
     const item = catalog.find((c) => c.id === id);
-    if (item) await openExample(item, !location.hash);
+    if (item) await openExample(item, !location.hash, { startup: true });
   }
   if (location.hash) route(false);
   const url = new URL(location.href);
@@ -914,10 +921,11 @@ loadCore().then(async () => {
   }
   // Tauri: a file opened from the OS is handed over as base64.
   const tauri = window.__TAURI_INTERNALS__;
-  if (!responseToken && tauri && tauri.invoke) {
+  if (!responseToken && tauri?.invoke && !openRequest) {
     try {
       const b64 = await tauri.invoke("opened_file");
-      if (b64) await openBytes(readBase64Bytes(b64, inputLimit()), "opened", null, { transferComplete: true });
+      if (b64 && !openRequest)
+        await openBytes(readBase64Bytes(b64, inputLimit()), "opened", null, { transferComplete: true });
     } catch (err) { showOpenError(err); }
   }
   if (nativeRadio) {

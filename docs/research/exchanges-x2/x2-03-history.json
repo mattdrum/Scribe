@@ -1,0 +1,613 @@
+{
+  "id": "X2-03",
+  "title": "Two threads at the relief desk",
+  "objects": [
+    {
+      "key": "form-1",
+      "author": "KA0XTT",
+      "kind": "original",
+      "body": "Please deliver six exercise log pads.",
+      "id8": "6c2a85662c34cf57",
+      "digest": "6c2a85662c34cf57b94feba583ad356337c2646bf28ee42c5e8178bbc3c0f3cf",
+      "sha256": "402d551036cf5576f93c79ec9fa0aad230f82209f693607aa4a4ad8d50753870",
+      "bytes": 134,
+      "stream_b64": "ASABcgqgAQMMS0EwWFRUuZ14cUQBAAEKAQAbQfBvBY25D4mF0PVk6AIEkpkBABUHHNyGkCD0ZISMAwAVUHcXfP3d9NOmUAQAEzr/UWo/w0zXcAWCJQaEPAcAJVcrBIax8SQ3aW9Aolqvzo4KzQgEot0G5rQGCQSi3QbmtAYKAAlfh6iA3LY=",
+      "signature": "unsigned",
+      "refs": []
+    },
+    {
+      "key": "form-2",
+      "author": "WA4XAB",
+      "kind": "reply",
+      "body": "Six exercise pads available.",
+      "id8": "a01e22539a94649e",
+      "digest": "a01e22539a94649e2dabc9713d7ebd8b78c303387cd0597e19155f66081555bc",
+      "sha256": "4811d70d053c3e062175f3902d7aeca284814f38c224c95baf28ae61d1c5770a",
+      "bytes": 205,
+      "stream_b64": "ASABcAkYbCqFZiw0z1c/PHIKoAEDDFdBNFhBQux6eKoBRAEAAQ4BABtB8G8FjbkPiYXQ9WToAgSSmQEAFQcc3IaQIPRkhIwDABVQdxd8/d3006ZQBAATOv9Raj/DTNdwBYIlBoQ8BwAlVysEhrHxJDdpb0CiWq/OjgrNCASi3QbmtAYJBKLdBua0BgoACV+HqIALAB1eM+3gOoMw7pSKahUxgAwADFdBNFhBQg0AEULlpANg6lGyDwEAISwkpq+puHtIODafOm5PrQglaw==",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "reply",
+          "parent": "form-1",
+          "id8": "6c2a85662c34cf57"
+        }
+      ]
+    },
+    {
+      "key": "form-3",
+      "author": "KA0XTT",
+      "kind": "annotation",
+      "body": "Use the west exercise desk.",
+      "id8": "8c80831a27c3f3a4",
+      "digest": "8c80831a27c3f3a4cdb67d6d3bdaa8be3365bd29c95af2e3ab6df0de0db60eac",
+      "sha256": "1e2a7e7a7e7f9e85b567b616394e09ba246e8f9993b301149015a00690d270b1",
+      "bytes": 205,
+      "stream_b64": "ASABcAlYoB4iU5qUZJ4GrXIKoAEDDEtBMFhUVLmdeKoBRAEAAQ4BABtB8G8FjbkPiYXQ9WToAgSSmQEAFQcc3IaQIPRkhIwDABVQdxd8/d3006ZQBAATOv9Raj/DTNdwBYIlBoQ8BwAlVysEhrHxJDdpb0CiWq/OjgrNCASi3QbmtAYJBKLdBua0BgoACV+HqIALAB1nH/eeM3tDjuNfozUSYAwADEtBMFhUVA0AEULlpANg6lGyDwEAISwkpq+puHtIODafOm5ceQh//A==",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "annotate",
+          "parent": "form-2",
+          "id8": "a01e22539a94649e"
+        }
+      ]
+    },
+    {
+      "key": "form-4",
+      "author": "WA4XAB",
+      "kind": "correction proposal",
+      "body": "Correction to the desk label: West Two.",
+      "id8": "203baf1669e00db0",
+      "digest": "203baf1669e00db0ce829fcf0d3fd9035b69c15e47e9067dda91ab9184bf4fd6",
+      "sha256": "9eb2f05d04cc7166a56e737c0cb8e0afd44b266762e785185db104d076e58473",
+      "bytes": 210,
+      "stream_b64": "ASABcAl4jICDGifD86R9dHIKoAEDDFdBNFhBQux6eK8BRAEAAQ4BABtB8G8FjbkPiYXQ9WToAgSSmQEAFQcc3IaQIPRkhIwDABVQdxd8/d3006ZQBAATOv9Raj/DTNdwBYIlBoQ8BwAlVysEhrHxJDdpb0CiWq/OjgrNCASi3QbmtAYJBKLdBua0BgoACV+HqIALACc+wr/zAZq5xGfdq+xUJKigoVyADAAMV0E0WEFCDQARQuWkA2DqUbIPAQAhLCSmr6m4e0g4Np86bmiW0CNz",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "supersede",
+          "parent": "form-3",
+          "id8": "8c80831a27c3f3a4"
+        }
+      ]
+    },
+    {
+      "key": "form-5",
+      "author": "KA0XTT",
+      "kind": "reply",
+      "body": "Copied West Two; this completes the desk exchange.",
+      "id8": "adb36a4b67d583aa",
+      "digest": "adb36a4b67d583aacb313968db41fda956bdc3afcde36cca1edf758de95aa719",
+      "sha256": "5ba7bc399646b0d97880e0b733b54e1543a9dfbb4b967e772d01f01f763304b1",
+      "bytes": 213,
+      "stream_b64": "ASABcAkYIDuvFmngDbBvv3IKoAEDDEtBMFhUVLmdeLIBRAEAAQ4BABtB8G8FjbkPiYXQ9WToAgSSmQEAFQcc3IaQIPRkhIwDABVQdxd8/d3006ZQBAATOv9Raj/DTNdwBYIlBoQ8BwAlVysEhrHxJDdpb0CiWq/OjgrNCASi3QbmtAYJBKLdBua0BgoACV+HqIALAC0+tcK+Z0bY0SN5XPBy/oEtzU8XATYxDAAMS0EwWFRUDQARQuWkA2DqUbIPAQAhLCSmr6m4e0g4Np86bnPvgHoQ",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "reply",
+          "parent": "form-4",
+          "id8": "203baf1669e00db0"
+        }
+      ]
+    },
+    {
+      "key": "chat-1",
+      "author": "KA0XTT",
+      "kind": "chat",
+      "body": "Is the album at the hall?",
+      "id8": "b8ccf4cc594bb9c7",
+      "digest": "b8ccf4cc594bb9c75ae0bc6884625513531bc0b1bb6f5fb02e3e2dd580d4522e",
+      "sha256": "27a8ef08c4a605527c04f128706e8943ad8ec6a43c7809201f0fa2024cf6b3ea",
+      "bytes": 46,
+      "stream_b64": "ASEBcgqgAQMMS0EwWFRUuZ1IBZADjAEBLPNEEABgCh4XSo7EC4Kn0owdBqj61Q==",
+      "signature": "unsigned",
+      "refs": []
+    },
+    {
+      "key": "chat-2",
+      "author": "WA4XAB",
+      "kind": "chat",
+      "body": "Yes, on the west table.",
+      "id8": "47380c0ae2eb33d9",
+      "digest": "47380c0ae2eb33d9dc0ed8fa513c08bc8cd5edbbe3c04fef668c5139fb9397dd",
+      "sha256": "537064b31fb49d18bf893f45a666a7f11ec2b2718029d09462cd0048d496c74b",
+      "bytes": 57,
+      "stream_b64": "ASEBcAkYuMz0zFlLucf4y3IKoAEDDFdBNFhBQux6SAWQA4wBASzzRA4AYAoeE2xM39InWh46XMuu",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "reply",
+          "parent": "chat-1",
+          "id8": "b8ccf4cc594bb9c7"
+        }
+      ]
+    },
+    {
+      "key": "chat-3",
+      "author": "KA0XTT",
+      "kind": "chat",
+      "body": "Does it have the bridge print?",
+      "id8": "6521dfaa3e6df09a",
+      "digest": "6521dfaa3e6df09a2109e2912df54719cbb5671c50b96aac1509814146523b62",
+      "sha256": "2352d63b28dec33b2a8337c2a0baae4339bd07806c1d8ce6bdcba4a5fdd37019",
+      "bytes": 60,
+      "stream_b64": "ASEBcAkYRzgMCuLrM9m153IKoAEDDEtBMFhUVLmdSAWQA4wBASzzRBEAYAoeGUExjlx7P/3Ud5JsEPZ1",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "reply",
+          "parent": "chat-2",
+          "id8": "47380c0ae2eb33d9"
+        }
+      ]
+    },
+    {
+      "key": "chat-4",
+      "author": "WA4XAB",
+      "kind": "chat",
+      "body": "The east view is on page four.",
+      "id8": "bd6edfe03df1071d",
+      "digest": "bd6edfe03df1071db432334751273adf905455d43633c2c181f4539ea7299f75",
+      "sha256": "b4f999d227d746d5a4732178964d69523f84a1f11bd43d287fa1addc600297e6",
+      "bytes": 61,
+      "stream_b64": "ASEBcAkYZSHfqj5t8JpIxXIKoAEDDFdBNFhBQux6SAWQA4wBASzzRBIAYAoeG2L7PyGevZARS9WfHwh6dg==",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "reply",
+          "parent": "chat-3",
+          "id8": "6521dfaa3e6df09a"
+        }
+      ]
+    },
+    {
+      "key": "chat-5",
+      "author": "KA0XTT",
+      "kind": "chat",
+      "body": "Which edge shows the notch?",
+      "id8": "3eb5603dc90b2dcb",
+      "digest": "3eb5603dc90b2dcb5d84c7b49e8504f59dbb6291ccc1bd3341aa172bf53aa87d",
+      "sha256": "dac28277a8b1190e5299095b0e20c6d0eef473171ddcb2f20b20aa1c393b2769",
+      "bytes": 60,
+      "stream_b64": "ASEBcAkYvW7f4D3xBx2dhHIKoAEDDEtBMFhUVLmdSAWQA4wBASzzRBEAYAoeGWuH5W9BYI/FyrongAnt",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "reply",
+          "parent": "chat-4",
+          "id8": "bd6edfe03df1071d"
+        }
+      ]
+    },
+    {
+      "key": "chat-6",
+      "author": "WA4XAB",
+      "kind": "chat",
+      "body": "Look at the left post.",
+      "id8": "558bf91af671b561",
+      "digest": "558bf91af671b56151bb15bf69bd7fa9d0261e3bce6df5090594f4e3545d3d0d",
+      "sha256": "7d83dc80e2c9e2caed1a894035e16bedaf812760ff3841713d015bea1b5f2ad9",
+      "bytes": 57,
+      "stream_b64": "ASEBcAkYPrVgPckLLcu5v3IKoAEDDFdBNFhBQux6SAWQA4wBASzzRA4AYAoeE07H+RJ2JAW+eK+c",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "reply",
+          "parent": "chat-5",
+          "id8": "3eb5603dc90b2dcb"
+        }
+      ]
+    },
+    {
+      "key": "chat-7",
+      "author": "KA0XTT",
+      "kind": "chat",
+      "body": "I see the pencil tick there.",
+      "id8": "348dcad8f14a6e97",
+      "digest": "348dcad8f14a6e97a33de826ddf92e001da9c43bcd34c5bafbfb6852b23e5f3b",
+      "sha256": "ca60c929c4b3b43e15a0260440c04ce2df4c7e5b4fc920cf7a19288d8c3e8d69",
+      "bytes": 60,
+      "stream_b64": "ASEBcAkYVYv5GvZxtWECp3IKoAEDDEtBMFhUVLmdSAWQA4wBASzzRBEAYAoeGUjvZSIFVaXEUB+0gL4B",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "reply",
+          "parent": "chat-6",
+          "id8": "558bf91af671b561"
+        }
+      ]
+    },
+    {
+      "key": "chat-8",
+      "author": "WA4XAB",
+      "kind": "chat",
+      "body": "That marks the first evening.",
+      "id8": "58bb91d1c24481a3",
+      "digest": "58bb91d1c24481a31c98edf893cb94753bd45f1a772072ea122495e6b01564f7",
+      "sha256": "355b3490a27618c21308c38f3c34272009806b640a305e32107d3df38fd3a357",
+      "bytes": 59,
+      "stream_b64": "ASEBcAkYNI3K2PFKbpfdw3IKoAEDDFdBNFhBQux6SAWQA4wBASzzRBAAYAoeF2JVuu56WYgppnVAbJE=",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "reply",
+          "parent": "chat-7",
+          "id8": "348dcad8f14a6e97"
+        }
+      ]
+    },
+    {
+      "key": "chat-9",
+      "author": "KA0XTT",
+      "kind": "chat",
+      "body": "Shall we keep both captions?",
+      "id8": "ef4d0c6167e2af44",
+      "digest": "ef4d0c6167e2af44665d8e319099b5133d6d8da9878e3c41034436c4c57cfd3a",
+      "sha256": "d475ec31d9fbf4f9d0df6e8b309a5b9e4b350cf24fc8686d9dc1998c73137f51",
+      "bytes": 62,
+      "stream_b64": "ASEBcAkYWLuR0cJEgaN4QXIKoAEDDEtBMFhUVLmdSAWQA4wBASzzRBMAYAoeHV29z3ZLAChNfG/ZuAuwjUM=",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "reply",
+          "parent": "chat-8",
+          "id8": "58bb91d1c24481a3"
+        }
+      ]
+    },
+    {
+      "key": "chat-10",
+      "author": "WA4XAB",
+      "kind": "chat",
+      "body": "Yes, keep the dates with both.",
+      "id8": "841e2bee84fa40fa",
+      "digest": "841e2bee84fa40faf74d9c9da75d71c41d1fcaece525a451875b1b9c261731f1",
+      "sha256": "e17b6477c7268a18e21b31365656ac64a20c80cd3378324ae95467a839830683",
+      "bytes": 61,
+      "stream_b64": "ASEBcAkY700MYWfir0TVT3IKoAEDDFdBNFhBQux6SAWQA4wBASzzRBIAYAoeG2xM1zwAApBEzwjYflBTwg==",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "reply",
+          "parent": "chat-9",
+          "id8": "ef4d0c6167e2af44"
+        }
+      ]
+    }
+  ],
+  "form": {
+    "steps": 5,
+    "object_B": 967,
+    "direct_total_B": 1012,
+    "one_relay_last_leg_B": 1047,
+    "three_relay_last_leg_B": 1117,
+    "three_relay_all_four_legs_B": 4258,
+    "parent_fetches": [
+      {
+        "asker": "KE3XKL",
+        "target": "form-4",
+        "fetch_hex": "c901c0203baf1669e00db0",
+        "control_B": 11,
+        "answer_from": "KC2XDE",
+        "path": [
+          "KC2XDE"
+        ],
+        "object_bytes": 210,
+        "wrapper_B": 16,
+        "requested_by_child": "form-5",
+        "next_missing_in_this_branch": "form-3",
+        "response_sha256": "9eb2f05d04cc7166a56e737c0cb8e0afd44b266762e785185db104d076e58473",
+        "visible_objects_in_this_branch": 2,
+        "request_cycle": 0,
+        "answer_cycles": [
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "asker": "KE3XKL",
+        "target": "form-3",
+        "fetch_hex": "c901c08c80831a27c3f3a4",
+        "control_B": 11,
+        "answer_from": "KC2XDE",
+        "path": [
+          "KC2XDE"
+        ],
+        "object_bytes": 205,
+        "wrapper_B": 16,
+        "requested_by_child": "form-4",
+        "next_missing_in_this_branch": "form-2",
+        "response_sha256": "1e2a7e7a7e7f9e85b567b616394e09ba246e8f9993b301149015a00690d270b1",
+        "visible_objects_in_this_branch": 3,
+        "request_cycle": 4,
+        "answer_cycles": [
+          5,
+          6
+        ]
+      },
+      {
+        "asker": "KE3XKL",
+        "target": "form-2",
+        "fetch_hex": "c901c0a01e22539a94649e",
+        "control_B": 11,
+        "answer_from": "KC2XDE",
+        "path": [
+          "KC2XDE"
+        ],
+        "object_bytes": 205,
+        "wrapper_B": 16,
+        "requested_by_child": "form-3",
+        "next_missing_in_this_branch": "form-1",
+        "response_sha256": "4811d70d053c3e062175f3902d7aeca284814f38c224c95baf28ae61d1c5770a",
+        "visible_objects_in_this_branch": 4,
+        "request_cycle": 7,
+        "answer_cycles": [
+          8,
+          9
+        ]
+      },
+      {
+        "asker": "KE3XKL",
+        "target": "form-1",
+        "fetch_hex": "c901c06c2a85662c34cf57",
+        "control_B": 11,
+        "answer_from": "KC2XDE",
+        "path": [
+          "KC2XDE"
+        ],
+        "object_bytes": 134,
+        "wrapper_B": 16,
+        "requested_by_child": "form-2",
+        "next_missing_in_this_branch": null,
+        "response_sha256": "402d551036cf5576f93c79ec9fa0aad230f82209f693607aa4a4ad8d50753870",
+        "visible_objects_in_this_branch": 5,
+        "request_cycle": 10,
+        "answer_cycles": [
+          11,
+          12
+        ]
+      }
+    ],
+    "late_repair_B": 862,
+    "new_history_attachment_B": 0,
+    "cycle_end_elapsed_s": 1170
+  },
+  "chat": {
+    "steps": 10,
+    "object_B": 583,
+    "direct_total_B": 673,
+    "one_relay_last_leg_B": 743,
+    "three_relay_last_leg_B": 883,
+    "three_relay_all_four_legs_B": 3112,
+    "parent_fetches": [
+      {
+        "asker": "KE3XKL",
+        "target": "chat-9",
+        "fetch_hex": "c901c0ef4d0c6167e2af44",
+        "control_B": 11,
+        "answer_from": "KC2XDE",
+        "path": [
+          "KC2XDE"
+        ],
+        "object_bytes": 62,
+        "wrapper_B": 16,
+        "requested_by_child": "chat-10",
+        "next_missing_in_this_branch": "chat-8",
+        "response_sha256": "d475ec31d9fbf4f9d0df6e8b309a5b9e4b350cf24fc8686d9dc1998c73137f51",
+        "visible_objects_in_this_branch": 2,
+        "request_cycle": 0,
+        "answer_cycles": [
+          1
+        ]
+      },
+      {
+        "asker": "KE3XKL",
+        "target": "chat-8",
+        "fetch_hex": "c901c058bb91d1c24481a3",
+        "control_B": 11,
+        "answer_from": "KC2XDE",
+        "path": [
+          "KC2XDE"
+        ],
+        "object_bytes": 59,
+        "wrapper_B": 16,
+        "requested_by_child": "chat-9",
+        "next_missing_in_this_branch": "chat-7",
+        "response_sha256": "355b3490a27618c21308c38f3c34272009806b640a305e32107d3df38fd3a357",
+        "visible_objects_in_this_branch": 3,
+        "request_cycle": 2,
+        "answer_cycles": [
+          3
+        ]
+      },
+      {
+        "asker": "KE3XKL",
+        "target": "chat-7",
+        "fetch_hex": "c901c0348dcad8f14a6e97",
+        "control_B": 11,
+        "answer_from": "KC2XDE",
+        "path": [
+          "KC2XDE"
+        ],
+        "object_bytes": 60,
+        "wrapper_B": 16,
+        "requested_by_child": "chat-8",
+        "next_missing_in_this_branch": "chat-6",
+        "response_sha256": "ca60c929c4b3b43e15a0260440c04ce2df4c7e5b4fc920cf7a19288d8c3e8d69",
+        "visible_objects_in_this_branch": 4,
+        "request_cycle": 4,
+        "answer_cycles": [
+          5
+        ]
+      },
+      {
+        "asker": "KE3XKL",
+        "target": "chat-6",
+        "fetch_hex": "c901c0558bf91af671b561",
+        "control_B": 11,
+        "answer_from": "KC2XDE",
+        "path": [
+          "KC2XDE"
+        ],
+        "object_bytes": 57,
+        "wrapper_B": 16,
+        "requested_by_child": "chat-7",
+        "next_missing_in_this_branch": "chat-5",
+        "response_sha256": "7d83dc80e2c9e2caed1a894035e16bedaf812760ff3841713d015bea1b5f2ad9",
+        "visible_objects_in_this_branch": 5,
+        "request_cycle": 6,
+        "answer_cycles": [
+          7
+        ]
+      },
+      {
+        "asker": "KE3XKL",
+        "target": "chat-5",
+        "fetch_hex": "c901c03eb5603dc90b2dcb",
+        "control_B": 11,
+        "answer_from": "KC2XDE",
+        "path": [
+          "KC2XDE"
+        ],
+        "object_bytes": 60,
+        "wrapper_B": 16,
+        "requested_by_child": "chat-6",
+        "next_missing_in_this_branch": "chat-4",
+        "response_sha256": "dac28277a8b1190e5299095b0e20c6d0eef473171ddcb2f20b20aa1c393b2769",
+        "visible_objects_in_this_branch": 6,
+        "request_cycle": 8,
+        "answer_cycles": [
+          9
+        ]
+      },
+      {
+        "asker": "KE3XKL",
+        "target": "chat-4",
+        "fetch_hex": "c901c0bd6edfe03df1071d",
+        "control_B": 11,
+        "answer_from": "KC2XDE",
+        "path": [
+          "KC2XDE"
+        ],
+        "object_bytes": 61,
+        "wrapper_B": 16,
+        "requested_by_child": "chat-5",
+        "next_missing_in_this_branch": "chat-3",
+        "response_sha256": "b4f999d227d746d5a4732178964d69523f84a1f11bd43d287fa1addc600297e6",
+        "visible_objects_in_this_branch": 7,
+        "request_cycle": 10,
+        "answer_cycles": [
+          11
+        ]
+      },
+      {
+        "asker": "KE3XKL",
+        "target": "chat-3",
+        "fetch_hex": "c901c06521dfaa3e6df09a",
+        "control_B": 11,
+        "answer_from": "KC2XDE",
+        "path": [
+          "KC2XDE"
+        ],
+        "object_bytes": 60,
+        "wrapper_B": 16,
+        "requested_by_child": "chat-4",
+        "next_missing_in_this_branch": "chat-2",
+        "response_sha256": "2352d63b28dec33b2a8337c2a0baae4339bd07806c1d8ce6bdcba4a5fdd37019",
+        "visible_objects_in_this_branch": 8,
+        "request_cycle": 12,
+        "answer_cycles": [
+          13
+        ]
+      },
+      {
+        "asker": "KE3XKL",
+        "target": "chat-2",
+        "fetch_hex": "c901c047380c0ae2eb33d9",
+        "control_B": 11,
+        "answer_from": "KC2XDE",
+        "path": [
+          "KC2XDE"
+        ],
+        "object_bytes": 57,
+        "wrapper_B": 16,
+        "requested_by_child": "chat-3",
+        "next_missing_in_this_branch": "chat-1",
+        "response_sha256": "537064b31fb49d18bf893f45a666a7f11ec2b2718029d09462cd0048d496c74b",
+        "visible_objects_in_this_branch": 9,
+        "request_cycle": 14,
+        "answer_cycles": [
+          15
+        ]
+      },
+      {
+        "asker": "KE3XKL",
+        "target": "chat-1",
+        "fetch_hex": "c901c0b8ccf4cc594bb9c7",
+        "control_B": 11,
+        "answer_from": "KC2XDE",
+        "path": [
+          "KC2XDE"
+        ],
+        "object_bytes": 46,
+        "wrapper_B": 16,
+        "requested_by_child": "chat-2",
+        "next_missing_in_this_branch": null,
+        "response_sha256": "27a8ef08c4a605527c04f128706e8943ad8ec6a43c7809201f0fa2024cf6b3ea",
+        "visible_objects_in_this_branch": 10,
+        "request_cycle": 16,
+        "answer_cycles": [
+          17
+        ]
+      }
+    ],
+    "late_repair_B": 765,
+    "new_history_attachment_B": 0,
+    "cycle_end_elapsed_s": 1620
+  },
+  "arrival_order_at_relief": [
+    "form-5",
+    "chat-10"
+  ],
+  "local_views": [
+    "Two independent tips; previous objects unavailable.",
+    "On explicit request, fetch just the immediate missing parent. Newly admitted refs expose older gaps.",
+    "Walk each branch back to its root; keep arrival order distinct from causal order. A contested correction remains reviewable."
+  ],
+  "archive_capture": {
+    "station": "KC2XDE",
+    "reception": "Direct and complete for each authored step. Each directed exchange is monitored on the shared exercise channel.",
+    "ordered_objects": [
+      "form-1",
+      "form-2",
+      "form-3",
+      "form-4",
+      "form-5",
+      "chat-1",
+      "chat-2",
+      "chat-3",
+      "chat-4",
+      "chat-5",
+      "chat-6",
+      "chat-7",
+      "chat-8",
+      "chat-9",
+      "chat-10"
+    ]
+  },
+  "expected_after_tips": {
+    "station": "KE3XKL",
+    "focus": "relief desk",
+    "visible": [
+      "form-5",
+      "chat-10"
+    ],
+    "missing": [
+      "form-4",
+      "chat-9"
+    ],
+    "queued_requests": 0
+  }
+}

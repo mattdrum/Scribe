@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="appearance.css">
   <link rel="stylesheet" href="quill-monitor.css">
   <script src="appearance.js"></script>
+  <link rel="stylesheet" href="freehand/study.css">
 </head>
 <body class="app">
   <header class="top">
@@ -66,6 +67,8 @@
       <section class="panel">
         <h2>Draw</h2>
         <div class="tools" id="tools"></div>
+        <div id="arrow-options" hidden><label>Arrowheads <select id="arrow-head"><option value="single">Single</option><option value="double">Double</option><option value="none">None</option></select></label> <label><input type="checkbox" id="arrow-curved"> Curved shaft</label> <span id="arrow-guide" role="status"></span></div>
+        <button type="button" id="freehand-study">Freehand study</button>
         <p id="tool-hint" class="muted" aria-live="polite"></p>
         <div class="row">
           <button id="finish-points" type="button" hidden>Finish</button>

@@ -74,13 +74,14 @@ for (const asset of ["appearance.css", "appearance.js", "quill-monitor.css", "qu
 mkdirSync(join(dist, "examples/qsl_card"), {recursive:true});
 copyFileSync(join(root, "app/web/examples/qsl_card/qsl_card.sbrd"), join(dist, "examples/qsl_card/qsl_card.sbrd"));
 copyFileSync(join(root, "app/web/pages.mjs"), join(dist, "pages.mjs"));
-for (const name of ["editor-model.mjs","document-session.mjs","form-entry.mjs","form-record.mjs","signature-dialog.mjs","placement-properties.mjs"]) {
+for (const name of ["shape-tools.mjs","editor-model.mjs","document-session.mjs","form-entry.mjs","form-record.mjs","signature-dialog.mjs","placement-properties.mjs"]) {
   copyFileSync(join(root,"app/web",name),join(dist,name));
 }
 writeFileSync(join(dist,"model.js"),'export * from "./editor-model.mjs";\n');
 copyFileSync(join(root, "app/web/receive-input.mjs"), join(dist, "receive-input.mjs"));
 copyFileSync(join(root, "app/web/basemap.js"), join(dist, "basemap.js"));
 
+cpSync(join(root,"app/web/freehand"),join(dist,"freehand"),{recursive:true});
 cpSync(join(root, "app/web/radio"), join(dist, "radio"), {recursive: true});
 
 const catalog = JSON.parse(readFileSync(join(web, "samples.json"), "utf8"));

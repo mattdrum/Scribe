@@ -1,3 +1,4 @@
+import {arrowPath, circlePath} from "./shape-tools.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
 import { measureProjections } from "./model.js";
@@ -30,7 +31,7 @@ const $ = (id) => document.getElementById(id);
 const pageNav = createPageNav(showPage);
 const TOOLS = [
   ["select", "Select"], ["line", "Line"], ["polyline", "Polyline"], ["rect", "Rect"],
-  ["ellipse", "Ellipse"], ["arc", "Arc"], ["text", "Text"], ["arrow", "Arrow"],
+  ["ellipse", "Ellipse"], ["circle","Circle"], ["arc", "Arc"], ["text", "Text"], ["arrow", "Arrow"],
   ["icon", "Icon"], ["part", "Schematic"], ["pin", "Pin"], ["path", "Path"], ["chart", "Chart"],
   ["qr", "QR"], ["image", "Image"], ["dim", "Dim"],
 ];
@@ -38,6 +39,7 @@ const TOOLS = [
 const toolHints = {
   select: "Select · Tap an object to edit it or drag it to move. Tap again to cycle layers.",
   rect: "Rectangle · Drag from one corner to the opposite corner.",
+  circle: "Circle · Drag from its centre to its rim.",
   ellipse: "Ellipse · Drag across the area the ellipse should fill.",
   line: "Line · Drag from the start to the end.",
   arrow: "Arrow · Drag toward the arrowhead.",
@@ -413,6 +415,7 @@ function drawOverlay() {
     const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
     parts.push(`<rect x="${x}" y="${y}" width="${Math.abs(b[0] - a[0])}" height="${Math.abs(b[1] - a[1])}" class="marquee"/>`);
   }
+  if(state.draft?.kind==="bend"){const {a,b,control}=state.draft;parts.push(`<path d="M${a.join(" ")} Q${control.join(" ")} ${b.join(" ")}" fill="none" class="draft"/>`);}
   if (state.draft && state.draft.kind === "draw") {
     const a = state.draft.a, b = state.draft.b;
     parts.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="draft"/>`);
@@ -482,7 +485,7 @@ function finishDraw(ops) {
   state.draft = null;
   state.points = [];
   updateGuide();
-  refresh("Edited.");
+  return refresh("Edited.");
 }
 
 function onDown(ev) {
@@ -491,6 +494,9 @@ function onDown(ev) {
   if (!state.doc) return;
   if (cardForm.active) { cardForm.place(point(ev, false)); return; }
   const p = point(ev);
+  if (state.tool==="arrow" && state.draft?.kind==="bend") {
+    finishDraw(lineOps(state.draft.a,state.draft.b,true,p));return;
+  }
   if (state.tool === "part" || state.tool === "wire") {
     circuit.canvasClick(point(ev, false));
     return;
@@ -621,6 +627,7 @@ function onMove(ev) {
     applyDrag(p);
     return;
   }
+  if(state.draft?.kind==="bend"){state.draft.control=point(ev);drawOverlay();return;}
   if (state.draft && state.draft.kind === "draw") {
     state.draft.b = p;
     drawOverlay();
@@ -706,7 +713,7 @@ function onUp(ev) {
     refresh(state.viewOnly ? "Moved on this screen." : "Edited.");
     return;
   }
-  if (!state.draft) return;
+  if (!state.draft || state.draft.kind==="bend") return;
   const p = point(ev);
   if (state.draft.kind === "marquee") {
     const a = state.draft.a, b = state.draft.b;
@@ -724,20 +731,20 @@ function onUp(ev) {
   if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 2) return;
   const width = Math.max(1, Number($("width").value) || state.width);
   state.width = width;
+  if(state.tool==="arrow" && $("arrow-curved").checked){
+    state.draft={kind:"bend",a,b,control:[(a[0]+b[0])/2,(a[1]+b[1])/2]};
+    $("arrow-guide").textContent="Tap the control point.";drawOverlay();return;
+  }
+  if(state.tool==="circle"){finishDraw(objectOps(a[0],a[1],0,[["FILL",state.fill],["STROKE",state.stroke],["WIDTH",state.width],circlePath([0,0],[b[0]-a[0],b[1]-a[1]])]));return;}
   if (state.tool === "line" || state.tool === "arrow") finishDraw(lineOps(a, b, state.tool === "arrow"));
   else if (state.tool === "rect" || state.tool === "ellipse") finishDraw(boxOps(a, b, state.tool));
   else if (state.tool === "dim") finishDraw([["XOP", 64, { $hex: dimHex(a, b) }]]);
 }
 
-function lineOps(a, b, arrow) {
-  const cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
-  const len = Math.max(1, Math.hypot(b[0] - a[0], b[1] - a[1]));
-  const rot = Math.round(Math.atan2(b[1] - a[1], b[0] - a[0]) / (Math.PI * 2) * 1024);
-  const inner = [["STROKE", state.stroke], ["FILL", 0], ["WIDTH", state.width]];
-  if (arrow) inner.push(["MARKERS", 0, 1, 14]);
-  inner.push(["MOVE", [Math.trunc(-len / 2), 0]], ["LINE", [Math.trunc(len / 2), 0]]);
-  if (arrow) inner.push(["MARKERS", 0, 0, 0]);
-  return objectOps(cx, cy, rot, inner);
+function lineOps(a,b,arrow,control=null) {
+  const local=p=>[p[0]-a[0],p[1]-a[1]];
+  const shaft=arrow?arrowPath([0,0],local(b),$("arrow-head").value,control && local(control)):[["MOVE",[0,0]],["LINE",local(b)]];
+  return objectOps(a[0],a[1],0,[["STROKE",state.stroke],["FILL",0],["WIDTH",state.width],...shaft]);
 }
 
 function boxOps(a, b, kind) {
@@ -1254,6 +1261,8 @@ function renderLibraries() {
 }
 
 function markTool() {
+  $("arrow-options").hidden=state.tool!=="arrow";
+  $("arrow-guide").textContent=$("arrow-curved").checked?"Drag tail to head, then tap the control point.":"Drag tail to head.";
   state.cycle = null;
   updateGuide();
   document.querySelectorAll("#tools button").forEach((button) => {
@@ -1288,6 +1297,18 @@ function cancelPoints() {
 }
 
 function buildTools() {
+  $("freehand-study").onclick=async()=>{
+    const session=state.session;
+    if(!session || state.viewOnly)return;
+    const {openFreehand}=await import("./freehand/dialog.mjs");
+    const h=state.doc.chunks.find(c=>c.type==="H");
+    if(!h || state.session!==session)return;
+    const encode=doc=>state.api.encode(JSON.stringify(doc));
+    const render=ops=>JSON.parse(state.api.receiver_view(encode({...blankDoc(h.w,h.h),chunks:[{...h,bg:2},{type:"D",pass:0,cmode:0,ops}]}),0,0,0,1,0)).svg;
+    openFreehand({width:h.w,height:h.h,encode,render,background:()=>receiver(state.bytes,0).svg,
+      accept:ops=>state.session===session && finishDraw(ops),undo:()=>{if(state.session===session)undo();}});
+  };
+  $("arrow-curved").onchange=()=>{state.draft=null;markTool();drawOverlay();};
   const host = $("tools");
   for (const [id, label] of TOOLS) {
     const button = document.createElement("button");

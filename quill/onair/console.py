@@ -1,4 +1,4 @@
-"""A human at a local Linux console owns each test burst, including every ACK."""
+"""A human at a local Linux console owns each test burst, with optional locally armed narrow ACK replies."""
 
 import argparse
 import contextlib
@@ -26,13 +26,15 @@ import numpy as np
 from . import audio, guard, logbook, profiles
 from quill.modem.lanes import scan, COMPACT_WIRE
 from quill.modem.station import Receiver
-from no_net import Heartbeat, Message
-from transport import ACK, CRC
+from no_net import ADDRESS, DIRECT, REPLY, Heartbeat, Message, read_call
+from transport import ACK, COMPACT, CRC
 
 COMMANDS = """arm | disarm | quit
 peer NET SOURCE                     select a locally agreed station binding
 load DEST FIRST_OBJECT TEXT_FILE    prepare a readable directed message
-listen LANE data|ack              receive one 26-second scheduled grant
+load-scribe DEST FIRST_OBJECT FILE   prepare a validated binary SCRIBE stream
+auto-ack CALL LANE | auto-ack off    authorize a locally controlled interrogator
+listen LANE data|ack [final]         receive one 26-second grant, final closes an auto reply
 send BURST_ID LANE data INDEX [final]   one prepared fragment
 send BURST_ID LANE ack|identity|tone|two-tone [final]
 send BURST_ID LANE id              identify and close the local communication
@@ -197,6 +199,7 @@ class Console:
         self.ack = None
         self.used = set()
         self.armed = False
+        self.auto_peer = None
         self.lockout = False
         self.used_s = 0.0
         self.start = time.monotonic()
@@ -217,7 +220,30 @@ class Console:
             **fields,
         )
 
-    def listen(self, lane, mode):
+    def disarm(self):
+        self.armed = False
+        self.auto_peer = None
+
+    def eligible_reply(self, event, lane):
+        if not self.armed or self.auto_peer is None or self.auto_peer[1] != lane:
+            return False
+        # Fragment zero carries the directed envelope. Until it arrives, a compact
+        # binding alone cannot distinguish the addressed interrogator and recipient.
+        assembly = self.rx.inbox.objects[event["key"]]
+        first = assembly.parts.get(0, b"")
+        if len(first) < ADDRESS.size:
+            return False
+        kind, src, dst, number, hops = ADDRESS.unpack_from(first)
+        return (
+            kind in (DIRECT, REPLY)
+            and hops == 0
+            and number == event["key"][2]
+            and read_call(src) == self.auto_peer[0]
+            and read_call(dst) == self.cfg["call"]
+        )
+
+    def listen(self, lane, mode, final=False):
+        reply = None
         wire = {"data": COMPACT_WIRE, "ack": ACK.size + CRC.size}[mode]
         if mode == "data":
             self.ack = None
@@ -231,6 +257,8 @@ class Console:
             event = self.rx.accept(received)
             if event["kind"] == "data":
                 self.ack = event["ack"]
+                if self.eligible_reply(event, lane):
+                    reply = self.ack
                 if event.get("body") is not None:
                     message = Message.unpack(event["body"])
                     print(
@@ -249,17 +277,27 @@ class Console:
                 snr_db=received.snr_db,
             )
 
-    def send(self, burst, lane, mode, index=None, final=False):
+        if reply is not None:
+            self.send("auto-" + uuid.uuid4().hex, lane, "ack", final=final, reply=reply)
+
+    def send(self, burst, lane, mode, index=None, final=False, *, reply=None):
         if self.lockout or not self.armed or not local_console():
             raise ValueError("TX requires the armed active local console")
         profiles.confirm(self.cfg["rig"], self.cfg, self.args.dial_hz)
         if burst in self.used or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", burst):
             raise ValueError("choose a unique burst ID for this exchange")
+        automatic = reply is not None
+        if automatic and (
+            mode != "ack" or self.auto_peer is None or lane != self.auto_peer[1]
+        ):
+            raise ValueError(
+                "only locally authorized ACK replies can use automatic control"
+            )
         packet = None
         if mode == "ack":
             if self.ack is None:
                 raise ValueError("no bound incoming DATA available to acknowledge")
-            packet = self.ack
+            packet = reply if automatic else self.ack
         elif mode == "identity":
             packet = Heartbeat(self.cfg["call"], self.cfg["grid"], 0).pack()
         elif mode == "data":
@@ -269,7 +307,7 @@ class Console:
         final = final or mode == "id"
         common = dict(burst=burst, lane=lane, mode=mode)
         # Confirm before listening so a slow prompt cannot stale the clear-channel check.
-        if input(f"{mode} on lane {lane}. Type SEND: ") != "SEND":
+        if not automatic and input(f"{mode} on lane {lane}. Type SEND: ") != "SEND":
             return
         now = time.monotonic()
         placement = id_placement(now, self.id_epoch, final, self.cfg["burst_limit_s"])
@@ -281,9 +319,22 @@ class Console:
             or self.args.dial_hz + spec.high > self.args.segment_high
         ):
             raise ValueError("emission exceeds approved edges or 2.8 kHz")
+        if automatic and (
+            not spec.width <= 500
+            or not any(
+                lo <= self.args.segment_low < self.args.segment_high <= hi
+                for lo, hi in profiles.BANDS
+            )
+        ):
+            raise ValueError(
+                "automatic ACK requires at most 500 Hz in the selected US data segment"
+            )
         duration = len(samples) / audio.RATE
         busy, ratio = audio.busy(record(self.cfg, 2), self.cfg["quiet_band_rms"], lane)
         override = ""
+        if busy and automatic:
+            self.log("busy-block", state="automatic", **common)
+            return
         if busy:
             reason = input(
                 f"Busy ({ratio:.1f}x quiet RMS). Type OVERRIDE and a reason or return: "
@@ -310,7 +361,12 @@ class Console:
                 "ID came due while waiting. Repeat the grant for an identified burst"
             )
         self.used.add(burst)
-        self.log("start", state="requested", override=override, **common)
+        self.log(
+            "start",
+            state="automatic" if automatic else "requested",
+            override=override,
+            **common,
+        )
         self.used_s += limit  # Reserve before starting. Failures cannot restore unobserved airtime.
         self.armed = False
         self.open_exchange = True
@@ -322,10 +378,13 @@ class Console:
             self.used_s -= max(0.0, limit - elapsed)
             self.armed = True
             if final:
+                self.auto_peer = None
                 self.open_exchange = False
                 self.id_epoch = None
             elif placement == "start":
                 self.id_epoch = now
+        if status != "sent":
+            self.disarm()
         if "unconfirmed" in status.lower():
             self.lockout = True
         self.log(
@@ -343,6 +402,7 @@ class Console:
     def command(self, words):
         cmd, *a = words
         if cmd == "arm" and not a:
+            self.disarm()
             if self.lockout or not local_console():
                 raise ValueError(
                     "arming requires the active physical terminal and a healthy keyer"
@@ -355,7 +415,26 @@ class Console:
                 == "ARM"
             )
         elif cmd == "disarm":
-            self.armed = False
+            self.disarm()
+        elif cmd == "auto-ack":
+            self.auto_peer = None
+            if a == ["off"]:
+                return
+            if len(a) != 2 or not self.armed or not local_console():
+                raise ValueError(
+                    "arm locally and specify the interrogating call and lane"
+                )
+            call, lane = audio.validate_call(a[0]), int(a[1])
+            if lane not in range(9) or call == self.cfg["call"]:
+                raise ValueError("select a distinct local-control peer and valid lane")
+            if (
+                input(
+                    f"Confirm {call} operates under LOCAL CONTROL on lane {lane}. Type LOCAL CONTROL: "
+                )
+                == "LOCAL CONTROL"
+            ):
+                self.auto_peer = (call, lane)
+                self.log("auto-ack-enabled", lane=lane, state=call)
         elif cmd == "peer":
             net, source = map(int, a)
             if self.open_exchange:
@@ -364,6 +443,7 @@ class Console:
                 )
             if not all(0 <= n <= 65535 for n in (net, source)):
                 raise ValueError("invalid peer binding")
+            self.auto_peer = None
             self.binding = (net, source)
             if self.binding not in self.peers:
                 self.peers[self.binding] = Receiver(self.binding, self.cfg["call"])
@@ -371,17 +451,31 @@ class Console:
             self.frames = []
             self.ack = None
             self.log("peer-selected")
-        elif cmd == "load":
+        elif cmd in ("load", "load-scribe"):
             dest, obj, file = a
-            self.frames = audio.data_frames(
-                self.cfg["call"], dest, int(obj), self.binding, Path(file).read_text()
-            )
+            self.frames = []
+            if cmd == "load-scribe":
+                with Path(file).open("rb") as src:
+                    document = src.read(256 * audio.TEXT_BLOCK + 9)
+                self.frames = audio.scribe_frames(
+                    self.cfg["call"], dest, int(obj), self.binding, document
+                )
+            else:
+                self.frames = audio.data_frames(
+                    self.cfg["call"],
+                    dest,
+                    int(obj),
+                    self.binding,
+                    Path(file).read_text(),
+                )
             print(len(self.frames), "fragments indexed from zero")
         elif cmd == "listen":
-            lane, mode = a
+            if len(a) not in (2, 3) or (len(a) == 3 and a[1:] != ["data", "final"]):
+                raise ValueError("listen LANE data|ack [final]")
+            lane, mode = a[:2]
             if not 0 <= int(lane) < 9:
                 raise ValueError("invalid lane")
-            self.listen(int(lane), mode)
+            self.listen(int(lane), mode, final=len(a) == 3)
         elif cmd == "send":
             burst, lane, mode, *index = a
             final = bool(index and index[-1] == "final")
@@ -482,10 +576,10 @@ def main():
         except EOFError:
             return
         except KeyboardInterrupt:
-            c.armed = False
+            c.disarm()
             print("Disarmed")
         except (ValueError, OSError, KeyError, subprocess.SubprocessError) as error:
-            c.armed = False
+            c.disarm()
             print(error, file=sys.stderr)
 
 

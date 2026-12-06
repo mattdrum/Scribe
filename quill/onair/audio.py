@@ -36,6 +36,25 @@ def data_frames(call, destination, first_object, binding, text):
     payload = text.encode("ascii")
     if not payload or any(b not in (9, 10, 13) and not 32 <= b <= 126 for b in payload):
         raise ValueError("the test profile accepts readable ASCII text")
+    return message_frames(call, destination, first_object, binding, payload)
+
+
+def scribe_frames(call, destination, first_object, binding, document):
+    from scribe import format as fmt
+
+    payload = fmt.as_stream(document)
+    if len(payload) > (256 - first_object) * TEXT_BLOCK:
+        raise ValueError("document exceeds this session")
+    observations = []
+    doc = fmt.decode(payload, report=observations)
+    if doc.version != fmt.CORE_VERSION or any(
+        status != "ok" for _, status in observations
+    ):
+        raise ValueError("SCRIBE stream has damaged or unsupported content")
+    return message_frames(call, destination, first_object, binding, payload)
+
+
+def message_frames(call, destination, first_object, binding, payload):
     blocks = ceil(len(payload) / TEXT_BLOCK)
     if not 0 <= first_object <= 256 - blocks:
         raise ValueError("message would exhaust this session's object identifiers")

@@ -267,3 +267,107 @@ def test_net_turns_preserve_each_peer_history(station):
         station.command(["peer", "1", "2"])
     with station.args.log.open() as f:
         assert [r["source"] for r in csv.DictReader(f)] == ["2", "1"]
+
+
+def test_binary_scribe_uses_public_stream(station, tmp_path):
+    from scribe import format as fmt
+
+    doc = fmt.encode(fmt.Doc([]), file=True)
+    file = tmp_path / "bench.sbrd"
+    file.write_bytes(doc)
+    station.command(["load-scribe", "W1QTH", "4", str(file)])
+    rx = Inbox()
+    for _, _, frame in station.frames:
+        _, result = rx.accept(frame, binding=station.binding)
+    assert Message.unpack(result).body == fmt.as_stream(doc)
+    file.write_bytes(b"invalid document")
+    with pytest.raises((ValueError, IndexError, EOFError)):
+        station.command(["load-scribe", "W1QTH", "4", str(file)])
+    assert not station.frames
+
+
+def test_auto_ack_only_for_fresh_bound_addressed_data(station, monkeypatch):
+    from types import SimpleNamespace
+    from transport import ACK, protect
+
+    monkeypatch.setattr(console, "local_console", lambda: True)
+    monkeypatch.setattr(console.profiles, "confirm", lambda *args: None)
+    monkeypatch.setattr(
+        console,
+        "record",
+        lambda cfg, n: np.random.default_rng(12).integers(-9, 10, n * audio.RATE),
+    )
+    keyed = []
+    monkeypatch.setattr(
+        console,
+        "key_one",
+        lambda cfg, pcm, limit: (keyed.append(len(pcm)) or ("sent", 6.2)),
+    )
+    monkeypatch.setattr(
+        "builtins.input",
+        lambda p: "LOCAL CONTROL" if "LOCAL CONTROL" in p else pytest.fail(p),
+    )
+    air = []
+    monkeypatch.setattr(console, "scan", lambda *args, **kwargs: air)
+
+    def grant(src, dst, number, lane=4):
+        raw = audio.data_frames(src, dst, number, station.binding, "hello")[0][2]
+        air[:] = [
+            SimpleNamespace(
+                lane=lane, tick=0, end_tick=100, snr_db=4, raw=raw.ljust(124, b"\0")
+            )
+        ]
+        station.listen(lane, "data")
+
+    with pytest.raises(ValueError):
+        station.command(["auto-ack", "W1QTH", "4"])
+    station.armed = True
+    grant("W1QTH", "WA4XAB", 0)
+    station.command(["auto-ack", "W1QTH", "4"])
+    grant("W1QTH", "W1AW", 1)
+    grant("W1AW", "WA4XAB", 2)
+    grant("W1QTH", "WA4XAB", 3, lane=5)
+    assert not keyed
+    grant("W1QTH", "WA4XAB", 4)
+    assert len(keyed) == 1
+    air.clear()
+    station.listen(4, "data")
+    ack = protect(ACK.pack(0x11, *station.binding, 4, 1))
+    air.append(SimpleNamespace(lane=4, tick=0, end_tick=100, snr_db=4, raw=ack))
+    station.listen(4, "ack")
+    assert len(keyed) == 1
+    station.command(["disarm"])
+    assert station.auto_peer is None
+
+
+def test_auto_ack_spectrum_segment_busy_and_caps(station, monkeypatch):
+    from transport import ACK, protect
+
+    ack = protect(ACK.pack(0x11, *station.binding, 2, 1))
+    station.armed, station.auto_peer, station.ack = True, ("W1QTH", 4), ack
+    monkeypatch.setattr(console, "local_console", lambda: True)
+    monkeypatch.setattr(console.profiles, "confirm", lambda *args: None)
+    monkeypatch.setattr(console, "record", lambda *args: audio.tone(1500, 2) * 1000)
+    monkeypatch.setattr(
+        console, "key_one", lambda *args: pytest.fail("unexpected key request")
+    )
+    monkeypatch.setattr(
+        "builtins.input", lambda *args: pytest.fail("unexpected override")
+    )
+    for mode in ("data", "tone", "identity"):
+        with pytest.raises(ValueError, match="only locally authorized ACK"):
+            station.send("x", 4, mode, reply=ack)
+    station.send("busy", 4, "ack", reply=ack)
+    assert "busy-block" in station.args.log.read_text()
+    monkeypatch.setattr(audio, "spectrum", lambda x: audio.Spectrum(300, 900, 1400.01))
+    with pytest.raises(ValueError, match="500 Hz"):
+        station.send("wide", 4, "ack", reply=ack)
+    monkeypatch.setattr(audio, "spectrum", lambda x: audio.Spectrum(300, 900, 1400))
+    station.args.segment_high = 8_000_000
+    with pytest.raises(ValueError, match="US data segment"):
+        station.send("outside", 4, "ack", reply=ack)
+    station.args.segment_high = 7_110_000
+    monkeypatch.setattr(audio, "busy", lambda *a: (False, 0))
+    station.cfg["session_limit_s"] = 0.2
+    with pytest.raises(ValueError, match="budget"):
+        station.send("over", 4, "ack", reply=ack)

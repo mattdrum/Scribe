@@ -15,6 +15,8 @@ NEEDLES = ("k4" + "mbd", "chu" + "ckey", "em" + "86")
 ALLOW = {
     "web/licenses.html",
     "scribe/layers/dem/README.md",
+    # Project identity on the About page, not a sample station.
+    "docs/wiki/About.md",
 }
 
 

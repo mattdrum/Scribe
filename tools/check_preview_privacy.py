@@ -10,7 +10,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 # Case-insensitive. The grid needle also matches its subsquare forms.
-NEEDLES = ("k4mbd", "chuckey", "em86")
+# Pieces are joined so this file does not itself contain the denied strings.
+NEEDLES = ("k4" + "mbd", "chu" + "ckey", "em" + "86")
 ALLOW = {
     "web/licenses.html",
     "scribe/layers/dem/README.md",

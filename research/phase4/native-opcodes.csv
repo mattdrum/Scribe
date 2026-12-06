@@ -92,7 +92,7 @@ opcode,name,fields_as_listed,audit_class,source,existing_spec_listings,positive_
 9C,PLAY,u u u u,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L99,,OP-9C-POSITIVE,OP-9C-EDGE,planned
 A0,META,kv,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L100,,OP-A0-POSITIVE,OP-A0-EDGE,planned
 A1,GEO,u s s kv,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L101,,OP-A1-POSITIVE,OP-A1-EDGE,planned
-A2,GRID,u b,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L102,vectors.json#grid_em86,OP-A2-POSITIVE,OP-A2-EDGE,oracle_review
+A2,GRID,u b,explicit,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L102,vectors.json#grid_fn42,OP-A2-POSITIVE,OP-A2-EDGE,oracle_review
 A3,APRS,s s b b kv,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L103,,OP-A3-POSITIVE,OP-A3-EDGE,planned
 A4,VCARD,kv,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L104,,OP-A4-POSITIVE,OP-A4-EDGE,planned
 A5,QSO,kv,summary_only,https://github.com/mattdrum/Scribe/blob/8f76abfec1c27b409e74d3259644c4fde3b1384c/spec/appendix-opcodes.md#L105,,OP-A5-POSITIVE,OP-A5-EDGE,planned

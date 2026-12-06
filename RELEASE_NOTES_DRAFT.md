@@ -5,9 +5,6 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## Under review
 
-- Ext 69 freezes OTA library message bytes and advisory capability 524288. Alpha readers may skip the chunk.
-- The release manifest requires primary and offline backup Ed25519 public keys and authenticated rollover and revocation records.
-
 - A [draft geographic marker object](docs/adr/proposed-map-marker-objects.md) prices scattered points, native track/area bindings, and both attributed and source-linked summaries using the Exchanges REF proposal. The four receiver styles have offline review sheets. Wire adoption awaits an approved ADR.
 
 ## What you get
@@ -74,6 +71,9 @@ simulated FM and acoustic channels, not yet on a real radio. QUILL and dictionar
 expansion are not in this release. The SCRIBE viewer workflow produces checksummed test installers for Windows, Linux, Apple silicon and arm64 Android. Android test builds use a new signing key per workflow run.
 
 ## Under review for V1
+
+- Ext 69 freezes OTA library message bytes and advisory capability 524288. Alpha readers may skip the chunk.
+- The release manifest requires primary and offline backup Ed25519 public keys and authenticated rollover and revocation records.
 
 - Matthew adopted hand-raise Choice A on December 6, 2026. Version-0 byte 5 b0 is an advisory hint for short chat or recovery requests. The request still costs 8 B. [Decision and compatibility vectors](docs/adr/proposed-hand-raise-priority.md)
 

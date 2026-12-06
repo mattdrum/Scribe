@@ -90,3 +90,64 @@ def reply_result(data, revoked):
                          ids=lambda v: v["name"])
 def test_signed_and_unsigned_replies(v):
     assert reply_result(bytes.fromhex(v["body_hex"]), v.get("revoked_ids", [])) == v["expect"]
+
+
+@pytest.mark.parametrize("v", [v for v in OTA["cases"] if not v["body_hex"].startswith("0101")],
+                         ids=lambda v: v["name"])
+def test_other_messages(v):
+    r = R(bytes.fromhex(v["body_hex"]))
+    version, kind = r.u8(), r.u8()
+    if version != 1 or kind > 4:
+        assert v["expect"] == "skip chunk"
+        return
+    if kind == 4:
+        assert (r.u(), r.u()) == (2, 63) and r.p == r.end
+        return
+    if kind == 0:
+        assert r.raw(r.u()) == b"W1AW"
+    if kind in (0, 3):
+        assert r.u() == (1 if kind == 0 else 2)
+    count = r.u()
+    selectors = []
+    for _ in range(count):
+        length = r.u()
+        if length > r.end - r.p:
+            assert v["expect"] == "malformed"
+            return
+        item = R(r.raw(length))
+        flags = item.u8()
+        if flags & 0xf0:
+            continue
+        namespace = item.u() if flags & 1 else 1
+        typ, number = item.u(), item.u()
+        scope = item.u() if flags & 2 else None
+        if flags & 4:
+            if item.u8() != 1:
+                continue
+            assert item.raw(8).hex() == OTA["trusted_objects"][0]["sha256"][:16]
+        assert item.p == item.end
+        selectors.append((namespace, typ, number, scope))
+    assert r.p == r.end
+    expected = (2, 1, 1) if v["name"] in ("ota_request_style", "ota_offer") else (3, 7, None)
+    if v["name"] == "ota_request_template":
+        expected = (1, 27, None)
+    assert selectors == [(1, *expected)]
+
+
+def test_stored_pin_after_library_change():
+    state = json.loads((ROOT / "library-state.json").read_bytes())
+    for style in state["styles"]:
+        raw = json.dumps(style["definition"], sort_keys=True, separators=(",", ":")).encode()
+        raw += bytes.fromhex(style["t_chunk_hex"])
+        assert len(raw) == style["size"] and hashlib.sha256(raw).hexdigest() == style["sha256"]
+    for case in state["cases"]:
+        if "card" not in case["input"]:
+            continue
+        raw = bytes.fromhex(case["input"]["card"])
+        r = R(raw)
+        assert (r.u8(), r.u(), r.u(), r.u(), r.u()) == (0x98, 27, 1, 1, 4)
+        assert r.u() == 9 and r.u8() == 1
+        prefix = r.raw(8).hex()
+        assert r.u() == 0 and r.p == r.end
+        assert [s["definition"]["version"] for s in state["styles"] if s["sha256"].startswith(prefix)] == [1]
+        assert raw.hex() == case["expected"]["forward_hex"]

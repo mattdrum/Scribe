@@ -828,7 +828,7 @@ The library update path is separate from the app release path. Templates, styles
 
 1. **Online:** the app checks the master on `mattdrum/Scribe` (the signed manifest published from the repo). If a newer library version, or newer hashes for templates, styles or themes, is on the master, it shows a non-blocking **nag alert** ("Template library v{n} is available. Update now?"). After the operator confirms, the app fetches the objects, verifies them, and hot-loads them.
 2. **Off-grid:** OTA request and reply (§9). Same verification, then the same hot-load.
-3. **Verification (both paths):** SHA-256(bytes) equals the hash in the manifest or reply, and the SIG verifies against the project key. Only then is the object marked *verified* and eligible to be used or forwarded as library content.
+3. **Verification (both paths):** For a master object, the full digest, size and scoped identity must match the trusted manifest. Apply the channel’s signature rules as well. An ext 69 reply needs the authorized signature over §9’s transcript to enter the master cache. Use the corresponding endorsed key and namespace binding for a delegated object.
 4. **Unsigned or unverified objects** are cached as *unverified, local only*. They are shown with a banner and are never forwarded as authoritative library content. A bad signature is discarded.
 
 **Hot-load.** A verified object is added to the local library immediately. It becomes available in the picker and is used to re-render stored cards that need it. The app binary does not change. Hot-load applies to templates, styles, themes, and enum tables the existing decoder already understands. New slot types or wire encodings that need decoder code still require an app update; a hot-load never changes the decoder.
@@ -847,7 +847,7 @@ The library update path is separate from the app release path. Templates, styles
 - Pinned cards still resolve to their pinned hashes, because older object versions are not deleted.
 - A later signed manifest may mark an object version as **deprecated** or **withdrawn** (§14.2, §14.4). The app then stops using a withdrawn object for new cards, warns (and nags if that version is current), and falls back for unpinned cards, but still uses a cached copy to render stored and pinned cards. Stored card bytes are never deleted.
 
-**Acceptance (library update path).** v1 is not accepted until these pass: the nag appears when the master is newer; a signed template, style or theme hot-loads without reinstalling the app and the stored card re-renders; an unsigned object is cached only as local and is never forwarded as authoritative; a card that pins hash key 4 still renders the old style after a newer version of that style id is hot-loaded; the operator can roll back to the bundled floor; an off-grid OTA fetch of a verified object re-renders the stored card.
+**Acceptance for shipping the update implementation.** Exercise the following before enabling acquisition: the nag appears when the master is newer; a signed template, style or theme hot-loads without reinstalling the app and the stored card re-renders; an unsigned object is cached only as local and is never forwarded as authoritative; a card that pins hash key 4 still renders the old style after a newer version of that style id is hot-loaded; the operator can roll back to the bundled floor; an off-grid OTA fetch of a verified object re-renders the stored card.
 
 ---
 

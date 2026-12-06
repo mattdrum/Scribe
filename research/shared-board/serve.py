@@ -4,7 +4,7 @@ import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from writer import build, scenario, study_bundle
+from writer import build, joins, scenario, study_bundle
 
 HERE = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
@@ -12,7 +12,7 @@ PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8797
 STATIC = {"": ("index.html", "text/html"), "index.html": ("index.html", "text/html"),
           "board.css": ("board.css", "text/css"), "relations.json": ("relations.json", "application/json"),
           "ops.json": ("ops.json", "application/json")}
-for name in ("ui.mjs", "model.mjs", "core.mjs"):
+for name in ("ui.mjs", "model.mjs", "session.mjs", "core.mjs"):
     STATIC[name] = (name, "text/javascript")
 for name in ("document-session.mjs", "editor-model.mjs", "pages.mjs", "form-record.mjs", "receive-input.mjs",
              "scribe_core.wasm"):
@@ -33,7 +33,8 @@ class LocalBoard(BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.lstrip("/")
         if path == "samples":
-            self.send_data(json.dumps({"p2p": scenario(False), "net": scenario(True), "bundle":study_bundle()}).encode(), "application/json")
+            self.send_data(json.dumps({"p2p": scenario(False), "net": scenario(True), "bundle":study_bundle(),
+                                       "joins": {"net": joins(True), "p2p": joins(False)}}).encode(), "application/json")
         elif path in STATIC:
             file, typ = STATIC[path]
             self.send_data((HERE / file).read_bytes(), typ)

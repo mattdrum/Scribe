@@ -5,10 +5,24 @@ import {
   boardOps,
   chunkMarks,
   snapshotBody,
-  roster,
+  mayHide,
   estimate,
   HIDE,
 } from "./model.mjs";
+
+import {
+  newSession,
+  presentStations,
+  station,
+  joinStation,
+  hearStation,
+  expireStations,
+  joinCall,
+  acceptSnapshotTurn,
+  snapshotSender,
+  designateSender,
+  silenceLimit,
+} from "./session.mjs";
 
 const $ = (id) => document.getElementById(id);
 $("hide-relation").textContent = "(relation " + HIDE + ")";
@@ -17,6 +31,27 @@ const samples = await (await fetch("./samples")).json();
 const cache = new Map(),
   fixtures = {},
   key = "scribe.board.replay.1";
+for (const events of Object.values(samples.joins))
+  for (const event of events) event.call = joinCall(engine.admit(event).doc);
+function joinedRoster(mode, at) {
+  const session = newSession();
+  for (const j of samples.joins[mode]) joinStation(session, j.call, at);
+  return session;
+}
+for (const m of ["p2p", "net"]) {
+  const roster = joinedRoster(m, samples[m][0].received);
+  for (const row of samples[m]) {
+    const source = hearStation(
+      roster,
+      { number: row.src, binding: row.binding },
+      row.received,
+    );
+    if (!source) throw Error("Unknown station binding in the board fixture.");
+    row.author = source.call;
+    row.hostCall = station(roster, roster.host)?.call;
+  }
+}
+const calls = samples.joins.net.map((j) => j.call);
 const tools = ["Arrow", "Circle", "Note", "Rectangle", "Route", "Move draft"];
 const glyphs = ["◆", "●", "▲", "■", "✚"];
 const colors = ["#804071", "#126250", "#8a4d13", "#245892", "#713d34"];
@@ -25,15 +60,24 @@ const safeText = (tag, text) =>
   Object.assign(document.createElement(tag), { textContent: text });
 const sourceFile = (row) =>
   Object.fromEntries(
-    ["id", "hex", "refs", "author", "label", "received"].map((k) => [
-      k,
-      row[k],
-    ]),
+    [
+      "id",
+      "hex",
+      "refs",
+      "author",
+      "hostCall",
+      "src",
+      "binding",
+      "label",
+      "received",
+      "originObserved",
+      "audit",
+    ].map((k) => [k, row[k]]),
   );
 function admit(r) {
   const k = r.hex + "|" + r.author;
   if (!cache.has(k)) cache.set(k, engine.admit(r));
-  return { ...cache.get(k), received: r.received, label: r.label };
+  return { ...cache.get(k), ...sourceFile(r) };
 }
 async function write(body) {
   const r = await fetch("./write", {
@@ -46,13 +90,12 @@ async function write(body) {
   return r.json();
 }
 function fresh(mode) {
-  const rows = samples[mode];
+  const rows = structuredClone(samples[mode]);
   return {
     rows,
     board: rows[0].id,
     edits: [],
-    actor: "K2XYZ",
-    remote: false,
+    actor: rows[1].author,
     heard: true,
     requested: [],
     experiment: false,
@@ -71,16 +114,40 @@ try {
 }
 let mode = saved?.mode === "net" ? "net" : "p2p",
   states = saved?.states || { p2p: fresh("p2p"), net: fresh("net") };
+// Upgrade the original callsign-only replay in place. Older controls keep the
+// authority available at receipt (only the net had a moderator).
+for (const [m, state] of Object.entries(states)) {
+  if (state.session) continue;
+  const now = Date.now();
+  state.session = joinedRoster(m, now);
+  const original = new Map(samples[m].map((r) => [r.id, r]));
+  for (const row of [...state.rows, ...(state.archive || [])]) {
+    const fixture = original.get(row.id);
+    row.src ??= fixture?.src;
+    row.binding ??= fixture?.binding;
+    row.hostCall ??=
+      fixture?.hostCall ?? (m === "net" ? samples.joins.net[0].call : null);
+  }
+  state.actor =
+    presentStations(state.session).find((p) => p.call === state.actor)
+      ?.number ?? null;
+  const peers = presentStations(state.session);
+  state.peerHolder = (state.remote ? peers[1] : peers[0]).number;
+  delete state.remote;
+  state.drafts = {};
+  state.clockOffset = 0;
+}
 let s = states[mode],
   selection = "Arrow",
   projection,
   version = 0,
   latest = null,
   busy = false,
-  draftSession;
+  draftSession,
+  expiryTimer;
 const localColor = (who) =>
   (document.body.classList.contains("night") ? nightColors : colors)[
-    roster.indexOf(who)
+    calls.indexOf(who)
   ] || "#777";
 document.body.classList.toggle("night", saved?.night === true);
 function persist() {
@@ -99,7 +166,6 @@ function message(t) {
 function proj(rows = s.rows, board = s.board, flag = s.experiment) {
   return project(rows.map(admit), board, {
     experimental: flag,
-    moderators: mode === "net" ? ["W1AW"] : [],
   });
 }
 for (const m of ["p2p", "net"]) {
@@ -107,7 +173,6 @@ for (const m of ["p2p", "net"]) {
     id = all[0].id;
   const p = project(all.map(admit), id, {
     experimental: true,
-    moderators: m === "net" ? ["W1AW"] : [],
   });
   const snap = await write(snapshotBody(p, id));
   fixtures[m] = new Map(
@@ -115,7 +180,8 @@ for (const m of ["p2p", "net"]) {
       ...all,
       {
         ...snap,
-        author: m === "net" ? "W1AW" : "K2XYZ",
+        author: all[0].author,
+        audit: snapshotAudit(p),
         label: "Epoch snapshot",
         received: 0,
       },
@@ -123,8 +189,51 @@ for (const m of ["p2p", "net"]) {
   );
   fixtures[m].snapshot = snap.id;
 }
+function now() {
+  return Date.now() + s.clockOffset;
+}
+function member(number) {
+  return station(s.session, number);
+}
 function author() {
-  return mode === "p2p" ? "K2XYZ" : s.actor;
+  return member(s.actor)?.call;
+}
+function peer() {
+  return presentStations(s.session).find((p) => p.number !== s.actor);
+}
+function selectActor(number, previous = author()) {
+  if (previous) s.drafts[previous] = s.edits;
+  s.actor = number;
+  s.edits = s.drafts[author()] || [];
+  s.heard = false;
+  s.airUntil = 0;
+}
+function refreshPresence() {
+  const previous = author();
+  const gone = expireStations(s.session, now());
+  if (gone.includes(s.actor)) selectActor(null, previous);
+  if (gone.includes(s.peerHolder)) {
+    s.peerHolder = null;
+    if (mode === "p2p") s.heard = false;
+  }
+}
+function eligibleHide(target) {
+  return mayHide(author(), target?.author, member(s.session.host)?.call);
+}
+function draftAllowed() {
+  return s.edits.every(
+    (edit) =>
+      !edit.hide ||
+      (s.experiment &&
+        eligibleHide(projection.ordered.find((r) => r.id === edit.hide.id))),
+  );
+}
+function snapshotAudit(p) {
+  const audit = { ...p.ordered[0]?.audit };
+  for (const [id, status] of p.status) audit[id] = { status, rejected: [] };
+  for (const denied of p.rejections)
+    audit[denied.object_id].rejected.push(denied);
+  return audit;
 }
 function paint(m, draft = false) {
   const src = admit(samples[mode][0]).doc,
@@ -215,7 +324,7 @@ function syncDraft() {
   if (d.chunks.length > 1) draftSession.update(d);
 }
 function activeFloor() {
-  return s.heard && (mode === "net" || !s.remote);
+  return !!author() && s.heard && (mode === "net" || s.peerHolder === s.actor);
 }
 function showCost(obj, revision) {
   if (version !== revision) return;
@@ -240,6 +349,7 @@ function showCost(obj, revision) {
     busy ||
     !bytes ||
     !activeFloor() ||
+    !draftAllowed() ||
     projection.partial ||
     projection.opCount +
       draftGroups().flatMap((ops) => chunkMarks(ops)).length +
@@ -313,7 +423,21 @@ function history() {
             q.id +
               (source
                 ? " · " + source.author + " (claimed)"
-                : " · author unknown"),
+                : " · author unknown") +
+              (row.audit?.[q.id] ? " · " + row.audit[q.id].status : "") +
+              (row.audit?.[q.id]?.rejected || [])
+                .map(
+                  (r) =>
+                    " · " +
+                    new Date(r.at).toISOString() +
+                    " · " +
+                    r.issuer +
+                    " → " +
+                    r.target_id +
+                    " · " +
+                    r.reason,
+                )
+                .join(""),
           ),
         );
       }
@@ -340,10 +464,15 @@ function history() {
             ? `Hide #${i + 1}`
             : "Hide";
         actions.append(
-          button(name, () => {
-            s.edits.push({ hide: { id: row.id, range: [i, 1] } });
-            message("Proposed control added to your local draft.");
-          }),
+          button(
+            name,
+            () => {
+              if (!eligibleHide(row)) return;
+              s.edits.push({ hide: { id: row.id, range: [i, 1] } });
+              message("Proposed control added to your local draft.");
+            },
+            !eligibleHide(row),
+          ),
         );
       }
     }
@@ -357,6 +486,13 @@ function history() {
   }
 }
 function redraw() {
+  refreshPresence();
+  clearTimeout(expiryTimer);
+  const active = presentStations(s.session);
+  if (active.length) {
+    const next = Math.min(...active.map((p) => p.lastHeard + silenceLimit));
+    expiryTimer = setTimeout(redraw, Math.max(1, next - now()));
+  }
   projection = proj();
   syncDraft();
   latest = null;
@@ -365,9 +501,43 @@ function redraw() {
   $("theme").textContent = document.body.classList.contains("night")
     ? "Day"
     : "Night Field";
-  $("actorLabel").hidden = mode !== "net";
+  $("actorLabel").hidden = false;
+  const options = active.map((p) => new Option(p.call, p.number));
+  $("actor").replaceChildren(new Option("Choose station", ""), ...options);
+  $("sender").replaceChildren(
+    new Option("Longest present", ""),
+    ...active.map((p) => new Option(p.call, p.number)),
+  );
+  $("sender").value = s.session.designated?.number ?? "";
+  $("sender").disabled = !author() || s.actor !== s.session.host;
+  const sender = snapshotSender(s.session);
+  $("senderStatus").textContent = sender
+    ? sender.call +
+      (s.session.designated == null
+        ? " · longest present"
+        : " · designated by host")
+    : "No station present";
+  $("joinSender").textContent = sender
+    ? "· from " + sender.call
+    : "· sender unavailable";
+  $("fetchSnapshot").disabled = !sender || !author() || !!s.awaiting;
+  $("awaitSnapshot").hidden = !s.awaiting;
+  $("responder").replaceChildren(
+    ...active.map((p) => new Option(p.call, p.binding)),
+  );
+  $("responder").value = sender?.binding ?? "";
+  $("snapshotTurn").disabled = !sender;
+  const selectedJoin = $("joinCall").value;
+  $("joinCall").replaceChildren(
+    ...samples.joins[mode].map((j) => new Option(j.call, j.call)),
+  );
+  if (samples.joins[mode].some((j) => j.call === selectedJoin))
+    $("joinCall").value = selectedJoin;
+  $("presenceTime").textContent =
+    new Date(now()).toISOString().slice(11, 19) +
+    " UTC · gone after 10 minutes of silence";
   $("rateLabel").hidden = mode !== "p2p";
-  $("actor").value = s.actor;
+  $("actor").value = s.actor ?? "";
   $("rateBytes").value = s.rateBytes || "";
   $("rateWindow").value = s.rateWindow || "";
   $("idDue").checked = s.idDue;
@@ -379,7 +549,7 @@ function redraw() {
         : "Link rate unknown"
       : "Local net demo · " +
         samples.net.reduce((n, r) => n + r.hex.length / 2, 0) +
-        " B · moderator authority claimed";
+        " B · host authority claimed";
   $("signal").textContent = s.heard
     ? mode === "net"
       ? "Miss beacon"
@@ -387,30 +557,39 @@ function redraw() {
     : mode === "net"
       ? "Replay grant beacon"
       : "Replay link update";
-  $("floor").textContent = !s.heard
-    ? "On air unknown"
-    : mode === "net"
-      ? "Grant heard · " + s.actor
-      : "Turn holder · " + (s.remote ? "WA4XAB" : "K2XYZ");
+  const holder = member(s.peerHolder);
+  const nextPeer = active.find((p) => p.number !== s.peerHolder);
+  $("floor").textContent =
+    !s.heard || !author()
+      ? "On air unknown"
+      : mode === "net"
+        ? "Grant heard · " + author()
+        : "Turn holder · " + (holder?.call ?? "unknown");
   $("next").textContent = !s.heard
     ? "Next unknown · ETA unknown"
     : mode === "net"
       ? "On air unknown · next grant unknown · ETA unknown"
       : "Next by handoff · " +
-        (s.remote ? "K2XYZ" : "WA4XAB") +
+        (nextPeer?.call ?? "unknown") +
         " · on air unknown";
-  $("observe").disabled = !s.heard;
+  $("observe").disabled = !s.heard || !(mode === "net" ? author() : holder);
+  $("signal").disabled = !author();
   if (s.heard && s.airUntil > Date.now()) {
     $("floor").textContent =
       "On air · " + s.airAuthor + " (DATA heard in replay)";
     $("next").textContent =
       mode === "net"
         ? "Next grant unknown · ETA unknown"
-        : "Next by handoff · " + (s.remote ? "K2XYZ" : "WA4XAB");
+        : "Next by handoff · " + (nextPeer?.call ?? "unknown");
   }
   $("peer").hidden = mode !== "p2p";
   $("peer").disabled =
-    !s.remote || !s.heard || projection.partial || projection.opCount >= 256;
+    !author() ||
+    !holder ||
+    s.peerHolder === s.actor ||
+    !s.heard ||
+    projection.partial ||
+    projection.opCount >= 256;
   $("experiment").checked = s.experiment;
   $("ghost").checked = s.ghost;
   $("boardId").textContent = "Board " + s.board;
@@ -426,9 +605,10 @@ function redraw() {
       : "Snapshot near 30 marks. ") + "About 50 marks / 1,792 B.";
   $("undo").disabled = !s.edits.length;
   $("join").hidden = !s.late;
-  $("importDrawing").disabled = projection.partial;
+  $("bundle").disabled = $("importDrawing").disabled =
+    !author() || projection.partial;
   for (const id of ["snapshot", "clear"])
-    $(id).disabled = projection.partial || !!s.edits.length;
+    $(id).disabled = !author() || projection.partial || !!s.edits.length;
   $("gapDemo").disabled = projection.partial || s.board !== samples[mode][0].id;
   $("ink").replaceChildren();
   for (const m of projection.marks) if (!m.hidden || s.ghost) paint(m);
@@ -436,21 +616,29 @@ function redraw() {
     for (const mark of chunkMarks(ops))
       paint({ ...mark, author: author() }, true);
   $("roster").replaceChildren();
-  for (const who of mode === "net" ? roster : roster.slice(1, 3)) {
+  for (const p of s.session.stations) {
+    const who = p.call;
     const item = safeText("span", "");
     item.className = "operator";
-    const icon = safeText("i", glyphs[roster.indexOf(who)]);
+    const icon = safeText("i", glyphs[calls.indexOf(who)]);
     icon.style.color = localColor(who);
     item.append(
       icon,
-      document.createTextNode(who + (who === "W1AW" ? " · NCS" : "")),
+      document.createTextNode(
+        who +
+          (p.goneAt != null
+            ? " · gone"
+            : p.number === s.session.host
+              ? " · host (claimed)"
+              : ""),
+      ),
     );
     $("roster").append(item);
   }
   $("gaps").replaceChildren();
   for (const id of projection.gaps) {
     const div = safeText("p", id + " ");
-    div.append(button("Request · 11 B", () => request(id)));
+    div.append(button("Request · 11 B", () => request(id), !author()));
     $("gaps").append(div);
   }
   if (s.requested.length)
@@ -480,6 +668,7 @@ async function act(fn) {
   if (busy) return;
   busy = true;
   try {
+    refreshPresence();
     await fn();
   } catch (e) {
     message(e.message);
@@ -488,24 +677,53 @@ async function act(fn) {
     redraw();
   }
 }
-function add(obj, who, label) {
-  const row = { ...obj, author: who, label, received: Date.now() };
+function add(obj, source, label) {
+  const participant = hearStation(s.session, source, now());
+  if (!participant) throw Error("Replay a join before sending a turn.");
+  const row = {
+    ...obj,
+    author: participant.call,
+    src: participant.number,
+    binding: participant.binding,
+    hostCall: member(s.session.host)?.call,
+    label,
+    received: now(),
+  };
   admit(row);
   s.rows.push(sourceFile(row));
 }
 async function request(id) {
-  const packet = await write({ kind: "fetch", target: id });
-  s.requested.push({ id, hex: packet.hex, at: Date.now() });
-  const from = s.archive?.find((r) => r.id === id) || fixtures[mode].get(id);
-  if (from) {
-    add(from, from.author, from.label);
-    if (id === s.board) s.late = false;
+  const sender = id === s.board && s.late ? snapshotSender(s.session) : null;
+  if (!author() || (s.late && id === s.board && (!sender || s.awaiting)))
+    return;
+  hearStation(s.session, member(s.actor), now());
+  const packet = await write({ kind: "fetch", target: id, src: s.actor });
+  s.requested.push({ id, hex: packet.hex, at: now(), from: sender?.call });
+  if (sender) {
+    s.awaiting = id;
+    message("11 B request recorded · waiting for the snapshot sender’s turn.");
+  } else {
+    message(
+      recover(id)
+        ? "Replayed one local response · 11 B request"
+        : "Request recorded locally · source unavailable",
+    );
   }
-  message(
-    from
-      ? "Replayed one local response · " + packet.size + " B request"
-      : "Request recorded locally · source unavailable",
+}
+
+function recover(id) {
+  const from = s.archive?.find((r) => r.id === id) || fixtures[mode].get(id);
+  if (!from) return false;
+  // Carry original author/host evidence independently of the responding station.
+  admit(from);
+  s.rows.push(
+    sourceFile({
+      ...from,
+      originObserved: from.originObserved ?? from.received,
+      received: now(),
+    }),
   );
+  return true;
 }
 function shape(kind, a, b, dragged) {
   const [x, y] = a,
@@ -539,7 +757,7 @@ function shape(kind, a, b, dragged) {
   return ["POLYLINE", [a, end, wing(theta - 0.48), end, wing(theta + 0.48)]];
 }
 function place(a, b) {
-  if (busy || projection.partial) return;
+  if (busy || !author() || projection.partial) return;
   if (selection === "Move draft") {
     const e = s.edits.findLast((e) => e.op);
     if (!e) {
@@ -626,7 +844,7 @@ $("importDrawing").onchange = () =>
     s.edits.push({ groups });
     message("Drawing added to the local draft in board grid units.");
   });
-for (const who of roster) $("actor").add(new Option(who, who));
+
 $("undo").onclick = () =>
   act(() => {
     const last = s.edits.pop();
@@ -634,22 +852,32 @@ $("undo").onclick = () =>
   });
 $("commit").onclick = () =>
   act(() => {
-    if (!latest || !activeFloor() || $("commit").disabled) return;
-    add(latest, author(), "Local turn");
+    if (!latest || !activeFloor() || !draftAllowed() || $("commit").disabled)
+      return;
+    add(latest, member(s.actor), "Local turn");
     s.edits = [];
     if (mode === "p2p") {
-      s.remote = true;
+      s.peerHolder = peer()?.number ?? null;
+      s.heard = s.peerHolder != null;
       s.idDue = false;
     } else s.heard = false;
     message("Turn frozen in local replay.");
   });
 $("peer").onclick = () =>
   act(async () => {
+    if (
+      !member(s.peerHolder) ||
+      !author() ||
+      s.peerHolder === s.actor ||
+      !s.heard
+    )
+      return;
     const body = draftBody();
     body.groups = [[shape("Circle", [425, 117], [425, 117], false)]];
     body.hides = [];
-    add(await write(body), "WA4XAB", "Peer turn");
-    s.remote = false;
+    const source = member(s.peerHolder);
+    add(await write(body), source, "Peer turn");
+    s.peerHolder = s.actor;
   });
 $("bundle").onclick = () =>
   act(() => {
@@ -666,13 +894,21 @@ $("ghost").onchange = () =>
   });
 $("observe").onclick = () =>
   act(() => {
-    s.airAuthor = mode === "net" ? s.actor : s.remote ? "WA4XAB" : "K2XYZ";
+    const heard = hearStation(
+      s.session,
+      member(mode === "net" ? s.actor : s.peerHolder),
+      now(),
+    );
+    if (!heard) return;
+    s.airAuthor = heard.call;
     s.airUntil = Date.now() + 3000;
     setTimeout(redraw, 3100);
   });
 $("signal").onclick = () =>
   act(() => {
+    if (!author()) return;
     s.heard = !s.heard;
+    if (s.heard && mode === "p2p") s.peerHolder ??= s.actor;
     s.airUntil = 0;
   });
 for (const id of ["rateBytes", "rateWindow"])
@@ -686,8 +922,26 @@ $("idDue").onchange = () =>
   });
 $("actor").onchange = () =>
   act(() => {
-    s.actor = $("actor").value;
-    s.heard = false;
+    selectActor(Number($("actor").value) || null);
+  });
+$("advance").onclick = () =>
+  act(() => {
+    s.clockOffset += 60_000;
+  });
+$("rejoin").onclick = () =>
+  act(() => {
+    const number = joinStation(s.session, $("joinCall").value, now());
+    if (!author()) selectActor(number);
+  });
+$("sender").onchange = () =>
+  act(() => {
+    const number = Number($("sender").value);
+    designateSender(
+      s.session,
+      member(s.actor),
+      number ? member(number) : null,
+      now(),
+    );
   });
 $("theme").onclick = () =>
   act(() => {
@@ -706,10 +960,32 @@ $("late").onclick = () =>
     if (s.board === samples[mode][0].id) s.board = fixtures[mode].snapshot;
     s.edits = [];
     s.late = true;
+    s.awaiting = null;
     s.requested = [];
     message("Snapshot advertised. Choose Fetch snapshot to request it.");
   });
 $("fetchSnapshot").onclick = () => act(() => request(s.board));
+$("snapshotTurn").onclick = () =>
+  act(() => {
+    if (!s.awaiting) return;
+    const source = s.session.stations.find(
+      (p) => p.binding === Number($("responder").value),
+    );
+    if (!acceptSnapshotTurn(s.session, source, now())) {
+      message(
+        "Snapshot sender not designated · still waiting for the current sender.",
+      );
+      return;
+    }
+    if (!recover(s.awaiting)) {
+      message("Snapshot unavailable locally.");
+      return;
+    }
+    s.requested.at(-1).servedBy = source.call;
+    s.awaiting = null;
+    s.late = false;
+    message("Snapshot served by " + source.call + " · original retained.");
+  });
 $("gapDemo").onclick = () =>
   act(() => {
     const missing = samples[mode][1].id;
@@ -726,8 +1002,10 @@ for (const [id, clear] of [
 ])
   $(id).onclick = () =>
     act(async () => {
+      const source = member(s.actor);
       const obj = await write(snapshotBody(projection, s.board, clear));
-      add(obj, author(), clear ? "Cleared epoch" : "Epoch snapshot");
+      if (!clear) obj.audit = snapshotAudit(projection);
+      add(obj, source, clear ? "Cleared epoch" : "Epoch snapshot");
       s.board = obj.id;
       message("New local epoch. Prior originals remain in the archive.");
     });

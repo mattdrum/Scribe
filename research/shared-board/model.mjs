@@ -4,7 +4,13 @@ import relations from "./relations.json" with { type: "json" };
 import ops from "./ops.json" with { type: "json" };
 
 export const HIDE = relations.hide;
-export const roster = ["W1AW", "K2XYZ", "WA4XAB", "KA0XTT", "W1QTH"];
+export function mayHide(author, targetAuthor, hostCall) {
+  return (
+    !!author &&
+    !!targetAuthor &&
+    (author === targetAuthor || author === hostCall)
+  );
+}
 export const drawTypes = new Set(ops.paint);
 export const boardOps = new Set([...ops.paint, ...ops.state]);
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
@@ -69,18 +75,19 @@ export function snapshotBody(projection, board, clear = false) {
   return { kind: clear ? "clear" : "snapshot", board, sources, groups };
 }
 
-export function project(
-  rows,
-  board,
-  { experimental = false, moderators = [] } = {},
-) {
+export function project(rows, board, { experimental = false } = {}) {
   const byId = new Map(),
     conflicts = new Set(),
     gaps = new Set(),
     status = new Map();
   for (const row of rows) {
     const old = byId.get(row.id);
-    if (old && (old.hex !== row.hex || old.author !== row.author))
+    if (
+      old &&
+      (old.hex !== row.hex ||
+        old.author !== row.author ||
+        old.hostCall !== row.hostCall)
+    )
       conflicts.add(row.id);
     else byId.set(row.id, row);
   }
@@ -139,6 +146,7 @@ export function project(
   const rank = new Map(ordered.map((r, i) => [r.id, i]));
   // A hide can target a sibling that sorts later. Resolve hide dependencies
   // independently of paint order. The prototype's un-hide targets a hide-only receipt.
+  const denied = new Map();
   const controls = new Map(),
     hidden = new Map();
   for (const r of ordered) {
@@ -148,10 +156,6 @@ export function project(
     controls.set(r.id, edges);
     for (const t of targets) {
       const target = byId.get(t.id);
-      if (!experimental) {
-        status.set(r.id, "Proposed hide · off");
-        continue;
-      }
       if (!target) {
         gaps.add(t.id);
         status.set(r.id, "Target missing");
@@ -161,8 +165,18 @@ export function project(
         status.set(r.id, "Target unresolved");
         continue;
       }
-      if (!(target.author === r.author || moderators.includes(r.author))) {
+      if (!r.author || !target.author) {
+        status.set(r.id, "Waiting for original author binding");
+        continue;
+      }
+      if (!mayHide(r.author, target.author, r.hostCall)) {
+        if (!denied.has(r.id)) denied.set(r.id, []);
+        if (!denied.get(r.id).includes(t.id)) denied.get(r.id).push(t.id);
         status.set(r.id, `Hide requested by ${r.author}, not applied`);
+        continue;
+      }
+      if (!experimental) {
+        status.set(r.id, "Proposed hide · off");
         continue;
       }
       const [first, count] = t.range || [];
@@ -217,6 +231,13 @@ export function project(
           hidden.get(e.id).add(n);
       }
   }
+  for (const [id, targets] of denied) {
+    if (controls.get(id).length)
+      status.set(
+        id,
+        status.get(id) + " · hide not applied to " + targets.join(", "),
+      );
+  }
   const marks = [];
   for (const row of ordered) {
     let i = 0;
@@ -248,6 +269,15 @@ export function project(
     );
   return {
     ordered,
+    rejections: [...denied].flatMap(([id, targets]) =>
+      targets.map((target) => ({
+        at: byId.get(id).originObserved ?? byId.get(id).received,
+        issuer: byId.get(id).author,
+        object_id: id,
+        target_id: target,
+        reason: "sender was neither author nor board host",
+      })),
+    ),
     depth,
     provisional,
     hidden,

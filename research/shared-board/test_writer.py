@@ -22,7 +22,9 @@ def test_reference_receipts_and_costs():
     control = dict(request, hides=[dict(id=circle, range=[0,1])], experimental=True)
     assert len(build(control)["hex"]) // 2 == 39
     assert len(build(dict(control, groups=[bundle]))["hex"]) // 2 == 113
-    assert build(dict(kind="fetch",target=root))["size"] == 11
+    packet = build(dict(kind="fetch", target=root, src=3))
+    assert packet["size"] == 11
+    assert bytes.fromhex(packet["hex"])[1] == 3
     assert len(build(dict(kind="clear",board=root))["hex"]) // 2 == 25
 
 

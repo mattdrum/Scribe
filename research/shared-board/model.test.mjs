@@ -1,8 +1,28 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { project, estimate, snapshotBody, chunkMarks } from "./model.mjs";
+import {
+  project,
+  estimate,
+  snapshotBody,
+  chunkMarks,
+  mayHide,
+} from "./model.mjs";
+
+import {
+  joinCall,
+  acceptSnapshotTurn,
+  newSession,
+  joinStation,
+  hearStation,
+  expireStations,
+  station,
+  presentStations,
+  snapshotSender,
+  designateSender,
+  silenceLimit,
+} from "./session.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const script = `import json
@@ -64,7 +84,7 @@ function writeObject(request) {
   };
 }
 const rootId = rows[0].id,
-  opts = { experimental: true, moderators: ["W1AW"] };
+  opts = { experimental: true };
 const render = (rs, opt = opts) => project(rs, rootId, opt);
 const view = (p) => p.marks.map((m) => [m.row.id, m.index, m.op, m.hidden]);
 const full = render(rows);
@@ -114,7 +134,7 @@ assert.equal(
   0,
 );
 assert.equal(
-  render(rows, { experimental: true, moderators: [] }).status.get(rows[7].id),
+  render(rows.map((r) => ({ ...r, hostCall: null }))).status.get(rows[7].id),
   "Hide requested by W1AW, not applied",
 );
 assert.deepEqual(
@@ -320,3 +340,213 @@ assert.equal(estimate(112, "net", 0).bursts, 1);
 console.log(
   "Shared reader verified all 10 receipts. 128 shuffles, fork order, depth, cap, tombstones, gaps, rate and burst boundary passed.",
 );
+
+// Handle reuse never transfers authorship, a host claim, or a sender designation.
+const session = newSession();
+const host = joinStation(session, "W1AW", 0);
+const first = joinStation(session, "K2XYZ", 1_000);
+const second = joinStation(session, "WA4XAB", 1_000);
+const delegate = joinStation(session, "KA0XTT", 2_000);
+assert.equal(snapshotSender(session).number, host);
+const lease = (n) => station(session, n);
+const former = lease(host);
+assert(!designateSender(session, lease(first), lease(second), 2_000));
+assert(designateSender(session, former, lease(delegate), 2_000));
+assert.equal(snapshotSender(session).call, "KA0XTT");
+assert.equal(joinStation(session, "K2XYZ", 59_999), first);
+assert.equal(lease(first).joinedAt, 1_000);
+hearStation(session, lease(second), 300_000);
+const hostExpiry = 2_000 + silenceLimit;
+assert.deepEqual(expireStations(session, hostExpiry - 1), []);
+assert.deepEqual(expireStations(session, hostExpiry), [host, delegate]);
+assert.equal(session.host, first); // equal join time uses admission order
+assert.equal(snapshotSender(session).number, first);
+assert(!designateSender(session, former, lease(second), hostExpiry));
+assert(!designateSender(session, lease(first), former, hostExpiry));
+assert.equal(joinStation(session, "W1QTH", hostExpiry + 1), host);
+assert.equal(hearStation(session, former, hostExpiry + 2), undefined);
+assert.equal(lease(host).lastHeard, hostExpiry + 1);
+assert(!mayHide(lease(host).call, "W1AW", lease(session.host).call));
+assert(mayHide("K2XYZ", "W1AW", lease(session.host).call));
+assert(!mayHide(undefined, undefined, undefined));
+assert(designateSender(session, lease(first), lease(second), hostExpiry + 2));
+assert(designateSender(session, lease(first), null, hostExpiry + 3));
+assert.equal(snapshotSender(session).number, first);
+assert.deepEqual(
+  presentStations(session).map((p) => p.call),
+  ["K2XYZ", "WA4XAB", "W1QTH"],
+);
+expireStations(session, hostExpiry + silenceLimit + 3);
+assert.equal(session.host, null);
+assert.equal(snapshotSender(session), undefined);
+assert.equal(
+  joinStation(session, "WA4XAB", hostExpiry + silenceLimit + 4),
+  host,
+);
+assert.equal(session.host, host);
+
+// Replay today's receipts with the claimed host frozen at original observation.
+// The same W1QTH control is valid only if W1QTH was host at that time.
+const promoted = { ...rows[8], hostCall: "W1QTH" };
+const promotedView = render(
+  rows.map((r) => (r.id === promoted.id ? promoted : r)),
+);
+assert.equal(promotedView.status.get(promoted.id), "Hide applied · claimed");
+assert.equal(
+  full.status.get(promoted.id),
+  "Hide requested by W1QTH, not applied",
+);
+assert.equal(
+  snapshotBody(full, rootId).sources.filter((id) => id === promoted.id).length,
+  1,
+);
+const mixedControl = writeObject({
+  kind: "turn",
+  board: rootId,
+  prev: rows[9].id,
+  experimental: true,
+  hides: [
+    { id: rows[1].id, range: [1, 1] },
+    { id: rows[2].id, range: [0, 1] },
+  ],
+});
+const mixedView = render([...rows, mixedControl]);
+assert.match(
+  mixedView.status.get(mixedControl.id),
+  /Hide applied.*hide not applied/,
+);
+assert(snapshotBody(mixedView, rootId).sources.includes(mixedControl.id));
+console.log(
+  "Join claims, 10-minute expiry, host handoff, number reuse, snapshot sender fallback and hide audit passed.",
+);
+
+// Use the Exchanges session's files directly when their branch has landed.
+// An explicit directory can also be supplied to verify a proposed trace.
+const vectorDir = process.argv[2] || root + "/docs/research/shared-board";
+if (process.argv[2] || existsSync(vectorDir + "/roster.json")) {
+  const data = JSON.parse(readFileSync(vectorDir + "/session.json"));
+  const trace = JSON.parse(
+    readFileSync(vectorDir + "/" + data.authority_roster),
+  );
+  const roster = newSession();
+  const leases = new Map();
+  const catalog = new Map(
+    [...data.objects, ...trace.objects].map((o) => [o.key, o]),
+  );
+  function receipt(object) {
+    const bytes = Buffer.from(object.stream_hex, "hex");
+    const info = read(core.scribe_refs, bytes, 1);
+    assert.equal(info.digest.slice(0, 16), object.id8);
+    const refs = info.entries.map((e) => ({
+      id: e.target,
+      rel: e.relation,
+      range:
+        e.selector_kind === 0 ? [object.hide.first, object.hide.count] : null,
+    }));
+    return {
+      id: object.id8,
+      hex: object.stream_hex,
+      doc: read(core.scribe_doc, bytes),
+      refs,
+    };
+  }
+  const log = [receipt(data.board)];
+  const hostControls = [];
+  for (const event of trace.events) {
+    const at = event.at * 1000;
+    const gone = expireStations(roster, at);
+    const source = {
+      number: event.number,
+      binding: leases.get(event.binding)?.binding,
+    };
+    switch (event.kind) {
+      case "join": {
+        const number = joinStation(
+          roster,
+          joinCall(receipt(event.message).doc),
+          at,
+        );
+        assert.equal(number, event.assigned);
+        leases.set(event.binding, station(roster, number));
+        break;
+      }
+      case "inspect":
+        assert.deepEqual(gone, event.gone);
+        assert.equal(roster.host, event.host);
+        assert.equal(snapshotSender(roster)?.number, event.sender);
+        break;
+      case "designate":
+        assert.equal(
+          designateSender(
+            roster,
+            source,
+            leases.get(event.delegate_binding),
+            at,
+          ),
+          event.expected !== "only host may designate",
+        );
+        if (event.sender_after)
+          assert.equal(snapshotSender(roster).number, event.sender_after);
+        break;
+      case "snapshot":
+        assert.equal(event.tip, data.prices.snapshot.id8);
+        assert.equal(
+          acceptSnapshotTurn(roster, source, at),
+          event.expected === "accepted",
+        );
+        break;
+      case "heard":
+        assert.equal(
+          !!hearStation(roster, source, at),
+          event.expected !== "stale binding",
+        );
+        if (event.expected)
+          assert.equal(
+            station(roster, event.number).lastHeard,
+            event.current_lease_last_heard * 1000,
+          );
+        break;
+      case "op": {
+        const author = hearStation(roster, source, at).call;
+        const object = catalog.get(event.object);
+        const hostCall = station(roster, roster.host).call;
+        assert.equal(author, object.claimed_author);
+        log.push({ ...receipt(object), author, hostCall, received: at });
+        if (object.hide && author === hostCall) hostControls.push(object.id8);
+        break;
+      }
+      default:
+        assert.fail("Unknown roster event " + event.kind);
+    }
+  }
+  const projection = project(log, trace.board, { experimental: true });
+  const audit = snapshotBody(projection, trace.board);
+  const byTime = (a, b) => a.at - b.at;
+  assert.deepEqual(
+    projection.rejections.sort(byTime),
+    trace.expected_log.map((r) => ({ ...r, at: r.at * 1000 })),
+  );
+  assert.deepEqual(hostControls, trace.expected_host_hides);
+  assert.deepEqual(
+    snapshotBody(
+      project(log.toReversed(), trace.board, { experimental: true }),
+      trace.board,
+    ),
+    audit,
+  );
+  assert(trace.expected_log.every((r) => audit.sources.includes(r.object_id)));
+  assert.deepEqual(
+    Object.fromEntries(presentStations(roster).map((s) => [s.number, s.call])),
+    trace.final_bindings,
+  );
+  for (const expected of [trace.former_binding, trace.new_binding]) {
+    const member = leases.get(expected.binding);
+    assert.deepEqual(
+      [member.number, member.call, member.lastHeard],
+      [expected.number, expected.call, expected.last_heard * 1000],
+    );
+  }
+  console.log(
+    "Matched #110's timed roster, snapshot turns, three rejected hides, original membership and reused number.",
+  );
+}

@@ -34,8 +34,12 @@
         </div>
       </section>
       <div id="join" class="notice" hidden>
-        Joining this epoch · partial board
+        Joining this epoch · partial board <span id="joinSender"></span>
         <button id="fetchSnapshot">Fetch snapshot</button>
+        <span id="awaitSnapshot" hidden>
+          <label>Responding station <select id="responder"></select></label>
+          <button id="snapshotTurn">Replay granted snapshot turn</button>
+        </span>
       </div>
       <div class="layout">
         <div>
@@ -88,6 +92,16 @@
               >Replay as
               <select id="actor"></select
             ></label>
+            <label>Late-join snapshot sender
+              <select id="sender" aria-describedby="senderStatus"></select>
+            </label>
+            <small id="senderStatus"></small>
+            <details><summary>Replay station activity</summary>
+              <label>Join message <select id="joinCall"></select></label>
+              <button id="rejoin">Replay join</button>
+              <button id="advance">Advance one minute</button>
+              <small id="presenceTime"></small>
+            </details>
             <div id="rateLabel">
               <label
                 >Last transfer

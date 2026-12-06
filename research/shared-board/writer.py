@@ -32,7 +32,10 @@ def receipt(chunks):
 def build(req):
     kind = req["kind"]
     if kind == "fetch":
-        request = encode_fetch(Fetch((wire_id(req["target"]),), src=1))
+        src = req["src"]
+        if type(src) is not int or not 1 <= src <= 255:
+            raise ValueError("Invalid local station number")
+        request = encode_fetch(Fetch((wire_id(req["target"]),), src=src))
         return {"hex": request.hex(), "size": len(request)}
     chunks, refs = [], []
     if kind in ("root", "snapshot", "clear"):
@@ -78,10 +81,16 @@ def mark(kind, x, y, note="Crossing open"):
     return ["POLYLINE", [[x,y],[x+42,y-20],[x+88,y+10],[x+150,y-15]]]
 
 
+def joins(net):
+    calls = ROSTER if net else ROSTER[1:3]
+    return [receipt([F.Chunk("D", ops=[("TEXT", (2, 4), "Join " + call)])]) for call in calls]
+
+
 def scenario(net):
     rows = []
+    calls = ROSTER if net else ROSTER[1:3]
     def add(obj, author, label):
-        rows.append(dict(obj, author=author, label=label, received=1796544000000 + len(rows)*23000))
+        rows.append(dict(obj, src=calls.index(author) + 1, binding=calls.index(author) + 1, hostCall=calls[0], author=author, label=label, received=1796544000000 + len(rows)*23000))
         return obj["id"]
     root = add(build({"kind":"root"}), ROSTER[0 if net else 1], "Blank board")
     def turn(author, label, parent, ops=None, target=None):

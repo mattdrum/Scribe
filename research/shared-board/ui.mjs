@@ -1,9 +1,11 @@
 import { openEngine, unhex } from "./core.mjs";
+import { checkInputSize } from "./receive-input.mjs";
 import {
   project,
-  drawingOps,
+  boardOps,
+  chunkMarks,
+  snapshotBody,
   roster,
-  drawTypes,
   estimate,
   HIDE,
 } from "./model.mjs";
@@ -100,25 +102,6 @@ function proj(rows = s.rows, board = s.board, flag = s.experiment) {
     moderators: mode === "net" ? ["W1AW"] : [],
   });
 }
-function groupFor(m) {
-  // A V1 POLYLINE begins at the current pen. A new gesture supplies an explicit MOVE.
-  if (m.op[0] === "POLYLINE" && !m.prefix.some((op) => op[0] === "MOVE")) {
-    return [...m.prefix, ["MOVE", m.op[1][0]], ["POLYLINE", m.op[1].slice(1)]];
-  }
-  const style = m.prefix.filter((op) => op[0] !== "MOVE");
-  const pen = m.prefix.find((op) => op[0] === "MOVE");
-  if (m.op[0] === "POLYLINE" && pen) style.push(pen);
-  return [...style, m.op];
-}
-function snapshotBody(p, board, clear = false) {
-  const marks = clear ? [] : p.marks.filter((m) => !m.hidden);
-  return {
-    kind: clear ? "clear" : "snapshot",
-    board,
-    sources: marks.map((m) => m.row.id),
-    groups: marks.map(groupFor),
-  };
-}
 for (const m of ["p2p", "net"]) {
   const all = samples[m],
     id = all[0].id;
@@ -147,7 +130,7 @@ function paint(m, draft = false) {
   const src = admit(samples[mode][0]).doc,
     model = {
       ...src,
-      chunks: [src.chunks[0], { type: "D", pass: 0, ops: groupFor(m) }],
+      chunks: [src.chunks[0], { type: "D", pass: 0, ops: [...m.prefix, m.op] }],
     };
   const svg = new DOMParser().parseFromString(
     engine.svg(model),
@@ -160,7 +143,6 @@ function paint(m, draft = false) {
   svg.querySelectorAll("[stroke]").forEach((el) => {
     if (el.getAttribute("stroke") !== "none") {
       el.setAttribute("stroke", color);
-      el.setAttribute("stroke-width", "2.5");
     }
   });
   svg.querySelectorAll("[fill]").forEach((el) => {
@@ -177,18 +159,10 @@ function paint(m, draft = false) {
   }
   const ns = svg.namespaceURI,
     label = document.createElementNS(ns, "text");
-  const at =
-    m.op[0] === "POLYLINE"
-      ? m.prefix.find((op) => op[0] === "MOVE")?.[1] || m.op[1][0]
-      : m.op[1];
-  label.setAttribute("x", Math.max(6, Math.min(555, at[0] + 4)));
-  label.setAttribute(
-    "y",
-    Math.max(
-      15,
-      Math.min(347, at[1] + (m.op[0] === "CIRCLE" ? m.op[2] + 15 : 18)),
-    ),
-  );
+  $("ink").append(svg);
+  const box = svg.getBBox();
+  label.setAttribute("x", Math.max(6, Math.min(555, box.x + 4)));
+  label.setAttribute("y", Math.max(15, Math.min(347, box.y + box.height + 14)));
   label.setAttribute("font-family", "sans-serif");
   label.setAttribute("font-size", "11");
   label.setAttribute("fill", color);
@@ -196,31 +170,49 @@ function paint(m, draft = false) {
     (m.author || "Source unknown") +
     (draft ? " · draft" : m.hidden ? " · hidden" : "");
   svg.append(label);
-  $("ink").append(svg);
 }
-function draftOps() {
-  return s.edits.flatMap((e) => e.bundle || (e.op ? [e.op] : []));
+function draftGroups() {
+  const groups = [];
+  let pending = [];
+  for (const edit of s.edits) {
+    if (edit.groups) {
+      if (pending.length) groups.push(pending);
+      pending = [];
+      groups.push(...edit.groups);
+    } else {
+      const ops = edit.bundle || (edit.op ? [edit.op] : []);
+      // The board's pointer gesture stores its first point explicitly; old saved bundles do too.
+      if (ops[0]?.[0] === "POLYLINE") {
+        const [, points] = ops[0];
+        pending.push(
+          ["MOVE", points[0]],
+          ["POLYLINE", points.slice(1)],
+          ...ops.slice(1),
+        );
+      } else pending.push(...ops);
+    }
+  }
+  if (pending.length) groups.push(pending);
+  return groups;
 }
 function draftBody() {
-  const ops = draftSession.model.chunks.find((c) => c.type === "D")?.ops || [];
   return {
     kind: "turn",
     board: s.board,
     prev: projection.ordered.at(-1)?.id || s.board,
-    groups: ops.length ? [ops] : [],
+    groups: draftSession.model.chunks
+      .filter((c) => c.type === "D")
+      .map((c) => c.ops),
     hides: s.edits.filter((e) => e.hide).map((e) => e.hide),
     experimental: s.experiment,
   };
 }
 function syncDraft() {
-  // All local shape edits run through the same transaction and encoder as the shipping editor.
   draftSession = engine.session(unhex(samples[mode][0].hex));
-  const ops = draftOps();
-  if (ops.length) {
-    const d = draftSession.model;
+  const d = draftSession.model;
+  for (const ops of draftGroups())
     d.chunks.push({ type: "D", cmode: 0, pass: 0, ops });
-    draftSession.update(d);
-  }
+  if (d.chunks.length > 1) draftSession.update(d);
 }
 function activeFloor() {
   return s.heard && (mode === "net" || !s.remote);
@@ -250,7 +242,7 @@ function showCost(obj, revision) {
     !activeFloor() ||
     projection.partial ||
     projection.opCount +
-      draftOps().filter((op) => drawTypes.has(op[0])).length +
+      draftGroups().flatMap((ops) => chunkMarks(ops)).length +
       s.edits.filter((e) => e.hide).length >
       256 ||
     (mode === "net" && est.bursts > 1) ||
@@ -306,13 +298,39 @@ function history() {
         .map((r) => relationNames[r.rel] ?? `unknown relation ${r.rel}`)
         .join(" / ") || "Board root";
     info.append(safeText("small", row.id));
+    const quotes = row.refs.filter((r) => r.rel === 1);
+    if (quotes.length) {
+      const details = document.createElement("details");
+      details.append(safeText("summary", `${quotes.length} source rows`));
+      const list = document.createElement("ol");
+      for (const q of quotes) {
+        const source = [...s.rows, ...(s.archive || [])].find(
+          (r) => r.id === q.id,
+        );
+        list.append(
+          safeText(
+            "li",
+            q.id +
+              (source
+                ? " · " + source.author + " (claimed)"
+                : " · author unknown"),
+          ),
+        );
+      }
+      details.append(list);
+      info.append(details);
+    }
+    if (projection.provisional.has(row.id))
+      info.append(
+        safeText("small", "Provisional depth " + projection.depth.get(row.id)),
+      );
     const actions = document.createElement("div");
     actions.className = "actions";
     actions.append(button("Original", () => inspect(row)));
     if (s.experiment && !projection.partial) {
-      const indices = drawingOps(row).flatMap((op, i) =>
-        drawTypes.has(op[0]) ? [i] : [],
-      );
+      const indices = projection.marks
+        .filter((m) => m.row.id === row.id)
+        .map((m) => m.index);
       const controlOnly =
         !indices.length && row.refs.some((r) => r.rel === HIDE);
       for (const i of controlOnly ? [0] : indices) {
@@ -359,7 +377,9 @@ function redraw() {
         ? Math.round((s.rateBytes * 8) / s.rateWindow) +
           " bit/s from last local replay transfer"
         : "Link rate unknown"
-      : "Moderator set from local net roster · authority claimed";
+      : "Local net demo · " +
+        samples.net.reduce((n, r) => n + r.hex.length / 2, 0) +
+        " B · moderator authority claimed";
   $("signal").textContent = s.heard
     ? mode === "net"
       ? "Miss beacon"
@@ -406,17 +426,15 @@ function redraw() {
       : "Snapshot near 30 marks. ") + "About 50 marks / 1,792 B.";
   $("undo").disabled = !s.edits.length;
   $("join").hidden = !s.late;
+  $("importDrawing").disabled = projection.partial;
   for (const id of ["snapshot", "clear"])
     $(id).disabled = projection.partial || !!s.edits.length;
   $("gapDemo").disabled = projection.partial || s.board !== samples[mode][0].id;
   $("ink").replaceChildren();
   for (const m of projection.marks) if (!m.hidden || s.ghost) paint(m);
-  const pen = new Map();
-  for (const op of draftOps()) {
-    if (drawTypes.has(op[0]))
-      paint({ op, prefix: [...pen.values()], author: author() }, true);
-    else pen.set(op[0], op);
-  }
+  for (const ops of draftGroups())
+    for (const mark of chunkMarks(ops))
+      paint({ ...mark, author: author() }, true);
   $("roster").replaceChildren();
   for (const who of mode === "net" ? roster : roster.slice(1, 3)) {
     const item = safeText("span", "");
@@ -582,6 +600,32 @@ for (const t of tools) {
   };
   $("tools").append(b);
 }
+$("importDrawing").onchange = () =>
+  act(async () => {
+    const input = $("importDrawing"),
+      file = input.files[0];
+    input.value = "";
+    if (!file || projection.partial) return;
+    checkInputSize(file.size);
+    const doc = engine.session(new Uint8Array(await file.arrayBuffer())).model;
+    const groups = doc.chunks
+      .filter((c) => c.type === "D" && c.ops.length)
+      .map((c) => c.ops);
+    if (
+      !groups.length ||
+      doc.libset !== 1 ||
+      doc.chunks.some((c) => !["H", "D"].includes(c.type)) ||
+      groups.some((ops) => ops.some((op) => !boardOps.has(op[0]))) ||
+      !groups.some((ops) => chunkMarks(ops).length)
+    )
+      throw Error(
+        "Choose a standalone V1 vector drawing using the standard libraries.",
+      );
+    const body = draftBody();
+    await write({ ...body, groups: [...body.groups, ...groups] });
+    s.edits.push({ groups });
+    message("Drawing added to the local draft in board grid units.");
+  });
 for (const who of roster) $("actor").add(new Option(who, who));
 $("undo").onclick = () =>
   act(() => {

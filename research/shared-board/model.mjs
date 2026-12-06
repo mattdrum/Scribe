@@ -1,13 +1,73 @@
 // Receiver projection. Immutable input receipts may arrive in any order.
 import relations from "./relations.json" with { type: "json" };
 
+import ops from "./ops.json" with { type: "json" };
+
 export const HIDE = relations.hide;
 export const roster = ["W1AW", "K2XYZ", "WA4XAB", "KA0XTT", "W1QTH"];
-export const drawTypes = new Set(["POLYLINE", "CIRCLE", "TEXT", "RECT"]);
+export const drawTypes = new Set(ops.paint);
+export const boardOps = new Set([...ops.paint, ...ops.state]);
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 export const drawingOps = (row) =>
   row.doc.chunks.filter((c) => c.type === "D").flatMap((c) => c.ops);
 const ref = (row, rel) => row.refs.find((r) => r.rel === rel)?.id;
+
+// Preserve the V1 pen and path state while silencing an earlier paint operation.
+function withoutPaint(op) {
+  switch (op[0]) {
+    case "P_END":
+      return ["P_END", 0];
+    case "POLYGON":
+    case "POLYLINE":
+      return op[1].length ? ["MOVE", op[1].at(-1)] : op;
+    case "USE":
+      return ["MOVE", op[2]];
+    default:
+      return ["MOVE", op[1]];
+  }
+}
+
+export function chunkMarks(ops, first = 0) {
+  const marks = [],
+    prefix = [];
+  for (const [i, op] of ops.entries()) {
+    if (drawTypes.has(op[0])) {
+      if (op[0] !== "P_END" || op[1] & 3)
+        marks.push({ op, index: first + i, prefix: prefix.slice() });
+      prefix.push(withoutPaint(op));
+    } else prefix.push(op);
+  }
+  return marks;
+}
+
+export function snapshotBody(projection, board, clear = false) {
+  const sources = [],
+    groups = [];
+  if (!clear)
+    for (const row of projection.ordered) {
+      if (row.id !== board) sources.push(row.id);
+      else {
+        const prior = row.refs.filter((r) => r.rel === 1).map((r) => r.id);
+        if (prior.length) sources.push(...prior);
+        else if (drawingOps(row).some((op) => drawTypes.has(op[0])))
+          sources.push(row.id);
+      }
+      let index = 0;
+      for (const chunk of row.doc.chunks.filter((c) => c.type === "D")) {
+        let painted = false;
+        const ops = chunk.ops.map((op) => {
+          const hidden = projection.hidden.get(row.id)?.has(index);
+          index++;
+          if (!drawTypes.has(op[0])) return op;
+          if (hidden) return withoutPaint(op);
+          if (op[0] !== "P_END" || op[1] & 3) painted = true;
+          return op;
+        });
+        if (painted) groups.push(ops);
+      }
+    }
+  return { kind: clear ? "clear" : "snapshot", board, sources, groups };
+}
 
 export function project(
   rows,
@@ -24,6 +84,7 @@ export function project(
       conflicts.add(row.id);
     else byId.set(row.id, row);
   }
+  const provisional = new Set();
   const depth = new Map(),
     visiting = new Set();
   function findDepth(id) {
@@ -39,7 +100,10 @@ export function project(
     const parent = ref(row, 0);
     if (ref(row, 2) !== board || !parent) return null;
     visiting.add(id);
-    const d = findDepth(parent);
+    const missing = !byId.has(parent);
+    if (missing) gaps.add(parent);
+    const d = missing ? 0 : findDepth(parent);
+    if (missing || provisional.has(parent)) provisional.add(id);
     visiting.delete(id);
     const result = d === null ? null : d + 1;
     depth.set(id, result);
@@ -156,26 +220,16 @@ export function project(
   const marks = [];
   for (const row of ordered) {
     let i = 0;
-    const quotes = row.refs.filter((e) => e.rel === 1);
-    let quoted = 0;
     for (const c of row.doc.chunks.filter((c) => c.type === "D")) {
-      const styles = new Map();
-      for (const op of c.ops) {
-        const invisible = hidden.get(row.id)?.has(i) || false;
-        if (drawTypes.has(op[0])) {
-          const source = quotes[quoted++]?.id;
-          marks.push({
-            row,
-            index: i,
-            op,
-            prefix: [...styles.values()],
-            hidden: invisible,
-            source: source || row.id,
-            author: source ? byId.get(source)?.author : row.author,
-          });
-        } else if (!invisible) styles.set(op[0], op);
-        i++;
+      for (const mark of chunkMarks(c.ops, i)) {
+        marks.push({
+          ...mark,
+          row,
+          author: row.author,
+          hidden: hidden.get(row.id)?.has(mark.index) ?? false,
+        });
       }
+      i += c.ops.length;
     }
     if (!status.has(row.id))
       status.set(row.id, hidden.has(row.id) ? "Hidden range" : "Frozen");
@@ -194,6 +248,9 @@ export function project(
     );
   return {
     ordered,
+    depth,
+    provisional,
+    hidden,
     pending,
     marks,
     status,

@@ -8,8 +8,9 @@ from scribe.transport.wire import Fetch, encode_fetch
 ROSTER = ["W1AW", "K2XYZ", "WA4XAB", "KA0XTT", "W1QTH"]
 LIMIT = 1792
 HIDE = json.loads(Path(__file__).with_name("relations.json").read_text(encoding="utf-8"))["hide"]
-DRAW = {"POLYLINE", "CIRCLE", "TEXT", "RECT"}
-STYLE = {"MOVE", "WIDTH", "STROKE", "TSIZE", "TCOLOR", "FILL", "DASH"}
+OPS = json.loads(Path(__file__).with_name("ops.json").read_text(encoding="utf-8"))
+ALLOWED_OPS = set(OPS["paint"] + OPS["state"])
+
 
 
 def wire_id(value):
@@ -56,17 +57,11 @@ def build(req):
     if sum(map(len, groups)) > 256:
         raise ValueError("Drawing op cap exceeded")
     for ops in groups:
-        if not all(isinstance(op, list) and op and op[0] in DRAW | STYLE for op in ops):
+        if not all(isinstance(op, list) and op and op[0] in ALLOWED_OPS for op in ops):
             raise ValueError("Board prototype accepts vector marks and notes only")
         if ops:
-            expanded = []
-            for op in ops:
-                if op[0] == "POLYLINE" and (not expanded or expanded[-1][0] != "MOVE"):
-                    expanded.append(["MOVE", op[1][0]])
-                    op = ["POLYLINE", op[1][1:]]
-                expanded.append(op)
-            chunks.append(F.Chunk("D", ops=expanded))
-    if kind == "turn" and not groups and not req.get("hides"):
+            chunks.append(F.Chunk("D", ops=ops))
+    if kind == "turn" and not any(groups) and not req.get("hides"):
         raise ValueError("Empty turn")
     return receipt(chunks)
 
@@ -93,12 +88,17 @@ def scenario(net):
         hides = [{"id":target,"range":[0,1]}] if target else []
         return add(build(dict(kind="turn", board=root, prev=parent, groups=[ops] if ops else [],
                               hides=hides, experimental=True)), author, label)
-    a = turn("K2XYZ","Arrow",root,[mark("Arrow",220,135)])
-    c = turn("WA4XAB","Circle",a,[mark("Circle",286,126)])
-    n = turn("KA0XTT" if net else "K2XYZ","Note",a if net else c,[mark("Note",128,88,"Crossing open")])
-    r = turn("W1QTH" if net else "WA4XAB","Rectangle",a if net else n,[mark("Rectangle",360,193)])
+    def gesture(kind, *args):
+        op = mark(kind, *args)
+        if op[0] == "POLYLINE":
+            return [["MOVE", op[1][0]], ["POLYLINE", op[1][1:]]]
+        return [op]
+    a = turn("K2XYZ","Arrow",root,gesture("Arrow",220,135))
+    c = turn("WA4XAB","Circle",a,gesture("Circle",286,126))
+    n = turn("KA0XTT" if net else "K2XYZ","Note",a if net else c,gesture("Note",128,88,"Crossing open"))
+    r = turn("W1QTH" if net else "WA4XAB","Rectangle",a if net else n,gesture("Rectangle",360,193))
     if net:
-        route = turn("K2XYZ","Route",c,[mark("Route",155,254)])
+        route = turn("K2XYZ","Route",c,gesture("Route",155,254))
         own = turn("WA4XAB","Author hide",route,target=c)
         mod = turn("W1AW","NCS hide",own,target=r)
         denied = turn("W1QTH","Requested hide",mod,target=n)
@@ -114,4 +114,4 @@ def study_bundle():
                           [133,233],[98,225]]]
     circle = [["WIDTH",4],["STROKE",1],["CIRCLE",[110,216],27]]
     note = ["TEXT",[42,271],"Meet at footbridge A"]
-    return [arrow, *circle, note]
+    return [["MOVE", arrow[1][0]], ["POLYLINE", arrow[1][1:]], *circle, note]

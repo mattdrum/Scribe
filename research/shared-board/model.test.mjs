@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { project, estimate } from "./model.mjs";
+import { project, estimate, snapshotBody, chunkMarks } from "./model.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const script = `import json
@@ -43,6 +43,26 @@ const rows = records.map((r) => {
   );
   return { ...r, doc: read(core.scribe_doc, raw) };
 });
+function writeObject(request) {
+  const response = execFileSync(
+    process.env.PYTHON || "python3",
+    [
+      "-c",
+      "import sys,json; from writer import build; print(json.dumps(build(json.load(sys.stdin))))",
+    ],
+    {
+      cwd: root,
+      input: JSON.stringify(request),
+      env: { ...process.env, PYTHONPATH: "scribe:research/shared-board" },
+    },
+  );
+  const row = JSON.parse(response);
+  return {
+    ...row,
+    author: "K2XYZ",
+    doc: read(core.scribe_doc, Buffer.from(row.hex, "hex")),
+  };
+}
 const rootId = rows[0].id,
   opts = { experimental: true, moderators: ["W1AW"] };
 const render = (rs, opt = opts) => project(rs, rootId, opt);
@@ -117,6 +137,163 @@ for (let trial = 0; trial < 128; trial++) {
 const partial = render(rows.filter((r) => r.id !== rows[1].id));
 assert.deepEqual(partial.gaps, [rows[1].id]);
 assert.equal(partial.partial, true);
+assert.equal(partial.depth.get(rows[2].id), 1);
+assert.equal(partial.depth.get(rows[5].id), 2);
+assert(partial.provisional.has(rows[2].id));
+assert(partial.marks.some((m) => m.row.id === rows[2].id));
+assert.equal(full.depth.get(rows[2].id), 2);
+assert.equal(full.depth.get(rows[5].id), 3);
+assert.equal(full.provisional.size, 0);
+assert.deepEqual(
+  view(render([...rows.slice(2), rows[0], rows[1]])),
+  view(full),
+);
+
+const req = snapshotBody(full, rootId);
+const audit = full.ordered.slice(1).map((r) => r.id);
+assert.deepEqual(req.sources, audit);
+assert.deepEqual(snapshotBody(render(rows.toReversed()), rootId), req);
+const snap = writeObject(req);
+assert.deepEqual(
+  snap.refs.map((r) => [r.rel, r.id]),
+  [[6, rootId], ...audit.map((id) => [1, id])],
+);
+const late = project([snap], snap.id, opts);
+assert.equal(late.marks.length, 4);
+assert.equal(late.partial, false);
+assert.deepEqual(snapshotBody(late, snap.id).sources, audit);
+assert.deepEqual(snapshotBody(full, rootId, true).sources, []);
+
+const curved = [
+  ["PUSH"],
+  ["MARKERS", 1, 1, 14],
+  ["P_MOVE", [20, 60]],
+  [
+    "P_QUAD",
+    [
+      [40, 5],
+      [76, 48],
+    ],
+  ],
+  ["P_END", 2],
+  ["POP"],
+];
+const fitted = [
+  ["PUSH"],
+  ["FILL", 1],
+  ["P_MOVE", [12, 12]],
+  [
+    "P_CUBICS",
+    [
+      [
+        [16, 20],
+        [28, 24],
+        [32, 16],
+      ],
+    ],
+  ],
+  [
+    "P_SCUBICS",
+    [
+      [
+        [42, 6],
+        [50, 16],
+      ],
+    ],
+  ],
+  ["P_CLOSE"],
+  ["P_END", 7],
+  ["POP"],
+];
+const knots = [
+  [20, 15],
+  [40, 25],
+  [60, 10],
+  [75, 19],
+];
+const openSpline = [
+  ["P_MOVE", knots[0]],
+  ["P_BSPLINE", knots.slice(1)],
+  ["P_END", 2],
+];
+const loop = [
+  ["P_MOVE", knots[0]],
+  ["P_BSPLINE_CL", knots.slice(1)],
+  ["P_END", 7],
+];
+const native = [
+  ["MARKERS", 0, 1, 14],
+  ["MOVE", [5, 5]],
+  ["LINE", [42, 18]],
+  ["MARKERS", 0, 0, 0],
+  ["ELLIPSE", [12, 15], 7, 4],
+  ["PUSH"],
+  ["TRANSLATE", 110, 100],
+  ["ROTATE", 256],
+  ["WIDTH", 3],
+  ["USE", 529, [0, 0], 24],
+  ["POP"],
+];
+const groups = [curved, fitted, openSpline, loop, native];
+const turn = writeObject({ kind: "turn", board: rootId, prev: rootId, groups });
+assert.deepEqual(
+  turn.doc.chunks.filter((c) => c.type === "D").map((c) => c.ops),
+  groups,
+);
+// Compare per-mark board composition with the packaged receiver's complete drawing.
+function paintPaths(ops) {
+  const doc = {
+    ...rows[0].doc,
+    chunks: [rows[0].doc.chunks[0], { type: "D", cmode: 0, pass: 0, ops }],
+  };
+  const input = new TextEncoder().encode(JSON.stringify(doc));
+  const p = core.scribe_in(input.length);
+  new Uint8Array(core.memory.buffer, p, input.length).set(input);
+  const out = core.scribe_encode(input.length);
+  const bytes = new Uint8Array(
+    core.memory.buffer,
+    out + 4,
+    new DataView(core.memory.buffer).getUint32(out, true),
+  ).slice();
+  core.scribe_extra(0);
+  return (
+    read(core.scribe_app_view, bytes, 0, 0).svg.match(/<path\b[^>]*>/g) || []
+  );
+}
+const paperPaths = paintPaths([]).length;
+const paint = (ops) => paintPaths(ops).slice(paperPaths);
+const stacked = [...curved, ...native, ...fitted, ...loop, ...openSpline];
+const direct = paint(stacked);
+assert(direct.length >= 7);
+assert.deepEqual(
+  chunkMarks(stacked).flatMap((m) => paint([...m.prefix, m.op])),
+  direct,
+);
+const vectorBoard = render([rows[0], turn]);
+assert.equal(vectorBoard.marks.length, 7);
+const vectorSnapshot = snapshotBody(vectorBoard, rootId);
+assert.deepEqual(vectorSnapshot.sources, [turn.id]);
+assert.deepEqual(vectorSnapshot.groups, groups);
+// One hide of a path emission keeps all other paths and end markers in the snapshot.
+const hide = writeObject({
+  kind: "turn",
+  board: rootId,
+  prev: turn.id,
+  experimental: true,
+  hides: [{ id: turn.id, range: [4, 1] }],
+});
+const erased = snapshotBody(render([rows[0], turn, hide]), rootId);
+assert.deepEqual(erased.sources, [turn.id, hide.id]);
+assert.deepEqual(erased.groups, groups.slice(1));
+const mixed = [...curved, ...openSpline];
+assert.deepEqual(
+  chunkMarks(mixed).map((m) => m.index),
+  [4, 8],
+);
+assert(
+  chunkMarks(mixed)[1].prefix.some((op) => op[0] === "P_END" && op[1] === 0),
+);
+
 assert.equal(
   render([rows[0], rows[1], { ...rows[1], author: "W1QTH" }]).partial,
   true,

@@ -38,6 +38,15 @@ jobs:
           python conformance/security/check_template_grid.py
       - name: pytest
         run: python -m pytest -q scribe/tests scribe/scribe/transport/tests
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Shared board reference writer and WASM replay
+        env:
+          PYTHONPATH: scribe
+        run: |
+          python -m pytest -q research/shared-board/test_writer.py
+          node research/shared-board/model.test.mjs
       - name: Install the reference CLI and render outside the checkout
         run: |
           python -m pip install --no-deps .

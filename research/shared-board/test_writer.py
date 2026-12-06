@@ -5,6 +5,7 @@ from scribe import format as F, refs as R
 def test_reference_receipts_and_costs():
     rows = scenario(True)
     root, arrow, circle = [r["id"] for r in rows[:3]]
+    assert sum(len(bytes.fromhex(row["hex"])) for row in rows) == 372
     assert len(rows[0]["hex"]) == 24
     for row in rows:
         data = bytes.fromhex(row["hex"])
@@ -17,7 +18,7 @@ def test_reference_receipts_and_costs():
     request = dict(kind="turn", board=root, prev=arrow)
     def size(ops):
         return len(build(dict(request, groups=[ops]))["hex"]) // 2
-    assert [size(bundle[:1]), size(bundle[1:4]), size(bundle[4:]), size(bundle)] == [75,40,46,99]
+    assert [size(bundle[:2]), size(bundle[2:5]), size(bundle[5:]), size(bundle)] == [75,40,46,99]
     control = dict(request, hides=[dict(id=circle, range=[0,1])], experimental=True)
     assert len(build(control)["hex"]) // 2 == 39
     assert len(build(dict(control, groups=[bundle]))["hex"]) // 2 == 113

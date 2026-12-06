@@ -95,7 +95,7 @@ test("save as new file is marked edited and the sidecar leaves the original", as
   await expect(page.locator("#tree")).toContainText("locally edited");
 });
 
-test("a new file drops the signature and an export hides the mark unless asked", async ({ page }) => {
+test("an untouched save retains the verified receipt and image exports respect the mark option", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
   await page.locator("#file").setInputFiles(fileURLToPath(new URL("../../samples/gallery/signed_message/signed_message.sbrd", import.meta.url)));
@@ -121,10 +121,9 @@ test("a new file drops the signature and an export hides the mark unless asked",
   await expect(page.locator("#bytes")).toHaveText(shown);
   await expect(page.locator("#verify")).toBeVisible();
   await expect(page.locator("#tree .op", { hasText: /^SIG$/ })).toHaveCount(1);
+  expect(readFileSync(await edited.path())).toEqual(readFileSync(new URL("../../samples/gallery/signed_message/signed_message.sbrd", import.meta.url)));
   await page.locator("#file").setInputFiles(await edited.path());
-  await expect(page.locator("#verify")).toBeHidden();
-  await expect(page.locator("#tree")).toContainText("locally edited");
-  await expect(page.locator("#tree .op", { hasText: /^SIG$/ })).toHaveCount(0);
+  await expect(page.locator("#verify")).toHaveText("verified");
 });
 
 test("frame export writes png, jpeg, svg and pdf", async ({ page }) => {

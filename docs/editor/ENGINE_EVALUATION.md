@@ -1,5 +1,7 @@
 # Shared editing engine evaluation
 
+The accepted Phase 0 findings below describe the prototype at `7b856900`. See the [Phase 1 review](PHASE_1_REVIEW.md) for the shipping integration and its regression results.
+
 **Adopt the Pages object model with a retained V1 receipt. Keep the #78 shell.** The candidate exercises the same selection, mutation and history code through both shipped WASM codecs. Plain JSON decode and encode alone change or reject 49 of the 516 input cases on each host. The stored source bytes and the relationship between each decoded chunk and its received frame are part of the document model.
 
 This is the Phase 0 candidate. Pages main and the existing App still contain their respective production mutation paths. The verified confirmation and undo behavior below applies to the candidate. Wiring the approved shell and retiring the duplicate handlers requires the next checkpoint decision.

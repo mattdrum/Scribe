@@ -232,7 +232,7 @@ export function witnesses() {
   field.chunks.push({ type: "F", cmode: 0, tid: 3, tcrc: field.chunks[1].tcrc, values: ["W1QTH"] });
   const noField = clone(field);
   noField.chunks[1].ops = [];
-  noField.chunks[2].tcrc = codecs.Pages.decode(codecs.Pages.encode(noField)).chunks[1].tcrc;
+  noField.chunks[1].tcrc = noField.chunks[2].tcrc = codecs.Pages.decode(codecs.Pages.encode({...noField,chunks:[noField.chunks[1]]})).chunks[0].tcrc;
   add("FIELD", field, noField, [1, "ops", 0], "synthetic filled template");
   add(
     "chunk T",

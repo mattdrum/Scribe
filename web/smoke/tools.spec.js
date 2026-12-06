@@ -145,9 +145,9 @@ test("select, resize and library symbol stay in the tree", async ({ page }) => {
   await expect(page.locator("#tree")).toContainText("USE");
   await page.locator("#tools button", { hasText: "Select" }).click();
   await page.locator("#view").click({ position: { x: 160, y: 120 } });
-  await expect(page.locator("#props")).toContainText("Symbol scale");
-  const scale = page.locator("#props input[type='number']").last();
-  await scale.fill("32");
+  await expect(page.locator("#props")).toContainText("Symbol size");
+  const scale = page.getByLabel("Symbol size (%)",{exact:true});
+  await scale.fill("200");
   await scale.dispatchEvent("change");
   await expect(page.locator("#tree")).toContainText("×32");
 });

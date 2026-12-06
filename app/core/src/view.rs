@@ -127,6 +127,21 @@ fn nf(v: &Value) -> f64 {
 fn ni(v: &Value) -> i64 {
     v.as_i64().unwrap_or_default()
 }
+// Starter theme ink roles, selected by contrast against the document paper.
+fn schematic_theme_ink(paper: (u8, u8, u8)) -> (u8, u8, u8) {
+    fn lum((r, g, b): (u8, u8, u8)) -> f64 {
+        let channel = |v: u8| {
+            let c = f64::from(v) / 255.0;
+            if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+        };
+        0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+    }
+    let l = lum(paper);
+    let contrast = |rgb| (lum(rgb).max(l) + 0.05) / (lum(rgb).min(l) + 0.05);
+    let light_ink = (27, 39, 51);
+    let dark_ink = (230, 237, 243);
+    if contrast(dark_ink) > contrast(light_ink) { dark_ink } else { light_ink }
+}
 fn nu(v: &Value) -> u64 {
     v.as_u64().unwrap_or_default()
 }
@@ -1434,7 +1449,16 @@ impl Interp {
                 n if n.starts_with("PRIV_") => {}
                 "SCHEM" => {
                     let hex = a.get(1).and_then(|v| v.get("$hex")).and_then(|v| v.as_str()).unwrap_or("");
-                    match crate::schem::read(hex) {
+                    let custom_slot_zero = !matches!(self.slots.get(&0), Some(Slot::C(0, 0, 0, 255)));
+                    let stroke = self.st.stroke;
+                    let selected = if stroke > 1 || (stroke == 1 && custom_slot_zero) {
+                        stroke
+                    } else {
+                        self.st.tcolor
+                    };
+                    let use_theme = selected == 0 || (selected == 1 && !custom_slot_zero);
+                    let ink = if use_theme { u64::MAX } else { selected };
+                    match crate::schem::read_with_ink(hex, ink) {
                         Ok(scene) => {
                             if !self.st.hidden {
                                 let remaining = MAX_CMDS.saturating_sub(self.components.len());
@@ -1461,7 +1485,18 @@ impl Interp {
                                 }
                             }
                             let saved = self.st.clone();
+                            // Scope the fallback to this expansion, including nested schematic ops.
+                            let slot = u64::MAX - 1;
+                            let previous = if use_theme {
+                                let (r, g, b) = schematic_theme_ink(self.bg);
+                                self.slots.insert(slot, Slot::C(r, g, b, 255))
+                            } else { None };
+                            if self.st.tcolor == 1 && !custom_slot_zero { self.st.tcolor = ink; }
                             self.exec(&scene.ops);
+                            if use_theme {
+                                if let Some(original) = previous { self.slots.insert(slot, original); }
+                                else { self.slots.remove(&slot); }
+                            }
                             self.st = saved;
                         }
                         Err(e) => return Err(format!("SCHEM: {e}").into()),

@@ -44,6 +44,12 @@ jobs:
           python conformance/security/check_uleb64.py
           python conformance/security/check_nested_width.py
           python conformance/security/check_template_grid.py
+      - name: Check map marker visibility on terrain and in boxed legends
+        env:
+          PYTHONPATH: scribe
+        run: |
+          python tools/render_map_site.py
+          python tools/check_map_visibility.py
       - name: pytest
         run: python -m pytest -q scribe/tests scribe/scribe/transport/tests
       - name: Install the reference CLI and render outside the checkout

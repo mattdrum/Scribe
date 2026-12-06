@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
+// Packaged schematic documents without a palette use the Modern theme ink role.
+const modernInk = "#1b2733";
 const fixtures = JSON.parse(readFileSync(new URL(
   "../../conformance/app-completeness/spice.json", import.meta.url,
 ), "utf8"));
@@ -20,7 +22,7 @@ test("packaged SPICE downloads preserve decoded nets and disable unsupported top
     await expect(page.locator("#meta")).toContainText(fixture.name + ".sbrd");
     await expect(page.locator("#viewport svg")).toBeVisible();
     for (const d of fixture.rendered_paths || []) {
-      await expect(page.locator(`#viewport svg path[d="${d}"]`).first()).toHaveAttribute("stroke", "#000000");
+      await expect(page.locator(`#viewport svg path[d="${d}"]`).first()).toHaveAttribute("stroke", modernInk);
     }
     if (!fixture.rows) {
       await expect(control).toBeDisabled();

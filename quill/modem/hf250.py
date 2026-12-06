@@ -157,31 +157,42 @@ class Result(NamedTuple):
 @dataclass
 class PeerCarrier:
     """Local receiver history for one peer and RF channel, in physical Hz and seconds."""
-    first_scan_used: bool = False
+    misses: int = 0
     binding: tuple | None = None
     time_s: float | None = None
     frequency_hz: float = 0.0
     rate_hz_s: float = 0.0
     confirmed_rate: bool = False
+    rate_uncertainty: float = 1.25
 
     def predict(self, time_s):
         if self.time_s is None:
             return 0.0
-        displacement = self.rate_hz_s * max(0.0, time_s - self.time_s)
-        # A single faded postamble can saturate the slope fit. Keep the first
-        # accepted carrier in the ±30 Hz window until a second frame confirms motion.
-        if not self.confirmed_rate:
-            displacement = np.clip(displacement, -15.0, 15.0)
-        return self.frequency_hz + displacement
+        if not self.confirmed_rate and self.misses % 2:
+            return self.frequency_hz
+        return self.frequency_hz + self.rate_hz_s * max(0.0, time_s - self.time_s)
+
+    def search(self, time_s):
+        if self.time_s is None:
+            return 0.0, 400
+        dt = max(0.0, time_s - self.time_s)
+        widths = (30, 60, 120, 400)
+        required = dt * self.rate_uncertainty
+        radius = next((v for v in widths if v >= required), 400)
+        radius = max(radius, widths[min(self.misses, 3)])
+        # A full reacquisition searches the original physical contact envelope.
+        return (0.0 if radius == 400 else self.predict(time_s)), radius
 
     def observe(self, time_s, frequency_hz, marker_rate):
         if self.time_s is not None:
             if time_s <= self.time_s:
                 return
             rate = (frequency_hz - self.frequency_hz) / (time_s - self.time_s)
+            self.rate_uncertainty = float(np.clip(abs(rate - self.rate_hz_s), 0.15, 1.25))
             self.confirmed_rate = True
         else:
             rate = marker_rate
+        self.misses = 0
         self.time_s, self.frequency_hz = time_s, frequency_hz
         self.rate_hz_s = float(np.clip(rate, -1.25, 1.25))
 
@@ -192,12 +203,17 @@ TRACK_THRESHOLD = 2.25
 
 
 @njit(cache=True)
-def coarse_peak(energy, tones, nstart, radius):
+def coarse_candidates(energy, tones, nstart, radius, second):
     # Each column of the transposed STFT is a time frame. Sum the same seven
     # comparison tones as the stock receiver, in contiguous time-order slices.
     nf, frames = energy.shape
     hop_symbols = rx.PRE_SPS // rx.HOP
+    first_hop = 400 // rx.HOP + 1
     best = (-1.0, 0, 0)
+    other = separated = best
+    if nstart <= first_hop:
+        return best, other, separated
+    scores = np.empty((2 * radius + 1 if second else 0, nstart))
     for b in range(-radius, radius + 1):
         all_tones = np.zeros(frames)
         for relative in rx.TB7:
@@ -209,20 +225,39 @@ def coarse_peak(energy, tones, nstart, radius):
             selected += energy[(b + rx.TB7[tone]) % nf, start:start+nstart]
             total += all_tones[start:start+nstart]
         ratio = selected / ((total - selected) / 6.0 + 1e-30)
-        i = np.argmax(ratio)
+        if second:
+            scores[b + radius] = ratio
+        i = first_hop + np.argmax(ratio[first_hop:])
         if ratio[i] > best[0]:
             best = (ratio[i], i, b)
-    return best
+    if second:
+        # Suppress the first peak's local timing/frequency lobe before ranking again.
+        for b in range(-radius, radius + 1):
+            for i in range(first_hop, nstart):
+                if abs(i-best[1]) <= 5 and abs(b-best[2]) <= 8:
+                    continue
+                value = scores[b+radius, i]
+                # Once a different peer has actually decoded, ignore its own
+                # preamble aliases inside half the 300 Hz lane spacing.
+                if abs(b-best[2]) > 120 and value > separated[0]:
+                    separated = (value, i, b)
+                if value > other[0]:
+                    other = (value, i, b)
+    return best, other, separated
 
 
-def acquisition_peak(y, wide):
+def acquisition_candidates(y, radius, second=True):
     search = min(3.0, (len(y) - PRE_LEN - 100) / FS)
     nstart = int(search * FS) // rx.HOP
     segment = y[:int(search * FS) + PRE_LEN]
     windows = np.lib.stride_tricks.sliding_window_view(segment, rx.PRE_SPS)[::rx.HOP]
     energy = np.ascontiguousarray((abs(np.fft.fft(windows, rx.NF, axis=1)) ** 2).T)
     # One digital FFT bin is 1.25 physical Hz after decimation.
-    return coarse_peak(energy, rx.PRE_TONES, nstart, int((400 if wide else 30) / 1.25))
+    return coarse_candidates(energy, rx.PRE_TONES, nstart, int(radius / 1.25), second)
+
+
+def acquisition_peak(y, wide):
+    return acquisition_candidates(y, 400 if wide else 30, False)[0]
 
 
 def shifted(samples, hz):
@@ -260,28 +295,67 @@ def receive(samples, wire=None, binding=(1, 1), *, policy="cascade", peer=None, 
         peer.binding = tuple(binding)
     elif peer.binding != tuple(binding):
         raise ValueError("carrier history belongs to another peer binding")
-    center = peer.predict(time_s)
-    wide = not peer.first_scan_used
-    peer.first_scan_used = True
-    y = resample_poly(shifted(samples, center), 1, 2, window=("kaiser", 9))
-    peak = acquisition_peak(y, wide)
-    if peak[0] < (WIDE_THRESHOLD if wide else TRACK_THRESHOLD):
-        return Result(None, None, "acquisition", 0)
-    _, start, carrier = rx.refine_acquisition(y, pre(True), *peak)
-    if start <= 400:
-        return Result(None, None, "acquisition", 0)
-    frequency = center + carrier / 2
-    # Recenter before the anti-alias filter to recover edge-of-search payload energy.
-    if abs(carrier) > 120:
-        y = resample_poly(shifted(samples, frequency), 1, 2, window=("kaiser", 9))
-        carrier = 0.0
-    result = decode_acquired(y, start, carrier, wire, binding, policy)
-    if result.raw is not None:
-        if wire != COMPACT_WIRE and read_ack(result.raw)[0][:2] != tuple(binding):
-            return Result(None, result.onset, "binding", result.attempts)
-        rate = estimate_slope(y, start, carrier, wire) if peer.time_s is None else 0.0
-        peer.observe(time_s + (start + PRE_LEN / 2) * 2 / FS, frequency, rate)
+    center, radius = peer.search(time_s)
+    result = receive_peer(samples, wire, binding, policy, peer, time_s, center, radius)
+    if result.raw is None:
+        peer.misses += 1
     return result
+
+
+def receive_peer(samples, wire, binding, policy, peer, time_s, center, radius):
+    y = resample_poly(shifted(samples, center), 1, 2, window=("kaiser", 9))
+    threshold = WIDE_THRESHOLD if radius > 30 else TRACK_THRESHOLD
+    peaks = acquisition_candidates(y, radius, radius == 400)
+    candidates = []
+    attempts = 0
+    onset = None
+    foreign = False
+    for index in range(2):
+        peak = peaks[2] if index and foreign and peaks[2][0] >= threshold else peaks[index]
+        if peak[0] < threshold:
+            break
+        _, start, carrier = rx.refine_acquisition(y, pre(True), *peak)
+        if start <= 400:
+            continue
+        frequency = center + carrier / 2
+        signal = y
+        if abs(carrier) > 120:
+            signal = resample_poly(shifted(samples, frequency), 1, 2, window=("kaiser", 9))
+            carrier = 0.0
+        onset = 2 * start
+        raw, status = attempt(signal, start, carrier, wire, binding)
+        attempts += 1
+        if raw is not None and wire != COMPACT_WIRE and read_ack(raw)[0][:2] != tuple(binding):
+            raw, status = None, "binding"
+        if raw is not None:
+            return accept_peer(raw, "stock", attempts, peer, time_s, signal, start, carrier, frequency)
+        foreign = status in ("binding", "crc")
+        if status != "binding":
+            candidates.append((status, signal, start, carrier, frequency))
+    if not candidates or policy == "stock":
+        return Result(None, onset, "rejected" if attempts else "acquisition", attempts)
+    # Prefer a candidate that decoded the protected length but failed FEC.
+    _, signal, start, carrier, frequency = max(candidates, key=lambda c: c[0] == "fec")
+    if policy in ("cascade", "marker"):
+        slope = estimate_slope(signal, start, carrier, wire)
+        t = (np.arange(len(signal)) - start - PRE_LEN / 2) * 2 / FS
+        corrected = signal * np.exp(-1j * np.pi * slope * t**2)
+        raw, _ = attempt(corrected, start, carrier, wire, binding)
+        attempts += 1
+        if raw is not None and (wire == COMPACT_WIRE or read_ack(raw)[0][:2] == tuple(binding)):
+            return accept_peer(raw, "marker", attempts, peer, time_s, signal, start, carrier, frequency)
+    if attempts < MAX_ATTEMPTS and policy in ("cascade", "dd"):
+        raw = track_baseband(signal, wire, start, carrier / 2, binding)
+        attempts += 1
+        if raw is not None and (wire == COMPACT_WIRE or read_ack(raw)[0][:2] == tuple(binding)):
+            return accept_peer(raw, "dd", attempts, peer, time_s, signal, start, carrier, frequency)
+    return Result(None, 2 * start, "rejected", attempts)
+
+
+def accept_peer(raw, stage, attempts, peer, time_s, signal, start, carrier, frequency):
+    rate = estimate_slope(signal, start, carrier, len(raw)) if peer.time_s is None else 0.0
+    peer.observe(time_s + (start + PRE_LEN / 2) * 2 / FS, frequency, rate)
+    return Result(raw, 2 * start, stage, attempts)
 
 
 def decode_acquired(y, start, carrier, wire, binding, policy):

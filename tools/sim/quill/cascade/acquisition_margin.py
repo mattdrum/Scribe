@@ -35,7 +35,7 @@ def one(task):
             metric = acquisition_peak(decimated, wide)[0]
             accepted = False
             if metric >= threshold and population == "noise":
-                state = PeerCarrier(first_scan_used=not wide)
+                state = PeerCarrier() if wide else PeerCarrier(time_s=0, confirmed_rate=True)
                 accepted = receive(iq, 124, peer=state).raw is not None
             rows.append((population, i, mode, int(wide), round(metric, 8), int(metric >= threshold),
                          int(accepted) if population == "noise" else ""))

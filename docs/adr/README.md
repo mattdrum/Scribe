@@ -51,3 +51,7 @@ These notes address the independent review before further manifest execution. Th
 [Marker objects and source-preserving summaries](proposed-map-marker-objects.md) is a draft for a format decision. The offline registry and vectors carry proposal values only.
 
 [Draft QUILL object-integrity options and current cumulative ACK semantics](proposed-quill-object-integrity.md)
+
+## Style and forms workplan (provisional)
+
+- [0051: Versioned form records, layouts, replies and approvals](0051-versioned-form-records.md) (WP2 draft; S2 required).

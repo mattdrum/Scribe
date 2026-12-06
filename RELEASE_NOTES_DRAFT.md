@@ -64,6 +64,8 @@ Fuzzing is evidence of resilience, not proof of security.
   renderer still paints them.
 - Docs: `ROADMAP.md`, `BASELINE.md`, `docs/adr/` (0001-0012), `conformance/README.md`.
 
+- Forms ADR proposes versioned layouts, checkboxes, approval claims, drill, validators, privacy flags, dated labels and units (draft, WP2).
+
 ## Alpha caveats
 
 Experimental sections may change between alphas (see `ROADMAP.md`). The FM bulletin is tested on

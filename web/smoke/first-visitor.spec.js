@@ -28,19 +28,60 @@ test("first phone screen shows the entire QSL and its byte count before either l
     await expect(panel).toHaveJSProperty("open", true);
   }
 });
-test("Pages ships the README marks for the masthead, browser tab and QUILL replay", async ({page}) => {
-  await visit(page, 390, 844);
-  const favicon = page.locator('link[rel="icon"]');
-  for (const [name, icon] of [["scribe", page.locator(".brand img")], ["quill", page.locator("#try-quill img")]]) {
-    await expect(icon).toBeVisible();
-    await expect(icon).toHaveJSProperty("naturalWidth", 48);
-    const path = await icon.getAttribute("src");
-    if (name === "scribe") await expect(favicon).toHaveAttribute("href", path);
+test("Pages serves the app marks, install icons and social preview", async ({page}) => {
+  await visit(page, 1366, 850);
+  const fetchAsset = async path => {
     const response = await page.request.get(path);
-    expect(await response.body()).toEqual(readFileSync(new URL("../../docs/media/readme-v2/branding/" + name + ".png", import.meta.url)));
+    expect(response.ok()).toBeTruthy();
+    return response.body();
+  };
+  // PNG dimensions are in the IHDR immediately after its eight-byte signature.
+  const dimensions = png => [png.readUInt32BE(16), png.readUInt32BE(20)];
+  const mark = page.locator(".brand img");
+  await expect(mark).toBeVisible();
+  await expect(mark).toHaveAttribute("src", "icon.svg");
+  await expect(page.locator('link[rel=icon][sizes=any]')).toHaveAttribute("href", "icon.svg");
+  await expect(page.locator("#try-quill img")).toHaveJSProperty("naturalWidth", 24);
+  await expect(page.locator("#quill-chat-panel summary img")).toHaveAttribute("src", "icons/quill-24.png");
+  const ico = await fetchAsset(await page.locator('link[rel=icon][type="image/x-icon"]').getAttribute("href"));
+  const sizes = Array.from({length:ico.readUInt16LE(4)}, (_, i) => ico[6 + i * 16] || 256);
+  expect(sizes.sort((a,b) => a-b)).toEqual([16,24,32,48,64,256]);
+  expect(dimensions(await fetchAsset(await page.locator('link[rel=apple-touch-icon]').getAttribute("href")))).toEqual([180,180]);
+  const manifest = JSON.parse(await fetchAsset(await page.locator('link[rel=manifest]').getAttribute("href")));
+  for (const purpose of ["any", "maskable"]) {
+    for (const size of [192,512]) {
+      const icon = manifest.icons.find(entry => entry.sizes === size + "x" + size && entry.purpose === purpose);
+      expect(dimensions(await fetchAsset(icon.src))).toEqual([size,size]);
+    }
   }
+  const social = new URL(await page.locator('meta[property="og:image"]').getAttribute("content"));
+  expect(social.href).toBe("https://mattdrum.github.io/Scribe/media/scribe-social-wide.png");
+  expect(dimensions(await fetchAsset("media/scribe-social-wide.png"))).toEqual([1200,630]);
   await page.goto("/licenses.html");
-  await expect(page.locator(".brand img")).toHaveAttribute("src", "branding/scribe.png");
+  await expect(page.locator(".brand img")).toHaveAttribute("src", "icon.svg");
+});
+test("Night Field is the initial chrome and appearance choices preserve the receipt", async ({page}) => {
+  await page.emulateMedia({colorScheme:"light"});
+  await visit(page, 1366, 850);
+  const root = page.locator("html");
+  await expect(root).toHaveAttribute("data-mode", "dark");
+  await expect(root).toHaveAttribute("data-palette", "night");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(25, 38, 43)");
+  const card = page.locator("#picture svg.recv");
+  const artwork = await card.evaluate(svg => svg.outerHTML);
+  await page.locator(".menu summary").click();
+  await page.getByRole("button", {name:"Appearance"}).click();
+  await page.getByLabel("Display mode").selectOption("system");
+  await page.getByLabel("Color theme").selectOption("marine");
+  await page.getByRole("button", {name:"Done", exact:true}).click();
+  await expect(root).toHaveAttribute("data-mode", "light");
+  await page.emulateMedia({colorScheme:"dark"});
+  await expect(root).toHaveAttribute("data-mode", "dark");
+  await page.reload();
+  await expect(root).toHaveAttribute("data-palette", "marine");
+  await expect(card).toBeVisible();
+  expect(await card.evaluate(svg => svg.outerHTML)).toBe(artwork);
+  expect(await saved(page)).toEqual(hero);
 });
 
 test("desktop replay starts from above the fold and bulletin always gets its own review", async ({page}) => {

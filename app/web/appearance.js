@@ -1,16 +1,19 @@
 // Apply appearance before rendering either SCRIBE shell. Settings are local to this origin.
 (() => {
   const key = "scribe.appearance.v1";
+  const defaultMode = document.documentElement.dataset.mode || "system";
+  const defaultPalette = document.documentElement.dataset.palette || "forest";
   const modes = ["system", "light", "dark"], palettes = ["forest", "marine", "plum", "amber"];
+  if (defaultPalette === "night") palettes.unshift("night");
   const system = matchMedia("(prefers-color-scheme: dark)");
-  let mode = "system", palette = "forest", autoplay = true, dialog;
+  let mode = defaultMode, palette = defaultPalette, autoplay = true, dialog;
   function load() {
     try {
       const data = JSON.parse(localStorage.getItem(key)) || {};
       autoplay = data.autoplay !== false;
-      mode = modes.includes(data.mode) ? data.mode : "system";
-      palette = palettes.includes(data.palette) ? data.palette : "forest";
-    } catch { autoplay = true; mode = "system"; palette = "forest"; }
+      mode = modes.includes(data.mode) ? data.mode : defaultMode;
+      palette = palettes.includes(data.palette) ? data.palette : defaultPalette;
+    } catch { autoplay = true; mode = defaultMode; palette = defaultPalette; }
     paint();
   }
   function paint() {
@@ -48,6 +51,10 @@
       <label>Color theme<select name="palette"><option value="forest">Forest</option><option value="marine">Marine</option><option value="plum">Plum</option><option value="amber">Amber</option></select></label>
       <label><span><input type="checkbox" name="autoplay"> Autoplay playable cards</span></label>
       <p role="status"></p><button type="submit">Done</button></form>`;
+    if (defaultPalette === "night") {
+      const paletteMenu = dialog.querySelector('[name="palette"]');
+      paletteMenu.add(new Option("Night Field", "night"), 0);
+    }
     document.body.append(dialog);
     dialog.addEventListener("change", save);
     for (const button of buttons) button.onclick = () => { paint(); dialog.showModal(); };

@@ -34,7 +34,7 @@ export function bindFormEntry(host, { model, info, commit, onClose }) {
   const dialog = elem("dialog");
   dialog.setAttribute("aria-label", "Form data entry");
   dialog.style.cssText =
-    "max-width:min(42rem,94vw);max-height:85vh;overflow:auto;color:inherit;background:var(--paper,Canvas)";
+    "max-width:min(42rem,94vw);max-height:85vh;overflow:auto;color:inherit;background:var(--bg-2,var(--paper,Canvas))";
   if (onClose) dialog.addEventListener("close", onClose);
   document.body.append(dialog);
   host.onclick = () => {

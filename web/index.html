@@ -1,12 +1,24 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-mode="dark" data-palette="night">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#173d33">
   <title>SCRIBE · Editor</title>
   <meta name="description" content="Open a SCRIBE file and edit the picture the receiver draws.">
-  <link rel="icon" type="image/png" sizes="48x48" href="branding/scribe.png">
+  <meta name="theme-color" content="#19262B">
+  <link rel="icon" type="image/x-icon" sizes="16x16 24x24 32x32 48x48 64x64 256x256" href="favicon.ico">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="icon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SCRIBE · Editor">
+  <meta property="og:description" content="Open a SCRIBE card, edit the drawing or try a local QUILL replay.">
+  <meta property="og:image" content="https://mattdrum.github.io/Scribe/media/scribe-social-wide.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SCRIBE and QUILL showcase with native examples of compact field documents">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://mattdrum.github.io/Scribe/media/scribe-social-wide.png">
   <link rel="stylesheet" href="site.css">
   <link rel="stylesheet" href="appearance.css">
   <link rel="stylesheet" href="quill-monitor.css">
@@ -15,7 +27,7 @@
 </head>
 <body class="app">
   <header class="top">
-    <a class="brand" href="./"><img src="branding/scribe.png" width="32" height="32" alt="">SCRIBE<small>pre-alpha</small></a>
+    <a class="brand" href="./"><img src="icon.svg" width="32" height="32" alt="">SCRIBE<small>pre-alpha</small></a>
     <div id="document-actions">
     <div class="row file-row">
       <button id="new" type="button">New</button>
@@ -43,7 +55,7 @@
   <main class="app-shell">
     <aside class="side pane editor-side" aria-label="Editor tools" tabindex="0">
       <div class="row tool-shortcuts">
-        <button type="button" id="try-quill" aria-controls="quill-chat-panel"><img src="branding/quill.png" width="22" height="22" alt="">Try QUILL</button>
+        <button type="button" id="try-quill" aria-controls="quill-chat-panel"><img src="icons/quill-24.png" width="24" height="24" alt="">Try QUILL</button>
         <button type="button" id="jump-draw" aria-controls="draw-panel">Draw tools ↓</button>
       </div>
       <details class="panel" id="qso-library">
@@ -60,7 +72,7 @@
         <div class="samples" id="samples"></div>
         <p class="note">Drop a .sbrd file on the picture. Maps include offline boundaries and place names. With a connection, local and regional maps load online detail.</p>
       </details>
-      <details class="panel" id="quill-chat-panel"><summary>QUILL chat and monitor</summary></details>
+      <details class="panel" id="quill-chat-panel"><summary><img src="icons/quill-24.png" width="24" height="24" alt=""> QUILL chat and monitor</summary></details>
       <section class="panel" id="browser-radio">
         <h2>FM / Rattlegram radio</h2>
         <p>On the receiving device, choose Listen and allow microphone access. On the sending device, enter your callsign, hold the radio’s push-to-talk button, then play the bulletin. Release PTT when playback finishes.</p>

@@ -1,0 +1,189 @@
+table,code,ascii_hex,source_code,meaning,disposition,scribe_key
+P,!,21,/!,Sheriff,dedicated,aprs.p.21
+P,"""",22,"/""",Unassigned / available,unassigned,
+P,#,23,/#,Digipeater,issued equivalent,wp.digipeater
+P,$,24,/$,Telephone,dedicated,aprs.p.24
+P,%,25,/%,DX cluster,dedicated,aprs.p.25
+P,&,26,/&,HF gateway,dedicated,aprs.p.26
+P,',27,/',Light aircraft,dedicated,aprs.p.27
+P,(,28,/(,Mobile satellite ground station,dedicated,aprs.p.28
+P,),29,/),Accessible location,dedicated,aprs.p.29
+P,*,2A,/*,Snowmobile,dedicated,aprs.p.2a
+P,+,2B,/+,Red Cross,issued equivalent,wp.red_cross
+P,",",2C,"/,",Scout group,dedicated,aprs.p.2c
+P,-,2D,/-,House,issued equivalent,wp.house
+P,.,2E,/.,X Mark,issued equivalent,wp.x_mark
+P,/,2F,//,Dot,issued equivalent,wp.dot
+P,0,30,/0,Obsolete numbered circle,dedicated,aprs.p.30
+P,1,31,/1,Unassigned / available,unassigned,
+P,2,32,/2,Unassigned / available,unassigned,
+P,3,33,/3,Unassigned / available,unassigned,
+P,4,34,/4,Unassigned / available,unassigned,
+P,5,35,/5,Unassigned / available,unassigned,
+P,6,36,/6,Unassigned / available,unassigned,
+P,7,37,/7,Unassigned / available,unassigned,
+P,8,38,/8,Unassigned / available,unassigned,
+P,9,39,/9,Unassigned / available,unassigned,
+P,:,3A,/:,Fire,issued equivalent,wp.fire
+P,;,3B,/;,Tent,issued equivalent,wp.tent
+P,<,3C,/<,Motorcycle,dedicated,aprs.p.3c
+P,=,3D,/=,Locomotive,dedicated,aprs.p.3d
+P,>,3E,/>,Car,issued equivalent,wp.car
+P,?,3F,/?,File server,dedicated,aprs.p.3f
+P,@,40,/@,Forecast storm position,dedicated,aprs.p.40
+P,A,41,/A,Aid Station,issued equivalent,wp.aid_station
+P,B,42,/B,Packet BBS,dedicated,aprs.p.42
+P,C,43,/C,Canoe,dedicated,aprs.p.43
+P,D,44,/D,Unassigned / available,unassigned,
+P,E,45,/E,Eyeball,issued equivalent,wp.eyeball
+P,F,46,/F,Tractor,dedicated,aprs.p.46
+P,G,47,/G,Grid,issued equivalent,wp.grid
+P,H,48,/H,Hotel,issued equivalent,wp.hotel
+P,I,49,/I,IP radio station,dedicated,aprs.p.49
+P,J,4A,/J,Unassigned / available,unassigned,
+P,K,4B,/K,School,issued equivalent,wp.school
+P,L,4C,/L,Computer user,dedicated,aprs.p.4c
+P,M,4D,/M,Mac APRS client,dedicated,aprs.p.4d
+P,N,4E,/N,Traffic system station,dedicated,aprs.p.4e
+P,O,4F,/O,Balloon,issued equivalent,wp.balloon
+P,P,50,/P,Police,issued equivalent,wp.police
+P,Q,51,/Q,Unassigned / available,unassigned,
+P,R,52,/R,Recreational vehicle,dedicated,aprs.p.52
+P,S,53,/S,Space shuttle,dedicated,aprs.p.53
+P,T,54,/T,Slow-scan television,dedicated,aprs.p.54
+P,U,55,/U,Bus,dedicated,aprs.p.55
+P,V,56,/V,Atv,issued equivalent,wp.atv
+P,W,57,/W,Weather service office,dedicated,aprs.p.57
+P,X,58,/X,Helicopter,issued equivalent,wp.helicopter
+P,Y,59,/Y,Sailing yacht,dedicated,aprs.p.59
+P,Z,5A,/Z,Windows APRS client,dedicated,aprs.p.5a
+P,[,5B,/[,Person,issued equivalent,wp.person
+P,\,5C,/\,Direction-finding station,dedicated,aprs.p.5c
+P,],5D,/],Post office,dedicated,aprs.p.5d
+P,^,5E,/^,Large aircraft,dedicated,aprs.p.5e
+P,_,5F,/_,Weather,issued equivalent,wp.weather
+P,`,60,/`,Dish,issued equivalent,wp.dish
+P,a,61,/a,Ambulance,issued equivalent,wp.ambulance
+P,b,62,/b,Bicycle,issued equivalent,wp.bicycle
+P,c,63,/c,Command Post,issued equivalent,wp.command_post
+P,d,64,/d,Fire department,dedicated,aprs.p.64
+P,e,65,/e,Horse,dedicated,aprs.p.65
+P,f,66,/f,Fire Truck,issued equivalent,wp.fire_truck
+P,g,67,/g,Glider,dedicated,aprs.p.67
+P,h,68,/h,Hospital,issued equivalent,wp.hospital
+P,i,69,/i,Island activation,dedicated,aprs.p.69
+P,j,6A,/j,Off-road vehicle,dedicated,aprs.p.6a
+P,k,6B,/k,Truck,issued equivalent,wp.truck
+P,l,6C,/l,Laptop,dedicated,aprs.p.6c
+P,m,6D,/m,Mic-E repeater,dedicated,aprs.p.6d
+P,n,6E,/n,Packet node,dedicated,aprs.p.6e
+P,o,6F,/o,Eoc,issued equivalent,wp.eoc
+P,p,70,/p,Rover dog,dedicated,aprs.p.70
+P,q,71,/q,Large map grid,dedicated,aprs.p.71
+P,r,72,/r,Repeater,issued equivalent,wp.repeater
+P,s,73,/s,Motor vessel,dedicated,aprs.p.73
+P,t,74,/t,Truck stop,dedicated,aprs.p.74
+P,u,75,/u,Articulated lorry,dedicated,aprs.p.75
+P,v,76,/v,Van,dedicated,aprs.p.76
+P,w,77,/w,Water,issued equivalent,wp.water
+P,x,78,/x,Unix APRS client,dedicated,aprs.p.78
+P,y,79,/y,Yagi,issued equivalent,wp.yagi
+P,z,7A,/z,Unassigned / available,unassigned,
+P,{,7B,/{,Unassigned / available,unassigned,
+P,|,7C,/|,Stream switch,nongeographic,
+P,},7D,/},Unassigned / available,unassigned,
+P,~,7E,/~,Stream switch,nongeographic,
+A,!,21,\!,Emergency,dedicated,aprs.a.21
+A,"""",22,"\""",Unassigned / available,unassigned,
+A,#,23,\#,Overlay digipeater,dedicated,aprs.a.23
+A,$,24,\$,Bank or ATM,dedicated,aprs.a.24
+A,%,25,\%,Power plant,dedicated,aprs.a.25
+A,&,26,\&,Internet gateway,dedicated,aprs.a.26
+A,',27,\',Crash or incident,dedicated,aprs.a.27
+A,(,28,\(,Cloud cover,dedicated,aprs.a.28
+A,),29,\),Fire observation satellite,dedicated,aprs.a.29
+A,*,2A,\*,Unassigned / available,unassigned,
+A,+,2B,\+,Church,dedicated,aprs.a.2b
+A,",",2C,"\,",Scout group (alternate),dedicated,aprs.a.2c
+A,-,2D,\-,Home with overlay,dedicated,aprs.a.2d
+A,.,2E,\.,Uncertain location,dedicated,aprs.a.2e
+A,/,2F,\/,Destination,dedicated,aprs.a.2f
+A,0,30,\0,Voice link node,dedicated,aprs.a.30
+A,1,31,\1,Unassigned / available,unassigned,
+A,2,32,\2,Unassigned / available,unassigned,
+A,3,33,\3,Unassigned / available,unassigned,
+A,4,34,\4,Unassigned / available,unassigned,
+A,5,35,\5,Unassigned / available,unassigned,
+A,6,36,\6,Unassigned / available,unassigned,
+A,7,37,\7,Unassigned / available,unassigned,
+A,8,38,\8,Wireless network node,dedicated,aprs.a.38
+A,9,39,\9,Fuel,issued equivalent,wp.fuel
+A,:,3A,\:,Unassigned / available,unassigned,
+A,;,3B,\;,Park,dedicated,aprs.a.3b
+A,<,3C,\<,Weather advisory,dedicated,aprs.a.3c
+A,=,3D,\=,Unassigned / available,unassigned,
+A,>,3E,\>,Overlay vehicle,dedicated,aprs.a.3e
+A,?,3F,\?,Information kiosk,dedicated,aprs.a.3f
+A,@,40,\@,Tropical cyclone,dedicated,aprs.a.40
+A,A,41,\A,Overlay box,dedicated,aprs.a.41
+A,B,42,\B,Unassigned / available,unassigned,
+A,C,43,\C,Coast Guard,dedicated,aprs.a.43
+A,D,44,\D,Supply depot,dedicated,aprs.a.44
+A,E,45,\E,Smoke,dedicated,aprs.a.45
+A,F,46,\F,Unassigned / available,unassigned,
+A,G,47,\G,Unassigned / available,unassigned,
+A,H,48,\H,Haze and hazards,dedicated,aprs.a.48
+A,I,49,\I,Rain shower,dedicated,aprs.a.49
+A,J,4A,\J,Unassigned / available,unassigned,
+A,K,4B,\K,Handheld radio,dedicated,aprs.a.4b
+A,L,4C,\L,Lighthouse,dedicated,aprs.a.4c
+A,M,4D,\M,Military auxiliary radio,dedicated,aprs.a.4d
+A,N,4E,\N,Navigation buoy,dedicated,aprs.a.4e
+A,O,4F,\O,Overlay balloon,dedicated,aprs.a.4f
+A,P,50,\P,Parking,issued equivalent,wp.parking
+A,Q,51,\Q,Earthquake,dedicated,aprs.a.51
+A,R,52,\R,Food,issued equivalent,wp.food
+A,S,53,\S,Satellite,dedicated,aprs.a.53
+A,T,54,\T,Thunderstorm,dedicated,aprs.a.54
+A,U,55,\U,Sunny,dedicated,aprs.a.55
+A,V,56,\V,VORTAC navigation beacon,dedicated,aprs.a.56
+A,W,57,\W,Weather service site with overlay,dedicated,aprs.a.57
+A,X,58,\X,Pharmacy,dedicated,aprs.a.58
+A,Y,59,\Y,Radio device,dedicated,aprs.a.59
+A,Z,5A,\Z,Unassigned / available,unassigned,
+A,[,5B,\[,Wall cloud,dedicated,aprs.a.5b
+A,\,5C,\\,Overlay GPS,dedicated,aprs.a.5c
+A,],5D,\],Unassigned / available,unassigned,
+A,^,5E,\^,Overlay aircraft,dedicated,aprs.a.5e
+A,_,5F,\_,Overlay weather station,dedicated,aprs.a.5f
+A,`,60,\`,Rain,dedicated,aprs.a.60
+A,a,61,\a,Radio organization,dedicated,aprs.a.61
+A,b,62,\b,Unassigned / available,unassigned,
+A,c,63,\c,Emergency communications group,dedicated,aprs.a.63
+A,d,64,\d,DX spot,dedicated,aprs.a.64
+A,e,65,\e,Sleet,dedicated,aprs.a.65
+A,f,66,\f,Funnel cloud,dedicated,aprs.a.66
+A,g,67,\g,Gale warning flags,dedicated,aprs.a.67
+A,h,68,\h,Shop,dedicated,aprs.a.68
+A,i,69,\i,Point of interest,dedicated,aprs.a.69
+A,j,6A,\j,Work zone,dedicated,aprs.a.6a
+A,k,6B,\k,Special vehicle,dedicated,aprs.a.6b
+A,l,6C,\l,Area object,dedicated,aprs.a.6c
+A,m,6D,\m,Value display,dedicated,aprs.a.6d
+A,n,6E,\n,Overlay triangle,dedicated,aprs.a.6e
+A,o,6F,\o,Small circle,dedicated,aprs.a.6f
+A,p,70,\p,Unassigned / available,unassigned,
+A,q,71,\q,Unassigned / available,unassigned,
+A,r,72,\r,Restroom,issued equivalent,wp.restroom
+A,s,73,\s,Overlay vessel,dedicated,aprs.a.73
+A,t,74,\t,Tornado,dedicated,aprs.a.74
+A,u,75,\u,Overlay truck,dedicated,aprs.a.75
+A,v,76,\v,Overlay van,dedicated,aprs.a.76
+A,w,77,\w,Flooding,dedicated,aprs.a.77
+A,x,78,\x,Road obstruction,dedicated,aprs.a.78
+A,y,79,\y,Storm spotter,dedicated,aprs.a.79
+A,z,7A,\z,Shelter,issued equivalent,wp.shelter
+A,{,7B,\{,Unassigned / available,unassigned,
+A,|,7C,\|,Stream switch,nongeographic,
+A,},7D,\},Unassigned / available,unassigned,
+A,~,7E,\~,Stream switch,nongeographic,

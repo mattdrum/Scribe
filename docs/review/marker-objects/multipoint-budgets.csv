@@ -1,0 +1,13 @@
+mode,points,aggregate_ops,separate_objects,batched_independent,aggregate_existing_record_and_old_line_or_area
+scatter,1,27,26,26,
+scatter,5,49,130,98,
+scatter,20,139,520,368,
+scatter,100,620,2600,1809,
+track,1,29,29,29,49
+track,5,41,145,109,58
+track,20,86,580,410,82
+track,100,327,2900,2010,212
+area,1,27,26,26,
+area,5,42,130,98,66
+area,20,96,520,368,120
+area,100,226,2600,1809,256

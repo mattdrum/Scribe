@@ -97,3 +97,61 @@ Final run: `python research/card-gen/gen/cards.py` on local HEAD; every .sbrd re
 ## c8 — 149 B (.sbrd), PNG 10 KiB / JPEG q90 ~10 KiB, score 5/5
 
 ![c8](c8.png)
+
+---
+
+# Round 2 — 12 fresh concepts (no overlap with round-1 inventory; no tidal/station themes)
+
+Generator: `gen/round2_cards.py`. All 12 decode valid (encode→decode round-trip), render clean
+(no INCOMPLETE badge, no warnings); table geometry verified programmatically against actual canvas
+sizes. Sample data restricted to W1AW / K2XYZ / WA4XAB / KA0XTT; location Newington CT / FN31pr only.
+
+## n1 — 516 B — POTA activation roundel: sunburst park badge + field table (W1AW, FN31pr)
+
+![n1](n1.png)
+
+## n2 — 899 B — Satellite pass prediction: orbit ellipse with satellite arrowhead + elevation curve (FOO-42 from K2XYZ home)
+
+![n2](n2.png)
+
+## n3 — 878 B — SDR waterfall scan: 66-row parametric waterfall, signal blips, settings table (WA4XAB, 146 MHz) + "signal of the day" joke
+
+![n3](n3.png)
+
+## n4 — 768 B — Astro imaging session: "Pretzel" asterism on starfield + exposure table (fictional target)
+
+![n4](n4.png)
+
+## n5 — 443 B — RC club race day: drawn racetrack loop, checkered flag, lap leaderboard (K2XYZ #7, WA4XAB #21, KA0XTT #99)
+
+![n5](n5.png)
+
+## n6 — 358 B — Valentine's QSL: three scaled heart polygons + QSL data table (W1AW → K2XYZ, 2027-02-14)
+
+![n6](n6.png)
+
+## n7 — 294 B — St. Patrick's QSO log: shamrock from three circles + stem, 7 MHz log table
+
+![n7](n7.png)
+
+## n8 — 607 B — Halloween POTA: jack-o'-lantern under starfield + joke notes ("said 'boo' on 20 m", "foil tape costume")
+
+![n8](n8.png)
+
+## n9 — 291 B — Shack coffee log: mug with steam paths, dose/yield table (espresso machine as QRM source)
+
+![n9](n9.png)
+
+## n10 — 387 B — Kite day: diamond kite with wavy tail and bows, wind arrow, altitude table
+
+![n10](n10.png)
+
+## n11 — 551 B — "K2XYZ turns 40 on the air": cake tiers, candles, flames, confetti + milestone table (12,847 QSOs)
+
+![n11](n11.png)
+
+## n12 — 881 B — Midnight on the air: clock at ~11:59, three firework bursts, last/first-QSO-of-year table
+
+![n12](n12.png)
+
+Contact sheet of all 12: `round2_contact.png`. Old-vs-new novelty comparison: `novelty_compare.png`.

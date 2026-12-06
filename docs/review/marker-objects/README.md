@@ -37,7 +37,7 @@
 | Needs a larger mark or label | At a true 13 px the Yagi and repeater still look like noisy radio discs. Show 26 px or a label. Small damage numerals, activation initials and the cross inside the aid tent also need a textual identification. |
 | Source aliases and generic entries | The two earthquake codes, the obstruction/blocked-route codes and the fire/incident-fire codes use three canonical drawings. The raw APRS pair and any overlay stay available in the tap view, including for generic pins. No two canonical drawings have identical pixels in the tested contact-sheet conditions. [Canonical collision ledger](recognition-collisions.csv) |
 | Color vision | Several reds and greens converge in the simulations. Category geometry and text carry meaning when hue distinctions disappear. |
-| Status and affiliation | Each state changes the perimeter as well as the small overlay. The visible label and the tap view both spell out the state. Heading and affiliation compete for space at 13 px. Independent operator recognition remains an open decision. |
+| Status and affiliation | Each state changes the perimeter as well as the small overlay. The visible label and the tap view both spell out the state. Heading and affiliation compete for space at 13 px. Receivers read status and affiliation from their fields at every size. |
 
 The status sheet shows the repeater facing east throughout. Rows are Ham/APRS, Incident, Tactical and Clean. The affiliation sheet uses one Tactical repeater on light and dark backgrounds. Treat missing affiliation as unknown, never as hostile. These are visual inspections and byte/pixel checks. Independent ham and incident-operator identification rates have not been measured.
 
@@ -93,9 +93,9 @@ Tap view · Repeater · State priority · Heading east. Heavy double perimeter.
 - Twenty original streams total 1,530 B before outer relay wrappers. The 423 B source-linked report includes `+19` and ordered eight-byte quotes. Signing the compiler's report takes it to 507 B. The 259 B attributed tier keeps every owner and time without citing originals. [Complete provenance fixture](compiled-vector.json)
 - Both receivers exercised the 13 independent cases and the valid 1/5/20/100-point bindings. The grid, date-line, priority, repeated source, correction and track-extension fixtures check the review grammar. [Point vectors](vectors.json) · [APRS record reuse](linked-aprs-vector.json) · [Aggregate and parent vectors](multipoint-vectors.json)
 
-## Decisions for Matthew
+## Matthew’s decisions on 2026-12-06
 
-The ADR recommends a single newest-fix fallback for compact reports, an independent affiliation field and redundant textual state, and eight-byte new REF entries shared with Exchanges #107. Whether the fallback is sufficient, whether status and affiliation read at 13 px, and whether to adopt that REF policy remain Matthew's decisions. [Proposed API, review choices and open decisions](../../adr/proposed-map-marker-objects.md#proposed-api-contract)
+Compact reports use the newest fix and require `+N` in the label whenever there are additional fixes. Hiding map labels hides that count. Status and affiliation stay machine-readable, and the receiver always spells out the state in the label and tap view. New REF entries use eight-byte IDs. [Dated ADR decisions](../../adr/proposed-map-marker-objects.md#decisions-recorded-on-2026-12-06)
 
 ### Reproduce offline
 

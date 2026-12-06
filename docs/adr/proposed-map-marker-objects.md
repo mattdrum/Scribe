@@ -1,6 +1,14 @@
 # Proposed ADR — Geographic marker objects, paths and compiled reports
 
-**Status:** draft for Matthew. All field masks, registry values and examples below are candidates. The vectors use an existing private envelope in an offline fixture. Approval and a separate registry decision precede any encoder or receiver change. [Review and recognition results](../review/marker-objects/README.md)
+**Draft ADR.** Matthew decided the three policies below on 2026-12-06. The object extension and registry allocations still require separate approval. The vectors use an existing private envelope in offline fixtures. [Review and recognition results](../review/marker-objects/README.md)
+
+## Decisions recorded on 2026-12-06
+
+Matthew decided the following after reviewing revision `cecb37f` of [#106](https://github.com/mattdrum/Scribe/pull/106).
+
+1. “Accept the newest-fix +N fallback”
+2. “Keep status/affiliation as fields with state always in the label and tap view”
+3. “Adopt 8-byte IDs for new REF entries”
 
 ## Existing contracts
 
@@ -42,7 +50,7 @@ Notation uses V1 unsigned ULEB `u`, ZigZag ULEB `s`, and one octet `b`. Lengths 
 | References by ordinal | `link = ordinal × 2 + kind`, counted from zero. Even values select a REF entry across p chunks in stream order. Odd values select a record in r chunks, in §28 selector order. Preserve a missing or ambiguous link as unresolved. |
 | Style word | Bits 0–3 frame, 4–7 named palette role, 8 casing enabled, 9–10 size class, 11–12 affiliation (0 unspecified, 1 cooperating, 2 neutral, 3 unidentified). Higher bits reserved zero. Both fields fit a two-byte style ULEB when casing or size already requires one. Setting affiliation on an otherwise one-byte word takes one extra byte. Size classes are inherit, 13, 26 and 44 device pixels. Inherit uses MWPT size or normal GEOMARK presentation. Document stroke stays independent. |
 | Frames and roles | Frame values in order 0–8: circle, square, house, shield, hexagon, capsule, diamond, triangle, pin. Frame values 9–15 reserved. Affiliation occupies its own field and surrounds the category contour. Role values 0–11: waypoint, POI, radio, transport, incident, medical, hazard, weather, fire, flag-red, flag-blue, aid. Higher values are reserved. When a supplied frame differs from the intrinsic category, retain the category as an inset contour or patterned tab in all modes. Pin tips register on the coordinate; other shapes are centred. |
-| State and heading | State 0 unspecified, 1 planned, 2 active, 3 closed, 4 damaged, 5 priority. Values 6–255 reserved. Change the perimeter as well as any overlay. Include the state as text in both the visible label and the tap view, including an explicit unknown state when appropriate. Heading h means h × 360/256 degrees clockwise from true north. Round to nearest, wrap at 256. Missing and due north are distinct. Uppercase ASCII station names have length 1–16. Overlay is one digit or capital letter associated with an alternate APRS base. |
+| State and heading | State 0 unspecified, 1 planned, 2 active, 3 closed, 4 damaged, 5 priority. Values 6–255 reserved. Status and affiliation are independent machine-readable fields. Always repeat the state as text in both the map label and the tap view, including “unspecified” when appropriate. Use a state-specific perimeter as well as any overlay. At 13 px the fields and text carry the meaning even when the artwork is ambiguous. Heading h means h × 360/256 degrees clockwise from true north. Round to nearest, wrap at 256. Missing and due north are distinct. Uppercase ASCII station names have length 1–16. Overlay is one digit or capital letter associated with an alternate APRS base. |
 
 An omitted glyph comes from the issued fallback index. For an explicit glyph, the sender emits its registry row's `legacy_use` in GEOMARK or that value minus 512 in WPT. Receivers without the extension skip its payload and render the ordinary carrier once. A new receiver substitutes the composed representation once. If the registry or a glyph is unavailable it displays the actual carrier, preserving any intelligible primary data. Neither path depends on deriving a new glyph ID on an old receiver. The fallback guarantee applies to V1 map-capable receivers with the issued waypoint library.
 
@@ -50,7 +58,9 @@ On rejection, use the intact carrier. Validate the whole run before binding it. 
 
 ## Multi-point binding
 
-The recommended fallback GEOMARK is the newest fix, labelled `+N` for the number of **additional** fixes (empty for a single fix). For tied times the compiler uses the last received tied fix. Untimed ordered surveys select the last acquired point and the tap view identifies its time as unknown. A path or area also carries its existing map draw. Old receivers see the whole feature. A scatter requiring every point on legacy equipment can use the independent GEOMARK run. Matthew decides whether one anchor suffices for the compact cases.
+Anchor the fallback GEOMARK on the newest fix. For two or more fixes, the sender must include `+N` in its label, where N is the number of **additional** fixes. Twenty fixes require `+19`. A single fix has no count suffix. For tied times the compiler uses the last received tied fix. Untimed ordered surveys select the last acquired point and the tap view identifies its time as unknown. A path or area also carries its existing map draw. Old receivers see the whole feature. A scatter requiring every point on legacy equipment can use the independent GEOMARK run.
+
+**Receiver note.** Hiding map labels also hides the `+N` signal. In that view, a compact scatter or compiled report looks like a single fix on a legacy map. The sender must still include the count in the transmitted label.
 
 After control and optional hint, read `b geometry, u n_minus_1, u shared_mask, fields(shared_mask)`. Only GEOMARK carries an aggregate. Limit n to 1–256. Low bits 0–1 select scattered (0), a GTRACK binding (1), an AREA binding (2), or a compiled scatter (3). Bit 2 selects timed data, bit 3 a Maidenhead anchor, bit 4 sparse overrides in ordinary scatter/bindings or the attributed tier in compiled mode, bit 5 append, bit 6 correction, bit 7 existing geometry record. Shared attributes apply to all rows until overridden. Flavor stays in the control header. Reserve aggregate shared time for the dedicated time grammar.
 
@@ -64,9 +74,9 @@ After control and optional hint, read `b geometry, u n_minus_1, u shared_mask, f
 
 ## Updates and compiled reports
 
-Reuse the Exchanges parent and source contract. Each child has its own admitted bytes and SCRIBE-ID1. A child adding fixes has an `annotate` REF to the immediate parent plus an existing selector for its record or draw op. A proposed correction uses `supersede`. Preserve siblings and original content, including when an earlier parent arrives later. Only connect an extension after validating chronology and parent scope. Section 28 defines `forward` as carrying a copy of the parent. A derived summary uses `quote`. [Exchanges #107, reviewed revision](https://github.com/mattdrum/Scribe/blob/c83d013/docs/adr/proposed-forwarding-history.md) · [§28](../../spec/scribe-1.0.md#28-references-threads-and-store-and-forward) · [Untrusted corrections](0040-untrusted-corrections.md)
+Reuse the Exchanges parent and source contract. Each child has its own admitted bytes and SCRIBE-ID1. A child adding fixes has an `annotate` REF to the immediate parent plus an existing selector for its record or draw op. A proposed correction uses `supersede`. Preserve siblings and original content, including when an earlier parent arrives later. Only connect an extension after validating chronology and parent scope. Section 28 defines `forward` as carrying a copy of the parent. A derived summary uses `quote`. [Exchanges #107 at a0b450ee](https://github.com/mattdrum/Scribe/blob/a0b450ee3db2d883719c2aa7311e4751d3576d5e/docs/adr/proposed-forwarding-history.md) · [§28](../../spec/scribe-1.0.md#28-references-threads-and-store-and-forward) · [Untrusted corrections](0040-untrusted-corrections.md)
 
-Recommend eight-byte prefixes for **new** entries. Existing 4/5/6/8-byte entries remain readable. At 10,000 unrelated objects four bytes have about a 1.16% chance of at least one collision, against about 2.71 × 10⁻¹² with eight. A prefix identifies candidates. Admission, scope and verification are separate. Carry the original station explicitly whenever it must be displayed, using existing same-origin elision for consecutive entries. Never infer it from the receiving station, compiler or an unresolved prefix.
+Writers must use an eight-byte SCRIBE-ID1 prefix for every **new REF entry**. Existing 4/5/6/8-byte entries remain readable. At 10,000 unrelated objects four bytes have about a 1.16% chance of at least one collision, against about 2.71 × 10⁻¹² with eight. A prefix identifies candidates. Admission, scope and verification are separate. Carry the original station explicitly whenever it must be displayed, using existing same-origin elision for consecutive entries. Never infer it from the receiving station, compiler or an unresolved prefix.
 
 A compiler creates a new document under its own META AUTHOR. Mode 3 requires timed scattered points. Read `s t0`, then pairs of signed coordinate deltas and a signed time delta for rows 1…n−1. Row zero uses the newest GEOMARK. Preserve the compiler's numbered row order.
 
@@ -123,12 +133,6 @@ A one-vertex area is invalid. All figures include the active state, shared stati
 
 A receiver would expose the decoded subject or raw APRS (table, code, overlay), owner and observation time per point, ordered source links and resolution state, actual anchor precision, category frame, independent affiliation and machine-readable state. Keep new objects and updates in the shared Exchanges history. The receiver chooses flavor, theme, color mode and stroke. Neither API nor wire behavior is implemented in this review.
 
-## Review choices and decisions for Matthew
+## Review choices
 
 Fixture values `D-…`, row labels `R…`, private XOP 4096, the illustrations, palettes, display sizes and terrain thresholds are review choices. The proposed receiver-held append-only registry would use the project's approved manifest authority. Store the revision with a decoded observation and preserve existing issued USE and WPT meanings. Preserve raw APRS table and code even when a generic or aliased picture is shown. [Coverage and proposed reservations](../review/marker-objects/COVERAGE.md) · [Versioned dictionaries](0004-versioned-dictionaries-signed-manifest.md)
-
-1. **Single-anchor fallback.** Recommend the newest fix labelled with the additional count for compact scatter and compiled objects. Use native GTRACK/AREA and their full V1 drawing for tracks and areas.
-2. **Status and affiliation recognition.** Recommend independent frame and affiliation fields, status-specific outline treatment and status text in both map label and tap view. Operator recognition at 13 px remains open. The radio pair needs 26 px or a label.
-3. **REF width.** Recommend the Exchanges eight-byte new-entry policy, ordered quotes and explicit origin where displayed. Matthew decides joint adoption.
-
-Approval is pending for all three recommendations, the object extension and any future registry assignment.

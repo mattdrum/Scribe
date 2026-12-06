@@ -86,13 +86,14 @@ def channel(wave, profile, rig, seed, reverse, slot, rf_hz=RF_HZ, traces=None, *
 
 
 def one(task):
-    name, i, rf_hz, traces, compare = task
-    payload, rig, link = np.random.SeedSequence([735129, i]).spawn(3)
+    name, i, rf_hz, traces, compare, *evaluation = task
+    seed_bank, prior = evaluation if evaluation else (735129, None)
+    payload, rig, link = np.random.SeedSequence([seed_bank, i]).spawn(3)
     rng = np.random.default_rng(payload)
     packets = [packet_for(m, rng) for m in ("HF250", "ack15")]
     waves = [synthesize(m, p) for m, p in zip(("HF250", "ack15"), packets)]
     if compare:
-        return compare_pairs(name, i, rf_hz, traces, rig, link, packets, waves)
+        return compare_pairs(name, i, rf_hz, traces, rig, link, packets, waves, prior)
     clocks = {
         (db, policy, size): TransferClock(size)
         for db in (-6, 6)
@@ -131,11 +132,13 @@ PAIR_FIELDS = ("profile rf_mhz draw db policy bytes delivered rx_s ideal_ack_s "
                "data_sent data_ok ack_sent ack_ok first_data first_ack").split()
 
 
-def compare_pairs(name, draw, rf_hz, traces, rig, link, packets, waves):
+def compare_pairs(name, draw, rf_hz, traces, rig, link, packets, waves, prior=None):
     # Each receiver owns its history. The reverse endpoint learns only from ACK IQ.
     endpoints = {(db, k): PeerCarrier() for db in (-6, 6) for k in range(2)}
+    previous = {(db, k): prior.PeerCarrier() for db in (-6, 6) for k in range(2)} if prior else {}
+    policies = ("prior", "peer") if prior else ("fixed", "peer")
     clocks = {(db, policy, size, ideal): TransferClock(size)
-              for db in (-6, 6) for policy in ("fixed", "peer")
+              for db in (-6, 6) for policy in policies
               for size in SIZES for ideal in (False, True)}
     counters = {key: [0, 0, 0, 0] for key in clocks if not key[-1]}
     first = {}
@@ -154,7 +157,7 @@ def compare_pairs(name, draw, rf_hz, traces, rig, link, packets, waves):
                    for k, sub in enumerate(seed.spawn(2))]
         for db in (-6, 6):
             iq = [sig + noise * np.sqrt(FS / (2500 * 10 ** (db / 10))) for sig, noise in signals]
-            for policy in ("fixed", "peer"):
+            for policy in policies:
                 active = [(key, clock) for key, clock in live.items() if key[:2] == (db, policy)]
                 if not active:
                     continue
@@ -163,12 +166,13 @@ def compare_pairs(name, draw, rf_hz, traces, rig, link, packets, waves):
                     diagnostic = k == 1 and not exact[0]
                     if diagnostic and tick != 0:
                         break
-                    peer = endpoints[db, k] if policy == "peer" else None
+                    decoder = prior.receive if policy == "prior" else receive
+                    peer = endpoints[db, k] if policy == "peer" else previous.get((db, k))
                     if diagnostic and peer is not None:
                         # Measure the first ACK unconditionally, without teaching the live
                         # endpoint from an ACK that the failed DATA would never elicit.
-                        peer = PeerCarrier()
-                    result = receive(iq[k], len(packets[k]), peer=peer,
+                        peer = type(peer)()
+                    result = decoder(iq[k], len(packets[k]), peer=peer,
                                      time_s=start + 19.116*k)
                     if result.raw is not None and result.raw != packets[k]:
                         raise ValueError("wrong CRC-accepted packet")

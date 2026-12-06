@@ -21,13 +21,22 @@ def errors(t, profile, rng, reverse, slot, rf_hz=RF_HZ, *, reverse_total=False):
     # Recreate the same station pair on the reverse link; continue their clocks.
     rig = "digital" if profile.startswith("digital") else "cold718"
     params = [(rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(180, 900)) for _ in range(2)]
-    differential = curve(t + slot, rig, params[0]) - curve(t + slot, rig, params[1])
+    age = t + slot
+    thermal_age = age * 2 if profile == "cold718_fast_path" else age
+    differential = curve(thermal_age, rig, params[0]) - curve(thermal_age, rig, params[1])
     if rig == "digital":
         differential *= rf_hz / RF_HZ
     if rig == "cold718" and "blind" not in profile:
         # Once-only manual centering at the DATA slot start, retained for its ACK.
         differential -= curve(0, rig, params[0]) - curve(0, rig, params[1])
         differential += rng.uniform(-3, 3)
+    if profile == "digital_step_path":
+        differential += np.where(age >= 80, 160.0, 0.0)
+    if profile == "cold718_retune_path":
+        # At 90 s the operator re-centers the pair once; both oscillators keep warming.
+        retune = curve(90.0, rig, params[0]) - curve(90.0, rig, params[1])
+        origin = curve(0.0, rig, params[0]) - curve(0.0, rig, params[1])
+        differential -= np.where(age >= 90, retune - origin, 0.0)
     if reverse and not reverse_total:
         differential = -differential
     if profile.endswith("_path"):

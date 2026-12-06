@@ -703,7 +703,7 @@
       "desk_state": "1 distinct source observations admitted",
       "parent": null,
       "at_sender": "Selected the exercise fix and its immediate prior report when available.",
-      "at_receiver": "One source row. Start this team’s branch."
+      "at_receiver": "One source row. Start this team\u2019s branch."
     },
     {
       "step": 2,
@@ -713,7 +713,7 @@
       "desk_state": "2 distinct source observations admitted",
       "parent": null,
       "at_sender": "Selected the exercise fix and its immediate prior report when available.",
-      "at_receiver": "One source row. Start this team’s branch."
+      "at_receiver": "One source row. Start this team\u2019s branch."
     },
     {
       "step": 3,
@@ -723,7 +723,7 @@
       "desk_state": "3 distinct source observations admitted",
       "parent": null,
       "at_sender": "Selected the exercise fix and its immediate prior report when available.",
-      "at_receiver": "One source row. Start this team’s branch."
+      "at_receiver": "One source row. Start this team\u2019s branch."
     },
     {
       "step": 4,
@@ -733,7 +733,7 @@
       "desk_state": "4 distinct source observations admitted",
       "parent": null,
       "at_sender": "Selected the exercise fix and its immediate prior report when available.",
-      "at_receiver": "One source row. Start this team’s branch."
+      "at_receiver": "One source row. Start this team\u2019s branch."
     },
     {
       "step": 5,
@@ -942,5 +942,23 @@
       "payload_sha256": "0c18fbd6b0c003257a36bfb2271b748f628145adbf7051275f40f242f972ef50",
       "expected": "Row 1 resolves to its independently signed original. Nineteen source gaps remain."
     }
-  ]
+  ],
+  "summary_choices": {
+    "attributed": {
+      "bytes": 427,
+      "sha256": "b905e768a13d27ff982ebfc3dc5d6cc891b2e70bdb528b5ef71198c52a03170c",
+      "digest": "43cc098345d6ede195e17b87a144b0b735ccd7dcc1c2e35f2e7f1c2ef378e309",
+      "id8": "43cc098345d6ede1",
+      "stream_b64": "ASEBcgqgAQMMS0EwWFRUuZ1IBZADjAEBLPNEjAMAYDxIHjEgV0E0WEFCIDE2OjAwWmBgAB4yIEtDMlhERSAxNjowMFpgYAAeMyBLQjdYRkcgMTY6MDBaYGAAHjQgS0Q1WEhKIDE2OjAwWmCXAiAeNSBXQTRYQUIgMTY6MDFaYGAAHjYgS0MyWERFIDE2OjAxWmBgAB43IEtCN1hGRyAxNjowMVpgYAAeOCBLRDVYSEogMTY6MDFaYJcCIB45IFdBNFhBQiAxNjowMlpgYAAgMTAgS0MyWERFIDE2OjAyWmBgACAxMSBLQjdYRkcgMTY6MDJaYGAAIDEyIEtENVhISiAxNjowMlpglwIgIDEzIFdBNFhBQiAxNjowM1pgYAAgMTQgS0MyWERFIDE2OjAzWmBgACAxNSBLQjdYRkcgMTY6MDNaYGAAIDE2IEtENVhISiAxNjowM1pglwIgIDE3IFdBNFhBQiAxNjowNFpgYAAgMTggS0MyWERFIDE2OjA0WmBgACAxOSBLQjdYRkcgMTY6MDRaYGAAIDIwIEtENVhISiAxNjowNFqD3g==",
+      "owners": true
+    },
+    "attributed_with_sources": {
+      "bytes": 757,
+      "sha256": "758b1910106680ed7ea6e16e6d467b68ac86a338e40127227c5da6751b16b574",
+      "digest": "95f5374c9a181329781c6392884c0a7569e988defd5ab9623abf4c096354a2a5",
+      "id8": "95f5374c9a181329",
+      "stream_b64": "ASEBcgqgAQMMS0EwWFRUuZ1IBZADjAEBLPNEjAMAYDxIHjEgV0E0WEFCIDE2OjAwWmBgAB4yIEtDMlhERSAxNjowMFpgYAAeMyBLQjdYRkcgMTY6MDBaYGAAHjQgS0Q1WEhKIDE2OjAwWmCXAiAeNSBXQTRYQUIgMTY6MDFaYGAAHjYgS0MyWERFIDE2OjAxWmBgAB43IEtCN1hGRyAxNjowMVpgYAAeOCBLRDVYSEogMTY6MDFaYJcCIB45IFdBNFhBQiAxNjowMlpgYAAgMTAgS0MyWERFIDE2OjAyWmBgACAxMSBLQjdYRkcgMTY6MDJaYGAAIDEyIEtENVhISiAxNjowMlpglwIgIDEzIFdBNFhBQiAxNjowM1pgYAAgMTQgS0MyWERFIDE2OjAzWmBgACAxNSBLQjdYRkcgMTY6MDNaYGAAIDE2IEtENVhISiAxNjowM1pglwIgIDE3IFdBNFhBQiAxNjowNFpgYAAgMTggS0MyWERFIDE2OjA0WmBgACAxOSBLQjdYRkcgMTY6MDRaYGAAIDIwIEtENVhISiAxNjowNFqD3nCgATz3ha3kBKtRsgZXQTRYQUI8eM1nrU+sFGIGS0MyWERFPAPbIlfOmzEVBktCN1hGRzya2K7C6fThmAZLRDVYSEo84F785iVP4tIGV0E0WEFCPCYqJVYAWAh0BktDMlhERTy3jTrAOnQXHgZLQjdYRkc8tOJV/twlSKkGS0Q1WEhKPPnTOPpYsxleBldBNFhBQjyvvm4VnbZkegZLQzJYREVLBHCgATwfXvb/qrf42gZLQjdYRkc8FPBDAe2LgZUGS0Q1WEhKPO+U3Bny27mKBldBNFhBQjx5MYcRw2nbbQZLQzJYREU8+qcq49YzK2kGS0I3WEZHPDWPkF7LVMKYBktENVhISjwDe4+kJugf3AZXQTRYQUI84K4d5wYk1pgGS0MyWERFPBtlyWtRno2ABktCN1hGRzzp2MSApdSjPAZLRDVYSEqVSQ==",
+      "owners": true
+    }
+  }
 }

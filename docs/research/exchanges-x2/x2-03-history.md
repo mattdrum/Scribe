@@ -43,3 +43,10 @@ The relief operator can stop after any row. The other branch keeps its selection
 The direct examples cost 1,012 B and 673 B respectively. On the same receiver after three relays the last-leg costs become 1,117 B and 883 B. Repairing only the missing parents in this late-join replay costs 862 B and 765 B, including the FETCH controls and the archive’s one-relay wrappers. Each answer contains just the selected original.
 
 [Exact form and chat streams, request hex and byte accounting](x2-03-history.json) · [History pricing and limits](../../adr/proposed-forwarding-history.md#local-history-and-priced-repair)
+
+| Directed-net walk | FETCH rows | Answer rows (112 B fragments) | Elapsed through last row |
+|---|---:|---:|---:|
+| Form | 4 | 9 | 13 × 90 s = 1,170 s |
+| Chat | 9 sequential | 9 | 18 × 90 s = 1,620 s |
+
+One granted DATA row carries each tagged PARTS FETCH. These elapsed estimates start at the first grant and exclude waiting on other traffic. A missing archive item produces no answer, leaves the placeholder and runs the bounded retry schedule in [X2-04](x2-04-late-desk-storm.md).

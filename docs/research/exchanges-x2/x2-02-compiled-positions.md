@@ -35,3 +35,5 @@ In an exercise, four teams report five rounds of positions on a shared local plo
 Only the first source report carries an individual signature. A received unsigned source can be displayed with its author claim. The compiler’s signature covers its map and ordered references. A source signature badge requires that source’s own verified bytes. The screen can select a row even when it has no source yet. A new fix or correction never overwrites that row’s original.
 
 [Exact streams, ordered rows and selective repair](x2-02-compiled-positions.json) · [Shared source-list proposal](../../adr/proposed-forwarding-history.md#a-common-parent-and-source-list-for-exchanges-and-symbols)
+
+In the 723 B summary the late desk sees no source owners until it receives individual originals. Rows above describe the compiler’s crosswalk. The JSON also contains a 427 B owner/time summary and a 757 B attributed summary with ordered origin-scoped sources across two REF chunks. Onward delivery of all twenty originals costs 2,630 B. Sending the source-linked summary directly costs 732 B.

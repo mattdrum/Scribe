@@ -215,5 +215,9 @@
     "operator_action": "Evaluate the overheard transmission for onward relay.",
     "expected": "Own call already in its path and count equals limit. Hold no forward.",
     "emitted_B": 0
+  },
+  "fixture_key_pins": {
+    "KA0XTT": "c3438ac4d4eeb0b3625730c350a2953be9346847ee51bb24a2300d6e7a2a3231",
+    "KD5XHJ": "e55a7fd9e52172f0e0bd31cf9b01ac681944e3efbd9df40f8b67bacc649b8f5e"
   }
 }

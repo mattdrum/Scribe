@@ -298,7 +298,13 @@
         "requested_by_child": "form-5",
         "next_missing_in_this_branch": "form-3",
         "response_sha256": "9eb2f05d04cc7166a56e737c0cb8e0afd44b266762e785185db104d076e58473",
-        "visible_objects_in_this_branch": 2
+        "visible_objects_in_this_branch": 2,
+        "request_cycle": 0,
+        "answer_cycles": [
+          1,
+          2,
+          3
+        ]
       },
       {
         "asker": "KE3XKL",
@@ -314,7 +320,12 @@
         "requested_by_child": "form-4",
         "next_missing_in_this_branch": "form-2",
         "response_sha256": "1e2a7e7a7e7f9e85b567b616394e09ba246e8f9993b301149015a00690d270b1",
-        "visible_objects_in_this_branch": 3
+        "visible_objects_in_this_branch": 3,
+        "request_cycle": 4,
+        "answer_cycles": [
+          5,
+          6
+        ]
       },
       {
         "asker": "KE3XKL",
@@ -330,7 +341,12 @@
         "requested_by_child": "form-3",
         "next_missing_in_this_branch": "form-1",
         "response_sha256": "4811d70d053c3e062175f3902d7aeca284814f38c224c95baf28ae61d1c5770a",
-        "visible_objects_in_this_branch": 4
+        "visible_objects_in_this_branch": 4,
+        "request_cycle": 7,
+        "answer_cycles": [
+          8,
+          9
+        ]
       },
       {
         "asker": "KE3XKL",
@@ -346,11 +362,17 @@
         "requested_by_child": "form-2",
         "next_missing_in_this_branch": null,
         "response_sha256": "402d551036cf5576f93c79ec9fa0aad230f82209f693607aa4a4ad8d50753870",
-        "visible_objects_in_this_branch": 5
+        "visible_objects_in_this_branch": 5,
+        "request_cycle": 10,
+        "answer_cycles": [
+          11,
+          12
+        ]
       }
     ],
     "late_repair_B": 862,
-    "new_history_attachment_B": 0
+    "new_history_attachment_B": 0,
+    "cycle_end_elapsed_s": 1170
   },
   "chat": {
     "steps": 10,
@@ -374,7 +396,11 @@
         "requested_by_child": "chat-10",
         "next_missing_in_this_branch": "chat-8",
         "response_sha256": "d475ec31d9fbf4f9d0df6e8b309a5b9e4b350cf24fc8686d9dc1998c73137f51",
-        "visible_objects_in_this_branch": 2
+        "visible_objects_in_this_branch": 2,
+        "request_cycle": 0,
+        "answer_cycles": [
+          1
+        ]
       },
       {
         "asker": "KE3XKL",
@@ -390,7 +416,11 @@
         "requested_by_child": "chat-9",
         "next_missing_in_this_branch": "chat-7",
         "response_sha256": "355b3490a27618c21308c38f3c34272009806b640a305e32107d3df38fd3a357",
-        "visible_objects_in_this_branch": 3
+        "visible_objects_in_this_branch": 3,
+        "request_cycle": 2,
+        "answer_cycles": [
+          3
+        ]
       },
       {
         "asker": "KE3XKL",
@@ -406,7 +436,11 @@
         "requested_by_child": "chat-8",
         "next_missing_in_this_branch": "chat-6",
         "response_sha256": "ca60c929c4b3b43e15a0260440c04ce2df4c7e5b4fc920cf7a19288d8c3e8d69",
-        "visible_objects_in_this_branch": 4
+        "visible_objects_in_this_branch": 4,
+        "request_cycle": 4,
+        "answer_cycles": [
+          5
+        ]
       },
       {
         "asker": "KE3XKL",
@@ -422,7 +456,11 @@
         "requested_by_child": "chat-7",
         "next_missing_in_this_branch": "chat-5",
         "response_sha256": "7d83dc80e2c9e2caed1a894035e16bedaf812760ff3841713d015bea1b5f2ad9",
-        "visible_objects_in_this_branch": 5
+        "visible_objects_in_this_branch": 5,
+        "request_cycle": 6,
+        "answer_cycles": [
+          7
+        ]
       },
       {
         "asker": "KE3XKL",
@@ -438,7 +476,11 @@
         "requested_by_child": "chat-6",
         "next_missing_in_this_branch": "chat-4",
         "response_sha256": "dac28277a8b1190e5299095b0e20c6d0eef473171ddcb2f20b20aa1c393b2769",
-        "visible_objects_in_this_branch": 6
+        "visible_objects_in_this_branch": 6,
+        "request_cycle": 8,
+        "answer_cycles": [
+          9
+        ]
       },
       {
         "asker": "KE3XKL",
@@ -454,7 +496,11 @@
         "requested_by_child": "chat-5",
         "next_missing_in_this_branch": "chat-3",
         "response_sha256": "b4f999d227d746d5a4732178964d69523f84a1f11bd43d287fa1addc600297e6",
-        "visible_objects_in_this_branch": 7
+        "visible_objects_in_this_branch": 7,
+        "request_cycle": 10,
+        "answer_cycles": [
+          11
+        ]
       },
       {
         "asker": "KE3XKL",
@@ -470,7 +516,11 @@
         "requested_by_child": "chat-4",
         "next_missing_in_this_branch": "chat-2",
         "response_sha256": "2352d63b28dec33b2a8337c2a0baae4339bd07806c1d8ce6bdcba4a5fdd37019",
-        "visible_objects_in_this_branch": 8
+        "visible_objects_in_this_branch": 8,
+        "request_cycle": 12,
+        "answer_cycles": [
+          13
+        ]
       },
       {
         "asker": "KE3XKL",
@@ -486,7 +536,11 @@
         "requested_by_child": "chat-3",
         "next_missing_in_this_branch": "chat-1",
         "response_sha256": "537064b31fb49d18bf893f45a666a7f11ec2b2718029d09462cd0048d496c74b",
-        "visible_objects_in_this_branch": 9
+        "visible_objects_in_this_branch": 9,
+        "request_cycle": 14,
+        "answer_cycles": [
+          15
+        ]
       },
       {
         "asker": "KE3XKL",
@@ -502,11 +556,16 @@
         "requested_by_child": "chat-2",
         "next_missing_in_this_branch": null,
         "response_sha256": "27a8ef08c4a605527c04f128706e8943ad8ec6a43c7809201f0fa2024cf6b3ea",
-        "visible_objects_in_this_branch": 10
+        "visible_objects_in_this_branch": 10,
+        "request_cycle": 16,
+        "answer_cycles": [
+          17
+        ]
       }
     ],
     "late_repair_B": 765,
-    "new_history_attachment_B": 0
+    "new_history_attachment_B": 0,
+    "cycle_end_elapsed_s": 1620
   },
   "arrival_order_at_relief": [
     "form-5",

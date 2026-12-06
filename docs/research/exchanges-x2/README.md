@@ -1,12 +1,13 @@
 # X2 · Forwarding and history traces
 
-Three authored offline exchanges exercise the [proposed forwarding and history ADR](../../adr/proposed-forwarding-history.md). Their inner objects use the repository's existing SCRIBE encoder. The named paths and expected desk views describe proposed client behaviour. No adapter discriminator or encoded wrapper is assigned. These cases supplement the frozen X1 and X1b baseline of 62 scenarios, 631 events and 2,612 station screens. [X1](../exchanges/README.md) · [X1b](../exchanges-x1b/README.md)
+Four authored offline exchanges exercise the [proposed forwarding and history ADR](../../adr/proposed-forwarding-history.md). Their inner objects use the repository's existing SCRIBE encoder. The named paths and expected desk views describe proposed client behaviour. No adapter discriminator or encoded wrapper is assigned. These cases supplement the frozen X1 and X1b baseline of 62 scenarios, 631 events and 2,612 station screens. [X1](../exchanges/README.md) · [X1b](../exchanges-x1b/README.md)
 
 | Case | What to inspect | Human replay | Machine-readable trace |
 |---|---|---|---|
 | X2-01 | Was the receipt signed by the destination, and does it still resolve after a three-relay return? | [The binder and its return receipt](x2-01-forwarding.md) | [JSON](x2-01-forwarding.json) |
 | X2-02 | Can the late desk identify the compiler, request one of twenty sources, and distinguish a track update from a new summary? | [Four teams, twenty fixes](x2-02-compiled-positions.md) | [JSON](x2-02-compiled-positions.json) |
 | X2-03 | Which ancestor can the relief operator request with only the two tips in hand, and how much does repair cost? | [Two threads at the relief desk](x2-03-history.md) | [JSON](x2-03-history.json) |
+| X2-04 | Three late stations share one answer and retain a gap after archive misses. | [Three desks, one archive](x2-04-late-desk-storm.md) | [JSON](x2-04-late-desk-storm.json) |
 
 ## Replay without a transmitter
 
@@ -18,3 +19,5 @@ Three authored offline exchanges exercise the [proposed forwarding and history A
 6. Count a service wrapper once per transmitted object, then add the original length. Count a FETCH once per request. The three-relay aggregate counts all four legs. Local views, suppression and cached reconstruction cost zero. The tables omit carrier-specific frame bytes, station IDs, scheduling, loss and retransmission. They are reproducible service-byte budgets, not airtime estimates. The fixtures model no on-air or wired transmissions.
 
 All calls come from the existing exchange allowlist. Marker coordinates are exercise drawing units. The ICS-213 uses fictional people and exercise offices from [X1-26](../exchanges/x1-26-general-message-across-a-ridge.md).
+
+Run `python tools/check_exchange_history.py` with repository dependencies for the four replays and negative controls, including signer pins, damaged REF, path/count inconsistencies, expired forwarding allowance and duplicate delivery.

@@ -9,7 +9,7 @@ heartbeats request no broadcast ACK. [No-net use](NO_NET.md)
 
 ## HF250 frame identification
 
-The V1 protected header declares the frame profile before body decoding. Compact DATA and ACK use words `117c` and `120f` (hex). Historical length-only files require their legacy context. [Header word and compatibility rules](../docs/adr/hf250-protected-profile.md)
+The V1 protected header declares the frame profile before body decoding. Compact DATA and ACK use words `117c` and `120f` (hex). A sender MUST use revision 1 only when the peer is known to support it. Historical length-only captures remain playable using their recorded frame kind or session/grant context and the original length and integrity checks. [Header word and compatibility rules](../docs/adr/hf250-protected-profile.md)
 
 ## Compact DATA for a bound transfer
 

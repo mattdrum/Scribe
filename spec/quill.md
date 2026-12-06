@@ -24,7 +24,7 @@ This is a feasibility and design study. Nothing here has been tested on the air.
 Re-run with `python3 -m venv .venv && . .venv/bin/activate && pip install numpy scipy matplotlib numba`,
 then `python capacity.py; for i in $(seq 0 14); do python sim.py 200 $i; done; for n in F1 F2 F3; do for c in awgn 0.5Hz 1Hz 2.5Hz; do python sim_fast.py $n $c 150; python refine.py $n $c 150; done; done; python hf_calc.py; python vhf_calc.py` (set `OMP_NUM_THREADS=1` and run jobs in parallel; the fast sims take ~15 min on 8 cores).
 
-The normal HF250 V1 protected header identifies DATA, ACK and discovery profiles before body decoding. [HF250 header word and version rules](../docs/adr/hf250-protected-profile.md)
+An HF250 sender MUST use the revision-1 protected header only for a peer known to support it. That header identifies DATA, ACK and discovery profiles before body decoding. Historical length-only captures remain playable with the frame kind recorded by the capture or its session/grant. A bare legacy length cannot supply that context. [HF250 header word and version rules](../docs/adr/hf250-protected-profile.md)
 
 ## 0. Summary
 

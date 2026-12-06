@@ -246,9 +246,18 @@ def encode_items(items) -> bytes:
 def _off_mode(off):
     if off is None:
         return 0, ()
-    if isinstance(off[0], str):               # ("x"|"y"|"z", distance)
-        return {"x": 1, "y": 2, "z": 3}[off[0]], (off[1],)
-    return 4, tuple(off)
+    from operator import index
+    try:
+        parts = tuple(off)
+        if len(parts) == 2 and parts[0] in ("x", "y", "z"):
+            mode, values = "xyz".index(parts[0]) + 1, parts[1:]
+        elif len(parts) == 3:
+            mode, values = 4, parts
+        else:
+            raise ValueError
+        return mode, tuple(F._checked_i64(index(n)) for n in values)
+    except (TypeError, ValueError, OverflowError) as error:
+        raise ValueError("LIN offset must be an axis and distance or a three-integer vector") from error
 
 
 def decode_items(data: bytes, *, fuel=None):
@@ -604,13 +613,12 @@ class _Ctx:
         self.ts = dict(st)
         self.ts["capjoin"] = 1 | (1 << 2)
         self.ts["dash"] = ()
-        if d3:
-            self.M = it.scene.view_matrix(d3["rot3"])
+
 
     # --- projection
     def P(self, p):
-        d = self.d3
-        x, y, _z = self.it.scene.to_screen(self.M, p, d["pos"][0], d["pos"][1], d["sc16"] / 16)
+        matrix, distance, (cx, cy), scale = self.d3
+        x, y, _z = self.it.scene.to_screen(matrix, p, cx, cy, scale, distance=distance)
         return (x, y)
 
     # --- primitives (screen space before the object matrix)
@@ -862,11 +870,19 @@ class _Ctx:
             yy += rh
 
 
+DIMS_NO_CONTEXT = "DIMS_NO_CONTEXT: Dimension annotations require a preceding M3_DRAW in this object."
+
+
 def render(it, st, data: bytes):
     """Draw the dimension items of one XOP 64 payload on top of the last M3_DRAW."""
     if st["hidden"]:
         return
-    ctx = _Ctx(it, st, getattr(it, "_d3", None))
+    anchor = st.get("dim_view")
+    if anchor is None:
+        if DIMS_NO_CONTEXT not in it.warnings:
+            it.warnings.append(DIMS_NO_CONTEXT)
+        return
+    ctx = _Ctx(it, st, anchor)
     for item in decode_items(data, fuel=it.budget.fuel):
         if not it.spend(1):
             break
@@ -879,7 +895,7 @@ def render(it, st, data: bytes):
             it.warnings.append("A dimension block has an item this receiver does not know; the rest of it is skipped. "
                                "Upgrade recommended.")
             break
-        elif ctx.d3 is None or k == "EXT":
+        elif k == "EXT":
             continue
         elif k == "LIN":
             _, a, b, off, opts = item

@@ -196,6 +196,11 @@ class Record:
     unknown: list = field(default_factory=list)
 
 
+def _cells(row, cols):
+    values = row if isinstance(row, dict) else dict(zip((c["key"] for c in cols), row))
+    return {key: value for key, value in values.items() if value not in (None, "")}
+
+
 def encode(rec: Record) -> bytes:
     sc = schema(rec.form)
     w = F.W()
@@ -217,16 +222,17 @@ def encode(rec: Record) -> bytes:
         raise KeyError(f"{sc['code']} has no field {bad}")
     present.sort(key=lambda fv: fv[0]["id"])
     w.u(len(present))
-    for f, v in present:
+    for i, (f, v) in enumerate(present):
         w.u(f["id"])
         if f["type"] == "table":
             cols = f["cols"]
             w.u(len(v))
-            for row in v:
-                cells = row if isinstance(row, dict) else {c["key"]: x for c, x in zip(cols, row)}
+            v = [_cells(row, cols) for row in v]
+            present[i] = f, v
+            for cells in v:
                 mask = 0
                 for j, c in enumerate(cols):
-                    if cells.get(c["key"]) not in (None, ""):
+                    if c["key"] in cells:
                         mask |= 1 << j
                 w.u(mask)
                 for j, c in enumerate(cols):
@@ -234,6 +240,8 @@ def encode(rec: Record) -> bytes:
                         _wval(w, c["type"], cells[c["key"]])
         else:
             _wval(w, f["type"], v)
+    if rec.box:
+        _check_text_width(rec, present)
     return bytes(w.b)
 
 
@@ -309,20 +317,26 @@ INK, LABEL, RULE, BAND, HEAD = (26, 26, 26, 255), (122, 46, 14, 255), (29, 53, 8
 FIELD_TEXT_OMITTED = "More field text omitted"
 
 
-def _txt(rd, x, y, s, size, rgba, maxw=None, *, measured_width=None):
+def _fitted_size(s, size, maxw, measured_width, charge):
     from . import textlayout
+    if maxw is None:
+        return size
+    fit = maxw - 0.5
+    width = measured_width if measured_width is not None else textlayout.advance(0, s, size, charge)
+    if fit <= 0 or (width > fit and size * fit / width < 3.0):
+        return None
+    return size * fit / width if width > fit else size
+
+
+def _txt(rd, x, y, s, size, rgba, maxw=None, *, measured_width=None):
     if not s:
         return
-    if maxw is not None:
-        fit = maxw - 0.5
-        tw = measured_width if measured_width is not None else textlayout.advance(0, s, size, rd.budget.fuel.charge)
-        if fit <= 0 or (tw > fit and size * fit / tw < 3.0):
-            note = "Form text omitted: too wide to fit; original form bytes retained."
-            if note not in rd.incomplete:
-                rd.incomplete.append(note)
-            return
-        if tw > fit:
-            size = size * fit / tw
+    size = _fitted_size(s, size, maxw, measured_width, rd.budget.fuel.charge)
+    if size is None:
+        note = "Form text omitted: too wide to fit; original form bytes retained."
+        if note not in rd.incomplete:
+            rd.incomplete.append(note)
+        return
     st = rd.fresh_state()
     st["tsize"] = size
     rd.text_raw(st, x, y, s, rgba)
@@ -349,13 +363,36 @@ def _display(f, v):
 def draw(rd, rec: Record):
     """Draw the form in rec.box from the schema: a title band, one ruled row per filled field (label left, value
     right, long text wrapped), and a grid per table with only the columns that have values."""
+    from functools import partial
+    if rec.box:
+        _layout(rec, rd.h, rd.budget.fuel.charge, partial(_rect, rd), partial(_txt, rd))
+
+
+def _check_text_width(rec, rows):
+    import warnings
+
+    too_wide = False
+
+    def ignore(*args, **kwargs):
+        pass
+
+    def check(x, y, s, size, rgba, maxw=None, *, measured_width=None):
+        nonlocal too_wide
+        if s and not too_wide:
+            too_wide = _fitted_size(s, size, maxw, measured_width, ignore) is None
+
+    _layout(rec, rec.box[1] + rec.box[3], ignore, ignore, check, rows=rows)
+    if too_wide:
+        warnings.warn("Form text is too wide to display in its box; widen the box or shorten the text.",
+                      UserWarning, stacklevel=3)
+
+
+def _layout(rec, canvas_height, charge, rect, text, *, rows=None):
     from . import hershey, textlayout
-    if not rec.box:
-        return
     sc = schema(rec.form)
     x0, y0, w, h = rec.box
-    rows = [(f, rec.values[f["key"]]) for f in sc["fields"] if rec.values.get(f["key"]) not in (None, "", [])]
-    charge = rd.budget.fuel.charge
+    if rows is None:
+        rows = [(f, rec.values[f["key"]]) for f in sc["fields"] if rec.values.get(f["key"]) not in (None, "", [])]
     label_widths = {f["key"]: textlayout.advance(0, f["label"], 0.9, charge)
                     for f, _ in rows if f["type"] != "table"}
     label_unit_width = max(label_widths.values(), default=0)
@@ -394,49 +431,49 @@ def draw(rd, rec: Record):
     lw = label_w(size)
     title = sc["title"].upper()
     head = title if sc["code"].upper() in title else f"{sc['code']}  {title}"
-    _rect(rd, x0, y0, w, size * 2.2, fill=HEAD, stroke=None)
-    _txt(rd, x0 + 8, y0 + size * 1.55, head, size * 1.25, (255, 255, 255, 255), w - 16)
+    rect(x0, y0, w, size * 2.2, fill=HEAD, stroke=None)
+    text(x0 + 8, y0 + size * 1.55, head, size * 1.25, (255, 255, 255, 255), w - 16)
     y = y0 + size * 2.4
     for k, ((f, v), words) in enumerate(zip(rows, measured)):
         if f["type"] == "table":
             cols = [c for c in f["cols"] if any(c["key"] in r for r in v)]
-            _txt(rd, x0 + 6, y + size * 1.3, f["label"], size, LABEL, w - 12)
+            text(x0 + 6, y + size * 1.3, f["label"], size, LABEL, w - 12)
             y += size * 1.9
             lens = [max([min(len(c["label"]), 12)] + [len(r.get(c["key"], "")) for r in v]) for c in cols]
             tot = sum(min(n, 60) for n in lens) or 1
             cw = [w * min(n, 60) / tot for n in lens]
             xx = x0
             for c, wc in zip(cols, cw):
-                _rect(rd, xx, y, wc, size * 1.9, fill=BAND)
-                _txt(rd, xx + 3, y + size * 1.35, c["label"], size * 0.85, LABEL, wc - 6)
+                rect(xx, y, wc, size * 1.9, fill=BAND)
+                text(xx + 3, y + size * 1.35, c["label"], size * 0.85, LABEL, wc - 6)
                 xx += wc
             y += size * 1.9
             for r in v:
                 xx = x0
                 for c, wc in zip(cols, cw):
-                    _rect(rd, xx, y, wc, size * 1.9)
-                    _txt(rd, xx + 3, y + size * 1.35, r.get(c["key"], ""), size, INK, wc - 6)
+                    rect(xx, y, wc, size * 1.9)
+                    text(xx + 3, y + size * 1.35, r.get(c["key"], ""), size, INK, wc - 6)
                     xx += wc
                 y += size * 1.9
             continue
         wl, omitted = words.bounded_lines((w - lw - 12) / (size * 1.1))
         rh = size * 1.8 * max(1, len(wl)) + size * 0.6
-        _rect(rd, x0, y, w, rh, fill=BAND if k % 2 == 0 else (255, 255, 255, 255))
-        _txt(rd, x0 + 6, y + size * 1.45, f["label"], size * 0.9, LABEL, lw - 10,
+        rect(x0, y, w, rh, fill=BAND if k % 2 == 0 else (255, 255, 255, 255))
+        text(x0 + 6, y + size * 1.45, f["label"], size * 0.9, LABEL, lw - 10,
              measured_width=label_widths[f["key"]] * size)
         yy = y + size * 1.55
         if omitted:
             # Keep the fitted height and the 64-line cap. If the bottom
             # row would be clipped by a short box/canvas, flag at the top.
             notice = (FIELD_TEXT_OMITTED, None)
-            if yy + (len(wl) - 1) * size * 1.8 <= min(y0 + h, rd.h):
+            if yy + (len(wl) - 1) * size * 1.8 <= min(y0 + h, canvas_height):
                 wl[-1] = notice
             else:
                 wl.insert(0, notice)
                 wl.pop()
         for ln, width in wl:
             measured_width = None if width is None else width * size * 1.1
-            _txt(rd, x0 + lw, yy, ln, size * 1.1, LABEL if width is None else INK,
+            text(x0 + lw, yy, ln, size * 1.1, LABEL if width is None else INK,
                  w - lw - 8, measured_width=measured_width)
             yy += size * 1.8
         y += rh

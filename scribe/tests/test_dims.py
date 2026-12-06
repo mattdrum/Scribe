@@ -56,6 +56,22 @@ def test_roundtrip_every_item():
     assert D.decode_items(data) == ALL_ITEMS
 
 
+@pytest.mark.parametrize("offset", [(), (2, 3), (1, 2, 3, 4), ("x",), ("x", 1, 2), ("w", 2)])
+def test_sender_rejects_malformed_lin_offset(offset):
+    with pytest.raises(ValueError, match="LIN offset"):
+        D.encode_items([D.lin((0, 0, 0), (10, 0, 0), offset)])
+
+
+def test_unanchored_dimensions_and_param_report_once():
+    doc = _model([D.lin((0, 0, 0), (10, 0, 0)), D.params([("Length", "10")], 0, 0)])
+    draw = next(c for c in doc if c.type == "D")
+    draw.ops = [op for op in draw.ops if op[0] != "M3_DRAW"]
+    draw.ops.append(draw.ops[-1])
+    info = {}
+    render_png(doc, info=info)
+    assert info["warnings"].count(D.DIMS_NO_CONTEXT) == 1
+
+
 def test_points_are_pen_relative_and_compact():
     # LIN a->b with an axis offset: head + 3 + 3 + 1 bytes for small coordinates
     one = D.encode_items([D.lin((0, 0, 0), (10, 0, 0), ("y", 5))])

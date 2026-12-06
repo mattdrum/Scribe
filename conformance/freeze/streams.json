@@ -32,6 +32,6 @@
   {
     "name": "reserved_e0_v1",
     "stream_hex": "0100014803080801a9bc440300e000020c440200004ecd",
-    "expect": "stop this D at E0; retain H and final D, report parse error, no newer-op notice"
+    "expect": "stop this D at E0; reference returns accepted H and a parse error, no newer-op notice; optional recovery starts only at a checked chunk boundary"
   }
 ]

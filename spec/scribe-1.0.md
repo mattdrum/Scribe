@@ -197,7 +197,7 @@ list costs 4 bytes per library (all 9 libraries of set 2026.1: 40 bytes of heade
 | unknown lower-case chunk / x chunk | skip silently |
 | `XOPM` op with an unknown ext id, same core version | **reject** with reason |
 | `XOP` op with an unknown ext id, or `PRIV_xx` op | skip (its length is known) |
-| opcode not defined in v1, including 0xE0–0xEF, in a **v1** stream | that chunk's parse stops. Chunks already accepted are kept. The reference decoder does not raise `ScribeReject` and does not record the "Skipped" notice (that notice is only for a newer core). A report list receives an error. A strict profile MAY fail the whole stream. |
+| opcode not defined in v1, including 0xE0–0xEF, in a **v1** stream | that chunk's parse stops. Keep already accepted chunks. At this fault the reference reader returns its accepted prefix; recovery may resume at the next independently validated chunk boundary. The byte following E0 is never a v1 length. The reference decoder does not raise `ScribeReject` and does not record the "Skipped" notice (that notice is only for a newer core). A report list receives an error. A strict profile MAY fail the whole stream. |
 | opcode not in v1, in a **newer** stream | skip by length (`code  u len  body`); notice the skipped op |
 | bad CRC | skip that chunk, render the rest (radio loss is normal) |
 | library missing, version differs, or hash differs | **never reject**. Render with the local copy; notice *Library mismatch: NAME vX required, vY installed. Upgrade recommended.* Unknown symbol ids draw a placeholder box. |
@@ -1272,7 +1272,7 @@ The procedure applies to one buffer.
    - A lower-case letter (including `q`, which the core table does not list) is ancillary. Skip it. The QR profile parses `q` before this step.
    - An upper-case letter, under `reject`, and not forced to best-effort: reject.
    - An upper-case letter under best-effort: keep a placeholder so the picture can be marked incomplete.
-10. Parse operators. On core version 1, an opcode this decoder does not define (including `0xE0`–`0xEF`) makes that chunk's parse stop. Chunks already accepted are kept. The reference decoder does not raise rejection for this case and does not record the "Skipped" notice; that notice is only for a newer core version that used the length-prefixed form. A report list, if the caller passed one, receives an error. A strict product MAY treat the stop as failure of the whole buffer.
+10. Parse operators. On core version 1, an opcode this decoder does not define (including `0xE0`–`0xEF`) makes that chunk's parse stop. The reference reader returns the already accepted prefix. A reader continuing after the damaged chunk must resume at an independently validated chunk boundary. The reference decoder does not raise rejection for this case and does not record the "Skipped" notice; that notice is only for a newer core version that used the length-prefixed form. A report list, if the caller passed one, receives an error. A strict product MAY treat the stop as failure of the whole buffer.
 11. On a newer core version, an unknown opcode is skipped by its length. If the length overruns the chunk, the rest of the chunk is abandoned and the skip is still recorded.
 12. A length-prefixed operator whose body this decoder cannot parse (`SCHEM`, the map operators) is skipped by its length. The picture continues.
 13. `XOP` and `PRIV_xx` are skipped. `XOPM`, and an `X` chunk, reject under policy `reject` on a same-version stream. Best-effort keeps the picture and records an incomplete notice.

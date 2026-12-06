@@ -1,0 +1,98 @@
+{
+  "positional": {
+    "name": "log_rec_w1aw",
+    "schema": 27,
+    "slots": {
+      "call": "W1AW",
+      "their_call": "N0CALL",
+      "grid": "FN31",
+      "their_grid": "EM17",
+      "date": "2026-11-28",
+      "utc": "1432",
+      "band": "20 m",
+      "mode": "SSB",
+      "freq": "14.287",
+      "rst_s": "59",
+      "rst_r": "57"
+    },
+    "body_hex": "1b0768db10f83fdb50db13e8060701a308a10896dc080b511813e916e141",
+    "sha256": "ba0e54e9b889c59deaf543f7782e38dc7ac0cc1a7c8200c9793509eb84739ef1",
+    "alpha_bytes": 41
+  },
+  "cards": [
+    {
+      "name": "log_card_view",
+      "schema": 27,
+      "slots": {
+        "call": "W1AW",
+        "their_call": "N0CALL",
+        "grid": "FN31",
+        "their_grid": "EM17",
+        "date": "2026-11-28",
+        "utc": "1432",
+        "band": "20 m",
+        "mode": "SSB",
+        "freq": "14.287",
+        "rst_s": "59",
+        "rst_r": "57"
+      },
+      "hex": "081b020604573141570219f83fdb50db13e8060701a308a10896dc080b511813e916e141",
+      "alpha_bytes": 41
+    },
+    {
+      "name": "log_rec_sparse_utc",
+      "schema": 27,
+      "slots": {
+        "their_call": "N0CALL",
+        "utc": "1432"
+      },
+      "hex": "081b4206e8060c0b511813e916",
+      "alpha_bytes": 13
+    },
+    {
+      "name": "log_pota_card_view",
+      "schema": 61,
+      "slots": {
+        "call": "W1AW",
+        "their_call": "N0CALL",
+        "grid": "FN31",
+        "their_grid": "EM17",
+        "date": "2026-11-28",
+        "utc": "1432",
+        "band": "20 m",
+        "mode": "SSB",
+        "freq": "14.287",
+        "rst_s": "59",
+        "rst_r": "57",
+        "park_ref": "US-0000"
+      },
+      "hex": "083d020604573141570221f8bf01db50db13e8060701a308a10896dc080b511813e916e1410d66ab6f7f7979",
+      "alpha_bytes": 49
+    }
+  ],
+  "perspective": {
+    "name": "log_perspective_swap",
+    "local_station": "N0CALL",
+    "received": {
+      "call": "W1AW",
+      "their_call": "N0CALL",
+      "grid": "FN31",
+      "their_grid": "EM17",
+      "date": "2026-11-28",
+      "utc": "1432",
+      "band": "20 m",
+      "mode": "SSB",
+      "freq": "14.287",
+      "rst_s": "59",
+      "rst_r": "57"
+    },
+    "expected": {
+      "call": "N0CALL",
+      "their_call": "W1AW",
+      "grid": "EM17",
+      "their_grid": "FN31",
+      "rst_s": "57",
+      "rst_r": "59"
+    }
+  }
+}

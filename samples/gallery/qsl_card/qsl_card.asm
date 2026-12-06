@@ -1,4 +1,4 @@
-; SCRIBE assembly (532 bytes)
+; SCRIBE assembly (528 bytes)
 .scribe {'version': 1, 'caps': 33, 'libset': 1, 'form': 'file'}  ; caps: text records
 .chunk H {'w': 640, 'h': 400, 'bg': 0}
 COLOR 16, 11, 29, 81  ; #0b1d51
@@ -34,14 +34,14 @@ FONT 1
 TSIZE 72
 TALIGN 1
 TCOLOR 27
-TEXT (322, 128), 'K4MBD'
+TEXT (322, 128), 'N0SIM'
 WIDTH 16
 TCOLOR 25
-TEXT (318, 124), 'K4MBD'
+TEXT (318, 124), 'N0SIM'
 WIDTH 4
 TSIZE 16
 TCOLOR 2
-TEXT (320, 168), 'Matthew  *  Chuckey, TN  *  EM86'
+TEXT (320, 168), 'Cameron  *  Redford, TN  *  FN42'
 FILL 28
 STROKE 2
 WIDTH 2
@@ -58,6 +58,6 @@ TALIGN 2
 TCOLOR 29
 TEXT (620, 386), 'SCRIBE'
 .chunk r {}
-META [('TITLE', 'QSL K4MBD'), ('AUTHOR', 'K4MBD'), ('CREATED', 29409120), ('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'Confirming QSO. Chuckey, Tennessee, grid EM86.')]
-GRID 4888300, 6
-VCARD [('FN', 'Matthew'), ('CALL', 'K4MBD'), ('ADR', 'Chuckey, TN'), ('GRID', 39106406), ('NOTE', 'QRZ')]
+META [('TITLE', 'QSL N0SIM'), ('AUTHOR', 'N0SIM'), ('CREATED', 29409120), ('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'Confirming QSO. Redford, Tennessee, grid FN42.')]
+GRID 5956993, 6
+VCARD [('FN', 'Cameron'), ('CALL', 'N0SIM'), ('ADR', 'Redford, TN'), ('GRID', 47655950), ('NOTE', 'QRZ')]

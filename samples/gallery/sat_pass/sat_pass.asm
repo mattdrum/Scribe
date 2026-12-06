@@ -1,4 +1,4 @@
-; SCRIBE assembly (298 bytes)
+; SCRIBE assembly (299 bytes)
 .scribe {'version': 1, 'caps': 97, 'libset': 1, 'form': 'file'}  ; caps: text records geo
 .chunk H {'w': 640, 'h': 400, 'bg': 17}
 COLOR 16, 255, 253, 248  ; #fffdf8
@@ -17,7 +17,7 @@ WIDTH 4
 FONT 1
 TSIZE 13
 TCOLOR 2
-TEXT (10, 20), 'ISS PASS  ground track from EM86'
+TEXT (10, 20), 'ISS PASS  ground track from FN42'
 WIDTH 2
 TSIZE 9
 TALIGN 2
@@ -35,4 +35,4 @@ TSIZE 11
 TEXT (16, 370), 'Track is computed at the receiver from the TLE record. The line is one 90-minute arc.'
 .chunk r {}
 ORBIT 25544, 26, 33551782528, 516416, 2474627, 6703, 1305360, 3250288, 1550377579, 48761, 16717, 0, 0, 30270, -3, 999, '98067A', 'ISS (ZARYA)'
-WPT 1, 3619170, -8270000, None, None, 26, 'K4MBD', ''
+WPT 1, 4206250, -7195830, None, None, 26, 'N0SIM', ''

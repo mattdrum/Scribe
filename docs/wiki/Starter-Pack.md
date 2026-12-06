@@ -213,36 +213,36 @@ File-form sizes for the fictional starter examples are generated from the shippe
 
 | id | template | size | filled-in (B) | by reference (B) | slots only (B) |
 |---:|---|---|---:|---:|---:|
-| 1 | `classic-l` | 640×408 | 858 | 285 | 68 |
-| 2 | `classic-p` | 408×640 | 976 | 285 | 68 |
-| 3 | `classic-l-multi` | 640×408 | 961 | 345 | 128 |
+| 1 | `classic-l` | 640×408 | 855 | 282 | 68 |
+| 2 | `classic-p` | 408×640 | 975 | 282 | 68 |
+| 3 | `classic-l-multi` | 640×408 | 958 | 342 | 128 |
 | 4 | `classic-l-nomap` | 640×408 | 815 | 164 | 68 |
-| 5 | `minimal-l` | 640×408 | 464 | 93 | 68 |
-| 6 | `minimal-p` | 408×640 | 497 | 93 | 68 |
+| 5 | `minimal-l` | 640×408 | 466 | 93 | 68 |
+| 6 | `minimal-p` | 408×640 | 501 | 93 | 68 |
 | 7 | `contest-l` | 640×408 | 838 | 281 | 184 |
-| 8 | `contest-p` | 408×640 | 726 | 254 | 199 |
-| 9 | `pota-l` | 640×408 | 1349 | 305 | 90 |
-| 10 | `pota-p` | 408×640 | 1134 | 265 | 90 |
-| 11 | `pota-l-multi` | 640×408 | 1452 | 366 | 151 |
-| 12 | `sota-l` | 640×408 | 1386 | 297 | 83 |
-| 13 | `sota-p` | 408×640 | 1174 | 258 | 83 |
+| 8 | `contest-p` | 408×640 | 728 | 254 | 199 |
+| 9 | `pota-l` | 640×408 | 1352 | 308 | 90 |
+| 10 | `pota-p` | 408×640 | 1139 | 268 | 90 |
+| 11 | `pota-l-multi` | 640×408 | 1455 | 369 | 151 |
+| 12 | `sota-l` | 640×408 | 1389 | 300 | 83 |
+| 13 | `sota-p` | 408×640 | 1179 | 261 | 83 |
 | 14 | `dx-l` | 640×408 | 1422 | 281 | 90 |
-| 15 | `dx-p` | 408×640 | 1199 | 242 | 90 |
+| 15 | `dx-p` | 408×640 | 1201 | 242 | 90 |
 | 16 | `dx-l-multi` | 640×408 | 1491 | 326 | 134 |
 | 17 | `sat-l` | 640×408 | 979 | 188 | 92 |
-| 18 | `sat-p` | 408×640 | 911 | 145 | 92 |
-| 19 | `holiday-l` | 640×408 | 1043 | 117 | 92 |
-| 20 | `holiday-p` | 408×640 | 1014 | 117 | 92 |
+| 18 | `sat-p` | 408×640 | 913 | 145 | 92 |
+| 19 | `holiday-l` | 640×408 | 1045 | 117 | 92 |
+| 20 | `holiday-p` | 408×640 | 1016 | 117 | 92 |
 | 21 | `swl-l` | 640×408 | 603 | 168 | 72 |
-| 22 | `swl-p` | 408×640 | 561 | 125 | 72 |
+| 22 | `swl-p` | 408×640 | 563 | 125 | 72 |
 | 23 | `ft8-l` | 640×408 | 849 | 244 | 147 |
-| 24 | `ft8-p` | 408×640 | 942 | 258 | 161 |
+| 24 | `ft8-p` | 408×640 | 944 | 258 | 161 |
 | 25 | `eyeball-l` | 640×408 | 875 | 191 | 123 |
-| 26 | `eyeball-p` | 408×640 | 769 | 191 | 123 |
+| 26 | `eyeball-p` | 408×640 | 771 | 191 | 123 |
 
-The 26 default-theme examples average **972 B filled-in and 226 B by reference**.
+The 26 default-theme examples average **973 B filled-in and 226 B by reference**.
 The reference file includes the canvas and any map, QR or equipment chunks. The slots-only column counts the extension-67 payload. A non-default theme adds its varint ID.
-The filled-in examples average 670 B in Minimal mono and 1,306 B in Nautical.
+The filled-in examples average 672 B in Minimal mono and 1,307 B in Nautical.
 
 ### 31.9 Not in version 1
 
@@ -283,20 +283,20 @@ Average over all templates, same data. By reference, a theme costs 0 or 1 byte.
 
 | Theme | id | Filled-in avg | Filled-in min-max | By reference avg | Theme id cost |
 |---|---:|---:|---:|---:|---:|
-| Classic parchment | 1 | 902 | 625-1149 | 227 | 1 |
-| Modern flat | 2 | 732 | 464-978 | 227 | 1 |
-| Dark | 3 | 801 | 531-1045 | 227 | 1 |
-| High contrast (accessible) | 4 | 721 | 456-961 | 227 | 1 |
-| Retro 70s | 5 | 812 | 544-1054 | 227 | 1 |
-| Military / tactical | 6 | 868 | 591-1115 | 227 | 1 |
-| Nautical | 7 | 1306 | 969-1623 | 227 | 1 |
-| Holiday: Christmas | 8 | 1239 | 969-1486 | 227 | 1 |
-| Holiday: winter ice | 9 | 969 | 698-1207 | 227 | 1 |
-| Minimal mono | 10 | 670 | 419-918 | 227 | 1 |
-| Print-friendly B&W | 11 | 672 | 410-907 | 224 | 1 |
-| Blueprint | 12 | 864 | 596-1101 | 227 | 1 |
-| Sunset gradient | 13 | 882 | 610-1130 | 227 | 1 |
-| Park / field | 14 | 1140 | 803-1452 | 227 | 1 |
+| Classic parchment | 1 | 903 | 627-1152 | 227 | 1 |
+| Modern flat | 2 | 734 | 466-981 | 227 | 1 |
+| Dark | 3 | 802 | 533-1048 | 227 | 1 |
+| High contrast (accessible) | 4 | 723 | 458-964 | 227 | 1 |
+| Retro 70s | 5 | 813 | 546-1057 | 227 | 1 |
+| Military / tactical | 6 | 869 | 593-1118 | 227 | 1 |
+| Nautical | 7 | 1307 | 973-1626 | 227 | 1 |
+| Holiday: Christmas | 8 | 1240 | 971-1489 | 227 | 1 |
+| Holiday: winter ice | 9 | 970 | 700-1210 | 227 | 1 |
+| Minimal mono | 10 | 672 | 421-921 | 227 | 1 |
+| Print-friendly B&W | 11 | 673 | 412-910 | 224 | 1 |
+| Blueprint | 12 | 865 | 598-1104 | 227 | 1 |
+| Sunset gradient | 13 | 883 | 612-1133 | 227 | 1 |
+| Park / field | 14 | 1141 | 807-1455 | 227 | 1 |
 
 ### Using it
 
@@ -304,7 +304,7 @@ Average over all templates, same data. By reference, a theme costs 0 or 1 byte.
 from scribe import templates, blocks
 templates.list()                                   # id, key, family, size, slots, example data
 doc = templates.fill('pota-l', theme='nautical', accent='#00a86b',
-                     call='K4XYZ', name='Alex', grid='EM86qe',
+                     call='K4XYZ', name='Alex', grid='FN42cd',
                      their_call='W1AW', park_ref='K-4571')   # plain SCRIBE, any receiver draws it
 ref = templates.fill_ref('pota-l', theme='nautical', ...)   # by reference; needs the pack at the receiver
 blocks.place(builder, 'qso_table', 20, 200, 600, 100, theme='dark', qsos=[...])

@@ -1465,7 +1465,7 @@ not compute. `lexicon.holiday_date(name, year)` returns the date or `None`.
 Greetings are terms: *Merry Christmas, Happy New Year, Happy holidays, Happy birthday, Congratulations, Get well soon,
 Condolences, Best wishes, Season's greetings* and others, in Title and upper case, plus ham variants such as `73 and
 Merry Christmas`, `73 ES HNY` and `Happy New Year de`. A greeting with a **slot** (`call`, `name`, `year`) is followed by
-ordinary text, so `Happy New Year 2027 de K4MBD` is one token and a literal, losslessly.
+ordinary text, so `Happy New Year 2027 de N0SIM` is one token and a literal, losslessly.
 
 ### 30.6 Smallest on air (encoder rule)
 
@@ -1478,10 +1478,10 @@ lossless the choice never changes what is shown. Measured (`spec/lexicon/SAVINGS
 | text | plain | chosen |
 |---|---:|---:|
 | `John Smith` | 25 | 20 (lexicon) |
-| `Matthew Drummond` | 30 | 23 (lexicon) |
+| `Cameron Callahan` | 30 | 23 (lexicon) |
 | CW exchange (85 characters) | 80 | 74 (lexicon) |
 | net check-in (67 characters) | 60 | 46 (lexicon) |
-| `73 and Merry Christmas de K4MBD` | 40 | 30 (lexicon) |
+| `73 and Merry Christmas de N0SIM` | 40 | 30 (lexicon) |
 | FT8 QSO log (6 lines) | 116 | 84 (lexicon + robust) |
 | `TEST` × 60 | 160 | 41 (lexicon + robust) |
 
@@ -1725,36 +1725,36 @@ File-form sizes for the fictional starter examples are generated from the shippe
 
 | id | template | size | filled-in (B) | by reference (B) | slots only (B) |
 |---:|---|---|---:|---:|---:|
-| 1 | `classic-l` | 640×408 | 858 | 285 | 68 |
-| 2 | `classic-p` | 408×640 | 976 | 285 | 68 |
-| 3 | `classic-l-multi` | 640×408 | 961 | 345 | 128 |
+| 1 | `classic-l` | 640×408 | 855 | 282 | 68 |
+| 2 | `classic-p` | 408×640 | 975 | 282 | 68 |
+| 3 | `classic-l-multi` | 640×408 | 958 | 342 | 128 |
 | 4 | `classic-l-nomap` | 640×408 | 815 | 164 | 68 |
-| 5 | `minimal-l` | 640×408 | 464 | 93 | 68 |
-| 6 | `minimal-p` | 408×640 | 497 | 93 | 68 |
+| 5 | `minimal-l` | 640×408 | 466 | 93 | 68 |
+| 6 | `minimal-p` | 408×640 | 501 | 93 | 68 |
 | 7 | `contest-l` | 640×408 | 838 | 281 | 184 |
-| 8 | `contest-p` | 408×640 | 726 | 254 | 199 |
-| 9 | `pota-l` | 640×408 | 1349 | 305 | 90 |
-| 10 | `pota-p` | 408×640 | 1134 | 265 | 90 |
-| 11 | `pota-l-multi` | 640×408 | 1452 | 366 | 151 |
-| 12 | `sota-l` | 640×408 | 1386 | 297 | 83 |
-| 13 | `sota-p` | 408×640 | 1174 | 258 | 83 |
+| 8 | `contest-p` | 408×640 | 728 | 254 | 199 |
+| 9 | `pota-l` | 640×408 | 1352 | 308 | 90 |
+| 10 | `pota-p` | 408×640 | 1139 | 268 | 90 |
+| 11 | `pota-l-multi` | 640×408 | 1455 | 369 | 151 |
+| 12 | `sota-l` | 640×408 | 1389 | 300 | 83 |
+| 13 | `sota-p` | 408×640 | 1179 | 261 | 83 |
 | 14 | `dx-l` | 640×408 | 1422 | 281 | 90 |
-| 15 | `dx-p` | 408×640 | 1199 | 242 | 90 |
+| 15 | `dx-p` | 408×640 | 1201 | 242 | 90 |
 | 16 | `dx-l-multi` | 640×408 | 1491 | 326 | 134 |
 | 17 | `sat-l` | 640×408 | 979 | 188 | 92 |
-| 18 | `sat-p` | 408×640 | 911 | 145 | 92 |
-| 19 | `holiday-l` | 640×408 | 1043 | 117 | 92 |
-| 20 | `holiday-p` | 408×640 | 1014 | 117 | 92 |
+| 18 | `sat-p` | 408×640 | 913 | 145 | 92 |
+| 19 | `holiday-l` | 640×408 | 1045 | 117 | 92 |
+| 20 | `holiday-p` | 408×640 | 1016 | 117 | 92 |
 | 21 | `swl-l` | 640×408 | 603 | 168 | 72 |
-| 22 | `swl-p` | 408×640 | 561 | 125 | 72 |
+| 22 | `swl-p` | 408×640 | 563 | 125 | 72 |
 | 23 | `ft8-l` | 640×408 | 849 | 244 | 147 |
-| 24 | `ft8-p` | 408×640 | 942 | 258 | 161 |
+| 24 | `ft8-p` | 408×640 | 944 | 258 | 161 |
 | 25 | `eyeball-l` | 640×408 | 875 | 191 | 123 |
-| 26 | `eyeball-p` | 408×640 | 769 | 191 | 123 |
+| 26 | `eyeball-p` | 408×640 | 771 | 191 | 123 |
 
-The 26 default-theme examples average **972 B filled-in and 226 B by reference**.
+The 26 default-theme examples average **973 B filled-in and 226 B by reference**.
 The reference file includes the canvas and any map, QR or equipment chunks. The slots-only column counts the extension-67 payload. A non-default theme adds its varint ID.
-The filled-in examples average 670 B in Minimal mono and 1,306 B in Nautical.
+The filled-in examples average 672 B in Minimal mono and 1,307 B in Nautical.
 
 ### 31.9 Not in version 1
 

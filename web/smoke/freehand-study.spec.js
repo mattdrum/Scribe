@@ -124,7 +124,19 @@ test("the benchmark can save its offline result through the Android document pic
     expect(file.name).toBe("freehand-benchmark.json");
     const report = JSON.parse(Buffer.from(file.bytes, "base64").toString());
     expect(report.strokes).toHaveLength(10);
-    expect(report.gestures.filter((row) => row.human)).toHaveLength(42);
+    const human = report.gestures.filter((row) => row.human);
+    expect(human).toHaveLength(42);
+    expect(human.filter((row) => row.offered === row.expected)).toHaveLength(
+      17,
+    );
+    expect(
+      human.filter((row) => row.offered && row.offered !== row.expected),
+    ).toEqual([]);
+    expect(
+      human.filter(
+        (row) => ["Radio", "Tent"].includes(row.expected) && row.offered,
+      ),
+    ).toEqual([]);
     expect(report.strokes.every((row) => row.bound <= report.tolerance)).toBe(
       true,
     );
@@ -164,4 +176,40 @@ test("a bucket tracing keeps the outer ring and its hole in the saved even-odd p
   const file = decode(wire(wrap(paths, true)));
   expect(file.chunks[0].ops.filter((op) => op[0] === "P_MOVE")).toHaveLength(2);
   expect(file.chunks[0].ops).toContainEqual(["P_END", 7]);
+});
+
+test("X geometry requires two strokes crossing away from their endpoints", async () => {
+  const { recognize } = await import("../../app/web/freehand/recognize.mjs");
+  const crossing = recognize([
+    [
+      [0, 0],
+      [100, 110],
+    ],
+    [
+      [10, 75],
+      [70, 15],
+    ],
+  ]);
+  expect(crossing.offered).toBe(true);
+  expect(crossing.label).toBe("X");
+  expect(crossing.ops.filter((op) => op[0] === "LINE")).toHaveLength(2);
+  for (const second of [
+    [
+      [110, 0],
+      [200, 100],
+    ],
+    [
+      [90, 100],
+      [150, 30],
+    ],
+  ])
+    expect(
+      recognize([
+        [
+          [0, 0],
+          [90, 100],
+        ],
+        second,
+      ])?.offered,
+    ).toBeFalsy();
 });

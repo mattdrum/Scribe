@@ -1,6 +1,6 @@
 // Geometric templates; no learned weights or user recordings in the recognizer.
 // $P uses an arclength-resampled, normalized cloud and bidirectional greedy assignment.
-import { dist, grid } from "./fit.mjs";
+import { dist, grid, segmentSq, simplify } from "./fit.mjs";
 const ring = (p) => [...p, p[0]],
   circle = Array.from({ length: 49 }, (_, i) => [
     Math.cos((i * Math.PI) / 24),
@@ -249,6 +249,38 @@ const rotate = (p, a) => [
   p[0] * Math.cos(a) - p[1] * Math.sin(a),
   p[0] * Math.sin(a) + p[1] * Math.cos(a),
 ];
+// A rounded quarter-circle misses its bounding-box corner by (sqrt(2)-1)r.
+function boxGeometry(ink, seedAngle) {
+  let best;
+  for (let degrees = -15; degrees <= 15; degrees++) {
+    const angle = seedAngle + (degrees * Math.PI) / 180;
+    const local = ink.map((p) => rotate(p, -angle));
+    const box = bounds(local);
+    if (!best || box.w * box.h < best.box.w * best.box.h)
+      best = { angle, box, local };
+  }
+  const { x, y, w, h } = best.box;
+  const radii = [
+    [x, y],
+    [x + w, y],
+    [x, y + h],
+    [x + w, y + h],
+  ]
+    .map((corner) => {
+      const gaps = best.local
+        .slice(1)
+        .map((p, i) => segmentSq(corner, best.local[i], p));
+      return Math.sqrt(Math.min(...gaps)) / (Math.SQRT2 - 1);
+    })
+    .sort((a, b) => a - b);
+  // At least three corners must have a measurable radius.
+  best.radius =
+    radii[1] >= 0.1 * Math.min(w, h)
+      ? Math.round(Math.min(Math.min(w, h) / 2, (radii[1] + radii[2]) / 2))
+      : 0;
+  return best;
+}
+
 function greedy(a, b, start) {
   const used = new Uint8Array(b.length);
   let sum = 0;
@@ -285,7 +317,7 @@ const prepared = templates.map(([name, parts, id]) => ({
   box: bounds(parts.flat()),
   cloud: samples(parts),
 }));
-export function recognize(strokes, filled = false) {
+function templateMatch(strokes, filled) {
   const input = samples(strokes);
   if (!input.length) return null;
   const pts = norm(input),
@@ -386,29 +418,32 @@ export function recognize(strokes, filled = false) {
       ["USE", id, [0, 0], Math.max(1, Math.round(c.sx * 16))],
     );
   } else if (["Ellipse", "Rectangle", "Rounded box"].includes(name)) {
-    const center = grid(rotate([box.cx, box.cy], angle)),
-      w = Math.max(1, Math.round(box.w)),
-      h = Math.max(1, Math.round(box.h));
+    const shape =
+      name === "Ellipse" ? { box, angle } : boxGeometry(strokes[0], angle);
+    const frame = shape.box;
+    const center = grid(rotate([frame.cx, frame.cy], shape.angle)),
+      w = Math.max(1, Math.round(frame.w)),
+      h = Math.max(1, Math.round(frame.h));
     ops.push(
       ["TRANSLATE", ...center],
-      ["ROTATE", Math.round((angle * 1024) / (2 * Math.PI))],
+      ["ROTATE", Math.round((shape.angle * 1024) / (2 * Math.PI))],
     );
     if (name === "Ellipse") {
       const rx = Math.max(1, Math.round(w / 2)),
         ry = Math.max(1, Math.round(h / 2));
-      if (Math.abs(rx - ry) / Math.max(rx, ry) < 0.09) {
+      if (Math.min(w, h) / Math.max(w, h) >= 0.78) {
         label = "Circle";
         ops.push(["CIRCLE", [0, 0], Math.round((rx + ry) / 2)]);
       } else ops.push(["ELLIPSE", [0, 0], rx, ry]);
     } else {
+      label = shape.radius ? "Rounded box" : "Rectangle";
       const r = [
-        name === "Rectangle" ? "RECT" : "RRECT",
+        shape.radius ? "RRECT" : "RECT",
         [-Math.round(w / 2), -Math.round(h / 2)],
         w,
         h,
       ];
-      if (name === "Rounded box")
-        r.push(Math.max(1, Math.round(Math.min(w, h) * 0.175)));
+      if (shape.radius) r.push(shape.radius);
       ops.push(r);
     }
   } else if (name === "Line" || name.includes("arrow") || name === "Arrow") {
@@ -439,7 +474,113 @@ export function recognize(strokes, filled = false) {
     id,
     score: c.score,
     margin,
-    offered: c.score < (id ? 0.055 : 0.075) && margin > 0.008,
+    offered:
+      c.score < (id ? 0.055 : name === "Check" ? 0.06 : 0.075) &&
+      margin > 0.008,
     parts,
+  };
+}
+
+const delta = (p, q) => [p[0] - q[0], p[1] - q[1]];
+const cross = (a, b) => a[0] * b[1] - a[1] * b[0];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
+
+function intersectingX(strokes) {
+  if (strokes.length !== 2) return null;
+  const lines = [];
+  for (const stroke of strokes) {
+    if (stroke.length < 2) return null;
+    const a = stroke[0],
+      b = stroke.at(-1),
+      d = delta(b, a),
+      length = dist(a, b);
+    if (length < 2 || Math.min(Math.abs(d[0]), Math.abs(d[1])) < 0.25 * length)
+      return null;
+    if (stroke.some((p) => segmentSq(p, a, b) > (0.07 * length) ** 2))
+      return null;
+    const travel = stroke
+      .slice(1)
+      .reduce((n, p, i) => n + dist(p, stroke[i]), 0);
+    if (travel > 1.12 * length) return null;
+    lines.push({ a, b, d, length });
+  }
+  const [l, r] = lines,
+    denom = cross(l.d, r.d);
+  if (
+    Math.min(l.length, r.length) < 0.55 * Math.max(l.length, r.length) ||
+    Math.abs(denom) < 0.7 * l.length * r.length
+  )
+    return null;
+  const between = delta(r.a, l.a);
+  const params = [cross(between, r.d) / denom, cross(between, l.d) / denom];
+  if (params.some((t) => t < 0.23 || t > 0.77)) return null;
+  return {
+    label: "X",
+    segments: lines.flatMap((l) => [
+      ["MOVE", grid(l.a)],
+      ["LINE", grid(l.b)],
+    ]),
+  };
+}
+
+function flaredArrow(stroke) {
+  const box = bounds(stroke);
+  const points = simplify(stroke, Math.hypot(box.w, box.h) * 0.06, "RDP");
+  if (points.length !== 5) return null;
+  for (const traversal of [points, points.toReversed()]) {
+    const [tail, firstTip, left, secondTip, right] = traversal;
+    const head = [
+      (firstTip[0] + secondTip[0]) / 2,
+      (firstTip[1] + secondTip[1]) / 2,
+    ];
+    const shaft = delta(head, tail),
+      length = dist(head, tail);
+    if (length < 2 || dist(firstTip, secondTip) > 0.16 * length) continue;
+    const wings = [left, right].map((p) => {
+      const v = delta(p, head);
+      return {
+        back: -dot(shaft, v) / (length * length),
+        side: cross(shaft, v) / (length * length),
+      };
+    });
+    if (
+      wings[0].side * wings[1].side >= 0 ||
+      wings.some(
+        (w) =>
+          w.back < 0.03 ||
+          w.back > 0.65 ||
+          Math.abs(w.side) < 0.07 ||
+          Math.abs(w.side) > 0.75,
+      )
+    )
+      continue;
+    const headSize = Math.max(
+      4,
+      Math.round(((wings[0].back + wings[1].back) * length) / 2),
+    );
+    return {
+      label: "Arrow",
+      segments: [
+        ["MARKERS", 0, 1, headSize],
+        ["MOVE", grid(tail)],
+        ["LINE", grid(head)],
+      ],
+    };
+  }
+  return null;
+}
+
+export function recognize(strokes, filled = false) {
+  const match = templateMatch(strokes, filled);
+  if (match?.offered) return match;
+  const geometry =
+    strokes.length === 1 && strokes[0].length >= 5
+      ? flaredArrow(strokes[0])
+      : intersectingX(strokes);
+  if (!geometry) return match;
+  return {
+    label: geometry.label,
+    offered: true,
+    ops: [["PUSH"], ["STROKE", 1], ["FILL", 0], ...geometry.segments, ["POP"]],
   };
 }

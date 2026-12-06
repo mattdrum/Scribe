@@ -45,7 +45,7 @@ The optional recognizer tests before curve fitting. It resamples by arc length t
 | Check, X | MOVE and short POLYLINE runs |
 | Flag, first aid, radio beacon, tent, radio | Existing library symbol ID, translation, scale and rotation |
 
-The recognizer offered the exact class on 13 of 27 human target drawings, a neighbouring class on three and no suggestion on eleven. One of 15 unrelated drawings produced a false offer. All six human tent/radio doodles were declined, even though the ideal library templates round-tripped. A filled blob and the fictional map outline also triggered ellipse offers. A shape suggestion can depart substantially from the ink. Its dashed preview and separate acceptance are essential. The corpus does not establish symbol recognition across drawing styles. [All 42 human drawings and eight generated controls](MEASUREMENTS.md)
+On the fixed review corpus the recognizer offered the exact class on 17 of 27 target drawings and declined ten. It declined all 15 unrelated drawings. After point-cloud matching, aspect ratio distinguishes circles from ellipses and measured radius distinguishes rounded from sharp corners. Check requires a lower matching error. Two crossing straight pen strokes or a single shaft with a flare at one end can provide a geometric fallback. All six human tent/radio doodles were declined, even though the ideal library templates round-tripped. A filled blob and the fictional map outline also triggered ellipse offers. A shape suggestion can depart substantially from the ink. Its dashed preview and separate acceptance are essential. The corpus does not establish symbol recognition across drawing styles. [All 42 human drawings and eight generated controls](MEASUREMENTS.md)
 
 ## Board turns and Android timing
 

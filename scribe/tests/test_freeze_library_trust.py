@@ -151,3 +151,46 @@ def test_stored_pin_after_library_change():
         assert r.u() == 0 and r.p == r.end
         assert [s["definition"]["version"] for s in state["styles"] if s["sha256"].startswith(prefix)] == [1]
         assert raw.hex() == case["expected"]["forward_hex"]
+
+
+ALPHA = json.loads((ROOT / "alpha-library.json").read_bytes())
+
+
+@pytest.mark.parametrize("case", ALPHA["cases"], ids=lambda case: case["name"])
+def test_alpha_library_admission(case):
+    """Check the admission vectors against ADR 0013 §8.1, independent of updater code."""
+    from scribe.format import decode, encode
+
+    manifest = ALPHA["inventory"]
+    assert "keys" not in manifest
+    entry, = manifest["objects"]
+    artifact = case["artifact"]
+    source = case["source"]
+    eligible = source in {"installed-app", "updated-app"}
+
+    if artifact in {"theme", "damaged-theme"}:
+        field = "theme_utf8" if artifact == "theme" else "damaged_theme_utf8"
+        body = ALPHA[field].encode()
+        digest = hashlib.sha256(body).hexdigest()
+        matches = len(body) == entry["size"] and {"alg": 1, "digest": digest} == entry["hash"]
+        assert matches == (artifact == "theme")
+        if matches:
+            assert digest.startswith(ALPHA["card_pin_sha256_prefix"])
+        eligible &= matches
+    elif artifact == "initial_release":
+        release = next(v for v in KEYS["cases"] if v["name"] == artifact)
+        assert verify(KEYS["anchors"][0], base64.b64decode(release["signature_b64"]),
+                      release["manifest_utf8"].encode())
+        eligible = False
+    elif source == "ext-69":
+        raw = bytes.fromhex(ALPHA["streams_hex"][artifact])
+        doc = decode(raw)
+        extension, draw = doc
+        reply = next(v for v in OTA["cases"] if v["name"] == artifact)
+        assert (extension.type, extension.ext_id, extension.data.hex()) == ("x", 69, reply["body_hex"])
+        assert (draw.type, draw.pass_) == ("D", 1)
+        assert encode(doc) == raw
+    else:
+        assert artifact == "inventory"
+
+    assert ("use-bundle" if eligible else "refuse") == case["expected"]

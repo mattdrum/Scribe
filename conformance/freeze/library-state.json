@@ -1,4 +1,5 @@
 {
+  "profile": "Later app release with signed updates enabled and both trusted keys provisioned (ADR 0013 §8.1).",
   "styles": [
     {
       "definition": {

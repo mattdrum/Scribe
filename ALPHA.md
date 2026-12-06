@@ -14,7 +14,7 @@ viewer/editor app (Android APK, desktop, web). See `ROADMAP.md` for what is stab
 - A reproducible baseline: pinned toolchains, exact commands and vector hashes (`BASELINE.md`).
 - Viewer and editor in one app (`app/`), the Rust core compiled for native and WASM.
 - Bundled basemap (Natural Earth) and the Tennessee regional pack; templates, themes and the
-  starter pack.
+  starter pack. The template library is unsigned and app-bundled only. Update the app to get a new library. Alpha apps must refuse separate downloads, imported packs and over-the-air library objects.
 - The FM audio bulletin (SPEC §33, ADR 0007, `app/fm/`), merged in PR #15: tested on simulated FM and
   acoustic channels. Start with the [2.88-second receiver test](samples/fm/README.md), then run the [two-handheld test](app/fm-browser/README.md) for physical verification.
 

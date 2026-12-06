@@ -1,6 +1,19 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Published SCRIBE template-library manifest",
+  "title": "SCRIBE V1 template-library manifest",
+  "description": "Use the profile selected by the installed application. A JSON document alone cannot establish provenance or signature validity.",
+  "$defs": {
+    "appBundledAlpha": {
+      "$ref": "#",
+      "not": { "required": ["keys"] },
+      "description": "Unsigned inventory from the installed alpha bundle. The detached signature is absent."
+    },
+    "signedMaster": {
+      "$ref": "#",
+      "required": ["keys"],
+      "description": "Master update for a release with pinned keys. Verify the detached Ed25519 signature over the exact manifest bytes."
+    }
+  },
   "type": "object",
   "properties": {
     "format": {
@@ -295,8 +308,7 @@
     "dictionary_id",
     "dictionary_version",
     "files",
-    "objects",
-    "keys"
+    "objects"
   ],
   "additionalProperties": false
 }

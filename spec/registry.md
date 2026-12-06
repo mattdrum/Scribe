@@ -101,6 +101,8 @@ that every decoder already skips by length (SPEC §3.1.1); it does not need a bi
 
 ### Publishing authority vs distribution authority
 
+The alpha template library (including starter dictionary 7) uses the installed app bundle exclusively. Its unsigned inventory authorizes only the bundled objects. External installation and provisional caching require a later release with pinned update keys. This release policy takes precedence over the general distribution rules below.
+
 **This registry is the source of truth.** What an extension id, a dictionary id and version, a library,
 a template pack or a manifest *is* is decided only by the specification, this registry (with
 `spec/dictionaries/manifest.json`) and the publishers named in its rows. That is *publishing

@@ -2016,8 +2016,7 @@ to any theme.
 
 ### 31.4 The pack and its manifest
 
-The pack is two files and one hash, published at `spec/starter/` and meant to be fetched from GitHub the same way as the
-other dictionaries:
+The alpha app bundles the starter pack from `spec/starter/` as two files linked by a hash:
 
 * `starter-pack-v1.json`: the manifest. Fields: `pack_id` (1), `version`, `ext_id` 67, `capability_bit` 131072,
   `roles`, `slots`, `themes`, `templates` (id, key, label, family, orientation, size, default theme, example slots, the
@@ -2032,8 +2031,7 @@ other dictionaries:
 Updates are append-only: new templates, themes, blocks and slots take new ids, and nothing is renumbered or removed. A
 receiver verifies `sha256` and refuses a pack that does not match its manifest. The reference build is
 `tools/build_starter.py`; `--check` fails when the committed files differ from what the code builds. The pack is **dictionary id 7** (`starter`, §32.1): the dictionary manifest (`spec/dictionaries/manifest.json`, §32.3)
-lists the JSON with its size, SHA-256 and URL and the `.sbtp` as a *companion* file of the same version, and the update
-client fetches and verifies both; a receiver prefers the newest cached version over its bundled copy. The manifest keys are
+lists the JSON with its size, SHA-256 and URL and the `.sbtp` as a *companion* file of the same version. The alpha template library is **unsigned, app-bundled only**. Both files MUST come from the installed app release. Its manifest has no detached signature or `keys` section. A receiver MUST refuse hot-loaded, previously cached or OTA replacements, even when their hashes match. A later app update can ship a new bundle or provision the keys for signed library updates (ADR 0013 §§8.1, 14.2). The manifest keys are
 documented in `spec/starter/README.md`.
 
 **Compiled templates.** A `T` chunk is ordinary: palette ops, then drawing ops whose text is `FIELD` (and table cells
@@ -2197,7 +2195,7 @@ SPEC section and the licence. An optional detached signature `manifest.json.sig`
 (64 bytes) over the exact bytes of `manifest.json` (`build_manifest.py --sign KEY.pem`; no private key is in the
 repository).
 
-A receiver updates as follows (reference: `scribe.dictupdate`, `python -m scribe.dictupdate`):
+For the alpha template library (including dictionary 7), §31.4 takes precedence over the online, RF and provisional installation paths in this section. Other dictionaries follow the update procedure below (reference: `scribe.dictupdate`, `python -m scribe.dictupdate`):
 
 1. **Conditional fetch** of the manifest: `If-None-Match` with the cached `ETag` and `If-Modified-Since` with the cached
    `Last-Modified`. `304 Not Modified` means the cached manifest is current; nothing else is fetched.

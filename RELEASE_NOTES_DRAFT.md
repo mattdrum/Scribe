@@ -55,7 +55,7 @@ Fuzzing is evidence of resilience, not proof of security.
 - `spec/registry.md`, SPEC §24, §32.3.1: namespaces reserved for local/experimental and third-party
   extension ids and dictionaries; publishing authority (the registry) is separate from distribution
   (any channel, RF included, as a non-authoritative contingency); a resource that matches a trusted
-  manifest is canonical however it arrived, and anything else is at most provisional and isolated.
+  manifest can be canonical however it arrived. The alpha template library accepts only its app-bundled copy. Other unverified resources are at most provisional and isolated.
 - The alpha freeze is a compatibility freeze; the permanent 1.0 freeze waits for the SMPL research
   (ADR 0010, 0011).
 - Rust decoder: warns about unknown optional capability bits, as the Python decoder did.
@@ -72,8 +72,8 @@ expansion are not in this release. The SCRIBE viewer workflow produces checksumm
 
 ## Under review for V1
 
-- Ext 69 freezes OTA library message bytes and advisory capability 524288. Alpha readers may skip the chunk.
-- The release manifest requires primary and offline backup Ed25519 public keys and authenticated rollover and revocation records.
+- The alpha template library is **unsigned, app-bundled only**. App updates deliver library changes. Alpha receivers must refuse hot-loaded and OTA objects, including signed replies, and continue decoding the card.
+- V1 freezes ext 69, advisory capability 524288, and the manifest’s rollover and revocation formats. Signed manifest updates begin with a later app release that ships the pinned primary and backup public keys.
 
 - Matthew adopted hand-raise Choice A on December 6, 2026. Version-0 byte 5 b0 is an advisory hint for short chat or recovery requests. The request still costs 8 B. [Decision and compatibility vectors](docs/adr/proposed-hand-raise-priority.md)
 

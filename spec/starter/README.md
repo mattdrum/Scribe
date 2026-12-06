@@ -21,9 +21,7 @@ doc = templates.fill("classic-l", theme="dark", accent="#e63946", call="N0SIM", 
 ref = templates.fill_ref("classic-l", theme="dark", call="N0SIM", their_call="W1AW")   # by reference
 ```
 
-Loading: a receiver loads the manifest and `.sbtp` from this directory, or from a directory it chooses
-(`scribe.tplref.load_pack(dir)`; the sha256 is verified). The manifest has the same shape as the other versioned
-dictionaries (manifest + data file + hash, append-only ids) so a common GitHub updater can fetch them together.
+Alpha apps load the manifest and `.sbtp` from the installed release and verify the compiled file’s SHA-256. Only an app update can replace the library. The alpha must refuse separately downloaded, imported or cached starter packs and OTA library objects.
 
 ## Manifest format (`starter-pack-v1.json`)
 

@@ -2,6 +2,8 @@
 
 One ancillary `x` chunk contains a ULEB128 extension ID 69 followed by exactly one message. The advisory capability is 524288 (bit 19). A reader without this feature skips the chunk. All `u` are shortest unsigned LEB128 (up to 64 bits), `b` is an octet, `bytes` is a `u` count and that many octets. Fields are consecutive in the printed order. An empty or truncated message is malformed.
 
+**Alpha admission.** The installed app is the only source of template-library objects. An alpha reader MUST skip ext 69 and continue with the next chunk. It MUST refuse every offered or returned object, including a signed REPLY with a matching digest or pin. Receipt creates no cache entry, installation, trust change or outgoing request. The verification and local-only caching rules below apply to a later app release with trusted update keys.
+
 ```text
 message    = b version=1, b kind, body
 REQUEST    = call, u lib_have, list                     ; kind 0

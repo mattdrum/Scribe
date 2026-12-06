@@ -34,11 +34,11 @@
     <p>SCRIBE (Symbolic Compact Radio Instruction-Based Exchange) is an open format for pictures, maps, schematics, typed records, and short audio. A message carries drawing instructions, not the pixels, fonts, or map tiles. The receiver draws them from libraries it already has. Status in the repository is a prototype draft. The viewer and Android packages are pre-alpha test builds.</p>
     <div class="marks">
       <figure>
-        <img src="media/scribe-mark.png" alt="SCRIBE mark: a mint S around an amber fountain pen on a dark tile.">
+        <img src="icons/icon-512.png" alt="SCRIBE mark: a mint S around an amber fountain pen on a dark tile." width="180" height="180">
         <figcaption>SCRIBE. Mint S, amber nib, tile #19262B.</figcaption>
       </figure>
       <figure>
-        <img src="media/quill-mark.png" alt="QUILL mark: a dusty-coral ring and three amber arcs around a fountain pen.">
+        <img src="media/quill-icon.png" alt="QUILL mark: a dusty-coral ring and three amber arcs around a fountain pen on a dark tile." width="180" height="180">
         <figcaption>QUILL. Amber nib, dusty-coral ring. <a href="quill.html">Full QUILL page</a>.</figcaption>
       </figure>
     </div>
@@ -63,7 +63,7 @@
       <li><a href="https://github.com/mattdrum/Scribe/blob/docs/v1-style-forms-catalogs/docs/research/STYLE_FORMS_WORKPLAN_R2.md">Style and forms work plan r2</a> (draft)</li>
     </ul>
     <h2>Android and desktop test builds</h2>
-    <p>Pre-alpha installers are workflow artifacts, not a release. Download the artifact for your platform from a completed <a href="https://github.com/mattdrum/Scribe/actions/workflows/viewer.yml">SCRIBE viewer</a> run. Each artifact contains an installer and <code>SHA256SUMS</code>. The arm64 Android pre-alpha APK is signed with a disposable CI test key. Back up local work before replacing a build from another run: Android can require uninstalling the previous build when the signing key changes. Steps are in <a href="https://github.com/mattdrum/Scribe/blob/main/app/README.md">app/README.md</a>.</p>
+    <p>Pre-alpha installers are workflow artifacts, not a release. Download the artifact for your platform from a completed <a href="https://github.com/mattdrum/Scribe/actions/workflows/viewer.yml">SCRIBE viewer</a> run. Each artifact contains an installer and <code>SHA256SUMS</code>. On main, the arm64 Android pre-alpha APK is still signed with a new disposable CI test key on each run, so a newer build may not install over an older one. Draft <a href="https://github.com/mattdrum/Scribe/pull/83">#83</a> moves those release builds onto one reusable test-only key. That change is not merged. Switching from an older disposable-key build to that key needs one uninstall. Until #83 merges, the workflow still uses the disposable key. Steps for the current builds are in <a href="https://github.com/mattdrum/Scribe/blob/main/app/README.md">app/README.md</a>.</p>
     <p>The browser editor on this site is the same preview. <a href="./">Open the editor</a>.</p>
     <h2>Roadmap</h2>
     <p>From <a href="https://github.com/mattdrum/Scribe/blob/main/ROADMAP.md">ROADMAP.md</a>, as of the first alpha. “Stable” there means the alpha compatibility freeze, not the permanent 1.0 freeze.</p>

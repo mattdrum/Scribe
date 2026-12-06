@@ -421,9 +421,15 @@ body.sheet .note, body.sheet .muted { color: #C5D2D6; }
 body.sheet table { width: 100%; border-collapse: collapse; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.92rem; }
 body.sheet th, body.sheet td { border-bottom: 1px solid #4a6670; text-align: left; padding: 0.35rem 0.45rem; vertical-align: top; }
 body.sheet .table-wrap { overflow-x: auto; }
-body.sheet .marks { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.8rem; margin: 1rem 0; }
-body.sheet .marks figure { margin: 0; }
-body.sheet .marks img, body.sheet .wide { width: 100%; height: auto; background: #19262B; border-radius: 12px; }
+body.sheet .marks { display: flex; flex-wrap: wrap; gap: 1.25rem; margin: 1rem 0; }
+body.sheet .marks figure { margin: 0; width: 180px; max-width: 46%; }
+body.sheet .marks img, body.sheet .hero-mark img { width: 180px; height: 180px; max-width: 100%; background: #19262B; border-radius: 22%; object-fit: cover; }
+body.sheet .wide { width: 100%; height: auto; background: #19262B; border-radius: 12px; }
+body.sheet .hero-mark { display: flex; align-items: center; gap: 1rem; margin: 0.4rem 0 1rem; }
+body.sheet .hero-mark h1 { margin: 0.15rem 0 0; }
+@media (max-width: 720px) {
+  body.sheet .marks img, body.sheet .hero-mark img { width: 160px; height: 160px; }
+}
 body.sheet figcaption { color: #C5D2D6; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.82rem; }
 body.sheet .callout { border: 1px solid #FFC47B; border-radius: 10px; padding: 0.8rem 1rem; margin: 1rem 0; }
 @media (max-width: 720px) {

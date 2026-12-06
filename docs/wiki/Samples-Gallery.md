@@ -6,6 +6,10 @@ These are the same renders, native files, and measured comparisons as the [repos
 
 ## Summary
 
+<!-- wiki-legacy-generated:start -->
+<a name="281-overhead-at-a-glance"></a>
+<!-- wiki-legacy-generated:end -->
+
 | Example | SCRIBE bytes | Smallest comparable alternate | Size ratio | Modeled airtime saved |
 |---|---:|---:|---:|---:|
 | [QSL / picture card](#qsl) | 331 B | 14,972 B (WebP) | 45× smaller | 93.9 s saved |
@@ -28,8 +32,21 @@ SCRIBE byte counts are on disk; airtime excludes the 8-byte file marker per obje
 
 ## Rendered examples and downloads
 
+<!-- wiki-legacy-generated:start -->
+<a name="all-samples"></a>
+<a name="samples-gallery"></a>
+<a name="scribe-sample-gallery"></a>
+<!-- wiki-legacy-generated:end -->
+
 <a name="qsl"></a>
 ### QSL / picture card
+
+<!-- wiki-legacy-generated:start -->
+<a name="317-filled-in-cards"></a>
+<a name="every-template"></a>
+<a name="every-template-with-every-theme"></a>
+<a name="every-theme"></a>
+<!-- wiki-legacy-generated:end -->
 
 A vector-rendered contact card with the same lettering and artwork used in the image comparisons.
 
@@ -50,6 +67,12 @@ A vector-rendered contact card with the same lettering and artwork used in the i
 
 <a name="ics213"></a>
 ### ICS 213 / structured form
+
+<!-- wiki-legacy-generated:start -->
+<a name="326-forms-dictionary-4-and-form-records-ext-68"></a>
+<a name="field-level"></a>
+<a name="ics-forms-the-drawn-gallery-sample-vs-the-same-content-as-a-form-record-ext-68"></a>
+<!-- wiki-legacy-generated:end -->
 
 The fields are carried as a revision-1 form record. The viewer draws the form from its installed schema.
 
@@ -90,6 +113,10 @@ A route, three waypoints, a grid and a scale. The Natural Earth basemap is local
 <a name="schematic"></a>
 ### Schematic / reusable symbols
 
+<!-- wiki-legacy-generated:start -->
+<a name="16-schematics-schem-op-library-9"></a>
+<!-- wiki-legacy-generated:end -->
+
 Drawn from reusable circuit symbols and wire geometry, with component labels.
 
 <img src="https://raw.githubusercontent.com/mattdrum/Scribe/main/docs/media/readme-v2/schematic.png" alt="Schematic / reusable symbols" width="550">
@@ -107,6 +134,12 @@ Drawn from reusable circuit symbols and wire geometry, with component labels.
 
 <a name="dimensions"></a>
 ### Dimensioned drawing
+
+<!-- wiki-legacy-generated:start -->
+<a name="131-dimension-annotations-xop-64-capability-bit-8192"></a>
+<a name="dimensioned-models-real-designs"></a>
+<a name="dimensioned-models-real-designs-real-sizes"></a>
+<!-- wiki-legacy-generated:end -->
 
 A Yagi plan with dimensions calculated from its geometry rather than carried as a screenshot.
 
@@ -163,6 +196,13 @@ Check-ins by hour plotted from a dataset carried inside the card. A receiver can
 <a name="audio"></a>
 ### Audio / receiver-synthesized cue
 
+<!-- wiki-legacy-generated:start -->
+<a name="103-synthesis"></a>
+<a name="104-standard-midi-files"></a>
+<a name="audio-click-the-picture-to-play-the-mp3"></a>
+<a name="listen-click-a-picture-to-play-the-mp3"></a>
+<!-- wiki-legacy-generated:end -->
+
 Six note events and an instrument number describe the cue. The receiver synthesizes the audio; there are no audio samples in the SCRIBE file.
 
 <img src="https://raw.githubusercontent.com/mattdrum/Scribe/main/docs/media/readme-v2/audio.png" alt="Audio / receiver-synthesized cue" width="550">
@@ -216,6 +256,10 @@ An offline fixture signed with the published test key. A signature is neither en
 
 <a name="animation"></a>
 ### Animated radar / keyframes
+
+<!-- wiki-legacy-generated:start -->
+<a name="animation-looping-gifs-rendered-frame-by-frame-by-the-scribe-renderer"></a>
+<!-- wiki-legacy-generated:end -->
 
 Each frame is generated from the original SCRIBE timeline, not from a pre-rendered video.
 
@@ -295,6 +339,11 @@ An ICS 213 request and the reply record that refers to it, shown together in a s
 <a name="position-report"></a>
 ### Map and position report
 
+<!-- wiki-legacy-generated:start -->
+<a name="1-a-field-team-marks-up-a-sar-map"></a>
+<a name="285-overlay-annotate"></a>
+<!-- wiki-legacy-generated:end -->
+
 The same route goes to net control, which sends an acknowledgment.
 
 <img src="https://raw.githubusercontent.com/mattdrum/Scribe/main/docs/media/readme-v2/position-report.png" alt="Map and position report" width="550">
@@ -311,3 +360,19 @@ The same route goes to net control, which sends an acknowledgment.
 | Winlink exchange (LZHUF) | 363 B | 3.6 s (VARA HF model); 4.5 s (PACTOR 3 model) | 1.18× larger | Offline B2F compression, no session wrapper. 2 message legs; does not reproduce live net scheduling. |
 | Voice relay | not a byte stream | 32.0 s (SSB voice model) | different capability | 62 spoken units, 2 turns; 153 B of reference transcript, not sent as bytes. |
 <!-- readme-cost-detail-position-report:end -->
+
+<!-- wiki-legacy-generated:start -->
+## Legacy section links
+
+<a name="imagery-credits"></a>
+
+Continue at [About: credits](About#credits).
+
+<a name="2-a-three-message-reply-thread"></a>
+<a name="3-a-correction-supersedes-a-typod-net-report"></a>
+<a name="4-orphans-the-parent-never-arrived"></a>
+<a name="5-store-and-forward-over-a-lossy-multi-hop-mesh"></a>
+<a name="references-threads-and-store-and-forward"></a>
+
+Continue at [Exchanges: references and delivery](Exchanges#references-and-delivery).
+<!-- wiki-legacy-generated:end -->

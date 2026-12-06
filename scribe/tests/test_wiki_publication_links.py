@@ -50,3 +50,43 @@ def test_gallery_comes_from_readme_but_resolves_outside_wiki():
     assert links.BLOB_MAIN + "docs/review/README_COSTS.md" in result
     assert links.RAW_MAIN + "docs/media/readme-v2/example.gif" in result
     assert links.BLOB_MAIN + "docs/media/readme-v2/example.sbrd?raw=1" in result
+
+
+def test_legacy_aliases_keep_source_fragments_and_disambiguate(tmp_path):
+    from wiki_legacy_anchors import add_aliases
+
+    old_pages = {
+        "Old-One": "# Old one\n\nMoved.\n",
+        "Old-Two": "# Old two\n\nMoved.\n",
+        "Target": "# Target\n\n## A topic\n\nFirst text.\n\n## B topic\n\nSecond text.\n",
+    }
+    rows = {
+        ("Old-One", "shared-id"): ("Target", "a-topic"),
+        ("Old-Two", "shared-id"): ("Target", "b-topic"),
+        ("Target", "former-heading"): ("Target", "a-topic"),
+    }
+    expected = add_aliases(old_pages, rows, links.github_slug)
+    assert "shared-id" not in expected["Target"]
+    assert expected["Target"].index('name="former-heading"') < expected["Target"].index("First text")
+    files = {page: tmp_path / f"{page}.md" for page in expected}
+    for page, path in files.items():
+        path.write_text(expected[page])
+    assert links.check_legacy_wiki_anchors(files, rows, expected) == (3, [])
+    assert "Target#a-topic" in expected["Old-One"] and "Target#b-topic" in expected["Old-Two"]
+    broken_path = tmp_path / "MissingAlias.md"
+    broken_path.write_text(old_pages["Old-Two"])
+    files["Old-Two"] = broken_path
+    resolved, failures = links.check_legacy_wiki_anchors(files, rows, expected)
+    assert resolved == 2 and any("Old-Two#shared-id" in f for f in failures)
+
+
+def test_legacy_bookmark_manifest_cannot_drop_an_old_url():
+    import pytest
+    from wiki_legacy_anchors import BASELINE_COUNT, read_rows
+
+    report = links.WIKI_READINESS.read_text(encoding="utf-8")
+    assert len(read_rows(report)) == BASELINE_COUNT == 201
+    tampered = report.replace("| `Home#imagery-credits` |", "| `Home#new-credits` |", 1)
+    assert tampered != report
+    with pytest.raises(ValueError, match="exact 201"):
+        read_rows(tampered)

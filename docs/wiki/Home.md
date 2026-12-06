@@ -1,5 +1,9 @@
 # SCRIBE project guide
 
+<!-- wiki-legacy-generated:start -->
+<a name="scribe"></a>
+<!-- wiki-legacy-generated:end -->
+
 SCRIBE packs drawings and structured messages into small, editable files. QUILL is the experimental radio mode that can carry those files and other bytes; no radio is needed to open a document.
 
 ![SCRIBE hero card with an exercise route, schematic, chart and contact table](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/hero/hero.png)
@@ -14,3 +18,11 @@ SCRIBE packs drawings and structured messages into small, editable files. QUILL 
 [Project roadmap](https://github.com/mattdrum/Scribe/blob/main/ROADMAP.md) · [About and credits](About) · [Brand and media](Brand-and-Media)
 
 **Status:** Pre-alpha. The permanent V1 freeze has not been declared.
+
+<!-- wiki-legacy-generated:start -->
+## Legacy section links
+
+<a name="imagery-credits"></a>
+
+Continue at [About: credits](About#credits).
+<!-- wiki-legacy-generated:end -->

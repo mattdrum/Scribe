@@ -1,0 +1,386 @@
+namespace,id,name,size,before_bytes,first_bytes,delta_bytes,repeat_bytes
+waypoint,512,pin,13,11,119,108,13
+waypoint,512,pin,26,11,127,116,13
+waypoint,512,pin,44,11,127,116,13
+waypoint,513,flag,13,11,146,135,13
+waypoint,513,flag,26,11,151,140,13
+waypoint,513,flag,44,11,151,140,13
+waypoint,514,flag_blue,13,11,152,141,13
+waypoint,514,flag_blue,26,11,157,146,13
+waypoint,514,flag_blue,44,11,157,146,13
+waypoint,515,triangle,13,11,92,81,13
+waypoint,515,triangle,26,11,92,81,13
+waypoint,515,triangle,44,11,94,83,13
+waypoint,516,square,13,11,97,86,13
+waypoint,516,square,26,11,100,89,13
+waypoint,516,square,44,11,100,89,13
+waypoint,517,diamond,13,11,91,80,13
+waypoint,517,diamond,26,11,97,86,13
+waypoint,517,diamond,44,11,100,89,13
+waypoint,518,star,13,11,109,98,13
+waypoint,518,star,26,11,127,116,13
+waypoint,518,star,44,11,127,116,13
+waypoint,519,dot,13,11,121,110,13
+waypoint,519,dot,26,11,133,122,13
+waypoint,519,dot,44,11,133,122,13
+waypoint,520,x_mark,13,11,114,103,13
+waypoint,520,x_mark,26,11,126,115,13
+waypoint,520,x_mark,44,11,126,115,13
+waypoint,521,house,13,11,159,148,13
+waypoint,521,house,26,11,165,154,13
+waypoint,521,house,44,11,168,157,13
+waypoint,522,car,13,11,168,157,13
+waypoint,522,car,26,11,175,164,13
+waypoint,522,car,44,11,175,164,13
+waypoint,523,truck,13,11,191,180,13
+waypoint,523,truck,26,11,196,185,13
+waypoint,523,truck,44,11,198,187,13
+waypoint,524,bicycle,13,11,197,186,13
+waypoint,524,bicycle,26,11,197,186,13
+waypoint,524,bicycle,44,11,221,210,13
+waypoint,525,boat,13,11,165,154,13
+waypoint,525,boat,26,11,169,158,13
+waypoint,525,boat,44,11,169,158,13
+waypoint,526,aircraft,13,11,153,142,13
+waypoint,526,aircraft,26,11,153,142,13
+waypoint,526,aircraft,44,11,165,154,13
+waypoint,527,helicopter,13,11,200,189,13
+waypoint,527,helicopter,26,11,200,189,13
+waypoint,527,helicopter,44,11,200,189,13
+waypoint,528,hospital,13,11,154,143,13
+waypoint,528,hospital,26,11,154,143,13
+waypoint,528,hospital,44,11,154,143,13
+waypoint,529,red_cross,13,11,119,108,13
+waypoint,529,red_cross,26,11,131,120,13
+waypoint,529,red_cross,44,11,142,131,13
+waypoint,530,fire,13,11,102,91,13
+waypoint,530,fire,26,11,108,97,13
+waypoint,530,fire,44,11,122,111,13
+waypoint,531,police,13,11,164,153,13
+waypoint,531,police,26,11,164,153,13
+waypoint,531,police,44,11,171,160,13
+waypoint,532,school,13,11,188,177,13
+waypoint,532,school,26,11,193,182,13
+waypoint,532,school,44,11,196,185,13
+waypoint,533,tent,13,11,153,142,13
+waypoint,533,tent,26,11,155,144,13
+waypoint,533,tent,44,11,155,144,13
+waypoint,534,shelter,13,11,161,150,13
+waypoint,534,shelter,26,11,166,155,13
+waypoint,534,shelter,44,11,169,158,13
+waypoint,535,water,13,11,163,152,13
+waypoint,535,water,26,11,163,152,13
+waypoint,535,water,44,11,163,152,13
+waypoint,536,command_post,13,11,155,144,13
+waypoint,536,command_post,26,11,155,144,13
+waypoint,536,command_post,44,11,155,144,13
+waypoint,537,eoc,13,11,130,119,13
+waypoint,537,eoc,26,11,146,135,13
+waypoint,537,eoc,44,11,146,135,13
+waypoint,538,antenna,13,11,131,120,13
+waypoint,538,antenna,26,11,145,134,13
+waypoint,538,antenna,44,11,145,134,13
+waypoint,539,yagi,13,11,164,153,13
+waypoint,539,yagi,26,11,176,165,13
+waypoint,539,yagi,44,11,178,167,13
+waypoint,540,digipeater,13,11,134,123,13
+waypoint,540,digipeater,26,11,149,138,13
+waypoint,540,digipeater,44,11,149,138,13
+waypoint,541,repeater,13,11,136,125,13
+waypoint,541,repeater,26,11,152,141,13
+waypoint,541,repeater,44,11,152,141,13
+waypoint,542,balloon,13,11,182,171,13
+waypoint,542,balloon,26,11,182,171,13
+waypoint,542,balloon,44,11,188,177,13
+waypoint,543,weather,13,11,165,154,13
+waypoint,543,weather,26,11,165,154,13
+waypoint,543,weather,44,11,173,162,13
+waypoint,544,dish,13,11,138,127,13
+waypoint,544,dish,26,11,152,141,13
+waypoint,544,dish,44,11,154,143,13
+waypoint,545,person,13,11,149,138,13
+waypoint,545,person,26,11,152,141,13
+waypoint,545,person,44,11,154,143,13
+waypoint,546,ambulance,13,11,212,201,13
+waypoint,546,ambulance,26,11,220,209,13
+waypoint,546,ambulance,44,11,219,208,13
+waypoint,547,fire_truck,13,11,221,210,13
+waypoint,547,fire_truck,26,11,230,219,13
+waypoint,547,fire_truck,44,11,230,219,13
+waypoint,548,hotel,13,11,178,167,13
+waypoint,548,hotel,26,11,182,171,13
+waypoint,548,hotel,44,11,181,170,13
+waypoint,549,aid_station,13,11,122,111,13
+waypoint,549,aid_station,26,11,136,125,13
+waypoint,549,aid_station,44,11,136,125,13
+waypoint,550,summit,13,11,153,142,13
+waypoint,550,summit,26,11,157,146,13
+waypoint,550,summit,44,11,157,146,13
+waypoint,551,trailhead,13,11,161,150,13
+waypoint,551,trailhead,26,11,165,154,13
+waypoint,551,trailhead,44,11,165,154,13
+waypoint,552,parking,13,11,152,141,13
+waypoint,552,parking,26,11,154,143,13
+waypoint,552,parking,44,11,158,147,13
+waypoint,553,danger,13,11,94,83,13
+waypoint,553,danger,26,11,100,89,13
+waypoint,553,danger,44,11,100,89,13
+waypoint,554,fuel,13,11,181,170,13
+waypoint,554,fuel,26,11,181,170,13
+waypoint,554,fuel,44,11,186,175,13
+waypoint,555,food,13,11,171,160,13
+waypoint,555,food,26,11,171,160,13
+waypoint,555,food,44,11,171,160,13
+waypoint,556,restroom,13,11,198,187,13
+waypoint,556,restroom,26,11,218,207,13
+waypoint,556,restroom,44,11,211,200,13
+waypoint,557,eyeball,13,11,131,120,13
+waypoint,557,eyeball,26,11,147,136,13
+waypoint,557,eyeball,44,11,147,136,13
+waypoint,558,grid,13,11,173,162,13
+waypoint,558,grid,26,11,173,162,13
+waypoint,558,grid,44,11,173,162,13
+waypoint,559,camera,13,11,185,174,13
+waypoint,559,camera,26,11,176,165,13
+waypoint,559,camera,44,11,176,165,13
+waypoint,560,atv,13,11,139,128,13
+waypoint,560,atv,26,11,151,140,13
+waypoint,560,atv,44,11,151,140,13
+boxed waypoint,512,pin,13,11,158,147,13
+boxed waypoint,513,flag,13,11,187,176,13
+boxed waypoint,514,flag_blue,13,11,193,182,13
+boxed waypoint,515,triangle,13,11,131,120,13
+boxed waypoint,516,square,13,11,136,125,13
+boxed waypoint,517,diamond,13,11,130,119,13
+boxed waypoint,518,star,13,11,148,137,13
+boxed waypoint,519,dot,13,11,160,149,13
+boxed waypoint,520,x_mark,13,11,153,142,13
+boxed waypoint,521,house,13,11,200,189,13
+boxed waypoint,522,car,13,11,208,197,13
+boxed waypoint,523,truck,13,11,231,220,13
+boxed waypoint,524,bicycle,13,11,235,224,13
+boxed waypoint,525,boat,13,11,205,194,13
+boxed waypoint,526,aircraft,13,11,194,183,13
+boxed waypoint,527,helicopter,13,11,242,231,13
+boxed waypoint,528,hospital,13,11,195,184,13
+boxed waypoint,529,red_cross,13,11,158,147,13
+boxed waypoint,530,fire,13,11,144,133,13
+boxed waypoint,531,police,13,11,204,193,13
+boxed waypoint,532,school,13,11,228,217,13
+boxed waypoint,533,tent,13,11,192,181,13
+boxed waypoint,534,shelter,13,11,201,190,13
+boxed waypoint,535,water,13,11,203,192,13
+boxed waypoint,536,command_post,13,11,192,181,13
+boxed waypoint,537,eoc,13,11,170,159,13
+boxed waypoint,538,antenna,13,11,171,160,13
+boxed waypoint,539,yagi,13,11,203,192,13
+boxed waypoint,540,digipeater,13,11,174,163,13
+boxed waypoint,541,repeater,13,11,176,165,13
+boxed waypoint,542,balloon,13,11,222,211,13
+boxed waypoint,543,weather,13,11,205,194,13
+boxed waypoint,544,dish,13,11,178,167,13
+boxed waypoint,545,person,13,11,189,178,13
+boxed waypoint,546,ambulance,13,11,248,237,13
+boxed waypoint,547,fire_truck,13,11,243,232,13
+boxed waypoint,548,hotel,13,11,218,207,13
+boxed waypoint,549,aid_station,13,11,161,150,13
+boxed waypoint,550,summit,13,11,194,183,13
+boxed waypoint,551,trailhead,13,11,201,190,13
+boxed waypoint,552,parking,13,11,193,182,13
+boxed waypoint,553,danger,13,11,133,122,13
+boxed waypoint,554,fuel,13,11,218,207,13
+boxed waypoint,555,food,13,11,211,200,13
+boxed waypoint,556,restroom,13,11,250,239,13
+boxed waypoint,557,eyeball,13,11,171,160,13
+boxed waypoint,558,grid,13,11,189,178,13
+boxed waypoint,559,camera,13,11,218,207,13
+boxed waypoint,560,atv,13,11,176,165,13
+SCHEM tag 2,1024,Dual triode · centre-tapped heater,13,0,261,261,5
+SCHEM tag 2,1024,Dual triode · centre-tapped heater,26,0,261,261,5
+SCHEM tag 2,1024,Dual triode · centre-tapped heater,44,0,261,261,5
+SCHEM tag 2,1025,Dual triode · internal shield,13,0,262,262,5
+SCHEM tag 2,1025,Dual triode · internal shield,26,0,262,262,5
+SCHEM tag 2,1025,Dual triode · internal shield,44,0,262,262,5
+SCHEM tag 2,1026,Gas voltage regulator,13,0,127,127,5
+SCHEM tag 2,1026,Gas voltage regulator,26,0,127,127,5
+SCHEM tag 2,1026,Gas voltage regulator,44,0,127,127,5
+SCHEM tag 2,1027,Tuning eye,13,0,170,170,5
+SCHEM tag 2,1027,Tuning eye,26,0,170,170,5
+SCHEM tag 2,1027,Tuning eye,44,0,170,170,5
+SCHEM tag 2,1028,Pentode · suppressor tied to cathode,13,0,211,211,5
+SCHEM tag 2,1028,Pentode · suppressor tied to cathode,26,0,211,211,5
+SCHEM tag 2,1028,Pentode · suppressor tied to cathode,44,0,211,211,5
+SCHEM tag 2,1029,Ferrite isolator,13,0,129,129,5
+SCHEM tag 2,1029,Ferrite isolator,26,0,129,129,5
+SCHEM tag 2,1029,Ferrite isolator,44,0,129,129,5
+SCHEM tag 2,1030,Pass/reject cavity duplexer,13,0,129,129,5
+SCHEM tag 2,1030,Pass/reject cavity duplexer,26,0,129,129,5
+SCHEM tag 2,1030,Pass/reject cavity duplexer,44,0,129,129,5
+SCHEM tag 2,1031,Diplexer,13,0,101,101,5
+SCHEM tag 2,1031,Diplexer,26,0,101,101,5
+SCHEM tag 2,1031,Diplexer,44,0,101,101,5
+SCHEM tag 2,1032,Triplexer,13,0,126,126,5
+SCHEM tag 2,1032,Triplexer,26,0,126,126,5
+SCHEM tag 2,1032,Triplexer,44,0,126,126,5
+SCHEM tag 2,1033,Tunable cavity resonator,13,0,112,112,5
+SCHEM tag 2,1033,Tunable cavity resonator,26,0,112,112,5
+SCHEM tag 2,1033,Tunable cavity resonator,44,0,112,112,5
+SCHEM tag 2,1034,Gas discharge arrestor,13,0,111,111,5
+SCHEM tag 2,1034,Gas discharge arrestor,26,0,111,111,5
+SCHEM tag 2,1034,Gas discharge arrestor,44,0,111,111,5
+SCHEM tag 2,1035,Quarter-wave shorted-stub arrestor,13,0,96,96,5
+SCHEM tag 2,1035,Quarter-wave shorted-stub arrestor,26,0,96,96,5
+SCHEM tag 2,1035,Quarter-wave shorted-stub arrestor,44,0,96,96,5
+SCHEM tag 2,1036,Metal-oxide varistor,13,0,79,79,5
+SCHEM tag 2,1036,Metal-oxide varistor,26,0,79,79,5
+SCHEM tag 2,1036,Metal-oxide varistor,44,0,79,79,5
+SCHEM tag 2,1037,Bidirectional TVS,13,0,100,100,5
+SCHEM tag 2,1037,Bidirectional TVS,26,0,100,100,5
+SCHEM tag 2,1037,Bidirectional TVS,44,0,100,100,5
+SCHEM tag 2,1038,Coax relay · SPDT,13,0,136,136,5
+SCHEM tag 2,1038,Coax relay · SPDT,26,0,136,136,5
+SCHEM tag 2,1038,Coax relay · SPDT,44,0,136,136,5
+SCHEM tag 2,1039,Coax antenna selector · four-way,13,0,131,131,5
+SCHEM tag 2,1039,Coax antenna selector · four-way,26,0,131,131,5
+SCHEM tag 2,1039,Coax antenna selector · four-way,44,0,131,131,5
+SCHEM tag 2,1040,T/R sequencer,13,0,133,133,5
+SCHEM tag 2,1040,T/R sequencer,26,0,133,133,5
+SCHEM tag 2,1040,T/R sequencer,44,0,133,133,5
+SCHEM tag 2,1041,Quadrature hybrid combiner,13,0,134,134,5
+SCHEM tag 2,1041,Quadrature hybrid combiner,26,0,134,134,5
+SCHEM tag 2,1041,Quadrature hybrid combiner,44,0,134,134,5
+SCHEM tag 2,1042,Isolated two-way power divider,13,0,108,108,5
+SCHEM tag 2,1042,Isolated two-way power divider,26,0,108,108,5
+SCHEM tag 2,1042,Isolated two-way power divider,44,0,108,108,5
+SCHEM tag 2,1043,Coax termination with return,13,0,78,78,5
+SCHEM tag 2,1043,Coax termination with return,26,0,78,78,5
+SCHEM tag 2,1043,Coax termination with return,44,0,78,78,5
+site pack,64,19-inch open rack,13,0,91,91,5
+site pack,64,19-inch open rack,26,0,91,91,5
+site pack,64,19-inch open rack,44,0,91,91,5
+site pack,65,19-inch rack cabinet,13,0,61,61,5
+site pack,65,19-inch rack cabinet,26,0,61,61,5
+site pack,65,19-inch rack cabinet,44,0,61,61,5
+site pack,66,1U rack module,13,0,43,43,5
+site pack,66,1U rack module,26,0,43,43,5
+site pack,66,1U rack module,44,0,43,43,5
+site pack,67,2U rack module,13,0,43,43,5
+site pack,67,2U rack module,26,0,43,43,5
+site pack,67,2U rack module,44,0,43,43,5
+site pack,68,3U rack module,13,0,43,43,5
+site pack,68,3U rack module,26,0,43,43,5
+site pack,68,3U rack module,44,0,43,43,5
+site pack,69,Outdoor enclosure,13,0,74,74,5
+site pack,69,Outdoor enclosure,26,0,77,77,5
+site pack,69,Outdoor enclosure,44,0,77,77,5
+site pack,70,Rack shelf,13,0,53,53,5
+site pack,70,Rack shelf,26,0,53,53,5
+site pack,70,Rack shelf,44,0,53,53,5
+site pack,71,Repeater controller,13,0,76,76,5
+site pack,71,Repeater controller,26,0,76,76,5
+site pack,71,Repeater controller,44,0,79,79,5
+site pack,72,Combined TX/RX repeater,13,0,97,97,5
+site pack,72,Combined TX/RX repeater,26,0,97,97,5
+site pack,72,Combined TX/RX repeater,44,0,117,117,5
+site pack,73,Cavity duplexer can set,13,0,98,98,5
+site pack,73,Cavity duplexer can set,26,0,98,98,5
+site pack,73,Cavity duplexer can set,44,0,98,98,5
+site pack,74,Transmitter combiner,13,0,80,80,5
+site pack,74,Transmitter combiner,26,0,80,80,5
+site pack,74,Transmitter combiner,44,0,77,77,5
+site pack,75,Receiver multicoupler,13,0,97,97,5
+site pack,75,Receiver multicoupler,26,0,97,97,5
+site pack,75,Receiver multicoupler,44,0,92,92,5
+site pack,76,Isolator panel,13,0,87,87,5
+site pack,76,Isolator panel,26,0,87,87,5
+site pack,76,Isolator panel,44,0,87,87,5
+site pack,77,Link radio,13,0,89,89,5
+site pack,77,Link radio,26,0,89,89,5
+site pack,77,Link radio,44,0,87,87,5
+site pack,78,Voice-over-IP node box,13,0,73,73,5
+site pack,78,Voice-over-IP node box,26,0,73,73,5
+site pack,78,Voice-over-IP node box,44,0,75,75,5
+site pack,79,UPS,13,0,60,60,5
+site pack,79,UPS,26,0,63,63,5
+site pack,79,UPS,44,0,63,63,5
+site pack,80,Battery bank,13,0,80,80,5
+site pack,80,Battery bank,26,0,92,92,5
+site pack,80,Battery bank,44,0,95,95,5
+site pack,81,Rectifier / charger,13,0,72,72,5
+site pack,81,Rectifier / charger,26,0,72,72,5
+site pack,81,Rectifier / charger,44,0,74,74,5
+site pack,82,Solar panel,13,0,61,61,5
+site pack,82,Solar panel,26,0,61,61,5
+site pack,82,Solar panel,44,0,61,61,5
+site pack,83,Solar charge controller,13,0,64,64,5
+site pack,83,Solar charge controller,26,0,67,67,5
+site pack,83,Solar charge controller,44,0,67,67,5
+site pack,84,Generator,13,0,97,97,5
+site pack,84,Generator,26,0,96,96,5
+site pack,84,Generator,44,0,91,91,5
+site pack,85,Transfer switch,13,0,56,56,5
+site pack,85,Transfer switch,26,0,56,56,5
+site pack,85,Transfer switch,44,0,58,58,5
+site pack,86,AC power distribution unit,13,0,79,79,5
+site pack,86,AC power distribution unit,26,0,79,79,5
+site pack,86,AC power distribution unit,44,0,79,79,5
+site pack,87,DC distribution panel,13,0,79,79,5
+site pack,87,DC distribution panel,26,0,79,79,5
+site pack,87,DC distribution panel,44,0,91,91,5
+site pack,88,Router,13,0,69,69,5
+site pack,88,Router,26,0,69,69,5
+site pack,88,Router,44,0,73,73,5
+site pack,89,Ethernet switch,13,0,70,70,5
+site pack,89,Ethernet switch,26,0,70,70,5
+site pack,89,Ethernet switch,44,0,70,70,5
+site pack,90,Rack server,13,0,79,79,5
+site pack,90,Rack server,26,0,85,85,5
+site pack,90,Rack server,44,0,85,85,5
+site pack,91,Single-board computer,13,0,70,70,5
+site pack,91,Single-board computer,26,0,70,70,5
+site pack,91,Single-board computer,44,0,79,79,5
+site pack,92,TNC / packet modem,13,0,68,68,5
+site pack,92,TNC / packet modem,26,0,68,68,5
+site pack,92,TNC / packet modem,44,0,71,71,5
+site pack,93,Sound-card interface,13,0,90,90,5
+site pack,93,Sound-card interface,26,0,90,90,5
+site pack,93,Sound-card interface,44,0,80,80,5
+site pack,94,GPS time reference,13,0,79,79,5
+site pack,94,GPS time reference,26,0,84,84,5
+site pack,94,GPS time reference,44,0,84,84,5
+site pack,95,Mesh radio node,13,0,57,57,5
+site pack,95,Mesh radio node,26,0,57,57,5
+site pack,95,Mesh radio node,44,0,59,59,5
+site pack,96,Equipment shelter,13,0,57,57,5
+site pack,96,Equipment shelter,26,0,62,62,5
+site pack,96,Equipment shelter,44,0,62,62,5
+site pack,97,Ground bus bar,13,0,110,110,5
+site pack,97,Ground bus bar,26,0,110,110,5
+site pack,97,Ground bus bar,44,0,100,100,5
+site pack,98,Coax entry panel,13,0,109,109,5
+site pack,98,Coax entry panel,26,0,109,109,5
+site pack,98,Coax entry panel,44,0,151,151,5
+site pack,99,Cable ladder,13,0,55,55,5
+site pack,99,Cable ladder,26,0,55,55,5
+site pack,99,Cable ladder,44,0,55,55,5
+site pack,100,Tower base,13,0,67,67,5
+site pack,100,Tower base,26,0,67,67,5
+site pack,100,Tower base,44,0,67,67,5
+site pack,101,Transmitting triode,13,0,79,79,5
+site pack,101,Transmitting triode,26,0,85,85,5
+site pack,101,Transmitting triode,44,0,88,88,5
+site pack,102,Coax gas arrestor,13,0,61,61,5
+site pack,102,Coax gas arrestor,26,0,64,64,5
+site pack,102,Coax gas arrestor,44,0,75,75,5
+site pack,103,Shorted coax stub,13,0,48,48,5
+site pack,103,Shorted coax stub,26,0,54,54,5
+site pack,103,Shorted coax stub,44,0,54,54,5
+site pack,104,Coax transfer relay,13,0,82,82,5
+site pack,104,Coax transfer relay,26,0,82,82,5
+site pack,104,Coax transfer relay,44,0,85,85,5
+site pack,105,Coax termination plug,13,0,70,70,5
+site pack,105,Coax termination plug,26,0,70,70,5
+site pack,105,Coax termination plug,44,0,73,73,5
+site pack,106,Coax power divider,13,0,71,71,5
+site pack,106,Coax power divider,26,0,71,71,5
+site pack,106,Coax power divider,44,0,82,82,5

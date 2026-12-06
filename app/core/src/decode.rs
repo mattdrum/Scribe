@@ -112,7 +112,7 @@ const SCHEM_ERR: &str = "invalid schematic body";
 const TABLE_SHAPE_ERR: &str = "table rows require at least one column";
 const TABLE_ERR: &str = "table work exceeds the per-stream limit";
 // Implementation guard, not a normative value; the ADR 0033 target remains TBD.
-const MAX_TABLE_WORK: usize = 1 << 20;
+pub(crate) const MAX_TABLE_WORK: usize = 1 << 20;
 
 fn unsigned_i64(v: u64) -> Result<i64, ReadError> {
     i64::try_from(v).map_err(|_| ReadError(ARITH_ERR.into()))
@@ -935,11 +935,11 @@ fn dec_legend(r: &mut R) -> Result<Vec<Value>, ReadError> {
     Ok(vec![corner, Value::Array(entries)])
 }
 
-fn dec_codec(name: &str, r: &mut R) -> Result<Vec<Value>, ReadError> {
+fn dec_codec(name: &str, r: &mut R, table_work: &mut usize) -> Result<Vec<Value>, ReadError> {
     Ok(match name {
         "SCHEM" => {
             let rest = r.raw(r.end.saturating_sub(r.p))?;
-            crate::schem::validate(rest).map_err(|e| ReadError(format!("{SCHEM_ERR}: {}", e.0)))?;
+            crate::schem::validate(rest, table_work).map_err(|e| ReadError(format!("{SCHEM_ERR}: {}", e.0)))?;
             vec![hexv(rest)?]
         }
         "WPT" => dec_wpt(r)?,
@@ -964,6 +964,10 @@ fn dec_codec(name: &str, r: &mut R) -> Result<Vec<Value>, ReadError> {
         "MLAYER" => dec_mlayer(r)?,
         _ => return Err(ReadError(format!("no codec {name}"))),
     })
+}
+
+pub(crate) fn schematic_body(bytes: &[u8], table_work: &mut usize) -> Result<Vec<Value>, ReadError> {
+    decode_ops(&mut R::new(bytes), bytes.len(), CORE_VERSION, &mut SkippedOps::default(), table_work)
 }
 
 fn decode_ops(r: &mut R, end: usize, version: u8, skipped: &mut SkippedOps, table_work: &mut usize) -> Result<Vec<Value>, ReadError> {
@@ -1001,7 +1005,7 @@ fn decode_ops(r: &mut R, end: usize, version: u8, skipped: &mut SkippedOps, tabl
                 return Err(ReadError("op length overruns its chunk".into()));
             }
             let body = r.raw(nlen)?;
-            match dec_codec(name, &mut R::new(body)) {
+            match dec_codec(name, &mut R::new(body), table_work) {
                 Ok(args) => ops.push(op(name, args)),
                 Err(e) if local_payload_error(&e) => return Err(e),
                 Err(_) => {

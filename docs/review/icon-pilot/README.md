@@ -1,5 +1,7 @@
 # Package C2 field icon pilot
 
+[Follow-up review of filled map markers, tube and RF schematics, and site equipment](../map-site/README.md)
+
 **[Review all 57 paired ham drawings and their stroke sweeps](HAM.md)** · [Re-grade of all 49 waypoint symbols and nine badges](REGRADE.md) · [Design guide](../../design/ICON-SYSTEM.md) · [Identity proposal](../../adr/proposed-field-icon-families.md)
 
 The 1xx drawings, schematic bodies and weather glyphs supply the reference line language. The filled waypoint set uses a second language built around fixed fills, dark edging and initials. The pilot compares the new artwork against the existing drawings at the same origin. Every normal proof starts with the specified WIDTH 1. Each sheet reads **before on the left, after on the right**, light above dark, with 13, 26 and 44 px in each cell.

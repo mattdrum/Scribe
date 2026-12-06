@@ -5,6 +5,8 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## Proposed for review
 
+- The draft P2P session ADR prices interactive ASCII text on HF with ACK-in-reply, constant-envelope GMSK500, two-frame HF250 grants and wide OFDM capped at 2,500 Hz. The comparison uses generated signals. Field allocation remains pending review.
+
 - HF station draft adds a versioned local rig library and an operator-armed Python console for conducted qualification.
 
 ## What you get

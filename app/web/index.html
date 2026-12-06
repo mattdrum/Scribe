@@ -12,7 +12,10 @@
 <link rel="stylesheet" href="desktop.css">
 <link rel="stylesheet" href="quill-monitor.css">
   <link rel="stylesheet" href="appearance.css">
+  <link rel="stylesheet" href="form-entry.css">
+  <link rel="stylesheet" href="animation-pane.css">
   <script src="appearance.js"></script>
+  <script type="module" src="button-help.mjs"></script>
 <link rel="stylesheet" href="freehand/study.css">
 </head>
 <body>
@@ -94,7 +97,7 @@
   <section id="templates" aria-labelledby="templates-title" hidden>
     <div class="page-heading"><h1 id="templates-title" tabindex="-1">Templates</h1><a href="#examples">Browse examples</a></div>
     <div class="preset-bar"><label>Saved and favorite templates<select id="preset-choice"><option value="">Choose a saved setup</option></select></label>
-      <button id="remove-preset" type="button" hidden>Remove setup</button></div>
+      <button id="remove-preset" type="button" disabled>Remove setup</button></div>
     <div class="template-layout">
       <section class="paper template-form"><h2>Starter card</h2>
         <label>Find a template<input type="search" id="template-search" placeholder="POTA, classic, portrait…"></label>
@@ -116,7 +119,7 @@
   </section>
   <section id="document" aria-labelledby="document-title" hidden>
     <div class="page-heading document-heading"><div><span class="mode" id="mode-label">viewer</span><h1 id="document-title" tabindex="-1">Document</h1></div>
-      <div class="actions"><button id="mode" type="button">Edit</button><button id="save" class="primary" type="button">Save .sbrd</button><span id="signature-status" role="status" hidden></span><button id="save-original" type="button" hidden>Save received original</button><button id="share" type="button">Share</button><a id="send-current" class="button" href="#send">Send</a></div>
+      <div class="actions"><button id="mode" type="button" title="Edit this card">Edit</button><span id="editing-banner" hidden>Editing</span><button id="save" class="primary" type="button">Save .sbrd</button><span id="signature-status" role="status" hidden></span><button id="save-original" type="button" disabled>Save received original</button><button id="share" type="button">Share</button><a id="send-current" class="button" href="#send">Send</a></div>
     </div>
     <div class="studio">
       <div class="canvas-column">
@@ -134,7 +137,7 @@
           <p id="empty">Drop a SCRIBE file here.</p>
         </div>
         <p id="file-save-result" role="status"></p>
-        <div class="canvas-footer"><button id="fit" type="button">Fit to view</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="play" type="button">Play</button><button type="button" data-open-file disabled>Open file</button><button type="button" id="finish-path" hidden>Finish path</button><span id="dim-readout"></span></div>
+        <div class="canvas-footer"><button id="fit" type="button">Fit to view</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><span id="playback" hidden><button id="play" data-play type="button">Play</button> <button data-stop type="button" hidden>Stop</button></span><button type="button" id="reset-view" hidden>Reset to as received</button><button type="button" data-open-file disabled>Open file</button><button type="button" id="finish-path" hidden>Finish path</button><span id="dim-readout"></span></div>
         <div id="document-text" class="text-copy" hidden><details><summary>Read document text</summary><pre dir="auto"></pre></details></div>
       <nav id="page-nav" aria-label="Document pages" hidden>
         <button id="page-prev" type="button" disabled>Previous page</button>
@@ -155,6 +158,7 @@
     </div>
       </div>
       <aside class="inspector">
+        <section id="animation-pane" hidden></section>
         <nav class="section-switch" aria-label="Document tools">
           <button type="button" data-panel="details" aria-current="true">Details</button>
           <button type="button" data-panel="insert">Insert</button>
@@ -212,7 +216,7 @@
           <button id="fm-send" class="primary" type="button" hidden>Send bulletin</button><button id="radio-send" class="primary" type="button" hidden>Play bulletin</button>
           <div id="quill-send" hidden><p id="quill-send-state" role="status"></p><label>Destination station<select id="quill-to"></select></label>
             <button type="button" id="quill-submit" class="primary" disabled>QUILL send unavailable</button>
-            <button type="button" id="quill-start">Start replay</button><button type="button" id="quill-last" hidden>View last simulated card</button>
+            <button type="button" id="quill-start">Start replay</button><button type="button" id="quill-last" disabled>View last simulated card</button>
             <p id="quill-send-result" role="status"></p></div>
           <p id="fm-airtime" hidden>Open a message to estimate airtime.</p>
         </div>
@@ -246,7 +250,7 @@
       </section>
       <section class="paper radio-card" id="fm-listen-panel"><h2>Receiver</h2>
         <div id="native-signal" hidden><div id="fm-meter" aria-label="Input level"><span></span></div><canvas id="fm-waterfall" width="288" height="96" aria-label="Signal waterfall"></canvas><p id="fm-frames">frames —</p></div>
-        <h3>Received bulletins</h3><ul id="fm-rx-log"></ul><button id="rx-open" type="button" hidden>Open received bulletin</button>
+        <h3>Received bulletins</h3><ul id="fm-rx-log"></ul><button id="rx-open" type="button" disabled>Open received bulletin</button>
       </section>
       <section class="paper radio-card" id="chat-history" hidden><h2>Session messages</h2><ul id="fm-text-log" aria-live="polite"></ul></section>
     </div>

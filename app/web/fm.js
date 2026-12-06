@@ -15,8 +15,9 @@ let shot = false;
 let shotView = "tx";
 
 
-let reviewSend, getDocumentBytes;
-export function bind(open, review, getBytes) {
+let reviewSend, getDocumentBytes, canSend;
+export function bind(open, review, getBytes, validCard) {
+  canSend = validCard;
   getDocumentBytes = getBytes;
   reviewSend = review;
   openBytes = open;
@@ -30,6 +31,7 @@ export function bind(open, review, getBytes) {
   $("fm-listen").onclick = () => toggleListen();
   $("fm-end").onclick = () => endSession();
   const q = new URLSearchParams(location.search);
+  $("fm-text").addEventListener("input", refresh);
   shot = q.get("fmshot") === "1";
   shotView = q.get("fmview") || "tx";
   const saved = localStorage.getItem("scribe-fm-call");
@@ -89,6 +91,10 @@ function refresh() {
   localStorage.setItem("scribe-fm-call", callsign());
   let a = null;
   try { a = estimate(); } catch (e) { a = null; }
+  $("fm-send").disabled = !a || !canSend() || !callsign() || a.data > 64;
+  $("fm-send").dataset.reason = !a || !canSend() ? "Open a valid card" : !callsign() ? "Enter your callsign" : "The card exceeds 64 data frames";
+  $("fm-text-send").disabled = !callsign() || !$("fm-text").value.trim() || new TextEncoder().encode($("fm-text").value).length > 170;
+  $("fm-listen").disabled = !listening && !callsign();
   const path = $("fm-path").value === "cable"
     ? "Cable or Digirig: set that USB device as the system sound input and output. The radio still keys by VOX."
     : "Phone against the radio: speaker to mic, mic to speaker.";
@@ -146,6 +152,7 @@ async function sendText() {
     status(await invoke("transmit_text", {callsign: call, text, leadS, cw}));
     chatMessage(call + " (you)", text);
     if ($("fm-text").value === text) $("fm-text").value = "";
+    refresh();
   } catch (e) { status(e.message || String(e)); }
 }
 

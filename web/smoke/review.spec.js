@@ -103,6 +103,7 @@ test("signed map navigation preserves the receipt, fixed badge, and framed expor
   await page.mouse.move(canvas.x + 150, canvas.y + 110);
   await page.mouse.wheel(0, -200);
   await expect(page.locator("#picture .map-view")).toHaveCount(1);
+  expect(await fixed.boundingBox()).toEqual(badge);
   await page.keyboard.down("Alt");
   await page.mouse.down();
   await page.mouse.move(canvas.x + 205, canvas.y + 145);
@@ -140,15 +141,46 @@ test("signed map navigation preserves the receipt, fixed badge, and framed expor
   const side = JSON.parse((await download(page, "#save-view")).toString());
   expect(side.mapZoom).toBeGreaterThan(1);
   expect(side.mapPan.x).not.toEqual(0);
-  await page.locator("#reset-view").click();
+  await expect(page.locator("#reset-view")).toBeHidden();
+  await page.locator("#clear-adjustments").click();
   await expect(page.locator("#picture .map-view")).toHaveCount(0);
   expect(sha(await download(page, "#export"))).toBe(sha(bytes));
+});
+
+test("animation step order, retiming and hit testing follow the displayed pose", async ({page}) => {
+  const doc = blankDoc(420,240);
+  doc.chunks[1].ops = [["PUSH"],["OBJ",1,[0,0]],["RECT",[20,20],30,30],["OBJ_END"],["POP"]];
+  doc.chunks.push({type:"A", cmode:0, ops:[
+    ["TIMELINE",400,8,0],["TRACK",1,0,0,[[0,0],[400,200]]],
+    ["TRACK",1,1,0,[[100,20],[400,20]]],
+  ]});
+  await opened(page);
+  await load(page,"K2XYZ-motion.sbrd",encode(doc));
+  await page.locator("#mode").click();
+  const pane = page.locator("#animation-pane"), steps = pane.getByLabel("Animation steps");
+  await steps.selectOption({index:1});
+  await pane.getByRole("button",{name:"Move earlier"}).click();
+  await expect(steps.locator("option:checked")).toHaveText(/1\. Position Y.*0 ms/);
+  await expect(pane.getByRole("button",{name:"Move earlier"})).toBeDisabled();
+  const ops = decode(await download(page,"#save")).chunks.at(-1).ops;
+  expect(ops.filter(op=>op[0]==="TRACK").map(op=>[op[2],op[4][0][0]])).toEqual([[1,0],[0,100]]);
+  // At 3 seconds the translated rectangle, including its Y offset, is the hit target.
+  await pane.getByLabel("Animation time").evaluate(el=>{
+    el.value = 3000; el.dispatchEvent(new Event("input",{bubbles:true}));
+  });
+  await page.locator("#picture svg").click({position:{x:130,y:55}});
+  await expect(page.locator('#tree [data-id="c1.o0"]')).toHaveAttribute("aria-selected","true");
+  await pane.getByRole("button",{name:"Preview from start"}).click();
+  await pane.getByRole("button",{name:"Stop Preview"}).click();
+  await expect(pane.getByLabel("Animation time")).toHaveValue("3000");
+  await expect(steps.locator("option:checked")).toHaveText(/Position Y/);
 });
 
 test("inspecting a real schematic part keeps the received SHA-256", async ({ page }, info) => {
   await opened(page);
   const input = readFileSync(file("../../scribe/samples/schematic/qrp_tx_schem_netlist.sbrd"));
   await load(page, "qrp", input);
+  await page.getByRole("button", {name:"Edit",exact:true}).click();
   const part = JSON.parse(core.receiver(input, 0)).components.find(p => p.reference.startsWith("R"));
   const [l,t,r,b] = part.bounds;
   const pos = await page.locator("#picture svg").evaluate((svg, p) => {
@@ -168,6 +200,7 @@ test("temporary and stored drags round-trip through the correct downloads", asyn
   const input = encode(doc);
   await opened(page);
   await load(page, "text", input);
+  await page.getByRole("button", {name:"Edit",exact:true}).click();
   await page.locator("#snap").uncheck();
   const image = page.locator("#picture svg");
   async function drag(x, y, dx, dy) {
@@ -189,7 +222,8 @@ test("temporary and stored drags round-trip through the correct downloads", asyn
   expect(position(await download(page,"#save-new"))).toEqual(["TRANSLATE",70,60]);
   expect(JSON.parse(await download(page,"#save-view")).nudges[0][1]).toEqual({dx:40,dy:20});
   await shot(page, info, "local-drag");
-  await page.locator("#reset-view").click();
+  await page.locator("#clear-adjustments").click();
+  await page.locator("#viewonly").uncheck();
   await drag(74,56,40,20);
   const saved = await download(page,"#save-new");
   expect(position(saved)).toEqual(["TRANSLATE",110,80]);
@@ -204,18 +238,19 @@ test("orbit, seek and playback are local to the open file", async ({ page }, inf
   await opened(page);
   const model = readFileSync(join(gallery,"model_yagi/model_yagi.sbrd"));
   await load(page,"model",model);
+  await page.locator("#playback [data-stop]").click();
   const first = await download(page,"#export-svg");
   await page.locator("#yaw-right").click();
   expect(await download(page,"#export-svg")).not.toEqual(first);
   expect(await download(page,"#save")).toEqual(model);
   await shot(page, info, "orbit");
-  await page.locator("#reset-view").click();
+  await page.locator("#orbit-reset").click();
   expect(await download(page,"#export-svg")).toEqual(first);
   for (const id of ["anim_radar","audio_jingle"]) {
     const input = readFileSync(join(gallery,id,id+".sbrd"));
     await load(page,id,input);
     const time = page.locator("#scrub");
-    await page.locator("#play").click();
+    await expect(page.locator("#play")).toHaveText("Pause");
     await expect.poll(() => time.inputValue().then(Number)).toBeGreaterThan(100);
     await page.locator("#play").click();
     await expect(page.locator("#play")).toHaveText("Play");
@@ -227,7 +262,8 @@ test("orbit, seek and playback are local to the open file", async ({ page }, inf
     await expect.poll(() => time.inputValue().then(Number)).toBeGreaterThan(500);
     await page.locator("#play").click();
     await shot(page, info, id);
-    await page.locator("#reset-view").click();
+    await page.getByRole("button", {name:"Stop", exact:true}).click();
+    await expect(page.locator("#reset-view")).toBeHidden();
     expect(await time.inputValue()).toBe("0");
     expect(await download(page,"#save")).toEqual(input);
   }
@@ -317,6 +353,7 @@ test("click, shift and box selection agree with the command tree", async ({page}
   const doc = blankDoc(400,220);
   doc.chunks[1].ops = [["RECT",[50,50],60,50],["RECT",[175,80],60,50]];
   await load(page,"selection",encode(doc));
+  await page.getByRole("button", {name:"Edit",exact:true}).click();
   const picture = page.locator("#picture svg");
   const first = page.locator('[data-id="c1.o0"]');
   const second = page.locator('[data-id="c1.o1"]');

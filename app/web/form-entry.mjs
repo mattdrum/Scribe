@@ -27,14 +27,14 @@ function action(name, click) {
 
 // Both shells call this from their data-entry control. The caller commits the
 // resulting x chunk as one signed-aware, undoable document transaction.
-export function bindFormEntry(host, { model, info, commit }) {
+export function bindFormEntry(host, { model, info, commit, onClose }) {
   const codec = formRecordCodec(info);
   let dictionary;
   let records = [];
   const dialog = elem("dialog");
   dialog.setAttribute("aria-label", "Form data entry");
-  dialog.style.cssText =
-    "max-width:min(42rem,94vw);max-height:85vh;overflow:auto;color:inherit;background:var(--paper,Canvas)";
+  dialog.className = "form-paper form-entry";
+  if (onClose) dialog.addEventListener("close", onClose);
   document.body.append(dialog);
   host.onclick = () => {
     try {
@@ -44,7 +44,9 @@ export function bindFormEntry(host, { model, info, commit }) {
       records = doc.chunks.flatMap((c, i) =>
         c.type === "x" && c.ext_id === 68 ? [i] : [],
       );
-      dialog.replaceChildren(elem("h2", "Form data entry"));
+      const header = elem("header");
+      const pickerLabel = elem("label", "Form record");
+      header.append(elem("h2", "Form data entry"), pickerLabel);
       const picker = elem("select");
       picker.setAttribute("aria-label", "Form record");
       records.forEach((i, j) =>
@@ -59,9 +61,17 @@ export function bindFormEntry(host, { model, info, commit }) {
         message = elem("p");
       message.setAttribute("role", "status");
       const close = action("Close", () => dialog.close());
-      dialog.append(picker, body, message, close);
+      const footer = elem("footer");
+      const actions = elem("div");
+      actions.className = "form-entry-actions";
+      body.className = "form-entry-fields";
+      pickerLabel.append(picker);
+      footer.append(message, actions);
+      dialog.replaceChildren(header, body, footer);
       function render() {
         body.replaceChildren();
+        body.scrollTop = 0;
+        actions.replaceChildren(close);
         message.textContent = "";
         const isNew = picker.value.startsWith("new-");
         const index = isNew ? null : Number(picker.value);
@@ -75,17 +85,52 @@ export function bindFormEntry(host, { model, info, commit }) {
         }
         const { meta, schema } = record;
         body.append(elem("h3", schema.code + " · " + schema.title));
-        const answers = new Map(
-          (meta?.fields ?? []).map((r) => [r.id, structuredClone(r.value)]),
-        );
+        const originals = new Map((meta?.fields ?? []).map(r => [r.id, r.value]));
+        const answers = new Map(originals);
+        const changes = new Set();
+        const apply = action("Apply form data", async () => {
+          if (apply.disabled) return;
+          apply.disabled = true;
+          try {
+            if (index !== null && model()?.chunks[index]?.data?.$hex !== chunk.data.$hex)
+              throw Error("The open form changed. Reopen data entry to continue.");
+            if (await commit(index, codec.write(record, answers))) dialog.close();
+            else message.textContent = "The form has not been applied.";
+          } catch (err) {
+            message.textContent = err.message;
+          } finally {
+            apply.disabled = changes.size === 0;
+          }
+        });
+        apply.className = "form-apply";
+        apply.disabled = true;
+        apply.dataset.reason = isNew ? "Enter an answer to apply the form" : "Change an answer to apply the form";
+        actions.prepend(apply);
+        function writeAnswer(id, value) {
+          const original = originals.get(id);
+          if (same(original, value) || (!present(original) && !present(value))) {
+            answers.set(id, original);
+            changes.delete(id);
+          } else {
+            answers.set(id, value);
+            changes.add(id);
+          }
+          apply.disabled = changes.size === 0;
+        }
         function input(field, value, write) {
           const label = elem("label", field.label + " ");
-          label.style.display = "block";
-          const box = elem("input");
-          box.type = "text";
+          const multiline = field.type === "text" && ["message", "reply"].includes(field.key);
+          const box = elem(multiline ? "textarea" : "input");
+          if (multiline) {
+            box.rows = 2;
+            box.placeholder = field.key === "reply" ? "Enter a reply" : "Enter a message";
+            label.className = "form-entry-wide";
+          } else {
+            box.type = "text";
+          }
           box.value = value ?? "";
           box.maxLength = 100000;
-          box.oninput = () => write(box.value);
+          box.oninput = () => write(box.value.trim() ? box.value : null);
           if (field.type.startsWith("enum:")) {
             const list = elem("datalist");
             list.id = "form-choices-" + field.type.slice(5);
@@ -102,13 +147,18 @@ export function bindFormEntry(host, { model, info, commit }) {
         for (const f of schema.fields) {
           if (f.type !== "table") {
             body.append(
-              input(f, answers.get(f.id), (v) => answers.set(f.id, v)),
+              input(f, answers.get(f.id), (v) => writeAnswer(f.id, v)),
             );
             continue;
           }
           const group = elem("fieldset");
           group.append(elem("legend", f.label));
-          let rows = answers.get(f.id) ?? [];
+          const rows = structuredClone(answers.get(f.id) ?? []);
+          const receivedRows = new Set(rows);
+          function writeRows() {
+            // Preserve received blank rows. New rows are drafts until a cell has data.
+            writeAnswer(f.id, rows.filter(row => receivedRows.has(row) || row.some(present)));
+          }
           const entries = elem("div");
           let page = 0;
           const pageSize = 10;
@@ -152,14 +202,14 @@ export function bindFormEntry(host, { model, info, commit }) {
                   wrap.append(
                     input(c, row[i], (v) => {
                       row[i] = v || null;
-                      answers.set(f.id, rows);
+                      writeRows();
                     }),
                   ),
                 );
                 wrap.append(
                   action("Remove row", () => {
                     rows.splice(n, 1);
-                    answers.set(f.id, rows);
+                    writeRows();
                     paintRows();
                   }),
                 );
@@ -172,42 +222,13 @@ export function bindFormEntry(host, { model, info, commit }) {
             action("Add row", () => {
               rows.push(f.cols.map(() => null));
               page = Math.floor((rows.length - 1) / pageSize);
-              answers.set(f.id, rows);
+              writeRows();
               paintRows();
             }),
           );
           body.append(group);
         }
-        body.append(
-          action("Apply form data", async () => {
-            try {
-              if (
-                !isNew &&
-                meta.fields.every((r) => same(r.value, answers.get(r.id))) &&
-                schema.fields.every(
-                  (f) =>
-                    !present(answers.get(f.id)) ||
-                    meta.fields.some((r) => r.id === f.id),
-                )
-              ) {
-                dialog.close();
-                return;
-              }
-              if (
-                index !== null &&
-                model()?.chunks[index]?.data?.$hex !== chunk.data.$hex
-              )
-                throw Error(
-                  "The open form changed. Reopen data entry to continue.",
-                );
-              if (await commit(index, codec.write(record, answers)))
-                dialog.close();
-              else message.textContent = "The form has not been applied.";
-            } catch (err) {
-              message.textContent = err.message;
-            }
-          }),
-        );
+
       }
       picker.onchange = render;
       render();

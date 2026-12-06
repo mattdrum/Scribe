@@ -54,6 +54,5 @@ test("a CRC-valid QR sequence piece can be previewed but not used as a reference
   await expect(page.getByRole("button", { name: "Reply", exact: true })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Annotate", exact: true })).toBeDisabled();
   await expect(page.locator("#reference-status")).toContainText("incomplete or unverified");
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Reply", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeDisabled();
 });

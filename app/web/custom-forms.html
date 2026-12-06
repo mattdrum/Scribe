@@ -9,7 +9,9 @@
 <link rel="stylesheet" href="shell.css">
 <link rel="stylesheet" href="custom-forms.css">
   <link rel="stylesheet" href="appearance.css">
+  <link rel="stylesheet" href="form-entry.css">
   <script src="appearance.js"></script>
+  <script type="module" src="button-help.mjs"></script>
 </head>
 <body>
 <header class="masthead">
@@ -70,13 +72,13 @@
   </section>
   <section id="fill" hidden aria-labelledby="fill-title">
     <div class="page-heading"><div><h1 id="fill-title" tabindex="-1"></h1><p id="form-version"></p></div></div>
-    <div id="answer-fields" class="paper answer-sheet"></div>
+    <div id="answer-fields" class="paper answer-sheet form-paper"></div>
     <div class="action-dock">
       <button id="preview-response" class="primary" type="button">Preview answers</button>
       <button id="store-response" type="button">Save in SCRIBE</button>
       <button id="review-filled" type="button">Review &amp; send</button>
     </div>
-    <div class="secondary-actions"><button id="remember-answers" type="button">Use answers as defaults</button><button id="forget-answers" type="button" hidden>Clear saved defaults</button><button id="edit-design" type="button">Edit form design</button><button id="save-response" type="button">Download response</button></div>
+    <div class="secondary-actions"><button id="remember-answers" type="button">Use answers as defaults</button><button id="forget-answers" type="button" disabled>Clear saved defaults</button><button id="edit-design" type="button">Edit form design</button><button id="save-response" type="button">Download response</button></div>
   </section>
   <section id="preview" hidden aria-labelledby="preview-title">
     <div class="page-heading"><h1 id="preview-title" tabindex="-1"></h1></div>

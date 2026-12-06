@@ -1,3 +1,4 @@
+import {animationPane, highlightObject, hiddenObject} from "./animation-pane.mjs";
 import {arrowPath, circlePath} from "./shape-tools.mjs";
 import { LIB2, LIB5, LIB10, userSymbolIds } from "./editor-model.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
@@ -46,10 +47,33 @@ const editor = {
 let api = null;
 const $ = (id) => document.getElementById(id);
 
+let animation;
+export function previewing() { return Boolean(animation?.locked); }
 export function bind(coreApi) {
   api = coreApi;
+  animation = animationPane($("animation-pane"), {
+    model: () => editor.doc, player:api.player, paint(seconds) {
+      api.paintAnimationFrame(seconds);
+      if (api.current) measureProjections(editor.doc, api.current.view, seconds);
+      paintOverlay();
+    }, canvas:$("stage"),
+    change(edit) {
+      const proposed = editor.session.model;
+      edit(proposed); editor.doc = proposed; touch(); return refresh();
+    },
+    highlight(id, time) {
+      const raw = editor.session.preview(hiddenObject(editor.session.model, id));
+      const view = api.viewOf(raw, time, api.current.page ?? 0, api.current.extra);
+      highlightObject($("viewport").querySelector("svg"), view.svg);
+    },
+  });
   bindFormEntry($("fill-form"),{
     model:()=>editor.doc, info:api.formInfo,
+    onClose() {
+      $("tools").hidden = false;
+      $("stage").focus({preventScroll:true});
+      $("stage").scrollIntoView({block:"nearest"});
+    },
     async commit(index,chunk){
       if(index===null)editor.doc.chunks.push(chunk);else editor.doc.chunks[index]=chunk;
       touch();
@@ -91,6 +115,7 @@ export function bind(coreApi) {
   $("annotate").onclick = () => spawn(2);
   $("share").onclick = () => share();
   $("lookup").addEventListener("input", onLookup);
+  $("lookup-custom").disabled = true;
   $("lookup-custom").onclick = () => keepWording();
   $("dict-update").onclick = () => runUpdate();
   $("tn-pack").onclick = () => downloadTennessee();
@@ -108,6 +133,7 @@ export function bind(coreApi) {
 
 export function onOpened() {
   if (!api.current) return;
+  setMode("view");
   editor.session=openSession(api.current.bytes);
   editor.originalVerified=api.current.view?.verified;
   try {
@@ -125,7 +151,7 @@ export function onOpened() {
   // Editing a salvage preview must not mint a reference to the preview.
   // Explicit New/Card creation starts a different, locally authored document.
   editor.sourceAdmitted = !!state?.id4;
-  $("save-original").hidden=true;
+  $("save-original").disabled=!editor.sourceAdmitted;
   signatureStatus();
   measureProjections(editor.doc,api.current.view);
   paintAccount(api.current.bytes, state);
@@ -151,12 +177,14 @@ export function hasDrawingEdits() {
   return Boolean(draft?.a && draft.b && (draft.kind !== "move" || draft.sel) &&
     (draft.a[0] !== draft.b[0] || draft.a[1] !== draft.b[1]));
 }
+export function hasValidCard() { return editor.sourceAdmitted; }
+export function differsFromReceipt() { return Boolean(editor.session?.changed); }
 export function editing() { return editor.mode === "edit"; }
 export function toolIsPan() { return editor.tool === "pan"; }
 
 export function pointerDown(e) {
   if (editor.mode !== "edit" || editor.tool === "pan" || e.button !== 0 || e.altKey) return false;
-  if (!editor.doc) newDocument();
+  if (!editor.sourceAdmitted) return false;
   const p = canvasPoint(e);
   if (editor.tool==="arrow" && editor.draft?.kind==="bend") {
     commitBox("arrow",editor.draft.a,editor.draft.b,p);
@@ -323,7 +351,17 @@ function markTool() {
 function setMode(mode) {
   editor.mode = mode;
   $("tools").hidden = $("layer-panel").hidden = mode !== "edit";
-  $("mode").textContent = mode === "edit" ? "View" : "Edit";
+  $("mode").textContent = mode === "edit" ? "Done" : "Edit";
+  $("mode").title = mode === "edit" ? "Keep changes and return to view mode" : "Edit this card";
+  $("editing-banner").hidden = mode !== "edit";
+  $("blocks").inert = $("gallery-templates").inert = mode !== "edit";
+  document.body.classList.toggle("card-edit", mode === "edit");
+  editor.draft = editor.selected = null;
+  animation?.mode(mode === "edit");
+  if (api?.current && editor.session) api.paintAnimationFrame(0);
+  animation?.mark();
+  $("lookup-custom").disabled = !editing() || !$("lookup").value.trim();
+  for (const button of $("lookup-hits").querySelectorAll("button")) button.disabled = !editing();
   $("mode-label").textContent = mode === "edit" ? "editor" : "viewer";
   markTool();
   paintOverlay();
@@ -630,11 +668,11 @@ function refresh(confirmed=false){
   editor.dirty=editor.session.changed;
   const saved=fileBytes(),bytes=previewBytes();
   signatureStatus();
-  $("save-original").hidden=!editor.session.changed;
+  $("save-original").disabled=!editor.sourceAdmitted;
   if (api.current) {
     api.current.bytes = saved;
-    api.current.view = api.viewOf(bytes, 0, api.current.page ?? 0, api.current.extra);
-    measureProjections(editor.doc,api.current.view);
+    api.current.view = api.viewOf(bytes, animation.time, api.current.page ?? 0, api.current.extra);
+    measureProjections(editor.doc,api.current.view,animation.time);
     api.show(api.current.view, bytes);
   }
   const state = inspectReferences(saved, editor.sourceAdmitted);
@@ -643,6 +681,7 @@ function refresh(confirmed=false){
   paintThread(state);
   paintOverlay();
   if (editor.underBytes) paintUnder();
+  animation.sync();
   if(failure)$("file-save-result").textContent=failure;
   return !failure;
 }
@@ -804,11 +843,21 @@ function paintPlacement(){
   });
 }
 function paintOverlay() {
-  $("undo").disabled = !editor.session?.canUndo;
-  $("redo").disabled = !editor.session?.canRedo;
-  $("del").disabled = !editor.selected;
+  $("undo").disabled = !editing() || !editor.session?.canUndo;
+  $("redo").disabled = !editing() || !editor.session?.canRedo;
+  $("del").disabled = !editor.selected || !editor.sourceAdmitted;
+  for (const id of ["mode", "add-layer", "fill-form", "png", "svg", "share"]) $(id).disabled = !editor.sourceAdmitted;
+  for (const tool of $("tool-row").children) {
+    tool.disabled = !editing() || !editor.sourceAdmitted;
+    if (!editing()) tool.dataset.reason = "Choose Edit to use the drawing tools";
+    else delete tool.dataset.reason;
+  }
+  $("tool-choice").disabled = !editing() || !editor.sourceAdmitted;
+  $("style-open").disabled = !editing();
   if(!editor.draft || editor.draft.kind==="move")paintPlacement();
-  $("finish-path").hidden = !editing() || !["path", "polyline"].includes(editor.draft?.kind) || editor.draft.pts.length < 2;
+  if (!editing()) $("placement").hidden = true;
+  $("finish-path").hidden = !editing();
+  $("finish-path").disabled = !["path", "polyline"].includes(editor.draft?.kind) || editor.draft.pts.length < 2;
   const svg = $("overlay");
   const view = api.current && api.current.view;
   const w = view ? view.width : 800;
@@ -856,13 +905,13 @@ function canvasPoint(e) {
 }
 
 function onKey(e) {
-  if (editor.mode !== "edit" || $("document").hidden || document.querySelector("dialog[open]") ||
+  if (previewing() || editor.mode !== "edit" || $("document").hidden || document.querySelector("dialog[open]") ||
       e.target.matches("input, select, textarea, [contenteditable=true]")) return;
-  if ((e.metaKey || e.ctrlKey) && e.key === "z") { e.preventDefault(); undo(); }
-  if ((e.metaKey || e.ctrlKey) && (e.key === "y" || (e.shiftKey && e.key === "Z"))) { e.preventDefault(); redo(); }
+  if ((e.metaKey || e.ctrlKey) && e.key === "z") { e.preventDefault(); $("undo").click(); }
+  if ((e.metaKey || e.ctrlKey) && (e.key === "y" || (e.shiftKey && e.key === "Z"))) { e.preventDefault(); $("redo").click(); }
   if (e.key === "Escape") { editor.draft = null; paintOverlay(); }
-  if (e.key === "Enter") finishGesture();
-  if (e.key === "Delete" || e.key === "Backspace") { if (document.activeElement === $("stage") || document.activeElement === document.body) removeSelected(); }
+  if (e.key === "Enter" && e.target.tagName !== "BUTTON") $("finish-path").click();
+  if (e.key === "Delete" || e.key === "Backspace") { if (document.activeElement === $("stage") || document.activeElement === document.body) $("del").click(); }
 }
 
 function uPush(o, v) {
@@ -951,6 +1000,7 @@ function account(bytes) {
 let lookupTimer = 0;
 let lookupGen = 0;
 function onLookup() {
+  $("lookup-custom").disabled = !editing() || !$("lookup").value.trim();
   clearTimeout(lookupTimer);
   lookupTimer = setTimeout(async () => {
     const gen = ++lookupGen;
@@ -975,6 +1025,7 @@ function onLookup() {
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = `${hit.text} · ${hit.kind} ${hit.score.toFixed(2)}`;
+      b.disabled = !editing();
       b.onclick = () => insertHit(hit);
       li.appendChild(b);
       ul.appendChild(li);

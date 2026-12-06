@@ -49,6 +49,7 @@ const $ = (id) => document.getElementById(id);
 
 let animation;
 export function previewing() { return Boolean(animation?.locked); }
+export function seekPlayback(seconds) { api.player.seek(seconds); }
 export function bind(coreApi) {
   api = coreApi;
   animation = animationPane($("animation-pane"), {

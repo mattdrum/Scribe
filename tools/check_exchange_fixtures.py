@@ -244,6 +244,10 @@ def check_comment_boundary(event, comment, expected_sizes):
     else:
         raise ValueError("comment boundary fixture lost its template")
     envelope = event.get("envelope", {}).get("bytes", 0)
+    # The bound under test is a freshly authored compact card, not a re-encoded
+    # received keyed payload that preserves original field order.
+    card.received_payload = None
+    card.received_fields = ()
     for text, expected in zip((comment, comment + "."), expected_sizes):
         card.slots["greeting"] = text
         doc[index] = tplref.chunk(card)

@@ -1,23 +1,46 @@
 import {expect} from "@playwright/test";
 
-// An 8 fps player can draw at most two distinct poses in any 124 ms window.
-// Sample the actual projected geometry after paint, on the host's display clock.
+// An 8 fps stepped player can emit at most two authored poses in any window
+// shorter than 250 ms. Sample interpolated geometry at three known times
+// inside one 125 ms authored frame, instead of counting display refreshes.
 async function interpolates(page, surface) {
-  const result = await page.evaluate(selector => new Promise(resolve => {
-    const recent = [];
-    let start;
-    function sample(time) {
-      start ??= time;
-      const svg = document.querySelector(selector);
-      const pose = svg?.innerHTML;
-      if (pose && pose !== recent.at(-1)?.pose) recent.push({time, pose});
-      while (recent.length && recent[0].time <= time - 124) recent.shift();
-      if (recent.length >= 3 || time - start >= 2200) resolve(recent.length >= 3);
-      else requestAnimationFrame(sample);
+  const play = page.locator("#play");
+  const wasPlaying = (await play.textContent()) === "Pause";
+  const paneScrub = page.getByLabel("Animation time");
+  const restoreMs = await paneScrub.isVisible().then(
+    visible => visible ? paneScrub.inputValue() : Promise.resolve(null),
+    () => null,
+  );
+  const poses = await page.evaluate(async selector => {
+    const times = [1.0, 1.04, 1.08];
+    const paint = async seconds => {
+      const editor = await import("./editor.js").catch(() => null);
+      if (editor?.seekPlayback) {
+        editor.seekPlayback(seconds);
+        return true;
+      }
+      const scrub = document.getElementById("scrub");
+      if (!scrub) return false;
+      scrub.value = String(Math.round(seconds * 1000));
+      scrub.dispatchEvent(new Event("input", {bubbles: true}));
+      return true;
+    };
+    const out = [];
+    for (const seconds of times) {
+      if (!await paint(seconds)) return null;
+      out.push(document.querySelector(selector)?.innerHTML ?? "");
     }
-    requestAnimationFrame(sample);
-  }), surface);
-  expect(result, "Three distinct projected poses inside one authored 125 ms frame interval").toBe(true);
+    return out;
+  }, surface);
+  expect(poses, "Playback seek is available for interpolation sampling").not.toBeNull();
+  expect(new Set(poses).size, "Three distinct projected poses inside one authored 125 ms frame interval").toBe(3);
+  if (restoreMs != null) {
+    await paneScrub.evaluate((el, value) => {
+      el.value = value;
+      el.dispatchEvent(new Event("input", {bubbles: true}));
+    }, restoreMs);
+  }
+  if (wasPlaying && (await play.textContent()) !== "Pause") await play.click();
 }
 
 export async function exerciseYagi(page, {surface, bytes, save}) {

@@ -24,7 +24,7 @@ from pathlib import Path
 from .resources import RESOURCE_ROOT
 
 import brotli
-from .receive_io import read_file
+from . import starter_bundle as bundle
 
 from . import format as F
 from . import slots as SL
@@ -227,41 +227,24 @@ def _load_sbtp_bytes(raw: bytes) -> dict:
 
 
 def load_sbtp(path) -> dict:
-    return _load_sbtp_bytes(read_file(path, MAX_PACK_BODY))
+    bundle.require_bundle_path(path, bundle.COMPILED)
+    return _load_sbtp_bytes(bundle.read_resource(bundle.COMPILED))
 
 
-def _find_dir():
-    """The newest starter pack the dictionary updater (dictupdate.py) has cached, else the copy in the repository."""
-    try:
-        from . import dicts as D
-        for v in reversed(D.installed_versions(7)):
-            d = D.cache_dir() / D.file_name(7) / f"v{v}"
-            if any(d.glob("starter-pack-v*.json")) and any(d.glob("starter-pack-v*.sbtp")):
-                return d
-    except Exception:
-        pass
-    return PACK_DIR
-
-
-def load_pack(directory=None) -> Pack | None:
-    d = Path(directory) if directory else _find_dir()
-    mfs, sbs = sorted(d.glob("starter-pack-v*.json")), sorted(d.glob("starter-pack-v*.sbtp"))
-    if not (mfs and sbs):
-        return None
-    mf, sb = mfs[-1], sbs[-1]
-    manifest = json.loads(read_file(mf, MAX_PACK_BODY))
-    raw = read_file(sb, MAX_PACK_BODY)
-    meta = manifest.get("sbtp", {})
-    if meta.get("sha256") and hashlib.sha256(raw).hexdigest() != meta["sha256"]:
-        raise ValueError("starter pack data does not match its manifest (stale download?)")
-    return Pack(manifest, _load_sbtp_bytes(raw))
+def load_pack(directory=None) -> Pack:
+    """Read the alpha library from this installation. External packs cannot be installed."""
+    if directory is not None:
+        bundle.require_bundle_path(directory, "spec/starter")
+    manifest = json.loads(bundle.read_resource(bundle.PALETTE))
+    compiled = _load_sbtp_bytes(bundle.read_resource(bundle.COMPILED))
+    return Pack(manifest, compiled)
 
 
 _INSTALLED: dict = {}
 
 
 def install(pack: Pack):
-    _INSTALLED[pack.pack_id] = pack
+    raise ValueError(bundle.BUNDLE_ONLY)
 
 
 def get_pack(pack_id=1) -> Pack | None:
@@ -294,5 +277,5 @@ def fallback_lines(ref: TplRef, pack: Pack | None = None):
     theme = TH.THEMES.get(ref.theme)
     title = f"Template #{ref.template}" + (f", theme {theme['label']}" if theme else (f", theme #{ref.theme}" if ref.theme else ""))
     notice = (f"This message uses template #{ref.template} of starter pack {ref.pack_id}, which this receiver does not "
-              f"have. Showing the contents as a list. Install or update the starter pack to see the card.")
+              f"have. Showing the contents as a list. Update the app to get newer bundled templates.")
     return title, lines, notice

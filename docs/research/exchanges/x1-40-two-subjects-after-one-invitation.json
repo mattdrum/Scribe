@@ -1,0 +1,774 @@
+{
+  "id": "X1-40",
+  "title": "Two subjects after one invitation",
+  "profile": "Group",
+  "setting": "A technical table splits into two topics. The host answers each original question after receiving both.",
+  "band_m": 40,
+  "station_roles": {
+    "KA0XTT": "Open-table host",
+    "WA4XAB": "Antenna builder",
+    "KC2XDE": "Logbook keeper"
+  },
+  "conditions": {
+    "snr_db": -2,
+    "snr_reference": "2500 Hz",
+    "drift_hz_per_min": -0.1,
+    "fading": "Independent callers arrive a turn apart"
+  },
+  "mode": "HF250 normal",
+  "friction": "The newest row is the wrong parent for the antenna answer. Select the older message explicitly.",
+  "log": [
+    {
+      "after": 8,
+      "stations": [
+        "KA0XTT",
+        "WA4XAB",
+        "KC2XDE"
+      ],
+      "record": "session",
+      "entry": "Preserve both question/answer branches and their receipts.",
+      "utc": "2026-06-27T16:03:28.608Z"
+    }
+  ],
+  "private_notes": [
+    {
+      "owner": "KA0XTT",
+      "text": "Pin reply-to-message beside the free-text composer.",
+      "after_step": 8,
+      "visibility": "owner only"
+    }
+  ],
+  "sources": [
+    {
+      "label": "JS8Call User Guide, directed messages, free text, acknowledgments and logging",
+      "url": "https://js8call.com/JS8Call-improved/d6/d14/md_docs_2user__guide_2JS8Call__User__Guide.html"
+    },
+    {
+      "label": "ARRL NTS standard net procedures, directed traffic",
+      "url": "https://www.arrl.org/chapter-five-nts-standard-net-procedures"
+    },
+    {
+      "label": "47 CFR Part 97, §§97.113(a)(4), 97.119(a)–(b), 97.309",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97"
+    }
+  ],
+  "initial_state": "Fresh scenario with no earlier contact in the local session.",
+  "events": [
+    {
+      "step": 1,
+      "start_utc": "2026-06-27T16:00:00.000Z",
+      "end_utc": "2026-06-27T16:00:22.516Z",
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "CQ",
+      "template": "cq (40)",
+      "body": "Open table, bring one question each",
+      "comment": null,
+      "content": {
+        "template_id": 40,
+        "slots": {
+          "call": "KA0XTT",
+          "message": "Open table, bring one question each"
+        }
+      },
+      "refs": [],
+      "bytes": 34,
+      "logical_link_bytes": 46,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the CQ favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Shared session",
+          "step": "Invitation",
+          "next": "Listen for a full call"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Shared session",
+          "step": "Invitation",
+          "next": "Select the invitation and reply"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Shared session",
+          "step": "Invitation",
+          "next": "Select the invitation and reply"
+        }
+      },
+      "scribe_id": "cdfe65bb",
+      "scribe_digest": "cdfe65bb0b907df4f4bdab488a9f64db9746c55b7ea1cf812bbcef6ea6473051",
+      "stream_b64": "AQABeBtDCChCAQxLQTBYVFQXG1Tlqk6CovV1sVNaNOLbUQ==",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 40,
+        "source": 1,
+        "object_id": 1,
+        "original_event": 1,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 2,
+      "start_utc": "2026-06-27T16:00:26.516Z",
+      "end_utc": "2026-06-27T16:00:49.032Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "chat line",
+      "template": "directed text",
+      "body": "How high was the loop at its lowest point?",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "cdfe65bb"
+        }
+      ],
+      "bytes": 68,
+      "logical_link_bytes": 80,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Type the displayed line and select its intended audience.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Choose the antenna branch"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for the answer"
+        },
+        "KC2XDE": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen while KA0XTT has the turn"
+        }
+      },
+      "scribe_id": "d86bbe48",
+      "scribe_digest": "d86bbe48b19bfbbcbf836f1218aa4a6bcdd67edccf6300b18f87f1a82ebcfe74",
+      "stream_b64": "AQEBSASQAzQBpvtwBQDN/mW7prBELABgDCA3TI0M6SjHVN2KuVoZyLc1Y3s6N32L+skMQY0IYAAgEbD8KvprHS2StIg=",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 40,
+        "source": 2,
+        "object_id": 2,
+        "original_event": 2,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 3,
+      "start_utc": "2026-06-27T16:00:53.032Z",
+      "end_utc": "2026-06-27T16:01:15.788Z",
+      "sender": "KC2XDE",
+      "to": "KA0XTT",
+      "kind": "chat line",
+      "template": "directed text",
+      "body": "Did you keep the UTC seconds in the log?",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "cdfe65bb"
+        }
+      ],
+      "bytes": 71,
+      "logical_link_bytes": 83,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 4.14,
+      "operator": "Type the displayed line and select its intended audience.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "copied",
+        "KC2XDE": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · KC2XDE → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Keep the log question available while replying"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KC2XDE → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen while KA0XTT has the turn"
+        },
+        "KC2XDE": {
+          "band_activity": "Out · KC2XDE → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for the answer"
+        }
+      },
+      "scribe_id": "e5628dca",
+      "scribe_digest": "e5628dca467c9d697832aa331d9e5cac33a2777912d7b4d7853128c5fcc7d159",
+      "stream_b64": "AQEBSASQAzQBpvtwBQDN/mW7prBELwBgDCA9TI0M6SjHVN2KuMLPTq99qxshY5sif6PiEvEUxX2iYAAgEdbbCMVbeS4sGS8=",
+      "id_tail_call": "KC2XDE",
+      "transfer": {
+        "session": 40,
+        "source": 3,
+        "object_id": 3,
+        "original_event": 3,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 4,
+      "start_utc": "2026-06-27T16:01:19.788Z",
+      "end_utc": "2026-06-27T16:01:42.304Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "chat line",
+      "template": "directed text",
+      "body": "Bottom wire was two metres above the ground.",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 2,
+          "id": "d86bbe48"
+        },
+        {
+          "relation": "root",
+          "event": 1,
+          "id": "cdfe65bb"
+        }
+      ],
+      "bytes": 74,
+      "logical_link_bytes": 86,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Type the displayed line and select its intended audience.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for the answer"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Acknowledge loop height"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen while WA4XAB has the turn"
+        }
+      },
+      "scribe_id": "dd70b024",
+      "scribe_digest": "dd70b024e3352cafe7b2da5283ec80a69a6730edef40add73d10da19545e2ab2",
+      "stream_b64": "AQEBSASQAzQBpvtwCgDYa75IwM3+ZbvHAUQtAGAMIDto3DvwqvS71oc3TAwBiW7gXT+MafoImQg7THVhW2AAIA9xLhnEjfLARWs=",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 40,
+        "source": 1,
+        "object_id": 4,
+        "original_event": 4,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 5,
+      "start_utc": "2026-06-27T16:01:46.304Z",
+      "end_utc": "2026-06-27T16:02:08.820Z",
+      "sender": "KA0XTT",
+      "to": "KC2XDE",
+      "kind": "chat line",
+      "template": "directed text",
+      "body": "Yes, I kept seconds for the simultaneous card test.",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 3,
+          "id": "e5628dca"
+        },
+        {
+          "relation": "root",
+          "event": 1,
+          "id": "cdfe65bb"
+        }
+      ],
+      "bytes": 82,
+      "logical_link_bytes": 94,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Type the displayed line and select its intended audience.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → KC2XDE",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for the answer"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → KC2XDE",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen while KC2XDE has the turn"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → KC2XDE",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Acknowledge UTC precision"
+        }
+      },
+      "scribe_id": "07682253",
+      "scribe_digest": "0768225367611937fa34a2aca3b370dcd5231e0580d0f7c4429a17a65aa8ef67",
+      "stream_b64": "AQEBSASQAzQBpvtwCgDlYo3KwM3+ZbvqVkQ1AGAMIEFMjZHnxFLXp0lC/pn6592vkrnuuoCq0amo+ETjZi1aoGAAIBnaA1as9kj9fmMcs6BCHA==",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 40,
+        "source": 1,
+        "object_id": 5,
+        "original_event": 5,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 6,
+      "start_utc": "2026-06-27T16:02:12.820Z",
+      "end_utc": "2026-06-27T16:02:35.336Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "Height copied, thanks",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 4,
+          "id": "dd70b024"
+        },
+        {
+          "relation": "root",
+          "event": 1,
+          "id": "cdfe65bb"
+        }
+      ],
+      "bytes": 62,
+      "logical_link_bytes": 74,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Confirm the exchange or continue the topic"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        },
+        "KC2XDE": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen while KA0XTT has the turn"
+        }
+      },
+      "scribe_id": "299648aa",
+      "scribe_digest": "299648aad1272af5a7ab707dd6472b1ba1a7c3a67cd41de729eff08e23f236ea",
+      "stream_b64": "AQEBSASQAyQBpYhwCgDdcLAkwM3+Zbs9pUQhAGAMIDlMjQzpKMdU3Yq5WhnItzVjezo2lXIzDRzeM+qADyA=",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 40,
+        "source": 2,
+        "object_id": 6,
+        "original_event": 6,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 7,
+      "start_utc": "2026-06-27T16:02:39.336Z",
+      "end_utc": "2026-06-27T16:03:02.092Z",
+      "sender": "KC2XDE",
+      "to": "KA0XTT",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "Seconds copied",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 5,
+          "id": "07682253"
+        },
+        {
+          "relation": "root",
+          "event": 1,
+          "id": "cdfe65bb"
+        }
+      ],
+      "bytes": 61,
+      "logical_link_bytes": 73,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 4.14,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "copied",
+        "KC2XDE": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · KC2XDE → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Confirm the exchange or continue the topic"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KC2XDE → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen while KA0XTT has the turn"
+        },
+        "KC2XDE": {
+          "band_activity": "Out · KC2XDE → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        }
+      },
+      "scribe_id": "83160808",
+      "scribe_digest": "83160808d122c247276835ddbf65e156e8cf13b8914e4258cd2d3af8201e7bcd",
+      "stream_b64": "AQEBSASQAyQBpYhwCgAHaCJTwM3+ZbszekQgAGAMIDdMjQzpKMdU3Yq4ws9Or32rGyFjmzyCx20MCKLDZw==",
+      "id_tail_call": "KC2XDE",
+      "transfer": {
+        "session": 40,
+        "source": 3,
+        "object_id": 7,
+        "original_event": 7,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 8,
+      "start_utc": "2026-06-27T16:03:06.092Z",
+      "end_utc": "2026-06-27T16:03:28.608Z",
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "73",
+      "template": "73-closing (51)",
+      "body": "73 from the table",
+      "comment": null,
+      "content": {
+        "template_id": 51,
+        "slots": {
+          "call": "KA0XTT",
+          "message": "73 from the table"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "cdfe65bb"
+        }
+      ],
+      "bytes": 37,
+      "logical_link_bytes": 49,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the 73 favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "focus": "Shared session",
+          "step": "Closed",
+          "next": "Return to band activity"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "focus": "Shared session",
+          "step": "Closed",
+          "next": "Close this conversation"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "focus": "Shared session",
+          "step": "Closed",
+          "next": "Close this conversation"
+        }
+      },
+      "scribe_id": "01e198de",
+      "scribe_digest": "01e198de4f2d9b8e1e01dc31b41e96711a7e60a5b68635a7a51dcc7d04d69d33",
+      "stream_b64": "AQABcAUAzf5lu6aweBVDCDNCAQxLQTBYVFQXDzHs8cpbd4Cdng==",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 40,
+        "source": 1,
+        "object_id": 8,
+        "original_event": 8,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    }
+  ],
+  "log_context": {
+    "date_utc": "2026-06-27",
+    "band_m": 40,
+    "mode": "QUILL",
+    "profile": "HF250 normal"
+  }
+}

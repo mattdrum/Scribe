@@ -1,1 +1,1 @@
-[Project guide](Home.md) · [Format reference](Format-Reference.md) · [About and credits](About.md)
+[Project guide](Home) · [Format reference](Format-Reference) · [About and credits](About)

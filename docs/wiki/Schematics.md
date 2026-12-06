@@ -1,3 +1,3 @@
 # Schematics
 
-This page has moved. See [Concepts](Concepts.md) for receiver-rendered schematics.
+This page has moved. See [Concepts](Concepts) for receiver-rendered schematics.

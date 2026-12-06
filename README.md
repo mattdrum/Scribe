@@ -9,7 +9,7 @@ SCRIBE is an open, ultra-compact binary format for multimedia a receiver can dra
 
 [![SCRIBE and QUILL Night Field lockup](docs/media/night-field/identity/scribe-quill-lockup/scribe-quill-lockup.png)](docs/media/night-field/README.md)
 
-The lockup is `docs/media/night-field/identity/scribe-quill-lockup/scribe-quill-lockup.png` (1080×500) in the Night Field media pack ([#75](https://github.com/mattdrum/Scribe/pull/75)). That pack is not on this branch yet; the path is the one that resolves when the pack lands.
+The lockup is `docs/media/night-field/identity/scribe-quill-lockup/scribe-quill-lockup.png` (1080×500) in the Night Field media pack ([`docs/media/night-field/`](docs/media/night-field/README.md)).
 
 ## Night Field
 
@@ -107,7 +107,7 @@ A SCRIBE file is drawing and data instructions. The receiver renders them from r
 | `scribe/samples/xmas.sbrd` | 1,462 | Tree animation with embedded audio |
 | `scribe/samples/p3/sar.sbrd` | 2,420 | SAR map |
 
-The hero file is **1,007 bytes** (999 bytes on the air, without the magic). Its PNG is 1600×960 and 1,148 KB, about 1,140× the `.sbrd`. The lexicon example name in the merged samples is Cameron Callahan. The Night Field search overlay is **287 bytes** in the media pack, which is not in this commit.
+The hero file is **1,007 bytes** (999 bytes on the air, without the magic). Its PNG is 1600×960 and 1,148 KB, about 1,140× the `.sbrd`. The lexicon example name in the merged samples is Cameron Callahan. The Night Field search overlay is **287 bytes** in the media pack.
 
 ## Repository map
 

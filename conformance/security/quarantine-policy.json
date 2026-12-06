@@ -1,0 +1,36 @@
+{
+  "adr": "0008A",
+  "defaults": {"eviction": "oldest_unpinned_first", "max_bytes": 67108864, "max_items": 1000, "retention_days": 30},
+  "fixtures": {"ash": {"bytes_hex": "617368", "sha256": "037d390cd4ef796e5d75407fa72cc4708aa8a1ba3c36ed88db6fd3a441b68503", "size": 3, "source": "file:fixture-ash"}, "elm": {"bytes_hex": "656c6d", "sha256": "af9b6fe9bdaa154b57a16b90780a1c2d0eed913c5d55c1eff7010a5997049e37", "size": 3, "source": "file:fixture-elm"}, "oak": {"bytes_hex": "6f616b", "sha256": "df877645404747cb797334b8055b51fc081856d44f5f59a4107f3cdd495c7a0e", "size": 3, "source": "file:fixture-oak"}},
+  "admission": [
+    {"name": "receipt", "item": "oak", "warning": [], "action": null, "trusted_match": false, "expected": "quarantine"},
+    {"name": "silence_after_warning", "item": "oak", "warning": ["hash", "source", "size"], "action": null, "trusted_match": false, "expected": "quarantine"},
+    {"name": "bulk_consent", "item": "oak", "warning": ["hash", "source", "size"], "action": "all", "trusted_match": false, "expected": "quarantine"},
+    {"name": "pin_alone", "item": "oak", "warning": [], "action": "retention_pin", "trusted_match": false, "expected": "quarantine"},
+    {"name": "different_item", "item": "oak", "warning": ["hash", "source", "size"], "action": "elm", "trusted_match": false, "expected": "quarantine"},
+    {"name": "missing_hash", "item": "oak", "warning": ["source", "size"], "action": "oak", "trusted_match": false, "expected": "quarantine"},
+    {"name": "missing_source", "item": "oak", "warning": ["hash", "size"], "action": "oak", "trusted_match": false, "expected": "quarantine"},
+    {"name": "missing_size", "item": "oak", "warning": ["hash", "source"], "action": "oak", "trusted_match": false, "expected": "quarantine"},
+    {"name": "wrong_warning_hash", "item": "oak", "warning": ["hash", "source", "size"], "display_values": {"hash": "elm"}, "action": "oak", "trusted_match": false, "expected": "quarantine"},
+    {"name": "wrong_warning_source", "item": "oak", "warning": ["hash", "source", "size"], "display_values": {"source": "file:another"}, "action": "oak", "trusted_match": false, "expected": "quarantine"},
+    {"name": "wrong_warning_size", "item": "oak", "warning": ["hash", "source", "size"], "display_values": {"size": 300}, "action": "oak", "trusted_match": false, "expected": "quarantine"},
+    {"name": "explicit_item", "item": "oak", "warning": ["hash", "source", "size"], "action": "oak", "trusted_match": false, "expected": "provisional"},
+    {"name": "trusted_size_and_hash", "item": "oak", "warning": [], "action": null, "trusted_match": true, "expected": "canonical"}
+  ],
+  "storage": [
+    {"name": "retention", "items": [{"item": "oak", "age_days": 31, "pinned": false}, {"item": "elm", "age_days": 29, "pinned": false}, {"item": "ash", "age_days": 40, "pinned": true}], "settings": {}, "expected_kept": ["elm", "ash"], "expected_evicted": ["oak"]},
+    {"name": "byte_limit", "items": [{"item": "oak", "age_days": 3, "pinned": false}, {"item": "elm", "age_days": 1, "pinned": false}, {"item": "ash", "age_days": 2, "pinned": false}], "settings": {"max_bytes": 6}, "expected_kept": ["elm", "ash"], "expected_evicted": ["oak"]},
+    {"name": "item_limit", "items": [{"item": "oak", "age_days": 3, "pinned": false}, {"item": "elm", "age_days": 1, "pinned": false}, {"item": "ash", "age_days": 2, "pinned": false}], "settings": {"max_items": 1}, "expected_kept": ["elm"], "expected_evicted": ["oak", "ash"]},
+    {"name": "at_both_limits", "items": [{"item": "oak", "age_days": 3, "pinned": false}, {"item": "elm", "age_days": 1, "pinned": false}, {"item": "ash", "age_days": 2, "pinned": false}], "settings": {"max_bytes": 9, "max_items": 3}, "expected_kept": ["oak", "elm", "ash"], "expected_evicted": []},
+    {"name": "pinned_oldest", "items": [{"item": "oak", "age_days": 40, "pinned": true}, {"item": "elm", "age_days": 8, "pinned": false}, {"item": "ash", "age_days": 2, "pinned": false}], "settings": {"max_items": 2}, "expected_kept": ["oak", "ash"], "expected_evicted": ["elm"]},
+    {"name": "custom_retention", "items": [{"item": "oak", "age_days": 3, "pinned": false}, {"item": "elm", "age_days": 1, "pinned": false}, {"item": "ash", "age_days": 2, "pinned": false}], "settings": {"retention_days": 1.5}, "expected_kept": ["elm"], "expected_evicted": ["oak", "ash"]},
+    {"name": "pins_fill_quota", "items": [{"item": "oak", "age_days": 80, "pinned": true}, {"item": "elm", "age_days": 50, "pinned": true}, {"item": "ash", "age_days": 0, "pinned": false}], "settings": {"max_bytes": 6}, "expected_kept": ["oak", "elm"], "expected_evicted": ["ash"]}
+  ],
+  "conflicts": [
+    {"name": "newer_lower_trust", "destination": "phrases/v1/phrases-v1.json", "claims": [{"item": "oak", "trust": "user_pin", "arrival": 1}, {"item": "elm", "trust": "signed", "arrival": 2}, {"item": "ash", "trust": "other", "arrival": 3}], "user_choice": null, "expected_tiers": [["oak"], ["elm"], ["ash"]], "held_before_choice": ["ash", "elm", "oak"], "expected_selected": null},
+    {"name": "signed_over_other", "destination": "phrases/v1/phrases-v1.json", "claims": [{"item": "oak", "trust": "other", "arrival": 2}, {"item": "elm", "trust": "signed", "arrival": 1}], "user_choice": null, "expected_tiers": [["elm"], ["oak"]], "held_before_choice": ["elm", "oak"], "expected_selected": null},
+    {"name": "equal_signed_old_first", "destination": "phrases/v1/phrases-v1.json", "claims": [{"item": "oak", "trust": "signed", "arrival": 1}, {"item": "elm", "trust": "signed", "arrival": 2}], "user_choice": null, "expected_tiers": [["elm", "oak"]], "held_before_choice": ["elm", "oak"], "expected_selected": null},
+    {"name": "equal_signed_new_first", "destination": "phrases/v1/phrases-v1.json", "claims": [{"item": "elm", "trust": "signed", "arrival": 1}, {"item": "oak", "trust": "signed", "arrival": 2}], "user_choice": null, "expected_tiers": [["elm", "oak"]], "held_before_choice": ["elm", "oak"], "expected_selected": null},
+    {"name": "operator_resolves", "destination": "phrases/v1/phrases-v1.json", "claims": [{"item": "oak", "trust": "signed", "arrival": 1}, {"item": "elm", "trust": "signed", "arrival": 2}], "user_choice": "oak", "expected_tiers": [["elm", "oak"]], "held_before_choice": ["elm", "oak"], "expected_selected": "oak"}
+  ]
+}

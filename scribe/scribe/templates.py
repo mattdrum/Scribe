@@ -560,10 +560,9 @@ def build_pack():
 
 
 def manifest() -> dict:
-    """The palette manifest the viewer/editor loads (templates, themes, blocks, slot registry): the committed
-    ``spec/starter/starter-pack-v1.json`` when present, else built from the code."""
-    mfs = sorted(TR._find_dir().glob("starter-pack-v*.json"))
-    return json.loads(mfs[-1].read_text()) if mfs else build_pack()[0]
+    """The installed palette manifest used by the viewer and editor."""
+    return TR.load_pack().manifest
+
 
 
 def _main(argv):

@@ -3,12 +3,10 @@
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 import csv
-from pathlib import Path
-import subprocess
 import sys
 
 from rig_trials import FS, PROFILES, errors, np, packet_for, synthesize
-from cost import block
+from quill.modem.hf250 import receive
 from watterson import fading
 
 POLICIES = ("stock", "marker", "dd", "cascade")
@@ -49,26 +47,16 @@ class TransferClock:
             self.next_part()
 
 
-def outcome(proc, iq, p):
-    proc.stdin.write(block(iq, p))
-    proc.stdin.flush()
-    line = proc.stdout.readline().decode()
-    if not line:
-        raise RuntimeError("native replay exited")
-    stage, _, _, _, raw = line.strip().split(",")
-    if raw and bytes.fromhex(raw) != p:
+def bank(iq, packet):
+    out = receive(iq, len(packet))
+    tracking = receive(iq, len(packet), policy="dd") if out.stage == "marker" else out
+    if any(r.raw is not None and r.raw != packet for r in (out, tracking)):
         raise ValueError("incorrect CRC-valid frame")
-    return stage
-
-
-def bank(proc, dd_proc, iq, p):
-    s = outcome(proc, iq, p)
-    dd = outcome(dd_proc, iq, p) if s == "Marker" else s
     return dict(
-        stock=s == "Stock",
-        marker=s in ("Stock", "Marker"),
-        dd=dd in ("Stock", "Tracking"),
-        cascade=s in ("Stock", "Marker", "Tracking"),
+        stock=out.stage == "stock",
+        marker=out.stage in ("stock", "marker"),
+        dd=tracking.raw is not None,
+        cascade=out.raw is not None,
     )
 
 
@@ -88,7 +76,7 @@ def channel(wave, profile, rig, seed, reverse, slot):
 
 
 def one(task):
-    binary, name, i = task
+    name, i = task
     payload, rig, link = np.random.SeedSequence([735129, i]).spawn(3)
     rng = np.random.default_rng(payload)
     packets = [packet_for(m, rng) for m in ("HF250", "ack15")]
@@ -99,38 +87,28 @@ def one(task):
         for policy in POLICIES
         for size in SIZES
     }
-    with (
-        subprocess.Popen(
-            [binary, "-", "cascade"], stdin=subprocess.PIPE, stdout=subprocess.PIPE
-        ) as proc,
-        subprocess.Popen([binary, "-", "dd"], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as dd,
-    ):
-        try:
-            for tick, seeds in enumerate(link.spawn(77)):
-                if all(x.done is not None for x in clocks.values()):
-                    break
-                start = tick * SLOT
-                fw, rv = seeds.spawn(2)
-                links = [
-                    channel(waves[k], name, rig, s, bool(k), start + (19.116 if k else 0.0))
-                    for k, s in enumerate((fw, rv))
-                ]
-                for db in (-6, 6):
-                    live = {k: x for k, x in clocks.items() if k[0] == db and x.done is None}
-                    if not live:
-                        continue
-                    scale = np.sqrt(FS / (2500 * 10 ** (db / 10)))
-                    sig, n = links[0]
-                    data = bank(proc, dd, sig + scale * n, packets[0])
-                    ack = dict.fromkeys(POLICIES, False)
-                    if any(data[p] for _, p, _ in live):
-                        sig, n = links[1]
-                        ack = bank(proc, dd, sig + scale * n, packets[1])
-                    for (_, p, _), x in live.items():
-                        x.slot(data[p], ack[p], start)
-        finally:
-            proc.stdin.close()
-            dd.stdin.close()
+    for tick, seeds in enumerate(link.spawn(77)):
+        if all(x.done is not None for x in clocks.values()):
+            break
+        start = tick * SLOT
+        fw, rv = seeds.spawn(2)
+        links = [
+            channel(waves[k], name, rig, s, bool(k), start + (19.116 if k else 0.0))
+            for k, s in enumerate((fw, rv))
+        ]
+        for db in (-6, 6):
+            live = {k: x for k, x in clocks.items() if k[0] == db and x.done is None}
+            if not live:
+                continue
+            scale = np.sqrt(FS / (2500 * 10 ** (db / 10)))
+            sig, n = links[0]
+            data = bank(sig + scale * n, packets[0])
+            ack = dict.fromkeys(POLICIES, False)
+            if any(data[p] for _, p, _ in live):
+                sig, n = links[1]
+                ack = bank(sig + scale * n, packets[1])
+            for (_, p, _), x in live.items():
+                x.slot(data[p], ack[p], start)
     assert all(x.done is not None for x in clocks.values())
     return [
         (name, i, db, p, size, int(x.done >= 0), round(x.done, 3)) for (db, p, size), x in clocks.items()
@@ -139,7 +117,6 @@ def one(task):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("binary", type=Path)
     p.add_argument("profile", choices=PROFILES)
     p.add_argument("--draws", type=int, default=256)
     p.add_argument("--jobs", type=int, default=4)
@@ -147,6 +124,6 @@ if __name__ == "__main__":
     w = csv.writer(sys.stdout, lineterminator="\n")
     w.writerow("profile draw db policy bytes delivered rx_s".split())
     with ProcessPoolExecutor(a.jobs) as pool:
-        for rows in pool.map(one, ((a.binary.resolve(), a.profile, i) for i in range(a.draws))):
+        for rows in pool.map(one, ((a.profile, i) for i in range(a.draws))):
             w.writerows(rows)
             sys.stdout.flush()

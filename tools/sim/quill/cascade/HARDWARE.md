@@ -24,37 +24,31 @@ The logger estimates frequency in one-second Hann-windowed blocks by three-bin l
 
 Use the same commit and fixtures on both devices. Record model, OS, temperature, governor, battery state, compiler target and software version. Run each process three times after cooling. Report medians per group and peak RSS per policy. The benchmark uses files only.
 
-For comparable Package F results, prepare the benchmark once on a host with Python 3.12, NumPy 2.5.5, SciPy 1.18.1 and Numba 0.68.1. The file contains 38 local test records, including six warm-up records. The CSV index supplies the expected bytes and identifies 32 timed records.
+Use the checkout at the reviewed PR head on each machine. The following commands assume a fresh working directory. Both machines run the same Python reference and use the existing simulated IQ generator.
+
+On 64-bit Raspberry Pi OS:
 
 ```sh
-export OPENBLAS_NUM_THREADS=1
-python tools/sim/quill/cascade/cost.py prepare /tmp/hf250-f --platform fixture-builder
+sudo apt-get update
+sudo apt-get install -y git time python3-numpy python3-scipy python3-numba
+git clone --branch side-r1/hf250-stress --single-branch https://github.com/mattdrum/Scribe.git Scribe-F
+cd Scribe-F
+sh tools/sim/quill/cascade/time-device.sh physical-pi
 ```
 
-On a Pi with a 64-bit userspace and Rust installed, copy the fixture directory to `/tmp/hf250-f` and run from the same checkout:
+On a 64-bit ARM Android phone, run in Termux. The second command installs an ARM64 Debian userland. CPU execution is native to the phone. PRoot adds system-call overhead, so identify the result as Android/PRoot. The reference Python stack needs no Android app build.
 
 ```sh
-cargo build --locked --release --manifest-path quill/hf250-rx/Cargo.toml
-rx=quill/hf250-rx/target/release/hf250-replay
-for p in stock marker dd cascade; do
-    /usr/bin/time -v -o "/tmp/hf250-f/pi-$p.rss" "$rx" /tmp/hf250-f/timing.bin "$p" --timing > "/tmp/hf250-f/pi-$p.csv"
-done
+pkg install -y proot-distro
+proot-distro install debian
+proot-distro login debian -- bash -lc '
+  set -eu
+  apt-get update
+  apt-get install -y git time python3-numpy python3-scipy python3-numba
+  git clone --branch side-r1/hf250-stress --single-branch https://github.com/mattdrum/Scribe.git Scribe-F
+  cd Scribe-F
+  sh tools/sim/quill/cascade/time-device.sh physical-android-proot
+'
 ```
 
-For a recent ARM64 Android phone with USB debugging, install the Android NDK on a Linux x86_64 build host. Set `ANDROID_NDK_HOME` to that installed NDK, connect the handset with ADB and select it with `ANDROID_SERIAL` if several are present. ADB copies an **offline file benchmark** to the phone. This does not use audio, USB radio or antenna hardware.
-
-```sh
-rustup target add aarch64-linux-android
-export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
-cargo build --locked --release --target aarch64-linux-android --manifest-path quill/hf250-rx/Cargo.toml
-adb shell getprop ro.product.cpu.abi
-adb shell mkdir -p /data/local/tmp/hf250-f
-adb push quill/hf250-rx/target/aarch64-linux-android/release/hf250-replay /data/local/tmp/hf250-f/rx
-adb push /tmp/hf250-f/timing.bin /data/local/tmp/hf250-f/timing.bin
-adb shell chmod 755 /data/local/tmp/hf250-f/rx
-for p in stock marker dd cascade; do
-    adb shell /data/local/tmp/hf250-f/rx /data/local/tmp/hf250-f/timing.bin "$p" --timing > "/tmp/hf250-f/phone-$p.csv"
-done
-```
-
-The native output columns are stage, total attempts, input onset, wall microseconds, accepted frame hex, thread CPU nanoseconds and peak process KiB. CPU and peak memory read Linux procfs on the device. A blank field means that the kernel withheld the counter. Join by row order to `timing-index.csv`, omit draw −1 and 0, and compare decoded hex with the index. For the Python implementation use `cost.py python /tmp/hf250-f --platform physical-pi --policy cascade` and repeat for the other policies. Each new command starts a fresh process.
+The runner prints the exact Git SHA, architecture, kernel and dependency versions into the output directory. Its default directory is `$HOME/hf250-bench/PLATFORM`. If comparing a later branch head to this report, check out the report’s tested commit before starting. Debian package versions can differ from the pinned Linux CI environment. Keep the recorded versions with the results. Per-burst CSVs contain total CPU and wall milliseconds, attempt count, correctness and process peak KiB. The separate GNU time logs include process startup and JIT. Each policy runs in a fresh process three times. The eight measured draws per group follow clean and stressed warm-up captures.

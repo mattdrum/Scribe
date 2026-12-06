@@ -23,13 +23,12 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install numpy==2.5.5 scipy==1.18.1 numba==0.68.1
-      - run: cargo build --release --locked --manifest-path quill/hf250-rx/Cargo.toml
       - name: Simulate one station pair per object, including the ACK clock
         env:
           PROFILE: ${{ matrix.profile }}
         run: |
           set -euo pipefail
-          python tools/sim/quill/cascade/persistent.py quill/hf250-rx/target/release/hf250-replay "$PROFILE" > "$RUNNER_TEMP/$PROFILE.csv"
+          python tools/sim/quill/cascade/persistent.py "$PROFILE" > "$RUNNER_TEMP/$PROFILE.csv"
           python - "$RUNNER_TEMP/$PROFILE.csv" <<'PY'
           import collections, csv, hashlib, pathlib, sys
           path=pathlib.Path(sys.argv[1])

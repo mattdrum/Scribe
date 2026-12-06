@@ -298,7 +298,3 @@ mod qr_ref {
         }
     }
 }
-
-/// Native scheduled 2 kHz HF250 file receiver (compact DATA and ACK).
-#[cfg(not(target_arch = "wasm32"))]
-pub use quill_hf250_rx as hf250;

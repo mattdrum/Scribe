@@ -56,7 +56,7 @@ checks the digests below.
 
 ```digests
 f6851235d6d5987d1f6489ee2091964ed30fa982d4c58cba6f49026f7717f650  conformance/SHA256SUMS
-5cae2827549039751f0c680bf2088b2dc6d3575f2b82a60a6c233a77f2e0b3e1  app/core/Cargo.lock
+509a2153482010b3d14ce2c49521babe861100979eae7d8341b115067abd09cf  app/core/Cargo.lock
 4f982cb6d5edc45b7b5701e2965e3035691277c1f63c2476b3259a5d68d7a8d3  scribe/constraints-alpha.txt
 3cdd96c6809cda5a2b3fe11fd5db935516a67055479d1ca028e8c0ee47fef97f  scribe/dict/scribe_std_4k.zdict
 ```

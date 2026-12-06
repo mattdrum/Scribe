@@ -3,7 +3,6 @@ on:
   push:
     branches: [side-r1/hf250-stress]
     paths:
-      - quill/hf250-rx/**
       - quill/modem/hf250*.py
       - quill/modem/test_hf250.py
       - tools/sim/quill/cascade/*.py
@@ -29,20 +28,15 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install numpy==2.5.5 scipy==1.18.1 numba==0.68.1 pytest
-      - name: Compile the native receive-only decoder
-        run: cargo build --locked --release --manifest-path quill/hf250-rx/Cargo.toml
       - name: Check the shared IQ vectors in Python
         run: python -m pytest -q quill/modem/test_hf250.py
-      - name: Time both implementations in fresh native processes
+      - name: Time the Python reference on native hardware
         run: |
           set -euo pipefail
           uname -m
           lscpu
           script=tools/sim/quill/cascade/cost.py
-          native=quill/hf250-rx/target/release/hf250-replay
           python "$script" prepare "$RUNNER_TEMP/iq" --platform "$PLATFORM"
-          for backend in python rust; do
-            for policy in stock marker dd cascade; do
-              python "$script" "$backend" "$RUNNER_TEMP/iq" --platform "$PLATFORM" --policy "$policy" --binary "$native"
-            done
+          for policy in stock marker dd cascade; do
+            python "$script" python "$RUNNER_TEMP/iq" --platform "$PLATFORM" --policy "$policy"
           done

@@ -1,4 +1,3 @@
-mod hf250;
 use std::fs::File;
 use std::io::{self, Read};
 use std::path::PathBuf;
@@ -75,7 +74,7 @@ fn base64_encode(bytes: Vec<u8>) -> String {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_scribefm::init())
-        .invoke_handler(tauri::generate_handler![opened_file, hf250::receive_hf250])
+        .invoke_handler(tauri::generate_handler![opened_file])
         .run(tauri::generate_context!())
         .expect("SCRIBE viewer");
 }

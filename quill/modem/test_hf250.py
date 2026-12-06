@@ -1,4 +1,4 @@
-"""Reproduce all native-stage witnesses through the Python receiver's actual CRC path."""
+"""Exercise the Python reference using replayable PCM16 stage witnesses."""
 
 import gzip
 import json

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from parity import records
+from rig_trials import inputs_for_draw
 from quill.modem.hf250 import receive
 
 OUT = Path(__file__).resolve().parents[4] / "quill/modem/fixtures/hf250-cascade"
@@ -16,12 +16,11 @@ def main():
     OUT.mkdir(exist_ok=True)
     fixtures = {}
     for i in range(128):
-        for (name, db, mode), expected, record in records(
+        for name, db, mode, expected, iq in inputs_for_draw(
             i, ("combined", "warmup", "wander", "cold718_path")
         ):
             if not any(m == mode and (s, m) not in fixtures for s, m in WANTED):
                 continue
-            iq = np.frombuffer(record, offset=10, dtype="<c16")
             raw = np.rint(iq.view("<f8") * (24000 / np.max(abs(iq)))).astype("<i2")
             pcm = raw.astype(float).view(np.complex128) / 32768
             r = receive(pcm, len(expected))

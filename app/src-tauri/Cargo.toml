@@ -13,7 +13,6 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2.1", features = [] }
 
 [dependencies]
-quill-hf250-rx = { path = "../../quill/hf250-rx" }
 tauri = { version = "2.1", features = [] }
 tauri-plugin-scribefm = { path = "../fm-plugin" }
 serde = { version = "1", features = ["derive"] }

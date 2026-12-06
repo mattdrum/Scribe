@@ -9,8 +9,7 @@ from scipy.ndimage import median_filter
 from scipy.signal import resample_poly
 
 from .phy import RATE as FS
-from .hf250_ldpc import information
-from flutter import COMPACT_WIRE, PRE_LEN, modem
+from flutter import COMPACT_WIRE, PRE_LEN, decode, modem
 from framing import BLOCK, GM, hdr_decode, header_symbols, post, pre, rx
 from no_net import COMPACT_HEART_BYTES, HEART
 from quill_phy import rrc
@@ -84,7 +83,7 @@ def body(y, start, carrier, wire, binding):
     soft, _ = rx.rx_gmsk(y, m.gm, m.lay, start, carrier, 600, PRE_LEN, m.nhdr, track=False)
     llr = np.empty_like(soft)
     llr[m.perm] = soft
-    bits, ok = information(m.code.H, llr)
+    bits, _, ok = decode(m.code.H, np.clip(llr, -30, 30), 60)
     if not ok:
         return None, "fec"
     raw = np.packbits(bits[: m.code.k]).tobytes()

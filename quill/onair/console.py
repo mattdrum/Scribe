@@ -23,18 +23,18 @@ import uuid
 
 import numpy as np
 
-from . import audio, guard, logbook, profiles
+from . import announcement, audio, guard, logbook, profiles
 from quill.modem.lanes import scan, COMPACT_WIRE
 from quill.modem.station import Receiver
 from no_net import ADDRESS, DIRECT, REPLY, Heartbeat, Message, read_call
 from transport import ACK, COMPACT, CRC
 
-COMMANDS = """arm | disarm | quit
+COMMANDS = """settings | testing on|off | arm | disarm | quit
 peer NET SOURCE                     select a locally agreed station binding
 load DEST FIRST_OBJECT TEXT_FILE    prepare a readable directed message
 load-scribe DEST FIRST_OBJECT FILE   prepare a validated binary SCRIBE stream
 auto-ack CALL LANE | auto-ack off    authorize a locally controlled interrogator
-listen LANE data|ack [final]         receive one 26-second grant, final closes an auto reply
+listen LANE data|ack|id [final]         receive one 26-second grant, final closes an auto reply
 send BURST_ID LANE data INDEX [final]   one prepared fragment
 send BURST_ID LANE ack|identity|tone|two-tone [final]
 send BURST_ID LANE id              identify and close the local communication
@@ -200,6 +200,7 @@ class Console:
         self.used = set()
         self.armed = False
         self.auto_peer = None
+        self.id_options = announcement.Settings()
         self.lockout = False
         self.used_s = 0.0
         self.start = time.monotonic()
@@ -244,17 +245,42 @@ class Console:
 
     def listen(self, lane, mode, final=False):
         reply = None
-        wire = {"data": COMPACT_WIRE, "ack": ACK.size + CRC.size}[mode]
+        wire = {"data": COMPACT_WIRE, "ack": ACK.size + CRC.size, "id": None}[mode]
         if mode == "data":
             self.ack = None
         first = round(time.monotonic() * audio.RATE)
-        iq = audio.to_iq(record(self.cfg, 26))
+        iq = audio.to_iq(record(self.cfg, 48 if mode == "id" else 26))
         for received in scan(
-            iq, first, self.binding, scheduled_lanes={lane: wire}, peer=self.rx.carrier
+            iq,
+            first,
+            self.binding,
+            scheduled_lanes={lane: wire} if wire else None,
+            peer=self.rx.carrier if wire else None,
         ):
-            if received.lane != lane or len(received.raw) != wire:
+            if received.lane != lane or (wire and len(received.raw) != wire):
+                continue
+            if mode == "id" and len(received.raw) not in (
+                *announcement.announce.LENGTHS,
+                16,
+                28,
+            ):
                 continue
             event = self.rx.accept(received)
+            if event["kind"] == "announcement":
+                print(
+                    announcement.display(event["text"])
+                    if sys.stdout.isatty()
+                    else event["text"]
+                )
+                self.log(
+                    "rx-announcement",
+                    lane=lane,
+                    mode="id",
+                    burst=f"rx-{received.tick}",
+                    result="decoded",
+                    state=event["text"],
+                    snr_db=received.snr_db,
+                )
             if event["kind"] == "data":
                 self.ack = event["ack"]
                 if self.eligible_reply(event, lane):
@@ -344,6 +370,47 @@ class Console:
                 return
             override = reason[9:].strip()
             self.log("busy-override", override=override, **common)
+        if mode == "id" or placement != "none":
+            trailer = self.id_options.trailer(self.cfg["call"], lane)
+            if trailer is not None:
+                extra_samples = audio.pcm(
+                    mode,
+                    lane,
+                    self.cfg["call"],
+                    packet,
+                    id_at=placement,
+                    trailer=trailer,
+                )
+                seconds = len(extra_samples) / audio.RATE
+                remaining = min(
+                    self.cfg["burst_limit_s"],
+                    guard.BURST_CAP,
+                    self.cfg["session_limit_s"] - self.used_s,
+                    self.start + self.cfg["wall_limit_s"] - time.monotonic(),
+                )
+                fits = seconds + 0.25 <= remaining and self.cfg.get("ptt") != "vox"
+                if (
+                    fits
+                    and self.id_epoch is not None
+                    and placement not in ("start", "both")
+                ):
+                    fits = time.monotonic() - self.id_epoch + seconds < 600
+                if fits:
+                    edges = audio.spectrum(extra_samples)
+                    fits = (
+                        max(edges.width, edges.obw99) <= 2800
+                        and (not automatic or edges.width <= 500)
+                        and self.args.segment_low <= self.args.dial_hz + edges.low
+                        and self.args.dial_hz + edges.high <= self.args.segment_high
+                    )
+                if fits:
+                    samples, duration = extra_samples, seconds
+                else:
+                    self.log(
+                        "announcement-skipped",
+                        state="announcement did not fit",
+                        **common,
+                    )
         limit = min(
             self.cfg["burst_limit_s"],
             self.cfg["session_limit_s"] - self.used_s,
@@ -399,9 +466,46 @@ class Console:
             **common,
         )
 
+    def show_settings(self):
+        if not self.id_options.testing:
+            print("Normal station mode. Testing mode is off.")
+            return
+        option = self.id_options
+        sample = announcement.render(self.cfg["call"], 4, option.text, option.wpm)
+        print(
+            f"TESTING MODE · Announce with station ID {'on' if option.enabled else 'off'}"
+            f" · {option.wpm} WPM · adds {len(sample)/audio.RATE:.2f} s per ID"
+        )
+        print('announce on|off [WPM ["SHORT TEXT"]] · testing off')
+
     def command(self, words):
         cmd, *a = words
-        if cmd == "arm" and not a:
+        if cmd == "settings" and not a:
+            self.show_settings()
+        elif cmd == "testing" and a in (["on"], ["off"]):
+            self.id_options = announcement.Settings()
+            if (
+                a == ["on"]
+                and local_console()
+                and input("Experimental Testing mode. Type TESTING: ") == "TESTING"
+            ):
+                self.id_options.testing = True
+            self.show_settings()
+        elif cmd == "announce" and self.id_options.testing:
+            if not a or a[0] not in ("on", "off") or len(a) > 3:
+                raise ValueError('announce on|off [WPM ["SHORT TEXT"]]')
+            preferences = self.cfg.get("id_preferences", {})
+            speed = (
+                int(a[1])
+                if len(a) >= 2
+                else preferences.get("wpm", self.id_options.wpm)
+            )
+            text = (
+                a[2] if len(a) == 3 else preferences.get("text", self.id_options.text)
+            )
+            self.id_options.configure(a[0] == "on", text, speed, self.cfg["call"])
+            self.show_settings()
+        elif cmd == "arm" and not a:
             self.disarm()
             if self.lockout or not local_console():
                 raise ValueError(
@@ -471,7 +575,7 @@ class Console:
             print(len(self.frames), "fragments indexed from zero")
         elif cmd == "listen":
             if len(a) not in (2, 3) or (len(a) == 3 and a[1:] != ["data", "final"]):
-                raise ValueError("listen LANE data|ack [final]")
+                raise ValueError("listen LANE data|ack|id [final]")
             lane, mode = a[:2]
             if not 0 <= int(lane) < 9:
                 raise ValueError("invalid lane")
@@ -563,7 +667,8 @@ def main():
     print("RX · DISARMED\n" + COMMANDS)
     while True:
         try:
-            line = shlex.split(input("ARMED> " if c.armed else "RX> "))
+            banner = "TESTING MODE · " if c.id_options.testing else ""
+            line = shlex.split(input(banner + ("ARMED> " if c.armed else "RX> ")))
             if line == ["quit"]:
                 if c.open_exchange:
                     print(

@@ -1,0 +1,32 @@
+# Proposed ADR — optional HF250 station ID announcement in Testing mode
+
+**Status:** draft for review. The experimental implementation is confined to deliberate local Testing mode. No V1 allocation is accepted by this proposal.
+
+## Operation
+
+The station starts each process in normal mode. On the active terminal select `testing on` and confirm `TESTING`, then use `announce on [WPM ["SHORT TEXT"]]`. The prompt displays TESTING MODE. `settings` reports the complete additional airtime per ID. `testing off` clears the selection. A private station file may provide `id_preferences` with `text` and `wpm`. It cannot enable the mode or the announcement. Outside Testing mode its setting is hidden. The legal call is read from the station’s private configuration.
+
+A closing or due periodic ID keeps its original CW call. A selected announcement adds seven Morse units of silence, the Morse line `DE <CALL> QUILL INFO GITHUB.COM/MATTDRUM/SCRIBE` by default, 0.2 s silence and the ASCII identity record described below. These samples share the ordinary keyed buffer, PTT owner and deadline. No additional grant, trigger or PTT request exists. The option applies to each existing ID placement, including both if two are due. Custom text replaces the portion after the call. Use 1–48 uppercase printable Morse-compatible characters, single internal spaces, at 12–35 WPM (default 20). CW identification itself remains at its ordinary speed and level. A peer may receive the public information field even while operating in normal mode.
+
+The station prefers opportunities with sufficient room, usually the already scheduled standalone/closing ID. The full emission must meet the −26 dB limit for its control mode, RF segment edges, configured burst limit (maximum 45 s), remaining session budget and ID deadline. On overflow, transmit the ordinary buffer unchanged and record `announcement did not fit` on the same burst ID. The VOX path uses the ordinary buffer because unmeasured VOX hang could rekey across silence in the extension. A busy channel, disarming or hardware fault still blocks the ordinary emission.
+
+| Default message at 20 WPM | Added duration | Total standalone duration |
+|---|---:|---:|
+| W1AW | 39.024 s | 42.290 s |
+| WA4XAB | 39.984 s | 44.316 s |
+
+These are generated audio measurements. The default 99%-power and −26 dB spectrum for a normal ID is in H’s bandwidth table. With the default announcement the standalone −26 dB width reached 298.83 Hz over the two example calls and nine lanes. The implementation also checks the actual PCM when considering each announcement. Radio-chain timing, VOX hang and spectral purity require conducted qualification.
+
+## Proposed ID record and compatibility
+
+Ordinary identity, ACK and DATA framing stay byte-identical. A supporting receiver recognizes a supplementary identity record in the same keyed emission. Legacy receivers can still decode the preceding baseline frame and CW. They ignore the unknown protected information length. Reusing the legacy 28-byte identity would change its CRC or field meaning for old receivers. Encoding the URI as a normal directed DATA message could trigger an ACK. A distinct identity record avoids training the peer or eliciting a response.
+
+| Field | Encoding |
+|---|---|
+| Experimental type | One octet, 0x41 |
+| Text length | One unsigned octet, exact number of following ASCII octets |
+| Information | Literal `DE `, valid local call, one space, text. No terminator |
+| Integrity | Big-endian CRC-32/ISO-HDLC over type, length and information |
+| Padding and PHY | Zero-fill to the smallest sufficient information length in {64,80}. Existing protected length, FEC, pilots and HF250 modulation. Reject other tags, malformed text, CRC failure, noncanonical length and nonzero fill |
+
+The field receiver uses `listen LANE id` for a 48 s observation, enough for one complete 45 s closing burst with a short noise prefix. The file receiver recognizes the same record on the normal discovery path. The console logs canonical ASCII in the per-burst CSV under `event=rx-announcement` and `state`. Terminal hyperlinks use a displayed HTTP(S) destination and never open a browser automatically. Review the field allocation and demonstration code together. [Vectors](../../conformance/proposals/quill-id-info.json) · [Wire parser](../../quill/modem/announce.py) · [Mocked bench and receiver replay](../../quill/onair/test_announcement.py)

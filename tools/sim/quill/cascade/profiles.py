@@ -17,11 +17,13 @@ def curve(t, rig, params):
     return 200 * amplitude * np.exp(-t / tau)
 
 
-def errors(t, profile, rng, reverse, slot):
+def errors(t, profile, rng, reverse, slot, rf_hz=RF_HZ):
     # Recreate the same station pair on the reverse link; continue their clocks.
     rig = "digital" if profile.startswith("digital") else "cold718"
     params = [(rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(180, 900)) for _ in range(2)]
     differential = curve(t + slot, rig, params[0]) - curve(t + slot, rig, params[1])
+    if rig == "digital":
+        differential *= rf_hz / RF_HZ
     if rig == "cold718" and "blind" not in profile:
         # Once-only manual centering at the DATA slot start, retained for its ACK.
         differential -= curve(0, rig, params[0]) - curve(0, rig, params[1])
@@ -31,7 +33,7 @@ def errors(t, profile, rng, reverse, slot):
     if profile.endswith("_path"):
         phase = rng.uniform(-np.pi, np.pi)
         period = rng.uniform(600, 3600)
-        differential += 1.5 * np.sin(phase + (t + slot) * 2 * np.pi / period)
+        differential += 1.5 * (rf_hz / RF_HZ) * np.sin(phase + (t + slot) * 2 * np.pi / period)
     return differential
 
 

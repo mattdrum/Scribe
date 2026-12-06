@@ -33,7 +33,10 @@ def acquire(y, search_s=3.0, fmax=30.0, *, template=None):
         m = es / ((ea - es) / 6 + 1e-30)
         i = int(np.argmax(m))
         if m[i] > best[0]: best = (m[i], i, b)
-    metric, i0, b0 = best
+    return refine_acquisition(y, template, *best)
+
+
+def refine_acquisition(y, template, metric, i0, b0):
     # fine timing/frequency: semi-coherent (4 x 0.28 s segments) correlation with the known
     # phase-continuous preamble, then full coherent refinement (parabolic interpolation)
     nseg4 = 4; Ls = PRE_LEN // nseg4

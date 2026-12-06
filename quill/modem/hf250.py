@@ -1,5 +1,6 @@
 """Receive scheduled HF250 compact DATA and ACK from bounded 2 kHz complex IQ windows."""
 
+from dataclasses import dataclass
 from functools import lru_cache
 from typing import NamedTuple
 
@@ -153,7 +154,76 @@ class Result(NamedTuple):
     attempts: int
 
 
-def receive(samples, wire=None, binding=(1, 1), *, policy="cascade"):
+@dataclass
+class PeerCarrier:
+    """Local receiver history for one peer and RF channel, in physical Hz and seconds."""
+    first_scan_used: bool = False
+    time_s: float | None = None
+    frequency_hz: float = 0.0
+    rate_hz_s: float = 0.0
+
+    def predict(self, time_s):
+        if self.time_s is None:
+            return 0.0
+        return self.frequency_hz + self.rate_hz_s * max(0.0, time_s - self.time_s)
+
+    def observe(self, time_s, frequency_hz, marker_rate):
+        if self.time_s is not None:
+            if time_s <= self.time_s:
+                return
+            rate = (frequency_hz - self.frequency_hz) / (time_s - self.time_s)
+        else:
+            rate = marker_rate
+        self.time_s, self.frequency_hz = time_s, frequency_hz
+        self.rate_hz_s = float(np.clip(rate, -1.25, 1.25))
+
+
+# Thresholds refer to the seven-tone energy ratio over all searched offsets and onsets.
+WIDE_THRESHOLD = 2.35
+TRACK_THRESHOLD = 2.25
+
+
+@njit(cache=True)
+def coarse_peak(energy, tones, nstart, radius):
+    # Each column of the transposed STFT is a time frame. Sum the same seven
+    # comparison tones as the stock receiver, in contiguous time-order slices.
+    nf, frames = energy.shape
+    hop_symbols = rx.PRE_SPS // rx.HOP
+    best = (-1.0, 0, 0)
+    for b in range(-radius, radius + 1):
+        all_tones = np.zeros(frames)
+        for relative in rx.TB7:
+            all_tones += energy[(b + relative) % nf]
+        selected = np.zeros(nstart)
+        total = np.zeros(nstart)
+        for k, tone in enumerate(tones):
+            start = k * hop_symbols
+            selected += energy[(b + rx.TB7[tone]) % nf, start:start+nstart]
+            total += all_tones[start:start+nstart]
+        ratio = selected / ((total - selected) / 6.0 + 1e-30)
+        i = np.argmax(ratio)
+        if ratio[i] > best[0]:
+            best = (ratio[i], i, b)
+    return best
+
+
+def acquisition_peak(y, wide):
+    search = min(3.0, (len(y) - PRE_LEN - 100) / FS)
+    nstart = int(search * FS) // rx.HOP
+    segment = y[:int(search * FS) + PRE_LEN]
+    windows = np.lib.stride_tricks.sliding_window_view(segment, rx.PRE_SPS)[::rx.HOP]
+    energy = np.ascontiguousarray((abs(np.fft.fft(windows, rx.NF, axis=1)) ** 2).T)
+    # One digital FFT bin is 1.25 physical Hz after decimation.
+    return coarse_peak(energy, rx.PRE_TONES, nstart, int((400 if wide else 30) / 1.25))
+
+
+def shifted(samples, hz):
+    if not hz:
+        return samples
+    return samples * np.exp(-2j * np.pi * hz / FS * np.arange(len(samples)))
+
+
+def receive(samples, wire=None, binding=(1, 1), *, policy="cascade", peer=None, time_s=0.0):
     """Share one acquisition across at most three attempts. A grant may supply the wire length."""
     if (wire is not None and wire not in SUPPORTED) or policy not in (
         "stock",
@@ -168,11 +238,39 @@ def receive(samples, wire=None, binding=(1, 1), *, policy="cascade"):
         return Result(None, None, "window", 0)
     if not np.isfinite(samples).all():
         return Result(None, None, "window", 0)
-    y = resample_poly(samples, 1, 2, window=("kaiser", 9))
-    search = min(3.0, (len(y) - PRE_LEN - 100) / FS)
-    metric, start, carrier = rx.acquire(y, template=pre(True), search_s=search)
-    if metric < 2.15 or start <= 400:
+    if peer is None:
+        y = resample_poly(samples, 1, 2, window=("kaiser", 9))
+        search = min(3.0, (len(y) - PRE_LEN - 100) / FS)
+        metric, start, carrier = rx.acquire(y, template=pre(True), search_s=search)
+        if metric < 2.15 or start <= 400:
+            return Result(None, None, "acquisition", 0)
+        return decode_acquired(y, start, carrier, wire, binding, policy)
+
+    if wire is None or not np.isfinite(time_s):
+        raise ValueError("peer tracking needs a scheduled frame and a finite capture time")
+    center = peer.predict(time_s)
+    wide = not peer.first_scan_used
+    peer.first_scan_used = True
+    y = resample_poly(shifted(samples, center), 1, 2, window=("kaiser", 9))
+    peak = acquisition_peak(y, wide)
+    if peak[0] < (WIDE_THRESHOLD if wide else TRACK_THRESHOLD):
         return Result(None, None, "acquisition", 0)
+    _, start, carrier = rx.refine_acquisition(y, pre(True), *peak)
+    if start <= 400:
+        return Result(None, None, "acquisition", 0)
+    frequency = center + carrier / 2
+    # Recenter before the anti-alias filter to recover edge-of-search payload energy.
+    if abs(carrier) > 120:
+        y = resample_poly(shifted(samples, frequency), 1, 2, window=("kaiser", 9))
+        carrier = 0.0
+    result = decode_acquired(y, start, carrier, wire, binding, policy)
+    if result.raw is not None and (wire == COMPACT_WIRE or read_ack(result.raw)[0][:2] == tuple(binding)):
+        rate = estimate_slope(y, start, carrier, wire) if peer.time_s is None else 0.0
+        peer.observe(time_s + (start + PRE_LEN / 2) * 2 / FS, frequency, rate)
+    return result
+
+
+def decode_acquired(y, start, carrier, wire, binding, policy):
     onset = 2 * start
     if wire is None:
         # Unscheduled discovery has no trusted length. Only a valid header

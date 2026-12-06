@@ -1,7 +1,8 @@
 name: QUILL research receiver cost
 on:
+  workflow_dispatch:
   push:
-    branches: [side-r1/hf250-stress]
+    branches: [side-r1/hf250-peer-tracking]
     paths:
       - quill/modem/hf250*.py
       - quill/modem/test_hf250.py

@@ -174,6 +174,15 @@ Ext 66 lexicon extension subs: 0 equipment name, 1 equipment model, 2 park refer
 | 6 | root | | 6 | fields |
 | 7+ | extension (`u` follows, relation = 7 + value) | | 7+ | reserved: kept and shown as unknown |
 
+| Extended relation | Following ULEB | Disposition |
+|---:|---:|---|
+| 7 | 0 | Reserved for `approve` by #93. No emission. |
+| 8 | 1 | Reserved for `deliver` by #93. No emission. |
+| 9 | 2 | Kept for the unknown-relation test (`ref_multi`). |
+| 10 | 3 | Board `hide`. Allocated December 6, 2026. The author/moderator display policy remains under review. |
+
+There is no reservation for `move`. [Shared board ADR](../docs/adr/proposed-shared-board.md) · [Forms and authority review #93](https://github.com/mattdrum/Scribe/pull/93)
+
 Message IDs use the domain string `SCRIBE-ID1` and lengths 4, 5, 6, 8 (SPEC §28.2).
 
 ## Record kv indexes

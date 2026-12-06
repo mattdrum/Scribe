@@ -70,4 +70,4 @@ expansion are not in this release. The SCRIBE viewer workflow produces checksumm
 
 - Matthew adopted hand-raise Choice A on December 6, 2026. Version-0 byte 5 b0 is an advisory hint for short chat or recovery requests. The request still costs 8 B. [Decision and compatibility vectors](docs/adr/proposed-hand-raise-priority.md)
 
-**Draft for review.** A shared-board ADR and offline vectors demonstrate bundled marks, deterministic forks, reversible display-only hides and epoch repair. The proposed extension relation awaits Matthew’s registry and authority decisions. [Board proposal](docs/adr/proposed-shared-board.md)
+**Draft for review.** A shared-board ADR and offline vectors demonstrate bundled marks, deterministic forks, reversible display-only hides and epoch repair. Board hide is allocated extension relation 10 (offset 3). The 14 B entry and 39 B erase-only turn retain their original prices. The board authority proposal awaits review. [Board proposal](docs/adr/proposed-shared-board.md)

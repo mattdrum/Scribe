@@ -12,12 +12,14 @@ from scribe.transport.wire import Fetch, encode_fetch
 
 VECTORS = ROOT / "docs/research/shared-board"
 CALLS = {"W1AW", "K2XYZ", "WA4XAB", "KA0XTT", "W1QTH"}
+HIDE_RELATION = 10
 PAINT = {"POLYLINE", "LINE", "CIRCLE", "TEXT", "RECT"}
 
 
 def inspect(obj):
     raw = bytes.fromhex(obj["stream_hex"])
     msg = refs.parse_message(raw)
+    assert all(r.rel not in {7, 8, 9} for r in msg.refs), "reserved/test relation in board fixture"
     assert len(raw) == obj["bytes"] and hashlib.sha256(raw).hexdigest() == obj["sha256"]
     assert msg.digest.hex() == obj["digest"] and msg.digest[:8].hex() == obj["id8"]
     return msg
@@ -81,7 +83,7 @@ def main():
         ops = [op for c in msg.doc if c.type == "D" for op in c.ops]
         assert len(ops) == o["drawing_ops"]
         for r in msg.refs[2:]:
-            assert r.rel == 7 and r.target.kind == 0 and r.id.hex() == ids[o["hide"]["target"]]
+            assert r.rel == HIDE_RELATION and r.target.kind == 0 and r.id.hex() == ids[o["hide"]["target"]]
             assert r.target.a == (o["hide"]["first"],o["hide"]["count"])
         nodes[o["id8"]] = dict(author=o["claimed_author"], previous=parent, hides=msg.refs[2:], ops=ops)
     assert len(nodes) == len(catalog) == 10 and sum(o["bytes"] for o in catalog.values()) == 536
@@ -118,8 +120,12 @@ def main():
         desk[key] = nodes[key]
     check_complete(projection(root, desk, data["moderators"]))
     vector = json.loads((VECTORS/"ref_hide.json").read_text())
-    entry = refs.Ref(7,bytes.fromhex(vector["id8"]),target=refs.sel_ops(2,1))
-    assert refs.encode_entries([entry]).hex() == vector["entry_hex"] and vector["entry_bytes"] == 14
+    assert vector["relation"] == HIDE_RELATION and vector["extended_offset"] == HIDE_RELATION - 7
+    entry = refs.Ref(HIDE_RELATION,bytes.fromhex(vector["id8"]),target=refs.sel_ops(2,1))
+    encoded = refs.encode_entries([entry])
+    assert encoded[:2] == bytes.fromhex("fa03") and encoded.hex() == vector["entry_hex"]
+    assert len(encoded) == vector["entry_bytes"] == 14
+    assert len(bytes.fromhex(catalog["author-hide"]["stream_hex"])) == 39
     assert F.frame_chunk(refs.ref_chunk([entry])).hex() == vector["chunk_hex"]
     prices = data["prices"]
     assert {k:v["bytes"] for k,v in prices.items()} == dict(bundle_erase=113,bundle_erase_6=107,paint_over=41,
@@ -127,6 +133,8 @@ def main():
     assert set(policy["legacy_price_comparisons_only"]) == {"bundle_erase_6", "snapshot_quotes6", "snapshot_all6"}
     for key, obj in prices.items():
         msg = inspect(obj)
+        if key in {"bundle_erase", "bundle_erase_6", "signed_hide"}:
+            assert [r.rel for r in msg.refs] == [2, 0, HIDE_RELATION]
         if key not in policy["legacy_price_comparisons_only"]:
             assert all(len(r.id) == 8 for r in msg.refs)
     for k,n in (("opening-arrow",75),("circle",40),("note",46),("three-marks",99),("author-hide",39)):
@@ -143,7 +151,7 @@ def main():
     assert [(r.rel_name,r.id) for r in inspect(late["receipt"]).refs] == [("ack",tip)]
     assert late["snapshot_service_B"] == 11+prices["snapshot"]["bytes"]+late["receipt"]["bytes"] == 364
     assert late["ten_individual_service_B"] == sum(o["bytes"]+27 for o in catalog.values()) == 806
-    print("10 board turns, 500 distinct shuffles, two-parent repair, hide REF and price vectors passed.")
+    print("10 board turns, 500 distinct shuffles, two-parent repair, relation-10 hide (14 B entry, 39 B object) and price vectors passed.")
 
 
 if __name__ == "__main__":

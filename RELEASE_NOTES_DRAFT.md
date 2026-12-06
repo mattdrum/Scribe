@@ -39,8 +39,6 @@ Fuzzing is evidence of resilience, not proof of security.
 
 ## Changes visible to implementers
 
-- HF250 V1 identifies DATA, ACK and heartbeat profiles in the protected 16-bit PHY word. The coded header stays at 440 symbols.
-
 - Decoded template JSON and conformance references include `tcrc`, the CRC of the received T payload. A form renders only when both its template ID and CRC match. No wire-format change.
 
 - Pre-alpha correction to opcode 1A (ALPHA). Each value sets the opacity in its scope and POP restores the parent value. Cards authored for the earlier multiplicative rule can render differently.
@@ -67,6 +65,8 @@ Fuzzing is evidence of resilience, not proof of security.
 - Docs: `ROADMAP.md`, `BASELINE.md`, `docs/adr/` (0001-0012), `conformance/README.md`.
 
 ## Alpha caveats
+
+- HF250 V1 identifies DATA, ACK and heartbeat profiles in the protected 16-bit PHY word. The coded header stays at 440 symbols. Existing length-only captures use their recorded profile context.
 
 Experimental sections may change between alphas (see `ROADMAP.md`). The FM bulletin is tested on
 simulated FM and acoustic channels, not yet on a real radio. QUILL and dictionary/regional-pack

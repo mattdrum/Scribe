@@ -1,0 +1,1071 @@
+{
+  "id": "X1-50",
+  "title": "A delayed close after a fresh CQ",
+  "profile": "Failures",
+  "setting": "The first hunter delays its courtesy 73. The runner has begun a second contact when that closing line arrives.",
+  "band_m": 15,
+  "station_roles": {
+    "KA0XTT": "Running station",
+    "WA4XAB": "First hunter",
+    "KC2XDE": "New hunter"
+  },
+  "conditions": {
+    "snr_db": -3,
+    "snr_reference": "2500 Hz",
+    "drift_hz_per_min": 0.2,
+    "fading": "Two strong stations, one late returning station"
+  },
+  "mode": "HF250 normal",
+  "friction": "Closing the highlighted conversation would dismiss the new hunter. Bind the late closing to the earlier RR73.",
+  "log": [
+    {
+      "after": 5,
+      "stations": [
+        "KA0XTT",
+        "WA4XAB"
+      ],
+      "record": "qso",
+      "entry": "Confirm the first contact and retain its closing target.",
+      "utc": "2026-06-27T16:02:08.580Z"
+    },
+    {
+      "after": 11,
+      "stations": [
+        "KA0XTT",
+        "KC2XDE"
+      ],
+      "record": "qso",
+      "entry": "Confirm the second independently. The delayed 73 belongs only to the first row.",
+      "utc": "2026-06-27T16:04:48.156Z"
+    }
+  ],
+  "private_notes": [
+    {
+      "owner": "KA0XTT",
+      "text": "First hunter's closing arrived between the next caller and its report.",
+      "after_step": 11,
+      "visibility": "owner only"
+    }
+  ],
+  "sources": [
+    {
+      "label": "SCRIBE QUILL M2 file replay, incomplete transfers and lost ACKs",
+      "url": "../../../quill/modem/M2.md"
+    },
+    {
+      "label": "JS8Call User Guide, directed messages, free text, acknowledgments and logging",
+      "url": "https://js8call.com/JS8Call-improved/d6/d14/md_docs_2user__guide_2JS8Call__User__Guide.html"
+    },
+    {
+      "label": "47 CFR Part 97, §§97.113(a)(4), 97.119(a)–(b), 97.309",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97"
+    }
+  ],
+  "initial_state": "Fresh scenario with no earlier contact in the local session.",
+  "events": [
+    {
+      "step": 1,
+      "start_utc": "2026-06-27T16:00:00.000Z",
+      "end_utc": "2026-06-27T16:00:22.516Z",
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "CQ",
+      "template": "cq (40)",
+      "body": "CQ short contacts",
+      "comment": null,
+      "content": {
+        "template_id": 40,
+        "slots": {
+          "call": "KA0XTT",
+          "message": "CQ short contacts"
+        }
+      },
+      "refs": [],
+      "bytes": 32,
+      "logical_link_bytes": 44,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the CQ favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Listen for a full call"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Select the invitation and reply"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Select the invitation and reply"
+        }
+      },
+      "scribe_id": "3b61b2cb",
+      "scribe_digest": "3b61b2cb83eb4964ca659b4405dc2d31265b3bd655b7a6d30ee3449d2dcf48dc",
+      "stream_b64": "AQABeBlDCChCAQxLQTBYVFQXFzzsXAsgPMDouykwRgM=",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 50,
+        "source": 1,
+        "object_id": 1,
+        "original_event": 1,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 2,
+      "start_utc": "2026-06-27T16:00:26.516Z",
+      "end_utc": "2026-06-27T16:00:49.032Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "reply",
+      "template": "qso-exchange (46)",
+      "body": "EM17",
+      "comment": null,
+      "content": {
+        "template_id": 46,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "EM17",
+          "grid": "EM17"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "3b61b2cb"
+        }
+      ],
+      "bytes": 45,
+      "logical_link_bytes": 91,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the reply favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent",
+        "KC2XDE": "band only"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Caller selected",
+          "next": "Send the requested exchange or a report"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Caller selected",
+          "next": "Listen for the called station"
+        },
+        "KC2XDE": {
+          "band_activity": "Heard WA4XAB → KA0XTT · addressed elsewhere",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Select the invitation and reply"
+        }
+      },
+      "scribe_id": "5cb8d181",
+      "scribe_digest": "5cb8d181d67b3a46247083709af701f43a61891f71bb1ff9fafdc877b1fd9e1f",
+      "stream_b64": "AQABcAUAO2Gyy7hLeB1DCC4EBgZXQTRYQUIQ4UEyBktBMFhUVF4ERU0xN6U5",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 50,
+        "source": 2,
+        "object_id": 2,
+        "original_event": 2,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 50002,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 3,
+      "start_utc": "2026-06-27T16:00:53.032Z",
+      "end_utc": "2026-06-27T16:01:15.548Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "report",
+      "template": "signal-report (47)",
+      "body": "-03 dB",
+      "comment": null,
+      "content": {
+        "template_id": 47,
+        "slots": {
+          "call": "KA0XTT",
+          "their_call": "WA4XAB",
+          "message": "-03 dB",
+          "snr": -3
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 2,
+          "id": "5cb8d181"
+        }
+      ],
+      "bytes": 46,
+      "logical_link_bytes": 92,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Check the local reading and enter the displayed report with its units.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "band only"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Report",
+          "next": "Listen for the return report"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Report",
+          "next": "Acknowledge the value and send your report"
+        },
+        "KC2XDE": {
+          "band_activity": "Heard KA0XTT → WA4XAB · addressed elsewhere",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Select the invitation and reply"
+        }
+      },
+      "scribe_id": "b4147b8e",
+      "scribe_digest": "b4147b8eceb98c14fbca4827c372371f4f6519ea1f61fb9e7e685e65ee5df896",
+      "stream_b64": "AQABcAUAXLjRgfxGeB5DCC8EBgZLQTBYVFQyBldBNFhBQlEFXgYtMDMgZEIuQw==",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 50,
+        "source": 1,
+        "object_id": 3,
+        "original_event": 3,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "REPLY",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 50002,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 4,
+      "start_utc": "2026-06-27T16:01:19.548Z",
+      "end_utc": "2026-06-27T16:01:42.064Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "R -04 dB",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 3,
+          "id": "b4147b8e"
+        }
+      ],
+      "bytes": 56,
+      "logical_link_bytes": 102,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent",
+        "KC2XDE": "band only"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Copy acknowledged",
+          "next": "Confirm the exchange or continue the topic"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        },
+        "KC2XDE": {
+          "band_activity": "Heard WA4XAB → KA0XTT · addressed elsewhere",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Select the invitation and reply"
+        }
+      },
+      "scribe_id": "bbaa5c3f",
+      "scribe_digest": "bbaa5c3f60ba9804da3afa96ccd0c4b6ab4a5bbd79d3652d2c04f10d53322505",
+      "stream_b64": "AQEBSASQAyQBpYhwBYC0FHuOFBhEIABgDCA2S0EwWFRUIGRlIFdBNFhBQiAgIFIgLTA0IGRCGh0=",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 50,
+        "source": 2,
+        "object_id": 4,
+        "original_event": 4,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 50004,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 5,
+      "start_utc": "2026-06-27T16:01:46.064Z",
+      "end_utc": "2026-06-27T16:02:08.580Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "QSL",
+      "template": "directed text",
+      "body": "RR73",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 4,
+          "id": "bbaa5c3f"
+        }
+      ],
+      "bytes": 51,
+      "logical_link_bytes": 97,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the QSL favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "band only"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Confirmed",
+          "next": "Return to band activity"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Confirmed",
+          "next": "Send a courtesy close when ready"
+        },
+        "KC2XDE": {
+          "band_activity": "Heard KA0XTT → WA4XAB · addressed elsewhere",
+          "thread": [
+            1
+          ],
+          "focus": "Band invitation 1",
+          "step": "Invitation",
+          "next": "Select the invitation and reply"
+        }
+      },
+      "scribe_id": "4a28b4e6",
+      "scribe_digest": "4a28b4e68bd17d95738e345235baf3fdc73f28bbbf0cfaf2756f44441caa3e7a",
+      "stream_b64": "AQEBSASQAyQBpYhwBYC7qlw/DYNEGwBgDCAtaNw78Kr0u9aHN0wMAYlu4F2B6B7yzP0Z",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 50,
+        "source": 1,
+        "object_id": 5,
+        "original_event": 5,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "REPLY",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 50004,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 6,
+      "start_utc": "2026-06-27T16:02:12.580Z",
+      "end_utc": "2026-06-27T16:02:35.096Z",
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "CQ",
+      "template": "cq (40)",
+      "body": "CQ short contacts again",
+      "comment": null,
+      "content": {
+        "template_id": 40,
+        "slots": {
+          "call": "KA0XTT",
+          "message": "CQ short contacts again"
+        }
+      },
+      "refs": [],
+      "bytes": 34,
+      "logical_link_bytes": 46,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the CQ favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [
+            6
+          ],
+          "focus": "Band invitation 6",
+          "step": "Invitation",
+          "next": "Listen for a full call"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            6
+          ],
+          "focus": "Band invitation 6",
+          "step": "Invitation",
+          "next": "Select the invitation and reply"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            6
+          ],
+          "focus": "Band invitation 6",
+          "step": "Invitation",
+          "next": "Select the invitation and reply"
+        }
+      },
+      "scribe_id": "292b5e39",
+      "scribe_digest": "292b5e3908c608fb163b98b086ee19b6f0a3d19d37fb5f0e7e9f2fc591df2217",
+      "stream_b64": "AQABeBtDCChCAQxLQTBYVFQXGzzsXAsgPMDouyYjLjAViA==",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 50,
+        "source": 1,
+        "object_id": 6,
+        "original_event": 6,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      }
+    },
+    {
+      "step": 7,
+      "start_utc": "2026-06-27T16:02:39.096Z",
+      "end_utc": "2026-06-27T16:03:01.852Z",
+      "sender": "KC2XDE",
+      "to": "KA0XTT",
+      "kind": "reply",
+      "template": "qso-exchange (46)",
+      "body": "FN31",
+      "comment": null,
+      "content": {
+        "template_id": 46,
+        "slots": {
+          "call": "KC2XDE",
+          "their_call": "KA0XTT",
+          "message": "FN31",
+          "grid": "FN31"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 6,
+          "id": "292b5e39"
+        }
+      ],
+      "bytes": 45,
+      "logical_link_bytes": 91,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 4.14,
+      "operator": "Select the reply favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "band only",
+        "KC2XDE": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · KC2XDE → KA0XTT",
+          "thread": [
+            6,
+            7
+          ],
+          "focus": "KA0XTT/KC2XDE",
+          "step": "Caller selected",
+          "next": "Keep the new caller selected"
+        },
+        "WA4XAB": {
+          "band_activity": "Heard KC2XDE → KA0XTT · addressed elsewhere",
+          "thread": [
+            6
+          ],
+          "focus": "Band invitation 6",
+          "step": "Invitation",
+          "next": "Select the invitation and reply"
+        },
+        "KC2XDE": {
+          "band_activity": "Out · KC2XDE → KA0XTT",
+          "thread": [
+            6,
+            7
+          ],
+          "focus": "KA0XTT/KC2XDE",
+          "step": "Caller selected",
+          "next": "Listen for the called station"
+        }
+      },
+      "scribe_id": "f6442119",
+      "scribe_digest": "f644211986ca27e72f4ac5032821071756bb08ed747ce1f9d3f14e8280a1d932",
+      "stream_b64": "AQABcAUAKSteOQ5qeB1DCC4EBgZLQzJYREUQ21AyBktBMFhUVF4ERk4zMXjG",
+      "id_tail_call": "KC2XDE",
+      "transfer": {
+        "session": 50,
+        "source": 3,
+        "object_id": 7,
+        "original_event": 7,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "KC2XDE",
+        "destination": "KA0XTT",
+        "number": 50007,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 8,
+      "start_utc": "2026-06-27T16:03:05.852Z",
+      "end_utc": "2026-06-27T16:03:28.368Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "73",
+      "template": "73-closing (51)",
+      "body": "73 and thanks",
+      "comment": null,
+      "content": {
+        "template_id": 51,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "73 and thanks"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 5,
+          "id": "4a28b4e6"
+        }
+      ],
+      "bytes": 44,
+      "logical_link_bytes": 90,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the 73 favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent",
+        "KC2XDE": "band only"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT · late close in first contact",
+          "thread": [
+            6,
+            7
+          ],
+          "focus": "KA0XTT/KC2XDE",
+          "step": "Caller selected",
+          "next": "Keep the new caller selected"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            8
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Closed",
+          "next": "Return to band activity"
+        },
+        "KC2XDE": {
+          "band_activity": "Heard WA4XAB → KA0XTT · addressed elsewhere",
+          "thread": [
+            6,
+            7
+          ],
+          "focus": "KA0XTT/KC2XDE",
+          "step": "Caller selected",
+          "next": "Listen for the called station"
+        }
+      },
+      "scribe_id": "ecf9e938",
+      "scribe_digest": "ecf9e938053a44869fe8428788de75ba8cd72113e24ec43de9145d25f304e7f3",
+      "stream_b64": "AQABcAUASii05lDfeBxDCDNDAQxXQTRYQUIMDEtBMFhUVBcNMeyX4530rbk=",
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 50,
+        "source": 2,
+        "object_id": 8,
+        "original_event": 8,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "WA4XAB",
+        "destination": "KA0XTT",
+        "number": 50008,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 9,
+      "start_utc": "2026-06-27T16:03:32.368Z",
+      "end_utc": "2026-06-27T16:03:54.884Z",
+      "sender": "KA0XTT",
+      "to": "KC2XDE",
+      "kind": "report",
+      "template": "signal-report (47)",
+      "body": "-02 dB",
+      "comment": null,
+      "content": {
+        "template_id": 47,
+        "slots": {
+          "call": "KA0XTT",
+          "their_call": "KC2XDE",
+          "message": "-02 dB",
+          "snr": -2
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 7,
+          "id": "f6442119"
+        }
+      ],
+      "bytes": 46,
+      "logical_link_bytes": 92,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Check the local reading and enter the displayed report with its units.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "band only",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → KC2XDE",
+          "thread": [
+            6,
+            7,
+            9
+          ],
+          "focus": "KA0XTT/KC2XDE",
+          "step": "Report",
+          "next": "Listen for the return report"
+        },
+        "WA4XAB": {
+          "band_activity": "Heard KA0XTT → KC2XDE · addressed elsewhere",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            8
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Closed",
+          "next": "Return to band activity"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → KC2XDE",
+          "thread": [
+            6,
+            7,
+            9
+          ],
+          "focus": "KA0XTT/KC2XDE",
+          "step": "Report",
+          "next": "Acknowledge the value and send your report"
+        }
+      },
+      "scribe_id": "3566e0e2",
+      "scribe_digest": "3566e0e2173c7e2f72f15016d09296ec579b3f02386ff2d5e1fd89bc147de6ca",
+      "stream_b64": "AQABcAUA9kQhGfnYeB5DCC8EBgZLQTBYVFQyBktDMlhERVEDXgYtMDIgZELRgA==",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 50,
+        "source": 1,
+        "object_id": 9,
+        "original_event": 9,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "REPLY",
+        "source": "KA0XTT",
+        "destination": "KC2XDE",
+        "number": 50007,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 10,
+      "start_utc": "2026-06-27T16:03:58.884Z",
+      "end_utc": "2026-06-27T16:04:21.640Z",
+      "sender": "KC2XDE",
+      "to": "KA0XTT",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "R -01 dB",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 9,
+          "id": "3566e0e2"
+        }
+      ],
+      "bytes": 56,
+      "logical_link_bytes": 102,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 4.14,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "band only",
+        "KC2XDE": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · KC2XDE → KA0XTT",
+          "thread": [
+            6,
+            7,
+            9,
+            10
+          ],
+          "focus": "KA0XTT/KC2XDE",
+          "step": "Copy acknowledged",
+          "next": "Confirm second contact"
+        },
+        "WA4XAB": {
+          "band_activity": "Heard KC2XDE → KA0XTT · addressed elsewhere",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            8
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Closed",
+          "next": "Return to band activity"
+        },
+        "KC2XDE": {
+          "band_activity": "Out · KC2XDE → KA0XTT",
+          "thread": [
+            6,
+            7,
+            9,
+            10
+          ],
+          "focus": "KA0XTT/KC2XDE",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        }
+      },
+      "scribe_id": "1d443551",
+      "scribe_digest": "1d44355105811e404c2ea4e43ba302be4fe9c2817116b25312840ff0bb4cf8f1",
+      "stream_b64": "AQEBSASQAyQBpYhwBYA1ZuDiYMdEIABgDCA2S0EwWFRUIGRlIEtDMlhERSAgIFIgLTAxIGRCokY=",
+      "id_tail_call": "KC2XDE",
+      "transfer": {
+        "session": 50,
+        "source": 3,
+        "object_id": 10,
+        "original_event": 10,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "KC2XDE",
+        "destination": "KA0XTT",
+        "number": 50010,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 11,
+      "start_utc": "2026-06-27T16:04:25.640Z",
+      "end_utc": "2026-06-27T16:04:48.156Z",
+      "sender": "KA0XTT",
+      "to": "KC2XDE",
+      "kind": "QSL",
+      "template": "directed text",
+      "body": "RR73",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 10,
+          "id": "1d443551"
+        }
+      ],
+      "bytes": 52,
+      "logical_link_bytes": 98,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the QSL favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "band only",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → KC2XDE",
+          "thread": [
+            6,
+            7,
+            9,
+            10,
+            11
+          ],
+          "focus": "KA0XTT/KC2XDE",
+          "step": "Confirmed",
+          "next": "Return to band activity"
+        },
+        "WA4XAB": {
+          "band_activity": "Heard KA0XTT → KC2XDE · addressed elsewhere",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            8
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Closed",
+          "next": "Return to band activity"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → KC2XDE",
+          "thread": [
+            6,
+            7,
+            9,
+            10,
+            11
+          ],
+          "focus": "KA0XTT/KC2XDE",
+          "step": "Confirmed",
+          "next": "Return to band activity"
+        }
+      },
+      "scribe_id": "19da4bd7",
+      "scribe_digest": "19da4bd78db5c1060c86980bbdd67a50602239b7b69ced08c68762e2902ad737",
+      "stream_b64": "AQEBSASQAyQBpYhwBYAdRDVRR4ZEHABgDCAuS0MyWERFIGRlIEtBMFhUVCAgIFJSNzNj9Q==",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 50,
+        "source": 1,
+        "object_id": 11,
+        "original_event": 11,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "REPLY",
+        "source": "KA0XTT",
+        "destination": "KC2XDE",
+        "number": 50010,
+        "hops": 0,
+        "bytes": 34
+      }
+    }
+  ],
+  "log_context": {
+    "date_utc": "2026-06-27",
+    "band_m": 15,
+    "mode": "QUILL",
+    "profile": "HF250 normal"
+  }
+}

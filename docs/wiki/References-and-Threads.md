@@ -1,3 +1,3 @@
-# References and Threads
+# References and threads
 
-This page has moved. See [Concepts](Concepts.md) for replies and object identity.
+This page has moved. See [Exchanges](Exchanges) for workflows and [Concepts](Concepts#templates-dictionaries-and-replies) for identity and replies.

@@ -1,151 +1,407 @@
-# SCRIBE
+# SCRIBE + QUILL
 
-[![tests](https://github.com/mattdrum/Scribe/actions/workflows/test.yml/badge.svg)](https://github.com/mattdrum/Scribe/actions/workflows/test.yml)
-[![pages](https://github.com/mattdrum/Scribe/actions/workflows/pages.yml/badge.svg)](https://github.com/mattdrum/Scribe/actions/workflows/pages.yml)
+**Send the instructions, not the image.**
 
-**Pre-alpha.** The browser viewer, the Python reference, and the Rust core are for trying examples and checking interoperability. Passing a sample or a signed test installer is not a release, and the V1 compatibility freeze has not been declared. Owners, checkpoints, and freeze gates are in the [roadmap](ROADMAP.md).
+![SCRIBE showcase: mapping, forms, custom art, multimedia, schematics, dimensional drawings, charts, and QSL cards](docs/media/readme-v2/front-art/showcase.png)
 
-SCRIBE is an open, ultra-compact binary format for multimedia a receiver can draw: maps, forms, schematics, charts, and other structured documents. It sends parameters, not pictures. QUILL (Quiet Universal Instruction Link Layer) is the weak-signal radio mode designed to carry those bytes. Amateur radio is the first intended use. A `.sbrd` file does not require QUILL, or a radio, to be opened.
+**The entire showcase is a SCRIBE drawing.** [Download the editable showcase (.sbrd, 60,015 B)](docs/media/readme-v2/front-art/showcase.sbrd?raw=1) · [Full-resolution PNG (4640 × 3040)](docs/media/readme-v2/front-art/showcase-4x.png). The tile labels show the sizes of the individual example documents, not the size of this poster. The 304 B map tile shows the standalone route card. Its Natural Earth basemap is supplied by the viewer, not included in those bytes. [Map credits](docs/wiki/About.md).
 
-[![SCRIBE and QUILL Night Field lockup](docs/media/night-field/identity/scribe-quill-lockup/scribe-quill-lockup.png)](docs/media/night-field/README.md)
+SCRIBE is an open, compact document format for links where bytes matter. Instead of sending every pixel, it can send the instructions to draw a map, recover the values in a form, render a schematic, or replay an animation. QUILL is the companion weak-signal modem, radio mode, and traffic controller. It carries bytes without needing to know what those bytes represent. You can open, edit, save, or pass a `.sbrd` file around without QUILL or a radio.
 
-The lockup is `docs/media/night-field/identity/scribe-quill-lockup/scribe-quill-lockup.png` (1080×500) in the Night Field media pack ([#75](https://github.com/mattdrum/Scribe/pull/75)). That pack is not on this branch yet; the path is the one that resolves when the pack lands.
+**Pre-alpha.** The apps and file modem are for local use, replay, and interoperability testing. The V1 format is not frozen; the QUILL PHY, real-time behavior, and deployment are not qualified. See the [roadmap](ROADMAP.md) and [current protocol draft](https://github.com/mattdrum/Scribe/pull/64).
 
-## Night Field
+### One card, many kinds of data
 
-[![Night Field showcase: search map, form, custom art, 3D model, schematic, dimensioned antenna plan, chart and QSL](docs/media/night-field/showcase/scribe-readme.png)](docs/media/night-field/showcase/scribe-showcase-4x.png)
+![SCRIBE hero QSL card with an exercise route, crystal-radio schematic, chart, and contact table](samples/hero/hero.png)
 
-**Send the instructions, not the image.** The 287-byte map file (`docs/media/night-field/examples/search-sector.sbrd` in the media pack) carries the search sector, markers, range rings, and scale. The satellite photo is shown for context, not sent; the overlay still draws without it. Labels show encoded SCRIBE file sizes, not airtime.
+**1,014 bytes** for the [editable hero card (.sbrd)](samples/hero/hero.sbrd?raw=1), including **155 B for the map overlay** (framed drawing and waypoint/route records). The map isn’t transmitted. Only the overlay (markers, routes, labels and the map view) goes over the air; the receiving editor draws the basemap from its local cache, or online if available. This example uses offline Natural Earth data and the gallery’s fictional exercise route. [Assembly source](samples/hero/hero.asm) · [Map credits](docs/wiki/About.md).
 
-[Open the full-resolution showcase (4640×3040 PNG)](docs/media/night-field/showcase/scribe-showcase-4x.png). **The entire showcase is a SCRIBE drawing.** [Download its `.sbrd` source](docs/media/night-field/showcase/scribe-readme.sbrd?raw=1). The poster bundles the satellite photo; the 287-byte overlay does not.
+## How much data?
 
-[Media pack, logos, startup artwork, and original SCRIBE documents](docs/media/night-field/README.md).
+<!-- readme-cost-summary:start -->
+| Example | SCRIBE bytes | Smallest comparable alternate | Size ratio | Modeled airtime saved |
+|---|---:|---:|---:|---:|
+| [QSL / picture card](#qsl) | 331 B | 14,972 B (WebP) | 45× smaller | 93.9 s saved |
+| [ICS 213 / structured form](#ics213) | 205 B | 516 B (Winlink ICS-213 (Pat gzip)) | 2.52× smaller | 32.1 s slower |
+| [Map / route and markers](#route) | 304 B | 45,527 B (PNG screenshot) | 150× smaller | 6.7 min saved |
+| [Schematic / reusable symbols](#schematic) | 370 B | 24,495 B (PNG) | 66× smaller | 2.8 min saved |
+| [Dimensioned Yagi drawing](#dimensions) | 571 B | 31,679 B (PNG) | 55× smaller | 3.4 min saved |
+| [3D satellite model](#model-3d) | 175 B | 9,886 B (PNG) | 56× smaller | 61.6 s saved |
+| [Chart / check-ins by hour](#chart) | 212 B | 11,030 B (PNG) | 52× smaller | 73.1 s saved |
+| [Audio / receiver-synthesized cue](#audio) | 278 B | 96 B (Standard MIDI file) | 2.9× larger | 54.9 s slower |
+| [Chat / plain text](#chat) | 134 B | 42 B (Plain ASCII) | 3.19× larger | 36.8 s slower |
+| [Signed receipt / demonstration key](#signed) | 294 B | 17,643 B (PNG + Ed25519) | 60× smaller | 2.0 min saved |
+| [Animated radar / keyframes](#animation) | 261 B | 34,062 B (MP4) | 131× smaller | 4.7 min saved |
+| [Simplex QSO](#simplex) | 837 B | 808 B (Winlink exchange (LZHUF)) | 1.04× larger | 3.0 min slower |
+| [Directed net](#net) | 659 B | 781 B (Winlink exchange (LZHUF)) | 1.19× smaller | 3.0 min slower |
+| [Form fill and reply](#form-reply) | 400 B | 952 B (Winlink exchange (Pat gzip)) | 2.38× smaller | 64.9 s slower |
+| [Map and position report](#position-report) | 430 B | 363 B (Winlink exchange (LZHUF)) | 1.18× larger | 89.5 s slower |
 
-New station examples use approved fictional calls such as **W1QTH** and **WA4XAB**. **W1AW** is used as a reference station. Some older gallery and media assets still carry legacy sample calls and are pending regeneration.
+SCRIBE byte counts are on disk; airtime excludes the 8-byte file marker per object. Airtime is modeled, not measured on air: QUILL HF compact DATA vs. alternate file bodies at an assumed 100 B/s VARA HF. The alternate is the smallest comparable candidate in each row; the columns do not compare reception at equal SNR. See [methods and limitations](docs/review/README_COSTS.md).
+<!-- readme-cost-summary:end -->
 
-## Quick start
+The figures compare actual generated files, not theoretical compression ratios. Airtime is a model, not a field result. The smallest comparable baseline is not necessarily the one that airs fastest. [Settings, rates, and exclusions](docs/review/README_COSTS.md).
 
-**Web.** Open the viewer at <https://mattdrum.github.io/Scribe/>. After the first load the page can work offline. `?example=qsl_card` opens that gallery item when you run the same page locally.
+## <img src="docs/media/readme-v2/branding/scribe.png" width="30" height="30" alt="SCRIBE"> SCRIBE
 
-**Android.** Download the arm64 APK from a completed [SCRIBE viewer](https://github.com/mattdrum/Scribe/actions/workflows/viewer.yml) workflow. It is signed with a disposable CI test key. The first install of a later build signed with the stable key needs a one-time uninstall of that test-key copy. Do not uninstall an install that holds saved forms just to move between two disposable CI keys; use a spare device for that case. Check the package id, version, and certificate before an in-place update. Details: [installing the pre-alpha test builds](app/README.md#installing-the-pre-alpha-test-builds).
+**The document format and the apps.** A SCRIBE file can combine editable text, shapes, typed records, vector symbols, map features, charts, diagrams, 3D objects, or animation and audio instructions. It suits a pocket-size contact card or a composite report with a route, a table, and a schematic. The ham-radio use case drove the size constraints, but the file does not assume an amateur band, a specific radio, or even an RF link.
 
-**Desktop.** Windows, Linux, and macOS test installers are artifacts of the same SCRIBE viewer workflow, each with `SHA256SUMS`. They are for testing, not a release.
+### Where it earns its bytes
 
-**From source.** Python 3.12 or newer. On Debian or Ubuntu the reference renderer needs Cairo headers:
+- **Field operations and drills:** send a route, markers, and a form whose values a receiver can read and, where supported, edit. A receiver can draw a route over its offline basemap without receiving the map imagery.
+- **Amateur radio:** confirm a QSO, preserve log fields, share an antenna sketch, or pass a compact station bulletin. If a contact card only needs a few fields, an existing template can do the layout work.
+- **Engineering and education:** describe a schematic, carry the labels on a dimensioned drawing, or share a model or animated demonstration without locking the content to one screenshot.
+- **Infrastructure-light links:** keep content and the link independent. Send the same file over a local file share, an existing data transport, or a future QUILL profile.
 
-```sh
-sudo apt-get install libcairo2-dev pkg-config python3-dev
-python3 -m venv .venv && . .venv/bin/activate
-python -m pip install -r scribe/requirements.txt
-python -m pip install .
-scribe render samples/hero/hero.sbrd hero.png
-python -m pytest -q scribe/tests scribe/scribe/transport/tests
-python tools/check_slot_budgets.py
-```
+### Design principles
 
-The web core is the Rust crate in `app/core`, then the page in `app/web`:
+1. **Preserve meaning.** A vector path, route, table, or field value is not just a screenshot. An app must say what it can preserve, display, edit, export, and transmit independently. A preview or export that omits something must not look complete.
+2. **Pay only for what's new.** Reuse a known symbol, font, or template when both ends have it. Nonlocal semantic resources need an exact match; older or offline receivers need an honest fallback. Receiver-side map tiles are separate from the message.
+3. **Expect damage and unfamiliar features.** Chunk CRCs detect corruption, and receive limits bound work. Readable independent content should survive a bad chunk or unsupported region where boundaries permit. Signature validity is separate from trust or authority; it does not encrypt content.
+4. **Keep the format separate from app conveniences.** Saving a wire document does not send local notes, download map tiles, or key a radio. Operations still under review are marked as such.
 
-```sh
-cd app/core
-cargo test
-rustup target add wasm32-unknown-unknown
-cargo build --release --target wasm32-unknown-unknown
-cp target/wasm32-unknown-unknown/release/scribe_core.wasm ../web/scribe_core.wasm
-python3 -m http.server 4173 -d app/web
-```
+The [format reference](docs/wiki/Format-Reference.md) points to the [baseline wire spec](spec/scribe-1.0.md), [allocation registry](spec/registry.md), and [ADRs](docs/adr/README.md). The 8-byte file magic is included in displayed file sizes but is not sent in the modeled QUILL stream. [Download the SCRIBE icon source](docs/media/readme-v2/branding/scribe.sbrd?raw=1).
 
-Open `http://127.0.0.1:4173`. A desktop bundle, after that wasm copy, is `cargo install tauri-cli --version "^2.1" --locked` and then `cd app && cargo tauri build`. An Android debug APK, with the Android SDK installed, is `cd app && cargo tauri android init` once, then `cargo tauri android build --debug --apk`. Linux desktop builds need `libwebkit2gtk-4.1-dev`. iOS is configured only; signing is not set up in this repo.
+<!-- readme-templates:start -->
+## Templates
 
-## QUILL
+A template is a reusable blank card: it holds the layout, labels and artwork. When both stations already have the matching layout, you send its reference and the filled-in values, not the layout or its pixels. If they don’t share that layout, send a filled card that includes it instead. Anyone can make a template.
 
-QUILL is the companion mode: a waveform, a modem, and traffic control for opaque application bytes. It does not interpret a drawing or a form. SCRIBE does not depend on it. Any digital mode that can carry the bytes may carry a SCRIBE stream. The accepted FM bulletin (ADR 0007, baseline spec §33, Rattlegram audio) is a separate path, not QUILL-VHF.
+### Built-in example: Minimal QSL
 
-**Design goals**, from the feasibility study [`spec/quill.md`](spec/quill.md). That document is a design study, not a waveform to put on the air and not a conformance test. Nothing in it has been measured on the air. "Recommended" there means the target the study would build next. Message-error figures are simulation outputs, not minimum requirements.
+<img src="docs/media/readme-templates/qsl.png" width="520" alt="Filled Minimal QSL from K2XYZ to W1AW">
 
-- One SCRIBE message goes out as one codeword, with a full-block interleaver, on HF.
-- Robust level **H2**: 16-GFSK at 6.25 baud, 100 Hz wide, 16 sub-channels on a 156.25 Hz grid inside one 2.7 kHz SSB channel.
-- Robust rate r = 1/3: **7.6 bit/s** net. Simulated 10% message error at **−20.2 dB** SNR in 2500 Hz on AWGN, or **−18.6 dB** on a 2-path Rayleigh channel (1 Hz Doppler, 2 ms delay), genie sync. The study says to budget about 0.5 dB more for real sync.
-- Fast rate r = 1/2: **11.5 bit/s**, **−18.9 dB** on AWGN in the same study.
-- Fast level **F3**: 4 carriers × 80 baud coherent QPSK with pilots, 400 Hz, r = 1/4, **140 bit/s**. Simulated 10% message error at **−10.3 dB** AWGN and about **−8.2 to −8.8 dB** on 2-path fading. The study says it needs linear transmission (PAPR about 7 dB) and precise frequency lock.
-- Per-message overhead in that study: **12 bytes** (8-byte header plus CRC-32). The study's hard payload cap is **1044 bytes** after that overhead. Airtime target: at most 10 minutes per transmission.
-- FEC named as the design choice: 5G NR LDPC (3GPP TS 38.212). The study codec actually simulated is an IRA LDPC, not those exact base graphs.
+| Same contact, four representations | Measured bytes |
+|---|---:|
+| [SCRIBE by reference](docs/media/readme-templates/qsl.sbrd?raw=1), same installed Starter Pack | **56 B stream** (64 B file) |
+| [PNG](docs/media/readme-templates/qsl.png), lossless, same 640×408 render | 24,934 B |
+| [JPEG](docs/media/readme-templates/qsl.jpg), quality 82, 4:4:4, same 640×408 render | 36,181 B |
+| [Plain ASCII](docs/media/readme-templates/qsl.txt), same contact fields and note, no layout | 88 B |
 
-**V1 structural draft** ([#64](https://github.com/mattdrum/Scribe/pull/64), `QUILL_SPEC_V1.md`) is not an operational profile. PHY, waveform, FEC, acquisition, RF channel plan, scheduling, and radio operation are marked **unqualified**. Decided structure there: QUILL delivers opaque bytes; a shared HF net and an open-dial peer profile are both in scope; VHF stays reserved with no actionable grant; a future 9-byte unreserved discriminator is reserved with **no body**; a 12-byte tagged echo stays disabled until it is measured on hardware. Profile registry values, bootstrap version, occupied bandwidth, spectral mask, and turn timing for the wide profile are **not yet specified**. ADR 0026 (QUILL reservations, tagged echo, opaque transport) is a decision draft in [#63](https://github.com/mattdrum/Scribe/pull/63), not an accepted allocation.
+The stream size is the exact SCRIBE payload handed to a radio transport. It includes SCRIBE framing and checksums but excludes the eight-byte file signature, radio framing, error correction and retries. Plain text is a good alternative when the recipient doesn’t need the layout.
 
-**What is implemented.** The alpha list marks QUILL paused. This tree has an offline file modem (`quill/modem/`): M1 replays one 0–112 byte payload through a 250-baud GMSK encoder, IRA decoding, and a frame CRC into a stereo I/Q WAV; M2 adds nine-lane replay and selective repeat. Those checkpoints are file replay, not real-time reception and not on-air qualification. Physical timing is not done.
+### Make your own
 
-**Where it lives.** Study: [`spec/quill.md`](spec/quill.md), [`quill/README.md`](quill/README.md). Offline framing evidence: [`quill/PAYLOAD.md`](quill/PAYLOAD.md), [`quill/modem/M2.md`](quill/modem/M2.md). Draft consolidation: [#64](https://github.com/mattdrum/Scribe/pull/64). Draft decisions: [#63](https://github.com/mattdrum/Scribe/pull/63). Accepted records that are not QUILL: [ADR index](docs/adr/README.md).
+Draw the static labels and shapes, place numbered fields where answers should go, and give both stations the exact same layout. Fill the fields in order and check the recipient’s preview. The [step-by-step guide](docs/media/readme-templates/README.md) shows how to build, share and fill a custom layout using the current reference tools.
 
-**Operating note.** This is pre-alpha. There is no on-air transmit procedure in this repository, and none of the QUILL results authorize transmission. Operators are responsible for their own band plans, identification, and control rules. The V1 draft points at 47 CFR §§97.101, 97.113, and 97.307 as the review list for a future US profile; that citation is not permission to transmit.
+| Custom template | Filled file | Stream with shared layout |
+|---|---:|---:|
+| <img src="docs/media/readme-templates/field-day-log.png" width="288" alt="Field Day contact log"><br>[Field Day contact log](docs/media/readme-templates/field-day-log.sbrd?raw=1) · [Layout](docs/media/readme-templates/field-day-log.template.sbrd?raw=1) · [Values](docs/media/readme-templates/field-day-log.values.sbrd?raw=1) | 373 B | 44 B |
+| <img src="docs/media/readme-templates/weather-report.png" width="288" alt="Weather spotter report"><br>[Weather spotter report](docs/media/readme-templates/weather-report.sbrd?raw=1) · [Layout](docs/media/readme-templates/weather-report.template.sbrd?raw=1) · [Values](docs/media/readme-templates/weather-report.values.sbrd?raw=1) | 369 B | 48 B |
+| <img src="docs/media/readme-templates/net-check-in.png" width="288" alt="Net check-in sheet"><br>[Net check-in sheet](docs/media/readme-templates/net-check-in.sbrd?raw=1) · [Layout](docs/media/readme-templates/net-check-in.template.sbrd?raw=1) · [Values](docs/media/readme-templates/net-check-in.values.sbrd?raw=1) | 373 B | 41 B |
 
-## SCRIBE
+The custom layouts use local IDs, not new built-in template IDs. The stream figures omit the one-time layout delivery.
+<!-- readme-templates:end -->
 
-A SCRIBE file is drawing and data instructions. The receiver renders them from resources it already has: fonts, symbols, templates, dictionaries, and, for maps, its own basemap. The baseline implementation spec is [`spec/scribe-1.0.md`](spec/scribe-1.0.md) (itself titled a 1.0 draft). The allocation list is [`spec/registry.md`](spec/registry.md). The V1 consolidation ([#64](https://github.com/mattdrum/Scribe/pull/64), `SPEC_V1.md`) is under review and is not a freeze.
+## <img src="docs/media/readme-v2/branding/quill.png" width="30" height="30" alt="QUILL"> QUILL
 
-**File and chunks.** The file form is an 8-byte magic (`89 53 43 52 42 0D 0A 1A`) plus a stream. On the air the stream header is 3 bytes (version, capability bits, library set); a transport does not send the magic. Each chunk is a type, a length, a payload, and a CRC-16 (CCITT-FALSE). A lost chunk loses that chunk. Version byte `01` is the interchange version in both the baseline spec and the V1 draft. The V1 draft's layer names are responsibilities, not new sections: L0 framing and identity, L1 geometry, L2 typed meaning, L3 immutable resources. Core, Standard, and Full in that draft are presentation levels, not new header bytes.
+**The modem, mode, and traffic controller.** QUILL moves application bytes and handles link concerns: turning bits into a waveform, acquiring and recovering a frame, sharing the channel, and deciding whose turn comes next. It does not render SCRIBE or choose which form fields to send.
 
-**Opcodes and registries.** Drawing opcodes, chunk classes, and extension numbers are assigned in the registry and the baseline spec. Unknown raw opcodes do not have a length an old reader can skip; the V1 draft's answer for new features is a framed carrier with a readable fallback, and several of those carriers are still **not yet specified**. Do not treat a research note as an assignment.
+There are two intended HF use patterns: shared net traffic, with a chair, hand-raises, and a schedule; and open-dial peer traffic, with bandwidth negotiated for the link. The offline modem can replay WAV/IQ data and exercise framing and recovery, but that is not evidence of real-time or on-air performance. The airtime illustrations use the [compact DATA model](quill/PAYLOAD.md) rather than extrapolating the [F4 waveform experiments](quill/REPORT.md). [File-modem evidence](quill/modem/M2.md), [net design notes](quill/research/NET_DESIGN.md), and the [protocol guide](docs/wiki/QUILL.md) separate measured work from proposals. VHF remains unqualified, and the existing FM/Rattlegram path is separate from QUILL.
 
-**Templates, styles, and forms.** Template-by-reference is extension 67 (ADR 0013): a card can send the template id and the field values. Typed form records are extension 68. The starter pack has 26 templates. The merged catalogs are the [QSL style catalog](docs/research/QSL_STYLE_CATALOG_V1.md), the [template catalog](docs/research/TEMPLATE_CATALOG_V1.md), and the [style and forms work plan](docs/research/STYLE_FORMS_WORKPLAN_R2.md).
+The exchanges below are readable application examples, not serialized modem control traffic or an operating procedure. They don't claim to implement the beacon/hand-raise state machine or count unmeasured ACK, scheduling, link setup, or retry delays. [Download the QUILL icon source](docs/media/readme-v2/branding/quill.sbrd?raw=1).
 
-**Size examples** measured on this tree (complete `.sbrd` files, not airtime and not PNG size). The 8-byte magic is included.
+## Gallery
 
-| File | Bytes | What it is |
-|---|---:|---|
-| `scribe/samples/qsl_fields.sbrd` | 51 | Field-only QSL; the same 51 bytes are `conformance/valid/fields_only.sbrd` |
-| `samples/gallery/chart_spark/chart_spark.sbrd` | 125 | Sparkline |
-| `samples/gallery/anim_radar/anim_radar.sbrd` | 163 | Radar animation |
-| `samples/gallery/model_tree/model_tree.sbrd` | 268 | Lathed tree |
-| `scribe/samples/schematic/qrp_tx_schem_netlist.sbrd` | 313 | QRP transmitter schematic |
-| `scribe/samples/anim.sbrd` | 416 | Short animation |
-| `scribe/samples/p3/ham.sbrd` | 456 | Azimuthal map centered on FN42 |
-| `conformance/valid/template.sbrd` | 461 | Template document |
-| `scribe/samples/qsl.sbrd` | 496 | QSL card; the same 496 bytes are `conformance/valid/qsl.sbrd` |
-| `samples/gallery/model_yagi/model_yagi.sbrd` | 535 | Dimensioned Yagi |
-| `scribe/samples/ics213.sbrd` | 794 | ICS-213 practice form |
-| `samples/hero/hero.sbrd` | 1,007 | Reference hero (schematic, map, chart, table) |
-| `scribe/samples/xmas.sbrd` | 1,462 | Tree animation with embedded audio |
-| `scribe/samples/p3/sar.sbrd` | 2,420 | SAR map |
+Each illustration is rendered from a committed SCRIBE document. In exchanges, the illustration is a separate review view; the cost counts the individual messages, not that view. All operational identities below are fictional except the public reference station W1AW.
 
-The hero file is **1,007 bytes** (999 bytes on the air, without the magic). Its PNG is 1600×960 and 1,148 KB, about 1,140× the `.sbrd`. The lexicon example name in the merged samples is Cameron Callahan. The Night Field search overlay is **287 bytes** in the media pack, which is not in this commit.
+<!-- readme-v2:gallery:start -->
 
-## Repository map
+<a name="qsl"></a>
+### QSL / picture card
 
-| Path | What it is |
-|---|---|
-| [docs/wiki/Home.md](docs/wiki/Home.md) | Project guide, hands-on notes, and the rest of the tracked wiki |
-| [docs/adr/README.md](docs/adr/README.md) | ADR index. Accepted records 0001–0013; Phase 4 notes 0040–0046 |
-| [spec/scribe-1.0.md](spec/scribe-1.0.md), [spec/registry.md](spec/registry.md), [spec/quill.md](spec/quill.md) | Baseline format, allocations, and the QUILL design study |
-| [conformance/](conformance/README.md) | Vectors both decoders are checked against |
-| [scribe/](scribe/README.md) | Python reference and CLI |
-| [app/](app/README.md) | Rust core and the web, desktop, and Android viewer |
-| [quill/](quill/README.md) | QUILL study and the offline file modem |
-| [samples/](samples/gallery/README.md) | Gallery and starter examples |
-| [ROADMAP.md](ROADMAP.md) | V1 status record |
+A vector-rendered contact card with the same lettering and artwork used in the image comparisons.
 
-Drafts that are not merged: [Phase 2 decisions #63](https://github.com/mattdrum/Scribe/pull/63), [V1 spec #64](https://github.com/mattdrum/Scribe/pull/64), and [Night Field media #75](https://github.com/mattdrum/Scribe/pull/75).
+<img src="docs/media/readme-v2/qsl.png" alt="QSL / picture card" width="550">
+
+[Download `.sbrd`](docs/media/readme-v2/qsl.sbrd?raw=1)
+
+<!-- readme-cost-detail-qsl:start -->
+**331 B SCRIBE on disk (323 B stream) · ≈55.8 s QUILL HF DATA.**
+
+| Alternate | Bytes | Modeled airtime | Size vs. SCRIBE | Match and settings |
+|---|---:|---:|---:|---|
+| JPEG | 35,745 B | 6.0 min (VARA HF model); 7.4 min (PACTOR 3 model) | 108× smaller | 640×360, quality 82, 4:4:4. |
+| WebP | 14,972 B | 2.5 min (VARA HF model); 3.1 min (PACTOR 3 model) | 45× smaller | 640×360, quality 80, method 4. |
+| Robot 36 | not a byte stream | 36.0 s (analog SSTV) | different capability | Same composition fitted to 320×240; lower resolution, not a byte stream. |
+| Martin M1 | not a byte stream | 114.0 s (analog SSTV) | different capability | Same composition fitted to 320×256; lower resolution, not a byte stream. |
+<!-- readme-cost-detail-qsl:end -->
+
+<a name="ics213"></a>
+### ICS 213 / structured form
+
+The fields are carried as a revision-1 form record. The viewer draws the form from its installed schema.
+
+<img src="docs/media/readme-v2/ics213.png" alt="ICS 213 / structured form" width="550">
+
+[Download `.sbrd`](docs/media/readme-v2/ics213.sbrd?raw=1)
+
+<!-- readme-cost-detail-ics213:start -->
+**205 B SCRIBE on disk (197 B stream) · ≈37.2 s QUILL HF DATA.**
+
+| Alternate | Bytes | Modeled airtime | Size vs. SCRIBE | Match and settings |
+|---|---:|---:|---:|---|
+| ICS-213 XML fields | 614 B | 6.1 s (VARA HF model); 7.7 s (PACTOR 3 model) | 3× smaller | Same fields; cached Winlink template assumed. Full message also shown below. |
+| Winlink ICS-213 (raw B2F) | 987 B | 9.9 s (VARA HF upper estimate); 12.3 s (PACTOR 3 model) | 4.81× smaller | Uncompressed reference; not what normal Winlink forwards.  |
+| Winlink ICS-213 (Pat gzip) | 516 B | 5.2 s (VARA HF model); 6.5 s (PACTOR 3 model) | 2.52× smaller | Pat-to-Pat negotiated gzip extension; core Winlink normally uses LZHUF.  |
+| Winlink ICS-213 (LZHUF) | 538 B | 5.4 s (VARA HF model); 6.7 s (PACTOR 3 model) | 2.62× smaller | Offline B2F compression, no session wrapper.  |
+| PDF | 16,173 B | 2.7 min (VARA HF model); 3.4 min (PACTOR 3 model) | 79× smaller | Same-form vector pdf, matching layout and values. |
+<!-- readme-cost-detail-ics213:end -->
+
+<a name="route"></a>
+### Map / route and markers
+
+A route, three waypoints, a grid and a scale. The Natural Earth basemap is local to the receiver.
+
+<img src="docs/media/readme-v2/route.png" alt="Map / route and markers" width="550">
+
+[Download `.sbrd`](docs/media/readme-v2/route.sbrd?raw=1)
+
+<!-- readme-cost-detail-route:start -->
+**304 B SCRIBE on disk (296 B stream) · ≈55.8 s QUILL HF DATA.**
+
+| Alternate | Bytes | Modeled airtime | Size vs. SCRIBE | Match and settings |
+|---|---:|---:|---:|---|
+| PNG screenshot | 45,527 B | 7.6 min (VARA HF model); 9.5 min (PACTOR 3 model) | 150× smaller | Same 640×392 map, route and markers. Bundled layers only. |
+| APRS position | 55 B | 0.7 s (1200 bit/s AX.25 FM) | different capability | One point only, no route, drawing or map framing; two flags and a 0.30 s key-up assumption. |
+<!-- readme-cost-detail-route:end -->
+
+<a name="schematic"></a>
+### Schematic / reusable symbols
+
+Drawn from reusable circuit symbols and wire geometry, with component labels.
+
+<img src="docs/media/readme-v2/schematic.png" alt="Schematic / reusable symbols" width="550">
+
+[Download `.sbrd`](docs/media/readme-v2/schematic.sbrd?raw=1)
+
+<!-- readme-cost-detail-schematic:start -->
+**370 B SCRIBE on disk (362 B stream) · ≈74.5 s QUILL HF DATA.**
+
+| Alternate | Bytes | Modeled airtime | Size vs. SCRIBE | Match and settings |
+|---|---:|---:|---:|---|
+| PNG | 24,495 B | 4.1 min (VARA HF model); 5.1 min (PACTOR 3 model) | 66× smaller | Same 715×349 drawing. No editable circuit semantics assumed. |
+| SVG | 54,083 B | 9.0 min (VARA HF model); 11.3 min (PACTOR 3 model) | 146× smaller | Same vector view. No editable circuit semantics assumed. |
+<!-- readme-cost-detail-schematic:end -->
+
+<a name="dimensions"></a>
+### Dimensioned drawing
+
+A Yagi plan with dimensions calculated from its geometry rather than carried as a screenshot.
+
+<img src="docs/media/readme-v2/dimensions.png" alt="Dimensioned drawing" width="550">
+
+[Download `.sbrd`](docs/media/readme-v2/dimensions.sbrd?raw=1) · [Full-size render](docs/media/readme-v2/dimensions.png?raw=1)
+
+<!-- readme-cost-detail-dimensions:start -->
+**571 B SCRIBE on disk (563 B stream) · ≈111.7 s QUILL HF DATA.**
+
+| Alternate | Bytes | Modeled airtime | Size vs. SCRIBE | Match and settings |
+|---|---:|---:|---:|---|
+| PNG | 31,679 B | 5.3 min (VARA HF model); 6.6 min (PACTOR 3 model) | 55× smaller | Same 860×640 drawing. Dimensions are baked labels, not recomputed from geometry. |
+| SVG | 79,176 B | 13.2 min (VARA HF model); 16.5 min (PACTOR 3 model) | 139× smaller | Same vector view. Dimensions are baked labels, not recomputed from geometry. |
+<!-- readme-cost-detail-dimensions:end -->
+
+<a name="model-3d"></a>
+### 3D satellite model
+
+SCRIBE carries the model and camera settings. The viewer renders the shaded projection shown here.
+
+<img src="docs/media/readme-v2/model-3d.png" alt="3D satellite model" width="550">
+
+[Download `.sbrd`](docs/media/readme-v2/model-3d.sbrd?raw=1) · [Full-size render](docs/media/readme-v2/model-3d.png?raw=1)
+
+<!-- readme-cost-detail-model-3d:start -->
+**175 B SCRIBE on disk (167 B stream) · ≈37.2 s QUILL HF DATA.**
+
+| Alternate | Bytes | Modeled airtime | Size vs. SCRIBE | Match and settings |
+|---|---:|---:|---:|---|
+| PNG | 9,886 B | 98.9 s (VARA HF model); 2.1 min (PACTOR 3 model) | 56× smaller | Same 320×280 drawing. The same camera view, not editable 3D geometry. |
+| SVG | 10,103 B | 101.0 s (VARA HF model); 2.1 min (PACTOR 3 model) | 58× smaller | Same vector view. The same camera view, not editable 3D geometry. |
+<!-- readme-cost-detail-model-3d:end -->
+
+<a name="chart"></a>
+### Chart / net check-ins
+
+Check-ins by hour plotted from a dataset carried inside the card. A receiver can recover the underlying values.
+
+<img src="docs/media/readme-v2/chart.png" alt="Chart / net check-ins" width="550">
+
+[Download `.sbrd`](docs/media/readme-v2/chart.sbrd?raw=1) · [Full-size render](docs/media/readme-v2/chart.png?raw=1)
+
+<!-- readme-cost-detail-chart:start -->
+**212 B SCRIBE on disk (204 B stream) · ≈37.2 s QUILL HF DATA.**
+
+| Alternate | Bytes | Modeled airtime | Size vs. SCRIBE | Match and settings |
+|---|---:|---:|---:|---|
+| PNG | 11,030 B | 110.3 s (VARA HF model); 2.3 min (PACTOR 3 model) | 52× smaller | Same 560×320 drawing. The same chart view, not the underlying structured dataset. |
+| SVG | 13,364 B | 2.2 min (VARA HF model); 2.8 min (PACTOR 3 model) | 63× smaller | Same vector view. The same chart view, not the underlying structured dataset. |
+| CSV values only | 49 B | 0.5 s (VARA HF model); 0.6 s (PACTOR 3 model) | different capability | Same numbers and labels; requires a separate chart tool and style. |
+<!-- readme-cost-detail-chart:end -->
+
+<a name="audio"></a>
+### Audio / receiver-synthesized cue
+
+Six note events and an instrument number describe the cue. The receiver synthesizes the audio; there are no audio samples in the SCRIBE file.
+
+<img src="docs/media/readme-v2/audio.png" alt="Audio / receiver-synthesized cue" width="550">
+
+[Download `.sbrd`](docs/media/readme-v2/audio.sbrd?raw=1) · [Full-size render](docs/media/readme-v2/audio.png?raw=1) · [Listen to the rendered WAV](docs/media/readme-v2/audio.wav?raw=1) · [Download the MIDI score](docs/media/readme-v2/audio.mid?raw=1)
+
+<!-- readme-cost-detail-audio:start -->
+**278 B SCRIBE on disk (270 B stream) · ≈55.8 s QUILL HF DATA.**
+
+| Alternate | Bytes | Modeled airtime | Size vs. SCRIBE | Match and settings |
+|---|---:|---:|---:|---|
+| WAV audio | 119,116 B | 19.9 min (VARA HF model); 24.8 min (PACTOR 3 model) | 428× smaller | Exact receiver-synthesized cue (2.70 s, 22050 Hz, mono 16-bit PCM); no accompanying card art. |
+| Standard MIDI file | 96 B | 1.0 s (VARA HF model); 1.2 s (PACTOR 3 model) | 2.9× larger | Same score and program; sound depends on synth and there is no card art. |
+<!-- readme-cost-detail-audio:end -->
+
+<a name="chat"></a>
+### Chat / plain text
+
+The full text is only one line. Plain ASCII is more compact if you do not need a card.
+
+<img src="docs/media/readme-v2/chat.png" alt="Chat / plain text" width="550">
+
+[Download `.sbrd`](docs/media/readme-v2/chat.sbrd?raw=1)
+
+<!-- readme-cost-detail-chat:start -->
+**134 B SCRIBE on disk (126 B stream) · ≈37.2 s QUILL HF DATA.**
+
+| Alternate | Bytes | Modeled airtime | Size vs. SCRIBE | Match and settings |
+|---|---:|---:|---:|---|
+| Plain ASCII | 42 B | 0.4 s (VARA HF model); 0.5 s (PACTOR 3 model) | 3.19× larger | Same message text; no card layout or message structure. |
+| gzip ASCII | 62 B | 0.6 s (VARA HF model); 0.8 s (PACTOR 3 model) | 2.16× larger | gzip level 6, no filename or timestamp. |
+| zstd ASCII | 51 B | 0.5 s (VARA HF model); 0.6 s (PACTOR 3 model) | 2.63× larger | zstd level 3, no dictionary. |
+<!-- readme-cost-detail-chat:end -->
+
+<a name="signed"></a>
+### Signed receipt / demonstration key
+
+An offline fixture signed with the published test key. A signature is neither encryption nor authority.
+
+<img src="docs/media/readme-v2/signed.png" alt="Signed receipt / demonstration key" width="550">
+
+[Download `.sbrd`](docs/media/readme-v2/signed.sbrd?raw=1)
+
+<!-- readme-cost-detail-signed:start -->
+**294 B SCRIBE on disk (286 B stream) · ≈55.8 s QUILL HF DATA.**
+
+| Alternate | Bytes | Modeled airtime | Size vs. SCRIBE | Match and settings |
+|---|---:|---:|---:|---|
+| PNG + Ed25519 | 17,643 B | 2.9 min (VARA HF model); 3.7 min (PACTOR 3 model) | 60× smaller | Same visible receipt with a real detached 32 B public key and 64 B test signature; no trust claim. |
+<!-- readme-cost-detail-signed:end -->
+
+<a name="animation"></a>
+### Animated radar / keyframes
+
+Each frame is generated from the original SCRIBE timeline, not from a pre-rendered video.
+
+<img src="docs/media/readme-v2/animation.gif" alt="Animated radar / keyframes" width="550">
+
+[Download `.sbrd`](docs/media/readme-v2/animation.sbrd?raw=1) · [Static PNG fallback](docs/media/readme-v2/animation.png)
+
+<!-- readme-cost-detail-animation:start -->
+**261 B SCRIBE on disk (253 B stream) · ≈55.8 s QUILL HF DATA.**
+
+| Alternate | Bytes | Modeled airtime | Size vs. SCRIBE | Match and settings |
+|---|---:|---:|---:|---|
+| GIF | 52,477 B | 8.7 min (VARA HF model); 10.9 min (PACTOR 3 model) | 201× smaller | Same 640×360 native frames, 8 fps nominal, 4 s; Shared 48-color palette, frame deltas, no audio. |
+| MP4 | 34,062 B | 5.7 min (VARA HF model); 7.1 min (PACTOR 3 model) | 131× smaller | Same 640×360, 8 fps, 4 s; H.264 CRF 23, 4:2:0, no audio. |
+<!-- readme-cost-detail-animation:end -->
+
+<a name="simplex"></a>
+### Simplex QSO
+
+A short CQ, reply, signal report, QSL and 73.
+
+<img src="docs/media/readme-v2/simplex.png" alt="Simplex QSO" width="550">
+
+[Download the illustrated view](docs/media/readme-v2/simplex-view.sbrd?raw=1) · On-air model inputs in order: [1](docs/media/readme-v2/simplex-01.sbrd?raw=1) · [2](docs/media/readme-v2/simplex-02.sbrd?raw=1) · [3](docs/media/readme-v2/simplex-03.sbrd?raw=1) · [4](docs/media/readme-v2/simplex-04.sbrd?raw=1) · [5](docs/media/readme-v2/simplex-05.sbrd?raw=1).
+
+<!-- readme-cost-detail-simplex:start -->
+**837 B SCRIBE on disk (797 B stream) · ≈3.1 min QUILL HF DATA.** All 5 carried objects; 917 B including DATA-frame overhead, before padding and ACKs.
+
+| Alternate | Bytes | Modeled airtime | Size vs. SCRIBE | Match and settings |
+|---|---:|---:|---:|---|
+| Winlink exchange (raw B2F) | 908 B | 9.1 s (VARA HF upper estimate); 11.3 s (PACTOR 3 model) | 1.08× smaller | Uncompressed reference; not what normal Winlink forwards. 5 message legs; does not reproduce live net scheduling. |
+| Winlink exchange (Pat gzip) | 852 B | 8.5 s (VARA HF model); 10.7 s (PACTOR 3 model) | 1.02× smaller | Pat-to-Pat negotiated gzip extension; core Winlink normally uses LZHUF. 5 message legs; does not reproduce live net scheduling. |
+| Winlink exchange (LZHUF) | 808 B | 8.1 s (VARA HF model); 10.1 s (PACTOR 3 model) | 1.04× larger | Offline B2F compression, no session wrapper. 5 message legs; does not reproduce live net scheduling. |
+| Voice relay | not a byte stream | 52.0 s (SSB voice model) | different capability | 96 spoken units, 5 turns; 265 B of reference transcript, not sent as bytes. |
+<!-- readme-cost-detail-simplex:end -->
+
+<a name="net"></a>
+### Directed net
+
+A chair opens the net, accepts a hand-raise, requests the report, and acknowledges it.
+
+<img src="docs/media/readme-v2/net.png" alt="Directed net" width="550">
+
+[Download the illustrated view](docs/media/readme-v2/net-view.sbrd?raw=1) · On-air model inputs in order: [1](docs/media/readme-v2/net-01.sbrd?raw=1) · [2](docs/media/readme-v2/net-02.sbrd?raw=1) · [3](docs/media/readme-v2/net-03.sbrd?raw=1) · [4](docs/media/readme-v2/net-04.sbrd?raw=1) · [5](docs/media/readme-v2/net-05.sbrd?raw=1).
+
+<!-- readme-cost-detail-net:start -->
+**659 B SCRIBE on disk (619 B stream) · ≈3.1 min QUILL HF DATA.** All 5 carried objects; 739 B including DATA-frame overhead, before padding and ACKs.
+
+| Alternate | Bytes | Modeled airtime | Size vs. SCRIBE | Match and settings |
+|---|---:|---:|---:|---|
+| Winlink exchange (raw B2F) | 869 B | 8.7 s (VARA HF upper estimate); 10.9 s (PACTOR 3 model) | 1.32× smaller | Uncompressed reference; not what normal Winlink forwards. 5 message legs; does not reproduce live net scheduling. |
+| Winlink exchange (Pat gzip) | 824 B | 8.2 s (VARA HF model); 10.3 s (PACTOR 3 model) | 1.25× smaller | Pat-to-Pat negotiated gzip extension; core Winlink normally uses LZHUF. 5 message legs; does not reproduce live net scheduling. |
+| Winlink exchange (LZHUF) | 781 B | 7.8 s (VARA HF model); 9.8 s (PACTOR 3 model) | 1.19× smaller | Offline B2F compression, no session wrapper. 5 message legs; does not reproduce live net scheduling. |
+| Voice relay | not a byte stream | 34.5 s (SSB voice model) | different capability | 61 spoken units, 5 turns; 217 B of reference transcript, not sent as bytes. |
+<!-- readme-cost-detail-net:end -->
+
+<a name="form-reply"></a>
+### Form fill and reply
+
+An ICS 213 request and the reply record that refers to it, shown together in a separate review card.
+
+<img src="docs/media/readme-v2/form-reply.png" alt="Form fill and reply" width="550">
+
+[Download the illustrated view](docs/media/readme-v2/form-reply-view.sbrd?raw=1) · On-air model inputs in order: [1](docs/media/readme-v2/form-reply-01.sbrd?raw=1) · [2](docs/media/readme-v2/form-reply-02.sbrd?raw=1).
+
+<!-- readme-cost-detail-form-reply:start -->
+**400 B SCRIBE on disk (384 B stream) · ≈74.5 s QUILL HF DATA.** All 2 carried objects; 432 B including DATA-frame overhead, before padding and ACKs.
+
+| Alternate | Bytes | Modeled airtime | Size vs. SCRIBE | Match and settings |
+|---|---:|---:|---:|---|
+| Winlink exchange (raw B2F) | 1,742 B | 17.4 s (VARA HF upper estimate); 21.8 s (PACTOR 3 model) | 4.36× smaller | Uncompressed reference; not what normal Winlink forwards. 2 message legs; does not reproduce live net scheduling. |
+| Winlink exchange (Pat gzip) | 952 B | 9.5 s (VARA HF model); 11.9 s (PACTOR 3 model) | 2.38× smaller | Pat-to-Pat negotiated gzip extension; core Winlink normally uses LZHUF. 2 message legs; does not reproduce live net scheduling. |
+| Winlink exchange (LZHUF) | 987 B | 9.9 s (VARA HF model); 12.3 s (PACTOR 3 model) | 2.47× smaller | Offline B2F compression, no session wrapper. 2 message legs; does not reproduce live net scheduling. |
+| Voice relay | not a byte stream | 48.0 s (SSB voice model) | different capability | 94 spoken units, 2 turns; 322 B of reference transcript, not sent as bytes. |
+<!-- readme-cost-detail-form-reply:end -->
+
+<a name="position-report"></a>
+### Map and position report
+
+The same route goes to net control, which sends an acknowledgment.
+
+<img src="docs/media/readme-v2/position-report.png" alt="Map and position report" width="550">
+
+[Download the illustrated view](docs/media/readme-v2/position-report-view.sbrd?raw=1) · On-air model inputs in order: [1](docs/media/readme-v2/position-report-01.sbrd?raw=1) · [2](docs/media/readme-v2/position-report-02.sbrd?raw=1).
+
+<!-- readme-cost-detail-position-report:start -->
+**430 B SCRIBE on disk (414 B stream) · ≈93.1 s QUILL HF DATA.** All 2 carried objects; 474 B including DATA-frame overhead, before padding and ACKs.
+
+| Alternate | Bytes | Modeled airtime | Size vs. SCRIBE | Match and settings |
+|---|---:|---:|---:|---|
+| Winlink exchange (raw B2F) | 416 B | 4.2 s (VARA HF upper estimate); 5.2 s (PACTOR 3 model) | 1.03× larger | Uncompressed reference; not what normal Winlink forwards. 2 message legs; does not reproduce live net scheduling. |
+| Winlink exchange (Pat gzip) | 375 B | 3.8 s (VARA HF model); 4.7 s (PACTOR 3 model) | 1.15× larger | Pat-to-Pat negotiated gzip extension; core Winlink normally uses LZHUF. 2 message legs; does not reproduce live net scheduling. |
+| Winlink exchange (LZHUF) | 363 B | 3.6 s (VARA HF model); 4.5 s (PACTOR 3 model) | 1.18× larger | Offline B2F compression, no session wrapper. 2 message legs; does not reproduce live net scheduling. |
+| Voice relay | not a byte stream | 32.0 s (SSB voice model) | different capability | 62 spoken units, 2 turns; 153 B of reference transcript, not sent as bytes. |
+<!-- readme-cost-detail-position-report:end -->
+<!-- readme-v2:gallery:end -->
+
+## Try it
+
+- [Open the browser viewer](https://mattdrum.github.io/Scribe/) and open one of the gallery downloads. The receiver does not need a radio to render the file.
+- [Install a pre-alpha Android or desktop test build](app/README.md#installing-the-pre-alpha-test-builds). These are not releases. Check the signer before upgrading an install that holds saved work.
+- [Build and run from source](docs/wiki/Getting-Started.md). The [Python CLI](scribe/README.md), [Rust viewer and apps](app/README.md), and [QUILL offline modem](quill/README.md) are separate entry points.
+
+Operational details and compatibility notes are in the [wiki](docs/wiki/Home.md). Start there for app workflows, maps, offline operation, and the file format. [Gallery generation and comparison instructions](docs/review/README_COSTS.md) document the exact reproducible artifacts above.
 
 ## Contributing
 
-Branch from `main` and open a draft pull request. Update the branch by merging `main` forward. A format addition needs an ADR, conformance vectors, and a release-notes line, and slots-only template bytes must stay inside the alpha budget (`python tools/check_slot_budgets.py`, 1,281 cases). Use fictional calls and places in new samples. No on-air or wired transmission without separate authorization. The short version is [Contributing](docs/wiki/Contributing.md); the working rules are at the top of the [roadmap](ROADMAP.md).
+Work forward from `main` in a draft PR. Call out what is measured, what is simulated, and what is still a design decision. Wire changes require an ADR, conformance vectors, and a release-notes entry. The unchanged 1,281-case template and input gate protects the alpha byte budget. [Contributing guide](docs/wiki/Contributing.md) · [Roadmap and checkpoints](ROADMAP.md).
 
-## License
-
-[Apache License 2.0](LICENSE). Credits and third-party attributions are on the [About page](docs/wiki/About.md), not in this file.
-
-<!-- hero:start (generated by samples/gallery/build.py) -->
-<!-- Legacy baseline for the file-size check: **1,007 bytes** (999 bytes without the magic). This asset is not the public showcase. -->
-<!-- hero:end -->
-
-<!-- sizes-pics:start (generated by samples/thumbs/build.py) -->
-<!-- Compatibility inventory for the gallery-size regression check (not displayed).
-src="samples/thumbs/qsl.png" render="scribe/samples/qsl_640x496.png" file="scribe/samples/qsl.sbrd" size="496 B"
-src="samples/thumbs/ics213.png" render="scribe/samples/ics213_640x800.png" file="scribe/samples/ics213.sbrd" size="794 B"
-src="samples/thumbs/qsl_fields.png" render="scribe/samples/qsl_from_template.png" file="scribe/samples/qsl_fields.sbrd" size="51 B"
-src="samples/thumbs/anim.png" render="scribe/samples/anim.png" file="scribe/samples/anim.sbrd" size="416 B"
-src="samples/thumbs/qrp_tx.png" render="scribe/samples/schematic/qrp_tx_autoroute.png" file="scribe/samples/schematic/qrp_tx_schem_netlist.sbrd" size="313 B"
-src="samples/thumbs/sar.png" render="scribe/samples/p3/sar.png" file="scribe/samples/p3/sar.sbrd" size="2,420 B"
-src="samples/thumbs/ham.png" render="scribe/samples/p3/ham.png" file="scribe/samples/p3/ham.sbrd" size="456 B"
-src="samples/thumbs/xmas.png" render="scribe/samples/xmas.png" file="scribe/samples/xmas.sbrd" size="1,462 B"
--->
-<!-- sizes-pics:end -->
+[Apache License 2.0](LICENSE) · [About and credits](docs/wiki/About.md)

@@ -1,0 +1,2818 @@
+{
+  "id": "X1b-06",
+  "title": "The bridge album over two evenings",
+  "profile": "Open shared frequency",
+  "setting": "Two evening sessions compare pictures of a fictional footbridge. The first day's local occurrence is reopened deliberately after a quiet night.",
+  "mode": "A1 QPSK",
+  "band_m": 2,
+  "station_roles": {
+    "KA0XTT": "Album host",
+    "WA4XAB": "East walker",
+    "KC2XDE": "West walker",
+    "KB7XFG": "Map keeper",
+    "KD5XHJ": "Second evening guest"
+  },
+  "conditions": {
+    "snr_db": 9,
+    "snr_reference": "demodulated FM audio",
+    "drift_hz_per_min": 0.56,
+    "fading": "Slow shallow fade between turns; collision losses explicitly scripted."
+  },
+  "initial_state": "Known fictional identities, common group receive context. KD5XHJ starts monitoring on step 13.",
+  "sources": [
+    {
+      "label": "JS8Call User Guide, directed messages, free text, acknowledgments and logging",
+      "url": "https://js8call.com/JS8Call-improved/d6/d14/md_docs_2user__guide_2JS8Call__User__Guide.html"
+    },
+    {
+      "label": "47 CFR Part 97, §§97.113(a)(4), 97.119(a)–(b), 97.309",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97"
+    },
+    {"label": "QUILL hand-raise and scheduling research", "url": "../../../quill/research/net/README.md"},
+    {"label": "Compact DATA research", "url": "../../../quill/research/net/COMPACT.md"}
+  ],
+  "events": [
+    {
+      "step": 1,
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "CQ",
+      "body": "Bridge album, east-bank pictures first this evening.",
+      "template": "cq (40)",
+      "comment": null,
+      "content": {"template_id": 40, "slots": {"call": "KA0XTT", "message": "Bridge album, east-bank pictures first this evening."}},
+      "refs": [],
+      "bytes": 44,
+      "logical_link_bytes": 56,
+      "airtime_s": {"A1 QPSK": 1.194, "A1 8PSK": 1.002},
+      "id_tail_s": 3.9,
+      "scribe_id": "edb5780a",
+      "scribe_digest": "edb5780a0244b4e36e4580d8e315237f6d0ea43aef333966ffb6b55c2911d788",
+      "stream_b64": "AQABeCVDCChCAQxLQTBYVFQXLztgjM23q8nEH4nt9ayloW+kS/fX43Wwg7s=",
+      "operator": "Compose the stated turn and verify its addressee and cited evidence.",
+      "start_utc": "2026-06-27T16:00:05.000Z",
+      "end_utc": "2026-06-27T16:00:10.094Z",
+      "first_data_s": 5,
+      "complete_s": 10.094,
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [1],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for the next turn",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [1],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen before answering",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [1],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen before answering",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KB7XFG": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [1],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen before answering",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KD5XHJ": {
+          "band_activity": "No reception",
+          "thread": [],
+          "focus": "Offline",
+          "step": "Offline",
+          "next": "Start listening when present",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        }
+      },
+      "reception": {"KA0XTT": "sent", "WA4XAB": "copied", "KC2XDE": "copied", "KB7XFG": "copied", "KD5XHJ": "unheard"}
+    },
+    {
+      "step": 2,
+      "sender": "WA4XAB",
+      "to": "ALL",
+      "kind": "image",
+      "body": "East rail and the worn notch on the near post.",
+      "template": "by-value PNG study image",
+      "comment": null,
+      "content": {"media": "image/png", "width": 64, "height": 40, "media_bytes": 1454},
+      "refs": [{"relation": "reply", "event": 1, "id": "edb5780a"}],
+      "bytes": 1527,
+      "logical_link_bytes": 1539,
+      "airtime_s": {"A1 QPSK": 8.079, "A1 8PSK": 4.445},
+      "id_tail_s": 3.9,
+      "scribe_id": "d708efeb",
+      "scribe_digest": "d708efebfa893c21601e8e342311e2c996dd4b01439ea388abcc47d796b419d1",
+      "stream_b64": "AYEBAUgEkANgAWSAcAUA7bV4Cr53RN0LAGAMIC81QrM3hzV24QpSKU3NDsCg3YSM1s9/0GAAIA/Ds8+o9CRg0QEoQCgBrguJUE5HDQoaCgAAAA1JSERSAAAAQAAAACgIAgAAAMGsa74AAAV1SURBVHicvZm9jh01FMf/47HHnjGLhAJIrEQfUQShSKwoQpcHSEEZiZ434AF4AyRKpDxABEWa7YgUBaEUUKWPFCkFBLSaD48/hsKzM3Pt+bo3Uf7Nej0e+3fsc+wzvskvfz5jtQIAoJKkKB3elUxuaZ2e9q6rclLUAMhAD+Bd0gM4mR6ApwdAhqomzYeyocUJnTa8W3pUORk2rmlQUzRmcwjXhVM8GiBsPZSpqTb7ivW+SwAIJPGjgpRBjch7XFv17SsRmhSLJCSsOZZyRa0GgAYz66BLsfRWWiyu2x4dZ4CrHADHwun04i70gZT0bslkczzbLh1nACkIAKJDh/ZSJPQB6+rWnbLIuopiJsuGMhPjor1NFwLQcTb+YwoAGVnc2RrbLj1iRRQz7aRxawEwVmPJAONmArHvuloLtUTpkc/9vdISgEizuPLy8YP1twBoRwFonSMwQF13SMliYOnC7BkDgMjyzTZVdhDcvufLxw92DgEgefT0SVxLa2VyHtfH/d69c3+td1l35bwZ3HKVqoYo4fhpnfdDPHr6pNFMML3ZdGVWgpEuf/yhr//u+81ua42c4fLxg5abTI3+2TGXaBJ3PqgQqmo4BbBJH6BbRlNtZhvsmbNAnh7AlB5AoglMC5r5p3HPVcMBUACyRDm/Mc7PeqpNm7OsnjHbtyeJdN38WbFziF50jPLfLn/++u63cRMCHEePvAIwSz9ooN+Mxb4B2d7NlUh//eOnuMM+iJ1LCOkAdDpLWLtnE3C8IGohZfrrRV+49an/e/fOfSqlKQ+WZWWUvKPG1TplACTJS1cHDQaPCnehPeiGZtQsnkGzBsQD+4GosYaemFT7rkYD9m+921o2YEVd4xJxdGbQv7BCL9xatph2q0txjDbpz56/HMod68elmxPfkMW0AoBNZtKBFdUgOeazo5QSa8JHU+ipEp1pBcax/Q1xrAxTQadEXgzleMNz5e++MKU/e/5SUNv8Z9WHgtcH9Vc3z32ZcQC7DWicE4QIfqNRGyka1WMOMqArprgOc5MBfYA7GNGkkOmUPpbThgJIlbU8TUtjJU1FahsbNxWEANikX9IK/ZKTDCpc8uqzT2YfEUYpAMtTAFZS0TYN+vTQ5llarwUoIdK5meOWyAuHF3H9FP3s+ctWyKzZOK29t1yttjlwITv5z/7j0tV0OKaf+vqs5LOHQ3mJfnDxnTowQJMxO8/y7UsOAFWVFEW3gj6FXtGx3IN2BXHVyiI7mDAps7JsAbz30ZdLbzldn0X0ssjLqgZAW/r61sdH806pmrQQdpcBAz1POtUlAMqyjWfdT3Yq+L8AAMJmXLCs6qub59LQ13TXCq9RCQu/ArlUddnvEoUzVXS5MMjTB+iBk9hGIVLgIeU1fW1pnr6RJRTAQA9ghd7L078tz35Deuw/yAAQeSGfPQQW0QvbVKm4unnukzmSiZVDqMw62a4lKTu1bcDkoFlEN8SoL765OjxZXbt2G7eHXuuWsY1ciwIJ5m4zvYi8mOWW4CVUefveUBPkBYGyqmyLhQ+/iTrikslNnqdvCBduJq68qKcnLXPZwVfiEKnl7XuBx5e370331AGdG6LovNeUHwi2yDDK02ectZMLshV6ALSVWVa2A33WOHPjqxmCyWRPNZ34kT76jmHqiM+uKf2maFaOCQ+RF+Z6nRlzWverOUu/7jOjig5V6O5529TZ4oX7UeqDuCk+L5KDHgf6WEvoPqsNayN6rTmO+wpaE/W+vv8XpZWJn6EHAKgu4cm4T7A90bBbdACKUwPFS67GrcO3dFqShR84ljSlP02Zki3vB6VJY7rRWcZzYDq13piYHoCnT2tr89N/YwyUJ13drR0LAz2AKT2A/wGNgmpS+a0u/wAAAABJRU5ErkJggphq",
+      "operator": "Choose the pictured detail and review its channel cost. Select #1 (reply), by KA0XTT.",
+      "start_utc": "2026-06-27T16:00:33.073Z",
+      "end_utc": "2026-06-27T16:00:45.052Z",
+      "first_data_s": 33.073,
+      "complete_s": 45.052,
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → ALL",
+          "thread": [1, 2],
+          "focus": "Shared session",
+          "step": "Photo received",
+          "next": "Listen before answering",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → ALL",
+          "thread": [1, 2],
+          "focus": "Shared session",
+          "step": "Photo sent",
+          "next": "Listen for the next turn",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KC2XDE": {
+          "band_activity": "In · WA4XAB → ALL",
+          "thread": [1, 2],
+          "focus": "Shared session",
+          "step": "Photo received",
+          "next": "Listen before answering",
+          "outbox": [3],
+          "queue_display": "Local draft 3 first in own outbox; listen/back off, ETA unknown"
+        },
+        "KB7XFG": {
+          "band_activity": "In · WA4XAB → ALL",
+          "thread": [1, 2],
+          "focus": "Shared session",
+          "step": "Photo received",
+          "next": "Listen before answering",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KD5XHJ": {
+          "band_activity": "No reception",
+          "thread": [],
+          "focus": "Offline",
+          "step": "Offline",
+          "next": "Start listening when present",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        }
+      },
+      "reception": {"KA0XTT": "copied", "WA4XAB": "sent", "KC2XDE": "copied", "KB7XFG": "copied", "KD5XHJ": "unheard"}
+    },
+    {
+      "step": 3,
+      "sender": "KC2XDE",
+      "to": "ALL",
+      "kind": "image",
+      "body": "West rail with a plank laid above the notch.",
+      "template": "by-value PNG study image",
+      "comment": null,
+      "content": {"media": "image/png", "width": 64, "height": 40, "media_bytes": 950},
+      "refs": [{"relation": "reply", "event": 1, "id": "edb5780a"}],
+      "bytes": 1026,
+      "logical_link_bytes": 1038,
+      "airtime_s": {"A1 QPSK": 5.784, "A1 8PSK": 3.298},
+      "id_tail_s": 4.14,
+      "scribe_id": "c9b1a426",
+      "scribe_digest": "c9b1a4267ac9ed71337dbf02b87748f19a3aa0ab0ad1bdcf4becc3279281f91b",
+      "stream_b64": "AYEBAUgEkANgAWSAcAUA7bV4Cr53ROgHAGAMIDU1QrMpxPXaqrAX7gd21CdcqmAmExBec12swGAAIA9xLhn2OuqA0QEoQCgBtgeJUE5HDQoaCgAAAA1JSERSAAAAQAAAACgIAgAAAMGsa74AAAN9SURBVHic7Zi/at0wFMY/y7J1bRMoZAu0c6YuGS4dAm0hayFTpzxB36AP0DfoVujQB8gWSDsWQjJkyZQ9kLk0+K9suYNvHEWWj+17b+gt9Jts+fjo99lHsmTn5PwsLYrA9wHUZeTwGP+UGICGHsCm0Ze1JK4WWYDGwMaKOx5x1Z+l2HADY/TfwN/WJhoQuRofvIkGcrGg8gTgRHTwxhn48fNbeyxzoDZndlbUj05X7GNpxWXYbfx++qXJT3ShfEc/dU7Oz8b32s17sH80/nZapz++shmfmrzHQF5BuEYb8VQO9o9iL41ksIj8/GnR/uHjIEE3eRLmYSL05EpJxuwfNW6c5wETqTLoB2umDVjuhRj5dfr2qp7Z41KWCz+mAZEqLr3Sk9bUU1EAQM3Asmm39IS1Hlp6WAfx0vR2OI1eZeaUMqkL6+C2jwE9ruCZX87GdwMAVzeLg5fPAaTcf/fqPd3LPU6MemDib9S+DdPAWqZIw4C149U7alI9GFgPeqN+A13lKEVnKLaKExaF1MpiMQbWQp8kznBQRwQ9AJ1+6/q2G8Ct6LX0HI/aDVkVhvVwkCGZwguI61ZoXXb3S9ATYtGcuKrii25jH/fW9e3d7o7eQr2+1TUJ3Qod1WHsJESSpzVAqKWni6ShN566rvUbYNFc4YYIUPHFYGU3IrhbrWQg9NJEPgxBumAARJfHgznHQOtayUBLT6CPgcY9d+WmbjWNYdUSop86Qe+E4veLbaPRragp1SoOoOKJa9sfERJZLLffGo0t7l3PXYUqfcanFgktDmAqPYvmUltxTapspuzrgjypRfjwIXfzpBKjqOwlJNIiD/zEC0NpzsFNzdDQZVVz14FtRKbMvgv3tgSqoj0dSY8+A3ngAzDoWTSPLo+Bged9t7vDr6hp1Cqm0U/S8CDW5mwKPd47tC4KnloDBlg0J7jjvcP2WMUXYSCTlPqfDIAxrlQ5CZFWrwH17DWXKYB479CoeJ0b2qJgkB7AeulhNdAMUyZTvdGAfgCyls2IfUyjvMqEO3G/+liPDPR9laz0Dbqo3dwZ+/HU/3c0WpEejYHQSzL/zfh79Kc+nh7a/441irNoTv216chaM3xWlZn5J69Pnl/JYmzwoHgL1NZP6s+CwmKKmCXH0wNYIz30MdDyiRjoDAaDvsDMx6Q3Z1FdirT4FYaTF3C6/gDsn3lo5m0SOQAAAABJRU5ErkJggqJN",
+      "operator": "Choose the pictured detail and review its channel cost. Select #1 (reply), by KA0XTT.",
+      "start_utc": "2026-06-27T16:00:52.052Z",
+      "end_utc": "2026-06-27T16:01:01.976Z",
+      "first_data_s": 52.052,
+      "complete_s": 61.976,
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · KC2XDE → ALL",
+          "thread": [1, 2, 3],
+          "focus": "Shared session",
+          "step": "Photo received",
+          "next": "Listen before answering",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KC2XDE → ALL",
+          "thread": [1, 2, 3],
+          "focus": "Shared session",
+          "step": "Photo received",
+          "next": "Listen before answering",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KC2XDE": {
+          "band_activity": "Out · KC2XDE → ALL",
+          "thread": [1, 2, 3],
+          "focus": "Shared session",
+          "step": "Photo sent",
+          "next": "Listen for the next turn",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KB7XFG": {
+          "band_activity": "In · KC2XDE → ALL",
+          "thread": [1, 2, 3],
+          "focus": "Shared session",
+          "step": "Photo received",
+          "next": "Listen before answering",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KD5XHJ": {
+          "band_activity": "No reception",
+          "thread": [],
+          "focus": "Offline",
+          "step": "Offline",
+          "next": "Start listening when present",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        }
+      },
+      "reception": {"KA0XTT": "copied", "WA4XAB": "copied", "KC2XDE": "sent", "KB7XFG": "copied", "KD5XHJ": "unheard"}
+    },
+    {
+      "step": 4,
+      "sender": "KB7XFG",
+      "to": "ALL",
+      "kind": "image",
+      "body": "East viewpoint at C3.",
+      "template": "by-value exercise grid and marker",
+      "comment": null,
+      "content": {"exercise_grid": "C3", "marker": "east rail"},
+      "refs": [{"relation": "quote", "event": 2, "id": "d708efeb"}],
+      "bytes": 146,
+      "logical_link_bytes": 158,
+      "airtime_s": {"A1 QPSK": 1.768, "A1 8PSK": 1.002},
+      "id_tail_s": 4.5,
+      "scribe_id": "2b7a325b",
+      "scribe_digest": "2b7a325b201e2b95a4d7e7dcfaffef890d3b4cab782f1f66c3ad6d0e488c39fe",
+      "stream_b64": "AQEBSASQA3QBqzdwBSDXCO/rIlxEegBgDCA3NUKzKcTxqmlvdiI5512lyl4D3MLrBIJ89mC9MAQsMQCQATAAjwExkAEAMGsAMQCQATAjazGQAQAwRyMxAJABMEdHMZABADAjRzEAkAEwayMxkAEAMABrMQCQATCPAQAxkAEAYEUtAlhgWjMTO+O0jKMVGXaAJDI=",
+      "operator": "Check cell and label against the prior report. Select #2 (quote), by WA4XAB.",
+      "start_utc": "2026-06-27T16:01:05.976Z",
+      "end_utc": "2026-06-27T16:01:12.244Z",
+      "first_data_s": 65.976,
+      "complete_s": 72.244,
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · KB7XFG → ALL",
+          "thread": [1, 2, 3, 4],
+          "focus": "Shared session",
+          "step": "Marker shared",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KB7XFG → ALL",
+          "thread": [1, 2, 3, 4],
+          "focus": "Shared session",
+          "step": "Marker shared",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KB7XFG → ALL",
+          "thread": [1, 2, 3, 4],
+          "focus": "Shared session",
+          "step": "Marker shared",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KB7XFG": {
+          "band_activity": "Out · KB7XFG → ALL",
+          "thread": [1, 2, 3, 4],
+          "focus": "Shared session",
+          "step": "Marker shared",
+          "next": "Listen for the next turn",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KD5XHJ": {
+          "band_activity": "No reception",
+          "thread": [],
+          "focus": "Offline",
+          "step": "Offline",
+          "next": "Start listening when present",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        }
+      },
+      "reception": {"KA0XTT": "copied", "WA4XAB": "copied", "KC2XDE": "copied", "KB7XFG": "sent", "KD5XHJ": "unheard"}
+    },
+    {
+      "step": 5,
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "card",
+      "body": "West-side print reserved for tomorrow.",
+      "template": "classic-l (1)",
+      "comment": null,
+      "content": {
+        "template_id": 1,
+        "slots": {"call": "KA0XTT", "greeting": "West-side print reserved for tomorrow.", "band": "2 m", "mode": "QUILL"}
+      },
+      "refs": [{"relation": "quote", "event": 3, "id": "c9b1a426"}],
+      "bytes": 54,
+      "logical_link_bytes": 66,
+      "airtime_s": {"A1 QPSK": 1.194, "A1 8PSK": 1.002},
+      "id_tail_s": 3.9,
+      "scribe_id": "d685d1cc",
+      "scribe_digest": "d685d1ccabe5e4bb5cbc0ab76bf14152df603f202b828c0fe38465fd5d3e6ae7",
+      "stream_b64": "AQABcAUgybGkJiIYeCZDCAFEAQxLQTBYVFQHDggAB1ldqBYhaukjfIzBZmo7F86hm2etmIPb",
+      "operator": "Choose the card and its cited item. Select #3 (quote), by KC2XDE.",
+      "start_utc": "2026-06-27T16:01:17.244Z",
+      "end_utc": "2026-06-27T16:01:22.338Z",
+      "first_data_s": 77.244,
+      "complete_s": 82.338,
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [1, 2, 3, 4, 5],
+          "focus": "Shared session",
+          "step": "Card exchanged",
+          "next": "Listen for the next turn",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [1, 2, 3, 4, 5],
+          "focus": "Shared session",
+          "step": "Card exchanged",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [1, 2, 3, 4, 5],
+          "focus": "Shared session",
+          "step": "Card exchanged",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KB7XFG": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [1, 2, 3, 4, 5],
+          "focus": "Shared session",
+          "step": "Card exchanged",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KD5XHJ": {
+          "band_activity": "No reception",
+          "thread": [],
+          "focus": "Offline",
+          "step": "Offline",
+          "next": "Start listening when present",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        }
+      },
+      "reception": {"KA0XTT": "sent", "WA4XAB": "copied", "KC2XDE": "copied", "KB7XFG": "copied", "KD5XHJ": "unheard"}
+    },
+    {
+      "step": 6,
+      "sender": "WA4XAB",
+      "to": "ALL",
+      "kind": "chat line",
+      "body": "I stood one post farther north than the marker.",
+      "template": "directed text",
+      "comment": null,
+      "content": {},
+      "refs": [{"relation": "quote", "event": 4, "id": "2b7a325b"}],
+      "bytes": 63,
+      "logical_link_bytes": 75,
+      "airtime_s": {"A1 QPSK": 1.194, "A1 8PSK": 1.002},
+      "id_tail_s": 3.9,
+      "scribe_id": "e64066ce",
+      "scribe_digest": "e64066ce84dbed98fa509efe4f109529b49c8c1e5833e75c6c199a6fea5bf16c",
+      "stream_b64": "AQEBSASQAzQBpvtwBSArejJbgOtEJwBgDCAxNUKzN4c1duEKUilOyI+4Fx+fX3wNE2bYYAAgDePgTosi33Kj",
+      "operator": "Compose the stated turn and verify its addressee and cited evidence. Select #4 (quote), by KB7XFG.",
+      "start_utc": "2026-06-27T16:01:28.338Z",
+      "end_utc": "2026-06-27T16:01:33.432Z",
+      "first_data_s": 88.338,
+      "complete_s": 93.432,
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → ALL",
+          "thread": [1, 2, 3, 4, 5, 6],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → ALL",
+          "thread": [1, 2, 3, 4, 5, 6],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for the next turn",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KC2XDE": {
+          "band_activity": "In · WA4XAB → ALL",
+          "thread": [1, 2, 3, 4, 5, 6],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KB7XFG": {
+          "band_activity": "In · WA4XAB → ALL",
+          "thread": [1, 2, 3, 4, 5, 6],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KD5XHJ": {
+          "band_activity": "No reception",
+          "thread": [],
+          "focus": "Offline",
+          "step": "Offline",
+          "next": "Start listening when present",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        }
+      },
+      "reception": {"KA0XTT": "copied", "WA4XAB": "sent", "KC2XDE": "copied", "KB7XFG": "copied", "KD5XHJ": "unheard"}
+    },
+    {
+      "step": 7,
+      "sender": "KB7XFG",
+      "to": "ALL",
+      "kind": "image",
+      "body": "Revised east viewpoint at C4.",
+      "template": "by-value exercise grid and marker",
+      "comment": null,
+      "content": {"exercise_grid": "C4", "marker": "east rail"},
+      "refs": [{"relation": "supersede", "event": 4, "id": "2b7a325b201e2b95"}],
+      "bytes": 154,
+      "logical_link_bytes": 166,
+      "airtime_s": {"A1 QPSK": 1.768, "A1 8PSK": 1.385},
+      "id_tail_s": 4.5,
+      "scribe_id": "bde287b4",
+      "scribe_digest": "bde287b40bb0ee05859555ffcb235daec7881bc3bf4e5fcdc39220d9477d8c7a",
+      "stream_b64": "AQEBSASQA3QBqzdwCXgrejJbIB4rlSlyRH4AYAwgPzVCsynE8appb3YiOeddsQW68SOMCWoKgkIGmvjeukAwBCwxAJABMACPATGQAQAwawAxAJABMCNrMZABADBHIzEAkAEwR0cxkAEAMCNHMQCQATBrIzGQAQAwAGsxAJABMI8BADGQAQBgRQkCWGBaVxM747tpN6kuIkD0JA==",
+      "operator": "Check cell and label against the prior report. Select #4 (supersede), by KB7XFG.",
+      "start_utc": "2026-06-27T16:01:40.432Z",
+      "end_utc": "2026-06-27T16:01:46.700Z",
+      "first_data_s": 100.432,
+      "complete_s": 106.7,
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · KB7XFG → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7],
+          "focus": "Shared session",
+          "step": "Correction proposed",
+          "next": "Review the proposed change beside its source",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KB7XFG → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7],
+          "focus": "Shared session",
+          "step": "Correction proposed",
+          "next": "Review the proposed change beside its source",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KB7XFG → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7],
+          "focus": "Shared session",
+          "step": "Correction proposed",
+          "next": "Review the proposed change beside its source",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KB7XFG": {
+          "band_activity": "Out · KB7XFG → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7],
+          "focus": "Shared session",
+          "step": "Correction proposed",
+          "next": "Review the proposed change beside its source",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KD5XHJ": {
+          "band_activity": "No reception",
+          "thread": [],
+          "focus": "Offline",
+          "step": "Offline",
+          "next": "Start listening when present",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        }
+      },
+      "reception": {"KA0XTT": "copied", "WA4XAB": "copied", "KC2XDE": "copied", "KB7XFG": "sent", "KD5XHJ": "unheard"}
+    },
+    {
+      "step": 8,
+      "sender": "KC2XDE",
+      "to": "ALL",
+      "kind": "chat line",
+      "body": "My plank is in front of that same post.",
+      "template": "directed text",
+      "comment": null,
+      "content": {},
+      "refs": [{"relation": "quote", "event": 2, "id": "d708efeb"}],
+      "bytes": 61,
+      "logical_link_bytes": 73,
+      "airtime_s": {"A1 QPSK": 1.194, "A1 8PSK": 1.002},
+      "id_tail_s": 4.14,
+      "scribe_id": "8e70e043",
+      "scribe_digest": "8e70e043400a60d3886fa42d23fbce62b069fbfd25c25daef881826db00c8287",
+      "stream_b64": "AQEBSASQAzQBpvtwBSDXCO/rIlxEJQBgDCAxNUKzKcT12qqwF+4HdtIDFdp6DfdDxGqqYAAgCdVKt7oYsA==",
+      "operator": "Compose the stated turn and verify its addressee and cited evidence. Select #2 (quote), by WA4XAB.",
+      "start_utc": "2026-06-27T16:01:50.700Z",
+      "end_utc": "2026-06-27T16:01:56.034Z",
+      "first_data_s": 110.7,
+      "complete_s": 116.034,
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · KC2XDE → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KC2XDE → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KC2XDE": {
+          "band_activity": "Out · KC2XDE → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for the next turn",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KB7XFG": {
+          "band_activity": "In · KC2XDE → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KD5XHJ": {
+          "band_activity": "No reception",
+          "thread": [],
+          "focus": "Offline",
+          "step": "Offline",
+          "next": "Start listening when present",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        }
+      },
+      "reception": {"KA0XTT": "copied", "WA4XAB": "copied", "KC2XDE": "sent", "KB7XFG": "copied", "KD5XHJ": "unheard"}
+    },
+    {
+      "step": 9,
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "chat line",
+      "body": "Save the two original angles. We can meet again tomorrow.",
+      "template": "directed text",
+      "comment": null,
+      "content": {},
+      "refs": [{"relation": "reply", "event": 8, "id": "8e70e043"}],
+      "bytes": 69,
+      "logical_link_bytes": 81,
+      "airtime_s": {"A1 QPSK": 1.194, "A1 8PSK": 1.002},
+      "id_tail_s": 3.9,
+      "scribe_id": "69134e50",
+      "scribe_digest": "69134e50458763f464b0fb6f387a2084cce454fbbfd56d898e9a77e0bd066787",
+      "stream_b64": "AQEBSASQAzQBpvtwBQCOcOBD+dFELQBgDCAxNUKzKcRbYUPKcIxZs2aZe2Atou8Tf3ufYAAgGWqM1IIelBQGfeg57jqz",
+      "operator": "Compose the stated turn and verify its addressee and cited evidence. Select #8 (reply), by KC2XDE.",
+      "start_utc": "2026-06-27T16:02:01.034Z",
+      "end_utc": "2026-06-27T16:02:06.128Z",
+      "first_data_s": 121.034,
+      "complete_s": 126.128,
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for the next turn",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen before answering",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen before answering",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KB7XFG": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen before answering",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KD5XHJ": {
+          "band_activity": "No reception",
+          "thread": [],
+          "focus": "Offline",
+          "step": "Offline",
+          "next": "Start listening when present",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        }
+      },
+      "reception": {"KA0XTT": "sent", "WA4XAB": "copied", "KC2XDE": "copied", "KB7XFG": "copied", "KD5XHJ": "unheard"}
+    },
+    {
+      "step": 10,
+      "sender": "WA4XAB",
+      "to": "ALL",
+      "kind": "roger",
+      "body": "Will bring a crop with the notch centered.",
+      "template": "directed text",
+      "comment": null,
+      "content": {},
+      "refs": [{"relation": "ack", "event": 9, "id": "69134e50"}],
+      "bytes": 61,
+      "logical_link_bytes": 73,
+      "airtime_s": {"A1 QPSK": 1.194, "A1 8PSK": 1.002},
+      "id_tail_s": 3.9,
+      "scribe_id": "8ff8b3b4",
+      "scribe_digest": "8ff8b3b4d562824bf8a3c051409df86074585fee8a2f39fcf0149670340bcdd5",
+      "stream_b64": "AQEBSASQAzQBpvtwBYBpE05Q0N5EJQBgDCArNUKzN4c1duEKUilTrlty7uXrLOvYYAAgD74hCpDNPpB5lw==",
+      "operator": "Read back only the fact actually copied. Select #9 (ack), by KA0XTT.",
+      "start_utc": "2026-06-27T16:02:12.128Z",
+      "end_utc": "2026-06-27T16:02:17.222Z",
+      "first_data_s": 132.128,
+      "complete_s": 137.222,
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen before answering",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen for the next turn",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KC2XDE": {
+          "band_activity": "In · WA4XAB → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen before answering",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KB7XFG": {
+          "band_activity": "In · WA4XAB → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen before answering",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KD5XHJ": {
+          "band_activity": "No reception",
+          "thread": [],
+          "focus": "Offline",
+          "step": "Offline",
+          "next": "Start listening when present",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        }
+      },
+      "reception": {"KA0XTT": "copied", "WA4XAB": "sent", "KC2XDE": "copied", "KB7XFG": "copied", "KD5XHJ": "unheard"}
+    },
+    {
+      "step": 11,
+      "sender": "KC2XDE",
+      "to": "ALL",
+      "kind": "73",
+      "body": "Good evening from the west bank.",
+      "template": "73-closing (51)",
+      "comment": null,
+      "content": {"template_id": 51, "slots": {"call": "KC2XDE", "message": "Good evening from the west bank."}},
+      "refs": [{"relation": "reply", "event": 9, "id": "69134e50"}],
+      "bytes": 42,
+      "logical_link_bytes": 54,
+      "airtime_s": {"A1 QPSK": 1.194, "A1 8PSK": 1.002},
+      "id_tail_s": 4.14,
+      "scribe_id": "cbf3eaed",
+      "scribe_digest": "cbf3eaedbac51f213d117e8fcf4454b6f704ff9ead176c60e6f0af314425b686",
+      "stream_b64": "AQABcAUAaRNOUPIOeBpDCDNCAQxLQzJYREUXGUW0YN5cUpiJyDpD6BOl",
+      "operator": "Compose the stated turn and verify its addressee and cited evidence. Select #9 (reply), by KA0XTT.",
+      "start_utc": "2026-06-27T16:02:24.222Z",
+      "end_utc": "2026-06-27T16:02:29.556Z",
+      "first_data_s": 144.222,
+      "complete_s": 149.556,
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · KC2XDE → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen before answering",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KC2XDE → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen before answering",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KC2XDE": {
+          "band_activity": "Out · KC2XDE → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for the next turn",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KB7XFG": {
+          "band_activity": "In · KC2XDE → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen before answering",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KD5XHJ": {
+          "band_activity": "No reception",
+          "thread": [],
+          "focus": "Offline",
+          "step": "Offline",
+          "next": "Start listening when present",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        }
+      },
+      "reception": {"KA0XTT": "copied", "WA4XAB": "copied", "KC2XDE": "sent", "KB7XFG": "copied", "KD5XHJ": "unheard"}
+    },
+    {
+      "step": 12,
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "73",
+      "body": "First evening closed. Keeping the album here.",
+      "template": "73-closing (51)",
+      "comment": null,
+      "content": {"template_id": 51, "slots": {"call": "KA0XTT", "message": "First evening closed. Keeping the album here."}},
+      "refs": [{"relation": "reply", "event": 10, "id": "8ff8b3b4"}],
+      "bytes": 49,
+      "logical_link_bytes": 61,
+      "airtime_s": {"A1 QPSK": 1.194, "A1 8PSK": 1.002},
+      "id_tail_s": 3.9,
+      "scribe_id": "f6ba8e8b",
+      "scribe_digest": "f6ba8e8bc6c4930cf8bbefd389fe706a0e381aad29a7b7410066b2640c5bb1ca",
+      "stream_b64": "AQABcAUAj/iztNmKeCFDCDNCAQxLQTBYVFQXJ0O2ivr30yAb61xZmUCZxAAf5vXmXg==",
+      "operator": "Compose the stated turn and verify its addressee and cited evidence. Select #10 (reply), by WA4XAB.",
+      "start_utc": "2026-06-27T16:02:33.556Z",
+      "end_utc": "2026-06-27T16:02:38.650Z",
+      "first_data_s": 153.556,
+      "complete_s": 158.65,
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+          "focus": "Shared session",
+          "step": "Closed",
+          "next": "Open the local record",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+          "focus": "Shared session",
+          "step": "Closed",
+          "next": "Open the local record",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+          "focus": "Shared session",
+          "step": "Closed",
+          "next": "Open the local record",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KB7XFG": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+          "focus": "Shared session",
+          "step": "Closed",
+          "next": "Open the local record",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KD5XHJ": {
+          "band_activity": "No reception",
+          "thread": [],
+          "focus": "Offline",
+          "step": "Offline",
+          "next": "Start listening when present",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        }
+      },
+      "reception": {"KA0XTT": "sent", "WA4XAB": "copied", "KC2XDE": "copied", "KB7XFG": "copied", "KD5XHJ": "unheard"}
+    },
+    {
+      "step": 13,
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "chat line",
+      "body": "Second evening. Reopening yesterday's west-side print.",
+      "template": "directed text",
+      "comment": null,
+      "content": {},
+      "refs": [{"relation": "quote", "event": 5, "id": "d685d1cc"}],
+      "bytes": 70,
+      "logical_link_bytes": 82,
+      "airtime_s": {"A1 QPSK": 1.194, "A1 8PSK": 1.002},
+      "id_tail_s": 3.9,
+      "scribe_id": "12ebdc66",
+      "scribe_digest": "12ebdc66371377a83c2df9746febfde20c35fb5f4275322073ec818eb36f4e33",
+      "stream_b64": "AQEBSASQAzQBpvtwBSDWhdHMX/xELgBgDCAvNUKzKcRbYUPKcIxZs3MIJXNQVS2NKF5gACAd/qBMiqGDfy7IrT3a3HC1Bg==",
+      "operator": "Compose the stated turn and verify its addressee and cited evidence. Select #5 (quote), by KA0XTT.",
+      "start_utc": "2026-06-28T16:00:05.000Z",
+      "end_utc": "2026-06-28T16:00:10.094Z",
+      "first_data_s": 86405,
+      "complete_s": 86410.094,
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for the next turn",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Inspect the cited item",
+          "outbox": [16],
+          "queue_display": "Local draft 16 first in own outbox; listen/back off, ETA unknown"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KB7XFG": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KD5XHJ": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [13],
+          "focus": "Shared session",
+          "step": "Original unavailable",
+          "next": "Read standalone or ask for context",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        }
+      },
+      "reception": {"KA0XTT": "sent", "WA4XAB": "copied", "KC2XDE": "copied", "KB7XFG": "copied", "KD5XHJ": "copied"}
+    },
+    {
+      "step": 14,
+      "sender": "KD5XHJ",
+      "to": "ALL",
+      "kind": "chat line",
+      "body": "Short time before my ride. Which rail had the notch?",
+      "template": "directed text",
+      "comment": null,
+      "content": {},
+      "refs": [{"relation": "reply", "event": 13, "id": "12ebdc66"}],
+      "bytes": 69,
+      "logical_link_bytes": 81,
+      "airtime_s": {"A1 QPSK": 1.194, "A1 8PSK": 1.002},
+      "id_tail_s": 4.26,
+      "scribe_id": "40ef33f2",
+      "scribe_digest": "40ef33f2ce157ddfb3ed4a65083e6bd812944570e5e6c55776bcf947c72f6ff6",
+      "stream_b64": "AQEBSASQAzQBpvtwBQAS69xmzItELQBgDCAzNUKzKcWL/NK3Ndw0wgS6s3T13mVsKKdh4GAAIBdriAHNThWmESStQFxe",
+      "operator": "State the time-sensitive fact in plain text at the first available turn. Select #13 (reply), by KA0XTT. Leave time for the named desk to read it back.",
+      "start_utc": "2026-06-28T16:00:13.094Z",
+      "end_utc": "2026-06-28T16:00:18.548Z",
+      "first_data_s": 86413.094,
+      "complete_s": 86418.548,
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · KD5XHJ → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+          "focus": "Shared session",
+          "step": "Priority traffic",
+          "next": "Hold routine traffic for a read-back",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KD5XHJ → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+          "focus": "Shared session",
+          "step": "Priority traffic",
+          "next": "Hold routine traffic for a read-back",
+          "outbox": [16],
+          "queue_display": "Local draft 16 first in own outbox; listen/back off, ETA unknown"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KD5XHJ → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+          "focus": "Shared session",
+          "step": "Priority traffic",
+          "next": "Hold routine traffic for a read-back",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KB7XFG": {
+          "band_activity": "In · KD5XHJ → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+          "focus": "Shared session",
+          "step": "Priority traffic",
+          "next": "Hold routine traffic for a read-back",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KD5XHJ": {
+          "band_activity": "Out · KD5XHJ → ALL",
+          "thread": [13, 14],
+          "focus": "Shared session",
+          "step": "Priority traffic",
+          "next": "Hold routine traffic for a read-back",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        }
+      },
+      "reception": {"KA0XTT": "copied", "WA4XAB": "copied", "KC2XDE": "copied", "KB7XFG": "copied", "KD5XHJ": "sent"}
+    },
+    {
+      "step": 15,
+      "sender": "WA4XAB",
+      "to": "ALL",
+      "kind": "chat line",
+      "body": "East rail. I have the close crop ready.",
+      "template": "directed text",
+      "comment": null,
+      "content": {},
+      "refs": [{"relation": "quote", "event": 2, "id": "d708efeb"}],
+      "bytes": 61,
+      "logical_link_bytes": 73,
+      "airtime_s": {"A1 QPSK": 1.194, "A1 8PSK": 1.002},
+      "id_tail_s": 3.9,
+      "scribe_id": "d24ac2d8",
+      "scribe_digest": "d24ac2d87a3987a2e011daef653f51402e3a9818eb92db61ac8acafe5f3624b5",
+      "stream_b64": "AQEBSASQAzQBpvtwBSDXCO/rIlxEJQBgDCAtNUKzN4c1duEKUilNzQ7Aoa2c63OLrGAAIA2M5ZQw4aCTjA==",
+      "operator": "Compose the stated turn and verify its addressee and cited evidence. Select #2 (quote), by WA4XAB.",
+      "start_utc": "2026-06-28T16:00:25.548Z",
+      "end_utc": "2026-06-28T16:00:30.642Z",
+      "first_data_s": 86425.548,
+      "complete_s": 86430.642,
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for the next turn",
+          "outbox": [16],
+          "queue_display": "Local draft 16 first in own outbox; listen/back off, ETA unknown"
+        },
+        "KC2XDE": {
+          "band_activity": "In · WA4XAB → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KB7XFG": {
+          "band_activity": "In · WA4XAB → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KD5XHJ": {
+          "band_activity": "In · WA4XAB → ALL",
+          "thread": [13, 14, 15],
+          "focus": "Shared session",
+          "step": "Original unavailable",
+          "next": "Read standalone or ask for context",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        }
+      },
+      "reception": {"KA0XTT": "copied", "WA4XAB": "sent", "KC2XDE": "copied", "KB7XFG": "copied", "KD5XHJ": "copied"}
+    },
+    {
+      "step": 16,
+      "sender": "WA4XAB",
+      "to": "ALL",
+      "kind": "image",
+      "body": "Close view of the notch at C4 in daylight.",
+      "template": "by-value PNG study image",
+      "comment": null,
+      "content": {"media": "image/png", "width": 64, "height": 40, "media_bytes": 1439},
+      "refs": [{"relation": "quote", "event": 2, "id": "d708efeb"}],
+      "bytes": 1513,
+      "logical_link_bytes": 1525,
+      "airtime_s": {"A1 QPSK": 8.079, "A1 8PSK": 4.445},
+      "id_tail_s": 3.9,
+      "scribe_id": "75fc2dbb",
+      "scribe_digest": "75fc2dbb8e6fe084264819b0c0afcc9466a908a166b1e3fe6edb729866620e37",
+      "stream_b64": "AYEBAUgEkANgAWSAcAUg1wjv6yJcRM8LAGAMIDM1QrM3hzV24QpSKU00sSCWhhgnQPQoNm/0YAAgDar6QyRagNEBKEAoAZ8LiVBORw0KGgoAAAANSUhEUgAAAEAAAAAoCAIAAADBrGu+AAAFZklEQVR4nL2Zue4dNRTGv/HM2GObsAQBUiTSISEKGoorhCh5gDwAT8Ab8AC8AU+Qhi6iQUipUCREkNJQpUdKg4RQ/hpvY3soZjKrZ7nK8jV3Fs/x7xwfrzf75Y/f8SrkpKU1O1/esFDZfLi1rWVZ+nNdlNw/B3jyLRmuuMqTJU7qKnoAU3oALGOmaadPGlr2YL7ZogdA3qahu9IibBXKlL4Krm77ul2dpWslZv2wKmeFS9ecqYs8d7NI5G0ikK3YDEBSMuvrprIFUHC/KBBjdZXBtbSy3cWYQrqxAEJmX9L0Wl4Xr9wmF32gJ32gvC6J18oTefG61Jg+4cl+OcQrsj+8bF5cIXdbdBd7DhjDQa7L/jcmqSyAiug9B6rqusFn9i2R09u2XvbjLT18dB+Akw2AOhwkpYmctPa44VWcjVRdHUem6+ltJk/1487yw0f3f/v1J9cQmVfxaHbKrpqJB3QtbOluF77+5utvd8pX1Bt3dghax2XfeKdNB0qIBmq/AgC5z0LRLmp6+OMPPcF33x8S7Bjvjey6sRmeKf2OdcUyFtqhwLSyqpIbHy21n5Pd2y03Dtp3xzRxPtKChagrwY0SuVehmJY3pt769mQVAJyqqDBdsakPphKVUdgfRvdNR9o7z40CoEIiFjsWWsUOqwDQ0Q/WhvIdfWvrdB9I2q1ZlPZo4uv019/9xecfd7/JBDgzmm1pMLh0YBxn6prLs0kMQDkp6IucmThQN1SWbl3xPn0m8lZtro6npkYH9i1akrN4YHHUqgVen/qUOGzNK+hfm249fbZ+WLxMIr4BJaGn2hxGSeljc2oSJdZGxqxVjAkAyJe7MCIvO5/H+vH64Zpb5UwEe+vps5tP70yfbyLu0AsulB6nucgYgJ4eQBi3tlvoUmW1aBfoO8FWwguVfrWkLFrnM7plqDenN4yd1pT+MEkAhLt3bzZejQ5QlzsaipL6syvftIi8RPSjEKdUO7coEOvHC2giXFSJqC2yJanRAUcDAHOOnhLp4nKlsE6YBb188iBpbUp/Bnqq0QFdWO7PbotdrJUohepPH7K3vszamCyZhC4y79tZ9u5zc23/e+c95hKpO1pZ0DfWlWzWrKTWUY47zI6+j/qcvspLE5otegAd/Rqa+uCKxA5Gc5akx84otKAHMKVHKmHe//Nnk0cAN2Fv1tsJdpJ+0AftrX+yZWceHSipa1x6/GHB2HzceS7QhzCb7dqvzeyk1vSYOrBFXxbGYkm/lRsLDdwysDp/9UdmONzQAGh8T0/kRT55ACTQs5C3eQBgcjSf3BkXcy90Fb0qWuEzAM5QWi1HYQDG6KriaQeiIETNeuRkzN6MepuH+ot7yUVBUkVsPCm33nb0AKb0usi577vWQI+1Awt6Ii873PUX94brQ3qi68ilafKqDDv0U5U2a1i/MBnoO3m4AhRbKRRqX3741UC5yPgpd48eJI7+XYhcNppXfHlYZpuGlWl/BvpBnDdalwA6+rQDRF7Iaiu2gJ7RA8j7WVnTyB1pP/soKygAhmAnnpUreio96pG+EqVRib8FGpOVVQugo++UcdtqVgCgpXYNx/bicaC3GWetnqHP9W4oLUJHD8AetYurZxH8V98IJE4KXdTl6nmrGboWcA2foucqBrHcvHslCqE6+iR6IMgj7O4UdijRps85pdg8/yREXhaBX9MDKF6sx7c6az5fCvl23NZIsczIgp3qxNxzv3tmb0pRDED7+yYAsX6caw3Oqc4dT0S6cpmhfbcrsrH/1Wq5bvW2T3QCE1M500kXB//tVI0qOJwGxTy0RF4U8SKOn3dvA+cAOvqqzo2cuTHQn9cO/SDFhdjeQv0PHK2C3sFHbi0AAAAASUVORK5CYILD8w==",
+      "operator": "Choose the pictured detail and review its channel cost. Select #2 (quote), by WA4XAB. Keep this draft queued while the short-time turn goes first; release the edited copy.",
+      "start_utc": "2026-06-28T16:00:34.642Z",
+      "end_utc": "2026-06-28T16:00:46.621Z",
+      "first_data_s": 86434.642,
+      "complete_s": 86446.621,
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+          "focus": "Shared session",
+          "step": "Photo received",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+          "focus": "Shared session",
+          "step": "Photo sent",
+          "next": "Listen for the next turn",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KC2XDE": {
+          "band_activity": "In · WA4XAB → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+          "focus": "Shared session",
+          "step": "Photo received",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KB7XFG": {
+          "band_activity": "In · WA4XAB → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+          "focus": "Shared session",
+          "step": "Photo received",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KD5XHJ": {
+          "band_activity": "In · WA4XAB → ALL",
+          "thread": [13, 14, 15, 16],
+          "focus": "Shared session",
+          "step": "Original unavailable",
+          "next": "Read standalone or ask for context",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        }
+      },
+      "reception": {"KA0XTT": "copied", "WA4XAB": "sent", "KC2XDE": "copied", "KB7XFG": "copied", "KD5XHJ": "copied"}
+    },
+    {
+      "step": 17,
+      "sender": "KC2XDE",
+      "to": "ALL",
+      "kind": "card",
+      "body": "My original west-side print, still looking toward the east rail.",
+      "template": "classic-l (1)",
+      "comment": null,
+      "content": {
+        "template_id": 1,
+        "slots": {
+          "call": "KC2XDE",
+          "greeting": "My original west-side print, still looking toward the east rail.",
+          "band": "2 m",
+          "mode": "QUILL"
+        }
+      },
+      "refs": [{"relation": "quote", "event": 3, "id": "c9b1a426"}],
+      "bytes": 65,
+      "logical_link_bytes": 77,
+      "airtime_s": {"A1 QPSK": 1.194, "A1 8PSK": 1.002},
+      "id_tail_s": 4.14,
+      "scribe_id": "4c00eec2",
+      "scribe_digest": "4c00eec26020df369f9b7b5d36261a8f28f9008ac7ce25eeb56be471288fad2d",
+      "stream_b64": "AQABcAUgybGkJiIYeDFDCAFEAQxLQzJYREUHDggAB1ldqBY3UQ3WBujhfJFk3neVTuRaFsFCv/pWJwCRZriAeSA=",
+      "operator": "Choose the card and its cited item. Select #3 (quote), by KC2XDE.",
+      "start_utc": "2026-06-28T16:00:51.621Z",
+      "end_utc": "2026-06-28T16:00:56.955Z",
+      "first_data_s": 86451.621,
+      "complete_s": 86456.955,
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · KC2XDE → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+          "focus": "Shared session",
+          "step": "Card exchanged",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KC2XDE → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+          "focus": "Shared session",
+          "step": "Card exchanged",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KC2XDE": {
+          "band_activity": "Out · KC2XDE → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+          "focus": "Shared session",
+          "step": "Card exchanged",
+          "next": "Listen for the next turn",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KB7XFG": {
+          "band_activity": "In · KC2XDE → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+          "focus": "Shared session",
+          "step": "Card exchanged",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KD5XHJ": {
+          "band_activity": "In · KC2XDE → ALL",
+          "thread": [13, 14, 15, 16, 17],
+          "focus": "Shared session",
+          "step": "Original unavailable",
+          "next": "Read standalone or ask for context",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        }
+      },
+      "reception": {"KA0XTT": "copied", "WA4XAB": "copied", "KC2XDE": "sent", "KB7XFG": "copied", "KD5XHJ": "copied"}
+    },
+    {
+      "step": 18,
+      "sender": "KD5XHJ",
+      "to": "ALL",
+      "kind": "chat line",
+      "body": "Copied the new crop. Please keep the old reference on it.",
+      "template": "directed text",
+      "comment": null,
+      "content": {},
+      "refs": [{"relation": "quote", "event": 16, "id": "75fc2dbb"}],
+      "bytes": 70,
+      "logical_link_bytes": 82,
+      "airtime_s": {"A1 QPSK": 1.194, "A1 8PSK": 1.002},
+      "id_tail_s": 4.26,
+      "scribe_id": "79a59de3",
+      "scribe_digest": "79a59de37f708777dbe7f862c5e4dbded5c9fb3399b8b1c80208d08a1eed31df",
+      "stream_b64": "AQEBSASQAzQBpvtwBSB1/C27MBNELgBgDCAzNUKzKcWL/NK3Ndw0wgMnDXidvez7Q5c+SGAAIBmx93L3Ec0iFtdaqt5Lmw==",
+      "operator": "Compose the stated turn and verify its addressee and cited evidence. Select #16 (quote), by WA4XAB.",
+      "start_utc": "2026-06-28T16:01:02.955Z",
+      "end_utc": "2026-06-28T16:01:08.409Z",
+      "first_data_s": 86462.955,
+      "complete_s": 86468.409,
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · KD5XHJ → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KD5XHJ → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KD5XHJ → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KB7XFG": {
+          "band_activity": "In · KD5XHJ → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KD5XHJ": {
+          "band_activity": "Out · KD5XHJ → ALL",
+          "thread": [13, 14, 15, 16, 17, 18],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for the next turn",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        }
+      },
+      "reception": {"KA0XTT": "copied", "WA4XAB": "copied", "KC2XDE": "copied", "KB7XFG": "copied", "KD5XHJ": "sent"}
+    },
+    {
+      "step": 19,
+      "sender": "KB7XFG",
+      "to": "ALL",
+      "kind": "image",
+      "body": "Both viewpoints now marked, east C4 and west B4.",
+      "template": "by-value exercise grid and marker",
+      "comment": null,
+      "content": {"exercise_grid": "B4", "marker": "west rail"},
+      "refs": [{"relation": "quote", "event": 7, "id": "bde287b4"}],
+      "bytes": 165,
+      "logical_link_bytes": 177,
+      "airtime_s": {"A1 QPSK": 1.768, "A1 8PSK": 1.385},
+      "id_tail_s": 4.5,
+      "scribe_id": "aeaa8001",
+      "scribe_digest": "aeaa8001461c493c5c27bc150a3475e13a81e76f647c90e1f247e8ca3f924fcd",
+      "stream_b64": "AQEBSAWQA4QBAYVScAUgveKHtF1MRIsBAGAMIDc1QrMpxPGqaW92IjnnXaK9siB/bqOBa3hQGN5gACAbk/+nIP8hRrNVHXWoOzAELDEAkAEwAI8BMZABADBrADEAkAEwI2sxkAEAMEcjMQCQATBHRzGQAQAwI0cxAJABMGsjMZABADAAazEAkAEwjwEAMZABAGBpCQJYYH5XEznPhB9EWZNVYfEy",
+      "operator": "Check cell and label against the prior report. Select #7 (quote), by KB7XFG.",
+      "start_utc": "2026-06-28T16:01:15.409Z",
+      "end_utc": "2026-06-28T16:01:21.677Z",
+      "first_data_s": 86475.409,
+      "complete_s": 86481.677,
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · KB7XFG → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
+          "focus": "Shared session",
+          "step": "Marker shared",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KB7XFG → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
+          "focus": "Shared session",
+          "step": "Marker shared",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KB7XFG → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
+          "focus": "Shared session",
+          "step": "Marker shared",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KB7XFG": {
+          "band_activity": "Out · KB7XFG → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
+          "focus": "Shared session",
+          "step": "Marker shared",
+          "next": "Listen for the next turn",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KD5XHJ": {
+          "band_activity": "In · KB7XFG → ALL",
+          "thread": [13, 14, 15, 16, 17, 18, 19],
+          "focus": "Shared session",
+          "step": "Original unavailable",
+          "next": "Read standalone or ask for context",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        }
+      },
+      "reception": {"KA0XTT": "copied", "WA4XAB": "copied", "KC2XDE": "copied", "KB7XFG": "sent", "KD5XHJ": "copied"}
+    },
+    {
+      "step": 20,
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "chat line",
+      "body": "The later print points back to yesterday's west image.",
+      "template": "directed text",
+      "comment": null,
+      "content": {},
+      "refs": [{"relation": "quote", "event": 17, "id": "4c00eec2"}],
+      "bytes": 67,
+      "logical_link_bytes": 79,
+      "airtime_s": {"A1 QPSK": 1.194, "A1 8PSK": 1.002},
+      "id_tail_s": 3.9,
+      "scribe_id": "49b2c071",
+      "scribe_digest": "49b2c0718e888f7a6987b63556f57b547f235c35e8c2b062e794eb6ad3c522df",
+      "stream_b64": "AQEBSASQAzQBpvtwBSBMAO7C1QdEKwBgDCAvNUKzKcRbYUPKcIxZteemrtL/NMV/sUxgACAX/qBMiqGDfy3bA+Nfdg==",
+      "operator": "Compose the stated turn and verify its addressee and cited evidence. Select #17 (quote), by KC2XDE.",
+      "start_utc": "2026-06-28T16:01:25.677Z",
+      "end_utc": "2026-06-28T16:01:30.771Z",
+      "first_data_s": 86485.677,
+      "complete_s": 86490.771,
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for the next turn",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KB7XFG": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KD5XHJ": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [13, 14, 15, 16, 17, 18, 19, 20],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Inspect the cited item",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        }
+      },
+      "reception": {"KA0XTT": "sent", "WA4XAB": "copied", "KC2XDE": "copied", "KB7XFG": "copied", "KD5XHJ": "copied"}
+    },
+    {
+      "step": 21,
+      "sender": "KD5XHJ",
+      "to": "ALL",
+      "kind": "roger",
+      "body": "That gives me the orientation I missed. Signing clear.",
+      "template": "directed text",
+      "comment": null,
+      "content": {},
+      "refs": [{"relation": "ack", "event": 20, "id": "49b2c071"}],
+      "bytes": 67,
+      "logical_link_bytes": 79,
+      "airtime_s": {"A1 QPSK": 1.194, "A1 8PSK": 1.002},
+      "id_tail_s": 4.26,
+      "scribe_id": "db83a12f",
+      "scribe_digest": "db83a12f40fb5d89c93e04f0c1d8e3d6d0854fbea134ab79900f02c31503611b",
+      "stream_b64": "AQEBSASQAzQBpvtwBYBJssBxYehEKwBgDCAxNUKzKcWL/NK3Ndw0wgTxeY50H2143PYUYAAgFUjSDRAJii+U88wbNQ==",
+      "operator": "Read back only the fact actually copied. Select #20 (ack), by KA0XTT.",
+      "start_utc": "2026-06-28T16:01:35.771Z",
+      "end_utc": "2026-06-28T16:01:41.225Z",
+      "first_data_s": 86495.771,
+      "complete_s": 86501.225,
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · KD5XHJ → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen before answering",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KD5XHJ → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen before answering",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KD5XHJ → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen before answering",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KB7XFG": {
+          "band_activity": "In · KD5XHJ → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen before answering",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KD5XHJ": {
+          "band_activity": "Out · KD5XHJ → ALL",
+          "thread": [13, 14, 15, 16, 17, 18, 19, 20, 21],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen for the next turn",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        }
+      },
+      "reception": {"KA0XTT": "copied", "WA4XAB": "copied", "KC2XDE": "copied", "KB7XFG": "copied", "KD5XHJ": "sent"}
+    },
+    {
+      "step": 22,
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "73",
+      "body": "Album closed for the second evening.",
+      "template": "73-closing (51)",
+      "comment": null,
+      "content": {"template_id": 51, "slots": {"call": "KA0XTT", "message": "Album closed for the second evening."}},
+      "refs": [{"relation": "reply", "event": 21, "id": "db83a12f"}],
+      "bytes": 44,
+      "logical_link_bytes": 56,
+      "airtime_s": {"A1 QPSK": 1.194, "A1 8PSK": 1.002},
+      "id_tail_s": 3.9,
+      "scribe_id": "c31e5b0d",
+      "scribe_digest": "c31e5b0d4c8b043c1491487710e730a874302a52dc08692ebcbadc98f1e744f5",
+      "stream_b64": "AQABcAUA24OhLxl6eBxDCDNCAQxLQTBYVFQXHTcrmfX/H540AydW7yHuAuM=",
+      "operator": "Compose the stated turn and verify its addressee and cited evidence. Select #21 (reply), by KD5XHJ.",
+      "start_utc": "2026-06-28T16:01:47.225Z",
+      "end_utc": "2026-06-28T16:01:52.319Z",
+      "first_data_s": 86507.225,
+      "complete_s": 86512.319,
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22],
+          "focus": "Shared session",
+          "step": "Closed",
+          "next": "Open the local record",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22],
+          "focus": "Shared session",
+          "step": "Closed",
+          "next": "Open the local record",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KC2XDE": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22],
+          "focus": "Shared session",
+          "step": "Closed",
+          "next": "Open the local record",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KB7XFG": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22],
+          "focus": "Shared session",
+          "step": "Closed",
+          "next": "Open the local record",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        },
+        "KD5XHJ": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [13, 14, 15, 16, 17, 18, 19, 20, 21, 22],
+          "focus": "Shared session",
+          "step": "Closed",
+          "next": "Open the local record",
+          "outbox": [],
+          "queue_display": "No queued turn"
+        }
+      },
+      "reception": {"KA0XTT": "sent", "WA4XAB": "copied", "KC2XDE": "copied", "KB7XFG": "copied", "KD5XHJ": "copied"}
+    }
+  ],
+  "log": [
+    {
+      "after": 5,
+      "stations": ["KA0XTT"],
+      "record": "attachment",
+      "entry": "Save the west print for next evening.",
+      "utc": "2026-06-27T16:01:22.338Z"
+    },
+    {
+      "after": 7,
+      "stations": ["KB7XFG"],
+      "record": "proposal",
+      "entry": "Retain the C4 correction alongside the C3 map.",
+      "utc": "2026-06-27T16:01:46.700Z"
+    },
+    {
+      "after": 12,
+      "stations": ["KA0XTT"],
+      "record": "session",
+      "entry": "First evening closed. Keeping the album here.",
+      "utc": "2026-06-27T16:02:38.650Z"
+    },
+    {
+      "after": 14,
+      "stations": ["KA0XTT"],
+      "record": "observation",
+      "entry": "Short time before my ride. Which rail had the notch?",
+      "utc": "2026-06-28T16:00:18.548Z"
+    },
+    {
+      "after": 16,
+      "stations": ["WA4XAB", "KD5XHJ"],
+      "record": "attachment",
+      "entry": "File the second-evening crop under its actual arrival.",
+      "utc": "2026-06-28T16:00:46.621Z"
+    },
+    {
+      "after": 19,
+      "stations": ["KB7XFG"],
+      "record": "map",
+      "entry": "Record east and west viewpoints on the local album index.",
+      "utc": "2026-06-28T16:01:21.677Z"
+    },
+    {
+      "after": 22,
+      "stations": ["KA0XTT"],
+      "record": "session",
+      "entry": "Album closed for the second evening.",
+      "utc": "2026-06-28T16:01:52.319Z"
+    }
+  ],
+  "private_notes": [{"owner": "KA0XTT", "text": "Print the east crop at home.", "after_step": 22, "visibility": "owner only"}],
+  "log_context": {"date_utc": "2026-06-27", "band_m": 2, "mode": "QUILL", "profile": "A1 QPSK"},
+  "friction": "Yesterday’s card is available at the host. The guest joins on day two without the original.",
+  "channel": {
+    "access": "open contention",
+    "session_windows_s": [[0, 158.65], [86400, 86512.319]],
+    "late_listener": {"station": "KD5XHJ", "from_step": 13},
+    "priority_step": 14,
+    "held_step": 16,
+    "cycle_ledger": [],
+    "bursts": [
+      {"start_s": 5, "end_s": 6.194, "station": "KA0XTT", "kind": "DATA", "step": 1},
+      {"start_s": 6.194, "end_s": 10.094, "station": "KA0XTT", "kind": "ID", "step": 1},
+      {"start_s": 12.094, "end_s": 17.878, "station": "KC2XDE", "kind": "DATA collision", "step": 3},
+      {"start_s": 12.094, "end_s": 20.173, "station": "WA4XAB", "kind": "DATA collision", "step": 2},
+      {"start_s": 17.878, "end_s": 22.018, "station": "KC2XDE", "kind": "ID overlap", "step": 3},
+      {"start_s": 20.173, "end_s": 24.073, "station": "WA4XAB", "kind": "ID overlap", "step": 2},
+      {"start_s": 33.073, "end_s": 41.152, "station": "WA4XAB", "kind": "DATA", "step": 2},
+      {"start_s": 41.152, "end_s": 45.052, "station": "WA4XAB", "kind": "ID", "step": 2},
+      {"start_s": 52.052, "end_s": 57.836, "station": "KC2XDE", "kind": "DATA", "step": 3},
+      {"start_s": 57.836, "end_s": 61.976, "station": "KC2XDE", "kind": "ID", "step": 3},
+      {"start_s": 65.976, "end_s": 67.744, "station": "KB7XFG", "kind": "DATA", "step": 4},
+      {"start_s": 67.744, "end_s": 72.244, "station": "KB7XFG", "kind": "ID", "step": 4},
+      {"start_s": 77.244, "end_s": 78.438, "station": "KA0XTT", "kind": "DATA", "step": 5},
+      {"start_s": 78.438, "end_s": 82.338, "station": "KA0XTT", "kind": "ID", "step": 5},
+      {"start_s": 88.338, "end_s": 89.532, "station": "WA4XAB", "kind": "DATA", "step": 6},
+      {"start_s": 89.532, "end_s": 93.432, "station": "WA4XAB", "kind": "ID", "step": 6},
+      {"start_s": 100.432, "end_s": 102.2, "station": "KB7XFG", "kind": "DATA", "step": 7},
+      {"start_s": 102.2, "end_s": 106.7, "station": "KB7XFG", "kind": "ID", "step": 7},
+      {"start_s": 110.7, "end_s": 111.894, "station": "KC2XDE", "kind": "DATA", "step": 8},
+      {"start_s": 111.894, "end_s": 116.034, "station": "KC2XDE", "kind": "ID", "step": 8},
+      {"start_s": 121.034, "end_s": 122.228, "station": "KA0XTT", "kind": "DATA", "step": 9},
+      {"start_s": 122.228, "end_s": 126.128, "station": "KA0XTT", "kind": "ID", "step": 9},
+      {"start_s": 132.128, "end_s": 133.322, "station": "WA4XAB", "kind": "DATA", "step": 10},
+      {"start_s": 133.322, "end_s": 137.222, "station": "WA4XAB", "kind": "ID", "step": 10},
+      {"start_s": 144.222, "end_s": 145.416, "station": "KC2XDE", "kind": "DATA", "step": 11},
+      {"start_s": 145.416, "end_s": 149.556, "station": "KC2XDE", "kind": "ID", "step": 11},
+      {"start_s": 153.556, "end_s": 154.75, "station": "KA0XTT", "kind": "DATA", "step": 12},
+      {"start_s": 154.75, "end_s": 158.65, "station": "KA0XTT", "kind": "ID", "step": 12},
+      {"start_s": 86405, "end_s": 86406.194, "station": "KA0XTT", "kind": "DATA", "step": 13},
+      {"start_s": 86406.194, "end_s": 86410.094, "station": "KA0XTT", "kind": "ID", "step": 13},
+      {"start_s": 86413.094, "end_s": 86414.288, "station": "KD5XHJ", "kind": "DATA", "step": 14},
+      {"start_s": 86414.288, "end_s": 86418.548, "station": "KD5XHJ", "kind": "ID", "step": 14},
+      {"start_s": 86425.548, "end_s": 86426.742, "station": "WA4XAB", "kind": "DATA", "step": 15},
+      {"start_s": 86426.742, "end_s": 86430.642, "station": "WA4XAB", "kind": "ID", "step": 15},
+      {"start_s": 86434.642, "end_s": 86442.721, "station": "WA4XAB", "kind": "DATA", "step": 16},
+      {"start_s": 86442.721, "end_s": 86446.621, "station": "WA4XAB", "kind": "ID", "step": 16},
+      {"start_s": 86451.621, "end_s": 86452.815, "station": "KC2XDE", "kind": "DATA", "step": 17},
+      {"start_s": 86452.815, "end_s": 86456.955, "station": "KC2XDE", "kind": "ID", "step": 17},
+      {"start_s": 86462.955, "end_s": 86464.149, "station": "KD5XHJ", "kind": "DATA", "step": 18},
+      {"start_s": 86464.149, "end_s": 86468.409, "station": "KD5XHJ", "kind": "ID", "step": 18},
+      {"start_s": 86475.409, "end_s": 86477.177, "station": "KB7XFG", "kind": "DATA", "step": 19},
+      {"start_s": 86477.177, "end_s": 86481.677, "station": "KB7XFG", "kind": "ID", "step": 19},
+      {"start_s": 86485.677, "end_s": 86486.871, "station": "KA0XTT", "kind": "DATA", "step": 20},
+      {"start_s": 86486.871, "end_s": 86490.771, "station": "KA0XTT", "kind": "ID", "step": 20},
+      {"start_s": 86495.771, "end_s": 86496.965, "station": "KD5XHJ", "kind": "DATA", "step": 21},
+      {"start_s": 86496.965, "end_s": 86501.225, "station": "KD5XHJ", "kind": "ID", "step": 21},
+      {"start_s": 86507.225, "end_s": 86508.419, "station": "KA0XTT", "kind": "DATA", "step": 22},
+      {"start_s": 86508.419, "end_s": 86512.319, "station": "KA0XTT", "kind": "ID", "step": 22}
+    ],
+    "queue": [
+      {
+        "step": 1,
+        "station": "KA0XTT",
+        "queued_s": 0.25,
+        "first_attempt_s": 5,
+        "first_successful_start_s": 5,
+        "wait_s": 4.75,
+        "wait_to_success_s": 4.75,
+        "completion_s": 10.094,
+        "service_span_s": 5.094,
+        "blocking_air_s": 5.094,
+        "retries": 0,
+        "priority": "routine",
+        "queue_observations": [
+          {
+            "at_s": 0.25,
+            "position_in_own_outbox": 1,
+            "net_position": null,
+            "eta_s": null,
+            "basis": "Own draft only; other queues are private."
+          },
+          {
+            "at_s": 5,
+            "net_position": null,
+            "eta_s": 0,
+            "basis": "Idle check and voluntary backoff completed; no reserved turn."
+          }
+        ]
+      },
+      {
+        "step": 2,
+        "station": "WA4XAB",
+        "queued_s": 10.344,
+        "first_attempt_s": 12.094,
+        "first_successful_start_s": 33.073,
+        "wait_s": 1.75,
+        "wait_to_success_s": 22.729,
+        "completion_s": 45.052,
+        "service_span_s": 11.979,
+        "blocking_air_s": 11.979,
+        "retries": 1,
+        "priority": "routine",
+        "queue_observations": [
+          {
+            "at_s": 10.344,
+            "position_in_own_outbox": 1,
+            "net_position": null,
+            "eta_s": null,
+            "basis": "Own draft only; other queues are private."
+          },
+          {
+            "at_s": 33.073,
+            "net_position": null,
+            "eta_s": 0,
+            "basis": "Idle check and voluntary backoff completed; no reserved turn."
+          }
+        ]
+      },
+      {
+        "step": 3,
+        "station": "KC2XDE",
+        "queued_s": 10.344,
+        "first_attempt_s": 12.094,
+        "first_successful_start_s": 52.052,
+        "wait_s": 1.75,
+        "wait_to_success_s": 41.708,
+        "completion_s": 61.976,
+        "service_span_s": 9.924,
+        "blocking_air_s": 9.924,
+        "retries": 1,
+        "priority": "routine",
+        "queue_observations": [
+          {
+            "at_s": 10.344,
+            "position_in_own_outbox": 1,
+            "net_position": null,
+            "eta_s": null,
+            "basis": "Own draft only; other queues are private."
+          },
+          {
+            "at_s": 52.052,
+            "net_position": null,
+            "eta_s": 0,
+            "basis": "Idle check and voluntary backoff completed; no reserved turn."
+          }
+        ]
+      },
+      {
+        "step": 4,
+        "station": "KB7XFG",
+        "queued_s": 62.226,
+        "first_attempt_s": 65.976,
+        "first_successful_start_s": 65.976,
+        "wait_s": 3.75,
+        "wait_to_success_s": 3.75,
+        "completion_s": 72.244,
+        "service_span_s": 6.268,
+        "blocking_air_s": 6.268,
+        "retries": 0,
+        "priority": "routine",
+        "queue_observations": [
+          {
+            "at_s": 62.226,
+            "position_in_own_outbox": 1,
+            "net_position": null,
+            "eta_s": null,
+            "basis": "Own draft only; other queues are private."
+          },
+          {
+            "at_s": 65.976,
+            "net_position": null,
+            "eta_s": 0,
+            "basis": "Idle check and voluntary backoff completed; no reserved turn."
+          }
+        ]
+      },
+      {
+        "step": 5,
+        "station": "KA0XTT",
+        "queued_s": 72.494,
+        "first_attempt_s": 77.244,
+        "first_successful_start_s": 77.244,
+        "wait_s": 4.75,
+        "wait_to_success_s": 4.75,
+        "completion_s": 82.338,
+        "service_span_s": 5.094,
+        "blocking_air_s": 5.094,
+        "retries": 0,
+        "priority": "routine",
+        "queue_observations": [
+          {
+            "at_s": 72.494,
+            "position_in_own_outbox": 1,
+            "net_position": null,
+            "eta_s": null,
+            "basis": "Own draft only; other queues are private."
+          },
+          {
+            "at_s": 77.244,
+            "net_position": null,
+            "eta_s": 0,
+            "basis": "Idle check and voluntary backoff completed; no reserved turn."
+          }
+        ]
+      },
+      {
+        "step": 6,
+        "station": "WA4XAB",
+        "queued_s": 82.588,
+        "first_attempt_s": 88.338,
+        "first_successful_start_s": 88.338,
+        "wait_s": 5.75,
+        "wait_to_success_s": 5.75,
+        "completion_s": 93.432,
+        "service_span_s": 5.094,
+        "blocking_air_s": 5.094,
+        "retries": 0,
+        "priority": "routine",
+        "queue_observations": [
+          {
+            "at_s": 82.588,
+            "position_in_own_outbox": 1,
+            "net_position": null,
+            "eta_s": null,
+            "basis": "Own draft only; other queues are private."
+          },
+          {
+            "at_s": 88.338,
+            "net_position": null,
+            "eta_s": 0,
+            "basis": "Idle check and voluntary backoff completed; no reserved turn."
+          }
+        ]
+      },
+      {
+        "step": 7,
+        "station": "KB7XFG",
+        "queued_s": 93.682,
+        "first_attempt_s": 100.432,
+        "first_successful_start_s": 100.432,
+        "wait_s": 6.75,
+        "wait_to_success_s": 6.75,
+        "completion_s": 106.7,
+        "service_span_s": 6.268,
+        "blocking_air_s": 6.268,
+        "retries": 0,
+        "priority": "routine",
+        "queue_observations": [
+          {
+            "at_s": 93.682,
+            "position_in_own_outbox": 1,
+            "net_position": null,
+            "eta_s": null,
+            "basis": "Own draft only; other queues are private."
+          },
+          {
+            "at_s": 100.432,
+            "net_position": null,
+            "eta_s": 0,
+            "basis": "Idle check and voluntary backoff completed; no reserved turn."
+          }
+        ]
+      },
+      {
+        "step": 8,
+        "station": "KC2XDE",
+        "queued_s": 106.95,
+        "first_attempt_s": 110.7,
+        "first_successful_start_s": 110.7,
+        "wait_s": 3.75,
+        "wait_to_success_s": 3.75,
+        "completion_s": 116.034,
+        "service_span_s": 5.334,
+        "blocking_air_s": 5.334,
+        "retries": 0,
+        "priority": "routine",
+        "queue_observations": [
+          {
+            "at_s": 106.95,
+            "position_in_own_outbox": 1,
+            "net_position": null,
+            "eta_s": null,
+            "basis": "Own draft only; other queues are private."
+          },
+          {
+            "at_s": 110.7,
+            "net_position": null,
+            "eta_s": 0,
+            "basis": "Idle check and voluntary backoff completed; no reserved turn."
+          }
+        ]
+      },
+      {
+        "step": 9,
+        "station": "KA0XTT",
+        "queued_s": 116.284,
+        "first_attempt_s": 121.034,
+        "first_successful_start_s": 121.034,
+        "wait_s": 4.75,
+        "wait_to_success_s": 4.75,
+        "completion_s": 126.128,
+        "service_span_s": 5.094,
+        "blocking_air_s": 5.094,
+        "retries": 0,
+        "priority": "routine",
+        "queue_observations": [
+          {
+            "at_s": 116.284,
+            "position_in_own_outbox": 1,
+            "net_position": null,
+            "eta_s": null,
+            "basis": "Own draft only; other queues are private."
+          },
+          {
+            "at_s": 121.034,
+            "net_position": null,
+            "eta_s": 0,
+            "basis": "Idle check and voluntary backoff completed; no reserved turn."
+          }
+        ]
+      },
+      {
+        "step": 10,
+        "station": "WA4XAB",
+        "queued_s": 126.378,
+        "first_attempt_s": 132.128,
+        "first_successful_start_s": 132.128,
+        "wait_s": 5.75,
+        "wait_to_success_s": 5.75,
+        "completion_s": 137.222,
+        "service_span_s": 5.094,
+        "blocking_air_s": 5.094,
+        "retries": 0,
+        "priority": "routine",
+        "queue_observations": [
+          {
+            "at_s": 126.378,
+            "position_in_own_outbox": 1,
+            "net_position": null,
+            "eta_s": null,
+            "basis": "Own draft only; other queues are private."
+          },
+          {
+            "at_s": 132.128,
+            "net_position": null,
+            "eta_s": 0,
+            "basis": "Idle check and voluntary backoff completed; no reserved turn."
+          }
+        ]
+      },
+      {
+        "step": 11,
+        "station": "KC2XDE",
+        "queued_s": 137.472,
+        "first_attempt_s": 144.222,
+        "first_successful_start_s": 144.222,
+        "wait_s": 6.75,
+        "wait_to_success_s": 6.75,
+        "completion_s": 149.556,
+        "service_span_s": 5.334,
+        "blocking_air_s": 5.334,
+        "retries": 0,
+        "priority": "routine",
+        "queue_observations": [
+          {
+            "at_s": 137.472,
+            "position_in_own_outbox": 1,
+            "net_position": null,
+            "eta_s": null,
+            "basis": "Own draft only; other queues are private."
+          },
+          {
+            "at_s": 144.222,
+            "net_position": null,
+            "eta_s": 0,
+            "basis": "Idle check and voluntary backoff completed; no reserved turn."
+          }
+        ]
+      },
+      {
+        "step": 12,
+        "station": "KA0XTT",
+        "queued_s": 149.806,
+        "first_attempt_s": 153.556,
+        "first_successful_start_s": 153.556,
+        "wait_s": 3.75,
+        "wait_to_success_s": 3.75,
+        "completion_s": 158.65,
+        "service_span_s": 5.094,
+        "blocking_air_s": 5.094,
+        "retries": 0,
+        "priority": "routine",
+        "queue_observations": [
+          {
+            "at_s": 149.806,
+            "position_in_own_outbox": 1,
+            "net_position": null,
+            "eta_s": null,
+            "basis": "Own draft only; other queues are private."
+          },
+          {
+            "at_s": 153.556,
+            "net_position": null,
+            "eta_s": 0,
+            "basis": "Idle check and voluntary backoff completed; no reserved turn."
+          }
+        ]
+      },
+      {
+        "step": 13,
+        "station": "KA0XTT",
+        "queued_s": 86400.25,
+        "first_attempt_s": 86405,
+        "first_successful_start_s": 86405,
+        "wait_s": 4.75,
+        "wait_to_success_s": 4.75,
+        "completion_s": 86410.094,
+        "service_span_s": 5.094,
+        "blocking_air_s": 5.094,
+        "retries": 0,
+        "priority": "routine",
+        "queue_observations": [
+          {
+            "at_s": 86400.25,
+            "position_in_own_outbox": 1,
+            "net_position": null,
+            "eta_s": null,
+            "basis": "Own draft only; other queues are private."
+          },
+          {
+            "at_s": 86405,
+            "net_position": null,
+            "eta_s": 0,
+            "basis": "Idle check and voluntary backoff completed; no reserved turn."
+          }
+        ]
+      },
+      {
+        "step": 14,
+        "station": "KD5XHJ",
+        "queued_s": 86410.344,
+        "first_attempt_s": 86413.094,
+        "first_successful_start_s": 86413.094,
+        "wait_s": 2.75,
+        "wait_to_success_s": 2.75,
+        "completion_s": 86418.548,
+        "service_span_s": 5.454,
+        "blocking_air_s": 5.454,
+        "retries": 0,
+        "priority": "time-sensitive",
+        "queue_observations": [
+          {
+            "at_s": 86410.344,
+            "position_in_own_outbox": 1,
+            "net_position": null,
+            "eta_s": null,
+            "basis": "Own draft only; other queues are private."
+          },
+          {
+            "at_s": 86413.094,
+            "net_position": null,
+            "eta_s": 0,
+            "basis": "Idle check and voluntary backoff completed; no reserved turn."
+          }
+        ]
+      },
+      {
+        "step": 15,
+        "station": "WA4XAB",
+        "queued_s": 86418.798,
+        "first_attempt_s": 86425.548,
+        "first_successful_start_s": 86425.548,
+        "wait_s": 6.75,
+        "wait_to_success_s": 6.75,
+        "completion_s": 86430.642,
+        "service_span_s": 5.094,
+        "blocking_air_s": 5.094,
+        "retries": 0,
+        "priority": "routine",
+        "queue_observations": [
+          {
+            "at_s": 86418.798,
+            "position_in_own_outbox": 1,
+            "net_position": null,
+            "eta_s": null,
+            "basis": "Own draft only; other queues are private."
+          },
+          {
+            "at_s": 86425.548,
+            "net_position": null,
+            "eta_s": 0,
+            "basis": "Idle check and voluntary backoff completed; no reserved turn."
+          }
+        ]
+      },
+      {
+        "step": 16,
+        "station": "WA4XAB",
+        "queued_s": 86400.25,
+        "first_attempt_s": 86434.642,
+        "first_successful_start_s": 86434.642,
+        "wait_s": 34.392,
+        "wait_to_success_s": 34.392,
+        "completion_s": 86446.621,
+        "service_span_s": 11.979,
+        "blocking_air_s": 11.979,
+        "retries": 0,
+        "priority": "routine",
+        "queue_observations": [
+          {
+            "at_s": 86400.25,
+            "position_in_own_outbox": 1,
+            "net_position": null,
+            "eta_s": null,
+            "basis": "Own draft only; other queues are private."
+          },
+          {
+            "at_s": 86434.642,
+            "net_position": null,
+            "eta_s": 0,
+            "basis": "Idle check and voluntary backoff completed; no reserved turn."
+          }
+        ]
+      },
+      {
+        "step": 17,
+        "station": "KC2XDE",
+        "queued_s": 86446.871,
+        "first_attempt_s": 86451.621,
+        "first_successful_start_s": 86451.621,
+        "wait_s": 4.75,
+        "wait_to_success_s": 4.75,
+        "completion_s": 86456.955,
+        "service_span_s": 5.334,
+        "blocking_air_s": 5.334,
+        "retries": 0,
+        "priority": "routine",
+        "queue_observations": [
+          {
+            "at_s": 86446.871,
+            "position_in_own_outbox": 1,
+            "net_position": null,
+            "eta_s": null,
+            "basis": "Own draft only; other queues are private."
+          },
+          {
+            "at_s": 86451.621,
+            "net_position": null,
+            "eta_s": 0,
+            "basis": "Idle check and voluntary backoff completed; no reserved turn."
+          }
+        ]
+      },
+      {
+        "step": 18,
+        "station": "KD5XHJ",
+        "queued_s": 86457.205,
+        "first_attempt_s": 86462.955,
+        "first_successful_start_s": 86462.955,
+        "wait_s": 5.75,
+        "wait_to_success_s": 5.75,
+        "completion_s": 86468.409,
+        "service_span_s": 5.454,
+        "blocking_air_s": 5.454,
+        "retries": 0,
+        "priority": "routine",
+        "queue_observations": [
+          {
+            "at_s": 86457.205,
+            "position_in_own_outbox": 1,
+            "net_position": null,
+            "eta_s": null,
+            "basis": "Own draft only; other queues are private."
+          },
+          {
+            "at_s": 86462.955,
+            "net_position": null,
+            "eta_s": 0,
+            "basis": "Idle check and voluntary backoff completed; no reserved turn."
+          }
+        ]
+      },
+      {
+        "step": 19,
+        "station": "KB7XFG",
+        "queued_s": 86468.659,
+        "first_attempt_s": 86475.409,
+        "first_successful_start_s": 86475.409,
+        "wait_s": 6.75,
+        "wait_to_success_s": 6.75,
+        "completion_s": 86481.677,
+        "service_span_s": 6.268,
+        "blocking_air_s": 6.268,
+        "retries": 0,
+        "priority": "routine",
+        "queue_observations": [
+          {
+            "at_s": 86468.659,
+            "position_in_own_outbox": 1,
+            "net_position": null,
+            "eta_s": null,
+            "basis": "Own draft only; other queues are private."
+          },
+          {
+            "at_s": 86475.409,
+            "net_position": null,
+            "eta_s": 0,
+            "basis": "Idle check and voluntary backoff completed; no reserved turn."
+          }
+        ]
+      },
+      {
+        "step": 20,
+        "station": "KA0XTT",
+        "queued_s": 86481.927,
+        "first_attempt_s": 86485.677,
+        "first_successful_start_s": 86485.677,
+        "wait_s": 3.75,
+        "wait_to_success_s": 3.75,
+        "completion_s": 86490.771,
+        "service_span_s": 5.094,
+        "blocking_air_s": 5.094,
+        "retries": 0,
+        "priority": "routine",
+        "queue_observations": [
+          {
+            "at_s": 86481.927,
+            "position_in_own_outbox": 1,
+            "net_position": null,
+            "eta_s": null,
+            "basis": "Own draft only; other queues are private."
+          },
+          {
+            "at_s": 86485.677,
+            "net_position": null,
+            "eta_s": 0,
+            "basis": "Idle check and voluntary backoff completed; no reserved turn."
+          }
+        ]
+      },
+      {
+        "step": 21,
+        "station": "KD5XHJ",
+        "queued_s": 86491.021,
+        "first_attempt_s": 86495.771,
+        "first_successful_start_s": 86495.771,
+        "wait_s": 4.75,
+        "wait_to_success_s": 4.75,
+        "completion_s": 86501.225,
+        "service_span_s": 5.454,
+        "blocking_air_s": 5.454,
+        "retries": 0,
+        "priority": "routine",
+        "queue_observations": [
+          {
+            "at_s": 86491.021,
+            "position_in_own_outbox": 1,
+            "net_position": null,
+            "eta_s": null,
+            "basis": "Own draft only; other queues are private."
+          },
+          {
+            "at_s": 86495.771,
+            "net_position": null,
+            "eta_s": 0,
+            "basis": "Idle check and voluntary backoff completed; no reserved turn."
+          }
+        ]
+      },
+      {
+        "step": 22,
+        "station": "KA0XTT",
+        "queued_s": 86501.475,
+        "first_attempt_s": 86507.225,
+        "first_successful_start_s": 86507.225,
+        "wait_s": 5.75,
+        "wait_to_success_s": 5.75,
+        "completion_s": 86512.319,
+        "service_span_s": 5.094,
+        "blocking_air_s": 5.094,
+        "retries": 0,
+        "priority": "routine",
+        "queue_observations": [
+          {
+            "at_s": 86501.475,
+            "position_in_own_outbox": 1,
+            "net_position": null,
+            "eta_s": null,
+            "basis": "Own draft only; other queues are private."
+          },
+          {
+            "at_s": 86507.225,
+            "net_position": null,
+            "eta_s": 0,
+            "basis": "Idle check and voluntary backoff completed; no reserved turn."
+          }
+        ]
+      }
+    ],
+    "outbox_actions": [
+      {
+        "at_s": 86400,
+        "station": "KA0XTT",
+        "action": "resume",
+        "text": "Open yesterday’s saved album and select its west-side card.",
+        "step": 13
+      },
+      {
+        "at_s": 86400.25,
+        "station": "WA4XAB",
+        "action": "hold",
+        "text": "Close view of the notch at C4 in daylight. (working copy)",
+        "step": 16
+      },
+      {
+        "at_s": 86405,
+        "station": "KD5XHJ",
+        "action": "join",
+        "text": "Start receiving with an empty local history.",
+        "step": 13
+      },
+      {
+        "at_s": 86410.094,
+        "station": "WA4XAB",
+        "action": "yield",
+        "text": "Leave a clear opportunity before the held routine entry.",
+        "step": 16
+      },
+      {
+        "at_s": 86410.194,
+        "station": "KC2XDE",
+        "action": "queue secondary draft",
+        "text": "Second copy of East viewpoint at C3."
+      },
+      {
+        "at_s": 86411.294,
+        "station": "KC2XDE",
+        "action": "cancel secondary draft",
+        "text": "Remove duplicate from local outbox; retain the first copy."
+      },
+      {
+        "at_s": 86417.446,
+        "station": "WA4XAB",
+        "action": "edit queued draft",
+        "text": "Close view of the notch at C4 in daylight.",
+        "before": "Close view of the notch at C4 in daylight. (working copy)",
+        "step": 16
+      },
+      {
+        "at_s": 86418.548,
+        "station": "WA4XAB",
+        "action": "resume contention",
+        "text": "Return the held entry to consideration; it still needs a new turn.",
+        "step": 16
+      },
+      {
+        "at_s": 86512.319,
+        "station": "KA0XTT",
+        "action": "clear frequency",
+        "text": "End local traffic handling after the public close."
+      }
+    ],
+    "station_timelines": {
+      "KA0XTT": [
+        [0, 0.25, "idle", "listening", []],
+        [0.25, 1.25, "queued", "outbox held", [1]],
+        [1.25, 5, "waiting", "outbox held", [1]],
+        [5, 6.194, "transmitting", "DATA", []],
+        [6.194, 10.094, "transmitting", "ID", []],
+        [10.094, 12.094, "idle", "listening", []],
+        [12.094, 17.878, "receiving", "DATA collision + DATA collision", []],
+        [17.878, 20.173, "receiving", "DATA collision + ID overlap", []],
+        [20.173, 22.018, "receiving", "ID overlap + ID overlap", []],
+        [22.018, 24.073, "receiving", "ID overlap", []],
+        [24.073, 33.073, "idle", "listening", []],
+        [33.073, 41.152, "receiving", "DATA", []],
+        [41.152, 45.052, "receiving", "ID", []],
+        [45.052, 52.052, "idle", "listening", []],
+        [52.052, 57.836, "receiving", "DATA", []],
+        [57.836, 61.976, "receiving", "ID", []],
+        [61.976, 65.976, "idle", "listening", []],
+        [65.976, 67.744, "receiving", "DATA", []],
+        [67.744, 72.244, "receiving", "ID", []],
+        [72.244, 72.494, "idle", "listening", []],
+        [72.494, 73.494, "queued", "outbox held", [5]],
+        [73.494, 77.244, "waiting", "outbox held", [5]],
+        [77.244, 78.438, "transmitting", "DATA", []],
+        [78.438, 82.338, "transmitting", "ID", []],
+        [82.338, 88.338, "idle", "listening", []],
+        [88.338, 89.532, "receiving", "DATA", []],
+        [89.532, 93.432, "receiving", "ID", []],
+        [93.432, 100.432, "idle", "listening", []],
+        [100.432, 102.2, "receiving", "DATA", []],
+        [102.2, 106.7, "receiving", "ID", []],
+        [106.7, 110.7, "idle", "listening", []],
+        [110.7, 111.894, "receiving", "DATA", []],
+        [111.894, 116.034, "receiving", "ID", []],
+        [116.034, 116.284, "idle", "listening", []],
+        [116.284, 117.284, "queued", "outbox held", [9]],
+        [117.284, 121.034, "waiting", "outbox held", [9]],
+        [121.034, 122.228, "transmitting", "DATA", []],
+        [122.228, 126.128, "transmitting", "ID", []],
+        [126.128, 132.128, "idle", "listening", []],
+        [132.128, 133.322, "receiving", "DATA", []],
+        [133.322, 137.222, "receiving", "ID", []],
+        [137.222, 144.222, "idle", "listening", []],
+        [144.222, 145.416, "receiving", "DATA", []],
+        [145.416, 149.556, "receiving", "ID", []],
+        [149.556, 149.806, "idle", "listening", []],
+        [149.806, 150.806, "queued", "outbox held", [12]],
+        [150.806, 153.556, "waiting", "outbox held", [12]],
+        [153.556, 154.75, "transmitting", "DATA", []],
+        [154.75, 158.65, "transmitting", "ID", []],
+        [158.65, 86400, "idle", "offline", []],
+        [86400, 86400.25, "idle", "listening", []],
+        [86400.25, 86401.25, "queued", "outbox held", [13]],
+        [86401.25, 86405, "waiting", "outbox held", [13]],
+        [86405, 86406.194, "transmitting", "DATA", []],
+        [86406.194, 86410.094, "transmitting", "ID", []],
+        [86410.094, 86413.094, "idle", "listening", []],
+        [86413.094, 86414.288, "receiving", "DATA", []],
+        [86414.288, 86418.548, "receiving", "ID", []],
+        [86418.548, 86425.548, "idle", "listening", []],
+        [86425.548, 86426.742, "receiving", "DATA", []],
+        [86426.742, 86430.642, "receiving", "ID", []],
+        [86430.642, 86434.642, "idle", "listening", []],
+        [86434.642, 86442.721, "receiving", "DATA", []],
+        [86442.721, 86446.621, "receiving", "ID", []],
+        [86446.621, 86451.621, "idle", "listening", []],
+        [86451.621, 86452.815, "receiving", "DATA", []],
+        [86452.815, 86456.955, "receiving", "ID", []],
+        [86456.955, 86462.955, "idle", "listening", []],
+        [86462.955, 86464.149, "receiving", "DATA", []],
+        [86464.149, 86468.409, "receiving", "ID", []],
+        [86468.409, 86475.409, "idle", "listening", []],
+        [86475.409, 86477.177, "receiving", "DATA", []],
+        [86477.177, 86481.677, "receiving", "ID", []],
+        [86481.677, 86481.927, "idle", "listening", []],
+        [86481.927, 86482.927, "queued", "outbox held", [20]],
+        [86482.927, 86485.677, "waiting", "outbox held", [20]],
+        [86485.677, 86486.871, "transmitting", "DATA", []],
+        [86486.871, 86490.771, "transmitting", "ID", []],
+        [86490.771, 86495.771, "idle", "listening", []],
+        [86495.771, 86496.965, "receiving", "DATA", []],
+        [86496.965, 86501.225, "receiving", "ID", []],
+        [86501.225, 86501.475, "idle", "listening", []],
+        [86501.475, 86502.475, "queued", "outbox held", [22]],
+        [86502.475, 86507.225, "waiting", "outbox held", [22]],
+        [86507.225, 86508.419, "transmitting", "DATA", []],
+        [86508.419, 86512.319, "transmitting", "ID", []]
+      ],
+      "WA4XAB": [
+        [0, 5, "idle", "listening", []],
+        [5, 6.194, "receiving", "DATA", []],
+        [6.194, 10.094, "receiving", "ID", []],
+        [10.094, 10.344, "idle", "listening", []],
+        [10.344, 11.344, "queued", "outbox held", [2]],
+        [11.344, 12.094, "waiting", "outbox held", [2]],
+        [12.094, 17.878, "transmitting", "DATA collision + DATA collision", [2]],
+        [17.878, 20.173, "transmitting", "DATA collision + ID overlap", [2]],
+        [20.173, 22.018, "transmitting", "ID overlap + ID overlap", [2]],
+        [22.018, 24.073, "transmitting", "ID overlap", [2]],
+        [24.073, 33.073, "waiting", "outbox held", [2]],
+        [33.073, 41.152, "transmitting", "DATA", []],
+        [41.152, 45.052, "transmitting", "ID", []],
+        [45.052, 52.052, "idle", "listening", []],
+        [52.052, 57.836, "receiving", "DATA", []],
+        [57.836, 61.976, "receiving", "ID", []],
+        [61.976, 65.976, "idle", "listening", []],
+        [65.976, 67.744, "receiving", "DATA", []],
+        [67.744, 72.244, "receiving", "ID", []],
+        [72.244, 77.244, "idle", "listening", []],
+        [77.244, 78.438, "receiving", "DATA", []],
+        [78.438, 82.338, "receiving", "ID", []],
+        [82.338, 82.588, "idle", "listening", []],
+        [82.588, 83.588, "queued", "outbox held", [6]],
+        [83.588, 88.338, "waiting", "outbox held", [6]],
+        [88.338, 89.532, "transmitting", "DATA", []],
+        [89.532, 93.432, "transmitting", "ID", []],
+        [93.432, 100.432, "idle", "listening", []],
+        [100.432, 102.2, "receiving", "DATA", []],
+        [102.2, 106.7, "receiving", "ID", []],
+        [106.7, 110.7, "idle", "listening", []],
+        [110.7, 111.894, "receiving", "DATA", []],
+        [111.894, 116.034, "receiving", "ID", []],
+        [116.034, 121.034, "idle", "listening", []],
+        [121.034, 122.228, "receiving", "DATA", []],
+        [122.228, 126.128, "receiving", "ID", []],
+        [126.128, 126.378, "idle", "listening", []],
+        [126.378, 127.378, "queued", "outbox held", [10]],
+        [127.378, 132.128, "waiting", "outbox held", [10]],
+        [132.128, 133.322, "transmitting", "DATA", []],
+        [133.322, 137.222, "transmitting", "ID", []],
+        [137.222, 144.222, "idle", "listening", []],
+        [144.222, 145.416, "receiving", "DATA", []],
+        [145.416, 149.556, "receiving", "ID", []],
+        [149.556, 153.556, "idle", "listening", []],
+        [153.556, 154.75, "receiving", "DATA", []],
+        [154.75, 158.65, "receiving", "ID", []],
+        [158.65, 86400, "idle", "offline", []],
+        [86400, 86400.25, "idle", "listening", []],
+        [86400.25, 86401.25, "queued", "outbox held", [16]],
+        [86401.25, 86405, "waiting", "outbox held", [16]],
+        [86405, 86406.194, "receiving", "DATA", [16]],
+        [86406.194, 86410.094, "receiving", "ID", [16]],
+        [86410.094, 86413.094, "waiting", "outbox held", [16]],
+        [86413.094, 86414.288, "receiving", "DATA", [16]],
+        [86414.288, 86418.548, "receiving", "ID", [16]],
+        [86418.548, 86418.798, "waiting", "outbox held", [16]],
+        [86418.798, 86425.548, "waiting", "outbox held", [15, 16]],
+        [86425.548, 86426.742, "transmitting", "DATA", [16]],
+        [86426.742, 86430.642, "transmitting", "ID", [16]],
+        [86430.642, 86434.642, "waiting", "outbox held", [16]],
+        [86434.642, 86442.721, "transmitting", "DATA", []],
+        [86442.721, 86446.621, "transmitting", "ID", []],
+        [86446.621, 86451.621, "idle", "listening", []],
+        [86451.621, 86452.815, "receiving", "DATA", []],
+        [86452.815, 86456.955, "receiving", "ID", []],
+        [86456.955, 86462.955, "idle", "listening", []],
+        [86462.955, 86464.149, "receiving", "DATA", []],
+        [86464.149, 86468.409, "receiving", "ID", []],
+        [86468.409, 86475.409, "idle", "listening", []],
+        [86475.409, 86477.177, "receiving", "DATA", []],
+        [86477.177, 86481.677, "receiving", "ID", []],
+        [86481.677, 86485.677, "idle", "listening", []],
+        [86485.677, 86486.871, "receiving", "DATA", []],
+        [86486.871, 86490.771, "receiving", "ID", []],
+        [86490.771, 86495.771, "idle", "listening", []],
+        [86495.771, 86496.965, "receiving", "DATA", []],
+        [86496.965, 86501.225, "receiving", "ID", []],
+        [86501.225, 86507.225, "idle", "listening", []],
+        [86507.225, 86508.419, "receiving", "DATA", []],
+        [86508.419, 86512.319, "receiving", "ID", []]
+      ],
+      "KC2XDE": [
+        [0, 5, "idle", "listening", []],
+        [5, 6.194, "receiving", "DATA", []],
+        [6.194, 10.094, "receiving", "ID", []],
+        [10.094, 10.344, "idle", "listening", []],
+        [10.344, 11.344, "queued", "outbox held", [3]],
+        [11.344, 12.094, "waiting", "outbox held", [3]],
+        [12.094, 17.878, "transmitting", "DATA collision + DATA collision", [3]],
+        [17.878, 20.173, "transmitting", "DATA collision + ID overlap", [3]],
+        [20.173, 22.018, "transmitting", "ID overlap + ID overlap", [3]],
+        [22.018, 24.073, "receiving", "ID overlap", [3]],
+        [24.073, 33.073, "waiting", "outbox held", [3]],
+        [33.073, 41.152, "receiving", "DATA", [3]],
+        [41.152, 45.052, "receiving", "ID", [3]],
+        [45.052, 52.052, "waiting", "outbox held", [3]],
+        [52.052, 57.836, "transmitting", "DATA", []],
+        [57.836, 61.976, "transmitting", "ID", []],
+        [61.976, 65.976, "idle", "listening", []],
+        [65.976, 67.744, "receiving", "DATA", []],
+        [67.744, 72.244, "receiving", "ID", []],
+        [72.244, 77.244, "idle", "listening", []],
+        [77.244, 78.438, "receiving", "DATA", []],
+        [78.438, 82.338, "receiving", "ID", []],
+        [82.338, 88.338, "idle", "listening", []],
+        [88.338, 89.532, "receiving", "DATA", []],
+        [89.532, 93.432, "receiving", "ID", []],
+        [93.432, 100.432, "idle", "listening", []],
+        [100.432, 102.2, "receiving", "DATA", []],
+        [102.2, 106.7, "receiving", "ID", []],
+        [106.7, 106.95, "idle", "listening", []],
+        [106.95, 107.95, "queued", "outbox held", [8]],
+        [107.95, 110.7, "waiting", "outbox held", [8]],
+        [110.7, 111.894, "transmitting", "DATA", []],
+        [111.894, 116.034, "transmitting", "ID", []],
+        [116.034, 121.034, "idle", "listening", []],
+        [121.034, 122.228, "receiving", "DATA", []],
+        [122.228, 126.128, "receiving", "ID", []],
+        [126.128, 132.128, "idle", "listening", []],
+        [132.128, 133.322, "receiving", "DATA", []],
+        [133.322, 137.222, "receiving", "ID", []],
+        [137.222, 137.472, "idle", "listening", []],
+        [137.472, 138.472, "queued", "outbox held", [11]],
+        [138.472, 144.222, "waiting", "outbox held", [11]],
+        [144.222, 145.416, "transmitting", "DATA", []],
+        [145.416, 149.556, "transmitting", "ID", []],
+        [149.556, 153.556, "idle", "listening", []],
+        [153.556, 154.75, "receiving", "DATA", []],
+        [154.75, 158.65, "receiving", "ID", []],
+        [158.65, 86400, "idle", "offline", []],
+        [86400, 86405, "idle", "listening", []],
+        [86405, 86406.194, "receiving", "DATA", []],
+        [86406.194, 86410.094, "receiving", "ID", []],
+        [86410.094, 86413.094, "idle", "listening", []],
+        [86413.094, 86414.288, "receiving", "DATA", []],
+        [86414.288, 86418.548, "receiving", "ID", []],
+        [86418.548, 86425.548, "idle", "listening", []],
+        [86425.548, 86426.742, "receiving", "DATA", []],
+        [86426.742, 86430.642, "receiving", "ID", []],
+        [86430.642, 86434.642, "idle", "listening", []],
+        [86434.642, 86442.721, "receiving", "DATA", []],
+        [86442.721, 86446.621, "receiving", "ID", []],
+        [86446.621, 86446.871, "idle", "listening", []],
+        [86446.871, 86447.871, "queued", "outbox held", [17]],
+        [86447.871, 86451.621, "waiting", "outbox held", [17]],
+        [86451.621, 86452.815, "transmitting", "DATA", []],
+        [86452.815, 86456.955, "transmitting", "ID", []],
+        [86456.955, 86462.955, "idle", "listening", []],
+        [86462.955, 86464.149, "receiving", "DATA", []],
+        [86464.149, 86468.409, "receiving", "ID", []],
+        [86468.409, 86475.409, "idle", "listening", []],
+        [86475.409, 86477.177, "receiving", "DATA", []],
+        [86477.177, 86481.677, "receiving", "ID", []],
+        [86481.677, 86485.677, "idle", "listening", []],
+        [86485.677, 86486.871, "receiving", "DATA", []],
+        [86486.871, 86490.771, "receiving", "ID", []],
+        [86490.771, 86495.771, "idle", "listening", []],
+        [86495.771, 86496.965, "receiving", "DATA", []],
+        [86496.965, 86501.225, "receiving", "ID", []],
+        [86501.225, 86507.225, "idle", "listening", []],
+        [86507.225, 86508.419, "receiving", "DATA", []],
+        [86508.419, 86512.319, "receiving", "ID", []]
+      ],
+      "KB7XFG": [
+        [0, 5, "idle", "listening", []],
+        [5, 6.194, "receiving", "DATA", []],
+        [6.194, 10.094, "receiving", "ID", []],
+        [10.094, 12.094, "idle", "listening", []],
+        [12.094, 17.878, "receiving", "DATA collision + DATA collision", []],
+        [17.878, 20.173, "receiving", "DATA collision + ID overlap", []],
+        [20.173, 22.018, "receiving", "ID overlap + ID overlap", []],
+        [22.018, 24.073, "receiving", "ID overlap", []],
+        [24.073, 33.073, "idle", "listening", []],
+        [33.073, 41.152, "receiving", "DATA", []],
+        [41.152, 45.052, "receiving", "ID", []],
+        [45.052, 52.052, "idle", "listening", []],
+        [52.052, 57.836, "receiving", "DATA", []],
+        [57.836, 61.976, "receiving", "ID", []],
+        [61.976, 62.226, "idle", "listening", []],
+        [62.226, 63.226, "queued", "outbox held", [4]],
+        [63.226, 65.976, "waiting", "outbox held", [4]],
+        [65.976, 67.744, "transmitting", "DATA", []],
+        [67.744, 72.244, "transmitting", "ID", []],
+        [72.244, 77.244, "idle", "listening", []],
+        [77.244, 78.438, "receiving", "DATA", []],
+        [78.438, 82.338, "receiving", "ID", []],
+        [82.338, 88.338, "idle", "listening", []],
+        [88.338, 89.532, "receiving", "DATA", []],
+        [89.532, 93.432, "receiving", "ID", []],
+        [93.432, 93.682, "idle", "listening", []],
+        [93.682, 94.682, "queued", "outbox held", [7]],
+        [94.682, 100.432, "waiting", "outbox held", [7]],
+        [100.432, 102.2, "transmitting", "DATA", []],
+        [102.2, 106.7, "transmitting", "ID", []],
+        [106.7, 110.7, "idle", "listening", []],
+        [110.7, 111.894, "receiving", "DATA", []],
+        [111.894, 116.034, "receiving", "ID", []],
+        [116.034, 121.034, "idle", "listening", []],
+        [121.034, 122.228, "receiving", "DATA", []],
+        [122.228, 126.128, "receiving", "ID", []],
+        [126.128, 132.128, "idle", "listening", []],
+        [132.128, 133.322, "receiving", "DATA", []],
+        [133.322, 137.222, "receiving", "ID", []],
+        [137.222, 144.222, "idle", "listening", []],
+        [144.222, 145.416, "receiving", "DATA", []],
+        [145.416, 149.556, "receiving", "ID", []],
+        [149.556, 153.556, "idle", "listening", []],
+        [153.556, 154.75, "receiving", "DATA", []],
+        [154.75, 158.65, "receiving", "ID", []],
+        [158.65, 86400, "idle", "offline", []],
+        [86400, 86405, "idle", "listening", []],
+        [86405, 86406.194, "receiving", "DATA", []],
+        [86406.194, 86410.094, "receiving", "ID", []],
+        [86410.094, 86413.094, "idle", "listening", []],
+        [86413.094, 86414.288, "receiving", "DATA", []],
+        [86414.288, 86418.548, "receiving", "ID", []],
+        [86418.548, 86425.548, "idle", "listening", []],
+        [86425.548, 86426.742, "receiving", "DATA", []],
+        [86426.742, 86430.642, "receiving", "ID", []],
+        [86430.642, 86434.642, "idle", "listening", []],
+        [86434.642, 86442.721, "receiving", "DATA", []],
+        [86442.721, 86446.621, "receiving", "ID", []],
+        [86446.621, 86451.621, "idle", "listening", []],
+        [86451.621, 86452.815, "receiving", "DATA", []],
+        [86452.815, 86456.955, "receiving", "ID", []],
+        [86456.955, 86462.955, "idle", "listening", []],
+        [86462.955, 86464.149, "receiving", "DATA", []],
+        [86464.149, 86468.409, "receiving", "ID", []],
+        [86468.409, 86468.659, "idle", "listening", []],
+        [86468.659, 86469.659, "queued", "outbox held", [19]],
+        [86469.659, 86475.409, "waiting", "outbox held", [19]],
+        [86475.409, 86477.177, "transmitting", "DATA", []],
+        [86477.177, 86481.677, "transmitting", "ID", []],
+        [86481.677, 86485.677, "idle", "listening", []],
+        [86485.677, 86486.871, "receiving", "DATA", []],
+        [86486.871, 86490.771, "receiving", "ID", []],
+        [86490.771, 86495.771, "idle", "listening", []],
+        [86495.771, 86496.965, "receiving", "DATA", []],
+        [86496.965, 86501.225, "receiving", "ID", []],
+        [86501.225, 86507.225, "idle", "listening", []],
+        [86507.225, 86508.419, "receiving", "DATA", []],
+        [86508.419, 86512.319, "receiving", "ID", []]
+      ],
+      "KD5XHJ": [
+        [0, 86405, "idle", "offline", []],
+        [86405, 86406.194, "receiving", "DATA", []],
+        [86406.194, 86410.094, "receiving", "ID", []],
+        [86410.094, 86410.344, "idle", "listening", []],
+        [86410.344, 86411.344, "queued", "outbox held", [14]],
+        [86411.344, 86413.094, "waiting", "outbox held", [14]],
+        [86413.094, 86414.288, "transmitting", "DATA", []],
+        [86414.288, 86418.548, "transmitting", "ID", []],
+        [86418.548, 86425.548, "idle", "listening", []],
+        [86425.548, 86426.742, "receiving", "DATA", []],
+        [86426.742, 86430.642, "receiving", "ID", []],
+        [86430.642, 86434.642, "idle", "listening", []],
+        [86434.642, 86442.721, "receiving", "DATA", []],
+        [86442.721, 86446.621, "receiving", "ID", []],
+        [86446.621, 86451.621, "idle", "listening", []],
+        [86451.621, 86452.815, "receiving", "DATA", []],
+        [86452.815, 86456.955, "receiving", "ID", []],
+        [86456.955, 86457.205, "idle", "listening", []],
+        [86457.205, 86458.205, "queued", "outbox held", [18]],
+        [86458.205, 86462.955, "waiting", "outbox held", [18]],
+        [86462.955, 86464.149, "transmitting", "DATA", []],
+        [86464.149, 86468.409, "transmitting", "ID", []],
+        [86468.409, 86475.409, "idle", "listening", []],
+        [86475.409, 86477.177, "receiving", "DATA", []],
+        [86477.177, 86481.677, "receiving", "ID", []],
+        [86481.677, 86485.677, "idle", "listening", []],
+        [86485.677, 86486.871, "receiving", "DATA", []],
+        [86486.871, 86490.771, "receiving", "ID", []],
+        [86490.771, 86491.021, "idle", "listening", []],
+        [86491.021, 86492.021, "queued", "outbox held", [21]],
+        [86492.021, 86495.771, "waiting", "outbox held", [21]],
+        [86495.771, 86496.965, "transmitting", "DATA", []],
+        [86496.965, 86501.225, "transmitting", "ID", []],
+        [86501.225, 86507.225, "idle", "listening", []],
+        [86507.225, 86508.419, "receiving", "DATA", []],
+        [86508.419, 86512.319, "receiving", "ID", []]
+      ]
+    },
+    "metrics": {
+      "active_session_s": 270.969,
+      "elapsed_s": 86512.319,
+      "occupied_s": 147.969,
+      "utilization_pct": 54.607,
+      "data_occupied_s": 54.429,
+      "collision_episodes": 1,
+      "failed_attempts": 2,
+      "retried_hand_raises": 0,
+      "retried_documents": 2,
+      "median_wait_s": 4.75,
+      "p95_wait_s": 6.75,
+      "fragments_or_vhf_objects": 22,
+      "largest_image": {
+        "step": 2,
+        "content_bytes": 1527,
+        "occupied_success_s": 11.979,
+        "start_to_completion_s": 11.979,
+        "longest_uninterrupted_s": 11.979
+      }
+    }
+  }
+}

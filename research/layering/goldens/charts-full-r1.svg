@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 630 178" role="img" font-family="sans-serif" stroke="#39546b" stroke-width="1">
+<title>Sample chart</title>
+<rect width="630" height="178" fill="#ffffff" />
+<text x="16" y="24" font-size="19" fill="#101820">Sample chart</text>
+<line x1="43" y1="125" x2="274" y2="125" />
+<line x1="43" y1="125" x2="43" y2="54" />
+<text x="46" y="44" font-size="14" fill="#101820">Delivered units (count)</text>
+<text x="289" y="65" font-size="14" fill="#101820">High: 11</text>
+<text x="289" y="85" font-size="14" fill="#101820">Low: 0</text>
+<text x="43" y="146" font-size="14" fill="#101820">Sample index →</text>
+<rect x="42" y="121" width="4" height="4" fill="#eaf1f6" />
+<rect x="86" y="103" width="4" height="4" fill="#eaf1f6" />
+<rect x="130" y="91" width="4" height="4" fill="#eaf1f6" />
+<polyline points="44,123 88,105 132,93" fill="none" />
+<rect x="218" y="80" width="4" height="4" fill="#eaf1f6" />
+<rect x="262" y="56" width="4" height="4" fill="#eaf1f6" />
+<polyline points="220,82 264,58" fill="none" />
+</svg>

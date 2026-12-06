@@ -36,3 +36,25 @@ fn native_receipt_and_proposal_parity() {
         }
     }
 }
+
+#[test]
+fn native_receipt_matches_independent_identity_known_answers() {
+    let source: Value =
+        serde_json::from_str(include_str!("../../../conformance/security/identity-kat.json"))
+            .unwrap();
+    let magic = hex_bytes("89534352420d0a1a");
+    for row in source["vectors"].as_array().unwrap() {
+        let name = row["name"].as_str().unwrap();
+        let wire = hex_bytes(row["stream_hex"].as_str().unwrap());
+        let wrapped = [magic.as_slice(), &wire].concat();
+        for carried in [wire.as_slice(), &wrapped] {
+            let got = scribe_core::refs::inspection_json(carried, true);
+            assert_eq!(got["error"], Value::Null, "{name}");
+            assert_eq!(got["digest"], row["sha256"], "{name}");
+            let got = scribe_core::refs::inspection_json(carried, false);
+            assert!(got["digest"].is_null(), "{name}: partial transfer");
+        }
+        let got = scribe_core::refs::inspection_json(&wire[..wire.len() - 1], true);
+        assert!(got["digest"].is_null(), "{name}: missing final CRC byte");
+    }
+}

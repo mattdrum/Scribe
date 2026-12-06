@@ -1,115 +1,144 @@
-# SCRIBE roadmap
+# SCRIBE and QUILL V1 roadmap
 
-Status as of the first alpha. The overarching objective: maximise SCRIBE's long-term extensibility
-and useful information per transmitted bit, while keeping its permanent core as small as possible.
-Measured results decide; speculative complexity does not.
+This is the project status record. Alpha permanently locks the approved V1 wire formats; pre-alpha commits and simulations are not freezes. Correctness comes before schedule. Unresolved design questions block the freeze, not the review. A checked box means done with evidence; unchecked boxes say **In progress** or **Not started**. Owners are proposed in this draft; one owner per row. The maintainer decides wire changes, phase transitions, merges, tags and when to mirror this roadmap into GitHub milestones.
 
-"Stable" means the bytes and the receiver behaviour are under the **alpha compatibility freeze**: they
-will not change between alphas wherever that is practical, and the conformance vectors in
-`conformance/` and `spec/vectors/` pin them. It is not yet the permanent 1.0 freeze (see "Two freezes"). "Experimental" means it works and is tested but may change between alpha releases.
-"In progress" means it is not in this alpha's spec yet.
+## Working rules
 
-## Stable vs experimental, per spec section
+Review first and get maintainer approval at each checkpoint before starting a new phase. Branch from `main`, open a draft PR with the initial push, and never stack on another agent’s unmerged branch. Update existing branches by merging `main` forward, never by rewriting history or force-pushing. Wire changes require an ADR, conformance vectors and a release-notes line. Slots-only template bytes must fit the permanent alpha budget. Use fictional data or public reference calls only. No on-air or wired transmission; any future conducted test needs separate authorization. Every checkpoint lists commits, PRs, CI status and skipped work.
 
-| § | Section | Status | Notes |
-|---|---|---|---|
-| 1 | Design principles | stable | |
-| 2 | Primitive encodings | stable | varints, zigzag, nibble packing |
-| 3 | Stream and chunks (incl. 3.1.1 capability classes, 3.3 compression) | stable (alpha compatibility) | Chunk framing and CRC: ADR 0001. Capability classes: ADR 0002. The permanent grammar freeze waits for SMPL (ADR 0010) |
-| 3.4 | STX1 short text | stable | |
-| 3.5 | Opcode space | stable | 0xE0-0xEF stay reserved; 0xF0-0xFF private |
-| 4-9 | Defaults, opcodes, tables, curves | stable (alpha compatibility) | Which ops stay native is re-evaluated after SMPL (step 5) |
-| 10 | Audio (`u` chunk) | experimental | General-MIDI-style synth, library 7 |
-| 11, 20 | Assembly language | experimental | A tool, not a wire format |
-| 12 | Typed data records (`r`) | experimental | Key indexes may be added, never reused |
-| 13 | Simple 3D, 13.1 dimensions | experimental | Dimension annotations are ext 64, ignorable |
-| 14, 18 | Conformance, profiles | stable | Now backed by `conformance/` |
-| 15 | Maps, waypoints, tracks, areas | experimental | Basemap: ADR 0006 |
-| 16 | Schematics (SCHEM, libraries 5 and 9) | experimental | Autorouter limits are fixed (ADR 0009); wire layout may still move |
-| 17 | QR, NFC, paper | stable | `q` chunk is ancillary |
-| 19 | Mismatch algorithm | stable | Never rejects for a library mismatch |
-| 21 | Security considerations | stable | Resource limits are normative; enforced values and known gaps in ADR 0009 |
-| 22 | Part 97 | informational | |
-| 23-24 | Versioning, registry procedure | stable | Reserved namespaces and publishing vs distribution authority: `spec/registry.md`, ADR 0008 |
-| 25-27 | Media type, vectors, companion parts | stable | |
-| 28 | References, threads, store-and-forward (REF `p`, message ID) | experimental | Message ID is final (ADR 0003); relays and FETCH are not |
-| 29 | Equipment dictionary (ext 65) | experimental | Dictionary versions are append-only (ADR 0004) |
-| 30 | Lexicon text (ext 66) | experimental | |
-| 31 | Starter pack, template-by-reference (ext 67) | experimental | ADR 0005 |
-| 32 | Dictionaries: registry, signed manifest, updates; forms (ext 68) | experimental | ADR 0004. Content frozen: see below. §32.3.1 (distribution over RF) is normative but not implemented yet (step 4) |
-| 33 | FM audio bulletin (Rattlegram OFDM, bulletin framing, RS parity, CW ID) | experimental | ADR 0007. Merged in PR #15; tested on simulated channels, not yet on a real radio |
+## Phase 0: Cleanup
 
-## Two freezes (ADR 0010)
+| Status | Owner | Item |
+|---|---|---|
+| [x] Done | Niko | Roadmap and README link published for maintainer review in [draft #59](https://github.com/mattdrum/Scribe/pull/59). |
+| [x] Done | Niko | Park `quill/m3-niko` and `quill/m4-niko`. No new pushes, deletions or development. |
+| [x] Done | Niko | [#4](https://github.com/mattdrum/Scribe/pull/4): merged main forward at `9275dab`; M1/M2 summary records high-latitude flutter failures and unmeasured real-time behavior. |
+| [x] Done | Niko | [#4](https://github.com/mattdrum/Scribe/pull/4) `9275dab`: [Python, vectors and budget](https://github.com/mattdrum/Scribe/actions/runs/47396560921), [viewer/desktop/Android including macOS retry](https://github.com/mattdrum/Scribe/actions/runs/47396561102) and [Pages](https://github.com/mattdrum/Scribe/actions/runs/47396560948) passed. Ready for maintainer review; not merged. |
+| [ ] Not started | Maintainer | [#4](https://github.com/mattdrum/Scribe/pull/4): review and merge after readiness; not a V1 freeze or M3 approval. |
+| [x] Done | Niko | [#44](https://github.com/mattdrum/Scribe/pull/44): merged main forward at `b42acb2`; conflicted WASM rebuilt from combined sources. |
+| [x] Done | Niko | [#44](https://github.com/mattdrum/Scribe/pull/44) `b42acb2`: [Python, vectors and budget](https://github.com/mattdrum/Scribe/actions/runs/47397065270), [viewer/desktop/Android including macOS retry](https://github.com/mattdrum/Scribe/actions/runs/47397065212) and [Pages](https://github.com/mattdrum/Scribe/actions/runs/47397065217) passed. Stays draft pending its own checkpoint. |
+| [x] Done | Niko | [#41](https://github.com/mattdrum/Scribe/pull/41) `f896ac9` plus inline test fix `2a7556b`: Lexicon remains fictional; historical regression fixtures are unchanged. [Hosted CI](https://github.com/mattdrum/Scribe/actions/runs/47404821844) passed privacy, vectors, 931 Python tests, 26 keyed references and all 1,281 budgets. Viewer packaging pending at checkpoint; PR stays draft. |
+| [x] Done | Niko | Report all three PRs and CI, with the six parked commits mapped to [ALPHA_MODEM.md](https://github.com/mattdrum/Scribe/blob/quill-realism/quill/ALPHA_MODEM.md). |
 
-- **Alpha compatibility freeze (now).** Streams that decode under this alpha keep decoding, with the
-  same meaning, wherever practical. A change that breaks a conformance vector needs a reason, a new
-  vector and a release-notes entry.
-- **1.0 architectural freeze (later).** The permanent freeze of the core grammar happens only after the
-  SMPL proof of concept (step 3) and the re-evaluation of the native instruction set (step 5). SMPL
-  may show that some operations belong in composable definitions rather than in the native core.
+### Parked QUILL work (not in #4)
 
-## Alpha
+| Commit | Mapping to M3/M4 |
+|---|---|
+| `6c7e1d4` | Offline HF admission, echo, expiry and takeover; VHF audio simulation. |
+| `e55f26a` | Existing M2 DATA driven by an M3 scheduled grant. |
+| `0c97652` | Experimental beacon, claim and identity I/Q reference; not a normative wire layout. |
+| `1a03cd1` | Offline selective retry and controller failover with a missing DATA ACK. |
+| `c98fce3` | Offline identity-only cold admission followed by scheduled DATA. |
+| `bb254e7` | Partial M4 only: mock CAT/serial/VOX, Bench CLI and traces. |
 
-The core engine: the format, the Python reference and Rust decoder/renderer, the viewer/editor app
-(Android APK and desktop), the conformance vectors, and the FM bulletin modem (§33, merged in PR #15). The
-reproducible baseline (pinned toolchains, exact commands, vector hashes) is `BASELINE.md`.
+No draft PR was opened for these branches. None of this work is production real-time M3, transmitted validation or a V1 standard.
 
-**Frozen until SMPL has been evaluated:** dictionary and regional-pack expansion (new dictionaries,
-new places, forms, phrases, regional map packs) and new specialized native instructions. Fixes to what
-already exists are allowed. The reserved id ranges in `spec/registry.md` stay as they are.
+## Phase 1: V1 gap audit
 
-**QUILL** (round-robin chat, `spec/quill.md`) stays paused (step 8).
+Read-only review with one docs-only draft, `docs/V1_GAP_AUDIT.md`. Read ADRs 0001–0017, the spec and QUILL docs. Separate **LOCKED** (with vector coverage), **RESERVED** (exact values and ranges) and **UNDECIDED** (freeze blockers). Recommend a disposition and its unused cost (target: 0 B) for each gap; report the five biggest blockers. Do not write new ADRs yet.
 
-## Development priorities
+| Status | Owner | Item |
+|---|---|---|
+| [ ] Not started | Niko | Raster/photo codec and audio clips (royalty-free, patent-unencumbered only). |
+| [ ] Not started | Niko | Two-way replies and forms (net check-ins, ICS-style forms, QSL confirm). |
+| [ ] Not started | Niko | Links and pages: object IDs, cross-references, caching and updates, URI scheme. |
+| [ ] Not started | Niko | Container identity: magic bytes, version field, MIME type, file extension. |
+| [ ] Not started | Niko | Integrity: checksums plus a reserved signature block (no signing pre-alpha; no encryption, per Part 97). |
+| [ ] Not started | Niko | SCRIBE↔QUILL binding: object identity, fragmentation, versioning, retries, caching across stations (M2's session binding is pre-agreed, not specced). |
+| [ ] Not started | Niko | Partial reception: progressive render, important content first, graceful degradation on missing fragments. |
+| [ ] Not started | Niko | Forward compatibility: every op skippable by length; version and capability rules; vectors where V1 decoders skip unknown future ops. |
+| [ ] Not started | Niko | Experimental range: reserved private/experimental opcode and id range, plus a registry file for official allocations. |
+| [ ] Not started | Niko | Editability round-trip: a human-readable project/source format that keeps full editable structure (named objects, chart data, LaTeX, diagram text, keyframes) and compiles to wire; received wire decompiles to editable source with ops keeping their meaning (no flattening). Define source-only vs transmitted. |
+| [ ] Not started | Niko | Security and privacy: no executable or scripted content, ever; links never auto-fetch; Builder defaults to coarse location (ADR 0015). |
+| [ ] Not started | Niko | Text: encoding, Unicode NFC, bidi/RTL and complex scripts (support or explicitly out of scope), font coverage, compression and dictionaries, time epoch and zones. |
+| [ ] Not started | Niko | Decoder limits and device profiles: max object size, memory, render time for e-ink, phone, Pi-class; malformed and truncated input behavior. |
+| [ ] Not started | Niko | Ecosystem: QSL/log fields map cleanly to ADIF; gateways (Winlink/APRS/JS8) noted as future. |
+| [ ] Not started | Niko | Delta updates: send only what changed against a previously received object (by object ID + content hash), e.g. hourly wx maps, net status boards. Define base-object reference, patch ops, and behavior when the base is missing. |
+| [ ] Not started | Niko | Frozen built-in tables: every built-in table (emoji shortcuts, textures, units, symbol and sticker libraries, Hershey fonts, math metrics, layout constants) is part of V1. Each must be immutable per version or content-hashed, so an old message renders the same forever. |
+| [ ] Not started | Niko | Origin metadata: optional header for author callsign, creation time, object version, and hop/TTL for store-and-forward dedup (0 B when absent). |
+| [ ] Not started | Niko | Transport independence: SCRIBE must run over any byte transport (QUILL, VARA, AX.25 packet, JS8, LoRa, satellite). Define a minimal transport binding (framing, max fragment size, object ID, ack hooks) so SCRIBE is usable before QUILL ships. |
+| [ ] Not started | Niko | Measurable targets: write down what "done right" means before freeze: bytes per reference template, decode and render time per device profile, QUILL decode threshold (dB SNR in 2500 Hz) and throughput per profile versus FT8/JS8 baselines. |
 
-In this order:
+Resolve the old SMPL/architectural-freeze sequencing against the new V1 alpha lock in this audit. Until then, neither the former roadmap nor an experimental op is evidence of a frozen format.
 
-1. **Alpha correctness and security.** Resolve the outstanding correctness and security issues. The
-   resource-limit audit (ADR 0009) is part of this: every documented limit is enforced in both
-   implementations and tested by a vector; the gaps are written down.
-2. **Alpha preparation and a reproducible baseline.** Tag the alpha from a commit whose toolchains,
-   dependency versions, commands and conformance-vector hashes are recorded (`BASELINE.md`).
-3. **SMPL architectural research and proof of concept** (ADR 0011). SMPL is investigated as a
-   foundational capability, not as one more extension. See "SMPL" below.
-4. **Canonical resource governance and contingency OTA distribution** (ADR 0008, SPEC §32.3.1): the
-   wire format for requesting a dictionary, pack or definition over RF; the quarantine store;
-   provisional namespaces; promotion by hash match.
-5. **Re-evaluate the native instruction set** from the step 3 measurements: what stays native, what
-   becomes a definition, what is missing. Then, and only then, the 1.0 architectural freeze.
-6. **Interoperability and comparative benchmarks**: reproducible comparisons with CBOR, TinyVG,
-   compressed SVG and FLMSG.
-7. **Practical integrations and reference applications**: FLAMP, Winlink and Meshtastic adapters; an
-   emergency-communications reference app; a QEX/TAPR technical paper.
-8. **Resume QUILL** when appropriate.
+## Phase 2: Decisions and normative specs
 
-## SMPL (step 3)
+| Status | Owner | Item |
+|---|---|---|
+| [ ] Not started | Maintainer | Rule on the audit before ADR work. |
+| [ ] Not started | Codex | Short ADRs for each gap Matthew approves. |
+| [ ] Not started | Codex | Consolidate into normative SPEC_V1.md and QUILL_SPEC_V1.md: every byte layout, default, error rule, reserved range. Vectors are the test suite; the spec wins disagreements. |
+| [ ] Not started | Niko | Review both normative specs against the decisions and vectors; the specs win disagreements. |
 
-**Objective.** A minimal, stable set of composable primitives capable of expressing future application
-protocols without modifying the native receiver.
+## Phase 3: Efficiency pass
 
-**The proof of concept must demonstrate:**
+| Status | Owner | Item |
+|---|---|---|
+| [ ] Not started | Codex | Corpus of fictional-data cards: QSL, net/ICS forms, wx and station plots, maps, schematics, charts, math, diagrams, text bulletins. |
+| [ ] Not started | Codex | Measure op, slot and value frequencies. |
+| [ ] Not started | Codex | Format-level tuning (locks V1): shortest codes for the most common ops; defaults equal to the most common values (0 B unused); check varint, delta and quantization widths; evaluate a static text dictionary (ham terms, callsign patterns, common words) and optional whole-stream entropy coding (e.g. range coder) as a flagged container option. Each change gets an ADR with before/after bytes, a green budget gate, and Matthew's approval. |
+| [ ] Not started | Codex | Encoder-level (non-locking): Builder optimizer for op merging, symbol reuse and default elision. Report its gains separately. |
+| [ ] Not started | Codex | Report corpus bytes before/after, savings per category, and rejections with reasons. |
+| [ ] Not started | Maintainer | Approve each proposed wire-level efficiency change before it locks V1. |
 
-- Creation of an entirely new application protocol without modifying the receiver implementation.
-- Composition of existing tools into new reusable tools.
-- Recursive composition of tools, subject to bounded execution and dependency constraints.
-- Compact binary representation of protocol definitions.
-- Acquisition of missing definitions over a simulated bandwidth-constrained transport.
-- Deterministic semantic interpretation across Python and Rust.
-- Continued operation without access to the authoritative registry.
-- Graceful degradation when definitions or dependencies are unavailable.
-- Preservation of the original meaning of historical documents.
+## Phase 4: Quality gate
 
-**Investigate the trade-off** between computational expressiveness, interpreter complexity, security,
-definition size and runtime efficiency, and report every option on all five.
+| Status | Owner | Item |
+|---|---|---|
+| [ ] Not started | Niko | Clean-room decoder built from the spec alone decodes every vector byte-for-byte. |
+| [ ] Not started | Codex | Python, Rust and WASM byte-identical, plus round-trip property tests. |
+| [ ] Not started | Codex | Fuzz all decoders: no crashes, hangs or unbounded memory; defined errors. |
+| [ ] Not started | Codex | Golden-image render tests per op (desktop, Android, web). |
+| [ ] Not started | Codex | Budget gate green. |
+| [ ] Not started | Codex | Synthetic V2 streams skipped cleanly by V1 decoders. |
+| [ ] Not started | Codex | Partial-reception tests (dropped and reordered fragments render as defined). |
+| [ ] Not started | Codex | Device-profile tests against the limits. |
+| [ ] Not started | Codex | Fallback: every object yields a plain-text summary (from ALT) and renders to PNG/SVG. |
+| [ ] Not started | Codex | Source↔wire round-trip tests (no flattening). |
+| [ ] Not started | Niko | QUILL: channel-sim FER regression vs baselines, real-time timing tests, transmitter safety (max TX per slot, duty-cycle limits, fail-safe PTT release on crash or timeout), conducted bench qualification once the alpha modem is ready, pending separate authorization. |
 
-**Guard rails.** Avoid unnecessarily specialized primitives. Do not pursue computational universality at
-the expense of practical communications efficiency.
+## Phase 5: Internal alpha freeze
 
-**Metric.** The total lifetime transmission cost of a protocol: initial definition acquisition, plus
-its dependencies, plus every subsequent message, compared with a native extension and with generic
-encodings, including the break-even message count.
+| Status | Owner | Item |
+|---|---|---|
+| [ ] Not started | Niko | Prepare the Part 97 memo: verify public documentation, prohibited obscuring of meaning and music restrictions, band-specific data bandwidth, identification and automatic-control requirements against current rules. Note IARU band plans and differences outside the US. |
+| [ ] Not started | Niko | Licensing: spec license (suggest CC BY 4.0), confirm the code license and asset compatibility (Noto OFL, Hershey, Apache-2.0 stickers); check SCRIBE/QUILL for name collisions in existing ham software. |
+| [ ] Not started | Niko | Reproducible builds and an SBOM (no signing until Matthew approves). |
+| [ ] Not started | Niko | FROZEN.md: what V1 locks vs what stays renderer-only, every gate item passed and linked. Link every gate before asking the maintainer to sign off. |
+| [ ] Not started | Maintainer | Approve `FROZEN.md` and authorize a tag separately. No public release is implied. |
 
-Go or no-go from the numbers. No SMPL code is in the alpha.
+## QUILL track
 
-Open question that is not on the list: bundling the POTA park list. Fetching it on the device is the
-default until the POTA terms are confirmed.
+| Status | Owner | Item |
+|---|---|---|
+| [x] Done | Niko | [#4](https://github.com/mattdrum/Scribe/pull/4) contains simulation-only M1/M2. Its channel models do not demonstrate high-latitude flutter performance or real-time operation. |
+| [ ] Not started | Niko | After PR #4 merges and the maintainer approves: M3 real-time alpha modem per ALPHA_MODEM.md (real-time 9-lane soundcard RX/TX, Hamlib CAT, PTT via CAT/VOX/serial, diagnostics, conducted bench mode). |
+| [ ] Not started | Niko | Before coding, write REUSE.md: ft8_lib (MIT) for timing and sync, codec2/FreeDV (LGPL) for real-time streaming, Hamlib (LGPL) for CAT/PTT, PortAudio/sounddevice for audio. WSJT-X, JS8Call and fldigi (GPL) are design reference only, no copied code. Verify licenses and obtain maintainer approval for each dependency. |
+| [ ] Not started | Niko | Reservation-map fallback (soft-state expiry plus beacon map refresh). Document high-latitude flutter as a known limit. |
+| [ ] Not started | Niko | QUILL frame formats, echo, beacon, lane plan and profile signaling freeze with V1. |
+| [ ] Not started | Niko | Time sync: document the clock accuracy QUILL needs and how stations sync without internet (GPS, or time discipline from the net beacon). Define tolerance and what happens when out of sync. |
+| [ ] Not started | Niko | Listen before talk: channel-busy detection before any TX, including thresholds and backoff; verify which regulatory conditions apply in the Part 97 memo. |
+| [ ] Not started | Niko | Conformance audio: publish reference WAV vectors (per profile, clean and impaired) so other implementers can test interop. |
+
+## Project process and public docs
+
+| Status | Owner | Item |
+|---|---|---|
+| [ ] In progress | Niko | Track one owner per item here. Update the roadmap at checkpoints; mirror to milestones only after maintainer approval. |
+| [ ] Not started | Niko | Draft CONTRIBUTING.md (ADR, vectors and registry), SECURITY.md (private decoder vulnerability reporting), and issue/PR templates. |
+| [ ] Not started | Codex | Prioritize EmComm (ARES/RACES): ICS-213 and ICS-205 style reference templates and corpus cases. |
+| [ ] Not started | Niko | Separate docs draft: concise README explaining SCRIBE and QUILL, one measured showcase (bytes and modeled airtime), status, quick start and links. |
+| [ ] Not started | Niko | Restructure wiki: Getting started, Concepts, Format reference (ADR index until normative spec), QUILL, Editor, Contributing and FAQ. Reconcile terminology, links and duplicate pages. |
+| [ ] Not started | Niko | Give the maintainer the old-to-new and deleted page map; publish only fictional examples. |
+
+## Editor and public release (after alpha)
+
+| Status | Owner | Item |
+|---|---|---|
+| [ ] Not started | Codex | docs/EDITOR_DESIGN.md (Matthew reviews before implementation): template-first forms; three synced views (canvas, properties, source text); schema-driven inspectors generated from op specs so new encodings get an editor almost free; one searchable insert palette with live previews and byte cost; sub-editors for charts, math, diagrams, animation/tone timeline, symbol libraries; live byte and air-time meter with savings suggestions; receiver previews (mono, e-ink, high contrast, colorblind, partial reception); undo/redo, layers, snapping. |
+| [ ] Not started | Codex | AGENTS.md plus a source-format JSON schema so agents generate source that humans then tweak. |
+| [ ] Not started | Codex | Usability tests with real hams (e.g. new user makes a QSL card in under 2 minutes). |
+| [ ] Not started | Codex | Public release also needs: a showcase gallery, a no-install browser demo, short demo videos, a public alpha group of hams (collect design misses, not just bugs), and a V2 change-proposal process. |
+| [ ] Not started | Maintainer | Review the editor design before implementation and approve the public release separately. |
+
+This draft proposes process and ownership; it changes no bytes, test vectors, firmware or transmission behavior.

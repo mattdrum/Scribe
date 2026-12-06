@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="105" viewBox="0 0 280 105">
+<rect width="280" height="105" fill="white"/>
+<polyline points="20,65 140,23 260,65" fill="none" stroke="black" stroke-width="2"/>
+<text x="20" y="94">Approximation only: future curve</text>
+</svg>

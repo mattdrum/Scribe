@@ -1,34 +1,31 @@
 NIGHT FIELD DESIGN NOTES
 
-SCRIBE and QUILL use the same right-handed fountain pen. The nib points down
-and left. The barrel, highlight, collar, nib outline, slit and breather opening
-have identical geometry and weights. Place the pen by translation only inside
-either mark. In both marks the pen is above the letter, never woven over and
-under it. The letter is clipped away beneath the pen plus an even clearance,
-including at the collar and nib. The slit and breather are open, too. Dark,
-light, and colored surfaces show through the openings; nothing paints a dark
-keyline to fake the gap.
+Matthew approved this artwork for downstream integration. Keep the original
+SCRIBE mint (#8FE8BD) and QUILL dusty coral (#E4A194) on both light and dark
+surfaces. The amber nib and QUILL's three stepped signal arcs are unchanged.
+Light pages do not get a recolored mark.
 
-The 16 px and 24 px exports keep the outer pen geometry, widen the clearance
-for the pixel grid, and drop the highlight and tiny nib counter. QUILL uses
-two of its radio arcs at these sizes. Full-size icons use the square Night
-Field tile. Transparent marks and the lockup have separate contrast-adjusted
-light versions. The lockup has no background panel or collection label.
+The pen points down-left for SCRIBE and down-right for QUILL. Keep QUILL's
+original pen paths, angle and crossing positions: the ring passes over the
+barrel at upper left; the nib comes forward at lower right. SCRIBE's pen
+sits in front of its letter. Both marks use matching charcoal outlines and
+the same clear edge-to-edge separation at the crossings. The gaps are true
+cutouts. On the 128-unit master, clearance is 2.35 units outside the outline;
+on the 16/24 px drawings it is optically widened to 3.7 master units. The
+small drawings keep the silhouette but omit details that cannot read at
+those sizes. QUILL uses two arcs at 16/24 px.
 
-SCRIBE remains mint. The draft QUILL exports retain dusty coral (#E4A194)
-because it separates the ring from the amber nib and radio arcs. Amber is the
-original Night Field pairing and is shown as the other option on the review
-sheet. The retained coral files are not a final palette decision.
+The light mark gives the nib slit and breather hole a dark backing. This
+fill is confined to the nib; all other clearances remain transparent. Dark
+variants leave the slit and breather open at full size. Marks and lockups
+have RGBA PNGs at 1024 px wide. Standalone icon tiles remain opaque.
 
-Startup: keep only the name and its existing descriptive line: "Compact
-documents for low-bandwidth links" for SCRIBE and "Weak-signal modem and net
-control" for QUILL. Keep descriptions out of the visible artwork.
+Startup artwork has only the project name and short descriptor. The
+showcase is a separate editable SCRIBE drawing, not a startup screen.
+It retains the illustrated map, form, schematics, dimensional drawings,
+charts, custom art, model, and QSL examples. The satellite backdrop in
+the showcase is not part of the standalone 287-byte map payload.
 
-The showcase and social renders are separate from startup. The posters are
-editable SCRIBE drawings. They use the shared SCRIBE mark and retain their
-layout, examples and measured payload captions. The satellite backdrop is
-not part of the standalone map payload.
-
-Sources: SVG masters use vector clipping. Existing SCRIBE paths encode the
-same cut geometry without an added wire feature. Editable .scribe-asm and
-native .sbrd sources stay next to the exports. The pack wires no app assets.
+Use the SVG masters and the size-hinted export sources for regeneration.
+The .scribe-asm and .sbrd files remain editable; no new wire features or
+metadata were added. No app or website is wired by this media pack.

@@ -56,77 +56,77 @@
   },
   {
     "file": "identity/quill-icon/quill-icon.sbrd",
-    "bytes": 429,
-    "sha256": "0e110fecf9b7fc6fbaa6d7716eefbe56c164a75ee02b7ca5f552055b9fe6d1eb"
+    "bytes": 861,
+    "sha256": "49e8943c821463459d2936793611968ae766a6ad24bcc296700aea90c5e725c0"
   },
   {
     "file": "identity/quill-mark/quill-mark-light.sbrd",
-    "bytes": 406,
-    "sha256": "9194a5c5ca9c0614dc550642128d44160f9130e101e077d6156f6bcb7a960c6b"
+    "bytes": 876,
+    "sha256": "3211ba81c6426fb96db3fd68195901faaca8462056208c63ad0c84c54fdf3641"
   },
   {
     "file": "identity/quill-mark/quill-mark.sbrd",
-    "bytes": 415,
-    "sha256": "fa595f39e987cf8a601adddc66105e073ec28b689f8656f2446ecf7d9b5d7f37"
+    "bytes": 847,
+    "sha256": "f7a1c30f50e687c7135d5fe0187d2fa4dc6de3036f04057a25cad309ae434bb7"
   },
   {
     "file": "identity/scribe-icon/scribe-icon.sbrd",
-    "bytes": 331,
-    "sha256": "070150a72f0e04daff0af88e0d6afc9b9db344e76aed0ced54588229ef90ba0a"
+    "bytes": 645,
+    "sha256": "2db12298480bb503877a162af7cae2cd69be002fb766c5500c09ade3a961b5ae"
   },
   {
     "file": "identity/scribe-mark/scribe-mark-light.sbrd",
-    "bytes": 317,
-    "sha256": "8d46cf13457490e024b3666f5361989ddd48268375bef8b458dbeb5a1fa881fb"
+    "bytes": 659,
+    "sha256": "928a26fd9aa5799c085f7f155a94995def879f865eeda682e77bba9869633df4"
   },
   {
     "file": "identity/scribe-mark/scribe-mark.sbrd",
-    "bytes": 317,
-    "sha256": "04684f666f9a228729b285a115ffc3c1c88574365ef9a559a464604e515febd2"
+    "bytes": 631,
+    "sha256": "48823c3fc12ec4028c50a2c5c70c423eda60fde17329015b92d0b8663cd6c805"
   },
   {
     "file": "identity/scribe-quill-lockup/scribe-quill-lockup-light.sbrd",
-    "bytes": 1319,
-    "sha256": "b83f38ab6299c61dc28f513d1e2cc04fd5aacb9d8c03d00ece5cac76309bb267"
+    "bytes": 2151,
+    "sha256": "c971d2c78ace057e34303e470608ecc186f938bac971b3a7c24b6e057c899d88"
   },
   {
     "file": "identity/scribe-quill-lockup/scribe-quill-lockup.sbrd",
-    "bytes": 1333,
-    "sha256": "d428cb6398fbdc0e84d08e62b37495b7e08ecab1c92bb9e958053f2f65cb3d1f"
+    "bytes": 2089,
+    "sha256": "80b69a8bb631797ad9946a5b62072cf542e2070b4031af03e4d795dd3b2496bd"
   },
   {
     "file": "showcase/scribe-readme.sbrd",
-    "bytes": 118859,
-    "sha256": "5af9a2cd1bc136690bad69da3b366215944c447eaf3bef2c3254691d537e32c2"
+    "bytes": 119177,
+    "sha256": "c0b70854cd9330663d0c55d6272218f37725f1adbdc78aadbdcf0cb5b0235be8"
   },
   {
     "file": "showcase/scribe-social-portrait.sbrd",
-    "bytes": 112253,
-    "sha256": "203bc9a78d66de7805781f9ee8f226bb57888edf07aa59774d8dc26a40ae87f3"
+    "bytes": 112571,
+    "sha256": "932e3de97fbfd8e8e325ddce851d4f3ae1a39fdb49c5ae7c2ed6ddf080f6799f"
   },
   {
     "file": "showcase/scribe-social-wide.sbrd",
-    "bytes": 118897,
-    "sha256": "256d55bf47690db46464726c905d50a8c4ae072a3dda04211bac316e42e566b1"
+    "bytes": 119215,
+    "sha256": "320eb860663418435a8bc441ea8131e18d7052566341368a25483d14b42d405b"
   },
   {
     "file": "splash/quill-startup-desktop/quill-startup-desktop.sbrd",
-    "bytes": 989,
-    "sha256": "d7a91335edc5fde7a0ff2b12077a7adef0877d381168d707a0cfa030e6ce3a80"
+    "bytes": 1421,
+    "sha256": "d05bc360ff4eb64571fb2e191731c84749c178a3db8cb75af306bd506d871cec"
   },
   {
     "file": "splash/quill-startup-phone/quill-startup-phone.sbrd",
-    "bytes": 989,
-    "sha256": "2969a05d8719d0c96b841f024e0dad5911de634d2eb151265ec93c66ace911a1"
+    "bytes": 1421,
+    "sha256": "4fb2817f396b05f6923378408adee458b44e8af176cf0d86db17bd3c1e5789ff"
   },
   {
     "file": "splash/scribe-startup-desktop/scribe-startup-desktop.sbrd",
-    "bytes": 979,
-    "sha256": "d8582f38ed75c9a1d4a6ced37fce604e08cd625fb9d52ae8cbe8977146b55abe"
+    "bytes": 1293,
+    "sha256": "6ac856e047ecfc75c80403ddf5d2cec09b518681e057de1acebe71db04a7bda4"
   },
   {
     "file": "splash/scribe-startup-phone/scribe-startup-phone.sbrd",
-    "bytes": 979,
-    "sha256": "b975fce0023b9b8eb1909cb9e9fcabc939d5fd66e87687657f60066fe205f564"
+    "bytes": 1293,
+    "sha256": "0099e52732b6d5fad6ee5b0043d082ec76fcff9c87db96d38802f80d71825547"
   }
 ]

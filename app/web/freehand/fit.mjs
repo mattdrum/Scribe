@@ -355,6 +355,31 @@ export function fitStroke(
       spline(ctrl, closed),
     );
   }
+  // Repeated spline knots can preserve corners with short zero deltas on the wire.
+  const vertices = clean(simple.map(grid));
+  if (closed && vertices.length > 1 && dist(vertices[0], vertices.at(-1)) === 0)
+    vertices.pop();
+  if (vertices.length >= 3)
+    for (const repeats of [2, 3]) {
+      const controls = [];
+      for (let i = 0; i < vertices.length; i++) {
+        const p = vertices[i],
+          a = vertices[(i + vertices.length - 1) % vertices.length],
+          b = vertices[(i + 1) % vertices.length];
+        const corner =
+          (closed || (i > 0 && i < vertices.length - 1)) &&
+          dot(unit(sub(p, a)), unit(sub(b, p))) < 0.95;
+        for (let j = 0; j < (corner ? repeats : 1); j++) controls.push(p);
+      }
+      tryFit(
+        "B-spline",
+        [
+          ["P_MOVE", controls[0]],
+          [closed ? "P_BSPLINE_CL" : "P_BSPLINE", controls.slice(1)],
+        ],
+        spline(controls, closed),
+      );
+    }
   // Straight cubics provide an exact, quantized fallback for sharp corners.
   if (!candidates.length) {
     const q = simplify(

@@ -110,7 +110,10 @@ export function openFreehand({
     proof("fit");
     proof("suggestion");
     el("offer").textContent = "";
-    if (!strokes.length) return;
+    if (!strokes.length) {
+      el("metrics").textContent = "Draw a stroke to fit it.";
+      return;
+    }
     try {
       const points = strokes.map((s) => s.map((p) => p.xy));
       if (points.some((p) => p.length < 2)) return;
@@ -158,7 +161,14 @@ export function openFreehand({
       el("metrics").textContent = e.message;
     }
   }
+  function invalidate() {
+    fitOps = null;
+    snap = null;
+    el("keep").disabled = true;
+    el("shape").hidden = true;
+  }
   function schedule() {
+    invalidate();
     clearTimeout(timer);
     timer = setTimeout(compute, 80);
   }
@@ -213,9 +223,13 @@ export function openFreehand({
   }
   stage.onpointerdown = (e) => {
     if (active || running) return;
+    clearTimeout(timer);
     e.preventDefault();
     ++epoch;
     if (el("tool").value === "Bucket fill") {
+      invalidate();
+      proof("fit");
+      proof("suggestion");
       bucketAt(point(e).xy).catch(
         (err) => (el("metrics").textContent = err.message),
       );
@@ -347,13 +361,39 @@ export function openFreehand({
       el("bench").disabled = false;
     }
   };
-  el("save").onclick = () => {
+  el("save").onclick = async () => {
+    const name = "freehand-benchmark.json";
+    const json = JSON.stringify(result, null, 2);
+    if (
+      window.__TAURI_INTERNALS__?.invoke &&
+      /Android/i.test(navigator.userAgent)
+    ) {
+      const bytes = new TextEncoder().encode(json);
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += 8192)
+        binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      el("save").disabled = true;
+      try {
+        const saved = await window.__TAURI_INTERNALS__.invoke(
+          "save_android_document",
+          { name, bytes: btoa(binary) },
+        );
+        el("progress").textContent = saved
+          ? "Saved benchmark JSON."
+          : "Save cancelled.";
+      } catch (error) {
+        el("progress").textContent = error.message || String(error);
+      } finally {
+        el("save").disabled = false;
+      }
+      return;
+    }
     const u = URL.createObjectURL(
-      new Blob([JSON.stringify(result, null, 2)], { type: "application/json" }),
+      new Blob([json], { type: "application/json" }),
     );
     const a = document.createElement("a");
     a.href = u;
-    a.download = "freehand-benchmark.json";
+    a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(u), 1000);
   };

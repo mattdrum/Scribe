@@ -34,7 +34,7 @@ opcode, field encoding, or preserve-mode object identity.
   its CRC and complete operation inventory checked before publication. This scope is temporary
   and does not grant fuel to received data. These caches publish a complete parse or an
   error, never a partially decoded asset. The starter archive has a separate
-  512 KiB decoded-body cap and 512-entry cap; the Natural Earth parser retains
+  historical 512 KiB decoded-body cap and 512-entry cap (the pre-alpha ADR 0009 amendment sets the successor limits at 4 MiB and 4,096 entries); the Natural Earth parser retains
   its 8 MiB input and scale, layer and feature limits. Runtime basemap
   installation is never trusted: it uses the ordinary scope and charges
   input length before parsing; an error leaves the prior installed pack

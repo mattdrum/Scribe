@@ -3,6 +3,10 @@
 SCRIBE is a compact binary format for pictures, forms, maps and drawings that fits on QR codes, mesh
 radio, Winlink/VARA and any other slow link. Ham radio is the first use; the format is general.
 
+## Under review
+
+- A [draft geographic marker object](docs/adr/proposed-map-marker-objects.md) prices scattered points, native track/area bindings, and both attributed and source-linked summaries using the Exchanges REF proposal. The four receiver styles have offline review sheets. Wire adoption awaits an approved ADR.
+
 ## What you get
 
 - Template-card writers measure plain keyed fields, compact groups and short tags and send the smallest encoding. All 26 starter references are smaller than alpha, and CI checks sparse cards against the same-input alpha size. Python, native Rust and the browser still read historical alpha cards.
@@ -67,3 +71,9 @@ Fuzzing is evidence of resilience, not proof of security.
 Experimental sections may change between alphas (see `ROADMAP.md`). The FM bulletin is tested on
 simulated FM and acoustic channels, not yet on a real radio. QUILL and dictionary/regional-pack
 expansion are not in this release. The SCRIBE viewer workflow produces checksummed test installers for Windows, Linux, Apple silicon and arm64 Android. Android test builds use a new signing key per workflow run.
+
+## Under review for V1
+
+- Matthew adopted hand-raise Choice A on December 6, 2026. Version-0 byte 5 b0 is an advisory hint for short chat or recovery requests. The request still costs 8 B. [Decision and compatibility vectors](docs/adr/proposed-hand-raise-priority.md)
+
+**Draft for review.** A shared-board ADR and offline vectors demonstrate bundled marks, deterministic forks, reversible display-only hides and epoch repair. Board hide is allocated extension relation 10 (offset 3). The 14 B entry and 39 B erase-only turn retain their original prices. Matthew’s December 6 rules allow the item author or board host to hide it and log rejected hides. Operators join with their full callsign. The host assigns a short board number and a never-reused join sequence in a 28 B quote+TEXT object; later board turns use the short number, alongside regular station ID. After ten minutes unheard the board number is freed. When the host goes, the live member with the lowest join sequence takes over and designates the late-join snapshot sender. [Board proposal](docs/adr/proposed-shared-board.md)

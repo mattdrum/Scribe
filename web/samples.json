@@ -3,7 +3,7 @@
     "id": "qsl",
     "title": "QSL card",
     "about": "A whole card is a few hundred bytes. The receiver draws it.",
-    "path": "scribe/samples/qsl.sbrd",
+    "path": "web/samples/landing-qsl.sbrd",
     "landing": true
   },
   {

@@ -88,6 +88,7 @@ for (const bundled of [false, true]) {
     expect(after.get(9)).toEqual(originalDrawings.get(9));
     expect(after.get(4).slice(0, originalDrawings.get(4).length)).toEqual(originalDrawings.get(4));
     expect(after.get(4).slice(originalDrawings.get(4).length).some(op => op[0] === "LINE")).toBe(true);
+    if (bundled) page.once("dialog", dialog => dialog.accept()); // Replace the edited drawing with its saved copy.
     await open(saved, "saved-f04.sbrd");
     await next.click();
     await next.click();

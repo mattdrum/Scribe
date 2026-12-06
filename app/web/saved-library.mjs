@@ -1,0 +1,27 @@
+import { FILE_CAP } from "./custom-form-model.mjs";
+
+export const KEY = "scribe.local-custom-forms.v1";
+export const LIB_MAX = 24;
+export const LIB_CAP = 768 * 1024;
+export const PRESETS = "scribe.card-presets.v1";
+export function libraryEntries() {
+  const raw = localStorage.getItem(KEY);
+  if (!raw) return [];
+  if (raw.length > LIB_CAP) throw new Error("Local form library exceeds its storage cap.");
+  const rows = JSON.parse(raw);
+  if (!Array.isArray(rows) || rows.length > LIB_MAX || !rows.every(row =>
+    row && typeof row.title === "string" && typeof row.tags === "string" &&
+    typeof row.favorite === "boolean" && /^[a-f0-9]{64}$/u.test(row.hash) &&
+    typeof row.data === "string" && row.data.length <= FILE_CAP)) {
+    throw new Error("Local form library is unreadable. Open a downloaded design to recover it.");
+  }
+  return rows;
+}
+export function savedSetups() {
+  const rows = JSON.parse(localStorage.getItem(PRESETS) || "[]");
+  if (!Array.isArray(rows) || rows.length > 48 || rows.some(row =>
+    !row || typeof row.id !== "string" || typeof row.name !== "string" || !row.spec?.slots)) {
+    throw Error("The saved template setups could not be read.");
+  }
+  return rows;
+}

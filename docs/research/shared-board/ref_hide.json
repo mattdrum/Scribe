@@ -1,0 +1,15 @@
+{
+  "name": "ref_hide",
+  "status": "Allocated by Sparky under Matthew\u2019s delegation, 2026-12-06",
+  "entry_hex": "fa03b29fa9a968e185aa03000201",
+  "entry_bytes": 14,
+  "chunk_hex": "700efa03b29fa9a968e185aa0300020122c9",
+  "id8": "b29fa9a968e185aa",
+  "relation": 10,
+  "extended_offset": 3,
+  "selector": {
+    "kind": 0,
+    "first": 2,
+    "count": 1
+  }
+}

@@ -1,0 +1,4 @@
+mode,windows,triggered_or_header,fec_blocks,valid_compact_crc
+4FSK,400,0,0,0
+OFDM,400,0,0,0
+HF250,400,0,0,0

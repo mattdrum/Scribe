@@ -1,0 +1,12 @@
+mode,points,aggregate_ops,separate_objects,batched_independent
+scatter,1,27,26,26
+scatter,5,51,130,98
+scatter,20,142,520,368
+scatter,100,623,2600,1809
+track,1,49,29,29
+track,5,60,145,109
+track,20,85,580,410
+track,100,215,2900,2010
+area,5,68,130,98
+area,20,123,520,368
+area,100,259,2600,1809

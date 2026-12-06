@@ -1,0 +1,520 @@
+{
+  "id": "X1-29",
+  "title": "Checking out and checking back in",
+  "profile": "Nets",
+  "setting": "The volunteer leaves the net to change location and checks back in once parked.",
+  "band_m": 2,
+  "station_roles": {
+    "KA0XTT": "Exercise net control",
+    "WA4XAB": "Mobile volunteer"
+  },
+  "conditions": {
+    "snr_db": 19,
+    "snr_reference": "demodulated FM audio",
+    "drift_hz_per_min": 0.1,
+    "fading": "Mobile path changes between sites"
+  },
+  "mode": "A1 QPSK",
+  "friction": "Two attendance periods belong to one member. Overwriting the first arrival loses the timeline.",
+  "log": [
+    {
+      "after": 3,
+      "stations": [
+        "KA0XTT"
+      ],
+      "record": "roster",
+      "entry": "Open attendance at first depot.",
+      "utc": "2026-06-27T16:00:23.282Z"
+    },
+    {
+      "after": 5,
+      "stations": [
+        "KA0XTT"
+      ],
+      "record": "roster",
+      "entry": "Close first period.",
+      "utc": "2026-06-27T16:00:41.470Z"
+    },
+    {
+      "after": 7,
+      "stations": [
+        "KA0XTT"
+      ],
+      "record": "roster",
+      "entry": "Reopen the same member at second depot. Preserve the first period.",
+      "utc": "2026-06-27T16:00:59.658Z"
+    }
+  ],
+  "private_notes": [
+    {
+      "owner": "KA0XTT",
+      "text": "One volunteer made two check-ins.",
+      "after_step": 7,
+      "visibility": "owner only"
+    }
+  ],
+  "sources": [
+    {
+      "label": "ARRL NTS standard net procedures, directed traffic",
+      "url": "https://www.arrl.org/chapter-five-nts-standard-net-procedures"
+    },
+    {
+      "label": "ARRL ARES Field Resources Manual, control, traffic logs and messages",
+      "url": "https://arrl.org/files/file/Public%20Service/ARES/ARESFieldResourcesManual_rev10-2019.pdf"
+    },
+    {
+      "label": "47 CFR Part 97, §§97.113(a)(4), 97.119(a)–(b), 97.309",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97"
+    }
+  ],
+  "initial_state": "Fresh scenario with no earlier contact in the local session.",
+  "events": [
+    {
+      "step": 1,
+      "start_utc": "2026-06-27T16:00:00.000Z",
+      "end_utc": "2026-06-27T16:00:05.094Z",
+      "sender": "KA0XTT",
+      "to": "ALL",
+      "kind": "CQ",
+      "template": "cq-net (45)",
+      "body": "EXERCISE logistics net. Mobile stations please check in.",
+      "comment": null,
+      "content": {
+        "template_id": 45,
+        "slots": {
+          "call": "KA0XTT",
+          "message": "EXERCISE logistics net. Mobile stations please check in."
+        }
+      },
+      "refs": [],
+      "bytes": 47,
+      "logical_link_bytes": 59,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the CQ favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Shared session",
+          "step": "Invitation",
+          "next": "Listen for a full call"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → ALL",
+          "thread": [
+            1
+          ],
+          "focus": "Shared session",
+          "step": "Invitation",
+          "next": "Select the invitation and reply"
+        }
+      },
+      "scribe_id": "c21fc245",
+      "scribe_digest": "c21fc2453c3b81682c055140354ea90496cbdc532f7b6953d72c5eacfe5bcd72",
+      "stream_b64": "AQABeChDCC1CAQxLQTBYVFQXNUHwbwWTFhsdznn6yg33EA1iM51dVnbyrH1IO7w=",
+      "id_tail_call": "KA0XTT"
+    },
+    {
+      "step": 2,
+      "start_utc": "2026-06-27T16:00:09.094Z",
+      "end_utc": "2026-06-27T16:00:14.188Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "reply",
+      "template": "net-checkin (100)",
+      "body": "Parked at the model depot, no traffic",
+      "comment": null,
+      "content": {
+        "template_id": 100,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "Parked at the model depot, no traffic"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "c21fc245"
+        }
+      ],
+      "bytes": 53,
+      "logical_link_bytes": 65,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Choose the check-in favorite and enter traffic or availability.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "Shared session",
+          "step": "Check-in offered",
+          "next": "Enter one active roster period"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "Shared session",
+          "step": "Check-in offered",
+          "next": "Wait for net control"
+        }
+      },
+      "scribe_id": "f7057e6f",
+      "scribe_digest": "f7057e6f9f63b62bfb8f01de91fef831cfaaac48646dac428623e345e0eccac2",
+      "stream_b64": "AQABcAUAwh/CRW9neCVDCGRDAQxXQTRYQUIMDEtBMFhUVBcfVc1nUttD/XG2O1TVP3nUs/A=",
+      "id_tail_call": "WA4XAB"
+    },
+    {
+      "step": 3,
+      "start_utc": "2026-06-27T16:00:18.188Z",
+      "end_utc": "2026-06-27T16:00:23.282Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "On the roster",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 2,
+          "id": "f7057e6f"
+        }
+      ],
+      "bytes": 51,
+      "logical_link_bytes": 63,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Confirm the exchange or continue the topic"
+        }
+      },
+      "scribe_id": "734724cf",
+      "scribe_digest": "734724cfeaced892ac9d8c064c93b1e1f048c5b0703572f4d3cf055b5f33dc25",
+      "stream_b64": "AQEBSASQAyQBpYhwBYD3BX5vh/FEGwBgDCAtaNw78Kr0u9aHN0wMAYlu4F12TgaPtAMs",
+      "id_tail_call": "KA0XTT"
+    },
+    {
+      "step": 4,
+      "start_utc": "2026-06-27T16:00:27.282Z",
+      "end_utc": "2026-06-27T16:00:32.376Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "chat line",
+      "template": "directed text",
+      "body": "Leaving the net while I move",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 3,
+          "id": "734724cf"
+        }
+      ],
+      "bytes": 63,
+      "logical_link_bytes": 75,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Type the displayed line and select its intended audience.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Close current attendance"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "Shared session",
+          "step": "Conversation",
+          "next": "Listen for the answer"
+        }
+      },
+      "scribe_id": "71d04e56",
+      "scribe_digest": "71d04e56d22ca6ad0ee7ae3b93a07f587f2b6f1a30661589c5c06f92728d4259",
+      "stream_b64": "AQEBSASQAzQBpvtwBQBzRyTPlbtEJwBgDCA3TI0M6SjHVN2KuVoZyLc1Y3s6QX/zjLT9V/6yYAAgB7trIOio",
+      "id_tail_call": "WA4XAB"
+    },
+    {
+      "step": 5,
+      "start_utc": "2026-06-27T16:00:36.376Z",
+      "end_utc": "2026-06-27T16:00:41.470Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "Logged out of service",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 4,
+          "id": "71d04e56"
+        }
+      ],
+      "bytes": 56,
+      "logical_link_bytes": 68,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Confirm the exchange or continue the topic"
+        }
+      },
+      "scribe_id": "f898c7ba",
+      "scribe_digest": "f898c7ba6a1cd8641c661c15b56a6c360b9e88ffccd5ade2994d072a9467a170",
+      "stream_b64": "AQEBSASQAyQBpYhwBYBx0E5WUdtEIABgDCA3aNw78Kr0u9aHN0wMAYlu4F1pZT6pooVN5uFCoaU=",
+      "id_tail_call": "KA0XTT"
+    },
+    {
+      "step": 6,
+      "start_utc": "2026-06-27T16:00:45.470Z",
+      "end_utc": "2026-06-27T16:00:50.564Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "reply",
+      "template": "net-checkin (100)",
+      "body": "Parked at the second depot, back on net",
+      "comment": null,
+      "content": {
+        "template_id": 100,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "Parked at the second depot, back on net"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "c21fc245"
+        }
+      ],
+      "bytes": 54,
+      "logical_link_bytes": 66,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Choose the check-in favorite and enter traffic or availability.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "Shared session",
+          "step": "Check-in offered",
+          "next": "Open a new period under this member"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "focus": "Shared session",
+          "step": "Check-in offered",
+          "next": "Wait for net control"
+        }
+      },
+      "scribe_id": "5a2a9b18",
+      "scribe_digest": "5a2a9b1889d3d69e5e31c9044c70d427085c45ebbb76709c4d3cb890ec2e1ecc",
+      "stream_b64": "AQABcAUAwh/CRW9neCZDCGRDAQxXQTRYQUIMDEtBMFhUVBchVc1nUuRIXAeQ7ykKGGhhENtn",
+      "id_tail_call": "WA4XAB"
+    },
+    {
+      "step": 7,
+      "start_utc": "2026-06-27T16:00:54.564Z",
+      "end_utc": "2026-06-27T16:00:59.658Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "Back on roster, second depot",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 6,
+          "id": "5a2a9b18"
+        }
+      ],
+      "bytes": 63,
+      "logical_link_bytes": 75,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "focus": "Shared session",
+          "step": "Copy acknowledged",
+          "next": "Confirm the exchange or continue the topic"
+        }
+      },
+      "scribe_id": "a07323ff",
+      "scribe_digest": "a07323ff283bd6600a46e8f9960742b91dbe4f2c13632627e34225f2b93cb875",
+      "stream_b64": "AQEBSASQAzQBpvtwBYBaKpsYH8FEJwBgDCA3aNw78Kr0u9aHN0wMAYlu4F095/13VoJHQ37gYAAgB4+M4wvR",
+      "id_tail_call": "KA0XTT"
+    }
+  ],
+  "log_context": {
+    "date_utc": "2026-06-27",
+    "band_m": 2,
+    "mode": "QUILL",
+    "profile": "A1 QPSK"
+  }
+}

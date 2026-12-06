@@ -24,21 +24,7 @@ The logger estimates frequency in one-second Hann-windowed blocks by three-bin l
 
 Use the same commit and fixtures on both devices. Record model, OS, temperature, governor, battery state, compiler target and software version. Run each process three times after cooling. Report medians per group and peak RSS per policy. The benchmark uses files only.
 
-For the Python reference on 64-bit Raspberry Pi OS use Python 3.12 with NumPy 2.5.5, SciPy 1.18.1 and Numba 0.68.1. From the checkout root:
-
-```sh
-b=tools/sim/quill/hardening/benchmark.py
-mkdir -p "$HOME/hf250-bench"
-export OPENBLAS_NUM_THREADS=1
-python "$b" prepare "$HOME/hf250-bench/iq"
-for policy in stock marker dd cascade; do
-    /usr/bin/time -v -o "$HOME/hf250-bench/pi-$policy.rss" \
-        python "$b" run "$HOME/hf250-bench/iq" --platform physical-pi --policy "$policy" \
-        > "$HOME/hf250-bench/pi-$policy.csv"
-done
-```
-
-For comparable Package F results, prepare the benchmark once on a host with the Python scientific dependencies above. The file contains 38 local test records, including six warm-up records. The CSV index supplies the expected bytes and identifies 32 timed records.
+For comparable Package F results, prepare the benchmark once on a host with Python 3.12, NumPy 2.5.5, SciPy 1.18.1 and Numba 0.68.1. The file contains 38 local test records, including six warm-up records. The CSV index supplies the expected bytes and identifies 32 timed records.
 
 ```sh
 export OPENBLAS_NUM_THREADS=1

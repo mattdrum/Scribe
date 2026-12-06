@@ -28,6 +28,12 @@ Costs below count information bytes beyond the present format. Current M2 repeat
 
 **Review questions.** Does “accepted” mean transport delivery, exposure to a caller, or installation/promotion? Which callers need authenticated origin versus accidental-error protection? Who supplies the expected digest offline for ad-hoc objects? How should one logical object bind multiple transfers, lengths and ordering? What do mixed-version peers do when strict policy cannot be satisfied? Compare the resulting fragment count, recovery behavior after a lost digest and actual joint-error coverage before allocating V1 bits. The existing receipt and resource rules continue to apply during review.
 
+## Draft V1 recommendation and a future profile
+
+**Option C is the V1 choice.** This ADR stays draft until accepted. The choice preserves the existing interoperable wire contract at 0 extra bytes and verifies locally trusted SHA-256 manifests on the paths that provide them. Arbitrary objects still lack a guaranteed independent whole-object check, and fragment metadata consistency and duplicate checks remain part of admission.
+
+A future, negotiated profile could stripe one 32-byte object digest across multiple fragments. The digest material itself would cost 32 bytes once per logical object before placement metadata, padding or redundancy. A single-fragment object would carry the entire digest. A receiver would need rules for stripe order, missing stripes, duplicate/conflicting stripes, length binding and multipart transfer identity. A carried digest would check corruption; authenticated provenance would still require an independently trusted reference or signature. A legacy peer would need a negotiated fallback. Placement, erasure recovery and fragment-boundary airtime are open research questions. This proposal allocates no fields.
+
 ## Cumulative ACK already exists
 
 Both compact and explicit transfers use a 16-bit cumulative receipt bitmap in a 15 B protected ACK. The receiver sets the fragment bit, retains earlier bits and replies with the current mask. The sender validates binding and bit width, accumulates confirmed bits and repeats only unconfirmed eligible fragments. One later ACK can cover several lost replies. This costs **0 new bytes** and needs no format proposal. Covering multiple transfers in one ACK would require different semantics and is outside this proposal. [Transport implementation](../../quill/research/net/transport.py) · [M2 behavior](../../quill/modem/M2.md)

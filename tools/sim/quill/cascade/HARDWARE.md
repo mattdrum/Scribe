@@ -1,5 +1,13 @@
 # Passive drift measurement and native timing
 
+## Receive-only setup checklist
+
+- [ ] Disable VOX and confirm the transceiver is in RX mode.
+- [ ] No CAT or USB cable connects to the transceiver.
+- [ ] No PTT or ACC line connects to the transceiver.
+- [ ] Use receive audio only, from a receive-audio output to the recorder’s audio input. The separate RX888 can use its own receive-only host interface.
+- [ ] Disconnect transmit hardware, keying interfaces and transmit audio paths before recording.
+
 ## Cold-start experiment
 
 1. Choose WWV on 5, 10 or 15 MHz according to reception, or a traceable carrier with known uncertainty. Start with the rig at room temperature after a documented power-off period. Record model, TCXO option, temperature, carrier, filter, sample rate, dial, reference clock and UTC zero. Leave transmit hardware disconnected. [NIST WWV broadcasts](https://www.nist.gov/pml/time-and-frequency-division/time-distribution/radio-station-wwv) · [HamSCI receive instructions](https://hamsci.org/doppler-instructions)
@@ -20,6 +28,15 @@ OPENBLAS_NUM_THREADS=1 python "$s/rig_trials.py" --tx-curve station-a.csv --rx-c
 
 The logger estimates frequency in one-second Hann-windowed blocks by three-bin log-power interpolation. It writes recording seconds at the window midpoint, LO error in Hz, validity, both observed beat errors and peak-to-floor dB. A high LO lowers the USB beat. Subtracting simultaneous beat errors yields rig LO minus reference LO. Clipping, a peak at the band edge, less than 15 dB above the search-band median, or a rival within 6 dB more than 4 Hz away marks a window invalid. Inspect fades, nearby signals and clock steps before inferring slopes. Use `--search-hz` to widen the default ±240 Hz only after identifying the carrier. Replay interpolates covered valid segments, refuses gaps and uses TX LO minus RX LO with station roles reversed for ACK. Supply both traces at the comparison frequency in Hz. A time series of effective path-plus-rig error should be paired with a zero-reference curve, and used only for that measured path.
 
+## Replay an entire object
+
+After exporting independent TX-reference and RX-reference estimates with the logger, use the following command. Each simulated endpoint reads only its own received IQ. Select a starting age that leaves coverage for the transfer and all resends. A fully exhausted 2 KiB trial can take over 32 minutes, so a 61-minute recording is preferable. The reader rejects dropouts and out-of-range times. The measured mode adds independent AWGN and uses the supplied frequency histories directly. Match both traces to the same RF frequency. Effective WWV path-plus-rig traces must not be counted twice.
+
+```sh
+OPENBLAS_NUM_THREADS=1 python tools/sim/quill/cascade/persistent.py measured --compare-peer \
+  --tx-curve station-a.csv --rx-curve station-b.csv --start-s 65 --draws 256 > measured-objects.csv
+```
+
 ## Timing on personal hardware
 
 Use the same commit and fixtures on both devices. Record model, OS, temperature, governor, battery state, compiler target and software version. Run each process three times after cooling. Report medians per group and peak RSS per policy. The benchmark uses files only.
@@ -31,7 +48,7 @@ On 64-bit Raspberry Pi OS:
 ```sh
 sudo apt-get update
 sudo apt-get install -y git time python3-numpy python3-scipy python3-numba
-git clone --branch side-r1/hf250-stress --single-branch https://github.com/mattdrum/Scribe.git Scribe-F
+git clone --branch side-r1/hf250-peer-tracking --single-branch https://github.com/mattdrum/Scribe.git Scribe-F
 cd Scribe-F
 sh tools/sim/quill/cascade/time-device.sh physical-pi
 ```
@@ -45,10 +62,12 @@ proot-distro login debian -- bash -lc '
   set -eu
   apt-get update
   apt-get install -y git time python3-numpy python3-scipy python3-numba
-  git clone --branch side-r1/hf250-stress --single-branch https://github.com/mattdrum/Scribe.git Scribe-F
+  git clone --branch side-r1/hf250-peer-tracking --single-branch https://github.com/mattdrum/Scribe.git Scribe-F
   cd Scribe-F
   sh tools/sim/quill/cascade/time-device.sh physical-android-proot
 '
 ```
 
 The runner prints the exact Git SHA, architecture, kernel and dependency versions into the output directory. Its default directory is `$HOME/hf250-bench/PLATFORM`. If comparing a later branch head to this report, check out the report’s tested commit before starting. Debian package versions can differ from the pinned Linux CI environment. Keep the recorded versions with the results. Per-burst CSVs contain total CPU and wall milliseconds, attempt count, correctness and process peak KiB. The separate GNU time logs include process startup and JIT. Each policy runs in a fresh process three times. The eight measured draws per group follow clean and stressed warm-up captures.
+
+The device runner also writes Package G first-contact and predicted DATA/ACK timings, plus full 26-second nine-lane idle scans with and without a scheduled receive grant. Each policy runs in a fresh process. The first iteration warms the code before recording CPU, wall time and process peak RSS.

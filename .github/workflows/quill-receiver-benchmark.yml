@@ -1,10 +1,11 @@
 name: QUILL research receiver cost
 on:
+  workflow_dispatch:
   push:
-    branches: [side-r1/hf250-stress]
     paths:
       - quill/modem/hf250*.py
-      - quill/modem/test_hf250.py
+      - quill/modem/lanes.py
+      - quill/modem/test_*.py
       - tools/sim/quill/cascade/*.py
       - tools/sim/quill/hardening/benchmark.py
       - .github/workflows/quill-receiver-benchmark.yml
@@ -29,7 +30,20 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install numpy==2.5.5 scipy==1.18.1 numba==0.68.1 pytest
       - name: Check receiver vectors, object clocks and the passive logger
-        run: python -m pytest -q quill/modem/test_hf250.py tools/sim/quill/cascade/test_clocks.py tools/sim/quill/cascade/test_measure.py
+        run: python -m pytest -q quill/modem/test_hf250.py quill/modem/test_peer_carrier.py tools/sim/quill/cascade/test_clocks.py tools/sim/quill/cascade/test_measure.py tools/sim/quill/cascade/test_recovery.py
+      - name: Time first contact, prediction and all nine idle lanes
+        run: |
+          set -euo pipefail
+          for action in first predicted idle idle-grant; do
+            python tools/sim/quill/cascade/peer_benchmark.py "$action" --platform "$PLATFORM" > "$RUNNER_TEMP/$PLATFORM-$action.csv"
+          done
+          lscpu > "$RUNNER_TEMP/$PLATFORM-cpu.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cost-${{ matrix.platform }}
+          path: |
+            ${{ runner.temp }}/${{ matrix.platform }}-*.csv
+            ${{ runner.temp }}/${{ matrix.platform }}-cpu.txt
       - name: Time the Python reference on native hardware
         run: |
           set -euo pipefail

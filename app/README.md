@@ -64,8 +64,11 @@ Linux needs the system webkit packages (`libwebkit2gtk-4.1-dev` on Debian/Ubuntu
 
 ```
 cd app && cargo tauri android init   # once, with the Android SDK installed
+python3 tools/apply_android_night_field.py
 cargo tauri android build --debug --apk
 ```
+
+Launcher icons are regenerated from `docs/media/night-field/identity/scribe-icon/design.svg` with `python3 tools/render_night_field_icons.py` (needs `rsvg-convert` and Pillow). Tauri bundle PNGs are opaque RGBA. iOS PNGs stay opaque RGB. The adaptive foreground and the white monochrome themed icon scale that tile so the nib stays inside the 66/108 circle. `apply_android_night_field.py` copies those resources and the splash theme into `src-tauri/gen` after init. It does not change the Gradle signing config or `versionCode`. The Android 12 splash and the pre-12 `splash_legacy` drawable both use that foreground. The phone startup PNG is the first page the WebView paints, and it leaves as soon as the SCRIBE WebAssembly module has instantiated.
 
 iOS is configured only. Signing, the development team, and the Xcode archive are left for later (`cargo tauri ios init` on a Mac). The file association is in the shared bundle config, so it applies when that project is generated. The FM bulletin is not built for iOS.
 

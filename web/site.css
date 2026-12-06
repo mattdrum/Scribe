@@ -360,7 +360,6 @@ body.app.qso-mode main.app-shell { grid-template-columns: minmax(250px,330px) mi
 
 #qso-form details img { display: block; width: 100%; margin: .5rem 0; }
 #template-cost { display: block; margin: .6rem 0; font-variant-numeric: tabular-nums; }
-
 :root[data-palette] { --amber: var(--brand-ink); --amber-dim: var(--brand-ink); --bar: #0c100d; --control: #121814; --on-accent: #16201a; }
 :root[data-mode=light] {
   --bg: #f5f4ee; --bg-2: #fffefa; --bar: #f0f2eb; --control: #fffefa; --line: #b9c6bb;
@@ -380,3 +379,23 @@ body.app.qso-mode main.app-shell { grid-template-columns: minmax(250px,330px) mi
 #review-picture svg { max-width: 100%; height: auto; max-height: 50vh; }
 .text-copy pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
 #review-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+html:has(#startup:not([hidden])),
+html:has(#startup:not([hidden])) body { overflow: hidden; }
+#startup {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  background: #19262B;
+}
+#startup[hidden] { display: none; }
+#startup img { width: 100%; height: 100%; object-fit: contain; }
+#startup .startup-phone { display: none; }
+@media (max-width: 720px) {
+  #startup .startup-desktop { display: none; }
+  #startup .startup-phone { display: block; }
+}
+html.startup-phone #startup .startup-desktop { display: none; }
+html.startup-phone #startup .startup-phone { display: block; }

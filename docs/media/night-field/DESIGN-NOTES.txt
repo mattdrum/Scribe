@@ -1,0 +1,13 @@
+NIGHT FIELD DESIGN NOTES
+
+The two marks share the same dark tile, blunt tapered fountain pen, and amber nib. They should feel like a pair without looking interchangeable.
+
+SCRIBE: The mint S is drawn around the pen. Use the mint mark across the editor, document materials, and the showcase.
+
+QUILL: The dusty coral ring (#E4A194) distinguishes the Q from the amber nib. Three stepped amber arcs follow the upper-right radius, with no dot. The pen passes through the ring; the dark gaps keep the barrel and nib from blending into the letter.
+
+Startup: The desktop and phone layouts are quiet. Keep only the product name and its existing descriptive line: "Compact documents for low-bandwidth links" for SCRIBE and "Weak-signal modem and net control" for QUILL. Do not add these design notes to the visible graphics.
+
+Showcase and social: These are separate from the startup screens. Preserve the layout, examples, and measured payload captions. The poster is an editable SCRIBE drawing; the satellite backdrop is not part of the standalone map payload. The refreshed exports use the approved SCRIBE mark.
+
+Sources: Keep the editable .scribe-asm and native .sbrd artwork beside the SVG and PNG exports. The media pack itself does not wire assets into the apps.

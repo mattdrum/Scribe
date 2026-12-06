@@ -13,8 +13,10 @@ Each PNG or SVG listed here has a matching native SCRIBE document. A set of pixe
 | [scribe-social-portrait SVG](showcase/scribe-social-portrait.svg) | [Download .sbrd](showcase/scribe-social-portrait.sbrd?raw=1) |
 | [scribe-mark PNG](identity/scribe-mark/scribe-mark.png) | [Download .sbrd](identity/scribe-mark/scribe-mark.sbrd?raw=1) |
 | [scribe-mark SVG](identity/scribe-mark/scribe-mark.svg) | [Download .sbrd](identity/scribe-mark/scribe-mark.sbrd?raw=1) |
+| [scribe-mark light PNG](identity/scribe-mark/scribe-mark-light.png) · [SVG](identity/scribe-mark/scribe-mark-light.svg) | [Download .sbrd](identity/scribe-mark/scribe-mark-light.sbrd?raw=1) |
 | [quill-mark PNG](identity/quill-mark/quill-mark.png) | [Download .sbrd](identity/quill-mark/quill-mark.sbrd?raw=1) |
 | [quill-mark SVG](identity/quill-mark/quill-mark.svg) | [Download .sbrd](identity/quill-mark/quill-mark.sbrd?raw=1) |
+| [quill-mark light PNG](identity/quill-mark/quill-mark-light.png) · [SVG](identity/quill-mark/quill-mark-light.svg) | [Download .sbrd](identity/quill-mark/quill-mark-light.sbrd?raw=1) |
 | [scribe-icon PNG](identity/scribe-icon/scribe-icon.png) | [Download .sbrd](identity/scribe-icon/scribe-icon.sbrd?raw=1) |
 | [scribe-icon SVG](identity/scribe-icon/scribe-icon.svg) | [Download .sbrd](identity/scribe-icon/scribe-icon.sbrd?raw=1) |
 | [scribe-icon 16 px](identity/scribe-icon/icon-16.png) | [Download .sbrd](identity/scribe-icon/scribe-icon.sbrd?raw=1) |
@@ -31,6 +33,7 @@ Each PNG or SVG listed here has a matching native SCRIBE document. A set of pixe
 | [quill-icon 512 px](identity/quill-icon/icon-512.png) | [Download .sbrd](identity/quill-icon/quill-icon.sbrd?raw=1) |
 | [scribe-quill-lockup PNG](identity/scribe-quill-lockup/scribe-quill-lockup.png) | [Download .sbrd](identity/scribe-quill-lockup/scribe-quill-lockup.sbrd?raw=1) |
 | [scribe-quill-lockup SVG](identity/scribe-quill-lockup/scribe-quill-lockup.svg) | [Download .sbrd](identity/scribe-quill-lockup/scribe-quill-lockup.sbrd?raw=1) |
+| [scribe-quill-lockup light PNG](identity/scribe-quill-lockup/scribe-quill-lockup-light.png) · [SVG](identity/scribe-quill-lockup/scribe-quill-lockup-light.svg) | [Download .sbrd](identity/scribe-quill-lockup/scribe-quill-lockup-light.sbrd?raw=1) |
 | [SCRIBE desktop startup (PNG)](splash/scribe-startup-desktop/scribe-startup-desktop.png) | [Download .sbrd](splash/scribe-startup-desktop/scribe-startup-desktop.sbrd?raw=1) |
 | [SCRIBE desktop startup (SVG)](splash/scribe-startup-desktop/scribe-startup-desktop.svg) | [Download .sbrd](splash/scribe-startup-desktop/scribe-startup-desktop.sbrd?raw=1) |
 | [SCRIBE phone startup (PNG)](splash/scribe-startup-phone/scribe-startup-phone.png) | [Download .sbrd](splash/scribe-startup-phone/scribe-startup-phone.sbrd?raw=1) |

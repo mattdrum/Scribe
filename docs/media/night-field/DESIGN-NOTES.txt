@@ -1,13 +1,34 @@
 NIGHT FIELD DESIGN NOTES
 
-The two marks share the same dark tile, blunt tapered fountain pen, and amber nib. They should feel like a pair without looking interchangeable.
+SCRIBE and QUILL use the same right-handed fountain pen. The nib points down
+and left. The barrel, highlight, collar, nib outline, slit and breather opening
+have identical geometry and weights. Place the pen by translation only inside
+either mark. In both marks the pen is above the letter, never woven over and
+under it. The letter is clipped away beneath the pen plus an even clearance,
+including at the collar and nib. The slit and breather are open, too. Dark,
+light, and colored surfaces show through the openings; nothing paints a dark
+keyline to fake the gap.
 
-SCRIBE: The mint S is drawn around the pen. Use the mint mark across the editor, document materials, and the showcase.
+The 16 px and 24 px exports keep the outer pen geometry, widen the clearance
+for the pixel grid, and drop the highlight and tiny nib counter. QUILL uses
+two of its radio arcs at these sizes. Full-size icons use the square Night
+Field tile. Transparent marks and the lockup have separate contrast-adjusted
+light versions. The lockup has no background panel or collection label.
 
-QUILL: The dusty coral ring (#E4A194) distinguishes the Q from the amber nib. Three stepped amber arcs follow the upper-right radius, with no dot. The pen passes through the ring; the dark gaps keep the barrel and nib from blending into the letter.
+SCRIBE remains mint. The draft QUILL exports retain dusty coral (#E4A194)
+because it separates the ring from the amber nib and radio arcs. Amber is the
+original Night Field pairing and is shown as the other option on the review
+sheet. The retained coral files are not a final palette decision.
 
-Startup: The desktop and phone layouts are quiet. Keep only the product name and its existing descriptive line: "Compact documents for low-bandwidth links" for SCRIBE and "Weak-signal modem and net control" for QUILL. Do not add these design notes to the visible graphics.
+Startup: keep only the name and its existing descriptive line: "Compact
+documents for low-bandwidth links" for SCRIBE and "Weak-signal modem and net
+control" for QUILL. Keep descriptions out of the visible artwork.
 
-Showcase and social: These are separate from the startup screens. Preserve the layout, examples, and measured payload captions. The poster is an editable SCRIBE drawing; the satellite backdrop is not part of the standalone map payload. The refreshed exports use the approved SCRIBE mark.
+The showcase and social renders are separate from startup. The posters are
+editable SCRIBE drawings. They use the shared SCRIBE mark and retain their
+layout, examples and measured payload captions. The satellite backdrop is
+not part of the standalone map payload.
 
-Sources: Keep the editable .scribe-asm and native .sbrd artwork beside the SVG and PNG exports. The media pack itself does not wire assets into the apps.
+Sources: SVG masters use vector clipping. Existing SCRIBE paths encode the
+same cut geometry without an added wire feature. Editable .scribe-asm and
+native .sbrd sources stay next to the exports. The pack wires no app assets.

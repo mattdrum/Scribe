@@ -56,62 +56,77 @@
   },
   {
     "file": "identity/quill-icon/quill-icon.sbrd",
-    "bytes": 565,
-    "sha256": "cbb4fa6e58d2791078aa2f7fda512cc103906868f4be9c827c69a33ed39a51ab"
+    "bytes": 429,
+    "sha256": "0e110fecf9b7fc6fbaa6d7716eefbe56c164a75ee02b7ca5f552055b9fe6d1eb"
+  },
+  {
+    "file": "identity/quill-mark/quill-mark-light.sbrd",
+    "bytes": 406,
+    "sha256": "9194a5c5ca9c0614dc550642128d44160f9130e101e077d6156f6bcb7a960c6b"
   },
   {
     "file": "identity/quill-mark/quill-mark.sbrd",
-    "bytes": 556,
-    "sha256": "b64d0e0ee6b6d6fa464c0fcdadb2195076a9e53e988ac26116adf779df969eb9"
+    "bytes": 415,
+    "sha256": "fa595f39e987cf8a601adddc66105e073ec28b689f8656f2446ecf7d9b5d7f37"
   },
   {
     "file": "identity/scribe-icon/scribe-icon.sbrd",
-    "bytes": 423,
-    "sha256": "b57d3e81c12e7beaabfd54fa3143fb5a83df854f243a1ca873befcec74f613b2"
+    "bytes": 331,
+    "sha256": "070150a72f0e04daff0af88e0d6afc9b9db344e76aed0ced54588229ef90ba0a"
+  },
+  {
+    "file": "identity/scribe-mark/scribe-mark-light.sbrd",
+    "bytes": 317,
+    "sha256": "8d46cf13457490e024b3666f5361989ddd48268375bef8b458dbeb5a1fa881fb"
   },
   {
     "file": "identity/scribe-mark/scribe-mark.sbrd",
-    "bytes": 414,
-    "sha256": "e7da9c7c6e3cff818c63ce9e0697bec95af9d73e5e47b5fc7c7c76e4d6827b9b"
+    "bytes": 317,
+    "sha256": "04684f666f9a228729b285a115ffc3c1c88574365ef9a559a464604e515febd2"
+  },
+  {
+    "file": "identity/scribe-quill-lockup/scribe-quill-lockup-light.sbrd",
+    "bytes": 1319,
+    "sha256": "b83f38ab6299c61dc28f513d1e2cc04fd5aacb9d8c03d00ece5cac76309bb267"
   },
   {
     "file": "identity/scribe-quill-lockup/scribe-quill-lockup.sbrd",
-    "bytes": 1674,
-    "sha256": "e50775f7acbc075cac39c36d914a2a81cd4f774fcca6eaea12d4cdbe20765e3d"
+    "bytes": 1333,
+    "sha256": "d428cb6398fbdc0e84d08e62b37495b7e08ecab1c92bb9e958053f2f65cb3d1f"
   },
   {
     "file": "showcase/scribe-readme.sbrd",
-    "bytes": 118946,
-    "sha256": "e6eff59783947ad2ac541f644bb39e3bd8dc9d1bb4f708760dcc4ff5af71460a"
+    "bytes": 118859,
+    "sha256": "5af9a2cd1bc136690bad69da3b366215944c447eaf3bef2c3254691d537e32c2"
   },
   {
     "file": "showcase/scribe-social-portrait.sbrd",
-    "bytes": 112340,
-    "sha256": "73dff514d1acaf791578df446a0dd01d00cac37f2b3e12d3b2a77ed2304bbcb5"
+    "bytes": 112253,
+    "sha256": "203bc9a78d66de7805781f9ee8f226bb57888edf07aa59774d8dc26a40ae87f3"
   },
   {
     "file": "showcase/scribe-social-wide.sbrd",
-    "bytes": 118984,
-    "sha256": "a10de541746a6dca4c13d1a407d877de48b1d2ad8164e8df80d3a00346b92a5e"
+    "bytes": 118897,
+    "sha256": "256d55bf47690db46464726c905d50a8c4ae072a3dda04211bac316e42e566b1"
   },
   {
     "file": "splash/quill-startup-desktop/quill-startup-desktop.sbrd",
-    "bytes": 1125,
-    "sha256": "e3acd8e9e2dd6c4a548e782b4f6abd368524619d80d2e3cd39de5574c89110d9"
+    "bytes": 989,
+    "sha256": "d7a91335edc5fde7a0ff2b12077a7adef0877d381168d707a0cfa030e6ce3a80"
   },
   {
     "file": "splash/quill-startup-phone/quill-startup-phone.sbrd",
-    "bytes": 1125,
-    "sha256": "0403a391591a31201cd4dbb19fc110c94aaf7c333af49d7dcd0baf53a0f0a232"
+    "bytes": 989,
+    "sha256": "2969a05d8719d0c96b841f024e0dad5911de634d2eb151265ec93c66ace911a1"
   },
   {
     "file": "splash/scribe-startup-desktop/scribe-startup-desktop.sbrd",
-    "bytes": 1071,
-    "sha256": "ea7185554abf993f39baa5be93dae1d14ae6e18a2290a82f78d1e657312b5d06"
+    "bytes": 979,
+    "sha256": "d8582f38ed75c9a1d4a6ced37fce604e08cd625fb9d52ae8cbe8977146b55abe"
   },
   {
     "file": "splash/scribe-startup-phone/scribe-startup-phone.sbrd",
-    "bytes": 1071,
-    "sha256": "cef764df210d1b4f4f56f33cc374f53404862a2d374fe958b1a94ee4384a1a1b"
+    "bytes": 979,
+    "sha256": "b975fce0023b9b8eb1909cb9e9fcabc939d5fd66e87687657f60066fe205f564"
   }
 ]

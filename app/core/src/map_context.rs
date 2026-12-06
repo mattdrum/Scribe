@@ -295,12 +295,9 @@ pub(crate) fn draw(it: &mut Interp, mv: &Mv, bbox: [f64; 4]) {
     if towns.len() <= 4 && show_counties {
         region_labels(it, mv, frame, &mut counties, Kind::County, 8);
     }
-    it.attributions.push((
-        prev.m,
-        mv.clone(),
+    it.attributions.push(
         "U.S. Census Bureau cartographic boundaries and Gazetteer places (public domain)".into(),
-        prev.clips.clone(),
-    ));
+    );
     it.st = prev;
     it.slots = slots;
 }

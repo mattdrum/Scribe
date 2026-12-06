@@ -198,11 +198,13 @@ class SvgBackend:
                 f'width="{self.w}" height="{self.h}">{defs}{"".join(self.out)}</svg>')
 
 
-def to_svg(doc, templates=None, hershey_paths=False, t=0.0, scribe_attrs=False):
+def to_svg(doc, templates=None, hershey_paths=False, t=0.0, scribe_attrs=False, *, credit_free=False):
     """scribe_attrs=True adds data-scribe-* attributes so compile_svg() restores the exact
     Hershey font/weight (lossless round trip for SCRIBE-originated SVG)."""
     be = SvgBackend(hershey_paths, scribe_attrs)
-    Interpreter(be, templates, t=t).run(doc)
+    it = Interpreter(be, templates, t=t)
+    it.credit_free_maps = credit_free
+    it.run(doc)
     return be.svg()
 
 
@@ -693,4 +695,7 @@ class SvgCompiler:
 
 
 def compile_svg(svg_text, **kw):
-    return SvgCompiler(svg_text, **kw).compile()
+    compiler = SvgCompiler(svg_text, **kw)
+    if compiler.root.get("data-scribe-receiver-export") == "map":
+        raise ValueError("Attributed receiver map export is not an editable SCRIBE source")
+    return compiler.compile()

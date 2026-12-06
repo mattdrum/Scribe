@@ -323,7 +323,7 @@ fn paint(it: &mut Interp, scales: &[Scale]) {
         }
         it.st.width = saved_w;
     }
-    it.attributions.push((it.st.m, mv, "Natural Earth (public domain)".into(), it.st.clips.clone()));
+    it.attributions.push("Natural Earth (public domain)".into());
 }
 
 #[cfg(test)]

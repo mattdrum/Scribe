@@ -1,4 +1,5 @@
 // This layer is local to the screen. The SVG already contains the offline map.
+import { TILE_CREDITS } from "./map-credit.mjs";
 import { readResponseBytes } from "./receive-input.mjs";
 const NS = "http://www.w3.org/2000/svg";
 const CACHE = "scribe-saved-map-detail-v1";
@@ -118,6 +119,14 @@ export function mapDetail() {
   const controls = document.querySelector("#map-detail");
   const save = document.querySelector("#save-map-area");
   const status = document.querySelector("#map-detail-status");
+  const attribution = document.querySelector("#live-map-credit");
+  function showCredit(sourceName) {
+    const entry = TILE_CREDITS[sourceName];
+    attribution.hidden = !entry;
+    attribution.textContent = entry?.text ?? "";
+    if (entry) attribution.href = entry.url;
+    else attribution.removeAttribute("href");
+  }
   let generation = 0;
   let last;
   let saving = false;
@@ -146,7 +155,9 @@ export function mapDetail() {
 
   async function show(svg, plans = []) {
     const token = ++generation;
-    const active = () => token === generation && svg.isConnected;
+    const active = () => token === generation && svg?.isConnected;
+    const provider = source.value;
+    showCredit(null);
     last = { svg, plans, selected: [] };
     if (!svg) { controls.hidden = true; return; }
     const selected = [];
@@ -196,8 +207,9 @@ export function mapDetail() {
         if (!active() || !href) continue;
         for (const [key, value] of Object.entries({ x: tile.dx, y: tile.dy, width: tile.dw, height: tile.dh,
           transform: "matrix(" + plan.matrix.join(" ") + ")", preserveAspectRatio: "none", href })) node.setAttribute(key, value);
+        layer.setAttribute("data-local-provider", provider);
         layer.append(node);
-        displayed++;
+        if (++displayed === 1) showCredit(provider);
       }
     }
     await Promise.all([worker(), worker()]);

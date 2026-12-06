@@ -84,3 +84,7 @@ dd { margin: 0 0 8px; }
   main { grid-template-columns: 1fr; }
   aside { border-left: 0; border-top: 1px solid var(--line); }
 }
+
+.map-stage-column { display: flex; min-width: 0; flex-direction: column; }
+.map-stage-column #stage { flex: 1 0 auto; }
+.live-map-credit:not([hidden]) { display: block; text-align: right; font-size: clamp(.63rem, 2.6vw, .75rem); padding: .3rem .6rem; color: var(--muted); }

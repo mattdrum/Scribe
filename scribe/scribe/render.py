@@ -216,7 +216,8 @@ class Interpreter:
         self.warnings = []
         self.geo = {"WPT": {}, "ROUTE": {}, "GTRACK": {}, "AREA": {}}   # map records (maps.py)
         self.notices = []
-        self.attributions = []     # raster basemap credits, painted last so no overlay hides them
+        self.attributions = []     # Receiver tile source IDs for export metadata, not drawing ops.
+        self.credit_free_maps = False
         self.unsupported = 0
         self.layer_flags = {}
         self.pages = {0: ""}
@@ -507,7 +508,6 @@ class Interpreter:
         self.draw_equipment_chunks(doc)
         self.draw_lexicon_chunks(doc)
         self.draw_form_chunks(doc)
-        self.paint_attributions()
 
     def _finish_document(self, doc):
         # Committed output and the fixed truncation diagnostic are presentation,
@@ -1454,13 +1454,12 @@ class Interpreter:
             from . import nebasemap
             try:
                 nebasemap.draw(self, ms, mv)
-                self.attributions.append((m, mv, "Natural Earth (public domain)", ms["clips"]))
             except FileNotFoundError:
                 land = dict(ms); land["fill"] = -1
                 for op in land_ops():
                     self.geopath(land, *op[1:], paint=(("solid", (221, 234, 200, 255)), ("solid", (150, 160, 140, 255))))
         elif bm == 1:
-            if not self.raster_basemap(st, ms, mv):
+            if not self.credit_free_maps and not self.raster_basemap(st, ms, mv):
                 self.osm_placeholders(ms, mv)
         if basemap & 16:
             g = dict(ms); g["stroke"] = 4; g["width"] = 1
@@ -1479,7 +1478,7 @@ class Interpreter:
     def raster_basemap(self, st, ms, mv):
         """Paint receiver-side raster tiles (tiles.py) under the vector overlay. False -> placeholders."""
         m = st["m"]
-        if abs(m[1]) > 1e-9 or abs(m[2]) > 1e-9 or mv[8] not in (0, 1):
+        if not hasattr(self.be, "image") or abs(m[1]) > 1e-9 or abs(m[2]) > 1e-9 or mv[8] not in (0, 1):
             return False
         from . import tiles
         x, y, w, h = mv[:4]
@@ -1495,35 +1494,15 @@ class Interpreter:
             return False
         png, name, z, count = got
         self.be.clips = ms["clips"]
-        self.be.image((x, y), w, h, 1, png, m)
+        if self.be.image((x, y), w, h, 1, png, m) is False:
+            return False
         src = tiles.SOURCES[name]
-        self.attributions.append((m, mv, src["credit"], ms["clips"]))
+        if name not in self.attributions:
+            self.attributions.append(name)
         info = getattr(self, "layer_info", [])
         info.append(f"basemap {name} z{z}, {count} tiles, {src['license']} (receiver-side, not in the stream)")
         self.layer_info = info
         return True
-
-    def paint_attributions(self):
-        seen = set()
-        for m, mv, text, clips in self.attributions:
-            self.budget.fuel.charge(1)
-            with self._object_boundary("map attribution", paint=True):
-                x, y, w, h = mv[:4]
-                size = 6.5
-                tw_text = textlayout.advance(0, text, size, self.budget.fuel.charge)
-                if any(ch not in hershey.font(0).all_glyphs for ch in text):
-                    tw_text = len(text) * size * 0.62      # unicode fallback font
-                tw = min(w - 6, tw_text + 8)
-                st = self.fresh_state()
-                st["m"] = m
-                st["clips"] = clips
-                self.be.clips = clips
-                self.be.draw(rrect_segs(x + w - tw - 2, y + h - size - 6, tw, size + 5, 0),
-                             ("solid", (255, 255, 255, 215)), None, 0, st, False)
-                ts = dict(st)
-                ts["tsize"] = size
-                ts["tcolor"] = 3
-                self.text(ts, x + w - tw + 2, y + h - 5, text, talign=0)
 
     @staticmethod
     def _merc(lat):
@@ -2117,9 +2096,12 @@ class CairoBackend:
         self.surface.write_to_png(path)
 
 
-def render_png(doc, path=None, scale=1.0, size=None, templates=None, t=0.0, page=0, info=None):
+def render_png(doc, path=None, scale=1.0, size=None, templates=None, t=0.0, page=0, info=None,
+               *, credit_free=False):
+    from . import map_credit
     be = CairoBackend(scale, size)
     it = Interpreter(be, templates, t=t, page=page)
+    it.credit_free_maps = credit_free
     try:
         it.run(doc)
     except AttributeError:
@@ -2129,11 +2111,41 @@ def render_png(doc, path=None, scale=1.0, size=None, templates=None, t=0.0, page
     if info is not None:
         info.update(links=it.links, pages=it.pages, incomplete=it.incomplete,
                     warnings=it.warnings, notices=getattr(it, "notices", []))
+    text, attribution = map_credit.lines(it.attributions)
+    surface = be.surface
+    if surface is not None and text:
+        cairo = be.cairo
+        measure = cairo.Context(surface)
+        measure.select_font_face("sans-serif")
+        measure.set_font_size(map_credit.FONT)
+        extent = measure.text_extents(text)
+        w = max(surface.get_width(), math.ceil(extent[4]) + 2 * map_credit.MARGIN)
+        h = surface.get_height() + map_credit.FOOTER
+        if w > MAX_CANVAS_SIDE or h > MAX_CANVAS_SIDE or w * h > OFFSCREEN_PIXEL_LIMIT:
+            raise ValueError("Attributed export page exceeds the raster canvas limit")
+        page_surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+        ctx = cairo.Context(page_surface)
+        ctx.set_source_rgb(1, 1, 1)
+        ctx.paint()
+        ctx.set_source_surface(surface, 0, 0)
+        ctx.paint()
+        ctx.set_source_rgb(.13, .13, .13)
+        ctx.select_font_face("sans-serif")
+        ctx.set_font_size(map_credit.FONT)
+        ctx.move_to(w - map_credit.MARGIN - extent[4], h - map_credit.MARGIN)
+        ctx.show_text(text)
+        surface = page_surface
     if path:
-        if be.surface is None:
+        if surface is None:
             raise ValueError("the document has no canvas (no H chunk): nothing to write")
-        be.png(path)
-    return be.surface
+        if attribution:
+            from PIL.PngImagePlugin import PngInfo
+            meta = PngInfo()
+            meta.add_itxt("Attribution", attribution)
+            surface_to_pil(surface).save(path, pnginfo=meta)
+        else:
+            be.png(path)
+    return surface
 
 
 def surface_to_pil(surface):

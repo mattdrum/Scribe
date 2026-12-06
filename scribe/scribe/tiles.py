@@ -4,7 +4,7 @@ A SCRIBE stream never carries imagery. MAPVIEW only says "basemap 1"; the *recei
 tile service backs it, fetches tiles it is allowed to use, caches them on its own disk and paints
 them under the vector overlay. None of this is part of the .sbrd bytes.
 
-Sources (all attribution strings are drawn on the picture by the renderer):
+Sources (export and app credits are separate from the map artwork):
 
   usgs-topo      USGS The National Map: USGS Topo.          Public domain, credit USGS.
   usgs-imagery   USGS The National Map: Orthoimagery.       Public domain, credit USDA and USGS.

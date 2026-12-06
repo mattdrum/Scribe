@@ -76,6 +76,7 @@ writeFileSync(join(dist, "model.js"), readFileSync(join(web, "model.js"), "utf8"
   .replace('"../app/web/pages.mjs"', '"./pages.mjs"'));
 copyFileSync(join(root, "app/web/receive-input.mjs"), join(dist, "receive-input.mjs"));
 copyFileSync(join(root, "app/web/basemap.js"), join(dist, "basemap.js"));
+copyFileSync(join(root, "app/web/map-credit.mjs"), join(dist, "map-credit.mjs"));
 
 cpSync(join(root, "app/web/radio"), join(dist, "radio"), {recursive: true});
 

@@ -3,6 +3,7 @@ import { schematicRows, placeSchematics, partAt, describePart } from "./schemati
 import { radioControls } from "./radio/receiver.js";
 import { qsoCards } from "./qso-cards.js";
 import { mapDetail } from "./basemap.js";
+import { mapExport, pngCreditMetadata } from "./map-credit.mjs";
 import { createPageNav } from "./pages.mjs";
 import { downloadBytes, formatBytes, loadCore } from "./core.js";
 import { MAX_INPUT_BYTES, checkInputSize, fetchBytes, fetchJson, readFileBytes } from "./receive-input.mjs";
@@ -191,7 +192,7 @@ function receiver(bytes, time) {
 function paintFrame(info) {
   $("picture").innerHTML = info.svg;
   const svg = $("picture").querySelector("svg");
-  if (!svg) return;
+  if (!svg) { showMapDetail(null); return; }
   svg.classList.add("recv");
   if (state.receipt?.badge.length && !svg.querySelector(".scribe-verification")) {
     for (const path of state.receipt.badge) svg.append(path.cloneNode(true));
@@ -742,7 +743,7 @@ function placeClick(p) {
     return;
   }
   if (state.tool === "qr") {
-    finishDraw(objectOps(p[0], p[1], 0, [["QR", [-36, -36], 3, 1, label || "N0SIM"]]));
+    finishDraw(objectOps(p[0], p[1], 0, [["QR", [-36, -36], 3, 1, label || "K2XYZ"]]));
     return;
   }
   if (state.tool === "image") placeImage(p);
@@ -1393,6 +1394,7 @@ function applyMapView() {
 }
 
 function clearView() {
+  showMapDetail(null);
   state.cycle = null;
   circuit?.reset();
   stopPlay();
@@ -1547,7 +1549,11 @@ function pdfFromJpeg(jpeg, w, h) {
 }
 
 async function exportFrame(kind) {
-  const frame = exportSource()(state.time || 0);
+  const live = $("picture").querySelector("svg");
+  const snapshot = live?.querySelector(".basemap-detail image") && (kind === "png" || kind === "svg");
+  const frame = snapshot ? mapExport(live, {
+    creditFree: $("credit-free").checked, omitVerification: !$("include-verify").checked,
+  }) : exportSource()(state.time || 0);
   if (!frame.svg) return;
   if (kind === "svg") {
     downloadBytes(drawingFilename(".svg", "frame"), new TextEncoder().encode(frame.svg), "image/svg+xml");
@@ -1555,7 +1561,9 @@ async function exportFrame(kind) {
     const canvas = await rasterFrame(frame);
     const type = kind === "jpeg" || kind === "pdf" ? "image/jpeg" : "image/png";
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, 0.92));
-    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const file = kind === "png" ? await pngCreditMetadata(blob, frame.metadata) : blob;
+    if (!file) throw Error("Could not encode export");
+    const bytes = new Uint8Array(await file.arrayBuffer());
     if (kind === "pdf") downloadBytes(drawingFilename(".pdf", "frame"), pdfFromJpeg(bytes, canvas.width, canvas.height), "application/pdf");
     else downloadBytes(drawingFilename(kind === "jpeg" ? ".jpg" : ".png", "frame"), bytes, type);
   }

@@ -360,3 +360,5 @@ body.app.qso-mode main.app-shell { grid-template-columns: minmax(250px,330px) mi
 
 #qso-form details img { display: block; width: 100%; margin: .5rem 0; }
 #template-cost { display: block; margin: .6rem 0; font-variant-numeric: tabular-nums; }
+
+.live-map-credit:not([hidden]) { display: block; text-align: right; font-size: clamp(.63rem, 2.6vw, .75rem); padding: .3rem .6rem; color: inherit; }

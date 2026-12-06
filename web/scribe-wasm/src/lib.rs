@@ -87,7 +87,7 @@ fn render_choice_scoped(bytes: &[u8], opts: RenderOpts) -> Result<Rgba, String> 
     })
 }
 
-/// Unmodified core SVG. Credits are listed, not painted, unless `attributions` is set.
+/// Unmodified core SVG. Credits are listed separately, never painted.
 pub fn render_svg(bytes: &[u8]) -> String {
     render_doc(bytes, 0.0, 0).svg
 }
@@ -547,7 +547,7 @@ mod tests {
 
     #[test]
     fn starter_card_draws() {
-        let spec = r#"{"template":1,"theme":2,"by_ref":false,"slots":{"call":"N0SIM","name":"Cameron","grid":"FN42ab","their_call":"W1AW"}}"#;
+        let spec = r#"{"template":1,"theme":2,"by_ref":false,"slots":{"call":"K2XYZ","name":"Demo Ops","grid":"FN42ab","their_call":"W1AW"}}"#;
         let bytes = card_bytes(spec).unwrap();
         let pic = render_rgba(&bytes).unwrap();
         assert!(pic.width >= 320, "{}", pic.width);
@@ -645,18 +645,6 @@ mod tests {
         Some(rest[..end].to_string())
     }
 
-    fn tagged(svg: &str, start: &str, end: &str) -> Vec<String> {
-        let mut out = Vec::new();
-        let mut rest = svg;
-        while let Some(i) = rest.find(start) {
-            rest = &rest[i..];
-            let stop = rest.find(end).unwrap_or(rest.len());
-            out.push(rest[..stop + end.len()].to_string());
-            rest = &rest[stop + end.len()..];
-        }
-        out
-    }
-
     #[test]
     fn attribution_removal_preserves_shared_clip_definitions() {
         let class = scribe_core::ATTRIBUTION_CLASS;
@@ -673,8 +661,8 @@ mod tests {
     }
 
     #[test]
-    fn attribution_flag_adds_only_marked_credits() {
-        let bytes = read_sample("scribe/samples/p2/map_overlay.sbrd");
+    fn map_credits_stay_out_of_svg_even_with_legacy_attribution_flag() {
+        let bytes = read_sample("scribe/samples/p2/orbit.sbrd");
         let plain = scribe_core::render_doc(&bytes, 0.0, 0);
         let painted = scribe_core::render_with_opts(
             &bytes,
@@ -686,20 +674,15 @@ mod tests {
         assert!(!plain.credits.is_empty());
         assert_eq!(painted.credits, plain.credits);
         assert!(!plain.svg.contains(scribe_core::ATTRIBUTION_CLASS));
-        let class = format!("class=\"{}\"", scribe_core::ATTRIBUTION_CLASS);
-        let kept = strip_attribution(&painted.svg);
-        assert!(painted.svg.contains(&class));
-        assert!(!kept.contains(&class));
-        assert_eq!(tagged(&kept, "<path ", "/>"), tagged(&plain.svg, "<path ", "/>"));
-        assert_eq!(tagged(&kept, "<text ", "</text>"), tagged(&plain.svg, "<text ", "</text>"));
-        assert_ne!(kept, painted.svg, "the flag should have painted a credit plate");
+        assert!(plain.credits.iter().any(|c| c.contains("Natural Earth")));
+        assert_eq!(painted.svg, plain.svg);
         let bad = b"\x89SCRB\r\n\x00not-a-body";
         let err_plain = scribe_core::render_doc(bad, 0.0, 0);
         let err_painted = scribe_core::render_with_opts(bad, &[], 0.0, 0, scribe_core::RenderOpts { attributions: true, ..scribe_core::RenderOpts::default() });
         assert_eq!(err_plain.svg, err_painted.svg);
         assert!(err_plain.svg.contains("<text"));
         assert!(!err_plain.svg.contains(scribe_core::ATTRIBUTION_CLASS));
-        let card = card_bytes(r#"{"template":1,"theme":1,"by_ref":false,"slots":{"call":"N0SIM"}}"#).unwrap();
+        let card = card_bytes(r#"{"template":1,"theme":1,"by_ref":false,"slots":{"call":"K2XYZ"}}"#).unwrap();
         let as_text = String::from_utf8_lossy(&card);
         assert!(!as_text.contains("USGS"));
         assert!(!as_text.contains("Natural Earth"));

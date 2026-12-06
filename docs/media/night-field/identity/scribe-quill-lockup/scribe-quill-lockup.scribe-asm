@@ -1,4 +1,4 @@
-; SCRIBE assembly (1669 bytes)
+; SCRIBE assembly (1674 bytes)
 .scribe {'version': 1, 'caps': 1, 'libset': 1}  ; caps: text
 .chunk H {'w': 1080, 'h': 500, 'bg': 0}
 COLOR 16, 13, 23, 29  ; #0d171d
@@ -12,10 +12,11 @@ COLOR 23, 147, 143, 117  ; #938f75
 COLOR 24, 159, 138, 97  ; #9f8a61
 COLOR 25, 85, 117, 106  ; #55756a
 COLOR 26, 237, 246, 240  ; #edf6f0
-COLOR 27, 232, 173, 105  ; #e8ad69
-COLOR 28, 199, 149, 92  ; #c7955c
-COLOR 29, 100, 140, 124  ; #648c7c
-COLOR 30, 158, 241, 205  ; #9ef1cd
+COLOR 27, 228, 161, 148  ; #e4a194
+COLOR 28, 232, 173, 105  ; #e8ad69
+COLOR 29, 199, 149, 92  ; #c7955c
+COLOR 30, 100, 140, 124  ; #648c7c
+COLOR 31, 158, 241, 205  ; #9ef1cd
 .chunk D {'pass_': 0}
 FILL 17
 STROKE 0
@@ -247,7 +248,7 @@ PUSH
 SCALE 256, 256
 FILL 20
 RRECT (0, 0), 128, 128, 28
-FILL 22
+FILL 28
 CAPJOIN 5
 P_MOVE (57, 30)
 P_LINE (74, 30)
@@ -355,7 +356,7 @@ P_LINE (41, 58)
 P_CUBIC ((41, 49), (47, 43), (56, 43))
 P_LINE (68, 43)
 P_END 2
-FILL 22
+FILL 28
 STROKE 0
 WIDTH 2
 P_MOVE (57, 30)
@@ -371,12 +372,12 @@ WIDTH 8
 P_MOVE (89, 28)
 P_CUBIC ((95, 31), (100, 36), (103, 42))
 P_END 2
-STROKE 28
+STROKE 29
 WIDTH 7
 P_MOVE (90, 20)
 P_CUBIC ((99, 24), (107, 32), (111, 42))
 P_END 2
-STROKE 29
+STROKE 30
 WIDTH 6
 P_MOVE (89, 12)
 P_CUBIC ((103, 17), (114, 29), (119, 43))
@@ -473,7 +474,7 @@ POP
 POP
 POP
 FILL 0
-STROKE 30
+STROKE 31
 WIDTH 6
 CAPJOIN 5
 P_MOVE (488, 184)
@@ -484,7 +485,7 @@ P_END 2
 WIDTH 2
 TSIZE 15
 TALIGN 1
-TCOLOR 31
+TCOLOR 32
 TEXT (330, 377), 'Make the document'
 TCOLOR 22
 TEXT (750, 377), 'Carry it over radio'
